@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mulberry32, type Rng } from '../vendor/rng';
 import type { Kit } from './kit';
 import { paintGround, islandBase, type XZ, type GroundPalette, type StrataPalette } from './terrain';
+import { buildGrassField } from './grass-field';
 
 // Island layout as data. A world spec says WHAT goes where by meaning (paths,
 // hedges, landmark trees, scatter rules with clear zones around gameplay
@@ -49,7 +50,7 @@ export function entityAt(spec: IslandSpec, id: string): XZ {
 export const entitiesOf = (spec: IslandSpec, kind: string) => (spec.entities ?? []).filter(e => e.kind === kind);
 
 export type PropBuilder = (params: Record<string, unknown>) => T.Object3D;
-export interface DressOptions { density?: number; groundSize?: number; shadows?: boolean; props?: Record<string, PropBuilder> }
+export interface DressOptions { density?: number; groundSize?: number; shadows?: boolean; props?: Record<string, PropBuilder>; /** a meadow of single blades (kit/grass-field), blades per m² (0: none) */ grass?: number }
 export interface Dressed {
   root: T.Group; cameraBlockers: T.Object3D[]; solids: { x: number; z: number; r: number }[];
   /** small scatter (grass, flowers, pebbles): hide it when the player is far away */
@@ -167,6 +168,20 @@ export function dressIsland(spec: IslandSpec, kit: Kit, opt: DressOptions = {}):
       placed.push([x, z]);
       put(rule.role, variants[Math.floor(rng() * variants.length)], x, z, rule.scale[0] + rng() * (rule.scale[1] - rule.scale[0]), rng() * Math.PI * 2, rule.shadows ?? false);
     }
+  }
+
+  // the meadow: blades wherever the ground is grass (off paths, hedges, footprints and gameplay pieces)
+  if (opt.grass) {
+    // and only where the painted ground is green (painted dirt patches and path edges stay bare)
+    const cv = ground.image as HTMLCanvasElement, S = cv.width, px = cv.getContext('2d')?.getImageData(0, 0, S, S).data;
+    const green = (x: number, z: number) => { if (!px) return true; const i = (Math.min(S - 1, Math.max(0, Math.floor((z / (2.2 * R) + .5) * S))) * S + Math.min(S - 1, Math.max(0, Math.floor((x / (2.2 * R) + .5) * S)))) * 4;
+      return px[i + 1] > px[i] * 1.04 && px[i + 1] > px[i + 2]; };
+    const field = buildGrassField({ radius: R * .97, y: spec.topY - .03, ground: ground, groundR: R * 1.1, density: opt.grass, seed: spec.seed + 1,
+      grows: (x, z) => Math.hypot(x, z) < R * .95 && pathD(x, z) > .06 && green(x, z) && hedgeD(x, z) > .3
+        && !lm.some(l => Math.hypot(x - l.p.at[0], z - l.p.at[1]) < l.r + .1)
+        && !(spec.entities ?? []).some(en => Math.hypot(x - en.at[0], z - en.at[1]) < en.r * .6)
+        && !(spec.props ?? []).some(pr => pr.solid && Math.hypot(x - pr.at[0], z - pr.at[1]) < pr.solid + .2) });
+    detail.add(field.mesh); stats.drawables++;
   }
 
   // build the instanced batches

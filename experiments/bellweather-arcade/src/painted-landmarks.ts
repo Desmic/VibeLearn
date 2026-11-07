@@ -53,7 +53,7 @@ function waterfall(parent: T.Object3D, x: number, y: number, z: number, h: numbe
 }
 
 // Instanced billow lobes: many icospheres clustered into cumulus masses.
-function cloudMasses(parent: T.Object3D, clusters: { x: number, y: number, z: number, s: number }[], seed: number) {
+function cloudMasses(parent: T.Object3D, clusters: { x: number, y: number, z: number, s: number }[], seed: number, name = 'cloud-masses') {
   const r = mulberry32(seed);
   const lobes: T.Matrix4[] = [];
   for (const c of clusters) {
@@ -64,9 +64,9 @@ function cloudMasses(parent: T.Object3D, clusters: { x: number, y: number, z: nu
       lobes.push(new T.Matrix4().compose(p, new T.Quaternion(), new T.Vector3(s, s * .78, s)));
     }
   }
-  const mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), cloudMat, lobes.length);
+  const mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 3), cloudMat, lobes.length);
   lobes.forEach((m, i) => mesh.setMatrixAt(i, m));
-  mesh.castShadow = false; mesh.receiveShadow = false;
+  mesh.castShadow = false; mesh.receiveShadow = false; mesh.name = name;
   parent.add(mesh);
 }
 
@@ -209,9 +209,11 @@ export async function buildPaintedLandmarks(scene: T.Scene, opts: { islands?: nu
     cloudClusters.push({ x: g.position.x, y: y - rad * 1.9, z: g.position.z, s: rad * .7 });
   });
   // Mist banks under the hero island and along the horizon line.
-  cloudClusters.push({ x: -26, y: -40, z: -150, s: 18 }, { x: -58, y: -30, z: -140, s: 13 }, { x: 4, y: -34, z: -165, s: 14 });
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, d = 150 + r() * 70; cloudClusters.push({ x: Math.sin(a) * d, y: -22 + r() * 6, z: -4 - Math.cos(a) * d, s: 10 + r() * 8 }); }
+  // (the sea-level banks stand in for a cloud sea: kit/cloud-sea hides them where it draws the real one)
+  const seaBanks: { x: number, y: number, z: number, s: number }[] = [{ x: -26, y: -40, z: -150, s: 18 }, { x: -58, y: -30, z: -140, s: 13 }, { x: 4, y: -34, z: -165, s: 14 }];
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, d = 150 + r() * 70; seaBanks.push({ x: Math.sin(a) * d, y: -22 + r() * 6, z: -4 - Math.cos(a) * d, s: 10 + r() * 8 }); }
   cloudMasses(root, cloudClusters, 5);
+  cloudMasses(root, seaBanks, 6, 'cloud-sea-banks');
   flushTrees(root);
 
   // Far scenery does not need to cast into the court's shadow map.

@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."   # the game folder (experiments/bellweather-arcade)
 mkdir -p out && rm -rf out/*
 npx tsc -p tsconfig.build.json || echo '!! TYPE ERRORS above: the build went on, but run npm run check before shipping'
 cp -r public/* out/
+# vendored plain-JS modules (tsc emits only what it type-checks): copied as they are
+( cd src && find vendor -name '*.js' -exec install -D {} ../out/src/{} \; )
 cp src/style.css out/style.css
 mkdir -p out/three && cp -r node_modules/three/build node_modules/three/examples out/three/
 # fix relative imports -> .js, drop css import

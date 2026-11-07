@@ -21,6 +21,8 @@ import { buildPaintedLife } from './painted-life';
 import { buildGuide } from './guide';
 import { buildStory } from './story';
 import { buildSkyMood } from './kit/sky-mood';
+import { buildCloudSea, cloudPuffMaterial } from './kit/cloud-sea';
+import { tickGrass } from './kit/grass-field';
 import { WIND } from './kit/wind';
 import { buildDreamAir } from './kit/dream-air';
 import { buildLightStreams } from './kit/light-streams';
@@ -402,6 +404,9 @@ const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:
   tint:(()=>{const out:T.Material[]=[];for(const n of ['painted-backdrop','painted-landmarks'])scene.getObjectByName(n)?.traverse(o=>{const m=(o as T.Mesh).material as T.MeshBasicMaterial|undefined;if(m&&!Array.isArray(m)&&m.type==='MeshBasicMaterial'&&!out.includes(m))out.push(m)});return out})()}):null;
 if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood')!])skyMood.force(paintedParams.get('mood'));
 (window as any).__vlMood=skyMood;
+// the cloud sea (kit/cloud-sea): billowing tops to the horizon, lit by the hour; it replaces the painted rings. ?sea=0 off.
+const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea}):null;(window as any).__vlSea=cloudSea;
+if(cloudSea){scene.getObjectByName('painted-backdrop')?.traverse(o=>{if((o as T.Mesh).isMesh)o.visible=false});const puff=cloudPuffMaterial(cloudSea);scene.traverse(o=>{if(o.name==='cloud-masses')(o as T.Mesh).material=puff;if(o.name==='cloud-sea-banks')o.visible=false})}
 let moodShadowAt=0,moodBeat='',dimK=0;const shadowCentre=new T.Vector3(Infinity,0,Infinity);
 // The dream layer (kit/dream-air, light-streams, foot-glow): the air full of pollen, petals and
 // letters, rivers of letters into the Warden's engine by dusk, light from Zip's steps. ?dream=0 off.
@@ -427,6 +432,11 @@ function lampMarks(){const out:T.Vector3[]=[];scene.traverse(o=>{if(o.userData.l
 function tickMood(){
   if(!skyMood)return;
   const turned=skyMood.tick(elapsed,camera.position,camera);
+  cloudSea?.tick(reduced?0:elapsed,skyMood.state,renderer.toneMappingExposure);
+  tickGrass(reduced?0:elapsed,skyMood.state.sunDir,skyMood.state.sunColor);
+  post?.aimShafts?.(skyMood.state.sunDir,skyMood.state.sunColor,.28);
+  // with the cloud sea giving the distance its air, the haze over the isles can be thinner: far isles keep their colour
+  if(cloudSea&&scene.fog)(scene.fog as T.FogExp2).density*=.5;
   if(dimK>0){sun.intensity*=1-.6*dimK;ambient.intensity*=1-.35*dimK}
   {const b=story?.beat??'';if(b!==moodBeat){moodBeat=b;skyMood.setLamps(lampMarks())}}
   if(post)post.bloom.strength=.26+.16*Math.min(1,skyMood.state.stars+skyMood.state.lamps*.4);
@@ -493,7 +503,7 @@ const story=guide&&!labId?buildStory(scene,{guide,camera,person:(seed,look)=>lib
   onEvent:e=>{const seen=save.learning() as {activity:string,decision:string}[];if(save.decidedBefore(e.activity,e.decision)||seen.some(x=>x.activity===e.activity&&x.decision===e.decision))e.first=false;save.logEvent(e);console.info('[learning]',JSON.stringify(e))},walkable:(x,z)=>walkable(new T.Vector3(x,0,z)),enterIsland:blockers=>{for(const o of [townRoot,scene.getObjectByName('painted-promenade'),scene.getObjectByName('painted-life'),scene.getObjectByName('speech-puzzle')])if(o)o.visible=false;townHidden=true;cameraSolids.push(...blockers);invalidateCameraGeometry();},ride:(p,y)=>{ridePos=p?(ridePos??new T.Vector3()).copy(p):null;rideYaw=y},input:()=>({x:(Number(keys.has('KeyD')||keys.has('ArrowRight')||held.has('right'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')||held.has('left')))||(stick?.vector.x??0),y:(Number(keys.has('KeyW')||keys.has('ArrowUp')||held.has('forward'))-Number(keys.has('KeyS')||keys.has('ArrowDown')||held.has('back')))||(stick?.vector.y??0)}),
   moodForce:(n,k)=>skyMood?.force(n,k),zipFeel:n=>zipRig?.feel(n),zipShift:(f,on)=>zipRig?.shift(f,on),
   dim:k=>{if(skyMood){dimK=k;return}sun.intensity=sunBase*(1-.6*k);ambient.intensity=ambBase*(1-.35*k)},
-  density:{low:.5,medium:.8,high:1}[quality().tier],
+  density:{low:.5,medium:.8,high:1}[quality().tier],grass:paintedParams.get('grass')==='0'?0:{low:0,medium:28,high:80}[quality().tier],
   adopt:(root,blockers)=>{if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(root);if(faders)faders.push(...collectFaders(root));if(townHidden&&blockers.length){cameraSolids.push(...blockers);invalidateCameraGeometry()}renderer.compileAsync(root,camera,scene).catch(()=>{})},
   setGround:(y:number)=>{groundLift=y;zip.position.y=standingY0+groundLift;contact.position.y=contactY0+groundLift},teleport:(x,z,y)=>{guideTargetT=null;zip.position.set(x,(standingY0+groundLift),z);contact.position.set(x,(contactY0+groundLift),z);zip.rotation.y=y;yaw=y;facadeMoveYaw=y;updateLocation();cameraUpdate(1)}}):null;
 const labB=labId==='utter-b';   // a variant of the test area, to compare designs (docs/UTTER-DESIGN.md)
@@ -515,7 +525,7 @@ if(paintedStudy){try{await Promise.race([renderer.compileAsync(scene,camera),new
 // Painted mode: world shadows are rendered once; the moving character uses its
 // soft contact shadow instead of forcing a full shadow-map redraw every step.
 if(paintedStudy){zip.traverse(o=>{o.castShadow=false});renderer.shadowMap.needsUpdate=true;if(contact.material instanceof T.MeshBasicMaterial)contact.material.opacity=.42;}
-const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialias?4:0,strength:.4,radius:.42,threshold:1.35}):null;(window as any).__vlPost=post;skyMood?.untone(!!post);
+const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialias?4:0,strength:.4,radius:.42,threshold:1.35,ao:gfx.ao&&paintedParams.get('ao')!=='0'}):null;(window as any).__vlPost=post;skyMood?.untone(!!post);cloudSea?.untone(!!post);
 const governor=paintedStudy&&!paintedParams.get('capture')?frameGovernor(gfx.targetMs):null;(window as any).__vlBudget=budget;
 const adaptRes=paintedStudy&&paintedParams.get('adaptive')!=='0'&&!paintedParams.get('capture')?adaptiveResolution(renderer,()=>{renderer.setSize(innerWidth,innerHeight);post?.resize()},gfx.targetMs,gfx.minPixelRatio,gfx.maxPixelRatio,()=>{if(post)post.render();else renderer.render(scene,camera)}):null;
 function render(){

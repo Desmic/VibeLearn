@@ -313,6 +313,26 @@ in `story.ts` to join the levels.
   engine open), the right hand becomes a cage of light (catching the spark), feathered wings grow
   from the back (flying). At rest, motes now and then lift off and settle. **lib + game**
 
+## Added 7 Nov: the world, for beauty and awe (v126)
+
+Desmic: "aim for the best", "focus on beauty and awe", "don't reinvent the wheels", "don't focus on
+phones". High is the showcase tier (laptop/desktop GPU); Medium and Low scale down; Auto keeps phones on
+Medium. Reference: LAAS (Braffolk/fable5-world-demo, MIT), a Fable 5 three.js/WebGPU world.
+
+- **Cloud sea** (`kit/cloud-sea.ts`): a ray-marched height field of cumulus domes (four octaves of
+  rounded Worley domes baked into a tileable texture, two scales plus a fine billow at run time), written
+  to depth, lit from a SkyMood-like light state (sun, sky, hemisphere, glow), with crevice shading, a
+  silver rim and a fade into the sky's own horizon colour; one full-screen draw from whichever camera
+  draws it. `cloudPuffMaterial(sea)` lights any mesh of round lobes the same way (noise-lumped). **lib**
+- **Grass field** (`kit/grass-field.ts`; `DressOptions.grass`, blades per m²): single blades in clumps
+  over an island top, coloured by the painted ground under them (green ground only), root-to-tip
+  gradient, per-clump shade, wind along an arc (travelling gust, breeze, chop, tip flutter), sun
+  translucency, shrink with distance; one draw per island. Technique after `stylized-scene` (MIT). **lib**
+- **Post** (`painted.ts`): N8AO contact shadow (CC0, vendored `src/vendor/n8ao`, violet), light shafts
+  from depth (radial gather toward the sun, weaker over open sky), grade uniforms (`uSat`, `uCurve`). **lib**
+- **Look-dev tools**: `tools/lookdev.mjs` (fixed views of every place for before/after) and
+  `tools/seadev.mjs` (one load, named shots with forced mood and camera, hot-swapped shaders). **system**
+
 ## Suggested next extractions (in order)
 1. ~~Beat list as data~~ (done 1 Oct: `first-words-story.ts` + `kit/story-script.ts`).
 2. ~~Station archetype~~ (done 1 Oct: `first-words-stations.ts` + `kit/station.ts`).

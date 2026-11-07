@@ -60,7 +60,7 @@ interface Opts {
   ride: (p: T.Vector3 | null, yaw: number) => void; input: () => { x: number; y: number };
   // Zip has left the town: hide it (and its costs) and add the island's camera blockers
   enterIsland: (cameraBlockers: T.Object3D[]) => void;
-  adopt?: (root: T.Object3D, cameraBlockers: T.Object3D[]) => void; density?: number;
+  adopt?: (root: T.Object3D, cameraBlockers: T.Object3D[]) => void; density?: number; grass?: number;
   setGround?: (y: number) => void;   // the height Zip stands at (islands can sit higher)
   /** hold a time of day over the place's own (kit/sky-mood force): name, how much (0 … 1); null releases */
   moodForce?: (name: string | null, k?: number) => void;
@@ -88,11 +88,11 @@ const BELL_FRAME = new T.Vector3(1.25, .13, -2.1);
 export function buildStory(scene: T.Scene, o: Opts) {
   const g = o.guide;
   const skiff = buildSkiffPuzzle(scene, { guide: g, host: o.host, solid: o.solid, onEvent: o.onEvent, aspect: o.aspect });
-  const isle = buildIsland(scene, { guide: g, host: o.host, camera: o.camera, addBox: o.addBox, removeBox: o.removeBox, solid: o.solid, addWalk: o.addWalk, onEvent: o.onEvent, onOpen: () => save.set('gate-open'), onMiss: () => story.thinkOnce('gate-engine'), onDone: () => toLoom(), setGoal: (t, b, a) => goal(t, b, a), adopt: o.adopt, density: o.density });
+  const isle = buildIsland(scene, { guide: g, host: o.host, camera: o.camera, addBox: o.addBox, removeBox: o.removeBox, solid: o.solid, addWalk: o.addWalk, onEvent: o.onEvent, onOpen: () => save.set('gate-open'), onMiss: () => story.thinkOnce('gate-engine'), onDone: () => toLoom(), setGoal: (t, b, a) => goal(t, b, a), adopt: o.adopt, density: o.density, grass: o.grass });
   // the next island on the route, dressed from its own world spec (seen from Blossom Isle)
   // the sky beyond Bellweather: the next island and generated scenery islands
   // along the flight, shown only once Zip is in the air or on the islands
-  const world = createWorld(scene, loadKit('nature-meadow'), { density: o.density, props: BELLWEATHER_PROPS, adopt: o.adopt });
+  const world = createWorld(scene, loadKit('nature-meadow'), { density: o.density, grass: o.grass, props: BELLWEATHER_PROPS, adopt: o.adopt });
   world.show('next', false); world.show('route', false); world.show('next2', false);
   // the Warden's engine on the horizon, where the ship took Mira: a net like Zip's, but vast, its
   // activations climbing it day and night. Seen from the town from the start; nearer each isle.

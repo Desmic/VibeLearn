@@ -1,6 +1,36 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026 — blind run 32, and a web home on Render (supersedes everything below).** A
+**7 November 2026, later — the world, for beauty and awe (supersedes everything below).** Desmic:
+"let's work on bringing the world alive, art style graphics etc. … let's aim for the best", "focus on
+beauty and awe", "don't reinvent the wheels" (research what others built with Opus 5.5 / Fable 5), and
+"don't focus on phones … scale down to meet some phones". High is now the showcase tier, designed for
+a laptop or desktop GPU; Auto keeps phones on Medium. Version 126 (High):
+- **A cloud sea** (`kit/cloud-sea.ts`): billowing cumulus tops to the horizon under the isles, a height
+  field of domes on domes ray-marched per pixel and written to depth (isles sink into it), lit by the
+  hour (warm crowns, cool valleys, a silver rim with the sun behind), drifting, and fading into the sky's
+  own horizon colour. It replaces the painted cloud rings and the sea-level puffs. The puffs under far
+  isles are now lumpy and lit the same way (`cloudPuffMaterial`). The haze over the isles is halved
+  where the sea gives the distance its air.
+- **Meadows** (`kit/grass-field.ts`, via `dressIsland({ grass })`): tens of thousands of single blades
+  on every grass isle, coloured by the painted ground they grow from (paths and dirt stay bare), darker
+  at the root, a shade per clump, bent along an arc by a travelling gust, breeze, chop and tip flutter,
+  glowing where the sun shines through. Technique after `stylized-scene` (MIT), ported to WebGL2.
+- **Contact shadow** (N8AO, CC0, vendored in `src/vendor/n8ao`): things sit on the ground; a violet
+  shade, not grey. **Light shafts**: rays fan out where isles, trees and cloud crowns stand before the
+  sun. **Grade**: a little more colour and contrast (saturation 1.2, curve .28).
+- Research (7 Nov): LAAS (Braffolk/fable5-world-demo, MIT; Fable 5 wrote ~99%) is the best reference:
+  WebGPU-only, but its list (volumetric clouds, GTAO, million-blade grass, light shafts, LUT atmosphere,
+  TAA, auto-exposure, time-of-day grade) is the bar. `@takram/three-clouds` is globe-scale and heavy,
+  so the cloud sea stays ours. `three-good-godrays` needs the pmndrs postprocessing pipeline (later).
+- Tools: `tools/lookdev.mjs` (fixed views of every place, `--extra '&sea=0'` for a before),
+  `tools/seadev.mjs` (load once, render named shots with a forced mood and camera, hot-swap a shader).
+- Switches: `?sea=0`, `?ao=0`, `?grass=0`.
+- Render: the static site `bellweather-first-words` is live at https://bellweather-first-words.onrender.com
+  (created directly in Render, not from the Blueprint; it redeploys on every push to main).
+  Checks (v126 build): flowcheck 135/135, speedrun 29/29 (Low, the tests' tier); High looked at in
+  look-dev captures.
+
+**7 November 2026 — blind run 32, and a web home on Render.** A
 player who rarely plays games went from the title to the end card on v124 (High): 7/10, yes to more;
 every learning item understood unprompted except sampling, which came out when probed and then
 strongly ("every cast is a new roll"). Best: being caught out at the relay and the Gate. Weakest: the

@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { N8AOPass } from './vendor/n8ao/N8AOPass.js';
 
 // Optional `render=painted` look-development pass (30 Sep 2026).
 // Illustrated lighting is authored in the material lighting model, not as a
@@ -153,10 +154,10 @@ export function paintedSky(): T.Texture {
 }
 
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uRes: { value: new T.Vector2(1, 1) } },
+  uniforms: { tDiffuse: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uSat: { value: 1.2 }, uCurve: { value: .28 } },
   vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
   fragmentShader: /* glsl */`
-  uniform sampler2D tDiffuse;uniform vec2 uRes;varying vec2 vUv;
+  uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uSat,uCurve;varying vec2 vUv;
   vec3 sat(vec3 c,float s){float l=dot(c,vec3(.2126,.7152,.0722));return mix(vec3(l),c,s);}
   void main(){
     vec4 c=texture2D(tDiffuse,vUv);
@@ -165,20 +166,71 @@ const GradeShader = {
     vec3 col=c.rgb;
     col+=vec3(-.012,-.018,.035)*(1.0-smoothstep(.0,.55,l));
     col*=mix(vec3(1.0),vec3(1.035,1.0,.955),smoothstep(.45,1.0,l));
-    col=sat(col,1.14);
+    col=sat(col,uSat);
     // gentle S-curve for poster-like value grouping
-    col=mix(col,col*col*(3.0-2.0*col),.18);
+    col=mix(col,col*col*(3.0-2.0*col),uCurve);
     // soft vignette
     // (no vignette here: the page draws one)
     gl_FragColor=vec4(col,c.a);
   }`,
 };
 
-export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, o: { samples?: number; strength?: number; radius?: number; threshold?: number } = {}) {
+
+// Light shafts (volumetric light scattering as a post-process, after Mitchell, GPU Gems 3): from each
+// pixel, step toward the sun on screen, gathering open sky (depth at the far plane) with a decay. Where
+// isles, trees or the cloud sea's crowns stand in front of the sun, rays fan out between them.
+const ShaftShader = {
+  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uSun: { value: new T.Vector2(.5, .5) }, uK: { value: 0 }, uCol: { value: new T.Color('#ffe6c0') }, uAspect: { value: 1 } },
+  vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader: /* glsl */`
+  uniform sampler2D tDiffuse, tDepth; uniform vec2 uSun; uniform float uK, uAspect; uniform vec3 uCol; varying vec2 vUv;
+  float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+  void main(){
+    vec4 c=texture2D(tDiffuse,vUv);
+    if(uK<=.001){gl_FragColor=c;return;}
+    vec2 d=(uSun-vUv)/float(SHAFT_N)*.9; vec2 uv=vUv+d*ign(gl_FragCoord.xy);
+    float acc=0.,w=1.;
+    for(int i=0;i<SHAFT_N;i++){ float z=texture2D(tDepth,uv).r; acc+=step(.999995,z)*w; w*=.965; uv+=d; }
+    acc/=float(SHAFT_N)*.5;
+    vec2 q=(vUv-uSun)*vec2(uAspect,1.); float near=exp(-dot(q,q)*2.4);
+    // rays read over what stands in the light (isles, trees, cloud crowns), not as a haze over open sky
+    float sky=step(.999995,texture2D(tDepth,vUv).r);
+    gl_FragColor=vec4(c.rgb+uCol*acc*near*uK*mix(1.,.3,sky),c.a);
+  }`,
+};
+
+export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, o: { samples?: number; strength?: number; radius?: number; threshold?: number; ao?: boolean } = {}) {
   const size = renderer.getSize(new T.Vector2());
   const target = new T.WebGLRenderTarget(size.x * renderer.getPixelRatio(), size.y * renderer.getPixelRatio(), { type: T.HalfFloatType, samples: o.samples ?? 4 });
   const composer = new EffectComposer(renderer, target);
-  composer.addPass(new RenderPass(scene, camera));
+  // contact shadow where things meet (N8AO, CC0, vendored): it draws the scene itself, so it stands in for the
+  // RenderPass. A cool violet, the painted look's shade colour, not grey. High is the showcase tier (7 Nov, Desmic:
+  // "don't focus on phones… scale down to meet some phones"): full resolution, High quality.
+  let ao: N8AOPass | null = null;
+  if (o.ao) {
+    ao = new N8AOPass(scene, camera, size.x * renderer.getPixelRatio(), size.y * renderer.getPixelRatio());
+    ao.beautyRenderTarget.samples = o.samples ?? 4;
+    Object.assign(ao.configuration, { aoRadius: 1.6, distanceFalloff: 1.2, intensity: 2.6, halfRes: false, gammaCorrection: false, screenSpaceRadius: false });
+    ao.configuration.color = new T.Color('#2c2350');
+    ao.setQualityMode('High');
+    composer.addPass(ao);
+  } else composer.addPass(new RenderPass(scene, camera));
+  // light shafts need the depth the AO pass keeps
+  let shafts: ShaderPass | null = null;
+  if (ao) { shafts = new ShaderPass({ ...ShaftShader, defines: { SHAFT_N: 48 } } as never); shafts.uniforms.tDepth.value = ao.beautyRenderTarget.depthTexture; composer.addPass(shafts); }
+  const sunNdc = new T.Vector3();
+  /** aim the shafts: the sun's direction and colour, and how strong (0 off) */
+  const aimShafts = (sunDir: T.Vector3, col: T.Color, k: number) => {
+    if (!shafts) return;
+    shafts.uniforms.tDepth.value = ao!.beautyRenderTarget.depthTexture;
+    sunNdc.copy(camera.position).addScaledVector(sunDir, 400).project(camera);
+    const behind = sunNdc.z > 1 || sunNdc.z < -1;
+    const off = Math.max(Math.abs(sunNdc.x), Math.abs(sunNdc.y));
+    shafts.uniforms.uSun.value.set(sunNdc.x * .5 + .5, sunNdc.y * .5 + .5);
+    shafts.uniforms.uK.value = behind ? 0 : k * (1 - Math.min(1, Math.max(0, (off - 1.1) / .8)));
+    shafts.uniforms.uCol.value.copy(col);
+    const sz = renderer.getSize(new T.Vector2()); shafts.uniforms.uAspect.value = sz.x / Math.max(1, sz.y);
+  };
   // only what is brighter than white blooms (lamps, the sun, the engine's light, halos), never a white cloud
   const bloom = new UnrealBloomPass(new T.Vector2(size.x, size.y), o.strength ?? 0.32, o.radius ?? 0.55, o.threshold ?? 0.92);
   composer.addPass(bloom);
@@ -191,7 +243,7 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(s.x, s.y);
     grade.uniforms.uRes.value.set(s.x, s.y);
   };
-  return { composer, bloom, resize, render: () => composer.render() };
+  return { composer, bloom, grade, ao, shafts, aimShafts, resize, render: () => composer.render() };
 }
 
 // The painted look replaces physically based highlights with authored light

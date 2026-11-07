@@ -42,6 +42,8 @@ interface Opts {
   /** the game's look for loaded art (painted shading, faders, camera solids) */
   adopt?: (root: T.Object3D, cameraBlockers: T.Object3D[]) => void;
   density?: number;
+  /** a meadow of single blades, per m² (kit/grass-field) */
+  grass?: number;
   /** to turn the notes' hologram toward the view as the Gate reads them */
   camera?: T.Camera;
 }
@@ -140,7 +142,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // boxes stay as invisible camera walls behind the shrub rows.
   let detail: T.Object3D | null = null, shedAt = 0;
   loadKit('nature-meadow').then(kit => {
-    const d = dressIsland(BLOSSOM_ISLE, kit, { density: opts.density ?? 1 });
+    const d = dressIsland(BLOSSOM_ISLE, kit, { density: opts.density ?? 1, grass: opts.grass });
     scene.add(d.root); detail = d.detail; d.detail.visible = false;
     for (const s of d.solids) opts.solid(s.x, s.z, s.r);
     top.visible = rock.visible = false; for (const t of greyTrees) t.visible = false; for (const h of hedges) h.material = new T.MeshBasicMaterial({ visible: false });
