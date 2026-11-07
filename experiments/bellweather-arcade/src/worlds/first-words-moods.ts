@@ -3,35 +3,40 @@ import type { Mood, MoodAnchor } from '../kit/sky-mood';
 // The First Words is one day: morning in the garden and on Blossom Isle, a long golden afternoon
 // at the Loom, dusk and lanterns at the Chime festival. The Warden's engine glows brighter as the
 // light goes, so by dusk it is the brightest thing on the horizon (where Mira was taken).
-// `morning` is the painted daylight look the game had before moods (30 Sep look-dev), kept.
+// `morning` began as the painted daylight look of the 30 Sep look-dev. 7 Nov (Desmic: a world like a painted
+// feature film, "beautiful, awe inspiring"; inspire, don't copy): deeper and more coloured light everywhere: a
+// stronger sun, less flat fill, cool shade, warm rims, air that glows toward the sun (`shade`…`hue`), lower exposure.
 export const FIRST_WORDS_MOODS: Record<string, Mood> = {
   morning: {
-    zenith: '#1f6fc4', mid: '#86bdea', horizon: '#f4e6d2', below: '#c9c3dc',
-    sunDir: [-16, 18, 7], sunColor: '#ffe0b0', sunIntensity: 3.3,
+    zenith: '#1a62bc', mid: '#78b0e8', horizon: '#ffe0b4', below: '#c9b8dc',
+    sunDir: [-16, 18, 7], sunColor: '#ffdcaa', sunIntensity: 3.7,
     glow: '#fff1d6', glowStrength: .5,
-    hemiSky: '#c9d6ff', hemiGround: '#8a7aa8', hemiIntensity: .34,
-    fog: '#b9cbeb', fogDensity: .0046, exposure: 1.02,
+    hemiSky: '#c9d6ff', hemiGround: '#7a6aa0', hemiIntensity: .2,
+    fog: '#a6bdea', fogDensity: .0046, exposure: .9,
     clouds: '#ffffff', stars: 0, lamps: 0, farGlow: 1, farHaze: .3,
     moon: .38, aurora: 0, air: '#fff3dc', fireflies: 0, streams: .35,
+    shade: '#8fa6ea', shadeK: .45, rim: '#ffe0a8', rimK: 2.4, inscatter: '#fff0c8', inscatterK: .7, hue: .8,
   },
   afternoon: {
     zenith: '#2a62b0', mid: '#a3bfdc', horizon: '#ffcf96', below: '#dcb8b8',
-    sunDir: [-17, 9, 9], sunColor: '#ffbd78', sunIntensity: 3.4,
+    sunDir: [-17, 9, 9], sunColor: '#ffb870', sunIntensity: 3.8,
     glow: '#ffd59a', glowStrength: .9,
-    hemiSky: '#d4cdf6', hemiGround: '#9a7c86', hemiIntensity: .36,
-    fog: '#e0c6b4', fogDensity: .0048, exposure: 1.03,
+    hemiSky: '#d4cdf6', hemiGround: '#8a6c86', hemiIntensity: .21,
+    fog: '#e6b48e', fogDensity: .0048, exposure: .9,
     clouds: '#fff0dd', stars: 0, lamps: .15, farGlow: 1.25, farHaze: .28,
     moon: .5, aurora: 0, air: '#ffe2b0', fireflies: .1, streams: .5,
+    shade: '#9a9ae6', shadeK: .45, rim: '#ffb46e', rimK: 2.8, inscatter: '#ffc480', inscatterK: .85, hue: .85,
   },
   dusk: {
     zenith: '#17184a', mid: '#6b4f98', horizon: '#ff9b5e', below: '#8a5a86',
     // low in the west, a little left of the engine as seen from the festival
     sunDir: [-11, 3.4, 15], sunColor: '#ff9a5e', sunIntensity: 1.95,
     glow: '#ffa060', glowStrength: 1.6,
-    hemiSky: '#8a80d8', hemiGround: '#4f3758', hemiIntensity: .55,
-    fog: '#a98ab0', fogDensity: .005, exposure: .93,
+    hemiSky: '#8a80d8', hemiGround: '#4f3758', hemiIntensity: .36,
+    fog: '#a98ab0', fogDensity: .005, exposure: .86,
     clouds: '#e9a6b8', stars: .9, lamps: .85, farGlow: 2.4, farHaze: .12,
     moon: 1, aurora: .9, air: '#ffd27a', fireflies: 1, streams: 1,
+    shade: '#7a5ed8', shadeK: .6, rim: '#ff8a62', rimK: 3.2, inscatter: '#ff9a62', inscatterK: 1, hue: .9,
   },
 };
 

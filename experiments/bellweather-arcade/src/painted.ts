@@ -18,7 +18,7 @@ export const PAINT = {
   shadeTint: [0.40, 0.34, 0.74],   // violet-blue bounce added in shade
   litWarmth: [1.06, 1.0, 0.92],    // warm push on sunlit masses
   bandLow: 0.06, bandHigh: 0.20,   // N·L band edges (crisp terminator)
-  flatten: 0.55,                   // 0 = physical falloff, 1 = flat poster planes
+  flatten: 0.35,                   // 0 = physical falloff, 1 = flat poster planes
   strokeScale: 1.0,               // strokes per metre (lower = bigger strokes)
   grain: 0.16,                     // albedo stroke variation
   edgeBreak: 0.22,                 // how much strokes break shadow edges
@@ -58,6 +58,26 @@ function strokeTexture() {
   return t;
 }
 
+// The world's lighting style as data the shaders read every frame (one 4×1 float texture shared by every
+// material, so a mood can change it without a recompile): shade bounce, rim light, the sun's glow in
+// the haze, painterly hue variation. After the look of painted feature animation (inspired by, not
+// copied from, e.g. Arcane): coloured light, deep cool shade, warm rims, luminous air.
+export interface PaintStyle { shade: T.Color; shadeK: number; rim: T.Color; rimK: number; sunDir: T.Vector3; glowK: number; glow: T.Color; hue: number }
+const styleData = new Float32Array(16);
+const styleTex = new T.DataTexture(styleData, 4, 1, T.RGBAFormat, T.FloatType);
+styleTex.minFilter = styleTex.magFilter = T.NearestFilter; styleTex.needsUpdate = true;
+/** set the lighting style (a mood's colours; see PaintStyle) */
+export function setPaintStyle(st: Partial<PaintStyle>) {
+  const put = (i: number, c: T.Color | T.Vector3 | undefined, k: number | undefined) => {
+    if (c) { const v = c as T.Color & T.Vector3; styleData[i * 4] = v.r ?? v.x; styleData[i * 4 + 1] = v.g ?? v.y; styleData[i * 4 + 2] = v.b ?? v.z; }
+    if (k !== undefined) styleData[i * 4 + 3] = k;
+  };
+  put(0, st.shade, st.shadeK); put(1, st.rim, st.rimK); put(2, st.sunDir?.clone().normalize(), st.glowK); put(3, st.glow, st.hue);
+  styleTex.needsUpdate = true;
+}
+// the look before moods styled it: the old violet bounce, no rim, no glow in the haze, no hue play
+setPaintStyle({ shade: new T.Color(PAINT.shadeTint[0], PAINT.shadeTint[1], PAINT.shadeTint[2]), shadeK: 1, rim: new T.Color(1, .85, .6), rimK: 0, sunDir: new T.Vector3(-16, 18, 7), glowK: 0, glow: new T.Color(1, .9, .7), hue: 0 });
+
 let installed = false;
 /** `gradeHere`: grade inside each material (no post pass); false when the post stack grades the whole frame */
 export function installPaintedShading(withStrokes = true, gradeHere = true) {
@@ -65,10 +85,10 @@ export function installPaintedShading(withStrokes = true, gradeHere = true) {
   const C = T.ShaderChunk as unknown as Record<string, string>;
   const strokes = strokeTexture();
   const L = T.ShaderLib as unknown as Record<string, { uniforms: Record<string, T.IUniform> }>;
-  for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'toon', 'matcap']) if (L[k]) L[k].uniforms.vlStrokeTex = { value: strokes };
+  for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'toon', 'matcap']) if (L[k]) { L[k].uniforms.vlStrokeTex = { value: strokes }; L[k].uniforms.vlStyleTex = { value: styleTex }; }
 
   // World position for stroke placement, declared for every built-in shader.
-  C.common = C.common + '\n#define VL_WORLD 1\nvarying vec3 vlWorldPos;\n' + STROKE_GLSL;
+  C.common = C.common + '\n#define VL_WORLD 1\nvarying vec3 vlWorldPos;\nuniform sampler2D vlStyleTex;\nvec4 vlStyle(float i){ return texture2D(vlStyleTex, vec2((i + .5) / 4., .5)); }\n' + STROKE_GLSL;
   C.project_vertex = C.project_vertex +
     '\n#ifdef VL_WORLD\nvlWorldPos = transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz);\n#endif\n';
 
@@ -79,6 +99,8 @@ export function installPaintedShading(withStrokes = true, gradeHere = true) {
   if (${withStrokes ? "true" : "false"} && distance(vlWorldPos, cameraPosition) < 90.0) {
     vlStrokeV = vlStroke(vlWorldPos, normalize(cross(dFdx(vlWorldPos), dFdy(vlWorldPos))));
     diffuseColor.rgb *= 1.0 - ${f(PAINT.grain)} + ${f(PAINT.grain * 2)} * vlStrokeV;
+    // painted, not printed: each stroke leans a little warm or a little cool
+    diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(1.07, .99, .9), vec3(.9, .99, 1.09), vlStrokeV), vlStyle(3.).a);
   }
   #endif`;
 
@@ -105,7 +127,14 @@ export function installPaintedShading(withStrokes = true, gradeHere = true) {
   // Violet-blue bounce in shade, modulated by strokes so shade reads painted.
   C.lights_fragment_end = /* glsl */`
   #if defined( RE_IndirectDiffuse )
-    irradiance += ${v3(PAINT.shadeTint)} * (1.0 - vlLit) * (0.75 + 0.5 * vlStrokeV);
+    { vec4 vlSh = vlStyle(0.); irradiance += vlSh.rgb * vlSh.a * (1.0 - vlLit) * (0.75 + 0.5 * vlStrokeV); }
+    #if NUM_DIR_LIGHTS > 0
+    // a rim of light on every edge, strongest with the sun behind (the painted-feature look: forms cut out by light)
+    { vec4 vlR = vlStyle(1.);
+      float vlFres = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0);
+      float vlBack = saturate(dot(-geometryViewDir, directionalLights[0].direction));
+      irradiance += vlR.rgb * vlR.a * vlFres * (0.25 + 0.75 * vlBack) * (0.7 + 0.6 * vlStrokeV); }
+    #endif
   #endif
   ` + C.lights_fragment_end;
 
@@ -133,6 +162,10 @@ export function installPaintedShading(withStrokes = true, gradeHere = true) {
     #endif
     fogFactor = pow(fogFactor, 0.85);
     vec3 vlHaze = mix(fogColor, fogColor * vec3(1.06, 1.02, 0.96), fogFactor);
+    #if defined( LAMBERT ) || defined( STANDARD ) || defined( PHONG ) || defined( TOON )
+    { vec4 vlS = vlStyle(2.); float vlToSun = pow(max(dot(normalize(vlWorldPos - cameraPosition), vlS.xyz), 0.0), 5.0);
+      vlHaze = mix(vlHaze, vlStyle(3.).rgb, vlToSun * vlS.a); }
+    #endif
     gl_FragColor.rgb = mix( gl_FragColor.rgb, vlHaze, fogFactor );
   #endif`;
 }
@@ -154,18 +187,18 @@ export function paintedSky(): T.Texture {
 }
 
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uSat: { value: 1.2 }, uCurve: { value: .28 } },
+  uniforms: { tDiffuse: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uSat: { value: 1.26 }, uCurve: { value: .45 }, uSplit: { value: 2.6 } },
   vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
   fragmentShader: /* glsl */`
-  uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uSat,uCurve;varying vec2 vUv;
+  uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uSat,uCurve,uSplit;varying vec2 vUv;
   vec3 sat(vec3 c,float s){float l=dot(c,vec3(.2126,.7152,.0722));return mix(vec3(l),c,s);}
   void main(){
     vec4 c=texture2D(tDiffuse,vUv);
     float l=dot(c.rgb,vec3(.2126,.7152,.0722));
     // split tone: cool violet shadows, warm highlights
     vec3 col=c.rgb;
-    col+=vec3(-.012,-.018,.035)*(1.0-smoothstep(.0,.55,l));
-    col*=mix(vec3(1.0),vec3(1.035,1.0,.955),smoothstep(.45,1.0,l));
+    col+=vec3(-.012,-.006,.03)*uSplit*(1.0-smoothstep(.0,.55,l));
+    col*=mix(vec3(1.0),mix(vec3(1.0),vec3(1.035,1.0,.955),uSplit),smoothstep(.45,1.0,l));
     col=sat(col,uSat);
     // gentle S-curve for poster-like value grouping
     col=mix(col,col*col*(3.0-2.0*col),uCurve);

@@ -13,18 +13,20 @@ const frag = arg('frag', ''), glob = arg('mat', 'cloud-sea');
 for (const s of shots) {
   if (frag && existsSync(frag)) await page.evaluate(([src, name]) => { const m = window.__arcade.scene?.getObjectByName?.(name)?.material ?? window.__vlSea?.mesh.material; m.fragmentShader = src; m.needsUpdate = true; }, [readFileSync(frag, 'utf8'), glob]);
   const ok = await page.evaluate(([s]) => {
-    const M = window.__vlMood; if (M) { M.force(s.mood ?? null, 1); M.tick(s.t ?? 10, { x: s.at?.[0] ?? s.cam[0], y: 0, z: s.at?.[1] ?? s.cam[2] }, window.__vlDebug.camera); }
+    const M = window.__vlMood; if (M) { M.force(s.mood ?? null, 1); const c0 = window.__vlDebug.camera.position; M.tick(s.t ?? 10, { x: s.at?.[0] ?? s.cam?.[0] ?? c0.x, y: 0, z: s.at?.[1] ?? s.cam?.[2] ?? c0.z }, window.__vlDebug.camera); }
     if (window.__vlSea && M) window.__vlSea.tick(s.t ?? 10, M.state, 1.1);
+    const m = M?.state; if (m?.shade && window.__vlPaintStyle && s.style !== false) window.__vlPaintStyle({ shade: m.shade, shadeK: m.shadeK, rim: m.rim, rimK: m.rimK, sunDir: m.sunDir, glowK: m.inscatterK, glow: m.inscatter, hue: m.hue });
+    window.__vlSea?.mesh.parent?.traverse(o => { if (o.name === 'island-detail') o.visible = true; });
     if (s.uniforms) for (const [k, v] of Object.entries(s.uniforms)) window.__vlSea.mesh.material.uniforms[k].value = v;
     const sc = window.__vlDebug.camera.parent; let root = window.__vlSea?.mesh.parent; if (root?.fog && s.nofog) root.fog.density = 0;
     document.querySelectorAll('.dream-veil').forEach(e => e.style.visibility = s.veil === false ? 'hidden' : '');
     if (s.fogK !== undefined && root?.fog) root.fog.density *= s.fogK;
     if (s.grade && window.__vlPost?.grade) for (const [k, v] of Object.entries(s.grade)) window.__vlPost.grade.uniforms[k].value = v;
     if (s.post === false && window.__vlPost) window.__vlPost.enabled = false;
-    window.__arcade.frame(s.cam, s.target);
+    window.__arcade.frame(s.cam ?? null, s.target ?? null);
     if (M) window.__vlPost?.aimShafts?.(M.state.sunDir, M.state.sunColor, s.shafts ?? .32);
     if (M && window.__vlSea) window.__vlSea.tick(s.t ?? 10, M.state, 1.1);
-    return window.__arcade.frame(s.cam, s.target);
+    return window.__arcade.frame(s.cam ?? null, s.target ?? null);
   }, [s]);
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${arg('out', '/tmp/sd')}/${s.name}.png`, timeout: 120000 });

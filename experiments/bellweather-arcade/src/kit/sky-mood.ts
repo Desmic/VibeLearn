@@ -28,6 +28,9 @@ export interface Mood {
   moon?: number; aurora?: number;
   /** drifting motes in the air (kit/dream-air): colour, how many glow like fireflies (0 … 1), rivers of light (0 … 1) */
   air?: string; fireflies?: number; streams?: number;
+  /** the lighting style (a game's shading reads it): the colour light bounces into shade and how much, a rim of
+   *  light on edges, the sun's glow in the haze, painterly hue play (0 … 1) */
+  shade?: string; shadeK?: number; rim?: string; rimK?: number; inscatter?: string; inscatterK?: number; hue?: number;
 }
 
 /** a moon (with a ring) fixed in the sky; its lit side follows the sun */

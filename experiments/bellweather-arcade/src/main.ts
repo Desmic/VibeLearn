@@ -14,7 +14,7 @@ import { buildZip } from './zip';
 import { buildCourierZip } from './zip-courier';
 import { buildZipRig, loadBakedClips, type ZipRig } from './zip-rig';
 import { outdoorReflection } from './lighting';
-import { installPaintedShading, paintedSky, createPaintedPost, lambertize, adaptiveResolution } from './painted';
+import { installPaintedShading, paintedSky, createPaintedPost, lambertize, adaptiveResolution, setPaintStyle } from './painted';
 import { buildPaintedBackdrop } from './painted-backdrop';
 import { buildPaintedLandmarks, tickLandmarks } from './painted-landmarks';
 import { buildPaintedLife } from './painted-life';
@@ -403,7 +403,7 @@ const paintedParams=new URLSearchParams(location.search);
 const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:FIRST_WORDS_MOODS,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,sun,hemi:ambient,renderer,scene,
   tint:(()=>{const out:T.Material[]=[];for(const n of ['painted-backdrop','painted-landmarks'])scene.getObjectByName(n)?.traverse(o=>{const m=(o as T.Mesh).material as T.MeshBasicMaterial|undefined;if(m&&!Array.isArray(m)&&m.type==='MeshBasicMaterial'&&!out.includes(m))out.push(m)});return out})()}):null;
 if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood')!])skyMood.force(paintedParams.get('mood'));
-(window as any).__vlMood=skyMood;
+(window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;
 // the cloud sea (kit/cloud-sea): billowing tops to the horizon, lit by the hour; it replaces the painted rings. ?sea=0 off.
 const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea}):null;(window as any).__vlSea=cloudSea;
 if(cloudSea){scene.getObjectByName('painted-backdrop')?.traverse(o=>{if((o as T.Mesh).isMesh)o.visible=false});const puff=cloudPuffMaterial(cloudSea);scene.traverse(o=>{if(o.name==='cloud-masses')(o as T.Mesh).material=puff;if(o.name==='cloud-sea-banks')o.visible=false})}
@@ -434,6 +434,7 @@ function tickMood(){
   const turned=skyMood.tick(elapsed,camera.position,camera);
   cloudSea?.tick(reduced?0:elapsed,skyMood.state,renderer.toneMappingExposure);
   tickGrass(reduced?0:elapsed,skyMood.state.sunDir,skyMood.state.sunColor);
+  {const m=skyMood.state;if(m.shade)setPaintStyle({shade:m.shade,shadeK:m.shadeK,rim:m.rim,rimK:m.rimK,sunDir:m.sunDir,glowK:m.inscatterK,glow:m.inscatter,hue:m.hue})}
   post?.aimShafts?.(skyMood.state.sunDir,skyMood.state.sunColor,.28);
   // with the cloud sea giving the distance its air, the haze over the isles can be thinner: far isles keep their colour
   if(cloudSea&&scene.fog)(scene.fog as T.FogExp2).density*=.5;

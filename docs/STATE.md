@@ -1,6 +1,17 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, later — the world, for beauty and awe (supersedes everything below).** Desmic:
+**7 November 2026, evening — light like a painted feature film (supersedes everything below).** Desmic: the
+world should feel like "arcane (league of legends series) type world, beautiful, awe inspiring, inspiring
+emotions" — "the idea is to inspire and not copy". Version 127, step 1 of the art direction (lighting and
+colour; next: painted surfaces, hand-drawn effects, props and characters): each mood now carries a lighting
+style the shaders read every frame (`setPaintStyle` in `painted.ts`, a 4×1 texture shared by every material;
+`shade`…`hue` in `Mood`): less flat fill and a stronger sun (deeper, cooler shade), a warm rim of light on
+every edge (strongest with the sun behind), haze that glows toward the sun, strokes that lean warm or cool,
+lower exposure, a stronger grade (contrast .45, saturation 1.26, split tone), a warmer, more saturated day sky.
+Direction assumed (not yet confirmed): the isles golden and hopeful, the Warden's side dark and neon.
+Checks: flowcheck 135/135, speedrun 29/29.
+
+**7 November 2026, later — the world, for beauty and awe.** Desmic:
 "let's work on bringing the world alive, art style graphics etc. … let's aim for the best", "focus on
 beauty and awe", "don't reinvent the wheels" (research what others built with Opus 5.5 / Fable 5), and
 "don't focus on phones … scale down to meet some phones". High is now the showcase tier, designed for
