@@ -1,0 +1,54 @@
+# Characters: models and animation (research, 7 Nov 2026)
+
+Desmic: "character models are also important … research on how to create high quality models for
+characters, also animations; new AI models are released every week". This is what is out there now and
+how it fits Bellweather (stylized, painted, three.js, every tier a scaled-down High; CC0/permissive only).
+
+## What exists (Nov 2026)
+
+**Image/text → 3D mesh (open weights)**
+- **Pixal3D** (Tencent ARC, May 2026; multi-view Sep 2026), MIT code and weights (DINOv3 encoder under its
+  own licence). Single pass, keeps flat saturated colours (good for a painted look), has a low-VRAM mode;
+  C++/GGML build runs on NVIDIA, AMD and Mac. The likeliest match for "fast, under 8 GB, released recently".
+- **TRELLIS.2** (Microsoft, Dec 2025), MIT. Highest fidelity, PBR up to 4K; dense meshes (decimate);
+  colour drift on flat illustrations (feed it soft 3D-render references).
+- **Hunyuan3D 2.1** (Tencent, Jun 2025): best open PBR texturing, can be fine-tuned to a style; its weights'
+  licence excludes the EU, UK and South Korea, and its paint stage wants ~21 GB.
+- **SPAR3D / TripoSR**: sub-second, lower quality (fine for distant props).
+- Hosted (paid/limited): Meshy 7, Tripo P1.0 (~2 s, auto-rig), Rodin Gen-2.5, Hunyuan 3D 3.1.
+
+**Rigging**
+- **UniRig** (VAST/Tsinghua, SIGGRAPH 2025), MIT, ~8 GB VRAM: skeleton + skin weights for any mesh.
+- **SkinTokens** (used by AssetFurnace): humanoid skeleton and weights, plain PyTorch.
+
+**Motion**
+- **HY-Motion 1.0** (Tencent, Dec 2025): text → human motion (SMPL-H, 22 joints, 30 fps), 1B and 0.46B
+  "Lite"; needs a retarget onto our rig (Blender).
+- **Quaternius Universal Animation Library** (CC0): already baked onto our rig (`tools/bake-ual.js`).
+- Hosted: DeepMotion SayMotion, Uthana (text/video → motion).
+
+**All-in-one**
+- **AssetFurnace** (Apache-2.0, Oct 2026): prompt/picture → Pixal3D/TRELLIS.2/Hunyuan → retopo →
+  SkinTokens rig → 21 fitted moves → GLB for three.js. Mac and Linux first; Windows "limited testing".
+
+## What the field agrees on
+- AI meshes have no animation topology: fine for background folk, but hero characters need a retopology
+  (edge loops at joints and the face), and textures often bake in lighting.
+- Picture first: an A-pose, open hands, soft 3D-render lighting give the cleanest meshes.
+- Stylized games keep characters readable: big shapes, clear silhouettes, hand-painted colour, faces that
+  act. Arcane's people are 3D bodies with painted textures and very expressive faces.
+
+## The plan for Bellweather
+1. **Now (no GPU needed):** raise the body kit and the heroes in Blender by script (`authoring/characters`):
+   better proportions, hands, clothing folds and layers, hair as sculpted shapes, painted vertex colour (warm
+   light, cool shade, worn edges, as the Gate), keep the face rig (morphs for talk, blink, feelings) and the
+   CC0 animation library; add more clips by retargeting.
+2. **With a GPU (Desmic's PC if it has an NVIDIA card, or a free/rented cloud GPU):** concept picture (A-pose)
+   → Pixal3D (or TRELLIS.2) → Blender: decimate/retopologise, repaint in our palette, rig (UniRig or our body
+   kit's skeleton so the same clips play) → GLB under `public/characters/`. Motion: HY-Motion Lite for new
+   moves (retargeted in Blender), the CC0 library for the basics.
+3. Every character, made either way, goes through the same checks (asset budgets, face rig present, clips
+   play) so the system can make them for other games too.
+
+Sources: github.com/Bingeljell/image-to-3dlab; app.cinevva.com/guides/ai-3d-model-generators and
+/ai-3d-model-generation-timeline-2026; github.com/VAST-AI-Research/UniRig; arxiv.org/abs/2512.23464.

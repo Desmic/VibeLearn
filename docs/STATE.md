@@ -1,6 +1,20 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, night — Settings, and the Gate's face (supersedes everything below).** Desmic: "why don't
+**7 November 2026, late night — every tier is High, scaled down (supersedes everything below).** Desmic:
+"every other graphics setting should be a scaled down version of high or highest not some different game with
+entirely different textures etc." Version 134: Low and Medium now draw the same world as High and only do less
+of it. Low gains the cloud sea (16 march steps), meadows (14 blades/m²), birds, the brush grain and leaf-card
+trees nearby; Medium gets a 28-step cloud sea and 28 blades/m²; the old painted cloud rings are gone from every
+tier. The in-material grade used where the post chain is off now matches High's (split 2.6, saturation 1.26,
+curve .45), so colour no longer shifts between tiers. Contact shadow, light shafts and the painted-stroke filter
+stay High-only (costly passes; the world underneath is the same). The tests' entry adds `&sea=0&grass=0` because
+the software renderer (SwiftShader) cannot run the heavier Low in time; `VL_QUALITY` runs drop those so look-dev
+sees the real tier. Checks: flowcheck 137/137, speedrun 29/29.
+- **Characters (research):** `docs/CHARACTER-PIPELINE.md` — image→3D (Pixal3D MIT, TRELLIS.2 MIT, Hunyuan3D 2.1),
+  rigging (UniRig MIT), motion (HY-Motion 1.0, the CC0 library already baked), all-in-one AssetFurnace
+  (Apache-2.0). Plan: raise the body kit and heroes in Blender by script now; the AI route needs an NVIDIA GPU.
+
+**7 November 2026, night — Settings, and the Gate's face.** Desmic: "why don't
 we have settings in main menu?" (the title's "Graphics" opened them; nobody would guess). Version 133: the title
 says **Settings**, and the Settings tab gains **Sound** (Master, Music, Voices, Effects volumes) and **Controls**
 (look speed, invert up/down look) beside Graphics, Reduce motion, Sound and Music; kept between visits

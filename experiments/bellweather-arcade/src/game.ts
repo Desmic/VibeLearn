@@ -24,7 +24,7 @@ export const GAME: GameManifest = {
   // the game players get (tools/hosted/index.html, #painted) at low quality. Until 9 Oct tests and
   // blind testers ran without the atelier, the crafted portal and the rest, so a dead-end alley by
   // Mira's tree, only in the shipped town, went unseen (found by Claude playing on Desmic's PC)
-  testEntry: 'study=facade&portal=crafted&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&quality=low&auto=0',
+  testEntry: 'study=facade&portal=crafted&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&quality=low&auto=0&sea=0&grass=0',   // the checks play on a software renderer: the cloud sea and meadows (visual only) would halve its frame rate and break timed checks (7 Nov)
   storage: {
     save: 'bellweather.save.v1', learning: 'bellweather.learning.v1', decided: 'bellweather.decided.v1', finds: 'bellweather.finds.v1',
     prefs: ['bellweather.mute', 'bellweather.graphics', 'bellweather.stats', 'vibelearn.music'],

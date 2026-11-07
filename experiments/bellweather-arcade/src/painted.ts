@@ -144,11 +144,12 @@ export function installPaintedShading(withStrokes = true, gradeHere = true) {
   {
     vec3 vlc = gl_FragColor.rgb;
     float vll = dot(vlc, vec3(.2126,.7152,.0722));
-    vlc += vec3(-.012,-.018,.035) * (1.0 - smoothstep(.0,.55,vll));
-    vlc *= mix(vec3(1.0), vec3(1.035,1.0,.955), smoothstep(.45,1.0,vll));
-    vlc = mix(vec3(vll), vlc, 1.14);
+    // the same grade as High's post pass (GradeShader: split 2.6, saturation 1.26, curve .45), done per material
+    vlc += vec3(-.012,-.006,.03) * 2.6 * (1.0 - smoothstep(.0,.55,vll));
+    vlc *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.035,1.0,.955), 2.6), smoothstep(.45,1.0,vll));
+    vlc = mix(vec3(vll), vlc, 1.26);
     vlc = clamp(vlc, 0.0, 1.0);
-    gl_FragColor.rgb = mix(vlc, vlc*vlc*(3.0-2.0*vlc), .18);
+    gl_FragColor.rgb = mix(vlc, vlc*vlc*(3.0-2.0*vlc), .45);
   }`;
 
   // Aerial perspective: distance fades toward a luminous lavender-blue, with

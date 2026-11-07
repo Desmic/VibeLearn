@@ -28,13 +28,18 @@ export interface Quality {
   ao: boolean;               // contact shadow where things meet (screen-space, N8AO)         // the ray-marched cloud sea: march steps (0: the painted rings instead)
 }
 
+// 7 Nov (Desmic): "every other graphics setting should be a scaled down version of high … not some
+// different game with entirely different textures". So every tier draws the same world in the same
+// look (cloud sea, lit clouds, meadows, brush grain, birds, leaf-card trees near you, the same grade);
+// lower tiers only do less of it: fewer march steps, blades, leaves, far isles, smaller shadow maps,
+// lower resolution, and none of High's full-screen extras (contact shadow, light shafts, painted strokes).
 const TIERS: Record<Tier, Omit<Quality, 'choice' | 'tier'>> = {
   // 3 Oct (F15 play-test): Medium/High looked soft because they were judged
   // against 60 fps and fell to 60% resolution. A steady 45 fps reads as smooth
   // on a phone, so Medium/High aim for that, start at full resolution and keep most of their
   // resolution (never below 0.8x on Medium, 1.25x on High: still far sharper than the old 0.6x);
   // only Low trades resolution for frame rate freely. Second F15 pass: 1.2/1.5 floors cost too much fps.
-  low:    { antialias: false, maxPixelRatio: .9,  minPixelRatio: .5,  targetMs: 16.7, shadowMap: 1024, leafFraction: .38, cloudRings: 1, islands: 4, cloudLobes: .45, canopyDetail: .5, birds: false, people: true, strokes: false, lobeTrees: 'all', reflections: false, post: false, cloudSea: 0, ao: false },
+  low:    { antialias: false, maxPixelRatio: .9,  minPixelRatio: .5,  targetMs: 16.7, shadowMap: 1024, leafFraction: .38, cloudRings: 1, islands: 4, cloudLobes: .45, canopyDetail: .5, birds: true,  people: true, strokes: true,  lobeTrees: 'distant', reflections: false, post: false, cloudSea: 16, ao: false },
   // Medium floor 0.8 (4 Oct, measured): the F15 holds 90 fps up to 1.0x in every view, so it
   // never needs the floor; the laptop (Intel UHD, ~0.78 MP at 1x) halves to 24 fps in the heaviest
   // view at 1.0x and holds 48 at 0.8x. Desmic chose sharpness: 0.8 is the lowest it goes.
