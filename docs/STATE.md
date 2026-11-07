@@ -1,6 +1,14 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, evening — light like a painted feature film (supersedes everything below).** Desmic: the
+**7 November 2026, night — painted strokes (supersedes everything below).** Version 128, step 2 of the art
+direction: on High the whole frame is painted (`PaintShader` in `painted.ts`): a generalized Kuwahara filter (8
+sectors, Papari et al. 2007, polynomial sector weights after Kyprianidis et al. 2009, written from the papers)
+flattens surfaces into strokes while keeping edges, with stroke size growing with distance (from the AO pass's
+depth): Zip and faces stay crisp, the far world reads like a matte painting. Lamps and sparks brighter than the
+strokes are kept. `?paint=0` turns it off. Next: painted materials (worn-edge highlights, brushwork on props),
+hand-drawn effects, characters.
+
+**7 November 2026, evening — light like a painted feature film.** Desmic: the
 world should feel like "arcane (league of legends series) type world, beautiful, awe inspiring, inspiring
 emotions" — "the idea is to inspire and not copy". Version 127, step 1 of the art direction (lighting and
 colour; next: painted surfaces, hand-drawn effects, props and characters): each mood now carries a lighting

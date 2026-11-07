@@ -232,7 +232,48 @@ const ShaftShader = {
   }`,
 };
 
-export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, o: { samples?: number; strength?: number; radius?: number; threshold?: number; ao?: boolean } = {}) {
+// Painted strokes over the whole frame: a generalized Kuwahara filter (8 sectors, Papari et al. 2007, with
+// the polynomial sector weights of Kyprianidis et al. 2009): each pixel takes the colour of the calmest
+// sector around it, so surfaces flatten into strokes while edges stay sharp. The stroke size grows with
+// distance: near (Zip, faces) stays crisp, the far world reads like a matte painting.
+const PaintShader = {
+  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uNear: { value: .08 }, uFar: { value: 650 }, uMin: { value: .6 }, uMax: { value: 4.2 }, uK: { value: 1 } },
+  vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader: /* glsl */`
+  uniform sampler2D tDiffuse, tDepth; uniform vec2 uRes; uniform float uNear, uFar, uMin, uMax, uK; varying vec2 vUv;
+  void main(){
+    vec4 c0 = texture2D(tDiffuse, vUv);
+    float z = texture2D(tDepth, vUv).r;
+    float dist = uNear * uFar / (uFar - z * (uFar - uNear));
+    float rad = mix(uMin, uMax, smoothstep(5., 70., dist)) * (uRes.y / 900.) * uK;
+    if (rad < .75) { gl_FragColor = c0; return; }
+    vec3 m[8]; vec3 s[8]; float w[8];
+    for (int k = 0; k < 8; k++) { m[k] = vec3(0.); s[k] = vec3(0.); w[k] = 0.; }
+    const float PI4 = .78539816;
+    for (int j = -PAINT_R; j <= PAINT_R; j++) for (int i = -PAINT_R; i <= PAINT_R; i++) {
+      vec2 v = vec2(float(i), float(j)) / float(PAINT_R);
+      if (dot(v, v) > 1.) continue;
+      vec3 c = min(texture2D(tDiffuse, vUv + v * rad / uRes).rgb, vec3(2.));
+      for (int k = 0; k < 8; k++) {
+        float a = float(k) * PI4; vec2 r = vec2(cos(a) * v.x + sin(a) * v.y, -sin(a) * v.x + cos(a) * v.y);
+        float wk = max(0., (r.y + .1) - .5 * r.x * r.x); wk *= wk;
+        m[k] += c * wk; s[k] += c * c * wk; w[k] += wk;
+      }
+    }
+    vec3 acc = vec3(0.); float tw = 0.;
+    for (int k = 0; k < 8; k++) {
+      vec3 mk = m[k] / max(w[k], 1e-4); vec3 vk = abs(s[k] / max(w[k], 1e-4) - mk * mk);
+      float sig = dot(vk, vec3(.299, .587, .114)) * 40.;
+      float a = 1. / (1. + pow(sig, 4.));
+      acc += mk * a; tw += a;
+    }
+    vec3 p = acc / max(tw, 1e-4);
+    // keep what is brighter than the strokes (lamps, sparks, the sun) from being flattened away
+    gl_FragColor = vec4(max(p, c0.rgb * step(1.2, dot(c0.rgb, vec3(.333)))), c0.a);
+  }`,
+};
+
+export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, o: { samples?: number; strength?: number; radius?: number; threshold?: number; ao?: boolean; paint?: boolean } = {}) {
   const size = renderer.getSize(new T.Vector2());
   const target = new T.WebGLRenderTarget(size.x * renderer.getPixelRatio(), size.y * renderer.getPixelRatio(), { type: T.HalfFloatType, samples: o.samples ?? 4 });
   const composer = new EffectComposer(renderer, target);
@@ -264,6 +305,15 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
     shafts.uniforms.uCol.value.copy(col);
     const sz = renderer.getSize(new T.Vector2()); shafts.uniforms.uAspect.value = sz.x / Math.max(1, sz.y);
   };
+  // painted strokes (needs the AO pass's depth for the stroke size)
+  let paint: ShaderPass | null = null;
+  if (ao && o.paint) {
+    paint = new ShaderPass({ ...PaintShader, defines: { PAINT_R: 4 } } as never);
+    paint.uniforms.tDepth.value = ao.beautyRenderTarget.depthTexture;
+    const cam = camera as T.PerspectiveCamera; paint.uniforms.uNear.value = cam.near; paint.uniforms.uFar.value = cam.far;
+    paint.uniforms.uRes.value.set(size.x * renderer.getPixelRatio(), size.y * renderer.getPixelRatio());
+    composer.addPass(paint);
+  }
   // only what is brighter than white blooms (lamps, the sun, the engine's light, halos), never a white cloud
   const bloom = new UnrealBloomPass(new T.Vector2(size.x, size.y), o.strength ?? 0.32, o.radius ?? 0.55, o.threshold ?? 0.92);
   composer.addPass(bloom);
@@ -275,8 +325,9 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
     const s = renderer.getSize(new T.Vector2());
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(s.x, s.y);
     grade.uniforms.uRes.value.set(s.x, s.y);
+    if (paint) { paint.uniforms.uRes.value.set(s.x * renderer.getPixelRatio(), s.y * renderer.getPixelRatio()); paint.uniforms.tDepth.value = ao!.beautyRenderTarget.depthTexture; }
   };
-  return { composer, bloom, grade, ao, shafts, aimShafts, resize, render: () => composer.render() };
+  return { composer, bloom, grade, ao, shafts, paint, aimShafts, resize, render: () => composer.render() };
 }
 
 // The painted look replaces physically based highlights with authored light

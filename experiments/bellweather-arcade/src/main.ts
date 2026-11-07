@@ -526,7 +526,7 @@ if(paintedStudy){try{await Promise.race([renderer.compileAsync(scene,camera),new
 // Painted mode: world shadows are rendered once; the moving character uses its
 // soft contact shadow instead of forcing a full shadow-map redraw every step.
 if(paintedStudy){zip.traverse(o=>{o.castShadow=false});renderer.shadowMap.needsUpdate=true;if(contact.material instanceof T.MeshBasicMaterial)contact.material.opacity=.42;}
-const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialias?4:0,strength:.4,radius:.42,threshold:1.35,ao:gfx.ao&&paintedParams.get('ao')!=='0'}):null;(window as any).__vlPost=post;skyMood?.untone(!!post);cloudSea?.untone(!!post);
+const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialias?4:0,strength:.4,radius:.42,threshold:1.35,ao:gfx.ao&&paintedParams.get('ao')!=='0',paint:gfx.ao&&paintedParams.get('paint')!=='0'}):null;(window as any).__vlPost=post;skyMood?.untone(!!post);cloudSea?.untone(!!post);
 const governor=paintedStudy&&!paintedParams.get('capture')?frameGovernor(gfx.targetMs):null;(window as any).__vlBudget=budget;
 const adaptRes=paintedStudy&&paintedParams.get('adaptive')!=='0'&&!paintedParams.get('capture')?adaptiveResolution(renderer,()=>{renderer.setSize(innerWidth,innerHeight);post?.resize()},gfx.targetMs,gfx.minPixelRatio,gfx.maxPixelRatio,()=>{if(post)post.render();else renderer.render(scene,camera)}):null;
 function render(){
