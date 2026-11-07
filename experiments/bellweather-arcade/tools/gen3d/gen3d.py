@@ -1,13 +1,15 @@
 """Free-tier 3D generation for the asset pipeline: a concept picture, then a textured mesh.
 
-Runs the public Hugging Face Spaces through gradio_client (free ZeroGPU tier; a free account's token in
-HF_TOKEN gives more daily GPU minutes than anonymous use). Every model used here has a permissive licence:
-  concept  black-forest-labs/FLUX.1-schnell (Apache-2.0)  prompt -> picture
-  mesh     TencentARC/Pixal3D (MIT code and weights)      picture -> textured GLB
+Concept pictures: OpenAI's GPT Image (Desmic's choice, 7 Nov: "more advanced than flux"; key OPENAI_API_KEY,
+needs api.openai.com allowed) or FLUX.1-schnell (Apache-2.0) on its free Space; or make the picture by hand
+in ChatGPT with `prompt` below and save it as authoring/characters/ai/<name>/concept.png.
+Meshes: TencentARC/Pixal3D (MIT code and weights) on its public Hugging Face Space through gradio_client
+(free ZeroGPU tier; a free account's token in HF_TOKEN gives more daily GPU minutes than anonymous use).
 Outputs go to authoring/characters/ai/<name>/ (concept.png, raw.glb, meta.json); then
 authoring/characters/import_ai_character.py makes a game-ready, rigged part of it in Blender.
 
-  python3 tools/gen3d/gen3d.py concept --name baker --prompt "..."
+  python3 tools/gen3d/gen3d.py prompt --prompt "a baker"           # the full prompt to paste into ChatGPT
+  python3 tools/gen3d/gen3d.py concept --name baker --prompt "..." [--via gpt|flux]
   python3 tools/gen3d/gen3d.py mesh --name baker [--image path.png] [--faces 12000] [--tex 1024]
   python3 tools/gen3d/gen3d.py all --name baker --prompt "..."
 
@@ -20,24 +22,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "authoring" / "characters" / "ai"
 SPACES = {"concept": "black-forest-labs/FLUX.1-schnell", "mesh": "TencentARC/Pixal3D"}
-# what makes a clean mesh (the field's advice): one figure, full body, A-pose, open hands, soft even
+# what makes a clean mesh (the field's advice): one figure, full body, the skeleton's rest pose (arms down), open hands, soft even
 # light (no baked shadows), plain background, the game's painted, stylized look
-STYLE = ("full body character turnaround front view, single character centred, standing in a relaxed A-pose, "
-         "arms slightly away from the body, open hands, feet apart, plain light grey background, soft even studio light, "
+STYLE = ("full body, front view, one single character centred, standing straight, arms hanging relaxed at the sides "
+         "a little apart from the body, open hands, feet slightly apart, plain light grey background, soft even studio light, "
          "no cast shadows, stylized painterly 3D game character, chunky readable shapes, big friendly head, "
          "hand-painted colours, original design")
 
 
-def token():
-    t = os.environ.get("HF_TOKEN")
+def secret(key):
+    """from the environment or a .env (the repo root's, or the game's); never printed"""
+    t = os.environ.get(key)
     if not t:
-        env = ROOT.parent.parent / ".env"   # the repo root's .env (E:\\Projects\\VibeLearn\\.env)
-        for p in (env, ROOT / ".env"):
+        for p in (ROOT.parent.parent / ".env", ROOT / ".env"):
             if p.exists():
                 for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
-                    if line.strip().startswith("HF_TOKEN="):
+                    if line.strip().startswith(key + "="):
                         t = line.split("=", 1)[1].strip().strip('"\'')
     return t or None
+
+
+def token():
+    return secret("HF_TOKEN")
 
 
 def client(space):
@@ -45,10 +51,34 @@ def client(space):
     return Client(space, hf_token=token(), verbose=False)
 
 
-def concept(name, prompt, seed=0, size=(768, 1024)):
+def full_prompt(prompt):
+    return f"{prompt}. {STYLE}"
+
+
+def concept_gpt(name, prompt, model=None):
+    """OpenAI Images API (GPT Image): portrait, high quality, opaque background"""
+    import base64, urllib.request
+    key = secret("OPENAI_API_KEY")
+    if not key:
+        sys.exit("OPENAI_API_KEY is not set (environment or .env)")
+    d = OUT / name; d.mkdir(parents=True, exist_ok=True)
+    model = model or os.environ.get("VL_IMAGE_MODEL", "gpt-image-1")
+    body = json.dumps({"model": model, "prompt": full_prompt(prompt), "size": "1024x1536", "quality": "high", "background": "opaque", "n": 1}).encode()
+    req = urllib.request.Request("https://api.openai.com/v1/images/generations", body, {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        data = json.load(r)["data"][0]
+    (d / "concept.png").write_bytes(base64.b64decode(data["b64_json"]))
+    meta(d, concept={"via": "openai", "model": model, "prompt": full_prompt(prompt)})
+    print("concept", d / "concept.png")
+    return d / "concept.png"
+
+
+def concept(name, prompt, seed=0, size=(768, 1024), via="flux"):
+    if via == "gpt":
+        return concept_gpt(name, prompt)
     d = OUT / name; d.mkdir(parents=True, exist_ok=True)
     c = client(SPACES["concept"])
-    full = f"{prompt}. {STYLE}"
+    full = full_prompt(prompt)
     r = c.predict(full, seed, seed == 0, size[0], size[1], 4, api_name="/infer")
     img = r[0] if isinstance(r, (list, tuple)) else r
     img = img.get("path", img) if isinstance(img, dict) else img
@@ -85,7 +115,8 @@ def meta(d, **kw):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("step", choices=["concept", "mesh", "all", "api"])
+    a.add_argument("step", choices=["prompt", "concept", "mesh", "all", "api"])
+    a.add_argument("--via", choices=["gpt", "flux"], default="gpt")
     a.add_argument("--name", required=False, default="test")
     a.add_argument("--prompt", default="")
     a.add_argument("--image")
@@ -97,8 +128,10 @@ if __name__ == "__main__":
         for s in SPACES.values():
             print("==", s); client(s).view_api()
         sys.exit()
+    if o.step == "prompt":
+        print(full_prompt(o.prompt or "<who they are and what they wear>")); sys.exit()
     if o.step in ("concept", "all"):
         if not o.prompt: sys.exit("--prompt is required")
-        concept(o.name, o.prompt, o.seed)
+        concept(o.name, o.prompt, o.seed, via=o.via)
     if o.step in ("mesh", "all"):
         mesh(o.name, o.image, o.faces, o.tex, max(1, o.seed))
