@@ -1,6 +1,13 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, later still — a great fall on the flight (supersedes everything below).** Version 130:
+**7 November 2026, evening — the cloud sea on Medium (supersedes everything below).** Desmic's laptop (Intel
+UHD) runs Auto → Medium (48 fps at the outlook), so he still saw the old painted clouds: everything since v126
+was High-only. Version 131: Medium gets the cloud sea (28 march steps), the lit lumpy puffs, mist and the
+redrawn landmark falls; contact shadow, shafts and painted strokes stay High-only. Lesson: look at what the
+person actually plays on (Auto's pick on their device), not only at the top tier. Next: key props remodelled in
+Blender (Desmic: "better models can be made in blender").
+
+**7 November 2026, later still — a great fall on the flight.** Version 130:
 two of the sky-route isles beside the flight now have springs (`withSpring` in `worlds/sky-route.ts`); the
 bigger isle (seed 303, now radius 7 and higher) pours a 34 m fall into the cloud sea right beside the lane, so
 the flight out passes a waterfall with mist (and, with the sun behind, a rainbow). Leaves sway more (wind

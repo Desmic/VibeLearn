@@ -38,7 +38,7 @@ const TIERS: Record<Tier, Omit<Quality, 'choice' | 'tier'>> = {
   // Medium floor 0.8 (4 Oct, measured): the F15 holds 90 fps up to 1.0x in every view, so it
   // never needs the floor; the laptop (Intel UHD, ~0.78 MP at 1x) halves to 24 fps in the heaviest
   // view at 1.0x and holds 48 at 0.8x. Desmic chose sharpness: 0.8 is the lowest it goes.
-  medium: { antialias: false, maxPixelRatio: 1.5, minPixelRatio: 0.8, targetMs: 22.2, shadowMap: 2048, leafFraction: .6,  cloudRings: 2, islands: 7, cloudLobes: .75, canopyDetail: .8, birds: true,  people: true, strokes: true, lobeTrees: 'distant', reflections: false, post: false, cloudSea: 0, ao: false },
+  medium: { antialias: false, maxPixelRatio: 1.5, minPixelRatio: 0.8, targetMs: 22.2, shadowMap: 2048, leafFraction: .6,  cloudRings: 2, islands: 7, cloudLobes: .75, canopyDetail: .8, birds: true,  people: true, strokes: true, lobeTrees: 'distant', reflections: false, post: false, cloudSea: 28, ao: false },
   high:   { antialias: true,  maxPixelRatio: 2,   minPixelRatio: 1.25, targetMs: 24, shadowMap: 4096, leafFraction: 1,   cloudRings: 3, islands: 9, cloudLobes: 1,   canopyDetail: 1,  birds: true,  people: true, strokes: true, lobeTrees: 'none', reflections: true, post: true, cloudSea: 64, ao: true },
 };
 
