@@ -10,8 +10,9 @@ one-material, vertex-colour style: one draw per person, painted shading in the g
 kit -> skin to the shared 17-bone skeleton (the body kit's rig, automatic weights) -> export one skinned
 part named `body.<NAME>` (uv.x = 0: colour kept as is), so a look can use it with the shared clips.
 
-The generator is asked for arms down at the sides, as the skeleton's rest pose; an A-pose would need the
-arms rotated down first (ARMS_DOWN, degrees). Characters are original designs.
+Arms: the skeleton rests with arms nearly straight down. A figure with its arms held out (an A-pose, as
+pictures usually come) is skinned with the kit's arms raised to match, then lowered into the rest pose
+(ARMS: degrees to raise; measured from the mesh when not given). Characters are original designs.
 """
 import bpy, bmesh, math, os, runpy
 from mathutils import Vector, Matrix
@@ -50,6 +51,7 @@ bpy.ops.object.join()
 donor = bpy.context.view_layer.objects.active
 donor.name = "weight-donor"
 donor.modifiers.clear()
+dm = donor.modifiers.new("Armature", "ARMATURE"); dm.object = rig   # the donor follows the rig's pose
 
 # ---------------------------------------------------------------- import and join
 before = set(bpy.data.objects)
@@ -135,6 +137,51 @@ for p in me.polygons:
 
 # ---------------------------------------------------------------- occlusion as the kit's parts, then skin
 kit["bake_occlusion"]()
+# ---------------------------------------------------------------- arms: match the figure's pose
+J = kit["J"]
+pb = rig.pose.bones
+
+
+def set_arms(deg):
+    """raise both upper arms outward by deg (negative lowers), about the front-back axis"""
+    for side, sgn in (("L", -1), ("R", 1)):
+        b = pb["UpperArm" + side]
+        b.rotation_mode = "QUATERNION"
+        R = Matrix.Rotation(math.radians(deg) * sgn, 3, "Y")      # Blender Y is the game's front-back axis
+        rest = b.bone.matrix_local.to_3x3()
+        b.rotation_quaternion = (rest.inverted() @ R @ rest).to_quaternion()
+    bpy.context.view_layer.update()
+
+
+def hand_out():
+    return (rig.matrix_world @ pb["HandR"].tail).x
+
+
+ARMS = globals().get("ARMS")
+x0 = hand_out(); set_arms(20); sgn = 1 if hand_out() > x0 else -1; set_arms(0)   # which way is "out"
+if ARMS is None:
+    # fit: raise the kit's arms until its sleeves and hands lie along the figure's arms (the mean distance
+    # from each kit arm point to the nearest point of the figure is smallest)
+    from mathutils import kdtree
+    kd = kdtree.KDTree(len(me.vertices))
+    for i, v in enumerate(me.vertices):
+        kd.insert(v.co, i)
+    kd.balance()
+    arm_g = {donor.vertex_groups[n].index for n in ("LowerArmL", "HandL", "LowerArmR", "HandR") if n in donor.vertex_groups}
+    arm_v = [v.index for v in donor.data.vertices if sum(g.weight for g in v.groups if g.group in arm_g) > .6]
+
+    def miss(deg):
+        set_arms(deg * sgn)
+        ev = donor.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        return sum(kd.find(donor.matrix_world @ ev.vertices[i].co)[2] for i in arm_v) / max(1, len(arm_v))
+
+    tries = {d: miss(d) for d in range(0, 50, 4)}
+    best = min(tries, key=tries.get)
+    tries.update({d: miss(d) for d in (best - 2, best - 1, best + 1, best + 2) if d >= 0})
+    ARMS = float(min(tries, key=tries.get))
+    log("arms fitted: raise", ARMS, "deg (mean miss", round(tries[int(ARMS)] * 100, 1), "cm; at 0:", round(tries[0] * 100, 1), "cm)")
+ARMS *= sgn
+set_arms(ARMS if abs(ARMS) > 3 else 0)
 for n in kit["J"]:
     if n not in body.vertex_groups:
         body.vertex_groups.new(name=n)
@@ -151,6 +198,16 @@ bpy.ops.object.vertex_group_normalize_all(lock_active=False)
 bpy.data.objects.remove(donor, do_unlink=True)
 body.parent = rig
 am = body.modifiers.new("Armature", "ARMATURE"); am.object = rig
+if abs(ARMS) > 3:
+    # skinned in the figure's pose; lower the arms by the same angle and keep that as the mesh
+    set_arms(-ARMS)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.modifier_apply(modifier=am.name)
+    for b in pb:
+        b.rotation_quaternion = (1, 0, 0, 0); b.rotation_euler = (0, 0, 0)
+    bpy.context.view_layer.update()
+    am = body.modifiers.new("Armature", "ARMATURE"); am.object = rig
+    log("arms lowered into the rest pose by", round(abs(ARMS), 1), "deg")
 used = {body.vertex_groups[g.group].name for v in me.vertices for g in v.groups if g.weight > .01}
 log("skinned from the kit:", len(used), "bones used; unused:", sorted(set(kit["J"]) - used))
 me.calc_loop_triangles()
