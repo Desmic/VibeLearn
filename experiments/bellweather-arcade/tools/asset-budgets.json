@@ -50,6 +50,7 @@
     }
   },
   "files": {
-    "props/gate-arch.glb": { "tris": 12000, "draws": 8, "bytes": 200000, "_note": "a hero prop seen up close (7 Nov: High is the showcase tier; the Gate is a landmark)" }
+    "props/gate-arch.glb": { "tris": 12000, "draws": 8, "bytes": 200000, "_note": "a hero prop seen up close (7 Nov: High is the showcase tier; the Gate is a landmark)" },
+    "characters/body-kit.glb": { "tris": 26000, "draws": 40, "bytes": 360000, "_note": "the whole part library (7 Nov: shaped faces, hands, hair locks, cloth folds, baked occlusion); a person merges ~10 parts, ~7-9k tris, one draw" }
   }
 }

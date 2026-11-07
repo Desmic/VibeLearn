@@ -17,6 +17,22 @@ them into one geometry (one draw call per person), remaps joints by bone name, a
 clip library animates it. `townsfolkLook(seed)` varies hats, hair, clothes and colours;
 `MIRA_LOOK` is Mira. `?bodies=code` keeps the old code-built people.
 
+**Quality (7 Nov 2026, v135):** shaped heads (a softer jaw and chin, full cheeks, a rounder skull,
+soft upper lids, ears with an inner fold), eyes with a warm iris that brightens at the bottom and two
+catch-lights, hands with four fingers and a thumb, hair as a shell plus sculpted locks (a side-swept
+fringe, ends turning under, crown clumps, tufts), a shaped torso with a collar and belt, sleeves that
+bunch at the elbow and flare at the cuff, skirts and coats that fall in folds, boots with a sole, heel and
+turned-down cuff. Each part's own ambient occlusion is baked in Cycles into its vertex colour, a cool
+violet, averaged per vertex and softened (`bake_occlusion`; `BAKE=False` skips it while iterating).
+Part names, colour codes and the face parts are unchanged, so looks, the face rig and the clips need
+nothing new. ~22k tris for the whole library, ~150 KB; a person is ~7-9k tris in one draw.
+
+Look at it:
+- in Blender: `preview_look.py` lines up looks (`preview-looks.json`, written from the game's looks)
+  with the game's tint baked in, for the MCP `look` tool;
+- in the game: `VL_QUALITY=high node tools/chardev.mjs --input keyboard --out /tmp/cd --who Mira --folk 4`
+  photographs people front, three-quarters and face in the game's own light.
+
 Run in Blender:
 
 ```python

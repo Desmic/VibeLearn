@@ -1,6 +1,28 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, late night — every tier is High, scaled down (supersedes everything below).** Desmic:
+**7 November 2026, late night — the people, rebuilt in Blender (supersedes everything below).** Desmic:
+"character models are also important, you can Research on how to create high quality models for character
+also animations". Version 135 rebuilds the body kit (`authoring/characters/build_body_kit.py`, by script, CC0
+rule kept) with the same part names, colour codes and face parts, so every look, the face rig and the clip
+library work unchanged:
+- shaped heads (softer jaw and chin, full cheeks, rounder skull, soft upper lids, ears with an inner fold);
+  eyes with a warm iris that brightens at the bottom and two catch-lights; a button nose;
+- hands with four fingers and a thumb; boots with a sole, heel and turned-down cuff;
+- hair as a shell plus sculpted locks (Mira's side-swept fringe, ends turning under, crown clumps, tufts);
+- a shaped torso with a collar and a belt and buckle, vest buttons, a folded shawl with tails, sleeves that
+  bunch at the elbow and flare at the cuff, skirts and coats that fall in folds with a waistband;
+- each part's own ambient occlusion baked in Cycles into its vertex colour (a cool violet, averaged per vertex
+  and softened: a raw per-corner bake read as a patchwork in the game).
+The library is ~22k tris and ~155 KB (budget entry `characters/body-kit.glb`: 26k tris, 360 KB); a person is
+~7-9k tris in one draw. New tools: `authoring/characters/preview_look.py` (looks lined up in Blender for the
+MCP `look`), `tools/chardev.mjs` (people photographed front, three-quarters and face in the game's light).
+Checks: flowcheck 137/137, speedrun 29/29.
+- **Hardware (measured through Blender):** Desmic's laptop has an NVIDIA GeForce RTX 3060 Laptop GPU (6 GB)
+  besides the Intel UHD; his Chrome ran the game on the Intel UHD (his screenshot), so Auto picked Medium.
+  Windows' per-app graphics setting (Chrome → High performance) would give the game the RTX. 6 GB fits
+  Pixal3D's low-VRAM mode and HY-Motion Lite; UniRig (~8 GB) and TRELLIS.2 are tight or need a cloud GPU.
+
+**7 November 2026, late night — every tier is High, scaled down.** Desmic:
 "every other graphics setting should be a scaled down version of high or highest not some different game with
 entirely different textures etc." Version 134: Low and Medium now draw the same world as High and only do less
 of it. Low gains the cloud sea (16 march steps), meadows (14 blades/m²), birds, the brush grain and leaf-card
