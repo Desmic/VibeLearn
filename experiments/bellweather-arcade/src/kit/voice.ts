@@ -1,3 +1,4 @@
+import { setting } from './settings';
 // Voiced lines. Every spoken line is a small audio clip made ahead of time from
 // the story's own text (tools/voice-lines.mjs lists the lines, tools/voice.mjs
 // has Gemini TTS act each one, directed by the cast's notes; nothing calls a
@@ -81,7 +82,7 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
     const buf = await decode(key); if (!buf) return null;
     const { ctx, master } = a, c = cast[speaker], fx = o.fx ?? c.fx ?? 'none', t0 = ctx.currentTime + .02;
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const out = ctx.createGain(); out.gain.value = (c.gain ?? 1) * (o.gain ?? 1) * 1.6;
+    const out = ctx.createGain(); out.gain.value = (c.gain ?? 1) * (o.gain ?? 1) * 1.6 * setting('volume.voices', 1);
     const pan = ctx.createStereoPanner(); pan.pan.value = Math.max(-.7, Math.min(.7, o.pan ?? 0));
     out.connect(pan); pan.connect(master);
     const extra: AudioScheduledSourceNode[] = [];

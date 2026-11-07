@@ -57,6 +57,9 @@ import { buildCameraGrid, type CameraGrid } from './camera-grid';
 import { buildPromenade } from './painted-promenade';
 import { quality, saveChoice, autoBenchmark, autoWasMeasured, type Choice } from './quality';
 import { menuTabs, goTo } from './kit/menu-tabs';
+import { onSetting, settingsPanel } from './kit/settings';
+// look speed and up/down direction (Settings › Controls)
+let lookK=1,lookY=1;onSetting('look.speed',1,v=>{lookK=v});onSetting('look.invert',0,v=>{lookY=v>0?-1:1});
 import { PLAY_MODES } from './worlds/play-modes';
 const gfx=quality();
 
@@ -605,7 +608,11 @@ if(paintedStudy){
   const toTitle=document.createElement('button');toTitle.id='to-title';toTitle.type='button';toTitle.textContent=story?'Return to title':'Back to the story';
   toTitle.addEventListener('click',()=>goTo({}));get('resume').after(toTitle);
   const game=[get('resume'),toTitle,get('recenter'),get('restart')];
-  const settings=[card.querySelector('.gfx'),...[...card.querySelectorAll(':scope > label')]].filter(Boolean) as Element[];
+  // Sound and Controls (Desmic, 7 Nov: "why don't we have settings in main menu?"; the title's Settings opens this tab)
+  const sound=settingsPanel([{key:'volume.master',label:'Master',def:1,kind:'slider'},{key:'volume.music',label:'Music',def:1,kind:'slider'},{key:'volume.voices',label:'Voices',def:1,kind:'slider'},{key:'volume.effects',label:'Effects',def:1,kind:'slider'}],'Sound');
+  const controls=settingsPanel([{key:'look.speed',label:'Look speed',def:1,kind:'slider',min:.4,max:2,step:.1,fmt:v=>v.toFixed(1)+'×'},{key:'look.invert',label:'Invert up/down look',def:0,kind:'switch'}],'Controls');
+  card.querySelector('.gfx')?.after(sound,controls);
+  const settings=[card.querySelector('.gfx'),sound,controls,...[...card.querySelectorAll(':scope > label')]].filter(Boolean) as Element[];
   menu=menuTabs(card,{game,settings,groups:PLAY_MODES,params:paintedParams});
 }
 function updateStats(now:number){
@@ -636,7 +643,7 @@ get('pause').addEventListener('click',()=>pause(!paused));get('resume').addEvent
 window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&/^Digit[1-5]$/.test(e.code)){const b=['attack','spark','skiff','isle','land'][+e.code.slice(5)-1];const keep=location.hash.slice(1).split('&').filter(p=>p&&!p.startsWith('beat='));location.hash=[...(keep.length?keep:['painted']),'beat='+b].join('&');if(!('__vlSearch' in window))location.search='?'+new URLSearchParams({...Object.fromEntries(new URLSearchParams(location.search)),beat:b});e.preventDefault()}});
 window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();pause(!paused);return}if(paused)return;const focused=document.activeElement as HTMLElement|null;if(focused?.matches('input'))return;if(focused?.matches('button')&&['Space','Enter'].includes(e.code))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);guideTargetT=null}if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.add('Shift');if(e.code==='KeyE'&&!e.repeat&&guide?.actNow())e.preventDefault()});window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.delete('Shift')});window.addEventListener('blur',()=>{keys.clear();held.clear();guideTargetT=null});document.addEventListener('visibilitychange',()=>{keys.clear();held.clear();guideTargetT=null;if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else{last=performance.now();schedule()}});
 
-let dragging:{id:number,x:number,y:number}|null=null;renderer.domElement.addEventListener('pointerdown',e=>{if(paused)return;dragging={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;yaw-=(e.clientX-dragging.x)*.004;pitch=T.MathUtils.clamp(pitch+(e.clientY-dragging.y)*.0035,-.13,.6);dragging.x=e.clientX;dragging.y=e.clientY;get('hint').style.opacity='0'});const stopDrag=()=>dragging=null;renderer.domElement.addEventListener('pointerup',stopDrag);renderer.domElement.addEventListener('pointercancel',stopDrag);renderer.domElement.addEventListener('wheel',e=>{if(paused)return;e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.006,3.7,10.5)},{passive:false});for(const b of document.querySelectorAll<HTMLButtonElement>('[data-dir]')){const dir=b.dataset.dir!;b.addEventListener('pointerdown',e=>{if(paused)return;b.setPointerCapture(e.pointerId);held.add(dir);guideTargetT=null});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>held.delete(dir))}
+let dragging:{id:number,x:number,y:number}|null=null;renderer.domElement.addEventListener('pointerdown',e=>{if(paused)return;dragging={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;yaw-=(e.clientX-dragging.x)*.004*lookK;pitch=T.MathUtils.clamp(pitch+(e.clientY-dragging.y)*.0035*lookK*lookY,-.13,.6);dragging.x=e.clientX;dragging.y=e.clientY;get('hint').style.opacity='0'});const stopDrag=()=>dragging=null;renderer.domElement.addEventListener('pointerup',stopDrag);renderer.domElement.addEventListener('pointercancel',stopDrag);renderer.domElement.addEventListener('wheel',e=>{if(paused)return;e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.006,3.7,10.5)},{passive:false});for(const b of document.querySelectorAll<HTMLButtonElement>('[data-dir]')){const dir=b.dataset.dir!;b.addEventListener('pointerdown',e=>{if(paused)return;b.setPointerCapture(e.pointerId);held.add(dir);guideTargetT=null});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>held.delete(dir))}
 
 window.addEventListener('resize',()=>{renderer.setPixelRatio(adaptRes?adaptRes.ratio():Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);post?.resize();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyLens();cameraUpdate(1);if(paused&&!document.hidden)render()});
 

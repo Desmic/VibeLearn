@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceCue } from './kit/face-rig';
 import type { Guide } from './guide';
 import type { LearningEvent } from './speech-puzzle';
@@ -83,14 +84,19 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // the Gate talks in a bubble over its carved face; Mira's voice comes out of the relay
   const faceAt = new T.Vector3(); g.anchor('Gate', () => root.visible ? face.getWorldPosition(faceAt).setY(faceAt.y + .55) : null);
   const relayAt = new T.Vector3(); g.anchor('Relay', () => root.visible ? relayAt.copy(RELAY).setY(RELAY.y + 3.6) : null);
-  face.add(new T.Mesh(new T.BoxGeometry(1.5, .82, .18), stone('#f4ead6')));
+  // (7 Nov, with the Gate remade in brass and stone: a carved stone mask whose eyes are lit glass lenses in
+  // brass bezels, carved brows and a smile of light; same parts, so the moods and lip-sync are unchanged)
+  face.add(new T.Mesh(new RoundedBoxGeometry(1.5, .82, .18, 3, .06), stone('#dcc6a2')));
+  const lensMat = new T.MeshBasicMaterial({ color: '#c6fbef' }), irisMat = new T.MeshBasicMaterial({ color: '#0e3a44' });
+  const brass = new T.MeshStandardMaterial({ color: '#c8903e', roughness: .45, metalness: .6 }), carved = stone('#b49a74');
   const eyes = [-1, 1].map(side => {
-    const white = new T.Mesh(new T.SphereGeometry(.2, 16, 12), new T.MeshBasicMaterial({ color: '#ffffff' })); white.scale.z = .5; white.position.set(side * .33, .08, .1); face.add(white);
-    const pupil = new T.Mesh(new T.SphereGeometry(.09, 12, 8), new T.MeshBasicMaterial({ color: '#1c2440' })); pupil.position.set(side * .33, .08, .2); face.add(pupil);
-    const brow = new T.Mesh(new T.BoxGeometry(.32, .06, .06), new T.MeshBasicMaterial({ color: '#4a3a2a' })); brow.position.set(side * .33, .34, .14); face.add(brow);
+    const white = new T.Mesh(new T.SphereGeometry(.2, 20, 14), lensMat); white.scale.z = .5; white.position.set(side * .33, .08, .1); face.add(white);
+    const bezel = new T.Mesh(new T.TorusGeometry(.215, .035, 8, 28), brass); bezel.position.set(side * .33, .08, .12); face.add(bezel);
+    const pupil = new T.Mesh(new T.SphereGeometry(.085, 14, 10), irisMat); pupil.position.set(side * .33, .08, .2); face.add(pupil);
+    const brow = new T.Mesh(new RoundedBoxGeometry(.36, .08, .08, 2, .03), carved); brow.position.set(side * .33, .34, .14); face.add(brow);
     return { white, pupil, brow, side };
   });
-  const mouth = new T.Mesh(new T.TorusGeometry(.2, .035, 6, 20, Math.PI), new T.MeshBasicMaterial({ color: '#4a3a2a' })); mouth.rotation.z = Math.PI; mouth.position.set(0, -.2, .12); face.add(mouth);
+  const mouth = new T.Mesh(new T.TorusGeometry(.2, .035, 8, 24, Math.PI), new T.MeshBasicMaterial({ color: '#9ff6e2' })); mouth.rotation.z = Math.PI; mouth.position.set(0, -.2, .12); face.add(mouth);
   let mood: 'idle' | 'talk' | 'smug' | 'dizzy' | 'oops' | 'happy' = 'idle', talkT = 0, blink = 2;
   const gateSays = (text: string, choices: { label: string; kind?: 'primary' | 'quiet'; act: () => void; action?: string }[] = [], m: typeof mood = 'talk') => { mood = m; talkT = Math.min(2.2, text.length * .045); sfx.speak(Math.min(6, 2 + Math.floor(text.length / 14))); g.say(text, choices, { speaker: 'Gate' }); };
   // satchel on a pedestal by the landing

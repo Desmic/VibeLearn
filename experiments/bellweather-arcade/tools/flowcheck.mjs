@@ -406,8 +406,13 @@ await segment('menu', async () => {
   check('a Play entry jumps to that experiment', /lab=ngram/.test(page.url()) && await page.evaluate(() => !!window.__vlUtterLab), page.url());
   await press(page.locator('#pause')); await press(page.locator('#to-title')); await loaded();
   check('"Back to the story" reaches the title screen', await page.locator('.title-screen').isVisible() && !/lab=|beat=/.test(page.url()), page.url());
-  await press(page.locator('.title-menu button', { hasText: 'Graphics' }));
-  check('the title\'s Graphics opens the menu on Settings', await page.locator('#menu-tab-settings[aria-selected="true"]').isVisible() && await page.locator('.menu .gfx').isVisible());
+  await press(page.locator('.title-menu button', { hasText: 'Settings' }));
+  check('the title\'s Settings opens the menu on Settings', await page.locator('#menu-tab-settings[aria-selected="true"]').isVisible() && await page.locator('.menu .gfx').isVisible());
+  // 7 Nov: sound volumes and look controls, kept between visits
+  check('Settings has Sound (4 volumes) and Controls (look speed, invert)', (await page.locator('.menu .settings-group input[type=range]').count()) === 5 && (await page.locator('.menu .setting-row.switch').count()) === 1, String(await page.locator('.menu .settings-group input[type=range]').count()));
+  { const kept = await page.evaluate(() => { const r = document.querySelectorAll('.menu .settings-group input[type=range]')[1]; r.value = '.4'; r.dispatchEvent(new Event('input')); return localStorage.getItem('vl.setting.volume.music'); });
+    check('a volume change is kept', kept === '0.4', String(kept));
+    await page.evaluate(() => localStorage.removeItem('vl.setting.volume.music')); }
   await shot('menu-settings');
 });
 

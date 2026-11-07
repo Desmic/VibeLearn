@@ -3,13 +3,18 @@
 // small, chime for a solved puzzle, boing for a funny mistake, whoosh, zap.
 // Audio starts on the first user gesture (browser rule); muting is remembered.
 
-let ctx: AudioContext | null = null, master: GainNode | null = null;
+import { onSetting } from './kit/settings';
+
+let ctx: AudioContext | null = null, master: GainNode | null = null, fxBus: GainNode | null = null;
+let vMaster = 1, vFx = 1;   // player volumes (kit/settings: 'volume.master', 'volume.effects')
 let muted = (() => { try { return localStorage.getItem('bellweather.mute') === '1'; } catch { return false; } })();
 const ensure = () => {
-  if (!ctx) { try { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = muted ? 0 : .5; master.connect(ctx.destination); } catch { return null; } }
+  if (!ctx) { try { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = muted ? 0 : .5 * vMaster; master.connect(ctx.destination); fxBus = ctx.createGain(); fxBus.gain.value = vFx; fxBus.connect(master); } catch { return null; } }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
 };
+onSetting('volume.master', 1, v => { vMaster = v; if (master && !muted) master.gain.value = .5 * v; });
+onSetting('volume.effects', 1, v => { vFx = v; if (fxBus) fxBus.gain.value = v; });
 if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => ensure(), { once: false, passive: true });
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = .3, slide = 0, delay = 0) {
@@ -17,7 +22,7 @@ function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = .3
   const t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .012); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
-  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + .02);
+  o.connect(g); g.connect(fxBus ?? master); o.start(t0); o.stop(t0 + dur + .02);
 }
 function noise(dur: number, vol = .2, from = 1800, to = 300, delay = 0) {
   const c = ensure(); if (!c || !master || muted) return;
@@ -26,7 +31,7 @@ function noise(dur: number, vol = .2, from = 1800, to = 300, delay = 0) {
   const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
   s.buffer = b; f.type = 'bandpass'; f.frequency.setValueAtTime(from, t0); f.frequency.exponentialRampToValueAtTime(to, t0 + dur);
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
-  s.connect(f); f.connect(g); g.connect(master); s.start(t0);
+  s.connect(f); f.connect(g); g.connect(fxBus ?? master); s.start(t0);
 }
 /** the shared audio graph (voices play through the same master, so Sound off mutes them too) */
 export function audio(): { ctx: AudioContext; master: GainNode } | null { const c = ensure(); return c && master ? { ctx: c, master } : null; }
@@ -34,7 +39,7 @@ const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch
 
 export const sfx = {
   get muted() { return muted; },
-  setMuted(v: boolean) { muted = v; if (master) master.gain.value = v ? 0 : .5; try { localStorage.setItem('bellweather.mute', v ? '1' : '0'); } catch { /* private mode */ } },
+  setMuted(v: boolean) { muted = v; if (master) master.gain.value = v ? 0 : .5 * vMaster; try { localStorage.setItem('bellweather.mute', v ? '1' : '0'); } catch { /* private mode */ } },
   tap() { tone(660, .08, 'triangle', .18); },
   pop() { tone(420, .12, 'sine', .28, 380); },
   catch() { tone(520, .09, 'triangle', .25); tone(780, .14, 'triangle', .25, 0, .07); buzz(15); },

@@ -378,3 +378,10 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .narration{position:absolute;left:16px;right:16px;bottom:max(24vh,150px);z-index:8;margin:0;padding:14px 18px;pointer-events:none;text-align:center;font:italic 500 20px/1.4 Georgia,'Times New Roman',serif;color:#fff8ee;text-shadow:0 0 10px #1a0830,0 1px 3px #000;background:radial-gradient(ellipse at center,#14082acc 0%,#14082a88 45%,transparent 75%);animation:narr-in 1.1s ease-out both}
 .narration[hidden]{display:none}
 @keyframes narr-in{from{opacity:0;filter:blur(4px);transform:translateY(6px)}to{opacity:1;filter:none;transform:none}}
+/* Settings › Sound and Controls (kit/settings settingsPanel) */
+.settings-group{margin:12px 0 4px;padding-top:10px;border-top:1px solid #d7ae7988}
+.menu .setting-row,.setting-row{display:grid;grid-template-columns:6.5em 1fr 3.4em;align-items:center;gap:8px;margin:5px 0;font-size:14px;color:#3d3122}
+.setting-row input[type=checkbox]{grid-column:1;justify-self:start;margin:0}
+.menu .setting-row.switch{grid-template-columns:auto 1fr}.setting-row input[type=checkbox]+.setting-name{grid-column:2}
+.menu .setting-row input[type=range]{width:100%;margin:0;accent-color:#1c4972;min-height:24px}
+.setting-val{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:#5d5140}

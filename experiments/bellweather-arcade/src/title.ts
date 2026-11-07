@@ -43,7 +43,7 @@ export function buildTitle(o: Opts) {
         <p class="title-sub">a Bellweather simulation · run <b>v15</b></p>
         <nav class="title-menu" aria-label="Game menu">
           ${o.resume ? `<button data-act="continue" class="primary">▶ Continue: ${o.resume}</button><button data-act="start">Start a new training run</button>` : '<button data-act="start" class="primary">▶ Start training run</button>'}
-          <button data-act="graphics">Graphics</button>
+          <button data-act="graphics">Settings</button>
           <button data-act="sound">Sound: <span class="snd"></span></button>
           <button data-act="credits">Credits</button>
         </nav>

@@ -1,6 +1,17 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, night — the Gate remade in Blender (supersedes everything below).** Desmic: "better models
+**7 November 2026, night — Settings, and the Gate's face (supersedes everything below).** Desmic: "why don't
+we have settings in main menu?" (the title's "Graphics" opened them; nobody would guess). Version 133: the title
+says **Settings**, and the Settings tab gains **Sound** (Master, Music, Voices, Effects volumes) and **Controls**
+(look speed, invert up/down look) beside Graphics, Reduce motion, Sound and Music; kept between visits
+(`kit/settings.ts`: values with listeners and a panel builder, game-agnostic; sfx has an effects bus, voices and
+music scale by their volumes). The Gate's face now matches its new brass and stone: a carved stone mask, eyes of
+lit glass in brass bezels, carved brows, a smile of light (same parts: moods and lip-sync unchanged). Also: the
+Blender MCP add-on on Desmic's PC updated (protocol 15) via `uvx mcp-for-blender install-addon` run from Blender
+and a scripted add-on reload. Checks: speedrun 29/29; flowcheck 129 + `--only menu` 9/9 (new: Settings has
+Sound and Controls; a volume change is kept) + `--only isle,views` 19/19.
+
+**7 November 2026, night — the Gate remade in Blender.** Desmic: "better models
 can be made in blender". Version 132: Blossom Isle's Gate is the first prop of the new pass
 (`authoring/props/build_gate.py`, run in his Blender 5.2 through the Blender MCP; 9,188 triangles, 90 KB):
 stepped plinths, chamfered courses bound by brass bands, glowing glass runes set into the pillars, thirteen

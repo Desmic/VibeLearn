@@ -6,6 +6,7 @@
 // breathing). Both ride the shared master (Sound off mutes everything); Music has its own
 // switch. Game-agnostic: a game gives its moods and places as data (worlds/*-sound.ts).
 
+import { onSetting } from './settings';
 export interface Mood {
   /** scale degrees in semitones from the root, e.g. major pentatonic [0, 2, 4, 7, 9] */
   scale: number[];
@@ -33,13 +34,15 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
   let ctx: AudioContext | null = null, out: GainNode, musicBus: GainNode, ambBus: GainNode, verb: GainNode;
   let windGain: GainNode, windFilter: BiquadFilterNode, waterGain: GainNode, droneOsc: OscillatorNode, droneGain: GainNode;
   let lastT = -1, mood: Mood | null = null, moodName: string | null = null, place: Ambience = {}, nextPhrase = 4, birdT = 3, chimeT = 9, gustT = 0, duckT = 0;
+  let vMusic = 1;   // the player's music volume (kit/settings 'volume.music')
+  onSetting('volume.music', 1, v => { vMusic = v; if (ctx && musicOn) musicBus.gain.setTargetAtTime(v, ctx.currentTime, .1); });
   let musicOn = opts.music ?? (() => { try { return localStorage.getItem('vibelearn.music') !== '0'; } catch { return true; } })();
   const now = () => ctx!.currentTime, rand = (a: number, b: number) => a + Math.random() * (b - a);
 
   const build = () => {
     const a = audio(); if (!a) return false;
     ctx = a.ctx; out = ctx.createGain(); out.gain.value = 1; out.connect(a.master);
-    musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? 1 : 0; musicBus.connect(out);
+    musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? vMusic : 0; musicBus.connect(out);
     ambBus = ctx.createGain(); ambBus.gain.value = 1; ambBus.connect(out);
     // a cheap reverb: two feedback delays with a lowpass in the loop (no convolver: phones)
     verb = ctx.createGain(); verb.gain.value = .9;
@@ -116,7 +119,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     /** a line is being spoken: dip the music for this long */
     duck(sec: number) { duckT = Math.max(duckT, sec); },
     get music() { return musicOn; },
-    set music(v: boolean) { musicOn = v; try { localStorage.setItem('vibelearn.music', v ? '1' : '0'); } catch { /* no storage */ } if (ctx) musicBus.gain.setTargetAtTime(v ? 1 : 0, now(), .3); },
+    set music(v: boolean) { musicOn = v; try { localStorage.setItem('vibelearn.music', v ? '1' : '0'); } catch { /* no storage */ } if (ctx) musicBus.gain.setTargetAtTime(v ? vMusic : 0, now(), .3); },
     get mood() { return moodName; },
     /** for tests: play one phrase of the current mood now */
     testPhrase() { if (ctx && mood) phrase(); },
@@ -133,7 +136,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       if ((place.chimes ?? 0) > 0 && (chimeT -= dt) <= 0) { chimeT = rand(10, 25); chime(); }
       // music: phrases separated by rests; ducked under speech
       duckT = Math.max(0, duckT - dt);
-      if (musicOn) musicBus.gain.setTargetAtTime(duckT > 0 ? .35 : 1, t, .25);
+      if (musicOn) musicBus.gain.setTargetAtTime((duckT > 0 ? .35 : 1) * vMusic, t, .25);
       if (mood && (nextPhrase -= dt) <= 0) { if (duckT <= 0) phrase(); nextPhrase = rand(mood.rest[0], mood.rest[1]); }
     },
   };
