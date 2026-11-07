@@ -1,6 +1,12 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, late — water as a wonder (supersedes everything below).** Desmic: "make water in this
+**7 November 2026, later still — a great fall on the flight (supersedes everything below).** Version 130:
+two of the sky-route isles beside the flight now have springs (`withSpring` in `worlds/sky-route.ts`); the
+bigger isle (seed 303, now radius 7 and higher) pours a 34 m fall into the cloud sea right beside the lane, so
+the flight out passes a waterfall with mist (and, with the sun behind, a rainbow). Leaves sway more (wind
+amplitude .065, was .03): the trees breathe. Checks: flowcheck 135/135, speedrun 29/29.
+
+**7 November 2026, late — water as a wonder.** Desmic: "make water in this
 game nature like, water based wonder/awe inspiring scenes". Version 129 (`kit/water.ts`, after the waterfall of
 *Season* (realtimevfx) and Unity's nature shaders talk): each isle has a spring (`IslandSpec.waters`): a pool
 ringed with stones (ripples, sky sheen, the sun's glint, a lap of foam) whose water runs down a channel, brims

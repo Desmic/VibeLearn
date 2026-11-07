@@ -9,7 +9,7 @@ export interface WindRule { match: RegExp; amp: number; /** local height (m) at 
 export const WIND_RULES: WindRule[] = [
   { match: /^Grass/, amp: .085, h: .55 },
   { match: /^Flowers/, amp: .07, h: .5 },
-  { match: /^Leaves/, amp: .03, h: 3.2 },
+  { match: /^Leaves/, amp: .065, h: 3.2 },   // 7 Nov: the trees visibly breathe (was .03)
 ];
 
 const done = new WeakSet<T.Material>();

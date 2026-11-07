@@ -1,4 +1,5 @@
 import { generateIslandSpec, type IslandTheme } from '../kit/generate';
+import type { IslandSpec } from '../kit/dress';
 import { BELLWEATHER_MEADOW } from './blossom-isle';
 import { LOOM_HARVEST } from './loom-isle';
 
@@ -29,10 +30,17 @@ export const HARVEST_THEME: IslandTheme = {
   ],
 };
 
+// a spring that brims over the side the flight passes (a wonder to fly by); what grew there makes room
+function withSpring(spec: IslandSpec, at: [number, number], r: number, fall: { drop: number; width: number }): IslandSpec {
+  const clear = (p: { at: readonly [number, number] }) => Math.hypot(p.at[0] - at[0], p.at[1] - at[1]) > r + 1.6;
+  return { ...spec, landmarks: spec.landmarks.filter(clear), waters: [{ at, r, fall }] };
+}
+
 export const SKY_ROUTE = [
   generateIslandSpec({ seed: 101, center: [-22, -64], radius: 5, elevation: 2, theme: MEADOW_THEME, busyness: .6 }),
-  generateIslandSpec({ seed: 202, center: [-50, -40], radius: 4, elevation: 7, theme: HARVEST_THEME, busyness: .5 }),
-  generateIslandSpec({ seed: 303, center: [-57, -6], radius: 6, elevation: 9, theme: MEADOW_THEME, busyness: .4 }),
+  withSpring(generateIslandSpec({ seed: 202, center: [-50, -40], radius: 4, elevation: 7, theme: HARVEST_THEME, busyness: .5 }), [2.1, .4], .7, { drop: 26, width: 1.5 }),
+  // the great fall of the route: you fly right past it on the way out
+  withSpring(generateIslandSpec({ seed: 303, center: [-57, -6], radius: 7, elevation: 11, theme: MEADOW_THEME, busyness: .4 }), [4.0, -.6], 1.4, { drop: 34, width: 2.6 }),
   generateIslandSpec({ seed: 404, center: [-52, 24], radius: 4, elevation: 5, theme: HARVEST_THEME, busyness: .6 }),
   generateIslandSpec({ seed: 505, center: [-30, 52], radius: 5, elevation: -3, theme: MEADOW_THEME, busyness: .5 }),
 ];
