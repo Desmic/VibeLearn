@@ -49,5 +49,7 @@
       "_note": "a body kit is a library of parts; the game merges each person's parts into one draw call"
     }
   },
-  "files": {}
+  "files": {
+    "props/gate-arch.glb": { "tris": 12000, "draws": 8, "bytes": 200000, "_note": "a hero prop seen up close (7 Nov: High is the showcase tier; the Gate is a landmark)" }
+  }
 }

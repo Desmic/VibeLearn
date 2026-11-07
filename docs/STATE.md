@@ -1,6 +1,15 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, evening — the cloud sea on Medium (supersedes everything below).** Desmic's laptop (Intel
+**7 November 2026, night — the Gate remade in Blender (supersedes everything below).** Desmic: "better models
+can be made in blender". Version 132: Blossom Isle's Gate is the first prop of the new pass
+(`authoring/props/build_gate.py`, run in his Blender 5.2 through the Blender MCP; 9,188 triangles, 90 KB):
+stepped plinths, chamfered courses bound by brass bands, glowing glass runes set into the pillars, thirteen
+voussoirs under a riveted brass rim with a line of light along the arch's face, brass medallions with lit hearts
+where it springs, the face's crown frame trimmed in brass under a finial with a glowing orb; vertex-painted warm
+above, cool below, worn edges lit. Same footprint and face mount. Budget: `props/gate-arch.glb` may use 12,000
+triangles (hero props seen up close). Next in Blender: the Gate's face itself, the Chime tower, the Word Loom.
+
+**7 November 2026, evening — the cloud sea on Medium.** Desmic's laptop (Intel
 UHD) runs Auto → Medium (48 fps at the outlook), so he still saw the old painted clouds: everything since v126
 was High-only. Version 131: Medium gets the cloud sea (28 march steps), the lit lumpy puffs, mist and the
 redrawn landmark falls; contact shadow, shafts and painted strokes stay High-only. Lesson: look at what the

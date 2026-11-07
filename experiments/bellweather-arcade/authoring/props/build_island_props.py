@@ -260,7 +260,9 @@ for s in (-1, 1):
         bmesh.ops.translate(flowers, vec=(s * PX + rng.uniform(-.25, .25), rng.uniform(.3, 1.3), .36), verts=g["verts"])
 finish(col, "Flowers", flowers, M_IVY, lambda co, cen, f: P["flower"])
 print("gate tris", tris_of(col))
-export(col, "gate-arch")
+# (7 Nov 2026: the Gate is now built by build_gate.py; this first edition exports only on request)
+if P.get("gate_v1"):
+    export(col, "gate-arch")
 
 # ======================================================================
 # The Word Loom
