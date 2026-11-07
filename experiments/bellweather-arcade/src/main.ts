@@ -43,6 +43,7 @@ import { createSoundscape } from './kit/soundscape';
 import { FIRST_WORDS_SOUND, FIRST_WORDS_BEAT_SOUND } from './worlds/first-words-sound';
 import { createBumpFeedback } from './kit/bump';
 import { loadBodyKit, type BodyKit } from './kit/body-kit';
+import { GENERATED_BODIES } from './worlds/first-words-looks';
 import { loadProp } from './kit/kit';
 import { buildTitle } from './title';
 import { save, PLACE } from './save';
@@ -167,7 +168,7 @@ const zipRig:ZipRig|null=paintedStudy&&new URLSearchParams(location.search).get(
 let libraryClips:T.AnimationClip[]=[];
 if(paintedStudy&&new URLSearchParams(location.search).get('clips')!=='procedural'){try{libraryClips=await loadBakedClips('/characters/zip-ual-clips.json')}catch(e){console.warn('Library clips unavailable; using procedural clips',e)}}
 // people from the Blender body kit (authoring/characters/build_body_kit.py); ?bodies=code keeps the code-built ones
-let bodyKit:BodyKit|null=null;if(paintedStudy&&new URLSearchParams(location.search).get('bodies')!=='code'){try{bodyKit=await loadBodyKit()}catch(e){console.warn('[kit] body kit unavailable; using code-built people',e)}}
+let bodyKit:BodyKit|null=null;if(paintedStudy&&new URLSearchParams(location.search).get('bodies')!=='code'){try{bodyKit=await loadBodyKit(undefined,[...GENERATED_BODIES,...(new URLSearchParams(location.search).get('generated')??'').split(',').filter(Boolean).map(x=>{const[file,part]=x.split(':');return{file,part}})])}catch(e){console.warn('[kit] body kit unavailable; using code-built people',e)}}
 // authored props load with the game (small, Draco), so they are there from the first frame instead of popping in
 await Promise.allSettled(['skiff','warden-ship','festival-lantern','bell-frame','gate-arch','word-loom'].map(n=>loadProp(n)));
 if(zipRig&&libraryClips.length)zipRig.useClips(libraryClips.filter(c=>['Idle','Walk','Jog','Sprint','Interact','Dance'].includes(c.name)));

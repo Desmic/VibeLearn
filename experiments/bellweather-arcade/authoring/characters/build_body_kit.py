@@ -197,6 +197,9 @@ ss = smooth_step
 def make_part(name, bm, weights, paint, smooth=True, solidify=0.0, post=None):
     """weights(co) -> {bone: w}; paint(co, face) -> (rgb, code). co in game coordinates.
     post(bm) adds closed shapes after the solidify (hair locks, buttons)"""
+    if globals().get("RIG_ONLY"):   # import_ai_character.py wants the rig and helpers, not the parts
+        bm.free()
+        return None
     if solidify:
         bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=solidify)
     if post:

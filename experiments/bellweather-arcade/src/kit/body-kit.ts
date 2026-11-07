@@ -13,23 +13,30 @@ import { loaderFor } from './kit';
 // Part colours: each vertex has a light detail colour and a code in uv.x:
 // 0 keeps the colour, 1 multiplies it by the part's main colour, 2 by its accent.
 
-export interface BodyKit { parts: Map<string, T.BufferGeometry>; names: string[] }
+export interface BodyKit { parts: Map<string, T.BufferGeometry>; names: string[]; generated: string[] }
+/** a whole body made by the generation pipeline (tools/gen3d -> authoring/characters/import_ai_character.py):
+ *  one skinned part on the same skeleton, its colour kept as is */
+export interface GeneratedBody { file: string; part: string }
 export interface LookPart { part: string; main?: string; accent?: string }
 export interface Look { parts: LookPart[]; height?: number }
 
 let pending: Promise<BodyKit> | null = null;
 /** load a kit once (later calls share it) */
-export function loadBodyKit(url = '/characters/body-kit.glb'): Promise<BodyKit> {
+export function loadBodyKit(url = '/characters/body-kit.glb', generated: GeneratedBody[] = []): Promise<BodyKit> {
   if (pending) return pending;
   const loader = loaderFor();   // Draco-ready
-  pending = loader.loadAsync(url).then(d => {
-    const parts = new Map<string, T.BufferGeometry>();
-    d.scene.traverse(o => {
-      const m = o as T.SkinnedMesh; if (!m.isSkinnedMesh) return;
-      const g = m.geometry, names = m.skeleton.bones.map(b => b.name);
-      g.userData.boneNames = names; parts.set(String(m.userData.name ?? m.name).replace(/\.\d+$/, ''), g);   // the loader strips dots from .name
-    });
-    return { parts, names: [...parts.keys()].sort() };
+  const read = (d: { scene: T.Object3D }, parts: Map<string, T.BufferGeometry>) => d.scene.traverse(o => {
+    const m = o as T.SkinnedMesh; if (!m.isSkinnedMesh) return;
+    const g = m.geometry, names = m.skeleton.bones.map(b => b.name);
+    g.userData.boneNames = names; parts.set(String(m.userData.name ?? m.name).replace(/\.\d+$/, ''), g);   // the loader strips dots from .name
+  });
+  pending = loader.loadAsync(url).then(async d => {
+    const parts = new Map<string, T.BufferGeometry>(); read(d, parts);
+    const base = url.slice(0, url.lastIndexOf('/') + 1), ok: string[] = [];
+    // generated bodies are optional: one that fails to load is left out, the kit still works
+    await Promise.all(generated.map(b => loader.loadAsync(base + b.file).then(g => { read(g, parts); if (parts.has(b.part)) ok.push(b.part); else console.warn('[body-kit] no part', b.part, 'in', b.file); })
+      .catch(e => console.warn('[body-kit] generated body unavailable', b.file, e))));
+    return { parts, names: [...parts.keys()].sort(), generated: ok };
   });
   return pending;
 }
@@ -82,8 +89,10 @@ export const face = (skin: string, hair: string): LookPart[] => [
 ];
 
 /** an inhabitant, varied by seed: hats, hair, coats or skirts or trousers, colours */
-export function townsfolkLook(seed: number): Look {
+export function townsfolkLook(seed: number, kit?: BodyKit | null, generatedShare = .35): Look {
   const r = mulberry32(seed * 7919 + 11), pick = <V,>(a: V[]) => a[Math.floor(r() * a.length)];
+  // some inhabitants are whole generated bodies (when the game ships any)
+  if (kit?.generated.length && r() < generatedShare) return { parts: [{ part: pick(kit.generated) }], height: .94 + r() * .1 };
   const skin = pick(SKIN), hair = pick(HAIR), top = pick(CLOTH), low = pick(CLOTH), trim = pick(CLOTH);
   const parts = face(skin, hair);
   const hat = r(); const hatKind = hat < .55 ? 'cone' : hat < .7 ? 'beret' : hat < .8 ? 'wide' : 'none';

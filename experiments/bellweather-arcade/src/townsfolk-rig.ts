@@ -66,7 +66,7 @@ function adapt(clips: T.AnimationClip[], hip: number) {
 /** `kit`: build the body from the Blender body kit (a seeded look, or the one given);
  *  without it, the code-built body below is the fallback. */
 export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?: BodyKit | null, given?: Look): Townsperson {
-  const r = mulberry32(seed), bodyLook = kit ? (given ?? townsfolkLook(seed)) : null, tall0 = .92 + r() * .14, tall = bodyLook?.height ?? tall0;
+  const r = mulberry32(seed), bodyLook = kit ? (given ?? townsfolkLook(seed, kit)) : null, tall0 = .92 + r() * .14, tall = bodyLook?.height ?? tall0;
   const root = new T.Group(); root.name = 'Townsperson'; root.userData.fade = { halfW: .38, y0: 0, y1: 1.9, dither: true };
   const body = new T.Group(); body.scale.setScalar(tall); root.add(body);
   const bones = {} as Record<Bn, T.Bone>;

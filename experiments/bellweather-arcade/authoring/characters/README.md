@@ -42,3 +42,7 @@ runpy.run_path(r"E:\...\bellweather-arcade\authoring\characters\build_body_kit.p
 ```
 
 Characters are original designs; none is modelled on a real person.
+
+**Generated bodies:** `import_ai_character.py` turns a generated textured GLB (tools/gen3d) into a part
+`body.<name>` on the same skeleton, weights copied from the kit; see docs/CHARACTER-PIPELINE.md. Raw
+generations and stand-ins live in `ai/<name>/` (not shipped).

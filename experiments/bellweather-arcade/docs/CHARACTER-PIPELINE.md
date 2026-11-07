@@ -52,3 +52,28 @@ how it fits Bellweather (stylized, painted, three.js, every tier a scaled-down H
 
 Sources: github.com/Bingeljell/image-to-3dlab; app.cinevva.com/guides/ai-3d-model-generators and
 /ai-3d-model-generation-timeline-2026; github.com/VAST-AI-Research/UniRig; arxiv.org/abs/2512.23464.
+
+## Built (7 Nov 2026, v136): the route from a prompt to a townsperson
+Desmic: "we can use free tiers for collab or hugging face etc." The pieces, each tested except the
+Hugging Face calls themselves:
+1. `tools/gen3d/gen3d.py concept --name N --prompt "..."` — a concept picture from FLUX.1-schnell
+   (Apache-2.0) on its public Space, with a fixed style suffix (full body, arms down at the sides as the
+   skeleton's rest pose, plain background, soft light, painterly stylized, original design).
+2. `tools/gen3d/gen3d.py mesh --name N` — Pixal3D (MIT) on `TencentARC/Pixal3D`: preprocess → generate_3d →
+   extract_glb_api (decimation and texture size set). `api` prints both Spaces' current API to re-check.
+   ZeroGPU: anonymous use gets little GPU time; a free account's token in `HF_TOKEN` (repo `.env`, never
+   printed) gets more. One character reserves ~6 GPU-minutes (30 s + 120 s + 240 s).
+3. `authoring/characters/import_ai_character.py` (Blender) — import and join, stand on the ground facing
+   the game's front at the kit's height, decimate (9k tris), bake the texture's colour into vertex colour,
+   the kit's occlusion, then **weights copied from the nearest body-kit surface** (bone heat fails on
+   generated meshes: tested, every group came back empty) onto the shared 17-bone skeleton; exports one
+   part `body.<name>`. Tested on a stand-in (Mira's kit figure merged, unwrapped and baked to a texture, as
+   a generator would hand it over): 9k tris, 83 KB, bends cleanly at neck, chest, elbow, hip and knee.
+   Known limit: a bag hanging by the hand follows the forearm.
+4. The game: `GENERATED_BODIES` (src/worlds/first-words-looks.ts) lists shipped bodies; about a third of
+   the townsfolk then use one (`townsfolkLook(seed, kit)`); `?generated=file.glb:body.name` adds one for a
+   look-dev run (`tools/chardev.mjs --extra ...`). None ship yet, so the game is unchanged.
+
+**Blocked on:** the session's network allowlist refuses `huggingface.co` (cloud and the linked PC's VM
+alike: proxy 403). Allowing `huggingface.co`, `*.hf.space` and `*.hf.co` lets the whole route run here
+unattended. Desmic's laptop GPU (RTX 3060 Laptop, 6 GB) could also run Pixal3D's low-VRAM mode locally.

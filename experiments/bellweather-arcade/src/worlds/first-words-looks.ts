@@ -1,5 +1,9 @@
 // The named characters' looks for The First Words, built from the shared body kit's parts.
-import { face, type Look } from '../kit/body-kit';
+import { face, type Look, type GeneratedBody } from '../kit/body-kit';
+
+/** whole bodies from the generation pipeline (docs/CHARACTER-PIPELINE.md) that join the townsfolk;
+ *  none ship yet. `?generated=name.glb:body.name` adds one for a look-dev run. */
+export const GENERATED_BODIES: GeneratedBody[] = [];
 
 /** Mira: Zip's friend, the courier's courier. A wide sun hat with a teal ribbon,
  *  an orange vest over a cream shirt, a teal skirt and a satchel full of map pages. */

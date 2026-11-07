@@ -1,6 +1,20 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, late night — the people, rebuilt in Blender (supersedes everything below).** Desmic:
+**7 November 2026, late night — a route from a prompt to a townsperson (supersedes everything below).**
+Desmic: "we can use free tiers for collab or hugging face etc." Version 136 (the game looks the same):
+- `tools/gen3d/gen3d.py`: a concept picture from FLUX.1-schnell (Apache-2.0) and a textured mesh from
+  Pixal3D (MIT), both on their public Hugging Face Spaces (free ZeroGPU tier; `HF_TOKEN` in .env optional).
+- `authoring/characters/import_ai_character.py` (Blender): stand, scale, decimate to 9k tris, texture →
+  vertex colour, the kit's occlusion, then weights copied from the nearest body-kit surface (bone heat
+  left every group empty on a generated-style mesh) onto the shared skeleton; one part `body.<name>`.
+  Tested end to end on a stand-in (Mira's figure baked to a texture): 9k tris, 83 KB, bends cleanly; it
+  stood among the townsfolk in the game with the shared clips (`?generated=file.glb:body.name`).
+- The game: `GENERATED_BODIES` (empty) — when bodies ship, about a third of the townsfolk use them.
+- **Blocked:** the network allowlist refuses huggingface.co (cloud and the PC's VM, proxy 403). Allowing
+  `huggingface.co`, `*.hf.space`, `*.hf.co` lets it run unattended. Checks: flowcheck title, meet, menu, views
+  27/27; npm check clean.
+
+**7 November 2026, late night — the people, rebuilt in Blender.** Desmic:
 "character models are also important, you can Research on how to create high quality models for character
 also animations". Version 135 rebuilds the body kit (`authoring/characters/build_body_kit.py`, by script, CC0
 rule kept) with the same part names, colour codes and face parts, so every look, the face rig and the clip
