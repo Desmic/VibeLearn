@@ -1,6 +1,7 @@
 import { clearSight } from './canopy';
 import * as T from 'three';
 import { mulberry32 } from './vendor/rng';
+import { fallMaterial as wonderFall, ribbon, fallPath, registerFallEnd } from './kit/water';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D far/mid field for `render=painted`: a hero floating island with a great
@@ -39,7 +40,15 @@ function rockGeometry(seed: number, radius: number, depth: number) {
   return g;
 }
 
+let wonderWater = false;
 function waterfall(parent: T.Object3D, x: number, y: number, z: number, h: number, w: number) {
+  if (wonderWater) {
+    // water brimming over the rim nearest (x, z), arcing out and falling (kit/water)
+    const l = Math.hypot(x, z) || 1, d = new T.Vector3(x / l, 0, z / l), rim = Math.max(l, 1);
+    const rb = ribbon(fallPath(new T.Vector3(d.x * rim, y + .1, d.z * rim), d, h, 2.2, 40), Array.from({ length: 41 }, (_, i) => w * (1 + i / 40 * 1.2)));
+    const m = new T.Mesh(rb.geometry, wonderFall(rb.length, w * 2, {}, rb.length * .5)); m.renderOrder = 6; parent.add(m);
+    return m;
+  }
   const c = document.createElement('canvas'); c.width = 32; c.height = 256;
   const g = c.getContext('2d')!;
   const grad = g.createLinearGradient(0, 0, 0, 256);
@@ -149,7 +158,9 @@ export function tickLandmarks(dt: number) {
   backdrop?.children.forEach((c, i) => { c.rotation.y += dt * (.0016 + i * .0007) * (i % 2 ? -1 : 1); });
 }
 let lobeKeep = 1, canopyKeep = 1;
-export async function buildPaintedLandmarks(scene: T.Scene, opts: { islands?: number, cloudLobes?: number, canopyDetail?: number } = {}) {
+const heroFallEnds: { m: T.Mesh; low: T.Vector3; w: number }[] = [];
+export async function buildPaintedLandmarks(scene: T.Scene, opts: { islands?: number, cloudLobes?: number, canopyDetail?: number, water?: boolean } = {}) {
+  wonderWater = !!opts.water;
   lobeKeep = opts.cloudLobes ?? 1; canopyKeep = opts.canopyDetail ?? 1;
   const root = new T.Group(); root.name = 'painted-landmarks';
 
@@ -163,10 +174,23 @@ export async function buildPaintedLandmarks(scene: T.Scene, opts: { islands?: nu
     const gltf = await new GLTFLoader().loadAsync('/landmarks/hero-island.glb');
     gltf.scene.traverse(o => {
       const m = o as T.Mesh; if (!m.isMesh) return;
-      if (m.name.startsWith('HeroFalls')) { m.material = fallMaterial(); m.renderOrder = 6; falls.push(m.material as T.ShaderMaterial); }
+      if (m.name.startsWith('HeroFalls')) {
+        if (wonderWater) {
+          // the great falls: the authored ribbons, drawn as living water (across from u, metres down from v)
+          const g = m.geometry, uv = g.attributes.uv as T.BufferAttribute; g.computeBoundingBox(); const bb = g.boundingBox!;
+          const h = (bb.max.y - bb.min.y) * 1.3, wd = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) * 1.3;
+          const side = new Float32Array(uv.count), along = new Float32Array(uv.count);
+          for (let i = 0; i < uv.count; i++) { side[i] = uv.getX(i) * 2 - 1; along[i] = (1 - uv.getY(i)) * h; }
+          g.setAttribute('aSide', new T.BufferAttribute(side, 1)); g.setAttribute('aAlong', new T.BufferAttribute(along, 1));
+          m.material = wonderFall(h, Math.max(wd, 3), {}, h * .7); m.renderOrder = 6;
+          const low = new T.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2); heroFallEnds.push({ m, low, w: wd });
+        } else { m.material = fallMaterial(); m.renderOrder = 6; falls.push(m.material as T.ShaderMaterial); }
+      }
       else { const mat = m.material as T.MeshStandardMaterial; mat.vertexColors = true; mat.roughness = 1; mat.metalness = 0; mat.color.set('#ffffff'); }
     });
     hero.add(gltf.scene); heroLoaded = true;
+    // where the great falls meet the cloud sea, mist billows up (at the sea's crowns)
+    if (heroFallEnds.length) { hero.updateMatrixWorld(true); for (const f of heroFallEnds) { const p = f.m.localToWorld(f.low.clone()); p.y = -9; registerFallEnd(p, Math.max(8, f.w * 1.6)); } }
   } catch (e) { console.warn('hero island asset unavailable; using procedural stand-in', e); }
   if (!heroLoaded) {
   const rock = new T.Mesh(rockGeometry(11, 30, 46), rockMat()); hero.add(rock);

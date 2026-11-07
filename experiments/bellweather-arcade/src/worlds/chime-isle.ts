@@ -27,6 +27,8 @@ export const CHIME_ISLE: IslandSpec = {
     { id: 'bard-oriel', kind: 'character-spot', at: [2.4, .6], r: 1.2 },
     { id: 'crowd', kind: 'character-spot', at: [-3.2, 2.8], r: 2.4 },
   ],
+  // at dusk the spring glows (the water lit from within, like the lanterns)
+  waters: [{ at: [10.0, 3.6], r: 1, fall: { drop: 24, width: 1.8 }, look: { deep: '#1d4f7a', shallow: '#7ff3dc', glow: .55 } }],
   paths: [
     { pts: [[0, 12.4], [.4, 9.2], [-.3, 6.0], [0, 2.8]], width: 1.5, stones: { role: 'path.slab', spacing: 1.0, scale: [.42, .52] } },
     // the festival square in front of the tower

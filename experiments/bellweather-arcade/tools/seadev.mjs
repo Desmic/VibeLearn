@@ -15,8 +15,9 @@ for (const s of shots) {
   const ok = await page.evaluate(([s]) => {
     const M = window.__vlMood; if (M) { M.force(s.mood ?? null, 1); const c0 = window.__vlDebug.camera.position; M.tick(s.t ?? 10, { x: s.at?.[0] ?? s.cam?.[0] ?? c0.x, y: 0, z: s.at?.[1] ?? s.cam?.[2] ?? c0.z }, window.__vlDebug.camera); }
     if (window.__vlSea && M) window.__vlSea.tick(s.t ?? 10, M.state, 1.1);
-    const m = M?.state; if (m?.shade && window.__vlPaintStyle && s.style !== false) window.__vlPaintStyle({ shade: m.shade, shadeK: m.shadeK, rim: m.rim, rimK: m.rimK, sunDir: m.sunDir, glowK: m.inscatterK, glow: m.inscatter, hue: m.hue });
+    const m = M?.state; if (m && window.__vlWater) window.__vlWater(s.t ?? 10, { sunDir: m.sunDir, sunColor: m.sunColor, hemiSky: m.hemiSky, shade: m.shade }); if (m?.shade && window.__vlPaintStyle && s.style !== false) window.__vlPaintStyle({ shade: m.shade, shadeK: m.shadeK, rim: m.rim, rimK: m.rimK, sunDir: m.sunDir, glowK: m.inscatterK, glow: m.inscatter, hue: m.hue });
     window.__vlSea?.mesh.parent?.traverse(o => { if (o.name === 'island-detail') o.visible = true; });
+    if (s.mist) window.__vlSea?.mesh.parent?.traverse(o => { if (o.name === 'water-mist') for (const [k, v] of Object.entries(s.mist)) o.material.uniforms[k].value = v; });
     if (s.uniforms) for (const [k, v] of Object.entries(s.uniforms)) window.__vlSea.mesh.material.uniforms[k].value = v;
     const sc = window.__vlDebug.camera.parent; let root = window.__vlSea?.mesh.parent; if (root?.fog && s.nofog) root.fog.density = 0;
     document.querySelectorAll('.dream-veil').forEach(e => e.style.visibility = s.veil === false ? 'hidden' : '');

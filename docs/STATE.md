@@ -1,6 +1,19 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, night — painted strokes (supersedes everything below).** Version 128, step 2 of the art
+**7 November 2026, late — water as a wonder (supersedes everything below).** Desmic: "make water in this
+game nature like, water based wonder/awe inspiring scenes". Version 129 (`kit/water.ts`, after the waterfall of
+*Season* (realtimevfx) and Unity's nature shaders talk): each isle has a spring (`IslandSpec.waters`): a pool
+ringed with stones (ripples, sky sheen, the sun's glint, a lap of foam) whose water runs down a channel, brims
+over the edge and falls into the cloud sea (a ribbon along the real arc of falling water; painterly two-tone
+body, fast streaks of light, foam at the lip and edges, the sun shining through; it thins into mist as it
+falls). On High, mist billows where every fall meets the clouds and at each lip, and **a rainbow forms in the
+mist** at 40–42° round the point opposite the sun (so you see one when the sun is behind you). The hero
+island's great falls and the far isles' falls are drawn the same way. Chime Isle's spring glows at dusk.
+Blossom: west rim by the lilac; Loom: west rim; Chime: east rim (moved clear of the `chime-east` spark).
+`?water=0` turns the mist and the landmark falls off. Checks: speedrun 29/29; flowcheck 133/135 then
+`--only finds` 22/22 after moving Chime's spring.
+
+**7 November 2026, night — painted strokes.** Version 128, step 2 of the art
 direction: on High the whole frame is painted (`PaintShader` in `painted.ts`): a generalized Kuwahara filter (8
 sectors, Papari et al. 2007, polynomial sector weights after Kyprianidis et al. 2009, written from the papers)
 flattens surfaces into strokes while keeping edges, with stroke size growing with distance (from the AO pass's

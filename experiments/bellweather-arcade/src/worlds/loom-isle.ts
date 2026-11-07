@@ -27,6 +27,8 @@ export const LOOM_ISLE: IslandSpec = {
     { id: 'loom-talk', kind: 'talk-spot', at: [0, 1.4], r: .8, station: 'loom-fit' },
     { id: 'weaver-tavi', kind: 'character-spot', at: [-5.5, -5], r: 1.4 },
   ],
+  // a spring on the west rim: the afternoon sun behind you puts a rainbow in its mist
+  waters: [{ at: [-9.4, -4.4], r: .9, fall: { drop: 20, width: 1.6 }, look: { deep: '#2a6a8a', shallow: '#9fe6d8' } }],
   paths: [
     { pts: [[0, 11.4], [.3, 8.4], [-.2, 5.2], [0, 2.2]], width: 1.4, stones: { role: 'path.slab', spacing: 1.0, scale: [.42, .52] } },
     // a ring round the loom plaza

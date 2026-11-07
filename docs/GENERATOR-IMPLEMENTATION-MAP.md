@@ -333,6 +333,12 @@ Medium. Reference: LAAS (Braffolk/fable5-world-demo, MIT), a Fable 5 three.js/We
 - **Look-dev tools**: `tools/lookdev.mjs` (fixed views of every place for before/after) and
   `tools/seadev.mjs` (one load, named shots with forced mood and camera, hot-swapped shaders). **system**
 
+- **Water** (`kit/water.ts`, v129): `IslandSpec.waters` springs (pool + stone ring + channel + fall),
+  `ribbon()` along any path, `fallPath()` (the arc of water brimming over a lip), `fallMaterial()` (world
+  metres across/along, accelerating layered noise, foam at lip and edges, translucency), `pool()`,
+  `buildMist()` (billows with a physically placed rainbow) fed by `registerFallEnd()`; one clock and light
+  (`tickWater`). **lib**
+
 ## Suggested next extractions (in order)
 1. ~~Beat list as data~~ (done 1 Oct: `first-words-story.ts` + `kit/story-script.ts`).
 2. ~~Station archetype~~ (done 1 Oct: `first-words-stations.ts` + `kit/station.ts`).

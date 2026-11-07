@@ -23,6 +23,7 @@ import { buildStory } from './story';
 import { buildSkyMood } from './kit/sky-mood';
 import { buildCloudSea, cloudPuffMaterial } from './kit/cloud-sea';
 import { tickGrass } from './kit/grass-field';
+import { tickWater, buildMist } from './kit/water';
 import { WIND } from './kit/wind';
 import { buildDreamAir } from './kit/dream-air';
 import { buildLightStreams } from './kit/light-streams';
@@ -394,7 +395,7 @@ const lastShadowTransform=new T.Vector4(Infinity,Infinity,Infinity,Infinity);
 if(paintedStudy){
   // The study's own gradient sky dome would hide the painted background.
   scene.traverse(o=>{const m=o as T.Mesh;if(m.isMesh&&(m.material as T.Material).type==='ShaderMaterial'&&(m.material as T.Material).side===T.BackSide)m.visible=false});
-  if(new URLSearchParams(location.search).get('backdrop')!=='0'){buildPaintedBackdrop(scene,gfx.cloudRings);await buildPaintedLandmarks(scene,{islands:gfx.islands,cloudLobes:gfx.cloudLobes,canopyDetail:gfx.canopyDetail});}
+  if(new URLSearchParams(location.search).get('backdrop')!=='0'){buildPaintedBackdrop(scene,gfx.cloudRings);await buildPaintedLandmarks(scene,{islands:gfx.islands,cloudLobes:gfx.cloudLobes,canopyDetail:gfx.canopyDetail,water:gfx.cloudSea>0&&new URLSearchParams(location.search).get('water')!=='0'});}
   const vignette=document.createElement('div');vignette.style.cssText='position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(20,24,60,.22) 100%)';worldElement.appendChild(vignette);
 }
 const paintedParams=new URLSearchParams(location.search);
@@ -403,9 +404,11 @@ const paintedParams=new URLSearchParams(location.search);
 const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:FIRST_WORDS_MOODS,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,sun,hemi:ambient,renderer,scene,
   tint:(()=>{const out:T.Material[]=[];for(const n of ['painted-backdrop','painted-landmarks'])scene.getObjectByName(n)?.traverse(o=>{const m=(o as T.Mesh).material as T.MeshBasicMaterial|undefined;if(m&&!Array.isArray(m)&&m.type==='MeshBasicMaterial'&&!out.includes(m))out.push(m)});return out})()}):null;
 if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood')!])skyMood.force(paintedParams.get('mood'));
-(window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;
+(window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;
 // the cloud sea (kit/cloud-sea): billowing tops to the horizon, lit by the hour; it replaces the painted rings. ?sea=0 off.
 const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea}):null;(window as any).__vlSea=cloudSea;
+// mist where falls meet the clouds (kit/water), with a rainbow when the sun is behind you
+const mist=cloudSea&&paintedParams.get('water')!=='0'?buildMist(scene):null;
 if(cloudSea){scene.getObjectByName('painted-backdrop')?.traverse(o=>{if((o as T.Mesh).isMesh)o.visible=false});const puff=cloudPuffMaterial(cloudSea);scene.traverse(o=>{if(o.name==='cloud-masses')(o as T.Mesh).material=puff;if(o.name==='cloud-sea-banks')o.visible=false})}
 let moodShadowAt=0,moodBeat='',dimK=0;const shadowCentre=new T.Vector3(Infinity,0,Infinity);
 // The dream layer (kit/dream-air, light-streams, foot-glow): the air full of pollen, petals and
@@ -434,6 +437,7 @@ function tickMood(){
   const turned=skyMood.tick(elapsed,camera.position,camera);
   cloudSea?.tick(reduced?0:elapsed,skyMood.state,renderer.toneMappingExposure);
   tickGrass(reduced?0:elapsed,skyMood.state.sunDir,skyMood.state.sunColor);
+  tickWater(reduced?0:elapsed,{sunDir:skyMood.state.sunDir,sunColor:skyMood.state.sunColor,hemiSky:skyMood.state.hemiSky,shade:skyMood.state.shade});if(mist){const sz=renderer.getDrawingBufferSize(dbSize);mist.view(sz.y,camera.fov,sz.x)}
   {const m=skyMood.state;if(m.shade)setPaintStyle({shade:m.shade,shadeK:m.shadeK,rim:m.rim,rimK:m.rimK,sunDir:m.sunDir,glowK:m.inscatterK,glow:m.inscatter,hue:m.hue})}
   post?.aimShafts?.(skyMood.state.sunDir,skyMood.state.sunColor,.28);
   // with the cloud sea giving the distance its air, the haze over the isles can be thinner: far isles keep their colour

@@ -3,6 +3,7 @@ import { mulberry32, type Rng } from '../vendor/rng';
 import type { Kit } from './kit';
 import { paintGround, islandBase, type XZ, type GroundPalette, type StrataPalette } from './terrain';
 import { buildGrassField } from './grass-field';
+import { pool, ribbon, fallPath, fallMaterial, registerFallEnd, type WaterLook } from './water';
 
 // Island layout as data. A world spec says WHAT goes where by meaning (paths,
 // hedges, landmark trees, scatter rules with clear zones around gameplay
@@ -40,6 +41,8 @@ export interface IslandSpec {
   props?: { prop: string; at: XZ; rot?: number; params?: Record<string, unknown>; solid?: number }[];
   /** gameplay objects (notes, gates, machines); the dressing keeps clear of them */
   entities?: EntitySpec[];
+  /** springs: a pool ringed with stones; with `fall`, it brims over the nearest edge and falls `drop` metres */
+  waters?: { at: XZ; r: number; fall?: { drop: number; width?: number }; look?: WaterLook }[];
 }
 
 /** an entity's world position [x, z] */
@@ -140,6 +143,39 @@ export function dressIsland(spec: IslandSpec, kit: Kit, opt: DressOptions = {}):
     }
   }
 
+  // water: springs, their channels to the edge, and the falls
+  const waters = spec.waters ?? [];
+  const chanD = (x: number, z: number, w: (typeof waters)[number]) => {
+    const [ax, az] = w.at, l = Math.hypot(ax, az) || 1, ex = ax / l * R, ez = az / l * R;
+    return distToSeg(x, z, [ax, az], [ex, ez]);
+  };
+  const wet = (x: number, z: number) => waters.some(w => Math.hypot(x - w.at[0], z - w.at[1]) < w.r + .45 || (w.fall && chanD(x, z, w) < .55));
+  for (const w of waters) {
+    const [ax, az] = w.at, y = spec.topY;
+    const p = pool(w.r, w.look); p.position.set(ax, y + .045, az); root.add(p);
+    solids.push({ x: cx + ax, z: cz + az, r: w.r + .1 });
+    const ring = Math.max(8, Math.round(w.r * 2 * Math.PI / .42));
+    for (let i = 0; i < ring; i++) { const a = i / ring * Math.PI * 2 + rng() * .2, rr = w.r + .12 + rng() * .08;
+      put('path.stone', Math.floor(rng() * kit.count('path.stone')), ax + Math.cos(a) * rr, az + Math.sin(a) * rr, .36 + rng() * .14, rng() * Math.PI * 2, false, y - .05); }
+    if (!w.fall) continue;
+    const l = Math.hypot(ax, az) || 1, d = new T.Vector3(ax / l, 0, az / l), width = w.fall.width ?? .9;
+    // the channel to the edge, then over the lip and down
+    const pts: T.Vector3[] = [], widths: number[] = [];
+    const start = new T.Vector3(ax, y + .05, az).addScaledVector(d, w.r * .7), lip = d.clone().multiplyScalar(R * 1.02).setY(y + .02);
+    const nCh = Math.max(3, Math.round(start.distanceTo(lip) / .35));
+    for (let i = 0; i < nCh; i++) { pts.push(start.clone().lerp(lip, i / nCh)); widths.push(.5 + (width - .5) * i / nCh); }
+    for (const q of fallPath(lip, d, w.fall.drop)) { pts.push(q); widths.push(width * (1 + (lip.y - q.y) / w.fall.drop * .9)); }
+    for (let i = 0; i < nCh; i++) { const q = pts[i];
+      for (const sgn of [-1, 1]) { const sx = -d.z * sgn, sz = d.x * sgn, ww = widths[i] / 2 + .14;
+        if (i % 2 === 0) put('path.stone', Math.floor(rng() * kit.count('path.stone')), q.x + sx * ww, q.z + sz * ww, .3 + rng() * .1, rng() * Math.PI * 2, false, y - .05); } }
+    const rb = ribbon(pts, widths);
+    let lipAt = 0; for (let i = 1; i <= nCh; i++) lipAt += pts[i].distanceTo(pts[i - 1]);
+    const fall = new T.Mesh(rb.geometry, fallMaterial(rb.length, width * 1.6, w.look, rb.length * .55, lipAt)); fall.name = 'water-fall'; fall.renderOrder = 4; root.add(fall);
+    const end = pts[pts.length - 1];
+    registerFallEnd(new T.Vector3(cx + end.x, root.position.y + end.y + w.fall.drop * .4, cz + end.z), Math.max(3, width * 4));
+    registerFallEnd(new T.Vector3(cx + lip.x + d.x * .6, root.position.y + lip.y - .8, cz + lip.z + d.z * .6), .9);
+  }
+
   // scatter: dart throwing with spacing, clear of anchors, paths, landmarks
   const pathD = (x: number, z: number) => { let d = Infinity; for (const p of spec.paths) for (let i = 0; i < p.pts.length - 1; i++) d = Math.min(d, distToSeg(x, z, p.pts[i], p.pts[i + 1]) - p.width / 2); return d; };
   const hedgeD = (x: number, z: number) => { let d = Infinity; for (const h of spec.hedges) d = Math.min(d, distToSeg(x, z, h.from, h.to)); return d; };
@@ -163,6 +199,7 @@ export function dressIsland(spec: IslandSpec, kit: Kit, opt: DressOptions = {}):
       if (hedgeD(x, z) < .5) continue;
       if (spec.anchors.some(an => Math.hypot(x - an.at[0], z - an.at[1]) < an.r)) continue;
       if (spec.entities?.some(en => Math.hypot(x - en.at[0], z - en.at[1]) < en.r)) continue;
+      if (wet(x, z)) continue;
       if (lm.some(l => Math.hypot(x - l.p.at[0], z - l.p.at[1]) < l.r + .15)) continue;
       if (placed.some(q => Math.hypot(x - q[0], z - q[1]) < spacing)) continue;
       placed.push([x, z]);
@@ -177,7 +214,7 @@ export function dressIsland(spec: IslandSpec, kit: Kit, opt: DressOptions = {}):
     const green = (x: number, z: number) => { if (!px) return true; const i = (Math.min(S - 1, Math.max(0, Math.floor((z / (2.2 * R) + .5) * S))) * S + Math.min(S - 1, Math.max(0, Math.floor((x / (2.2 * R) + .5) * S)))) * 4;
       return px[i + 1] > px[i] * 1.04 && px[i + 1] > px[i + 2]; };
     const field = buildGrassField({ radius: R * .97, y: spec.topY - .03, ground: ground, groundR: R * 1.1, density: opt.grass, seed: spec.seed + 1,
-      grows: (x, z) => Math.hypot(x, z) < R * .95 && pathD(x, z) > .06 && green(x, z) && hedgeD(x, z) > .3
+      grows: (x, z) => Math.hypot(x, z) < R * .95 && pathD(x, z) > .06 && green(x, z) && !wet(x, z) && hedgeD(x, z) > .3
         && !lm.some(l => Math.hypot(x - l.p.at[0], z - l.p.at[1]) < l.r + .1)
         && !(spec.entities ?? []).some(en => Math.hypot(x - en.at[0], z - en.at[1]) < en.r * .6)
         && !(spec.props ?? []).some(pr => pr.solid && Math.hypot(x - pr.at[0], z - pr.at[1]) < pr.solid + .2) });

@@ -31,6 +31,8 @@ export const BLOSSOM_ISLE: IslandSpec = {
     { id: 'gate-stone', kind: 'talk-spot', at: [0, -.3], r: 1.1, station: 'blossom-gate' },
     { id: 'relay', kind: 'relay-tower', at: [0, -6.6], r: 1.4, station: 'relay-contact' },
   ],
+  // a spring between the trees on the west side brims over the edge and falls into the cloud sea
+  waters: [{ at: [-7.9, 3.6], r: .8, fall: { drop: 16, width: 1.4 } }],
   paths: [
     { pts: [[0, 8.8], [.2, 6.8], [-.1, 4.4], [.15, 1.8], [0, -.2], [0, -2.6], [-.1, -4.4], [0, -5.8]], width: 1.3, stones: { role: 'path.stone', spacing: 1.05, scale: [.42, .56] } },
     { pts: [[.1, 5.9], [1.3, 5.6], [2.0, 5.4]], width: .8 },
