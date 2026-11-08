@@ -51,8 +51,12 @@ export interface ZipRig {
   /** shape-shift (he is nanites): 'chest' opens onto his speech engine, 'cage' turns his right hand
    *  into a cage of light, 'wings' grows wings from his back. Idempotent: call it every frame. */
   shift(form: ZipForm, on: boolean): void;
+  /** how awake his engine is (engine-holo ZIP_AWAKE: .14 asleep … .82 and more): his body grows with it: plating forms
+   *  cell by cell as the stops repair him, and his lights come up. The first call sets it at once (a save, a reload). */
+  awake(level: number): void;
   /** how far each form has grown (0 … 1), for tests */
   readonly forms: Record<ZipForm, number>;
+  readonly tiers: number[];
   /** the motes' size stays in metres: the drawing height and fov */
   view(heightPx: number, fovDeg: number): void;
   useClips(clips: T.AnimationClip[]): void;
@@ -87,6 +91,16 @@ export function buildZipRig(): ZipRig {
   const skins = [naniteSkin(pearl, { cell: .02, seam: .11, spark: .55, key: 'zip-shell' }), naniteSkin(graphite, { cell: .014, seam: .2, spark: .4, rim: .22, key: 'zip-core' })];
   const light = new T.MeshStandardMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: .9, roughness: .3 });
   const cloth = new T.MeshStandardMaterial({ color: '#df742e', roughness: .95, side: T.DoubleSide });
+  // 8 Nov (Desmic: "the level we are in reflects how much the user knows and can use Zip"): his body is as
+  // repaired as his engine. Four tiers of plating, each its own set of materials so it can form cell by cell
+  // when its stop is done (ZIP_AWAKE: skiff .5, loom .7, chime .82); before that he is bare shell.
+  const TIER_AT = [.3, .5, .7, .82];
+  const tier = TIER_AT.map(() => {
+    const mats = { pearl: pearl.clone(), graphite: graphite.clone(), light: light.clone() };
+    const sk = [naniteSkin(mats.pearl, { cell: .02, seam: .11, spark: .55, key: 'zip-shell' }), naniteSkin(mats.graphite, { cell: .014, seam: .2, spark: .4, rim: .22, key: 'zip-core' }), naniteSkin(mats.light, { pattern: false, key: 'zip-light' })];
+    return { mats, sk, k: 0, on: false, meshes: [] as T.Mesh[] };
+  });
+  const [t0, t1, t2, t3] = tier.map(t => t.mats);
   const buckets = new Map<T.Material, T.BufferGeometry[]>();
   const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 
@@ -171,27 +185,27 @@ export function buildZipRig(): ZipRig {
     egg(.062, .048, .13, pearl, F, side * .14, .062, -.05);
     egg(.064, .016, .136, graphite, F, side * .14, .018, -.05);
     // 8 Nov: more of a machine from far ahead, still seamless: plates that sit on the shell, each edged in light
-    egg(.092, .056, .086, pearl, UA, side * .247, 1.205, 0, 0, 0, -side * .4);                      // shoulder cap
-    ring(.06, .005, light, UA, side * .258, 1.155, 0, Math.PI / 2, 0, side * .1);
-    limb(v(side * .288, .835, .012), v(side * .286, .795, .0), .052, .054, graphite, LA);          // forearm band
-    ring(.058, .004, light, LA, side * .288, .848, .012);
-    egg(.043, .052, .05, graphite, H, side * .28, .668, -.012);                                       // palm
-    limb(v(side * .262, .672, -.034), v(side * .252, .628, -.05), .014, .011, graphite, H);          // thumb
-    for (const fx of [-.012, 0, .012]) limb(v(side * (.28 + fx), .652, -.016), v(side * (.282 + fx * 1.1), .598, -.02), .0135, .0105, graphite, H);   // fingers
-    egg(.06, .05, .05, pearl, LL, side * .122, .408, -.032);                                          // knee cap
-    egg(.022, .085, .02, graphite, LL, side * .131, .262, -.04, -.05);                               // shin plate
-    ring(.044, .004, light, LL, side * .131, .33, 0);
-    egg(.04, .09, .02, pearl, UL, side * .108, .54, -.052);                                        // thigh plate
-    egg(.058, .03, .05, graphite, F, side * .14, .05, -.1);                                           // toe cap
-    box(.05, .008, .01, .004, light, F, side * .14, .046, .078);                                      // heel strip
-    box(.1, .008, .01, .004, light, 'Chest', side * .075, 1.175, -.153, -side * .5);                  // light seams over the chest
+    egg(.092, .056, .086, t1.pearl, UA, side * .247, 1.205, 0, 0, 0, -side * .4);                      // shoulder cap
+    ring(.06, .005, t1.light, UA, side * .258, 1.155, 0, Math.PI / 2, 0, side * .1);
+    limb(v(side * .288, .835, .012), v(side * .286, .795, .0), .052, .054, t1.graphite, LA);          // forearm band
+    ring(.058, .004, t1.light, LA, side * .288, .848, .012);
+    egg(.043, .052, .05, t1.graphite, H, side * .28, .668, -.012);                                       // palm
+    limb(v(side * .262, .672, -.034), v(side * .252, .628, -.05), .014, .011, t1.graphite, H);          // thumb
+    for (const fx of [-.012, 0, .012]) limb(v(side * (.28 + fx), .652, -.016), v(side * (.282 + fx * 1.1), .598, -.02), .0135, .0105, t1.graphite, H);   // fingers
+    egg(.06, .05, .05, t2.pearl, LL, side * .122, .408, -.032);                                          // knee cap
+    egg(.022, .085, .02, t2.graphite, LL, side * .131, .262, -.04, -.05);                               // shin plate
+    ring(.044, .004, t2.light, LL, side * .131, .33, 0);
+    egg(.04, .09, .02, t2.pearl, UL, side * .108, .54, -.052);                                        // thigh plate
+    egg(.058, .03, .05, t3.graphite, F, side * .14, .05, -.1);                                           // toe cap
+    box(.05, .008, .01, .004, t3.light, F, side * .14, .046, .078);                                      // heel strip
+    box(.1, .008, .01, .004, t0.light, 'Chest', side * .075, 1.175, -.153, -side * .5);                  // light seams over the chest
   }
   // belt, and a spine pack where the wings grow from
-  part(new T.TorusGeometry(.128, .012, 8, 40).rotateX(Math.PI / 2).scale(1, 1, .8), graphite, 'Hips', 0, .78, 0);
-  part(new T.TorusGeometry(.128, .004, 8, 40).rotateX(Math.PI / 2).scale(1, 1, .8), light, 'Hips', 0, .765, 0);
-  egg(.07, .1, .05, graphite, 'Chest', 0, 1.115, .152);
-  part(new T.TorusGeometry(.04, .006, 8, 24), light, 'Chest', 0, 1.115, .198);
-  for (const side of [-1, 1]) egg(.016, .09, .04, pearl, 'Chest', side * .07, 1.16, .15, 0, side * .3, side * .15);
+  part(new T.TorusGeometry(.128, .012, 8, 40).rotateX(Math.PI / 2).scale(1, 1, .8), t0.graphite, 'Hips', 0, .78, 0);
+  part(new T.TorusGeometry(.128, .004, 8, 40).rotateX(Math.PI / 2).scale(1, 1, .8), t0.light, 'Hips', 0, .765, 0);
+  egg(.07, .1, .05, t3.graphite, 'Chest', 0, 1.115, .152);
+  part(new T.TorusGeometry(.04, .006, 8, 24), t3.light, 'Chest', 0, 1.115, .198);
+  for (const side of [-1, 1]) egg(.016, .09, .04, t3.pearl, 'Chest', side * .07, 1.16, .15, 0, side * .3, side * .15);
   // collar + ribbon scarf (spread across the scarf chain so it can flutter)
   part(new T.TorusGeometry(.12, .041, 8, 24), cloth, 'Neck', 0, 1.285, 0, Math.PI / 2);
   box(.115, .09, .12, .028, cloth, 'Scarf1', -.13, 1.27, .09, -.22);
@@ -227,6 +241,7 @@ export function buildZipRig(): ZipRig {
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     root.add(mesh); mesh.bind(skeleton, new T.Matrix4());
     if (material === light) eyeMeshes.push(mesh);
+    tier.forEach(t => { if ((Object.values(t.mats) as T.Material[]).includes(material)) t.meshes.push(mesh); });
     for (const g of parts) g.dispose();
   }
   // the face: two light pills behind the visor and a small mouth. Morphs (relative): 0 blink (shut),
@@ -322,7 +337,32 @@ export function buildZipRig(): ZipRig {
     const at = restSpots[Math.floor(Math.random() * restSpots.length)];
     swarm.stream(at, at, still ? 5 : 3, 1.6, { spread: .03, curl: .16, stagger: .5 });
   }
+  // the body grows with the engine: a tier forms from his chest outward when its stop is done
+  let awakeNow = .14, awakeSeen = false, glowK = .5;
+  const tierSpots: [BoneName, T.Vector3][][] = [[['Hips', v(.1, .78, .06)], ['Chest', v(.07, 1.17, -.15)]], [['UpperArmR', v(.26, 1.2, 0)], ['UpperArmL', v(-.26, 1.2, 0)], ['HandR', v(.28, .66, 0)], ['HandL', v(-.28, .66, 0)]], [['LowerLegR', v(.12, .4, 0)], ['LowerLegL', v(-.12, .4, 0)], ['LowerLegR', v(.13, .26, -.03)], ['LowerLegL', v(-.13, .26, -.03)]], [['Chest', v(0, 1.12, .17)], ['FootR', v(.14, .05, -.1)], ['FootL', v(-.14, .05, -.1)]]];
+  function setAwake(level: number) {
+    awakeNow = level;
+    tier.forEach((t, k) => {
+      const on = level >= TIER_AT[k] - 1e-6;
+      if (!awakeSeen) { t.on = on; t.k = on ? 1 : 0; return; }
+      if (on && !t.on) for (const [b, p] of tierSpots[k]) { const at = worldAt(b, p); swarm.stream(chestAt, at, 22, 1.1, { spread: .05, curl: .25, stagger: .5 }); }
+      t.on = on;
+    });
+    if (!awakeSeen) glowK = .5 + .5 * ss(.14, .82, level);
+    awakeSeen = true;
+  }
+  function tickTiers(dt: number) {
+    glowK += (.5 + .5 * ss(.14, .82, awakeNow) - glowK) * Math.min(1, dt * 1.5);
+    for (const t of tier) {
+      t.k = Math.min(1, Math.max(0, t.k + (t.on ? 1 : -1) * dt / 1.6));
+      const r = t.k >= 1 ? -1 : ss(0, 1, t.k) * 1.45;
+      for (const sk of t.sk) { sk.grow(v(0, 1.1, 0), r); sk.tick(t_now(), Math.max(talkGlow * 1.2, smoothSpeed / 3.2 * .6, feelNow[0] * .4)); }
+      for (const m of t.meshes) m.visible = t.k > .01;
+    }
+  }
+  const t_now = () => t;
   function tickForms(dt: number) {
+    tickTiers(dt);
     for (const f of Object.values(forms)) f.k = Math.min(1, Math.max(0, f.k + (f.on ? 1 : -1) * dt / .6));
     const c = forms.chest.k, h = forms.cage.k, w = forms.wings.k;
     // the chest opens round the engine's lens; the right hand comes apart and the cage grows in its place
@@ -420,7 +460,8 @@ export function buildZipRig(): ZipRig {
     talkGlow += ((cue?.talk ?? 0) - talkGlow) * Math.min(1, dt * 20);
     for (const sk of skins) sk.tick(t, Math.max(talkGlow * 1.2, smoothSpeed / 3.2 * .6, feelNow[0] * .4));
     const open = tickForms(dt); if (!reduced) tickDrift(dt, s < .2);
-    light.emissiveIntensity = .8 + talkGlow * 1.1 + open * .9;
+    light.emissiveIntensity = (.8 + talkGlow * 1.1 + open * .9) * (.45 + .55 * glowK);
+    for (const tt of tier) tt.mats.light.emissiveIntensity = light.emissiveIntensity;
   }
   function play(name: string) {
     const a = actions[name]; if (!a) return;
@@ -432,8 +473,10 @@ export function buildZipRig(): ZipRig {
     lookAt: (w) => { lookTarget = w ? w.clone() : null; },
     /** what he feels, until told otherwise (kit/face-rig.ts names; null: his usual face) */
     feel: (n: string | null) => { feltZip = n; },
-    shift, view: (h: number, f: number) => swarm.view(h, f),
+    shift, awake: setAwake, view: (h: number, f: number) => swarm.view(h, f),
     get forms() { return { chest: forms.chest.k, cage: forms.cage.k, wings: forms.wings.k }; },
+    /** how far each plating tier has formed (0 … 1), for tests */
+    get tiers() { return tier.map(t => t.k); },
     useClips(list) {
       // Library clips replace procedural ones with the same name.
       for (const c of list) { const old = actions[c.name]; if (old) { old.stop(); mixer.uncacheAction(old.getClip()); } }

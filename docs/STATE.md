@@ -1,3 +1,10 @@
+### 8 November 2026, evening — Zip's body grows with the player (not yet published)
+
+- Desmic (8 Nov): Zip is robotics and AI in the year 3000, a pinnacle of technology that can shape-shift into anything, and "the level we are in reflects how much the user knows and can use Zip".
+- Zip now starts as a bare shell. Four plating tiers (`TIER_AT` .3/.5/.7/.82 in `src/zip-rig.ts`) form cell by cell from his chest, with streams of nanites, as his engine's repair level (`ZIP_AWAKE`, via `story.ts` `zipAwake`) passes each. Loom done = tiers 0–2; Chime done = all.
+- Test note: in `capture=1` the game only updates when stepped; call `window.__arcade.simulate(s)` before a screenshot or Zip's rig never ticks. `zipRig.tiers` shows each tier's growth.
+- Next: forms beyond chest/cage/wings (the year-3000 shape-shift), flowcheck, publish.
+
 # Current state — LLM learning-game proof track
 
 **8 November 2026, afternoon (last) — Zip gets plating (version 139).**
