@@ -1,6 +1,41 @@
 # Current state — LLM learning-game proof track
 
-**7 November 2026, late night — a route from a prompt to a townsperson (supersedes everything below).**
+**8 November 2026 — handover: the baker, GPT Image concepts, the network allowlist (supersedes everything below).**
+Where things stand for the next session (the game is version 136; nothing visible changed since).
+- **Concept pictures come from GPT Image** (Desmic, 7 Nov: "I have gpt image, which is more advanced than
+  flux"). `python3 tools/gen3d/gen3d.py prompt --prompt "<who, what they wear>"` prints the full prompt
+  to paste into ChatGPT; save the result as `authoring/characters/ai/<name>/concept.png`. Or
+  `concept --via gpt` calls the OpenAI Images API (`OPENAI_API_KEY` in .env, never printed; default model
+  `gpt-image-1`, override with `VL_IMAGE_MODEL`). FLUX.1-schnell stays as `--via flux`.
+- **The baker** is the first generated townsperson: `authoring/characters/ai/baker/concept.png` (Desmic made
+  it with GPT Image; an original character: red curly hair in a braid, flour-dusted cream apron with a wheat
+  emblem over a rust tunic, puffed trousers, buckled boots, a soft baker's cap). Next step: `gen3d.py mesh
+  --name baker` (Pixal3D) → `import_ai_character.py` → `GENERATED_BODIES` → chardev, checks, publish.
+  Expect: the pocket props (rolling pin, whisk, bread) and the balloon charm come out as soft lumps; her
+  open-mouthed grin is painted in (generated bodies have no face rig), so future prompts ask for a closed,
+  gentle smile. Her proportions are more lifelike than the kit's big-headed townsfolk; Claude asked Desmic
+  whether that is the direction for people (no answer yet; ask again when showing her in the game).
+- **Arms:** pictures hold the arms out; the skeleton rests with them down. `import_ai_character.py` now
+  raises the kit's arms until its sleeves and hands lie along the figure's arms (nearest-point fit), skins
+  there, then lowers the arms into the rest pose (`ARMS` overrides). Tested: a stand-in raised 25° was
+  fitted at 25° and lowered back; an arms-down figure fits 0°. The style suffix now asks for arms down.
+- **Network:** Desmic allowed `huggingface.co`, `*.hf.space`, `*.hf.co` and `api.openai.com` on 8 Nov, but
+  the session that asked still got proxy 403 on all of them (cloud and the PC's VM); a session's network
+  rules seem fixed when it starts. A new session should test first (`curl -sS -o /dev/null -w "%{http_code}"
+  https://huggingface.co/api/spaces/TencentARC/Pixal3D`) and report if still refused.
+- **Hardware:** Desmic's laptop has an NVIDIA RTX 3060 Laptop GPU (6 GB) besides the Intel UHD; Chrome ran
+  the game on the Intel UHD (Auto chose Medium). Suggested to him: Windows Settings → System → Display →
+  Graphics → Chrome → High performance. Blender (Windows) can reach the GPU (`nvidia-smi` via subprocess).
+- **Open items, in order:** the baker in the game; more generated townsfolk (Claude proposes prompts); Zip
+  brought to the same standard as the people (Desmic: "pinnacle of technology", nanobot shape-shifting);
+  Chime bell tower and Word Loom as Blender props; hand-drawn-style effects (spark, nanites, lanterns); the
+  daytime haze; tightening the opening; Desmic still to name the fast <8 GB 3D model he meant (Pixal3D is the
+  likely one). GitHub: Desmic pushes himself; commits since v133 are local until he does.
+- **Workflow notes:** the Claude project has no room for new docs (writes refused); keep docs in the repo,
+  replace existing project docs only (AGENTS.md). Commit from the PC's VM with explicit paths; git leaves
+  locks it cannot delete, so move `.git/*.lock` into `.git/stale-locks/` after each commit.
+
+**7 November 2026, late night — a route from a prompt to a townsperson.**
 Desmic: "we can use free tiers for collab or hugging face etc." Version 136 (the game looks the same):
 - `tools/gen3d/gen3d.py`: a concept picture from FLUX.1-schnell (Apache-2.0) and a textured mesh from
   Pixal3D (MIT), both on their public Hugging Face Spaces (free ZeroGPU tier; `HF_TOKEN` in .env optional).

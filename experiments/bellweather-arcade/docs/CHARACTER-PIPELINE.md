@@ -74,6 +74,17 @@ Hugging Face calls themselves:
    the townsfolk then use one (`townsfolkLook(seed, kit)`); `?generated=file.glb:body.name` adds one for a
    look-dev run (`tools/chardev.mjs --extra ...`). None ship yet, so the game is unchanged.
 
-**Blocked on:** the session's network allowlist refuses `huggingface.co` (cloud and the linked PC's VM
-alike: proxy 403). Allowing `huggingface.co`, `*.hf.space` and `*.hf.co` lets the whole route run here
-unattended. Desmic's laptop GPU (RTX 3060 Laptop, 6 GB) could also run Pixal3D's low-VRAM mode locally.
+**Since then (7-8 Nov):**
+- Concepts come from **GPT Image** (Desmic's choice): `gen3d.py prompt --prompt "..."` prints the prompt to
+  paste into ChatGPT (save as `ai/<name>/concept.png`), or `concept --via gpt` uses the OpenAI Images API
+  (`OPENAI_API_KEY`, needs api.openai.com allowed). FLUX stays as `--via flux`.
+- The style suffix asks for the skeleton's rest pose (arms down at the sides, a little apart, open hands).
+  Pictures that still hold the arms out are handled: the import fits the kit's arms to the figure's arms
+  (raise 0-48°, nearest-point distance), skins there, and lowers them into the rest pose. Tested 25° → 25°.
+- Prompt advice from the first concept: a closed, gentle smile (the expression is painted in; generated
+  bodies have no face rig), few small props (they become lumps), one figure on a plain background.
+- First concept: `ai/baker/concept.png` (GPT Image, original). Next: mesh → import → GENERATED_BODIES.
+
+**Network:** Desmic allowed `huggingface.co`, `*.hf.space`, `*.hf.co`, `api.openai.com` on 8 Nov; the session
+that asked still got proxy 403 (rules fixed at session start). Test first in a new session. Desmic's laptop
+GPU (RTX 3060 Laptop, 6 GB) could also run Pixal3D's low-VRAM mode locally.
