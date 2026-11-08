@@ -3,6 +3,8 @@
 - Desmic (8 Nov): Zip is robotics and AI in the year 3000: nanites with no fixed form, able to shape-shift into anything. The level the player is at reflects how much they know and can use Zip for, so what grows is his **capabilities**, not his body (plating tiers were tried and undone, commit d709f6d).
 - For simplicity and relatability he keeps **one home form** (the rabbit-eared robot) that must appeal to a general audience; every other shape is a temporary shift that returns to it.
 - Plan: a capability ladder tied to what each stop teaches: signal along the relay (Stop 1), thread for the Loom (Stop 2), bells and the warmth dial (Stop 3), more later. Using the shape is the puzzle. First build: a reusable shift that reforms the swarm into a new body on the spot.
+- **Built (8 Nov, 3bfd2fa):** the first shift, `zipRig.shift('signal', on)`: the body dissolves cell by cell into light, a soft ball of light swells where his chest was, and he re-forms as the same home form. Seen in stills only; not yet wired to the story. Next: Stop 1's relay (send Zip along it as light to carry a word), then Stop 2's thread and Stop 3's bells.
+- Desmic (8 Nov, 16:45): "the opening currently doesn't make any sense"; work on it next.
 
 ### 8 November 2026, evening — Zip's body grows with the player (not yet published)
 
