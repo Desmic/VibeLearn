@@ -365,7 +365,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const findTower = () => {
     if (tower.root) return true;
     scene.traverse(x => { if (!tower.root && x.name === 'chime-tower') tower.root = x; }); if (!tower.root) return false;
-    (tower.root as T.Object3D).traverse(x => { if (/^chime-bell-/.test(x.name)) tower.bells.push({ p: x, v: 0, a: 0 }); if (x.name === 'chime-lock') tower.lock = x; if (x.name === 'chime-door') tower.door = x; });
+    const seek = (x: T.Object3D) => { if (!x.visible) return; if (/^chime-bell-/.test(x.name)) tower.bells.push({ p: x, v: 0, a: 0 }); if (x.name === 'chime-lock') tower.lock = x; if (x.name === 'chime-door') tower.door = x; x.children.forEach(seek); };
+    seek(tower.root as T.Object3D);
     return true;
   };
   const ringBells = (k = 1, chord = false) => { if (!findTower()) return; tower.bells.forEach((b, i) => { b.v += (chord ? 2.4 : 1.2) * k * (i % 2 ? 1 : -1); if (chord) setTimeout(() => sfx.bell([0, 2, 4, 7, 9, 12][i % 6], .6), i * 140); }); };

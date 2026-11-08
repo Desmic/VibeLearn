@@ -170,7 +170,7 @@ if(paintedStudy&&new URLSearchParams(location.search).get('clips')!=='procedural
 // people from the Blender body kit (authoring/characters/build_body_kit.py); ?bodies=code keeps the code-built ones
 let bodyKit:BodyKit|null=null;if(paintedStudy&&new URLSearchParams(location.search).get('bodies')!=='code'){try{bodyKit=await loadBodyKit(undefined,[...GENERATED_BODIES,...(new URLSearchParams(location.search).get('generated')??'').split(',').filter(Boolean).map(x=>{const[file,part]=x.split(':');return{file,part}})])}catch(e){console.warn('[kit] body kit unavailable; using code-built people',e)}}
 // authored props load with the game (small, Draco), so they are there from the first frame instead of popping in
-await Promise.allSettled(['skiff','warden-ship','festival-lantern','bell-frame','gate-arch','word-loom'].map(n=>loadProp(n)));
+await Promise.allSettled(['skiff','warden-ship','festival-lantern','bell-frame','gate-arch','word-loom','chime-tower'].map(n=>loadProp(n)));
 if(zipRig&&libraryClips.length)zipRig.useClips(libraryClips.filter(c=>['Idle','Walk','Jog','Sprint','Interact','Dance'].includes(c.name)));
 const zip=zipRig?zipRig.root:new URLSearchParams(location.search).get('character')==='courier'?buildCourierZip():buildZip();
 // islands can sit higher than the town (Loom Isle): the ground Zip stands on is lifted

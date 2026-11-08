@@ -319,5 +319,9 @@ export const BELLWEATHER_PROPS = {
   lanternPost: merged(p => lanternPost((p.height as number) ?? 1.8)),
   festoon: merged(p => festoon(p as { to?: [number, number]; h0?: number; h1?: number; sag?: number; n?: number; seed?: number })),
   // (only its still parts merge: the bells, lock and door move)
-  chimeTower: (p: Record<string, unknown>) => { const o = chimeTower(p as { tiers?: number }); mergeStatic(o.userData.still as T.Object3D); o.name = 'chime-tower'; return o; },
+  chimeTower: (p: Record<string, unknown>) => {
+    const o = chimeTower(p as { tiers?: number }); mergeStatic(o.userData.still as T.Object3D); o.name = 'chime-tower-standin';
+    // the authored model (authoring/props/build_chime_tower.py) carries the same named moving parts
+    const g = authored(o, 'chime-tower'); g.name = 'chime-tower'; return g;
+  },
 };

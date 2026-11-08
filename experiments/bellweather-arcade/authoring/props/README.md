@@ -10,6 +10,7 @@ reused by another island (pass `PARAMS`) and its history reads as text.
 | `build_warden_ship.py` | `warden-ship.glb` | `ShipGlow`/`ShipHatch` become violet light, `ShipEye` pulses; origin is the hatch (where the beam starts); nose toward +Z |
 | `build_gate.py` | `gate-arch.glb` | Second edition (7 Nov): stone, `Brass`, `Glow` (lit glass runes, a line of light along the arch, the finial's orb), `Ivy`, `Flowers` double-sided; the crown panel where the face sits is unchanged |
 | `build_island_props.py` | `word-loom.glb` (the first-edition gate only with `PARAMS={'gate_v1': True}`) | Gate: carved arch with a crown panel the game's face sits on (`Ivy`, `Flowers` double-sided). Loom: `Slots` glow violet; `Threads`, `Band` double-sided |
+| `build_chime_tower.py` | `chime-tower.glb` | Chime Isle's tower (Stop 3). Empties `chime-bell-0..5` (swing about Z from their hanging points), `chime-door` (slides down; its child `chime-lock` spins about Z); fixed `Stone`, `Brass`, `Glow` (lit), `Wood` |
 | `build_festival_props.py` | `festival-lantern.glb`, `bell-frame.glb` | Lantern: `Paper` glows, origin is the hook (it swings). Bell frame: `Bell0`..`Bell4` swing from their own origins (`kit/swing.ts`) and ring |
 
 ## Running one

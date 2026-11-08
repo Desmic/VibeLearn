@@ -1,5 +1,23 @@
 # Current state — LLM learning-game proof track
 
+**8 November 2026, evening — the Chime bell tower is a Blender prop.**
+Desmic: "we can move temporarily from characters rn ... begin other tasks/goals" (the baker waits for his Tripo
+subscription). Claude picked the Chime tower from the open list:
+- `authoring/props/build_chime_tower.py` → `public/props/chime-tower.glb` (13.2k tris, 136 KB, 14 draws; budget
+  entry added): stepped plinth with a recessed, lit vault (plank door with brass straps, brass lock wheel with a
+  glowing hub, a glowing bell window under a voussoir arch, glass runes on every face), four posts, three timber
+  tiers with six cast bells, a swept purple roof with brass hip ribs, and a finial with a lit orb. Vertex colours,
+  moss at the foot, warm light above.
+- The game's contract is unchanged: empties `chime-bell-0..5` (origin = hanging point, swung about Z),
+  `chime-door` (origin (0,.77,1.12), slid down by the game; the lock is now its child, so the wheel goes with
+  the door instead of floating), `chime-lock` (spun about Z). `chimeTower` in `bellweather-props.ts` now returns
+  `authored(standIn, 'chime-tower')`; `chime-tower` is preloaded in `main.ts`; `findTower` (`story.ts`) skips
+  hidden subtrees so the code-built stand-in's parts are never driven.
+- Checked: Blender angles; `tsc`; the glb's node names and hierarchy; the game at Medium on a software render
+  (tower stands in the square at dusk, festoons meet it). Not run this session: full flowcheck, speedrun, the
+  door-open and bell-ring motion in the running game (the PC's VM cannot install node modules; checks ran in the
+  cloud container from a staged copy). Run both before the next publish.
+
 **8 November 2026, afternoon — the baker is generated, but her mesh is locked behind Tripo's paywall (read with the handover below).**
 Version 136 is unchanged. What happened since the handover:
 - **Network:** `huggingface.co`, `*.hf.space`, `api.openai.com` became reachable from the cloud shell and the PC's
