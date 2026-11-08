@@ -68,8 +68,6 @@ interface Opts {
   zipFeel?: (name: string | null) => void;
   /** Zip shape-shifts (he is nanites, zip-rig.ts): his chest opens, his hand becomes a cage, he grows wings */
   zipShift?: (form: 'chest' | 'cage' | 'wings', on: boolean) => void;
-  /** how awake his engine is: his body is as repaired as it (zip-rig `awake`) */
-  zipAwake?: (level: number) => void;
   /** a person of the world (animated, seeded look), for isles with their own folk; null without the body kit */
   person?: (seed: number, look?: Look) => Townsperson | null;
   camera: T.Camera;
@@ -231,7 +229,6 @@ export function buildStory(scene: T.Scene, o: Opts) {
     later(3.3, () => { if (n === 1) story.thinkOnce('stray-first'); else if (n === total) story.thinkOnce('stray-all'); });
   }, onNear: () => sfx.bell(4, .35) });   // a faint chime the first time one is near: findable by ear
   (window as unknown as { __vlFinds?: typeof finds }).__vlFinds = finds;   // tests
-  (window as unknown as { __vlStoryBeat?: () => { beat: string; awake: number } }).__vlStoryBeat = () => ({ beat, awake: awakeBase() + bonus() });   // tests: where the story is, how awake Zip is
   // arriving on an isle with sparks still out there, Zip feels them (run 28: "nothing reminded me")
   const strayHint = (isle: 'blossom' | 'loom') => { if (finds.open.some(f => f.id.startsWith(isle))) story.thinkOnce('strays-' + isle); };
   const bonus = () => finds.count * ZIP_AWAKE.find;
@@ -768,7 +765,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     },
     tick(dt: number) {
       t += dt; if (feltUntil && t > feltUntil) zipFeels(null); tickHolo(dt);
-      o.zipAwake?.(awakeBase() + bonus()); o.zipShift?.('chest', t < chestUntil || engine.active); o.zipShift?.('cage', t < cageUntil); o.zipShift?.('wings', flight.active); sparkFx.tick(dt); const z = o.zip();
+      o.zipShift?.('chest', t < chestUntil || engine.active); o.zipShift?.('cage', t < cageUntil); o.zipShift?.('wings', flight.active); sparkFx.tick(dt); const z = o.zip();
       g.zipClarity = beat === 'loom-done' || beat === 'to-chime' || beat.startsWith('chime') ? ZIP_CLARITY.loom : ZIP_CLARITY.skiff;   // his voice clears as engine pieces return
       const sky = beat === 'fly' || beat === 'isle' || beat.startsWith('loom') || beat === 'to-loom' || beat === 'to-chime' || beat.startsWith('chime');
       if (sky !== skyShown) { skyShown = sky; world.show('next', sky); world.show('route', sky); }
