@@ -1,7 +1,7 @@
 {
  "_about": "Voiced lines (tools/voice.mjs). key → clip file and seconds.",
  "model": "gemini-3.8-flash-tts",
- "made": "2026-11-01T01:21:00.140Z",
+ "made": "2026-11-08T12:01:54.827Z",
  "clips": {
   "14631539": {
    "file": "14631539.mp3",
@@ -153,9 +153,9 @@
    "dur": 6.77,
    "speaker": "Gate"
   },
-  "0cef8d0e": {
-   "file": "0cef8d0e.mp3",
-   "dur": 4.73,
+  "973f11b5": {
+   "file": "973f11b5.mp3",
+   "dur": 3.29,
    "speaker": "Lab"
   },
   "485f5a7f": {
@@ -203,9 +203,14 @@
    "dur": 2.64,
    "speaker": "Mira"
   },
-  "a6df9df4": {
-   "file": "a6df9df4.mp3",
-   "dur": 1.49,
+  "d20200a4": {
+   "file": "d20200a4.mp3",
+   "dur": 3.62,
+   "speaker": "Narrator"
+  },
+  "df299e6d": {
+   "file": "df299e6d.mp3",
+   "dur": 4.13,
    "speaker": "Narrator"
   },
   "4ffa0829": {
@@ -213,14 +218,9 @@
    "dur": 3.55,
    "speaker": "Narrator"
   },
-  "5a90fc82": {
-   "file": "5a90fc82.mp3",
-   "dur": 3.14,
-   "speaker": "Narrator"
-  },
-  "dcb4f6a3": {
-   "file": "dcb4f6a3.mp3",
-   "dur": 5.11,
+  "957586c2": {
+   "file": "957586c2.mp3",
+   "dur": 3.86,
    "speaker": "Narrator"
   },
   "743f5f67": {
