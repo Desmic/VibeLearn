@@ -170,7 +170,28 @@ export function buildZipRig(): ZipRig {
     ring(.047, .006, light, LL, side * .138, .135, 0);
     egg(.062, .048, .13, pearl, F, side * .14, .062, -.05);
     egg(.064, .016, .136, graphite, F, side * .14, .018, -.05);
+    // 8 Nov: more of a machine from far ahead, still seamless: plates that sit on the shell, each edged in light
+    egg(.092, .056, .086, pearl, UA, side * .247, 1.205, 0, 0, 0, -side * .4);                      // shoulder cap
+    ring(.06, .005, light, UA, side * .258, 1.155, 0, Math.PI / 2, 0, side * .1);
+    limb(v(side * .288, .835, .012), v(side * .286, .795, .0), .052, .054, graphite, LA);          // forearm band
+    ring(.058, .004, light, LA, side * .288, .848, .012);
+    egg(.043, .052, .05, graphite, H, side * .28, .668, -.012);                                       // palm
+    limb(v(side * .262, .672, -.034), v(side * .252, .628, -.05), .014, .011, graphite, H);          // thumb
+    for (const fx of [-.012, 0, .012]) limb(v(side * (.28 + fx), .652, -.016), v(side * (.282 + fx * 1.1), .598, -.02), .0135, .0105, graphite, H);   // fingers
+    egg(.06, .05, .05, pearl, LL, side * .122, .408, -.032);                                          // knee cap
+    egg(.022, .085, .02, graphite, LL, side * .131, .262, -.04, -.05);                               // shin plate
+    ring(.044, .004, light, LL, side * .131, .33, 0);
+    egg(.04, .09, .02, pearl, UL, side * .108, .54, -.052);                                        // thigh plate
+    egg(.058, .03, .05, graphite, F, side * .14, .05, -.1);                                           // toe cap
+    box(.05, .008, .01, .004, light, F, side * .14, .046, .078);                                      // heel strip
+    box(.1, .008, .01, .004, light, 'Chest', side * .075, 1.175, -.153, -side * .5);                  // light seams over the chest
   }
+  // belt, and a spine pack where the wings grow from
+  part(new T.TorusGeometry(.128, .012, 8, 40).rotateX(Math.PI / 2).scale(1, 1, .8), graphite, 'Hips', 0, .78, 0);
+  part(new T.TorusGeometry(.128, .004, 8, 40).rotateX(Math.PI / 2).scale(1, 1, .8), light, 'Hips', 0, .765, 0);
+  egg(.07, .1, .05, graphite, 'Chest', 0, 1.115, .152);
+  part(new T.TorusGeometry(.04, .006, 8, 24), light, 'Chest', 0, 1.115, .198);
+  for (const side of [-1, 1]) egg(.016, .09, .04, pearl, 'Chest', side * .07, 1.16, .15, 0, side * .3, side * .15);
   // collar + ribbon scarf (spread across the scarf chain so it can flutter)
   part(new T.TorusGeometry(.12, .041, 8, 24), cloth, 'Neck', 0, 1.285, 0, Math.PI / 2);
   box(.115, .09, .12, .028, cloth, 'Scarf1', -.13, 1.27, .09, -.22);

@@ -1,5 +1,16 @@
 # Current state — LLM learning-game proof track
 
+**8 November 2026, afternoon (last) — Zip gets plating (version 139).**
+A first, modest pass toward "pinnacle of technology" that keeps his design (`src/zip-rig.ts`, all rigidly
+skinned parts, nothing in the rig or the nanite shift changed): shoulder caps with a seam of light, forearm
+bands, real hands (palm, thumb, three fingers), knee caps, thin shin and thigh plates, toe caps and heel strips,
+a belt with a light seam, light seams over the chest, and a spine pack where the wings grow (mostly under the
+scarf). First try had dark navy blobs on the thighs and shins; they were slimmed and the thigh plate made pearl.
+Looked at in the game at High on a software render (front, three-quarter, back). He is still capsule-limbed and
+slim: a real step to the people's standard would be a Blender-built body (shaped armour, tapered segments)
+skinned to the same skeleton, which needs Desmic's taste on direction first (how mechanical, how friendly).
+Not run: flowcheck (the "wings" and "cage" checks), the speedrun, Zip in motion.
+
 **8 November 2026, afternoon (later) — the Word Loom, second edition.**
 Version 138. `authoring/props/build_word_loom.py` → `public/props/word-loom.glb` (6.0k tris, 47 KB; budget entry
 added): carved posts with brass collars and capped finials, brass shoes and a brass-capped beater, warp threads
