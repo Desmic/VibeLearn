@@ -1,5 +1,15 @@
 # Current state — LLM learning-game proof track
 
+**8 November 2026, afternoon (later) — the Word Loom, second edition.**
+Version 138. `authoring/props/build_word_loom.py` → `public/props/word-loom.glb` (6.0k tris, 47 KB; budget entry
+added): carved posts with brass collars and capped finials, brass shoes and a brass-capped beater, warp threads
+carrying beads of light (the words travelling), striped woven pieces on the cloth beam, a shuttle, spools on the
+bench, and six brass sockets, each under a gem keystone, with the slots still glowing violet. Same footprint and
+slot positions as the first edition (`build_island_props.py` still builds it, and the gate only with
+`PARAMS={'gate_v1': True}`); the game's part names are unchanged (`Threads`, `Band` double-sided, `Slots`
+violet) and a new `Glow` part is lit. Checked: Blender angles; in the game at Medium (software render) the
+loom stands on Loom Isle with spools by the bench. Not run: flowcheck, speedrun, a close-up in the game.
+
 **8 November 2026, evening — the Chime bell tower is a Blender prop.**
 Desmic: "we can move temporarily from characters rn ... begin other tasks/goals" (the baker waits for his Tripo
 subscription). Claude picked the Chime tower from the open list:

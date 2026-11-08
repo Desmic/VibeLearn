@@ -50,6 +50,7 @@
     }
   },
   "files": {
+    "props/word-loom.glb": { "tris": 8000, "draws": 8, "bytes": 120000, "_note": "Loom Isle landmark, second edition (8 Nov): a hero prop seen up close" },
     "props/chime-tower.glb": { "tris": 14000, "draws": 14, "bytes": 200000, "_note": "Chime Isle landmark, a hero prop seen up close (8 Nov: Blender build; bells, door and lock are named moving parts)" },
     "props/gate-arch.glb": { "tris": 12000, "draws": 8, "bytes": 200000, "_note": "a hero prop seen up close (7 Nov: High is the showcase tier; the Gate is a landmark)" },
     "characters/body-kit.glb": { "tris": 26000, "draws": 40, "bytes": 360000, "_note": "the whole part library (7 Nov: shaped faces, hands, hair locks, cloth folds, baked occlusion); a person merges ~10 parts, ~7-9k tris, one draw" }
