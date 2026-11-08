@@ -16,7 +16,7 @@ subscription). Claude picked the Chime tower from the open list:
 - Checked: Blender angles; `tsc`; the glb's node names and hierarchy; the game at Medium on a software render
   (tower stands in the square at dusk, festoons meet it). Not run this session: full flowcheck, speedrun, the
   door-open and bell-ring motion in the running game (the PC's VM cannot install node modules; checks ran in the
-  cloud container from a staged copy). Run both before the next publish.
+  cloud container from a staged copy). Run both before the next publish. Published as version 137.
 
 **8 November 2026, afternoon — the baker is generated, but her mesh is locked behind Tripo's paywall (read with the handover below).**
 Version 136 is unchanged. What happened since the handover:
