@@ -67,7 +67,7 @@ interface Opts {
   /** what Zip feels (his visor eyes and ears: zip-rig.ts); null: his usual face */
   zipFeel?: (name: string | null) => void;
   /** Zip shape-shifts (he is nanites, zip-rig.ts): his chest opens, his hand becomes a cage, he grows wings */
-  zipShift?: (form: 'chest' | 'cage' | 'wings', on: boolean) => void;
+  zipShift?: (form: 'chest' | 'cage' | 'wings' | 'signal', on: boolean) => void;
   /** a person of the world (animated, seeded look), for isles with their own folk; null without the body kit */
   person?: (seed: number, look?: Look) => Townsperson | null;
   camera: T.Camera;

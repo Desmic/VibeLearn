@@ -34,7 +34,7 @@ const JOINTS: Record<BoneName, [number, number, number, BoneName | null]> = {
 };
 const ORDER = Object.keys(JOINTS) as BoneName[];
 
-export type ZipForm = 'chest' | 'cage' | 'wings';
+export type ZipForm = 'chest' | 'cage' | 'wings' | 'signal';
 
 export interface ZipRig {
   root: T.Group;
@@ -301,7 +301,7 @@ export function buildZipRig(): ZipRig {
       const sp = new T.Mesh(spine, spineMat); sp.rotation.z = fan; sp.scale.setScalar(len); sp.position.z = i * .012 + .012; half.add(sp);
     });
   }
-  const forms: Record<ZipForm, { k: number; on: boolean }> = { chest: { k: 0, on: false }, cage: { k: 0, on: false }, wings: { k: 0, on: false } };
+  const forms: Record<ZipForm, { k: number; on: boolean }> = { chest: { k: 0, on: false }, cage: { k: 0, on: false }, wings: { k: 0, on: false }, signal: { k: 0, on: false } };
   const chestAt = worldAt('Chest', CHEST), handAt = worldAt('HandR', HAND), backAt = worldAt('Chest', BACK);
   const tipAt = (side: number) => { const out = new T.Vector3(); return () => wingMeshes[side > 0 ? 1 : 4].localToWorld(out.set(.5, 0, 0)); };
   const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -312,6 +312,8 @@ export function buildZipRig(): ZipRig {
     if (form === 'chest') { const ring = Array.from({ length: 6 }, (_, i) => { const p = new T.Vector3(); return () => chestAt().clone().add(p.set(Math.cos(i) * .22, Math.sin(i * 1.7) * .18, -.12)); }); for (const r of ring) on ? swarm.stream(chestAt, r, 8, .6, { spread: .05, curl: .15 }) : swarm.stream(r, chestAt, 8, .6, { spread: .05, curl: .15 }); }
     if (form === 'cage') on ? swarm.stream(handAt, handAt, 36, .7, { spread: .03, curl: .18 }) : swarm.stream(handAt, chestAt, 40, .9, { spread: .07, curl: .3 });
     if (form === 'wings') for (const sd of [1, -1]) on ? swarm.stream(backAt, tipAt(sd), 55, .9, { spread: .05, curl: .25, stagger: .45 }) : swarm.stream(tipAt(sd), backAt, 55, .8, { spread: .1, curl: .2, stagger: .3 });
+    // signal: the whole body comes apart into a river of motes (he travels as light) and re-forms at the other end
+    if (form === 'signal') on ? swarm.stream(chestAt, chestAt, 140, 1.1, { spread: .35, curl: .5, stagger: .6 }) : swarm.stream(chestAt, chestAt, 140, .9, { spread: .5, curl: .4, stagger: .5 });
   }
   // at rest, now and then a few motes lift off him and settle back (he is never quite still)
   const restSpots = ([['Head', v(.12, 1.7, .05)], ['Head', v(-.15, 1.62, .08)], ['Chest', v(.2, 1.2, .02)], ['Chest', v(-.18, 1.12, .08)], ['UpperArmR', v(.27, 1.05, 0)], ['UpperArmL', v(-.27, 1.0, 0)], ['EarR', v(.19, 1.9, .02)], ['EarL', v(-.19, 1.88, .02)], ['Hips', v(.1, .76, .06)]] as [BoneName, T.Vector3][]).map(([b, p]) => worldAt(b, p));
@@ -322,15 +324,25 @@ export function buildZipRig(): ZipRig {
     const at = restSpots[Math.floor(Math.random() * restSpots.length)];
     swarm.stream(at, at, still ? 5 : 3, 1.6, { spread: .03, curl: .16, stagger: .5 });
   }
+  const bodyMeshes: T.Mesh[] = []; root.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) bodyMeshes.push(o as T.Mesh); });
+  let sigT = 0;
+  // the heart of the signal: a soft ball of light (what is left of him) that swells as the body goes
+  const core = new T.Mesh(new T.IcosahedronGeometry(1, 2), new T.MeshBasicMaterial({ color: '#9ff4e8', transparent: true, opacity: .0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  core.position.copy(restOf('Chest', v(0, 1.12, 0))); core.visible = false; core.frustumCulled = false; bones.Chest.add(core);
   function tickForms(dt: number) {
     for (const f of Object.values(forms)) f.k = Math.min(1, Math.max(0, f.k + (f.on ? 1 : -1) * dt / .6));
-    const c = forms.chest.k, h = forms.cage.k, w = forms.wings.k;
+    const c = forms.chest.k, h = forms.cage.k, w = forms.wings.k, g = ss(0, 1, forms.signal.k);
     // the chest opens round the engine's lens; the right hand comes apart and the cage grows in its place
-    for (const sk of skins) { sk.cut(0, CHEST, ss(0, 1, c) * .1); sk.cut(1, HAND, ss(0, .55, h) * .092); }
+    for (const sk of skins) { sk.cut(0, g > 0 ? v(0, .75, 0) : CHEST, g > 0 ? Math.max(g * 1.7, ss(0, 1, c) * .1) : ss(0, 1, c) * .1); sk.cut(1, HAND, ss(0, .55, h) * .092); }
     cage.visible = h > .3; cageSkin.grow(v(0, 0, 0), cage.visible ? ss(.3, 1, h) * .14 : -1);
     cage.rotation.y += dt * 1.6; cage.rotation.x += dt * .7;
     wings.visible = w > .01; wingSkin.grow(v(0, 0, 0), wings.visible && w < 1 ? ss(0, 1, w) * .72 : -1); spineSkin.grow(v(0, 0, 0), wings.visible && w < 1 ? ss(.15, 1, w) * .6 : -1);
     wings.children.forEach((half, i) => { half.rotation.z = Math.sin(t * 2.2 + i) * .06 * w; });
+    // as a signal he is only light: the body, scarf and face are gone and motes stream off him all the while
+    for (const m of bodyMeshes) m.visible = g < (m.material === cloth ? .5 : .985);
+    core.visible = g > .05; (core.material as T.MeshBasicMaterial).opacity = Math.min(.9, ss(.15, .9, g) * (.75 + Math.sin(t * 7) * .15));
+    core.scale.setScalar(.03 + ss(.1, 1, g) * (.1 + Math.sin(t * 5) * .012));
+    if (g > .5) { sigT -= dt; if (sigT < 0) { sigT = .12; swarm.stream(chestAt, chestAt, 14, .7, { spread: .3, curl: .45, stagger: .6 }); } }
     wingSkin.tick(t, .6); cageSkin.tick(t, 1); swarm.tick(dt);
     return c;
   }
@@ -433,7 +445,7 @@ export function buildZipRig(): ZipRig {
     /** what he feels, until told otherwise (kit/face-rig.ts names; null: his usual face) */
     feel: (n: string | null) => { feltZip = n; },
     shift, view: (h: number, f: number) => swarm.view(h, f),
-    get forms() { return { chest: forms.chest.k, cage: forms.cage.k, wings: forms.wings.k }; },
+    get forms() { return { chest: forms.chest.k, cage: forms.cage.k, wings: forms.wings.k, signal: forms.signal.k }; },
     useClips(list) {
       // Library clips replace procedural ones with the same name.
       for (const c of list) { const old = actions[c.name]; if (old) { old.stop(); mixer.uncacheAction(old.getClip()); } }
