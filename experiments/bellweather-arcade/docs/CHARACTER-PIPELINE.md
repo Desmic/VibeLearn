@@ -88,3 +88,50 @@ Hugging Face calls themselves:
 **Network:** Desmic allowed `huggingface.co`, `*.hf.space`, `*.hf.co`, `api.openai.com` on 8 Nov; the session
 that asked still got proxy 403 (rules fixed at session start). Test first in a new session. Desmic's laptop
 GPU (RTX 3060 Laptop, 6 GB) could also run Pixal3D's low-VRAM mode locally.
+
+## Where the meshes come from (research, 8 Nov 2026)
+Free GPU quotas are the constraint. Findings (sources named; vendor claims marked):
+- **Hugging Face ZeroGPU (free):** ~5 min of GPU a day. Pixal3D's export step asks for 240 s per call, which a
+  free account may not request; TRELLIS.2's calls ask for 120 s (`gen3d.py mesh --engine trellis2`, the default).
+- **Local, RTX 3060 Laptop 6 GB:** TRELLIS.2 GGUF in ComfyUI (Aero-Ex/ComfyUI-Trellis2-GGUF; a guide gives Q4 peak
+  6.0-6.5 GB and ~8 min per character on a 16 GB card); TRELLIS.2's own README needs 24 GB. Hunyuan3D WinPortable
+  claims 3 GB for shape and 6 GB for texture with 24 GB RAM, but its licence is not permissive (excludes the EU,
+  UK, South Korea). Pixal3D.cpp (GGML) has only a CPU Linux build and ~43 GiB of weights. It would occupy the GPU
+  for 10+ minutes per character; Desmic has other workloads.
+- **Free cloud GPUs:** Kaggle (T4/P100, ~30 GPU h a week, commonly reported), Colab free (T4, no published limit),
+  Modal ($30 a month free compute, code-first). Pixal3D has `--low_vram` (`python inference.py --image x.png
+  --output o.glb --low_vram`, resolution 1024) and `ATTN_BACKEND=sdpa`, but no Colab notebook and no tested VRAM.
+- **Hosted:** Tripo free = 200 monthly credits (~13 models, a reviewer got 3-4), public CC BY 4.0 non-commercial,
+  GLB export locked on the free plan (seen 8 Nov); Pro about $20 a month with private/commercial rights (per a summary
+  of its terms; API output terms unconfirmed); API $0.01 per credit: textured image-to-3D 30.3 credits, auto-rig 25.
+  Tencent Hunyuan 3D global: 20 free generations a day; API Normal 25 credits (textured), auto-rig 10, UV 10, smart
+  topology 50, $0.0135-0.015 per credit, real-name authentication, a 1,000-credit promotion ended 30 Jun 2026.
+  Meshy: free monthly credits with CC BY 4.0 attribution; API prepaid, rigging 5 credits. Rodin: 10 one-time credits.
+  Seed3D 2.0 (ByteDance): $0.353 a generation through Atlas Cloud (vendor claims 92.8% wins over Tripo 3.0).
+  Tripo and Tencent are both China-founded; judge them on terms, quality and access.
+- **What matters for us:** the importer decimates to 9k triangles and bakes colour into vertices, so texture fidelity
+  to the concept and a clean A-pose matter more than polygon count. Read each service's output terms before
+  shipping (Tencent: https://www.tencentcloud.com/document/product/301/78149; the page blocked automated fetches).
+
+## Next townsfolk (proposed 8 Nov; prompts go to GPT Image)
+The baker is young, slim, light-skinned and round-faced. The next four differ in age, build, skin, hair and hat
+silhouette, each tied to the story. Print any with `python3 tools/gen3d/gen3d.py prompt --prompt "<description>"`
+(the suffix adds: full body, arms down, plain grey background, a calm closed-mouth smile, empty hands, original
+design). Few small props, none in the hands: they come out as lumps. Save as `authoring/characters/ai/<name>/concept.png`.
+1. **skiffwright** (Stop 1's skiff; a stocky, practical silhouette): "a stocky middle-aged skiff mender, a woman in
+   her fifties with warm deep-brown skin, short grey-streaked black coils tied back with a sea-green patterned
+   headwrap, a mustard waxed-oilcloth apron over a rolled-sleeve indigo work shirt, wide canvas trousers patched at
+   the knees, sturdy tan boots with brass buckles, a plain leather belt with small pouches, a faded rope-and-cloud
+   pattern stitched along the apron hem"
+2. **kiteminder** (the kite-watching neighbour in the skiff scene; tall and lean): "a tall lean man in his sixties
+   with weathered tan skin, a neat white moustache and a wind-tousled white fringe under a flat cloth cap, a patched
+   sky-blue windbreaker with long ribbon streamers sewn along the cuffs, a cream knitted scarf, loose olive
+   trousers tucked into soft grey boots"
+3. **lamplighter** (the festival lanterns of the opening; round and gentle): "a gentle round-faced man in his
+   thirties with medium-brown skin and close-cropped black hair, round brass-rimmed glasses, a long charcoal coat
+   with a high collar and a row of small brass buttons, a warm amber scarf, narrow dark trousers, polished black
+   boots, a small glowing-lantern emblem embroidered on the chest"
+4. **bellkeeper** (Chime Isle; slender): "a slender young woman in her twenties with light olive skin and a long
+   dark-plum braid down her back, a high-collared teal coat with silver bell-shaped buttons and bell-patterned
+   trim, a cream sash, soft pleated trousers and slim boots"
+Still to ask Desmic: the baker's proportions are lifelike, the kit's people are big-headed; which is the direction?

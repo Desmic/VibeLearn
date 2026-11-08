@@ -1,5 +1,33 @@
 # Current state — LLM learning-game proof track
 
+**8 November 2026, afternoon — the baker is generated, but her mesh is locked behind Tripo's paywall (read with the handover below).**
+Version 136 is unchanged. What happened since the handover:
+- **Network:** `huggingface.co`, `*.hf.space`, `api.openai.com` became reachable from the cloud shell and the PC's
+  VM about 10:50 IST, minutes after the Capabilities toggle (the first checks, earlier, still got 403). Test first anyway.
+- **`tools/gen3d/gen3d.py` fixes** (the script had never run against the live Spaces): `gradio_client` 2.x renamed
+  `hf_token=` to `token=`; `.env` lines written `KEY = value` are now read; `/generate_3d` is called without
+  downloading its preview renders (the Space refuses to serve them, 403); the style suffix now asks for a calm
+  closed-mouth smile and empty hands; new `--engine trellis2` (default; `microsoft/TRELLIS.2`, MIT).
+- **Pixal3D on the free Space cannot finish:** `generate_3d` ran (88 s of GPU) but `extract_glb_api` asks for a
+  240 s GPU call, above a free account's per-call limit ("requested GPU duration (240s) is larger than the
+  maximum allowed"), and the free daily ZeroGPU quota is small (about 5 min). TRELLIS.2's two calls ask for 120 s;
+  it was refused for quota on 8 Nov (resets about 24 h after use, about 11:15 IST on 9 Nov) and is untested end to end.
+- **Tripo (VAST, Beijing)**: Claude drove Desmic's Chrome (Claude in Chrome works) and generated the baker from
+  `concept.png` with H3.1 Best Quality: 55 of 200 free monthly credits (145 left), 1.98M faces, textured, a clean
+  A-pose, asset `studio.tripo3d.ai/workspace/generate/b3b20173-aa85-4ff3-a997-b564776f5448`. Free outputs are
+  public, CC BY 4.0, non-commercial. **GLB export is behind the paywall** ("Upgrade to unlock 3D model exports");
+  "Send to Blender" needs Tripo's Blender add-on (not installed; installing it is Desmic's call).
+  **Desmic will tell us when he has the subscription**; then: export GLB (a lower texture such as 2k is enough, the
+  importer bakes vertex colour), save as `authoring/characters/ai/baker/raw.glb`, and run steps 4-8 of the baker task.
+- **Tencent Hunyuan 3D** (20 free generations a day; API ~25 credits per textured model, rig 10, needs real-name
+  authentication) looked promising but `3d.hunyuanglobal.com` returned "Restricted Access" (EdgeOne error 567) to
+  Desmic's browser; not worked around. Tripo and Tencent's output terms must be read before shipping from either.
+- **Research:** the free and paid routes compared (local 6 GB options, Kaggle/Colab/Modal, Tripo, Hunyuan, Meshy,
+  Rodin, Seed3D) are in `docs/CHARACTER-PIPELINE.md`, "Where the meshes come from". Next townsfolk and their GPT
+  Image prompts are in the same file.
+- **Git:** the root `package-lock.json` is staged (added) in the index by an earlier step: do not commit it.
+  The PC's Downloads folder is not connected to sessions (the folder request was refused).
+
 **8 November 2026 — handover: the baker, GPT Image concepts, the network allowlist (supersedes everything below).**
 Where things stand for the next session (the game is version 136; nothing visible changed since).
 - **Concept pictures come from GPT Image** (Desmic, 7 Nov: "I have gpt image, which is more advanced than
