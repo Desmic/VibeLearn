@@ -5,6 +5,7 @@
 - Plan: a capability ladder tied to what each stop teaches: signal along the relay (Stop 1), thread for the Loom (Stop 2), bells and the warmth dial (Stop 3), more later. Using the shape is the puzzle. First build: a reusable shift that reforms the swarm into a new body on the spot.
 - **Built (8 Nov, 3bfd2fa):** the first shift, `zipRig.shift('signal', on)`: the body dissolves cell by cell into light, a soft ball of light swells where his chest was, and he re-forms as the same home form. Seen in stills only; not yet wired to the story. Next: Stop 1's relay (send Zip along it as light to carry a word), then Stop 2's thread and Stop 3's bells.
 - Desmic (8 Nov, 16:45): "the opening currently doesn't make any sense"; work on it next.
+- **Opening redesign (8 Nov):** keep the sim frame, jokes and setting; the old prologue gave the attack away and the tutorial mission did not exist. New design in `docs/OPENING-REDESIGN-20261108.md`: prologue reworded (done, `first-words-prologue.ts`; its clips still need acting), a calibration errand that teaches Echo and Say before the attack, and the attack as a theft of what the player just used; the neural net on Zip's chest is the progress bar.
 
 ### 8 November 2026, evening — Zip's body grows with the player (not yet published)
 
