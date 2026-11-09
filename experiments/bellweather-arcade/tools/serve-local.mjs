@@ -13,4 +13,4 @@ http.createServer((q, r) => {
   if (!f.startsWith(root) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end('not found'); return; }
   r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
   fs.createReadStream(f).pipe(r);
-}).listen(port, '127.0.0.1', () => console.log(`Bellweather is running at http://127.0.0.1:${port}/  (Ctrl+C to stop)`));
+}).listen(port, '127.0.0.1', () => console.log(`The game is running at http://127.0.0.1:${port}/  (Ctrl+C to stop)`));

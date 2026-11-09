@@ -32,6 +32,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     mira: {
       // she asks; Zip does it in the world (the first time the player acts on a thing: tap it, or E)
       start: { speaker: 'Mira', text: 'There you are! Hang the lantern on the skiff for me?', choices: [{ label: 'Next', on: 'toLantern' }] },
+      // after the lantern: the first coil of his engine has just lit (the calibration errand, docs/OPENING-REDESIGN-20261108.md)
+      good: { speaker: 'Mira', text: 'Good. Your engine\'s tiny, but it\'s all yours.', choices: [{ label: 'Next', next: 'beep' }] },
       beep: { speaker: 'Mira', text: 'Zip, why do you beep before you answer? Other bots don\'t.', choices: [{ label: 'Beep?', kind: 'primary', next: 'blink' }, { label: 'Beep boop.', next: 'blink' }] },
       blink: { speaker: 'Mira', text: 'And you blink. The bell-ringer bot has never once blinked.', choices: [{ label: 'Next', next: 'look' }] },
       look: { speaker: 'Mira', text: 'You\'re a strange little courier. Wait… what\'s that noise?', choices: [{ label: 'Next', on: 'lookUp' }] },
@@ -58,6 +60,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   },
   // Zip's inner voice (and the Warden's, through the Stream). Each plays once.
   thoughts: {
+    // the first coil lights as the lantern hangs; the lab answers on the toast (the errand was the tutorial)
+    tutorial: { text: ['Is this… a tutorial?', 'One coil lit. The rest of me is dark. Noted.'] },
     sim: { text: ['Wait… is this a simulation?', 'Nice clouds, though. Very high budget.'] },
     mario: { text: ['What? Is this Mario?', 'Guess I\'ll have to save her now.'] },
     'stream-warden': { who: 'warden', text: '…Still thinking in there, little courier? Good.' },

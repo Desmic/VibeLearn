@@ -159,6 +159,12 @@ export function buildNeuralNet(o: NeuralNetOpts) {
       for (let i = from; i < to; i++) { const n = dormant[i]; later((i - from) / Math.max(1, to - from) * secs, () => { n.lit = true; n.flare = 1.6; o.onWake?.(i - from); }); }
       return to - from;
     },
+    /** the opposite: put the lit web out down to f, last-lit first, over `secs` (a theft of voice) */
+    drainTo(f: number, secs = 2) {
+      const from = Math.round(awake * dormant.length), to = Math.round(f * dormant.length); awake = f;
+      for (let i = from - 1; i >= to; i--) { const n = dormant[i]; later((from - 1 - i) / Math.max(1, from - to) * secs, () => { n.lit = false; n.flare = .3; }); }
+      return from - to;
+    },
     /** show, without pulses, what these inputs would light, dim: changing the input shows it */
     preview(inputs: (string | null)[], outputs: number[] = [], level = .5) {
       const a = pattern(inputs);

@@ -663,7 +663,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const hangLantern = () => {
     lanternTask = false; action(null); goal(null, null); skiff.showLantern(true); sfx.chime(); story.toast('lantern', 1600);
-    later(.9, () => { talking = true; o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); story.dialogue('mira', miraTalk, 'beep'); });
+    // the calibration errand's payoff: the lantern hangs, his first coil lights (he used it a moment ago), the lab logs it
+    later(.9, () => voiceMoment.play(0, ZIP_AWAKE.start, () => {
+      g.toast('tutorial: calibrate courier · complete (+1 verb)', 3200); later(.5, () => story.thinkOnce('tutorial'));
+      later(3.2, () => { talking = true; o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); story.dialogue('mira', miraTalk, 'good'); });
+    }));
   };
 
   // things to use, for a tap on one to walk Zip there and use it (run 29: tapping a thing did nothing)
@@ -912,7 +916,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         if (c0 < 2.6 && c >= 2.6) { sfx.hum(2); shake = Math.max(shake, .12); voiced(story.bark('warden', 'start', 2.4, 'warden')); }
         if (c0 < 4.5 && c >= 4.5) { sfx.whoosh(); sfx.rumble(.7); }
         if (c0 < 5.0 && c >= 5.0) story.bark('mira_cry', 'start', 1.6);
-        if (c0 < 6.7 && c >= 6.7) voiced(story.bark('warden', 'take', 1.9, 'warden'));
+        if (c0 < 6.7 && c >= 6.7) { voiced(story.bark('warden', 'take', 1.9, 'warden')); voiceMoment.play(ZIP_AWAKE.start, 0, undefined, true); }   // the lit coil goes dark: the attack is a theft
         if (c0 < 7.4 && c >= 7.4) { sparkFrom.copy(zH); spark.visible = true; sfx.zap(); sfx.static(); sfx.rumble(1); shake = .55; bells?.nudge(1.3); skiff.gust(1.6); sparkFx.burst(zH, 26, 2.2, HOLO.made); }
         if (c > 7.4 && c < 9.4) { const k = (c - 7.4) / 2; spark.position.lerpVectors(sparkFrom, SPARK_AT, k); spark.position.y = T.MathUtils.lerp(1.2, .6, k) + Math.sin(k * Math.PI) * 4; }
         if (c0 < 9.4 && c >= 9.4) bells?.nudge(.8);   // the spark lands in the bell garden: every bell rings

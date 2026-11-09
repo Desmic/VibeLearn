@@ -8,7 +8,7 @@ import { zipNet } from './engine-holo';
 // at it. The story said "coil by coil"; five blind runs never noticed (Desmic, 25 Oct: show it,
 // "a sense of beauty and awe").
 export function buildVoiceMoment(scene: T.Scene, camera: T.Camera, zip: () => T.Vector3) {
-  let net: ReturnType<typeof zipNet> | null = null, t = 0, then: (() => void) | null = null, woke = false, to = 0, LIFE = 5.6, S = .78, directed = true, lift = 2.2;
+  let net: ReturnType<typeof zipNet> | null = null, t = 0, then: (() => void) | null = null, woke = false, to = 0, from0 = 0, LIFE = 5.6, S = .78, directed = true, lift = 2.2;
   const root = new T.Group(); root.visible = false; scene.add(root);
   const fieldTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d')!; const gr = x.createRadialGradient(128, 128, 10, 128, 128, 128);
     gr.addColorStop(0, 'rgba(3,14,26,.86)'); gr.addColorStop(.72, 'rgba(5,24,40,.7)'); gr.addColorStop(.93, 'rgba(111,224,201,.35)'); gr.addColorStop(1, 'rgba(111,224,201,0)');
@@ -33,13 +33,13 @@ export function buildVoiceMoment(scene: T.Scene, camera: T.Camera, zip: () => T.
       // than the screen); low, so Zip stands at the bottom of the frame looking up at it
       const aspect = Math.max(.45, innerWidth / innerHeight), d = Math.min(7, Math.max(4.2, (2.3 * S * .5 + .2) / (Math.tan(26 * Math.PI / 180) * aspect)));
       shotPos.copy(z).addScaledVector(dir, d).setY(z.y + .9); shotLook.set(z.x, z.y + 2.4, z.z);
-      t = 0; woke = false; to = toAwake; then = done ?? null; sfx.hum(1.4);
+      t = 0; woke = false; to = toAwake; from0 = from; then = done ?? null; sfx.hum(1.4);
     },
     tick(dt: number) {
       if (!net) return;
       t += dt;
       const k = Math.max(0, Math.min(1, t / .6, (LIFE - t) / .8)); net.fade(k); fieldMat.opacity = k;
-      if (!woke && t > (directed ? .9 : .4)) { woke = true; net.bloom(); net.wakeTo(to, directed ? 2.6 : 1); if (directed) sfx.chime(); }
+      if (!woke && t > (directed ? .9 : .4)) { woke = true; if (to < from0) { net.drainTo(to, directed ? 2.6 : 1.4); sfx.hum(.6); } else { net.bloom(); net.wakeTo(to, directed ? 2.6 : 1); if (directed) sfx.chime(); } }
       if (!directed) { const z = zip(); root.position.set(z.x, z.y + lift, z.z); dir.copy(camera.position).sub(z).setY(0).normalize(); root.lookAt(root.position.x + dir.x, root.position.y, root.position.z + dir.z); }
       net.tick(dt); net.group.rotation.y = Math.sin(t * .35) * .06;
       if (t >= LIFE) { net.group.remove(field); root.remove(net.group); net.dispose(); net = null; root.visible = false; const f = then; then = null; f?.(); }

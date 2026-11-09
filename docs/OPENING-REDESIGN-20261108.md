@@ -61,3 +61,16 @@ flight, Blossom Isle, and so on, each stop relighting more of the net.
 
 - Whether the lantern should be a word Zip finds himself (a hung lantern is a good first "I made that happen") or
   one Mira hands him (clearer). Start with Mira's sentence; test with a blind run.
+
+## Built 9 Nov (first slice of acts 3 and 4)
+
+- Hanging the lantern now lights his first coil in a directed shot (`voiceMoment.play(0, ZIP_AWAKE.start)`), the lab
+  toast `tutorial: calibrate courier · complete (+1 verb)`, his thought `tutorial` ("Is this… a tutorial?"), then Mira's
+  new line "Good. Your engine's tiny, but it's all yours." (needs a voice clip) before the beep question.
+- In the attack, at the Warden's "Thinking, I allow. Talking, I don't.", a glimpse of his net over his head puts the lit coil out
+  (`kit/neural-net.ts` `drainTo`, `voice-moment.ts` plays downward).
+- Checked: `npm run check` clean; `flowcheck --only title,meet` 15/15 (harness `talkMira` waits for the new film and card);
+  the lighting shot looked at on screen. NOT yet: the drain seen clearly on screen (the small net is dim), the speedrun/breaker, a blind run,
+  the voice clip for Mira's new line, feel on a real GPU.
+- Still design only: the Echo on Mira's sentence (the words glowing in her speech) and the one-slot ring at the skiff hook;
+  the lantern is still hung by a button.
