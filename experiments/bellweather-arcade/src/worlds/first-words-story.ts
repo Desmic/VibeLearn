@@ -114,7 +114,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   },
   toasts: {
     sparkFlees: 'Hey! Come back!', sparkTiring: 'It\'s getting tired…', sparkCornered: 'Cornered it!', sparkCaught: 'Got it!',
-    zap: 'Zap!', lantern: 'Lantern hung ✓',
+    zap: 'Zap!', lantern: 'Lantern hung ✓', calibrated: 'tutorial: calibrate courier · complete (+1 verb)',
   },
   labels: {
     talkMira: 'Talk to Mira', hangLantern: 'Hang the lantern', errandWord: 'Take the word she said', sayLantern: 'Say “lantern”', lanternGoal: 'Hang the lantern on the skiff', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', shieldMira: 'Shield Mira!', skip: 'Skip ›',

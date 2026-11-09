@@ -35,3 +35,4 @@ and every lower tier stays a scaled-down High.
 - [ ] `tools/timing.mjs --scene opening` waits 15 s for the opening to hand over, but the prologue now comes first;
       fails on the old prologue too.
 - [ ] `flowcheck --only` must start at `title`; starting at another segment fails on localStorage before navigation.
+- [ ] **Flaky check: Mira's mouth** (`flowcheck` meet). It samples 3 s of wall clock, about 3 frames in software GL, so it misses the open mouth by chance (2 of 6 runs on 9 Nov). Sample over game time (step with `simulate`) or over N rendered frames instead of wall time.

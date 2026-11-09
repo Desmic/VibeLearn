@@ -22,4 +22,7 @@ export function shouldHint(name: string, medianFrameMs: number, alreadyShown: bo
 }
 
 export const HINT_TITLE = 'This laptop may have a faster graphics card.';
-export const HINT_BODY = 'The browser is using the built-in one. On Windows: Settings → System → Display → Graphics → pick your browser → Options → High performance, then restart the browser. (NVIDIA or AMD control panels have the same switch.)';
+const WINDOWS_STEPS = 'The browser is using the built-in one. On Windows: Settings → System → Display → Graphics → pick your browser → Options → High performance, then restart the browser. (NVIDIA or AMD control panels have the same switch.)';
+const OTHER_STEPS = 'The browser is using the built-in one. Your system\'s graphics settings (or the NVIDIA or AMD control panel) can set the browser to use the faster card; restart the browser afterwards.';
+/** the switching steps for this player's system (Windows has its own settings page; elsewhere, point at the vendor panel) */
+export function hintBody(userAgent: string): string { return /Windows/i.test(userAgent) ? WINDOWS_STEPS : OTHER_STEPS; }

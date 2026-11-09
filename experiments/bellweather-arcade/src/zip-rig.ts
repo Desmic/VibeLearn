@@ -324,6 +324,7 @@ export function buildZipRig(): ZipRig {
     const at = restSpots[Math.floor(Math.random() * restSpots.length)];
     swarm.stream(at, at, still ? 5 : 3, 1.6, { spread: .03, curl: .16, stagger: .5 });
   }
+  const SIGNAL_HEART = v(0, 1.1, 0);
   const bodyMeshes: T.Mesh[] = []; root.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) bodyMeshes.push(o as T.Mesh); });
   let sigT = 0;
   // the heart of the signal: a soft ball of light (what is left of him) that swells as the body goes
@@ -333,7 +334,11 @@ export function buildZipRig(): ZipRig {
     for (const f of Object.values(forms)) f.k = Math.min(1, Math.max(0, f.k + (f.on ? 1 : -1) * dt / .6));
     const c = forms.chest.k, h = forms.cage.k, w = forms.wings.k, g = ss(0, 1, forms.signal.k);
     // the chest opens round the engine's lens; the right hand comes apart and the cage grows in its place
-    for (const sk of skins) { sk.cut(0, g > 0 ? v(0, .75, 0) : CHEST, g > 0 ? Math.max(g * 1.7, ss(0, 1, c) * .1) : ss(0, 1, c) * .1); sk.cut(1, HAND, ss(0, .55, h) * .092); }
+    for (const sk of skins) {
+      sk.cut(0, CHEST, ss(0, 1, c) * .1); sk.cut(1, HAND, ss(0, .55, h) * .092);
+      // as a signal he implodes: cells far from his heart go first, so nothing is left floating; re-forming runs the other way
+      sk.grow(SIGNAL_HEART, g > 0 ? (1 - g) * 1.9 + .002 : -1);
+    }
     cage.visible = h > .3; cageSkin.grow(v(0, 0, 0), cage.visible ? ss(.3, 1, h) * .14 : -1);
     cage.rotation.y += dt * 1.6; cage.rotation.x += dt * .7;
     wings.visible = w > .01; wingSkin.grow(v(0, 0, 0), wings.visible && w < 1 ? ss(0, 1, w) * .72 : -1); spineSkin.grow(v(0, 0, 0), wings.visible && w < 1 ? ss(.15, 1, w) * .6 : -1);

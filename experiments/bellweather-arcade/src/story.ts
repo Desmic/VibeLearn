@@ -221,7 +221,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // then says it at the skiff's hook. No station rules: this teaches the verb, it does not assess anything.
   const errandEcho = buildEcho(scene, {
     guide: g, camera: o.camera, zip: o.zip, absorb: () => true,
-    sources: [{ id: 'mira-lantern', word: 'lantern', line: '“Hang the lantern on the skiff.”', kind: 'npc', at: [5.3, -10.95], y: 2.75, reach: 3.4 }],
+    sources: [{ id: 'mira-lantern', word: 'lantern', line: `“${S.dialogues.mira.start.text}”`, kind: 'npc', at: [miraAt.x, miraAt.z], y: 2.75, reach: 3.4 }],
     onAbsorbed: () => { goal(S.labels.lanternGoal, PILOT_STONE); },
   });
   const voiceMoment = buildVoiceMoment(scene, o.camera, o.zip);
@@ -672,7 +672,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     lanternTask = false; errandEcho.enable(false); g.prompt('absorb', null); action(null); goal(null, null); skiff.showLantern(true); sfx.chime(); story.toast('lantern', 1600);
     // the calibration errand's payoff: the lantern hangs, his first coil lights (he used it a moment ago), the lab logs it
     later(.9, () => voiceMoment.play(0, ZIP_AWAKE.start, () => {
-      g.toast('tutorial: calibrate courier · complete (+1 verb)', 3200); later(.5, () => story.thinkOnce('tutorial'));
+      story.toast('calibrated', 3200); later(.5, () => story.thinkOnce('tutorial'));
       later(3.2, () => { talking = true; o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); story.dialogue('mira', miraTalk, 'good'); });
     }));
   };

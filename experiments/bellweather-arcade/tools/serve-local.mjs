@@ -10,7 +10,7 @@ http.createServer((q, r) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
   if (p === '/__quit') { r.writeHead(200); r.end('bye'); setTimeout(() => process.exit(0), 50); return; }  // lets play-local.cmd replace a running server
   const f = path.join(root, p);
-  if (!f.startsWith(root) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end('not found'); return; }
+  if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end('not found'); return; }
   r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
   fs.createReadStream(f).pipe(r);
 }).listen(port, '127.0.0.1', () => console.log(`The game is running at http://127.0.0.1:${port}/  (Ctrl+C to stop)`));
