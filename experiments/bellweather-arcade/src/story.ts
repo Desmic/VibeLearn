@@ -217,6 +217,13 @@ export function buildStory(scene: T.Scene, o: Opts) {
       gatherGoal();
     },
   });
+  // The calibration errand's Echo (docs/OPENING-REDESIGN-20261108.md): Mira's own word hangs over her; Zip pulls it out,
+  // then says it at the skiff's hook. No station rules: this teaches the verb, it does not assess anything.
+  const errandEcho = buildEcho(scene, {
+    guide: g, camera: o.camera, zip: o.zip, absorb: () => true,
+    sources: [{ id: 'mira-lantern', word: 'lantern', line: '“Hang the lantern on the skiff.”', kind: 'npc', at: [5.3, -10.95], y: 2.75, reach: 3.4 }],
+    onAbsorbed: () => { goal(S.labels.lanternGoal, PILOT_STONE); },
+  });
   const voiceMoment = buildVoiceMoment(scene, o.camera, o.zip);
   (window as unknown as { __vlVoice?: typeof voiceMoment }).__vlVoice = voiceMoment;   // tests
   // stray sparks of his voice, off the beaten path: each found lights a little more of his net, and a
@@ -658,11 +665,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // Mira asks; the player does it: walk to the skiff and hang the lantern (tap it, or E)
   let lanternTask = false;
   const miraTalk: Record<string, () => void> = {
-    toLantern: () => { talking = false; lanternTask = true; goal(S.labels.lanternGoal, PILOT_STONE); },
+    toLantern: () => { talking = false; lanternTask = true; errandEcho.enable(); goal(S.labels.errandWord, miraAt); },
     lookUp: () => { sfx.rumble(.4); later(.6, startAttack); },
   };
   const hangLantern = () => {
-    lanternTask = false; action(null); goal(null, null); skiff.showLantern(true); sfx.chime(); story.toast('lantern', 1600);
+    lanternTask = false; errandEcho.enable(false); g.prompt('absorb', null); action(null); goal(null, null); skiff.showLantern(true); sfx.chime(); story.toast('lantern', 1600);
     // the calibration errand's payoff: the lantern hangs, his first coil lights (he used it a moment ago), the lab logs it
     later(.9, () => voiceMoment.play(0, ZIP_AWAKE.start, () => {
       g.toast('tutorial: calibrate courier · complete (+1 verb)', 3200); later(.5, () => story.thinkOnce('tutorial'));
@@ -673,7 +680,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // things to use, for a tap on one to walk Zip there and use it (run 29: tapping a thing did nothing)
   g.addTapTargets(() => {
     if (g.cardOpen || cut >= 0 || opening >= 0) return [];
-    if (beat === 'meet') return [lanternTask ? { at: PILOT_STONE, r: 2.8 } : { at: miraAt, r: 2.4 }];
+    if (beat === 'meet') return [lanternTask && errandEcho.carried.includes('lantern') ? { at: PILOT_STONE, r: 2.8 } : { at: miraAt, r: 2.4 }];
     if (beat === 'skiff') return [{ at: PILOT_STONE, r: ECHO ? ECHO_SKIFF_STATION.place.r : SKIFF_ST.place.r }];
     if (beat === 'to-loom') return [{ at: MOOR, r: 2.2 }];
     if ((beat === 'loom' || beat === 'loom-puzzle') && !loom.active) return [{ at: LOOM_AT, r: LOOM_STATION.place.r }];
@@ -777,7 +784,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (sky) world.tick(z);
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
       if (ending >= 0) ending += dt; skiff.tick(dt); flight.tick(dt); engine.tick(dt); voiceMoment.tick(dt); loomGlow.tick(dt); tickChime(dt); spire.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); spire.tick(t, dt, o.camera); if (t - spireAt > 19) { spireAt = t; spire.surge(); }
-      finds.tick(dt, z, !(g.cardOpen || cut >= 0 || opening >= 0 || engine.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt);
+      finds.tick(dt, z, !(g.cardOpen || cut >= 0 || opening >= 0 || engine.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt); if (errandEcho.enabled) errandEcho.tick(dt);
       if (beat === 'fly') { shown = '#'; return; }
       // Zip's commentary: suspicious townsfolk, and a nudge when the player idles
       const free = !g.cardOpen && cut < 0 && opening < 0 && prologue < 0 && !skiff.active && !isle.busy && (beat === 'meet' || beat === 'spark' || beat === 'skiff' || beat === 'isle');
@@ -967,7 +974,14 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (skiff.active) { shown = '#'; return; }
       if (g.cardOpen) { action(null); return; }
       const near = (p: T.Vector3, r: number) => Math.hypot(z.x - p.x, z.z - p.z) < r;
-      if (beat === 'meet' && lanternTask) { if (near(PILOT_STONE, 2.8)) action(S.labels.hangLantern, hangLantern, skiff.at(bracket)); else action(null); }
+      if (beat === 'meet' && lanternTask) {
+        // first take the word out of Mira's sentence (Echo), then say it at the skiff's hook
+        if (!errandEcho.carried.includes('lantern')) {
+          const a = errandEcho.action(z); if (a) action(a.label, a.use, a.at); else action(null);
+          const w = errandEcho.flying ? null : errandEcho.nearest(z);
+          if (w && !g.cardOpen) { promptAt.copy(w).setY(w.y + .6); g.prompt('absorb', () => promptAt, 'Tap'); } else g.prompt('absorb', null);
+        } else if (near(PILOT_STONE, 2.8)) action(S.labels.sayLantern, hangLantern, skiff.at(bracket)); else action(null);
+      }
       else if (beat === 'meet' && near(miraAt, 2.4)) action(S.labels.talkMira, talk, over(miraAt, 1.1));
       else if (beat === 'skiff' && ECHO) {
         // words first (a word in reach wins, picked by aim among the words: kit/target.ts via echo),

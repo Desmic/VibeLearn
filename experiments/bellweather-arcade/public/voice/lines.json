@@ -769,6 +769,15 @@
    "from": "town:mira"
   },
   {
+   "key": "db4c13d3",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "Good. Your engine's tiny, but it's all yours.",
+   "shown": "Good. Your engine's tiny, but it's all yours.",
+   "from": "first-words.l1:mira.good"
+  },
+  {
    "key": "ac866381",
    "speaker": "Mira",
    "voice": "Leda",

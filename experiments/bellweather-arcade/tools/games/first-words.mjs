@@ -13,7 +13,7 @@ export const helpers = h => {
     skipOpening: async () => { await page.waitForFunction(() => window.__vlStory?.debug, null, { timeout: 30000 }); await h.waitFor(() => page.evaluate(() => window.__vlStory.debug.opening >= 0 || window.__vlStory.debug.beat !== 'meet'), 5000, 250); if ((await page.evaluate(() => window.__vlStory.debug.opening)) >= 0) await h.press(page.locator('.story-skip'), { timeout: 10000 }).catch(() => {}); await page.waitForTimeout(400); },
     // Mira's conversation, up to the attack (lines advance; "Beep?" is a real choice).
     // Mira asks for the lantern; Zip hangs it on the skiff (an action in the world), then she talks on
-    talkMira: async () => { await h.card('Next'); await h.pose(2.6, -10.3, 0); await h.act('Hang'); await h.card('Next', 300000); /* the first coil lights (a 5.6 s film: minutes in software GL), then Mira's "Good." */ await h.card('Beep?', 30000); await h.card('Next'); await h.card('Next'); },
+    talkMira: async () => { await h.card('Next'); await h.pose(4.4, -9.4, 0); await h.until(async () => true, 1); await h.shot('errand-word'); await h.act('Absorb', 60000); /* Echo: take "lantern" out of Mira's sentence */ await h.pose(2.6, -10.3, 0); await h.act('Say', 120000); await h.card('Next', 300000); /* the first coil lights (a 5.6 s film: minutes in software GL), then Mira's "Good." */ await h.card('Beep?', 30000); await h.card('Next'); await h.card('Next'); },
     /** the speedrun's story between stations: start to the end of Stop 2, the fastest correct way */
     speedrunRoute: async ({ follow, answer, until, sim, note, beacon, visible, playStation, skipCutscene, beat, goal, check, shot }) => {
       await h.press(page.locator('.title-menu .primary')); await page.waitForTimeout(800);
