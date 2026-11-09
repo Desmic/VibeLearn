@@ -76,7 +76,7 @@ await segment('meet', async () => {
   // faces (1 Nov, kit/face-rig.ts): Mira's mouth moves with her voice (or a flap when it's silent), and she blinks
   { const f = await page.evaluate(async () => { let o; window.__vlDebug.scene.traverse(x => { if (x.name === 'Mira') o = x; }); let m; o?.traverse(b => { if (b.isSkinnedMesh) m = b; });
       if (!m?.morphTargetInfluences) return { faced: false }; const d = m.morphTargetDictionary; let open = 0, blink = 0;
-      for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 100)); open = Math.max(open, m.morphTargetInfluences[d.open]); blink = Math.max(blink, m.morphTargetInfluences[d.blink]); }
+      /* stepped in game time: 3 s of wall clock was ~3 frames in software GL and missed the open mouth 2 runs in 6 (9 Nov) */ for (let i = 0; i < 40; i++) { window.__arcade.simulate(.08); await new Promise(r => setTimeout(r, 20)); open = Math.max(open, m.morphTargetInfluences[d.open]); blink = Math.max(blink, m.morphTargetInfluences[d.blink]); }
       return { faced: true, open: +open.toFixed(2), blink: +blink.toFixed(2) }; });
     check('Mira\'s face lives: her mouth moves while she talks', f.faced && f.open > .2, JSON.stringify(f)); }
   await shot('mira-bubble');
@@ -113,7 +113,7 @@ await segment('skiff', async () => {
   // words on the wind: near the outlook they lift off their speakers and drift to Zip
   await sim(4.5);
   check('near the outlook the words lift off their speakers and come to Zip', await page.evaluate(() => window.__vlStory.debug.wordsAt?.every(w => w.landed) ?? false), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
-  check('the first word wears a "Tap" prompt (tutorial in the world)', await waitFor(() => page.evaluate(() => !!document.querySelector('.tap-prompt') && window.__vlGuide.overlay.has('prompt-absorb')), 15000, 300));
+  check('the first word is on offer in the world: a "Tap" prompt on it, or the one-button action when it is at hand', await waitFor(async () => (await page.evaluate(() => !!document.querySelector('.tap-prompt') && window.__vlGuide.overlay.has('prompt-absorb'))) || await page.locator('.context-act', { hasText: 'Absorb' }).isVisible(), 15000, 300));
   await shot('tap-prompt');
   // words on the wind: the three drift to circle Zip; take whatever is offered until all three are carried
   check('the drifting words circle Zip, in reach (no hunt)', await page.evaluate(() => window.__vlStory.debug.wordsAt.length === 3), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));

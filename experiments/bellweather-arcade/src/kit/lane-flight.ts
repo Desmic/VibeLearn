@@ -79,7 +79,9 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   type Word = { m: T.Mesh; at: T.Vector3; born: number; lit: number; rang: boolean; altK: number; alts: { m: T.Mesh; p: number; off: T.Vector3 }[]; threads: { line: T.Mesh; mat: T.MeshBasicMaterial }[] };
   let words: Word[] = [];
   const threadMat = () => new T.MeshBasicMaterial({ color: '#ffe3a1', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false });
-  const clearWords = () => { for (const w of words) { root.remove(w.m); for (const a of w.alts) root.remove(a.m); for (const th of w.threads) { root.remove(th.line); th.line.geometry.dispose(); th.mat.dispose(); } } words = []; };
+  // (glyph textures are cached by the holo kit and stay; the meshes' geometry and material are ours to free)
+  const drop = (m: T.Mesh) => { root.remove(m); m.geometry.dispose(); (m.material as T.Material).dispose(); };
+  const clearWords = () => { for (const w of words) { drop(w.m); for (const a of w.alts) drop(a.m); for (const th of w.threads) drop(th.line); } words = []; };
   const layWords = (list: string[], others: [string, number][][] = []) => {
     clearWords();
     list.slice(0, rings.length).forEach((text, i) => {

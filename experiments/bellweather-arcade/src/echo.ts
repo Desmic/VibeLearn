@@ -53,17 +53,18 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     const f = m.s.on ? o.follow?.[m.s.on]?.() : null;
     if (f) return m.base.set(f.x, f.y + (m.s.y - 3.6), f.z);
     m.base.set(m.s.at[0], m.s.y, m.s.at[1]);
-    // words on the wind: from its speaker, up and over, to circle Zip (m.follow, set each tick)
+    // words on the wind: from its speaker, up and over, to fan out round Zip (m.follow, set each tick)
     if (!m.s.drift || m.drift <= 0) return m.base;
     const k = T.MathUtils.smootherstep(m.drift, 0, 1);
     return m.base.lerp(m.follow, k).setY(m.base.y + Math.sin(Math.PI * k) * 2.2 * (1 - k));
   };
   let gatherAt = -1;
-  const GATHER_NEAR = 14, GATHER_SECS = 2.4, GATHER_GAP = .45, RING_R = 1.8;
-  const want = new T.Vector3();
+  const GATHER_NEAR = 14, GATHER_SECS = 2.4, GATHER_GAP = .45, RING_R = 1.9, FAN = .95;
+  const want = new T.Vector3(), fwd = new T.Vector3(), side = new T.Vector3();
   const take = (m: typeof motes[number]) => {
     if (m.taken || flying || !o.absorb(m.s.word)) return false;
     m.taken = true; m.grp.visible = false; m.shaft.mesh.visible = false; m.pillar.mesh.visible = false;
+    g.label('echo-from-' + m.s.id, null);   // (taken in mid-drift: its speaker's line goes with it)
     const w = glyph(m.s.word, { height: .3, color: HOLO.found }); w.position.copy(where(m)); root.add(w);
     flying = { m: w, from: w.position.clone(), t: 0, word: m.s.word, src: m.s };
     reach.mesh.visible = true; sfx.whoosh(); fx.burst(w.position, 14, 1.8, HOLO.found);
@@ -97,9 +98,9 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     carry(word: string) { if (orbit.some(x => x.word === word)) return; const m = glyph(word, { height: .14, color: MADE.has(word) ? HOLO.made : HOLO.found }); root.add(m); orbit.push({ word, m, a: orbit.length * 1.3 }); },
     markTaken(word: string) { for (const m of motes) if (m.s.word === word) { m.taken = true; m.grp.visible = m.shaft.mesh.visible = m.pillar.mesh.visible = false; } },
     /** the nearest unabsorbed source (for the goal beacon) */
-    nearest(z: T.Vector3, only?: string[]) {
+    nearest(z: T.Vector3, only?: string[], awayOnly = false) {
       let best: T.Vector3 | null = null, bd = 1e9;
-      for (const m of motes) { if (m.taken || (only && !only.includes(m.s.word))) continue; const p = where(m), d = Math.hypot(p.x - z.x, p.z - z.z); if (d < bd) { bd = d; best = p.clone().setY(p.y - .6); } }
+      for (const m of motes) { if (m.taken || (only && !only.includes(m.s.word)) || (awayOnly && m.landed)) continue; const p = where(m), d = Math.hypot(p.x - z.x, p.z - z.z); if (d < bd) { bd = d; best = p.clone().setY(p.y - .6); } }
       return best;
     },
     /** the one-button action for a source in reach, if any */
@@ -110,7 +111,9 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       o.camera.getWorldDirection(look);
       const near = pickTarget(motes.filter(m => !m.taken).map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), z, look)?.item ?? null;
       if (!near) { g.label('echo-line', null); return null; }
-      const p = where(near); g.label('echo-line', near.s.line, tmp.copy(p).setY(p.y + .45));
+      // a word at his side shows only itself and its button (run 33's phone screens stacked a Tap ring, the button, a
+      // thought and the speaker's line over one word, and hid the word); its line was shown as it lifted off its speaker
+      const p = where(near); if (near.s.drift && near.drift > 0) g.label('echo-line', null); else g.label('echo-line', near.s.line, tmp.copy(p).setY(p.y + .45));
       const m = near; return { label: `Absorb “${m.s.word}”`, use: () => { take(m); }, at: m.grp.position, action: 'absorb.' + m.s.word };
     },
     tick(dt: number) {
@@ -118,18 +121,22 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       const z = o.zip(); chest.copy(z).setY(z.y + 1.0);
       // when Zip first comes near a speaker whose word drifts, the stop's words lift off one after another and come to him
       if (gatherAt < 0 && motes.some(m => m.s.drift && !m.taken && Math.hypot(m.s.at[0] - z.x, m.s.at[1] - z.z) < GATHER_NEAR)) { gatherAt = t; sfx.whoosh(); }
+      o.camera.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1); fwd.normalize(); side.set(-fwd.z, 0, fwd.x);
       const drifting = motes.filter(m => m.s.drift).length;
       for (const m of motes) {
         if (m.taken) continue;
         if (m.s.drift && gatherAt >= 0) {
-          // its place: circling him slowly, like fireflies waiting to be caught (close to him, so walls rarely
-          // hide them, and it does not matter where the camera points; a row ahead hid behind a gateway's beam)
-          const a = t * .25 + m.order / Math.max(1, drifting) * Math.PI * 2;
-          want.set(z.x + Math.cos(a) * RING_R, z.y + 1.95 + Math.sin(t * 1.3 + m.phase) * .12, z.z + Math.sin(a) * RING_R);
+          // its place: a fan round him on the far side from the camera, like fireflies waiting to be caught: close, so
+          // walls rarely hide them, and never between him and the lens (a full circle put a word and its labels over
+          // him each time it came round; a row further ahead hid behind a gateway's beam)
+          const a = (m.order - (drifting - 1) / 2) * FAN + Math.sin(t * .5 + m.phase) * .08;
+          want.set(z.x + (fwd.x * Math.cos(a) + side.x * Math.sin(a)) * RING_R, z.y + 1.95 + Math.sin(t * 1.3 + m.phase) * .12, z.z + (fwd.z * Math.cos(a) + side.z * Math.sin(a)) * RING_R);
           if (m.drift === 0) m.follow.copy(want); else m.follow.lerp(want, Math.min(1, dt * 2.2));
           if (!m.landed) {
             const was = m.drift; m.drift = T.MathUtils.clamp((t - gatherAt - m.order * GATHER_GAP) / GATHER_SECS, 0, 1);
-            if (was === 0 && m.drift > 0) fx.burst(tmp.set(m.s.at[0], m.s.y, m.s.at[1]), 12, 1.2, HOLO.found);
+            // as it lifts off, the sentence it came out of shows over whoever said it
+            if (was === 0 && m.drift > 0) { fx.burst(tmp.set(m.s.at[0], m.s.y, m.s.at[1]), 12, 1.2, HOLO.found); g.label('echo-from-' + m.s.id, m.s.line, new T.Vector3(m.s.at[0], m.s.y + .45, m.s.at[1])); }
+            if (m.drift >= 1) g.label('echo-from-' + m.s.id, null);
             if (m.drift >= 1) { m.landed = true; sfx.bell(m.order + 3, .4); fx.burst(where(m).clone(), 14, 1.3, HOLO.found); }
           }
         }

@@ -1,7 +1,7 @@
 {
  "_about": "Voiced lines (tools/voice.mjs). key → clip file and seconds.",
  "model": "gemini-3.8-flash-tts",
- "made": "2026-11-08T12:01:54.827Z",
+ "made": "2026-11-09T21:58:59.850Z",
  "clips": {
   "14631539": {
    "file": "14631539.mp3",
@@ -166,6 +166,11 @@
   "8cf886ae": {
    "file": "8cf886ae.mp3",
    "dur": 3.7,
+   "speaker": "Mira"
+  },
+  "db4c13d3": {
+   "file": "db4c13d3.mp3",
+   "dur": 4.54,
    "speaker": "Mira"
   },
   "ac866381": {

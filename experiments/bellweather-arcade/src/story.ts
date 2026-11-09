@@ -204,7 +204,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const gatherGoal = () => {
     if (beat !== 'skiff' || !ECHO) return;
     const left = needed(), total = ECHO_NEEDED.length;
-    if (left.length) goal(S.labels.gather.replace('{n}', String(total - left.length)).replace('{total}', String(total)), echo.nearest(o.zip(), left));
+    if (left.length) goal(S.labels.gather.replace('{n}', String(total - left.length)).replace('{total}', String(total)), echo.nearest(o.zip(), left, true));   // no marker on a word already at his side
     else goal(S.labels.wakeSkiff, PILOT_STONE);
   };
   const echo = buildEcho(scene, {
@@ -1003,7 +1003,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         else action(null);
         if ((gatherT -= dt) <= 0) { gatherT = .8; gatherGoal(); }
         // the tutorial is the world: the first word in sight wears a pulsing "Tap" until Zip takes one
-        if (!echo.carried.length && !echo.flying) {
+        if (!echo.carried.length && !echo.flying && !a) {   // (not on top of the one-button offer: one prompt at a time)
           const w = echo.nearest(z); const d = w ? Math.hypot(w.x - z.x, w.z - z.z) : 99;
           if (w && d < 13) { story.thinkOnce('words-seen'); promptAt.copy(w).setY(w.y + .6); g.prompt('absorb', () => promptAt, 'Tap'); } else g.prompt('absorb', null);
         } else g.prompt('absorb', null);
