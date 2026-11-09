@@ -74,6 +74,8 @@ node tools/playthrough.mjs           # whole game as a phone AND as a laptop + t
 python3 tools/build-hosted.py --dest ../hosted-build    # the claude.ai copy (see section 6)
 ```
 
+**Play it on your own PC (Windows):** double-click `experiments/bellweather-arcade/play-local.cmd`. It installs packages on first run, builds from the current source, serves `dist/` on http://127.0.0.1:8062 (`tools/serve-local.mjs`) and opens it in your default browser. Needs Node.js. Written 9 Nov, not yet run on Desmic's PC.
+
 `tools/build.sh` needs bash and python3 (on Windows: Git Bash or WSL). `npm run dev` (vite,
 port 8062) is configured but was not re-verified on 3 Oct; `tools/build.sh` is the path
 the checks use.
