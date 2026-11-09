@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { glyph } from './holo';
 import { inputMode } from './input-mode';
 
 // A steered flight along a lane between two places: the reward between islands.
@@ -29,7 +30,7 @@ export interface FlightText {
   ring: (n: number, streak: number) => string;
   spotted: string;
 }
-export interface FlightSound { whoosh?(): void; ring?(streak: number): void; allRings?(): void; arrive?(): void; spotted?(): void }
+export interface FlightSound { whoosh?(): void; ring?(streak: number): void; /** a word of the road lands (i from 0) */ word?(i: number): void; allRings?(): void; arrive?(): void; spotted?(): void }
 interface Opts {
   host: FlightHost; text: FlightText; sound?: FlightSound;
   /** the default lane and its drones: [x, y, z, phase] */
@@ -72,6 +73,29 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
     return { m, halo, p: at, dir, side, u: 0, state: 'open' as 'open' | 'hit' | 'miss', burst: -1, bmat: null as T.MeshBasicMaterial | null };
   });
   let rings: ReturnType<typeof makeRings> = [], dronesOn = true, landName = o.text.arrive, goalText = o.text.goal;
+  // The word road (docs/WORD-ROAD-DESIGN-20261110.md): the sentence that woke the craft, one word to a ring,
+  // laid out ahead one by one as it lifts off, each word joined by a thread to every word before it (each
+  // next word is made from everything said so far). Flying through a word lights it and its threads.
+  type Word = { m: T.Mesh; at: T.Vector3; born: number; lit: number; rang: boolean; altK: number; alts: { m: T.Mesh; p: number; off: T.Vector3 }[]; threads: { line: T.Mesh; mat: T.MeshBasicMaterial }[] };
+  let words: Word[] = [];
+  const threadMat = () => new T.MeshBasicMaterial({ color: '#ffe3a1', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+  const clearWords = () => { for (const w of words) { root.remove(w.m); for (const a of w.alts) root.remove(a.m); for (const th of w.threads) { root.remove(th.line); th.line.geometry.dispose(); th.mat.dispose(); } } words = []; };
+  const layWords = (list: string[], others: [string, number][][] = []) => {
+    clearWords();
+    list.slice(0, rings.length).forEach((text, i) => {
+      const at = rings[i].p.clone(), m = glyph(text, { height: 1.3, color: '#ffc24d', intensity: 2.6, backing: false });   // deep gold: cream washed out on a pale sky
+      m.position.copy(at); m.scale.setScalar(.001); m.renderOrder = 9; root.add(m);
+      const threads = words.map(prev => {
+        // a gentle arc above the straight line, so many threads read as a weave, not a scribble
+        const mid = prev.at.clone().lerp(at, .5); mid.y += 2 + prev.at.distanceTo(at) * .06;
+        const geo = new T.TubeGeometry(new T.QuadraticBezierCurve3(prev.at, mid, at), 24, .045, 4, false), mat = threadMat();
+        const line = new T.Mesh(geo, mat); line.frustumCulled = false; root.add(line); return { line, mat };
+      });
+      // the words it could have said instead, fainter and smaller by how likely each was; they drift off and fade
+      const alts = (others[i] ?? []).map(([w, pr], k) => { const a = glyph(`${w} ${Math.round(pr * 100)}%`, { height: .55 + pr * 1.1, color: '#cfe8ff', intensity: .8 + pr * 2.4, backing: false }); a.scale.setScalar(.001); a.renderOrder = 8; root.add(a); return { m: a, p: pr, off: new T.Vector3((k ? -1 : 1) * (3.4 + k), 1.6 + k * 1.3, 0) }; });
+      words.push({ m, at, born: t + .5 + i * .45, lit: 0, rang: false, altK: 0, threads, alts });
+    });
+  };
   // the wind's lane: a ribbon of motes drifting from ring to ring, so the way reads before the first
   // ring is reached (and a craft that strays sees where the lane went)
   const MOTES = 240, motePos = new Float32Array(MOTES * 3), moteGeo = new T.BufferGeometry(); moteGeo.setAttribute('position', new T.BufferAttribute(motePos, 3));
@@ -105,7 +129,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
     get active() { return active; },
     /** for probes: rings so far, the next ring, spotted count */
     get state() { return { ...result, next, landing: landT >= 0, side: +side.toFixed(2), ringSide: rings[next]?.side ?? 0 }; },
-    start(boat: T.Object3D, land: T.Vector3, done: (r: FlightResult) => void, opts: { lane?: T.Vector3[]; drones?: boolean; arrive?: string; goal?: string; reveal?: T.Vector3 } = {}) {
+    start(boat: T.Object3D, land: T.Vector3, done: (r: FlightResult) => void, opts: { lane?: T.Vector3[]; drones?: boolean; arrive?: string; goal?: string; reveal?: T.Vector3; /** the sentence to lay along the rings, one word each */ words?: string[]; /** for each word, the other guesses and their chances (shown faint, then gone) */ others?: [string, number][][] } = {}) {
       craft = boat; scene.add(boat); root.visible = true; active = true; onDone = done; landing.copy(land); landT = -1; next = 0;
       if ((opts.lane ?? LANE) !== LN) { for (const r of rings) root.remove(r.m); LN = opts.lane ?? LANE; rings = makeRings(LN, boat.position.clone(), land.clone().setY(land.y + 3)); }
       const LNs = LN!;
@@ -113,6 +137,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       result = { rings: 0, total: LNs.length, spotted: 0 }; rings.forEach(r => { r.state = 'open'; r.m.material = ringMat; r.burst = -1; r.m.scale.setScalar(1); }); streak = 0;
       pos.copy(boat.position); heading = Math.atan2(-(LNs[0].z - pos.z), LNs[0].x - pos.x); speed = 7; aimT = 0; u = 0; side = 0; sideV = 0; laneU = 0; leadV.set(Math.cos(heading), 0, -Math.sin(heading)); sfx.whoosh?.();
       lane = new T.CatmullRomCurve3([pos.clone(), ...LNs, land.clone().setY(land.y + 3)]); laneL = lane.getLength();
+      layWords(opts.words ?? [], opts.others);
       // each ring's place along the lane (by distance flown)
       rings.forEach((r, i) => { let best = 0, bd = 1e9; for (let k = 0; k <= 400; k++) { const d = lane!.getPointAt(k / 400).distanceToSquared(LNs[i]); if (d < bd) { bd = d; best = k / 400; } } r.u = best; });
       g.setBeacon(rings[0].p.clone().setY(rings[0].p.y - 1.2), true); g.toast(inputMode.touch ? o.text.steerTouch : o.text.steerKeys, 3200);
@@ -132,6 +157,21 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
         if (r.burst >= 0) { r.burst += dt; const k = Math.min(1, r.burst / .55); r.m.scale.setScalar(1 + k * .8); r.bmat!.opacity = .9 * (1 - k);
           if (k >= 1) { r.burst = -1; r.m.scale.setScalar(1); r.m.material = doneMat; r.bmat!.dispose(); r.bmat = null; } }
         if (r.state === 'open') { r.m.rotation.z += dt * .8; r.halo.visible = i === next; r.halo.scale.setScalar(1 + Math.sin(t * 3) * .06); } else r.halo.visible = false; });
+      // the road's words: each lands in turn with a note; a word flown through flares and lights its threads
+      words.forEach((w, i) => {
+        const age = t - w.born;
+        if (age < 0) { w.m.visible = false; return; }
+        w.m.visible = true; if (!w.rang) { w.rang = true; sfx.word?.(i); }
+        const pop = Math.min(1, age / .35), lit = w.lit > 0 ? (w.lit = Math.max(0, w.lit - dt * .8)) : 0;
+        w.m.scale.setScalar((pop < 1 ? T.MathUtils.smootherstep(pop, 0, 1) * 1.15 : 1) * (1 + lit * .45)); w.m.lookAt(camPos);
+        // the words it could have said instead show as this word comes up ahead, and drift away once it is flown
+        const want = i === next && rings[i]?.state === 'open' && age > .6 ? 1 : 0;
+        w.altK += ((want ? 1 : 0) - w.altK) * Math.min(1, dt * (want ? 2.5 : 1.6));
+        const gone = rings[i]?.state !== 'open';
+        for (const a of w.alts) { const k = w.altK; a.m.visible = k > .01; a.m.scale.setScalar(Math.max(.001, k)); a.m.position.copy(w.at).add(a.off).addScaledVector(a.off, gone ? (1 - k) * 1.2 : 0); a.m.lookAt(camPos); }
+        const base = rings[i]?.state === 'hit' ? .36 : .14;
+        for (const th of w.threads) th.mat.opacity = Math.min(1, pop) * (base + lit * .6);
+      });
       // the motes drift along the lane from where the craft is to the end
       if (lane) { let bu = laneU, bd = 1e9; for (let k = -10; k <= 10; k++) { const u = T.MathUtils.clamp(laneU + k * .005, 0, 1), d = lane.getPoint(u).distanceToSquared(pos); if (d < bd) { bd = d; bu = u; } } laneU = bu;
         const from = Math.min(1, laneU + .035), span = 1 - from;   // from a little ahead of the craft (motes by the lens would be blots)
@@ -150,7 +190,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
         const far = reveal ? Math.min(14, Math.hypot(reveal.x - landing.x, reveal.z - landing.z)) : 10;
         camLook.copy(pos).lerp(tmp.copy(landing).addScaledVector(a, far * .7).setY(landing.y + 2.4), k);
         camPos.copy(pos).add(tmp.set(-Math.cos(heading) * 6, 3, Math.sin(heading) * 6)).lerp(tmp.copy(landing).addScaledVector(a, -8).add(tmp3.set(-a.z * 3.5, 6.5, a.x * 3.5)), k);
-        if (landT >= 1) { active = false; root.visible = false; o.ride(null, 0); g.setBeacon(null); g.setPointOverride(null); onDone?.(result); }
+        if (landT >= 1) { active = false; root.visible = false; clearWords(); o.ride(null, 0); g.setBeacon(null); g.setPointOverride(null); onDone?.(result); }
         return;
       }
       const inp = o.input();
@@ -176,7 +216,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       // rings: flown through as the craft passes it, or passed by
       if (ring) {
         const along = (u - ring.u) * laneL;
-        if (along > -1.5 && pos.distanceTo(ring.p) < 3.1) { ring.state = 'hit'; ring.bmat = ringMat.clone(); ring.m.material = ring.bmat; ring.burst = 0; result.rings++; streak++; boost = 1.6; sfx.ring?.(streak);
+        if (along > -1.5 && pos.distanceTo(ring.p) < 3.1) { if (words[next]) words[next].lit = 1; ring.state = 'hit'; ring.bmat = ringMat.clone(); ring.m.material = ring.bmat; ring.burst = 0; result.rings++; streak++; boost = 1.6; sfx.ring?.(streak);
           if (streak === rings.length) setTimeout(() => sfx.allRings?.(), 350);
           g.toast(o.text.ring(result.rings, streak), 900); o.onRing?.(result.rings); next++; aimT = 0; }
         else if (along > 1.5) { ring.state = 'miss'; streak = 0; ring.m.material = missMat; next++; o.onMiss?.(next - result.rings); aimT = 0; }

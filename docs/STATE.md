@@ -1,3 +1,9 @@
+### 10 November 2026, night — the Word Road: first slice
+
+- Desmic: "I'm up for what best you can do, what we want is a magical experience, majestic… also pass info in the process." Design: `docs/WORD-ROAD-DESIGN-20261110.md` (whatever the engine says becomes real in the sky: the sentence is the road; stars = what it learned, the road = what it reads; repairs = powers; commit then witness; small places, big sky).
+- **Built (slice 1):** the skiff's cast sentence is the flight to Blossom Isle. The rings carry its words in order ("Skiff rise toward Blossom Isle ·"), laid out ahead one by one with rising notes as the skiff lifts; each word draws a thread to every word before it; as a word comes up, the guesses it beat show beside it, faint and sized by chance ("the 17%", "home 11%"), and drift off once it is flown; flying through a word flares it. Kit option `words`/`others` in `kit/lane-flight.ts`; Zip's first-ring thought: "Wait. I'm flying through my own sentence." (needs voicing).
+- **Checked:** `npm run check` clean; flightprobe 10/10 with numbers identical to a build without the words (the "bursts" warning was already there); flowcheck title → meet → spark → skiff → flight 40/40 (the real cast feeds the road); looked at on screen at 1100×700 and 393×760 (gold words read on the pale sky; cream did not). **Not yet:** High tier on the RTX, a blind run, voicing the new line.
+
 ### 10 November 2026 — where the friction comes from (diagnosis, for Desmic's call)
 
 - Desmic: "now is the time to rethink game mechanics… is it the mechanics itself or game tutorial etc." Read all 17 main-game blind runs (14–33).

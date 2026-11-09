@@ -94,7 +94,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'loop-broken': { who: 'warden', text: 'Your loop is cracked, little courier. Think around it.' },
     'engine-sink': { text: 'In my defense, it did say “sink”.' },
     // the wind rings: Zip has played a certain old superhero game, and so has the Warden
-    'ring-1': { text: ['Flying through rings…', 'This reminds me of that Sups game.'] },
+    'ring-1': { text: ['Wait. I\'m flying through my own sentence.', 'This reminds me of that Sups game.'] },   // the rings carry his words now (docs/WORD-ROAD-DESIGN-20261110.md)
     'ring-veteran': { who: 'warden', text: 'I played that one too. Nobody finishes the rings.' },
     'ring-miss': { text: 'Missed one. Very authentic Sups experience.' },
     'ring-all': { text: 'Every ring! Take that, Sups.' },

@@ -41,7 +41,7 @@ import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
 import { PROLOGUE } from './worlds/first-words-prologue';
 import { SPIRE } from './worlds/first-words-spire';
-import { ECHO_SOURCES, ECHO_NEEDED, ECHO_SKIFF_RULES, ECHO_SKIFF_STATION } from './worlds/first-words-echo';
+import { ECHO_SOURCES, ECHO_NEEDED, ECHO_SKIFF_RULES, ECHO_SKIFF_STATION, type EchoContent } from './worlds/first-words-echo';
 
 // Level 1 story controller. One goal at a time, always with a beacon; the
 // player acts through one context button. What the story says (lines,
@@ -535,6 +535,13 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const fly = () => {
     enter('fly'); echo.enable(false); o.teleport(o.zip().x, o.zip().z, 0);
     const boat = skiff.release(); boatRef = boat;
+    // the sentence that woke the skiff becomes the road it flies (docs/WORD-ROAD-DESIGN-20261110.md)
+    // (the target sentence when the flight is reached without the cast, as a test start does)
+    const ec = echoSt.spec.content as unknown as EchoContent;
+    const cast = Array.from({ length: 8 }, (_, i) => echoSt.state['s' + i]).filter((w): w is string => typeof w === 'string' && !!w && w !== 'none');
+    const said = cast.length >= 3 ? cast : ec.target.split(' ');
+    // what else it could have said at each word, from what the engine knows (the chance it gave each)
+    const others = [...said, '.'].map((_, i) => { const k = ec.knowledge.known[said.slice(0, i).join(' ')]; return k ? [...k].sort((a, b) => b[1] - a[1]).slice(1, 3) as [string, number][] : []; });
     flight.start(boat, isle.landing, r => {
       // what was said about the flight stays in the flight (run 29: "Flying through rings…" and "Missed one" played after landing)
       g.hush(FLIGHT_THOUGHTS);
@@ -543,7 +550,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       story.stars('flight', [true, r.rings >= r.total - 1, r.spotted === 0], { ...r }, () => {
         isle.greet(() => { isle.arrive(); later(.6, () => story.thinkOnce('gate')); later(10, () => strayHint('blossom')); });
       });
-    }, { reveal: isle.heart });
+    }, { reveal: isle.heart, words: [...said, '·'], others });
   };
   // The Stream: Zip and the Warden are the only awake machines, and nobody
   // knows. Without its speech engine an ordinary bot goes dark; Zip keeps
