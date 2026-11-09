@@ -1,3 +1,8 @@
+### 10 November 2026 — where the friction comes from (diagnosis, for Desmic's call)
+
+- Desmic: "now is the time to rethink game mechanics… is it the mechanics itself or game tutorial etc." Read all 17 main-game blind runs (14–33).
+- Finding: the core (ring, loop, literal machines; commit then see) works and lands unprompted in 16 of 17. The score has sat at 6–7 for a month through ~25 rounds of fixes: the friction is structural. Three mechanic causes (traversal has no verb; puzzles are answer panels; the voice's return changes nothing you can do; and Echo blurs context with training) and one tutorial cause (the first minutes). Full write-up and four decisions: `docs/MECHANICS-DIAGNOSIS-20261110.md`. Nothing built yet: waiting on Desmic.
+
 ### 9 November 2026 — GPU hint, play on the PC, the opening's errand; review of the day (Opus)
 
 - **GPU hint** (18eef11): the Graphics menu names the card the browser got; a one-time hint when an integrated Intel card runs under 30 fps (`kit/gpu-hint.ts`, kittest). Windows steps only on Windows since the review.
