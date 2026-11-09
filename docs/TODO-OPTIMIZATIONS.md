@@ -13,6 +13,11 @@ and every lower tier stays a scaled-down High.
 - [ ] Draw calls and triangles on the town views (flowcheck `views`: about 100–230 draws, 160–250k triangles).
 - [ ] High tier extras (cloud sea, painted-stroke filter, light shafts, meadows): cost of each, in ms, on the laptop.
 
+## Measured on 9 Nov (the signal shift, `skiff` beat, 1280×720, `adaptive=0`)
+
+- RTX 3060 Laptop GPU, High: about 81 fps before the signal shift, 99 during, 93 after (noise about ±10): no measurable cost.
+- Intel UHD (the iGPU Chrome uses by default on this laptop): High about 4 fps (worst frame 354 ms), Medium about 13 fps. The integrated GPU is the real problem tier to design for if players use it.
+
 ## Known candidates
 
 - [ ] Test profile for the cloud container: the speedrun and flowcheck are about 10× slower than when tuned (software GL
