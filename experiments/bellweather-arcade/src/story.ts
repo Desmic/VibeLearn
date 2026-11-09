@@ -671,10 +671,13 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const hangLantern = () => {
     lanternTask = false; errandEcho.enable(false); g.prompt('absorb', null); action(null); goal(null, null); skiff.showLantern(true); sfx.chime(); story.toast('lantern', 1600);
     // the calibration errand's payoff: the lantern hangs, his first coil lights (he used it a moment ago), the lab logs it
+    // his thought rides the film (as the coil lights) so Mira can answer the moment it ends: run 33 sat through ~11 s
+    // with no goal here ("right after I said 'lantern' the goal just disappeared and I waited around")
     later(.9, () => voiceMoment.play(0, ZIP_AWAKE.start, () => {
-      story.toast('calibrated', 3200); later(.5, () => story.thinkOnce('tutorial'));
-      later(3.2, () => { talking = true; o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); story.dialogue('mira', miraTalk, 'good'); });
+      story.toast('calibrated', 3200);
+      later(.8, () => { talking = true; o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); story.dialogue('mira', miraTalk, 'good'); });
     }));
+    later(.9 + 2.2, () => story.thinkOnce('tutorial'));
   };
 
   // things to use, for a tap on one to walk Zip there and use it (run 29: tapping a thing did nothing)

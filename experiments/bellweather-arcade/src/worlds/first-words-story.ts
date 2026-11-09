@@ -61,7 +61,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   // Zip's inner voice (and the Warden's, through the Stream). Each plays once.
   thoughts: {
     // the first coil lights as the lantern hangs; the lab answers on the toast (the errand was the tutorial)
-    tutorial: { text: ['Is this… a tutorial?', 'One coil lit. The rest of me is dark. Noted.'] },
+    tutorial: { text: 'Is this… a tutorial?' },   // one line: "One coil lit…" is the engine's own thought later (run 33 saw both)
     sim: { text: ['Wait… is this a simulation?', 'Nice clouds, though. Very high budget.'] },
     mario: { text: ['What? Is this Mario?', 'Guess I\'ll have to save her now.'] },
     'stream-warden': { who: 'warden', text: '…Still thinking in there, little courier? Good.' },

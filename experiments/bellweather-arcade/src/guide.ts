@@ -370,7 +370,15 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       if (thoughtT > 0 && thinker) {
         if (thought.hidden !== cardOpen) thought.hidden = cardOpen;
         // Zip thinks over his head (and from the screen edge when off screen); the Warden is a voice at the top
-        if (thoughtWho === 'warden') { overlay.unpin('thought'); thought.style.transform = `translate(${host.clientWidth / 2}px, ${Math.max(190, 120 + thought.offsetHeight)}px) translate(-50%, -100%)`; }
+        if (thoughtWho === 'warden') {
+          overlay.unpin('thought');
+          // below the engine's own notice when one is up (run 33: the two sat on top of each other and the notice was skimmed)
+          let y = Math.max(190, 120 + thought.offsetHeight);
+          thought.style.transform = `translate(${host.clientWidth / 2}px, ${y}px) translate(-50%, -100%)`;
+          // measured where it lands, so its offset parent does not matter
+          const note = document.querySelector<HTMLElement>('.engine-prompt:not([hidden])');
+          if (note) { const gap = note.getBoundingClientRect().bottom + 14 - thought.getBoundingClientRect().top; if (gap > 0) { y += gap; thought.style.transform = `translate(${host.clientWidth / 2}px, ${y}px) translate(-50%, -100%)`; } }
+        }
         else overlay.pin('thought', thought, () => thinker ? head(thinker(), zipHead, 1.9) : null, { rank: 8, edge: true, keep: true, lift: 18 });
       }
       for (const [id, l] of labels) if (!overlay.has('label-' + id)) overlay.pin('label-' + id, l.el, () => l.at, { rank: 3 });

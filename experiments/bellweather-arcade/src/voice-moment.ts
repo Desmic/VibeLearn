@@ -25,7 +25,7 @@ export function buildVoiceMoment(scene: T.Scene, camera: T.Camera, zip: () => T.
     /** `small`: a glimpse over his head while he keeps walking (a find), no camera and no hold */
     play(from: number, toAwake: number, done?: () => void, small = false) {
       if (net) { net.group.remove(field); root.remove(net.group); net.dispose(); }
-      directed = !small; LIFE = small ? 3.2 : 5.6; S = small ? .5 : .78; lift = small ? 2.6 : 2.2;
+      directed = !small; LIFE = small ? (toAwake < from ? 4.4 : 3.2) : 5.6;   // a theft holds a little longer: it is the beat the story turns on (run 33 missed it) S = small ? .5 : .78; lift = small ? 2.6 : 2.2;
       net = zipNet(); net.setAwake(from); net.group.add(field); root.add(net.group); root.scale.setScalar(S); root.visible = true; net.fade(0); fieldMat.opacity = 0;
       const z = zip(); dir.copy(camera.position).sub(z).setY(0); if (dir.lengthSq() < .01) dir.set(0, 0, 1); dir.normalize();
       root.position.set(z.x, z.y + lift, z.z); root.lookAt(root.position.x + dir.x, root.position.y, root.position.z + dir.z);

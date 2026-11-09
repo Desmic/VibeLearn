@@ -238,6 +238,10 @@ function gpuLabel(){
 function applyLens(){if(paintedStudy){camera.fov=camera.aspect<.8?66:56;camera.updateProjectionMatrix()}}
 // how far the follow camera could sit at this yaw before something blocks it
 function camClearAt(a:number){camOrigin.copy(zip.position).y+=1.5;cameraDelta.set(Math.sin(a)*Math.cos(pitch)*zoom,1.3+Math.sin(pitch)*zoom-1.5,Math.cos(a)*Math.cos(pitch)*zoom);const full=cameraDelta.length(),hit=firstCameraHit(camOrigin,cameraDelta,.15);return hit?Math.min(full,hit.distance):full}
+// a yaw near `a` where the camera has room to sit behind Zip: facing the goal from straight behind can put the
+// camera against a wall, which pushes it into his head (run 33: "the turn-to-goal button keeps putting the camera
+// inside my own head"; run 31 the same). Up to ~50° off still shows the goal ahead.
+function roomyYaw(a:number){const need=Math.min(zoom*.7,3);if(camClearAt(a)>=need)return a;let best=a,bestR=camClearAt(a);for(const o of [.3,-.3,.6,-.6,.9,-.9]){const r=camClearAt(a+o);if(r>=need)return a+o;if(r>bestR){bestR=r;best=a+o}}return best}
 // When a new goal appears off to the side, the camera glances toward it once (the player
 // can always take over by dragging), so "where do I go?" is answered by the view itself.
 let glanceFrom=new T.Vector3(1e9,0,0),glanceT=0,glanceYaw=0,glanceGoal='';
@@ -256,7 +260,7 @@ const onScreenV=new T.Vector3();function onScreen(b:T.Vector3){onScreenV.copy(b)
 function glanceAtGoal(dt:number){
   const b=guide?.beaconAt;if(!b||story?.frozen||title?.active||ridePos){glanceT=0;return}
   // only for a new goal (not a beacon that follows a moving target); counts like "(1 of 3)" don't make it new
-  const gt=(guide?.goalText??'').replace(/\(.*\)/,'');if(gt!==glanceGoal&&b.distanceToSquared(glanceFrom)>4){camLog('goal',{goal:gt,was:glanceGoal,on:onScreen(b)});glanceGoal=gt;glanceFrom.copy(b);if(Math.hypot(b.x-zip.position.x,b.z-zip.position.z)>4&&!onScreen(b)){const w=facadeStudy?wayPoint(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]):[b.x,b.z],want=Math.atan2(-(w[0]-zip.position.x),-(w[1]-zip.position.z));/* a goal behind the player: no swing (run 23: a 119° turn on taking a note, "the camera spins… getting dizzy"); the arrow pulses and a tap turns */if(Math.abs(((want-yaw+Math.PI*3)%(Math.PI*2))-Math.PI)>GLANCE_MAX){guide?.nudge();camLog('nudge',{goal:gt})}else{glanceYaw=want;glanceT=1.4}}}
+  const gt=(guide?.goalText??'').replace(/\(.*\)/,'');if(gt!==glanceGoal&&b.distanceToSquared(glanceFrom)>4){camLog('goal',{goal:gt,was:glanceGoal,on:onScreen(b)});glanceGoal=gt;glanceFrom.copy(b);if(Math.hypot(b.x-zip.position.x,b.z-zip.position.z)>4&&!onScreen(b)){const w=facadeStudy?wayPoint(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]):[b.x,b.z],want=Math.atan2(-(w[0]-zip.position.x),-(w[1]-zip.position.z));/* a goal behind the player: no swing (run 23: a 119° turn on taking a note, "the camera spins… getting dizzy"); the arrow pulses and a tap turns */if(Math.abs(((want-yaw+Math.PI*3)%(Math.PI*2))-Math.PI)>GLANCE_MAX){guide?.nudge();camLog('nudge',{goal:gt})}else{glanceYaw=roomyYaw(want);glanceT=1.4}}}
   if(glanceT>0){if(dragging){glanceT=0;return}glanceT-=dt;let d=((glanceYaw-yaw+Math.PI*3)%(Math.PI*2))-Math.PI;yaw+=d*Math.min(1,dt*2.2);camTurn.glance+=Math.abs(d*Math.min(1,dt*2.2));facadeMoveYaw=yaw}
 }
 // test hook: a fixed camera for look-dev shots (__arcade.frame)
@@ -468,7 +472,7 @@ const guide=storyOn?buildGuide(scene,appHost,camera,renderer.domElement):null;li
 // faces talk with their voices and show what their lines feel (kit/face-rig.ts)
 setFaceCues(guide?who=>guide.cue(who):null);
 // tapping the goal arrow turns the camera to the goal
-guide?.onPoint(()=>{const b=guide?.beaconAt;if(!b)return;const w=facadeStudy?wayPoint(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]):[b.x,b.z];camLog('arrow',{way:w});showTrail(b.x,b.z);if(facadeStudy&&paintedParams.get('steer')!=='0'){steerPath=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);steerT=12;steerOff=0;steerGoal.copy(b)}const dx=w[0]-zip.position.x,dz=w[1]-zip.position.z;if(Math.hypot(dx,dz)<.5)return;glanceYaw=Math.atan2(-dx,-dz);glanceT=1.4;pitch=arrivalPitch});   // and level the view (run 14: it could leave the camera looking at the floor)
+guide?.onPoint(()=>{const b=guide?.beaconAt;if(!b)return;const w=facadeStudy?wayPoint(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]):[b.x,b.z];camLog('arrow',{way:w});showTrail(b.x,b.z);if(facadeStudy&&paintedParams.get('steer')!=='0'){steerPath=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);steerT=12;steerOff=0;steerGoal.copy(b)}const dx=w[0]-zip.position.x,dz=w[1]-zip.position.z;if(Math.hypot(dx,dz)<.5)return;pitch=arrivalPitch;glanceYaw=roomyYaw(Math.atan2(-dx,-dz));glanceT=1.4});   // and level the view (run 14: it could leave the camera looking at the floor)
 // phones move with a floating thumb stick (lower left); keyboards with WASD; both look by dragging
 stick=createJoystick(appHost,{onUse:()=>get('hint').style.opacity='0'});
 // voiced lines: clips made ahead of time (tools/voice.mjs); a line without one stays a silent bubble
@@ -716,7 +720,8 @@ Object.defineProperty(window,'__arcade',{value:{
   pick:(nx:number,ny:number)=>{const rc=new T.Raycaster();rc.setFromCamera(new T.Vector2(nx,ny),camera);const h=rc.intersectObjects(scene.children,true).find(h=>{const m=h.object as T.Mesh;if(!m.isMesh)return false;for(let q:T.Object3D|null=m;q;q=q.parent)if(!q.visible)return false;const mt=m.material as any;return !Array.isArray(mt)&&mt.visible!==false&&!mt.isShaderMaterial});if(!h)return null;let q:T.Object3D|null=h.object;const path:string[]=[];while(q){if(q.name)path.push(q.name);q=q.parent}const mt=(h.object as T.Mesh).material as any;return {path:path.slice(0,3),geo:(h.object as T.Mesh).geometry.type,color:mt.color?.getHexString?.(),point:h.point.toArray().map(v=>+v.toFixed(2)),dist:+h.distance.toFixed(2)}},
   // Camera check for tests: is Zip hidden, or is the lens inside something? (names say what)
   viewProbe:()=>{
-    const rc=new T.Raycaster(),out:{blocked:string|null,near:number,names:string[],dist?:number,zipOnScreen?:boolean}={blocked:null,near:0,names:[]};
+    const rc=new T.Raycaster();rc.camera=camera;   // sprites in the scene need it to be raycast (replay of run 33 crashed without it)
+    const out:{blocked:string|null,near:number,names:string[],dist?:number,zipOnScreen?:boolean}={blocked:null,near:0,names:[]};
     const isZip=(o:T.Object3D|null)=>{for(let q=o;q;q=q.parent)if(q===zip)return true;return false};
     const solid=(h:T.Intersection)=>{const m=h.object as T.Mesh;if(!m.isMesh||isZip(m))return false;for(let q:T.Object3D|null=m;q;q=q.parent)if(!q.visible)return false;const mat=m.material as T.Material&{opacity?:number};if(Array.isArray(mat))return true;if(mat.visible===false||(mat as any).isShaderMaterial||/vl-sight/.test(mat.customProgramCacheKey?.()??''))return false;if(mat.transparent&&(mat.opacity??1)<.5)return false;if((mat as any).blending===T.AdditiveBlending)return false;return true};
     const label=(o:T.Object3D)=>{let q:T.Object3D|null=o;const path:string[]=[];while(q&&path.length<3){if(q.name)path.push(q.name);q=q.parent}const m=o as T.Mesh,mt=m.material as any;return (path.join('<')||'?')+':'+(m.geometry?.type??'')+':'+((m as any).isInstancedMesh?'inst':'')+':'+(mt?.type??'')+':'+(mt?.color?.getHexString?.()??'')+':'+(mt?.customProgramCacheKey?.()??'').slice(-24)};

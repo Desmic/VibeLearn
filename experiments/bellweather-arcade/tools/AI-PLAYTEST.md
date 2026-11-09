@@ -1350,3 +1350,53 @@ as a dome of light, the film holds while it holds, then the Warden's beam cracks
 it shatters (and he is knocked back); a speech bubble hides the satchel panel while it is up; "Step
 away" is always pressable (mid-cast it steps away once the engine has said its word). The opening is
 Desmic's call (he is judging it); this run's evidence is passed on to him.
+
+## Blind run 33: the new opening (calibration errand), 9 Nov 2026 (rarely plays games, 20; touch; software GL)
+
+The first blind run of the opening's errand (`docs/OPENING-REDESIGN-20261108.md`): Mira's word "lantern" to take
+and say, the first coil lighting, the attack draining it. 69 steps, title to the loop repaired at the skiff
+("Isle"); put the phone down there. 6/10, yes to the next part "at least a bit". Interview: 11 questions (4 wordings
+refused for leaks and rephrased), reveal last. Report: `s33/report.md` (cloud scratch, not kept).
+
+- **The errand's Echo landed, unprompted:** "When she talks, the word 'lantern' floats out of her sentence and you
+  tap it to suck it in. Then a glowing brain-net lights up over your head, which was cool." Steps 13–16: three steps.
+- **Sequence, unprompted then probed:** "each word it says becomes part of what it reads… it doesn't just look at
+  the last word, it looks at the whole line so far"; "it only clicked properly when I saw 'Isle' fly back in by
+  itself". Reflection: "I sort of pictured it looking up an answer somewhere."
+- **Context, misread (the game leads them there):** "I think it guesses based on things people have been saying
+  around town, so it's worth listening to the NPCs"; after the reveal: "the words come out of people's sentences,
+  so it feels like it's remembering them." "Blossom" wins at 72% right after "the wind blows toward Blossom Isle"
+  was heard. Not fixed: a design question (see below).
+- **The voice story, missed:** "wait, when did I lose my voice? I missed that part" (step 31). Screens came ~5 s
+  apart and the Warden's "Talking, I don't" and the drain fell between them (partly sampling); "coil" points at
+  nothing visible to them ("I didn't know what a 'coil' was… Zip being dramatic").
+- **Felt:** the world ("like a cartoon movie… I kept wanting to look around more than do the task"), the humour.
+  **Not:** getting about ("a lot of my time was turning and looking for where to go"); agency ("I mostly followed
+  the instructions"; "Shield Mira" and "say lantern" felt like "pressing the button the game wanted").
+- **Found:**
+  1. The `tutorial` thought replayed after Mira's lines (a card pauses a thought; she spoke at 3.2 s, the thought
+     needed 3.4 s) and its second line repeated the engine's "One coil lit…" thought.
+  2. ~11 s with no goal after "Say 'lantern'" ("the goal just disappeared and I waited around").
+  3. The engine's notice and the Warden's line stacked at the top (step 67; "I kind of skimmed it").
+  4. "Turn toward the goal" put the camera into Zip's head (steps 41, 62; run 31 the same).
+  5. Also reported, not looked at yet: the title's "Gus: Is the traini…" bubble cut off; the see-through fade near
+     Zip or a post "looked a bit glitchy"; a far word needs a second tap.
+
+**Changed after run 33:**
+- (1) the thought is one line ("Is this… a tutorial?") and plays during the film, as the coil lights;
+- (2) Mira answers 0.8 s after the film instead of 4.3 s;
+- (3) the Warden's line is placed below the engine's notice, measured where it lands (checked: 14 px apart at
+  393×760; it had first been put against the wrong parent and still overlapped by 4 px);
+- (4) the arrow's turn picks the nearest yaw (up to ±52°) where the camera has room (`roomyYaw`, `main.ts`). Measured
+  at three of run 33's spots × four starting yaws: mean camera distance 3.95 m → 4.78 m; one spot (5.21, −6.9) stays
+  cramped (0.77 m) because the whole arc that faces the goal is walled; the first clear yaw is 90° off, which would
+  put the goal off a phone screen;
+- the theft's glimpse holds 4.4 s (was 3.2) and the drain now puts out the whole net, core included (`drainTo(…, all)`;
+  before, only 14% of the web went dark and it did not read: measured frame by frame);
+- `viewProbe` (test hook) gives its raycaster the camera: sprites crashed `replay.mjs`. The replay itself did not get
+  past the opening (Zip never left the start), so it proved nothing and needs work before it is used again.
+
+**Open (for Desmic):** the context lesson vs. the Echo. Words come out of people's sentences, so players think the
+engine remembers what it heard. Either the Gate/relay must show plainly that only the ring counts (e.g. the same ring
+with and without a heard line gives the same guess), or the 72% for "Blossom" should not come right after the line
+that names it. Also: "coil" has no visible referent; name what the player sees (the net) or show the coil.
