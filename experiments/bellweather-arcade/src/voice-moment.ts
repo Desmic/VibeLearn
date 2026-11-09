@@ -39,7 +39,7 @@ export function buildVoiceMoment(scene: T.Scene, camera: T.Camera, zip: () => T.
       if (!net) return;
       t += dt;
       const k = Math.max(0, Math.min(1, t / .6, (LIFE - t) / .8)); net.fade(k); fieldMat.opacity = k;
-      if (!woke && t > (directed ? .9 : .4)) { woke = true; if (to < from0) { net.drainTo(to, directed ? 2.6 : 1.4); sfx.hum(.6); } else { net.bloom(); net.wakeTo(to, directed ? 2.6 : 1); if (directed) sfx.chime(); } }
+      if (!woke && t > (directed ? .9 : .4)) { woke = true; if (to < from0) { net.drainTo(to, directed ? 2.6 : 1.6, to <= 0); sfx.hum(.6); } else { net.bloom(); net.wakeTo(to, directed ? 2.6 : 1); if (directed) sfx.chime(); } }
       if (!directed) { const z = zip(); root.position.set(z.x, z.y + lift, z.z); dir.copy(camera.position).sub(z).setY(0).normalize(); root.lookAt(root.position.x + dir.x, root.position.y, root.position.z + dir.z); }
       net.tick(dt); net.group.rotation.y = Math.sin(t * .35) * .06;
       if (t >= LIFE) { net.group.remove(field); root.remove(net.group); net.dispose(); net = null; root.visible = false; const f = then; then = null; f?.(); }

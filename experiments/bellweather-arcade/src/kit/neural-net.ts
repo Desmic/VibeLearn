@@ -160,9 +160,15 @@ export function buildNeuralNet(o: NeuralNetOpts) {
       return to - from;
     },
     /** the opposite: put the lit web out down to f, last-lit first, over `secs` (a theft of voice) */
-    drainTo(f: number, secs = 2) {
+    /** with `all`, the core layers go out after the web, outputs first, so nothing is left lit (a theft, not a dimming) */
+    drainTo(f: number, secs = 2, all = false) {
       const from = Math.round(awake * dormant.length), to = Math.round(f * dormant.length); awake = f;
-      for (let i = from - 1; i >= to; i--) { const n = dormant[i]; later((from - 1 - i) / Math.max(1, from - to) * secs, () => { n.lit = false; n.flare = .3; }); }
+      const web = all ? secs * .35 : secs;
+      for (let i = from - 1; i >= to; i--) { const n = dormant[i]; later((from - 1 - i) / Math.max(1, from - to) * web, () => { n.lit = false; n.flare = .3; }); }
+      if (all) {
+        const core = nodes.filter(n => n.layer >= 0).sort((a, b) => b.layer - a.layer);
+        core.forEach((n, i) => later(web + i / Math.max(1, core.length) * (secs - web), () => { n.lit = false; n.flare = .5; }));
+      }
       return from - to;
     },
     /** show, without pulses, what these inputs would light, dim: changing the input shows it */
