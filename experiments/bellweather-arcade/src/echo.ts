@@ -40,7 +40,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     const hit = new T.Mesh(new T.SphereGeometry(.85, 8, 6), new T.MeshBasicMaterial({ visible: false })); grp.add(hit);
     // words are hidden by walls like anything else; their light pillar rises above roofs to show where they are
     for (const x of [word, halo]) x.renderOrder = 20;
-    return { s, grp, word, halo, shaft, pillar, hit, taken: false, called: false, phase: i * 1.7, base: new T.Vector3() };
+    return { s, grp, word, halo, shaft, pillar, hit, taken: false, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3() };
   });
   // the orbit: words Zip carries, circling his chest
   const orbit: { word: string; m: T.Mesh; a: number }[] = [];
@@ -51,8 +51,16 @@ export function buildEcho(scene: T.Scene, o: Opts) {
 
   const where = (m: typeof motes[number]) => {
     const f = m.s.on ? o.follow?.[m.s.on]?.() : null;
-    return f ? m.base.set(f.x, f.y + (m.s.y - 3.6), f.z) : m.base.set(m.s.at[0], m.s.y, m.s.at[1]);
+    if (f) return m.base.set(f.x, f.y + (m.s.y - 3.6), f.z);
+    m.base.set(m.s.at[0], m.s.y, m.s.at[1]);
+    // words on the wind: from its speaker, up and over, to circle Zip (m.follow, set each tick)
+    if (!m.s.drift || m.drift <= 0) return m.base;
+    const k = T.MathUtils.smootherstep(m.drift, 0, 1);
+    return m.base.lerp(m.follow, k).setY(m.base.y + Math.sin(Math.PI * k) * 2.2 * (1 - k));
   };
+  let gatherAt = -1;
+  const GATHER_NEAR = 14, GATHER_SECS = 2.4, GATHER_GAP = .45, RING_R = 1.8;
+  const want = new T.Vector3();
   const take = (m: typeof motes[number]) => {
     if (m.taken || flying || !o.absorb(m.s.word)) return false;
     m.taken = true; m.grp.visible = false; m.shaft.mesh.visible = false; m.pillar.mesh.visible = false;
@@ -77,6 +85,8 @@ export function buildEcho(scene: T.Scene, o: Opts) {
 
   return {
     get enabled() { return enabled; },
+    /** words on the wind, for tests: where each gathering word is in its drift */
+    get gathering() { return motes.filter(m => m.s.drift && !m.taken).map(m => ({ word: m.s.word, drift: +m.drift.toFixed(2), landed: m.landed })); },
     /** words Zip carries, in the order he found them */
     get carried() { return orbit.map(x => x.word); },
     get flying() { return !!flying; },
@@ -106,8 +116,23 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     tick(dt: number) {
       t += dt; fx.tick(dt);
       const z = o.zip(); chest.copy(z).setY(z.y + 1.0);
+      // when Zip first comes near a speaker whose word drifts, the stop's words lift off one after another and come to him
+      if (gatherAt < 0 && motes.some(m => m.s.drift && !m.taken && Math.hypot(m.s.at[0] - z.x, m.s.at[1] - z.z) < GATHER_NEAR)) { gatherAt = t; sfx.whoosh(); }
+      const drifting = motes.filter(m => m.s.drift).length;
       for (const m of motes) {
         if (m.taken) continue;
+        if (m.s.drift && gatherAt >= 0) {
+          // its place: circling him slowly, like fireflies waiting to be caught (close to him, so walls rarely
+          // hide them, and it does not matter where the camera points; a row ahead hid behind a gateway's beam)
+          const a = t * .25 + m.order / Math.max(1, drifting) * Math.PI * 2;
+          want.set(z.x + Math.cos(a) * RING_R, z.y + 1.95 + Math.sin(t * 1.3 + m.phase) * .12, z.z + Math.sin(a) * RING_R);
+          if (m.drift === 0) m.follow.copy(want); else m.follow.lerp(want, Math.min(1, dt * 2.2));
+          if (!m.landed) {
+            const was = m.drift; m.drift = T.MathUtils.clamp((t - gatherAt - m.order * GATHER_GAP) / GATHER_SECS, 0, 1);
+            if (was === 0 && m.drift > 0) fx.burst(tmp.set(m.s.at[0], m.s.y, m.s.at[1]), 12, 1.2, HOLO.found);
+            if (m.drift >= 1) { m.landed = true; sfx.bell(m.order + 3, .4); fx.burst(where(m).clone(), 14, 1.3, HOLO.found); }
+          }
+        }
         const p = where(m); m.grp.position.set(p.x, p.y + Math.sin(t * 1.6 + m.phase) * .07, p.z); faceCamera(m.grp, o.camera);
         m.halo.rotation.z = t * .6; m.halo.scale.setScalar(1 + .08 * Math.sin(t * 3 + m.phase));
         const d = Math.hypot(p.x - z.x, p.z - z.z), near = d < m.s.reach;
@@ -122,7 +147,9 @@ export function buildEcho(scene: T.Scene, o: Opts) {
         const lens = T.MathUtils.smoothstep(m.grp.position.distanceTo(o.camera.position), .9, 2.4);
         m.grp.scale.setScalar((beyond ? .8 : Math.max(1, Math.min(2.2, d / 5))) * (near ? 1 + .06 * Math.sin(t * 6) : 1) * Math.max(.001, lens)); m.grp.visible = lens > .02;
         m.pillar.set(tmp.set(p.x, p.y + .3, p.z), new T.Vector3(p.x, p.y + 9, p.z), .03);
-        m.shaft.set(tmp.set(p.x, p.y - .4, p.z), new T.Vector3(p.x, m.s.on ? p.y - 1.4 : p.y - 2.0, p.z), .01);
+        // a gathered word keeps a thread back to whoever said it (it came out of their sentence)
+        if (m.s.drift && m.drift > 0) m.shaft.set(tmp.set(p.x, p.y - .4, p.z), new T.Vector3(m.s.at[0], m.s.y - .2, m.s.at[1]), .008);
+        else m.shaft.set(tmp.set(p.x, p.y - .4, p.z), new T.Vector3(p.x, m.s.on ? p.y - 1.4 : p.y - 2.0, p.z), .01);
       }
       if (flying) {
         flying.t = Math.min(1, flying.t + dt / .75); const k = flying.t * flying.t * (3 - 2 * flying.t);

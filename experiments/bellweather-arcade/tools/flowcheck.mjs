@@ -110,15 +110,23 @@ await segment('skiff', async () => {
   const carried = () => page.evaluate(() => window.__vlStory.debug.carried);
   check('goal asks for the skiff\'s words', /skiff's words \(0 of 3\)/.test(await goal() ?? ''), await goal());
   await pose(-4.0, -10.1, 0); await page.waitForTimeout(800);
+  // words on the wind: near the outlook they lift off their speakers and drift to Zip
+  await sim(4.5);
+  check('near the outlook the words lift off their speakers and come to Zip', await page.evaluate(() => window.__vlStory.debug.wordsAt?.every(w => w.landed) ?? false), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
   check('the first word wears a "Tap" prompt (tutorial in the world)', await waitFor(() => page.evaluate(() => !!document.querySelector('.tap-prompt') && window.__vlGuide.overlay.has('prompt-absorb')), 15000, 300));
   await shot('tap-prompt');
-  // spots a player can stand on, within reach of each word
-  for (const [x, z, w] of [[-5.4, -6.9, 'rise'], [-3.6, -9.6, 'sink'], [5.4, -6.9, 'toward'], [2.4, -10.3, 'Skiff']]) {
-    // turn the camera until the word is the one on offer (the prompt picks what you aim at)
-    for (const yaw of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, 3.14]) { await pose(x, z, yaw); await sim(.3); if (await page.locator('.context-act', { hasText: `“${w}”` }).isVisible()) break; }
-    await act(`“${w}”`); await sim(1.2);
-    check(`absorbed "${w}"`, (await carried()).includes(w), JSON.stringify(await carried()));
+  // words on the wind: the three drift to circle Zip; take whatever is offered until all three are carried
+  check('the drifting words circle Zip, in reach (no hunt)', await page.evaluate(() => window.__vlStory.debug.wordsAt.length === 3), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
+  for (let i = 0; i < 8; i++) {
+    const c = await carried(); if (['rise', 'sink', 'toward'].every(w => c.includes(w))) break;
+    if (!(await page.locator('.context-act', { hasText: 'Absorb' }).isVisible())) { await sim(.5); continue; }
+    await act('Absorb'); await sim(1.4);
   }
+  for (const w of ['rise', 'sink', 'toward']) check(`absorbed "${w}"`, (await carried()).includes(w), JSON.stringify(await carried()));
+  // and the plaque on the hull, which stays where it is
+  for (const yaw of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, 3.14]) { await pose(2.4, -10.3, yaw); await sim(.3); if (await page.locator('.context-act', { hasText: '“Skiff”' }).isVisible()) break; }
+  await act('“Skiff”'); await sim(1.2);
+  check('absorbed "Skiff"', (await carried()).includes('Skiff'), JSON.stringify(await carried()));
   check('goal: wake the skiff', /Wake the skiff/.test(await goal() ?? ''), await goal());
   await act('engine'); await page.waitForTimeout(800);
   check('hologram engine opens', await page.locator('.engine-tray').isVisible());

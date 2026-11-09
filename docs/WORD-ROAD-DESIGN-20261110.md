@@ -57,7 +57,7 @@ they ride one, word by word.
 1. **The first road** (this slice): the skiff's sentence becomes the flight to Blossom Isle. The rings carry the words
    in order; as the skiff lifts, they light one by one ahead with rising notes, threads joining each word to every word
    before it; flying through a word flares it. Kit: `kit/lane-flight.ts` (`words` option), so any game can use it.
-2. Words on the wind: Echo without the hunt (words drift from speakers toward Zip; the orbit catches them).
+2. **Built (10 Nov):** words on the wind. Near the outlook, the skiff's words lift off their speakers one after another and drift to circle Zip (radius 1.8 m, chest height), each keeping a thread back to who said it; "Skiff" stays on the hull. Data: `drift: true` on a word source (`first-words-echo.ts`); code: `echo.ts`. Tried first and dropped: gathering them at a fixed spot in front of the skiff (the bell gateway's beam hid them from the real follow camera, whatever the height).
 3. The Gate's road; the relay as a signal ride.
 4. The constellations (learned) in the sky, separate from the road.
 5. Framed cameras per diorama on phones.
