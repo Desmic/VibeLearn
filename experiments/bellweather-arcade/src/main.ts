@@ -14,7 +14,7 @@ import { buildZip } from './zip';
 import { buildCourierZip } from './zip-courier';
 import { buildZipRig, loadBakedClips, type ZipRig } from './zip-rig';
 import { outdoorReflection } from './lighting';
-import { shouldHint, HINT_TITLE, hintBody } from './kit/gpu-hint';
+import { shouldHint, HINT_TITLE, hintBody, flagUrl } from './kit/gpu-hint';
 import { installPaintedShading, paintedSky, createPaintedPost, lambertize, adaptiveResolution, setPaintStyle } from './painted';
 import { buildPaintedBackdrop } from './painted-backdrop';
 import { buildPaintedLandmarks, tickLandmarks } from './painted-landmarks';
@@ -228,6 +228,8 @@ function updateLocation(){const pn=story?.placeName??utterLab?.placeName;if(pn){
 function startZoom(){return paintedStudy&&camera.aspect<.8?Math.min(10.5,arrivalZoom*1.2):arrivalZoom}
 function framingLift(){return paintedStudy&&camera.aspect<.8?.95:0}
 function gpuName():string{gpuLabel();return (window as any).__vlGpu||''}
+// local play (play-local.cmd, tools/serve-local.mjs): tell the server which card we got, so its window shows it
+if(location.hostname==='127.0.0.1')setTimeout(()=>{fetch('/__gpu',{method:'POST',body:gpuName()}).catch(()=>{})},1500);
 function gpuLabel(){
   // Which GPU the browser gave us, and Auto's measurement, for play-testing.
   const w=window as any;
@@ -597,7 +599,7 @@ if(paintedStudy){
   // a frame-rate test anyone can run (here and on a phone): reloads into the benchmark at this quality
   {const tb=document.createElement('button');tb.type='button';tb.className='gfx-option';tb.textContent='Run frame-rate test';tb.style.cssText='width:100%;margin-top:6px';tb.addEventListener('click',()=>{const hv=(window as any).__vlVariant,q=gfx.choice;if(hv)location.hash=`${hv}&quality=${q}&bench=1&title=0&story=0`;else{const u=new URL(location.href);for(const [k,v] of [['quality',q],['bench','1'],['title','0'],['story','0']])u.searchParams.set(k,v);location.replace(u.toString())}});box.appendChild(tb)}
   {const name=gpuName();const g=document.createElement('p');g.className='gfx-note gfx-gpu';g.textContent=name?`Graphics card: ${name}`:'Graphics card: not reported by this browser';box.appendChild(g);
-   if(shouldHint(name,999,false)){const h=document.createElement('p');h.className='gfx-note gfx-gpu-tip';h.textContent=`${HINT_TITLE} ${hintBody(navigator.userAgent)}`;box.appendChild(h)}}
+   if(shouldHint(name,999,false)){const h=document.createElement('p');h.className='gfx-note gfx-gpu-tip';h.textContent=`${HINT_TITLE} ${hintBody(navigator.userAgent)}`;box.appendChild(h);const fb=flagButton();if(fb)box.appendChild(fb)}}
   const note=document.createElement('p');note.className='gfx-note';note.textContent=gfx.choice==='auto'?`Auto chose ${gfx.tier[0].toUpperCase()+gfx.tier.slice(1)} for this device. Changing reloads the scene.`:'Changing reloads the scene.';box.appendChild(note);
   const statsLabel=document.createElement('label');const statsBox=document.createElement('input');statsBox.type='checkbox';statsBox.id='frame-stats';
   statsLabel.append(statsBox,' Show frame rate');box.appendChild(statsLabel);
@@ -626,6 +628,9 @@ if(paintedStudy){
 }
 // One-time hint (kit/gpu-hint.ts): after ~12 s of steady play at a slow median on an integrated PC card
 let hintAt=0,hintLast=0,hintDone:boolean|null=null;const hintFrames:number[]=[];
+// Chrome's flag for the fast GPU: a page cannot open chrome:// links, so offer to copy it
+function flagButton():HTMLButtonElement|null{const u=flagUrl(navigator.userAgent);if(!u)return null;const b=document.createElement('button');b.type='button';b.className='gpu-copy';b.textContent='Copy the link';
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u);b.textContent='Copied: paste it in the address bar'}catch{b.textContent=u}});return b}
 function gpuHintTick(now:number){
   if(hintDone===null){hintDone=!paintedStudy||captureMode||paintedParams.get('bench')==='1';try{hintDone=hintDone||localStorage.getItem('bellweather.gpuhint')==='1'}catch{}}
   if(hintDone||title?.active)return;
@@ -639,6 +644,7 @@ function gpuHintTick(now:number){
   el.innerHTML=`<b></b><span></span><button type="button">Got it</button>`;
   (el.children[0] as HTMLElement).textContent=HINT_TITLE;(el.children[1] as HTMLElement).textContent=hintBody(navigator.userAgent);
   el.querySelector('button')!.addEventListener('click',()=>el.remove());
+  const fb=flagButton();if(fb)el.insertBefore(fb,el.querySelector('button'));
   worldElement.parentElement!.appendChild(el);
 }
 function updateStats(now:number){

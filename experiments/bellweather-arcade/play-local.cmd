@@ -8,4 +8,13 @@ curl -s http://127.0.0.1:8062/__quit >nul 2>nul
 timeout /t 1 /nobreak >nul
 start "Bellweather server (close this window to stop)" node tools\serve-local.mjs 8062
 timeout /t 2 >nul
-start "" "http://127.0.0.1:8062/?study=facade&portal=crafted&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted"
+REM Open the game in its own Chrome (or Edge) window on the fast graphics card: a web page cannot choose the GPU,
+REM but the browser can be started on it (--force_high_performance_gpu). Its own profile keeps download managers out.
+set "URL=http://127.0.0.1:8062/?study=facade&portal=crafted&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted"
+set "PROFILE=%LOCALAPPDATA%\BellweatherPlay"
+set "BROWSER="
+if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
+if not defined BROWSER if exist "%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
+if not defined BROWSER if exist "%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe" set "BROWSER=%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"
+if not defined BROWSER if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" set "BROWSER=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
+if defined BROWSER (start "" "%BROWSER%" --user-data-dir="%PROFILE%" --force_high_performance_gpu --no-first-run --window-size=1280,800 --app="%URL%") else (start "" "%URL%")

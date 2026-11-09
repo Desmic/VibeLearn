@@ -1,6 +1,9 @@
 // The game window (see play.mjs). One window, no menu, titled so computer use can find it.
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs'), path = require('node:path');
+// run on the laptop's discrete GPU: Chrome-based windows otherwise get the one the OS gives the app, usually the
+// integrated one (an RTX 3060 laptop measured 4 fps on its Intel GPU at High, ~90 on the RTX; 9 Nov). Must be set before ready.
+app.commandLine.appendSwitch('force_high_performance_gpu');
 const url = process.env.VL_URL, [w, h] = (process.env.VL_SIZE || '540x960').split('x');
 app.whenReady().then(() => {
   const win = new BrowserWindow({ width: +w || 540, height: +h || 960, title: 'Bellweather', autoHideMenuBar: true, backgroundColor: '#000000' });

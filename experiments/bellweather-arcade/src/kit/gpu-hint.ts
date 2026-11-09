@@ -22,7 +22,13 @@ export function shouldHint(name: string, medianFrameMs: number, alreadyShown: bo
 }
 
 export const HINT_TITLE = 'This laptop may have a faster graphics card.';
+/** Chrome's own switch for this (developer.chrome.com, WebGPU troubleshooting: "force use of the high performance
+ *  GPU if available"); a page cannot open chrome:// links, so the hint offers to copy it. Chrome on Windows only. */
+export const CHROME_FLAG = 'chrome://flags/#force-high-performance-gpu';
+export function flagUrl(userAgent: string): string | null { return /Windows/i.test(userAgent) && /Chrome\//.test(userAgent) && !/Edg\//.test(userAgent) ? CHROME_FLAG : null; }
+
+const CHROME_STEPS = 'Chrome uses one graphics card for every page, usually the built-in one. To give it the fast one: copy the link below into the address bar, set "Force high-performance GPU" to Enabled, and restart Chrome. (Or Windows Settings → System → Display → Graphics → Chrome → High performance.)';
 const WINDOWS_STEPS = 'The browser is using the built-in one. On Windows: Settings → System → Display → Graphics → pick your browser → Options → High performance, then restart the browser. (NVIDIA or AMD control panels have the same switch.)';
 const OTHER_STEPS = 'The browser is using the built-in one. Your system\'s graphics settings (or the NVIDIA or AMD control panel) can set the browser to use the faster card; restart the browser afterwards.';
-/** the switching steps for this player's system (Windows has its own settings page; elsewhere, point at the vendor panel) */
-export function hintBody(userAgent: string): string { return /Windows/i.test(userAgent) ? WINDOWS_STEPS : OTHER_STEPS; }
+/** the switching steps for this player's browser and system: Chrome's own flag first, where it has one */
+export function hintBody(userAgent: string): string { return flagUrl(userAgent) ? CHROME_STEPS : /Windows/i.test(userAgent) ? WINDOWS_STEPS : OTHER_STEPS; }
