@@ -27,6 +27,14 @@ t('progress: a save past its learning resumes where the record allows', verified
 t('progress: an earned save resumes where it was', verifiedCheckpoint(P, 'c', new Set(['s1', 's2'])) === 'c');
 t('progress: a later checkpoint dropping a requirement is caught', validateProgress({ order: ['a', 'b'], requires: { a: ['s1'], b: ['s2'] } }, ['s1', 's2']).length === 1);
 
+// kit/gpu-hint.ts: the hint appears once, only on an integrated PC card that is struggling
+const { gpuClass, shouldHint } = await kit('gpu-hint.js');
+t('gpu: Intel UHD is an integrated PC card', gpuClass('Intel(R) UHD Graphics') === 'integrated-pc');
+t('gpu: RTX, Radeon, Intel Arc, Apple and phone GPUs are not hinted', ['NVIDIA GeForce RTX 3060 Laptop GPU', 'AMD Radeon RX 6700', 'Intel(R) Arc(TM) A770', 'Apple M2', 'Mali-G57 MC2', 'Adreno (TM) 619'].every(n => !shouldHint(n, 200, false)));
+t('gpu: an integrated card holding 60 fps is left alone', !shouldHint('Intel(R) UHD Graphics', 16, false));
+t('gpu: a struggling integrated card is hinted once', shouldHint('Intel(R) UHD Graphics', 200, false) && !shouldHint('Intel(R) UHD Graphics', 200, true));
+t('gpu: software rendering and unknown names are never hinted', !shouldHint('SwiftShader', 300, false) && !shouldHint('', 300, false));
+
 // kit/utter.ts: phrases are read in order; the first thing named is made at once
 const { speak } = await kit('utter.js');
 const U = { lexicon: { bridge: { kind: 'thing', thing: 'bridge' }, long: { kind: 'size', scale: 2 }, paper: { kind: 'material', material: 'paper', weak: true }, away: { kind: 'facing', away: true } },

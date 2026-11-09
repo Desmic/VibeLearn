@@ -14,6 +14,7 @@ import { buildZip } from './zip';
 import { buildCourierZip } from './zip-courier';
 import { buildZipRig, loadBakedClips, type ZipRig } from './zip-rig';
 import { outdoorReflection } from './lighting';
+import { gpuClass, shouldHint, HINT_TITLE, HINT_BODY } from './kit/gpu-hint';
 import { installPaintedShading, paintedSky, createPaintedPost, lambertize, adaptiveResolution, setPaintStyle } from './painted';
 import { buildPaintedBackdrop } from './painted-backdrop';
 import { buildPaintedLandmarks, tickLandmarks } from './painted-landmarks';
@@ -226,6 +227,7 @@ function updateLocation(){const pn=story?.placeName??utterLab?.placeName;if(pn){
 // Zip sits in the lower third and the vista, not the character, fills the frame.
 function startZoom(){return paintedStudy&&camera.aspect<.8?Math.min(10.5,arrivalZoom*1.2):arrivalZoom}
 function framingLift(){return paintedStudy&&camera.aspect<.8?.95:0}
+function gpuName():string{gpuLabel();return (window as any).__vlGpu||''}
 function gpuLabel(){
   // Which GPU the browser gave us, and Auto's measurement, for play-testing.
   const w=window as any;
@@ -590,6 +592,8 @@ if(paintedStudy){
   box.appendChild(row);
   // a frame-rate test anyone can run (here and on a phone): reloads into the benchmark at this quality
   {const tb=document.createElement('button');tb.type='button';tb.className='gfx-option';tb.textContent='Run frame-rate test';tb.style.cssText='width:100%;margin-top:6px';tb.addEventListener('click',()=>{const hv=(window as any).__vlVariant,q=gfx.choice;if(hv)location.hash=`${hv}&quality=${q}&bench=1&title=0&story=0`;else{const u=new URL(location.href);for(const [k,v] of [['quality',q],['bench','1'],['title','0'],['story','0']])u.searchParams.set(k,v);location.replace(u.toString())}});box.appendChild(tb)}
+  {const name=gpuName();const g=document.createElement('p');g.className='gfx-note gfx-gpu';g.textContent=name?`Graphics card: ${name}`:'Graphics card: not reported by this browser';box.appendChild(g);
+   if(shouldHint(name,999,false)){const h=document.createElement('p');h.className='gfx-note gfx-gpu-tip';h.textContent=`${HINT_TITLE} ${HINT_BODY}`;box.appendChild(h)}}
   const note=document.createElement('p');note.className='gfx-note';note.textContent=gfx.choice==='auto'?`Auto chose ${gfx.tier[0].toUpperCase()+gfx.tier.slice(1)} for this device. Changing reloads the scene.`:'Changing reloads the scene.';box.appendChild(note);
   const statsLabel=document.createElement('label');const statsBox=document.createElement('input');statsBox.type='checkbox';statsBox.id='frame-stats';
   statsLabel.append(statsBox,' Show frame rate');box.appendChild(statsLabel);
@@ -616,6 +620,25 @@ if(paintedStudy){
   const settings=[card.querySelector('.gfx'),sound,controls,...[...card.querySelectorAll(':scope > label')]].filter(Boolean) as Element[];
   menu=menuTabs(card,{game,settings,groups:PLAY_MODES,params:paintedParams});
 }
+// One-time hint (kit/gpu-hint.ts): after ~12 s of steady play at a slow median on an integrated PC card
+let hintAt=0,hintLast=0;const hintFrames:number[]=[];
+function gpuHintTick(now:number){
+  (window as any).__vlHint={ticks:((window as any).__vlHint?.ticks??0)+1,frames:hintFrames.length,at:hintAt,now};
+  if(!paintedStudy||captureMode||paintedParams.get('bench')==='1'||title?.active)return;
+  let shown=false;try{shown=localStorage.getItem('bellweather.gpuhint')==='1'}catch{}
+  if(shown)return;
+  if(hintLast&&now-hintLast<3000)hintFrames.push(now-hintLast);hintLast=now;
+  if(!hintAt){hintAt=now;return}
+  if(now-hintAt<12000||hintFrames.length<12)return;
+  const s=hintFrames.splice(0).sort((a,b)=>a-b),med=s[s.length>>1];hintAt=now;
+  if(!shouldHint(gpuName(),med,false))return;
+  try{localStorage.setItem('bellweather.gpuhint','1')}catch{}
+  const el=document.createElement('div');el.className='gpu-hint';el.setAttribute('role','status');
+  el.innerHTML=`<b></b><span></span><button type="button">Got it</button>`;
+  (el.children[0] as HTMLElement).textContent=HINT_TITLE;(el.children[1] as HTMLElement).textContent=HINT_BODY;
+  el.querySelector('button')!.addEventListener('click',()=>el.remove());
+  worldElement.parentElement!.appendChild(el);
+}
 function updateStats(now:number){
   if(!statsEl||statsEl.hidden)return;
   statFrames.push(now-statLast);statLast=now;
@@ -628,7 +651,7 @@ function tick(now:number){raf=0;if(paused||document.hidden)return;const dt=Math.
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
   zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
-  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;render();updateStats(now);schedule()}
+  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;render();updateStats(now);gpuHintTick(now);schedule()}
 
 let greetUntil=-1,waveBackAt=-1;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
