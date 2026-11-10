@@ -1400,3 +1400,29 @@ refused for leaks and rephrased), reveal last. Report: `s33/report.md` (cloud sc
 engine remembers what it heard. Either the Gate/relay must show plainly that only the ring counts (e.g. the same ring
 with and without a heard line gives the same guess), or the 72% for "Blossom" should not come right after the line
 that names it. Also: "coil" has no visible referent; name what the player sees (the net) or show the coil.
+
+## Blind run 34: the errand, words on the wind (explorer, 21; touch; software GL), 10 Nov 2026
+
+First run after the Word Road slice and "words on the wind" (build 1055994). 58 steps, title to 1 of 3 skiff words;
+put the phone down there, so **the ring and the word road were not reached**. 7/10, yes to the next part ("I want to
+see the skiff fly and find out what that tower is"). 7 questions, reveal last; the two agents passed questions and
+answers between themselves (the orchestrator read the transcript at the end).
+
+- **Story landed unprompted:** premise, Mira taken, the voice ("'thinking I allow, talking I don't' and smashes my
+  voice": the theft was seen this time). Mira had "about three lines" before she was taken.
+- **The two payoffs were not seen:** "I never saw a lantern or a skiff, I just pressed the button and she said
+  good" (Say "lantern" is offered where Zip stands by Mira, so the lantern hangs off-screen); the voice coming back
+  "sort of happened without a moment. That was a bit of a letdown after the Warden scene."
+- **The net read as decoration:** "I didn't see it do anything when I absorbed or said a word."
+- **Agency missing:** "the doing has been walking to a marker and tapping one button"; hoped that "sink" would
+  really sink the skiff: "I'd learn more from watching it sink than from a no."
+- **Teaches, misread:** "how an AI learns words from hearing them" (same pull as run 33: Echo looks like learning).
+- **Loved:** the tower shot ("Whoa… Not skipping this"), stray sparks ("the bit I enjoyed most"), Zip's humour.
+- **Found:** a tap on a word at Zip's side did nothing (it sat inside the walking stick's touch zone, lower-left 46% × 44%,
+  which ate the tap); the one-button target flipped between words before the tap landed; three speaker lines stacked
+  as the words lifted off; the inner-courtyard camera sat over Zip's head and would not tilt (steps 15, 28–30); the
+  voice beam was overshot for 7 steps (small trigger, nothing on the ground); the camera behind a pillar turned Zip
+  into "a cloud of dots"; stuck on the pond wall with no feedback.
+- **In hand (10 Nov):** quick taps in the stick zone pass to the world; an Opus worker is making Say "lantern" a
+  watched event (chest opens, the word flies to the hook, the lantern rises, then the net), sticky aim, landed words
+  drawn over the world, speaker lines one at a time, and the courtyard camera (measured first). Results below when done.
