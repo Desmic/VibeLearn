@@ -387,3 +387,5 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .setting-val{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:#5d5140}
 .gpu-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(92vw,460px);box-sizing:border-box;padding:12px 14px;border-radius:14px;background:#0e2e51ee;color:#fff3db;font:13px/1.45 system-ui,sans-serif;z-index:30;display:grid;gap:6px;box-shadow:0 6px 24px #0006}.gpu-hint b{font-size:14px}.gpu-hint button{justify-self:end;padding:6px 14px;border-radius:10px;border:0;background:#fff3db;color:#0e2e51;font:inherit;cursor:pointer}.gpu-hint button:focus-visible{outline:2px solid #fff3db;outline-offset:2px}.gfx-gpu-tip{color:#8a3b12}
 .gpu-copy{padding:6px 12px;border-radius:10px;border:1px solid #fff3db;background:transparent;color:inherit;font:inherit;cursor:pointer;justify-self:start}.gfx .gpu-copy{color:#8a3b12;border-color:#8a3b12;margin:2px 0 8px}
+/* a drag that starts on a world button turns the camera (main.ts); the browser must not take it as a pan */
+.context-act,.target-brackets{touch-action:none}

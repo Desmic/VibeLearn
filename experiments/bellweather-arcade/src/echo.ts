@@ -1,4 +1,4 @@
-import { pickTarget } from './kit/target';
+import { stickyTarget } from './kit/target';
 import * as T from 'three';
 import type { Guide } from './guide';
 import { sfx } from './sfx';
@@ -40,7 +40,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     const hit = new T.Mesh(new T.SphereGeometry(.85, 8, 6), new T.MeshBasicMaterial({ visible: false })); grp.add(hit);
     // words are hidden by walls like anything else; their light pillar rises above roofs to show where they are
     for (const x of [word, halo]) x.renderOrder = 20;
-    return { s, grp, word, halo, shaft, pillar, hit, taken: false, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3() };
+    return { s, grp, word, halo, shaft, pillar, hit, taken: false, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, liftAt: -1, lineOn: false, order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3() };
   });
   // the orbit: words Zip carries, circling his chest
   const orbit: { word: string; m: T.Mesh; a: number }[] = [];
@@ -59,11 +59,15 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     return m.base.lerp(m.follow, k).setY(m.base.y + Math.sin(Math.PI * k) * 2.2 * (1 - k));
   };
   let gatherAt = -1;
-  const GATHER_NEAR = 14, GATHER_SECS = 2.4, GATHER_GAP = .45, RING_R = 1.9, FAN = .95;
+  // one word lifts off at a time and its speaker's line shows for LINE_SECS, so a phone shows one line at once
+  // (blind run 34: "three bubbles stacked on each other")
+  const GATHER_NEAR = 14, GATHER_SECS = 2.4, GATHER_GAP = 1.1, LINE_SECS = 1.0, RING_R = 1.9, FAN = .95;
+  // the word the one button offers holds still while the player reaches for it (kit/target.ts)
+  const aim = stickyTarget<typeof motes[number]>({ hold: .6 });
   const want = new T.Vector3(), fwd = new T.Vector3(), side = new T.Vector3();
   const take = (m: typeof motes[number]) => {
     if (m.taken || flying || !o.absorb(m.s.word)) return false;
-    m.taken = true; m.grp.visible = false; m.shaft.mesh.visible = false; m.pillar.mesh.visible = false;
+    m.taken = true; m.lineOn = false; m.grp.visible = false; m.shaft.mesh.visible = false; m.pillar.mesh.visible = false;
     g.label('echo-from-' + m.s.id, null);   // (taken in mid-drift: its speaker's line goes with it)
     const w = glyph(m.s.word, { height: .3, color: HOLO.found }); w.position.copy(where(m)); root.add(w);
     flying = { m: w, from: w.position.clone(), t: 0, word: m.s.word, src: m.s };
@@ -109,11 +113,11 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       // Of the words in reach, the one the player is looking at wins, then the nearest
       // (kit/target.ts; nearest alone made a decoy one step closer the only word E could take).
       o.camera.getWorldDirection(look);
-      const near = pickTarget(motes.filter(m => !m.taken).map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), z, look)?.item ?? null;
+      const near = aim.pick(motes.filter(m => !m.taken).map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), z, look, t)?.item ?? null;
       if (!near) { g.label('echo-line', null); return null; }
       // a word at his side shows only itself and its button (run 33's phone screens stacked a Tap ring, the button, a
       // thought and the speaker's line over one word, and hid the word); its line was shown as it lifted off its speaker
-      const p = where(near); if (near.s.drift && near.drift > 0) g.label('echo-line', null); else g.label('echo-line', near.s.line, tmp.copy(p).setY(p.y + .45));
+      const p = where(near); if ((near.s.drift && near.drift > 0) || motes.some(x => x.lineOn)) g.label('echo-line', null);   // (one speaker line at a time) else g.label('echo-line', near.s.line, tmp.copy(p).setY(p.y + .45));
       const m = near; return { label: `Absorb “${m.s.word}”`, use: () => { take(m); }, at: m.grp.position, action: 'absorb.' + m.s.word };
     },
     tick(dt: number) {
@@ -135,10 +139,15 @@ export function buildEcho(scene: T.Scene, o: Opts) {
           if (!m.landed) {
             const was = m.drift; m.drift = T.MathUtils.clamp((t - gatherAt - m.order * GATHER_GAP) / GATHER_SECS, 0, 1);
             // as it lifts off, the sentence it came out of shows over whoever said it
-            if (was === 0 && m.drift > 0) { fx.burst(tmp.set(m.s.at[0], m.s.y, m.s.at[1]), 12, 1.2, HOLO.found); g.label('echo-from-' + m.s.id, m.s.line, new T.Vector3(m.s.at[0], m.s.y + .45, m.s.at[1])); }
-            if (m.drift >= 1) g.label('echo-from-' + m.s.id, null);
-            if (m.drift >= 1) { m.landed = true; sfx.bell(m.order + 3, .4); fx.burst(where(m).clone(), 14, 1.3, HOLO.found); }
+            if (was === 0 && m.drift > 0) { fx.burst(tmp.set(m.s.at[0], m.s.y, m.s.at[1]), 12, 1.2, HOLO.found); g.label('echo-from-' + m.s.id, m.s.line, new T.Vector3(m.s.at[0], m.s.y + .45, m.s.at[1])); m.liftAt = t; m.lineOn = true; }
+            if (m.drift >= 1) {
+              m.landed = true; sfx.bell(m.order + 3, .4); fx.burst(where(m).clone(), 14, 1.3, HOLO.found);
+              // at his side it is drawn over the world: posts and bells near him no longer hide it (run 34)
+              for (const x of [m.word, m.halo]) { (x.material as T.Material).depthTest = false; x.renderOrder = 40; }
+            }
           }
+          // its speaker's line goes a moment after it lifts off (before the next one lifts)
+          if (m.lineOn && t - m.liftAt >= LINE_SECS) { m.lineOn = false; g.label('echo-from-' + m.s.id, null); }
         }
         const p = where(m); m.grp.position.set(p.x, p.y + Math.sin(t * 1.6 + m.phase) * .07, p.z); faceCamera(m.grp, o.camera);
         m.halo.rotation.z = t * .6; m.halo.scale.setScalar(1 + .08 * Math.sin(t * 3 + m.phase));

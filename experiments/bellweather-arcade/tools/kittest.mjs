@@ -11,7 +11,7 @@ let fails = 0;
 const t = (claim, ok, detail = '') => { if (!ok) fails++; console.log(`${ok ? '✓' : '✗'} ${claim}${ok ? '' : ' — ' + detail}`); R.add(ok ? 'pass' : 'fail', claim, { detail }); };
 
 // kit/target.ts: aimed beats near; nothing aimed → nearest; lined-up things defer to priority; reach counts
-const { pickTarget } = await kit('target.js');
+const { pickTarget, stickyTarget } = await kit('target.js');
 const at = { x: 0, z: 0 };
 t('target: an aimed thing beats a nearer one off to the side', pickTarget([{ item: 'near', x: 1, z: 0, r: 5 }, { item: 'aimed', x: 0, z: 3, r: 5 }], at, { x: 0, z: 1 })?.item === 'aimed');
 t('target: with nothing aimed, the nearest wins', pickTarget([{ item: 'near', x: 1, z: 0, r: 5 }, { item: 'far', x: 0, z: 3, r: 5 }], at, { x: 0, z: -1 })?.item === 'near');
@@ -19,6 +19,16 @@ t('target: with no look direction, the nearest wins', pickTarget([{ item: 'near'
 t('target: of two aimed things, the more centred wins', pickTarget([{ item: 'edge', x: 1.5, z: 3, r: 5 }, { item: 'centre', x: .1, z: 3, r: 5 }], at, { x: 0, z: 1 })?.item === 'centre');
 t('target: things lined up behind each other defer to priority', pickTarget([{ item: 'front', x: 0, z: 1, r: 9 }, { item: 'behind', x: .2, z: 5, r: 9, priority: 1 }], at, { x: 0, z: 1 })?.item === 'behind');
 t('target: out of reach is never picked', pickTarget([{ item: 'far', x: 0, z: 6, r: 5 }], at, { x: 0, z: 1 }) === null);
+{ // run 34: the offered word flipped while the player reached for it
+  const A = { item: 'a', x: -.3, z: 1, r: 3 }, B = { item: 'b', x: .3, z: 1, r: 3 }, st = stickyTarget({ hold: .6 });
+  st.pick([A, B], at, { x: -.1, z: 1 }, 0);
+  t('sticky target: a slight change of aim does not flip the offer', st.pick([A, B], at, { x: .05, z: 1 }, .1)?.item === 'a');
+  const far = { ...B, x: 1.4 };
+  st.pick([A, far], at, { x: 1.4, z: 1 }, 1);
+  t('sticky target: a clearly better aimed one waits ~0.6 s', st.pick([A, far], at, { x: 1.4, z: 1 }, 1.3)?.item === 'a');
+  t('sticky target: ...then takes over', st.pick([A, far], at, { x: 1.4, z: 1 }, 1.7)?.item === 'b');
+  t('sticky target: the pick leaving reach switches at once', st.pick([{ ...far, r: .5 }, A], at, { x: 1.4, z: 1 }, 1.8)?.item === 'a');
+}
 
 // kit/progress.ts: resume only as far as the learning record supports
 const { verifiedCheckpoint, validateProgress } = await kit('progress.js');

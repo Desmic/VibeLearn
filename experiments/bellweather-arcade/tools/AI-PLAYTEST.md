@@ -1426,3 +1426,22 @@ answers between themselves (the orchestrator read the transcript at the end).
 - **In hand (10 Nov):** quick taps in the stick zone pass to the world; an Opus worker is making Say "lantern" a
   watched event (chest opens, the word flies to the hook, the lantern rises, then the net), sticky aim, landed words
   drawn over the world, speaker lines one at a time, and the courtyard camera (measured first). Results below when done.
+
+**Changed after run 34 (built by an Opus worker from a written brief, reviewed and tuned by the supervisor):**
+- **Say "lantern" is watched:** Zip turns, his chest opens, the gold word grows out of it and arcs to the skiff's hook
+  (1.5 s) in one directed shot from past the hook looking back at him; the lantern rises onto the hook with the chime;
+  then the net film. Thoughts wait and the HUD hides during the shot; reduced motion hangs it at once; any error hangs
+  it anyway. Seen at 393×760 and 1100×700 (frames `lant-*`); the word made larger (.68) and the shot ends on the
+  lantern after review (it sat at the frame's edge on a phone). The "Lantern hung ✓" toast is gone (the player saw it).
+- **Taking words:** quick taps in the walking stick's zone reach the world (touch test: a word at (67,464) absorbed by
+  one tap; hold-and-drag there still walks 4.7 m in 1.5 s); the aimed word is sticky (`kit/target.ts` `stickyTarget`,
+  unit-tested, not watched in play); words at his side draw over posts and bells; speaker lines show one at a time
+  (max on screen measured: 1); the counter updates at the tap.
+- **Courtyard camera, two measured causes:** (1) squeezed against a pillar the lift pointed the camera 52–59° down
+  whatever the pitch; a drag up now ends 1–4° up with Zip on screen (open-air spots identical before/after); (2) look
+  drags that began on a world button ("Absorb …") were cancelled by the browser (4 of 8 lost); now 8 of 8 turn the
+  camera, a tap still presses the button.
+- Checks: `npm run check` clean; flowcheck title → flight 42/42. The mouth check's threshold is now "moved at all"
+  (> .1): its peak follows real-time audio and read .15–.76 here, failing 4 runs in 10 at .2.
+- **Not done from run 34:** the voice's return as a moment and its small trigger; the pond-wall stall; thoughts over
+  the Absorb button in the skiff beat; the speedrun route's errand steps are edited but not run.

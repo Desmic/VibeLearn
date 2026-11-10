@@ -20,7 +20,7 @@ export const helpers = h => {
       await h2.skipOpening(); await note();
       // Meet Mira, hang the lantern, sit through nothing
       await follow(/Talk/); await answer([/Beep/]);
-      await follow(/Hang/); await answer([/Beep/]);
+      await follow(/Absorb/); await follow(/Say/); /* the errand: take "lantern", say it at the hook (not yet run: the speedrun is too slow in software GL) */ await answer([/Beep/]);
       await until(async () => (await beat()) === 'attack', 20); await note();
       await until(() => visible('.story-skip'), 10); await skipCutscene();
       await until(async () => (await beat()) === 'spark', 20); await note();

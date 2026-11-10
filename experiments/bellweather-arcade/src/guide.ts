@@ -94,11 +94,14 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const tapSources: (() => { at: T.Vector3; r: number }[])[] = [], tapC = new T.Vector3(), tapV = new T.Vector3();
   let tapFrom: { x: number; y: number; t: number } | null = null;
   canvas.addEventListener('pointerdown', e => { tapFrom = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-  canvas.addEventListener('pointerup', e => {
-    if (!tapFrom || Math.hypot(e.clientX - tapFrom.x, e.clientY - tapFrom.y) > 14 || performance.now() - tapFrom.t > 600) return;
-    const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const tapAt = (clientX: number, clientY: number) => {
+    const r = canvas.getBoundingClientRect(); ndc.set((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera as T.PerspectiveCamera);
     for (let i = taps.length - 1; i >= 0; i--) if (taps[i](ray)) break;
+  };
+  canvas.addEventListener('pointerup', e => {
+    if (!tapFrom || Math.hypot(e.clientX - tapFrom.x, e.clientY - tapFrom.y) > 14 || performance.now() - tapFrom.t > 600) return;
+    tapAt(e.clientX, e.clientY);
   });
   // The Stream: thoughts beneath words. Zip's float over his head; another
   // awake mind (the Warden) is heard at the top of the screen, in purple.
@@ -108,7 +111,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   // a thought that waited too long (a card, the engine, a flight) has lost its moment: Zip's
   // "Words have a taste" belongs to the first word, not to landing on the next island
   const THOUGHT_STALE = 40; let thoughtClock = 0;
-  const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean }[] = [], thoughtSeen = new Set<string>(); let thoughtEngine = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thinker: (() => T.Vector3) | null = null;
+  const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean }[] = [], thoughtSeen = new Set<string>(); let thoughtsHeld = false, thoughtEngine = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thinker: (() => T.Vector3) | null = null;
   // toasts and star results
   const toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.hidden = true; host.appendChild(toastEl);
   let toastTimer = 0;
@@ -120,10 +123,13 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   // comes later, after the world handlers have had the touch, and can land on the canvas behind it
   // (a blind tester's "Speak" and "Shield Mira!" taps did nothing, 6 Oct). Mouse and keyboard use the click.
   let actTouched = 0;
-  act.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') e.stopPropagation(); });
-  act.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || act.hidden) return; e.stopPropagation(); actTouched = performance.now(); sfx.tap(); actFn?.(); });
+  // a finger that lands on the button and drags is looking around (main.ts turns the camera), not pressing it
+  let pressAt = { x: 0, y: 0 }; const slid = (e: PointerEvent) => Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 12;
+  act.addEventListener('pointerdown', e => { pressAt = { x: e.clientX, y: e.clientY }; if (e.pointerType !== 'mouse') e.stopPropagation(); });
+  act.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || act.hidden) return; e.stopPropagation(); if (slid(e)) { actTouched = performance.now(); return; } actTouched = performance.now(); sfx.tap(); actFn?.(); });
   act.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - actTouched < 600) return; sfx.tap(); actFn?.(); });
-  brackets.addEventListener('pointerup', e => { e.stopPropagation(); if (brackets.hidden || cardOpen) return; sfx.tap(); actFn?.(); });
+  brackets.addEventListener('pointerdown', e => { pressAt = { x: e.clientX, y: e.clientY }; });
+  brackets.addEventListener('pointerup', e => { e.stopPropagation(); if (brackets.hidden || cardOpen || (e.pointerType !== 'mouse' && slid(e))) return; sfx.tap(); actFn?.(); });
   let cardOpen = false, beaconArrowOnly = false, advanceOff: (() => void) | null = null, edgeSide = 1;
   const chipRow = (o: ChipOpt, picked: Set<number>, onToggle?: () => void) => {
     const row = document.createElement('div'); row.className = 'rail-chips';
@@ -258,6 +264,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     thinkOnce(id: string, text: string | string[], who: 'zip' | 'warden' = 'zip') { if (thoughtSeen.has(id)) return false; thoughtSeen.add(id); api.think(text, who); return true; },
     get thinking() { return thoughtT > 0 || thoughts.length > 0; },
     /** drop queued thoughts and hide the current one (a cutscene starts); `skip` ids will never play */
+    /** hold Zip's thoughts (a short directed shot): the one showing hides and waits, as under a card */
+    holdThoughts(on: boolean) { thoughtsHeld = on; },
     hush(skip: string[] = []) { thoughts.length = 0; thoughtT = 0; thought.hidden = true; for (const id of skip) thoughtSeen.add(id); },
     /** things that can be used, for a tap on one to walk Zip up to it (each source gives its ones in use now) */
     addTapTargets(fn: () => { at: T.Vector3; r: number }[]) { tapSources.push(fn); },
@@ -271,6 +279,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       }
       return best;
     },
+    /** a tap that arrived some other way (the walking stick's zone passes quick taps on) */
+    tapAt,
     onTap(fn: TapHandler) { taps.push(fn); return () => { const i = taps.indexOf(fn); if (i >= 0) taps.splice(i, 1); }; },
     // little rewards and reactions pop up over Zip (in the world); with no Zip on screen, mid-screen
     toast(text: string, ms = 1800) {
@@ -365,10 +375,10 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       const inEngine = host.matches('.engine-mode');
       for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].engine && !inEngine) thoughts.splice(i, 1);
       if (inEngine && thoughtT > 0 && !thoughtEngine) { thoughtT = 0; thought.hidden = true; }   // one from before stops as the engine opens
-      if (thoughtT > 0) { if (!cardOpen) thoughtT -= dt; if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
-      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; thoughtT = 2.4 + s.text.length * .05; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else sfx.hmm(); } }
+      if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld) thoughtT -= dt; if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
+      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; thoughtT = 2.4 + s.text.length * .05; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else sfx.hmm(); } }
       if (thoughtT > 0 && thinker) {
-        if (thought.hidden !== cardOpen) thought.hidden = cardOpen;
+        if (thought.hidden !== (cardOpen || thoughtsHeld)) thought.hidden = cardOpen || thoughtsHeld;
         // Zip thinks over his head (and from the screen edge when off screen); the Warden is a voice at the top
         if (thoughtWho === 'warden') {
           overlay.unpin('thought');

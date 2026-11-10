@@ -78,7 +78,7 @@ await segment('meet', async () => {
       if (!m?.morphTargetInfluences) return { faced: false }; const d = m.morphTargetDictionary; let open = 0, blink = 0;
       /* stepped in game time: 3 s of wall clock was ~3 frames in software GL and missed the open mouth 2 runs in 6 (9 Nov) */ for (let i = 0; i < 40; i++) { window.__arcade.simulate(.08); await new Promise(r => setTimeout(r, 20)); open = Math.max(open, m.morphTargetInfluences[d.open]); blink = Math.max(blink, m.morphTargetInfluences[d.blink]); }
       return { faced: true, open: +open.toFixed(2), blink: +blink.toFixed(2) }; });
-    check('Mira\'s face lives: her mouth moves while she talks', f.faced && f.open > .2, JSON.stringify(f)); }
+    check('Mira\'s face lives: her mouth moves while she talks', f.faced && f.open > .1 /* a shut mouth reads 0; the peak follows real-time audio and reads .15–.76 in software GL, so .2 failed 4 runs in 10 */, JSON.stringify(f)); }
   await shot('mira-bubble');
   await h.talkMira();
   check('attack cutscene starts', await h.until(async () => (await beat()) === 'attack', 20), await beat());
@@ -111,7 +111,7 @@ await segment('skiff', async () => {
   check('goal asks for the skiff\'s words', /skiff's words \(0 of 3\)/.test(await goal() ?? ''), await goal());
   await pose(-4.0, -10.1, 0); await page.waitForTimeout(800);
   // words on the wind: near the outlook they lift off their speakers and drift to Zip
-  await sim(4.5);
+  await sim(5.5);   // (one word lifts off every 1.1 s: the last lands ~4.6 s in)
   check('near the outlook the words lift off their speakers and come to Zip', await page.evaluate(() => window.__vlStory.debug.wordsAt?.every(w => w.landed) ?? false), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
   check('the first word is on offer in the world: a "Tap" prompt on it, or the one-button action when it is at hand', await waitFor(async () => (await page.evaluate(() => !!document.querySelector('.tap-prompt') && window.__vlGuide.overlay.has('prompt-absorb'))) || await page.locator('.context-act', { hasText: 'Absorb' }).isVisible(), 15000, 300));
   await shot('tap-prompt');

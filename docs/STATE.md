@@ -1,3 +1,9 @@
+### 10 November 2026, afternoon — blind run 34 and its fixes; Opus workers under supervision
+
+- Desmic (10 Nov): use Opus 5.5 subagents for the building and testing; the main session supervises, reviews and takes the hard parts. Briefs: an environment sheet plus a task sheet per worker; the worker edits the cloud copy only, the supervisor reviews the evidence and diff, then ports and commits.
+- Run 34 (explorer, 7/10, stopped before the ring): story lands; the lantern and the voice's return were not seen; the net read as decoration; "walking to a marker and tapping one button". Fixes built and checked (flowcheck 42/42): Say "lantern" is a watched event, taps/aim/lines for words at Zip's side, the courtyard camera. Details: `tools/AI-PLAYTEST.md`, run 34.
+- Next: the voice's return as a moment; then a blind run that reaches the ring and the word road (not yet seen by any tester).
+
 ### 10 November 2026, night — the Word Road: first slice
 
 - Desmic: "I'm up for what best you can do, what we want is a magical experience, majestic… also pass info in the process." Design: `docs/WORD-ROAD-DESIGN-20261110.md` (whatever the engine says becomes real in the sky: the sentence is the road; stars = what it learned, the road = what it reads; repairs = powers; commit then witness; small places, big sky).

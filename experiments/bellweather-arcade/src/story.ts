@@ -35,7 +35,7 @@ import { GAME } from './game';
 import { createSwingers } from './kit/swing';
 import { loadBodyKit, assembleLook } from './kit/body-kit';
 import { clearSight } from './canopy';
-import { tickHolo, beam as holoBeam, sparks as holoSparks, HOLO } from './kit/holo';
+import { tickHolo, beam as holoBeam, sparks as holoSparks, glyph, HOLO } from './kit/holo';
 import { ZIP_CLARITY } from './worlds/first-words-voice';
 import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
@@ -73,6 +73,8 @@ interface Opts {
   camera: T.Camera;
   /** how far the camera can go from `from` toward `to` before something solid */
   cameraClear?: (from: T.Vector3, to: T.Vector3) => number;
+  /** the player asked for reduced motion: directed flourishes are skipped (the outcome is the same) */
+  reduced?: () => boolean;
 }
 type Beat = 'meet' | 'attack' | 'spark' | 'skiff' | 'puzzle' | 'fly' | 'isle' | 'to-loom' | 'loom' | 'loom-puzzle' | 'loom-done' | 'to-chime' | 'chime' | 'chime-puzzle' | 'chime-done';
 
@@ -209,7 +211,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const echo = buildEcho(scene, {
     guide: g, camera: o.camera, zip: o.zip, sources: ECHO_SOURCES, follow: { skiff: () => skiff.at() },
-    absorb: w => { const ok = echoSt.act('absorb.' + w).ok; if (ok) chestUntil = t + 1.8; return ok; },
+    absorb: w => { const ok = echoSt.act('absorb.' + w).ok; if (ok) { chestUntil = t + 1.8; gatherGoal(); } return ok; },   // the count moves at the tap (run 34: "rise" taken, still "1 of 3")
     onAbsorbed: w => {
       story.thinkOnce('echo-first');
       if (!ECHO_NEEDED.includes(w)) later(1.2, () => story.thinkOnce('echo-decoy'));
@@ -675,16 +677,82 @@ export function buildStory(scene: T.Scene, o: Opts) {
     toLantern: () => { talking = false; lanternTask = true; errandEcho.enable(); goal(S.labels.errandWord, miraAt); },
     lookUp: () => { sfx.rumble(.4); later(.6, startAttack); },
   };
-  const hangLantern = () => {
-    lanternTask = false; errandEcho.enable(false); g.prompt('absorb', null); action(null); goal(null, null); skiff.showLantern(true); sfx.chime(); story.toast('lantern', 1600);
-    // the calibration errand's payoff: the lantern hangs, his first coil lights (he used it a moment ago), the lab logs it
+  // The errand's payoff, watched (blind run 34: "I never saw a lantern or a skiff, I just pressed the button"):
+  // what Zip's engine says becomes real. His chest opens, the word "lantern" leaves it as light, arcs out
+  // to the skiff's hook, and there it is a lantern, rising onto the hook with a chime. The camera
+  // watches from past the skiff, looking back at Zip (he faces the hook, so his open chest is seen).
+  // Then the first coil lights (the net film) and Mira answers, as before.
+  const HANG = { leave: .45, fly: 1.5, hold: 1.1 };
+  let hangT = -1, hangWord: T.Mesh | null = null, hangLit = false, hangDone = true;
+  const hangFrom = new T.Vector3(), hangTo = new T.Vector3(), hangMid = new T.Vector3(), hangHook = new T.Vector3(), hangSide = new T.Vector3(), hangLook = new T.Vector3(), hangZip = new T.Vector3();
+  let hangShot: ReturnType<typeof frame> | null = null;
+  const hangLight = () => {   // the lantern is there (whatever happened to the flight)
+    if (hangLit) return; hangLit = true;
+    if (hangWord) { scene.remove(hangWord); hangWord.geometry.dispose(); (hangWord.material as T.Material).dispose(); hangWord = null; }
+    skiff.showLantern(true); sfx.chime();   // (no "Lantern hung" toast: the player just watched it happen)
+    sparkFx.burst(skiff.hook(hangHook).setY(hangHook.y - .15), 26, 1.8, HOLO.made);
+  };
+  const hangEnd = () => {
+    hangLight(); if (hangDone) return; hangDone = true;
+    hangT = -1; hangShot = null; chosen.delete(102); g.holdThoughts(false); o.host.classList.remove('cutscene');
+    // the follow camera back behind Zip, facing the skiff he just spoke to; the net film frames itself from there
+    const z = o.zip(); o.teleport(z.x, z.z, Math.atan2(-(hangHook.x - z.x), -(hangHook.z - z.z)));
+    // the calibration errand's payoff: his first coil lights (he used it a moment ago), the lab logs it
     // his thought rides the film (as the coil lights) so Mira can answer the moment it ends: run 33 sat through ~11 s
     // with no goal here ("right after I said 'lantern' the goal just disappeared and I waited around")
-    later(.9, () => voiceMoment.play(0, ZIP_AWAKE.start, () => {
+    later(.35, () => voiceMoment.play(0, ZIP_AWAKE.start, () => {
       story.toast('calibrated', 3200);
       later(.8, () => { talking = true; o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); story.dialogue('mira', miraTalk, 'good'); });
     }));
-    later(.9 + 2.2, () => story.thinkOnce('tutorial'));
+    later(.35 + 2.2, () => story.thinkOnce('tutorial'));
+  };
+  const hangLantern = () => {
+    lanternTask = false; errandEcho.enable(false); g.prompt('absorb', null); action(null); goal(null, null);
+    chestUntil = t + HANG.leave + .9; hangLit = false; hangDone = false; sfx.speak(3);
+    try {
+      if (o.reduced?.()) { hangLight(); hangEnd(); return; }
+      // Zip turns to the hook and says it
+      const z = o.zip(); skiff.hook(hangHook);
+      o.teleport(z.x, z.z, Math.atan2(-(hangHook.x - z.x), -(hangHook.z - z.z)));
+      hangZip.copy(o.zip());
+      hangWord = glyph('lantern', { height: .68, color: HOLO.made, intensity: 2.6, backing: false });
+      const m = hangWord.material as T.Material; m.depthTest = false; hangWord.renderOrder = 30;   // seen through the balustrade and the hull
+      hangWord.scale.setScalar(.001); scene.add(hangWord);
+      hangT = 0; chosen.delete(102); g.holdThoughts(true); o.host.classList.add('cutscene');
+    } catch (e) { console.warn('[story] the lantern flight failed; hanging it anyway', e); hangLight(); hangEnd(); }
+  };
+  const tickHang = (dt: number) => {
+    if (hangT < 0) return;
+    try {
+      hangT += dt; const k0 = hangT;
+      skiff.hook(hangHook); const z = hangZip;
+      hangFrom.set(z.x, z.y + 1.0, z.z);   // his chest
+      hangTo.copy(hangHook).setY(hangHook.y - .18);   // where the lantern's body hangs
+      hangMid.lerpVectors(hangFrom, hangTo, .5).setY(Math.max(hangFrom.y, hangTo.y) + 1.1);   // an arc over the balustrade
+      if (hangWord) {
+        if (k0 < HANG.leave) {   // out of his chest: it grows there
+          const k = T.MathUtils.smoothstep(k0, .1, HANG.leave); hangWord.position.copy(hangFrom).addScaledVector(tmp.copy(o.camera.position).sub(hangFrom).setY(0).normalize(), .25 * k); hangWord.scale.setScalar(.001 + k * .8);
+        } else {
+          if (k0 - dt < HANG.leave) { sfx.whoosh(); sparkFx.burst(hangFrom, 12, 1.2, HOLO.made); }
+          const u = T.MathUtils.smootherstep(Math.min(1, (k0 - HANG.leave) / HANG.fly), 0, 1), a = 1 - u;
+          hangWord.position.set(0, 0, 0).addScaledVector(hangFrom, a * a).addScaledVector(hangMid, 2 * a * u).addScaledVector(hangTo, u * u);
+          hangWord.scale.setScalar(.8 + .35 * Math.sin(u * Math.PI) - .3 * u * u);
+        }
+        hangWord.quaternion.copy(o.camera.quaternion);
+      }
+      if (!hangLit && k0 >= HANG.leave + HANG.fly) hangLight();
+      // the shot: from past the hook and off the end of the hull it hangs from, looking back over the lantern
+      // at Zip (the hull stays out of the line to him; a phone held upright gets a little more distance)
+      const dx = hangHook.x - z.x, dz = hangHook.z - z.z, len = Math.hypot(dx, dz) || 1, portrait = o.aspect() < .8, back = portrait ? 2.9 : 2.5;
+      hangSide.set(-dz / len, 0, dx / len); skiff.at(tmp2);
+      const sd = Math.sign((hangHook.x - tmp2.x) * hangSide.x + (hangHook.z - tmp2.z) * hangSide.z) || 1;
+      const offs: [number, number, number][] = ([[back, 1.3, .6], [back + .6, .9, 1.0], [back, -1.3, .6]] as const).map(([bk, s1, up1]) => [dx / len * bk + hangSide.x * sd * s1, hangHook.y + up1, dz / len * bk + hangSide.z * sd * s1]);
+      // as the word nears the hook the camera eases in on it, so the lantern is the picture when it appears
+      const push = T.MathUtils.smoothstep(k0, HANG.leave + HANG.fly * .45, HANG.leave + HANG.fly + .25);
+      hangLook.lerpVectors(hangHook, hangFrom, .42 - .36 * push);   // ends almost on the lantern (at .18 it sat at the frame's edge on a phone)
+      hangShot = frame(hangHook, offs, hangLook, 102, 4, 2, hangHook); hangShot.pos.lerp(hangHook, .3 * push); shot = null;   // (clear sight measured from the hook: the line to Zip crosses the balustrade, which is low enough to see over)
+      if (k0 >= HANG.leave + HANG.fly + HANG.hold || k0 > 8) hangEnd();
+    } catch (e) { console.warn('[story] the lantern flight failed; hanging it anyway', e); hangT = -1; hangEnd(); }
   };
 
   // things to use, for a tap on one to walk Zip there and use it (run 29: tapping a thing did nothing)
@@ -716,11 +784,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** the time of day (sky-mood): how brightly the Warden's engine glows against it */
     mood(glow: number, haze: number, hazeColor: T.Color) { spire.mood(glow, haze, hazeColor); },
     debugTap: (w: string) => skiff.debugTap(w), debugFeed: () => skiff.debugFeed(),
-    get debug() { return { script: S.id, beat, cut, opening, mech: ECHO ? 'echo' : 'classic', echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
+    get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, mech: ECHO ? 'echo' : 'classic', echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
     /** what the camera should keep clear sight of (foliage on the way steps aside); null = Zip */
     get focus(): T.Vector3 | null { return cut >= 0 ? focusPt.copy(miraAt).lerp(ship.position, .5) : engine.active ? focusPt.set(PILOT_STONE.x - .4, 2.6, PILOT_STONE.z) : null; },
-    get frozen() { return g.cardOpen || ending >= 0 || cut >= 0 || opening >= 0 || skiff.active || isle.busy || loom.active || chime.active || engine.active || voiceMoment.active; },
+    get frozen() { return hangT >= 0 || g.cardOpen || ending >= 0 || cut >= 0 || opening >= 0 || skiff.active || isle.busy || loom.active || chime.active || engine.active || voiceMoment.active; },
     get shot() {
+      if (hangT >= 0 && hangShot) return hangShot;
       const s = endShot() ?? voiceMoment.shot ?? engine.shot ?? skiff.shot ?? flight.shot ?? isle.shot ?? loomShot() ?? chimeShot(); if (s) return s;
       if ((cut >= 0 || opening >= 0) && shot) return shot;
       if (cut < 0 && !talking) return null;
@@ -793,7 +862,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (beat.startsWith('loom') || beat === 'to-chime' || beat.startsWith('chime')) world.show('next2', true);
       if (sky) world.tick(z);
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
-      if (ending >= 0) ending += dt; skiff.tick(dt); flight.tick(dt); engine.tick(dt); voiceMoment.tick(dt); loomGlow.tick(dt); tickChime(dt); spire.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); spire.tick(t, dt, o.camera); if (t - spireAt > 19) { spireAt = t; spire.surge(); }
+      if (ending >= 0) ending += dt; skiff.tick(dt); tickHang(dt); flight.tick(dt); engine.tick(dt); voiceMoment.tick(dt); loomGlow.tick(dt); tickChime(dt); spire.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); spire.tick(t, dt, o.camera); if (t - spireAt > 19) { spireAt = t; spire.surge(); }
       finds.tick(dt, z, !(g.cardOpen || cut >= 0 || opening >= 0 || engine.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt); if (errandEcho.enabled) errandEcho.tick(dt);
       if (beat === 'fly') { shown = '#'; return; }
       // Zip's commentary: suspicious townsfolk, and a nudge when the player idles

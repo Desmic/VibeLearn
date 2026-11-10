@@ -68,7 +68,7 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
   const lantern = new T.Group(); lantern.position.set(-1.05, .64, 0); lantern.visible = false; skiff.add(lantern);
   const lanternBall = new T.Mesh(new T.SphereGeometry(.14, 12, 10), lanternMat); lanternBall.position.y = -.14; lantern.add(lanternBall);
   const paperMat = new T.MeshLambertMaterial({ vertexColors: true, emissive: '#ff8a3a', emissiveIntensity: .5 });
-  let swing = 0, swingV = 0, hungAt = -1;
+  let swing = 0, swingV = 0, hungAt = -1, hookY = 0, rising = false;
   loadProp('festival-lantern').then(model => {
     lambertize(model);
     model.traverse(o => { const m = o as T.Mesh; if (m.isMesh && /^Paper/.test(m.name)) m.material = paperMat; });
@@ -216,7 +216,10 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
     /** hang the lantern; `fresh` plays the moment (it pops in and swings) */
     /** a gust of wind (the Warden's ship passing): the lantern swings */
     gust(k = 1) { swingV += (Math.random() < .5 ? -1 : 1) * 2.2 * k; },
-    showLantern(fresh = false) { if (!lantern.visible && fresh) { hungAt = t; swingV = 2.4; } lantern.visible = true; },
+    showLantern(fresh = false) { if (!lantern.visible && fresh) { hungAt = t; swingV = 2.4; hookY = lantern.position.y; rising = true; } lantern.visible = true; },
+    /** where the lantern hangs (its hook), in the world: a word said for it flies here */
+    hook: (v = new T.Vector3()) => lantern.getWorldPosition(v),
+    get lanternShown() { return lantern.visible; },
     start(finished: () => void) { onDone = finished; begin(); },
     get shot() { return active ? { pos: shotPos, look: shotLook } : null; },
     // for automated checks: where a stone is, so a test can tap it
@@ -272,6 +275,8 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
       // the lantern swings on its hook: a damped pendulum, nudged by the skiff's sway and the breeze
       swingV += (-14 * swing - 1.6 * swingV - rz * 6 + Math.sin(t * .9) * .4) * dt; swing += swingV * dt; lantern.rotation.set(swing * .35, 0, swing);
       const pop = hungAt >= 0 ? Math.min(1, (t - hungAt) / .35) : 1; lantern.scale.setScalar(pop < 1 ? 1 + 2.70158 * (pop - 1) ** 3 + 1.70158 * (pop - 1) ** 2 : 1);   // pops in with a little overshoot
+      // ...and rises the last bit onto its hook (the word that made it arrives just under it)
+      if (rising) { const k = Math.min(1, (t - hungAt) / .6); lantern.position.y = hookY - .32 * (1 - k) ** 3; if (k >= 1) rising = false; }
       paperMat.emissiveIntensity = .55 + wake * .7 + (hungAt >= 0 && t - hungAt < 1.2 ? (1.2 - (t - hungAt)) * 1.2 : 0) + .08 * Math.sin(t * 3.1);
     },
   };

@@ -31,3 +31,33 @@ export function pickTarget<T>(cands: Iterable<Candidate<T>>, from: { x: number; 
   } else best = inReach.reduce((p, x) => x.d < p.d ? x : p);
   return { item: best.c.item, d: best.d, aimed: best.aimed };
 }
+
+/** A target that holds still while the player reaches for it (blind run 34: "it offers me rise… tapped…
+ *  it was toward"). The current pick stays while it is in reach, unless another has been clearly better
+ *  aimed at (by `margin` radians, or the current one has left the cone) for `hold` seconds. Something
+ *  new in reach when nothing is picked, or the pick leaving reach, switches at once. */
+export function stickyTarget<T>(o: { hold?: number; margin?: number; cone?: number; tie?: number } = {}) {
+  const hold = o.hold ?? .6, margin = o.margin ?? .2, cone = o.cone ?? .6;
+  let cur: T | null = null, rival: T | null = null, since = 0;
+  return {
+    get current() { return cur; },
+    reset() { cur = rival = null; },
+    /** `now`: a clock in seconds (game time) */
+    pick(cands: Candidate<T>[], from: { x: number; z: number }, look: { x: number; z: number } | null, now: number): { item: T; d: number; aimed: boolean } | null {
+      const best = pickTarget(cands, from, look, cone, o.tie);
+      if (!best) { cur = rival = null; return null; }
+      const c = cands.find(x => x.item === cur);
+      const dc = c ? Math.hypot(c.x - from.x, c.z - from.z) : Infinity;
+      if (!c || dc >= c.r || best.item === cur) { cur = best.item; rival = null; return best; }
+      // a challenger: is it clearly better aimed at than the current one?
+      const ll = look ? Math.hypot(look.x, look.z) : 0;
+      const angOf = (x: Candidate<T>, d: number) => ll && d > .01 ? Math.acos(Math.max(-1, Math.min(1, ((x.x - from.x) * look!.x + (x.z - from.z) * look!.z) / (d * ll)))) : 0;
+      const b = cands.find(x => x.item === best.item)!, ac = angOf(c, dc), ab = angOf(b, best.d);
+      const clearly = best.aimed && (ac >= cone || ac - ab > margin);
+      if (!clearly) { rival = null; return { item: cur!, d: dc, aimed: !!ll && ac < cone }; }
+      if (rival !== best.item) { rival = best.item; since = now; }
+      if (now - since >= hold) { cur = best.item; rival = null; return best; }
+      return { item: cur!, d: dc, aimed: !!ll && ac < cone };
+    },
+  };
+}
