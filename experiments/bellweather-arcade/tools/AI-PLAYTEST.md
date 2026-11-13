@@ -1542,3 +1542,29 @@ finished); reviewed by the supervisor (phone frames of every outcome looked at).
 - **Not verified:** audio, motion at real frame rates, real phones, voice clips for the new lines.
 
 - **Server parity:** run against the real `app/game_rules.py`: 6 specs, 300 walks each, both engines agree.
+
+## Blind run 36: the skiff on the next-word engine (13 Nov 2026; student, 19; touch, phone; not published)
+
+Played 136 steps, title to "Tavi is free!" (end of Loom Isle); 7.5/10, yes to the next part ("the stop on Loom
+Isle was the best one, so it seems to be getting better"). Method note: the interviewer agent was cut short, so
+the supervisor put seven questions to the tester in one batch (no follow-ups, no reveal); question 5 named
+"Bellweather", a word from their screen.
+
+- **The new skiff ladder worked as designed.** Cast 1 ("Skiff rise"): "I hadn't given it enough words to say
+  where." Cast 2: predicted "the", the engine said "Bellweather": "okay, it's not just grammar, it has its own
+  favourite"; "so I figured it needed the actual place name". Asked why it said Bellweather: "that's the word it
+  had seen the most… it's not choosing where you want to go, it's choosing what usually comes next." The engine in
+  general: "looks at the words you've given it and guesses the next word, then adds it and keeps going." They
+  linked it forward unprompted: the gate and relay "felt like the same idea: it only goes by what it reads, not
+  by what's true."
+- **Not understood:** the cracked loop ("I just did what it told me"). The percentages in the net were not read.
+  The first cast with a guess "was a bit confusing until it clicked".
+- **Best:** the Gate's trick ("it just obeys the note"), the relay miss ("annoying but fair, and I got why"),
+  the loom. The world's look; Zip's jokes.
+- **Weakest:** the opening ("a fair bit of tapping Next"; "Shield Mira!… couldn't tell it did anything");
+  "Turn toward the goal" did not seem to turn them and they wandered among the notice boards on Blossom Isle
+  (the moment they most wanted to stop); the bells blocked the camera once; the satchel panel stays in the corner.
+- **Found in the log:** taps on "Brilliant!" / "Continue" were ignored at steps 66, 70 and 120 (to check); the
+  first goal did not appear until step 6.
+- **Against run 35** ("make the puzzles a bit harder so I actually have to think"): this tester named the
+  puzzles that made them think as the best part, and scored 7.5 against 7.
