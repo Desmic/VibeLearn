@@ -1463,3 +1463,34 @@ answers between themselves (the orchestrator read the transcript at the end).
   Open: give that edge something visible.
 - Checks: `npm run check` clean; flowcheck title → flight 43/43 (one new check: the catch plays once and hands back).
   Not verified: sound timing, feel at real frame rates, a real phone.
+
+## Blind run 35: first run through the ring and the word road (student, 19; touch; software GL; Opus tester and interviewer), 13 Nov 2026
+
+Build bc3f882. 84 steps: title → errand → attack → spark → three words → cast → flight → Blossom Isle → the Gate
+(notes read; stopped at "Change your notes, then speak again"). 7/10, yes to the next part. 11 questions, reveal last.
+Meet Mira took 8 steps (run 34: 26).
+
+- **Say "lantern" landed:** "whoa, his head lights up like a little brain network when he speaks"; "a 'whoa' moment, it
+  looked really nice". But the net film "stayed on screen too long with nothing happening", and after the reveal: "I
+  thought it was just a cool effect", not the model doing the work.
+- **Sequence, unprompted then probed:** "guessing the next word like phone autocomplete" (Blossom 72%); only
+  "Blossom" in the ring → "petals", because "the whole line is what made it say Isle". **Context, probed:** "the gate
+  just does what the notes say, it doesn't know who wrote them." Sampling belief, as before: "it picks the likeliest one".
+- **The word road did not land:** "I didn't really see much of the flight because it was so quick"; the words on the
+  rings were "only half noticed", through Zip's line; 2 of 7 rings flown. The rings sit off the lane as a steering
+  challenge, so a hands-off flight misses most of the sentence, and the flight lasts 11–15 s.
+- **The voice's return:** seen ("bright and full"), read as the whole voice back: the small net's core is always lit,
+  so "one part lit, the rest dark" does not show.
+- **The decoy:** "sink" was taken as one of "THE three words"; the goal stayed "2 of 3" and "nothing told me why
+  right away… did it not register?"; six steps of camera spinning before Zip's "Probably not one for the skiff"
+  (held back by the new thought-hold while offers show). "That line was funny but it came late."
+- **Agency:** "I mostly just tapped what seemed sensible; I didn't have to think hard… make the puzzles a bit harder
+  so I actually have to think."
+- **Found:** "Turn toward the goal" missing in the flight (step 61) and weak elsewhere; star cards closed before the
+  tap (steps 59, 64: timed, an AI tester is slow); camera stuck behind the bells and a planter.
+
+**Decided after run 35 (supervisor):** with a sentence on it, the flight's rings lie ON the lane and the flight is
+paced to the words, so a hands-off player flies through every word of their own sentence (steering becomes the extra,
+not the price of seeing it); a decoy gets Zip's reaction at once (it bypasses the thought-hold); the net film after
+"lantern" is shortened. Open design work: puzzles that need thought (run 35 and 34 both), and showing the dark rest
+of the net at the voice's return.
