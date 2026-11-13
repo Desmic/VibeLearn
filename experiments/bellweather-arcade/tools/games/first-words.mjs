@@ -28,7 +28,9 @@ export const helpers = h => {
       for (let i = 0; i < 60 && (await beat()) === 'spark'; i++) { const b = await beacon(); if (b) await h.walkTo(b, { near: .3, maxSecs: 3, until: async () => (await beat()) !== 'spark' }); await sim(.4); }
       check('caught the spark', (await beat()) === 'skiff', await beat()); await note();
       await until(async () => !(await page.evaluate(() => window.__arcade.snapshot().shot)), 6);   // the catch is a ~3 s moment (run 34): let it play
-      // Wake the skiff: the three words it needs (never the decoy), then the engine, right first time
+      // Wake the skiff on the next-word engine (the ladder, 13 Nov): the rules' shortest no-mistake way. Its words come
+      // into reach by rung: "toward" only after the skiff has risen and hung, "Blossom" only after it has headed home;
+      // both arrive on the wind while the engine is open and are taken with the one-button action (data-action absorb.*)
       await playStation('wake-skiff');
       await until(() => visible('.star-row'), 30); await note(); await h.stars(); await answer([/Board/]);
       // Fly to Blossom Isle (the flight ends by itself)

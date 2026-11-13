@@ -105,25 +105,29 @@ await segment('spark', async () => {
 });
 
 await segment('skiff', async () => {
-  // Echo & Engine: absorb words from the world, load the hologram engine, cast, fix the loop
+  // Echo & Engine on the next-word engine, climbing the ladder (13 Nov): absorb words from the world, load the
+  // hologram engine, cast. The obvious try works partly; each partial outcome brings the next word into reach.
   if (await beat() !== 'skiff') { await open('&title=0&beat=skiff'); await page.waitForTimeout(2000); }
   const sim = s => page.evaluate(s => window.__arcade.simulate(s), s);
   const carried = () => page.evaluate(() => window.__vlStory.debug.carried);
-  check('goal asks for the skiff\'s words', /skiff's words \(0 of 3\)/.test(await goal() ?? ''), await goal());
+  const last = () => page.evaluate(() => window.__vlEngine.last);
+  const ready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
+  const settle = async (max = 30) => { for (let s = 0; s < max && !(await ready()); s += .25) await sim(.25); return ready(); };
+  check('goal asks for the skiff\'s words', /skiff's words \(0 of 2\)/.test(await goal() ?? ''), await goal());
   await pose(-4.0, -10.1, 0); await page.waitForTimeout(800);
   // words on the wind: near the outlook they lift off their speakers and drift to Zip
-  await sim(5.5);   // (one word lifts off every 1.1 s: the last lands ~4.6 s in)
+  await sim(4.5);   // (one word lifts off every 1.1 s: the last lands ~3.5 s in)
   check('near the outlook the words lift off their speakers and come to Zip', await page.evaluate(() => window.__vlStory.debug.wordsAt?.every(w => w.landed) ?? false), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
   check('the first word is on offer in the world: a "Tap" prompt on it, or the one-button action when it is at hand', await waitFor(async () => (await page.evaluate(() => !!document.querySelector('.tap-prompt') && window.__vlGuide.overlay.has('prompt-absorb'))) || await page.locator('.context-act', { hasText: 'Absorb' }).isVisible(), 15000, 300));
   await shot('tap-prompt');
-  // words on the wind: the three drift to circle Zip; take whatever is offered until all three are carried
-  check('the drifting words circle Zip, in reach (no hunt)', await page.evaluate(() => window.__vlStory.debug.wordsAt.length === 3), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
+  // the ladder: only the obvious try's words (and the decoy) are out; "toward" is not in reach before the first cast
+  check('only "rise" and "sink" drift in at first (the fix is never in reach before the try)', await page.evaluate(() => { const w = window.__vlStory.debug.wordsAt.map(x => x.word).sort().join(','); return w === 'rise,sink'; }), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
   for (let i = 0; i < 8; i++) {
-    const c = await carried(); if (['rise', 'sink', 'toward'].every(w => c.includes(w))) break;
+    const c = await carried(); if (['rise', 'sink'].every(w => c.includes(w))) break;
     if (!(await page.locator('.context-act', { hasText: 'Absorb' }).isVisible())) { await sim(.5); continue; }
     await act('Absorb'); await sim(1.4);
   }
-  for (const w of ['rise', 'sink', 'toward']) check(`absorbed "${w}"`, (await carried()).includes(w), JSON.stringify(await carried()));
+  for (const w of ['rise', 'sink']) check(`absorbed "${w}"`, (await carried()).includes(w), JSON.stringify(await carried()));
   // and the plaque on the hull, which stays where it is
   for (const yaw of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, 3.14]) { await pose(2.4, -10.3, yaw); await sim(.3); if (await page.locator('.context-act', { hasText: '“Skiff”' }).isVisible()) break; }
   await act('“Skiff”'); await sim(1.2);
@@ -141,25 +145,47 @@ await segment('skiff', async () => {
   check('Zip\'s thought on seeing his engine shows while it is open', await waitFor(() => page.evaluate(() => { const t = document.querySelector('.thought'); return !!t && !t.hidden && /inside|coil/.test(t.textContent ?? ''); }), 8000, 300));
   check('the net shows some of itself dark (the rest of Zip\'s voice) when it opens', await page.evaluate(() => { const n = window.__vlNet; return n.awake > 0 && n.awake < .3 && n.nodes.some(x => !x.lit); }), await page.evaluate(() => window.__vlNet.awake));
   await press(page.locator('.holo-cast')); await sim(3);
-  check('casting "sink" sinks the skiff', await page.locator('.engine-prompt', { hasText: 'sank' }).isVisible());
-  await sim(3.5); await press(page.locator('button[data-act="clear"]'));
-  for (const w of ['Skiff', 'rise', 'toward']) await press(chip(w));
+  check('the hologram folds away while the skiff reacts (commit, then witness)', await waitFor(() => page.evaluate(() => window.__vlEngine.witnessing), 8000, 200));
+  await settle();
+  check('casting "sink" sinks the skiff', (await last())?.outcome === 'sinks' && await page.locator('.engine-prompt', { hasText: 'heard' }).isVisible(), JSON.stringify(await last()));
+  await press(page.locator('button[data-act="clear"]'));
+  // rung 2, the obvious try: it works partly
+  for (const w of ['Skiff', 'rise']) await press(chip(w));
   await sim(.5); const ringLit = await lit(), moved = ringLit.filter((v, i) => Math.abs(v - sinkLit[i]) > .1).length;
   check('a different ring lights a different pattern in the net', moved >= 6, `${moved} nodes changed`);
-  await press(page.locator('.holo-cast')); await sim(4.5);
-  check('the engine says "Blossom" and the loop breaks', await page.locator('.engine-prompt', { hasText: 'is broken' }).isVisible());
+  await press(page.locator('.holo-cast')); await sim(4.5); await shot('hangs'); await settle();
+  check('"Skiff rise": nothing strong after "rise", so it says "um", and the skiff rises and hangs', JSON.stringify(await last()) === JSON.stringify({ ring: ['Skiff', 'rise'], said: 'um', outcome: 'rises-and-hangs' }), JSON.stringify(await last()));
+  check('Zip says what he saw, and that wrong is free, once', await waitFor(() => page.evaluate(() => [...document.querySelectorAll('.thought')].some(t => /going anywhere|Wrong is free/.test(t.textContent ?? ''))), 10000, 300));
+  // only now does "toward" come, on the wind across the court, while the engine is open
+  check('after the partial outcome, "toward" comes on the wind and is offered', await h.until(() => page.locator('.context-act', { hasText: 'toward' }).isVisible(), 12));
+  await act('toward'); await sim(1.4); await settle();
+  check('absorbed "toward" with the engine open', (await carried()).includes('toward'), JSON.stringify(await carried()));
+  // rung 3, the twist: predict, then cast
+  await press(chip('toward')); await sim(.6);
+  check('before the cast that ends in "toward", the fan asks for a call (words, no chances)', await page.evaluate(() => window.__vlEngine.predicting) && await page.locator('.engine-prompt', { hasText: 'guess' }).isVisible());
+  await shot('predict');
+  const fan = await page.evaluate(() => window.__vlEngine.fan), bl = fan.find(f => f.word === 'Blossom');
+  if (bl) { if (h.INPUT === 'touch') await page.touchscreen.tap(bl.x, bl.y); else await page.mouse.click(bl.x, bl.y); await sim(.4); }
+  check('a guess can be tapped in the fan, and is logged as a prediction', (await learning()).some(e => e.decision === 'predict-next' && e.choice === 'Blossom' && !e.correct && e.first), JSON.stringify((await learning()).filter(e => e.decision === 'predict-next')));
+  await press(page.locator('.holo-cast')); await sim(5); await shot('wrong-way'); await settle();
+  check('left to finish after "toward", the engine says "Bellweather": the skiff heads home', (await last())?.said === 'Bellweather' && (await last())?.outcome === 'wrong-way', JSON.stringify(await last()));
+  check('then "Blossom" comes into reach (Mira\'s ribbon) and is offered', await h.until(() => page.locator('.context-act', { hasText: 'Blossom' }).isVisible(), 12));
+  await act('Blossom'); await sim(1.4); await settle();
+  await press(chip('Blossom')); await press(page.locator('.holo-cast')); await sim(4.5); await settle();
+  check('"Skiff rise toward Blossom": the engine says "Isle" by itself, and its loop is cracked', (await last())?.said === 'Isle' && await page.locator('.engine-prompt', { hasText: 'cracked' }).isVisible(), JSON.stringify(await last()));
   await shot('loop-broken');
-  // a wrong first try: cast again from the original words only
-  await press(page.locator('.holo-cast')); await sim(4.5);
+  // a wrong first try: cast again from the same words
+  await press(page.locator('.holo-cast')); await sim(4.5); await settle();
   check('same words in, same guess out', await page.locator('.engine-prompt', { hasText: 'again' }).isVisible());
-  await sim(3.5); await press(chip('Blossom')); await press(page.locator('.holo-cast')); await sim(14);
+  await press(chip('Isle')); await press(page.locator('.holo-cast')); await sim(14);
   check('stars after waking the skiff', await waitFor(() => page.locator('.star-row').isVisible(), 60000));
   check('waking the skiff wakes more of the net', await page.evaluate(() => window.__vlNet.awake >= .45), await page.evaluate(() => window.__vlNet.awake));
   await shot('stars');
   await h.stars();
-  const ev = (await learning()).filter(e => e.activity === 'wake-skiff');
+  const ev = (await learning()).filter(e => e.activity === 'wake-skiff' && e.decision === 'next-input');
   check('loop choices logged', ev.length === 2 && ev[0].choice === 'original-only' && !ev[0].correct && ev[1].correct, JSON.stringify(ev.map(e => [e.choice, e.correct, e.first])));
   check('only the first loop choice counts as first try', ev.filter(e => e.first).length === 1, ev.map(e => e.first).join(','));
+  check('the evidence names the rules that judged it (version 2)', (await learning()).filter(e => e.activity === 'wake-skiff').every(e => e.rules === 'first-words.wake-skiff.echo@2'));
   await card('Board');
 });
 

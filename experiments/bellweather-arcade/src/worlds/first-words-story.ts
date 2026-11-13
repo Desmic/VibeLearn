@@ -76,12 +76,18 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'echo-first': { text: ['Ooh. Words have a taste. That one\'s crunchy.', 'The skiff runs on spoken words. Let\'s collect some.'] },
     // a reaction to the word just taken, so it shows at once (run 35: it waited ~6 steps behind the next offer)
     'echo-decoy': { text: '“Sink.” Probably not one for the skiff. Probably.', react: true },
-    'echo-ready': { text: 'Three words. Time to talk to a boat.' },
+    'echo-ready': { text: 'Two words. Time to talk to a boat.' },
+    // the ladder (13 Nov): Zip says what he saw, never the fix. "Wrong is free here" once, at the first partial outcome
+    'skiff-hangs': { text: ['It\'s up. It isn\'t going anywhere.', 'Wrong is free here. The skiff doesn\'t even charge for hovering.'], react: true },
+    'skiff-home': { text: ['“Bellweather.” We are in Bellweather.', 'Very loyal engine. Terrible navigator.'], react: true },
+    // predict, then cast: his reaction to the call the player made
+    'predict-right': { text: 'Called it. I know my own engine.', react: true },
+    'predict-wrong': { text: 'Huh. My engine and I disagree.', react: true },
     // the net (25 Oct): the voice "coil by coil" went unseen in five runs; now the dark web shows it
     // run 27 took the engine and his voice for "two related things, not the same thing": say it's his voice
     'engine-open': { text: ['My voice… from the inside? I\'m basically a sci-fi movie.', 'One coil lit. The rest of me is still dark.'] },
-    // run 29 read the old wording ("Just “Blossom” on its own?") as about their own cast, which was the whole line
-    'engine-petals': { text: ['“Isle.” Funny: “Blossom” on its own makes me think “petals”.', 'It took the whole line to get “Isle”.'] },
+    // the short "why", after the solve and never before (research 13 Nov: attempt first, then why it fell short)
+    'engine-why': { text: ['“Bellweather” was its favourite. It had read it most.', 'One word of mine changed its mind.'] },
     'engine-wake': { text: 'More of me just lit up. I felt that.' },
     'stray-first': { text: ['A stray spark of my voice. Straight into my net.', 'There must be more. Off the paths, out at the edges.'] },
     'strays-blossom': { text: 'Stray sparks of me out here too. I can feel them.' },

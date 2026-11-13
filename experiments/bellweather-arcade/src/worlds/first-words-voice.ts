@@ -53,6 +53,14 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'Six slots, little courier. Spend them wisely.': 'whispered inside someone\'s head',
   'Who\'s there? The Warden jammed my loom. I\'m stuck behind the cloth!': 'muffled, calling from behind heavy cloth',
   '“Skiff, rise toward Blossom Isle.”': 'a command, careful and proud: his first words back',
+  'It\'s up. It isn\'t going anywhere.': 'deadpan, watching a boat hover',
+  'Wrong is free here. The skiff doesn\'t even charge for hovering.': 'dry, amused, reassuring',
+  '“Bellweather.” We are in Bellweather.': 'baffled, a beat of disbelief',
+  'Very loyal engine. Terrible navigator.': 'dry aside',
+  'Called it. I know my own engine.': 'pleased, a little smug',
+  'Huh. My engine and I disagree.': 'surprised, curious',
+  '“Bellweather” was its favourite. It had read it most.': 'working it out, thoughtful',
+  'One word of mine changed its mind.': 'quietly proud',
 };
 
 /** how clear Zip's voice is (0 broken … 1 clean): right after the attack it is static only; each engine piece clears it */

@@ -1516,3 +1516,29 @@ reviewed by the supervisor (frames looked at on phone and landscape; flow test r
 - **Not verified:** real devices, frame rate, audio, keyboard mode for the decoy, steering feel.
 - **Open:** steering has little purpose on the road (nothing to steer for); Zip's sentence line still
   crosses "Blossom" for a moment on phones; threads between words are faint.
+
+**Progression slice 1: the skiff on the next-word engine (13 Nov; not published).** Built by two Opus workers
+from `docs/PROGRESSION-DESIGN-20261113.md` (the first was cut off by a machine restart; the second audited and
+finished); reviewed by the supervisor (phone frames of every outcome looked at).
+
+- **What changed for the player.** The skiff's answer comes from a small next-word engine reading a corpus that
+  is story data (`kit/ladder.ts`, `kit/ngram.ts`). "Skiff rise" rises and hangs ("It's up. It isn't going
+  anywhere." then, once, "Wrong is free here. The skiff doesn't even charge for hovering."); only then does
+  "toward" come on the wind. Before the next cast the player may tap the word they think the engine will say
+  (recorded, never gating). "Skiff rise toward" → the engine says "Bellweather" (60%) and the skiff comes home
+  ("'Bellweather.' We are in Bellweather."); then "Blossom" comes (Mira's hat ribbon), the engine finishes
+  "Isle" itself, and the cracked loop follows as before.
+- **Measured (phone 393×760, touch, low, game seconds, obvious tries):** 13 taps, 43.9 s, 2 casts, 1 real
+  decision before; 17 taps, 64.4 s, 4 casts, 4 real decisions plus an optional prediction after.
+- **Proved from data (`tools/laddercheck.mjs`, in `npm run check`):** solvable; two phrasings wake it; the obvious
+  try does not finish it; the lesson cannot be skipped (no ring from the first four words reaches the isle); five
+  different ways to be wrong; the rules' outcome table equals the engine ring for ring (1,561 rings).
+- **Checks:** `tsc`, both builds, `npm run check` clean; flow test 52 of 52 (the skiff part has more checks);
+  flight probe 10 pass, 1 warning (bursts, as before).
+- **Weak, for the next blind run to judge:** the wrong-way scene reads as "it came back" more than "it went
+  somewhere wrong" (the isle lies past the town, so direction cannot tell them apart; the word lighting in the
+  net and Zip's line carry it); the "unfinished" strain looks much like the hang; the guess words are small on
+  a phone (about 12 px).
+- **Not verified:** audio, motion at real frame rates, real phones, voice clips for the new lines.
+
+- **Server parity:** run against the real `app/game_rules.py`: 6 specs, 300 walks each, both engines agree.

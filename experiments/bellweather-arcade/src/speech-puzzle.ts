@@ -21,6 +21,8 @@ interface Opts { guide: Guide; host: HTMLElement; solid: (x: number, z: number, 
 const COMMAND = ['Skiff', 'rise', 'toward', 'Blossom', 'Isle'];
 export const PILOT_STONE = new T.Vector3(2.4, .13, -11.25);          // at the outlook
 export const SKIFF_AT = new T.Vector3(2.6, 3.6, -15.2);               // moored in the air past the balustrade
+/** which way the skiff turns to face the town (its prow is along the hull's x axis) */
+const HOME_YAW = -Math.PI / 2;
 const SLOT = .42, RAIL_Y = 1.5, RAIL_Z = -10.95, RAIL_X0 = PILOT_STONE.x - 2 * SLOT;
 const CORE = new T.Vector3(PILOT_STONE.x, 2.3, -11.05);
 const HELD = new T.Vector3(PILOT_STONE.x - .95, 2.25, -10.85);
@@ -126,7 +128,7 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
   const later = (sec: number, fn: () => void) => timers.push({ at: t + sec, fn });
 
   let t = 0, active = false, done = false, mode: 'idle' | 'place' | 'catch' | 'feed' | 'busy' = 'idle';
-  let misses = 0, lift = 0, liftTo = 0, pulse = 0, react = '', reactT = 0, wake = 0, onDone: (() => void) | null = null, untap: (() => void) | null = null;
+  let misses = 0, lift = 0, liftTo = 0, pulse = 0, react = '', reactT = 0, wake = 0, rang = false, onDone: (() => void) | null = null, untap: (() => void) | null = null;
   // the station: its decisions are logged as learning evidence, its stars come from data
   // (the rules in worlds/first-words-rules.ts judge the feed; this file only renders and sends actions)
   const stSpec = station('wake-skiff');
@@ -232,13 +234,18 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
     /** where the skiff is right now (spoken words fly here) */
     at: (v = new T.Vector3()) => skiff.getWorldPosition(v).add(new T.Vector3(0, .6, 0)),
     /** the skiff obeys what it hears (the Echo & Engine mechanics drive it from outside) */
-    hear(kind: 'wobble' | 'sink' | 'lift' | 'petals' | 'stall' | 'wake') {
-      if (kind === 'lift') { liftTo += .22; pulse = .6; return; }
-      if (kind === 'wake') { done = true; wake = .001; liftTo += .6; sfx.chime(); return; }
-      if (kind === 'sink') { react = 'first-only'; reactT = 0; sfx.boing(); return; }
-      if (kind === 'petals') { react = 'wobble'; reactT = 0; splash(skiff.position.clone().setY(skiff.position.y + .6), '#f6a9c0'); sfx.pop(); return; }
-      if (kind === 'stall') { react = 'wobble'; reactT = 1.6; liftTo += .04; sfx.hum(.6); return; }
-      react = 'wobble'; reactT = 0; sfx.boing();
+    hear(kind: 'wobble' | 'sink' | 'hang' | 'home' | 'strain' | 'wake' | 'lift'): number {
+      // the scenes by outcome class (worlds/first-words-echo.ts ladder.outcomes); returns how long each plays
+      if (kind === 'lift') { liftTo += .22; pulse = .6; return 1.2; }
+      if (kind === 'wake') { done = true; wake = .001; liftTo += .6; sfx.chime(); return 0; }
+      if (kind === 'sink') { react = 'first-only'; reactT = 0; sfx.boing(); return 3.2; }
+      // rises and hangs: up it goes, then looks about, going nowhere, and sinks back
+      if (kind === 'hang') { react = 'hang'; reactT = 0; sfx.whoosh(); sfx.hum(1.4); return 3.8; }
+      // the wrong way: it turns for the town, glides in over the outlook, the town's bells ring, and it settles back
+      if (kind === 'home') { react = 'home'; reactT = 0; rang = false; sfx.whoosh(); return 4.6; }
+      // the right place, unfinished: it rises and points, straining at its mooring, and waits
+      if (kind === 'strain') { react = 'strain'; reactT = 0; liftTo = Math.max(liftTo, .45); pulse = .9; sfx.hum(1.2); return 3.2; }
+      react = 'wobble'; reactT = 0; sfx.boing(); return 1.6;
     },
     tick(dt: number) {
       t += dt;
@@ -266,12 +273,24 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
         reactT += dt; const u = Math.sin(Math.min(reactT / 3.2, 1) * Math.PI);
         if (react === 'newest-only') { ox = u * 7; oy = -u * 1.4; oz = -u * 6; ry = u * 1.3; if (reactT > 1.5 && reactT - dt <= 1.5) splash(skiff.position, '#8fd3ff'); }
         else if (react === 'first-only') { oy = -u * 2.6; rz += u * .5; if (reactT > 1.6 && reactT - dt <= 1.6) splash(skiff.position.clone().setY(skiff.position.y + .4), '#bfe8ff'); }
+        else if (react === 'hang') {   // up, a look left and right for somewhere to go, and back down
+          const e = T.MathUtils.smoothstep(reactT, 0, .9) * (1 - T.MathUtils.smoothstep(reactT, 3.0, 3.8));
+          oy = 1.5 * e; ry = Math.sin((reactT - .9) * 2.2) * .55 * T.MathUtils.smoothstep(reactT, .9, 1.4) * e; rz += Math.sin(reactT * 4.3) * .06 * e;
+        } else if (react === 'home') {   // up and round to face the town, in over the outlook, the bells, and back
+          const a = T.MathUtils.smoothstep(reactT, .1, 1.1), b = T.MathUtils.smoothstep(reactT, 1.1, 2.3), c = 1 - T.MathUtils.smoothstep(reactT, 3.1, 4.6);
+          oy = (1.1 - .5 * b) * a * c; ry = HOME_YAW * a * c; oz = 3.2 * b * c; rz += Math.sin(reactT * 3) * .04 * a * c;
+          if (!rang && reactT > 2.2) { rang = true; [0, 4, 7, 12].forEach((n, i) => setTimeout(() => sfx.bell(n, .55), i * 170)); }
+        } else if (react === 'strain') {   // pointed at the isle, leaning forward, trembling to go
+          // (Blossom Isle lies past the town, +z: it turns its prow that way and tugs three times at its mooring, held back)
+          const e = T.MathUtils.smoothstep(reactT, 0, .6) * (1 - T.MathUtils.smoothstep(reactT, 2.6, 3.2)), tug = Math.pow(Math.max(0, Math.sin((reactT - .5) * 4.4)), 2) * T.MathUtils.smoothstep(reactT, .5, .8);
+          ry = HOME_YAW * .55 * e; rz += (-.1 - .08 * tug + Math.sin(reactT * 31) * .015) * e; oy = (.25 + .12 * tug) * e; oz = .7 * tug * e;
+        }
         else { oy = Math.abs(Math.sin(reactT * 9)) * .35 * (1 - reactT / 3.2); rz += Math.sin(reactT * 22) * .2 * (1 - reactT / 3.2); }
-        if (reactT > 3.2) react = '';
+        if (reactT > (react === 'home' ? 4.6 : react === 'hang' ? 3.8 : react === 'strain' ? 3.2 : 3.2)) react = '';
       }
       if (wake > 0) wake = Math.min(1, wake + dt * .5);
       if (skiff.parent === root) { skiff.position.set(SKIFF_AT.x + ox, SKIFF_AT.y + Math.sin(t * 1.3) * .06 + lift + oy, SKIFF_AT.z + oz); skiff.rotation.set(0, ry, rz); }
-      sailMat.emissiveIntensity = wake * .5; skiffGlow.emissiveIntensity = .25 + wake * 1.4; lanternMat.emissiveIntensity = .9 + wake * .8 + (wake > 0 ? .3 * Math.sin(t * 4) : 0);
+      sailMat.emissiveIntensity = wake * .5 + (react === 'strain' ? .35 + .25 * Math.sin(t * 9) : 0); skiffGlow.emissiveIntensity = .25 + wake * 1.4; lanternMat.emissiveIntensity = .9 + wake * .8 + (wake > 0 ? .3 * Math.sin(t * 4) : 0);
       // the lantern swings on its hook: a damped pendulum, nudged by the skiff's sway and the breeze
       swingV += (-14 * swing - 1.6 * swingV - rz * 6 + Math.sin(t * .9) * .4) * dt; swing += swingV * dt; lantern.rotation.set(swing * .35, 0, swing);
       const pop = hungAt >= 0 ? Math.min(1, (t - hungAt) / .35) : 1; lantern.scale.setScalar(pop < 1 ? 1 + 2.70158 * (pop - 1) ** 3 + 1.70158 * (pop - 1) ** 2 : 1);   // pops in with a little overshoot

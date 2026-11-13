@@ -25,6 +25,8 @@ interface Opts {
   /** false while taps should not absorb (e.g. while a made thing is being shown) */
   canTap?: () => boolean;
   onAbsorbed?: (word: string, source: WordSource) => void;
+  /** while set, words on the wind come to rest here instead of fanning round Zip (his engine is open in front of him) */
+  restAt?: () => T.Vector3 | null;
 }
 
 export function buildEcho(scene: T.Scene, o: Opts) {
@@ -40,8 +42,11 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     const hit = new T.Mesh(new T.SphereGeometry(.85, 8, 6), new T.MeshBasicMaterial({ visible: false })); grp.add(hit);
     // words are hidden by walls like anything else; their light pillar rises above roofs to show where they are
     for (const x of [word, halo]) x.renderOrder = 20;
-    return { s, grp, word, halo, shaft, pillar, hit, taken: false, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, liftAt: -1, lineOn: false, order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3() };
+    // a word with a later reach step is not in the world yet (the ladder: the fix is never in reach before the try)
+    const held = (s.step ?? 0) > 0; if (held) { grp.visible = false; pillar.mesh.visible = false; shaft.mesh.visible = false; }
+    return { s, grp, word, halo, shaft, pillar, hit, taken: false, held, startAt: -1, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, liftAt: -1, lineOn: false, order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3() };
   });
+  const live = () => motes.filter(m => !m.taken && !m.held);
   // the orbit: words Zip carries, circling his chest
   const orbit: { word: string; m: T.Mesh; a: number }[] = [];
   const reach = beam({ color: HOLO.found, radius: .03, flow: true }); reach.mesh.visible = false; root.add(reach.mesh);
@@ -75,23 +80,24 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     g.label('echo-line', null);
     return true;
   };
-  const untap = g.onTap(ray => {
+  const tapAt = (ray: T.Raycaster) => {
     if (!enabled || flying || o.canTap?.() === false) return false;
-    const hits = ray.intersectObjects(motes.filter(m => !m.taken).map(m => m.hit), false);
+    const hits = ray.intersectObjects(live().map(m => m.hit), false);
     // a finger is wide: a tap near a word (within ~4° of it, e.g. on its "Tap" label) takes it too
     // (run 14 tapped the label under a far word three times and nothing happened)
     let m = motes.find(x => x.hit === hits[0]?.object);
-    if (!m) { let best = .07; for (const x of motes) { if (x.taken) continue; const p = where(x), d = ray.ray.origin.distanceTo(p); if (d < 1) continue; const a = ray.ray.distanceToPoint(p) / d; if (a < best) { best = a; m = x; } } }
+    if (!m) { let best = .07; for (const x of live()) { const p = where(x), d = ray.ray.origin.distanceTo(p); if (d < 1) continue; const a = ray.ray.distanceToPoint(p) / d; if (a < best) { best = a; m = x; } } }
     if (!m) return false;
     const z = o.zip(), p = where(m);
     if (Math.hypot(p.x - z.x, p.z - z.z) > (o.reachTap ?? REACH_TAP)) { g.toast(`Too far to hear “${m.s.word}”. Walk closer!`, 1400); return true; }
     return take(m);
-  });
+  };
+  const untap = g.onTap(tapAt);
 
   return {
     get enabled() { return enabled; },
     /** words on the wind, for tests: where each gathering word is in its drift */
-    get gathering() { return motes.filter(m => m.s.drift && !m.taken).map(m => ({ word: m.s.word, drift: +m.drift.toFixed(2), landed: m.landed })); },
+    get gathering() { return motes.filter(m => m.s.drift && !m.taken && !m.held).map(m => ({ word: m.s.word, drift: +m.drift.toFixed(2), landed: m.landed })); },
     /** words Zip carries, in the order he found them */
     get carried() { return orbit.map(x => x.word); },
     get flying() { return !!flying; },
@@ -101,10 +107,25 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     /** give Zip a word without a source (restoring a save, or a generated word) */
     carry(word: string) { if (orbit.some(x => x.word === word)) return; const m = glyph(word, { height: .14, color: MADE.has(word) ? HOLO.made : HOLO.found }); root.add(m); orbit.push({ word, m, a: orbit.length * 1.3 }); },
     markTaken(word: string) { for (const m of motes) if (m.s.word === word) { m.taken = true; m.grp.visible = m.shaft.mesh.visible = m.pillar.mesh.visible = false; } },
+    /** a word comes into reach (its reach step has come): it lifts off whoever said it now and comes on the wind */
+    release(word: string) {
+      for (const m of motes) if (m.s.word === word && m.held) {
+        m.held = false; m.grp.visible = true; m.pillar.mesh.visible = m.shaft.mesh.visible = true;
+        if (m.s.drift) { if (gatherAt < 0) gatherAt = t; m.startAt = t + .2; }
+      }
+    },
+    /** a tap that may be on a word (the engine passes its taps here first while it is open) */
+    tap: tapAt,
+    /** the word on offer right now, on screen (tests tap it like a player) */
+    offerAt(): [number, number] | null {
+      const m = live().find(x => x.landed || (x.s.drift ? x.drift >= 1 : !x.s.drift && Math.hypot(where(x).x - o.zip().x, where(x).z - o.zip().z) < x.s.reach));
+      if (!m) return null; const p = where(m).clone().project(o.camera);
+      return [Math.round((p.x + 1) / 2 * innerWidth), Math.round((1 - p.y) / 2 * innerHeight)];
+    },
     /** the nearest unabsorbed source (for the goal beacon) */
     nearest(z: T.Vector3, only?: string[], awayOnly = false) {
       let best: T.Vector3 | null = null, bd = 1e9;
-      for (const m of motes) { if (m.taken || (only && !only.includes(m.s.word)) || (awayOnly && m.landed)) continue; const p = where(m), d = Math.hypot(p.x - z.x, p.z - z.z); if (d < bd) { bd = d; best = p.clone().setY(p.y - .6); } }
+      for (const m of live()) { if ((only && !only.includes(m.s.word)) || (awayOnly && m.landed)) continue; const p = where(m), d = Math.hypot(p.x - z.x, p.z - z.z); if (d < bd) { bd = d; best = p.clone().setY(p.y - .6); } }
       return best;
     },
     /** the one-button action for a source in reach, if any */
@@ -113,7 +134,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       // Of the words in reach, the one the player is looking at wins, then the nearest
       // (kit/target.ts; nearest alone made a decoy one step closer the only word E could take).
       o.camera.getWorldDirection(look);
-      const near = aim.pick(motes.filter(m => !m.taken).map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), z, look, t)?.item ?? null;
+      const near = aim.pick(live().map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), z, look, t)?.item ?? null;
       if (!near) { g.label('echo-line', null); return null; }
       // a word at his side shows only itself and its button (run 33's phone screens stacked a Tap ring, the button, a
       // thought and the speaker's line over one word, and hid the word); its line was shown as it lifted off its speaker
@@ -124,20 +145,25 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       t += dt; fx.tick(dt);
       const z = o.zip(); chest.copy(z).setY(z.y + 1.0);
       // when Zip first comes near a speaker whose word drifts, the stop's words lift off one after another and come to him
-      if (gatherAt < 0 && motes.some(m => m.s.drift && !m.taken && Math.hypot(m.s.at[0] - z.x, m.s.at[1] - z.z) < GATHER_NEAR)) { gatherAt = t; sfx.whoosh(); }
+      if (gatherAt < 0 && live().some(m => m.s.drift && Math.hypot(m.s.at[0] - z.x, m.s.at[1] - z.z) < GATHER_NEAR)) { gatherAt = t; sfx.whoosh(); }
+      // each word on the wind lifts off in turn (one at a time: one speaker's line on screen at once)
+      if (gatherAt >= 0) for (const m of live()) if (m.s.drift && m.startAt < 0) m.startAt = gatherAt + m.order * GATHER_GAP;
+      const rest = o.restAt?.() ?? null;
       o.camera.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1); fwd.normalize(); side.set(-fwd.z, 0, fwd.x);
       const drifting = motes.filter(m => m.s.drift).length;
+      let resting = 0;
       for (const m of motes) {
-        if (m.taken) continue;
+        if (m.taken || m.held) continue;
         if (m.s.drift && gatherAt >= 0) {
           // its place: a fan round him on the far side from the camera, like fireflies waiting to be caught: close, so
           // walls rarely hide them, and never between him and the lens (a full circle put a word and its labels over
           // him each time it came round; a row further ahead hid behind a gateway's beam)
           const a = (m.order - (drifting - 1) / 2) * FAN + Math.sin(t * .5 + m.phase) * .08;
-          want.set(z.x + (fwd.x * Math.cos(a) + side.x * Math.sin(a)) * RING_R, z.y + 1.95 + Math.sin(t * 1.3 + m.phase) * .12, z.z + (fwd.z * Math.cos(a) + side.z * Math.sin(a)) * RING_R);
+          if (rest) want.copy(rest).setY(rest.y + resting++ * .6 + Math.sin(t * 1.3 + m.phase) * .06);   // beside his open engine, in sight
+          else want.set(z.x + (fwd.x * Math.cos(a) + side.x * Math.sin(a)) * RING_R, z.y + 1.95 + Math.sin(t * 1.3 + m.phase) * .12, z.z + (fwd.z * Math.cos(a) + side.z * Math.sin(a)) * RING_R);
           if (m.drift === 0) m.follow.copy(want); else m.follow.lerp(want, Math.min(1, dt * 2.2));
           if (!m.landed) {
-            const was = m.drift; m.drift = T.MathUtils.clamp((t - gatherAt - m.order * GATHER_GAP) / GATHER_SECS, 0, 1);
+            const was = m.drift; m.drift = T.MathUtils.clamp((t - m.startAt) / GATHER_SECS, 0, 1);
             // as it lifts off, the sentence it came out of shows over whoever said it
             if (was === 0 && m.drift > 0) { fx.burst(tmp.set(m.s.at[0], m.s.y, m.s.at[1]), 12, 1.2, HOLO.found); g.label('echo-from-' + m.s.id, m.s.line, new T.Vector3(m.s.at[0], m.s.y + .45, m.s.at[1])); m.liftAt = t; m.lineOn = true; }
             if (m.drift >= 1) {

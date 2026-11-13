@@ -4,6 +4,7 @@ import type { Station } from './kit/station';
 import { sfx } from './sfx';
 import { HOLO, glyph, holoMaterial, setHolo, sparks } from './kit/holo';
 import { buildNeuralNet } from './kit/neural-net';
+import { ladderEngine } from './kit/ladder';
 import type { EchoContent } from './worlds/first-words-echo';
 
 // Zip's speech engine, projected as a hologram from his chest coil.
@@ -13,10 +14,13 @@ import type { EchoContent } from './worlds/first-words-echo';
 //           the dormant web, mostly dark: the rest of Zip's voice, lit coil by coil
 //   fan   = its guesses for the next word, brighter = more confident
 //   loop  = the spoken word flowing back into the ring
-// The station's rules decide what the engine says; the hologram shows it and
-// the knowledge table (station content) supplies the guesses it weighed.
+// What it says comes from its next-word engine (kit/ladder.ts over kit/ngram.ts: what it has read);
+// what the skiff does with it, the station's rules (derived from the same engine). Commit, then
+// witness: after the word flies to the skiff the hologram folds into Zip's chest and the camera
+// watches the skiff's scene (keyed by outcome class), then it opens again.
 
-export type Hear = 'wobble' | 'sink' | 'lift' | 'petals' | 'stall' | 'wake';
+/** the machine's scenes, by outcome class (worlds/*: ladder.outcomes); `hear` returns how long it plays */
+export type Hear = 'wobble' | 'sink' | 'hang' | 'home' | 'strain' | 'wake';
 interface Opts {
   guide: Guide; host: HTMLElement; camera: T.Camera; station: Station;
   zip: () => T.Vector3;
@@ -25,17 +29,21 @@ interface Opts {
   carry: (word: string) => void;
   /** where spoken words fly to (the machine that listens) */
   target: () => T.Vector3;
-  /** the machine reacts to what it heard */
-  hear: (kind: Hear) => void;
+  /** the machine reacts to what it heard; seconds the scene lasts */
+  hear: (kind: Hear) => number;
   onThought?: (id: string) => void;
+  /** a cast brought the next words into reach (ladder reach step name), once its scene has played */
+  onReach?: (step: string) => void;
+  /** a tap that is for the world, not the engine (a word that came on the wind): true if used */
+  worldTap?: (ray: T.Raycaster) => boolean;
   /** extra awake share from finds out in the world (stray sparks of his voice) */
   bonus?: () => number;
   onComplete: () => void;
 }
 
 export function buildEngine(scene: T.Scene, o: Opts) {
-  const g = o.guide, st = o.station, c = o.station.spec.content as unknown as EchoContent, L = c.lines;
-  const N = c.slots;
+  const g = o.guide, st = o.station, c = o.station.spec.content as unknown as EchoContent, L = c.lines, LD = c.ladder;
+  const N = c.slots, eng = ladderEngine(LD), MADE = new Set([LD.made]);
   const holo = new T.Group(); holo.name = 'engine-hologram'; holo.visible = false; scene.add(holo);
   const world = new T.Group(); scene.add(world);        // things that leave the hologram (spoken words)
   const fx = sparks(world, 48);
@@ -76,10 +84,9 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     loopMesh = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 40, .026, 6, false), loopMat); holo.add(loopMesh);
     return loopCurve;
   };
-  // guesses
+  // guesses: from the engine, for the words in the ring
   let fan: { m: T.Mesh; pct: T.Mesh; w: number; word: string; at: T.Vector3 }[] = [];
   const clearFan = () => { for (const f of fan) { holo.remove(f.m, f.pct); } fan = []; };
-  const guesses = (key: string) => { const k = c.knowledge; return [...(k.known[key] ?? k.unsure)].sort((a, b) => b[1] - a[1]).slice(0, 3); };
   /** what each input of the net carries: the word in that slot, or nothing */
   const inputs = () => Array.from({ length: N }, (_, i) => { const w = st.state['s' + i] as string; return w && w !== 'none' ? w : null; });
 
@@ -89,12 +96,16 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   const say = (html: string) => { promptEl.innerHTML = html; promptEl.hidden = false; };
 
   let leaving = false;
-  let open = false, busy = false, t = 0, wrongLoads = 0, triedNewest = false;
+  let open = false, busy = false, t = 0;
+  const misses = LD.reach.map(() => 0);   // casts at each reach step that did not move on (hints fade in: ladder data)
   const timers: { at: number; fn: () => void }[] = [];
   const later = (s: number, fn: () => void) => timers.push({ at: t + s, fn });
   const ring = () => Array.from({ length: N }, (_, i) => st.state['s' + i] as string).filter(w => w !== 'none');
   const tmp = new T.Vector3(), tmp2 = new T.Vector3();
   const toWorld = (v: T.Vector3) => holo.localToWorld(v.clone());
+  /** predict, then cast: is the player being asked to call the engine's next word right now? */
+  const predictable = () => Object.keys(st.engine.spec.actions).some(a => a.startsWith('predict.') && st.allowed(a));
+  const guessed = () => { const w = st.state.guess as string; return w && w !== 'none' ? w : null; };
 
   const renderRing = (pop = -1) => {
     const r = ring();
@@ -102,7 +113,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       const w = r[i];
       if (slotWords[i] && slotWords[i]!.userData.word !== w) { holo.remove(slotWords[i]!); slotWords[i] = null; }
       if (w && !slotWords[i]) {
-        const m = glyph(w, { height: .28, color: MADE.has(w) ? HOLO.made : HOLO.found, intensity: 2 }); const mw = (m.geometry as T.PlaneGeometry).parameters.width; if (mw > .49) m.scale.x = .49 / mw; m.userData.sx = m.scale.x; m.position.copy(slotAt(i)).add(new T.Vector3(0, 0, .01)); m.userData.slot = i; holo.add(m); slotWords[i] = m;
+        const m = glyph(w, { height: .28, color: MADE.has(w) ? HOLO.made : HOLO.found, intensity: 2 }); const mw = (m.geometry as T.PlaneGeometry).parameters.width; if (mw > .49) m.scale.x = .49 / mw; m.userData.sx = m.scale.x; m.userData.word = w; m.position.copy(slotAt(i)).add(new T.Vector3(0, 0, .01)); m.userData.slot = i; holo.add(m); slotWords[i] = m;
         if (i === pop) { m.scale.set(.2, .2, 1); fx.burst(toWorld(slotAt(i)), 8, 1, MADE.has(w) ? HOLO.made : HOLO.found); }
       }
       setHolo(frames[i].material as T.Material, { color: w ? HOLO.found : HOLO.dim, intensity: w ? 1.3 : .9 });
@@ -114,22 +125,39 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       <div class="engine-buttons"><button class="holo-cast" data-act="cast" data-action="cast" ${ring().length && !busy ? '' : 'disabled'}>Cast ✦</button>${ring().length ? `<button class="holo-quiet" data-act="clear" ${busy ? 'disabled' : ''} aria-label="Clear the ring">↺ Clear</button>` : ''}<button class="holo-quiet" data-act="close">Step away</button></div>`;
   };
   // while the ring is being edited, the engine's guess for what's in it now, dim, so a word in or
-  // out visibly changes what it would say (run 14: "make the guess change when the ring changes")
-  const preview = () => { if (!open || busy) return; const key = ring().join(' '); if (!key) { clearFan(); net.rest(); return; } showFan(key, null); net.preview(inputs(), guesses(key).map(g => g[1])); };
+  // out visibly changes what it would say (run 14: "make the guess change when the ring changes").
+  // Before the cast that ends with "toward" its guesses show without their chances: call one, or cast.
+  const preview = () => {
+    if (!open || busy) return; const words = ring(); if (!words.length) { clearFan(); net.rest(); return; }
+    const ask = predictable() || !!guessed();
+    showFan(words, null, ask); net.preview(inputs(), eng.fan(words).map(g => g[1]));
+    if (ask) say(guessed() ? L.predicted.replace('{word}', guessed()!) : L.predict);
+  };
   const refresh = (pop = -1) => { renderRing(pop); renderTray(); preview(); };
 
   const load = (w: string) => { if (busy) return; const r = st.act('load.' + w); if (!r.ok) { sfx.boing(); g.toast('The ring is full. Tap a word in it to take it out.', 1500); return; } sfx.place(); refresh(ring().length - 1); };
   const unload = (i: number) => { if (busy) return; const r = st.act('unload.' + i); if (r.ok) { sfx.tap(); fx.burst(toWorld(slotAt(i)), 6, .8); refresh(); } };
+  const predict = (w: string) => {
+    if (busy || !st.allowed('predict.' + w)) return false;
+    const r = st.act('predict.' + w); if (!r.ok) return false;
+    sfx.tap(); const f = fan.find(x => x.word === w); if (f) fx.burst(toWorld(f.at), 12, 1.2, HOLO.made);
+    preview(); return true;
+  };
 
   // ── casting: read → guess → speak → the machine reacts ──
   const cast = () => {
     if (busy || !open) return;
     const words = ring(); if (!words.length) { say(L.empty); sfx.boing(); return; }
+    const call = guessed();
+    g.dropReacts();   // a new attempt: what Zip said about the last scene no longer applies
     const res = st.act('cast'); if (!res.ok) return;
     if (res.events.includes('nothing-loaded')) { say(L.empty); return; }
+    const said = eng.says(words), heard = eng.cast(words);
+    const ruled = res.events.find(e => e.startsWith('outcome:'))?.slice(8);
+    last = { ring: words, said, outcome: heard.outcome };
+    if (ruled !== heard.outcome) console.error(`[engine] the rules say "${ruled}", the engine "${heard.outcome}" for "${words.join(' ')}"`);
     busy = true; renderTray(); say(L.reading); promptEl.classList.add('quiet');
-    const said = res.events.find(e => e.startsWith('engine-says:'))!.slice(12);
-    think(words, said, () => react(res.events, said));
+    think(words, said, () => react(res.events, said, words, call));
   };
   /** the reading animation, the guess fan, and the spoken word flying to the machine */
   const think = (words: string[], said: string, then: () => void) => {
@@ -137,18 +165,20 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     // streams meet in the guesses; a different ring lights a different pattern
     clearFan();
     words.forEach((_, i) => later(i * .05, () => { sfx.tick(); const sw = slotWords[i]; if (sw) sw.scale.set((sw.userData.sx ?? 1) * 1.18, 1.18, 1); }));
-    const gs = guesses(words.join(' ')), up = net.fire(inputs(), gs.map(g => g[1]), gs.findIndex(g => g[0] === said), .26);
+    const gs = eng.fan(words), up = net.fire(inputs(), gs.map(g => g[1]), gs.findIndex(g => g[0] === said), .26);
     sfx.hum(1.2);
-    later(up, () => showFan(words.join(' '), said));
+    later(up, () => showFan(words, said));
     later(up + .9, () => speak(said, then));
   };
-  const showFan = (key: string, said: string | null) => {
+  const showFan = (words: string[], said: string | null, ask = false) => {
     clearFan(); const dim = said === null;   // a preview: what it would say, before casting
-    const gs = guesses(key);
-    gs.forEach(([w, p], i) => {
-      const top = dim ? false : w === said, at = FAN[i].clone();
-      const m = glyph(w === '.' ? 'END' : dim && i === 0 ? w + '?' : w, { height: .16 + .2 * p, color: top ? HOLO.made : HOLO.found, intensity: (.6 + 2.2 * p) * (dim ? .6 : 1) }); m.position.copy(at); holo.add(m);
-      const pct = glyph(`${Math.round(p * 100)}%`, { height: .11, color: top ? HOLO.made : HOLO.found, intensity: 1.2 }); pct.position.copy(at).add(new T.Vector3(0, -.2 - .08 * p, 0)); holo.add(pct);
+    const pick = guessed();
+    eng.fan(words).forEach(([w, p], i) => {
+      const top = dim ? ask && w === pick : w === said, at = FAN[i].clone();
+      // asked to call it: every guess the same size, no chances shown (the cast shows them)
+      const h = ask ? .22 : .16 + .2 * p;
+      const m = glyph(w === '.' ? 'END' : dim && !ask && i === 0 ? w + '?' : ask ? w + '?' : w, { height: h, color: top ? HOLO.made : HOLO.found, intensity: ask ? (top ? 2.4 : 1.6) : (.6 + 2.2 * p) * (dim ? .6 : 1) }); m.position.copy(at); m.userData.guess = w; holo.add(m);
+      const pct = glyph(ask ? '' : `${Math.round(p * 100)}%`, { height: .11, color: top ? HOLO.made : HOLO.found, intensity: 1.2 }); pct.position.copy(at).add(new T.Vector3(0, -.2 - .08 * p, 0)); pct.visible = !ask; holo.add(pct);
       m.scale.setScalar(.1); fan.push({ m, pct, w: p, word: w, at });
     });
     if (!dim) sfx.speak(2);
@@ -161,37 +191,49 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     clearFan(); net.rest(); sfx.speak(4); sfx.whoosh();
     flyer = { m, from: m.position.clone(), to: o.target, t: 0, dur: .8, arc: 1.2, done: () => { world.remove(m); fx.burst(o.target(), 14, 2, HOLO.made); then(); } };
   };
-  const back = (html: string, wait = 2.8) => { say(html); promptEl.classList.remove('quiet'); later(wait, () => { busy = false; if (leaving) { leaving = false; close(true); return; } renderTray(); preview(); }); };
-  const react = (events: string[], said: string) => {
-    if (events.includes('skiff-hears:sink')) { o.hear('sink'); wrongLoads++; back(L.sink, 3.2); o.onThought?.('engine-sink'); return; }
-    if (events.includes('loop-breaks')) { o.hear('lift'); breakLoop(); return; }
-    if (events.includes('loop-repaired')) { o.hear('lift'); repairLoop(); return; }
+  // commit, then witness: the hologram folds into Zip's chest while the skiff plays its scene
+  let witness = 0, witnessK = 0;
+  const watch = (kind: Hear, then: () => void) => { const secs = o.hear(kind); witness = secs; promptEl.hidden = true; later(secs, then); };
+  const back = (html: string, wait = 1.2) => { say(html); promptEl.classList.remove('quiet'); later(wait, () => { busy = false; if (leaving) { leaving = false; close(true); return; } renderTray(); preview(); }); };
+  const heardLine = (words: string[], said: string, line = L.heard) => line.replace('{heard}', [...words, said === LD.engine.unsure ? '…' + said : said].join(' ').replace(/ \.$/, '.').replace(/ (…um)$/, '$1'));
+  const react = (events: string[], said: string, words: string[], call: string | null) => {
+    const outcome = events.find(e => e.startsWith('outcome:'))?.slice(8) ?? 'nothing', scene = (LD.outcomes[outcome]?.scene ?? 'wobble') as Hear;
+    if (call) o.onThought?.(call === said ? 'predict-right' : 'predict-wrong');
+    if (events.includes('loop-breaks')) { watch('strain', () => breakLoop()); return; }
+    if (events.includes('loop-repaired')) { o.hear('strain'); repairLoop(); return; }
     const kind = events.find(e => e.startsWith('decide:'))?.split(':')[3];
-    if (kind === 'original-only') { o.hear('stall'); back(L.again, 3); return; }
-    if (kind === 'newest-only') { triedNewest = true; o.hear('petals'); back(L.petals, 3); return; }
-    if (kind === 'partial') { o.hear('wobble'); back(L.partial, 2.6); return; }
-    o.hear('wobble'); wrongLoads++; back(wrongLoads >= 2 ? `${L.um} ${L.umHint}` : L.um, 3);
-    void said;
+    const step = st.state.reach as number, reached = events.find(e => e.startsWith('reach:'))?.slice(6);
+    // Zip notices once the scene shows it (said at the cast, "It's up" came while the hologram still hid the skiff)
+    later(1.3, () => o.onThought?.('outcome:' + outcome));
+    watch(scene, () => {
+      if (reached) o.onReach?.(reached);
+      if (kind === 'original-only') { back(L.again); return; }
+      if (kind === 'newest-only') { back(L.newest); return; }
+      if (kind === 'partial') { back(heardLine(words, said, L.partial)); return; }
+      // building the command: what the skiff heard, and a hint once a step has been missed often enough
+      if (!reached && st.state.phase === 'load') misses[step]++;
+      const hint = (LD.reach[step]?.hints ?? []).filter(h => misses[step] >= h.after).pop();
+      back(heardLine(words, said) + (hint ? `<br>${hint.line}` : ''));
+    });
   };
   const breakLoop = () => {
     // the new word tries to flow back into the ring, but the Warden's bolt cracked the loop
     const curve = buildLoop(ring().length, .58); setHolo(loopMat, { color: HOLO.foe, intensity: 2.2 });
-    const m = glyph('Blossom', { height: .27, color: HOLO.made, intensity: 2.4 }); holo.add(m);
-    let k = 0; const step = () => { k += .05; m.position.copy(curve.getPointAt(Math.min(.58, k))); if (k < .58) later(.03, step); else { sfx.zap(); sfx.glitch(); fx.burst(toWorld(m.position), 22, 2.2, HOLO.foe); holo.remove(m); o.carry('Blossom'); o.onThought?.('loop-broken'); back(L.loopBroken, .4); } };
+    const m = glyph(LD.made, { height: .27, color: HOLO.made, intensity: 2.4 }); holo.add(m);
+    let k = 0; const step = () => { k += .05; m.position.copy(curve.getPointAt(Math.min(.58, k))); if (k < .58) later(.03, step); else { sfx.zap(); sfx.glitch(); fx.burst(toWorld(m.position), 22, 2.2, HOLO.foe); holo.remove(m); o.carry(LD.made); o.onThought?.('loop-broken'); back(L.loopBroken, .4); } };
     later(.5, step);
   };
   const repairLoop = () => {
-    // the road not taken, said once it is behind him (runs 27 and 28 both guessed a ring of only
-    // "Blossom" would still make "Isle"; it makes "petals")
-    if (!triedNewest) o.onThought?.('engine-petals');
+    // the player fed its own word back in: the loop mends, and its END flows round to the ring by itself
+    g.hush();   // what was queued (the Warden's taunt about the crack) is stale now it is mended
     say(L.repaired); sfx.chime(); net.wakeTo(ZIP_AWAKE.loop + (o.bonus?.() ?? 0), 1.2);
     const curve = buildLoop(ring().length, 1); setHolo(loopMat, { color: HOLO.found, intensity: 2 });
     fx.burst(toWorld(curve.getPointAt(.58)), 26, 2.4, HOLO.found);
-    const m = glyph('Isle', { height: .27, color: HOLO.made, intensity: 2.4 }); holo.add(m);
+    const m = glyph('END', { height: .22, color: HOLO.made, intensity: 2.4 }); holo.add(m);
     let k = 0; const step = () => { k += .035; m.position.copy(curve.getPointAt(Math.min(1, k))); if (k < 1) later(.03, step); else {
-      holo.remove(m); st.act('loop-run'); sfx.place(); refresh(N - 1); o.carry('Isle');
-      // the engine runs once more by itself: the sentence is done
-      later(.4, () => { if (L.selfRun) say(L.selfRun); later(1.3, () => think(ring(), '.', finale)); });
+      holo.remove(m); st.act('loop-run'); sfx.place(); fx.burst(toWorld(curve.getPointAt(1)), 12, 1.4, HOLO.made);
+      // the engine reads the whole line once more by itself: nothing left to add
+      later(.4, () => { if (L.selfRun) say(L.selfRun); later(1.3, () => { ring().forEach((_, i) => later(i * .08, () => { const sw = slotWords[i]; if (sw) sw.scale.set((sw.userData.sx ?? 1) * 1.25, 1.25, 1); sfx.tick(); })); later(1, finale); }); });
     } };
     later(.7, step);
   };
@@ -199,19 +241,19 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     say(L.done);
     // the sentence is whole: the net blooms and a little more of the dark web wakes (his voice, coming back)
     net.bloom(); net.wakeTo(ZIP_AWAKE.skiff + (o.bonus?.() ?? 0), 2.6); sfx.chime(); o.onThought?.('engine-wake');
-    const words = ring(); let i = 0;
+    const ws = ring(); let i = 0;
     const next = () => {
-      if (i >= words.length) {
+      if (i >= ws.length) {
         // the payoff: the whole sentence shines over the skiff as it wakes, before any score
-        o.hear('wake'); say(L.launch ?? L.done); promptEl.classList.remove('quiet');
-        const banner = glyph(words.join(' '), { height: .46, color: HOLO.made, intensity: 2.8 }); banner.position.copy(o.target()).add(new T.Vector3(0, 2.1, 0)); tray.hidden = true; banner.lookAt(o.camera.position); world.add(banner);
+        o.hear('wake'); say((L.launch ?? L.done).replace('{sentence}', ws.join(' '))); promptEl.classList.remove('quiet');
+        const banner = glyph(ws.join(' '), { height: .46, color: HOLO.made, intensity: 2.8 }); banner.position.copy(o.target()).add(new T.Vector3(0, 2.1, 0)); tray.hidden = true; banner.lookAt(o.camera.position); world.add(banner);
         fx.burst(o.target(), 40, 3, HOLO.made); holo.visible = false; cone.visible = false;
         shotLook.copy(o.target()).add(new T.Vector3(0, .5, 0)); shotPos.y += .8;   // look up at the skiff
         later(.8, () => fx.burst(o.target(), 30, 2.6, HOLO.found));
         later(3.2, () => { world.remove(banner); close(); o.onComplete(); });
         return;
       }
-      const sw = slotWords[i]!, m = glyph(words[i], { height: .24, color: HOLO.made, intensity: 2.6 }); m.position.copy(toWorld(sw.position)); world.add(m); sw.visible = false; i++;
+      const sw = slotWords[i]!, m = glyph(ws[i], { height: .24, color: HOLO.made, intensity: 2.6 }); m.position.copy(toWorld(sw.position)); world.add(m); sw.visible = false; i++;
       sfx.speak(2); flyer = { m, from: m.position.clone(), to: o.target, t: 0, dur: .5, arc: .6, done: () => { world.remove(m); fx.burst(o.target(), 8, 1.6, HOLO.made); next(); } };
     };
     later(.4, next);
@@ -228,13 +270,18 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   });
   const untap = g.onTap(ray => {
     if (!open) return false;
+    if (o.worldTap?.(ray)) return true;   // a word on the wind, taken while the engine is open
     if (ray.intersectObject(coreHit, false).length) { cast(); return true; }
+    // calling the engine's next word: tap a guess in the fan
+    const gh = ray.intersectObjects(fan.map(f => f.m), false)[0]?.object.userData.guess as string | undefined;
+    if (gh && predict(gh)) return true;
     const hits = ray.intersectObjects(slotWords.filter(Boolean) as T.Mesh[], false); const s = hits[0]?.object.userData.slot;
     if (s !== undefined) { unload(s); return true; }
     return true;   // the engine is open: taps don't walk Zip away
   });
 
-  const shotPos = new T.Vector3(), shotLook = new T.Vector3();
+  const shotPos = new T.Vector3(), shotLook = new T.Vector3(), basePos = new T.Vector3(), baseLook = new T.Vector3(), center0 = new T.Vector3();
+  const outShot = { pos: new T.Vector3(), look: new T.Vector3() };
   let onClose: (() => void) | null = null;
   /** byUser: the player stepped away (the story takes back control) */
   const close = (byUser = false) => {
@@ -242,16 +289,29 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     for (const sw of slotWords) if (sw) sw.visible = true;
     if (byUser) { const f = onClose; onClose = null; f?.(); }
   };
+  const fanScreen = () => fan.map(f => { const p = toWorld(f.at).project(o.camera); return { word: f.word, x: Math.round((p.x + 1) / 2 * innerWidth), y: Math.round((1 - p.y) / 2 * innerHeight) }; });
+  let last: { ring: string[]; said: string; outcome: string } | null = null;
+  (window as unknown as { __vlEngine?: unknown }).__vlEngine = { get fan() { return fanScreen(); }, get predicting() { return open && !busy && predictable(); }, get witnessing() { return witness > 0; }, get last() { return last; }, get busy() { return busy; } };
   return {
     get active() { return open; },
-    get shot() { return open ? { pos: shotPos, look: shotLook } : null; },
+    get shot() {
+      if (!open) return null;
+      // witnessing: the camera rises a little and watches the skiff
+      const k = T.MathUtils.smootherstep(witnessK, 0, 1);
+      outShot.pos.copy(shotPos).setY(shotPos.y + .6 * k);
+      outShot.look.lerpVectors(shotLook, tmp2.copy(o.target()).setY(o.target().y - .4), k);
+      return outShot;
+    },
+    /** words were added to what Zip carries (one came on the wind): show them in the tray */
+    refresh() { if (open && !busy) refresh(); else if (open) renderTray(); },
     /** open in front of Zip; the camera frames Zip from behind with the hologram and the machine beyond */
     open(center: T.Vector3, closed?: () => void) {
       onClose = closed ?? null;
-      holo.position.copy(center); holo.visible = cone.visible = true; open = true; busy = false; leaving = false;
+      holo.position.copy(center); center0.copy(center); holo.visible = cone.visible = true; open = true; busy = false; leaving = false;
       const aspect = innerWidth / innerHeight, d = Math.max(4.2, 2.75 / (2 * Math.tan(26 * Math.PI / 180) * aspect));
       // frame the hologram left of centre so the listening machine stays in view on the right
       shotPos.set(center.x - .2, center.y - .45, center.z + d); shotLook.set(center.x + .1, center.y + .1, center.z - 1);
+      basePos.copy(shotPos); baseLook.copy(shotLook);
       holo.rotation.y = 0;
       o.host.classList.add('puzzle-mode', 'engine-mode'); tray.hidden = false;
       if (st.state.phase === 'loop') say(L.loopBroken); else say(L.open);
@@ -274,19 +334,25 @@ export function buildEngine(scene: T.Scene, o: Opts) {
         if (flyer.t >= 1) { const d = flyer.done; flyer = null; d(); }
       }
       if (!open) return;
-      holo.scale.setScalar(Math.min(1, holo.scale.x + dt * 3.5));
+      // witnessing: fold toward Zip's chest (and back when the scene is over)
+      witness = Math.max(0, witness - dt);
+      witnessK = T.MathUtils.clamp(witnessK + (witness > .35 ? dt * 2.4 : -dt * 2.4), 0, 1);
+      const fold = T.MathUtils.smootherstep(witnessK, 0, 1), z = o.zip();
+      holo.position.lerpVectors(center0, tmp.set(z.x, z.y + 1.1, z.z), fold * .9);
+      const want = Math.max(.04, 1 - fold * .96);
+      holo.scale.setScalar(holo.scale.x < want ? Math.min(want, holo.scale.x + dt * 3.5) : want);
       halo.rotation.z = t * .15; halo2.rotation.z = -t * .1;
       for (const sw of slotWords) if (sw) { sw.scale.lerp(tmp.set(sw.userData.sx ?? 1, 1, 1), Math.min(1, dt * 8)); }
       for (const f of fan) f.m.scale.lerp(tmp.setScalar(1), Math.min(1, dt * 9));
       // the projection cone from Zip's chest to the bottom of the ring
-      const z = o.zip(); tmp.copy(z).setY(z.y + 1.0); tmp2.copy(holo.position).setY(holo.position.y - .45);
-      cone.position.copy(tmp); const dir = tmp2.clone().sub(tmp), len = dir.length();
+      tmp.copy(z).setY(z.y + 1.0); tmp2.copy(holo.position).setY(holo.position.y - .45 * holo.scale.x);
+      cone.visible = holo.scale.x > .2;
+      cone.position.copy(tmp); const dir = tmp2.clone().sub(tmp), len = Math.max(.01, dir.length());
       cone.scale.set(1.25 * holo.scale.x, len, .5 * holo.scale.x); cone.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
     },
     dispose() { untap(); },
   };
 }
-const MADE = new Set(['Blossom', 'Isle']);
 const SP = .53, slotAtN = (N: number, i: number) => new T.Vector3((i - (N - 1) / 2) * SP, -.07 * (i - (N - 1) / 2) ** 2, -.08 * (i - (N - 1) / 2) ** 2);
 const FAN = [new T.Vector3(0, 1.52, 0), new T.Vector3(-.78, 1.36, 0), new T.Vector3(.78, 1.36, 0)];
 /** Zip's speech engine as a neural net: the ring is its input, the guess fan its output, and behind

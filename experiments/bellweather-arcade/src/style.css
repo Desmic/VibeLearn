@@ -175,7 +175,7 @@
 @keyframes vl-loom-fill{0%{background:transparent;box-shadow:0 0 0 #ffd36b00}60%{box-shadow:0 0 14px #ffd36bcc}100%{background:#f4ead2;box-shadow:0 0 0 #ffd36b00}}
 @media (prefers-reduced-motion:reduce){.loom-pieces.weaving .loom-piece,.loom-rail .loom-slot.full{animation:none}}
 /* in a puzzle the prompt sits at the bottom; keep the action button clear above it (found by the AI play-tester) */
-.puzzle-mode .context-act{bottom:152px;right:50%;transform:translateX(50%)}
+/* (the one-button action rides the thing it acts on, kit/overlay.ts, in puzzles too: a fixed bottom here stretched it over the screen) */
 /* Echo & Engine: the hologram engine's tray and prompt (holographic, phone-first) */
 .engine-tray{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(94vw,460px);padding:10px 12px 12px;border-radius:20px;background:linear-gradient(180deg,#0b2a3acc,#071a28ee);border:1.5px solid #6fe0c988;box-shadow:0 0 24px #6fe0c933,inset 0 0 18px #6fe0c91a;z-index:6;animation:vl-pop .25s ease-out}
 .engine-tray[hidden],.engine-prompt[hidden]{display:none}

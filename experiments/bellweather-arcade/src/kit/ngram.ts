@@ -26,9 +26,15 @@ export function clauses(text: string): string[][] {
     .split(/[.,!?;:—–]+/).map(c => c.split(/\s+/).map(w => w.replace(/^[’-]+|[’-]+$/g, '')).filter(Boolean)).filter(c => c.length);
 }
 
-export function createNgram(n = 2) {
+/** `end`: a token read after the last word of every sentence (not after a comma), so the engine
+ *  learns where a sentence stops and can say "the end" like any other word (a machine obeys a
+ *  finished command: kit/ladder.ts) */
+export function createNgram(n = 2, opts: { end?: string } = {}) {
   // context (the last n-1 words, space-joined; shorter ones too, for falling back) -> next word -> count
   const table = new Map<string, Map<string, number>>();
+  const sentences = (text: string) => opts.end
+    ? (text.match(/[^.!?]+[.!?]*[”"’)]*/g) ?? []).flatMap(s => { const cs = clauses(s); if (cs.length) cs[cs.length - 1].push(opts.end!); return cs; })
+    : clauses(text);
   let order = 0;
   const first = new Map<string, number>();   // when a pair was first read: ties go to the older one
   const add = (ctx: string, next: string, k: number) => {
@@ -41,7 +47,7 @@ export function createNgram(n = 2) {
     /** read a text (weight: as if read that many times). Returns the pairs it learned, most first. */
     read(text: string, weight = 1): { pair: [string, string]; count: number }[] {
       const learned = new Map<string, number>();
-      for (const c of clauses(text)) for (let i = 1; i < c.length; i++) {
+      for (const c of sentences(text)) for (let i = 1; i < c.length; i++) {
         for (let back = 1; back < n && back <= i; back++) add(c.slice(i - back, i).join(' '), c[i], weight);
         const k = c[i - 1] + ' ' + c[i]; learned.set(k, (learned.get(k) ?? 0) + weight);
       }

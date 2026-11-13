@@ -111,7 +111,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   // a thought that waited too long (a card, the engine, a flight) has lost its moment: Zip's
   // "Words have a taste" belongs to the first word, not to landing on the next island
   const THOUGHT_STALE = 40, REACT_LIFT = 96; let thoughtClock = 0, offerGone = 99;
-  const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean; react?: boolean }[] = [], thoughtSeen = new Set<string>(); let thoughtsHeld = false, thoughtEngine = false, thoughtReact = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thinker: (() => T.Vector3) | null = null;
+  const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean; react?: boolean }[] = [], thoughtSeen = new Set<string>(); let thoughtsHeld = false, thoughtEngine = false, thoughtReact = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thoughtShown = 0, thinker: (() => T.Vector3) | null = null;
   // toasts and star results
   const toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.hidden = true; host.appendChild(toastEl);
   let toastTimer = 0;
@@ -266,9 +266,12 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       const engine = host.matches('.engine-mode'), add = (Array.isArray(text) ? text : [text]).map(x => ({ text: x, who, at: thoughtClock, engine, react: !!opts.react }));
       if (!opts.react) { thoughts.push(...add); return; }
       const lead = thoughts.findIndex(x => !x.react); thoughts.splice(lead < 0 ? thoughts.length : lead, 0, ...add);
-      if (thoughtT > 0 && !thoughtReact) { thoughts.splice(thoughts.indexOf(add[add.length - 1]) + 1, 0, { text: thought.textContent ?? '', who: thoughtWho, at: thoughtClock, engine: thoughtEngine }); thoughtT = 0; thought.hidden = true; }
+      if (thoughtT > 0 && !thoughtReact && thoughtShown < 1.5) { thoughts.splice(thoughts.indexOf(add[add.length - 1]) + 1, 0, { text: thought.textContent ?? '', who: thoughtWho, at: thoughtClock, engine: thoughtEngine }); thoughtT = 0; thought.hidden = true; }
+      else if (thoughtT > 0 && !thoughtReact) { thoughtT = 0; thought.hidden = true; }   // read long enough: it gives way, not put back (it came back minutes later, stale)
       thoughtGap = 0;
     },
+    /** a new attempt: reactions to the last one that are still queued or showing are dropped (they described another scene) */
+    dropReacts() { for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].react) thoughts.splice(i, 1); if (thoughtT > 0 && thoughtReact) { thoughtT = 0; thought.hidden = true; } },
     thinkOnce(id: string, text: string | string[], who: 'zip' | 'warden' = 'zip', opts: { react?: boolean } = {}) { if (thoughtSeen.has(id)) return false; thoughtSeen.add(id); api.think(text, who, opts); return true; },
     get thinking() { return thoughtT > 0 || thoughts.length > 0; },
     /** drop queued thoughts and hide the current one (a cutscene starts); `skip` ids will never play */
@@ -389,8 +392,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       // (a thought kept waiting more than 8 s is dropped: "Let's collect some" after all three were collected is stale)
       if (offerGone < 1 && !inEngine) for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].who === 'zip' && thoughtClock - thoughts[i].at > 8) thoughts.splice(i, 1);
       const offerHold = offerGone < 1 && !inEngine, zipHeld = (who: 'zip' | 'warden' | undefined, react = false) => offerHold && who === 'zip' && !react;
-      if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld && !zipHeld(thoughtWho, thoughtReact)) thoughtT -= dt; if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
-      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !zipHeld(thoughts[ti]?.who, thoughts[ti]?.react) && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thoughtReact = !!s.react; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; thoughtT = 2.4 + s.text.length * .05; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else sfx.hmm(); } }
+      if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld && !zipHeld(thoughtWho, thoughtReact)) { thoughtT -= dt; thoughtShown += dt; } if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
+      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !zipHeld(thoughts[ti]?.who, thoughts[ti]?.react) && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thoughtReact = !!s.react; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; thoughtT = 2.4 + s.text.length * .05; thoughtShown = 0; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else sfx.hmm(); } }
       if (thoughtT > 0 && thinker) {
         const hide = cardOpen || thoughtsHeld || zipHeld(thoughtWho, thoughtReact); if (thought.hidden !== hide) thought.hidden = hide;
         // Zip thinks over his head (and from the screen edge when off screen); the Warden is a voice at the top
@@ -402,6 +405,12 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
           // measured where it lands, so its offset parent does not matter
           const note = document.querySelector<HTMLElement>('.engine-prompt:not([hidden])');
           if (note) { const gap = note.getBoundingClientRect().bottom + 14 - thought.getBoundingClientRect().top; if (gap > 0) { y += gap; thought.style.transform = `translate(${host.clientWidth / 2}px, ${y}px) translate(-50%, -100%)`; } }
+        }
+        // with his engine open, over his head sat on the ring's words (Task D frames, phone): his thoughts sit just above the tray
+        else if (inEngine && document.querySelector('.engine-tray:not([hidden])')) {
+          overlay.unpin('thought');
+          const tr = document.querySelector<HTMLElement>('.engine-tray')!.getBoundingClientRect(), hr = host.getBoundingClientRect();
+          thought.style.transform = `translate(${host.clientWidth / 2}px, ${tr.top - hr.top - 12}px) translate(-50%, -100%)`;
         }
         // (a reaction shown beside the offer rides higher, clear of the button and the words at his side)
         else overlay.pin('thought', thought, () => thinker ? head(thinker(), zipHead, 1.9) : null, { rank: 8, edge: true, keep: true, lift: thoughtReact && !act.hidden ? REACT_LIFT : 18 });

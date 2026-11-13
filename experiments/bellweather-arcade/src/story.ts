@@ -42,7 +42,8 @@ import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
 import { PROLOGUE } from './worlds/first-words-prologue';
 import { SPIRE } from './worlds/first-words-spire';
-import { ECHO_SOURCES, ECHO_NEEDED, ECHO_SKIFF_RULES, ECHO_SKIFF_STATION, type EchoContent } from './worlds/first-words-echo';
+import { ECHO_SOURCES, ECHO_NEEDED, ECHO_SKIFF_RULES, ECHO_SKIFF_STATION, ECHO_REACT, type EchoContent } from './worlds/first-words-echo';
+import { ladderEngine } from './kit/ladder';
 
 // Level 1 story controller. One goal at a time, always with a beacon; the
 // player acts through one context button. What the story says (lines,
@@ -101,7 +102,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   world.show('next', false); world.show('route', false); world.show('next2', false);
   // the Warden's engine on the horizon, where the ship took Mira: a net like Zip's, but vast, its
   // activations climbing it day and night. Seen from the town from the start; nearer each isle.
-  const FLIGHT_THOUGHTS = ['seatbelt', 'ring-1', 'ring-veteran', 'ring-miss', 'ring-reply', 'rude', 'warden-flight', 'spire-first', 'voice-is-engine'];
+  const FLIGHT_THOUGHTS = ['seatbelt', 'ring-1', 'ring-veteran', 'ring-miss', 'ring-reply', 'rude', 'warden-flight', 'spire-first', 'engine-why', 'voice-is-engine'];
   const dn = o.density ?? .8, spire = buildFarNet(scene, { ...SPIRE, layers: dn >= 1 ? 24 : dn >= .8 ? 20 : 14, perLayer: dn >= 1 ? 120 : dn >= .8 ? 84 : 48 });
   (window as unknown as { __vlSpire?: typeof spire }).__vlSpire = spire;
   let spireAt = 0;   // it thinks, now and then: a wave of light from the foot to the crown
@@ -220,13 +221,18 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (left.length) goal(S.labels.gather.replace('{n}', String(total - left.length)).replace('{total}', String(total)), echo.nearest(o.zip(), left, true));   // no marker on a word already at his side
     else goal(S.labels.wakeSkiff, PILOT_STONE);
   };
+  // while his engine is open, a word that comes on the wind rests beside it, low on the right, in sight: placed from the
+  // camera (a fixed spot by the pilot stone fell off the right edge of a phone)
+  const restV = new T.Vector3(), REST_NDC = new T.Vector3(.42, -.24, .5);
+  const restAt = () => { const c = o.camera.position; return restV.copy(REST_NDC).unproject(o.camera).sub(c).normalize().multiplyScalar(5.2).add(c); };
   const echo = buildEcho(scene, {
     guide: g, camera: o.camera, zip: o.zip, sources: ECHO_SOURCES, follow: { skiff: () => skiff.at() },
+    restAt: () => engine?.active ? restAt() : null,
     absorb: w => { const ok = echoSt.act('absorb.' + w).ok; if (ok) { wordTaken(); gatherGoal(); } return ok; },   // the count moves at the tap (run 34: "rise" taken, still "1 of 3")
     onAbsorbed: w => {
-      wordIn(); story.thinkOnce('echo-first');
-      if (!ECHO_NEEDED.includes(w)) story.thinkOnce('echo-decoy');   // at once: a reaction (run 35: it came ~6 steps late)
-      else if (!needed().length) later(1, () => story.thinkOnce('echo-ready'));
+      wordIn(); story.thinkOnce('echo-first'); engine?.refresh();
+      if ((echoSt.spec.content as unknown as EchoContent).ladder.grammar.fails[w.toLowerCase()]) story.thinkOnce('echo-decoy');   // at once: a reaction (run 35: it came ~6 steps late)
+      else if (ECHO_NEEDED.includes(w) && !needed().length) later(1, () => story.thinkOnce('echo-ready'));
       gatherGoal();
     },
   });
@@ -256,8 +262,13 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const engine = buildEngine(scene, {
     guide: g, host: o.host, camera: o.camera, station: echoSt, zip: o.zip,
     carried: () => echo.carried, carry: w => echo.carry(w), target: () => skiff.at(), hear: k => skiff.hear(k),
-    onThought: id => story.thinkOnce(id), bonus,
-    onComplete: () => { echo.showOrbit(true); later(.3, () => echoSt.finish(() => story.dialogue('awake-echo', { board: () => { fly(); later(1.5, () => story.thinkOnce('voice-is-engine')); later(13, () => { spire.surge(); story.thinkOnce('spire-first'); }); } }))); },
+    // Zip notices what the skiff did (never the fix): outcome classes map to his thoughts (station data)
+    onThought: id => { const th = id.startsWith('outcome:') ? ECHO_REACT[id.slice(8)] : id; if (th) story.thinkOnce(th); }, bonus,
+    // the next words come into reach (ladder data): they lift off whoever said them and come on the wind
+    onReach: step => { for (const w of (echoSt.spec.content as unknown as EchoContent).ladder.reach.find(r => r.name === step)?.words ?? []) echo.release(w); },
+    worldTap: ray => echo.tap(ray),
+    // boarding: the short why, after the solve and never before (the road below shows the guess it beat), then his voice
+    onComplete: () => { echo.showOrbit(true); later(.3, () => echoSt.finish(() => story.dialogue('awake-echo', { board: () => { fly(); later(1.5, () => { story.thinkOnce('engine-why'); story.thinkOnce('voice-is-engine'); }); later(13, () => { spire.surge(); story.thinkOnce('spire-first'); }); } }))); },
   });
   const openEngine = () => {
     action(null); enter('puzzle'); o.teleport(PILOT_STONE.x, PILOT_STONE.z + 1.2, 0); echo.showOrbit(false);
@@ -611,7 +622,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
     const cast = Array.from({ length: 8 }, (_, i) => echoSt.state['s' + i]).filter((w): w is string => typeof w === 'string' && !!w && w !== 'none');
     const said = cast.length >= 3 ? cast : ec.target.split(' ');
     // what else it could have said at each word, from what the engine knows (the chance it gave each)
-    const others = [...said, '.'].map((_, i) => { const k = ec.knowledge.known[said.slice(0, i).join(' ')]; return k ? [...k].sort((a, b) => b[1] - a[1]).slice(1, 3) as [string, number][] : []; });
+    const eng = ladderEngine(ec.ladder);
+    const others = [...said, '.'].map((w, i) => eng.fan(said.slice(0, i)).filter(g => g[0] !== (w === '·' ? '.' : w)).slice(0, 2));
     flight.start(boat, isle.landing, r => {
       // what was said about the flight stays in the flight (run 29: "Flying through rings…" and "Missed one" played after landing)
       g.hush(FLIGHT_THOUGHTS);
@@ -853,7 +865,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** the time of day (sky-mood): how brightly the Warden's engine glows against it */
     mood(glow: number, haze: number, hazeColor: T.Color) { spire.mood(glow, haze, hazeColor); },
     debugTap: (w: string) => skiff.debugTap(w), debugFeed: () => skiff.debugFeed(),
-    get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
+    get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, wordOffer: echo.offerAt(), engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
     /** what the camera should keep clear sight of (foliage on the way steps aside); null = Zip */
     get focus(): T.Vector3 | null { return cut >= 0 ? focusPt.copy(miraAt).lerp(ship.position, .5) : engine.active ? focusPt.set(PILOT_STONE.x - .4, 2.6, PILOT_STONE.z) : null; },
     get frozen() { return hangT >= 0 || catchT >= 0 || g.cardOpen || ending >= 0 || cut >= 0 || opening >= 0 || skiff.active || isle.busy || loom.active || chime.active || engine.active || voiceMoment.active; },
@@ -1151,6 +1163,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
         } else g.prompt('absorb', null);
       }
       else if (beat === 'skiff' && near(PILOT_STONE, SKIFF_ST.place.r)) action(SKIFF_ST.action, speakSkiff, over(PILOT_STONE, .5));
+      // the engine is open and a word has come on the wind: it is the one thing on offer (the button, or tap the word)
+      else if (beat === 'puzzle' && ECHO && engine.active) { const a = echo.action(z); if (a) action(a.label, a.use, a.at, a.action); else action(null); }
       else action(null);
     },
   };

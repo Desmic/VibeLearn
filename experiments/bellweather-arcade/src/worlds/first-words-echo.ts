@@ -1,12 +1,21 @@
-import type { Expr, GameRulesSpec } from '../kit/game-rules';
+import { GameRulesEngine } from '../kit/game-rules';
 import type { StationSpec } from '../kit/station';
+import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, type LadderSpec } from '../kit/ladder';
 
-// Level 1's skiff scene with the Echo & Engine mechanics (docs/GAME-REDESIGN-ECHO.md).
-// Zip absorbs words from the world, loads them into his holographic speech
-// engine and casts. The skiff obeys every word it hears. The assessed moment:
-// the loop is broken after the first word, and the player chooses what the
-// engine reads next (outcome `sequence`, decision `next-input`).
-// All data: word sources, rules, station, what the engine knows.
+// Level 1's skiff scene with the Echo & Engine mechanics (docs/GAME-REDESIGN-ECHO.md), on the
+// next-word engine and the ladder (design 13 Nov, "Progression: from trivial to engaging").
+// Zip absorbs words from the world, loads them into his holographic speech engine and casts.
+// The skiff hears the ring and the one word his engine adds (its loop is cracked: one word per
+// cast), and does what it heard. What it does comes from the engine's table and one grammar
+// (kit/ladder.ts), never from a line per ring:
+//   rung 2, the obvious try: "Skiff rise" rises and hangs (nothing strong after "rise": "um").
+//           Only then does "toward" come, on the wind across the court.
+//   rung 3, the twist: left to finish after "toward", the engine's favourite is "Bellweather"
+//           (it has read the town's sayings): the skiff heads home, where it already is. The
+//           player may call the word first. Then "Blossom" comes (Mira's festival ribbon), and
+//           "Skiff rise toward Blossom" makes it say "Isle", strongly. Its own word can't get back
+//           in: the cracked loop (the assessed moment, decision `next-input`) is as before.
+// All data: word sources, what the engine has read, the grammar, the reach steps, the rules.
 
 export interface WordSource {
   id: string; word: string; line: string; kind: 'npc' | 'sign' | 'object';
@@ -16,89 +25,83 @@ export interface WordSource {
   /** words on the wind (docs/WORD-ROAD-DESIGN-20261110.md): when Zip comes near, the word lifts off its speaker
    *  and drifts to circle him, so a stop's words come to him instead of being hunted round the square */
   drift?: boolean;
+  /** not in reach until the station's reach step this high (the ladder: the fix is never in reach before the try) */
+  step?: number;
 }
+
+/** what the skiff's engine has read: the harbour log, and what Bellweather says at the outlook.
+ *  Most of the town's sentences that go "toward" somewhere go toward Bellweather. */
+const CORPUS = [
+  // the harbour log
+  'Skiff rise slowly.', 'Skiff rise and wait.', 'Skiff rise toward Bellweather.',
+  'The skiff sleeps at the outlook.', 'A skiff needs a lantern.',
+  // the town
+  'Kites rise toward Bellweather.', 'Songs rise toward Bellweather.', 'Lanterns rise toward the moon.',
+  'All roads lead toward Bellweather.', 'Every bell rings toward Bellweather.', 'Come home toward Bellweather.',
+  'Petals rise toward Blossom Isle.', 'The wind blows toward Blossom Isle today.',
+  'Sail toward Blossom Isle.', 'Fly toward Blossom Isle.', 'Wander toward Blossom trees.', 'Welcome to Blossom Isle.',
+  'Boats sink in a crosswind.',
+];
+
+export const ECHO_LADDER: LadderSpec = {
+  schema: 'vibelearn.ladder.v1',
+  slots: 5,
+  engine: { n: 3, sure: .5, top: 3, corpus: CORPUS, end: '.', unsure: 'um' },
+  grammar: {
+    subject: 'skiff', moves: ['rise'], fails: { sink: 'sinks' }, toward: 'toward',
+    places: [{ words: ['bellweather'], name: 'Bellweather' }, { words: ['blossom', 'isle'], goal: true, name: 'Blossom Isle' }, { words: ['the', 'moon'], name: 'the moon' }],
+  },
+  display: { skiff: 'Skiff', bellweather: 'Bellweather', blossom: 'Blossom', isle: 'Isle' },
+  // rung 1 (touch) is the errand ("lantern"); rung 4 (combine) is the Gate; rung 5 (master) the stars
+  reach: [
+    { rung: 2, name: 'obvious-try', words: ['Skiff', 'rise', 'sink'], obvious: ['Skiff', 'rise'],
+      hints: [{ after: 2, line: 'Try: the skiff\'s <b>name</b>, then what it should <b>do</b>.' }] },
+    { rung: 3, name: 'toward', after: 'rises-and-hangs', words: ['toward'], predict: 'toward',
+      hints: [{ after: 2, line: 'Put <b>“toward”</b> last, and let the engine finish.' }] },
+    { rung: 3, name: 'blossom', after: 'wrong-way', words: ['Blossom'],
+      hints: [{ after: 2, line: 'Start the place yourself. The engine can finish it.' }] },
+  ],
+  made: 'Isle',
+  outcomes: {
+    nothing: { scene: 'wobble' }, sinks: { scene: 'sink' }, 'rises-and-hangs': { scene: 'hang' },
+    'wrong-way': { scene: 'home' }, unfinished: { scene: 'strain' }, awake: { scene: 'wake', success: true },
+  },
+};
+
 export const ECHO_SOURCES: WordSource[] = [
   { id: 'plaque', word: 'Skiff', line: 'A brass plaque on the hull: “SKIFF”.', kind: 'object', at: [2.6, -15.2], y: 4.5, reach: 5.4, on: 'skiff' },
   // out from behind the big tree (25 Oct): once the town's pockets were sealed it could only be taken by
   // aiming past the decoy, "sink", which was nearer from every spot a player could stand on
   { id: 'kites', word: 'rise', line: '“Look at those kites rise over the falls!”', kind: 'npc', at: [-5.6, -7.0], y: 2.75, reach: 2.8, drift: true },
-  { id: 'wind', word: 'toward', line: '“The wind blows toward Blossom Isle today.”', kind: 'npc', at: [7.3, -7.0], y: 2.45, reach: 2.8, drift: true },
   { id: 'crosswind', word: 'sink', line: '“Careful. Boats sink in a crosswind.”', kind: 'npc', at: [-4.3, -11.0], y: 2.2, reach: 2.8, drift: true },
+  // rung 3: on the wind across the court, only after the skiff has risen and hung
+  { id: 'wind', word: 'toward', line: '“The wind blows toward Blossom Isle today.”', kind: 'npc', at: [7.3, -7.0], y: 2.45, reach: 2.8, drift: true, step: 1 },
+  // ...and after it has headed home: the ribbon on Mira's hat, left where she was taken
+  { id: 'hat', word: 'Blossom', line: 'A ribbon on Mira\'s hat: “Blossom Isle Spring Festival”.', kind: 'object', at: [6.0, -10.7], y: 1.0, reach: 2.8, drift: true, step: 2 },
 ];
-/** the words the skiff's command needs (the others are decoys) */
-export const ECHO_NEEDED = ['Skiff', 'rise', 'toward'];
+// each source's step comes from the ladder (a source and its reach step can't disagree)
+for (const s of ECHO_SOURCES) { const i = ECHO_LADDER.reach.findIndex(r => r.words.includes(s.word)); if (i > 0) s.step = i; }
+/** the words the gather goal counts: the obvious try's (the rest come later, by rung) */
+export const ECHO_NEEDED = ECHO_LADDER.reach[0].obvious!;
 
-const ABSORB = ECHO_SOURCES.map(s => s.word);
-const MADE = ['Blossom', 'Isle'];
-const SLOT_VALUES = ['none', ...ABSORB, ...MADE];
-const SLOTS = 5;
+export const ECHO_SKIFF_RULES = ladderRules(ECHO_LADDER, { id: 'first-words.wake-skiff.echo', version: '2', decisions: { loop: 'next-input', predict: 'predict-next' } });
 
-const f = (field: string): Expr => ({ field });
-const eq = (a: Expr, b: Expr): Expr => ({ op: 'eq', left: a, right: b });
-const ne = (a: Expr, b: Expr): Expr => ({ op: 'ne', left: a, right: b });
-const and = (...args: Expr[]): Expr => ({ op: 'and', args });
-const or = (...args: Expr[]): Expr => ({ op: 'or', args });
-const not = (arg: Expr): Expr => ({ op: 'not', arg });
-const set = (field: string, value: Expr) => ({ op: 'set' as const, field, value });
-const slot = (i: number) => f('s' + i);
-const has = (w: string) => f('has' + w);
-const inRing = (w: string) => or(...Array.from({ length: SLOTS }, (_, i) => eq(slot(i), w)));
-/** the ring holds exactly these words, in order */
-const ringIs = (...ws: string[]) => and(...Array.from({ length: SLOTS }, (_, i) => eq(slot(i), ws[i] ?? 'none')));
-const editing = or(eq(f('phase'), 'load'), eq(f('phase'), 'loop'));
+/** what Zip notices when the skiff does each thing (his thought ids, worlds/first-words-story.ts); never the fix */
+export const ECHO_REACT: Record<string, string> = { 'rises-and-hangs': 'skiff-hangs', 'wrong-way': 'skiff-home', sinks: 'engine-sink' };
 
-export const ECHO_SKIFF_RULES: GameRulesSpec = {
-  schemaVersion: '1', id: 'first-words.wake-skiff.echo', version: '1',
-  state: {
-    // load: build the command · loop: the loop is broken, choose the next input · auto: the engine finishes · awake
-    phase: { type: 'enum', values: ['load', 'loop', 'auto', 'awake'], initial: 'load' },
-    ...Object.fromEntries([...ABSORB, 'Blossom'].map(w => ['has' + w, { type: 'boolean' as const, initial: false }])),
-    ...Object.fromEntries(Array.from({ length: SLOTS }, (_, i) => ['s' + i, { type: 'enum' as const, values: SLOT_VALUES, initial: 'none' }])),
-  },
-  invariants: [{ id: 'ring-has-no-gaps', expression: and(...Array.from({ length: SLOTS - 1 }, (_, i) => or(ne(slot(i), 'none'), eq(slot(i + 1), 'none')))) }],
-  actions: {
-    ...Object.fromEntries(ABSORB.map(w => ['absorb.' + w, { when: and(ne(f('phase'), 'awake'), not(has(w))), effects: [set('has' + w, true)], emits: ['word-absorbed'] }])),
-    ...Object.fromEntries([...ABSORB, 'Blossom'].map(w => ['load.' + w, {
-      when: and(editing, has(w), not(inRing(w))),
-      branches: Array.from({ length: SLOTS }, (_, i) => ({ when: eq(slot(i), 'none'), effects: [set('s' + i, w)], emits: ['word-loaded'] })),
-    }])),
-    ...Object.fromEntries(Array.from({ length: SLOTS }, (_, i) => ['unload.' + i, {
-      when: and(editing, ne(slot(i), 'none')),
-      effects: [...Array.from({ length: SLOTS - 1 - i }, (_, k) => set('s' + (i + k), slot(i + k + 1))), set('s' + (SLOTS - 1), 'none')],
-      emits: ['word-unloaded'],
-    }])),
-    cast: {
-      when: editing,
-      branches: [
-        { when: eq(slot(0), 'none'), effects: [], emits: ['nothing-loaded'] },
-        // building the command: the skiff hears the ring read aloud, then the engine's next word
-        { when: and(eq(f('phase'), 'load'), inRing('sink')), effects: [], emits: ['engine-says:um', 'skiff-hears:sink'] },
-        { when: and(eq(f('phase'), 'load'), ringIs('Skiff', 'rise', 'toward')), effects: [set('phase', 'loop'), set('hasBlossom', true)], emits: ['engine-says:Blossom', 'loop-breaks'] },
-        { when: eq(f('phase'), 'load'), effects: [], emits: ['engine-says:um'] },
-        // the loop is broken: the player chooses what the engine reads next
-        { when: ringIs('Skiff', 'rise', 'toward', 'Blossom'), effects: [set('phase', 'auto')], emits: ['decide:next-input:right:whole-sentence', 'engine-says:Isle', 'loop-repaired'] },
-        { when: ringIs('Blossom'), effects: [], emits: ['decide:next-input:wrong:newest-only', 'engine-says:petals'] },
-        { when: ringIs('Skiff', 'rise', 'toward'), effects: [], emits: ['decide:next-input:wrong:original-only', 'engine-says:Blossom'] },
-        { effects: [], emits: ['decide:next-input:wrong:partial', 'engine-says:um'] },
-      ],
-    },
-    // with the loop repaired, the engine adds its word by itself and the sentence ends
-    'loop-run': { when: eq(f('phase'), 'auto'), effects: [set('s4', 'Isle'), set('phase', 'awake')], emits: ['engine-says:.', 'skiff-awake'] },
-  },
-  objectives: {
-    awake: { when: eq(f('phase'), 'awake') },
-    'every-word': { when: and(eq(f('phase'), 'awake'), ...ABSORB.map(has)) },
-  },
-};
-
-/** what the engine has heard Bellweather say: ring words → next-word guesses with weights */
-export interface EngineKnowledge { known: Record<string, [string, number][]>; unsure: [string, number][] }
-export interface EchoContent { slots: number; target: string; knowledge: EngineKnowledge; realEngines: string; lines: Record<string, string> }
+export interface EchoContent {
+  slots: number; target: string; ladder: LadderSpec; realEngines: string;
+  lines: Record<string, string>;
+}
 
 export const ECHO_SKIFF_STATION: StationSpec & { content: EchoContent } = {
   kind: 'station', id: 'wake-skiff', name: 'Wake the skiff (Echo)', teaches: ['sequence'],
   place: { anchor: 'pilotStone', r: 2.4 }, action: 'Open your engine', rules: 'first-words.wake-skiff.echo',
-  decisions: [{ id: 'next-input', asks: 'The loop is broken. What should the engine read to make the next word?' }],
+  decisions: [
+    { id: 'next-input', asks: 'The loop is cracked. What should the engine read to make the next word?' },
+    // predict, then cast (13 Nov): optional, never gates; logged as evidence
+    { id: 'predict-next', asks: 'Before it finishes after “toward”, which word will the engine say?' },
+  ],
   stars: {
     title: 'The skiff is awake!',
     rows: [
@@ -108,48 +111,45 @@ export const ECHO_SKIFF_STATION: StationSpec & { content: EchoContent } = {
     ],
   },
   content: {
-    slots: SLOTS,
+    slots: ECHO_LADDER.slots,
     target: 'Skiff rise toward Blossom Isle',
-    knowledge: {
-      known: {
-        'Skiff rise toward': [['Blossom', .72], ['the', .17], ['home', .11]],
-        'Skiff rise toward Blossom': [['Isle', .86], ['Bay', .08], ['gardens', .06]],
-        'Skiff rise toward Blossom Isle': [['.', .93], ['now', .07]],
-        'Blossom': [['petals', .55], ['trees', .3], ['Isle', .15]],
-      },
-      unsure: [['um', .36], ['the', .33], ['…', .31]],
-    },
-    // what the engine's hologram says to the player (HTML allowed: <b>)
+    ladder: ECHO_LADDER,
+    // what the engine's hologram says to the player (HTML allowed: <b>). Never what they just saw:
+    // after a cast it shows only what the skiff heard ({heard}); Zip notices the rest.
     lines: {
       open: 'Your engine! Tap words to load its <b>ring</b>, then <b>Cast</b>.',
       empty: 'The ring is empty. Tap a word to load it.',
       reading: 'Reading the ring…',
-      um: 'The engine wasn\'t sure, so it said <b>“um”</b>. Try other words, or another order.',
-      umHint: 'Try: the skiff\'s <b>name</b>, then what to <b>do</b>, then the <b>way</b>.',
-      sink: 'The skiff heard <b>“sink”</b>… and sank. Machines obey every word!',
-      loopBroken: 'It guessed <b>“Blossom”</b>! The loop that feeds guesses back is broken. Load the next words yourself.',
-      again: '<b>“Blossom”</b> again! Same words in, same guess out.',
-      petals: 'It read only <b>“Blossom”</b>, so it thought of <b>petals</b>.',
-      partial: 'Something\'s missing. The engine wasn\'t sure what comes next.',
-      repaired: 'It said <b>“Isle”</b>! Loop repaired. <b>Watch</b>: “Isle” flows back into the ring on its own…',
+      heard: 'The skiff heard <b>“{heard}”</b>',
+      predict: 'Which word will it say? <b>Tap your guess</b>, or just cast.',
+      predicted: 'Your guess: <b>“{word}”</b>. Cast to see.',
+      loopBroken: 'It said <b>“Isle”</b>, and the word can\'t get back in. The loop is cracked. Load the next words yourself.',
+      again: '<b>“Isle”</b> again! Same words in, same guess out.',
+      newest: 'Just <b>“Isle.”</b> The skiff waits for its name.',
+      partial: 'Something\'s missing. The skiff heard <b>“{heard}”</b>',
+      repaired: 'It said <b>END</b>! Loop mended. <b>Watch</b>: its own word flows back in…',
       // run 30: "'feeds itself' was something I was told rather than something I watched happen"
-      selfRun: '…and it reads the <b>whole line</b> again, <b>by itself</b>, for the next one:',
+      selfRun: '…and it reads the <b>whole line</b> again, <b>by itself</b>:',
       done: 'The sentence is complete. <b>Listen…</b>',
-      launch: '<b>“Skiff rise toward Blossom Isle.”</b> It listened!',
+      launch: '<b>“{sentence}.”</b> It listened!',
     },
     realEngines: 'Real models guess pieces of words, learned from huge amounts of text. The loop is the same: each new piece joins the input. Whether anything like a Stream sits behind the words is still an open question.',
   },
 };
 export const ECHO_STATIONS: StationSpec[] = [ECHO_SKIFF_STATION];
 
-/** Does what the engine shows agree with what the rules say it says? (run by storycheck) */
+/** Does the rules' outcome table agree with the engine, ring by ring? (run by storycheck; laddercheck proves more) */
 export const ECHO_CONTENT_CHECK = () => {
-  const issues: string[] = [], k = ECHO_SKIFF_STATION.content.knowledge;
-  const top = (key: string) => [...(k.known[key] ?? k.unsure)].sort((a, b) => b[1] - a[1])[0][0];
-  const expect: [string, string][] = [['Skiff rise toward', 'Blossom'], ['Skiff rise toward Blossom', 'Isle'], ['Blossom', 'petals'], ['Skiff rise toward Blossom Isle', '.'], ['rise Skiff toward', 'um']];
-  for (const [ring, said] of expect) if (top(ring) !== said) issues.push(`the engine's top guess for "${ring}" is "${top(ring)}", the rules say "${said}"`);
-  for (const [key, gs] of Object.entries(k.known)) { const s = gs.reduce((a, g) => a + g[1], 0); if (Math.abs(s - 1) > .02) issues.push(`guesses for "${key}" add up to ${s.toFixed(2)}`); }
-  if (ECHO_SKIFF_STATION.content.target.split(' ').length !== SLOTS) issues.push('the finished command does not fill the ring exactly');
-  for (const w of ECHO_NEEDED) if (!ECHO_SOURCES.some(s => s.word === w)) issues.push(`no source in the world for "${w}"`);
+  const issues: string[] = [], L = ECHO_LADDER, eng = ladderEngine(L), rules = new GameRulesEngine(ECHO_SKIFF_RULES);
+  const words = ladderWords(L), base = rules.initialState();
+  for (const phase of ['load', 'loop'] as const) for (const ring of allRings(phase === 'load' ? words.filter(w => w !== L.made) : words, L.slots)) {
+    const s = { ...base, phase, reach: L.reach.length - 1, ...Object.fromEntries(words.map(w => ['has' + w, true])), ...Object.fromEntries(ring.map((w, i) => ['s' + i, w])) };
+    const got = rules.apply(s, 'cast').events.map(e => e.id).find(e => e.startsWith('outcome:'))?.slice(8), want = eng.cast(ring).outcome;
+    if (got !== want) { issues.push(`${phase} "${ring.join(' ')}": the rules say ${got}, the engine ${want}`); if (issues.length > 5) return issues; }
+  }
+  if (eng.cast(L.reach[0].obvious!).outcome === 'awake') issues.push('the obvious try finishes the stop');
+  const t = ladderTable(L, eng); if (!t.byOutcome.awake?.length) issues.push('no ring wakes the skiff');
+  if (ECHO_SKIFF_STATION.content.target.split(' ').length !== L.slots) issues.push('the finished command does not fill the ring exactly');
+  for (const w of words.filter(w => w !== L.made)) if (!ECHO_SOURCES.some(s => s.word === w)) issues.push(`no source in the world for "${w}"`);
   return issues;
 };
