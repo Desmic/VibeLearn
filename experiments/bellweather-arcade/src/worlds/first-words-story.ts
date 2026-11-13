@@ -74,7 +74,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'words-seen': { text: ['Words. Hanging in the air. That\'s new.', 'Could I just… tap one and pull it in?'] },
     seatbelt: { text: 'No seatbelts. Classic tutorial vehicle.' },
     'echo-first': { text: ['Ooh. Words have a taste. That one\'s crunchy.', 'The skiff runs on spoken words. Let\'s collect some.'] },
-    'echo-decoy': { text: '“Sink.” Probably not one for the skiff. Probably.' },
+    // a reaction to the word just taken, so it shows at once (run 35: it waited ~6 steps behind the next offer)
+    'echo-decoy': { text: '“Sink.” Probably not one for the skiff. Probably.', react: true },
     'echo-ready': { text: 'Three words. Time to talk to a boat.' },
     // the net (25 Oct): the voice "coil by coil" went unseen in five runs; now the dark web shows it
     // run 27 took the engine and his voice for "two related things, not the same thing": say it's his voice
@@ -94,7 +95,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'loop-broken': { who: 'warden', text: 'Your loop is cracked, little courier. Think around it.' },
     'engine-sink': { text: 'In my defense, it did say “sink”.' },
     // the wind rings: Zip has played a certain old superhero game, and so has the Warden
-    'ring-1': { text: ['Wait. I\'m flying through my own sentence.', 'This reminds me of that Sups game.'] },   // the rings carry his words now (docs/WORD-ROAD-DESIGN-20261110.md)
+    'ring-1': { text: 'Wait. I\'m flying through my own sentence.' },   // the rings carry his words now (docs/WORD-ROAD-DESIGN-20261110.md)
     'ring-veteran': { who: 'warden', text: 'I played that one too. Nobody finishes the rings.' },
     'ring-miss': { text: 'Missed one. Very authentic Sups experience.' },
     'ring-all': { text: 'Every ring! Take that, Sups.' },

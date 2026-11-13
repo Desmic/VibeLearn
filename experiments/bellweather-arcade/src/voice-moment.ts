@@ -8,7 +8,7 @@ import { zipNet } from './engine-holo';
 // at it. The story said "coil by coil"; five blind runs never noticed (Desmic, 25 Oct: show it,
 // "a sense of beauty and awe").
 export function buildVoiceMoment(scene: T.Scene, camera: T.Camera, zip: () => T.Vector3) {
-  let net: ReturnType<typeof zipNet> | null = null, t = 0, then: (() => void) | null = null, woke = false, to = 0, from0 = 0, LIFE = 5.6, S = .78, directed = true, lift = 2.2;
+  let net: ReturnType<typeof zipNet> | null = null, t = 0, then: (() => void) | null = null, woke = false, to = 0, from0 = 0, LIFE = 5.6, S = .78, directed = true, lift = 2.2, wakeAt = .9, wakeFor = 2.6;
   const root = new T.Group(); root.visible = false; scene.add(root);
   const fieldTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d')!; const gr = x.createRadialGradient(128, 128, 10, 128, 128, 128);
     gr.addColorStop(0, 'rgba(3,14,26,.86)'); gr.addColorStop(.72, 'rgba(5,24,40,.7)'); gr.addColorStop(.93, 'rgba(111,224,201,.35)'); gr.addColorStop(1, 'rgba(111,224,201,0)');
@@ -23,9 +23,11 @@ export function buildVoiceMoment(scene: T.Scene, camera: T.Camera, zip: () => T.
     get shot() { return net && directed ? { pos: shotPos, look: shotLook } : null; },
     /** show the net above Zip, awake at `from`, and wake it to `to` */
     /** `small`: a glimpse over his head while he keeps walking (a find), no camera and no hold */
-    play(from: number, toAwake: number, done?: () => void, small = false) {
+    /** `life`: a directed moment's length in seconds, when shorter than the usual 5.6 (the wake is quicker to fit: fade in, light up, hold a beat, out) */
+    play(from: number, toAwake: number, done?: () => void, small = false, life?: number) {
       if (net) { net.group.remove(field); root.remove(net.group); net.dispose(); }
-      directed = !small; LIFE = small ? (toAwake < from ? 4.4 : 3.2) : 5.6;   // a theft holds a little longer: it is the beat the story turns on (run 33 missed it) S = small ? .5 : .78; lift = small ? 2.6 : 2.2;
+      directed = !small; LIFE = small ? (toAwake < from ? 4.4 : 3.2) : 5.6;   // a theft holds a little longer: it is the beat the story turns on (run 33 missed it); a glimpse keeps the directed size and height (.78, 2.2): a smaller, higher one was written here once but never ran, and runs 34-35 read the glimpse at this size
+      if (!small && life) { LIFE = life; wakeAt = Math.min(.9, life * .17); wakeFor = Math.min(2.6, life * .42); } else { wakeAt = directed ? .9 : .4; wakeFor = directed ? 2.6 : 1; }
       net = zipNet(); net.setAwake(from); net.group.add(field); root.add(net.group); root.scale.setScalar(S); root.visible = true; net.fade(0); fieldMat.opacity = 0;
       const z = zip(); dir.copy(camera.position).sub(z).setY(0); if (dir.lengthSq() < .01) dir.set(0, 0, 1); dir.normalize();
       root.position.set(z.x, z.y + lift, z.z); root.lookAt(root.position.x + dir.x, root.position.y, root.position.z + dir.z);
@@ -39,7 +41,7 @@ export function buildVoiceMoment(scene: T.Scene, camera: T.Camera, zip: () => T.
       if (!net) return;
       t += dt;
       const k = Math.max(0, Math.min(1, t / .6, (LIFE - t) / .8)); net.fade(k); fieldMat.opacity = k;
-      if (!woke && t > (directed ? .9 : .4)) { woke = true; if (to < from0) { net.drainTo(to, directed ? 2.6 : 1.6, to <= 0); sfx.hum(.6); } else { net.bloom(); net.wakeTo(to, directed ? 2.6 : 1); if (directed) sfx.chime(); } }
+      if (!woke && t > wakeAt) { woke = true; if (to < from0) { net.drainTo(to, directed ? 2.6 : 1.6, to <= 0); sfx.hum(.6); } else { net.bloom(); net.wakeTo(to, wakeFor); if (directed) sfx.chime(); } }
       if (!directed) { const z = zip(); root.position.set(z.x, z.y + lift, z.z); dir.copy(camera.position).sub(z).setY(0).normalize(); root.lookAt(root.position.x + dir.x, root.position.y, root.position.z + dir.z); }
       net.tick(dt); net.group.rotation.y = Math.sin(t * .35) * .06;
       if (t >= LIFE) { net.group.remove(field); root.remove(net.group); net.dispose(); net = null; root.visible = false; const f = then; then = null; f?.(); }

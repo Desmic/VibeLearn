@@ -1494,3 +1494,25 @@ paced to the words, so a hands-off player flies through every word of their own 
 not the price of seeing it); a decoy gets Zip's reaction at once (it bypasses the thought-hold); the net film after
 "lantern" is shortened. Open design work: puzzles that need thought (run 35 and 34 both), and showing the dark rest
 of the net at the voice's return.
+
+**Changed after run 35, part 2 (13 Nov; not published):** built by an Opus worker from a written brief,
+reviewed by the supervisor (frames looked at on phone and landscape; flow test rerun).
+
+- **The sentence is the road.** Rings that carry a word sit on the lane, and the flight is paced to the
+  words (about 1.85 s each). Hands off: 2 of 7 rings before, 7 of 7 after; gaps 2–3 s before, 1.8–1.9 s
+  after; flight 21 s → 16.5 s. Words are 1.5 m tall on dark glass at the top of the ring (36–48 px on a
+  phone one second out); the guesses each word beat hang beside it. Flights without words are unchanged
+  (Loom hop: 2 of 4 rings, 9.0 s → 8.8 s, same ring offsets).
+- **The decoy answers at once.** Zip's "Sink. Probably not one for the skiff" never showed within 9 s
+  before; now it shows 0.8 s after the tap, with the word. Story data can mark a thought `react: true`
+  (`kit/story-script.ts`, `guide.ts`): it goes ahead of the queue and is not held by the offer button.
+- **Shorter film after "lantern".** Say tap to Mira's next line: 9.9 s → 7.9 s (the net film is 3.6 s).
+- **Supervisor edits:** the second remark on the first ring (the Sups line) is dropped, because on a phone
+  the bubble covered the next word; the Sups jokes stay on "missed one" and "every ring". A dead
+  assignment hidden in a comment in `voice-moment.ts` is removed (behaviour unchanged).
+- **Checks:** `tsc`, build, `npm run check` clean; flow test 43 of 43, and skiff+flight 25 of 25 after the
+  supervisor edits; flight probe 10 pass, 0 fail, 1 warning ("in bursts" loses 2–3 of 7 words: the probe's
+  2.5 s pushes are longer than the gap between words).
+- **Not verified:** real devices, frame rate, audio, keyboard mode for the decoy, steering feel.
+- **Open:** steering has little purpose on the road (nothing to steer for); Zip's sentence line still
+  crosses "Blossom" for a moment on phones; threads between words are faint.

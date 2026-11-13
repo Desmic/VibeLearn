@@ -110,8 +110,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const thought = document.createElement('div'); thought.className = 'thought'; thought.hidden = true; host.appendChild(thought);
   // a thought that waited too long (a card, the engine, a flight) has lost its moment: Zip's
   // "Words have a taste" belongs to the first word, not to landing on the next island
-  const THOUGHT_STALE = 40; let thoughtClock = 0, offerGone = 99;
-  const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean }[] = [], thoughtSeen = new Set<string>(); let thoughtsHeld = false, thoughtEngine = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thinker: (() => T.Vector3) | null = null;
+  const THOUGHT_STALE = 40, REACT_LIFT = 96; let thoughtClock = 0, offerGone = 99;
+  const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean; react?: boolean }[] = [], thoughtSeen = new Set<string>(); let thoughtsHeld = false, thoughtEngine = false, thoughtReact = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thinker: (() => T.Vector3) | null = null;
   // toasts and star results
   const toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.hidden = true; host.appendChild(toastEl);
   let toastTimer = 0;
@@ -260,8 +260,16 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       if (choices[0] && !inputMode.touch) (row.firstChild as HTMLButtonElement).focus({ preventScroll: true });
     },
     setThinker(fn: () => T.Vector3) { thinker = fn; },
-    think(text: string | string[], who: 'zip' | 'warden' = 'zip') { const engine = host.matches('.engine-mode'); for (const x of Array.isArray(text) ? text : [text]) thoughts.push({ text: x, who, at: thoughtClock, engine }); },
-    thinkOnce(id: string, text: string | string[], who: 'zip' | 'warden' = 'zip') { if (thoughtSeen.has(id)) return false; thoughtSeen.add(id); api.think(text, who); return true; },
+    /** `react`: a direct reaction to what the player just did, shown at once: it goes ahead of the queue, puts back a
+     *  thought that is showing, and is not held by the one-button offer (it rides higher, clear of the button) */
+    think(text: string | string[], who: 'zip' | 'warden' = 'zip', opts: { react?: boolean } = {}) {
+      const engine = host.matches('.engine-mode'), add = (Array.isArray(text) ? text : [text]).map(x => ({ text: x, who, at: thoughtClock, engine, react: !!opts.react }));
+      if (!opts.react) { thoughts.push(...add); return; }
+      const lead = thoughts.findIndex(x => !x.react); thoughts.splice(lead < 0 ? thoughts.length : lead, 0, ...add);
+      if (thoughtT > 0 && !thoughtReact) { thoughts.splice(thoughts.indexOf(add[add.length - 1]) + 1, 0, { text: thought.textContent ?? '', who: thoughtWho, at: thoughtClock, engine: thoughtEngine }); thoughtT = 0; thought.hidden = true; }
+      thoughtGap = 0;
+    },
+    thinkOnce(id: string, text: string | string[], who: 'zip' | 'warden' = 'zip', opts: { react?: boolean } = {}) { if (thoughtSeen.has(id)) return false; thoughtSeen.add(id); api.think(text, who, opts); return true; },
     get thinking() { return thoughtT > 0 || thoughts.length > 0; },
     /** drop queued thoughts and hide the current one (a cutscene starts); `skip` ids will never play */
     /** hold Zip's thoughts (a short directed shot): the one showing hides and waits, as under a card */
@@ -380,11 +388,11 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       offerGone = act.hidden ? offerGone + dt : 0;
       // (a thought kept waiting more than 8 s is dropped: "Let's collect some" after all three were collected is stale)
       if (offerGone < 1 && !inEngine) for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].who === 'zip' && thoughtClock - thoughts[i].at > 8) thoughts.splice(i, 1);
-      const offerHold = offerGone < 1 && !inEngine, zipHeld = (who: 'zip' | 'warden' | undefined) => offerHold && who === 'zip';
-      if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld && !zipHeld(thoughtWho)) thoughtT -= dt; if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
-      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !zipHeld(thoughts[ti]?.who) && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; thoughtT = 2.4 + s.text.length * .05; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else sfx.hmm(); } }
+      const offerHold = offerGone < 1 && !inEngine, zipHeld = (who: 'zip' | 'warden' | undefined, react = false) => offerHold && who === 'zip' && !react;
+      if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld && !zipHeld(thoughtWho, thoughtReact)) thoughtT -= dt; if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
+      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !zipHeld(thoughts[ti]?.who, thoughts[ti]?.react) && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thoughtReact = !!s.react; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; thoughtT = 2.4 + s.text.length * .05; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else sfx.hmm(); } }
       if (thoughtT > 0 && thinker) {
-        const hide = cardOpen || thoughtsHeld || zipHeld(thoughtWho); if (thought.hidden !== hide) thought.hidden = hide;
+        const hide = cardOpen || thoughtsHeld || zipHeld(thoughtWho, thoughtReact); if (thought.hidden !== hide) thought.hidden = hide;
         // Zip thinks over his head (and from the screen edge when off screen); the Warden is a voice at the top
         if (thoughtWho === 'warden') {
           overlay.unpin('thought');
@@ -395,7 +403,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
           const note = document.querySelector<HTMLElement>('.engine-prompt:not([hidden])');
           if (note) { const gap = note.getBoundingClientRect().bottom + 14 - thought.getBoundingClientRect().top; if (gap > 0) { y += gap; thought.style.transform = `translate(${host.clientWidth / 2}px, ${y}px) translate(-50%, -100%)`; } }
         }
-        else overlay.pin('thought', thought, () => thinker ? head(thinker(), zipHead, 1.9) : null, { rank: 8, edge: true, keep: true, lift: 18 });
+        // (a reaction shown beside the offer rides higher, clear of the button and the words at his side)
+        else overlay.pin('thought', thought, () => thinker ? head(thinker(), zipHead, 1.9) : null, { rank: 8, edge: true, keep: true, lift: thoughtReact && !act.hidden ? REACT_LIFT : 18 });
       }
       for (const [id, l] of labels) if (!overlay.has('label-' + id)) overlay.pin('label-' + id, l.el, () => l.at, { rank: 3 });
       overlay.tick(dt);

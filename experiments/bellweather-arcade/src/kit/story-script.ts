@@ -14,7 +14,9 @@ export interface Line {
   choices?: { label: string; kind?: 'primary' | 'quiet'; on?: string; next?: string; advance?: boolean }[];
 }
 /** `who`: whose thought (default: the protagonist's own); the game styles each thinker */
-export interface Thought { who?: string; text: string | string[] }
+export interface Thought { who?: string; text: string | string[];
+  /** a direct reaction to what the player just did: shown at once, ahead of anything queued, even while a one-button offer shows */
+  react?: boolean }
 export interface BeatSpec {
   id: string;
   goal?: { text: string; at?: string; arrowOnly?: boolean } | null;   // `at` names an anchor the game provides
@@ -44,8 +46,8 @@ export interface StoryScript {
 export interface ScriptGuide {
   say(text: string, choices: { label: string; kind?: 'primary' | 'quiet'; act: () => void }[], opts?: { speaker?: string }): void;
   close(): void;
-  think(text: string | string[], who?: string): void;
-  thinkOnce(id: string, text: string | string[], who?: string): boolean;
+  think(text: string | string[], who?: string, opts?: { react?: boolean }): void;
+  thinkOnce(id: string, text: string | string[], who?: string, opts?: { react?: boolean }): boolean;
   toast(text: string, ms?: number): void;
   setGoal(text: string | null): void;
   setBeacon(at: T.Vector3 | null, arrowOnly?: boolean): void;
@@ -94,8 +96,8 @@ export function createScriptRunner(script: StoryScript, g: ScriptGuide, o: {
       g.say(l.text, [], { speaker: l.speaker }); return 0;
     },
     thought(id: string) { const t = script.thoughts[id]; if (!t) throw Error(`story ${script.id}: no thought ${id}`); return t; },
-    think(id: string) { const t = run.thought(id); g.think(t.text, t.who); },
-    thinkOnce(id: string) { const t = run.thought(id); return g.thinkOnce(id, t.text, t.who); },
+    think(id: string) { const t = run.thought(id); g.think(t.text, t.who, { react: t.react }); },
+    thinkOnce(id: string) { const t = run.thought(id); return g.thinkOnce(id, t.text, t.who, { react: t.react }); },
     toast(id: string, ms?: number, v?: Record<string, string | number>) { g.toast(fill(script.toasts[id] ?? id, v), ms); },
     label(id: string) { return script.labels[id] ?? id; },
     stars(id: string, got: boolean[], v: Record<string, string | number>, then: () => void) {

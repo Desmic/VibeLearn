@@ -2,7 +2,7 @@
 // it for six runs and said the same things: "Distance keeps going up. How does this thing steer?",
 // "Landed… kind of by accident. Didn't even know there were wind rings" (run 23), and the goal
 // arrow "never actually points me at the goal" in the air. Each way is a kind of player:
-//   - hands off: no input at all (the wind should still carry the skiff in, and through some rings);
+//   - hands off: no input at all (the wind should still carry the skiff in, and through every word of the road);
 //   - full speed: forward held the whole way;
 //   - in bursts: what testers did, long pushes left, right and forward with no correction between;
 //   - arrow: taps "Turn toward the goal" every few seconds and otherwise holds forward;
@@ -42,14 +42,17 @@ for (const [name, keys] of Object.entries(policies)) {
 }
 const fmt = r => `${r.rings} of ${r.total} rings, spotted ${r.spotted}×, ${r.landed ? `landed in ${Math.round(r.secs)} s` : 'did not land in 120 s'}`;
 for (const [name, r] of Object.entries(results)) check(`${name}: lands`, r.landed, fmt(r), 'fail', 'feel');
-// the rings sit off to either side of the lane: hands off flies the ones on the line, not all (a
-// ring is something to steer for); a player who steers for them gets them all
-check('hands off flies the rings on the lane line, not the ones to the side (2 or 3)', results['hands off'].rings >= 2 && results['hands off'].rings <= 3, fmt(results['hands off']), 'warn', 'feel');
+// this flight (beat=isle) is the word road: the rings that carry the sentence lie ON the lane, so hands off flies
+// every word (task C, run 35: with the rings to the sides it flew 2 of 7 and the words were "only half noticed").
+// (was: "hands off flies the rings on the lane line, not the ones to the side (2 or 3)"; flights without words
+// still put their rings to the sides)
+check('hands off flies every ring of the word road (the sentence is the road)', results['hands off'].rings === results['hands off'].total, fmt(results['hands off']), 'warn', 'feel');
 check('steering for each ring catches every one', results['steered'].rings === results['steered'].total, fmt(results['steered']), 'fail', 'feel');
 check('flown in bursts, it still lands about as soon as any other way (no loops off the lane; was 77 s)', results['in bursts'].secs < 30, fmt(results['in bursts']), 'fail', 'feel');
-// (since the rings moved to the sides of the lane, 30 Oct, pushes that ignore them catch some, not
-// most: the ring is now something to steer for. The bar is "more than hands off")
-check('flown in bursts (as testers fly), the pushes still catch more rings than hands off', results['in bursts'].rings > results['hands off'].rings, fmt(results['in bursts']), 'warn', 'feel');
+// (on the word road hands off already flies every ring, so pushes that ignore the road can only lose some; the
+// drift back to the lane is firmer there, so a push loses a word or two, never the road. Was: "the pushes still
+// catch more rings than hands off", from when the rings sat to the sides; first measured 5 of 7)
+check('flown in bursts (as testers fly), the pushes lose two words at most (the drift back finds the road)', results['in bursts'].rings >= results['in bursts'].total - 2, fmt(results['in bursts']), 'warn', 'feel');
 // (with the rings on a lane ahead, the goal arrow seldom shows in the air: the ring is on screen; when
 // it does, a tap slides the skiff across to that ring)
 check('tapping the goal arrow when it shows in the air never loses rings (at least as many as hands off)', results['arrow'].rings >= results['hands off'].rings, fmt(results['arrow']), 'warn', 'feel');

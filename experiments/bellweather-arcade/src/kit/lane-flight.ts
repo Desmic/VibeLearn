@@ -8,7 +8,8 @@ import { inputMode } from './input-mode';
 // down. Wind rings sit off to one side or the other of the lane and give a speed burst; drones sweep
 // searchlights you can dodge. Nothing here can be failed: hands off, the craft drifts back to the
 // middle of the lane and lands. Skill shows in rings flown and drones avoided. On landing the camera
-// rises and draws back to show the place before the rider steps off.
+// rises and draws back to show the place before the rider steps off. A flight given `words` is
+// different: those rings lie on the lane, paced to be read, so hands off flies the whole sentence.
 // Game-agnostic: the game gives the lanes, the drones, the words shown, the sounds, and a host for
 // the goal line, beacon and toasts (kit/README: the guide implements it).
 // (It steered by heading before, with the wind turning it back: flown in pushes, as blind testers
@@ -65,14 +66,23 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   const ringSide = (i: number, n: number) => i === 0 || i === n - 1 ? 0 : (i % 2 ? 1 : -1) * (3.2 + (i * 1.37 % 1.6));
   const makeRings = (pts: T.Vector3[], from: T.Vector3, to: T.Vector3) => pts.map((p, i) => {
     const next = pts[i + 1] ?? to, prev = pts[i - 1] ?? from;
-    const dir = next.clone().sub(prev).normalize(), side = ringSide(i, pts.length);
-    const at = p.clone().add(new T.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(side));
+    const dir = next.clone().sub(prev).normalize(), side = ringSide(i, pts.length), across = new T.Vector3(-dir.z, 0, dir.x).normalize();
+    const at = p.clone().addScaledVector(across, side);
     const m = new T.Mesh(ringGeo, ringMat); m.position.copy(at);
     const halo = new T.Mesh(haloGeo, haloMat); m.add(halo);
     m.lookAt(at.clone().add(dir)); root.add(m);
-    return { m, halo, p: at, dir, side, u: 0, state: 'open' as 'open' | 'hit' | 'miss', burst: -1, bmat: null as T.MeshBasicMaterial | null };
+    return { m, halo, p: at, base: p.clone(), across, dir, side, u: 0, state: 'open' as 'open' | 'hit' | 'miss', burst: -1, bmat: null as T.MeshBasicMaterial | null };
   });
-  let rings: ReturnType<typeof makeRings> = [], dronesOn = true, landName = o.text.arrive, goalText = o.text.goal;
+  // a ring that carries a word of the road lies ON the lane: the sentence is the road itself, so a hands-off
+  // flight goes through every word in order (blind run 35: rings to the sides, 2 of 7 flown, "only half noticed")
+  const placeRings = (nWords: number) => rings.forEach((r, i) => { r.side = i < nWords ? 0 : ringSide(i, rings.length); r.p.copy(r.base).addScaledVector(r.across, r.side); r.m.position.copy(r.p); });
+  // the word road's pace: each word takes about this long to reach from the one before (1.6-2 s: long enough to
+  // read the word ahead and the guesses it beat, short enough to stay a flight), whatever the lane's spacing
+  const WORD_PACE = 1.85;
+  // a word hangs in the top of its ring, over the rider's head (at the ring's centre the rider hid it from the chase camera;
+  // higher, it sat under Zip's thought bubble on a phone)
+  const WORD_LIFT = 1.8;
+  let rings: ReturnType<typeof makeRings> = [], nWords = 0, dronesOn = true, landName = o.text.arrive, goalText = o.text.goal;
   // The word road (docs/WORD-ROAD-DESIGN-20261110.md): the sentence that woke the craft, one word to a ring,
   // laid out ahead one by one as it lifts off, each word joined by a thread to every word before it (each
   // next word is made from everything said so far). Flying through a word lights it and its threads.
@@ -85,7 +95,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   const layWords = (list: string[], others: [string, number][][] = []) => {
     clearWords();
     list.slice(0, rings.length).forEach((text, i) => {
-      const at = rings[i].p.clone(), m = glyph(text, { height: 1.3, color: '#ffc24d', intensity: 2.6, backing: false });   // deep gold: cream washed out on a pale sky
+      const at = rings[i].p.clone().setY(rings[i].p.y + WORD_LIFT), m = glyph(text, { height: 1.5, color: '#ffc24d', intensity: 2.6, backing: /\w/.test(text) });   // deep gold on dark glass: bare, gold and cream both washed out on the pale sky and cloud sea (run 35: "only half noticed"); a full stop stays bare (a dark box round a dot)
       m.position.copy(at); m.scale.setScalar(.001); m.renderOrder = 9; root.add(m);
       const threads = words.map(prev => {
         // a gentle arc above the straight line, so many threads read as a weave, not a scribble
@@ -94,7 +104,10 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
         const line = new T.Mesh(geo, mat); line.frustumCulled = false; root.add(line); return { line, mat };
       });
       // the words it could have said instead, fainter and smaller by how likely each was; they drift off and fade
-      const alts = (others[i] ?? []).map(([w, pr], k) => { const a = glyph(`${w} ${Math.round(pr * 100)}%`, { height: .55 + pr * 1.1, color: '#cfe8ff', intensity: .8 + pr * 2.4, backing: false }); a.scale.setScalar(.001); a.renderOrder = 8; root.add(a); return { m: a, p: pr, off: new T.Vector3((k ? -1 : 1) * (3.4 + k), 1.6 + k * 1.3, 0) }; });
+      const alts = (others[i] ?? []).map(([w, pr], k) => { const a = glyph(`${w} ${Math.round(pr * 100)}%`, { height: .8 + pr * 1.1, color: '#cfe8ff', intensity: .9 + pr * 2.4, backing: true }); a.scale.setScalar(.001); a.renderOrder = 8; root.add(a);
+        // just over the word, one to each side, across the lane (a world-x offset put them ahead of or behind it where the
+        // lane runs along x; further out to the sides they were cut by a phone's narrow view)
+        return { m: a, p: pr, off: rings[i].across.clone().multiplyScalar((k ? -1 : 1) * 1.6).setY(1.25 + k * 1.0) }; });
       words.push({ m, at, born: t + .5 + i * .45, lit: 0, rang: false, altK: 0, threads, alts });
     });
   };
@@ -139,6 +152,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       result = { rings: 0, total: LNs.length, spotted: 0 }; rings.forEach(r => { r.state = 'open'; r.m.material = ringMat; r.burst = -1; r.m.scale.setScalar(1); }); streak = 0;
       pos.copy(boat.position); heading = Math.atan2(-(LNs[0].z - pos.z), LNs[0].x - pos.x); speed = 7; aimT = 0; u = 0; side = 0; sideV = 0; laneU = 0; leadV.set(Math.cos(heading), 0, -Math.sin(heading)); sfx.whoosh?.();
       lane = new T.CatmullRomCurve3([pos.clone(), ...LNs, land.clone().setY(land.y + 3)]); laneL = lane.getLength();
+      nWords = Math.min(opts.words?.length ?? 0, rings.length); placeRings(nWords);
       layWords(opts.words ?? [], opts.others);
       // each ring's place along the lane (by distance flown)
       rings.forEach((r, i) => { let best = 0, bd = 1e9; for (let k = 0; k <= 400; k++) { const d = lane!.getPointAt(k / 400).distanceToSquared(LNs[i]); if (d < bd) { bd = d; best = k / 400; } } r.u = best; });
@@ -200,11 +214,15 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       // hands off it drifts back to the middle; the goal arrow slides it to the next ring
       const ring = next < rings.length ? rings[next] : null;
       if (inp.x) aimT = 0;   // the stick takes over from the arrow
-      const wantV = aimT > 0 && ring ? T.MathUtils.clamp((ring.side - side) * 3, -8, 8) : inp.x ? inp.x * 7 : -side * .35;
+      // (on the word road the drift back is firmer: a slide off the lane loses one word at most, not the road)
+      const onRoad = !!ring && next < nWords;
+      const wantV = aimT > 0 && ring ? T.MathUtils.clamp((ring.side - side) * 3, -8, 8) : inp.x ? inp.x * 7 : -side * (onRoad ? 1.3 : .35);
       sideV += (wantV - sideV) * Math.min(1, dt * 5);
       side = T.MathUtils.clamp(side + sideV * dt, -9, 9); if (Math.abs(side) >= 9) sideV = 0;
       boost = Math.max(0, boost - dt); spotCool = Math.max(0, spotCool - dt); shake = Math.max(0, shake - dt);
-      speed += ((boost > 0 ? 14 : spotCool > 1 ? 6 : 9.5 + inp.y * 3.5) - speed) * Math.min(1, dt * 2);
+      // on the word road the wind keeps the words' pace (no burst: each word gets its second), forward/back still nudge it
+      const pace = onRoad ? T.MathUtils.clamp((ring!.u - (next ? rings[next - 1].u : 0)) * laneL / WORD_PACE, 7, 16) : 0;
+      speed += ((onRoad ? pace + inp.y * 3.5 : boost > 0 ? 14 : spotCool > 1 ? 6 : 9.5 + inp.y * 3.5) - speed) * Math.min(1, dt * 2);
       // a ring just ahead and nearly lined up draws the craft in the last little way (a generous catch,
       // as a wind ring should be; a miss by a craft's width is a catch, a miss by a lane's half is not)
       if (ring) { const ahead = (ring.u - u) * laneL; if (ahead > 0 && ahead < 8 && Math.abs(ring.side - side) < 2.4) side += (ring.side - side) * Math.min(1, dt * 3); }

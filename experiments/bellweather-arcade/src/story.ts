@@ -225,7 +225,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     absorb: w => { const ok = echoSt.act('absorb.' + w).ok; if (ok) { wordTaken(); gatherGoal(); } return ok; },   // the count moves at the tap (run 34: "rise" taken, still "1 of 3")
     onAbsorbed: w => {
       wordIn(); story.thinkOnce('echo-first');
-      if (!ECHO_NEEDED.includes(w)) later(1.2, () => story.thinkOnce('echo-decoy'));
+      if (!ECHO_NEEDED.includes(w)) story.thinkOnce('echo-decoy');   // at once: a reaction (run 35: it came ~6 steps late)
       else if (!needed().length) later(1, () => story.thinkOnce('echo-ready'));
       gatherGoal();
     },
@@ -768,10 +768,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
     // the calibration errand's payoff: his first coil lights (he used it a moment ago), the lab logs it
     // his thought rides the film (as the coil lights) so Mira can answer the moment it ends: run 33 sat through ~11 s
     // with no goal here ("right after I said 'lantern' the goal just disappeared and I waited around")
+    // a short film (3.6 s: fade in, light up, hold a beat, out): at 5.6 s run 35 found it "stayed on screen too long with nothing happening"
     later(.35, () => voiceMoment.play(0, ZIP_AWAKE.start, () => {
       story.toast('calibrated', 3200);
       later(.8, () => { talking = true; o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); story.dialogue('mira', miraTalk, 'good'); });
-    }));
+    }, false, 3.6));
     later(.35 + 2.2, () => story.thinkOnce('tutorial'));
   };
   const hangLantern = () => {
