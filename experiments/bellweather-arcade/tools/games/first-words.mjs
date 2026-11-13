@@ -27,6 +27,7 @@ export const helpers = h => {
       // Catch the spark (it moves: keep re-planning toward it)
       for (let i = 0; i < 60 && (await beat()) === 'spark'; i++) { const b = await beacon(); if (b) await h.walkTo(b, { near: .3, maxSecs: 3, until: async () => (await beat()) !== 'spark' }); await sim(.4); }
       check('caught the spark', (await beat()) === 'skiff', await beat()); await note();
+      await until(async () => !(await page.evaluate(() => window.__arcade.snapshot().shot)), 6);   // the catch is a ~3 s moment (run 34): let it play
       // Wake the skiff: the three words it needs (never the decoy), then the engine, right first time
       await playStation('wake-skiff');
       await until(() => visible('.star-row'), 30); await note(); await h.stars(); await answer([/Board/]);

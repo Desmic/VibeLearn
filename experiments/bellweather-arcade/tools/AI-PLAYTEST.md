@@ -1445,3 +1445,21 @@ answers between themselves (the orchestrator read the transcript at the end).
   (> .1): its peak follows real-time audio and read .15–.76 here, failing 4 runs in 10 at .2.
 - **Not done from run 34:** the voice's return as a moment and its small trigger; the pond-wall stall; thoughts over
   the Absorb button in the skiff beat; the speedrun route's errand steps are edited but not run.
+
+**Second batch after run 34 (Opus worker, resumed after a usage-limit stop; reviewed 13 Nov):**
+- **The voice's return is a moment (about 3.1 s):** a pulsing ring on the paving marks the spark at the radius that
+  counts (`kit/spot-ring.ts`); catch radius 1.3 → 2 m (a walk-through caught at 1.94 m); on the catch Zip turns, the
+  camera cuts to face him, the spark arcs into his opening chest, his net lights over his head and he says "lantern"
+  again as a glowing word; then control, the `coil-new` thought and the save as before. Reduced motion: no shot.
+  Before: a burst, a "Got it!" toast and nothing on camera. Frames `spk4-*` (phone), `spkL-*` (laptop).
+  Supervisor: the spark hops away once, not twice.
+- **Absorbing a word shows on Zip:** his chest opens as the word lands and closes again (measured: shut by ~1.6 s
+  after each of three taps; before, it stayed open), and a ring of light widens from his middle (`zipRig.pulse`),
+  since the open chest cannot be seen from behind him.
+- **Thoughts keep off the Absorb button:** they wait while the one-button offer shows and 1 s after (overlaps on a
+  phone: 6 sampled frames → 0); one kept waiting over 8 s is dropped (supervisor).
+- **Pond wall, measured, no change:** sliding works (1.2–6.3 m in 2 s in every direction except straight into a rim
+  or a corner); the stall is the cloud-sea edge by the pond at about (3.6, 9.5), an invisible boundary with no kerb.
+  Open: give that edge something visible.
+- Checks: `npm run check` clean; flowcheck title → flight 43/43 (one new check: the catch plays once and hands back).
+  Not verified: sound timing, feel at real frame rates, a real phone.

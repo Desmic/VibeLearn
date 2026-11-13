@@ -110,7 +110,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const thought = document.createElement('div'); thought.className = 'thought'; thought.hidden = true; host.appendChild(thought);
   // a thought that waited too long (a card, the engine, a flight) has lost its moment: Zip's
   // "Words have a taste" belongs to the first word, not to landing on the next island
-  const THOUGHT_STALE = 40; let thoughtClock = 0;
+  const THOUGHT_STALE = 40; let thoughtClock = 0, offerGone = 99;
   const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean }[] = [], thoughtSeen = new Set<string>(); let thoughtsHeld = false, thoughtEngine = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thinker: (() => T.Vector3) | null = null;
   // toasts and star results
   const toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.hidden = true; host.appendChild(toastEl);
@@ -375,10 +375,16 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       const inEngine = host.matches('.engine-mode');
       for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].engine && !inEngine) thoughts.splice(i, 1);
       if (inEngine && thoughtT > 0 && !thoughtEngine) { thoughtT = 0; thought.hidden = true; }   // one from before stops as the engine opens
-      if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld) thoughtT -= dt; if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
-      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; thoughtT = 2.4 + s.text.length * .05; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else sfx.hmm(); } }
+      // Zip's thoughts wait while the one-button offer shows and for 1 s after: over his head they sat on the button and
+      // on the words at his side (run 34, phone: wt-gather-5, wt-bells); one that is showing hides and waits, as under a card
+      offerGone = act.hidden ? offerGone + dt : 0;
+      // (a thought kept waiting more than 8 s is dropped: "Let's collect some" after all three were collected is stale)
+      if (offerGone < 1 && !inEngine) for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].who === 'zip' && thoughtClock - thoughts[i].at > 8) thoughts.splice(i, 1);
+      const offerHold = offerGone < 1 && !inEngine, zipHeld = (who: 'zip' | 'warden' | undefined) => offerHold && who === 'zip';
+      if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld && !zipHeld(thoughtWho)) thoughtT -= dt; if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
+      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !zipHeld(thoughts[ti]?.who) && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; thoughtT = 2.4 + s.text.length * .05; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else sfx.hmm(); } }
       if (thoughtT > 0 && thinker) {
-        if (thought.hidden !== (cardOpen || thoughtsHeld)) thought.hidden = cardOpen || thoughtsHeld;
+        const hide = cardOpen || thoughtsHeld || zipHeld(thoughtWho); if (thought.hidden !== hide) thought.hidden = hide;
         // Zip thinks over his head (and from the screen edge when off screen); the Warden is a voice at the top
         if (thoughtWho === 'warden') {
           overlay.unpin('thought');

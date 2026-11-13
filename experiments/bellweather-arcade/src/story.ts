@@ -36,6 +36,7 @@ import { createSwingers } from './kit/swing';
 import { loadBodyKit, assembleLook } from './kit/body-kit';
 import { clearSight } from './canopy';
 import { tickHolo, beam as holoBeam, sparks as holoSparks, glyph, HOLO } from './kit/holo';
+import { buildSpotRing } from './kit/spot-ring';
 import { ZIP_CLARITY } from './worlds/first-words-voice';
 import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
@@ -68,6 +69,8 @@ interface Opts {
   zipFeel?: (name: string | null) => void;
   /** Zip shape-shifts (he is nanites, zip-rig.ts): his chest opens, his hand becomes a cage, he grows wings */
   zipShift?: (form: 'chest' | 'cage' | 'wings' | 'signal', on: boolean) => void;
+  /** a flash of his engine's light through his chest (a word or a spark going in), 0 … 1 */
+  zipPulse?: (k: number) => void;
   /** a person of the world (animated, seeded look), for isles with their own folk; null without the body kit */
   person?: (seed: number, look?: Look) => Townsperson | null;
   camera: T.Camera;
@@ -148,6 +151,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const sparkHalo = new T.Mesh(new T.SphereGeometry(.32, 16, 10), new T.MeshBasicMaterial({ color: '#ffd36b', transparent: true, opacity: .35, depthWrite: false, blending: T.AdditiveBlending })); spark.add(sparkHalo);
   const sparkFx = holoSparks(scene, 48);
   const sparkPillar = holoBeam({ color: HOLO.made, radius: .045, flow: true }); sparkPillar.mesh.visible = false; scene.add(sparkPillar.mesh);
+  // ...and a ring of light on the paving under it, as wide as the catch (run 34: "nothing at ground level telling me 'here, this bit'")
+  const sparkRing = buildSpotRing(scene, { color: HOLO.made, radius: 2 });
 
   // the bell frame (authoring/props/build_festival_props.py): it gives the bell garden its name.
   // Its bells swing and ring when Zip walks under them, and all ring when the spark lands.
@@ -176,6 +181,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // ...and his shape: the chest opens as a word goes into his speech engine (and while it is open),
   // his hand becomes a cage to hold the spark, and he grows wings to fly
   let chestUntil = -1, cageUntil = -1;
+  // A word going in (run 34: his net "was decoration to me. I didn't see it do anything when I absorbed or said a
+  // word"): his chest opens as the word flies at him, flares as it lands, and shuts. About 0.75 s open; the next word
+  // can't be taken while one is in flight (echo.ts), so each one opens and shuts it on its own.
+  let wordFrom = -1, wordUntil = -1;
+  const wordTaken = () => { wordFrom = t + .3; wordUntil = t + 1.05; };   // (the word flies .75 s; the chest takes .6 s to open)
+  const wordIn = () => { o.zipPulse?.(1); wordUntil = Math.min(wordUntil, t + .15); };
   let feltUntil = 0; const zipFeels = (name: string | null, sec = 0) => { o.zipFeel?.(name); feltUntil = sec ? t + sec : 0; };
   const afterAttack = () => { const l = life(); if (l) { l.after = true; l.alarm = null; } if (hat) hat.visible = true; };
 
@@ -211,9 +222,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const echo = buildEcho(scene, {
     guide: g, camera: o.camera, zip: o.zip, sources: ECHO_SOURCES, follow: { skiff: () => skiff.at() },
-    absorb: w => { const ok = echoSt.act('absorb.' + w).ok; if (ok) { chestUntil = t + 1.8; gatherGoal(); } return ok; },   // the count moves at the tap (run 34: "rise" taken, still "1 of 3")
+    absorb: w => { const ok = echoSt.act('absorb.' + w).ok; if (ok) { wordTaken(); gatherGoal(); } return ok; },   // the count moves at the tap (run 34: "rise" taken, still "1 of 3")
     onAbsorbed: w => {
-      story.thinkOnce('echo-first');
+      wordIn(); story.thinkOnce('echo-first');
       if (!ECHO_NEEDED.includes(w)) later(1.2, () => story.thinkOnce('echo-decoy'));
       else if (!needed().length) later(1, () => story.thinkOnce('echo-ready'));
       gatherGoal();
@@ -221,10 +232,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
   });
   // The calibration errand's Echo (docs/OPENING-REDESIGN-20261108.md): Mira's own word hangs over her; Zip pulls it out,
   // then says it at the skiff's hook. No station rules: this teaches the verb, it does not assess anything.
+  const FIRST_WORD = 'lantern';   // the errand's word: the first word he ever says (and says again when his voice comes back)
   const errandEcho = buildEcho(scene, {
-    guide: g, camera: o.camera, zip: o.zip, absorb: () => true,
-    sources: [{ id: 'mira-lantern', word: 'lantern', line: `“${S.dialogues.mira.start.text}”`, kind: 'npc', at: [miraAt.x, miraAt.z], y: 2.75, reach: 3.4 }],
-    onAbsorbed: () => { goal(S.labels.lanternGoal, PILOT_STONE); },
+    guide: g, camera: o.camera, zip: o.zip, absorb: () => { wordTaken(); return true; },
+    sources: [{ id: 'mira-lantern', word: FIRST_WORD, line: `“${S.dialogues.mira.start.text}”`, kind: 'npc', at: [miraAt.x, miraAt.z], y: 2.75, reach: 3.4 }],
+    onAbsorbed: () => { wordIn(); goal(S.labels.lanternGoal, PILOT_STONE); },
   });
   const voiceMoment = buildVoiceMoment(scene, o.camera, o.zip);
   (window as unknown as { __vlVoice?: typeof voiceMoment }).__vlVoice = voiceMoment;   // tests
@@ -495,11 +507,13 @@ export function buildStory(scene: T.Scene, o: Opts) {
   let overSide = 1;
   const sparkFrom = new T.Vector3(), shotPos = new T.Vector3(), shotLook = new T.Vector3(), tmp = new T.Vector3();
 
-  // The spark is playful: it hops away when Zip gets close, twice, then tires and
+  // The spark is playful: it hops away when Zip gets close, once, then tires and
   // can be caught by touching it. Cornering it also works. It hops somewhere the
   // player can see (in front of the camera), so the chase is a game of tag, not a
   // search: three blind testers lost it behind them and circled the arch (5 Oct).
-  const SPARK_HOPS = 2, CATCH_R = 1.3, camFwd = new T.Vector3();
+  // Run 34: the spot "seemed small" (7 steps lost overshooting): the catch is 2 m, walking through it works, and the
+  // ring on the ground shows exactly that 2 m; it hops off when Zip is 3.2 m out (before he reaches the ring).
+  const SPARK_HOPS = 1 /* once: it is playful, not a hunt (run 34 lost 7 steps and wondered "if the voice was moving around") */, CATCH_R = 2, HOP_R = 3.2, camFwd = new T.Vector3();
   const sparkHome = new T.Vector3().copy(SPARK_AT), hopFrom = new T.Vector3(), hopTo = new T.Vector3();
   let hops = 0, hopT = -1, rest = 0;
   const toSpark = () => {
@@ -522,15 +536,69 @@ export function buildStory(scene: T.Scene, o: Opts) {
     hopFrom.copy(spark.position); hopTo.copy(best); hopT = 0; hops++; sfx.pop();
     if (hops === 1) { story.toast('sparkFlees', 1200); story.thinkOnce('chase'); } else if (hops === SPARK_HOPS) story.toast('sparkTiring', 1200);
   };
-  const catchSpark = () => {
-    zipFeels('happy', 3); cageUntil = t + 1.6;
+  // The catch is a moment (run 34: getting the voice back "sort of happened without a moment. That was a bit of a
+  // letdown after the Warden scene"), in the lantern's language: the spark flies into Zip's open chest, the camera
+  // holds on him, the coil it carries lights in his net, and he says his first word out loud again. ~3 s.
+  const CATCH = { fly: .8, say: 1.45, end: 3.1 };
+  let catchT = -1, catchPlayed = 0, catchShot: ReturnType<typeof frame> | null = null, catchWord: T.Mesh | null = null, catchLanded = false, catchSaid = false;
+  const ringAt = new T.Vector3(), catchFrom = new T.Vector3(), catchMid = new T.Vector3(), catchChest = new T.Vector3(), catchDir = new T.Vector3(), catchLook = new T.Vector3(), catchSide = new T.Vector3();
+  const catchLand = () => {
+    if (catchLanded) return; catchLanded = true;
+    spark.visible = false; const z = o.zip();
+    sparkFx.burst(catchChest.set(z.x, z.y + 1.05, z.z), 26, 1.8, HOLO.made); sfx.chime(); o.zipPulse?.(1);
+    // the coil the Warden drained lights again (the attack played the theft: ZIP_AWAKE.start → 0)
+    voiceMoment.play(bonus(), ZIP_AWAKE.start + bonus(), undefined, true);
+  };
+  const catchEnd = () => {
+    catchLand(); catchT = -1; catchShot = null; chosen.delete(103); g.holdThoughts(false); o.host.classList.remove('cutscene');
+    if (catchWord) { scene.remove(catchWord); catchWord.geometry.dispose(); (catchWord.material as T.Material).dispose(); catchWord = null; }
     // no card: the coil's discovery is Zip's own thought, and the first word shows how to take it
-    later(1.2, () => story.thinkOnce(ECHO ? 'coil-new' : 'beep'));
-    if (ECHO) later(5, () => streamWakes());
-    // the catch: a burst of gold, and the spark streams into Zip's chest
-    sparkFx.burst(spark.position, 28, 2.4, HOLO.made); later(.25, () => sparkFx.burst(o.zip().clone().setY(o.zip().y + 1), 18, 1.4, HOLO.made));
-    beat = 'skiff'; spark.visible = false; sfx.chime(); sfx.speak(4); story.toast('sparkCaught', 1100);
-    if (ECHO) later(.7, toSkiff); else later(.7, () => story.dialogue('coil', { afterCoil: toSkiff }));
+    later(.3, () => story.thinkOnce(ECHO ? 'coil-new' : 'beep'));
+    if (ECHO) { later(3.8, () => streamWakes()); toSkiff(); } else later(.2, () => story.dialogue('coil', { afterCoil: toSkiff }));
+  };
+  const catchSpark = () => {
+    beat = 'skiff'; sparkRing.set(null); g.setBeacon(null); action(null); g.hush(['chase']);   // (the chase is over: its quip would play after the catch)
+    zipFeels('happy', 3.6); catchLanded = false; catchSaid = false;
+    sparkFx.burst(spark.position, 20, 2.0, HOLO.made); sfx.pop();
+    if (o.reduced?.()) { chestUntil = t + 1.2; story.toast('sparkCaught', 1100); later(.7, catchEnd); return; }   // no flight: the same result
+    try {
+      const z = o.zip(); catchFrom.copy(spark.position);
+      // he turns to the spark (he was walking at it, so the follow camera behind him barely moves), and the shot
+      // looks back at him from past it, a little to one side, low enough to see the net light over his head
+      catchDir.copy(spark.position).sub(z).setY(0); if (catchDir.lengthSq() < .04) catchDir.copy(z).sub(o.camera.position).setY(0); if (catchDir.lengthSq() < .01) catchDir.set(0, 0, -1); catchDir.normalize();
+      catchSide.set(-catchDir.z, 0, catchDir.x);
+      o.teleport(z.x, z.z, Math.atan2(-catchDir.x, -catchDir.z));
+      chestUntil = t + CATCH.end - .25; catchT = 0; catchPlayed++; chosen.delete(103); g.holdThoughts(true); o.host.classList.add('cutscene');
+    } catch (e) { console.warn('[story] the catch moment failed; catching anyway', e); catchEnd(); }
+  };
+  const tickCatch = (dt: number) => {
+    if (catchT < 0) return;
+    try {
+      catchT += dt; const k0 = catchT, z = o.zip();
+      catchChest.set(z.x, z.y + 1.05, z.z);
+      if (k0 < CATCH.fly) {   // the spark arcs up and into his chest
+        const u = T.MathUtils.smootherstep(k0 / CATCH.fly, 0, 1), a = 1 - u;
+        catchMid.lerpVectors(catchFrom, catchChest, .5).setY(Math.max(catchFrom.y, catchChest.y) + .9);
+        spark.position.set(0, 0, 0).addScaledVector(catchFrom, a * a).addScaledVector(catchMid, 2 * a * u).addScaledVector(catchChest, u * u);
+        spark.scale.setScalar(1 - .5 * u);
+      } else if (!catchLanded) { spark.scale.setScalar(1); catchLand(); }
+      if (!catchSaid && k0 >= CATCH.say) {   // his first word, out loud again
+        catchSaid = true; sfx.speak(3); o.zipPulse?.(.7);
+        catchWord = glyph(FIRST_WORD, { height: .42, color: HOLO.made, intensity: 2.6, backing: false });
+        const m = catchWord.material as T.Material; m.depthTest = false; m.transparent = true; catchWord.renderOrder = 30; scene.add(catchWord);
+      }
+      if (catchWord) {   // it leaves his chest toward us, rises and fades
+        const u = Math.min(1, (k0 - CATCH.say) / (CATCH.end - .2 - CATCH.say));
+        catchWord.position.copy(catchChest).addScaledVector(tmp.copy(o.camera.position).sub(catchChest).setY(0).normalize(), .4 + .7 * u).setY(catchChest.y + .05 + .45 * T.MathUtils.smoothstep(u, 0, 1));
+        catchWord.scale.setScalar(.25 + .75 * T.MathUtils.smoothstep(u, 0, .3)); catchWord.quaternion.copy(o.camera.quaternion);
+        (catchWord.material as T.Material & { opacity: number }).opacity = 1 - T.MathUtils.smoothstep(u, .65, 1);
+      }
+      const portrait = o.aspect() < .8, back = portrait ? 4.1 : 3.5;
+      const offs: [number, number, number][] = ([[back, 1.5, 1.3], [back, -1.5, 1.3], [back + .4, 0, 1.6]] as const).map(([bk, sd, up]) => [catchDir.x * bk + catchSide.x * sd, z.y + up, catchDir.z * bk + catchSide.z * sd]);
+      catchLook.set(z.x, z.y + (portrait ? 1.75 : 1.5), z.z);
+      catchShot = frame(z, offs, catchLook, 103, 3.2, 2.4, catchChest); shot = null;
+      if (k0 >= CATCH.end) catchEnd();
+    } catch (e) { console.warn('[story] the catch moment failed; catching anyway', e); catchT = -1; catchEnd(); }
   };
   const toSkiff = () => { afterAttack(); spark.visible = false; o.host.classList.remove('cutscene'); skiff.showLantern(); enter('skiff'); if (ECHO) { echo.enable(); gatherGoal(); } };
   let boatRef: T.Object3D | null = null;
@@ -715,7 +783,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       const z = o.zip(); skiff.hook(hangHook);
       o.teleport(z.x, z.z, Math.atan2(-(hangHook.x - z.x), -(hangHook.z - z.z)));
       hangZip.copy(o.zip());
-      hangWord = glyph('lantern', { height: .68, color: HOLO.made, intensity: 2.6, backing: false });
+      hangWord = glyph(FIRST_WORD, { height: .68, color: HOLO.made, intensity: 2.6, backing: false });
       const m = hangWord.material as T.Material; m.depthTest = false; hangWord.renderOrder = 30;   // seen through the balustrade and the hull
       hangWord.scale.setScalar(.001); scene.add(hangWord);
       hangT = 0; chosen.delete(102); g.holdThoughts(true); o.host.classList.add('cutscene');
@@ -784,12 +852,13 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** the time of day (sky-mood): how brightly the Warden's engine glows against it */
     mood(glow: number, haze: number, hazeColor: T.Color) { spire.mood(glow, haze, hazeColor); },
     debugTap: (w: string) => skiff.debugTap(w), debugFeed: () => skiff.debugFeed(),
-    get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, mech: ECHO ? 'echo' : 'classic', echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
+    get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
     /** what the camera should keep clear sight of (foliage on the way steps aside); null = Zip */
     get focus(): T.Vector3 | null { return cut >= 0 ? focusPt.copy(miraAt).lerp(ship.position, .5) : engine.active ? focusPt.set(PILOT_STONE.x - .4, 2.6, PILOT_STONE.z) : null; },
-    get frozen() { return hangT >= 0 || g.cardOpen || ending >= 0 || cut >= 0 || opening >= 0 || skiff.active || isle.busy || loom.active || chime.active || engine.active || voiceMoment.active; },
+    get frozen() { return hangT >= 0 || catchT >= 0 || g.cardOpen || ending >= 0 || cut >= 0 || opening >= 0 || skiff.active || isle.busy || loom.active || chime.active || engine.active || voiceMoment.active; },
     get shot() {
       if (hangT >= 0 && hangShot) return hangShot;
+      if (catchT >= 0 && catchShot) return catchShot;
       const s = endShot() ?? voiceMoment.shot ?? engine.shot ?? skiff.shot ?? flight.shot ?? isle.shot ?? loomShot() ?? chimeShot(); if (s) return s;
       if ((cut >= 0 || opening >= 0) && shot) return shot;
       if (cut < 0 && !talking) return null;
@@ -855,15 +924,15 @@ export function buildStory(scene: T.Scene, o: Opts) {
     },
     tick(dt: number) {
       t += dt; if (feltUntil && t > feltUntil) zipFeels(null); tickHolo(dt);
-      o.zipShift?.('chest', t < chestUntil || engine.active); o.zipShift?.('cage', t < cageUntil); o.zipShift?.('wings', flight.active); sparkFx.tick(dt); const z = o.zip();
+      o.zipShift?.('chest', t < chestUntil || (t >= wordFrom && t < wordUntil) || engine.active); o.zipShift?.('cage', t < cageUntil); o.zipShift?.('wings', flight.active); sparkFx.tick(dt); const z = o.zip();
       g.zipClarity = beat === 'loom-done' || beat === 'to-chime' || beat.startsWith('chime') ? ZIP_CLARITY.loom : ZIP_CLARITY.skiff;   // his voice clears as engine pieces return
       const sky = beat === 'fly' || beat === 'isle' || beat.startsWith('loom') || beat === 'to-loom' || beat === 'to-chime' || beat.startsWith('chime');
       if (sky !== skyShown) { skyShown = sky; world.show('next', sky); world.show('route', sky); }
       if (beat.startsWith('loom') || beat === 'to-chime' || beat.startsWith('chime')) world.show('next2', true);
       if (sky) world.tick(z);
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
-      if (ending >= 0) ending += dt; skiff.tick(dt); tickHang(dt); flight.tick(dt); engine.tick(dt); voiceMoment.tick(dt); loomGlow.tick(dt); tickChime(dt); spire.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); spire.tick(t, dt, o.camera); if (t - spireAt > 19) { spireAt = t; spire.surge(); }
-      finds.tick(dt, z, !(g.cardOpen || cut >= 0 || opening >= 0 || engine.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt); if (errandEcho.enabled) errandEcho.tick(dt);
+      if (ending >= 0) ending += dt; skiff.tick(dt); tickHang(dt); tickCatch(dt); flight.tick(dt); engine.tick(dt); voiceMoment.tick(dt); loomGlow.tick(dt); tickChime(dt); spire.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); spire.tick(t, dt, o.camera); if (t - spireAt > 19) { spireAt = t; spire.surge(); }
+      finds.tick(dt, z, !(g.cardOpen || catchT >= 0 || cut >= 0 || opening >= 0 || engine.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt); if (errandEcho.enabled) errandEcho.tick(dt);
       if (beat === 'fly') { shown = '#'; return; }
       // Zip's commentary: suspicious townsfolk, and a nudge when the player idles
       const free = !g.cardOpen && cut < 0 && opening < 0 && prologue < 0 && !skiff.active && !isle.busy && (beat === 'meet' || beat === 'spark' || beat === 'skiff' || beat === 'isle');
@@ -880,6 +949,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
       // a column of light over the spark while it's loose, so it can be found from across the garden
       g.label('bell-garden', beat === 'spark' && !g.cardOpen && Math.hypot(z.x - SPARK_AT.x, z.z - SPARK_AT.z) < 22 && Math.hypot(z.x - SPARK_AT.x, z.z - SPARK_AT.z) > 3 ? story.label('bellGarden') : null, tmpLabel.set(SPARK_AT.x, 2.4, SPARK_AT.z));
       sparkPillar.mesh.visible = spark.visible && beat === 'spark'; if (sparkPillar.mesh.visible) sparkPillar.set(spark.position, spark.position.clone().setY(spark.position.y + 7), .045);
+      if (beat === 'spark' && spark.visible) sparkRing.set(ringAt.copy(spark.position).setY(sparkHome.y)); else if (sparkRing.visible) sparkRing.set(null);
+      sparkRing.tick(dt, !!o.reduced?.());
       if (beat === 'spark' && spark.visible) {
         if (hopT >= 0) {
           hopT += dt / .75; const k = Math.min(1, hopT);
@@ -890,7 +961,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
           const tired = hops >= SPARK_HOPS, d = Math.hypot(z.x - sparkHome.x, z.z - sparkHome.z);
           spark.position.set(sparkHome.x, .6 + Math.sin(t * (tired ? 1.2 : 3)) * (tired ? .05 : .15), sparkHome.z);
           if (d < CATCH_R) catchSpark();
-          else if (!tired && d < 2.1 && rest <= 0 && !g.cardOpen) hop(z);
+          else if (!tired && d < HOP_R && rest <= 0 && !g.cardOpen) hop(z);
         }
       }
       // the time of day eases back from the prologue's dusk to the morning over the crane
@@ -1050,6 +1121,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         else action(null);
         return;
       }
+      if (catchT >= 0) { action(null); g.prompt('absorb', null); return; }   // the catch is a film: nothing on offer in it
       if (skiff.active) { shown = '#'; return; }
       if (g.cardOpen) { action(null); return; }
       const near = (p: T.Vector3, r: number) => Math.hypot(z.x - p.x, z.z - p.z) < r;

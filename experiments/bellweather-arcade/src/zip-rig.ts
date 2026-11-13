@@ -51,6 +51,8 @@ export interface ZipRig {
   /** shape-shift (he is nanites): 'chest' opens onto his speech engine, 'cage' turns his right hand
    *  into a cage of light, 'wings' grows wings from his back. Idempotent: call it every frame. */
   shift(form: ZipForm, on: boolean): void;
+  /** a flash of his engine's light through the chest (a word or a spark just went in), 0 … 1; fades in ~0.5 s */
+  pulse(k?: number): void;
   /** how far each form has grown (0 … 1), for tests */
   readonly forms: Record<ZipForm, number>;
   /** the motes' size stays in metres: the drawing height and fov */
@@ -326,10 +328,23 @@ export function buildZipRig(): ZipRig {
   }
   const SIGNAL_HEART = v(0, 1.1, 0);
   const bodyMeshes: T.Mesh[] = []; root.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) bodyMeshes.push(o as T.Mesh); });
-  let sigT = 0;
+  let sigT = 0, pulseK = 0;
+  // ...and a bloom of that light round his middle, seen from any side (the follow camera is behind him: the open
+  // chest alone can't be seen from there). One soft sprite, drawn only while it flares.
+  const bloomTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d')!; const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; return tx; })();
+  const bloom = new T.Sprite(new T.SpriteMaterial({ map: bloomTex, color: '#9ff4e8', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  bloom.visible = false; bloom.frustumCulled = false; bloom.renderOrder = 6;
+  // and a ring of it that leaves his middle, level, and widens (it reads against the world on either side of him)
+  const wave = new T.Mesh(new T.RingGeometry(.9, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#9ff4e8', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide }));
+  wave.visible = false; wave.frustumCulled = false; wave.renderOrder = 6; wave.position.y = 1.12; root.add(wave);
+  // a word or a spark going in: his lights flare and a puff of motes leaves the open chest
+  function pulse(k = 1) { pulseK = Math.max(pulseK, k); root.updateMatrixWorld(true); swarm.stream(chestAt, chestAt, Math.round(10 + 14 * k), .5, { spread: .14 * k + .04, curl: .3, stagger: .15 }); }
   // the heart of the signal: a soft ball of light (what is left of him) that swells as the body goes
   const core = new T.Mesh(new T.IcosahedronGeometry(1, 2), new T.MeshBasicMaterial({ color: '#9ff4e8', transparent: true, opacity: .0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
   core.position.copy(restOf('Chest', v(0, 1.12, 0))); core.visible = false; core.frustumCulled = false; bones.Chest.add(core);
+  bloom.position.copy(core.position); bones.Chest.add(bloom);
   function tickForms(dt: number) {
     for (const f of Object.values(forms)) f.k = Math.min(1, Math.max(0, f.k + (f.on ? 1 : -1) * dt / .6));
     const c = forms.chest.k, h = forms.cage.k, w = forms.wings.k, g = ss(0, 1, forms.signal.k);
@@ -437,7 +452,10 @@ export function buildZipRig(): ZipRig {
     talkGlow += ((cue?.talk ?? 0) - talkGlow) * Math.min(1, dt * 20);
     for (const sk of skins) sk.tick(t, Math.max(talkGlow * 1.2, smoothSpeed / 3.2 * .6, feelNow[0] * .4));
     const open = tickForms(dt); if (!reduced) tickDrift(dt, s < .2);
-    light.emissiveIntensity = .8 + talkGlow * 1.1 + open * .9;
+    pulseK = Math.max(0, pulseK - dt * 2.2);
+    bloom.visible = wave.visible = pulseK > .01;
+    if (bloom.visible) { (bloom.material as T.SpriteMaterial).opacity = Math.min(1, pulseK * 1.3); bloom.scale.setScalar(.7 + .6 * (1 - pulseK)); (wave.material as T.MeshBasicMaterial).opacity = Math.min(1, pulseK * 1.6); wave.scale.setScalar(.22 + .62 * (1 - pulseK)); }
+    light.emissiveIntensity = .8 + talkGlow * 1.1 + open * .9 + pulseK * 2.6;
   }
   function play(name: string) {
     const a = actions[name]; if (!a) return;
@@ -449,7 +467,7 @@ export function buildZipRig(): ZipRig {
     lookAt: (w) => { lookTarget = w ? w.clone() : null; },
     /** what he feels, until told otherwise (kit/face-rig.ts names; null: his usual face) */
     feel: (n: string | null) => { feltZip = n; },
-    shift, view: (h: number, f: number) => swarm.view(h, f),
+    shift, pulse, view: (h: number, f: number) => swarm.view(h, f),
     get forms() { return { chest: forms.chest.k, cage: forms.cage.k, wings: forms.wings.k, signal: forms.signal.k }; },
     useClips(list) {
       // Library clips replace procedural ones with the same name.

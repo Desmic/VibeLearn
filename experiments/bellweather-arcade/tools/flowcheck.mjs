@@ -99,6 +99,7 @@ await segment('spark', async () => {
     await pose(d[0] + (i < 6 ? 1.6 : .25), d[2] + (i < 6 ? .6 : .25), Math.PI); await page.waitForTimeout(1500);
   }
   check('spark caught', await h.waitBeat('skiff', 10000), await beat());
+  check('the catch is a moment (a directed shot on Zip), and it hands back', (await page.evaluate(() => window.__vlStory.debug.catchMoment)) === 1 && await h.until(() => page.evaluate(() => window.__vlStory.debug.catchT < 0 && !window.__arcade.snapshot().shot), 8), JSON.stringify(await page.evaluate(() => ({ n: window.__vlStory.debug.catchMoment, t: window.__vlStory.debug.catchT }))));
   check('saved at checkpoint "skiff"', await h.until(async () => await save() === 'skiff', 10), await save());
   check('goal: find the skiff\'s words', /skiff's words/.test(await goal() ?? ''), await goal());
 });
