@@ -1643,3 +1643,25 @@ limit, resumed from its notes); reviewed by the supervisor (landscape frames of 
 - **Checks:** `tsc`, builds, `npm run check`, laddercheck clean; flow test 64 of 64; parity 7 specs agree.
 - **Not done / not verified:** the ignored "Brilliant!"/"Continue" taps of run 36 (not reproduced); fullscreen and
   the lock on a real Android phone or inside the artifact; how the turn feels in real time; audio.
+
+## Blind run 38: first run in landscape (15 Nov 2026; commuter; touch, 844×390; not published)
+
+110 actions (the cap), title to reaching Mira on the relay; 7.5/10, "I'd keep playing on the next bus". Method:
+nine neutral questions put by the supervisor in one batch, no follow-ups, no reveal.
+
+- **Mira's game now teaches:** they cast with nothing added, "the skiff heard 'Skiff fly to the moon.' Mira said
+  'Not the moon! Here.'… giving it the right word changes the guess." (Run 37 skipped this.)
+- **The strongest statement of the lesson so far, unprompted by any such word on screen:** "Zip's engine looks at
+  the words so far and picks the likeliest next one, based on what it's read most. It's basically a tiny version
+  of how chatbots predict words." Most remembered: "where it picked 'Bellweather' over my guess, and the flight
+  through giant glowing words."
+- **The opening's story came back whole** (Mira the friend, the game, the Warden, "cracks your voice"). The
+  shield is remembered as Mira's shout and a button; the dome was not mentioned.
+- **Landscape:** "Sideways on the phone worked, but at times there was a lot on screen: speech bubbles, thought
+  bubbles, the satchel bar and the goal at the top."
+- **Still weak:** "Absorb lantern" pressed and the count stayed "0 of 3" until they walked forward (to check:
+  lantern may not count, or the absorb was out of reach); "Turn toward the goal… sometimes seemed to point
+  somewhere odd"; got stuck walking once on Blossom Isle; "hunting for the last notice board" was again when they
+  most wanted to stop, with "long waits for dialogue".
+- **Scores across the last four runs:** 7, 7.5, 7, 7.5. The puzzles and the lesson have moved; getting around
+  Blossom Isle is now the main drag.
