@@ -1592,3 +1592,26 @@ landscape 844×390 and on the phone).
   faint; in landscape the title menu sits over the town.
 - **Not verified:** motion and audio at real frame rates, voiced timing, keyboard flow test, High tier, the
   rivers of letters swelling at the attack, a slow human player (the bot catches every word).
+
+## Blind run 37: the new opening (14 Nov 2026; rarely plays; touch, phone; not published)
+
+70 actions (the cap), title to the skiff's second cast; 7/10, would keep playing ("I want to know what happened
+to Mira"). Method: seven neutral questions put by the supervisor in one batch, no follow-ups, no reveal. (A first
+attempt at this run was lost to a usage limit; this is a fresh tester.)
+
+- **The world's rule landed:** "words work like magic: you say them to things". **Mira:** "his friend… they've
+  known each other a long time" (from her teasing barks). **The stake:** "Zip had a voice before, he could talk
+  and cast words, and now he can't… That part was a bit sad, and it hit me." Most remembered: "Mira vanishing with
+  just her hat left, and Zip's 'MIR— kkzzht'". Run 36 on the old opening remembered none of this.
+- **Unprompted "whoa":** "The glowing net appearing over the boat was a 'whoa' moment too." (Desmic's measure.)
+- **Mira's game was skipped past its lesson:** with "Blossom" already caught, the tester overrode the engine's
+  "moon?" at once and never saw the moon outcome: "I'm not sure if going against its guess mattered." (Our own
+  finding again: the right word within reach skips the lesson.) They did call it "like autocomplete".
+- **The shield did not read:** "A 'Cast with' button popped up and I tapped it without really knowing why."
+- **The first seconds:** "black bars for a few seconds, then words just hanging in the air. I didn't really know
+  what I was supposed to do"; words "small and kind of hard to spot"; an "Absorb Blossom" offer vanished before
+  it could be pressed.
+- **Navigation, for the third run in a row:** "Turn toward the goal" "barely did anything", the goal arrow
+  confused, and "once the camera went inside a wall and everything was dots. That's when I most wanted to put it
+  down."
+- **Not understood:** the gardener's line about lilies closing when a message goes astray.
