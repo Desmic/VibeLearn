@@ -40,7 +40,8 @@ import { buildSpotRing } from './kit/spot-ring';
 import { ZIP_CLARITY } from './worlds/first-words-voice';
 import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
-import { PROLOGUE } from './worlds/first-words-prologue';
+import { WAKE, MORNING_WORDS, MORNING_NEED, FESTIVAL, MIRA_WORDS, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD } from './worlds/first-words-opening';
+import { buildMadeThings } from './kit/made-things';
 import { SPIRE } from './worlds/first-words-spire';
 import { ECHO_SOURCES, ECHO_NEEDED, ECHO_SKIFF_RULES, ECHO_SKIFF_STATION, ECHO_REACT, type EchoContent } from './worlds/first-words-echo';
 import { ladderEngine } from './kit/ladder';
@@ -236,14 +237,87 @@ export function buildStory(scene: T.Scene, o: Opts) {
       gatherGoal();
     },
   });
-  // The calibration errand's Echo (docs/OPENING-REDESIGN-20261108.md): Mira's own word hangs over her; Zip pulls it out,
-  // then says it at the skiff's hook. No station rules: this teaches the verb, it does not assess anything.
-  const FIRST_WORD = 'lantern';   // the errand's word: the first word he ever says (and says again when his voice comes back)
-  const errandEcho = buildEcho(scene, {
-    guide: g, camera: o.camera, zip: o.zip, absorb: () => { wordTaken(); return true; },
-    sources: [{ id: 'mira-lantern', word: FIRST_WORD, line: `“${S.dialogues.mira.start.text}”`, kind: 'npc', at: [miraAt.x, miraAt.z], y: 2.75, reach: 3.4 }],
-    onAbsorbed: () => { wordIn(); goal(S.labels.lanternGoal, PILOT_STONE); },
+  // ── The opening (worlds/first-words-opening.ts): Lantern Morning. Words rise from the bell garden and ride the wind up
+  // to the outlook, where Mira catches what reaches her; Zip pulls them in from range. Three of them he needs: "lantern"
+  // for the skiff's hook, and "the" and "Blossom" for Mira's sentence game. ──
+  const FIRST_WORD = 'lantern';   // the first word he says (and says again when his voice comes back)
+  const miraSt = createStation(MIRA_SENTENCE_STATION, { onEvent: o.onEvent, stars: (title, rows, then) => g.stars(title, rows, then) }, MIRA_SENTENCE_RULES);
+  const miraWords = new Set(MIRA_LADDER.reach[0].words);
+  let zipGot = 0, miraGot = 0, morningDone = false;
+  const morningLeft = () => MORNING_NEED.filter(w => !morning.carried.includes(w));
+  const morningGoal = () => {
+    if (beat !== 'meet' || !morning.enabled || morningDone) return;
+    const left = morningLeft(), total = MORNING_NEED.length;
+    goal(S.labels.catchWords.replace('{n}', String(total - left.length)).replace('{total}', String(total)), morning.nearest(o.zip(), left));
+  };
+  const morning = buildEcho(scene, {
+    guide: g, camera: o.camera, zip: o.zip, sources: MORNING_WORDS,
+    absorb: w => { const ok = miraWords.has(w) ? miraSt.act('absorb.' + w).ok : true; if (ok) wordTaken(); return ok; },
+    onAbsorbed: w => {
+      wordIn(); zipGot++; story.thinkOnce('morning-first');
+      if (!morningDone && !morningLeft().length) {
+        morningDone = true; lanternTask = true; g.prompt('absorb', null); later(1.2, () => morning.calm());
+        later(.8, () => story.bark('morning', zipGot > miraGot ? 'zipWins' : 'miraWins', 2.6));
+        goal(S.labels.lanternGoal, PILOT_STONE);
+      } else morningGoal();
+    },
+    // Mira's net: what reaches the outlook is hers (the flowers give it again a little later)
+    onCaught: () => { miraGot++; if (miraGot === 1) story.bark('morning', 'mine', 1.4); else if (miraGot === 3) story.bark('morning', 'more', 2); sfx.pop(); morningGoal(); },
   });
+  // what a spoken word makes (kit/made-things.ts): the festival's own words, said by the townsfolk
+  const made = buildMadeThings(scene, { camera: o.camera, onMade: () => sfx.chime() });
+  // a short directed look at each speaker as they say it (from Zip's side, so the thing appears between them)
+  let festWho: T.Object3D | null = null, festShot: ReturnType<typeof frame> | null = null, festId = 104;
+  const festLook = new T.Vector3(), festDir = new T.Vector3();
+  const tickFestival = () => {
+    if (!festWho) { festShot = null; return; }
+    // from in front of them (the way they face: the town's folk keep their own heading), so faces and the thing show
+    const w = festWho.position; festDir.set(-Math.sin(festWho.rotation.y), 0, -Math.cos(festWho.rotation.y));   // (their rigs face -z: frames 14 Nov)
+    festLook.copy(w).setY(w.y + 1.05);
+    festShot = frame(w, [[festDir.x * 3.4 - festDir.z * 1.1, w.y + 1.75, festDir.z * 3.4 + festDir.x * 1.1], [festDir.x * 3.4 + festDir.z * 1.1, w.y + 1.75, festDir.z * 3.4 - festDir.x * 1.1], [festDir.x * 4.4, w.y + 2.2, festDir.z * 4.4]], festLook, festId, 3, 2.4); shot = null;
+  };
+  const festival = (then: () => void) => {
+    let last = 0;
+    for (const f of FESTIVAL) {
+      last = Math.max(last, f.after);
+      later(f.after, () => {
+        const who = f.who === 'Neighbour' ? byMira[0] : byMira[1]; if (!who) return;
+        festWho = who; festId++; chosen.delete(festId); o.host.classList.add('cutscene');
+        (who.userData.person as Townsperson | undefined)?.feel('happy');
+        story.bark('festival', f.line, 1.6);
+        const from = who.position.clone().setY(who.position.y + 1.5), side = tmp.set(-Math.sin(who.rotation.y), 0, -Math.cos(who.rotation.y));   // in front of them
+        const to = f.makes === 'loaf' ? who.position.clone().addScaledVector(side, .5).setY(who.position.y + 1.0) : who.position.clone().addScaledVector(side, .3).setY(who.position.y + .02);
+        made.say(f.word, from, to, f.makes);
+      });
+    }
+    later(last + 1.7, () => { festWho = null; festShot = null; o.host.classList.remove('cutscene'); });
+    later(last + 2.0, then);
+  };
+  // Mira's sentence game on his engine: she starts it, he finishes it, and what the engine adds happens. His loop is
+  // whole this morning (kit/ladder.ts `finish`): it keeps saying words until the sentence ends.
+  let sentenceReady = false, beeped = false;
+  const miraEngine = buildEngine(scene, {
+    guide: g, host: o.host, camera: o.camera, station: miraSt, zip: o.zip, game: { scene: 'point' },
+    carried: () => [...MIRA_WORDS, ...morning.carried.filter(w => miraWords.has(w))], carry: () => {}, target: () => skiff.at(), hear: k => skiff.hear(k),
+    onThought: id => { if (id.startsWith('outcome:')) { const b = MIRA_REACT[id.slice(8)]; if (b) later(1.2, () => story.bark('sentence', b, 2.2)); } },
+    onComplete: () => {
+      o.host.classList.remove('mira-game'); sentenceReady = false; action(null); goal(null, null); zipFeels('happy', 4); talking = true;   // (the two-shot: Mira and Zip, while she says it)
+      // the want, said aloud (and nothing before the attack warns of it)
+      later(.6, () => { const d = story.bark('sentence', 'want', 2.6) || 2.6; later(d + .3, () => { const e = story.bark('sentence', 'why', 2.6) || 2.6; later(e + 1.6, () => { sfx.rumble(.4); later(.6, startAttack); }); }); });
+    },
+  });
+  const startSentence = () => {
+    sentenceReady = true; story.bark('sentence', 'start', 2.8); goal(S.labels.sentence, PILOT_STONE);
+  };
+  const openMira = () => {
+    action(null); goal(null, null); o.teleport(PILOT_STONE.x, PILOT_STONE.z + 1.2, 0);
+    // her half is in the ring when it opens (once: whatever he does with it after is his)
+    for (const w of MIRA_WORDS) { if (!miraSt.state['has' + w]) miraSt.act('absorb.' + w); }
+    if (!miraSt.state.s0 || miraSt.state.s0 === 'none') for (const w of MIRA_WORDS) miraSt.act('load.' + w);
+    o.host.classList.add('mira-game');   // her barks show over the ring (style.css): she reacts to what the skiff does
+    miraEngine.open(new T.Vector3(PILOT_STONE.x - .55, 2.8, PILOT_STONE.z - .15), () => { o.host.classList.remove('mira-game'); if (sentenceReady) goal(S.labels.sentence, PILOT_STONE); });
+    if (!beeped) { beeped = true; later(2.4, () => story.bark('sentence', 'beep', 2)); }
+  };
   const voiceMoment = buildVoiceMoment(scene, o.camera, o.zip);
   (window as unknown as { __vlVoice?: typeof voiceMoment }).__vlVoice = voiceMoment;   // tests
   // stray sparks of his voice, off the beaten path: each found lights a little more of his net, and a
@@ -530,7 +604,21 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const toSpark = () => {
     cut = -1; skip.hidden = true; o.host.classList.remove('cutscene'); ship.visible = beam.visible = bolt.visible = false; if (mira) mira.visible = false; afterAttack();
     spark.visible = true; sparkHome.copy(SPARK_AT); spark.position.copy(sparkHome).setY(.6); dimTo = .35; hops = 0; hopT = -1;
+    streamsTo = WAKE.streams.morning * 2; morning.enable(false);   // the engine on the horizon glows brighter now
     enter('spark');
+    // try to shout (in the player's hands): his ring opens empty and cracked; the spark waits in the flowers until he has
+    shoutPending = true; g.setGoal(null); g.setBeacon(null);
+  };
+  // the cracked, empty ring over him, and the cast that comes out as static
+  let shoutPending = false;
+  const crackRing = new T.Group(); crackRing.visible = false; scene.add(crackRing);
+  for (let i = 0; i < 3; i++) { const m = glyph('', { height: .22, color: HOLO.foe, frame: true, intensity: 1.6 }); m.scale.x = .42 / (m.geometry as T.PlaneGeometry).parameters.width; (m.material as T.Material).depthTest = false; m.renderOrder = 35; m.position.set((i - 1) * .5, -.05 * (i - 1) ** 2, 0); m.rotation.z = (i - 1) * .12; crackRing.add(m); }
+  const shout = () => {
+    if (!shoutPending) return; shoutPending = false; action(null);
+    sfx.static(); zipFeels('afraid', 2); const d = story.bark('static', 'start', 1.6, 'static') || 1.6;
+    sparkFx.burst(crackRing.position, 18, 1.6, HOLO.foe); crackRing.visible = false;
+    // a spark of his voice wriggles in the flowers, and runs: the chase
+    later(d + .4, () => { sfx.pop(); spark.position.y += .4; const gl = story.beat('spark').goal; if (gl) goal(gl.text, sparkHome); g.setBeacon(sparkHome); });
   };
   const hop = (z: T.Vector3) => {
     // pick a spot 2.5-4 m away, walkable, inside the garden, away from Zip
@@ -693,43 +781,43 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const domeFx = buildNaniteSwarm(scene, { max: 260 });
   const domeFrom = new T.Vector3(), domeTop = new T.Vector3(0, 1.05, 0);
   const domeAt = (lx: number, ly: number, lz: number) => { const p = new T.Vector3(lx, ly, lz); return () => dome.localToWorld(p.clone()); };
-  const shield = () => { if (shielded) return; shielded = true; dash = 0; dashFrom.copy(o.zip()); dashTo.copy(miraAt).lerp(dashFrom, .45); sfx.whoosh(); action(null); };
+  // the attack's one action is a cast (14 Nov): his ring holds Mira's last word and what he caught; every outcome is the shield
+  const shieldRing = new T.Group(); shieldRing.visible = false; scene.add(shieldRing);
+  const fillShieldRing = () => {
+    while (shieldRing.children.length) shieldRing.remove(shieldRing.children[0]);
+    const ws = [SHIELD_WORD, ...morning.carried.filter(w => w !== FIRST_WORD)].slice(0, 4);
+    ws.forEach((w, i) => { const m = glyph(w, { height: .2, color: i ? HOLO.found : HOLO.made, intensity: 2.4, frame: true }); (m.material as T.Material).depthTest = false; m.renderOrder = 35; m.position.set((i - (ws.length - 1) / 2) * .62, 0, 0); shieldRing.add(m); });
+  };
+  const shield = () => { if (shielded) return; shielded = true; dash = 0; dashFrom.copy(o.zip()); dashTo.copy(miraAt).lerp(dashFrom, .45); sfx.speak(3); sfx.whoosh(); action(null);
+    if (shieldRing.visible) { sparkFx.burst(shieldRing.position, 22, 1.8, HOLO.made); shieldRing.visible = false; } };
   const startAttack = () => {
     zipFeels('afraid');
     chosen.clear(); cutHold = 0; shouted = false; marioAt = -1;
     g.close(); g.hush(['sim', 'npc', 'npc2', 'idle1', 'idle2']); talking = false; enter('attack'); cut = 0; skip.hidden = false; dimTo = 1; action(null);
     o.host.classList.add('cutscene'); ship.visible = true; ship.position.copy(far);
+    // every word in the air turns toward the horizon: the rivers of letters run to the Warden's engine, and the
+    // morning's words still out over the garden go with them
+    streamsTo = WAKE.streams.attack; morning.enable(false); sentenceReady = false; spire.surge();
   };
-  // The cold open: Mira calls from the outlook; the camera shows where she is, then hands over.
-  let opening = -1, cutHold = 0, shouted = false, marioAt = -1;
+  // The wake (worlds/first-words-opening.ts WAKE): the title sits over the live morning; the tap that starts the game
+  // opens Zip's eye (lids part on the view behind him), and he is the player's at once. No narration, no lab log.
+  let opening = -1, cutHold = 0, shouted = false, marioAt = -1, titleView = false, streams = WAKE.streams.morning, streamsTo = WAKE.streams.morning;
   const SPIRE_MID = SPIRE.at.clone().add(new T.Vector3(0, SPIRE.height * .5, 0));
-  const OPEN_CRANE = 4.2, CRANE_FROM = miraAt.clone().add(new T.Vector3(3, 24, -42)), CRANE_TO = miraAt.clone().add(new T.Vector3(1.2, 2.6, -4.6));
-  const CRANE_LOOK_FROM = SPIRE.at.clone().add(new T.Vector3(0, SPIRE.height * .55, 0)).lerp(miraAt, .55), CRANE_LOOK_TO = miraAt.clone().add(new T.Vector3(-1, 2.2, 12));
-  // beats the attack film may hold at while a voiced line finishes (beam, the Warden's lines, the bolt, the static, the end)
+  // beats the attack film may hold at while a voiced line finishes (beam, the Warden's lines, the bolt, the end)
   const CUT_GATES = [4.45, 6.65, 7.35, 11.35, 13.35];
   const voiced = (sec: number) => { if (sec > 0) cutHold = Math.max(cutHold, t + sec - .25); };
-  // the prologue (worlds/first-words-prologue.ts): a glimpse of dusk and the engine, the sim-lab's log, a rewind
-  let prologue = -1, released = -1, proStep = 0, proNext = 0, proRewind = -1;
-  const simLog = document.createElement('div'); simLog.className = 'sim-log'; simLog.hidden = true; o.host.appendChild(simLog);
-  const subtitle = document.createElement('p'); subtitle.className = 'narration'; subtitle.hidden = true; o.host.appendChild(subtitle);
-  const logLine = (text: string) => { const line = document.createElement('p'); line.textContent = '> ' + text; simLog.appendChild(line); simLog.hidden = false; };
-  const say = (who: string, text: string) => g.speakAt(who, text, o.camera.position);
-  // the next thing said: the lab's start, the narration, then the lab's objective and rewind
-  const proSay = () => {
-    const n = PROLOGUE.narration, i = proStep++;
-    if (i < n.length) {
-      if (i === 0) logLine(PROLOGUE.logStart.text);
-      if (i === n.length - 1) logLine(PROLOGUE.objective.text);
-      const l = n[i]; subtitle.textContent = l.text; subtitle.hidden = false; subtitle.style.animation = 'none'; void subtitle.offsetWidth; subtitle.style.animation = '';
-      proNext = prologue + Math.max(l.hold, say(l.speaker, l.text)) + PROLOGUE.gap; return;
-    }
-    if (i === n.length) { subtitle.hidden = true; const l = PROLOGUE.rewindLine; logLine(l.text); const d = Math.max(1.6, say(l.speaker, l.text)); proRewind = prologue + d + PROLOGUE.tail - PROLOGUE.rewind * .4; }
+  const lids = document.createElement('div'); lids.className = 'eye-lids'; lids.hidden = true; lids.innerHTML = '<i></i><i></i>'; o.host.appendChild(lids);
+  const startOpening = () => {
+    chosen.clear(); cutHold = 0; titleView = false; opening = 0; o.host.classList.add('cutscene');
+    o.teleport(WAKE.zip.x, WAKE.zip.z, WAKE.zip.yaw); zipFeels('happy', 2.5);
+    lids.hidden = false; lids.classList.remove('open'); void lids.offsetWidth; lids.classList.add('open');
+    enter('meet');
   };
-  // (the morning's beat, and its timed thoughts, start when the replay rewinds to it)
-  const endPrologue = () => { if (prologue < 0) return; prologue = -1; simLog.hidden = true; simLog.innerHTML = ''; subtitle.hidden = true; g.quiet(); o.host.classList.remove('rewind'); released = 0; enter('meet'); };
-  const startOpening = () => { chosen.clear(); cutHold = 0; opening = 0; o.host.classList.add('cutscene'); skip.hidden = false;
-    if (o.moodForce) { prologue = 0; proStep = 0; proNext = PROLOGUE.lead; proRewind = -1; simLog.innerHTML = ''; simLog.hidden = true; o.moodForce(PROLOGUE.mood, 1); } else enter('meet'); };
-  const endOpening = () => { endPrologue(); o.moodForce?.(null); released = -1; if (opening < 0) return; opening = -1; g.quiet('Mira'); shot = null; o.host.classList.remove('cutscene'); skip.hidden = true; g.startControlHints(); };
+  const endOpening = () => {
+    if (opening < 0) return; opening = -1; lids.hidden = true; shot = null; o.host.classList.remove('cutscene'); skip.hidden = true;
+    morning.enable(); morningGoal(); later(.8, () => story.bark('morning', 'start', 2.4)); later(2.6, () => story.thinkOnce('words-seen'));
+    g.startControlHints();
+  };
   // A fixed shot shouldn't open on a post or trunk filling the edge of the frame. Feel along
   // both frame edges; if something solid stands close to the lens, step sideways away from
   // it (near things slide out of frame), never through a wall.
@@ -747,16 +835,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
     fgEnd.copy(pos).addScaledVector(right, shift);
     const room = o.cameraClear(pos, fgEnd) - .3; pos.addScaledVector(right, Math.sign(shift) * Math.max(0, Math.min(Math.abs(shift), room)));
   };
-  const talk = () => {
-    talking = true; goal(null, null); o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE);
-    story.dialogue('mira', miraTalk);
-  };
-  // Mira asks; the player does it: walk to the skiff and hang the lantern (tap it, or E)
+  // with the morning's words caught, the lantern: walk to the skiff and say it at the hook (tap it, or E)
   let lanternTask = false;
-  const miraTalk: Record<string, () => void> = {
-    toLantern: () => { talking = false; lanternTask = true; errandEcho.enable(); goal(S.labels.errandWord, miraAt); },
-    lookUp: () => { sfx.rumble(.4); later(.6, startAttack); },
-  };
   // The errand's payoff, watched (blind run 34: "I never saw a lantern or a skiff, I just pressed the button"):
   // what Zip's engine says becomes real. His chest opens, the word "lantern" leaves it as light, arcs out
   // to the skiff's hook, and there it is a lantern, rising onto the hook with a chime. The camera
@@ -781,14 +861,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
     // his thought rides the film (as the coil lights) so Mira can answer the moment it ends: run 33 sat through ~11 s
     // with no goal here ("right after I said 'lantern' the goal just disappeared and I waited around")
     // a short film (3.6 s: fade in, light up, hold a beat, out): at 5.6 s run 35 found it "stayed on screen too long with nothing happening"
-    later(.35, () => voiceMoment.play(0, ZIP_AWAKE.start, () => {
-      story.toast('calibrated', 3200);
-      later(.8, () => { talking = true; o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); story.dialogue('mira', miraTalk, 'good'); });
-    }, false, 3.6));
+    // then the town says its own morning words and they are real beside them (no toast: the player watches it), and Mira's game
+    later(.35, () => voiceMoment.play(0, ZIP_AWAKE.start, () => festival(startSentence), false, 3.6));
     later(.35 + 2.2, () => story.thinkOnce('tutorial'));
   };
   const hangLantern = () => {
-    lanternTask = false; errandEcho.enable(false); g.prompt('absorb', null); action(null); goal(null, null);
+    lanternTask = false; g.prompt('absorb', null); action(null); goal(null, null);
     chestUntil = t + HANG.leave + .9; hangLit = false; hangDone = false; sfx.speak(3);
     try {
       if (o.reduced?.()) { hangLight(); hangEnd(); return; }
@@ -839,7 +917,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // things to use, for a tap on one to walk Zip there and use it (run 29: tapping a thing did nothing)
   g.addTapTargets(() => {
     if (g.cardOpen || cut >= 0 || opening >= 0) return [];
-    if (beat === 'meet') return [lanternTask && errandEcho.carried.includes('lantern') ? { at: PILOT_STONE, r: 2.8 } : { at: miraAt, r: 2.4 }];
+    if (beat === 'meet') return lanternTask || sentenceReady ? [{ at: PILOT_STONE, r: 2.8 }] : [];
     if (beat === 'skiff') return [{ at: PILOT_STONE, r: ECHO ? ECHO_SKIFF_STATION.place.r : SKIFF_ST.place.r }];
     if (beat === 'to-loom') return [{ at: MOOR, r: 2.2 }];
     if ((beat === 'loom' || beat === 'loom-puzzle') && !loom.active) return [{ at: LOOM_AT, r: LOOM_STATION.place.r }];
@@ -853,6 +931,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // `at`: the thing it acts on (target brackets in the world; tapping them works like the button)
   // `ruleAction`: the rules action it sends, if any (tagged on the prompt for tests: docs/TEST-CONTRACT.md)
   const action = (label: string | null, fn?: () => void, at?: T.Vector3 | null, ruleAction?: string) => { if ((label ?? '') !== shown || fn !== shownFn) { shown = label ?? ''; shownFn = fn; g.setAction(label, fn, at, ruleAction); } else if (at) g.setActionAt(at); };
+  const titleShotV = { pos: new T.Vector3(), look: new T.Vector3(), cut: 96, rate: 40 };
   const bracket = new T.Vector3(), promptAt = new T.Vector3(); const over = (p: T.Vector3, y = 1.0) => bracket.copy(p).setY(p.y + y);
 
   return {
@@ -862,17 +941,23 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** stray sparks found, of all (for the menu) */
     get finds() { return [finds.count, finds.total] as const; },
     get inCutscene() { return cut >= 0 || opening >= 0; },
+    /** the title sits over the live morning: hold its shot until the game starts (main.ts, while the title is up) */
+    titleView(on = true) { titleView = on; },
+    /** how strongly the rivers of letters run to the Warden's engine, at least (faint in the morning; all of them in the attack) */
+    get streams() { return streams; },
     /** the time of day (sky-mood): how brightly the Warden's engine glows against it */
     mood(glow: number, haze: number, hazeColor: T.Color) { spire.mood(glow, haze, hazeColor); },
     debugTap: (w: string) => skiff.debugTap(w), debugFeed: () => skiff.debugFeed(),
-    get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, wordOffer: echo.offerAt(), engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
+    get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, morning: { carried: morning.carried, zip: zipGot, mira: miraGot, done: morningDone, offer: morning.offerAt() }, sentence: { ready: sentenceReady, open: miraEngine.active, state: miraSt.state }, shout: shoutPending, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, wordOffer: echo.offerAt(), engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
     /** what the camera should keep clear sight of (foliage on the way steps aside); null = Zip */
-    get focus(): T.Vector3 | null { return cut >= 0 ? focusPt.copy(miraAt).lerp(ship.position, .5) : engine.active ? focusPt.set(PILOT_STONE.x - .4, 2.6, PILOT_STONE.z) : null; },
-    get frozen() { return hangT >= 0 || catchT >= 0 || g.cardOpen || ending >= 0 || cut >= 0 || opening >= 0 || skiff.active || isle.busy || loom.active || chime.active || engine.active || voiceMoment.active; },
+    get focus(): T.Vector3 | null { return cut >= 0 ? focusPt.copy(miraAt).lerp(ship.position, .5) : engine.active || miraEngine.active ? focusPt.set(PILOT_STONE.x - .4, 2.6, PILOT_STONE.z) : null; },
+    get frozen() { return titleView || miraEngine.active || !!festWho || hangT >= 0 || catchT >= 0 || g.cardOpen || ending >= 0 || cut >= 0 || opening >= 0 || skiff.active || isle.busy || loom.active || chime.active || engine.active || voiceMoment.active; },
     get shot() {
       if (hangT >= 0 && hangShot) return hangShot;
+      if (festWho && festShot) return festShot;
       if (catchT >= 0 && catchShot) return catchShot;
-      const s = endShot() ?? voiceMoment.shot ?? engine.shot ?? skiff.shot ?? flight.shot ?? isle.shot ?? loomShot() ?? chimeShot(); if (s) return s;
+      if (titleView) { titleShotV.pos.copy(WAKE.title.from); titleShotV.look.copy(WAKE.title.look); return titleShotV; }
+      const s = endShot() ?? voiceMoment.shot ?? miraEngine.shot ?? engine.shot ?? skiff.shot ?? flight.shot ?? isle.shot ?? loomShot() ?? chimeShot(); if (s) return s;
       if ((cut >= 0 || opening >= 0) && shot) return shot;
       if (cut < 0 && !talking) return null;
       // While Mira speaks, over Zip's shoulder onto her face (it moves with her words and feels them:
@@ -908,7 +993,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** where "restart" from the pause menu should put Zip right now:
      *  a point, 'stay' (mid-flight: nothing to restart), or null (town entrance) */
     /** the pause menu's Restart: leave any open puzzle console first */
-    interrupt() { if (loom.active) { loom.close(); if (beat === 'loom-puzzle') beat = 'loom'; } if (chime.active) { chime.close(); if (beat === 'chime-puzzle') beat = 'chime'; } if (engine.active) engine.close(); },
+    interrupt() { if (miraEngine.active) miraEngine.close(); if (loom.active) { loom.close(); if (beat === 'loom-puzzle') beat = 'loom'; } if (chime.active) { chime.close(); if (beat === 'chime-puzzle') beat = 'chime'; } if (engine.active) engine.close(); },
     safeSpot(): [number, number, number] | 'stay' | null {
       if (beat === 'fly') return 'stay';
       if (beat === 'isle' || beat === 'to-loom') return [isle.landing.x - 1.2, isle.landing.z - 1.4, 0];
@@ -945,10 +1030,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (sky) world.tick(z);
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
       if (ending >= 0) ending += dt; skiff.tick(dt); tickHang(dt); tickCatch(dt); flight.tick(dt); engine.tick(dt); voiceMoment.tick(dt); loomGlow.tick(dt); tickChime(dt); spire.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); spire.tick(t, dt, o.camera); if (t - spireAt > 19) { spireAt = t; spire.surge(); }
-      finds.tick(dt, z, !(g.cardOpen || catchT >= 0 || cut >= 0 || opening >= 0 || engine.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt); if (errandEcho.enabled) errandEcho.tick(dt);
+      finds.tick(dt, z, !(g.cardOpen || catchT >= 0 || cut >= 0 || opening >= 0 || engine.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt); if (morning.enabled) morning.tick(dt); made.tick(dt); miraEngine.tick(dt); tickFestival();
+      streams += (streamsTo - streams) * Math.min(1, dt * (streamsTo > streams ? 1.2 : .4));
       if (beat === 'fly') { shown = '#'; return; }
       // Zip's commentary: suspicious townsfolk, and a nudge when the player idles
-      const free = !g.cardOpen && cut < 0 && opening < 0 && prologue < 0 && !skiff.active && !isle.busy && (beat === 'meet' || beat === 'spark' || beat === 'skiff' || beat === 'isle');
+      const free = !titleView && !talking && !miraEngine.active && !festWho && hangT < 0 && !g.cardOpen && cut < 0 && opening < 0 && !skiff.active && !isle.busy && (beat === 'meet' || beat === 'spark' || beat === 'skiff' || beat === 'isle');
       idleT = free && z.distanceTo(lastZip) < .005 ? idleT + dt : 0; lastZip.copy(z);
       if (idleT > 22) { idleT = 0; if (!story.thinkOnce('idle1')) story.thinkOnce('idle2'); }
       if (free && beat !== 'isle') for (const f of folk) {
@@ -964,7 +1050,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
       sparkPillar.mesh.visible = spark.visible && beat === 'spark'; if (sparkPillar.mesh.visible) sparkPillar.set(spark.position, spark.position.clone().setY(spark.position.y + 7), .045);
       if (beat === 'spark' && spark.visible) sparkRing.set(ringAt.copy(spark.position).setY(sparkHome.y)); else if (sparkRing.visible) sparkRing.set(null);
       sparkRing.tick(dt, !!o.reduced?.());
-      if (beat === 'spark' && spark.visible) {
+      if (beat === 'spark' && shoutPending && !g.cardOpen) {
+        crackRing.visible = true; crackRing.position.set(z.x, z.y + 2.05, z.z); crackRing.quaternion.copy(o.camera.quaternion);
+      } else if (crackRing.visible && !shoutPending) crackRing.visible = false;
+      if (beat === 'spark' && spark.visible && !shoutPending) {
         if (hopT >= 0) {
           hopT += dt / .75; const k = Math.min(1, hopT);
           spark.position.lerpVectors(hopFrom, hopTo, k).setY(.6 + Math.sin(k * Math.PI) * 1.6);
@@ -977,39 +1066,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
           else if (!tired && d < HOP_R && rest <= 0 && !g.cardOpen) hop(z);
         }
       }
-      // the time of day eases back from the prologue's dusk to the morning over the crane
-      if (released >= 0) { released += dt; const k = 1 - T.MathUtils.smoothstep(released, 0, 2.2); o.moodForce?.(k > 0 ? PROLOGUE.mood : null, k); if (k <= 0) released = -1; }
-      if (prologue >= 0) {
-        // narrated: each line waits for the last to be said; the camera moves at its own pace, done by about 14 s
-        const p0 = prologue; prologue += dt; const p = prologue;
-        for (const at of PROLOGUE.surges) if (p0 < at && p >= at) spire.surge();
-        if (p >= proNext && proStep <= PROLOGUE.narration.length) proSay();
-        if (proRewind >= 0 && p >= proRewind && !o.host.classList.contains('rewind')) o.host.classList.add('rewind');
-        const k = T.MathUtils.smootherstep(Math.min(p / 14, 1), 0, 1);
-        sPos.lerpVectors(PROLOGUE.from, PROLOGUE.to, k); sLook.copy(SPIRE_MID).add(tmp2.set(0, 40 * k, 0));
-        shot = { pos: sPos, look: sLook, shake: 0, cut: 98, rate: 40 };
-        if (proRewind >= 0 && p >= proRewind + PROLOGUE.rewind) endPrologue();
-        return;
-      }
-      if (opening >= 0) {
-        // cold open: Mira at the outlook, calling; then the camera swings back to Zip
-        const c0 = opening; opening += dt; const c = opening;
-        // first, the world: a slow crane from out over the cloud sea, past the outlook, the whole town
-        // ahead and the Warden's engine on the horizon, a wave of light climbing it. Then, at the
-        // outlook, Mira turns and calls (the cut to her).
-        if (c < OPEN_CRANE) {
-          if (c0 < .3 && c >= .3) spire.surge();
-          const k = T.MathUtils.smootherstep(c, 0, OPEN_CRANE);
-          sPos.lerpVectors(CRANE_FROM, CRANE_TO, k); sLook.lerpVectors(CRANE_LOOK_FROM, CRANE_LOOK_TO, T.MathUtils.smoothstep(c, OPEN_CRANE * .35, OPEN_CRANE));
-          shot = { pos: sPos, look: sLook, shake: 0, cut: 99, rate: 40 };
-          return;
-        }
-        const m = c - OPEN_CRANE, m0 = c0 - OPEN_CRANE;
-        if (m0 < .5 && m >= .5) voiced(story.bark('call', 'start', 2.6));
-        frame(miraAt, [[-1.3, 1.45, 3.3], [.8, 1.45, 3.4], [-2.6, 1.5, 2.2]], tmp3.copy(miraAt).add(tmp2.set(-.6, 1.55, -1.2)), 100, 4, 3.2);
-        if (m >= 3.4 && t >= cutHold) endOpening();
-        return;
-      }
+      if (opening >= 0) { opening += dt; if (opening >= WAKE.eye) endOpening(); return; }
       if (cut >= 0) {
         // ── The attack, directed as a short film (3 Oct: "show a movie to players").
         // Shot list:  1 the town looks up  ·  2 the ship over Zip and Mira  ·  3 the beam takes Mira
@@ -1045,7 +1102,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
         // the bolt: the Warden tears Zip's speech engine out; it streaks into the bell garden
         bolt.visible = c > 7.4 && c < 7.75;
         if (bolt.visible) { const from = zH.clone(); tmp.copy(ship.position).sub(from); bolt.position.copy(from).addScaledVector(tmp, .5); bolt.scale.set(1, tmp.length(), 1); bolt.quaternion.setFromUnitVectors(up, tmp.normalize()); }
-        if (c > 4.6 && c < 6.0 && !shielded) action(S.labels.shieldMira, shield, miraAt.clone().setY(1.1)); else action(null);
+        // the cast: his ring opens over him with her last word in it; casting it makes the dome
+        if (c > 4.6 && c < 6.0 && !shielded) {
+          if (!shieldRing.visible) { fillShieldRing(); shieldRing.visible = true; sparkFx.burst(zH, 12, 1.2, HOLO.made); }
+          shieldRing.position.lerpVectors(zH, miraAt, .5).setY(zH.y + .75); shieldRing.quaternion.copy(o.camera.quaternion);
+          action(S.labels.castShield, shield, tmp2.copy(zH).setY(zH.y + .95), 'cast');
+        } else { action(null); if (shieldRing.visible && (c >= 6.0 || shielded)) shieldRing.visible = false; }
         if (dash >= 0) {
           dash += dt;
           if (dash < .3) { tmp.lerpVectors(dashFrom, dashTo, dash / .3); o.teleport(tmp.x, tmp.z, ZIP_FACE); }
@@ -1065,8 +1127,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
           // the beam bears down; the dome cracks from the top and shatters
           if (domeT >= 1.9) {
             if (domeT - dt < 1.9) {
-              sfx.zap(); sfx.thud(); story.toast('zap', 700); shake = Math.max(shake, .35); kb = 0; zipFeels('afraid');
-              voiced(story.bark('warden', 'shielded', 1.8, 'warden'));
+              sfx.zap(); sfx.thud(); shake = Math.max(shake, .35); kb = 0; zipFeels('afraid');
               for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, from = domeAt(Math.cos(a) * .9, .5, Math.sin(a) * .9), to = domeAt(Math.cos(a) * 2.2, -.2, Math.sin(a) * 2.2); domeFx.stream(from, to, 22, .8, { spread: .25, curl: .4, stagger: .2 }); }
             }
             domeSkin.cut(0, domeTop, ss(1.9, 2.4) * 2.4);
@@ -1082,7 +1143,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         // sound and the town's reaction
         if (c0 < .4 && c >= .4) { sfx.rumble(.6); const l = life(); if (l) l.alarm = ship.position; }
         if (c0 < 1.1 && c >= 1.1) story.bark('alarm', 'start', 2);
-        if (c0 < 1.9 && c >= 1.9) { bells?.nudge(.9); skiff.gust(1); shake = Math.max(shake, .18); sfx.rumble(.8); story.bark('alarm', 'inside', 1.8); }
+        if (c0 < 1.9 && c >= 1.9) { bells?.nudge(.9); skiff.gust(1); shake = Math.max(shake, .18); sfx.rumble(.8); }
         if (c0 < 2.6 && c >= 2.6) { sfx.hum(2); shake = Math.max(shake, .12); voiced(story.bark('warden', 'start', 2.4, 'warden')); }
         if (c0 < 4.5 && c >= 4.5) { sfx.whoosh(); sfx.rumble(.7); }
         if (c0 < 5.0 && c >= 5.0) story.bark('mira_cry', 'start', 1.6);
@@ -1095,7 +1156,6 @@ export function buildStory(scene: T.Scene, o: Opts) {
         // (the story order: she's gone → "Is this Mario?" → he shouts → no voice)
         if (c >= 9.6 && t >= cutHold && story.thinkOnce('mario')) { marioAt = t; voiced(2.8); }
         // he tries to shout her name 2.4 s into the joke (before the film's last gate opens, so the end waits for it)
-        if (c >= 11.4 && marioAt >= 0 && t >= marioAt + 2.4 && !shouted) { shouted = true; sfx.static(); voiced(story.bark('static', 'start', 1.6, 'static') + .6); }
         shake *= Math.exp(-dt * 2.6);
         // the shots
         const mid = tmp.set((z.x + miraAt.x) / 2, 0, (z.z + miraAt.z) / 2);
@@ -1106,9 +1166,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
         else if (c < 7.0) frame(mid, [[-2.6, 1.5, 2.8], [-4.2, 1.4, 1.2], [.5, 1.2, 4.6]], sky.copy(mira?.position ?? miraAt).setY((mira?.position.y ?? 0) + 1.1), 3, 3, 3.6, ground);       // 3: over Zip's shoulder, the beam takes Mira
         else if (c < 8.3) frame(z, [[.7, 1.35, 2.7], [-1.4, 1.35, 2.4], [2.3, 1.3, -.4]], zH, 4, 5, 2.4);                                                                                  // 4: close on Zip
         else if (c < 11.2) frame(z, [[.6, 2.1, -6.2], [-1.4, 2.1, -5.8], [1.8, 1.8, -4.4], [1.6, .7, -1.7]], sky.lerpVectors(zH, SPIRE_MID, .05), 5, 1.6, 3, zH);   // 5: wide, behind Zip: the ship climbs away over the town and off toward the Warden's engine on the horizon
-        else frame(z, [[2.1, 1.25, -1.5], [2.4, 1.3, .4], [-.4, 1.3, 2.6]], zH, 6, 4, 2.3);                                                                                                // 6: Zip tries to shout
+        else frame(z, [[2.1, 1.25, -1.5], [2.4, 1.3, .4], [-.4, 1.3, 2.6]], zH, 6, 4, 2.3);                                                                                                // 6: Zip, alone (he tries to shout next, in the player's hands)
         if (shot) shot.shake = shake;
-        if (c >= 13.4) { cut = -1; endAttack(); }
+        if (c >= 11.6 && t >= cutHold) { cut = -1; endAttack(); }
         return;
       }
       // Tavi: released from behind the cloth, then glad to see Zip (whatever beat Loom Isle is shown in)
@@ -1138,15 +1198,15 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (skiff.active) { shown = '#'; return; }
       if (g.cardOpen) { action(null); return; }
       const near = (p: T.Vector3, r: number) => Math.hypot(z.x - p.x, z.z - p.z) < r;
-      if (beat === 'meet' && lanternTask) {
-        // first take the word out of Mira's sentence (Echo), then say it at the skiff's hook
-        if (!errandEcho.carried.includes('lantern')) {
-          const a = errandEcho.action(z); if (a) action(a.label, a.use, a.at); else action(null);
-          const w = errandEcho.flying ? null : errandEcho.nearest(z);
-          if (w && !g.cardOpen) { promptAt.copy(w).setY(w.y + .6); g.prompt('absorb', () => promptAt, 'Tap'); } else g.prompt('absorb', null);
-        } else if (near(PILOT_STONE, 2.8)) action(S.labels.sayLantern, hangLantern, skiff.at(bracket)); else action(null);
+      if (beat === 'meet' && lanternTask) { if (near(PILOT_STONE, 2.8)) action(S.labels.sayLantern, hangLantern, skiff.at(bracket)); else action(null); }
+      else if (beat === 'meet' && sentenceReady && !miraEngine.active) { if (near(PILOT_STONE, 2.8)) action(S.labels.finishIt, openMira, over(PILOT_STONE, .5), 'open.mira-sentence'); else action(null); }
+      else if (beat === 'meet' && morning.enabled && !morningDone) {
+        // the morning's words: a word in reach is the one thing on offer; the first in sight wears a "Tap" until one is caught
+        const a = morning.action(z); if (a) action(a.label, a.use, a.at, a.action); else action(null);
+        if ((gatherT -= dt) <= 0) { gatherT = .8; morningGoal(); }
+        const w = !zipGot && !morning.flying && !a ? morning.nearest(z, MORNING_NEED) : null;
+        if (w && Math.hypot(w.x - z.x, w.z - z.z) < 14) { promptAt.copy(w).setY(w.y + 1.2); g.prompt('absorb', () => promptAt, 'Tap'); } else g.prompt('absorb', null);
       }
-      else if (beat === 'meet' && near(miraAt, 2.4)) action(S.labels.talkMira, talk, over(miraAt, 1.1));
       else if (beat === 'skiff' && ECHO) {
         // words first (a word in reach wins, picked by aim among the words: kit/target.ts via echo),
         // then the engine at the pilot stone. Letting aim choose between a word and the engine
@@ -1162,6 +1222,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
           if (w && d < 13) { story.thinkOnce('words-seen'); promptAt.copy(w).setY(w.y + .6); g.prompt('absorb', () => promptAt, 'Tap'); } else g.prompt('absorb', null);
         } else g.prompt('absorb', null);
       }
+      else if (beat === 'spark' && shoutPending) action(S.labels.callMira, shout, promptAt.set(z.x, z.y + 2.05, z.z), 'shout');
       else if (beat === 'skiff' && near(PILOT_STONE, SKIFF_ST.place.r)) action(SKIFF_ST.action, speakSkiff, over(PILOT_STONE, .5));
       // the engine is open and a word has come on the wind: it is the one thing on offer (the button, or tap the word)
       else if (beat === 'puzzle' && ECHO && engine.active) { const a = echo.action(z); if (a) action(a.label, a.use, a.at, a.action); else action(null); }

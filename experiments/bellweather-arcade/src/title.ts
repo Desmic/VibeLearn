@@ -31,18 +31,24 @@ const GLITCH_CHATS: [string, string][][] = [
 ];
 const STATUS = ['loss 0.042 · vibes: immaculate', 'epoch 15 · sanity: nominal-ish', 'islands rendered: 3 of 7', 'warden.v14 … archived? (check)', 'zip.courier · anomaly flag: 1', 'hype: 97% · substance: loading…'];
 
+// 14 Nov (design "the new first five minutes"): the title is the world. It sits over the live morning (the story holds
+// its shot: the outlook, the cloud sea, the Warden's engine far off), and the tap that starts the game opens Zip's
+// eye. The lab screen above (code rain, the operators' chat) is kept behind `?titlelab=1` for comparison.
 export function buildTitle(o: Opts) {
-  const root = document.createElement('div'); root.className = 'title-screen'; o.host.appendChild(root);
+  const lab = new URLSearchParams(location.search).get('titlelab') === '1';
+  const root = document.createElement('div'); root.className = 'title-screen' + (lab ? '' : ' over-world'); o.host.appendChild(root);
+  if (!lab) o.host.classList.add('title-up');   // the world shows through: its HUD waits
   const rain = document.createElement('canvas'); rain.className = 'title-rain'; root.appendChild(rain);
   root.insertAdjacentHTML('beforeend', `
     <div class="title-lab">
       <div class="title-monitor">
         <div class="title-scan"></div>
         <div class="title-head"><span>VIBELEARN // SIM-LAB</span><span class="title-rec">● REC</span></div>
-        <h1 class="title-name" data-text="THE FIRST WORDS">THE FIRST WORDS</h1>
-        <p class="title-sub">a Bellweather simulation · run <b>v15</b></p>
+        ${lab ? '' : '<p class="title-over">Bellweather</p>'}
+        <h1 class="title-name" data-text="THE FIRST WORDS">${lab ? 'THE FIRST WORDS' : 'The First Words'}</h1>
+        <p class="title-sub">${lab ? 'a Bellweather simulation · run <b>v15</b>' : ''}</p>
         <nav class="title-menu" aria-label="Game menu">
-          ${o.resume ? `<button data-act="continue" class="primary">▶ Continue: ${o.resume}</button><button data-act="start">Start a new training run</button>` : '<button data-act="start" class="primary">▶ Start training run</button>'}
+          ${o.resume ? `<button data-act="continue" class="primary">▶ Continue: ${o.resume}</button><button data-act="start">${lab ? 'Start a new training run' : 'Start again'}</button>` : `<button data-act="start" class="primary">${lab ? '▶ Start training run' : '▶ Wake up'}</button>`}
           <button data-act="graphics">Settings</button>
           <button data-act="sound">Sound: <span class="snd"></span></button>
           <button data-act="credits">Credits</button>
@@ -68,6 +74,7 @@ export function buildTitle(o: Opts) {
   const glyphs = '01アイウエオカキクケコサシスセソ<>/{}[]=+*#ΣλΔ';
   const resize = () => { cw = rain.width = Math.ceil(o.host.clientWidth / 2); ch = rain.height = Math.ceil(o.host.clientHeight / 2); cols.length = Math.ceil(cw / 9); for (let i = 0; i < cols.length; i++) cols[i] = Math.random() * ch; };
   resize(); window.addEventListener('resize', resize);
+  if (!lab) rain.hidden = true;
   const draw = (now: number) => {
     raf = active ? requestAnimationFrame(draw) : 0; if (now - last < (o.reduced() ? 120 : 42)) return; last = now;
     ctx.fillStyle = 'rgba(2,12,6,.18)'; ctx.fillRect(0, 0, cw, ch); ctx.font = '9px monospace';
@@ -76,7 +83,7 @@ export function buildTitle(o: Opts) {
       cols[i] = y > ch + Math.random() * 400 ? 0 : y + 9;
     }
   };
-  raf = requestAnimationFrame(draw);
+  if (lab) raf = requestAnimationFrame(draw);
 
   // the operators' chat, typed out, alternating; a new topic every so often
   const timers: number[] = []; const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
@@ -89,8 +96,8 @@ export function buildTitle(o: Opts) {
   const play = (lines: [string, string][], then: () => void) => { let k = 0; const next = () => { if (!active) return; if (k >= lines.length) return then(); const [who, text] = lines[k++]; say(who as 'Gus' | 'Pim', text, () => later(250, next)); }; next(); };
   let glitchNext = false;
   const chatLoop = () => { if (!active) return; const lines = glitchNext ? GLITCH_CHATS[glitchChat++ % GLITCH_CHATS.length] : CHATS[order[chatIdx++ % order.length]]; glitchNext = false; play(lines, () => later(2600, chatLoop)); };
-  later(900, chatLoop);
-  let s = 0; const statusLoop = () => { if (!active) return; status.textContent = '> ' + STATUS[s++ % STATUS.length]; later(2600, statusLoop); }; statusLoop();
+  if (lab) later(900, chatLoop);
+  let s = 0; const statusLoop = () => { if (!active) return; status.textContent = '> ' + STATUS[s++ % STATUS.length]; later(2600, statusLoop); }; if (lab) statusLoop();
 
   // glitches: bands of the menu drop out and Zip's world shows through
   const glitch = (strong = false) => {
@@ -101,14 +108,18 @@ export function buildTitle(o: Opts) {
     later(strong ? 520 : 160 + Math.random() * 180, () => root.classList.remove('glitch'));
   };
   const glitchLoop = () => { if (!active) return; if (!o.reduced()) { glitch(); if (Math.random() < .35) later(140, () => glitch()); } later(5500 + Math.random() * 6500, glitchLoop); };
-  later(4200, glitchLoop);
+  if (lab) later(4200, glitchLoop);
   // once in a while a big one, and Zip thinks through it
-  later(15000, () => { if (!active) return; glitch(true); consoleEl.textContent = '> zip.courier: …is someone watching me?'; later(2200, () => { consoleEl.textContent = ''; }); glitchNext = true; });
+  if (lab) later(15000, () => { if (!active) return; glitch(true); consoleEl.textContent = '> zip.courier: …is someone watching me?'; later(2200, () => { consoleEl.textContent = ''; }); glitchNext = true; });
 
   root.querySelector('.title-menu')!.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest('button'); if (!b || starting) return; e.stopPropagation(); sfx.tap();
     const act = b.dataset.act;
-    if (act === 'start' || act === 'continue') {
+    if ((act === 'start' || act === 'continue') && !lab) {
+      // the world is already there: the menu fades, and his eye opens on it
+      starting = true; root.classList.add('leaving'); sfx.whoosh();
+      later(650, () => { stop(); if (act === 'continue') o.onContinue?.(); else o.onStart(); });
+    } else if (act === 'start' || act === 'continue') {
       starting = true; consoleEl.textContent = act === 'continue' ? '> resuming training run v15 … restoring checkpoint … courier still suspicious …' : '> starting training run v15 … loading world … waking courier …'; glitch(true);
       later(600, () => glitch(true)); later(1300, () => { root.classList.add('leaving'); sfx.whoosh(); });
       later(2100, () => { stop(); if (act === 'continue') o.onContinue?.(); else o.onStart(); });
@@ -116,7 +127,7 @@ export function buildTitle(o: Opts) {
     else if (act === 'sound') { sfx.setMuted(!sfx.muted); snd.textContent = sfx.muted ? 'Off' : 'On'; }
     else if (act === 'credits') { consoleEl.textContent = '> made by Desmic and one very patient AI. No robots were harmed. A few were rebooted.'; later(5000, () => { if (consoleEl.textContent?.startsWith('> made')) consoleEl.textContent = ''; }); }
   });
-  const stop = () => { active = false; timers.forEach(clearTimeout); if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', resize); root.remove(); };
+  const stop = () => { active = false; o.host.classList.remove('title-up'); timers.forEach(clearTimeout); if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', resize); root.remove(); };
   ($<HTMLButtonElement>('.title-menu .primary')).focus({ preventScroll: true });
   return { get active() { return active; }, skip() { stop(); } };
 }

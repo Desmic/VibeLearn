@@ -9,22 +9,51 @@ export const helpers = h => {
   const h2 = {
     /** from a fresh start to free play (title and cold open skipped): system tools that just need the world running use this */
     toPlay: async () => { await h.fresh('&title=0'); await h2.skipOpening(); await page.mouse.click(200, 300); await page.waitForTimeout(800); },
-    // the cold open (Mira calls from the outlook) can be skipped like any cutscene
-    skipOpening: async () => { await page.waitForFunction(() => window.__vlStory?.debug, null, { timeout: 30000 }); await h.waitFor(() => page.evaluate(() => window.__vlStory.debug.opening >= 0 || window.__vlStory.debug.beat !== 'meet'), 5000, 250); if ((await page.evaluate(() => window.__vlStory.debug.opening)) >= 0) await h.press(page.locator('.story-skip'), { timeout: 10000 }).catch(() => {}); await page.waitForTimeout(400); },
-    // Mira's conversation, up to the attack (lines advance; "Beep?" is a real choice).
-    // Mira asks for the lantern; Zip hangs it on the skiff (an action in the world), then she talks on
-    talkMira: async () => { await h.card('Next'); await h.pose(4.4, -9.4, 0); await h.shot('errand-word'); await h.act('Absorb', 60000); /* Echo: take "lantern" out of Mira's sentence */ await h.pose(2.6, -10.3, 0); await h.act('Say', 120000); await h.card('Next', 300000); /* the first coil lights (a 5.6 s film: minutes in software GL), then Mira's "Good." */ await h.card('Beep?', 30000); await h.card('Next'); await h.card('Next'); },
+    // the wake (14 Nov): the eye opens on the morning in 1.5 s of game time; let it (there is nothing to skip)
+    skipOpening: async () => { await page.waitForFunction(() => window.__vlStory?.debug, null, { timeout: 30000 }); for (let i = 0; i < 40 && (await page.evaluate(() => window.__vlStory.debug.opening)) >= 0; i++) await page.evaluate(() => window.__arcade.simulate(.25)); await page.waitForTimeout(400); },
+    // The opening, played the way a player does (no cards): catch the morning's words (walk to the marker, take what is
+    // offered), say "lantern" at the hook, watch the festival, then Mira's sentence game (the funny ending, then the real one)
+    catchMorning: async (max = 240) => {
+      const dbg = () => page.evaluate(() => window.__vlStory.debug.morning);
+      for (let i = 0; i < max && !(await dbg()).done; i++) {
+        if (await page.locator('.context-act', { hasText: 'Absorb' }).isVisible()) { await h.act('Absorb', 5000).catch(() => {}); await page.evaluate(() => window.__arcade.simulate(1)); continue; }
+        const b = await page.evaluate(() => { const b = window.__vlGuide.beaconAt; return b ? [b.x, b.z] : null; });
+        if (b) await h.walkTo(b, { near: 1.6, maxSecs: 2, until: () => page.locator('.context-act', { hasText: 'Absorb' }).isVisible() }); else await page.evaluate(() => window.__arcade.simulate(.5));
+      }
+      return dbg();
+    },
+    hangLantern: async () => {
+      await h.walkTo([2.6, -10.3], { near: .6, maxSecs: 30, until: () => page.locator('.context-act', { hasText: 'Say' }).isVisible() });
+      await h.act('Say', 30000);
+      return h.until(() => page.evaluate(() => window.__vlStory.debug.sentence.ready), 30);
+    },
+    /** Mira's game: open the ring by the skiff, cast her sentence with "the" (the moon), then with "Blossom" (the isle) */
+    miraSentence: async () => {
+      const sim = s => page.evaluate(s => window.__arcade.simulate(s), s);
+      const ready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
+      const settle = async () => { for (let s = 0; s < 30 && !(await ready()); s += .5) await sim(.5); };
+      await h.walkTo([2.4, -10.2], { near: .6, maxSecs: 20, until: () => page.locator('.context-act', { hasText: 'Finish' }).isVisible() });
+      await h.act('Finish', 20000); await page.waitForTimeout(600); await settle();
+      const chip = w => page.locator(`.holo-chip[data-w="${w}"]`);
+      await h.press(chip('the')); await h.press(page.locator('.holo-cast')); await sim(5); await settle();
+      const moon = await page.evaluate(() => window.__vlEngine.last);
+      await h.press(page.locator('.engine-tray button[data-act="clear"]'));
+      for (const w of ['Skiff', 'fly', 'to', 'Blossom']) await h.press(chip(w));
+      await h.press(page.locator('.holo-cast')); await sim(8);
+      const isle = await page.evaluate(() => window.__vlEngine.last);
+      return { moon, isle };
+    },
     /** the speedrun's story between stations: start to the end of Stop 2, the fastest correct way */
     speedrunRoute: async ({ follow, answer, until, sim, note, beacon, visible, playStation, skipCutscene, beat, goal, check, shot }) => {
       await h.press(page.locator('.title-menu .primary')); await page.waitForTimeout(800);
       await h2.skipOpening(); await note();
-      // Meet Mira, hang the lantern, sit through nothing
-      await follow(/Talk/); await answer([/Beep/]);
-      await follow(/Absorb/); await follow(/Say/); /* the errand: take "lantern", say it at the hook (not yet run: the speedrun is too slow in software GL) */ await answer([/Beep/]);
-      await until(async () => (await beat()) === 'attack', 20); await note();
+      // The opening: catch the morning's words, say "lantern" at the hook, finish Mira's sentence (14 Nov: no cards)
+      await h2.catchMorning(); await note(); await h2.hangLantern(); await note(); await h2.miraSentence();
+      await until(async () => (await beat()) === 'attack', 30); await note();
       await until(() => visible('.story-skip'), 10); await skipCutscene();
       await until(async () => (await beat()) === 'spark', 20); await note();
-      // Catch the spark (it moves: keep re-planning toward it)
+      // Try to shout (the ring is empty and cracked), then catch the spark (it moves: keep re-planning toward it)
+      await until(() => visible('.context-act'), 10); await h.act('Call', 10000).catch(() => {}); await sim(3);
       for (let i = 0; i < 60 && (await beat()) === 'spark'; i++) { const b = await beacon(); if (b) await h.walkTo(b, { near: .3, maxSecs: 3, until: async () => (await beat()) !== 'spark' }); await sim(.4); }
       check('caught the spark', (await beat()) === 'skiff', await beat()); await note();
       await until(async () => !(await page.evaluate(() => window.__arcade.snapshot().shot)), 6);   // the catch is a ~3 s moment (run 34): let it play

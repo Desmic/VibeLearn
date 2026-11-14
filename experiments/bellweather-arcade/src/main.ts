@@ -442,7 +442,7 @@ function tickDream(dt:number,speed:number){
   if(!dreamAir||!skyMood)return;
   const m=skyMood.state,h=renderer.getDrawingBufferSize(dbSize).y,fov=camera.fov;
   dreamAir.view(h,fov);streams?.view(h,fov);footGlow?.view(h,fov);zipRig?.view(h,fov);
-  dreamAir.mood(m.air,m.fireflies);streams?.strength(m.streams);
+  dreamAir.mood(m.air,m.fireflies);streams?.strength(Math.max(m.streams,story?.streams??0));
   if(veil){const k=m.air.getHexString()+m.glow.getHexString();if(k!==veilKey){veilKey=k;veil.style.setProperty('--veil','#'+m.air.getHexString());veil.style.setProperty('--veil2','#'+m.glow.getHexString())}}
   if(!reduced){dreamAir.tick(elapsed,camera);streams?.tick(elapsed)}else dreamAir.tick(0,camera);
   feetAt.copy(zip.position);footGlow?.colour(m.air,.9);footGlow?.tick(dt,feetAt,reduced?0:speed);
@@ -765,7 +765,7 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
   if(bench.tier!==gfx.tier){const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&auto=${bench.tier}`;else{const u=new URL(location.href);u.searchParams.set('auto',bench.tier);location.replace(u.toString())}await new Promise(()=>{});}
 }
 render();get('loading').hidden=true;
-if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')){const saved=save.loadVerified();title=buildTitle({host:appHost,resume:saved?PLACE[saved.at]:null,onContinue:()=>saved&&story.start(saved.at),onStart:()=>{save.clear();story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced})}else story?.start();
+if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')){const saved=save.loadVerified();story.titleView(true);title=buildTitle({host:appHost,resume:saved?PLACE[saved.at]:null,onContinue:()=>{story.titleView(false);if(saved)story.start(saved.at)},onStart:()=>{story.titleView(false);save.clear();story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced})}else story?.start();
 schedule();
 
 // Frame-rate benchmark (kit/bench.ts): `bench=1` visits fixed views and reports fps and frame cost.

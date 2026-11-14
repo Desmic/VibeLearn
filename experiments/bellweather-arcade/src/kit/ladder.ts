@@ -47,6 +47,9 @@ export interface LadderEngineSpec {
   /** the token for "the sentence ends" (read after every sentence) */
   end: string;
   unsure: string;
+  /** an engine whose loop is whole (before the Warden cracked it): it keeps saying words, each read back in, until
+   *  the sentence ends or it is unsure, at most this many. Unset: one word per cast (the cracked loop) */
+  finish?: number;
 }
 /** one step of what is in reach: from the start, or after the first cast with outcome `after` */
 export interface ReachStep {
@@ -97,7 +100,9 @@ export function hear(g: CommandGrammar, end: string, words: string[]): string {
   return w.some(x => g.moves.includes(x)) ? 'rises-and-hangs' : 'nothing';
 }
 
-export interface Cast { ring: string[]; said: string; heard: string[]; fan: [string, number][]; outcome: string }
+export interface Cast { ring: string[]; said: string; heard: string[]; fan: [string, number][]; outcome: string;
+  /** every word it added (one, or with a whole loop, up to the end) */
+  adds: string[] }
 /** the station's engine: read the corpus once; then fan / says / cast for any ring (display-cased words) */
 export function ladderEngine(s: LadderSpec) {
   const e: Ngram = createNgram(s.engine.n, { end: s.engine.end });
@@ -109,8 +114,13 @@ export function ladderEngine(s: LadderSpec) {
   };
   const says = (ring: string[]) => { const f = fan(ring); return f.length && f[0][1] >= s.engine.sure ? f[0][0] : s.engine.unsure; };
   const cast = (ring: string[]): Cast => {
-    const said = says(ring), heard = said === s.engine.unsure ? ring : [...ring, said];
-    return { ring, said, heard, fan: fan(ring), outcome: hear(s.grammar, s.engine.end, heard) };
+    const said = says(ring);
+    let heard = said === s.engine.unsure ? ring : [...ring, said]; const adds = said === s.engine.unsure ? [] : [said];
+    // a whole loop: its own word goes back in, and it says the next, until the end (or it is unsure)
+    for (let k = 1; k < (s.engine.finish ?? 1) && adds.length && adds[adds.length - 1] !== s.engine.end; k++) {
+      const w = says(heard); if (w === s.engine.unsure) break; adds.push(w); heard = [...heard, w];
+    }
+    return { ring, said, heard, fan: fan(ring), outcome: hear(s.grammar, s.engine.end, heard), adds };
   };
   return { ngram: e, fan, says, cast };
 }
@@ -216,6 +226,8 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
     for (const { i } of unlock(c)) branches.push({ when: and(load, eq(f('reach'), i - 1), by(c)), effects: [set('reach', i), clearGuess], emits: [out(c), 'reach:' + s.reach[i].name] });
     branches.push({ when: and(load, by(c)), effects: [clearGuess], emits: [out(c)] });
   }
+  // a whole loop finishes the command by itself: what wakes it, wakes it at once
+  if (s.engine.finish) branches.push({ when: and(load, by('awake')), effects: [set('phase', 'awake'), clearGuess], emits: [out('awake'), 'machine-awake'] });
   branches.push({ when: load, effects: [clearGuess], emits: [out('nothing')] });
   // the loop is cracked: the player chooses what the engine reads next
   branches.push({ when: by('awake'), effects: [set('phase', 'auto')], emits: [`decide:${D}:right:whole-sentence`, out('awake'), 'loop-repaired'] });

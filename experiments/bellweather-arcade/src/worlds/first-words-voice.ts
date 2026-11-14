@@ -39,10 +39,23 @@ export const FIRST_WORDS_SPOKEN: Record<string, string> = {
 
 /** a line's own direction, on top of its speaker's style (keyed by the line as shown) */
 export const FIRST_WORDS_DIRECTION: Record<string, string> = {
-  'Zip! Up here! The skiff\'s ready!': 'calling across a courtyard, waving',
+  // the opening (14 Nov): Lantern Morning, the festival, their sentence game
+  'Words are up! Bet I get more than you!': 'calling down from the outlook steps, a net in hand, competitive and delighted',
+  'Ha! Mine!': 'triumphant, catching something in a net',
+  'Three for me! Keep up, courier!': 'teasing, laughing',
+  'Okay, okay. You\'re quick. Now, the lantern?': 'conceding with a grin, then eager',
+  'I win! Now hang that lantern, slowpoke.': 'gloating fondly',
+  'Bread!': 'proudly announcing it, like a festival custom',
+  'Bloom!': 'warm and pleased, like a gardener\'s blessing',
+  'Our game! I start, you finish. “Skiff, fly to…”': 'starting a familiar game with a friend, playful, leaving the sentence hanging',
+  'You beeped. You always beep first.': 'fond, noticing, half to herself',
+  'The moon? We\'d need a much longer rope.': 'laughing',
+  'It\'s thinking very hard about that.': 'amused, deadpan',
+  'It didn\'t catch that. Finish it properly!': 'teasing',
+  'Blossom Isle. Today you come with me.': 'happy, decided, a promise',
+  'Couriers should see where the words go.': 'gentle, a little wistful',
   'Zip!': 'screaming his name as she is pulled into the sky',
   'What is THAT?': 'shocked, shouting up at the sky',
-  'Everyone inside!': 'urgent shout to the crowd',
   'MIR— kkzzht… krrsh…': 'a desperate shout after her',
   'Bellweather\'s courier. You beep. You blink. You think.': 'slow, savouring each word',
   'Thinking, I allow. Talking, I don\'t.': 'calm, final, as he strikes',

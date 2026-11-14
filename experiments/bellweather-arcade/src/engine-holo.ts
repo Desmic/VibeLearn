@@ -20,7 +20,7 @@ import type { EchoContent } from './worlds/first-words-echo';
 // watches the skiff's scene (keyed by outcome class), then it opens again.
 
 /** the machine's scenes, by outcome class (worlds/*: ladder.outcomes); `hear` returns how long it plays */
-export type Hear = 'wobble' | 'sink' | 'hang' | 'home' | 'strain' | 'wake';
+export type Hear = 'wobble' | 'sink' | 'hang' | 'home' | 'strain' | 'wake' | 'moon' | 'point';
 interface Opts {
   guide: Guide; host: HTMLElement; camera: T.Camera; station: Station;
   zip: () => T.Vector3;
@@ -39,6 +39,9 @@ interface Opts {
   /** extra awake share from finds out in the world (stray sparks of his voice) */
   bonus?: () => number;
   onComplete: () => void;
+  /** a game, not the stop that wakes his voice (Mira's sentence, the opening): his net neither wakes further nor
+   *  thinks aloud about itself, and the finished sentence plays this scene (default: 'wake') */
+  game?: { scene: Hear };
 }
 
 export function buildEngine(scene: T.Scene, o: Opts) {
@@ -66,7 +69,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   // representation of neural net, showing some activations … a sense of beauty and awe"
   const net = zipNet(N);
   holo.add(net.group);
-  (window as unknown as { __vlNet?: typeof net }).__vlNet = net;   // tests: which nodes a ring lights, how much is awake
+  const expose = () => { (window as unknown as { __vlNet?: typeof net }).__vlNet = net; };   // tests: which nodes a ring lights, how much is awake (the open engine's)
+  expose();
   let woken = false;   // the dormant web wakes a little at a time, and stays woken
   const coreGrp = new T.Group(); coreGrp.position.copy(CORE); holo.add(coreGrp);
   const coreHit = new T.Mesh(new T.SphereGeometry(.32, 8, 6), new T.MeshBasicMaterial({ visible: false })); coreGrp.add(coreHit);
@@ -91,8 +95,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   const inputs = () => Array.from({ length: N }, (_, i) => { const w = st.state['s' + i] as string; return w && w !== 'none' ? w : null; });
 
   // ── HUD: a prompt and a tray of carried words (easy to tap on a phone) ──
-  const tray = document.createElement('div'); tray.className = 'engine-tray'; tray.hidden = true; o.host.appendChild(tray);
-  const promptEl = document.createElement('div'); promptEl.className = 'engine-prompt'; promptEl.hidden = true; o.host.appendChild(promptEl);
+  const tray = document.createElement('div'); tray.className = 'engine-tray'; tray.hidden = true;   // (in the page only while open: two engines, one tray)
+  const promptEl = document.createElement('div'); promptEl.className = 'engine-prompt'; promptEl.hidden = true;
   const say = (html: string) => { promptEl.innerHTML = html; promptEl.hidden = false; };
 
   let leaving = false;
@@ -152,7 +156,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     g.dropReacts();   // a new attempt: what Zip said about the last scene no longer applies
     const res = st.act('cast'); if (!res.ok) return;
     if (res.events.includes('nothing-loaded')) { say(L.empty); return; }
-    const said = eng.says(words), heard = eng.cast(words);
+    const heard = eng.cast(words), said = heard.adds.length > 1 ? heard.adds.join(' ') : eng.says(words);
     const ruled = res.events.find(e => e.startsWith('outcome:'))?.slice(8);
     last = { ring: words, said, outcome: heard.outcome };
     if (ruled !== heard.outcome) console.error(`[engine] the rules say "${ruled}", the engine "${heard.outcome}" for "${words.join(' ')}"`);
@@ -165,9 +169,9 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     // streams meet in the guesses; a different ring lights a different pattern
     clearFan();
     words.forEach((_, i) => later(i * .05, () => { sfx.tick(); const sw = slotWords[i]; if (sw) sw.scale.set((sw.userData.sx ?? 1) * 1.18, 1.18, 1); }));
-    const gs = eng.fan(words), up = net.fire(inputs(), gs.map(g => g[1]), gs.findIndex(g => g[0] === said), .26);
+    const first = said.split(' ')[0], gs = eng.fan(words), up = net.fire(inputs(), gs.map(g => g[1]), gs.findIndex(g => g[0] === first), .26);
     sfx.hum(1.2);
-    later(up, () => showFan(words, said));
+    later(up, () => showFan(words, first));
     later(up + .9, () => speak(said, then));
   };
   const showFan = (words: string[], said: string | null, ask = false) => {
@@ -185,8 +189,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   };
   let flyer: { m: T.Mesh; from: T.Vector3; to: () => T.Vector3; t: number; dur: number; done: () => void; arc: number } | null = null;
   const speak = (said: string, then: () => void) => {
-    const f = fan.find(x => x.word === said);
-    const m = glyph(said === '.' ? '·' : said, { height: .32, color: HOLO.made, intensity: 2.6 });
+    const f = fan.find(x => x.word === said.split(' ')[0]);
+    const m = glyph(said === '.' ? '·' : said.replace(/ \.$/, '.'), { height: .32, color: HOLO.made, intensity: 2.6 });
     m.position.copy(toWorld(f ? f.at : CORE)); world.add(m);
     clearFan(); net.rest(); sfx.speak(4); sfx.whoosh();
     flyer = { m, from: m.position.clone(), to: o.target, t: 0, dur: .8, arc: 1.2, done: () => { world.remove(m); fx.burst(o.target(), 14, 2, HOLO.made); then(); } };
@@ -201,6 +205,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     if (call) o.onThought?.(call === said ? 'predict-right' : 'predict-wrong');
     if (events.includes('loop-breaks')) { watch('strain', () => breakLoop()); return; }
     if (events.includes('loop-repaired')) { o.hear('strain'); repairLoop(); return; }
+    // a whole loop finished the command by itself: the sentence goes
+    if (events.includes('machine-awake')) { later(.3, finale); return; }
     const kind = events.find(e => e.startsWith('decide:'))?.split(':')[3];
     const step = st.state.reach as number, reached = events.find(e => e.startsWith('reach:'))?.slice(6);
     // Zip notices once the scene shows it (said at the cast, "It's up" came while the hologram still hid the skiff)
@@ -240,13 +246,13 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   const finale = () => {
     say(L.done);
     // the sentence is whole: the net blooms and a little more of the dark web wakes (his voice, coming back)
-    net.bloom(); net.wakeTo(ZIP_AWAKE.skiff + (o.bonus?.() ?? 0), 2.6); sfx.chime(); o.onThought?.('engine-wake');
+    net.bloom(); if (!o.game) { net.wakeTo(ZIP_AWAKE.skiff + (o.bonus?.() ?? 0), 2.6); o.onThought?.('engine-wake'); } sfx.chime();
     const ws = ring(); let i = 0;
     const next = () => {
       if (i >= ws.length) {
         // the payoff: the whole sentence shines over the skiff as it wakes, before any score
-        o.hear('wake'); say((L.launch ?? L.done).replace('{sentence}', ws.join(' '))); promptEl.classList.remove('quiet');
-        const banner = glyph(ws.join(' '), { height: .46, color: HOLO.made, intensity: 2.8 }); banner.position.copy(o.target()).add(new T.Vector3(0, 2.1, 0)); tray.hidden = true; banner.lookAt(o.camera.position); world.add(banner);
+        o.hear(o.game?.scene ?? 'wake'); const adds = (last ? eng.cast(last.ring).adds : []).filter(w => w !== LD.engine.end); say((L.launch ?? L.done).replace('{sentence}', [...ws, ...adds].join(' '))); promptEl.classList.remove('quiet');
+        const banner = glyph([...ws, ...adds].join(' '), { height: .46, color: HOLO.made, intensity: 2.8 }); banner.position.copy(o.target()).add(new T.Vector3(0, 2.1, 0)); tray.hidden = true; banner.lookAt(o.camera.position); world.add(banner);
         fx.burst(o.target(), 40, 3, HOLO.made); holo.visible = false; cone.visible = false;
         shotLook.copy(o.target()).add(new T.Vector3(0, .5, 0)); shotPos.y += .8;   // look up at the skiff
         later(.8, () => fx.burst(o.target(), 30, 2.6, HOLO.found));
@@ -285,13 +291,14 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   let onClose: (() => void) | null = null;
   /** byUser: the player stepped away (the story takes back control) */
   const close = (byUser = false) => {
-    open = false; holo.visible = false; cone.visible = false; tray.hidden = true; promptEl.hidden = true; o.host.classList.remove('puzzle-mode', 'engine-mode'); clearFan();
+    open = false; holo.visible = false; cone.visible = false; tray.hidden = true; promptEl.hidden = true; tray.remove(); promptEl.remove(); o.host.classList.remove('puzzle-mode', 'engine-mode'); clearFan();
     for (const sw of slotWords) if (sw) sw.visible = true;
     if (byUser) { const f = onClose; onClose = null; f?.(); }
   };
   const fanScreen = () => fan.map(f => { const p = toWorld(f.at).project(o.camera); return { word: f.word, x: Math.round((p.x + 1) / 2 * innerWidth), y: Math.round((1 - p.y) / 2 * innerHeight) }; });
   let last: { ring: string[]; said: string; outcome: string } | null = null;
-  (window as unknown as { __vlEngine?: unknown }).__vlEngine = { get fan() { return fanScreen(); }, get predicting() { return open && !busy && predictable(); }, get witnessing() { return witness > 0; }, get last() { return last; }, get busy() { return busy; } };
+  const api = { get fan() { return fanScreen(); }, get predicting() { return open && !busy && predictable(); }, get witnessing() { return witness > 0; }, get last() { return last; }, get busy() { return busy; } };
+  (window as unknown as { __vlEngine?: unknown }).__vlEngine = api;
   return {
     get active() { return open; },
     get shot() {
@@ -306,7 +313,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     refresh() { if (open && !busy) refresh(); else if (open) renderTray(); },
     /** open in front of Zip; the camera frames Zip from behind with the hologram and the machine beyond */
     open(center: T.Vector3, closed?: () => void) {
-      onClose = closed ?? null;
+      onClose = closed ?? null; expose(); o.host.append(promptEl, tray); (window as unknown as { __vlEngine?: unknown }).__vlEngine = api;
       holo.position.copy(center); center0.copy(center); holo.visible = cone.visible = true; open = true; busy = false; leaving = false;
       const aspect = innerWidth / innerHeight, d = Math.max(4.2, 2.75 / (2 * Math.tan(26 * Math.PI / 180) * aspect));
       // frame the hologram left of centre so the listening machine stays in view on the right
@@ -317,7 +324,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       if (st.state.phase === 'loop') say(L.loopBroken); else say(L.open);
       promptEl.classList.remove('quiet');
       if (st.state.phase === 'loop') buildLoop(ring().length, .58);
-      if (!woken) { woken = true; net.setAwake(ZIP_AWAKE.start + (o.bonus?.() ?? 0)); later(2.6, () => o.onThought?.('engine-open')); }
+      if (!woken) { woken = true; net.setAwake(ZIP_AWAKE.start + (o.bonus?.() ?? 0)); if (!o.game) later(2.6, () => o.onThought?.('engine-open')); }
       refresh(); sfx.hum(1.5); fx.burst(toWorld(CORE), 20, 1.6);
       holo.scale.setScalar(.05);
     },

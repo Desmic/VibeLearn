@@ -27,6 +27,9 @@ export interface WordSource {
   drift?: boolean;
   /** not in reach until the station's reach step this high (the ladder: the fix is never in reach before the try) */
   step?: number;
+  /** a word on the morning wind (the opening): it rises from `at` after `delay` s and rides the wind to `to` over `secs`;
+   *  whoever waits there catches it (Echo's onCaught), and after `again` s it rises from `at` once more */
+  wind?: { to: [number, number]; secs: number; delay: number; again?: number };
 }
 
 /** what the skiff's engine has read: the harbour log, and what Bellweather says at the outlook.

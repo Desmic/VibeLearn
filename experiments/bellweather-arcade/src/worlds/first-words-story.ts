@@ -11,11 +11,12 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   protagonist: 'Zip', thoughtVoices: { warden: 'Warden' },
   // what the game must provide for this script to play
   needs: {
-    handlers: ['toLantern', 'lookUp', 'board', 'afterCoil'],
+    handlers: ['board', 'afterCoil'],
     anchors: ['mira', 'spark', 'pilotStone'],
   },
   beats: [
-    { id: 'meet', goal: { text: 'Meet Mira at the outlook', at: 'mira' }, thoughts: [{ id: 'sim', delay: 7 }] },
+    // the opening (worlds/first-words-opening.ts): catch the morning's words, say it, finish Mira's sentence
+    { id: 'meet', goal: null, thoughts: [{ id: 'sim', delay: 9 }] },
     { id: 'attack', goal: null },
     { id: 'spark', goal: { text: 'Get your voice back', at: 'spark' }, checkpoint: 'spark' },
     { id: 'skiff', goal: { text: 'Wake the skiff at the outlook', at: 'pilotStone' }, checkpoint: 'skiff' },
@@ -27,27 +28,36 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   // bubbles over their heads; cutscene lines are barks (no buttons). Mira can't know Zip
   // thinks: she notices the odd things (the beeps, the blinking). The Warden knows.
   dialogues: {
-    // the cold open: Mira calls from the outlook (a bark; the camera shows where she is)
-    call: { start: { speaker: 'Mira', text: 'Zip! Up here! The skiff\'s ready!' } },
-    mira: {
-      // she asks; Zip does it in the world (the first time the player acts on a thing: tap it, or E)
-      start: { speaker: 'Mira', text: 'There you are! Hang the lantern on the skiff for me?', choices: [{ label: 'Next', on: 'toLantern' }] },
-      // after the lantern: the first coil of his engine has just lit (the calibration errand, docs/OPENING-REDESIGN-20261108.md)
-      good: { speaker: 'Mira', text: 'Good. Your engine\'s tiny, but it\'s all yours.', choices: [{ label: 'Next', next: 'beep' }] },
-      beep: { speaker: 'Mira', text: 'Zip, why do you beep before you answer? Other bots don\'t.', choices: [{ label: 'Beep?', kind: 'primary', next: 'blink' }, { label: 'Beep boop.', next: 'blink' }] },
-      blink: { speaker: 'Mira', text: 'And you blink. The bell-ringer bot has never once blinked.', choices: [{ label: 'Next', next: 'look' }] },
-      look: { speaker: 'Mira', text: 'You\'re a strange little courier. Wait… what\'s that noise?', choices: [{ label: 'Next', on: 'lookUp' }] },
+    // The opening (14 Nov, design "the new first five minutes"): no cards. Mira barks in passing while they play.
+    // Lantern Morning: words rise from the bell garden; Mira, at the outlook with a net, catches what reaches her
+    morning: {
+      start: { speaker: 'Mira', text: 'Words are up! Bet I get more than you!' },
+      mine: { speaker: 'Mira', text: 'Ha! Mine!' },
+      more: { speaker: 'Mira', text: 'Three for me! Keep up, courier!' },
+      zipWins: { speaker: 'Mira', text: 'Okay, okay. You\'re quick. Now, the lantern?' },
+      miraWins: { speaker: 'Mira', text: 'I win! Now hang that lantern, slowpoke.' },
+    },
+    // the festival: townsfolk say their own morning words, and they are real (worlds/first-words-opening.ts FESTIVAL)
+    festival: { start: { speaker: 'Neighbour', text: 'Bread!' }, bloom: { speaker: 'Gardener', text: 'Bloom!' } },
+    // their game: she starts a sentence, he finishes it, and whatever his engine adds happens
+    sentence: {
+      start: { speaker: 'Mira', text: 'Our game! I start, you finish. “Skiff, fly to…”' },
+      beep: { speaker: 'Mira', text: 'You beeped. You always beep first.' },
+      moon: { speaker: 'Mira', text: 'The moon? We\'d need a much longer rope.' },
+      hang: { speaker: 'Mira', text: 'It\'s thinking very hard about that.' },
+      nothing: { speaker: 'Mira', text: 'It didn\'t catch that. Finish it properly!' },
+      want: { speaker: 'Mira', text: 'Blossom Isle. Today you come with me.' },
+      why: { speaker: 'Mira', text: 'Couriers should see where the words go.' },
     },
     // the attack, as barks from the ship (anchor 'Warden')
     warden: {
       start: { speaker: 'Warden', text: 'Bellweather\'s courier. You beep. You blink. You think.' },
-      shielded: { speaker: 'Warden', text: 'Brave, too. Machines aren\'t brave.' },
       take: { speaker: 'Warden', text: 'Thinking, I allow. Talking, I don\'t.' },
       leave: { speaker: 'Warden', text: 'Want her back? Come and get her, thinker.' },
     },
     mira_cry: { start: { speaker: 'Mira', text: 'Zip!' } },
     // the town, as the ship comes down
-    alarm: { start: { speaker: 'Neighbour', text: 'What is THAT?' }, inside: { speaker: 'Gardener', text: 'Everyone inside!' } },
+    alarm: { start: { speaker: 'Neighbour', text: 'What is THAT?' } },
     // Zip tries to shout after her: only static comes out
     static: { start: { speaker: 'Zip', text: 'MIR— kkzzht… krrsh…' } },
     'awake-echo': {
@@ -73,7 +83,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     // run 14 walked up to every word (28 steps): say that a word can be tapped from where you stand
     'words-seen': { text: ['Words. Hanging in the air. That\'s new.', 'Could I just… tap one and pull it in?'] },
     seatbelt: { text: 'No seatbelts. Classic tutorial vehicle.' },
-    'echo-first': { text: ['Ooh. Words have a taste. That one\'s crunchy.', 'The skiff runs on spoken words. Let\'s collect some.'] },
+    'morning-first': { text: 'Ooh. Words have a taste. That one\'s crunchy.' },
+    'echo-first': { text: 'The skiff runs on spoken words. Let\'s collect some.' },
     // a reaction to the word just taken, so it shows at once (run 35: it waited ~6 steps behind the next offer)
     'echo-decoy': { text: '“Sink.” Probably not one for the skiff. Probably.', react: true },
     'echo-ready': { text: 'Two words. Time to talk to a boat.' },
@@ -121,10 +132,10 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   },
   toasts: {
     sparkFlees: 'Hey! Come back!', sparkTiring: 'It\'s getting tired…', sparkCornered: 'Cornered it!', sparkCaught: 'Got it!',
-    zap: 'Zap!', lantern: 'Lantern hung ✓', calibrated: 'tutorial: calibrate courier · complete (+1 verb)',
+    lantern: 'Lantern hung ✓',
   },
   labels: {
-    talkMira: 'Talk to Mira', hangLantern: 'Hang the lantern', errandWord: 'Take the word she said', sayLantern: 'Say “lantern”', lanternGoal: 'Hang the lantern on the skiff', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', shieldMira: 'Shield Mira!', skip: 'Skip ›',
+    catchWords: 'Catch the morning\'s words ({n} of {total})', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish her sentence', castShield: 'Cast “with” ✦', callMira: 'Call Mira ✦', sayLantern: 'Say “lantern”', lanternGoal: 'Hang the lantern on the skiff', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
   },
   stars: {
     flight: {

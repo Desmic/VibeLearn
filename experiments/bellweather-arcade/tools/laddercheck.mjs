@@ -49,6 +49,14 @@ for (const st of stations) {
       if (got !== want) bad.push(`${phase} ${q(ring)}: rules ${got}, engine ${want}`);
     }
     bad.length ? say('✗', `${st.id}: the rules' table disagrees with the engine on ${bad.length} of ${n} rings: ${bad.slice(0, 3).join('; ')}`) : say('✓', `${st.id}: the rules' table is the engine's, ring for ring (${n} rings, both phases)`); }
+  // a game on a whole loop (Mira's sentence, the opening) is not a climb: no rungs to prove. It must still reach its
+  // goal, and be wrong in a visible way at least once (what the engine adds happens)
+  if (L.engine.finish) {
+    const all = allRings(words.filter(w => w !== L.made), L.slots).map(r => ({ r, c: eng.cast(r) })), win = all.filter(x => success(x.c.outcome)), scenes = new Set(all.filter(x => !success(x.c.outcome)).map(x => L.outcomes[x.c.outcome]?.scene));
+    win.length ? say('✓', `${st.id}: a whole loop: ${win.length} rings finish to the goal, e.g. ${q(win[0].r)} +${win[0].c.adds.join(' ')}`) : say('✗', `${st.id}: no ring reaches the goal`);
+    scenes.size >= 1 ? say('✓', `${st.id}: ${scenes.size} visible ways to be wrong (${[...scenes].join(', ')})`) : say('✗', `${st.id}: no way to be wrong`);
+    continue;
+  }
   // the stop as a player climbs it: steps of reach, then the loop
   const inReach = k => L.reach.slice(0, k + 1).flatMap(r => r.words);
   const castsAt = (ws) => allRings(ws, L.slots).map(r => ({ r, c: eng.cast(r) }));

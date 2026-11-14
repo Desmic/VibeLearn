@@ -1568,3 +1568,27 @@ the supervisor put seven questions to the tester in one batch (no follow-ups, no
   first goal did not appear until step 6.
 - **Against run 35** ("make the puzzles a bit harder so I actually have to think"): this tester named the
   puzzles that made them think as the best part, and scored 7.5 against 7.
+
+**The new first five minutes (14 Nov; not published).** Built by an Opus worker from
+`docs/FEEL-AND-OPENING-DESIGN-20261113.md`; reviewed by the supervisor (frames of every beat looked at in
+landscape 844×390 and on the phone).
+
+- **What the player does now:** the title sits over the live morning with the Warden's engine on the horizon
+  ("Wake up"); Zip's eyes open; he catches three words rising from the bell garden while Mira catches the rest;
+  casts "lantern"; a neighbour says "Bread!" and a loaf appears, a gardener says "Bloom!"; Mira's game ("Skiff,
+  fly to…": left alone the engine says "the moon" and the skiff rears at it; with "Blossom" it says "Isle");
+  "Today you come with me"; the attack, where the one action is casting "with" to make the dome; then "Call
+  Mira" from a cracked, empty ring comes out as static and the chase starts.
+- **Cut:** all narration and the lab log, every one of Mira's "Next" cards, two toasts, two barks. The old lab
+  title is behind `?titlelab=1`. Zip's sim, NPC, tutorial and Mario thoughts stay.
+- **Measured (same bot, phone, game seconds):** first input 27.1 s → 4.6 s; first cast 40 s → 21.1 s; the attack
+  69.4 s → 61.5 s; "Next" cards 6 → 0; actions in the world 6 → 9.
+- **Data and kit:** `worlds/first-words-opening.ts` (beats, morning words, festival, Mira's corpus and ladder),
+  `kit/made-things.ts` (a spoken word becomes a thing), `kit/ladder.ts` gains a whole-loop mode. Mira's game is
+  not judged: no evidence, no stars.
+- **Checks:** `tsc`, both builds, `npm run check` clean; flow test 63 of 63; server parity 7 of 7 specs agree.
+- **Weak, seen in the frames:** the gardener's "Bloom!" is filmed from behind; the townsfolk's word bubbles are
+  faint; the moon is not in frame when the skiff rears at it; the engine on the title is large and bright, not
+  faint; in landscape the title menu sits over the town.
+- **Not verified:** motion and audio at real frame rates, voiced timing, keyboard flow test, High tier, the
+  rivers of letters swelling at the attack, a slow human player (the bot catches every word).

@@ -234,7 +234,7 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
     /** where the skiff is right now (spoken words fly here) */
     at: (v = new T.Vector3()) => skiff.getWorldPosition(v).add(new T.Vector3(0, .6, 0)),
     /** the skiff obeys what it hears (the Echo & Engine mechanics drive it from outside) */
-    hear(kind: 'wobble' | 'sink' | 'hang' | 'home' | 'strain' | 'wake' | 'lift'): number {
+    hear(kind: 'wobble' | 'sink' | 'hang' | 'home' | 'strain' | 'wake' | 'lift' | 'moon' | 'point'): number {
       // the scenes by outcome class (worlds/first-words-echo.ts ladder.outcomes); returns how long each plays
       if (kind === 'lift') { liftTo += .22; pulse = .6; return 1.2; }
       if (kind === 'wake') { done = true; wake = .001; liftTo += .6; sfx.chime(); return 0; }
@@ -245,6 +245,10 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
       if (kind === 'home') { react = 'home'; reactT = 0; rang = false; sfx.whoosh(); return 4.6; }
       // the right place, unfinished: it rises and points, straining at its mooring, and waits
       if (kind === 'strain') { react = 'strain'; reactT = 0; liftTo = Math.max(liftTo, .45); pulse = .9; sfx.hum(1.2); return 3.2; }
+      // Mira's game (the opening): "…the moon": it rears up, nose to the sky, straining for it, and drops back
+      if (kind === 'moon') { react = 'moon'; reactT = 0; sfx.whoosh(); sfx.hum(1.2); return 3.6; }
+      // "…Blossom Isle": it swings to face the isle, lifts, the town's bells answer, and it settles to wait for today
+      if (kind === 'point') { react = 'point'; reactT = 0; rang = false; sfx.whoosh(); return 3.4; }
       react = 'wobble'; reactT = 0; sfx.boing(); return 1.6;
     },
     tick(dt: number) {
@@ -285,8 +289,16 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
           const e = T.MathUtils.smoothstep(reactT, 0, .6) * (1 - T.MathUtils.smoothstep(reactT, 2.6, 3.2)), tug = Math.pow(Math.max(0, Math.sin((reactT - .5) * 4.4)), 2) * T.MathUtils.smoothstep(reactT, .5, .8);
           ry = HOME_YAW * .55 * e; rz += (-.1 - .08 * tug + Math.sin(reactT * 31) * .015) * e; oy = (.25 + .12 * tug) * e; oz = .7 * tug * e;
         }
+        else if (react === 'moon') {
+          const e = T.MathUtils.smoothstep(reactT, 0, .8) * (1 - T.MathUtils.smoothstep(reactT, 2.7, 3.6));
+          oy = 1.6 * e; rz += (-.62 + Math.sin(reactT * 19) * .03) * e; ry = .25 * Math.sin(reactT * 1.3) * e;
+        } else if (react === 'point') {
+          const e = T.MathUtils.smoothstep(reactT, 0, .7) * (1 - T.MathUtils.smoothstep(reactT, 2.6, 3.4));
+          ry = HOME_YAW * .55 * e; oy = .8 * e; rz += Math.sin(reactT * 2.4) * .05 * e; oz = .4 * e;
+          if (!rang && reactT > 1.1) { rang = true; [0, 4, 7, 12].forEach((n, i) => setTimeout(() => sfx.bell(n, .5), i * 150)); }
+        }
         else { oy = Math.abs(Math.sin(reactT * 9)) * .35 * (1 - reactT / 3.2); rz += Math.sin(reactT * 22) * .2 * (1 - reactT / 3.2); }
-        if (reactT > (react === 'home' ? 4.6 : react === 'hang' ? 3.8 : react === 'strain' ? 3.2 : 3.2)) react = '';
+        if (reactT > (react === 'home' ? 4.6 : react === 'hang' ? 3.8 : react === 'moon' ? 3.6 : react === 'point' ? 3.4 : 3.2)) react = '';
       }
       if (wake > 0) wake = Math.min(1, wake + dt * .5);
       if (skiff.parent === root) { skiff.position.set(SKIFF_AT.x + ox, SKIFF_AT.y + Math.sin(t * 1.3) * .06 + lift + oy, SKIFF_AT.z + oz); skiff.rotation.set(0, ry, rz); }

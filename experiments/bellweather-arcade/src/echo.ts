@@ -27,6 +27,8 @@ interface Opts {
   onAbsorbed?: (word: string, source: WordSource) => void;
   /** while set, words on the wind come to rest here instead of fanning round Zip (his engine is open in front of him) */
   restAt?: () => T.Vector3 | null;
+  /** a word on the wind reached the end of its way (someone else caught it) */
+  onCaught?: (word: string, source: WordSource) => void;
 }
 
 export function buildEcho(scene: T.Scene, o: Opts) {
@@ -44,9 +46,9 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     for (const x of [word, halo]) x.renderOrder = 20;
     // a word with a later reach step is not in the world yet (the ladder: the fix is never in reach before the try)
     const held = (s.step ?? 0) > 0; if (held) { grp.visible = false; pillar.mesh.visible = false; shaft.mesh.visible = false; }
-    return { s, grp, word, halo, shaft, pillar, hit, taken: false, held, startAt: -1, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, liftAt: -1, lineOn: false, order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3() };
+    return { s, grp, word, halo, shaft, pillar, hit, taken: false, held, startAt: -1, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, liftAt: -1, lineOn: false, windT: -(s.wind?.delay ?? 0), order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3() };
   });
-  const live = () => motes.filter(m => !m.taken && !m.held);
+  const live = () => motes.filter(m => !m.taken && !m.held && (!m.s.wind || m.windT >= 0));
   // the orbit: words Zip carries, circling his chest
   const orbit: { word: string; m: T.Mesh; a: number }[] = [];
   const reach = beam({ color: HOLO.found, radius: .03, flow: true }); reach.mesh.visible = false; root.add(reach.mesh);
@@ -55,6 +57,11 @@ export function buildEcho(scene: T.Scene, o: Opts) {
   const chest = new T.Vector3(), tmp = new T.Vector3(), look = new T.Vector3();
 
   const where = (m: typeof motes[number]) => {
+    if (m.s.wind) {   // up out of the flowers, then along the wind: a long low arc to whoever waits at its end
+      const w = m.s.wind, u = T.MathUtils.clamp(m.windT / w.secs, 0, 1), up = T.MathUtils.smoothstep(m.windT, 0, 1.6);
+      const k = T.MathUtils.smoothstep(u, 0, 1) * .85 + u * .15;
+      return m.base.set(m.s.at[0] + (w.to[0] - m.s.at[0]) * k + Math.sin(m.windT * .7 + m.phase) * .35, m.s.y + 1.9 * up + Math.sin(Math.PI * u) * 1.2 - .6 * u * u, m.s.at[1] + (w.to[1] - m.s.at[1]) * k);
+    }
     const f = m.s.on ? o.follow?.[m.s.on]?.() : null;
     if (f) return m.base.set(f.x, f.y + (m.s.y - 3.6), f.z);
     m.base.set(m.s.at[0], m.s.y, m.s.at[1]);
@@ -106,6 +113,8 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     showOrbit(v: boolean) { orbitShown = v; },
     /** give Zip a word without a source (restoring a save, or a generated word) */
     carry(word: string) { if (orbit.some(x => x.word === word)) return; const m = glyph(word, { height: .14, color: MADE.has(word) ? HOLO.made : HOLO.found }); root.add(m); orbit.push({ word, m, a: orbit.length * 1.3 }); },
+    /** the wind drops: every word still on it fades where it is (none rise again) */
+    calm() { for (const m of motes) if (m.s.wind && !m.taken) { if (m.grp.visible) fx.burst(where(m).clone(), 8, .9, HOLO.found); m.taken = true; m.grp.visible = m.shaft.mesh.visible = m.pillar.mesh.visible = false; } },
     markTaken(word: string) { for (const m of motes) if (m.s.word === word) { m.taken = true; m.grp.visible = m.shaft.mesh.visible = m.pillar.mesh.visible = false; } },
     /** a word comes into reach (its reach step has come): it lifts off whoever said it now and comes on the wind */
     release(word: string) {
@@ -154,6 +163,13 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       let resting = 0;
       for (const m of motes) {
         if (m.taken || m.held) continue;
+        if (m.s.wind && enabled) {
+          const w = m.s.wind; m.windT += dt;
+          m.grp.visible = m.windT >= 0; m.pillar.mesh.visible = m.shaft.mesh.visible = false;
+          if (m.windT < 0) continue;
+          if (m.windT - dt < 0) { fx.burst(tmp.set(m.s.at[0], m.s.y + .3, m.s.at[1]), 10, 1.1, HOLO.found); sfx.bell((motes.indexOf(m) % 5) + 2, .25); }
+          if (m.windT >= w.secs) { fx.burst(where(m).clone(), 12, 1.2, HOLO.made); o.onCaught?.(m.s.word, m.s); m.windT = -(w.again ?? 8); m.grp.visible = false; continue; }
+        }
         if (m.s.drift && gatherAt >= 0) {
           // its place: a fan round him on the far side from the camera, like fireflies waiting to be caught: close, so
           // walls rarely hide them, and never between him and the lens (a full circle put a word and its labels over

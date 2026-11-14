@@ -51,40 +51,47 @@ await segment('controls', async () => {
 await segment('title', async () => {
   await h.fresh();
   check('title screen shows', await page.locator('.title-screen').isVisible());
-  check('menu reads "Start training run"', await page.locator('.title-menu .primary', { hasText: 'Start training run' }).isVisible());
+  // the title is the world (14 Nov): it sits over the live morning, the Warden's engine far off in the shot
+  check('menu reads "Wake up"', await page.locator('.title-menu .primary', { hasText: 'Wake up' }).isVisible());
+  { const v = await page.evaluate(() => { const S = window.__vlSpire, C = window.__vlDebug.camera; if (!S) return { on: false }; const p = S.group.position.clone(); p.y += 200; const q = p.clone().project(C); return { on: q.z < 1 && Math.abs(q.x) < .95 && Math.abs(q.y) < .95, x: +q.x.toFixed(2), y: +q.y.toFixed(2) }; });
+    check('the title holds the live morning with the Warden\'s engine on the horizon in frame', v.on, JSON.stringify(v)); }
   await shot('menu');
   await press(page.locator('.title-menu .primary'));
-  check('story starts after the title (cold open on Mira)', await waitFor(() => page.evaluate(() => (window.__vlStory?.debug?.opening ?? -1) >= 0 || window.__vlStory?.debug?.beat === 'meet'), 20000));
-  // the opening shows the world first: the Warden's engine on the horizon, in frame
-  // first the prologue (1 Nov): dusk, the engine drinking the isles' words, the sim-lab's log says what the run is for
-  check('the prologue says what the run is for (the sim-lab log names the objective)', await waitFor(async () => { await page.evaluate(() => window.__arcade.simulate(.4)); return page.locator('.sim-log', { hasText: 'objective' }).isVisible(); }, 30000, 300), await page.locator('.sim-log').innerText().catch(() => ''));
-  { await waitFor(() => page.evaluate(() => (window.__vlStory?.debug?.opening ?? -1) >= .5), 30000);
-    const v = await page.evaluate(() => { const S = window.__vlSpire, C = window.__vlDebug.camera, o = window.__vlStory?.debug?.opening ?? -1; if (!S || o < 0) return { o, on: false };
-      const p = S.group.position.clone(); p.y += 200; const q = p.clone().project(C); return { o: +o.toFixed(2), on: q.z < 1 && Math.abs(q.x) < .9 && Math.abs(q.y) < .9, nodes: S.nodes }; });
-    check('the opening shows the Warden\'s engine on the horizon (in frame during the first shot)', v.on, JSON.stringify(v)); }
+  check('the tap opens Zip\'s eye on the morning (the wake)', await waitFor(() => page.evaluate(() => (window.__vlStory?.debug?.opening ?? -1) >= 0 || (window.__vlStory?.debug?.morning?.carried ?? null) !== null && !window.__vlStory.frozen), 20000));
+  check('no narration and no lab log in the opening', !(await page.locator('.sim-log:not([hidden]), .narration:not([hidden])').count()));
 });
 
 await segment('meet', async () => {
   if ((await beat()) !== 'meet') { await page.evaluate(() => localStorage.clear()); await open('&title=0'); }
-  await shot('cold-open'); await h.skipOpening();
-  check('goal: meet Mira', /Meet Mira/.test(await goal() ?? ''), await goal());
+  await shot('wake'); await h.skipOpening();
+  check('goal: catch the morning\'s words', /morning's words \(0 of 3\)/.test(await goal() ?? ''), await goal());
   // run 26: a fader's opacity went NaN in the cold open and that banner never faded again
-  { const bad = await page.evaluate(() => (window.__vlDebug.faders ?? []).filter(f => !Number.isFinite(f.o)).map(f => f.root.name || f.root.type)); check('every fader can still fade after the cold open (no NaN opacity)', !bad.length, bad.join(', ') || 'all finite'); }
-  check('no card at the bottom in the cold open', !(await page.locator('.story-card:not([hidden])').count()));
-  await pose(4.4, -9.4); await act('Talk');
-  check('Mira talks in a bubble over her head', await waitFor(() => page.locator('.story-card.bubble').isVisible(), 15000, 300));
+  { const bad = await page.evaluate(() => (window.__vlDebug.faders ?? []).filter(f => !Number.isFinite(f.o)).map(f => f.root.name || f.root.type)); check('every fader can still fade after the wake (no NaN opacity)', !bad.length, bad.join(', ') || 'all finite'); }
+  check('no card at the bottom in the opening', !(await page.locator('.story-card:not([hidden])').count()));
+  await page.evaluate(() => window.__arcade.simulate(4)); await shot('words-rise');
+  const m = await h.catchMorning();
+  check('caught the morning\'s words from the wind (lantern, the, Blossom)', m.done && ['lantern', 'the', 'Blossom'].every(w => m.carried.includes(w)), JSON.stringify(m));
   // faces (1 Nov, kit/face-rig.ts): Mira's mouth moves with her voice (or a flap when it's silent), and she blinks
   { const f = await page.evaluate(async () => { let o; window.__vlDebug.scene.traverse(x => { if (x.name === 'Mira') o = x; }); let m; o?.traverse(b => { if (b.isSkinnedMesh) m = b; });
       if (!m?.morphTargetInfluences) return { faced: false }; const d = m.morphTargetDictionary; let open = 0, blink = 0;
-      /* stepped in game time: 3 s of wall clock was ~3 frames in software GL and missed the open mouth 2 runs in 6 (9 Nov) */ for (let i = 0; i < 40; i++) { window.__arcade.simulate(.08); await new Promise(r => setTimeout(r, 20)); open = Math.max(open, m.morphTargetInfluences[d.open]); blink = Math.max(blink, m.morphTargetInfluences[d.blink]); }
+      for (let i = 0; i < 40; i++) { window.__arcade.simulate(.08); await new Promise(r => setTimeout(r, 20)); open = Math.max(open, m.morphTargetInfluences[d.open]); blink = Math.max(blink, m.morphTargetInfluences[d.blink]); }
       return { faced: true, open: +open.toFixed(2), blink: +blink.toFixed(2) }; });
-    check('Mira\'s face lives: her mouth moves while she talks', f.faced && f.open > .1 /* a shut mouth reads 0; the peak follows real-time audio and reads .15–.76 in software GL, so .2 failed 4 runs in 10 */, JSON.stringify(f)); }
-  await shot('mira-bubble');
-  await h.talkMira();
-  check('attack cutscene starts', await h.until(async () => (await beat()) === 'attack', 20), await beat());
-  await h.until(() => page.locator('.context-act', { hasText: 'Shield' }).isVisible(), 20);
-  await act('Shield', 60000);
+    check('Mira\'s face lives: her mouth moves while she barks', f.faced && f.open > .1, JSON.stringify(f)); }
+  check('goal: hang the lantern', /lantern/.test(await goal() ?? ''), await goal());
+  check('saying "lantern" at the hook hangs it, and the festival and Mira\'s game follow', await h.hangLantern() && await page.evaluate(() => window.__vlStory.debug.lantern), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.sentence)));
+  check('the townsfolk say their own words and they are real (a loaf, flowers)', await page.evaluate(() => (window.__vlDebug.scene.getObjectByName('made-things')?.children.filter(c => c.type === 'Group').length ?? 0) >= 2));
+  check('no toast names what just happened', !(await page.locator('.toast:not([hidden])', { hasText: 'calibrate' }).count()));
+  await shot('festival');
+  const r = await h.miraSentence();
+  check('her sentence, finished with "the": the engine adds "moon" and the skiff goes for the moon', r.moon?.outcome === 'wrong-way' && /moon/.test(r.moon?.said ?? ''), JSON.stringify(r.moon));
+  check('finished with "Blossom": the engine adds "Isle", the skiff points at the isle', r.isle?.outcome === 'awake' && /Isle/.test(r.isle?.said ?? ''), JSON.stringify(r.isle));
+  check('Mira\'s game is not judged: no learning evidence, no stars', !(await learning()).some(e => e.activity === 'mira-sentence') && !(await page.locator('.star-row').isVisible()));
+  check('attack cutscene starts', await h.until(async () => (await beat()) === 'attack', 30), await beat());
+  // the one action is a cast from the ring (it makes the dome), not a button that does nothing
+  check('the attack offers a cast, not a button', await h.until(() => page.locator('.context-act[data-action="cast"]', { hasText: 'Cast' }).isVisible(), 20));
+  await act('Cast', 60000);
   await shot('attack');
+  check('the cast makes the dome', await h.until(() => page.evaluate(() => { let d = false; window.__vlDebug.scene.traverse(o => { if (o.renderOrder === 9 && o.visible && o.isMesh) d = true; }); return d; }), 3));
   // the rest of the cutscene is long at software-rendered frame rates: use its Skip button
   await page.waitForTimeout(3000); await press(page.locator('.story-skip')); await page.waitForTimeout(800);
   check('spark beat after the attack', await h.waitBeat('spark', 30000), await beat());
@@ -94,6 +101,10 @@ await segment('meet', async () => {
 
 await segment('spark', async () => {
   if (await beat() !== 'spark') { await page.evaluate(() => localStorage.clear()); await open('&title=0&beat=spark'); }
+  // try to shout (14 Nov): the ring is empty and cracked, the cast comes out as static; only then does the spark run
+  check('the first thing on offer is to call Mira', await h.until(() => page.locator('.context-act', { hasText: 'Call Mira' }).isVisible(), 10));
+  await act('Call Mira'); await page.evaluate(() => window.__arcade.simulate(3));
+  check('the shout is static, and then the spark is the goal', !(await page.evaluate(() => window.__vlStory.debug.shout)) && /voice/.test(await goal() ?? ''), await goal());
   for (let i = 0; i < 14 && await beat() === 'spark'; i++) {
     const d = await page.evaluate(() => window.__vlStory.debug.spark);
     await pose(d[0] + (i < 6 ? 1.6 : .25), d[2] + (i < 6 ? .6 : .25), Math.PI); await page.waitForTimeout(1500);

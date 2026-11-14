@@ -389,3 +389,28 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .gpu-copy{padding:6px 12px;border-radius:10px;border:1px solid #fff3db;background:transparent;color:inherit;font:inherit;cursor:pointer;justify-self:start}.gfx .gpu-copy{color:#8a3b12;border-color:#8a3b12;margin:2px 0 8px}
 /* a drag that starts on a world button turns the camera (main.ts); the browser must not take it as a pan */
 .context-act,.target-brackets{touch-action:none}
+/* the title over the live morning (title.ts, 14 Nov): the world shows; the name and the menu sit low over it */
+.title-screen.over-world{background:linear-gradient(180deg,#0000 0 42%,#0b1a2a55 62%,#0b1a2ad0 100%);font-family:Georgia,'Times New Roman',serif;color:#fff6e4}
+.title-screen.over-world .title-rain,.title-screen.over-world .title-desk,.title-screen.over-world .title-scan,.title-screen.over-world .title-head,.title-screen.over-world .title-status{display:none}
+.title-screen.over-world .title-lab{justify-content:flex-end;padding:16px 16px max(7vh,28px)}
+.title-screen.over-world .title-monitor{border:0;background:none;box-shadow:none;text-align:center;width:min(92vw,420px);padding:0}
+.title-screen.over-world .title-over{margin:0;font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:#ffe3b0;text-shadow:0 1px 6px #0009}
+.title-screen.over-world .title-name{margin:2px 0 16px;font-size:clamp(30px,9vw,52px);letter-spacing:.02em;font-weight:400;color:#fffaf0;text-shadow:0 2px 18px #ffcf7a99,0 2px 4px #000a}
+.title-screen.over-world .title-sub:empty{display:none}
+.title-screen.over-world .title-menu{align-items:center}
+.title-screen.over-world .title-menu button{text-align:center;min-width:min(70vw,260px);border-radius:999px;border:1px solid #ffffff55;background:#10223599;color:#fff6e4;font:600 15px system-ui,sans-serif;letter-spacing:.02em;backdrop-filter:blur(3px)}
+.title-screen.over-world .title-menu button.primary{background:#ffcf7a;color:#2a1a08;border-color:#ffe3b0;box-shadow:0 0 18px #ffcf7a88;font-size:17px;padding:13px 18px}
+.title-screen.over-world .title-menu button:hover,.title-screen.over-world .title-menu button:focus-visible{background:#ffe3b0;color:#2a1a08}
+.title-screen.over-world .title-console{color:#fff6e4;text-align:center;font:13px system-ui,sans-serif}
+@media(max-height:500px){.title-screen.over-world .title-lab{padding-bottom:12px}.title-screen.over-world .title-name{margin-bottom:8px;font-size:30px}.title-screen.over-world .title-menu{flex-direction:row;flex-wrap:wrap;justify-content:center}.title-screen.over-world .title-menu button{min-width:0}}
+/* the wake: Zip's eye opens on the morning (story.ts startOpening) */
+.eye-lids{position:absolute;inset:0;z-index:7;pointer-events:none}
+.eye-lids[hidden]{display:none}
+.eye-lids i{position:absolute;left:-5%;right:-5%;height:52%;background:#05080c;transition:transform 1.25s cubic-bezier(.6,.05,.3,1) .15s}
+.eye-lids i:first-child{top:0;border-radius:0 0 50% 50%/0 0 22% 22%}.eye-lids i:last-child{bottom:0;border-radius:50% 50% 0 0/22% 22% 0 0}
+.eye-lids.open i:first-child{transform:translateY(-104%)}.eye-lids.open i:last-child{transform:translateY(104%)}
+.title-up .brand,.title-up .place,.title-up #pause,.title-up #hint,.title-up #controls,.title-up .stick-zone,.title-up .goal-line,.title-up .thought{visibility:hidden}
+/* Mira's sentence game (the opening): her reactions show over the ring, under the engine's line */
+.engine-mode.mira-game .speech.bark{display:block;left:50%!important;top:max(96px,14vh)!important;transform:translateX(-50%)!important;max-width:min(80vw,320px)}
+.engine-mode.mira-game .speech.bark[hidden]{display:none}
+.engine-mode.mira-game .speech.bark::after{display:none}

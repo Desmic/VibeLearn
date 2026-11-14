@@ -32,6 +32,8 @@ export const GAME: GameManifest = {
   // Stop 1 wakes the skiff with Echo (the in-world version; the older panel version in
   // first-words-stations.ts is kept for `mech=` comparisons only), then the Gate and the relay
   stations: [ECHO_SKIFF_STATION, live('blossom-gate'), live('relay-contact'), LOOM_STATION, CHIME_STATION],
+  // (Mira's sentence game in the opening has rules too, worlds/first-words-opening.ts, but judges nothing: not a station,
+  // so not listed; laddercheck and rules-parity find it in the worlds)
   rules: [ECHO_SKIFF_RULES, GATE_RULES, RELAY_RULES, LOOM_RULES, CHIME_RULES],
   progress: FIRST_WORDS_PROGRESS,
   stories: [FIRST_WORDS_L1, STOP2_STORY, STOP3_STORY],

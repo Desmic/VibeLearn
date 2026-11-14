@@ -1,0 +1,130 @@
+import * as T from 'three';
+import { GameRulesEngine } from '../kit/game-rules';
+import type { StationSpec } from '../kit/station';
+import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, type LadderSpec } from '../kit/ladder';
+import type { EchoContent, WordSource } from './first-words-echo';
+
+// The first five minutes (design 13 Nov, FEEL-AND-OPENING-DESIGN section 2), as data. The code that plays it is
+// story.ts (beats), echo.ts (words on the wind), engine-holo.ts (the ring), kit/ladder.ts (the engine) and
+// kit/made-things.ts (what a spoken word makes).
+//   0:00 Wake          the title over the live morning; a tap opens Zip's eye. Far off, faint: the Warden's engine
+//                      and thin threads of letters drifting to it. No narration, no lab log.
+//   0:20 Catch         words rise from the bell garden on the morning wind; Mira, up at the outlook, catches the ones
+//                      that reach her. Zip pulls them in from range.
+//   1:00 Say it        Zip casts "lantern" at the skiff's hook; two townsfolk cast their own words and they are real.
+//   1:45 Finish it     Mira's game: she starts a sentence, Zip finishes it on his engine, and what the engine adds
+//                      happens (its favourite is the moon). Then she says the want.
+//   3:00 The attack    every word in the air turns toward the horizon; Zip's one action is a cast (the dome).
+//   4:15 Try to shout  the ring is empty and cracked; the cast is static; a spark of his voice flees.
+
+/** the wake: where the camera holds over the title, and the eye opening on Zip */
+export const WAKE = {
+  /** the title's shot: from out over the cloud sea past the outlook (Mira, the skiff), the town, and the Warden's engine
+   *  on the horizon beyond it */
+  title: { from: new T.Vector3(10, 9, -30), look: new T.Vector3(-60, 12, 200) },
+  /** where Zip wakes (the bell garden's edge, the garden and the outlook ahead of him) and which way he faces */
+  zip: { x: -1.2, z: 5.6, yaw: 0 },
+  /** seconds: the eye opens (CSS lids) while the camera eases down behind Zip */
+  eye: 1.5,
+  /** how strongly the rivers of letters run to the engine in the morning (faint) and in the attack (all of them) */
+  streams: { morning: .18, attack: 1 },
+};
+
+/** the morning's words: they rise from the bell garden's flowers and ride the wind up to the outlook, where Mira
+ *  catches whatever reaches her (and the flowers give it again). `need`: the words the opening uses later */
+export const MORNING_TO: [number, number] = [5.0, -10.4];   // Mira's net, at the outlook
+const rise = (id: string, word: string, at: [number, number], delay: number, need = false): WordSource & { need?: boolean } =>
+  ({ id: 'morning-' + id, word, line: '', kind: 'object', at, y: .5, reach: 2.6, wind: { to: MORNING_TO, secs: 26, delay, again: 7 }, need });
+export const MORNING_WORDS = [
+  rise('lantern', 'lantern', [-1.6, 2.6], .6, true),
+  rise('bread', 'bread', [-3.4, 1.2], 3.2),
+  rise('the', 'the', [-.4, 1.0], 5.6, true),
+  rise('kite', 'kite', [-2.8, 3.4], 8.4),
+  rise('blossom', 'Blossom', [-1.0, 3.6], 10.8, true),
+  rise('bell', 'bell', [-3.0, -.2], 13.6),
+];
+export const MORNING_NEED = MORNING_WORDS.filter(w => w.need).map(w => w.word);
+
+/** the festival: townsfolk say their own morning words and each becomes real beside them (kit/made-things.ts).
+ *  `who`: a speaker anchored in story.ts (the two neighbours nearest the outlook); `line`: their bark (story data
+ *  `festival`); `after`: seconds after the lantern's film */
+export const FESTIVAL = [
+  { who: 'Neighbour', word: 'bread', line: 'start', makes: 'loaf', after: .4 },
+  { who: 'Gardener', word: 'bloom', line: 'bloom', makes: 'bloom', after: 2.2 },
+] as const;
+
+// ── Mira's sentence game: she starts, Zip finishes, and what his engine adds happens ──
+// His engine is whole this morning (the Warden cracks it later): it keeps saying words until the sentence
+// ends. What it has read: their game, and the festival's sayings. Its favourite after "fly to" is "the moon".
+const CORPUS = [
+  'Fly to the moon.', 'Kites fly to the moon.', 'Wishes fly to the moon.', 'Lanterns fly to the moon.',
+  'Petals fly to Blossom Isle.', 'Boats fly to Blossom Isle.', 'Welcome to Blossom Isle.',
+  'Hang the lantern high.', 'Light the lantern.',
+];
+export const MIRA_WORDS = ['Skiff', 'fly', 'to'];
+export const MIRA_LADDER: LadderSpec = {
+  schema: 'vibelearn.ladder.v1',
+  slots: 5,
+  engine: { n: 3, sure: .5, top: 3, corpus: CORPUS, end: '.', unsure: 'um', finish: 4 },
+  grammar: {
+    subject: 'skiff', moves: ['fly'], fails: {}, toward: 'to',
+    places: [{ words: ['blossom', 'isle'], goal: true, name: 'Blossom Isle' }, { words: ['the', 'blossom', 'isle'], goal: true, name: 'Blossom Isle' }, { words: ['the', 'moon'], name: 'the moon' }],
+  },
+  display: { skiff: 'Skiff', blossom: 'Blossom', isle: 'Isle' },
+  // all in reach at once: her three words, and the ones he caught in the garden
+  reach: [{ rung: 1, name: 'morning', words: [...MIRA_WORDS, 'lantern', 'the', 'Blossom'] }],
+  made: 'Isle',
+  outcomes: {
+    nothing: { scene: 'wobble' }, 'rises-and-hangs': { scene: 'hang' }, 'wrong-way': { scene: 'moon' },
+    unfinished: { scene: 'strain' }, awake: { scene: 'point', success: true },
+  },
+};
+export const MIRA_SENTENCE_RULES = ladderRules(MIRA_LADDER, { id: 'first-words.mira-sentence', version: '1', decisions: { loop: 'next-input', predict: 'predict-next' } });
+/** what Mira says when the skiff does each thing (her bark ids in first-words-story.ts `sentence`) */
+export const MIRA_REACT: Record<string, string> = { 'wrong-way': 'moon', 'rises-and-hangs': 'hang', nothing: 'nothing' };
+
+export const MIRA_SENTENCE_STATION: StationSpec & { content: EchoContent } = {
+  kind: 'station', id: 'mira-sentence', name: 'Finish Mira\'s sentence', teaches: ['sequence'],
+  place: { anchor: 'pilotStone', r: 2.4 }, action: 'Finish her sentence', rules: 'first-words.mira-sentence',
+  // a game between friends: nothing here is judged, scored or starred
+  decisions: [],
+  stars: { title: '', rows: [] },
+  content: {
+    slots: MIRA_LADDER.slots,
+    target: 'Skiff fly to Blossom Isle',
+    ladder: MIRA_LADDER,
+    lines: {
+      open: 'Mira started it. Add a word to <b>finish her sentence</b>, then <b>Cast</b>.',
+      empty: 'The ring is empty. Tap a word to load it.',
+      reading: 'Reading the ring…',
+      heard: 'The skiff heard <b>“{heard}”</b>',
+      predict: '', predicted: '',
+      loopBroken: '', again: '', newest: '',
+      partial: 'The skiff heard <b>“{heard}”</b>',
+      repaired: '', selfRun: '',
+      done: '<b>Listen…</b>',
+      launch: '<b>“{sentence}.”</b>',
+    },
+    realEngines: '',
+  },
+};
+
+/** the attack: the ring holds Mira's last word and what he caught; casting makes the dome (every outcome is the shield) */
+export const SHIELD_WORD = 'with';
+
+/** Does the rules' table agree with the engine, ring for ring? Is there one funny wrong ending and the real one? */
+export const MIRA_CONTENT_CHECK = () => {
+  const issues: string[] = [], L = MIRA_LADDER, eng = ladderEngine(L), rules = new GameRulesEngine(MIRA_SENTENCE_RULES);
+  const words = ladderWords(L), base = rules.initialState();
+  for (const ring of allRings(words, L.slots)) {
+    const s = { ...base, ...Object.fromEntries(words.map(w => ['has' + w, true])), ...Object.fromEntries(ring.map((w, i) => ['s' + i, w])) };
+    const got = rules.apply(s, 'cast').events.map(e => e.id).find(e => e.startsWith('outcome:'))?.slice(8), want = eng.cast(ring).outcome;
+    if (got !== want) { issues.push(`"${ring.join(' ')}": the rules say ${got}, the engine ${want}`); if (issues.length > 5) return issues; }
+  }
+  const t = ladderTable(L, eng);
+  if (!t.byOutcome.awake?.length) issues.push('no ring sends the skiff to Blossom Isle');
+  if (eng.cast(MIRA_WORDS).outcome !== 'wrong-way') issues.push('left to finish "Skiff fly to", the engine should go its own (funny) way');
+  if (eng.cast([...MIRA_WORDS, 'Blossom']).outcome !== 'awake') issues.push('"Skiff fly to Blossom" should be finished to Blossom Isle');
+  for (const w of MORNING_NEED) if (!L.reach[0].words.includes(w)) issues.push(`the morning word "${w}" cannot be loaded`);
+  return issues;
+};
