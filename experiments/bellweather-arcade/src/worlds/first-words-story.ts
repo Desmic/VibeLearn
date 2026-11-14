@@ -31,7 +31,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     // The opening (14 Nov, design "the new first five minutes"): no cards. Mira barks in passing while they play.
     // Lantern Morning: words rise from the bell garden; Mira, at the outlook with a net, catches what reaches her
     morning: {
-      start: { speaker: 'Mira', text: 'Words are up! Bet I get more than you!' },
+      start: { speaker: 'Mira', text: 'Words are up! Catch them before they reach me!' },
       mine: { speaker: 'Mira', text: 'Ha! Mine!' },
       more: { speaker: 'Mira', text: 'Three for me! Keep up, courier!' },
       zipWins: { speaker: 'Mira', text: 'Okay, okay. You\'re quick. Now, the lantern?' },
@@ -44,6 +44,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
       start: { speaker: 'Mira', text: 'Our game! I start, you finish. “Skiff, fly to…”' },
       beep: { speaker: 'Mira', text: 'You beeped. You always beep first.' },
       moon: { speaker: 'Mira', text: 'The moon? We\'d need a much longer rope.' },
+      // after the engine's first "moon": she tosses over the word it was missing
+      toss: { speaker: 'Mira', text: 'Not the moon! Here.' },
       hang: { speaker: 'Mira', text: 'It\'s thinking very hard about that.' },
       nothing: { speaker: 'Mira', text: 'It didn\'t catch that. Finish it properly!' },
       want: { speaker: 'Mira', text: 'Blossom Isle. Today you come with me.' },
@@ -55,7 +57,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
       take: { speaker: 'Warden', text: 'Thinking, I allow. Talking, I don\'t.' },
       leave: { speaker: 'Warden', text: 'Want her back? Come and get her, thinker.' },
     },
-    mira_cry: { start: { speaker: 'Mira', text: 'Zip!' } },
+    mira_cry: { start: { speaker: 'Mira', text: 'Zip!' }, shield: { speaker: 'Mira', text: 'Zip! Shield!' } },
     // the town, as the ship comes down
     alarm: { start: { speaker: 'Neighbour', text: 'What is THAT?' } },
     // Zip tries to shout after her: only static comes out
@@ -135,7 +137,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     lantern: 'Lantern hung ✓',
   },
   labels: {
-    catchWords: 'Catch the morning\'s words ({n} of {total})', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish her sentence', castShield: 'Cast “with” ✦', callMira: 'Call Mira ✦', sayLantern: 'Say “lantern”', lanternGoal: 'Hang the lantern on the skiff', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
+    catchWords: 'Catch the morning\'s words ({n} of {total})', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish her sentence', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', sayLantern: 'Say “lantern”', lanternGoal: 'Hang the lantern on the skiff', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
   },
   stars: {
     flight: {

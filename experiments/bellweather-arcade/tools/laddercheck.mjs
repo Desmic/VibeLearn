@@ -55,6 +55,18 @@ for (const st of stations) {
     const all = allRings(words.filter(w => w !== L.made), L.slots).map(r => ({ r, c: eng.cast(r) })), win = all.filter(x => success(x.c.outcome)), scenes = new Set(all.filter(x => !success(x.c.outcome)).map(x => L.outcomes[x.c.outcome]?.scene));
     win.length ? say('✓', `${st.id}: a whole loop: ${win.length} rings finish to the goal, e.g. ${q(win[0].r)} +${win[0].c.adds.join(' ')}`) : say('✗', `${st.id}: no ring reaches the goal`);
     scenes.size >= 1 ? say('✓', `${st.id}: ${scenes.size} visible ways to be wrong (${[...scenes].join(', ')})`) : say('✗', `${st.id}: no way to be wrong`);
+    // the lesson can't be skipped (run 37: with the goal's word already in reach, a tester overrode the engine at once and
+    // never saw what it adds): nothing from the first step's words reaches the goal; the obvious try (let it finish) is the
+    // cast that brings the rest into reach
+    if (L.reach.length > 1) {
+      const first = allRings(L.reach[0].words, L.slots).map(r => ({ r, c: eng.cast(r) })), hits = first.filter(x => reaches(x.c.outcome));
+      hits.length ? say('✗', `${st.id}: the lesson can be skipped: ${hits.slice(0, 3).map(x => `${q(x.r)} → ${x.c.outcome}`).join(', ')}`) : say('✓', `${st.id}: the lesson can't be skipped: no ring from ${L.reach[0].words.join(', ')} (${first.length} rings) reaches the goal before the engine's own say`);
+      const ob = L.reach[0].obvious ? eng.cast(L.reach[0].obvious) : null;
+      ob && ob.outcome === L.reach[1].after ? say('✓', `${st.id}: the obvious try ${q(L.reach[0].obvious)} lets the engine finish (+${ob.adds.join(' ')}: ${ob.outcome}) and brings ${L.reach[1].words.join(', ')} into reach`) : say('✗', `${st.id}: the obvious try does not bring the next words into reach (${ob ? ob.outcome : 'no obvious ring'}, needs ${L.reach[1].after})`);
+      // and solvable after it
+      const after = allRings(L.reach.flatMap(r => r.words), L.slots).filter(r => success(eng.cast(r).outcome));
+      after.length ? say('✓', `${st.id}: after the toss, ${after.length} rings finish to the goal`) : say('✗', `${st.id}: nothing reaches the goal even after the next words come`);
+    }
     continue;
   }
   // the stop as a player climbs it: steps of reach, then the loop

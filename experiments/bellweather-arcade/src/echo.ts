@@ -53,7 +53,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
   const orbit: { word: string; m: T.Mesh; a: number }[] = [];
   const reach = beam({ color: HOLO.found, radius: .03, flow: true }); reach.mesh.visible = false; root.add(reach.mesh);
   let flying: { m: T.Mesh; from: T.Vector3; t: number; word: string; src: WordSource } | null = null;
-  let enabled = false, orbitShown = true, t = 0;
+  let enabled = false, orbitShown = true, t = 0, offered: unknown = null;
   const chest = new T.Vector3(), tmp = new T.Vector3(), look = new T.Vector3();
 
   const where = (m: typeof motes[number]) => {
@@ -139,11 +139,12 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     },
     /** the one-button action for a source in reach, if any */
     action(z: T.Vector3): { label: string; use: () => void; at: T.Vector3; action: string } | null {
-      if (!enabled || flying) return null;
+      if (!enabled || flying) { offered = null; return null; }
       // Of the words in reach, the one the player is looking at wins, then the nearest
       // (kit/target.ts; nearest alone made a decoy one step closer the only word E could take).
       o.camera.getWorldDirection(look);
       const near = aim.pick(live().map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), z, look, t)?.item ?? null;
+      offered = near;
       if (!near) { g.label('echo-line', null); return null; }
       // a word at his side shows only itself and its button (run 33's phone screens stacked a Tap ring, the button, a
       // thought and the speaker's line over one word, and hid the word); its line was shown as it lifted off its speaker
@@ -164,7 +165,9 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       for (const m of motes) {
         if (m.taken || m.held) continue;
         if (m.s.wind && enabled) {
-          const w = m.s.wind; m.windT += dt;
+          // the word on offer hovers where it is while it is in reach (run 37: "vanished before I could press it")
+          const w = m.s.wind, held = m === offered && m.windT > 1.6 && Math.hypot(where(m).x - z.x, where(m).z - z.z) < m.s.reach + .3;
+          if (!held) m.windT += dt;
           m.grp.visible = m.windT >= 0; m.pillar.mesh.visible = m.shaft.mesh.visible = false;
           if (m.windT < 0) continue;
           if (m.windT - dt < 0) { fx.burst(tmp.set(m.s.at[0], m.s.y + .3, m.s.at[1]), 10, 1.1, HOLO.found); sfx.bell((motes.indexOf(m) % 5) + 2, .25); }
@@ -203,7 +206,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
         // far words grow so they stay readable; near ones pulse to say "take me"
         // ...and step aside when the camera swings right up to them (a word filling the lens reads as a glitch)
         const lens = T.MathUtils.smoothstep(m.grp.position.distanceTo(o.camera.position), .9, 2.4);
-        m.grp.scale.setScalar((beyond ? .8 : Math.max(1, Math.min(2.2, d / 5))) * (near ? 1 + .06 * Math.sin(t * 6) : 1) * Math.max(.001, lens)); m.grp.visible = lens > .02;
+        m.grp.scale.setScalar((beyond ? .8 : Math.max(1, Math.min(2.2, d / 5))) * (m.s.size ?? 1) * (near ? 1 + .06 * Math.sin(t * 6) : 1) * Math.max(.001, lens)); m.grp.visible = lens > .02;
         m.pillar.set(tmp.set(p.x, p.y + .3, p.z), new T.Vector3(p.x, p.y + 9, p.z), .03);
         // a gathered word keeps a thread back to whoever said it (it came out of their sentence)
         if (m.s.drift && m.drift > 0) m.shaft.set(tmp.set(p.x, p.y - .4, p.z), new T.Vector3(m.s.at[0], m.s.y - .2, m.s.at[1]), .008);

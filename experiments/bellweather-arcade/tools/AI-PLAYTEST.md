@@ -1615,3 +1615,31 @@ attempt at this run was lost to a usage limit; this is a fresh tester.)
   confused, and "once the camera went inside a wall and everything was dots. That's when I most wanted to put it
   down."
 - **Not understood:** the gardener's line about lilies closing when a message goes astray.
+
+**Changed after runs 36–37 (14 Nov; not published):** built by an Opus worker (interrupted once by the usage
+limit, resumed from its notes); reviewed by the supervisor (landscape frames of every opening beat looked at).
+
+- **"Turn toward the goal" now turns.** Root cause: a tap on an action button left a touch "look drag" running,
+  which cancelled every later turn. One tap now eases the view onto the goal itself in 0.75 s. Taps that end
+  facing the goal (`tools/wayprobe.mjs`, phone, touch): courtyard 0 of 18 → 18 of 18; notice boards 0 of 16 →
+  17 of 17; skiff court 21 of 21 both. Off-aim after 1.5 s: 64° → 5° (courtyard), 33° → 5° (boards).
+- **The arrow is a compass for the thumb** (up = push up to walk there); it was off by up to 89°, now 0° in all
+  but two samples (7°, 27°). The gold marker draws through walls.
+- **Camera:** a last guard keeps the lens out of surfaces; bells and ropes thin out when they block Zip.
+  Courtyard spin, 144 views: Zip hidden 6 → 1 (a planter; his head shows). Scripted walks: 0 frames inside
+  geometry.
+- **Notice boards:** "Read the notes (n of 4 left)", counting down, the marker on the nearest unread note.
+- **Opening:** "Blossom" comes only after the engine's first "the moon" (Mira tosses it: "Not the moon! Here."),
+  proved by laddercheck (nothing from the morning words reaches the isle); the moon is in frame; no black bars at
+  the wake; Mira barks at 0.2 s and catches a word herself; rising words 20–22 px → 30–40 px tall on a phone and
+  absorbable from 3.6 m; an offered word hovers. The shield cast is the word "shield" (caught that morning),
+  Mira shouts "Zip! Shield!", the word flies into the dome. The lilies line is replaced; "Bloom!" is filmed from
+  the front; bubbles are opaque.
+- **Landscape first:** the title tap tries fullscreen and the landscape lock (failure is silent); upright phones
+  get one dismissable hint from Zip ("Turn me sideways, the sky's wider."); a landscape layout (title in a left
+  column, one-row tray) checked at 844×390 and 932×430. Harness, flow test and play server take `--viewport WxH`.
+- **The cracked loop:** a red broken link flares and the returning word bounces off before the line (not looked
+  at in frames).
+- **Checks:** `tsc`, builds, `npm run check`, laddercheck clean; flow test 64 of 64; parity 7 specs agree.
+- **Not done / not verified:** the ignored "Brilliant!"/"Continue" taps of run 36 (not reproduced); fullscreen and
+  the lock on a real Android phone or inside the artifact; how the turn feels in real time; audio.

@@ -190,7 +190,7 @@ let yaw=0,pitch=arrivalPitch,zoom=arrivalZoom,facadeMoveYaw=0,last=performance.n
 const keys=new Set<string>();const held=new Set<string>();let stick:Joystick|null=null,stickSpeed=1;const desired=new T.Vector3(),look=new T.Vector3(),cameraDelta=new T.Vector3(),ray=new T.Raycaster();
 const cameraBoxHit=new T.Vector3(),cameraCandidates:T.Object3D[]=[];
 const cameraMetrics={updates:0,updateMs:0,queries:0,queryMs:0,searches:0,alternatives:0};
-let camDist=0,camOver=0;const CAM_OVER=.95;// squeezed against a wall, the camera rises this far over Zip and looks down (was .55: Zip filled the screen as a
+let camDist=0,camOver=0,camGuard=0;const CAM_OVER=.95;// squeezed against a wall, the camera rises this far over Zip and looks down (was .55: Zip filled the screen as a
 // dither, "a dithered mess", run 17; tools/camprobe F: Zip faded in 10.8% of town spots and views, 5.4% at 1.3)
 const MAX_LOOK_DOWN=55*Math.PI/180;const SQUEEZE_LIFT=1.3;const camDir=new T.Vector3(),camSide=new T.Vector3(),camOrigin=new T.Vector3(),camLift=new T.Vector3();
 const cacheOrbit=new URLSearchParams(location.search).get('cameraCache')!=='off';
@@ -247,6 +247,8 @@ function roomyYaw(a:number){const need=Math.min(zoom*.7,3);if(camClearAt(a)>=nee
 // When a new goal appears off to the side, the camera glances toward it once (the player
 // can always take over by dragging), so "where do I go?" is answered by the view itself.
 let glanceFrom=new T.Vector3(1e9,0,0),glanceT=0,glanceYaw=0,glanceGoal='';
+// the goal arrow's turn: from where the view was to the goal, eased over POINT_SECS (pointP < 0: none running)
+let pointP=-1,pointFrom=0,pointTo=0,pointPitchFrom=0;const POINT_SECS=.75;
 // how far the camera has turned by itself, by cause, in radians (play-tests attribute turns the player didn't make)
 const camTurn={glance:0,whisker:0,walk:0,resume:0};
 // why the camera started a turn of its own (a test hook: the play server and probes read it)
@@ -260,9 +262,10 @@ const GLANCE_MAX=Math.PI/2;let whiskerSpent=0;
 // when it was on screen, and both testers named the camera as why they stopped)
 const onScreenV=new T.Vector3();function onScreen(b:T.Vector3){onScreenV.copy(b);onScreenV.y+=1.2;onScreenV.project(camera);return onScreenV.z<1&&Math.abs(onScreenV.x)<.8&&Math.abs(onScreenV.y)<.9}
 function glanceAtGoal(dt:number){
-  const b=guide?.beaconAt;if(!b||story?.frozen||title?.active||ridePos){glanceT=0;return}
+  const b=guide?.beaconAt;if(!b||story?.frozen||title?.active||ridePos){glanceT=0;pointP=-1;return}
   // only for a new goal (not a beacon that follows a moving target); counts like "(1 of 3)" don't make it new
   const gt=(guide?.goalText??'').replace(/\(.*\)/,'');if(gt!==glanceGoal&&b.distanceToSquared(glanceFrom)>4){camLog('goal',{goal:gt,was:glanceGoal,on:onScreen(b)});glanceGoal=gt;glanceFrom.copy(b);if(Math.hypot(b.x-zip.position.x,b.z-zip.position.z)>4&&!onScreen(b)){const w=facadeStudy?wayPoint(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]):[b.x,b.z],want=Math.atan2(-(w[0]-zip.position.x),-(w[1]-zip.position.z));/* a goal behind the player: no swing (run 23: a 119° turn on taking a note, "the camera spins… getting dizzy"); the arrow pulses and a tap turns */if(Math.abs(((want-yaw+Math.PI*3)%(Math.PI*2))-Math.PI)>GLANCE_MAX){guide?.nudge();camLog('nudge',{goal:gt})}else{glanceYaw=roomyYaw(want);glanceT=1.4}}}
+  if(pointP>=0){if(dragging){pointP=-1;return}pointP=Math.min(1,pointP+dt/POINT_SECS);const k=pointP*pointP*(3-2*pointP),y0=yaw;yaw=pointFrom+(pointTo-pointFrom)*k;pitch=pointPitchFrom+(arrivalPitch-pointPitchFrom)*k;camTurn.glance+=Math.abs(yaw-y0);facadeMoveYaw=yaw;if(pointP>=1)pointP=-1;return}
   if(glanceT>0){if(dragging){glanceT=0;return}glanceT-=dt;let d=((glanceYaw-yaw+Math.PI*3)%(Math.PI*2))-Math.PI;yaw+=d*Math.min(1,dt*2.2);camTurn.glance+=Math.abs(d*Math.min(1,dt*2.2));facadeMoveYaw=yaw}
 }
 // test hook: a fixed camera for look-dev shots (__arcade.frame)
@@ -346,6 +349,10 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     const tiltUp=T.MathUtils.smoothstep(arrivalPitch-pitch,0,arrivalPitch+.13);
     if(tight>0){const flat=Math.max(.35,Math.hypot(desired.x-zip.position.x,desired.z-zip.position.z)),cap=pivot.y+Math.tan(MAX_LOOK_DOWN)*flat;camLift.set(0,Math.max(0,Math.min(tight*SQUEEZE_LIFT*(1-tiltUp)*T.MathUtils.smoothstep(camDist,.5,.9)/* no lift once the lens is right at his head, against a wall: it looks ahead instead */,cap-desired.y)),0).add(desired);cameraDelta.subVectors(camLift,pivot);const up=firstCameraHit(pivot,cameraDelta,.15);if(!up||up.distance>cameraDelta.length())desired.copy(camLift)}
     camera.position.lerp(desired,dt>=.5?1:Math.min(1,dt*12));
+    // last word (blind runs 35-37: "the camera went inside a wall and everything was dots"): however the lens got here
+    // (eased from a spot a turn has left, lifted over a hedge), nothing solid may stand between Zip's head and it; if
+    // something does, the lens comes in short of it on the same line
+    {camOrigin.copy(pivot);if(camOver>.05)camOrigin.y+=camOver;cameraDelta.subVectors(camera.position,camOrigin);const L=cameraDelta.length();if(L>.35){const h=firstCameraHit(camOrigin,cameraDelta,.05);if(h&&h.distance<L-.02){camera.position.copy(camOrigin).addScaledVector(cameraDelta.normalize(),Math.max(.3,h.distance-.15));camGuard++}}}
     const horizontalX=camera.position.x-zip.position.x,horizontalZ=camera.position.z-zip.position.z;
     if(Math.hypot(horizontalX,horizontalZ)>.5)facadeMoveYaw=Math.atan2(horizontalX,horizontalZ);
     // Frame the architecture above the player without lowering the physical
@@ -478,7 +485,15 @@ const guide=storyOn?buildGuide(scene,appHost,camera,renderer.domElement):null;li
 // faces talk with their voices and show what their lines feel (kit/face-rig.ts)
 setFaceCues(guide?who=>guide.cue(who):null);
 // tapping the goal arrow turns the camera to the goal
-guide?.onPoint(()=>{const b=guide?.beaconAt;if(!b)return;const w=facadeStudy?wayPoint(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]):[b.x,b.z];camLog('arrow',{way:w});showTrail(b.x,b.z);if(facadeStudy&&paintedParams.get('steer')!=='0'){steerPath=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);steerT=12;steerOff=0;steerGoal.copy(b)}const dx=w[0]-zip.position.x,dz=w[1]-zip.position.z;if(Math.hypot(dx,dz)<.5)return;pitch=arrivalPitch;glanceYaw=roomyYaw(Math.atan2(-dx,-dz));glanceT=1.4});   // and level the view (run 14: it could leave the camera looking at the floor)
+// "Turn toward the goal" (blind runs 35-37: "barely did anything", "I kept spinning the camera to find the goal"): the
+// turn faced the first corner of the way round, eased out over 1.4 s, and then moved up to 50° off for room behind
+// Zip. On a phone held upright the view is only ~37° wide, so the goal stayed off screen. Now one tap turns the view
+// onto the goal itself (its marker draws through walls; the trail and the walk assist show the way round), in a
+// fixed 0.75 s ease from any yaw and pitch, and only nudges a few degrees for room (the lens never goes into a wall:
+// cameraUpdate pulls it in short of one).
+guide?.onPoint(()=>{const b=guide?.beaconAt;if(!b)return;const w=facadeStudy?wayPoint(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]):[b.x,b.z];camLog('arrow',{way:w});showTrail(b.x,b.z);if(facadeStudy&&paintedParams.get('steer')!=='0'){steerPath=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);steerT=12;steerOff=0;steerGoal.copy(b)}const dx=b.x-zip.position.x,dz=b.z-zip.position.z;if(Math.hypot(dx,dz)<.5)return;glanceT=0;pointFrom=yaw;pointPitchFrom=pitch;pointTo=yaw+(((pointYaw(Math.atan2(-dx,-dz))-yaw+Math.PI*3)%(Math.PI*2))-Math.PI);pointP=0});
+// a yaw within a few degrees of `a` with room behind Zip for the lens (the goal stays inside a portrait view)
+function pointYaw(a:number){const need=Math.min(zoom*.5,2.2);if(camClearAt(a)>=need)return a;for(const o of [.08,-.08,.16,-.16])if(camClearAt(a+o)>=need)return a+o;return a}   // and level the view (run 14: it could leave the camera looking at the floor)
 // phones move with a floating thumb stick (lower left); keyboards with WASD; both look by dragging
 stick=createJoystick(appHost,{onUse:()=>get('hint').style.opacity='0',onTap:(x,y)=>guide?.tapAt(x,y)});
 // voiced lines: clips made ahead of time (tools/voice.mjs); a line without one stays a silent bubble
@@ -680,7 +695,9 @@ window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&/^Digit[1-5]$/.t
 window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();pause(!paused);return}if(paused)return;const focused=document.activeElement as HTMLElement|null;if(focused?.matches('input'))return;if(focused?.matches('button')&&['Space','Enter'].includes(e.code))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);guideTargetT=null}if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.add('Shift');if(e.code==='KeyE'&&!e.repeat&&guide?.actNow())e.preventDefault()});window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.delete('Shift')});window.addEventListener('blur',()=>{keys.clear();held.clear();guideTargetT=null});document.addEventListener('visibilitychange',()=>{keys.clear();held.clear();guideTargetT=null;if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else{last=performance.now();schedule()}});
 
 let dragging:{id:number,x:number,y:number}|null=null;renderer.domElement.addEventListener('pointerdown',e=>{if(paused)return;dragging={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});/* a look drag that starts on a button riding the world (the one-button offer, its brackets) still looks: run 34's courtyard
-   drags began on "Absorb …" over the words and were cancelled (the button acts only on a tap: guide.ts) */window.addEventListener('pointerdown',e=>{if(paused||e.pointerType==='mouse'||dragging)return;if((e.target as Element|null)?.closest?.('.context-act,.target-brackets'))dragging={id:e.pointerId,x:e.clientX,y:e.clientY}},true);window.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;yaw-=(e.clientX-dragging.x)*.004*lookK;pitch=T.MathUtils.clamp(pitch+(e.clientY-dragging.y)*.0035*lookK*lookY,-.13,.6);dragging.x=e.clientX;dragging.y=e.clientY;get('hint').style.opacity='0'});const stopDrag=(e:PointerEvent)=>{if(dragging&&e.pointerId===dragging.id)dragging=null};window.addEventListener('pointerup',stopDrag);window.addEventListener('pointercancel',stopDrag);renderer.domElement.addEventListener('wheel',e=>{if(paused)return;e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.006,3.7,10.5)},{passive:false});for(const b of document.querySelectorAll<HTMLButtonElement>('[data-dir]')){const dir=b.dataset.dir!;b.addEventListener('pointerdown',e=>{if(paused)return;b.setPointerCapture(e.pointerId);held.add(dir);guideTargetT=null});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>held.delete(dir))}
+   drags began on "Absorb …" over the words and were cancelled (the button acts only on a tap: guide.ts) */window.addEventListener('pointerdown',e=>{if(paused||e.pointerType==='mouse'||dragging)return;if((e.target as Element|null)?.closest?.('.context-act,.target-brackets'))dragging={id:e.pointerId,x:e.clientX,y:e.clientY}},true);window.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;yaw-=(e.clientX-dragging.x)*.004*lookK;pitch=T.MathUtils.clamp(pitch+(e.clientY-dragging.y)*.0035*lookK*lookY,-.13,.6);dragging.x=e.clientX;dragging.y=e.clientY;get('hint').style.opacity='0'});const stopDrag=(e:PointerEvent)=>{if(dragging&&e.pointerId===dragging.id)dragging=null};/* in the capture phase (blind runs 35-37, "'Turn toward the goal' barely did anything"): the one-button offer stops its
+   pointerup from bubbling, so a tap on it left a look drag running until the next touch on the world, and a drag in progress cancels
+   the goal arrow's turn: every turn after a tap on "Absorb"/"Call Mira" did nothing (tools/wayprobe T, 0 of 18 centred) */window.addEventListener('pointerup',stopDrag,true);window.addEventListener('pointercancel',stopDrag,true);renderer.domElement.addEventListener('wheel',e=>{if(paused)return;e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.006,3.7,10.5)},{passive:false});for(const b of document.querySelectorAll<HTMLButtonElement>('[data-dir]')){const dir=b.dataset.dir!;b.addEventListener('pointerdown',e=>{if(paused)return;b.setPointerCapture(e.pointerId);held.add(dir);guideTargetT=null});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>held.delete(dir))}
 
 window.addEventListener('resize',()=>{renderer.setPixelRatio(adaptRes?adaptRes.ratio():Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);post?.resize();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyLens();cameraUpdate(1);if(paused&&!document.hidden)render()});
 
@@ -702,7 +719,7 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(lo
   // for tests: what squeezes the follow camera (how far it sits, and what stands between Zip and where it wants to be)
   camSqueeze(){const pivot=zip.position.clone().add(new T.Vector3(0,1.5,0)),hits:string[]=[];ray.set(pivot,camDir);ray.far=zoom;for(const h of ray.intersectObjects(cameraSolids,true).slice(0,4)){let o:T.Object3D|null=h.object;const path:string[]=[];while(o&&path.length<4){if(o.name)path.push(o.name);o=o.parent}hits.push(`${h.distance.toFixed(2)} ${path.join('<')||h.object.type}`)}const g=cameraGrid?.hit(pivot,camDir,zoom);return {camDist:+camDist.toFixed(2),zoom:+zoom.toFixed(2),hits,grid:g&&g<zoom?+g.toFixed(2):null}}};
 Object.defineProperty(window,'__arcade',{value:{
-  snapshot:()=>({elapsed:+elapsed.toFixed(2),zipFade:+zipFade.toFixed(2),study:facadeStudy?'facade':'arcade',standingY:standingY0+groundLift,contactY:contactY0+groundLift,position:zip.position.toArray(),routeT:nearestRoute(zip.position).t,paused,guided:guideTargetT!==null,guideTargetT,reduced,frames,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,cameraSolids:cameraSolids.length,camera:camera.position.toArray(),cameraMetrics:{...cameraMetrics},camTurn:{...camTurn},shot:!!(story?.shot??utterLab?.shot),place:positionText}),
+  snapshot:()=>({elapsed:+elapsed.toFixed(2),zipFade:+zipFade.toFixed(2),study:facadeStudy?'facade':'arcade',standingY:standingY0+groundLift,contactY:contactY0+groundLift,position:zip.position.toArray(),routeT:nearestRoute(zip.position).t,paused,guided:guideTargetT!==null,guideTargetT,reduced,frames,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,cameraSolids:cameraSolids.length,camera:camera.position.toArray(),cameraMetrics:{...cameraMetrics},camTurn:{...camTurn},camGuard,shot:!!(story?.shot??utterLab?.shot),place:positionText}),
   invalidateCameraGeometry,
   // read-only probe for automated checks: is this spot walkable for Zip?
   walkable:(x:number,z:number)=>walkable(new T.Vector3(x,(standingY0+groundLift),z)),

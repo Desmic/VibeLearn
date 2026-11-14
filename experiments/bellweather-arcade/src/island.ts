@@ -201,8 +201,11 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       // to point at the Gate at once, walking the player away from the rest (the speedrun's
       // rules-led player found it, 11 Oct, once no single note opened the Gate)
       const failed = gateSt.state.failed as boolean, unread = nextNote();
-      if (failed) opts.setGoal('Change your notes, then speak again', unread, true);
-      else if (unread) opts.setGoal('Read the notes. Take up to two.', unread, true);
+      // (run 36: "I wasn't sure how many notes there were or which one I'd missed": the goal counts what is left,
+      // and the marker, not just the arrow, stands on the nearest one not read yet)
+      const left = NOTES.filter(n => !seen.has(n.id)).length;
+      if (failed) opts.setGoal(left ? `Change your notes, then speak again (${left} of ${NOTES.length} unread)` : 'Change your notes, then speak again', unread, !unread);
+      else if (unread) opts.setGoal(`Read the notes (${left} of ${NOTES.length} left). Take up to two.`, unread, false);
       else opts.setGoal(bag().length ? 'Take your notes to the gate' : 'Take up to two notes', bag().length ? GATE_STONE : null, true);
     }
     else if (phase === 'open') { if (!newOrders.busy) opts.setGoal('Call Mira from the relay', RELAY); }
@@ -415,7 +418,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       const still = dt > 0 && Math.hypot(zip.x - zipAt.x, zip.z - zipAt.z) / dt < .4; zipAt.copy(zip);
       // a note counts as read once Zip has stood with its text on screen a moment (runs 19 and 21:
       // walking past in reach marked Mira's page read, the arrow moved on, and neither player saw it)
-      if (nearNote && !g.cardOpen && !seen.has(nearNote.id)) { readT = readId === nearNote.id ? readT + (still ? dt : 0) : 0; readId = nearNote.id; if (readT >= 1.2) { seen.add(nearNote.id); if (phase === 'bag') goalNow(); } }
+      if (nearNote && !g.cardOpen && !seen.has(nearNote.id)) { readT = readId === nearNote.id ? readT + (still ? dt : 0) : 0; readId = nearNote.id; if (readT >= 1.2) { seen.add(nearNote.id); if (phase === 'bag') { const k = NOTES.filter(n => seen.has(n.id)).length; g.toast(`Note ${k} of ${NOTES.length} read`, 1200); goalNow(); } } }
       else if (!nearNote) readId = null;
       let best: { label: string; use: () => void; action?: string } | null = pick?.item.th ?? null;
       if (pick?.item.n) best = noteAction(pick.item.n) ?? pickTarget(thingC, zip, aim)?.item.th ?? null;

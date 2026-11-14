@@ -40,6 +40,7 @@ import { buildSpotRing } from './kit/spot-ring';
 import { ZIP_CLARITY } from './worlds/first-words-voice';
 import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
+import { FIRST_WORDS_MOON } from './worlds/first-words-moods';
 import { WAKE, MORNING_WORDS, MORNING_NEED, FESTIVAL, MIRA_WORDS, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD } from './worlds/first-words-opening';
 import { buildMadeThings } from './kit/made-things';
 import { SPIRE } from './worlds/first-words-spire';
@@ -162,7 +163,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
   for (const dx of [-1.5, 1.5]) o.solid(BELL_FRAME.x + dx, BELL_FRAME.z, .26);
   loadProp('bell-frame').then(model => {
     lambertize(model); model.position.copy(BELL_FRAME); model.name = 'bell-frame'; scene.add(model);
-    model.traverse(c => { const m = c as T.Mesh; if (m.isMesh && /^(Frame|Pennants)/.test(m.name)) clearSight(m.material as T.Material, 'dither'); });
+    // the bells too (run 36: "the bells blocked the camera completely"): between the lens and Zip they thin out like the frame
+    // (once per material: the five bells share one, and a second clearSight on it breaks its shader)
+    const seen = new Set<T.Material>();
+    model.traverse(c => { const m = c as T.Mesh, mat = m.material as T.Material; if (m.isMesh && /^(Frame|Pennants|Bell|Rope)/.test(m.name) && !seen.has(mat)) { seen.add(mat); clearSight(mat, 'dither'); } });
     const hung = [0, 1, 2, 3, 4].map(i => model.getObjectByName('Bell' + i)).filter((b): b is T.Object3D => !!b);
     bells = createSwingers(hung, { reach: 1.2, onRing: (i, v) => sfx.bell([0, 2, 4, 3, 1][i] ?? i, .4 + .6 * v) });
   }).catch(err => console.warn('[prop] bell frame unavailable', err));
@@ -269,12 +273,24 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // a short directed look at each speaker as they say it (from Zip's side, so the thing appears between them)
   let festWho: T.Object3D | null = null, festShot: ReturnType<typeof frame> | null = null, festId = 104;
   const festLook = new T.Vector3(), festDir = new T.Vector3();
+  // [angle off their facing, metres, height]: the director's order (front first)
+  const FEST_SPOTS: [number, number, number][] = [[.32, 3.4, 1.75], [-.32, 3.4, 1.75], [0, 4.4, 2.2], [.3, 2.8, 1.65], [-.3, 2.8, 1.65], [.75, 3.2, 1.75], [-.75, 3.2, 1.75], [1.15, 3, 1.8], [-1.15, 3, 1.8]];   // (never closer than 2.8 m: nearer, they dither away like anything at the lens)
   const tickFestival = () => {
     if (!festWho) { festShot = null; return; }
     // from in front of them (the way they face: the town's folk keep their own heading), so faces and the thing show
-    const w = festWho.position; festDir.set(-Math.sin(festWho.rotation.y), 0, -Math.cos(festWho.rotation.y));   // (their rigs face -z: frames 14 Nov)
+    // (their rigs face -z: frames 14 Nov) — the rig's own root, in world space: the gardener's turn lives on her rig, not on
+    // the group she stands in, so "Bloom!" was filmed from behind (run 37 review)
+    const w = festWho.position, pr = (festWho.userData.person as Townsperson | undefined)?.root ?? festWho;
+    pr.getWorldDirection(festDir); festDir.y = 0; if (festDir.lengthSq() < 1e-6) festDir.set(0, 0, 1); festDir.normalize().negate();
     festLook.copy(w).setY(w.y + 1.05);
-    festShot = frame(w, [[festDir.x * 3.4 - festDir.z * 1.1, w.y + 1.75, festDir.z * 3.4 + festDir.x * 1.1], [festDir.x * 3.4 + festDir.z * 1.1, w.y + 1.75, festDir.z * 3.4 - festDir.x * 1.1], [festDir.x * 4.4, w.y + 2.2, festDir.z * 4.4]], festLook, festId, 3, 2.4); shot = null;
+    // (14 Nov: "Bloom!" was filmed from behind: the gardener's front spots were blocked. Spots now fan round the front
+    // half, near and far, so one with a clear view of the face is found before any from the side or behind)
+    // ...and not through anyone else standing near (frames 14 Nov: the neighbour stood between the lens and the gardener)
+    const others = [...folk, mira].filter((p): p is T.Object3D => !!p && p !== festWho && p.position.distanceToSquared(festWho!.position) < 64);
+    const spots = FEST_SPOTS.map(([a, d, h]) => { const c = Math.cos(a), s = Math.sin(a), x = festDir.x * c - festDir.z * s, z = festDir.z * c + festDir.x * s; return [x * d, w.y + h, z * d] as [number, number, number]; });
+    const clearOf = (p: [number, number, number]) => others.every(q => { const ax = w.x + p[0], az = w.z + p[2], bx = w.x, bz = w.z, qx = q.position.x - ax, qz = q.position.z - az, ux = bx - ax, uz = bz - az, L2 = ux * ux + uz * uz || 1, k = Math.max(0, Math.min(1, (qx * ux + qz * uz) / L2)); return Math.hypot(qx - ux * k, qz - uz * k) > .6; });
+    const open = spots.filter(clearOf);
+    festShot = frame(w, open.length ? open : spots, festLook, festId, 3, 2.4); shot = null;
   };
   const festival = (then: () => void) => {
     let last = 0;
@@ -283,7 +299,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
       later(f.after, () => {
         const who = f.who === 'Neighbour' ? byMira[0] : byMira[1]; if (!who) return;
         festWho = who; festId++; chosen.delete(festId); o.host.classList.add('cutscene');
-        (who.userData.person as Townsperson | undefined)?.feel('happy');
+        // they turn to Zip as they say it (the gardener stood facing the drop at the parapet: every spot in front of her
+        // was over the wall, so "Bloom!" was filmed from behind); the shot then finds their face from the walkway side
+        const person = who.userData.person as Townsperson | undefined, zp = o.zip();
+        if (person) { person.root.rotation.y = Math.atan2(-(zp.x - who.position.x), -(zp.z - who.position.z)); person.root.updateMatrixWorld(); person.lookAt(tmp3.copy(zp).setY(zp.y + 1.4)); }
+        person?.feel('happy');
         story.bark('festival', f.line, 1.6);
         const from = who.position.clone().setY(who.position.y + 1.5), side = tmp.set(-Math.sin(who.rotation.y), 0, -Math.cos(who.rotation.y));   // in front of them
         const to = f.makes === 'loaf' ? who.position.clone().addScaledVector(side, .5).setY(who.position.y + 1.0) : who.position.clone().addScaledVector(side, .3).setY(who.position.y + .02);
@@ -296,10 +316,29 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // Mira's sentence game on his engine: she starts it, he finishes it, and what the engine adds happens. His loop is
   // whole this morning (kit/ladder.ts `finish`): it keeps saying words until the sentence ends.
   let sentenceReady = false, beeped = false;
+  // "Blossom" is Mira's to give (run 37): after the engine has had its say (the skiff rears at the moon) she tosses it
+  // over, "Not the moon! Here.", and it flies from her hand into his ring's tray (ladder reach step 'toss')
+  const tossed: string[] = [];
+  const moonLook = new T.Vector3(), moonDir = new T.Vector3(...FIRST_WORDS_MOON.dir).normalize();
+  const toss = (step: string) => {
+    const ws = MIRA_LADDER.reach.find(r => r.name === step)?.words ?? []; if (!ws.length) return;
+    story.bark('sentence', 'toss', 2.4); (mira?.userData.person as Townsperson | undefined)?.feel('happy');
+    ws.forEach((w, i) => {
+      const m = glyph(MIRA_LADDER.display?.[w.toLowerCase()] ?? w, { height: .26, color: HOLO.found, intensity: 2.6, frame: true }); (m.material as T.Material).depthTest = false; m.renderOrder = 36; scene.add(m);
+      const from = miraAt.clone().setY(miraAt.y + 1.6), mid = new T.Vector3(); let k = 0;
+      const step2 = () => { k = Math.min(1, k + .045); const to = tmp2.copy(o.zip()).setY(o.zip().y + 1.6); mid.lerpVectors(from, to, k); mid.y += Math.sin(k * Math.PI) * 1.4; m.position.copy(mid); m.quaternion.copy(o.camera.quaternion);
+        if (k < 1) later(.03, step2); else { scene.remove(m); sparkFx.burst(to, 14, 1.2, HOLO.found); sfx.catch(); if (miraSt.act('absorb.' + w).ok) tossed.push(w); miraEngine.refresh(); } };
+      later(.5 + i * .3, step2);
+    });
+  };
   const miraEngine = buildEngine(scene, {
     guide: g, host: o.host, camera: o.camera, station: miraSt, zip: o.zip, game: { scene: 'point' },
-    carried: () => [...MIRA_WORDS, ...morning.carried.filter(w => miraWords.has(w))], carry: () => {}, target: () => skiff.at(), hear: k => skiff.hear(k),
-    onThought: id => { if (id.startsWith('outcome:')) { const b = MIRA_REACT[id.slice(8)]; if (b) later(1.2, () => story.bark('sentence', b, 2.2)); } },
+    carried: () => [...MIRA_WORDS, ...morning.carried.filter(w => miraWords.has(w)), ...tossed], carry: () => {}, target: () => skiff.at(), hear: k => skiff.hear(k),
+    // the moon in frame as the skiff rears at it: the camera looks up past the skiff toward it
+    lookFor: k => k === 'moon' ? moonLook.copy(skiff.at()).addScaledVector(moonDir, 9) : null,
+    onReach: toss,
+    // (the first moon is answered by the toss itself: no second line over it)
+    onThought: id => { if (id.startsWith('outcome:')) { const oc = id.slice(8), b = MIRA_REACT[oc]; if (b && !(oc === 'wrong-way' && !tossed.length)) later(1.2, () => story.bark('sentence', b, 2.2)); } },
     onComplete: () => {
       o.host.classList.remove('mira-game'); sentenceReady = false; action(null); goal(null, null); zipFeels('happy', 4); talking = true;   // (the two-shot: Mira and Zip, while she says it)
       // the want, said aloud (and nothing before the attack warns of it)
@@ -785,11 +824,15 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const shieldRing = new T.Group(); shieldRing.visible = false; scene.add(shieldRing);
   const fillShieldRing = () => {
     while (shieldRing.children.length) shieldRing.remove(shieldRing.children[0]);
-    const ws = [SHIELD_WORD, ...morning.carried.filter(w => w !== FIRST_WORD)].slice(0, 4);
+    // only the shield: the word caught this morning, the one she shouts for (run 37: "a 'Cast with' button popped up
+    // and I tapped it without really knowing why")
+    const ws = [SHIELD_WORD];
     ws.forEach((w, i) => { const m = glyph(w, { height: .2, color: i ? HOLO.found : HOLO.made, intensity: 2.4, frame: true }); (m.material as T.Material).depthTest = false; m.renderOrder = 35; m.position.set((i - (ws.length - 1) / 2) * .62, 0, 0); shieldRing.add(m); });
   };
+  // the cast: the word leaves his ring and flies over her, and the dome grows out of it (it must visibly come from the cast)
+  const ringFrom = new T.Vector3();
   const shield = () => { if (shielded) return; shielded = true; dash = 0; dashFrom.copy(o.zip()); dashTo.copy(miraAt).lerp(dashFrom, .45); sfx.speak(3); sfx.whoosh(); action(null);
-    if (shieldRing.visible) { sparkFx.burst(shieldRing.position, 22, 1.8, HOLO.made); shieldRing.visible = false; } };
+    if (shieldRing.visible) { sparkFx.burst(shieldRing.position, 22, 1.8, HOLO.made); ringFrom.copy(shieldRing.position); } };
   const startAttack = () => {
     zipFeels('afraid');
     chosen.clear(); cutHold = 0; shouted = false; marioAt = -1;
@@ -808,14 +851,14 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const voiced = (sec: number) => { if (sec > 0) cutHold = Math.max(cutHold, t + sec - .25); };
   const lids = document.createElement('div'); lids.className = 'eye-lids'; lids.hidden = true; lids.innerHTML = '<i></i><i></i>'; o.host.appendChild(lids);
   const startOpening = () => {
-    chosen.clear(); cutHold = 0; titleView = false; opening = 0; o.host.classList.add('cutscene');
+    chosen.clear(); cutHold = 0; titleView = false; opening = 0; o.host.classList.add('cutscene', 'waking');   // (waking: the lids, no black bars: run 37)
     o.teleport(WAKE.zip.x, WAKE.zip.z, WAKE.zip.yaw); zipFeels('happy', 2.5);
     lids.hidden = false; lids.classList.remove('open'); void lids.offsetWidth; lids.classList.add('open');
     enter('meet');
   };
   const endOpening = () => {
-    if (opening < 0) return; opening = -1; lids.hidden = true; shot = null; o.host.classList.remove('cutscene'); skip.hidden = true;
-    morning.enable(); morningGoal(); later(.8, () => story.bark('morning', 'start', 2.4)); later(2.6, () => story.thinkOnce('words-seen'));
+    if (opening < 0) return; opening = -1; lids.hidden = true; shot = null; o.host.classList.remove('cutscene', 'waking'); skip.hidden = true;
+    morning.enable(); morningGoal(); later(.2, () => story.bark('morning', 'start', 2.6)); later(3.4, () => story.thinkOnce('words-seen'));
     g.startControlHints();
   };
   // A fixed shot shouldn't open on a post or trunk filling the edge of the frame. Feel along
@@ -1107,13 +1150,17 @@ export function buildStory(scene: T.Scene, o: Opts) {
           if (!shieldRing.visible) { fillShieldRing(); shieldRing.visible = true; sparkFx.burst(zH, 12, 1.2, HOLO.made); }
           shieldRing.position.lerpVectors(zH, miraAt, .5).setY(zH.y + .75); shieldRing.quaternion.copy(o.camera.quaternion);
           action(S.labels.castShield, shield, tmp2.copy(zH).setY(zH.y + .95), 'cast');
-        } else { action(null); if (shieldRing.visible && (c >= 6.0 || shielded)) shieldRing.visible = false; }
+        } else { action(null); if (shieldRing.visible && c >= 6.0 && !shielded) shieldRing.visible = false; }
+        if (c0 < 4.6 && c >= 4.6 && !shielded) story.bark('mira_cry', 'shield', 1.4);
         if (dash >= 0) {
           dash += dt;
+          if (shieldRing.visible && domeT < 0) { const k = Math.min(1, dash / .3); shieldRing.position.lerpVectors(ringFrom, tmp3.copy(miraAt).setY(miraAt.y + 1.15), k * k); shieldRing.scale.setScalar(1 + k * .8); shieldRing.quaternion.copy(o.camera.quaternion); }
           if (dash < .3) { tmp.lerpVectors(dashFrom, dashTo, dash / .3); o.teleport(tmp.x, tmp.z, ZIP_FACE); }
           else if (domeT < 0 && kb < 0) {
             // the dome: his nanites stream from him over her and build it from his side
             domeT = 0; dome.position.copy(miraAt); dome.visible = true; zipFeels('determined'); sfx.chime(); sfx.whoosh();
+            // the word bursts into the dome at its crown
+            if (shieldRing.visible) { sparkFx.burst(shieldRing.position, 30, 2.2, HOLO.made); shieldRing.visible = false; shieldRing.scale.setScalar(1); }
             domeFrom.copy(dashTo).sub(miraAt).setY(.4).normalize().multiplyScalar(1.05);
             const zc = () => tmp2.copy(o.zip()).setY(o.zip().y + 1.1);
             for (const [lx, ly, lz] of [[domeFrom.x, .4, domeFrom.z], [0, 1.05, 0], [-domeFrom.z, .5, domeFrom.x], [domeFrom.z, .5, -domeFrom.x]]) domeFx.stream(zc, domeAt(lx, ly, lz), 40, .55, { spread: .06, curl: .35, stagger: .25 });

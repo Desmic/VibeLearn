@@ -42,6 +42,9 @@ interface Opts {
   /** a game, not the stop that wakes his voice (Mira's sentence, the opening): his net neither wakes further nor
    *  thinks aloud about itself, and the finished sentence plays this scene (default: 'wake') */
   game?: { scene: Hear };
+  /** while a scene plays, where the camera should look as well as at the machine (Mira's game: the moon, as the skiff
+   *  rears at it; run 37 never saw what the engine's "moon" meant) */
+  lookFor?: (kind: Hear) => T.Vector3 | null;
 }
 
 export function buildEngine(scene: T.Scene, o: Opts) {
@@ -197,7 +200,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   };
   // commit, then witness: the hologram folds into Zip's chest while the skiff plays its scene
   let witness = 0, witnessK = 0;
-  const watch = (kind: Hear, then: () => void) => { const secs = o.hear(kind); witness = secs; promptEl.hidden = true; later(secs, then); };
+  let watchKind: Hear | null = null;
+  const watch = (kind: Hear, then: () => void) => { const secs = o.hear(kind); witness = secs; watchKind = kind; promptEl.hidden = true; later(secs, () => { watchKind = null; then(); }); };
   const back = (html: string, wait = 1.2) => { say(html); promptEl.classList.remove('quiet'); later(wait, () => { busy = false; if (leaving) { leaving = false; close(true); return; } renderTray(); preview(); }); };
   const heardLine = (words: string[], said: string, line = L.heard) => line.replace('{heard}', [...words, said === LD.engine.unsure ? '…' + said : said].join(' ').replace(/ \.$/, '.').replace(/ (…um)$/, '$1'));
   const react = (events: string[], said: string, words: string[], call: string | null) => {
@@ -226,7 +230,17 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     // the new word tries to flow back into the ring, but the Warden's bolt cracked the loop
     const curve = buildLoop(ring().length, .58); setHolo(loopMat, { color: HOLO.foe, intensity: 2.2 });
     const m = glyph(LD.made, { height: .27, color: HOLO.made, intensity: 2.4 }); holo.add(m);
-    let k = 0; const step = () => { k += .05; m.position.copy(curve.getPointAt(Math.min(.58, k))); if (k < .58) later(.03, step); else { sfx.zap(); sfx.glitch(); fx.burst(toWorld(m.position), 22, 2.2, HOLO.foe); holo.remove(m); o.carry(LD.made); o.onThought?.('loop-broken'); back(L.loopBroken, .4); } };
+    // run 36 ("just did what it told me"): the crack is seen before it is said. A broken link flares where the loop ends,
+    // the word hits it and bounces back off it, and only then does the line say the loop is cracked
+    let k = 0; const step = () => { k += .05; m.position.copy(curve.getPointAt(Math.min(.58, k))); if (k < .58) later(.03, step); else hit(); };
+    const hit = () => {
+      const at = curve.getPointAt(.6), tan = curve.getTangentAt(.6), nrm = new T.Vector3(-tan.y, tan.x, 0).normalize();
+      const zig = new T.Line(new T.BufferGeometry().setFromPoints([-.1, -.05, 0, .05, .1].map((s, i) => at.clone().addScaledVector(tan, s * .9).addScaledVector(nrm, (i % 2 ? 1 : -1) * .07))), new T.LineBasicMaterial({ color: HOLO.foe, transparent: true, depthTest: false }));
+      zig.renderOrder = 40; holo.add(zig); sfx.zap(); sfx.glitch(); fx.burst(toWorld(at), 22, 2.2, HOLO.foe);
+      let b = 0; const back2 = () => { b = Math.min(1, b + .08); m.position.copy(curve.getPointAt(.58 - .14 * Math.sin(b * Math.PI / 2))); m.visible = b < .9 || Math.random() < .5; if (b < 1) later(.03, back2); else { holo.remove(m); o.carry(LD.made); } };
+      back2();
+      later(1.1, () => { o.onThought?.('loop-broken'); back(L.loopBroken, .4); later(2.4, () => { holo.remove(zig); zig.geometry.dispose(); }); });
+    };
     later(.5, step);
   };
   const repairLoop = () => {
@@ -307,6 +321,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       const k = T.MathUtils.smootherstep(witnessK, 0, 1);
       outShot.pos.copy(shotPos).setY(shotPos.y + .6 * k);
       outShot.look.lerpVectors(shotLook, tmp2.copy(o.target()).setY(o.target().y - .4), k);
+      const also = watchKind && o.lookFor ? o.lookFor(watchKind) : null;
+      if (also) { outShot.look.lerp(also, k); outShot.pos.y -= .5 * k; }
       return outShot;
     },
     /** words were added to what Zip carries (one came on the wind): show them in the tray */

@@ -40,7 +40,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const beamGeo = new T.PlaneGeometry(1, 26); beamGeo.translate(0, 13, 0);
   const beam = new T.Mesh(beamGeo, new T.MeshBasicMaterial({ map: beamTex, color: '#ffd98a', transparent: true, opacity: .55, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false }));
   beam.position.y = .1; beacon.add(beam);
-  const gem = new T.Mesh(new T.OctahedronGeometry(.2), new T.MeshBasicMaterial({ color: '#ffd36b', fog: false })); gem.position.y = 2.4; beacon.add(gem);
+  // (the gem draws through walls: "Turn toward the goal" faces the goal itself, so it must be seen there, behind a wall too)
+  const gem = new T.Mesh(new T.OctahedronGeometry(.2), new T.MeshBasicMaterial({ color: '#ffd36b', fog: false, depthTest: false, transparent: true })); gem.position.y = 2.4; gem.renderOrder = 30; beacon.add(gem);
   // drawn, so it points the same way in every font (it was never added to the page before 3 Oct: the comment swallowed the call)
   // the arrow to an off-screen goal; tapping it turns the camera there (testers kept tapping it, runs 12-13)
   const edge = document.createElement('button'); edge.className = 'beacon-edge'; edge.hidden = true; edge.dataset.action = 'face-goal'; edge.setAttribute('aria-label', 'Turn toward the goal');
@@ -130,6 +131,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   act.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - actTouched < 600) return; sfx.tap(); actFn?.(); });
   brackets.addEventListener('pointerdown', e => { pressAt = { x: e.clientX, y: e.clientY }; });
   brackets.addEventListener('pointerup', e => { e.stopPropagation(); if (brackets.hidden || cardOpen || (e.pointerType !== 'mouse' && slid(e))) return; sfx.tap(); actFn?.(); });
+  const fw = new T.Vector3(), markerV = new T.Vector3();
   let cardOpen = false, beaconArrowOnly = false, advanceOff: (() => void) | null = null, edgeSide = 1;
   const chipRow = (o: ChipOpt, picked: Set<number>, onToggle?: () => void) => {
     const row = document.createElement('div'); row.className = 'rail-chips';
@@ -199,6 +201,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     /** where the goal beacon is (null when none): the camera can glance at a new goal */
     get goalText() { return goal.hidden ? '' : goal.textContent ?? ''; },
     get beaconAt(): T.Vector3 | null { return beacon.visible ? beacon.position : null; },
+    /** where the goal's marker shows (tests: is it on screen, near the centre) */
+    get markerAt(): T.Vector3 | null { return beacon.visible ? markerV.copy(beacon.position).setY(beacon.position.y + (beaconArrowOnly ? 1.2 : gem.position.y)) : null; },
     /** what tapping the goal arrow does (the game turns its camera toward the goal) */
     onPoint(fn: () => void) { onPoint = fn; },
     /** while set, the goal arrow does this instead (in the skiff's flight it turns the skiff, not the camera) */
@@ -358,22 +362,22 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
         const off = v.z > 1 || Math.abs(v.x) > .92 || Math.abs(v.y) > .9;
         const eh = !off || cardOpen || film; if (edge.hidden !== eh) edge.hidden = eh;
         if (off) {
-          // direction in the camera's own space: steady even when the target swings behind
-          // (behind = the arrow points down, toward "turn around", on the target's side)
-          const tv = beacon.position.clone(); if (!beaconArrowOnly) tv.y = 1.2; tv.applyMatrix4(camera.matrixWorldInverse);
-          // behind and nearly straight back, the side would flip with every small turn ("the arrow keeps
-          // flipping on me", blind test 5 Oct): keep the side it last showed until the target is clearly
-          // on the other side
-          let x = tv.x, y = tv.y;
-          if (tv.z > -.5) { if (Math.abs(x) > .6 + .15 * Math.max(0, tv.z)) edgeSide = Math.sign(x); x = edgeSide * Math.max(Math.abs(x), .25); y = Math.min(y, 0) - (tv.z + .5) - Math.abs(x) * .2; }
-          else edgeSide = Math.sign(x) || edgeSide;
-          const a = Math.atan2(y, x), r = .86, ex = Math.cos(a) * r, ey = Math.sin(a) * r;
-          // never over the thumb stick or the place name at the bottom (run 24: with the goal behind,
-          // the arrow sat on the stick and took the thumb: pushes turned the camera instead of walking,
-          // "I keep tapping turn toward goal and it points behind me")
+          // the arrow is a compass for the thumb (blind runs 35-37: "the little arrow pointing at the goal confused
+          // me"): it pointed in the camera's own space, so a goal below the view pointed down even when it was ahead.
+          // Now up means "push the stick up to walk there", right means right, down means behind, from where Zip
+          // stands; it sits on the screen's edge that way (off the stick's zone and the action button).
+          camera.getWorldDirection(fw); fw.y = 0; if (fw.lengthSq() < 1e-6) fw.set(0, 0, -1); fw.normalize();
+          const from = thinker ? thinker() : camera.position, dx = beacon.position.x - from.x, dz = beacon.position.z - from.z;
+          const ahead = dx * fw.x + dz * fw.z, right = dx * -fw.z + dz * fw.x;
+          // nearly straight behind, keep the side it last leaned to (no flipping with each small turn: 5 Oct)
+          if (ahead < 0 && Math.abs(right) > -ahead * .25) edgeSide = Math.sign(right);
+          const a = ahead < 0 && Math.abs(right) < -ahead * .25 ? Math.atan2(ahead, edgeSide * Math.abs(ahead) * .25) : Math.atan2(ahead, right);
+          const ex = Math.cos(a) * .86, ey = Math.sin(a) * .86;
           let L = (ex * .5 + .5) * 100, Tp = (-ey * .5 + .5) * 100;
-          if (L < 56 && Tp > 51) Tp = 51;   // the stick's zone is the lower-left 46% × 44% (style.css .stick-zone)
-          if (Tp > 78) Tp = 78;              // and the action button sits low on the right
+          // never over the thumb stick (lower-left 46% x 44%, style.css .stick-zone) nor the action button (low right):
+          // run 24, an arrow on the stick took the thumb
+          if (L < 56 && Tp > 51) { if (a < -Math.PI * .6 || a > Math.PI * .9) Tp = 51; else L = 58; }
+          if (Tp > 78) Tp = 78; if (L > 92) L = 92; if (L < 8) L = 8; if (Tp < 10) Tp = 10;
           edge.style.left = `${L}%`; edge.style.top = `${Tp}%`;
           edge.style.transform = `translate(-50%,-50%) rotate(${-a}rad)`;
         }

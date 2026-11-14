@@ -70,7 +70,7 @@ await segment('meet', async () => {
   check('no card at the bottom in the opening', !(await page.locator('.story-card:not([hidden])').count()));
   await page.evaluate(() => window.__arcade.simulate(4)); await shot('words-rise');
   const m = await h.catchMorning();
-  check('caught the morning\'s words from the wind (lantern, the, Blossom)', m.done && ['lantern', 'the', 'Blossom'].every(w => m.carried.includes(w)), JSON.stringify(m));
+  check('caught the morning\'s words from the wind (lantern, the, shield; not "Blossom": that is Mira\'s to give)', m.done && ['lantern', 'the', 'shield'].every(w => m.carried.includes(w)) && !m.carried.includes('Blossom'), JSON.stringify(m));
   // faces (1 Nov, kit/face-rig.ts): Mira's mouth moves with her voice (or a flap when it's silent), and she blinks
   { const f = await page.evaluate(async () => { let o; window.__vlDebug.scene.traverse(x => { if (x.name === 'Mira') o = x; }); let m; o?.traverse(b => { if (b.isSkinnedMesh) m = b; });
       if (!m?.morphTargetInfluences) return { faced: false }; const d = m.morphTargetDictionary; let open = 0, blink = 0;
@@ -83,12 +83,13 @@ await segment('meet', async () => {
   check('no toast names what just happened', !(await page.locator('.toast:not([hidden])', { hasText: 'calibrate' }).count()));
   await shot('festival');
   const r = await h.miraSentence();
-  check('her sentence, finished with "the": the engine adds "moon" and the skiff goes for the moon', r.moon?.outcome === 'wrong-way' && /moon/.test(r.moon?.said ?? ''), JSON.stringify(r.moon));
+  check('her sentence as she left it: the engine adds "the moon" and the skiff goes for the moon; "Blossom" was not in reach before', r.moon?.outcome === 'wrong-way' && /the|moon/.test(r.moon?.said ?? '') && r.moon?.blossomBefore === 0, JSON.stringify(r.moon));
   check('finished with "Blossom": the engine adds "Isle", the skiff points at the isle', r.isle?.outcome === 'awake' && /Isle/.test(r.isle?.said ?? ''), JSON.stringify(r.isle));
   check('Mira\'s game is not judged: no learning evidence, no stars', !(await learning()).some(e => e.activity === 'mira-sentence') && !(await page.locator('.star-row').isVisible()));
   check('attack cutscene starts', await h.until(async () => (await beat()) === 'attack', 30), await beat());
   // the one action is a cast from the ring (it makes the dome), not a button that does nothing
   check('the attack offers a cast, not a button', await h.until(() => page.locator('.context-act[data-action="cast"]', { hasText: 'Cast' }).isVisible(), 20));
+  check('the cast is the word "shield" (caught this morning)', /shield/.test(await page.locator('.context-act[data-action="cast"]').first().textContent() ?? ''), await page.locator('.context-act[data-action="cast"]').first().textContent());
   await act('Cast', 60000);
   await shot('attack');
   check('the cast makes the dome', await h.until(() => page.evaluate(() => { let d = false; window.__vlDebug.scene.traverse(o => { if (o.renderOrder === 9 && o.visible && o.isMesh) d = true; }); return d; }), 3));

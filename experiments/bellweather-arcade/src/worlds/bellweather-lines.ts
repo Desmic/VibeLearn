@@ -3,7 +3,7 @@
 // generator would write these with the rest of the story.
 export const TOWN_LINES: Record<string, string[]> = {
   chatA: ['Morning, courier! The bell garden hums louder when you pass.', 'Mira asked after you. She\'s by the outlook.'],
-  chatB: ['Mind the lilies. They close when a message goes astray.', 'Heard the old machine answered someone yesterday.'],
+  chatB: ['Mind the lilies. They close at the first bell.', 'Heard the old machine answered someone yesterday.'],
   view: ['You can see the Blossom Isle from here. Beautiful, isn\'t it?', 'The falls sing on still days. Listen.'],
   canopy: ['A courier! Deliveries are running early today.', 'Stay a while. The shade under the arch is the best in town.'],
   reader: ['Shh. I\'m reading about the first words ever sent.', 'Every message here starts small. One word, then the next.'],

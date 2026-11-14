@@ -30,6 +30,8 @@ export interface WordSource {
   /** a word on the morning wind (the opening): it rises from `at` after `delay` s and rides the wind to `to` over `secs`;
    *  whoever waits there catches it (Echo's onCaught), and after `again` s it rises from `at` once more */
   wind?: { to: [number, number]; secs: number; delay: number; again?: number };
+  /** how big the word reads (1: the usual), and its touch target with it */
+  size?: number;
 }
 
 /** what the skiff's engine has read: the harbour log, and what Bellweather says at the outlook.

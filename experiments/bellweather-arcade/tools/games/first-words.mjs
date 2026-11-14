@@ -27,7 +27,8 @@ export const helpers = h => {
       await h.act('Say', 30000);
       return h.until(() => page.evaluate(() => window.__vlStory.debug.sentence.ready), 30);
     },
-    /** Mira's game: open the ring by the skiff, cast her sentence with "the" (the moon), then with "Blossom" (the isle) */
+    /** Mira's game: open the ring by the skiff, cast her sentence as she left it (the engine finishes it: the moon), then,
+     *  once she has tossed "Blossom" over (run 37: it is not in reach before), with "Blossom" (the isle) */
     miraSentence: async () => {
       const sim = s => page.evaluate(s => window.__arcade.simulate(s), s);
       const ready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
@@ -35,8 +36,11 @@ export const helpers = h => {
       await h.walkTo([2.4, -10.2], { near: .6, maxSecs: 20, until: () => page.locator('.context-act', { hasText: 'Finish' }).isVisible() });
       await h.act('Finish', 20000); await page.waitForTimeout(600); await settle();
       const chip = w => page.locator(`.holo-chip[data-w="${w}"]`);
-      await h.press(chip('the')); await h.press(page.locator('.holo-cast')); await sim(5); await settle();
-      const moon = await page.evaluate(() => window.__vlEngine.last);
+      const early = await chip('Blossom').count();
+      await h.press(page.locator('.holo-cast')); await sim(5); await settle();
+      const moon = { ...(await page.evaluate(() => window.__vlEngine.last)), blossomBefore: early };
+      for (let s = 0; s < 12 && !(await chip('Blossom').count()); s++) await sim(.5);
+      await settle();
       await h.press(page.locator('.engine-tray button[data-act="clear"]'));
       for (const w of ['Skiff', 'fly', 'to', 'Blossom']) await h.press(chip(w));
       await h.press(page.locator('.holo-cast')); await sim(8);

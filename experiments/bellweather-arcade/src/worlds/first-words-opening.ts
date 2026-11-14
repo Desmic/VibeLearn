@@ -25,7 +25,7 @@ export const WAKE = {
   /** where Zip wakes (the bell garden's edge, the garden and the outlook ahead of him) and which way he faces */
   zip: { x: -1.2, z: 5.6, yaw: 0 },
   /** seconds: the eye opens (CSS lids) while the camera eases down behind Zip */
-  eye: 1.5,
+  eye: .9,
   /** how strongly the rivers of letters run to the engine in the morning (faint) and in the attack (all of them) */
   streams: { morning: .18, attack: 1 },
 };
@@ -33,14 +33,19 @@ export const WAKE = {
 /** the morning's words: they rise from the bell garden's flowers and ride the wind up to the outlook, where Mira
  *  catches whatever reaches her (and the flowers give it again). `need`: the words the opening uses later */
 export const MORNING_TO: [number, number] = [5.0, -10.4];   // Mira's net, at the outlook
-const rise = (id: string, word: string, at: [number, number], delay: number, need = false): WordSource & { need?: boolean } =>
-  ({ id: 'morning-' + id, word, line: '', kind: 'object', at, y: .5, reach: 2.6, wind: { to: MORNING_TO, secs: 26, delay, again: 7 }, need });
+const rise = (id: string, word: string, at: [number, number], delay: number, need = false, secs = 26): WordSource & { need?: boolean } =>
+  // (run 37: the words were "small and kind of hard to spot", and an offer "vanished before I could press it": they read
+  // half as big again, can be absorbed from 3.6 m, and a word on offer hovers where it is until it is taken or left)
+  ({ id: 'morning-' + id, word, line: '', kind: 'object', at, y: .5, reach: 3.6, size: 1.5, wind: { to: MORNING_TO, secs, delay, again: 7 }, need });
 export const MORNING_WORDS = [
-  rise('lantern', 'lantern', [-1.6, 2.6], .6, true),
-  rise('bread', 'bread', [-3.4, 1.2], 3.2),
+  rise('lantern', 'lantern', [-1.6, 2.6], .2, true),
+  // the first word Mira catches, in sight from the start and caught within seconds: her own catch shows what to do
+  // (run 37: "words just hanging in the air. I didn't really know what I was supposed to do")
+  rise('bread', 'bread', [.6, -1.4], .4, false, 7),
   rise('the', 'the', [-.4, 1.0], 5.6, true),
   rise('kite', 'kite', [-2.8, 3.4], 8.4),
-  rise('blossom', 'Blossom', [-1.0, 3.6], 10.8, true),
+  // (run 37: "shield" is caught in the morning, so the attack's cast is a word the player already reads as protection)
+  rise('shield', 'shield', [-1.0, 3.6], 10.8, true),
   rise('bell', 'bell', [-3.0, -.2], 13.6),
 ];
 export const MORNING_NEED = MORNING_WORDS.filter(w => w.need).map(w => w.word);
@@ -71,8 +76,13 @@ export const MIRA_LADDER: LadderSpec = {
     places: [{ words: ['blossom', 'isle'], goal: true, name: 'Blossom Isle' }, { words: ['the', 'blossom', 'isle'], goal: true, name: 'Blossom Isle' }, { words: ['the', 'moon'], name: 'the moon' }],
   },
   display: { skiff: 'Skiff', blossom: 'Blossom', isle: 'Isle' },
-  // all in reach at once: her three words, and the ones he caught in the garden
-  reach: [{ rung: 1, name: 'morning', words: [...MIRA_WORDS, 'lantern', 'the', 'Blossom'] }],
+  // her three words and the ones he caught in the garden; "Blossom" only once the engine has had its say (run 37: with
+  // "Blossom" already caught, the tester overrode the engine's "moon?" at once and never saw what it adds). The obvious
+  // first try is to let it finish; after the skiff rears at the moon Mira tosses "Blossom" over ("Not the moon! Here.")
+  reach: [
+    { rung: 1, name: 'morning', words: [...MIRA_WORDS, 'lantern', 'the', 'shield'], obvious: [...MIRA_WORDS] },
+    { rung: 2, name: 'toss', after: 'wrong-way', words: ['Blossom'] },
+  ],
   made: 'Isle',
   outcomes: {
     nothing: { scene: 'wobble' }, 'rises-and-hangs': { scene: 'hang' }, 'wrong-way': { scene: 'moon' },
@@ -94,7 +104,7 @@ export const MIRA_SENTENCE_STATION: StationSpec & { content: EchoContent } = {
     target: 'Skiff fly to Blossom Isle',
     ladder: MIRA_LADDER,
     lines: {
-      open: 'Mira started it. Add a word to <b>finish her sentence</b>, then <b>Cast</b>.',
+      open: 'Mira started it. <b>Cast</b>, and your engine finishes her sentence.',
       empty: 'The ring is empty. Tap a word to load it.',
       reading: 'Reading the ring…',
       heard: 'The skiff heard <b>“{heard}”</b>',
@@ -110,7 +120,7 @@ export const MIRA_SENTENCE_STATION: StationSpec & { content: EchoContent } = {
 };
 
 /** the attack: the ring holds Mira's last word and what he caught; casting makes the dome (every outcome is the shield) */
-export const SHIELD_WORD = 'with';
+export const SHIELD_WORD = 'shield';
 
 /** Does the rules' table agree with the engine, ring for ring? Is there one funny wrong ending and the real one? */
 export const MIRA_CONTENT_CHECK = () => {
@@ -125,6 +135,10 @@ export const MIRA_CONTENT_CHECK = () => {
   if (!t.byOutcome.awake?.length) issues.push('no ring sends the skiff to Blossom Isle');
   if (eng.cast(MIRA_WORDS).outcome !== 'wrong-way') issues.push('left to finish "Skiff fly to", the engine should go its own (funny) way');
   if (eng.cast([...MIRA_WORDS, 'Blossom']).outcome !== 'awake') issues.push('"Skiff fly to Blossom" should be finished to Blossom Isle');
+  // the lesson can't be skipped: nothing made from the morning's words reaches the isle before the engine's own say
+  const early = allRings(L.reach[0].words, L.slots).filter(r => ['awake', 'unfinished'].includes(eng.cast(r).outcome));
+  if (early.length) issues.push(`the lesson can be skipped: "${early[0].join(' ')}" reaches Blossom Isle before the moon`);
+  if (L.reach[1]?.after !== eng.cast(L.reach[0].obvious ?? MIRA_WORDS).outcome) issues.push('the obvious first try must be the cast that brings "Blossom" into reach');
   for (const w of MORNING_NEED) if (!L.reach[0].words.includes(w)) issues.push(`the morning word "${w}" cannot be loaded`);
   return issues;
 };

@@ -53,6 +53,7 @@ const PROTOCOL = arg('protocol', 'blind');
 // --pixels 1: the blind tester gets only the screenshot (no page text, no button list) and taps by
 // position, as a real player does. Text-and-buttons observation sees more than a player would.
 const PIXELS = arg('pixels', '0') === '1';
+const INPUT_NOTE = () => `${arg('input', 'mouse')} input; pass --viewport 844x390 for a phone held sideways`;
 const PERSONAS = JSON.parse(readFileSync('tools/playtest/personas.json', 'utf8')).personas;
 const PERSONA = arg('persona', PROTOCOL === 'blind' ? 'commuter' : 'newcomer');
 if (PROTOCOL === 'blind' && !PERSONAS[PERSONA]) throw Error(`--persona must be one of ${Object.keys(PERSONAS).join(', ')} for a blind test`);
@@ -252,7 +253,7 @@ function metricsMd(m) {
 
 /** the play log as text, for the interviewer: what was on screen, what they did, what they said */
 function trace() {
-  const L = [`# Play log (${PERSONA}; ${PROTOCOL}; stopped ${stoppedAt ? 'at step ' + stoppedAt : 'by the step limit'})`, '', '## Metrics', metricsMd(metrics()), '', '## Steps', ''];
+  const L = [`# Play log (${PERSONA}; ${PROTOCOL}; ${h.orientation}; stopped ${stoppedAt ? 'at step ' + stoppedAt : 'by the step limit'})`, '', '## Metrics', metricsMd(metrics()), '', '## Steps', ''];
   let last = '', repeat = 0, prevAct = '';
   for (const e of playLog()) {
     if (e.observe) {
@@ -326,7 +327,7 @@ function report() {
     const kp = findings?.keepPlaying, ex = intentCache?.experience ?? [], M = metrics();
     const exWords = { felt: 'felt it, unasked', asked: 'when asked', not: 'felt otherwise', unclear: 'unclear' };
     const exMd = findings && ex.length ? ex.map(i => { const f = (findings.experience ?? []).find(x => x.id === i.id); return `- **${i.id}**${i.draft ? ' (draft)' : ''} — ${f ? exWords[f.level] : 'not graded'}: ${q(f?.evidence)}\n  _${i.text}_`; }).join('\n') : '- none stated';
-    const md = `# Blind play-test (${PERSONA})\n\n${step} steps; ${stoppedAt ? `put the phone down at step ${stoppedAt}` : 'did not stop on their own'}. The tester was told only that it was a game it had never seen (tools/playtest/tester.md). ` +
+    const md = `# Blind play-test (${PERSONA}; ${h.orientation})\n\nScreen: ${h.orientation} (${INPUT_NOTE()}). ${step} steps; ${stoppedAt ? `put the phone down at step ${stoppedAt}` : 'did not stop on their own'}. The tester was told only that it was a game it had never seen (tools/playtest/tester.md). ` +
       `The interviewer alone saw the intent; ${refusals.length} question${refusals.length === 1 ? ' was' : 's were'} refused for leaking before the reveal.\n\n` +
       `## What they understood, by how it came out\n${items}\n\n## What they felt (for a person to confirm; an AI player can't feel motion, sound or delight)\n${exMd}\n\n## The play, measured\n${metricsMd(M)}\n\n## Keep playing\n${kp ? `- ${kp.score}/10; next part: **${kp.next}**. ${q(kp.why)}` : '- not asked'}\n\n` +
       `## Where they got stuck\n${list(findings?.stuck, s => `- (step ${s.step}) ${s.what} — ${q(s.evidence)}`)}\n\n## What they liked\n${list(findings?.liked, s => `- ${s.step ? `(step ${s.step}) ` : ''}${q(s.evidence)}`)}\n\n` +
@@ -350,7 +351,7 @@ function report() {
   const kid = verdict ? `- Would a new player stop and look? **${verdict.look}**\n- Would they understand it and want to keep playing? **${verdict.keepPlaying}**\n- Why: ${verdict.why ?? ''}` : '- not given (send {type:\'verdict\'} before ending)';
   const cold = understanding ? Object.entries(understanding).map(([k, v]) => `- **${k}:** ${v}`).join('\n') : '- not given (send {type:\'understand\'})';
   const cmp = comparison ? [...comparison.gaps.map(g => `- **${g.severity}** — intended: ${g.intended} · perceived: ${g.observed}`), ...comparison.matches.map(m => `- match: ${m}`)].join('\n') || '- nothing compared' : '- not done (GET /intent, then send {type:\'compare\'})';
-  const md = `# AI play-test (${PERSONA}, directed)\n\nSteps: ${step}. Screenshots and the full log (playlog.jsonl) are in this folder.\n\n## What the game communicated (cold, before reading the intent)\n${cold}\n\n## The first-look test\n${kid}\n\n## Intent vs perceived\n${cmp}\n\n## Confusing moments\n${by('confusion')}\n\n## Bugs\n${by('bug')}\n\n## Loopholes and exploits\n${by('exploit')}\n\n## What worked\n${by('delight')}\n\n## Ideas\n${by('idea')}\n\n## Other notes\n${by('note')}\n\n## Page errors\n${errs}\n`;
+  const md = `# AI play-test (${PERSONA}, directed; ${h.orientation})\n\nScreen: ${h.orientation}. Steps: ${step}. Screenshots and the full log (playlog.jsonl) are in this folder.\n\n## What the game communicated (cold, before reading the intent)\n${cold}\n\n## The first-look test\n${kid}\n\n## Intent vs perceived\n${cmp}\n\n## Confusing moments\n${by('confusion')}\n\n## Bugs\n${by('bug')}\n\n## Loopholes and exploits\n${by('exploit')}\n\n## What worked\n${by('delight')}\n\n## Ideas\n${by('idea')}\n\n## Other notes\n${by('note')}\n\n## Page errors\n${errs}\n`;
   writeFileSync(`${OUT}/report.md`, md);
   // a directed tester was told what to look at: its findings are robustness and learning evidence, not what a newcomer understood
   if (verdict) R.add('unresolved', 'first-look test (directed tester: not evidence of a newcomer)', { detail: `look ${verdict.look}, keep playing ${verdict.keepPlaying}. ${verdict.why}` });

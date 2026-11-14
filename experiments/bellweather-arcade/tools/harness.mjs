@@ -48,7 +48,11 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   // E to act, Space to read on, number keys to choose, WASD), or 'touch' (a phone: taps and the
   // thumb stick). Keyboard runs on a laptop-shaped screen; the others on a phone-shaped one.
   const desk = INPUT === 'keyboard';
-  const ctx = await browser.newContext({ viewport: desk ? { width: 1024, height: 640 } : { width: 393, height: 760 }, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
+  // --viewport WxH (or VL_VIEWPORT): another screen, e.g. a phone held sideways (844x390, 932x430: landscape first, 13 Nov)
+  const VP = (arg('viewport', process.env.VL_VIEWPORT ?? '').match(/^(\d+)x(\d+)$/) ?? []).slice(1).map(Number);
+  const viewport = VP.length ? { width: VP[0], height: VP[1] } : desk ? { width: 1024, height: 640 } : { width: 393, height: 760 };
+  const orientation = `${viewport.width >= viewport.height ? 'landscape' : 'portrait'} ${viewport.width}x${viewport.height}`;
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
   const page = await ctx.newPage(); page.setDefaultTimeout(60000);
   page.on('pageerror', e => errors.push({ segment: state.current, msg: e.message, t: Date.now() }));
   page.on('console', m => { const t = m.text(); if (m.type() === 'error') errors.push({ segment: state.current, msg: t, t: Date.now(), at: page.url().split('?')[1]?.slice(-40) }); if (/^\[(kit|learning|prop|budget)\]/.test(t)) logs.push(t); });
@@ -93,7 +97,7 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   // in touch mode the game must believe a finger is in charge: one tap where nothing listens
   const becomeTouch = async () => { if (INPUT !== 'touch') return; await page.touchscreen.tap(page.viewportSize().width / 2, 8); await page.waitForTimeout(150); };
   const h = {
-    OUT, BASE, page, ctx, browser, check, errors, logs, results, state, GAME, report,
+    OUT, BASE, page, ctx, browser, check, errors, logs, results, state, GAME, report, orientation,
     open: async (extra = '') => {
       await page.goto(`${BASE}/?${Q}${extra}`, { timeout: 180000 });
       await page.waitForFunction(() => document.getElementById('loading')?.hidden, null, { timeout: 240000 });

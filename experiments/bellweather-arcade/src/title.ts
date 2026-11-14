@@ -1,4 +1,5 @@
 import { sfx } from './sfx';
+import { isPortraitTouch, once, tryLandscape } from './kit/orient';
 
 // Title screen: the game menu as the screen of the lab running "the
 // simulation". Green code rain, a sci-fi monitor holding the menu, and two
@@ -68,6 +69,17 @@ export function buildTitle(o: Opts) {
   const opEl = { Gus: $<HTMLDivElement>('.op-gus'), Pim: $<HTMLDivElement>('.op-pim') };
   snd.textContent = sfx.muted ? 'Off' : 'On';
   let active = true, starting = false, raf = 0;
+  // landscape first (design 13 Nov s6): the first tap on the title asks for fullscreen and the landscape lock (silent
+  // if refused); a phone held upright gets one hint from Zip, once, which a tap dismisses. Never a wall.
+  root.addEventListener('pointerdown', () => tryLandscape(), { once: true, capture: true });
+  if (!lab && isPortraitTouch() && once('vibelearn.hint.landscape')) {
+    const hint = document.createElement('button'); hint.type = 'button'; hint.className = 'title-turn'; hint.setAttribute('aria-label', 'Dismiss');
+    hint.innerHTML = '<span class="who">Zip</span>Turn me sideways, the sky’s wider. <b aria-hidden="true">×</b>';
+    const drop = () => { hint.remove(); window.removeEventListener('resize', onTurn); };
+    const onTurn = () => { if (innerWidth > innerHeight) drop(); };
+    hint.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); drop(); }); window.addEventListener('resize', onTurn);
+    root.appendChild(hint);
+  }
 
   // code rain: coarse, 2D, low resolution, ~24 fps (cheap on low-end phones)
   const ctx = rain.getContext('2d')!; const cols: number[] = []; let last = 0, cw = 0, ch = 0;
