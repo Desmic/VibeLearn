@@ -442,3 +442,5 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 }
 /* bubbles pop in by size only: never see-through, not even for a frame (review 14 Nov: "fully opaque") */
 .speech.bark{animation-name:vl-bark}@keyframes vl-bark{from{scale:.8}}
+/* the satchel folds to a chip when its notes are not what the step is about (task G3) */
+.satchel-bar.mini{padding:4px 8px;gap:0;opacity:.85;pointer-events:auto;cursor:pointer}.satchel-bar.mini .chip,.satchel-bar.mini .guess{display:none}.satchel-bar.mini b::after{content:' ' attr(data-n);font-weight:600}

@@ -33,6 +33,7 @@ import { DREAM_LETTERS, DREAM_STREAMS } from './worlds/first-words-dream';
 import { FALL_HAZE } from './painted-landmarks';
 import { FIRST_WORDS_MOODS, FIRST_WORDS_MOOD_ANCHORS, FIRST_WORDS_MOON } from './worlds/first-words-moods';
 import { runBench } from './kit/bench';
+import { hitStop } from './kit/hitstop';
 const BENCH_BUILD='current';
 import { createJoystick, type Joystick } from './kit/joystick';
 import { findPath, wayPoint } from './kit/nav';
@@ -465,7 +466,7 @@ function tickMood(){
   post?.aimShafts?.(skyMood.state.sunDir,skyMood.state.sunColor,.28);
   // with the cloud sea giving the distance its air, the haze over the isles can be thinner: far isles keep their colour
   if(cloudSea&&scene.fog)(scene.fog as T.FogExp2).density*=.5;
-  if(dimK>0){sun.intensity*=1-.6*dimK;ambient.intensity*=1-.35*dimK}
+  if(dimK!==0){sun.intensity*=1-.6*dimK;ambient.intensity*=1-.35*dimK}/* below 0: brighter (the Peal's top, a breath) */
   {const b=story?.beat??'';if(b!==moodBeat){moodBeat=b;skyMood.setLamps(lampMarks())}}
   if(post)post.bloom.strength=.26+.16*Math.min(1,skyMood.state.stars+skyMood.state.lamps*.4);
   // (with the glow pass on, the engine's own additive light blooms on top: it needs less of its own)
@@ -537,7 +538,7 @@ const labId=paintedParams.get('lab');   // a test area off the story path (lab=u
 const story=guide&&!labId?buildStory(scene,{guide,camera,person:(seed,look)=>libraryClips.length?buildTownsperson(seed,libraryClips,bodyKit,look):null,cameraClear:(a,b)=>{const d=b.clone().sub(a),h=firstCameraHit(a,d,.15);return h?h.distance:d.length()},host:appHost,zip:()=>zip.position,aspect:()=>camera.aspect,
   addBox:facade.addSolidBox,removeBox:facade.removeSolidBox as any,solid:facade.addSolidCircle,addWalk:facade.addWalkRegion,
   onEvent:e=>{const seen=save.learning() as {activity:string,decision:string}[];if(save.decidedBefore(e.activity,e.decision)||seen.some(x=>x.activity===e.activity&&x.decision===e.decision))e.first=false;save.logEvent(e);console.info('[learning]',JSON.stringify(e))},walkable:(x,z)=>walkable(new T.Vector3(x,0,z)),enterIsland:blockers=>{for(const o of [townRoot,scene.getObjectByName('painted-promenade'),scene.getObjectByName('painted-life'),scene.getObjectByName('speech-puzzle')])if(o)o.visible=false;townHidden=true;cameraSolids.push(...blockers);invalidateCameraGeometry();},ride:(p,y)=>{ridePos=p?(ridePos??new T.Vector3()).copy(p):null;rideYaw=y},input:()=>({x:(Number(keys.has('KeyD')||keys.has('ArrowRight')||held.has('right'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')||held.has('left')))||(stick?.vector.x??0),y:(Number(keys.has('KeyW')||keys.has('ArrowUp')||held.has('forward'))-Number(keys.has('KeyS')||keys.has('ArrowDown')||held.has('back')))||(stick?.vector.y??0)}),
-  moodForce:(n,k)=>skyMood?.force(n,k),zipFeel:n=>zipRig?.feel(n),zipShift:(f,on)=>zipRig?.shift(f,on),zipPulse:k=>zipRig?.pulse(k),reduced:()=>reduced,
+  music:scape?{add:l=>scape.addLayer(l),clear:()=>scape.clearLayers()}:undefined,moodForce:(n,k)=>skyMood?.force(n,k),zipFeel:n=>zipRig?.feel(n),zipShift:(f,on)=>zipRig?.shift(f,on),zipPulse:k=>zipRig?.pulse(k),reduced:()=>reduced,
   dim:k=>{if(skyMood){dimK=k;return}sun.intensity=sunBase*(1-.6*k);ambient.intensity=ambBase*(1-.35*k)},
   density:{low:.5,medium:.8,high:1}[quality().tier],grass:paintedParams.get('grass')==='0'?0:{low:14,medium:28,high:80}[quality().tier],
   adopt:(root,blockers)=>{if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(root);if(faders)faders.push(...collectFaders(root));if(townHidden&&blockers.length){cameraSolids.push(...blockers);invalidateCameraGeometry()}renderer.compileAsync(root,camera,scene).catch(()=>{})},
@@ -674,7 +675,7 @@ function updateStats(now:number){
   const med=sorted[sorted.length>>1],slow=sorted[Math.floor(sorted.length*.9)];
   statsEl.textContent=`${Math.round(1000/med)} fps · ${med.toFixed(0)} ms (slow ${slow.toFixed(0)}) · ${gfx.tier}${gfx.choice==='auto'?' (auto)':''} · ${Math.round(renderer.getPixelRatio()*100)}% res${gpuLabel()}`;
 }
-function tick(now:number){raf=0;if(paused||document.hidden)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;elapsed+=dt;move(dt);const zipSpeed=dt>0?moveAmount/dt:0;
+function tick(now:number){raf=0;if(paused||document.hidden)return;const dt=hitStop.take(Math.min(.05,Math.max(0,(now-last)/1000)));/* a hit-stop holds the game's clock (kit/hitstop.ts) */last=now;elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zipSpeed=dt>0?moveAmount/dt:0;
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
   zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
@@ -730,7 +731,7 @@ Object.defineProperty(window,'__arcade',{value:{
     for(const k of input.keys??[])keys.add(k);
     if(input.walkTo){walkPath=[];walkTarget=new T.Vector3(input.walkTo[0],.13,input.walkTo[1]);walkStuck=0;walkDetour=0;walkDetourT=0}
     const n=Math.max(1,Math.round(seconds/.05));
-    for(let i=0;i<n&&!paused;i++){const dt=.05;elapsed+=dt;move(dt);const sp=moveAmount/dt;zipRig?.update(dt,sp,reduced);story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);tickTrail(dt);cameraUpdate(dt)}
+    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);tickTrail(dt);cameraUpdate(dt)}
     for(const k of input.keys??[])keys.delete(k);
     if(input.walkTo){walkTarget=null;walkMark.visible=false}
     render();return {position:zip.position.toArray()};

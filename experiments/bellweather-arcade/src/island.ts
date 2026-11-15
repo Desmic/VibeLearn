@@ -4,7 +4,7 @@ import { faceCue } from './kit/face-rig';
 import type { Guide } from './guide';
 import type { LearningEvent } from './speech-puzzle';
 import { pickTarget } from './kit/target';
-import { HOLO, glyph, beam, faceCamera } from './kit/holo';
+import { HOLO, glyph, beam, faceCamera, setHolo } from './kit/holo';
 import { createStation } from './kit/station';
 import { station, rulesFor } from './worlds/first-words-stations';
 import { sfx } from './sfx';
@@ -15,6 +15,7 @@ import { budget } from './kit/budget';
 import { BLOSSOM_ISLE } from './worlds/blossom-isle';
 import { mergeStatic } from './kit/merge';
 import { gateView } from './gate-view';
+import { buildPetalTrail } from './kit/petal-trail';
 import { authored, gateArch, landingPad, lanternPost, noticeBoard, relayTower, satchelPedestal, stone } from './worlds/bellweather-props';
 
 // Greybox Blossom Isle (Level 1, outcome `context`): its own small island,
@@ -114,8 +115,13 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       const ball = new T.Mesh(new T.SphereGeometry(.13, 12, 10), std('#ffcf7a', '#ffb347', 1.1)); ball.position.y = -.14; hook.add(ball);
       // the same paper festival lantern as on the skiff, when the prop loads
       loadProp('festival-lantern').then(model => { model.traverse(o => { const m = o as T.Mesh; if (m.isMesh && /^Paper/.test(m.name)) m.material = std('#ffcf7a', '#ffb347', 1.0); }); ball.visible = false; model.scale.setScalar(1.1); hook.add(model); }).catch(() => {}); }
-    return { n, grp, board: nb.board };
+    // unread, a board shows from afar: a soft shaft of light over it, seen over the hedges from the landing (runs 36–38:
+    // "hunting for the last notice board"); read, it goes out
+    const shaft = beam({ color: '#ffc6dc', radius: .05, flow: true }); shaft.set(n.at.clone().setY(1.85), n.at.clone().setY(5.2), .05); setHolo(shaft.mesh.material as T.Material, { opacity: .32, intensity: 1.1 }); shaft.mesh.visible = false; root.add(shaft.mesh);
+    return { n, grp, board: nb.board, shaft };
   });
+  // ...and a read note points to the next: a trail of petals on the ground to the nearest one still unread
+  const trail = buildPetalTrail(scene, { color: '#ff8fc0', y: () => .13 });
   // relay terrace beyond the gate
   const tower = new T.Group(); tower.position.copy(RELAY); tower.userData.fade = { halfW: .6, y0: 0, y1: 3.7 }; tower.userData.noCameraBlock = true; root.add(tower);
   const relayArt = relayTower(); mergeStatic(relayArt.group); relayArt.group.position.y = .1; tower.add(relayArt.group);
@@ -176,7 +182,12 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // (run 24 tapped the chip to drop the poster, nothing happened, and walking back to swap was why
   // they put the phone down: "walking around this island to swap notes is killing me")
   const putBack = (id: NoteId) => { if (phase !== 'bag' || g.cardOpen || !gateSt.act('put.' + id).ok) return; const n = NOTES.find(x => x.id === id)!; sfx.place(); g.toast(`${n.short}: back on its board`, 1100); changed(); };
-  const renderBag = () => { strip.hidden = !hasBag() || phase === 'done'; strip.innerHTML = '<b>Satchel</b>'; for (let i = 0; i < 2; i++) { const id = bag()[i]; const canPut = !!id && phase === 'bag';
+  // the satchel shows its notes only while they are what the step is about (at a board, at the Gate, just changed);
+  // otherwise it folds to a small chip (run 38, landscape: "a lot on screen: … the satchel bar and the goal")
+  let barOpenT = 0;
+  // folded, a tap opens it (a note can still be put back from anywhere: run 24)
+  strip.addEventListener('click', e => { if (!strip.classList.contains('mini')) return; e.stopPropagation(); barOpenT = 5; strip.classList.remove('mini'); sfx.tap(); });
+  const renderBag = () => { strip.hidden = !hasBag() || phase === 'done'; barOpenT = 2.5; strip.innerHTML = `<b data-n="${bag().length}/2">Satchel</b>`; for (let i = 0; i < 2; i++) { const id = bag()[i]; const canPut = !!id && phase === 'bag';
       const s = document.createElement(canPut ? 'button' : 'span'); s.className = 'chip ' + (id ? 'rail' : 'empty') + (canPut ? ' put' : ''); s.textContent = id ? NOTES.find(n => n.id === id)!.short : 'empty';
       if (canPut) { (s as HTMLButtonElement).type = 'button'; s.dataset.action = 'put.' + id; s.setAttribute('aria-label', `Put back: ${s.textContent}`); s.addEventListener('click', e => { e.stopPropagation(); putBack(id); }); }
       strip.appendChild(s); }
@@ -379,7 +390,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   } });
 
   const things = [
-    { at: CLASP, r: 2.4, label: 'Take the satchel', action: 'take-satchel', when: () => !hasBag() && phase !== 'off', use: () => { if (!gateSt.act('take-satchel').ok) return; satchelObj.visible = false; phase = 'bag'; renderBag(); sfx.catch(); g.say('A satchel for notes. The Gate reads only what\'s inside.', [{ label: 'Got it', kind: 'primary', act: () => { g.close(); goalNow(); } }]); } },
+    { at: CLASP, r: 2.4, label: 'Take the satchel', action: 'take-satchel', when: () => !hasBag() && phase !== 'off', use: () => { if (!gateSt.act('take-satchel').ok) return; satchelObj.visible = false; phase = 'bag'; renderBag(); sfx.catch(); { const nx = nextNote(); if (nx) trail.lay(CLASP, nx); } g.say('A satchel for notes. The Gate reads only what\'s inside.', [{ label: 'Got it', kind: 'primary', act: () => { g.close(); goalNow(); } }]); } },
     gateSt.zone(anchors[gateSt.spec.place.anchor], () => phase === 'bag', () => gate.speak(), 'speak'),
     relaySt.zone(anchors[relaySt.spec.place.anchor], () => phase === 'open' && !relay.active && !newOrders.busy, () => relay.open()),
   ];
@@ -415,10 +426,14 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       const noteC = phase === 'arrived' || phase === 'bag' ? NOTES.map(n => ({ item: { th: null, n } as Pick, x: n.at.x, z: n.at.z, r: 2.2 })) : [];
       const pick = pickTarget([...thingC, ...noteC], zip, aim), nearNote = pickTarget(noteC, zip, aim)?.item.n ?? null;
       for (const n of NOTES) g.label('note-' + n.id, n === nearNote && !g.cardOpen ? `${n.short}: ${n.text}` : null, n.at.clone().setY(1.75));
+      barOpenT = Math.max(0, barOpenT - dt); trail.tick(dt, zip);
+      for (const b of boards) b.shaft.mesh.visible = (phase === 'arrived' || phase === 'bag') && !seen.has(b.n.id);
+      const barNeeded = phase === 'bag' && (!!nearNote || Math.hypot(zip.x - GATE_STONE.x, zip.z - GATE_STONE.z) < gateSt.spec.place.r || Math.hypot(zip.x - CLASP.x, zip.z - CLASP.z) < 2.5 || (g.cardOpen && !!guess) || gateSt.state.failed === true);
+      strip.classList.toggle('mini', !barNeeded && barOpenT <= 0);
       const still = dt > 0 && Math.hypot(zip.x - zipAt.x, zip.z - zipAt.z) / dt < .4; zipAt.copy(zip);
       // a note counts as read once Zip has stood with its text on screen a moment (runs 19 and 21:
       // walking past in reach marked Mira's page read, the arrow moved on, and neither player saw it)
-      if (nearNote && !g.cardOpen && !seen.has(nearNote.id)) { readT = readId === nearNote.id ? readT + (still ? dt : 0) : 0; readId = nearNote.id; if (readT >= 1.2) { seen.add(nearNote.id); if (phase === 'bag') { const k = NOTES.filter(n => seen.has(n.id)).length; g.toast(`Note ${k} of ${NOTES.length} read`, 1200); goalNow(); } } }
+      if (nearNote && !g.cardOpen && !seen.has(nearNote.id)) { readT = readId === nearNote.id ? readT + (still ? dt : 0) : 0; readId = nearNote.id; if (readT >= 1.2) { seen.add(nearNote.id); { const nx = nextNote(); if (nx) trail.lay(nearNote.at, nx); else trail.clear(); } if (phase === 'bag') { const k = NOTES.filter(n => seen.has(n.id)).length; g.toast(`Note ${k} of ${NOTES.length} read`, 1200); goalNow(); } } }
       else if (!nearNote) readId = null;
       let best: { label: string; use: () => void; action?: string } | null = pick?.item.th ?? null;
       if (pick?.item.n) best = noteAction(pick.item.n) ?? pickTarget(thingC, zip, aim)?.item.th ?? null;

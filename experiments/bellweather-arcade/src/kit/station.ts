@@ -44,6 +44,10 @@ export interface StationHost {
 export interface ActResult { ok: boolean; events: string[]; judged: LearningEvent[]; state: State; error?: string }
 
 const DECIDE = /^decide:([A-Za-z0-9._-]+):(right|wrong)(?::(.+))?$/;
+/** what a station just did, for things that watch play but are not evidence (kit/peal.ts): the state before the
+ *  action, and the events its rules emitted. Listeners never change the station. */
+export type StationAct = { station: string; action: string; before: State; events: string[] };
+export const stationActs = new Set<(a: StationAct) => void>();
 const choiceOf = (fields: string[], s: State) => fields.map(f => s[f]).filter(v => v !== 'none' && v !== null && v !== undefined).map(String).sort().join('+');
 
 export function createStation(spec: StationSpec, host: StationHost, rules: GameRulesSpec) {
@@ -80,6 +84,7 @@ export function createStation(spec: StationSpec, host: StationHost, rules: GameR
           if (!d) { console.error(`[station ${spec.id}] rules judge undeclared decision "${m[1]}"`); continue; }
           judged.push(log(m[1], m[3] ?? choiceOf(d.choice?.fields ?? [], before), m[2] === 'right', opts.assisted));
         }
+        for (const fn of stationActs) { try { fn({ station: spec.id, action, before, events }); } catch (e) { console.error('[station] watcher', e); } }
         return { ok: true, events, judged, state };
       } catch (e) {
         if (!(e instanceof GameRulesError)) throw e;

@@ -88,7 +88,7 @@ for (const st of stations) {
   const first = castsAt(inReach(0)), obvious = L.reach[0].obvious ? eng.cast(L.reach[0].obvious) : null, firstHits = first.filter(x => reaches(x.c.outcome));
   !firstHits.length && obvious && !reaches(obvious.outcome) ? say('✓', `${st.id}: the obvious try ${q(L.reach[0].obvious)} → ${obvious.said}: ${obvious.outcome}; nothing from ${inReach(0).join(', ')} reaches the goal (${first.length} rings)`) : say('✗', `${st.id}: the obvious try finishes it: ${firstHits.slice(0, 3).map(x => q(x.r)).join(', ') || (obvious ? q(L.reach[0].obvious) : 'no obvious ring in the data')}`);
   // 4. the lesson can't be skipped: before the twist's cast (the step after the predicted one) nothing reaches the goal place
-  const P = L.reach.findIndex(r => r.predict), before = castsAt(inReach(P >= 0 ? P : 0)), skip = before.filter(x => reaches(x.c.outcome));
+  const P = L.reach.findLastIndex(r => r.predict), before = castsAt(inReach(P >= 0 ? P : 0)), skip = before.filter(x => reaches(x.c.outcome));
   skip.length ? say('✗', `${st.id}: the lesson can be skipped: ${skip.slice(0, 3).map(x => `${q(x.r)} → ${x.c.outcome}`).join(', ')}`) : say('✓', `${st.id}: the lesson can't be skipped: no ring from ${inReach(P).join(', ')} (${before.length} rings) reaches the goal place before the twist's cast`);
   if (P >= 0) {
     const goalFirst = L.grammar.places.find(p => p.goal)?.words[0], top = [...new Set(before.filter(x => x.r[x.r.length - 1] === L.reach[P].predict).map(x => x.c.said))];

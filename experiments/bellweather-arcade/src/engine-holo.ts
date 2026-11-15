@@ -6,6 +6,7 @@ import { HOLO, glyph, holoMaterial, setHolo, sparks } from './kit/holo';
 import { buildNeuralNet } from './kit/neural-net';
 import { ladderEngine } from './kit/ladder';
 import type { EchoContent } from './worlds/first-words-echo';
+import type { CastFacts } from './kit/big-say';
 
 // Zip's speech engine, projected as a hologram from his chest coil.
 //   ring  = the context: the words the engine reads, in order
@@ -45,6 +46,9 @@ interface Opts {
   /** while a scene plays, where the camera should look as well as at the machine (Mira's game: the moon, as the skiff
    *  rears at it; run 37 never saw what the engine's "moon" meant) */
   lookFor?: (kind: Hear) => T.Vector3 | null;
+  /** what the engine did on a cast, as its word is spoken (kit/big-say.ts reads it); `light` re-lights the path the
+   *  engine took through the net */
+  onSaid?: (c: CastFacts, light: () => void) => boolean | void;
 }
 
 export function buildEngine(scene: T.Scene, o: Opts) {
@@ -164,10 +168,17 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     last = { ring: words, said, outcome: heard.outcome };
     if (ruled !== heard.outcome) console.error(`[engine] the rules say "${ruled}", the engine "${heard.outcome}" for "${words.join(' ')}"`);
     busy = true; renderTray(); say(L.reading); promptEl.classList.add('quiet');
-    think(words, said, () => react(res.events, said, words, call));
+    // what the engine did, for the Big Say: read from the cast itself (its words, its outcome, the call against its favourite)
+    const key = words.join(' ') + '|' + st.state.phase, fav = eng.fan(words)[0]?.[0] ?? null;
+    const facts: CastFacts = { station: st.spec.id, ring: words, adds: heard.adds, end: LD.engine.end, success: !!LD.outcomes[heard.outcome]?.success,
+      firstOfRing: !castRings.has(key), call, callRight: !!call && call === eng.says(words), callNotFavourite: !!call && (call === LD.engine.unsure || call !== fav) };
+    castRings.add(key);
+    think(words, said, () => react(res.events, said, words, call), facts);
   };
   /** the reading animation, the guess fan, and the spoken word flying to the machine */
-  const think = (words: string[], said: string, then: () => void) => {
+  let bigSaid = false;   // a Big Say writes this cast's sentence across the sky: the finale's banner stands aside
+  const castRings = new Set<string>();   // rings already cast at this engine (a first cast of a ring can wake something)
+  const think = (words: string[], said: string, then: () => void, facts?: CastFacts) => {
     // every word in the ring sends its light up through the net at once (it reads them all), and the
     // streams meet in the guesses; a different ring lights a different pattern
     clearFan();
@@ -175,7 +186,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     const first = said.split(' ')[0], gs = eng.fan(words), up = net.fire(inputs(), gs.map(g => g[1]), gs.findIndex(g => g[0] === first), .26);
     sfx.hum(1.2);
     later(up, () => showFan(words, first));
-    later(up + .9, () => speak(said, then));
+    later(up + .9, () => { speak(said, then); if (facts) bigSaid = !!o.onSaid?.(facts, () => { const g2 = eng.fan(words); net.fire(inputs(), g2.map(g => g[1]), g2.findIndex(g => g[0] === first), .1); net.bloom(); }); });
   };
   const showFan = (words: string[], said: string | null, ask = false) => {
     clearFan(); const dim = said === null;   // a preview: what it would say, before casting
@@ -188,6 +199,13 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       const pct = glyph(ask ? '' : `${Math.round(p * 100)}%`, { height: .11, color: top ? HOLO.made : HOLO.found, intensity: 1.2 }); pct.position.copy(at).add(new T.Vector3(0, -.2 - .08 * p, 0)); pct.visible = !ask; holo.add(pct);
       m.scale.setScalar(.1); fan.push({ m, pct, w: p, word: w, at });
     });
+    // asked to call it, and it may not be sure here: "…um?" is a call too (calling the fizzle), off to one side
+    const U = LD.engine.unsure;
+    if (ask && st.engine.spec.actions['predict.' + U] && (st.allowed('predict.' + U) || pick === U)) {
+      const at = FAN_UNSURE.clone(), m = glyph('…' + U + '?', { height: .2, color: pick === U ? HOLO.made : HOLO.found, intensity: pick === U ? 2.4 : 1.3 });
+      m.position.copy(at); m.userData.guess = U; holo.add(m); const pct = glyph('', { height: .11 }); pct.visible = false; holo.add(pct);
+      m.scale.setScalar(.1); fan.push({ m, pct, w: 0, word: U, at });
+    }
     if (!dim) sfx.speak(2);
   };
   let flyer: { m: T.Mesh; from: T.Vector3; to: () => T.Vector3; t: number; dur: number; done: () => void; arc: number } | null = null;
@@ -266,7 +284,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       if (i >= ws.length) {
         // the payoff: the whole sentence shines over the skiff as it wakes, before any score
         o.hear(o.game?.scene ?? 'wake'); const adds = (last ? eng.cast(last.ring).adds : []).filter(w => w !== LD.engine.end); say((L.launch ?? L.done).replace('{sentence}', [...ws, ...adds].join(' '))); promptEl.classList.remove('quiet');
-        const banner = glyph([...ws, ...adds].join(' '), { height: .46, color: HOLO.made, intensity: 2.8 }); banner.position.copy(o.target()).add(new T.Vector3(0, 2.1, 0)); tray.hidden = true; banner.lookAt(o.camera.position); world.add(banner);
+        const banner = glyph([...ws, ...adds].join(' '), { height: .46, color: HOLO.made, intensity: 2.8 }); banner.position.copy(o.target()).add(new T.Vector3(0, 2.1, 0)); tray.hidden = true; banner.lookAt(o.camera.position); banner.visible = !bigSaid; world.add(banner);
         fx.burst(o.target(), 40, 3, HOLO.made); holo.visible = false; cone.visible = false;
         shotLook.copy(o.target()).add(new T.Vector3(0, .5, 0)); shotPos.y += .8;   // look up at the skiff
         later(.8, () => fx.burst(o.target(), 30, 2.6, HOLO.found));
@@ -378,6 +396,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
 }
 const SP = .53, slotAtN = (N: number, i: number) => new T.Vector3((i - (N - 1) / 2) * SP, -.07 * (i - (N - 1) / 2) ** 2, -.08 * (i - (N - 1) / 2) ** 2);
 const FAN = [new T.Vector3(0, 1.52, 0), new T.Vector3(-.78, 1.36, 0), new T.Vector3(.78, 1.36, 0)];
+/** where "it won't be sure" sits when the player is asked to call the next word (beside the fan, below its right arm) */
+const FAN_UNSURE = new T.Vector3(1.32, 1.02, 0);
 /** Zip's speech engine as a neural net: the ring is its input, the guess fan its output, and behind
  *  it the dormant rest of his voice. The same net shows wherever his voice comes back (voice-moment). */
 export const zipNet = (N = 5) => buildNeuralNet({

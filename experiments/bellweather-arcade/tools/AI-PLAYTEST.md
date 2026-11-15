@@ -1665,3 +1665,32 @@ nine neutral questions put by the supervisor in one batch, no follow-ups, no rev
   most wanted to stop, with "long waits for dialogue".
 - **Scores across the last four runs:** 7, 7.5, 7, 7.5. The puzzles and the lesson have moved; getting around
   Blossom Isle is now the main drag.
+
+## Task G: the Peal, the Big Say, Blossom Isle boards (15–16 Nov 2026; built by an Opus worker, reviewed by the supervisor)
+
+No blind run yet on this build; this entry records the change and what was measured.
+
+- **The Peal** (`kit/peal.ts`, `kit/peal-bells.ts`, `worlds/first-words-peal.ts`): Beep 1 / Boop 2 /
+  Ding 3 / Chime 4 / Peal 5 / Full Peal 7 / BELLWEATHER! 9. Only a right call made before the outcome
+  raises it; the "…um?" call on the skiff's first cast and the bard's warm call count double. A careful
+  player reaches 6 / 7 / 11 by Stops 1 / 2 / 3; an imperfect one 2 / 3 / 6. `tools/pealcheck.mjs` (in
+  `npm run check`) proves from data: never falls, gates nothing, writes nothing to the learning record,
+  a repeat or withdrawn call adds nothing. Saved with the checkpoint. Seven music layers join without
+  restarting the music (mix RMS .036 → .072, peaks ≤ .32, by `audioprobe.mjs`); nobody has heard it.
+- **The Big Say** (`kit/big-say.ts`, `kit/hitstop.ts`, `worlds/first-words-bigsay.ts`): "Runaway
+  Sentence!" (Mira's game ends itself), "Skywrite!" (first-cast flight to Blossom), "Wordquake!" (the
+  "um" call beats the favourite). Clock holds 0.15 s (cap 0.5 s), input never blocked; sky words are
+  locked to the screen. Frames at 393×760 and 844×390: 0 overlaps with the prompt or bubbles.
+  Supervisor's look: "Skywrite!" reads well; the top prompt repeats the sky sentence (minor, open).
+- **Blossom Isle**: a soft shaft over each unread board and a petal trail to the next. A walker that
+  forgets what it read: 109.5 s with 2 notes never read → 27 s with all 4 read. The petals read weakly
+  against the pink flowers (open). The satchel folds to a chip while walking (full bar in 32/32
+  samples → 16/32). Thoughts wait while someone speaks.
+- **Not reproduced, unchanged:** the stuck spot (320 walks, 0 snags on open ground) and "Absorb
+  lantern" staying at 0 of 3 (4 trials, count updated ~1 s after the press).
+- **Flow test:** baseline 146 pass / 21 fail → 162 / 5. The six old Chime Isle failures were the
+  test's fixed wall-clock wait ending before the console's spin under software GL; the test now waits
+  for the next enabled button (Chime 22/22). The 5 left are the stray sparks on Loom and Chime
+  (unreachable; "all ten found" = 6), failing before this task too: open.
+- **Not verified:** audio by ear; the Peal's look on Loom and Chime; landscape Gate and relay
+  overlays; frame rate on a real GPU; callout words with a native speaker in India.

@@ -85,6 +85,9 @@ await segment('meet', async () => {
   const r = await h.miraSentence();
   check('her sentence as she left it: the engine adds "the moon" and the skiff goes for the moon; "Blossom" was not in reach before', r.moon?.outcome === 'wrong-way' && /the|moon/.test(r.moon?.said ?? '') && r.moon?.blossomBefore === 0, JSON.stringify(r.moon));
   check('finished with "Blossom": the engine adds "Isle", the skiff points at the isle', r.isle?.outcome === 'awake' && /Isle/.test(r.isle?.said ?? ''), JSON.stringify(r.isle));
+  // the Big Say (task G): the engine finished three words by itself ("the moon ."), then the isle on the first cast of its ring
+  { const bs = await page.evaluate(() => window.__vlBigSay?.log ?? []);
+    check('the Big Say fires on what the engine did: "Runaway Sentence!" for "the moon", then "Skywrite!" for the isle', bs.length === 2 && bs[0].id === 'runaway' && /moon/.test(bs[0].sentence) && bs[1].id === 'skywrite' && /Blossom/.test(bs[1].sentence), JSON.stringify(bs)); }
   check('Mira\'s game is not judged: no learning evidence, no stars', !(await learning()).some(e => e.activity === 'mira-sentence') && !(await page.locator('.star-row').isVisible()));
   check('attack cutscene starts', await h.until(async () => (await beat()) === 'attack', 30), await beat());
   // the one action is a cast from the ring (it makes the dome), not a button that does nothing
@@ -165,7 +168,15 @@ await segment('skiff', async () => {
   for (const w of ['Skiff', 'rise']) await press(chip(w));
   await sim(.5); const ringLit = await lit(), moved = ringLit.filter((v, i) => Math.abs(v - sinkLit[i]) > .1).length;
   check('a different ring lights a different pattern in the net', moved >= 6, `${moved} nodes changed`);
+  // the first cast can be called too (task G): its fan, and "…um?" (it won't be sure)
+  check('before the first cast ("Skiff rise"), the fan asks for a call, with "it won\'t be sure" as one', await page.evaluate(() => window.__vlEngine.predicting && window.__vlEngine.fan.some(f => f.word === 'um')), JSON.stringify(await page.evaluate(() => window.__vlEngine.fan)));
+  { const um = (await page.evaluate(() => window.__vlEngine.fan)).find(f => f.word === 'um'); if (um) { if (h.INPUT === 'touch') await page.touchscreen.tap(um.x, um.y); else await page.mouse.click(um.x, um.y); await sim(.4); } }
+  check('calling "um" is logged as a right prediction, first try', (await learning()).some(e => e.decision === 'predict-next' && e.choice === 'um' && e.correct && e.first), JSON.stringify((await learning()).filter(e => e.decision === 'predict-next')));
+  await shot('call-um');
   await press(page.locator('.holo-cast')); await sim(4.5); await shot('hangs'); await settle();
+  // the Peal: a right call (not the favourite: double) rings it up once the outcome shows; it is not evidence
+  check('calling the fizzle beat its favourite: "Wordquake!" (the Big Say)', await page.evaluate(() => (window.__vlBigSay?.log ?? []).some(b => b.id === 'wordquake' && b.sentence === 'Skiff rise')), JSON.stringify(await page.evaluate(() => window.__vlBigSay?.log)));
+  check('the Peal rings up after the called cast (2 points: "Boop"), and writes no learning event', await waitFor(() => page.evaluate(() => window.__vlPeal?.points === 2 && window.__vlPeal.step === 1), 8000, 300) && !(await learning()).some(e => /peal/i.test(JSON.stringify(e))), JSON.stringify(await page.evaluate(() => window.__vlPeal && { p: window.__vlPeal.points, s: window.__vlPeal.step, log: window.__vlPeal.log })));
   check('"Skiff rise": nothing strong after "rise", so it says "um", and the skiff rises and hangs', JSON.stringify(await last()) === JSON.stringify({ ring: ['Skiff', 'rise'], said: 'um', outcome: 'rises-and-hangs' }), JSON.stringify(await last()));
   check('Zip says what he saw, and that wrong is free, once', await waitFor(() => page.evaluate(() => [...document.querySelectorAll('.thought')].some(t => /going anywhere|Wrong is free/.test(t.textContent ?? ''))), 10000, 300));
   // only now does "toward" come, on the wind across the court, while the engine is open
@@ -178,7 +189,7 @@ await segment('skiff', async () => {
   await shot('predict');
   const fan = await page.evaluate(() => window.__vlEngine.fan), bl = fan.find(f => f.word === 'Blossom');
   if (bl) { if (h.INPUT === 'touch') await page.touchscreen.tap(bl.x, bl.y); else await page.mouse.click(bl.x, bl.y); await sim(.4); }
-  check('a guess can be tapped in the fan, and is logged as a prediction', (await learning()).some(e => e.decision === 'predict-next' && e.choice === 'Blossom' && !e.correct && e.first), JSON.stringify((await learning()).filter(e => e.decision === 'predict-next')));
+  check('a guess can be tapped in the fan, and is logged as a prediction', (await learning()).some(e => e.decision === 'predict-next' && e.choice === 'Blossom' && !e.correct && !e.first), JSON.stringify((await learning()).filter(e => e.decision === 'predict-next')));
   await press(page.locator('.holo-cast')); await sim(5); await shot('wrong-way'); await settle();
   check('left to finish after "toward", the engine says "Bellweather": the skiff heads home', (await last())?.said === 'Bellweather' && (await last())?.outcome === 'wrong-way', JSON.stringify(await last()));
   check('then "Blossom" comes into reach (Mira\'s ribbon) and is offered', await h.until(() => page.locator('.context-act', { hasText: 'Blossom' }).isVisible(), 12));
@@ -197,7 +208,8 @@ await segment('skiff', async () => {
   const ev = (await learning()).filter(e => e.activity === 'wake-skiff' && e.decision === 'next-input');
   check('loop choices logged', ev.length === 2 && ev[0].choice === 'original-only' && !ev[0].correct && ev[1].correct, JSON.stringify(ev.map(e => [e.choice, e.correct, e.first])));
   check('only the first loop choice counts as first try', ev.filter(e => e.first).length === 1, ev.map(e => e.first).join(','));
-  check('the evidence names the rules that judged it (version 2)', (await learning()).filter(e => e.activity === 'wake-skiff').every(e => e.rules === 'first-words.wake-skiff.echo@2'));
+  check('the evidence names the rules that judged it (version 3)', (await learning()).filter(e => e.activity === 'wake-skiff').every(e => e.rules === 'first-words.wake-skiff.echo@3'));
+  check('a wrong call held the Peal (still 2 after "Blossom")', await page.evaluate(() => window.__vlPeal?.points === 2), JSON.stringify(await page.evaluate(() => window.__vlPeal?.log)));
   await card('Board');
 });
 
@@ -364,6 +376,7 @@ await segment('loom', async () => {
 await segment('chime', async () => {
   // Stop 3, sampling and warmth: board at Loom Isle's mooring, fly over, the chime tower
   if (!/Chime Isle/.test(await goal() ?? '')) { await open('&title=0&beat=to-chime'); await page.waitForTimeout(3000); }
+  for (let i = 0; i < 40 && !(await page.evaluate(() => !!window.__vlGuide.beaconAt)); i++) await page.evaluate(() => window.__arcade.simulate(.5));
   const moor = await page.evaluate(() => window.__vlGuide.beaconAt?.toArray());
   // the nearest walkable spot to the mooring (the skiff sits at the isle's edge)
   const stand = await page.evaluate(([x, z]) => { let best = null, bd = 1e9; for (let r = .4; r <= 2.2; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz) && r < bd) { bd = r; best = [px, pz]; } } return best; }, [moor[0], moor[2]]);
@@ -383,7 +396,8 @@ await segment('chime', async () => {
   await pose(tw[0], tw[2] + 3.2); await act('chime tower');
   await card('help'); await card('Let me ask');
   const C = t => page.locator('.chime-console button', { hasText: t });
-  const settle = async (ms = 4500) => { await page.waitForTimeout(ms); };
+  // the console's spin runs on real timers (slow under a software renderer): wait until its next button is up, not a fixed time
+  const settle = async (ms = 4500) => { await page.waitForTimeout(Math.min(ms, 1500)); for (let k = 0; k < 60 && !(await page.locator('.chime-console .story-choices button:not([disabled])').count()); k++) await page.waitForTimeout(500); await page.waitForTimeout(400); };
   check('the chime console opens with the guess fan', await page.locator('.chime-console .chime-guess').count() === 5, String(await page.locator('.chime-console .chime-guess').count()));
   await press(C('Cast')); await settle(); const w1 = await page.locator('.chime-ring .made').textContent();
   await press(C('Cast again')); await settle(); const w2 = await page.locator('.chime-ring .made').textContent();
@@ -436,7 +450,8 @@ await segment('resume', async () => {
   check('title offers Continue with the saved place', /Continue: Chime Isle/.test(label), label);
   check('title offers a new run', await page.locator('.title-menu button', { hasText: 'Start a new training run' }).isVisible());
   await press(page.locator('.title-menu .primary')); await page.waitForTimeout(3500);
-  check('continues on Chime Isle', /Chime Isle/.test(await page.locator('#place').textContent()), await page.locator('#place').textContent());
+  // (the isle loads in game time: wait for the place to change rather than a fixed 3.5 s of wall clock)
+  check('continues on Chime Isle', await waitFor(async () => { await page.evaluate(() => window.__arcade.simulate(.5)); return /Chime Isle/.test(await page.locator('#place').textContent()); }, 20000, 400), await page.locator('#place').textContent());
 });
 
 // the menu: Game · Play · Settings; Play jumps between the story's chapters and the experiments

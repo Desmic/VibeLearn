@@ -20,6 +20,7 @@ if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown']) 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = .3, slide = 0, delay = 0) {
   const c = ensure(); if (!c || !master || muted) return;
   const t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  const log = (globalThis as { __vlToneLog?: object[] }).__vlToneLog; if (log && log.length < 2000) log.push({ t: +t0.toFixed(3), f: Math.round(freq), vol, dur });   // tests: what sounded
   o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .012); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
   o.connect(g); g.connect(fxBus ?? master); o.start(t0); o.stop(t0 + dur + .02);
@@ -45,7 +46,9 @@ export const sfx = {
   catch() { tone(520, .09, 'triangle', .25); tone(780, .14, 'triangle', .25, 0, .07); buzz(15); },
   place() { tone(300, .1, 'square', .08); tone(600, .12, 'sine', .2, 0, .04); },
   /** a hand bell: note is a step on a pentatonic scale (0 = C5); bells ring with inharmonic partials */
-  bell(note = 0, v = 1) { const f = 523.25 * 2 ** ([0, 2, 4, 7, 9, 12, 14][((note % 7) + 7) % 7] / 12); tone(f, 1.3, 'sine', .12 * v); tone(f * 2.76, .55, 'sine', .04 * v); tone(f * 5.4, .22, 'sine', .02 * v); },
+  bell(note = 0, v = 1, delay = 0) { sfx.bellAt(523.25 * 2 ** ([0, 2, 4, 7, 9, 12, 14][((note % 7) + 7) % 7] / 12), v, delay); },
+  /** a bell at any pitch (Hz), after `delay` seconds */
+  bellAt(f: number, v = 1, delay = 0) { tone(f, 1.3, 'sine', .12 * v, 0, delay); tone(f * 2.76, .55, 'sine', .04 * v, 0, delay); tone(f * 5.4, .22, 'sine', .02 * v, 0, delay); },
   chime() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'sine', .22, 0, i * .09)); buzz([20, 40, 20]); },
   star(i: number) { tone(880 + i * 220, .25, 'sine', .25); tone(1320 + i * 330, .2, 'triangle', .1, 0, .05); buzz(12); },
   boing() { tone(220, .45, 'sine', .35, -120); tone(330, .3, 'triangle', .12, -160, .05); buzz(40); },

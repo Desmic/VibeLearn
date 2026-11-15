@@ -59,7 +59,9 @@ export const ECHO_LADDER: LadderSpec = {
   display: { skiff: 'Skiff', bellweather: 'Bellweather', blossom: 'Blossom', isle: 'Isle' },
   // rung 1 (touch) is the errand ("lantern"); rung 4 (combine) is the Gate; rung 5 (master) the stars
   reach: [
-    { rung: 2, name: 'obvious-try', words: ['Skiff', 'rise', 'sink'], obvious: ['Skiff', 'rise'],
+    // (task G, 15 Nov: the first cast has a fan too, so it may be called: after "Skiff rise" nothing it read is strong
+    // enough, and calling that it won't be sure ("um") is the sharpest read of the whole stop)
+    { rung: 2, name: 'obvious-try', words: ['Skiff', 'rise', 'sink'], obvious: ['Skiff', 'rise'], predict: 'rise',
       hints: [{ after: 2, line: 'Try: the skiff\'s <b>name</b>, then what it should <b>do</b>.' }] },
     { rung: 3, name: 'toward', after: 'rises-and-hangs', words: ['toward'], predict: 'toward',
       hints: [{ after: 2, line: 'Put <b>“toward”</b> last, and let the engine finish.' }] },
@@ -89,7 +91,7 @@ for (const s of ECHO_SOURCES) { const i = ECHO_LADDER.reach.findIndex(r => r.wor
 /** the words the gather goal counts: the obvious try's (the rest come later, by rung) */
 export const ECHO_NEEDED = ECHO_LADDER.reach[0].obvious!;
 
-export const ECHO_SKIFF_RULES = ladderRules(ECHO_LADDER, { id: 'first-words.wake-skiff.echo', version: '2', decisions: { loop: 'next-input', predict: 'predict-next' } });
+export const ECHO_SKIFF_RULES = ladderRules(ECHO_LADDER, { id: 'first-words.wake-skiff.echo', version: '3', decisions: { loop: 'next-input', predict: 'predict-next' } });
 
 /** what Zip notices when the skiff does each thing (his thought ids, worlds/first-words-story.ts); never the fix */
 export const ECHO_REACT: Record<string, string> = { 'rises-and-hangs': 'skiff-hangs', 'wrong-way': 'skiff-home', sinks: 'engine-sink' };
@@ -105,7 +107,7 @@ export const ECHO_SKIFF_STATION: StationSpec & { content: EchoContent } = {
   decisions: [
     { id: 'next-input', asks: 'The loop is cracked. What should the engine read to make the next word?' },
     // predict, then cast (13 Nov): optional, never gates; logged as evidence
-    { id: 'predict-next', asks: 'Before it finishes after “toward”, which word will the engine say?' },
+    { id: 'predict-next', asks: 'Before it finishes after “rise” or “toward”, which word will the engine say (or will it be unsure)?' },
   ],
   stars: {
     title: 'The skiff is awake!',

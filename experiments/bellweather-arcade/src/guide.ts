@@ -393,9 +393,12 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       // Zip's thoughts wait while the one-button offer shows and for 1 s after: over his head they sat on the button and
       // on the words at his side (run 34, phone: wt-gather-5, wt-bells); one that is showing hides and waits, as under a card
       offerGone = act.hidden ? offerGone + dt : 0;
+      // a thought never shows with a speech bubble (run 38, landscape: "speech bubbles, thought bubbles, the satchel bar and
+      // the goal" all at once): while someone is talking, a thought waits (and one showing hides and waits, as under a card)
+      const speaking = barks.some(b => !b.el.hidden && b.t > 0);
       // (a thought kept waiting more than 8 s is dropped: "Let's collect some" after all three were collected is stale)
       if (offerGone < 1 && !inEngine) for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].who === 'zip' && thoughtClock - thoughts[i].at > 8) thoughts.splice(i, 1);
-      const offerHold = offerGone < 1 && !inEngine, zipHeld = (who: 'zip' | 'warden' | undefined, react = false) => offerHold && who === 'zip' && !react;
+      const offerHold = offerGone < 1 && !inEngine, zipHeld = (who: 'zip' | 'warden' | undefined, react = false) => (offerHold && who === 'zip' && !react) || speaking;
       if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld && !zipHeld(thoughtWho, thoughtReact)) { thoughtT -= dt; thoughtShown += dt; } if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
       else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !zipHeld(thoughts[ti]?.who, thoughts[ti]?.react) && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thoughtReact = !!s.react; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; thoughtT = 2.4 + s.text.length * .05; thoughtShown = 0; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else sfx.hmm(); } }
       if (thoughtT > 0 && thinker) {

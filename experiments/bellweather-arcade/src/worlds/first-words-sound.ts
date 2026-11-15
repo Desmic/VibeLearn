@@ -16,6 +16,19 @@ export const FIRST_WORDS_SOUND: SoundscapeSpec = {
     isle: { scale: [0, 2, 4, 7, 9], root: 196, rest: [8, 15], notes: [3, 5], level: .8 },
     // Loom Isle: a weaver's dorian (E)
     loom: { scale: [0, 2, 3, 5, 7, 9, 10], root: 164.8, rest: [8, 16], notes: [3, 5], level: .75 },
+    // Chime Isle: bells gone quiet, A major pentatonic, a little brighter (it had no music before task G)
+    chime: { scale: [0, 2, 4, 7, 9], root: 220, rest: [8, 15], notes: [3, 5], level: .8, span: 2 },
+  },
+  // the Peal's layers (worlds/first-words-peal.ts): one joins per step and stays, after Devil May Cry 5's song that
+  // grows with the rank. A hum, then a pulse, handbells, a counter-melody, a pad, a choir, and a shimmer at the top
+  layers: {
+    hum: { kind: 'hum', level: .7 },
+    pulse: { kind: 'pulse', level: .8, every: [3.2, 3.2] },
+    handbells: { kind: 'handbells', level: 1, every: [2.4, 4.8] },
+    counter: { kind: 'counter', level: .9, every: [6, 10] },
+    pad: { kind: 'pad', level: .8 },
+    choir: { kind: 'choir', level: .7 },
+    shimmer: { kind: 'shimmer', level: .8, every: [3, 6] },
   },
   places: {
     town: { wind: .5, birds: .8, water: .4, chimes: .6 },
@@ -24,6 +37,7 @@ export const FIRST_WORDS_SOUND: SoundscapeSpec = {
     sky: { wind: 1 },
     isle: { wind: .4, birds: 1, chimes: .2 },
     loom: { wind: .5, birds: .5, water: .2 },
+    chime: { wind: .4, birds: .6, chimes: .9 },
   },
 };
 
@@ -40,4 +54,8 @@ export const FIRST_WORDS_BEAT_SOUND: Record<string, { mood: string | null; place
   loom: { mood: 'loom', place: 'loom' },
   'loom-puzzle': { mood: 'puzzle', place: 'loom' },
   'loom-done': { mood: 'loom', place: 'loom' },
+  'to-chime': { mood: 'loom', place: 'loom' },
+  chime: { mood: 'chime', place: 'chime' },
+  'chime-puzzle': { mood: 'puzzle', place: 'chime' },
+  'chime-done': { mood: 'chime', place: 'chime' },
 };

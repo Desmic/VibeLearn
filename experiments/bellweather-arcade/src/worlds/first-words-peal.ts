@@ -1,0 +1,97 @@
+import type { PealSpec } from '../kit/peal';
+
+// The Peal for "The First Words" (task G, 15 Nov; FLAIR-RESEARCH "Recommendations" A): a rank for reading the engine.
+// The town's bells are the meter. Every call the player makes before an outcome, and gets right, rings it up; a wrong
+// one holds it. It never falls, is never spent, gates nothing and is not evidence (kit/peal.ts; tools/pealcheck.mjs).
+//
+// Where the main path already asks the player to call an outcome before seeing it (title → Chime Isle):
+//   Stop 1  the skiff, first cast    "Skiff rise": which word will it say? (new in task G: its fan was visible and
+//                                    nothing asked; the right call is that it won't be sure, "um", which counts double)
+//           the skiff, the twist     "…toward": which word? (its favourite, "Bellweather")
+//           the Gate                 where will it open, given these notes? (once per pair of notes)
+//           the Gate, new orders     where will it open now the Warden's sign is in it? (once)
+//   Stop 2  the Word Loom            how many slots will this message need? (once)
+//   Stop 3  the chime tower          turned cold, what will five casts say? (once)
+//           the vault lock           the dial is set before the cast: a call on what that warmth will say (once)
+//           the bard                 the same, for a fresh line; it lands on a word that is not the engine's
+//                                    favourite, so a right call counts double
+// Not feeds: Mira's sentence (a game between friends, nothing judged), the relay (building a message, not a call),
+// the loom's assembled call (a build), the tower's two guided casts (chance, not a read: the research's anti-pattern).
+//
+// What a careful player reaches (pealcheck prints the most possible): by the end of Stop 1 about 4–5 (Chime, Peal at
+// most), Stop 2 one more, Stop 3 up to four more: the top only at Chime Isle.
+
+export const FIRST_WORDS_PEAL: PealSpec = {
+  schema: 'vibelearn.peal.v1',
+  steps: [
+    { id: 'beep', at: 1, bells: 1, layer: 'hum' },
+    { id: 'boop', at: 2, bells: 2, layer: 'pulse' },
+    { id: 'ding', at: 3, bells: 3, layer: 'handbells' },
+    { id: 'chime', at: 4, bells: 4, layer: 'counter' },
+    { id: 'peal', at: 5, bells: 5, layer: 'pad' },
+    { id: 'full-peal', at: 7, bells: 6, layer: 'choir' },
+    { id: 'bellweather', at: 9, bells: 7, layer: 'shimmer' },
+  ],
+  sources: [
+    // the skiff's engine: one state per ring (the words, in order); the call settles as the said word lands on the skiff
+    { station: 'wake-skiff', decision: 'predict-next', stop: 1, points: 1, double: ['um'], keyBy: { fields: ['s0', 's1', 's2', 's3', 's4'] },
+      settle: '^outcome:', delay: 3.1, drop: ['word-loaded', 'word-unloaded'], cap: 3 },
+    // the Gate: one state per pair of notes (in either slot); it settles as the Gate runs
+    { station: 'blossom-gate', decision: 'destination-prediction', stop: 1, points: 1, keyBy: { fields: ['slotA', 'slotB'], sorted: true },
+      settle: '^gate-(blend|decoy|clash|stale|open|partial|aimless|vague)$', delay: 1.6, cap: 2 },
+    { station: 'blossom-gate', decision: 'literal-prediction', stop: 1, points: 1, settle: '^gate-east$', delay: 2.2, cap: 1 },
+    { station: 'loom-fit', decision: 'predict-pieces', stop: 2, points: 1, settle: '^loom-splits$', delay: 2.4, cap: 1 },
+    { station: 'chime-warmth', decision: 'predict-cold', stop: 3, points: 1, settle: '^cold-shown$', delay: 3.2, cap: 1 },
+    { station: 'chime-warmth', decision: 'warmth-for-exact', stop: 3, points: 1, settle: '^vault-opens$', delay: 1.8, cap: 1 },
+    { station: 'chime-warmth', decision: 'warmth-for-fresh', stop: 3, points: 1, double: ['warm'], settle: '^crowd-cheers$', delay: 1.8, cap: 2 },
+  ],
+  soft: { bell: 4, volume: .45 },
+  top: { brighten: .45, secs: 2.4 },
+  text: {
+    en: {
+      // the ladder of invented words (letter grades without the letters); a native speaker should vet them for India
+      words: { beep: 'Beep', boop: 'Boop', ding: 'Ding', chime: 'Chime', peal: 'Peal', 'full-peal': 'Full Peal', bellweather: 'BELLWEATHER!' },
+      // Zip, once per step (then the bells speak for him)
+      lines: {
+        beep: 'Beep. That was me, guessing me. Weird hobby.',
+        boop: 'Boop! You read my engine before it read itself.',
+        ding: 'Ding! Somewhere a bell is keeping score. I didn\'t ask it to.',
+        chime: 'Chime. Apparently I\'m predictable. Rude, but fair.',
+        peal: 'Peal! The bells have formed an opinion about you. It\'s good.',
+        'full-peal': 'Full Peal. You know what I\'ll say before I do. Am I… a language model?',
+        bellweather: 'Every bell in the sky just agreed with you. Don\'t let it go to your head. It went to mine.',
+      },
+    },
+  },
+};
+
+/** players for tools/pealcheck.mjs, played through the real rules of each station on the main path: [stop, station, actions] */
+const ABSORB = ['absorb.Skiff', 'absorb.rise', 'absorb.sink'];
+export const FIRST_WORDS_PEAL_PLAYS = {
+  schema: 'vibelearn.peal-plays.v1',
+  /** steps a careful player must reach by these stops (the brief: "Ding" in Stop 1) */
+  mustReach: { ding: 1 },
+  // calls before each cast where asked; tries a wrong pair at the Gate first (and calls that too)
+  careful: [
+    [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.um', 'cast', 'absorb.toward', 'load.toward', 'predict.Bellweather', 'cast',
+      'absorb.Blossom', 'load.Blossom', 'cast', 'load.Isle', 'cast', 'loop-run']],
+    [1, 'blossom-gate', ['take-satchel', 'take.mira', 'take.poster', 'speak', 'predict.bridge', 'support.route', 'run', 'put.poster', 'take.keeper', 'speak', 'predict.lotus', 'run', 'orders.east']],
+    [2, 'loom-fit', ['lift', 'lift', 'lift', 'predict.pieces']],
+    [3, 'chime-warmth', ['cast', 'cast', 'predict.same', 'dial.cold', 'cast.lock', 'dial.warm', 'cast.bard']],
+  ],
+  // reasonable but imperfect: calls the favourite after "rise" (it was unsure), the Gate's first pair wrong, the Warden's
+  // sign wrong, the loom right, the cold call wrong, then both dials right
+  imperfect: [
+    [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.slowly', 'cast', 'absorb.toward', 'load.toward', 'predict.Bellweather', 'cast',
+      'absorb.Blossom', 'load.Blossom', 'cast', 'load.Isle', 'cast', 'loop-run']],
+    [1, 'blossom-gate', ['take-satchel', 'take.mira', 'take.poster', 'speak', 'predict.lotus', 'support.route', 'run', 'put.poster', 'take.keeper', 'speak', 'predict.lotus', 'run', 'orders.gardens']],
+    [2, 'loom-fit', ['lift', 'lift', 'lift', 'predict.pieces']],
+    [3, 'chime-warmth', ['cast', 'cast', 'predict.varied', 'dial.cold', 'cast.lock', 'dial.warm', 'cast.bard']],
+  ],
+  // calls everything wrong (and casts wrong): the rank stays at nothing
+  wrong: [
+    [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.toward', 'cast', 'absorb.toward', 'load.toward', 'predict.Blossom', 'cast', 'cast', 'unload.2', 'load.toward', 'cast']],
+    [1, 'blossom-gate', ['take-satchel', 'take.mira', 'take.poster', 'speak', 'predict.east', 'support.safe', 'run', 'put.poster', 'take.keeper', 'speak', 'predict.unclear', 'run', 'orders.nowhere']],
+    [3, 'chime-warmth', ['cast', 'cast', 'predict.dimmest', 'dial.hot', 'cast.lock', 'dial.warm', 'cast.lock']],
+  ],
+};

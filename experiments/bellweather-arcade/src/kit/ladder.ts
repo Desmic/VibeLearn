@@ -61,7 +61,8 @@ export interface ReachStep {
   after?: string;
   /** the ring anyone would try first with what is in reach (laddercheck: it must not finish) */
   obvious?: string[];
-  /** before casting a ring that ends with this word, the player may call the engine's next word */
+  /** before casting a ring that ends with this word (at this step), the player may call the engine's next word,
+   *  or that it won't be sure (its `unsure`); several steps may ask */
   predict?: string;
   /** engine hints that fade in after this many casts at this step that did not move on (data, not code) */
   hints?: { after: number; line: string }[];
@@ -175,7 +176,6 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
   const inRing = (w: string): Expr => ({ op: 'or', args: Array.from({ length: N }, (_, i) => eq(slot(i), w)) });
   const editing: Expr = { op: 'or', args: [eq(f('phase'), 'load'), eq(f('phase'), 'loop')] };
   const stepOf = (w: string) => s.reach.findIndex(r => r.words.includes(w));
-  const P = s.reach.findIndex(r => r.predict);
   const state: Record<string, FieldDef> = {
     // load: build the command · loop: the loop is cracked, choose what the engine reads · auto: it finishes · awake
     phase: { type: 'enum', values: ['load', 'loop', 'auto', 'awake'], initial: 'load' },
@@ -197,9 +197,11 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
       emits: ['word-unloaded'],
     }])),
   };
-  // predict: before casting a ring that ends with the predict word, call the engine's next word (never gates)
-  if (P >= 0) for (const w of table.predictWords) actions['predict.' + w] = {
-    when: and(eq(f('phase'), 'load'), eq(f('reach'), P), eq(f('guess'), 'none'), ringIn(table.predictRings)),
+  // predict: before casting a ring that ends with a step's predict word, call the engine's next word (never gates).
+  // A step may name its own word (rung 2: "rise", the first cast; rung 3: "toward"); the engine's "unsure" is a call too
+  const asked: Expr = { op: 'or', args: table.predictSteps.map(p => and(eq(f('reach'), p.step), ringIn(p.rings))) };
+  if (table.predictSteps.length) for (const w of table.predictWords) actions['predict.' + w] = {
+    when: and(eq(f('phase'), 'load'), eq(f('guess'), 'none'), table.predictSteps.length === 1 ? (asked as { args: Expr[] }).args[0] : asked),
     branches: [
       { when: ringIn(table.predictRings.filter(r => eng.says(r) === w)), effects: [set('guess', w)], emits: [`decide:${o.decisions.predict}:right:${w}`] },
       { effects: [set('guess', w)], emits: [`decide:${o.decisions.predict}:wrong:${w}`] },
@@ -254,9 +256,13 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
 export function ladderTable(s: LadderSpec, eng = ladderEngine(s)) {
   const words = ladderWords(s), rings = allRings(words, s.slots), byOutcome: Record<string, string[][]> = {};
   for (const r of rings) (byOutcome[eng.cast(r).outcome] ??= []).push(r);
-  const P = s.reach.find(r => r.predict);
-  const before = s.reach.slice(0, s.reach.findIndex(r => r.predict) + 1).flatMap(r => r.words);
-  const predictRings = P ? allRings(before, s.slots).filter(r => lc(r[r.length - 1]) === lc(P.predict!)) : [];
-  const predictWords = [...new Set(predictRings.flatMap(r => eng.fan(r).map(x => x[0])))].filter(w => /^[A-Za-z0-9._-]+$/.test(w));
-  return { classes: Object.keys(byOutcome).sort(), byOutcome, predictRings, predictWords };
+  // every step that asks for a call: the rings (from the words in reach by then) that end with its word
+  const predictSteps = s.reach.map((r, step) => ({ r, step })).filter(x => x.r.predict).map(({ r, step }) => {
+    const before = s.reach.slice(0, step + 1).flatMap(x => x.words);
+    return { step, word: r.predict!, rings: allRings(before, s.slots).filter(x => lc(x[x.length - 1]) === lc(r.predict!)) };
+  });
+  const predictRings = predictSteps.flatMap(p => p.rings);
+  // what can be called: the words its fan shows, and its "unsure" where it would be unsure (calling the fizzle)
+  const predictWords = [...new Set([...predictRings.flatMap(r => eng.fan(r).map(x => x[0])), ...(predictRings.some(r => eng.says(r) === s.engine.unsure) ? [s.engine.unsure] : [])])].filter(w => /^[A-Za-z0-9._-]+$/.test(w));
+  return { classes: Object.keys(byOutcome).sort(), byOutcome, predictRings, predictWords, predictSteps };
 }

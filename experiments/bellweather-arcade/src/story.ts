@@ -23,7 +23,13 @@ import { createScriptRunner, validateScript } from './kit/story-script';
 import { FIRST_WORDS_L1 } from './worlds/first-words-story';
 import { station } from './worlds/first-words-stations';
 import { STOP2_STORY, LOOM_STATION, LOOM_RULES } from './worlds/stop2-loom';
-import { createStation } from './kit/station';
+import { createStation, stationActs } from './kit/station';
+import { createPeal, type PealState } from './kit/peal';
+import { buildPealBells } from './kit/peal-bells';
+import { FIRST_WORDS_PEAL } from './worlds/first-words-peal';
+import { bigSayFor, buildSkyWriting, type CastFacts } from './kit/big-say';
+import { hitStop } from './kit/hitstop';
+import { FIRST_WORDS_BIG_SAY } from './worlds/first-words-bigsay';
 import { entityAt } from './kit/dress';
 import { buildLoom } from './loom';
 import { buildEcho } from './echo';
@@ -81,6 +87,8 @@ interface Opts {
   cameraClear?: (from: T.Vector3, to: T.Vector3) => number;
   /** the player asked for reduced motion: directed flourishes are skipped (the outcome is the same) */
   reduced?: () => boolean;
+  /** the soundscape's music layers (kit/soundscape.ts): one joins per step of the Peal and stays */
+  music?: { add: (layer: string) => boolean; clear: () => void };
 }
 type Beat = 'meet' | 'attack' | 'spark' | 'skiff' | 'puzzle' | 'fly' | 'isle' | 'to-loom' | 'loom' | 'loom-puzzle' | 'loom-done' | 'to-chime' | 'chime' | 'chime-puzzle' | 'chime-done';
 
@@ -331,8 +339,24 @@ export function buildStory(scene: T.Scene, o: Opts) {
       later(.5 + i * .3, step2);
     });
   };
+  // ── The Big Say (kit/big-say.ts, worlds/first-words-bigsay.ts): when a cast does something big, time holds for a
+  // breath, the net lights the path the engine took, the sentence writes itself across the sky and one coined word lands ──
+  const BS = FIRST_WORDS_BIG_SAY, bsText = BS.text.en;
+  const skyFx = buildSkyWriting(scene, { camera: o.camera as T.PerspectiveCamera, motes: (o.density ?? .8) >= 1 ? 72 : (o.density ?? .8) >= .8 ? 48 : 24 });
+  let bigLast: string | null = null; const bigLog: { t: number; id: string; sentence: string }[] = [];
+  const bigSay = (c: CastFacts, light: () => void) => {
+    const tr = bigSayFor(BS, c, bigLast); if (!tr) return false;
+    bigLast = tr.when; const sentence = [...c.ring, ...c.adds.filter(w => w !== c.end)];
+    bigLog.push({ t: +t.toFixed(2), id: tr.id, sentence: sentence.join(' ') });
+    hitStop.hold(BS.hold); light(); sfx.hum(1.6);
+    // the sentence writes itself once the word has flown and the camera is on what it did
+    later(tr.after ?? .85, () => skyFx.write(sentence, bsText[tr.word] ?? tr.word, BS.beat, BS.stay, i => sfx.bellAt(440 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][i % 8] / 12), .35),
+      () => { for (const [k, n] of tr.chord.entries()) sfx.bellAt(220 * 2 ** (n / 12), .5, .03 * k); sfx.chime(); if (tr.line && bsText['line.' + tr.line]) later(1.6, () => g.thinkOnce('bigsay-' + tr.id, bsText['line.' + tr.line], 'zip', { react: true })); }, o.aspect() < 1 ? .3 : .38));
+    return true;
+  };
+  (window as unknown as { __vlBigSay?: unknown }).__vlBigSay = { get log() { return bigLog; }, get active() { return skyFx.active; } };
   const miraEngine = buildEngine(scene, {
-    guide: g, host: o.host, camera: o.camera, station: miraSt, zip: o.zip, game: { scene: 'point' },
+    guide: g, host: o.host, camera: o.camera, station: miraSt, zip: o.zip, game: { scene: 'point' }, onSaid: bigSay,
     carried: () => [...MIRA_WORDS, ...morning.carried.filter(w => miraWords.has(w)), ...tossed], carry: () => {}, target: () => skiff.at(), hear: k => skiff.hear(k),
     // the moon in frame as the skiff rears at it: the camera looks up past the skiff toward it
     lookFor: k => k === 'moon' ? moonLook.copy(skiff.at()).addScaledVector(moonDir, 9) : null,
@@ -373,10 +397,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const strayHint = (isle: 'blossom' | 'loom') => { if (finds.open.some(f => f.id.startsWith(isle))) story.thinkOnce('strays-' + isle); };
   const bonus = () => finds.count * ZIP_AWAKE.find;
   const engine = buildEngine(scene, {
-    guide: g, host: o.host, camera: o.camera, station: echoSt, zip: o.zip,
+    guide: g, host: o.host, camera: o.camera, station: echoSt, zip: o.zip, onSaid: bigSay,
     carried: () => echo.carried, carry: w => echo.carry(w), target: () => skiff.at(), hear: k => skiff.hear(k),
     // Zip notices what the skiff did (never the fix): outcome classes map to his thoughts (station data)
-    onThought: id => { const th = id.startsWith('outcome:') ? ECHO_REACT[id.slice(8)] : id; if (th) story.thinkOnce(th); }, bonus,
+    // (a right call: the Peal answers it with bells, so his generic "Called it" would say it twice)
+    onThought: id => { const th = id.startsWith('outcome:') ? ECHO_REACT[id.slice(8)] : id; if (th && th !== 'predict-right') story.thinkOnce(th); }, bonus,
     // the next words come into reach (ladder data): they lift off whoever said them and come on the wind
     onReach: step => { for (const w of (echoSt.spec.content as unknown as EchoContent).ladder.reach.find(r => r.name === step)?.words ?? []) echo.release(w); },
     worldTap: ray => echo.tap(ray),
@@ -977,6 +1002,41 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const titleShotV = { pos: new T.Vector3(), look: new T.Vector3(), cut: 96, rate: 40 };
   const bracket = new T.Vector3(), promptAt = new T.Vector3(); const over = (p: T.Vector3, y = 1.0) => bracket.copy(p).setY(p.y + y);
 
+  // ── The Peal (kit/peal.ts, worlds/first-words-peal.ts): a rank for reading the engine. Right calls ring the town's
+  // bells (and a peal of light-bells over Zip wherever he is); it never falls, gates nothing and is not evidence ──
+  const P = FIRST_WORDS_PEAL;
+  const pealFx = buildPealBells(scene, { camera: o.camera, motes: dn >= 1 ? 48 : dn >= .8 ? 36 : 20 });
+  // where it rings: over what the camera is watching (the skiff while it acts out a cast), else over Zip; sized for the
+  // distance so a far peal reads like a near one
+  const tmpPeal = new T.Vector3();
+  const pealHead = () => engine.active ? tmpPeal.copy(skiff.at()).setY(skiff.at().y + 1.6) : tmpPeal.copy(o.zip()).setY(o.zip().y + 1.25);
+  const pealSize = () => T.MathUtils.clamp(o.camera.position.distanceTo(pealHead()) / 5, .8, 2.6);
+  // the peal's scale: rising, one more bell per step (A major pentatonic from A4)
+  const pealHz = (i: number) => 440 * 2 ** (([0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5)) / 12);
+  let breath = 0;   // the top: the sky brightens for a breath
+  const realBells = (k: number, all: boolean) => {
+    // the town's bell frame answers when it is near enough to hear; the chime tower when Zip is on Chime Isle
+    if (bells && o.zip().distanceTo(BELL_FRAME) < (all ? 60 : 30) && !beat.startsWith('chime') && !beat.startsWith('loom')) bells.nudge(k, false);
+    if (beat.startsWith('chime') || beat === 'to-chime') ringBells(k, all);
+  };
+  const peal = createPeal(P, {
+    step: (i, s, word, line, top) => {
+      const size = pealSize(); pealFx.peal(pealHead(), s.bells, k => sfx.bellAt(pealHz(k), .55 + .06 * k), .16, size);
+      realBells(.35 + .12 * i, top);
+      later(s.bells * .16 + .1, () => { pealFx.word(pealHead(), word, top, size); sfx.chime(); });
+      if (s.layer) o.music?.add(s.layer);
+      if (line) later(1.4, () => g.thinkOnce('peal-' + s.id, line, 'zip', { react: true }));
+      if (top) { breath = P.top.secs; later(.9, () => { realBells(1.4, true); for (let k = 0; k < 12; k++) sfx.bellAt(pealHz(k), .5, .12 * k); }); }
+    },
+    soft: () => pealFx.soft(pealHead(), () => sfx.bell(P.soft.bell, P.soft.volume), pealSize()),
+  });
+  stationActs.add(a => peal.observe(a));
+  save.keep('peal', () => peal.state);
+  // a saved rank comes back quietly with its checkpoint: its layers rejoin without a peal
+  const pealResume = () => { peal.restore(save.kept('peal') as PealState | null); for (let i = 0; i <= peal.step; i++) { const l = P.steps[i].layer; if (l) o.music?.add(l); } };
+  pealResume();
+  (window as unknown as { __vlPeal?: unknown }).__vlPeal = { get points() { return peal.points; }, get step() { return peal.step; }, get log() { return peal.log; }, get state() { return peal.state; } };
+
   return {
     get placeName() { return placeName; },
     /** the story beat, and whether a cutscene (the cold open or the attack) is playing: for the soundscape */
@@ -1046,7 +1106,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     },
     start(from?: Checkpoint) {
       const b = from ?? new URLSearchParams(location.search).get('beat');
-      if (!b) finds.clear();   // a new run: the sparks are out there again
+      if (!b) { finds.clear(); peal.restore({ points: 0, counted: [], from: {} }); o.music?.clear(); }   // a new run: the sparks are out there again, and the bells start quiet
       if (b === 'gate-open') { if (mira) mira.visible = false; placeName = story.beat('isle').place ?? null; beat = 'isle'; o.enterIsland(isle.cameraBlockers); isle.restoreOpen(); setTimeout(() => o.teleport(0, 45.2, 0), 50); return; }
       if (b === 'attack') { talking = true; setTimeout(() => { o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); skiff.showLantern(); startAttack(); }, 50); return; }
       if (b === 'spark') { if (mira) mira.visible = false; skiff.showLantern(); toSpark(); return; }
@@ -1064,7 +1124,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       startOpening();
     },
     tick(dt: number) {
-      t += dt; if (feltUntil && t > feltUntil) zipFeels(null); tickHolo(dt);
+      t += dt; if (feltUntil && t > feltUntil) zipFeels(null); tickHolo(dt); peal.tick(dt); pealFx.tick(dt); skyFx.tick(hitStop.real);
       o.zipShift?.('chest', t < chestUntil || (t >= wordFrom && t < wordUntil) || engine.active); o.zipShift?.('cage', t < cageUntil); o.zipShift?.('wings', flight.active); sparkFx.tick(dt); const z = o.zip();
       g.zipClarity = beat === 'loom-done' || beat === 'to-chime' || beat.startsWith('chime') ? ZIP_CLARITY.loom : ZIP_CLARITY.skiff;   // his voice clears as engine pieces return
       const sky = beat === 'fly' || beat === 'isle' || beat.startsWith('loom') || beat === 'to-loom' || beat === 'to-chime' || beat.startsWith('chime');
@@ -1086,7 +1146,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         else if (f !== firstNpc && t - npcAt > 12) story.thinkOnce('npc2');
         break;
       }
-      dimK += (dimTo - dimK) * Math.min(1, dt * 1.5); o.dim(dimK);
+      dimK += (dimTo - dimK) * Math.min(1, dt * 1.5); breath = Math.max(0, breath - dt); o.dim(dimK - P.top.brighten * Math.sin(Math.PI * Math.min(1, breath / P.top.secs)));
       if (spark.visible) { spark.rotation.y += dt * 3; sparkHalo.scale.setScalar(1 + .25 * Math.sin(t * 5)); }
       // a column of light over the spark while it's loose, so it can be found from across the garden
       g.label('bell-garden', beat === 'spark' && !g.cardOpen && Math.hypot(z.x - SPARK_AT.x, z.z - SPARK_AT.z) < 22 && Math.hypot(z.x - SPARK_AT.x, z.z - SPARK_AT.z) > 3 ? story.label('bellGarden') : null, tmpLabel.set(SPARK_AT.x, 2.4, SPARK_AT.z));

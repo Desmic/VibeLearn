@@ -14,9 +14,15 @@ export interface SaveKeys { save: string; learning: string; decided: string }
 export function createSave<C extends string>(keys: SaveKeys, progress: ProgressSpec) {
   const known = (at: unknown): at is C => typeof at === 'string' && progress.order.includes(at);
   const read = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
+  // things kept with the checkpoint that are not progress or evidence (the Peal's rank): written at each checkpoint
+  const kept = new Map<string, () => unknown>();
   const save = {
     load(): { at: C; when: number } | null { const v = read<{ at?: unknown; when: number } | null>(keys.save, null); return v && known(v.at) ? v as { at: C; when: number } : null; },
-    set(at: C) { try { localStorage.setItem(keys.save, JSON.stringify({ at, when: Date.now() })); } catch { /* no storage */ } },
+    set(at: C) { try { localStorage.setItem(keys.save, JSON.stringify({ at, when: Date.now(), ...Object.fromEntries([...kept].map(([k, f]) => [k, f()])) })); } catch { /* no storage */ } },
+    /** keep `get()` with every checkpoint from now on, under `key` (never progress: the checkpoint check ignores it) */
+    keep(key: string, get: () => unknown) { if (key !== 'at' && key !== 'when') kept.set(key, get); },
+    /** what was kept with the saved checkpoint under `key` (null without a save) */
+    kept(key: string): unknown { const v = read<Record<string, unknown> | null>(keys.save, null); return v && known(v.at) ? v[key] ?? null : null; },
     clear() { try { localStorage.removeItem(keys.save); } catch { /* no storage */ } },
     /** learning events survive reloads too (first tries stay first tries) */
     logEvent(e: object) { try { const a = read<object[]>(keys.learning, []); a.push(e); localStorage.setItem(keys.learning, JSON.stringify(a.slice(-2000))); } catch { /* no storage */ } },
