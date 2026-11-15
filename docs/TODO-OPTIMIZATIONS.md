@@ -36,3 +36,9 @@ and every lower tier stays a scaled-down High.
       fails on the old prologue too.
 - [ ] `flowcheck --only` must start at `title`; starting at another segment fails on localStorage before navigation.
 - [ ] **Flaky check: Mira's mouth** (`flowcheck` meet). It samples 3 s of wall clock, about 3 frames in software GL, so it misses the open mouth by chance (2 of 6 runs on 9 Nov). Sample over game time (step with `simulate`) or over N rendered frames instead of wall time.
+
+## Measured and fixed on 15 Nov (see `GRAPHICS-REVIEW-20261115.md`)
+
+- [x] Cloud sea on Low and Medium: it marched every pixel on screen (it writes its own depth, so covered pixels are not skipped): 19 of 43 ms on the Intel UHD. Now marched in a small target (`cloudSeaRes`): skiff court 41.2 → 26.5 ms, flight 40.0 → 23.3 ms.
+- [ ] 217 shader programs on High, 94 on Low; a 224 ms hitch entering the flight: warm each place's materials before showing it.
+- [ ] High on the RTX 3060: 9–14 ms a frame; the contact-shadow pass costs its second scene render (about 2.7 ms with shafts and the painted filter), not its shading.

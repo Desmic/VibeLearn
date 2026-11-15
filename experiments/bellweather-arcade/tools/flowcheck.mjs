@@ -52,7 +52,7 @@ await segment('title', async () => {
   await h.fresh();
   check('title screen shows', await page.locator('.title-screen').isVisible());
   // the title is the world (14 Nov): it sits over the live morning, the Warden's engine far off in the shot
-  check('menu reads "Wake up"', await page.locator('.title-menu .primary', { hasText: 'Wake up' }).isVisible());
+  check('the lab menu offers "Start training run"', await page.locator('.title-menu .primary', { hasText: 'Start training run' }).isVisible());
   { const v = await page.evaluate(() => { const S = window.__vlSpire, C = window.__vlDebug.camera; if (!S) return { on: false }; const p = S.group.position.clone(); p.y += 200; const q = p.clone().project(C); return { on: q.z < 1 && Math.abs(q.x) < .95 && Math.abs(q.y) < .95, x: +q.x.toFixed(2), y: +q.y.toFixed(2) }; });
     check('the title holds the live morning with the Warden\'s engine on the horizon in frame', v.on, JSON.stringify(v)); }
   await shot('menu');

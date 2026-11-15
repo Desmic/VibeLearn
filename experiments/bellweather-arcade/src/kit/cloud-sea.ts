@@ -14,6 +14,8 @@ export interface CloudSeaOpts {
   scale?: number;
   /** march steps (quality) */
   steps?: number;
+  /** march at this share of the screen's resolution in its own small target, then lay it over the frame (1: march in the frame itself) */
+  res?: number;
   /** drift (m/s) */
   wind?: [number, number];
 }
@@ -64,8 +66,9 @@ function cumulusTexture(N = 256, seed = 7) {
 
 const vert = /* glsl */`
   uniform mat4 uProjInv, uCamWorld;
-  varying vec3 vDir;
+  varying vec3 vDir; varying vec2 vUv;
   void main() {
+    vUv = position.xy * .5 + .5;
     vec4 v = uProjInv * vec4(position.xy, 1., 1.);
     vDir = (uCamWorld * vec4(v.xyz / v.w, 0.)).xyz;
     gl_Position = vec4(position.xy, 0., 1.);
@@ -101,6 +104,10 @@ const frag = /* glsl */`
   void main() {
     vec3 ro = uCam, rd = normalize(vDir);
     float t0 = 0., t1 = uFar;
+    #ifdef OFFSCREEN
+    // marched small, laid over the frame by the composite below: no holes, so neighbours blend cleanly
+    if ((ro.y > uTop && rd.y >= -1e-4) || (ro.y > uTop && (uTop - ro.y) / rd.y > uFar)) { gl_FragColor = vec4(skyAt(rd), uFar); return; }
+    #endif
     if (ro.y > uTop) { if (rd.y >= -1e-4) discard; t0 = (uTop - ro.y) / rd.y; }
     if (rd.y < -1e-4) t1 = min(t1, (uBase - ro.y) / rd.y);
     if (t0 > uFar) discard;
@@ -149,8 +156,30 @@ const frag = /* glsl */`
     far = max(far, smoothstep(uFar * .6, uFar, t));
     if (ro.y > uTop) far = max(far, smoothstep(-.07, -.004, rd.y) * .85);
     col = mix(col, skyAt(rd), far);
+    #ifdef OFFSCREEN
+    gl_FragColor = vec4(col, t); return;
+    #endif
     gl_FragColor = vec4(col, 1.);
     vec4 clip = uViewProj * vec4(p, 1.);
+    gl_FragDepth = clamp((clip.z / clip.w) * .5 + .5, 0., .99999);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+// The small march laid over the frame: one fetch a pixel. The depth is rebuilt from the marched distance,
+// so the town still sinks into the clouds and far isles still stand in them.
+const compFrag = /* glsl */`
+  uniform sampler2D tSea; uniform float uTop, uFar; uniform mat4 uViewProj; uniform vec3 uCam;
+  varying vec3 vDir; varying vec2 vUv;
+  void main() {
+    vec3 ro = uCam, rd = normalize(vDir);
+    float t0 = 0.;
+    if (ro.y > uTop) { if (rd.y >= -1e-4) discard; t0 = (uTop - ro.y) / rd.y; }
+    if (t0 > uFar) discard;
+    vec4 s = texture2D(tSea, vUv);
+    gl_FragColor = vec4(s.rgb, 1.);
+    vec4 clip = uViewProj * vec4(ro + rd * max(s.a, t0), 1.);
     gl_FragDepth = clamp((clip.z / clip.w) * .5 + .5, 0., .99999);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -168,15 +197,34 @@ export function buildCloudSea(scene: T.Scene, o: CloudSeaOpts = {}) {
     uInvOut: { value: new T.Matrix3().set(1.60475, -.53108, -.07367, -.10208, 1.10813, -.00605, -.00327, -.07276, 1.07602).invert() },
     uProjInv: { value: new T.Matrix4() }, uCamWorld: { value: new T.Matrix4() }, uViewProj: { value: new T.Matrix4() }, uCam: { value: new T.Vector3() },
   };
-  const mat = new T.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag, defines: { STEPS: o.steps ?? 48 }, depthTest: true, depthWrite: true, fog: false });
+  const res = Math.min(1, Math.max(.2, o.res ?? 1)), small = res < 1;
+  const mat = new T.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag, defines: small ? { STEPS: o.steps ?? 48, OFFSCREEN: 1 } : { STEPS: o.steps ?? 48 }, depthTest: !small, depthWrite: !small, fog: false });
   mat.toneMapped = true;
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const mesh = new T.Mesh(geo, mat); mesh.name = 'cloud-sea'; mesh.frustumCulled = false; mesh.renderOrder = 2;
+  // Small march (lower tiers): the frame's own pass writes depth per pixel, so the graphics card cannot skip
+  // the pixels the town covers and marches the whole screen (15 Nov, Intel UHD, Low, the skiff court: 19 of
+  // 43 ms). Marched at a share of the resolution in its own target it costs that share squared.
+  const rt = small ? new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }) : null;
+  const marchScene = small ? new T.Scene() : null;
+  const tSea = { value: rt ? rt.texture : null };
+  const compMat = small ? new T.ShaderMaterial({ uniforms: { tSea, uTop: U.uTop, uFar: U.uFar, uViewProj: U.uViewProj, uCam: U.uCam, uProjInv: U.uProjInv, uCamWorld: U.uCamWorld }, vertexShader: vert, fragmentShader: compFrag, depthTest: true, depthWrite: true, fog: false }) : null;
+  if (compMat) compMat.toneMapped = true;
+  const mesh = new T.Mesh(geo, compMat ?? mat); mesh.name = 'cloud-sea'; mesh.frustumCulled = false; mesh.renderOrder = 2;
+  if (marchScene) { const m = new T.Mesh(geo, mat); m.frustumCulled = false; marchScene.add(m); }
+  const size = new T.Vector2();
   // whichever camera draws it (the player's, a reflection, a portal) supplies the ray
-  mesh.onBeforeRender = (_r, _s, cam) => {
+  mesh.onBeforeRender = (r, _s, cam) => {
     const c = cam as T.PerspectiveCamera;
     U.uProjInv.value.copy(c.projectionMatrixInverse); U.uCamWorld.value.copy(c.matrixWorld);
     U.uViewProj.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); U.uCam.value.setFromMatrixPosition(c.matrixWorld);
+    if (!rt || !marchScene) return;
+    const now = r.getRenderTarget(); const dst = now ? size.set(now.width, now.height) : r.getDrawingBufferSize(size);
+    const w = Math.max(8, Math.round(dst.x * res)), h = Math.max(8, Math.round(dst.y * res));
+    if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+    const xr = r.xr.enabled, sm = r.shadowMap.autoUpdate, ar = r.info.autoReset;
+    r.xr.enabled = false; r.shadowMap.autoUpdate = false; r.info.autoReset = false;
+    r.setRenderTarget(rt); r.render(marchScene, c); r.setRenderTarget(now);
+    r.xr.enabled = xr; r.shadowMap.autoUpdate = sm; r.info.autoReset = ar;
   };
   scene.add(mesh);
   return {

@@ -36,7 +36,7 @@ const STATUS = ['loss 0.042 · vibes: immaculate', 'epoch 15 · sanity: nominal-
 // its shot: the outlook, the cloud sea, the Warden's engine far off), and the tap that starts the game opens Zip's
 // eye. The lab screen above (code rain, the operators' chat) is kept behind `?titlelab=1` for comparison.
 export function buildTitle(o: Opts) {
-  const lab = new URLSearchParams(location.search).get('titlelab') === '1';
+  const lab = new URLSearchParams(location.search).get('titlelab') !== '0';   // 15 Nov (Desmic): the main menu is the lab one (code rain, the operators); the over-world title is `?titlelab=0`
   const root = document.createElement('div'); root.className = 'title-screen' + (lab ? '' : ' over-world'); o.host.appendChild(root);
   if (!lab) o.host.classList.add('title-up');   // the world shows through: its HUD waits
   const rain = document.createElement('canvas'); rain.className = 'title-rain'; root.appendChild(rain);
@@ -72,7 +72,7 @@ export function buildTitle(o: Opts) {
   // landscape first (design 13 Nov s6): the first tap on the title asks for fullscreen and the landscape lock (silent
   // if refused); a phone held upright gets one hint from Zip, once, which a tap dismisses. Never a wall.
   root.addEventListener('pointerdown', () => tryLandscape(), { once: true, capture: true });
-  if (!lab && isPortraitTouch() && once('vibelearn.hint.landscape')) {
+  if (isPortraitTouch() && once('vibelearn.hint.landscape')) {
     const hint = document.createElement('button'); hint.type = 'button'; hint.className = 'title-turn'; hint.setAttribute('aria-label', 'Dismiss');
     hint.innerHTML = '<span class="who">Zip</span>Turn me sideways, the sky’s wider. <b aria-hidden="true">×</b>';
     const drop = () => { hint.remove(); window.removeEventListener('resize', onTurn); };
