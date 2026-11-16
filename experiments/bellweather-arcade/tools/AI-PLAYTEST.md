@@ -1694,3 +1694,32 @@ No blind run yet on this build; this entry records the change and what was measu
   (unreachable; "all ten found" = 6), failing before this task too: open.
 - **Not verified:** audio by ear; the Peal's look on Loom and Chime; landscape Gate and relay
   overlays; frame rate on a real GPU; callout words with a native speaker in India.
+
+## Blind run 39: the Peal build, title to Chime Isle (16 Nov 2026; student, 19; touch, landscape 844×390; not published)
+
+140 actions, reached Chime Isle's bell vault (dial set to Cold, cast, stopped before the outcome). **8/10, would
+keep playing** ("it's beautiful, the jokes land, and the puzzles made me think a bit"). Method: one batch of ten
+neutral questions sent by the supervisor, no follow-ups. Trend: 7.5, 7, 7.5, **8**.
+
+- **Understood unprompted:** next word ("it just guesses the next word from what's in front of it, and you steer
+  it by what you give it"); context and no truth ("it'll happily follow a lie"; "It doesn't know what's true,
+  only what it's been handed"); most-read word wins ("it said Bellweather because that was the word it had read
+  most"); chance and warmth ("usually the likeliest, but not always. If you turn the warmth up, odd words get
+  more chance").
+- **Predict-then-cast works:** "Guessing first made me actually think about how it works instead of just
+  tapping. The first miss was kind of funny." Called the Gate right twice, including the Warden's slipped note
+  ("because the gate just obeys notes"); that was the moment remembered most.
+- **The Peal was not noticed.** "Boop" and "Ding" are in the play log, so it rose twice; asked which words or
+  effects appeared that were not speech or instructions, the tester listed floating words, the fan's guesses,
+  the word trail, stray sparks and the tower's bars, and nothing of the Peal or a Big Say. No Big Say word is
+  in the play log (it samples at steps, so a short one can be missed: unknown whether one fired). As built it
+  is too quiet to be the "SSS" moment asked for; audio could not reach this tester either.
+- **Friction:** stuck on a door frame near the lantern spot in the first minute; the count read "2 of 3" after
+  also taking kite and bell ("didn't really know what counted"); bounced between notice boards on Blossom Isle
+  (milder than runs 36–38: no longer the put-it-down moment); the flight "so short that I barely did anything",
+  "spotted by drones" without seeing any; camera drag "a bit fiddly".
+- **Most wanted to stop:** Chime Isle, "Cast disappeared and 'Turning it cold…' sat there for something like
+  half a minute… I thought it had frozen". The console's spin runs on wall-clock `setTimeout` (the same cause as
+  the old flow-test failures); under software rendering that is long, on a phone it may be short, but it should
+  run on the game clock and show that it is working either way.
+- **Unprompted beauty:** "Gorgeous, first of all. Pastel sky, a ringed moon, words floating around."
