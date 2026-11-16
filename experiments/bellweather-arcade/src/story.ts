@@ -47,7 +47,8 @@ import { ZIP_CLARITY } from './worlds/first-words-voice';
 import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
 import { FIRST_WORDS_MOON } from './worlds/first-words-moods';
-import { WAKE, MORNING_WORDS, MORNING_NEED, FESTIVAL, MIRA_WORDS, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD } from './worlds/first-words-opening';
+import { WAKE, MORNING_WORDS, MORNING_NEED, FESTIVAL, MIRA_WORDS, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD, ARCH_REVEAL } from './worlds/first-words-opening';
+import { crossed, revealYaw } from './kit/reveal';
 import { buildMadeThings } from './kit/made-things';
 import { SPIRE } from './worlds/first-words-spire';
 import { ECHO_SOURCES, ECHO_NEEDED, ECHO_SKIFF_RULES, ECHO_SKIFF_STATION, ECHO_REACT, type EchoContent } from './worlds/first-words-echo';
@@ -87,6 +88,13 @@ interface Opts {
   cameraClear?: (from: T.Vector3, to: T.Vector3) => number;
   /** the player asked for reduced motion: directed flourishes are skipped (the outcome is the same) */
   reduced?: () => boolean;
+  /** compile the materials of these named objects now (kit/warm.ts), before they are first shown */
+  warm?: (names: string[]) => void;
+  /** the Peal's rank kept on Zip: `n` lit bells on his scarf (zip-rig.ts); `ring`: the new ones swing */
+  zipCharms?: (n: number, ring?: boolean) => void;
+  /** ease the player's own camera toward a yaw for a moment (`secs`, closing the angle at `rate` per second); any look
+   *  input cancels it at once (kit/reveal.ts) */
+  ease?: (yaw: number, secs: number, rate: number) => void;
   /** the soundscape's music layers (kit/soundscape.ts): one joins per step of the Peal and stays */
   music?: { add: (layer: string) => boolean; clear: () => void };
 }
@@ -220,7 +228,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
     later,
   });
   for (const i of validateScript(S)) (i.level === 'error' ? console.error : console.warn)(`[story] ${i.where}: ${i.msg}`);
-  const enter = (b: Beat) => { beat = b; story.enter(b); };
+  // (task H6: the flight's and Blossom Isle's materials compile during the skiff's beat, not on the first frame of flight)
+  let warmed = false;
+  const enter = (b: Beat) => { beat = b; story.enter(b); if (!warmed && (b === 'skiff' || b === 'puzzle')) { warmed = true; later(1, () => o.warm?.(['flight', 'blossom-isle-greybox'])); } };
 
   // ── Echo & Engine (docs/GAME-REDESIGN-ECHO.md): Zip absorbs words from the world
   // and speaks through a holographic engine. `?mech=classic` keeps the old catch game.
@@ -260,13 +270,15 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const morningGoal = () => {
     if (beat !== 'meet' || !morning.enabled || morningDone) return;
     const left = morningLeft(), total = MORNING_NEED.length;
-    goal(S.labels.catchWords.replace('{n}', String(total - left.length)).replace('{total}', String(total)), morning.nearest(o.zip(), left));
+    // (run 39: "2 of 3" after also taking kite and bell, "didn't really know what counted": the goal names the words
+    // still to catch, the three the opening needs; an extra word gets a word from Zip that it is not one of them)
+    goal(S.labels.catchWords.replace('{words}', left.map(w => `“${w}”`).join(', ')).replace('{n}', String(total - left.length)).replace('{total}', String(total)), morning.nearest(o.zip(), left));
   };
   const morning = buildEcho(scene, {
     guide: g, camera: o.camera, zip: o.zip, sources: MORNING_WORDS,
     absorb: w => { const ok = miraWords.has(w) ? miraSt.act('absorb.' + w).ok : true; if (ok) wordTaken(); return ok; },
     onAbsorbed: w => {
-      wordIn(); zipGot++; story.thinkOnce('morning-first');
+      wordIn(); zipGot++; if (!MORNING_NEED.includes(w) && !morningDone && zipGot > 1) story.thinkOnce('morning-extra'); else story.thinkOnce('morning-first');
       if (!morningDone && !morningLeft().length) {
         morningDone = true; lanternTask = true; g.prompt('absorb', null); later(1.2, () => morning.calm());
         later(.8, () => story.bark('morning', zipGot > miraGot ? 'zipWins' : 'miraWins', 2.6));
@@ -1004,6 +1016,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
 
   // ── The Peal (kit/peal.ts, worlds/first-words-peal.ts): a rank for reading the engine. Right calls ring the town's
   // bells (and a peal of light-bells over Zip wherever he is); it never falls, gates nothing and is not evidence ──
+  let revealed = false, revealWas: T.Vector3 | null = null; const revealLog: number[] = [];
+  (window as unknown as { __vlReveal?: unknown }).__vlReveal = { get log() { return revealLog; }, spec: ARCH_REVEAL };
   const P = FIRST_WORDS_PEAL;
   const pealFx = buildPealBells(scene, { camera: o.camera, motes: dn >= 1 ? 48 : dn >= .8 ? 36 : 20 });
   // where it rings: over what the camera is watching (the skiff while it acts out a cast), else over Zip; sized for the
@@ -1019,13 +1033,37 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (bells && o.zip().distanceTo(BELL_FRAME) < (all ? 60 : 30) && !beat.startsWith('chime') && !beat.startsWith('loom')) bells.nudge(k, false);
     if (beat.startsWith('chime') || beat === 'to-chime') ringBells(k, all);
   };
+  // the step-up (task H0, run 39: "Ding" rose and nobody saw it): the rank's word big in the middle of the view,
+  // written in and pulsing, the step's bells swinging over it, a warm flash of the sky, and the rank kept on Zip's
+  // scarf as lit bells. Clear of prompts and bubbles (it takes a free height); Zip speaks only once it has gone.
+  const R = P.rise, flash = document.createElement('div'); flash.className = 'peal-flash'; flash.style.setProperty('--flash', R?.flash ?? '#ffcf7a'); o.host.appendChild(flash);
+  let flashT = -1, firstRise = true;
+  const UI = '.thought, .story-card, .speech, .engine-prompt, .engine-tray, .tap-prompt, .context-act, .goal-line, .toast, .satchel-bar, .holo-chip, .holo-cast, .world-label';
+  const uiRects = () => [...o.host.ownerDocument.querySelectorAll<HTMLElement>(UI)].filter(e => !e.hidden && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0').map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+  (window as unknown as { __vlRise?: unknown }).__vlRise = { get left() { return pealFx.rising; }, ui: uiRects, box: () => pealFx.riseBox() };
   const peal = createPeal(P, {
     step: (i, s, word, line, top) => {
-      const size = pealSize(); pealFx.peal(pealHead(), s.bells, k => sfx.bellAt(pealHz(k), .55 + .06 * k), .16, size);
+      const size = pealSize();
+      // the first time, he says what fed it (then each step's own line)
+      const said = firstRise && P.text.en.first ? P.text.en.first : line; firstRise = false;
+      const think = () => { if (said) g.thinkOnce('peal-' + s.id, said, 'zip', { react: true, anywhere: true }); };
+      if (R) {
+        // one event at a time: a Big Say writing across the sky has the stage first (it waits at most 4 s)
+        let waited = 0;
+        const go = () => {
+          if (skyFx.active && waited < 4) { waited += .2; later(.2, go); return; }
+          pealFx.rise(word, s.bells, { secs: R.secs * (top ? 1.5 : 1), avoid: uiRects, onRing: k => sfx.bellAt(pealHz(k), .55 + .06 * k) });
+          later(.36, () => sfx.chime()); flashT = 0; o.zipCharms?.(s.bells, true); o.zipPulse?.(.8);
+          later(pealFx.rising + .3, think);
+        };
+        go();
+      } else {
+        pealFx.peal(pealHead(), s.bells, k => sfx.bellAt(pealHz(k), .55 + .06 * k), .16, size);
+        later(s.bells * .16 + .1, () => { pealFx.word(pealHead(), word, top, size); sfx.chime(); });
+      }
       realBells(.35 + .12 * i, top);
-      later(s.bells * .16 + .1, () => { pealFx.word(pealHead(), word, top, size); sfx.chime(); });
       if (s.layer) o.music?.add(s.layer);
-      if (line) later(1.4, () => g.thinkOnce('peal-' + s.id, line, 'zip', { react: true }));
+      if (!R) later(1.4, think);
       if (top) { breath = P.top.secs; later(.9, () => { realBells(1.4, true); for (let k = 0; k < 12; k++) sfx.bellAt(pealHz(k), .5, .12 * k); }); }
     },
     soft: () => pealFx.soft(pealHead(), () => sfx.bell(P.soft.bell, P.soft.volume), pealSize()),
@@ -1033,7 +1071,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   stationActs.add(a => peal.observe(a));
   save.keep('peal', () => peal.state);
   // a saved rank comes back quietly with its checkpoint: its layers rejoin without a peal
-  const pealResume = () => { peal.restore(save.kept('peal') as PealState | null); for (let i = 0; i <= peal.step; i++) { const l = P.steps[i].layer; if (l) o.music?.add(l); } };
+  const pealResume = () => { peal.restore(save.kept('peal') as PealState | null); for (let i = 0; i <= peal.step; i++) { const l = P.steps[i].layer; if (l) o.music?.add(l); } o.zipCharms?.(peal.step >= 0 ? P.steps[peal.step].bells : 0); if (peal.step >= 0) firstRise = false; };
   pealResume();
   (window as unknown as { __vlPeal?: unknown }).__vlPeal = { get points() { return peal.points; }, get step() { return peal.step; }, get log() { return peal.log; }, get state() { return peal.state; } };
 
@@ -1106,7 +1144,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     },
     start(from?: Checkpoint) {
       const b = from ?? new URLSearchParams(location.search).get('beat');
-      if (!b) { finds.clear(); peal.restore({ points: 0, counted: [], from: {} }); o.music?.clear(); }   // a new run: the sparks are out there again, and the bells start quiet
+      if (!b) { finds.clear(); peal.restore({ points: 0, counted: [], from: {} }); o.music?.clear(); o.zipCharms?.(0); firstRise = true; }   // a new run: the sparks are out there again, and the bells start quiet
       if (b === 'gate-open') { if (mira) mira.visible = false; placeName = story.beat('isle').place ?? null; beat = 'isle'; o.enterIsland(isle.cameraBlockers); isle.restoreOpen(); setTimeout(() => o.teleport(0, 45.2, 0), 50); return; }
       if (b === 'attack') { talking = true; setTimeout(() => { o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); skiff.showLantern(); startAttack(); }, 50); return; }
       if (b === 'spark') { if (mira) mira.visible = false; skiff.showLantern(); toSpark(); return; }
@@ -1125,6 +1163,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
     },
     tick(dt: number) {
       t += dt; if (feltUntil && t > feltUntil) zipFeels(null); tickHolo(dt); peal.tick(dt); pealFx.tick(dt); skyFx.tick(hitStop.real);
+      // the earned reveal (kit/reveal.ts, worlds/first-words-opening.ts ARCH_REVEAL): the first time back through the
+      // garden arch after the attack, the camera eases toward what it frames (input cancels), and one soft chime
+      { const z = o.zip(); if (!revealed && ARCH_REVEAL.beats.includes(beat) && revealWas && crossed(ARCH_REVEAL, revealWas, z)) { revealed = true; revealLog.push(+t.toFixed(2)); if (!o.reduced?.()) o.ease?.(revealYaw(ARCH_REVEAL, z.x, z.z), ARCH_REVEAL.secs, ARCH_REVEAL.rate); later(.8, () => sfx.bell(5, .3)); } (revealWas ??= new T.Vector3()).copy(z); }
       o.zipShift?.('chest', t < chestUntil || (t >= wordFrom && t < wordUntil) || engine.active); o.zipShift?.('cage', t < cageUntil); o.zipShift?.('wings', flight.active); sparkFx.tick(dt); const z = o.zip();
       g.zipClarity = beat === 'loom-done' || beat === 'to-chime' || beat.startsWith('chime') ? ZIP_CLARITY.loom : ZIP_CLARITY.skiff;   // his voice clears as engine pieces return
       const sky = beat === 'fly' || beat === 'isle' || beat.startsWith('loom') || beat === 'to-loom' || beat === 'to-chime' || beat.startsWith('chime');
@@ -1133,7 +1174,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (sky) world.tick(z);
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
       if (ending >= 0) ending += dt; skiff.tick(dt); tickHang(dt); tickCatch(dt); flight.tick(dt); engine.tick(dt); voiceMoment.tick(dt); loomGlow.tick(dt); tickChime(dt); spire.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); spire.tick(t, dt, o.camera); if (t - spireAt > 19) { spireAt = t; spire.surge(); }
-      finds.tick(dt, z, !(g.cardOpen || catchT >= 0 || cut >= 0 || opening >= 0 || engine.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt); if (morning.enabled) morning.tick(dt); made.tick(dt); miraEngine.tick(dt); tickFestival();
+      finds.tick(dt, z, !(g.cardOpen || catchT >= 0 || cut >= 0 || opening >= 0 || engine.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt); if (morning.enabled) morning.tick(dt); made.tick(dt); miraEngine.tick(dt); chime.tick(dt); tickFestival();
       streams += (streamsTo - streams) * Math.min(1, dt * (streamsTo > streams ? 1.2 : .4));
       if (beat === 'fly') { shown = '#'; return; }
       // Zip's commentary: suspicious townsfolk, and a nudge when the player idles
@@ -1146,7 +1187,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
         else if (f !== firstNpc && t - npcAt > 12) story.thinkOnce('npc2');
         break;
       }
-      dimK += (dimTo - dimK) * Math.min(1, dt * 1.5); breath = Math.max(0, breath - dt); o.dim(dimK - P.top.brighten * Math.sin(Math.PI * Math.min(1, breath / P.top.secs)));
+      dimK += (dimTo - dimK) * Math.min(1, dt * 1.5); breath = Math.max(0, breath - dt);
+      // the step-up's warm flash: the sky (the top of the view) warms and the light lifts, for under a second
+      let fl = 0; if (flashT >= 0 && R) { flashT += dt; const a = flashT / R.flashSecs; fl = a >= 1 ? 0 : a < .15 ? a / .15 : (1 - (a - .15) / .85) ** 2; if (a >= 1) flashT = -1; flash.style.opacity = (fl * R.flashK).toFixed(3); }
+      o.dim(dimK - P.top.brighten * Math.sin(Math.PI * Math.min(1, breath / P.top.secs)) - (R?.brighten ?? 0) * fl);
       if (spark.visible) { spark.rotation.y += dt * 3; sparkHalo.scale.setScalar(1 + .25 * Math.sin(t * 5)); }
       // a column of light over the spark while it's loose, so it can be found from across the garden
       g.label('bell-garden', beat === 'spark' && !g.cardOpen && Math.hypot(z.x - SPARK_AT.x, z.z - SPARK_AT.z) < 22 && Math.hypot(z.x - SPARK_AT.x, z.z - SPARK_AT.z) > 3 ? story.label('bellGarden') : null, tmpLabel.set(SPARK_AT.x, 2.4, SPARK_AT.z));

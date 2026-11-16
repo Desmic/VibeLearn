@@ -3,6 +3,7 @@ import { GameRulesEngine } from '../kit/game-rules';
 import type { StationSpec } from '../kit/station';
 import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, type LadderSpec } from '../kit/ladder';
 import type { EchoContent, WordSource } from './first-words-echo';
+import type { RevealSpec } from '../kit/reveal';
 
 // The first five minutes (design 13 Nov, FEEL-AND-OPENING-DESIGN section 2), as data. The code that plays it is
 // story.ts (beats), echo.ts (words on the wind), engine-holo.ts (the ring), kit/ladder.ts (the engine) and
@@ -141,4 +142,14 @@ export const MIRA_CONTENT_CHECK = () => {
   if (L.reach[1]?.after !== eng.cast(L.reach[0].obvious ?? MIRA_WORDS).outcome) issues.push('the obvious first try must be the cast that brings "Blossom" into reach');
   for (const w of MORNING_NEED) if (!L.reach[0].words.includes(w)) issues.push(`the morning word "${w}" cannot be loaded`);
   return issues;
+};
+
+/** the earned reveal (task H1): the garden arch (the conservatory's portal). The way out of the garden runs away from
+ *  the world's depths (the outlook faces the open sea; Blossom Isle, the route and the Warden's engine lie the other
+ *  way), so the reveal is on the first way back through it: after the attack, chasing the spark into the garden, the
+ *  arch frames the engine where Mira was just taken, Blossom Isle (the next stop) and the ringed moon over them. The
+ *  engine and the moon are placed for it (first-words-spire.ts, first-words-moods.ts) */
+export const ARCH_REVEAL: RevealSpec = {
+  id: 'garden-arch', at: [1.1, -4.4], dir: [0, 1], halfWidth: 2.6, beats: ['spark'],
+  look: [-9.5, 60], secs: 2.2, rate: 1.1,
 };

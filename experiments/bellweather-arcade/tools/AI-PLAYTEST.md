@@ -1723,3 +1723,38 @@ neutral questions sent by the supervisor, no follow-ups. Trend: 7.5, 7, 7.5, **8
   the old flow-test failures); under software rendering that is long, on a phone it may be short, but it should
   run on the game clock and show that it is working either way.
 - **Unprompted beauty:** "Gorgeous, first of all. Pastel sky, a ringed moon, words floating around."
+
+## Task H: a Peal nobody can miss, run-39 fixes, and beauty from the ground (16 Nov 2026; Opus worker, reviewed by the supervisor)
+
+No blind run yet on this build. Frame rate cannot be measured in software GL; counts are from `renderer.info`.
+
+- **The Peal's step-up** (after run 39 missed it): the rank word is large and screen-locked for about 2 s with a
+  pen stroke-in and a pulse, the step's bells swing over it, the sky flashes warm, and the rank stays on Zip as
+  lit bells down his scarf (at play distance they read as glowing studs: open). It moves clear of prompts and
+  bubbles (0 overlaps at 844×390 and 393×760) and waits for a Big Say. First rise, Zip: "You called what I'd say
+  before I said it. The bells keep score of that, apparently. Nosy bells." Run 39's log does show the runaway
+  line at step 22, so a Big Say fired there; triggers unchanged.
+- **Chime console** runs on the game clock and shows the dial turning, "Cast k of 5…" and five pips.
+- **Door frame near the lantern** (run 39): the portal's left jamb caught Zip by 6 cm. A corner assist in
+  `slideStep` side-steps up to 0.4 m: inward stops 21/27 → 8/27 (the 8 aim at the jamb's middle), outward 18 → 13.
+- **"2 of 3"**: the goal names the words still to catch; an extra word gets a line from Zip.
+- **The reveal** is the walk back through the arch after the attack (the way out faces open sea; Blossom Isle is
+  gameplay-fixed behind). Engine and ringed moon moved into the arch's frame; a gentle camera ease that a drag
+  cancels (it only gets from −40° to −24° of a −9° target: open). Supervisor's look: the moon now sits in the
+  arch and reads; the engine is pale in morning haze; not yet awe.
+- **Courts:** balustrades replace the outlook's south wall and east end (`kit/balustrade.ts`; 0 of 42 walks
+  cross). Cloud sea in frame along the path 2.2% → 2.4%: buildings and framing hide the sea, not the wall. Open.
+- **Horizon:** cloud banks and towers lit by each mood (`kit/horizon-clouds.ts`, `?banks=0`), horizon capped below
+  white. Supervisor's look: they give the horizon shape; the towers repeat visibly.
+- **Conservatory:** lit rooms behind the courtyard glazing (`kit/window-interior.ts`) and bell banners
+  (`kit/banners.ts`, data in `worlds/bellweather-dress.ts`). Supervisor's look: the banners are good; the rooms
+  read as flat orange boards in the worker's frames (lighting tweaked after, not re-shot): open.
+- **Low tier flight:** soft-edged drone beams, a lit drone; large white wedges at upper left remain, unidentified.
+- **Flight entry:** materials warmed during the skiff beat; programs compiled on the flight's first frames
+  Low 2 → 0, High 15 → 9. Real-GPU timing not verified.
+- **Test hook fix:** `__arcade.simulate()` now ticks the sky and dream air (frames taken through it showed the
+  starting mood before).
+- **Checks:** tsc, both builds, `npm run check` 0; flow `chime` 22/22; `title,meet,spark,skiff,flight` 70/70.
+  Not run: the full flow, `wayprobe --input touch`. Not checked: Mira's moon shot after the moon moved; the
+  title shot beyond "engine in frame"; anything on a real GPU; audio.
+- **Counts (High):** arch view 925k → 945k triangles, 764 → 777 calls, 216 → 237 programs.

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { buildHorizonClouds, type HorizonCloudOpts } from './horizon-clouds';
 
 // Time of day as data. A mood is a full lighting state: sky gradient, sun (its
 // direction, colour, glow in the sky), hemisphere fill, haze, exposure, how the
@@ -50,6 +51,8 @@ export interface SkyMoodOpts {
   /** distance from the light target to the light (keeps the shadow frustum) */
   sunDistance?: number;
   moon?: MoonOpts;
+  /** cloud banks and towers on the horizon, lit by the mood (kit/horizon-clouds.ts); scaled by tier, never dropped */
+  horizonClouds?: HorizonCloudOpts;
 }
 
 const C = (s: string) => new T.Color(s);
@@ -77,6 +80,8 @@ const skyFrag = /* glsl */`
     float s = max(dot(d, normalize(uSunDir)), 0.);
     // a broad warm wash along the horizon on the sun's side, a softer halo, a bright core
     col += uGlow * uGlowK * (pow(s, 3.) * .35 * exp(-abs(h) * 5.) + pow(s, 24.) * .55);
+    // (task H3: the band where sky meets sea burned out to pale yellow; it keeps its hue and stays under white)
+    { float lum = dot(col, vec3(.2126, .7152, .0722)), cap = mix(.8, .9, smoothstep(.0, .25, abs(h))); col *= min(1., cap / max(lum, 1e-3)); }
     vec3 core = uGlow * uGlowK * pow(s, 900.) * 2.2;   // the sun's disc: kept apart so it alone stays brighter than white
     if (uStars > 0.) {
       vec2 g = vec2(atan(d.z, d.x) * 120., asin(clamp(h, -1., 1.)) * 120.);
@@ -152,6 +157,7 @@ export function buildSkyMood(o: SkyMoodOpts) {
   const sky = new T.Mesh(new T.SphereGeometry(500, 32, 16), new T.ShaderMaterial({ uniforms: U, vertexShader: skyVert, fragmentShader: skyFrag, side: T.BackSide, depthWrite: false, depthTest: true, fog: false }));
   sky.name = 'sky-mood'; sky.frustumCulled = false; sky.renderOrder = -10;
   o.scene.add(sky); o.scene.background = null;
+  const banks = o.horizonClouds ? buildHorizonClouds(o.scene, o.horizonClouds, { uUnTone: U.uUnTone, uExposure: U.uExposure, uInvIn: U.uInvIn, uInvOut: U.uInvOut }) : null;
   const baseTint = (o.tint ?? []).map(m => ((m as T.MeshBasicMaterial).color ?? C('#fff')).clone());
 
   // lamp halos: one Points draw for every lamp in the world
@@ -197,7 +203,7 @@ export function buildSkyMood(o: SkyMoodOpts) {
   };
   let lastSunKey = '';
   return {
-    sky, state: cur,
+    sky, state: cur, banks,
     /** move the sun's shadow frustum to a new centre; true when the shadow map needs a redraw */
     centre(p: T.Vector3) { o.sun.target.position.set(p.x, 0, p.z); o.sun.target.updateMatrixWorld(); },
     setLamps,
@@ -207,7 +213,7 @@ export function buildSkyMood(o: SkyMoodOpts) {
     force(name: string | null, k = 1) { forced = name && moods[name] ? { name, k } : null; },
     tick(t: number, at: T.Vector3, camera: T.Camera) {
       U.uTime.value = t; sky.position.copy(camera.position);
-      blend(at); apply();
+      blend(at); apply(); banks?.tick(camera, cur);
       // the shadow map is static; it needs a redraw when the sun turns noticeably
       const key = cur.sunDir.toArray().map(n => n.toFixed(2)).join(',');
       const turned = key !== lastSunKey; lastSunKey = key; tmpV.copy(cur.sunDir);

@@ -64,7 +64,7 @@ await segment('title', async () => {
 await segment('meet', async () => {
   if ((await beat()) !== 'meet') { await page.evaluate(() => localStorage.clear()); await open('&title=0'); }
   await shot('wake'); await h.skipOpening();
-  check('goal: catch the morning\'s words', /morning's words \(0 of 3\)/.test(await goal() ?? ''), await goal());
+  check('goal: catch the morning\'s words, naming the three that count', /“lantern”, “the”, “shield” \(0 of 3\)/.test(await goal() ?? ''), await goal());
   // run 26: a fader's opacity went NaN in the cold open and that banner never faded again
   { const bad = await page.evaluate(() => (window.__vlDebug.faders ?? []).filter(f => !Number.isFinite(f.o)).map(f => f.root.name || f.root.type)); check('every fader can still fade after the wake (no NaN opacity)', !bad.length, bad.join(', ') || 'all finite'); }
   check('no card at the bottom in the opening', !(await page.locator('.story-card:not([hidden])').count()));
@@ -397,7 +397,8 @@ await segment('chime', async () => {
   await card('help'); await card('Let me ask');
   const C = t => page.locator('.chime-console button', { hasText: t });
   // the console's spin runs on real timers (slow under a software renderer): wait until its next button is up, not a fixed time
-  const settle = async (ms = 4500) => { await page.waitForTimeout(Math.min(ms, 1500)); for (let k = 0; k < 60 && !(await page.locator('.chime-console .story-choices button:not([disabled])').count()); k++) await page.waitForTimeout(500); await page.waitForTimeout(400); };
+  // (the console runs on the game clock since task H: under software GL a spin can take a minute of wall time)
+  const settle = async (ms = 4500) => { await page.waitForTimeout(Math.min(ms, 1500)); for (let k = 0; k < 240 && !(await page.locator('.chime-console .story-choices button:not([disabled])').count()); k++) await page.waitForTimeout(500); await page.waitForTimeout(400); };
   check('the chime console opens with the guess fan', await page.locator('.chime-console .chime-guess').count() === 5, String(await page.locator('.chime-console .chime-guess').count()));
   await press(C('Cast')); await settle(); const w1 = await page.locator('.chime-ring .made').textContent();
   await press(C('Cast again')); await settle(); const w2 = await page.locator('.chime-ring .made').textContent();

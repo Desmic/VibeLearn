@@ -40,16 +40,20 @@ export function buildChime(o: Opts) {
   const show = (html: string) => { el.innerHTML = html; el.hidden = false; active = true; o.host.classList.add('puzzle-mode'); };
   const close = () => { el.hidden = true; active = false; o.host.classList.remove('puzzle-mode'); el.onclick = null; };
   const say = (html: string) => { const r = el.querySelector('.relay-read.chime-say'); if (r) r.innerHTML = html; };
+  // timers on the game's clock (run 39: on wall-clock timers under a slow frame the spin sat for half a minute)
+  const timers: { at: number; fn: () => void }[] = []; let clock = 0;
+  const wait = (ms: number, fn: () => void) => { timers.push({ at: clock + ms / 1000, fn }); };
 
   // the spin: a light runs down the fan a few times, slowing, and stops on `word`
-  const spin = (word: string, done: () => void, quick = false) => {
+  // (`flash`: one quick run straight down to the word: the cold run's five casts, so five land in about two seconds)
+  const spin = (word: string, done: () => void, quick: boolean | 'flash' = false) => {
     const rows = [...el.querySelectorAll<HTMLElement>('.chime-guess')], target = rows.findIndex(r => r.dataset.word === word);
     rows.forEach(r => r.classList.remove('landed'));
-    const steps = (quick ? 1 : 2) * rows.length + target; let i = 0;
+    const steps = (quick === 'flash' ? 0 : quick ? 1 : 2) * rows.length + target; let i = 0;
     const tick = () => {
       rows.forEach((r, k) => r.classList.toggle('lit', k === i % rows.length)); sfx.tick();
-      if (i >= steps) { rows[target].classList.add('landed'); sfx.bell(Math.max(0, 4 - target), .7); o.onWorld?.('cast', word); setTimeout(done, quick ? 260 : 520); return; }
-      i++; setTimeout(tick, (quick ? 28 : 45) + Math.pow(i / steps, 3) * (quick ? 90 : 260));
+      if (i >= steps) { rows[target].classList.add('landed'); sfx.bell(Math.max(0, 4 - target), .7); o.onWorld?.('cast', word); wait(quick ? 260 : 520, done); return; }
+      i++; wait((quick ? 28 : 45) + Math.pow(i / steps, 3) * (quick ? 90 : 260), tick);
     };
     tick();
   };
@@ -101,12 +105,19 @@ export function buildChime(o: Opts) {
       const r = st.act(b.dataset.p); if (!r.ok) return; busy = true;
       const right = r.judged[0]?.correct, first = r.judged[0]?.first, top = c.tower.guesses[0].word;
       // the dial turns cold and the fan sharpens; five casts, all the brightest
-      show(`${head('COLD')}${ring(c.tower)}${fan(c.tower, 'warm')}<p class="relay-read chime-say">Turning it cold…</p><div class="story-choices"></div>`);
-      setTimeout(() => {
+      // and it shows that it is working: the dial turns from warm to cold before your eyes, the bars glide, then each
+      // of the five casts counts up as it lands
+      const plain = (x: Warmth) => dial(x).replace(/ data-action="[^"]*"/g, '').replace(/<button /g, '<button disabled ');
+      show(`${head('COLD')}${ring(c.tower)}${fan(c.tower, 'warm')}${plain('warm')}<p class="relay-read chime-say">Turning it cold…</p><div class="chime-tally">${'<i></i>'.repeat(5)}</div><div class="story-choices"></div>`);
+      wait(450, () => { el.querySelector('.chime-dial')!.outerHTML = plain('cold'); sfx.tap(); });
+      wait(800, () => {
         reshape(c.tower, 'cold'); sfx.hum(.6);
-        let k = 0; const again = () => { if (k++ >= 5) { finish(); return; } spin(top, again, true); };
-        setTimeout(again, 700);
-      }, 900);
+        let k = 0; const again = () => {
+          if (k > 0) { el.querySelector(`.chime-tally i:nth-child(${k})`)?.classList.add('on'); const gap = el.querySelector('.chime-ring .empty'); if (gap) { gap.textContent = top; gap.classList.add('made'); } }
+          if (k++ >= 5) { finish(); return; } say(`Cold. Cast <b>${k}</b> of 5…`); spin(top, again, 'flash');
+        };
+        wait(300, again);
+      });
       const finish = () => {
         busy = false;
         say(`${right ? (first ? 'Right!' : 'Right this time.') : 'Not quite.'} Cold, the fan sharpens until only <b>“${top}”</b> is lit: <b>five times out of five</b>.`);
@@ -157,6 +168,8 @@ export function buildChime(o: Opts) {
   return {
     get active() { return active; },
     get view() { return view; },
+    /** the game's clock (its spins and pauses run on it) */
+    tick(dt: number) { clock += dt; for (let i = 0; i < timers.length; i++) if (timers[i].at <= clock) { const f = timers[i].fn; timers.splice(i--, 1); f(); } },
     /** open at whatever step the rules are on */
     open() {
       const p = st.state.phase;

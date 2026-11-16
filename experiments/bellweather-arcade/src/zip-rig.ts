@@ -5,6 +5,7 @@ import { buildNaniteSwarm } from './kit/nanite-swarm';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { poseBase } from './kit/pose-hold';
+import { buildCharms } from './kit/peal-bells';
 
 // Zip, rigged. A reusable pattern for every generated character:
 //   1. a small humanoid skeleton with canonical bone names (retarget-friendly),
@@ -55,6 +56,8 @@ export interface ZipRig {
   pulse(k?: number): void;
   /** how far each form has grown (0 … 1), for tests */
   readonly forms: Record<ZipForm, number>;
+  /** the rank of the Peal, kept on him: `n` small lit bells sewn down his scarf; `ring`: the new ones swing */
+  charms(n: number, ring?: boolean): void;
   /** the motes' size stays in metres: the drawing height and fov */
   view(heightPx: number, fovDeg: number): void;
   useClips(clips: T.AnimationClip[]): void;
@@ -74,6 +77,10 @@ export function buildZipRig(): ZipRig {
   root.updateMatrixWorld(true);
   const skeleton = new T.Skeleton(ORDER.map(n => bones[n]));
   const index = (n: BoneName) => ORDER.indexOf(n);
+  // the Peal's rank on his scarf (task H0): bells sewn down its middle, a little proud of the cloth, top to tail
+  const charmAt = (b: BoneName, x: number, y: number, z: number) => { const [jx, jy, jz] = JOINTS[b]; return { parent: bones[b], at: new T.Vector3(x - jx, y - jy, z - jz) }; };
+  const charms = buildCharms([charmAt('Scarf1', -.17, 1.22, .175), charmAt('Scarf2', -.22, 1.11, .25), charmAt('Scarf2', -.26, 1.0, .305), charmAt('Scarf2', -.29, .91, .32),
+    charmAt('Scarf3', -.33, .82, .325), charmAt('Scarf3', -.38, .74, .32), charmAt('Scarf3', -.43, .665, .31), charmAt('Scarf3', -.46, .61, .29)], .22);
 
   // ---------------------------------------------------------------- materials (Zip's palette)
   // 2 Nov redesign (Desmic: Zip "doesn't look like the pinnacle of technology"): a machine from far
@@ -392,6 +399,7 @@ export function buildZipRig(): ZipRig {
   function update(dt: number, speed: number, reduced: boolean) {
     base.restore();
     t += dt;
+    charms.tick(dt, reduced ? 0 : Math.min(1, speed * .15) * Math.sin(t * 9), forms.signal.k > .5);
     smoothSpeed += (speed - smoothSpeed) * Math.min(1, dt * 8);
     // locomotion blend: idle -> walk (<=1.6 m/s) -> jog (3.15 m/s)
     const s = reduced ? 0 : smoothSpeed;
@@ -468,6 +476,7 @@ export function buildZipRig(): ZipRig {
     /** what he feels, until told otherwise (kit/face-rig.ts names; null: his usual face) */
     feel: (n: string | null) => { feltZip = n; },
     shift, pulse, view: (h: number, f: number) => swarm.view(h, f),
+    charms: (n: number, ring = false) => charms.set(n, ring),
     get forms() { return { chest: forms.chest.k, cage: forms.cage.k, wings: forms.wings.k, signal: forms.signal.k }; },
     useClips(list) {
       // Library clips replace procedural ones with the same name.

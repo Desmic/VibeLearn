@@ -47,6 +47,8 @@ export interface PealText {
   words: Record<string, string>;
   /** the hero's one thought on reaching each step (optional per step) */
   lines: Record<string, string>;
+  /** the hero's line the first time it rises (in place of that step's line): what fed it */
+  first?: string;
 }
 export interface PealSpec {
   schema: 'vibelearn.peal.v1';
@@ -56,6 +58,9 @@ export interface PealSpec {
   soft: { bell: number; volume: number };
   /** the top step: every bell in view answers, and the sky brightens for a breath */
   top: { brighten: number; secs: number };
+  /** the step-up, as an event (task H0): the word big in the view for `secs` (half as long again at the top), and a
+   *  warm flash of the sky (`flash` colour, `flashK` strength, `flashSecs`) with the light lifted by `brighten` */
+  rise?: { secs: number; flash: string; flashK: number; flashSecs: number; brighten: number };
   /** locale → words and lines (callouts are ours, kept in one table so they can be swapped or localised) */
   text: Record<string, PealText>;
 }

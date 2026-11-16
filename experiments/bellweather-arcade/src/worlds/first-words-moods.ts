@@ -14,7 +14,8 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
     hemiSky: '#c9d6ff', hemiGround: '#7a6aa0', hemiIntensity: .2,
     fog: '#a6bdea', fogDensity: .0046, exposure: .9,
     clouds: '#ffffff', stars: 0, lamps: 0, farGlow: 1, farHaze: .3,
-    moon: .38, aurora: 0, air: '#fff3dc', fireflies: 0, streams: .35,
+    // (task H1: .38 read as nothing against the morning blue; the reveal needs the moon visible by day, still pale)
+    moon: .7, aurora: 0, air: '#fff3dc', fireflies: 0, streams: .35,
     shade: '#8fa6ea', shadeK: .45, rim: '#ffe0a8', rimK: 2.4, inscatter: '#fff0c8', inscatterK: .7, hue: .8,
   },
   afternoon: {
@@ -24,7 +25,7 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
     hemiSky: '#d4cdf6', hemiGround: '#8a6c86', hemiIntensity: .21,
     fog: '#e6b48e', fogDensity: .0048, exposure: .9,
     clouds: '#fff0dd', stars: 0, lamps: .15, farGlow: 1.25, farHaze: .28,
-    moon: .5, aurora: 0, air: '#ffe2b0', fireflies: .1, streams: .5,
+    moon: .75, aurora: 0, air: '#ffe2b0', fireflies: .1, streams: .5,
     shade: '#9a9ae6', shadeK: .45, rim: '#ffb46e', rimK: 2.8, inscatter: '#ffc480', inscatterK: .85, hue: .85,
   },
   dusk: {
@@ -41,9 +42,11 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
 };
 
 // Where each mood holds (island centres from the island specs; r: how far it holds fully).
-// The dream's moon: high over the isles on the far side from the Warden's engine, ringed, in
-// the sky all day (pale by day, bright at dusk).
-export const FIRST_WORDS_MOON = { dir: [.22, .34, -.91] as [number, number, number], size: .09, color: '#fff1df', ring: true, tilt: .38 };
+// The dream's moon: ringed, in the sky all day (pale by day, bright at dusk). Task H1: it hangs over the way the isles
+// go, a little right of the Warden's engine, so the garden arch frames both (it was on the far side from the engine,
+// over the open sea, where the main path never looks): low beside the engine's waist as the arch frames it (6° off the
+// arch's axis, 15° up), in the window of sky between the blossom tree and the conservatory (high frames put it in the tree).
+export const FIRST_WORDS_MOON = { dir: [-.101, .259, .961] as [number, number, number], size: .09, color: '#fff1df', ring: true, tilt: .38 };
 
 export const FIRST_WORDS_MOOD_ANCHORS: MoodAnchor[] = [
   { at: [0, 0], mood: 'morning', r: 30 },       // the garden

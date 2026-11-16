@@ -265,18 +265,19 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     },
     setThinker(fn: () => T.Vector3) { thinker = fn; },
     /** `react`: a direct reaction to what the player just did, shown at once: it goes ahead of the queue, puts back a
-     *  thought that is showing, and is not held by the one-button offer (it rides higher, clear of the button) */
-    think(text: string | string[], who: 'zip' | 'warden' = 'zip', opts: { react?: boolean } = {}) {
-      const engine = host.matches('.engine-mode'), add = (Array.isArray(text) ? text : [text]).map(x => ({ text: x, who, at: thoughtClock, engine, react: !!opts.react }));
+     *  thought that is showing, and is not held by the one-button offer (it rides higher, clear of the button).
+     *  `anywhere`: it may show inside the engine too, and goes first (it is about the player, not the scene: the Peal) */
+    think(text: string | string[], who: 'zip' | 'warden' = 'zip', opts: { react?: boolean; anywhere?: boolean } = {}) {
+      const engine = host.matches('.engine-mode') || !!opts.anywhere, add = (Array.isArray(text) ? text : [text]).map(x => ({ text: x, who, at: thoughtClock, engine, react: !!opts.react }));
       if (!opts.react) { thoughts.push(...add); return; }
-      const lead = thoughts.findIndex(x => !x.react); thoughts.splice(lead < 0 ? thoughts.length : lead, 0, ...add);
+      const lead = opts.anywhere ? 0 : thoughts.findIndex(x => !x.react); thoughts.splice(lead < 0 ? thoughts.length : lead, 0, ...add);
       if (thoughtT > 0 && !thoughtReact && thoughtShown < 1.5) { thoughts.splice(thoughts.indexOf(add[add.length - 1]) + 1, 0, { text: thought.textContent ?? '', who: thoughtWho, at: thoughtClock, engine: thoughtEngine }); thoughtT = 0; thought.hidden = true; }
       else if (thoughtT > 0 && !thoughtReact) { thoughtT = 0; thought.hidden = true; }   // read long enough: it gives way, not put back (it came back minutes later, stale)
       thoughtGap = 0;
     },
     /** a new attempt: reactions to the last one that are still queued or showing are dropped (they described another scene) */
     dropReacts() { for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].react) thoughts.splice(i, 1); if (thoughtT > 0 && thoughtReact) { thoughtT = 0; thought.hidden = true; } },
-    thinkOnce(id: string, text: string | string[], who: 'zip' | 'warden' = 'zip', opts: { react?: boolean } = {}) { if (thoughtSeen.has(id)) return false; thoughtSeen.add(id); api.think(text, who, opts); return true; },
+    thinkOnce(id: string, text: string | string[], who: 'zip' | 'warden' = 'zip', opts: { react?: boolean; anywhere?: boolean } = {}) { if (thoughtSeen.has(id)) return false; thoughtSeen.add(id); api.think(text, who, opts); return true; },
     get thinking() { return thoughtT > 0 || thoughts.length > 0; },
     /** drop queued thoughts and hide the current one (a cutscene starts); `skip` ids will never play */
     /** hold Zip's thoughts (a short directed shot): the one showing hides and waits, as under a card */

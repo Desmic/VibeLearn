@@ -1,5 +1,6 @@
 import { clearSight } from './canopy';
 import * as T from 'three';
+import { buildBalustrade } from './kit/balustrade';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tree } from './world';
@@ -109,7 +110,7 @@ export async function buildWorld(scene:T.Scene){
   const blue=new T.MeshStandardMaterial({color:'#376078',roughness:.75});
   const coral=new T.MeshStandardMaterial({color:'#c86c53',roughness:.8});
   const brass=new T.MeshStandardMaterial({color:'#ac8954',roughness:.38,metalness:.65});
-  const glass=new T.MeshPhysicalMaterial({color:'#164e59',roughness:.2,metalness:.32,clearcoat:.85});
+  const glass=new T.MeshPhysicalMaterial({color:'#164e59',roughness:.2,metalness:.32,clearcoat:.85});glass.name='Facade Glass';
   const green=new T.MeshStandardMaterial({color:'#466d58',roughness:.96,map:plantedGround()});
   const floor=new T.MeshStandardMaterial({color:'#cbbfa4',roughness:.83,map:mineralSurface(129),...sandstoneDetail()});
   for(const m of [cream,porcelain,coral,blue,navy])graphicMineral(m,m===cream?.22:.12,m===cream||m===porcelain?pigment:undefined);
@@ -162,8 +163,13 @@ export async function buildWorld(scene:T.Scene){
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(ids);g.computeVertexNormals();mesh(g,porcelain,0,0,0);
     }
   }
-  for(const x of [-8.86,8.86])box(x,.54,-1,.28,.85,22,cream,true,.06);
-  box(0,.54,-11.86,18,.85,.28,cream,true,.06);
+  // the town's edge (task H2): the outlook's wall and the skiff court's east end are a balustrade, so the cloud sea and
+  // the far isles show while walking the main path; the rest stays a wall. The blockers are the wall's, unchanged.
+  box(-8.86,.54,-1,.28,.85,22,cream,true,.06);
+  box(8.86,.54,3.25,.28,.85,13.5,cream,true,.06);blockers.push({minX:8.72,maxX:9,minZ:-12,maxZ:-3.5});
+  box(-6,.54,-11.86,6,.85,.28,cream,true,.06);blockers.push({minX:-3,maxX:9,minZ:-12,maxZ:-11.72});
+  {const open=buildBalustrade(root,[{from:[-3,-11.86],to:[8.72,-11.86]},{from:[8.86,-11.72],to:[8.86,-3.5]}],cream,{y:.115,height:.86});for(const m of open.solid)cameraSolids.push(m);
+   for(const [x,z] of [[-3,-11.86],[8.86,-11.86],[8.86,-3.5]])box(x,.6,z,.36,.98,.36,cream,true,.06);}
   box(0,.29,9.85,18,.32,.30,cream,true,.05);
 
   // A substantial asymmetric building, not separate ornamental pillars.

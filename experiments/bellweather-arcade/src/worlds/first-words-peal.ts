@@ -47,10 +47,13 @@ export const FIRST_WORDS_PEAL: PealSpec = {
   ],
   soft: { bell: 4, volume: .45 },
   top: { brighten: .45, secs: 2.4 },
+  rise: { secs: 1.5, flash: '#ffc56e', flashK: .75, flashSecs: 1.0, brighten: .25 },
   text: {
     en: {
       // the ladder of invented words (letter grades without the letters); a native speaker should vet them for India
       words: { beep: 'Beep', boop: 'Boop', ding: 'Ding', chime: 'Chime', peal: 'Peal', 'full-peal': 'Full Peal', bellweather: 'BELLWEATHER!' },
+      // Zip, the first time it rises: what fed it (so the player knows what the bells are for)
+      first: 'You called what I\'d say before I said it. The bells keep score of that, apparently. Nosy bells.',
       // Zip, once per step (then the bells speak for him)
       lines: {
         beep: 'Beep. That was me, guessing me. Weird hobby.',

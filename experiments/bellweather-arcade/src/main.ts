@@ -32,6 +32,10 @@ import { buildFootGlow } from './kit/foot-glow';
 import { DREAM_LETTERS, DREAM_STREAMS } from './worlds/first-words-dream';
 import { FALL_HAZE } from './painted-landmarks';
 import { FIRST_WORDS_MOODS, FIRST_WORDS_MOOD_ANCHORS, FIRST_WORDS_MOON } from './worlds/first-words-moods';
+import { LIT_GLAZING, LIT_ROOMS, CONSERVATORY_BANNERS } from './worlds/bellweather-dress';
+import { interiorWindows } from './kit/window-interior';
+import { buildBanners } from './kit/banners';
+import { warmUp } from './kit/warm';
 import { runBench } from './kit/bench';
 import { hitStop } from './kit/hitstop';
 const BENCH_BUILD='current';
@@ -247,7 +251,7 @@ function camClearAt(a:number){camOrigin.copy(zip.position).y+=1.5;cameraDelta.se
 function roomyYaw(a:number){const need=Math.min(zoom*.7,3);if(camClearAt(a)>=need)return a;let best=a,bestR=camClearAt(a);for(const o of [.3,-.3,.6,-.6,.9,-.9]){const r=camClearAt(a+o);if(r>=need)return a+o;if(r>bestR){bestR=r;best=a+o}}return best}
 // When a new goal appears off to the side, the camera glances toward it once (the player
 // can always take over by dragging), so "where do I go?" is answered by the view itself.
-let glanceFrom=new T.Vector3(1e9,0,0),glanceT=0,glanceYaw=0,glanceGoal='';
+let glanceFrom=new T.Vector3(1e9,0,0),glanceT=0,glanceYaw=0,glanceGoal='',glanceRate=2.2;
 // the goal arrow's turn: from where the view was to the goal, eased over POINT_SECS (pointP < 0: none running)
 let pointP=-1,pointFrom=0,pointTo=0,pointPitchFrom=0;const POINT_SECS=.75;
 // how far the camera has turned by itself, by cause, in radians (play-tests attribute turns the player didn't make)
@@ -267,7 +271,7 @@ function glanceAtGoal(dt:number){
   // only for a new goal (not a beacon that follows a moving target); counts like "(1 of 3)" don't make it new
   const gt=(guide?.goalText??'').replace(/\(.*\)/,'');if(gt!==glanceGoal&&b.distanceToSquared(glanceFrom)>4){camLog('goal',{goal:gt,was:glanceGoal,on:onScreen(b)});glanceGoal=gt;glanceFrom.copy(b);if(Math.hypot(b.x-zip.position.x,b.z-zip.position.z)>4&&!onScreen(b)){const w=facadeStudy?wayPoint(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]):[b.x,b.z],want=Math.atan2(-(w[0]-zip.position.x),-(w[1]-zip.position.z));/* a goal behind the player: no swing (run 23: a 119° turn on taking a note, "the camera spins… getting dizzy"); the arrow pulses and a tap turns */if(Math.abs(((want-yaw+Math.PI*3)%(Math.PI*2))-Math.PI)>GLANCE_MAX){guide?.nudge();camLog('nudge',{goal:gt})}else{glanceYaw=roomyYaw(want);glanceT=1.4}}}
   if(pointP>=0){if(dragging){pointP=-1;return}pointP=Math.min(1,pointP+dt/POINT_SECS);const k=pointP*pointP*(3-2*pointP),y0=yaw;yaw=pointFrom+(pointTo-pointFrom)*k;pitch=pointPitchFrom+(arrivalPitch-pointPitchFrom)*k;camTurn.glance+=Math.abs(yaw-y0);facadeMoveYaw=yaw;if(pointP>=1)pointP=-1;return}
-  if(glanceT>0){if(dragging){glanceT=0;return}glanceT-=dt;let d=((glanceYaw-yaw+Math.PI*3)%(Math.PI*2))-Math.PI;yaw+=d*Math.min(1,dt*2.2);camTurn.glance+=Math.abs(d*Math.min(1,dt*2.2));facadeMoveYaw=yaw}
+  if(glanceT>0){if(dragging){glanceT=0;return}glanceT-=dt;let d=((glanceYaw-yaw+Math.PI*3)%(Math.PI*2))-Math.PI;yaw+=d*Math.min(1,dt*glanceRate);camTurn.glance+=Math.abs(d*Math.min(1,dt*glanceRate));if(glanceT<=0)glanceRate=2.2;facadeMoveYaw=yaw}
 }
 // test hook: a fixed camera for look-dev shots (__arcade.frame)
 let camOverride:{p:T.Vector3,t:T.Vector3}|null=null;let lastCut:number|undefined;  // a directed shot's cut number: a new one snaps the camera (a film cut)
@@ -381,7 +385,7 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
 // a railing"). Try the push turned a little either way, keeping only the part along the edge (a
 // glancing push slides almost at full speed, a head-on push stops); the side that worked last is
 // tried first, so the slide doesn't jitter. Axis steps are the last resort, as before.
-let slideSide=1;const SLIDE=[.3,.6,.9,1.2,1.45];
+let slideSide=1;const SLIDE=[.3,.6,.9,1.2,1.45],CORNER=[.1,.2,.3,.4];
 // After a tap on the goal arrow, a push that is mostly forward follows the way round to the goal for a
 // while, the camera coming round behind it, so "forward" keeps meaning "toward the goal" (run 26: the
 // arrow faced the first corner of the way, 2.5 m off; the player held forward 3 s, walked 10 m past
@@ -409,6 +413,9 @@ function steerAssist(rx:number,rz:number,dx:number,dz:number,dt:number):[number,
   return [nx/l,nz/l];
 }
 function slideStep(dx:number,dz:number,step:number,q:T.Vector3=zip.position){const p=new T.Vector3();for(const a of SLIDE)for(const sgn of [slideSide,-slideSide]){const r=a*sgn,c=Math.cos(r),s=Math.sin(r),k=step*c;p.copy(q);p.x+=(dx*c-dz*s)*k;p.z+=(dx*s+dz*c)*k;if(walkable(p)){q.copy(p);slideSide=sgn;return}}
+  // a corner just in the way (run 39: stuck on a door jamb, walking straight at its edge): if a side-step shorter than
+  // Zip is wide clears the way ahead, take it, to the nearer clear side; the push then carries on past the corner
+  for(const off of CORNER)for(const sgn of [slideSide,-slideSide]){const sx=-dz*sgn,sz=dx*sgn;p.copy(q);p.x+=sx*off+dx*.3;p.z+=sz*off+dz*.3;if(!walkable(p))continue;p.copy(q);p.x+=sx*Math.min(step,off);p.z+=sz*Math.min(step,off);if(walkable(p)){q.copy(p);slideSide=sgn;return}}
   p.copy(q);p.x+=dx*step;if(walkable(p)){q.copy(p);return}p.copy(q);p.z+=dz*step;if(walkable(p))q.copy(p)}
 /** where a push of `seconds` from (x,z) in direction (dx,dz) ends, by the same steps and slides as
  *  walking (for the pocket probe: places a push gets stuck in) */
@@ -425,7 +432,7 @@ if(paintedStudy){
 const paintedParams=new URLSearchParams(location.search);
 // Time of day (kit/sky-mood): the sky, sun, haze and lamps follow where the camera is; one day
 // across the isles. ?mood=0 keeps the old fixed painted sky; ?mood=dusk (etc.) holds one mood.
-const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:FIRST_WORDS_MOODS,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,sun,hemi:ambient,renderer,scene,
+const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:FIRST_WORDS_MOODS,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,horizonClouds:paintedParams.get('banks')==='0'?undefined:{cards:{low:14,medium:22,high:30}[gfx.tier],rings:gfx.tier==='low'?1:2},sun,hemi:ambient,renderer,scene,
   tint:(()=>{const out:T.Material[]=[];for(const n of ['painted-backdrop','painted-landmarks'])scene.getObjectByName(n)?.traverse(o=>{const m=(o as T.Mesh).material as T.MeshBasicMaterial|undefined;if(m&&!Array.isArray(m)&&m.type==='MeshBasicMaterial'&&!out.includes(m))out.push(m)});return out})()}):null;
 if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood')!])skyMood.force(paintedParams.get('mood'));
 (window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;
@@ -434,6 +441,9 @@ const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudS
 // mist where falls meet the clouds (kit/water), with a rainbow when the sun is behind you
 const mist=cloudSea&&paintedParams.get('water')!=='0'?buildMist(scene):null;
 if(cloudSea){scene.getObjectByName('painted-backdrop')?.traverse(o=>{if((o as T.Mesh).isMesh)o.visible=false});const puff=cloudPuffMaterial(cloudSea);scene.traverse(o=>{if(o.name==='cloud-masses')(o as T.Mesh).material=puff;if(o.name==='cloud-sea-banks')o.visible=false})}
+// the conservatory dressed (task H4, worlds/bellweather-dress.ts): lit rooms behind its glazing, banners in the wind
+const litRooms:{uIGlow:{value:number}}[]=[];{const seen=new Set<T.Material>();scene.traverse(o=>{const ms=(o as T.Mesh).material;if(!ms)return;for(const m of Array.isArray(ms)?ms:[ms])if(!seen.has(m)&&LIT_GLAZING.some(n=>m.name.startsWith(n))){seen.add(m);litRooms.push(interiorWindows(m,LIT_ROOMS))}})}
+if(facadeStudy&&paintedParams.get('banners')!=='0')buildBanners(scene,CONSERVATORY_BANNERS);
 let moodShadowAt=0,moodBeat='',dimK=0;const shadowCentre=new T.Vector3(Infinity,0,Infinity);
 // The dream layer (kit/dream-air, light-streams, foot-glow): the air full of pollen, petals and
 // letters, rivers of letters into the Warden's engine by dusk, light from Zip's steps. ?dream=0 off.
@@ -466,7 +476,7 @@ function tickMood(){
   post?.aimShafts?.(skyMood.state.sunDir,skyMood.state.sunColor,.28);
   // with the cloud sea giving the distance its air, the haze over the isles can be thinner: far isles keep their colour
   if(cloudSea&&scene.fog)(scene.fog as T.FogExp2).density*=.5;
-  if(dimK!==0){sun.intensity*=1-.6*dimK;ambient.intensity*=1-.35*dimK}/* below 0: brighter (the Peal's top, a breath) */
+  if(dimK!==0){sun.intensity*=1-.6*dimK;ambient.intensity*=1-.35*dimK}for(const r of litRooms)r.uIGlow.value=.85+1.1*skyMood.state.lamps;/* below 0: brighter (the Peal's top, a breath) */
   {const b=story?.beat??'';if(b!==moodBeat){moodBeat=b;skyMood.setLamps(lampMarks())}}
   if(post)post.bloom.strength=.26+.16*Math.min(1,skyMood.state.stars+skyMood.state.lamps*.4);
   // (with the glow pass on, the engine's own additive light blooms on top: it needs less of its own)
@@ -538,7 +548,7 @@ const labId=paintedParams.get('lab');   // a test area off the story path (lab=u
 const story=guide&&!labId?buildStory(scene,{guide,camera,person:(seed,look)=>libraryClips.length?buildTownsperson(seed,libraryClips,bodyKit,look):null,cameraClear:(a,b)=>{const d=b.clone().sub(a),h=firstCameraHit(a,d,.15);return h?h.distance:d.length()},host:appHost,zip:()=>zip.position,aspect:()=>camera.aspect,
   addBox:facade.addSolidBox,removeBox:facade.removeSolidBox as any,solid:facade.addSolidCircle,addWalk:facade.addWalkRegion,
   onEvent:e=>{const seen=save.learning() as {activity:string,decision:string}[];if(save.decidedBefore(e.activity,e.decision)||seen.some(x=>x.activity===e.activity&&x.decision===e.decision))e.first=false;save.logEvent(e);console.info('[learning]',JSON.stringify(e))},walkable:(x,z)=>walkable(new T.Vector3(x,0,z)),enterIsland:blockers=>{for(const o of [townRoot,scene.getObjectByName('painted-promenade'),scene.getObjectByName('painted-life'),scene.getObjectByName('speech-puzzle')])if(o)o.visible=false;townHidden=true;cameraSolids.push(...blockers);invalidateCameraGeometry();},ride:(p,y)=>{ridePos=p?(ridePos??new T.Vector3()).copy(p):null;rideYaw=y},input:()=>({x:(Number(keys.has('KeyD')||keys.has('ArrowRight')||held.has('right'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')||held.has('left')))||(stick?.vector.x??0),y:(Number(keys.has('KeyW')||keys.has('ArrowUp')||held.has('forward'))-Number(keys.has('KeyS')||keys.has('ArrowDown')||held.has('back')))||(stick?.vector.y??0)}),
-  music:scape?{add:l=>scape.addLayer(l),clear:()=>scape.clearLayers()}:undefined,moodForce:(n,k)=>skyMood?.force(n,k),zipFeel:n=>zipRig?.feel(n),zipShift:(f,on)=>zipRig?.shift(f,on),zipPulse:k=>zipRig?.pulse(k),reduced:()=>reduced,
+  music:scape?{add:l=>scape.addLayer(l),clear:()=>scape.clearLayers()}:undefined,moodForce:(n,k)=>skyMood?.force(n,k),zipFeel:n=>zipRig?.feel(n),zipShift:(f,on)=>zipRig?.shift(f,on),zipPulse:k=>zipRig?.pulse(k),zipCharms:(n,r)=>zipRig?.charms(n,r),warm:names=>{const objs=names.map(n=>scene.getObjectByName(n)).filter((x):x is T.Object3D=>!!x);if(objs.length)void warmUp(renderer,scene,camera,objs,post?(post.ao?.beautyRenderTarget??post.composer.readBuffer):null).then(r=>{(window as any).__vlWarm={...r,at:elapsed,names}}).catch(e=>console.warn('[kit] warm-up failed',e))},ease:(y,secs,rate)=>{glanceYaw=y;glanceT=secs;glanceRate=rate;camLog('reveal',{yaw:+y.toFixed(2)})},reduced:()=>reduced,
   dim:k=>{if(skyMood){dimK=k;return}sun.intensity=sunBase*(1-.6*k);ambient.intensity=ambBase*(1-.35*k)},
   density:{low:.5,medium:.8,high:1}[quality().tier],grass:paintedParams.get('grass')==='0'?0:{low:14,medium:28,high:80}[quality().tier],
   adopt:(root,blockers)=>{if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(root);if(faders)faders.push(...collectFaders(root));if(townHidden&&blockers.length){cameraSolids.push(...blockers);invalidateCameraGeometry()}renderer.compileAsync(root,camera,scene).catch(()=>{})},
@@ -734,6 +744,7 @@ Object.defineProperty(window,'__arcade',{value:{
     for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);tickTrail(dt);cameraUpdate(dt)}
     for(const k of input.keys??[])keys.delete(k);
     if(input.walkTo){walkTarget=null;walkMark.visible=false}
+    tickMood();tickDream(.05,0);   /* (task H: the sky, its moods, the cloud sea and the dream layer follow in captures too) */
     render();return {position:zip.position.toArray()};
   },
   // Deterministic capture pose for the fixed judgment views (V1-V4).

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { softBeamMaterial, withRim } from './soft-beam';
 import { glyph } from './holo';
 import { inputMode } from './input-mode';
 
@@ -122,15 +123,19 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   // (bigger, with a blinking eye and a brighter beam: run 22 was "spotted by drones" with no drone seen)
   const drones = DRONES.map(d => {
     const grp = new T.Group(); grp.position.copy(d.at); root.add(grp);
-    grp.add(new T.Mesh(new T.SphereGeometry(.95, 16, 12), new T.MeshLambertMaterial({ color: '#2a1f40', emissive: '#4a2f7a', emissiveIntensity: .6 })));
+    // (task H5: lit and rimmed, so on Low, with no glow, it reads as a round machine against the sky, not a flat ball)
+    grp.add(new T.Mesh(new T.SphereGeometry(.95, 16, 12), withRim(new T.MeshLambertMaterial({ color: '#4a3a70', emissive: '#3a2466', emissiveIntensity: .5 }), '#d9b8ff', 2.2, 1.4)));
     for (const s of [-1, 1]) { const fin = new T.Mesh(new T.BoxGeometry(.9, .08, .5), new T.MeshLambertMaterial({ color: '#3b2766', emissive: '#7b4fd6', emissiveIntensity: .4 })); fin.position.set(s * 1.1, .1, 0); fin.rotation.z = s * .3; grp.add(fin); }
     const eye = new T.Mesh(new T.SphereGeometry(.36, 12, 10), new T.MeshBasicMaterial({ color: '#e2c6ff' })); eye.position.z = .75; grp.add(eye);
-    const cone = new T.Mesh(new T.ConeGeometry(4.5, 12, 20, 1, true), new T.MeshBasicMaterial({ color: '#c89bff', transparent: true, opacity: .26, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false }));
+    // (task H5: a soft-edged beam in its own shader, brightest at the lamp: it was a hard wedge on Low)
+    const cone = new T.Mesh(new T.ConeGeometry(4.5, 12, 20, 1, true), softBeamMaterial({ color: '#c89bff', opacity: .5, length: 12 }));
     cone.geometry.translate(0, -6, 0); const pivot = new T.Group(); pivot.add(cone); grp.add(pivot);
     return { ...d, grp, pivot, eye, axis: new T.Vector3() };
   });
   // speed streaks around the craft
-  const streaks = Array.from({ length: 18 }, () => { const m = new T.Mesh(new T.BoxGeometry(.03, .03, 1.6), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5, fog: false })); root.add(m); return { m, off: new T.Vector3((Math.random() - .5) * 8, (Math.random() - .5) * 5, Math.random() * 14) }; });
+  // (task H5: soft and fading along their length: near the lens a hard white stick read as a white wedge on Low)
+  const streakMat = softBeamMaterial({ color: '#ffffff', opacity: .8, length: 1.6, axis: new T.Vector3(0, 0, 1), edge: .8 });
+  const streaks = Array.from({ length: 18 }, () => { const m = new T.Mesh(new T.BoxGeometry(.03, .03, 1.6).translate(0, 0, .8), streakMat); root.add(m); return { m, off: new T.Vector3((Math.random() - .5) * 8, (Math.random() - .5) * 5, Math.random() * 14) }; });
 
   let streak = 0, reveal: T.Vector3 | null = null;   // rings flown in a row: each rings a note higher, so a clean line plays a little tune
   let craft: T.Object3D | null = null, active = false, heading = 0, speed = 9, boost = 0, spotCool = 0, shake = 0, t = 0, next = 0, aimT = 0;
@@ -256,7 +261,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       const vl = Math.hypot(leadV.x, leadV.z) || 1, vx = leadV.x / vl, vz = leadV.z / vl;
       camPos.copy(pos).add(tmp.set(-vx * back, 0, -vz * back)).addScaledVector(right, -side * .25).setY(pos.y + 2.3);
       lane!.getPointAt(Math.min(1, u + 10 / laneL), camLook).addScaledVector(right, side * .6); camLook.y = Math.min(camLook.y, pos.y + 1) + .2;
-      streaks.forEach(s => { s.m.visible = true; s.off.z -= speed * dt * .6; if (s.off.z < -2) s.off.z += 16; s.m.position.copy(pos).addScaledVector(fwd, s.off.z).add(tmp.set(-fwd.z * s.off.x, s.off.y, fwd.x * s.off.x)); s.m.lookAt(s.m.position.clone().add(fwd)); (s.m.material as T.MeshBasicMaterial).opacity = boost > 0 ? .7 : .25; });
+      streaks.forEach(s => { s.m.visible = true; s.off.z -= speed * dt * .6; if (s.off.z < -2) s.off.z += 16; s.m.position.copy(pos).addScaledVector(fwd, s.off.z).add(tmp.set(-fwd.z * s.off.x, s.off.y, fwd.x * s.off.x)); s.m.lookAt(s.m.position.clone().add(fwd)); }); streakMat.uniforms.uOpacity.value = boost > 0 ? 1.1 : .4;
     },
   };
   (window as unknown as { __vlFlight?: typeof api }).__vlFlight = api;   // test hook (flightprobe, flowcheck)

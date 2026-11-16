@@ -98,6 +98,8 @@ const frag = /* glsl */`
   vec3 skyAt(vec3 rd) {
     vec3 d = normalize(vec3(rd.x, 0., rd.z)); float s = max(dot(d, normalize(uSunDir)), 0.);
     vec3 col = uHorizon + uGlow * uGlowK * (pow(s, 3.) * .35 + pow(s, 24.) * .55);
+    // (task H3: the same cap as the sky's horizon band, so the sea fades into it without burning out to white)
+    { float lum = dot(col, vec3(.2126, .7152, .0722)); col *= min(1., .8 / max(lum, 1e-3)); }
     return uUnTone > .5 ? untone(col) : col;
   }
   float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }

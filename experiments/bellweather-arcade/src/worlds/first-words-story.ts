@@ -86,6 +86,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'words-seen': { text: ['Words. Hanging in the air. That\'s new.', 'Could I just… tap one and pull it in?'] },
     seatbelt: { text: 'No seatbelts. Classic tutorial vehicle.' },
     'morning-first': { text: 'Ooh. Words have a taste. That one\'s crunchy.' },
+    // run 39: "it still says 2 of 3" after kite and bell: say at once that an extra word is his to keep, not one that counts
+    'morning-extra': { text: 'Pretty word. Not one of the three, though. I\'m keeping it anyway.', react: true },
     'echo-first': { text: 'The skiff runs on spoken words. Let\'s collect some.' },
     // a reaction to the word just taken, so it shows at once (run 35: it waited ~6 steps behind the next offer)
     'echo-decoy': { text: '“Sink.” Probably not one for the skiff. Probably.', react: true },
@@ -137,7 +139,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     lantern: 'Lantern hung ✓',
   },
   labels: {
-    catchWords: 'Catch the morning\'s words ({n} of {total})', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish her sentence', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', sayLantern: 'Say “lantern”', lanternGoal: 'Hang the lantern on the skiff', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
+    catchWords: 'Catch {words} ({n} of {total})', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish her sentence', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', sayLantern: 'Say “lantern”', lanternGoal: 'Hang the lantern on the skiff', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
   },
   stars: {
     flight: {

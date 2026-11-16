@@ -444,3 +444,10 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .speech.bark{animation-name:vl-bark}@keyframes vl-bark{from{scale:.8}}
 /* the satchel folds to a chip when its notes are not what the step is about (task G3) */
 .satchel-bar.mini{padding:4px 8px;gap:0;opacity:.85;pointer-events:auto;cursor:pointer}.satchel-bar.mini .chip,.satchel-bar.mini .guess{display:none}.satchel-bar.mini b::after{content:' ' attr(data-n);font-weight:600}
+/* the Peal's step-up (story.ts, task H0): a warm flash of the sky, from the top of the view; opacity from the game clock */
+.peal-flash{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;mix-blend-mode:screen;background:linear-gradient(180deg,color-mix(in srgb,var(--flash,#ffcf7a) 90%,transparent) 0%,color-mix(in srgb,var(--flash,#ffcf7a) 45%,transparent) 32%,transparent 66%)}
+/* the chime console's cold run (chime.ts): five pips that light as each cast lands, so it shows that it is working */
+.chime-tally{display:flex;gap:8px;justify-content:center;margin:4px 0}
+.chime-tally i{width:12px;height:12px;border-radius:50%;border:2px solid #8fd3ff88;background:#0b2238;transition:background .2s,box-shadow .2s}
+.chime-tally i.on{background:#8fd3ff;box-shadow:0 0 10px #8fd3ffaa}
+.chime-dial .chime-notch{transition:background .35s,border-color .35s,box-shadow .35s}
