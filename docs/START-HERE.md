@@ -129,6 +129,15 @@ Test URLs (add to the query, or after `#painted` on the hosted copy):
 | Playwright on Desmic's laptop (`mcp__remote-devices__playwright__*`, 9 Nov) | a real GPU and the game's hooks (`__arcade`, `__vlDebug`) on the top-level page. The tool's own browser uses the **Intel UHD** (High: about 4 fps, Medium about 13 fps). For the **RTX 3060 Laptop GPU** launch a second Chrome from the snippet: `page.context().browser().browserType().launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] })`; High runs about 80–100 fps there. Serve your local `out/` without pushing: `page.route('http://gpu.test/**', r => r.fulfill({ path: 'E:\\Projects\\VibeLearn\\experiments\\bellweather-arcade\\out' + path }))` (copy the cloud build into `out/` first) | the snippet has no `process`, `require` or `window`; one call is limited to about 60 s; nothing survives between calls (a launched browser must be started and closed inside one call), so the node harness (`flowcheck`, `speedrun`, `breaker`) cannot run there yet |
 | Desmic's F15 / laptop | the truth for feel and fps | — |
 
+**Long runs on the RTX (more than one ~60 s call, e.g. `bench=full|cost`, 20 Nov).** A browser launched inside one
+Playwright call and not closed is orphaned when the call ends (the snippet's variables do not survive), and the
+`gpu.test` route dies with the call. So: tell Desmic first that a Chrome window will open; launch it with
+`--remote-debugging-port=9333` added to the RTX switches; in every later call reconnect with
+`browserType().connectOverCDP('http://127.0.0.1:9333')`, re-register the route on the context, reload if the page is on
+`chrome-error://` (a stage reload fell between calls; a reload retries it), and keep each call under ~35 s (a 48 s call
+dropped the bridge). Close it at the end with `(await b.newBrowserCDPSession()).send('Browser.close')` and confirm the
+port no longer answers. `file://` does not work for the game (it fetches files by absolute paths).
+
 Network from sandboxes follows the org's allow-list (Claude admin settings). Node's
 `fetch` ignores proxies unless `NODE_USE_ENV_PROXY=1` (`tools/voice.mjs` sets it itself).
 
