@@ -399,7 +399,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   g.addTapTargets(() => phase === 'off' || newOrders.busy || relay.active ? [] : things.filter(th => th.when()).map(th => ({ at: th.at, r: th.r })));
   let trap = 0, flicker = 0, ping = 0, melt = 0, t = 0; const trapAt = new T.Vector3(), look = new T.Vector3();
   return {
-    landing: LANDING, cameraBlockers,
+    landing: LANDING, gateAt: GATE, cameraBlockers,
     /** what the isle is about, for the arrival shot to look toward */
     heart: GATE,
     get busy() { return relay.active || (newOrders.t >= 0 && newOrders.t < 3.4); },

@@ -209,7 +209,7 @@ const poolFrag = /* glsl */`
     float hz = wN((p + vec2(0., e)) * 2.2 + uTime * .35) + .5 * wN((p + vec2(0., e)) * 5.3 - uTime * .6);
     vec3 N = normalize(vec3(h0 - hx, e * 6., h0 - hz));
     vec3 V = normalize(cameraPosition - vPosW);
-    float fres = pow(1. - max(dot(N, V), 0.), 4.);
+    float fres = pow(1. - clamp(dot(N, V), 0., 1.), 4.);
     vec3 col = mix(uDeep, uShallow, smoothstep(.2, 1., r));
     col = mix(col, uSky * 1.05 + .04, .2 + .7 * fres);
     vec3 H = normalize(uSunDir + V); col += uSunCol * pow(max(dot(N, H), 0.), 220.) * 3.;

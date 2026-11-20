@@ -28,7 +28,7 @@ void main() {
   vec3 base = uColor;
   if (uHasMap > .5) { vec4 tx = texture2D(uMap, vUv); a *= tx.a; base *= tx.rgb; }
   float facing = abs(dot(normalize(vN), normalize(vV)));
-  float edge = pow(1.0 - facing, 2.0) * uEdge;
+  float edge = pow(1.0 - clamp(facing, 0.0, 1.0), 2.0) * uEdge;
   float scan = mix(1.0, .72 + .28 * sin(vY * 90.0 - uTime * 5.0), uScan);
   float flick = .93 + .07 * sin(uTime * 31.0 + uSeed * 17.0) * sin(uTime * 7.3 + uSeed);
   float flow = mix(1.0, .35 + .65 * smoothstep(.35, .5, fract(vUv.y * 6.0 - uTime * 2.2)), uFlow);

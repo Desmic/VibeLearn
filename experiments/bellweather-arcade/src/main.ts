@@ -14,7 +14,7 @@ import { buildZip } from './zip';
 import { buildCourierZip } from './zip-courier';
 import { buildZipRig, loadBakedClips, type ZipRig } from './zip-rig';
 import { outdoorReflection } from './lighting';
-import { shouldHint, HINT_TITLE, hintBody, flagUrl } from './kit/gpu-hint';
+import { shouldHint, HINT_TITLE, hintBody, flagUrl, gpuClass, gpuRoutes, browserName, launcherText, cardChanged, GPU_TEXT, WINDOWS_GRAPHICS_SETTINGS } from './kit/gpu-hint';
 import { installPaintedShading, paintedSky, createPaintedPost, lambertize, adaptiveResolution, setPaintStyle } from './painted';
 import { buildPaintedBackdrop } from './painted-backdrop';
 import { buildPaintedLandmarks, tickLandmarks } from './painted-landmarks';
@@ -36,7 +36,11 @@ import { LIT_GLAZING, LIT_ROOMS, CONSERVATORY_BANNERS } from './worlds/bellweath
 import { interiorWindows } from './kit/window-interior';
 import { buildBanners } from './kit/banners';
 import { warmUp } from './kit/warm';
-import { runBench } from './kit/bench';
+import { meshFirstHit } from './kit/tri-bvh';
+import { singlePassWhereSafe } from './kit/single-pass';
+import { runBenchSuite, benchPlan, heaviestViews, lastBench, showResult, type BenchMode, type BenchView, type BenchSwitch } from './kit/bench';
+import { BENCH_SPOTS, BENCH_STAGES, BENCH_COST_DEFAULT, BENCH_SWEEP, BENCH_SWEEP_VIEWS, type BenchSpot } from './worlds/first-words-bench';
+import { ARCH_REVEAL } from './worlds/first-words-opening';
 import { hitStop } from './kit/hitstop';
 const BENCH_BUILD='current';
 import { createJoystick, type Joystick } from './kit/joystick';
@@ -62,7 +66,7 @@ import { collectFaders, fadeOccluders } from './occluders';
 import { frameGovernor, budget } from './kit/budget';
 import { buildCameraGrid, type CameraGrid } from './camera-grid';
 import { buildPromenade } from './painted-promenade';
-import { quality, saveChoice, autoBenchmark, autoWasMeasured, type Choice } from './quality';
+import { quality, saveChoice, autoBenchmark, autoWasMeasured, TIER_FLOORS, type Choice } from './quality';
 import { menuTabs, goTo } from './kit/menu-tabs';
 import { onSetting, settingsPanel } from './kit/settings';
 // look speed and up/down direction (Settings › Controls)
@@ -207,6 +211,7 @@ function invalidateCameraGeometry(){
   for(const object of cameraSolids)cameraQueryBounds.push({object,bounds:new T.Box3().setFromObject(object)});
   cameraGeometryRevision++;orbitCache.valid=false;
 }
+const cameraRest:T.Object3D[]=[];
 function firstCameraHit(origin:T.Vector3,delta:T.Vector3,minDistance:number){
   const started=performance.now();
   const distance=delta.length();
@@ -216,7 +221,12 @@ function firstCameraHit(origin:T.Vector3,delta:T.Vector3,minDistance:number){
     const boxHit=ray.ray.intersectBox(bounds,cameraBoxHit);
     if(bounds.containsPoint(origin)||(boxHit&&cameraBoxHit.distanceToSquared(origin)<=distance*distance))cameraCandidates.push(object);
   }
-  let hit:{distance:number}|undefined=ray.intersectObjects(cameraCandidates,false).find(hit=>hit.distance>minDistance);
+  // (task J: plain static meshes answer through a tree of their triangles, kit/tri-bvh.ts: the same first hit as
+  //  Mesh.raycast; brute force cost 18 ms a frame by the portal at the skiff court. Anything else raycasts as before)
+  let best=Infinity;cameraRest.length=0;
+  for(const o of cameraCandidates){if(!o.layers.test(ray.layers))continue;const d=meshFirstHit(o,ray.ray,ray.near,ray.far,minDistance);if(d===undefined)cameraRest.push(o);else if(d!==null&&d<best)best=d}
+  if(cameraRest.length){const h=ray.intersectObjects(cameraRest,false).find(hit=>hit.distance>minDistance);if(h&&h.distance<best)best=h.distance}
+  let hit:{distance:number}|undefined=best<Infinity?{distance:best}:undefined;
   if(cameraGrid){const g=cameraGrid.hit(origin,ray.ray.direction,distance);if(g>minDistance&&g<(hit?.distance??Infinity))hit={distance:g};}
   cameraMetrics.queries++;cameraMetrics.queryMs+=performance.now()-started;
   return hit;
@@ -545,13 +555,17 @@ guide?.onTap(r=>{if(story?.frozen||title?.active||ridePos||paused)return false;c
 const sunBase=sun.intensity,ambBase=ambient.intensity;
 let ridePos:T.Vector3|null=null,rideYaw=0,townHidden=false;let title:ReturnType<typeof buildTitle>|null=null;
 const labId=paintedParams.get('lab');   // a test area off the story path (lab=utter)
+// where the scene is drawn (the post's target once it exists, task J): compiles and warm-ups compile for it, since
+// programs differ by output. Before the post exists a tier with post compiles nothing here: the load compile after it covers it
+let sceneTargetOf:()=>T.WebGLRenderTarget|null=()=>null,postReady=false;
+function compileFor(root:T.Object3D){if(usePost&&!postReady)return;const prev=renderer.getRenderTarget();renderer.setRenderTarget(sceneTargetOf());renderer.compileAsync(root,camera,scene).catch(()=>{});renderer.setRenderTarget(prev)}
 const story=guide&&!labId?buildStory(scene,{guide,camera,person:(seed,look)=>libraryClips.length?buildTownsperson(seed,libraryClips,bodyKit,look):null,cameraClear:(a,b)=>{const d=b.clone().sub(a),h=firstCameraHit(a,d,.15);return h?h.distance:d.length()},host:appHost,zip:()=>zip.position,aspect:()=>camera.aspect,
   addBox:facade.addSolidBox,removeBox:facade.removeSolidBox as any,solid:facade.addSolidCircle,addWalk:facade.addWalkRegion,
   onEvent:e=>{const seen=save.learning() as {activity:string,decision:string}[];if(save.decidedBefore(e.activity,e.decision)||seen.some(x=>x.activity===e.activity&&x.decision===e.decision))e.first=false;save.logEvent(e);console.info('[learning]',JSON.stringify(e))},walkable:(x,z)=>walkable(new T.Vector3(x,0,z)),enterIsland:blockers=>{for(const o of [townRoot,scene.getObjectByName('painted-promenade'),scene.getObjectByName('painted-life'),scene.getObjectByName('speech-puzzle')])if(o)o.visible=false;townHidden=true;cameraSolids.push(...blockers);invalidateCameraGeometry();},ride:(p,y)=>{ridePos=p?(ridePos??new T.Vector3()).copy(p):null;rideYaw=y},input:()=>({x:(Number(keys.has('KeyD')||keys.has('ArrowRight')||held.has('right'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')||held.has('left')))||(stick?.vector.x??0),y:(Number(keys.has('KeyW')||keys.has('ArrowUp')||held.has('forward'))-Number(keys.has('KeyS')||keys.has('ArrowDown')||held.has('back')))||(stick?.vector.y??0)}),
-  music:scape?{add:l=>scape.addLayer(l),clear:()=>scape.clearLayers()}:undefined,moodForce:(n,k)=>skyMood?.force(n,k),zipFeel:n=>zipRig?.feel(n),zipShift:(f,on)=>zipRig?.shift(f,on),zipPulse:k=>zipRig?.pulse(k),zipCharms:(n,r)=>zipRig?.charms(n,r),warm:names=>{const objs=names.map(n=>scene.getObjectByName(n)).filter((x):x is T.Object3D=>!!x);if(objs.length)void warmUp(renderer,scene,camera,objs,post?(post.ao?.beautyRenderTarget??post.composer.readBuffer):null).then(r=>{(window as any).__vlWarm={...r,at:elapsed,names}}).catch(e=>console.warn('[kit] warm-up failed',e))},ease:(y,secs,rate)=>{glanceYaw=y;glanceT=secs;glanceRate=rate;camLog('reveal',{yaw:+y.toFixed(2)})},reduced:()=>reduced,
+  music:scape?{add:l=>scape.addLayer(l),clear:()=>scape.clearLayers()}:undefined,moodForce:(n,k)=>skyMood?.force(n,k),zipFeel:n=>zipRig?.feel(n),zipShift:(f,on)=>zipRig?.shift(f,on),zipPulse:k=>zipRig?.pulse(k),zipCharms:(n,r)=>zipRig?.charms(n,r),warm:names=>{const objs=names.map(n=>scene.getObjectByName(n)).filter((x):x is T.Object3D=>!!x);if(objs.length)void warmUp(renderer,scene,camera,objs,sceneTargetOf()).then(r=>{(window as any).__vlWarm={...r,at:elapsed,names}}).catch(e=>console.warn('[kit] warm-up failed',e))},ease:(y,secs,rate)=>{glanceYaw=y;glanceT=secs;glanceRate=rate;camLog('reveal',{yaw:+y.toFixed(2)})},reduced:()=>reduced,
   dim:k=>{if(skyMood){dimK=k;return}sun.intensity=sunBase*(1-.6*k);ambient.intensity=ambBase*(1-.35*k)},
   density:{low:.5,medium:.8,high:1}[quality().tier],grass:paintedParams.get('grass')==='0'?0:{low:14,medium:28,high:80}[quality().tier],
-  adopt:(root,blockers)=>{if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(root);if(faders)faders.push(...collectFaders(root));if(townHidden&&blockers.length){cameraSolids.push(...blockers);invalidateCameraGeometry()}renderer.compileAsync(root,camera,scene).catch(()=>{})},
+  adopt:(root,blockers)=>{if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(root);singlePassWhereSafe(scene);if(faders)faders.push(...collectFaders(root));if(townHidden&&blockers.length){cameraSolids.push(...blockers);invalidateCameraGeometry()}compileFor(root)},
   setGround:(y:number)=>{groundLift=y;zip.position.y=standingY0+groundLift;contact.position.y=contactY0+groundLift},teleport:(x,z,y)=>{guideTargetT=null;zip.position.set(x,(standingY0+groundLift),z);contact.position.set(x,(contactY0+groundLift),z);zip.rotation.y=y;yaw=y;facadeMoveYaw=y;updateLocation();cameraUpdate(1)}}):null;
 const labB=labId==='utter-b';   // a variant of the test area, to compare designs (docs/UTTER-DESIGN.md)
 const labNg=labId==='ngram';   // the next-word engine lab (worlds/ngram-lab.ts)
@@ -561,6 +575,8 @@ if(story){appHost.classList.add('story-mode');const mp=document.querySelector('.
 if(story){const lab=document.createElement('label');lab.innerHTML='<input type="checkbox" id="sound"> Sound';get('reduced').parentElement!.after(lab);const cb=lab.querySelector('input')!;cb.checked=!sfx.muted;cb.addEventListener('change',()=>sfx.setMuted(!cb.checked));
   if(scape){const ml=document.createElement('label');ml.innerHTML='<input type="checkbox" id="music"> Music';lab.after(ml);const mc=ml.querySelector('input')!;mc.checked=scape.music;mc.addEventListener('change',()=>{scape.music=mc.checked})}}
 if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(scene);
+// one pass where three's two-pass draw of a transparent double-sided material cannot differ (kit/single-pass.ts, task J)
+(window as any).__vlSinglePass=singlePassWhereSafe(scene);
 faders=paintedStudy?collectFaders(scene):null;lastFade=performance.now();
 if(paintedStudy&&paintedParams.get('camgrid')!=='0'){
   cameraGrid=buildCameraGrid(scene,new T.Box3(new T.Vector3(-13,-.5,-16),new T.Vector3(13,8,14)),.2,o=>o===zip||o.name==='painted-life'||o.name==='HeroIsland');
@@ -568,14 +584,25 @@ if(paintedStudy&&paintedParams.get('camgrid')!=='0'){
 }
 // Compile every shader up front (in parallel where the driver allows), so
 // walking into a new area never stalls on a first-time program link.
-if(paintedStudy){try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,4000))])}catch{}}
+// (task J: only where the scene is drawn to the screen; with post it is drawn into the post's target, compiled below)
+if(paintedStudy&&!usePost){try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,4000))])}catch{}}
 // Painted mode: world shadows are rendered once; the moving character uses its
 // soft contact shadow instead of forcing a full shadow-map redraw every step.
 if(paintedStudy){zip.traverse(o=>{o.castShadow=false});renderer.shadowMap.needsUpdate=true;if(contact.material instanceof T.MeshBasicMaterial)contact.material.opacity=.42;}
 const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialias?4:0,strength:.4,radius:.42,threshold:1.35,ao:gfx.ao&&paintedParams.get('ao')!=='0',paint:gfx.ao&&paintedParams.get('paint')!=='0'}):null;(window as any).__vlPost=post;skyMood?.untone(!!post);cloudSea?.untone(!!post);
+// where the scene is drawn: the post's target (programs differ by output, so a compile for the screen does not serve it)
+sceneTargetOf=()=>post?(post.ao?.beautyRenderTarget??post.composer.readBuffer):null;postReady=true;
+// Compile up front for that target (task J: the load compile ran before the post existed, for the screen, so on tiers with
+// post every program was compiled again for the post's target the first time its thing came into view)
+if(paintedStudy&&post){try{const prev=renderer.getRenderTarget();renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);await Promise.race([job,new Promise(r=>setTimeout(r,4000))])}catch{}}
 const governor=paintedStudy&&!paintedParams.get('capture')?frameGovernor(gfx.targetMs):null;(window as any).__vlBudget=budget;
 const adaptRes=paintedStudy&&paintedParams.get('adaptive')!=='0'&&!paintedParams.get('capture')?adaptiveResolution(renderer,()=>{renderer.setSize(innerWidth,innerHeight);post?.resize()},gfx.targetMs,gfx.minPixelRatio,gfx.maxPixelRatio,()=>{if(post)post.render();else renderer.render(scene,camera)}):null;
+let benchFrameHook:{before:()=>void,after:()=>void}|null=null;   // the benchmark's GPU timer (bench=cost)
+// renderer.info counts the whole frame (task J: each post pass reset it, so High read "1 draw, 0 triangles"): reset once
+// here, at the start of the frame's drawing, and every pass (the pool's reflection, the AO's scene passes, the post quads) adds to it
+renderer.info.autoReset=false;
 function render(){
+  renderer.info.reset();
   // Camera orbit does not change light-space shadows. Refresh when the sole
   // moving caster changes position/heading, including route, restart and reset.
   // Any future animated caster/light must explicitly invalidate this cache.
@@ -588,7 +615,7 @@ function render(){
   camera.updateMatrixWorld();{const f=story?.focus;if(f)CANOPY_FOCUS.value.copy(f);else CANOPY_FOCUS.value.set(zip.position.x,zip.position.y+.9,zip.position.z);CANOPY_FOCUS.value.applyMatrix4(camera.matrixWorldInverse)}
   if(faders){const t=performance.now();fadeOccluders(faders,camera,zip.position,Math.min(.1,(t-lastFade)/1000));lastFade=t;}
   promenade?.beforeRender();
-  if(post)post.render();else renderer.render(scene,camera);frames++;adaptRes?.();governor?.();flickLog?.();
+  benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera);benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
 }
 // diagnostics for "characters flicker after idling" (11 Oct, PC): &flicklog=1 logs every change
 // in what could make a figure flicker (resolution steps, the dither fades, shader recompiles,
@@ -628,8 +655,10 @@ if(paintedStudy){
   box.appendChild(row);
   // a frame-rate test anyone can run (here and on a phone): reloads into the benchmark at this quality
   {const tb=document.createElement('button');tb.type='button';tb.className='gfx-option';tb.textContent='Run frame-rate test';tb.style.cssText='width:100%;margin-top:6px';tb.addEventListener('click',()=>{const hv=(window as any).__vlVariant,q=gfx.choice;if(hv)location.hash=`${hv}&quality=${q}&bench=1&title=0&story=0`;else{const u=new URL(location.href);for(const [k,v] of [['quality',q],['bench','1'],['title','0'],['story','0']])u.searchParams.set(k,v);location.replace(u.toString())}});box.appendChild(tb)}
-  {const name=gpuName();const g=document.createElement('p');g.className='gfx-note gfx-gpu';g.textContent=name?`Graphics card: ${name}`:'Graphics card: not reported by this browser';box.appendChild(g);
-   if(shouldHint(name,999,false)){const h=document.createElement('p');h.className='gfx-note gfx-gpu-tip';h.textContent=`${HINT_TITLE} ${hintBody(navigator.userAgent)}`;box.appendChild(h);const fb=flagButton();if(fb)box.appendChild(fb)}}
+  // the card, and on a PC's built-in chip the way to the fast one (kit/gpu-hint.ts, docs/GPU-CHOICE.md), here before any slow play
+  {const name=gpuName();const g=document.createElement('p');g.className='gfx-note gfx-gpu';g.textContent=name?GPU_TEXT.card(name):GPU_TEXT.cardUnknown;box.appendChild(g);
+   if(gpuClass(name)==='integrated-pc'){const fast=document.createElement('button');fast.type='button';fast.className='gfx-option gpu-fast';fast.textContent=GPU_TEXT.useFast;fast.style.cssText='width:100%;margin-top:2px';fast.setAttribute('aria-expanded','false');
+     const panel=gpuChoicePanel();panel.hidden=true;fast.addEventListener('click',()=>{panel.hidden=!panel.hidden;fast.setAttribute('aria-expanded',String(!panel.hidden))});box.append(fast,panel)}}
   const note=document.createElement('p');note.className='gfx-note';note.textContent=gfx.choice==='auto'?`Auto chose ${gfx.tier[0].toUpperCase()+gfx.tier.slice(1)} for this device. Changing reloads the scene.`:'Changing reloads the scene.';box.appendChild(note);
   const statsLabel=document.createElement('label');const statsBox=document.createElement('input');statsBox.type='checkbox';statsBox.id='frame-stats';
   statsLabel.append(statsBox,' Show frame rate');box.appendChild(statsLabel);
@@ -656,13 +685,29 @@ if(paintedStudy){
   const settings=[card.querySelector('.gfx'),sound,controls,...[...card.querySelectorAll(':scope > label')]].filter(Boolean) as Element[];
   menu=menuTabs(card,{game,settings,groups:PLAY_MODES,params:paintedParams});
 }
+// The ways to the fast card, for the Graphics settings (kit/gpu-hint.ts: which routes this browser gets, the launcher's text)
+function gpuChoicePanel():HTMLElement{
+  const ua=navigator.userAgent,el=document.createElement('div');el.className='gpu-choice';el.id='gpu-choice';
+  let framed=!!(window as any).__vlVariant;try{framed=framed||window.top!==window}catch{framed=true}
+  const add=<K extends keyof HTMLElementTagNameMap>(tag:K,text?:string,cls?:string)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;el.appendChild(e);return e};
+  const routes=gpuRoutes(ua,{framed});
+  if(routes.includes('windows-settings')){add('p',GPU_TEXT.intro);const a=add('a',GPU_TEXT.settingsLink,'gpu-settings-link') as HTMLAnchorElement;a.href=WINDOWS_GRAPHICS_SETTINGS;const ol=add('ol');for(const t of GPU_TEXT.settingsSteps(browserName(ua))){const li=document.createElement('li');li.textContent=t;ol.appendChild(li)}}
+  if(routes.includes('chrome-flag')){add('p',GPU_TEXT.flagTitle,'gpu-choice-head');add('p',GPU_TEXT.flagSteps);const fb=flagButton();if(fb)el.appendChild(fb)}
+  if(routes.includes('launcher')){const u=new URL(location.href);for(const k of ['bench','benchstage','benchsec'])u.searchParams.delete(k);const text=launcherText(u.origin+u.pathname+u.search+u.hash,'Bellweather');
+    if(text){add('p',GPU_TEXT.launcherTitle,'gpu-choice-head');add('p',GPU_TEXT.launcherBody);add('pre',text.trimEnd(),'gpu-launcher-text');
+      const d=add('button',GPU_TEXT.launcherButton,'gpu-copy gpu-launcher') as HTMLButtonElement;d.type='button';
+      d.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download='Bellweather.cmd';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)})}}
+  if(routes.includes('mac'))add('p',GPU_TEXT.macSteps);
+  if(routes.includes('other'))add('p',GPU_TEXT.otherSteps);
+  return el;
+}
 // One-time hint (kit/gpu-hint.ts): after ~12 s of steady play at a slow median on an integrated PC card
 let hintAt=0,hintLast=0,hintDone:boolean|null=null;const hintFrames:number[]=[];
 // Chrome's flag for the fast GPU: a page cannot open chrome:// links, so offer to copy it
-function flagButton():HTMLButtonElement|null{const u=flagUrl(navigator.userAgent);if(!u)return null;const b=document.createElement('button');b.type='button';b.className='gpu-copy';b.textContent='Copy the link';
-  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u);b.textContent='Copied: paste it in the address bar'}catch{b.textContent=u}});return b}
+function flagButton():HTMLButtonElement|null{const u=flagUrl(navigator.userAgent);if(!u)return null;const b=document.createElement('button');b.type='button';b.className='gpu-copy';b.textContent=GPU_TEXT.copyFlag;
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u);b.textContent=GPU_TEXT.copied}catch{b.textContent=u}});return b}
 function gpuHintTick(now:number){
-  if(hintDone===null){hintDone=!paintedStudy||captureMode||paintedParams.get('bench')==='1';try{hintDone=hintDone||localStorage.getItem('bellweather.gpuhint')==='1'}catch{}}
+  if(hintDone===null){hintDone=!paintedStudy||captureMode||!!paintedParams.get('bench');try{hintDone=hintDone||localStorage.getItem('bellweather.gpuhint')==='1'}catch{}}
   if(hintDone||title?.active)return;
   if(hintLast&&now-hintLast<3000)hintFrames.push(now-hintLast);hintLast=now;
   if(!hintAt){hintAt=now;return}
@@ -787,6 +832,11 @@ Object.defineProperty(window,'__arcade',{value:{
 
 applyLens();zoom=startZoom();
 cameraUpdate(1);updateLocation();
+// The player switched to the fast card since the last visit (kit/gpu-hint.ts cardChanged): say so once (after the
+// reloads below) and choose the tier again for it, instead of keeping the one chosen for the built-in chip
+if(paintedStudy&&!paintedParams.get('capture')&&!paintedParams.get('bench')){const now=gpuName();let prev:string|null=null;try{prev=localStorage.getItem('bellweather.gpu');if(now)localStorage.setItem('bellweather.gpu',now)}catch{/* no memory of the card here */}
+  if(cardChanged(prev,now)){try{localStorage.setItem('bellweather.gpu.toast',now)}catch{}(window as any).__vlCardChanged={from:prev,to:now};
+    if(gfx.choice!=='high'){saveChoice('auto');try{localStorage.removeItem('bellweather.graphics.auto2')}catch{}const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&quality=auto&auto=measure`;else{const u=new URL(location.href);u.searchParams.set('quality','auto');u.searchParams.set('auto','measure');location.replace(u.toString())}await new Promise(()=>{})}}}
 // First visit on Auto: measure the device behind the loading screen; a device
 // that can hold High reloads straight into it (once; the result is kept).
 if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('capture')){
@@ -794,9 +844,63 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
   if(bench.tier!==gfx.tier){const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&auto=${bench.tier}`;else{const u=new URL(location.href);u.searchParams.set('auto',bench.tier);location.replace(u.toString())}await new Promise(()=>{});}
 }
 render();get('loading').hidden=true;
+{let t:string|null=null;try{t=localStorage.getItem('bellweather.gpu.toast');if(t)localStorage.removeItem('bellweather.gpu.toast')}catch{}
+ if(t){const el=document.createElement('div');el.className='gpu-toast';el.setAttribute('role','status');el.textContent=GPU_TEXT.nowOn(t);appHost.appendChild(el);setTimeout(()=>el.remove(),6000)}}
 if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')){const saved=save.loadVerified();story.titleView(true);title=buildTitle({host:appHost,resume:saved?PLACE[saved.at]:null,onContinue:()=>{story.titleView(false);if(saved)story.start(saved.at)},onStart:()=>{story.titleView(false);save.clear();story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced})}else story?.start();
 schedule();
 
-// Frame-rate benchmark (kit/bench.ts): `bench=1` visits fixed views and reports fps and frame cost.
-// The same block is added to older builds to measure them on the same device.
-if(paintedParams.get('bench')==='1'){const A=(window as any).__arcade;const V:[string,number,number,number][]=[['hero-vista',.3,-11.2,0],['looking-back',1,-8.5,Math.PI],['bell-garden',-2,4,Math.PI],['courtyard',-3,0,Math.PI/2]];void runBench({label:`${BENCH_BUILD} ${gfx.tier}${paintedParams.get('adaptive')==='0'?' fixed-res':''}`,host:appHost,gpu:gpuLabel().replace(/^ · /,''),views:V.map(([n,x,z,y])=>({name:n,go:()=>A.pose(x,z,y,.2,6,y)})),stats:()=>({res:renderer.getPixelRatio(),draws:renderer.info.render.calls,tris:renderer.info.render.triangles}),render,gl:renderer.getContext(),sweep:[.6,.8,1,1.25,1.5,2],setRes:r=>{if(adaptRes)adaptRes.hold(r);else{renderer.setPixelRatio(r??Math.min(devicePixelRatio,gfx.maxPixelRatio));renderer.setSize(innerWidth,innerHeight);post?.resize()}}})}
+// Frame-rate benchmark (kit/bench.ts, views in worlds/first-words-bench.ts): `bench=1` the quick run (the original four
+// views, the skiff court, the word road, then the resolution sweep), `bench=full` every place in the demo (one reload per
+// stage), `bench=cost` what each effect costs on the two heaviest views, `bench=show` the last run again.
+{const bm=paintedParams.get('bench');if(paintedStudy&&bm){
+  const mode:BenchMode=bm==='full'?'full':bm==='cost'?'cost':'quick',storeKey='bellweather.bench';
+  if(bm==='show'){const r=lastBench(storeKey);if(r)showResult(appHost,r)}
+  else{
+    const A=(window as any).__arcade,poll=async(ok:()=>boolean,ms:number)=>{const t0=performance.now();while(!ok()&&performance.now()-t0<ms)await new Promise(r=>setTimeout(r,250));return ok()};
+    const sim=async(ok:()=>boolean,secs:number)=>{for(let s=0;s<secs&&!ok();s+=.5)A.simulate(.5);return ok()};
+    const marks=():Record<string,T.Vector3>=>({...(story as any)?.bench?.marks??{},arch:new T.Vector3(ARCH_REVEAL.at[0],.13,ARCH_REVEAL.at[1]+1)});
+    const yawTo=(fx:number,fz:number,tx:number,tz:number)=>Math.atan2(-(tx-fx),-(tz-fz));
+    const viewOf=(s:BenchSpot):BenchView=>({name:s.name,go:async()=>{
+      if(s.wait==='landed'){const m=marks()[s.at!.mark];await poll(()=>!!m&&zip.position.distanceTo(m)<8,60000);await sim(()=>!story?.frozen,30);if(!m||zip.position.distanceTo(m)>=8)throw new Error('not landed')}
+      if(s.wait==='flight-mid'){const F=()=>(window as any).__vlFlight;if(!await poll(()=>!!F()?.active,60000))throw new Error('no flight');await sim(()=>!F()?.active||(F().state?.next??0)>=3,90);if(!F()?.active)throw new Error('flight over')}
+      if(s.wait==='ending'){const m=marks().chimeLand;await poll(()=>!!m&&zip.position.distanceTo(m)<12,60000);await sim(()=>!story?.frozen,20);(story as any)?.bench?.ending();await sim(()=>false,6);if(((story as any)?.bench?.endingT??-1)<0)throw new Error('no ending')}
+      if(s.pose){const [x,z,y,p,zm]=s.pose;A.pose(x,z,y,p,zm,y)}
+      else if(s.at){const M=marks(),m=M[s.at.mark];if(!m)throw new Error('no mark '+s.at.mark);const x=m.x+(s.at.dx??0),z=m.z+(s.at.dz??0),t=typeof s.at.toward==='string'?M[s.at.toward]:new T.Vector3(s.at.toward[0],0,s.at.toward[1]);const y=t?yawTo(x,z,t.x,t.z):0;A.pose(x,z,y,s.at.pitch??.2,s.at.zoom??6,y)}
+    }});
+    const costViews=heaviestViews(lastBench(storeKey)?.rows,BENCH_SPOTS.map(s=>s.name),BENCH_COST_DEFAULT);
+    const plan=benchPlan(BENCH_SPOTS,mode,costViews);
+    const stageAt=Math.max(0,Math.min(plan.length-1,+(paintedParams.get('benchstage')??0)||0));
+    const goStage=(i:number)=>{const sp=BENCH_STAGES[plan[i].id]??{},keep:[string,string][]=[['quality',gfx.choice],['bench',bm],['title','0'],['benchstage',String(i)],...Object.entries(sp)];for(const k of ['adaptive','benchsec'])if(paintedParams.get(k))keep.push([k,paintedParams.get(k)!]);
+      const hv=(window as any).__vlVariant;if(hv)location.hash=[hv,...keep.map(([k,v])=>k+'='+v)].join('&');else{const u=new URL(location.href);for(const k of ['beat','story','benchstage'])u.searchParams.delete(k);for(const [k,v] of keep)u.searchParams.set(k,v);location.replace(u.toString())}};
+    // the page must be in this stage's settings (bench=full typed into an address that has story on): reload into it once
+    const want=BENCH_STAGES[plan[stageAt]?.id]??{},wrong=Object.entries(want).some(([k,v])=>paintedParams.get(k)!==v)||(!('beat' in want)&&!!paintedParams.get('beat'))||(!('story' in want)&&paintedParams.get('story')==='0');
+    if(plan.length&&wrong)goStage(stageAt);
+    else if(plan.length){const sec=+(paintedParams.get('benchsec')??0)||0,name=gpuName();
+      void runBenchSuite({mode,stages:plan.map(p=>({id:p.id,views:p.views.map(viewOf)})),stage:stageAt,goStage,host:appHost,storeKey,
+        label:`${BENCH_BUILD} ${gfx.tier}${paintedParams.get('adaptive')==='0'?' fixed-res':''}`,gpu:name||undefined,gpuClass:gpuClass(name),tier:gfx.tier,build:BUILD,
+        warmSec:sec?Math.max(1,sec*.5):undefined,measureSec:sec||undefined,
+        stats:()=>({res:renderer.getPixelRatio(),draws:renderer.info.render.calls,tris:renderer.info.render.triangles,programs:(renderer.info.programs??[]).length}),render,gl:renderer.getContext(),
+        sweep:mode==='cost'?[]:BENCH_SWEEP,sweepViews:BENCH_SWEEP_VIEWS,setRes:r=>{if(adaptRes)adaptRes.hold(r);else{renderer.setPixelRatio(r??Math.min(devicePixelRatio,gfx.maxPixelRatio));renderer.setSize(innerWidth,innerHeight);post?.resize()}},
+        switches:effectSwitches(),setFrameHook:h=>{benchFrameHook=h},recommend:{tiers:['low','medium','high'],floors:TIER_FLOORS}})}
+  }
+}}
+// Effects the benchmark switches off one at a time (bench=cost), at run time; also `__vlFx.set(name, on)` for probes.
+// Hidden by taking objects off the camera's layer (other code sets their visibility each frame); the shadows by the sun
+// casting none (the materials recompile: the bench waits for that before measuring).
+function effectSwitches():BenchSwitch[]{
+  const layer=(names:string[])=>(on:boolean)=>scene.traverse(o=>{if(names.includes(o.name))o.traverse(c=>{if(on)c.layers.enable(0);else c.layers.disable(0)})});
+  const has=(n:string)=>()=>{let f=false;scene.traverse(o=>{if(o.name===n&&o.visible)f=true});return f};
+  return [
+    {name:'cloud sea',set:layer(['cloud-sea']),available:()=>!!cloudSea},
+    {name:'contact AO',set:on=>{if(post?.ao)post.ao.skipAO=!on},available:()=>!!post?.ao},
+    {name:'paint strokes',set:on=>{if(post?.paint)post.paint.enabled=on},available:()=>!!post?.paint},
+    {name:'light shafts',set:on=>{if(post?.shafts)post.shafts.enabled=on},available:()=>!!post?.shafts},
+    {name:'glow',set:on=>{if(post)post.bloom.enabled=on},available:()=>!!post},
+    {name:'grass',set:layer(['grass-field']),available:has('grass-field')},
+    {name:'dream air',set:on=>{layer(['dream-air','light-streams','foot-glow'])(on);if(veil)veil.style.display=on?'':'none'},available:()=>!!dreamAir},
+    {name:'townsfolk',set:layer(['painted-life']),available:has('painted-life')},
+    {name:'horizon clouds',set:layer(['horizon-clouds']),available:has('horizon-clouds')},
+    {name:'shadows',set:on=>{sun.castShadow=on;renderer.shadowMap.needsUpdate=true},available:()=>renderer.shadowMap.enabled&&sun.castShadow},
+  ];
+}
+(window as any).__vlFx={get names(){return effectSwitches().filter(s=>!s.available||s.available()).map(s=>s.name)},set:(n:string,on:boolean)=>{effectSwitches().find(s=>s.name===n)?.set(on)}};

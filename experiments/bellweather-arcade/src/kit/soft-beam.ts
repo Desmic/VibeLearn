@@ -27,7 +27,7 @@ export function softBeamMaterial(o: { color: string; opacity?: number; length: n
       void main() {
         float facing = abs(dot(normalize(vN), normalize(vV)));          // 1 face on (the middle of the beam), 0 at its silhouette
         float soft = pow(facing, uEdge);
-        float along = smoothstep(0., .06, vAlong) * pow(1. - vAlong, 1.4); // from the lamp, fading out along its reach
+        float along = smoothstep(0., .06, vAlong) * pow(1. - clamp(vAlong, 0., 1.), 1.4); // from the lamp, fading out along its reach
         gl_FragColor = vec4(uColor * soft * along * uOpacity, 1.);
         #include <colorspace_fragment>
       }`,
@@ -42,7 +42,7 @@ export function withRim<M extends T.Material>(m: M, color: string, power = 2.5, 
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = 'uniform vec3 uRim; uniform float uRimP, uRimK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { vec3 nr = normalize(normal); vec3 vw = normalize(vViewPosition);
-        totalEmissiveRadiance += uRim * uRimK * pow(1. - abs(dot(nr, vw)), uRimP); }`);
+        totalEmissiveRadiance += uRim * uRimK * pow(1. - clamp(abs(dot(nr, vw)), 0., 1.), uRimP); }`);
   };
   m.customProgramCacheKey = () => 'rim';
   return m;

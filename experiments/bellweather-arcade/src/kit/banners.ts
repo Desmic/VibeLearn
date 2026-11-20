@@ -30,7 +30,7 @@ export function buildBanners(parent: T.Object3D, list: BannerSpec[]) {
     mm.onBeforeCompile = sh => {
       sh.uniforms.vlWindT = WIND;
       sh.vertexShader = 'uniform float vlWindT;\n' + sh.vertexShader.replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
-        { vec3 o = modelMatrix[3].xyz; float free = pow(1. - uv.y, 1.5);
+        { vec3 o = modelMatrix[3].xyz; float free = pow(1. - clamp(uv.y, 0., 1.), 1.5);
           float gust = .6 + .4 * sin(vlWindT * .35 + o.x * .07 + o.z * .05);
           transformed.z += free * gust * (.16 * sin(vlWindT * 2.1 + o.x * .9 + uv.y * 3.) + .1);
           transformed.x += free * gust * .05 * sin(vlWindT * 3.3 + uv.y * 5. + o.z); }`);

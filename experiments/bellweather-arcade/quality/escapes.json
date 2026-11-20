@@ -579,6 +579,39 @@
         "feel"
       ],
       "status": "prevented"
+    },
+    {
+      "id": "qe-nan-pixel-blanks-frame",
+      "found": {
+        "date": "2026-11-20",
+        "by": "Desmic on his laptop (\"screen going dark blank for some time\", only the game area, while playing and during the RTX frame test); Claude reproducing it on the RTX 3060 with a screencast of presented frames",
+        "where": "High tier, anywhere the camera turns near painted surfaces"
+      },
+      "symptom": "On High, about 30% of presented frames were empty: the game area showed the page's blue backdrop for a frame at a time, most while the camera turned. Low never did it; turning the glow off stopped it.",
+      "why_missed": "Every automated check renders in software (SwiftShader), which gives 0 where Direct3D gives NaN for normalize of a zero vector, so the bad pixels never existed in a check. The real-GPU runs measured frame times, not whether frames had a picture.",
+      "generalized_failure": "Shader math that is undefined at an edge case (normalize of zero, pow of a negative base) makes a few NaN pixels on some GPUs, and a full-screen blur (glow) spreads one of them over the whole frame, which then shows as blank.",
+      "invariant": "No shader produces NaN for any input it can meet, and no full-screen pass can turn one bad pixel into a bad frame.",
+      "prevention": [
+        {
+          "layer": "engine",
+          "what": "painted shading: the face normal from screen derivatives is guarded (falls back when zero); the cloud sea's the same; every pow(1 - x) clamps x (banners, holo, soft beams, water, pool)"
+        },
+        {
+          "layer": "runtime",
+          "what": "the glow pass sanitises its input (NaN or infinite pixels become 0, brightness capped), so one bad pixel can never blank a frame"
+        },
+        {
+          "layer": "check",
+          "what": "shadersafe: reads every shader source for unguarded derivative normals, pow(1 - x) with unclamped x, and an unsanitised glow pass; self-tested"
+        }
+      ],
+      "caught_by": [
+        "shadersafe"
+      ],
+      "lanes": [
+        "feel"
+      ],
+      "status": "prevented (real-GPU re-check pending)"
     }
   ]
 }

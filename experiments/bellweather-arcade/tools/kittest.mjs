@@ -41,11 +41,78 @@ t('progress: a later checkpoint dropping a requirement is caught', validateProgr
 const { gpuClass, shouldHint, hintBody, flagUrl } = await kit('gpu-hint.js');
 t('gpu: Intel UHD is an integrated PC card', gpuClass('Intel(R) UHD Graphics') === 'integrated-pc');
 t('gpu: RTX, Radeon, Intel Arc, Apple and phone GPUs are not hinted', ['NVIDIA GeForce RTX 3060 Laptop GPU', 'AMD Radeon RX 6700', 'Intel(R) Arc(TM) A770', 'Apple M2', 'Mali-G57 MC2', 'Adreno (TM) 619'].every(n => !shouldHint(n, 200, false)));
+t('gpu: AMD\'s built-in Radeon chips are integrated; a Radeon RX is not', gpuClass('AMD Radeon(TM) Graphics (0x000015E7)') === 'integrated-pc' && gpuClass('AMD Radeon 780M Graphics') === 'integrated-pc' && gpuClass('AMD Radeon RX 6700 XT') === 'other');
 t('gpu: an integrated card holding 60 fps is left alone', !shouldHint('Intel(R) UHD Graphics', 16, false));
 t('gpu: a struggling integrated card is hinted once', shouldHint('Intel(R) UHD Graphics', 200, false) && !shouldHint('Intel(R) UHD Graphics', 200, true));
 t('gpu: Chrome on Windows gets its own flag; Edge and Firefox do not', !!flagUrl('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36') && !flagUrl('Mozilla/5.0 (Windows NT 10.0) Chrome/141.0 Safari/537.36 Edg/141.0') && !flagUrl('Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0') && !flagUrl('Mozilla/5.0 (Macintosh) Chrome/141.0'));
 t('gpu: Windows steps only on Windows', /Settings → System/.test(hintBody('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')) && !/Settings → System/.test(hintBody('Mozilla/5.0 (X11; Linux x86_64)')));
 t('gpu: software rendering and unknown names are never hinted', !shouldHint('SwiftShader', 300, false) && !shouldHint('', 300, false));
+
+// kit/gpu-hint.ts (17 Nov): which ways to the fast card each browser gets, the launcher's text, "the card changed"
+{
+  const { gpuRoutes, launcherText, cardChanged, browserName, GPU_TEXT } = await kit('gpu-hint.js');
+  const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36', EDGE = CHROME + ' Edg/141.0', FF = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15', LINUX = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/141.0';
+  t('gpu routes: Chrome on Windows gets the settings link, its flag and the launcher', gpuRoutes(CHROME).join() === 'windows-settings,chrome-flag,launcher');
+  t('gpu routes: Edge gets the settings link and the launcher, no Chrome flag', gpuRoutes(EDGE).join() === 'windows-settings,launcher');
+  t('gpu routes: Firefox on Windows gets the settings link and the launcher (it starts Chrome or Edge)', gpuRoutes(FF).join() === 'windows-settings,launcher');
+  t('gpu routes: inside another site\'s frame there is no launcher', gpuRoutes(CHROME, { framed: true }).join() === 'windows-settings,chrome-flag');
+  t('gpu routes: a Mac and other systems get their own words', gpuRoutes(MAC).join() === 'mac' && gpuRoutes(LINUX).join() === 'other');
+  t('gpu: the steps name the browser', browserName(EDGE) === 'Edge' && browserName(FF) === 'Firefox' && browserName(CHROME) === 'Chrome' && GPU_TEXT.settingsSteps('Edge')[2].includes('Edge'));
+  const L = launcherText('https://game.example.org/play/?quality=auto&x=1%20b#painted', 'My Game!');
+  const lines = L ? L.split('\r\n') : [];
+  t('launcher: three lines, CRLF, Chrome first and Edge if Chrome is not installed', lines.length === 4 && lines[3] === '' && lines[0] === '@echo off' && /App Paths\\chrome\.exe/.test(lines[1]) && /set B=msedge/.test(lines[1]) && /set B=chrome$/.test(lines[1]), JSON.stringify(lines));
+  t('launcher: the fast-card switch, its own profile folder and the page as an app window', /^start "" %B% --force_high_performance_gpu --user-data-dir="%LOCALAPPDATA%\\My Game\\%B%-profile" --app="https:\/\/game\.example\.org\/play\/\?quality=auto&x=1%%20b#painted"$/.test(lines[2] ?? ''), lines[2]);
+  t('launcher: refuses anything but a plain http(s) address', launcherText('javascript:alert(1)', 'G') === null && launcherText('https://a.b/"&calc', 'G') === null && launcherText('file:///C:/x.html', 'G') === null && launcherText('https://a.b/ c', 'G') === null);
+  t('card changed: from the built-in chip to an RTX is a switch', cardChanged('Intel(R) UHD Graphics', 'NVIDIA GeForce RTX 3060 Laptop GPU'));
+  t('card changed: the first visit, the same card, or a move to another built-in chip is not', !cardChanged(null, 'NVIDIA GeForce RTX 3060 Laptop GPU') && !cardChanged('Intel(R) UHD Graphics', 'Intel(R) UHD Graphics') && !cardChanged('NVIDIA GeForce RTX 3060 Laptop GPU', 'Intel(R) UHD Graphics') && !cardChanged('Intel(R) UHD Graphics', 'SwiftShader') && !cardChanged('Intel(R) UHD Graphics', ''));
+}
+
+// kit/bench.ts: frame statistics, the refresh step, stages, the views to cost, the recommendation, the table
+{
+  const { frameStats, snapRefresh, benchPlan, heaviestViews, recommend, formatResult } = await kit('bench.js');
+  const f = frameStats([16, 17, 16, 60, 16, 70, 17, 16, 16, 16]);
+  t('bench: frame stats give median, p90, longest and hitches over 50 ms', f.median === 16 && f.max === 70 && f.hitches === 2 && f.p90 === 70 && f.mean === 26, JSON.stringify(f));
+  t('bench: fps snaps to a display step (71.8 → 72, 89.6 → 90, 47.8 → 48)', snapRefresh([71.8, 47]) === 72 && snapRefresh([89.6]) === 90 && snapRefresh([47.8, 24]) === 48);
+  const V = [{ name: 'a', stage: 'town', quick: true }, { name: 'b', stage: 'town', quick: true }, { name: 'c', stage: 'dock', quick: true }, { name: 'd', stage: 'isle' }, { name: 'e', stage: 'town' }];
+  const full = benchPlan(V, 'full'), quick = benchPlan(V, 'quick'), cost = benchPlan(V, 'cost', ['d', 'a']);
+  t('bench: stages keep the views in order, one stage per run of the same place', full.map(s => s.id + ':' + s.views.map(v => v.name).join('')).join(' ') === 'town:ab dock:c isle:d town:e');
+  t('bench: the quick run keeps only the quick views', quick.map(s => s.views.map(v => v.name).join('')).join('|') === 'ab|c');
+  t('bench: cost runs the named views in the order named', cost.map(s => s.views[0].name).join('') === 'da');
+  t('bench: the views to cost are the two slowest of the last run, unreached ones left out', heaviestViews([{ view: 'a', fps: 60 }, { view: 'b', fps: 24 }, { view: 'c', fps: 30 }, { view: 'd', fps: 5, reached: false }], ['a', 'b', 'c', 'd'], ['a']).join() === 'b,c');
+  t('bench: with no earlier run, the game\'s defaults', heaviestViews(null, ['a', 'b'], ['b', 'a']).join() === 'b,a');
+  const base = { tier: 'medium', tiers: ['low', 'medium', 'high'], floors: { low: .5, medium: .8, high: 1.25 }, refreshHz: 72, rows: [] };
+  const r1 = recommend({ ...base, sweep: [{ res: .6, fps: [72, 72] }, { res: .8, fps: [72, 70] }, { res: 1, fps: [48, 24] }] });
+  t('bench: recommends the sharpest resolution that holds the refresh step', /Holds 72 fps: Medium at 0.8x/.test(r1[0]), r1.join(' | '));
+  const r2 = recommend({ ...base, sweep: [{ res: .6, fps: [72, 72] }, { res: 1, fps: [72, 72] }] });
+  t('bench: holding at full resolution notes the higher tier', r2.some(l => /High may hold/.test(l)), r2.join(' | '));
+  const r3 = recommend({ ...base, sweep: [{ res: .6, fps: [48, 36] }, { res: .8, fps: [36, 30] }, { res: 1, fps: [24, 20] }] });
+  t('bench: unable to hold the step, it falls back to 30 fps', /For 30 fps: Medium at 0.8x/.test(r3[0]), r3.join(' | '));
+  const r4 = recommend({ ...base, tier: 'high', sweep: [{ res: .6, fps: [72, 72] }, { res: 1.25, fps: [40, 20] }] });
+  t('bench: holding only under the tier\'s floor gives both choices, the steady rate and the full look (no "use")', /High holds 72 fps only at 0.6x, under its 1.25x floor \(worst view 20 fps there\)\. For the steady rate: Medium; for the full look: High at 1.25x/.test(r4[0]) && !/use Medium/.test(r4[0]), r4.join(' | '));
+  // task J: the RTX laptop on a 1x screen held 144 fps on High at 1x and was told "use Medium" (High's floor is 1.25x)
+  const rtx = { ...base, tier: 'high', refreshHz: 144, density: 1, sweep: [{ res: .6, fps: [144.9, 144.9] }, { res: .8, fps: [144.4, 144.9] }, { res: 1, fps: [144.9, 144.9] }] };
+  const r6 = recommend(rtx);
+  t('bench: a tier\'s floor is capped at the screen\'s density: a 1x screen holding 144 at 1x on High is told High', /^Holds 144 fps: High at 1x/.test(r6[0]) && !r6.some(l => /Medium/.test(l)), r6.join(' | '));
+  const r7 = recommend({ ...rtx, density: 2, sweep: [{ res: 1, fps: [144, 144] }, { res: 1.25, fps: [144, 140] }, { res: 1.5, fps: [100, 90] }] });
+  t('bench: on a denser screen the floor stands (1.25x holds on a 2x screen: High at 1.25x)', /^Holds 144 fps: High at 1.25x/.test(r7[0]), r7.join(' | '));
+  const r8 = recommend({ ...rtx, rows: [{ fps: 144.9, res: 1 }, { fps: 36.1, res: 1 }] });
+  t('bench: a view measured as played that ran slower counts against the sweep (36 fps in one view)', /^Cannot hold 144 fps in every view\. For 30 fps: High at 1x \(worst view 36\.1 fps\)/.test(r8[0]), r8.join(' | '));
+  const { snappedStep, fmtCost } = await kit('bench.js');
+  const onStep = Array.from({ length: 40 }, (_, i) => 27.7 + ((i % 3) - 1) * .2), mixed = Array.from({ length: 40 }, (_, i) => i % 2 ? 27.7 : 34.7);
+  t('bench: frames held on one refresh step are recognised (36 fps), a mix of steps is not', snappedStep(onStep) === 36.1 && snappedStep(mixed) === null, `${snappedStep(onStep)} ${snappedStep(mixed)}`);
+  const ce = (effect, ms, gpuMs) => ({ effect, ms, savedMs: 25.2 - ms, gpuMs, savedGpuMs: gpuMs === null ? null : +(8.9 - gpuMs).toFixed(2), fps: 36.1 });
+  const g = fmtCost({ view: 'court', res: 1, method: 'GPU timer queries', baseMs: 25.2, baseGpuMs: 8.9, base: { fps: 36.1 }, headline: 'gpu', effects: [ce('glow', 25.5, 8.5), ce('cloud sea', 24.9, 6.4), ce('contact AO', 25.0, 7.3)] });
+  const gl = g.split('\n');
+  t('bench: with the GPU timer, the GPU time is the headline and the largest saving comes first', /GPU 8.9 ms a frame \(frame 25.2 ms, 36.1 fps\)/.test(gl[0]) && /cloud sea +off: GPU saves +2\.5 ms/.test(gl[1]) && /contact AO/.test(gl[2]) && /glow/.test(gl[3]), g);
+  const n = fmtCost({ view: 'v', res: 3, method: 'no GPU timer', baseMs: 27.7, baseGpuMs: null, base: { fps: 36.1 }, headline: 'none', snappedFps: 36.1, effects: [ce('glow', 27.7, null)] });
+  t('bench: without a timer and with frames stuck on a step, it says plainly the effects could not be separated', /NOT SEPARABLE: the frames stayed on the 36.1 fps refresh step/.test(n), n);
+  const r5 = recommend({ ...base, tier: 'low', sweep: [{ res: .6, fps: [20, 12] }], gpuClass: 'integrated-pc', valid: false });
+  t('bench: invalid runs, the lowest tier and the built-in chip are all said', /hidden/.test(r5[0]) && /lowest tier/.test(r5[1]) && /built-in graphics chip/.test(r5[2]), r5.join(' | '));
+  const txt = formatResult({ label: 'x', mode: 'quick', gpu: 'Intel(R) UHD Graphics', gpuClass: 'integrated-pc', tier: 'medium', build: 'b1', screen: [844, 390, 2], where: 'browser', awake: 'wake lock', valid: true, hiddenSeen: false,
+    rows: [{ view: 'hero-vista', fps: 60, medianMs: 16.7, p90Ms: 18, costMs: 0, res: 1, draws: 100, tris: 2e5, maxMs: 80, hitches: 1, enterMaxMs: 300, programs: 40, compiled: 3, stage: 'town', reached: true }],
+    meanFps: 60, meanCostMs: 0, sweep: [], cost: [{ view: 'hero-vista', res: 2, method: 'raised resolution', baseMs: 30, baseGpuMs: null, base: { fps: 33 }, effects: [{ effect: 'glow', ms: 25, savedMs: 5, gpuMs: null, savedGpuMs: null, fps: 40 }] }], refreshHz: 60, recommendation: ['r'], at: '', version: 2 });
+  t('bench: the table names the card, its class, tier, build, screen, and each part', /Intel\(R\) UHD Graphics \(integrated-pc\) · tier medium · build b1/.test(txt) && /844x390 @2/.test(txt) && /max   80 ms   1 hitch/.test(txt) && /40 prog \(\+3\)/.test(txt) && /glow +off: saves +5.0 ms/.test(txt) && /RECOMMENDATION\nr/.test(txt), txt);
+}
 
 // kit/utter.ts: phrases are read in order; the first thing named is made at once
 const { speak } = await kit('utter.js');
@@ -141,6 +208,65 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   act('a.clear'); act('a.x'); t('assemble: taking a part out subtracts what it cost', st.cost === 3, JSON.stringify(st));
   act('go'); t('assemble: within the limit is right, and its effects apply', ev.includes('decide:fit:right:ok') && st.done === true, JSON.stringify(ev));
   t('assemble: the answers are the builds within the limit', assemblyAnswers(spec).length === 2, JSON.stringify(assemblyAnswers(spec))); }
+// kit/tri-bvh.ts (task J): the camera's first hit through a triangle tree equals Mesh.raycast's, for every side,
+// a mirrored and a moved mesh, a material array with groups, near/far and the minimum distance
+{ const T = await import('three'); const { meshFirstHit } = await kit('tri-bvh.js');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tk = new T.TorusKnotGeometry(1.2, .4, 160, 24);   // 7680 triangles, indexed
+  const loose = new T.IcosahedronGeometry(1, 6);           // not indexed
+  const grouped = new T.BoxGeometry(2, 2, 2, 6, 6, 6);     // six groups
+  const cases = [
+    ['front', new T.Mesh(tk, new T.MeshBasicMaterial({ side: T.FrontSide }))],
+    ['double', new T.Mesh(tk, new T.MeshBasicMaterial({ side: T.DoubleSide }))],
+    ['back', new T.Mesh(loose, new T.MeshBasicMaterial({ side: T.BackSide }))],
+    ['groups', new T.Mesh(grouped, [T.FrontSide, T.BackSide, T.DoubleSide, T.FrontSide, T.BackSide, T.DoubleSide].map(side => new T.MeshBasicMaterial({ side })))],
+  ];
+  const mirrored = new T.Mesh(tk, new T.MeshBasicMaterial({ side: T.FrontSide })); mirrored.scale.set(-1.3, .8, 1.1); mirrored.rotation.set(.4, 1.1, -.3); mirrored.position.set(.5, -.2, .3); mirrored.updateMatrixWorld(true);
+  cases.push(['mirrored+moved', mirrored]);
+  const rc = new T.Raycaster(); let same = 0, total = 0, hits = 0, worst = 0, bad = '';
+  for (const [name, m] of cases) { m.updateMatrixWorld(true);
+    for (let i = 0; i < 400; i++) {
+      const o = new T.Vector3(rnd() * 8 - 4, rnd() * 8 - 4, rnd() * 8 - 4).multiplyScalar(i % 4 ? 1 : .2), d = new T.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).normalize();
+      const far = .5 + rnd() * 7, min = i % 3 ? .15 : 0; rc.set(o, d); rc.far = far;
+      const ref = rc.intersectObjects([m], false).find(h => h.distance > min)?.distance ?? null, got = meshFirstHit(m, rc.ray, rc.near, rc.far, min);
+      total++; if (ref !== null) hits++;
+      const ok = ref === null ? got === null : got !== null && got !== undefined && Math.abs(got - ref) < 1e-9; if (ok) same++; else if (!bad) bad = `${name} #${i}: ${ref} vs ${got}`;
+      if (ref !== null && typeof got === 'number') worst = Math.max(worst, Math.abs(got - ref)); } }
+  t(`tri-bvh: the first hit equals Mesh.raycast on ${total} rays (${hits} hits) over front, double, back, grouped, mirrored meshes`, same === total && hits > 300, bad + ' worst ' + worst);
+  const own = new T.Mesh(tk, new T.MeshBasicMaterial()); own.raycast = () => {};
+  const sk = new T.InstancedMesh(tk, new T.MeshBasicMaterial(), 2);
+  t('tri-bvh: a mesh with its own raycast, or an instanced one, is left to three', meshFirstHit(own, rc.ray, 0, 9, 0) === undefined && meshFirstHit(sk, rc.ray, 0, 9, 0) === undefined);
+  const moved = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ side: T.DoubleSide })); moved.updateMatrixWorld(true); rc.set(new T.Vector3(0, 0, 5), new T.Vector3(0, 0, -1)); rc.far = 20;
+  const a = meshFirstHit(moved, rc.ray, 0, 20, 0); moved.position.z = 2; moved.updateMatrixWorld(true); const b = meshFirstHit(moved, rc.ray, 0, 20, 0);
+  t('tri-bvh: a solid that moves answers at its new place (5 then 3)', Math.abs(a - 5) < 1e-9 && Math.abs(b - 3) < 1e-9, `${a} ${b}`); }
+// kit/single-pass.ts (task J): one pass only where three's two-pass draw of a transparent double-sided material cannot differ
+{ const T = await import('three'); const { twoPassNeeded, isPlanar, singlePassWhereSafe } = await kit('single-pass.js');
+  const m = (o) => ({ transparent: true, side: T.DoubleSide, forceSinglePass: false, blending: T.NormalBlending, depthWrite: false, ...o });
+  t('single-pass: an additive glow that writes no depth needs one pass, whatever its shape', twoPassNeeded(m({ blending: T.AdditiveBlending }), [{ planar: false }]) === 'single');
+  t('single-pass: a flat mesh needs one pass; a closed one keeps two; one curved user keeps two', twoPassNeeded(m({}), [{ planar: true }]) === 'single' && twoPassNeeded(m({}), [{ planar: false }]) === 'two' && twoPassNeeded(m({ depthWrite: true }), [{ planar: true }, { planar: false }]) === 'two');
+  t('single-pass: opaque, single-sided or already single materials are left alone', twoPassNeeded(m({ transparent: false }), [{ planar: true }]) === 'already' && twoPassNeeded(m({ side: T.FrontSide }), [{ planar: true }]) === 'already');
+  const pos = (g) => g.getAttribute('position');
+  const rot = new T.PlaneGeometry(2, 3, 4, 4); rot.rotateX(.7); rot.rotateY(1.2); rot.translate(3, 1, -2);
+  const bent = new T.PlaneGeometry(2, 3, 4, 4); bent.getAttribute('position').setZ(5, .05);
+  t('single-pass: planar test: a turned and moved plane is flat, a ring is flat, a plane with one vertex lifted and a sphere are not', isPlanar(pos(rot).array, pos(rot).count) && isPlanar(pos(new T.RingGeometry(1, 2, 16)).array, pos(new T.RingGeometry(1, 2, 16)).count) && !isPlanar(pos(bent).array, pos(bent).count) && !isPlanar(pos(new T.SphereGeometry(1)).array, pos(new T.SphereGeometry(1)).count));
+  const root = new T.Group(), beam = new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide }), glass = new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide });
+  root.add(new T.Mesh(new T.PlaneGeometry(1, 9), beam), new T.Mesh(new T.PlaneGeometry(1, 9), beam), new T.Mesh(new T.SphereGeometry(1), glass));
+  const line = new T.LineBasicMaterial({ transparent: true, side: T.DoubleSide }); root.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3(1, 0, 0)]), line));
+  const r1 = singlePassWhereSafe(root);
+  t('single-pass: on a scene, flat beams go to one pass; a bubble and a line (drawn in both passes) keep two', beam.forceSinglePass && !glass.forceSinglePass && !line.forceSinglePass && r1.single.length === 1 && r1.two.length === 2, JSON.stringify(r1));
+  root.add(new T.Mesh(new T.SphereGeometry(1), beam)); singlePassWhereSafe(root);
+  t('single-pass: when a curved mesh later takes a material set to one pass, it goes back to two', beam.forceSinglePass === false); }
+// kit/oblique.ts (task J): the reflection camera clips at the water through its projection; where things land is unchanged
+{ const T = await import('three'); const { obliqueNear } = await kit('oblique.js');
+  const cam = new T.PerspectiveCamera(56, 1.6, .1, 600); cam.position.set(2, -1.3, 4); cam.up.set(0, -1, 0); cam.lookAt(0, 3, -6); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  const before = cam.projectionMatrix.clone(), water = new T.Plane(new T.Vector3(0, 1, 0), -.52);
+  obliqueNear(cam, water);
+  const ndc = (p, m) => new T.Vector4(p.x, p.y, p.z, 1).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(m);
+  const on = new T.Vector3(.7, .52, -3), above = new T.Vector3(.4, 2.5, -8), below = new T.Vector3(.4, -.4, -5);
+  const a = ndc(on, cam.projectionMatrix), b = ndc(above, cam.projectionMatrix), c = ndc(below, cam.projectionMatrix), a0 = ndc(on, before);
+  t('oblique: a point on the water lands on the near plane, above it inside, below it clipped', Math.abs(a.z / a.w + 1) < 1e-6 && b.z / b.w > -1 && b.z / b.w < 1 && c.z / c.w < -1, `${a.z / a.w} ${b.z / b.w} ${c.z / c.w}`);
+  t('oblique: where a point lands on the picture (x, y, w) does not change', Math.abs(a.x - a0.x) < 1e-9 && Math.abs(a.y - a0.y) < 1e-9 && Math.abs(a.w - a0.w) < 1e-9);
+  t('oblique: the inverse projection follows', cam.projectionMatrixInverse.clone().multiply(cam.projectionMatrix).equals(new T.Matrix4()) || cam.projectionMatrixInverse.clone().multiply(cam.projectionMatrix).elements.every((v, i) => Math.abs(v - new T.Matrix4().elements[i]) < 1e-9)); }
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);

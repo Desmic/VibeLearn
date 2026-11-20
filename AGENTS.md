@@ -1,5 +1,37 @@
 # vibeLearn — agent instructions
 
+## Latest — 21 November 2026 (read first; the 30 October section below still holds where this does not change it)
+
+- **The main menu is the lab (Matrix-style) screen** (Desmic, 15 Nov). The over-world title is `?titlelab=0` only.
+- **Best graphics, scaled down, landscape on phones** (Desmic, 15 Nov): "we want best graphics we can have and a
+  world with sense of beauty / wonder / awe, something magical that pulls users in"; phones get a scaled-down
+  version and run in landscape; never sacrifice the best to support more devices. High is the showcase.
+  Order of beauty work and the honest look critique: `docs/GRAPHICS-REVIEW-20261115.md`.
+- **Every stop is a five-rung ladder** (`kit/ladder.ts`, `docs/PROGRESSION-DESIGN-20261113.md`): see it, touch it,
+  call it before it happens, use it under pressure, make something with it. The outcome is simulated by a real
+  next-word engine (`kit/ngram.ts`), never an answer key. Lessons for the generator: `docs/SYSTEM-LESSONS-20261115.md`.
+- **Progress made loud** (Desmic, 13 Nov: "like SSS in Devil May Cry"): the Peal (Beep → Boop → Ding → Chime →
+  Peal → Full Peal → BELLWEATHER!) rises only when the player calls an outcome right before seeing it; it never
+  falls, gates nothing and is not learning evidence (`tools/pealcheck.mjs`). The Big Say (Runaway Sentence!,
+  Skywrite!, Wordquake!) marks big moments. Callouts are original words in a locale table, not borrowed memes.
+- **The opening** explains the world, the stakes and Zip's engine in its first five minutes, then town activities
+  teach the controls the way Zelda does (`docs/FEEL-AND-OPENING-DESIGN-20261113.md`).
+- **Players choose their graphics card** (Desmic, 10 and 17 Nov): a page cannot pick the card on Windows
+  (`powerPreference` is ignored there); the game names the card, offers the Windows setting in one click, Chrome's
+  flag, and as a last resort a small launcher (`docs/GPU-CHOICE.md`). The frame analysis (`bench=1|full|cost`,
+  Graphics → Run frame-rate test) covers the whole demo (`tools/CHECKS.md`).
+- **No blank frames** (Desmic, 20 Nov: "screen going dark blank for some time"): a NaN pixel from shader math,
+  spread by the glow, blanked ~30% of High's frames on the RTX. Software rendering cannot show this, so
+  `tools/shadersafe.mjs` reads the shaders and the glow sanitises its input; on a real GPU count blank frames with a
+  screencast (`tools/CHECKS.md`, "Blank frames on a real GPU").
+- **Testing on Desmic's laptop**: say before a Chrome window opens; start a fresh test browser each session and
+  close it at the end (one left running ~10 h ran the game at a third of its speed); one game instance at a time.
+  `tools/gpu-watch.cmd` (double-click) writes what uses the graphics cards and the processor to
+  `_scratch_review/gpu-usage.txt` every 3 s, so usage can be read without Task Manager (whose clicks Claude cannot send).
+- **How the work runs**: the main session supervises; Opus 5.5 workers build and test from written briefs and keep
+  a notes file (usage limits cut them off; resume, never restart). One blind AI play-test per change; scores
+  runs 36–39: 7.5, 7, 7.5, 8. Status and open items: top of `docs/STATE.md`.
+
 ## Latest — 30 October 2026 (read with the 3 October direction below)
 
 - **Beauty and awe are the big aspect now** (Desmic, 27 Oct). The awe should come from what the game

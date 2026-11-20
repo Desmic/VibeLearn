@@ -15,7 +15,13 @@ export interface RevealSpec {
   look: [number, number];
   /** seconds of the ease, and how fast it closes the angle (per second) */
   secs: number; rate: number;
+  /** what the view shows that may not have been drawn yet (object names), compiled ahead (kit/warm.ts) on entering any
+   *  beat of `warmIn` or of `beats`, once (task J: 24 programs compiled on the first sight through the garden arch) */
+  warm?: string[]; warmIn?: string[];
 }
+
+/** should entering beat `b` warm what this reveal shows? (the beat before it, or the reveal's own when play starts there) */
+export const warmsIn = (r: RevealSpec, b: string) => !!r.warm?.length && [...(r.warmIn ?? []), ...r.beats].includes(b);
 
 /** which side of the frame a point is on (positive: the side the view opens to) */
 export const revealSide = (r: RevealSpec, x: number, z: number) => (x - r.at[0]) * r.dir[0] + (z - r.at[1]) * r.dir[1];

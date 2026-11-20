@@ -152,4 +152,6 @@ export const MIRA_CONTENT_CHECK = () => {
 export const ARCH_REVEAL: RevealSpec = {
   id: 'garden-arch', at: [1.1, -4.4], dir: [0, 1], halfWidth: 2.6, beats: ['spark'],
   look: [-9.5, 60], secs: 2.2, rate: 1.1,
+  // Blossom Isle is first seen here (and in the plaza pool's reflection): compile it while the attack plays
+  warm: ['island-dressing:blossom-isle', 'blossom-isle-greybox'], warmIn: ['attack'],
 };

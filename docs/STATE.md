@@ -1,3 +1,37 @@
+### 13–21 November 2026 — the ladder, the new opening, the Peal, beauty from the ground, the frame analysis (Fable, then Opus as main)
+
+- Desmic (13 Nov): progress shown like DMC's SSS ranks; the opening "very lacklustre" (world, setting, stakes);
+  Zelda-like activities and tutorials; beauty and wonder; landscape on phones. (15 Nov): best graphics with
+  scaled-down tiers; landscape phones; the lab screen is the main menu; lessons for the bigger system.
+  (17 Nov): upgrade the built-in frame analysis; let players pick their graphics card from the browser, a small
+  wrapper only as the last resort. (20 Nov): Opus 5.5 takes over as the main session, same standards; "screen going
+  dark blank for some time" (the game area, on the RTX and while playing). (21 Nov): check game instances and
+  CPU/GPU use, and make it easy for Claude to check them.
+- Docs: `PROGRESSION-DESIGN-20261113.md`, `FEEL-AND-OPENING-DESIGN-20261113.md` (+ two research reports),
+  `SYSTEM-LESSONS-20261115.md`, `GRAPHICS-REVIEW-20261115.md`, `GPU-CHOICE.md`.
+- Built and committed (not pushed, not published; hosted artifact still v139): the word road (3e1ed5d); the skiff
+  on the next-word engine (d812b18); the new opening (5f4918d); way-finding and landscape (82f6ed4); cloud sea
+  marched small on Low/Medium, Intel UHD 41 → 26 ms (4cc08ba); the Peal, the Big Say, Blossom Isle boards
+  (7892a3c); the Peal made unmissable, run-39 fixes, the arch reveal, balustrades, horizon clouds, conservatory
+  rooms and banners, soft beams on Low, flight warm-up (a1e0c09); the frame analysis across the demo, the
+  graphics-card choice, the bench's own bugs and the costs it found, and the blank-frame fix (this commit).
+- Real GPU, 21 Nov (RTX 3060 Laptop, Chrome, 1280x720, 144 Hz, High, build b-ef2b4685850a): every view of the demo
+  143–145 fps (skiff court and arch reveal were 36 on 20 Nov: the camera's collision test walked 28,600 portal
+  triangles six times a frame, now a BVH); arch-reveal entry 14 ms with 0 shaders compiled (was 1111 ms, 24);
+  three.js shader-setting rebuilds per frame 264 → 5 (pool reflection now uses an oblique near plane, not a
+  clipping plane). GPU cost per frame 5.9–6.7 ms on the two heaviest views; contact AO 1.8–1.9, cloud sea 1.0–1.6,
+  paint strokes 0.6–1.1. Blank frames on High while turning: about 30% → 0 of 550; NaN pixels 0 of 60 frames.
+  Intel UHD (same laptop, the tier the game picks: Medium): 29–48 fps, dusk ending 71; the bench recommends Medium
+  at 1x for 30 fps and points to the fast card.
+- Blind runs 36–39: 7.5, 7, 7.5, 8. Run 39 stated every lesson unprompted; the Peal rose and went unnoticed (fixed
+  in a1e0c09, not yet re-tested).
+- Flow test: 162 pass / 5 fail on 7892a3c (the 5: stray sparks on Loom and Chime unreachable, older than this work);
+  title through skiff 66/66 on this build.
+- Open: the engine pale at the reveal; window rooms read flat; cloud sea barely in view from the courts (2.2 →
+  2.4% of frame: buildings hide it, not walls); horizon towers repeat; white wedges in Low flight; audio never
+  heard; the callout words need a native speaker in India; the launcher and the Windows-settings link need a person
+  to try; a blind run on the Peal step-up.
+
 ### 10 November 2026, afternoon — blind run 34 and its fixes; Opus workers under supervision
 
 - Desmic (10 Nov): use Opus 5.5 subagents for the building and testing; the main session supervises, reviews and takes the hard parts. Briefs: an environment sheet plus a task sheet per worker; the worker edits the cloud copy only, the supervisor reviews the evidence and diff, then ports and commits.

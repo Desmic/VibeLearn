@@ -48,6 +48,9 @@ const TIERS: Record<Tier, Omit<Quality, 'choice' | 'tier'>> = {
   high:   { antialias: true,  maxPixelRatio: 2,   minPixelRatio: 1.25, targetMs: 24, shadowMap: 4096, leafFraction: 1,   cloudRings: 3, islands: 9, cloudLobes: 1,   canopyDetail: 1,  birds: true,  people: true, strokes: true, lobeTrees: 'none', reflections: true, post: true, cloudSea: 64, cloudSeaRes: 1, ao: true },
 };
 
+/** each tier's lowest resolution (the benchmark's recommendation does not suggest going under it) */
+export const TIER_FLOORS: Record<Tier, number> = { low: TIERS.low.minPixelRatio, medium: TIERS.medium.minPixelRatio, high: TIERS.high.minPixelRatio };
+
 const KEY = 'bellweather.graphics';
 
 export function isPhoneLike() {

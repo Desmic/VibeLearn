@@ -48,7 +48,7 @@ import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
 import { FIRST_WORDS_MOON } from './worlds/first-words-moods';
 import { WAKE, MORNING_WORDS, MORNING_NEED, FESTIVAL, MIRA_WORDS, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD, ARCH_REVEAL } from './worlds/first-words-opening';
-import { crossed, revealYaw } from './kit/reveal';
+import { crossed, revealYaw, warmsIn } from './kit/reveal';
 import { buildMadeThings } from './kit/made-things';
 import { SPIRE } from './worlds/first-words-spire';
 import { ECHO_SOURCES, ECHO_NEEDED, ECHO_SKIFF_RULES, ECHO_SKIFF_STATION, ECHO_REACT, type EchoContent } from './worlds/first-words-echo';
@@ -229,8 +229,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
   });
   for (const i of validateScript(S)) (i.level === 'error' ? console.error : console.warn)(`[story] ${i.where}: ${i.msg}`);
   // (task H6: the flight's and Blossom Isle's materials compile during the skiff's beat, not on the first frame of flight)
-  let warmed = false;
-  const enter = (b: Beat) => { beat = b; story.enter(b); if (!warmed && (b === 'skiff' || b === 'puzzle')) { warmed = true; later(1, () => o.warm?.(['flight', 'blossom-isle-greybox'])); } };
+  let warmed = false, revealWarmed = false;
+  const enter = (b: Beat) => { beat = b; story.enter(b); if (!warmed && (b === 'skiff' || b === 'puzzle')) { warmed = true; later(1, () => o.warm?.(['flight', 'blossom-isle-greybox'])); }
+    if (!revealWarmed && warmsIn(ARCH_REVEAL, b)) { revealWarmed = true; later(1, () => o.warm?.(ARCH_REVEAL.warm!)); } };
 
   // ── Echo & Engine (docs/GAME-REDESIGN-ECHO.md): Zip absorbs words from the world
   // and speaks through a holographic engine. `?mech=classic` keeps the old catch game.
@@ -1089,6 +1090,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** the time of day (sky-mood): how brightly the Warden's engine glows against it */
     mood(glow: number, haze: number, hazeColor: T.Color) { spire.mood(glow, haze, hazeColor); },
     debugTap: (w: string) => skiff.debugTap(w), debugFeed: () => skiff.debugFeed(),
+    /** for the frame-rate benchmark (bench=full): where the places to measure are, and the demo's ending on demand */
+    bench: { get marks() { return { pilot: PILOT_STONE.clone(), landing: isle.landing.clone(), gate: isle.gateAt.clone(), loomLand: LOOM_LAND.clone(), loomAt: LOOM_AT.clone(), chimeLand: CHIME_LAND.clone(), chimeAt: CHIME_AT.clone(), spire: SPIRE_MID.clone() }; }, ending: () => startEnding(), get endingT() { return ending; } },
     get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, morning: { carried: morning.carried, zip: zipGot, mira: miraGot, done: morningDone, offer: morning.offerAt() }, sentence: { ready: sentenceReady, open: miraEngine.active, state: miraSt.state }, shout: shoutPending, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, wordOffer: echo.offerAt(), engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
     /** what the camera should keep clear sight of (foliage on the way steps aside); null = Zip */
     get focus(): T.Vector3 | null { return cut >= 0 ? focusPt.copy(miraAt).lerp(ship.position, .5) : engine.active || miraEngine.active ? focusPt.set(PILOT_STONE.x - .4, 2.6, PILOT_STONE.z) : null; },

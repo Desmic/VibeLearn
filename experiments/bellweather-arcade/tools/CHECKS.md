@@ -122,16 +122,72 @@ stops a model when its day is used up. Each sandbox command has a short time lim
 per speaker (`--only Mira`) when working from Claude's sandbox. `--reencode` redoes the game
 MP3s from the WAV masters (pauses longer than 0.42 s are shortened).
 
+## Blank frames on a real GPU (shadersafe, and the screencast count)
+
+Software rendering (every headless check) gives 0 where a real GPU on Direct3D gives "not a number": normalize of a
+zero vector, pow of a negative base. On 20 Nov such a pixel, spread over the screen by the glow pass, blanked about
+30% of High's frames on the RTX 3060 (the game area showed the page's blue backdrop for a frame at a time). Two
+guards now:
+- `node tools/shadersafe.mjs` (in `npm run check`): reads every shader source for unguarded normals from screen
+  derivatives, `pow(1 - x)` with an unclamped x, and a glow pass that does not sanitise its input. Self-tested.
+- On the laptop (real GPU), count frames that have a picture: start `Page.startScreencast` on a CDP session
+  (`ctx.newCDPSession(page)`; jpeg, 160x90 is enough), turn the camera for a few seconds, decode each frame in the
+  page and count frames whose mean brightness is the backdrop's (about 48 of 255 in the morning town). A healthy
+  build has 0. To find the cause, switch effects off one at a time with `window.__vlFx.set(name, false)`, and scan
+  the scene image for NaN with `renderer.readRenderTargetPixels` on `__vlPost.ao.beautyRenderTarget` (half floats:
+  exponent bits all ones). Reading the canvas from a `requestAnimationFrame` wrapper gave unreliable
+  numbers here (mostly the cleared buffer); trust the screencast, which shows what was presented.
+
 ## Frame-rate benchmark and the device ratio
 
 Open the game with `bench=1` (on the hosted copy: `#bench=1&title=0&story=0&quality=medium`,
-or `quality=high`; add `adaptive=0` to hold the resolution fixed). It visits four fixed
-views (hero vista, looking back, bell garden, courtyard), five seconds each, and prints a
-table: fps as played (snapped to the screen's refresh steps), the 90th-percentile frame,
-the resolution scale, draw calls and triangles; then a **resolution sweep**: every view
-again at 0.6×, 0.8×, 1×, 1.25×, 1.5×, 2× held fixed (up to the screen's own density), so
-one run gives the sharpness-vs-fps curve and builds/devices compare on equal pixels
-(`kit/bench.ts`, ~1.5–2 min). In-game: *Graphics → Run frame-rate test*.
+or `quality=high`; add `adaptive=0` to hold the resolution fixed). In-game: *Graphics → Run frame-rate
+test* (the quick run). The views are data (`src/worlds/first-words-bench.ts`), the runner is
+`kit/bench.ts`; a view that needs a story beat is reached by reloading into it (`beat=…`, one
+**stage** per place, results carried in `sessionStorage`; the panel says "stage n/m").
+
+| Mode | What it does | Time on a laptop (estimate, not yet measured) |
+| --- | --- | --- |
+| `bench=1` | the original four town views (hero vista, looking back, bell garden, courtyard), the skiff court, mid-flight on the word road; then the **resolution sweep** of the four town views at 0.6×, 0.8×, 1×, 1.25×, 1.5×, 2× held fixed (up to the screen's own density) | ~3 min, 3 loads |
+| `bench=full` | all of the above plus the garden-arch reveal (engine and moon), Blossom Isle at the Gate, Loom Isle, Chime Isle and the dusk ending with the engine (the ending's camera rise, started on demand) | ~4 min, 7 loads |
+| `bench=cost` | on the two heaviest views of this device's last run (else looking-back and the skiff court): each effect switched off in turn (cloud sea, contact AO, paint strokes, light shafts, glow, grass, dream air, townsfolk, horizon clouds, shadows) and the frame time it saves | ~2 min per view |
+| `bench=show` | the last finished run again (this tab, else this browser) | — |
+
+`benchsec=N` shortens each view's measuring to N seconds (headless checks use 1).
+
+**Reading the table.** Per view: fps as played (snapped to the screen's refresh steps), the
+90th-percentile frame, the longest frame and the frames over 50 ms (hitches), the resolution
+scale, draw calls and triangles of the **whole frame** (every pass: on High the scene is drawn
+three times by the contact-shadow pass, its own and twice more for transparent things, plus the
+pool's reflection when it is in view and ~22 post-pass quads; before 20 Nov these read 1 and 0
+on High, because each post pass reset the counter), shader programs in use and how many were
+compiled on entering the view (`+n`: a first visit that compiles is a hitch a player feels once). `NOT REACHED`: the
+view's moment did not come (it was measured anyway; ignore the row). The header gives the card
+and its class (`integrated-pc`, `other` = a dedicated card…), tier, build, screen size and
+density, and whether the page stayed visible: a run during which the page was hidden is marked
+**INVALID** (a hidden page is throttled). The **recommendation** at the end says the tier and
+resolution that hold this device's refresh step in every view (else 30 fps), and whether a
+faster card is probably present. Every view measured as played counts at every resolution of
+the sweep (the sweep covers only the town views). A tier's resolution floor never stands above
+the screen's density (a 1× screen at 1× on High is High), and a card that holds its refresh step
+at or above the floor is never told to use a lower tier; when it holds only under the floor, the
+line gives both choices (the lower tier for the steady rate, this tier at its floor for the look). *Copy results* puts
+the whole run (JSON) on the clipboard; where the clipboard is refused (a phone's in-app web
+view) it opens a selected text box to copy by hand. Also `window.__vlBench` and the console
+(`[bench]`). Old JSON fields (`rows[].fps/medianMs/p90Ms/costMs/res/draws/tris`, `meanFps`,
+`sweep`) are unchanged, so the rows below stay comparable.
+
+**What costs what.** Fps snaps to refresh steps, so a saving under one step does not show in
+frame times (20 Nov, RTX laptop: every switch read 36.1 fps). Where the browser has GPU timer
+queries (`EXT_disjoint_timer_query_webgl2`, most desktop Chrome) the **GPU time is the
+headline**: measured at the resolution played, largest saving first, the frame time only for
+reference (the method says so). Without them, `bench=cost` raises the resolution (1× … 3×) until
+the frames leave the refresh step they sit on (80% of frames within 4% of one interval), then
+compares the mean frame time with each effect off; if they never leave the step it says
+**NOT SEPARABLE** rather than print savings that mean nothing. Switching the
+shadows off recompiles the materials; the bench waits until no new programs appear before
+measuring. Effects a tier does not draw are left out (Medium and Low have no post passes).
+The switches are also there by hand: `__vlFx.names`, `__vlFx.set('glow', false)`.
 
 The forced-finish "cost" column was dropped from the table (still in the JSON): on
 Windows/ANGLE `readPixels` waits on the whole pipeline and read 44 ms on a build running at
@@ -152,6 +208,8 @@ laptop run (and is re-checked on the phone before a release):
 | v68 sweep | same laptop | medium | 0.6×: 71.8 · 0.8×: 65.4 · 1.0×: 47.8 | — | worst view 70.4 / 47.8 / 24.2. Equal to v59 at equal pixels: the drop is the resolution floor alone |
 | v59 | Galaxy F15 | high | ~45 (Desmic, 3 Oct, adaptive) | — | resolution fell to ~0.6x |
 | v68 sweep | Galaxy F15, **inside the Claude app** (web view), 384×673 @2.81, 90 Hz | medium | as played 78.8 at 1.44–1.5× (looking-back 45) · sweep 0.6/0.8/1.0×: 90.1 · 1.25×: 78.9 · 1.5×: 67.3 · 2×: 56.3 | — | (Desmic, 4 Oct) every view holds the 90 Hz cap up to 1.0×; the heaviest view (looking-back) drops to 45 from 1.25×. The phone slept during the run (v69 asks for a wake lock) |
+| b-ef2b4685850a (21 Nov) | laptop **RTX 3060** (Chrome, fresh browser with the fast-card switch), 1280×720 @1, 144 Hz | high, adaptive off | 144.4 (`bench=full`, every view 142.9–144.9) | 13.6 | skiff court and arch reveal were 36.1 on 20 Nov (bench and camera CPU cost, fixed); arch entry 14 ms, 0 shaders compiled (was 1111 ms, 24). `bench=cost` GPU per frame: arch 5.9 ms, word road 6.7 ms (contact AO 1.8–1.9, cloud sea 1.0–1.6, paint 0.6–1.1). A test browser left running ~10 h gave 36–48 fps on the same build: start a fresh one |
+| b-ef2b4685850a (21 Nov) | same laptop, **Intel UHD** (Playwright's own Chrome), 1280×720 @1 | medium (auto), adaptive off | 44 (views 29–48, dusk ending 71) | — | sweep 0.6×: 72.1 · 0.8×: 53.9 · 1×: 39; recommends Medium at 1x for 30 fps and the fast card |
 
 **What the two devices say (4 Oct).** Compare in megapixels, not ratios. The F15 holds its
 refresh cap (90) in every view up to ~0.26 MP (1.0×). The heaviest view drops one refresh

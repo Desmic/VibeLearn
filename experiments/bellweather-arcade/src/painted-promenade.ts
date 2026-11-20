@@ -1,5 +1,6 @@
 import { clearSight } from './canopy';
 import * as T from 'three';
+import { obliqueNear } from './kit/oblique';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry32 } from './vendor/rng';
 
@@ -53,7 +54,7 @@ function waterMaterial(sunDir: T.Vector3, reflection: T.Texture | null) {
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){
         vec3 V = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - max(V.y, 0.0), 3.0);
+        float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0);
         // painted ripple bands drifting slowly
         vec2 p = vW.xz * 1.6;
         float r1 = n(p + vec2(uTime*.12, uTime*.05));
@@ -178,6 +179,8 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
   const pool = { x0: 4.1, x1: 8.3, z0: 6.5, z1: 9.1, y: .40 };  // raised basin above the .13 m paving
   const w = pool.x1 - pool.x0, d = pool.z1 - pool.z0, cx = (pool.x0 + pool.x1) / 2, cz = (pool.z0 + pool.z1) / 2;
   let reflector: { target: T.WebGLRenderTarget, cam: T.PerspectiveCamera } | null = null;
+  // what the reflection keeps: above the water (its camera's near plane is set to this, kit/oblique.ts)
+  const poolClip = new T.Plane(new T.Vector3(0, 1, 0), -(pool.y + .12));
   if (opts.reflections) {
     const target = new T.WebGLRenderTarget(512, 512, { samples: 0 });
     target.texture.colorSpace = T.SRGBColorSpace;
@@ -233,12 +236,14 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
       cam.fov = c.fov; cam.aspect = c.aspect; cam.near = c.near; cam.far = c.far; cam.updateProjectionMatrix();
       cam.position.copy(refl(eye.clone())); cam.up.set(0, -1, 0); cam.lookAt(refl(look)); cam.updateMatrixWorld();
       reflView.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      // clip at the water by the projection, not by the renderer's clipping planes: those changed every material's
+      // shader program twice a frame (task J). (Only the depth row changes: reflView above stays the texture lookup.)
+      obliqueNear(cam, poolClip);
       const bias = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
       (water.material as T.ShaderMaterial).uniforms.uReflMatrix.value.copy(bias).multiply(reflView);
       water.visible = false; lilyRoot.visible = false;
-      const R = opts.renderer, prev = R.getRenderTarget(), clip = R.clippingPlanes;
-      R.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), -(pool.y + .12))];
-      R.setRenderTarget(target); R.clear(); R.render(scene, cam); R.setRenderTarget(prev); R.clippingPlanes = clip;
+      const R = opts.renderer, prev = R.getRenderTarget();
+      R.setRenderTarget(target); R.clear(); R.render(scene, cam); R.setRenderTarget(prev);
       water.visible = true; lilyRoot.visible = true;
     },
   };

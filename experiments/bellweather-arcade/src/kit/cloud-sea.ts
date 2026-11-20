@@ -276,7 +276,7 @@ export function cloudPuffMaterial(sea: CloudSea, o: { lump?: number } = {}) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform vec3 uSunDir, uSun, uZenith, uMid, uHemiGround, uGlow; uniform float uGlowK; varying vec3 vPW, vPN;`)
       .replace('#include <opaque_fragment>', `{
-        vec3 fN = normalize(cross(dFdx(vPW), dFdy(vPW)));
+        vec3 fN = cross(dFdx(vPW), dFdy(vPW)); fN = dot(fN, fN) > 1e-30 ? normalize(fN) : normalize(vPN); // zero on sliver pixels: normalize(0) is NaN
         vec3 n = normalize(mix(normalize(vPN), fN, .55)), L = normalize(uSunDir), V = normalize(cameraPosition - vPW);
         float nl = dot(n, L), diff = smoothstep(-.35, .85, nl);
         vec3 shade = mix(mix(uMid, uZenith, .6), uHemiGround, .35) * vec3(.78, .78, 1.1);

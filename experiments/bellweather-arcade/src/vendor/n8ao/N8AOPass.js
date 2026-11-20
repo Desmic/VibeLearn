@@ -558,7 +558,8 @@ class N8AOPass extends Pass {
             if (this.configuration.halfRes && this.configuration.screenSpaceRadius) {
                 trueRadius *= 0.5;
             }
-            if (this.frame < 1024 / this.configuration.aoSamples) {
+            // (vibeLearn: skipAO, the benchmark's "AO off": the scene is drawn and composited, no AO is computed)
+            if (!this.skipAO && this.frame < 1024 / this.configuration.aoSamples) {
                 if (this.configuration.halfRes) {
 
                     renderer.setRenderTarget(this.depthDownsampleTarget);
@@ -656,7 +657,7 @@ class N8AOPass extends Pass {
             this.effectCompositerQuad.material.uniforms["resolution"].value = this._r;
             this.effectCompositerQuad.material.uniforms["blueNoise"].value = this.bluenoise;
             this.effectCompositerQuad.material.uniforms["intensity"].value = this.configuration.intensity;
-            this.effectCompositerQuad.material.uniforms["renderMode"].value = this.configuration.renderMode;
+            this.effectCompositerQuad.material.uniforms["renderMode"].value = this.skipAO ? 2 : this.configuration.renderMode;
             this.effectCompositerQuad.material.uniforms["screenSpaceRadius"].value = this.configuration.screenSpaceRadius;
             this.effectCompositerQuad.material.uniforms['radius'].value = trueRadius;
             this.effectCompositerQuad.material.uniforms['distanceFalloff'].value = this.configuration.distanceFalloff;

@@ -97,7 +97,10 @@ export function installPaintedShading(withStrokes = true, gradeHere = true) {
   float vlStrokeV = 0.5;
   #if defined( LAMBERT ) || defined( STANDARD ) || defined( PHONG )
   if (${withStrokes ? "true" : "false"} && distance(vlWorldPos, cameraPosition) < 90.0) {
-    vlStrokeV = vlStroke(vlWorldPos, normalize(cross(dFdx(vlWorldPos), dFdy(vlWorldPos))));
+    // the face normal from screen derivatives is zero on a few pixels (edge-on or sliver triangles); normalize(0) is NaN
+    // there, and the glow pass spread one NaN pixel over the whole frame (the game area flickered blank on High, 20 Nov)
+    vec3 vlFn = cross(dFdx(vlWorldPos), dFdy(vlWorldPos)); float vlFl = dot(vlFn, vlFn);
+    vlStrokeV = vlStroke(vlWorldPos, vlFl > 1e-30 ? vlFn * inversesqrt(vlFl) : vec3(0.0, 1.0, 0.0));
     diffuseColor.rgb *= 1.0 - ${f(PAINT.grain)} + ${f(PAINT.grain * 2)} * vlStrokeV;
     // painted, not printed: each stroke leans a little warm or a little cool
     diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(1.07, .99, .9), vec3(.9, .99, 1.09), vlStrokeV), vlStyle(3.).a);
@@ -317,6 +320,11 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
   }
   // only what is brighter than white blooms (lamps, the sun, the engine's light, halos), never a white cloud
   const bloom = new UnrealBloomPass(new T.Vector2(size.x, size.y), o.strength ?? 0.32, o.radius ?? 0.55, o.threshold ?? 0.92);
+  // never let a stray NaN or infinite pixel into the glow: its blur spreads one bad pixel over the whole frame, which
+  // then shows as a blank (transparent) frame (the High-tier flicker found 20 Nov on the RTX 3060)
+  { const m = bloom.materialHighPassFilter, at = 'vec4 texel = texture2D( tDiffuse, vUv );';
+    if (m.fragmentShader.includes(at)) m.fragmentShader = m.fragmentShader.replace(at, at + '\n\tif ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );\n\ttexel.rgb = clamp( texel.rgb, 0.0, 64.0 );');
+    else console.warn('painted: bloom guard not applied'); }
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader);
