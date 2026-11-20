@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { HOLO, beam, holoMaterial } from './holo';
+import { tapGuard } from './tap-guard';
 
 // The word ring: a hologram the protagonist projects to say something. It is the engine's
 // context, made visible and touchable, in the world rather than on a card:
@@ -150,10 +151,10 @@ export function createWordRing(o: WordRingOpts) {
   };
   // touch acts on pointerup: the pieces move with the camera every frame, and a phone's synthesized
   // click can land on the world behind them; a mouse or keyboard uses the click
-  let touched = 0;
-  root.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') return; touched = performance.now(); e.stopPropagation(); press((e.target as HTMLElement).closest('button')); });
-  root.addEventListener('pointerdown', e => e.stopPropagation());
-  root.addEventListener('click', e => { if (performance.now() - touched < 600) return; press((e.target as HTMLElement).closest('button')); });
+  const tap = tapGuard();   // one tap, one press: a late synthesized click must not press again (run 40)
+  root.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') return; tap.touched(); e.stopPropagation(); press((e.target as HTMLElement).closest('button')); });
+  root.addEventListener('pointerdown', e => { tap.down(); e.stopPropagation(); });
+  root.addEventListener('click', e => { if (!tap.click(e as MouseEvent & { pointerType?: string })) return; press((e.target as HTMLElement).closest('button')); });
   const onKey = (e: KeyboardEvent) => {
     if (root.hidden) return;
     const k = +e.key; if (k >= 1 && k <= offer.length) { const c = offer[k - 1]; if (c.finish) finish(); else load(c.w); e.preventDefault(); e.stopImmediatePropagation(); }

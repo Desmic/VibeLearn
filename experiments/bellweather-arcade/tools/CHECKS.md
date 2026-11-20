@@ -137,6 +137,10 @@ guards now:
   the scene image for NaN with `renderer.readRenderTargetPixels` on `__vlPost.ao.beautyRenderTarget` (half floats:
   exponent bits all ones). Reading the canvas from a `requestAnimationFrame` wrapper gave unreliable
   numbers here (mostly the cleared buffer); trust the screencast, which shows what was presented.
+- Every bench run now counts NaN or infinite pixels in each view's scene image (`BAD PX` in the table, `bad` in
+  the JSON) and leads its recommendation with "Rendering fault" if any appear, so the fault shows up on whatever
+  device runs the frame test. `window.__vlBadPixels()` gives the same count for the frame just drawn (High only;
+  null on tiers without the half-float scene image). Proved headless: 0 on a clean frame, 2500 with a planted NaN patch.
 
 ## Frame-rate benchmark and the device ratio
 

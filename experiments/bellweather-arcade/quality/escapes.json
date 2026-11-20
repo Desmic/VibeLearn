@@ -612,6 +612,35 @@
         "feel"
       ],
       "status": "prevented (real-GPU re-check pending)"
+    },
+    {
+      "id": "qe-late-click-undoes-tap",
+      "found": {
+        "date": "2026-11-21",
+        "by": "blind run 40 (rarely plays games; touch, landscape phone): \"I tapped it maybe four times ... the satchel stayed empty\"; reproduced live by Claude",
+        "where": "Blossom Isle, \"Take the note\"; the same pattern in the engine's word ring"
+      },
+      "symptom": "A tap on \"Take the note\" took the note, then the browser's synthesized click arrived about a second later (a slow frame) on the same button, now \"Put it back\", and returned it. The satchel stayed empty; the tester quit.",
+      "why_missed": "Headless checks run frame by frame (capture mode), where the synthesized click follows the touch at once, inside the 600 ms window. Only a live, slow game loop delays it.",
+      "generalized_failure": "Deduplicating a touch press and its synthesized click by elapsed time fails whenever a frame is slower than the window, and a button whose meaning changes after the press then acts twice.",
+      "invariant": "One tap is one press, however slow the frame.",
+      "prevention": [
+        {
+          "layer": "engine",
+          "what": "kit/tap-guard.ts decides by the event (a click after a handled touch since the last pointerdown never acts; a keyboard click always does); used by the context button and the word ring"
+        },
+        {
+          "layer": "check",
+          "what": "tapsafe: no click handler may decide by elapsed time; self-tested; kit tests for the guard"
+        }
+      ],
+      "caught_by": [
+        "tapsafe"
+      ],
+      "lanes": [
+        "feel"
+      ],
+      "status": "prevented (live reproduction fixed: both notes in the satchel)"
     }
   ]
 }

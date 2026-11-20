@@ -1758,3 +1758,31 @@ No blind run yet on this build. Frame rate cannot be measured in software GL; co
   Not run: the full flow, `wayprobe --input touch`. Not checked: Mira's moon shot after the moon moved; the
   title shot beyond "engine in frame"; anything on a real GPU; audio.
 - **Counts (High):** arch view 925k → 945k triangles, 764 → 777 calls, 216 → 237 programs.
+
+## Blind run 40: the H/I/J build with the flicker fix, title to Blossom Isle (21 Nov 2026; rarely plays games, 20; touch, landscape 844×390; not published)
+
+- **Build** b-0ab143bad3eb (cloud copy; the H build plus tasks I, J, the blank-frame fix and the bench's bad-pixel count).
+  Cap 140; the tester stopped at 95 on Blossom Isle, before the Gate. Batch interview, no follow-ups.
+- **Score 6/10**, would keep playing "only if the note button worked" (runs 36–40: 7.5, 7, 7.5, 8, 6).
+- **The bug that ended it: "Take the note" undid itself.** The tester tapped it four times on two notes; the satchel stayed
+  empty. Reproduced live (not in capture mode): the tap took the note, the button became "Put it back", and the
+  browser's synthesized click arrived ~1 s later (a slow frame), past the 600 ms window that was meant to ignore it, and
+  put the note back. Same pattern in the engine's word ring. Fixed by `kit/tap-guard.ts` (decides by the event, not the
+  clock); new check `tools/tapsafe.mjs`; escape `qe-late-click-undoes-tap`. Live reproduction after the fix: both notes in
+  the satchel. Headless flow tests could not see it (capture mode delivers the click at once).
+- **What landed, in the tester's words:** "it finishes your sentence one word at a time, like autocomplete. It only uses
+  words you've fed it, and it picks what it has seen most, even if that's wrong"; "It seems to like 'Bellweather'
+  because 'It had read it most'"; the loop: "you have to put the word it just said ('Isle') back in yourself. Then it
+  reads the whole line again". The Gate "only knows what you hand it" and notes disagree. Unprompted: "whoa, a glowy brain
+  thing", "whoa! flying on a giant word. ok that is cool", the world "pretty: clouds, floating islands, a ringed planet".
+- **Predict-then-cast:** guessed "slowly" (wrong: "My engine and I disagree"), "Blossom?" (wrong: "Bellweather"); never
+  right, so **the Peal never rose** (the log shows no rank): the step-up from run 39 is still untested by a blind run.
+- **What did not land / friction:** Mira taken without being seen ("did he take Mira? I did not even see it happen");
+  "Absorb “lantern”" then "0 of 3" for a moment; the button offered "Absorb “kite”" when the goal named "shield"; the
+  rise/sink buttons alternated and the words were not visible; "the skiff word keeps floating away"; the first cast "filled
+  itself in" ("I did not really do anything"); the camera looked straight down at Zip early on; "Turn toward the goal"
+  sometimes did little; tapping the ground moved Zip unintentionally; walked in circles between signs on the isle;
+  stars for drones and rings not understood ("I didn't notice any drones").
+- **Navigation:** flying easy ("the 109 m marker helped"); walking harder.
+- **Next:** re-run on the tap-guard build (a persona that calls outcomes so the Peal can rise); "kite" offered when the
+  goal says "shield"; Mira's capture shown on screen.

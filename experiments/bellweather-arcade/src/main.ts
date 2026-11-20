@@ -558,6 +558,11 @@ const labId=paintedParams.get('lab');   // a test area off the story path (lab=u
 // where the scene is drawn (the post's target once it exists, task J): compiles and warm-ups compile for it, since
 // programs differ by output. Before the post exists a tier with post compiles nothing here: the load compile after it covers it
 let sceneTargetOf:()=>T.WebGLRenderTarget|null=()=>null,postReady=false;
+/** NaN or infinite pixels in the scene image just drawn (High's half-float target); null without one. A real GPU can make
+ *  them where software rendering never does (the 20 Nov blank frames). The bench counts them per view; tools can call
+ *  window.__vlBadPixels() too. */
+const badPixels=():number|null=>{const rt=sceneTargetOf();if(!rt)return null;const t=rt.texture.type;if(t!==T.HalfFloatType&&t!==T.FloatType)return 0;const n=rt.width*rt.height*4,half=t===T.HalfFloatType,buf=half?new Uint16Array(n):new Float32Array(n);try{renderer.readRenderTargetPixels(rt,0,0,rt.width,rt.height,buf as any)}catch{return null}let bad=0;for(let i=0;i<n;i+=4)for(let k=0;k<3;k++){const v=buf[i+k];if(half?(v&0x7c00)===0x7c00:!isFinite(v)){bad++;break}}return bad};
+(window as any).__vlBadPixels=badPixels;
 function compileFor(root:T.Object3D){if(usePost&&!postReady)return;const prev=renderer.getRenderTarget();renderer.setRenderTarget(sceneTargetOf());renderer.compileAsync(root,camera,scene).catch(()=>{});renderer.setRenderTarget(prev)}
 const story=guide&&!labId?buildStory(scene,{guide,camera,person:(seed,look)=>libraryClips.length?buildTownsperson(seed,libraryClips,bodyKit,look):null,cameraClear:(a,b)=>{const d=b.clone().sub(a),h=firstCameraHit(a,d,.15);return h?h.distance:d.length()},host:appHost,zip:()=>zip.position,aspect:()=>camera.aspect,
   addBox:facade.addSolidBox,removeBox:facade.removeSolidBox as any,solid:facade.addSolidCircle,addWalk:facade.addWalkRegion,
@@ -879,7 +884,7 @@ schedule();
       void runBenchSuite({mode,stages:plan.map(p=>({id:p.id,views:p.views.map(viewOf)})),stage:stageAt,goStage,host:appHost,storeKey,
         label:`${BENCH_BUILD} ${gfx.tier}${paintedParams.get('adaptive')==='0'?' fixed-res':''}`,gpu:name||undefined,gpuClass:gpuClass(name),tier:gfx.tier,build:BUILD,
         warmSec:sec?Math.max(1,sec*.5):undefined,measureSec:sec||undefined,
-        stats:()=>({res:renderer.getPixelRatio(),draws:renderer.info.render.calls,tris:renderer.info.render.triangles,programs:(renderer.info.programs??[]).length}),render,gl:renderer.getContext(),
+        stats:()=>({res:renderer.getPixelRatio(),draws:renderer.info.render.calls,tris:renderer.info.render.triangles,programs:(renderer.info.programs??[]).length}),badPixels:badPixels,render,gl:renderer.getContext(),
         sweep:mode==='cost'?[]:BENCH_SWEEP,sweepViews:BENCH_SWEEP_VIEWS,setRes:r=>{if(adaptRes)adaptRes.hold(r);else{renderer.setPixelRatio(r??Math.min(devicePixelRatio,gfx.maxPixelRatio));renderer.setSize(innerWidth,innerHeight);post?.resize()}},
         switches:effectSwitches(),setFrameHook:h=>{benchFrameHook=h},recommend:{tiers:['low','medium','high'],floors:TIER_FLOORS}})}
   }

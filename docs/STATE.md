@@ -23,8 +23,10 @@
   paint strokes 0.6–1.1. Blank frames on High while turning: about 30% → 0 of 550; NaN pixels 0 of 60 frames.
   Intel UHD (same laptop, the tier the game picks: Medium): 29–48 fps, dusk ending 71; the bench recommends Medium
   at 1x for 30 fps and points to the fast card.
-- Blind runs 36–39: 7.5, 7, 7.5, 8. Run 39 stated every lesson unprompted; the Peal rose and went unnoticed (fixed
-  in a1e0c09, not yet re-tested).
+- Blind runs 36–40: 7.5, 7, 7.5, 8, 6. Run 39 stated every lesson unprompted; the Peal rose and went unnoticed (fixed
+  in a1e0c09). Run 40 (21 Nov) stated the lesson unprompted but quit on Blossom Isle: "Take the note" undid itself (a
+  late synthesized click on a slow frame put the note back). Fixed with kit/tap-guard.ts and the tapsafe check; the
+  tester never called an outcome right, so the Peal step-up is still untested by a blind run.
 - Flow test: 162 pass / 5 fail on 7892a3c (the 5: stray sparks on Loom and Chime unreachable, older than this work);
   title through skiff 66/66 on this build.
 - Open: the engine pale at the reveal; window rooms read flat; cloud sea barely in view from the courts (2.2 →

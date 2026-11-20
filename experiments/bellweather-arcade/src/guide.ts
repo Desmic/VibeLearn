@@ -6,6 +6,7 @@ import { sfx } from './sfx';
 import { createOverlay } from './kit/overlay';
 import type { Voice } from './kit/voice';
 import { inputMode } from './kit/input-mode';
+import { tapGuard } from './kit/tap-guard';
 
 // Player guidance shared by every beat and every future subject's game:
 // one goal line, one beacon in the world (with an edge arrow when it is off
@@ -123,12 +124,12 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   // A finger acts on lift-off: the prompt rides on a point in the world and the phone's own click
   // comes later, after the world handlers have had the touch, and can land on the canvas behind it
   // (a blind tester's "Speak" and "Shield Mira!" taps did nothing, 6 Oct). Mouse and keyboard use the click.
-  let actTouched = 0;
+  const actTap = tapGuard();   // one tap, one press (a late synthesized click undid "Take the note": run 40)
   // a finger that lands on the button and drags is looking around (main.ts turns the camera), not pressing it
   let pressAt = { x: 0, y: 0 }; const slid = (e: PointerEvent) => Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 12;
-  act.addEventListener('pointerdown', e => { pressAt = { x: e.clientX, y: e.clientY }; if (e.pointerType !== 'mouse') e.stopPropagation(); });
-  act.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || act.hidden) return; e.stopPropagation(); if (slid(e)) { actTouched = performance.now(); return; } actTouched = performance.now(); sfx.tap(); actFn?.(); });
-  act.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - actTouched < 600) return; sfx.tap(); actFn?.(); });
+  act.addEventListener('pointerdown', e => { actTap.down(); pressAt = { x: e.clientX, y: e.clientY }; if (e.pointerType !== 'mouse') e.stopPropagation(); });
+  act.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || act.hidden) return; e.stopPropagation(); actTap.touched(); if (slid(e)) return; sfx.tap(); actFn?.(); });
+  act.addEventListener('click', e => { e.stopPropagation(); if (!actTap.click(e as MouseEvent & { pointerType?: string })) return; sfx.tap(); actFn?.(); });
   brackets.addEventListener('pointerdown', e => { pressAt = { x: e.clientX, y: e.clientY }; });
   brackets.addEventListener('pointerup', e => { e.stopPropagation(); if (brackets.hidden || cardOpen || (e.pointerType !== 'mouse' && slid(e))) return; sfx.tap(); actFn?.(); });
   const fw = new T.Vector3(), markerV = new T.Vector3();

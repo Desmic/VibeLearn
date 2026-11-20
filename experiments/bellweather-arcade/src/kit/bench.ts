@@ -18,6 +18,9 @@ export interface BenchRow {
   maxMs: number; hitches: number; enterMaxMs: number;
   /** shader programs in use, and how many were compiled on entering this view */
   programs: number; compiled: number; stage: string; reached: boolean;
+  /** NaN or infinite pixels in the scene image over a few frames (null: no probe). Any is a rendering fault: on a
+   *  real GPU one such pixel, spread by the glow, blanked whole frames (20 Nov). Software rendering never shows them. */
+  bad?: number | null;
 }
 export interface SweepRow { res: number; fps: number[]; meanFps: number; worstP90Ms: number; views?: string[] }
 export interface CostEffect { effect: string; ms: number; savedMs: number; gpuMs: number | null; savedGpuMs: number | null; fps: number }
@@ -78,6 +81,7 @@ export function heaviestViews(rows: { view: string; fps: number; reached?: boole
 }
 
 export const BENCH_TEXT = {
+  bad: (n: number, views: string) => `Rendering fault: ${n} bad (NaN) pixels in ${views}. Please report it with Copy results: on some cards this shows as blank or flickering frames.`,
   invalid: 'Not valid: the page was hidden during the run (a hidden page is throttled). Run it again with the screen on.',
   hold: (hz: number, tier: string, res: number, worst: number) => `Holds ${hz} fps: ${tier} at ${res}x (worst view ${worst} fps).`,
   headroom: (next: string) => `Headroom at full resolution: ${next} may hold too.`,
@@ -91,7 +95,7 @@ export const BENCH_TEXT = {
 };
 export interface RecommendInput {
   tier: string; tiers: string[]; floors: Record<string, number>; refreshHz: number;
-  rows: { fps: number; res: number }[]; sweep: { res: number; fps: number[] }[]; gpuClass?: string; valid?: boolean;
+  rows: { fps: number; res: number; view?: string; bad?: number | null }[]; sweep: { res: number; fps: number[] }[]; gpuClass?: string; valid?: boolean;
   /** the screen's density (devicePixelRatio): no tier's floor is above it (a 1x screen at 1x on High is High, task J) */
   density?: number;
   text?: Partial<typeof BENCH_TEXT>;
@@ -100,6 +104,8 @@ export interface RecommendInput {
 export function recommend(o: RecommendInput): string[] {
   const X = { ...BENCH_TEXT, ...o.text }, out: string[] = [];
   if (o.valid === false) out.push(X.invalid);
+  const badRows = o.rows.filter(r => (r.bad ?? 0) > 0);
+  if (badRows.length) out.push(X.bad(badRows.reduce((n, r) => n + (r.bad ?? 0), 0), badRows.map(r => r.view ?? '?').join(', ')));
   const cap = (s: string) => s ? s[0].toUpperCase() + s.slice(1) : s;
   const ti = o.tiers.indexOf(o.tier), lower = ti > 0 ? o.tiers[ti - 1] : null, higher = ti >= 0 && ti < o.tiers.length - 1 ? o.tiers[ti + 1] : null;
   // the floor never stands above what the screen can show (the game's adaptive resolution caps it the same way)
@@ -133,7 +139,7 @@ export function recommend(o: RecommendInput): string[] {
 }
 
 const pad = (s: unknown, n: number) => String(s).padStart(n);
-export const fmtRow = (r: BenchRow) => `${r.view.padEnd(13)} ${pad(r.fps, 5)} fps  p90 ${pad(r.p90Ms, 5)} ms  max ${pad(Math.round(r.maxMs), 4)} ms  ${pad(r.hitches, 2)} hitch  res ${r.res}x  ${r.draws} dr  ${(r.tris / 1000).toFixed(0)}k tri  ${r.programs} prog (+${r.compiled})${r.reached ? '' : '  NOT REACHED'}`;
+export const fmtRow = (r: BenchRow) => `${r.view.padEnd(13)} ${pad(r.fps, 5)} fps  p90 ${pad(r.p90Ms, 5)} ms  max ${pad(Math.round(r.maxMs), 4)} ms  ${pad(r.hitches, 2)} hitch  res ${r.res}x  ${r.draws} dr  ${(r.tris / 1000).toFixed(0)}k tri  ${r.programs} prog (+${r.compiled})${r.bad ? `  ${r.bad} BAD PX` : ''}${r.reached ? '' : '  NOT REACHED'}`;
 export const fmtSweep = (s: SweepRow) => `${(s.res + 'x').padEnd(6)} mean ${pad(s.meanFps, 5)} fps  worst p90 ${pad(s.worstP90Ms, 5)} ms  [${s.fps.join(' / ')}]`;
 export const fmtCost = (c: CostRow) => {
   // with GPU timer queries the GPU time is the headline (frame times snap to refresh steps), largest saving first
@@ -163,6 +169,8 @@ export interface SuiteOpts {
   host: HTMLElement; label: string; storeKey: string;
   /** the renderer's current pixel ratio, draw calls, triangles and shader programs */
   stats: () => { res: number; draws: number; tris: number; programs: number };
+  /** count NaN or infinite pixels in the frame just drawn (the scene image before post effects); null when it cannot */
+  badPixels?: () => number | null;
   gpu?: string; gpuClass?: string; tier?: string; build?: string; warmSec?: number; measureSec?: number;
   /** draw one frame now; with `gl`, frames are also timed back to back and forced to finish (JSON only) */
   render?: () => void; gl?: WebGLRenderingContext | WebGL2RenderingContext;
@@ -237,8 +245,10 @@ export async function runBenchSuite(o: SuiteOpts): Promise<BenchResult | null> {
       for (let i = 0; i < 16; i++) { const a = performance.now(); o.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); c.push(performance.now() - a); await frame(); }
       cost = frameStats(c).median;
     }
+    let bad: number | null = null;
+    if (o.badPixels) for (let i = 0; i < 5; i++) { await frame(); const n = o.badPixels(); if (n !== null) bad = (bad ?? 0) + n; }
     v.leave?.();
-    return { view: v.name, fps: f.median ? +(1000 / f.median).toFixed(1) : 0, medianMs: +f.median.toFixed(1), p90Ms: +f.p90.toFixed(1), costMs: +cost.toFixed(1), res: +s.res.toFixed(2), draws: s.draws, tris: s.tris,
+    return { bad, view: v.name, fps: f.median ? +(1000 / f.median).toFixed(1) : 0, medianMs: +f.median.toFixed(1), p90Ms: +f.p90.toFixed(1), costMs: +cost.toFixed(1), res: +s.res.toFixed(2), draws: s.draws, tris: s.tris,
       maxMs: +f.max.toFixed(1), hitches: f.hitches, enterMaxMs: +e.max.toFixed(1), programs: s.programs, compiled: Math.max(0, s.programs - p0), stage: stageId, reached };
   };
   if (stage && o.mode !== 'cost') {
@@ -268,7 +278,7 @@ export async function runBenchSuite(o: SuiteOpts): Promise<BenchResult | null> {
   const refreshHz = snapRefresh([...rows.map(r => r.fps), ...carry.sweep.flatMap(s => s.fps), ...carry.cost.map(c => c.base.fps)]);
   const { stagesDone: _d, ...rest } = carry; void _d;
   const result: BenchResult = { ...rest, meanFps: +mean.toFixed(1), meanCostMs: +meanCost.toFixed(1), refreshHz, recommendation: [] };
-  result.recommendation = recommend({ tiers: [], floors: {}, ...o.recommend, tier: o.tier ?? '', refreshHz, rows: rows.filter(r => r.reached), sweep: carry.sweep, gpuClass: o.gpuClass, valid: result.valid, density: carry.screen[2] });
+  result.recommendation = recommend({ tiers: [], floors: {}, ...o.recommend, tier: o.tier ?? '', refreshHz, rows: rows.filter(r => r.reached || (r.bad ?? 0) > 0), sweep: carry.sweep, gpuClass: o.gpuClass, valid: result.valid, density: carry.screen[2] });
   if (o.mode !== 'cost') try { localStorage.setItem(o.storeKey + '.last', JSON.stringify(result)); } catch { /* fine */ }
   try { sessionStorage.setItem(o.storeKey + '.shown', JSON.stringify(result)); } catch { /* fine */ }
   showResult(o.host, result, wrap, panel);

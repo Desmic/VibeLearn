@@ -67,6 +67,18 @@ t('gpu: software rendering and unknown names are never hinted', !shouldHint('Swi
   t('card changed: the first visit, the same card, or a move to another built-in chip is not', !cardChanged(null, 'NVIDIA GeForce RTX 3060 Laptop GPU') && !cardChanged('Intel(R) UHD Graphics', 'Intel(R) UHD Graphics') && !cardChanged('NVIDIA GeForce RTX 3060 Laptop GPU', 'Intel(R) UHD Graphics') && !cardChanged('Intel(R) UHD Graphics', 'SwiftShader') && !cardChanged('Intel(R) UHD Graphics', ''));
 }
 
+// kit/tap-guard.ts: one tap, one press (run 40: a late synthesized click undid "Take the note")
+{
+  const { tapGuard } = await kit('tap-guard.js');
+  const g = tapGuard(); g.down(); g.touched();
+  t('tap guard: the click a browser synthesizes after a touch press never presses again, however late', g.click({ detail: 1 }) === false && g.click({ detail: 1 }) === true);
+  const k = tapGuard(); k.down(); k.touched();
+  t('tap guard: a keyboard press (click with detail 0) always acts', k.click({ detail: 0 }) === true);
+  const m = tapGuard(); m.down();
+  t('tap guard: a mouse click acts; a click marked as touch does not', m.click({ detail: 1, pointerType: 'mouse' }) === true && m.click({ detail: 1, pointerType: 'touch' }) === false);
+  const n = tapGuard(); n.touched(); n.down();
+  t('tap guard: a new pointerdown starts afresh (a touch whose click never came does not swallow the next mouse click)', n.click({ detail: 1 }) === true);
+}
 // kit/bench.ts: frame statistics, the refresh step, stages, the views to cost, the recommendation, the table
 {
   const { frameStats, snapRefresh, benchPlan, heaviestViews, recommend, formatResult } = await kit('bench.js');
@@ -84,6 +96,10 @@ t('gpu: software rendering and unknown names are never hinted', !shouldHint('Swi
   const r1 = recommend({ ...base, sweep: [{ res: .6, fps: [72, 72] }, { res: .8, fps: [72, 70] }, { res: 1, fps: [48, 24] }] });
   t('bench: recommends the sharpest resolution that holds the refresh step', /Holds 72 fps: Medium at 0.8x/.test(r1[0]), r1.join(' | '));
   const r2 = recommend({ ...base, sweep: [{ res: .6, fps: [72, 72] }, { res: 1, fps: [72, 72] }] });
+  const rb = recommend({ ...base, rows: [{ view: 'a', fps: 72, res: 1, bad: 0 }, { view: 'b', fps: 72, res: 1, bad: 46 }], sweep: [{ res: 1, fps: [72, 72] }] });
+  t('bench: bad (NaN) pixels in any view lead the recommendation as a rendering fault, naming the view', /^Rendering fault: 46 bad .* in b\./.test(rb[0]) && rb.some(l => /Holds 72 fps/.test(l)), rb.join(' | '));
+  const rc = recommend({ ...base, rows: [{ view: 'a', fps: 72, res: 1, bad: 0 }, { view: 'b', fps: 72, res: 1, bad: null }], sweep: [{ res: 1, fps: [72, 72] }] });
+  t('bench: no fault line when every view is clean or unprobed', !rc.some(l => /Rendering fault/.test(l)), rc.join(' | '));
   t('bench: holding at full resolution notes the higher tier', r2.some(l => /High may hold/.test(l)), r2.join(' | '));
   const r3 = recommend({ ...base, sweep: [{ res: .6, fps: [48, 36] }, { res: .8, fps: [36, 30] }, { res: 1, fps: [24, 20] }] });
   t('bench: unable to hold the step, it falls back to 30 fps', /For 30 fps: Medium at 0.8x/.test(r3[0]), r3.join(' | '));
