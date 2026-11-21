@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { softBeamMaterial, withRim } from './soft-beam';
+import { nearFade } from './near-fade';
 import { glyph } from './holo';
 import { inputMode } from './input-mode';
 
@@ -89,7 +90,8 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   // next word is made from everything said so far). Flying through a word lights it and its threads.
   type Word = { m: T.Mesh; at: T.Vector3; born: number; lit: number; rang: boolean; altK: number; alts: { m: T.Mesh; p: number; off: T.Vector3 }[]; threads: { line: T.Mesh; mat: T.MeshBasicMaterial }[] };
   let words: Word[] = [];
-  const threadMat = () => new T.MeshBasicMaterial({ color: '#ffe3a1', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+  // (task K4: faded near the lens: a thread the chase camera passed close to filled the frame with white blades)
+  const threadMat = () => nearFade(new T.MeshBasicMaterial({ color: '#ffe3a1', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }), 2.5, 9);
   // (glyph textures are cached by the holo kit and stay; the meshes' geometry and material are ours to free)
   const drop = (m: T.Mesh) => { root.remove(m); m.geometry.dispose(); (m.material as T.Material).dispose(); };
   const clearWords = () => { for (const w of words) { drop(w.m); for (const a of w.alts) drop(a.m); for (const th of w.threads) drop(th.line); } words = []; };

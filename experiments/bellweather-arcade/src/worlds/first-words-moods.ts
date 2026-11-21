@@ -13,7 +13,7 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
     glow: '#fff1d6', glowStrength: .5,
     hemiSky: '#c9d6ff', hemiGround: '#7a6aa0', hemiIntensity: .2,
     fog: '#a6bdea', fogDensity: .0046, exposure: .9,
-    clouds: '#ffffff', stars: 0, lamps: 0, farGlow: 1, farHaze: .3,
+    clouds: '#ffffff', stars: 0, lamps: 0, farGlow: 1, farHaze: .3, towers: .45,   // (towers: lower heaps of a fair morning)
     // (task H1: .38 read as nothing against the morning blue; the reveal needs the moon visible by day, still pale)
     moon: .7, aurora: 0, air: '#fff3dc', fireflies: 0, streams: .35,
     shade: '#8fa6ea', shadeK: .45, rim: '#ffe0a8', rimK: 2.4, inscatter: '#fff0c8', inscatterK: .7, hue: .8,
@@ -24,7 +24,7 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
     glow: '#ffd59a', glowStrength: .9,
     hemiSky: '#d4cdf6', hemiGround: '#8a6c86', hemiIntensity: .21,
     fog: '#e6b48e', fogDensity: .0048, exposure: .9,
-    clouds: '#fff0dd', stars: 0, lamps: .15, farGlow: 1.25, farHaze: .28,
+    clouds: '#fff0dd', stars: 0, lamps: .15, farGlow: 1.25, farHaze: .28, towers: .9,   // (the afternoon's towers built tall)
     moon: .75, aurora: 0, air: '#ffe2b0', fireflies: .1, streams: .5,
     shade: '#9a9ae6', shadeK: .45, rim: '#ffb46e', rimK: 2.8, inscatter: '#ffc480', inscatterK: .85, hue: .85,
   },
@@ -35,7 +35,7 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
     glow: '#ffa060', glowStrength: 1.6,
     hemiSky: '#8a80d8', hemiGround: '#4f3758', hemiIntensity: .36,
     fog: '#a98ab0', fogDensity: .005, exposure: .86,
-    clouds: '#e9a6b8', stars: .9, lamps: .85, farGlow: 2.4, farHaze: .12,
+    clouds: '#e9a6b8', stars: .9, lamps: .85, farGlow: 2.4, farHaze: .12, towers: .6,   // (settling at dusk)
     moon: 1, aurora: .9, air: '#ffd27a', fireflies: 1, streams: 1,
     shade: '#7a5ed8', shadeK: .6, rim: '#ff8a62', rimK: 3.2, inscatter: '#ff9a62', inscatterK: 1, hue: .9,
   },
@@ -46,7 +46,9 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
 // go, a little right of the Warden's engine, so the garden arch frames both (it was on the far side from the engine,
 // over the open sea, where the main path never looks): low beside the engine's waist as the arch frames it (6° off the
 // arch's axis, 15° up), in the window of sky between the blossom tree and the conservatory (high frames put it in the tree).
-export const FIRST_WORDS_MOON = { dir: [-.101, .259, .961] as [number, number, number], size: .09, color: '#fff1df', ring: true, tilt: .38 };
+/** the horizon's cloud shapes (kit/horizon-clouds.ts): which towers and banks stand where, seeded here (task K) */
+export const FIRST_WORDS_HORIZON = { seed: 23 };
+export const FIRST_WORDS_MOON = { dir: [-.382, .342, .858] as [number, number, number], size: .09, color: '#fff1df', ring: true, tilt: .38 };
 
 export const FIRST_WORDS_MOOD_ANCHORS: MoodAnchor[] = [
   { at: [0, 0], mood: 'morning', r: 30 },       // the garden

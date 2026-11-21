@@ -25,6 +25,8 @@ export interface Mood {
   stars: number; lamps: number;
   /** how strongly a far glowing set piece reads (1 = as designed for daylight) */
   farGlow: number; farHaze: number;
+  /** how far the horizon's cloud towers have built (0 low heaps … 1 tall towers; kit/horizon-clouds.ts) */
+  towers?: number;
   /** the dream layer: how bright the moon reads (0 none), aurora ribbons (0 none) */
   moon?: number; aurora?: number;
   /** drifting motes in the air (kit/dream-air): colour, how many glow like fireflies (0 … 1), rivers of light (0 … 1) */

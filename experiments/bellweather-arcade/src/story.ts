@@ -1088,7 +1088,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** how strongly the rivers of letters run to the Warden's engine, at least (faint in the morning; all of them in the attack) */
     get streams() { return streams; },
     /** the time of day (sky-mood): how brightly the Warden's engine glows against it */
-    mood(glow: number, haze: number, hazeColor: T.Color) { spire.mood(glow, haze, hazeColor); },
+    mood(glow: number, haze: number, hazeColor: T.Color, sunDir?: T.Vector3, sunColor?: T.Color) { spire.mood(glow, haze, hazeColor, sunDir, sunColor); },
     debugTap: (w: string) => skiff.debugTap(w), debugFeed: () => skiff.debugFeed(),
     /** for the frame-rate benchmark (bench=full): where the places to measure are, and the demo's ending on demand */
     bench: { get marks() { return { pilot: PILOT_STONE.clone(), landing: isle.landing.clone(), gate: isle.gateAt.clone(), loomLand: LOOM_LAND.clone(), loomAt: LOOM_AT.clone(), chimeLand: CHIME_LAND.clone(), chimeAt: CHIME_AT.clone(), spire: SPIRE_MID.clone() }; }, ending: () => startEnding(), get endingT() { return ending; } },

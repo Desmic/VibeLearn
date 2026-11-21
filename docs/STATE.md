@@ -14,7 +14,9 @@
   marched small on Low/Medium, Intel UHD 41 → 26 ms (4cc08ba); the Peal, the Big Say, Blossom Isle boards
   (7892a3c); the Peal made unmissable, run-39 fixes, the arch reveal, balustrades, horizon clouds, conservatory
   rooms and banners, soft beams on Low, flight warm-up (a1e0c09); the frame analysis across the demo, the
-  graphics-card choice, the bench's own bugs and the costs it found, and the blank-frame fix (this commit).
+  graphics-card choice, the bench's own bugs and the costs it found, and the blank-frame fix (cec9499); one tap one
+  press and bad pixels counted by the bench (7a6da7a); the engine as a vast net at the arch, window rooms with depth,
+  horizon towers that do not repeat, no white blades in Low flight (task K).
 - Real GPU, 21 Nov (RTX 3060 Laptop, Chrome, 1280x720, 144 Hz, High, build b-ef2b4685850a): every view of the demo
   143–145 fps (skiff court and arch reveal were 36 on 20 Nov: the camera's collision test walked 28,600 portal
   triangles six times a frame, now a BVH); arch-reveal entry 14 ms with 0 shaders compiled (was 1111 ms, 24);
@@ -29,8 +31,9 @@
   tester never called an outcome right, so the Peal step-up is still untested by a blind run.
 - Flow test: 162 pass / 5 fail on 7892a3c (the 5: stray sparks on Loom and Chime unreachable, older than this work);
   title through skiff 66/66 on this build.
-- Open: the engine pale at the reveal; window rooms read flat; cloud sea barely in view from the courts (2.2 →
-  2.4% of frame: buildings hide it, not walls); horizon towers repeat; white wedges in Low flight; audio never
+- Open (after task K): the engine's crown still a little misty on High and the bell gate hides its waist; the Intel's
+  biggest cost is the cloud sea (7–7.7 ms a frame on Medium); the drone searchlight saturates on Low; cloud sea barely in view from the courts (2.2 →
+  2.4% of frame: buildings hide it, not walls); audio never
   heard; the callout words need a native speaker in India; the launcher and the Windows-settings link need a person
   to try; a blind run on the Peal step-up.
 

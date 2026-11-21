@@ -31,7 +31,7 @@ import { buildLightStreams } from './kit/light-streams';
 import { buildFootGlow } from './kit/foot-glow';
 import { DREAM_LETTERS, DREAM_STREAMS } from './worlds/first-words-dream';
 import { FALL_HAZE } from './painted-landmarks';
-import { FIRST_WORDS_MOODS, FIRST_WORDS_MOOD_ANCHORS, FIRST_WORDS_MOON } from './worlds/first-words-moods';
+import { FIRST_WORDS_MOODS, FIRST_WORDS_MOOD_ANCHORS, FIRST_WORDS_MOON, FIRST_WORDS_HORIZON } from './worlds/first-words-moods';
 import { LIT_GLAZING, LIT_ROOMS, CONSERVATORY_BANNERS } from './worlds/bellweather-dress';
 import { interiorWindows } from './kit/window-interior';
 import { buildBanners } from './kit/banners';
@@ -442,7 +442,7 @@ if(paintedStudy){
 const paintedParams=new URLSearchParams(location.search);
 // Time of day (kit/sky-mood): the sky, sun, haze and lamps follow where the camera is; one day
 // across the isles. ?mood=0 keeps the old fixed painted sky; ?mood=dusk (etc.) holds one mood.
-const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:FIRST_WORDS_MOODS,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,horizonClouds:paintedParams.get('banks')==='0'?undefined:{cards:{low:14,medium:22,high:30}[gfx.tier],rings:gfx.tier==='low'?1:2},sun,hemi:ambient,renderer,scene,
+const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:FIRST_WORDS_MOODS,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,horizonClouds:paintedParams.get('banks')==='0'?undefined:{cards:{low:14,medium:22,high:30}[gfx.tier],rings:gfx.tier==='low'?1:2,seed:FIRST_WORDS_HORIZON.seed},sun,hemi:ambient,renderer,scene,
   tint:(()=>{const out:T.Material[]=[];for(const n of ['painted-backdrop','painted-landmarks'])scene.getObjectByName(n)?.traverse(o=>{const m=(o as T.Mesh).material as T.MeshBasicMaterial|undefined;if(m&&!Array.isArray(m)&&m.type==='MeshBasicMaterial'&&!out.includes(m))out.push(m)});return out})()}):null;
 if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood')!])skyMood.force(paintedParams.get('mood'));
 (window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;
@@ -490,7 +490,7 @@ function tickMood(){
   {const b=story?.beat??'';if(b!==moodBeat){moodBeat=b;skyMood.setLamps(lampMarks())}}
   if(post)post.bloom.strength=.26+.16*Math.min(1,skyMood.state.stars+skyMood.state.lamps*.4);
   // (with the glow pass on, the engine's own additive light blooms on top: it needs less of its own)
-  story?.mood(skyMood.state.farGlow*(post?.65:1),skyMood.state.farHaze,skyMood.state.fog);FALL_HAZE.copy(skyMood.state.fog);
+  story?.mood(skyMood.state.farGlow*(post?.65:1),skyMood.state.farHaze,skyMood.state.fog,skyMood.state.sunDir,skyMood.state.sunColor);FALL_HAZE.copy(skyMood.state.fog);
   // the shadow map is drawn once and kept: redraw it when the player has moved to new ground or the sun has turned
   // (not while flying: the ground is far below and a redraw every few metres would cost frames)
   if((window as any).__vlFlight?.active)return;
@@ -872,7 +872,8 @@ schedule();
       if(s.pose){const [x,z,y,p,zm]=s.pose;A.pose(x,z,y,p,zm,y)}
       else if(s.at){const M=marks(),m=M[s.at.mark];if(!m)throw new Error('no mark '+s.at.mark);const x=m.x+(s.at.dx??0),z=m.z+(s.at.dz??0),t=typeof s.at.toward==='string'?M[s.at.toward]:new T.Vector3(s.at.toward[0],0,s.at.toward[1]);const y=t?yawTo(x,z,t.x,t.z):0;A.pose(x,z,y,s.at.pitch??.2,s.at.zoom??6,y)}
     }});
-    const costViews=heaviestViews(lastBench(storeKey)?.rows,BENCH_SPOTS.map(s=>s.name),BENCH_COST_DEFAULT);
+    const named=(paintedParams.get('benchviews')??'').split(',').filter(n=>BENCH_SPOTS.some(s=>s.name===n));   // bench=cost&benchviews=a,b names the views
+    const costViews=named.length?named:heaviestViews(lastBench(storeKey)?.rows,BENCH_SPOTS.map(s=>s.name),BENCH_COST_DEFAULT);
     const plan=benchPlan(BENCH_SPOTS,mode,costViews);
     const stageAt=Math.max(0,Math.min(plan.length-1,+(paintedParams.get('benchstage')??0)||0));
     const goStage=(i:number)=>{const sp=BENCH_STAGES[plan[i].id]??{},keep:[string,string][]=[['quality',gfx.choice],['bench',bm],['title','0'],['benchstage',String(i)],...Object.entries(sp)];for(const k of ['adaptive','benchsec'])if(paintedParams.get(k))keep.push([k,paintedParams.get(k)!]);
@@ -905,6 +906,8 @@ function effectSwitches():BenchSwitch[]{
     {name:'dream air',set:on=>{layer(['dream-air','light-streams','foot-glow'])(on);if(veil)veil.style.display=on?'':'none'},available:()=>!!dreamAir},
     {name:'townsfolk',set:layer(['painted-life']),available:has('painted-life')},
     {name:'horizon clouds',set:layer(['horizon-clouds']),available:has('horizon-clouds')},
+    {name:'engine skin',set:layer(['far-net-links','far-net-veil']),available:has('far-net-veil')},
+    {name:'warden engine',set:layer(['far-net']),available:has('far-net')},
     {name:'shadows',set:on=>{sun.castShadow=on;renderer.shadowMap.needsUpdate=true},available:()=>renderer.shadowMap.enabled&&sun.castShadow},
   ];
 }

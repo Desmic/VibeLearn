@@ -95,7 +95,7 @@ export const BENCH_TEXT = {
 };
 export interface RecommendInput {
   tier: string; tiers: string[]; floors: Record<string, number>; refreshHz: number;
-  rows: { fps: number; res: number; view?: string; bad?: number | null }[]; sweep: { res: number; fps: number[] }[]; gpuClass?: string; valid?: boolean;
+  rows: { fps: number; res: number; view?: string; bad?: number | null }[]; sweep: { res: number; fps: number[]; views?: string[] }[]; gpuClass?: string; valid?: boolean;
   /** the screen's density (devicePixelRatio): no tier's floor is above it (a 1x screen at 1x on High is High, task J) */
   density?: number;
   text?: Partial<typeof BENCH_TEXT>;
@@ -113,7 +113,11 @@ export function recommend(o: RecommendInput): string[] {
   // the curve: worst view per resolution (the sweep, else the as-played rows at their own resolution). A view measured
   // only as played counts at every resolution: the sweep covers some views, and a view held back by the processor does
   // not speed up at a lower resolution (task J: the skiff court ran at 36 fps while the swept town views held 144)
-  const played = o.rows.filter(r => isFinite(r.fps) && r.fps > 0);
+  // (a view the sweep measured counts by the sweep, not by its one as-played reading: on 21 Nov the Intel courtyard read
+  //  28.8 as played and 36 in the sweep at the same 1x, and the as-played reading told Medium to drop to Low at 0.6x,
+  //  where the sweep had it at 72)
+  const swept = new Set(o.sweep.flatMap(s => s.views ?? []));
+  const played = o.rows.filter(r => isFinite(r.fps) && r.fps > 0 && !(r.view && swept.has(r.view)));
   const curve = (o.sweep.length ? o.sweep.map(s => ({ res: s.res, worst: Math.min(...s.fps) })) : played.length ? [{ res: Math.min(...played.map(r => r.res)), worst: Math.min(...played.map(r => r.fps)) }] : [])
     .map(c => ({ res: c.res, worst: Math.min(c.worst, ...played.map(r => r.fps)) }))
     .filter(c => isFinite(c.worst)).sort((a, b) => b.res - a.res);

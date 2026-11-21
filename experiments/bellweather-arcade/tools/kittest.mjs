@@ -98,6 +98,10 @@ t('gpu: software rendering and unknown names are never hinted', !shouldHint('Swi
   const r2 = recommend({ ...base, sweep: [{ res: .6, fps: [72, 72] }, { res: 1, fps: [72, 72] }] });
   const rb = recommend({ ...base, rows: [{ view: 'a', fps: 72, res: 1, bad: 0 }, { view: 'b', fps: 72, res: 1, bad: 46 }], sweep: [{ res: 1, fps: [72, 72] }] });
   t('bench: bad (NaN) pixels in any view lead the recommendation as a rendering fault, naming the view', /^Rendering fault: 46 bad .* in b\./.test(rb[0]) && rb.some(l => /Holds 72 fps/.test(l)), rb.join(' | '));
+  const rs = recommend({ ...base, rows: [{ view: 'a', fps: 28.8, res: 1 }, { view: 'b', fps: 48, res: 1 }, { view: 'c', fps: 72, res: 1 }], sweep: [{ res: .6, fps: [72, 72], views: ['a', 'b'] }, { res: 1, fps: [36, 48], views: ['a', 'b'] }] });
+  t('bench: a swept view counts by the sweep, not by its one as-played reading (Intel courtyard, 21 Nov)', /Holds 72 fps: Medium at 0.6x/.test(rs[0]) || /0.6x/.test(rs[0]), rs.join(' | '));
+  const rp = recommend({ ...base, rows: [{ view: 'a', fps: 72, res: 1 }, { view: 'd', fps: 36, res: 1 }], sweep: [{ res: .6, fps: [72], views: ['a'] }, { res: 1, fps: [72], views: ['a'] }] });
+  t('bench: a view the sweep did not measure still caps every resolution (a processor-bound view)', !/Holds 72/.test(rp[0]), rp.join(' | '));
   const rc = recommend({ ...base, rows: [{ view: 'a', fps: 72, res: 1, bad: 0 }, { view: 'b', fps: 72, res: 1, bad: null }], sweep: [{ res: 1, fps: [72, 72] }] });
   t('bench: no fault line when every view is clean or unprobed', !rc.some(l => /Rendering fault/.test(l)), rc.join(' | '));
   t('bench: holding at full resolution notes the higher tier', r2.some(l => /High may hold/.test(l)), r2.join(' | '));

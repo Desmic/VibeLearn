@@ -8,7 +8,12 @@ import type { InteriorOpts } from '../kit/window-interior';
 
 /** glazing materials that get rooms behind them: by name prefix */
 export const LIT_GLAZING = ['Atelier Glazing', 'Facade Glass'];
-export const LIT_ROOMS: InteriorOpts = { cell: [2.2, 6, 4.4], light: '#ffc27a', wall: '#ecd0a6', floor: '#8f5f3e', show: .6 };
+export const LIT_ROOMS: InteriorOpts = { cell: [2.2, 4.2, 4.4], offset: [0, 1.7, -6.3], light: '#ffc27a', wall: '#ecd0a6', floor: '#8f5f3e', show: .6,
+  // (task K) rooms the wing's whole depth (a cell face just outside the long wing's courtyard glass at z -6.2,
+  // so the room runs back to the far glazing at z -1.95; the upper floor's rooms stand on y 1.7 so a glance down meets
+  // their floor), and a lamp, a
+  // cabinet or a potted tree, and curtains at their own depths: rooms, not panels
+  layers: { lamp: { depth: 1.1, at: .66, color: '#ffd59a' }, piece: { depth: 2.4, height: .36, color: '#4b3427' }, curtain: { depth: .12, width: .13, color: '#b5584a' } } };
 
 const CORAL: [string, string] = ['#c8684f', '#f6e7c8'], TEAL: [string, string] = ['#2f7f80', '#f2cf72'], INDIGO: [string, string] = ['#4b5d98', '#f4e6c6'];
 /** between the courtyard windows of the long wing (rear elevation, z -6.12, facing the outlook) and the coral wing */
