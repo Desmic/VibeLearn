@@ -47,7 +47,7 @@ import { ZIP_CLARITY } from './worlds/first-words-voice';
 import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
 import { FIRST_WORDS_MOON } from './worlds/first-words-moods';
-import { WAKE, MORNING_WORDS, MORNING_NEED, FESTIVAL, MIRA_WORDS, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD, ARCH_REVEAL } from './worlds/first-words-opening';
+import { WAKE, MORNING_WORDS, MORNING_NEED, FESTIVAL, MIRA_WORDS, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH } from './worlds/first-words-opening';
 import { crossed, revealYaw, warmsIn } from './kit/reveal';
 import { buildMadeThings } from './kit/made-things';
 import { SPIRE } from './worlds/first-words-spire';
@@ -340,7 +340,23 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // "Blossom" is Mira's to give (run 37): after the engine has had its say (the skiff rears at the moon) she tosses it
   // over, "Not the moon! Here.", and it flies from her hand into his ring's tray (ladder reach step 'toss')
   const tossed: string[] = [];
-  const moonLook = new T.Vector3(), moonDir = new T.Vector3(...FIRST_WORDS_MOON.dir).normalize();
+  const moonDir = new T.Vector3(...FIRST_WORDS_MOON.dir).normalize();
+  // the moon scene's own shot: a spot picked once per scene (the skiff then rears inside a still frame)
+  const moonShot = { pos: new T.Vector3(), look: new T.Vector3() }; let moonPicked = -99;
+  const moonWatch = () => {
+    if (t - moonPicked > 1) {
+      const base = skiff.at().setY(skiff.at().y - .6), mh = new T.Vector3(moonDir.x, 0, moonDir.z).normalize(), cand = new T.Vector3();
+      let bestScore = -1;   // the first spot with a clear line to the skiff, else the clearest
+      for (const [b, sd, h] of MOON_WATCH.spots) {
+        if (bestScore >= .97) break;
+        cand.set(base.x - mh.x * b + mh.z * sd, base.y + h, base.z - mh.z * b - mh.x * sd);
+        const full = cand.distanceTo(base), score = (o.cameraClear ? Math.min(full, o.cameraClear(base, cand)) : full) / full;
+        if (score > bestScore) { bestScore = score; moonShot.pos.copy(cand); }
+      }
+      const [ly, lm] = MOON_WATCH.look; moonShot.look.copy(base).setY(base.y + ly).addScaledVector(moonDir, lm);
+    }
+    moonPicked = t; return moonShot;
+  };
   const toss = (step: string) => {
     const ws = MIRA_LADDER.reach.find(r => r.name === step)?.words ?? []; if (!ws.length) return;
     story.bark('sentence', 'toss', 2.4); (mira?.userData.person as Townsperson | undefined)?.feel('happy');
@@ -372,7 +388,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
     guide: g, host: o.host, camera: o.camera, station: miraSt, zip: o.zip, game: { scene: 'point' }, onSaid: bigSay,
     carried: () => [...MIRA_WORDS, ...morning.carried.filter(w => miraWords.has(w)), ...tossed], carry: () => {}, target: () => skiff.at(), hear: k => skiff.hear(k),
     // the moon in frame as the skiff rears at it: the camera looks up past the skiff toward it
-    lookFor: k => k === 'moon' ? moonLook.copy(skiff.at()).addScaledVector(moonDir, 9) : null,
+    // ...seen from beyond the skiff, the moon over the outlook (worlds/first-words-opening.ts MOON_WATCH): the engine's shot
+    // faces away from it (run 41: turned toward it in place, the camera stared into the underside of the canopy)
+    watchFrom: k => k === 'moon' ? moonWatch() : null,
     onReach: toss,
     // (the first moon is answered by the toss itself: no second line over it)
     onThought: id => { if (id.startsWith('outcome:')) { const oc = id.slice(8), b = MIRA_REACT[oc]; if (b && !(oc === 'wrong-way' && !tossed.length)) later(1.2, () => story.bark('sentence', b, 2.2)); } },
@@ -395,7 +413,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (!beeped) { beeped = true; later(2.4, () => story.bark('sentence', 'beep', 2)); }
   };
   const voiceMoment = buildVoiceMoment(scene, o.camera, o.zip);
-  (window as unknown as { __vlVoice?: typeof voiceMoment }).__vlVoice = voiceMoment;   // tests
+  (window as unknown as { __vlVoiceMoment?: typeof voiceMoment }).__vlVoiceMoment = voiceMoment;   // tests (not __vlVoice: that is the voice kit, main.ts; tools/timing.mjs and mixcheck read it)
   // stray sparks of his voice, off the beaten path: each found lights a little more of his net, and a
   // glimpse of it shows over his head as it does
   const awakeBase = () => beat === 'chime-done' ? ZIP_AWAKE.chime : beat === 'loom-done' || beat === 'to-chime' || beat.startsWith('chime') ? ZIP_AWAKE.loom : (['meet', 'attack', 'spark', 'skiff', 'puzzle'] as Beat[]).includes(beat) ? ZIP_AWAKE.start : ZIP_AWAKE.skiff;
@@ -806,7 +824,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (story.thinkOnce('stream-warden')) story.think('stream-zip');
   };
   const endAttack = () => {
-    zipFeels('sad'); dome.visible = false; domeT = -1; kb = -1;
+    zipFeels('sad'); dome.visible = false; domeT = -1; kb = -1; g.keepClear('attack-subject', null);
     if (beat !== 'attack') return;
     shot = null; shake = 0; g.close();
     if (hat) { hat.position.copy(miraAt).add(new T.Vector3(.35, .015, .25)); hat.rotation.set(.18, 1.1, -.12); }
@@ -819,6 +837,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // it leaves over the town toward the Blossom Isle (where the player will follow)
   const away1 = new T.Vector3(2, 9, 3), away2 = new T.Vector3(-30, 40, 92);   // straight up out of the outlook, then away over the town, toward the Warden's engine on the horizon
   const hatFrom = new T.Vector3(), hatRest = new T.Vector3();
+  // the grab (worlds/first-words-opening.ts ATTACK_GRAB): its camera spots, measured from Mira away from the engine
+  const grabDir = new T.Vector3(SPIRE.at.x - miraAt.x, 0, SPIRE.at.z - miraAt.z).normalize();
+  const grabOffs = ATTACK_GRAB.spots.map(([b, sd, h]) => [-grabDir.x * b + grabDir.z * sd, miraAt.y + h, -grabDir.z * b - grabDir.x * sd] as [number, number, number]);
+  const grabLook0 = miraAt.clone().setY(miraAt.y + ATTACK_GRAB.look), grabLook = new T.Vector3(), grabSubj = miraAt.clone().setY(miraAt.y + ATTACK_GRAB.subj);
+  let grabbing = false;
+  const keepMira = () => mira ?? null, keepShip = () => ship;
   // the directed sequence's current shot: a camera cut is a new `cut` number (main.ts snaps instead of gliding)
   let shot: { pos: T.Vector3; look: T.Vector3; shake?: number; cut?: number; rate?: number } | null = null;
   const sPos = new T.Vector3(), sLook = new T.Vector3(), zHead = new T.Vector3();
@@ -873,7 +897,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (shieldRing.visible) { sparkFx.burst(shieldRing.position, 22, 1.8, HOLO.made); ringFrom.copy(shieldRing.position); } };
   const startAttack = () => {
     zipFeels('afraid');
-    chosen.clear(); cutHold = 0; shouted = false; marioAt = -1;
+    chosen.clear(); cutHold = 0; shouted = false; marioAt = -1; grabbing = false;
     g.close(); g.hush(['sim', 'npc', 'npc2', 'idle1', 'idle2']); talking = false; enter('attack'); cut = 0; skip.hidden = false; dimTo = 1; action(null);
     o.host.classList.add('cutscene'); ship.visible = true; ship.position.copy(far);
     // every word in the air turns toward the horizon: the rivers of letters run to the Warden's engine, and the
@@ -1225,8 +1249,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
         //  (slow motion: Shield her!)  ·  4 the bolt tears Zip's voice out  ·  5 the ship leaves over
         //  the town, toward the Blossom Isle  ·  6 Zip tries to shout; only static.
         const slow = !shielded && cut > 4.6 && cut < 6.0;
+        // the grab: from the dome's crack (or once the chance to cast is gone) until she is taken
+        if (!grabbing && cut > 4.5 && cut < ATTACK_GRAB.until && (shielded ? domeT >= 1.9 : cut >= ATTACK_GRAB.at)) grabbing = true;
         // a voiced line holds the film at the next beat until it has been said
-        const c0 = cut; let next = cut + dt * (slow ? .35 : 1);
+        const c0 = cut; let next = cut + dt * (slow ? .35 : grabbing && cut < 6.9 ? ATTACK_GRAB.rate : 1);
         if (domeT >= 0 && domeT < 1.9) next = cut;   // the dome holds: so does everything
         if (t < cutHold) for (const gate of CUT_GATES) if (c0 < gate && next >= gate) { next = gate - 1e-4; break; }
         cut = next; const c = cut;
@@ -1319,11 +1345,16 @@ export function buildStory(scene: T.Scene, o: Opts) {
         const ground = tmp2.set(mid.x, 1.3, mid.z);
         if (c < 2.4) frame(mid, [[-4.5, 1.3, 5.5], [-3, 1.5, 4.2], [-6, 1.3, 2.2]], sky.lerpVectors(miraAt, ship.position, .5).setY(1.6 + (ship.position.y - 1.6) * .4), 1, 1.2, 4.5, ground);   // 1: wide, the town looks up
         else if (c < 4.5) frame(mid, [[-.6, .45, 3.9], [1.2, .5, 3.9], [-2.6, .5, 3.2]], sky.copy(ship.position).lerp(miraAt, .2), 2, 2.5, 3.6, ground);                                    // 2: low, under the ship
-        else if (c < 7.0) frame(mid, [[-2.6, 1.5, 2.8], [-4.2, 1.4, 1.2], [.5, 1.2, 4.6]], sky.copy(mira?.position ?? miraAt).setY((mira?.position.y ?? 0) + 1.1), 3, 3, 3.6, ground);       // 3: over Zip's shoulder, the beam takes Mira
+        else if (c < ATTACK_GRAB.until && grabbing) frame(miraAt, grabOffs, grabLook.copy(grabLook0).lerp(mira ? tmp3.copy(mira.position).setY(mira.position.y + .5) : grabLook0, ATTACK_GRAB.follow), 7, 3, 3.6, grabSubj);                                                       // 3b: the grab, from out over the sea, up the beam: Mira rises into the ship
+        else if (c < 7.0) frame(mid, [[-2.6, 1.5, 2.8], [-4.2, 1.4, 1.2], [.5, 1.2, 4.6]], sky.copy(mira?.position ?? miraAt).setY((mira?.position.y ?? 0) + 1.1), 3, 3, 3.6, ground);       // 3: over Zip's shoulder, Mira cries for the shield
         else if (c < 8.3) frame(z, [[.7, 1.35, 2.7], [-1.4, 1.35, 2.4], [2.3, 1.3, -.4]], zH, 4, 5, 2.4);                                                                                  // 4: close on Zip
-        else if (c < 11.2) frame(z, [[.6, 2.1, -6.2], [-1.4, 2.1, -5.8], [1.8, 1.8, -4.4], [1.6, .7, -1.7]], sky.lerpVectors(zH, SPIRE_MID, .05), 5, 1.6, 3, zH);   // 5: wide, behind Zip: the ship climbs away over the town and off toward the Warden's engine on the horizon
+        else if (c < 11.2) frame(z, [[.6, 2.1, -6.2], [-1.4, 2.1, -5.8], [1.8, 1.8, -4.4], [1.6, .7, -1.7]], sky.lerpVectors(zH, SPIRE_MID, .05).lerp(ship.position, .15), 5, 1.6, 3, zH);   // 5: wide, behind Zip: the ship climbs away over the town and off toward the Warden's engine on the horizon (the look leans up after it: level, it left over the top of the frame; Lp/exittry.mjs)
         else frame(z, [[2.1, 1.25, -1.5], [2.4, 1.3, .4], [-.4, 1.3, 2.6]], zH, 6, 4, 2.3);                                                                                                // 6: Zip, alone (he tries to shout next, in the player's hands)
         if (shot) shot.shake = shake;
+        // what a shot is about stays clear of speech (kit/overlay.ts keepClear; blind runs 40-41): Mira as she cries out and
+        // is taken (the Warden's lingering line sat over her), the ship as it climbs away (his "Want her back?" hid it)
+        // (her own cry stays over her head; the Warden's line steps off his ship: its tail still points at it)
+        if (c >= 4.45 && c < ATTACK_GRAB.until) g.keepClear('attack-subject', keepMira, 'Mira'); else g.keepClear('attack-subject', c >= 8.3 && c < 11.2 ? keepShip : null);
         if (c >= 11.6 && t >= cutHold) { cut = -1; endAttack(); }
         return;
       }

@@ -156,6 +156,9 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     overlay,
     /** name a thing that can speak or be pointed at ('Mira', 'Warden', 'Gate', …) */
     anchor(name: string, at: (() => T.Vector3 | null) | null) { if (at) anchors.set(name, at); else anchors.delete(name); },
+    /** a directed shot's subject that speech and prompts must not cover (kit/overlay.ts keepClear), but for its own lines
+     *  (`speaker`); null: no longer */
+    keepClear(id: string, at: (() => T.Object3D | null) | null, speaker?: string) { overlay.keepClear(id, at, speaker ? pin => barks.some((b, i) => b.who === speaker && b.t > 0 && pin === 'bark-' + i) : undefined); },
     /** a line said in passing over a speaker's head: no buttons, play carries on */
     bark(who: string, text: string, sec = 0, opts: { tone?: 'warden' | 'static' | 'zip' } = {}): number {
       const at = who === 'Zip' ? () => thinker ? head(thinker(), zipHead, 1.75) : null : anchors.get(who);

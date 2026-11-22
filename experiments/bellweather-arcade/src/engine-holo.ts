@@ -46,6 +46,9 @@ interface Opts {
   /** while a scene plays, where the camera should look as well as at the machine (Mira's game: the moon, as the skiff
    *  rears at it; run 37 never saw what the engine's "moon" meant) */
   lookFor?: (kind: Hear) => T.Vector3 | null;
+  /** ...or a shot of its own to watch the scene from, cut to and back (run 41: a moon behind the engine's shot, turned
+   *  to in place, tipped the view into the underside of the outlook's canopy: "staring at the underside of some building") */
+  watchFrom?: (kind: Hear) => { pos: T.Vector3; look: T.Vector3 } | null;
   /** what the engine did on a cast, as its word is spoken (kit/big-say.ts reads it); `light` re-lights the path the
    *  engine took through the net */
   onSaid?: (c: CastFacts, light: () => void) => boolean | void;
@@ -319,7 +322,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   });
 
   const shotPos = new T.Vector3(), shotLook = new T.Vector3(), basePos = new T.Vector3(), baseLook = new T.Vector3(), center0 = new T.Vector3();
-  const outShot = { pos: new T.Vector3(), look: new T.Vector3() };
+  const outShot: { pos: T.Vector3; look: T.Vector3; cut?: number } = { pos: new T.Vector3(), look: new T.Vector3() };
   let onClose: (() => void) | null = null;
   /** byUser: the player stepped away (the story takes back control) */
   const close = (byUser = false) => {
@@ -335,6 +338,10 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     get active() { return open; },
     get shot() {
       if (!open) return null;
+      // a scene with a shot of its own: cut to it, and cut back when it is over (main.ts snaps on a new `cut`)
+      const away = watchKind && witness > .3 && o.watchFrom ? o.watchFrom(watchKind) : null;
+      if (away) { outShot.pos.copy(away.pos); outShot.look.copy(away.look); outShot.cut = WATCH_CUT; return outShot; }
+      if (outShot.cut === WATCH_CUT) outShot.cut = WATCH_CUT + 1;
       // witnessing: the camera rises a little and watches the skiff
       const k = T.MathUtils.smootherstep(witnessK, 0, 1);
       outShot.pos.copy(shotPos).setY(shotPos.y + .6 * k);
@@ -347,7 +354,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     refresh() { if (open && !busy) refresh(); else if (open) renderTray(); },
     /** open in front of Zip; the camera frames Zip from behind with the hologram and the machine beyond */
     open(center: T.Vector3, closed?: () => void) {
-      onClose = closed ?? null; expose(); o.host.append(promptEl, tray); (window as unknown as { __vlEngine?: unknown }).__vlEngine = api;
+      onClose = closed ?? null; outShot.cut = undefined; expose(); o.host.append(promptEl, tray); (window as unknown as { __vlEngine?: unknown }).__vlEngine = api;
       holo.position.copy(center); center0.copy(center); holo.visible = cone.visible = true; open = true; busy = false; leaving = false;
       const aspect = innerWidth / innerHeight, d = Math.max(4.2, 2.75 / (2 * Math.tan(26 * Math.PI / 180) * aspect));
       // frame the hologram left of centre so the listening machine stays in view on the right
@@ -394,6 +401,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     dispose() { untap(); },
   };
 }
+/** the camera-cut ids of a scene's own shot (engine `watchFrom`) and of the cut back to the engine */
+const WATCH_CUT = 901;
 const SP = .53, slotAtN = (N: number, i: number) => new T.Vector3((i - (N - 1) / 2) * SP, -.07 * (i - (N - 1) / 2) ** 2, -.08 * (i - (N - 1) / 2) ** 2);
 const FAN = [new T.Vector3(0, 1.52, 0), new T.Vector3(-.78, 1.36, 0), new T.Vector3(.78, 1.36, 0)];
 /** where "it won't be sure" sits when the player is asked to call the next word (beside the fan, below its right arm) */

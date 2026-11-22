@@ -287,6 +287,22 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   t('oblique: a point on the water lands on the near plane, above it inside, below it clipped', Math.abs(a.z / a.w + 1) < 1e-6 && b.z / b.w > -1 && b.z / b.w < 1 && c.z / c.w < -1, `${a.z / a.w} ${b.z / b.w} ${c.z / c.w}`);
   t('oblique: where a point lands on the picture (x, y, w) does not change', Math.abs(a.x - a0.x) < 1e-9 && Math.abs(a.y - a0.y) < 1e-9 && Math.abs(a.w - a0.w) < 1e-9);
   t('oblique: the inverse projection follows', cam.projectionMatrixInverse.clone().multiply(cam.projectionMatrix).equals(new T.Matrix4()) || cam.projectionMatrixInverse.clone().multiply(cam.projectionMatrix).elements.every((v, i) => Math.abs(v - new T.Matrix4().elements[i]) < 1e-9)); }
+// kit/camera-room.ts (task L, blind runs 40-41): the follow camera slips round to the side with room, a little, and a
+// drag into a wall stops there instead of pressing the camera into the player's head
+{ const { roomySlip, stepSlip, CAMERA_ROOM: S } = await kit('camera-room.js');
+  const open = () => 6, wallLeft = a => (a < -.25 ? .5 : 6), corridor = a => (Math.abs(a) <= .2 ? 6 : .4), cave = () => .6;
+  t('camera room: a view with room is left alone', roomySlip(.3, open) === 0 && roomySlip(0, corridor) === 0);
+  const s1 = roomySlip(-.6, wallLeft);
+  t('camera room: turned into a wall, the camera slips to the nearest angle with room (-0.6 -> -0.15)', Math.abs(s1 - .45) < 1e-9, String(s1));
+  t('camera room: in a doorway (room only straight back) a drag 50 deg off comes back to the opening', Math.abs(-.9 + roomySlip(-.9, corridor)) <= .2 + 1e-9);
+  t('camera room: no room anywhere near: no slip (the squeeze rules take over)', roomySlip(.4, cave) === 0);
+  t('camera room: walking, it slips at most walkSlip (no wide swings mid-walk)', roomySlip(-.9, corridor, S, 0, true) === 0 && Math.abs(roomySlip(-.6, wallLeft, S, 0, true)) <= S.walkSlip + 1e-9);
+  t('camera room: never further round than maxSlip', Math.abs(roomySlip(0, a => (a > 1.2 ? 6 : .3))) === 0 && Math.abs(roomySlip(0, a => (a > .8 ? 6 : .3))) <= S.maxSlip + 1e-9);
+  const sym = a => (Math.abs(a) >= .29 ? 6 : .4);
+  t('camera room: two equal sides: it stays on the side it slipped to (no hunting)', roomySlip(0, sym, S, .3) > 0 && roomySlip(0, sym, S, -.3) < 0);
+  { const r = stepSlip(-.92, 0, .62, 1, true); t('camera room: a drag past the wall is dropped beyond hold; the camera angle is the same', Math.abs(r.yaw + r.slip - (-.92 + .62)) < 1e-9 && Math.abs(r.slip - S.hold) < 1e-9, JSON.stringify(r)); }
+  { const r = stepSlip(-.6, 0, .3, .05, false); t('camera room: without a drag it eases round (never a jump) and the player angle stays', r.yaw === -.6 && r.slip > 0 && r.slip < .3); }
+}
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);

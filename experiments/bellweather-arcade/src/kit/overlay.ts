@@ -15,7 +15,10 @@ import * as T from 'three';
 //   - priority and declutter: when two pins overlap, the lower-ranked one
 //     steps up out of the way, or hides if there is no room (unless `keep`);
 //   - screen-edge cues: an `edge` pin whose thing is off screen parks on the
-//     edge, its tail turned toward where the thing is (class `at-edge`).
+//     edge, its tail turned toward where the thing is (class `at-edge`);
+//   - kept-clear things: a directed shot names what must be seen (whoever is being
+//     taken, the ship climbing away), and pins step above or below its box on
+//     screen as they do round a higher-ranked pin (all but its own speech).
 // Game-agnostic: any world can use it; nothing here knows about the story.
 
 export interface PinOpts {
@@ -31,12 +34,35 @@ export interface PinOpts {
   align?: 'bottom' | 'center';
 }
 
-interface Pin { el: HTMLElement; at: () => T.Vector3 | null; o: PinOpts; x: number; y: number; placed: boolean; vis?: string; tr?: string; edge?: boolean; tail?: string }
+/** a kept-clear thing bigger than this share of the screen is not stepped round (there would be no room left) */
+const CLEAR_MAX = .3;
+/** ...and only its core is kept clear: this share of its box is given up on each side */
+const CLEAR_INSET = .2;
+
+interface Pin { id?: string; el: HTMLElement; at: () => T.Vector3 | null; o: PinOpts; seq: number; x: number; y: number; placed: boolean; vis?: string; tr?: string; edge?: boolean; tail?: string }
 
 export function createOverlay(host: HTMLElement, camera: T.Camera) {
   const pins = new Map<string, Pin>();
   const v = new T.Vector3();
-  let lastCam = new T.Vector3(), lastQ = new T.Quaternion(), cut = false;
+  let lastCam = new T.Vector3(), lastQ = new T.Quaternion(), cut = false, seq = 0;
+  const clears = new Map<string, { at: () => T.Object3D | null; own?: (pin: string) => boolean }>(), cbox = new T.Box3(), cv = new T.Vector3();
+  /** where a kept-clear thing is on screen (CSS px), or null: hidden, off screen, behind the camera, or so big (a ship
+   *  filling the view) that stepping round it would push every pin off the screen */
+  const clearRect = (o: T.Object3D, s: { w: number; h: number }) => {
+    for (let q: T.Object3D | null = o; q; q = q.parent) if (!q.visible) return null;
+    cbox.setFromObject(o); if (cbox.isEmpty()) return null;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < 8; i++) {
+      cv.set(i & 1 ? cbox.max.x : cbox.min.x, i & 2 ? cbox.max.y : cbox.min.y, i & 4 ? cbox.max.z : cbox.min.z).project(camera);
+      if (cv.z > 1) return null;
+      const x = (cv.x * .5 + .5) * s.w, y = (-cv.y * .5 + .5) * s.h; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(s.w, x1); y1 = Math.min(s.h, y1);
+    if (x1 <= x0 || y1 <= y0 || (x1 - x0) * (y1 - y0) > CLEAR_MAX * s.w * s.h) return null;
+    // only its core: a bubble may touch its edges (Mira's own cry sits just over her head, a prompt over it)
+    const ix = (x1 - x0) * CLEAR_INSET, iy = (y1 - y0) * CLEAR_INSET;
+    return { x0: x0 + ix, y0: y0 + iy, x1: x1 - ix, y1: y1 - iy };
+  };
 
   const safe = () => {
     const w = host.clientWidth, h = host.clientHeight, phone = w < 600;
@@ -47,10 +73,13 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
     /** pin (or re-pin) an element to a world point; the element must already be in the page */
     pin(id: string, el: HTMLElement, at: () => T.Vector3 | null, o: PinOpts = {}) {
       const old = pins.get(id);
-      if (old && old.el === el) { old.at = at; old.o = o; return; }
+      if (old && old.el === el) { old.at = at; old.o = o; old.seq = ++seq; return; }
       el.style.visibility = 'hidden';   // until its first placement (no flash in a corner)
-      pins.set(id, { el, at, o, x: 0, y: 0, placed: false, vis: 'hidden' });
+      pins.set(id, { el, at, o, seq: ++seq, x: 0, y: 0, placed: false, vis: 'hidden' });
     },
+    /** keep a thing clear of pins (a directed shot's subject): they step above or below it on screen; null: no longer.
+     *  own: the pins that belong to it (its own speech over its head), which may sit where they are */
+    keepClear(id: string, at: (() => T.Object3D | null) | null, own?: (pin: string) => boolean) { if (at) clears.set(id, { at, own }); else clears.delete(id); },
     unpin(id: string) { const p = pins.get(id); if (!p) return; pins.delete(id); p.el.classList.remove('at-edge'); p.el.style.transform = ''; p.el.style.visibility = ''; },
     has(id: string) { return pins.has(id); },
     /** for tests: what is pinned, and where */
@@ -62,7 +91,11 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
       const moved = camera.position.distanceTo(lastCam), turned = 1 - Math.abs(camera.quaternion.dot(lastQ));
       cut = moved > 2.5 || turned > .02; lastCam.copy(camera.position); lastQ.copy(camera.quaternion);
       const s = safe(), taken: { x0: number; y0: number; x1: number; y1: number }[] = [];
-      const order = [...pins.values()].sort((a, b) => (b.o.rank ?? 0) - (a.o.rank ?? 0));
+      const kept: { x0: number; y0: number; x1: number; y1: number; own?: (pin: string) => boolean }[] = [];
+      for (const c of clears.values()) { const o = c.at(), r = o && clearRect(o, s); if (r) kept.push({ ...r, own: c.own }); }
+      // (equal rank: the newest first; what is being said now beats a line left over from the last shot: in the attack,
+      // the Warden's finished line pushed Mira's cry for the shield over her and then off the screen)
+      const order = [...pins.entries()].sort(([, a], [, b]) => (b.o.rank ?? 0) - (a.o.rank ?? 0) || b.seq - a.seq).map(([id, p]) => { p.id = id; return p; });
       const k = 1 - Math.exp(-dt * 16);
       // Performance (F15): read every size first, then write; and write only what changed.
       // Interleaving reads and writes forces the browser to lay the page out once per pin.
@@ -88,7 +121,8 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
         // above (the top of the safe region), step below it instead, and keep going that way
         let down = false;
         for (let guard = 0; guard < 6; guard++) {
-          const hit = taken.find(r => px + bw / 2 > r.x0 && px - bw / 2 < r.x1 && py > r.y0 && py - bh < r.y1);
+          const over = (r: { x0: number; y0: number; x1: number; y1: number }) => px + bw / 2 > r.x0 && px - bw / 2 < r.x1 && py > r.y0 && py - bh < r.y1;
+          const hit = taken.find(over) ?? kept.find(r => !r.own?.(p.id ?? '') && over(r));
           if (!hit) break;
           if (!down && hit.y0 - 6 - bh >= s.t) py = hit.y0 - 6;
           else { down = true; py = hit.y1 + 6 + bh; }

@@ -120,8 +120,30 @@ export const MIRA_SENTENCE_STATION: StationSpec & { content: EchoContent } = {
   },
 };
 
+/** Mira's game, the engine's favourite ending: the skiff rears at the moon. The engine's shot faces away from the moon (it
+ *  hangs over the town, behind the player), so the scene is watched from beyond the skiff, out over the open sea: the
+ *  skiff rearing, the outlook, the Warden's engine and the ringed moon over them (measured: Lp/moontry.mjs). Run 41 step
+ *  24: the camera turned in place toward the moon behind it and stared into the underside of the outlook's canopy.
+ *  spots: [m back from the skiff, away from the moon; m to the side; height over it], the first with a clear line to
+ *  the skiff wins; look: [height over the skiff, m on from it toward the moon] */
+export const MOON_WATCH = { spots: [[9, 0, 2], [7, 0, 1.5], [9, 2, 2.5], [7, -2, 1.5]] as [number, number, number][], look: [1.6, 4] as [number, number] };
+
 /** the attack: the ring holds Mira's last word and what he caught; casting makes the dome (every outcome is the shield) */
 export const SHIELD_WORD = 'shield';
+
+/** the grab, a directed shot in the attack (story.ts; blind runs 40-41: "I barely saw Mira get taken. I mostly worked it
+ *  out from her hat lying on the ground"; "did he take Mira? I did not even see it happen"). The over-the-shoulder shot
+ *  holds while Zip can cast; when the dome cracks (or the chance to cast is gone) the film cuts low to the open-sea side
+ *  of the outlook, looking up the beam: Mira rising into the ship's belly, her hat falling, nothing between, and the
+ *  film runs slower while she rises. Measured (Lp/grabtry.mjs, /tmp/claude-0/L/grab, grab2): from 5-6.5 m back and 2 m
+ *  up, the ship's belly, the beam and Mira rising into it are in one frame; from 1 m up, Mira is bigger but leaves
+ *  through the top of the frame before she reaches the ship.
+ *  spots: [m back from Mira, away from the Warden's engine; m to the side; height over her feet], the first with a clear
+ *  line to `subj` (m over her feet: her head, clear of the rail she stands at) wins; look: the point first looked at, this
+ *  high over where she stood; follow: how far the look then follows her up toward the ship; rate: film speed while she
+ *  rises; at: the cut time the chance to cast ends (the cut comes then at the latest); until: when the next shot (close on
+ *  Zip) takes over */
+export const ATTACK_GRAB = { spots: [[5, 1, 1.9], [6.5, 1.5, 2], [6.5, 1, 1.6], [8, 1, 2]] as [number, number, number][], look: 2.2, follow: .5, subj: 1.9, rate: .5, at: 6.0, until: 7.0 };
 
 /** Does the rules' table agree with the engine, ring for ring? Is there one funny wrong ending and the real one? */
 export const MIRA_CONTENT_CHECK = () => {

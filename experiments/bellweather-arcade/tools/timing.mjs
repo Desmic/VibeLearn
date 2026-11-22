@@ -14,7 +14,7 @@ const scene = arg('scene', 'all');
 
 // record every line the guide shows or speaks, in game time
 const instrument = () => page.evaluate(([VOICED, ME]) => {
-  const g = window.__vlGuide, v = window.__vlVoice, log = window.__vlTiming = [];
+  const g = window.__vlGuide, v = typeof window.__vlVoice?.duration === 'function' ? window.__vlVoice : null, log = window.__vlTiming = [];   // (older builds hid the voice kit behind another hook: then no clip lengths)
   let gameT = 0; window.__vlTimingClock = dt => { gameT += dt; };
   const wrap = (name, f) => function (...a) {
     const voiced = name === 'think' ? VOICED[a[1]] : null;
