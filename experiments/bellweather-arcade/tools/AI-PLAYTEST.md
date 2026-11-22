@@ -1786,3 +1786,30 @@ No blind run yet on this build. Frame rate cannot be measured in software GL; co
 - **Navigation:** flying easy ("the 109 m marker helped"); walking harder.
 - **Next:** re-run on the tap-guard build (a persona that calls outcomes so the Peal can rise); "kite" offered when the
   goal says "shield"; Mira's capture shown on screen.
+
+## Blind run 41: task K's look and the tap fix, title to Chime Isle (21 Nov 2026; explorer; touch, landscape 844×390; not published)
+
+- **Build** b-5810c0eecb1e (f004392 plus the bench's view switches). Cap 150; stopped at 149 on Chime Isle at the
+  tower's first question. The furthest a blind tester has got. Batch interview, no follow-ups.
+- **Score 7/10, would keep playing**: "I genuinely wanted to cast until it said cabbage, and I want to know what happens
+  to Mira." Runs 37–41: 7, 7.5, 8, 6, 7.
+- **The notes worked** (run 40's blocker, fixed in 7a6da7a): took Mira's page and the Keeper's notice, skipped the
+  Warden's note as "obviously a trap".
+- **What landed, in the tester's words:** "Your engine guesses the next word from what's loaded in its ring. It picks the
+  word it has 'read most'"; "Every word it says has to go back in before it can make the next one"; the Gate "opens
+  wherever the notes in your satchel say, even when a note is a lie"; the relay "goes only by the words it reads"; the
+  loom "reads pieces, not words: common words are one piece, but names and rare words split". Most remembered: the Gate
+  ("Note to self: whoever writes the notes runs the Gate"). "Getting things wrong felt fair … the wrong guesses taught me
+  the most." Unprompted "whoa": the aurora on Chime Isle; "Skywriting! That's sick."
+- **The Peal, still unseen:** two right calls at the Gate (Lotus Terraces stairs, East Falls) rang it up to Boop, but
+  the tester named only the star cards. Traced: Zip's line saying what fed it was queued as an "anywhere" thought, which
+  the thought queue dropped outside the engine view (and could go stale while the Gate talked); the rank word itself
+  shows for 1.5 s, between a screenshot tester's stills. Fixed (`guide.ts`: anywhere is not engine-only, `keep`
+  lines never go stale); flowcheck now checks the rise and the line (isle 17/0); escape `qe-peal-line-silently-dropped`.
+- **Friction:** camera wedged in a wall at the conservatory entrance and under a building during the first cast; Mira's
+  capture barely seen ("worked it out from her hat lying on the ground"); "Absorb" offering "kite" while the goal says
+  "shield" (handled kindly: "Pretty word. Not one of the three"); "Call Mira" doing nothing right after the capture;
+  "Turn toward the goal" twice pointing at an edge; "empty 'Brilliant!'/'Continue' moments"; "a lot of puzzles were also
+  'pick one of 4 buttons' panels"; flying "maybe too easy".
+- **Next:** camera collisions at the conservatory entrance and during the first cast (runs 40 and 41); Mira's capture
+  on screen (runs 40 and 41); fewer button panels; a run that should now see the Peal's line.

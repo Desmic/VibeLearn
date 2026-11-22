@@ -266,6 +266,10 @@ await segment('isle', async () => {
   await take(5.4, 53.4);
   await pose(0, 49.2); await act('Gate'); await card('Lotus');
   await card('Yes'); await page.waitForTimeout(1200);
+  // the Peal: a right call before the outcome rings it up (blind runs 40 and 41: two right calls at the Gate, no rise seen)
+  await page.evaluate(() => window.__arcade.simulate(3));
+  const pealNow = await page.evaluate(() => ({ step: window.__vlPeal?.step, points: window.__vlPeal?.state?.points, log: window.__vlPeal ? null : 'no hook' }));
+  check('the Peal rises on the right call at the Gate', (pealNow.points ?? 0) >= 1, JSON.stringify(pealNow));
   const gateEv = (await learning()).filter(e => e.activity === 'blossom-gate');
   check('gate: first tries kept apart (wrong pair first, right prediction first)', gateEv.some(e => e.decision === 'context-selection' && e.first && !e.correct) && gateEv.some(e => e.decision === 'destination-prediction' && e.first && e.correct), JSON.stringify(gateEv.map(e => [e.decision, e.first, e.correct])));
   await shot('gate-open');
@@ -282,6 +286,8 @@ await segment('isle', async () => {
     // the stars come after the Warden's orders (run 29: before them, "level complete… oh wait, not yet")
     check('gate stars, after the new orders', await waitFor(() => page.locator('.star-row').isVisible(), 5000, 300));
     await h.stars();
+    await page.evaluate(() => window.__arcade.simulate(4));
+    check('Zip says what fed the Peal once the Gate stops talking (run 41: the line was dropped and nobody linked the bells to the calls)', await waitFor(() => page.evaluate(() => { window.__arcade.simulate(.5); return (window.__vlPeal?.thoughts?.shown ?? []).some(x => /keep score|before I said it/.test(x)); }), 30000, 300), await page.evaluate(() => 'shown: ' + JSON.stringify(window.__vlPeal?.thoughts?.shown)));
     const ord = (await learning()).filter(e => e.activity === 'blossom-gate' && e.decision === 'literal-prediction');
     check('the prediction is logged (wrong: "where Mira is")', ord.length === 1 && !ord[0].correct && ord[0].choice === 'gardens', JSON.stringify(ord));
   }

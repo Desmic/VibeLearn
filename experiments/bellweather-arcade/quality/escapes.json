@@ -641,6 +641,35 @@
         "feel"
       ],
       "status": "prevented (live reproduction fixed: both notes in the satchel)"
+    },
+    {
+      "id": "qe-peal-line-silently-dropped",
+      "found": {
+        "date": "2026-11-21",
+        "by": "blind runs 40 and 41: the tester never mentioned the Peal; run 41 made two right calls at the Gate and its log has no Peal line; traced by Claude",
+        "where": "the Peal's first rise, anywhere outside the engine view"
+      },
+      "symptom": "The Peal rose (two right calls at the Gate: Boop), but Zip's line that says what fed it never showed, so no tester linked the bells to their calls. The rank word itself shows for 1.5 s, between a screenshot tester's stills.",
+      "why_missed": "pealcheck proves the rank is reachable from the rules; no check looked at what the player is told. The line was queued as an 'anywhere' thought, which the thought queue treated as engine-only and dropped outside the engine view; it could also go stale while the Gate talked.",
+      "generalized_failure": "A line the player must see is queued through a path with silent drop rules (engine-only filter, stale timeout, react reset), and nothing checks it is ever shown.",
+      "invariant": "A line that explains a reward is shown, whatever else is talking; if it cannot be, it waits.",
+      "prevention": [
+        {
+          "layer": "engine",
+          "what": "guide: an 'anywhere' thought is not engine-only; a 'keep' thought never goes stale or is reset; the Peal's first line is kept and waits for open cards"
+        },
+        {
+          "layer": "check",
+          "what": "flowcheck isle: the Peal rises on the right call at the Gate, and Zip's line saying what fed it is shown (a log of thoughts actually displayed)"
+        }
+      ],
+      "caught_by": [
+        "flowcheck"
+      ],
+      "lanes": [
+        "feel"
+      ],
+      "status": "prevented (flow isle 17/0)"
     }
   ]
 }

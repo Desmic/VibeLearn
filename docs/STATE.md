@@ -28,7 +28,8 @@
 - Blind runs 36–40: 7.5, 7, 7.5, 8, 6. Run 39 stated every lesson unprompted; the Peal rose and went unnoticed (fixed
   in a1e0c09). Run 40 (21 Nov) stated the lesson unprompted but quit on Blossom Isle: "Take the note" undid itself (a
   late synthesized click on a slow frame put the note back). Fixed with kit/tap-guard.ts and the tapsafe check; the
-  tester never called an outcome right, so the Peal step-up is still untested by a blind run.
+  tester never called an outcome right. Run 41 (explorer, 7/10, reached Chime Isle) rang the Peal at the Gate but
+  the line saying what fed it was dropped by the thought queue; fixed, and flowcheck now checks the line is shown.
 - Flow test: 162 pass / 5 fail on 7892a3c (the 5: stray sparks on Loom and Chime unreachable, older than this work);
   title through skiff 66/66 on this build.
 - Open (after task K): the engine's crown still a little misty on High and the bell gate hides its waist; the Intel's

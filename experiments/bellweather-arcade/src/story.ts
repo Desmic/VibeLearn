@@ -1046,8 +1046,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
     step: (i, s, word, line, top) => {
       const size = pealSize();
       // the first time, he says what fed it (then each step's own line)
-      const said = firstRise && P.text.en.first ? P.text.en.first : line; firstRise = false;
-      const think = () => { if (said) g.thinkOnce('peal-' + s.id, said, 'zip', { react: true, anywhere: true }); };
+      const firstLine = firstRise && !!P.text.en.first, said = firstLine ? P.text.en.first : line; firstRise = false;
+      // his line waits until no card is up, and the first one (what fed it) is kept until heard (blind run 41: two right calls
+      // at the Gate rang the Peal while the Gate was talking, the line went stale in the queue and nobody linked the bells to the calls)
+      const think = (n = 0) => { if (!said) return; if (g.cardOpen && n < 60) { later(.5, () => think(n + 1)); return; } g.thinkOnce('peal-' + s.id, said, 'zip', { react: true, anywhere: true, keep: firstLine }); };
       if (R) {
         // one event at a time: a Big Say writing across the sky has the stage first (it waits at most 4 s)
         let waited = 0;
@@ -1074,7 +1076,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // a saved rank comes back quietly with its checkpoint: its layers rejoin without a peal
   const pealResume = () => { peal.restore(save.kept('peal') as PealState | null); for (let i = 0; i <= peal.step; i++) { const l = P.steps[i].layer; if (l) o.music?.add(l); } o.zipCharms?.(peal.step >= 0 ? P.steps[peal.step].bells : 0); if (peal.step >= 0) firstRise = false; };
   pealResume();
-  (window as unknown as { __vlPeal?: unknown }).__vlPeal = { get points() { return peal.points; }, get step() { return peal.step; }, get log() { return peal.log; }, get state() { return peal.state; } };
+  (window as unknown as { __vlPeal?: unknown }).__vlPeal = { get thoughts() { return g.thoughtState; }, get points() { return peal.points; }, get step() { return peal.step; }, get log() { return peal.log; }, get state() { return peal.state; } };
 
   return {
     get placeName() { return placeName; },
