@@ -82,7 +82,7 @@ Each stop repairs part of the engine and grants a power, the way TotK grants abi
 | 3 | **Warmth dial** | The engine picks from a spread of guesses; warmth changes how (probability, sampling, temperature) | Cold casts are exact and dull; warm casts surprise. A lock needs the exact word, a festival song needs a fresh one |
 | 4 | **Echo memory** | Guesses come from what was read (training); then tuning teaches it to follow requests (instruction tuning) | Absorb a whole island's sayings and the engine starts talking like them, quirks and all; the townsfolk then teach it to answer politely |
 | 5 | **Focus lens** | Some earlier words matter far more for the next one (attention); similar words sit close together (representations) | Bend the beams so the engine notices the one word that matters in a long ring |
-| 6 | **Truth lantern** | Confident isn't correct (hallucination); bring real sources into the ring (grounding, retrieval, tools) | The engine glows bright about a bridge that isn't there; carry the right page into the ring before you step |
+| 6 | **Truth lantern** | Confident isn't correct (hallucination); bring real sources into the ring (grounding, retrieval, tools) | The engine glows bright about a bridge that isn't there; carry the right page into the ring before you step  Design: `STOP6-TRUTH-LANTERN-DESIGN-20261122.md` |
 | 7 | **Voice of the Stream** | All powers together | A final duel: your engine against the Warden's |
 
 Why this order:
