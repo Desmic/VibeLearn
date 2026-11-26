@@ -149,8 +149,11 @@ async function observe() {
           if (!vis(el) || +getComputedStyle(el).opacity === 0) continue;
           const r = el.getBoundingClientRect(); if (r.width < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
           const blk = el.closest('p, div, span, li, h1, h2, h3, label, b') ?? el, key = blk.innerText?.replace(/\s+/g, ' ').trim() || t;
-          if (!seen.has(key)) { seen.add(key); out.push(key); } }
-        return out.filter(x => !out.some(y => y !== x && y.includes(x))); })(),
+          if (!seen.has(key)) { seen.add(key); out.push([key, blk]); } }
+        // a block whose text is already in the block around it goes (the same words twice); a short word that only
+        // happens to appear in another line stays (run 43: the loom's piece "loom" was dropped from the list because the
+        // message "…the enchanted loom" contained it, and the tester asked "loom got dropped?")
+        return out.filter(([x, bx]) => !out.some(([y, by]) => by !== bx && by.contains(bx) && y.includes(x))).map(([x]) => x); })(),
     };
   });
   // what showed since the last look and is gone now (longest-lived first, at most 8)

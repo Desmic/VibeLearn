@@ -156,7 +156,8 @@
 .loom-pieces{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0 4px}
 .loom-word{display:inline-flex;gap:2px}
 .loom-piece{padding:5px 7px;border-radius:7px;color:#16324f;font:700 15px Trebuchet MS,Arial,sans-serif;border:1.5px solid #1c4972}
-.loom-piece.over{opacity:.45;text-decoration:line-through;border-style:dashed}
+/* a piece with no slot left: still there to read, ringed in red (run 43 read the struck-through, faded pieces as dropped: "wait no, loom got dropped?") */
+.loom-piece.over{opacity:.92;outline:2px dashed #ff7a8a;outline-offset:2px}
 .loom-msg{font-size:14px}
 .loom-choices{display:flex;flex-direction:column;gap:8px;margin:6px 0 2px}
 .loom-choice{min-height:46px;padding:8px 12px;border-radius:12px;border:2px solid #6fe0c9;background:#173a58;color:#e6fff8;font:700 16px Trebuchet MS,Arial,sans-serif;cursor:pointer}

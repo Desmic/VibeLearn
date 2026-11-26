@@ -72,7 +72,7 @@ export function buildLoom(o: Opts) {
       el.onclick = null;
       show(`${head('JAMMED')}<p class="relay-read">${right ? (first ? 'Right!' : 'Right this time.') : 'Not quite.'} The loom splits it into <b>${n} pieces</b>:</p>
         <div class="loom-pieces">${pieceChips(c.jammed, c.slots)}</div>${rail(c.jammed.pieces.flat().slice(0, c.slots), n - c.slots)}
-        <p class="relay-read">${n} pieces, ${c.slots} slots. <b>Too many!</b> Rare words and names break into parts.</p>
+        <p class="relay-read">${n} pieces, ${c.slots} slots: <b>${c.jammed.pieces.flat().slice(c.slots).map(p => `“${p}”`).join(', ')}</b> ${n - c.slots === 1 ? 'has' : 'have'} no slot. <b>Too many!</b> Rare words and names break into parts.</p>
         <div class="story-choices"><button class="primary" data-act="next">Weave your own call</button></div>`);
       if (!right) sfx.boing(); else sfx.chime();
       el.onclick = ev => { const bb = (ev.target as HTMLElement).closest('button'); if (!bb) return; ev.stopPropagation(); sfx.tap(); build(); };

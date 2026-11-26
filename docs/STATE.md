@@ -38,8 +38,11 @@
   now asks its questions the moment the phone is put down). From it: a missed morning word comes round slower
   (0e1c0c7); the flight's rings are no longer a star (they are the sentence, read by flying it). No "pick one of 4"
   complaint: the choice-panel plan waits.
-- Next: blind run 43 to Loom and Chime, with the interview at the end (a cap near 150 actions, a persona not just
-  used). The real-GPU re-measure is done (above).
+- Blind run 43 (27 Nov, student): the whole demo, 7/10, would keep playing; the engine described in its own words
+  (next word by chance, cold/warm/hot, words read in pieces) and the gate "just does what its notes say". The loom's
+  leftover pieces now read as left over. Repeated complaints, next: the flight (runs 42, 43: "on rails", "over in
+  two seconds… spotted by drones and never saw one") and the praise banners and popups (runs 41, 43).
+- Next: the flight as a challenge you can see; then fewer "Brilliant!" banners and popups.
 
 ### 13–21 November 2026 — the ladder, the new opening, the Peal, beauty from the ground, the frame analysis (Fable, then Opus as main)
 

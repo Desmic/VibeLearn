@@ -1846,3 +1846,26 @@ No blind run yet on this build. Frame rate cannot be measured in software GL; co
   - two "Brilliant!" banners went by themselves before the tap. The tester took 6–7 s after each look; the banner waits 11 s from when it appears, which was during a 5 s wait. A tester's slowness, not a player's, but noted.
 - **Bugs:** none seen. No "pick one of 4 buttons" complaint: the Gate's three calls were reasoned from the notes, so that plan waits.
 - **Trend (runs 38–42):** 7.5, 8, 6, 7, none.
+
+## Blind run 43: the whole demo with the interview at the end (27 Nov 2026; student, 19; touch, landscape 844×390; not published)
+
+- **Actions and how far:** 152 looks, title to the end of Chime Isle ("That's Stop 3 for now. More isles soon!").
+- **Score / would keep playing:** 7/10. "I'd keep playing if there was more, because I want to get Mira back and the puzzles were quick and clever, but the flying needs to actually be a challenge, and there's a lot of tapping 'Brilliant!' and popups."
+- **Method:** the first interview asked by the play server the moment the tester stopped. Seven neutral questions in one batch, answered in the same conversation, no follow-ups. The engine question was asked because the tester had met the word.
+- **What landed, in its own words:**
+  - "It's basically teaching you how AI text stuff works, but it's disguised pretty well."
+  - The engine: "It guesses the next word from the words you give it. Each possible word has a chance, and it usually picks a likely one but not always. Turn it cold and it's always the safe pick, warm and it gets a bit creative, hot and it goes weird. And it reads words in chunks, so long or weird words like names cost more pieces."
+  - The gate: "it doesn't know what's true, it just does what its notes say" (the moment remembered best).
+  - Also: "Skiff fly to the moon" made them laugh; "cabbage… at 3%"; Chime Isle at sunset "the prettiest bit"; the gate's face "cute".
+  - Way-finding: "the 'turn toward the goal' button and the light beams carried me."
+- **What did not land:**
+  - **The flight:** "over in like two seconds; I got told I was spotted by drones and never even saw one." This is the second run in a row (run 42: "basically on rails. Easy stars").
+  - **The loom's count:** "I guessed 8 and it was 9, and I wasn't sure it was even counting 'loom' since it left that word out of the breakdown." The pieces with no slot were faded and struck through, so they read as dropped. The play server's text list also left "loom" out, because the message line contained it. Both fixed.
+  - **The relay:** "the picture lagged behind and it wasn't super clear what tapping the words did at first."
+- **Navigation and clutter:**
+  - Hunting the notes on the first island was "a bit fiddly, I kept walking past signs and getting a note popup by accident".
+  - The camera "sometimes ended up behind a tree".
+  - "A lot of tapping 'Brilliant!' and popups" (run 41 said the same).
+  - "a couple of cutscenes made me wait around".
+- **Bugs:** the loom's leftover pieces looked deleted (fixed above). Nothing else.
+- **Trend (runs 39–43):** 8, 6, 7, none, 7. The repeated complaints are now the flight (runs 42, 43) and the praise banners and popups (runs 41, 43).
