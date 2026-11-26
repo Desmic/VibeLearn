@@ -1,3 +1,26 @@
+### 22–26 November 2026 — the Peal line kept, the camera out of walls, the way drawn into the world (Opus main, Opus workers)
+
+- Built and committed (not pushed, not published; hosted artifact still v139): Zip's Peal line can no longer be
+  dropped by the thought queue (2976d8d); stop 6, the Truth Lantern, designed (3eec81a,
+  `docs/STOP6-TRUTH-LANTERN-DESIGN-20261122.md`); task L, the camera kept out of walls and off Zip's head and Mira's
+  capture a shot you can see (grab shot 1.6 → 3.4 s, Mira covered 43–49% → 0%) (56df620); task M, the way drawn into
+  the world: a thread of drifting letters from Zip toward the goal along the walkable path (1408875, then the second
+  version in the commit after it).
+- The way thread (`src/kit/way-thread.ts`, data per tier 12/10/8 letters): judged in motion at 844x390 and 393x760.
+  The first version sat on the way itself, straight ahead behind Zip and the bubbles over his head; now it runs
+  0.55 m to the right of the way, each letter on a soft dark disc, further letters larger, in one draw. Hidden in
+  cutscenes, cards, the engine view, flight and pause. `thread=0` turns it off.
+- Run 41's "Turn toward the goal pointed me at an edge" was the play server, not the game: software rendering ran
+  the game ~8x slower than a phone and the screenshot caught the 0.75 s turn a third of the way round. The play
+  server now waits for `__vlCamBusy()`; wayprobe has the run's spot ('approach', 18/18 taps centred).
+- arrowwalk runs in capture mode (real-time runs of one build gave 4/5 then 2/5). With the thread on and off the
+  numbers are identical; it reaches Mira from 3 of 5 spots (4 s pushes overshoot her): open.
+- Checks on b-ab6595ed673d: flow touch title..isle 86/0; wayprobe 16/1 before and after M (the fail, Zip dithered at
+  one court view, is older); npm check at its baseline; tsc; kittest 0; shadersafe; tapsafe.
+- Next: blind run 42 (camera, grab shot, Peal line, way thread; needs an Opus tester, weekly limit resets 27 Nov
+  07:30 IST); a real-GPU re-measure with a fresh test browser (tell Desmic first); bad pixels on High with the new
+  thread shader.
+
 ### 13–21 November 2026 — the ladder, the new opening, the Peal, beauty from the ground, the frame analysis (Fable, then Opus as main)
 
 - Desmic (13 Nov): progress shown like DMC's SSS ranks; the opening "very lacklustre" (world, setting, stakes);

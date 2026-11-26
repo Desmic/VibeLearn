@@ -99,7 +99,7 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   const h = {
     OUT, BASE, page, ctx, browser, check, errors, logs, results, state, GAME, report, orientation,
     open: async (extra = '') => {
-      await page.goto(`${BASE}/?${Q}${extra}`, { timeout: 180000 });
+      await page.goto(`${BASE}/?${Q}${extra}${process.env.VL_EXTRA ?? ""}`, { timeout: 180000 });
       await page.waitForFunction(() => document.getElementById('loading')?.hidden, null, { timeout: 240000 });
       await page.waitForTimeout(1200); await becomeTouch(); await page.evaluate(NAV);
     },

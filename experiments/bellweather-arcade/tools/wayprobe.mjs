@@ -116,6 +116,19 @@ if (!ONLY || ONLY.has('skiff')) {
   if (g.at) { await page.evaluate(([x, z]) => window.__arcade.pose(x, z, 0, .2, 6, 0), spot); await walkTest('skiff', [g.at]); }
   await h.shot('end');
 }
+// run 41: "The turn-to-goal button turned me toward the edge and the arrow still points right." At the Sunward approach
+// (-5.24, 9), goal "Get your voice back", the turn faced open sky over the terrace edge and the goal stayed off screen.
+if (!ONLY || ONLY.has('approach')) {
+  h.state.current = 'approach';
+  await h.fresh('&title=0&capture=1&beat=spark'); await sim(1);
+  if (await h.until(() => page.locator('.context-act', { hasText: 'Call Mira' }).isVisible(), 10)) { await h.act('Call Mira'); await sim(3); }
+  for (let i = 0; i < 40 && !(await goalNow()).at; i++) await sim(.5);
+  const g = await goalNow(); console.log('approach goal', JSON.stringify(g));
+  const spot = await nearWalk(-5.24, 9);
+  await turnTest('approach', spot); await arrowTest('approach', spot);
+  await page.evaluate(([x, z]) => window.__arcade.pose(x, z, 2.6, .2, 6, 2.6), spot); await sim(.1);
+  await page.evaluate(() => { const b = document.querySelector('.beacon-edge'); if (b && !b.hidden) b.click(); }); await sim(1.5); await h.shot('approach-after-tap');
+}
 if (!ONLY || ONLY.has('boards')) {
   h.state.current = 'boards';
   await h.fresh('&title=0&capture=1&beat=land'); await sim(1);

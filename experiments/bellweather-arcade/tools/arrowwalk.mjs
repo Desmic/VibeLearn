@@ -12,9 +12,11 @@ const MIRA = [5.3, -10.95], REACH = 2.6;
 const spots = [['arrival', 1, 7, 0], ['east side', 6.0, -6.8, 1.6], ['west court', -5, -6, -1.2], ['south lawn', 6, 2, 3.1], ['the tree', 6.2, -6.6, 2.4]];
 const play = async extra => {
   const out = {};
-  for (const [name, x, z, yaw] of spots) {
+  for (const [name, x, z, yaw] of spots.filter(s => !process.env.VL_SPOTS || process.env.VL_SPOTS.split(',').includes(s[0]))) {
     h.state.current = name + (extra ? ' (assist off)' : '');
-    await h.fresh('&title=0' + extra); await h.skipOpening(); await page.waitForTimeout(600);
+    // in capture mode (game time moves only as the probe says): run in real time, two runs of one build gave 2 and 4 of 5
+    // spots (26 Nov; the first push alone from one spot ended 3 m apart), so a before/after said nothing
+    await h.fresh('&title=0&capture=1' + extra); await h.skipOpening(); await page.waitForTimeout(600);
     // the nearest spot a player can stand on (spots are rough; the town's fillers move)
     const [sx, sz] = await page.evaluate(([x, z]) => { for (let r = 0; r < 3; r += .1) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz)) return [px, pz]; } return [x, z]; }, [x, z]);
     await h.pose(sx, sz, yaw);
@@ -25,6 +27,7 @@ const play = async extra => {
       if (await page.evaluate(() => { const b = document.querySelector('.beacon-edge:not([hidden])'); if (!b) return false; b.click(); return true; })) { taps++; await page.evaluate(() => window.__arcade.simulate(.6)); }
       await h.stick([0, -1], 4); pushes++;
       const p = await page.evaluate(() => window.__arcade.snapshot().position); walked += Math.hypot(p[0] - at[0], p[2] - at[2]); at = p;
+      if (process.env.VL_TRACE) console.log(`   ${name} push ${pushes}: (${p[0].toFixed(1)}, ${p[2].toFixed(1)}) taps ${taps}`, JSON.stringify(await page.evaluate(() => [window.__vlCamLog.slice(-3).map(e => e.why + ' ' + e.yaw), window.__vlWay?.()])));
       if (await page.evaluate(() => window.__vlStory?.debug.beat !== 'meet')) break;   // talking to Mira already
     }
     const reached = near(at) || await page.evaluate(() => window.__vlStory?.debug.beat !== 'meet');

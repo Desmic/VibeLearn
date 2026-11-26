@@ -670,6 +670,35 @@
         "feel"
       ],
       "status": "prevented (flow isle 17/0)"
+    },
+    {
+      "id": "qe-tester-saw-a-turn-half-done",
+      "found": {
+        "date": "2026-11-26",
+        "by": "blind run 41 step 42: \"The turn-to-goal button turned me toward the edge and the arrow still points right\"; traced by Claude (task M2)",
+        "where": "the play server's screenshot after a tap on \"Turn toward the goal\" (Sunward approach, goal 'Get your voice back')"
+      },
+      "symptom": "The tester judged the goal arrow broken from a still taken a third of the way through its 0.75 s turn: the view faced open sky over the terrace edge and the arrow still showed. The turn went on after the still (the glance counter grew by another 63 degrees before the tester dragged the view).",
+      "why_missed": "Software rendering runs the game several times slower than a phone (run 41: 18 s of game time in 142 s), and the play server took its screenshot at a fixed real-time delay, so a timed camera move could be caught midway. The way probe advances game time itself and always saw the turn finish (approach: 18 of 18 taps centred).",
+      "generalized_failure": "A tester or a check reads the screen at a real-time delay while the game runs slower than real time, and judges a timed move by a frame no player sees.",
+      "invariant": "What a screenshot tester is shown is a frame a player would see: timed camera moves the game started by itself have finished.",
+      "prevention": [
+        {
+          "layer": "engine",
+          "what": "main.ts: window.__vlCamBusy() is true while the goal turn or a glance is running"
+        },
+        {
+          "layer": "check",
+          "what": "playserver observe waits (up to 8 s) for __vlCamBusy() to clear before its screenshot; wayprobe has the run 41 spot ('approach') as a case"
+        }
+      ],
+      "caught_by": [
+        "wayprobe"
+      ],
+      "lanes": [
+        "feel"
+      ],
+      "status": "prevented (wayprobe approach T 18/18)"
     }
   ]
 }

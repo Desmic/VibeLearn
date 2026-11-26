@@ -88,6 +88,10 @@ if (RESUME) {} else if (arg('fresh', '1') === '1') await h.fresh(START); else aw
 
 async function observe() {
   step++;
+  // a turn of the camera still running is waited out (run 41: "The turn-to-goal button turned me toward the edge and the
+  // arrow still points right"). The 0.75 s turn was caught a third of the way round: software rendering here runs the game
+  // several times slower than a phone, so the screenshot showed a view no player sees. Up to 8 s, by the game's own flag.
+  for (let i = 0; i < 40 && await page.evaluate(() => !!window.__vlCamBusy?.()).catch(() => false); i++) await page.waitForTimeout(200);
   const shot = `${OUT}/step-${String(step).padStart(3, '0')}.png`;
   await page.screenshot({ path: shot, timeout: 120000 });
   const seen = await page.evaluate(() => {

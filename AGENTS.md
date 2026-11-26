@@ -1,6 +1,6 @@
 # vibeLearn — agent instructions
 
-## Latest — 21 November 2026 (read first; the 30 October section below still holds where this does not change it)
+## Latest — 26 November 2026 (read first; the 30 October section below still holds where this does not change it)
 
 - **The main menu is the lab (Matrix-style) screen** (Desmic, 15 Nov). The over-world title is `?titlelab=0` only.
 - **Best graphics, scaled down, landscape on phones** (Desmic, 15 Nov): "we want best graphics we can have and a
@@ -28,6 +28,10 @@
   close it at the end (one left running ~10 h ran the game at a third of its speed); one game instance at a time.
   `tools/gpu-watch.cmd` (double-click) writes what uses the graphics cards and the processor to
   `_scratch_review/gpu-usage.txt` every 3 s, so usage can be read without Task Manager (whose clicks Claude cannot send).
+- **Screen testers see what a player sees** (26 Nov): software rendering runs the game several times slower than a
+  phone, so a still taken at a fixed delay can catch a camera move halfway (run 41 judged the goal arrow broken from
+  one). The play server waits for `__vlCamBusy()`; probes that compare builds run in capture mode (`&capture=1`, game
+  time moves only when the probe says), since real-time runs of one build differ.
 - **How the work runs**: the main session supervises; Opus 5.5 workers build and test from written briefs and keep
   a notes file (usage limits cut them off; resume, never restart). One blind AI play-test per change; scores
   runs 36–39: 7.5, 7, 7.5, 8. Status and open items: top of `docs/STATE.md`.

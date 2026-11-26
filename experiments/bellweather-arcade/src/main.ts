@@ -265,7 +265,7 @@ function roomyYaw(a:number){const need=Math.min(zoom*.7,3);if(camClearAt(a)>=nee
 // can always take over by dragging), so "where do I go?" is answered by the view itself.
 let glanceFrom=new T.Vector3(1e9,0,0),glanceT=0,glanceYaw=0,glanceGoal='',glanceRate=2.2;
 // the goal arrow's turn: from where the view was to the goal, eased over POINT_SECS (pointP < 0: none running)
-let pointP=-1,pointFrom=0,pointTo=0,pointPitchFrom=0;const POINT_SECS=.75;
+let pointP=-1,pointFrom=0,pointTo=0,pointPitchFrom=0;const POINT_SECS=.75;(window as any).__vlCamBusy=()=>pointP>=0||glanceT>0;   // a test hook: the play server waits for a turn to finish before it looks
 // how far the camera has turned by itself, by cause, in radians (play-tests attribute turns the player didn't make)
 const camTurn={glance:0,whisker:0,walk:0,resume:0,room:0};
 // why the camera started a turn of its own (a test hook: the play server and probes read it)
@@ -542,8 +542,8 @@ let trailT=-1;
 // The way drawn into the world (kit/way-thread.ts): a thread of drifting letters along the walkable way to the goal, a few
 // metres ahead of Zip. Blind runs 40-41 got lost on foot while flying was easy (the goal hung in the sky). Hidden in
 // cutscenes, cards, the engine view and flight; `thread=0` turns it off.
-const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(scene,{count:{low:10,medium:13,high:16}[gfx.tier],letters:DREAM_LETTERS}):null;
-let wayT=0;(window as any).__vlWay=()=>({on:!!wayThread,visible:wayThread?.visible,beacon:!!guide?.beaconAt,frozen:!!story?.frozen,card:!!guide?.cardOpen,ride:!!ridePos,engine:!!document.querySelector('.engine-mode'),shown:scene.children.filter(o=>o.name==='way-thread'&&o.visible).length});
+const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(scene,{count:{low:8,medium:10,high:12}[gfx.tier],letters:DREAM_LETTERS}):null;
+let wayT=0;(window as any).__vlWay=()=>({on:!!wayThread,visible:wayThread?.visible,beacon:!!guide?.beaconAt,frozen:!!story?.frozen,card:!!guide?.cardOpen,ride:!!ridePos,engine:!!document.querySelector('.engine-mode'),shown:wayThread?.shown??0});
 function tickWay(dt:number){if(!wayThread)return;const b=guide?.beaconAt,show=!!b&&!story?.frozen&&!title?.active&&!ridePos&&!paused&&!guide?.cardOpen&&!document.querySelector('.engine-mode');
   wayT-=dt;if(show&&b&&wayT<=0){wayT=.35;const p=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);wayThread.set(p?[[zip.position.x,zip.position.z],...p]:null,zip.position.y)}
   wayThread.tick(dt,show,elapsed)}
