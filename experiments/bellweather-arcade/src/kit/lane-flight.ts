@@ -32,6 +32,8 @@ export interface FlightText {
   goal: string; arrive: string;
   ring: (n: number, streak: number) => string;
   spotted: string;
+  /** a toast as a drone comes into view (optional) */
+  droneAhead?: string;
 }
 export interface FlightSound { whoosh?(): void; ring?(streak: number): void; /** a word of the road lands (i from 0) */ word?(i: number): void; allRings?(): void; arrive?(): void; spotted?(): void }
 interface Opts {
@@ -121,6 +123,9 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   const motes = new T.Points(moteGeo, new T.PointsMaterial({ map: dot, size: .55, transparent: true, opacity: .8, depthWrite: false, fog: false, blending: T.AdditiveBlending })); motes.frustumCulled = false; root.add(motes);
   let lane: T.CatmullRomCurve3 | null = null, laneU = 0;
   const moteSeed = Array.from({ length: MOTES }, (_, i) => [(i * .618) % 1, Math.sin(i * 12.9) * .5, Math.cos(i * 7.3) * .5]);
+  // a drone hangs DRONE_UP m over the lane; its light swings DRONE_SWING rad either side across the lane (about 2.6 m
+  // at the lane, plus the light's own width), DRONE_RATE rad/s; the warning comes DRONE_WARN m before it
+  const DRONE_UP = 4.2, DRONE_SWING = .55, DRONE_RATE = 1.5, DRONE_WARN = 34;
   // drones with sweeping searchlights
   // (bigger, with a blinking eye and a brighter beam: run 22 was "spotted by drones" with no drone seen)
   const drones = DRONES.map(d => {
@@ -132,7 +137,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
     // (task H5: a soft-edged beam in its own shader, brightest at the lamp: it was a hard wedge on Low)
     const cone = new T.Mesh(new T.ConeGeometry(4.5, 12, 20, 1, true), softBeamMaterial({ color: '#c89bff', opacity: .5, length: 12 }));
     cone.geometry.translate(0, -6, 0); const pivot = new T.Group(); pivot.add(cone); grp.add(pivot);
-    return { ...d, grp, pivot, eye, axis: new T.Vector3() };
+    return { ...d, grp, pivot, eye, axis: new T.Vector3(), home: d.at.clone(), fwd: new T.Vector3(1, 0, 0), across: new T.Vector3(0, 0, 1), onLane: d.at.clone(), warned: false, eyeMat: eye.material as T.MeshBasicMaterial };
   });
   // speed streaks around the craft
   // (task H5: soft and fading along their length: near the lens a hard white stick read as a white wedge on Low)
@@ -150,7 +155,14 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   const api = {
     get active() { return active; },
     /** for probes: rings so far, the next ring, spotted count */
-    get state() { return { ...result, next, landing: landT >= 0, side: +side.toFixed(2), ringSide: rings[next]?.side ?? 0 }; },
+    get state() {
+      // (for probes: each drone ahead within 40 m, how far ahead and how far to the right of the craft's path)
+      const f = tmp2.set(Math.cos(heading), 0, -Math.sin(heading)), r = tmp3.set(-f.z, 0, f.x);
+      const near = (dronesOn ? drones : []).map(d => { const v = d.grp.position.clone().sub(pos), ax = d.axis.clone(); if (ax.lengthSq() === 0) ax.set(0, -1, 0);
+        const spot = d.grp.position.clone().addScaledVector(ax, DRONE_UP / Math.max(.2, -ax.y));
+        return { ahead: +v.dot(f).toFixed(1), right: +v.dot(r).toFixed(1), beamSide: +spot.sub(d.onLane).dot(d.across).toFixed(2) }; }).filter(d => d.ahead > -4 && d.ahead < 40);
+      return { ...result, next, landing: landT >= 0, side: +side.toFixed(2), ringSide: rings[next]?.side ?? 0, drones: near };
+    },
     start(boat: T.Object3D, land: T.Vector3, done: (r: FlightResult) => void, opts: { lane?: T.Vector3[]; drones?: boolean; arrive?: string; goal?: string; reveal?: T.Vector3; /** the sentence to lay along the rings, one word each */ words?: string[]; /** for each word, the other guesses and their chances (shown faint, then gone) */ others?: [string, number][][] } = {}) {
       craft = boat; scene.add(boat); root.visible = true; active = true; onDone = done; landing.copy(land); landT = -1; next = 0;
       if ((opts.lane ?? LANE) !== LN) { for (const r of rings) root.remove(r.m); LN = opts.lane ?? LANE; rings = makeRings(LN, boat.position.clone(), land.clone().setY(land.y + 3)); }
@@ -159,6 +171,12 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       result = { rings: 0, total: LNs.length, spotted: 0 }; rings.forEach(r => { r.state = 'open'; r.m.material = ringMat; r.burst = -1; r.m.scale.setScalar(1); }); streak = 0;
       pos.copy(boat.position); heading = Math.atan2(-(LNs[0].z - pos.z), LNs[0].x - pos.x); speed = 7; aimT = 0; u = 0; side = 0; sideV = 0; laneU = 0; leadV.set(Math.cos(heading), 0, -Math.sin(heading)); sfx.whoosh?.();
       lane = new T.CatmullRomCurve3([pos.clone(), ...LNs, land.clone().setY(land.y + 3)]); laneL = lane.getLength();
+      // each drone hangs over the lane, its light swinging across it like a lighthouse's (runs 42-43: "spotted by drones
+      // and never saw one": the lights swept in circles off to the side and caught every way of flying once, hands off
+      // or steered, so being spotted was luck and the star for not being spotted could not be earned)
+      for (const d of drones) { let best = 0, bd = 1e9; for (let k = 0; k <= 400; k++) { const q = lane.getPointAt(k / 400).distanceToSquared(d.at); if (q < bd) { bd = q; best = k / 400; } }
+        d.onLane.copy(lane.getPointAt(best)); d.fwd.copy(lane.getTangentAt(best)).setY(0).normalize(); d.across.set(-d.fwd.z, 0, d.fwd.x);
+        d.home.copy(d.onLane).setY(d.onLane.y + DRONE_UP); d.grp.position.copy(d.home); d.grp.lookAt(tmp.copy(d.home).addScaledVector(d.fwd, -10)); d.warned = false; }
       nWords = Math.min(opts.words?.length ?? 0, rings.length); placeRings(nWords);
       layWords(opts.words ?? [], opts.others);
       // each ring's place along the lane (by distance flown)
@@ -174,7 +192,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
     },
     tick(dt: number) {
       t += dt; if (!active || !craft) return;
-      drones.forEach(d => { d.eye.visible = Math.sin(t * 5 + d.ph) > -.6; d.grp.position.y = d.at.y + Math.sin(t * 1.3 + d.ph) * .6; d.pivot.rotation.set(.55 + Math.sin(t * .9 + d.ph) * .35, t * .8 + d.ph, 0); d.grp.rotation.y = Math.sin(t * .5 + d.ph) * .6; });
+      drones.forEach(d => { d.eye.visible = Math.sin(t * 5 + d.ph) > -.6; d.grp.position.y = d.home.y + Math.sin(t * 1.3 + d.ph) * .25; d.pivot.rotation.set(0, 0, DRONE_SWING * Math.sin(t * DRONE_RATE + d.ph)); });
       rings.forEach((r, i) => {
         // a ring flown through blooms outward and fades (it only went grey before: nothing to see)
         if (r.burst >= 0) { r.burst += dt; const k = Math.min(1, r.burst / .55); r.m.scale.setScalar(1 + k * .8); r.bmat!.opacity = .9 * (1 - k);
@@ -249,7 +267,13 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
         else if (along > 1.5) { ring.state = 'miss'; streak = 0; ring.m.material = missMat; next++; o.onMiss?.(next - result.rings); aimT = 0; }
         if (next < rings.length) g.setBeacon(rings[next].p.clone().setY(rings[next].p.y - 1.2), true); else g.setBeacon(landing, true);
       } else if ((1 - u) * laneL < 10) { landT = 0; sfx.arrive?.(); g.toast(landName, 1400); o.onLand?.(); }
-      // drones: flying through a searchlight gets you spotted (a jolt, not a fail)
+      // drones: flying through a searchlight gets you spotted (a jolt, not a fail). One comes into view with a warning
+      // and its eye turns red while it is close, so the light is something to watch and slide out of
+      for (const d of dronesOn ? drones : []) {
+        const ahead = tmp.copy(d.home).sub(pos).dot(d.fwd), close = ahead > -3 && ahead < DRONE_WARN;
+        d.eyeMat.color.set(close ? '#ff5a6e' : '#e2c6ff');
+        if (close && !d.warned && ahead > 12) { d.warned = true; if (o.text.droneAhead) g.toast(o.text.droneAhead, 1500); }
+      }
       for (const d of dronesOn ? drones : []) {
         d.axis.set(0, -1, 0).applyQuaternion(d.pivot.getWorldQuaternion(new T.Quaternion()));
         tmp.copy(pos).sub(d.grp.position); const dist = tmp.length();

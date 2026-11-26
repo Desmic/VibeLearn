@@ -23,16 +23,21 @@ const policies = {
   'in bursts': t => { const k = Math.floor(t / 2.5) % 4; return [['KeyW'], ['KeyW', 'KeyD'], ['KeyW'], ['KeyA']][k]; },
   'arrow': () => ['KeyW'],
   'steered': () => [],   // (chosen each step from where the next ring is)
+  // dodges: when a drone is near ahead, slides to the side of the lane away from it; otherwise steers for the ring
+  'dodges': () => [],
 };
 const results = {};
 for (const [name, keys] of Object.entries(policies)) {
   h.state.current = name;
-  await h.fresh('&title=0&beat=isle');
+  await h.fresh('&title=0&capture=1&beat=isle');   // (capture mode: the same flight every run; in real time the lights' timing varied run to run)
   if (!(await h.waitFor?.(flying, 30000) ?? true)) { for (let i = 0; i < 60 && !(await flying()); i++) await sim(.5); }
   let t = 0; const dt = .25;
   while (t < 120 && (await flying())) {
     if (name === 'arrow' && Math.round(t / dt) % 16 === 0) await page.evaluate(() => document.querySelector('.beacon-edge:not([hidden])')?.click());
     let k = keys(t);
+    if (name === 'dodges') { const s = await state(); const d0 = (s?.drones ?? []).sort((a, b) => a.ahead - b.ahead)[0];
+      // (when the drone is close: to the edge of the lane away from where its light is now)
+      const want = d0 && d0.ahead < 18 ? (d0.beamSide > 0 ? -4.4 : 4.4) : (s?.ringSide ?? 0), d = want - (s?.side ?? 0); k = Math.abs(d) < .6 ? [] : d > 0 ? ['KeyD'] : ['KeyA']; }
     if (name === 'steered') { const s = await state(); const d = (s?.ringSide ?? 0) - (s?.side ?? 0); k = Math.abs(d) < .6 ? [] : d > 0 ? ['KeyD'] : ['KeyA']; }
     await sim(dt, k); t += dt;
   }
@@ -56,4 +61,9 @@ check('flown in bursts (as testers fly), the pushes lose two words at most (the 
 // (with the rings on a lane ahead, the goal arrow seldom shows in the air: the ring is on screen; when
 // it does, a tap slides the skiff across to that ring)
 check('tapping the goal arrow when it shows in the air never loses rings (at least as many as hands off)', results['arrow'].rings >= results['hands off'].rings, fmt(results['arrow']), 'warn', 'feel');
+// (runs 42-43: "spotted by drones and never saw one"; every way of flying was spotted once, so the star for not being
+// spotted was luck. The lights now swing across the lane under each drone: watching them and sliding out of the light
+// keeps you unseen, and flying without looking does not)
+check('sliding out of each drone\'s light, the skiff is never spotted', results['dodges'].spotted === 0, fmt(results['dodges']), 'fail', 'feel');
+check('flown without watching the lights, it is spotted (the star for not being spotted is earned)', results['hands off'].spotted > 0, fmt(results['hands off']), 'warn', 'feel');
 await h.finish();

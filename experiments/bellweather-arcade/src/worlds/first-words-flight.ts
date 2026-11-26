@@ -16,4 +16,5 @@ export const FLIGHT_TEXT: FlightText = {
   goal: 'Fly to the Blossom Isle', arrive: 'Blossom Isle!',
   ring: (n, streak) => streak >= 3 ? `Ring ${n}! · ${streak} in a row` : `Ring ${n}!`,
   spotted: 'Spotted! Dodge the lights!',
+  droneAhead: 'Drone ahead! Slide out of its light',
 };
