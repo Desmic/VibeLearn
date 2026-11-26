@@ -69,7 +69,13 @@ await segment('meet', async () => {
   { const bad = await page.evaluate(() => (window.__vlDebug.faders ?? []).filter(f => !Number.isFinite(f.o)).map(f => f.root.name || f.root.type)); check('every fader can still fade after the wake (no NaN opacity)', !bad.length, bad.join(', ') || 'all finite'); }
   check('no card at the bottom in the opening', !(await page.locator('.story-card:not([hidden])').count()));
   await page.evaluate(() => window.__arcade.simulate(4)); await shot('words-rise');
+  // runs 39-41: the button offered "Absorb “kite”" while the goal named "shield" (and run 39 "didn't really know what
+  // counted"): while the goal names words, the one button names only those
+  await page.evaluate(() => { const seen = window.__fcOffers = { asked: 0, other: [] }; window.__fcOfferT = setInterval(() => { const g = window.__vlGuide?.goalText ?? '';
+    if (!/Catch/.test(g)) return; const a = [...document.querySelectorAll('.context-act')].find(e => e.offsetParent && /Absorb/.test(e.textContent)); if (!a) return;
+    const w = a.textContent.match(/“(.+?)”/)?.[1]; if (g.includes(`“${w}”`)) seen.asked++; else seen.other.push(`${w} (goal: ${g})`); }, 100); });
   const m = await h.catchMorning();
+  { const o = await page.evaluate(() => { clearInterval(window.__fcOfferT); return window.__fcOffers; }); check('while the goal names words to catch, the button offers only those', !o.other.length, o.other.length ? o.other.slice(0, 3).join('; ') : `${o.asked} looks, all named in the goal`); }
   check('caught the morning\'s words from the wind (lantern, the, shield; not "Blossom": that is Mira\'s to give)', m.done && ['lantern', 'the', 'shield'].every(w => m.carried.includes(w)) && !m.carried.includes('Blossom'), JSON.stringify(m));
   // faces (1 Nov, kit/face-rig.ts): Mira's mouth moves with her voice (or a flap when it's silent), and she blinks
   { const f = await page.evaluate(async () => { let o; window.__vlDebug.scene.traverse(x => { if (x.name === 'Mira') o = x; }); let m; o?.traverse(b => { if (b.isSkinnedMesh) m = b; });

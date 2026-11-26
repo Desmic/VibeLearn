@@ -276,7 +276,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     goal(S.labels.catchWords.replace('{words}', left.map(w => `“${w}”`).join(', ')).replace('{n}', String(total - left.length)).replace('{total}', String(total)), morning.nearest(o.zip(), left));
   };
   const morning = buildEcho(scene, {
-    guide: g, camera: o.camera, zip: o.zip, sources: MORNING_WORDS,
+    guide: g, camera: o.camera, zip: o.zip, sources: MORNING_WORDS, prefer: () => morningDone ? [] : morningLeft(),
     absorb: w => { const ok = miraWords.has(w) ? miraSt.act('absorb.' + w).ok : true; if (ok) wordTaken(); return ok; },
     onAbsorbed: w => {
       wordIn(); zipGot++; if (!MORNING_NEED.includes(w) && !morningDone && zipGot > 1) story.thinkOnce('morning-extra'); else story.thinkOnce('morning-first');

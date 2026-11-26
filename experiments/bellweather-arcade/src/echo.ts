@@ -29,6 +29,10 @@ interface Opts {
   restAt?: () => T.Vector3 | null;
   /** a word on the wind reached the end of its way (someone else caught it) */
   onCaught?: (word: string, source: WordSource) => void;
+  /** the words the goal asks for: while this names any, the one button offers only these (runs 40 and 41: "Absorb
+   *  “kite”" while the goal said "shield"; run 39 took kite and bell and "didn't really know what counted"). Another
+   *  word can still be tapped on the screen. */
+  prefer?: () => string[];
 }
 
 export function buildEcho(scene: T.Scene, o: Opts) {
@@ -143,7 +147,8 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       // Of the words in reach, the one the player is looking at wins, then the nearest
       // (kit/target.ts; nearest alone made a decoy one step closer the only word E could take).
       o.camera.getWorldDirection(look);
-      const near = aim.pick(live().map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), z, look, t)?.item ?? null;
+      const cands = live().map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), want = o.prefer?.() ?? [];
+      const near = aim.pick(want.length ? cands.filter(c => want.includes(c.item.s.word)) : cands, z, look, t)?.item ?? null;
       offered = near;
       if (!near) { g.label('echo-line', null); return null; }
       // a word at his side shows only itself and its button (run 33's phone screens stacked a Tap ring, the button, a
