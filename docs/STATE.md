@@ -28,6 +28,10 @@
   sea's refine sat inside the unrolled march loop (one more refine step cost 1.5 ms); moved out, the sea costs 3.0 ms
   instead of 7.3 (looking-back), and the frame test's mean went 39.4 → 49.2 fps (9 of 11 views at the 48 fps step,
   were 36). Same look on every tier; dark specks on the far sea fixed. A lighter shader stays as `?sealite=1`.
+- Also 26 Nov: the morning's button offers only the words the goal names (runs 39-41's "kite" while the goal said
+  "shield"; 059eaad, with a flow check that fails on the build before). The "pick one of 4 buttons" complaint (runs 29,
+  41) is the call-before-it-happens asked as a list; the plan to make each call on the machine itself is in
+  `docs/CHOICE-PANELS-20261126.md`, to start if run 42 makes it a third run.
 - Next: blind run 42 (camera, grab shot, Peal line, way thread; needs an Opus tester, weekly limit resets 27 Nov
   07:30 IST); a real-GPU re-measure with a fresh test browser (tell Desmic first); bad pixels on High with the new
   thread shader.
