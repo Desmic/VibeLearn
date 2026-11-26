@@ -23,6 +23,11 @@
   full flow 7 min 175/0 (it found the n-gram and utterance labs frozen on load since task L: fixed). The play server
   now runs in real time with `meanwhile` and a state per look; `tools/triage.mjs` and `tools/jump.mjs [--replay 1]`
   open any reported moment again (a test run's step 6 replayed exactly).
+- Real GPUs, 26 Nov evening (fresh test browsers, build b-7d80292efe2d): RTX 3060 High 142.9–144.9 fps in every
+  view, 0 blank frames of 992 turning over the sea, 0 bad pixels, the way thread showing. Intel UHD Medium: the cloud
+  sea's refine sat inside the unrolled march loop (one more refine step cost 1.5 ms); moved out, the sea costs 3.0 ms
+  instead of 7.3 (looking-back), and the frame test's mean went 39.4 → 49.2 fps (9 of 11 views at the 48 fps step,
+  were 36). Same look on every tier; dark specks on the far sea fixed. A lighter shader stays as `?sealite=1`.
 - Next: blind run 42 (camera, grab shot, Peal line, way thread; needs an Opus tester, weekly limit resets 27 Nov
   07:30 IST); a real-GPU re-measure with a fresh test browser (tell Desmic first); bad pixels on High with the new
   thread shader.

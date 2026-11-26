@@ -18,6 +18,13 @@ export interface CloudSeaOpts {
   res?: number;
   /** drift (m/s) */
   wind?: [number, number];
+  /** a lighter shader (off by default; ?sealite=1): the march skips the fine billow, fewer refine and shadow steps,
+   *  one normal from three heights. 26 Nov, Intel UHD: the sea cost 6.7-7.3 ms of a 22-28 ms Medium frame; taking the
+   *  refine out of the unrolled march loop brought the full shader to 2.8 ms, and this saves only 0.7 ms more on
+   *  Medium (0.5 on Low) at a visibly flatter sea, so every tier keeps the full look */
+  lite?: boolean;
+  /** (tuning on a device) refine and shadow steps, overriding the tier's */
+  bisect?: number; shadow?: number;
 }
 
 /** the light the sea is drawn in (a SkyMood's live state fits) */
@@ -88,6 +95,13 @@ const frag = /* glsl */`
     return a * .68 + b * .24 + f * .08;
   }
   float hgt(vec2 xz) { return uBase + hs(xz).r * amp(); }
+  // the march's own height (LITE, Medium and Low): the big and small domes without the fine billow, two fetches
+  // instead of three; the fine billow is 8% of the height and stays in the shading's normal
+  #ifdef LITE
+  float hgtM(vec2 xz) { return uBase + (texture2D(uH, (xz + uWind * uTime) / uScale).r * .68 + texture2D(uH, (xz + uWind * uTime * 1.5) / (uScale * .31) + .31).r * .24 + .04) * amp(); }
+  #else
+  float hgtM(vec2 xz) { return hgt(xz); }
+  #endif
   vec3 untone(vec3 y) {
     vec3 o = clamp(uInvOut * clamp(y, 0., .8), 0., .8);
     vec3 A = 1. - .983729 * o, B = .0245786 - .432951 * o, C = -(.000090537 + .238081 * o);
@@ -119,11 +133,17 @@ const frag = /* glsl */`
     for (int i = 0; i < STEPS; i++) {
       float tt = t + dt * j;
       vec3 p = ro + rd * tt;
-      if (p.y - hgt(p.xz) < 0.) { hit = true; float a = prevT, b = tt;
-        for (int k = 0; k < 6; k++) { float m = .5 * (a + b); vec3 q = ro + rd * m; if (q.y - hgt(q.xz) < 0.) b = m; else a = m; }
-        t = b; break; }
+      if (p.y - hgtM(p.xz) < 0.) { hit = true; t = tt; break; }
       prevT = tt; t += dt; dt *= 1.05;
       if (t > t1) break;
+    }
+    // the crossing refined between the last step above the surface and the first below. Outside the march loop:
+    // inside it, the refine was copied into every unrolled step and the shader grew so large that one more refine
+    // step cost the Intel UHD 1.5 ms (26 Nov, Medium, looking-back: 3 steps 2.0 ms, 4 steps 3.5 ms)
+    if (hit) { float a = prevT, b = t;
+      for (int k = 0; k < BISECT; k++) { float m = .5 * (a + b); vec3 q = ro + rd * m; if (q.y - hgtM(q.xz) < 0.) b = m; else a = m; }
+      // the middle of what is left, not its inside end: a point sunk under the surface shades itself dark
+      t = .5 * (a + b);
     }
     if (!hit) { if (ro.y > uTop) t = t1; else t = min(t1, uFar); }
     vec3 p = ro + rd * t;
@@ -131,13 +151,21 @@ const frag = /* glsl */`
     vec2 c = hs(p.xz);
     // two normals: the broad form (lighting) and the fine billow (texture)
     float e = 2.5 + t * .008, e2 = .9 + t * .003;
+    #ifdef LITE
+    // one normal at a middle spacing, from three heights (forward differences): 9 fetches instead of 24
+    float em = mix(e, e2, .5), h0 = hgt(p.xz);
+    vec3 n = normalize(vec3(h0 - hgt(p.xz + vec2(em, 0.)), em, h0 - hgt(p.xz + vec2(0., em))));
+    #else
     vec3 nB = normalize(vec3(hgt(p.xz - vec2(e, 0.)) - hgt(p.xz + vec2(e, 0.)), 2. * e, hgt(p.xz - vec2(0., e)) - hgt(p.xz + vec2(0., e))));
     vec3 nF = normalize(vec3(hgt(p.xz - vec2(e2, 0.)) - hgt(p.xz + vec2(e2, 0.)), 2. * e2, hgt(p.xz - vec2(0., e2)) - hgt(p.xz + vec2(0., e2))));
     vec3 n = normalize(mix(nB, nF, .45));
+    #endif
     vec3 L = normalize(uSunDir), V = -rd;
     float sh = 1.;
     if (L.y > .02) { float s = 2.;
-      for (int k = 0; k < 7; k++) { vec3 q = p + L * s; float dq = q.y - hgt(q.xz); sh = min(sh, clamp(5. * dq / s + .55, 0., 1.)); s *= 1.85; if (q.y > uTop) break; } }
+      // from just above the surface (26 Nov, Intel UHD: dark specks across the far sea, gone with the shadow off)
+      vec3 ps = p + vec3(0., .5 + t * .002, 0.);
+      for (int k = 0; k < SHADOW; k++) { vec3 q = ps + L * s; float dq = q.y - hgtM(q.xz); sh = min(sh, clamp(5. * dq / s + .55, 0., 1.)); s *= SHADOW_GROW; if (q.y > uTop) break; } }
     // a soft terminator: clouds scatter light round their shoulders
     float nl = dot(n, L), diff = smoothstep(-.35, .85, nl);
     float crown = clamp((c.r - c.g) * 3. + .5, 0., 1.);
@@ -200,7 +228,7 @@ export function buildCloudSea(scene: T.Scene, o: CloudSeaOpts = {}) {
     uProjInv: { value: new T.Matrix4() }, uCamWorld: { value: new T.Matrix4() }, uViewProj: { value: new T.Matrix4() }, uCam: { value: new T.Vector3() },
   };
   const res = Math.min(1, Math.max(.2, o.res ?? 1)), small = res < 1;
-  const mat = new T.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag, defines: small ? { STEPS: o.steps ?? 48, OFFSCREEN: 1 } : { STEPS: o.steps ?? 48 }, depthTest: !small, depthWrite: !small, fog: false });
+  const mat = new T.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag, defines: { STEPS: o.steps ?? 48, ...(small ? { OFFSCREEN: 1 } : {}), ...(o.lite ? { LITE: 1, BISECT: o.bisect ?? 4, SHADOW: o.shadow ?? 4, SHADOW_GROW: '3.0' } : { BISECT: o.bisect ?? 6, SHADOW: o.shadow ?? 7, SHADOW_GROW: '1.85' }) }, depthTest: !small, depthWrite: !small, fog: false });
   mat.toneMapped = true;
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   // Small march (lower tiers): the frame's own pass writes depth per pixel, so the graphics card cannot skip

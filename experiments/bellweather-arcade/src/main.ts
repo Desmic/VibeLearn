@@ -458,7 +458,7 @@ const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:
 if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood')!])skyMood.force(paintedParams.get('mood'));
 (window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;
 // the cloud sea (kit/cloud-sea): billowing tops to the horizon, lit by the hour; it replaces the painted rings. ?sea=0 off.
-const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea,res:+(paintedParams.get('seares')??gfx.cloudSeaRes)}):null;(window as any).__vlSea=cloudSea;
+const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea,res:+(paintedParams.get('seares')??gfx.cloudSeaRes),lite:paintedParams.get('sealite')==='1',bisect:paintedParams.get('seab')?+paintedParams.get('seab')!:undefined,shadow:paintedParams.get('seash')?+paintedParams.get('seash')!:undefined}):null;(window as any).__vlSea=cloudSea;
 // mist where falls meet the clouds (kit/water), with a rainbow when the sun is behind you
 const mist=cloudSea&&paintedParams.get('water')!=='0'?buildMist(scene):null;
 if(cloudSea){scene.getObjectByName('painted-backdrop')?.traverse(o=>{if((o as T.Mesh).isMesh)o.visible=false});const puff=cloudPuffMaterial(cloudSea);scene.traverse(o=>{if(o.name==='cloud-masses')(o as T.Mesh).material=puff;if(o.name==='cloud-sea-banks')o.visible=false})}
