@@ -42,7 +42,10 @@
   (next word by chance, cold/warm/hot, words read in pieces) and the gate "just does what its notes say". The loom's
   leftover pieces now read as left over. Repeated complaints, next: the flight (runs 42, 43: "on rails", "over in
   two seconds… spotted by drones and never saw one") and the praise banners and popups (runs 41, 43).
-- Next: the flight as a challenge you can see; then fewer "Brilliant!" banners and popups.
+- Done after run 43 (27 Nov): the drones' lights swing across the lane with a warning, so being spotted can be seen
+  and avoided (flightprobe: sliding out of the light 0 spotted, flying blind 1; 28e3afa); the stars banner goes by
+  itself or with a tap, no button (14 of 100 taps in run 43 were acknowledgements).
+- Next: blind run 44 on these (the flight, the banners, the loom's pieces); the morning's camera chase.
 
 ### 13–21 November 2026 — the ladder, the new opening, the Peal, beauty from the ground, the frame analysis (Fable, then Opus as main)
 

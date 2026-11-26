@@ -233,6 +233,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     // `via`: the anchor the voice comes from when it isn't the speaker's own (Mira over the relay)
     say(text: string, choices: Choice[] = [], opts: { speaker?: string; chips?: ChipOpt; picked?: Set<number>; pictures?: boolean; at?: () => T.Vector3 | null; via?: string } = {}) {
       if (opts.speaker) api.quiet(opts.speaker);   // a speaker who starts talking ends their own passing line (no two bubbles for one person)
+      card.classList.remove('ribbon', 'timed');   // (a stars banner cut short by a line leaves none of its look behind)
       cardWho = opts.speaker ?? ''; if (opts.speaker) said(opts.speaker, text);
       cardOpen = true; host.classList.add('card-open'); act.hidden = true; brackets.hidden = true; card.hidden = false; card.innerHTML = '';
       // a speaker who is somewhere in the world talks in a bubble over their head
@@ -326,16 +327,18 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       card.appendChild(ul);
       // what the stars are for, when it isn't obvious (a lab tester didn't understand them, run 12)
       if (opts.note) { const q = document.createElement('p'); q.className = 'star-note'; q.textContent = opts.note; card.appendChild(q); }
-      const row = document.createElement('div'); row.className = 'story-choices'; card.appendChild(row);
-      let gone = false; const go = () => { if (gone) return; gone = true; clearTimeout(auto); card.classList.remove('ribbon'); api.close(); then?.(); };
-      const b = document.createElement('button'); b.className = 'primary'; b.textContent = n === rows.length && n >= 3 ? 'Brilliant!' : 'Continue'; b.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); go(); }); row.appendChild(b);
-      if (opts.again) { const a = document.createElement('button'); a.textContent = opts.again.label; a.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); gone = true; clearTimeout(auto); opts.again!.fn(); }); row.appendChild(a); }
-      // it carries on by itself, but slowly enough to read and tap (runs 15–16: the button went before
-      // the tap, twice), with the time left shown draining on the button; touching the banner holds it
-      const wait = 8000 + rows.length * 1000;
-      if (!opts.stay) { b.classList.add('timed'); b.style.setProperty('--wait', `${wait}ms`); }
-      const auto = opts.stay ? 0 : window.setTimeout(go, wait);   // `stay`: waits for the tap
-      card.addEventListener('pointerdown', () => { clearTimeout(auto); b.classList.remove('timed'); }, { once: true });
+      let gone = false; const go = () => { if (gone) return; gone = true; clearTimeout(auto); card.classList.remove('ribbon', 'timed'); api.close(); then?.(); };
+      // A banner to read, not a button to press (runs 41, 43: "a lot of tapping 'Brilliant!' and popups"; run 42's
+      // tester saw it go before its tap): it carries on by itself once it has been read, and a tap on it carries on
+      // sooner. A button only when there is a choice (`again`) or it must wait (`stay`).
+      if (opts.again || opts.stay) {
+        const row = document.createElement('div'); row.className = 'story-choices'; card.appendChild(row);
+        const b = document.createElement('button'); b.className = 'primary'; b.textContent = n === rows.length && n >= 3 ? 'Brilliant!' : 'Continue'; b.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); go(); }); row.appendChild(b);
+        if (opts.again) { const a = document.createElement('button'); a.textContent = opts.again.label; a.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); gone = true; clearTimeout(auto); opts.again!.fn(); }); row.appendChild(a); }
+      } else card.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); go(); }, { once: true });
+      const wait = 4200 + rows.length * 800;
+      const auto = opts.stay || opts.again ? 0 : window.setTimeout(go, wait);
+      card.classList.toggle('timed', !opts.stay && !opts.again); card.style.setProperty('--wait', `${wait}ms`);
     },
     label(id: string, text: string | null, at?: T.Vector3) {
       let l = labels.get(id);

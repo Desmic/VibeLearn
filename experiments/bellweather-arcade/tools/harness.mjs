@@ -134,7 +134,8 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
     },
     waitBeat: async (b, timeout = 60000) => h.waitFor(async () => (await page.evaluate(() => window.__vlStory?.debug?.beat)) === b, timeout, 250),
     // a stars banner carries on by itself after a few seconds; tap it if it is still up
-    stars: async () => { await h.press(page.locator('.story-card.ribbon button.primary'), { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(600); },
+    // the stars' banner: its button when it has one (a choice, or it waits), else a tap on the banner itself (26 Nov: it has no button and goes by itself)
+    stars: async () => { const b = page.locator('.story-card.ribbon button.primary'); if (await b.count()) await h.press(b, { timeout: 3000 }).catch(() => {}); else await page.locator('.story-card.ribbon').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(600); },
     /** the context action: E on a keyboard, a tap on the prompt beside the target on a phone */
     act: async (text, timeout = 30000) => {
       const l = page.locator('.context-act', text ? { hasText: text } : {}).first(); await l.waitFor({ state: 'visible', timeout });
