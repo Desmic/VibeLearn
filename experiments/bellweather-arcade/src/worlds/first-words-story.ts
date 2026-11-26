@@ -142,11 +142,13 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     catchWords: 'Catch {words} ({n} of {total})', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish her sentence', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', sayLantern: 'Say “lantern”', lanternGoal: 'Hang the lantern on the skiff', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
   },
   stars: {
+    // (run 42: "I just held forward and got all 7 rings? That was basically on rails. Easy stars." The rings carry the
+    // sentence on the lane, so a hands-off flight reads it all (run 35): flying them is reading, not a feat, and is no
+    // longer a star. The drones are the skill.)
     flight: {
       title: 'You flew to the Blossom Isle!',
       rows: [
         'Landed on the Blossom Isle',
-        'Flew through the wind rings ({rings} of {total})',
         { got: 'Never spotted by a drone', missed: 'Spotted by drones {spotted}×' },
       ],
     },

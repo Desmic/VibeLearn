@@ -32,7 +32,13 @@
   "shield"; 059eaad, with a flow check that fails on the build before). The "pick one of 4 buttons" complaint (runs 29,
   41) is the call-before-it-happens asked as a list; the plan to make each call on the machine itself is in
   `docs/CHOICE-PANELS-20261126.md`, to start if run 42 makes it a third run.
-- Next: blind run 42 (camera, grab shot, Peal line, way thread; needs an Opus tester, weekly limit resets 27 Nov
+- Blind run 42 (26 Nov night, commuter, the first on the new play server): title to Blossom Isle, put down at the skiff
+  to Loom Isle ("would pick this up again"). It stated the ring, the loop, "this is about how AI works" and "the gate
+  believes any note you hand it" unprompted. No interview (the tester could not be reached after DONE; the play server
+  now asks its questions the moment the phone is put down). From it: a missed morning word comes round slower
+  (0e1c0c7); the flight's rings are no longer a star (they are the sentence, read by flying it). No "pick one of 4"
+  complaint: the choice-panel plan waits.
+- Next: blind run 43 (Loom and Chime, with the interview at the end); then (camera, grab shot, Peal line, way thread; needs an Opus tester, weekly limit resets 27 Nov
   07:30 IST); a real-GPU re-measure with a fresh test browser (tell Desmic first); bad pixels on High with the new
   thread shader.
 

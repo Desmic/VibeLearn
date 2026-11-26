@@ -816,7 +816,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       g.hush(FLIGHT_THOUGHTS);
       if (r.rings === r.total) story.thinkOnce('ring-all');
       enter('isle'); o.enterIsland(isle.cameraBlockers); o.teleport(isle.landing.x - 1.2, isle.landing.z - 1.4, 0); boat.position.set(isle.landing.x - 3.2, boat.position.y, isle.landing.z + .8); dimTo = 0;
-      story.stars('flight', [true, r.rings >= r.total - 1, r.spotted === 0], { ...r }, () => {
+      story.stars('flight', [true, r.spotted === 0], { ...r }, () => {
         isle.greet(() => { isle.arrive(); later(.6, () => story.thinkOnce('gate')); later(10, () => strayHint('blossom')); });
       });
     }, { reveal: isle.heart, words: [...said, '·'], others });
