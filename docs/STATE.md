@@ -38,9 +38,8 @@
   now asks its questions the moment the phone is put down). From it: a missed morning word comes round slower
   (0e1c0c7); the flight's rings are no longer a star (they are the sentence, read by flying it). No "pick one of 4"
   complaint: the choice-panel plan waits.
-- Next: blind run 43 (Loom and Chime, with the interview at the end); then (camera, grab shot, Peal line, way thread; needs an Opus tester, weekly limit resets 27 Nov
-  07:30 IST); a real-GPU re-measure with a fresh test browser (tell Desmic first); bad pixels on High with the new
-  thread shader.
+- Next: blind run 43 to Loom and Chime, with the interview at the end (a cap near 150 actions, a persona not just
+  used). The real-GPU re-measure is done (above).
 
 ### 13–21 November 2026 — the ladder, the new opening, the Peal, beauty from the ground, the frame analysis (Fable, then Opus as main)
 
