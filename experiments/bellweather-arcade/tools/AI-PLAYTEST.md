@@ -1894,3 +1894,22 @@ No blind run yet on this build. Frame rate cannot be measured in software GL; co
   - "The Turn toward the goal button saved me a lot."
 - **Bugs:** `tools/jump.mjs` did not parse (an apostrophe in a quoted string, 26 Nov). Fixed. `tools/toolsyntax.mjs` now parses every tool as part of `npm run check`.
 - **Trend (runs 40–44):** 6, 7, none, 7, 7.
+
+## Blind run 45: the first run with the clock held between looks (27 Nov 2026; rarely plays games, 20; touch, landscape 844×390; not published)
+
+- **Actions and how far:** 148 looks, the whole demo, to "That's Stop 3 for now". At the end: "aw that is it for now? I wanted to find Mira".
+- **Score / would keep playing:** 7/10, yes. "I want to actually find Mira and see what the next thing my robot learns is. The puzzles were short and I mostly got them, which felt good."
+- **Method:** `--hold 1`: the game's clock held while the tester read each still, and ran for each play action. The batch interview came at the stop.
+- **What landed, in its own words:**
+  - The engine: "It looks at the words you gave it and guesses the next one, and it's not always the same guess, more like picking from a list of likely ones. It splits words into pieces, it only fits so many, and it'll believe whatever you put in, even lies. You can turn it cold to make it say the safe word every time or warm so it says something new."
+  - The gate ("it doesn't know what's true, it just reads whatever you hand it").
+  - The Chime dial: "13 percent cabbage now haha. hot = chaos"; "needs the exact word, so cold".
+  - The loom: "Tavi is a name so it breaks, and enchanted is kinda rare... 8?", then "keep it all common words."
+  - Zip's jokes ("very loyal engine, terrible navigator").
+- **The flight, with the clock held:** five looks in flight instead of two. The tester steered, got through six rings, and was spotted once ("whatever. pretty island"). Interview: "The flying bit was quick, I barely steered." No "over in two seconds" this time. Runs 42–44's flight complaint was mostly the tester's slowness.
+- **What did not land:**
+  - The start was "kind of confusing honestly… I was just catching floating words without knowing why", until the moon.
+  - The first guess bubbles: "I didn't get what I was guessing and I was wrong twice, the Bellweather one felt random."
+  - "right after the brain popped up I just waited around not sure if I should do something."
+- **Navigation:** "the turn toward the goal button, I used that a lot"; "wandered and bumped into stuff" on the way to the satchel and notes.
+- **Trend (runs 41–45):** 7, none, 7, 7, 7.

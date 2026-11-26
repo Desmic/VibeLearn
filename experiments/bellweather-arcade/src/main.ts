@@ -46,6 +46,7 @@ const BENCH_BUILD='current';
 import { createJoystick, type Joystick } from './kit/joystick';
 import { findPath, wayPoint } from './kit/nav';
 import { createWayThread } from './kit/way-thread';
+import { wayWord } from './worlds/first-words-way';
 import './kit/input-mode';
 import { createVoice } from './kit/voice';
 import { FIRST_WORDS_CAST, FIRST_WORDS_SPOKEN, FIRST_WORDS_DIRECTION } from './worlds/first-words-voice';
@@ -549,7 +550,7 @@ let trailT=-1;
 const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(scene,{count:{low:8,medium:10,high:12}[gfx.tier],letters:DREAM_LETTERS}):null;
 let wayT=0;(window as any).__vlWay=()=>({on:!!wayThread,visible:wayThread?.visible,beacon:!!guide?.beaconAt,frozen:!!story?.frozen,card:!!guide?.cardOpen,ride:!!ridePos,engine:!!document.querySelector('.engine-mode'),shown:wayThread?.shown??0});
 function tickWay(dt:number){if(!wayThread)return;const b=guide?.beaconAt,show=!!b&&!story?.frozen&&!title?.active&&!ridePos&&!paused&&!guide?.cardOpen&&!document.querySelector('.engine-mode');
-  wayT-=dt;if(show&&b&&wayT<=0){wayT=.35;const p=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);wayThread.set(p?[[zip.position.x,zip.position.z],...p]:null,zip.position.y)}
+  wayT-=dt;if(show&&b&&wayT<=0){wayT=.35;const p=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);wayThread.set(p?[[zip.position.x,zip.position.z],...p]:null,zip.position.y,wayWord(guide?.goalText??''))}
   wayThread.tick(dt,show,elapsed)}
 function showTrail(gx:number,gz:number){if(!facadeStudy)return;const way=findPath(walkXZ,[zip.position.x,zip.position.z],[gx,gz]);if(!way)return;const pts:[number,number][]=[[zip.position.x,zip.position.z],...way];
   // a dot every 0.9 m along the way, up to 11 m

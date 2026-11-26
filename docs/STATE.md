@@ -45,7 +45,13 @@
 - Done after run 43 (27 Nov): the drones' lights swing across the lane with a warning, so being spotted can be seen
   and avoided (flightprobe: sliding out of the light 0 spotted, flying blind 1; 28e3afa); the stars banner goes by
   itself or with a tap, no button (14 of 100 taps in run 43 were acknowledgements).
-- Next: blind run 44 on these (the flight, the banners, the loom's pieces); the morning's camera chase.
+- Runs 44 and 45 (27 Nov): 7/10 each, both stating every idea in their own words. The flight complaint (runs 42-44)
+  was mostly the tester's 6-7 s between looks: the play server now holds the clock while it reads (run 45: five
+  looks in flight, steered). Run 44's "camera inside a tree" was a still drawn one fade step in (fixed in the test
+  draw). The way thread now spells where it goes ("satchel", "gate", "skiff").
+- Next: a blind run on the spelled thread; the opening's first minute (run 45: "catching floating words without
+  knowing why"; run 44: "three Absorb buttons… felt like nothing"); the first guess bubbles ("the Bellweather one
+  felt random").
 
 ### 13–21 November 2026 — the ladder, the new opening, the Peal, beauty from the ground, the frame analysis (Fable, then Opus as main)
 

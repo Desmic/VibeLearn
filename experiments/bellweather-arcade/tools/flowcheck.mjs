@@ -16,6 +16,15 @@ const h = await harness({ title: 'Flow check', outDefault: 'flowcheck', tool: 'f
 const { page, check, press, open, shot, card, act, pose, save, goal, beat, learning, waitFor, segment } = h;
 const zip = h.player;
 
+// what the way thread spells, from the goal line (worlds/first-words-way.ts; run 44: "those letters keep following me
+// around on the ground… I never figured out"). No browser.
+await segment('way', async () => {
+  const root = process.argv.includes('--root') ? process.argv[process.argv.indexOf('--root') + 1] : 'out';
+  const { wayWord } = await import((await import('node:url')).pathToFileURL((await import('node:path')).resolve(root, 'src/worlds/first-words-way.js')).href);
+  for (const [g, w] of [['Take the satchel by the landing', 'satchel'], ['Hang the lantern on the skiff', 'skiff'], ['Catch “the” (2 of 3)', 'the'], ['Board the skiff to Loom Isle', 'skiff'], ['Take your notes to the gate', 'gate'], ['Get your voice back', null]])
+    check(`the way thread under "${g}" spells ${w ?? 'nothing (plain letters)'}`, wayWord(g) === w, String(wayWord(g)));
+});
+
 // how the player moves, per device: a thumb stick on a phone (light tilt walks, full tilt jogs),
 // WASD on a laptop (Shift walks). Runs with --input touch or keyboard.
 await segment('controls', async () => {
