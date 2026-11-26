@@ -56,6 +56,7 @@ const PROTOCOL = arg('protocol', 'blind');
 // --pixels 1: the blind tester gets only the screenshot (no page text, no button list) and taps by
 // position, as a real player does. Text-and-buttons observation sees more than a player would.
 const PIXELS = arg('pixels', '0') === '1';
+const HOLD = arg('hold', '1') === '1';
 hand = hands(h, { pixels: PIXELS });
 const INPUT_NOTE = () => `${arg('input', 'mouse')} input; pass --viewport 844x390 for a phone held sideways`;
 const PERSONAS = JSON.parse(readFileSync('tools/playtest/personas.json', 'utf8')).personas;
@@ -168,9 +169,13 @@ async function observe() {
     return keep.sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t); }, seen.writing).catch(() => []);
   seen.meanwhile = meanwhile;
   const st = await page.evaluate(() => { const s = window.__arcade?.snapshot?.() ?? {}; let store = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); store[k] = localStorage.getItem(k); } } catch {}
-    return { url: location.search, store, elapsed: s.elapsed, position: s.position, view: s.view, beat: window.__vlStory?.debug?.beat ?? null, goal: window.__vlGuide?.goalText ?? null, frozen: !!window.__vlStory?.frozen }; }).catch(e => ({ error: String(e) }));
+    return { url: location.search, store, elapsed: s.elapsed, position: s.position, view: s.view, camera: s.camera, look: (() => { const c = window.__vlDebug?.camera; if (!c) return null; const d = c.getWorldDirection(c.position.clone()); return [c.position.x + d.x * 10, c.position.y + d.y * 10, c.position.z + d.z * 10]; })(), beat: window.__vlStory?.debug?.beat ?? null, goal: window.__vlGuide?.goalText ?? null, frozen: !!window.__vlStory?.frozen }; }).catch(e => ({ error: String(e) }));
   appendFileSync(STATE, JSON.stringify({ step, t: Date.now(), real: (Date.now() - t0) / 1000, ...st }) + '\n');
   log({ observe: seen, shot });
+  // the game's clock holds while the tester reads this still, and runs again for its next play action (27 Nov, run 44:
+  // looks 6-7 s apart, the 15 s flight was two looks and could not be steered; a person sees the screen all the
+  // time and answers in a fraction of a second). --hold 0: the clock runs on while the tester thinks, as before
+  if (HOLD) await page.evaluate(() => window.__arcade?.hold?.(true)).catch(() => {});
   if (PROTOCOL !== 'blind') return { step, shot, ...seen };
   // blind: what is written on the screen, unlabelled (calling one line "the goal" would already tell the tester something)
   if (PIXELS) return { step, shot, ...(step >= MAX ? { note: 'this is your last look' } : {}) };
@@ -180,7 +185,7 @@ async function observe() {
 async function act(a) {
   const t0 = Date.now();
   switch (a.type) {
-    case 'tap': case 'tapAt': case 'look': case 'move': case 'wait': case 'key': { const r = await hand(a); if (r && !r.ok) return r; break; }
+    case 'tap': case 'tapAt': case 'look': case 'move': case 'wait': case 'key': { if (HOLD) await page.evaluate(() => window.__arcade?.hold?.(false)).catch(() => {}); const r = await hand(a); if (r && !r.ok) return r; break; }
     case 'reload': if (PROTOCOL === 'blind') return { ok: false, why: 'unknown action type' }; await page.reload(); await page.waitForFunction(() => document.getElementById('loading')?.hidden, null, { timeout: 240000 }); await page.waitForTimeout(1200); break;
     case 'note': if (PROTOCOL === 'blind') return { ok: false, why: 'unknown action type' }; notes.push({ step, kind: a.kind ?? 'note', text: a.text }); break;
     case 'think': notes.push({ step, kind: 'think', text: String(a.text ?? '').slice(0, 600) }); break;

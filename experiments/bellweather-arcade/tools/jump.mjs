@@ -52,6 +52,9 @@ const sim = s => page.evaluate(s => window.__arcade.simulate(s), s);
 await sim(1.5);
 if (rec.position && rec.view) await page.evaluate(([p, v]) => window.__arcade.pose(p[0], p[2], v.yaw, v.pitch, v.zoom), [rec.position, rec.view]);
 const run = +arg('run', '0'); if (run > 0) await sim(run);
+// the camera where it really was (the follow camera lags and slides off walls, so a pose alone puts it elsewhere: run
+// 44's camera in a tree came back as a clear view). Kept from 27 Nov; held there for the picture
+if (rec.camera && rec.look && !run) await page.evaluate(([p, l]) => { const c = window.__vlDebug.camera; c.position.set(...p); c.lookAt(...l); c.updateMatrixWorld(); window.__arcade.draw?.(); }, [rec.camera, rec.look]);
 const now = await page.evaluate(() => { const s = window.__arcade.snapshot(); return { beat: window.__vlStory?.debug?.beat ?? null, goal: window.__vlGuide?.goalText ?? null, frozen: !!window.__vlStory?.frozen, position: s.position.map(v => +v.toFixed(2)), view: s.view, camLog: (window.__vlCamLog ?? []).slice(-3) }; });
 const shot = `${h.OUT}/jump-${rec.step}.png`; await page.screenshot({ path: shot });
 const tester = `${dir}/step-${String(rec.step).padStart(3, '0')}.png`;
@@ -59,7 +62,7 @@ const same = (a, b) => (a ?? '') === (b ?? '');
 console.log(`step ${rec.step} (asked ${stepArg}); started at "${from ?? 'the beginning'}"`);
 console.log(`  tester saw: beat ${rec.beat}, goal "${rec.goal}", at ${rec.position?.map(v => +v.toFixed(2))}, view ${JSON.stringify(rec.view)}`);
 console.log(`  now:        beat ${now.beat}, goal "${now.goal}", at ${now.position}, view ${JSON.stringify(now.view)}`);
-if (!same(now.goal, rec.goal) || !same(now.beat, rec.beat)) console.log('  NOT THE SAME MOMENT: the save holds checkpoints, not every step of a beat; add --replay 1 to play the tester's actions again up to this step');
+if (!same(now.goal, rec.goal) || !same(now.beat, rec.beat)) console.log('  NOT THE SAME MOMENT: the save holds checkpoints, not every step of a beat; add --replay 1 to play the tester’s actions again up to this step');
 console.log(`  picture: ${shot}${existsSync(tester) ? `  (the tester's: ${tester})` : ''}`);
 const ev = arg('eval', ''); if (ev) console.log('  eval:', JSON.stringify(await page.evaluate(e => { try { return (0, eval)(e); } catch (x) { return 'error: ' + x.message; } }, ev)));
 process.exit(0);

@@ -760,6 +760,7 @@ function updateStats(now:number){
 // page waited for a frame (26 Nov: 1.3 s an evaluate, 8.5 s a screenshot); a screenshot tester saw a 0.75 s camera turn
 // caught a third of the way round (run 41)
 function tick(now:number){raf=0;if(paused||document.hidden)return;
+  if(testHold){last=now;schedule();return}   // a test holds the clock while its tester reads a still (see __arcade.hold)
   if(lazyDraw){let rest=Math.min(.5,Math.max(0,(now-last)/1000));last=now;while(rest>1e-4){const d=Math.min(.05,rest);rest-=d;step(hitStop.take(d))}scene.updateMatrixWorld();camera.updateMatrixWorld();/* (a frame drawn would have done it: picks and screen positions read world matrices) */if(drawWanted){drawWanted=false;render()}schedule();return}
   const dt=hitStop.take(Math.min(.05,Math.max(0,(now-last)/1000)));/* a hit-stop holds the game's clock (kit/hitstop.ts) */last=now;step(dt);render();updateStats(now);gpuHintTick(now);schedule()}
 function step(dt:number){elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zipSpeed=dt>0?moveAmount/dt:0;
@@ -771,6 +772,7 @@ function step(dt:number){elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zi
 let greetUntil=-1,waveBackAt=-1;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
 const lazyDraw=new URLSearchParams(location.search).get('draw')==='lazy';let drawWanted=true;
+let testHold=false;
 function schedule(){if(captureMode)return;if(!raf&&!paused&&!document.hidden)raf=requestAnimationFrame(tick)}
 
 function pause(v:boolean){paused=v;keys.clear();held.clear();guideTargetT=null;get('controls').inert=v;get('menu').hidden=!v;get('pause').textContent=v?'▶':'Ⅱ';if(v){menu?.show('game');{const gp=document.getElementById('menu-panel-game'),f=story?.finds;if(gp&&f){let el=gp.querySelector('.menu-finds') as HTMLElement|null;if(!el){el=document.createElement('p');el.className='menu-finds';gp.appendChild(el)}el.textContent=`✦ Stray sparks of Zip's voice found: ${f[0]} of ${f[1]}`}}/* off the beaten path (run 27: "nothing found off the path") */if(raf)cancelAnimationFrame(raf);raf=0;get('resume').focus()}else{last=performance.now();schedule()}}
@@ -814,8 +816,13 @@ Object.defineProperty(window,'__arcade',{value:{
   walkable:(x:number,z:number)=>walkable(new T.Vector3(x,(standingY0+groundLift),z)),
   // Fast-forward for automated play-testers: run the game's own update in fixed
   // 50 ms steps without drawing, holding the given keys (or walking to a point).
+  // hold the game's clock (a screenshot tester reading a still: run 44 flew the whole flight in two looks, 6-7 s apart,
+  // and could not steer; a person sees the screen all the time). The page's own timers still run.
+  hold:(on:boolean)=>{testHold=!!on;return testHold},
   // draw a frame now (draw=lazy draws only when asked; the harness asks before each screenshot)
-  draw:()=>{camera.updateMatrixWorld();render();return frames},
+  // (and let what fades near the lens finish fading first: the fade moves 80% a frame at most, so one drawn frame left a
+  // tree crown at the lens a fifth there, the "purple mush" run 44's tester saw; a player's screen gets there in 0.3 s)
+  draw:()=>{camera.updateMatrixWorld();if(faders)for(let i=0;i<5;i++)fadeOccluders(faders,camera,zip.position,.1);render();return frames},
   simulate:(seconds:number,input:{keys?:string[],walkTo?:[number,number]}={})=>{
     if(paused)return {paused:true};
     for(const k of input.keys??[])keys.add(k);

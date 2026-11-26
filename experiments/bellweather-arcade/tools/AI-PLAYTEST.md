@@ -1869,3 +1869,28 @@ No blind run yet on this build. Frame rate cannot be measured in software GL; co
   - "a couple of cutscenes made me wait around".
 - **Bugs:** the loom's leftover pieces looked deleted (fixed above). Nothing else.
 - **Trend (runs 39–43):** 8, 6, 7, none, 7. The repeated complaints are now the flight (runs 42, 43) and the praise banners and popups (runs 41, 43).
+
+## Blind run 44: the drones' lights, the stars banner, the loom's pieces (27 Nov 2026; explorer; touch, landscape 844×390; not published)
+
+- **Actions and how far:** 164 looks, title to Loom Isle; Tavi freed, Chime Isle next. 3 of 10 sparks found. Put down: "a good place to put it down. Chime Isle next time."
+- **Score / would keep playing:** 7/10, yes. "the puzzles get more interesting each island and the Warden messing with the inputs is a fun twist… It would be higher if the flying was a real thing and the start had less button tapping."
+- **Method:** the batch interview asked by the play server at the stop, answered in the same conversation.
+- **What landed, in its own words:**
+  - The engine: "It is like autocomplete. You feed it some words, it guesses the next one, and that word gets fed back in so it keeps going. It only knows what you give it, so if you give it bad or fake words it happily goes the wrong way. And it does not see words, it sees pieces, so weird words and names cost more."
+  - "Somewhere in there it told me outright that this is how real AI models work."
+  - The moon ("that is when it clicked that it guesses the next word itself and you only control what goes in").
+  - The gate's gotcha.
+  - The loom: "Tavi is a name, so that splits. Enchanted is kind of rare, splits too. Say 8." Then "Close. En-chant-ed, three pieces."
+  - It hunted the sparks. The stars banner was not mentioned.
+- **What did not land:**
+  - **The flight, for the third run running:** "Another flight that ended before it started"; "spotted twice… Wanted to actually fly that." The tester's looks were 6–7 s apart, and a flight is 15–17 s: two looks, and nothing could be steered between them.
+    - The play server now holds the game's clock while the tester reads a still (`--hold`, default on). It runs again for each play action. A person sees the screen all the time; a tester sees stills.
+  - **"Whoa, camera is inside a tree. Everything is purple mush":** the still caught the near-lens fade one frame in (draw=lazy). A screenshot now draws the settled fade; escape `qe-test-still-half-faded`.
+  - **The way thread:** "those letters keep following me around on the ground", "letters scattered on the grass that I never figured out". It is seen but not read as the way.
+  - **The start:** "just tapping three Absorb buttons in a row, which felt like nothing."
+- **Navigation:**
+  - "stuck on a hedge more than once";
+  - going back for Mira's page "going in circles past the same signs" (nine looks with nothing new);
+  - "The Turn toward the goal button saved me a lot."
+- **Bugs:** `tools/jump.mjs` did not parse (an apostrophe in a quoted string, 26 Nov). Fixed. `tools/toolsyntax.mjs` now parses every tool as part of `npm run check`.
+- **Trend (runs 40–44):** 6, 7, none, 7, 7.

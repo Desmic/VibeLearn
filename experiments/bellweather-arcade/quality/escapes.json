@@ -728,6 +728,31 @@
         "feel"
       ],
       "status": "prevented (full flow, menu segment)"
+    },
+    {
+      "id": "qe-test-still-half-faded",
+      "found": {
+        "date": "2026-11-27",
+        "by": "blind run 44 step 112: \"Whoa, camera is inside a tree. Everything is purple mush\"; traced by Claude",
+        "where": "the play server's screenshots (draw=lazy): a tree crown at the lens"
+      },
+      "symptom": "A tree crown the camera sat in was drawn at a fifth of its opacity: a purple wash over the screen. On a phone the same crown is gone in 0.3 s.",
+      "why_missed": "The fade near the lens moves at most 80% a frame. With draw=lazy (26 Nov) a screenshot draws one frame, so the still showed the fade one step in.",
+      "generalized_failure": "Anything eased over frames (fades, lerps) shows a first step, not where it settles, when a test draws a single frame.",
+      "invariant": "A screenshot shows what has settled, as a player's screen would after a moment.",
+      "prevention": [
+        {
+          "layer": "engine",
+          "what": "__arcade.draw settles the near-lens fades (five passes) before it draws"
+        }
+      ],
+      "caught_by": [
+        "playserver"
+      ],
+      "lanes": [
+        "feel"
+      ],
+      "status": "prevented (a camera set in a crown: the crown fully faded, 0 of 1)"
     }
   ]
 }
