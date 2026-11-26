@@ -33,6 +33,8 @@ interface Opts {
    *  “kite”" while the goal said "shield"; run 39 took kite and bell and "didn't really know what counted"). Another
    *  word can still be tapped on the screen. */
   prefer?: () => string[];
+  /** how fast a word rides the wind (1: as set; run 42 chased a missed "the" for eleven looks) */
+  windPace?: (word: string) => number;
 }
 
 export function buildEcho(scene: T.Scene, o: Opts) {
@@ -172,7 +174,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
         if (m.s.wind && enabled) {
           // the word on offer hovers where it is while it is in reach (run 37: "vanished before I could press it")
           const w = m.s.wind, held = m === offered && m.windT > 1.6 && Math.hypot(where(m).x - z.x, where(m).z - z.z) < m.s.reach + .3;
-          if (!held) m.windT += dt;
+          if (!held) m.windT += dt * (m.windT > 1.6 ? o.windPace?.(m.s.word) ?? 1 : 1);
           m.grp.visible = m.windT >= 0; m.pillar.mesh.visible = m.shaft.mesh.visible = false;
           if (m.windT < 0) continue;
           if (m.windT - dt < 0) { fx.burst(tmp.set(m.s.at[0], m.s.y + .3, m.s.at[1]), 10, 1.1, HOLO.found); sfx.bell((motes.indexOf(m) % 5) + 2, .25); }

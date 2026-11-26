@@ -267,6 +267,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const miraSt = createStation(MIRA_SENTENCE_STATION, { onEvent: o.onEvent, stars: (title, rows, then) => g.stars(title, rows, then) }, MIRA_SENTENCE_RULES);
   const miraWords = new Set(MIRA_LADDER.reach[0].words);
   let zipGot = 0, miraGot = 0, morningDone = false;
+  const morningMissed = new Set<string>();
   const morningLeft = () => MORNING_NEED.filter(w => !morning.carried.includes(w));
   const morningGoal = () => {
     if (beat !== 'meet' || !morning.enabled || morningDone) return;
@@ -277,6 +278,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const morning = buildEcho(scene, {
     guide: g, camera: o.camera, zip: o.zip, sources: MORNING_WORDS, prefer: () => morningDone ? [] : morningLeft(),
+    // a word the player needs and missed comes round again at a little over half the speed (run 42: "Wait where did the
+    // words go? I need 'the'" … "Lost the word again", eleven looks after one word)
+    windPace: w => morningMissed.has(w) ? .55 : 1,
     absorb: w => { const ok = miraWords.has(w) ? miraSt.act('absorb.' + w).ok : true; if (ok) wordTaken(); return ok; },
     onAbsorbed: w => {
       wordIn(); zipGot++; if (!MORNING_NEED.includes(w) && !morningDone && zipGot > 1) story.thinkOnce('morning-extra'); else story.thinkOnce('morning-first');
@@ -287,7 +291,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       } else morningGoal();
     },
     // Mira's net: what reaches the outlook is hers (the flowers give it again a little later)
-    onCaught: () => { miraGot++; if (miraGot === 1) story.bark('morning', 'mine', 1.4); else if (miraGot === 3) story.bark('morning', 'more', 2); sfx.pop(); morningGoal(); },
+    onCaught: w => { if (MORNING_NEED.includes(w)) morningMissed.add(w); miraGot++; if (miraGot === 1) story.bark('morning', 'mine', 1.4); else if (miraGot === 3) story.bark('morning', 'more', 2); sfx.pop(); morningGoal(); },
   });
   // what a spoken word makes (kit/made-things.ts): the festival's own words, said by the townsfolk
   const made = buildMadeThings(scene, { camera: o.camera, onMade: () => sfx.chime() });
