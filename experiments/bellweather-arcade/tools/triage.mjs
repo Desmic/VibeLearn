@@ -13,7 +13,7 @@ const lines = f => existsSync(f) ? readFileSync(f, 'utf8').trim().split('\n').fi
 const log = lines(`${dir}/playlog.jsonl`), states = lines(`${dir}/state.jsonl`);
 const stateAt = s => states.filter(r => r.step <= s).pop();
 const obsAt = s => log.filter(e => e.observe && e.step <= s).pop();
-const SORE = /\b(lost|confus|stuck|nothing happen|did nothing|didn'?t (do|work|happen)|not sure|no idea|why|broken|again\?|wrong|spinning|can'?t (find|see|tell)|where (do|am|is)|kinda|annoy|frustrat|boring|give up|weird|huh|hidden|blocked)/i;
+const SORE = /\b(lost|confus|stuck|nothing happen|did nothing|didn'?t (do|work|happen)|not sure|no idea|why|again\?|wrong|spinning|can'?t (find|see|tell)|where (do|am|is)|annoy|frustrat|boring|give up|weird|hidden|blocked)/i;
 const moments = [];
 const add = (step, kind, text, sore = false) => moments.push({ step, kind, text, sore });
 for (const e of log) {

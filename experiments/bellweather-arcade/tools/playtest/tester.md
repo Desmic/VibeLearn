@@ -25,4 +25,4 @@ Play for as many actions as you would naturally want to, up to {max}. If you'd p
 - Don't open any file except the screenshots the server gives you. Don't search the computer or the web, and don't look at the game's code or page source.
 - One command at a time; wait for each to return.
 
-When you have stopped, reply with one line only: `Done at step N.`
+When you stop, the server's reply may want to hear from you about what you played. Reply as yourself, from memory, all at once, the way it says. Then reply with one line only: `Done at step N.`

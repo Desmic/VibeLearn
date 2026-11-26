@@ -29,7 +29,8 @@
 //   {type:'stop'}                  blind: put the phone down; play actions are refused after it
 //   directed only: reload, note {text, kind}, understand, verdict, GET /intent, compare
 //   {type:'end'}                   finish: writes report.md and the standard report
-// Interview (blind, after stop):
+// Interview (blind, after stop): putting the phone down returns a batch of questions (--questions file), which the
+//   tester answers in one POST /interview {role:'player'}, before saying it is done. Or an interviewer, one at a time:
 //   (machine restarted mid-interview? start again with the same --out and --resume 1: interview only)
 //   GET /trace                     the play log as text, step by step (for the interviewer)
 //   GET /interview/brief           the interviewer's guide with the intent and its items
@@ -157,7 +158,10 @@ async function observe() {
     for (const [t, e] of window.__ptSeen ?? []) if (e.first > since && e.last < window.__ptLook - 200 && t.length <= 160 && !now.some(n => n.includes(t) || (n.length >= 12 && t.includes(n)))) out.push([t, e.last - e.first]);
     // a line typed out letter by letter leaves its beginnings behind, and a box leaves its whole text: keep the longest
     // form of each, and only what is not part of the screen now
-    const keep = out.filter(([t]) => !out.some(([u]) => u !== t && u.includes(t)));
+    // and a line that only counts (a distance going 184 m, 182 m, 181 m…) once, as it last read (run 42: five of eight)
+    const byShape = new Map(); for (const [t, d] of out) { const k = t.replace(/\d+(\.\d+)?/g, '#'), e = window.__ptSeen.get(t); const o = byShape.get(k); if (!o || e.last > o[2]) byShape.set(k, [t, d, e.last]); }
+    const shaped = [...byShape.values()].map(([t, d]) => [t, d]);
+    const keep = shaped.filter(([t]) => !shaped.some(([u]) => u !== t && u.includes(t)));
     return keep.sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t); }, seen.writing).catch(() => []);
   seen.meanwhile = meanwhile;
   const st = await page.evaluate(() => { const s = window.__arcade?.snapshot?.() ?? {}; let store = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); store[k] = localStorage.getItem(k); } } catch {}
@@ -383,7 +387,22 @@ const server = http.createServer(async (req, res) => {
       if (blind) {
         if (['understand', 'verdict', 'compare', 'note', 'reload'].includes(a.type)) return send(400, { ok: false, why: 'unknown action type' });
         if (after) return send(409, { ok: false, why: 'you have put the phone down' });
-        if (a.type === 'stop') { stopped = true; stoppedAt = step; log({ act: a }); return send(200, { ok: true }); }
+        if (a.type === 'stop' || (step >= MAX && a.type === 'interview')) {
+          if (a.type === 'stop') { stopped = true; stoppedAt = step; log({ act: a }); }
+          // the interview comes with the putting down (26 Nov, run 42: the tester could not be reached again after it said
+          // DONE, and the run had no interview). One batch of neutral questions, answered in one go, in the same
+          // conversation: --questions <file> (default tools/playtest/batch-questions.md); checked like any question
+          const qf = arg('questions', 'tools/playtest/batch-questions.md');
+          if (existsSync(qf) && !interview.length) {
+            // each question is checked on its own: one that uses a word the tester never met (a run that stopped before the
+            // engine, asked about the engine) is left out and logged, and the rest are asked, numbered again
+            const lines = readFileSync(qf, 'utf8').trim().split('\n'), d = await design(), m = met(), kept = [], head = [];
+            for (const l of lines) { const q = l.match(/^\s*\d+\.\s*(.*)$/); if (!q) { if (!kept.length) head.push(l); continue; }
+              const leaks = questionLeaks(q[1], d, m); if (leaks.length) appendFileSync(IVLOG, JSON.stringify({ refused: true, phase: 'recall', text: q[1], leaks }) + '\n'); else kept.push(q[1]); }
+            if (kept.length) { const text = [...head, ...kept.map((q, i) => `${i + 1}. ${q}`)].join('\n').trim(); const e = { n: 1, role: 'interviewer', phase: 'recall', text, afterReveal: false }; interview.push(e); appendFileSync(IVLOG, JSON.stringify(e) + '\n');
+              return send(200, { ok: true, questions: text, answer: 'reply to them all in one go: POST /interview with {"role":"player","text":"1. ... 2. ..."}' }); } }
+          return send(200, { ok: true });
+        }
         const r = await act(a).catch(e => ({ ok: false, why: String(e.message ?? e).split('\n')[0] })); if (!r.ok) log({ act: a, failed: r.why });
       if (step >= MAX && r.ok) r.note = 'that was your last action'; return send(200, r);
       }

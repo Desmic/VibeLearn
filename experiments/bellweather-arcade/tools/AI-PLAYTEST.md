@@ -1823,3 +1823,26 @@ No blind run yet on this build. Frame rate cannot be measured in software GL; co
   'pick one of 4 buttons' panels"; flying "maybe too easy".
 - **Next:** camera collisions at the conservatory entrance and during the first cast (runs 40 and 41); Mira's capture
   on screen (runs 40 and 41); fewer button panels; a run that should now see the Peal's line.
+
+## Blind run 42: the camera, the grab shot, the Peal line, the way thread, and the new play server (26 Nov 2026; commuter, 22; touch, landscape 844×390; not published)
+
+- **Actions and how far:** 134 actions over 100 looks, from the title through the morning, the skiff, the flight and Blossom Isle (the Gate and the relay). The tester put the phone down at the skiff to Loom Isle: "Good spot to pause. My stop anyway. Would pick this up again for Loom Isle."
+- **Score / would keep playing:** no score. The tester could not be reached again after it said DONE, so there was no interview. This run has only what it said aloud while playing.
+  - The play server now asks a batch of neutral questions the moment the tester stops, in the same conversation (`--questions`, `tools/playtest/batch-questions.md`). Each question is checked on its own: one using a word the tester never met is left out.
+- **Method:** the first run on the new play server. The game clock runs in real time, each look carries `meanwhile`, and the state of every look is kept. After the run: `tools/triage.mjs`, and the tester's own pictures for each sore moment.
+- **What landed, in its own words (unprompted):**
+  - "Oh it is like a little neural net brain" (the ring);
+  - "Oh so normally the word it says goes back in. Broken, so I feed Isle back myself. Got it." (the loop);
+  - "Oh this is about how AI works, sneaky";
+  - "Ok that was clever, the gate believes any note you hand it. Three for three."
+  - The Gate's sources were weighed one by one: "Last year poster says Old Bridge. Out of date… Skip it"; "Mira says up the stairs… Matches the keeper"; "the drone slipped a note in. The gate just obeys whatever notes say, so… East Falls, even though it is the warden lying".
+  - At the relay: "Surrender is the warden butting in… Leave surrender out."
+  - The Peal: "Three stars! Kinda satisfying."
+- **What did not land:**
+  - The morning: "Wait where did the words go? I need 'the'", then "Ugh, camera keeps spinning. Lost the word again". The word was on the wind. The goal arrow turned the view about 160° toward it, the camera then slid three times away from walls while walking, and the word drifted out of view. The tester's own pictures show it at the screen's edge twice.
+  - The flight: "Wait, I just held forward and got all 7 rings? That was basically on rails. Easy stars."
+- **Navigation and clutter:**
+  - the camera in the morning chase (above);
+  - two "Brilliant!" banners went by themselves before the tap. The tester took 6–7 s after each look; the banner waits 11 s from when it appears, which was during a 5 s wait. A tester's slowness, not a player's, but noted.
+- **Bugs:** none seen. No "pick one of 4 buttons" complaint: the Gate's three calls were reasoned from the notes, so that plan waits.
+- **Trend (runs 38–42):** 7.5, 8, 6, 7, none.
