@@ -17,6 +17,12 @@
   numbers are identical; it reaches Mira from 3 of 5 spots (4 s pushes overshoot her): open.
 - Checks on b-ab6595ed673d: flow touch title..isle 86/0; wayprobe 16/1 before and after M (the fail, Zip dithered at
   one court view, is older); npm check at its baseline; tsc; kittest 0; shadersafe; tapsafe.
+- Testing (26 Nov evening, Desmic: "improve the testing bot and process… also debugging tools"): measured first.
+  The cloud renderer draws one frame in ~0.8 s, and drawing every frame made each page question wait ~1.3 s and the
+  clock run ~1/15 of real time. `draw=lazy` (draw only for a screenshot): flowcheck title..isle 32 min → 131 s, the
+  full flow 7 min 175/0 (it found the n-gram and utterance labs frozen on load since task L: fixed). The play server
+  now runs in real time with `meanwhile` and a state per look; `tools/triage.mjs` and `tools/jump.mjs [--replay 1]`
+  open any reported moment again (a test run's step 6 replayed exactly).
 - Next: blind run 42 (camera, grab shot, Peal line, way thread; needs an Opus tester, weekly limit resets 27 Nov
   07:30 IST); a real-GPU re-measure with a fresh test browser (tell Desmic first); bad pixels on High with the new
   thread shader.

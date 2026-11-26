@@ -93,6 +93,36 @@ runs the game's own update in fixed 50 ms steps without drawing. `__arcade.walka
 answers whether a spot is walkable. `__vlStory.debug*` reads story state and taps
 puzzle pieces. Any game built on this harness should expose the same hooks.
 
+### Drawing only when asked (draw=lazy, 26 Nov 2026)
+
+On the cloud's software renderer one frame takes ~0.8 s. Drawing every frame starved everything else: the game's clock
+(50 ms a frame at most) ran at about 1/15 of real time, every `page.evaluate` waited ~1.3 s for the frame to end, and a
+screenshot took 8.5 s. The harness now opens the game with `&draw=lazy`: the clock keeps real time in 50 ms steps and a
+frame is drawn only when a screenshot is taken (the harness wraps `page.screenshot`; a tool can call `__arcade.draw()`).
+`simulate` no longer draws either. Measured (844x390, Low): evaluate 1306 → 0.9 ms; screenshot 8.5 → 2 s; load 27 →
+17 s; `simulate(1)` 2.75 → 0.04 s; flowcheck title..isle about 32 min → 131 s, 86/0 both ways. `VL_DRAW=always` brings
+the old way back (to compare, or for a check that reads the canvas without a screenshot).
+
+One catch, found by the flow test: without a frame, world matrices went stale (three.js updates them while drawing), so
+screen positions and picks read old places (the engine's guess fan was tapped where it had been: 5 failures). Each lazy
+step and each `simulate` now updates them.
+
+Comparing two builds: run in capture mode (`&capture=1`, the clock moves only by `simulate`), never in real time. Real-time
+runs of one build differ (arrowwalk gave 4 then 2 of 5 spots).
+
+## Debugging a play-test moment (jump, triage; 26 Nov 2026)
+
+- `node tools/triage.mjs <run>`: every moment worth a look in a play-test (what the tester said, a sore one marked !,
+  failed taps, looks where nothing changed, camera turns the player did not make, the goal coming back, a slow clock),
+  each with the tester's picture, the game's state and a jump command. Reads files only; seconds.
+- `node tools/jump.mjs <run> <step> --input touch --viewport 844x390 [--run s] [--eval js] [--replay 1]`: opens the game at that look
+  (the save, its checkpoint, where Zip stood and the camera looked; time held) and says whether the goal matches what
+  the tester saw. The play server keeps each look's state in `<run>/state.jsonl` for this. A save holds checkpoints, not every
+  step of a beat; `--replay 1` presses the tester's own actions again (the play server's hands, `tools/lib/hands.mjs`)
+  up to the step. Tried on a short run: the replay reached step 6 with the same goal and Zip within 1 cm.
+- Rule: see a complaint for yourself (jump) before changing the game. Run 41's "Turn toward the goal pointed me at an
+  edge" was the test server's still, not the game.
+
 ## Found so far
 
 - 1 Oct: "Restart" in the pause menu dropped Zip into the hidden town while he was on

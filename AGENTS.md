@@ -28,10 +28,14 @@
   close it at the end (one left running ~10 h ran the game at a third of its speed); one game instance at a time.
   `tools/gpu-watch.cmd` (double-click) writes what uses the graphics cards and the processor to
   `_scratch_review/gpu-usage.txt` every 3 s, so usage can be read without Task Manager (whose clicks Claude cannot send).
-- **Screen testers see what a player sees** (26 Nov): software rendering runs the game several times slower than a
-  phone, so a still taken at a fixed delay can catch a camera move halfway (run 41 judged the goal arrow broken from
-  one). The play server waits for `__vlCamBusy()`; probes that compare builds run in capture mode (`&capture=1`, game
-  time moves only when the probe says), since real-time runs of one build differ.
+- **Checks are fast now; run the whole flow test on every change** (26 Nov): the harness opens the game with
+  `draw=lazy` (the clock keeps real time; a frame is drawn only for a screenshot). The full flow test takes ~7 min
+  (175 checks; was hours, so only part of it ran, and the labs had been frozen on load for days unseen). Compare two
+  builds in capture mode (`&capture=1`), never in real time.
+- **Screen testers see what a player sees** (26 Nov): the play server's waits and stick are real time, each look
+  carries `meanwhile` (writing that came and went since the last look) and the camera turn is waited out. After a
+  run: `node tools/triage.mjs <run>`, then `node tools/jump.mjs <run> <step> [--replay 1]` on each sore moment:
+  see a complaint for yourself before changing the game (run 41's "pointed me at an edge" was the test's still).
 - **How the work runs**: the main session supervises; Opus 5.5 workers build and test from written briefs and keep
   a notes file (usage limits cut them off; resume, never restart). One blind AI play-test per change; scores
   runs 36–39: 7.5, 7, 7.5, 8. Status and open items: top of `docs/STATE.md`.

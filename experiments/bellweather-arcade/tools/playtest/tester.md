@@ -6,7 +6,7 @@ You are about to try a video game you have never seen. You know nothing about it
 
 The game runs on a phone screen ({width}×{height} pixels) behind a local server. Use only these two commands, through curl in Bash, one at a time:
 
-- `curl -s localhost:{port}/observe` returns what is on the screen now: a screenshot path (`shot`) and the writing and buttons on it. Open the screenshot with the `Read` tool every time; the picture is what you see.
+- `curl -s localhost:{port}/observe` returns what is on the screen now: a screenshot path (`shot`) and the writing and buttons on it. Open the screenshot with the `Read` tool every time; the picture is what you see. Sometimes it also has `meanwhile`: writing that came and went on the screen since your last look, which you would have glimpsed in passing.
 - `curl -s -X POST localhost:{port}/act -d '<json>'` does one thing with your hands:
   - `{"type":"tap","label":"<text on a button>"}` taps a button by its label;
   - `{"type":"tapAt","x":<px>,"y":<px>}` taps a point on the screen;

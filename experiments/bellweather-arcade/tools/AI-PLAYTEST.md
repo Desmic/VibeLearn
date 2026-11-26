@@ -100,6 +100,16 @@ Limits to keep in mind: an agent acts seconds after each screenshot, so anything
 quick reactions (catching a falling word) looks harder than it is for a person. Treat those
 findings as "check with a person", not as facts.
 
+## What the tester sees, and what we keep (26 Nov 2026)
+
+- The game's clock keeps real time while the tester thinks (`draw=lazy`, tools/CHECKS.md): before this, software
+  drawing ran it ~15x slow, so a still could catch a 0.75 s camera turn a third of the way round (run 41).
+- Each look can carry `meanwhile`: writing that came and went on screen since the last look (the page notes the writing
+  every 150 ms). A person sees the screen all the time; a screenshot tester saw only stills, and missed lines and the
+  Peal's 1.5 s rank word.
+- Each look's full state goes to `state.jsonl` (never to the tester). After a run: `node tools/triage.mjs <run>`, then
+  `node tools/jump.mjs <run> <step>` on each sore moment before deciding it is the game's fault.
+
 ## Personas used
 
 Blind personas live in `tools/playtest/personas.json` (commuter, explorer, rarely, student, all aged 19–22 since 10 Oct: the target audience is early twenties): who the

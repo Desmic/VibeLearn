@@ -699,6 +699,35 @@
         "feel"
       ],
       "status": "prevented (wayprobe approach T 18/18)"
+    },
+    {
+      "id": "qe-lab-froze-on-load",
+      "found": {
+        "date": "2026-11-26",
+        "by": "the full flow test, run for the first time in days once it took 7 minutes instead of hours (menu segment: 'a Play entry jumps to that experiment' never loaded); traced by Claude",
+        "where": "the n-gram and utterance labs (Play menu), on every load"
+      },
+      "symptom": "Choosing an experiment from the Play menu left the loading screen up for good: 'Cannot access dragging before initialization'.",
+      "why_missed": "Task L (56df620) made the follow camera read the look-drag flag; a lab's set-up moves the camera while main.ts is still loading, before the line that declares it. Only the full flow test opens the labs, and at ~2 h on the software renderer it was run only by its title..isle part.",
+      "generalized_failure": "Module state read by a function that set-up code calls before the state's declaration runs (a temporal dead zone), on a path the routine checks skip.",
+      "invariant": "Every entry point the menu offers loads; the whole flow test runs on every change.",
+      "prevention": [
+        {
+          "layer": "engine",
+          "what": "main.ts: the look-drag flag is declared with the other input state, before anything can move the camera"
+        },
+        {
+          "layer": "check",
+          "what": "the harness draws only when asked (draw=lazy): the full flow test takes 7 min (175 checks), so it runs on every change"
+        }
+      ],
+      "caught_by": [
+        "flowcheck"
+      ],
+      "lanes": [
+        "feel"
+      ],
+      "status": "prevented (full flow, menu segment)"
     }
   ]
 }

@@ -40,6 +40,7 @@ import http from 'node:http';
 import { writeFileSync, appendFileSync, readFileSync, existsSync } from 'node:fs';
 import { designVocabulary, questionLeaks, metWords } from './lib/leak.mjs';
 import { harness, arg } from './harness.mjs';
+import { hands } from './lib/hands.mjs';
 import { buildIntent, buildUtterIntent, buildNgramIntent } from './intent.mjs';
 import { resolve as resolvePath } from 'node:path';
 import { pathToFileURL as toUrl } from 'node:url';
@@ -49,10 +50,12 @@ const PORT = +arg('port', 7788);
 const LAB = (arg('start', '').match(/lab=([a-z0-9-]+)/) ?? [])[1];   // a test area or variant: kept apart in the report name
 const h = await harness({ title: 'AI play-test', outDefault: 'playtest', tool: `playserver-${arg('protocol', 'blind')}-${arg('persona', arg('protocol', 'blind') === 'blind' ? 'commuter' : 'newcomer')}${LAB ? '-' + LAB : ''}`, lane: 'comprehension' });
 const { page, OUT, GAME } = h;
+let hand = null;   // set once PIXELS is known (below)
 const PROTOCOL = arg('protocol', 'blind');
 // --pixels 1: the blind tester gets only the screenshot (no page text, no button list) and taps by
 // position, as a real player does. Text-and-buttons observation sees more than a player would.
 const PIXELS = arg('pixels', '0') === '1';
+hand = hands(h, { pixels: PIXELS });
 const INPUT_NOTE = () => `${arg('input', 'mouse')} input; pass --viewport 844x390 for a phone held sideways`;
 const PERSONAS = JSON.parse(readFileSync('tools/playtest/personas.json', 'utf8')).personas;
 const PERSONA = arg('persona', PROTOCOL === 'blind' ? 'commuter' : 'newcomer');
@@ -84,7 +87,25 @@ const log = o => appendFileSync(LOG, JSON.stringify({ step, t: Date.now(), ...o 
 
 // --start adds URL params, e.g. '&title=0&beat=to-loom' to begin at Stop 2
 const START = arg('start', '');
+// What came and went between two looks (a person sees the screen all the time; a screenshot tester sees stills): every
+// 150 ms the page notes the writing on screen, so a look can say what showed in between and is gone (run 41's Peal word
+// shows for 1.5 s; a line can come and go while the tester thinks). Writing only, as a player reads it.
+await page.addInitScript(() => {
+  const seen = new Map(); window.__ptSeen = seen; window.__ptLook = 0;
+  const vis = el => el && !el.hidden && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > .05;
+  const scan = () => { if (!document.body) return; const now = performance.now(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const el = n.parentElement; if (!el || el.closest('button, script, style, noscript, [hidden], [aria-hidden="true"]') || !vis(el)) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+      const blk = el.closest('p, div, span, li, h1, h2, h3, label, b') ?? el, t = (blk.innerText || n.textContent).replace(/\s+/g, ' ').trim(); if (!t || t.length > 300) continue;
+      const e = seen.get(t); if (e) e.last = now; else seen.set(t, { first: now, last: now }); }
+    if (seen.size > 2000) for (const [k, v] of seen) if (now - v.last > 60000) seen.delete(k); };
+  setInterval(scan, 150);
+});
 if (RESUME) {} else if (arg('fresh', '1') === '1') await h.fresh(START); else await h.open(START);
+// Each look's full state is kept beside the play log (never shown to the tester), so any step can be opened again
+// exactly as the tester had it: node tools/jump.mjs <out> <step> (and node tools/triage.mjs <out> lists the complaints)
+const STATE = `${OUT}/state.jsonl`, t0 = Date.now();
+if (!RESUME) writeFileSync(STATE, '');
 
 async function observe() {
   step++;
@@ -131,56 +152,28 @@ async function observe() {
         return out.filter(x => !out.some(y => y !== x && y.includes(x))); })(),
     };
   });
+  // what showed since the last look and is gone now (longest-lived first, at most 8)
+  const meanwhile = step === 1 ? (await page.evaluate(() => { window.__ptLook = performance.now(); }), []) : await page.evaluate(now => { const out = [], since = window.__ptLook ?? 0; window.__ptLook = performance.now();
+    for (const [t, e] of window.__ptSeen ?? []) if (e.first > since && e.last < window.__ptLook - 200 && t.length <= 160 && !now.some(n => n.includes(t) || (n.length >= 12 && t.includes(n)))) out.push([t, e.last - e.first]);
+    // a line typed out letter by letter leaves its beginnings behind, and a box leaves its whole text: keep the longest
+    // form of each, and only what is not part of the screen now
+    const keep = out.filter(([t]) => !out.some(([u]) => u !== t && u.includes(t)));
+    return keep.sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t); }, seen.writing).catch(() => []);
+  seen.meanwhile = meanwhile;
+  const st = await page.evaluate(() => { const s = window.__arcade?.snapshot?.() ?? {}; let store = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); store[k] = localStorage.getItem(k); } } catch {}
+    return { url: location.search, store, elapsed: s.elapsed, position: s.position, view: s.view, beat: window.__vlStory?.debug?.beat ?? null, goal: window.__vlGuide?.goalText ?? null, frozen: !!window.__vlStory?.frozen }; }).catch(e => ({ error: String(e) }));
+  appendFileSync(STATE, JSON.stringify({ step, t: Date.now(), real: (Date.now() - t0) / 1000, ...st }) + '\n');
   log({ observe: seen, shot });
   if (PROTOCOL !== 'blind') return { step, shot, ...seen };
   // blind: what is written on the screen, unlabelled (calling one line "the goal" would already tell the tester something)
   if (PIXELS) return { step, shot, ...(step >= MAX ? { note: 'this is your last look' } : {}) };
-  return { step, shot, writing: seen.writing, buttons: seen.buttons, ...(step >= MAX ? { note: 'this is your last look' } : {}) };
+  return { step, shot, writing: seen.writing, ...(meanwhile.length ? { meanwhile } : {}), buttons: seen.buttons, ...(step >= MAX ? { note: 'this is your last look' } : {}) };
 }
 
 async function act(a) {
   const t0 = Date.now();
   switch (a.type) {
-    case 'tap': {
-      if (PIXELS) return { ok: false, why: 'tap a point on the screen with tapAt' };
-      // a finger lands on what can be pressed: a greyed-out twin with the same label (a word already placed) is skipped
-      // labels are matched as a person reads them: line breaks and spacing don't matter ("✦ Speak" is "✦\nSpeak")
-      const norm = x => String(x).replace(/\s+/g, ' ').trim().toLowerCase(), want = norm(a.label);
-      const all = page.locator('button:visible:not([disabled]), .context-act:visible'), n = await all.count();
-      // an exact label first, then the first that contains it (runs 30 and 31: "Weave" tapped the chip
-      // "the weaver" in the loom's call, which took it out, and read as the game dropping a pick)
-      let b = null, part = null;
-      for (let i = 0; i < n && !b; i++) { const el = all.nth(i), t = norm(await el.innerText().catch(() => '')), l = norm(await el.getAttribute('aria-label') ?? ''); if (t === want || l === want) b = el; else if (!part && (t.includes(want) || l.includes(want))) part = el; }
-      b ??= part;
-      if (!b) return { ok: false, why: `no visible button with "${a.label}"` };
-      // as this session's player would. A finger lands where the button is now, even if it's pulsing
-      // or still popping in (Playwright's own tap waits for it to hold still, and a pulsing "Shield
-      // Mira!" never did: blind test 5 Oct); a click otherwise
-      if (h.INPUT === 'touch') { await b.waitFor({ state: 'visible', timeout: 20000 }); const bb = await b.boundingBox(); if (!bb) return { ok: false, why: `"${a.label}" is not on the screen` }; await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); }
-      else await h.press(b, { timeout: 20000 }).catch(e => { throw new Error('could not tap: ' + e.message.split('\n')[0]); });
-      await page.waitForTimeout(600); break;
-    }
-    case 'look': {   // drag to turn the camera: dx, dy in screen pixels (e.g. {dx: 150} turns right)
-      const vs = page.viewportSize(), x0 = vs.width * .65, y0 = vs.height * .4, dx = Math.max(-300, Math.min(300, +a.dx || 0)), dy = Math.max(-200, Math.min(200, +a.dy || 0));
-      if (h.INPUT === 'touch') {
-        const cdp = await page.context().newCDPSession(page), pt = (x, y) => [{ x, y, id: 3, radiusX: 8, radiusY: 8, force: 1 }];
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x0, y0) });
-        for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x0 + dx * i / 8, y0 + dy * i / 8) });
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach();
-      } else { await page.mouse.move(x0, y0); await page.mouse.down(); await page.mouse.move(x0 + dx, y0 + dy, { steps: 8 }); await page.mouse.up(); }
-      await page.waitForTimeout(500); break;
-    }
-    case 'tapAt': if (h.INPUT === 'touch') await page.touchscreen.tap(+a.x, +a.y); else await page.mouse.click(+a.x, +a.y); await page.waitForTimeout(400);
-      await page.evaluate(() => window.__arcade?.simulate?.(2.5)); break;
-    case 'move': {
-      const key = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD' }[a.dir]; if (!key) return { ok: false, why: 'dir must be forward|back|left|right' };
-      const sec = Math.max(.2, Math.min(8, +a.seconds || 1));   // a nudge is a fifth of a second
-      if (h.INPUT === 'touch') await h.stick({ forward: [0, -1], back: [0, 1], left: [-1, 0], right: [1, 0] }[a.dir], sec);   // the thumb stick, as on a phone
-      else await page.evaluate(([k, s]) => window.__arcade.simulate(s, { keys: [k] }), [key, sec]);
-      await page.waitForTimeout(300); break;
-    }
-    case 'wait': await page.evaluate(s => window.__arcade?.simulate?.(s), Math.min(10, +a.seconds || 1)); await page.waitForTimeout(300); break;
-    case 'key': await page.keyboard.press(String(a.key)); await page.waitForTimeout(400); break;
+    case 'tap': case 'tapAt': case 'look': case 'move': case 'wait': case 'key': { const r = await hand(a); if (r && !r.ok) return r; break; }
     case 'reload': if (PROTOCOL === 'blind') return { ok: false, why: 'unknown action type' }; await page.reload(); await page.waitForFunction(() => document.getElementById('loading')?.hidden, null, { timeout: 240000 }); await page.waitForTimeout(1200); break;
     case 'note': if (PROTOCOL === 'blind') return { ok: false, why: 'unknown action type' }; notes.push({ step, kind: a.kind ?? 'note', text: a.text }); break;
     case 'think': notes.push({ step, kind: 'think', text: String(a.text ?? '').slice(0, 600) }); break;

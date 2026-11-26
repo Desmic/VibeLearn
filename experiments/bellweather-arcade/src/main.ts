@@ -198,6 +198,10 @@ const arrivalPitch=.20,arrivalZoom=6.0;
 let cameraGrid:CameraGrid|null=null,faders:ReturnType<typeof collectFaders>|null=null,lastFade=0;const fadeFocus=new T.Vector3();
 let yaw=0,pitch=arrivalPitch,zoom=arrivalZoom,facadeMoveYaw=0,last=performance.now(),raf=0,paused=false,guideTargetT:number|null=null,reduced=false,elapsed=0,moveAmount=0,frames=0;let positionText='Garden arcade';
 
+// a finger dragging to look (declared up here: the camera reads it, and a lab's set-up moves the camera while this
+// module is still loading; declared further down, the n-gram and utterance labs froze on load with "Cannot access
+// 'dragging' before initialization", found by the full flow test on 26 Nov)
+let dragging:{id:number,x:number,y:number}|null=null;
 const keys=new Set<string>();const held=new Set<string>();let stick:Joystick|null=null,stickSpeed=1;const desired=new T.Vector3(),look=new T.Vector3(),cameraDelta=new T.Vector3(),ray=new T.Raycaster();
 const cameraBoxHit=new T.Vector3(),cameraCandidates:T.Object3D[]=[];
 const cameraMetrics={updates:0,updateMs:0,queries:0,queryMs:0,searches:0,alternatives:0};
@@ -615,8 +619,8 @@ sceneTargetOf=()=>post?(post.ao?.beautyRenderTarget??post.composer.readBuffer):n
 // Compile up front for that target (task J: the load compile ran before the post existed, for the screen, so on tiers with
 // post every program was compiled again for the post's target the first time its thing came into view)
 if(paintedStudy&&post){try{const prev=renderer.getRenderTarget();renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);await Promise.race([job,new Promise(r=>setTimeout(r,4000))])}catch{}}
-const governor=paintedStudy&&!paintedParams.get('capture')?frameGovernor(gfx.targetMs):null;(window as any).__vlBudget=budget;
-const adaptRes=paintedStudy&&paintedParams.get('adaptive')!=='0'&&!paintedParams.get('capture')?adaptiveResolution(renderer,()=>{renderer.setSize(innerWidth,innerHeight);post?.resize()},gfx.targetMs,gfx.minPixelRatio,gfx.maxPixelRatio,()=>{if(post)post.render();else renderer.render(scene,camera)}):null;
+const governor=paintedStudy&&!paintedParams.get('capture')&&paintedParams.get('draw')!=='lazy'?frameGovernor(gfx.targetMs):null;(window as any).__vlBudget=budget;
+const adaptRes=paintedStudy&&paintedParams.get('adaptive')!=='0'&&!paintedParams.get('capture')&&paintedParams.get('draw')!=='lazy'?adaptiveResolution(renderer,()=>{renderer.setSize(innerWidth,innerHeight);post?.resize()},gfx.targetMs,gfx.minPixelRatio,gfx.maxPixelRatio,()=>{if(post)post.render();else renderer.render(scene,camera)}):null;
 let benchFrameHook:{before:()=>void,after:()=>void}|null=null;   // the benchmark's GPU timer (bench=cost)
 // renderer.info counts the whole frame (task J: each post pass reset it, so High read "1 draw, 0 triangles"): reset once
 // here, at the start of the frame's drawing, and every pass (the pool's reflection, the AO's scene passes, the post quads) adds to it
@@ -727,7 +731,7 @@ let hintAt=0,hintLast=0,hintDone:boolean|null=null;const hintFrames:number[]=[];
 function flagButton():HTMLButtonElement|null{const u=flagUrl(navigator.userAgent);if(!u)return null;const b=document.createElement('button');b.type='button';b.className='gpu-copy';b.textContent=GPU_TEXT.copyFlag;
   b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u);b.textContent=GPU_TEXT.copied}catch{b.textContent=u}});return b}
 function gpuHintTick(now:number){
-  if(hintDone===null){hintDone=!paintedStudy||captureMode||!!paintedParams.get('bench');try{hintDone=hintDone||localStorage.getItem('bellweather.gpuhint')==='1'}catch{}}
+  if(hintDone===null){hintDone=!paintedStudy||captureMode||lazyDraw||!!paintedParams.get('bench');try{hintDone=hintDone||localStorage.getItem('bellweather.gpuhint')==='1'}catch{}}
   if(hintDone||title?.active)return;
   if(hintLast&&now-hintLast<3000)hintFrames.push(now-hintLast);hintLast=now;
   if(!hintAt){hintAt=now;return}
@@ -750,14 +754,23 @@ function updateStats(now:number){
   const med=sorted[sorted.length>>1],slow=sorted[Math.floor(sorted.length*.9)];
   statsEl.textContent=`${Math.round(1000/med)} fps · ${med.toFixed(0)} ms (slow ${slow.toFixed(0)}) · ${gfx.tier}${gfx.choice==='auto'?' (auto)':''} · ${Math.round(renderer.getPixelRatio()*100)}% res${gpuLabel()}`;
 }
-function tick(now:number){raf=0;if(paused||document.hidden)return;const dt=hitStop.take(Math.min(.05,Math.max(0,(now-last)/1000)));/* a hit-stop holds the game's clock (kit/hitstop.ts) */last=now;elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zipSpeed=dt>0?moveAmount/dt:0;
+// draw=lazy (tests on a software renderer): the game's clock keeps real time in steps of at most 50 ms, and a frame is
+// drawn only when a test asks for one (__arcade.draw; the harness does it before each screenshot). Drawing every frame
+// took ~0.8 s on the cloud's software renderer, so the game ran at 1/15 of real time and every question a test asked the
+// page waited for a frame (26 Nov: 1.3 s an evaluate, 8.5 s a screenshot); a screenshot tester saw a 0.75 s camera turn
+// caught a third of the way round (run 41)
+function tick(now:number){raf=0;if(paused||document.hidden)return;
+  if(lazyDraw){let rest=Math.min(.5,Math.max(0,(now-last)/1000));last=now;while(rest>1e-4){const d=Math.min(.05,rest);rest-=d;step(hitStop.take(d))}scene.updateMatrixWorld();camera.updateMatrixWorld();/* (a frame drawn would have done it: picks and screen positions read world matrices) */if(drawWanted){drawWanted=false;render()}schedule();return}
+  const dt=hitStop.take(Math.min(.05,Math.max(0,(now-last)/1000)));/* a hit-stop holds the game's clock (kit/hitstop.ts) */last=now;step(dt);render();updateStats(now);gpuHintTick(now);schedule()}
+function step(dt:number){elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zipSpeed=dt>0?moveAmount/dt:0;
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
   zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
-  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;render();updateStats(now);gpuHintTick(now);schedule()}
+  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt}
 
 let greetUntil=-1,waveBackAt=-1;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
+const lazyDraw=new URLSearchParams(location.search).get('draw')==='lazy';let drawWanted=true;
 function schedule(){if(captureMode)return;if(!raf&&!paused&&!document.hidden)raf=requestAnimationFrame(tick)}
 
 function pause(v:boolean){paused=v;keys.clear();held.clear();guideTargetT=null;get('controls').inert=v;get('menu').hidden=!v;get('pause').textContent=v?'▶':'Ⅱ';if(v){menu?.show('game');{const gp=document.getElementById('menu-panel-game'),f=story?.finds;if(gp&&f){let el=gp.querySelector('.menu-finds') as HTMLElement|null;if(!el){el=document.createElement('p');el.className='menu-finds';gp.appendChild(el)}el.textContent=`✦ Stray sparks of Zip's voice found: ${f[0]} of ${f[1]}`}}/* off the beaten path (run 27: "nothing found off the path") */if(raf)cancelAnimationFrame(raf);raf=0;get('resume').focus()}else{last=performance.now();schedule()}}
@@ -770,7 +783,7 @@ get('pause').addEventListener('click',()=>pause(!paused));get('resume').addEvent
 window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&/^Digit[1-5]$/.test(e.code)){const b=['attack','spark','skiff','isle','land'][+e.code.slice(5)-1];const keep=location.hash.slice(1).split('&').filter(p=>p&&!p.startsWith('beat='));location.hash=[...(keep.length?keep:['painted']),'beat='+b].join('&');if(!('__vlSearch' in window))location.search='?'+new URLSearchParams({...Object.fromEntries(new URLSearchParams(location.search)),beat:b});e.preventDefault()}});
 window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();pause(!paused);return}if(paused)return;const focused=document.activeElement as HTMLElement|null;if(focused?.matches('input'))return;if(focused?.matches('button')&&['Space','Enter'].includes(e.code))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);guideTargetT=null}if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.add('Shift');if(e.code==='KeyE'&&!e.repeat&&guide?.actNow())e.preventDefault()});window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.delete('Shift')});window.addEventListener('blur',()=>{keys.clear();held.clear();guideTargetT=null});document.addEventListener('visibilitychange',()=>{keys.clear();held.clear();guideTargetT=null;if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else{last=performance.now();schedule()}});
 
-let dragging:{id:number,x:number,y:number}|null=null;renderer.domElement.addEventListener('pointerdown',e=>{if(paused)return;dragging={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});/* a look drag that starts on a button riding the world (the one-button offer, its brackets) still looks: run 34's courtyard
+renderer.domElement.addEventListener('pointerdown',e=>{if(paused)return;dragging={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});/* a look drag that starts on a button riding the world (the one-button offer, its brackets) still looks: run 34's courtyard
    drags began on "Absorb …" over the words and were cancelled (the button acts only on a tap: guide.ts) */window.addEventListener('pointerdown',e=>{if(paused||e.pointerType==='mouse'||dragging)return;if((e.target as Element|null)?.closest?.('.context-act,.target-brackets'))dragging={id:e.pointerId,x:e.clientX,y:e.clientY}},true);window.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;yaw-=(e.clientX-dragging.x)*.004*lookK;pitch=T.MathUtils.clamp(pitch+(e.clientY-dragging.y)*.0035*lookK*lookY,-.13,.6);dragging.x=e.clientX;dragging.y=e.clientY;get('hint').style.opacity='0'});const stopDrag=(e:PointerEvent)=>{if(dragging&&e.pointerId===dragging.id)dragging=null};/* in the capture phase (blind runs 35-37, "'Turn toward the goal' barely did anything"): the one-button offer stops its
    pointerup from bubbling, so a tap on it left a look drag running until the next touch on the world, and a drag in progress cancels
    the goal arrow's turn: every turn after a tap on "Absorb"/"Call Mira" did nothing (tools/wayprobe T, 0 of 18 centred) */window.addEventListener('pointerup',stopDrag,true);window.addEventListener('pointercancel',stopDrag,true);renderer.domElement.addEventListener('wheel',e=>{if(paused)return;e.preventDefault();zoom=T.MathUtils.clamp(zoom+e.deltaY*.006,3.7,10.5)},{passive:false});for(const b of document.querySelectorAll<HTMLButtonElement>('[data-dir]')){const dir=b.dataset.dir!;b.addEventListener('pointerdown',e=>{if(paused)return;b.setPointerCapture(e.pointerId);held.add(dir);guideTargetT=null});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>held.delete(dir))}
@@ -795,12 +808,14 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(lo
   // for tests: what squeezes the follow camera (how far it sits, and what stands between Zip and where it wants to be)
   camSqueeze(){const pivot=zip.position.clone().add(new T.Vector3(0,1.5,0)),hits:string[]=[];ray.set(pivot,camDir);ray.far=zoom;for(const h of ray.intersectObjects(cameraSolids,true).slice(0,4)){let o:T.Object3D|null=h.object;const path:string[]=[];while(o&&path.length<4){if(o.name)path.push(o.name);o=o.parent}hits.push(`${h.distance.toFixed(2)} ${path.join('<')||h.object.type}`)}const g=cameraGrid?.hit(pivot,camDir,zoom);return {camDist:+camDist.toFixed(2),zoom:+zoom.toFixed(2),hits,grid:g&&g<zoom?+g.toFixed(2):null}}};
 Object.defineProperty(window,'__arcade',{value:{
-  snapshot:()=>({elapsed:+elapsed.toFixed(2),zipFade:+zipFade.toFixed(2),study:facadeStudy?'facade':'arcade',standingY:standingY0+groundLift,contactY:contactY0+groundLift,position:zip.position.toArray(),routeT:nearestRoute(zip.position).t,paused,guided:guideTargetT!==null,guideTargetT,reduced,frames,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,cameraSolids:cameraSolids.length,camera:camera.position.toArray(),cameraMetrics:{...cameraMetrics},camTurn:{...camTurn},camGuard,shot:!!(story?.shot??utterLab?.shot),place:positionText}),
+  snapshot:()=>({elapsed:+elapsed.toFixed(2),view:{yaw:+yaw.toFixed(3),pitch:+pitch.toFixed(3),zoom:+zoom.toFixed(2)},zipFade:+zipFade.toFixed(2),study:facadeStudy?'facade':'arcade',standingY:standingY0+groundLift,contactY:contactY0+groundLift,position:zip.position.toArray(),routeT:nearestRoute(zip.position).t,paused,guided:guideTargetT!==null,guideTargetT,reduced,frames,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,cameraSolids:cameraSolids.length,camera:camera.position.toArray(),cameraMetrics:{...cameraMetrics},camTurn:{...camTurn},camGuard,shot:!!(story?.shot??utterLab?.shot),place:positionText}),
   invalidateCameraGeometry,
   // read-only probe for automated checks: is this spot walkable for Zip?
   walkable:(x:number,z:number)=>walkable(new T.Vector3(x,(standingY0+groundLift),z)),
   // Fast-forward for automated play-testers: run the game's own update in fixed
   // 50 ms steps without drawing, holding the given keys (or walking to a point).
+  // draw a frame now (draw=lazy draws only when asked; the harness asks before each screenshot)
+  draw:()=>{camera.updateMatrixWorld();render();return frames},
   simulate:(seconds:number,input:{keys?:string[],walkTo?:[number,number]}={})=>{
     if(paused)return {paused:true};
     for(const k of input.keys??[])keys.add(k);
@@ -810,7 +825,7 @@ Object.defineProperty(window,'__arcade',{value:{
     for(const k of input.keys??[])keys.delete(k);
     if(input.walkTo){walkTarget=null;walkMark.visible=false}
     tickMood();tickDream(.05,0);   /* (task H: the sky, its moods, the cloud sea and the dream layer follow in captures too) */
-    render();return {position:zip.position.toArray()};
+    if(!lazyDraw)render();else{scene.updateMatrixWorld();camera.updateMatrixWorld()}return {position:zip.position.toArray()};
   },
   // Deterministic capture pose for the fixed judgment views (V1-V4).
   pose:(x:number,z:number,poseYaw:number,posePitch:number,poseZoom:number,faceYaw?:number)=>{

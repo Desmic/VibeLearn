@@ -54,10 +54,14 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   const orientation = `${viewport.width >= viewport.height ? 'landscape' : 'portrait'} ${viewport.width}x${viewport.height}`;
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
   const page = await ctx.newPage(); page.setDefaultTimeout(60000);
+  // The game draws only when asked (draw=lazy, src/main.ts): every screenshot first draws the frame as it stands.
+  // VL_DRAW=always opts out (a frame every tick, as before 26 Nov: the clock ran ~15x slow on this renderer).
+  const LAZY = process.env.VL_DRAW !== 'always';
+  if (LAZY) { const shoot = page.screenshot.bind(page); page.screenshot = async o => { await page.evaluate(() => window.__arcade?.draw?.()).catch(() => {}); return shoot(o); }; }
   page.on('pageerror', e => errors.push({ segment: state.current, msg: e.message, t: Date.now() }));
   page.on('console', m => { const t = m.text(); if (m.type() === 'error') errors.push({ segment: state.current, msg: t, t: Date.now(), at: page.url().split('?')[1]?.slice(-40) }); if (/^\[(kit|learning|prop|budget)\]/.test(t)) logs.push(t); });
 
-  const Q = process.env.VL_QUALITY ? GAME.testEntry.replace(/quality=\w+/, 'quality=' + process.env.VL_QUALITY).replace(/&sea=0|&grass=0/g, '') : GAME.testEntry;   // (look-dev at a tier sees everything)   // VL_QUALITY=medium|high: look at a richer tier
+  const Q = (process.env.VL_QUALITY ? GAME.testEntry.replace(/quality=\w+/, 'quality=' + process.env.VL_QUALITY).replace(/&sea=0|&grass=0/g, '') : GAME.testEntry) + (process.env.VL_DRAW !== 'always' ? '&draw=lazy' : '');   // (look-dev at a tier sees everything)   // VL_QUALITY=medium|high: look at a richer tier
   let cdp = null;
   // In-page path planner (game-agnostic: needs only __arcade.walkable and snapshot). A* on a
   // 0.25 m grid over a box around the player and the target; the goal is the walkable cell nearest the
