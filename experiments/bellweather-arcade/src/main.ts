@@ -45,6 +45,7 @@ import { hitStop } from './kit/hitstop';
 const BENCH_BUILD='current';
 import { createJoystick, type Joystick } from './kit/joystick';
 import { findPath, wayPoint } from './kit/nav';
+import { createWayThread } from './kit/way-thread';
 import './kit/input-mode';
 import { createVoice } from './kit/voice';
 import { FIRST_WORDS_CAST, FIRST_WORDS_SPOKEN, FIRST_WORDS_DIRECTION } from './worlds/first-words-voice';
@@ -538,6 +539,14 @@ const walkV=new T.Vector3(),walkXZ=(x:number,z:number)=>walkable(walkV.set(x,zip
 // out, shows why: it runs from Zip's feet round the corner, then fades.
 const trailDots=Array.from({length:12},()=>{const m=new T.Mesh(new T.RingGeometry(.1,.2,18).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#3fd6b8',transparent:true,opacity:0,depthWrite:false,toneMapped:false}));m.visible=false;m.renderOrder=3;scene.add(m);return m});
 let trailT=-1;
+// The way drawn into the world (kit/way-thread.ts): a thread of drifting letters along the walkable way to the goal, a few
+// metres ahead of Zip. Blind runs 40-41 got lost on foot while flying was easy (the goal hung in the sky). Hidden in
+// cutscenes, cards, the engine view and flight; `thread=0` turns it off.
+const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(scene,{count:{low:10,medium:13,high:16}[gfx.tier],letters:DREAM_LETTERS}):null;
+let wayT=0;(window as any).__vlWay=()=>({on:!!wayThread,visible:wayThread?.visible,beacon:!!guide?.beaconAt,frozen:!!story?.frozen,card:!!guide?.cardOpen,ride:!!ridePos,engine:!!document.querySelector('.engine-mode'),shown:scene.children.filter(o=>o.name==='way-thread'&&o.visible).length});
+function tickWay(dt:number){if(!wayThread)return;const b=guide?.beaconAt,show=!!b&&!story?.frozen&&!title?.active&&!ridePos&&!paused&&!guide?.cardOpen&&!document.querySelector('.engine-mode');
+  wayT-=dt;if(show&&b&&wayT<=0){wayT=.35;const p=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);wayThread.set(p?[[zip.position.x,zip.position.z],...p]:null,zip.position.y)}
+  wayThread.tick(dt,show,elapsed)}
 function showTrail(gx:number,gz:number){if(!facadeStudy)return;const way=findPath(walkXZ,[zip.position.x,zip.position.z],[gx,gz]);if(!way)return;const pts:[number,number][]=[[zip.position.x,zip.position.z],...way];
   // a dot every 0.9 m along the way, up to 11 m
   let k=0,carry=.9;for(let i=1;i<pts.length&&k<trailDots.length;i++){const [ax,az]=pts[i-1],[bx,bz]=pts[i],L=Math.hypot(bx-ax,bz-az);let d=carry;while(d<=L&&k<trailDots.length){const m=trailDots[k++];m.position.set(ax+(bx-ax)*d/L,zip.position.y+.04,az+(bz-az)*d/L);m.userData.k=k;m.visible=true;d+=.9}carry=d-L}
@@ -745,7 +754,7 @@ function tick(now:number){raf=0;if(paused||document.hidden)return;const dt=hitSt
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
   zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
-  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;render();updateStats(now);gpuHintTick(now);schedule()}
+  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;render();updateStats(now);gpuHintTick(now);schedule()}
 
 let greetUntil=-1,waveBackAt=-1;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
@@ -797,7 +806,7 @@ Object.defineProperty(window,'__arcade',{value:{
     for(const k of input.keys??[])keys.add(k);
     if(input.walkTo){walkPath=[];walkTarget=new T.Vector3(input.walkTo[0],.13,input.walkTo[1]);walkStuck=0;walkDetour=0;walkDetourT=0}
     const n=Math.max(1,Math.round(seconds/.05));
-    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);tickTrail(dt);cameraUpdate(dt)}
+    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);tickTrail(dt);tickWay(dt);cameraUpdate(dt)}
     for(const k of input.keys??[])keys.delete(k);
     if(input.walkTo){walkTarget=null;walkMark.visible=false}
     tickMood();tickDream(.05,0);   /* (task H: the sky, its moods, the cloud sea and the dream layer follow in captures too) */

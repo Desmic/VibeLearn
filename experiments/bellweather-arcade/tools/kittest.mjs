@@ -67,6 +67,19 @@ t('gpu: software rendering and unknown names are never hinted', !shouldHint('Swi
   t('card changed: the first visit, the same card, or a move to another built-in chip is not', !cardChanged(null, 'NVIDIA GeForce RTX 3060 Laptop GPU') && !cardChanged('Intel(R) UHD Graphics', 'Intel(R) UHD Graphics') && !cardChanged('NVIDIA GeForce RTX 3060 Laptop GPU', 'Intel(R) UHD Graphics') && !cardChanged('Intel(R) UHD Graphics', 'SwiftShader') && !cardChanged('Intel(R) UHD Graphics', ''));
 }
 
+// kit/way-thread.ts: the way drawn into the world (runs 40-41 got lost on foot)
+{
+  const { placeAlong } = await kit('way-thread.js');
+  const L = [[0, 0], [4, 0], [4, 6]];   // 10 m with a corner
+  const p = placeAlong(L, { start: 1, ahead: 8, gap: .5, count: 14, phase: 0 });
+  t('way thread: letters lie on the path, between start and the nearer of ahead or the end', p.length > 0 && p.every(q => q.d >= 1 && q.d <= 8 && ((Math.abs(q.z) < 1e-6 && q.x >= 0 && q.x <= 4) || (Math.abs(q.x - 4) < 1e-6 && q.z >= 0 && q.z <= 6))), JSON.stringify(p.slice(0, 3)));
+  t('way thread: it turns the corner (some letters past 4 m are on the second leg)', p.some(q => q.d > 4.5 && Math.abs(q.x - 4) < 1e-6 && q.z > .4));
+  const short = placeAlong([[0, 0], [2, 0]], { start: 1, ahead: 8, gap: .5, count: 14, phase: 0 });
+  t('way thread: a near goal ends the thread at the goal, fading out there', short.every(q => q.d <= 2) && short.some(q => q.fade < 1));
+  t('way thread: nothing when the goal is closer than the start', placeAlong([[0, 0], [1, 0]], { start: 1.1, ahead: 8, gap: .5, count: 14, phase: 0 }).length === 0);
+  const a = placeAlong(L, { start: 1, ahead: 8, gap: .5, count: 14, phase: 0 }).map(q => q.d).sort((x, y) => x - y), b = placeAlong(L, { start: 1, ahead: 8, gap: .5, count: 14, phase: .2 }).map(q => q.d).sort((x, y) => x - y);
+  t('way thread: the letters drift forward with the phase (and wrap, so the flow never stops)', b[0] !== a[0] && b.length > 0);
+}
 // kit/tap-guard.ts: one tap, one press (run 40: a late synthesized click undid "Take the note")
 {
   const { tapGuard } = await kit('tap-guard.js');
