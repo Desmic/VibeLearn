@@ -76,12 +76,12 @@
 .sentence-strip span.new{animation:vl-pop .3s ease-out}
 @media(max-width:600px){.sentence-strip{top:62px;gap:4px;padding:6px 8px}.sentence-strip span{min-width:38px;padding:4px 6px;font-size:13px}.toast{font-size:18px}}
 .puzzle-mode #controls,.puzzle-mode .goal-line,.puzzle-mode #place{visibility:hidden}
-.thought{position:absolute;left:0;top:0;max-width:min(250px,66vw);padding:9px 14px;border-radius:20px;background:#ffffffee;color:#2b3d55;font:italic 600 14px/1.35 Trebuchet MS,Arial,sans-serif;box-shadow:0 6px 18px #0b21384d;pointer-events:none;z-index:5;margin-top:-18px;text-align:center;border:2px solid #cfd9e6;animation:vl-think .3s ease-out}
-.thought::before{content:'';position:absolute;left:50%;bottom:-13px;width:11px;height:11px;margin-left:-14px;border-radius:50%;background:#ffffffee;border:2px solid #cfd9e6}
-.thought::after{content:'';position:absolute;left:50%;bottom:-22px;width:6px;height:6px;margin-left:-20px;border-radius:50%;background:#ffffffee;border:2px solid #cfd9e6}
+.thought{position:absolute;left:0;top:0;max-width:min(190px,48vw);padding:6px 11px;border-radius:16px;background:#ffffffee;color:#2b3d55;font:italic 600 12.5px/1.3 Trebuchet MS,Arial,sans-serif;box-shadow:0 6px 18px #0b21384d;pointer-events:none;z-index:5;margin-top:-18px;text-align:center;border:2px solid #cfd9e6;animation:vl-think .3s ease-out}
+.thought::before{content:'';position:absolute;left:calc(50% + var(--tail,0px));bottom:-12px;width:9px;height:9px;margin-left:-10px;border-radius:50%;background:#ffffffee;border:2px solid #cfd9e6}
+.thought::after{content:'';position:absolute;left:calc(50% + var(--tail,0px));bottom:-19px;width:5px;height:5px;margin-left:-14px;border-radius:50%;background:#ffffffee;border:2px solid #cfd9e6}
 .thought[hidden]{display:none}
 @keyframes vl-think{from{opacity:0}}
-.thought.warden{background:#2a1f40ee;color:#e6d8ff;border-color:#8f6ad8;box-shadow:0 0 22px #9d7bff88}
+.thought.warden{background:#2a1f40ee;color:#e6d8ff;border-color:#8f6ad8;box-shadow:0 0 22px #9d7bff88;max-width:min(250px,66vw);padding:9px 14px;border-radius:20px;font-size:14px}
 .thought.warden::before,.thought.warden::after{background:#2a1f40ee;border-color:#8f6ad8}
 .thought.warden::first-line{letter-spacing:.02em}
 .thought.warden::before,.thought.warden::after{display:none}

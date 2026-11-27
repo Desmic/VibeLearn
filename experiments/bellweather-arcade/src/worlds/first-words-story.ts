@@ -47,6 +47,9 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     // their game: she starts a sentence, he finishes it, and whatever his engine adds happens
     sentence: {
       start: { speaker: 'Mira', text: 'Our game! I start, you finish. “Skiff, fly to…”' },
+      // held over her while her game is on offer: the sentence to finish is the one on screen (run 46: "the Finish her
+      // sentence button when her sentence already looked finished": her blinking line was up)
+      open: { speaker: 'Mira', text: 'Skiff, fly to…' },
       moon: { speaker: 'Mira', text: 'The moon? We\'d need a much longer rope.' },
       // after the engine's first "moon": she tosses over the word it was missing
       toss: { speaker: 'Mira', text: 'Not the moon! Here.' },
@@ -144,17 +147,36 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     lantern: 'Lantern hung ✓',
   },
   labels: {
-    catchWord: 'Catch “{word}”', sayAt: 'Say “{word}” at {place}', sayWord: 'Say “{word}”', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish her sentence', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
+    catchWord: 'Catch “{word}”', sayAt: 'Say “{word}” at {place}', sayWord: 'Say “{word}”', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish “Skiff, fly to…”', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
   },
   stars: {
     // (run 42: "I just held forward and got all 7 rings? That was basically on rails. Easy stars." The rings carry the
     // sentence on the lane, so a hands-off flight reads it all (run 35): flying them is reading, not a feat, and is no
     // longer a star. The drones are the skill.)
+    // (task B2: each flight is the fan: the stars are for reading it, the likely line steered through or an odd word
+    // found; the drones only count once they had a fair chance, kit/lane-flight.ts DRONE_FAIR)
     flight: {
       title: 'You flew to the Blossom Isle!',
       rows: [
         'Landed on the Blossom Isle',
+        { got: '{fan}', missed: 'The wind picked the words: steer through one' },
         { got: 'Never spotted by a drone', missed: 'Spotted by drones {spotted}×' },
+      ],
+    },
+    warm: {
+      title: 'You flew a {heat} sky!',
+      rows: [
+        'Back on Chime Isle',
+        { got: '{fan}', missed: 'The wind picked the words: steer through one' },
+        { got: '{narrow}', missed: 'A narrow gate is still out there' },
+      ],
+    },
+    hop: {
+      title: 'You flew to {place}!',
+      rows: [
+        'Landed on {place}',
+        { got: '{fan}', missed: 'The wind picked the words: steer through one' },
+        { got: '{narrow}', missed: 'A narrow gate is still out there' },
       ],
     },
   },

@@ -66,6 +66,13 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const brackets = document.createElement('button'); brackets.className = 'target-brackets'; brackets.hidden = true; brackets.setAttribute('aria-hidden', 'true'); brackets.tabIndex = -1; host.appendChild(brackets);
   let bracketAt: T.Vector3 | null = null;
   const head = (p: T.Vector3 | null, out: T.Vector3, y = 1.95) => p ? out.copy(p).setY(p.y + y) : null;
+  // where Zip's thoughts must not sit: the middle third of the view (what the camera is on), and the goal's marker
+  const avoidGoal = new T.Vector3();
+  const thoughtAvoid = () => {
+    const W = host.clientWidth, H = host.clientHeight, out = [{ x0: W / 3, y0: H / 3, x1: W * 2 / 3, y1: H * 2 / 3 }];
+    if (beacon.visible) { const p = overlay.project(avoidGoal.copy(beacon.position).setY(beacon.position.y + .6)); if (p && p.x > 0 && p.x < W && p.y > 0 && p.y < H) out.push({ x0: p.x - 34, y0: p.y - 40, x1: p.x + 34, y1: p.y + 40 }); }
+    return out;
+  };
   const zipHead = new T.Vector3(), zipFeet = new T.Vector3(), toastAt = new T.Vector3(), actAt = new T.Vector3();
   let goalT = 0;
   // voiced lines (kit/voice.ts): a speaker's line plays from where they stand (panned, quieter far away)
@@ -173,6 +180,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       return 0;
     },
     get barking() { return barks.some(b => b.t > 0); },
+    /** what a speaker is saying in passing now ('' when nothing) */
+    barkOf(who: string) { const b = barks.find(x => x.who === who && x.t > 0 && !x.el.hidden); return b ? b.el.textContent ?? '' : ''; },
     /** end passing lines at once (one speaker's, or everyone's): bubble and voice */
     quiet(who?: string) { for (const b of barks) if (b.t > 0 && (!who || b.who === who)) { if (b.who) voice?.stopSpeaker(b.who); b.t = 0; b.el.hidden = true; b.who = ''; } },
     /** what a speaker's face does now: how much the mouth moves (the voice's loudness, or a flap
@@ -426,14 +435,22 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
           const note = document.querySelector<HTMLElement>('.engine-prompt:not([hidden])');
           if (note) { const gap = note.getBoundingClientRect().bottom + 14 - thought.getBoundingClientRect().top; if (gap > 0) { y += gap; thought.style.transform = `translate(${host.clientWidth / 2}px, ${y}px) translate(-50%, -100%)`; } }
         }
-        // with his engine open, over his head sat on the ring's words (Task D frames, phone): his thoughts sit just above the tray
+        // with his engine open, over his head sat on the ring's words (Task D frames, phone): his thoughts sit just above the
+        // tray, to the right of the ring where there is room (run 46: "thought bubbles sat over the middle of the screen")
         else if (inEngine && document.querySelector('.engine-tray:not([hidden])')) {
           overlay.unpin('thought');
-          const tr = document.querySelector<HTMLElement>('.engine-tray')!.getBoundingClientRect(), hr = host.getBoundingClientRect();
-          thought.style.transform = `translate(${host.clientWidth / 2}px, ${tr.top - hr.top - 12}px) translate(-50%, -100%)`;
+          const tr = document.querySelector<HTMLElement>('.engine-tray')!.getBoundingClientRect(), hr = host.getBoundingClientRect(), W = host.clientWidth, H = host.clientHeight, bw = thought.offsetWidth, bh = thought.offsetHeight;
+          // (a phone held upright has no room beside the ring: then above the tray if that clears the middle third, else
+          // at the top, under the engine's own notice)
+          const side = W - bw / 2 - 12 >= W * 2 / 3 + bw / 2 + 6, overTray = tr.top - hr.top - 12;
+          const note = document.querySelector<HTMLElement>('.engine-prompt:not([hidden])'), top = (note ? note.getBoundingClientRect().bottom - hr.top : 110) + 14 + bh;
+          const x = side ? W * 5 / 6 : W / 2, y = side || overTray - bh >= H * 2 / 3 ? overTray : top;
+          thought.style.setProperty('--tail', '0px');
+          thought.style.transform = `translate(${Math.min(x, W - bw / 2 - 12)}px, ${y}px) translate(-50%, -100%)`;
         }
-        // (a reaction shown beside the offer rides higher, clear of the button and the words at his side)
-        else overlay.pin('thought', thought, () => thinker ? head(thinker(), zipHead, 1.9) : null, { rank: 8, edge: true, keep: true, lift: thoughtReact && !act.hidden ? REACT_LIFT : 18 });
+        // beside his head, out of the middle of the view and off the goal (run 46: "The robot thought bubbles sat over the
+        // middle of the screen a lot"); a reaction shown beside the offer rides higher, clear of the button
+        else overlay.pin('thought', thought, () => thinker ? head(thinker(), zipHead, 1.9) : null, { rank: 8, edge: true, keep: true, lift: thoughtReact && !act.hidden ? REACT_LIFT : 18, avoid: thoughtAvoid });
       }
       for (const [id, l] of labels) if (!overlay.has('label-' + id)) overlay.pin('label-' + id, l.el, () => l.at, { rank: 3 });
       overlay.tick(dt);

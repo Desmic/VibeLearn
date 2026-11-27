@@ -18,7 +18,10 @@ import * as T from 'three';
 //     edge, its tail turned toward where the thing is (class `at-edge`);
 //   - kept-clear things: a directed shot names what must be seen (whoever is being
 //     taken, the ship climbing away), and pins step above or below its box on
-//     screen as they do round a higher-ranked pin (all but its own speech).
+//     screen as they do round a higher-ranked pin (all but its own speech);
+//   - kept-out boxes (`avoid`): a pin that must never sit on part of the screen (a
+//     thought kept out of the middle of the view, off the goal) goes beside its
+//     thing instead, on the side nearer it, else above or below.
 // Game-agnostic: any world can use it; nothing here knows about the story.
 
 export interface PinOpts {
@@ -32,7 +35,12 @@ export interface PinOpts {
   keep?: boolean;
   /** 'bottom' (default): the pin's bottom-centre sits on the point; 'center': its centre does */
   align?: 'bottom' | 'center';
+  /** screen boxes (CSS px) this pin must stay out of: it goes beside its point (the nearer side first), else above or
+   *  below the box, wherever it is clear of them and of higher-ranked pins (blind run 46: "The robot thought bubbles sat
+   *  over the middle of the screen a lot") */
+  avoid?: () => Rect[];
 }
+export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
 /** a kept-clear thing bigger than this share of the screen is not stepped round (there would be no room left) */
 const CLEAR_MAX = .3;
@@ -114,7 +122,7 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
         const off = behind || x < 0 || x > s.w || y < 0 || y > s.h;
         if (off && !p.o.edge) { setVis(p, 'hidden'); p.placed = false; return; }
         // the pin's bottom edge (or centre) at the point, then kept inside the safe region
-        const px = T.MathUtils.clamp(x, s.l + bw / 2, s.r - bw / 2);
+        let px = T.MathUtils.clamp(x, s.l + bw / 2, s.r - bw / 2);
         let py = center ? y + bh / 2 : y - lift;
         py = T.MathUtils.clamp(py, s.t + bh, s.b);
         // declutter: step above anything higher-ranked that it overlaps; when there is no room
@@ -130,6 +138,23 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
         if (down && py > s.b) { if (!p.o.keep) { setVis(p, 'hidden'); p.placed = false; return; } py = s.b; }
         if (py - bh < s.t - 2 && !p.o.keep) { setVis(p, 'hidden'); p.placed = false; return; }
         py = Math.max(py, s.t + bh);
+        // kept-out boxes: beside its point (the side nearer it first), else above or below the box
+        const avoid = p.o.avoid?.() ?? []; let beside = false;
+        if (avoid.length) {
+          const box = (cx: number, cy: number) => ({ x0: cx - bw / 2, y0: cy - bh, x1: cx + bw / 2, y1: cy });
+          const hits = (cx: number, cy: number) => { const b = box(cx, cy), o = (r: Rect) => b.x1 > r.x0 && b.x0 < r.x1 && b.y1 > r.y0 && b.y0 < r.y1;
+            return avoid.some(o) || taken.some(o) || kept.some(r => !r.own?.(p.id ?? '') && o(r)); };
+          if (hits(px, py)) {
+            const fit = (cx: number, cy: number) => [T.MathUtils.clamp(cx, s.l + bw / 2, s.r - bw / 2), T.MathUtils.clamp(cy, s.t + bh, s.b)] as const;
+            const r = avoid.find(r => { const b = box(px, py); return b.x1 > r.x0 && b.x0 < r.x1 && b.y1 > r.y0 && b.y0 < r.y1; }) ?? avoid[0];
+            const ax = off ? px : x, mid = y - lift * .5 + bh * .35, right = ax >= (r.x0 + r.x1) / 2;
+            const near = right ? r.x1 + 6 + bw / 2 : r.x0 - 6 - bw / 2, far = right ? r.x0 - 6 - bw / 2 : r.x1 + 6 + bw / 2, top = s.t + bh;
+            // (in order: beside at his head, above the box, the far side, then up at the top, then below)
+            const cands = ([[near, mid], [near, py], [ax, r.y0 - 6], [far, mid], [far, py], [near, top], [far, top], [ax, top], [ax, r.y1 + 6 + bh], [near, r.y1 + 6 + bh]] as const).map(([cx, cy]) => fit(cx, cy));
+            const ok = cands.find(([cx, cy]) => !hits(cx, cy));
+            if (ok) { px = ok[0]; py = ok[1]; beside = true; }
+          }
+        }
         // sticky: glide toward the new place; snap on first show and on camera cuts
         if (!p.placed || cut || Math.hypot(px - p.x, py - p.y) > s.w * .4) { p.x = px; p.y = py; p.placed = true; }
         else { p.x += (px - p.x) * k; p.y += (py - p.y) * k; }
@@ -139,7 +164,7 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
         if (p.tr !== tr) { p.tr = tr; el.style.transform = tr; }
         // the tail points at the thing: along the bottom edge when it is in view,
         // turned toward it (an edge cue) when it is off screen
-        const edge = !!p.o.edge && (off || Math.abs(px - x) > bw / 2 - 12 || y - lift > s.b + 30);
+        const edge = !!p.o.edge && (off || (!beside && Math.abs(px - x) > bw / 2 - 12) || y - lift > s.b + 30);
         if (p.edge !== edge) { p.edge = edge; el.classList.toggle('at-edge', edge); }
         const tail = `${T.MathUtils.clamp(x - p.x, -bw / 2 + 16, bw / 2 - 16).toFixed(0)}px`;
         if (p.tail !== tail) { p.tail = tail; el.style.setProperty('--tail', tail); }

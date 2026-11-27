@@ -373,6 +373,26 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   t('sayings: a call that reads a line placed only later is caught (and a line read twice is placed once)', ok.issues.some(x => x.includes('Barrels') && x.includes('step 1')) && !ok.issues.some(x => x.includes('placed twice')), JSON.stringify(ok.issues));
   S.places[1].step = 0; t('sayings: placed in time, the proof passes', !sayingsProof(L, S).issues.length, JSON.stringify(sayingsProof(L, S).issues));
   S.lines.pop(); t('sayings: a line the engine read that is written nowhere is caught', sayingsProof(L, S).issues.some(x => x.includes('written nowhere'))); }
+// kit/fan-gates.ts (task B2): the engine's guesses as gates, sized by chance, reshaped by warmth; the paths proof
+{ const { fanEngine, fanStep, layFork, warm, fanPaths, fanVerdict } = await kit('fan-gates.js');
+  const S = { prompt: ['Cart'], corpus: [['Cart rolls down the hill.', 3], 'Cart naps.', 'Rain rolls in.'], n: 2, end: '.', endLabel: '·', gates: 3, forks: 4, detours: { naps: { isle: 'Nap', quip: 'z' }, in: { isle: 'In', quip: 'i' } } };
+  const e = fanEngine(S), f = e.fan(['cart']);
+  t('fan gates: the fan after the prompt, likeliest first, chances summing to 1', f.map(g => g.word).join() === 'rolls,naps' && Math.abs(f[0].p - .75) < 1e-9 && Math.abs(f.reduce((a, g) => a + g.p, 0) - 1) < 1e-9, JSON.stringify(f));
+  const st = fanStep(e, S, ['cart', 'rolls']);
+  t('fan gates: a fork of one guess is not a fork (said by the wind), and the next fork follows it', st.sure.length === 0 && st.fan.map(g => g.word).join() === 'down,in', JSON.stringify(st));
+  t('fan gates: after "down" the engine is sure of "the hill" and the end', fanStep(e, S, ['cart', 'rolls', 'down']).sure.join(' ') === 'the hill .', JSON.stringify(fanStep(e, S, ['cart', 'rolls', 'down'])));
+  const spots = layFork(f, 0), r = w => spots.find(g => g.word === w).r;
+  t('fan gates: a likelier gate is wider, and the gates fit the lane without touching', r('rolls') > r('naps') && spots.every(g => Math.abs(g.side) + g.r <= 8) && Math.abs(spots[0].side - spots[1].side) > spots[0].r + spots[1].r, JSON.stringify(spots));
+  const hot = warm([.75, .25], 3.5), cold = warm([.75, .25], .2);
+  t('fan gates: warmth flattens (hot) or sharpens (cold) the chances; 1 leaves them', hot[1] > .25 && hot[1] < .5 && cold[1] < .01 && Math.abs(warm([.75, .25], 1)[1] - .25) < 1e-9, JSON.stringify({ hot, cold }));
+  t('fan gates: hot widens the odd gate', layFork(e.fan(['cart'], 3.5), 0).find(g => g.word === 'naps').r > r('naps'));
+  const P = fanPaths(S);
+  t('fan gates: the paths proof finds every sentence, ended, the likely line first', !P.issues.length && P.paths.length === 3 && P.likely.words.join(' ') === 'cart rolls down the hill .', JSON.stringify({ i: P.issues, p: P.paths.map(x => x.words.join(' ')) }));
+  t('fan gates: an odd word without a detour is caught', fanPaths({ ...S, detours: { naps: S.detours.naps } }).issues.some(x => x.includes('"in"')));
+  t('fan gates: a sentence still open after the last fork is caught', fanPaths({ ...S, forks: 1 }).issues.some(x => x.includes('still open')));
+  const V = fanVerdict([{ word: 'rolls', rank: 0, p: .75, gates: 2, yours: true }, { word: 'in', rank: 1, p: .1, gates: 2, yours: true }]);
+  t('fan gates: the verdict finds the odd word and the narrow gate', V.read && !V.likelyLine && V.odd?.word === 'in' && V.narrow?.word === 'in');
+  t('fan gates: the likely line counts only when steered, not when the wind carried it', fanVerdict([{ word: 'rolls', rank: 0, p: .75, gates: 2, yours: true }]).likelyLine && !fanVerdict([{ word: 'rolls', rank: 0, p: .75, gates: 2, yours: false }]).read); }
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);

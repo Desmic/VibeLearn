@@ -385,7 +385,7 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
   // Puzzle shot: a fixed, readable view of the speech rail while it is in use.
   const shot=(story?.shot??utterLab?.shot);SIGHT_SHOT.value=shot||guide?.cardOpen?1:0;
   if(!shot&&wasShot){wasShot=false;resumeClear()}
-  if(shot){wasShot=true;shoulder.k=0;camSlide=slideWant=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4;if(sc!==undefined&&sc!==lastCut){camera.position.copy(shot.pos);look.copy(shot.look)}lastCut=sc;camera.position.lerp(shot.pos,Math.min(1,dt*r));look.lerp(shot.look,Math.min(1,dt*Math.max(r,3)));const k=reduced?0:((shot as {shake?:number}).shake??0);if(k>.01)camera.position.add(shakeV.set((Math.random()-.5)*k*.5,(Math.random()-.5)*k*.35,(Math.random()-.5)*k*.5));camera.lookAt(look);return;}
+  if(shot){wasShot=true;shoulder.k=0;camSlide=slideWant=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4;if(sc!==undefined&&sc!==lastCut){camera.position.copy(shot.pos);look.copy(shot.look)}lastCut=sc;camera.position.lerp(shot.pos,Math.min(1,dt*r));look.lerp(shot.look,Math.min(1,dt*Math.max(r,3)));const k=reduced?0:((shot as {shake?:number}).shake??0);if(k>.01)camera.position.add(shakeV.set((Math.random()-.5)*k*.5,(Math.random()-.5)*k*.35,(Math.random()-.5)*k*.5));camera.lookAt(look);/* a shot may lean (the flight leans into a slide) */const rl=reduced?0:((shot as {roll?:number}).roll??0);if(rl)camera.rotateZ(rl);return;}
   if(cameraQueryBounds.length!==cameraSolids.length)invalidateCameraGeometry();
   if(facadeStudy){
     const pivot=zip.position.clone().add(new T.Vector3(0,1.5,0));
@@ -648,7 +648,7 @@ const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(s
 // what the skiff's engine read, written on the town where Zip walks (task C, kit/sayings.ts); read close up as a label
 const sayings=storyOn&&facadeStudy&&paintedParams.get('sayings')!=='0'?buildSayings(scene,ECHO_SAYINGS):null;(window as any).__vlSayings=sayings;
 function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!townHidden&&!document.querySelector('.engine-mode,.puzzle-mode')?sayings.near(zip.position):null;guide.label('saying',n?.text??null,n?.at)}
-let wayT=0;(window as any).__vlWay=()=>({on:!!wayThread,visible:wayThread?.visible,beacon:!!guide?.beaconAt,frozen:!!story?.frozen,card:!!guide?.cardOpen,ride:!!ridePos,engine:!!document.querySelector('.engine-mode'),shown:wayThread?.shown??0});
+let wayT=0;(window as any).__vlWay=()=>({on:!!wayThread,visible:wayThread?.visible,beacon:!!guide?.beaconAt,frozen:!!story?.frozen,card:!!guide?.cardOpen,ride:!!ridePos,engine:!!document.querySelector('.engine-mode'),shown:wayThread?.shown??0,word:wayWord(guide?.goalText??'')});
 function tickWay(dt:number){if(!wayThread)return;const b=guide?.beaconAt,show=!!b&&!story?.frozen&&!title?.active&&!ridePos&&!paused&&!guide?.cardOpen&&!document.querySelector('.engine-mode');
   wayT-=dt;if(show&&b&&wayT<=0){wayT=.35;const p=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);wayThread.set(p?[[zip.position.x,zip.position.z],...p]:null,zip.position.y,wayWord(guide?.goalText??''))}
   wayThread.tick(dt,show,elapsed)}

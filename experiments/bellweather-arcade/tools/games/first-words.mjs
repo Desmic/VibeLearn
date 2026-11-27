@@ -68,6 +68,26 @@ export const helpers = h => {
       const isle = await page.evaluate(() => window.__vlEngine.last);
       return { moon, isle };
     },
+    /** fly a fan flight (task B2: every next word is a fork of wind gates) as a player does, steering with A and D:
+     *  for the likeliest gate, or at the forks listed in `odd` (fork numbers from 0) for the dimmest, or at the fork
+     *  `heat` for the warmth gate with that label. Records each fork's gates as first seen; returns them and the
+     *  flight's state once it has landed */
+    flyFan: async ({ odd = [], heat = null, max = 150, at = null } = {}) => {
+      const forks = [], sim = (s, k) => page.evaluate(([s, k]) => window.__arcade.simulate(s, { keys: k }), [s, k]);
+      // (the game's clock held: only these steps move it, each with its keys; in real time between them the craft drifted
+      // hands off and a pick could go to the gate it happened to be lined up with)
+      await page.evaluate(() => window.__arcade.hold(true));
+      for (let t = 0; t < max && await page.evaluate(() => !!window.__vlFlight?.active); t += .25) {
+        const s = await page.evaluate(() => window.__vlFlight.state), gates = s.gates ?? [];
+        if (gates.length && !forks.some(f => f.k === s.next)) { forks.push({ k: s.next, gates, said: s.said, heat: s.heat }); await at?.(forks[forks.length - 1]); }
+        let want = s.ringSide ?? 0;
+        if (gates.length > 1 && odd.includes(s.next)) want = gates.reduce((a, b) => (b.p < a.p ? b : a)).side;
+        if (heat && gates.some(g => g.label === heat)) want = gates.find(g => g.label === heat).side;
+        const d = want - (s.side ?? 0); await sim(.25, Math.abs(d) < .45 ? [] : d > 0 ? ['KeyD'] : ['KeyA']);
+      }
+      await page.evaluate(() => window.__arcade.hold(false));
+      return { forks, state: await page.evaluate(() => window.__vlFlight?.state ?? null), landed: !(await page.evaluate(() => !!window.__vlFlight?.active)) };
+    },
     /** the speedrun's story between stations: start to the end of Stop 2, the fastest correct way */
     speedrunRoute: async ({ follow, answer, until, sim, note, beacon, visible, playStation, skipCutscene, beat, goal, check, shot }) => {
       await h.press(page.locator('.title-menu .primary')); await page.waitForTimeout(800);
@@ -101,13 +121,14 @@ export const helpers = h => {
       await playStation('relay-contact');
       await answer([/coming/]); await until(() => visible('.star-row'), 10); await note(); await h.stars();
       // Stop 2: board, fly over, free Tavi with the right call first time
-      await follow(/Board/); await answer([/Onward/]); await until(async () => /Loom Isle/.test(await page.locator('#place').textContent()), 120); await note();
+      // (the hop is a fan flight, task B2: hands off the tailwind flies the likely line; its stars show on landing)
+      await follow(/Board/); await answer([/Onward/]); await until(async () => /Loom Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
       await playStation('loom-fit');
       await until(() => visible('.star-row'), 20); await note(); await h.stars();
       await answer([/What is it/, /Thanks/]); await until(async () => /Chime Isle/.test(await goal() ?? ''), 40); await note();
       check('reached the end of Stop 2, the way on to Chime Isle shown', /Chime Isle/.test(await goal() ?? ''), await goal(), 'fail', 'flow');
       // Stop 3: board again, fly over, the chime tower: cold to be sure, warm to surprise
-      await follow(/Board/); await answer([/Onward/]); await until(async () => /Chime Isle/.test(await page.locator('#place').textContent()), 120); await note();
+      await follow(/Board/); await answer([/Onward/]); await until(async () => /Chime Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
       await playStation('chime-warmth');
       await until(() => visible('.star-row'), 20); await note(); await h.stars();
       await answer([/What is it/, /Thanks/]); await until(async () => /lantern is glowing/.test(await goal() ?? ''), 30); await note();

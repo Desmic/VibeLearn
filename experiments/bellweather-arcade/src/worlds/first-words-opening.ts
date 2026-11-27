@@ -4,6 +4,8 @@ import type { StationSpec } from '../kit/station';
 import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, type LadderSpec } from '../kit/ladder';
 import type { EchoContent, WordSource } from './first-words-echo';
 import type { RevealSpec } from '../kit/reveal';
+import type { PayoffSpec } from '../kit/payoff';
+import type { SayMarkerSpec } from '../kit/say-marker';
 
 // The first five minutes (design 13 Nov, FEEL-AND-OPENING-DESIGN section 2; reordered 27 Nov, R-story A-D: the rule,
 // the bond and the threat before the chores), as data. The code that plays it is story.ts (beats), echo.ts (words on
@@ -48,12 +50,27 @@ export const FIRST_MAKE = { who: 'baker', word: 'bread', makes: 'loaf', line: 's
  *  real, each with its own moment (kit/made-things.ts). at: where the thing stands [x, y, z]; anchor: where it is tied
  *  and said at (a kite's string to the rail); stand: where Zip stands to say it [x, z] (walkable; default under `at`);
  *  r: how near that he says it from; spot: what waits there before (SPOTS); 'hook': the skiff's own hook (the lantern
- *  is the skiff's: story.ts plays its film) */
-export interface SaySpot { word: string; place: string; at: [number, number, number] | 'hook'; anchor?: [number, number, number]; stand?: [number, number]; r: number; makes: string; spot?: string }
+ *  is the skiff's: story.ts plays its film).
+ *  fly: seconds the word is in the air (run 46 looked 0.35 s after the tap and saw a bare bed: a say lands at once);
+ *  payoff: what bursts there as it lands (kit/payoff.ts); marker: how the place shows itself once the word is in hand
+ *  (kit/say-marker.ts; run 46: "nothing showed me where that was") */
+export interface SaySpot { word: string; place: string; at: [number, number, number] | 'hook'; anchor?: [number, number, number]; stand?: [number, number]; r: number; makes: string; spot?: string;
+  fly: number; payoff: PayoffSpec; marker: SayMarkerSpec }
 export const SAY_SPOTS: SaySpot[] = [
-  { word: 'bloom', place: 'the bare bed', at: [-.35, .13, 1.2], r: 2.0, makes: 'bloom', spot: 'bed' },   // (off the line past the baker: at .55, 1.45 she stood between the bed and the lens)
-  { word: 'kite', place: 'the outlook wind', at: [4.5, 3.4, -15.3], anchor: [3.75, 1.25, -12.35], stand: [3.9, -10.6], r: 2.2, makes: 'kite' },
-  { word: 'lantern', place: 'the skiff\'s hook', at: 'hook', r: 2.8, makes: 'lantern' },
+  { word: 'bloom', place: 'the bare bed', at: [-.35, .13, 1.2], r: 2.0, makes: 'bloom', spot: 'bed', fly: .18,   // (off the line past the baker: at .55, 1.45 she stood between the bed and the lens)
+    // the bed pops open: petals thrown up out of it and a sparkle over it
+    payoff: { y: .45, flash: { color: '#fff2c4', size: 1.8, secs: .7 }, petals: { colors: ['#ff8fb1', '#ffd36b', '#b98cff', '#ffffff', '#ff9e6b'], count: 36, speed: 1.6, up: 2.6, secs: 1.8 }, ring: { color: '#ffd36b', radius: 1.4, secs: .7 } },
+    marker: { ring: { color: '#ffd36b', radius: 1.05 } } },
+  { word: 'kite', place: 'the outlook wind', at: [4.5, 3.4, -15.3], anchor: [3.75, 1.25, -12.35], stand: [3.9, -10.6], r: 2.2, makes: 'kite', fly: .18,
+    // the kite leaps off the rail: a gust shoots up with it
+    payoff: { y: .2, flash: { color: '#fff6dc', size: 1.4, secs: .5 }, streaks: { color: '#e9fbff', count: 12, length: .9, speed: 5.5, secs: .9 } },
+    // ribbons of wind stream off the rail and across the outlook, up over the skiff (across the view from the bell garden:
+    // streaming straight out to sea they were end-on from there, short strokes)
+    marker: { ring: { color: '#bff3ff', radius: 1.0 }, wind: { color: '#3fd0e6', count: 5, to: [-3.5, 6.5, -14.5], rise: .8, width: .7 } } },
+  { word: 'lantern', place: 'the skiff\'s hook', at: 'hook', r: 2.8, makes: 'lantern', fly: .2,
+    // the lantern flares on its hook
+    payoff: { y: 0, flash: { color: '#ffd36b', size: 1.7, secs: 1.0 }, ring: { color: '#ffd36b', radius: 1.6, secs: .8 } },
+    marker: { glint: { color: '#ffe9a8', size: .9, every: 1.6 } } },
 ];
 export const SAY_WORDS = SAY_SPOTS.map(s => s.word);
 
@@ -68,7 +85,9 @@ const rise = (id: string, word: string, at: [number, number], delay: number, nee
 export const MORNING_WORDS = [
   // in sight from the start, a few steps from the bare bed (run 37: "words just hanging in the air. I didn't really know
   // what I was supposed to do": now the baker has just shown what a word does)
-  rise('bloom', 'bloom', [-1.6, 2.6], 1.6, true),
+  // (beside him, to his left, where the camera behind him sees it: at -1.6, 2.6 it hung straight ahead of him, behind his
+  // head from the lens; the supervisor saw it half hidden on the RTX)
+  rise('bloom', 'bloom', [-2.9, 3.4], 1.6, true),
   // up out of the flowers he just made, and away on the wind to the outlook: follow it there
   rise('kite', 'kite', [-.35, 1.2], .5, true, 22, 1),
   // at the outlook, by the skiff (a short way on the wind to Mira's net: he is right there)

@@ -8,6 +8,8 @@
 import { harness, arg } from './tools/harness.mjs';
 const h = await harness({ title: 'O measure', outDefault: '/tmp/claude-0/O/measure', tool: 'Omeasure', lane: 'flow' });
 const { page } = h;
+// (--until S --every S: the sheet's span and spacing, game seconds; defaults 300 and 10. The measures are the same)
+const UNTIL = +arg('until', '300'), EVERY = +arg('every', '10');
 const STILL = process.argv.includes('--still'), IDLE = process.argv.includes('--idle') || STILL, SHEET = process.argv.includes('--sheet'), OUT = arg('out', '/tmp/claude-0/O/measure');
 // the title's leave runs on the page's own timers (real time), and the title is not shown in capture mode: time it live
 await h.fresh('');
@@ -66,7 +68,7 @@ const seen = new Set(); const once = async (k, what, extra) => { if (seen.has(k)
 let waitB = 0, madeSeen = 0, splashShot = false, faceShot = false;
 let casts = 0, lastAct = '', lastActT = -9, nextShot = 0, shotN = 0, firstMade = null, tapsAtMade = null, lanternAt = null, goalBack = null, shieldSecs = null, shieldSeen = false;
 const shots = [];
-const sheet = async () => { if (!SHEET) return; const t = await T(); while (t >= nextShot && nextShot <= 300) { const f = await h.shot(`t${String(Math.round(nextShot)).padStart(3, '0')}`); shots.push(f); nextShot += 10; } };
+const sheet = async () => { if (!SHEET) return; const t = await T(); while (t >= nextShot && nextShot <= UNTIL) { const f = await h.shot(`t${String(Math.round(nextShot)).padStart(3, '0')}`); shots.push(f); nextShot += EVERY; } };
 for (let step = 0; step < 6000; step++) {
   await sheet();
   const s = await state(), t = await T();
@@ -93,7 +95,7 @@ for (let step = 0; step < 6000; step++) {
     await sim(.25); continue;
   }
   if (s.beat === 'spark') await once('spark', 'SPARK CHASE starts');
-  if (t > 300) { await mark('five minutes'); break; }
+  if (t > 300 || (SHEET && t > UNTIL + 1)) { await mark(t > 300 ? 'five minutes' : 'sheet span done'); break; }
   if (s.beat === 'skiff') { await once('skiff', 'skiff beat (voice back)'); if (!SHEET) break; await sim(1); continue; }
   if (s.cardBtn.length) { await sim(1.2); await page.locator('.story-card button').first().click({ timeout: 5000 }).catch(() => {}); taps++; await mark('card', `"${s.cardBtn[0]}"`); await sim(.3); continue; }
   if (s.tray && !(await page.evaluate(() => window.__vlEngine?.busy))) {   // Mira's game: her sentence as she left it first, then with "Blossom"
@@ -110,9 +112,13 @@ for (let step = 0; step < 6000; step++) {
     await h.press(page.locator('.context-act'), { timeout: 5000 }).catch(() => {}); taps++;
     await mark('act', `"${s.act}"`); await sim(.5); continue;
   }
-  if (s.beacon && !s.frozen) { await h.walkTo(s.beacon, { near: 1.6, maxSecs: 3, until: async () => !!(await state()).act }); continue; }
+  // (a button still up that was just pressed: let time run, else walkTo returns at once and the clock never moves)
+  if (s.beacon && !s.frozen) { if (s.act) await sim(.25); else { const until = async () => !!(await state()).act, r = await h.walkTo(s.beacon, { near: 1.6, maxSecs: 3, until });
+    // (a word on the wind can hang where no ground is within 1.6 m: walk to within its reach instead, and let time run)
+    if (!r?.ok || !r.secs) { const r2 = await h.walkTo(s.beacon, { near: 3.2, maxSecs: 3, until }); if (!r2?.ok || !r2.secs) await sim(.25); } } continue; }
   await sim(.25);
 }
+if (!ev.some(e => /five minutes|sheet span|skiff beat/.test(e.what))) console.log('LOOP RAN OUT', JSON.stringify({ t: await T(), s: await state(), paused: await page.evaluate(() => window.__arcade.snapshot().paused ?? null), cards: await page.evaluate(() => [...document.querySelectorAll('.story-card, .sign-card, [class*=card]')].filter(e => !e.hidden && e.offsetParent).map(e => e.className + ': ' + e.textContent.slice(0, 60))) }));
 if (SHEET && shots.length) { const { execFileSync } = await import('node:child_process'); execFileSync('python3', ['sheet.py', `${OUT}/sheet.png`, ...shots]); console.log('sheet', `${OUT}/sheet.png`); }
 const out = { label: arg('label', ''), title: TITLE, firstMade, tapsBeforeFirstMade: tapsAtMade, secsFromWakeToFirstMade: firstMade === null ? null : +(firstMade - TITLE).toFixed(1),
   lanternAt, noGoalAfterLantern: lanternAt !== null && goalBack !== null ? +(goalBack - lanternAt).toFixed(1) : null, shieldOnScreen: shieldSecs,

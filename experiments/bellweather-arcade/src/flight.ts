@@ -14,6 +14,7 @@ interface Opts {
   guide: Guide; input: () => { x: number; y: number };
   ride: (p: T.Vector3 | null, yaw: number) => void;
   onRing?: (n: number) => void; onMiss?: (n: number) => void; onLand?: () => void; onSpotted?: (n: number) => void;
+  onGate?: (word: string, rank: number, p: number) => void; onDetour?: (word: string, d: { isle: string; quip: string }) => void;
 }
 
 export function buildFlight(scene: T.Scene, o: Opts) {
@@ -21,7 +22,7 @@ export function buildFlight(scene: T.Scene, o: Opts) {
   return buildLaneFlight(scene, {
     host: { setBeacon: (p, a) => g.setBeacon(p, a), setGoal: t => g.setGoal(t), toast: (t, ms) => g.toast(t, ms), setPointOverride: fn => g.setPointOverride(fn) },
     text: FLIGHT_TEXT, lane: BLOSSOM_LANE, drones: BLOSSOM_DRONES,
-    sound: { whoosh: () => sfx.whoosh(), word: i => sfx.bell(Math.min(6, i), .7), ring: streak => { sfx.catch(); sfx.bell(Math.min(6, streak - 1), .9); }, allRings: () => sfx.chime(), arrive: () => sfx.chime(), spotted: () => sfx.zap() },
-    input: o.input, ride: o.ride, onRing: o.onRing, onMiss: o.onMiss, onLand: o.onLand, onSpotted: o.onSpotted,
+    sound: { gate: rank => { if (rank) sfx.boing(); }, whoosh: () => sfx.whoosh(), word: i => sfx.bell(Math.min(6, i), .7), ring: streak => { sfx.catch(); sfx.bell(Math.min(6, streak - 1), .9); }, allRings: () => sfx.chime(), arrive: () => sfx.chime(), spotted: () => sfx.zap() },
+    input: o.input, ride: o.ride, onRing: o.onRing, onMiss: o.onMiss, onLand: o.onLand, onSpotted: o.onSpotted, onGate: o.onGate, onDetour: o.onDetour,
   });
 }

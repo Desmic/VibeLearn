@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { HOLO, glyph, holoMaterial, sparks } from './holo';
+import { buildPayoffs, type PayoffSpec } from './payoff';
 
 // What a spoken word makes (the world's rule: words said aloud become real). A word leaves the speaker as light,
 // arcs to a spot, and there it is the thing, with its own short moment: flowers come up one by one, a kite climbs off
@@ -7,7 +8,9 @@ import { HOLO, glyph, holoMaterial, sparks } from './holo';
 // says which: worlds/first-words-opening.ts SAY_SPOTS, FIRST_MAKE, PETAL_SPLASH), so any world can reuse them.
 //   say(word, from, to, kind)          someone says a word and the thing appears at `to`
 //   sayAt(word, from, spot)            the same at a place made for it (a bare bed, a rail in the wind): the spot's
-//                                      "before" prop (spot(kind, at)) is where the thing grows
+//                                      "before" prop (spot(kind, at)) is where the thing grows; `spot.fly`: seconds the
+//                                      word is in the air (a say lands at once: run 46 looked 0.35 s after the tap and
+//                                      saw a bare bed); `spot.payoff`: the burst there as it lands (kit/payoff.ts)
 //   spot(kind, at)                     a place waiting for its word (a bare bed): SPOTS
 
 export type Maker = (rng: () => number, o: MakeOpts) => T.Object3D;
@@ -34,11 +37,11 @@ export const MAKERS: Record<string, Maker> = {
       const stem = new T.Mesh(new T.CylinderGeometry(.012, .014, h, 5), lam('#4f9a4a')); stem.position.y = h / 2; f.add(stem);
       const leaf = new T.Mesh(new T.SphereGeometry(.04, 6, 4), lam('#5daa52')); leaf.scale.set(1.6, .35, .7); leaf.position.set(.03, h * .4, 0); f.add(leaf);
       const head = new T.Mesh(new T.SphereGeometry(.085, 10, 6), lam(cols[i % cols.length])); head.scale.y = .55; head.position.y = h + .02; f.add(head);
-      f.userData.delay = i * .11 + rng() * .08; f.userData.ph = rng() * 6; f.scale.setScalar(.01);
+      f.userData.delay = i * .045 + rng() * .05; f.userData.ph = rng() * 6; f.scale.setScalar(.01);   // (the first open at once, the bed full in ~0.8 s: run 46 saw it late)
       g.add(f);
     }
     g.userData.size = 1; g.userData.moment = 'grow';
-    g.userData.live = ((o, t) => { for (const f of o.children) { const k = T.MathUtils.clamp((t - f.userData.delay) / .5, 0, 1), x = k - 1; f.scale.setScalar(Math.max(.01, 1 + 2.7 * x ** 3 + 1.7 * x ** 2)); f.rotation.z = Math.sin(t * 1.6 + f.userData.ph) * .07 * k; } }) as Live;
+    g.userData.live = ((o, t) => { for (const f of o.children) { const k = T.MathUtils.clamp((t - f.userData.delay) / .35, 0, 1), x = k - 1; f.scale.setScalar(Math.max(.01, 1 + 2.7 * x ** 3 + 1.7 * x ** 2)); f.rotation.z = Math.sin(t * 1.6 + f.userData.ph) * .07 * k; } }) as Live;
     return g;
   },
   // a diamond kite on a string from the rail it was said at, climbing out into the wind and riding it
@@ -58,7 +61,7 @@ export const MAKERS: Record<string, Maker> = {
     g.userData.size = 1.25; g.userData.moment = 'launch';
     g.userData.live = ((obj, t) => {
       if (!placed) { placed = true; home.copy(obj.position); }
-      const lift = T.MathUtils.smootherstep(Math.min(1, t / 1.6), 0, 1);   // the climb: from the rail out to its place in the wind
+      const u = Math.min(1, t / 1.2), lift = 1 - (1 - u) ** 3;   // the leap: off the rail fast, easing into its place in the wind
       const from = anc ?? home;
       obj.position.lerpVectors(from, home, lift);
       obj.position.x += Math.sin(t * .9 + ph) * .45 * lift; obj.position.y += Math.sin(t * 1.7 + ph) * .22 * lift;
@@ -105,7 +108,8 @@ export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: 
   const fx = sparks(root, 60);
   let seed = 7; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   // to: where the word lands (where it was said); home: where the thing then stands (a kite climbs from the rail to it)
-  const flying: { m: T.Mesh; from: T.Vector3; to: T.Vector3; home: T.Vector3; t: number; kind: string; word: string; by: string; opts: MakeOpts; then?: (obj: T.Object3D) => void }[] = [];
+  const flying: { m: T.Mesh; from: T.Vector3; to: T.Vector3; home: T.Vector3; t: number; fly: number; kind: string; word: string; by: string; opts: MakeOpts; then?: (obj: T.Object3D) => void; payoff?: PayoffSpec }[] = [];
+  const payoffs = buildPayoffs(root, o.camera);
   const living: { obj: T.Object3D; t: number; live?: Live; size: number; moment: string }[] = [];
   const log: MadeLog[] = [];
   let clock = 0;
@@ -119,9 +123,9 @@ export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: 
     fx.burst(at.clone().setY(at.y + .2), 18, 1.5, HOLO.made);
     return obj;
   };
-  const say = (word: string, from: T.Vector3, to: T.Vector3, kind: string, by = 'someone', opts: MakeOpts = {}, then?: (obj: T.Object3D) => void, home = to) => {
+  const say = (word: string, from: T.Vector3, to: T.Vector3, kind: string, by = 'someone', opts: MakeOpts = {}, then?: (obj: T.Object3D) => void, home = to, fly = FLY, payoff?: PayoffSpec) => {
     const m = glyph(word, { height: .3, color: HOLO.made, intensity: 2.6, backing: false }); (m.material as T.Material).depthTest = false; m.renderOrder = 30;
-    m.position.copy(from); root.add(m); flying.push({ m, from: from.clone(), to: to.clone(), home: home.clone(), t: 0, kind, word, by, opts, then }); fx.burst(from, 10, 1.1, HOLO.made);
+    m.position.copy(from); root.add(m); flying.push({ m, from: from.clone(), to: to.clone(), home: home.clone(), t: 0, fly: Math.max(.05, fly), kind, word, by, opts, then, payoff }); fx.burst(from, 10, 1.1, HOLO.made);
   };
   return {
     root,
@@ -131,21 +135,24 @@ export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: 
     say: (word: string, from: T.Vector3, to: T.Vector3, kind: string, by = 'someone') => say(word, from, to, kind, by),
     /** say a word at a place made for it: `spot.at` is where the thing appears; `spot.anchor` ties it there (a kite's
      *  string to the rail); `then` runs as it appears */
-    sayAt(word: string, from: T.Vector3, spot: { at: T.Vector3; makes: string; anchor?: T.Vector3 }, by = 'someone', then?: (obj: T.Object3D) => void) {
+    sayAt(word: string, from: T.Vector3, spot: { at: T.Vector3; makes: string; anchor?: T.Vector3; fly?: number; payoff?: PayoffSpec }, by = 'someone', then?: (obj: T.Object3D) => void) {
       // (a thing with an anchor is said at the anchor and climbs to its place: the word lands where it was said)
-      say(word, from, spot.anchor ?? spot.at, spot.makes, by, { anchor: spot.anchor?.clone() }, then, spot.at);
+      say(word, from, spot.anchor ?? spot.at, spot.makes, by, { anchor: spot.anchor?.clone() }, then, spot.at, spot.fly ?? FLY, spot.payoff);
     },
+    /** a payoff burst at a place (kit/payoff.ts) without a made thing (the lantern is the skiff's own) */
+    payoff(word: string, at: T.Vector3, spec: PayoffSpec) { return payoffs.play(word, at, spec); },
     /** a place waiting for its word (SPOTS: a bare bed) */
     spot(kind: string, at: T.Vector3) { const s = SPOTS[kind]?.(); if (!s) return null; s.position.copy(at); root.add(s); return s; },
     tick(dt: number) {
-      clock += dt; fx.tick(dt);
+      clock += dt; fx.tick(dt); payoffs.tick(dt);
       for (let i = flying.length - 1; i >= 0; i--) {
-        const f = flying[i]; f.t += dt / FLY; const k = T.MathUtils.smootherstep(Math.min(1, f.t), 0, 1);
+        const f = flying[i]; f.t += dt / f.fly; const k = T.MathUtils.smootherstep(Math.min(1, f.t), 0, 1);
         f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion);
         f.m.scale.setScalar(1 - .5 * k);
         if (f.t >= 1) {
           root.remove(f.m); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(i, 1);
           const obj = make(f.kind, f.home, f.opts);
+          if (f.payoff) payoffs.play(f.word, f.to, f.payoff);   // (where the word lands: a kite's rail, a bed)
           log.push({ kind: f.kind, word: f.word, by: f.by, t: +clock.toFixed(2) });
           o.onMade?.(f.kind, f.by); f.then?.(obj);
         }

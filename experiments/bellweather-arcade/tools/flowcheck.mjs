@@ -9,12 +9,22 @@
 //
 // Writes <out>/report.json, <out>/report.md and screenshots. Exit code 1 when a
 // check fails. Segments: title, meet (Mira + attack), spark, skiff (catch game),
-// flight, isle (satchel, notes, gate), relay, loom (Stop 2), chime (Stop 3), resume (save + Continue), menu (tabs, jumping between ways in), finds (stray sparks off the path), views.
-import { harness } from './harness.mjs';
+// flight, isle (satchel, notes, gate), relay, loom (Stop 2), chime (Stop 3), warm (the sky flown again after Stop 3), resume (save + Continue), menu (tabs, jumping between ways in), finds (stray sparks off the path), views.
+import { harness, arg } from './harness.mjs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const h = await harness({ title: 'Flow check', outDefault: 'flowcheck', tool: 'flowcheck', lane: 'flow' });
 const { page, check, press, open, shot, card, act, pose, save, goal, beat, learning, waitFor, segment } = h;
 const zip = h.player;
+// the built game's own modules, for proofs from data (task B2: the flights' fans)
+const built = rel => import(pathToFileURL(path.resolve(arg('root', 'out'), rel)).href);
+const FAN = await (async () => { try { return { kit: await built('src/kit/fan-gates.js'), data: await built('src/worlds/first-words-flight.js'), warm: (await built('src/worlds/stop3-chime.js')).WARMTH_T }; } catch (e) { return { err: e.message }; } })();
+// the gates of a fork as the game drew them, against the engine's own fan after the same words (at that warmth)
+const sameFan = (spec, fork) => { const e = FAN.kit.fanEngine(spec), want = e.fan(fork.said.map(w => w.toLowerCase()), fork.heat ?? 1), got = [...fork.gates].sort((a, b) => a.rank - b.rank);
+  return want.length === got.length && want.every((g, i) => g.word === got[i].word && Math.abs(g.p - got[i].p) < .002); };
+// (likelier is wider; as likely, as wide)
+const widthsByChance = gates => gates.every(a => gates.every(b => a.p > b.p + .005 ? a.r > b.r : Math.abs(a.p - b.p) <= .005 ? Math.abs(a.r - b.r) < .05 : true));
 // Mira's lanterns (task F, worlds/first-words-marks.ts): one on each isle, on the way from the landing to the stop's
 // machine. Zip is posed short of it on the side he came from and walks the last metre; her line must play out of it
 // (her bubble, its text) and Zip answer in a thought.
@@ -40,9 +50,33 @@ const markCheck = async (id, re, reply) => {
 await segment('way', async () => {
   const root = process.argv.includes('--root') ? process.argv[process.argv.indexOf('--root') + 1] : 'out';
   const { wayWord } = await import((await import('node:url')).pathToFileURL((await import('node:path')).resolve(root, 'src/worlds/first-words-way.js')).href);
-  for (const [g, w] of [['Take the satchel by the landing', 'satchel'], ['Hang the lantern on the skiff', 'skiff'], ['Catch “the” (2 of 3)', 'the'], ['Board the skiff to Loom Isle', 'skiff'], ['Take your notes to the gate', 'gate'], ['Get your voice back', null]])
+  for (const [g, w] of [['Take the satchel by the landing', 'satchel'], ['Hang the lantern on the skiff', 'skiff'], ['Catch “the” (2 of 3)', 'the'], ['Board the skiff to Loom Isle', 'skiff'], ['Take your notes to the gate', 'gate'], ['Get your voice back', null],
+    // a word in hand, said at a place: the thread spells the place (run 46: "nothing showed me where that was")
+    ['Say “bloom” at the bare bed', 'bed'], ['Say “kite” at the outlook wind', 'outlook'], ['Say “lantern” at the skiff\'s hook', 'hook']])
     check(`the way thread under "${g}" spells ${w ?? 'nothing (plain letters)'}`, wayWord(g) === w, String(wayWord(g)));
 });
+
+// Task O2 (blind run 46): a page-side sampler for the opening and the skiff. Zip's thought bubbles never sit in the
+// middle third of the view; each say spot shows a marker with the way thread ending at it once its word is in hand;
+// Mira's game is offered with her unfinished sentence over her
+const o2Start = () => page.evaluate(() => {
+  window.__fcO2 = { thoughts: 0, mid: [], marks: {}, mira: [] }; clearInterval(window.__fcO2T);
+  const vis = e => !!e && !e.hidden && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden';
+  window.__fcO2T = setInterval(() => {
+    const S = window.__fcO2, th = document.querySelector('.thought'), W = innerWidth, H = innerHeight;
+    if (vis(th) && !th.classList.contains('warden')) { S.thoughts++; const r = th.getBoundingClientRect();
+      if (r.right > W / 3 + 1 && r.left < W * 2 / 3 - 1 && r.bottom > H / 3 + 1 && r.top < H * 2 / 3 - 1) S.mid.push(`"${th.textContent.slice(0, 30)}" at ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); }
+    const d = window.__vlStory?.debug; if (!d || d.beat !== 'meet') return;
+    for (const m of d.markers ?? []) {
+      if (!d.morning.carried.includes(m.word) || d.morning.said.includes(m.word) || window.__vlStory.frozen) continue;
+      const e = S.marks[m.word] ??= { n: 0, lit: 0, ends: [], words: [] }; e.n++; if (m.on && m.level > .5) e.lit++;
+      const b = window.__vlGuide.beaconAt, w = window.__vlWay?.(); if (b) e.ends.push(+Math.hypot(b.x - m.stand[0], b.z - m.stand[1]).toFixed(2)); if (w?.word && !e.words.includes(w.word)) e.words.push(w.word);
+    }
+    const a = [...document.querySelectorAll('.context-act')].find(vis);
+    if (a && /Finish/.test(a.textContent) && S.mira.length < 20) S.mira.push({ act: a.textContent.trim(), says: [...document.querySelectorAll('.speech')].filter(vis).map(e => e.textContent.trim()) });
+  }, 100);
+});
+const o2Stop = () => page.evaluate(() => { clearInterval(window.__fcO2T); return window.__fcO2; });
 
 // how the player moves, per device: a thumb stick on a phone (light tilt walks, full tilt jogs),
 // WASD on a laptop (Shift walks). Runs with --input touch or keyboard.
@@ -98,6 +132,12 @@ await segment('meet', async () => {
     const m = d.made.find(m => m.by === 'Baker'); check('the rule first: within 6 s of waking a neighbour\'s word is a thing in front of Zip, no cutscene', !!m && m.t - d.morning.wake <= 6 && !(await page.evaluate(() => window.__arcade.snapshot().shot)), JSON.stringify({ made: d.made, wake: d.morning.wake }));
     await shot('bread'); }
   check('goal: catch the first word, by name', /Catch “bloom”/.test(await goal() ?? ''), await goal());
+  // the first floating word is beside Zip where the camera sees it, not behind his head (run 46, the supervisor on the RTX)
+  { let w = null; for (let k = 0; k < 16 && !w; k++) { w = await page.evaluate(() => { const o = window.__vlStory.debug.morning.offer; if (!o) return null; const z = window.__arcade.snapshot().position, C = window.__vlDebug.camera, V = C.position.constructor;
+      const p = new V(z[0], z[1] + 1.25, z[2]).project(C), hx = (p.x + 1) / 2 * innerWidth, hy = (1 - p.y) / 2 * innerHeight; return { word: o, head: [Math.round(hx), Math.round(hy)], dx: Math.round(o[0] - hx), dy: Math.round(o[1] - hy), w: innerWidth }; }); if (!w) await sim(.25); }
+    check('the first floating word shows beside Zip, clear of his head (not behind it)', !!w && Math.abs(w.dx) >= .06 * w.w, JSON.stringify(w));
+    await shot('first-word'); }
+  await o2Start();
   // run 26: a fader's opacity went NaN in the cold open and that banner never faded again
   { const bad = await page.evaluate(() => (window.__vlDebug.faders ?? []).filter(f => !Number.isFinite(f.o)).map(f => f.root.name || f.root.type)); check('every fader can still fade after the wake (no NaN opacity)', !bad.length, bad.join(', ') || 'all finite'); }
   check('no card at the bottom in the opening', !(await page.locator('.story-card:not([hidden])').count()));
@@ -112,6 +152,14 @@ await segment('meet', async () => {
     check('the first thing the player makes comes within 30 s of waking', !!first && first.t - d.morning.wake <= 30, JSON.stringify({ first, wake: d.morning.wake }));
     check('each word is said at its place and is real there: bloom (the bed), kite (the outlook wind), lantern (the hook)', ['bloom', 'kite'].every(w => d.made.some(x => x.by === 'zip' && x.word === w)) && d.lantern && ['bloom', 'kite', 'lantern'].every(w => d.morning.said.includes(w)), JSON.stringify({ said: d.morning.said, made: d.made.map(x => x.word + '/' + x.by) }));
     check('"Shield!" is set up: a child says it at Mira\'s petal splash and a dome pops; the word comes to Zip', d.made.some(x => x.by === 'Kid' && x.kind === 'dome') && d.morning.carried.includes('shield'), JSON.stringify({ splashed: d.morning.splashed, carried: d.morning.carried })); }
+  // the payoff lands at once (run 46: "I did not see much happen when I said bloom at first"): within 0.5 s of each say
+  // something bursts at its place, in the shot
+  { const d = await M(); for (const w of ['bloom', 'kite', 'lantern']) { const e = d.says.find(x => x.word === w);
+      check(`saying "${w}": its payoff bursts at the place within 0.5 s, framed in the shot`, !!e && e.payoff >= 0 && e.payoff <= .5 && e.onScreen === true, JSON.stringify(e ?? d.says)); } }
+  { const o = await page.evaluate(() => window.__fcO2.marks), want = { bloom: 'bed', kite: 'outlook', lantern: 'hook' };
+    for (const w of ['bloom', 'kite']) { const e = o[w];   // (the lantern is caught by the hook itself: its offer comes at once)
+      check(`once "${w}" is in hand its place shows a marker and the way thread ends there spelling "${want[w]}"`, !!e && e.lit >= e.n * .7 && e.ends.length > 0 && Math.min(...e.ends) <= 1.6 && e.words.includes(want[w]), JSON.stringify(e && { ...e, ends: e.ends.slice(-4) })); }
+    const e = o.lantern; check('once "lantern" is in hand the hook glints', !e || e.lit >= e.n * .7, JSON.stringify(e)); }
   { const o = await page.evaluate(() => { clearInterval(window.__fcOfferT); return window.__fcOffers; }); check('while the goal names words to catch, the button offers only those', !o.other.length, o.other.length ? o.other.slice(0, 3).join('; ') : `${o.asked} looks, all named in the goal`); }
   check('caught the morning\'s words from the wind (bloom, kite, lantern; not "the" or "Blossom": those are Mira\'s to give)', m.done && ['bloom', 'kite', 'lantern'].every(w => m.carried.includes(w)) && !m.carried.includes('the') && !m.carried.includes('Blossom'), JSON.stringify(m));
   // no dead air after the lantern (R-story D, run 45: "right after the brain popped up I just waited around")
@@ -128,6 +176,9 @@ await segment('meet', async () => {
     check('Mira\'s face lives: her mouth moves while she barks (her game\'s first line, after the coil\'s film)', f.faced && f.open > .1, JSON.stringify(f)); }
   await shot('lantern');
   const r = await h.miraSentence();
+  { const o = await o2Stop(), miraLines = o.mira.flatMap(x => x.says.filter(t => /^Mira/i.test(t)));
+    check('Mira\'s game is offered with her unfinished sentence over her ("Skiff, fly to…"), no other line of hers', o.mira.length > 0 && o.mira.every(x => /Skiff, fly to/.test(x.act)) && miraLines.length > 0 && miraLines.every(t => /Skiff, fly to/.test(t)), JSON.stringify(o.mira.slice(0, 2)));
+    check('Zip\'s thought bubbles stay out of the middle third of the view (the opening)', o.thoughts > 0 && !o.mid.length, `${o.thoughts} looks with a thought up; in the middle: ${o.mid.slice(0, 3).join('; ') || 'none'}`); }
   check('her sentence as she left it: the engine adds "the moon" and the skiff goes for the moon; "Blossom" was not in reach before', r.moon?.outcome === 'wrong-way' && /the|moon/.test(r.moon?.said ?? '') && r.moon?.blossomBefore === 0, JSON.stringify(r.moon));
   check('finished with "Blossom": the engine adds "Isle", the skiff points at the isle', r.isle?.outcome === 'awake' && /Isle/.test(r.isle?.said ?? ''), JSON.stringify(r.isle));
   // the Big Say (task G): the engine finished three words by itself ("the moon ."), then the isle on the first cast of its ring
@@ -135,6 +186,9 @@ await segment('meet', async () => {
     check('the Big Say fires on what the engine did: "Runaway Sentence!" for "the moon", then "Skywrite!" for the isle', bs.length === 2 && bs[0].id === 'runaway' && /moon/.test(bs[0].sentence) && bs[1].id === 'skywrite' && /Blossom/.test(bs[1].sentence), JSON.stringify(bs)); }
   check('Mira\'s game is not judged: no learning evidence, no stars', !(await learning()).some(e => e.activity === 'mira-sentence') && !(await page.locator('.star-row').isVisible()));
   check('attack cutscene starts', await h.until(async () => (await beat()) === 'attack', 30), await beat());
+  // less waiting (run 46: "A bit too many cutscenes and waiting for a bus game"): the morning's films and shots, all told
+  // (from the wake: the title's own leave, its two lab lines, is timed by Omeasure and is not the morning's)
+  { const d = await M(), w = +(d.waited - (d.waitedBy.title ?? 0)).toFixed(1); check('the morning holds the player still for under 9 s in all after the wake (say shots, the lantern, the coil)', w < 9, `${w} s ${JSON.stringify(d.waitedBy)}`); }
   // the one action is a cast from the ring (it makes the dome), not a button that does nothing
   check('the attack offers a cast, not a button', await h.until(() => page.locator('.context-act[data-action="cast"]', { hasText: 'Cast' }).isVisible(), 20));
   check('the cast is the word "shield" (the child\'s word this morning)', /shield/.test(await page.locator('.context-act[data-action="cast"]').first().textContent() ?? ''), await page.locator('.context-act[data-action="cast"]').first().textContent());
@@ -213,6 +267,7 @@ await segment('skiff', async () => {
   const ready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
   const settle = async (max = 30) => { for (let s = 0; s < max && !(await ready()); s += .25) await sim(.25); return ready(); };
   check('goal asks for the skiff\'s words', /skiff's words \(0 of 2\)/.test(await goal() ?? ''), await goal());
+  await o2Start();
   await pose(-4.0, -10.1, 0); await page.waitForTimeout(800);
   // words on the wind: near the outlook they lift off their speakers and drift to Zip
   await sim(4.5);   // (one word lifts off every 1.1 s: the last lands ~3.5 s in)
@@ -245,6 +300,7 @@ await segment('skiff', async () => {
   check('the net shows some of itself dark (the rest of Zip\'s voice) when it opens', await page.evaluate(() => { const n = window.__vlNet; return n.awake > 0 && n.awake < .3 && n.nodes.some(x => !x.lit); }), await page.evaluate(() => window.__vlNet.awake));
   await press(page.locator('.holo-cast')); await sim(3);
   check('the hologram folds away while the skiff reacts (commit, then witness)', await waitFor(() => page.evaluate(() => window.__vlEngine.witnessing), 8000, 200));
+  { const o = await o2Stop(); check('Zip\'s thought bubbles stay out of the middle third of the view (at the skiff, on foot and in his engine)', o.thoughts > 0 && !o.mid.length, `${o.thoughts} looks with a thought up; in the middle: ${o.mid.slice(0, 3).join('; ') || 'none'}`); }
   await settle();
   check('casting "sink" sinks the skiff', (await last())?.outcome === 'sinks' && await page.locator('.engine-prompt', { hasText: 'heard' }).isVisible(), JSON.stringify(await last()));
   await press(page.locator('button[data-act="clear"]'));
@@ -313,13 +369,39 @@ await segment('skiff', async () => {
 });
 
 await segment('flight', async () => {
+  // (task B2) every flight is the fan: from data, every sentence its gates allow ends by its last fork, and every word that
+  // can be an odd gate has its side isle and quip, at each of the dial's warmths
+  check('the flights\' fans load from the build', !FAN.err, FAN.err ?? '');
+  if (!FAN.err) for (const [name, spec] of [['Blossom', FAN.data.BLOSSOM_FAN], ['Loom', FAN.data.LOOM_FAN], ['Chime', FAN.data.CHIME_FAN]]) {
+    const runs = Object.entries(FAN.warm).map(([w, T]) => [w, FAN.kit.fanPaths(spec, T)]);
+    check(`every path of the ${name} flight lands: each sentence ends by its last fork, each odd word has a detour (cold, warm, hot)`, runs.every(([, r]) => !r.issues.length && r.paths.every(p => p.ended)), runs.map(([w, r]) => `${w}: ${r.paths.length} paths${r.issues.length ? ', ' + r.issues.slice(0, 2).join('; ') : ''}`).join(' · '));
+    check(`the ${name} flight's likely line is its longest (the lane is laid for it)`, runs[1][1].likely?.ranks.length === spec.forks, runs[1][1].likely?.words.join(' '));
+  }
   if (await beat() !== 'fly') { await open('&title=0&beat=isle'); }
   check('flight running', await waitFor(async () => (await beat()) === 'fly', 30000), await beat());
-  await page.waitForTimeout(3000); await shot('flying');
+  await page.evaluate(() => window.__arcade.hold(true));   // (the clock moves only as the test flies: its first fork is ~3 s out)
+  await shot('flying');
   // Zip is nanites (2 Nov): he grows wings to fly (zip-rig.ts shift)
   { const f = await page.evaluate(async () => { window.__arcade.simulate(1); await new Promise(r => setTimeout(r, 300)); return window.__vlDebug.zipRig?.forms ?? null; });
     check('Zip grows wings while he flies', !f || f.wings > .5, JSON.stringify(f)); }
-  check('lands on the Blossom Isle', await waitFor(() => page.locator('.star-row').isVisible(), 300000, 1000));
+  // fly it as a player who reads the fan: the likeliest gate, except an odd one at the second fork
+  const fly = await h.flyFan({ odd: [1], at: async f => { if (f.k === 0) await shot('first-fork'); } });
+  const F0 = fly.forks[0];
+  check('the first fork is two gates built from the engine\'s fan after the prompt', !FAN.err && !!F0 && F0.gates.length === 2 && sameFan(FAN.data.BLOSSOM_FAN, F0), JSON.stringify(F0?.gates.map(g => [g.word, g.p, g.r])));
+  check('every fork\'s gates are the engine\'s fan after the words said, and wider the likelier', !FAN.err && fly.forks.length >= 3 && fly.forks.every(f => sameFan(FAN.data.BLOSSOM_FAN, f) && (f.gates.length < 2 || widthsByChance(f.gates))), fly.forks.map(f => f.gates.map(g => `${g.word} ${Math.round(g.p * 100)}% r${g.r}`).join('|')).join(' · '));
+  check('the first flight\'s favourite is plain (two gates, the likeliest at least 3 in 4)', fly.forks.every(f => f.gates.length <= 2 && Math.max(...f.gates.map(g => g.p)) >= .75), fly.forks.map(f => Math.max(...f.gates.map(g => g.p)).toFixed(2)).join(' '));
+  const st = fly.state;
+  check('the odd gate was flown and the sentence still landed', fly.landed && st?.picks?.[1]?.rank > 0, JSON.stringify(st?.said));
+  // (a sentence that ends with forks still ahead is followed by the next, from the same prompt)
+  { const words = (st?.said ?? []).map(w => w === FAN.data.BLOSSOM_FAN.endLabel ? '.' : w.toLowerCase()), first = words.slice(0, words.indexOf('.') + 1).join(' ');
+    check('the sentence flown is one the gates allow, ended', !FAN.err && !!first && FAN.kit.fanPaths(FAN.data.BLOSSOM_FAN).paths.some(p => p.words.join(' ') === first), (st?.said ?? []).join(' ')); }
+  // (run 47: "spotted by drones 3 times when I barely had time to do anything") a light catches only a rider who has
+  // had the stick for 3 s and that drone in view for 3 s
+  check('no drone spotted the skiff without 3 s of control and 3 s in view', (st?.spots ?? []).every(x => x.control >= 3 && x.seen >= 3), JSON.stringify(st?.spots));
+  check('lands on the Blossom Isle', await waitFor(() => page.locator('.star-row').isVisible(), 60000, 500));
+  { const rows = await page.locator('.star-list li').allTextContents();
+    check('the flight\'s stars are for reading the fan (the odd one found and come back), and drones only once they had a fair chance', rows.length === 3 && /odd one/.test(rows[1]) && /^★/.test(rows[1]) && (st.fair > 0 || /^★/.test(rows[2])), rows.join(' / ')); }
+  await shot('flight-stars');
   await h.stars();
   check('saved at checkpoint "land"', await save() === 'land', await save());
 });
@@ -430,12 +512,14 @@ await segment('loom', async () => {
   // Stop 2, built from data: board the skiff, land on Loom Isle, free Tavi at the Word Loom
   if (!/Board the skiff/.test(await goal() ?? '')) { await open('&title=0&beat=to-loom'); await page.waitForTimeout(2500); }
   await pose(-3.6, 55.2); await act('Board');   // walkable ground beside the mooring
-  await card('Onward'); await page.waitForTimeout(1500);
+  await card('Onward'); await waitFor(() => page.evaluate(() => !!window.__vlFlight?.active), 15000, 100); await page.evaluate(() => window.__arcade.hold(true));   // (task B2: the first fork is ~3 s out)
   // run 27: the hop was a cut; now it is flown (a short lane, no drones), hands off it still lands
   check('the hop to Loom Isle is flown', await page.evaluate(() => !!window.__vlFlight?.active), '');
-  await page.evaluate(() => window.__arcade.simulate(4)); await shot('loom-hop');
-  for (let i = 0; i < 90 && await page.evaluate(() => !!window.__vlFlight?.active); i++) await page.evaluate(() => window.__arcade.simulate(1));
-  check('the hop ends on Loom Isle, its rings counted', await page.evaluate(() => { const s = window.__vlFlight?.state; return !window.__vlFlight?.active && s?.total === 4; }), JSON.stringify(await page.evaluate(() => window.__vlFlight?.state)));
+  // (task B2) the hop is the fan too, now three gates a fork; steered through the likeliest each time
+  await page.evaluate(() => window.__arcade.hold(true));
+  const hop = await h.flyFan({ at: async f => { if (f.k === 1) await shot('loom-hop'); } });
+  check('the hop to Loom Isle forks three ways, its gates the engine\'s fan, wider the likelier', !FAN.err && hop.forks.length >= 3 && hop.forks.some(f => f.gates.length === 3) && hop.forks.every(f => sameFan(FAN.data.LOOM_FAN, f) && widthsByChance(f.gates)), hop.forks.map(f => f.gates.map(g => `${g.word} ${Math.round(g.p * 100)}%`).join('|')).join(' · '));
+  check('the hop ends on Loom Isle, the likely line said', hop.landed && hop.state?.picks?.every(p => p.rank === 0), (hop.state?.said ?? []).join(' '));
   await page.waitForTimeout(1000);
   check('lands on Loom Isle', /Loom Isle/.test(await page.locator('#place').textContent()), await page.locator('#place').textContent());
   check('saved at checkpoint "loom"', (await save()) === 'loom', await save());
@@ -504,10 +588,13 @@ await segment('chime', async () => {
   const stand = await page.evaluate(([x, z]) => { let best = null, bd = 1e9; for (let r = .4; r <= 2.2; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz) && r < bd) { bd = r; best = [px, pz]; } } return best; }, [moor[0], moor[2]]);
   check('the mooring can be reached on foot (a walkable spot within 2.2 m)', !!stand, JSON.stringify(moor));
   await pose(stand[0], stand[1]); await act('Board');
-  await card('Onward'); await page.waitForTimeout(2500);
+  await card('Onward'); await waitFor(() => page.evaluate(() => !!window.__vlFlight?.active), 15000, 100); await page.evaluate(() => window.__arcade.hold(true));   // (task B2: the first fork is ~3 s out)
   check('the hop to Chime Isle is flown', await page.evaluate(() => !!window.__vlFlight?.active), '');
-  await page.evaluate(() => window.__arcade.simulate(4)); await shot('chime-hop');
-  for (let i = 0; i < 120 && await page.evaluate(() => !!window.__vlFlight?.active); i++) await page.evaluate(() => window.__arcade.simulate(1));
+  // (task B2) four gates a fork now; the dimmest at the first fork
+  await page.evaluate(() => window.__arcade.hold(true));
+  const hop = await h.flyFan({ odd: [0], at: async f => { if (f.k === 1) await shot('chime-hop'); } });
+  check('the hop to Chime Isle forks four ways, its gates the engine\'s fan, wider the likelier', !FAN.err && hop.forks.some(f => f.gates.length === 4) && hop.forks.every(f => sameFan(FAN.data.CHIME_FAN, f) && widthsByChance(f.gates)), hop.forks.map(f => f.gates.map(g => `${g.word} ${Math.round(g.p * 100)}%`).join('|')).join(' · '));
+  check('an odd word at the first fork still lands (a detour, not a fail)', hop.landed && hop.state?.picks?.[0]?.rank > 0, (hop.state?.said ?? []).join(' '));
   await page.waitForTimeout(1500);
   check('lands on Chime Isle', /Chime Isle/.test(await page.locator('#place').textContent()), await page.locator('#place').textContent());
   check('saved at checkpoint "chime"', (await save()) === 'chime', await save());
@@ -598,6 +685,32 @@ await segment('chime', async () => {
   await press(page.locator('.end-skip')); await page.waitForTimeout(300);
   check('a skip ends it at once: control back, no card to close', (await E()).t < 0 && !(await E()).frozen && !(await page.locator('.story-card:not([hidden])').count()), JSON.stringify(await E()));
   await shot('end-skipped');
+});
+
+await segment('warm', async () => {
+  // (task B2) after Stop 3 the skiff flies again, round Chime Isle: its first fork is the warmth dial in the sky, and the
+  // gates after it follow the warmth flown through (hot widens the odd gates)
+  if (!(await page.evaluate(() => window.__vlStory?.debug?.beat === 'chime-done'))) {
+    // (the warm sky opens once the demo's end has played, and a test start at chime-done does not play it: run it after chime)
+    check('the warm sky is checked after the chime segment (it opens once the demo\'s end has played)', false, 'run with --only chime,warm', 'warn');
+    return;
+  }
+  // the skiff's mooring on Chime Isle: the nearest walkable spot to it
+  const moor = await page.evaluate(() => window.__vlWarmSky?.moor ?? null);
+  const stand = moor && await page.evaluate(([x, z]) => { let best = null, bd = 1e9; for (let r = .4; r <= 2.2; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz) && r < bd) { bd = r; best = [px, pz]; } } return best; }, moor);
+  check('after Stop 3 the skiff\'s mooring can be reached on foot', !!stand, JSON.stringify(moor));
+  await pose(stand[0], stand[1]); await act('Fly the sky again'); await page.evaluate(() => window.__arcade.hold(true));
+  check('the sky can be flown again after Stop 3', await waitFor(() => page.evaluate(() => !!window.__vlFlight?.active), 10000, 300), '');
+  const fly = await h.flyFan({ heat: 'Hot', at: async f => { if (f.k <= 1) await shot(`warm-fork-${f.k}`); } });
+  const dial = fly.forks[0], next = fly.forks[1];
+  check('its first fork is the warmth dial: three even gates', dial?.gates.length === 3 && dial.gates.every(g => g.r === dial.gates[0].r) && dial.gates.map(g => g.label).sort().join() === 'Cold,Hot,Warm', JSON.stringify(dial?.gates.map(g => [g.label, g.r])));
+  // the same fork at the warmth the engine read it (warm), laid out by the kit: hot's odd gates are wider, its favourite narrower
+  const atWarm = !FAN.err && next ? FAN.kit.layFork(FAN.kit.fanEngine(FAN.data.CHIME_FAN).fan(next.said.map(w => w.toLowerCase()), 1), 1) : [];
+  const r = (gs, w) => gs.find(g => g.word === w)?.r ?? 0, odd = (next?.gates ?? []).filter(g => g.rank > 0);
+  check('the temperature widens the gates after Stop 3: flown hot, every odd gate is wider than at warm', !!next && next.heat > 1 && odd.length > 0 && odd.every(g => g.r > r(atWarm, g.word) + .05) && sameFan(FAN.data.CHIME_FAN, next), next ? next.gates.map(g => `${g.word} r${g.r} (warm r${r(atWarm, g.word).toFixed(2)})`).join(' | ') : 'no fork');
+  check('the warm sky lands back on Chime Isle', fly.landed && fly.state?.heat > 1, JSON.stringify({ said: fly.state?.said, heat: fly.state?.heat }));
+  await page.locator('.star-row').first().waitFor({ timeout: 20000 }).catch(() => {});
+  await shot('warm-stars'); await h.stars();
 });
 
 await segment('resume', async () => {

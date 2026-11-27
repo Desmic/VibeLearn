@@ -43,7 +43,10 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
     console.log(`${ok ? 'PASS' : severity === 'warn' ? 'WARN' : 'FAIL'} [${state.current}] ${name}${detail ? ' — ' + String(detail).slice(0, 180) : ''}`);
     return !!ok;
   };
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  // VL_GPU=1 (on the PC): a real Chrome on the discrete GPU instead of software GL, so the same probes run on the RTX
+  const browser = process.env.VL_GPU
+    ? await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] })
+    : await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   // How the test player acts (--input): 'mouse' (clicks; the old default), 'keyboard' (a laptop:
   // E to act, Space to read on, number keys to choose, WASD), or 'touch' (a phone: taps and the
   // thumb stick). Keyboard runs on a laptop-shaped screen; the others on a phone-shaped one.
