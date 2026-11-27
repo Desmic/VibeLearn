@@ -1,5 +1,7 @@
 ### 27 November 2026 — Vision 2.0: everything looked at again, Wave 1 building (Opus main, Opus/Sonnet auditors)
 
+- Published (27 Nov, 07:16 IST, Desmic asked): claude.ai artifact "Bellweather Painted Study", version 141 (v140 was the first half of the same upload), build b-471d73bb0f3b = main at 30081dd plus docs, https://claude.ai/artifact/5767FASV8YrmnZSSh1Ug5y. Wave 1 is not in it. The hosted shell now starts with <!DOCTYPE html> and a UTF-8 meta (the artifact server refuses a page without the doctype; standards mode checked on the Intel GPU: title, start, the opening, 0 errors).
+
 - Desmic (27 Nov, 06:04 IST): improve everything built so far (graphics, atmosphere, optimisations, mechanics,
   learning progression, beauty and awe, story, the opening), look at all of it first; don't compromise the best for
   phones, tone things down for phones instead; a Vision 2.0 doc with all his feedback and tastes; a research agent at
