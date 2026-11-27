@@ -1,3 +1,24 @@
+### 27 November 2026, later: Wave 1 lands (opening, look, calls); runs 46-47
+
+- Merged and committed: the opening (ab56cd9; the rule first, catch then say at its place, the shield hold, the
+  Warden's face, the bell bot), the look (47b241b; Neutral tone mapping, warm glow, low sun, soft shadows, height
+  band, light pools, Zip's fill; `&look=0` gives the old look) and the readable calls (47b241b; the town's sayings,
+  threads, the Loom's spools). Flowcheck 208/0 on b-6107a2c138c6. The RTX A/B of the look is in
+  `_scratch_review/gfx/ab-look2`.
+- Voice: 23 new clips (ef12dc5). 83 of 128 lines are voiced; the Gemini TTS daily quota stopped the run. Re-run
+  `node tools/voice.mjs` on the PC tomorrow (Windows node, network), then `--encode` in the PC's Linux shell
+  (ffmpeg), then copy the clips to out/voice and run `node tools/lib/voice-pack.mjs out/voice`.
+- Voice clips load from one `voice/clips.json` (4428e05), because IDM grabbed every .mp3.
+- PC tools: `play-rtx.bat` (the game on the RTX at localhost:8137); `tools/diag/` (screen burst and watch, GPU and
+  driver report, instances).
+- Blind runs: 46 (7/10; the rule lands unprompted; the bloom payoff was late; no marker for the outlook wind) and 47
+  (7/10; the Loom count derived for the first time; "Bellweather because it read that most"; flight "basically a
+  cutscene"; drones unfair on short flights; the Loom texty).
+- Perf finding on the RTX: N8AO's transparency passes were not the cost. AO at full resolution (9.3 ms) with 64
+  samples (7.1 ms) is. Task P is choosing the cheapest High AO that looks the same.
+- In progress: P (AO and perf), O2 (opening payoffs, markers, thoughts out of centre), K2 (camera over the shoulder,
+  no bumping), F (Mira's marks and the ending).
+
 ### 27 November 2026 — Vision 2.0: everything looked at again, Wave 1 building (Opus main, Opus/Sonnet auditors)
 
 - Published (27 Nov, 07:16 IST, Desmic asked): claude.ai artifact "Bellweather Painted Study", version 141 (v140 was the first half of the same upload), build b-471d73bb0f3b = main at 30081dd plus docs, https://claude.ai/artifact/5767FASV8YrmnZSSh1Ug5y. Wave 1 is not in it. The hosted shell now starts with <!DOCTYPE html> and a UTF-8 meta (the artifact server refuses a page without the doctype; standards mode checked on the Intel GPU: title, start, the opening, 0 errors).
