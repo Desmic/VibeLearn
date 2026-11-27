@@ -9,6 +9,10 @@ is click-only) and reads the results through the device bridge.
 - `pc-watch-10min.bat` / `pc-diag.bat watch <minutes>`: a look a second for N minutes. It keeps a frame (and the one
   before it) only when the share of near-black pixels jumps, plus one every 30 s while the screen is darker than 1%,
   so a glitch that comes and goes is caught.
+- `pc-diag.bat instances`: how many game instances are drawing right now. It counts browser windows titled
+  Bellweather, and finds the claude.ai artifact (inside the Claude app or a browser tab) by steady 3D load on its GPU
+  process. It also shows which GPU each browser uses, recent GPU-process crashes, the local server and Playwright
+  browsers. Writes `_scratch_review\diag\instances.txt`.
 - Results: `_scratch_review\diag\<time>\` (`report.txt`, `shots\`).
 
 `report.txt` covers:
