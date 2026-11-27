@@ -573,10 +573,15 @@ await segment('menu', async () => {
   await press(page.locator('.title-menu button', { hasText: 'Settings' }));
   check('the title\'s Settings opens the menu on Settings', await page.locator('#menu-tab-settings[aria-selected="true"]').isVisible() && await page.locator('.menu .gfx').isVisible());
   // 7 Nov: sound volumes and look controls, kept between visits
-  check('Settings has Sound (4 volumes) and Controls (look speed, invert)', (await page.locator('.menu .settings-group input[type=range]').count()) === 5 && (await page.locator('.menu .setting-row.switch').count()) === 1, String(await page.locator('.menu .settings-group input[type=range]').count()));
-  { const kept = await page.evaluate(() => { const r = document.querySelectorAll('.menu .settings-group input[type=range]')[1]; r.value = '.4'; r.dispatchEvent(new Event('input')); return localStorage.getItem('vl.setting.volume.music'); });
+  check('Settings has Sound (4 volumes) and Controls (look speed, invert)', (await page.locator('.menu .settings-group:not(.gfx-fine) input[type=range]').count()) === 5 && (await page.locator('.menu .setting-row.switch').count()) === 1, String(await page.locator('.menu .settings-group:not(.gfx-fine) input[type=range]').count()));
+  { const kept = await page.evaluate(() => { const r = document.querySelectorAll('.menu .settings-group:not(.gfx-fine) input[type=range]')[1]; r.value = '.4'; r.dispatchEvent(new Event('input')); return localStorage.getItem('vl.setting.volume.music'); });
     check('a volume change is kept', kept === '0.4', String(kept));
     await page.evaluate(() => localStorage.removeItem('vl.setting.volume.music')); }
+  // task P: Graphics has the frame cap (Auto, 30, 60, Max) and the resolution slider, and a choice is kept
+  { const g = await page.evaluate(() => { const f = document.querySelector('.menu .gfx-fine'); const b = [...(f?.querySelectorAll('.setting-choice') ?? [])]; const r = f?.querySelector('input[type=range]');
+      b.find(x => x.textContent === '30')?.click(); const kept = localStorage.getItem('vl.setting.gfx.fps'); b.find(x => x.textContent === 'Auto')?.click(); localStorage.removeItem('vl.setting.gfx.fps');
+      return { choices: b.map(x => x.textContent).join(','), slider: !!r, kept }; });
+    check('Graphics has the frame rate (Auto, 30, 60, Max) and the resolution, and a choice is kept', g.choices === 'Auto,30,60,Max' && g.slider && g.kept === '30', JSON.stringify(g)); }
   await shot('menu-settings');
 });
 

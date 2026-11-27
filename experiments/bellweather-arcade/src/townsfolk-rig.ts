@@ -77,6 +77,7 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
   const idx = (n: Bn) => ORDER.indexOf(n);
 
   const parts: T.BufferGeometry[] = []; let face: Face | null = null;
+  let seenAt = -1e9, camDist = 0; const seenPos = new T.Vector3();   // when this person was last drawn, and how far from that camera
   if (kit && bodyLook) parts.push(assembleLook(kit, bodyLook, ORDER));
   else {
   const coat = new T.Color(coats[Math.floor(r() * coats.length)]);
@@ -112,7 +113,11 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
   {
     const g = parts.length === 1 ? parts[0] : mergeGeometries(parts, false)!; if (!(kit && bodyLook)) g.computeVertexNormals();
     const faced = !!g.userData.parts && addFaceMorphs(g, g.userData.parts);
-    const mesh = new T.SkinnedMesh(g, cloth); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+    const mesh = new T.SkinnedMesh(g, cloth); mesh.castShadow = true; mesh.receiveShadow = true;
+    // culled off screen (task P) by a fixed sphere round the body (feet to hat, arms out, a stride): a skinned mesh's own
+    // bounds would be recomputed from every bone; 1.3 m round the middle holds any pose the clips make
+    mesh.frustumCulled = true; mesh.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 1.3);
+    mesh.onBeforeRender = (_r, _s, cam) => { seenAt = performance.now(); camDist = cam.position.distanceTo(seenPos.setFromMatrixPosition(mesh.matrixWorld)); };
     if (faced) mesh.updateMorphTargets();
     body.add(mesh); mesh.bind(skeleton, new T.Matrix4()); parts.forEach(p => { if (p !== g) p.dispose(); });
     face = faced ? createFace(mesh, r()) : null; face?.rest(['warm', 'neutral', 'warm', 'curious'][Math.floor(r() * 4)]);
@@ -120,6 +125,9 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
   const headTop = new T.Object3D(); headTop.position.set(0, .45, 0); bones.Head.add(headTop);
 
   const mixer = new T.AnimationMixer(body);
+  // drawn lately and near: animated every frame; else (off screen, or beyond 15 m) about ten times a second, which
+  // nobody can see, and the pose is never more than 0.1 s behind when they come back into view (task P)
+  let owed = 0;
   const clips = [...adapt(library.filter(c => ['Idle', 'Talk', 'Stroll', 'Interact'].includes(c.name)), J.Hips[1]), ...proceduralClips(bones).filter(c => c.name === 'Wave')];
   const actions: Record<string, T.AnimationAction> = {};
   for (const c of clips) { const a = mixer.clipAction(c); actions[c.name] = a; if (c.name === 'Wave') { a.setLoop(T.LoopOnce, 1); } else { a.play(); a.setEffectiveWeight(0); a.time = r() * c.duration; } }
@@ -140,6 +148,9 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
     wave() { const a = actions.Wave; if (!a) return; a.reset(); a.fadeIn(.2); a.play(); waving = a; },
     lookAt(p) { looking = !!p; if (p) look.copy(p); },
     update(dt, moving, reduced) {
+      owed += dt;
+      if ((performance.now() - seenAt > 250 || camDist > 15) && owed < .1) return;
+      dt = owed; owed = 0;
       for (const k of ['Idle', 'Talk', 'Stroll']) {
         const target = (k === base ? 1 : 0) * (waving && waving.isRunning() ? .35 : 1);
         weights[k] += (target - weights[k]) * Math.min(1, dt * 5);

@@ -8,6 +8,9 @@
 //   bench=full  every view the game lists (across reloads: one stage per place)
 //   bench=cost  on the two heaviest views, each effect switched off in turn: what it costs
 //   bench=show  shows the last finished run again
+//   bench=soak  the heaviest view held for `soakmin` minutes (15), fps every 30 s and the battery: heat and drain
+//   bench=load  the page's load marks (files in, world built, shaders compiled, first frame, title), then a reload (warm)
+// bench=1/full also count what each view draws (the top objects by draws and triangles) and estimate render-target MB.
 // Game-agnostic: a game supplies its views (where to stand, which stage/reload they need),
 // its effect switches and how to reload into a stage. The pure parts are tested in kittest.
 
@@ -18,6 +21,8 @@ export interface BenchRow {
   maxMs: number; hitches: number; enterMaxMs: number;
   /** shader programs in use, and how many were compiled on entering this view */
   programs: number; compiled: number; stage: string; reached: boolean;
+  /** the top objects by draws and triangles in this view (bench=1/full), and the render-target memory estimate then */
+  census?: Census | null; rtMB?: number | null;
   /** NaN or infinite pixels in the scene image over a few frames (null: no probe). Any is a rendering fault: on a
    *  real GPU one such pixel, spread by the glow, blanked whole frames (20 Nov). Software rendering never shows them. */
   bad?: number | null;
@@ -29,13 +34,84 @@ export interface CostRow { view: string; res: number; method: string; baseMs: nu
   headline?: 'gpu' | 'frame' | 'none'; snappedFps?: number | null }
 export interface BenchSwitch { name: string; set: (on: boolean) => void; available?: () => boolean }
 export interface BenchStageSpec { id: string; views: BenchView[] }
-export type BenchMode = 'quick' | 'full' | 'cost';
+export type BenchMode = 'quick' | 'full' | 'cost' | 'soak';
+/** what one view draws: the objects with the most draw calls and the most triangles, and the totals per pass target */
+export interface CensusEntry { name: string; draws: number; tris: number }
+export interface Census { byDraws: CensusEntry[]; byTris: CensusEntry[]; passes: CensusEntry[] }
+/** bench=soak: one sample per step (fps over the step, the battery where the browser tells it) */
+export interface SoakRow { min: number; fps: number; p90Ms: number; res: number; battery: number | null; charging: boolean | null }
 
 export interface BenchResult {
   label: string; gpu?: string; gpuClass?: string; tier?: string; build?: string; mode: BenchMode;
   screen: [number, number, number]; where: string; awake: string; valid: boolean; hiddenSeen: boolean;
   rows: BenchRow[]; meanFps: number; meanCostMs: number; sweep: SweepRow[]; cost: CostRow[];
   refreshHz: number; recommendation: string[]; at: string; version: 2;
+  /** render targets and the canvas, estimated (MB) when the run ended */
+  memory?: MemoryEstimate | null;
+  /** bench=soak: the view held, for how long, and a sample per step */
+  soak?: { view: string; minutes: number; rows: SoakRow[] } | null;
+}
+
+// ── pure parts: memory, census, load, soak ──────────────────────────────────
+
+/** a render target as far as memory goes (three's numbers: type 1009 byte, 1016 half float, 1015 float; format 1023
+ *  RGBA, 1030 RG, 1028 red) */
+export interface TargetDesc { w: number; h: number; samples: number; type: number; format: number; count: number; depth: boolean; depthTex: boolean; cube?: boolean }
+export interface MemoryEstimate { targetsMB: number; targets: number; canvasMB: number; biggest: { size: string; mb: number }[] }
+const BYTES_PER_CHANNEL: Record<number, number> = { 1009: 1, 1010: 1, 1016: 2, 1015: 4, 1013: 4, 1014: 4 };
+const CHANNELS: Record<number, number> = { 1023: 4, 1030: 2, 1028: 1, 1022: 3 };
+/** bytes a render target holds on the GPU (an estimate: mipmaps and driver padding left out). With MSAA (WebGL 2) each
+ *  colour texture has a multisampled renderbuffer beside it, and the depth is a multisampled renderbuffer (plus the
+ *  resolved depth texture when one is asked for); without, a depth texture or a depth renderbuffer, 4 bytes a pixel */
+export function targetBytes(d: TargetDesc): number {
+  const px = d.w * d.h * (d.cube ? 6 : 1), s = d.samples > 0 ? d.samples : 0;
+  const colour = (BYTES_PER_CHANNEL[d.type] ?? 1) * (CHANNELS[d.format] ?? 4) * Math.max(1, d.count);
+  const depth = d.depth ? (s ? 4 * s + (d.depthTex ? 4 : 0) : 4) : 0;
+  return px * (colour * (1 + s) + depth);
+}
+/** bytes of the canvas's drawing buffers: front and back colour and depth-stencil; with antialias the 4x multisampled
+ *  colour and depth beside them (an estimate: browsers differ) */
+export const canvasBytes = (w: number, h: number, antialias: boolean) => w * h * (12 + (antialias ? 32 : 0));
+export function memoryEstimate(targets: TargetDesc[], canvas: { w: number; h: number; antialias: boolean } | null): MemoryEstimate {
+  const MB = 1048576, sized = targets.map(t => ({ size: `${t.w}x${t.h}${t.samples ? ' MSAA' + t.samples : ''}${t.cube ? ' cube' : ''}`, mb: targetBytes(t) / MB })).sort((a, b) => b.mb - a.mb);
+  return { targetsMB: +sized.reduce((n, t) => n + t.mb, 0).toFixed(1), targets: targets.length, canvasMB: canvas ? +(canvasBytes(canvas.w, canvas.h, canvas.antialias) / MB).toFixed(1) : 0,
+    biggest: sized.slice(0, 4).map(t => ({ size: t.size, mb: +t.mb.toFixed(1) })) };
+}
+export const fmtMemory = (m: MemoryEstimate) => `render targets ~${m.targetsMB} MB in ${m.targets} (largest ${m.biggest.map(b => `${b.size} ${b.mb}`).join(', ') || 'none'}) + canvas ~${m.canvasMB} MB (estimates)`;
+
+/** the census of one frame from every draw (name, draws, triangles): summed by name, the top n by draws and by
+ *  triangles; `passes` sums by the pass (render target) the draws went to */
+export function censusTop(draws: { name: string; pass: string; draws: number; tris: number }[], n = 10): Census {
+  const sum = (key: 'name' | 'pass') => { const m = new Map<string, CensusEntry>(); for (const d of draws) { const e = m.get(d[key]) ?? { name: d[key], draws: 0, tris: 0 }; e.draws += d.draws; e.tris += d.tris; m.set(d[key], e); } return [...m.values()]; };
+  const names = sum('name');
+  return { byDraws: [...names].sort((a, b) => b.draws - a.draws || b.tris - a.tris).slice(0, n), byTris: [...names].sort((a, b) => b.tris - a.tris || b.draws - a.draws).slice(0, n), passes: sum('pass').sort((a, b) => b.draws - a.draws) };
+}
+const kilo = (n: number) => n >= 1000 ? (n / 1000).toFixed(n >= 1e5 ? 0 : 1) + 'k' : String(n);
+export const fmtCensus = (view: string, c: Census) => [`${view}: passes ${c.passes.map(p => `${p.name} ${p.draws} dr ${kilo(p.tris)} tri`).join(' · ')}`,
+  `  most draws: ${c.byDraws.map(e => `${e.name} ${e.draws}`).join(', ')}`,
+  `  most tris:  ${c.byTris.map(e => `${e.name} ${kilo(e.tris)}`).join(', ')}`].join('\n');
+
+/** bench=load: the game's performance marks (ms since the page began to load), in time order, each with the gap from
+ *  the one before; `fetched` is when the last file the page asked for before the first frame arrived */
+export interface LoadMark { name: string; ms: number; gapMs: number }
+export function loadTable(marks: { name: string; startTime: number }[], fetched?: { ms: number; files: number; kb: number } | null): LoadMark[] {
+  const all = [...marks.map(m => ({ name: m.name, ms: m.startTime })), ...(fetched ? [{ name: `files in (${fetched.files} files, ${Math.round(fetched.kb)} KB over the network)`, ms: fetched.ms }] : [])].sort((a, b) => a.ms - b.ms);
+  return all.map((m, i) => ({ name: m.name, ms: Math.round(m.ms), gapMs: Math.round(m.ms - (i ? all[i - 1].ms : 0)) }));
+}
+export const fmtLoad = (title: string, t: LoadMark[]) => [title, ...t.map(m => `  ${(m.ms / 1000).toFixed(2).padStart(6)} s  (+${(m.gapMs / 1000).toFixed(2)} s)  ${m.name}`)].join('\n');
+
+/** bench=soak: how the frame rate and battery went over the run (first to last sample, and the slowest sample) */
+export function soakSummary(rows: SoakRow[]) {
+  if (!rows.length) return null;
+  const a = rows[0], b = rows[rows.length - 1], worst = rows.reduce((w, r) => r.fps < w.fps ? r : w, a);
+  const hrs = (b.min - a.min) / 60, drain = a.battery !== null && b.battery !== null && hrs > 0 && !b.charging ? +(((a.battery - b.battery) * 100) / hrs).toFixed(1) : null;
+  return { firstFps: a.fps, lastFps: b.fps, dropPct: a.fps > 0 ? +((1 - b.fps / a.fps) * 100).toFixed(1) : 0, worstFps: worst.fps, worstAtMin: worst.min, batteryPerHour: drain };
+}
+export function fmtSoak(s: NonNullable<BenchResult['soak']>) {
+  const sum = soakSummary(s.rows), p = (v: unknown, n: number) => String(v).padStart(n);
+  return [`SOAK: ${s.view} held ${s.minutes} min`,
+    ...s.rows.map(r => `  ${r.min.toFixed(1).padStart(5)} min  ${p(r.fps, 5)} fps  p90 ${p(r.p90Ms, 5)} ms  res ${r.res}x${r.battery !== null ? `  battery ${Math.round(r.battery * 100)}%${r.charging ? ' (charging)' : ''}` : ''}`),
+    ...(sum ? [`  first ${sum.firstFps} fps, last ${sum.lastFps} fps (${sum.dropPct >= 0 ? 'down' : 'up'} ${Math.abs(sum.dropPct)}%), slowest ${sum.worstFps} fps at ${sum.worstAtMin.toFixed(1)} min${sum.batteryPerHour !== null ? `, battery ${sum.batteryPerHour}% an hour` : s.rows[0].battery === null ? ', battery not reported here' : ''}`] : [])].join('\n');
 }
 
 // ── pure parts ───────────────────────────────────────────────────────────────
@@ -148,20 +224,23 @@ export const fmtSweep = (s: SweepRow) => `${(s.res + 'x').padEnd(6)} mean ${pad(
 export const fmtCost = (c: CostRow) => {
   // with GPU timer queries the GPU time is the headline (frame times snap to refresh steps), largest saving first
   if (c.headline === 'gpu' && c.baseGpuMs !== null) return [`${c.view} at ${c.res}x (${c.method}): GPU ${c.baseGpuMs} ms a frame (frame ${c.baseMs} ms, ${c.base.fps} fps)`,
-    ...[...c.effects].sort((a, b) => (b.savedGpuMs ?? -1e9) - (a.savedGpuMs ?? -1e9)).map(e => `  ${e.effect.padEnd(15)} off: GPU saves ${e.savedGpuMs !== null ? pad(e.savedGpuMs.toFixed(1), 5) : '    ?'} ms  (frame ${pad((c.baseMs - e.ms).toFixed(1), 5)} ms, ${e.fps} fps)`)].join('\n');
+    ...[...c.effects].sort((a, b) => (b.savedGpuMs ?? -1e9) - (a.savedGpuMs ?? -1e9)).map(e => `  ${e.effect.padEnd(22)} off: GPU saves ${e.savedGpuMs !== null ? pad(e.savedGpuMs.toFixed(1), 5) : '    ?'} ms  (frame ${pad((c.baseMs - e.ms).toFixed(1), 5)} ms, ${e.fps} fps)`)].join('\n');
   const head = `${c.view} at ${c.res}x (${c.method}): ${c.baseMs} ms a frame${c.baseGpuMs !== null ? `, GPU ${c.baseGpuMs} ms` : ''} (${c.base.fps} fps)`;
   if (c.headline === 'none') return [head, `  NOT SEPARABLE: the frames stayed on the ${c.snappedFps} fps refresh step at every resolution tried, so a saving under one step does not show. Measured (not meaningful):`,
-    ...c.effects.map(e => `  ${e.effect.padEnd(15)} off: ${pad(e.savedMs.toFixed(1), 5)} ms  (${e.fps} fps)`)].join('\n');
-  return [head, ...c.effects.map(e => `  ${e.effect.padEnd(15)} off: saves ${pad(e.savedMs.toFixed(1), 5)} ms${e.savedGpuMs !== null ? `  GPU ${pad(e.savedGpuMs.toFixed(1), 5)} ms` : ''}  (${e.fps} fps)`)].join('\n');
+    ...c.effects.map(e => `  ${e.effect.padEnd(22)} off: ${pad(e.savedMs.toFixed(1), 5)} ms  (${e.fps} fps)`)].join('\n');
+  return [head, ...c.effects.map(e => `  ${e.effect.padEnd(22)} off: saves ${pad(e.savedMs.toFixed(1), 5)} ms${e.savedGpuMs !== null ? `  GPU ${pad(e.savedGpuMs.toFixed(1), 5)} ms` : ''}  (${e.fps} fps)`)].join('\n');
 };
 
 /** the whole result as the on-screen text */
 export function formatResult(r: BenchResult): string {
-  const head = `BENCH ${r.label} · ${r.mode}${r.valid ? '' : ' · INVALID (page was hidden)'}\n${r.gpu || 'graphics card not reported'}${r.gpuClass ? ` (${r.gpuClass})` : ''} · tier ${r.tier ?? '?'} · build ${r.build ?? '?'}\n${r.screen[0]}x${r.screen[1]} @${r.screen[2]} · ${r.where} · screen kept awake: ${r.awake}${r.refreshHz ? ` · refresh step ${r.refreshHz} fps` : ''}`;
+  const head = `BENCH ${r.label} · ${r.mode}${r.valid ? '' : ' · INVALID (page was hidden)'}\n${r.gpu || 'graphics card not reported'}${r.gpuClass ? ` (${r.gpuClass})` : ''} · tier ${r.tier ?? '?'} · build ${r.build ?? '?'}\n${r.screen[0]}x${r.screen[1]} @${r.screen[2]} · ${r.where} · screen kept awake: ${r.awake}${r.refreshHz ? ` · refresh step ${r.refreshHz} fps` : ''}${r.memory ? '\n' + fmtMemory(r.memory) : ''}`;
   const parts = [head];
+  if (r.soak) parts.push(fmtSoak(r.soak));
   if (r.rows.length) parts.push(r.rows.map(fmtRow).join('\n') + (r.meanFps ? `\nMEAN ${r.meanFps} fps as played` : ''));
   if (r.sweep.length) parts.push('RESOLUTION SWEEP (fps per view: ' + (r.sweep[0].views ?? []).join(', ') + ')\n' + r.sweep.map(fmtSweep).join('\n'));
   if (r.cost.length) parts.push('WHAT COSTS WHAT (one effect off at a time)\n' + r.cost.map(fmtCost).join('\n'));
+  const census = r.rows.filter(x => x.census);
+  if (census.length) parts.push('WHAT IS DRAWN (one frame per view: draws by pass, then the top objects)\n' + census.map(x => fmtCensus(x.view, x.census!)).join('\n'));
   if (r.recommendation.length) parts.push('RECOMMENDATION\n' + r.recommendation.join('\n'));
   return parts.join('\n\n');
 }
@@ -183,6 +262,10 @@ export interface SuiteOpts {
   /** bench=cost: effects to switch off one at a time; frames are wrapped by setFrameHook for the GPU timer */
   switches?: BenchSwitch[]; setFrameHook?: (h: { before: () => void; after: () => void } | null) => void;
   recommend?: { tiers: string[]; floors: Record<string, number>; text?: Partial<typeof BENCH_TEXT> };
+  /** what one frame of the current view draws (drawCensus), and the render-target memory now (memoryEstimate) */
+  census?: () => Census | null; memory?: () => MemoryEstimate | null;
+  /** bench=soak: minutes to hold the (one) view, and seconds a sample */
+  soakMin?: number; soakStepSec?: number;
 }
 
 type Carry = Omit<BenchResult, 'meanFps' | 'meanCostMs' | 'recommendation' | 'refreshHz'> & { stagesDone: number };
@@ -251,11 +334,14 @@ export async function runBenchSuite(o: SuiteOpts): Promise<BenchResult | null> {
     }
     let bad: number | null = null;
     if (o.badPixels) for (let i = 0; i < 5; i++) { await frame(); const n = o.badPixels(); if (n !== null) bad = (bad ?? 0) + n; }
+    let census: Census | null = null; try { census = o.census?.() ?? null; } catch (e) { console.warn('[bench] census failed', e); }
+    const rtMB = o.memory?.()?.targetsMB ?? null;
     v.leave?.();
-    return { bad, view: v.name, fps: f.median ? +(1000 / f.median).toFixed(1) : 0, medianMs: +f.median.toFixed(1), p90Ms: +f.p90.toFixed(1), costMs: +cost.toFixed(1), res: +s.res.toFixed(2), draws: s.draws, tris: s.tris,
+    return { census, rtMB, bad, view: v.name, fps: f.median ? +(1000 / f.median).toFixed(1) : 0, medianMs: +f.median.toFixed(1), p90Ms: +f.p90.toFixed(1), costMs: +cost.toFixed(1), res: +s.res.toFixed(2), draws: s.draws, tris: s.tris,
       maxMs: +f.max.toFixed(1), hitches: f.hitches, enterMaxMs: +e.max.toFixed(1), programs: s.programs, compiled: Math.max(0, s.programs - p0), stage: stageId, reached };
   };
-  if (stage && o.mode !== 'cost') {
+  if (stage && o.mode === 'soak') carry.soak = await soakView(o, stage.views[0], show, carry);
+  if (stage && (o.mode === 'quick' || o.mode === 'full')) {
     for (const v of stage.views) { show(`${v.name}: warming…`); carry.rows.push(await measureView(v, stage.id)); }
     // the sweep: the same views at fixed resolutions, so builds and devices compare on equal pixels
     const sv = stage.views.filter(v => (o.sweepViews ?? []).includes(v.name));
@@ -281,9 +367,9 @@ export async function runBenchSuite(o: SuiteOpts): Promise<BenchResult | null> {
   const rows = carry.rows, mean = rows.length ? rows.reduce((n, r) => n + r.fps, 0) / rows.length : 0, meanCost = rows.length ? rows.reduce((n, r) => n + r.costMs, 0) / rows.length : 0;
   const refreshHz = snapRefresh([...rows.map(r => r.fps), ...carry.sweep.flatMap(s => s.fps), ...carry.cost.map(c => c.base.fps)]);
   const { stagesDone: _d, ...rest } = carry; void _d;
-  const result: BenchResult = { ...rest, meanFps: +mean.toFixed(1), meanCostMs: +meanCost.toFixed(1), refreshHz, recommendation: [] };
+  const result: BenchResult = { ...rest, meanFps: +mean.toFixed(1), meanCostMs: +meanCost.toFixed(1), refreshHz, recommendation: [], memory: o.memory?.() ?? null };
   result.recommendation = recommend({ tiers: [], floors: {}, ...o.recommend, tier: o.tier ?? '', refreshHz, rows: rows.filter(r => r.reached || (r.bad ?? 0) > 0), sweep: carry.sweep, gpuClass: o.gpuClass, valid: result.valid, density: carry.screen[2] });
-  if (o.mode !== 'cost') try { localStorage.setItem(o.storeKey + '.last', JSON.stringify(result)); } catch { /* fine */ }
+  if (o.mode === 'quick' || o.mode === 'full') try { localStorage.setItem(o.storeKey + '.last', JSON.stringify(result)); } catch { /* fine */ }
   try { sessionStorage.setItem(o.storeKey + '.shown', JSON.stringify(result)); } catch { /* fine */ }
   showResult(o.host, result, wrap, panel);
   return result;
@@ -327,6 +413,90 @@ async function costView(o: SuiteOpts, v: BenchView, show: (s: string) => void): 
   }
   o.setFrameHook?.(null); o.setRes?.(null); v.leave?.();
   return { view: v.name, res, method, baseMs: base.ms, baseGpuMs: base.gpuMs, base: { fps: base.fps }, effects, headline, snappedFps };
+}
+
+/** bench=soak: hold one view for `soakMin` minutes (default 15) and take a sample every `soakStepSec` seconds (30): the
+ *  frame rate over the step and the battery level (navigator.getBattery, where the browser has it). Heat shows as the
+ *  frame rate falling over the run (a phone throttles as it warms) */
+async function soakView(o: SuiteOpts, v: BenchView, show: (s: string) => void, carry: { soak?: BenchResult['soak'] }): Promise<NonNullable<BenchResult['soak']>> {
+  const minutes = o.soakMin ?? 15, step = Math.max(2, o.soakStepSec ?? 30) * 1000;
+  const soak = { view: v.name, minutes, rows: [] as SoakRow[] }; carry.soak = soak;
+  show(`${v.name}: going there…`); try { await v.go(); } catch (e) { console.warn('[bench] soak view failed', v.name, e); }
+  (window as unknown as { __vlBenchView?: string }).__vlBenchView = v.name;
+  await framesFor((o.warmSec ?? 2.5) * 1000);
+  const nav = navigator as unknown as { getBattery?: () => Promise<{ level: number; charging: boolean }> };
+  let battery: { level: number; charging: boolean } | null = null; try { battery = (await nav.getBattery?.()) ?? null; } catch { /* not offered */ }
+  const t0 = performance.now();
+  while (performance.now() - t0 < minutes * 60000) {
+    show(`${v.name}: soaking, ${((performance.now() - t0) / 60000).toFixed(1)} of ${minutes} min…`);
+    const dts: number[] = []; await framesFor(Math.min(step, minutes * 60000 - (performance.now() - t0)), dts);
+    const f = frameStats(dts);
+    soak.rows.push({ min: +((performance.now() - t0) / 60000).toFixed(2), fps: f.median ? +(1000 / f.median).toFixed(1) : 0, p90Ms: +f.p90.toFixed(1), res: +o.stats().res.toFixed(2), battery: battery ? battery.level : null, charging: battery ? battery.charging : null });
+  }
+  v.leave?.();
+  return soak;
+}
+
+/** the renderer as the census needs it (three's WebGLRenderer) */
+export interface CensusRenderer {
+  renderBufferDirect(camera: unknown, scene: unknown, geometry: unknown, material: unknown, object: unknown, group: unknown): void;
+  info: { render: { calls: number; triangles: number } };
+  getRenderTarget: () => { width: number; height: number; samples?: number } | null;
+}
+interface Node3 { name?: string; type?: string; parent?: Node3 | null; isScene?: boolean }
+/** an object's name for the census: its own name or its nearest named ancestor's, with the outermost named ancestor
+ *  beside it when that differs; the draws of a full-screen pass (a mesh drawn without a scene) as one entry */
+export function censusName(object: Node3, scene: Node3 | null): string {
+  if (!scene || !scene.isScene) return '(full-screen passes)';
+  let near: string | null = null, outer: string | null = null;
+  for (let x: Node3 | null | undefined = object; x && x !== scene; x = x.parent) if (x.name) { near ??= x.name; outer = x.name; }
+  return near ? (outer && outer !== near ? `${near} < ${outer}` : near) : `(unnamed ${object.type ?? 'object'})`;
+}
+/** draw one frame with every draw call counted by object and by the target it went to */
+export function drawCensus(renderer: CensusRenderer, drawFrame: () => void, n = 10): Census {
+  const orig = renderer.renderBufferDirect, info = renderer.info.render, draws: { name: string; pass: string; draws: number; tris: number }[] = [];
+  renderer.renderBufferDirect = function (this: unknown, camera, scene, geometry, material, object, group) {
+    const c0 = info.calls, t0 = info.triangles; orig.call(this, camera, scene, geometry, material, object, group);
+    const rt = renderer.getRenderTarget(), sc = scene as Node3 | null;
+    draws.push({ name: censusName(object as Node3, sc), pass: `${sc?.isScene ? 'scene' : 'quads'} → ${rt ? `${rt.width}x${rt.height}${rt.samples ? ' MSAA' : ''}` : 'screen'}`, draws: info.calls - c0, tris: info.triangles - t0 });
+  };
+  try { drawFrame(); } finally { renderer.renderBufferDirect = orig; }
+  return censusTop(draws, n);
+}
+/** keeps the render targets a renderer draws into (from now on; a disposed one is dropped), for memoryEstimate */
+export function trackTargets(renderer: { setRenderTarget(rt: unknown, ...a: unknown[]): void }) {
+  type RT = { width: number; height: number; samples?: number; depthBuffer?: boolean; depthTexture?: unknown; isWebGLCubeRenderTarget?: boolean; textures?: { type: number; format: number }[]; texture?: { type: number; format: number }; addEventListener?: (e: string, f: () => void) => void };
+  const seen = new Set<RT>(), orig = renderer.setRenderTarget;
+  renderer.setRenderTarget = function (this: unknown, rt: unknown, ...a: unknown[]) {
+    const t = rt as RT | null; if (t && !seen.has(t)) { seen.add(t); t.addEventListener?.('dispose', () => seen.delete(t)); }
+    return orig.call(this, rt, ...a);
+  };
+  return (): TargetDesc[] => [...seen].map(t => ({ w: t.width, h: t.height, samples: t.samples ?? 0, type: t.texture?.type ?? 1009, format: t.texture?.format ?? 1023, count: t.textures?.length ?? 1,
+    depth: !!t.depthBuffer, depthTex: !!t.depthTexture, cube: !!t.isWebGLCubeRenderTarget }));
+}
+
+/** bench=load: the page's own marks (performance.mark names starting with `prefix`) and when the last file asked for
+ *  before the first frame arrived, then the same after a reload (the browser's cache warm). Shown on screen and in
+ *  window.__vlBench as { mode: 'load', runs: [{ label, marks }] } */
+export async function runLoadReport(o: { host: HTMLElement; storeKey: string; prefix: string; firstFrame: string; label: string; reload: () => void; warm: boolean }) {
+  for (let i = 0; i < 3; i++) await frame();
+  const marks = performance.getEntriesByType('mark').filter(m => m.name.startsWith(o.prefix)).map(m => ({ name: m.name.slice(o.prefix.length), startTime: m.startTime }));
+  const first = marks.find(m => m.name === o.firstFrame)?.startTime ?? Infinity;
+  const res = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter(r => r.responseEnd <= first);
+  const fetched = res.length ? { ms: Math.max(...res.map(r => r.responseEnd)), files: res.length, kb: res.reduce((n, r) => n + (r.transferSize || 0), 0) / 1024 } : null;
+  const run = { label: o.warm ? 'reloaded (cache warm)' : 'this load (as opened: cold only if the cache was empty)', marks: loadTable(marks, fetched) };
+  const prev = o.warm ? read<{ label: string; runs: { label: string; marks: LoadMark[] }[] }>(o.storeKey + '.load') : null;
+  const runs = [...(prev?.runs ?? []), run];
+  const wrap = document.createElement('div'); wrap.className = 'bench-panel'; wrap.style.cssText = PANEL_CSS;
+  const panel = document.createElement('pre'); panel.style.cssText = PRE_CSS; wrap.appendChild(panel); o.host.appendChild(wrap);
+  panel.textContent = `BENCH ${o.label} · load\n\n` + runs.map(r => fmtLoad(r.label, r.marks)).join('\n\n') + (o.warm ? '\n— done' : '\n\nreloading for the warm run…');
+  if (!o.warm) { write(o.storeKey + '.load', { label: o.label, runs }); setTimeout(o.reload, 1500); return null; }
+  try { sessionStorage.removeItem(o.storeKey + '.load'); } catch { /* fine */ }
+  const result = { mode: 'load', label: o.label, runs, at: new Date().toISOString() };
+  (window as unknown as { __vlBench: unknown }).__vlBench = result; console.info('[bench]', JSON.stringify(result));
+  wrap.style.pointerEvents = 'auto'; const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close'; close.className = 'bench-close';
+  close.style.cssText = 'font:600 13px system-ui,sans-serif;padding:8px 14px;border-radius:10px;border:1px solid #9fd3ff66;background:#163b60;color:#e8f6ff;min-height:40px;margin-top:8px'; close.addEventListener('click', () => wrap.remove()); wrap.appendChild(close);
+  return result;
 }
 
 /** the finished panel: the table, "Copy results" (JSON; a selectable text box where the clipboard is refused) and Close */

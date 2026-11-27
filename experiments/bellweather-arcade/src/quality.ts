@@ -26,6 +26,8 @@ export interface Quality {
   post: boolean;             // full-screen glow (bloom) and grade: High only. High is the showcase: designed for a good laptop or desktop GPU, not a phone (7 Nov, Desmic: "don't focus on phones… scale down to meet some phones"); Medium and Low are the scaled-down tiers
   cloudSea: number;
   cloudSeaRes: number;       // the cloud sea is marched at this share of the resolution (1: in the frame itself)
+  aoSamples: number;         // the contact shadow's samples a pixel (N8AO)
+  aoHalfFrom: number;        // the contact shadow runs at half resolution when the frame is drawn at this pixel ratio or more
   ao: boolean;               // contact shadow where things meet (screen-space, N8AO)         // the ray-marched cloud sea: march steps (0: the painted rings instead)
 }
 
@@ -40,12 +42,12 @@ const TIERS: Record<Tier, Omit<Quality, 'choice' | 'tier'>> = {
   // on a phone, so Medium/High aim for that, start at full resolution and keep most of their
   // resolution (never below 0.8x on Medium, 1.25x on High: still far sharper than the old 0.6x);
   // only Low trades resolution for frame rate freely. Second F15 pass: 1.2/1.5 floors cost too much fps.
-  low:    { antialias: false, maxPixelRatio: .9,  minPixelRatio: .5,  targetMs: 16.7, shadowMap: 1024, leafFraction: .38, cloudRings: 1, islands: 4, cloudLobes: .45, canopyDetail: .5, birds: true,  people: true, strokes: true,  lobeTrees: 'distant', reflections: false, post: false, cloudSea: 16, cloudSeaRes: .4, ao: false },
+  low:    { antialias: false, maxPixelRatio: .9,  minPixelRatio: .5,  targetMs: 16.7, shadowMap: 1024, leafFraction: .38, cloudRings: 1, islands: 4, cloudLobes: .45, canopyDetail: .5, birds: true,  people: true, strokes: true,  lobeTrees: 'distant', reflections: false, post: false, cloudSea: 16, cloudSeaRes: .4, ao: false, aoSamples: 16, aoHalfFrom: 1.5 },
   // Medium floor 0.8 (4 Oct, measured): the F15 holds 90 fps up to 1.0x in every view, so it
   // never needs the floor; the laptop (Intel UHD, ~0.78 MP at 1x) halves to 24 fps in the heaviest
   // view at 1.0x and holds 48 at 0.8x. Desmic chose sharpness: 0.8 is the lowest it goes.
-  medium: { antialias: false, maxPixelRatio: 1.5, minPixelRatio: 0.8, targetMs: 22.2, shadowMap: 2048, leafFraction: .6,  cloudRings: 2, islands: 7, cloudLobes: .75, canopyDetail: .8, birds: true,  people: true, strokes: true, lobeTrees: 'distant', reflections: false, post: false, cloudSea: 28, cloudSeaRes: .5, ao: false },
-  high:   { antialias: true,  maxPixelRatio: 2,   minPixelRatio: 1.25, targetMs: 24, shadowMap: 4096, leafFraction: 1,   cloudRings: 3, islands: 9, cloudLobes: 1,   canopyDetail: 1,  birds: true,  people: true, strokes: true, lobeTrees: 'none', reflections: true, post: true, cloudSea: 64, cloudSeaRes: 1, ao: true },
+  medium: { antialias: false, maxPixelRatio: 1.5, minPixelRatio: 0.8, targetMs: 22.2, shadowMap: 2048, leafFraction: .6,  cloudRings: 2, islands: 7, cloudLobes: .75, canopyDetail: .8, birds: true,  people: true, strokes: true, lobeTrees: 'distant', reflections: false, post: false, cloudSea: 28, cloudSeaRes: .5, ao: false, aoSamples: 16, aoHalfFrom: 1.5 },
+  high:   { antialias: true,  maxPixelRatio: 2,   minPixelRatio: 1.25, targetMs: 24, shadowMap: 4096, leafFraction: 1,   cloudRings: 3, islands: 9, cloudLobes: 1,   canopyDetail: 1,  birds: true,  people: true, strokes: true, lobeTrees: 'none', reflections: true, post: true, cloudSea: 64, cloudSeaRes: 1, ao: true, aoSamples: 16, aoHalfFrom: 1.5 },
 };
 
 /** each tier's lowest resolution (the benchmark's recommendation does not suggest going under it) */

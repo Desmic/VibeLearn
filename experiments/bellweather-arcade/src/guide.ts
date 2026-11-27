@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { rayAll } from './kit/late-pass';
 import { feelingFor } from './kit/face-rig';
 const NONE = { talk: 0, feel: null };
 const cleanLen = (t: string) => t.replace(/<[^>]+>/g, '').length;
@@ -92,7 +93,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   canvas.addEventListener('pointerup', () => { down = null; });
 
   // taps on things in the world: a short press that did not turn the camera
-  const taps: TapHandler[] = [], ray = new T.Raycaster(), ndc = new T.Vector2();
+  const taps: TapHandler[] = [], ray = rayAll(new T.Raycaster()), ndc = new T.Vector2();   // (rayAll: see-through things live on the late layer, kit/late-pass.ts)
   const tapSources: (() => { at: T.Vector3; r: number }[])[] = [], tapC = new T.Vector3(), tapV = new T.Vector3();
   let tapFrom: { x: number; y: number; t: number } | null = null;
   canvas.addEventListener('pointerdown', e => { tapFrom = { x: e.clientX, y: e.clientY, t: performance.now() }; });

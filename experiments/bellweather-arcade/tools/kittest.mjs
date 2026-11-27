@@ -145,6 +145,41 @@ t('gpu: software rendering and unknown names are never hinted', !shouldHint('Swi
     rows: [{ view: 'hero-vista', fps: 60, medianMs: 16.7, p90Ms: 18, costMs: 0, res: 1, draws: 100, tris: 2e5, maxMs: 80, hitches: 1, enterMaxMs: 300, programs: 40, compiled: 3, stage: 'town', reached: true }],
     meanFps: 60, meanCostMs: 0, sweep: [], cost: [{ view: 'hero-vista', res: 2, method: 'raised resolution', baseMs: 30, baseGpuMs: null, base: { fps: 33 }, effects: [{ effect: 'glow', ms: 25, savedMs: 5, gpuMs: null, savedGpuMs: null, fps: 40 }] }], refreshHz: 60, recommendation: ['r'], at: '', version: 2 });
   t('bench: the table names the card, its class, tier, build, screen, and each part', /Intel\(R\) UHD Graphics \(integrated-pc\) · tier medium · build b1/.test(txt) && /844x390 @2/.test(txt) && /max   80 ms   1 hitch/.test(txt) && /40 prog \(\+3\)/.test(txt) && /glow +off: saves +5.0 ms/.test(txt) && /RECOMMENDATION\nr/.test(txt), txt);
+  // memory, census, load marks, soak (task P)
+  const { targetBytes, memoryEstimate, censusTop, censusName, loadTable, soakSummary, fmtSoak, fmtMemory } = await kit('bench.js');
+  const hd = { w: 100, h: 100, type: 1016, format: 1023, count: 1, depth: true, depthTex: true };
+  t('bench memory: a half-float target with a depth texture is 8+4 bytes a pixel; 4x MSAA adds the multisampled colour and depth',
+    targetBytes({ ...hd, samples: 0 }) === 1e4 * 12 && targetBytes({ ...hd, samples: 4 }) === 1e4 * (8 * 5 + 16 + 4), `${targetBytes({ ...hd, samples: 0 })} ${targetBytes({ ...hd, samples: 4 })}`);
+  t('bench memory: a byte RGBA target without depth is 4 bytes a pixel; a red float one 4; a cube six faces',
+    targetBytes({ w: 10, h: 10, samples: 0, type: 1009, format: 1023, count: 1, depth: false, depthTex: false }) === 400 && targetBytes({ w: 10, h: 10, samples: 0, type: 1015, format: 1028, count: 1, depth: false, depthTex: false }) === 400 && targetBytes({ w: 10, h: 10, samples: 0, type: 1009, format: 1023, count: 1, depth: false, depthTex: false, cube: true }) === 2400);
+  const me = memoryEstimate([{ ...hd, w: 1024, h: 1024, samples: 4 }, { ...hd, w: 1024, h: 1024, samples: 0 }], { w: 1024, h: 1024, antialias: true });
+  t('bench memory: the estimate sums the targets in MB, the largest first, and the canvas apart (more with antialias)', me.targets === 2 && me.targetsMB === 72 && me.biggest[0].size === '1024x1024 MSAA4' && me.canvasMB === 44 && /render targets ~72 MB in 2/.test(fmtMemory(me)), JSON.stringify(me));
+  const cs = censusTop([{ name: 'a', pass: 'p1', draws: 3, tris: 10 }, { name: 'b', pass: 'p1', draws: 1, tris: 900 }, { name: 'a', pass: 'p2', draws: 2, tris: 5 }, { name: 'c', pass: 'p2', draws: 1, tris: 1 }], 2);
+  t('bench census: draws sum by name, the top n by draws and by triangles, and per pass', cs.byDraws.map(e => e.name + e.draws).join() === 'a5,b1' && cs.byTris.map(e => e.name + e.tris).join() === 'b900,a15' && cs.passes.map(p => p.name + ':' + p.draws).join() === 'p1:4,p2:3', JSON.stringify(cs));
+  const sc = { isScene: true }, grp = { name: 'outer', parent: sc }, mid = { name: 'inner', parent: grp }, leaf = { type: 'Mesh', parent: mid }, lone = { type: 'Mesh', parent: sc };
+  t('bench census: an object is named by its nearest named ancestor and the outermost one; unnamed by its type; a pass drawn without a scene is one entry',
+    censusName(leaf, sc) === 'inner < outer' && censusName(grp, sc) === 'outer' && censusName(lone, sc) === '(unnamed Mesh)' && censusName(leaf, { isMesh: true }) === '(full-screen passes)');
+  const lt = loadTable([{ name: 'first frame', startTime: 3000 }, { name: 'world built', startTime: 1200 }], { ms: 800, files: 12, kb: 2048 });
+  t('bench load: marks in time order with the gap from the one before, the last file in among them', lt.map(m => m.ms + ':' + m.gapMs).join() === '800:800,1200:400,3000:1800' && /12 files, 2048 KB/.test(lt[0].name), JSON.stringify(lt));
+  const rows = [{ min: .5, fps: 60, p90Ms: 18, res: 1, battery: .9, charging: false }, { min: 10, fps: 48, p90Ms: 25, res: 1, battery: .8, charging: false }, { min: 15.5, fps: 50, p90Ms: 22, res: 1, battery: .75, charging: false }];
+  const ss = soakSummary(rows);
+  t('bench soak: first and last fps, the drop, the slowest sample and the battery drain an hour', ss.firstFps === 60 && ss.lastFps === 50 && ss.dropPct === 16.7 && ss.worstFps === 48 && ss.worstAtMin === 10 && ss.batteryPerHour === 60, JSON.stringify(ss));
+  t('bench soak: no battery figure while charging or where the browser gives none', soakSummary(rows.map(r => ({ ...r, charging: true }))).batteryPerHour === null && /battery not reported/.test(fmtSoak({ view: 'v', minutes: 1, rows: rows.map(r => ({ ...r, battery: null, charging: null })) })));
+}
+
+// kit/frame-cap.ts: the screen's rate, Auto's cap, the gate that keeps a cap, the resolution a player may choose (task P)
+{
+  const { refreshFrom, capFps, frameGate, resRange, capFromNumber, capToNumber } = await kit('frame-cap.js');
+  const at = (ms, n, slow = []) => Array.from({ length: n }, (_, i) => slow.includes(i) ? 40 : ms + ((i % 3) - 1) * .2);
+  t('frame cap: the refresh rate is read from the quick frames (a 120 Hz screen with slow frames among them is 120)', refreshFrom(at(8.33, 90, [3, 9, 20, 40, 41, 60])) === 120 && refreshFrom(at(16.7, 90)) === 60 && refreshFrom(at(8.33, 5)) === 0);
+  t('frame cap: Auto caps a phone over 60 Hz at 60, and nothing else (a 60 Hz phone, a fast laptop)', capFps('auto', true, 120) === 60 && capFps('auto', true, 60) === 0 && capFps('auto', false, 144) === 0 && capFps(30, false, 144) === 30 && capFps('max', true, 120) === 0);
+  t('frame cap: the stored numbers read back as the choices', [-1, 0, 30, 60].map(n => capToNumber(capFromNumber(n))).join() === '-1,0,30,60' && capFromNumber(7) === 'auto');
+  const gate = (hz, fps, secs = 2) => { const g = frameGate(); let n = 0; for (let k = 0; k < hz * secs; k++) if (g(k * 1000 / hz, fps)) n++; return n / secs; };
+  t('frame cap: the gate gives 60 on a 120 Hz and on a 144 Hz screen, 30 on a 60 Hz one, every frame when uncapped', gate(120, 60) === 60 && Math.abs(gate(144, 60) - 60) <= 1 && gate(60, 30) === 30 && gate(90, 0) === 90 && gate(60, 60) === 60, `${gate(120, 60)} ${gate(144, 60)} ${gate(60, 30)} ${gate(90, 0)} ${gate(60, 60)}`);
+  const even = (() => { const g = frameGate(), on = []; for (let k = 0; k < 24; k++) if (g(k * 1000 / 120, 60)) on.push(k); return on.slice(1).every((v, i) => v - on[i] === 2); })();
+  t('frame cap: on a 120 Hz screen every other frame (even pacing)', even);
+  const r1 = resRange(1.25, 2, 2.75), r2 = resRange(1.25, 2, 1), r3 = resRange(.8, 1.5, 3);
+  t('frame cap: the resolution range is the tier\'s, never above the screen, and a screen under the floor gets its own density only', r1.min === 1.25 && r1.max === 2 && r2.min === 1 && r2.max === 1 && r3.min === .8 && r3.max === 1.5, JSON.stringify([r1, r2, r3]));
 }
 
 // kit/utter.ts: phrases are read in order; the first thing named is made at once

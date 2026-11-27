@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { N8AOPass } from './vendor/n8ao/N8AOPass.js';
+import { LatePass, sortLate } from './kit/late-pass';
 
 // Optional `render=painted` look-development pass (30 Sep 2026).
 // Illustrated lighting is authored in the material lighting model, not as a
@@ -66,7 +67,8 @@ export interface PaintStyle { shade: T.Color; shadeK: number; rim: T.Color; rimK
   /** the air's height band (task G): its colour, density per metre where it is thickest (0 none), the height it is
    *  thickest at and below, how fast it thins going up (per metre) */
   band: T.Color; bandK: number; bandY: number; bandFall: number }
-const STYLE_N = 6, styleData = new Float32Array(STYLE_N * 4);
+// (texel 6: switches the benchmark flips without a recompile; r = world strokes on)
+const STYLE_N = 7, styleData = new Float32Array(STYLE_N * 4); styleData[24] = 1;
 const styleTex = new T.DataTexture(styleData, STYLE_N, 1, T.RGBAFormat, T.FloatType);
 styleTex.minFilter = styleTex.magFilter = T.NearestFilter; styleTex.needsUpdate = true;
 /** set the lighting style (a mood's colours; see PaintStyle) */
@@ -81,6 +83,9 @@ export function setPaintStyle(st: Partial<PaintStyle>) {
 }
 // the look before moods styled it: the old violet bounce, no rim, no glow in the haze, no hue play
 setPaintStyle({ shade: new T.Color(PAINT.shadeTint[0], PAINT.shadeTint[1], PAINT.shadeTint[2]), shadeK: 1, rim: new T.Color(1, .85, .6), rimK: 0, sunDir: new T.Vector3(-16, 18, 7), glowK: 0, glow: new T.Color(1, .9, .7), hue: 0, band: new T.Color(1, 1, 1), bandK: 0, bandY: -10, bandFall: .2 });
+
+/** the world-space brush grain on surfaces, on or off at run time (the benchmark's "world strokes" switch measures it) */
+export function setWorldStrokes(on: boolean) { styleData[24] = on ? 1 : 0; styleTex.needsUpdate = true; }
 
 let installed = false;
 /** `gradeHere`: grade inside each material (no post pass); false when the post stack grades the whole frame.
@@ -105,7 +110,7 @@ export function installPaintedShading(withStrokes = true, gradeHere = true, grad
   C.color_fragment = C.color_fragment + /* glsl */`
   float vlStrokeV = 0.5;
   #if defined( LAMBERT ) || defined( STANDARD ) || defined( PHONG )
-  if (${withStrokes ? "true" : "false"} && distance(vlWorldPos, cameraPosition) < 90.0) {
+  if (${withStrokes ? "true" : "false"} && distance(vlWorldPos, cameraPosition) < 90.0 && vlStyle(6.).r > .5) {
     // the face normal from screen derivatives is zero on a few pixels (edge-on or sliver triangles); normalize(0) is NaN
     // there, and the glow pass spread one NaN pixel over the whole frame (the game area flickered blank on High, 20 Nov)
     vec3 vlFn = cross(dFdx(vlWorldPos), dFdy(vlWorldPos)); float vlFl = dot(vlFn, vlFn);
@@ -298,9 +303,13 @@ const PaintShader = {
   }`,
 };
 
-export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, o: { samples?: number; strength?: number; radius?: number; threshold?: number; ao?: boolean; paint?: boolean } = {}) {
+/** N8AO's knobs for an A/B (URL aohalf, aosamples, aodenoise, aoradius, aoiter): unset keeps High's */
+export interface AoTune { halfRes?: boolean; samples?: number; denoiseSamples?: number; denoiseRadius?: number; iterations?: number }
+export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, o: { samples?: number; strength?: number; radius?: number; threshold?: number; ao?: boolean; paint?: boolean; late?: boolean; aoTune?: AoTune; postSamples?: number } = {}) {
   const size = renderer.getSize(new T.Vector2());
-  const target = new T.WebGLRenderTarget(size.x * renderer.getPixelRatio(), size.y * renderer.getPixelRatio(), { type: T.HalfFloatType, samples: o.samples ?? 4 });
+  // the passes after the first draw full-screen quads only: no MSAA in their targets when the AO pass draws the scene
+  // (its own beauty target keeps the 4x; task P). Without AO the RenderPass draws the scene here, so it keeps the samples.
+  const target = new T.WebGLRenderTarget(size.x * renderer.getPixelRatio(), size.y * renderer.getPixelRatio(), { type: T.HalfFloatType, samples: o.ao ? (o.postSamples ?? o.samples ?? 4) : (o.samples ?? 4) });
   const composer = new EffectComposer(renderer, target);
   // contact shadow where things meet (N8AO, CC0, vendored): it draws the scene itself, so it stands in for the
   // RenderPass. A cool violet, the painted look's shade colour, not grey. High is the showcase tier (7 Nov, Desmic:
@@ -312,8 +321,23 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
     Object.assign(ao.configuration, { aoRadius: 1.6, distanceFalloff: 1.2, intensity: 2.6, halfRes: false, gammaCorrection: false, screenSpaceRadius: false });
     ao.configuration.color = new T.Color('#2c2350');
     ao.setQualityMode('High');
+    const tune = o.aoTune ?? {};
+    if (tune.samples) ao.configuration.aoSamples = tune.samples;
+    if (tune.denoiseSamples) ao.configuration.denoiseSamples = tune.denoiseSamples;
+    if (tune.denoiseRadius) ao.configuration.denoiseRadius = tune.denoiseRadius;
+    if (tune.iterations) ao.configuration.denoiseIterations = tune.iterations;
+    if (tune.halfRes) ao.configuration.halfRes = true;
     composer.addPass(ao);
   } else composer.addPass(new RenderPass(scene, camera));
+  // see-through things after the AO (kit/late-pass.ts, task P): N8AO's transparency-aware path drew the scene twice more a
+  // frame; off, and the late layer is drawn over the AO's image instead (late=0 in the URL: the old way, for an A/B)
+  let late: LatePass | null = null;
+  if (ao && o.late !== false) {
+    ao.autoDetectTransparency = false; ao.configuration.transparencyAware = false;
+    sortLate(scene);
+    late = new LatePass(scene, camera, ao.beautyRenderTarget.depthTexture);
+    composer.addPass(late);
+  }
   // light shafts need the depth the AO pass keeps
   let shafts: ShaderPass | null = null;
   if (ao) { shafts = new ShaderPass({ ...ShaftShader, defines: { SHAFT_N: 48 } } as never); shafts.uniforms.tDepth.value = ao.beautyRenderTarget.depthTexture; composer.addPass(shafts); }
@@ -356,8 +380,12 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(s.x, s.y);
     grade.uniforms.uRes.value.set(s.x, s.y);
     if (paint) { paint.uniforms.uRes.value.set(s.x * renderer.getPixelRatio(), s.y * renderer.getPixelRatio()); paint.uniforms.tDepth.value = ao!.beautyRenderTarget.depthTexture; }
+    if (late) late.depth = ao!.beautyRenderTarget.depthTexture;
   };
-  return { composer, bloom, grade, ao, shafts, paint, aimShafts, resize, render: () => composer.render() };
+  // (things are added and their materials change: sort the late layer again now and then, ~1 s; cheap next to a draw)
+  let sortedAt = 0;
+  const render = () => { if (late) { const t = performance.now(); if (t - sortedAt > 1000) { sortedAt = t; sortLate(scene); } } composer.render(); };
+  return { composer, bloom, grade, ao, late, shafts, paint, aimShafts, resize, render, sortLate: () => { if (late) sortLate(scene); } };
 }
 
 // The painted look replaces physically based highlights with authored light
@@ -405,7 +433,7 @@ export function adaptiveResolution(renderer: T.WebGLRenderer, onResize: () => vo
   // Frame times on phones snap to the display refresh (90 Hz: 11, 22, 33 ms),
   // so "headroom" can't be read from them. Drop quickly when frames run long;
   // probe upward after a quiet spell, and back off for longer if the probe fails.
-  const max = Math.min(devicePixelRatio, maxRatio), min = Math.min(minRatio, max);
+  let max = Math.min(devicePixelRatio, maxRatio), min = Math.min(minRatio, max);
   // Start at the tier's full resolution (the player chose it); step down only if needed.
   let ratio = max, frames: number[] = [], last = performance.now(), changedAt = last, lastUp = -1e9, upDelay = 6000;
   renderer.setPixelRatio(ratio); onResize();
@@ -429,6 +457,10 @@ export function adaptiveResolution(renderer: T.WebGLRenderer, onResize: () => vo
     ratio: () => ratio,
     /** hold one resolution (a benchmark sweep), or null to hand control back (from the tier's full resolution) */
     hold(r: number | null) { held = r !== null; apply(r ?? max, performance.now()); },
+    /** the player's resolution (Settings): the new ceiling, taken at once (never under the tier's floor) */
+    setMax(r: number) { const was = max; max = Math.min(devicePixelRatio, Math.max(minRatio, r)); min = Math.min(minRatio, max); if (!held && (ratio > max + .001 || ratio >= was - .001)) apply(max, performance.now()); },
+    /** the frame time aimed for: a frame cap's interval when that is longer (frames spaced by a cap are not slow) */
+    aim(ms: number) { targetMs = ms; frames = []; },
   });
   return tick;
 }

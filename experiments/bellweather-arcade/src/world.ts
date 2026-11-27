@@ -78,7 +78,7 @@ export function tree(parent:T.Object3D,x:number,z:number,scale:number,pink=false
   const hybrid=!lobes&&keep<1,shellCards:{base:T.Vector3,dir:T.Vector3,len:number,width:number,c:T.Color}[]=[];
   const count=Math.ceil(1260*keep)+8,leafGeo=canopyGeometry(pink,count),appearance=canopyMaterial(pink);
   const leaves=new T.InstancedMesh(leafGeo,appearance.material,count);
-  leaves.castShadow=true;leaves.receiveShadow=true;leaves.frustumCulled=false;
+  leaves.name='leaf-cards';leaves.castShadow=true;leaves.receiveShadow=true;
   leaves.customDepthMaterial=appearance.depth;
   const dummy=new T.Object3D(),up=new T.Vector3(0,1,0),spread=new T.Vector3();
   let next=0;
@@ -151,6 +151,8 @@ export function tree(parent:T.Object3D,x:number,z:number,scale:number,pink=false
   } else {
   leaves.renderOrder=1;leaves.receiveShadow=q.tier==='high';
   leaves.count=next;leaves.instanceMatrix.needsUpdate=true;if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;g.add(leaves);
+  // culled off screen by the bounds of its cards (task P; the shader only shrinks cards, never moves one out)
+  leaves.computeBoundingSphere();leaves.frustumCulled=true;
   }
   // A buttressed root ties the canopy to the terrace.
   for(let q=0;q<4;q++){const a=q*Math.PI/2+.3;rod(g,new T.Vector3(Math.cos(a)*.52,.05,Math.sin(a)*.52),new T.Vector3(0,1.36,0),.095,.045,bark,6)}

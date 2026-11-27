@@ -1,4 +1,5 @@
 import { clearSight } from './canopy';
+import { rayAll } from './kit/late-pass';
 import * as T from 'three';
 import { obliqueNear } from './kit/oblique';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -191,7 +192,7 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
   if (opts.reflections) {
     const target = new T.WebGLRenderTarget(512, 512, { samples: 0 });
     target.texture.colorSpace = T.SRGBColorSpace;
-    reflector = { target, cam: new T.PerspectiveCamera() };
+    reflector = { target, cam: rayAll(new T.PerspectiveCamera()) };   // (it sees the late layer too: kit/late-pass.ts)
   }
   const water = new T.Mesh(new T.PlaneGeometry(w, d), waterMaterial(opts.sunDir, reflector?.target.texture ?? null));
   (water.material as T.ShaderMaterial).uniforms.uSize.value.set(w, d);
@@ -217,16 +218,20 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
   for (const [x, z, r] of [[-8.4, 1.0, .75], [-8.4, -0.4, .6], [8.4, 6.2, .6], [8.4, -1.1, .7], [-8.4, -7.2, .7], [8.45, -10.7, .7], [-3.3, -10.8, .55]] as const) opts.circle(x, z, r * .8);
   petals(root, opts.walk, 9, opts.gatherPetals);
 
-  let t = 0;
+  let t = 0, reflOn = true;
   const reflView = new T.Matrix4(), frustum = new T.Frustum(), projView = new T.Matrix4(), tmpW = new T.Vector3(); let frame = 0;
   return {
+    /** the pool's mirror is drawn (High); the benchmark's "pool reflection" switch turns it off to measure it */
+    get hasReflection() { return !!reflector; },
+    get reflections() { return reflOn; },
+    set reflections(on: boolean) { reflOn = on; (water.material as T.ShaderMaterial).uniforms.uHasRefl.value = reflector && on ? 1 : 0; },
     tick(dt: number) {
       t += dt; (water.material as T.ShaderMaterial).uniforms.uTime.value = t;
       for (const s of sway) { s.cloth.rotation.y = Math.sin(t * .8 + s.ph) * .12; s.cloth.rotation.x = Math.sin(t * 1.1 + s.ph) * .03; }
     },
     // High tier: render the scene mirrored across the pool plane into a small texture.
     beforeRender() {
-      if (!reflector) return;
+      if (!reflector || !reflOn) return;
       // Only when the pool is on screen, and at half rate: ripples hide the lag,
       // and the mirrored pass is a second full scene render.
       frame++;

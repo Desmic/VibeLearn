@@ -7,6 +7,8 @@ export class N8AOPass extends Pass {
   beautyRenderTarget: WebGLRenderTarget;
   /** vibeLearn: draw and composite the scene without computing AO (the benchmark's "AO off") */
   skipAO?: boolean;
+  /** N8AO turns transparencyAware on each frame when the scene holds any transparent material, unless this is false */
+  autoDetectTransparency: boolean;
   setQualityMode(mode: 'Performance' | 'Low' | 'Medium' | 'High' | 'Ultra'): void;
   setSize(w: number, h: number): void;
 }

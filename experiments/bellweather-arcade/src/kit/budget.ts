@@ -11,7 +11,9 @@ export const budget = {
 
 export function frameGovernor(targetMs = 16.7) {
   let last = performance.now(), frames: number[] = [], changedAt = last, goodSince = -1;
-  return function tick(now = performance.now()) {
+  // (a frame cap spaces frames out on purpose: the aim is never quicker than the cap's own interval, so a cap of 30 is not
+  //  read as slow frames; task P)
+  const tick = Object.assign(function tick(now = performance.now()) {
     const dt = now - last; last = now;
     if (dt > 250) { frames = []; return; }            // tab switch or a hitch
     frames.push(dt); if (frames.length > 90) frames.shift();
@@ -22,5 +24,6 @@ export function frameGovernor(targetMs = 16.7) {
       if (goodSince < 0) goodSince = now;
       else if (now - goodSince > 10000) { budget.level--; changedAt = now; frames = []; goodSince = -1; console.info('[budget] more detail', budget.level); }
     } else goodSince = -1;
-  };
+  }, { aim(ms: number) { targetMs = ms; } });
+  return tick;
 }
