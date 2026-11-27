@@ -1,7 +1,7 @@
 {
  "_about": "Voiced lines (tools/voice.mjs). key → clip file and seconds.",
  "model": "gemini-3.8-flash-tts",
- "made": "2026-11-09T21:58:59.850Z",
+ "made": "2026-11-27T06:19:18.927Z",
  "clips": {
   "14631539": {
    "file": "14631539.mp3",
@@ -13,6 +13,66 @@
    "dur": 5.5,
    "speaker": "Gate"
   },
+  "718c37fa": {
+   "file": "718c37fa.mp3",
+   "dur": 1.08,
+   "speaker": "Baker"
+  },
+  "a6a3933b": {
+   "file": "a6a3933b.mp3",
+   "dur": 3.07,
+   "speaker": "folk0"
+  },
+  "7c5f13dc": {
+   "file": "7c5f13dc.mp3",
+   "dur": 2.69,
+   "speaker": "folk0"
+  },
+  "ff0eae59": {
+   "file": "ff0eae59.mp3",
+   "dur": 2.69,
+   "speaker": "folk0"
+  },
+  "69a2f283": {
+   "file": "69a2f283.mp3",
+   "dur": 2.23,
+   "speaker": "folk0"
+  },
+  "4be703bf": {
+   "file": "4be703bf.mp3",
+   "dur": 2.69,
+   "speaker": "folk0"
+  },
+  "2aac8327": {
+   "file": "2aac8327.mp3",
+   "dur": 3.36,
+   "speaker": "folk0"
+  },
+  "3a73e63a": {
+   "file": "3a73e63a.mp3",
+   "dur": 2.33,
+   "speaker": "folk0"
+  },
+  "515dcd81": {
+   "file": "515dcd81.mp3",
+   "dur": 2.98,
+   "speaker": "folk0"
+  },
+  "8b2c91eb": {
+   "file": "8b2c91eb.mp3",
+   "dur": 2.69,
+   "speaker": "folk0"
+  },
+  "da4a1566": {
+   "file": "da4a1566.mp3",
+   "dur": 2.93,
+   "speaker": "folk0"
+  },
+  "b8797128": {
+   "file": "b8797128.mp3",
+   "dur": 1.85,
+   "speaker": "folk0"
+  },
   "5a5f93a7": {
    "file": "5a5f93a7.mp3",
    "dur": 4.06,
@@ -21,11 +81,6 @@
   "e1ff5b88": {
    "file": "e1ff5b88.mp3",
    "dur": 3.94,
-   "speaker": "Gardener"
-  },
-  "2ea472b5": {
-   "file": "2ea472b5.mp3",
-   "dur": 1.54,
    "speaker": "Gardener"
   },
   "06322c5d": {
@@ -41,11 +96,6 @@
   "7aae2a97": {
    "file": "7aae2a97.mp3",
    "dur": 2.81,
-   "speaker": "Gardener"
-  },
-  "89558dd7": {
-   "file": "89558dd7.mp3",
-   "dur": 4.37,
    "speaker": "Gardener"
   },
   "90a6690e": {
@@ -153,14 +203,19 @@
    "dur": 6.77,
    "speaker": "Gate"
   },
-  "973f11b5": {
-   "file": "973f11b5.mp3",
-   "dur": 3.29,
-   "speaker": "Lab"
+  "d35b75b3": {
+   "file": "d35b75b3.mp3",
+   "dur": 1.39,
+   "speaker": "Gus"
   },
   "485f5a7f": {
    "file": "485f5a7f.mp3",
    "dur": 4.61,
+   "speaker": "Mira"
+  },
+  "218fd5a8": {
+   "file": "218fd5a8.mp3",
+   "dur": 2.71,
    "speaker": "Mira"
   },
   "8cf886ae": {
@@ -168,9 +223,44 @@
    "dur": 3.7,
    "speaker": "Mira"
   },
-  "db4c13d3": {
-   "file": "db4c13d3.mp3",
-   "dur": 4.54,
+  "d9a50b03": {
+   "file": "d9a50b03.mp3",
+   "dur": 2.26,
+   "speaker": "Mira"
+  },
+  "52ab9bcc": {
+   "file": "52ab9bcc.mp3",
+   "dur": 1.18,
+   "speaker": "Mira"
+  },
+  "2faef3ba": {
+   "file": "2faef3ba.mp3",
+   "dur": 2.88,
+   "speaker": "Mira"
+  },
+  "8494eccc": {
+   "file": "8494eccc.mp3",
+   "dur": 3.12,
+   "speaker": "Mira"
+  },
+  "4d1616ce": {
+   "file": "4d1616ce.mp3",
+   "dur": 2.21,
+   "speaker": "Mira"
+  },
+  "7819dbe4": {
+   "file": "7819dbe4.mp3",
+   "dur": 5.26,
+   "speaker": "Mira"
+  },
+  "c52e8c67": {
+   "file": "c52e8c67.mp3",
+   "dur": 1.08,
+   "speaker": "Mira"
+  },
+  "35b67e98": {
+   "file": "35b67e98.mp3",
+   "dur": 3.62,
    "speaker": "Mira"
   },
   "ac866381": {
@@ -178,14 +268,9 @@
    "dur": 3.58,
    "speaker": "Mira"
   },
-  "db87f3e8": {
-   "file": "db87f3e8.mp3",
-   "dur": 3.05,
-   "speaker": "Mira"
-  },
-  "127771f0": {
-   "file": "127771f0.mp3",
-   "dur": 4.01,
+  "30c8c8f0": {
+   "file": "30c8c8f0.mp3",
+   "dur": 2.78,
    "speaker": "Mira"
   },
   "28a5ae2c": {
@@ -202,31 +287,6 @@
    "file": "0a3ef319.mp3",
    "dur": 4.37,
    "speaker": "Mira"
-  },
-  "be15bb15": {
-   "file": "be15bb15.mp3",
-   "dur": 2.64,
-   "speaker": "Mira"
-  },
-  "d20200a4": {
-   "file": "d20200a4.mp3",
-   "dur": 3.62,
-   "speaker": "Narrator"
-  },
-  "df299e6d": {
-   "file": "df299e6d.mp3",
-   "dur": 4.13,
-   "speaker": "Narrator"
-  },
-  "4ffa0829": {
-   "file": "4ffa0829.mp3",
-   "dur": 3.55,
-   "speaker": "Narrator"
-  },
-  "957586c2": {
-   "file": "957586c2.mp3",
-   "dur": 3.86,
-   "speaker": "Narrator"
   },
   "743f5f67": {
    "file": "743f5f67.mp3",
@@ -306,11 +366,6 @@
   "37c1d4f1": {
    "file": "37c1d4f1.mp3",
    "dur": 5.57,
-   "speaker": "Warden"
-  },
-  "afe07781": {
-   "file": "afe07781.mp3",
-   "dur": 4.1,
    "speaker": "Warden"
   },
   "343d8ee0": {
