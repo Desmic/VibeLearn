@@ -1913,3 +1913,38 @@ No blind run yet on this build. Frame rate cannot be measured in software GL; co
   - "right after the brain popped up I just waited around not sure if I should do something."
 - **Navigation:** "the turn toward the goal button, I used that a lot"; "wandered and bumped into stuff" on the way to the satchel and notes.
 - **Trend (runs 41–45):** 7, none, 7, 7, 7.
+
+## Blind run 46: the new opening (rule first, say at the place, the shield hold) (27 Nov 2026; commuter; touch, landscape 844×390; not published)
+
+- **Run:** build b-d43a3a716d20 (task O merged plus 23 new voice clips); 63 looks and 73 actions. The tester went from
+  the title to the skiff waking with three stars, so Mira is still taken. **7/10**, and would keep playing: "I would
+  probably play the next bit on my next ride to see if I get Mira back."
+- **Method:** play server with the clock held between looks, then the batch interview with no follow-ups.
+- **Landed, in the tester's words:**
+  - The rule, unprompted: "Words float in the air and you grab them, then say them in the right spot and they come
+    true. You say bloom at a bare flower bed and flowers pop up, you say kite and a kite goes up, lantern and a boat
+    swings in with a lantern."
+  - The Warden: "says it allows thinking but not talking, grabs Mira, and steals your voice".
+  - The engine: "a brain that finishes sentences … guesses the next word and keeps going by itself, sometimes
+    somewhere dumb like the moon".
+  - The loop crack after the attack was understood.
+  - The lab lines: "weird in a fun way". The town is "gorgeous … a cozy Ghibli-ish sky village".
+  - Best moment: the runaway "Skiff fly to the moon" and "I said ALL of that?", which made them laugh. "um" after
+    "slowly" was funny.
+- **Did not land:**
+  - The payoff of the first say was late: "I did not see much happen when I said bloom at first, then I turned and
+    saw sprouts and flowers". In step 6 the bed is still bare right after the say.
+  - Nothing marks the "outlook wind": "I walked the wrong way looking for the outlook wind because nothing showed me
+    where that was".
+  - The guess step: "I did not really know why I was guessing" (task C addresses this).
+  - "Finish her sentence" was shown when her sentence already looked finished.
+  - "A bit too many cutscenes and waiting for a bus game."
+- **Navigation and clutter:** "Turn toward the goal" and the arrow "saved me twice". The second skiff word took some
+  wandering. "The robot thought bubbles sat over the middle of the screen a lot."
+- **Possible bugs:** the triage shows the game clock at 0.2–0.5x real time in the morning. Other workers' builds
+  were loading the 2 CPUs, so this is a test artefact. The first floating word sits behind Zip's head (also seen on
+  the RTX).
+- **Trend:** 7, 7, 7, 7 over runs 43–46. The opening's rule now lands unprompted for the first time; the score
+  waits on the guess step and on pacing.
+- **Next:** task O2 (an immediate payoff at each say, markers at the say spots, thoughts out of the centre, the
+  "Finish her sentence" prompt, less waiting) is in progress. Task C covers the guess step.
