@@ -1,3 +1,20 @@
+### 27-28 November 2026, night: camera, opening payoffs, the fan flights, Medium (f27dbc8, 8fd7d1f, 2f6dbff)
+
+- Camera (K2): Zip framed a third across; slides off posts and people; small props roll him round.
+- Opening (O2): each Say pays off within 0.2 s at its place; spots marked; thoughts out of the middle; morning
+  hold 12 -> 8 s. Mira's "Skiff, fly to..." line waits for the voice quota.
+- Flights (B2): the skiff flies the engine's fan as gates (likely gold and wide, odd violet and narrow); 5
+  choices a flight (was 0); fair drones; "Fly the sky again" after Stop 3 with a warmth fork. Follow-up B2b running:
+  gate labels washed out on the RTX; skiff at the right edge in the hops at 16:9.
+- Medium (M2): High's grade and glow in one finish pass, FXAA, shafts off (2.3 ms on the Intel); the cloud sea
+  skips hidden pixels (RTX High looking-back 14.9 -> 12.7 ms).
+- Camera (K3, merged in the cloud, flow test running): low props looked over, arches ducked under; at the gate and
+  court the lens stays 2.6-6 m back (was down to 0.3 m). Seen on the RTX: a townsperson at the skiff court can
+  fill the lens; task K4 is on it.
+- Running: K4 (people fade off the lens, idle spots off the routes), U (Loom reads half as much, the skiff engine
+  never waits on an optional word, fewer confirm taps), B2b. Tools: harness VL_GPU=1 runs any probe on the RTX.
+- Flow test on main with O2, B2, M2: 268/0. Nothing pushed.
+
 ### 27 November 2026, evening: the ending and Mira's marks land (53e9221)
 
 - The demo now ends in a scene: the last lantern's light streams to a window in the Warden's tower, Mira's faint
