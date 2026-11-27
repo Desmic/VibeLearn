@@ -47,8 +47,14 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
   let clips: Record<string, { file: string; dur: number }> = {};
   const ready = fetch(opts.base + 'manifest.json').then(r => r.ok ? r.json() : { clips: {} }).then(m => { clips = m.clips ?? {}; }).catch(() => { /* no voices yet: bubbles only */ });
   const bytes = new Map<string, Promise<ArrayBuffer | null>>(), decoded = new Map<string, AudioBuffer>();
+  // The build packs every clip into one clips.json (base64 per key, tools/lib/voice-pack.mjs): one request instead of
+  // ~70, and no .mp3 URLs for a download manager (IDM) to grab: on 27 Nov IDM opened a download dialog per clip.
+  // Without the pack (dev server) each clip is fetched as its own file.
+  let pack: Promise<Record<string, string> | null> | null = null;
+  const fromPack = (key: string) => (pack ??= fetch(opts.base + 'clips.json').then(r => r.ok ? r.json() : null).catch(() => null))
+    .then(p => { const b = p?.[key]; if (!b) return null; const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; });
   const fetchClip = (key: string) => {
-    if (!bytes.has(key)) bytes.set(key, fetch(opts.base + clips[key].file).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null));
+    if (!bytes.has(key)) bytes.set(key, fromPack(key).then(b => b ?? fetch(opts.base + clips[key].file).then(r => r.ok ? r.arrayBuffer() : null)).catch(() => null));
     return bytes.get(key)!;
   };
   const decode = async (key: string) => {

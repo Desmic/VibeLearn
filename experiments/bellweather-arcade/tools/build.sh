@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."   # the game folder (experiments/bellweather-arcade)
 mkdir -p out && rm -rf out/*
 npx tsc -p tsconfig.build.json || echo '!! TYPE ERRORS above: the build went on, but run npm run check before shipping'
 cp -r public/* out/
+node tools/lib/voice-pack.mjs out/voice   # every clip in one clips.json (kit/voice.ts)
 # vendored plain-JS modules (tsc emits only what it type-checks): copied as they are
 ( cd src && find vendor -name '*.js' -exec install -D {} ../out/src/{} \; )
 cp src/style.css out/style.css
