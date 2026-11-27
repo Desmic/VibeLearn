@@ -73,7 +73,12 @@ await segment('title', async () => {
 await segment('meet', async () => {
   if ((await beat()) !== 'meet') { await page.evaluate(() => localStorage.clear()); await open('&title=0'); }
   await shot('wake'); await h.skipOpening();
-  check('goal: catch the morning\'s words, naming the three that count', /“lantern”, “the”, “shield” \(0 of 3\)/.test(await goal() ?? ''), await goal());
+  const sim = s => page.evaluate(s => window.__arcade.simulate(s), s), M = () => page.evaluate(() => window.__vlStory.debug);
+  // the rule first (R-story A): within seconds of waking, the baker in front of him says her word and it is a loaf, live
+  { let d = await M(); for (let k = 0; k < 24 && !d.made.some(m => m.by === 'Baker'); k++) { await sim(.25); d = await M(); }
+    const m = d.made.find(m => m.by === 'Baker'); check('the rule first: within 6 s of waking a neighbour\'s word is a thing in front of Zip, no cutscene', !!m && m.t - d.morning.wake <= 6 && !(await page.evaluate(() => window.__arcade.snapshot().shot)), JSON.stringify({ made: d.made, wake: d.morning.wake }));
+    await shot('bread'); }
+  check('goal: catch the first word, by name', /Catch “bloom”/.test(await goal() ?? ''), await goal());
   // run 26: a fader's opacity went NaN in the cold open and that banner never faded again
   { const bad = await page.evaluate(() => (window.__vlDebug.faders ?? []).filter(f => !Number.isFinite(f.o)).map(f => f.root.name || f.root.type)); check('every fader can still fade after the wake (no NaN opacity)', !bad.length, bad.join(', ') || 'all finite'); }
   check('no card at the bottom in the opening', !(await page.locator('.story-card:not([hidden])').count()));
@@ -84,19 +89,25 @@ await segment('meet', async () => {
     if (!/Catch/.test(g)) return; const a = [...document.querySelectorAll('.context-act')].find(e => e.offsetParent && /Absorb/.test(e.textContent)); if (!a) return;
     const w = a.textContent.match(/“(.+?)”/)?.[1]; if (g.includes(`“${w}”`)) seen.asked++; else seen.other.push(`${w} (goal: ${g})`); }, 100); });
   const m = await h.catchMorning();
+  { const d = await M(), first = d.made.find(x => x.by === 'zip');
+    check('the first thing the player makes comes within 30 s of waking', !!first && first.t - d.morning.wake <= 30, JSON.stringify({ first, wake: d.morning.wake }));
+    check('each word is said at its place and is real there: bloom (the bed), kite (the outlook wind), lantern (the hook)', ['bloom', 'kite'].every(w => d.made.some(x => x.by === 'zip' && x.word === w)) && d.lantern && ['bloom', 'kite', 'lantern'].every(w => d.morning.said.includes(w)), JSON.stringify({ said: d.morning.said, made: d.made.map(x => x.word + '/' + x.by) }));
+    check('"Shield!" is set up: a child says it at Mira\'s petal splash and a dome pops; the word comes to Zip', d.made.some(x => x.by === 'Kid' && x.kind === 'dome') && d.morning.carried.includes('shield'), JSON.stringify({ splashed: d.morning.splashed, carried: d.morning.carried })); }
   { const o = await page.evaluate(() => { clearInterval(window.__fcOfferT); return window.__fcOffers; }); check('while the goal names words to catch, the button offers only those', !o.other.length, o.other.length ? o.other.slice(0, 3).join('; ') : `${o.asked} looks, all named in the goal`); }
-  check('caught the morning\'s words from the wind (lantern, the, shield; not "Blossom": that is Mira\'s to give)', m.done && ['lantern', 'the', 'shield'].every(w => m.carried.includes(w)) && !m.carried.includes('Blossom'), JSON.stringify(m));
+  check('caught the morning\'s words from the wind (bloom, kite, lantern; not "the" or "Blossom": those are Mira\'s to give)', m.done && ['bloom', 'kite', 'lantern'].every(w => m.carried.includes(w)) && !m.carried.includes('the') && !m.carried.includes('Blossom'), JSON.stringify(m));
+  // no dead air after the lantern (R-story D, run 45: "right after the brain popped up I just waited around")
+  // (the first coil lights in a short film as the lantern hangs; her game is the goal the moment it ends)
+  { let k = 0; for (; k < 40 && await page.evaluate(() => window.__vlStory.frozen); k++) await sim(.25);
+    check('the lantern hangs and Mira\'s game is the goal as soon as the coil\'s film ends', await page.evaluate(() => window.__vlStory.debug.lantern) && /Finish Mira/.test(await goal() ?? ''), `${await goal()} (film ${k * .25} s more)`); }
+  check('saying "lantern" at the hook hangs it, and Mira\'s game follows', await h.hangLantern(), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.sentence)));
+  check('no toast names what just happened', !(await page.locator('.toast:not([hidden])', { hasText: 'calibrate' }).count()));
   // faces (1 Nov, kit/face-rig.ts): Mira's mouth moves with her voice (or a flap when it's silent), and she blinks
   { const f = await page.evaluate(async () => { let o; window.__vlDebug.scene.traverse(x => { if (x.name === 'Mira') o = x; }); let m; o?.traverse(b => { if (b.isSkinnedMesh) m = b; });
       if (!m?.morphTargetInfluences) return { faced: false }; const d = m.morphTargetDictionary; let open = 0, blink = 0;
-      for (let i = 0; i < 40; i++) { window.__arcade.simulate(.08); await new Promise(r => setTimeout(r, 20)); open = Math.max(open, m.morphTargetInfluences[d.open]); blink = Math.max(blink, m.morphTargetInfluences[d.blink]); }
+      for (let i = 0; i < 130; i++) { window.__arcade.simulate(.08); await new Promise(r => setTimeout(r, 20)); open = Math.max(open, m.morphTargetInfluences[d.open]); blink = Math.max(blink, m.morphTargetInfluences[d.blink]); if (open > .1 && blink > .1) break; }
       return { faced: true, open: +open.toFixed(2), blink: +blink.toFixed(2) }; });
-    check('Mira\'s face lives: her mouth moves while she barks', f.faced && f.open > .1, JSON.stringify(f)); }
-  check('goal: hang the lantern', /lantern/.test(await goal() ?? ''), await goal());
-  check('saying "lantern" at the hook hangs it, and the festival and Mira\'s game follow', await h.hangLantern() && await page.evaluate(() => window.__vlStory.debug.lantern), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.sentence)));
-  check('the townsfolk say their own words and they are real (a loaf, flowers)', await page.evaluate(() => (window.__vlDebug.scene.getObjectByName('made-things')?.children.filter(c => c.type === 'Group').length ?? 0) >= 2));
-  check('no toast names what just happened', !(await page.locator('.toast:not([hidden])', { hasText: 'calibrate' }).count()));
-  await shot('festival');
+    check('Mira\'s face lives: her mouth moves while she barks (her game\'s first line, after the coil\'s film)', f.faced && f.open > .1, JSON.stringify(f)); }
+  await shot('lantern');
   const r = await h.miraSentence();
   check('her sentence as she left it: the engine adds "the moon" and the skiff goes for the moon; "Blossom" was not in reach before', r.moon?.outcome === 'wrong-way' && /the|moon/.test(r.moon?.said ?? '') && r.moon?.blossomBefore === 0, JSON.stringify(r.moon));
   check('finished with "Blossom": the engine adds "Isle", the skiff points at the isle', r.isle?.outcome === 'awake' && /Isle/.test(r.isle?.said ?? ''), JSON.stringify(r.isle));
@@ -107,7 +118,12 @@ await segment('meet', async () => {
   check('attack cutscene starts', await h.until(async () => (await beat()) === 'attack', 30), await beat());
   // the one action is a cast from the ring (it makes the dome), not a button that does nothing
   check('the attack offers a cast, not a button', await h.until(() => page.locator('.context-act[data-action="cast"]', { hasText: 'Cast' }).isVisible(), 20));
-  check('the cast is the word "shield" (caught this morning)', /shield/.test(await page.locator('.context-act[data-action="cast"]').first().textContent() ?? ''), await page.locator('.context-act[data-action="cast"]').first().textContent());
+  check('the cast is the word "shield" (the child\'s word this morning)', /shield/.test(await page.locator('.context-act[data-action="cast"]').first().textContent() ?? ''), await page.locator('.context-act[data-action="cast"]').first().textContent());
+  // the film holds for it (R-story C: missed in 4 of 4 runs in a ~4 s window): still on offer 6 s of game time later
+  { const c0 = (await M()).cut; await sim(6); const d = await M();
+    check('the film holds at the cast: "Cast “shield”" still on offer after 6 s of doing nothing', await page.locator('.context-act[data-action="cast"]').first().isVisible() && Math.abs(d.cut - c0) < .3, JSON.stringify({ cut0: c0, cut: d.cut, wait: d.shieldWait }));
+    check('the Warden has a face: a lit figure in the ship\'s eye', d.face > .5, JSON.stringify({ face: d.face }));
+    await shot('shield-hold'); }
   await act('Cast', 60000);
   await shot('attack');
   check('the cast makes the dome', await h.until(() => page.evaluate(() => { let d = false; window.__vlDebug.scene.traverse(o => { if (o.renderOrder === 9 && o.visible && o.isMesh) d = true; }); return d; }), 3));
@@ -116,6 +132,21 @@ await segment('meet', async () => {
   check('spark beat after the attack', await h.waitBeat('spark', 30000), await beat());
   check('no card after the attack (the film says it)', !(await page.locator('.story-card:not([hidden])').count()));
   check('saved at checkpoint "spark"', await save() === 'spark', await save());
+});
+
+// no nagging (R-story D, run 44: "the voice kept nagging me… while I was just looking around"): looking around is not
+// idling, and the nag never comes before 90 s of standing still
+await segment('idle', async () => {
+  await page.evaluate(() => localStorage.clear()); await open('&title=0'); await h.skipOpening();
+  // away from the morning's words (Zip's thoughts wait under the one-button offer a word in reach puts up)
+  const spot = await page.evaluate(() => [[-1.2, 9.6], [-4.5, 8.5], [2.5, 8.5], [6.5, 5.5], [-6.5, 2.5]].find(([x, z]) => window.__arcade.walkable(x, z)) ?? null);
+  if (spot) await h.walkTo(spot, { near: .5, maxSecs: 15 });
+  const sim = s => page.evaluate(s => window.__arcade.simulate(s), s), nagged = () => page.evaluate(() => (window.__vlPeal?.thoughts?.shown ?? []).some(x => /Hello\? Player|Like a good NPC/.test(x)));
+  for (let s = 0; s < 100; s += 8) { await h.look(s % 16 ? -140 : 140); await sim(7.4); }
+  check('looking around for 100 s (no walking) draws no idle nag', !(await nagged()));
+  // then no input at all: seconds since the last look (7.4 already)
+  let at = null; for (let s = 7.4; s < 110 && at === null; s += 1) { await sim(1); if (await nagged()) at = +(s + 1).toFixed(1); }
+  check('standing still, the idle nag waits 90 s (and then comes)', at !== null && at >= 89, `${at} s (spot ${JSON.stringify(spot)})`);
 });
 
 await segment('spark', async () => {

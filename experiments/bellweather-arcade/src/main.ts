@@ -902,7 +902,7 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
 render();get('loading').hidden=true;
 {let t:string|null=null;try{t=localStorage.getItem('bellweather.gpu.toast');if(t)localStorage.removeItem('bellweather.gpu.toast')}catch{}
  if(t){const el=document.createElement('div');el.className='gpu-toast';el.setAttribute('role','status');el.textContent=GPU_TEXT.nowOn(t);appHost.appendChild(el);setTimeout(()=>el.remove(),6000)}}
-if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')){const saved=save.loadVerified();story.titleView(true);title=buildTitle({host:appHost,resume:saved?PLACE[saved.at]:null,onContinue:()=>{story.titleView(false);if(saved)story.start(saved.at)},onStart:()=>{story.titleView(false);save.clear();story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced})}else story?.start();
+if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')){const saved=save.loadVerified();story.titleView(true);title=buildTitle({host:appHost,resume:saved?PLACE[saved.at]:null,onContinue:()=>{story.titleView(false);if(saved)story.start(saved.at)},onStart:()=>{story.titleView(false);save.clear();story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}else story?.start();
 schedule();
 
 // Frame-rate benchmark (kit/bench.ts, views in worlds/first-words-bench.ts): `bench=1` the quick run (the original four

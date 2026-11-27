@@ -23,6 +23,12 @@ export const FIRST_WORDS_CAST: VoiceCast = {
   Lab:       { voice: 'Iapetus', style: 'a lab technician reading a replay log into a microphone: flat, dry, matter-of-fact, a little tired', fx: 'radio', tempo: 1.2 },
   Neighbour: { voice: 'Sadaltager', model: LITE, style: 'a cheerful older townsman' },
   Gardener:  { voice: 'Gacrux', model: LITE, style: 'a warm, motherly gardener' },
+  // the opening (27 Nov): the baker who shows the world's rule as Zip wakes, and the child Mira splashes with petals
+  Baker:     { voice: 'Sadachbia', model: LITE, style: 'a cheerful town baker, proud of her bread, calling it out like a morning custom' },
+  Kid:       { voice: 'Leda', model: LITE, style: 'a small child at play, giggly and loud' },
+  // the sim-lab's operators on the title (worlds/first-words-lab.ts): heard over the glitch as the run starts
+  Pim:       { voice: 'Autonoe', style: 'a dry, unflappable lab engineer talking into a headset', fx: 'radio' },
+  Gus:       { voice: 'Orus', style: 'an excitable startup lab lead, deadpan joke, talking into a headset', fx: 'radio' },
   // townsfolk greeting Zip as he passes (worlds/bellweather-lines.ts gives each one a voice)
   folk0:     { voice: 'Umbriel', model: LITE, style: 'a relaxed townsperson chatting in passing', gain: .85 },
   folk1:     { voice: 'Callirrhoe', model: LITE, style: 'an easy-going townsperson chatting in passing, light Irish accent', gain: .85 },
@@ -40,15 +46,16 @@ export const FIRST_WORDS_SPOKEN: Record<string, string> = {
 /** a line's own direction, on top of its speaker's style (keyed by the line as shown) */
 export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   // the opening (14 Nov): Lantern Morning, the festival, their sentence game
-  'Words are up! Bet I get more than you!': 'calling down from the outlook steps, a net in hand, competitive and delighted',
+  'Words are up, Zip! Say them where they belong!': 'calling down from the outlook steps, a net in hand, competitive and delighted',
+  // (Mira's "why do you beep…" and "…never once blinked" are back as morning barks with no direction: their 3 Oct clips play)
+  'Petal storm!': 'gleeful, flinging a handful of petals at a child',
+  'Shield!': 'a delighted child\'s shout, ducking',
+  'Loading Bellweather. Words come true there.': 'matter-of-fact, reading a status line',
+  'Like our press releases.': 'deadpan quip',
   'Ha! Mine!': 'triumphant, catching something in a net',
   'Three for me! Keep up, courier!': 'teasing, laughing',
-  'Okay, okay. You\'re quick. Now, the lantern?': 'conceding with a grin, then eager',
-  'I win! Now hang that lantern, slowpoke.': 'gloating fondly',
   'Bread!': 'proudly announcing it, like a festival custom',
-  'Bloom!': 'warm and pleased, like a gardener\'s blessing',
   'Our game! I start, you finish. “Skiff, fly to…”': 'starting a familiar game with a friend, playful, leaving the sentence hanging',
-  'You beeped. You always beep first.': 'fond, noticing, half to herself',
   'The moon? We\'d need a much longer rope.': 'laughing',
   'It\'s thinking very hard about that.': 'amused, deadpan',
   'It didn\'t catch that. Finish it properly!': 'teasing',

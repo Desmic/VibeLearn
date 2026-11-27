@@ -1,11 +1,20 @@
 import * as T from 'three';
-import { HOLO, glyph, sparks } from './holo';
+import { HOLO, glyph, holoMaterial, sparks } from './holo';
 
 // What a spoken word makes (the world's rule: words said aloud become real). A word leaves the speaker as light,
-// arcs to a spot, and there it is the thing, popping in with a little overshoot. The things are small procedural
-// props keyed by name (data says which: worlds/first-words-opening.ts FESTIVAL), so any world can reuse them.
+// arcs to a spot, and there it is the thing, with its own short moment: flowers come up one by one, a kite climbs off
+// the rail into the wind, a dome of light pops over a child. The things are small procedural props keyed by name (data
+// says which: worlds/first-words-opening.ts SAY_SPOTS, FIRST_MAKE, PETAL_SPLASH), so any world can reuse them.
+//   say(word, from, to, kind)          someone says a word and the thing appears at `to`
+//   sayAt(word, from, spot)            the same at a place made for it (a bare bed, a rail in the wind): the spot's
+//                                      "before" prop (spot(kind, at)) is where the thing grows
+//   spot(kind, at)                     a place waiting for its word (a bare bed): SPOTS
 
-export type Maker = (rng: () => number) => T.Object3D;
+export type Maker = (rng: () => number, o: MakeOpts) => T.Object3D;
+/** where it is made: `anchor` ties a thing to the place it was said at (a kite's string to the rail) */
+export interface MakeOpts { anchor?: T.Vector3 }
+/** a made thing's live loop, after its moment: t = seconds since it was made; return false to remove it */
+type Live = (obj: T.Object3D, t: number, dt: number) => boolean | void;
 const lam = (c: string) => new T.MeshLambertMaterial({ color: c });
 export const MAKERS: Record<string, Maker> = {
   // a round loaf, scored on top, warm from the oven
@@ -13,51 +22,139 @@ export const MAKERS: Record<string, Maker> = {
     const g = new T.Group();
     const body = new T.Mesh(new T.SphereGeometry(.2, 18, 12), lam('#c9853f')); body.scale.set(1.35, .72, 1); body.position.y = .12; g.add(body);
     for (const dx of [-.1, 0, .1]) { const cut = new T.Mesh(new T.BoxGeometry(.03, .02, .22), lam('#f0d29a')); cut.position.set(dx, .25, 0); cut.rotation.x = .2; g.add(cut); }
+    g.userData.size = 1.6;
     return g;
   },
-  // a ring of flowers opening at someone's feet
+  // flowers coming up in a bed, one after another, then nodding in the breeze
   bloom: rng => {
     const g = new T.Group(), cols = ['#ff8fb1', '#ffd36b', '#b98cff', '#ffffff', '#ff9e6b'];
-    for (let i = 0; i < 9; i++) {
-      const a = i / 9 * Math.PI * 2 + rng() * .4, r = .35 + rng() * .3, f = new T.Group(); f.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-      const stem = new T.Mesh(new T.CylinderGeometry(.012, .012, .26, 5), lam('#4f9a4a')); stem.position.y = .13; f.add(stem);
-      const head = new T.Mesh(new T.SphereGeometry(.07, 10, 6), lam(cols[i % cols.length])); head.scale.y = .55; head.position.y = .28; f.add(head);
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2 + rng() * .4, r = .1 + rng() * .56, f = new T.Group(); f.position.set(Math.cos(a) * r, .26 - r * .14, Math.sin(a) * r * .66);
+      const h = .26 + rng() * .2;
+      const stem = new T.Mesh(new T.CylinderGeometry(.012, .014, h, 5), lam('#4f9a4a')); stem.position.y = h / 2; f.add(stem);
+      const leaf = new T.Mesh(new T.SphereGeometry(.04, 6, 4), lam('#5daa52')); leaf.scale.set(1.6, .35, .7); leaf.position.set(.03, h * .4, 0); f.add(leaf);
+      const head = new T.Mesh(new T.SphereGeometry(.085, 10, 6), lam(cols[i % cols.length])); head.scale.y = .55; head.position.y = h + .02; f.add(head);
+      f.userData.delay = i * .11 + rng() * .08; f.userData.ph = rng() * 6; f.scale.setScalar(.01);
       g.add(f);
     }
+    g.userData.size = 1; g.userData.moment = 'grow';
+    g.userData.live = ((o, t) => { for (const f of o.children) { const k = T.MathUtils.clamp((t - f.userData.delay) / .5, 0, 1), x = k - 1; f.scale.setScalar(Math.max(.01, 1 + 2.7 * x ** 3 + 1.7 * x ** 2)); f.rotation.z = Math.sin(t * 1.6 + f.userData.ph) * .07 * k; } }) as Live;
+    return g;
+  },
+  // a diamond kite on a string from the rail it was said at, climbing out into the wind and riding it
+  kite: (rng, o) => {
+    const g = new T.Group(), sail = new T.Group(); g.add(sail);
+    const shape = new T.Shape(); shape.moveTo(0, .46); shape.lineTo(.3, .08); shape.lineTo(0, -.5); shape.lineTo(-.3, .08); shape.closePath();
+    const cloth = new T.Mesh(new T.ShapeGeometry(shape), new T.MeshLambertMaterial({ color: '#ff8a5c', side: T.DoubleSide })); sail.add(cloth);
+    const half = new T.Shape(); half.moveTo(0, .46); half.lineTo(.3, .08); half.lineTo(0, -.5); half.closePath();
+    const stripe = new T.Mesh(new T.ShapeGeometry(half), new T.MeshLambertMaterial({ color: '#ffd36b', side: T.DoubleSide })); stripe.position.z = .004; sail.add(stripe);
+    for (const [w, h, y] of [[.012, .96, -.02], [.6, .012, .08]] as const) { const s = new T.Mesh(new T.BoxGeometry(w, h, .012), lam('#6b4a2e')); s.position.set(0, y, .01); sail.add(s); }
+    // the tail: bows on a line, each a little behind the last (they swing in the live loop)
+    const tail: T.Object3D[] = [];
+    for (let i = 0; i < 5; i++) { const b = new T.Mesh(new T.BoxGeometry(.09, .05, .01), lam(i % 2 ? '#6fe0c9' : '#ff8fb1')); b.position.set(0, -.6 - i * .16, 0); b.rotation.z = .6; sail.add(b); tail.push(b); }
+    // the string, from the anchor (local space: the group sits at the kite's place, so the anchor is an offset)
+    const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), new T.LineBasicMaterial({ color: '#fdf6e3' })); g.add(line);
+    const ph = rng() * 6, home = new T.Vector3(), anc = o.anchor?.clone() ?? null; let placed = false;
+    g.userData.size = 1.25; g.userData.moment = 'launch';
+    g.userData.live = ((obj, t) => {
+      if (!placed) { placed = true; home.copy(obj.position); }
+      const lift = T.MathUtils.smootherstep(Math.min(1, t / 1.6), 0, 1);   // the climb: from the rail out to its place in the wind
+      const from = anc ?? home;
+      obj.position.lerpVectors(from, home, lift);
+      obj.position.x += Math.sin(t * .9 + ph) * .45 * lift; obj.position.y += Math.sin(t * 1.7 + ph) * .22 * lift;
+      sail.rotation.set(-.35 + Math.sin(t * 2.3) * .08, 0, Math.sin(t * .9 + ph) * .35);
+      tail.forEach((b, i) => { b.position.x = Math.sin(t * 3 - i * .7) * .05 * (i + 1); b.rotation.z = .6 + Math.sin(t * 4 - i) * .5; });
+      const p = line.geometry.attributes.position as T.BufferAttribute;
+      if (anc) { const l = anc.clone().sub(obj.position); p.setXYZ(1, l.x / obj.scale.x, l.y / obj.scale.y, l.z / obj.scale.z); p.needsUpdate = true; line.geometry.computeBoundingSphere(); }
+    }) as Live;
+    return g;
+  },
+  // a small dome of light over someone: up in a blink, it holds a moment, then thins away
+  dome: () => {
+    const g = new T.Group();
+    const mat = new T.MeshLambertMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: .7, transparent: true, opacity: .5, side: T.DoubleSide, depthWrite: false });
+    const shell = new T.Mesh(new T.SphereGeometry(.62, 32, 16, 0, Math.PI * 2, 0, Math.PI * .55), mat); shell.renderOrder = 9; g.add(shell);
+    const ring = new T.Mesh(new T.TorusGeometry(.62, .025, 6, 40), holoMaterial({ color: HOLO.made, opacity: .9, scan: 0 })); ring.rotation.x = Math.PI / 2; ring.position.y = .02; g.add(ring);
+    g.userData.size = 1; g.userData.moment = 'pop';
+    g.userData.live = ((_o, t) => { const fade = 1 - T.MathUtils.smoothstep(t, 2.4, 3.2); mat.opacity = .5 * fade; mat.emissiveIntensity = .7 + .5 * Math.max(0, 1 - t * 2); (ring.material as T.ShaderMaterial).uniforms.uOpacity.value = .9 * fade; return t < 3.2; }) as Live;
     return g;
   },
 };
 
+/** places waiting for their word: what is there before it is said */
+export const SPOTS: Record<string, () => T.Object3D> = {
+  // a bare bed: a raised stone kerb round freshly turned soil (a mound, furrows), a little trowel left in it, nothing growing
+  bed: () => {
+    const g = new T.Group(); g.name = 'bare-bed';
+    const kerb = new T.Mesh(new T.CylinderGeometry(.86, .9, .2, 32, 1, true), new T.MeshLambertMaterial({ color: '#e8d9bd', side: T.DoubleSide })); kerb.scale.z = .7; kerb.position.y = .1; g.add(kerb);
+    const lip = new T.Mesh(new T.TorusGeometry(.86, .06, 6, 36), lam('#f3e8d2')); lip.rotation.x = Math.PI / 2; lip.scale.y = .7; lip.position.y = .2; g.add(lip);
+    const soil = new T.Mesh(new T.SphereGeometry(.84, 28, 8, 0, Math.PI * 2, 0, Math.PI * .5), lam('#6b4a33')); soil.scale.set(1, .2, .7); soil.position.y = .12; g.add(soil);
+    for (let i = -2; i <= 2; i++) { const f = new T.Mesh(new T.BoxGeometry(1.15 - Math.abs(i) * .22, .03, .05), lam('#4d3424')); f.position.set(0, .26 - Math.abs(i) * .03, i * .19); g.add(f); }
+    const blade = new T.Mesh(new T.BoxGeometry(.09, .01, .14), lam('#9aa4a8')); blade.position.set(.45, .27, .18); blade.rotation.set(.5, .4, 0); g.add(blade);
+    const grip = new T.Mesh(new T.CylinderGeometry(.018, .018, .16, 6), lam('#a8643a')); grip.position.set(.5, .33, .27); grip.rotation.set(1.1, .4, 0); g.add(grip);
+    return g;
+  },
+};
+
+/** one made thing, for tests and the story's log: what, by whom, and when (seconds of the made-things clock) */
+export interface MadeLog { kind: string; word: string; by: string; t: number }
+
 /** a set of words that become things: say(word, from, to, kind) flies the word and makes the thing at `to` */
-export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: (kind: string) => void }) {
+export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: (kind: string, by: string) => void }) {
   const root = new T.Group(); root.name = 'made-things'; scene.add(root);
-  const fx = sparks(root, 40);
+  const fx = sparks(root, 60);
   let seed = 7; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const flying: { m: T.Mesh; from: T.Vector3; to: T.Vector3; t: number; kind: string }[] = [];
-  const popping: { obj: T.Object3D; t: number }[] = [];
+  // to: where the word lands (where it was said); home: where the thing then stands (a kite climbs from the rail to it)
+  const flying: { m: T.Mesh; from: T.Vector3; to: T.Vector3; home: T.Vector3; t: number; kind: string; word: string; by: string; opts: MakeOpts; then?: (obj: T.Object3D) => void }[] = [];
+  const living: { obj: T.Object3D; t: number; live?: Live; size: number; moment: string }[] = [];
+  const log: MadeLog[] = [];
+  let clock = 0;
   const FLY = .9, POP = .45;
+  const make = (kind: string, at: T.Vector3, opts: MakeOpts = {}) => {
+    const obj = (MAKERS[kind] ?? MAKERS.loaf)(rng, opts); obj.position.copy(at); obj.name = 'made-' + kind;
+    const size = obj.userData.size ?? 1.4, moment = obj.userData.moment ?? 'pop';
+    // a thing that grows its own way (flowers) is full size at once; its parts do the growing
+    obj.scale.setScalar(moment === 'pop' ? .01 : size); root.add(obj);
+    living.push({ obj, t: 0, live: obj.userData.live as Live | undefined, size, moment });
+    fx.burst(at.clone().setY(at.y + .2), 18, 1.5, HOLO.made);
+    return obj;
+  };
+  const say = (word: string, from: T.Vector3, to: T.Vector3, kind: string, by = 'someone', opts: MakeOpts = {}, then?: (obj: T.Object3D) => void, home = to) => {
+    const m = glyph(word, { height: .3, color: HOLO.made, intensity: 2.6, backing: false }); (m.material as T.Material).depthTest = false; m.renderOrder = 30;
+    m.position.copy(from); root.add(m); flying.push({ m, from: from.clone(), to: to.clone(), home: home.clone(), t: 0, kind, word, by, opts, then }); fx.burst(from, 10, 1.1, HOLO.made);
+  };
   return {
     root,
-    say(word: string, from: T.Vector3, to: T.Vector3, kind: string) {
-      const m = glyph(word, { height: .3, color: HOLO.made, intensity: 2.6, backing: false }); (m.material as T.Material).depthTest = false; m.renderOrder = 30;
-      m.position.copy(from); root.add(m); flying.push({ m, from: from.clone(), to: to.clone(), t: 0, kind }); fx.burst(from, 10, 1.1, HOLO.made);
+    /** every thing made so far (tests: the first thing the player makes) */
+    get log() { return log; },
+    get flying() { return flying.length > 0; },
+    say: (word: string, from: T.Vector3, to: T.Vector3, kind: string, by = 'someone') => say(word, from, to, kind, by),
+    /** say a word at a place made for it: `spot.at` is where the thing appears; `spot.anchor` ties it there (a kite's
+     *  string to the rail); `then` runs as it appears */
+    sayAt(word: string, from: T.Vector3, spot: { at: T.Vector3; makes: string; anchor?: T.Vector3 }, by = 'someone', then?: (obj: T.Object3D) => void) {
+      // (a thing with an anchor is said at the anchor and climbs to its place: the word lands where it was said)
+      say(word, from, spot.anchor ?? spot.at, spot.makes, by, { anchor: spot.anchor?.clone() }, then, spot.at);
     },
+    /** a place waiting for its word (SPOTS: a bare bed) */
+    spot(kind: string, at: T.Vector3) { const s = SPOTS[kind]?.(); if (!s) return null; s.position.copy(at); root.add(s); return s; },
     tick(dt: number) {
-      fx.tick(dt);
+      clock += dt; fx.tick(dt);
       for (let i = flying.length - 1; i >= 0; i--) {
         const f = flying[i]; f.t += dt / FLY; const k = T.MathUtils.smootherstep(Math.min(1, f.t), 0, 1);
         f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion);
         f.m.scale.setScalar(1 - .5 * k);
         if (f.t >= 1) {
           root.remove(f.m); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(i, 1);
-          const obj = (MAKERS[f.kind] ?? MAKERS.loaf)(rng); obj.position.copy(f.to); obj.userData.size = f.kind === 'loaf' ? 1.6 : 1.4; obj.scale.setScalar(.01); root.add(obj); popping.push({ obj, t: 0 });
-          fx.burst(f.to.clone().setY(f.to.y + .2), 18, 1.5, HOLO.made); o.onMade?.(f.kind);
+          const obj = make(f.kind, f.home, f.opts);
+          log.push({ kind: f.kind, word: f.word, by: f.by, t: +clock.toFixed(2) });
+          o.onMade?.(f.kind, f.by); f.then?.(obj);
         }
       }
-      for (let i = popping.length - 1; i >= 0; i--) {
-        const p = popping[i]; p.t = Math.min(1, p.t + dt / POP); const x = p.t - 1;
-        p.obj.scale.setScalar(Math.max(.01, 1 + 2.70158 * x ** 3 + 1.70158 * x ** 2) * (p.obj.userData.size ?? 1));   // back-out: a little overshoot
-        if (p.t >= 1) popping.splice(i, 1);
+      for (let i = living.length - 1; i >= 0; i--) {
+        const p = living[i]; p.t += dt;
+        if (p.moment === 'pop') { const u = Math.min(1, p.t / POP), x = u - 1; p.obj.scale.setScalar(Math.max(.01, 1 + 2.70158 * x ** 3 + 1.70158 * x ** 2) * p.size); }   // back-out: a little overshoot
+        if (p.live && p.live(p.obj, p.t, dt) === false) { root.remove(p.obj); living.splice(i, 1); continue; }
+        if (!p.live && p.t >= POP) living.splice(i, 1);
       }
     },
   };

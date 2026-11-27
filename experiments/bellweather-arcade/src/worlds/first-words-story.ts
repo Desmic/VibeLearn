@@ -16,7 +16,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   },
   beats: [
     // the opening (worlds/first-words-opening.ts): catch the morning's words, say it, finish Mira's sentence
-    { id: 'meet', goal: null, thoughts: [{ id: 'sim', delay: 9 }] },
+    // (the sim joke is Zip's reaction to the first thing he makes: story.ts; R-story D, one meta joke in the first minute)
+    { id: 'meet', goal: null },
     { id: 'attack', goal: null },
     { id: 'spark', goal: { text: 'Get your voice back', at: 'spark' }, checkpoint: 'spark' },
     { id: 'skiff', goal: { text: 'Wake the skiff at the outlook', at: 'pilotStone' }, checkpoint: 'skiff' },
@@ -28,21 +29,24 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   // bubbles over their heads; cutscene lines are barks (no buttons). Mira can't know Zip
   // thinks: she notices the odd things (the beeps, the blinking). The Warden knows.
   dialogues: {
-    // The opening (14 Nov, design "the new first five minutes"): no cards. Mira barks in passing while they play.
+    // The opening (14 Nov, design "the new first five minutes"; 27 Nov, R-story A-D): no cards. People bark in passing.
+    // The rule, first: the baker in front of him as he wakes says her word, and it is real (first-words-opening.ts FIRST_MAKE)
+    wake: { start: { speaker: 'Baker', text: 'Bread!' } },
     // Lantern Morning: words rise from the bell garden; Mira, at the outlook with a net, catches what reaches her
     morning: {
-      start: { speaker: 'Mira', text: 'Words are up! Catch them before they reach me!' },
+      start: { speaker: 'Mira', text: 'Words are up, Zip! Say them where they belong!' },
       mine: { speaker: 'Mira', text: 'Ha! Mine!' },
       more: { speaker: 'Mira', text: 'Three for me! Keep up, courier!' },
-      zipWins: { speaker: 'Mira', text: 'Okay, okay. You\'re quick. Now, the lantern?' },
-      miraWins: { speaker: 'Mira', text: 'I win! Now hang that lantern, slowpoke.' },
+      // she notices the odd things (R-story B): the setup for the Warden's "You beep. You blink. You think."
+      beep: { speaker: 'Mira', text: 'Zip, why do you beep before you answer? Other bots don\'t.' },
+      blink: { speaker: 'Mira', text: 'And you blink. The bell-ringer bot has never once blinked.' },
+      // her petal splash at the child (PETAL_SPLASH): the child answers with a word, and it holds
+      splash: { speaker: 'Mira', text: 'Petal storm!' },
     },
-    // the festival: townsfolk say their own morning words, and they are real (worlds/first-words-opening.ts FESTIVAL)
-    festival: { start: { speaker: 'Neighbour', text: 'Bread!' }, bloom: { speaker: 'Gardener', text: 'Bloom!' } },
+    kid: { start: { speaker: 'Kid', text: 'Shield!' } },
     // their game: she starts a sentence, he finishes it, and whatever his engine adds happens
     sentence: {
       start: { speaker: 'Mira', text: 'Our game! I start, you finish. “Skiff, fly to…”' },
-      beep: { speaker: 'Mira', text: 'You beeped. You always beep first.' },
       moon: { speaker: 'Mira', text: 'The moon? We\'d need a much longer rope.' },
       // after the engine's first "moon": she tosses over the word it was missing
       toss: { speaker: 'Mira', text: 'Not the moon! Here.' },
@@ -74,7 +78,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   thoughts: {
     // the first coil lights as the lantern hangs; the lab answers on the toast (the errand was the tutorial)
     tutorial: { text: 'Is this… a tutorial?' },   // one line: "One coil lit…" is the engine's own thought later (run 33 saw both)
-    sim: { text: ['Wait… is this a simulation?', 'Nice clouds, though. Very high budget.'] },
+    // his reaction to the first thing he makes (R-story D: the one sim joke of the first minute)
+    sim: { text: ['I said “bloom”. It bloomed.', 'Definitely a simulation. Very high budget, though.'] },
     mario: { text: ['What? Is this Mario?', 'Guess I\'ll have to save her now.'] },
     'stream-warden': { who: 'warden', text: '…Still thinking in there, little courier? Good.' },
     'stream-zip': { text: 'Wait. I can hear him… in my head?' },
@@ -139,7 +144,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     lantern: 'Lantern hung ✓',
   },
   labels: {
-    catchWords: 'Catch {words} ({n} of {total})', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish her sentence', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', sayLantern: 'Say “lantern”', lanternGoal: 'Hang the lantern on the skiff', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
+    catchWord: 'Catch “{word}”', sayAt: 'Say “{word}” at {place}', sayWord: 'Say “{word}”', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish her sentence', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
   },
   stars: {
     // (run 42: "I just held forward and got all 7 rings? That was basically on rails. Easy stars." The rings carry the

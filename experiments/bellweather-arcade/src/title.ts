@@ -1,5 +1,6 @@
 import { sfx } from './sfx';
 import { isPortraitTouch, once, tryLandscape } from './kit/orient';
+import { LAB_START } from './worlds/first-words-lab';
 
 // Title screen: the game menu as the screen of the lab running "the
 // simulation". Green code rain, a sci-fi monitor holding the menu, and two
@@ -7,7 +8,9 @@ import { isPortraitTouch, once, tryLandscape } from './kit/orient';
 // training run. Now and then the menu glitches and the game world shows
 // through: Zip's world is what they are running. Start → the run begins.
 
-interface Opts { host: HTMLElement; onStart: () => void; resume?: string | null; onContinue?: () => void; onGraphics: () => void; reduced: () => boolean }
+interface Opts { host: HTMLElement; onStart: () => void; resume?: string | null; onContinue?: () => void; onGraphics: () => void; reduced: () => boolean;
+  /** say an operator's line aloud, if it has a clip: seconds it lasts (0: silent, the typed line alone) */
+  speak?: (who: string, text: string) => number }
 
 // Original operators: Gus (hoodie, headset) and Pim (bun, glasses on head).
 const CHATS: [string, string][][] = [
@@ -131,10 +134,25 @@ export function buildTitle(o: Opts) {
       // the world is already there: the menu fades, and his eye opens on it
       starting = true; root.classList.add('leaving'); sfx.whoosh();
       later(650, () => { stop(); if (act === 'continue') o.onContinue?.(); else o.onStart(); });
-    } else if (act === 'start' || act === 'continue') {
-      starting = true; consoleEl.textContent = act === 'continue' ? '> resuming training run v15 … restoring checkpoint … courier still suspicious …' : '> starting training run v15 … loading world … waking courier …'; glitch(true);
+    } else if (act === 'start') {
+      // a new run: the operators say what the world is over the glitch (worlds/first-words-lab.ts LAB_START; R-story D),
+      // typed fast and in turn while the menu breaks up, then the world
+      starting = true; consoleEl.textContent = '> starting training run v15 … loading world … waking courier …';
+      timers.forEach(clearTimeout); timers.length = 0; glitch(true); chat.hidden = true; opEl.Gus.classList.remove('talking'); opEl.Pim.classList.remove('talking');
+      const lines = LAB_START.map(([who, text]) => ({ who, text })); let k = 0;
+      const next = () => {
+        if (k >= lines.length) { later(250, () => { root.classList.add('leaving'); sfx.whoosh(); }); later(1000, () => { stop(); o.onStart(); }); return; }
+        const { who, text } = lines[k++], heard = o.speak?.(who, text) ?? 0;
+        chat.hidden = false; chat.className = 'title-chat from-' + who.toLowerCase(); opEl[who].classList.add('talking'); let i = 0;
+        const type = () => { if (!starting) return; chat.textContent = `${who}: ${text.slice(0, ++i)}`; if (i % 3 === 0) sfx.tick(); if (i < text.length) later(18, type); };
+        type(); glitch(k === 1);
+        later(Math.max(heard * 1000 + 150, 600 + text.length * 30), () => { opEl[who].classList.remove('talking'); next(); });
+      };
+      later(350, next);
+    } else if (act === 'continue') {
+      starting = true; consoleEl.textContent = '> resuming training run v15 … restoring checkpoint … courier still suspicious …'; glitch(true);
       later(600, () => glitch(true)); later(1300, () => { root.classList.add('leaving'); sfx.whoosh(); });
-      later(2100, () => { stop(); if (act === 'continue') o.onContinue?.(); else o.onStart(); });
+      later(2100, () => { stop(); o.onContinue?.(); });
     } else if (act === 'graphics') o.onGraphics();
     else if (act === 'sound') { sfx.setMuted(!sfx.muted); snd.textContent = sfx.muted ? 'Off' : 'On'; }
     else if (act === 'credits') { consoleEl.textContent = '> made by Desmic and one very patient AI. No robots were harmed. A few were rebooted.'; later(5000, () => { if (consoleEl.textContent?.startsWith('> made')) consoleEl.textContent = ''; }); }

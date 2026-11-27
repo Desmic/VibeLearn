@@ -11,21 +11,42 @@ export const helpers = h => {
     toPlay: async () => { await h.fresh('&title=0'); await h2.skipOpening(); await page.mouse.click(200, 300); await page.waitForTimeout(800); },
     // the wake (14 Nov): the eye opens on the morning in 1.5 s of game time; let it (there is nothing to skip)
     skipOpening: async () => { await page.waitForFunction(() => window.__vlStory?.debug, null, { timeout: 30000 }); for (let i = 0; i < 40 && (await page.evaluate(() => window.__vlStory.debug.opening)) >= 0; i++) await page.evaluate(() => window.__arcade.simulate(.25)); await page.waitForTimeout(400); },
-    // The opening, played the way a player does (no cards): catch the morning's words (walk to the marker, take what is
-    // offered), say "lantern" at the hook, watch the festival, then Mira's sentence game (the funny ending, then the real one)
-    catchMorning: async (max = 240) => {
+    // The opening, played the way a player does (no cards): the morning's words one at a time, each caught on the wind
+    // (walk to the marker, take what is offered) and said where it belongs (walk to its place, "Say …"): "bloom" at the
+    // bare bed, "kite" in the outlook wind, "lantern" at the skiff's hook (its film), then Mira's sentence game
+    catchMorning: async (max = 300) => {
       const dbg = () => page.evaluate(() => window.__vlStory.debug.morning);
+      const offered = async t => page.locator('.context-act', { hasText: t }).isVisible();
       for (let i = 0; i < max && !(await dbg()).done; i++) {
-        if (await page.locator('.context-act', { hasText: 'Absorb' }).isVisible()) { await h.act('Absorb', 5000).catch(() => {}); await page.evaluate(() => window.__arcade.simulate(1)); continue; }
+        if (await offered('Say')) { await h.act('Say', 5000).catch(() => {}); await page.evaluate(() => window.__arcade.simulate(1.5)); continue; }
+        if (await offered('Absorb')) { await h.act('Absorb', 5000).catch(() => {}); await page.evaluate(() => window.__arcade.simulate(1)); continue; }
+        if (await page.evaluate(() => window.__vlStory.frozen)) { await page.evaluate(() => window.__arcade.simulate(.5)); continue; }
         const b = await page.evaluate(() => { const b = window.__vlGuide.beaconAt; return b ? [b.x, b.z] : null; });
-        if (b) await h.walkTo(b, { near: 1.6, maxSecs: 2, until: () => page.locator('.context-act', { hasText: 'Absorb' }).isVisible() }); else await page.evaluate(() => window.__arcade.simulate(.5));
+        if (b) await h.walkTo(b, { near: 1.4, maxSecs: 2, until: async () => await offered('Absorb') || await offered('Say') }); else await page.evaluate(() => window.__arcade.simulate(.5));
       }
       return dbg();
     },
+    // (the lantern is the morning's last word: catchMorning says it; this waits for her game to be the goal)
     hangLantern: async () => {
-      await h.walkTo([2.6, -10.3], { near: .6, maxSecs: 30, until: () => page.locator('.context-act', { hasText: 'Say' }).isVisible() });
-      await h.act('Say', 30000);
+      if (!(await page.evaluate(() => window.__vlStory.debug.lantern))) {
+        await h.walkTo([2.6, -10.3], { near: .6, maxSecs: 30, until: () => page.locator('.context-act', { hasText: 'Say' }).isVisible() });
+        await h.act('Say', 30000);
+      }
       return h.until(() => page.evaluate(() => window.__vlStory.debug.sentence.ready), 30);
+    },
+    /** look around (a drag on the world, right of the thumb stick): touch, or the mouse */
+    look: async (px = 160) => {
+      const vs = page.viewportSize(), x0 = vs.width * .72, y0 = vs.height * .42;
+      if (h.INPUT === 'touch') {
+        const cdp = await page.context().newCDPSession(page), pt = (x, y) => [{ x, y, id: 11, radiusX: 8, radiusY: 8, force: 1 }];
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x0, y0) });
+        for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x0 + px / 6 * i, y0) }); await page.evaluate(() => window.__arcade.simulate(.1)); }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach();
+      } else {
+        await page.mouse.move(x0, y0); await page.mouse.down();
+        for (let i = 1; i <= 6; i++) { await page.mouse.move(x0 + px / 6 * i, y0); await page.evaluate(() => window.__arcade.simulate(.1)); }
+        await page.mouse.up();
+      }
     },
     /** Mira's game: open the ring by the skiff, cast her sentence as she left it (the engine finishes it: the moon), then,
      *  once she has tossed "Blossom" over (run 37: it is not in reach before), with "Blossom" (the isle) */
@@ -51,7 +72,7 @@ export const helpers = h => {
     speedrunRoute: async ({ follow, answer, until, sim, note, beacon, visible, playStation, skipCutscene, beat, goal, check, shot }) => {
       await h.press(page.locator('.title-menu .primary')); await page.waitForTimeout(800);
       await h2.skipOpening(); await note();
-      // The opening: catch the morning's words, say "lantern" at the hook, finish Mira's sentence (14 Nov: no cards)
+      // The opening: the morning's words caught and said where they belong (the lantern last), Mira's sentence (no cards)
       await h2.catchMorning(); await note(); await h2.hangLantern(); await note(); await h2.miraSentence();
       await until(async () => (await beat()) === 'attack', 30); await note();
       await until(() => visible('.story-skip'), 10); await skipCutscene();

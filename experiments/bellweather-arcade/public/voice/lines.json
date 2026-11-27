@@ -2,6 +2,16 @@
  "_about": "Lines to speak (written by tools/voice-lines.mjs; clips made by tools/voice.mjs). key = clipKey(cast member, text, direction) in src/kit/voice.ts.",
  "lines": [
   {
+   "key": "718c37fa",
+   "speaker": "Baker",
+   "voice": "Sadachbia",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a cheerful town baker, proud of her bread, calling it out like a morning custom; proudly announcing it, like a festival custom",
+   "text": "Bread!",
+   "shown": "Bread!",
+   "from": "first-words.l1:wake.start"
+  },
+  {
    "key": "a6a3933b",
    "speaker": "folk0",
    "voice": "Umbriel",
@@ -462,16 +472,6 @@
    "from": "town:after"
   },
   {
-   "key": "2ea472b5",
-   "speaker": "Gardener",
-   "voice": "Gacrux",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a warm, motherly gardener; urgent shout to the crowd",
-   "text": "Everyone inside!",
-   "shown": "Everyone inside!",
-   "from": "first-words.l1:alarm.inside"
-  },
-  {
    "key": "06322c5d",
    "speaker": "Gardener",
    "voice": "Gacrux",
@@ -502,13 +502,13 @@
    "from": "town:after"
   },
   {
-   "key": "89558dd7",
+   "key": "b1fd668c",
    "speaker": "Gardener",
    "voice": "Gacrux",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a warm, motherly gardener",
-   "text": "Mind the lilies. They close when a message goes astray.",
-   "shown": "Mind the lilies. They close when a message goes astray.",
+   "text": "Mind the lilies. They close at the first bell.",
+   "shown": "Mind the lilies. They close at the first bell.",
    "from": "town:chatB"
   },
   {
@@ -741,14 +741,23 @@
    "from": "island.ts"
   },
   {
-   "key": "973f11b5",
-   "speaker": "Lab",
-   "voice": "Iapetus",
-   "tempo": 1.2,
-   "style": "a lab technician reading a replay log into a microphone: flat, dry, matter-of-fact, a little tired",
-   "text": "Loading. Six-forty, the outlook.",
-   "shown": "⏵ load 06:40 · the outlook",
-   "from": "prologue"
+   "key": "d35b75b3",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset; deadpan quip",
+   "text": "Like our press releases.",
+   "shown": "Like our press releases.",
+   "from": "title:start"
+  },
+  {
+   "key": "57f6eaaa",
+   "speaker": "Kid",
+   "voice": "Leda",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a small child at play, giggly and loud; a delighted child's shout, ducking",
+   "text": "Shield!",
+   "shown": "Shield!",
+   "from": "first-words.l1:kid.start"
   },
   {
    "key": "485f5a7f",
@@ -757,7 +766,16 @@
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
    "text": "And you blink. The bell-ringer bot has never once blinked.",
    "shown": "And you blink. The bell-ringer bot has never once blinked.",
-   "from": "first-words.l1:mira.blink"
+   "from": "first-words.l1:morning.blink"
+  },
+  {
+   "key": "218fd5a8",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; happy, decided, a promise",
+   "text": "Blossom Isle. Today you come with me.",
+   "shown": "Blossom Isle. Today you come with me.",
+   "from": "first-words.l1:sentence.want"
   },
   {
    "key": "8cf886ae",
@@ -769,13 +787,76 @@
    "from": "town:mira"
   },
   {
-   "key": "db4c13d3",
+   "key": "d9a50b03",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; gentle, a little wistful",
+   "text": "Couriers should see where the words go.",
+   "shown": "Couriers should see where the words go.",
+   "from": "first-words.l1:sentence.why"
+  },
+  {
+   "key": "52ab9bcc",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; triumphant, catching something in a net",
+   "text": "Ha! Mine!",
+   "shown": "Ha! Mine!",
+   "from": "first-words.l1:morning.mine"
+  },
+  {
+   "key": "2faef3ba",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; teasing",
+   "text": "It didn't catch that. Finish it properly!",
+   "shown": "It didn't catch that. Finish it properly!",
+   "from": "first-words.l1:sentence.nothing"
+  },
+  {
+   "key": "8494eccc",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; amused, deadpan",
+   "text": "It's thinking very hard about that.",
+   "shown": "It's thinking very hard about that.",
+   "from": "first-words.l1:sentence.hang"
+  },
+  {
+   "key": "4d1616ce",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "Good. Your engine's tiny, but it's all yours.",
-   "shown": "Good. Your engine's tiny, but it's all yours.",
-   "from": "first-words.l1:mira.good"
+   "text": "Not the moon! Here.",
+   "shown": "Not the moon! Here.",
+   "from": "first-words.l1:sentence.toss"
+  },
+  {
+   "key": "7819dbe4",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; starting a familiar game with a friend, playful, leaving the sentence hanging",
+   "text": "Our game! I start, you finish. “Skiff, fly to…”",
+   "shown": "Our game! I start, you finish. “Skiff, fly to…”",
+   "from": "first-words.l1:sentence.start"
+  },
+  {
+   "key": "c52e8c67",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; gleeful, flinging a handful of petals at a child",
+   "text": "Petal storm!",
+   "shown": "Petal storm!",
+   "from": "first-words.l1:morning.splash"
+  },
+  {
+   "key": "35b67e98",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; laughing",
+   "text": "The moon? We'd need a much longer rope.",
+   "shown": "The moon? We'd need a much longer rope.",
+   "from": "first-words.l1:sentence.moon"
   },
   {
    "key": "ac866381",
@@ -787,22 +868,22 @@
    "from": "town:mira"
   },
   {
-   "key": "db87f3e8",
+   "key": "30c8c8f0",
    "speaker": "Mira",
    "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "There you are! Hang the lantern on the skiff for me?",
-   "shown": "There you are! Hang the lantern on the skiff for me?",
-   "from": "first-words.l1:mira.start"
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; teasing, laughing",
+   "text": "Three for me! Keep up, courier!",
+   "shown": "Three for me! Keep up, courier!",
+   "from": "first-words.l1:morning.more"
   },
   {
-   "key": "127771f0",
+   "key": "2ce47015",
    "speaker": "Mira",
    "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "You're a strange little courier. Wait… what's that noise?",
-   "shown": "You're a strange little courier. Wait… what's that noise?",
-   "from": "first-words.l1:mira.look"
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; calling down from the outlook steps, a net in hand, competitive and delighted",
+   "text": "Words are up, Zip! Say them where they belong!",
+   "shown": "Words are up, Zip! Say them where they belong!",
+   "from": "first-words.l1:morning.start"
   },
   {
    "key": "28a5ae2c",
@@ -811,7 +892,7 @@
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
    "text": "Zip, why do you beep before you answer? Other bots don't.",
    "shown": "Zip, why do you beep before you answer? Other bots don't.",
-   "from": "first-words.l1:mira.beep"
+   "from": "first-words.l1:morning.beep"
   },
   {
    "key": "807f8aec",
@@ -832,53 +913,13 @@
    "from": "relay.ts"
   },
   {
-   "key": "be15bb15",
+   "key": "a359ce3a",
    "speaker": "Mira",
    "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; calling across a courtyard, waving",
-   "text": "Zip! Up here! The skiff's ready!",
-   "shown": "Zip! Up here! The skiff's ready!",
-   "from": "first-words.l1:call.start"
-  },
-  {
-   "key": "d20200a4",
-   "speaker": "Narrator",
-   "voice": "Charon",
-   "tempo": 1.08,
-   "style": "a storyteller opening a dream for grown-ups: low, warm, unhurried, a little wonder; soft, close to the microphone",
-   "text": "Every morning, the sky filled with them.",
-   "shown": "Every morning, the sky filled with them.",
-   "from": "prologue"
-  },
-  {
-   "key": "df299e6d",
-   "speaker": "Narrator",
-   "voice": "Charon",
-   "tempo": 1.08,
-   "style": "a storyteller opening a dream for grown-ups: low, warm, unhurried, a little wonder; soft, close to the microphone",
-   "text": "Far away, an engine had begun to listen.",
-   "shown": "Far away, an engine had begun to listen.",
-   "from": "prologue"
-  },
-  {
-   "key": "4ffa0829",
-   "speaker": "Narrator",
-   "voice": "Charon",
-   "tempo": 1.08,
-   "style": "a storyteller opening a dream for grown-ups: low, warm, unhurried, a little wonder; soft, close to the microphone",
-   "text": "Once, there was a world made of words.",
-   "shown": "Once, there was a world made of words.",
-   "from": "prologue"
-  },
-  {
-   "key": "957586c2",
-   "speaker": "Narrator",
-   "voice": "Charon",
-   "tempo": 1.08,
-   "style": "a storyteller opening a dream for grown-ups: low, warm, unhurried, a little wonder; soft, close to the microphone",
-   "text": "Today, one small courier had an errand.",
-   "shown": "Today, one small courier had an errand.",
-   "from": "prologue"
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "Zip! Shield!",
+   "shown": "Zip! Shield!",
+   "from": "first-words.l1:mira_cry.shield"
   },
   {
    "key": "743f5f67",
@@ -1027,6 +1068,15 @@
    "from": "first-words.stop3:bard.how"
   },
   {
+   "key": "de6b0860",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset; matter-of-fact, reading a status line",
+   "text": "Loading Bellweather. Words come true there.",
+   "shown": "Loading Bellweather. Words come true there.",
+   "from": "title:start"
+  },
+  {
    "key": "416b55b2",
    "speaker": "Tavi",
    "voice": "Achird",
@@ -1081,16 +1131,6 @@
    "text": "Bellweather's courier. You beep. You blink. You think.",
    "shown": "Bellweather's courier. You beep. You blink. You think.",
    "from": "first-words.l1:warden.start"
-  },
-  {
-   "key": "afe07781",
-   "speaker": "Warden",
-   "voice": "Algenib",
-   "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts",
-   "text": "Brave, too. Machines aren't brave.",
-   "shown": "Brave, too. Machines aren't brave.",
-   "from": "first-words.l1:warden.shielded"
   },
   {
    "key": "343d8ee0",

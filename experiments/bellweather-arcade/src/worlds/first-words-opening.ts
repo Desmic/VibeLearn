@@ -5,17 +5,18 @@ import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, type Lad
 import type { EchoContent, WordSource } from './first-words-echo';
 import type { RevealSpec } from '../kit/reveal';
 
-// The first five minutes (design 13 Nov, FEEL-AND-OPENING-DESIGN section 2), as data. The code that plays it is
-// story.ts (beats), echo.ts (words on the wind), engine-holo.ts (the ring), kit/ladder.ts (the engine) and
-// kit/made-things.ts (what a spoken word makes).
-//   0:00 Wake          the title over the live morning; a tap opens Zip's eye. Far off, faint: the Warden's engine
-//                      and thin threads of letters drifting to it. No narration, no lab log.
-//   0:20 Catch         words rise from the bell garden on the morning wind; Mira, up at the outlook, catches the ones
-//                      that reach her. Zip pulls them in from range.
-//   1:00 Say it        Zip casts "lantern" at the skiff's hook; two townsfolk cast their own words and they are real.
-//   1:45 Finish it     Mira's game: she starts a sentence, Zip finishes it on his engine, and what the engine adds
-//                      happens (its favourite is the moon). Then she says the want.
-//   3:00 The attack    every word in the air turns toward the horizon; Zip's one action is a cast (the dome).
+// The first five minutes (design 13 Nov, FEEL-AND-OPENING-DESIGN section 2; reordered 27 Nov, R-story A-D: the rule,
+// the bond and the threat before the chores), as data. The code that plays it is story.ts (beats), echo.ts (words on
+// the wind), engine-holo.ts (the ring), kit/ladder.ts (the engine) and kit/made-things.ts (what a spoken word makes).
+//   0:00 Start         two lab lines over the glitch (title.ts, worlds/first-words-lab.ts), then Zip's eye opens
+//   0:06 The rule      the baker in front of him says "Bread!" and there is a loaf (live camera, no cutscene)
+//   0:15 Catch, say    "bloom" rises from the garden; said at the bare bed, flowers come up (Zip's one sim joke)
+//   0:40 The wind      "kite" rides the wind to the outlook (Mira races him for it); on the way, the bell-ringer bot that
+//                      never blinks; at the outlook Mira splashes petals at a child, who shouts "Shield!" (a small dome)
+//   1:10 Say it there  "kite" said in the outlook wind; Mira notices his beep, and his blinking
+//   1:30 The lantern   "lantern" at the skiff's hook: the first coil lights ("Is this… a tutorial?"); her game at once
+//   2:15 Finish it     Mira's game: she starts a sentence, Zip finishes it on his engine (its favourite is the moon)
+//   3:00 The attack    the film holds for his one action, a cast of "shield" (the dome); the Warden's face in the eye
 //   4:15 Try to shout  the ring is empty and cracked; the cast is static; a spark of his voice flees.
 
 /** the wake: where the camera holds over the title, and the eye opening on Zip */
@@ -31,34 +32,68 @@ export const WAKE = {
   streams: { morning: .18, attack: 1 },
 };
 
+/** people of the morning the story places (body-kit people; the town's own folk are painted-life.ts): the baker in front
+ *  of Zip as he wakes, and the child at the outlook. at: [x, z]; face: their heading; scale: a child is smaller */
+export const MORNING_FOLK = [
+  { id: 'baker', speaker: 'Baker', seed: 61, at: [1.35, 2.75] as [number, number], face: 2.45, scale: 1 },
+  { id: 'kid', speaker: 'Kid', seed: 73, at: [4.15, -8.7] as [number, number], face: -.47, scale: .66 },
+];
+
+/** the rule, shown first (R-story A; blind runs 44-45: "catching floating words without knowing why"): moments after his
+ *  eye opens, the baker in front of him says her word and it is real on her tray, on the live camera. `after`: seconds
+ *  after the eye has opened */
+export const FIRST_MAKE = { who: 'baker', word: 'bread', makes: 'loaf', line: 'start', after: .9 };
+
+/** catch, then say (R-story A): each word Zip catches on the morning wind has a place it is said at, and there it is
+ *  real, each with its own moment (kit/made-things.ts). at: where the thing stands [x, y, z]; anchor: where it is tied
+ *  and said at (a kite's string to the rail); stand: where Zip stands to say it [x, z] (walkable; default under `at`);
+ *  r: how near that he says it from; spot: what waits there before (SPOTS); 'hook': the skiff's own hook (the lantern
+ *  is the skiff's: story.ts plays its film) */
+export interface SaySpot { word: string; place: string; at: [number, number, number] | 'hook'; anchor?: [number, number, number]; stand?: [number, number]; r: number; makes: string; spot?: string }
+export const SAY_SPOTS: SaySpot[] = [
+  { word: 'bloom', place: 'the bare bed', at: [-.35, .13, 1.2], r: 2.0, makes: 'bloom', spot: 'bed' },   // (off the line past the baker: at .55, 1.45 she stood between the bed and the lens)
+  { word: 'kite', place: 'the outlook wind', at: [4.5, 3.4, -15.3], anchor: [3.75, 1.25, -12.35], stand: [3.9, -10.6], r: 2.2, makes: 'kite' },
+  { word: 'lantern', place: 'the skiff\'s hook', at: 'hook', r: 2.8, makes: 'lantern' },
+];
+export const SAY_WORDS = SAY_SPOTS.map(s => s.word);
+
 /** the morning's words: they rise from the bell garden's flowers and ride the wind up to the outlook, where Mira
- *  catches whatever reaches her (and the flowers give it again). `need`: the words the opening uses later */
+ *  catches whatever reaches her (and the flowers give it again). One to say at a time: the next comes into reach
+ *  (`step`) when the one before has been said. `need`: the words the morning asks for */
 export const MORNING_TO: [number, number] = [5.0, -10.4];   // Mira's net, at the outlook
-const rise = (id: string, word: string, at: [number, number], delay: number, need = false, secs = 26): WordSource & { need?: boolean } =>
+const rise = (id: string, word: string, at: [number, number], delay: number, need = false, secs = 26, step = 0): WordSource & { need?: boolean } =>
   // (run 37: the words were "small and kind of hard to spot", and an offer "vanished before I could press it": they read
   // half as big again, can be absorbed from 3.6 m, and a word on offer hovers where it is until it is taken or left)
-  ({ id: 'morning-' + id, word, line: '', kind: 'object', at, y: .5, reach: 3.6, size: 1.5, wind: { to: MORNING_TO, secs, delay, again: 7 }, need });
+  ({ id: 'morning-' + id, word, line: '', kind: 'object', at, y: .5, reach: 3.6, size: 1.5, wind: { to: MORNING_TO, secs, delay, again: 7 }, need, step });
 export const MORNING_WORDS = [
-  rise('lantern', 'lantern', [-1.6, 2.6], .2, true),
-  // the first word Mira catches, in sight from the start and caught within seconds: her own catch shows what to do
-  // (run 37: "words just hanging in the air. I didn't really know what I was supposed to do")
-  rise('bread', 'bread', [.6, -1.4], .4, false, 7),
-  rise('the', 'the', [-.4, 1.0], 5.6, true),
-  rise('kite', 'kite', [-2.8, 3.4], 8.4),
-  // (run 37: "shield" is caught in the morning, so the attack's cast is a word the player already reads as protection)
-  rise('shield', 'shield', [-1.0, 3.6], 10.8, true),
-  rise('bell', 'bell', [-3.0, -.2], 13.6),
+  // in sight from the start, a few steps from the bare bed (run 37: "words just hanging in the air. I didn't really know
+  // what I was supposed to do": now the baker has just shown what a word does)
+  rise('bloom', 'bloom', [-1.6, 2.6], 1.6, true),
+  // up out of the flowers he just made, and away on the wind to the outlook: follow it there
+  rise('kite', 'kite', [-.35, 1.2], .5, true, 22, 1),
+  // at the outlook, by the skiff (a short way on the wind to Mira's net: he is right there)
+  rise('lantern', 'lantern', [3.4, -8.6], .8, true, 16, 2),
+  // Mira's: she catches what he leaves (the race)
+  rise('bell', 'bell', [-3.0, -.2], 6.5),
+  rise('sun', 'sun', [.6, -1.4], 12.5),
 ];
 export const MORNING_NEED = MORNING_WORDS.filter(w => w.need).map(w => w.word);
 
-/** the festival: townsfolk say their own morning words and each becomes real beside them (kit/made-things.ts).
- *  `who`: a speaker anchored in story.ts (the two neighbours nearest the outlook); `line`: their bark (story data
- *  `festival`); `after`: seconds after the lantern's film */
-export const FESTIVAL = [
-  { who: 'Neighbour', word: 'bread', line: 'start', makes: 'loaf', after: .4 },
-  { who: 'Gardener', word: 'bloom', line: 'bloom', makes: 'bloom', after: 2.2 },
-] as const;
+/** "Shield!" set up before the attack needs it (R-story A): when Zip first comes near Mira, she splashes petals at a child,
+ *  who shouts the word and a small dome of light pops over them; the word then drifts to Zip (it is in his ring when the
+ *  ship comes). `near`: how close to Mira Zip comes first */
+export const PETAL_SPLASH = { kid: 'kid', word: 'shield', makes: 'dome', near: 7.5 };
 
+/** the odd machine (R-story B; run 44: the Warden's "You beep. You blink. You think." had lost its setup): the town's
+ *  bell-ringer bot, a plain machine on a loop at the bell frame. Its one eye never blinks. at: [x, z]; face: heading;
+ *  every: seconds between pulls of its rope */
+export const BELL_BOT = { at: [3.35, -2.1] as [number, number], face: Math.PI, every: 3.4 };
+
+/** the film's one action (R-story C; runs 42-45: "Cast “shield”" was missed 4 of 4 times in a ~4 s window): the attack
+ *  waits at `at` (film time) until he casts, or `secs` of real time pass */
+export const SHIELD_HOLD = { at: 4.7, secs: 8 };
+
+/** Mira's tray in her game: her three words and "the" (R-story A: "the" is hers to give, not a word to chase) */
 // ── Mira's sentence game: she starts, Zip finishes, and what his engine adds happens ──
 // His engine is whole this morning (the Warden cracks it later): it keeps saying words until the sentence
 // ends. What it has read: their game, and the festival's sayings. Its favourite after "fly to" is "the moon".
@@ -68,6 +103,7 @@ const CORPUS = [
   'Hang the lantern high.', 'Light the lantern.',
 ];
 export const MIRA_WORDS = ['Skiff', 'fly', 'to'];
+export const MIRA_TRAY = [...MIRA_WORDS, 'the'];
 export const MIRA_LADDER: LadderSpec = {
   schema: 'vibelearn.ladder.v1',
   slots: 5,
@@ -77,7 +113,7 @@ export const MIRA_LADDER: LadderSpec = {
     places: [{ words: ['blossom', 'isle'], goal: true, name: 'Blossom Isle' }, { words: ['the', 'blossom', 'isle'], goal: true, name: 'Blossom Isle' }, { words: ['the', 'moon'], name: 'the moon' }],
   },
   display: { skiff: 'Skiff', blossom: 'Blossom', isle: 'Isle' },
-  // her three words and the ones he caught in the garden; "Blossom" only once the engine has had its say (run 37: with
+  // her three words, "the" from her tray and what he said or was given this morning; "Blossom" only once the engine has had its say (run 37: with
   // "Blossom" already caught, the tester overrode the engine's "moon?" at once and never saw what it adds). The obvious
   // first try is to let it finish; after the skiff rears at the moon Mira tosses "Blossom" over ("Not the moon! Here.")
   reach: [
@@ -162,7 +198,9 @@ export const MIRA_CONTENT_CHECK = () => {
   const early = allRings(L.reach[0].words, L.slots).filter(r => ['awake', 'unfinished'].includes(eng.cast(r).outcome));
   if (early.length) issues.push(`the lesson can be skipped: "${early[0].join(' ')}" reaches Blossom Isle before the moon`);
   if (L.reach[1]?.after !== eng.cast(L.reach[0].obvious ?? MIRA_WORDS).outcome) issues.push('the obvious first try must be the cast that brings "Blossom" into reach');
-  for (const w of MORNING_NEED) if (!L.reach[0].words.includes(w)) issues.push(`the morning word "${w}" cannot be loaded`);
+  // her tray, and the morning's words her game uses (the lantern he said; the shield the child gave him), can be loaded
+  for (const w of [...MIRA_TRAY, 'lantern', PETAL_SPLASH.word]) if (!L.reach[0].words.includes(w)) issues.push(`"${w}" cannot be loaded in her game`);
+  if (!MORNING_NEED.every(w => SAY_WORDS.includes(w))) issues.push('every word the morning asks for has a place it is said at');
   return issues;
 };
 
