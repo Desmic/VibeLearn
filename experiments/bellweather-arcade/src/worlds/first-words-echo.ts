@@ -1,6 +1,6 @@
 import { GameRulesEngine } from '../kit/game-rules';
 import type { StationSpec } from '../kit/station';
-import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, type LadderSpec } from '../kit/ladder';
+import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, sayingsProof, type LadderSpec, type Sayings } from '../kit/ladder';
 
 // Level 1's skiff scene with the Echo & Engine mechanics (docs/GAME-REDESIGN-ECHO.md), on the
 // next-word engine and the ladder (design 13 Nov, "Progression: from trivial to engaging").
@@ -34,19 +34,36 @@ export interface WordSource {
   size?: number;
 }
 
-/** what the skiff's engine has read: the harbour log, and what Bellweather says at the outlook.
- *  Most of the town's sentences that go "toward" somewhere go toward Bellweather. */
-const CORPUS = [
-  // the harbour log
-  'Skiff rise slowly.', 'Skiff rise and wait.', 'Skiff rise toward Bellweather.',
-  'The skiff sleeps at the outlook.', 'A skiff needs a lantern.',
-  // the town
-  'Kites rise toward Bellweather.', 'Songs rise toward Bellweather.', 'Lanterns rise toward the moon.',
-  'All roads lead toward Bellweather.', 'Every bell rings toward Bellweather.', 'Come home toward Bellweather.',
-  'Petals rise toward Blossom Isle.', 'The wind blows toward Blossom Isle today.',
-  'Sail toward Blossom Isle.', 'Fly toward Blossom Isle.', 'Wander toward Blossom trees.', 'Welcome to Blossom Isle.',
-  'Boats sink in a crosswind.',
-];
+/** what the skiff's engine has read, written on the town where Zip walks to the outlook (task C, audit I1: the calls
+ *  felt random, "the Bellweather one felt random", because none of this was anywhere in the world). Most of the town's
+ *  sentences that go "toward" somewhere go toward Bellweather; the harbour log on the pilot stone says three different
+ *  things after "Skiff rise". Places are drawn by kit/sayings.ts; two lines are said by the townsfolk who say them. */
+export const ECHO_SAYINGS: Sayings = {
+  schema: 'vibelearn.sayings.v1',
+  places: [
+    // over the passage from the bell garden: every player walks under it on the way to the outlook
+    { id: 'bell-frame', kind: 'plaque', at: [1.25, 2.62, -2.0], yaw: 0, w: 1.3, step: 0 },
+    // the children's chant, chalked on a slate by the kite flyers in the court
+    { id: 'chant', kind: 'chalk', title: 'Our chant', at: [-3.9, 1.25, -7.3], yaw: 1.2, w: 1.25, step: 0 },
+    // the festival poster on the east side of the court, toward the rail where the Blossom Isle can be seen
+    { id: 'festival', kind: 'poster', title: 'Spring Festival', at: [4.7, 1.35, -6.75], yaw: -1.3, w: 1.2, step: 0 },
+    // the harbour log, on its board by the pilot stone, turned to whoever comes up to the stone (and in view of the engine)
+    { id: 'harbour-log', kind: 'board', title: 'Harbour log', at: [.6, 1.3, -10.9], yaw: .55, w: 1.25, step: 0 },
+    // said by the townsfolk (worlds: ECHO_SOURCES; their spot and step come from there)
+    { id: 'crosswind', kind: 'voice', title: 'Overheard', source: 'crosswind', at: [0, 0, 0], yaw: 0, step: 0 },
+    { id: 'wind', kind: 'voice', title: 'Overheard', source: 'wind', at: [0, 0, 0], yaw: 0, step: 0 },
+  ],
+  lines: [
+    { line: 'Skiff rise slowly.', place: 'harbour-log' }, { line: 'Skiff rise and wait.', place: 'harbour-log' }, { line: 'Skiff rise toward Bellweather.', place: 'harbour-log' },
+    { line: 'The skiff sleeps at the outlook.', place: 'harbour-log' }, { line: 'A skiff needs a lantern.', place: 'harbour-log' },
+    { line: 'Kites rise toward Bellweather.', place: 'chant' }, { line: 'Songs rise toward Bellweather.', place: 'chant' }, { line: 'Lanterns rise toward the moon.', place: 'chant' },
+    { line: 'All roads lead toward Bellweather.', place: 'bell-frame' }, { line: 'Every bell rings toward Bellweather.', place: 'bell-frame' }, { line: 'Come home toward Bellweather.', place: 'chant' },
+    { line: 'Petals rise toward Blossom Isle.', place: 'festival' }, { line: 'The wind blows toward Blossom Isle today.', place: 'wind' },
+    { line: 'Sail toward Blossom Isle.', place: 'festival' }, { line: 'Fly toward Blossom Isle.', place: 'festival' }, { line: 'Wander toward Blossom trees.', place: 'festival' }, { line: 'Welcome to Blossom Isle.', place: 'festival' },
+    { line: 'Boats sink in a crosswind.', place: 'crosswind' },
+  ],
+};
+const CORPUS = ECHO_SAYINGS.lines.map(l => l.line);
 
 export const ECHO_LADDER: LadderSpec = {
   schema: 'vibelearn.ladder.v1',
@@ -88,6 +105,8 @@ export const ECHO_SOURCES: WordSource[] = [
 ];
 // each source's step comes from the ladder (a source and its reach step can't disagree)
 for (const s of ECHO_SOURCES) { const i = ECHO_LADDER.reach.findIndex(r => r.words.includes(s.word)); if (i > 0) s.step = i; }
+// a saying that is said is where its speaker stands, from the step it comes into reach (a voice and its source can't disagree)
+for (const p of ECHO_SAYINGS.places) { const src = ECHO_SOURCES.find(x => x.id === p.source); if (src) { p.at = [src.at[0], src.y, src.at[1]]; p.step = src.step ?? 0; } }
 /** the words the gather goal counts: the obvious try's (the rest come later, by rung) */
 export const ECHO_NEEDED = ECHO_LADDER.reach[0].obvious!;
 
@@ -98,6 +117,8 @@ export const ECHO_REACT: Record<string, string> = { 'rises-and-hangs': 'skiff-ha
 
 export interface EchoContent {
   slots: number; target: string; ladder: LadderSpec; realEngines: string;
+  /** where what the engine read is written in the world (the engine's threads lead there) */
+  sayings?: Sayings;
   lines: Record<string, string>;
 }
 
@@ -121,6 +142,7 @@ export const ECHO_SKIFF_STATION: StationSpec & { content: EchoContent } = {
     slots: ECHO_LADDER.slots,
     target: 'Skiff rise toward Blossom Isle',
     ladder: ECHO_LADDER,
+    sayings: ECHO_SAYINGS,
     // what the engine's hologram says to the player (HTML allowed: <b>). Never what they just saw:
     // after a cast it shows only what the skiff heard ({heard}); Zip notices the rest.
     lines: {
@@ -158,5 +180,13 @@ export const ECHO_CONTENT_CHECK = () => {
   const t = ladderTable(L, eng); if (!t.byOutcome.awake?.length) issues.push('no ring wakes the skiff');
   if (ECHO_SKIFF_STATION.content.target.split(' ').length !== L.slots) issues.push('the finished command does not fill the ring exactly');
   for (const w of words.filter(w => w !== L.made)) if (!ECHO_SOURCES.some(s => s.word === w)) issues.push(`no source in the world for "${w}"`);
+  // what it read is in the world before it is asked to call (laddercheck prints the calls; this keeps the data honest)
+  issues.push(...sayingsProof(L, ECHO_SAYINGS).issues);
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z ]/g, '');
+  for (const p of ECHO_SAYINGS.places.filter(p => p.kind === 'voice')) {
+    const src = ECHO_SOURCES.find(x => x.id === p.source);
+    if (!src) { issues.push(`saying place "${p.id}" is said by "${p.source}", who is not a word source`); continue; }
+    for (const l of ECHO_SAYINGS.lines.filter(l => l.place === p.id)) if (!norm(src.line).includes(norm(l.line))) issues.push(`"${src.id}" never says "${l.line}"`);
+  }
   return issues;
 };

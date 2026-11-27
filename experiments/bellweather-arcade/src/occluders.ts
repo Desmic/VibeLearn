@@ -29,7 +29,11 @@ export function collectFaders(scene: T.Object3D) {
           mine.onBeforeCompile = (sh, r) => {
             hook?.(sh, r);
             sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-              if (opacity < .985) { vec2 vlD = mod(floor(gl_FragCoord.xy), 4.0); float vlT = (mod(vlD.x * 4.0 + vlD.y * 9.0 + vlD.x * vlD.y * 3.0, 16.0) + .5) / 16.0; if (opacity < vlT) discard; }`);
+              #ifndef ALPHA_TO_COVERAGE
+              if (opacity < .985) { vec2 vlD = mod(floor(gl_FragCoord.xy), 4.0); float vlT = (mod(vlD.x * 4.0 + vlD.y * 9.0 + vlD.x * vlD.y * 3.0, 16.0) + .5) / 16.0; if (opacity < vlT) discard; }
+              #else
+              if (opacity < .02) discard;   /* with MSAA the fade blends by coverage (alpha = opacity; task G) */
+              #endif`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n              #ifdef ALPHA_TO_COVERAGE\n              gl_FragColor.a = opacity;\n              #endif');
           };
           mine.customProgramCacheKey = () => key() + '|vl-fade-dither';
         } else if (hook) { mine.onBeforeCompile = hook; mine.customProgramCacheKey = key; }

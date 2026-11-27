@@ -142,6 +142,9 @@ const playStation = async (id) => {
       await sim(.6); pressed = true; break;
     }
     if (pressed) continue;
+    // 1b) a puzzle where the player marks or draws the answer (the tagged button's action follows the marks): set the
+    // marks for a good move through the page's editor hook, then press the button on the next pass
+    if (await page.evaluate(ms => { const e = window.__vlEditor, a = e && ms.find(m => e.actions.includes(m)); return !!a && e.set(a); }, moves)) { await sim(.2); continue; }
     // 2) a dialogue or a "got it" screen in the way: read on (navigation only, never a tagged choice)
     if (await cardOpen()) { await answer([], 1); continue; }
     const nav = page.locator(['.loom-console', '.relay-console', '.chime-console'].map(c => `${c} button.primary:not([data-action]):visible`).join(', ')).first();

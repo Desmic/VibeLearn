@@ -31,10 +31,15 @@ import { buildLightStreams } from './kit/light-streams';
 import { buildFootGlow } from './kit/foot-glow';
 import { DREAM_LETTERS, DREAM_STREAMS } from './worlds/first-words-dream';
 import { FALL_HAZE } from './painted-landmarks';
-import { FIRST_WORDS_MOODS, FIRST_WORDS_MOOD_ANCHORS, FIRST_WORDS_MOON, FIRST_WORDS_HORIZON } from './worlds/first-words-moods';
+import { FIRST_WORDS_MOODS, FIRST_WORDS_MOODS_BEFORE, FIRST_WORDS_MOOD_ANCHORS, FIRST_WORDS_MOON, FIRST_WORDS_HORIZON } from './worlds/first-words-moods';
+import { lookIsNew, toneMappingOf, retoneAll, applyBloom, bloomFor } from './kit/look';
+import { FIRST_WORDS_LOOK } from './worlds/first-words-look';
+import { buildLightPools } from './kit/light-pools';
 import { LIT_GLAZING, LIT_ROOMS, CONSERVATORY_BANNERS } from './worlds/bellweather-dress';
 import { interiorWindows } from './kit/window-interior';
 import { buildBanners } from './kit/banners';
+import { buildSayings } from './kit/sayings';
+import { ECHO_SAYINGS } from './worlds/first-words-echo';
 import { warmUp } from './kit/warm';
 import { meshFirstHit } from './kit/tri-bvh';
 import { singlePassWhereSafe } from './kit/single-pass';
@@ -153,11 +158,24 @@ if(daylightStudy&&new URLSearchParams(location.search).get('surface')==='illustr
 const paintedStudy=daylightStudy&&new URLSearchParams(location.search).get('render')==='painted';
 // the full post stack (glow + grade over the whole frame) on High, or ?paintpost=1; ?paintpost=0 turns it off
 const usePost=paintedStudy&&(new URLSearchParams(location.search).get('paintpost')==='1'||(gfx.post&&new URLSearchParams(location.search).get('paintpost')!=='0'));
+// the finish (kit/look.ts, task G): `look=0` the look before 27 Nov, otherwise the new one; every tier the same look
+const lookNew=lookIsNew(),LOOK={...(lookNew?FIRST_WORDS_LOOK.now:FIRST_WORDS_LOOK.before)};
+// (diagnostic overrides for look-dev: tone=, toneexp=, and lookset=/moodset= with path:number pairs, e.g.
+// lookset=bloom.threshold:.8,shadowSoft:3 or moodset=morning.sunDir.1:9; 1/0 for on/off)
+const lookSet=(root:any,spec:string|null)=>{for(const kv of (spec??'').split(',').filter(Boolean)){const [p,v]=kv.split(':'),ks=p.split('.');let o=root;for(const k of ks.slice(0,-1))o=o?.[k];const last=ks[ks.length-1];if(o&&last in o&&isFinite(+v))o[last]=typeof o[last]==='boolean'?v==='1':+v}};
+{const q=new URLSearchParams(location.search),t=q.get('tone'),e=q.get('toneexp');if(t==='aces'||t==='agx'||t==='neutral')LOOK.tone=t;if(e&&+e>0)LOOK.exposure=+e;if(q.get('lookset')){LOOK.bloom={...LOOK.bloom,tint:LOOK.bloom.tint.map(c=>[...c] as [number,number,number])};LOOK.grade={...LOOK.grade};lookSet(LOOK,q.get('lookset'))}}
+(window as any).__vlLook={on:lookNew,look:LOOK};document.body.classList.toggle('quiet-place',LOOK.quietPlace&&paintedStudy);
+// things fading near the lens blend by MSAA coverage where the frame has MSAA (High's post target), not a screen door
+const smoothFade=LOOK.smoothFade&&usePost&&gfx.antialias;
+function smoothFades(root:T.Object3D){root.traverse(o=>{const ms=(o as T.Mesh).material;if(ms)for(const m of Array.isArray(ms)?ms:[ms])if(/vl-(sight|fade)-dither/.test(m.customProgramCacheKey()))m.alphaToCoverage=true})}
 if(paintedStudy){
   // Look-development: banded sun with tinted shade, world-space strokes,
   // aerial haze, painted sky and a light bloom/grade stack. See painted.ts.
-  installPaintedShading(gfx.strokes,!usePost);
+  installPaintedShading(gfx.strokes,!usePost,LOOK.grade,LOOK.shadowEdge);
   sun.shadow.mapSize.set(gfx.shadowMap,gfx.shadowMap);
+  // the look's tone curve; its shadow softness in metres the same on every tier (a smaller map: fewer texels, same cost)
+  renderer.toneMapping=toneMappingOf(LOOK.tone);sun.shadow.radius=Math.max(1,LOOK.shadowSoft*gfx.shadowMap/4096);
+  if(LOOK.sunDistance){sun.shadow.camera.far=Math.max(125,LOOK.sunDistance+90);sun.shadow.camera.updateProjectionMatrix()}
   scene.background=paintedSky();
   scene.fog=new T.FogExp2('#b9cbeb',.0046);
   sun.position.set(-15,18,-1);sun.color.set('#ffe0b0');sun.intensity=3.3;
@@ -241,7 +259,7 @@ function firstCameraHit(origin:T.Vector3,delta:T.Vector3,minDistance:number){
 
 const announce=(s:string)=>{get('announcer').textContent=s};
 
-function setPlace(s:string){if(positionText!==s){positionText=s;get('place').textContent=s;announce(s)}}
+let placeFade=0;function setPlace(s:string){if(positionText!==s){positionText=s;const el=get('place');el.textContent=s;announce(s);if(LOOK.quietPlace){el.classList.add('fresh');clearTimeout(placeFade);placeFade=window.setTimeout(()=>el.classList.remove('fresh'),2200)}}}
 
 function updateLocation(){const pn=story?.placeName??utterLab?.placeName;if(pn){setPlace(pn);return}const n=nearestRoute(zip.position);if(facadeStudy){setPlace(n.t>.82?'Inner courtyard':n.t>.34?'Conservatory entrance':'Sunward approach');get('route').innerHTML=n.t>.87?'Return to entrance <span>↙</span>':'Walk through entrance <span>↗</span>';return}setPlace(n.t>.82?'Overlook pavilion':n.t>.34?'Garden lightwell':'Garden arcade');get('route').innerHTML=n.t>.87?'Return to arcade <span>↙</span>':'Walk to overlook <span>↗</span>'}
 
@@ -454,7 +472,9 @@ if(paintedStudy){
 const paintedParams=new URLSearchParams(location.search);
 // Time of day (kit/sky-mood): the sky, sun, haze and lamps follow where the camera is; one day
 // across the isles. ?mood=0 keeps the old fixed painted sky; ?mood=dusk (etc.) holds one mood.
-const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:FIRST_WORDS_MOODS,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,horizonClouds:paintedParams.get('banks')==='0'?undefined:{cards:{low:14,medium:22,high:30}[gfx.tier],rings:gfx.tier==='low'?1:2,seed:FIRST_WORDS_HORIZON.seed},sun,hemi:ambient,renderer,scene,
+const MOODS=lookNew?FIRST_WORDS_MOODS:Object.fromEntries(Object.entries(FIRST_WORDS_MOODS).map(([k,m])=>[k,{...m,...FIRST_WORDS_MOODS_BEFORE[k]}]));
+if(paintedParams.get('moodset')){for(const k of Object.keys(MOODS))MOODS[k]={...MOODS[k],sunDir:[...MOODS[k].sunDir] as [number,number,number]};lookSet(MOODS,paintedParams.get('moodset'))}
+const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:MOODS,exposure:LOOK.exposure,sunDistance:LOOK.sunDistance||undefined,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,horizonClouds:paintedParams.get('banks')==='0'?undefined:{cards:{low:14,medium:22,high:30}[gfx.tier],rings:gfx.tier==='low'?1:2,seed:FIRST_WORDS_HORIZON.seed},sun,hemi:ambient,renderer,scene,
   tint:(()=>{const out:T.Material[]=[];for(const n of ['painted-backdrop','painted-landmarks'])scene.getObjectByName(n)?.traverse(o=>{const m=(o as T.Mesh).material as T.MeshBasicMaterial|undefined;if(m&&!Array.isArray(m)&&m.type==='MeshBasicMaterial'&&!out.includes(m))out.push(m)});return out})()}):null;
 if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood')!])skyMood.force(paintedParams.get('mood'));
 (window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;
@@ -488,19 +508,23 @@ function tickDream(dt:number,speed:number){
   feetAt.copy(zip.position);footGlow?.colour(m.air,.9);footGlow?.tick(dt,feetAt,reduced?0:speed);
 }
 function lampMarks(){const out:T.Vector3[]=[];scene.traverse(o=>{if(o.userData.lamp){out.push(o.getWorldPosition(new T.Vector3()))}});return out}
+// pools of lamplight on the ground under each lamp (kit/light-pools.ts, task G)
+const pools=skyMood&&LOOK.lightPools&&paintedParams.get('pools')!=='0'?buildLightPools(scene,{spread:.7,min:.9,max:2.6,strength:1.4,skip:o=>o.name==='cloud-sea'||o.name==='sky-mood'}):null;(window as any).__vlPools=pools;
+function lampSpots(){const out:{at:T.Vector3,color:string}[]=[];scene.traverse(o=>{if(o.userData.lamp){out.push({at:o.getWorldPosition(new T.Vector3()),color:typeof o.userData.lamp==='string'?o.userData.lamp:'#ffd48a'})}});return out}
 function tickMood(){
   if(!skyMood)return;
   const turned=skyMood.tick(elapsed,camera.position,camera);
   cloudSea?.tick(reduced?0:elapsed,skyMood.state,renderer.toneMappingExposure);
   tickGrass(reduced?0:elapsed,skyMood.state.sunDir,skyMood.state.sunColor);
   tickWater(reduced?0:elapsed,{sunDir:skyMood.state.sunDir,sunColor:skyMood.state.sunColor,hemiSky:skyMood.state.hemiSky,shade:skyMood.state.shade});if(mist){const sz=renderer.getDrawingBufferSize(dbSize);mist.view(sz.y,camera.fov,sz.x)}
-  {const m=skyMood.state;if(m.shade)setPaintStyle({shade:m.shade,shadeK:m.shadeK,rim:m.rim,rimK:m.rimK,sunDir:m.sunDir,glowK:m.inscatterK,glow:m.inscatter,hue:m.hue})}
+  {const m=skyMood.state;if(m.shade)setPaintStyle({shade:m.shade,shadeK:m.shadeK,rim:m.rim,rimK:m.rimK,sunDir:m.sunDir,glowK:m.inscatterK,glow:m.inscatter,hue:m.hue,band:m.band,bandK:(m.bandK??0)*LOOK.heightFog,bandY:m.bandY,bandFall:m.bandFall})}
   post?.aimShafts?.(skyMood.state.sunDir,skyMood.state.sunColor,.28);
   // with the cloud sea giving the distance its air, the haze over the isles can be thinner: far isles keep their colour
   if(cloudSea&&scene.fog)(scene.fog as T.FogExp2).density*=.5;
   if(dimK!==0){sun.intensity*=1-.6*dimK;ambient.intensity*=1-.35*dimK}for(const r of litRooms)r.uIGlow.value=.85+1.1*skyMood.state.lamps;/* below 0: brighter (the Peal's top, a breath) */
-  {const b=story?.beat??'';if(b!==moodBeat){moodBeat=b;skyMood.setLamps(lampMarks())}}
-  if(post)post.bloom.strength=.26+.16*Math.min(1,skyMood.state.stars+skyMood.state.lamps*.4);
+  {const b=story?.beat??'';if(b!==moodBeat){moodBeat=b;skyMood.setLamps(lampMarks());pools?.set(lampSpots())}}
+  pools?.level(skyMood.state.lamps);
+  if(post){const b=bloomFor(LOOK.bloom,skyMood.state.stars+skyMood.state.lamps*.4);post.bloom.strength=b.strength;post.bloom.threshold=b.threshold}
   // (with the glow pass on, the engine's own additive light blooms on top: it needs less of its own)
   story?.mood(skyMood.state.farGlow*(post?.65:1),skyMood.state.farHaze,skyMood.state.fog,skyMood.state.sunDir,skyMood.state.sunColor);FALL_HAZE.copy(skyMood.state.fog);
   // the shadow map is drawn once and kept: redraw it when the player has moved to new ground or the sun has turned
@@ -509,7 +533,7 @@ function tickMood(){
   const far=Math.hypot(zip.position.x-shadowCentre.x,zip.position.z-shadowCentre.z)>8;
   if(far||(turned&&elapsed-moodShadowAt>.5)){if(far){shadowCentre.copy(zip.position);skyMood.centre(zip.position)}moodShadowAt=elapsed;renderer.shadowMap.needsUpdate=true}
 }
-const promenade=paintedStudy&&paintedParams.get('promenade')!=='0'?buildPromenade(scene,{box:facade.addSolidBox,circle:facade.addSolidCircle,walk:(x,z)=>walkable(new T.Vector3(x,0,z)),sunDir:sun.position.clone().sub(sun.target.position),renderer,camera,reflections:gfx.reflections}):null;
+const promenade=paintedStudy&&paintedParams.get('promenade')!=='0'?buildPromenade(scene,{box:facade.addSolidBox,circle:facade.addSolidCircle,walk:(x,z)=>walkable(new T.Vector3(x,0,z)),sunDir:sun.position.clone().sub(sun.target.position),renderer,camera,reflections:gfx.reflections,gatherPetals:LOOK.gatherPetals}):null;
 let lifeOverlay:import('./kit/overlay').Overlay|null=null;   // the guide's overlay, once the guide exists (it is built after the townsfolk)
 const lifeTick=paintedStudy&&paintedParams.get('life')!=='0'?buildPaintedLife(scene,facade.addSolidCircle,gfx.birds,{clips:libraryClips,kit:bodyKit,camera,host:worldElement.parentElement!,onGreet:from=>{zipRig?.lookAt(from);greetUntil=elapsed+4;waveBackAt=elapsed+.75},speak:(v,t,at)=>guide?.speakAt(v,t,at)??0,overlay:()=>lifeOverlay}):null;
 const storyOn=paintedStudy&&paintedParams.get('puzzle')!=='0'&&paintedParams.get('story')!=='0';
@@ -548,6 +572,9 @@ let trailT=-1;
 // metres ahead of Zip. Blind runs 40-41 got lost on foot while flying was easy (the goal hung in the sky). Hidden in
 // cutscenes, cards, the engine view and flight; `thread=0` turns it off.
 const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(scene,{count:{low:8,medium:10,high:12}[gfx.tier],letters:DREAM_LETTERS}):null;
+// what the skiff's engine read, written on the town where Zip walks (task C, kit/sayings.ts); read close up as a label
+const sayings=storyOn&&facadeStudy&&paintedParams.get('sayings')!=='0'?buildSayings(scene,ECHO_SAYINGS):null;(window as any).__vlSayings=sayings;
+function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!townHidden&&!document.querySelector('.engine-mode,.puzzle-mode')?sayings.near(zip.position):null;guide.label('saying',n?.text??null,n?.at)}
 let wayT=0;(window as any).__vlWay=()=>({on:!!wayThread,visible:wayThread?.visible,beacon:!!guide?.beaconAt,frozen:!!story?.frozen,card:!!guide?.cardOpen,ride:!!ridePos,engine:!!document.querySelector('.engine-mode'),shown:wayThread?.shown??0});
 function tickWay(dt:number){if(!wayThread)return;const b=guide?.beaconAt,show=!!b&&!story?.frozen&&!title?.active&&!ridePos&&!paused&&!guide?.cardOpen&&!document.querySelector('.engine-mode');
   wayT-=dt;if(show&&b&&wayT<=0){wayT=.35;const p=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);wayThread.set(p?[[zip.position.x,zip.position.z],...p]:null,zip.position.y,wayWord(guide?.goalText??''))}
@@ -590,7 +617,7 @@ const story=guide&&!labId?buildStory(scene,{guide,camera,person:(seed,look)=>lib
   music:scape?{add:l=>scape.addLayer(l),clear:()=>scape.clearLayers()}:undefined,moodForce:(n,k)=>skyMood?.force(n,k),zipFeel:n=>zipRig?.feel(n),zipShift:(f,on)=>zipRig?.shift(f,on),zipPulse:k=>zipRig?.pulse(k),zipCharms:(n,r)=>zipRig?.charms(n,r),warm:names=>{const objs=names.map(n=>scene.getObjectByName(n)).filter((x):x is T.Object3D=>!!x);if(objs.length)void warmUp(renderer,scene,camera,objs,sceneTargetOf()).then(r=>{(window as any).__vlWarm={...r,at:elapsed,names}}).catch(e=>console.warn('[kit] warm-up failed',e))},ease:(y,secs,rate)=>{glanceYaw=y;glanceT=secs;glanceRate=rate;camLog('reveal',{yaw:+y.toFixed(2)})},reduced:()=>reduced,
   dim:k=>{if(skyMood){dimK=k;return}sun.intensity=sunBase*(1-.6*k);ambient.intensity=ambBase*(1-.35*k)},
   density:{low:.5,medium:.8,high:1}[quality().tier],grass:paintedParams.get('grass')==='0'?0:{low:14,medium:28,high:80}[quality().tier],
-  adopt:(root,blockers)=>{if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(root);singlePassWhereSafe(scene);if(faders)faders.push(...collectFaders(root));if(townHidden&&blockers.length){cameraSolids.push(...blockers);invalidateCameraGeometry()}compileFor(root)},
+  adopt:(root,blockers)=>{if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(root);singlePassWhereSafe(scene);if(faders)faders.push(...collectFaders(root));if(smoothFade)smoothFades(root);if(townHidden&&blockers.length){cameraSolids.push(...blockers);invalidateCameraGeometry()}compileFor(root)},
   setGround:(y:number)=>{groundLift=y;zip.position.y=standingY0+groundLift;contact.position.y=contactY0+groundLift},teleport:(x,z,y)=>{guideTargetT=null;zip.position.set(x,(standingY0+groundLift),z);contact.position.set(x,(contactY0+groundLift),z);zip.rotation.y=y;yaw=y;facadeMoveYaw=y;updateLocation();cameraUpdate(1)}}):null;
 const labB=labId==='utter-b';   // a variant of the test area, to compare designs (docs/UTTER-DESIGN.md)
 const labNg=labId==='ngram';   // the next-word engine lab (worlds/ngram-lab.ts)
@@ -600,9 +627,11 @@ if(story){appHost.classList.add('story-mode');const mp=document.querySelector('.
 if(story){const lab=document.createElement('label');lab.innerHTML='<input type="checkbox" id="sound"> Sound';get('reduced').parentElement!.after(lab);const cb=lab.querySelector('input')!;cb.checked=!sfx.muted;cb.addEventListener('change',()=>sfx.setMuted(!cb.checked));
   if(scape){const ml=document.createElement('label');ml.innerHTML='<input type="checkbox" id="music"> Music';lab.after(ml);const mc=ml.querySelector('input')!;mc.checked=scape.music;mc.addEventListener('change',()=>{scape.music=mc.checked})}}
 if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(scene);
+// the hero's fill (kit/look.ts heroFill): each of Zip's own materials glows by a share of its colour
+if(paintedStudy&&LOOK.heroFill){const seen=new Set<T.Material>();zip.traverse(o=>{const ms=(o as T.Mesh).material;if(ms)for(const m of Array.isArray(ms)?ms:[ms]){const l=m as T.MeshLambertMaterial;if(seen.has(m)||!l.emissive||!l.color||l.transparent)continue;seen.add(m);l.emissive.add(l.color.clone().multiplyScalar(LOOK.heroFill))}})}
 // one pass where three's two-pass draw of a transparent double-sided material cannot differ (kit/single-pass.ts, task J)
 (window as any).__vlSinglePass=singlePassWhereSafe(scene);
-faders=paintedStudy?collectFaders(scene):null;lastFade=performance.now();
+faders=paintedStudy?collectFaders(scene):null;lastFade=performance.now();if(smoothFade)smoothFades(scene);
 if(paintedStudy&&paintedParams.get('camgrid')!=='0'){
   cameraGrid=buildCameraGrid(scene,new T.Box3(new T.Vector3(-13,-.5,-16),new T.Vector3(13,8,14)),.2,o=>o===zip||o.name==='painted-life'||o.name==='HeroIsland');
   invalidateCameraGeometry();(window as any).__vlCameraGrid=cameraGrid;
@@ -614,7 +643,10 @@ if(paintedStudy&&!usePost){try{await Promise.race([renderer.compileAsync(scene,c
 // Painted mode: world shadows are rendered once; the moving character uses its
 // soft contact shadow instead of forcing a full shadow-map redraw every step.
 if(paintedStudy){zip.traverse(o=>{o.castShadow=false});renderer.shadowMap.needsUpdate=true;if(contact.material instanceof T.MeshBasicMaterial)contact.material.opacity=.42;}
-const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialias?4:0,strength:.4,radius:.42,threshold:1.35,ao:gfx.ao&&paintedParams.get('ao')!=='0',paint:gfx.ao&&paintedParams.get('paint')!=='0'}):null;(window as any).__vlPost=post;skyMood?.untone(!!post);cloudSea?.untone(!!post);
+const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialias?4:0,strength:.4,radius:LOOK.bloom.radius,threshold:LOOK.bloom.threshold,ao:gfx.ao&&paintedParams.get('ao')!=='0',paint:gfx.ao&&paintedParams.get('paint')!=='0'}):null;(window as any).__vlPost=post;skyMood?.untone(!!post);cloudSea?.untone(!!post);
+// the look on High's post (kit/look.ts): glow and its halation, grade, the far strokes' radius; the sky, cloud banks and
+// cloud sea drawn through the look's tone curve's inverse (they are authored as seen)
+if(post){applyBloom(post.bloom,LOOK.bloom);const g=post.grade.uniforms;g.uSat.value=LOOK.grade.sat;g.uCurve.value=LOOK.grade.curve;g.uSplit.value=LOOK.grade.split;if(post.paint)post.paint.uniforms.uMax.value=LOOK.paintMax;(window as any).__vlRetoned=retoneAll(scene,LOOK.tone,cloudSea?[cloudSea.mesh.material as T.Material]:[])}
 // where the scene is drawn: the post's target (programs differ by output, so a compile for the screen does not serve it)
 sceneTargetOf=()=>post?(post.ao?.beautyRenderTarget??post.composer.readBuffer):null;postReady=true;
 // Compile up front for that target (task J: the load compile ran before the post existed, for the screen, so on tiers with
@@ -768,7 +800,7 @@ function step(dt:number){elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zi
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
   zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
-  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt}
+  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt}
 
 let greetUntil=-1,waveBackAt=-1;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
@@ -829,7 +861,7 @@ Object.defineProperty(window,'__arcade',{value:{
     for(const k of input.keys??[])keys.add(k);
     if(input.walkTo){walkPath=[];walkTarget=new T.Vector3(input.walkTo[0],.13,input.walkTo[1]);walkStuck=0;walkDetour=0;walkDetourT=0}
     const n=Math.max(1,Math.round(seconds/.05));
-    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);tickTrail(dt);tickWay(dt);cameraUpdate(dt)}
+    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt)}
     for(const k of input.keys??[])keys.delete(k);
     if(input.walkTo){walkTarget=null;walkMark.visible=false}
     tickMood();tickDream(.05,0);   /* (task H: the sky, its moods, the cloud sea and the dream layer follow in captures too) */

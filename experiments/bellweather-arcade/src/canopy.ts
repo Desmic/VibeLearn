@@ -101,9 +101,14 @@ export function clearSight<M extends T.Material>(material: M, mode: 'shrink' | '
         float vlS = length(vlView - vlFocusView * vlA);
         float vlKeep = smoothstep(${f(n0)}, ${f(n1)}, length(vlView)) * mix(1.0, smoothstep(${f(s0)}, ${f(s1)}, vlS), step(vlA, 0.95));
         vlKeep *= mix(1.0, smoothstep(3.0, 3.5, -vlView.z), vlShot);
+        #ifdef ALPHA_TO_COVERAGE
+        // (with MSAA: the fade blends by sample coverage instead of a screen-door pattern; task G)
+        float vlFadeA = vlKeep; if (vlKeep < .02) discard;
+        #else
         vec2 vlP = mod(floor(gl_FragCoord.xy), 4.0);
         float vlB = mod(vlP.x * 4.0 + vlP.y * 9.0 + vlP.x * vlP.y * 3.0, 16.0) / 16.0 + 0.03;
-        if (vlKeep < vlB) discard;`);
+        if (vlKeep < vlB) discard;
+        #endif`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n        #ifdef ALPHA_TO_COVERAGE\n        gl_FragColor.a = vlFadeA;\n        #endif');
     }
   };
   const key = material.customProgramCacheKey.bind(material);

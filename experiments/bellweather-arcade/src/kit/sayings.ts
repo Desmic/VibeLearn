@@ -1,0 +1,96 @@
+import * as T from 'three';
+import type { SayingPlace, Sayings } from './ladder';
+
+// The world's sayings, written where the player passes (task C, audit I1): what an engine has read is on the town
+// itself, so its calls can be read from what the player saw. Data (schema vibelearn.sayings.v1, kit/ladder.ts): places
+// and the lines at each; this draws the written ones (boards, plaques, chalk slates, posters) as painted props, with
+// a gold rule under each title: what an engine was trained on reads gold, as it does in the engine's threads (the
+// ring, the context, is teal). Close up, a place's lines are offered as a label to read (`near`), so they are
+// legible on a phone held sideways. Game-agnostic: nothing here knows which town or which lines.
+
+const INK = '#1d2f45', GOLD = '#d9a93a', WOOD = '#7a5a45', WOOD_DARK = '#5b4334';
+interface Look { paper: string; ink: string; rule: string; frame: string; font: string; title: string }
+const LOOKS: Record<Exclude<SayingPlace['kind'], 'voice'>, Look> = {
+  board: { paper: '#f4ead2', ink: INK, rule: GOLD, frame: WOOD_DARK, font: '600 42px Trebuchet MS, DejaVu Sans, Arial, sans-serif', title: '700 46px Georgia, DejaVu Serif, serif' },
+  plaque: { paper: '#3a2e22', ink: '#f1cf7a', rule: GOLD, frame: '#b8893a', font: '700 44px Georgia, DejaVu Serif, serif', title: '700 40px Georgia, DejaVu Serif, serif' },
+  chalk: { paper: '#24352f', ink: '#f2f0e6', rule: GOLD, frame: WOOD, font: '600 44px Comic Sans MS, DejaVu Sans, Arial, sans-serif', title: '700 46px Comic Sans MS, DejaVu Sans, Arial, sans-serif' },
+  poster: { paper: '#f7d9df', ink: '#5a2236', rule: GOLD, frame: '#d0607e', font: '600 42px Trebuchet MS, DejaVu Sans, Arial, sans-serif', title: '700 48px Georgia, DejaVu Serif, serif' },
+};
+
+/** the writing of one place as a canvas: its title, a gold rule, its lines; returns the texture and its aspect (h / w) */
+function writing(p: SayingPlace, lines: string[]) {
+  const L = LOOKS[p.kind as keyof typeof LOOKS], W = 1024, pad = 46, lh = 58, th = p.title ? 66 : 0;
+  const H = Math.ceil(pad * 2 + th + (p.title ? 18 : 0) + lines.length * lh);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
+  g.fillStyle = L.paper; g.fillRect(0, 0, W, H);
+  // a painted grain: a few soft strokes, so it reads as a made thing, not a screen
+  g.globalAlpha = .07; g.fillStyle = L.ink; for (let i = 0; i < 18; i++) g.fillRect(0, (i * 53) % H, W, 2); g.globalAlpha = 1;
+  g.strokeStyle = L.frame; g.lineWidth = 14; g.strokeRect(7, 7, W - 14, H - 14);
+  let y = pad;
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = L.ink;
+  if (p.title) { g.font = L.title; g.fillText(p.title, W / 2, y, W - pad * 2); y += th; g.fillStyle = L.rule; g.fillRect(W * .3, y, W * .4, 6); y += 18; g.fillStyle = L.ink; }
+  g.font = L.font;
+  for (const l of lines) { g.fillText(l, W / 2, y + 4, W - pad * 2); y += lh; }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+  return { tex: t, aspect: H / W };
+}
+
+const mat = new Map<string, T.Material>();
+const flat = (color: string) => { let m = mat.get(color); if (!m) { m = new T.MeshLambertMaterial({ color }); mat.set(color, m); } return m; };
+
+/** the stand a kind of writing is put up on (posts, an easel), under writing `w` wide whose bottom edge is at `y0` */
+function stand(kind: SayingPlace['kind'], w: number, y0: number) {
+  const g = new T.Group();
+  if (kind === 'board' || kind === 'poster') for (const s of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(.07, y0 + .12, .07), flat(kind === 'poster' ? '#9a4a5e' : WOOD)); p.position.set(s * (w / 2 - .02), (y0 + .12) / 2, -.04); g.add(p); }
+  if (kind === 'chalk') for (const s of [-1, 1]) { const leg = new T.Mesh(new T.BoxGeometry(.05, y0 + .25, .05), flat(WOOD)); leg.position.set(s * w * .38, (y0 + .25) / 2, -.06); leg.rotation.z = s * .08; g.add(leg); const back = leg.clone(); back.position.z = -.34; back.rotation.x = -.32; back.position.y -= .03; g.add(back); }
+  return g;
+}
+
+export interface BuiltSayings {
+  group: T.Group;
+  /** the written place nearest `p` that Zip could read from here (within its reading reach, in front of it), with
+   *  the text to show and where to pin it */
+  near(p: T.Vector3, reach?: number): { place: SayingPlace; text: string; at: T.Vector3 } | null;
+  /** where a place's writing is (a voice: where its speaker stands, at head height) */
+  anchor(id: string): T.Vector3 | null;
+  /** light a place's writing gold (a thread leads to it) */
+  glow(ids: string[]): void;
+}
+
+/** the sayings built in this world (one town at a time): what an engine view's threads lead to and light */
+export const sayingsInWorld: { built: BuiltSayings | null } = { built: null };
+
+export function buildSayings(parent: T.Object3D, spec: Sayings): BuiltSayings {
+  const group = new T.Group(); group.name = 'sayings'; parent.add(group);
+  const written = spec.places.filter(p => p.kind !== 'voice');
+  const lit = new Map<string, T.MeshBasicMaterial>(), fronts = new Map<string, T.Vector3>();
+  for (const p of written) {
+    const lines = spec.lines.filter(l => l.place === p.id).map(l => l.line), w = p.w ?? 1.2, { tex, aspect } = writing(p, lines), h = w * aspect;
+    const g = new T.Group(); g.name = 'saying-' + p.id; g.position.set(p.at[0], 0, p.at[2]); g.rotation.y = p.yaw; group.add(g);
+    const y0 = p.at[1] - h / 2;
+    // the writing itself takes no light from the sky's colour: it stays legible at dusk (a painted sign in its own light)
+    const face = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.y = p.at[1]; face.name = 'saying-face'; g.add(face);
+    const back = new T.Mesh(new T.BoxGeometry(w + .06, h + .06, .04), flat(LOOKS[p.kind as keyof typeof LOOKS].frame)); back.position.set(0, p.at[1], -.025); g.add(back);
+    if (p.kind === 'board') { const roof = new T.Mesh(new T.BoxGeometry(w + .2, .05, .2), flat(WOOD_DARK)); roof.position.set(0, p.at[1] + h / 2 + .07, 0); g.add(roof); }
+    if (p.kind !== 'plaque') g.add(stand(p.kind, w, y0));
+    // the gold edge that lights when a thread leads here
+    const edge = new T.MeshBasicMaterial({ color: '#ffd36b', transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+    const rim = new T.Mesh(new T.PlaneGeometry(w + .16, h + .16), edge); rim.position.set(0, p.at[1], -.05); rim.renderOrder = 1; g.add(rim); lit.set(p.id, edge);
+    fronts.set(p.id, new T.Vector3(0, 0, Math.max(1, w * .9)).applyAxisAngle(new T.Vector3(0, 1, 0), p.yaw).add(new T.Vector3(p.at[0], 0, p.at[2])));
+  }
+  const v = new T.Vector3();
+  return sayingsInWorld.built = {
+    group,
+    near(pos, reach = 2.8) {
+      let best: SayingPlace | null = null, bd = reach;
+      for (const p of written) { const f = fronts.get(p.id)!, d = Math.hypot(pos.x - f.x, pos.z - f.z); if (d < bd) { bd = d; best = p; } }
+      if (!best) return null;
+      // only from in front of it: behind a board there is nothing to read
+      v.set(pos.x - best.at[0], 0, pos.z - best.at[2]); if (v.dot(new T.Vector3(Math.sin(best.yaw), 0, Math.cos(best.yaw))) < 0) return null;
+      const lines = spec.lines.filter(l => l.place === best!.id).map(l => l.line);
+      return { place: best, text: (best.title ? best.title + '\n' : '') + lines.join('\n'), at: new T.Vector3(best.at[0], best.at[1] + .7, best.at[2]) };
+    },
+    anchor(id) { const p = spec.places.find(x => x.id === id); return p ? new T.Vector3(...p.at) : null; },
+    glow(ids) { const on = new Set(ids); for (const [id, m] of lit) m.opacity = on.has(id) ? .85 : 0; },
+  };
+}

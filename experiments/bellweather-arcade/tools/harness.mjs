@@ -178,6 +178,12 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
      *  (A* on a 0.25 m grid, in the page), then follow it in game time. Stops early when
      *  `until()` is true. Returns { ok, reason, secs, dist }: reason 'unreachable' means no
      *  walkable path exists to the target (a goal marker a player can't reach on foot). */
+    /** press and hold a point on the screen (a finger on a phone, the mouse on a laptop) for `ms` real milliseconds */
+    longPress: async (x, y, ms = 650) => {
+      if (INPUT === 'touch') { cdp ??= await page.context().newCDPSession(page); const pt = [{ x, y, id: 1 }];
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt }); await page.waitForTimeout(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+      else { await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); }
+    },
     walkTo: async (target, { until = null, near = 1.2, maxSecs = 90 } = {}) => {
       let secs = 0, dist = 0, replans = 0;
       while (secs < maxSecs) {

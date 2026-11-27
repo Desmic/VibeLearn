@@ -156,13 +156,20 @@ function shrubs(parent: T.Object3D, spots: [number, number, number][], seed: num
   const L = new T.InstancedMesh(lobe, leafMat, leaves.length); leaves.forEach((m, i) => { L.setMatrixAt(i, m); L.setColorAt(i, leafCol[i]); }); L.castShadow = true; L.receiveShadow = true; parent.add(L);
   const B = new T.InstancedMesh(bloom, clearSight(new T.MeshStandardMaterial({ color: '#ffffff', roughness: .8 }), 'shrink', { near: [.8, 1.8], side: [.3, .8] }), blooms.length); blooms.forEach((m, i) => { B.setMatrixAt(i, m); B.setColorAt(i, bloomCol[i]); }); parent.add(B);
 }
-function petals(parent: T.Object3D, walk: (x: number, z: number) => boolean, seed: number) {
+// (task G, `gather`: fallen petals lie under the blossom tree and in a drift downwind of it, a few strays along the
+// walks, instead of spread evenly over the paving; same count, same draw)
+const BLOSSOM_TREE = [6.3, 3.8], DRIFT = [-.55, -.83];
+function petals(parent: T.Object3D, walk: (x: number, z: number) => boolean, seed: number, gather = false) {
   const r = mulberry32(seed), geo = new T.CircleGeometry(.05, 5); geo.rotateX(-Math.PI / 2); geo.scale(1, 1, .6);
   const mats: T.Matrix4[] = [], cols: T.Color[] = [], dm = new T.Object3D();
-  for (let i = 0; i < 1400 && mats.length < 420; i++) {
+  for (let i = 0; i < (gather ? 8000 : 1400) && mats.length < 420; i++) {
     // drift petals downwind of the blossom tree and along the promenade
     const x = -8.5 + r() * 17, z = -11 + r() * 20.5;
-    const nearTree = Math.hypot(x - 6.3, z - 3.8) < 5 ? 1 : .18;
+    let nearTree = Math.hypot(x - 6.3, z - 3.8) < 5 ? 1 : .18;
+    if (gather) {
+      const dx = x - BLOSSOM_TREE[0], dz = z - BLOSSOM_TREE[1], along = Math.max(0, dx * DRIFT[0] + dz * DRIFT[1]), across = Math.abs(dx * DRIFT[1] - dz * DRIFT[0]);
+      nearTree = Math.max(Math.exp(-(dx * dx + dz * dz) / 7), Math.exp(-along / 3.5 - across * across / 1.2) * .6, .02);
+    }
     if (r() > nearTree || !walk(x, z)) continue;
     dm.position.set(x, .137, z); dm.rotation.set(0, r() * 6.3, 0); dm.scale.setScalar(.7 + r() * .9); dm.updateMatrix();
     mats.push(dm.matrix.clone()); cols.push(new T.Color(r() < .7 ? '#f07aa6' : '#ffc6d9'));
@@ -172,7 +179,7 @@ function petals(parent: T.Object3D, walk: (x: number, z: number) => boolean, see
 }
 
 // ---------------------------------------------------------------- build
-export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle, walk: (x: number, z: number) => boolean, sunDir: T.Vector3, renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, reflections: boolean }) {
+export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle, walk: (x: number, z: number) => boolean, sunDir: T.Vector3, renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, reflections: boolean, gatherPetals?: boolean }) {
   const root = new T.Group(); root.name = 'painted-promenade'; scene.add(root);
 
   // Lily pool on the arrival plaza's right, in front of the blossom tree.
@@ -208,7 +215,7 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
   // Flowering shrubs along the balustrade and at the portal's feet.
   shrubs(root, [[-8.4, 1.0, .75], [-8.4, -0.4, .6], [8.4, 6.2, .6], [8.4, -1.1, .7], [-8.4, -7.2, .7], [8.45, -10.7, .7], [-3.3, -10.8, .55]], 44);
   for (const [x, z, r] of [[-8.4, 1.0, .75], [-8.4, -0.4, .6], [8.4, 6.2, .6], [8.4, -1.1, .7], [-8.4, -7.2, .7], [8.45, -10.7, .7], [-3.3, -10.8, .55]] as const) opts.circle(x, z, r * .8);
-  petals(root, opts.walk, 9);
+  petals(root, opts.walk, 9, opts.gatherPetals);
 
   let t = 0;
   const reflView = new T.Matrix4(), frustum = new T.Frustum(), projView = new T.Matrix4(), tmpW = new T.Vector3(); let frame = 0;

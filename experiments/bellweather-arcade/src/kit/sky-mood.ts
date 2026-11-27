@@ -34,6 +34,9 @@ export interface Mood {
   /** the lighting style (a game's shading reads it): the colour light bounces into shade and how much, a rim of
    *  light on edges, the sun's glow in the haze, painterly hue play (0 … 1) */
   shade?: string; shadeK?: number; rim?: string; rimK?: number; inscatter?: string; inscatterK?: number; hue?: number;
+  /** the air's height band (exponential height fog, lit toward the sun): its colour, density per metre where it is
+   *  thickest (0 none), the height it is thickest at and below, how fast it thins going up (per metre) */
+  band?: string; bandK?: number; bandY?: number; bandFall?: number;
 }
 
 /** a moon (with a ring) fixed in the sky; its lit side follows the sun */
@@ -55,6 +58,8 @@ export interface SkyMoodOpts {
   moon?: MoonOpts;
   /** cloud banks and towers on the horizon, lit by the mood (kit/horizon-clouds.ts); scaled by tier, never dropped */
   horizonClouds?: HorizonCloudOpts;
+  /** multiplies every mood's exposure (a tone curve's own scale; kit/look.ts) */
+  exposure?: number;
 }
 
 const C = (s: string) => new T.Color(s);
@@ -198,7 +203,7 @@ export function buildSkyMood(o: SkyMoodOpts) {
     o.sun.position.copy(o.sun.target.position).addScaledVector(cur.sunDir, sunDist);
     o.hemi.color.copy(cur.hemiSky); o.hemi.groundColor.copy(cur.hemiGround); o.hemi.intensity = cur.hemiIntensity;
     const fog = o.scene.fog as T.FogExp2 | null; if (fog) { fog.color.copy(cur.fog); fog.density = cur.fogDensity; }
-    o.renderer.toneMappingExposure = cur.exposure; U.uExposure.value = cur.exposure;
+    o.renderer.toneMappingExposure = cur.exposure * (o.exposure ?? 1); U.uExposure.value = o.renderer.toneMappingExposure;
     U.uStars.value = cur.stars; U.uGlowK.value = cur.glowStrength; U.uMoon.value = o.moon ? cur.moon ?? 0 : 0; U.uAurora.value = cur.aurora ?? 0;
     (o.tint ?? []).forEach((m, i) => { const c = (m as T.MeshBasicMaterial).color; if (c) c.copy(baseTint[i]).multiply(cur.clouds); });
     haloMat.opacity = cur.lamps; if (halos) halos.visible = cur.lamps > .02;

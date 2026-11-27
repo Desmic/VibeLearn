@@ -62,9 +62,12 @@ function strokeTexture() {
 // material, so a mood can change it without a recompile): shade bounce, rim light, the sun's glow in
 // the haze, painterly hue variation. After the look of painted feature animation (inspired by, not
 // copied from, e.g. Arcane): coloured light, deep cool shade, warm rims, luminous air.
-export interface PaintStyle { shade: T.Color; shadeK: number; rim: T.Color; rimK: number; sunDir: T.Vector3; glowK: number; glow: T.Color; hue: number }
-const styleData = new Float32Array(16);
-const styleTex = new T.DataTexture(styleData, 4, 1, T.RGBAFormat, T.FloatType);
+export interface PaintStyle { shade: T.Color; shadeK: number; rim: T.Color; rimK: number; sunDir: T.Vector3; glowK: number; glow: T.Color; hue: number;
+  /** the air's height band (task G): its colour, density per metre where it is thickest (0 none), the height it is
+   *  thickest at and below, how fast it thins going up (per metre) */
+  band: T.Color; bandK: number; bandY: number; bandFall: number }
+const STYLE_N = 6, styleData = new Float32Array(STYLE_N * 4);
+const styleTex = new T.DataTexture(styleData, STYLE_N, 1, T.RGBAFormat, T.FloatType);
 styleTex.minFilter = styleTex.magFilter = T.NearestFilter; styleTex.needsUpdate = true;
 /** set the lighting style (a mood's colours; see PaintStyle) */
 export function setPaintStyle(st: Partial<PaintStyle>) {
@@ -73,22 +76,28 @@ export function setPaintStyle(st: Partial<PaintStyle>) {
     if (k !== undefined) styleData[i * 4 + 3] = k;
   };
   put(0, st.shade, st.shadeK); put(1, st.rim, st.rimK); put(2, st.sunDir?.clone().normalize(), st.glowK); put(3, st.glow, st.hue);
+  put(4, st.band, st.bandK); if (st.bandY !== undefined) styleData[20] = st.bandY; if (st.bandFall !== undefined) styleData[21] = st.bandFall;
   styleTex.needsUpdate = true;
 }
 // the look before moods styled it: the old violet bounce, no rim, no glow in the haze, no hue play
-setPaintStyle({ shade: new T.Color(PAINT.shadeTint[0], PAINT.shadeTint[1], PAINT.shadeTint[2]), shadeK: 1, rim: new T.Color(1, .85, .6), rimK: 0, sunDir: new T.Vector3(-16, 18, 7), glowK: 0, glow: new T.Color(1, .9, .7), hue: 0 });
+setPaintStyle({ shade: new T.Color(PAINT.shadeTint[0], PAINT.shadeTint[1], PAINT.shadeTint[2]), shadeK: 1, rim: new T.Color(1, .85, .6), rimK: 0, sunDir: new T.Vector3(-16, 18, 7), glowK: 0, glow: new T.Color(1, .9, .7), hue: 0, band: new T.Color(1, 1, 1), bandK: 0, bandY: -10, bandFall: .2 });
 
 let installed = false;
-/** `gradeHere`: grade inside each material (no post pass); false when the post stack grades the whole frame */
-export function installPaintedShading(withStrokes = true, gradeHere = true) {
+/** `gradeHere`: grade inside each material (no post pass); false when the post stack grades the whole frame.
+ *  `grade`: that grade's split toning, saturation and S-curve (the same numbers as High's post pass).
+ *  `shadowEdge`: the shadow amounts over which the painted terminator turns from shade to lit (narrower: crisper) */
+export function installPaintedShading(withStrokes = true, gradeHere = true, grade = { split: 2.6, sat: 1.26, curve: .45 }, shadowEdge: [number, number] = [.30, .62]) {
   if (installed) return; installed = true;
   const C = T.ShaderChunk as unknown as Record<string, string>;
   const strokes = strokeTexture();
   const L = T.ShaderLib as unknown as Record<string, { uniforms: Record<string, T.IUniform> }>;
   for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'toon', 'matcap']) if (L[k]) { L[k].uniforms.vlStrokeTex = { value: strokes }; L[k].uniforms.vlStyleTex = { value: styleTex }; }
+  // (the built-in shaders write vlWorldPos; a ShaderMaterial that includes <common> declares it but may not)
+  const SL = T.ShaderLib as unknown as Record<string, { fragmentShader: string }>;
+  for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'toon', 'matcap']) if (SL[k] && !SL[k].fragmentShader.startsWith('#define VL_BUILTIN')) SL[k].fragmentShader = '#define VL_BUILTIN\n' + SL[k].fragmentShader;
 
   // World position for stroke placement, declared for every built-in shader.
-  C.common = C.common + '\n#define VL_WORLD 1\nvarying vec3 vlWorldPos;\nuniform sampler2D vlStyleTex;\nvec4 vlStyle(float i){ return texture2D(vlStyleTex, vec2((i + .5) / 4., .5)); }\n' + STROKE_GLSL;
+  C.common = C.common + '\n#define VL_WORLD 1\nvarying vec3 vlWorldPos;\nuniform sampler2D vlStyleTex;\nvec4 vlStyle(float i){ return texture2D(vlStyleTex, vec2((i + .5) / ' + STYLE_N + '., .5)); }\n' + STROKE_GLSL;
   C.project_vertex = C.project_vertex +
     '\n#ifdef VL_WORLD\nvlWorldPos = transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz);\n#endif\n';
 
@@ -119,7 +128,7 @@ export function installPaintedShading(withStrokes = true, gradeHere = true) {
         float vlNL = saturate(dot(geometryNormal, directLight.direction));
         float vlJit = (vlStrokeV - 0.5) * ${f(PAINT.edgeBreak)};
         float vlLitN = smoothstep(${f(PAINT.bandLow)} + vlJit * 0.6, ${f(PAINT.bandHigh)} + vlJit * 0.6, vlNL);
-        float vlLitS = smoothstep(0.30 + vlJit, 0.62 + vlJit, vlSh);
+        float vlLitS = smoothstep(${f(shadowEdge[0])} + vlJit, ${f(shadowEdge[1])} + vlJit, vlSh);
         vlLit = vlLitN * vlLitS;
         float vlFlat = mix(1.0, 0.72 / max(vlNL, 0.18), ${f(PAINT.flatten)});
         directLight.color = vlBase * vlLit * vlFlat * ${v3(PAINT.litWarmth)};
@@ -147,12 +156,12 @@ export function installPaintedShading(withStrokes = true, gradeHere = true) {
   {
     vec3 vlc = gl_FragColor.rgb;
     float vll = dot(vlc, vec3(.2126,.7152,.0722));
-    // the same grade as High's post pass (GradeShader: split 2.6, saturation 1.26, curve .45), done per material
-    vlc += vec3(-.012,-.006,.03) * 2.6 * (1.0 - smoothstep(.0,.55,vll));
-    vlc *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.035,1.0,.955), 2.6), smoothstep(.45,1.0,vll));
-    vlc = mix(vec3(vll), vlc, 1.26);
+    // the same grade as High's post pass (GradeShader: split, saturation, curve), done per material
+    vlc += vec3(-.012,-.006,.03) * ${f(grade.split)} * (1.0 - smoothstep(.0,.55,vll));
+    vlc *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.035,1.0,.955), ${f(grade.split)}), smoothstep(.45,1.0,vll));
+    vlc = mix(vec3(vll), vlc, ${f(grade.sat)});
     vlc = clamp(vlc, 0.0, 1.0);
-    gl_FragColor.rgb = mix(vlc, vlc*vlc*(3.0-2.0*vlc), .45);
+    gl_FragColor.rgb = mix(vlc, vlc*vlc*(3.0-2.0*vlc), ${f(grade.curve)});
   }`;
 
   // Aerial perspective: distance fades toward a luminous lavender-blue, with
@@ -171,6 +180,18 @@ export function installPaintedShading(withStrokes = true, gradeHere = true) {
       vlHaze = mix(vlHaze, vlStyle(3.).rgb, vlToSun * vlS.a); }
     #endif
     gl_FragColor.rgb = mix( gl_FragColor.rgb, vlHaze, fogFactor );
+    // the air's height band (task G): exponential height fog (density thins going up from bandY; the integral
+    // along the view ray, heights clamped at the band's floor), lit toward the sun, between the isles and the sea
+    #ifdef VL_BUILTIN
+    { vec4 vlB = vlStyle(4.);
+      if (vlB.a > 0.0) {
+        vec4 vlB2 = vlStyle(5.); vec3 vlRay = vlWorldPos - cameraPosition; float vlD = length(vlRay);
+        float vlK = max(vlB2.y, 1e-3), vlH0 = max(cameraPosition.y - vlB2.x, 0.0) * vlK, vlH1 = max(vlWorldPos.y - vlB2.x, 0.0) * vlK;
+        float vlOd = vlB.a * vlD * (abs(vlH1 - vlH0) > 1e-3 ? (exp(-vlH0) - exp(-vlH1)) / (vlH1 - vlH0) : exp(-vlH0));
+        float vlSunB = pow(max(dot(vlRay / max(vlD, 1e-4), vlStyle(2.).xyz), 0.0), 4.0);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vlB.rgb, vlStyle(3.).rgb, vlSunB * .35), 1.0 - exp(-vlOd));
+      } }
+    #endif
   #endif`;
 }
 

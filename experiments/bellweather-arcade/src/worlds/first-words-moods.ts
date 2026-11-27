@@ -9,7 +9,9 @@ import type { Mood, MoodAnchor } from '../kit/sky-mood';
 export const FIRST_WORDS_MOODS: Record<string, Mood> = {
   morning: {
     zenith: '#1a62bc', mid: '#78b0e8', horizon: '#ffe0b4', below: '#c9b8dc',
-    sunDir: [-16, 18, 7], sunColor: '#ffdcaa', sunIntensity: 3.7,
+    // (task G: the sun lowered from y 18, about 45°, to 9, about 27°: long shadows across the courts and the blossom
+    // lit from behind; the old sun is FIRST_WORDS_MOODS_BEFORE, for look=0)
+    sunDir: [-16, 9, 7], sunColor: '#ffdcaa', sunIntensity: 3.7,
     glow: '#fff1d6', glowStrength: .5,
     hemiSky: '#c9d6ff', hemiGround: '#7a6aa0', hemiIntensity: .2,
     fog: '#a6bdea', fogDensity: .0046, exposure: .9,
@@ -17,6 +19,10 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
     // (task H1: .38 read as nothing against the morning blue; the reveal needs the moon visible by day, still pale)
     moon: .7, aurora: 0, air: '#fff3dc', fireflies: 0, streams: .35,
     shade: '#8fa6ea', shadeK: .45, rim: '#ffe0a8', rimK: 2.4, inscatter: '#fff0c8', inscatterK: .7, hue: .8,
+    // (task G) the air between the isles and the cloud sea: thickest at the sea's crowns, thinning upward
+    // (RTX review 27 Nov: .02 at y -10 near-white turned mid isles milky: half the density, lower, and cool like the sky's
+    // far haze, so distance shifts blue-violet instead of going white)
+    band: '#a9b8e4', bandK: .01, bandY: -14, bandFall: .2,
   },
   afternoon: {
     zenith: '#2a62b0', mid: '#a3bfdc', horizon: '#ffcf96', below: '#dcb8b8',
@@ -27,6 +33,7 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
     clouds: '#fff0dd', stars: 0, lamps: .15, farGlow: 1.25, farHaze: .28, towers: .9,   // (the afternoon's towers built tall)
     moon: .75, aurora: 0, air: '#ffe2b0', fireflies: .1, streams: .5,
     shade: '#9a9ae6', shadeK: .45, rim: '#ffb46e', rimK: 2.8, inscatter: '#ffc480', inscatterK: .85, hue: .85,
+    band: '#c4b2d8', bandK: .01, bandY: -14, bandFall: .2,
   },
   dusk: {
     zenith: '#17184a', mid: '#6b4f98', horizon: '#ff9b5e', below: '#8a5a86',
@@ -38,7 +45,12 @@ export const FIRST_WORDS_MOODS: Record<string, Mood> = {
     clouds: '#e9a6b8', stars: .9, lamps: .85, farGlow: 2.4, farHaze: .12, towers: .6,   // (settling at dusk)
     moon: 1, aurora: .9, air: '#ffd27a', fireflies: 1, streams: 1,
     shade: '#7a5ed8', shadeK: .6, rim: '#ff8a62', rimK: 3.2, inscatter: '#ff9a62', inscatterK: 1, hue: .9,
+    band: '#8a76b4', bandK: .009, bandY: -14, bandFall: .2,
   },
+};
+/** what `look=0` (the look before task G) changes back in the moods (the band is off there: kit/look.ts heightFog) */
+export const FIRST_WORDS_MOODS_BEFORE: Record<string, Partial<Mood>> = {
+  morning: { sunDir: [-16, 18, 7] },
 };
 
 // Where each mood holds (island centres from the island specs; r: how far it holds fully).

@@ -2,9 +2,10 @@ import * as T from 'three';
 import type { Guide } from './guide';
 import type { Station } from './kit/station';
 import { sfx } from './sfx';
-import { HOLO, glyph, holoMaterial, setHolo, sparks } from './kit/holo';
+import { HOLO, beam, glyph, holoMaterial, setHolo, sparks } from './kit/holo';
 import { buildNeuralNet } from './kit/neural-net';
-import { ladderEngine } from './kit/ladder';
+import { fedBy, ladderEngine } from './kit/ladder';
+import { sayingsInWorld } from './kit/sayings';
 import type { EchoContent } from './worlds/first-words-echo';
 import type { CastFacts } from './kit/big-say';
 
@@ -13,7 +14,10 @@ import type { CastFacts } from './kit/big-say';
 //   net   = the engine itself, a small neural network: each word in the ring sends light up
 //           through its layers, and the streams meet in the guesses (kit/neural-net). Around it
 //           the dormant web, mostly dark: the rest of Zip's voice, lit coil by coil
-//   fan   = its guesses for the next word, brighter = more confident
+//   fan   = its guesses for the next word, brighter = more confident. Once the player has seen a cast's chances, a
+//           guess is drawn sized by its chance even when they are asked to call it; a long-press on a guess (a tap
+//           when not calling, a hover with a mouse) draws gold threads to the sayings in the town that fed it
+//           ("read 3×"): what it was trained on is gold, on the town; what it reads now is teal, in the ring (task C)
 //   loop  = the spoken word flowing back into the ring
 // What it says comes from its next-word engine (kit/ladder.ts over kit/ngram.ts: what it has read);
 // what the skiff does with it, the station's rules (derived from the same engine). Commit, then
@@ -56,7 +60,7 @@ interface Opts {
 
 export function buildEngine(scene: T.Scene, o: Opts) {
   const g = o.guide, st = o.station, c = o.station.spec.content as unknown as EchoContent, L = c.lines, LD = c.ladder;
-  const N = c.slots, eng = ladderEngine(LD), MADE = new Set([LD.made]);
+  const N = c.slots, eng = ladderEngine(LD), MADE = new Set([LD.made]), SAY = c.sayings;
   const holo = new T.Group(); holo.name = 'engine-hologram'; holo.visible = false; scene.add(holo);
   const world = new T.Group(); scene.add(world);        // things that leave the hologram (spoken words)
   const fx = sparks(world, 48);
@@ -100,7 +104,49 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   };
   // guesses: from the engine, for the words in the ring
   let fan: { m: T.Mesh; pct: T.Mesh; w: number; word: string; at: T.Vector3 }[] = [];
-  const clearFan = () => { for (const f of fan) { holo.remove(f.m, f.pct); } fan = []; };
+  const clearFan = () => { threads(null); for (const f of fan) { holo.remove(f.m, f.pct); } fan = []; };
+  // ── threads: from a guess to the sayings that fed it (what the engine read, written on the town) ──
+  let seenWhy = false;   // a cast has shown its chances: from now the fan is drawn sized by chance, even when calling
+  const thr = { group: new T.Group(), word: null as string | null, pinned: false, info: null as null | { word: string; count: number; places: string[]; lines: string[] } };
+  holo.add(thr.group); const thrWorld = new T.Group(); world.add(thrWorld);
+  const drop = (g: T.Group) => { for (const ch of [...g.children]) { g.remove(ch); const m = ch as T.Mesh; m.geometry?.dispose(); } };
+  /** draw the threads for one guess ('*': every guess in the fan), or none. In the hologram: "read 3×" under the guess;
+   *  in the world, a gold thread from the guess to each place in the town whose sayings fed it; on the screen, each
+   *  place's sayings pinned to the place (parked at the screen's edge, pointing to it, when it is out of view: they are
+   *  written on the town, not in the engine; at 844x390 a hologram glyph that small could not be read) */
+  const notes = new Map<string, HTMLElement>(), hidPct: T.Mesh[] = [];
+  const unpinAll = () => { for (const [id, el] of notes) { g.overlay.unpin(id); el.remove(); } notes.clear(); };
+  const note = (id: string, cls: string, html: string, at: () => T.Vector3 | null, opts: Parameters<typeof g.overlay.pin>[3]) => {
+    const el = document.createElement('div'); el.className = cls; el.innerHTML = html; o.host.appendChild(el); notes.set(id, el); g.overlay.pin(id, el, at, opts); };
+  function threads(word: string | null, pinned = false) {
+    if (word === thr.word && pinned === thr.pinned) return;
+    drop(thr.group); drop(thrWorld); unpinAll(); thr.word = word; thr.pinned = pinned; thr.info = null; sayingsInWorld.built?.glow([]);
+    for (const f of hidPct.splice(0)) f.visible = true;
+    if (!word || !SAY || !fan.length) return;
+    const fed = fedBy(LD, ring().length ? ring() : last?.ring ?? [], eng), byPlace = new Map<string, { line: string; count: number }[]>();
+    const placeOf = (line: string) => SAY.places.find(p => p.id === SAY.lines.find(l => l.line === line)?.place);
+    for (const f of fan) {
+      if (word !== '*' && f.word !== word) continue;
+      const gs = fed.guesses.find(x => x.word === f.word); if (!gs) continue;
+      const from = toWorld(f.at);
+      if (f.pct.visible) { f.pct.visible = false; hidPct.push(f.pct); }   // its chance gives way to how often it was read
+      note('thread-n-' + f.word, 'thread-count', `read ${gs.count}×`, () => toWorld(f.at), { rank: 9, keep: true, lift: -32 });   // (below the word: at -18 it hid the small ones)
+      for (const l of gs.lines) {
+        const p = placeOf(l.line); if (!p) continue;
+        const list = byPlace.get(p.id) ?? []; if (!list.some(x => x.line === l.line)) list.push(l); byPlace.set(p.id, list);
+      }
+      for (const id of new Set(gs.lines.map(l => placeOf(l.line)?.id).filter((x): x is string => !!x))) {
+        const at = sayingsInWorld.built?.anchor(id) ?? new T.Vector3(...SAY.places.find(p => p.id === id)!.at);
+        const b = beam({ color: HOLO.made, radius: .018, flow: true }); b.set(from, at); thrWorld.add(b.mesh);
+      }
+    }
+    for (const [id, ls] of byPlace) {
+      const p = SAY.places.find(x => x.id === id)!, at = sayingsInWorld.built?.anchor(id) ?? new T.Vector3(...p.at);
+      note('thread-p-' + id, 'thread-note', `${p.title ? `<b>${p.title}</b>` : ''}${ls.map(l => `<span>“${l.line}”${l.count > 1 ? ` ×${l.count}` : ''}</span>`).join('')}`, () => at, { rank: 9, keep: true, edge: true, lift: 14 });
+    }
+    sayingsInWorld.built?.glow([...byPlace.keys()]);
+    thr.info = { word, count: fed.guesses.filter(x => word === '*' || x.word === word).reduce((a, x) => a + x.count, 0), places: [...byPlace.keys()], lines: [...byPlace.values()].flat().map(x => x.line) };
+  }
   /** what each input of the net carries: the word in that slot, or nothing */
   const inputs = () => Array.from({ length: N }, (_, i) => { const w = st.state['s' + i] as string; return w && w !== 'none' ? w : null; });
 
@@ -162,7 +208,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   const cast = () => {
     if (busy || !open) return;
     const words = ring(); if (!words.length) { say(L.empty); sfx.boing(); return; }
-    const call = guessed();
+    const call = guessed(), asked = predictable() || !!call;
+    seenWhy = true;
     g.dropReacts();   // a new attempt: what Zip said about the last scene no longer applies
     const res = st.act('cast'); if (!res.ok) return;
     if (res.events.includes('nothing-loaded')) { say(L.empty); return; }
@@ -176,29 +223,32 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     const facts: CastFacts = { station: st.spec.id, ring: words, adds: heard.adds, end: LD.engine.end, success: !!LD.outcomes[heard.outcome]?.success,
       firstOfRing: !castRings.has(key), call, callRight: !!call && call === eng.says(words), callNotFavourite: !!call && (call === LD.engine.unsure || call !== fav) };
     castRings.add(key);
-    think(words, said, () => react(res.events, said, words, call), facts);
+    think(words, said, () => react(res.events, said, words, call), facts, asked);
   };
   /** the reading animation, the guess fan, and the spoken word flying to the machine */
   let bigSaid = false;   // a Big Say writes this cast's sentence across the sky: the finale's banner stands aside
   const castRings = new Set<string>();   // rings already cast at this engine (a first cast of a ring can wake something)
-  const think = (words: string[], said: string, then: () => void, facts?: CastFacts) => {
+  const think = (words: string[], said: string, then: () => void, facts?: CastFacts, asked = false) => {
     // every word in the ring sends its light up through the net at once (it reads them all), and the
     // streams meet in the guesses; a different ring lights a different pattern
     clearFan();
     words.forEach((_, i) => later(i * .05, () => { sfx.tick(); const sw = slotWords[i]; if (sw) sw.scale.set((sw.userData.sx ?? 1) * 1.18, 1.18, 1); }));
     const first = said.split(' ')[0], gs = eng.fan(words), up = net.fire(inputs(), gs.map(g => g[1]), gs.findIndex(g => g[0] === first), .26);
     sfx.hum(1.2);
-    later(up, () => showFan(words, first));
-    later(up + .9, () => { speak(said, then); if (facts) bigSaid = !!o.onSaid?.(facts, () => { const g2 = eng.fan(words); net.fire(inputs(), g2.map(g => g[1]), g2.findIndex(g => g[0] === first), .1); net.bloom(); }); });
+    // a called cast: its chances show, and the threads to what fed its word (all of them when it was unsure), a moment longer
+    const why = asked && !!SAY;
+    later(up, () => { showFan(words, first); if (why) threads(first === LD.engine.unsure ? '*' : first, true); });
+    later(up + (why ? 2.2 : .9), () => { speak(said, then); if (facts) bigSaid = !!o.onSaid?.(facts, () => { const g2 = eng.fan(words); net.fire(inputs(), g2.map(g => g[1]), g2.findIndex(g => g[0] === first), .1); net.bloom(); }); });
   };
   const showFan = (words: string[], said: string | null, ask = false) => {
     clearFan(); const dim = said === null;   // a preview: what it would say, before casting
     const pick = guessed();
     eng.fan(words).forEach(([w, p], i) => {
       const top = dim ? ask && w === pick : w === said, at = FAN[i].clone();
-      // asked to call it: every guess the same size, no chances shown (the cast shows them)
-      const h = ask ? .22 : .16 + .2 * p;
-      const m = glyph(w === '.' ? 'END' : dim && !ask && i === 0 ? w + '?' : ask ? w + '?' : w, { height: h, color: top ? HOLO.made : HOLO.found, intensity: ask ? (top ? 2.4 : 1.6) : (.6 + 2.2 * p) * (dim ? .6 : 1) }); m.position.copy(at); m.userData.guess = w; holo.add(m);
+      // asked to call it: no chances shown (the cast shows them). The very first call, every guess the same size; once
+      // a cast has shown what the chances mean (and where they come from: the threads), sized by its chance
+      const even = ask && !seenWhy, h = even ? .22 : .16 + .2 * p;
+      const m = glyph(w === '.' ? 'END' : dim && !ask && i === 0 ? w + '?' : ask ? w + '?' : w, { height: h, color: top ? HOLO.made : HOLO.found, intensity: ask ? (top ? 2.4 : even ? 1.6 : .9 + 1.6 * p) : (.6 + 2.2 * p) * (dim ? .6 : 1) }); m.position.copy(at); m.userData.guess = w; holo.add(m);
       const pct = glyph(ask ? '' : `${Math.round(p * 100)}%`, { height: .11, color: top ? HOLO.made : HOLO.found, intensity: 1.2 }); pct.position.copy(at).add(new T.Vector3(0, -.2 - .08 * p, 0)); pct.visible = !ask; holo.add(pct);
       m.scale.setScalar(.1); fan.push({ m, pct, w: p, word: w, at });
     });
@@ -315,11 +365,28 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     if (ray.intersectObject(coreHit, false).length) { cast(); return true; }
     // calling the engine's next word: tap a guess in the fan
     const gh = ray.intersectObjects(fan.map(f => f.m), false)[0]?.object.userData.guess as string | undefined;
+    if (pressed) { pressed = false; return true; }   // the end of a long-press: it showed the threads, it is not a call
     if (gh && predict(gh)) return true;
+    if (gh && !busy) { threads(thr.word === gh && thr.pinned ? null : gh, true); return true; }
+    if (thr.pinned && !busy) threads(null);
     const hits = ray.intersectObjects(slotWords.filter(Boolean) as T.Mesh[], false); const s = hits[0]?.object.userData.slot;
     if (s !== undefined) { unload(s); return true; }
     return true;   // the engine is open: taps don't walk Zip away
   });
+
+  // a long-press on a guess shows its threads (on a phone a tap on a guess is a call); with a mouse, hovering does
+  const canvas = (o.host.querySelector('canvas') ?? document.querySelector('canvas')) as HTMLCanvasElement | null, hray = new T.Raycaster(), hndc = new T.Vector2();
+  let pressed = false, pressT = 0, pressAt: { x: number; y: number } | null = null;
+  const guessAt = (x: number, y: number) => { if (!canvas || !fan.length) return null; const r = canvas.getBoundingClientRect(); hndc.set((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1); hray.setFromCamera(hndc, o.camera as T.PerspectiveCamera); return (hray.intersectObjects(fan.map(f => f.m), false)[0]?.object.userData.guess as string | undefined) ?? null; };
+  canvas?.addEventListener('pointerdown', e => { if (!open || busy) return; pressed = false; pressAt = { x: e.clientX, y: e.clientY }; clearTimeout(pressT);
+    pressT = window.setTimeout(() => { if (!pressAt || !open || busy) return; const w = guessAt(pressAt.x, pressAt.y); if (w) { pressed = true; threads(w, true); sfx.tap(); } }, LONG_PRESS); });
+  canvas?.addEventListener('pointermove', e => {
+    if (pressAt && Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 14) { clearTimeout(pressT); pressAt = null; }
+    if (e.pointerType === 'mouse' && !e.buttons && open && !busy && !thr.pinned) threads(guessAt(e.clientX, e.clientY));
+  });
+  // (the guide's tap runs first on the same pointerup, and swallows a long-press's release while `pressed` is still set)
+  const unpress = () => { clearTimeout(pressT); pressAt = null; pressed = false; };
+  canvas?.addEventListener('pointerup', unpress); canvas?.addEventListener('pointercancel', unpress);
 
   const shotPos = new T.Vector3(), shotLook = new T.Vector3(), basePos = new T.Vector3(), baseLook = new T.Vector3(), center0 = new T.Vector3();
   const outShot: { pos: T.Vector3; look: T.Vector3; cut?: number } = { pos: new T.Vector3(), look: new T.Vector3() };
@@ -330,9 +397,9 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     for (const sw of slotWords) if (sw) sw.visible = true;
     if (byUser) { const f = onClose; onClose = null; f?.(); }
   };
-  const fanScreen = () => fan.map(f => { const p = toWorld(f.at).project(o.camera); return { word: f.word, x: Math.round((p.x + 1) / 2 * innerWidth), y: Math.round((1 - p.y) / 2 * innerHeight) }; });
+  const fanScreen = () => fan.map(f => { const p = toWorld(f.at).project(o.camera); return { word: f.word, x: Math.round((p.x + 1) / 2 * innerWidth), y: Math.round((1 - p.y) / 2 * innerHeight), h: +(f.m.geometry as T.PlaneGeometry).parameters.height.toFixed(3) }; });
   let last: { ring: string[]; said: string; outcome: string } | null = null;
-  const api = { get fan() { return fanScreen(); }, get predicting() { return open && !busy && predictable(); }, get witnessing() { return witness > 0; }, get last() { return last; }, get busy() { return busy; } };
+  const api = { get threads() { return thr.info; }, get fan() { return fanScreen(); }, get predicting() { return open && !busy && predictable(); }, get witnessing() { return witness > 0; }, get last() { return last; }, get busy() { return busy; } };
   (window as unknown as { __vlEngine?: unknown }).__vlEngine = api;
   return {
     get active() { return open; },
@@ -365,6 +432,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       if (st.state.phase === 'loop') say(L.loopBroken); else say(L.open);
       promptEl.classList.remove('quiet');
       if (st.state.phase === 'loop') buildLoop(ring().length, .58);
+      if ((st.state.reach as number) > 0 || st.state.phase !== 'load') seenWhy = true;
       if (!woken) { woken = true; net.setAwake(ZIP_AWAKE.start + (o.bonus?.() ?? 0)); if (!o.game) later(2.6, () => o.onThought?.('engine-open')); }
       refresh(); sfx.hum(1.5); fx.burst(toWorld(CORE), 20, 1.6);
       holo.scale.setScalar(.05);
@@ -407,6 +475,8 @@ const SP = .53, slotAtN = (N: number, i: number) => new T.Vector3((i - (N - 1) /
 const FAN = [new T.Vector3(0, 1.52, 0), new T.Vector3(-.78, 1.36, 0), new T.Vector3(.78, 1.36, 0)];
 /** where "it won't be sure" sits when the player is asked to call the next word (beside the fan, below its right arm) */
 const FAN_UNSURE = new T.Vector3(1.32, 1.02, 0);
+/** how long a press on a guess is held to show its threads (ms; a tap is shorter) */
+const LONG_PRESS = 420;
 /** Zip's speech engine as a neural net: the ring is its input, the guess fan its output, and behind
  *  it the dormant rest of his voice. The same net shows wherever his voice comes back (voice-moment). */
 export const zipNet = (N = 5) => buildNeuralNet({

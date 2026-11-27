@@ -316,6 +316,28 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   { const r = stepSlip(-.92, 0, .62, 1, true); t('camera room: a drag past the wall is dropped beyond hold; the camera angle is the same', Math.abs(r.yaw + r.slip - (-.92 + .62)) < 1e-9 && Math.abs(r.slip - S.hold) < 1e-9, JSON.stringify(r)); }
   { const r = stepSlip(-.6, 0, .3, .05, false); t('camera room: without a drag it eases round (never a jump) and the player angle stays', r.yaw === -.6 && r.slip > 0 && r.slip < .3); }
 }
+// kit/pieces.ts: a vocabulary splits words longest first, and a split written by hand is held to it (made-up words)
+{ const { splitWord, splitText, cutsOf, cutAt, checkPieces } = await kit('pieces.js');
+  const V = ['moss', 'mo', 'ss', 'ing', 'in', 'g', 'pond'];
+  t('pieces: a word in the vocabulary is one piece', splitWord('Pond', V)?.join('|') === 'Pond');
+  t('pieces: longest first ("moss", not "mo"+"ss"), case kept', splitWord('Mossing', V)?.join('|') === 'Moss|ing');
+  t('pieces: a word the vocabulary cannot spell is null', splitWord('frog', V) === null && splitText('moss frog', V) === null);
+  t('pieces: cuts are letter offsets, and cutting there gives the pieces back', cutsOf(['Moss', 'ing']).join() === '4' && cutAt('Mossing', [4]).join('|') === 'Moss|ing');
+  t('pieces: a hand-written split that is not longest first is caught', checkPieces(V, [{ text: 'mossing', pieces: [['mo', 'ss', 'ing']] }]).length === 1 && !checkPieces(V, [{ text: 'mossing pond', pieces: [['moss', 'ing'], ['pond']] }]).length);
+  t('pieces: a piece shorter than the minimum is reported', checkPieces(V, [], { minPiece: 2 }).some(x => x.includes('"g"'))); }
+// kit/ladder.ts sayings: what fed each guess, and the proof that a call reads only what is placed by then (made-up town)
+{ const { fedBy, sayingsProof } = await kit('ladder.js');
+  const L = { schema: 'vibelearn.ladder.v1', slots: 3, engine: { n: 3, sure: .5, top: 3, corpus: ['Cart roll home.', 'Cart roll home.', 'Cart roll down.', 'Barrels roll down.'], end: '.', unsure: 'um' },
+    grammar: { subject: 'cart', moves: ['roll'], fails: {}, toward: 'to', places: [{ words: ['home'], goal: true, name: 'home' }] }, display: {}, made: 'x', outcomes: {},
+    reach: [{ rung: 2, name: 'a', words: ['Cart', 'roll'], predict: 'roll' }] };
+  const fed = fedBy(L, ['Cart', 'roll']);
+  t('sayings: fedBy reads the context the fan came from, and counts each line that fed a guess', fed.ctx.join(' ') === 'cart roll' && fed.guesses.find(g => g.word === 'home')?.count === 2 && fed.guesses.find(g => g.word === 'down')?.lines.length === 1, JSON.stringify(fed));
+  const S = { schema: 'vibelearn.sayings.v1', places: [{ id: 'sign', kind: 'board', at: [0, 1, 0], yaw: 0, step: 0 }, { id: 'later', kind: 'board', at: [0, 1, 0], yaw: 0, step: 1 }],
+    lines: [{ line: 'Cart roll home.', place: 'sign' }, { line: 'Cart roll down.', place: 'sign' }, { line: 'Barrels roll down.', place: 'later' }] };
+  const ok = sayingsProof(L, S);
+  t('sayings: a call that reads a line placed only later is caught (and a line read twice is placed once)', ok.issues.some(x => x.includes('Barrels') && x.includes('step 1')) && !ok.issues.some(x => x.includes('placed twice')), JSON.stringify(ok.issues));
+  S.places[1].step = 0; t('sayings: placed in time, the proof passes', !sayingsProof(L, S).issues.length, JSON.stringify(sayingsProof(L, S).issues));
+  S.lines.pop(); t('sayings: a line the engine read that is written nowhere is caught', sayingsProof(L, S).issues.some(x => x.includes('written nowhere'))); }
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);

@@ -165,6 +165,25 @@ await segment('spark', async () => {
   check('goal: find the skiff\'s words', /skiff's words/.test(await goal() ?? ''), await goal());
 });
 
+await segment('sayings', async () => {
+  // what the skiff's engine read is written on the town (task C, audit I1): each written saying stands where it can be
+  // walked to from the bell garden before the engine is ever opened, and close up its lines can be read
+  await h.fresh('&title=0&beat=skiff'); await page.waitForTimeout(2000);
+  const S = await page.evaluate(() => window.__vlStations['wake-skiff'].spec.content.sayings);
+  check('the engine\'s sayings are data with places', S?.schema === 'vibelearn.sayings.v1' && S.places.length >= 4, JSON.stringify(S?.places?.map(p => p.id)));
+  check('the written sayings stand in the town', await page.evaluate(() => { const g = window.__vlDebug.scene.getObjectByName('sayings'); return !!g && g.visible && g.children.length; }) === S.places.filter(p => p.kind !== 'voice').length);
+  for (const p of S.places.filter(p => p.kind !== 'voice')) {
+    const f = [p.at[0] + Math.sin(p.yaw) * Math.max(1, (p.w ?? 1.2) * .9), p.at[2] + Math.cos(p.yaw) * Math.max(1, (p.w ?? 1.2) * .9)];
+    await pose(-2, 2.3, Math.PI);   // from the bell garden (where the spark is caught), on foot
+    const lines = S.lines.filter(l => l.place === p.id).map(l => l.line);
+    const r = await h.walkTo(f, { near: .8, maxSecs: 60, until: () => page.evaluate(t => [...document.querySelectorAll('.world-label')].some(e => !e.hidden && e.textContent.includes(t)), lines[0]) });
+    check(`"${p.id}" can be walked to from the bell garden, and its lines read close up`, r.ok && await page.evaluate(t => [...document.querySelectorAll('.world-label')].some(e => !e.hidden && t.every(x => e.textContent.includes(x))), lines), JSON.stringify(r));
+    await shot('saying-' + p.id);
+  }
+  check('nothing to read while the engine or a card is open (the label is for walking)', await page.evaluate(() => !document.querySelector('.engine-mode')));
+  await h.fresh('&title=0&beat=skiff'); await page.waitForTimeout(2000);   // the skiff segment starts fresh
+});
+
 await segment('skiff', async () => {
   // Echo & Engine on the next-word engine, climbing the ladder (13 Nov): absorb words from the world, load the
   // hologram engine, cast. The obvious try works partly; each partial outcome brings the next word into reach.
@@ -219,7 +238,12 @@ await segment('skiff', async () => {
   { const um = (await page.evaluate(() => window.__vlEngine.fan)).find(f => f.word === 'um'); if (um) { if (h.INPUT === 'touch') await page.touchscreen.tap(um.x, um.y); else await page.mouse.click(um.x, um.y); await sim(.4); } }
   check('calling "um" is logged as a right prediction, first try', (await learning()).some(e => e.decision === 'predict-next' && e.choice === 'um' && e.correct && e.first), JSON.stringify((await learning()).filter(e => e.decision === 'predict-next')));
   await shot('call-um');
-  await press(page.locator('.holo-cast')); await sim(4.5); await shot('hangs'); await settle();
+  await press(page.locator('.holo-cast'));
+  { let t = 0; for (; t < 4 && !(await page.evaluate(() => window.__vlEngine.threads)); t += .2) await sim(.2);
+    const th = await page.evaluate(() => window.__vlEngine.threads);
+    check('a called cast shows where its chances came from: threads from every guess to the harbour log ("read 1×" each)', th?.word === '*' && th.places.join() === 'harbour-log' && th.lines.length === 3 && th.count === 3, JSON.stringify(th));
+    await shot('call-um-threads'); await sim(Math.max(.5, 4.5 - t)); }
+  await shot('hangs'); await settle();
   // the Peal: a right call (not the favourite: double) rings it up once the outcome shows; it is not evidence
   check('calling the fizzle beat its favourite: "Wordquake!" (the Big Say)', await page.evaluate(() => (window.__vlBigSay?.log ?? []).some(b => b.id === 'wordquake' && b.sentence === 'Skiff rise')), JSON.stringify(await page.evaluate(() => window.__vlBigSay?.log)));
   check('the Peal rings up after the called cast (2 points: "Boop"), and writes no learning event', await waitFor(() => page.evaluate(() => window.__vlPeal?.points === 2 && window.__vlPeal.step === 1), 8000, 300) && !(await learning()).some(e => /peal/i.test(JSON.stringify(e))), JSON.stringify(await page.evaluate(() => window.__vlPeal && { p: window.__vlPeal.points, s: window.__vlPeal.step, log: window.__vlPeal.log })));
@@ -231,8 +255,18 @@ await segment('skiff', async () => {
   check('absorbed "toward" with the engine open', (await carried()).includes('toward'), JSON.stringify(await carried()));
   // rung 3, the twist: predict, then cast
   await press(chip('toward')); await sim(.6);
-  check('before the cast that ends in "toward", the fan asks for a call (words, no chances)', await page.evaluate(() => window.__vlEngine.predicting) && await page.locator('.engine-prompt', { hasText: 'guess' }).isVisible());
+  check('before the cast that ends in "toward", the fan asks for a call (no chances written)', await page.evaluate(() => window.__vlEngine.predicting) && await page.locator('.engine-prompt', { hasText: 'guess' }).isVisible());
+  { const f = await page.evaluate(() => window.__vlEngine.fan); const hb = f.find(x => x.word === 'Bellweather')?.h, ho = f.filter(x => x.word !== 'Bellweather' && x.word !== 'um').map(x => x.h);
+    check('having seen a cast\'s chances, the guesses are drawn sized by their chance (the favourite biggest)', hb > Math.max(...ho), JSON.stringify(f)); }
   await shot('predict');
+  // a long-press on a guess draws the threads to the sayings that fed it, and is not a call
+  { const bw = (await page.evaluate(() => window.__vlEngine.fan)).find(f => f.word === 'Bellweather'), before = (await learning()).length;
+    await h.longPress(bw.x, bw.y); await page.waitForTimeout(200);
+    const th = await page.evaluate(() => window.__vlEngine.threads);
+    check('a long-press on "Bellweather" draws threads to the sayings that fed it: read 3×, the harbour log and the chant', th?.word === 'Bellweather' && th.count === 3 && th.places.sort().join() === 'chant,harbour-log' && th.lines.length === 3, JSON.stringify(th));
+    check('the long-press was not a call', (await learning()).length === before && await page.evaluate(() => window.__vlEngine.predicting));
+    check('the places a thread leads to light up in the town', await page.evaluate(() => { let n = 0; window.__vlDebug.scene.getObjectByName('sayings').traverse(o => { if (o.material?.opacity > .5 && o.material?.color?.getHexString() === 'ffd36b') n++; }); return n; }) === 2);
+    await shot('threads'); }
   const fan = await page.evaluate(() => window.__vlEngine.fan), bl = fan.find(f => f.word === 'Blossom');
   if (bl) { if (h.INPUT === 'touch') await page.touchscreen.tap(bl.x, bl.y); else await page.mouse.click(bl.x, bl.y); await sim(.4); }
   check('a guess can be tapped in the fan, and is logged as a prediction', (await learning()).some(e => e.decision === 'predict-next' && e.choice === 'Blossom' && !e.correct && !e.first), JSON.stringify((await learning()).filter(e => e.decision === 'predict-next')));
@@ -392,10 +426,25 @@ await segment('loom', async () => {
   check('loom console opens', await page.locator('.loom-console').isVisible());
   for (const w of ['Free', 'the', 'weaver']) { await press(page.locator('.loom-console .chip', { hasText: new RegExp('^' + w + '$') })); await page.waitForTimeout(300); }
   await page.locator('.loom-console button', { hasText: 'Got it' }).waitFor({ timeout: 15000 });
+  // the spools (task C, I2): every piece the loom knows is on show, and a word on no spool is wound from them longest first
+  const loomC = await page.evaluate(() => window.__vlStations['loom-fit'].spec.content);
+  check('the loom\'s spools show the pieces it knows', (await page.locator('.loom-console .loom-spool').allInnerTexts()).join(' ') === loomC.vocab.join(' '), (await page.locator('.loom-console .loom-spool').allInnerTexts()).join(' '));
+  await page.waitForTimeout(1300);
+  check('the rule card winds a word on no spool, longest piece first (its cut falls where the longest spool piece ends)', (await page.locator('.loom-letters.wound .loom-gap.missed').count()) === 1 && (await page.locator('.loom-spool.lit').allInnerTexts()).join('+') === loomC.demo.pieces[0].map(x => x.toLowerCase()).sort((a, b) => loomC.vocab.indexOf(a) - loomC.vocab.indexOf(b)).join('+'), (await page.locator('.loom-spool.lit').allInnerTexts()).join('+'));
   await shot('loom-rule');
   await press(page.locator('.loom-console button', { hasText: 'Got it' })); await page.waitForTimeout(500);
-  await press(page.locator('.loom-console button', { hasText: /^6$/ })); await page.waitForTimeout(600);
-  check('the loom shows the split and the overflow', await page.locator('.loom-spill').isVisible() && (await page.locator('.loom-piece').count()) === 9, await page.locator('.loom-piece').count());
+  // mark the cuts between letters on the rail: every target at least 44 px, and the live count follows the marks
+  { const boxes = await page.locator('.loom-console .loom-gap').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth]; }));
+    check('every cut target on the rail is at least 44 px and on screen', boxes.length === loomC.jammed.text.split(' ').reduce((n, w) => n + w.length - 1, 0) && boxes.every(([w, hh, on]) => w >= 44 && hh >= 44 && on), JSON.stringify(boxes.filter(([w, hh, on]) => w < 44 || hh < 44 || !on).slice(0, 3)) + ` of ${boxes.length}`); }
+  check('with no cuts marked, the button says one piece a word (predict.words)', (await page.locator('.loom-console button[data-act="cut"]').getAttribute('data-action')) === 'predict.words');
+  // a tester's reasoning (runs 41-45): "Tavi is a name so it splits, enchanted is kinda rare": Ta|vi and enchant|ed
+  await press(page.locator('.loom-gap[data-gap="1:2"]')); await press(page.locator('.loom-gap[data-gap="4:7"]')); await page.waitForTimeout(300);
+  check('the marks show, and the count follows them (8 pieces)', (await page.locator('.loom-gap.on').count()) === 2 && /8 pieces/.test(await page.locator('.loom-count').innerText()), await page.locator('.loom-count').innerText());
+  await shot('loom-marks');
+  await press(page.locator('.loom-console button[data-act="cut"]')); await page.waitForTimeout(600);
+  check('the loom cuts, and both sets of cuts show together: 2 shared, "en|" its own', (await page.locator('.loom-gap.both').count()) === 2 && (await page.locator('.loom-gap.missed').count()) === 1 && !(await page.locator('.loom-gap.extra').count()), JSON.stringify(await page.locator('.loom-gap').evaluateAll(els => els.map(e => e.className))));
+  check('the loom shows the split and the overflow: 9 pieces, 6 slots', await page.locator('.loom-spill').isVisible() && /9 pieces/.test(await page.locator('.loom-console').innerText()) && (await page.locator('.loom-slot.full').count()) === 6, await page.locator('.loom-console .relay-read').first().innerText());
+  check('the spools the pieces came from light up', (await page.locator('.loom-spool.lit').count()) === new Set(loomC.jammed.pieces.flat().map(x => x.toLowerCase())).size, await page.locator('.loom-spool.lit').count());
   await shot('loom-split');
   await press(page.locator('.loom-console button', { hasText: 'own call' })); await page.waitForTimeout(500);
   // build a call (run 29: "picking from 3 or 4 buttons"; now the player weaves their own): first the
@@ -417,7 +466,7 @@ await segment('loom', async () => {
   check('loom stars', await page.locator('.star-row').first().isVisible());
   await shot('loom-stars');
   const ev = (await learning()).filter(e => e.activity === 'loom-fit');
-  check('loom decisions logged, first tries kept apart', ev.length === 3 && ev[0].decision === 'predict-pieces' && ev[0].first && !ev[0].correct && ev[1].first && !ev[1].correct && !ev[2].first && ev[2].correct, JSON.stringify(ev.map(e => [e.decision, e.choice, e.correct, e.first])));
+  check('loom decisions logged, first tries kept apart', ev.length === 3 && ev[0].decision === 'predict-pieces' && ev[0].choice === 'other-cuts' && ev[0].first && !ev[0].correct && ev[1].first && !ev[1].correct && !ev[2].first && ev[2].correct, JSON.stringify(ev.map(e => [e.decision, e.choice, e.correct, e.first])));
   await h.stars();
   await card('What is it'); await card('Thanks');
   { const tv = await page.evaluate(() => { let p = null; window.__vlDebug.scene.traverse(x => { if (x.userData.person?.speaker === 'Tavi') p = x; }); return p ? { person: true, visible: p.parent?.visible, faced: !!p.userData.person.face } : { person: false }; });

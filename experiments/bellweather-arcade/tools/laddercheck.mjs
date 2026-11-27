@@ -10,7 +10,10 @@
 //      included) reaches the goal place, finished or not;
 //   4. THE LESSON CAN'T BE SKIPPED: no ring from the words in reach before the twist's cast (the step
 //      after the predicted one) reaches the goal place;
-//   5. TWO WAYS TO BE WRONG at least, each with a different visible outcome (scene).
+//   5. TWO WAYS TO BE WRONG at least, each with a different visible outcome (scene);
+//   6. THE CALLS CAN BE READ (task C, I1), when the content says where its sayings are (schema vibelearn.sayings.v1):
+//      every line the engine read is written or said at a place in the world, and every ring the player may be asked
+//      to call reads only sayings at places the player has passed by that step.
 // It also prints the corpus's say on each step: the outcome table, by class.
 //   bash tools/build.sh && node tools/laddercheck.mjs [--root out] [--quiet]
 import { readdirSync } from 'node:fs';
@@ -20,7 +23,7 @@ import { createReport } from './lib/report.mjs';
 
 const i = process.argv.indexOf('--root'), root = resolve(i > 0 ? process.argv[i + 1] : 'out'), QUIET = process.argv.includes('--quiet');
 const src = p => pathToFileURL(resolve(root, 'src', p)).href;
-const { ladderEngine, ladderWords, allRings } = await import(src('kit/ladder.js'));
+const { ladderEngine, ladderWords, allRings, sayingsProof } = await import(src('kit/ladder.js'));
 const { GameRulesEngine } = await import(src('kit/game-rules.js'));
 const R = createReport({ tool: 'laddercheck', lane: 'learning', root });
 let fails = 0, warns = 0;
@@ -98,6 +101,13 @@ for (const st of stations) {
   const wrong = new Map(); for (const x of castsAt([...inReach(L.reach.length - 1), L.made])) if (!success(x.c.outcome)) { const sc = L.outcomes[x.c.outcome]?.scene ?? '?'; if (!wrong.has(sc)) wrong.set(sc, x); }
   const early = new Set(first.filter(x => !success(x.c.outcome)).map(x => L.outcomes[x.c.outcome]?.scene));
   wrong.size >= 2 && early.size >= 2 ? say('✓', `${st.id}: ${wrong.size} different ways to be wrong (${[...wrong].map(([sc, x]) => `${x.c.outcome}/${sc}: ${q(x.r)}`).join('; ')}); ${early.size} already at the obvious try`) : say('✗', `${st.id}: only ${wrong.size} visible way(s) to be wrong (${early.size} at the obvious try)`);
+  // 6. the calls can be read from the world
+  if (st.content.sayings?.schema === 'vibelearn.sayings.v1') {
+    const { issues, calls } = sayingsProof(L, st.content.sayings), steps = [...new Set(calls.map(c => c.step))];
+    issues.length ? say('✗', `${st.id}: a call reads what the world never shows by then: ${issues.slice(0, 3).join('; ')}`) : say('✓', `${st.id}: every line the engine read is placed in the world (${st.content.sayings.places.length} places), and all ${calls.length} rings it may be asked to call (steps ${steps.join(', ')}) read only sayings passed by then`);
+    if (!QUIET) for (const c of calls.filter(c => c.ring.length === Math.max(...calls.filter(x => x.step === c.step).map(x => x.ring.length)) || L.reach.some(r => r.obvious && [...r.obvious, L.reach[c.step].predict].join(' ') === c.ring.join(' ')) || L.reach[c.step].obvious?.join(' ') === c.ring.join(' ')).filter((c, i, a) => a.findIndex(x => x.step === c.step) === i || (L.reach[0].obvious && c.ring.slice(0, 2).join(' ') === L.reach[0].obvious.join(' '))).slice(0, 4))
+      console.log(`      call at step ${c.step} after ${q(c.ring)} (reads "${c.ctx.join(' ')}"): ${c.guesses.map(g => `${g.word} read ${g.count}× at ${g.places.join('+')}`).join(', ')}`);
+  }
   if (!QUIET) {
     console.log('    the outcome table (what the engine says after each ring, and what the machine does):');
     const all = castsAt([...inReach(L.reach.length - 1), L.made]), by = {};
