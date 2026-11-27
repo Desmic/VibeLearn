@@ -1,3 +1,15 @@
+### 27 November 2026, evening: the ending and Mira's marks land (53e9221)
+
+- The demo now ends in a scene: the last lantern's light streams to a window in the Warden's tower, Mira's faint
+  "keep talking", the Warden turns, "To be continued", and control returns by itself at ~20 s. No card.
+- Mira's lanterns lie on each isle's path; her line plays within 1.3 m and Zip answers in a thought.
+- Voice: 107 of 132 lines (new Mira, Tavi, Oriel lines and the Kid's "Shield!"). 25 townsfolk lines wait for
+  the Flash-Lite TTS daily quota (10 a day): run `node tools/voice.mjs` on the PC, then `--encode` where ffmpeg is.
+- Place label clear of the brand plate and goal line; cutscenes hide the brand plate.
+- Checks: flowcheck 232/0 on main with F. RTX High: the ending reads; 77-86 fps, but 47 fps at the Warden's
+  turn close-up (window lattice plus motes): look at it in Wave 2.
+- Still building: O2 (opening), K2 (camera), B2 (flying the fan). Nothing pushed.
+
 ### 27 November 2026, afternoon: perf lands (c1a5133)
 
 - High on the RTX at 1280x720, DPR 1.5: 48 -> 72 fps. arch-reveal 19.76 -> 12.95 ms, word-road 19.28 -> 12.26 ms.
