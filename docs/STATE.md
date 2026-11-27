@@ -1,3 +1,22 @@
+### 27 November 2026 — Vision 2.0: everything looked at again, Wave 1 building (Opus main, Opus/Sonnet auditors)
+
+- Desmic (27 Nov, 06:04 IST): improve everything built so far (graphics, atmosphere, optimisations, mechanics,
+  learning progression, beauty and awe, story, the opening), look at all of it first; don't compromise the best for
+  phones, tone things down for phones instead; a Vision 2.0 doc with all his feedback and tastes; a research agent at
+  the frontier. Answers: research daily, ping only if notable; build straight after the audit; up to 4 Opus at once;
+  the vision as a repo doc plus a doc he can comment on.
+- `docs/VISION-2.0.md` (commentable copy: https://claude.ai/artifact/WENVnCaSYn2Tb8xnfvAXqp) and the five audits in
+  `docs/audit-20261127/` (story, mechanics, perf, graphics, feedback). Read the vision before planning work.
+- New measurement: RTX 3060 High at pixel ratio 1.5 (1280x720 @2) runs at 48 fps, not 144: arch-reveal GPU 19.8 ms,
+  contact AO 10.6 ms of it (N8AO's transparency passes draw the scene three times); word-road 19.3 ms (AO 9.3, cloud
+  sea 3.8, paint 3.1). 14 RTX High shots of the bench views and the opening: `_scratch_review/gfx/rtx-audit/`.
+- Frontier research: scheduled task "Frontier brief", daily 05:45 IST, writes `claude/frontier/YYYY-MM-DD.md` in the
+  claude.ai project, push only when something is worth acting on.
+- Wave 1 (four Opus workers, each in its own git worktree of the cloud copy): O the opening (rule first, words said at
+  their place, shield hold, the Warden's face, the bell bot, jokes in order); C readable calls (the corpus as town
+  sayings, threads) and the Loom's vocabulary; P perf (N8AO, MSAA, culling, bench load/soak/census, frame cap and
+  resolution slider); G light and air (AgX, bloom, low sun, soft shadows, height fog, far smear, behind `look=1`).
+
 ### 22–26 November 2026 — the Peal line kept, the camera out of walls, the way drawn into the world (Opus main, Opus workers)
 
 - Built and committed (not pushed, not published; hosted artifact still v139): Zip's Peal line can no longer be

@@ -1,5 +1,7 @@
 # vibeLearn — agent instructions
 
+## Vision 2.0 — 27 November 2026: read `docs/VISION-2.0.md` first (Desmic's feedback and tastes, where the game stands, the pillars, the ranked plan, how we work); the audits behind it are in `docs/audit-20261127/`.
+
 ## Latest — 26 November 2026 (read first; the 30 October section below still holds where this does not change it)
 
 - **The main menu is the lab (Matrix-style) screen** (Desmic, 15 Nov). The over-world title is `?titlelab=0` only.
