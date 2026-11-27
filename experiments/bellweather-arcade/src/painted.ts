@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { N8AOPass } from './vendor/n8ao/N8AOPass.js';
 import { LatePass, sortLate } from './kit/late-pass';
+import { TierGlow, FinishPass, ShaftPass } from './kit/finish';
 
 // Optional `render=painted` look-development pass (30 Sep 2026).
 // Illustrated lighting is authored in the material lighting model, not as a
@@ -305,11 +306,20 @@ const PaintShader = {
 
 /** N8AO's knobs for an A/B (URL aohalf, aosamples, aodenoise, aoradius, aoiter): unset keeps High's */
 export interface AoTune { halfRes?: boolean; samples?: number; denoiseSamples?: number; denoiseRadius?: number; iterations?: number }
-export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, o: { samples?: number; strength?: number; radius?: number; threshold?: number; ao?: boolean; paint?: boolean; late?: boolean; aoTune?: AoTune; postSamples?: number } = {}) {
+/** `finish` (task M2, the scaled-down tiers): the glow from 1/`glowScale` of the resolution with `glowMips` of its five rings
+ *  (kit/finish.ts TierGlow), and its blend, the tone curve and the grade (and FXAA when `fxaa`) in one full-screen pass
+ *  (FinishPass) instead of three; without it the showcase's stack (three's glow, OutputPass, GradeShader). `shafts`: the
+ *  light shafts (default: with the AO; with `finish` they gather at `shaftScale` of the resolution, from the AO pass's depth
+ *  or else the scene target's own) */
+export interface PostTier { finish?: boolean; glowScale?: number; glowMips?: number; fxaa?: boolean; shafts?: boolean; shaftScale?: number; grade?: { split: number; sat: number; curve: number } }
+export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, o: { samples?: number; strength?: number; radius?: number; threshold?: number; ao?: boolean; paint?: boolean; late?: boolean; aoTune?: AoTune; postSamples?: number } & PostTier = {}) {
   const size = renderer.getSize(new T.Vector2());
   // the passes after the first draw full-screen quads only: no MSAA in their targets when the AO pass draws the scene
   // (its own beauty target keeps the 4x; task P). Without AO the RenderPass draws the scene here, so it keeps the samples.
   const target = new T.WebGLRenderTarget(size.x * renderer.getPixelRatio(), size.y * renderer.getPixelRatio(), { type: T.HalfFloatType, samples: o.ao ? (o.postSamples ?? o.samples ?? 4) : (o.samples ?? 4) });
+  // (the reduced shafts without the AO read the scene's depth from the scene target itself)
+  const liteShafts = !!o.finish && !!o.shafts;
+  if (liteShafts && !o.ao) target.depthTexture = new T.DepthTexture(target.width, target.height);
   const composer = new EffectComposer(renderer, target);
   // contact shadow where things meet (N8AO, CC0, vendored): it draws the scene itself, so it stands in for the
   // RenderPass. A cool violet, the painted look's shade colour, not grey. High is the showcase tier (7 Nov, Desmic:
@@ -339,13 +349,14 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
     composer.addPass(late);
   }
   // light shafts need the depth the AO pass keeps
-  let shafts: ShaderPass | null = null;
-  if (ao) { shafts = new ShaderPass({ ...ShaftShader, defines: { SHAFT_N: 48 } } as never); shafts.uniforms.tDepth.value = ao.beautyRenderTarget.depthTexture; composer.addPass(shafts); }
+  let shafts: ShaderPass | ShaftPass | null = null;
+  if (liteShafts) { const a = ao; shafts = new ShaftPass(o.shaftScale ?? .5, () => a ? a.beautyRenderTarget.depthTexture : null); composer.addPass(shafts); }
+  else if (ao && o.shafts !== false) { shafts = new ShaderPass({ ...ShaftShader, defines: { SHAFT_N: 48 } } as never); shafts.uniforms.tDepth.value = ao.beautyRenderTarget.depthTexture; composer.addPass(shafts); }
   const sunNdc = new T.Vector3();
   /** aim the shafts: the sun's direction and colour, and how strong (0 off) */
   const aimShafts = (sunDir: T.Vector3, col: T.Color, k: number) => {
     if (!shafts) return;
-    shafts.uniforms.tDepth.value = ao!.beautyRenderTarget.depthTexture;
+    if (ao && !(shafts instanceof ShaftPass)) shafts.uniforms.tDepth.value = ao.beautyRenderTarget.depthTexture;
     sunNdc.copy(camera.position).addScaledVector(sunDir, 400).project(camera);
     const behind = sunNdc.z > 1 || sunNdc.z < -1;
     const off = Math.max(Math.abs(sunNdc.x), Math.abs(sunNdc.y));
@@ -364,21 +375,27 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
     composer.addPass(paint);
   }
   // only what is brighter than white blooms (lamps, the sun, the engine's light, halos), never a white cloud
-  const bloom = new UnrealBloomPass(new T.Vector2(size.x, size.y), o.strength ?? 0.32, o.radius ?? 0.55, o.threshold ?? 0.92);
+  const bloom = o.finish ? new TierGlow(new T.Vector2(size.x, size.y), o.strength ?? 0.32, o.radius ?? 0.55, o.threshold ?? 0.92, o.glowScale ?? 4, o.glowMips ?? 4)
+    : new UnrealBloomPass(new T.Vector2(size.x, size.y), o.strength ?? 0.32, o.radius ?? 0.55, o.threshold ?? 0.92);
   // never let a stray NaN or infinite pixel into the glow: its blur spreads one bad pixel over the whole frame, which
   // then shows as a blank (transparent) frame (the High-tier flicker found 20 Nov on the RTX 3060)
   { const m = bloom.materialHighPassFilter, at = 'vec4 texel = texture2D( tDiffuse, vUv );';
     if (m.fragmentShader.includes(at)) m.fragmentShader = m.fragmentShader.replace(at, at + '\n\tif ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );\n\ttexel.rgb = clamp( texel.rgb, 0.0, 64.0 );');
     else console.warn('painted: bloom guard not applied'); }
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  const grade = new ShaderPass(GradeShader);
-  grade.uniforms.uRes.value.set(size.x, size.y);
-  composer.addPass(grade);
+  // the finish: one pass (glow blend, tone curve, grade, FXAA) on the scaled-down tiers, the showcase's three otherwise
+  let grade: { uniforms: Record<string, T.IUniform> };
+  if (o.finish) { const fin = new FinishPass(bloom as TierGlow, { fxaa: !!o.fxaa, grade: o.grade ?? { split: 2.6, sat: 1.26, curve: .45 }, shafts: shafts instanceof ShaftPass ? shafts : null }); composer.addPass(fin); grade = fin; }
+  else {
+    composer.addPass(new OutputPass());
+    const g = new ShaderPass(GradeShader);
+    g.uniforms.uRes.value.set(size.x, size.y);
+    composer.addPass(g); grade = g;
+  }
   const resize = () => {
     const s = renderer.getSize(new T.Vector2());
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(s.x, s.y);
-    grade.uniforms.uRes.value.set(s.x, s.y);
+    grade.uniforms.uRes?.value.set(s.x, s.y);
     if (paint) { paint.uniforms.uRes.value.set(s.x * renderer.getPixelRatio(), s.y * renderer.getPixelRatio()); paint.uniforms.tDepth.value = ao!.beautyRenderTarget.depthTexture; }
     if (late) late.depth = ao!.beautyRenderTarget.depthTexture;
   };

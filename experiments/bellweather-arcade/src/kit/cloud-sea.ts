@@ -25,6 +25,10 @@ export interface CloudSeaOpts {
   lite?: boolean;
   /** (tuning on a device) refine and shadow steps, overriding the tier's */
   bisect?: number; shadow?: number;
+  /** skip the march where the scene in front hides the sea (default on; task M2): the depth drawn so far is copied (one
+   *  blit) just before the sea is drawn, and a pixel whose solid geometry stands above the cloud tops, or nearer than
+   *  where its ray could first meet a cloud, is not marched. Where the sea shows, the march is the same as before */
+  skipHidden?: boolean;
 }
 
 /** the light the sea is drawn in (a SkyMood's live state fits) */
@@ -85,7 +89,17 @@ const frag = /* glsl */`
   uniform sampler2D uH; uniform float uTop, uBase, uScale, uTime, uFar, uUnTone, uExposure;
   uniform vec2 uWind; uniform vec3 uSunDir, uSun, uZenith, uMid, uHorizon, uBelow, uHemiSky, uHemiGround, uGlow;
   uniform float uGlowK; uniform mat3 uInvIn, uInvOut; uniform mat4 uViewProj; uniform vec3 uCam;
+  uniform mat4 uProjInv, uCamWorld; uniform sampler2D uDepth; uniform float uSkip, uDil; uniform vec2 uFoot;
   varying vec3 vDir;
+  // the scene's depth drawn so far at one pixel of the frame (uDepth, a copy made just before this draw), as distance from
+  // the camera along the ray and height: 1e9 and -1e9 where nothing solid is (the sky)
+  vec2 sceneAt(ivec2 px) {
+    float d = texelFetch(uDepth, px, 0).r;
+    if (d >= 1.) return vec2(1e9, -1e9);
+    vec2 ndc = (vec2(px) + .5) / vec2(textureSize(uDepth, 0)) * 2. - 1.;
+    vec4 v = uProjInv * vec4(ndc, d * 2. - 1., 1.); vec3 w = (uCamWorld * vec4(v.xyz / v.w, 1.)).xyz;
+    return vec2(distance(w, uCam), w.y);
+  }
   float amp() { return uTop - uBase; }
   // big domes, smaller domes riding on them, a fine billow on top
   vec2 hs(vec2 xz) {
@@ -127,6 +141,33 @@ const frag = /* glsl */`
     if (ro.y > uTop) { if (rd.y >= -1e-4) discard; t0 = (uTop - ro.y) / rd.y; }
     if (rd.y < -1e-4) t1 = min(t1, (uBase - ro.y) / rd.y);
     if (t0 > uFar) discard;
+    // (the scene in front: tLim, the farthest solid point this pixel's colour can be seen past; 1e9: none)
+    float tLim = 1e9;
+    #ifdef OFFSCREEN
+    // a texel of the small march feeds every frame pixel within one texel of it (the composite's bilinear fetch): skip it
+    // only if each of those has solid geometry above the cloud tops (the camera above them: nothing below can show there)
+    if (uSkip > .5 && ro.y > uTop) {
+      // (one frame pixel wider each side than the bilinear reach: 27 Nov, an edge pixel against a wall still took a skipped
+      // texel's share on Medium without it)
+      vec2 full = vec2(textureSize(uDepth, 0)), k = uFoot + 1., x0 = gl_FragCoord.xy * uFoot;
+      ivec2 lo = ivec2(floor(x0 - k - .5)) + 1, hi = ivec2(ceil(x0 + k - .5)) - 1; bool open = false;
+      for (int j = 0; j < FOOT && !open; j++) for (int i = 0; i < FOOT && !open; i++) {
+        ivec2 q = lo + ivec2(i, j); if (q.x > hi.x || q.y > hi.y) continue;
+        q = clamp(q, ivec2(0), ivec2(full) - 1); if (sceneAt(q).y <= uTop + .5) open = true;   // (+.5 m: the rebuilt height's error)
+      }
+      if (!open) { gl_FragColor = vec4(0., 0., 0., uFar); return; }
+    }
+    #else
+    // the frame pixel itself (and, with MSAA, its neighbours: the copy holds one sample a pixel, and an edge pixel's
+    // other samples may see the sea): the farthest solid point among them
+    if (uSkip > .5) {
+      ivec2 c = ivec2(gl_FragCoord.xy), mx = textureSize(uDepth, 0) - 1; int r = int(uDil); tLim = 0.;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { if (abs(i) > r || abs(j) > r) continue; tLim = max(tLim, sceneAt(clamp(c + ivec2(i, j), ivec2(0), mx)).x); }
+      tLim = tLim * 1.002 + .05;   // (a margin over the depth's precision)
+      // every point this ray can show (a crossing below the tops, or the floor) lies at t0 or beyond: behind the scene
+      if (t0 > tLim) discard;
+    }
+    #endif
     float t = t0, dt = max(.6, (t1 - t0) / float(STEPS) * .6), prevT = t0;
     float j = ign(gl_FragCoord.xy);
     bool hit = false;
@@ -134,6 +175,9 @@ const frag = /* glsl */`
       float tt = t + dt * j;
       vec3 p = ro + rd * tt;
       if (p.y - hgtM(p.xz) < 0.) { hit = true; t = tt; break; }
+      // past the scene in front with no crossing yet: any later crossing, and the floor, are behind it (the depth test
+      // would reject this pixel), so stop here instead of marching on
+      if (tt > tLim && t1 > tLim) discard;
       prevT = tt; t += dt; dt *= 1.05;
       if (t > t1) break;
     }
@@ -226,9 +270,10 @@ export function buildCloudSea(scene: T.Scene, o: CloudSeaOpts = {}) {
     uInvIn: { value: new T.Matrix3().set(.59719, .35458, .04823, .07600, .90834, .01566, .02840, .13383, .83777).invert() },
     uInvOut: { value: new T.Matrix3().set(1.60475, -.53108, -.07367, -.10208, 1.10813, -.00605, -.00327, -.07276, 1.07602).invert() },
     uProjInv: { value: new T.Matrix4() }, uCamWorld: { value: new T.Matrix4() }, uViewProj: { value: new T.Matrix4() }, uCam: { value: new T.Vector3() },
+    uDepth: { value: null as T.Texture | null }, uSkip: { value: 0 }, uDil: { value: 0 }, uFoot: { value: new T.Vector2(1, 1) },
   };
   const res = Math.min(1, Math.max(.2, o.res ?? 1)), small = res < 1;
-  const mat = new T.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag, defines: { STEPS: o.steps ?? 48, ...(small ? { OFFSCREEN: 1 } : {}), ...(o.lite ? { LITE: 1, BISECT: o.bisect ?? 4, SHADOW: o.shadow ?? 4, SHADOW_GROW: '3.0' } : { BISECT: o.bisect ?? 6, SHADOW: o.shadow ?? 7, SHADOW_GROW: '1.85' }) }, depthTest: !small, depthWrite: !small, fog: false });
+  const mat = new T.ShaderMaterial({ uniforms: U, vertexShader: vert, fragmentShader: frag, defines: { STEPS: o.steps ?? 48, ...(small ? { OFFSCREEN: 1, FOOT: Math.ceil(2 / res) + 3 } : {}), ...(o.lite ? { LITE: 1, BISECT: o.bisect ?? 4, SHADOW: o.shadow ?? 4, SHADOW_GROW: '3.0' } : { BISECT: o.bisect ?? 6, SHADOW: o.shadow ?? 7, SHADOW_GROW: '1.85' }) }, depthTest: !small, depthWrite: !small, fog: false });
   mat.toneMapped = true;
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   // Small march (lower tiers): the frame's own pass writes depth per pixel, so the graphics card cannot skip
@@ -242,14 +287,53 @@ export function buildCloudSea(scene: T.Scene, o: CloudSeaOpts = {}) {
   const mesh = new T.Mesh(geo, compMat ?? mat); mesh.name = 'cloud-sea'; mesh.frustumCulled = false; mesh.renderOrder = 2;
   if (marchScene) { const m = new T.Mesh(geo, mat); m.frustumCulled = false; marchScene.add(m); }
   const size = new T.Vector2();
+  // the depth drawn so far, copied for the march (skipHidden): one copy target per frame size (the frame, a reflection)
+  const copies = new Map<string, { rt: T.WebGLRenderTarget; ok: boolean | null }>();
+  let skipped = 0, drawn = 0, skipOn = o.skipHidden !== false, canvasAlt = false;
+  const copyDepth = (r: T.WebGLRenderer, now: T.WebGLRenderTarget | null, w: number, h: number): T.Texture | null => {
+    if (!skipOn || (now && ((now as unknown as { isWebGLCubeRenderTarget?: boolean }).isWebGLCubeRenderTarget || (now as unknown as { isWebGLArrayRenderTarget?: boolean }).isWebGLArrayRenderTarget || !now.depthBuffer))) return null;
+    const gl = r.getContext() as WebGL2RenderingContext;
+    if (typeof gl.blitFramebuffer !== 'function') return null;
+    // (a depth blit needs the same depth format both sides: the copy takes the frame's own; the canvas's is the context's)
+    // (the canvas's depth format is the browser's choice: depth only, or packed with stencil even when none was asked for;
+    // the copy tries the context's own, then the other)
+    const ctxStencil = !!gl.getContextAttributes()?.stencil;
+    const stencil = now ? now.stencilBuffer : (canvasAlt ? !ctxStencil : ctxStencil);
+    const type = now?.depthTexture?.type ?? (stencil ? T.UnsignedInt248Type : T.UnsignedIntType);
+    const key = `${w}x${h}:${stencil ? 1 : 0}:${type}`;
+    let c = copies.get(key);
+    if (!c) {
+      const dt = new T.DepthTexture(w, h, type); if (stencil) dt.format = T.DepthStencilFormat;
+      dt.minFilter = dt.magFilter = T.NearestFilter;
+      c = { rt: new T.WebGLRenderTarget(w, h, { depthBuffer: true, stencilBuffer: stencil, depthTexture: dt, format: T.RedFormat, type: T.UnsignedByteType }), ok: null };
+      copies.set(key, c);
+    }
+    if (c.ok === false) return null;
+    const P = (r as unknown as { properties: { get(o: object): Record<string, WebGLFramebuffer | undefined> } }).properties;
+    r.initRenderTarget(c.rt);
+    const src = now ? (now.samples > 0 && P.get(now).__webglMultisampledFramebuffer ? P.get(now).__webglMultisampledFramebuffer! : P.get(now).__webglFramebuffer!) : null;
+    const dst = P.get(c.rt).__webglFramebuffer!;
+    if (c.ok === null) while (gl.getError() !== gl.NO_ERROR) { /* clear older errors: the first copy checks its own */ }
+    r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, src); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    r.setRenderTarget(now);
+    if (c.ok === null) { c.ok = gl.getError() === gl.NO_ERROR;
+      if (!c.ok) { if (!now && !canvasAlt) { canvasAlt = true; return copyDepth(r, now, w, h); } console.warn('[cloud-sea] depth copy refused here: the sea marches every pixel'); return null; } }
+    return c.rt.depthTexture;
+  };
   // whichever camera draws it (the player's, a reflection, a portal) supplies the ray
   mesh.onBeforeRender = (r, _s, cam) => {
     const c = cam as T.PerspectiveCamera;
     U.uProjInv.value.copy(c.projectionMatrixInverse); U.uCamWorld.value.copy(c.matrixWorld);
     U.uViewProj.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); U.uCam.value.setFromMatrixPosition(c.matrixWorld);
-    if (!rt || !marchScene) return;
     const now = r.getRenderTarget(); const dst = now ? size.set(now.width, now.height) : r.getDrawingBufferSize(size);
+    const depth = copyDepth(r, now, dst.x, dst.y);
+    U.uDepth.value = depth; U.uSkip.value = depth ? 1 : 0; U.uDil.value = now && now.samples > 0 ? 1 : 0;
+    drawn++; if (depth) skipped++;
+    if (!rt || !marchScene) return;
     const w = Math.max(8, Math.round(dst.x * res)), h = Math.max(8, Math.round(dst.y * res));
+    U.uFoot.value.set(dst.x / w, dst.y / h);
     if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
     const xr = r.xr.enabled, sm = r.shadowMap.autoUpdate, ar = r.info.autoReset;
     r.xr.enabled = false; r.shadowMap.autoUpdate = false; r.info.autoReset = false;
@@ -261,6 +345,10 @@ export function buildCloudSea(scene: T.Scene, o: CloudSeaOpts = {}) {
     mesh, uniforms: U,
     /** the frame is tone-mapped by a post pass (see SkyMood.untone) */
     untone(on: boolean) { U.uUnTone.value = on ? 1 : 0; },
+    /** (probes) draws so far, and how many of them skipped the hidden pixels */
+    skipping() { return { drawn, skipped }; },
+    /** (A/B on one frame) skip the hidden pixels or march them all */
+    setSkip(on: boolean) { skipOn = on; },
     tick(t: number, light?: CloudLight, exposure = 1) {
       U.uTime.value = t; U.uExposure.value = exposure;
       if (light) {

@@ -551,8 +551,9 @@ const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:
   tint:(()=>{const out:T.Material[]=[];for(const n of ['painted-backdrop','painted-landmarks'])scene.getObjectByName(n)?.traverse(o=>{const m=(o as T.Mesh).material as T.MeshBasicMaterial|undefined;if(m&&!Array.isArray(m)&&m.type==='MeshBasicMaterial'&&!out.includes(m))out.push(m)});return out})()}):null;
 if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood')!])skyMood.force(paintedParams.get('mood'));
 (window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;
-// the cloud sea (kit/cloud-sea): billowing tops to the horizon, lit by the hour; it replaces the painted rings. ?sea=0 off.
-const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea,res:+(paintedParams.get('seares')??gfx.cloudSeaRes),lite:paintedParams.get('sealite')==='1',bisect:paintedParams.get('seab')?+paintedParams.get('seab')!:undefined,shadow:paintedParams.get('seash')?+paintedParams.get('seash')!:undefined}):null;(window as any).__vlSea=cloudSea;
+// the cloud sea (kit/cloud-sea): billowing tops to the horizon, lit by the hour; it replaces the painted rings. ?sea=0 off;
+// ?seaskip=0 marches every pixel again (no skipping of what the scene hides, task M2), for an A/B
+const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea,res:+(paintedParams.get('seares')??gfx.cloudSeaRes),lite:paintedParams.get('sealite')==='1',bisect:paintedParams.get('seab')?+paintedParams.get('seab')!:undefined,skipHidden:paintedParams.get('seaskip')!=='0',shadow:paintedParams.get('seash')?+paintedParams.get('seash')!:undefined}):null;(window as any).__vlSea=cloudSea;
 // mist where falls meet the clouds (kit/water), with a rainbow when the sun is behind you
 const mist=cloudSea&&paintedParams.get('water')!=='0'?buildMist(scene):null;
 if(cloudSea){scene.getObjectByName('painted-backdrop')?.traverse(o=>{if((o as T.Mesh).isMesh)o.visible=false});const puff=cloudPuffMaterial(cloudSea);scene.traverse(o=>{if(o.name==='cloud-masses')(o as T.Mesh).material=puff;if(o.name==='cloud-sea-banks')o.visible=false})}
@@ -726,7 +727,10 @@ if(paintedStudy){zip.traverse(o=>{o.castShadow=false});renderer.shadowMap.needsU
 const RES_KEY=`gfx.res.${gfx.tier}`,resSpan=resRange(gfx.minPixelRatio,gfx.maxPixelRatio,devicePixelRatio);
 const resPick=(v=setting(RES_KEY,resSpan.max))=>T.MathUtils.clamp(v,resSpan.min,resSpan.max);
 const aoNum=(k:string)=>{const v=+(paintedParams.get(k)??'');return v>0?v:undefined};
-const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialias?4:0,postSamples:postAA?undefined:0,strength:.4,radius:LOOK.bloom.radius,threshold:LOOK.bloom.threshold,ao:gfx.ao&&paintedParams.get('ao')!=='0',paint:gfx.ao&&paintedParams.get('paint')!=='0',late:paintedParams.get('late')!=='0',
+// (the tier's post, quality.ts: High's stack, or Medium's glow from quarter resolution and one finish pass with FXAA, task M2;
+// ao=0|1, paint=0|1, shafts=0|1, fxaa=0|1, finish=0|1, glowscale, glowmips override the tier's, for an A/B)
+const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialias?4:0,postSamples:postAA?undefined:0,strength:.4,radius:LOOK.bloom.radius,threshold:LOOK.bloom.threshold,ao:gfx.ao,paint:gfx.paint,shafts:gfx.shafts,late:paintedParams.get('late')!=='0',
+  finish:gfx.finish,glowScale:gfx.glowScale,glowMips:gfx.glowMips,fxaa:gfx.fxaa,shaftScale:gfx.shaftScale,grade:LOOK.grade,
   aoTune:{halfRes:paintedParams.get('aohalf')==='1'||(paintedParams.get('aohalf')!=='0'&&resPick()>=gfx.aoHalfFrom),samples:aoNum('aosamples')??gfx.aoSamples,denoiseSamples:aoNum('aodenoise'),denoiseRadius:aoNum('aoradius'),iterations:aoNum('aoiter')}}):null;sortLateNow=()=>post?.sortLate();(window as any).__vlPost=post;skyMood?.untone(!!post);cloudSea?.untone(!!post);
 // the look on High's post (kit/look.ts): glow and its halation, grade, the far strokes' radius; the sky, cloud banks and
 // cloud sea drawn through the look's tone curve's inverse (they are authored as seen)

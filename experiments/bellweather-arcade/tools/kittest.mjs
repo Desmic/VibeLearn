@@ -393,6 +393,13 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   const V = fanVerdict([{ word: 'rolls', rank: 0, p: .75, gates: 2, yours: true }, { word: 'in', rank: 1, p: .1, gates: 2, yours: true }]);
   t('fan gates: the verdict finds the odd word and the narrow gate', V.read && !V.likelyLine && V.odd?.word === 'in' && V.narrow?.word === 'in');
   t('fan gates: the likely line counts only when steered, not when the wind carried it', fanVerdict([{ word: 'rolls', rank: 0, p: .75, gates: 2, yours: true }]).likelyLine && !fanVerdict([{ word: 'rolls', rank: 0, p: .75, gates: 2, yours: false }]).read); }
+// kit/finish.ts: a scaled-down tier's glow keeps the showcase's rings it draws (same sizes) and the whole glow's weight
+{ const { TierGlow } = await kit('finish.js'); const T = await import('three');
+  const full = new TierGlow(new T.Vector2(800, 400), .4, .55, .9, 2, 5), lite = new TierGlow(new T.Vector2(800, 400), .4, .55, .9, 4, 4);
+  full.setSize(1600, 800); lite.setSize(1600, 800);
+  const sum = g => g.weights([]).reduce((n, v) => n + v.x, 0);
+  t('glow: from quarter resolution it draws the showcase\'s rings 2-5 at their own sizes (the first ring left out)', lite.skip === 1 && lite.kept === 4 && lite.renderTargetBright.width === 400 && lite.renderTargetsVertical.map(r => r.width).join() === '1,400,200,100,50' && full.renderTargetsVertical.map(r => r.width).join() === '800,400,200,100,50', lite.renderTargetsVertical.map(r => r.width).join());
+  t('glow: the left-out ring\'s weight goes to the tightest kept one (the glow is as strong)', Math.abs(sum(lite) - sum(full)) < 1e-9 && lite.weights([])[1].x === full.weights([])[2].x, `${sum(lite)} vs ${sum(full)}`); }
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);
