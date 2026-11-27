@@ -73,7 +73,7 @@ import { BUILD } from './build-info';
 import { buildUtterLab } from './utter-lab';
 import { UTTER_LAB, UTTER_LAB_SOURCES, UTTER_LAB_B, UTTER_LAB_B_SOURCES, UTTER_LAB_B_VARIANT } from './worlds/utter-lab';
 import { NGRAM_LAB, NGRAM_LAB_SOURCES, NGRAM_LAB_VARIANT } from './worlds/ngram-lab';
-import { CANOPY_FOCUS, SIGHT_SHOT } from './canopy';
+import { CANOPY_FOCUS, CANOPY_HEAD, SIGHT_SHOT } from './canopy';
 import { collectFaders, fadeOccluders } from './occluders';
 import { frameGovernor, budget } from './kit/budget';
 import { buildCameraGrid, type CameraGrid } from './camera-grid';
@@ -86,6 +86,8 @@ import { capFromNumber, capFps, frameGate, refreshFrom, resRange } from './kit/f
 let lookK=1,lookY=1;onSetting('look.speed',1,v=>{lookK=v});onSetting('look.invert',0,v=>{lookY=v>0?-1:1});
 import { PLAY_MODES } from './worlds/play-modes';
 import { CAMERA_ROOM, roomySlip, stepSlip } from './kit/camera-room';
+import { slideAlong } from './kit/collide-slide';
+import { shoulderState, stepShoulder, shoulderTurn, pickSlide, stepSlide, figureGap } from './kit/framing';
 const gfx=quality();
 
 
@@ -347,13 +349,43 @@ function roomAt(a:number){const full=zoom;rcD.set(Math.sin(a)*Math.cos(pitch),(1
 function resumeClear(){if(!facadeStudy||roomAt(yaw)>=2.6)return;let best=yaw,bc=roomAt(yaw);
   for(const d of [.4,-.4,.8,-.8,1.2,-1.2,1.6,-1.6,2.2,-2.2,Math.PI]){const c=roomAt(yaw+d)-Math.abs(d)*.3;if(c>bc+.5){bc=c;best=yaw+d}}
   if(best!==yaw){camTurn.resume+=Math.abs(best-yaw);yaw=best;facadeMoveYaw=yaw;camDist=0}}
+// Framing (task K2, kit/framing.ts; blind testers: "Zip dead centre with a pole through his head", "the camera behind
+// trees"): Zip stands a third of the way across the frame on the side the goal or the turn is, eased in and out and
+// centred in close spaces, shots and talk; and the lens slides a little sideways when a post, a trunk or a person would
+// stand over him on screen (they used to dither through him: the lamp pole at the skiff court, RTX 27 Nov), before
+// anything fades. ?frame=0 turns both off (the camera as before).
+const framingOn=new URLSearchParams(location.search).get('frame')!=='0';
+const shoulder=shoulderState(1);let camPerson=0,camSlide=0,slideWant=0,slideT=0,slenderT=0,zipTop=0;const slideV=new T.Vector3(),lastZip=new T.Vector3(1e9,0,0),Y_AXIS=new T.Vector3(0,1,0);
+let slender:{o:T.Mesh,b:T.Box3}[]=[];const people:T.Object3D[]=[];
+// the things that clear the sight line by dithering (posts, lamps, trunks: canopy.ts clearSight) and the people
+function gatherSlender(){slender=[];people.length=0;scene.traverse(o=>{const m=o as T.Mesh,mt=m.material as T.Material|undefined;if(m.isMesh&&mt&&!Array.isArray(mt)&&/vl-sight-dither/.test(mt.customProgramCacheKey?.()??''))slender.push({o:m,b:new T.Box3().setFromObject(m)});
+  if((o.userData.fade?.dither||o.name==='Townsperson'||o.name==='Mira')&&o!==zip)people.push(o)})}
+const sRay=new T.Ray(),sD=new T.Vector3(),sHit=new T.Vector3(),sPt=new T.Vector3(),sCand=new T.Vector3(),sP=new T.Vector3();
+const shown=(o:T.Object3D)=>{for(let q:T.Object3D|null=o;q;q=q.parent)if(!q.visible)return false;return true};
+/** the first slender thing on the line from `from` through `to` and up to `beyond` metres past it: its distance minus
+ *  the line's length (negative: in front of the point), or Infinity */
+function slenderAlong(from:T.Vector3,to:T.Vector3,beyond:number){sD.subVectors(to,from);const L=sD.length();if(L<.01)return Infinity;sD.divideScalar(L);sRay.set(from,sD);const far=L+beyond;let best=Infinity;
+  for(const {o,b} of slender){if(!sRay.intersectBox(b,sHit)||sHit.distanceTo(from)>far||!shown(o))continue;
+    let d=meshFirstHit(o,sRay,0,far,.3);if(d===undefined){ray.set(from,sD);ray.near=.3;ray.far=far;const h=ray.intersectObject(o,false)[0];ray.near=0;d=h?h.distance:null}if(d!==null&&d<best)best=d}
+  return best-L}
+// Zip's points the lens should see (across: m along the lens's right; up: m above his feet; weight)
+const ZIP_POINTS:[number,number,number][]=[[0,-.2,.2],[-.2,-.26,.12],[.2,-.26,.12],[0,.95,.14],[-.3,1,.1],[.3,1,.1],[-.2,.55,.06],[.2,.55,.06]];   // (his shoulders too: a pole by his arm still dithers over him)
+/** how much of Zip is covered (0..1) from the lens at `cand`; NaN when the lens can't stand there */
+function coverFrom(cand:T.Vector3,base:T.Vector3,pivot:T.Vector3,right:T.Vector3){
+  cameraDelta.subVectors(cand,pivot);const L=cameraDelta.length(),wall=firstCameraHit(pivot,cameraDelta,.15);if(wall&&wall.distance<L-.1)return NaN;
+  if(cand.distanceToSquared(base)>.01){cameraDelta.subVectors(cand,base);const w=firstCameraHit(base,cameraDelta,.05);if(w&&w.distance<cameraDelta.length()+.2)return NaN}
+  let c=0;for(const [x,y,w] of ZIP_POINTS){sPt.copy(zip.position).addScaledVector(right,x);sPt.y+=y<0?zipTop+y:y;const a=slenderAlong(cand,sPt,2.2);if(a<-.1)c+=w;else if(a>.25&&a<2.2&&y<0)c+=w*.5;   /* (a post just in front of him counts: the skiff-court lamp stands 0.23 m before his head) */
+    else for(const o of people){if(!shown(o))continue;const f=o.userData.fade??{halfW:.4,y0:0,y1:1.9};o.getWorldPosition(sP);if(figureGap(cand.x,cand.y,cand.z,sPt.x,sPt.y,sPt.z,sP.x,sP.z,sP.y+f.y0,sP.y+f.y1)<f.halfW*.85+.1){c+=w;break}}}
+  // a person right by the lens fills the frame even off the line to him
+  for(const o of people){if(!shown(o))continue;o.getWorldPosition(sP);const r=(o.userData.fade?.halfW??.4)*.85;if(Math.hypot(sP.x-cand.x,sP.z-cand.z)-r<.6&&sP.distanceToSquared(zip.position)>.25){c+=.3;break}}
+  return Math.min(1,c)}
 function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOverride.p);camera.lookAt(camOverride.t);return}
   const started=performance.now();
   if(dt<.5)glanceAtGoal(dt);
   // Puzzle shot: a fixed, readable view of the speech rail while it is in use.
   const shot=(story?.shot??utterLab?.shot);SIGHT_SHOT.value=shot||guide?.cardOpen?1:0;
   if(!shot&&wasShot){wasShot=false;resumeClear()}
-  if(shot){wasShot=true;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4;if(sc!==undefined&&sc!==lastCut){camera.position.copy(shot.pos);look.copy(shot.look)}lastCut=sc;camera.position.lerp(shot.pos,Math.min(1,dt*r));look.lerp(shot.look,Math.min(1,dt*Math.max(r,3)));const k=reduced?0:((shot as {shake?:number}).shake??0);if(k>.01)camera.position.add(shakeV.set((Math.random()-.5)*k*.5,(Math.random()-.5)*k*.35,(Math.random()-.5)*k*.5));camera.lookAt(look);return;}
+  if(shot){wasShot=true;shoulder.k=0;camSlide=slideWant=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4;if(sc!==undefined&&sc!==lastCut){camera.position.copy(shot.pos);look.copy(shot.look)}lastCut=sc;camera.position.lerp(shot.pos,Math.min(1,dt*r));look.lerp(shot.look,Math.min(1,dt*Math.max(r,3)));const k=reduced?0:((shot as {shake?:number}).shake??0);if(k>.01)camera.position.add(shakeV.set((Math.random()-.5)*k*.5,(Math.random()-.5)*k*.35,(Math.random()-.5)*k*.5));camera.lookAt(look);return;}
   if(cameraQueryBounds.length!==cameraSolids.length)invalidateCameraGeometry();
   if(facadeStudy){
     const pivot=zip.position.clone().add(new T.Vector3(0,1.5,0));
@@ -390,6 +422,12 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     camOver=dt>=.5?over:camOver+(over-camOver)*(1-Math.exp(-dt*4));
     if(!(camDist>0)||dt>=.5)camDist=clear;
     else camDist+=(clear-camDist)*(1-Math.exp(-dt*(clear<camDist?18:2.5)));
+    // people (K2): a townsperson standing in the way back to the lens, or at the lens itself, would fill the frame (a
+    // dithered figure across half the screen, town walk 27 Nov): the lens comes in, eased, to stand in front of them
+    if(framingOn){let lim=full;slenderT-=dt;if(slenderT<=0){gatherSlender();slenderT=4}
+      for(const o of people){if(!shown(o))continue;o.getWorldPosition(sP);const dx=sP.x-pivot.x,dz=sP.z-pivot.z;if(dx*dx+dz*dz>full*full+4)continue;const r=(o.userData.fade?.halfW??.4)*.85,lens=pivot.clone().addScaledVector(camDir,full);
+        const g=figureGap(pivot.x,pivot.y,pivot.z,lens.x,lens.y,lens.z,sP.x,sP.z,sP.y-1,sP.y+3,.25,1.12),tt=((sP.x-pivot.x)*(lens.x-pivot.x)+(sP.z-pivot.z)*(lens.z-pivot.z))/Math.max(1e-6,(lens.x-pivot.x)**2+(lens.z-pivot.z)**2);/* (beside the lens counts too: a figure a metre to its side filled the frame, town walk 27 Nov) */if(g<r+(tt>.6?1.1:.45)){const t=((sP.x-pivot.x)*(lens.x-pivot.x)+(sP.z-pivot.z)*(lens.z-pivot.z))/Math.max(1e-6,(lens.x-pivot.x)**2+(lens.z-pivot.z)**2);lim=Math.min(lim,Math.max(2.2,t*full-r-.6))}}
+      camPerson=dt>=.5||!(camPerson>0)?lim:camPerson+(lim-camPerson)*(1-Math.exp(-dt*(lim<camPerson?3:1.2)));if(camPerson<camDist)camDist=camPerson}
     const tight=1-T.MathUtils.smoothstep(camDist,1.3,3.2);
     desired.copy(pivot).addScaledVector(camDir,camDist);desired.y+=camOver;
     // Whiskers: squeezed against a wall, the camera eases round to the side with more room
@@ -405,12 +443,16 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     // see is the top of my own head and the floor"): tilting up past the usual pitch lowers the lift and raises the look
     const tiltUp=T.MathUtils.smoothstep(arrivalPitch-pitch,0,arrivalPitch+.13);
     if(tight>0){const flat=Math.max(.35,Math.hypot(desired.x-zip.position.x,desired.z-zip.position.z)),cap=pivot.y+Math.tan(MAX_LOOK_DOWN)*flat;camLift.set(0,Math.max(0,Math.min(tight*SQUEEZE_LIFT*(1-tiltUp)*T.MathUtils.smoothstep(camDist,.5,.9)/* no lift once the lens is right at his head, against a wall: it looks ahead instead */,cap-desired.y)),0).add(desired);cameraDelta.subVectors(camLift,pivot);const up=firstCameraHit(pivot,cameraDelta,.15);if(!up||up.distance>cameraDelta.length())desired.copy(camLift)}
+    // the slide (K2): past a post, a trunk or a person that would stand over him (only with room: never in a squeeze)
+    {const open=framingOn&&camDist>1.8&&camOver<.05;camSide.normalize();if(!zipTop)zipTop=new T.Box3().setFromObject(zip).max.y-zip.position.y;
+      if(open){slideT-=dt;if(slideT<=0||dt>=.5){const base=desired.clone();slideWant=pickSlide(s=>coverFrom(sCand.copy(base).addScaledVector(camSide,s),base,pivot,camSide),slideWant);slideT=.1}}else slideWant=0;
+      camSlide=stepSlide(camSlide,slideWant,dt);slideV.copy(camSide).multiplyScalar(camSlide);desired.add(slideV)}
     camera.position.lerp(desired,dt>=.5?1:Math.min(1,dt*12));
     // last word (blind runs 35-37: "the camera went inside a wall and everything was dots"): however the lens got here
     // (eased from a spot a turn has left, lifted over a hedge), nothing solid may stand between Zip's head and it; if
     // something does, the lens comes in short of it on the same line
     {camOrigin.copy(pivot);if(camOver>.05)camOrigin.y+=camOver;cameraDelta.subVectors(camera.position,camOrigin);const L=cameraDelta.length();if(L>.35){const h=firstCameraHit(camOrigin,cameraDelta,.05);if(h&&h.distance<L-.02){camera.position.copy(camOrigin).addScaledVector(cameraDelta.normalize(),Math.max(.3,h.distance-.15));camGuard++}}}
-    const horizontalX=camera.position.x-zip.position.x,horizontalZ=camera.position.z-zip.position.z;
+    const horizontalX=camera.position.x-slideV.x-zip.position.x,horizontalZ=camera.position.z-slideV.z-zip.position.z;   // (the walk's bearing leaves out the K2 slide)
     if(Math.hypot(horizontalX,horizontalZ)>.5)facadeMoveYaw=Math.atan2(horizontalX,horizontalZ);
     // Frame the architecture above the player without lowering the physical
     // camera behind the courtyard's low walls when the player turns around.
@@ -421,6 +463,15 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     // closer still (a wall right behind him): look ahead, the way he faces, not at the point the lens is in
     {const ahead=1-T.MathUtils.smoothstep(camDist,.35,.9);if(ahead>0){look.x-=camDir.x*ahead*3;look.z-=camDir.z*ahead*3;look.y-=ahead*.15}}  // a little past his shoulder, never losing him
     if(tight>0&&tiltUp>0)look.y+=tight*tiltUp*.1;   // (tilted up while squeezed: level, a touch up; more lost Zip off the bottom of a phone)
+    // the shoulder (K2): the view turns a little past him so he stands a third across, on the side of the goal or the turn
+    if(framingOn){const talk=!!(story?.frozen||guide?.cardOpen||title?.active||ridePos);
+      const open=talk?0:T.MathUtils.smoothstep(camDist,1.8,2.8)*T.MathUtils.smoothstep(camera.aspect,.9,1.25);
+      let goal:number|null=null,side=0;const b=guide?.beaconAt;
+      if(b&&!dragging&&Math.hypot(b.x-zip.position.x,b.z-zip.position.z)>3){const aP=Math.atan2(pivot.x-camera.position.x,pivot.z-camera.position.z),aB=Math.atan2(b.x-camera.position.x,b.z-camera.position.z);goal=-Math.atan2(Math.sin(aB-aP),Math.cos(aB-aP))}
+      if(lastZip.x<1e8&&dt>0&&dt<.5&&!dragging){const mx=zip.position.x-lastZip.x,mz=zip.position.z-lastZip.z,m=Math.hypot(mx,mz);if(m>dt*.8)side=(mx*camSide.x+mz*camSide.z)/m}
+      lastZip.copy(zip.position);
+      const k=stepShoulder(shoulder,dt,open,goal,side);
+      if(Math.abs(k)>.001){const tanH=Math.tan(camera.fov*Math.PI/360)*camera.aspect;cameraDelta.subVectors(look,camera.position).applyAxisAngle(Y_AXIS,-shoulderTurn(k,tanH));look.copy(camera.position).add(cameraDelta)}}
     camera.lookAt(look);fadeZipNear();
     cameraMetrics.updates++;cameraMetrics.updateMs+=performance.now()-started;return;
   }
@@ -464,7 +515,17 @@ function steerAssist(rx:number,rz:number,dx:number,dz:number,dt:number):[number,
   if(!facadeStudy||camClearAt(yaw+dy)>=Math.min(2.6,camClearAt(yaw)-.02)){yaw+=dy;camTurn.walk+=Math.abs(dy);facadeMoveYaw=yaw}
   return [nx/l,nz/l];
 }
-function slideStep(dx:number,dz:number,step:number,q:T.Vector3=zip.position){const p=new T.Vector3();for(const a of SLIDE)for(const sgn of [slideSide,-slideSide]){const r=a*sgn,c=Math.cos(r),s=Math.sin(r),k=step*c;p.copy(q);p.x+=(dx*c-dz*s)*k;p.z+=(dx*s+dz*c)*k;if(walkable(p)){q.copy(p);slideSide=sgn;return}}
+// (task K2, kit/collide-slide.ts) first the surface's own way: the push along the solid it meets, and round a small prop
+// even dead on; the turned pushes below are the fallback. ?slide=0: the old slide alone
+const surfaceSlide=facadeStudy&&new URLSearchParams(location.search).get('slide')!=='0';let rollSide=1;const slideFree=new T.Vector3();
+function slideStep(dx:number,dz:number,step:number,q:T.Vector3=zip.position){const p=new T.Vector3();
+  let later:{x:number,z:number,side:number}|null=null;
+  if(surfaceSlide){const r=slideAlong(q.x,q.z,dx,dz,step,facade.contactAt,(x,z)=>walkable(slideFree.set(x,q.y,z)),rollSide);
+    /* taken when it rolls round a prop or gets on with the push; in a corner between two solids (it went back and forth, town walk 27 Nov) the turned pushes below try first */
+    if(r&&(r.roll||(r.x-q.x)*dx+(r.z-q.z)*dz>=.2*step)){q.x=r.x;q.z=r.z;rollSide=r.side;return}later=r}
+  const was=later?q.clone():null;slideOld(dx,dz,step,q,p);if(later&&was&&q.distanceToSquared(was)<1e-8){q.x=later.x;q.z=later.z;rollSide=later.side}}
+function slideOld(dx:number,dz:number,step:number,q:T.Vector3,p:T.Vector3){
+  for(const a of SLIDE)for(const sgn of [slideSide,-slideSide]){const r=a*sgn,c=Math.cos(r),s=Math.sin(r),k=step*c;p.copy(q);p.x+=(dx*c-dz*s)*k;p.z+=(dx*s+dz*c)*k;if(walkable(p)){q.copy(p);slideSide=sgn;return}}
   // a corner just in the way (run 39: stuck on a door jamb, walking straight at its edge): if a side-step shorter than
   // Zip is wide clears the way ahead, take it, to the nearer clear side; the push then carries on past the corner
   for(const off of CORNER)for(const sgn of [slideSide,-slideSide]){const sx=-dz*sgn,sz=dx*sgn;p.copy(q);p.x+=sx*off+dx*.3;p.z+=sz*off+dz*.3;if(!walkable(p))continue;p.copy(q);p.x+=sx*Math.min(step,off);p.z+=sz*Math.min(step,off);if(walkable(p)){q.copy(p);slideSide=sgn;return}}
@@ -693,7 +754,7 @@ function render(){
       renderer.shadowMap.needsUpdate=true;lastShadowTransform.set(p.x,p.y,p.z,zip.rotation.y);
     }
   }
-  camera.updateMatrixWorld();{const f=story?.focus;if(f)CANOPY_FOCUS.value.copy(f);else CANOPY_FOCUS.value.set(zip.position.x,zip.position.y+.9,zip.position.z);CANOPY_FOCUS.value.applyMatrix4(camera.matrixWorldInverse)}
+  camera.updateMatrixWorld();{const f=story?.focus;if(f){CANOPY_FOCUS.value.copy(f);CANOPY_HEAD.value.copy(f)}else{CANOPY_FOCUS.value.set(zip.position.x,zip.position.y+.9,zip.position.z);CANOPY_HEAD.value.set(zip.position.x,zip.position.y+(zipTop||1.7)-.3,zip.position.z)}CANOPY_FOCUS.value.applyMatrix4(camera.matrixWorldInverse);CANOPY_HEAD.value.applyMatrix4(camera.matrixWorldInverse)}
   if(faders){const t=performance.now();fadeOccluders(faders,camera,zip.position,Math.min(.1,(t-lastFade)/1000));lastFade=t;}
   promenade?.beforeRender();
   benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera);benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
@@ -876,7 +937,7 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(lo
   // three re-sends textures and buffers on its own; the sky's reflection was drawn on the GPU: draw it again
   try{scene.environment=outdoorReflection(renderer).texture}catch{/* reflections stay dark */}
   console.warn('[vl] webgl context restored after',Math.round(performance.now()-lostAt),'ms');if((l as any).__resume)pause(false);render()});
-(window as any).__vlGuide=guide;(window as any).__vlDebug={get steer(){return {path:steerPath,t:steerT}},get camState(){return {dist:+camDist.toFixed(2),over:+camOver.toFixed(2),zoom,pitch:+pitch.toFixed(2),yaw:+yaw.toFixed(2),slip:+roomSlip.toFixed(2)}},/** the lens is behind a surface, seen from Zip's head: how far along the surface is (null: clear) */lensBehind(){/* from where the camera's own line starts: risen over a low hedge or planter (camOver), the lens looks down over it on purpose */camOrigin.copy(zip.position).y+=1.5+camOver;cameraDelta.subVectors(camera.position,camOrigin);const L=cameraDelta.length(),h=firstCameraHit(camOrigin,cameraDelta,.05) as any;if(!h||h.distance>=L-.08)return null;/* a hit on the voxel grid alone (no surface) within its one-cell margin is the margin, not the wall: the lens is behind the wall only once it is past where the surface can be */if(!h.object&&h.distance>L-.3){const g=cameraGrid;cameraGrid=null;const m=firstCameraHit(camOrigin,cameraDelta,.05);cameraGrid=g;if(!m||m.distance>=L-.08)return null}return +h.distance.toFixed(2)},camHit:(a?:number)=>{const y=a??yaw;camOrigin.copy(zip.position).y+=1.5;cameraDelta.set(Math.sin(y)*Math.cos(pitch)*zoom,1.3+Math.sin(pitch)*zoom-1.5,Math.cos(y)*Math.cos(pitch)*zoom);const h=firstCameraHit(camOrigin,cameraDelta,.15) as any;return h?{d:+h.distance.toFixed(2),name:(()=>{const o=h.object;if(!o)return "?";const b=new T.Box3().setFromObject(o),sz=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());const chain=[];for(let q=o;q&&chain.length<4;q=q.parent)chain.push(q.name||q.type);return chain.join("<")+" size "+[sz.x,sz.y,sz.z].map(v=>v.toFixed(2)).join("x")+" at "+[c.x,c.y,c.z].map(v=>v.toFixed(1)).join(",")})()}:null},get faders(){return faders},/** how far a shot's camera line from a to b is clear (as story shots measure it) */clear:(a:number[],b:number[])=>{const A=new T.Vector3(...a),d=new T.Vector3(...b).sub(A),h=firstCameraHit(A,d,.15);return +(h?h.distance:d.length()).toFixed(2)},scene,renderer,camera,sun,walkable,tryPush,solidsNear:(facade as any).solidsNear,get zipRig(){return zipRig},
+(window as any).__vlGuide=guide;(window as any).__vlDebug={get steer(){return {path:steerPath,t:steerT}},get camState(){return {dist:+camDist.toFixed(2),over:+camOver.toFixed(2),zoom,pitch:+pitch.toFixed(2),yaw:+yaw.toFixed(2),slip:+roomSlip.toFixed(2),side:+camSlide.toFixed(2),sideWant:slideWant,shoulder:+shoulder.k.toFixed(2)}},/** the lens is behind a surface, seen from Zip's head: how far along the surface is (null: clear) */lensBehind(){/* from where the camera's own line starts: risen over a low hedge or planter (camOver), the lens looks down over it on purpose */camOrigin.copy(zip.position).y+=1.5+camOver;cameraDelta.subVectors(camera.position,camOrigin);const L=cameraDelta.length(),h=firstCameraHit(camOrigin,cameraDelta,.05) as any;if(!h||h.distance>=L-.08)return null;/* a hit on the voxel grid alone (no surface) within its one-cell margin is the margin, not the wall: the lens is behind the wall only once it is past where the surface can be */if(!h.object&&h.distance>L-.3){const g=cameraGrid;cameraGrid=null;const m=firstCameraHit(camOrigin,cameraDelta,.05);cameraGrid=g;if(!m||m.distance>=L-.08)return null}return +h.distance.toFixed(2)},camHit:(a?:number)=>{const y=a??yaw;camOrigin.copy(zip.position).y+=1.5;cameraDelta.set(Math.sin(y)*Math.cos(pitch)*zoom,1.3+Math.sin(pitch)*zoom-1.5,Math.cos(y)*Math.cos(pitch)*zoom);const h=firstCameraHit(camOrigin,cameraDelta,.15) as any;return h?{d:+h.distance.toFixed(2),name:(()=>{const o=h.object;if(!o)return "?";const b=new T.Box3().setFromObject(o),sz=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());const chain=[];for(let q=o;q&&chain.length<4;q=q.parent)chain.push(q.name||q.type);return chain.join("<")+" size "+[sz.x,sz.y,sz.z].map(v=>v.toFixed(2)).join("x")+" at "+[c.x,c.y,c.z].map(v=>v.toFixed(1)).join(",")})()}:null},get faders(){return faders},/** three itself, for probes that measure in the page (tools/framing.mjs) */get THREE(){return T},/** what posts and trunks clear by dithering (probes model it): the lines to his chest and head */sightModel:'chest+head',/** the K2 slide's view of things now: Zip's cover from the lens slid by each step (NaN: a wall), and what it watches */framingState(){const pivot=zip.position.clone();pivot.y+=1.5;const base=camera.position.clone().sub(slideV),right=new T.Vector3(camDir.z,0,-camDir.x).normalize();const at:Record<string,number>={};for(const s of [-1.2,-.9,-.6,-.3,0,.3,.6,.9,1.2])at[s]=+coverFrom(base.clone().addScaledVector(right,s),base,pivot,right).toFixed(2);return {slender:slender.length,people:people.length,slide:camSlide,want:slideWant,camDist,camOver,cover:at}},/** how far a shot's camera line from a to b is clear (as story shots measure it) */clear:(a:number[],b:number[])=>{const A=new T.Vector3(...a),d=new T.Vector3(...b).sub(A),h=firstCameraHit(A,d,.15);return +(h?h.distance:d.length()).toFixed(2)},scene,renderer,camera,sun,walkable,tryPush,solidsNear:(facade as any).solidsNear,get zipRig(){return zipRig},
   // for tests: what squeezes the follow camera (how far it sits, and what stands between Zip and where it wants to be)
   camSqueeze(){const pivot=zip.position.clone().add(new T.Vector3(0,1.5,0)),hits:string[]=[];ray.set(pivot,camDir);ray.far=zoom;for(const h of ray.intersectObjects(cameraSolids,true).slice(0,4)){let o:T.Object3D|null=h.object;const path:string[]=[];while(o&&path.length<4){if(o.name)path.push(o.name);o=o.parent}hits.push(`${h.distance.toFixed(2)} ${path.join('<')||h.object.type}`)}const g=cameraGrid?.hit(pivot,camDir,zoom);return {camDist:+camDist.toFixed(2),zoom:+zoom.toFixed(2),hits,grid:g&&g<zoom?+g.toFixed(2):null}}};
 Object.defineProperty(window,'__arcade',{value:{

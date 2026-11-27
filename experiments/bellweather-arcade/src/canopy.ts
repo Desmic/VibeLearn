@@ -28,6 +28,9 @@ export function canopyGeometry(pink:boolean,count:number){
 
 // View-space position of the player's chest, updated by the game each frame.
 export const CANOPY_FOCUS={value:new T.Vector3(0,0,-.001)};
+/** ...and of his head (task K2: a post just in front of him crossed his head half-dithered, the sight line ran only to
+ *  his chest; the skiff-court lamp, RTX 27 Nov). Posts and trunks clear both lines. Same as the focus when a shot sets one. */
+export const CANOPY_HEAD={value:new T.Vector3(0,0,-.001)};
 /** 1 while a fixed shot (cutscene, puzzle view) is on: posts and trunks within ~3 m of the lens step aside entirely */
 export const SIGHT_SHOT={value:0};
 export function canopyMaterial(pink:boolean){
@@ -82,7 +85,7 @@ export function clearSight<M extends T.Material>(material: M, mode: 'shrink' | '
   const prev = material.onBeforeCompile.bind(material), hadOwn = material.onBeforeCompile !== T.Material.prototype.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     if (hadOwn) prev(shader, renderer);
-    shader.uniforms.vlFocusView = CANOPY_FOCUS; shader.uniforms.vlShot = SIGHT_SHOT;
+    shader.uniforms.vlFocusView = CANOPY_FOCUS; shader.uniforms.vlShot = SIGHT_SHOT; shader.uniforms.vlHeadView = CANOPY_HEAD;
     if (mode === 'shrink') {
       shader.vertexShader = 'uniform vec3 vlFocusView;\n' + shader.vertexShader.replace('#include <project_vertex>', `
         #ifdef USE_INSTANCING
@@ -96,10 +99,12 @@ export function clearSight<M extends T.Material>(material: M, mode: 'shrink' | '
         #include <project_vertex>`);
     } else {
       shader.vertexShader = 'varying vec3 vlView;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vlView = mvPosition.xyz;');
-      shader.fragmentShader = 'uniform vec3 vlFocusView;\nuniform float vlShot;\nvarying vec3 vlView;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      shader.fragmentShader = 'uniform vec3 vlFocusView;\nuniform vec3 vlHeadView;\nuniform float vlShot;\nvarying vec3 vlView;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         float vlA = clamp(dot(vlView, vlFocusView) / max(dot(vlFocusView, vlFocusView), 1e-4), 0.0, 1.0);
         float vlS = length(vlView - vlFocusView * vlA);
-        float vlKeep = smoothstep(${f(n0)}, ${f(n1)}, length(vlView)) * mix(1.0, smoothstep(${f(s0)}, ${f(s1)}, vlS), step(vlA, 0.95));
+        float vlAh = clamp(dot(vlView, vlHeadView) / max(dot(vlHeadView, vlHeadView), 1e-4), 0.0, 1.0);
+        float vlSh = length(vlView - vlHeadView * vlAh);
+        float vlKeep = smoothstep(${f(n0)}, ${f(n1)}, length(vlView)) * min(mix(1.0, smoothstep(${f(s0)}, ${f(s1)}, vlS), step(vlA, 0.95)), mix(1.0, smoothstep(${f(s0 + .2)}, ${f(s1 + .15)}, vlSh), step(vlAh, 0.95))   /* (his head is round: a wider clear zone, no screen-door on its edge) */);
         vlKeep *= mix(1.0, smoothstep(3.0, 3.5, -vlView.z), vlShot);
         #ifdef ALPHA_TO_COVERAGE
         // (with MSAA: the fade blends by sample coverage instead of a screen-door pattern; task G)
@@ -112,6 +117,6 @@ export function clearSight<M extends T.Material>(material: M, mode: 'shrink' | '
     }
   };
   const key = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => key() + '|vl-sight-' + mode + n0 + s0;
+  material.customProgramCacheKey = () => key() + '|vl-sight-' + mode + n0 + s0 + (mode === 'dither' ? 'h' : '');
   return material;
 }

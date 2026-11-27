@@ -87,6 +87,24 @@ export function walkable(p:T.Vector3){
   return !cell||cell.every(c=>Math.hypot(p.x-c.x,p.z-c.z)>c.r+r);
 }
 
+/** Collide-and-slide (task K2): the way out of whatever Zip would stand in at (x, z): the outward normal of the solid
+ *  he presses into most (a round thing, a pocket filler, a box, the town's edge, an island's rim), how deep (m) and,
+ *  for a round thing, its radius (0 for walls). Null when the spot is free. */
+export function contactAt(x:number,z:number):{nx:number,nz:number,depth:number,r:number}|null{
+  const r=ZIP_R;let best:{nx:number,nz:number,depth:number,r:number}|null=null;
+  const take=(nx:number,nz:number,depth:number,rr:number)=>{if(depth>0&&(!best||depth>best.depth))best={nx,nz,depth,r:rr}};
+  const round=(c:{x:number,z:number,r:number},rr:number)=>{const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d<1e-4)return;take(dx/d,dz/d,c.r+r-d,rr)};
+  for(const c of circles)round(c,c.r);
+  const cell=fillGrid.get(Math.floor(x)*4096+Math.floor(z));if(cell)for(const c of cell)round(c,c.r);
+  for(const b of blockers){if(x<=b.minX-r||x>=b.maxX+r||z<=b.minZ-r||z>=b.maxZ+r)continue;
+    const nx=Math.max(b.minX,Math.min(x,b.maxX)),nz=Math.max(b.minZ,Math.min(z,b.maxZ)),dx=x-nx,dz=z-nz,d=Math.hypot(dx,dz);
+    if(d>1e-4){take(dx/d,dz/d,r-d,0);continue}
+    const e=[[x-b.minX,-1,0],[b.maxX-x,1,0],[z-b.minZ,0,-1],[b.maxZ-z,0,1]].sort((a,c)=>a[0]-c[0])[0];take(e[1],e[2],e[0]+r,0)}
+  const g=regions.find(g=>Math.hypot(x-g.x,z-g.z)<g.r+1);
+  if(g){const dx=x-g.x,dz=z-g.z,d=Math.hypot(dx,dz);if(d>1e-4)take(-dx/d,-dz/d,d-(g.r-r),0)}
+  else{take(1,0,-9+r-x,0);take(-1,0,x-(9-r),0);take(0,1,-12+r-z,0);take(0,-1,z-(10-r),0)}
+  return best}
+
 function roundShape(w:number,h:number,r:number){
   const s=new T.Shape();s.moveTo(-w/2+r,0);s.lineTo(w/2-r,0);s.quadraticCurveTo(w/2,0,w/2,r);
   s.lineTo(w/2,h-r);s.quadraticCurveTo(w/2,h,w/2-r,h);s.lineTo(-w/2+r,h);
