@@ -1948,3 +1948,37 @@ No blind run yet on this build. Frame rate cannot be measured in software GL; co
   waits on the guess step and on pacing.
 - **Next:** task O2 (an immediate payoff at each say, markers at the say spots, thoughts out of the centre, the
   "Finish her sentence" prompt, less waiting) is in progress. Task C covers the guess step.
+
+## Blind run 47: the sayings, threads and the Loom's spools (27 Nov 2026; student; touch, landscape 844×390; not published)
+
+- **Run:** build b-6107a2c138c6 (tasks O, G and C merged), 144 looks, from the title to Chime Isle at the warmth
+  dial. Score **7/10**; would keep playing: "in another break between lectures, because I want to find Mira and
+  the jokes are good".
+- **Method:** play server with the clock held between looks, then a batch interview with no follow-ups. The
+  session's server restarted mid-run; the tester resumed from its transcript and the play server kept running.
+- **Landed (tester's own words):**
+  - The rule: "words you say actually happen. You catch words floating around and say them in the right spot."
+  - The engine call is now explained by what the engine read: "it kept going 'Bellweather' because it read that
+    most." First time a tester gave the reason for that call.
+  - **Loom:** "Every cut right! The loom cuts it into 9 pieces." The count was worked out, not guessed. Before
+    this, four testers in a row answered 8.
+  - The Gate: "it only knows what it's handed"; "about the thing not knowing what's true, only what's in front of
+    it".
+  - Temperature: "cold means it always picks the top word and hot means it gets random and might say cabbage".
+  - Jokes, the cabbage option, the pastel look.
+- **Did not land:**
+  - The opening was "quick and a bit chaotic … I just tapped the big buttons. Absorb, say, absorb, say". The lab
+    frame still confuses ("which I didn't fully get").
+  - The Loom: "a lot of reading … where I came closest to zoning out".
+  - Flight: "basically a cutscene"; being "spotted by drones 3 times when I barely had time to do anything" felt
+    unfair.
+- **Navigation:**
+  - "Turn toward the goal" was used "loads".
+  - At the skiff the "Absorb sink" button sat there and the engine button didn't appear until it was absorbed,
+    which left the tester confused.
+  - After freeing Tavi, "Mira's marks lead on" left them unsure where to go (task F adds real lanterns).
+- **Bugs:** none seen.
+- **Trend:** 7, 7, 7, 7, 7 over runs 43–47. The learning now lands across all four ideas (sampling, context,
+  tokens, temperature). The score is held down by text, pace and the flight.
+- **Next:** O2 (opening payoffs, less text); F (marks and ending); the flight as play (Wave 3 "fly the fan"); the
+  Loom with less reading; drones fair on short flights; the skiff engine button shouldn't wait on an optional word.
