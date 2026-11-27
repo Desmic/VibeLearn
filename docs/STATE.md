@@ -1,3 +1,14 @@
+### 27 November 2026, afternoon: perf lands (c1a5133)
+
+- High on the RTX at 1280x720, DPR 1.5: 48 -> 72 fps. arch-reveal 19.76 -> 12.95 ms, word-road 19.28 -> 12.26 ms.
+  Render targets 87 -> 23.7 MB. AO is 16 samples at half resolution from DPR 1.5 (`aohalf=`, `aosamples=`); paint and
+  grade run in one late pass; no MSAA after the first pass; townsfolk and leaves culled off screen; frame cap and
+  resolution slider in settings; bench gains census, load and soak.
+- Remaining High costs: cloud sea 2.6-3.0 ms, paint strokes 1.5-2.5 ms, light shafts 1.8 ms (Wave 2).
+- Checks on the merged build b-c74d3cfeb833: tsc clean, check at baseline (4), kittest 0, flowcheck 209/0.
+- Not verified: the phones (F15, S24) and the Intel UHD after the change; Medium is still the old Medium.
+- Still building: O2, K2, F (Mira's marks, the ending beat), B2 (flying the fan). Nothing pushed.
+
 ### 27 November 2026, later: Wave 1 lands (opening, look, calls); runs 46-47
 
 - Merged and committed: the opening (ab56cd9; the rule first, catch then say at its place, the shield hold, the
