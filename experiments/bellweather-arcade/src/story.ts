@@ -46,6 +46,10 @@ import { buildSpotRing } from './kit/spot-ring';
 import { ZIP_CLARITY } from './worlds/first-words-voice';
 import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
+import { BLOSSOM_ISLE } from './worlds/blossom-isle';
+import { MIRA_MARKS } from './worlds/first-words-marks';
+import { buildLeftLantern, buildLightFlight } from './kit/left-lantern';
+import { buildWindowFigure } from './kit/silhouette';
 import { FIRST_WORDS_MOON } from './worlds/first-words-moods';
 import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, type SaySpot } from './worlds/first-words-opening';
 import { crossed, revealYaw, warmsIn } from './kit/reveal';
@@ -665,43 +669,131 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (what === 'word-salad') crowd('laugh');
     },
     onDone: () => chimeSt.finish(() => stop3.dialogue('thanks', { endStop3: () => {
-      enter3('chime-done'); later(.4, () => voiceMoment.play(ZIP_AWAKE.loom + bonus(), ZIP_AWAKE.chime + bonus(), () => { later(3, () => stop3.thinkOnce('chime-done')); later(3 + DEMO_END.delay, () => startEnding()); }));
+      enter3('chime-done'); later(.4, () => voiceMoment.play(ZIP_AWAKE.loom + bonus(), ZIP_AWAKE.chime + bonus(), () => { later(3, () => stop3.thinkOnce('chime-done')); later(3 + DEMO_END.delay, () => callEnding()); }));
       later(2.2, () => { zipFeels('happy', 4); story.thinkOnce('voice-back'); });
     } })) });
-  // The demo's end: the camera rises behind Zip toward the Warden's engine at dusk, it surges, Zip
-  // says what he sees, and a card closes the demo (keep exploring, or back to the title).
-  let ending = -1; const endV = { pos: new T.Vector3(), look: new T.Vector3() }, endFrom = new T.Vector3();
-  const endCard = document.createElement('div'); endCard.className = 'demo-end'; endCard.hidden = true; o.host.appendChild(endCard);
-  const startEnding = () => {
-    if (ending >= 0 || beat !== 'chime-done' || chime.active) return;
-    // Zip steps to the landing, at the isle's edge facing the engine (from the tower the lens would be in it)
-    const d = SPIRE_MID.clone().sub(CHIME_LAND).setY(0).normalize();
-    o.teleport(CHIME_LAND.x, CHIME_LAND.z - 1.2, Math.atan2(-d.x, -d.z));
-    ending = 0; endFrom.copy(o.zip()); zipFeels('determined'); o.host.classList.add('cutscene');
-    later(1.6, () => spire.surge()); later(3.2, () => g.think(DEMO_END.thought.text as string[] | string)); later(5.5, () => spire.surge());
-    later(8.5, () => {
-      const f = finds.count, n = finds.total, C = DEMO_END.card;
-      endCard.innerHTML = `<div class="demo-end-card"><h2></h2>${C.lines.map(() => '<p></p>').join('')}<p class="demo-end-sparks"></p><div class="demo-end-row"><button type="button" data-act="stay" class="primary"></button><button type="button" data-act="title"></button></div></div>`;
-      endCard.querySelector('h2')!.textContent = C.title;
-      endCard.querySelectorAll('p:not(.demo-end-sparks)').forEach((p, i) => { p.textContent = C.lines[i]; });
-      const left = new Map<string, number>(); for (const sp of FIRST_WORDS_FINDS) if (!finds.has(sp.id)) { const pl = C.place(sp.id); left.set(pl, (left.get(pl) ?? 0) + 1); }
-      endCard.querySelector('.demo-end-sparks')!.textContent = C.sparks(f, n, [...left]);
-      (endCard.querySelector('[data-act=stay]') as HTMLButtonElement).textContent = C.stay;
-      (endCard.querySelector('[data-act=title]') as HTMLButtonElement).textContent = C.title_;
-      endCard.hidden = false; (endCard.querySelector('[data-act=stay]') as HTMLButtonElement).focus();
+  // ── Mira's marks (worlds/first-words-marks.ts; the lantern: kit/left-lantern.ts): on each isle, a lantern she said into
+  // being and dropped through the Warden's hatch, on the way from the landing to the stop's machine. Reach one and her
+  // line plays out of it (her bubble over it); Zip answers in a thought. Shown only near its isle. ──
+  const MARK_ISLES = [BLOSSOM_ISLE, LOOM_ISLE, CHIME_ISLE];
+  const marks = MIRA_MARKS.marks.map(m => {
+    const spec = MARK_ISLES.find(s => s.id === m.isle)!, at = new T.Vector3(spec.center[0] + m.at[0], (spec.elevation ?? 0) + (spec.topY ?? .13), spec.center[1] + m.at[1]);
+    const l = buildLeftLantern({ ...MIRA_MARKS.look, tilt: m.tilt }); l.root.position.copy(at); l.root.rotation.y = .35 * Math.sign(m.tilt); l.root.visible = false; scene.add(l.root);
+    return { m, at, l, heard: false, solid: false, heardAt: -1 };
+  });
+  type Mark = (typeof marks)[number];
+  const markLight = new T.Vector3();
+  const hearMark = (k: Mark) => {
+    k.heard = true; k.heardAt = t; k.l.flare(); sfx.chime(); zipFeels('happy', 3);
+    // the view eases round to the side so the lantern isn't hidden behind Zip (any look input cancels it)
+    const z = o.zip(), toward = Math.atan2(-(k.at.x - z.x), -(k.at.z - z.z));
+    if (!o.reduced?.()) o.ease?.(toward + .75, 1.4, 2.2);
+    later(MIRA_MARKS.delay, () => {
+      // her voice comes out of the lantern: her bubble sits over it while the line plays, then goes back to her
+      g.anchor('Mira', () => k.l.root.visible ? k.l.lightAt(markLight).setY(markLight.y + .55) : null);
+      const secs = g.bark('Mira', k.m.line) || 2.2 + k.m.line.length * .055;
+      later(secs + .3, () => g.anchor('Mira', headOf(mira, 2.0)));
+      later(secs + MIRA_MARKS.replyAfter, () => g.thinkOnce('mark-' + k.m.id, k.m.reply));
     });
   };
-  endCard.addEventListener('click', e => {
-    const act = (e.target as HTMLElement).closest('button')?.dataset.act; if (!act) return;
-    if (act === 'title') { location.reload(); return; }
-    endCard.hidden = true; ending = -1; o.host.classList.remove('cutscene');
-  });
+  const tickMarks = (dt: number) => {
+    const z = o.zip(), free = beat !== 'fly' && !(g.cardOpen || ending >= 0 || isle.busy || loom.active || chime.active || flight.active || voiceMoment.active || engine.active);
+    for (const k of marks) {
+      const d = Math.hypot(z.x - k.at.x, z.z - k.at.z), near = d < 45 && Math.abs(z.y - k.at.y) < 6 && beat !== 'fly';
+      if (near !== k.l.root.visible) { k.l.root.visible = near; if (near && !k.solid) { k.solid = true; o.solid(k.at.x, k.at.z, .22); } }
+      if (!near) continue;
+      k.l.tick(dt);
+      if (!k.heard && free && d < MIRA_MARKS.reach) hearMark(k);
+    }
+  };
+  (window as unknown as { __vlMarks?: unknown }).__vlMarks = { get why() { return { beat, card: g.cardOpen, ending, isle: isle.busy, loom: loom.active, chime: chime.active, flight: flight.active, voice: voiceMoment.active, engine: engine.active, zip: o.zip().toArray() }; }, get list() { return marks.map(k => ({ id: k.m.id, at: k.at.toArray(), heard: k.heard, shown: k.l.root.visible, glow: k.l.glow })); } };
+  // ── The demo's end (worlds/first-words-demo.ts): a beat, not a card. After Stop 3 the last of Mira's lanterns glows
+  // again (the goal, its beacon on it); Zip goes to it and stands facing the Warden's tower on the horizon. Its light
+  // lets go and streams off over the dusk to a lit window high in the tower, her voice comes back faint along it, and
+  // the Warden's shape in the window turns round. Back on the isle: the title "To be continued" over the dusk and Zip's
+  // one quiet line, then control comes back by itself. Skippable at any moment; nothing in it waits for input. ──
+  const E = DEMO_END, lastMark = marks[marks.length - 1];
+  // (his window sits on the tower's axis; it is depth-tested, so the isles hide it like anything else)
+  const WINDOW_AT = SPIRE.at.clone().add(new T.Vector3(0, SPIRE.height * E.window.up, 0));
+  const warden = buildWindowFigure({ size: E.window.size, window: 1.6, overlay: false }); warden.root.position.copy(WINDOW_AT); scene.add(warden.root);
+  const lightFlight = buildLightFlight(scene, { color: E.window.light });
+  let ending = -1, endWas = -1, calling = false, wardenK = 0, turnK = 0;
+  const endV = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 1.6 }, endFrom = new T.Vector3(), endDir = new T.Vector3(), endSide = new T.Vector3();
+  const endTitle = document.createElement('div'); endTitle.className = 'end-title'; endTitle.hidden = true; endTitle.innerHTML = '<h2></h2>'; endTitle.querySelector('h2')!.textContent = E.title; o.host.appendChild(endTitle);
+  const endSkip = document.createElement('button'); endSkip.type = 'button'; endSkip.className = 'round end-skip'; endSkip.textContent = E.skip; endSkip.hidden = true; o.host.appendChild(endSkip);
+  // (a touch acts on pointerup, like the guide's buttons: the click a phone synthesizes after a touch can be lost or land
+  // behind; a mouse or a keyboard uses the click. Ending twice does nothing.)
+  endSkip.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') return; e.stopPropagation(); finishEnding(true); });
+  endSkip.addEventListener('click', e => { e.stopPropagation(); finishEnding(true); });
+  const windowBubble = new T.Vector3(); const wardenWindow = () => ending >= 0 ? windowBubble.copy(WINDOW_AT).setY(WINDOW_AT.y + E.window.size * .75) : null;
+  // the last lantern calls: Zip walks to it, and the beat starts there (the bench and the tests can start it anywhere)
+  const callEnding = () => { if (beat !== 'chime-done' || ending >= 0) return; calling = true; lastMark.heard = true; lastMark.l.call(true); goal(E.goal, lastMark.at.clone().setY(lastMark.at.y + .4)); };
+  const startEnding = () => {
+    if (ending >= 0 || beat !== 'chime-done' || chime.active) return;
+    calling = false; goal(null, null); g.hush(); g.quiet();
+    // Zip stands beside the lantern (it on his left, in the view), facing the tower on the horizon
+    endDir.copy(SPIRE_MID).sub(lastMark.at).setY(0).normalize(); endSide.set(-endDir.z, 0, endDir.x);
+    const sx = lastMark.at.x - endSide.x * .9 - endDir.x * .2, sz = lastMark.at.z - endSide.z * .9 - endDir.z * .2;
+    o.teleport(sx, sz, Math.atan2(-endDir.x, -endDir.z));
+    ending = 0; endWas = -1; endV.cut++; endFrom.copy(o.zip()); zipFeels('determined'); o.host.classList.add('cutscene'); endSkip.hidden = false;
+    lastMark.l.call(false); lastMark.l.flare(); lastMark.l.glow = 1; wardenK = .45;
+  };
+  // control comes back: at the end of the beat, or at once on a skip (the title still shows a moment, over play)
+  const finishEnding = (skipped: boolean) => {
+    if (ending < 0) return;
+    ending = -1; endWas = -1; endSkip.hidden = true; o.host.classList.remove('cutscene'); lightFlight.stop(); wardenK = .45; warden.turn(1); warden.glow(0);
+    g.quiet('Mira'); g.anchor('Mira', headOf(mira, 2.0)); lastMark.l.glow = .25; zipFeels(null);
+    if (skipped) { endTitle.hidden = false; endTitle.classList.add('on'); later(2.2, () => endTitle.classList.remove('on')); }
+    else endTitle.classList.remove('on');
+    later(2.4, () => { if (ending < 0) endTitle.hidden = true; });
+    goal(E.after(finds.count, finds.total), null);
+  };
+  // (tests and shot scripts: where the beat is)
+  (window as unknown as { __vlEnding?: unknown }).__vlEnding = { get t() { return ending; }, get calling() { return calling; }, get flight() { return lightFlight.progress; }, get turn() { return turnK; }, get window() { return wardenK; },
+    get title() { return !endTitle.hidden && endTitle.classList.contains('on'); }, get skip() { return !endSkip.hidden; }, get lantern() { return lastMark.at.toArray(); }, get head() { return lightFlight.progress >= 0 ? { at: lightFlight.headAt.toArray(), visible: lightFlight.head.visible, scale: lightFlight.head.scale.x, opacity: (lightFlight.head.material as T.SpriteMaterial).opacity, pts: lightFlight.points.visible } : null; }, at: E.at };
+  const tickEnding = (dt: number) => {
+    // the far window is always there, faintly lit (from the isles it is a point of light high in the tower)
+    if (beat === 'chime-done' || ending >= 0) { warden.set(wardenK); } else warden.set(0);
+    if (calling && !g.cardOpen && Math.hypot(o.zip().x - lastMark.at.x, o.zip().z - lastMark.at.z) < MIRA_MARKS.reach) startEnding();
+    if (ending < 0) return;
+    const A = E.at, c = ending, c0 = endWas, at = (x: number) => c0 < x && c >= x; endWas = c;
+    lightFlight.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); lightFlight.tick(dt, o.camera);
+    if (at(A.release)) {
+      // the light lets go of the lantern and goes to him
+      sfx.chime(); lightFlight.fly(lastMark.l.lightAt(new T.Vector3()), WINDOW_AT, A.fly, { lift: 6, near: .4, far: 16, done: () => { spire.surge(); sfx.bell(7, .5); } });
+    }
+    // the lantern's light drains into the flight
+    if (c > A.release) lastMark.l.glow = Math.max(.12, 1 - (c - A.release) / 1.6);
+    // his window brightens as the light reaches it, then settles
+    const arrive = A.release + A.fly; warden.glow(c < arrive ? 0 : Math.max(0, 1 - (c - arrive) / 4));
+    if (at(A.cut)) endV.cut++;
+    if (at(A.mira)) { g.anchor('Mira', wardenWindow); g.bark('Mira', E.mira); }
+    // he turns round in the window: his back to us, then facing us, eyes lit
+    turnK = T.MathUtils.smoothstep(c, A.turn, A.turn + 1.1); warden.turn(turnK); if (at(A.turn)) sfx.bell(0, .35);
+    if (c > A.cut && c < A.back) wardenK = 1;
+    if (at(A.back)) { endV.cut++; wardenK = .45; g.quiet('Mira'); g.anchor('Mira', headOf(mira, 2.0)); }
+    if (at(A.title)) { endTitle.hidden = false; void endTitle.offsetWidth; endTitle.classList.add('on'); }
+    if (at(A.zip)) g.think(E.zip);
+    if (c >= A.end) finishEnding(false);
+  };
+  // the shots: A behind Zip and the lantern, rising, the window high in the frame (the light crosses the frame to it);
+  // B close on the window in the tower, a slow push in; then A again, risen, under the title
+  const endDirTmp = new T.Vector3(), endLookA = new T.Vector3(), endLookB = new T.Vector3();
   const endShot = () => {
     if (ending < 0) return null;
-    const k = T.MathUtils.smootherstep(Math.min(ending / 9, 1), 0, 1), dir = SPIRE_MID.clone().sub(endFrom).setY(0).normalize();
-    endV.pos.copy(endFrom).addScaledVector(dir, -(3.4 + 4.2 * k)).setY(endFrom.y + 1.7 + 2.6 * k);
-    endV.look.copy(endFrom).addScaledVector(dir, 12).setY(endFrom.y + 2.6).lerp(SPIRE_MID, .03 + .05 * k).y += 9 * k;
-    return endV;
+    const A = E.at, c = ending;
+    if (c >= A.cut && c < A.back) {
+      const k = (c - A.cut) / (A.back - A.cut), toward = endDirTmp.copy(endFrom).sub(WINDOW_AT).setY(0).normalize();
+      endV.pos.copy(WINDOW_AT).addScaledVector(toward, 64 - 16 * k).setY(WINDOW_AT.y - 7 + 2 * k); endV.look.copy(WINDOW_AT).setY(WINDOW_AT.y + 2);
+      endV.rate = 3; return endV;
+    }
+    const k = c >= A.back ? 1 : T.MathUtils.smootherstep(Math.min(c / A.cut, 1), 0, 1);
+    endV.pos.copy(endFrom).addScaledVector(endDir, -(3.0 + .7 * k)).addScaledVector(endSide, -(.45 + .2 * k)).setY(endFrom.y + 1.3 + 1.3 * k);   // (not further back: the crowd stands behind)
+    // look between the ground ahead of Zip and the window, leaning to the window as the camera rises
+    endLookA.copy(endFrom).addScaledVector(endDir, 4).setY(endFrom.y + .8).sub(endV.pos).normalize();
+    endLookB.copy(WINDOW_AT).sub(endV.pos).normalize();
+    endV.look.copy(endLookA.lerp(endLookB, .26 + .14 * k).normalize()).multiplyScalar(30).add(endV.pos);
+    endV.rate = c >= A.back ? 6 : 1.6; return endV;
   };
   // at the tower, a shot that keeps the tower and its bells in the top half of a phone, above the console
   const chimeShotV = { pos: new T.Vector3(), look: new T.Vector3() };
@@ -741,6 +833,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const board3 = () => { action(null); stop3.dialogue('hop3', { board3: () => readyChime(flyChime) }); };
   const talkChime = () => { action(null); enter3('chime-puzzle'); chimeSt.state.phase === 'guided' ? stop3.dialogue('bard', { openChime: () => chime.open() }) : chime.open(); };
   const tickChime = (dt: number) => {
+    tickMarks(dt); tickEnding(dt);   // (Mira's lanterns on every isle, and the demo's end: ticked from here, which runs every frame)
     // the crowd watches the tower; anyone Zip comes close to looks at him (Oriel always, while they talk)
     const z = o.zip();
     for (const e of people) { const near = Math.hypot(z.x - e.p.root.position.x, z.z - e.p.root.position.z) < (e === oriel ? 7 : 3.5); e.p.lookAt(near ? tmp.copy(z).setY(z.y + 1.3) : e === oriel ? null : tmp.copy(CHIME_AT).setY(CHIME_AT.y + 4)); if (e === oriel) e.p.setBase(g.cardOpen && near ? 'Talk' : 'Idle'); e.p.update(dt, 0, false); }
@@ -1255,7 +1348,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       const loomRules = ['lift', 'lift', 'lift', 'predict.pieces', 'verb.free', 'who.tavi', 'from.loom', 'weave'];
       if (b === 'to-chime') { if (mira) mira.visible = false; beat = 'loom'; world.show('next', true); world.show('route', true); skyShown = true; readyLoom(() => { landOnLoom(); loomSt.restore(loomRules); taviFree = .99; taviP?.face?.rest('happy'); enter3('to-chime'); }); return; }
       if (b === 'chime' || b === 'chime-done') { if (mira) mira.visible = false; beat = 'chime'; world.show('next', true); world.show('route', true); skyShown = true; loomSt.restore(loomRules);
-        readyChime(() => { landOnChime(); if (b === 'chime-done') { chimeSt.restore(['cast', 'cast', 'predict.same', 'dial.cold', 'cast.lock', 'dial.warm', 'cast.bard']); tower.doorTo = 1; enter3('chime-done'); } }); return; }
+        readyChime(() => { landOnChime(); if (b === 'chime-done') { chimeSt.restore(['cast', 'cast', 'predict.same', 'dial.cold', 'cast.lock', 'dial.warm', 'cast.bard']); tower.doorTo = 1; enter3('chime-done'); later(1.5, callEnding); } }); return; }
       if (b === 'isle') { if (mira) mira.visible = false; skiff.showLantern(); setTimeout(fly, 50); return; }
       startOpening();
     },

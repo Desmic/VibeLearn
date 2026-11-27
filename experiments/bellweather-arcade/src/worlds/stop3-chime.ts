@@ -147,7 +147,7 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     { id: 'to-chime', goal: { text: 'Board the skiff to Chime Isle', at: 'chimeMoor' }, thoughts: [{ id: 'chime-next', delay: .8 }] },
     { id: 'chime', goal: { text: 'Find out why the bells are silent', at: 'chime-tower' }, place: 'Chime Isle', checkpoint: 'chime', thoughts: [{ id: 'chime-arrive', delay: 1 }] },
     { id: 'chime-puzzle', goal: null },
-    { id: 'chime-done', goal: { text: 'That\'s Stop 3 for now. More isles soon!' }, checkpoint: 'chime-done' },
+    { id: 'chime-done', goal: null, checkpoint: 'chime-done' },   // (the demo's end follows: Mira's last lantern calls, story.ts `callEnding`)
   ],
   dialogues: {
     hop3: { start: { text: 'Mira\'s marks lead on, toward the sound of bells that aren\'t ringing.', choices: [{ label: 'Onward', kind: 'primary', on: 'board3' }] } },
@@ -156,7 +156,7 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
       how: { speaker: 'Oriel', text: 'The tower answers anyone who asks. It\'s never said the same thing twice.', choices: [{ label: 'Let me ask', kind: 'primary', on: 'openChime' }] },
     },
     thanks: {
-      start: { speaker: 'Oriel', text: 'A new verse! Mira sang here too. She left you this.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
+      start: { speaker: 'Oriel', text: 'A new verse! Her lantern sang as it fell. This fell with it.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
       gift: { speaker: 'Oriel', text: 'A warmth dial. Turn it cold to be sure, warm to surprise.', choices: [{ label: 'Thanks, Oriel', kind: 'primary', on: 'endStop3' }] },
     },
   },

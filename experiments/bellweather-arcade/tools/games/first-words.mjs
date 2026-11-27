@@ -110,8 +110,13 @@ export const helpers = h => {
       await follow(/Board/); await answer([/Onward/]); await until(async () => /Chime Isle/.test(await page.locator('#place').textContent()), 120); await note();
       await playStation('chime-warmth');
       await until(() => visible('.star-row'), 20); await note(); await h.stars();
-      await answer([/What is it/, /Thanks/]); await until(async () => /Stop 3 for now/.test(await goal() ?? ''), 10); await note();
-      check('reached the end of Stop 3', /Stop 3 for now/.test(await goal() ?? ''), await goal(), 'fail', 'flow');
+      await answer([/What is it/, /Thanks/]); await until(async () => /lantern is glowing/.test(await goal() ?? ''), 30); await note();
+      check('reached the end of Stop 3: Mira\'s last lantern calls', /lantern is glowing/.test(await goal() ?? ''), await goal(), 'fail', 'flow');
+      // the demo's end (task F): walk to the lantern; the beat plays and gives control back by itself
+      const b = await beacon(); if (b) await h.walkTo(b, { near: .6, maxSecs: 30, until: () => page.evaluate(() => (window.__vlEnding?.t ?? -1) >= 0) });
+      check('the demo\'s ending starts at the lantern', await page.evaluate(() => (window.__vlEnding?.t ?? -1) >= 0), JSON.stringify(await page.evaluate(() => window.__vlEnding?.t)), 'fail', 'flow');
+      await until(async () => (await page.evaluate(() => window.__vlEnding?.t ?? -1)) < 0 && !(await page.evaluate(() => window.__vlStory.frozen)), 40); await note();
+      check('the ending gives control back', !(await page.evaluate(() => window.__vlStory.frozen)) && /To be continued/.test(await goal() ?? ''), await goal(), 'fail', 'flow');
       await shot('end');
     },
   };

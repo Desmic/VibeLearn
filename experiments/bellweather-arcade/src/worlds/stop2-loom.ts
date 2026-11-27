@@ -178,7 +178,7 @@ export const STOP2_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
       how: { speaker: 'Tavi', text: 'The loom reads pieces, not words. Six slots on the rail, that\'s all.', choices: [{ label: 'Show me', kind: 'primary', on: 'openLoom' }] },
     },
     thanks: {
-      start: { speaker: 'Tavi', text: 'Free! Mira passed through here. She left you this.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
+      start: { speaker: 'Tavi', text: 'Free! Your friend\'s lantern fell past my loom. This was tied to it.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
       gift: { speaker: 'Tavi', text: 'A splitter spool. Now you can break words into pieces too.', choices: [{ label: 'Thanks, Tavi', kind: 'primary', on: 'endStop' }] },
     },
   },

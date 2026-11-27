@@ -42,7 +42,7 @@
 .story-skip{position:absolute;right:16px;bottom:24px;z-index:6}
 .story-skip[hidden]{display:none}
 @media(max-width:600px){.goal-line{top:62px;font-size:13px}.context-act{right:12px;bottom:70px}.story-card{bottom:12px}.satchel-bar{top:108px}}
-.cutscene #controls,.cutscene .goal-line,.cutscene .place{visibility:hidden}
+.cutscene #controls,.cutscene .goal-line,.cutscene .place,.cutscene .brand{visibility:hidden}
 .cutscene .story-skip{bottom:auto;top:64px;right:12px}
 .toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);padding:10px 22px;border-radius:24px;background:#ffd36bf2;color:#1c3b5c;font:700 20px Trebuchet MS,Arial,sans-serif;box-shadow:0 6px 24px #08213b66;pointer-events:none;z-index:6;animation:vl-toast .35s cubic-bezier(.3,1.6,.5,1)}
 .toast[hidden]{display:none}
@@ -385,16 +385,13 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .chime-notch.warm.on{background:#7a5a1e;border-color:#ffd36b;box-shadow:0 0 12px #ffd36b88}
 .chime-notch.hot.on{background:#8a2a3e;border-color:#ff6a9a;box-shadow:0 0 12px #ff6a9a88}
 @media (prefers-reduced-motion:reduce){.chime-bar i{transition:none}}
-/* the demo's end card (story.ts startEnding): over the dusk shot, centred, not a dialogue */
-.demo-end{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px max(6vh,24px);z-index:9;background:linear-gradient(180deg,transparent 30%,#0f0d2c99 100%);animation:vl-fade-in 1.2s ease-out}
-.demo-end[hidden]{display:none}
-.demo-end-card{width:min(92vw,420px);padding:22px 20px 18px;border-radius:20px;background:#17183ce6;border:1px solid #ffd99a66;color:#fff4e2;text-align:center;box-shadow:0 18px 50px #05051a99;backdrop-filter:blur(6px)}
-.demo-end-card h2{margin:0 0 10px;font-size:22px;letter-spacing:.04em;color:#ffd99a}
-.demo-end-card p{margin:0 0 8px;font-size:15px;line-height:1.45}
-.demo-end-card .demo-end-sparks{margin:12px 0 16px;font-size:13px;opacity:.8}
-.demo-end-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.demo-end-row button{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #ffd99a88;background:transparent;color:#fff4e2;font:inherit;font-size:15px;cursor:pointer}
-.demo-end-row button.primary{background:#ffb877;border-color:#ffb877;color:#2a1b3c;font-weight:600}
+/* the demo's end (story.ts startEnding): the title over the dusk shot, centred; it never takes a tap */
+.end-title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:15vh 16px 0;text-align:center;z-index:9;pointer-events:none;opacity:0;transition:opacity 1.6s ease;background:radial-gradient(ellipse at 50% 20%,#0f0d2c55 0%,transparent 55%)}
+.end-title.on{opacity:1}
+.end-title[hidden]{display:none}
+.end-title h2{margin:0;font:600 clamp(24px,min(6.4vh,8.4vw),46px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:.12em;white-space:nowrap;color:#fff4e2;text-shadow:0 0 18px #ffd99a99,0 2px 14px #0f0d2c}
+.end-skip{position:absolute;right:12px;top:64px;z-index:10;width:auto;padding:0 16px}
+.end-skip[hidden]{display:none}
 @keyframes vl-fade-in{from{opacity:0}to{opacity:1}}
 /* the dream veil (main.ts tickDream): light pooling from the top and soft bright edges; screen blend only lightens */
 .dream-veil{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.55;
@@ -501,7 +498,7 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .chime-dial .chime-notch{transition:background .35s,border-color .35s,box-shadow .35s}
 
 /* task G (kit/look.ts quietPlace): the place name off the character's feet, under the brand, faded once read */
-.quiet-place .place{left:25px;top:62px;bottom:auto;transform:none;font-size:12px;padding:5px 11px;opacity:0;transition:opacity .9s;pointer-events:none}
+.quiet-place .place{left:25px;top:68px;bottom:auto;transform:none;font-size:12px;padding:5px 11px;opacity:0;transition:opacity .9s;pointer-events:none}
 .quiet-place .place.fresh{opacity:1;transition:opacity .25s}
-@media(max-width:600px){.quiet-place .place{left:14px;top:46px;bottom:auto}}
-@media(max-height:500px){.quiet-place .place{left:14px;top:46px;bottom:auto}}
+@media(max-width:600px){.quiet-place .place{left:50%;top:132px;bottom:auto;transform:translateX(-50%)}}
+@media(max-height:500px){.quiet-place .place{left:25px;top:68px;bottom:auto}}@media(max-height:500px) and (max-width:600px){.quiet-place .place{left:14px;top:54px}}

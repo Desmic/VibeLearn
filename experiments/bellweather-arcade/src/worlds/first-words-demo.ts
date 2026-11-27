@@ -1,17 +1,24 @@
-// The demo's ending (after Stop 3): a last look at the Warden's engine at dusk, a thought, and a
-// card. Words only; the shot and timing live in story.ts.
+// The demo's ending (after Stop 3, task F of Vision 2.0): a beat, not a card. Mira's last lantern (worlds/first-words-marks.ts,
+// on Chime Isle by the landing) glows again; Zip goes to it, and its light lets go and streams off over the dusk to the
+// Warden's tower on the horizon. Mira's voice comes back faint along it; in a lit window high in the tower the Warden's
+// shape turns round. Then the title "To be continued" over the dusk, and one quiet line from Zip. Skippable; control
+// comes back by itself. Words and timing here; the shots and the staging live in story.ts (`startEnding`).
 export const DEMO_END = {
-  /** seconds after Stop 3's last thought before the camera rises */
-  delay: 8,
-  thought: { text: ['That light. That\'s where she is.', 'Hold on, Mira. Four more isles.'] },
-  card: {
-    title: 'End of the demo',
-    lines: ['Mira is still out there, somewhere inside the Warden\'s engine.', 'The chase goes on in the full game.'],
-    // run 30: "the spark hunt went nowhere at the end with no hint": say where the rest are
-    sparks: (found: number, total: number, left: [string, number][]) => `Stray sparks of Zip's voice found: ${found} of ${total}` +
-      (left.length ? `. Still out there: ${left.map(([p, n]) => `${n} ${p}`).join(', ')}.` : '. Every one. Zip thanks you.'),
-    /** where a stray spark is, by its id */
-    place: (id: string) => id.startsWith('blossom') ? 'on Blossom Isle' : id.startsWith('loom') ? 'on Loom Isle' : id.startsWith('chime') ? 'on Chime Isle' : 'in the garden',
-    stay: 'Keep exploring', title_: 'Back to the title',
-  },
+  /** seconds after Stop 3's last thought before the last lantern calls */
+  delay: 4,
+  /** the goal while it calls (its beacon is on the lantern) */
+  goal: 'Mira\'s lantern is glowing',
+  /** her voice along the light, faint (a bark from the tower's window) */
+  mira: 'Zip… keep talking. They can\'t stand it.',
+  /** the title over the dusk, and Zip's one quiet line under it (a thought) */
+  title: 'To be continued',
+  zip: 'Keep talking? Easy. That\'s my whole personality.',
+  /** the goal once control is back: how many stray sparks of Zip's voice were found (run 30: "the spark hunt went
+   *  nowhere at the end with no hint") */
+  after: (found: number, total: number) => found >= total ? 'To be continued. Every spark of Zip\'s voice found!' : `To be continued. Sparks of Zip's voice found: ${found} of ${total}`,
+  /** the Warden's window: how far up his tower (of its height), its size (m), and the light streaming to it */
+  window: { up: .62, size: 24, light: '#9ff7e4' },
+  /** when each part plays (seconds from the start of the beat) */
+  at: { release: 1.4, fly: 5, cut: 6.9, mira: 7.5, turn: 11.6, back: 13.6, title: 14.1, zip: 15.2, end: 20 },
+  skip: 'Skip ›',
 };

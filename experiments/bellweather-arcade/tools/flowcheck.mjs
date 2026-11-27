@@ -15,6 +15,25 @@ import { harness } from './harness.mjs';
 const h = await harness({ title: 'Flow check', outDefault: 'flowcheck', tool: 'flowcheck', lane: 'flow' });
 const { page, check, press, open, shot, card, act, pose, save, goal, beat, learning, waitFor, segment } = h;
 const zip = h.player;
+// Mira's lanterns (task F, worlds/first-words-marks.ts): one on each isle, on the way from the landing to the stop's
+// machine. Zip is posed short of it on the side he came from and walks the last metre; her line must play out of it
+// (her bubble, its text) and Zip answer in a thought.
+const markCheck = async (id, re, reply) => {
+  const sim = s => page.evaluate(s => window.__arcade.simulate(s), s);
+  const m = await page.evaluate(id => window.__vlMarks?.list.find(x => x.id === id) ?? null, id);
+  check(`Mira's lantern lies on the ${id} isle, lit, not yet heard`, !!m && m.shown && !m.heard, JSON.stringify(m));
+  if (!m) return;
+  const z = await zip(), dx = m.at[0] - z[0], dz = m.at[2] - z[2], L = Math.hypot(dx, dz) || 1, yaw = Math.atan2(-dx, -dz);
+  await pose(m.at[0] - dx / L * 2.6, m.at[2] - dz / L * 2.6, yaw); await sim(.5);
+  check(`…and is not heard from 2.6 m`, !(await page.evaluate(id => window.__vlMarks.list.find(x => x.id === id).heard, id)), '');
+  await page.evaluate(([x, z, y]) => window.__arcade.pose(x, z, y, .2, 6, y), [m.at[0] - dx / L * 1.3, m.at[2] - dz / L * 1.3, yaw]);
+  const said = async () => (await page.locator('.speech.bark:not([hidden])').allInnerTexts()).join(' | ');
+  const heard = await waitFor(async () => { await sim(.25); return re.test(await said()); }, 15000, 200);
+  check(`reaching Mira's lantern on the ${id} isle plays her line from it`, heard && /mira/i.test(await said()), await said());
+  await shot('mark-' + id);
+  const answered = await waitFor(async () => { await sim(.5); return (await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => reply.test(x ?? '')); }, 30000, 300);
+  check(`…and Zip answers it in a thought`, answered, JSON.stringify(await page.evaluate(() => window.__vlGuide.thoughtState.shown.slice(-2))));
+};
 
 // what the way thread spells, from the goal line (worlds/first-words-way.ts; run 44: "those letters keep following me
 // around on the ground… I never figured out"). No browser.
@@ -310,6 +329,7 @@ await segment('isle', async () => {
   await card('OK');
   check('island art dressed (kit loaded)', await waitFor(() => page.evaluate(() => !!window.__vlDebug.scene.getObjectByName('island-dressing:blossom-isle')), 60000));
   await shot('arrive');
+  await markCheck('blossom', /hatch/, /Show-off/);
   // a tap on the satchel from across the landing walks Zip up to it and takes it (run 29: a tap on it did
   // nothing; 20 steps went on finding that you walk right up first)
   { const B = [2.3, 53.4], Z = [B[0] - 5, B[1] + 3], y = Math.atan2(-(B[0] - Z[0]), -(B[1] - Z[1]));
@@ -421,6 +441,7 @@ await segment('loom', async () => {
   check('saved at checkpoint "loom"', (await save()) === 'loom', await save());
   const p = await zip(); check('stands on the raised island (ground lifted)', p[1] > 4.9 && p[1] < 5.5, p[1]);
   check('goal: find out why the loom is jammed', /loom is jammed/.test(await goal() ?? ''), await goal());
+  await markCheck('loom', /talk/, /best friend/);
   await pose(-34, 97.6); await act('Word Loom');
   await card('help'); await card('Show me');
   check('loom console opens', await page.locator('.loom-console').isVisible());
@@ -493,6 +514,7 @@ await segment('chime', async () => {
   const p = await zip(); check('stands on the raised island (ground lifted)', p[1] > 8.9 && p[1] < 9.5, p[1]);
   check('goal: find out why the bells are silent', /bells are silent/.test(await goal() ?? ''), await goal());
   await shot('chime-arrive');
+  await markCheck('chime', /tower/, /personal/);
   const tw = await page.evaluate(() => window.__vlGuide.beaconAt?.toArray());
   await pose(tw[0], tw[2] + 3.2); await act('chime tower');
   await card('help'); await card('Let me ask');
@@ -535,15 +557,47 @@ await segment('chime', async () => {
   check('chime decisions logged, first tries kept apart', ev.length === 5 && ev[0].decision === 'predict-cold' && !ev[0].correct && ev[0].first && ev[1].decision === 'warmth-for-exact' && ev[1].first && !ev[1].correct && !ev[2].first && ev[2].correct && ev[3].decision === 'warmth-for-fresh' && ev[3].first && !ev[3].correct && !ev[4].first && ev[4].correct, JSON.stringify(ev.map(e => [e.decision, e.choice, e.correct, e.first])));
   await h.stars();
   await card('What is it'); await card('Thanks');
-  check('end of Stop 3 reached', await waitFor(async () => { await page.evaluate(() => window.__arcade.simulate(.5)); return /Stop 3 for now/.test(await goal() ?? ''); }, 20000, 300), await goal());
   // the day has gone to dusk here: stars out, lamps lit, the Warden's engine at its brightest
   const mood = await page.evaluate(() => { const m = window.__vlMood?.state; return m ? { stars: m.stars, lamps: m.lamps, glow: m.farGlow } : null; });
   check('Chime Isle is at dusk (stars, lamps lit, the engine bright)', !!mood && mood.stars > .6 && mood.lamps > .6 && mood.glow > 2, JSON.stringify(mood));
-  // the demo's end: the camera rises toward the engine and a card closes the demo
-  check('the demo ends with a card after Stop 3', await waitFor(async () => { await page.evaluate(() => window.__arcade.simulate(1)); return page.locator('.demo-end:not([hidden])').isVisible(); }, 40000, 400), '');
-  await shot('demo-end');
-  await press(page.locator('.demo-end button', { hasText: 'Keep exploring' }));
-  check('"Keep exploring" closes the card and gives control back', !(await page.locator('.demo-end:not([hidden])').count()) && !(await page.evaluate(() => window.__vlStory.frozen)), '');
+  // the demo's end (task F): a beat, not a card. Mira's last lantern glows again and the goal leads Zip to it
+  const sim = s => page.evaluate(s => window.__arcade.simulate(s), s), E = () => page.evaluate(() => { const e = window.__vlEnding; return { t: e.t, calling: e.calling, flight: e.flight, turn: e.turn, window: e.window, title: e.title, skip: e.skip, frozen: window.__vlStory.frozen }; });
+  check('end of Stop 3: the last lantern calls, and the goal leads to it', await waitFor(async () => { await sim(.5); return /lantern is glowing/.test(await goal() ?? '') && (await E()).calling; }, 30000, 300), await goal());
+  check('no "Stop 3 for now" card line any more', !/Stop 3 for now|More isles/.test((await goal() ?? '') + await page.locator('body').innerText()), await goal());
+  const lant = await page.evaluate(() => window.__vlEnding.lantern), bea = await page.evaluate(() => window.__vlGuide.beaconAt?.toArray());
+  check('the goal marker is on the lantern', !!bea && Math.hypot(bea[0] - lant[0], bea[2] - lant[2]) < .5, JSON.stringify([bea, lant]));
+  await pose(lant[0] + 2.4, lant[2] + 1.2);
+  check('the ending waits until Zip reaches the lantern', (await E()).t < 0, JSON.stringify(await E()));
+  await page.evaluate(([x, z]) => window.__arcade.pose(x, z, 0, .2, 6, 0), [lant[0] + 1.2, lant[2] + .6]);
+  check('reaching it starts the ending (a skip is offered)', await waitFor(async () => { await sim(.25); const e = await E(); return e.t >= 0 && e.skip && e.frozen; }, 10000, 200), JSON.stringify(await E()));
+  // step it in game time; the parts in order, and frames of each
+  const A = await page.evaluate(() => window.__vlEnding.at), seen = { flight: false, mira: false, turned: false, title: false, zip: false };
+  const said = async () => (await page.locator('.speech.bark:not([hidden])').allInnerTexts()).join(' | ');
+  let endT = 0, shots = [[A.release + 2.2, 'end-light'], [A.mira + 1, 'end-window'], [A.turn + 1.4, 'end-turn'], [A.zip + .8, 'end-title']];
+  for (let i = 0; i < 160; i++) {
+    const e = await E(); if (e.t < 0) break; endT = e.t;
+    if (e.flight > .1 && e.flight < 1) seen.flight = true;
+    if (/keep talking/i.test(await said())) seen.mira = true;
+    if (e.turn > .99) seen.turned = true;
+    if (e.title) seen.title = true;
+    if ((await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => /personality/.test(x ?? ''))) seen.zip = true;
+    if (shots.length && e.t >= shots[0][0]) { await shot(shots[0][1]); shots.shift(); }
+    await sim(.25);
+  }
+  check('the last lantern\'s light streams off toward the Warden\'s tower', seen.flight, JSON.stringify(seen));
+  check('Mira\'s voice comes back faint along it ("keep talking")', seen.mira, JSON.stringify(seen));
+  check('the Warden\'s shape turns round in his window', seen.turned, JSON.stringify(seen));
+  check('then the title "To be continued" and Zip\'s one quiet line', seen.title && seen.zip, JSON.stringify(seen));
+  const after = await E();
+  check(`the ending gives control back by itself (after ${endT.toFixed(1)} s of game time)`, after.t < 0 && !after.frozen && endT > 10 && endT < 30, JSON.stringify(after));
+  { const a = await zip(); await h.stick([0, -1], 1.2); const b = await zip(); check('…and Zip walks again after it', Math.hypot(b[0] - a[0], b[2] - a[2]) > .8, JSON.stringify([a, b])); }
+  check('the goal after: "To be continued", with the sparks found', /To be continued/.test(await goal() ?? ''), await goal());
+  // a skip ends it at once and never holds input
+  await page.evaluate(() => window.__vlStory.bench.ending()); await sim(1);
+  check('the ending can be played again (bench) and offers a skip', (await E()).t >= 0 && await page.locator('.end-skip').isVisible(), JSON.stringify(await E()));
+  await press(page.locator('.end-skip')); await page.waitForTimeout(300);
+  check('a skip ends it at once: control back, no card to close', (await E()).t < 0 && !(await E()).frozen && !(await page.locator('.story-card:not([hidden])').count()), JSON.stringify(await E()));
+  await shot('end-skipped');
 });
 
 await segment('resume', async () => {

@@ -81,6 +81,12 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'Huh. My engine and I disagree.': 'surprised, curious',
   '“Bellweather” was its favourite. It had read it most.': 'working it out, thoughtful',
   'One word of mine changed its mind.': 'quietly proud',
+  // Mira's lanterns (worlds/first-words-marks.ts): a message spoken fast into a lantern inside the Warden's ship, before
+  // she drops it through the hatch; and her voice along the last lantern's light in the demo's ending
+  'Zip! I said “lantern” and dropped it through their hatch. Follow my lights!': 'whispered fast and excited into a paper lantern, hiding from guards, proud of the trick',
+  'Lantern two! They hate it when I talk. So I talk constantly.': 'whispered, cheeky and delighted, a captive enjoying being a nuisance',
+  'Last hatch before the tower, Zip. It hums with stolen voices.': 'whispered, quieter, a little afraid but steady, wonder and warning together',
+  'Zip… keep talking. They can\'t stand it.': 'very faint, far away, tired but smiling, a secret passed along a beam of light',
 };
 
 /** how clear Zip's voice is (0 broken … 1 clean): right after the attack it is static only; each engine piece clears it */

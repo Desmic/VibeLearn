@@ -35,6 +35,11 @@ for (const s of [FIRST_WORDS_L1, STOP2_STORY, STOP3_STORY]) {
 for (const l of [...(PROLOGUE?.narration ?? []), ...(PROLOGUE?.rewindLine ? [PROLOGUE.rewindLine] : [])]) add(l.speaker, l.text, 'prologue');
 // the lab's operators over the title's glitch as a run starts (worlds/first-words-lab.ts)
 for (const [who, text] of LAB_START) add(who, text, 'title:start');
+// Mira's lanterns on the isles (worlds/first-words-marks.ts) and her faint voice in the demo's ending (first-words-demo.ts)
+const { MIRA_MARKS } = await load('worlds/first-words-marks.js');
+for (const m of MIRA_MARKS.marks) add('Mira', m.line, `marks:${m.id}`);
+const { DEMO_END } = await load('worlds/first-words-demo.js');
+if (DEMO_END.mira) add('Mira', DEMO_END.mira, 'ending');
 for (const [k, ls] of Object.entries(TOWN_LINES)) for (const l of ls) add(TOWN_VOICES[k] ?? 'folk0', l, `town:${k}`);
 // after the attack, any townsperson may say any of these: one clip per townsfolk voice
 const townVoices = [...new Set(Object.entries(TOWN_VOICES).filter(([k]) => k !== 'mira').map(([, v]) => v))];
