@@ -400,6 +400,23 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   const sum = g => g.weights([]).reduce((n, v) => n + v.x, 0);
   t('glow: from quarter resolution it draws the showcase\'s rings 2-5 at their own sizes (the first ring left out)', lite.skip === 1 && lite.kept === 4 && lite.renderTargetBright.width === 400 && lite.renderTargetsVertical.map(r => r.width).join() === '1,400,200,100,50' && full.renderTargetsVertical.map(r => r.width).join() === '800,400,200,100,50', lite.renderTargetsVertical.map(r => r.width).join());
   t('glow: the left-out ring\'s weight goes to the tightest kept one (the glow is as strong)', Math.abs(sum(lite) - sum(full)) < 1e-9 && lite.weights([])[1].x === full.weights([])[2].x, `${sum(lite)} vs ${sum(full)}`); }
+
+// kit/camera-class.ts (task K3): the follow camera looks over low things, ducks under overhead ones, comes in for walls
+{ const { runClass, boxClass, thinsOut, duckHeight, easeDuck, LOW, OVER, SOLID } = await kit('camera-class.js');
+  t('camera class: a knee-high rim is looked over', runClass(0, .8, false) === LOW && runClass(0, .8, true) === LOW);
+  t('camera class: a sign as tall as a man is looked over when it is low as a whole', runClass(.9, 1.9, true) === LOW);
+  t('camera class: ...but not when it is part of something taller (it cannot thin out)', runClass(0, 1.9, false) === SOLID);
+  t('camera class: a beam with headroom under it is overhead', runClass(2.4, 2.8, false) === OVER);
+  t('camera class: a wall from the ground up is solid', runClass(0, 6, false) === SOLID);
+  t('camera class: proxies by their box (low, overhead, solid)', boxClass(0, 1.5) === LOW && boxClass(2.5, 3.8) === OVER && boxClass(0, 3) === SOLID);
+  t('camera class: a post or trunk that thins out holds no camera (its overhead limbs are still ducked under)', runClass(0, 4, false, undefined, true) === 0 && runClass(2.5, 3.5, false, undefined, true) === OVER);
+  t('camera class: a slender stand-in box holds no camera; a wide one does', boxClass(0, 3, undefined, .55) === 0 && boxClass(0, 3, undefined, 2) === SOLID);
+  t('camera class: low things above the knee thin out, knee-high ones need not', thinsOut(1.9) && !thinsOut(.9) && !thinsOut(3));
+  const h = duckHeight(1.5, 2.5, .8, 2.4);
+  t('camera class: under a beam the lens drops so the line passes under it', h < 2.5 && Math.abs(1.5 + (h - 1.5) * .8 - (2.4 - .3)) < 1e-9, String(h));
+  t('camera class: a line already under the beam needs no duck', duckHeight(1.5, 2.5, .2, 2.4) === Infinity);
+  t('camera class: the lens never drops under the line\'s start', duckHeight(1.5, 2.5, .9, 1.6) >= 1.5);
+  t('camera class: a duck comes at once and goes slowly', easeDuck(0, .5, 1 / 60) === .5 && easeDuck(.5, 0, 1 / 60) > .45); }
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);

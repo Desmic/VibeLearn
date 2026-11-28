@@ -51,6 +51,8 @@ interface Opts {
   /** the default lane and its drones: [x, y, z, phase] */
   lane: T.Vector3[]; drones?: [number, number, number, number][];
   input: () => { x: number; y: number };
+  /** the lens's vertical field of view (degrees) and aspect, to keep the rider inside a narrow (portrait) frame */
+  view?: () => { fov: number; aspect: number };
   ride: (p: T.Vector3 | null, yaw: number) => void;
   /** a ring flown through (n so far) or missed: the story's commentary */
   onRing?: (n: number) => void; onMiss?: (n: number) => void;
@@ -176,6 +178,8 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   const FORK_PACE = 2.7;
   // a dim gate's crosswind carries the craft this far out to its side isle, and back by the next fork
   const DETOUR = 9;
+  // the most the rider may sit off the view's middle, sideways (radians)
+  const FRAME_A = .2;   // (.15 kept odd gates out of a portrait view half the time)
   type GateMesh = { g: GateSpot; m: T.Mesh; halo: T.Mesh; label: T.Mesh; at: T.Vector3; mat: T.MeshBasicMaterial; hmat: T.MeshBasicMaterial; fade: number; burst: number };
   type Fork = { k: number; u: number; at: T.Vector3; across: T.Vector3; dir: T.Vector3; gates: GateMesh[]; born: number; open: boolean; heats?: { label: string; heat: number }[] };
   type Detour = { u0: number; u1: number; d: number; isle: T.Group };
@@ -202,6 +206,25 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   // (its own tangent and right: the tick's are still in use when a fork is passed)
   const ltg = new T.Vector3(), lright = new T.Vector3();
   const lanePoint = (uu: number, out: T.Vector3) => { lane!.getPointAt(T.MathUtils.clamp(uu, 0, 1), out); lane!.getTangentAt(T.MathUtils.clamp(uu, 0, 1), ltg); lright.set(-ltg.z, 0, ltg.x).normalize(); return out.addScaledVector(lright, bias(uu)); };
+  // A gate's label: the word over its chance, on a dark pill edged in the gate's colour, unlit by the scene and untouched by
+  // tone mapping (task B2 follow-up: on High a holo glyph washed out against the bright cloud sea at 1280x720)
+  const tagCache = new Map<string, { tex: T.CanvasTexture; aspect: number }>();
+  const gateTag = (word: string, pct: string, ink: string, height: number) => {
+    const key = `${word}|${pct}|${ink}`; let t0 = tagCache.get(key);
+    if (!t0) {
+      const c = document.createElement('canvas'), x = c.getContext('2d')!, big = '700 76px Trebuchet MS, Arial, sans-serif', small = '700 50px Trebuchet MS, Arial, sans-serif';
+      x.font = big; const ww = x.measureText(word).width; x.font = small; const pw = pct ? x.measureText(pct).width : 0;
+      c.width = Math.min(1024, Math.ceil(Math.max(ww, pw) + 80)); c.height = pct ? 156 : 108;
+      const r = 30, W = c.width - 8, H = c.height - 8; x.beginPath(); x.moveTo(4 + r, 4); x.arcTo(4 + W, 4, 4 + W, 4 + H, r); x.arcTo(4 + W, 4 + H, 4, 4 + H, r); x.arcTo(4, 4 + H, 4, 4, r); x.arcTo(4, 4, 4 + W, 4, r); x.closePath();
+      x.fillStyle = 'rgba(10,14,34,.88)'; x.fill(); x.lineWidth = 6; x.strokeStyle = ink; x.stroke();
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+      const line = (t: string, font: string, y: number) => { x.font = font; x.lineWidth = 10; x.strokeStyle = '#0a0e22'; x.strokeText(t, c.width / 2, y); x.fillStyle = ink; x.fillText(t, c.width / 2, y); };
+      line(word, big, pct ? 58 : c.height / 2 + 3); if (pct) line(pct, small, 118);
+      const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; t0 = { tex, aspect: c.width / c.height }; tagCache.set(key, t0);
+    }
+    const h = height * (pct ? 1 : .7), m = new T.Mesh(new T.PlaneGeometry(h * t0.aspect, h), new T.MeshBasicMaterial({ map: t0.tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+    m.renderOrder = 9; return m;
+  };
   const buildFork = (k: number, guesses: FanGuess[], heats?: { label: string; heat: number }[]) => {
     if (!fan) return;
     const uu = fan.slots[k], at = lanePoint(uu, new T.Vector3()), across = lright.clone(), dir = ltg.clone().setY(0).normalize();
@@ -215,12 +238,15 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       const hmat = haloMat.clone(); hmat.opacity = .06 + .3 * glow; hmat.color.copy(mat.color);
       const halo = new T.Mesh(new T.TorusGeometry(g.r, .35 + .3 * glow, 6, 44), hmat); m.add(halo);
       // the word and its chance over the gate (deep gold on dark glass when likely, cool blue when not)
-      const label = glyph(heats ? g.label : `${g.label} ${Math.max(1, Math.round(g.p * 100))}%`, { height: 1.6 + .6 * glow, color: glow > .35 ? '#ffc24d' : '#d2e2ff', intensity: 1.3 + 1.6 * glow, backing: true });
+      // its word and chance on a dark pill, gold for a likely gate, violet for an odd one (a warmth gate: its own colour)
+      const ink = hh === undefined ? (g.glow > .35 ? '#ffc94d' : '#c9b6ff') : hh < 1 ? '#9fd8ff' : hh > 1 ? '#ff9a70' : '#ffc94d';
+      const label = gateTag(g.label, heats ? '' : `${Math.max(1, Math.round(g.p * 100))}%`, ink, 2.1 + .4 * glow);
       // (neighbours' labels stagger up and down: four side by side ran into each other)
-      label.position.copy(p).setY(p.y + g.r + 1.2 + (across0.indexOf(g) % 2) * 1.5 * (spots.length > 2 ? 1 : 0)); label.scale.setScalar(.001); label.renderOrder = 9; root.add(label);
+      label.position.copy(p).setY(p.y + g.r + 1.3 + (across0.indexOf(g) % 2) * 2.4 * (spots.length > 2 ? 1 : 0)); label.scale.setScalar(.001); label.renderOrder = 9; root.add(label);
       return { g: { ...g, glow }, m, halo, label, at: p, mat, hmat, fade: 1, burst: -1 };
     });
-    fan.forks.push({ k, u: uu, at, across, dir, gates, born: t, open: true, heats });
+    // (the first fork opens once the prompt's words are passed: together, the prompt sat over its labels)
+    fan.forks.push({ k, u: uu, at, across, dir, gates, born: k === 0 ? t + 1.3 : t, open: true, heats });
   };
   // after a word is said: write the words the engine is sure of, then the next fork (or the sentence has ended)
   // the sentence being said (or the one just finished, with its full stop), in display words
@@ -337,7 +363,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
         const slots = Array.from({ length: n }, (_, k) => n === 1 ? (uA + uB) / 2 : uA + (uB - uA) * k / (n - 1));
         fan = { spec, eng: fanEngine(spec), heat: opts.heat ?? 1, said: spec.prompt.map(w => w.toLowerCase()), slots, forks: [], next: 0, ended: false, steered: false, picks: [], detours: [], pace: T.MathUtils.clamp((n > 1 ? (uB - uA) / (n - 1) : uB - uA) * laneL / FORK_PACE, 8, 15) };
         // the words already said, written in the sky between the take-off and the first fork
-        fan.said.forEach((w, i) => { const p = lanePoint(uA * (.45 + i * .12), new T.Vector3()); p.y += WORD_LIFT + .8; sayWord(fan!.eng.show(w), p, .4 + i * .3, 1); });
+        fan.said.forEach((w, i) => { const p = lanePoint(uA * (.25 + i * .1), new T.Vector3()); p.y += WORD_LIFT + 3.2; /* (high, as the sure words: low, it filled the lens just after take-off) */ sayWord(fan!.eng.show(w), p, .4 + i * .3, 1); });
         const hg = opts.heatGates;
         if (hg?.length) buildFork(0, hg.map((h, i) => ({ word: h.label.toLowerCase(), label: h.label, p: 1 / hg.length, rank: i })), hg); else nextFork(uA * .5);
         result.total = slots.length;
@@ -352,7 +378,8 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
     },
     get shot() {
       if (!active) return null;
-      return { pos: camPos, look: camLook, roll: lean };
+      // (rate: the lens follows the shot quicker than a cutscene's 4/s; at 4 it trailed the craft out of the frame on the bends)
+      return { pos: camPos, look: camLook, roll: lean, rate: landT >= 0 ? 4 : 7 };
     },
     tick(dt: number) {
       t += dt; if (!active || !craft) return;
@@ -482,11 +509,20 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       g.setGoal(fan ? `“${sentence()}” · ${Math.round(lengthLeft())} m` : `${goalText} · ${Math.round(lengthLeft())} m`);
       // chase camera behind the craft, along the lane (so a slide across reads as a slide), a little
       // wider when fast; looking down the lane ahead, so the next ring and the bend are in view
-      const back = 6.2 + (speed - 9) * .12;
+      // (a narrow, portrait view sits further back, so the rider and the gates to either side both fit)
+      const vw = o.view?.(), halfH = vw ? Math.atan(Math.tan(vw.fov * Math.PI / 360) * vw.aspect) : .7;
+      const back = (6.2 + (speed - 9) * .12) * T.MathUtils.clamp(.62 / halfH, 1, 1.5);
       leadV.lerp(tmp.set(tg.x, 0, tg.z).normalize(), Math.min(1, dt * 2.5));
       const vl = Math.hypot(leadV.x, leadV.z) || 1, vx = leadV.x / vl, vz = leadV.z / vl;
       camPos.copy(pos).add(tmp.set(-vx * back, 0, -vz * back)).addScaledVector(right, -side * .25).setY(pos.y + 2.3);
       lane!.getPointAt(Math.min(1, u + 10 / laneL), camLook).addScaledVector(right, side * .6 + bias(Math.min(1, u + 10 / laneL)) + sideV * .18); camLook.y = Math.min(camLook.y, pos.y + 1) + .2;
+      // the rider stays well inside the frame: where the lane bends hard (the hops' wide S, just after take-off) the look ten
+      // metres down the lane swung the craft to the frame's edge, on a 16:9 screen off it (RTX at 1280x720). The look turns
+      // back toward the craft until it is within FRAME_A of the view's middle (about half a portrait phone's half-width)
+      { const lx = camLook.x - camPos.x, lz = camLook.z - camPos.z, aL = Math.atan2(lx, lz), aC = Math.atan2(pos.x - camPos.x, pos.z - camPos.z);
+        let d = aC - aL; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+        const lim = Math.min(FRAME_A, halfH * .5);   // (at most half the half-width)
+        if (Math.abs(d) > lim) { const a = aL + d - Math.sign(d) * lim, rh = Math.hypot(lx, lz); camLook.x = camPos.x + Math.sin(a) * rh; camLook.z = camPos.z + Math.cos(a) * rh; } }
       // the view leans into a slide, as a rider would (the shot's roll; main.ts turns the lens by it)
       lean += (T.MathUtils.clamp(-sideV * .022, -.16, .16) - lean) * Math.min(1, dt * 3);
       streaks.forEach(s => { s.m.visible = true; s.off.z -= speed * dt * .6; if (s.off.z < -2) s.off.z += 16; s.m.position.copy(pos).addScaledVector(fwd, s.off.z).add(tmp.set(-fwd.z * s.off.x, s.off.y, fwd.x * s.off.x)); s.m.lookAt(s.m.position.clone().add(fwd)); }); streakMat.uniforms.uOpacity.value = boost > 0 ? 1.1 : .4;

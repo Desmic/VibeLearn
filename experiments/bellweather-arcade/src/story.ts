@@ -138,7 +138,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   for (const spec of SKY_ROUTE) world.add(spec, 'route');
   let skyShown = false;
   // the wind rings remind Zip of a certain old superhero game; the Warden has played it too
-  const flight = buildFlight(scene, { guide: g, input: o.input, ride: o.ride,
+  const flight = buildFlight(scene, { guide: g, input: o.input, ride: o.ride, view: () => o.camera as T.PerspectiveCamera,
     onRing: n => { if (n === 1) story.thinkOnce('ring-1'); if (n === 3 && story.thinkOnce('ring-veteran')) later(4.5, () => story.thinkOnce('ring-reply')); },
     onMiss: () => story.thinkOnce('ring-miss'), onLand: () => spire.surge(), onSpotted: () => { story.thinkOnce('rude'); story.thinkOnce('warden-flight'); },
     // an odd word's detour: Zip's quip as the crosswind takes the skiff out past its side isle (each once)

@@ -19,7 +19,7 @@ import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const h = await harness({ title: 'Framing probe', outDefault: '/tmp/framing', tool: 'framing', lane: 'feel' });
 const { page } = h;
-const SHOTS = +arg('shots', '6'), STEP = .25, SPEED = 3.15;
+const SHOTS = +arg('shots', '6'), BAD = +arg('bad', '3'), STEP = .25, SPEED = 3.15, RAY = arg('ray', '') === '1';   // --ray 1: each sample carries the camera's own rays (a build's __vlDebug.camRay, for debugging)
 const nearWalk = (x, z) => page.evaluate(([x, z]) => { for (let r = 0; r < 4; r += .1) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz)) return [px, pz]; } return [x, z]; }, [x, z]);
 
 // the in-page measure (installed once per page)
@@ -50,9 +50,34 @@ const install = () => page.evaluate(() => {
   var top = 1.7; if (zip) { const b = new T.Box3().setFromObject(zip); top = b.max.y - zip.position.y; }
   const people = []; scene.traverse(o => { if (o.userData.fade?.dither || o.name === 'Townsperson' || o.name === 'Mira') if (!isZip(o)) people.push(o); });
   const corner = new T.Vector3(), P = new T.Vector3();
+  // (K3) the geometry as it stands, whatever the camera fades: opaque meshes, not Zip, not people or anything that fades
+  // as a figure, not leaf cards or glows. Used only for "is he in the open" (the same answer for every build)
+  const fadeRoot = o => { for (let q = o; q; q = q.parent) if (q.userData?.fade || q.name === 'Townsperson' || q.name === 'Mira') return true; return false; };
+  const raw = hh => { const m = hh.object; if (!m.isMesh || isZip(m) || fadeRoot(m)) return false; for (let q = m; q; q = q.parent) if (!q.visible) return false;
+    const mat = m.material; if (Array.isArray(mat)) return true; if (!mat || mat.visible === false || mat.isShaderMaterial || mat.blending === T.AdditiveBlending || mat.alphaTest > 0 || mat.isSpriteMaterial || m.isSprite) return false; return true; };
+  const rr = new T.Raycaster(), oo = new T.Vector3(), od = new T.Vector3(); rr.camera = cam;
+  // walled: a tall surface behind him, where the lens would stand: horizontal rays back along the view's yaw from 1.0, 2.0, 2.6
+  // and 3.2 m above his feet, each at 0.4 m left, centre and right; a height counts when two of its three rays hit within
+  // 2 m; walled when three of the four heights count (a building wall: yes; a planter, a sign, an arch, a post: no)
+  const walled = (feet, yaw) => { od.set(Math.sin(yaw), 0, Math.cos(yaw)); const sx = od.z, sz = -od.x; let heights = 0;
+    for (const y of [1, 2, 2.6, 3.2]) { let n = 0; for (const o of [-.4, 0, .4]) { oo.set(feet.x + sx * o, feet.y + y, feet.z + sz * o); rr.set(oo, od); rr.near = 0; rr.far = 2; if (rr.intersectObjects(scene.children, true).find(raw)) n++; } if (n >= 2) heights++; }
+    return heights >= 3; };
+  const zp = new T.Vector3();
+  // (K3) anything drawn and opaque between his head and the lens (the lens in or behind a wall), whatever the build thinks
+  window.__vlRawBehind = () => { const p = A.snapshot().position; oo.set(p[0], p[1] + 1.5, p[2]); od.subVectors(cam.position, oo); const L = od.length(); rr.set(oo, od.divideScalar(L)); rr.near = .05; rr.far = L; const h = rr.intersectObjects(scene.children, true).find(raw); return h ? +(L - h.distance).toFixed(2) : null; };
   window.__vlFraming = () => {
     cam.updateMatrixWorld(); C.copy(cam.position); right.setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize();
     const s = A.snapshot(), feet = new T.Vector3(...s.position), out = { head: null, body: null, behind: null, npc: 0, npcName: null, zipX: 0, zipY: 0, top };
+    // (K3) the lens: how far from his head (1.5 m up), how much of him it sees (five points in frame and not behind
+    // anything solid as drawn; a ghosted Zip, faded for a lens at his head, counts as not seen), his share of the screen,
+    // and whether a tall wall stands behind him (the camera may come in there)
+    out.lens = +C.distanceTo(zp.copy(feet).setY(feet.y + 1.5)).toFixed(2);
+    { let seen = 0; const pts = [[0, .3], [0, .9], [0, top - .2], [-.22, 1.1], [.22, 1.1]];
+      for (const [x, y] of pts) { zp.copy(feet).addScaledVector(right, x); zp.y += y; const v = zp.clone().project(cam); if (v.z >= 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue; const { L, hit } = first(zp, 0); if (!hit || hit.distance >= L - .12) seen++; }
+      out.seen = +((s.zipFade ?? 1) < .5 ? 0 : seen / pts.length).toFixed(2); }
+    { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const sx of [-.3, .3]) for (const y of [0, top]) { zp.copy(feet).addScaledVector(right, sx); zp.y += y; zp.applyMatrix4(cam.matrixWorldInverse); if (zp.z > -.05) { x0 = y0 = -1; x1 = y1 = 1; continue; } zp.applyMatrix4(cam.projectionMatrix); x0 = Math.min(x0, zp.x); x1 = Math.max(x1, zp.x); y0 = Math.min(y0, zp.y); y1 = Math.max(y1, zp.y); }
+      out.share = +(Math.max(0, Math.min(x1, 1) - Math.max(x0, -1)) * Math.max(0, Math.min(y1, 1) - Math.max(y0, -1)) / 4).toFixed(3); }
+    out.walled = walled(feet, s.view.yaw);
     const chest = feet.clone(); chest.y += .9; const pj = chest.clone().project(cam); out.zipX = +pj.x.toFixed(3); out.zipY = +pj.y.toFixed(3);
     const probe = (ys, xs, key) => { for (const y of ys) for (const x of xs) { const pt = feet.clone().addScaledVector(right, x); pt.y += y; const { L, hit } = first(pt, 2.5);
       if (hit && hit.distance < L - .1) { if (!out[key] && slender(hit.point)) out[key] = name(hit.object) + '@' + hit.distance.toFixed(1); continue; }
@@ -65,7 +90,9 @@ const install = () => page.evaluate(() => {
       let x0 = 9, x1 = -9, y0 = 9, y1 = -9, n = 0;
       for (let i = 0; i <= 2; i++) for (let j = 0; j <= 4; j++) { corner.copy(P).addScaledVector(right, (i - 1) * f.halfW); corner.y += f.y0 + (f.y1 - f.y0) * j / 4; corner.applyMatrix4(cam.matrixWorldInverse); if (corner.z > -.2) continue; corner.applyMatrix4(cam.projectionMatrix); n++; x0 = Math.min(x0, corner.x); x1 = Math.max(x1, corner.x); y0 = Math.min(y0, corner.y); y1 = Math.max(y1, corner.y); }
       const cover = n < 2 ? 0 : Math.max(0, Math.min(x1, 1) - Math.max(x0, -1)) * Math.max(0, Math.min(y1, 1) - Math.max(y0, -1)) / 4;
-      if (cover > out.npc) { out.npc = +cover.toFixed(3); out.npcName = o.name || 'person'; } }
+      if (cover > out.npc) { out.npc = +cover.toFixed(3); out.npcName = o.name || 'person'; }
+      // (K3) as drawn: a person the game has faded (occluders.ts, under half kept) covers nothing
+      const fd = (D.faders ?? []).find(f => f.root === o); if ((fd ? fd.o : 1) >= .5 && cover > (out.npcVis ?? 0)) out.npcVis = +cover.toFixed(3); }
     return out;
   };
   return { top: +top.toFixed(2), people: people.length };
@@ -73,13 +100,17 @@ const install = () => page.evaluate(() => {
 
 const rows = {};
 let cdp = null, held = false;
+// (K3) a laptop player (--input keyboard) steers with WASD: the keys nearest the aim (eight ways), held
+const KB = h.INPUT === 'keyboard'; let down = new Set();
+const keysTo = async want => { for (const k of [...down]) if (!want.has(k)) { await page.keyboard.up(k); down.delete(k); } for (const k of want) if (!down.has(k)) { await page.keyboard.down(k); down.add(k); } };
 const stickTo = async (sx, sy) => {   // hold the stick at (sx, sy) of its reach (screen terms: y down)
+  if (KB) { const l = Math.hypot(sx, sy) || 1, w = new Set(); if (sy / l < -.38) w.add('KeyW'); if (sy / l > .38) w.add('KeyS'); if (sx / l > .38) w.add('KeyD'); if (sx / l < -.38) w.add('KeyA'); await keysTo(w); return; }
   cdp ??= await page.context().newCDPSession(page);
   const vs = page.viewportSize(), x0 = 92, y0 = vs.height - 118, pt = (x, y) => [{ x, y, id: 7, radiusX: 8, radiusY: 8, force: 1 }];
   if (!held) { await page.evaluate(() => { document.documentElement.dataset.input = 'touch'; }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x0, y0) }); held = true; }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x0 + sx * 70, y0 + sy * 70) });
 };
-const release = async () => { if (held) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); held = false; } };
+const release = async () => { if (KB) { await keysTo(new Set()); return; } if (held) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); held = false; } };
 
 // walk the points with the stick; every step measured
 const walk = async (seg, pts, { leg = 30 } = {}) => {
@@ -92,16 +123,16 @@ const walk = async (seg, pts, { leg = 30 } = {}) => {
       return { d: l, dx: ux * Math.cos(b) - uz * Math.sin(b), dz: ux * Math.sin(b) + uz * Math.cos(b) }; }, pts[i]);
     if (aim.d < .7) { i++; stuckFor = 0; legT = 0; continue; }
     await stickTo(aim.dx, aim.dz);
-    const r = await page.evaluate(s => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); const sn = window.__arcade.snapshot(), b = sn.position;
-      return { live: !!document.querySelector('.stick-base.live'), moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: window.__vlFraming() }; }, STEP);
+    const r = await page.evaluate(([s, ray]) => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); const sn = window.__arcade.snapshot(), b = sn.position;
+      return { live: document.documentElement.dataset.input !== 'touch' || !!document.querySelector('.stick-base.live'), moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: window.__vlFraming(), ray: ray ? window.__vlDebug.camRay?.() : undefined }; }, [STEP, RAY]);
     // (the thumb's touch can land on a prompt that opened over the stick: the push never reached the stick. Not a bump:
     //  touch again; such samples count as "lost", not stuck)
     if (!r.live) { await release(); R.lost = (R.lost ?? 0) + 1; legT += STEP; if (legT > leg) { R.gaveUp++; i++; legT = 0; } continue; }
     const stuck = r.moved < .3 * SPEED * STEP;
-    R.samples.push({ ...r.f, moved: +r.moved.toFixed(3), stuck, shot: r.shot, at: r.at, dist: r.cam.dist });
+    R.samples.push({ ...r.f, moved: +r.moved.toFixed(3), stuck, shot: r.shot, at: r.at, dist: r.cam.dist, ...(r.ray ? { ray: r.ray } : {}) });
     legT += STEP; stuckFor = stuck ? stuckFor + STEP : 0;
-    const n = R.samples.length, bad = !r.shot && (r.f.head || r.f.npc > .15);
-    if ((n % 12 === 6 && shotsTaken < SHOTS) || (bad && badShots < 3)) { await release(); const f = await h.shot(`${seg}-${n}${r.f.head ? '-head' : ''}${r.f.npc > .15 ? '-npc' : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: r.at }); if (bad) badShots++; else shotsTaken++; }
+    const n = R.samples.length, close = !r.shot && !r.f.walled && r.f.lens < 2, bad = !r.shot && (r.f.head || r.f.npc > .15 || close);
+    if ((n % 12 === 6 && shotsTaken < SHOTS) || (bad && badShots < BAD)) { await release(); const f = await h.shot(`${seg}-${n}${r.f.head ? '-head' : ''}${r.f.npc > .15 ? '-npc' : ''}${close ? '-close' + r.f.lens : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: r.at, lens: r.f.lens, seen: r.f.seen, walled: r.f.walled }); if (bad) badShots++; else shotsTaken++; }
     if (stuckFor >= 3 || legT > leg) { R.gaveUp++; i++; stuckFor = 0; legT = 0; }
   }
   await release();
@@ -111,15 +142,23 @@ const summary = seg => {
   const bench = rows[seg].bench; const S = rows[seg].samples.filter(s => !s.shot), n = S.length || 1, pc = k => +(100 * S.filter(k).length / n).toFixed(1);
   let stops = 0, was = false, metres = 0; for (const s of S) { metres += s.moved; if (s.stuck && !was) stops++; was = s.stuck; }
   const ax = S.map(s => Math.abs(s.zipX)).sort((a, b) => a - b);
-  return { frames: S.length, skipped: rows[seg].samples.length - S.length, headPct: pc(s => s.head), bodyPct: pc(s => s.body), behindPct: pc(s => s.behind), npc15Pct: pc(s => s.npc > .15), npcMax: Math.max(0, ...S.map(s => s.npc)),
+  return { frames: S.length, skipped: rows[seg].samples.length - S.length, headPct: pc(s => s.head), bodyPct: pc(s => s.body), behindPct: pc(s => s.behind), npc15Pct: pc(s => s.npc > .15), npcMax: Math.max(0, ...S.map(s => s.npc)), npcVis15Pct: pc(s => (s.npcVis ?? 0) > .15), npcVisMax: Math.max(0, ...S.map(s => s.npcVis ?? 0)),
     stuckSecs: +(S.filter(s => s.stuck).length * STEP).toFixed(2), stops, metres: +metres.toFixed(1), stopsPer100m: +(100 * stops / Math.max(1, metres)).toFixed(2), gaveUp: rows[seg].gaveUp, lost: rows[seg].lost ?? 0,
+    // (K3) the lens: seconds closer than 2 m to his head with no tall wall behind him (open), the longest such run, the
+    // shortest distance in the open, and in all; seconds he is mostly out of sight (under 2 of his 5 points seen)
+    ...(S[0]?.lens !== undefined ? (() => { const O = S.filter(s => !s.walled); let run = 0, longest = 0; for (const s of S) { run = !s.walled && s.lens < 2 ? run + STEP : 0; longest = Math.max(longest, run); }
+      const md = a => { const b = [...a].sort((p, q) => p - q); return b.length ? b[Math.floor(b.length / 2)] : null; };
+      return { openPct: pc(s => !s.walled), close2Secs: +(O.filter(s => s.lens < 2).length * STEP).toFixed(2), closeRunSecs: +longest.toFixed(2), close1Secs: +(O.filter(s => s.lens < 1.2).length * STEP).toFixed(2),
+        minLensOpen: O.length ? Math.min(...O.map(s => s.lens)) : null, minLens: Math.min(...S.map(s => s.lens)), lensMedian: md(S.map(s => s.lens)),
+        lostSecs: +(S.filter(s => s.seen < .4).length * STEP).toFixed(2), lostOpenSecs: +(O.filter(s => s.seen < .4).length * STEP).toFixed(2), seenMean: +(S.reduce((a, s) => a + s.seen, 0) / n).toFixed(2), shareMedian: md(S.map(s => s.share)),
+        wallClose2Secs: +(S.filter(s => s.walled && s.lens < 2).length * STEP).toFixed(2) }; })() : {}),
     zipXmedian: +ax[Math.floor(ax.length / 2)]?.toFixed(2), thirdPct: pc(s => Math.abs(s.zipX) > .2 && Math.abs(s.zipX) < .45), centrePct: pc(s => Math.abs(s.zipX) <= .1),
     ...(bench ? { bench: { head: bench.head, body: bench.body, behind: bench.behind, zipX: bench.zipX } } : {}),
     heads: [...new Set(S.filter(s => s.head).map(s => s.head.split('@')[0]))].slice(0, 6), npcs: [...new Set(S.filter(s => s.npc > .15).map(s => s.npcName + ' ' + s.at.join(',')))].slice(0, 6) };
 };
 const sheet = seg => {
   const R = rows[seg]; if (!R?.shots.length) return;
-  const py = `from PIL import Image, ImageDraw\nimport json,sys\nS=json.loads(sys.argv[1]);out=sys.argv[2]\nims=[Image.open(s['f']).convert('RGB') for s in S]\nw,h=ims[0].size;sc=0.5;W,H=int(w*sc),int(h*sc);cols=3;rows=(len(ims)+cols-1)//cols\nC=Image.new('RGB',(W*cols,(H+16)*rows),(20,30,40));d=ImageDraw.Draw(C)\nfor i,(im,s) in enumerate(zip(ims,S)):\n  x,y=(i%cols)*W,(i//cols)*(H+16);C.paste(im.resize((W,H)),(x,y+16));d.text((x+4,y+2),f"#{s['n']} x={s['x']} at {s['at']} {('HEAD '+str(s['head'])) if s['head'] else ''} {('NPC %.2f'%s['npc']) if s['npc']>.15 else ''}",fill=(255,255,255))\n  d.line([(x+W/3,y+16),(x+W/3,y+16+H)],fill=(255,80,80));d.line([(x+2*W/3,y+16),(x+2*W/3,y+16+H)],fill=(255,80,80))\nC.save(out)\n`;
+  const py = `from PIL import Image, ImageDraw\nimport json,sys\nS=json.loads(sys.argv[1]);out=sys.argv[2]\nims=[Image.open(s['f']).convert('RGB') for s in S]\nw,h=ims[0].size;sc=0.5;W,H=int(w*sc),int(h*sc);cols=3;rows=(len(ims)+cols-1)//cols\nC=Image.new('RGB',(W*cols,(H+16)*rows),(20,30,40));d=ImageDraw.Draw(C)\nfor i,(im,s) in enumerate(zip(ims,S)):\n  x,y=(i%cols)*W,(i//cols)*(H+16);C.paste(im.resize((W,H)),(x,y+16));d.text((x+4,y+2),f"#{s['n']} x={s['x']} at {s['at']} {('HEAD '+str(s['head'])) if s['head'] else ''} {('NPC %.2f'%s['npc']) if s['npc']>.15 else ''} {('lens %.2f seen %.1f%s'%(s['lens'],s['seen'],' wall' if s.get('walled') else '')) if s.get('lens') is not None else ''}",fill=(255,255,255))\n  d.line([(x+W/3,y+16),(x+W/3,y+16+H)],fill=(255,80,80));d.line([(x+2*W/3,y+16),(x+2*W/3,y+16+H)],fill=(255,80,80))\nC.save(out)\n`;
   try { execFileSync('python3', ['-I', '-c', py, JSON.stringify(R.shots), `${h.OUT}/sheet-${seg}.png`]); } catch (e) { console.log('no sheet:', String(e).slice(0, 200)); }
 };
 const report = (seg, ok = true) => {
@@ -134,6 +173,38 @@ await h.segment('town', async () => {
   const s = await nearWalk(...legs[0]); await h.pose(s[0], s[1], 0);
   for (const t0 of legs.slice(1)) { const t = await nearWalk(...t0); const plan = await page.evaluate(([x, z]) => window.__vlTestNav(x, z, .6), t); if (!plan.ok) { rows.town ??= { samples: [], shots: [], gaveUp: 0 }; rows.town.gaveUp++; continue; } await walk('town', plan.path); }
   report('town');
+});
+// (K3) the RTX walk: from the skiff beat's start, straight on through the bell frame (the town gate) into the skiff court,
+// then forward-right, then forward-left, then on: held keys (W, W+D, W+A) on a laptop, the stick the same ways on a phone.
+// The camera follows as the player leaves it (no re-aiming), so this is the walk as played, not a fixed line.
+const holdWalk = async (seg, legs) => {
+  const R = rows[seg] ??= { samples: [], shots: [], gaveUp: 0 }; let badShots = 0, shotsTaken = 0;
+  for (const [dir, secs] of legs) {
+    for (let t = 0; t < secs - 1e-6; t += STEP) {
+      await stickTo(dir[0], dir[1]);
+      const r = await page.evaluate(([s, ray]) => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); const sn = window.__arcade.snapshot(), b = sn.position;
+        return { moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: window.__vlFraming(), ray: ray ? window.__vlDebug.camRay?.() : undefined }; }, [STEP, RAY]);
+      const stuck = r.moved < .3 * SPEED * STEP; R.samples.push({ ...r.f, moved: +r.moved.toFixed(3), stuck, shot: r.shot, at: r.at, dist: r.cam.dist, ...(r.ray ? { ray: r.ray } : {}) });
+      const n = R.samples.length, close = !r.shot && !r.f.walled && r.f.lens < 2, bad = !r.shot && close;
+      if ((n % 6 === 3 && shotsTaken < SHOTS) || (bad && badShots < BAD)) { await release(); const f = await h.shot(`${seg}-${n}${close ? '-close' + r.f.lens : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: r.at, lens: r.f.lens, seen: r.f.seen, walled: r.f.walled }); if (bad) badShots++; else shotsTaken++; }
+    }
+  }
+  await release();
+};
+const start = async () => { await h.fresh('&title=0&capture=1&beat=skiff'); await page.evaluate(() => window.__arcade.simulate(3)); console.log('install', JSON.stringify(await install())); };
+await h.segment('gate', async () => {
+  await start(); console.log('gate start', JSON.stringify(await page.evaluate(() => { const s = window.__arcade.snapshot(); return { at: s.position.map(v => +v.toFixed(2)), view: s.view }; })));
+  await holdWalk('gate', [[[0, -1], 6], [[.7, -.7], 3], [[-.7, -.7], 3], [[0, -1], 3]]);
+  report('gate');
+});
+// (K3) the same ground on fixed lines: under the bell frame, past the festival poster, round the court's planter and along
+// the rail, across to the other planter (paths over the walk grid, so every build walks the same lines)
+await h.segment('gatepath', async () => {
+  await start();
+  const pts = [[1.25, 4], [1.25, 1], [1.25, -2.1], [1.25, -5], [4, -6.1], [4.4, -7.6], [4.3, -9.3], [5.4, -10.95], [7.7, -10.6], [7.85, -9], [6.4, -7.3], [2, -7.6], [-3.8, -8.2], [-3.7, -9.8], [-5.6, -11.3], [-7.4, -9.6], [-6, -7.2], [1.25, -2.1], [1.25, 3]];
+  const s = await nearWalk(...pts[0]); await h.pose(s[0], s[1], 0);
+  for (const t of pts.slice(1)) { const p = await nearWalk(...t); const plan = await page.evaluate(([x, z]) => window.__vlTestNav(x, z, .5), p); if (plan.ok) await walk('gatepath', plan.path); else { rows.gatepath ??= { samples: [], shots: [], gaveUp: 0 }; rows.gatepath.gaveUp++; } }
+  report('gatepath');
 });
 // the skiff court: round the pilot stone, the lamp, the planter and the rail
 await h.segment('court', async () => {
@@ -173,6 +244,25 @@ await h.segment('planters', async () => {
   console.log(`planter walks: ${W.walks.length} of ${W.all}`);
   for (const w of W.walks) { await h.pose(w.a[0], w.a[1], Math.atan2(-(w.b[0] - w.a[0]), -(w.b[1] - w.a[1]))); await walk('planters', [w.b], { leg: 8 }); }
   report('planters');
+});
+// (K3) real walls still bring the camera in: Zip faces away from a building wall with the lens toward it, then backs into
+// it (the stick or S held 2.5 s, then 1 s at the wall). Every 0.1 s: the lens distance and whether the lens is behind a
+// surface as seen from his head (lensBehind: the inside of a wall). Per spot: the lens at the start and at the wall, the
+// largest change in one 0.1 s step (smooth: small), and the steps with the lens behind a surface (must be 0)
+await h.segment('wall', async () => {
+  if (!Object.keys(rows).length) await start();
+  const spots = [[-3.4, -8.2], [-5.65, -7.4], [-1.2, -8.2], [1, -8.2], [6.9, -7.2], [-7.9, -7.6]], out = [];
+  for (const sp of spots) { const p = await nearWalk(...sp); await h.pose(p[0], p[1], 0); await page.evaluate(() => window.__arcade.simulate(1));
+    const L = [], behind = [], rawB = []; let wall = false;
+    for (let t = 0; t < 3.5 - 1e-6; t += .1) { await stickTo(0, 1); const r = await page.evaluate(() => { window.__arcade.simulate(.1); const D = window.__vlDebug, p = window.__arcade.snapshot().position, c = D.camera.position; return { lens: +Math.hypot(c.x - p[0], c.y - p[1] - 1.5, c.z - p[2]).toFixed(2), behind: D.lensBehind(), raw: window.__vlRawBehind(), walled: window.__vlFraming().walled }; });
+      L.push(r.lens); if (r.behind !== null) behind.push(+t.toFixed(1)); if (r.raw !== null) rawB.push(+t.toFixed(1)); wall ||= r.walled; }
+    await release(); const f = await h.shot(`wall-${p.map(v => v.toFixed(1)).join(',')}`);
+    let jump = 0; for (let i = 1; i < L.length; i++) jump = Math.max(jump, Math.abs(L[i] - L[i - 1]));
+    const s = { at: p.map(v => +v.toFixed(2)), wall, start: L[0], end: L[L.length - 1], min: Math.min(...L), maxStep: +jump.toFixed(2), behind: behind.length, rawBehind: rawB.length, shot: f };
+    console.log('WALL', JSON.stringify(s)); out.push(s); rows.wall ??= { samples: [], shots: [], gaveUp: 0 }; rows.wall.shots.push({ f, n: out.length, x: 0, head: null, npc: 0, at: s.at, lens: s.end, seen: 1, walled: wall }); }
+  writeFileSync(`${h.OUT}/framing-wall.json`, JSON.stringify(out, null, 1)); sheet('wall');
+  h.check('wall: the lens is never behind a surface', out.every(s => !s.behind && !s.rawBehind), JSON.stringify(out.map(s => [s.at, s.behind, s.rawBehind])), 'warn');
+  delete rows.wall;
 });
 // Blossom Isle: from the landing along the path, past the boards and the gate, to the relay
 await h.segment('isle', async () => {

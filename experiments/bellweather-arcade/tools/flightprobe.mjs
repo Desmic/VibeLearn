@@ -46,6 +46,16 @@ const boardWhenReady = async at => {
   for (let i = 0; i < 20 && !(await page.locator('.context-act', { hasText: 'Board' }).isVisible()); i++) await sim(.25);
   await h.act('Board'); await h.card('Onward');
 };
+// where the rider is on screen (task B2 follow-up: on the RTX at 1280x720 the skiff sat at the right edge in the hops):
+// Zip's chest projected through the game camera, x and y from -1 to 1 (null: behind the lens)
+const riderOnScreen = () => page.evaluate(() => {
+  const cam = window.__vlDebug?.camera, p = window.__arcade?.snapshot?.().position; if (!cam || !p) return null;
+  cam.updateMatrixWorld(); const vi = cam.matrixWorldInverse.elements, pr = cam.projectionMatrix.elements, [x, y0, z] = p, y = y0 + .8;
+  const cx = vi[0] * x + vi[4] * y + vi[8] * z + vi[12], cy = vi[1] * x + vi[5] * y + vi[9] * z + vi[13], cz = vi[2] * x + vi[6] * y + vi[10] * z + vi[14];
+  if (cz > -.1) return null;
+  const w = pr[3] * cx + pr[7] * cy + pr[11] * cz + pr[15];
+  return [(pr[0] * cx + pr[4] * cy + pr[8] * cz + pr[12]) / w, (pr[1] * cx + pr[5] * cy + pr[9] * cz + pr[13]) / w];
+});
 // how each flight is reached (capture mode: the same flight every run)
 const flights = {
   blossom: async () => { await h.fresh('&title=0&capture=1&beat=isle'); },
@@ -80,7 +90,7 @@ for (const fl of pickFlights) {
     try { await flights[fl](); } catch (e) { check(`${fl}: the flight starts`, false, e.message.split('\n')[0]); continue; }
     for (let i = 0; i < 60 && !(await flying()); i++) await sim(.5);
     if (!(await flying())) { check(`${fl}: the flight starts`, false, 'no flight'); continue; }
-    let t = 0, choice = 0; const dt = .25;
+    let t = 0, choice = 0, edge = 0, worst = 0; const dt = .25;
     while (t < 150 && (await flying())) {
       if (name === 'arrow' && Math.round(t / dt) % 16 === 0) await page.evaluate(() => document.querySelector('.beacon-edge:not([hidden])')?.click());
       let k = ways[name](t);
@@ -95,21 +105,25 @@ for (const fl of pickFlights) {
         k = steerTo(want, s);
       }
       if (await choiceOnScreen()) choice += dt;
+      // (the rider near the frame's edge: past 70% of the half-width or 80% of the half-height; the landing's shot excluded)
+      { const r = (await state())?.landing ? [0, 0] : await riderOnScreen(), ax = r ? Math.abs(r[0]) : 9; if (!r || ax > .7 || Math.abs(r[1]) > .8) edge += dt; worst = Math.max(worst, Math.min(ax, 9)); }
       if (SHEET && ['steered', 'odd'].includes(name) && Math.round(t / dt) % 6 === 0) await h.shot(`t${String(Math.round(t * 10)).padStart(4, '0')}`);
       await sim(dt, k); t += dt;
     }
     const s = await state();
     results[fl][name] = { rings: s?.rings ?? 0, total: s?.total ?? 0, spotted: s?.spotted ?? 0, secs: t, landed: !(await flying()),
-      choice: +(choice / Math.max(t, .01)).toFixed(3), decisions: s?.decisions ?? 0, said: (s?.said ?? []).join(' '), odd: s?.odd ?? 0, control: s?.control ?? null, spots: s?.spots ?? [], fair: s?.fair ?? null };
+      choice: +(choice / Math.max(t, .01)).toFixed(3), edge: +(edge / Math.max(t, .01)).toFixed(3), worstX: +worst.toFixed(2), decisions: s?.decisions ?? 0, said: (s?.said ?? []).join(' '), odd: s?.odd ?? 0, control: s?.control ?? null, spots: s?.spots ?? [], fair: s?.fair ?? null };
     if (!SHEET) await h.shot('landed');
   }
 }
 writeFileSync(`${h.OUT}/measure.json`, JSON.stringify(results, null, 1));
 const fmt = r => `${r.rings} of ${r.total} rings, spotted ${r.spotted}×, ${r.landed ? `landed in ${Math.round(r.secs)} s` : 'did not land in 150 s'}, choice on screen ${Math.round(r.choice * 100)}% of the time, ${r.decisions} decisions${r.said ? `, said “${r.said}”` : ''}`;
-console.log('\nflight   way          secs  choice  decisions  spotted  said');
-for (const [fl, rs] of Object.entries(results)) for (const [name, r] of Object.entries(rs)) console.log(`${fl.padEnd(8)} ${name.padEnd(12)} ${String(Math.round(r.secs)).padStart(4)}  ${String(Math.round(r.choice * 100)).padStart(5)}%  ${String(r.decisions).padStart(9)}  ${String(r.spotted).padStart(7)}  ${r.said}`);
+console.log('\nflight   way          secs  choice  edge  worstX  decisions  spotted  said');
+for (const [fl, rs] of Object.entries(results)) for (const [name, r] of Object.entries(rs)) console.log(`${fl.padEnd(8)} ${name.padEnd(12)} ${String(Math.round(r.secs)).padStart(4)}  ${String(Math.round(r.choice * 100)).padStart(5)}%  ${String(Math.round((r.edge ?? 0) * 100)).padStart(3)}%  ${String(r.worstX ?? '').padStart(6)}  ${String(r.decisions).padStart(9)}  ${String(r.spotted).padStart(7)}  ${r.said}`);
 h.state.current = 'all';
 for (const [fl, rs] of Object.entries(results)) for (const [name, r] of Object.entries(rs)) check(`${fl}, ${name}: lands`, r.landed, fmt(r), 'fail', 'feel');
+// (task B2 follow-up) the rider stays well inside the frame while flying, every flight, every way
+for (const [fl, rs] of Object.entries(results)) check(`${fl}: the rider stays inside the frame (never past 70% of the half-width, every way)`, Object.values(rs).every(r => (r.edge ?? 0) === 0), Object.entries(rs).map(([w, r]) => `${w} ${Math.round((r.edge ?? 0) * 100)}% worst ${r.worstX}`).join(' · '), 'fail', 'feel');
 const B = results.blossom ?? {};
 if (B['steered']) check('steering for each ring catches every one', B['steered'].rings === B['steered'].total, fmt(B['steered']), 'fail', 'feel');
 if (B['in bursts']) check('flown in bursts, it still lands about as soon as any other way (no loops off the lane; was 77 s)', B['in bursts'].secs < 30, fmt(B['in bursts']), 'fail', 'feel');
