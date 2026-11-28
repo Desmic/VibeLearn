@@ -1982,3 +1982,73 @@ No blind run yet on this build. Frame rate cannot be measured in software GL; co
   tokens, temperature). The score is held down by text, pace and the flight.
 - **Next:** O2 (opening payoffs, less text); F (marks and ending); the flight as play (Wave 3 "fly the fan"); the
   Loom with less reading; drones fair on short flights; the skiff engine button shouldn't wait on an optional word.
+
+## Critic runs 1 and 2: a game director on a Game of the Year jury (28-29 Nov 2026; critic persona; keyboard, 1280x720, High; build b-9054fb5dd47a; not published)
+
+- **Persona (all the tester was told):** "You are 38. You directed games at a big studio for fifteen years and now write
+  criticism. Every year you sit on a Game of the Year jury, and you have played every major release this year. You are
+  judging this game for the jury, and you hold it to that bar." Desmic asked for it with no pre-context.
+- **Method:** play server, blind protocol, clock held between looks; then one batch of jury questions
+  (`tools/playtest/critic-questions.md`). Run 1's answer was cut at 4000 characters by the server and three
+  questions were refused by the leak guard; both fixed (71f6e5b) before run 2.
+- **Run 1:** 112 actions, stopped at "Board the skiff to Loom Isle". **Run 2:** 122 actions, stopped after two islands.
+- **Verdicts:** both "Not for Game of the Year"; both would put it forward "with real enthusiasm / real conviction"
+  for an educational, impact or innovation category. Run 2: 6/10 as a critic ("an 8 or 9 idea and art direction, held
+  back by thin interaction and a camera that fights you"); as a player it put it down after two islands, "I had seen
+  the pattern: every stop is a small lesson with one right answer and three stars".
+- **Landed, unprompted, in both:** next-word odds from counts in the scenery ("I worked that out myself from a
+  signpost"), autoregression, vocabulary, prompt injection ("told as a fairy tale"; the Gate is "the best character"),
+  attention. Art: "the strongest thing here … looks like a real studio game".
+- **Ranked criticisms (both runs agree):** (1) choices are not real: decoys are labelled (the Warden's note, the
+  Warden's channel, "Surrender."), three stars first try everywhere; the tie guess changed nothing; (2) the camera
+  swings on its own, ends in corners, clips the skiff hull and a pillar; "Turn toward the goal" pointed at Zip's
+  face; tapping a board walked Zip to the cliff edge; (3) the verbs never grow (absorb, say, cast, pick) and the
+  flight is too short to be play; (4) too much text on screen at once (signs echoed as bubbles, chatter, thoughts,
+  pills, chips); (5) a scripted loss with a button ("Cast shield", the dome appears, Mira is taken anyway);
+  (6) targeting stuck on "sink"; (7) a borrowed rescue plot; Zip's quips wink more than they build a character.
+- **Its director's list (run 2):** make choices real (hide decoys' authorship; wrong answers cost and teach; reason
+  from the odds); fix the camera (no auto-swing, collisions, facing-aware targeting); make the flight where the ideas
+  are played; cut on-screen text by half.
+
+### Run 1 answer (cut at 4000 characters)
+1. It opens as a lab 'training run' and drops you into Bellweather, a city of sky islands where words come true. You are Zip, a robot courier with bunny ears. At first you catch floating words and say them where they belong: 'bloom' at a bare flower bed and the flowers pop, 'kite' at the outlook and a kite goes up. Then the real idea shows itself. Mira starts a sentence, 'Skiff, fly to...', and your engine finishes it. The engine is a next-word predictor with its guesses floating over it. Left alone it runs away to 'the moon', and when you hand it 'Blossom' it lands. A villain called the Warden arrives in a bat-shaped flying castle, takes Mira and knocks your voice out. Getting it back is where the game teaches: you gather words from a harbour log, load them into a ring, and guess what comes next. Three options tied at 33% and the engine just says 'um'. Add 'toward' and 'Bellweather' wins because it was read most often. Then the Warden cracks your loop, so you have to feed each output word back in by hand, which makes autoregression a broken machine you repair. Next comes a flying section where you steer the skiff through rings labelled with next-word probabilities. On Blossom Isle there is a gate that opens only where the notes in your two-slot satchel tell it to. You choose among a stale festival poster, the Warden's lie, the keeper's notice and Mira's torn page. A drone slips the Warden's note into the satchel, the gate obeys it, and you pull it out. That is prompt injection told as a fairy tale. Last is a radio relay where you pick which words the next word should read, which is attention. The chapter ends with 'Board the skiff to Loom Isle.'
+
+2. Not for Game of the Year. I would put it forward with real enthusiasm for an impact, education or innovation category. Each mechanic is the concept it teaches: the runaway sentence, the 'um' on a tie, the cracked loop you feed by hand, the poisoned satchel. I have not seen how a language model works explained this well through play. But the craft around those ideas is not at the bar. The camera, the navigation, the amount of text and the flight section all get in the way, and a jury would notice in five minutes.
+
+3. Ranked:
+(a) Camera and navigation on the islands. Reading four notice boards on a small island took me about 25 actions. Tapping a board spun the camera and walked me to the cliff edge. 'Turn toward the goal' pointed the camera at Zip's face, not at the goal. Right after the gate opened I pushed forward and ended up at the edge of the island, not through the gate. At the very start the camera jammed against an NPC.
+(b) Agency gaps. My guess on the three-way tie ('slowly') changed nothing, so the guess button feels like a slot machine and not a decision. The first kite fired when I tapped the ring, and it felt as if the game said the word for me. In the flight I could not tell what I was steering. I got a star for 'found the odd one, (end)' by accident, and I was 'spotted by drones' that I never saw.
+(c) Too much text. At the conservatory entrance there were four speech bubbles plus a sign saying 'toward Blossom Isle' five ways. The harbour log bubble stayed on screen for a dozen screens, and lines flashed past in passing. On a phone this buries the one line that matters. I see that the repeated sign is the training data, and that is clever once it pays off, but until then it reads as clutter.
+(d) The relay puzzle felt like a gotcha. I picked 'Mira, it's', the natural reading, and failed because 'Channel 7.' also had to be included. The rule had been stated, but the failure taught less than the success did.
+(e) A borrowed plot. A villain's castle carries off the girl, and a bystander says 'Is this Mario?'. Pointing at the cliché does not fix it. The Warden does get one good line: 'Thinking, I allow. Talking, I don't.'
+(f) Zip's quips never stop. Some land ('Nosy bells'), and many are filler ('I'm basically a sci-fi movie').
+(g) Small visual issues. The art direction is 
+
+### Run 2 answer
+1. The First Words opens on a terminal-green title card with matrix rain and glitch bands, with two dev voices joking about announcing AGI. Then it cuts to a sunlit sky town of floating islands, cherry trees and festival bells. You are Zip, a little rabbit-eared courier robot with an orange scarf. Mira, a girl from the town, has a game: words float in the air, you absorb them, and when you say them in the right place they come true. Say 'bloom' and a bare bed flowers. Say 'kite' at the outlook and a kite goes up. Then the real idea shows. Mira starts 'Skiff, fly to...' and your engine finishes it, drawn as a glowing constellation with odds on each next word. Left alone, it says 'the moon' and flips the boat. A purple Warden ship takes Mira, breaks your voice and cracks your loop, and you go after her. On the way you learn, in costume, next-word odds counted from the signposts you read, a model that can only say words in its vocabulary, the output feeding back in, a gate that only knows the notes in your satchel, a planted note that hijacks that gate, and a relay where you pick which words it pays attention to. I stopped after two islands, as it pointed me to a third.
+
+2. Not for Game of the Year. It is not close to the bar of the year's big releases as a game: the play is mostly walk two metres, press E, pick the obvious option. I would put it forward, with real conviction, for an educational or innovation category, and I would argue for it there. Its central conceit is the best idea I have seen this year for teaching how a language model works. The harbour-log bigram moment and the gate prompt-injection beat are genuinely clever. But in its current form the cleverness is in the script, not in what my hands do.
+
+3. It turns an abstract system into a place. The odds above the ring were not made-up numbers: 'Skiff rise' appears three times on the harbour sign, so 'rise' was 60 percent, and I worked that out myself from a signpost. I can't think of another game this year where reading the scenery is the actual mechanic, or that makes a lesson out of a model being confidently wrong ('Runaway Sentence!'). The prompt-injection beat, where the gate says 'I don't know where Mira is. I know what my note says', is a line I will quote.
+
+4. Ranked:
+(a) Almost no real decisions. Every choice has one right answer, and the wrong ones are labelled: the decoy note is literally signed by the Warden, the wrong channel is the Warden's, and 'Surrender.' is the bad word. When I let the engine run to 'the moon', Mira handed me 'Blossom' as the only new chip. I got three stars, 'first try', at every stop without ever being in doubt. Learning needs a chance to be wrong in a way that teaches, and the game mostly takes that chance away.
+(b) The verbs never grow. Absorb, say, cast, take note, answer a multiple-choice question. Even the flight with the drones lasted about twenty seconds; I steered twice and it ended. The one physical-skill section was over before I had to fly.
+(c) The camera. It swings on its own as you walk, so 'left' changes meaning mid-step. Twice it ended up in a corner with my robot off screen. It clipped into the skiff hull during the kidnapping so the top third of the frame was a beige slab, and it went through a pillar at the conservatory arch. The 'Turn toward the goal' button exists because of this, and once it timed out on me.
+(d) Scripted failure that feels like my failure. The game flashed 'Cast shield', I cast it, a dome appeared, and Mira was taken anyway. If the loss is scripted, don't hand me the button.
+(e) Targeting. On the rise/sink pair the reticle stuck to 'sink' no matter where I stood, so I had to take the decoy to reach the right word. The game made a joke of it, but it was a control problem dressed up as a choice.
+(f) Some of it is unclear. The first time I guessed a word I didn't know the engine would say 'um' because the word wasn't in its ring, and casting a second time after absorbing 'toward' gave 'um' again until I loaded it by hand. The loop-cracked and loop-mended beats went by in passing captions; I understood them because I know the subject, and I doubt a twelve-year-old would.
+(g) Text clutter. Signs repeat their whole text as floating speech bubbles, NPC chatter, Zip's thought bubbles, the quest pill and tutorial chips are all on screen at once. 'W A S D to walk' on a phone build.
+
+5. Plot and people: a simple rescue. Mira is warm and has a voice, the Gate is the best character, and the Warden is a cartoon with a couple of good lines ('Thinking, I allow. Talking, I don't'). Zip's self-aware quips ('No seatbelts. Classic tutorial vehicle', 'Is this Mario?') are funny once and then wear thin. They wink at the player more than they build a character.
+Gameplay and growth: each stop adds a concept, so the ideas grow, but the inputs stay the same. The ring puzzle is the only place where my input shaped the outcome, and even there the space was three or four chips.
+Controls and camera: the stick is fine, the auto-rotating camera fights you, and the occlusion and clipping are the worst technical issue.
+On screen: a lot. Word labels float over everything and chips orbit Zip. The constellation ring is beautiful and readable, the rest is busy.
+Art, light and sound: the art is the strongest thing here, a soft-lit low-poly sky world with lovely golden-hour light, petals, a ringed planet in the sky, god-rays on the bells. It looks like a real studio game. I can't speak to sound; I didn't register any I could judge.
+Pacing: the opening is gentle and pleasant, the kidnapping lands, and the ring is a real peak. After that it falls into a rhythm of walk, read, pick the obvious answer, get three stars, and the flight between islands is too short to be a change of pace.
+
+6. I can explain why a simple model's next word is just counts from what it has read: it said 'rise' 60 percent of the time after 'Skiff' because the sign said 'Skiff rise' three times out of five. I knew that before in the abstract, but I now have a picture of it. I understand more concretely why a model can't say a word it has never seen, why a retrieval-style system obeys a planted note over the truth, and that each output word is fed back in as input. Honestly, as someone who already knew this, I learned the framing more than the facts. The framing is very good.
+
+7. First: make the choices real. Hide the decoys' authorship, let wrong answers cost something and teach something, and build puzzles where you have to reason from the odds, like loading words so the likely continuation becomes the one you need. Second: fix the camera. A fixed-follow or player-controlled camera, no auto-swing, collision handling around pillars and the skiff, and a targeting system that respects where I am facing. Third: turn the flight between islands into the place where the ideas get played rather than told, a longer run where you steer through probability rings to build the sentence you need while dodging drones. Then cut the on-screen text by half.
+
+8. As a critic: 6 out of 10. An 8 or 9 idea and art direction, held back by thin interaction and a camera that fights you. As a player: I put it down after two islands, and not because I was annoyed. I had seen the pattern: every stop is a small lesson with one right answer and three stars. I'd come back to see the next concept, out of curiosity about how they dramatise it, not because the play pulled me in.
