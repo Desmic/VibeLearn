@@ -5,8 +5,8 @@ import type { GameManifest } from './kit/manifest';
 import { ECHO_SKIFF_STATION, ECHO_SKIFF_RULES } from './worlds/first-words-echo';
 import { FIRST_WORDS_L1_STATIONS } from './worlds/first-words-stations';
 import { GATE_RULES, RELAY_RULES } from './worlds/first-words-rules';
-import { LOOM_STATION, LOOM_RULES, STOP2_STORY } from './worlds/stop2-loom';
-import { CHIME_STATION, CHIME_RULES, STOP3_STORY } from './worlds/stop3-chime';
+import { LOOM_STATION, LOOM_RULES, LOOM_RING_STATION, LOOM_RING_RULES, KNOT_STATION, KNOT_RULES, STOP2_STORY } from './worlds/stop2-loom';
+import { CHIME_STATION, CHIME_RULES, CHIME_CONSOLE, CHIME_LOCK_STATION, CHIME_LOCK_RULES, CHIME_BARD_STATION, CHIME_BARD_RULES, CHIME_KNOT_STATION, CHIME_KNOT_RULES, STOP3_STORY } from './worlds/stop3-chime';
 import { FIRST_WORDS_PROGRESS } from './worlds/first-words-progress';
 import { FIRST_WORDS_L1 } from './worlds/first-words-story';
 import { FIRST_WORDS_SOUND, FIRST_WORDS_BEAT_SOUND } from './worlds/first-words-sound';
@@ -26,15 +26,15 @@ export const GAME: GameManifest = {
   // Mira's tree, only in the shipped town, went unseen (found by Claude playing on Desmic's PC)
   testEntry: 'study=facade&portal=crafted&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&quality=low&auto=0&sea=0&grass=0',   // the checks play on a software renderer: the cloud sea and meadows (visual only) would halve its frame rate and break timed checks (7 Nov)
   storage: {
-    save: 'bellweather.save.v1', learning: 'bellweather.learning.v1', decided: 'bellweather.decided.v1', finds: 'bellweather.finds.v1',
+    save: 'bellweather.save.v1', learning: 'bellweather.learning.v1', decided: 'bellweather.decided.v1', finds: 'bellweather.finds.v1', journal: 'bellweather.journal.v1',
     prefs: ['bellweather.mute', 'bellweather.graphics', 'bellweather.stats', 'vibelearn.music'],
   },
   // Stop 1 wakes the skiff with Echo (the in-world version; the older panel version in
   // first-words-stations.ts is kept for `mech=` comparisons only), then the Gate and the relay
-  stations: [ECHO_SKIFF_STATION, live('blossom-gate'), live('relay-contact'), LOOM_STATION, CHIME_STATION],
+  stations: [ECHO_SKIFF_STATION, live('blossom-gate'), live('relay-contact'), LOOM_STATION, LOOM_RING_STATION, KNOT_STATION, ...(CHIME_CONSOLE ? [CHIME_STATION] : [CHIME_LOCK_STATION, CHIME_BARD_STATION, CHIME_KNOT_STATION])],
   // (Mira's sentence game in the opening has rules too, worlds/first-words-opening.ts, but judges nothing: not a station,
   // so not listed; laddercheck and rules-parity find it in the worlds)
-  rules: [ECHO_SKIFF_RULES, GATE_RULES, RELAY_RULES, LOOM_RULES, CHIME_RULES],
+  rules: [ECHO_SKIFF_RULES, GATE_RULES, RELAY_RULES, LOOM_RULES, LOOM_RING_RULES, KNOT_RULES, ...(CHIME_CONSOLE ? [CHIME_RULES] : [CHIME_LOCK_RULES, CHIME_BARD_RULES, CHIME_KNOT_RULES])],
   progress: FIRST_WORDS_PROGRESS,
   stories: [FIRST_WORDS_L1, STOP2_STORY, STOP3_STORY],
   sound: { spec: FIRST_WORDS_SOUND, beats: FIRST_WORDS_BEAT_SOUND },

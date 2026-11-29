@@ -103,11 +103,12 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // satchel on a pedestal by the landing
   const ped = satchelPedestal(); mergeStatic(ped.group, [ped.satchel]); ped.group.position.copy(CLASP).setY(.1); root.add(ped.group);
   const satchelObj = ped.satchel;
-  // note boards: bright paper, except the Warden's dark sign
+  // note boards: all plain paper (task R, the blind critic: the decoy was "literally signed by the Warden"); which note
+  // is planted is read from what the notes say against each other, and shown when his drone comes for it
   let miraLantern: T.Object3D | null = null;
   const boards = NOTES.map(n => {
     const grp = new T.Group(); grp.position.copy(n.at); grp.userData.fade = { halfW: .5, y0: 0, y1: 1.7 }; grp.userData.noCameraBlock = true; root.add(grp);
-    const nb = noticeBoard(({ warden: 'warden', poster: 'poster', keeper: 'keeper', mira: 'torn' } as const)[n.id as 'warden'] ?? 'paper', n.at.x * 7 + n.at.z); mergeStatic(nb.group, [nb.board]); grp.add(nb.group);
+    const nb = noticeBoard(({ poster: 'poster', keeper: 'keeper', mira: 'torn' } as const)[n.id as 'poster'] ?? 'paper', n.at.x * 7 + n.at.z); mergeStatic(nb.group, [nb.board]); grp.add(nb.group);
     grp.rotation.y = Math.atan2(ISLE.x - n.at.x, ISLE.z + 3 - n.at.z) * .6; // turn toward the path
     // Mira's page has her festival lantern hung on its board, glowing (runs 19 and 21: neither player
     // ever went to the far board; the lantern Zip hung for her says she was here without a word)
@@ -269,7 +270,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       } else if (o === 'decoy') {
         g.close(); gateSays('East Falls! The sign said so. Rules are rules!', [], 'smug');
         setTimeout(() => { trap = 3.2; sfx.zap(); g.close(); markGuess(); }, 1600);
-        setTimeout(() => gateSays('Oops. I can\'t tell a real clue from a planted order. I just do what notes say.', swap(() => g.thinkOnce('warden-sign', 'In hindsight, a sign signed ‘Warden’ was a clue.')), 'oops'), 4600);
+        setTimeout(() => gateSays('Oops. I can\'t tell a real clue from a planted order. I just do what notes say.', swap(() => g.thinkOnce('warden-sign', 'An unsigned note that says the opposite of her own page. In hindsight, a clue.')), 'oops'), 4600);
       } else if (o === 'stale') {
         // the Gate opens where the poster says: onto the sky where the bridge was
         gateSays('Old Bridge, coming right up!', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('bridge'); markGuess(); }, 700);
@@ -400,6 +401,8 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   let trap = 0, flicker = 0, ping = 0, melt = 0, t = 0; const trapAt = new T.Vector3(), look = new T.Vector3();
   return {
     landing: LANDING, gateAt: GATE, cameraBlockers,
+    /** its two stations and where each stands (task J2: their goals are shown there) */
+    stations: [[gateSt, GATE_STONE], [relaySt, RELAY]] as [typeof gateSt, T.Vector3][],
     /** what the isle is about, for the arrival shot to look toward */
     heart: GATE,
     get busy() { return relay.active || (newOrders.t >= 0 && newOrders.t < 3.4); },

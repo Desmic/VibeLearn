@@ -6,6 +6,7 @@ import { buildTownsperson, type Townsperson } from './townsfolk-rig';
 import type { BodyKit } from './kit/body-kit';
 import { MIRA_LOOK } from './worlds/first-words-looks';
 import { TOWN_LINES, TOWN_AFTER, TOWN_VOICES } from './worlds/bellweather-lines';
+import { TOWN_FOLK } from './worlds/bellweather-folk';
 
 // Signs of life for `render=painted`: a few townsfolk in long coats and woven
 // hats (original designs, echoing the reference's inhabitants), Mira waiting at
@@ -61,20 +62,8 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     greeters.push({ who: p, pos: () => p.root.position, lines, voice: TOWN_VOICES[key] ?? 'folk0', cool: 0, timer: -1, spoken: 0, wave: true,
       turn: (target, dt) => { const want = Math.atan2(-(target.x - p.root.position.x), -(target.z - p.root.position.z)); rotateToward(p.root, want, dt * 2.5, home, 1.3); } });
   };
-  // two neighbours talking by the outlook; one taking in the view. (They stood in the one gap of the
-  // walkway along the west rail until 11 Oct, turning it into a dead end: run 19 got out only with
-  // "Return to arrival". Now on the open terrace; reachprobe checks townsfolk never close a way.)
-  // (close together: 1.1 m apart left a V between them that Zip walked into and the camera squeezed
-  // over his head, looking straight down: run 22, step 13)
-  place(3, -1.55, -10.9, -Math.PI / 2 + .3, 'Talk', 'chatA');
-  place(8, -0.8, -10.85, Math.PI / 2 - .2, 'Talk', 'chatB');
-  // taking in the view from the alcove by the east wall, out of every way through (until run 26 in the
-  // nook between Mira, the big tree and the wall: sealed as one when the town's pockets were, her
-  // word could only be heard from 2.3 m)
-  place(14, 7.3, -7.0, 0, 'Idle', 'view');
-  // someone waiting under the arrival canopy, and a figure reading near the bench
-  place(21, -6.8, 6.4, .9, 'Idle', 'canopy');
-  place(27, 6.9, 1.2, -1.9, 'Idle', 'reader');
+  // where they stand is data (worlds/bellweather-folk.ts: kept off the walks the player takes)
+  for (const f of TOWN_FOLK.stand) place(f.seed, f.at[0], f.at[1], f.face, f.base, f.key);
   // Strollers keep to open ground away from the route; they pause to greet.
   const strollers: { p: Townsperson, a: T.Vector3, b: T.Vector3, speed: number, u: number, g: Greeter }[] = [];
   const stroll = (seed: number, a: [number, number], b: [number, number], speed: number, u: number, key: string) => {
@@ -86,9 +75,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     greeters.push(g);
     strollers.push({ p, a: new T.Vector3(a[0], .13, a[1]), b: new T.Vector3(b[0], .13, b[1]), speed, u, g });
   };
-  stroll(33, [-7.6, 0.4], [-2.4, 0.9], .55, .1, 'stroll1');
-  stroll(38, [3.4, -0.6], [7.6, 0.6], .48, .62, 'stroll2');
-  stroll(41, [-7.6, -6.8], [-1.6, -6.9], .5, .35, 'stroll3');
+  for (const f of TOWN_FOLK.stroll) stroll(f.seed, f.a, f.b, f.speed, f.u, f.key);
   // Mira waits at the outlook, turned toward the arriving player
   // Mira is built from the body kit (a person, with the shared clips) when it loaded; the old rig otherwise
   const miraP = opts.kit ? buildTownsperson(97, opts.clips, opts.kit, MIRA_LOOK) : null;

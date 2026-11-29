@@ -50,7 +50,7 @@ export function buildRelay(o: Opts) {
     const heard = (e: string) => r.events.includes(e);
     el.onclick = null;
     if (heard('mira-answers')) { sfx.hum(1.5); o.ping(); el.querySelector('.relay-read')!.innerHTML = '<i>…Zip? Is that… you? I can barely hear—</i>'; setTimeout(() => words(), 1600); return; }
-    if (heard('warden-answers')) { sfx.whisper(); tuneAfter('<b>Warden:</b> “Found you, little courier. Thanks for calling.”', () => g.thinkOnce('relay-3', 'He said every channel was jammed but 3. Of course he did.')); return; }
+    if (heard('warden-answers')) { sfx.whisper(); tuneAfter('<b>Warden:</b> “Found you, little courier. Thanks for calling.”', () => g.thinkOnce('relay-3', 'That note about channel 3 was his. Of course it was.')); return; }
     if (heard('festival-radio')) { for (let i = 0; i < 5; i++) setTimeout(() => sfx.speak(1), i * 140); tuneAfter('♪ <i>…and the festival lantern contest goes to… everyone! ♪</i>', () => g.thinkOnce('relay-5', 'Festival radio. Great tunes. Wrong call.')); return; }
     sfx.static(); tuneAfter('Only static. Nobody\'s on channel ' + ch() + '.');
   };

@@ -14,6 +14,10 @@
 //   6. THE CALLS CAN BE READ (task C, I1), when the content says where its sayings are (schema vibelearn.sayings.v1):
 //      every line the engine read is written or said at a place in the world, and every ring the player may be asked
 //      to call reads only sayings at places the player has passed by that step.
+//   A RING THAT COUNTS PIECES (task R, I3: `room`, the oldest pieces fall off as the engine's words come in) also owes:
+//   the twist is the room (the obvious try fits as loaded, and only the engine's own words push the machine's name
+//   out); every split and every word the engine adds can be worked out from the pieces shown and the sayings passed by
+//   then; the fix keeps the trusted line's words; and GUESSING FAILS (I6): few of the rings the player can load win.
 // It also prints the corpus's say on each step: the outcome table, by class.
 //   bash tools/build.sh && node tools/laddercheck.mjs [--root out] [--quiet]
 import { readdirSync } from 'node:fs';
@@ -23,7 +27,7 @@ import { createReport } from './lib/report.mjs';
 
 const i = process.argv.indexOf('--root'), root = resolve(i > 0 ? process.argv[i + 1] : 'out'), QUIET = process.argv.includes('--quiet');
 const src = p => pathToFileURL(resolve(root, 'src', p)).href;
-const { ladderEngine, ladderWords, allRings, sayingsProof } = await import(src('kit/ladder.js'));
+const { ladderEngine, ladderWords, allRings, ladderRings, ringPieces, sayingsProof, roomProof, warmthProof, notchT } = await import(src('kit/ladder.js'));
 const { GameRulesEngine } = await import(src('kit/game-rules.js'));
 const R = createReport({ tool: 'laddercheck', lane: 'learning', root });
 let fails = 0, warns = 0;
@@ -42,39 +46,55 @@ const q = w => `"${w.join(' ')}"`;
 for (const st of stations) {
   const L = st.content.ladder, eng = ladderEngine(L), spec = rules.get(st.rules), words = ladderWords(L);
   console.log(`\n${st.id} (${st.rules}) — ${L.engine.corpus.length} sentences read, n=${L.engine.n}, says its top word at ${Math.round(L.engine.sure * 100)}% or more`);
-  const success = c => L.outcomes[c]?.success === true, reaches = c => c === 'unfinished' || success(c);
+  // (a whole loop that counts pieces adds nothing after it has had its say: unfinished there is just wrong)
+  const whole = !!(L.room && L.engine.finish), success = c => L.outcomes[c]?.success === true, reaches = c => (c === 'unfinished' && !whole) || success(c);
+  const rings = ws => ladderRings(L, ws);
   // 0. the table is the engine
   if (!spec) { say('✗', `${st.id}: no rules "${st.rules}" in the build`); continue; }
   { const re = new GameRulesEngine(spec), base = re.initialState(); let n = 0, bad = [];
-    for (const phase of ['load', 'loop']) for (const ring of allRings(phase === 'load' ? words.filter(w => w !== L.made) : words, L.slots)) {
-      const s = { ...base, phase, reach: L.reach.length - 1, ...Object.fromEntries(words.map(w => ['has' + w, true])), ...Object.fromEntries(ring.map((w, k) => ['s' + k, w])) };
-      const got = re.apply(s, 'cast').events.map(e => e.id).find(e => e.startsWith('outcome:'))?.slice(8), want = eng.cast(ring).outcome; n++;
-      if (got !== want) bad.push(`${phase} ${q(ring)}: rules ${got}, engine ${want}`);
+    // (a dial: at every notch, and warm at every seeded draw)
+    const W = L.engine.warmth, ctxs = W ? W.notches.flatMap(nt => Array.from({ length: nt.T > 0 ? W.casts : 1 }, (_, k) => ({ notch: nt.id, draw: k }))) : [{}];
+    for (const phase of whole ? ['load'] : ['load', 'loop']) for (const ring of rings(phase === 'load' ? words.filter(w => w !== L.made) : words)) for (const cx of ctxs) {
+      const s = { ...base, phase, reach: L.reach.length - 1, ...Object.fromEntries(words.map(w => ['has' + w, true])), ...Object.fromEntries(ring.map((w, k) => ['s' + k, w])), ...(L.room ? { pieces: ringPieces(L, ring) } : {}), ...(W ? { warmth: cx.notch, draw: cx.draw } : {}) };
+      const got = re.apply(s, 'cast').events.map(e => e.id).find(e => e.startsWith('outcome:'))?.slice(8), want = eng.cast(ring, cx).outcome; n++;
+      if (got !== want) bad.push(`${phase} ${q(ring)}${W ? ` ${cx.notch}@${cx.draw}` : ''}: rules ${got}, engine ${want}`);
     }
-    bad.length ? say('✗', `${st.id}: the rules' table disagrees with the engine on ${bad.length} of ${n} rings: ${bad.slice(0, 3).join('; ')}`) : say('✓', `${st.id}: the rules' table is the engine's, ring for ring (${n} rings, both phases)`); }
+    bad.length ? say('✗', `${st.id}: the rules' table disagrees with the engine on ${bad.length} of ${n} rings: ${bad.slice(0, 3).join('; ')}`) : say('✓', `${st.id}: the rules' table is the engine's, ring for ring (${n} rings, ${whole ? 'its loop whole' : 'both phases'})`); }
+  // a warmth dial: cold is sure, warm a gamble; context makes the goal the favourite; guessing fails
+  if (L.engine.warmth) {
+    const { issues, notes } = warmthProof(L);
+    issues.length ? say('✗', `${st.id}: the dial: ${issues.slice(0, 3).join('; ')}`) : say('✓', `${st.id}: the dial (${L.engine.warmth.notches.map(n => `${n.id} T${n.T}`).join(', ')}, ${L.engine.warmth.per ?? 1} ask${(L.engine.warmth.per ?? 1) > 1 ? 's' : ''} a cast): ${notes.join('; ')}`);
+  }
+  // a ring that counts pieces: the room is the twist, the calls are worked out from the world, and guessing fails
+  if (L.room && !L.engine.warmth) {
+    const { issues, notes } = roomProof(L, st.content.sayings?.schema === 'vibelearn.sayings.v1' ? st.content.sayings : undefined);
+    issues.length ? say('✗', `${st.id}: the ring that counts pieces: ${issues.slice(0, 3).join('; ')}`) : say('✓', `${st.id}: the ring counts ${L.room.pieces} pieces; ${notes.join('; ')}; every split follows from its pieces and every word the engine adds was read where the player has been`);
+  }
   // a game on a whole loop (Mira's sentence, the opening) is not a climb: no rungs to prove. It must still reach its
   // goal, and be wrong in a visible way at least once (what the engine adds happens)
   if (L.engine.finish) {
-    const all = allRings(words.filter(w => w !== L.made), L.slots).map(r => ({ r, c: eng.cast(r) })), win = all.filter(x => success(x.c.outcome)), scenes = new Set(all.filter(x => !success(x.c.outcome)).map(x => L.outcomes[x.c.outcome]?.scene));
+    // (a dial: a ring counts as finishing if it does at some notch, cold first)
+    const castAny = r => { if (!L.engine.warmth) return eng.cast(r); const cs = L.engine.warmth.notches.map(nt => eng.cast(r, { notch: nt.id })); return cs.find(c => success(c.outcome)) ?? cs[0]; };
+    const all = rings(words.filter(w => w !== L.made)).map(r => ({ r, c: castAny(r) })), win = all.filter(x => success(x.c.outcome)), scenes = new Set(all.filter(x => !success(x.c.outcome)).map(x => L.outcomes[x.c.outcome]?.scene));
     win.length ? say('✓', `${st.id}: a whole loop: ${win.length} rings finish to the goal, e.g. ${q(win[0].r)} +${win[0].c.adds.join(' ')}`) : say('✗', `${st.id}: no ring reaches the goal`);
     scenes.size >= 1 ? say('✓', `${st.id}: ${scenes.size} visible ways to be wrong (${[...scenes].join(', ')})`) : say('✗', `${st.id}: no way to be wrong`);
     // the lesson can't be skipped (run 37: with the goal's word already in reach, a tester overrode the engine at once and
     // never saw what it adds): nothing from the first step's words reaches the goal; the obvious try (let it finish) is the
     // cast that brings the rest into reach
     if (L.reach.length > 1) {
-      const first = allRings(L.reach[0].words, L.slots).map(r => ({ r, c: eng.cast(r) })), hits = first.filter(x => reaches(x.c.outcome));
+      const first = rings(L.reach[0].words).map(r => ({ r, c: eng.cast(r) })), hits = first.filter(x => reaches(x.c.outcome));
       hits.length ? say('✗', `${st.id}: the lesson can be skipped: ${hits.slice(0, 3).map(x => `${q(x.r)} → ${x.c.outcome}`).join(', ')}`) : say('✓', `${st.id}: the lesson can't be skipped: no ring from ${L.reach[0].words.join(', ')} (${first.length} rings) reaches the goal before the engine's own say`);
       const ob = L.reach[0].obvious ? eng.cast(L.reach[0].obvious) : null;
       ob && ob.outcome === L.reach[1].after ? say('✓', `${st.id}: the obvious try ${q(L.reach[0].obvious)} lets the engine finish (+${ob.adds.join(' ')}: ${ob.outcome}) and brings ${L.reach[1].words.join(', ')} into reach`) : say('✗', `${st.id}: the obvious try does not bring the next words into reach (${ob ? ob.outcome : 'no obvious ring'}, needs ${L.reach[1].after})`);
       // and solvable after it
-      const after = allRings(L.reach.flatMap(r => r.words), L.slots).filter(r => success(eng.cast(r).outcome));
+      const after = rings(L.reach.flatMap(r => r.words)).filter(r => success(castAny(r).outcome));
       after.length ? say('✓', `${st.id}: after the toss, ${after.length} rings finish to the goal`) : say('✗', `${st.id}: nothing reaches the goal even after the next words come`);
     }
     continue;
   }
   // the stop as a player climbs it: steps of reach, then the loop
   const inReach = k => L.reach.slice(0, k + 1).flatMap(r => r.words);
-  const castsAt = (ws) => allRings(ws, L.slots).map(r => ({ r, c: eng.cast(r) }));
+  const castsAt = (ws) => rings(ws).map(r => ({ r, c: eng.cast(r) }));
   // 1. solvable (and 2: the phrasings), by search over (step, phase)
   const seen = new Set(), queue = [{ step: 0, loop: false, path: [] }], wakes = new Map(), breaks = new Map(); let solved = null;
   while (queue.length) {

@@ -34,9 +34,10 @@ export const FIRST_WORDS_L1_STATIONS: StationSpec[] = [
     stars: {
       title: 'The gate is open!',
       rows: [
+        // goals seen up front (task J2): call it before it opens; try the notes that send it wrong
         { done: 'Opened the gate' },
-        { firstTry: 'context-selection', text: 'Picked notes it could trust, first try' },
-        { firstTry: 'destination-prediction', text: 'Guessed where it would open, first try' },
+        { call: 'destination-prediction', goal: 'Call where it opens before it does', text: 'Called where it would open' },
+        { count: 'misfires', at: 2, goal: 'Find 2 misfires at the Gate', text: 'Found 2 of the Gate\'s misfires' },
       ],
     },
     content: {
@@ -45,7 +46,8 @@ export const FIRST_WORDS_L1_STATIONS: StationSpec[] = [
       notes: [
         { id: 'mira', short: 'Mira\'s torn page', text: '“…then up the stairs to the bell gardens. M.”' },
         { id: 'poster', short: 'Old festival poster', text: '“Spring Festival, last year: cross the Old Bridge to the bell gardens!”' },
-        { id: 'warden', short: 'Warden\'s sign', text: '“Your friends are held at the East Falls.”' },
+        // (task R: unsigned, on plain paper; its claim against Mira's own page and the keeper's notice is the clue)
+        { id: 'warden', short: 'Unsigned note', text: '“Your friends are held at the East Falls.”' },
         { id: 'keeper', short: 'Keeper\'s notice', text: '“Old Bridge closed since the storm. Take the Lotus Terraces stairs.”' },
       ],
     },
@@ -60,12 +62,14 @@ export const FIRST_WORDS_L1_STATIONS: StationSpec[] = [
     stars: {
       title: 'Mira heard you!',
       rows: [
+        // (task J2) the pinned note says the Warden's channel is the one that works: a goal to listen in
         { done: 'Reached Mira' },
-        { firstTry: 'context-selection', text: 'Picked Mira\'s channel first try' },
-        { firstTry: 'next-input', text: 'Sent the right words, first try' },
+        { event: 'warden-answers', goal: 'Listen in on the Warden\'s channel', text: 'Listened in on the Warden' },
+        { count: 'misfires', at: 2, goal: 'Find 2 misfires at the relay', text: 'Found 2 of the relay\'s misfires' },
       ],
     },
-    content: { pinned: '“Lantern channel 7. M.” · “Warden: every channel jammed but 3.” · “Festival news on channel 5.”' },
+    // (task R: the jam note is unsigned; Mira signs hers "M." and lanterns are hers)
+    content: { pinned: '“Lantern channel 7. M.” · “Every channel jammed but 3.” · “Festival news on channel 5.”' },
   },
 ];
 

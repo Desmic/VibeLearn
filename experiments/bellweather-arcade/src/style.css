@@ -126,7 +126,7 @@
 .title-chat.from-gus::after{left:30%}.title-chat.from-pim::after{right:30%}
 .menu{z-index:30}
 .menu-card{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
-.menu-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0 10px;padding:3px;background:#e6d6b8;border-radius:11px}
+.menu-tabs{display:grid;grid-template-columns:repeat(var(--tabs,3),1fr);gap:4px;margin:4px 0 10px;padding:3px;background:#e6d6b8;border-radius:11px}
 .menu .menu-tab{margin:0;padding:7px 2px;border:0;border-radius:8px;background:transparent;font-size:14px;color:#3e3326}
 .menu .menu-tab[aria-selected="true"]{background:#1c4972;color:#fff6e6}
 .menu .menu-tab:focus-visible{outline:2px solid #1c4972;outline-offset:2px}
@@ -516,3 +516,29 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .quiet-place .place.fresh{opacity:1;transition:opacity .25s}
 @media(max-width:600px){.quiet-place .place{left:50%;top:132px;bottom:auto;transform:translateX(-50%)}}
 @media(max-height:500px){.quiet-place .place{left:25px;top:68px;bottom:auto}}@media(max-height:500px) and (max-width:600px){.quiet-place .place{left:14px;top:54px}}
+/* the Journal (task J2, kit/journal.ts): misfire cards that turn over, each stop's stars and rank, the rare words */
+.journal-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 0 4px}.journal-head b{font-size:17px}
+.journal-count{font:700 13px Trebuchet MS,Arial,sans-serif;color:#b23c6c}
+.menu p.journal-turn{margin:0 0 6px;font-size:12px;color:#6d5d48}
+.journal-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}
+.menu .journal-card{margin:0;min-height:74px;padding:7px 8px;text-align:left;line-height:1.25;background:#ecdfc6;border:1px dashed #c4a984;color:#7c6c58}
+.menu .journal-card b{display:block;font-size:13px;margin-bottom:3px;letter-spacing:.02em}
+.menu .journal-card .journal-side{display:block;font-size:12px}
+.menu .journal-card.found{background:linear-gradient(160deg,#fff4f7,#f7d9e4);border:1px solid #d9789f;color:#3d2333;box-shadow:0 2px 6px #9c3a6233}
+.menu .journal-card.found b{color:#b23c6c}
+.menu .journal-card.turned{background:linear-gradient(160deg,#eaf3fb,#cfe1ef);border-color:#4f86b3;color:#173b5c}
+.menu .journal-card.turned b{color:#1c4972}
+.menu p.journal-sub{margin:14px 0 4px;font:700 14px Trebuchet MS,Arial,sans-serif;color:#173b5c}
+.journal-stop{margin:4px 0 8px;padding:6px 9px;background:#efe3cc;border-radius:9px}
+.journal-stop-head{display:flex;justify-content:space-between;align-items:baseline}.journal-stop-head b{font-size:13px}
+.journal-rank{font:900 16px Trebuchet MS,Arial,sans-serif;color:#d98a12;text-shadow:0 1px 0 #6b3a06}
+.journal-stars,.journal-words{margin:3px 0 0;padding:0;list-style:none;font-size:12px;color:#6d5d48}
+.journal-stars li.on,.journal-words li.on{color:#8a5a0c;font-weight:600}.journal-words li.used{opacity:.7}
+/* task R: a ring that counts pieces shows where each word is cut, so its room can be counted before it goes on */
+.holo-chip .cut { display: inline-block; width: 2px; height: .9em; margin: 0 3px; vertical-align: -.1em; background: currentColor; opacity: .55; border-radius: 1px; }
+/* task R: the warmth dial on Zip's engine, pinned under its ring (cold blue, warm gold, hot red; the one set is lit) */
+.holo-dial { position: absolute; left: 0; top: 0; display: flex; flex-direction: column-reverse; gap: 6px; z-index: 6; pointer-events: auto; }
+.holo-notch { min-width: 58px; min-height: 44px; padding: 6px 10px; border-radius: 22px; border: 1.5px solid #6fe0c9; background: #031a2acc; color: #dffcf6; font: 700 15px Trebuchet MS, Arial, sans-serif; cursor: pointer; opacity: .7 }
+.holo-notch.cold { border-color: #8fd3ff } .holo-notch.warm { border-color: #ffd36b } .holo-notch.hot { border-color: #ff7a6b }
+.holo-notch.on { opacity: 1; box-shadow: 0 0 14px currentColor; } .holo-notch.cold.on { color: #8fd3ff } .holo-notch.warm.on { color: #ffd36b } .holo-notch.hot.on { color: #ff9a8b }
+.holo-notch:disabled { opacity: .35 }

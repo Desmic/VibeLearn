@@ -41,16 +41,20 @@ export function currentMode(groups: PlayGroup[], params: URLSearchParams, keys =
   return fits.sort((a, b) => Object.keys(b.set).length - Object.keys(a.set).length)[0]?.id ?? null;
 }
 
-type Tab = 'game' | 'play' | 'settings';
+type Tab = string;
 
 /**
  * Turn a menu card into three tabs. `game` and `settings` are the elements already in the card
  * that belong on those tabs (moved, not copied); the Play tab is built from `groups`.
  */
-export function menuTabs(card: HTMLElement, o: { game: Element[]; settings: Element[]; groups: PlayGroup[]; params: URLSearchParams; go?: (m: PlayMode) => void }) {
+export function menuTabs(card: HTMLElement, o: { game: Element[]; settings: Element[]; groups: PlayGroup[]; params: URLSearchParams; go?: (m: PlayMode) => void;
+  /** more tabs after the three (a game's journal): its panel's contents, and what to do each time it is shown */
+  extra?: { id: string; label: string; content: HTMLElement; onShow?: () => void }[] }) {
   const bar = document.createElement('div'); bar.className = 'menu-tabs'; bar.setAttribute('role', 'tablist');
   const panels: Record<Tab, HTMLElement> = { game: panel('game'), play: panel('play'), settings: panel('settings') };
   const names: [Tab, string][] = [['game', 'Game'], ['play', 'Play'], ['settings', 'Settings']];
+  for (const x of o.extra ?? []) { panels[x.id] = panel(x.id); panels[x.id].appendChild(x.content); names.push([x.id, x.label]); }
+  bar.style.setProperty('--tabs', String(names.length));
   const tabs = names.map(([id, text]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'menu-tab'; b.textContent = text; b.id = 'menu-tab-' + id;
     b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'menu-panel-' + id); b.dataset.tab = id;
@@ -77,11 +81,13 @@ export function menuTabs(card: HTMLElement, o: { game: Element[]; settings: Elem
   }
   // under the card's title and its line; anything else left in the card goes after the panels
   const lead = card.querySelector(':scope > p') ?? card.querySelector(':scope > h1');
-  if (lead) lead.after(bar, panels.game, panels.play, panels.settings); else card.prepend(bar, panels.game, panels.play, panels.settings);
+  const all = names.map(([id]) => panels[id]);
+  if (lead) lead.after(bar, ...all); else card.prepend(bar, ...all);
   function panel(id: Tab) { const p = document.createElement('div'); p.className = 'menu-panel'; p.id = 'menu-panel-' + id; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'menu-tab-' + id); return p; }
   function show(id: Tab) {
     for (const t of tabs) { const on = t.dataset.tab === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
     for (const [k, p] of Object.entries(panels)) p.hidden = k !== id;
+    o.extra?.find(x => x.id === id)?.onShow?.();
   }
   show('game');
   return { show };

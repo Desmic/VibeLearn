@@ -14,11 +14,18 @@ export interface LearningEvent { activity: string; decision: string; choice: str
   /** the rules that judged it (id@version), so old evidence stays readable after rules change */
   rules: string }
 
+// A star row is earned for a reason (`text`, shown when earned) and, for all but `done`, is a goal the player can see
+// before playing and choose to go for (`goal`; task J2: first-try stars punished the experimenting the engine invites).
 export type StarRow =
   | { done: string }                                  // always earned: the station was finished
-  | { firstTry: string; text: string }                // the first answer to this decision was right
-  | { objective: string; text: string }              // an objective of the station's rules holds at the end
-  | { flag: string; text: string };                   // a condition the puzzle reports
+  | { firstTry: string; text: string; goal?: string }               // the first answer to this decision was right
+  | { firstTryAll: string[]; text: string; goal?: string }          // every one of these was right first try (I6: a set is scored whole;
+                                                                    // with `stars.joins`, over the stations of one banner)
+  | { objective: string; text: string; goal?: string }              // an objective of the station's rules holds at the end
+  | { flag: string; text: string; goal?: string }                   // a condition the puzzle reports
+  | { call: string; text: string; goal: string }                    // this decision was judged right at any try (a call made before the outcome)
+  | { event: string; text: string; goal: string }                   // its rules emitted an event matching this pattern, at any time
+  | { count: string; at: number; text: string; goal: string };      // the game's count of this at the station (starHooks.count) reached `at`
 
 export interface StationSpec {
   kind: 'station';
@@ -31,7 +38,9 @@ export interface StationSpec {
   /** what the player decides; each logs evidence. `choice.fields`: when a decide event names no
    *  choice, it is read from these state fields just before the action (sorted, joined by '+') */
   decisions: { id: string; asks: string; choice?: { fields: string[] } }[];
-  stars: { title: string; rows: StarRow[] };
+  /** `joins`: a station that is one part of another's moment (its console, before the call): its rows show in that
+   *  station's banner, after the finishing row, and the house style is judged on the banner they make together */
+  stars: { title: string; rows: StarRow[]; joins?: string };
   /** what the station's things say (notes, signs, pinned cards); the puzzle code shows it */
   content?: Record<string, unknown>;
 }
@@ -48,12 +57,21 @@ const DECIDE = /^decide:([A-Za-z0-9._-]+):(right|wrong)(?::(.+))?$/;
  *  action, and the events its rules emitted. Listeners never change the station. */
 export type StationAct = { station: string; action: string; before: State; events: string[] };
 export const stationActs = new Set<(a: StationAct) => void>();
+/** stars as they are earned, not only at the end (task J2): what `count` rows count (the game says, e.g. misfires met at
+ *  this station), and who hears a goal star earned mid-play (row index and its reason) */
+export const starHooks: { /** the banner's title, as the game would have it (a stop's rank added: task J2) */ title?: (station: string, title: string) => string; count?: (station: string, name: string) => number; earned: Set<(a: { station: string; row: number; text: string }) => void>; /** told as the stars banner shows */ finished: Set<(a: { station: string; got: boolean[]; rows: [boolean, string][]; goal: boolean[] }) => void> } = { earned: new Set(), finished: new Set() };
+const liveStations = new Set<{ checkStars(): void; spec: StationSpec }>();
+/** every station made so far (a game's journal and rank read their rows and banners) */
+export const allStations = () => [...liveStations] as unknown as Station[];
+/** something a `count` row counts has changed (a misfire was met): every station checks its stars again */
+export const recheckStars = () => { for (const s of liveStations) s.checkStars(); };
 const choiceOf = (fields: string[], s: State) => fields.map(f => s[f]).filter(v => v !== 'none' && v !== null && v !== undefined).map(String).sort().join('+');
 
 export function createStation(spec: StationSpec, host: StationHost, rules: GameRulesSpec) {
   if (rules.id !== spec.rules) throw Error(`[station ${spec.id}] expects rules ${spec.rules}, got ${rules.id}`);
   const engine = new GameRulesEngine(rules);
-  const firstResult = new Map<string, boolean>(), flags = new Map<string, boolean>(), helped = new Set<string>();
+  const firstResult = new Map<string, boolean>(), flags = new Map<string, boolean>(), helped = new Set<string>(), rights = new Set<string>(), emitted = new Set<string>();
+  let starWas: boolean[] = [], finished = false;
   const decisions = new Map(spec.decisions.map(d => [d.id, d]));
   let state = engine.initialState(), objectives: Record<string, boolean> = {};
   const history: string[] = [];
@@ -62,6 +80,7 @@ export function createStation(spec: StationSpec, host: StationHost, rules: GameR
     ((window as any).__vlLearning ??= []).push(e); host.onEvent?.(e);
     // a first-try star needs a real first try: not one made after a reload that undid a wrong answer
     if (!firstResult.has(decision)) firstResult.set(decision, correct && e.first);
+    if (correct) rights.add(decision);
     return e;
   };
   const st = {
@@ -84,7 +103,9 @@ export function createStation(spec: StationSpec, host: StationHost, rules: GameR
           if (!d) { console.error(`[station ${spec.id}] rules judge undeclared decision "${m[1]}"`); continue; }
           judged.push(log(m[1], m[3] ?? choiceOf(d.choice?.fields ?? [], before), m[2] === 'right', opts.assisted));
         }
+        for (const id of events) emitted.add(id);
         for (const fn of stationActs) { try { fn({ station: spec.id, action, before, events }); } catch (e) { console.error('[station] watcher', e); } }
+        st.checkStars();
         return { ok: true, events, judged, state };
       } catch (e) {
         if (!(e instanceof GameRulesError)) throw e;
@@ -96,19 +117,49 @@ export function createStation(spec: StationSpec, host: StationHost, rules: GameR
     /** the first answer to a decision: true, false, or null if not answered yet */
     firstTry(decision: string): boolean | null { return firstResult.has(decision) ? firstResult.get(decision)! : null; },
     flag(name: string, value: boolean) { flags.set(name, value); },
-    /** the star rows as earned right now */
-    earned(): [boolean, string][] {
-      return spec.stars.rows.map(r => 'done' in r ? [true, r.done]
-        : 'firstTry' in r ? [firstResult.get(r.firstTry) === true, r.text]
-          : 'objective' in r ? [objectives[r.objective] === true, r.text]
-            : [flags.get(r.flag) === true, r.text]);
+    /** each star row: earned now? (`first`: how a decision's first try went, across a banner's stations) */
+    got(first: (d: string) => boolean | null = d => st.firstTry(d)): boolean[] {
+      return spec.stars.rows.map(r => 'done' in r ? true
+        : 'firstTry' in r ? first(r.firstTry) === true
+          : 'firstTryAll' in r ? r.firstTryAll.every(d => first(d) === true)
+            : 'objective' in r ? objectives[r.objective] === true
+              : 'call' in r ? rights.has(r.call)
+                : 'event' in r ? [...emitted].some(e => new RegExp('^(?:' + r.event + ')$').test(e))
+                  : 'count' in r ? (starHooks.count?.(spec.id, r.count) ?? 0) >= r.at
+                    : flags.get(r.flag) === true);
     },
-    finish(then: () => void) { host.stars(spec.stars.title, st.earned(), then); },
+    /** the star rows as earned right now: the reason for each one earned, the goal for each one still open */
+    earned(first?: (d: string) => boolean | null): [boolean, string][] { return st.got(first).map((ok, i) => { const r = spec.stars.rows[i]; return [ok, 'done' in r ? r.done : ok ? r.text : r.goal ?? r.text]; }); },
+    /** the goals, for showing before and during play: what each asks, whether it is earned, and its reason */
+    goals(first?: (d: string) => boolean | null): { got: boolean; goal: string; text: string; done: boolean }[] { return st.got(first).map((ok, i) => { const r = spec.stars.rows[i]; return 'done' in r ? { got: ok, goal: r.done, text: r.done, done: true } : { got: ok, goal: r.goal ?? r.text, text: r.text, done: false }; }); },
+    /** has it been finished (its stars given, its own banner or the one it joins) */
+    get finished() { return finished; },
+    /** a goal star earned since the last look is told to starHooks.earned (once each) */
+    checkStars() {
+      if (finished) return;   // (the banner says the rest)
+      const now = st.got(); if (!starWas.length) starWas = now.map((v, i) => 'done' in spec.stars.rows[i] ? true : false);
+      now.forEach((v, i) => { const r = spec.stars.rows[i]; if (v && !starWas[i] && !('done' in r) && !('firstTry' in r) && !('firstTryAll' in r)) { for (const fn of starHooks.earned) { try { fn({ station: spec.id, row: i, text: (r as { text: string }).text }); } catch (e) { console.error('[station] star watcher', e); } } } });
+      starWas = now;
+    },
+    /** the banner: this station's rows, with the rows of the stations that join it after its finishing row */
+    finish(then: () => void, joined: { earned(first?: (d: string) => boolean | null): [boolean, string][]; firstTry(d: string): boolean | null; spec: StationSpec; markFinished?(): void }[] = []) {
+      finished = true; for (const j of joined) j.markFinished?.();
+      const first = (d: string) => [st, ...joined].map(x => x.firstTry(d)).find(v => v !== null) ?? null;
+      const rows = st.earned(first), k = spec.stars.rows.findIndex(r => !('done' in r));
+      rows.splice(k < 0 ? rows.length : k, 0, ...joined.flatMap(j => j.earned(first)));
+      // (the goal rows of the whole banner, earned or not: a game's rank reads them; told before the banner shows, so its title can carry it)
+      const goal = [st, ...joined].flatMap(x => (x as typeof st).goals?.(first).filter(r => !r.done).map(r => r.got) ?? []);
+      for (const fn of starHooks.finished) { try { fn({ station: spec.id, got: rows.map(r => r[0]), rows, goal }); } catch (e) { console.error('[station] finish watcher', e); } }
+      host.stars(starHooks.title?.(spec.id, spec.stars.title) ?? spec.stars.title, rows, then);
+    },
+    /** its banner was given by the station it joins */
+    markFinished() { finished = true; },
     /** an action zone for this station, for the game's one context button */
     zone(at: T.Vector3, when: () => boolean, use: () => void, action?: string) { return { at, r: spec.place.r, label: spec.action, when, use, action }; },
   };
   // test hook (docs/TEST-CONTRACT.md): each station's rules state and the actions it has applied
   (((globalThis as any).__vlStations ??= {}) as Record<string, unknown>)[spec.id] = st;
+  liveStations.add(st);
   return st;
 }
 export type Station = ReturnType<typeof createStation>;
@@ -126,7 +177,15 @@ export function validateStations(list: StationSpec[], known?: { anchors?: string
     if (known?.anchors && !known.anchors.includes(s.place.anchor)) issues.push({ level: 'error', where: w, msg: `unknown anchor "${s.place.anchor}"` });
     const dec = new Set(s.decisions.map(d => d.id));
     for (const r of s.stars.rows) if ('firstTry' in r && !dec.has(r.firstTry)) issues.push({ level: 'error', where: w, msg: `star row uses unknown decision "${r.firstTry}"` });
-    if (!s.stars.rows.some(r => 'done' in r)) issues.push({ level: 'warn', where: w, msg: 'no star for finishing (players should always earn one)' });
+    for (const r of s.stars.rows) if ('call' in r && !dec.has(r.call)) issues.push({ level: 'error', where: w, msg: `star row calls unknown decision "${r.call}"` });
+    for (const r of s.stars.rows) if (!('done' in r) && 'goal' in r && !r.goal?.trim()) issues.push({ level: 'error', where: w, msg: 'a goal star row with an empty goal' });
+    // (a set row may name the decisions of every station in its banner)
+    const bannerOf = (x: StationSpec) => x.stars.joins ?? x.id, bannerDec = new Set(list.filter(x => bannerOf(x) === bannerOf(s)).flatMap(x => x.decisions.map(d => d.id)));
+    for (const r of s.stars.rows) if ('firstTryAll' in r) for (const d of r.firstTryAll) if (!bannerDec.has(d)) issues.push({ level: 'error', where: w, msg: `star row uses unknown decision "${d}"` });
+    // (a station whose rows join another's banner is judged as that banner)
+    const banner = s.stars.joins ? null : [...s.stars.rows, ...list.filter(x => x.stars.joins === s.id).flatMap(x => x.stars.rows)];
+    if (s.stars.joins && !list.some(x => x.id === s.stars.joins)) issues.push({ level: 'error', where: w, msg: `its stars join "${s.stars.joins}", which is not a station here` });
+    if (banner && !banner.some(r => 'done' in r)) issues.push({ level: 'warn', where: w, msg: 'no star for finishing (players should always earn one)' });
     const rules = known?.rules?.find(r => r.id === s.rules);
     if (known?.rules && !rules) issues.push({ level: 'error', where: w, msg: `no rules "${s.rules}"` });
     if (rules) {
@@ -141,8 +200,10 @@ export function validateStations(list: StationSpec[], known?: { anchors?: string
       for (const m of judged) if (!dec.has(m[1])) issues.push({ level: 'error', where: w, msg: `rules judge undeclared decision "${m[1]}"` });
       if (!judged.some(m => m[2] === 'right')) issues.push({ level: 'error', where: w, msg: 'no right answer exists in its rules' });
       for (const r of s.stars.rows) if ('objective' in r && !(r.objective in (rules.objectives ?? {}))) issues.push({ level: 'error', where: w, msg: `star row uses unknown objective "${r.objective}"` });
+      for (const r of s.stars.rows) if ('event' in r) { let re: RegExp | null = null; try { re = new RegExp('^(?:' + r.event + ')$'); } catch { /* reported below */ } if (!re || !emitted.some(e => re!.test(e))) issues.push({ level: 'error', where: w, msg: `star row waits for "${r.event}", which its rules never emit` }); }
+      for (const r of s.stars.rows) if ('call' in r && !judged.some(m => m[1] === r.call && m[2] === 'right')) issues.push({ level: 'error', where: w, msg: `star row calls "${r.call}", which its rules never judge right` });
     }
-    if (s.stars.rows.length !== 3) issues.push({ level: 'warn', where: w, msg: `has ${s.stars.rows.length} star rows (house style: 3)` });
+    if (banner && banner.length !== 3) issues.push({ level: 'warn', where: w, msg: `has ${banner.length} star rows (house style: 3)` });
   }
   return issues;
 }

@@ -23,6 +23,44 @@ const FAN = await (async () => { try { return { kit: await built('src/kit/fan-ga
 // the gates of a fork as the game drew them, against the engine's own fan after the same words (at that warmth)
 const sameFan = (spec, fork) => { const e = FAN.kit.fanEngine(spec), want = e.fan(fork.said.map(w => w.toLowerCase()), fork.heat ?? 1), got = [...fork.gates].sort((a, b) => a.rank - b.rank);
   return want.length === got.length && want.every((g, i) => g.word === got[i].word && Math.abs(g.p - got[i].p) < .002); };
+// the Misfires journal (task J2): its cards, its kit check and every station's rules, from the build
+const MIS = await (async () => { try { const R = await built('src/worlds/first-words-rules.js');
+  return { data: await built('src/worlds/first-words-misfires.js'), kit: await built('src/kit/misfires.js'), game: await built('src/kit/game-rules.js'),
+    rules: { 'mira-sentence': (await built('src/worlds/first-words-opening.js')).MIRA_SENTENCE_RULES, 'wake-skiff': (await built('src/worlds/first-words-echo.js')).ECHO_SKIFF_RULES,
+      'blossom-gate': R.GATE_RULES, 'relay-contact': R.RELAY_RULES, ...(L2 => ({ 'loom-fit': L2.LOOM_RULES, 'loom-ring': L2.LOOM_RING_RULES, 'skiff-knot': L2.KNOT_RULES }))(await built('src/worlds/stop2-loom.js')),
+      ...(C3 => ({ 'chime-warmth': C3.CHIME_RULES, 'chime-lock': C3.CHIME_LOCK_RULES, 'chime-bard': C3.CHIME_BARD_RULES, 'chime-knot': C3.CHIME_KNOT_RULES }))(await built('src/worlds/stop3-chime.js')) } }; } catch (e) { return { err: e.message }; } })();
+// loud progress (task J2): ranks, combos, the rare words, from the build
+const LOUD = await (async () => { try { return { data: (await built('src/worlds/first-words-loud.js')).FIRST_WORDS_LOUD, rare: await built('src/worlds/first-words-rare.js'), rareKit: await built('src/kit/rare-words.js'),
+  finds: (await built('src/worlds/first-words-finds.js')).FIRST_WORDS_FINDS, makers: Object.keys((await built('src/kit/made-things.js')).MAKERS), story: (await built('src/worlds/first-words-story.js')).FIRST_WORDS_L1 }; } catch (e) { return { err: e.message }; } })();
+// a stop's rank: called out as its last stars go, its letter and word from the data, clear of Zip and every prompt, and
+// the share of the stop's most that the data's weights give
+// (split in two for a stop whose last banner is followed at once by a flight: the banner and its score now, the callout
+// once the flight has landed; the test must not run the clock while a flight waits to be flown)
+const rankBanner = async (stop, name) => {
+  const D = LOUD.data, W = D?.weights, rk = await page.evaluate(s => window.__vlLoud?.score(s) ?? null, stop), sh = rk ? rk.points / rk.most : -1, want = D ? [...D.ranks].reverse().find(x => sh >= x.at - 1e-9)?.id : null;
+  const titles = await page.evaluate(() => window.__vlGuide.starred);
+  check(`${name}: its rank is written on its last stars banner`, !!rk && titles.some(x => x.endsWith('Rank ' + rk.rank)), titles.slice(-3).join(' | ') + ' // ' + JSON.stringify(rk));
+  check(`${name}: its rank is its share of the stop's most, from stars, misfires met and combos`, !!rk && rk.points === W.star * rk.stars + W.misfire * rk.misfires + W.combo * rk.combos && rk.rank === want, JSON.stringify(rk));
+  return rk;
+};
+const rankCalled = async (stop, name, sim = true) => {
+  if (sim) await h.until(() => page.evaluate(s => !!window.__vlLoud?.calls.some(c => c.tag === 'rank:' + s), stop), 14);
+  const r = await page.evaluate(s => ({ call: window.__vlLoud.calls.find(c => c.tag === 'rank:' + s) ?? null, rank: window.__vlLoud.ranks[s] ?? null }), stop);
+  check(`${name}: a rank shows with its last stars (C → SSS), with its word, clear of Zip and every prompt (task J2)`, !!r.call && !!r.rank && r.call.text === r.rank.rank && LOUD.data.ranks.some(x => x.id === r.call.text && x.word === r.call.sub) && r.call.clear, JSON.stringify(r));
+};
+const rankShows = async (stop, name) => { await rankBanner(stop, name); await rankCalled(stop, name); };
+// which cards a page has hit so far (first or not), by id
+const misHits = () => page.evaluate(() => (window.__vlLoud?.hits ?? []).map(x => x.card));
+// task J2: a station's star banner shows each earned star's reason and each missed one's goal, as its data says
+const starReasons = async (id, name) => {
+  // (task U/R: the rows come in one by one, the banner may go by itself, and a banner can carry the rows of the stations
+  // that join it: so the rows the station gave its banner, against the data of every station in it)
+  await h.until(() => page.evaluate(id => !!window.__vlLoud?.banners.some(b => b.station === id), id), 6);
+  const b = await page.evaluate(id => ({ rows: window.__vlLoud?.banners.filter(x => x.station === id).pop()?.rows ?? null, spec: window.__vlLoud?.bannerSpec(id) ?? null }), id);
+  const ok = !!b.rows && !!b.spec && b.rows.length === b.spec.length && b.rows.every(([got, why], i) => b.spec[i].done ? got && why === b.spec[i].text : why === (got ? b.spec[i].text : b.spec[i].goal));
+  check(`the ${name} stars show their reasons: why each earned one was earned, and the goal of each still open (task J2)`, ok, JSON.stringify(b));
+  return b.spec && b.rows ? b.spec.map((r, i) => ({ ...r, got: b.rows[i][0] })) : null;
+};
 // (likelier is wider; as likely, as wide)
 const widthsByChance = gates => gates.every(a => gates.every(b => a.p > b.p + .005 ? a.r > b.r : Math.abs(a.p - b.p) <= .005 ? Math.abs(a.r - b.r) < .05 : true));
 // Mira's lanterns (task F, worlds/first-words-marks.ts): one on each isle, on the way from the landing to the stop's
@@ -54,6 +92,24 @@ await segment('way', async () => {
     // a word in hand, said at a place: the thread spells the place (run 46: "nothing showed me where that was")
     ['Say “bloom” at the bare bed', 'bed'], ['Say “kite” at the outlook wind', 'outlook'], ['Say “lantern” at the skiff\'s hook', 'hook']])
     check(`the way thread under "${g}" spells ${w ?? 'nothing (plain letters)'}`, wayWord(g) === w, String(wayWord(g)));
+});
+
+// Task J2 (loud progress), from data: the ranks rise from C to SSS, every stop has room for combos and a flight or a
+// machine, every combo can happen (its call is judged by its station's rules, its flight verdict exists), every flight's
+// banner is in the story, and each stray spark gives one rare word that a place, a maker and a reaction of the game say.
+await segment('loud', async () => {
+  if (!check('loud progress loads from the build', !LOUD.err && !MIS.err, LOUD.err ?? MIS.err ?? '')) return;
+  const D = LOUD.data, R = D.ranks;
+  check('the ranks rise C → B → A → S → SSS, from nothing to near all of a stop\'s most', R.map(r => r.id).join() === 'C,B,A,S,SSS' && R[0].at === 0 && R.every((r, i) => !i || r.at > R[i - 1].at) && R[R.length - 1].at <= 1 && R.every(r => r.word && D.rankLines[r.id]), JSON.stringify(R.map(r => [r.id, r.at])));
+  check('every stop has a flight or a machine, and room for combos', D.stops.every(s => (s.flights.length || s.stations.length) && D.comboCap[s.id] > 0), JSON.stringify(D.comboCap));
+  { const bad = [];
+    for (const [st, dec] of D.calls) { const r = MIS.rules[st], ok = r && Object.values(r.actions).flatMap(a => [...(a.emits ?? []), ...(a.branches ?? []).flatMap(b => b.emits ?? [])]).some(e => e.startsWith(`decide:${dec}:right`)); if (!ok) bad.push(`${st}/${dec}`); }
+    for (const [id, c] of Object.entries(D.combos)) { if (c.event) { const r = MIS.rules[c.station], re = new RegExp('^(?:' + c.event + ')$'); if (!r || !Object.values(r.actions).flatMap(a => [...(a.emits ?? []), ...(a.branches ?? []).flatMap(b => b.emits ?? [])]).some(e => re.test(e))) bad.push(id); }
+      if (!c.says?.trim() || (!c.event && !c.flight && !c.streak)) bad.push(id); }
+    check('every combo can happen: its calls are judged right by their rules, its event is emitted, each has its callout', !bad.length, bad.join(',')); }
+  check('every flight\'s banner is in the story, with a goal for each of its stars', Object.values(D.flightStars).every(id => LOUD.story.stars[id]?.rows.slice(1).every(r => typeof r !== 'string' && r.goal)), JSON.stringify(D.flightStars));
+  { const is = LOUD.rareKit.rareWordIssues(LOUD.rare.FIRST_WORDS_RARE, { finds: LOUD.finds.map(f => f.id), places: LOUD.rare.RARE_PLACES, makers: LOUD.makers, reacts: LOUD.rare.RARE_REACTS });
+    check('each stray spark gives one rare word, said at a place the game names, made by a maker it has (task J2)', !is.length, is.join(' | ')); }
 });
 
 // Task O2 (blind run 46): a page-side sampler for the opening and the skiff. Zip's thought bubbles never sit in the
@@ -181,6 +237,7 @@ await segment('meet', async () => {
     check('Zip\'s thought bubbles stay out of the middle third of the view (the opening)', o.thoughts > 0 && !o.mid.length, `${o.thoughts} looks with a thought up; in the middle: ${o.mid.slice(0, 3).join('; ') || 'none'}`); }
   check('her sentence as she left it: the engine adds "the moon" and the skiff goes for the moon; "Blossom" was not in reach before', r.moon?.outcome === 'wrong-way' && /the|moon/.test(r.moon?.said ?? '') && r.moon?.blossomBefore === 0, JSON.stringify(r.moon));
   check('finished with "Blossom": the engine adds "Isle", the skiff points at the isle', r.isle?.outcome === 'awake' && /Isle/.test(r.isle?.said ?? ''), JSON.stringify(r.isle));
+  { const hits = await misHits(); check('the moon is the first misfire card, found as it happens (task J2)', hits[0] === 'moon', hits.join(',')); }
   // the Big Say (task G): the engine finished three words by itself ("the moon ."), then the isle on the first cast of its ring
   { const bs = await page.evaluate(() => window.__vlBigSay?.log ?? []);
     check('the Big Say fires on what the engine did: "Runaway Sentence!" for "the moon", then "Skywrite!" for the isle', bs.length === 2 && bs[0].id === 'runaway' && /moon/.test(bs[0].sentence) && bs[1].id === 'skywrite' && /Blossom/.test(bs[1].sentence), JSON.stringify(bs)); }
@@ -291,6 +348,9 @@ await segment('skiff', async () => {
   await act('“Skiff”'); await sim(1.2);
   check('absorbed "Skiff"', (await carried()).includes('Skiff'), JSON.stringify(await carried()));
   check('goal: wake the skiff', /Wake the skiff/.test(await goal() ?? ''), await goal());
+  { await page.evaluate(() => window.__arcade.simulate(.3)); const lab = await page.evaluate(() => [...document.querySelectorAll('.world-label')].map(e => ({ text: e.textContent, shown: !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none' })).find(x => /Call its next word/.test(x.text)) ?? null);
+    check('the skiff\'s star goals are shown up front, over the pilot stone (task J2)', !!lab && /☆ Call its next word before it speaks/.test(lab.text) && /☆ Find 3 misfires at the outlook/.test(lab.text), JSON.stringify(lab));
+    await shot('goals-skiff'); }
   // task U (run 47: "the 'Absorb sink' button sat there and the engine button didn't appear until it was absorbed"):
   // the engine never waits on an optional word. With the skiff's words in hand and "sink" still circling him at the
   // stone, the button is the engine's and "sink" wears its own "Tap" in the world; a tap on the word takes it
@@ -371,14 +431,28 @@ await segment('skiff', async () => {
   check('same words in, same guess out', await page.locator('.engine-prompt', { hasText: 'again' }).isVisible());
   await press(chip('Isle')); await press(page.locator('.holo-cast')); await sim(14);
   check('stars after waking the skiff', await waitFor(() => page.locator('.star-row').isVisible(), 60000));
+  let skiffGoals = null;
+  { const goals = await starReasons('wake-skiff', 'skiff\'s');
+    check('the skiff\'s goals were earned in this play: the "um" call, and 3 misfires met at the outlook', !!goals && goals.every(r => r.got), JSON.stringify(goals));
+    skiffGoals = goals; }
   check('waking the skiff wakes more of the net', await page.evaluate(() => window.__vlNet.awake >= .45), await page.evaluate(() => window.__vlNet.awake));
   await shot('stars');
   await h.stars();
+  await rankShows('outlook', 'the outlook');
+  // (callouts wait while the engine waits on the player, and for a free place: by the rank, which queues after them, the
+  // goal stars have been called out)
+  { const calls = await page.evaluate(() => window.__vlLoud.calls.filter(c => c.tag.startsWith('star:wake-skiff')));
+    check('each goal star was called out with its reason as it was earned, clear of Zip and every prompt', calls.length === 2 && calls.every(c => c.text === '★' && skiffGoals?.some(r => r.text === c.sub) && c.clear), JSON.stringify(calls)); }
+  { const c = await page.evaluate(() => window.__vlLoud.calls.find(x => x.tag === 'combo:long-shot') ?? null);
+    check('calling "um" (not the engine\'s favourite) is a combo, called out in Zip\'s slang: THAT\'S THE ONE! (task J2)', !!c && c.text === LOUD.data?.combos['long-shot'].says && c.clear, JSON.stringify(c)); }
   const ev = (await learning()).filter(e => e.activity === 'wake-skiff' && e.decision === 'next-input');
   check('loop choices logged', ev.length === 2 && ev[0].choice === 'original-only' && !ev[0].correct && ev[1].correct, JSON.stringify(ev.map(e => [e.choice, e.correct, e.first])));
   check('only the first loop choice counts as first try', ev.filter(e => e.first).length === 1, ev.map(e => e.first).join(','));
   check('the evidence names the rules that judged it (version 3)', (await learning()).filter(e => e.activity === 'wake-skiff').every(e => e.rules === 'first-words.wake-skiff.echo@3'));
   check('a wrong call held the Peal (still 2 after "Blossom")', await page.evaluate(() => window.__vlPeal?.points === 2), JSON.stringify(await page.evaluate(() => window.__vlPeal?.log)));
+  // task J2: what the skiff did on the way is in the Misfires journal (the hang and the trip home everyone meets, and the
+  // loop fed its old words: "Isle" again)
+  { const hits = await misHits(); check('the skiff\'s misfires are recorded as they happen (hang, Bellweather, the same "Isle" again)', ['hang', 'bellweather', 'deja-vu'].every(c => hits.includes(c)), hits.join(',')); }
   await card('Board');
 });
 
@@ -406,6 +480,10 @@ await segment('flight', async () => {
   check('the first flight\'s favourite is plain (two gates, the likeliest at least 3 in 4)', fly.forks.every(f => f.gates.length <= 2 && Math.max(...f.gates.map(g => g.p)) >= .75), fly.forks.map(f => Math.max(...f.gates.map(g => g.p)).toFixed(2)).join(' '));
   const st = fly.state;
   check('the odd gate was flown and the sentence still landed', fly.landed && st?.picks?.[1]?.rank > 0, JSON.stringify(st?.said));
+  { await page.evaluate(() => window.__arcade.simulate(.5)); const hits = await page.evaluate(() => (window.__vlLoud?.hits ?? []).filter(x => x.stop === 'blossom'));
+    check('the odd gate is a misfire card of the flight (task J2)', hits.some(x => ['side-trip', 'full-stop'].includes(x.card)), JSON.stringify(hits)); }
+  { await h.until(() => page.evaluate(() => !!window.__vlLoud.calls.find(x => x.tag === 'combo:side-quest')), 8); const c = await page.evaluate(() => ({ call: window.__vlLoud.calls.find(x => x.tag === 'combo:side-quest') ?? null, combos: window.__vlLoud.combos }));
+    check('an odd gate flown and back on course is a combo: SIDE QUEST! (task J2)', !!c.call && c.call.text === LOUD.data?.combos['side-quest'].says && c.combos.some(x => x.stop === 'blossom' && x.combo === 'side-quest'), JSON.stringify(c)); }
   // (a sentence that ends with forks still ahead is followed by the next, from the same prompt)
   { const words = (st?.said ?? []).map(w => w === FAN.data.BLOSSOM_FAN.endLabel ? '.' : w.toLowerCase()), first = words.slice(0, words.indexOf('.') + 1).join(' ');
     check('the sentence flown is one the gates allow, ended', !FAN.err && !!first && FAN.kit.fanPaths(FAN.data.BLOSSOM_FAN).paths.some(p => p.words.join(' ') === first), (st?.said ?? []).join(' ')); }
@@ -483,12 +561,14 @@ await segment('isle', async () => {
     // the stars come after the Warden's orders (run 29: before them, "level complete… oh wait, not yet")
     // (task U: the Gate's last line carries on by itself, and the banner after it too: it was shown, or is up)
     check('gate stars, after the new orders', await waitFor(async () => await page.locator('.star-row').isVisible() || (await page.evaluate(() => window.__vlGuide.starred)).some(t => /Gate/i.test(t)), 15000, 300), JSON.stringify(await page.evaluate(() => window.__vlGuide.starred)));
+    await starReasons('blossom-gate', 'Gate\'s');
     await h.stars();
     await page.evaluate(() => window.__arcade.simulate(4));
     check('Zip says what fed the Peal once the Gate stops talking (run 41: the line was dropped and nobody linked the bells to the calls)', await waitFor(() => page.evaluate(() => { window.__arcade.simulate(.5); return (window.__vlPeal?.thoughts?.shown ?? []).some(x => /keep score|before I said it/.test(x)); }), 30000, 300), await page.evaluate(() => 'shown: ' + JSON.stringify(window.__vlPeal?.thoughts?.shown)));
     const ord = (await learning()).filter(e => e.activity === 'blossom-gate' && e.decision === 'literal-prediction');
     check('the prediction is logged (wrong: "where Mira is")', ord.length === 1 && !ord[0].correct && ord[0].choice === 'gardens', JSON.stringify(ord));
   }
+  { const hits = await misHits(); check('the Warden\'s planted sign is a misfire card: the East Falls cage (task J2)', hits.includes('east-falls'), hits.join(',')); }
   check('saved at checkpoint "gate-open"', await save() === 'gate-open', await save());
   check('goal: call Mira', /Call Mira/.test(await goal() ?? ''), await goal());
 });
@@ -518,8 +598,10 @@ await segment('relay', async () => {
   { const l = page.locator('.relay-console button', { hasText: 'Hear Mira' }); check('"Hear Mira" goes on by itself (a draining button)', await l.evaluate(b => b.classList.contains('go-on'), null, { timeout: 3000 }).catch(() => false)); if (await l.isVisible().catch(() => false)) await press(l).catch(() => {}); }
   await card('coming'); await page.waitForTimeout(1200);
   check('relay stars', await waitFor(async () => await page.locator('.star-row').isVisible() || (await page.evaluate(() => window.__vlGuide.starred)).some(t => /Mira heard/.test(t)), 15000, 300), JSON.stringify(await page.evaluate(() => window.__vlGuide.starred)));
+  await starReasons('relay-contact', 'relay\'s');
   await shot('relay-stars');
   await h.stars();
+  await rankShows('blossom', 'Blossom Isle');
   check('Stop 2 begins: board the skiff to Loom Isle', /Board the skiff to Loom Isle/.test(await goal() ?? ''), await goal());
   const ev = (await learning()).filter(e => e.activity === 'relay-contact');
   check('relay choices logged with first-try flags', ev.length >= 2 && ev[0].first === true, JSON.stringify(ev.map(e => [e.decision, e.choice, e.first])));
@@ -578,29 +660,51 @@ await segment('loom', async () => {
   check('the spools the pieces came from light up', (await page.locator('.loom-spool.lit').count()) === new Set(loomC.jammed.pieces.flat().map(x => x.toLowerCase())).size, await page.locator('.loom-spool.lit').count());
   check('the pieces with no slot fall off the end of the rail (chant, ed, loom)', (await page.locator('.loom-spill .loom-fell').allInnerTexts()).join(' ') === loomC.jammed.pieces.flat().slice(6).join(' '), (await page.locator('.loom-spill .loom-fell').allInnerTexts()).join(' '));
   await shot('loom-split');
-  // (task U) the split goes on to the build by itself
-  await page.locator('.loom-console .loom-tile').first().waitFor({ timeout: 30000 }); await page.waitForTimeout(300);
-  // build a call (run 29: "picking from 3 or 4 buttons"; now the player weaves their own): first the
-  // tempting one, short in letters and long in pieces
-  const tile = t => press(page.locator('.loom-console .loom-tile', { hasText: new RegExp('^' + t + '$') }));
-  check('weave waits until the call has all three parts', await page.locator('.loom-console button[data-action="weave"]').isDisabled());
-  await tile('Unhex'); await tile('Tavi'); await tile('from the loom'); await page.waitForTimeout(300);
-  check('the call shows as whole words before it weaves (the split is the reveal)', (await page.locator('.loom-call-word').count()) === 3 && !(await page.locator('.loom-console .loom-piece').count()));
-  await shot('loom-build');
-  await press(page.locator('.loom-console button[data-action="weave"]'));
-  await page.locator('.loom-verdict:not([hidden])').waitFor({ timeout: 15000 });
-  check('woven, the short-in-letters call spills: 7 pieces, "Unhex" broke into parts', await page.locator('.loom-spill').isVisible() && /7 pieces/.test(await page.locator('.loom-verdict').innerText()) && /Unhex/.test(await page.locator('.loom-verdict').innerText()), await page.locator('.loom-verdict').innerText());
-  await shot('loom-spill');
-  // (task U) the spill goes back to the build by itself, the call kept
-  await page.locator('.loom-console .loom-tile').first().waitFor({ timeout: 30000 }); await page.waitForTimeout(400);
-  await tile('Free');   // swaps the verb, keeps the rest
-  check('a new choice swaps that part and keeps the rest', /^Free Tavi from the loom$/.test((await page.locator('.loom-call-word').allInnerTexts()).join(' ')), (await page.locator('.loom-call-word').allInnerTexts()).join(' '));
-  await press(page.locator('.loom-console button[data-action="weave"]'));
-  await page.locator('.star-row').first().waitFor({ timeout: 20000 });
+  // (task R, audit I3) the split goes on by itself, and the call moves onto Zip's own ring: the jam's words lift off their
+  // board into his tray, and his engine opens before the loom, its ring counting the loom's six pieces
+  const rsim = s2 => page.evaluate(s2 => window.__arcade.simulate(s2), s2);
+  const rready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
+  const rsettle = async (max = 40) => { for (let t2 = 0; t2 < max && !(await rready()); t2 += .25) await rsim(.25); return rready(); };
+  const rchip = w => page.locator(`.holo-chip[data-w="${w}"]`);
+  const rlast = () => page.evaluate(() => window.__vlEngine.last);
+  check('the console goes on to Zip\'s ring by itself: his engine opens before the loom, its ring counting six pieces', await waitFor(async () => { await rsim(.25); return page.evaluate(() => !!document.querySelector('.engine-tray:not([hidden])') && window.__vlEngine?.room === 6); }, 40000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine && { room: window.__vlEngine.room, ring: window.__vlEngine.ring })));
+  check('the jam\'s words lift off its board into his tray (Loom, free, Tavi, the, Unhex)', await waitFor(async () => { await rsim(.3); return (await page.locator('.engine-tray .holo-chip').count()) === 5; }, 20000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
+  await rsettle();
+  check('each word shows its cuts before it goes on: "Tavi" Ta|vi, "Unhex" Un|hex, "Loom" whole', (await rchip('Tavi').locator('.cut').count()) === 1 && (await rchip('Unhex').locator('.cut').count()) === 1 && !(await rchip('Loom').locator('.cut').count()), '');
+  check('the jam\'s board is in the world, by the loom (what the engine read is written where the player walks)', await page.evaluate(() => { let n = 0; window.__vlDebug.scene.traverse(o => { if (o.name === 'saying-stuck' || o.name === 'saying-patterns') n++; }); return n === 2; }));
+  await shot('ring-open');
+  // a word with no room left is refused, the ring as it was
+  for (const w of ['Loom', 'free', 'Tavi', 'the']) await press(rchip(w));
+  await press(rchip('Unhex')); await rsim(.3);
+  check('a word with no room left is refused: 5 of 6 pieces on, "Unhex" (2) stays in the tray', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Loom', 'free', 'Ta', 'vi', 'the']) && await rchip('Unhex').isVisible(), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+  await press(page.locator('.engine-tray button[data-act="clear"]')); await rsim(.3);
+  // the obvious try: the jam's own words, left for the engine to finish
+  for (const w of ['Loom', 'free', 'Tavi']) await press(rchip(w));
+  check('"Loom free Tavi" sits on four of the six pieces', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Loom', 'free', 'Ta', 'vi']), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+  await press(page.locator('.holo-cast'));
+  { let t2 = 0; for (; t2 < 8 && !(await page.evaluate(() => !!window.__vlEngine.last)); t2 += .25) await rsim(.25); await rsim(2.2); await shot('ring-falling'); }
+  await rsettle();
+  { const l = await rlast(); check('the engine finishes it with the jam\'s tail; its words take room and the oldest pieces fall off the left: the loom hears "the enchanted Loom." and forgets', l?.outcome === 'forgot' && l.fell?.slice(0, 2).join() === 'Loom,free' && l.heard?.join(' ') === 'the enchanted Loom .', JSON.stringify(l)); }
+  check('what the loom heard is said, the start of the line gone', /the enchanted Loom\./.test(await page.locator('.engine-prompt').innerText()), await page.locator('.engine-prompt').innerText());
+  check('the cast that forgot is not judged (the twist is not a wrong answer)', !(await learning()).some(e => e.activity === 'loom-ring'), JSON.stringify((await learning()).filter(e => e.activity === 'loom-ring')));
+  check('then Tavi calls out, and "weaver" and "now" lift off the call into his tray', await waitFor(async () => { await rsim(.3); return (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Tavi: .*Free me now/.test(x)) && await rchip('now').count() > 0 && await rchip('weaver').count() > 0; }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-2))));
+  await rsettle(); await shot('ring-tavi');
+  // the trusted line, rewritten so the engine's own word fits: "Loom free Tavi now" (5) + its "the end" (1) = 6
+  await press(rchip('now'));
+  check('"Loom free Tavi now": five pieces, room for the engine\'s end', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Loom', 'free', 'Ta', 'vi', 'now']), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+  await press(page.locator('.holo-cast'));
+  for (let t2 = 0; t2 < 30 && !(await page.locator('.star-row').first().isVisible()); t2 += .5) await rsim(.5);
+  { const l = await rlast(); check('the engine adds only its end, nothing falls off, and the loom frees Tavi', l?.outcome === 'awake' && !l.fell?.length && l.heard?.join(' ') === 'Loom free Tavi now .', JSON.stringify(l)); }
+  await page.locator('.star-row').first().waitFor({ timeout: 30000 });
   check('loom stars', await page.locator('.star-row').first().isVisible());
+  // (the rows come in one by one and the banner may go by itself: the most rows seen at once)
+  const bannerRows = async () => { let n = 0; for (let t2 = 0; t2 < 30; t2++) { n = Math.max(n, await page.locator('.star-list li').count()); if (n >= 3) break; await page.waitForTimeout(150); } return n; };
+  const loomRows = await bannerRows();
+  await starReasons('loom-ring', 'loom\'s');
   await shot('loom-stars');
-  const ev = (await learning()).filter(e => e.activity === 'loom-fit');
-  check('loom decisions logged, first tries kept apart', ev.length === 3 && ev[0].decision === 'predict-pieces' && ev[0].choice === 'other-cuts' && ev[0].first && !ev[0].correct && ev[1].first && !ev[1].correct && !ev[2].first && ev[2].correct, JSON.stringify(ev.map(e => [e.decision, e.choice, e.correct, e.first])));
+  const ev = (await learning()).filter(e => e.activity === 'loom-fit' || e.activity === 'loom-ring');
+  check('loom decisions logged, first tries kept apart: the cuts (wrong, first), then the call on the ring (right, first)', ev.length === 2 && ev[0].decision === 'predict-pieces' && ev[0].choice === 'other-cuts' && ev[0].first && !ev[0].correct && ev[1].decision === 'fit-the-room' && ev[1].correct && ev[1].first && ev[1].choice === 'awake', JSON.stringify(ev.map(e => [e.decision, e.choice, e.correct, e.first])));
+  check('one banner for the stop: finished, the cuts, the call', loomRows === 3, (await page.locator('.star-list li').allInnerTexts()).join(' / '));
   await h.stars();
   await card('What is it'); await card('Thanks');
   { const tv = await page.evaluate(() => { let p = null; window.__vlDebug.scene.traverse(x => { if (x.userData.person?.speaker === 'Tavi') p = x; }); return p ? { person: true, visible: p.parent?.visible, faced: !!p.userData.person.face } : { person: false }; });
@@ -616,8 +720,32 @@ await segment('chime', async () => {
   // the nearest walkable spot to the mooring (the skiff sits at the isle's edge)
   const stand = await page.evaluate(([x, z]) => { let best = null, bd = 1e9; for (let r = .4; r <= 2.2; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz) && r < bd) { bd = r; best = [px, pz]; } } return best; }, [moor[0], moor[2]]);
   check('the mooring can be reached on foot (a walkable spot within 2.2 m)', !!stand, JSON.stringify(moor));
-  await pose(stand[0], stand[1]); await act('Board');
-  check('boarding is one tap: no card to confirm it', !(await page.locator('.story-card:not([hidden])').isVisible()), await page.locator('.story-card').innerText().catch(() => ''));
+  // (task R, rung 4) the Warden's knot: his word "Sink" is pinned at the front of Zip's ring; the skiff leaves once the
+  // engine's own words have pushed it out
+  await pose(stand[0], stand[1]); await act('engine');
+  { const ksim = s2 => page.evaluate(s2 => window.__arcade.simulate(s2), s2), kready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
+    const ksettle = async (max = 40) => { for (let t2 = 0; t2 < max && !(await kready()); t2 += .25) await ksim(.25); };
+    const kchip = w => page.locator(`.holo-chip[data-w="${w}"]`), klast = () => page.evaluate(() => window.__vlEngine.last);
+    check('at the mooring his engine opens, the Warden\'s "Sink" pinned at the front of the ring, his own words in the tray', await waitFor(async () => { await ksim(.25); return page.evaluate(() => window.__vlEngine?.ring?.[0] === 'Sink' && document.querySelectorAll('.engine-tray .holo-chip').length === 3); }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine?.ring)));
+    await ksettle(); await shot('knot-open');
+    await press(page.locator('.engine-tray button[data-act="clear"]')); await ksim(.2);
+    check('the pinned word can\'t be cleared off', (await page.evaluate(() => window.__vlEngine.ring))[0] === 'Sink', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+    for (const w of ['Skiff', 'rise', 'toward']) await press(kchip(w));
+    await press(page.locator('.holo-cast')); await ksim(4); await ksettle();
+    { const l = await klast(); check('the trusted line, left to finish: the engine says "Bellweather", nothing falls off, and the skiff hears "Sink" and sinks', l?.outcome === 'sinks' && !l.fell?.length && l.heard?.join(' ') === 'Sink Skiff rise toward Bellweather .', JSON.stringify(l)); }
+    await shot('knot-sinks');
+    check('then "Chime" lifts off the signpost into his tray', await waitFor(async () => { await ksim(.3); return (await kchip('Chime').count()) > 0; }, 15000, 200));
+    await ksettle(); await press(kchip('Chime'));
+    await press(page.locator('.holo-cast'));
+    for (let t2 = 0; t2 < 30 && !(await page.locator('.star-row').first().isVisible()); t2 += .5) await ksim(.5);
+    { const l = await klast(); check('"Skiff rise toward Chime": the engine adds "Isle" and its end, the oldest piece (his) falls off, and the skiff hears its course', l?.outcome === 'awake' && l.fell?.join() === 'Sink' && l.heard?.join(' ') === 'Skiff rise toward Chime Isle .', JSON.stringify(l)); }
+    check('the knot\'s stars, its call judged right first try', await page.locator('.star-row').first().isVisible() && (await learning()).some(e => e.activity === 'skiff-knot' && e.correct && e.first), JSON.stringify((await learning()).filter(e => e.activity === 'skiff-knot')));
+    await starReasons('skiff-knot', 'Warden\'s knot\'s'); await rankBanner('loom', 'Loom Isle');
+    // (in play the banner stays some seconds and the rank comes with it; the test lets that much game time pass before it
+    // taps the banner on, as the flight starts after it)
+    for (let t2 = 0; t2 < 10 && await page.locator('.star-row').first().isVisible() && !(await page.evaluate(() => window.__vlLoud.calls.some(c => c.tag === 'rank:loom'))); t2 += .5) await ksim(.5);
+    await rankCalled('loom', 'Loom Isle', false);
+    await shot('knot-stars'); await h.stars(); }
   await waitFor(() => page.evaluate(() => !!window.__vlFlight?.active), 15000, 100); await page.evaluate(() => window.__arcade.hold(true));   // (task B2: the first fork is ~3 s out)
   check('the hop to Chime Isle is flown', await page.evaluate(() => !!window.__vlFlight?.active), '');
   // (task B2) four gates a fork now; the dimmest at the first fork
@@ -625,6 +753,8 @@ await segment('chime', async () => {
   const hop = await h.flyFan({ odd: [0], at: async f => { if (f.k === 1) await shot('chime-hop'); } });
   check('the hop to Chime Isle forks four ways, its gates the engine\'s fan, wider the likelier', !FAN.err && hop.forks.some(f => f.gates.length === 4) && hop.forks.every(f => sameFan(FAN.data.CHIME_FAN, f) && widthsByChance(f.gates)), hop.forks.map(f => f.gates.map(g => `${g.word} ${Math.round(g.p * 100)}%`).join('|')).join(' · '));
   check('an odd word at the first fork still lands (a detour, not a fail)', hop.landed && hop.state?.picks?.[0]?.rank > 0, (hop.state?.said ?? []).join(' '));
+  { await page.evaluate(() => window.__arcade.simulate(.5)); const hits = await page.evaluate(() => (window.__vlLoud?.hits ?? []).filter(x => x.stop === 'chime'));
+    check('…and is a misfire card of that flight (task J2)', hits.some(x => ['off-the-map', 'full-stop'].includes(x.card)), JSON.stringify(hits)); }
   await page.waitForTimeout(1500);
   check('lands on Chime Isle', /Chime Isle/.test(await page.locator('#place').textContent()), await page.locator('#place').textContent());
   check('saved at checkpoint "chime"', (await save()) === 'chime', await save());
@@ -636,54 +766,101 @@ await segment('chime', async () => {
   await pose(tw[0], tw[2] + 3.2);
   // (task U) Oriel's lines are said in passing, as Tavi's: no cards before the console
   check('Oriel calls out as Zip comes up, in passing (no card)', await waitFor(async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*songbook/.test(x)), 8000, 200) && !(await page.locator('.story-card:not([hidden])').isVisible()), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-3))));
-  await act('chime tower');
-  check('the chime console opens at once (no card before it), and Oriel says what the tower does in passing', await page.locator('.chime-console').isVisible() && await waitFor(async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*never said the same thing/.test(x)), 6000, 200), await page.evaluate(() => window.__vlGuide.barkOf('Oriel')));
-  const C = t => page.locator('.chime-console button', { hasText: t });
-  // (task U) a step that is only read goes on by itself (kit/go-on.ts): press its button if it is still up, else it has gone
-  const onward = async t => { const l = C(t).first(); if (await l.isVisible().catch(() => false)) { check(`"${t}" is a step that goes on by itself (a draining button)`, await l.evaluate(b => b.classList.contains('go-on')).catch(() => true)); await press(l).catch(() => {}); } };
-  // the console's spin runs on real timers (slow under a software renderer): wait until its next button is up, not a fixed time
-  // (the console runs on the game clock since task H: under software GL a spin can take a minute of wall time)
-  const settle = async (ms = 4500) => { await page.waitForTimeout(Math.min(ms, 1500)); for (let k = 0; k < 240 && !(await page.locator('.chime-console .story-choices button:not([disabled])').count()); k++) await page.waitForTimeout(500); await page.waitForTimeout(400); };
-  check('the chime console opens with the guess fan', await page.locator('.chime-console .chime-guess').count() === 5, String(await page.locator('.chime-console .chime-guess').count()));
-  await press(C('Cast')); await settle(); const w1 = await page.locator('.chime-ring .made').textContent();
-  await press(C('Cast again')); await settle(); const w2 = await page.locator('.chime-ring .made').textContent();
-  check('same words in, two different words out (sampling shown)', !!w1 && !!w2 && w1 !== w2, `${w1} / ${w2}`);
-  await shot('chime-twice');
-  await onward('Next');
-  // the dial is found: it can be tried before the question (run 30)
-  await press(C('Hot')); await page.waitForTimeout(700);
-  check('the found dial can be tried: Hot flattens the fan, no question yet', /flattens/.test(await page.locator('.chime-console').innerText()) && await page.evaluate(() => Number(document.querySelector('.chime-guess[data-word="noon"] .chime-pc')?.textContent?.replace('%', '')) < 40) && !(await C('different word each time').count()), '');
-  await press(C('Got it'));
-  await press(C('different word each time')); await settle(7000);
-  check('cold: five casts, the brightest every time', /five times out of five/.test(await page.locator('.chime-console').innerText()) && await page.evaluate(() => Number(document.querySelector('.chime-guess[data-word="noon"] .chime-pc')?.textContent?.replace('%', '')) >= 95));
-  await shot('chime-cold');
-  await onward('bell vault');
-  check('the lock starts at warm (the dial has to be turned for it)', await page.locator('.chime-notch.warm.on').isVisible());
-  await press(page.locator('.chime-console button[data-action="cast.lock"]')); await settle();
-  check('warm at the exact lock: it lands off the brightest and the lock grinds', /grinds/.test(await page.locator('.chime-console').innerText()));
-  await onward('Try again'); await press(C('Cold')); await page.waitForTimeout(900);
-  await press(page.locator('.chime-console button[data-action="cast.lock"]')); await settle();
-  check('cold at the lock: the vault opens', /vault swings open/.test(await page.locator('.chime-console').innerText()));
-  await shot('chime-vault');
-  await onward('To the bard');
-  await press(page.locator('.chime-console button[data-action="cast.bard"]')); await settle();
-  check('cold for the bard: the tired line, "Heard it!"', /Heard it/.test(await page.locator('.chime-console').innerText()));
-  await onward('Try again'); await press(C('Warm')); await page.waitForTimeout(900);
-  await press(page.locator('.chime-console button[data-action="cast.bard"]')); await settle();
-  check('warm for the bard: the fresh line stays on screen (run 30 never saw it)', /Oriel sings/.test(await page.locator('.chime-console').innerText()), '');
-  await onward('Bravo');
+  await act('engine');
+  // (task R, audit I3) the tower's machines are on Zip's own ring now, with the warmth dial: the lock first
+  const sim = s2 => page.evaluate(s2 => window.__arcade.simulate(s2), s2);
+  const ready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
+  const settle = async (max = 40) => { for (let t2 = 0; t2 < max && !(await ready()); t2 += .25) await sim(.25); return ready(); };
+  const chip = w => page.locator(`.holo-chip[data-w="${w}"]`), last = () => page.evaluate(() => window.__vlEngine.last);
+  const notchBtn = n => page.locator(`.holo-dial button[data-notch="${n}"]`);
+  check('Zip\'s engine opens before the tower (no console), and Oriel says what the tower does in passing', await waitFor(async () => { await sim(.25); return page.evaluate(() => !!document.querySelector('.engine-tray:not([hidden])') && window.__vlEngine?.room === 6); }, 30000, 200) && !(await page.locator('.chime-console:not([hidden])').count()) && (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*never said the same thing/.test(x)), await page.evaluate(() => window.__vlGuide.barkOf('Oriel')));
+  check('the lock plate\'s words lift into his tray (The, bell, rings, at)', await waitFor(async () => { await sim(.3); return (await page.locator('.engine-tray .holo-chip').count()) === 4; }, 20000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
+  await settle();
+  check('the warmth dial is on his engine, pinned under the ring: three notches, warm set', (await page.locator('.holo-dial button').count()) === 3 && await notchBtn('warm').evaluate(b => b.classList.contains('on')), (await page.locator('.holo-dial').innerText().catch(() => '')));
+  for (const w of ['The', 'bell', 'rings', 'at']) await press(chip(w));
+  await sim(.4);
+  // the dial reshapes the fan before anything is judged: cold leaves one guess lit, hot flattens it
+  const favH = async () => (await page.evaluate(() => window.__vlEngine.fan)).find(f => f.word === 'noon')?.h ?? 0;
+  const hWarm = await favH(); await press(notchBtn('hot')); await sim(.3); const hHot = await favH(); await press(notchBtn('cold')); await sim(.3); const hCold = await favH();
+  check('turning the dial reshapes the fan: "noon" biggest cold, smaller warm, smallest hot', hCold > hWarm && hWarm > hHot, JSON.stringify({ hCold, hWarm, hHot }));
+  await press(notchBtn('warm')); await sim(.3);
+  await shot('lock-open');
+  // warm: the lock asks three times, and the same words give different words
+  await press(page.locator('.holo-cast')); await sim(3); await shot('lock-spin'); await settle();
+  { const l = await last(); check('warm, the lock asks three times; its tumblers show what each heard', l?.notch === 'warm' && l.asks?.length === 3 && ['mixed', 'wrong-way'].includes(l.outcome), JSON.stringify(l)); }
+  check('nothing is judged before the evening song (the twist is not a wrong answer)', !(await learning()).some(e => e.activity === 'chime-lock'), JSON.stringify((await learning()).filter(e => e.activity === 'chime-lock')));
+  await shot('lock-warm');
+  const judgedBefore = (await learning()).filter(e => e.activity === 'chime-lock').length;
+  // cold: noon, noon, noon
+  await press(notchBtn('cold')); await sim(.3); await press(page.locator('.holo-cast')); await sim(3); await settle();
+  { const l = await last(); check('cold, it says its favourite every time: noon, noon, noon, and the lock stays shut', l?.notch === 'cold' && l.asks?.join() === 'noon,noon,noon' && l.outcome === 'wrong-way', JSON.stringify(l)); }
+  await shot('lock-cold');
+  check('then Oriel sings the evening song, and "evening" lifts off it into his tray', await waitFor(async () => { await sim(.3); return (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*evening bell rings at dusk/.test(x)) && await chip('evening').count() > 0; }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-2))));
+  await settle();
+  await press(page.locator('.engine-tray button[data-act="clear"]')); await sim(.3);
+  for (const w of ['The', 'evening', 'bell', 'rings', 'at']) await press(chip(w));
+  await press(notchBtn('warm')); await sim(.4);
+  check('"The evening bell rings at": the context makes dusk the favourite', (await page.evaluate(() => window.__vlEngine.fan))[0]?.word === 'dusk', JSON.stringify(await page.evaluate(() => window.__vlEngine.fan)));
+  await shot('lock-evening');
+  // warm with dusk the favourite is still a gamble: judged wrong whatever this draw does (I6: never right by luck)
+  await press(page.locator('.holo-cast')); await sim(3); await settle();
+  // (the lock's own record: once it opens, the bard's engine opens and __vlEngine is the bard's)
+  const lockEv = async () => (await learning()).filter(e => e.activity === 'chime-lock');
+  { const ev = await lockEv(); check('a warm cast at the lock is judged a gamble (wrong), whatever it drew; the first judgement is wrong', ev.length >= 1 && !ev[ev.length - 1].correct && !ev[0].correct && ev[0].first && judgedBefore <= 1, JSON.stringify(ev)); }
+  if ((await lockEv()).slice(-1)[0]?.choice !== 'awake') {
+    await press(notchBtn('cold')); await sim(.3); await press(page.locator('.holo-cast'));
+    for (let t2 = 0; t2 < 12 && (await last())?.outcome !== 'awake'; t2 += .5) await sim(.5);
+    { const l = await last(); check('cold, with the evening bell: dusk, dusk, dusk, and the vault opens', l?.asks?.join() === 'dusk,dusk,dusk' && l.outcome === 'awake', JSON.stringify(l)); }
+  } else check('a lucky warm draw (dusk three times) opens the vault but is still judged wrong (I6)', (await lockEv()).slice(-1)[0]?.correct === false, JSON.stringify(await lockEv()));
+  await sim(3); await shot('lock-vault');
+  // the bard: the crowd's heard line hangs over it; cold sings it again (booed); warm draws a fresh one, most often
+  check('then Oriel\'s line comes to his ring (Lanterns, over, the)', await waitFor(async () => { await sim(.3); return (await chip('Lanterns').count()) > 0 && await page.evaluate(() => window.__vlEngine?.ring?.length === 0 || true); }, 30000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
+  await settle();
+  for (const w of ['Lanterns', 'over', 'the']) await press(chip(w));
+  await press(notchBtn('cold')); await sim(.3);
+  await shot('bard-open');
+  await press(page.locator('.holo-cast')); await sim(3); await settle();
+  { const l = await last(); check('cold for the bard: the crowd\'s own chorus again, "the square", and it is booed', l?.outcome === 'wrong-way' && l.asks?.[0] === 'square', JSON.stringify(l)); }
+  await shot('bard-boo');
+  await press(notchBtn('warm')); await sim(.3);
+  // (the bard's own record: once the crowd cheers, the great bell's engine opens and __vlEngine is the great bell's)
+  const bardEv = async () => (await learning()).filter(e => e.activity === 'chime-bard');
+  const sung = [];
+  for (let k = 0; k < 8 && (await bardEv()).slice(-1)[0]?.choice !== 'awake'; k++) {
+    if (!(await ready())) { await settle(); continue; }
+    await press(page.locator('.holo-cast'));
+    for (let t2 = 0; t2 < 3; t2 += .5) { await sim(.5); const l = await last(); if (l?.notch === 'warm' && l.asks) { sung.push(l.asks[0]); break; } }
+    for (let t2 = 0; t2 < 12 && !(await ready()) && (await bardEv()).slice(-1)[0]?.choice !== 'awake'; t2 += .5) await sim(.5);
+  }
+  check('warm, the bard draws a fresh line the crowd cheers', (await bardEv()).slice(-1)[0]?.choice === 'awake' && ['harbour', 'rooftops', 'water'].includes(sung[sung.length - 1]), sung.join(' · '));
+  await sim(3); await shot('bard-cheer');
+  // rung 4: the Warden's last word pinned in front, before the great bell; the lock's line no longer fits
+  check('then the great bell: "Nevermore" pinned at the front of his ring, the lock\'s words in his tray', await waitFor(async () => { await sim(.3); return page.evaluate(() => window.__vlEngine?.ring?.slice(0, 2).join('|') === 'Never|more' && document.querySelectorAll('.engine-tray .holo-chip').length === 5); }, 30000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine?.ring)));
+  await settle(); await shot('knot3-open');
+  for (const w of ['The', 'evening', 'bell', 'rings']) await press(chip(w));
+  await press(chip('at')); await sim(.3);
+  check('the lock\'s whole line no longer fits beside his word ("at" is refused)', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Never', 'more', 'The', 'evening', 'bell', 'rings']), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+  await press(notchBtn('cold')); await sim(.3);
+  await press(page.locator('.holo-cast'));
+  for (let t2 = 0; t2 < 30 && !(await page.locator('.star-row').first().isVisible()); t2 += .5) await sim(.5);
+  { const l = await last(); check('cold, "The evening bell rings": the engine says "at dusk", its words push his off the left, and the great bell rings', l?.outcome === 'awake' && l.asks?.join() === 'at,at,at' && l.heard?.[0] === 'evening' && l.fell?.slice(0, 2).join() === 'Never,more', JSON.stringify(l)); }
   await page.locator('.star-row').first().waitFor({ timeout: 30000 });
   check('chime stars', await page.locator('.star-row').first().isVisible());
+  const chimeRows = await (async () => { let n = 0; for (let t2 = 0; t2 < 30; t2++) { n = Math.max(n, await page.locator('.star-list li').count()); if (n >= 3) break; await page.waitForTimeout(150); } return n; })();
+  check('one banner for the stop: finished (the great bell), the lock, the bard', chimeRows === 3, (await page.locator('.star-list li').allInnerTexts()).join(' / '));
+  await starReasons('chime-knot', 'chime tower\'s');
   await shot('chime-stars');
-  const ev = (await learning()).filter(e => e.activity === 'chime-warmth');
-  check('chime decisions logged, first tries kept apart', ev.length === 5 && ev[0].decision === 'predict-cold' && !ev[0].correct && ev[0].first && ev[1].decision === 'warmth-for-exact' && ev[1].first && !ev[1].correct && !ev[2].first && ev[2].correct && ev[3].decision === 'warmth-for-fresh' && ev[3].first && !ev[3].correct && !ev[4].first && ev[4].correct, JSON.stringify(ev.map(e => [e.decision, e.choice, e.correct, e.first])));
+  const ev = (await learning()).filter(e => e.activity === 'chime-lock' || e.activity === 'chime-bard');
+  check('the great bell\'s call is judged right, first try (cold, the words rewritten to fit)', (await learning()).some(e => e.activity === 'chime-knot' && e.correct && e.first), JSON.stringify((await learning()).filter(e => e.activity === 'chime-knot')));
+  check('chime decisions logged: the lock (warm wrong first, then cold right, or a lucky warm opening judged wrong), the bard (cold wrong first, then warm right)', ev[0]?.decision === 'warmth-for-exact' && !ev[0].correct && ev[0].first && ev.some(e => e.decision === 'warmth-for-exact' && (e.correct || e.choice === 'awake')) && ev.find(e => e.decision === 'warmth-for-fresh')?.correct === false && ev.find(e => e.decision === 'warmth-for-fresh')?.first && ev.some(e => e.decision === 'warmth-for-fresh' && e.correct), JSON.stringify(ev.map(e => [e.decision, e.choice, e.correct, e.first])));
   await h.stars();
+  await rankShows('chime', 'Chime Isle');
   await card('What is it'); await card('Thanks');
   // the day has gone to dusk here: stars out, lamps lit, the Warden's engine at its brightest
   const mood = await page.evaluate(() => { const m = window.__vlMood?.state; return m ? { stars: m.stars, lamps: m.lamps, glow: m.farGlow } : null; });
   check('Chime Isle is at dusk (stars, lamps lit, the engine bright)', !!mood && mood.stars > .6 && mood.lamps > .6 && mood.glow > 2, JSON.stringify(mood));
   // the demo's end (task F): a beat, not a card. Mira's last lantern glows again and the goal leads Zip to it
-  const sim = s => page.evaluate(s => window.__arcade.simulate(s), s), E = () => page.evaluate(() => { const e = window.__vlEnding; return { t: e.t, calling: e.calling, flight: e.flight, turn: e.turn, window: e.window, title: e.title, skip: e.skip, frozen: window.__vlStory.frozen }; });
+  const E = () => page.evaluate(() => { const e = window.__vlEnding; return { t: e.t, calling: e.calling, flight: e.flight, turn: e.turn, window: e.window, title: e.title, skip: e.skip, frozen: window.__vlStory.frozen }; });
   check('end of Stop 3: the last lantern calls, and the goal leads to it', await waitFor(async () => { await sim(.5); return /lantern is glowing/.test(await goal() ?? '') && (await E()).calling; }, 30000, 300), await goal());
   check('no "Stop 3 for now" card line any more', !/Stop 3 for now|More isles/.test((await goal() ?? '') + await page.locator('body').innerText()), await goal());
   const lant = await page.evaluate(() => window.__vlEnding.lantern), bea = await page.evaluate(() => window.__vlGuide.beaconAt?.toArray());
@@ -802,9 +979,83 @@ await segment('finds', async () => {
       await page.evaluate(() => window.__arcade.simulate(1));
       check(`stray spark "${id}" can be walked to and taken`, (await page.evaluate(() => window.__vlFinds.count)) > before, `${r.reason}, ${r.secs?.toFixed?.(1)} s`);
     }
+    // task J2: each spark's rare word, said at its place, makes something small happen there (the loom's own word waits
+    // until Tavi is free: before, the loom's button is the one on offer there)
+    const words = LOUD.rare?.FIRST_WORDS_RARE.words.filter(w => ids.includes(w.find)) ?? [];
+    // (the loom's word waits until Tavi is free: before, the loom's engine is the one thing on offer there)
+    if (words.length && extra.endsWith('beat=loom')) { await open(extra + '-done'); await page.waitForTimeout(2500); }
+    for (const w of words) {
+      const p = await page.evaluate(at => window.__vlRare?.places[at] ?? null, w.at), label = `Say “${w.word}”`;
+      const offered = () => page.locator('.context-act', { hasText: label }).isVisible();
+      if (p) await h.walkTo([p[0], p[2]], { near: .9, maxSecs: 45, until: offered });
+      // (a place inside something solid, the loom or a crowd, is said from beside it; one by a machine whose own button
+      // wins close to it, Oriel by the tower, from its other side: round it until the word is on offer)
+      for (let k = 0; p && k < 8 && !(await offered()); k++) await h.walkTo([p[0] + Math.sin(k * Math.PI / 4) * 1.8, p[2] + Math.cos(k * Math.PI / 4) * 1.8], { near: .6, maxSecs: 20, until: offered });
+      for (let k = 0; k < 8 && !(await offered()); k++) await page.evaluate(() => window.__arcade.simulate(.5));
+      const was = await offered(); if (was) { await act(label); await page.evaluate(() => window.__arcade.simulate(2.5)); }
+      const lg = await page.evaluate(word => window.__vlRare.log.find(x => x.word === word) ?? null, w.word);
+      check(`stray spark "${w.find}" gives a rare word, "${w.word}": said at ${w.place}, it makes something there (task J2)`, was && !!lg?.made, JSON.stringify({ at: p, offered: was, lg }));
+      if (was && w.find === 'west-plaza') await shot('rare-' + w.word);
+    }
   }
   check('all ten found, and the count stays', await page.evaluate(() => window.__vlFinds.count === window.__vlFinds.total), String(await page.evaluate(() => window.__vlFinds.count)));
   await shot('all-found');
+});
+
+// Task J2: the Misfires journal. From data: every card's way of being found is something its station's rules can emit
+// (or a signal the game sends), and each card's play, run through the rules, hits it. Then live: every play run through
+// the game's own stations (and each signal sent as a flight sends it) records its card, with a callout clear of Zip and
+// every prompt; the journal in the menu shows them all, and a card turns over to its fact.
+await segment('misfires', async () => {
+  if (!check('the misfires load from the build', !MIS.err, MIS.err ?? '')) return;
+  // (each card's play: the first whose station is one of the card's ways in this build, or its signal)
+  const M = MIS.data.FIRST_WORDS_MISFIRES, plays = M.cards.map(c => MIS.data.FIRST_WORDS_MISFIRE_PLAYS.find(p => p.card === c.id && (p.signal || c.when.some(w => w.station === p.station)))).filter(Boolean);
+  { const is = MIS.kit.misfireIssues(M, MIS.rules, MIS.data.MISFIRE_SIGNALS()); check('every misfire card can be found: its pattern matches what its station emits or a signal the game sends', !is.length, is.join(' | ')); }
+  { const st = (await built('src/game.js')).GAME.stations, rows = st.flatMap(x => x.stars.rows.map(r => [x.id, r]));
+    check('no star of the game is a first-try star; every goal star has its goal and its reason (task J2)', rows.every(([, r]) => !('firstTry' in r) && ('done' in r || (r.goal?.trim() && r.text?.trim()))), rows.filter(([, r]) => 'firstTry' in r || !('done' in r || r.goal)).map(([i]) => i).join(',')); }
+  check('every misfire card has a play that reaches it', M.cards.every(c => plays.some(p => p.card === c.id)), M.cards.filter(c => !plays.some(p => p.card === c.id)).map(c => c.id).join(','));
+  { const bad = [];
+    for (const p of plays.filter(p => p.station)) {
+      const card = M.cards.find(c => c.id === p.card), e = new MIS.game.GameRulesEngine(MIS.rules[p.station]); let st = e.initialState(); const ev = [];
+      try { for (const a of p.acts) { const t = e.apply(st, a); st = t.state; ev.push(...t.events.map(x => x.id)); } } catch (err) { bad.push(`${p.card}: ${err.message}`); continue; }
+      if (!card.when.some(w => w.station === p.station && ev.some(x => new RegExp('^(?:' + w.event + ')$').test(x)))) bad.push(`${p.card}: ${ev.join(' ')}`);
+    }
+    check('each card\'s play, through its station\'s rules, produces its misfire', !bad.length, bad.join(' | ')); }
+  const FANS = { blossom: FAN.data?.BLOSSOM_FAN, loom: FAN.data?.LOOM_FAN, chime: FAN.data?.CHIME_FAN, warm: FAN.data?.CHIME_FAN };
+  await h.fresh('&title=0&beat=skiff'); await page.waitForFunction(() => window.__vlLoud && window.__vlStations, null, { timeout: 60000 });
+  const refused = [];
+  for (const p of plays) {
+    if (p.signal) { const [, fan, word] = p.signal.split(':'); await page.evaluate(([f, w, i]) => window.__vlLoud.detour(f, w, i), [fan, word, FANS[fan]?.detours?.[word]?.isle ?? '?']); continue; }
+    const r = await page.evaluate(([st, acts]) => { const s = window.__vlStations[st]; if (!s) return 'no station ' + st; s.restore([]); for (const a of acts) if (!s.act(a).ok) return st + ' refused ' + a; return null; }, [p.station, p.acts]);
+    if (r) refused.push(r);
+    await page.evaluate(() => window.__arcade.simulate(.2));
+  }
+  check('every play runs on the game\'s own stations', !refused.length, refused.join(' | '));
+  await h.until(() => page.evaluate(() => window.__vlLoud.count === window.__vlLoud.total && !window.__vlLoud.calls.some(() => false)), 8);
+  await shot('misfire-callout');
+  const all = await h.until(() => page.evaluate(() => window.__vlLoud.calls.filter(c => c.tag.startsWith('misfire:')).length >= window.__vlLoud.total), 160);
+  const L = await page.evaluate(() => ({ found: window.__vlLoud.found, total: window.__vlLoud.total, calls: window.__vlLoud.calls.filter(c => c.tag.startsWith('misfire:')) }));
+  const missing = M.cards.filter(c => !L.found.includes(c.id)).map(c => c.id);
+  check(`each misfire class is recorded when it happens (${L.found.length} of ${L.total})`, !missing.length && L.total === M.cards.length, 'missing: ' + missing.join(','));
+  check('each new misfire is called out once, "NEW MISFIRE!" and its name', all && L.calls.length === M.cards.length && new Set(L.calls.map(c => c.tag)).size === L.calls.length && L.calls.every(c => c.text === M.text.callout && M.cards.find(k => 'misfire:' + k.id === c.tag)?.title === c.sub), JSON.stringify(L.calls.map(c => c.tag)));
+  check('every callout keeps clear of Zip, the goal line and every prompt', L.calls.every(c => c.clear), JSON.stringify(L.calls.filter(c => !c.clear).map(c => [c.tag, c.box, c.zip])));
+  // the same outcome again is no new card, and no callout
+  await page.evaluate(() => { const s = window.__vlStations['wake-skiff']; s.restore([]); for (const a of ['absorb.Skiff', 'absorb.sink', 'load.Skiff', 'load.sink', 'cast']) s.act(a); window.__arcade.simulate(4); });
+  check('a misfire met again is not a new card and is not called out again', await page.evaluate(n => window.__vlLoud.calls.filter(c => c.tag.startsWith('misfire:')).length === n && window.__vlLoud.hits.filter(x => x.card === 'sink').length === 2, L.calls.length), '');
+  // the journal: the menu's Journal tab shows found / total, and a card turns over to its fact
+  await press(page.locator('#pause')); await press(page.locator('#menu-tab-journal'));
+  const jc = await page.evaluate(() => ({ count: document.querySelector('.journal-count')?.textContent, found: document.querySelectorAll('.journal-card.found').length, all: document.querySelectorAll('.journal-card').length }));
+  check('the Journal tab shows the misfires found of all (task J2)', jc.found === M.cards.length && jc.all === M.cards.length && jc.count === M.text.found.replace('{n}', M.cards.length).replace('{total}', M.cards.length), JSON.stringify(jc));
+  await shot('journal');
+  await press(page.locator('.journal-card[data-card="moon"]'));
+  const back = await page.locator('.journal-card[data-card="moon"] .journal-side').textContent();
+  check('a card turns over to its real-model fact', back === M.cards.find(c => c.id === 'moon').back, back);
+  await shot('journal-turned');
+  await press(page.locator('#menu-tab-game')); await press(page.locator('#resume'));
+  // a fresh journal shows what is not found yet, and where to look
+  await page.evaluate(() => window.__vlLoud.clear()); await press(page.locator('#pause')); await press(page.locator('#menu-tab-journal'));
+  check('cards not found yet say only where to look', await page.evaluate(() => [...document.querySelectorAll('.journal-card')].every(c => !c.classList.contains('found') && c.disabled && /Somewhere/.test(c.textContent))), '');
+  await press(page.locator('#menu-tab-game')); await press(page.locator('#resume'));
 });
 
 await segment('views', async () => {

@@ -25,7 +25,9 @@ export interface BeatSpec {
   thoughts?: { id: string; delay: number }[];   // inner thoughts when the beat starts
 }
 /** rows may use {name} slots; a row can have different text when missed */
-export interface StarsSpec { title: string; rows: (string | { got: string; missed: string })[] }
+/** a story's star banner: a row always earned (a string), or one earned for a reason (`got`) that is a goal before (`goal`,
+ *  shown up front: task J2) and says what is still out there when missed (`missed`) */
+export interface StarsSpec { title: string; rows: (string | { got: string; missed: string; goal?: string })[] }
 export interface StoryScript {
   id: string; title: string;
   /** the cast name of the character the player controls (says lines with no speaker) */

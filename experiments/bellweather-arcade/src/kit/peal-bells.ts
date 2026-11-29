@@ -9,18 +9,27 @@ import { HOLO, sparks } from './holo';
 const MAX = 8;
 type Rect = { left: number; top: number; right: number; bottom: number };
 type RiseBell = { sx: number; sy: number; born: number; phase: number; scale: number };
-/** the rank's word: gold letters with a dark rim and a glow, readable over a bright sky or a dark sea */
+/** the rank's word: gold letters with a dark rim and a glow, readable over a bright sky or a dark sea. `style`: another
+ *  ink for the same painted letters (task J2: a misfire's callout is rose, a combo's teal), and a smaller second line
+ *  under the word (`sub`) */
+export interface WordStyle { fill?: [string, string, string]; glow?: string; rim?: string; sub?: string }
 const goldCache = new Map<string, { tex: T.CanvasTexture; aspect: number }>();
-export function goldWordTexture(text: string) {
-  const hit = goldCache.get(text); if (hit) return hit;
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, font = '900 104px Trebuchet MS, Arial, sans-serif'; g.font = font;
-  c.width = Math.min(2048, Math.ceil(g.measureText(text).width) + 80); c.height = 160;
-  g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; const x = c.width / 2, y = c.height / 2 + 6;
-  g.shadowColor = 'rgba(255,190,60,.95)'; g.shadowBlur = 26; g.lineJoin = 'round';
-  g.strokeStyle = 'rgba(70,32,4,.92)'; g.lineWidth = 14; g.strokeText(text, x, y); g.shadowBlur = 0;
-  const gr = g.createLinearGradient(0, y - 52, 0, y + 52); gr.addColorStop(0, '#fff8d2'); gr.addColorStop(.45, '#ffd75a'); gr.addColorStop(1, '#f39a12');
+export function goldWordTexture(text: string, style: WordStyle = {}) {
+  const key = style.fill || style.sub ? JSON.stringify([text, style]) : text, hit = goldCache.get(key); if (hit) return hit;
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, font = '900 104px Trebuchet MS, Arial, sans-serif', subFont = '800 52px Trebuchet MS, Arial, sans-serif'; g.font = font;
+  let w = g.measureText(text).width; if (style.sub) { g.font = subFont; w = Math.max(w, g.measureText(style.sub).width); }
+  c.width = Math.min(2048, Math.ceil(w) + 80); c.height = style.sub ? 236 : 160;
+  g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; const x = c.width / 2, y = 80 + 6;
+  const [f0, f1, f2] = style.fill ?? ['#fff8d2', '#ffd75a', '#f39a12'];
+  g.shadowColor = style.glow ?? 'rgba(255,190,60,.95)'; g.shadowBlur = 26; g.lineJoin = 'round';
+  g.strokeStyle = style.rim ?? 'rgba(70,32,4,.92)'; g.lineWidth = 14; g.strokeText(text, x, y); g.shadowBlur = 0;
+  const gr = g.createLinearGradient(0, y - 52, 0, y + 52); gr.addColorStop(0, f0); gr.addColorStop(.45, f1); gr.addColorStop(1, f2);
   g.fillStyle = gr; g.fillText(text, x, y);
-  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; const out = { tex, aspect: c.width / c.height }; goldCache.set(text, out); return out;
+  if (style.sub) {
+    const sy = 190; g.font = subFont; g.shadowColor = style.glow ?? 'rgba(255,190,60,.95)'; g.shadowBlur = 14;
+    g.lineWidth = 9; g.strokeText(style.sub, x, sy); g.shadowBlur = 0; g.fillStyle = f0; g.fillText(style.sub, x, sy);
+  }
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; const out = { tex, aspect: c.width / c.height }; goldCache.set(key, out); return out;
 }
 function bellGeometry() {
   // a bell's profile, mouth down: crown, waist, flare, lip
@@ -102,12 +111,13 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
      *  big in the middle of the view, written in with a bright pen and pulsing, with the step's bells swinging over
      *  it; locked to the screen (the camera may turn). `avoid`: screen rects (CSS px) of prompts and bubbles it must
      *  keep clear of; it takes the first free height of `bands` (-1..1, bottom to top). */
-    rise(text: string, n: number, opt: { secs?: number; avoid?: () => Rect[]; bands?: number[]; onRing?: (i: number) => void } = {}) {
+    rise(text: string, n: number, opt: { secs?: number; avoid?: () => Rect[]; bands?: number[]; onRing?: (i: number) => void; style?: WordStyle; scale?: number } = {}) {
       endRise(); const cam = o.camera as T.PerspectiveCamera, secs = opt.secs ?? 1.4, d = 6;
       const H = Math.tan(cam.fov * Math.PI / 360) * d, W = H * cam.aspect;
-      const { tex, aspect } = goldWordTexture(text);
+      const { tex, aspect } = goldWordTexture(text, opt.style);
       // as wide as 66% of the view at most (a portrait phone); the letters about a sixth of its height (landscape)
-      const h = Math.min(.34 * 2 * H, .66 * 2 * W / aspect);
+      // (`scale`: a smaller callout in the same hand; a second line makes the texture taller, not the letters bigger)
+      const tall = opt.style?.sub ? 236 / 160 : 1, h = Math.min(.34 * 2 * H * tall, .66 * 2 * W / aspect) * (opt.scale ?? 1);
       const vw = innerWidth, vh = innerHeight;
       const wpx = h * aspect / (2 * W) * vw * 1.12, hpx = h / (2 * H) * vh * 1.12, bellPx = hpx * .5;   // (room for the pulse)
       const free = (y: number, rects: Rect[]) => { const cy = (1 - y) / 2 * vh, top = cy - hpx / 2 - bellPx - 6, bot = cy + hpx / 2 + 6, l = vw / 2 - wpx / 2 - 6, r = vw / 2 + wpx / 2 + 6;
@@ -137,6 +147,8 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
       riseBells.visible = true; tickRise(0);
       return sy;
     },
+    /** take the step-up's word away now (a host that finds it would cover something it must not) */
+    endRise() { endRise(); },
     /** the step-up's screen box (CSS px: the word and its bells), or null; for tests */
     riseBox() {
       if (!rising) return null; const g = rising.m.geometry as T.PlaneGeometry, hw = g.parameters.width / 2 * rising.m.scale.x, hh = g.parameters.height / 2 * rising.m.scale.y;

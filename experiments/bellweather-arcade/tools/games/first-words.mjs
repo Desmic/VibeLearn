@@ -124,13 +124,17 @@ export const helpers = h => {
       // Stop 2: board, fly over, free Tavi with the right call first time
       // (the hop is a fan flight, task B2: hands off the tailwind flies the likely line; its stars show on landing)
       await follow(/Board/); await until(async () => /Loom Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
-      await playStation('loom-fit');
+      // (task R) the loom cuts the jam on its console; then the call is made on Zip's own ring, counting pieces
+      await playStation('loom-fit'); await playStation('loom-ring');
       await until(() => visible('.star-row'), 20); await note(); await h.stars();
       await answer([/What is it/, /Thanks/]); await until(async () => /Chime Isle/.test(await goal() ?? ''), 40); await note();
       check('reached the end of Stop 2, the way on to Chime Isle shown', /Chime Isle/.test(await goal() ?? ''), await goal(), 'fail', 'flow');
       // Stop 3: board again, fly over, the chime tower: cold to be sure, warm to surprise
-      await follow(/Board/); await until(async () => /Chime Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
-      await playStation('chime-warmth');
+      // (task R, rung 4) the Warden's knot at the mooring: the skiff leaves once his pinned word is pushed out
+      await playStation('skiff-knot'); await until(() => visible('.star-row'), 20); await h.stars();
+      await until(async () => /Chime Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
+      // (task R) the tower's lock, then the bard, on Zip's ring with the warmth dial
+      await playStation('chime-lock'); await playStation('chime-bard'); await playStation('chime-knot');
       await until(() => visible('.star-row'), 20); await note(); await h.stars();
       await answer([/What is it/, /Thanks/]); await until(async () => /lantern is glowing/.test(await goal() ?? ''), 30); await note();
       check('reached the end of Stop 3: Mira\'s last lantern calls', /lantern is glowing/.test(await goal() ?? ''), await goal(), 'fail', 'flow');

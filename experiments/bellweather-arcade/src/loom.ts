@@ -131,7 +131,8 @@ export function buildLoom(o: Opts) {
       ${rail(flat.slice(0, c.slots), n - c.slots, flat.slice(c.slots))}<div class="story-choices"></div>`, true);
     if (!right) sfx.boing(); else sfx.chime();
     // (a wrong mark gets longer to compare the two sets of cuts)
-    goOn(el.querySelector('.story-choices')!, S.toBuild, secsToRead(el, right ? 1.5 : 4), () => build(), later);
+    // (task R: the call itself is made on Zip's ring, so once the loom has cut, the console is done)
+    goOn(el.querySelector('.story-choices')!, S.toBuild, secsToRead(el, right ? 1.5 : 4), () => { if (st.state.phase === 'build') build(); else { close(); o.onDone(); } }, later);
   };
   const build = (msg = S.build) => {
     view = 'build';

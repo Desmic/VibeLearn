@@ -6,6 +6,8 @@ import type { EchoContent, WordSource } from './first-words-echo';
 import type { RevealSpec } from '../kit/reveal';
 import type { PayoffSpec } from '../kit/payoff';
 import type { SayMarkerSpec } from '../kit/say-marker';
+import { crowded } from '../kit/route-clear';
+import { TOWN_FOLK } from './bellweather-folk';
 
 // The first five minutes (design 13 Nov, FEEL-AND-OPENING-DESIGN section 2; reordered 27 Nov, R-story A-D: the rule,
 // the bond and the threat before the chores), as data. The code that plays it is story.ts (beats), echo.ts (words on
@@ -35,11 +37,36 @@ export const WAKE = {
 };
 
 /** people of the morning the story places (body-kit people; the town's own folk are painted-life.ts): the baker in front
- *  of Zip as he wakes, and the child at the outlook. at: [x, z]; face: their heading; scale: a child is smaller */
-export const MORNING_FOLK = [
-  { id: 'baker', speaker: 'Baker', seed: 61, at: [1.35, 2.75] as [number, number], face: 2.45, scale: 1 },
-  { id: 'kid', speaker: 'Kid', seed: 73, at: [4.15, -8.7] as [number, number], face: -.47, scale: .66 },
+ *  of Zip as he wakes, and the child at the outlook. at: [x, z]; face: their heading; scale: a child is smaller; onWalk:
+ *  why they may stand on a walk the player takes (FOLK_WALKS; they still fade for the lens like everyone) */
+export const MORNING_FOLK: { id: string; speaker: string; seed: number; at: [number, number]; face: number; scale: number; onWalk?: string }[] = [
+  { id: 'baker', speaker: 'Baker', seed: 61, at: [1.35, 2.75], face: 2.45, scale: 1,
+    onWalk: 'the rule first: in front of him as he wakes, at the right edge of a phone\'s frame; further aside she leaves it' },
+  // (by the neighbours at the south rail, west of the walks and ahead from the arch, where Mira's petal splash crosses the
+  // court to her: until 28 Nov at 4.15, -8.7, in the bend from the court to the kite's stand, she stood between the lens
+  // and Zip, a third of the screen)
+  { id: 'kid', speaker: 'Kid', seed: 73, at: [0, -10.1], face: -1.41, scale: .66 },
 ];
+
+/** the walks the player takes through the town (task K4): nobody idles or strolls within FOLK_CLEAR m of them. The follow
+ *  camera trails behind Zip along the way he came, so a bystander on a walk stands between the lens and him sooner or
+ *  later (the child at the outlook filled a third of the screen on the RTX, 27 Nov). [x, z] polylines: from his waking
+ *  spot and from the skiff beat's start straight on through the bell frame and the garden arch to the outlook rail (W
+ *  held); from the arch to the pilot stone; to the kite's stand and on to Mira; forward-right into the court's east lane;
+ *  to the bare bed. Mira is where a walk ends, not a bystander */
+export const FOLK_WALKS: [number, number][][] = [
+  [[-1.2, 5.6], [1, 4.75]], [[1, 7], [1, .25], [1, -2.1], [1.25, -3], [1.25, -10.2]],
+  [[1.5, -5.35], [2.4, -10.25]],
+  [[1.5, -5.35], [2.5, -7.6], [2.75, -8.6], [3.5, -9.85], [3.9, -10.6], [4.3, -10.3]],
+  [[1.5, -5.35], [4.2, -6.2], [4.6, -7.5]],
+  [[-1.2, 5.6], [-.35, 2.6]],
+];
+export const FOLK_CLEAR = 1.2;
+/** does anyone of the town or the morning idle or stroll on a walk? */
+export const FOLK_CONTENT_CHECK = () => crowded([
+  ...TOWN_FOLK.stand.map(f => ({ id: f.key, at: f.at })), ...TOWN_FOLK.stroll.map(f => ({ id: f.key, stroll: [f.a, f.b] as [[number, number], [number, number]] })),
+  ...MORNING_FOLK.filter(f => !f.onWalk).map(f => ({ id: f.id, at: f.at })),
+], FOLK_WALKS, FOLK_CLEAR).map(c => `${c.id} stands ${c.gap} m from a walk the player takes (keep ${FOLK_CLEAR} m clear)`);
 
 /** the rule, shown first (R-story A; blind runs 44-45: "catching floating words without knowing why"): moments after his
  *  eye opens, the baker in front of him says her word and it is real on her tray, on the live camera. `after`: seconds

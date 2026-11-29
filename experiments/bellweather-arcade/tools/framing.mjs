@@ -7,6 +7,8 @@
 //   - body: the same over his body (six points from the knee to the chest);
 //   - behind: a slender thing standing within 2.5 m behind his head (a pole "growing out of his head");
 //   - npc: a person's outline (anyone that fades as a figure) covering more than 15% of the frame;
+//   - hid (K4): the share of him a person hides as drawn (rays to 15 points of him; a person in front counts by how much
+//     of it is drawn: its fade at draw time, stepped as the frame loop steps it), and who;
 //   - zipX: where his chest sits across the frame (-1 left edge, 0 centre, +1 right edge);
 //   - stuck: the push moved him under 30% of a free step (seconds held on geometry); a stop is a run of stuck samples
 //     after moving; stops are counted per 100 m walked.
@@ -49,6 +51,11 @@ const install = () => page.evaluate(() => {
   const name = o => { const p = []; for (let q = o; q && p.length < 2; q = q.parent) if (q.name) p.push(q.name); return p.join('<') || o.type; };
   var top = 1.7; if (zip) { const b = new T.Box3().setFromObject(zip); top = b.max.y - zip.position.y; }
   const people = []; scene.traverse(o => { if (o.userData.fade?.dither || o.name === 'Townsperson' || o.name === 'Mira') if (!isZip(o)) people.push(o); });
+  // (K4) the people as they stand now (story folk are placed later than install), the person a mesh belongs to, and how
+  // much of a person is drawn (1: opaque; a fader under 0.985: its opacity, the share of its pixels kept)
+  const gatherPeople = () => { const s = new Set(); scene.traverse(o => { if ((o.userData.fade?.dither || o.name === 'Townsperson' || o.name === 'Mira') && !isZip(o)) s.add(o); }); return s; };
+  const personOf = (o, pp) => { for (let q = o; q; q = q.parent) { if (pp.has(q)) { for (let r = q; r; r = r.parent) if (!r.visible) return null; return q; } } return null; };
+  const drawnShare = p => { const fd = (D.faders ?? []).find(f => f.root === p); return fd && fd.o < .985 ? fd.o : 1; };
   const corner = new T.Vector3(), P = new T.Vector3();
   // (K3) the geometry as it stands, whatever the camera fades: opaque meshes, not Zip, not people or anything that fades
   // as a figure, not leaf cards or glows. Used only for "is he in the open" (the same answer for every build)
@@ -93,6 +100,17 @@ const install = () => page.evaluate(() => {
       if (cover > out.npc) { out.npc = +cover.toFixed(3); out.npcName = o.name || 'person'; }
       // (K3) as drawn: a person the game has faded (occluders.ts, under half kept) covers nothing
       const fd = (D.faders ?? []).find(f => f.root === o); if ((fd ? fd.o : 1) >= .5 && cover > (out.npcVis ?? 0)) out.npcVis = +cover.toFixed(3); }
+    // (K4) what of HIM a person hides, as drawn: rays from the lens to 15 points of him (3 across, 5 up, those in the
+    // frame); a point whose first drawn surface is a person counts as hidden by the share of that person drawn (a figure
+    // the game fades keeps o of its pixels, dithered or blended; not faded, or never made a fader: all of them). Anything
+    // else in front (a wall, a post as drawn) is not a person's doing. The fades are stepped first (__vlDebug.fadeStep)
+    { const pp = gatherPeople(); let n = 0, hid = 0, by = null, byV = 0; const who = new Map();
+      for (const x of [-.22, 0, .22]) for (const y of [.3, .65, 1, 1.3, top - .2]) { zp.copy(feet).addScaledVector(right, x); zp.y += y; const v = zp.clone().project(cam); if (v.z >= 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue; n++;
+        dir.subVectors(zp, C); const L = dir.length(); rc.set(C, dir.divideScalar(L)); rc.near = .05; rc.far = L - .12;
+        const hit = rc.intersectObjects(scene.children, true).find(hh => personOf(hh.object, pp) || solid(hh)); const p = hit && personOf(hit.object, pp);
+        if (p) { const k = drawnShare(p); hid += k; who.set(p, (who.get(p) ?? 0) + k); } }
+      for (const [p, k] of who) if (k > byV) { byV = k; p.getWorldPosition(P); by = (p.name || 'person') + ' ' + P.x.toFixed(1) + ',' + P.z.toFixed(1) + ' o' + drawnShare(p).toFixed(2); }
+      out.hid = n ? +(hid / n).toFixed(3) : 0; out.hidBy = by; }
     return out;
   };
   return { top: +top.toFixed(2), people: people.length };
@@ -123,16 +141,16 @@ const walk = async (seg, pts, { leg = 30 } = {}) => {
       return { d: l, dx: ux * Math.cos(b) - uz * Math.sin(b), dz: ux * Math.sin(b) + uz * Math.cos(b) }; }, pts[i]);
     if (aim.d < .7) { i++; stuckFor = 0; legT = 0; continue; }
     await stickTo(aim.dx, aim.dz);
-    const r = await page.evaluate(([s, ray]) => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); const sn = window.__arcade.snapshot(), b = sn.position;
-      return { live: document.documentElement.dataset.input !== 'touch' || !!document.querySelector('.stick-base.live'), moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: window.__vlFraming(), ray: ray ? window.__vlDebug.camRay?.() : undefined }; }, [STEP, RAY]);
+    const r = await page.evaluate(([s, ray]) => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); window.__vlDebug.fadeStep?.(s); const sn = window.__arcade.snapshot(), b = sn.position;
+      return { live: document.documentElement.dataset.input !== 'touch' || !!document.querySelector('.stick-base.live'), moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: { ...window.__vlFraming(), zipFade: sn.zipFade }, ray: ray ? window.__vlDebug.camRay?.() : undefined }; }, [STEP, RAY]);
     // (the thumb's touch can land on a prompt that opened over the stick: the push never reached the stick. Not a bump:
     //  touch again; such samples count as "lost", not stuck)
     if (!r.live) { await release(); R.lost = (R.lost ?? 0) + 1; legT += STEP; if (legT > leg) { R.gaveUp++; i++; legT = 0; } continue; }
     const stuck = r.moved < .3 * SPEED * STEP;
     R.samples.push({ ...r.f, moved: +r.moved.toFixed(3), stuck, shot: r.shot, at: r.at, dist: r.cam.dist, ...(r.ray ? { ray: r.ray } : {}) });
     legT += STEP; stuckFor = stuck ? stuckFor + STEP : 0;
-    const n = R.samples.length, close = !r.shot && !r.f.walled && r.f.lens < 2, bad = !r.shot && (r.f.head || r.f.npc > .15 || close);
-    if ((n % 12 === 6 && shotsTaken < SHOTS) || (bad && badShots < BAD)) { await release(); const f = await h.shot(`${seg}-${n}${r.f.head ? '-head' : ''}${r.f.npc > .15 ? '-npc' : ''}${close ? '-close' + r.f.lens : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: r.at, lens: r.f.lens, seen: r.f.seen, walled: r.f.walled }); if (bad) badShots++; else shotsTaken++; }
+    const n = R.samples.length, close = !r.shot && !r.f.walled && r.f.lens < 2, hidBad = !r.shot && r.f.hid > .25, bad = !r.shot && (r.f.head || r.f.npc > .15 || close || hidBad);
+    if ((n % 12 === 6 && shotsTaken < SHOTS) || (bad && badShots < BAD)) { await release(); const f = await h.shot(`${seg}-${n}${r.f.head ? '-head' : ''}${r.f.npc > .15 ? '-npc' : ''}${close ? '-close' + r.f.lens : ''}${hidBad ? '-hid' + r.f.hid : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: r.at, lens: r.f.lens, seen: r.f.seen, walled: r.f.walled, hid: r.f.hid, hidBy: r.f.hidBy }); if (bad) badShots++; else shotsTaken++; }
     if (stuckFor >= 3 || legT > leg) { R.gaveUp++; i++; stuckFor = 0; legT = 0; }
   }
   await release();
@@ -152,13 +170,18 @@ const summary = seg => {
         minLensOpen: O.length ? Math.min(...O.map(s => s.lens)) : null, minLens: Math.min(...S.map(s => s.lens)), lensMedian: md(S.map(s => s.lens)),
         lostSecs: +(S.filter(s => s.seen < .4).length * STEP).toFixed(2), lostOpenSecs: +(O.filter(s => s.seen < .4).length * STEP).toFixed(2), seenMean: +(S.reduce((a, s) => a + s.seen, 0) / n).toFixed(2), shareMedian: md(S.map(s => s.share)),
         wallClose2Secs: +(S.filter(s => s.walled && s.lens < 2).length * STEP).toFixed(2) }; })() : {}),
+    // (K4) him hidden by people, as drawn: mean share, seconds with over a quarter / half of him behind a person, the
+    // worst frame, who; and his own fade (seconds he is ghosted, and ghosted with the lens further than 1.5 m)
+    ...(S[0]?.hid !== undefined ? { hidMean: +(S.reduce((a, s) => a + (s.hid ?? 0), 0) / n).toFixed(3), hid25Secs: +(S.filter(s => s.hid > .25).length * STEP).toFixed(2), hid50Secs: +(S.filter(s => s.hid > .5).length * STEP).toFixed(2),
+      hidMax: Math.max(0, ...S.map(s => s.hid ?? 0)), hidBy: [...new Set(S.filter(s => s.hid > .25).map(s => s.hidBy + ' @' + s.at.join(',')))].slice(0, 8),
+      zipGhostSecs: +(S.filter(s => (s.zipFade ?? 1) < .985).length * STEP).toFixed(2), zipGhostFarSecs: +(S.filter(s => (s.zipFade ?? 1) < .985 && s.lens > 1.5).length * STEP).toFixed(2) } : {}),
     zipXmedian: +ax[Math.floor(ax.length / 2)]?.toFixed(2), thirdPct: pc(s => Math.abs(s.zipX) > .2 && Math.abs(s.zipX) < .45), centrePct: pc(s => Math.abs(s.zipX) <= .1),
     ...(bench ? { bench: { head: bench.head, body: bench.body, behind: bench.behind, zipX: bench.zipX } } : {}),
     heads: [...new Set(S.filter(s => s.head).map(s => s.head.split('@')[0]))].slice(0, 6), npcs: [...new Set(S.filter(s => s.npc > .15).map(s => s.npcName + ' ' + s.at.join(',')))].slice(0, 6) };
 };
 const sheet = seg => {
   const R = rows[seg]; if (!R?.shots.length) return;
-  const py = `from PIL import Image, ImageDraw\nimport json,sys\nS=json.loads(sys.argv[1]);out=sys.argv[2]\nims=[Image.open(s['f']).convert('RGB') for s in S]\nw,h=ims[0].size;sc=0.5;W,H=int(w*sc),int(h*sc);cols=3;rows=(len(ims)+cols-1)//cols\nC=Image.new('RGB',(W*cols,(H+16)*rows),(20,30,40));d=ImageDraw.Draw(C)\nfor i,(im,s) in enumerate(zip(ims,S)):\n  x,y=(i%cols)*W,(i//cols)*(H+16);C.paste(im.resize((W,H)),(x,y+16));d.text((x+4,y+2),f"#{s['n']} x={s['x']} at {s['at']} {('HEAD '+str(s['head'])) if s['head'] else ''} {('NPC %.2f'%s['npc']) if s['npc']>.15 else ''} {('lens %.2f seen %.1f%s'%(s['lens'],s['seen'],' wall' if s.get('walled') else '')) if s.get('lens') is not None else ''}",fill=(255,255,255))\n  d.line([(x+W/3,y+16),(x+W/3,y+16+H)],fill=(255,80,80));d.line([(x+2*W/3,y+16),(x+2*W/3,y+16+H)],fill=(255,80,80))\nC.save(out)\n`;
+  const py = `from PIL import Image, ImageDraw\nimport json,sys\nS=json.loads(sys.argv[1]);out=sys.argv[2]\nims=[Image.open(s['f']).convert('RGB') for s in S]\nw,h=ims[0].size;sc=0.5;W,H=int(w*sc),int(h*sc);cols=3;rows=(len(ims)+cols-1)//cols\nC=Image.new('RGB',(W*cols,(H+16)*rows),(20,30,40));d=ImageDraw.Draw(C)\nfor i,(im,s) in enumerate(zip(ims,S)):\n  x,y=(i%cols)*W,(i//cols)*(H+16);C.paste(im.resize((W,H)),(x,y+16));d.text((x+4,y+2),f"#{s['n']} x={s['x']} at {s['at']} {('HEAD '+str(s['head'])) if s['head'] else ''} {('NPC %.2f'%s['npc']) if s['npc']>.15 else ''} {('lens %.2f seen %.1f%s'%(s['lens'],s['seen'],' wall' if s.get('walled') else '')) if s.get('lens') is not None else ''} {('HID %.2f %s'%(s['hid'],s.get('hidBy') or '')) if (s.get('hid') or 0)>0 else ''}",fill=(255,255,255))\n  d.line([(x+W/3,y+16),(x+W/3,y+16+H)],fill=(255,80,80));d.line([(x+2*W/3,y+16),(x+2*W/3,y+16+H)],fill=(255,80,80))\nC.save(out)\n`;
   try { execFileSync('python3', ['-I', '-c', py, JSON.stringify(R.shots), `${h.OUT}/sheet-${seg}.png`]); } catch (e) { console.log('no sheet:', String(e).slice(0, 200)); }
 };
 const report = (seg, ok = true) => {
@@ -182,11 +205,11 @@ const holdWalk = async (seg, legs) => {
   for (const [dir, secs] of legs) {
     for (let t = 0; t < secs - 1e-6; t += STEP) {
       await stickTo(dir[0], dir[1]);
-      const r = await page.evaluate(([s, ray]) => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); const sn = window.__arcade.snapshot(), b = sn.position;
-        return { moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: window.__vlFraming(), ray: ray ? window.__vlDebug.camRay?.() : undefined }; }, [STEP, RAY]);
+      const r = await page.evaluate(([s, ray]) => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); window.__vlDebug.fadeStep?.(s); const sn = window.__arcade.snapshot(), b = sn.position;
+        return { moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: { ...window.__vlFraming(), zipFade: sn.zipFade }, ray: ray ? window.__vlDebug.camRay?.() : undefined }; }, [STEP, RAY]);
       const stuck = r.moved < .3 * SPEED * STEP; R.samples.push({ ...r.f, moved: +r.moved.toFixed(3), stuck, shot: r.shot, at: r.at, dist: r.cam.dist, ...(r.ray ? { ray: r.ray } : {}) });
-      const n = R.samples.length, close = !r.shot && !r.f.walled && r.f.lens < 2, bad = !r.shot && close;
-      if ((n % 6 === 3 && shotsTaken < SHOTS) || (bad && badShots < BAD)) { await release(); const f = await h.shot(`${seg}-${n}${close ? '-close' + r.f.lens : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: r.at, lens: r.f.lens, seen: r.f.seen, walled: r.f.walled }); if (bad) badShots++; else shotsTaken++; }
+      const n = R.samples.length, close = !r.shot && !r.f.walled && r.f.lens < 2, hidBad = !r.shot && r.f.hid > .25, bad = !r.shot && (close || hidBad);
+      if ((n % 6 === 3 && shotsTaken < SHOTS) || (bad && badShots < BAD)) { await release(); const f = await h.shot(`${seg}-${n}${close ? '-close' + r.f.lens : ''}${hidBad ? '-hid' + r.f.hid : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: r.at, lens: r.f.lens, seen: r.f.seen, walled: r.f.walled, hid: r.f.hid, hidBy: r.f.hidBy }); if (bad) badShots++; else shotsTaken++; }
     }
   }
   await release();
@@ -205,6 +228,25 @@ await h.segment('gatepath', async () => {
   const s = await nearWalk(...pts[0]); await h.pose(s[0], s[1], 0);
   for (const t of pts.slice(1)) { const p = await nearWalk(...t); const plan = await page.evaluate(([x, z]) => window.__vlTestNav(x, z, .5), p); if (plan.ok) await walk('gatepath', plan.path); else { rows.gatepath ??= { samples: [], shots: [], gaveUp: 0 }; rows.gatepath.gaveUp++; } }
   report('gatepath');
+});
+// (K4) walking past each bystander: for every person standing in the town's south half (z < 4: the gate and the skiff
+// court; as the scene has them, whoever placed them), a walk southward (the way through town) that passes 0.8 m
+// beside them, from 3 m before to 5 m past: the lens trails behind him across them, the case where a person comes
+// between the lens and Zip. East of them where that is walkable, else west
+await h.segment('folk', async () => {
+  await start();
+  const folk = await page.evaluate(() => { const D = window.__vlDebug, T = D.THREE, P = new T.Vector3(), out = [];
+    D.scene.traverse(o => { if (!(o.userData.fade?.dither || o.name === 'Townsperson' || o.name === 'Mira')) return; for (let q = o; q; q = q.parent) if (!q.visible) return; o.getWorldPosition(P); if (P.z < 4 && Math.abs(P.x) < 9) out.push([+P.x.toFixed(2), +P.z.toFixed(2)]); });
+    return out.sort((a, b) => b[1] - a[1] || a[0] - b[0]); });
+  console.log('folk walks past', JSON.stringify(folk));
+  for (const [x, z] of folk) {
+    // (the walk's points are the nearest walkable to those lines, and the legs follow the walk grid: town folk stand by
+    //  walls and rails, a straight line rarely clears)
+    const side = await page.evaluate(([x, z]) => window.__arcade.walkable(x + .8, z) ? .8 : window.__arcade.walkable(x - .8, z) ? -.8 : .8, [x, z]);
+    const a = await nearWalk(x + side, z + 3), m = await nearWalk(x + side, z), b = await nearWalk(x + side, z - 5);
+    await h.pose(a[0], a[1], 0); await page.evaluate(() => window.__arcade.simulate(.5));
+    for (const t of [m, b]) { const plan = await page.evaluate(([x, z]) => window.__vlTestNav(x, z, .5), t); if (plan.ok) await walk('folk', plan.path, { leg: 6 }); else { rows.folk ??= { samples: [], shots: [], gaveUp: 0 }; rows.folk.gaveUp++; } } }
+  report('folk');
 });
 // the skiff court: round the pilot stone, the lamp, the planter and the rail
 await h.segment('court', async () => {

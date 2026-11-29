@@ -417,6 +417,46 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   t('camera class: a line already under the beam needs no duck', duckHeight(1.5, 2.5, .2, 2.4) === Infinity);
   t('camera class: the lens never drops under the line\'s start', duckHeight(1.5, 2.5, .9, 1.6) >= 1.5);
   t('camera class: a duck comes at once and goes slowly', easeDuck(0, .5, 1 / 60) === .5 && easeDuck(.5, 0, 1 / 60) > .45); }
+// kit/route-clear.ts (task K4): bystanders kept off the walks the player takes
+{ const { segGap, walkGap, strollGap, crowded } = await kit('route-clear.js');
+  const walk = [[0, 0], [0, -10], [5, -10]];
+  t('route clear: distance to a segment (beside it, past its end)', Math.abs(segGap([1, -5], [0, 0], [0, -10]) - 1) < 1e-9 && Math.abs(segGap([0, 2], [0, 0], [0, -10]) - 2) < 1e-9);
+  t('route clear: distance to a walk is to its nearest leg', Math.abs(walkGap([3, -11], [walk]) - 1) < 1e-9 && Math.abs(walkGap([-.5, -4], [walk]) - .5) < 1e-9);
+  t('route clear: a stroll across a walk has no gap; one alongside keeps its distance', strollGap([-2, -5], [2, -5], [walk]) === 0 && Math.abs(strollGap([2, -2], [2, -6], [walk]) - 2) < 1e-9);
+  const c = crowded([{ id: 'on', at: [.4, -3] }, { id: 'off', at: [3, -4] }, { id: 'wide', at: [1.3, -3], r: .5 }, { id: 'cross', stroll: [[-3, -8], [3, -8]] }], [walk], 1);
+  t('route clear: crowded lists who stands or strolls nearer than the room asked (their own reach added)', c.map(x => x.id).join() === 'on,wide,cross', JSON.stringify(c)); }
+// kit/misfires.ts (task J2): a card is found once, from a station's event or a signal, and counted where it happened
+{ const store = new Map(); globalThis.localStorage ??= { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const { createMisfires, misfireIssues } = await kit('misfires.js');
+  const spec = { schema: 'vibelearn.misfires.v1', stops: [{ id: 'yard', name: 'Yard', stations: ['press'], signals: ['odd:'] }],
+    cards: [{ id: 'jam', stop: 'yard', title: 'Jam', front: 'It jammed.', back: 'A fact.', when: [{ station: 'press', event: 'jams|sticks' }] },
+      { id: 'odd', stop: 'yard', title: 'Odd', front: 'It said {word}.', back: 'A fact.', when: [{ signal: 'odd:[a-z]+' }] }],
+    text: { callout: 'NEW!', journal: 'J', found: '{n}/{total}', unknown: '?', where: '{stop}', turn: 'tap' } };
+  const got = []; const m = createMisfires(spec, { found: (c, front, n) => got.push([c.id, front, n]) }, { key: 'kt.mis' });
+  m.observe({ station: 'press', action: 'go', before: {}, events: ['sticks'] }); m.observe({ station: 'press', action: 'go', before: {}, events: ['jams'] }); m.signal('odd:moon', { word: 'moon' });
+  t('misfires: a card is found once, the first time its outcome happens, with its blanks filled', got.length === 2 && got[0][0] === 'jam' && got[1][1] === 'It said moon.' && got[1][2] === 2, JSON.stringify(got));
+  t('misfires: what happened is counted at its stop and its station, met again or not', m.seenAt('yard') === 2 && m.seenAt('press') === 1 && m.log.length === 3);
+  t('misfires: the journal is kept (a new run counts again, the cards stay)', (m.newRun(), m.seenAt('yard') === 0 && createMisfires(spec, { found: () => {} }, { key: 'kt.mis' }).count === 2));
+  const rules = { press: { actions: { go: { branches: [{ emits: ['jams'] }] } } } };
+  t('misfires: the check passes a good spec', misfireIssues(spec, rules, ['odd:moon']).length === 0, misfireIssues(spec, rules, ['odd:moon']).join('; '));
+  t('misfires: the check catches a pattern its station never emits, and a signal never sent', misfireIssues({ ...spec, cards: [{ ...spec.cards[0], when: [{ station: 'press', event: 'explodes' }] }, spec.cards[1]] }, rules, []).length === 2); }
+
+// kit/station.ts (task J2): goal stars, earned for a reason at any try, told as they are earned
+{ const { createStation, starHooks, validateStations } = await kit('station.js'); globalThis.window ??= globalThis;
+  const rules = { schemaVersion: '1', id: 'kt.guess', version: '1', state: { phase: { type: 'enum', values: ['ask', 'done'], initial: 'ask' } },
+    actions: { 'guess.a': { when: { op: 'eq', left: { field: 'phase' }, right: 'ask' }, effects: [], emits: ['decide:pick:wrong:a', 'buzz'] },
+      'guess.b': { when: { op: 'eq', left: { field: 'phase' }, right: 'ask' }, effects: [{ op: 'set', field: 'phase', value: 'done' }], emits: ['decide:pick:right:b', 'ding'] } } };
+  const spec = { kind: 'station', id: 'kt-guess', name: 'Guess', teaches: ['x'], place: { anchor: 'a', r: 1 }, rules: 'kt.guess', action: 'Guess', decisions: [{ id: 'pick', asks: '?' }],
+    stars: { title: 'T', rows: [{ done: 'Done' }, { call: 'pick', goal: 'Call it', text: 'Called it' }, { event: 'buzz', goal: 'Make it buzz', text: 'Made it buzz' }] } };
+  const told = []; const fn = a => told.push(a.row); starHooks.earned.add(fn);
+  let banner = null; const st = createStation(spec, { stars: (_t, rows, then) => { banner = rows; then(); } }, rules);
+  st.act('guess.a'); st.act('guess.b');
+  t('station stars: a right call at any try earns its goal star (not only the first try)', st.got().join() === 'true,true,true', st.got().join());
+  t('station stars: each goal star is told once, as it is earned', told.join() === '2,1', told.join());
+  st.finish(() => {}); starHooks.earned.delete(fn);
+  t('station stars: the banner gives each earned star its reason', banner?.map(r => r[1]).join('|') === 'Done|Called it|Made it buzz', JSON.stringify(banner));
+  t('station stars: the check catches a goal on an event its rules never emit', validateStations([{ ...spec, stars: { ...spec.stars, rows: [{ done: 'D' }, { event: 'boom', goal: 'g', text: 't' }, { call: 'pick', goal: 'g', text: 't' }] } }], { rules: [rules] }).some(i => /never emit/.test(i.msg))); }
+
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);

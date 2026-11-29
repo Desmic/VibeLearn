@@ -58,14 +58,18 @@ export interface BuiltSayings {
 }
 
 /** the sayings built in this world (one town at a time): what an engine view's threads lead to and light */
-export const sayingsInWorld: { built: BuiltSayings | null } = { built: null };
+export const sayingsInWorld: { built: BuiltSayings | null; all: BuiltSayings[]; near(p: T.Vector3): ReturnType<BuiltSayings['near']> } = {
+  built: null, all: [],
+  /** (task R: each isle has its sayings too) the nearest readable place of any set built */
+  near(p) { for (const b of sayingsInWorld.all) { const n = b.near(p); if (n) return n; } return null; },
+};
 
 export function buildSayings(parent: T.Object3D, spec: Sayings): BuiltSayings {
   const group = new T.Group(); group.name = 'sayings'; parent.add(group);
   const written = spec.places.filter(p => p.kind !== 'voice');
   const lit = new Map<string, T.MeshBasicMaterial>(), fronts = new Map<string, T.Vector3>();
   for (const p of written) {
-    const lines = spec.lines.filter(l => l.place === p.id).map(l => l.line), w = p.w ?? 1.2, { tex, aspect } = writing(p, lines), h = w * aspect;
+    const lines = spec.lines.filter(l => l.place === p.id).map(l => l.times ? `${l.line}  ×${l.times}` : l.line), w = p.w ?? 1.2, { tex, aspect } = writing(p, lines), h = w * aspect;
     const g = new T.Group(); g.name = 'saying-' + p.id; g.position.set(p.at[0], 0, p.at[2]); g.rotation.y = p.yaw; group.add(g);
     const y0 = p.at[1] - h / 2;
     // the writing itself takes no light from the sky's colour: it stays legible at dusk (a painted sign in its own light)
@@ -79,7 +83,7 @@ export function buildSayings(parent: T.Object3D, spec: Sayings): BuiltSayings {
     fronts.set(p.id, new T.Vector3(0, 0, Math.max(1, w * .9)).applyAxisAngle(new T.Vector3(0, 1, 0), p.yaw).add(new T.Vector3(p.at[0], 0, p.at[2])));
   }
   const v = new T.Vector3();
-  return sayingsInWorld.built = {
+  const built: BuiltSayings = {
     group,
     near(pos, reach = 2.8) {
       let best: SayingPlace | null = null, bd = reach;
@@ -87,10 +91,11 @@ export function buildSayings(parent: T.Object3D, spec: Sayings): BuiltSayings {
       if (!best) return null;
       // only from in front of it: behind a board there is nothing to read
       v.set(pos.x - best.at[0], 0, pos.z - best.at[2]); if (v.dot(new T.Vector3(Math.sin(best.yaw), 0, Math.cos(best.yaw))) < 0) return null;
-      const lines = spec.lines.filter(l => l.place === best!.id).map(l => l.line);
+      const lines = spec.lines.filter(l => l.place === best!.id).map(l => l.times ? `${l.line} ×${l.times}` : l.line);
       return { place: best, text: (best.title ? best.title + '\n' : '') + lines.join('\n'), at: new T.Vector3(best.at[0], best.at[1] + .7, best.at[2]) };
     },
     anchor(id) { const p = spec.places.find(x => x.id === id); return p ? new T.Vector3(...p.at) : null; },
     glow(ids) { const on = new Set(ids); for (const [id, m] of lit) m.opacity = on.has(id) ? .85 : 0; },
   };
+  sayingsInWorld.all.push(built); return sayingsInWorld.built = built;
 }

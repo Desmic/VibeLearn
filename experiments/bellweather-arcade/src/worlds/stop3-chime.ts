@@ -1,6 +1,8 @@
 import type { Expr, GameRulesSpec } from '../kit/game-rules';
 import type { StationSpec } from '../kit/station';
 import type { StoryScript } from '../kit/story-script';
+import { ladderEngine, ladderRings, ladderRules, notchT, sayingsProof, type LadderSpec, type Sayings } from '../kit/ladder';
+import type { EchoContent } from './first-words-echo';
 
 // Stop 3, Chime Isle: "the engine picks its next word by chance, weighted by brightness; warmth
 // reshapes the spread". Everything here is data, following design/stop3-warmth-learning-design.json:
@@ -86,9 +88,10 @@ export const CHIME_STATION: StationSpec & { content: ChimeContent } = {
   stars: {
     title: 'The bells ring again!',
     rows: [
+      // goals seen up front (task J2): the cold call is one call; the wrong warmths are there to be tried
       { done: 'Opened the vault and found the bard a new line' },
-      { firstTry: 'predict-cold', text: 'Knew what cold would do, first try' },
-      { firstTry: 'warmth-for-fresh', text: 'Warmed the bard\'s verse just right, first try' },
+      { call: 'predict-cold', goal: 'Call what cold will do before it casts', text: 'Called what cold would do' },
+      { count: 'misfires', at: 2, goal: 'Find 2 misfires at the tower', text: 'Found 2 of the tower\'s misfires' },
     ],
   },
   content: {
@@ -111,7 +114,154 @@ export const CHIME_STATION: StationSpec & { content: ChimeContent } = {
     honesty: 'Real engines have a temperature number. Near zero they nearly always take their most likely next piece; higher, unlikely pieces come out more often, until the text stops making sense. Many also trim the spread first so the oddest pieces can\'t be picked.',
   },
 };
-export const STOP3_STATIONS: StationSpec[] = [CHIME_STATION];
+
+// ── The Chime on Zip's ring (task R, audit I3/P4: the stops build on each other) ──
+// At the tower Zip casts on his own engine: the ring that woke the skiff, counting pieces since the loom (Tavi's
+// splitter spool), its loop whole, and now with a warmth dial: it draws its next word from its spread, each guess's
+// count raised to 1/T. The vault's lock asks three times (three tumblers) and opens only to "…rings at dusk." all
+// three times. The town's saying, "The bell rings at", is noon's: cold it says "noon" every time, warm it is a gamble.
+// Once Oriel has sung the evening song, "evening" lifts off it into the tray: "The evening bell rings at" makes dusk the
+// favourite (context shapes the spread), and then cold makes it sure (the dial chooses within it). Then the bard:
+// the crowd boos a line it has heard (its chorus hangs over it) and laughs at nonsense; warm finds a fresh line most
+// often. Every count is written on the isle; laddercheck proves both are solvable from what is shown, and that
+// guessing (a ring and a notch picked at random) rarely works.
+
+export const CHIME_NOTCHES = [{ id: 'cold', T: 0 }, { id: 'warm', T: WARMTH_T.warm }, { id: 'hot', T: WARMTH_T.hot }];
+/** what Zip's engine reads on Chime Isle (a line read more than once says so on its sign: `times`) */
+export const CHIME_SAYINGS: Sayings = {
+  schema: 'vibelearn.sayings.v1',
+  places: [
+    // on the walk up from the landing: the tower's hours
+    { id: 'hours', kind: 'board', title: 'Bell hours', at: [-55.2, 10.45, 155.4], yaw: -.45, w: 1.3, step: 0 },
+    // over the crowd: the chorus they have heard all year
+    { id: 'chorus', kind: 'poster', title: 'Our song', at: [-62.8, 10.4, 154.6], yaw: .55, w: 1.25, step: 0 },
+    // by Oriel: the pages of the songbook the Warden didn't take
+    { id: 'songbook', kind: 'board', title: 'Oriel\'s songbook', at: [-54.0, 10.4, 153.2], yaw: -.75, w: 1.25, step: 0 },
+    // a jester's slate by the crowd
+    { id: 'jester', kind: 'chalk', title: 'The jester\'s verses', at: [-63.4, 10.3, 150.6], yaw: 1.0, w: 1.25, step: 0 },
+    // Oriel sings the evening song once the lock has said noon (worlds: CHIME_CALLS)
+    { id: 'oriel', kind: 'voice', title: 'Oriel', source: 'oriel', at: [-55.6, 11.0, 150.6], yaw: 0, step: 1 },
+  ],
+  lines: [
+    { line: 'The bell rings at noon.', place: 'hours', times: 3 }, { line: 'The bell rings at dawn.', place: 'hours' }, { line: 'The bell rings at dusk.', place: 'hours' },
+    { line: 'The evening bell rings at nine.', place: 'hours' },
+    { line: 'The evening bell rings at dusk.', place: 'oriel', times: 2 },
+    { line: 'Lanterns over the square.', place: 'chorus', times: 12 },
+    { line: 'Lanterns over the harbour.', place: 'songbook', times: 6 }, { line: 'Lanterns over the rooftops.', place: 'songbook', times: 5 }, { line: 'Lanterns over the water.', place: 'songbook', times: 4 },
+    ...['spoons', 'Tuesday', 'teacups', 'cabbage', 'socks', 'soup', 'gravy', 'kettle'].map(w => ({ line: `Lanterns over the ${w}.`, place: 'jester' })),
+  ],
+};
+const CHIME_VOCAB = ['never', 'more', 'the', 'bell', 'rings', 'at', 'evening', 'noon', 'dusk', 'dawn', 'nine', 'lanterns', 'over', 'square', 'harbour', 'rooftops', 'water', 'spoons', 'tuesday', 'teacups', 'cabbage', 'socks', 'soup', 'gravy', 'kettle'];
+const lines = (ids: string[]) => CHIME_SAYINGS.lines.filter(l => ids.includes(l.place));
+/** one engine at the tower, two machines: the lines each has read, and how often */
+const chimeEngine = (ids: string[], per: number, seed: number) => ({
+  n: 6, sure: .5, top: 5, corpus: lines(ids).map(l => l.line), weights: lines(ids).map(l => l.times ?? 1), end: '.', unsure: 'um', finish: 2,
+  warmth: { notches: CHIME_NOTCHES, initial: 'warm', per, mixed: 'mixed', seed, casts: 8 },
+});
+/** who sings what on the isle: the words that lift off a line, from the reach step they come into reach */
+export const CHIME_CALLS = [{ source: 'oriel', speaker: 'Oriel', line: 'The evening bell rings at dusk. The evening bell rings at dusk!', step: 1 }];
+
+export const CHIME_LOCK_LADDER: LadderSpec = {
+  schema: 'vibelearn.ladder.v1', slots: 5,
+  room: { pieces: 6, vocab: CHIME_VOCAB },
+  engine: chimeEngine(['hours', 'oriel'], 3, 2),
+  grammar: {
+    subject: 'bell', lead: ['the', 'evening'], moves: [], fails: {}, toward: 'at', forgot: 'forgot',
+    places: [{ words: ['dusk'], goal: true, name: 'dusk' }, { words: ['noon'], name: 'noon' }, { words: ['dawn'], name: 'dawn' }, { words: ['nine'], name: 'nine' }],
+  },
+  display: {},
+  reach: [
+    // the Warden's lock plate: the town's saying, word by word, into the tray
+    { rung: 3, name: 'plate', words: ['The', 'bell', 'rings', 'at'], obvious: ['The', 'bell', 'rings', 'at'],
+      hints: [{ after: 2, line: 'Three tumblers, three asks. Same words in…' }] },
+    // ...and once the lock has said noon three times, Oriel sings the evening song; "evening" lifts off it
+    { rung: 3, name: 'evening-song', after: 'wrong-way', words: ['evening'],
+      hints: [{ after: 2, line: 'Make <b>dusk</b> its favourite. Then make it sure.' }] },
+  ],
+  made: 'dusk',
+  outcomes: {
+    nothing: { scene: 'wobble' }, 'wrong-way': { scene: 'lock-grinds' }, mixed: { scene: 'lock-rattles' }, 'rises-and-hangs': { scene: 'lock-grinds' },
+    unfinished: { scene: 'strain' }, forgot: { scene: 'forgot' }, awake: { scene: 'vault-opens', success: true },
+  },
+};
+export const CHIME_LOCK_RULES = ladderRules(CHIME_LOCK_LADDER, { id: 'chime.lock', version: '1', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'warmth-for-exact', from: 1 } } });
+
+export const CHIME_BARD_LADDER: LadderSpec = {
+  schema: 'vibelearn.ladder.v1', slots: 4,
+  room: { pieces: 6, vocab: CHIME_VOCAB },
+  engine: chimeEngine(['chorus', 'songbook', 'jester'], 1, 11),
+  grammar: {
+    subject: 'lanterns', moves: [], toward: 'over', forgot: 'forgot',
+    fails: Object.fromEntries(['spoons', 'tuesday', 'teacups', 'cabbage', 'socks', 'soup', 'gravy', 'kettle'].map(w => [w, 'word-salad'])),
+    places: [{ words: ['the', 'square'], name: 'the square' }, { words: ['the', 'harbour'], goal: true, name: 'the harbour' }, { words: ['the', 'rooftops'], goal: true, name: 'the rooftops' }, { words: ['the', 'water'], goal: true, name: 'the water' }],
+  },
+  display: { tuesday: 'Tuesday' },
+  // Oriel's first line, from the songbook's top (the rest is the engine's)
+  reach: [{ rung: 3, name: 'verse', words: ['Lanterns', 'over', 'the'], obvious: ['Lanterns', 'over', 'the'],
+    hints: [{ after: 2, line: 'The crowd has heard the favourite. Turn the dial.' }] }],
+  made: 'square',
+  outcomes: { nothing: { scene: 'wobble' }, 'rises-and-hangs': { scene: 'wobble' }, 'wrong-way': { scene: 'heard-it' }, 'word-salad': { scene: 'word-salad' }, unfinished: { scene: 'strain' }, forgot: { scene: 'forgot' }, mixed: { scene: 'heard-it' }, awake: { scene: 'crowd-cheers', success: true } },
+};
+export const CHIME_BARD_RULES = ladderRules(CHIME_BARD_LADDER, { id: 'chime.bard', version: '1', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'warmth-for-fresh', from: 0 } } });
+
+const ringLines = { open: 'The dial is on your engine now. Load, set it, <b>Cast</b>.', empty: 'The ring is empty. Tap a word to load it.', reading: 'Reading the ring…', predict: '', predicted: '', loopBroken: '', again: '', newest: '', repaired: '', selfRun: '', done: '<b>Listen…</b>', launch: '<b>“{sentence}.”</b>', full: 'No room left. Tap a word on the ring to take it off.' };
+export const CHIME_LOCK_STATION: StationSpec & { content: EchoContent } = {
+  kind: 'station', id: 'chime-lock', name: 'Open the bell vault on Zip\'s ring', teaches: ['sampling', 'temperature', 'context'],
+  place: { anchor: 'chime-tower', r: 3.8 }, action: 'Open your engine', rules: 'chime.lock',
+  decisions: [{ id: 'warmth-for-exact', asks: 'Once the evening song is in reach: which words and which warmth make the lock\'s word sure, every time?' }],
+  stars: { title: 'The bells ring again!', joins: 'chime-knot', rows: [{ count: 'misfires', at: 2, goal: 'Find 2 misfires at the vault lock', text: 'Found 2 of the lock\'s misfires' }] },
+  content: { slots: CHIME_LOCK_LADDER.slots, target: 'The evening bell rings at', ladder: CHIME_LOCK_LADDER, sayings: CHIME_SAYINGS,
+    lines: { ...ringLines, heard: 'The lock heard <b>{heard}</b>', partial: 'The lock heard <b>{heard}</b>' },
+    realEngines: CHIME_STATION.content.honesty },
+};
+export const CHIME_BARD_STATION: StationSpec & { content: EchoContent } = {
+  kind: 'station', id: 'chime-bard', name: 'Find the bard a fresh verse on Zip\'s ring', teaches: ['sampling', 'temperature'],
+  place: { anchor: 'chime-tower', r: 3.8 }, action: 'Open your engine', rules: 'chime.bard',
+  decisions: [{ id: 'warmth-for-fresh', asks: 'Which warmth gives a verse the crowd has not had, that still makes sense?' }],
+  stars: { title: 'The bells ring again!', joins: 'chime-knot', rows: [{ firstTryAll: ['warmth-for-exact', 'warmth-for-fresh'], goal: 'Cold for the lock, warm for the bard: both first time', text: 'Cold for the lock, warm for the bard: both first try' }] },
+  content: { slots: CHIME_BARD_LADDER.slots, target: 'Lanterns over the', ladder: CHIME_BARD_LADDER, sayings: CHIME_SAYINGS,
+    lines: { ...ringLines, open: 'Oriel\'s line, on your ring. Set the dial, <b>Cast</b>.', heard: 'Oriel sings <b>“{heard}”</b>', partial: 'Oriel sings <b>“{heard}”</b>' },
+    realEngines: CHIME_STATION.content.honesty },
+};
+// ── Rung 4 at Stop 3: the Warden's last word (task R: a remix that needs every power so far) ──
+// With the vault open and the bard sung, the tower's great bell is all that is left, and the Warden pins his last word
+// at the front of Zip's ring: "Nevermore", two pieces. The lock's line no longer fits ("The evening bell rings at" is
+// five), and a short line leaves his word in front. The ring must be rewritten to fit (pieces), keep "evening" for dusk
+// (context), be cast cold for three sure asks (the dial), and leave the engine enough to say that its own words push
+// "Nevermore" off the left (the loop and the room).
+export const CHIME_KNOT_LADDER: LadderSpec = {
+  ...CHIME_LOCK_LADDER, pinned: ['Nevermore'], slots: 6,
+  engine: { ...CHIME_LOCK_LADDER.engine, finish: 3, warmth: { ...CHIME_LOCK_LADDER.engine.warmth!, seed: 5 } },
+  display: { nevermore: 'Nevermore' },
+  reach: [{ rung: 4, name: 'last-word', words: ['The', 'bell', 'rings', 'at', 'evening'], obvious: ['Nevermore', 'The', 'evening', 'bell', 'rings'],
+    hints: [{ after: 2, line: 'His word goes first if yours push it.' }] }],
+  outcomes: { ...CHIME_LOCK_LADDER.outcomes, awake: { scene: 'bells-ring', success: true } },
+};
+export const CHIME_KNOT_RULES = ladderRules(CHIME_KNOT_LADDER, { id: 'chime.knot', version: '1', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'push-out-nevermore', from: 0 } } });
+export const CHIME_KNOT_STATION: StationSpec & { content: EchoContent } = {
+  kind: 'station', id: 'chime-knot', name: 'The Warden\'s last word: the great bell on Zip\'s ring', teaches: ['sampling', 'temperature', 'context', 'pieces', 'room'],
+  place: { anchor: 'chime-tower', r: 3.8 }, action: 'Open your engine', rules: 'chime.knot',
+  decisions: [{ id: 'push-out-nevermore', asks: 'With his word pinned in front: which words, at which warmth, make the great bell sure of dusk and drop his word?' }],
+  stars: { title: 'The bells ring again!', rows: [{ done: 'Opened the vault, sang a new verse and rang the great bell' }] },
+  content: { slots: CHIME_KNOT_LADDER.slots, target: 'Nevermore evening bell rings at', ladder: CHIME_KNOT_LADDER, sayings: CHIME_SAYINGS,
+    lines: { ...ringLines, open: 'His last word, pinned on your ring. Load, set the dial, <b>Cast</b>.', heard: 'The great bell heard <b>{heard}</b>', partial: 'The great bell heard <b>{heard}</b>' },
+    realEngines: CHIME_STATION.content.honesty },
+};
+/** `?chime=console`: the tower's old console, for comparison; by default both machines are on Zip's ring */
+export const CHIME_CONSOLE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('chime') === 'console';
+export const STOP3_STATIONS: StationSpec[] = CHIME_CONSOLE ? [CHIME_STATION] : [CHIME_LOCK_STATION, CHIME_BARD_STATION, CHIME_KNOT_STATION];
+
+/** Checks the ring's data at the tower (laddercheck proves the climb and the dial) */
+export function checkChimeRing() {
+  const issues: string[] = [...sayingsProof(CHIME_LOCK_LADDER, CHIME_SAYINGS).issues.filter(i => !/written in the world but the engine never read/.test(i)), ...sayingsProof(CHIME_BARD_LADDER, CHIME_SAYINGS).issues.filter(i => !/written in the world but the engine never read/.test(i))];
+  for (const c of CHIME_CALLS) for (const l of CHIME_SAYINGS.lines.filter(x => x.place === c.source)) if (!c.line.includes(l.line.replace(/\.$/, ''))) issues.push(`${c.speaker} never sings "${l.line}"`);
+  const lock = ladderEngine(CHIME_LOCK_LADDER), ob = CHIME_LOCK_LADDER.reach[0].obvious!;
+  if (lock.cast(ob, { notch: 'cold' }).outcome !== 'wrong-way') issues.push('cold, the town\'s saying should give the lock the favourite (noon), not open it');
+  if (lock.cast(['The', 'evening', 'bell', 'rings', 'at'], { notch: 'cold' }).outcome !== 'awake') issues.push('cold, the evening bell should open the lock');
+  if (!ladderRings(CHIME_LOCK_LADDER, ob).length) issues.push('the lock plate does not fit the ring');
+  if (notchT(CHIME_LOCK_LADDER, 'cold') !== 0) issues.push('cold should always say the favourite');
+  return issues;
+}
 
 /** the spread at a warmth: each weight raised to 1/T, normalised (what the fan shows) */
 export function spread(t: ChimeTable, warmth: Warmth) {
@@ -154,6 +304,8 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     bard: {
       start: { speaker: 'Oriel', text: 'A courier! The Warden locked our bells and stole my songbook.' },
       how: { speaker: 'Oriel', text: 'The tower answers anyone who asks. It\'s never said the same thing twice.' },
+      // (task R) once the lock has said noon three times: "evening" lifts off this song into Zip's tray
+      evening: { speaker: 'Oriel', text: 'The evening bell rings at dusk. The evening bell rings at dusk!' },
     },
     thanks: {
       start: { speaker: 'Oriel', text: 'A new verse! Her lantern sang as it fell. This fell with it.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
@@ -167,6 +319,8 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     'chime-arrive': { text: ['A whole isle of bells, and not one ringing.', 'Very ominous. Very festival.'] },
     'chime-twice': { text: ['Same words in, different word out?', 'It picks by brightness, not always the brightest.'] },
     'chime-warden': { who: 'warden', text: 'Turn it up all the way, little courier. See what happens.' },
+    // (task R, rung 4) the great bell
+    'chime-last-word': { who: 'warden', text: 'One bell left, little courier. And my last word on it.' },
     'chime-done': { text: ['Cold to be sure. Warm to surprise.', 'Hot to embarrass yourself in public.'] },
   },
   toasts: { cast: 'Cast!', vault: 'The vault opens!', cheer: 'The crowd cheers!' },
@@ -175,4 +329,4 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
 };
 
 /** run by tools/storycheck.mjs */
-export const STOP3_CONTENT_CHECK = () => checkChimeContent(CHIME_STATION.content);
+export const STOP3_CONTENT_CHECK = () => [...checkChimeContent(CHIME_STATION.content), ...checkChimeRing()];

@@ -159,24 +159,24 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
       title: 'You flew to the Blossom Isle!',
       rows: [
         'Landed on the Blossom Isle',
-        { got: '{fan}', missed: 'The wind picked the words: steer through one' },
-        { got: 'Never spotted by a drone', missed: 'Spotted by drones {spotted}×' },
+        { got: '{fan}', missed: 'The wind picked the words: steer through one', goal: 'Fly the likely line, or an odd gate and back' },
+        { got: 'Never spotted by a drone', missed: 'Spotted by drones {spotted}×', goal: 'Stay out of the drones\' light' },
       ],
     },
     warm: {
       title: 'You flew a {heat} sky!',
       rows: [
         'Back on Chime Isle',
-        { got: '{fan}', missed: 'The wind picked the words: steer through one' },
-        { got: '{narrow}', missed: 'A narrow gate is still out there' },
+        { got: '{fan}', missed: 'The wind picked the words: steer through one', goal: 'Fly the likely line, or an odd gate and back' },
+        { got: '{narrow}', missed: 'A narrow gate is still out there', goal: 'Thread a gate under 15%' },
       ],
     },
     hop: {
       title: 'You flew to {place}!',
       rows: [
         'Landed on {place}',
-        { got: '{fan}', missed: 'The wind picked the words: steer through one' },
-        { got: '{narrow}', missed: 'A narrow gate is still out there' },
+        { got: '{fan}', missed: 'The wind picked the words: steer through one', goal: 'Fly the likely line, or an odd gate and back' },
+        { got: '{narrow}', missed: 'A narrow gate is still out there', goal: 'Thread a gate under 15%' },
       ],
     },
   },

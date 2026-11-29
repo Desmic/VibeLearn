@@ -133,9 +133,10 @@ export const ECHO_SKIFF_STATION: StationSpec & { content: EchoContent } = {
   stars: {
     title: 'The skiff is awake!',
     rows: [
+      // goals the player sees before playing and chooses to go for (task J2: the first-try star punished experimenting)
       { done: 'Woke the skiff' },
-      { firstTry: 'next-input', text: 'Fixed the loop on your first try' },
-      { objective: 'every-word', text: 'Found every word around the outlook' },
+      { call: 'predict-next', goal: 'Call its next word before it speaks', text: 'Called its word before it spoke' },
+      { count: 'misfires', at: 3, goal: 'Find 3 misfires at the outlook', text: 'Found 3 misfires at the outlook' },
     ],
   },
   content: {

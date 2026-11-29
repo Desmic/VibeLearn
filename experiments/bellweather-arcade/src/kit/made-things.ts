@@ -82,6 +82,36 @@ export const MAKERS: Record<string, Maker> = {
     g.userData.live = ((_o, t) => { const fade = 1 - T.MathUtils.smoothstep(t, 2.4, 3.2); mat.opacity = .5 * fade; mat.emissiveIntensity = .7 + .5 * Math.max(0, 1 - t * 2); (ring.material as T.ShaderMaterial).uniforms.uOpacity.value = .9 * fade; return t < 3.2; }) as Live;
     return g;
   },
+  // nothing to stand there: the word's payoff is the whole of it (kit/payoff.ts), e.g. confetti or snow
+  none: () => { const g = new T.Group(); g.userData.size = 1; g.userData.moment = 'grow'; g.userData.live = ((_o, t) => t < .1) as Live; return g; },
+  // soap bubbles rising and wobbling, popping one by one
+  bubbles: rng => {
+    const g = new T.Group(), mat = new T.MeshLambertMaterial({ color: '#dff6ff', emissive: '#7fc8ff', emissiveIntensity: .35, transparent: true, opacity: .45, depthWrite: false });
+    for (let i = 0; i < 16; i++) { const b = new T.Mesh(new T.SphereGeometry(.07 + rng() * .1, 12, 8), mat); b.userData.v = .35 + rng() * .5; b.userData.ph = rng() * 6; b.userData.pop = 2 + rng() * 3; b.position.set((rng() - .5) * .8, rng() * .3, (rng() - .5) * .8); g.add(b); }
+    g.userData.size = 1; g.userData.moment = 'grow';
+    g.userData.live = ((o, t, dt) => { for (const b of o.children) { b.position.y += b.userData.v * dt; b.position.x += Math.sin(t * 2 + b.userData.ph) * .004; b.visible = t < b.userData.pop; } return t < 5.2; }) as Live;
+    return g;
+  },
+  // a small rainbow arching over the place, then fading
+  rainbow: () => {
+    const g = new T.Group(), cols = ['#ff6b6b', '#ffb35c', '#ffe66b', '#7ee08a', '#6bb8ff', '#a98bff'], mats: T.MeshBasicMaterial[] = [];
+    cols.forEach((c, i) => { const m = new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }); mats.push(m); const a = new T.Mesh(new T.TorusGeometry(1.6 - i * .09, .045, 6, 48, Math.PI), m); g.add(a); });
+    g.userData.size = 1; g.userData.moment = 'grow';
+    g.userData.live = ((o, t) => { const k = Math.min(1, t / .8) * (1 - T.MathUtils.smoothstep(t, 5, 6.5)); for (const m of mats) m.opacity = .7 * k; o.rotation.y += 0; return t < 6.5; }) as Live;
+    return g;
+  },
+  // a few butterflies fluttering up and away
+  butterflies: rng => {
+    const g = new T.Group(), cols = ['#ffd36b', '#ff8fb1', '#9fd6ff', '#ffffff'];
+    for (let i = 0; i < 7; i++) {
+      const f = new T.Group(); f.userData.ph = rng() * 6; f.userData.r = .4 + rng() * .6; f.userData.v = .25 + rng() * .3;
+      for (const sd of [-1, 1]) { const w = new T.Mesh(new T.CircleGeometry(.07, 8), new T.MeshLambertMaterial({ color: cols[i % cols.length], side: T.DoubleSide })); w.position.x = sd * .06; w.userData.sd = sd; f.add(w); }
+      g.add(f);
+    }
+    g.userData.size = 1; g.userData.moment = 'grow';
+    g.userData.live = ((o, t) => { for (const f of o.children) { const a = t * f.userData.v * 3 + f.userData.ph; f.position.set(Math.cos(a) * f.userData.r, .3 + t * f.userData.v, Math.sin(a) * f.userData.r); f.rotation.y = -a; for (const w of f.children) w.rotation.y = w.userData.sd * (.3 + Math.abs(Math.sin(t * 18 + f.userData.ph)) * 1.1); f.visible = t < 6; } return t < 6; }) as Live;
+    return g;
+  },
 };
 
 /** places waiting for their word: what is there before it is said */

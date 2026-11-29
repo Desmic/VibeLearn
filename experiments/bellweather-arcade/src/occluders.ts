@@ -45,6 +45,18 @@ export function collectFaders(scene: T.Object3D) {
   return list;
 }
 
+// Anything tagged to fade that joined the scene after the first scan joins the fades: people the story places on its
+// first tick (the morning's baker and child), an isle's own folk. One rule for all of them, by the tag, whoever placed
+// them and whenever (task K4: the child at the outlook was never a fader and stood opaque between the lens and Zip,
+// a third of the screen, on the RTX). Returns how many joined. A scene walk: call it now and then, not every frame.
+export function adoptFaders(list: Fader[], scene: T.Object3D) {
+  const have = new Set<T.Object3D>(list.map(f => f.root)), n0 = list.length;
+  const fresh: T.Object3D[] = []; scene.traverse(o => { if (o.userData.fade && !have.has(o)) fresh.push(o); });
+  // parents come before their children in a walk: a tagged child inside a fresh tagged parent joins with it
+  for (const o of fresh) if (!have.has(o)) for (const f of collectFaders(o)) { list.push(f); have.add(f.root); }
+  return list.length - n0;
+}
+
 const P = new T.Vector3(), q = new T.Vector3(), right = new T.Vector3(), camPos = new T.Vector3();
 type Rect = { x0: number; x1: number; y0: number; y1: number; depth: number };
 function rect(base: T.Vector3, halfW: number, y0: number, y1: number, camera: T.Camera, out: Rect) {
@@ -56,9 +68,13 @@ function rect(base: T.Vector3, halfW: number, y0: number, y1: number, camera: T.
   }
   return out;
 }
+/** metres from the lens (across the ground) within which a figure filling the frame fades whatever Zip's depth (`near`) */
+const NEAR_FIGURE = 3;
 const zr: Rect = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0 }, fr: Rect = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0 };
 
-export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector3, dt: number) {
+/** `near` (the follow camera only; not in directed shots or talks, where a close figure is the subject): a person by the
+ *  lens that fills the frame fades even when they stand no nearer than Zip */
+export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector3, dt: number, near = false) {
   camera.getWorldPosition(camPos); right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
   rect(zipFeet, .3, .05, 1.5, camera, zr);
   const zipArea = Math.max((zr.x1 - zr.x0) * (zr.y1 - zr.y0), 1e-6);
@@ -66,7 +82,9 @@ export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector
     f.root.getWorldPosition(P);
     rect(P, f.halfW, f.y0, f.y1, camera, fr);
     let want = 1;
-    if (fr.depth < zr.depth - .3) {
+    // (a person level with him or just past him counts too: a stroller walking through Zip, or a step from him, came back
+    // opaque over his body as they drew level, K4 gatepath)
+    if (fr.depth < zr.depth + (f.dither ? .3 : -.3)) {
       const ox = Math.min(fr.x1, zr.x1) - Math.max(fr.x0, zr.x0), oy = Math.min(fr.y1, zr.y1) - Math.max(fr.y0, zr.y0);
       // (Zip's outline reaching behind the lens makes both areas infinite: ∞/∞ is NaN, and a NaN
       // opacity stuck for good. Run 26: the banner by the east wall never faded again, the lens sat
@@ -88,9 +106,17 @@ export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector
     if (Math.hypot(dh, dv) < .8) want = 0;
     // something big between the camera and Zip that fills a lot of the screen
     // (a tree crown right by the lens) fades too, even if it misses Zip's outline
-    if (fr.depth < zr.depth) {
+    // ...and so does a person standing by the lens, though no nearer than Zip: with the lens pulled in (a wall behind him,
+    // he ghosted) a bystander a metre or two off filled a third of the screen, opaque (task K4, the RTX skiff court).
+    // People go as far as they do over his outline
+    // (by ground distance: the lens stands high, and a woman 2.3 m off across the ground was 3.1 m from it to her feet)
+    const byLens = near && f.dither && Math.hypot(P.x - camPos.x, P.z - camPos.z) < NEAR_FIGURE;
+    if (fr.depth < zr.depth || byLens) {
       const cw = Math.max(0, Math.min(fr.x1, 1) - Math.max(fr.x0, -1)), ch = Math.max(0, Math.min(fr.y1, 1) - Math.max(fr.y0, -1));
-      const cover = cw * ch / 4; if (cover > .12) want = Math.min(want, 1 - .75 * T.MathUtils.smoothstep(cover, .12, .3));
+      // (a person by the lens goes sooner, all the way from a sixth of the frame: at 0.88 she still read as a wall of a
+      // figure, K4 folk walk)
+      const [c0, c1] = byLens ? [.06, .16] : [.12, .3];
+      const cover = cw * ch / 4; if (cover > c0) want = Math.min(want, 1 - (f.dither ? .84 : .75) * T.MathUtils.smoothstep(cover, c0, c1));
     }
     if (!Number.isFinite(want)) want = 1;
     f.want = want; f.o += (want - f.o) * Math.min(1, dt * 8); if (!Number.isFinite(f.o)) f.o = want;
