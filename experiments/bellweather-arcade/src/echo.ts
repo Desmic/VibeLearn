@@ -110,7 +110,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
   return {
     get enabled() { return enabled; },
     /** words on the wind, for tests: where each gathering word is in its drift */
-    get gathering() { return motes.filter(m => m.s.drift && !m.taken && !m.held).map(m => ({ word: m.s.word, drift: +m.drift.toFixed(2), landed: m.landed })); },
+    get gathering() { return motes.filter(m => m.s.drift && !m.taken && !m.held).map(m => ({ word: m.s.word, drift: +m.drift.toFixed(2), landed: m.landed, at: where(m).toArray().map(v => +v.toFixed(2)) })); },
     /** words Zip carries, in the order he found them */
     get carried() { return orbit.map(x => x.word); },
     get flying() { return !!flying; },

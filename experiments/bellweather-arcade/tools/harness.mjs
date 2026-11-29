@@ -57,6 +57,12 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   const orientation = `${viewport.width >= viewport.height ? 'landscape' : 'portrait'} ${viewport.width}x${viewport.height}`;
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
   const page = await ctx.newPage(); page.setDefaultTimeout(60000);
+  // --reading (task U): record what each page puts on screen to read and the taps that only confirm (tools/lib/reading.mjs);
+  // taken before every load and at the end, written to reading.json
+  const READING = process.argv.includes('--reading'), reading = { beats: {}, log: [] };
+  const R = READING ? await import('./lib/reading.mjs') : null;
+  if (R) await page.addInitScript(R.readingRecorder);
+  const takeReading = async () => { if (R) R.readingMerge(reading, await page.evaluate(() => window.__vlReadingTake?.() ?? null).catch(() => null)); };
   // The game draws only when asked (draw=lazy, src/main.ts): every screenshot first draws the frame as it stands.
   // VL_DRAW=always opts out (a frame every tick, as before 26 Nov: the clock ran ~15x slow on this renderer).
   const LAZY = process.env.VL_DRAW !== 'always';
@@ -106,13 +112,14 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   const h = {
     OUT, BASE, page, ctx, browser, check, errors, logs, results, state, GAME, report, orientation,
     open: async (extra = '') => {
+      await takeReading();
       await page.goto(`${BASE}/?${Q}${extra}${process.env.VL_EXTRA ?? ""}`, { timeout: 180000 });
       await page.waitForFunction(() => document.getElementById('loading')?.hidden, null, { timeout: 240000 });
       await page.waitForTimeout(1200); await becomeTouch(); await page.evaluate(NAV);
     },
     // the first load only exists to clear the save; loads it started are cut off by the
     // second navigation ("Failed to fetch"), which is the test's doing, not the game's
-    fresh: async (extra = '') => { const n = errors.length; await page.goto(`${BASE}/?${Q}`, { timeout: 180000 }); await page.evaluate(() => localStorage.clear()); await h.open(extra);
+    fresh: async (extra = '') => { const n = errors.length; await takeReading(); await page.goto(`${BASE}/?${Q}`, { timeout: 180000 }); await page.evaluate(() => localStorage.clear()); await h.open(extra);
       // (a texture still decoding from a cut-off load reports its blob as unloadable: same cause, and
       // only errors raised inside this double load are dropped; one later in the run still fails)
       for (let i = errors.length - 1; i >= n; i--) if (/Failed to fetch|ERR_ABORTED|Couldn't load texture blob:/.test(errors[i].msg)) errors.splice(i, 1); },
@@ -121,9 +128,20 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
     /** press a button the way this test's player would (a tap on a phone, a click otherwise) */
     press: async (l, opts = {}) => { l = l.first(); await l.waitFor({ state: 'visible', timeout: opts.timeout ?? 30000 }); if (INPUT === 'touch') await l.tap(); else await l.click(); },
     /** a dialogue choice or "read on": number keys / Space on a keyboard, taps on a phone, clicks with a mouse */
+    // A line whose lone choice is a plain "go on" carries on by itself (task U): if it already has (the guide lists the
+    // choices of lines that went by themselves), there is nothing to press
     card: async (text, timeout = 90000) => {
-      const l = page.locator('.story-card button', { hasText: text }).first(); await l.waitFor({ state: 'visible', timeout });
+      const l = page.locator('.story-card button', { hasText: text }).first();
+      // (one that went within the last 15 s, or since: an older line with the same words is another line)
+      const since = await page.evaluate(() => performance.now() - 15000);
+      const gone = () => page.evaluate(([t, since]) => { const L = window.__vlGuide?.passed; const i = L ? L.findIndex(x => x.at >= since && x.label.includes(t)) : -1; if (i < 0) return false; L.splice(0, i + 1); return true; }, [text, since]);
+      for (const t0 = Date.now(); !(await l.isVisible().catch(() => false));) {
+        if (await gone()) return;
+        if (Date.now() - t0 > timeout) await l.waitFor({ state: 'visible', timeout: 1 });   // (throws, as it did)
+        await page.waitForTimeout(150);
+      }
       if (INPUT !== 'mouse') await page.waitForTimeout(350);   // the game ignores input in the first instant a card is up (a stray tap must not skip it)
+      if (!(await l.isVisible().catch(() => false)) && await gone()) return;
       if (INPUT === 'keyboard') {
         const advance = await l.evaluate(b => b.classList.contains('advance'));
         if (advance) await page.keyboard.press('Space');
@@ -215,12 +233,13 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
     segment: async (name, fn) => {
       if (ONLY && !ONLY.has(name)) return;
       state.current = name; const t0 = Date.now();
-      try { await fn(); } catch (e) { check('segment ran to the end', false, e.message.split('\n')[0]); try { await h.shot('failed'); } catch {} }
+      try { await fn(); } catch (e) { check('segment ran to the end', false, e.message.split('\n')[0]); if (process.env.VL_STACK) console.log(e.stack); try { await h.shot('failed'); } catch {} }
       console.log(`  (${name}: ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
     },
     finish: async () => {
       state.current = 'all';
       check('no page errors', errors.length === 0, errors.map(e => `[${e.segment}] ${e.msg}`).join(' | '));
+      if (R) { await takeReading(); writeFileSync(`${OUT}/reading.json`, JSON.stringify(reading, null, 1)); console.log('READING\n' + Object.entries(reading.beats).map(([b, v]) => `  ${b.padEnd(12)} ${JSON.stringify(v)}`).join('\n')); }
       await browser.close(); server?.close();
       const failed = results.filter(r => !r.ok && r.severity !== 'warn'), warned = results.filter(r => !r.ok && r.severity === 'warn');
       report.write(OUT, { segments: ONLY ? [...ONLY] : null, title, base: BASE, passed: results.length - failed.length - warned.length, failed: failed.length, warned: warned.length, legacy: results, errors, logs, shots: shots.map(f => path.basename(f)) });

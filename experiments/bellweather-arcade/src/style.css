@@ -277,6 +277,20 @@
 .story-card.ribbon button.timed{position:relative;overflow:hidden}
 /* a banner with no button goes by itself: a thin line drains along its foot, and a tap on it goes on sooner */
 .story-card.ribbon.timed{cursor:pointer;overflow:hidden}
+/* a line that carries on by itself (guide.say, task U): a thin draining line inside the card (a bubble's tail and name tag stay) */
+.story-card .line-drain{position:absolute;left:16px;right:16px;bottom:5px;height:2px;border-radius:1px;background:#c7851a;opacity:.5;transform-origin:left;animation:vl-drain var(--wait,4s) linear forwards;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.story-card .line-drain{animation:none;opacity:0}}
+/* a console step that goes on by itself (kit/go-on.ts): its button drains, a tap goes sooner */
+.story-choices button.go-on{position:relative;overflow:hidden}.story-choices button.go-on::after{content:'';position:absolute;left:0;bottom:0;height:4px;width:100%;background:currentColor;opacity:.45;transform-origin:left;animation:vl-drain var(--wait,5s) linear forwards}
+@media (prefers-reduced-motion:reduce){.story-choices button.go-on::after{animation:none;opacity:0}}
+/* the loom's live count and its next piece (task U: a count and a pulse, not a sentence) */
+.loom-console .loom-count{margin:2px 0 0;text-align:center;font:700 13px Trebuchet MS,Arial,sans-serif;color:#9fe0d0}.loom-console .loom-count b{color:#ffd36b}
+.loom-console .chip.next{animation:vl-loom-next 1.1s ease-in-out infinite}
+@keyframes vl-loom-next{0%,100%{box-shadow:0 0 0 0 #ffd36b00}50%{box-shadow:0 0 0 5px #ffd36baa}}
+.loom-spill .loom-fell{display:inline-block;margin:0 2px;padding:1px 5px;border-radius:5px;background:#f4ead2;color:#2a0c14;transform:rotate(9deg) translateY(3px)}.loom-spill .loom-fell:nth-child(2n){transform:rotate(-7deg) translateY(5px)}
+/* the build step on a wide screen: each part on one line, its label beside it (a phone held sideways ran off the top) */
+@media (min-width:700px){.loom-console.wide .loom-row{flex-wrap:nowrap;justify-content:center;margin:4px 0}.loom-console.wide .loom-row-label{flex:0 0 76px;text-align:right}}
+.loom-demo{display:flex;justify-content:center;align-items:center;gap:10px;margin:4px 0;font:700 15px Trebuchet MS,Arial,sans-serif;color:#e6fff8}.loom-demo .arrow{color:#ffd36b}
 .story-card.ribbon.timed::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:#c7851a;opacity:.5;transform-origin:left;animation:vl-drain var(--wait,6s) linear forwards}
 .story-card.ribbon button.timed::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:currentColor;opacity:.45;transform-origin:left;animation:vl-drain var(--wait,8s) linear forwards}
 @keyframes vl-drain{to{transform:scaleX(0)}}

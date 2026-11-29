@@ -2,6 +2,7 @@ import type { Guide } from './guide';
 import { sfx } from './sfx';
 import type { Station } from './kit/station';
 import { RELAY_WORDS } from './worlds/first-words-rules';
+import { goOn, secsToRead } from './kit/go-on';
 
 // Speech 2b: call Mira from the relay (the changed case: new purpose, new
 // cards, less help). Two hands-on steps on the relay's own console:
@@ -65,8 +66,8 @@ export function buildRelay(o: Opts) {
       el.querySelector('.relay-read')!.innerHTML = 'It read <b>“Channel 7. Mira, it\'s”</b> and made the next word: <b>“Zip.”</b>';
       // held until the player moves on (run 30 still missed it at 1.9 s: "I never saw what next word the relay produced")
       sfx.hum(1);
-      const row = el.querySelector('.story-choices'); if (row) row.innerHTML = '<button class="primary" data-act="on">Hear Mira</button>';
-      el.onclick = e => { if (!(e.target as HTMLElement).closest('button')) return; e.stopPropagation(); sfx.tap(); finish(); };
+      // (task U: then it goes on by itself, after a read; its button goes sooner)
+      const row = el.querySelector('.story-choices'); el.onclick = null; if (row) goOn(row, 'Hear Mira', secsToRead(el, 2), () => { sfx.tap(); finish(); });
       return;
     }
     const kind = r.judged[0]?.choice;

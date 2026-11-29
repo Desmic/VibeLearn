@@ -3,6 +3,7 @@ import type { Station } from './kit/station';
 import { LOOM_PARTS, type LoomContent, type LoomMessage, type LoomPart } from './worlds/stop2-loom';
 import { sfx } from './sfx';
 import { cutsOf } from './kit/pieces';
+import { goOn, secsToRead } from './kit/go-on';
 
 // The Word Loom's console (Stop 2). It draws the six slots and the pieces and
 // sends actions to the station; the rules (worlds/stop2-loom.ts) judge every
@@ -15,6 +16,10 @@ import { cutsOf } from './kit/pieces';
 //     on the rail as whole words; only when it weaves does the loom split them, so the call has to be
 //     reasoned from the rule (run 29: the puzzles were "picking from 3 or 4 buttons… a bit guessable";
 //     wanted "something to build myself"). The tempting verbs are short in letters, long in pieces.
+// Task U (run 47: "a lot of reading … where I came closest to zoning out"): the loom tells it, not the console's
+// sentences. The spools light for each piece, the count is live on the rail, the demo winds a word while the player
+// watches, the pieces with no slot fall off the end; Tavi says the one fact in passing. Steps that are only read
+// (the demo, the cut, a spill) go on by themselves (kit/go-on.ts); their button goes sooner.
 
 interface Opts { guide: Guide; host: HTMLElement; station: Station; onDone: () => void; onShake?: () => void;
   /** the call is weaving: its pieces, and whether it fits (the game can echo it on the loom in the world) */
@@ -36,13 +41,18 @@ export function buildLoom(o: Opts) {
     let n = 0;
     return m.pieces.map((w, wi) => `<span class="loom-word">${w.map(p => { const i = n++; return `<span class="loom-piece${i >= upTo ? ' over' : ''}" style="background:${COLORS[wi % COLORS.length]}">${p}</span>`; }).join('')}</span>`).join(' ');
   };
-  const rail = (filled: string[], over = 0) => `<div class="loom-rail" aria-label="${filled.length} of ${c.slots} slots used">${Array.from({ length: c.slots }, (_, i) =>
-    `<span class="loom-slot${filled[i] ? ' full' : ''}">${filled[i] ?? ''}</span>`).join('')}${over ? `<span class="loom-spill">+${over}</span>` : ''}</div>`;
+  // (`fell`: the pieces with no slot, tumbling off the end of the rail)
+  const rail = (filled: string[], over = 0, fell: string[] = []) => `<div class="loom-rail" aria-label="${filled.length} of ${c.slots} slots used">${Array.from({ length: c.slots }, (_, i) =>
+    `<span class="loom-slot${filled[i] ? ' full' : ''}">${filled[i] ?? ''}</span>`).join('')}${over ? `<span class="loom-spill">+${over}${fell.map(p => ` <span class="loom-fell">${p}</span>`).join('')}</span>` : ''}</div>`;
+  const S = c.says;
+  // the console's own timer (real time, as its other animations); a screen that changed in the meantime is not touched
+  const later = (ms: number, fn: () => void) => { const at = screen; window.setTimeout(() => { if (at === screen && active) fn(); }, ms); };
+  let screen = 0;
   // the spools: every piece the loom knows (lit: the ones the pieces in view came from)
   const spools = (lit: string[] = []) => { const on = new Set(lit.map(p => p.toLowerCase()));
     return `<div class="loom-spools" aria-label="The pieces on the loom's spools">${c.vocab.map(v => `<span class="loom-spool${on.has(v) ? ' lit' : ''}">${v}</span>`).join('')}</div>`; };
   const head = (right = '') => `<div class="relay-head">WORD LOOM · <b>${c.slots}</b> SLOTS${right ? ` · <span class="live">${right}</span>` : ''}</div>`;
-  const show = (html: string, wide = false) => { el.innerHTML = html; el.hidden = false; el.classList.toggle('wide', wide); active = true; o.host.classList.add('puzzle-mode'); };
+  const show = (html: string, wide = false) => { screen++; el.innerHTML = html; el.hidden = false; el.classList.toggle('wide', wide); active = true; o.host.classList.add('puzzle-mode'); };
   const close = () => { el.hidden = true; active = false; o.host.classList.remove('puzzle-mode'); el.onclick = null; };
   // a message as letters on the rail: every gap inside a word is a cut target (44 px wide, centred on the gap).
   // `mine`: the player's marks, `loom`: the loom's own cuts (both shown together once it has cut)
@@ -57,29 +67,30 @@ export function buildLoom(o: Opts) {
   const guided = () => {
     view = 'guided';
     const lifted = st.state.lifted as number, words = c.guided.pieces.map(p => p.join(''));
-    show(`${head()}${spools(words.slice(0, lifted))}<p class="relay-read">Lift each piece onto the rail. <b>Tap them</b>, one by one.</p>
-      <div class="rail-chips">${words.map((w, i) => `<button class="chip${i < lifted ? ' picked' : ''}" data-lift="${i}" data-action="lift" ${i < lifted ? 'disabled' : ''}>${w}</button>`).join('')}</div>
-      ${rail(words.slice(0, lifted))}<p class="relay-read loom-count">${lifted} of ${c.slots} slots</p>`);
+    // no instructions: the next piece pulses, its spool lights as it lands, and the rail counts
+    show(`${head()}${spools(words.slice(0, lifted))}
+      <div class="rail-chips">${words.map((w, i) => `<button class="chip${i < lifted ? ' picked' : i === lifted ? ' next' : ''}" data-lift="${i}" data-action="lift" ${i < lifted ? 'disabled' : ''}>${w}</button>`).join('')}</div>
+      ${rail(words.slice(0, lifted))}<div class="loom-count"><b>${lifted}</b> of ${c.slots} slots</div>`);
     el.onclick = e => {
       const b = (e.target as HTMLElement).closest('button'); if (!b || b.disabled) return; e.stopPropagation();
-      if (+(b.dataset.lift ?? -1) !== lifted) { g.toast('Left to right, one at a time', 1000); return; }
+      if (+(b.dataset.lift ?? -1) !== lifted) { sfx.boing(); return; }   // (the pulsing one is next: left to right)
       const r = st.act('lift'); if (!r.ok) return; sfx.place();
-      if (r.events.includes('band-weaves')) { guided(); el.onclick = null; sfx.chime(); setTimeout(() => ruleCard(), 1300); return; }
+      if (r.events.includes('band-weaves')) { guided(); el.onclick = null; sfx.chime(); later(1100, () => demo()); return; }
       guided();
     };
   };
   // the band weaves; then the loom winds a word that is on no spool, while the player watches: longest piece first
-  const ruleCard = () => {
+  const demo = () => {
     const d = c.demo, dw = d.pieces[0];
-    show(`${head()}${spools()}<p class="relay-read">The band weaves a little. Three words, each on a spool: <b>three pieces</b>.</p>
-      <p class="relay-read loom-demo-line">“${d.text}” is on no spool.</p>${letters(d, new Set(), new Set())}<p class="relay-notes">${c.rule}</p>
-      <div class="story-choices"><button class="primary" data-act="next">Got it</button></div>`, true);
+    show(`${head()}${spools()}<div class="loom-demo"><span>“${d.text}”</span></div>${letters(d, new Set(), new Set())}<p class="relay-read loom-rule">${c.rule}</p>
+      <div class="story-choices"></div>`, true);
     // the demo winds: the cut falls where the longest spool piece ends, and those spools light
-    setTimeout(() => { if (view !== 'guided' || !active) return;
+    later(900, () => {
       el.querySelector('.loom-letters')!.outerHTML = letters(d, new Set(), loomCuts(d)).replace('loom-letters', 'loom-letters wound');
       el.querySelector('.loom-spools')!.outerHTML = spools(dw);
-      const line = el.querySelector('.loom-demo-line'); if (line) line.innerHTML = `“${d.text}” is on no spool: the loom winds <b>${dw.join(' + ')}</b>.`; sfx.place(); }, 900);
-    el.onclick = e => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; e.stopPropagation(); sfx.tap(); predict(); };
+      el.querySelector('.loom-demo')!.innerHTML = `<span>“${d.text}”</span><span class="arrow">→</span><span>${dw.map(p => `<b>${p}</b>`).join(' + ')}</span>`; sfx.place();
+      goOn(el.querySelector('.story-choices')!, S.toJam, secsToRead(el, 1.6), predict, later);
+    });
   };
   // mark the cuts: tap between letters where the loom will cut the jammed message
   const predict = () => {
@@ -89,8 +100,8 @@ export function buildLoom(o: Opts) {
     const judged = () => mine.size === 0 ? c.marks.words : mine.size === all ? c.marks.letters : mine.size === right.size && [...mine].every(x => right.has(x)) ? c.marks.right : c.marks.other;
     const draw = () => {
       const n = m.text.split(' ').length + mine.size;
-      show(`${head('JAMMED')}${spools()}<p class="relay-read">The Warden jammed in: “${m.text}”. Where will the loom <b>cut</b> it? <b>Tap between letters.</b></p>
-        ${letters(m, mine)}<p class="relay-read loom-count">Your cuts make <b>${n} pieces</b> for ${c.slots} slots</p>
+      show(`${head('JAMMED')}${spools()}<p class="relay-read">${S.predict}</p>
+        ${letters(m, mine)}<div class="loom-count"><b>${n} pieces</b> · ${c.slots} slots</div>
         <div class="story-choices"><button class="primary" data-act="cut" data-action="${judged()}">Cut it</button></div>`, true);
     };
     draw();
@@ -110,26 +121,25 @@ export function buildLoom(o: Opts) {
       reveal(new Set(mine), !!r.judged[0]?.correct, !!r.judged[0]?.first);
     };
   };
-  // the loom cuts: its cuts under the player's, the pieces onto the six slots, and what has no slot
+  // the loom cuts: its cuts under the player's, the pieces onto the six slots, and the ones with no slot fall off
   const reveal = (mine: Set<string>, right: boolean, first: boolean) => {
-    const m = c.jammed, n = m.pieces.flat().length, theirs = loomCuts(m), missed = [...theirs].filter(x => !mine.has(x)).length, extra = [...mine].filter(x => !theirs.has(x)).length;
+    const m = c.jammed, flat = m.pieces.flat(), n = flat.length, theirs = loomCuts(m), missed = [...theirs].filter(x => !mine.has(x)).length, extra = [...mine].filter(x => !theirs.has(x)).length;
     el.onclick = null;
-    const said = right ? (first ? 'Every cut right!' : 'Every cut right this time.') : `${missed ? `${missed} cut${missed > 1 ? 's' : ''} missed` : ''}${missed && extra ? ', ' : ''}${extra ? `${extra} cut${extra > 1 ? 's' : ''} too many` : ''}.`;
-    show(`${head('JAMMED')}${spools(m.pieces.flat())}<p class="relay-read">${said} The loom cuts it into <b>${n} pieces</b>:</p>
+    const said = right ? (first ? S.right : S.rightLater) : `${missed ? `${missed} cut${missed > 1 ? 's' : ''} missed` : ''}${missed && extra ? ', ' : ''}${extra ? `${extra} cut${extra > 1 ? 's' : ''} too many` : ''}.`;
+    show(`${head('JAMMED')}${spools(flat)}<p class="relay-read">${said} <b>${n} pieces</b>. ${S.spill}</p>
       ${letters(m, mine, theirs)}<p class="loom-key"><span class="k-both">both</span><span class="k-missed">the loom's</span><span class="k-extra">only yours</span></p>
-      ${rail(m.pieces.flat().slice(0, c.slots), n - c.slots)}
-      <p class="relay-read">${n} pieces, ${c.slots} slots: <b>${m.pieces.flat().slice(c.slots).map(p => `“${p}”`).join(', ')}</b> ${n - c.slots === 1 ? 'has' : 'have'} no slot. <b>Too many!</b></p>
-      <div class="story-choices"><button class="primary" data-act="next">Weave your own call</button></div>`, true);
+      ${rail(flat.slice(0, c.slots), n - c.slots, flat.slice(c.slots))}<div class="story-choices"></div>`, true);
     if (!right) sfx.boing(); else sfx.chime();
-    el.onclick = ev => { const bb = (ev.target as HTMLElement).closest('button'); if (!bb) return; ev.stopPropagation(); sfx.tap(); build(); };
+    // (a wrong mark gets longer to compare the two sets of cuts)
+    goOn(el.querySelector('.story-choices')!, S.toBuild, secsToRead(el, right ? 1.5 : 4), () => build(), later);
   };
-  const build = (msg = 'Weave a call that frees Tavi: <b>do what</b>, <b>who</b>, <b>from what</b>. It must fit <b>six slots</b>.') => {
+  const build = (msg = S.build) => {
     view = 'build';
     const full = PARTS.every(p => placed(p));
     show(`${head()}${spools()}<p class="relay-read">${msg}</p>
       ${PARTS.map(p => `<div class="loom-row"><span class="loom-row-label">${PART_LABEL[p]}</span>${partOrder[p].map(o => `<button class="chip loom-tile${st.state[p] === o.id ? ' picked' : ''}" data-part="${p}" data-o="${o.id}" data-action="${p}.${o.id}">${o.text}</button>`).join('')}</div>`).join('')}
       <div class="loom-call" aria-label="Your call">${PARTS.map(p => { const o = placed(p); return o ? `<button class="loom-call-word" data-clear="${p}" data-action="${p}.clear">${o.text}</button>` : `<span class="loom-call-gap">${PART_LABEL[p].toLowerCase()}…</span>`; }).join('')}</div>
-      <div class="story-choices"><button class="primary" data-act="weave" data-action="weave" ${full ? '' : 'disabled'}>Weave</button></div>`);
+      <div class="story-choices"><button class="primary" data-act="weave" data-action="weave" ${full ? '' : 'disabled'}>Weave</button></div>`, true);
     el.onclick = e => {
       const b = (e.target as HTMLElement).closest('button'); if (!b || (b as HTMLButtonElement).disabled) return; e.stopPropagation(); sfx.tap();
       if (b.dataset.clear) { st.act(`${b.dataset.clear}.clear`); build(); return; }
@@ -148,24 +158,24 @@ export function buildLoom(o: Opts) {
     const r = st.act('weave'); if (!r.ok) return;
     const flat = m.pieces.flat(), n = flat.length, kept = flat.slice(0, c.slots), ok = r.events.includes('tavi-free');
     el.onclick = null; sfx.whoosh(); o.onWeave?.(n, ok);
-    show(`${head(ok ? 'WEAVING' : 'JAMMED')}${spools(flat)}<div class="loom-pieces weaving">${pieceChips(m, c.slots)}</div>${rail(kept, n - c.slots)}
+    show(`${head(ok ? 'WEAVING' : 'JAMMED')}${spools(flat)}<div class="loom-pieces weaving">${pieceChips(m, c.slots)}</div>${rail(kept, n - c.slots, flat.slice(c.slots))}
       <p class="relay-read loom-verdict" hidden></p><div class="story-choices" hidden></div>`);
     // the pieces fly onto the rail one by one (the split is the reveal)
     el.querySelectorAll<HTMLElement>('.loom-piece').forEach((x, i) => { x.style.animationDelay = `${i * 110}ms`; });
     el.querySelectorAll<HTMLElement>('.loom-slot.full').forEach((x, i) => { x.style.animationDelay = `${i * 110 + 80}ms`; });
-    setTimeout(() => {
+    window.setTimeout(() => { if (!active) return;
       const v = el.querySelector<HTMLElement>('.loom-verdict')!, ch = el.querySelector<HTMLElement>('.story-choices')!; v.hidden = false;
       if (ok) {
-        sfx.chime(); g.toast('It fits!', 1200);
-        v.innerHTML = `<b>${n} pieces</b>, ${c.slots} slots. <b>It fits.</b> The band weaves: “${m.text}.”`;
-        setTimeout(() => { close(); o.onDone(); }, 2600);
+        sfx.chime();
+        v.innerHTML = `<b>${n} pieces</b>. ${S.fits}`;
+        later(2600, () => { close(); o.onDone(); });
         return;
       }
-      sfx.boing(); g.toast('Too many pieces!', 1200); o.onShake?.();
+      sfx.boing(); o.onShake?.();
+      // (what fell off is on the rail; the verdict names the word that broke)
       const split = words.filter(w => w.pieces.flat().length > w.pieces.length).map(w => `“${w.text}”`);
-      v.innerHTML = `<b>${n} pieces</b> for ${c.slots} slots. The end fell off: the loom wove “${kept.join(' ')}…”${split.length ? ` ${split.join(' and ')} broke into parts.` : ''}`;
-      ch.hidden = false; ch.innerHTML = '<button class="primary" data-act="again">Change the call</button>';
-      el.onclick = ev => { const bb = (ev.target as HTMLElement).closest('button'); if (!bb) return; ev.stopPropagation(); sfx.tap(); build('Count <b>pieces</b>, not letters. Change a word or two, then weave again.'); };
+      v.innerHTML = `<b>${n} pieces</b>. ${split.length ? S.split.replace('{words}', split.join(' and ')) : S.spill}`;
+      ch.hidden = false; goOn(ch, S.retry, secsToRead(el, 2.5), () => build(S.again), later);
     }, n * 110 + 700);
   };
 

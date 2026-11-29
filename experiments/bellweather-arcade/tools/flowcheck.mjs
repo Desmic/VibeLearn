@@ -252,6 +252,9 @@ await segment('sayings', async () => {
     const r = await h.walkTo(f, { near: .8, maxSecs: 60, until: () => page.evaluate(t => [...document.querySelectorAll('.world-label')].some(e => !e.hidden && e.textContent.includes(t)), lines[0]) });
     check(`"${p.id}" can be walked to from the bell garden, and its lines read close up`, r.ok && await page.evaluate(t => [...document.querySelectorAll('.world-label')].some(e => !e.hidden && t.every(x => e.textContent.includes(x))), lines), JSON.stringify(r));
     await shot('saying-' + p.id);
+    // (task U, a blind critic: "the harbour log bubble stayed on screen for a dozen screens") read once, it goes, and
+    // stays gone while Zip stands there
+    if (p.id === 'harbour-log') { await page.evaluate(() => window.__arcade.simulate(9)); check('a sign\'s close-up copy goes once read, and stays gone while Zip stands there', !(await page.evaluate(t => [...document.querySelectorAll('.world-label')].some(e => !e.hidden && e.offsetParent !== null && e.textContent.includes(t)), lines[0]))); }
   }
   check('nothing to read while the engine or a card is open (the label is for walking)', await page.evaluate(() => !document.querySelector('.engine-mode')));
   await h.fresh('&title=0&beat=skiff'); await page.waitForTimeout(2000);   // the skiff segment starts fresh
@@ -276,17 +279,28 @@ await segment('skiff', async () => {
   await shot('tap-prompt');
   // the ladder: only the obvious try's words (and the decoy) are out; "toward" is not in reach before the first cast
   check('only "rise" and "sink" drift in at first (the fix is never in reach before the try)', await page.evaluate(() => { const w = window.__vlStory.debug.wordsAt.map(x => x.word).sort().join(','); return w === 'rise,sink'; }), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
-  for (let i = 0; i < 8; i++) {
-    const c = await carried(); if (['rise', 'sink'].every(w => c.includes(w))) break;
-    if (!(await page.locator('.context-act', { hasText: 'Absorb' }).isVisible())) { await sim(.5); continue; }
-    await act('Absorb'); await sim(1.4);
+  // "rise" first, leaving the decoy "sink" on the wind (it circles Zip wherever he goes): a tap on the word itself
+  const tapWord = async w => { const xy = await page.evaluate(w => { const g = window.__vlStory.debug.wordsAt.find(x => x.word === w); if (!g?.at) return null; const C = window.__vlDebug.camera, v = new C.position.constructor(...g.at).project(C); return v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95 ? [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] : null; }, w); if (xy) await page.touchscreen.tap(xy[0], xy[1]); return !!xy; };
+  for (let i = 0, yaw = 0; i < 14 && !(await carried()).includes('rise'); i++) {
+    if (await tapWord('rise')) { await sim(1.4); continue; }
+    yaw += .7; await pose(-4.0, -10.1, yaw); await sim(.6);
   }
-  for (const w of ['rise', 'sink']) check(`absorbed "${w}"`, (await carried()).includes(w), JSON.stringify(await carried()));
+  check('absorbed "rise"', (await carried()).includes('rise'), JSON.stringify(await carried()));
   // and the plaque on the hull, which stays where it is
   for (const yaw of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, 3.14]) { await pose(2.4, -10.3, yaw); await sim(.3); if (await page.locator('.context-act', { hasText: '“Skiff”' }).isVisible()) break; }
   await act('“Skiff”'); await sim(1.2);
   check('absorbed "Skiff"', (await carried()).includes('Skiff'), JSON.stringify(await carried()));
   check('goal: wake the skiff', /Wake the skiff/.test(await goal() ?? ''), await goal());
+  // task U (run 47: "the 'Absorb sink' button sat there and the engine button didn't appear until it was absorbed"):
+  // the engine never waits on an optional word. With the skiff's words in hand and "sink" still circling him at the
+  // stone, the button is the engine's and "sink" wears its own "Tap" in the world; a tap on the word takes it
+  await sim(1.5);
+  const both = { clear: await page.evaluate(() => { const g = window.__vlStory.debug.wordsAt.find(x => x.word === 'sink'); const b = document.querySelector('.context-act')?.getBoundingClientRect(); if (!g?.at || !b) return null; const C = window.__vlDebug.camera, v = new C.position.constructor(...g.at).project(C), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; return !(x > b.left - 8 && x < b.right + 8 && y > b.top - 8 && y < b.bottom + 8); }),
+    act: await page.locator('.context-act').getAttribute('data-label').catch(() => null), tap: await page.evaluate(() => window.__vlGuide.overlay.has('prompt-absorb') && !!document.querySelector('.tap-prompt')), sink: await page.evaluate(() => window.__vlStory.debug.wordsAt.some(w => w.word === 'sink')), carried: await carried() };
+  check('at the stone with the skiff\'s words, the engine is offered at once while "sink" is still in reach, and "sink" keeps a "Tap" of its own, the button off the word', /engine/.test(both.act ?? '') && both.clear && both.tap && both.sink && !both.carried.includes('sink'), JSON.stringify(both));
+  await shot('engine-and-word');
+  for (let i = 0; i < 6 && !(await carried()).includes('sink'); i++) { if (!(await tapWord('sink'))) { await page.evaluate(() => window.__arcade.pose(2.4, -10.3, 3.14 * Math.random(), .2, 6, 0)); } await sim(1.4); }
+  check('a tap on the word takes it, the engine still on offer', (await carried()).includes('sink') && /engine/.test(await page.locator('.context-act').getAttribute('data-label').catch(() => '') ?? ''), JSON.stringify({ carried: await carried(), act: await page.locator('.context-act').getAttribute('data-label').catch(() => null) }));
   await act('engine'); await page.waitForTimeout(800);
   check('hologram engine opens', await page.locator('.engine-tray').isVisible());
   const chip = w => page.locator('.holo-chip', { hasText: new RegExp('^' + w + '$') });
@@ -421,7 +435,8 @@ await segment('isle', async () => {
     const took = await waitFor(async () => { await page.evaluate(() => window.__arcade.simulate(.5)); return page.locator('.satchel-bar:not([hidden])').isVisible(); }, 15000, 300);
     check('a tap on the satchel from across the landing walks Zip there and takes it', took); }
   if (!(await page.locator('.satchel-bar:not([hidden])').isVisible())) { await pose(2.3, 52.6); await act('satchel'); }
-  await card('Got it');
+  // (task U) what the satchel is for is Zip's thought in passing, not a card with "Got it"
+  check('the satchel is explained in passing (no card to confirm)', !(await page.locator('.story-card:not([hidden])').isVisible()) && (await page.evaluate(() => [...window.__vlGuide.thoughtState.shown, window.__vlGuide.thoughtState.showing ?? '', ...window.__vlGuide.thoughtState.queue].join(' '))).includes('satchel for notes'), JSON.stringify(await page.evaluate(() => window.__vlGuide.thoughtState)));
   // take a note; if the press didn't take (seen once in ~5 laptop runs at software frame rates),
   // say what the prompt was (a real dropped press would be a bug) and press again
   const notes = () => page.locator('.satchel-bar .chip.rail').count();
@@ -466,7 +481,8 @@ await segment('isle', async () => {
     await shot('gate-orders');
     await press(page.locator('.story-card button[data-action="orders.pull"]'), { timeout: 20000 }); await card('OK'); await page.waitForTimeout(800);
     // the stars come after the Warden's orders (run 29: before them, "level complete… oh wait, not yet")
-    check('gate stars, after the new orders', await waitFor(() => page.locator('.star-row').isVisible(), 5000, 300));
+    // (task U: the Gate's last line carries on by itself, and the banner after it too: it was shown, or is up)
+    check('gate stars, after the new orders', await waitFor(async () => await page.locator('.star-row').isVisible() || (await page.evaluate(() => window.__vlGuide.starred)).some(t => /Gate/i.test(t)), 15000, 300), JSON.stringify(await page.evaluate(() => window.__vlGuide.starred)));
     await h.stars();
     await page.evaluate(() => window.__arcade.simulate(4));
     check('Zip says what fed the Peal once the Gate stops talking (run 41: the line was dropped and nobody linked the bells to the calls)', await waitFor(() => page.evaluate(() => { window.__arcade.simulate(.5); return (window.__vlPeal?.thoughts?.shown ?? []).some(x => /keep score|before I said it/.test(x)); }), 30000, 300), await page.evaluate(() => 'shown: ' + JSON.stringify(window.__vlPeal?.thoughts?.shown)));
@@ -498,9 +514,10 @@ await segment('relay', async () => {
   await press(page.locator('.relay-console button', { hasText: 'Send' })); await page.waitForTimeout(600);
   // run 23: "I never saw what word the relay put in the … slot"; and the Warden's word looks like the others
   check('the relay makes its next word into the gap before Mira answers', await page.locator('.relay-console .chip.made', { hasText: 'Zip' }).isVisible().catch(() => false), await page.locator('.relay-read').textContent().catch(() => ''));
-  await press(page.locator('.relay-console button', { hasText: 'Hear Mira' }));
+  // (task U) the made word is read, then it goes on to Mira by itself; its button goes sooner
+  { const l = page.locator('.relay-console button', { hasText: 'Hear Mira' }); check('"Hear Mira" goes on by itself (a draining button)', await l.evaluate(b => b.classList.contains('go-on'), null, { timeout: 3000 }).catch(() => false)); if (await l.isVisible().catch(() => false)) await press(l).catch(() => {}); }
   await card('coming'); await page.waitForTimeout(1200);
-  check('relay stars', await page.locator('.star-row').isVisible());
+  check('relay stars', await waitFor(async () => await page.locator('.star-row').isVisible() || (await page.evaluate(() => window.__vlGuide.starred)).some(t => /Mira heard/.test(t)), 15000, 300), JSON.stringify(await page.evaluate(() => window.__vlGuide.starred)));
   await shot('relay-stars');
   await h.stars();
   check('Stop 2 begins: board the skiff to Loom Isle', /Board the skiff to Loom Isle/.test(await goal() ?? ''), await goal());
@@ -512,7 +529,9 @@ await segment('loom', async () => {
   // Stop 2, built from data: board the skiff, land on Loom Isle, free Tavi at the Word Loom
   if (!/Board the skiff/.test(await goal() ?? '')) { await open('&title=0&beat=to-loom'); await page.waitForTimeout(2500); }
   await pose(-3.6, 55.2); await act('Board');   // walkable ground beside the mooring
-  await card('Onward'); await waitFor(() => page.evaluate(() => !!window.__vlFlight?.active), 15000, 100); await page.evaluate(() => window.__arcade.hold(true));   // (task B2: the first fork is ~3 s out)
+  // (task U: no "Onward" card: boarding is the one tap, and Zip says where in passing)
+  check('boarding is one tap: no card to confirm it', !(await page.locator('.story-card:not([hidden])').isVisible()), await page.locator('.story-card').innerText().catch(() => ''));
+  await waitFor(() => page.evaluate(() => !!window.__vlFlight?.active), 15000, 100); await page.evaluate(() => window.__arcade.hold(true));   // (task B2: the first fork is ~3 s out)
   // run 27: the hop was a cut; now it is flown (a short lane, no drones), hands off it still lands
   check('the hop to Loom Isle is flown', await page.evaluate(() => !!window.__vlFlight?.active), '');
   // (task B2) the hop is the fan too, now three gates a fork; steered through the likeliest each time
@@ -526,18 +545,25 @@ await segment('loom', async () => {
   const p = await zip(); check('stands on the raised island (ground lifted)', p[1] > 4.9 && p[1] < 5.5, p[1]);
   check('goal: find out why the loom is jammed', /loom is jammed/.test(await goal() ?? ''), await goal());
   await markCheck('loom', /talk/, /best friend/);
-  await pose(-34, 97.6); await act('Word Loom');
-  await card('help'); await card('Show me');
-  check('loom console opens', await page.locator('.loom-console').isVisible());
+  await pose(-34, 97.6);
+  // (task U, run 47: "a lot of reading"): Tavi's lines are said in passing, the first as Zip comes up to the loom
+  check('Tavi calls out as Zip comes up, in passing (no card)', await waitFor(async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Tavi: .*jammed my loom/.test(x)), 8000, 200) && !(await page.locator('.story-card:not([hidden])').isVisible()), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-3))));
+  await shot('loom-tavi');
+  await act('Word Loom');
+  check('loom console opens at once (no card before it)', await page.locator('.loom-console').isVisible() && !(await page.locator('.story-card:not([hidden])').isVisible()));
+  check('…and Tavi says what it reads in passing: pieces, six slots', await waitFor(async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Tavi: .*pieces, not words/.test(x)), 6000, 200), await page.evaluate(() => window.__vlGuide.barkOf('Tavi')));
+  check('the next piece to lift pulses; no sentence tells how (the rail counts)', (await page.locator('.loom-console .chip.next').count()) === 1 && !(await page.locator('.loom-console p').count()) && /0 of 6/.test(await page.locator('.loom-console .loom-count').innerText()), await page.locator('.loom-console').innerText());
+  await shot('loom-open');
   for (const w of ['Free', 'the', 'weaver']) { await press(page.locator('.loom-console .chip', { hasText: new RegExp('^' + w + '$') })); await page.waitForTimeout(300); }
-  await page.locator('.loom-console button', { hasText: 'Got it' }).waitFor({ timeout: 15000 });
+  await page.locator('.loom-console .loom-letters.wound').waitFor({ timeout: 15000 });
+  // (task U) the demo goes on to the jam by itself once watched; its button goes sooner
+  check('the demo goes on by itself (a draining button, no "Got it")', await page.locator('.loom-console button.go-on').isVisible() && !(await page.locator('.loom-console button', { hasText: 'Got it' }).count()));
   // the spools (task C, I2): every piece the loom knows is on show, and a word on no spool is wound from them longest first
   const loomC = await page.evaluate(() => window.__vlStations['loom-fit'].spec.content);
   check('the loom\'s spools show the pieces it knows', (await page.locator('.loom-console .loom-spool').allInnerTexts()).join(' ') === loomC.vocab.join(' '), (await page.locator('.loom-console .loom-spool').allInnerTexts()).join(' '));
-  await page.waitForTimeout(1300);
-  check('the rule card winds a word on no spool, longest piece first (its cut falls where the longest spool piece ends)', (await page.locator('.loom-letters.wound .loom-gap.missed').count()) === 1 && (await page.locator('.loom-spool.lit').allInnerTexts()).join('+') === loomC.demo.pieces[0].map(x => x.toLowerCase()).sort((a, b) => loomC.vocab.indexOf(a) - loomC.vocab.indexOf(b)).join('+'), (await page.locator('.loom-spool.lit').allInnerTexts()).join('+'));
+  check('the demo winds a word on no spool, longest piece first (its cut falls where the longest spool piece ends)', (await page.locator('.loom-letters.wound .loom-gap.missed').count()) === 1 && (await page.locator('.loom-spool.lit').allInnerTexts()).join('+') === loomC.demo.pieces[0].map(x => x.toLowerCase()).sort((a, b) => loomC.vocab.indexOf(a) - loomC.vocab.indexOf(b)).join('+'), (await page.locator('.loom-spool.lit').allInnerTexts()).join('+'));
   await shot('loom-rule');
-  await press(page.locator('.loom-console button', { hasText: 'Got it' })); await page.waitForTimeout(500);
+  await page.locator('.loom-console .loom-gap[data-gap]').first().waitFor({ timeout: 30000 }); await page.waitForTimeout(300);
   // mark the cuts between letters on the rail: every target at least 44 px, and the live count follows the marks
   { const boxes = await page.locator('.loom-console .loom-gap').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth]; }));
     check('every cut target on the rail is at least 44 px and on screen', boxes.length === loomC.jammed.text.split(' ').reduce((n, w) => n + w.length - 1, 0) && boxes.every(([w, hh, on]) => w >= 44 && hh >= 44 && on), JSON.stringify(boxes.filter(([w, hh, on]) => w < 44 || hh < 44 || !on).slice(0, 3)) + ` of ${boxes.length}`); }
@@ -550,8 +576,10 @@ await segment('loom', async () => {
   check('the loom cuts, and both sets of cuts show together: 2 shared, "en|" its own', (await page.locator('.loom-gap.both').count()) === 2 && (await page.locator('.loom-gap.missed').count()) === 1 && !(await page.locator('.loom-gap.extra').count()), JSON.stringify(await page.locator('.loom-gap').evaluateAll(els => els.map(e => e.className))));
   check('the loom shows the split and the overflow: 9 pieces, 6 slots', await page.locator('.loom-spill').isVisible() && /9 pieces/.test(await page.locator('.loom-console').innerText()) && (await page.locator('.loom-slot.full').count()) === 6, await page.locator('.loom-console .relay-read').first().innerText());
   check('the spools the pieces came from light up', (await page.locator('.loom-spool.lit').count()) === new Set(loomC.jammed.pieces.flat().map(x => x.toLowerCase())).size, await page.locator('.loom-spool.lit').count());
+  check('the pieces with no slot fall off the end of the rail (chant, ed, loom)', (await page.locator('.loom-spill .loom-fell').allInnerTexts()).join(' ') === loomC.jammed.pieces.flat().slice(6).join(' '), (await page.locator('.loom-spill .loom-fell').allInnerTexts()).join(' '));
   await shot('loom-split');
-  await press(page.locator('.loom-console button', { hasText: 'own call' })); await page.waitForTimeout(500);
+  // (task U) the split goes on to the build by itself
+  await page.locator('.loom-console .loom-tile').first().waitFor({ timeout: 30000 }); await page.waitForTimeout(300);
   // build a call (run 29: "picking from 3 or 4 buttons"; now the player weaves their own): first the
   // tempting one, short in letters and long in pieces
   const tile = t => press(page.locator('.loom-console .loom-tile', { hasText: new RegExp('^' + t + '$') }));
@@ -563,7 +591,8 @@ await segment('loom', async () => {
   await page.locator('.loom-verdict:not([hidden])').waitFor({ timeout: 15000 });
   check('woven, the short-in-letters call spills: 7 pieces, "Unhex" broke into parts', await page.locator('.loom-spill').isVisible() && /7 pieces/.test(await page.locator('.loom-verdict').innerText()) && /Unhex/.test(await page.locator('.loom-verdict').innerText()), await page.locator('.loom-verdict').innerText());
   await shot('loom-spill');
-  await press(page.locator('.loom-console button', { hasText: 'Change the call' })); await page.waitForTimeout(400);
+  // (task U) the spill goes back to the build by itself, the call kept
+  await page.locator('.loom-console .loom-tile').first().waitFor({ timeout: 30000 }); await page.waitForTimeout(400);
   await tile('Free');   // swaps the verb, keeps the rest
   check('a new choice swaps that part and keeps the rest', /^Free Tavi from the loom$/.test((await page.locator('.loom-call-word').allInnerTexts()).join(' ')), (await page.locator('.loom-call-word').allInnerTexts()).join(' '));
   await press(page.locator('.loom-console button[data-action="weave"]'));
@@ -588,7 +617,8 @@ await segment('chime', async () => {
   const stand = await page.evaluate(([x, z]) => { let best = null, bd = 1e9; for (let r = .4; r <= 2.2; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz) && r < bd) { bd = r; best = [px, pz]; } } return best; }, [moor[0], moor[2]]);
   check('the mooring can be reached on foot (a walkable spot within 2.2 m)', !!stand, JSON.stringify(moor));
   await pose(stand[0], stand[1]); await act('Board');
-  await card('Onward'); await waitFor(() => page.evaluate(() => !!window.__vlFlight?.active), 15000, 100); await page.evaluate(() => window.__arcade.hold(true));   // (task B2: the first fork is ~3 s out)
+  check('boarding is one tap: no card to confirm it', !(await page.locator('.story-card:not([hidden])').isVisible()), await page.locator('.story-card').innerText().catch(() => ''));
+  await waitFor(() => page.evaluate(() => !!window.__vlFlight?.active), 15000, 100); await page.evaluate(() => window.__arcade.hold(true));   // (task B2: the first fork is ~3 s out)
   check('the hop to Chime Isle is flown', await page.evaluate(() => !!window.__vlFlight?.active), '');
   // (task B2) four gates a fork now; the dimmest at the first fork
   await page.evaluate(() => window.__arcade.hold(true));
@@ -603,9 +633,14 @@ await segment('chime', async () => {
   await shot('chime-arrive');
   await markCheck('chime', /tower/, /personal/);
   const tw = await page.evaluate(() => window.__vlGuide.beaconAt?.toArray());
-  await pose(tw[0], tw[2] + 3.2); await act('chime tower');
-  await card('help'); await card('Let me ask');
+  await pose(tw[0], tw[2] + 3.2);
+  // (task U) Oriel's lines are said in passing, as Tavi's: no cards before the console
+  check('Oriel calls out as Zip comes up, in passing (no card)', await waitFor(async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*songbook/.test(x)), 8000, 200) && !(await page.locator('.story-card:not([hidden])').isVisible()), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-3))));
+  await act('chime tower');
+  check('the chime console opens at once (no card before it), and Oriel says what the tower does in passing', await page.locator('.chime-console').isVisible() && await waitFor(async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*never said the same thing/.test(x)), 6000, 200), await page.evaluate(() => window.__vlGuide.barkOf('Oriel')));
   const C = t => page.locator('.chime-console button', { hasText: t });
+  // (task U) a step that is only read goes on by itself (kit/go-on.ts): press its button if it is still up, else it has gone
+  const onward = async t => { const l = C(t).first(); if (await l.isVisible().catch(() => false)) { check(`"${t}" is a step that goes on by itself (a draining button)`, await l.evaluate(b => b.classList.contains('go-on')).catch(() => true)); await press(l).catch(() => {}); } };
   // the console's spin runs on real timers (slow under a software renderer): wait until its next button is up, not a fixed time
   // (the console runs on the game clock since task H: under software GL a spin can take a minute of wall time)
   const settle = async (ms = 4500) => { await page.waitForTimeout(Math.min(ms, 1500)); for (let k = 0; k < 240 && !(await page.locator('.chime-console .story-choices button:not([disabled])').count()); k++) await page.waitForTimeout(500); await page.waitForTimeout(400); };
@@ -614,7 +649,7 @@ await segment('chime', async () => {
   await press(C('Cast again')); await settle(); const w2 = await page.locator('.chime-ring .made').textContent();
   check('same words in, two different words out (sampling shown)', !!w1 && !!w2 && w1 !== w2, `${w1} / ${w2}`);
   await shot('chime-twice');
-  await press(C('Next'));
+  await onward('Next');
   // the dial is found: it can be tried before the question (run 30)
   await press(C('Hot')); await page.waitForTimeout(700);
   check('the found dial can be tried: Hot flattens the fan, no question yet', /flattens/.test(await page.locator('.chime-console').innerText()) && await page.evaluate(() => Number(document.querySelector('.chime-guess[data-word="noon"] .chime-pc')?.textContent?.replace('%', '')) < 40) && !(await C('different word each time').count()), '');
@@ -622,21 +657,21 @@ await segment('chime', async () => {
   await press(C('different word each time')); await settle(7000);
   check('cold: five casts, the brightest every time', /five times out of five/.test(await page.locator('.chime-console').innerText()) && await page.evaluate(() => Number(document.querySelector('.chime-guess[data-word="noon"] .chime-pc')?.textContent?.replace('%', '')) >= 95));
   await shot('chime-cold');
-  await press(C('bell vault'));
+  await onward('bell vault');
   check('the lock starts at warm (the dial has to be turned for it)', await page.locator('.chime-notch.warm.on').isVisible());
   await press(page.locator('.chime-console button[data-action="cast.lock"]')); await settle();
   check('warm at the exact lock: it lands off the brightest and the lock grinds', /grinds/.test(await page.locator('.chime-console').innerText()));
-  await press(C('Try again')); await press(C('Cold')); await page.waitForTimeout(900);
+  await onward('Try again'); await press(C('Cold')); await page.waitForTimeout(900);
   await press(page.locator('.chime-console button[data-action="cast.lock"]')); await settle();
   check('cold at the lock: the vault opens', /vault swings open/.test(await page.locator('.chime-console').innerText()));
   await shot('chime-vault');
-  await press(C('To the bard'));
+  await onward('To the bard');
   await press(page.locator('.chime-console button[data-action="cast.bard"]')); await settle();
   check('cold for the bard: the tired line, "Heard it!"', /Heard it/.test(await page.locator('.chime-console').innerText()));
-  await press(C('Try again')); await press(C('Warm')); await page.waitForTimeout(900);
+  await onward('Try again'); await press(C('Warm')); await page.waitForTimeout(900);
   await press(page.locator('.chime-console button[data-action="cast.bard"]')); await settle();
   check('warm for the bard: the fresh line stays on screen (run 30 never saw it)', /Oriel sings/.test(await page.locator('.chime-console').innerText()), '');
-  await press(C('Bravo'));
+  await onward('Bravo');
   await page.locator('.star-row').first().waitFor({ timeout: 30000 });
   check('chime stars', await page.locator('.star-row').first().isVisible());
   await shot('chime-stars');

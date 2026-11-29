@@ -201,6 +201,7 @@ const chip = (scope, w) => page.locator(`${scope} .chip, ${scope} .holo-chip`, {
 // ---- the route: the game's own story between stations (manifest.tests → speedrunRoute).
 // Every learning station inside it plays from its rules (playStation above).
 if (!h.speedrunRoute) throw Error(`${GAME.tests} has no speedrunRoute: write the story between stations there`);
+// --reading: what the run puts on screen to read, and the taps that only confirm, per beat (tools/harness.mjs, tools/lib/reading.mjs)
 await segment('run', async () => {
   await h.fresh(); t0.game = await clock(); t0.real = Date.now();
   await h.speedrunRoute({ follow, answer, until, sim, note, beacon, visible, playStation, skipCutscene, beat, goal, check, shot });

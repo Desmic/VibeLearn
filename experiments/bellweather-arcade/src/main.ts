@@ -681,7 +681,15 @@ let trailT=-1;
 const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(scene,{count:{low:8,medium:10,high:12}[gfx.tier],letters:DREAM_LETTERS}):null;
 // what the skiff's engine read, written on the town where Zip walks (task C, kit/sayings.ts); read close up as a label
 const sayings=storyOn&&facadeStudy&&paintedParams.get('sayings')!=='0'?buildSayings(scene,ECHO_SAYINGS):null;(window as any).__vlSayings=sayings;
-function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!townHidden&&!document.querySelector('.engine-mode,.puzzle-mode')?sayings.near(zip.position):null;guide.label('saying',n?.text??null,n?.at)}
+/* (task U; a blind critic, 29 Nov: "signs repeat their whole text as floating speech bubbles … the harbour log bubble stayed on screen for a dozen screens"): the close-up copy of a sign's writing shows only while the camera faces the sign, for a read's worth of time (about 200 words a minute, 2.5 s at least) once per visit; it comes back after Zip walks away and returns */
+let sayingVisit:{id:string,t0:number}|null=null;const sayV=new T.Vector3(),sayD=new T.Vector3();
+function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!townHidden&&!document.querySelector('.engine-mode,.puzzle-mode')?sayings.near(zip.position):null;
+  if(!n){sayingVisit=null;guide.label('saying',null);return}
+  if(sayingVisit?.id!==n.place.id)sayingVisit={id:n.place.id,t0:-1};
+  camera.getWorldDirection(sayD);sayV.copy(n.at).sub(camera.position).normalize();const facing=sayD.dot(sayV)>.8;
+  if(facing&&sayingVisit.t0<0)sayingVisit.t0=elapsed;
+  const read=Math.max(2.5,1.2+n.text.split(/\s+/).length*.3),show=facing&&sayingVisit.t0>=0&&elapsed-sayingVisit.t0<read;
+  guide.label('saying',show?n.text:null,n.at)}
 let wayT=0;(window as any).__vlWay=()=>({on:!!wayThread,visible:wayThread?.visible,beacon:!!guide?.beaconAt,frozen:!!story?.frozen,card:!!guide?.cardOpen,ride:!!ridePos,engine:!!document.querySelector('.engine-mode'),shown:wayThread?.shown??0,word:wayWord(guide?.goalText??'')});
 function tickWay(dt:number){if(!wayThread)return;const b=guide?.beaconAt,show=!!b&&!story?.frozen&&!title?.active&&!ridePos&&!paused&&!guide?.cardOpen&&!document.querySelector('.engine-mode');
   wayT-=dt;if(show&&b&&wayT<=0){wayT=.35;const p=findPath(walkXZ,[zip.position.x,zip.position.z],[b.x,b.z]);wayThread.set(p?[[zip.position.x,zip.position.z],...p]:null,zip.position.y,wayWord(guide?.goalText??''))}

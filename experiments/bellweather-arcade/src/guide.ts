@@ -23,6 +23,9 @@ import { tapGuard } from './kit/tap-guard';
 
 export type TapHandler = (ray: T.Raycaster) => boolean;
 export interface Choice { label: string; act: () => void; kind?: 'primary' | 'quiet';
+  /** a lone choice that must wait for the player's tap (by default a lone choice that sends no rules action carries on
+   *  by itself once read) */
+  stay?: boolean;
   /** a plain 'go on' (not a real choice): no button; the line advances with a tap anywhere, Space or Enter, like a top game's dialogue box */
   advance?: boolean;
   /** the rules action this choice sends (docs/TEST-CONTRACT.md: every control that sends a rules action says which) */
@@ -142,6 +145,14 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   brackets.addEventListener('pointerup', e => { e.stopPropagation(); if (brackets.hidden || cardOpen || (e.pointerType !== 'mouse' && slid(e))) return; sfx.tap(); actFn?.(); });
   const fw = new T.Vector3(), markerV = new T.Vector3();
   let cardOpen = false, beaconArrowOnly = false, advanceOff: (() => void) | null = null, edgeSide = 1;
+  // a line that carries on by itself: seconds left (game time; -1 none), what its lone choice said, and lines that went
+  // by themselves (tests: a "read on" that has already gone needs no tap)
+  // things in the world the one button must not cover (a word that keeps its own "Tap" beside it: task U), as screen boxes
+  let actAvoid: (() => T.Vector3[]) | null = null;
+  const actAvoidRects = () => { if (!actAvoid) return []; const out: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    for (const w of actAvoid()) { const p = overlay.project(w); if (p) out.push({ x0: p.x - 48, y0: p.y - 52, x1: p.x + 48, y1: p.y + 40 }); } return out; };
+  const barkLog: string[] = [], starsLog: string[] = [];   // lines said in passing, stars banners shown: latest last (tests)
+  let lineT = -1, lineGo: (() => void) | null = null; const passedLog: { label: string; at: number }[] = [];
   const chipRow = (o: ChipOpt, picked: Set<number>, onToggle?: () => void) => {
     const row = document.createElement('div'); row.className = 'rail-chips';
     o.words.forEach((w, i) => {
@@ -156,6 +167,10 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
 
   const api = {
     get cardOpen() { return cardOpen; },
+    /** the open line carries on by itself in this many seconds (-1: it waits, or none is open); for tests */
+    get lineLeft() { return cardOpen ? +lineT.toFixed(2) : -1; },
+    /** the lone choices of lines that carried on by themselves, oldest first (tests: a "read on" already gone) */
+    get passed() { return passedLog; },
     /** who is speaking on the open card ('' when none, or no speaker) */
     get speaker() { return cardOpen ? cardWho : ''; },
     // a new goal reads in full for a few seconds, then settles into a small, quiet line
@@ -174,12 +189,16 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       const b = barks.find(x => x.who === who) ?? barks.find(x => x.t <= 0) ?? barks.reduce((a, x) => x.t < a.t ? x : a);
       b.who = who; b.t = sec || 2.2 + text.length * .055; b.el.hidden = false; b.el.className = 'speech bark' + (opts.tone ? ' ' + opts.tone : '');
       b.el.innerHTML = ''; if (who !== 'Zip') { const n = document.createElement('b'); n.className = 'who'; n.textContent = who; b.el.appendChild(n); }
-      b.el.appendChild(document.createTextNode(text)); said(who, text);
+      b.el.appendChild(document.createTextNode(text)); said(who, text); barkLog.push(who + ': ' + text); if (barkLog.length > 30) barkLog.shift();
       overlay.pin('bark-' + barks.indexOf(b), b.el, at, { rank: 9, edge: true, lift: 12 });
       if (voice?.has(who, text)) { void voice.play(who, text, { channel: 'bark', clarity: opts.tone === 'static' ? 0 : zipClarity, ...placeVoice(at()) }); b.t = Math.max(b.t, voice.duration(who, text) + .5); return voice.duration(who, text); }
       return 0;
     },
     get barking() { return barks.some(b => b.t > 0); },
+    /** the last lines said in passing, "Who: text", latest last (tests) */
+    get barked() { return barkLog.slice(); },
+    /** the titles of the stars banners shown so far, latest last (tests: a banner that carried on by itself was shown) */
+    get starred() { return starsLog.slice(); },
     /** what a speaker is saying in passing now ('' when nothing) */
     barkOf(who: string) { const b = barks.find(x => x.who === who && x.t > 0 && !x.el.hidden); return b ? b.el.textContent ?? '' : ''; },
     /** end passing lines at once (one speaker's, or everyone's): bubble and voice */
@@ -235,8 +254,10 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       if ((act.dataset.label ?? '') !== (label ?? '')) { act.dataset.label = label ?? ''; act.innerHTML = label ? `<kbd aria-hidden="true">E</kbd><span>${label.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</span>` : ''; act.setAttribute('aria-label', label ?? ''); }
       bracketAt = label && at ? (bracketAt ?? new T.Vector3()).copy(at) : null;
       if (!bracketAt) { brackets.hidden = true; overlay.unpin('brackets'); } else { brackets.hidden = cardOpen; overlay.pin('brackets', brackets, () => bracketAt, { rank: 2, align: 'center' }); }
-      if (label) overlay.pin('act', act, () => bracketAt ?? (thinker ? head(thinker(), actAt, 2.15) : null), { rank: 9.8, keep: true, edge: true, lift: bracketAt ? 44 : 8 }); else overlay.unpin('act');
+      if (label) overlay.pin('act', act, () => bracketAt ?? (thinker ? head(thinker(), actAt, 2.15) : null), { rank: 9.8, keep: true, edge: true, lift: bracketAt ? 44 : 8, avoid: actAvoidRects }); else overlay.unpin('act');
     },
+    /** points in the world the one button steps aside from (null: none), e.g. a word with its own "Tap" beside the button's thing */
+    avoidAct(fn: (() => T.Vector3[]) | null) { actAvoid = fn; },
     /** the action key (E): use the offered action, if there is one */
     actNow() { if (!act.hidden && actFn && !cardOpen) { sfx.tap(); actFn(); return true; } return false; },
     // One short line (speaker optional), optional chips, and 1-4 choices.
@@ -258,7 +279,17 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       if (opts.speaker && opts.speaker !== 'Zip') { const b = document.createElement('b'); b.className = 'who'; b.textContent = opts.speaker; if (!card.classList.contains('bubble')) b.textContent += ': '; p.appendChild(b); }
       p.appendChild(document.createTextNode(text)); card.appendChild(p);
       const row = document.createElement('div'); row.className = 'story-choices' + (opts.pictures ? ' pictures' : ''); card.appendChild(row);
-      advanceOff?.(); advanceOff = null;
+      advanceOff?.(); advanceOff = null; lineT = -1; card.classList.remove('timed');
+      // A line that only says "go on" (a lone choice that sends no rules action, or a plain "read on") carries on by
+      // itself once it has been heard or read (its voice, else about 200 words a minute), and a tap anywhere carries on
+      // sooner (run 47: "I just tapped the big buttons"; Vision 2.0: few confirmation taps). `stay`: it waits for the tap.
+      if (choices.length === 1 && !choices[0].action && !choices[0].stay) {
+        const c = choices[0], n = cleanLen(text) / 5.5, spoken = !!(voice && opts.speaker && voice.has(opts.speaker, text));
+        lineT = Math.max(2.6, spoken ? voice!.duration(opts.speaker!, text) + .9 : 1.4 + n * .3);
+        lineGo = () => { if (lineT < 0) return; lineT = -1; passedLog.push({ label: c.label, at: performance.now() }); if (passedLog.length > 40) passedLog.shift(); advanceOff?.(); advanceOff = null; card.classList.remove('timed'); c.act(); };
+        card.classList.add('timed'); const dr = document.createElement('i'); dr.className = 'line-drain'; dr.style.setProperty('--wait', `${(lineT * 1000) | 0}ms`); card.appendChild(dr);
+        choices = [{ ...c, advance: true, act: () => { lineT = -1; card.classList.remove('timed'); c.act(); } }];
+      }
       if (choices.length === 1 && choices[0].advance) {
         // a line to read, not a decision: a small bobbing arrow, and the whole screen advances it
         const c = choices[0], opened = performance.now(); let done = false;
@@ -325,9 +356,9 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     },
     // 1-3 stars with the reason for each one earned or missed
     stars(title: string, rows: [boolean, string][], then?: () => void, opts: { stay?: boolean; note?: string; again?: { label: string; fn: () => void } } = {}) {
-      const n = rows.filter(r => r[0]).length;
+      const n = rows.filter(r => r[0]).length; starsLog.push(title); if (starsLog.length > 20) starsLog.shift();
       // a banner across the top of the view (the world stays in sight), carrying on by itself
-      cardOpen = true; host.classList.add('card-open'); act.hidden = true; card.hidden = false; card.innerHTML = '';
+      lineT = -1; cardOpen = true; host.classList.add('card-open'); act.hidden = true; card.hidden = false; card.innerHTML = '';
       overlay.unpin('card'); card.classList.remove('bubble'); card.classList.add('ribbon');
       const h = document.createElement('div'); h.className = 'star-row'; card.appendChild(h);
       rows.forEach((r, i) => { const s = document.createElement('span'); s.textContent = '★'; s.className = r[0] ? 'on' : ''; s.style.animationDelay = `${i * .25}s`; h.appendChild(s); if (r[0]) setTimeout(() => sfx.star(i), 250 * i + 120); });
@@ -356,7 +387,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       if (!l) { const el = document.createElement('div'); el.className = 'world-label'; host.appendChild(el); l = { el, at: new T.Vector3() }; labels.set(id, l); }
       if (l.el.textContent !== text) l.el.textContent = text; if (at) l.at.copy(at);
     },
-    close() { voice?.stopLine(); advanceOff?.(); advanceOff = null; cardOpen = false; host.classList.remove('card-open'); card.hidden = true; card.classList.remove('bubble', 'ribbon'); overlay.unpin('card'); if (actFn && act.textContent) act.hidden = false; if (bracketAt) brackets.hidden = false; },
+    close() { lineT = -1; card.classList.remove('timed'); voice?.stopLine(); advanceOff?.(); advanceOff = null; cardOpen = false; host.classList.remove('card-open'); card.hidden = true; card.classList.remove('bubble', 'ribbon'); overlay.unpin('card'); if (actFn && act.textContent) act.hidden = false; if (bracketAt) brackets.hidden = false; },
     tick(dt: number, zipSpeed: number, t: number) {
       if (zipSpeed > .2) moved = true;
       // hints: walking first, then looking; each goes once done, all after 30 s
@@ -370,6 +401,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       if (touch && !moved) { if (overlay.has('hint')) { overlay.unpin('hint'); } }
       else if (thinker && !overlay.has('hint')) overlay.pin('hint', hint, () => thinker ? zipFeet.copy(thinker()).setY(thinker().y - .1) : null, { rank: 5, lift: -14 });
       if (goalT > 0 && (goalT -= dt) <= 0) goal.classList.add('quiet');
+      if (lineT > 0 && cardOpen && (lineT -= dt) <= 0) lineGo?.();
       for (const b of barks) if (b.t > 0 && (b.t -= dt) <= 0) { b.el.hidden = true; b.who = ''; }
       // beacon pulse and the edge arrow when the target is off screen
       gem.rotation.y += dt * 2; gem.position.y = 2.4 + Math.sin(t * 2.4) * .12;

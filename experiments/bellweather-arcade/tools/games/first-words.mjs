@@ -90,7 +90,8 @@ export const helpers = h => {
     },
     /** the speedrun's story between stations: start to the end of Stop 2, the fastest correct way */
     speedrunRoute: async ({ follow, answer, until, sim, note, beacon, visible, playStation, skipCutscene, beat, goal, check, shot }) => {
-      await h.press(page.locator('.title-menu .primary')); await page.waitForTimeout(800);
+      // (the title, when it shows: the harness's first touch can already have started the game)
+      if (await page.locator('.title-menu .primary').waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)) { await h.press(page.locator('.title-menu .primary')); await page.waitForTimeout(800); }
       await h2.skipOpening(); await note();
       // The opening: the morning's words caught and said where they belong (the lantern last), Mira's sentence (no cards)
       await h2.catchMorning(); await note(); await h2.hangLantern(); await note(); await h2.miraSentence();
@@ -122,13 +123,13 @@ export const helpers = h => {
       await answer([/coming/]); await until(() => visible('.star-row'), 10); await note(); await h.stars();
       // Stop 2: board, fly over, free Tavi with the right call first time
       // (the hop is a fan flight, task B2: hands off the tailwind flies the likely line; its stars show on landing)
-      await follow(/Board/); await answer([/Onward/]); await until(async () => /Loom Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
+      await follow(/Board/); await until(async () => /Loom Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
       await playStation('loom-fit');
       await until(() => visible('.star-row'), 20); await note(); await h.stars();
       await answer([/What is it/, /Thanks/]); await until(async () => /Chime Isle/.test(await goal() ?? ''), 40); await note();
       check('reached the end of Stop 2, the way on to Chime Isle shown', /Chime Isle/.test(await goal() ?? ''), await goal(), 'fail', 'flow');
       // Stop 3: board again, fly over, the chime tower: cold to be sure, warm to surprise
-      await follow(/Board/); await answer([/Onward/]); await until(async () => /Chime Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
+      await follow(/Board/); await until(async () => /Chime Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
       await playStation('chime-warmth');
       await until(() => visible('.star-row'), 20); await note(); await h.stars();
       await answer([/What is it/, /Thanks/]); await until(async () => /lantern is glowing/.test(await goal() ?? ''), 30); await note();

@@ -548,7 +548,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     onComplete: () => { echo.showOrbit(true); later(.3, () => echoSt.finish(() => story.dialogue('awake-echo', { board: () => { fly(); later(1.5, () => { story.thinkOnce('engine-why'); story.thinkOnce('voice-is-engine'); }); later(13, () => { spire.surge(); story.thinkOnce('spire-first'); }); } }))); },
   });
   const openEngine = () => {
-    action(null); enter('puzzle'); o.teleport(PILOT_STONE.x, PILOT_STONE.z + 1.2, 0); echo.showOrbit(false);
+    g.avoidAct(null); action(null); enter('puzzle'); o.teleport(PILOT_STONE.x, PILOT_STONE.z + 1.2, 0); echo.showOrbit(false);
     engine.open(new T.Vector3(PILOT_STONE.x - .55, 2.8, PILOT_STONE.z - .15), () => { echo.showOrbit(true); beat = 'skiff'; gatherGoal(); });
   };
 
@@ -656,8 +656,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
       const f = fanStars(r); story.stars('hop', [true, f.read, f.narrow], { place: 'Loom Isle', fan: f.fan, narrow: f.narrowText }, () => {}); landOnLoom(); },
     { reveal: LOOM_AT, lane, drones: false, arrive: 'Loom Isle!', goal: 'Fly to Loom Isle', fan: LOOM_FAN, heat: skyHeat() });
   };
-  const board = () => { action(null); stop2.dialogue('hop', { board: () => readyLoom(flyLoom) }); };
-  const talkLoom = () => { action(null); enter2('loom-puzzle'); loomSt.state.phase === 'guided' ? stop2.dialogue('tavi', { openLoom: () => loom.open() }) : loom.open(); };
+  // (task U: no "Onward" card: the skiff goes, and Zip says where in passing)
+  const board = () => { action(null); stop2.thinkOnce('hop'); readyLoom(flyLoom); };
+  // (task U: Tavi's lines are said in passing, not on cards: the first as Zip comes up, the second as the loom opens)
+  let taviCalled = false;
+  const talkLoom = () => { action(null); enter2('loom-puzzle'); const first = loomSt.state.phase === 'guided' && (loomSt.state.lifted as number) === 0; loom.open(); if (first) later(.5, () => stop2.bark('tavi', 'how')); };
 
   // ── Stop 3: Chime Isle (sampling and warmth). Story, station, rules: worlds/stop3-chime.ts; the isle:
   // worlds/chime-isle.ts; the console: chime.ts ──
@@ -888,8 +891,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
       story.stars('warm', [true, f.read, f.narrow], { heat, fan: f.fan, narrow: f.narrowText }, () => {}); },
     { reveal: CHIME_AT, lane: loopLane(new T.Vector3(CHIME_ISLE.center[0], CHIME_LAND.y, CHIME_ISLE.center[1]), CHIME_LAND), drones: false, arrive: WARM_SKY.arrive, goal: WARM_SKY.goal, fan: WARM_SKY.fan, heat: skyHeat(), heatGates: WARM_SKY.gates(left) });
   };
-  const board3 = () => { action(null); stop3.dialogue('hop3', { board3: () => readyChime(flyChime) }); };
-  const talkChime = () => { action(null); enter3('chime-puzzle'); chimeSt.state.phase === 'guided' ? stop3.dialogue('bard', { openChime: () => chime.open() }) : chime.open(); };
+  const board3 = () => { action(null); stop3.thinkOnce('hop3'); readyChime(flyChime); };
+  // (task U: Oriel's lines are said in passing, as Tavi's: the first as Zip comes up to the tower, the second as it opens)
+  let orielCalled = false;
+  const talkChime = () => { action(null); enter3('chime-puzzle'); const first = chimeSt.state.phase === 'guided' && !(chimeSt.state.casts as number); chime.open(); if (first) later(.5, () => stop3.bark('bard', 'how')); };
   const tickChime = (dt: number) => {
     tickMarks(dt); tickEnding(dt);   // (Mira's lanterns on every isle, and the demo's end: ticked from here, which runs every frame)
     // the crowd watches the tower; anyone Zip comes close to looks at him (Oriel always, while they talk)
@@ -1601,12 +1606,14 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (beat === 'to-chime') { if (!g.cardOpen && Math.hypot(z.x - MOOR2.x, z.z - MOOR2.z) < 2.2) action(stop3.label('board3'), board3, over(MOOR2, 1.2)); else action(null); return; }
       if (beat.startsWith('chime')) {
         if (ending >= 0) warmReady = true;   // (the warm sky opens once the demo's end has played)
+        if (beat === 'chime' && !orielCalled && oriel && !g.cardOpen && Math.hypot(z.x - CHIME_AT.x, z.z - CHIME_AT.z) < 10) { orielCalled = true; stop3.bark('bard'); }
         if ((beat === 'chime' || beat === 'chime-puzzle') && !g.cardOpen && !chime.active && Math.hypot(z.x - CHIME_AT.x, z.z - CHIME_AT.z) < CHIME_STATION.place.r) action(CHIME_STATION.action, talkChime, over(CHIME_AT, 1.6));
         else if (beat === 'chime-done' && warmReady && ending < 0 && !flight.active && !g.cardOpen && Math.hypot(z.x - WARM_AT.x, z.z - WARM_AT.z) < 2.4) action(WARM_SKY.board, flyWarm, over(WARM_MOOR, 1.2));
         else action(null);
         return;
       }
       if (beat.startsWith('loom')) {
+        if (beat === 'loom' && !taviCalled && !g.cardOpen && Math.hypot(z.x - LOOM_AT.x, z.z - LOOM_AT.z) < 9) { taviCalled = true; stop2.bark('tavi'); }
         if (beat === 'loom' && !g.cardOpen && !loom.active && Math.hypot(z.x - LOOM_AT.x, z.z - LOOM_AT.z) < LOOM_STATION.place.r) action(LOOM_STATION.action, talkLoom, over(LOOM_AT, 1.2));
         else if (beat === 'loom-puzzle' && !g.cardOpen && !loom.active && Math.hypot(z.x - LOOM_AT.x, z.z - LOOM_AT.z) < LOOM_STATION.place.r) action(LOOM_STATION.action, talkLoom);
         else action(null);
@@ -1640,12 +1647,20 @@ export function buildStory(scene: T.Scene, o: Opts) {
         // then the engine at the pilot stone. Letting aim choose between a word and the engine
         // hid the plaque's word from a newcomer (AI play-test, 4 Oct): collect first, then speak.
         const a = echo.action(z);
-        if (a) action(a.label, a.use, a.at, a.action);
+        // ...but the engine never waits on an optional word (run 47: "Absorb “sink”" held the one button and the
+        // engine's came only once it was taken): once the skiff's words are in hand, at the stone the engine has the
+        // button and a word still in reach keeps a "Tap" on itself in the world (a tap on the word takes it)
+        const engineNow = near(PILOT_STONE, ECHO_SKIFF_STATION.place.r) && !needed().length;
+        if (engineNow) action(ECHO_SKIFF_STATION.action, openEngine, over(PILOT_STONE, .5));
+        else if (a) action(a.label, a.use, a.at, a.action);
         else if (near(PILOT_STONE, ECHO_SKIFF_STATION.place.r)) action(ECHO_SKIFF_STATION.action, openEngine, over(PILOT_STONE, .5));
         else action(null);
         if ((gatherT -= dt) <= 0) { gatherT = .8; gatherGoal(); }
         // the tutorial is the world: the first word in sight wears a pulsing "Tap" until Zip takes one
-        if (!echo.carried.length && !echo.flying && !a) {   // (not on top of the one-button offer: one prompt at a time)
+        // (and the button steps aside from the word and its "Tap": both on screen, neither hiding the other)
+        g.avoidAct(engineNow && a ? () => [a.at, promptAt] : null);
+        if (engineNow && a && !echo.flying) { const w = a.at; g.prompt('absorb', () => promptAt.copy(w).setY(w.y + .6), 'Tap'); }
+        else if (!echo.carried.length && !echo.flying && !a) {   // (not on top of the one-button offer: one prompt at a time)
           const w = echo.nearest(z); const d = w ? Math.hypot(w.x - z.x, w.z - z.z) : 99;
           if (w && d < 13) { story.thinkOnce('words-seen'); promptAt.copy(w).setY(w.y + .6); g.prompt('absorb', () => promptAt, 'Tap'); } else g.prompt('absorb', null);
         } else g.prompt('absorb', null);

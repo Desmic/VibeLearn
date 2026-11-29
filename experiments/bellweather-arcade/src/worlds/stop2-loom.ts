@@ -87,7 +87,11 @@ export interface LoomContent {
   /** the player marks where the loom will cut the jammed message, letter by letter; the marks are judged as one of
    *  these rules actions: every cut right · no cuts (one piece a word) · a cut between every letter · any other cuts */
   marks: { right: string; words: string; letters: string; other: string };
+  /** the rule the demo shows, in one line under it (the demo itself does the telling: task U) */
   rule: string;
+  /** the console's few words (task U, run 47: "a lot of reading … where I came closest to zoning out"): the rest is told
+   *  by the loom itself (lit spools, the live count, the cuts, the pieces that fall off the rail) and Tavi, in passing */
+  says: { predict: string; right: string; rightLater: string; build: string; again: string; fits: string; split: string; spill: string; toJam: string; toBuild: string; retry: string };
   realEngines: string;
 }
 
@@ -115,7 +119,12 @@ export const LOOM_STATION: StationSpec & { content: LoomContent } = {
     demo: { id: 'demo', text: 'chanted', pieces: [['chant', 'ed']] },
     jammed: { id: 'jammed', text: 'Free Tavi from the enchanted loom', pieces: [['Free'], ['Ta', 'vi'], ['from'], ['the'], ['en', 'chant', 'ed'], ['loom']] },
     marks: { right: 'predict.pieces', words: 'predict.words', letters: 'predict.letters', other: 'predict.near' },
-    rule: 'A word on a spool is <b>one piece</b>. Any other word is wound from spool pieces, the <b>longest</b> that fits first.',
+    rule: 'Not on a spool? The <b>longest</b> spool piece goes first.',
+    says: {
+      predict: '<b>Tap</b> where the loom will cut.', right: 'Every cut right!', rightLater: 'Every cut right this time.',
+      build: 'Weave a call to free Tavi.', again: 'Count <b>pieces</b>, not letters.', fits: 'It fits!',
+      split: '{words} broke into parts.', spill: 'Too many!', toJam: 'To the jam', toBuild: 'Weave your own call', retry: 'Change the call',
+    },
     realEngines: 'A real engine\'s pieces are its vocabulary: tens of thousands of them, learned from huge amounts of text. Common words get a piece of their own; rare words and names are built from smaller pieces, longest first, so their splits can look odd. Spaces and capitals count too. Room is counted in those pieces.',
   },
 };
@@ -164,7 +173,7 @@ export function checkLoomContent(c: LoomContent) {
 export const STOP2_STORY: StoryScript & { needs: { handlers: string[]; anchors: string[] } } = {
   id: 'first-words.stop2', title: 'The First Words — Stop 2: Loom Isle',
   protagonist: 'Zip', thoughtVoices: { warden: 'Warden' },
-  needs: { handlers: ['board', 'openLoom', 'endStop'], anchors: ['skiffMoor', 'word-loom'] },
+  needs: { handlers: ['endStop'], anchors: ['skiffMoor', 'word-loom'] },
   beats: [
     { id: 'to-loom', goal: { text: 'Board the skiff to Loom Isle', at: 'skiffMoor' }, thoughts: [{ id: 'loom-next', delay: .8 }] },
     { id: 'loom', goal: { text: 'Find out why the loom is jammed', at: 'word-loom' }, place: 'Loom Isle', checkpoint: 'loom', thoughts: [{ id: 'loom-arrive', delay: 1 }] },
@@ -172,10 +181,10 @@ export const STOP2_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     { id: 'loom-done', goal: { text: 'Tavi is free. Mira\'s marks lead on.' }, checkpoint: 'loom-done' },
   ],
   dialogues: {
-    hop: { start: { text: 'The skiff follows Mira\'s marks across the sky lanes.', choices: [{ label: 'Onward', kind: 'primary', on: 'board' }] } },
+    // (task U: said in passing, not on cards: the first as Zip comes up to the loom, the second as it opens)
     tavi: {
-      start: { speaker: 'Tavi', text: 'Who\'s there? The Warden jammed my loom. I\'m stuck behind the cloth!', choices: [{ label: 'I\'ll help', kind: 'primary', next: 'how' }] },
-      how: { speaker: 'Tavi', text: 'The loom reads pieces, not words. Six slots on the rail, that\'s all.', choices: [{ label: 'Show me', kind: 'primary', on: 'openLoom' }] },
+      start: { speaker: 'Tavi', text: 'Who\'s there? The Warden jammed my loom. I\'m stuck behind the cloth!' },
+      how: { speaker: 'Tavi', text: 'The loom reads pieces, not words. Six slots on the rail, that\'s all.' },
     },
     thanks: {
       start: { speaker: 'Tavi', text: 'Free! Your friend\'s lantern fell past my loom. This was tied to it.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
@@ -184,6 +193,8 @@ export const STOP2_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
   },
   thoughts: {
     'loom-next': { text: 'Loom Isle. Mira said they went past it.' },
+    // (task U: boarding was a card with one button, "Onward"; now the skiff just goes, and Zip says where)
+    hop: { text: 'Mira\'s marks lead across the sky lanes. Onward!' },
     'loom-arrive': { text: ['A loom that counts pieces. Like me, but with more thread.', 'Hm. Somebody\'s humming inside it. Only one way to find out.'] },
     'loom-warden': { who: 'warden', text: 'Six slots, little courier. Spend them wisely.' },
     'loom-pieces': { text: 'Pieces, not letters. Short isn\'t the same as small.' },

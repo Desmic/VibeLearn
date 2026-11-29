@@ -2,6 +2,7 @@ import type { Guide } from './guide';
 import type { Station } from './kit/station';
 import { spread, type ChimeContent, type ChimeTable, type Warmth } from './worlds/stop3-chime';
 import { sfx } from './sfx';
+import { goOn, secsToRead } from './kit/go-on';
 
 // The chime tower's console (Stop 3). It draws the engine's guess fan (bar length and glow =
 // probability), the warmth dial and the cast; every cast spins a light across the fan that lands
@@ -71,8 +72,8 @@ export function buildChime(o: Opts) {
         busy = false; el.querySelector('.chime-ring .empty')!.textContent = word; el.querySelector('.chime-ring .empty')!.classList.add('made');
         if (r.events.includes('dial-found')) {
           say(`<b>“${word}”</b> this time. Same words in, a different word out: it picks <b>by brightness</b>, not always the brightest.`);
-          el.querySelector('.story-choices')!.innerHTML = '<button class="primary" data-act="next">Next</button>';
-          el.onclick = ev => { if (!(ev.target as HTMLElement).closest('button')) return; ev.stopPropagation(); sfx.tap(); dialFound(); };
+          // (task U: a step that is only read goes on by itself; its button goes sooner)
+          el.onclick = null; goOn(el.querySelector('.story-choices')!, 'Next', secsToRead(el, 1), () => { sfx.tap(); dialFound(); }, wait);
         } else { say(`The tower says <b>“${word}”</b>. Cast again, same words.`); el.querySelector('.story-choices')!.innerHTML = '<button class="primary" data-act="cast" data-action="cast">Cast again, same words</button>'; }
       });
     };
@@ -121,8 +122,7 @@ export function buildChime(o: Opts) {
       const finish = () => {
         busy = false;
         say(`${right ? (first ? 'Right!' : 'Right this time.') : 'Not quite.'} Cold, the fan sharpens until only <b>“${top}”</b> is lit: <b>five times out of five</b>.`);
-        el.querySelector('.story-choices')!.innerHTML = '<button class="primary" data-act="next">To the bell vault</button>';
-        el.onclick = ev => { if (!(ev.target as HTMLElement).closest('button')) return; ev.stopPropagation(); sfx.tap(); lock(); };
+        el.onclick = null; goOn(el.querySelector('.story-choices')!, 'To the bell vault', secsToRead(el, right ? 1 : 2.5), () => { sfx.tap(); lock(); }, wait);
         if (!right) sfx.boing(); else sfx.chime();
       };
     };
@@ -153,7 +153,8 @@ export function buildChime(o: Opts) {
       const word = warmth() === 'cold' ? t.guesses[0].word : warmth() === 'hot' ? pick(odd).word : pick(sens).word;
       spin(word, () => {
         busy = false; const gap = el.querySelector('.chime-ring .empty')!; gap.textContent = word; gap.classList.add('made');
-        const done = (html: string, next: () => void, label: string) => { say(html); el.querySelector('.story-choices')!.innerHTML = `<button class="primary" data-act="next">${label}</button>`; el.onclick = e3 => { if (!(e3.target as HTMLElement).closest('button')) return; e3.stopPropagation(); sfx.tap(); next(); }; };
+        // (task U: a verdict is read, not decided: it goes on by itself, its button sooner)
+        const done = (html: string, next: () => void, label: string) => { say(html); el.onclick = null; goOn(el.querySelector('.story-choices')!, label, secsToRead(el, 1.5), () => { sfx.tap(); next(); }, wait); };
         if (ev('vault-opens')) { o.onWorld?.('vault-opens'); sfx.chime(); g.toast('The vault opens!', 1300); done(`<b>“${word}”</b>, exactly. The lock turns and the vault swings open. <b>Cold</b>: no surprises.`, () => machine('bard', `Oriel needs a line the crowd <b>hasn't heard</b>: “${c.bard.verse} …”. Set the warmth, then cast.`), 'To the bard'); return; }
         if (ev('lock-grinds')) { o.onWorld?.('lock-grinds'); sfx.boing(); done(`<b>“${word}”</b>? The lock grinds. Warm, it might have said “${c.lock.needs}”, it might not. A lock can't take chances.`, () => machine('lock', 'Set the warmth for the lock, then cast.'), 'Try again'); return; }
         if (ev('lock-jams')) { o.onWorld?.('lock-jams'); sfx.zap(); done(`<b>“${word}”</b>?! The lock jams. Hot, even the dimmest guesses come out.`, () => machine('lock', 'Set the warmth for the lock, then cast.'), 'Try again'); return; }

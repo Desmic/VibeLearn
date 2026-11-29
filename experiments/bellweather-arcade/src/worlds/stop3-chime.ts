@@ -142,7 +142,7 @@ export function checkChimeContent(c: ChimeContent) {
 export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: string[] } } = {
   id: 'first-words.stop3', title: 'The First Words — Stop 3: Chime Isle',
   protagonist: 'Zip', thoughtVoices: { warden: 'Warden' },
-  needs: { handlers: ['board3', 'openChime', 'endStop3'], anchors: ['chimeMoor', 'chime-tower'] },
+  needs: { handlers: ['endStop3'], anchors: ['chimeMoor', 'chime-tower'] },
   beats: [
     { id: 'to-chime', goal: { text: 'Board the skiff to Chime Isle', at: 'chimeMoor' }, thoughts: [{ id: 'chime-next', delay: .8 }] },
     { id: 'chime', goal: { text: 'Find out why the bells are silent', at: 'chime-tower' }, place: 'Chime Isle', checkpoint: 'chime', thoughts: [{ id: 'chime-arrive', delay: 1 }] },
@@ -150,10 +150,10 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     { id: 'chime-done', goal: null, checkpoint: 'chime-done' },   // (the demo's end follows: Mira's last lantern calls, story.ts `callEnding`)
   ],
   dialogues: {
-    hop3: { start: { text: 'Mira\'s marks lead on, toward the sound of bells that aren\'t ringing.', choices: [{ label: 'Onward', kind: 'primary', on: 'board3' }] } },
+    // (task U: said in passing, not on cards: the first as Zip comes up to the tower, the second as it opens)
     bard: {
-      start: { speaker: 'Oriel', text: 'A courier! The Warden locked our bells and stole my songbook.', choices: [{ label: 'I\'ll help', kind: 'primary', next: 'how' }] },
-      how: { speaker: 'Oriel', text: 'The tower answers anyone who asks. It\'s never said the same thing twice.', choices: [{ label: 'Let me ask', kind: 'primary', on: 'openChime' }] },
+      start: { speaker: 'Oriel', text: 'A courier! The Warden locked our bells and stole my songbook.' },
+      how: { speaker: 'Oriel', text: 'The tower answers anyone who asks. It\'s never said the same thing twice.' },
     },
     thanks: {
       start: { speaker: 'Oriel', text: 'A new verse! Her lantern sang as it fell. This fell with it.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
@@ -161,6 +161,8 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     },
   },
   thoughts: {
+    // (task U: boarding was a card with one button, "Onward"; now the skiff just goes, and Zip says where)
+    hop3: { text: 'Mira\'s marks lead on. Toward bells that aren\'t ringing.' },
     'chime-next': { text: 'Bells, but no ringing. The Warden\'s been here.' },
     'chime-arrive': { text: ['A whole isle of bells, and not one ringing.', 'Very ominous. Very festival.'] },
     'chime-twice': { text: ['Same words in, different word out?', 'It picks by brightness, not always the brightest.'] },
