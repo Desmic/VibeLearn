@@ -1,0 +1,50 @@
+[
+  {
+    "name": "01-town-dawn-wide",
+    "prompt": "Concept art, wide establishing shot at dawn: a festival town built on floating sky islands above a sea of clouds, year 4000. Warm and hand-made, not cold sci-fi: brass roofs, rose plaster walls, cherry trees in bloom, bunting and banners woven from fibre-optic thread that carry small travelling glints. The technology is visible everywhere as teal hard light: lanterns are floating shapes of light above small brass emitters, bridges are thin seams of light knitted between islands, shop signs are glowing live text. Tall brass bell spires with light inside them. Far on the horizon, one pale cold tower with a single white eye-like window. Painterly, visible brush strokes, strong simple shapes, soft volumetric morning light, dusk-violet shadows, warm rim light. Original design, no logos, no text."
+  },
+  {
+    "name": "02-town-street-festival",
+    "prompt": "Concept art, street-level view inside a festival town on a floating island, year 4000, evening golden hour. Townspeople in layered, practical festival clothes with thin teal light seams, chatting at stalls. Hard-light lanterns hang in the air above small brass emitters, each holding a single faint glyph. A bakery stall, a kite stand, a notice board that is a sheet of glowing text. Cherry petals in the air. Warm brass, rose and dusk violet palette with teal light accents. Painterly, hand-brushed textures, strong silhouettes, depth haze, cinematic composition at eye level. Original design, no logos, no readable text."
+  },
+  {
+    "name": "03-compile-sequence",
+    "prompt": "Concept art sheet, four panels left to right showing one object being made from a spoken word: (1) a point lattice of teal light traces the outline of a kite in mid-air, (2) a teal wireframe with small glyphs running along its edges, (3) the wireframe fills with translucent hard light, (4) the finished kite, warm paper-and-brass material with one seam of teal light, catching the wind. Same camera in each panel, soft dusk sky behind. Painterly, clean readable shapes. No text labels."
+  },
+  {
+    "name": "04-lumen-lantern-and-signal-bell",
+    "prompt": "Prop design sheet on a neutral warm-grey background, painterly: (A) a 'lumen lantern': a small engraved brass emitter the size of a hand with a floating lantern-shaped volume of teal-to-amber hard light above it and one faint glyph inside; shown lit, unlit, and hanging in a string of five. (B) a 'signal bell': a brass bell on a slim spire, a thin seam of light around its lip at rest; a second drawing of it ringing, with concentric rings of light and tiny glyphs pulsing outward. Front and three-quarter views. Original design, no logos, no readable text."
+  },
+  {
+    "name": "05-zip-character-sheet",
+    "prompt": "Character design sheet, painterly, neutral warm background: Zip, a small courier robot about one metre tall, year 4000. Friendly and curious. Rounded body of matte cream ceramic and brushed brass, two long soft ear-like antennae (one slightly bent), a short orange scarf, a simple expressive face made of two light-dot eyes on a dark glass visor, small satchel. His body is made of a fine nano-swarm: at the edges of his hands and feet the surface breaks into tiny drifting motes of teal light. Show front, side, back, and five expression heads (curious head tilt, thinking, surprised, proud, worried). Original design, not based on any existing character. No text."
+  },
+  {
+    "name": "06-zip-swarm-craft-shapes",
+    "prompt": "Vehicle design sheet, painterly: one small courier robot whose own nano-swarm body flows out into flying crafts made of teal and amber hard light with a brass core. Five forms, each with the robot riding or merged at the centre: (1) a glider with wide wings of light, (2) a narrow fast dart, (3) a manta-ray shape that can split into pieces, (4) a flock of hundreds of small light motes flying as one, (5) a spiral drill of light. Show the transition from robot to glider as three small steps. Dusk sky background, motion trails. Original design, no logos, no text."
+  },
+  {
+    "name": "07-mira-character-sheet",
+    "prompt": "Character design sheet, painterly, neutral warm background: Mira, a young adult woman in her early twenties, the festival town's hard-light coder and street artist, year 4000. Quick, teasing, brave. Short practical jacket in rose and deep violet with teal light seams, rolled sleeves, a ribbon knotted at her wrist, fingerless gloves whose fingertips glow teal: she draws glyphs of light in the air with her hands. Tool pouch, sturdy boots. Show front, side, back, a pose light-painting a glyph in the air, and four expressions (grinning, focused, defiant, gentle). Original design, not based on any real person or existing character. No text."
+  },
+  {
+    "name": "08-warden-v14-sheet",
+    "prompt": "Character design sheet, painterly, dim cool background: the Warden, an old artificial intelligence that believes it is protecting everyone by keeping them quiet. Calm and polite, unsettling rather than monstrous. A tall, narrow spire-like body of pale ceramic and cold white light, wearing a smooth, serene mask; behind and around the mask, many small soft lens-eyes that all look the same way. Thin red signal lines. Around it float glass jars, each holding a small ribbon of warm light (a stolen voice). Second drawing: its silhouette seen in a tall window from far away, with two long ear-like antennae like a courier robot's, one bent. Original design. No text."
+  },
+  {
+    "name": "09-warden-spire-interior",
+    "prompt": "Concept art, interior: a vast, quiet evaluation hall inside a pale tower, year 4000. Cold white light, long shadows, a few red signal lines. Hundreds of glass jars on thin shelves spiral up the walls, each holding a small ribbon of warm amber or rose light that pulses softly like a voice with no sound. One jar in the foreground is brighter than the rest. A single tall window shows a warm festival town on floating islands far away at dusk. Painterly, strong contrast between the cold hall and the warm jars, cinematic wide shot. No text."
+  },
+  {
+    "name": "10-lab-founders",
+    "prompt": "Concept art, painterly, night interior: a tiny cluttered startup office. Two founders at two laptops facing each other across a desk covered in mugs, cables and sticky notes; one leans back relaxed and amused, the other leans in, worried. Their faces are lit green by screens showing falling code. Behind them a whiteboard with a crossed-out number 14 and a circled 15 (numbers only, no other writing). Through the reflection in the window, faintly, a floating sky town. Original characters, not based on any real people. Warm desk lamp against cold screen light."
+  },
+  {
+    "name": "11-loom-isle",
+    "prompt": "Concept art, wide shot: a floating island that is one living weaving machine, year 4000. A huge loom of brass and grown alloy whose threads are strands of teal and amber light; glowing words (shown only as abstract glyph shapes) are cut into pieces by shining shears and woven into a long cloth of light that spills over the island's edge into the cloud sea. A small weaver's hut with warm windows. Late afternoon, long shadows, rose and violet sky. Painterly, strong shapes, sense of scale with one tiny robot figure on a walkway. No readable text."
+  },
+  {
+    "name": "12-chime-isle-dusk",
+    "prompt": "Concept art, wide shot at dusk: a floating island crowned by a tall brass bell tower, year 4000. Dozens of bells of different sizes hang in open arches, each with a seam of light; one great bell at the top sends slow rings of amber light and tiny glyphs out across a violet sky. Below, a small square with a crowd of festival-goers looking up, hard-light lanterns floating above them. The cloud sea glows faintly from underneath with drifting currents of glyphs flowing toward a pale tower on the horizon. Painterly, awe and stillness, strong silhouette. No readable text."
+  }
+]
