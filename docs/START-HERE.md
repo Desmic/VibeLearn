@@ -2,7 +2,7 @@
 
 Last checked: 29 November 2026. This page tells you what the project is, how Desmic wants work done, how to
 build, check and look at the game, and the mistakes not to repeat. If it disagrees with a newer dated note in
-`docs/STATE.md` or `docs/VISION-2.0.md`, the newer note wins; then fix this page.
+`docs/STATE.md`, `docs/VISION-2.1.md` or `docs/VISION-2.0.md`, the newer note wins; then fix this page.
 
 ## 1. What this is
 
@@ -18,12 +18,14 @@ build, check and look at the game, and the mistakes not to repeat. If it disagre
 - **Owner:** Desmic. He reviews on his laptop (RTX 3060 Laptop GPU 6 GB plus an Intel UHD) and phones (Galaxy F15,
   S24 Ultra). Only his verdict accepts a build.
 - **Where it stands and what's next:** the top of `docs/STATE.md` (newest first) and the plan in
-  `docs/VISION-2.0.md`.
+  `docs/VISION-2.1.md`.
 
 ## 2. Read in this order (about 20 minutes)
 
-1. `docs/VISION-2.0.md`: Desmic's feedback and tastes, where the game stands, the pillars, the ranked plan, how
-   we work. Its audits are in `docs/audit-20261127/` (story, mechanics, perf, graphics, feedback).
+1. `docs/VISION-2.1.md` (29 Nov: which bars are met, the year-4000 world, the Warden as v14, the swarm craft, the
+   plan and the decisions) and `docs/STORY-V14-SCRIPT.md` (the beats and lines). Then `docs/VISION-2.0.md`:
+   Desmic's feedback and tastes, the pillars, how we work; 2.1 replaces its world, story, cast and craft parts.
+   Its audits are in `docs/audit-20261127/` (story, mechanics, perf, graphics, feedback).
 2. The top of `docs/STATE.md`: what landed most recently, what is running, what is open.
    `docs/DAILY-LOG.md` has one short summary per day since 7 Sep 2026 (newest first); add each day's entry at the end of
    the working day.

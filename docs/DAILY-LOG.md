@@ -12,7 +12,15 @@ This log covers the VibeLearn project from 7 September 2026 to 29 November 2026 
 - Loud progress: a Misfires journal of 25 cards with the real-LLM fact on the back, goal stars with reasons, C to SSS ranks with combo callouts, and ten rare words.
 - People no longer block the lens: the Baker and the Kid now fade (they had been missed), people beside the lens fade, and the Kid stands off the walks.
 - The full flow test reached 361 passed, 0 failed; the new stops passed 115/0 on the RTX at High.
-- Commits: 4 (bdc49af…965c156)
+- A third critic played this build: 6.5/10 (runs 1 and 2 gave 6). "The core teaching mechanics are 9-level ideas; the game holding them is a 5."
+- Desmic asked which of his bars are met and what needs an overhaul. Vision 2.1 answers: the learning and the reuse are met; Arcane-level awe, top-game feel and living characters are not. The engine, the lessons, the art direction and the tools stay; the world's dressing, the surface story, Mira, the craft, the cast and the camera are rebuilt for year 4000.
+- Decided: the Warden is v14, the previous training run; the craft is Zip's own swarm; the town stays a warm festival with its technology visible; no Stop 4 until the first 20 minutes score 8+ and pass Desmic's hands.
+- The asset rule changed: any licence that allows a shipped commercial game (Mixamo, CC-BY, bought packs, AI tools). CC0-only was an agent's default from 2 Oct, not Desmic's.
+- The v14 story script was written for the demo: the shield holds and Mira chooses to go, four clues, four lab cut-ins, and the ending "I was courier fourteen".
+- On awards: not the overall Game of the Year; the targets are Games for Impact, Best Debut Indie, Games for Change and the IGF.
+- Four workers started and are not merged yet: the camera (K5), one voice at a time (V), the story pass (S) and the first slice of the year-4000 look (W).
+- Blocked: concept images. Every Gemini image model returns 429 on the free key.
+- Commits: 7 (bdc49af… the Vision 2.1 docs commit)
 
 ## Saturday 28 November 2026
 

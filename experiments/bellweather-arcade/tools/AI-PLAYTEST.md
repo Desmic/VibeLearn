@@ -2052,3 +2052,25 @@ Pacing: the opening is gentle and pleasant, the kidnapping lands, and the ring i
 7. First: make the choices real. Hide the decoys' authorship, let wrong answers cost something and teach something, and build puzzles where you have to reason from the odds, like loading words so the likely continuation becomes the one you need. Second: fix the camera. A fixed-follow or player-controlled camera, no auto-swing, collision handling around pillars and the skiff, and a targeting system that respects where I am facing. Third: turn the flight between islands into the place where the ideas get played rather than told, a longer run where you steer through probability rings to build the sentence you need while dodging drones. Then cut the on-screen text by half.
 
 8. As a critic: 6 out of 10. An 8 or 9 idea and art direction, held back by thin interaction and a camera that fights you. As a player: I put it down after two islands, and not because I was annoyed. I had seen the pattern: every stop is a small lesson with one right answer and three stars. I'd come back to see the next concept, out of curiosity about how they dramatise it, not because the play pulled me in.
+
+## Critic run 3: the 29 Nov build (29 Nov 2026; critic persona; keyboard, 1280x720, High; cloud main 88f2f1a with tasks U, R, J2, K4; not published)
+
+- **Method:** as runs 1 and 2: the play server, the blind protocol, then one batch of jury questions. The full answer
+  was not saved to the run folder (only the play log and the screenshots were); this entry is from the supervisor's notes.
+  To fix: the play server should write interview answers to the run folder.
+- **Run:** 124 actions (the cap); stopped in the flight from Blossom Isle to Loom Isle, so the new ring stops (Loom,
+  Chime) were not reached.
+- **Verdict:** 6.5/10 (runs 1 and 2: 6/10). "The core teaching mechanics are 9-level ideas; the game holding them is a 5."
+- **Still wrong, in its order:** the camera and getting around; the shield input thrown away at the attack; too much
+  text at once (the star-challenge bubble "hangs over the world permanently"); the engine guess is under-explained; the
+  relay felt like a "gotcha" (it picked "Mira, it's", the relay fell back to channel 3, and the second try with
+  "Channel 7." worked; Rank B); the flights are slight; the meta jokes.
+- **Seen in the play log:** the goal stars sit on screen as a standing label ("☆ Listen in on the Warden's channel
+  ☆ Find 2 misfires at the relay") through the whole relay scene; Zip's thought "Round and round. Very scenic." during
+  the flight is one of the filler lines the story pass cuts.
+- **What it led to:** task K5 (camera), task V (one voice at a time; goals leave the world; the guess as a clear action;
+  an honest relay set-up), task S (the attack rewritten so the shield holds), and the rule in Vision 2.1: no Stop 4 until
+  the first 20 minutes score 8+.
+- **Trend:** critics 6, 6, 6.5. Blind players 7, 7, 7, 7, 7 (runs 43-47).
+- **Not verified:** nothing past Blossom Isle on this build with a critic; feel, sound and frame rate (a tester sees
+  stills with the clock held).

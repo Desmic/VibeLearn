@@ -1,3 +1,33 @@
+### 29 November 2026: the stops get real choices; Vision 2.1; the v14 story (1766b1b, 965c156, 847f7bd)
+
+- Landed and committed (nothing pushed): task U (the Loom reads 261 -> 93 words, confirm taps 28 -> 2, lines advance
+  by themselves), task R (the Loom and the Chime run on Zip's ring; each stop has a Warden knot; guessing opens the ring
+  puzzles 0-1.7% of the time, was 17-27%; decoys unsigned), task J2 (Misfires journal of 25 cards, goal stars with
+  reasons, C to SSS ranks, ten rare words), task K4 (people fade off the lens; share of Zip hidden by a person
+  0.60 -> 0.16), camera K3 (gate lens min 0.30 -> 2.6 m).
+- Checks on main (cloud 88f2f1a, PC out b-f1fbbe071252): tsc clean, check at baseline (4), kittest 0, laddercheck 0,
+  flowcheck 361/0; the new stops 115/0 on the RTX at High.
+- Critics (blind, Game of the Year jury persona): runs 1-2 gave 6/10, run 3 on this build 6.5/10: "The core teaching
+  mechanics are 9-level ideas; the game holding them is a 5." Still open after run 3: camera and navigation, the shield
+  input thrown away, too much text at once, the engine guess under-explained, the relay "gotcha", slight flights.
+- Vision 2.1 (`docs/VISION-2.1.md`): which of Desmic's bars are met, the year-4000 world (warm festival, visible
+  technology), the Warden as v14, Zip's swarm craft, the character pipeline, polish vs overhaul, the award targets
+  and eight lessons. The story's beats and lines: `docs/STORY-V14-SCRIPT.md`.
+- Asset rule (Desmic, 29 Nov): any licence that allows a shipped commercial game (Mixamo, CC-BY, bought packs, AI
+  tools). The CC0-only line was an agent's default from 2 Oct. Raw Mixamo files stay in the ignored
+  `/assets/third-party/`.
+- Decided (delegated by Desmic): no Stop 4 until the first 20 minutes score 8+ with the critic and pass Desmic's hands.
+- Running in the cloud, not merged: K5 (camera: no auto-swing, shots never clip, "Turn toward the goal" turns the
+  camera, aim follows facing), V (one voice at a time: a speech queue, goals out of the world, the engine guess as a
+  clear action, an honest relay set-up), S (the v14 story pass: the shield holds and Mira chooses to go, four clues,
+  four lab cut-ins, the ending "I was courier fourteen"), W (year 4000, slice 1: made things compile, lumen lanterns,
+  signal bells, live signs; `era=0` gives the old look).
+- Blocked: the concept pass. `tools/concept.py` (reads the key from `.env`, never prints it) works, but every Gemini
+  image model returns 429 (quota) on the free key. Needs billing on the key or another image tool.
+- Open: the Chime lock's light blooms hot on the RTX and the stars banner is hard to read over it; the ending close-up
+  runs 47 fps; phones not measured since October; strollers have no collision; 26 lines plus the story pass's new
+  lines wait for the TTS quota; the hosted artifact is not republished (only on request).
+
 ### 27-28 November 2026, night: camera, opening payoffs, the fan flights, Medium (f27dbc8, 8fd7d1f, 2f6dbff)
 
 - Camera (K2): Zip framed a third across; slides off posts and people; small props roll him round.
