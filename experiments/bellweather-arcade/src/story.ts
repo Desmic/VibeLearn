@@ -79,6 +79,8 @@ import { FIRST_WORDS_LOUD } from './worlds/first-words-loud';
 
 interface Opts {
   guide: Guide; host: HTMLElement; zip: () => T.Vector3;
+  /** Zip's facing (yaw: he faces along -sin, -cos); given, word and thing prompts follow where he faces (task K5) */
+  zipYaw?: () => number;
   teleport: (x: number, z: number, yaw: number) => void; dim: (k: number) => void; aspect: () => number;
   addBox: (a: number, b: number, c: number, d: number) => object; removeBox: (b: object) => void;
   solid: (x: number, z: number, r: number) => void; addWalk: (x: number, z: number, r: number) => void;
@@ -192,7 +194,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
 
   // attack props: the Warden's ship, its beam, and Zip's spark
-  const ship = new T.Group(); ship.visible = false; scene.add(ship);
+  const ship = new T.Group(); ship.visible = false; scene.add(ship); let shotSkiff: T.Object3D | null | undefined;
   const hullMat = new T.MeshLambertMaterial({ color: '#2a1f40', emissive: '#4a2f7a', emissiveIntensity: .4 });
   const hull = new T.Mesh(new T.CapsuleGeometry(.9, 2.6, 6, 16), hullMat); hull.rotation.z = Math.PI / 2; hull.scale.set(1, 1, .7); ship.add(hull);
   let eye: T.Object3D = new T.Mesh(new T.SphereGeometry(.28, 16, 10), new T.MeshBasicMaterial({ color: '#c89bff' })); eye.position.set(0, -.55, .45); ship.add(eye);
@@ -312,7 +314,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const restV = new T.Vector3(), REST_NDC = new T.Vector3(.42, -.24, .5);
   const restAt = () => { const c = o.camera.position; return restV.copy(REST_NDC).unproject(o.camera).sub(c).normalize().multiplyScalar(5.2).add(c); };
   const echo = buildEcho(scene, {
-    guide: g, camera: o.camera, zip: o.zip, sources: ECHO_SOURCES, follow: { skiff: () => skiff.at() },
+    guide: g, camera: o.camera, zip: o.zip, facing: o.zipYaw, sources: ECHO_SOURCES, follow: { skiff: () => skiff.at() },
     restAt: () => engine?.active ? restAt() : null,
     absorb: w => { const ok = echoSt.act('absorb.' + w).ok; if (ok) { wordTaken(); gatherGoal(); } return ok; },   // the count moves at the tap (run 34: "rise" taken, still "1 of 3")
     onAbsorbed: w => {
@@ -347,7 +349,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const tmpGoal = new T.Vector3();
   const morning = buildEcho(scene, {
-    guide: g, camera: o.camera, zip: o.zip, sources: MORNING_WORDS, prefer: () => morningDone ? [] : sayLeft().filter(w => !morning.carried.includes(w)),
+    guide: g, camera: o.camera, zip: o.zip, facing: o.zipYaw, sources: MORNING_WORDS, prefer: () => morningDone ? [] : sayLeft().filter(w => !morning.carried.includes(w)),
     // a word the player needs and missed comes round again at a little over half the speed (run 42: "Wait where did the
     // words go? I need 'the'" … "Lost the word again", eleven looks after one word)
     windPace: w => morningMissed.has(w) ? .55 : 1,
@@ -1543,6 +1545,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** the journal page for the menu (task J2): the misfires found */
     get journal() { return loud.journal; },
     get inCutscene() { return cut >= 0 || opening >= 0; },
+    /** the set pieces a directed shot's lens must keep clear of (main.ts clearShotLens, task K5): the skiff court's puzzle
+     *  (the skiff, its pilot stone: not camera solids) and the Warden's ship */
+    shotSolids(): T.Object3D[] { shotSkiff ??= scene.getObjectByName('speech-puzzle') ?? null; return [shotSkiff, ship].filter((x): x is T.Object3D => !!x && x.visible); },
     /** the title sits over the live morning: hold its shot until the game starts (main.ts, while the title is up) */
     titleView(on = true) { titleView = on; },
     /** how strongly the rivers of letters run to the Warden's engine, at least (faint in the morning; all of them in the attack) */
@@ -1817,7 +1822,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
           taviP.update(dt, walking ? 1.6 : 0, false);
         } else taviHead.position.y = 1.2 + Math.sin(t * 2) * .02;
       }
-      if (beat === 'isle') { o.camera.getWorldDirection(aimV); const a = isle.tick(dt, z, aimV); if (!g.cardOpen && a) action(a.label, a.use, undefined, a.action); else action(null); return; }
+      if (beat === 'isle') { o.camera.getWorldDirection(aimV); const fy = o.zipYaw?.(), a = isle.tick(dt, z, aimV, fy === undefined ? null : { dir: { x: -Math.sin(fy), z: -Math.cos(fy) }, eye: o.camera.position }); if (!g.cardOpen && a) action(a.label, a.use, undefined, a.action); else action(null); return; }
       if (beat === 'to-loom') { isle.tick(dt, z, null); if (!g.cardOpen && Math.hypot(z.x - MOOR.x, z.z - MOOR.z) < 2.2) action(stop2.label('board'), board, over(MOOR, 1.2)); else action(null); return; }
       if (beat === 'to-chime') {
         // (rung 4: the Warden's word is pinned on his ring; the skiff goes once the engine's words have pushed it out)

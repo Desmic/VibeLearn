@@ -61,3 +61,32 @@ export function stickyTarget<T>(o: { hold?: number; margin?: number; cone?: numb
     },
   };
 }
+
+/** Aim follows where the player faces (task K5; a blind critic, 29 Nov: "on the rise/sink pair the reticle stuck to
+ *  'sink' no matter where I stood, so I had to take the decoy"): of the things in reach, the one in front of both the
+ *  player and the camera, nearest the screen's middle, wins; turning the player toward another picks it at once (no
+ *  hold). The score of a thing is its angle off the player's facing plus half its angle off the view's middle as seen
+ *  from the lens (`eye`; the player's spot when not given); things off both by more than their cones are not "in front"
+ *  (then the nearest wins). `prev`, the pick so far, keeps it only against a rival within `margin` radians of its score
+ *  (no flicker between two equal ones), never against one clearly better faced. Lined-up things (within `tie`) defer to
+ *  the higher priority, as pickTarget. */
+export function pickFacing<T>(cands: Iterable<Candidate<T>>, from: { x: number; z: number }, o: { face?: { x: number; z: number } | null; look?: { x: number; z: number } | null; eye?: { x: number; z: number } | null;
+  faceCone?: number; cone?: number; tie?: number; margin?: number; prev?: T | null } = {}): { item: T; d: number; aimed: boolean } | null {
+  const unit = (v?: { x: number; z: number } | null) => { const l = v ? Math.hypot(v.x, v.z) : 0; return l > 1e-6 ? { x: v!.x / l, z: v!.z / l } : null; };
+  const F = unit(o.face), L = unit(o.look), E = o.eye ?? from, faceCone = o.faceCone ?? 1.6, cone = o.cone ?? 1.4, tie = o.tie ?? .1, margin = o.margin ?? .08;
+  const angle = (u: { x: number; z: number } | null, dx: number, dz: number) => { const d = Math.hypot(dx, dz); return u && d > .01 ? Math.acos(Math.max(-1, Math.min(1, (dx * u.x + dz * u.z) / d))) : 0; };
+  const inReach: { c: Candidate<T>; d: number; score: number; front: boolean }[] = [];
+  for (const c of cands) {
+    const dx = c.x - from.x, dz = c.z - from.z, d = Math.hypot(dx, dz); if (d >= c.r) continue;
+    const af = angle(F, dx, dz), al = angle(L, c.x - E.x, c.z - E.z);
+    inReach.push({ c, d, score: (F ? af : 0) + (L ? al * (F ? .5 : 1) : 0), front: d <= .01 || ((!F || af < faceCone) && (!L || al < cone) && !!(F || L)) });
+  }
+  if (!inReach.length) return null;
+  const front = inReach.filter(x => x.front);
+  if (!front.length) { const n = inReach.reduce((p, x) => x.d < p.d ? x : p); return { item: n.c.item, d: n.d, aimed: false }; }
+  const top = Math.min(...front.map(x => x.score));
+  let best = front.filter(x => x.score <= top + tie).sort((a, b) => (b.c.priority ?? 0) - (a.c.priority ?? 0) || a.score - b.score)[0];
+  const kept = o.prev != null ? front.find(x => x.c.item === o.prev) : undefined;
+  if (kept && kept !== best && (kept.c.priority ?? 0) >= (best.c.priority ?? 0) && kept.score <= best.score + margin) best = kept;
+  return { item: best.c.item, d: best.d, aimed: true };
+}

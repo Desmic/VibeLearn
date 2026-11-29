@@ -14,6 +14,17 @@
 //     after moving; stops are counted per 100 m walked.
 // Segments: town (through town to the skiff court), court (round the skiff court), isle (Blossom Isle's path), planters
 // (walks that graze the town's planters, hedges and rails). Frames in a directed shot or a frozen story are left out.
+// (K5) every sample also carries the view's yaw on the ground, the walk's bearing (what a push's "forward" means in the
+// world: __vlDebug.camState.bearing) and the camera's own turns by cause (snapshot.camTurn). Per segment: how fast the
+// view turns while the player only pushes (swing, deg/s: mean, p95, max, and degrees per minute of pushing), flips (the
+// view turned more than 30 deg within one second of a push: "left" changed meaning), mismatch (seconds the push's forward
+// is more than 25 deg off the screen's), and the camera's own turns by cause. New segments: attack (the kidnapping film,
+// every 0.1 s: the lens as drawn, __vlLens: share of a 7 x 5 grid of screen rays meeting a surface within 0.45 m (near)
+// or 1 m (slab), the lens inside a closed thing), arch (through the garden arch in the spark beat: the reveal), goalturn
+// (the "Turn toward the goal" arrow from views facing away: goal on screen, Zip's back to the lens, then forward 3 s:
+// metres gained on the way to the goal), taps (Blossom Isle: a tap on each notice board and one on the sea past the rim:
+// how far the view turns, where Zip ends), aim (the rise/sink pair round Zip: a short push toward one, which the
+// one button then offers).
 // --shots N: N stills per segment, plus the first bad frames (contact sheet <out>/sheet-<segment>.png, python3 + PIL).
 //   bash tools/build.sh && node tools/framing.mjs --input touch --viewport 844x390 [--only town,court] [--out /tmp/framing]
 import { harness, arg } from './harness.mjs';
@@ -66,6 +77,24 @@ const install = () => page.evaluate(() => {
   // walled: a tall surface behind him, where the lens would stand: horizontal rays back along the view's yaw from 1.0, 2.0, 2.6
   // and 3.2 m above his feet, each at 0.4 m left, centre and right; a height counts when two of its three rays hit within
   // 2 m; walled when three of the four heights count (a building wall: yes; a planter, a sign, an arch, a post: no)
+  // (K5) the lens as drawn: rays through a 7 x 5 grid of the frame (near 0.45 m, slab 1 m; the first surface drawn, people
+  // faded under half not counted) and six rays out from the lens (inside: four or more meet a surface from behind)
+  const lr = new T.Raycaster(), ln = new T.Vector2(), lo = new T.Vector3(), lnn = new T.Vector3(); lr.camera = cam;
+  window.__vlLens = () => { cam.updateMatrixWorld(); const pp = gatherPeople(); let n = 0, near = 0, slab = 0, minD = 9, what = null;
+    const ok = hh => { const m = hh.object; if (!m.isMesh || m.isSprite || isZip(m)) return false; for (let q = m; q; q = q.parent) if (!q.visible) return false;
+      const mat = m.material; if (!Array.isArray(mat)) { if (!mat || mat.visible === false || mat.isShaderMaterial || mat.isSpriteMaterial || mat.blending === T.AdditiveBlending) return false;
+        if ((mat.opacity ?? 1) < .5 && (mat.transparent || mat.alphaHash || /vl-fade-dither/.test(keyOf(mat)))) return false;
+        const nf = /\|near([\d.]+)-/.exec(keyOf(mat)); if (nf && hh.distance < +nf[1]) return false; }
+      const p = personOf(m, pp); return !p || drawnShare(p) >= .5; };
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) { ln.set(-.9 + 1.8 * i / 6, -.85 + 1.7 * j / 4); lr.setFromCamera(ln, cam); lr.near = 0; lr.far = 1.05; const hh = lr.intersectObjects(scene.children, true).find(ok); n++;
+      if (hh) { if (hh.distance < .45) near++; slab++; if (hh.distance < minD) { minD = hh.distance; what = name(hh.object); } } }
+    let back = 0; for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { lo.set(...d); lr.set(cam.position, lo); lr.near = 0; lr.far = 6; const hh = lr.intersectObjects(scene.children, true).find(ok);
+      if (hh?.face) { lnn.copy(hh.face.normal).transformDirection(hh.object.matrixWorld); if (lnn.dot(lo) > .05) back++; } }
+    return { near: +(near / n).toFixed(2), slab: +(slab / n).toFixed(2), inside: back >= 4, minD: +minD.toFixed(2), what };
+  };
+  // (K5) the view's yaw on the ground (the game's convention: it looks along -sin, -cos) and the camera's own turns so far
+  const vf = new T.Vector3();
+  window.__vlTurn = sn => { cam.getWorldDirection(vf); const tc = {}; for (const [k, v] of Object.entries(sn.camTurn ?? {})) tc[k] = +v.toFixed(4); return { view: +Math.atan2(-vf.x, -vf.z).toFixed(4), tc }; };
   const walled = (feet, yaw) => { od.set(Math.sin(yaw), 0, Math.cos(yaw)); const sx = od.z, sz = -od.x; let heights = 0;
     for (const y of [1, 2, 2.6, 3.2]) { let n = 0; for (const o of [-.4, 0, .4]) { oo.set(feet.x + sx * o, feet.y + y, feet.z + sz * o); rr.set(oo, od); rr.near = 0; rr.far = 2; if (rr.intersectObjects(scene.children, true).find(raw)) n++; } if (n >= 2) heights++; }
     return heights >= 3; };
@@ -131,9 +160,9 @@ const stickTo = async (sx, sy) => {   // hold the stick at (sx, sy) of its reach
 const release = async () => { if (KB) { await keysTo(new Set()); return; } if (held) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); held = false; } };
 
 // walk the points with the stick; every step measured
-const walk = async (seg, pts, { leg = 30 } = {}) => {
+const walk = async (seg, pts, { leg = 30, step = STEP, clip = false } = {}) => {
   const R = rows[seg] ??= { samples: [], shots: [], gaveUp: 0 };
-  let i = 0, stuckFor = 0, legT = 0, shotsTaken = R.shots.length, badShots = 0;
+  let i = 0, stuckFor = 0, legT = 0, shotsTaken = R.shots.length, badShots = 0, first = true;
   while (i < pts.length) {
     // aim: the way to the point, turned into the thumb's terms (forward is away from the lens)
     const aim = await page.evaluate(([tx, tz]) => { const s = window.__arcade.snapshot(), p = s.position, c = s.camera, b = Math.atan2(c[0] - p[0], c[2] - p[2]);
@@ -141,21 +170,40 @@ const walk = async (seg, pts, { leg = 30 } = {}) => {
       return { d: l, dx: ux * Math.cos(b) - uz * Math.sin(b), dz: ux * Math.sin(b) + uz * Math.cos(b) }; }, pts[i]);
     if (aim.d < .7) { i++; stuckFor = 0; legT = 0; continue; }
     await stickTo(aim.dx, aim.dz);
-    const r = await page.evaluate(([s, ray]) => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); window.__vlDebug.fadeStep?.(s); const sn = window.__arcade.snapshot(), b = sn.position;
-      return { live: document.documentElement.dataset.input !== 'touch' || !!document.querySelector('.stick-base.live'), moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: { ...window.__vlFraming(), zipFade: sn.zipFade }, ray: ray ? window.__vlDebug.camRay?.() : undefined }; }, [STEP, RAY]);
+    const r = await page.evaluate(([s, ray, clip]) => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); window.__vlDebug.fadeStep?.(s); const sn = window.__arcade.snapshot(), b = sn.position;
+      return { live: document.documentElement.dataset.input !== 'touch' || !!document.querySelector('.stick-base.live'), moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: { ...window.__vlFraming(), zipFade: sn.zipFade }, ray: ray ? window.__vlDebug.camRay?.() : undefined, ...window.__vlTurn(sn), lensClip: clip ? window.__vlLens() : undefined }; }, [step, RAY, clip]);
     // (the thumb's touch can land on a prompt that opened over the stick: the push never reached the stick. Not a bump:
     //  touch again; such samples count as "lost", not stuck)
     if (!r.live) { await release(); R.lost = (R.lost ?? 0) + 1; legT += STEP; if (legT > leg) { R.gaveUp++; i++; legT = 0; } continue; }
-    const stuck = r.moved < .3 * SPEED * STEP;
-    R.samples.push({ ...r.f, moved: +r.moved.toFixed(3), stuck, shot: r.shot, at: r.at, dist: r.cam.dist, ...(r.ray ? { ray: r.ray } : {}) });
-    legT += STEP; stuckFor = stuck ? stuckFor + STEP : 0;
-    const n = R.samples.length, close = !r.shot && !r.f.walled && r.f.lens < 2, hidBad = !r.shot && r.f.hid > .25, bad = !r.shot && (r.f.head || r.f.npc > .15 || close || hidBad);
-    if ((n % 12 === 6 && shotsTaken < SHOTS) || (bad && badShots < BAD)) { await release(); const f = await h.shot(`${seg}-${n}${r.f.head ? '-head' : ''}${r.f.npc > .15 ? '-npc' : ''}${close ? '-close' + r.f.lens : ''}${hidBad ? '-hid' + r.f.hid : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: r.at, lens: r.f.lens, seen: r.f.seen, walled: r.f.walled, hid: r.f.hid, hidBy: r.f.hidBy }); if (bad) badShots++; else shotsTaken++; }
+    const stuck = r.moved < .3 * SPEED * step;
+    R.samples.push({ ...r.f, moved: +r.moved.toFixed(3), stuck, shot: r.shot, at: r.at, dist: r.cam.dist, ...(r.ray ? { ray: r.ray } : {}), view: r.view, bearing: r.cam.bearing, tc: r.tc, dt: step, first, ...(r.lensClip ? { lensClip: r.lensClip } : {}) });
+    first = false; legT += step; stuckFor = stuck ? stuckFor + step : 0;
+    const lc = r.lensClip, clipBad = !!lc && (lc.near >= .06 || lc.inside || lc.slab >= .25);
+    const n = R.samples.length, close = !r.shot && !r.f.walled && r.f.lens < 2, hidBad = !r.shot && r.f.hid > .25, bad = clipBad || (!r.shot && (r.f.head || r.f.npc > .15 || close || hidBad));
+    if ((n % (clip ? 25 : 12) === 6 && shotsTaken < SHOTS) || (bad && badShots < BAD)) { await release(); const f = await h.shot(`${seg}-${n}${r.f.head ? '-head' : ''}${r.f.npc > .15 ? '-npc' : ''}${close ? '-close' + r.f.lens : ''}${hidBad ? '-hid' + r.f.hid : ''}${clipBad ? '-clip' + lc.near + '-' + lc.slab : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: lc ? `${r.at} near ${lc.near} slab ${lc.slab}${lc.inside ? ' INSIDE' : ''} ${lc.what ?? ''}` : r.at, lens: r.f.lens, seen: r.f.seen, walled: r.f.walled, hid: r.f.hid, hidBy: r.f.hidBy }); if (bad) badShots++; else shotsTaken++; }
     if (stuckFor >= 3 || legT > leg) { R.gaveUp++; i++; stuckFor = 0; legT = 0; }
   }
   await release();
 };
 
+// (K5) the view's own turning while the player only pushes (no look input in this probe): rates between consecutive
+// samples of one walk (not across a pose, not in a shot), flips (more than 30 deg within a second), the push's forward
+// against the screen's, and the camera's own turns by cause (degrees)
+const swingOf = seg => {
+  const A = rows[seg].samples; if (A.every(s => s.view === undefined)) return {};
+  const ang = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * 180 / Math.PI;
+  const rates = []; let flips = 0, flagged = false, mis = 0, pushT = 0, turned = 0; const by = {};
+  for (let i = 0; i < A.length; i++) { const s = A[i]; if (s.shot || s.view === undefined) { flagged = false; continue; }
+    if (s.bearing !== undefined && ang(s.bearing, s.view) > 25) mis += s.dt;
+    const link = i > 0 && !s.first && !A[i - 1].shot && A[i - 1].view !== undefined;
+    if (link) { const d = ang(s.view, A[i - 1].view); rates.push(d / s.dt); turned += d; pushT += s.dt; for (const k in s.tc ?? {}) by[k] = (by[k] ?? 0) + Math.max(0, s.tc[k] - (A[i - 1].tc?.[k] ?? s.tc[k])) * 180 / Math.PI; }
+    else flagged = false;
+    let j = i, t = 0; while (j > 0 && !A[j].first && !A[j - 1].shot && A[j - 1].view !== undefined && t < 1 - 1e-6) { t += A[j].dt; j--; }
+    const f = j < i && ang(s.view, A[j].view) > 30; if (f && !flagged) flips++; flagged = f; }
+  const so = [...rates].sort((a, b) => a - b), q = k => so.length ? +so[Math.min(so.length - 1, Math.floor(k * so.length))].toFixed(1) : 0;
+  return { swingMean: so.length ? +(turned / pushT).toFixed(2) : 0, swingP95: q(.95), swingMax: q(1), swingDegPerMin: pushT ? +(turned / pushT * 60).toFixed(0) : 0, pushSecs: +pushT.toFixed(1),
+    flips, flipsPerMin: pushT ? +(flips / pushT * 60).toFixed(2) : 0, mismatchSecs: +mis.toFixed(2), turnBy: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, +v.toFixed(1)])) };
+};
 const summary = seg => {
   const bench = rows[seg].bench; const S = rows[seg].samples.filter(s => !s.shot), n = S.length || 1, pc = k => +(100 * S.filter(k).length / n).toFixed(1);
   let stops = 0, was = false, metres = 0; for (const s of S) { metres += s.moved; if (s.stuck && !was) stops++; was = s.stuck; }
@@ -175,6 +223,7 @@ const summary = seg => {
     ...(S[0]?.hid !== undefined ? { hidMean: +(S.reduce((a, s) => a + (s.hid ?? 0), 0) / n).toFixed(3), hid25Secs: +(S.filter(s => s.hid > .25).length * STEP).toFixed(2), hid50Secs: +(S.filter(s => s.hid > .5).length * STEP).toFixed(2),
       hidMax: Math.max(0, ...S.map(s => s.hid ?? 0)), hidBy: [...new Set(S.filter(s => s.hid > .25).map(s => s.hidBy + ' @' + s.at.join(',')))].slice(0, 8),
       zipGhostSecs: +(S.filter(s => (s.zipFade ?? 1) < .985).length * STEP).toFixed(2), zipGhostFarSecs: +(S.filter(s => (s.zipFade ?? 1) < .985 && s.lens > 1.5).length * STEP).toFixed(2) } : {}),
+    ...swingOf(seg),
     zipXmedian: +ax[Math.floor(ax.length / 2)]?.toFixed(2), thirdPct: pc(s => Math.abs(s.zipX) > .2 && Math.abs(s.zipX) < .45), centrePct: pc(s => Math.abs(s.zipX) <= .1),
     ...(bench ? { bench: { head: bench.head, body: bench.body, behind: bench.behind, zipX: bench.zipX } } : {}),
     heads: [...new Set(S.filter(s => s.head).map(s => s.head.split('@')[0]))].slice(0, 6), npcs: [...new Set(S.filter(s => s.npc > .15).map(s => s.npcName + ' ' + s.at.join(',')))].slice(0, 6) };
@@ -201,13 +250,13 @@ await h.segment('town', async () => {
 // then forward-right, then forward-left, then on: held keys (W, W+D, W+A) on a laptop, the stick the same ways on a phone.
 // The camera follows as the player leaves it (no re-aiming), so this is the walk as played, not a fixed line.
 const holdWalk = async (seg, legs) => {
-  const R = rows[seg] ??= { samples: [], shots: [], gaveUp: 0 }; let badShots = 0, shotsTaken = 0;
+  const R = rows[seg] ??= { samples: [], shots: [], gaveUp: 0 }; let badShots = 0, shotsTaken = 0, first = true;
   for (const [dir, secs] of legs) {
     for (let t = 0; t < secs - 1e-6; t += STEP) {
       await stickTo(dir[0], dir[1]);
       const r = await page.evaluate(([s, ray]) => { const a = window.__arcade.snapshot().position; window.__arcade.simulate(s); window.__vlDebug.fadeStep?.(s); const sn = window.__arcade.snapshot(), b = sn.position;
-        return { moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: { ...window.__vlFraming(), zipFade: sn.zipFade }, ray: ray ? window.__vlDebug.camRay?.() : undefined }; }, [STEP, RAY]);
-      const stuck = r.moved < .3 * SPEED * STEP; R.samples.push({ ...r.f, moved: +r.moved.toFixed(3), stuck, shot: r.shot, at: r.at, dist: r.cam.dist, ...(r.ray ? { ray: r.ray } : {}) });
+        return { moved: Math.hypot(b[0] - a[0], b[2] - a[2]), at: [+b[0].toFixed(2), +b[2].toFixed(2)], shot: sn.shot || !!window.__vlStory?.frozen, cam: window.__vlDebug.camState, f: { ...window.__vlFraming(), zipFade: sn.zipFade }, ray: ray ? window.__vlDebug.camRay?.() : undefined, ...window.__vlTurn(sn) }; }, [STEP, RAY]);
+      const stuck = r.moved < .3 * SPEED * STEP; R.samples.push({ ...r.f, moved: +r.moved.toFixed(3), stuck, shot: r.shot, at: r.at, dist: r.cam.dist, ...(r.ray ? { ray: r.ray } : {}), view: r.view, bearing: r.cam.bearing, tc: r.tc, dt: STEP, first }); first = false;
       const n = R.samples.length, close = !r.shot && !r.f.walled && r.f.lens < 2, hidBad = !r.shot && r.f.hid > .25, bad = !r.shot && (close || hidBad);
       if ((n % 6 === 3 && shotsTaken < SHOTS) || (bad && badShots < BAD)) { await release(); const f = await h.shot(`${seg}-${n}${close ? '-close' + r.f.lens : ''}${hidBad ? '-hid' + r.f.hid : ''}`); R.shots.push({ f, n, x: r.f.zipX, head: r.f.head, npc: r.f.npc, at: r.at, lens: r.f.lens, seen: r.f.seen, walled: r.f.walled, hid: r.f.hid, hidBy: r.f.hidBy }); if (bad) badShots++; else shotsTaken++; }
     }
@@ -315,6 +364,145 @@ await h.segment('isle', async () => {
   console.log('isle start', p0.map(v => +v.toFixed(1)));
   for (const t of path) { const p = await nearWalk(...t); const plan = await page.evaluate(([x, z]) => window.__vlTestNav(x, z, .6), p); if (plan.ok) await walk('isle', plan.path); else { rows.isle ??= { samples: [], shots: [], gaveUp: 0 }; rows.isle.gaveUp++; } }
   report('isle');
+});
+// ---- (K5) story shots, the goal arrow, taps, aim ----
+const lensStats = L => { const F = L.filter(x => x.lens), worst = k => F.reduce((a, x) => (x.lens[k] > (a?.lens[k] ?? -1) ? x : a), null);
+  return { frames: F.length, clipFrames: F.filter(x => x.lens.near >= .06 || x.lens.inside).length, slabFrames: F.filter(x => x.lens.slab >= .25).length, insideFrames: F.filter(x => x.lens.inside).length,
+    nearMax: worst('near')?.lens.near ?? 0, slabMax: worst('slab')?.lens.slab ?? 0, worstNear: worst('near') ? { t: worst('near').t, cut: worst('near').cut, ...worst('near').lens } : null, worstSlab: worst('slab') ? { t: worst('slab').t, cut: worst('slab').cut, ...worst('slab').lens } : null,
+    bad: [...new Set(F.filter(x => x.lens.near >= .06 || x.lens.inside || x.lens.slab >= .25).map(x => `cut ${x.cut} ${x.lens.what}`))].slice(0, 8) }; };
+const putSheet = (seg, extra) => { const s = { ...extra }; console.log(`FRAMING ${seg} ${JSON.stringify(s)}`); writeFileSync(`${h.OUT}/framing-${seg}.json`, JSON.stringify({ summary: s, rows: rows[seg].lensRows ?? rows[seg].turns ?? rows[seg].trials ?? rows[seg].taps ?? [] }, null, 0)); sheet(seg); return s; };
+// the kidnapping: the attack film from its start, 0.1 s steps on a held clock (the shield cast taken when offered)
+await h.segment('attack', async () => {
+  await h.fresh('&title=0&capture=1&beat=attack'); await page.evaluate(() => window.__arcade.simulate(.2)); console.log('install', JSON.stringify(await install()));
+  const R = rows.attack = { samples: [], shots: [], gaveUp: 0, lensRows: [] }; let started = false, after = 0, bad = 0;
+  await page.evaluate(() => window.__arcade.hold(true));
+  for (let t = 0; t < 60 && after < 1.5; t += .1) {
+    const r = await page.evaluate(() => { if (document.querySelector('.context-act:not([hidden])')) window.__vlGuide.actNow?.(); window.__arcade.simulate(.1); window.__vlDebug.fadeStep?.(.1); const sn = window.__arcade.snapshot(), d = window.__vlStory.debug;
+      return { shot: sn.shot, cut: d.cut, beat: d.beat, lens: sn.shot ? window.__vlLens() : null, cam: sn.camera.map(v => +v.toFixed(2)) }; });
+    if (r.shot) started = true; else if (started) after += .1;
+    R.lensRows.push({ t: +t.toFixed(1), ...r });
+    const isBad = r.lens && (r.lens.near >= .06 || r.lens.inside || r.lens.slab >= .25), n = R.lensRows.length;
+    if (r.shot && (n % 15 === 5 || (isBad && bad < 8))) { const f = await h.shot(`attack-${n}${isBad ? '-clip' : ''}`); if (isBad) bad++; R.shots.push({ f, n, x: 0, head: null, npc: 0, at: `t ${r.t ?? t.toFixed(1)} cut ${r.cut} near ${r.lens.near} slab ${r.lens.slab}${r.lens.inside ? ' INSIDE' : ''} ${r.lens.what ?? ''}` }); }
+  }
+  await page.evaluate(() => window.__arcade.hold(false));
+  putSheet('attack', lensStats(R.lensRows.filter(x => x.shot)));
+});
+// the attack's last shot ("Zip, alone", from beside him) with Zip where a blind critic stood when its top third was a
+// beige slab (29 Nov, after the shield's knockback: 1.83, -9.87) and round it: the film run to its last shot, then Zip
+// placed at each spot (the shot frames from him), the lens measured and shot
+await h.segment('attack6', async () => {
+  await h.fresh('&title=0&capture=1&beat=attack'); await page.evaluate(() => window.__arcade.simulate(.2)); console.log('install', JSON.stringify(await install()));
+  const R = rows.attack6 = { samples: [], shots: [], gaveUp: 0, lensRows: [] };
+  await page.evaluate(() => window.__arcade.hold(true));
+  for (let t = 0; t < 60; t += .25) { const c = await page.evaluate(() => { if (document.querySelector('.context-act:not([hidden])')) window.__vlGuide.actNow?.(); window.__arcade.simulate(.25); return window.__vlStory.debug.cut; }); if (c >= 11.3 || c < 0) break; }
+  for (const [x, z] of [[1.83, -9.87], [2.4, -10.05], [1.2, -9.6], [3.0, -10.4], [1.5, -10.6], [2.2, -9.2]]) {
+    const r = await page.evaluate(([x, z]) => { const y = window.__vlDebug.zipRig.root.rotation.y; window.__arcade.pose(x, z, window.__arcade.snapshot().view.yaw, .2, 6, y); window.__arcade.simulate(.4); window.__vlDebug.fadeStep?.(.4); const sn = window.__arcade.snapshot();
+      return { shot: sn.shot, cut: window.__vlStory.debug.cut, lens: sn.shot ? window.__vlLens() : null, cam: sn.camera.map(v => +v.toFixed(2)) }; }, [x, z]);
+    R.lensRows.push({ t: `${x},${z}`, ...r }); console.log('ATTACK6', JSON.stringify(R.lensRows[R.lensRows.length - 1]));
+    const f = await h.shot(`attack6-${x},${z}`); R.shots.push({ f, n: R.lensRows.length, x: 0, head: null, npc: 0, at: `zip ${x},${z} cut ${r.cut} ${r.lens ? `near ${r.lens.near} slab ${r.lens.slab} ${r.lens.what ?? ''}` : 'no shot'}` });
+  }
+  await page.evaluate(() => window.__arcade.hold(false));
+  putSheet('attack6', lensStats(R.lensRows.filter(x => x.shot)));
+});
+// the garden arch in the spark beat (the reveal), walked north through it with the stick, every 0.1 s
+await h.segment('arch', async () => {
+  await h.fresh('&title=0&capture=1&beat=spark'); await page.evaluate(() => window.__arcade.simulate(1)); console.log('install', JSON.stringify(await install()));
+  const s0 = await nearWalk(1.25, -7.4); await h.pose(s0[0], s0[1], Math.PI);
+  await walk('arch', [[1.25, -3.2], [1.25, -.5], [1.25, 2.5]], { step: .1, clip: true });
+  const R = rows.arch; R.lensRows = R.samples.map((x, i) => ({ t: +(i * .1).toFixed(1), cut: 'follow', lens: x.lensClip }));
+  const rev = await page.evaluate(() => window.__vlReveal?.log ?? null);
+  putSheet('arch', { reveal: rev, ...lensStats(R.lensRows), ...swingOf('arch'), minLens: Math.min(...R.samples.map(x => x.lens)) });
+});
+// the goal arrow: at each spot the view faces away from the goal (or has it off to the right) with Zip facing the lens;
+// the arrow is tapped; 1.5 s later: is the goal on screen, how far off the view's middle, Zip's back to the lens? Then
+// the stick held forward 3 s: metres gained on the walking way to the goal, and stuck at the end
+const navLen = (x, z) => page.evaluate(([x, z]) => { const r = window.__vlTestNav(x, z, .8); if (!r?.ok) return null; const p = window.__arcade.snapshot().position; let L = 0, a = [p[0], p[2]]; for (const q of r.path) { L += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; } return +L.toFixed(2); }, [x, z]);
+const goalTurns = async (seg, spots) => {
+  const R = rows[seg] ??= { samples: [], shots: [], gaveUp: 0, turns: [] }; R.turns ??= [];
+  for (const [x0, z0, side] of spots) {
+    const p = await nearWalk(x0, z0);
+    const g = await page.evaluate(() => { const b = window.__vlGuide.beaconAt; return b ? [b.x, b.z] : null; }); if (!g) { R.turns.push({ at: p, side, noGoal: true }); continue; }
+    const dx = g[0] - p[0], dz = g[1] - p[1], yaw = side ? Math.atan2(-dz, dx) : Math.atan2(dx, dz);
+    await page.evaluate(([x, z, y]) => window.__arcade.pose(x, z, y, .2, 6, y + Math.PI), [p[0], p[1], yaw]); await page.waitForTimeout(800); await page.evaluate(() => window.__arcade.simulate(.6));
+    const edge = page.locator('.beacon-edge'); const shown = await edge.isVisible().catch(() => false);
+    if (shown) { if (h.INPUT === 'touch') await edge.tap().catch(() => {}); else await edge.click().catch(() => {}); }
+    await page.evaluate(() => window.__arcade.simulate(1.5));
+    const m = await page.evaluate(() => { const D = window.__vlDebug, T = D.THREE, cam = D.camera, b = window.__vlGuide.beaconAt, z = window.__arcade.snapshot(), zr = D.zipRig?.root;
+      if (!b) return null; const v = b.clone(); v.y = 1.2; v.project(cam); const fw = new T.Vector3(); cam.getWorldDirection(fw); const p = z.position;
+      const view = Math.atan2(-fw.x, -fw.z), toGoal = Math.atan2(-(b.x - p[0]), -(b.z - p[2])), face = zr ? zr.rotation.y : NaN, ang = (a, c) => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c))) * 180 / Math.PI;
+      return { on: v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95, sx: +v.x.toFixed(2), sy: +v.y.toFixed(2), goalOff: +ang(view, toGoal).toFixed(0), zipBack: +ang(face, view).toFixed(0), goal: [+b.x.toFixed(1), +b.z.toFixed(1)] }; });
+    const f = await h.shot(`${seg}-turn-${R.turns.length}`);
+    const L0 = await navLen(g[0], g[1]), path = [];
+    for (let t = 0; t < 3 - 1e-6; t += .25) { await stickTo(0, -1); path.push(await page.evaluate(() => { window.__arcade.simulate(.25); const p = window.__arcade.snapshot().position; return [+p[0].toFixed(2), +p[2].toFixed(2)]; })); }
+    await release(); const L1 = await navLen(g[0], g[1]);
+    const last = path[path.length - 1], back = path[path.length - 5] ?? path[0];
+    const row = { at: p.map(v => +v.toFixed(2)), side, arrow: shown, ...m, gained: L0 !== null && L1 !== null ? +(L0 - L1).toFixed(2) : null, stuckEnd: Math.hypot(last[0] - back[0], last[1] - back[1]) < .4, end: last };
+    console.log('TURN', JSON.stringify(row)); R.turns.push(row);
+    R.shots.push({ f, n: R.turns.length, x: m?.sx ?? 0, head: null, npc: 0, at: `${row.at} side ${side} on ${m?.on} off ${m?.goalOff} back ${m?.zipBack} gained ${row.gained}` });
+  }
+};
+await h.segment('goalturn', async () => {
+  await h.fresh('&title=0&capture=1&beat=skiff'); await page.evaluate(() => window.__arcade.simulate(3)); console.log('install', JSON.stringify(await install()));
+  await goalTurns('goalturn', [[2.5, -9.5, 0], [2.5, -9.5, 1], [4.2, -6.5, 0], [1.25, -1, 0], [-1, 4, 1]]);
+  await h.fresh('&title=0&capture=1&beat=spark'); await page.evaluate(() => window.__arcade.simulate(2));
+  await goalTurns('goalturn', [[1.8, -9.9, 0], [1.8, -9.9, 1], [4.5, -7.6, 0]]);
+  await h.fresh('&title=0&capture=1&beat=gate-open'); await page.evaluate(() => window.__arcade.simulate(2));
+  for (let i = 0; i < 8 && await page.locator('.story-card button').first().isVisible().catch(() => false); i++) { await page.locator('.story-card button').first().click().catch(() => {}); await page.evaluate(() => window.__arcade.simulate(.5)); }
+  await goalTurns('goalturn', [[0, 45.2, 0], [0, 45.2, 1], [2.5, 49, 0]]);
+  const T = rows.goalturn.turns.filter(x => !x.noGoal && x.on !== undefined);
+  putSheet('goalturn', { turns: T.length, arrowShown: T.filter(x => x.arrow).length, goalOn: T.filter(x => x.on).length, zipBack60: T.filter(x => x.zipBack <= 60).length, goalOffMedian: T.map(x => x.goalOff).sort((a, b) => a - b)[Math.floor(T.length / 2)],
+    gainedMean: +(T.reduce((a, x) => a + (x.gained ?? 0), 0) / Math.max(1, T.length)).toFixed(2), lostGround: T.filter(x => (x.gained ?? 0) < .5).length, stuckEnd: T.filter(x => x.stuckEnd).length });
+});
+// Blossom Isle: a tap on each notice board from 4.5 m (the view toward it), then one on the sea past the rim
+await h.segment('taps', async () => {
+  await h.fresh('&title=0&capture=1&beat=land'); await page.evaluate(() => window.__arcade.simulate(1));
+  for (let i = 0; i < 60 && !(await page.locator('.story-card button', { hasText: 'OK' }).isVisible()); i++) await page.evaluate(() => window.__arcade.simulate(.5));
+  await h.card('OK', 10000).catch(() => {}); await page.evaluate(() => window.__arcade.simulate(1)); console.log('install', JSON.stringify(await install()));
+  const R = rows.taps = { samples: [], shots: [], gaveUp: 0, taps: [] };
+  const boards = await page.evaluate(() => { const D = window.__vlDebug, out = []; D.scene.traverse(o => { const f = o.userData.fade; if (f && f.halfW === .5 && f.y1 === 1.7 && o.userData.noCameraBlock) { const p = o.getWorldPosition(new D.THREE.Vector3()); out.push([+p.x.toFixed(2), +p.z.toFixed(2)]); } }); return out; });
+  console.log('boards', JSON.stringify(boards));
+  const tapOne = async (label, from, yaw, target) => {
+    await page.evaluate(([x, z, y]) => window.__arcade.pose(x, z, y, .2, 6, y), [from[0], from[1], yaw]); await page.waitForTimeout(800); await page.evaluate(() => window.__arcade.simulate(.5));
+    const px = await page.evaluate(([x, y, z]) => { const D = window.__vlDebug, v = new D.THREE.Vector3(x, y, z).project(D.camera); return [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; }, target);
+    const v0 = await page.evaluate(() => window.__vlTurn(window.__arcade.snapshot()).view);
+    if (h.INPUT === 'touch') await page.touchscreen.tap(px[0], px[1]); else await page.mouse.click(px[0], px[1]);
+    let turned = 0, prev = v0; const pts = [];
+    for (let t = 0; t < 6 - 1e-6; t += .25) { const r = await page.evaluate(() => { window.__arcade.simulate(.25); const sn = window.__arcade.snapshot(); return { v: window.__vlTurn(sn).view, p: sn.position }; }); turned += Math.abs(Math.atan2(Math.sin(r.v - prev), Math.cos(r.v - prev))); prev = r.v; pts.push([+r.p[0].toFixed(2), +r.p[2].toFixed(2)]); }
+    const end = pts[pts.length - 1], moved = Math.hypot(end[0] - from[0], end[1] - from[1]);
+    const edgeNear = await page.evaluate(([x, z]) => { let n = 0; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; if (!window.__arcade.walkable(x + Math.sin(a) * .6, z + Math.cos(a) * .6)) n++; } return n; }, end);
+    const f = await h.shot(`taps-${label}`);
+    const row = { label, from, px, turnDeg: +(turned * 180 / Math.PI).toFixed(1), moved: +moved.toFixed(2), end, endToTarget: +Math.hypot(end[0] - target[0], end[1] - target[2]).toFixed(2), edgeNear };
+    console.log('TAP', JSON.stringify(row)); R.taps.push(row); R.shots.push({ f, n: R.taps.length, x: 0, head: null, npc: 0, at: `${label} turned ${row.turnDeg} moved ${row.moved} to target ${row.endToTarget} edge ${edgeNear}/8` });
+    return row; };
+  for (const b of boards) { const cx = 0, cz = 50, L = Math.hypot(cx - b[0], cz - b[1]) || 1; const from = await nearWalk(b[0] + (cx - b[0]) / L * 4.5, b[1] + (cz - b[1]) / L * 4.5); await tapOne(`board ${b}`, from, Math.atan2(-(b[0] - from[0]), -(b[1] - from[1])), [b[0], 1.1, b[1]]); }
+  { const from = await nearWalk(7.2, 50); await tapOne('sea', from, -Math.PI / 2, [from[0] + 14, -1.5, from[1]]); }
+  const B = R.taps.filter(x => x.label.startsWith('board')), sea = R.taps.find(x => x.label === 'sea');
+  putSheet('taps', { boards: B.length, turnMaxDeg: Math.max(0, ...B.map(x => x.turnDeg)), turnMeanDeg: +(B.reduce((a, x) => a + x.turnDeg, 0) / Math.max(1, B.length)).toFixed(1), atBoard: B.filter(x => x.endToTarget < 1.6).length, atEdge: B.filter(x => x.edgeNear >= 2 && x.endToTarget >= 1.6).length, seaMoved: sea?.moved, seaTurn: sea?.turnDeg, seaEdge: sea?.edgeNear });
+});
+// the rise/sink pair (beat skiff): both words gathered round Zip; from three spots and two camera turns, a short push
+// (0.3 s) toward one of them: which word does the one button offer? (want: the one pushed toward; faced: the one nearer
+// his facing)
+await h.segment('aim', async () => {
+  await start(); const R = rows.aim = { samples: [], shots: [], gaveUp: 0, trials: [] }, words = ['rise', 'sink'];
+  const p0 = await nearWalk(-4.4, -8.9); await h.pose(p0[0], p0[1], 0);
+  for (let i = 0; i < 40; i++) { const w = await page.evaluate(() => window.__vlStory.debug.wordsAt); if (words.every(x => w.some(y => y.word === x && y.landed))) break; await page.evaluate(() => window.__arcade.simulate(.5)); }
+  await page.evaluate(() => window.__arcade.hold(true));
+  for (const sp of [[-4.4, -8.9], [-2, -7.6], [.6, -9.4]]) for (const cy of [0, .7]) for (const want of words) {
+    const p = await nearWalk(...sp); await page.evaluate(([x, z, y]) => window.__arcade.pose(x, z, y, .2, 6, y), [p[0], p[1], cy]); await page.evaluate(() => window.__arcade.simulate(2.5));
+    const aim = await page.evaluate(w => { const s = window.__arcade.snapshot(), p = s.position, c = s.camera, b = Math.atan2(c[0] - p[0], c[2] - p[2]), q = window.__vlStory.debug.wordsAt.find(x => x.word === w); if (!q) return null;
+      const wx = q.at[0] - p[0], wz = q.at[2] - p[2], l = Math.hypot(wx, wz) || 1, ux = wx / l, uz = wz / l; return { dx: ux * Math.cos(b) - uz * Math.sin(b), dz: ux * Math.sin(b) + uz * Math.cos(b) }; }, want);
+    if (!aim) { R.trials.push({ sp, cy, want, missing: true }); continue; }
+    await stickTo(aim.dx, aim.dz); await page.evaluate(() => window.__arcade.simulate(.3)); await release(); await page.evaluate(() => window.__arcade.simulate(.4));
+    const r = await page.evaluate(() => { const D = window.__vlDebug, z = window.__arcade.snapshot().position, face = D.zipRig.root.rotation.y, el = document.querySelector('.context-act'), W = window.__vlStory.debug.wordsAt;
+      const ang = q => { const a = Math.atan2(-(q.at[0] - z[0]), -(q.at[2] - z[2])); return Math.abs(Math.atan2(Math.sin(a - face), Math.cos(a - face))) * 180 / Math.PI; };
+      const fs = W.filter(q => ['rise', 'sink'].includes(q.word)).map(q => ({ w: q.word, a: ang(q) })).sort((a, b) => a.a - b.a);
+      return { got: el && !el.hidden ? (/“(.*?)”/.exec(el.textContent ?? '') ?? [])[1] ?? el.textContent : null, faced: fs[0]?.w, facedBy: fs.length > 1 ? +(fs[1].a - fs[0].a).toFixed(0) : null }; });
+    const row = { sp, cy, want, ...r, ok: r.got === want, faceOk: r.got === r.faced }; console.log('AIM', JSON.stringify(row)); R.trials.push(row);
+    const f = await h.shot(`aim-${R.trials.length}-${want}-got-${r.got}`); R.shots.push({ f, n: R.trials.length, x: 0, head: null, npc: 0, at: `want ${want} got ${r.got} faced ${r.faced} (${r.facedBy}) cam ${cy}` });
+  }
+  await page.evaluate(() => window.__arcade.hold(false));
+  const T = R.trials.filter(x => !x.missing);
+  putSheet('aim', { trials: T.length, wantOk: T.filter(x => x.ok).length, facedOk: T.filter(x => x.faceOk).length, offered: Object.fromEntries(words.map(w => [w, T.filter(x => x.got === w).length])), missing: R.trials.length - T.length });
 });
 const all = Object.fromEntries(Object.keys(rows).map(k => [k, summary(k)]));
 writeFileSync(`${h.OUT}/framing.json`, JSON.stringify(all, null, 1));

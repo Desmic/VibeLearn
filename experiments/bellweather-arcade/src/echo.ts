@@ -1,4 +1,4 @@
-import { stickyTarget } from './kit/target';
+import { pickFacing, stickyTarget } from './kit/target';
 import * as T from 'three';
 import type { Guide } from './guide';
 import { sfx } from './sfx';
@@ -35,6 +35,9 @@ interface Opts {
   prefer?: () => string[];
   /** how fast a word rides the wind (1: as set; run 42 chased a missed "the" for eleven looks) */
   windPace?: (word: string) => number;
+  /** Zip's facing (yaw, the game's convention: he faces along -sin, -cos): given, the one button offers the word in front
+   *  of him and the camera, nearest the screen's middle (kit/target.ts pickFacing, task K5); else the camera's aim, held */
+  facing?: () => number;
 }
 
 export function buildEcho(scene: T.Scene, o: Opts) {
@@ -150,7 +153,8 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       // (kit/target.ts; nearest alone made a decoy one step closer the only word E could take).
       o.camera.getWorldDirection(look);
       const cands = live().map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), want = o.prefer?.() ?? [];
-      const near = aim.pick(want.length ? cands.filter(c => want.includes(c.item.s.word)) : cands, z, look, t)?.item ?? null;
+      const pool = want.length ? cands.filter(c => want.includes(c.item.s.word)) : cands, fy = o.facing?.();
+      const near = (fy !== undefined ? pickFacing(pool, z, { face: { x: -Math.sin(fy), z: -Math.cos(fy) }, look, eye: o.camera.position, prev: offered as typeof motes[number] | null })?.item : aim.pick(pool, z, look, t)?.item) ?? null;
       offered = near;
       if (!near) { g.label('echo-line', null); return null; }
       // a word at his side shows only itself and its button (run 33's phone screens stacked a Tap ring, the button, a

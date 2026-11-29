@@ -11,7 +11,15 @@ let fails = 0;
 const t = (claim, ok, detail = '') => { if (!ok) fails++; console.log(`${ok ? '✓' : '✗'} ${claim}${ok ? '' : ' — ' + detail}`); R.add(ok ? 'pass' : 'fail', claim, { detail }); };
 
 // kit/target.ts: aimed beats near; nothing aimed → nearest; lined-up things defer to priority; reach counts
-const { pickTarget, stickyTarget } = await kit('target.js');
+const { pickTarget, stickyTarget, pickFacing } = await kit('target.js');
+// (K5) pickFacing: the thing the player faces wins, whatever stands nearer the camera's middle; turning picks at once
+{ const P = { x: 0, z: 0 }, L = { x: 0, z: -1 }, left = { item: 'left', x: -.9, z: -1.7, r: 3 }, right = { item: 'right', x: .9, z: -1.7, r: 3 };
+  t('aim (facing): facing the left one picks it', pickFacing([left, right], P, { face: { x: -.5, z: -1 }, look: L })?.item === 'left');
+  t('aim (facing): facing the right one picks it, whatever was picked before (no hold)', pickFacing([left, right], P, { face: { x: .5, z: -1 }, look: L, prev: 'left' })?.item === 'right');
+  t('aim (facing): two equal ones keep the one picked (no flicker)', pickFacing([left, right], P, { face: { x: 0, z: -1 }, look: L, prev: 'right' })?.item === 'right' && pickFacing([left, right], P, { face: { x: 0, z: -1 }, look: L, prev: 'left' })?.item === 'left');
+  t('aim (facing): a thing behind the player loses to one in front, even nearer', pickFacing([{ item: 'behind', x: 0, z: .5, r: 3 }, { item: 'ahead', x: .3, z: -2, r: 3 }], P, { face: { x: 0, z: -1 }, look: L })?.item === 'ahead');
+  t('aim (facing): nothing in front: the nearest in reach', pickFacing([{ item: 'b1', x: 0, z: 1, r: 3 }, { item: 'b2', x: 0, z: 2, r: 3 }], P, { face: { x: 0, z: -1 }, look: L })?.item === 'b1');
+  t('aim (facing): out of reach is never picked', pickFacing([{ item: 'far', x: 0, z: -6, r: 5 }], P, { face: { x: 0, z: -1 }, look: L }) === null); }
 const at = { x: 0, z: 0 };
 t('target: an aimed thing beats a nearer one off to the side', pickTarget([{ item: 'near', x: 1, z: 0, r: 5 }, { item: 'aimed', x: 0, z: 3, r: 5 }], at, { x: 0, z: 1 })?.item === 'aimed');
 t('target: with nothing aimed, the nearest wins', pickTarget([{ item: 'near', x: 1, z: 0, r: 5 }, { item: 'far', x: 0, z: 3, r: 5 }], at, { x: 0, z: -1 })?.item === 'near');
@@ -31,6 +39,18 @@ t('target: out of reach is never picked', pickTarget([{ item: 'far', x: 0, z: 6,
 }
 
 // kit/progress.ts: resume only as far as the learning record supports
+// kit/steady-follow.ts (K5): the camera turns by itself only after a push has held its way a while, slowly, once
+{ const { lazyFollowState, stepLazyFollow, shoulderOffset, LAZY_FOLLOW } = await kit('steady-follow.js');
+  const run = (push, walkYaw, secs, yaw = 0) => { const st = lazyFollowState(); let y = yaw, first = null; for (let t = 0; t < secs - 1e-9; t += 1 / 60) { const d = stepLazyFollow(st, 1 / 60, push, true, walkYaw, y); if (d && first === null) first = t; y += d; } return { y, first }; };
+  const fw = run({ x: .5, z: -1 }, .4, .9); t('lazy follow: nothing in the first second of a push', fw.y === 0, JSON.stringify(fw));
+  const on = run({ x: .5, z: -1 }, .4, 4); t('lazy follow: a push held one way brings the view round behind the walk, slowly', Math.abs(on.y - .4) < .06 && on.first + 1 / 60 >= LAZY_FOLLOW.after - 1e-6, JSON.stringify(on));
+  { const st = lazyFollowState(); let y = 0, maxRate = 0; for (let t = 0; t < 4; t += 1 / 60) { const d = stepLazyFollow(st, 1 / 60, { x: .5, z: -1 }, true, .9, y); maxRate = Math.max(maxRate, Math.abs(d) * 60); y += d; }
+    t('lazy follow: never faster than its cap', maxRate <= LAZY_FOLLOW.maxRate + 1e-9, String(maxRate)); }
+  t('lazy follow: a walk sideways or toward the lens is not followed', run({ x: 1, z: 0 }, Math.PI / 2, 4).y === 0 && run({ x: 0, z: 1 }, Math.PI, 4).y === 0);
+  t('lazy follow: no push, no turn', run(null, .4, 4).y === 0);
+  { const st = lazyFollowState(); let y = 0; for (let t = 0; t < 6; t += 1 / 60) { const w = y + .5; y += stepLazyFollow(st, 1 / 60, { x: .5, z: -1 }, true, w, y); }   // (the walk turns with the view: a push held at an angle)
+    t('lazy follow: once per push (a held angled push does not circle)', Math.abs(y - .5) < .08, String(y)); }
+  t('shoulder offset: a third across on a 16:9 view 4 m back is ~1.26 m', Math.abs(shoulderOffset(1, 1 / 3, Math.tan(28 * Math.PI / 180) * 16 / 9, 4) - 1.26) < .02, String(shoulderOffset(1, 1 / 3, Math.tan(28 * Math.PI / 180) * 16 / 9, 4))); }
 const { verifiedCheckpoint, validateProgress } = await kit('progress.js');
 const P = { order: ['a', 'b', 'c'], requires: { b: ['s1'], c: ['s1', 's2'] } };
 t('progress: a save past its learning resumes where the record allows', verifiedCheckpoint(P, 'c', new Set(['s1'])) === 'b');

@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { faceCue } from './kit/face-rig';
 import type { Guide } from './guide';
 import type { LearningEvent } from './speech-puzzle';
-import { pickTarget } from './kit/target';
+import { pickFacing, pickTarget } from './kit/target';
 import { HOLO, glyph, beam, faceCamera, setHolo } from './kit/holo';
 import { createStation } from './kit/station';
 import { station, rulesFor } from './worlds/first-words-stations';
@@ -414,8 +414,9 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     // resume past the gate (from a save): satchel taken, Mira's page carried, seal gone
     restoreOpen() { gateSt.restore(['take-satchel', 'take.mira', 'take.keeper', 'speak', 'predict.lotus', 'support.route', 'run']); phase = 'open'; satchelObj.visible = false; seal.visible = sealLow.visible = false; path.forEach(d => (d.visible = true)); renderBag(); goalNow(); },
     greet(then: () => void) { gateSays('Halt! I\'m the Gate. I open only where notes tell me. Rules are rules!', [{ label: 'OK', kind: 'primary', act: () => { mood = 'idle'; g.close(); then(); } }], 'smug'); },
-    /** `aim`: the camera's look direction on the ground, so the prompt follows where the player looks */
-    tick(dt: number, zip: T.Vector3, aim: { x: number; z: number } | null = null) {
+    /** `aim`: the camera's look direction on the ground, so the prompt follows where the player looks; `facing` (task K5):
+     *  where Zip faces and the lens: given, the thing in front of him and the camera wins (kit/target.ts pickFacing) */
+    tick(dt: number, zip: T.Vector3, aim: { x: number; z: number } | null = null, facing: { dir: { x: number; z: number }; eye: { x: number; z: number } } | null = null) {
       if (detail) {
         detail.visible = Math.hypot(zip.x - ISLE.x, zip.z - ISLE.z) < budget.radius && budget.level < 2;
         if (shedAt !== budget.level) { shedAt = budget.level; const keep = budget.level ? .5 : 1.01; detail.children.forEach(c => { c.visible = (c.userData.rank ?? 0) < keep; }); }
@@ -427,7 +428,8 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       type Pick = { th: typeof things[number] | null; n: Note | null };
       const thingC = things.filter(th => th.when()).map(th => ({ item: { th, n: null } as Pick, x: th.at.x, z: th.at.z, r: th.r }));
       const noteC = phase === 'arrived' || phase === 'bag' ? NOTES.map(n => ({ item: { th: null, n } as Pick, x: n.at.x, z: n.at.z, r: 2.2 })) : [];
-      const pick = pickTarget([...thingC, ...noteC], zip, aim), nearNote = pickTarget(noteC, zip, aim)?.item.n ?? null;
+      const pickIn = <P,>(c: { item: P; x: number; z: number; r: number }[]) => facing ? pickFacing(c, zip, { face: facing.dir, look: aim, eye: facing.eye }) : pickTarget(c, zip, aim);
+      const pick = pickIn([...thingC, ...noteC]), nearNote = pickIn(noteC)?.item.n ?? null;
       for (const n of NOTES) g.label('note-' + n.id, n === nearNote && !g.cardOpen ? `${n.short}: ${n.text}` : null, n.at.clone().setY(1.75));
       barOpenT = Math.max(0, barOpenT - dt); trail.tick(dt, zip);
       for (const b of boards) b.shaft.mesh.visible = (phase === 'arrived' || phase === 'bag') && !seen.has(b.n.id);
@@ -439,7 +441,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       if (nearNote && !g.cardOpen && !seen.has(nearNote.id)) { readT = readId === nearNote.id ? readT + (still ? dt : 0) : 0; readId = nearNote.id; if (readT >= 1.2) { seen.add(nearNote.id); { const nx = nextNote(); if (nx) trail.lay(nearNote.at, nx); else trail.clear(); } if (phase === 'bag') { const k = NOTES.filter(n => seen.has(n.id)).length; g.toast(`Note ${k} of ${NOTES.length} read`, 1200); goalNow(); } } }
       else if (!nearNote) readId = null;
       let best: { label: string; use: () => void; action?: string } | null = pick?.item.th ?? null;
-      if (pick?.item.n) best = noteAction(pick.item.n) ?? pickTarget(thingC, zip, aim)?.item.th ?? null;
+      if (pick?.item.n) best = noteAction(pick.item.n) ?? pickIn(thingC)?.item.th ?? null;
       g.label('relay-notes', phase === 'open' && !relay.active && !g.cardOpen && Math.hypot(zip.x - RELAY.x, zip.z - RELAY.z) < relaySt.spec.place.r ? 'Notes pinned to the relay: ' + relay.pinned : null, RELAY.clone().setY(2.3));
       // the Gate's face: eyes follow Zip, blinks, and moods
       talkT = Math.max(0, talkT - dt); blink -= dt; if (blink < -.12) blink = 2 + Math.random() * 3;
