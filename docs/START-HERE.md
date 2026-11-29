@@ -42,6 +42,8 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
 
 ## 3. How Desmic wants work done
 
+- **Rules carry a date and an owner.** A rule an agent wrote as a cautious default is not Desmic's decision; when a rule
+  blocks the bar, raise it and change it (the "CC0 only" asset rule stood for two months this way).
 - **Decide and extrapolate.** He has said "you know my tastes". Ask only when a choice is genuinely his and can't
   be undone; otherwise pick, say what you picked, and carry on. Build straight after a plan; report as each piece
   lands.
@@ -57,7 +59,7 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
   lists where a world action can do. Never explain what the player just saw. Puzzles make the player build or
   predict, never just pick.
 - **Keep Zip's jokes** (simulation, NPCs, "Is this Mario?"), but fewer and sharper. Original characters,
-  dialogue and assets only. Third-party assets CC0 with the licence snapshotted. Nobody modelled on real people.
+  dialogue and assets only. Third-party assets are welcome when their licence allows a shipped commercial game (CC0, CC-BY, Mixamo, bought packs, AI tools): record the licence, customise to our look, keep raw Mixamo files out of git (`AGENTS.md`). Nobody modelled on real people.
 - **Reuse:** rules, art and story are data (`src/worlds/`) or game-agnostic kit code (`src/kit/`). `kitcheck`
   fails if a kit or system tool names game content.
 - **Progress is loud** (DMC-style ranks, callouts), but rewards are not learning evidence: a first try counts
@@ -81,7 +83,7 @@ experiments/bellweather-arcade/        THE GAME
   src/worlds/*.ts                      DATA: story lines, stops, sayings, voice cast, flights, misfires, folk spots
   src/kit/*.ts                         REUSABLE: ngram, ladder, engine-holo, lane-flight, fan-gates, cloud-sea,
                                        painted post, finish, late-pass, framing, camera-class, voice, overlay, bench
-  public/                              models (GLB), kits (CC0 + LICENSES/), voice clips + clips.json pack
+  public/                              models (GLB), kits (+ LICENSES/), voice clips + clips.json pack
   authoring/                           Blender scripts that build the models
   tools/                               build, checks, harness, flowcheck, probes, play server, voice, triage
   docs/tasks/                          finished worker notes, one per task

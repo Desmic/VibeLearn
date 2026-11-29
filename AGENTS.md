@@ -129,9 +129,15 @@ Desmic confirmed on 3 Oct 2026:
   "you help X".
 - Pop-culture, game and film research is encouraged for ideas. Ship original characters, assets, dialogue
   and music; never make understanding depend on a reference. Don't model characters on real people.
-- Third-party assets: CC0 or equivalent only, with the licence file snapshotted next to the asset
-  (`experiments/bellweather-arcade/public/kits/LICENSES/`). Authored models are Blender scripts in
-  `experiments/bellweather-arcade/authoring/`.
+- Third-party assets (rule changed 29 Nov 2026, Desmic: "we need good characters and sites like mixamo allow that"):
+  any asset whose licence allows use in a shipped commercial game is welcome: CC0, CC-BY (with the credit), Mixamo
+  characters and animations, bought packs, and models or images from AI tools whose terms allow it. Record the source
+  and licence next to the asset (`experiments/bellweather-arcade/public/kits/LICENSES/`). Customise what you take
+  (Blender, AI models) so it fits the game's look. Never commit raw downloads that a licence forbids redistributing
+  (Mixamo FBX files): keep them in the git-ignored `/assets/third-party/` and ship only the game's own baked models.
+  Image models are for concepts and inspiration. Authored models are Blender scripts in
+  `experiments/bellweather-arcade/authoring/`. The earlier "CC0 only" line was an agent's cautious default from
+  2 Oct, not Desmic's decision.
 
 ## How to verify a change (lessons from the 3 Oct F15 play-tests)
 
