@@ -1,165 +1,181 @@
-# Start here: contributing to VibeLearn without context mistakes
+# Start here: a readme for agents working in this repo
 
-Last checked: 30 October 2026. If something here disagrees with `AGENTS.md`'s dated
-"Current direction", `AGENTS.md` wins; then the newest dated doc. Fix this page when you
-find it wrong.
+Last checked: 29 November 2026. This page tells you what the project is, how Desmic wants work done, how to
+build, check and look at the game, and the mistakes not to repeat. If it disagrees with a newer dated note in
+`docs/STATE.md` or `docs/VISION-2.0.md`, the newer note wins; then fix this page.
 
-## 1. What this is, in five lines
+## 1. What this is
 
-- **VibeLearn** is a *system* that turns a subject into an immersive game ("why grind? just
-  play"). Games are products of the system; later, agents will build games with players
-  through conversation. Build the game and the reusable system together.
-- **The proof game** is *Bellweather: The First Words* (teaches how language models work),
-  in `experiments/bellweather-arcade` (three.js, TypeScript). This is the official direction.
-  PlayCanvas, "Relay Rescue", the Moon gate and the limbo-prison opening are **historical**.
-- **Bar:** feels like a top game (Zelda BotW/TotK), phone-first (a **Galaxy F15** is the
-  low-end target), audience **18+**, the learning progression kept.
-- **Owner/reviewer:** Desmic. Final feedback comes from players and Desmic on real devices.
-- **The game ships** as a private claude.ai artifact (link in section 6), not from a server.
+- **VibeLearn** is a system that turns any subject into a game you'd play for its own sake. Motto: *why grind?
+  just play*. Games are products of the system, so build the game and the reusable system together.
+- **The game** is *Bellweather: The First Words*, a three.js + TypeScript web game in
+  `experiments/bellweather-arcade` that teaches how language models work. You are Zip, a courier robot in a sky
+  town where spoken words come true. His speech engine is a real next-word model (`src/kit/ngram.ts`), never an
+  answer key. Above the fairy tale sits a frame: the title screen is two founders watching training run v15 of
+  a simulated world.
+- **The bar:** indistinguishable from a top game (feel: Zelda BotW/TotK; beauty: Arcane), and the learning
+  progression is kept. Audience 18+, mostly early twenties. Beauty, wonder and awe are the biggest aspect.
+- **Owner:** Desmic. He reviews on his laptop (RTX 3060 Laptop GPU 6 GB plus an Intel UHD) and phones (Galaxy F15,
+  S24 Ultra). Only his verdict accepts a build.
+- **Where it stands and what's next:** the top of `docs/STATE.md` (newest first) and the plan in
+  `docs/VISION-2.0.md`.
 
 ## 2. Read in this order (about 20 minutes)
 
-1. `AGENTS.md` — current direction, working rules, how to verify a change.
-2. `docs/PLAY-DESIGN-20261003.md` — why and how to play; in-world UI rules; controls per device.
-3. `docs/GAME-REDESIGN-ECHO.md` — the core mechanic (absorb words, speak through the
-   hologram engine) and the order of stops.
-4. `docs/PLAYTEST-METHODS.md` — every way to play/test the game, and which to use when.
-   `docs/TEST-CONTRACT.md` — the hooks and data every game exposes so all the tools work on it
-   (part of "done" for any new game).
-5. `experiments/bellweather-arcade/tools/CHECKS.md` — the checks, benchmark, timing, voices.
-   With it, `docs/QUALITY-SYSTEM.md`: how the system knows a game is good (lanes, reports, the
-   gate, the game manifest, escapes) and how an agent or orchestrator plugs in.
-   Draft mechanic under review: `docs/UTTER-DESIGN.md` (Zip says things into existence; test
-   area `lab=utter`).
-6. `docs/DOCS-AUDIT-20261003.md` — what is open, what was decided, what is historical.
+1. `docs/VISION-2.0.md`: Desmic's feedback and tastes, where the game stands, the pillars, the ranked plan, how
+   we work. Its audits are in `docs/audit-20261127/` (story, mechanics, perf, graphics, feedback).
+2. The top of `docs/STATE.md`: what landed most recently, what is running, what is open.
+3. `AGENTS.md`: the dated direction (newest section first) and the standing rules.
+4. `experiments/bellweather-arcade/tools/CHECKS.md`: every check, the benchmark, timing and voices.
+5. `docs/PLAYTEST-METHODS.md` and the end of `experiments/bellweather-arcade/tools/AI-PLAYTEST.md`: how blind
+   play-tests work, and what the latest testers and critics said.
+6. As your task needs it: `docs/PROGRESSION-DESIGN-20261113.md` (the ladder, the stops),
+   `docs/FEEL-AND-OPENING-DESIGN-20261113.md`, `docs/GRAPHICS-REVIEW-20261115.md`,
+   `docs/GAME-REDESIGN-ECHO.md`, `docs/TEST-CONTRACT.md`, `docs/QUALITY-SYSTEM.md`,
+   `docs/GENERATOR-IMPLEMENTATION-MAP.md`, `docs/GPU-CHOICE.md`.
 
-Docs with a **Historical** banner describe earlier games: mine them for ideas, never follow
-them as instructions.
+Docs with a **Historical** banner (PlayCanvas, "Relay Rescue", the Moon gate, the limbo prison) describe earlier
+games. Mine them for ideas; never follow them as instructions. Finished worker notes live in
+`experiments/bellweather-arcade/docs/tasks/TASK-*-NOTES-<date>.md`.
 
-## 3. Where things are
+## 3. How Desmic wants work done
+
+- **Decide and extrapolate.** He has said "you know my tastes". Ask only when a choice is genuinely his and can't
+  be undone; otherwise pick, say what you picked, and carry on. Build straight after a plan; report as each piece
+  lands.
+- **Measure before and after**, with the same script on the same machine. Never claim a speed or quality change
+  without both numbers.
+- **Verify on the running game**, and on the real GPU for anything about look, motion, camera or frame rate.
+  Look at every screenshot you take. Say exactly what you verified and what you didn't.
+- **Best graphics on High, scaled down per tier.** High is the showcase and never gets worse for phones' sake.
+  Medium and Low are High drawn cheaper (same colours, glow and kind of anti-aliasing), not a different look.
+  No automatic quality step-downs.
+- **Show, don't tell.** Actions happen in the world at the place they concern. Speech and prompts live in the
+  world (bubbles over speakers, barks in passing, prompts on the thing to touch). No bottom cards or button
+  lists where a world action can do. Never explain what the player just saw. Puzzles make the player build or
+  predict, never just pick.
+- **Keep Zip's jokes** (simulation, NPCs, "Is this Mario?"), but fewer and sharper. Original characters,
+  dialogue and assets only. Third-party assets CC0 with the licence snapshotted. Nobody modelled on real people.
+- **Reuse:** rules, art and story are data (`src/worlds/`) or game-agnostic kit code (`src/kit/`). `kitcheck`
+  fails if a kit or system tool names game content.
+- **Progress is loud** (DMC-style ranks, callouts), but rewards are not learning evidence: a first try counts
+  once.
+- **Model use:** Opus 5.5 workers for real work, Sonnet for trivial tasks, up to 4 workers at once. Fable runs only
+  through Desmic (briefs in `docs/fable-briefs/`).
+- **Update the docs as you go:** the top of `docs/STATE.md`, the play-test log, and your notes file.
+
+## 4. Where things are
 
 ```
-AGENTS.md, README.md                 direction and rules (read first)
-docs/                                design, decisions, methods (dated; newest wins)
-app/, manage.py, tests/              Python server (rules interpreter, auth, storage) — not used by the hosted game yet
-experiments/bellweather-arcade/      THE GAME
-  src/main.ts                        boot, renderer, camera, input, test hooks (window.__arcade)
-  src/story.ts                       Level 1 + Stop 2 choreography (cutscenes, beats)
-  src/worlds/*.ts                    DATA: story scripts, stations, rules, island specs, voice cast, town lines
-  src/kit/*.ts                       REUSABLE, game-agnostic: overlay, voice, joystick, input-mode,
-                                     bench, story-script runner, stations, world gen, swing, body kit,
-                                     neural net, far net (horizon), finds, lane flight, assembly rules…
-  src/guide.ts                       goal line, beacon, bubbles, barks, prompts, action prompt, stars
-  public/                            models (GLB), kits (CC0, with LICENSES/), voice clips (public/voice)
-  authoring/                         Blender scripts that build the models (props/, characters/)
-  design/                            learning designs (per stop)
-  tools/                             build, checks, harness, AI play-test server, voice, timing
+AGENTS.md, docs/                       direction, rules, design and decisions (dated; newest wins)
+docs/STATE.md                          what landed, what's running, what's open (newest at the top)
+play-rtx.bat                           Desmic: double-click to play the local build on the RTX (localhost:8137)
+tools/diag/                            PC diagnostics (GPU, overlays, event log, instance count); see its README
+app/, manage.py, tests/                Python server (rules interpreter, auth, storage); the game doesn't use it yet
+experiments/bellweather-arcade/        THE GAME
+  src/main.ts                          boot, renderer, camera, input, test hooks (window.__arcade, __vlDebug)
+  src/story.ts                         the beats: opening, attack, stops, flights, ending
+  src/guide.ts                         goal line, way thread, bubbles, barks, prompts, stars
+  src/worlds/*.ts                      DATA: story lines, stops, sayings, voice cast, flights, misfires, folk spots
+  src/kit/*.ts                         REUSABLE: ngram, ladder, engine-holo, lane-flight, fan-gates, cloud-sea,
+                                       painted post, finish, late-pass, framing, camera-class, voice, overlay, bench
+  public/                              models (GLB), kits (CC0 + LICENSES/), voice clips + clips.json pack
+  authoring/                           Blender scripts that build the models
+  tools/                               build, checks, harness, flowcheck, probes, play server, voice, triage
+  docs/tasks/                          finished worker notes, one per task
 ```
 
-## 4. Build, run, check
+## 5. Build, run, check (from `experiments/bellweather-arcade`)
 
 ```text
-cd experiments/bellweather-arcade
-npm ci                               # three, typescript, playwright (vite for `npm run dev`)
-bash tools/build.sh                  # -> out/ (the build the checks and the hosted copy use)
-npm run check                        # types + manifest + story + rules + kit boundary + asset budgets
-node tools/affected.mjs              # which slower checks your change calls for
-node tools/quality.mjs               # one verdict per lane for this build (reports in quality/<build>/)
-node tools/flowcheck.mjs             # plays start to end of Stop 2 headless (~15 min)
-node tools/breaker.mjs               # tries to break it (~20 min); run AFTER flowcheck, never together
-node tools/timing.mjs                # every cutscene line with its voiced length
-node tools/speedrun.mjs --input touch   # walks the game, times it, proves no learning is skippable (~6 min)
-node tools/playthrough.mjs           # whole game as a phone AND as a laptop + timing + speedrun (~45 min);
-                                     #   open playthrough/index.html and look at the contact sheets
-python3 tools/build-hosted.py --dest ../hosted-build    # the claude.ai copy (see section 6)
+npm ci                                  # once; never `npm install` inside a shared worktree
+npx tsc --noEmit                        # types
+bash tools/build.sh                     # -> out/ (what every check uses; also packs voice into clips.json)
+npm run -s check                        # manifest, story, rules, kit boundary, budgets. Baseline: exactly 4 ✗
+                                        #   (2× "cannot be finished without a wrong answer", 2× "SOFTLOCK…smash", fixtures)
+node tools/kittest.mjs                  # kit unit tests: 0 failures
+node tools/flowcheck.mjs --input touch  # plays the whole demo headless: must be 0 failed (segments: --only a,b)
+node tools/framing.mjs                  # camera probe: head crossings, lens distance, people over Zip, stuck time
+node tools/flightprobe.mjs              # flights: choice on screen, decisions, rider in frame, drone fairness
+node tools/speedrun.mjs --reading       # words to read and confirm taps per beat
+node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments of a play-test, then restore one
 ```
 
-**Play it on your own PC (Windows):** double-click `experiments/bellweather-arcade/play-local.cmd`. It installs packages on first run, builds from the current source, serves `dist/` on http://127.0.0.1:8062 (`tools/serve-local.mjs`) and opens it in your default browser. Needs Node.js. Written 9 Nov, not yet run on Desmic's PC.
+- The harness draws lazily (a frame only for a screenshot), so checks are fast on a free machine. In the shared
+  cloud container a full flowcheck takes about 40 minutes and a High run at 1280x720 about 28.
+- **Copying a build outside the repo for a run?** Symlink `node_modules` into the copy, or the flowcheck can't
+  import `three` and the flight segments fail for no real reason.
+- **Test URLs:** `title=0&beat=meet|attack|spark|skiff|isle|gate-open|loom|chime-done` start later;
+  `quality=low|medium|high`; `adaptive=0`. The story needs its entry settings (copy `testEntry` from
+  `tools/games/first-words.mjs`), or an old test scene loads.
+- **A/B switches** (each turns one recent change off): `look=0` old light; `frame=0` no shoulder framing; `slide=0`
+  old camera slide; `lookover=0` camera collides with low props again; `seaskip=0` cloud sea marches every pixel;
+  `ao=`, `aohalf=`, `aosamples=`, `shafts=`, `paint=`, `fxaa=`, `finish=`, `glowscale=`; `voices=0` silent.
+- **Benchmark:** `bench=full|cost|census|load|soak` (`benchstage=N`, `benchviews=a,b`). Trust the GPU-timer
+  column; frame times snap to refresh steps.
+- **Voice:** lines and their directions are data (`src/worlds/first-words-voice.ts`). `node tools/voice-lines.mjs`
+  lists them after a build. `node tools/voice.mjs [--only <speaker>]` acts new lines with Gemini TTS (key in
+  `.env`, never committed; the free tier allows about 10 requests a day per model).
+  `node tools/voice.mjs --encode` where ffmpeg is. A line without a clip still shows, silent.
 
-`tools/build.sh` needs bash and python3 (on Windows: Git Bash or WSL). `npm run dev` (vite,
-port 8062) is configured but was not re-verified on 3 Oct; `tools/build.sh` is the path
-the checks use.
+## 6. Looking at the game on real GPUs (Desmic's laptop)
 
-Test URLs (add to the query, or after `#painted` on the hosted copy):
-`title=0` skip the title · `beat=attack|spark|skiff|isle|land|to-loom|loom` start later ·
-`story=0` free walk · `quality=low|medium|high` · `adaptive=0` fixed resolution · `steer=0` no walk assist ·
-`bench=1` frame-rate test · `mech=classic` old catch game · `voices=0` silent.
+- **Playwright on the PC** (`mcp__remote-devices__playwright__*`): its own browser runs on the Intel UHD. For the
+  RTX, launch a second Chrome inside the snippet with
+  `channel:'chrome', args:['--force_high_performance_gpu','--use-angle=d3d11','--ignore-gpu-blocklist']`, and serve
+  the build with `page.route('http://gpu.test/**', …fulfill({path}))` from a review copy under `_scratch_review/rv/`.
+  One call is limited to about 60 s. For longer runs add `--remote-debugging-port=9333`, reconnect with
+  `connectOverCDP` in each call, re-register the route, and close with `Browser.close` at the end. `file://`
+  doesn't work.
+- **Whole probes on the RTX:** run any harness tool with `VL_GPU=1` (plus `VL_QUALITY=high VL_DPR=1.5`). It opens a
+  real Chrome on the discrete GPU instead of software GL. It must run as a Windows process, because the PC sandbox
+  shell can't start browsers.
+- Desmic's local play link: `play-rtx.bat` (static server on `localhost:8137`, Chrome on the RTX). Rebuild `out/` and
+  it plays the new build.
+- **One game instance at a time.** In the cloud, wrap every command that opens a browser in
+  `flock /tmp/claude-0/game.lock …`. On the PC, close the test Chrome you opened before you finish.
 
-## 5. Verify like this (lessons that cost us a day)
+## 7. Blind play-tests and the critic
 
-- **Measure before you fix** anything that can move frame rate: `bench=1` (or *Graphics →
-  Run frame-rate test*) on the same device, before and after. A baseline build of v59 is
-  published for comparison (section 6).
-- **Headless numbers are not phone numbers.** The headless browser renders in software
-  (~1–5 fps). Use the laptop↔F15 ratio table in `tools/CHECKS.md`; confirm on the phone.
-- **After a big change, play the whole game** start to end in both input modes
-  (`tools/playthrough.mjs`) and review the contact sheets and timing log, not only
-  pass/fail counts (`docs/PLAYTEST-METHODS.md`).
-- **Layered motion starts from a known pose every frame** (head look-at, springs). The
-  3 Oct "heads spin like tops" bug was an offset multiplied onto last frame's pose.
-- **DOM over the 3D view:** read all sizes first, then write; write only what changed.
-- **Say what you can do only after checking** (a tool, a network host, a permission).
-- **Exhaust your own tools before asking Desmic to run something.** Before writing "you
-  run it", list what's connected (Chrome extension, browser pane, device shell) and try.
-  Only the F15 itself is out of reach.
+- `node tools/playserver.mjs --port 77xx --root out --input touch|keyboard --viewport 844x390|1280x720
+  --persona <p> --max <N> --out <dir> [--questions <file>]`, then give a fresh agent only: "cat the brief and
+  follow it". Personas are in `tools/playtest/personas.json` (student, explorer, rarely, commuter, critic). The
+  critic is a game director on a Game of the Year jury, with its own questions in
+  `tools/playtest/critic-questions.md`.
+- Never name the lesson, the intended answer or a feature in the persona or the questions. The server's leak guard
+  refuses questions that use design words the tester hasn't met. Log every run in `tools/AI-PLAYTEST.md`.
+- A complaint repeated across runs is the next task. Testers can't judge feel, audio or frame rate.
 
-## 6. Shipping and the places work lives
+## 8. How the work runs (supervisor and workers)
 
-- **Hosted game (what Desmic plays):** claude.ai artifact `5767FASV8YrmnZSSh1Ug5y`
-  (`https://claude.ai/artifact/5767FASV8YrmnZSSh1Ug5y`). Publish the `tools/build-hosted.py`
-  output: `index.html` as the page, every other file as an artifact file; send only changed
-  files. Settings ride in the frame's own `#hash` (the claude.ai page's hash does **not**
-  reach the game), so in-game buttons (Graphics, frame-rate test) are how a player changes them.
-- **Baseline for comparisons:** artifact `8G2HTKtWmYhBKYSqt9fC7t` = the game before the F15
-  changes (git `762a002`) plus the benchmark.
-- **Repository:** `github.com/Desmic/VibeLearn`, branch `main`, Windows working copy
-  `E:\Projects\VibeLearn` (CRLF line endings, `core.autocrlf true`). Commit small, clear
-  steps; Desmic pushes (agents' sandboxes have no GitHub login).
-- **Claude project "VibeLearn"** holds short copies of key docs (`claude/*.md`) for other chats.
+- The main session designs, briefs, reviews, merges and commits. Workers (Opus) build from a written brief, in their
+  own git worktree and branch of the cloud copy, with a shared environment brief. Each keeps a
+  `TASK-<X>-NOTES.md` (done, next, measurements) so a restart can resume it. Resume a stopped worker; never restart
+  its task from scratch.
+- Sessions restart often and kill background commands. Queue long runs as background jobs, poll their logs, and
+  re-queue what was lost.
+- Review before commit: read the report, look at the frames yourself, run the full flowcheck on the merged build,
+  and check look and timing on the RTX.
 
-## 7. Agent environments (Claude sessions) — what each one can and can't do
+## 9. Porting to the PC and committing
 
-| Where | Can | Can't |
-| --- | --- | --- |
-| Cloud workspace (Linux) | build, headless browser (software GL), all checks, ffmpeg, publish artifacts | reach Desmic's files directly; GPU; Google APIs (egress policy) |
-| Sandbox on Desmic's laptop (`device_bash`) | read/write `E:\Projects\VibeLearn`, git commit, ffmpeg, node, call allowed hosts (Gemini API) | GPU or browser; background processes (each call ≤ ~3 min, then everything it started ends); git push (no login); delete files without permission |
-| Claude app browser pane | real laptop GPU (Intel UHD), see/click the hosted game | reach into the game's frame (cross-origin): no hooks, no fast-forward; must be visible or it throttles |
-| Claude in Chrome (extension) | real laptop GPU; open the artifact, click the game's own UI, read the screen: **run the frame-rate test yourself** (`docs/PLAYTEST-METHODS.md`) | the game frame's address/hooks (hidden, cross-origin); waits over ~60 s per call |
-| Screen control (computer use) | see and click approved apps | type into terminals/IDEs (click-only by policy) |
-| Playwright on Desmic's laptop (`mcp__remote-devices__playwright__*`, 9 Nov) | a real GPU and the game's hooks (`__arcade`, `__vlDebug`) on the top-level page. The tool's own browser uses the **Intel UHD** (High: about 4 fps, Medium about 13 fps). For the **RTX 3060 Laptop GPU** launch a second Chrome from the snippet: `page.context().browser().browserType().launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] })`; High runs about 80–100 fps there. Serve your local `out/` without pushing: `page.route('http://gpu.test/**', r => r.fulfill({ path: 'E:\\Projects\\VibeLearn\\experiments\\bellweather-arcade\\out' + path }))` (copy the cloud build into `out/` first) | the snippet has no `process`, `require` or `window`; one call is limited to about 60 s; nothing survives between calls (a launched browser must be started and closed inside one call), so the node harness (`flowcheck`, `speedrun`, `breaker`) cannot run there yet |
-| Desmic's F15 / laptop | the truth for feel and fps | — |
+- The repo is on Desmic's PC at `E:\Projects\VibeLearn` (`main`, `core.autocrlf true`, CRLF in most files). Work
+  happens in a cloud copy; changes move to the PC as a tarball in `_scratch_review\`.
+- Keep each file's line endings. Check before writing; most sources are CRLF on the PC.
+- **Deleting is not permitted on the PC.** git can't remove its own lock files, so move stale
+  `.git/index.lock` or `.git/HEAD.lock` aside before and after each git command (`mv` to `.git/stale-…`). The
+  "unable to unlink tmp_obj" warnings are harmless.
+- Commit with the repo's existing author identity and the session's attribution lines. **Never push or publish
+  unless Desmic asks.** The hosted artifact "Bellweather Painted Study" (`5767FASV8YrmnZSSh1Ug5y`) is republished
+  only on request.
 
-**Long runs on the RTX (more than one ~60 s call, e.g. `bench=full|cost`, 20 Nov).** A browser launched inside one
-Playwright call and not closed is orphaned when the call ends (the snippet's variables do not survive), and the
-`gpu.test` route dies with the call. So: tell Desmic first that a Chrome window will open; launch it with
-`--remote-debugging-port=9333` added to the RTX switches; in every later call reconnect with
-`browserType().connectOverCDP('http://127.0.0.1:9333')`, re-register the route on the context, reload if the page is on
-`chrome-error://` (a stage reload fell between calls; a reload retries it), and keep each call under ~35 s (a 48 s call
-dropped the bridge). Close it at the end with `(await b.newBrowserCDPSession()).send('Browser.close')` and confirm the
-port no longer answers. `file://` does not work for the game (it fetches files by absolute paths).
+## 10. Never do
 
-Network from sandboxes follows the org's allow-list (Claude admin settings). Node's
-`fetch` ignores proxies unless `NODE_USE_ENV_PROXY=1` (`tools/voice.mjs` sets it itself).
-
-## 8. Standing decisions you must not undo by accident
-
-- Speech and prompts live in the world (bubbles, barks, prompts beside the target); no
-  bottom cards for speakers who are in the world; no permanent HUD buttons for world verbs.
-- Controls: phone = floating thumb stick + taps; desktop = WASD (Shift walks), E acts,
-  number keys choose, Space/Enter/E advance.
-- Keep all of Zip's jokes (simulation, NPCs, Mario, the "Sups" rings). Mira can't know Zip
-  thinks; she notices beeps and blinks. Never explain what the player just saw.
-- Third-party assets CC0 only, licence snapshotted. Original characters; none resembling
-  real people. Voices: Gemini 3.8 Flash TTS (townsfolk Flash-Lite); key in `.env`, never committed.
-- Learning evidence: a first try counts once; rewards are not mastery.
-- System and game stay apart: reusable code goes in `src/kit/` and system tools; game names,
-  keys and data come from the manifest (`src/game.ts`). `kitcheck` fails otherwise. A thing
-  only this game needs goes in `src/worlds/` (data) or `tools/games/<id>.mjs` (its tests).
-- Lanes are never averaged and unresolved is not pass (`docs/QUALITY-SYSTEM.md`). Only Desmic's
-  verdict on a build accepts it. Anything he finds that the checks passed becomes an entry in
-  `quality/escapes.json`: a general rule and the check that now catches it.
-- Beauty and awe lead (30 Oct): design set pieces for good devices and scale them down by tier; the
-  F15 is the floor, not the ceiling. Puzzles make the player build or predict, never just pick.
-- The system is built for agents too: players will one day make games by chatting with it, and
-  orchestrators will run its pipelines. Everything an agent needs is a file or a command
-  (`tools/checks.json`, `src/game.ts`, `quality/<build>/quality.json`); keep it that way.
+- Commit `.env` or any key, or put Desmic's email anywhere public.
+- Delete or overwrite learner data or unrelated work; test on disposable data.
+- Run two game instances at once, or leave a test browser running (one left for ~10 h ran the game at a third of
+  its speed).
+- Work around a tool or network denial: report it instead.
+- Read browser storage or chat data with diagnostics. `tools/diag` reads log folders only.
+- Ship a lower tier as a different look, add a permanent HUD button for a world verb, or let a reward count as
+  learning evidence.

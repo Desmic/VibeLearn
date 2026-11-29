@@ -306,7 +306,7 @@ async function ask(m) {
     }
     phaseAt = Math.max(phaseAt, p); if (m.phase === 'reveal') revealed = true;
   } else if (!interview.length || interview.at(-1).role !== 'interviewer') return [409, { error: 'no question is waiting for an answer' }];
-  const e = { n: interview.length + 1, role, phase: role === 'player' ? interview.at(-1).phase : m.phase, text: text.slice(0, 4000), afterReveal: revealed && !(role === 'interviewer' && m.phase === 'reveal' && !interview.some(x => x.phase === 'reveal')), t: Date.now() };
+  const e = { n: interview.length + 1, role, phase: role === 'player' ? interview.at(-1).phase : m.phase, text: text.slice(0, role === 'player' ? 24000 : 4000), afterReveal: revealed && !(role === 'interviewer' && m.phase === 'reveal' && !interview.some(x => x.phase === 'reveal')), t: Date.now() };
   interview.push(e); appendFileSync(IVLOG, JSON.stringify(e) + '\n');
   return [200, { ok: true, n: e.n }];
 }

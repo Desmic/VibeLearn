@@ -1,5 +1,7 @@
 # vibeLearn — agent instructions
 
+**New here? Read `docs/START-HERE.md` first: the readme for agents (what this is, how Desmic wants work done, build, check, real-GPU checks, play-tests, porting, never-do). Updated 29 Nov 2026.**
+
 ## Vision 2.0 — 27 November 2026: read `docs/VISION-2.0.md` first (Desmic's feedback and tastes, where the game stands, the pillars, the ranked plan, how we work); the audits behind it are in `docs/audit-20261127/`.
 
 ## Latest — 26 November 2026 (read first; the 30 October section below still holds where this does not change it)
