@@ -25,6 +25,8 @@ build, check and look at the game, and the mistakes not to repeat. If it disagre
 1. `docs/VISION-2.0.md`: Desmic's feedback and tastes, where the game stands, the pillars, the ranked plan, how
    we work. Its audits are in `docs/audit-20261127/` (story, mechanics, perf, graphics, feedback).
 2. The top of `docs/STATE.md`: what landed most recently, what is running, what is open.
+   `docs/DAILY-LOG.md` has one short summary per day since 7 Sep 2026 (newest first); add each day's entry at the end of
+   the working day.
 3. `AGENTS.md`: the dated direction (newest section first) and the standing rules.
 4. `experiments/bellweather-arcade/tools/CHECKS.md`: every check, the benchmark, timing and voices.
 5. `docs/PLAYTEST-METHODS.md` and the end of `experiments/bellweather-arcade/tools/AI-PLAYTEST.md`: how blind

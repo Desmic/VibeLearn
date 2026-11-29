@@ -1,0 +1,435 @@
+# Daily log
+
+This log covers the VibeLearn project from 7 September 2026 to 29 November 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+
+## Sunday 29 November 2026
+
+- docs/START-HERE.md was rewritten as the readme for agents, and Claude sessions are pointed to it.
+- The Loom reads much less: its text went from 261 to 93 words and 55 to 22 s, and confirmation taps per run fell from 28 to 2.
+- Words on blocking screens fell from 1,090 to 876 and reading-only seconds from 191 to 145. Boarding a hop is one tap, and the flow test went from 268 to 287 passes with 0 failures.
+- Commits: 2 (bdc49af…1766b1b)
+
+## Saturday 28 November 2026
+
+- The camera looks over low props and ducks under arches: the lens at the gate walk stayed 2.68 m back at 844 wide (was down to 0.30 m).
+- Flight gate labels are legible two-line tags, and the skiff stays in frame in the hops.
+- A critic game director on a Game of the Year jury played twice (runs 1 and 2, High, keyboard). Verdict: not Game of the Year, a contender for education and innovation, 6/10. Choices are not real, and the camera fights you.
+- A daily frontier research brief was added to the docs.
+- Commits: 3 (d531768…c606801)
+
+## Friday 27 November 2026
+
+- Desmic asked to improve everything built so far and to write down his tastes. Vision 2.0 and five audits were written. The new RTX baseline shows High at pixel ratio 1.5 ran 48 fps, not 144. Hosted artifact version 141 was published.
+- The opening leads with the rule: a spoken word becomes a thing within seconds of waking. The first made thing came at 11.4 s from Start (was 23.1 s). Each Say lands within 0.2 s at its place. Blind run 46 scored 7/10 and the rule landed unprompted.
+- High on the RTX went from 48 to 72 fps (arch-reveal 19.8 to 13.0 ms). Medium became a scaled-down High with the same grade and glow.
+- Calls became readable: the engine's corpus is the town's sayings, guesses are sized by chance, and the Loom's spools split words so the count can be worked out. Blind run 47 scored 7/10, and the Loom count was derived for the first time.
+- The demo now ends in a scene, not a card: the last lantern's light streams to a window in the Warden's tower, Mira says "keep talking", and "To be continued" shows. Mira's lanterns lie on each isle's path.
+- The camera frames Zip a third across and keeps posts and people off him. The skiff flies the engine's fan as gates, giving 5 choices a flight (was 0). Voiced lines reached 107 of 132.
+- Commits: 23 (24c40b4…fb2d24d)
+
+## Thursday 26 November 2026
+
+- A thread of drifting letters now leads along the walkable way to the goal. Its second version runs to the right of the way, and by evening it spells the place the goal sends you to, such as satchel, gate or skiff.
+- Desmic asked for a better testing process and debugging tools. Checks run much faster: the flow test from title to the isle went from about 32 min to 131 s, and the full flow test takes 7 min (175 passes, 0 failures).
+- The cloud sea costs less than half as much on built-in graphics (7.3 ms down to 3.0 ms), and Intel Medium went from a mean of 39.4 to 49.2 fps. The RTX held 142.9 to 144.9 fps with 0 blank frames in 992.
+- Blind runs 42 to 45 (touch, landscape): run 42 (commuter) gave no score and would pick the game up again. Runs 43, 44 and 45 each scored 7/10. Run 43 was the whole demo with an interview.
+- Fixes from them: the morning's button names only words the goal asks for, a missed morning word comes round slower, flight rings are no longer a star, drones' lights swing across the lane with a warning, the stars banner has no button, and the Loom's leftover pieces read as left over.
+- Commits: 15 (1408875…30081dd)
+
+## Sunday 22 November 2026
+
+- The Peal's first line is no longer dropped by the thought queue, and the flow test now checks it is shown.
+- The camera stays out of walls and off Zip's head. Mira's capture is now a 3.4 s directed grab shot (was 1.6 s) that covers her 0% (was 43 to 49%).
+- Stop 6, the Truth Lantern (hallucination and grounding), was designed as a five-rung ladder. It is design only, not built.
+- Commits: 3 (2976d8d…56df620)
+
+## Saturday 21 November 2026
+
+- The Warden's engine now reads as a vast net at the arch, with thicker links and light climbing the threads. Window rooms gained depth, and the horizon towers no longer repeat.
+- White wedges in Low flight were fixed: near-white frame share over the flight fell from 20.6% to 4.0%.
+- On the RTX 3060 every view of High ran 142.9 to 144.9 fps (mean 144), with no bad pixels and 0 blank frames in 297. The Intel UHD on Medium averaged 44 fps.
+- Blind run 41 (explorer, touch, landscape) scored 7/10 and reached Chime Isle, the furthest yet. Desmic also asked for tools to check game instances and CPU and GPU use.
+- Commits: 1 (f004392…f004392)
+
+## Friday 20 November 2026
+
+- Desmic asked on 17 Nov for a better frame analysis and a way to pick the fast graphics card from the browser. Both landed. The frame test covers 11 views across the demo, and the menu names the card with a Windows setting link.
+- The camera's collision test now uses a BVH: the skiff court and arch reveal went from 36 to 144 fps on the RTX. Entering the arch reveal fell from 1,111 ms to 14 ms.
+- Desmic reported the screen going dark. A NaN pixel from shader math blanked about 30% of High's frames while the camera turned. It is fixed, with 0 blank frames in 550, and a check now guards it.
+- Blind run 40 (rarely plays games, landscape phone) scored 6/10 and quit on Blossom Isle because "Take the note" undid itself. A late browser click had put the note back, and a tap guard fixed it.
+- Commits: 3 (4572a07…7a6da7a)
+
+## Monday 16 November 2026
+
+- Blind run 39 (student, Peal build, title to Chime Isle) scored 8/10, the best so far. The Peal rose twice and went unnoticed.
+- The Peal is now unmissable: a large screen-locked rank word, swinging bells, a warm sky flash and the rank kept as lit bells on Zip's scarf. The reveal on the walk back through the arch frames the engine and ringed moon.
+- Commits: 2 (843f3c0…a1e0c09)
+
+## Sunday 15 November 2026
+
+- Desmic's direction: the best graphics with scaled-down tiers, landscape on phones, and the lab (code rain) screen as the main menu again. The over-world title is ?titlelab=0.
+- The cloud sea is marched small on Low and Medium: on the Intel UHD the frame went from 41 to 26 ms.
+- The Peal arrived, a rank that only right calls raise (Beep, Boop, Ding, Chime, Peal), along with the Big Say (Runaway Sentence, Skywrite, Wordquake) and board guidance on Blossom Isle. The flow test went from 146 passes and 21 failures to 162 and 5.
+- Commits: 2 (4cc08ba…7892a3c)
+
+## Saturday 14 November 2026
+
+- The new opening shipped: no narration or Next cards, the first input at 4.6 s (was 27 s), the world's rule played three times before the attack, and the shield cast as a word. Blind run 37 scored 7/10 and the rule landed.
+- Turning toward the goal now works every time (0 of 18 taps before, 18 of 18 now). Added a thumb compass arrow, a landscape layout and bigger morning words.
+- Blind run 38, the first in landscape, scored 7.5/10, and Mira's game now teaches.
+- Commits: 4 (5f4918d…7731f4d)
+
+## Friday 13 November 2026
+
+- Desmic's direction: show progress like the SSS rank in Devil May Cry, make the opening less lacklustre, and add Zelda-like activities and tutorials, with beauty and wonder.
+- The voice's return is now a watched moment: ground ring, spark into his chest, the net lights, he says the word. Blind run 35 (student, first run through the ring and word road) found the road flown too fast to see.
+- Progression design arrived: a five-rung ladder per stop, built from the blind-run findings and outside research (52 sources). The word road now makes the sentence the road, and hands-off flights reach 7 of 7 rings (was 2).
+- The skiff runs on the next-word engine: the obvious try works partly, then the engine surprises you. Blind run 36 scored 7.5/10 and the ladder read as designed.
+- Commits: 8 (bc3f882…8ede2b2)
+
+## Tuesday 10 November 2026
+
+- Blind run 34 (explorer) scored 7/10 and stopped before the ring. The story landed, but the lantern payoff and the voice's return were not seen.
+- Saying "lantern" is now a watched event: the word flies to the hook and the lantern rises. Taps in the stick zone reach words, and the courtyard camera tilts again.
+- Commits: 2 (e596600…ef619d8)
+
+## Monday 9 November 2026
+
+- Desmic parked optimisations in a to-do list and said checks may use his GPU. The first real-GPU numbers came from his RTX 3060, and the Graphics menu now names the card and offers a one-time tip on a slow integrated GPU.
+- play-local starts the game on the PC at localhost, and the browser opens on the fast GPU by itself.
+- The new opening began: the lantern lights Zip's first coil and the attack puts it out, and the player takes a word out of Mira's sentence and says it at the hook. The theft now reads, with a full drain putting out the core layers too.
+- Blind run 33 (rarely plays games, new opening) landed the errand's Echo unprompted but missed the voice theft, and players thought the engine remembers what it heard.
+- A diagnosis of 17 blind runs found the score had sat at 6 to 7 for a month: the friction is structural (traversal, answer-panel puzzles, the voice's return, the opening). The Word Road slice 1 arrived: the skiff flies through its own sentence, and the words circle Zip.
+- Commits: 16 (b64a803…1055994)
+
+## Sunday 8 November 2026
+
+- The Chime bell tower and a second-edition Word Loom were remade as Blender props (hosted version 137, then 139).
+- Zip's plating was built, grew with the player's progress in four tiers, and was undone the same day. Desmic's direction: Zip's capabilities grow, not his body, and he keeps one home form.
+- Zip can shift into a signal: his body dissolves cell by cell into light and re-forms. The first version left a floating head, so it now implodes into the core.
+- Desmic said the opening did not make sense. The prologue no longer gives the attack away, and a design for the opening and a tutorial mission was written.
+- Commits: 14 (1efc649…e4ecbef)
+
+## Saturday 7 November 2026
+
+- Blind run 32 (v124, rarely plays games) scored 7/10, yes. Fixes landed (shield dome, bubble over satchel, Step away), and a Render static-site blueprint put Bellweather on the web beside the VibeLearn service.
+- Desmic said not to focus on phones, so High became the showcase tier for laptops and up. Versions 126 to 131 added a ray-marched cloud sea, meadows, contact shadow, light shafts, lighting styled after painted feature films, painted strokes that make the far world read like a matte painting, springs, waterfalls into the cloud sea, mist and rainbows.
+- Every graphics tier became a scaled-down High (v134). Settings arrived on the title (sound volumes, look speed, invert look).
+- The Gate was remade in Blender (9,188 triangles, 90 KB), and the townsfolk were rebuilt with shaped faces, hands, hair, cloth folds and baked occlusion.
+- A route from a prompt to a townsperson was built. Desmic prefers GPT Image for concept pictures, so the first concept, the baker, was made that way.
+- Commits: 15 (035ee3a…3480eba)
+
+## Sunday 1 November 2026
+
+- The prologue is narrated, after Desmic said visuals plus narration usually does the trick: "Once, there was a world made of words."
+- Characters gained living faces: blinks, glances, talking mouths and feelings, driven by the voice. Tavi and Oriel were added from the kit (v119).
+- Zip was redesigned (face, visor, satchel, chunkier) and recovers from a GPU reset without dropping quality (v121 and v122).
+- Zip is now made of nanites with a living cell-lattice skin (v123), and he can shape-shift: chest opens, a hand becomes a cage, wings grow (v124).
+- Commits: 7 (6247583…4d8216e)
+
+## Saturday 31 October 2026
+
+- Blind run 31 (v115 on High, commuter, to the end of Loom Isle) scored 7/10. The world was noticed unprompted, and getting around was still weakest.
+- The goal gets a tall beam of light, because testers found the stray sparks' beams helpful and the arrow less so. Desmic said to forget the F15 as a ceiling.
+- A ten-second prologue at dusk now shows the Warden's engine drinking rivers of letters and says what the run is for (get her back), before rewinding to the morning.
+- Commits: 2 (2daba71…20bae65)
+
+## Friday 30 October 2026
+
+- Blind run 29 (v107, student) scored 7/10 and understood all nine learning items unprompted. Run 30 (explorer, the whole demo on v113) scored 7/10 and noticed the dusk at Chime Isle unprompted.
+- Tapping a usable thing now walks Zip to it and uses it. The Word Loom's last step is a call the player builds from word tiles, not a pick from buttons.
+- Stop 3, Chime Isle, arrived: the engine picks its next word by chance, and a warmth dial reshapes the spread. Players predict five casts, then set warmth before casting.
+- Desmic said a demo comes first: title through Stop 3, polished. The isles became one day, from morning to golden afternoon to dusk, and the demo ends on the Warden's engine at dusk.
+- Desmic asked for "a beautiful dream": a ringed moon, aurora, pollen and drifting letters, and rivers of light into the Warden's engine. High got a full-screen glow, sharper and denser, for a phone costing about 40,000 rupees.
+- Commits: 10 (6f4dac4…b5cde5f)
+
+## Tuesday 27 October 2026
+
+- Desmic said the big aspect now is beauty and awe, and the awe should come from what the game teaches. He also said "you know my tastes", so Claude decides for now. The Galaxy F15 stays the floor.
+- The Warden's engine appears on the horizon as a vast neural net (672, 1,680 or 2,880 nodes by quality tier). The opening begins with a 4.2 s crane toward it.
+- The camera stops short of a wall behind Zip: in 232 town views against walls, none had the lens behind one. The flight carries the skiff along the lane while the stick slides it across.
+- Commits: 2 (3501f10…edc47bf)
+
+## Monday 26 October 2026
+
+- Blind run 28 (v103, explorer) scored 7/10. It recognised the neural net unprompted but still read Zip's voice and the engine as two things.
+- Eight stray sparks of Zip's voice sit in the town's corners and on the far sides of both isles. Taking one lights one more node, and the count carries across checkpoints.
+- As the skiff lifts off, Zip says "That net was my voice." Sparks chime when near.
+- Commits: 2 (c30c2b9…4969a3f)
+
+## Sunday 25 October 2026
+
+- Zip's speech engine became a small neural net: the ring's words are inputs and the guess fan is the output. A bigger dormant net behind it wakes node by node as his voice returns.
+- Blind run 26 (v99, student) put the phone down at step 49 in sight of Mira, so the walk to Mira was unstuck. Run 27 (v100, explorer) scored 7/10 and noticed the voice returning.
+- Thoughts show where they belong, the relay keeps picks after a wrong send, and the hop to Loom Isle is now flown through four rings.
+- Zip now names the engine as his voice, after run 27 took them for two related things.
+- Commits: 4 (0dd8a00…a5a585b)
+
+## Saturday 24 October 2026
+
+- Blind run 24 (v96, commuter) scored 6/10, yes. Run 25 (v97, rarely plays games, 20) scored 6/10, yes, and finished both stops.
+- New orders at the Gate: once it is open, a Warden drone plucks his sign and plants it in the arch, so the player's prediction fails whatever it was. A directed shot now shows the drone do it.
+- The flight steers better: of the 7 rings, hands-off flying hits 5 (was 4) and long pushes now land. The wind helps and rings draw the skiff in.
+- The goal arrow moved off the thumb stick (it covered the stick zone in 30 of 61 arrow views, now 0). Notes in the satchel can be put back.
+- Commits: 3 (2867101…5550378)
+
+## Friday 23 October 2026
+
+- Blind run 23 (explorer) was interviewed: 7/10, yes. It opened the Gate first try, and its complaints were about getting about.
+- Fixes: five pockets where Zip could get stuck on Blossom Isle are now zero, the lens no longer sits inside a tree crown, the four note boards look like what they are, and the relay shows the word it made.
+- Commits: 1 (78d74cc…78d74cc)
+
+## Friday 16 October 2026
+
+- Blind run 22 (v92, commuter) scored 6/10, not sure but leaning yes. It put the phone down over getting about. Run 23 (v94, explorer) was also played on this day; its interview came on 23 Oct.
+- Notes now count as read only while Zip stands with the text on screen. Mira's lantern hangs on her board.
+- Tapping the goal arrow lays a short trail of light along the way, and the chatting pair stand closer so Zip does not wedge between them.
+- The camera never looks straight down at Zip: 0 of 376 views now, where 10.1% of town views were over 60 degrees.
+- Commits: 3 (bb8854f…d9adca9)
+
+## Sunday 11 October 2026
+
+- The menu now has tabs: Game, Play (every chapter and experiment) and Settings. You can return to the title from anywhere.
+- Blind run 19 (v90, explorer) scored 6/10: the engine landed best yet, but Mira's torn page was never read. Run 21 (v91, student) was also played; it had no score and no interview logged.
+- Fixes: a note counts as read once its text has been on screen 1.2 s, the guess shows in the satchel strip with a right or wrong mark, and a dead-end walkway by the chatting pair was cleared.
+- Commits: 2 (be60f62…c09cb0e)
+
+## Saturday 10 October 2026
+
+- Blind runs 17 and 18 on v86: the main game scored 7/10 (up from 6) and the lab scored 6/10 (unchanged).
+- Desmic said testers should be the target audience: mainly early twenties. Test personas now range from 19 to 22, with a new student persona.
+- Taps and the goal arrow now walk around walls. A tap on Loom Isle once sent Zip 10 m off; it now lands within 0.2 m. The camera rises more against walls, and Zip fades in 5.4% of town spots, down from 10.8%.
+- A bug that popped idle characters to rest pose about once a second (14 to 48 degrees) was fixed. On Desmic's PC there were 128 pops in 90 s before and none after the first frame.
+- The Gate and relay now test instead of confirm: no single note opens the Gate, and wrong answers play out in the arch. 11 Gate lines were voiced.
+- Commits: 5 (2c50e4c…f30580e)
+
+## Friday 9 October 2026
+
+- After run 14: the town camera is calmer (walks had turned it 54 to 62 degrees; now it turns only when really pinned, by at most about 34 degrees) and Zip no longer leaves a dithered ghost.
+- The engine hologram shows a dim fan of what it would say for the words in the ring. Taps within about 4 degrees of a word take it. The next-word lab gained a lighthouse place.
+- Blind runs 15 and 16 (end to end, build v84) were played; the sources give no scores. Fixes: station buttons sit where the marker is (the Word Loom button showed from 2 of 8 sides before, now 8), and the camera stops glancing at goals already on screen.
+- Desmic's calls on findings 5 to 9: tied words sit side by side, notes fly from the satchel into the Gate, the wide gap tests instead of confirming, and Pim's title line is not a gap.
+- Commits: 4 (8945b7e…53e9ed3)
+
+## Thursday 8 October 2026
+
+- Blind run 13 (next-word lab) scored 6/10, would play on. Run 14, the main game after the v79 camera fixes, also scored 6/10 with yes. Run 14 reached Blossom Isle, while run 8 never left Stop 1.
+- The lab now starts at the back of the first platform with both signs ahead, ties with the third likeliest word can be said, and tapping the goal arrow turns the camera to the goal.
+- Commits: 1 (f6542c3…f6542c3)
+
+## Tuesday 6 October 2026
+
+- The next-word engine lab arrived: a small n-gram engine ranks next words, and the word ring suggests them with count bars and a "too rare to say" line.
+- Round 3 made the doorway need both signs, so the finale uses what the first two places taught. A phrase that makes nothing now tumbles into the sky.
+- The camera for speaking now comes from behind Zip. In a replay of run 12 the largest unasked turn fell from 174 to 74 degrees.
+- Blind runs 10, 11 and 12 (next-word lab) were played and recorded; the sources give no scores for them.
+- Commits: 2 (95dad5d…449ec96)
+
+## Monday 5 October 2026
+
+- The word ring, the engine's reading as a hologram with limits on the ring itself, was added to the utterance lab.
+- Blind play-testing began at Desmic's direction: the tester is told nothing and an interviewer asks afterwards. Runs 1 to 4 had been primed.
+- Blind run 5 (lab) scored 6/10. Run 7 (variant B, a failure that hands over the fix) scored 7/10. Run 6 had no score logged here. Run 8, the first blind run of the main game, scored 6/10: the word engine was the fun part and walking was a slog. Run 9 (lab B with working memory) scored 7/10.
+- Camera and movement fixes were measured: camera pressed into Zip near the arch dropped from 17 of 64 sweep frames to 0 of 48. Glancing pushes slide along walls.
+- Commits: 4 (cc4a1c4…91e3116)
+
+## Sunday 4 October 2026
+
+- A speedrun bot walks the whole game by planned paths and reached the end of Stop 2 in 143.7 s. Progress is now earned: checkpoints name the stations they need.
+- A puzzle checker proves each puzzle from its rules (solvable, no softlock, real decisions). All 5 pass: the Gate's perfect run takes 6 moves and the skiff engine's takes 10.
+- The soundscape arrived: ambience per place and sparse music per story beat. Ambience measures 17 dB, and music sits 8 dB under the voices. 22 more lines were voiced (41 of 99).
+- A game-agnostic quality system (manifest, kit boundary, one report format, a second game fixture) was set up. Desmic said that if the new utterance mechanic works well it becomes the core mechanic, with words from the world first.
+- Utterance mechanic draft: Zip says a thing into existence, and failures show on screen. A first cold run (newcomer, phone) and three cold utterance-lab runs were played (keep playing: unsure, unsure, yes). Builds v70 to v73 were published.
+- Commits: 8 (fcef82d…39f922b)
+
+## Saturday 3 October 2026
+
+- Desmic's direction, dated 3 Oct: the arcade is the official game, the audience is 18 and over, and the feel target is Zelda: Breath of the Wild and Tears of the Kingdom. Zip's jokes stay. The Galaxy F15 is the low-end phone.
+- An F15 play-test drove a directed attack film cut as six shots, in-world speech and tutorial prompts, speech bubbles over speakers, and sharper resolution.
+- Lines are now voiced by a synthetic cast (11 clips, then 19 of 99). Controls follow the device: a thumb stick and taps on phones, WASD, E and number keys on desktop.
+- A frame-rate benchmark was added. On the F15 Medium held 90 fps (the refresh cap) up to 1.0x resolution. Desmic chose sharpness, so Medium runs 0.8x to 1.5x.
+- On the laptop (Intel UHD, Medium), v59 ran 66.2 fps and v67 ran 47.8, and the drop came from the resolution floor alone. Play-through checks passed 65/65 on touch and keyboard, and v67 was published.
+- Commits: 11 (08fbce8…dc53644)
+
+## Friday 2 October 2026
+
+- The Bellweather arcade became the official game: "Bellweather: The First Words", a three.js game that teaches how language models work. The commit records Desmic's confirmation, which the notes date 3 Oct.
+- The game gained Echo & Engine (Zip absorbs words from the world and speaks through a hologram engine), the opening and tutorial, Stop 1 (the skiff, the Blossom Isle gate and relay), the flight between isles and Stop 2 (Loom Isle).
+- Models were authored in Blender (skiff, the Warden's ship, lantern, bell frame, gate arch, Word Loom, and a body kit for Mira and the townsfolk). The Warden's attack became a town-wide event.
+- Learning evidence records the rules version on every event and keeps first tries. 42 older docs were marked historical.
+- Commits: 1 (762a002…762a002)
+
+## Tuesday 29 September 2026
+
+- System repairs and Bellweather art experiments were checkpointed.
+- The art checkpoint became reproducible, with stable browser verification recorded.
+- Commits: 2 (c21f6dc…25f879a)
+
+## Monday 28 September 2026
+
+- Committed source status stays with the active input, and sources stay inspectable after commitment.
+- The source repair gate, the exact presentation result and the experience direction were recorded.
+- Commits: 4 (a6d609d…fd1dba4)
+
+## Sunday 27 September 2026
+
+- Level 1's route interactions were repaired so they are situated in the world, with required learning feedback.
+- Staged sources survive a reload, route consequences are framed in the world, route landmarks stay visible and retry is a direct action.
+- Commits: 4 (7e82fcf…c744f12)
+
+## Saturday 26 September 2026
+
+- A play step can now certify that a player really sees a beat. A 110-step replay had reported ok while the world never advanced, so replays are no longer treated as evidence.
+- Full game implementation is now gated on a reviewed learning design.
+- In Level 1 the route source choice moved into the world. Players learn how the route input grows before they infer sources, and relay sources are dated with generated history.
+- Commits: 12 (5f8ee2b…552280e)
+
+## Friday 25 September 2026
+
+- The play harness now tracks every browser it opens and allows one at a time. It also fixed a false "live" reading for dead sessions.
+- Phone-sized test pages are now really phone-sized. The harness uses the GPU path: the same page ran at 144 fps on the integrated GPU against about 9 fps in software rendering.
+- STATE.md had grown to about 1,600 lines. History moved out, and one status now separates checks, experience and acceptance.
+- Commits: 5 (417a32e…12d6dba)
+
+## Thursday 24 September 2026
+
+- A second veto, a phone card that blocked the view, led to three new rules: narrow phones never get an unasked sheet, a beat keeps its carriers when the screen shrinks, and text is tested at 200 percent.
+- Instruction text is never shed on small screens. The Level 1 hint stays visible.
+- The mute button is now measured by whether sound actually stops. One preference registry feeds all surfaces, and the story caption is painted on screen, not only sent to screen readers.
+- Gates on dd69fb4 were green: 414 unit tests, 23 of 23 presentation budget states and 10 of 10 browser modules.
+- Commits: 12 (5d0c273…96f7d81)
+
+## Wednesday 23 September 2026
+
+- The permanent Back and Next bar at the bottom of the opening was removed. Story beats advance by themselves, and story actions happen on a marker in the world.
+- Prologue screen coverage dropped from about 11% to about 4%. A new rule flags any painted non-world control in a cinematic frame.
+- Checks were green: 387 Python tests and the full browser suite. The cold-observer review was blocked because no visible browser viewport was available.
+- Commits: 3 (071591a…eaf11a8)
+
+## Tuesday 22 September 2026
+
+- A readiness record for 5d0e8c2 shows every assessable review lane at 9 or higher. Audio was honestly marked unassessed.
+- A measurable presentation contract arrived: a surface ladder, screen budgets and a budget tool. The opening became Zelda-style and non-invasive, with a floating practice prompt.
+- The opening shot was reframed to a medium shot with the island trees grounded. Story beats advance on their own, and relay labels fold away once spent.
+- A flaky controls test was traced to slow software rendering (about 4 fps headless), not to the world geometry. The test now waits on frames, not milliseconds.
+- Commits: 9 (6263eed…4556f84)
+
+## Monday 21 September 2026
+
+- Learning design is now gated before implementation, and a device prototype was checkpointed.
+- The First Words chapter is anchored to the world: the stage card follows the focal object, and full-text signs sit in the world.
+- Repairs from cold-observer rounds: a red beam that reaches the sky, a visible extraction field, a REPAIR SOCKET label tied to the machine, clearer relay recap wording and a local progress reset endpoint.
+- Commits: 4 (aabb762…5d0e8c2)
+
+## Sunday 20 September 2026
+
+- A supervised critic workflow was added and the complete Level 1 journey was repaired.
+- Speech is more readable and resting animations are deterministic. The town gained purposeful activity and keeps its cinematic state when the window resizes. Tutorial action markers were fixed, and there is an optional character inspection view.
+- Design research was grounded in real games, including a study of an actual Ocarina gameplay transcript and ten-game research. The opening's social framing was improved.
+- A review deployment was requested and the CI entry points were fixed.
+- Commits: 11 (7856b05…93fe2f2)
+
+## Saturday 19 September 2026
+
+- The review pipeline grew: reviewer results need records of what the reviewer saw, sealed evidence bundles that detect tampering, and release checks that re-validate reviewer verdicts.
+- The quality contracts were proved on a materially different game fixture, to avoid fitting them to one game.
+- The external automation adapter boundary reached Phase 0 with fixture tests. Review evidence is kept for 30 days.
+- Docs were synced so the agent entry points, acceptance rules and hosting notes agree. A fix covered shared marker clearance and renderer lifecycle.
+- Commits: 59 (5278643…e13c5be)
+
+## Friday 18 September 2026
+
+- The opening got a real passage through the prison wall, a Bellweather rupture that reads as a sky tear, a completed disappearance, and gate openings that are easy to read.
+- The owner rejected the ad14c5a opening over animation and setting. Docs added gates for visual world and motion, a text-now, voice-later narration direction, and a systemic quality repair plan.
+- World props now block movement with real colliders. Zip has an explicit calm idle and walk profile. Ambient robots patrol, and a visible cause comes before the rupture and the removal of Zip's speech.
+- Tutorials became data-driven steps. Markers point at the real world target, stay inside the safe screen area, and show direction when the target is off screen. The repair tutorial teaches the prediction loop through the speech engine.
+- Most of the day's 252 commits built the quality system: evidence rules, cold observers who see only captions-free video and audio, sealed review evidence, release gates for previews, and a plan to link an outside automation system through a thin contract kept separate from its internals.
+- Commits: 252 (8cc05db…ee25c81)
+
+## Thursday 17 September 2026
+
+- Level 1 was marked ready after an internal review and handed to the owner. The owner's verdict rejected it on story, progression and kid engagement, and the gate was reopened.
+- The owner's feedback on embodiment and world scale set a new direction: a reusable learning-game creation platform, with an art and world critic gate, learner-facing on-demand games and a direct protagonist.
+- main was made the canonical branch after active work and platform research were merged.
+- The opening was rebuilt around a direct protagonist and a spacious two-zone world. A six-beat prologue now comes first, and the tutorial is separate from Level 1.
+- Commits: 70 (64c4334…b590e77)
+
+## Wednesday 16 September 2026
+
+- Bellweather became the only player entry, and login routing changed with it. Legacy player routes were removed from the hosted and local servers, and old drafts are kept beside the new game.
+- Level 1, the LLM internals game, took shape. Players can inspect context first, the rescue gives more agency, the ending stays in the world, and the transfer clue sits on route boards in the world.
+- The database now allows one draft per learner mission, checked on PostgreSQL.
+- The first success became a guided win that teaches one action at a time. Phone goals are short and HUD-like, and reset and logout work again.
+- The Bellweather score and ambience were deepened. The world stays playable at 200 percent text, and controls are tested with real touch input.
+- Commits: 86 (baaf631…6223f74)
+
+## Tuesday 15 September 2026
+
+- The first LLM workshop episode was built, and evidence-based critique became a requirement.
+- Two small fixes: the courier stays put when the opening machine wakes, and delivery recipients stay clear of the courier and its marker.
+- Commits: 3 (668e635…3102519)
+
+## Monday 14 September 2026
+
+- Signal 7's HUD overlap was fixed and the exact candidate was checked on desktop and phone.
+- Docs recorded a user rejection and reconciled the 3D opening, progression and reusable foundations. A reusable 3D opening foundation with safe resume, replay and recovery was built.
+- New third-person controls and a full-viewport HUD arrived. Landscape phone controls stay fully visible and touch navigation is tested.
+- The transfer repair kit download was verified, including the bytes of the finished download.
+- Commits: 23 (6634085…337db57)
+
+## Sunday 13 September 2026
+
+- Players can pick things in the world and act directly during the story. Signal 6 became an in-world route circuit with its storm feedback and playback inside the world.
+- Pip, the courier robot, became an animated model (a CC0 asset) with a simple fallback. Its animation follows story and mission state, and its size comes from measured bounds.
+- A pinned CC0 Blacksmith model replaced the Forge blockout, and placeholder gears became multi-part gears.
+- The field-transfer task moved into the PlayCanvas world and stays spatial while you edit routes. The sealed transfer was polished before review.
+- Commits: 74 (10dd0c3…44ea1ab)
+
+## Saturday 12 September 2026
+
+- A second, unrelated world was mounted through the same seam to prove the framework is reusable. Signal 1's clear became a payoff, and the Echo Forge 3D world stays visible through Signals 1 to 6.
+- The plan pivoted twice in one day. First came a persistent Play Canvas, with Relay Rescue missions and HUDs moved onto it. Then the project switched to engine-neutral specs running on the PlayCanvas engine, which was vendored.
+- New contracts: WorldSpec for worlds, a deterministic GameRulesSpec interpreter for rules, portrait camera shots, and portable atmosphere.
+- Echo Forge discovery, uncertainty and the Signal 1 success were redone so they play out in the world. Phone first-touch lost its dashboard chrome. The pc-phase1-4 checkpoint was frozen and a pc-phase1-5 candidate was scored.
+- Commits: 114 (b54379d…edc6eef)
+
+## Friday 11 September 2026
+
+- A reusable story camera rig and a Story3D adapter host were added. The intro and Signal 1 now mount through them.
+- Fixes: recovered route drafts survive a redraw, the 3D canvas is presentation only, and the route builder moves to the next slot after you place a block.
+- Docs added camera orchestration to the plan for the reusable 3D framework.
+- Commits: 23 (e98f3df…ed586ff)
+
+## Thursday 10 September 2026
+
+- The owner's review rejected the story with a 3/10. Docs added a mandatory 9/10 story gate before any game acceptance, and the old review was set aside.
+- A new story-first direction began: Echo Forge. The Signal 1 workshop took that name and the story sits behind the sign-in.
+- The game was reshaped for ordinary Android and iPhone portrait screens: touch targets, objective text and mission headers stay inside the screen.
+- A reusable Three.js story runtime (Story3D) was built, and Echo Forge moved onto it. Docs defined how course-to-game generation should be packaged.
+- Commits: 53 (5ce35fe…e329848)
+
+## Wednesday 9 September 2026
+
+- A self-hosted Three.js valley prototype added 3D picking. An internal game review scored it 7.02.
+- Relay Rescue arrived: an investigation, recovery routes you can inspect and replay, a storm playground you build yourself, and a sealed real-world transfer task. It was merged and promoted to the hosted pilot.
+- Login got a game look. Players can review earlier signals and reset their progress after confirming.
+- A short animated story opens the first minute, followed by a guided Signal 1 tutorial. The tutorial became playfield-first, with a small action dock and progress taken from confirmed game state.
+- Docs made user feedback and attention-first onboarding binding. An internal review gave the candidate 9 or more and marked it ready for the owner to review.
+- Commits: 59 (a3e94bf…7104915)
+
+## Tuesday 8 September 2026
+
+- Learner feedback moved the product toward a game first: the learning episode became a mission, and a HUD-first layout replaced the website shell.
+- A campaign arrived with progressive retry missions, unlocks and progression, and a story-first rewrite of the content. Slow connections now show friendly timeout messages.
+- A replayable Missing Delivery expedition shipped, ending in a boss fight against a storm policy. Its HUD was fixed for enlarged text on phones.
+- Project docs now require that kids and young adults find the game engaging, checked by an independent review that must score 9/10.
+- Commits: 66 (88cf921…b4893a4)
+
+## Monday 7 September 2026
+
+- First commit: the VibeLearn Phase 1 checkpoint.
+- A private hosted pilot went up on Render with Supabase sign-in and PostgreSQL storage scoped to each learner. Sign-in errors became easier to diagnose, and password recovery improved.
+- The password reset form gained a show-password control, and the control became reusable on other password fields.
+- A "premium gameful" look was written down and applied to the sign-in screen, the learning rail and the workspace layout.
+- Hosted Phase 1 acceptance tests and the hosting notes were brought up to date.
+- Commits: 25 (26acf22…f731f32)
