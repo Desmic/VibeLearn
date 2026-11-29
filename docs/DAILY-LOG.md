@@ -7,7 +7,12 @@ This log covers the VibeLearn project from 7 September 2026 to 29 November 2026 
 - docs/START-HERE.md was rewritten as the readme for agents, and Claude sessions are pointed to it.
 - The Loom reads much less: its text went from 261 to 93 words and 55 to 22 s, and confirmation taps per run fell from 28 to 2.
 - Words on blocking screens fell from 1,090 to 876 and reading-only seconds from 191 to 145. Boarding a hop is one tap, and the flow test went from 268 to 287 passes with 0 failures.
-- Commits: 2 (bdc49af…1766b1b)
+- This daily log was written: one summary per day since 7 Sep.
+- The stops now build on each other: the Loom and the Chime run on Zip's ring (the oldest piece falls off; load "evening", then go cold for "dusk"), each stop has a Warden knot, and guessing opens the ring puzzles 0-1.7% of the time (was 17-27%). Decoys are unsigned.
+- Loud progress: a Misfires journal of 25 cards with the real-LLM fact on the back, goal stars with reasons, C to SSS ranks with combo callouts, and ten rare words.
+- People no longer block the lens: the Baker and the Kid now fade (they had been missed), people beside the lens fade, and the Kid stands off the walks.
+- The full flow test reached 361 passed, 0 failed; the new stops passed 115/0 on the RTX at High.
+- Commits: 4 (bdc49af…965c156)
 
 ## Saturday 28 November 2026
 
