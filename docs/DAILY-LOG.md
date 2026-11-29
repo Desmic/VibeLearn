@@ -18,9 +18,10 @@ This log covers the VibeLearn project from 7 September 2026 to 29 November 2026 
 - The asset rule changed: any licence that allows a shipped commercial game (Mixamo, CC-BY, bought packs, AI tools). CC0-only was an agent's default from 2 Oct, not Desmic's.
 - The v14 story script was written for the demo: the shield holds and Mira chooses to go, four clues, four lab cut-ins, and the ending "I was courier fourteen".
 - On awards: not the overall Game of the Year; the targets are Games for Impact, Best Debut Indie, Games for Change and the IGF.
-- Four workers started and are not merged yet: the camera (K5), one voice at a time (V), the story pass (S) and the first slice of the year-4000 look (W).
+- The camera stopped swinging by itself (K5): while the player only pushes, the view turned 14.9 deg/s on average in town and now turns 3.0; sudden flips went from 1 to 0; the goal button now turns Zip and the view to the goal.
+- Three more workers are building and not merged yet: one voice at a time (V), the story pass (S) and the first slice of the year-4000 look (W).
 - Blocked: concept images. Every Gemini image model returns 429 on the free key.
-- Commits: 7 (bdc49af… the Vision 2.1 docs commit)
+- Commits: 9 (bdc49af…e2ac1d0), then this log update
 
 ## Saturday 28 November 2026
 

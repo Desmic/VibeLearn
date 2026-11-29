@@ -17,8 +17,12 @@
   tools). The CC0-only line was an agent's default from 2 Oct. Raw Mixamo files stay in the ignored
   `/assets/third-party/`.
 - Decided (delegated by Desmic): no Stop 4 until the first 20 minutes score 8+ with the critic and pass Desmic's hands.
-- Running in the cloud, not merged: K5 (camera: no auto-swing, shots never clip, "Turn toward the goal" turns the
-  camera, aim follows facing), V (one voice at a time: a speech queue, goals out of the world, the engine guess as a
+- Camera K5 landed (e2ac1d0, out b-de01242b307d): view swing while only pushing, town 14.9 -> 3.0 deg/s mean and
+  144 -> 27 max, flips 1 -> 0; "Turn toward the goal" turns the view and Zip; taps walk to what they hit; rise/sink
+  picks the word Zip faces (touch 6/12 -> 12/12). A/B: `steady=0`, `shotclear=0`, `aim5=0`. Flowcheck 361/0; RTX High
+  walks 103-134 fps. Feel not verified (Desmic's hands). Follow-up K5b running: a directed shot must show its subject
+  (a post can hide Zip in the attack's last shot); the keyboard walker's stuck wall in town.
+- Running in the cloud, not merged: V (one voice at a time: a speech queue, goals out of the world, the engine guess as a
   clear action, an honest relay set-up), S (the v14 story pass: the shield holds and Mira chooses to go, four clues,
   four lab cut-ins, the ending "I was courier fourteen"), W (year 4000, slice 1: made things compile, lumen lanterns,
   signal bells, live signs; `era=0` gives the old look).
