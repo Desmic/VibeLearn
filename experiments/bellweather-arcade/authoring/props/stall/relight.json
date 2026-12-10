@@ -2,22 +2,22 @@
  "morning/45": {
   "front": {
    "painted": {
-    "Y": 0.0174,
+    "Y": 0.019,
     "px": 25016
    },
    "nodivide": {
-    "Y": 0.0066,
+    "Y": 0.0056,
     "px": 25016
    },
    "sun_NdotL": -0.324
   },
   "left": {
    "painted": {
-    "Y": 0.4931,
+    "Y": 0.401,
     "px": 7646
    },
    "nodivide": {
-    "Y": 0.3401,
+    "Y": 0.2398,
     "px": 7646
    },
    "sun_NdotL": 0.828
@@ -25,29 +25,29 @@
   "lit_vs_shade": {
    "lit": "left",
    "shade": "front",
-   "painted": 28.34,
-   "nodivide": 51.53
+   "painted": 21.11,
+   "nodivide": 42.82
   }
  },
  "morning/135": {
   "back": {
    "painted": {
-    "Y": 0.494,
+    "Y": 0.5218,
     "px": 24989
    },
    "nodivide": {
-    "Y": 0.1459,
+    "Y": 0.1669,
     "px": 24989
    },
    "sun_NdotL": 0.828
   },
   "left": {
    "painted": {
-    "Y": 0.0184,
+    "Y": 0.0124,
     "px": 7656
    },
    "nodivide": {
-    "Y": 0.0101,
+    "Y": 0.0061,
     "px": 7656
    },
    "sun_NdotL": -0.324
@@ -55,29 +55,29 @@
   "lit_vs_shade": {
    "lit": "back",
    "shade": "left",
-   "painted": 26.85,
-   "nodivide": 14.45
+   "painted": 42.08,
+   "nodivide": 27.36
   }
  },
  "morning/225": {
   "back": {
    "painted": {
-    "Y": 0.0173,
+    "Y": 0.0229,
     "px": 25016
    },
    "nodivide": {
-    "Y": 0.0046,
+    "Y": 0.0041,
     "px": 25016
    },
    "sun_NdotL": -0.324
   },
   "right": {
    "painted": {
-    "Y": 0.4846,
+    "Y": 0.4488,
     "px": 7646
    },
    "nodivide": {
-    "Y": 0.1306,
+    "Y": 0.1223,
     "px": 7646
    },
    "sun_NdotL": 0.828
@@ -85,29 +85,29 @@
   "lit_vs_shade": {
    "lit": "right",
    "shade": "back",
-   "painted": 28.01,
-   "nodivide": 28.39
+   "painted": 19.6,
+   "nodivide": 29.83
   }
  },
  "morning/315": {
   "front": {
    "painted": {
-    "Y": 0.4959,
+    "Y": 0.5006,
     "px": 24989
    },
    "nodivide": {
-    "Y": 0.2318,
+    "Y": 0.2265,
     "px": 24989
    },
    "sun_NdotL": 0.828
   },
   "right": {
    "painted": {
-    "Y": 0.0181,
+    "Y": 0.0184,
     "px": 7656
    },
    "nodivide": {
-    "Y": 0.0043,
+    "Y": 0.0032,
     "px": 7656
    },
    "sun_NdotL": -0.324
@@ -115,29 +115,29 @@
   "lit_vs_shade": {
    "lit": "front",
    "shade": "right",
-   "painted": 27.4,
-   "nodivide": 53.91
+   "painted": 27.21,
+   "nodivide": 70.78
   }
  },
  "dusk/45": {
   "front": {
    "painted": {
-    "Y": 0.0296,
+    "Y": 0.0314,
     "px": 25016
    },
    "nodivide": {
-    "Y": 0.0142,
+    "Y": 0.0111,
     "px": 25016
    },
    "sun_NdotL": 0.15
   },
   "left": {
    "painted": {
-    "Y": 0.1777,
+    "Y": 0.1349,
     "px": 7646
    },
    "nodivide": {
-    "Y": 0.1342,
+    "Y": 0.0807,
     "px": 7646
    },
    "sun_NdotL": 0.972
@@ -145,29 +145,29 @@
   "lit_vs_shade": {
    "lit": "left",
    "shade": "front",
-   "painted": 6.0,
-   "nodivide": 9.45
+   "painted": 4.3,
+   "nodivide": 7.27
   }
  },
  "dusk/135": {
   "back": {
    "painted": {
-    "Y": 0.176,
+    "Y": 0.1972,
     "px": 24989
    },
    "nodivide": {
-    "Y": 0.0542,
+    "Y": 0.0572,
     "px": 24989
    },
    "sun_NdotL": 0.972
   },
   "left": {
    "painted": {
-    "Y": 0.0255,
+    "Y": 0.0185,
     "px": 7656
    },
    "nodivide": {
-    "Y": 0.0183,
+    "Y": 0.01,
     "px": 7656
    },
    "sun_NdotL": 0.15
@@ -175,29 +175,29 @@
   "lit_vs_shade": {
    "lit": "back",
    "shade": "left",
-   "painted": 6.9,
-   "nodivide": 2.96
+   "painted": 10.66,
+   "nodivide": 5.72
   }
  },
  "dusk/225": {
   "back": {
    "painted": {
-    "Y": 0.0294,
+    "Y": 0.0351,
     "px": 25016
    },
    "nodivide": {
-    "Y": 0.0088,
+    "Y": 0.008,
     "px": 25016
    },
    "sun_NdotL": 0.15
   },
   "right": {
    "painted": {
-    "Y": 0.1747,
+    "Y": 0.171,
     "px": 7646
    },
    "nodivide": {
-    "Y": 0.0498,
+    "Y": 0.0449,
     "px": 7646
    },
    "sun_NdotL": 0.972
@@ -205,29 +205,29 @@
   "lit_vs_shade": {
    "lit": "right",
    "shade": "back",
-   "painted": 5.94,
-   "nodivide": 5.66
+   "painted": 4.87,
+   "nodivide": 5.61
   }
  },
  "dusk/315": {
   "front": {
    "painted": {
-    "Y": 0.1769,
+    "Y": 0.1821,
     "px": 24989
    },
    "nodivide": {
-    "Y": 0.0881,
+    "Y": 0.0756,
     "px": 24989
    },
    "sun_NdotL": 0.972
   },
   "right": {
    "painted": {
-    "Y": 0.0257,
+    "Y": 0.0264,
     "px": 7656
    },
    "nodivide": {
-    "Y": 0.0069,
+    "Y": 0.0056,
     "px": 7656
    },
    "sun_NdotL": 0.15
@@ -235,8 +235,8 @@
   "lit_vs_shade": {
    "lit": "front",
    "shade": "right",
-   "painted": 6.88,
-   "nodivide": 12.77
+   "painted": 6.9,
+   "nodivide": 13.5
   }
  }
 }

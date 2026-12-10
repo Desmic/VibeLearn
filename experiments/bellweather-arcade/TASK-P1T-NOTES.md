@@ -72,3 +72,59 @@ Brief: `/tmp/claude-0/briefs/task-P1T.md`. Worktree `/tmp/claude-0/wt-p1t` (bran
 ## Commits
 - ebc86d5 part 2 (build_stall.py); a7d8f49 part 3 (paintproject.py, rig, views); 755d386 part 4 (stand-in, tool fixes);
   57d7373 part 5 (propview); then the outputs commit.
+
+# Part 6 (10 Dec, evening): the method fixes, after the real paint-over test
+
+Brief: the supervisor's message of 10 Dec (after the merge of p1t). Branch `p1t2` off main (f0b2ddf), worktree
+`/tmp/claude-0/wt-p1t2`, scratch `/tmp/claude-0/P1T/p6`. Inputs: the paint-gpt set `/tmp/claude-0/P1T/paint-gpt/`
+(4 ChatGPT paint-overs of the three-quarter views + the stand-in top-front), renders `/tmp/claude-0/P1T/run3w/views/`.
+
+## Done
+- `paintproject.py` 1.1 (commit 9c85074):
+  - colour: `--colour-match part` (default; per part of the ID pass, the painting's mean linear colour is scaled to the
+    material colour as the render shows it under the rig: render itself with `--divide rgb`, base x luminance of the
+    light with `--divide luma`), `local` (the same with box-blurred fields, radius 3% of the height), `none`;
+    `--divide luma` (default) or `rgb` (P1-T).
+  - visibility on the true surface (depth of the uninflated mesh + its ID); paint sampled at the 1 cm cage, at the 2 cm
+    cage only where that lands past the silhouette with paint there, at the true surface where the cage point lands on
+    another part (`--visibility surface`, `--inflate 0.01`, `--silhouette-inflate 0.02`).
+  - `--ramp 0.15`: weight facing^2 x smoothstep(0.5, 0.65, facing); `--base-weight 0.02`: the base colour (under the
+    same divide) as a faint extra view, so paint fades into it; `--tileable material=png@metres` (triplanar) where no
+    view saw, flat colour until tileables exist.
+  - `--legacy-p1t` gives the P1-T method back. Sidecar: seam step counts (>24, >48, mean).
+- `authoring/props/stall/views.json` now 5 views (4 three-quarter + top-front); the old 7 are `views-p1t.json`.
+- `tools/assets/bake_stall.py`: the chain in one command; `--paint-set gpt|standin`, `--legacy`. Check: the stand-in
+  with `--legacy` on the P1-T mesh and renders gives the P1-T albedo and GLB byte for byte (md5 fff09017..., 14fea4c7...).
+- `propview/shoot.mjs --only mood:mode:angle,...` for before/after frames.
+- Output re-baked from the paint-gpt set with the defaults into `authoring/props/stall/` (albedo, shell alpha, GLB,
+  sidecar); same bytes as the variant run `gpt-new`.
+
+## Measurements (5 views unless said; scripts in /tmp/claude-0/P1T/scripts: identity_err2.py, colour_stats.py)
+- Identity test (renders in; max-channel error /255, seen texels with unclamped light, p95):
+  legacy -> new geometry (rgb divide) -> new default (luma divide): brass far 21 -> 15 -> 21, brass near creases
+  28 -> 16 -> 21, saidstone 13 -> 10 -> 17, weft 7 -> 4 -> 38, bread 27 -> 21 -> 24. The geometry fixes improve every
+  material; the luminance divide regresses (it leaves the rig's per-texel light colour in the albedo: sun-warm vs
+  sky-cool). Colour match + rgb divide is identical to no match on the identity set (gain exactly 1).
+- Colour on the paint-gpt set (mean albedo of painted texels; CIE76 distance to the bible colour):
+  saidstone #FBD2A1 dE 15.3 (legacy) -> #F1C9B7 dE 1.3 (new); brass dE 5.2 -> 2.2; weft 6.2 -> 3.1; bread 14.8 -> 1.7.
+  luminance divide alone: saidstone dE 9.1, brass 10.4 (worse than legacy for brass); match + rgb: 1.4 / 2.2.
+  Albedo clipped: 20% (legacy) -> 5.3% (new), 6.4% (match + rgb), 28% (luma only), 1.3% (local).
+  Stone faces' mean lightness (front/back/left/right): new 85.0/86.6/76.7/80.4 (the painter's own light survives the
+  per-part mean); local 84.4/83.8/84.4/82.7 but the stone's lightness spread falls from 8.1 to 4.8.
+- Seams (gpt set): seam texels with a step over 24/255: 20,175 (legacy, 5 views) -> 13,868 (new); over 48: 12,067 ->
+  7,803; mean step 47.2 -> 39.7; seam texels 29,587 -> 22,528; segments 137 -> 157 (more, smaller). Body unseen 23%
+  -> 16.5%. Seven views: 19,480 -> 13,335 (>24). The supervisor's bake (7 views, legacy): 144 segments, 133 above 12.
+- Unseen: 50% (legacy, 5 views) -> 45%; 7 views 41% -> 35.5%.
+- Re-bake with cached bakes: 23 s. A fresh light bake (tool version in the cache key): about 4 min.
+- Propview (game lock 2, software GL): 64 frames `/tmp/claude-0/P1T/p6/pv-final`, 4 frames per colour variant
+  `/tmp/claude-0/P1T/p6/pv-gpt-*`; committed `authoring/props/stall/contact-morning.jpg`, `contact-dusk.jpg`,
+  `relight.json`, `colour-fix-before-after.jpg` (rows: legacy, geometry only, luma only, match + rgb, new default, local).
+- Relight (new default, gpt set; lit face luminance / lit-to-shade ratio): morning lit 0.401-0.522 with the divide
+  (ratios 19.6-42.1), 0.122-0.240 without (29.8-70.8); dusk lit 0.135-0.197 (4.3-10.7) vs 0.045-0.081 without. The
+  spread of the lit face across turns (max/min) is 1.30 with the divide and 1.96 without; the stand-in's was 1.02,
+  because the per-part mean match keeps the painter's own face-to-face values (the `local` match evens them).
+- Checks: `npx tsc` not affected (no src/ change); `bash tools/build.sh` ok; `node tools/kitcheck.mjs` 0 failures.
+
+## Commits (part 6)
+- 9c85074 method fixes, bake_stall.py, five views; then the outputs commit (albedo, shell alpha, GLB, sidecar,
+  contact sheets, relight table, colour before/after, these notes).

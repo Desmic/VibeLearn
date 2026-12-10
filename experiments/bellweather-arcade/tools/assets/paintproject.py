@@ -46,7 +46,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 from PIL import Image
 
-TOOL_VERSION = '1.0 (P1-T, 10 Dec 2026)'
+TOOL_VERSION = '1.1 (P1-T part 6, 10 Dec 2026)'
 FACING_MIN = 0.5            # cos 60 deg: the surface is at least 30 deg to the view ray
 LIGHT_CLAMP = 0.15
 DEPTH_BIAS = (0.004, 0.0008)   # metres + share of the distance: a pixel's depth step on a 60-degree slope, no more
@@ -399,6 +399,83 @@ def label(mask):
     return lab
 
 
+def luma(c):
+    return (c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722).astype(np.float32)
+
+
+def assign_parts(ids, iters=24):
+    """Every pixel near the object gets the part it is nearest to (so strokes painted past an edge travel with
+    the part they came from)."""
+    a = ids.copy()
+    for _ in range(iters):
+        if (a > 0).all(): break
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            s_ = np.roll(a, (dy, dx), (0, 1)); a = np.where((a == 0) & (s_ > 0), s_, a)
+    return a
+
+
+def box_blur_masked(img, m, r):
+    """A normalised box blur over the pixels of mask m (radius r, separable, via cumulative sums)."""
+    def blur1(a, axis):
+        c = np.cumsum(np.pad(a, [(r + 1, r) if ax == axis else (0, 0) for ax in range(a.ndim)]), axis=axis)
+        hi = np.take(c, np.arange(2 * r + 1, c.shape[axis]), axis=axis); lo = np.take(c, np.arange(0, c.shape[axis] - 2 * r - 1), axis=axis)
+        return hi - lo
+    w = m.astype(np.float32)
+    num = blur1(blur1(img * w[..., None], 0), 1); den = blur1(blur1(w, 0), 1)
+    return num / np.maximum(den, 1e-6)[..., None]
+
+
+def colour_match(plin, alpha, rlin, ids, base_lin, part_slot, mode, divide, radius):
+    """Bring each part of a painting to the material's colour as the render shows it under the rig, keeping the
+    painting's own variation round it. The target is the render itself (base x light) when the divide is per
+    channel, and the base colour x the light's luminance when the divide is by luminance (the rig's hue stays out).
+    mode 'part': one gain per channel per part, from the means; 'local': a gain that varies over the part, from
+    box blurs of radius `radius` (share of the object's height) - it also takes out the painter's own lighting."""
+    out = plin.copy(); info = {}
+    own = assign_parts(ids)
+    ys = np.nonzero((ids > 0).any(1))[0]; r = max(2, int(radius * (ys[-1] - ys[0] + 1))) if len(ys) else 8
+    for p_, si in part_slot.items():
+        core = (ids == p_) & (alpha > 0.5)
+        if core.sum() < 20: continue
+        b = base_lin[si]
+        Lp = rlin / np.maximum(b, 1e-3)                       # the light at each pixel, from the render
+        T = rlin if divide == 'rgb' else b * luma(Lp)[..., None]
+        zone = own == p_
+        if mode == 'part':
+            k = T[core].mean(0) / np.maximum(plin[core].mean(0), 1e-4)
+            k = np.clip(k, 0.25, 4.0)
+            out[zone] = plin[zone] * k
+            info[str(p_)] = [round(float(v), 3) for v in k]
+        else:
+            k = box_blur_masked(T, core, r) / np.maximum(box_blur_masked(plin, core, r), 1e-4)
+            k = np.clip(k, 0.25, 4.0)
+            out[zone] = plin[zone] * k[zone]
+            info[str(p_)] = [round(float(v), 3) for v in k[core].mean(0)]
+    return np.clip(out, 0, 1), {'mode': mode, 'gain_mean_per_part_rgb': info, **({'radius_px': r} if mode == 'local' else {})}
+
+
+def tileables(specs, base):
+    """--tileable material=path.png@metres -> {slot: (linear image, metres per tile)}."""
+    out = {}
+    for spec in specs or []:
+        name, rest = spec.split('=', 1); path, _, size = rest.partition('@')
+        si = [b['name'] for b in base].index(name)
+        out[si] = (srgb_to_lin(np.asarray(Image.open(path).convert('RGB'), np.float32) / 255), float(size or 0.5))
+    return out
+
+
+def triplanar(img, P, N, size):
+    """Sample a tiling image at world points P by the three axis projections, blended by |N|^4."""
+    H, W = img.shape[:2]
+    def samp(u, v):
+        x = (u / size % 1) * W; y = (v / size % 1) * H
+        x0 = np.floor(x).astype(int) % W; y0 = np.floor(y).astype(int) % H; x1 = (x0 + 1) % W; y1 = (y0 + 1) % H
+        fx = (x - np.floor(x))[:, None]; fy = (y - np.floor(y))[:, None]
+        return img[y0, x0] * (1 - fx) * (1 - fy) + img[y0, x1] * fx * (1 - fy) + img[y1, x0] * (1 - fx) * fy + img[y1, x1] * fx * fy
+    w = np.abs(N) ** 4; w /= w.sum(-1, keepdims=True)
+    return samp(P[:, 1], P[:, 2]) * w[:, :1] + samp(P[:, 0], P[:, 2]) * w[:, 1:2] + samp(P[:, 0], P[:, 1]) * w[:, 2:3]
+
+
 def sha256(path):
     h = hashlib.sha256()
     with open(path, 'rb') as f:
@@ -459,29 +536,38 @@ def stage_bake(args):
     if missing: sys.exit(f'[paintproject] no painting for views {missing}')
     psrc = json.load(open(args.paint_source)) if args.paint_source else {}
 
-    # (b) the projection cage: the mesh inflated along its normals
+    # (b) the projection cage: the mesh inflated along its normals (and, for silhouette texels, a larger one)
     cage = inflated_copy(ob, args.inflate, 'pp_cage'); cage.hide_render = True
-    # (a) renders: beauty (what was painted over), ID, and the cage's depth for the visibility test
+    scage = inflated_copy(ob, args.silhouette_inflate, 'pp_scage') if args.silhouette_inflate > 0 else None
+    if scage: scage.hide_render = True
+    # (a) renders: beauty (what was painted over), ID and the true surface's depth; the cage's depth when the
+    # visibility test is on the cage (the P1-T method)
     t = time.time()
-    rv = render_views(sc, ob, vs['views'], res, args.work, args.samples, cage=cage, beauty=args.rerender)
+    rv = render_views(sc, ob, vs['views'], res, args.work, args.samples, cage=cage if args.visibility == 'cage' else None,
+                      beauty=args.rerender)
     T['renders'] = time.time() - t
 
     # data in UV space: where the cage point of each texel is, the model's normal and position, the part, the slot,
     # which texels lie on the mesh, and (d, first half) the rig's grey diffuse light on the same UVs. These depend only
     # on the mesh, the rig and the settings, so they are cached in --work and reused when only the paintings change.
     mhash = sha256(args.mesh)
-    key = hashlib.sha256(json.dumps([mhash, S, args.inflate, TOOL_VERSION]).encode()).hexdigest()[:16]
+    key = hashlib.sha256(json.dumps([mhash, S, args.inflate, args.silhouette_inflate, TOOL_VERSION]).encode()).hexdigest()[:16]
     lkey = hashlib.sha256(json.dumps([mhash, rig, S, args.light_samples, TOOL_VERSION]).encode()).hexdigest()[:16]
     cache = os.path.join(args.work, f'bake-cache-{key}.npz'); lcache = os.path.join(args.work, f'light-cache-{lkey}.npy')
     T['data_bakes'] = T['light_bake'] = 0.0
     if os.path.exists(cache) and not args.no_cache:
-        c = np.load(cache); cage_pos, nrm, pos, partm, maskm, slot = (c[k] for k in ('cage_pos', 'nrm', 'pos', 'partm', 'maskm', 'slot'))
+        c = np.load(cache); cage_pos, scage_pos, nrm, pos, partm, maskm, slot = (c[k] for k in ('cage_pos', 'scage_pos', 'nrm', 'pos', 'partm', 'maskm', 'slot'))
         print(f'[paintproject] reused data bakes from {cache}')
     else:
         t = time.time()
         cage.hide_render = False
-        cage_pos = bake_emit(cage, S, lambda nt: vec_to_colour(nt, nt.nodes.new('ShaderNodeNewGeometry').outputs['Position'], 8, 1 / 16))
+        posf = lambda nt: vec_to_colour(nt, nt.nodes.new('ShaderNodeNewGeometry').outputs['Position'], 8, 1 / 16)
+        cage_pos = bake_emit(cage, S, posf)
         cage.hide_render = True
+        if scage:
+            scage.hide_render = False; scage_pos = bake_emit(scage, S, posf); scage.hide_render = True
+        else:
+            scage_pos = cage_pos
         nrm = bake_emit(ob, S, lambda nt: vec_to_colour(nt, nt.nodes.new('ShaderNodeNewGeometry').outputs['Normal'], 1, 0.5))
         pos = bake_emit(ob, S, lambda nt: vec_to_colour(nt, nt.nodes.new('ShaderNodeNewGeometry').outputs['Position'], 8, 1 / 16))
 
@@ -493,7 +579,7 @@ def stage_bake(args):
         maskm = bake_emit(ob, S, lambda nt: value_colour(nt, 1.0))
         slot = slot_map(ob, S)
         T['data_bakes'] = time.time() - t
-        np.savez_compressed(cache, cage_pos=cage_pos, nrm=nrm, pos=pos, partm=partm, maskm=maskm, slot=slot)
+        np.savez_compressed(cache, cage_pos=cage_pos, scage_pos=scage_pos, nrm=nrm, pos=pos, partm=partm, maskm=maskm, slot=slot)
     if os.path.exists(lcache) and not args.no_cache:
         L_raw = np.load(lcache); print(f'[paintproject] reused the light bake from {lcache}')
     else:
@@ -503,17 +589,28 @@ def stage_bake(args):
         np.save(lcache, L_raw)
     mask = maskm[..., 0] > 0.5
     slot = np.where(mask, slot, -1)
-    Pc = cage_pos[..., :3] * 16 - 8; Pb = pos[..., :3] * 16 - 8
+    Pc = cage_pos[..., :3] * 16 - 8; Ps = scage_pos[..., :3] * 16 - 8; Pb = pos[..., :3] * 16 - 8
     N = nrm[..., :3] * 2 - 1; N /= np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-6)
     part = np.where(mask, np.round(partm[..., 0] * 64), 0).astype(np.int16)
     base_lin = np.array([b['linear'] for b in base], np.float32)
     base_tex = base_lin[np.clip(slot, 0, len(base) - 1)]
+    tiles = tileables(args.tileable, base)
+    for si, (timg, tsize) in tiles.items():          # where no view saw: the material's painted tileable (triplanar)
+        sel = mask & (slot == si)
+        base_tex[sel] = triplanar(timg, Pb[sel], N[sel], tsize)
     L = L_raw.copy()
     if args.light_blur: L = masked_blur(L, mask, args.light_blur)
+    Y = luma(L)
+    # the light a painting is divided by: per channel (P1-T), or its luminance only, so the rig's colour stays out
+    Ld = L if args.divide == 'rgb' else np.repeat(Y[..., None], 3, -1)
+    # which material each part is (for the colour match): the slot most of its texels use
+    part_slot = {int(p_): int(np.bincount(slot[mask & (part == p_)]).argmax()) for p_ in np.unique(part[mask]) if p_ > 0}
 
-    # (b, c) project every painting and blend by facing^2 (nothing below 30 deg to the view, nothing hidden)
-    idx = np.nonzero(mask); Pm = Pc[idx]; Pbm = Pb[idx]; Nm = N[idx]
-    acc = np.zeros((len(Pm), 3), np.float32); wsum = np.zeros(len(Pm), np.float32)
+    # (b, c) project every painting and blend by facing^2 (nothing below 30 deg to the view, a ramp above it, nothing
+    # the camera cannot see), with the base colour as a faint extra view so paint fades into it instead of stopping
+    idx = np.nonzero(mask); Pm = Pc[idx]; Psm = Ps[idx]; Pbm = Pb[idx]; Nm = N[idx]; own = part[idx]
+    base_eq = base_tex[idx] * Ld[idx]               # what the base colour looks like under the rig, as the divide sees it
+    acc = base_eq * args.base_weight; wsum = np.zeros(len(Pm), np.float32)
     wall = np.zeros((len(vs['views']), len(Pm)), np.float32)
     wbest = np.zeros(len(Pm), np.float32); best = np.full(len(Pm), -1, np.int16); fbest = np.zeros(len(Pm), np.float32)
     per_view = {}
@@ -523,50 +620,67 @@ def stage_bake(args):
         pimg = load_rgba(paints[name])
         if pimg.shape[:2] != (res[1], res[0]): sys.exit(f'[paintproject] {paints[name]} is {pimg.shape[1]}x{pimg.shape[0]}, '
                                                          f'the view is {res[0]}x{res[1]}')
-        plin = srgb_to_lin(pimg[..., :3]) * pimg[..., 3:4]               # premultiplied, linear
-        pm = np.concatenate([plin, pimg[..., 3:4]], -1)
+        idm = rv[name]['id']; H, W = idm.shape
+        plin = srgb_to_lin(pimg[..., :3])
+        cm_info = None
+        if args.colour_match != 'none':
+            beauty = os.path.join(args.work, 'views', name + '.png')
+            rlin = srgb_to_lin(np.asarray(Image.open(beauty).convert('RGB'), np.float32) / 255)
+            plin, cm_info = colour_match(plin, pimg[..., 3], rlin, idm, base_lin, part_slot, args.colour_match, args.divide,
+                                         args.match_radius)
+        pm = np.concatenate([plin * pimg[..., 3:4], pimg[..., 3:4]], -1)     # premultiplied, linear
+        pid_at = lambda xx, yy: idm[np.clip(yy.astype(int), 0, H - 1), np.clip(xx.astype(int), 0, W - 1)]
+        def ins(xx, yy, zz): return (xx >= 0) & (xx < res[0]) & (yy >= 0) & (yy < res[1]) & (zz > 0)
+        def depth_ok(dmap, xx, yy, zz):    # the max of the 2x2 neighbourhood: lenient at edges
+            xi = np.clip(np.floor(xx - 0.5).astype(int), 0, W - 2); yi = np.clip(np.floor(yy - 0.5).astype(int), 0, H - 2)
+            dn = np.stack([dmap[yi, xi], dmap[yi, xi + 1], dmap[yi + 1, xi], dmap[yi + 1, xi + 1]], -1)
+            dn = np.where(np.isinf(dn), -np.inf, dn).max(-1)
+            return zz <= dn + DEPTH_BIAS[0] + DEPTH_BIAS[1] * zz
         x, y, z = project(cp, Pm)
-        inside = (x >= 0) & (x < res[0]) & (y >= 0) & (y < res[1]) & (z > 0)
-        # depth test against the cage seen from this camera (the max of the 2x2 neighbourhood: lenient at edges)
-        dmap = rv[name]['cage_depth']; H, W = dmap.shape
-        xi = np.clip(np.floor(x - 0.5).astype(int), 0, W - 2); yi = np.clip(np.floor(y - 0.5).astype(int), 0, H - 2)
-        dn = np.stack([dmap[yi, xi], dmap[yi, xi + 1], dmap[yi + 1, xi], dmap[yi + 1, xi + 1]], -1)
-        dn = np.where(np.isinf(dn), -np.inf, dn).max(-1)
-        visible = inside & (z <= dn + DEPTH_BIAS[0] + DEPTH_BIAS[1] * z)
-        own = part[idx]
-        if args.id_guard:   # the sample pixel shows another part in front: that paint belongs to the other part
-            idm = rv[name]['id']; xr = np.clip(x.astype(int), 0, W - 1); yr = np.clip(y.astype(int), 0, H - 1)
-            pid = idm[yr, xr]
-            visible &= (pid == 0) | (pid == own)
-        if args.true_surface_fallback:
-            # (not the bible's method; a proposed change, off by default) where the cage point is hidden or lands on
-            # another part, sample the painting where the true surface point projects, if the camera sees that point
+        if args.visibility == 'cage':
+            # P1-T: the depth test on the inflated copy, the paint sampled where the cage point projects
+            visible = ins(x, y, z) & depth_ok(rv[name]['cage_depth'], x, y, z)
+            if args.id_guard: pid = pid_at(x, y); visible &= (pid == 0) | (pid == own)
+            src = np.zeros(len(Pm), np.int8)
+        else:
+            # the camera must see the true surface point; the paint is sampled at the larger cage's point where that
+            # lands past the silhouette (strokes painted beyond the edge), else at the small cage's point, else (when
+            # that lands on another part) at the true surface point itself
             xb, yb, zb = project(cp, Pbm)
-            ib = (xb >= 0) & (xb < res[0]) & (yb >= 0) & (yb < res[1]) & (zb > 0)
-            bd = rv[name]['depth']; xbi = np.clip(xb.astype(int), 0, W - 1); ybi = np.clip(yb.astype(int), 0, H - 1)
-            vb = ib & ~visible & (zb <= bd[ybi, xbi] + DEPTH_BIAS[0] + DEPTH_BIAS[1] * zb) & (rv[name]['id'][ybi, xbi] == own)
-            x = np.where(vb, xb, x); y = np.where(vb, yb, y); visible = visible | vb
+            visible = ins(xb, yb, zb) & depth_ok(rv[name]['depth'], xb, yb, zb) & (pid_at(xb, yb) == own)
+            xs, ys_, zs = project(cp, Psm)
+            a_s = bilinear(pm[..., 3:4], xs, ys_)[:, 0]; a_c = bilinear(pm[..., 3:4], x, y)[:, 0]
+            sil = ins(xs, ys_, zs) & (pid_at(xs, ys_) == 0) & (a_s > 0.5)
+            pc = pid_at(x, y); cage_ok = ins(x, y, z) & ((pc == own) | ((pc == 0) & (a_c > 0.5)))
+            src = np.where(sil, 2, np.where(cage_ok, 0, 1)).astype(np.int8)
+            x = np.select([src == 2, src == 1], [xs, xb], x); y = np.select([src == 2, src == 1], [ys_, yb], y)
         cpos = np.array(cp['cam_pos'], np.float32)
         vdir = cpos - Pbm; vdir /= np.linalg.norm(vdir, axis=-1, keepdims=True)
         facing = np.sum(Nm * vdir, -1)
-        w = np.where(visible & (facing >= FACING_MIN), facing ** 2, 0).astype(np.float32)
+        ramp = np.clip((facing - FACING_MIN) / args.ramp, 0, 1) if args.ramp > 0 else (facing >= FACING_MIN).astype(np.float32)
+        ramp = ramp * ramp * (3 - 2 * ramp)
+        w = np.where(visible & (facing >= FACING_MIN), facing ** 2 * ramp, 0).astype(np.float32)
         s = bilinear(pm, x, y)
         a = s[:, 3]; col = s[:, :3] / np.maximum(a, 1e-4)[:, None]
         w = w * np.clip(a, 0, 1) * (a > 0.05)
         acc += col * w[:, None]; wsum += w; wall[vi] = w
         better = w > wbest; best[better] = vi; wbest[better] = w[better]; fbest[better] = facing[better]
         per_view[name] = {'texels_weighted': int((w > 0).sum()), 'texels_visible': int(visible.sum()),
+                          'sampled_at': {'cage': int(((src == 0) & (w > 0)).sum()), 'true_surface': int(((src == 1) & (w > 0)).sum()),
+                                         'silhouette_cage': int(((src == 2) & (w > 0)).sum())},
                           'project_s': round(time.time() - t, 2), 'render_s': round(rv[name]['t_beauty'] + rv[name]['t_passes'], 2)}
         paint_meta[name] = {'file': os.path.abspath(paints[name]), 'sha256': sha256(paints[name]), **psrc.get(name, {}),
                             'silhouette': silhouette_check(pimg[..., 3], rv[name]['id'] > 0)}
+        if cm_info: paint_meta[name]['colour_match'] = cm_info
         print(f'[paintproject] projected {name}: {per_view[name]["texels_weighted"]} texels weighted, {time.time() - t:.1f} s')
 
     seen = wsum > 0
     painted = np.zeros((S, S, 3), np.float32)
-    pv = np.where(seen[:, None], acc / np.maximum(wsum, 1e-8)[:, None], base_tex[idx] * L[idx])
+    wtot = wsum + args.base_weight
+    pv = np.where((wtot > 0)[:, None], acc / np.maximum(wtot, 1e-8)[:, None], base_eq)
     painted[idx] = pv
-    # (d) divide out the light
-    Lc = np.maximum(L, LIGHT_CLAMP)
+    # (d) divide out the light (per channel, or its luminance; clamped at 0.15)
+    Lc = np.maximum(Ld, LIGHT_CLAMP)
     alb = np.zeros((S, S, 3), np.float32)
     av = np.where(seen[:, None], pv / Lc[idx], base_tex[idx])
     clipped = (av > 1.0).any(-1)
@@ -588,8 +702,8 @@ def stage_bake(args):
 
     # measurements: coverage, stretching, seams, clamped light
     wn = np.zeros((len(vs['views']) + 1, S, S), np.float32)          # blend shares per texel (last: base colour)
-    wn[:-1, idx[0], idx[1]] = wall / np.maximum(wsum, 1e-8)
-    wn[-1, idx[0], idx[1]] = (wsum <= 0).astype(np.float32)
+    wn[:-1, idx[0], idx[1]] = wall / np.maximum(wtot, 1e-8)
+    wn[-1, idx[0], idx[1]] = np.where(wtot > 0, args.base_weight / np.maximum(wtot, 1e-8), 1.0)
     meas = measure(mask, part, wb, fb, wsm, wn, alb_out, Pb, N, L, vs, part_names(ob), dbg, nm, clipped, idx, S)
 
     # (e) the shell and the GLB
@@ -617,11 +731,17 @@ def stage_bake(args):
                               'git_dirty': git_dirty(),
                               'cycles': {'device': 'CPU', 'threads': args.threads,
                                          'light_samples': args.light_samples, 'light_blur_passes': args.light_blur}},
-        'method': {'inflate_m': args.inflate, 'facing_weight': 'facing^2', 'facing_min': FACING_MIN,
-                   'min_angle_to_view_deg': 30, 'light_clamp': LIGHT_CLAMP, 'divide': 'linear RGB, per channel',
-                   'unseen': 'material base colour', 'margin_px': margin,
-                   'visibility': {'depth_test_on': 'the inflated copy', 'depth_bias_m': DEPTH_BIAS[0], 'depth_bias_per_m': DEPTH_BIAS[1],
-                                  'id_guard': args.id_guard, 'true_surface_fallback': args.true_surface_fallback}, 'albedo_size': S,
+        'method': {'inflate_m': args.inflate, 'silhouette_inflate_m': args.silhouette_inflate,
+                   'facing_weight': 'facing^2 x smoothstep ramp' if args.ramp > 0 else 'facing^2', 'facing_min': FACING_MIN,
+                   'facing_ramp': args.ramp, 'base_weight': args.base_weight,
+                   'min_angle_to_view_deg': 30, 'light_clamp': LIGHT_CLAMP,
+                   'divide': 'linear RGB, per channel' if args.divide == 'rgb' else 'luminance of the light (Rec.709), linear',
+                   'colour_match': args.colour_match, 'match_radius': args.match_radius if args.colour_match == 'local' else None,
+                   'unseen': 'material tileable (triplanar): ' + ', '.join(args.tileable) if args.tileable else 'material base colour (flat)',
+                   'margin_px': margin, 'legacy_p1t': args.legacy_p1t,
+                   'visibility': {'depth_test_on': 'the inflated copy' if args.visibility == 'cage' else 'the true surface',
+                                  'depth_bias_m': DEPTH_BIAS[0], 'depth_bias_per_m': DEPTH_BIAS[1],
+                                  'id_guard': args.id_guard if args.visibility == 'cage' else 'always (true surface)'}, 'albedo_size': S,
                    'shell': {'offset_m': args.shell, 'parts': args.shell_parts, 'alpha_size': args.shell_size,
                              'alpha_test': 0.5, **shell_info}},
         'mesh': {'file': os.path.abspath(args.mesh), 'object': args.object, 'triangles': tris, 'shell_triangles': shell_tris,
@@ -746,6 +866,8 @@ def measure(mask, part, wb, fb, wsum, wn, alb, P, N, L, vs, names, dbg, nm, clip
     thr = max(12.0, 2 * bg)
     visible = [s for s in segs if s['mean_step_8bit'] > thr]
     out['seams'] = {'segments': len(segs), 'segments_above_threshold': len(visible), 'threshold_8bit': round(thr, 1),
+                    'seam_texels_step_over_24': int((seam & (step > 24)).sum()), 'seam_texels_step_over_48': int((seam & (step > 48)).sum()),
+                    'seam_step_mean_8bit': round(float(step[seam].mean()), 1) if seam.any() else 0.0,
                     'background_step_8bit_median': round(bg, 1), 'seam_texels': int(seam.sum())}
     worst = sorted(segs, key=lambda s: -s['mean_step_8bit'] * math.sqrt(s['texels']))[:3]
     out['seams_worst'] = worst
@@ -891,7 +1013,21 @@ def main(argv):
     ap.add_argument('--out', help='output folder (albedo, shell alpha, GLB, sidecar)')
     ap.add_argument('--name', default='asset')
     ap.add_argument('--size', type=int, default=1024, help='albedo size')
-    ap.add_argument('--inflate', type=float, default=0.02, help='projection cage: metres along the normals')
+    ap.add_argument('--inflate', type=float, default=0.01, help='projection cage: metres along the normals (P1-T: 0.02)')
+    ap.add_argument('--silhouette-inflate', type=float, default=0.02,
+                    help='the larger cage, used only for texels whose sample lands past the silhouette (0: none)')
+    ap.add_argument('--visibility', choices=['surface', 'cage'], default='surface',
+                    help='depth-test the true surface (default) or the inflated copy (P1-T)')
+    ap.add_argument('--ramp', type=float, default=0.15, help='facing weight ramps from 0 at facing 0.5 (30 deg) to full at '
+                    '0.5 + ramp (smoothstep); 0: the hard cut of P1-T')
+    ap.add_argument('--base-weight', type=float, default=0.02, help='the base colour as a faint extra view (0: P1-T)')
+    ap.add_argument('--colour-match', choices=['none', 'part', 'local'], default='part',
+                    help='per part, bring the painting to the material colour under the rig before the divide')
+    ap.add_argument('--match-radius', type=float, default=0.03, help="'local' colour match: blur radius, share of the height")
+    ap.add_argument('--divide', choices=['luma', 'rgb'], default='rgb', help='per channel (default; exact on the identity test) or by the light\'s luminance (leaves the rig\'s light colour in the albedo)')
+    ap.add_argument('--tileable', action='append', default=[], help='material=tile.png@metres: painted tileable where no view saw')
+    ap.add_argument('--legacy-p1t', action='store_true', help='the P1-T method: 2 cm cage, cage depth test, hard 30 deg cut, '
+                    'no base weight, no colour match, per-channel divide')
     ap.add_argument('--light-samples', type=int, default=256)
     ap.add_argument('--light-blur', type=int, default=1, help='3x3 masked blur passes on the baked light (noise)')
     ap.add_argument('--margin', type=int, default=8, help='texels of bake margin round each island')
@@ -902,12 +1038,13 @@ def main(argv):
     ap.add_argument('--seed', type=int, default=7)
     ap.add_argument('--no-id-guard', dest='id_guard', action='store_false',
                     help='also accept paint from pixels where the ID pass shows another part in front')
-    ap.add_argument('--true-surface-fallback', action='store_true',
-                    help='(proposed change, not the bible method) sample at the true surface point where the cage point is hidden')
     ap.add_argument('--no-cache', action='store_true', help='bake the data and the light again even if cached')
     ap.add_argument('--rerender', action='store_true', help='bake: render the beauty frames again too')
     ap.add_argument('--debug-in-out', action='store_true', help='write debug images under --out/debug')
     a = ap.parse_args(argv)
+    if a.legacy_p1t:
+        a.inflate, a.silhouette_inflate, a.visibility, a.ramp, a.base_weight = 0.02, 0.0, 'cage', 0.0, 0.0
+        a.colour_match, a.divide = 'none', 'rgb'
     if a.stage == 'render': stage_render(a)
     else:
         if not a.out: sys.exit('--out is required for bake')

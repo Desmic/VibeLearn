@@ -2,6 +2,7 @@
 // here are not a real GPU's). Run under a game lock:
 //   flock -n /tmp/claude-0/game.lock.1 node tools/assets/propview/shoot.mjs --dist /tmp/pv --asset DIR --out DIR \
 //       [--glb stall.glb] [--nodivide stall-painted-nodivide.png] [--mask mask.png] [--size 640]
+//       [--only morning:painted:45,dusk:painted:135]
 // Writes <out>/<mood>-<mode>-<angle>.png for: the turntable (8 angles) in flat, painted and shell at morning and
 // dusk; the relight set (nodivide and mask at 45/135/225/315, where two faces of the body show) and the mask frames; and <out>/shots.json.
 import { chromium } from 'playwright';
@@ -12,6 +13,8 @@ import path from 'node:path';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const dist = arg('dist'), asset = arg('asset'), out = arg('out'), size = +arg('size', 640);
 const glb = arg('glb', 'stall.glb'), nodivide = arg('nodivide'), mask = arg('mask');
+// --only mood:mode:angle,... shoots just those frames (e.g. for before/after comparisons)
+const only = arg('only') ? arg('only').split(',').map(t => t.split(':')) : null;
 fs.mkdirSync(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.glb': 'model/gltf-binary', '.css': 'text/css' };
 const server = http.createServer((req, res) => {
@@ -39,10 +42,11 @@ async function shot(mood, mode, angle) {
   await page.locator('canvas').screenshot({ path: path.join(out, file) });
   shots.push({ file, mood, mode, angle, ms: Date.now() - t0, triangles: info.triangles, calls: info.calls });
 }
-for (const mood of ['morning', 'dusk'])
+if (only) for (const [mood, mode, a] of only) await shot(mood, mode, +a);
+else for (const mood of ['morning', 'dusk'])
   for (const mode of ['flat', 'painted', 'shell'])
     for (let a = 0; a < 360; a += 45) await shot(mood, mode, a);
-for (const mood of ['morning', 'dusk'])
+if (!only) for (const mood of ['morning', 'dusk'])
   for (const mode of [...(nodivide ? ['nodivide'] : []), ...(mask ? ['mask'] : [])])
     for (const a of [45, 135, 225, 315]) await shot(mood, mode, a);
 const info = await page.evaluate(() => window.__pv.info());
