@@ -1,16 +1,17 @@
 // Task I: headless proof of the frame-rate benchmark's flow (software GL: the times mean nothing).
-//   node benchrun.mjs <mode: 1|full|cost|show> <outdir> [extra query]
-// Serves dist/, opens the game with bench=<mode>, follows the stage reloads, waits for window.__vlBench,
+//   node tools/benchrun.mjs <mode: 1|full|cost|show> <outdir> [extra query]      (env: ROOT=out Q=low|medium|high DPR=1 TIER_GPU=...)
+// Serves ROOT (default out/), opens the game with bench=<mode>, follows the stage reloads, waits for window.__vlBench,
 // saves the JSON, the panel at 844x390 and 1280x720, and checks "Copy results" (clipboard, then the text box).
 import { chromium } from 'playwright'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const [mode = '1', out = '/tmp/claude-0/I-bench', extra = ''] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
+const ROOT = process.env.ROOT ?? 'out';   // (until 10 Dec 2026 this read dist/, which the build no longer makes)
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.ktx2': 'application/octet-stream' };
-const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join('dist', p); if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 const base = 'http://localhost:' + srv.address().port;
 const Q = '/?study=facade&portal=crafted&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&title=0&story=0&quality=' + (process.env.Q ?? 'low') + '&voices=0&music=0&benchsec=1&bench=' + mode + extra;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const ctx = await b.newContext({ viewport: { width: 844, height: 390 } });
+const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: +(process.env.DPR ?? 1) });
 const pg = await ctx.newPage(); const errs = [], log = [];
 pg.on('pageerror', e => errs.push(String(e)));
 pg.on('console', m => { const t = m.text(); if (/\[bench\]|view failed|stage|bench/.test(t)) log.push(t.slice(0, 300)); });

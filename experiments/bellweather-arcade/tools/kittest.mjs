@@ -150,6 +150,18 @@ t('gpu: software rendering and unknown names are never hinted', !shouldHint('Swi
   t('bench: on a denser screen the floor stands (1.25x holds on a 2x screen: High at 1.25x)', /^Holds 144 fps: High at 1.25x/.test(r7[0]), r7.join(' | '));
   const r8 = recommend({ ...rtx, rows: [{ fps: 144.9, res: 1 }, { fps: 36.1, res: 1 }] });
   t('bench: a view measured as played that ran slower counts against the sweep (36 fps in one view)', /^Cannot hold 144 fps in every view\. For 30 fps: High at 1x \(worst view 36\.1 fps\)/.test(r8[0]), r8.join(' | '));
+  // (P0-A) the isles join the sweep: a resolution measured in several stages is one row (the worst view still decides), and a
+  // row says whether its area was fully loaded when it was measured; one that was not is left out of the recommendation
+  { const { addSweepRow, fmtRow } = await kit('bench.js'), sw = [];
+    addSweepRow(sw, { res: 1, fps: [60, 50], meanFps: 55, worstP90Ms: 20, views: ['hero-vista', 'courtyard'] });
+    addSweepRow(sw, { res: 1.5, fps: [40, 41], meanFps: 40.5, worstP90Ms: 30, views: ['hero-vista', 'courtyard'] });
+    addSweepRow(sw, { res: 1, fps: [31, 90], meanFps: 60.5, worstP90Ms: 41, views: ['blossom-gate', 'chime-isle'] });
+    t('bench: a resolution swept in two stages is one row, with every view and the worst p90', sw.length === 2 && sw[0].fps.join() === '60,50,31,90' && sw[0].views.join() === 'hero-vista,courtyard,blossom-gate,chime-isle' && sw[0].worstP90Ms === 41 && sw[0].meanFps === 57.8, JSON.stringify(sw));
+    const row = (loaded, loadedMs) => ({ view: 'chime-isle', fps: 60, medianMs: 16, p90Ms: 17, costMs: 0, res: 1, draws: 500, tris: 900000, maxMs: 20, hitches: 0, enterMaxMs: 30, programs: 150, compiled: 4, stage: 'chime', reached: true, loaded, loadedMs });
+    t('bench: a row records that its area was loaded and how long the bench waited', /area ready after 4\.2 s/.test(fmtRow(row(true, 4200))) && !/NOT LOADED/.test(fmtRow(row(true, 4200))), fmtRow(row(true, 4200)));
+    t('bench: a row measured while its area was still filling in says so', /NOT LOADED/.test(fmtRow(row(false, 120000))), fmtRow(row(false, 120000)));
+    t('bench: a view with no area (the town) says nothing about loading', !/LOADED|area ready/.test(fmtRow(row(null, null))), fmtRow(row(null, null)));
+  }
   const { snappedStep, fmtCost } = await kit('bench.js');
   const onStep = Array.from({ length: 40 }, (_, i) => 27.7 + ((i % 3) - 1) * .2), mixed = Array.from({ length: 40 }, (_, i) => i % 2 ? 27.7 : 34.7);
   t('bench: frames held on one refresh step are recognised (36 fps), a mix of steps is not', snappedStep(onStep) === 36.1 && snappedStep(mixed) === null, `${snappedStep(onStep)} ${snappedStep(mixed)}`);
@@ -511,6 +523,21 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   // a hint toward the station marks what is solved after it as assisted
   { const { st, logged } = mk('kt-hint', MSG, 'message'); st.act('word.0'); st.act('word.1'); st.act('send'); st.helpedWith(); st.act('word.1'); st.act('send');
     t('honest evidence: after a hint (helpedWith, no decision named: all of the station\'s) the answer is logged as assisted', logged.length === 2 && !logged[0].assisted && logged[1].assisted && logged[1].correct && !logged[1].first, JSON.stringify(logged)); }
+}
+// painted.ts (the game's finishing chain; no GL needed to build it, only to draw): every pass is built at the drawing
+// buffer's size from the start, at any pixel ratio. Until 10 Dec 2026 three's EffectComposer multiplied a device-pixel target
+// by the ratio again: 2880 wide instead of 1920 at 1.5 until the first resize (review E finding 1; tools/postsize.mjs
+// checks the same in the real page).
+{
+  const T = await import('three'), { createPaintedPost } = await import(pathToFileURL(resolve('out/src/painted.js')).href);
+  const widths = (ratio, o) => { const r = { getSize: v => v.set(1280, 720), getPixelRatio: () => ratio, getRenderTarget: () => null };
+    const p = createPaintedPost(r, new T.Scene(), new T.PerspectiveCamera(), { samples: 4, strength: .4, radius: .5, threshold: .9, aoTune: {}, ...o });
+    return [p.ao?.beautyRenderTarget.width ?? null, p.composer.renderTarget1.width, p.composer.renderTarget2.width]; };
+  for (const ratio of [1, 1.5, 2]) {
+    const w = 1280 * ratio;
+    t(`painted post (AO tier) at ratio ${ratio}: the AO target and both composer targets are ${w} wide`, widths(ratio, { ao: true, paint: true, shafts: true, late: true }).every(x => x === w), String(widths(ratio, { ao: true, paint: true, shafts: true, late: true })));
+    t(`painted post (no AO) at ratio ${ratio}: both composer targets are ${w} wide`, widths(ratio, { finish: true, glowScale: 4, glowMips: 4 }).slice(1).every(x => x === w), String(widths(ratio, { finish: true, glowScale: 4, glowMips: 4 })));
+  }
 }
 
 R.write(null);

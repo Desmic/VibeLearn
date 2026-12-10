@@ -127,16 +127,23 @@ export const helpers = h => {
       // (task R) the loom cuts the jam on its console; then the call is made on Zip's own ring, counting pieces
       await playStation('loom-fit'); await playStation('loom-ring');
       await until(() => visible('.star-row'), 20); await note(); await h.stars();
-      await answer([/What is it/, /Thanks/]); await until(async () => /Chime Isle/.test(await goal() ?? ''), 40); await note();
-      check('reached the end of Stop 2, the way on to Chime Isle shown', /Chime Isle/.test(await goal() ?? ''), await goal(), 'fail', 'flow');
+      // Read the cards after a banner ("What is it?", "Thanks") until the goal line is back: a card hides the goal, and the
+      // second card can open more than a few seconds after the first (10 Dec: one pass of `answer` returned too early)
+      const readOn = async (done) => { for (let k = 0; k < 10 && !(await done()); k++) { await answer([/What is it/, /Thanks/]); await until(done, 6); } };
+      // (the goal after Tavi reads "Tavi is free. Mira's marks lead on." since task U: it no longer names Chime Isle, and it has
+      // no marker either; the next goal, "Board the skiff to Chime Isle", has one at the mooring)
+      const onward = async () => /Chime Isle|marks lead on/.test(await goal() ?? '');
+      await readOn(onward); await note();
+      check('reached the end of Stop 2, the way on shown (the goal line says Mira\'s marks lead on)', await onward(), `${await goal()}`, 'fail', 'flow');
       // Stop 3: board again, fly over, the chime tower: cold to be sure, warm to surprise
       // (task R, rung 4) the Warden's knot at the mooring: the skiff leaves once his pinned word is pushed out
       await playStation('skiff-knot'); await until(() => visible('.star-row'), 20); await h.stars();
       await until(async () => /Chime Isle/.test(await page.locator('#place').textContent()), 120); await until(() => visible('.star-row'), 10); await h.stars(); await note();
       // (task R) the tower's lock, then the bard, on Zip's ring with the warmth dial
       await playStation('chime-lock'); await playStation('chime-bard'); await playStation('chime-knot');
-      await until(() => visible('.star-row'), 20); await note(); await h.stars();
-      await answer([/What is it/, /Thanks/]); await until(async () => /lantern is glowing/.test(await goal() ?? ''), 30); await note();
+      // (the great bell's ring and the banner take about 40 game seconds after the last move: 20 was too short, 10 Dec)
+      await until(() => visible('.star-row'), 70); await note(); await h.stars();
+      await readOn(async () => /lantern is glowing/.test(await goal() ?? '')); await note();
       check('reached the end of Stop 3: Mira\'s last lantern calls', /lantern is glowing/.test(await goal() ?? ''), await goal(), 'fail', 'flow');
       // the demo's end (task F): walk to the lantern; the beat plays and gives control back by itself
       const b = await beacon(); if (b) await h.walkTo(b, { near: .6, maxSecs: 30, until: () => page.evaluate(() => (window.__vlEnding?.t ?? -1) >= 0) });

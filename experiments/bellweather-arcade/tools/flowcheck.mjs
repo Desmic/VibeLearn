@@ -43,9 +43,13 @@ const rankBanner = async (stop, name) => {
   check(`${name}: its rank is its share of the stop's most, from stars, misfires met and combos`, !!rk && rk.points === W.star * rk.stars + W.misfire * rk.misfires + W.combo * rk.combos && rk.rank === want, JSON.stringify(rk));
   return rk;
 };
+// why a callout did not show (P0-A item 4): the loud layer's own account of it (src/loud.ts `why`: still queued behind the stage, a
+// choice or another callout's rise; dropped for lack of a free place; its timer not yet due; never asked for) plus its drops and queue
+const loudWhy = tag => page.evaluate(t => ({ why: window.__vlLoud?.why?.(t) ?? 'this build has no __vlLoud.why', dropped: window.__vlLoud?.dropped ?? [], queue: window.__vlLoud?.queue ?? [] }), tag);
 const rankCalled = async (stop, name, sim = true) => {
   if (sim) await h.until(() => page.evaluate(s => !!window.__vlLoud?.calls.some(c => c.tag === 'rank:' + s), stop), 14);
   const r = await page.evaluate(s => ({ call: window.__vlLoud.calls.find(c => c.tag === 'rank:' + s) ?? null, rank: window.__vlLoud.ranks[s] ?? null }), stop);
+  if (!r.call) { const w = await loudWhy('rank:' + stop), rank = r.rank; for (const k of Object.keys(r)) delete r[k]; Object.assign(r, { call: null, ...w, rank }); }   // (the reason first: the detail is cut short)
   check(`${name}: a rank shows with its last stars (C → SSS), with its word, clear of Zip and every prompt (task J2)`, !!r.call && !!r.rank && r.call.text === r.rank.rank && LOUD.data.ranks.some(x => x.id === r.call.text && x.word === r.call.sub) && r.call.clear, JSON.stringify(r));
 };
 const rankShows = async (stop, name) => { await rankBanner(stop, name); await rankCalled(stop, name); };
@@ -447,7 +451,7 @@ await segment('skiff', async () => {
   { const calls = await page.evaluate(() => window.__vlLoud.calls.filter(c => c.tag.startsWith('star:wake-skiff')));
     check('each goal star was called out with its reason as it was earned, clear of Zip and every prompt', calls.length === 2 && calls.every(c => c.text === '★' && skiffGoals?.some(r => r.text === c.sub) && c.clear), JSON.stringify(calls)); }
   { const c = await page.evaluate(() => window.__vlLoud.calls.find(x => x.tag === 'combo:long-shot') ?? null);
-    check('calling "um" (not the engine\'s favourite) is a combo, called out in Zip\'s slang: THAT\'S THE ONE! (task J2)', !!c && c.text === LOUD.data?.combos['long-shot'].says && c.clear, JSON.stringify(c)); }
+    check('calling "um" (not the engine\'s favourite) is a combo, called out in Zip\'s slang: THAT\'S THE ONE! (task J2)', !!c && c.text === LOUD.data?.combos['long-shot'].says && c.clear, JSON.stringify(c ?? { call: null, ...await loudWhy('combo:long-shot') })); }
   const ev = (await learning()).filter(e => e.activity === 'wake-skiff' && e.decision === 'next-input');
   check('loop choices logged', ev.length === 2 && ev[0].choice === 'original-only' && !ev[0].correct && ev[1].correct, JSON.stringify(ev.map(e => [e.choice, e.correct, e.first])));
   check('only the first loop choice counts as first try', ev.filter(e => e.first).length === 1, ev.map(e => e.first).join(','));
@@ -486,6 +490,7 @@ await segment('flight', async () => {
   { await page.evaluate(() => window.__arcade.simulate(.5)); const hits = await page.evaluate(() => (window.__vlLoud?.hits ?? []).filter(x => x.stop === 'blossom'));
     check('the odd gate is a misfire card of the flight (task J2)', hits.some(x => ['side-trip', 'full-stop'].includes(x.card)), JSON.stringify(hits)); }
   { await h.until(() => page.evaluate(() => !!window.__vlLoud.calls.find(x => x.tag === 'combo:side-quest')), 8); const c = await page.evaluate(() => ({ call: window.__vlLoud.calls.find(x => x.tag === 'combo:side-quest') ?? null, combos: window.__vlLoud.combos }));
+    if (!c.call) { const w = await loudWhy('combo:side-quest'), combos = c.combos; for (const k of Object.keys(c)) delete c[k]; Object.assign(c, { call: null, ...w, combos }); }
     check('an odd gate flown and back on course is a combo: SIDE QUEST! (task J2)', !!c.call && c.call.text === LOUD.data?.combos['side-quest'].says && c.combos.some(x => x.stop === 'blossom' && x.combo === 'side-quest'), JSON.stringify(c)); }
   // (a sentence that ends with forks still ahead is followed by the next, from the same prompt)
   { const words = (st?.said ?? []).map(w => w === FAN.data.BLOSSOM_FAN.endLabel ? '.' : w.toLowerCase()), first = words.slice(0, words.indexOf('.') + 1).join(' ');

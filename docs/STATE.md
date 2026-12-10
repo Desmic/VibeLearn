@@ -68,7 +68,7 @@
   clear action, an honest relay set-up), S (the v14 story pass: the shield holds and Mira chooses to go, four clues,
   four lab cut-ins, the ending "I was courier fourteen"), W (year 4000, slice 1: made things compile, lumen lanterns,
   signal bells, live signs; `era=0` gives the old look).
-- Blocked: the concept pass. `tools/concept.py` (reads the key from `.env`, never prints it) works, but every Gemini
+- Blocked: the concept pass. `tools/assets/concept.py` (reads the key from `.env`, never prints it) works, but every Gemini
   image model returns 429 (quota) on the free key. Needs billing on the key or another image tool.
 - Open: the Chime lock's light blooms hot on the RTX and the stars banner is hard to read over it; the ending close-up
   runs 47 fps; phones not measured since October; strollers have no collision; 26 lines plus the story pass's new

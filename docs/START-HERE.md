@@ -97,8 +97,9 @@ experiments/bellweather-arcade/        THE GAME
 npm ci                                  # once; never `npm install` inside a shared worktree
 npx tsc --noEmit                        # types
 bash tools/build.sh                     # -> out/ (what every check uses; also packs voice into clips.json)
-npm run -s check                        # manifest, story, rules, kit boundary, budgets. Baseline: exactly 4 ✗
-                                        #   (2× "cannot be finished without a wrong answer", 2× "SOFTLOCK…smash", fixtures)
+npm run -s check                        # every static check, one line each, a final count; must be 17 run, 17 passed
+                                        #   (4 ✗ lines inside it are expected: the self-test and fixture trap puzzles,
+                                        #   named in the summary; a different number fails). No baseline: red is red.
 node tools/kittest.mjs                  # kit unit tests: 0 failures
 node tools/flowcheck.mjs --input touch  # plays the whole demo headless: must be 0 failed (segments: --only a,b)
 node tools/framing.mjs                  # camera probe: head crossings, lens distance, people over Zip, stuck time
@@ -117,8 +118,10 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
 - **A/B switches** (each turns one recent change off): `look=0` old light; `frame=0` no shoulder framing; `slide=0`
   old camera slide; `lookover=0` camera collides with low props again; `seaskip=0` cloud sea marches every pixel;
   `ao=`, `aohalf=`, `aosamples=`, `shafts=`, `paint=`, `fxaa=`, `finish=`, `glowscale=`; `voices=0` silent.
-- **Benchmark:** `bench=full|cost|census|load|soak` (`benchstage=N`, `benchviews=a,b`). Trust the GPU-timer
-  column; frame times snap to refresh steps.
+- **Benchmark:** `bench=1|full|cost|load|soak|show` (`benchstage=N`, `benchviews=a,b`; the census is part of every
+  `1`/`full` row, there is no `bench=census`). Since 10 Dec it also stands on the isles (Blossom gate and meadow, Loom,
+  Chime at dusk) and waits for each isle's dressing (`area ready after N s` / `NOT LOADED` in the row). Trust the
+  GPU-timer column; frame times snap to refresh steps.
 - **Voice:** lines and their directions are data (`src/worlds/first-words-voice.ts`). `node tools/voice-lines.mjs`
   lists them after a build. `node tools/voice.mjs [--only <speaker>]` acts new lines with Gemini TTS (key in
   `.env`, never committed; the free tier allows about 10 requests a day per model).
@@ -138,6 +141,12 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
   shell can't start browsers.
 - Desmic's local play link: `play-rtx.bat` (static server on `localhost:8137`, Chrome on the RTX). Rebuild `out/` and
   it plays the new build.
+- **Timing protocol (before any real-GPU number; 10 Dec: another job on the card gave a false 15 fps, the same pages read
+  144 an hour later).** (1) Run `nvidia-smi` and record the memory in use and the load: near idle with the game closed, else
+  close the other job or say so. (2) One fresh browser per measurement: a second page in the same browser is throttled.
+  (3) Wait until the area has finished loading (the benchmark does it and says `area ready after N s`; by hand wait for
+  `[kit] blossom isle dressed` plus 10 s). (4) `adaptive=0` only on a build with the finishing-chain fix (P0-A item 2): before
+  it `adaptive=0`, `draw=lazy` and `capture=1` built the High post 1.5x too wide until a resize. Details: `tools/CHECKS.md`.
 - **One game instance at a time.** In the cloud, wrap every command that opens a browser in
   `flock /tmp/claude-0/game.lock …`. On the PC, close the test Chrome you opened before you finish.
 

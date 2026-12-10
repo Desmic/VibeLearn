@@ -14,7 +14,12 @@
 // Game-agnostic: a game supplies its views (where to stand, which stage/reload they need),
 // its effect switches and how to reload into a stage. The pure parts are tested in kittest.
 
-export interface BenchView { name: string; go: () => void | Promise<void>; leave?: () => void }
+export interface BenchView {
+  name: string; go: () => void | Promise<void>; leave?: () => void;
+  /** the view's area has finished loading and dressing (the game's own signal, never a timer): the bench waits for it before
+   *  measuring and records that it did. Absent: the view names no area (the town is there from the first frame). */
+  ready?: () => boolean;
+}
 export interface BenchRow {
   view: string; fps: number; medianMs: number; p90Ms: number; costMs: number; res: number; draws: number; tris: number;
   /** longest frame and frames over 50 ms while measuring; longest frame while entering (warming) */
@@ -26,6 +31,10 @@ export interface BenchRow {
   /** NaN or infinite pixels in the scene image over a few frames (null: no probe). Any is a rendering fault: on a
    *  real GPU one such pixel, spread by the glow, blanked whole frames (20 Nov). Software rendering never shows them. */
   bad?: number | null;
+  /** the area was fully loaded and dressed when this view was measured (true), or still filling in (false: ignore the
+   *  row); null: the view names no area. `loadedMs`: how long the bench waited for it after arriving (P0-A, review E: the
+   *  Blossom meadow kit arrives after the first frame, and a sample taken then measured the wrong scene) */
+  loaded?: boolean | null; loadedMs?: number | null;
 }
 export interface SweepRow { res: number; fps: number[]; meanFps: number; worstP90Ms: number; views?: string[] }
 export interface CostEffect { effect: string; ms: number; savedMs: number; gpuMs: number | null; savedGpuMs: number | null; fps: number }
@@ -156,6 +165,17 @@ export function heaviestViews(rows: { view: string; fps: number; reached?: boole
   return out;
 }
 
+/** add the sweep row of one stage: stages sweep their own views (the town's, then each isle's), and a resolution measured in
+ *  several stages becomes one row (their views and fps side by side, in stage order) so the table and the recommendation read it
+ *  as before: the worst view at each resolution */
+export function addSweepRow(sweep: SweepRow[], row: SweepRow): SweepRow[] {
+  const at = sweep.find(x => Math.abs(x.res - row.res) < 1e-6);
+  if (!at) { sweep.push(row); return sweep; }
+  at.fps = [...at.fps, ...row.fps]; at.views = [...(at.views ?? []), ...(row.views ?? [])];
+  at.worstP90Ms = Math.max(at.worstP90Ms, row.worstP90Ms); at.meanFps = +(at.fps.reduce((a, b) => a + b, 0) / at.fps.length).toFixed(1);
+  return sweep;
+}
+
 export const BENCH_TEXT = {
   bad: (n: number, views: string) => `Rendering fault: ${n} bad (NaN) pixels in ${views}. Please report it with Copy results: on some cards this shows as blank or flickering frames.`,
   invalid: 'Not valid: the page was hidden during the run (a hidden page is throttled). Run it again with the screen on.',
@@ -219,7 +239,7 @@ export function recommend(o: RecommendInput): string[] {
 }
 
 const pad = (s: unknown, n: number) => String(s).padStart(n);
-export const fmtRow = (r: BenchRow) => `${r.view.padEnd(13)} ${pad(r.fps, 5)} fps  p90 ${pad(r.p90Ms, 5)} ms  max ${pad(Math.round(r.maxMs), 4)} ms  ${pad(r.hitches, 2)} hitch  res ${r.res}x  ${r.draws} dr  ${(r.tris / 1000).toFixed(0)}k tri  ${r.programs} prog (+${r.compiled})${r.bad ? `  ${r.bad} BAD PX` : ''}${r.reached ? '' : '  NOT REACHED'}`;
+export const fmtRow = (r: BenchRow) => `${r.view.padEnd(13)} ${pad(r.fps, 5)} fps  p90 ${pad(r.p90Ms, 5)} ms  max ${pad(Math.round(r.maxMs), 4)} ms  ${pad(r.hitches, 2)} hitch  res ${r.res}x  ${r.draws} dr  ${(r.tris / 1000).toFixed(0)}k tri  ${r.programs} prog (+${r.compiled})${r.bad ? `  ${r.bad} BAD PX` : ''}${r.reached ? '' : '  NOT REACHED'}${r.loaded === false ? '  NOT LOADED (the area was still filling in: ignore the row)' : r.loaded ? `  area ready after ${((r.loadedMs ?? 0) / 1000).toFixed(1)} s` : ''}`;
 export const fmtSweep = (s: SweepRow) => `${(s.res + 'x').padEnd(6)} mean ${pad(s.meanFps, 5)} fps  worst p90 ${pad(s.worstP90Ms, 5)} ms  [${s.fps.join(' / ')}]`;
 export const fmtCost = (c: CostRow) => {
   // with GPU timer queries the GPU time is the headline (frame times snap to refresh steps), largest saving first
@@ -266,11 +286,23 @@ export interface SuiteOpts {
   census?: () => Census | null; memory?: () => MemoryEstimate | null;
   /** bench=soak: minutes to hold the (one) view, and seconds a sample */
   soakMin?: number; soakStepSec?: number;
+  /** the longest (seconds) to wait for a view's area to finish loading before measuring it anyway, marked NOT LOADED (120) */
+  readyMaxSec?: number;
 }
 
 type Carry = Omit<BenchResult, 'meanFps' | 'meanCostMs' | 'recommendation' | 'refreshHz'> & { stagesDone: number };
 
 const frame = () => new Promise<number>(r => requestAnimationFrame(r));
+/** wait until the view's area has finished loading and dressing (`v.ready`, the game's own signal), then until the shader
+ *  count stops growing (what dressing brings in compiles on its first frames); null when the view names no area */
+async function awaitReady(o: SuiteOpts, v: BenchView, show?: (s: string) => void): Promise<{ loaded: boolean; ms: number } | null> {
+  if (!v.ready) return null;
+  const t0 = performance.now(), limit = (o.readyMaxSec ?? 120) * 1000;
+  while (!v.ready() && performance.now() - t0 < limit) { show?.(`${v.name}: waiting for the area to finish loading… ${Math.round((performance.now() - t0) / 1000)} s`); await framesFor(500); }
+  const loaded = v.ready();
+  if (loaded) for (let i = 0, p = -1; i < 20 && p !== o.stats().programs; i++) { p = o.stats().programs; await framesFor(500); }
+  return { loaded, ms: Math.round(performance.now() - t0) };
+}
 async function framesFor(ms: number, out?: number[]) { let last = await frame(); const t0 = last; while (last - t0 < ms) { const t = await frame(); out?.push(t - last); last = t; } }
 function read<T>(k: string): T | null { try { const s = sessionStorage.getItem(k); return s ? JSON.parse(s) as T : null; } catch { return null; } }
 function write(k: string, v: unknown) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable: one stage at a time */ } }
@@ -322,6 +354,7 @@ export async function runBenchSuite(o: SuiteOpts): Promise<BenchResult | null> {
   const measureView = async (v: BenchView, stageId: string): Promise<BenchRow> => {
     const p0 = o.stats().programs; let reached = true;
     try { await v.go(); } catch (e) { reached = false; console.warn('[bench] view failed', v.name, e); }
+    const area = await awaitReady(o, v, show);   // (before warming and measuring: the meadow kit and the isle dressing arrive after the first frame)
     (window as unknown as { __vlBenchView?: string }).__vlBenchView = v.name;   // (for probes that look at each view)
     const enter: number[] = []; await framesFor(warm * 1000, enter);
     const dts: number[] = []; await framesFor(measure * 1000, dts);
@@ -338,7 +371,8 @@ export async function runBenchSuite(o: SuiteOpts): Promise<BenchResult | null> {
     const rtMB = o.memory?.()?.targetsMB ?? null;
     v.leave?.();
     return { census, rtMB, bad, view: v.name, fps: f.median ? +(1000 / f.median).toFixed(1) : 0, medianMs: +f.median.toFixed(1), p90Ms: +f.p90.toFixed(1), costMs: +cost.toFixed(1), res: +s.res.toFixed(2), draws: s.draws, tris: s.tris,
-      maxMs: +f.max.toFixed(1), hitches: f.hitches, enterMaxMs: +e.max.toFixed(1), programs: s.programs, compiled: Math.max(0, s.programs - p0), stage: stageId, reached };
+      maxMs: +f.max.toFixed(1), hitches: f.hitches, enterMaxMs: +e.max.toFixed(1), programs: s.programs, compiled: Math.max(0, s.programs - p0), stage: stageId, reached,
+      loaded: area ? v.ready!() : null, loadedMs: area?.ms ?? null };
   };
   if (stage && o.mode === 'soak') carry.soak = await soakView(o, stage.views[0], show, carry);
   if (stage && (o.mode === 'quick' || o.mode === 'full')) {
@@ -354,7 +388,7 @@ export async function runBenchSuite(o: SuiteOpts): Promise<BenchResult | null> {
           await framesFor(Math.min(1200, warm * 480)); const dts: number[] = []; await framesFor(Math.min(2500, measure * 500), dts);
           const f = frameStats(dts); fps.push(f.median ? +(1000 / f.median).toFixed(1) : 0); worst = Math.max(worst, f.p90); v.leave?.();
         }
-        carry.sweep.push({ res: r, fps, meanFps: +(fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(1), worstP90Ms: +worst.toFixed(1), views: sv.map(v => v.name) });
+        addSweepRow(carry.sweep, { res: r, fps, meanFps: +(fps.reduce((a, b) => a + b, 0) / fps.length).toFixed(1), worstP90Ms: +worst.toFixed(1), views: sv.map(v => v.name) });
       }
       o.setRes(null);
     }
@@ -368,7 +402,7 @@ export async function runBenchSuite(o: SuiteOpts): Promise<BenchResult | null> {
   const refreshHz = snapRefresh([...rows.map(r => r.fps), ...carry.sweep.flatMap(s => s.fps), ...carry.cost.map(c => c.base.fps)]);
   const { stagesDone: _d, ...rest } = carry; void _d;
   const result: BenchResult = { ...rest, meanFps: +mean.toFixed(1), meanCostMs: +meanCost.toFixed(1), refreshHz, recommendation: [], memory: o.memory?.() ?? null };
-  result.recommendation = recommend({ tiers: [], floors: {}, ...o.recommend, tier: o.tier ?? '', refreshHz, rows: rows.filter(r => r.reached || (r.bad ?? 0) > 0), sweep: carry.sweep, gpuClass: o.gpuClass, valid: result.valid, density: carry.screen[2] });
+  result.recommendation = recommend({ tiers: [], floors: {}, ...o.recommend, tier: o.tier ?? '', refreshHz, rows: rows.filter(r => (r.reached && r.loaded !== false) || (r.bad ?? 0) > 0), sweep: carry.sweep, gpuClass: o.gpuClass, valid: result.valid, density: carry.screen[2] });
   if (o.mode === 'quick' || o.mode === 'full') try { localStorage.setItem(o.storeKey + '.last', JSON.stringify(result)); } catch { /* fine */ }
   try { sessionStorage.setItem(o.storeKey + '.shown', JSON.stringify(result)); } catch { /* fine */ }
   showResult(o.host, result, wrap, panel);
@@ -379,7 +413,7 @@ export async function runBenchSuite(o: SuiteOpts): Promise<BenchResult | null> {
  *  headline). Without: raise the resolution until the frames leave the refresh step they snap to, so a saving shows in
  *  the frame time; if they never leave it, say plainly that this method cannot separate the effects (task J) */
 async function costView(o: SuiteOpts, v: BenchView, show: (s: string) => void): Promise<CostRow> {
-  show(`${v.name}: going there…`); await v.go(); await framesFor((o.warmSec ?? 2.5) * 1000);
+  show(`${v.name}: going there…`); await v.go(); await awaitReady(o, v, show); await framesFor((o.warmSec ?? 2.5) * 1000);
   const timer = gpuTimer(o.gl); o.setFrameHook?.(timer?.hook ?? null);
   const secs = Math.max(1500, (o.measureSec ?? 5) * 600);
   const sample = async (settle = 600) => {
@@ -422,6 +456,7 @@ async function soakView(o: SuiteOpts, v: BenchView, show: (s: string) => void, c
   const minutes = o.soakMin ?? 15, step = Math.max(2, o.soakStepSec ?? 30) * 1000;
   const soak = { view: v.name, minutes, rows: [] as SoakRow[] }; carry.soak = soak;
   show(`${v.name}: going there…`); try { await v.go(); } catch (e) { console.warn('[bench] soak view failed', v.name, e); }
+  await awaitReady(o, v, show);
   (window as unknown as { __vlBenchView?: string }).__vlBenchView = v.name;
   await framesFor((o.warmSec ?? 2.5) * 1000);
   const nav = navigator as unknown as { getBattery?: () => Promise<{ level: number; charging: boolean }> };

@@ -22,7 +22,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { harness, arg } from './harness.mjs';
-import { perfectRun, explore, distances, goodMoves } from './lib/solve.mjs';
+import { perfectRun, explore, distances, goodMoves, safeMoves } from './lib/solve.mjs';
 
 const ROOT = arg('root', 'out');
 const h = await harness({ title: 'Speedrun', outDefault: 'speedrun', tool: 'speedrun', lane: 'world' });
@@ -170,6 +170,13 @@ const playStation = async (id) => {
     // (learned while walking: "absorb…", "take…" are prompts in the world; "load…", "lift…" are inside)
     const openerOK = async () => { const m = await page.evaluate(() => document.querySelector('.context-act:not([hidden])')?.dataset.action ?? null), now = goodMoves(g, dist, await live()).moves; return (await actLabel()) === label && (m ? now.includes(m) : !now.some(x => worldKinds.has(kind(x)))); };
     if (await openerOK()) { await h.act(); await sim(.6); continue; }
+    // 3b) the world asks for more than the shortest run (10 Dec: the skiff's engine opens only once every word the goal names is in
+    // hand, "Find the skiff's words (1 of 2)", and the rules' shortest run takes one): a harmless in-world move on offer (an
+    // optional word of a kind the shortest run uses, never an undo such as "Put it back") is taken, as a player following the goal would; one at a time, re-planned after each
+    { const a = await page.evaluate(() => document.querySelector('.context-act:not([hidden])')?.dataset.action ?? null);
+      if (a && worldKinds.has(kind(a)) && key.some(k => kind(k) === kind(a)) && !moves.includes(a) && safeMoves(g, dist, await live()).moves.includes(a)) {
+        findings.add(`station "${id}": the goal asked for a word the rules' shortest run does not need ("${await actLabel()}"; goal "${await goal()}"): taken, as a player following the goal would`);
+        await h.act(); await sim(.8); continue; } }
     // 4) out in the world: walk to where a good move's prompt appears
     const inWorld = async () => { const a = await page.evaluate(() => document.querySelector('.context-act:not([hidden])')?.dataset.action ?? null); return !!a && goodMoves(g, dist, await live()).moves.includes(a); };
     // one walk that stops at whichever comes first: a good move's prompt, or the station's opener (when opening is right)

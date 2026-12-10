@@ -4,7 +4,8 @@
 //   - system code (src/kit, tools/lib, and tools whose scope is "system" in tools/checks.json)
 //     names something from the game's world (manifest `nouns`) or uses its storage keys,
 //     outside comments;
-//   - a tool in tools/ is not listed in tools/checks.json (every tool declares its scope).
+//   - a tool in tools/ is not listed in tools/checks.json (every tool declares its scope);
+//   - a script is loose in the game folder, or a probe in tools/probes (task-named, one-off) has no first-line comment saying what it is.
 // Game-specific tools (scope "game" or "mixed") may name the game; they are listed so the
 // gaps stay visible.
 //   bash tools/build.sh && node tools/kitcheck.mjs
@@ -61,6 +62,25 @@ if (!fails) pass(`${system.length} system files name nothing from the game (${wo
 // 3. every tool declares its scope
 const unlisted = toolFiles.filter(f => !scopeOf(basename(f, extname(f))));
 unlisted.length ? fail('every tool is listed in tools/checks.json with its scope', unlisted.join(', ')) : pass('every tool is listed in tools/checks.json with its scope');
+// 3b. one-off scripts have a place: tools/probes/ (task-named probes that still run), tools/archive/ (they no longer run),
+// tools/assets/ (asset-making scripts); none is loose in the game folder, a probe says in its first line what it is, and a
+// listed check does not live in one of those folders (it would not be found by the listing above)
+{
+  const bad = [];
+  const loose = readdirSync('.').filter(f => ['.mjs', '.js', '.py', '.cjs'].includes(extname(f)));
+  if (loose.length) bad.push(`loose scripts in the game folder (move them to tools/probes/ or tools/archive/): ${loose.join(', ')}`);
+  for (const dir of ['tools/probes', 'tools/assets']) {
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir).filter(f => ['.mjs', '.js', '.py'].includes(extname(f)))) {
+      const first = readFileSync(join(dir, f), 'utf8').split('\n').find(l => l.trim())?.trim() ?? '';
+      if (!/^(\/\/|#|\/\*)/.test(first)) bad.push(`${dir}/${f} does not start with a comment saying what it is`);
+      if (scopeOf(basename(f, extname(f)))) bad.push(`${dir}/${f} has the id of a listed check (a listed tool belongs in tools/)`);
+    }
+  }
+  if (!existsSync('tools/archive/README.md')) bad.push('tools/archive/README.md is missing (it says why the scripts there are kept)');
+  bad.length ? fail('one-off scripts are in tools/probes, tools/archive or tools/assets, and say what they are', bad.join('; '))
+    : pass('one-off scripts are in tools/probes, tools/archive or tools/assets, none loose in the game folder');
+}
 const gameTools = reg.checks.filter(c => c.scope !== 'system' && existsSync(`tools/${c.id}.mjs`)).map(c => `${c.id} (${c.scope})`);
 console.log(`  game-specific tools (gaps to close): ${gameTools.join(', ')}`);
 

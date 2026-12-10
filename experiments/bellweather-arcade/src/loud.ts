@@ -45,8 +45,16 @@ export function buildLoud(o: LoudHost) {
   type Call = { text: string; sub?: string; style: WordStyle; scale: number; secs: number; sound: () => void; tag: string;
     /** a smaller form to try when the full one finds no free place (a landscape phone with a banner up) */ compact?: { sub?: string; scale: number } };
   const queue: Call[] = []; let showing = 0;
-  const log: { t: number; tag: string; text: string; sub?: string; box: Rect | null; zip: Rect | null; clear: boolean; cut?: boolean }[] = [];
+  const log: { t: number; tag: string; text: string; sub?: string; box: Rect | null; zip: Rect | null; clear: boolean; cut?: boolean; end?: 'covered' | 'superseded' }[] = [];
   let t = 0;
+  // What became of each callout (tests: why a callout the game was asked for did not show, P0-A item 4). Only recorded here;
+  // nothing in it changes when, where or whether anything is shown. A callout waits for the stage, a choice, another
+  // callout's rise and a free place, and is dropped only after `L.secs.wait` without one; `waits` is the game time it spent
+  // on each, so "queued 14 s: stage busy 13.8 s" and "no free place for 120 s" read differently.
+  type Waits = { stage: number; rising: number; quiet: number; place: number };
+  type Fate = { state: 'timer' | 'queued' | 'shown' | 'dropped'; since: number; due?: number; waits?: Waits; reason?: string; blockers?: number; waited?: number; end?: 'covered' | 'superseded' };
+  const fate = new Map<string, Fate>(), queuedAt = new Map<Call, number>(), waitsOf = new Map<Call, Waits>();
+  let shownFor = 0;
   const zipRect = (): Rect | null => {
     const z = o.zip(), a = new T.Vector3(z.x, z.y - .05, z.z).project(o.camera), b = new T.Vector3(z.x, z.y + 1.55, z.z).project(o.camera);
     if (a.z > 1 || b.z > 1) return null;
@@ -54,7 +62,7 @@ export function buildLoud(o: LoudHost) {
     return { left: x - half, right: x + half, top: y0 - 8, bottom: y1 + 4 };
   };
   const avoid = () => { const r = o.uiRects(), z = zipRect(); return z ? [...r, z] : r; };
-  const call = (c: Call) => { queue.push(c); };
+  const call = (c: Call) => { queue.push(c); queuedAt.set(c, t); waitsOf.set(c, { stage: 0, rising: 0, quiet: 0, place: 0 }); fate.set(c.tag, { state: 'queued', since: +t.toFixed(2) }); };
   const overlaps = (a: Rect | null, list: Rect[]) => !!a && list.some(q => q.right > a.left && q.left < a.right && q.bottom > a.top && q.top < a.bottom);
   // A callout never covers Zip, the goal line or a choice: if the free height it would take is not free (a card fills
   // the middle of a landscape phone), it is taken away at once and waits; if something comes up over it while it shows,
@@ -72,10 +80,15 @@ export function buildLoud(o: LoudHost) {
   const tickCalls = (dt: number) => {
     if (showing > 0) {
       showing -= dt;
-      if (current && o.pealFx.rising > 0) { coverT = overlaps(o.pealFx.riseBox(), avoid()) ? coverT + dt : 0; if (coverT > .3) { o.pealFx.endRise(); showing = .3; const l = log[log.length - 1]; if (l) l.cut = true; current = null; } }
+      if (current) {   // (a rise that ended early, or one that is longer than ours should be, is another callout's: the peal's own rise takes the stage)
+        shownFor += dt; const left = Math.max(0, current.secs + .4 - shownFor), rs = o.pealFx.rising, f = fate.get(current.tag), l = log[log.length - 1];
+        if (f && !f.end && ((rs > left + .35) || (rs <= 0 && left > .35))) { f.end = 'superseded'; if (l && l.tag === current.tag) l.end = 'superseded'; }
+      }
+      if (current && o.pealFx.rising > 0) { coverT = overlaps(o.pealFx.riseBox(), avoid()) ? coverT + dt : 0; if (coverT > .3) { o.pealFx.endRise(); showing = .3; const l = log[log.length - 1]; if (l) { l.cut = true; l.end ??= 'covered'; } const f = fate.get(current.tag); if (f) f.end ??= 'covered'; current = null; } }
       return;
     }
-    current = null; retryT -= dt;
+    current = null; retryT = Math.max(retryT - dt, -.25);   // (floored: after a long quiet spell the first failed try must not count as the whole wait and drop the callout at once; found by task P0-A)
+    if (queue.length) { const w = waitsOf.get(queue[0]); if (w) { if (o.stageBusy()) w.stage += dt; else if (o.pealFx.rising > 0) w.rising += dt; else if (o.quiet?.()) w.quiet += dt; else w.place += dt; } }
     if (!queue.length || o.stageBusy() || o.pealFx.rising > 0 || o.quiet?.()) { setRoom(false); roomT = 0; return; }
     if (landscape()) { roomT += dt; if (roomT % (2 * roomFor) < roomFor) { if (!room) { setRoom(true); retryT = 0; return; } } else setRoom(false); } else setRoom(false);   // (the room's own CSS shows a frame later)
     if (retryT > 0) return;
@@ -88,14 +101,20 @@ export function buildLoud(o: LoudHost) {
     const zr = zipRect();
     if (!clear) {
       o.pealFx.endRise(); waitT += .25 - Math.min(0, retryT); retryT = .25;   // (tried four times a second)
-      if (waitT > L.secs.wait) { queue.shift(); waitT = 0; roomT = 0; dropped.push({ t: +t.toFixed(2), tag: c.tag }); }
+      if (waitT > L.secs.wait) {
+        queue.shift(); waitT = 0; roomT = 0; const w = waitsOf.get(c), blockers = avoid().filter(q => overlaps(box, [q])).length, waited = +(t - (queuedAt.get(c) ?? t)).toFixed(1);
+        dropped.push({ t: +t.toFixed(2), tag: c.tag, reason: 'no free place', waited, blockers, waits: w && roundWaits(w) });
+        fate.set(c.tag, { state: 'dropped', since: +t.toFixed(2), reason: 'no free place', waits: w && roundWaits(w), blockers, waited });
+      }
       return;
     }
-    queue.shift(); waitT = 0; coverT = 0; roomT = 0; current = c;
+    queue.shift(); waitT = 0; coverT = 0; roomT = 0; current = c; shownFor = 0;
+    fate.set(c.tag, { state: 'shown', since: +t.toFixed(2), waits: roundWaits(waitsOf.get(c)) });
     showing = c.secs + .5; c.sound();
     log.push({ t: +t.toFixed(2), tag: c.tag, text: c.text, sub: c.sub, box, zip: zr, clear });
   };
-  const dropped: { t: number; tag: string }[] = [];
+  const dropped: { t: number; tag: string; reason: 'no free place'; waited: number; blockers: number; waits?: Waits }[] = [];
+  const roundWaits = (w?: Waits): Waits | undefined => w && { stage: +w.stage.toFixed(1), rising: +w.rising.toFixed(1), quiet: +w.quiet.toFixed(1), place: +w.place.toFixed(1) };
 
   // ── the Misfires journal ──
   const misfires = createMisfires(FIRST_WORDS_MISFIRES, {
@@ -112,8 +131,10 @@ export function buildLoud(o: LoudHost) {
   starHooks.count = (station, name) => name === 'misfires' ? misfires.seenAt(station) : 0;
   // (a moment after it is earned: a call is judged at the cast, and its star must not tell the outcome before it shows)
   const timers: { at: number; fn: () => void }[] = [];
-  starHooks.earned.add(a => timers.push({ at: t + L.secs.starAfter, fn: () => call({ tag: `star:${a.station}:${a.row}`, text: '★', sub: a.text, style: L.styles.star, scale: L.scale.star, secs: L.secs.star,
-    sound: () => { sfx.star(a.row); sfx.chime(); } }) }));
+  /** a callout asked for after a delay (the fate records that it is due, for `why`) */
+  const later = (tag: string, after: number, fn: () => void) => { fate.set(tag, { state: 'timer', since: +t.toFixed(2), due: +(t + after).toFixed(2) }); timers.push({ at: t + after, fn }); };
+  starHooks.earned.add(a => later(`star:${a.station}:${a.row}`, L.secs.starAfter, () => call({ tag: `star:${a.station}:${a.row}`, text: '★', sub: a.text, style: L.styles.star, scale: L.scale.star, secs: L.secs.star,
+    sound: () => { sfx.star(a.row); sfx.chime(); } })));
   // the goals, up front, where each machine stands: a label over it while Zip is near and it has not been played out
   const spots = new Map<string, GoalSpot>(), stations = new Map<string, Station>();
   const goalLine = (st: Station) => [st, ...allStations().filter(x => x.spec.stars.joins === st.spec.id)].flatMap(x => x.goals()).filter(x => !x.done).map(x => (x.got ? '★ ' : '☆ ') + (x.got ? x.text : x.goal)).join('   ');
@@ -137,8 +158,8 @@ export function buildLoud(o: LoudHost) {
   const comboLog: { t: number; stop: string; combo: string }[] = [];
   const combo = (stop: string, id: string, after: number) => {
     const r = run(stop), c = L.combos[id]; if (!c || r.combos.has(id)) return; r.combos.add(id); comboLog.push({ t: +t.toFixed(2), stop, combo: id });
-    timers.push({ at: t + after, fn: () => call({ tag: 'combo:' + id, text: c.says, style: L.styles.combo, scale: L.scale.combo, secs: L.secs.combo,
-      sound: () => { [0, 4, 7, 12].forEach((n, i) => sfx.bellAt(523.25 * 2 ** (n / 12), .55, i * .06)); sfx.pop(); } }) });
+    later('combo:' + id, after, () => call({ tag: 'combo:' + id, text: c.says, style: L.styles.combo, scale: L.scale.combo, secs: L.secs.combo,
+      sound: () => { [0, 4, 7, 12].forEach((n, i) => sfx.bellAt(523.25 * 2 ** (n / 12), .55, i * .06)); sfx.pop(); } }));
   };
   const DECIDE = /^decide:([A-Za-z0-9._-]+):(right|wrong)(?::(.+))?$/;
   stationActs.add(a => {
@@ -181,7 +202,7 @@ export function buildLoud(o: LoudHost) {
   // callout may have to wait for a free place)
   starHooks.title = (station, title) => { const s = L.stops.find(x => x.rankAt.includes(station)); return s ? L.text.rankTitle.replace('{title}', title).replace('{rank}', score(s.id).rank) : title; };
   starHooks.finished.add(a => banners.push({ station: a.station, rows: a.rows, goal: a.goal }));
-  starHooks.finished.add(a => { const s = L.stops.find(x => x.rankAt.includes(a.station)); if (s) timers.push({ at: t + L.secs.rankAfter, fn: () => rankStop(s.id) }); });
+  starHooks.finished.add(a => { const s = L.stops.find(x => x.rankAt.includes(a.station)); if (s) later('rank:' + s.id, L.secs.rankAfter, () => rankStop(s.id)); });
 
   // ── the journal page ──
   const stopName = (id: string) => FIRST_WORDS_MISFIRES.stops.find(s => s.id === id)?.name ?? id;
@@ -235,7 +256,19 @@ export function buildLoud(o: LoudHost) {
     /** tests: what was called out, where, and whether it was clear of Zip and every prompt */
     get log() { return log.slice(); },
   };
+  /** one line: what became of the callout `tag`, or why it has not shown (for the flow check's detail) */
+  const why = (tag: string): string => {
+    const f = fate.get(tag), now = `stageBusy=${o.stageBusy()} rising=${+o.pealFx.rising.toFixed(1)} choiceUp=${!!o.quiet?.()} t=${+t.toFixed(1)}`;
+    if (!f) return `never asked for (no timer set, not queued, not shown; ${now})`;
+    const w = (x?: Waits) => x ? `waited: stage busy ${x.stage} s, another callout rising ${x.rising} s, a choice up ${x.quiet} s, no free place ${x.place} s` : '';
+    if (f.state === 'timer') return `asked for at t=${f.since}, its delay ends at t=${f.due} (${now})`;
+    if (f.state === 'shown') return `shown at t=${f.since}${f.end ? `, ended early: ${f.end === 'covered' ? 'something came up over it' : 'superseded by another rise'}` : ''}; ${w(f.waits)}`;
+    if (f.state === 'dropped') return `dropped at t=${f.since}, ${f.waited} s after it was queued: ${f.reason} (${f.blockers} box(es) in the way); ${w(f.waits)}`;
+    const c = queue.find(x => x.tag === tag), ahead = queue.indexOf(c!);
+    return `queued since t=${f.since}${ahead > 0 ? `, behind ${ahead} other(s): ${queue.slice(0, ahead).map(x => x.tag).join(', ')}` : ''}; ${w(roundWaits(c && waitsOf.get(c)))}; now: ${now}; it is dropped after ${L.secs.wait} s without a free place`;
+  };
   (window as unknown as { __vlLoud?: unknown }).__vlLoud = {
+    why, get fates() { return Object.fromEntries(fate); }, get queue() { return queue.map(c => ({ tag: c.tag, since: queuedAt.get(c), waits: roundWaits(waitsOf.get(c)) })); },
     get found() { return Object.keys(misfires.state.found); }, get count() { return misfires.count; }, get total() { return misfires.total; },
     get calls() { return log.slice(); }, get dropped() { return dropped.slice(); }, get hits() { return misfires.log; }, seenAt: (s: string) => misfires.seenIds(s), clear: () => misfires.clear(),
     detour: (f: string, word: string, isle: string) => { const was = fan; fan = f; api.detour(word, isle); fan = was; },

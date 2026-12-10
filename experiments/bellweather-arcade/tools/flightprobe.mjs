@@ -20,6 +20,9 @@
 //   (--sheet: a screenshot every 1.5 s of the steered and odd ways, for contact sheets; best with --viewport 844x390)
 import { harness, arg } from './harness.mjs';
 import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { perfectRun } from './lib/solve.mjs';
 const h = await harness({ title: 'Flight probe', outDefault: '/tmp/flightprobe', tool: 'flightprobe', lane: 'feel' });
 const { page, check } = h;
 const sim = (s, keys = []) => page.evaluate(([s, k]) => window.__arcade.simulate(s, { keys: k }), [s, keys]);
@@ -44,7 +47,18 @@ const boardWhenReady = async at => {
   for (let i = 0; i < 60 && !/Board/.test(await h.goal() ?? ''); i++) await sim(.5);
   await h.pose(at[0], at[1]);
   for (let i = 0; i < 20 && !(await page.locator('.context-act', { hasText: 'Board' }).isVisible()); i++) await sim(.25);
-  await h.act('Board'); await h.card('Onward');
+  await h.act('Board');
+  // (since task R boarding starts the flight at once; an "Onward" card is pressed if a build still shows one)
+  for (let i = 0; i < 20 && !(await flying()); i++) { if (await page.locator('.story-card button', { hasText: 'Onward' }).count()) await h.card('Onward'); await sim(.25); }
+};
+// the knot at Loom Isle's mooring (task R, rung 4): the skiff leaves once the Warden's pinned word is pushed out. The probe flies the hop, not
+// the knot: the station is put in the state its perfect run ends in (the story reads it to offer "Board"), as a started chime does
+const knotDone = async () => {
+  const { GameRulesEngine } = await import(pathToFileURL(resolve(arg('root', 'out'), 'src/kit/game-rules.js')).href);
+  const rules = await page.evaluate(() => window.__vlStations?.['skiff-knot']?.spec.rules), spec = h.GAME.rules.find(r => r.id === rules);
+  if (!spec) throw new Error('no rules for the mooring knot (' + rules + ')');
+  const key = perfectRun(GameRulesEngine, spec);
+  await page.evaluate(k => window.__vlStations['skiff-knot'].restore(k), key);
 };
 // where the rider is on screen (task B2 follow-up: on the RTX at 1280x720 the skiff sat at the right edge in the hops):
 // Zip's chest projected through the game camera, x and y from -1 to 1 (null: behind the lens)
@@ -64,6 +78,7 @@ const flights = {
   chime: async () => {
     await h.fresh('&title=0&capture=1&beat=to-chime'); await page.waitForTimeout(3000);
     for (let i = 0; i < 40 && !(await page.evaluate(() => !!window.__vlGuide.beaconAt)); i++) await sim(.5);
+    await knotDone();
     const moor = await page.evaluate(() => window.__vlGuide.beaconAt?.toArray());
     const stand = await page.evaluate(([x, z]) => { let best = null, bd = 1e9; for (let r = .4; r <= 2.2; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz) && r < bd) { bd = r; best = [px, pz]; } } return best; }, [moor[0], moor[2]]);
     await boardWhenReady(stand);

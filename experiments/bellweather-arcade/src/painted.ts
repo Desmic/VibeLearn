@@ -321,6 +321,10 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
   const liteShafts = !!o.finish && !!o.shafts;
   if (liteShafts && !o.ao) target.depthTexture = new T.DepthTexture(target.width, target.height);
   const composer = new EffectComposer(renderer, target);
+  // three reads a given target's size as the CSS size (_width = target.width) and multiplies it by the pixel ratio again in
+  // addPass, so every pass was built at ratio x the target (2880 wide instead of 1920 at 1.5) until the first resize(), which
+  // only an adaptive run calls at once (P0-A, review E finding 1). The target is already in device pixels: say the CSS size.
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(size.x, size.y);
   // contact shadow where things meet (N8AO, CC0, vendored): it draws the scene itself, so it stands in for the
   // RenderPass. A cool violet, the painted look's shade colour, not grey. High is the showcase tier (7 Nov, Desmic:
   // "don't focus on phones… scale down to meet some phones"): full resolution, High quality.

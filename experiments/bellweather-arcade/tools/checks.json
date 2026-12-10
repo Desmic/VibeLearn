@@ -1015,6 +1015,113 @@
       ],
       "proves": "Nothing (screenshots only): a look-dev loop: loads once in capture mode, then renders named shots with a forced mood and a fixed camera; can re-inject a material's fragment shader from disk between shots to iterate without rebuilding.",
       "affects": []
+    },
+    {
+      "id": "check-all",
+      "scope": "system",
+      "kind": "gate",
+      "lanes": [
+        "system"
+      ],
+      "run": "npm run -s check   (node tools/check-all.mjs [--only a,b] [--list])",
+      "cost": "~20 s",
+      "needs": [
+        "build"
+      ],
+      "proves": "Runs every static check one after the other (none stops the rest), prints one line per check and a final count; exit 1 when any check fails. The deliberate self-test and fixture failures (4 lines) are named as expected, and a different number of them is itself a failure.",
+      "affects": [
+        "tools/**",
+        "src/**",
+        "package.json"
+      ]
+    },
+    {
+      "id": "benchrun",
+      "scope": "mixed",
+      "kind": "tool",
+      "lanes": [
+        "performance"
+      ],
+      "run": "node tools/benchrun.mjs <mode: 1|full|cost|show> <outdir> [extra query]",
+      "cost": "~5 min (software GL)",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "The frame-rate benchmark's flow, headless: follows the stage reloads, saves the JSON and the panel, checks 'Copy results'. Software GL: the times mean nothing, the stages and counts do.",
+      "affects": [
+        "src/kit/bench.ts",
+        "src/worlds/first-words-bench.ts",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "gpuchoice",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "performance"
+      ],
+      "run": "node tools/gpuchoice.mjs <outdir>",
+      "cost": "~2 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "The Graphics entry for the fast card, for a spoofed Intel and a spoofed NVIDIA card, on Windows Chrome, the launcher download, and the 'card changed' toast and re-measure on the next visit.",
+      "affects": [
+        "src/main.ts",
+        "src/kit/gpu-hint.ts"
+      ]
+    },
+    {
+      "id": "viewshot",
+      "scope": "mixed",
+      "kind": "look-dev",
+      "lanes": [
+        "art"
+      ],
+      "run": "node tools/viewshot.mjs --root out --out DIR --quality low|medium|high --sizes 844x390 --spots \"name:x,z,lookX,lookZ;...\"",
+      "cost": "~1 min a load",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Nothing (screenshots and counts only): frames from the player's eye along the main path at several screen sizes, with triangles, draw calls and programs for each frame.",
+      "affects": []
+    },
+    {
+      "id": "play-local",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [],
+      "run": "node tools/play-local.mjs [port]   (play-rtx.bat starts it)",
+      "cost": "runs until stopped",
+      "needs": [
+        "build"
+      ],
+      "proves": "Nothing: serves the latest build (out/) at http://localhost:8137 so a person can play it on this machine.",
+      "affects": []
+    },
+    {
+      "id": "postsize",
+      "scope": "mixed",
+      "kind": "tool",
+      "lanes": [
+        "performance"
+      ],
+      "run": "node tools/postsize.mjs [--quality high|medium]   (the static half is in kittest)",
+      "cost": "~2 min (software GL)",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "The finishing chain is built at the drawing buffer's size from the first frame at a fixed resolution (adaptive=0, pixel ratio 1.5): the AO beauty target and both composer targets equal the canvas width, and a resize changes nothing. It failed (2880 vs 1920) until 10 Dec 2026.",
+      "affects": [
+        "src/painted.ts",
+        "src/main.ts",
+        "src/kit/late-pass.ts"
+      ]
     }
   ]
 }

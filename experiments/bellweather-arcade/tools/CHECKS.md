@@ -10,10 +10,35 @@ with its lanes, scope, cost and what it proves (the list an agent or orchestrato
 `kitcheck.mjs` keeps the kit and system tools free of this game; `verdict.mjs` records a
 person's verdict on a build. Why and how: `docs/QUALITY-SYSTEM.md`.
 
+## The gate: `npm run -s check` (10 Dec 2026)
+
+`npm run -s check` runs `tools/check-all.mjs`: every static check, one after the other, **none stopping the rest**, one line
+per check and a final count (`check: 17 run, 17 passed, 0 FAILED; 4 ✗ lines are expected`). Exit 1 when any check fails.
+Until 10 Dec it was one `&&` chain: the first red check (the tool listing) hid the nine after it, and "4 baseline ✗" in
+worker notes let a real failure hide among the deliberate ones. Build first (`bash tools/build.sh`); `--only a,b` runs some,
+`--list` names them, `--verbose` shows a failed check's whole output. Every check's full output is kept in
+`quality/<build>/check-logs/<id>.log`.
+
+**Expected failures.** Four lines in the output start with ✗ and are meant to: `rulecheck` and the fixture's `rulecheck` each
+feed their engine a deliberately trapped puzzle (`selftest.trap`) and print "cannot be finished without a wrong answer" and
+"SOFTLOCK: 1 reachable state(s) can never finish; e.g. after smash"; the check passes only when it catches the trap. The gate
+lists these per check (`expect` in `check-all.mjs`), shows them as "expected", and fails a check whose ✗ lines differ in
+number or text, so a new real ✗ cannot hide among them. Nothing else is a baseline: a worker's `npm run -s check` must end
+with 0 FAILED.
+
+**Where scripts live.** `tools/*.mjs` are the real tools; each is listed in `tools/checks.json` with its scope (`kitcheck`
+fails on an unlisted one). Task-named one-offs live in `tools/probes/` (still start; each says in its first line what it
+is; run them from the game folder as `node tools/probes/<name>`), the ones that no longer run in `tools/archive/` (kept as
+written; see its README), asset-making scripts in `tools/assets/` (`concept.py`: concept images, reads a key from `.env`).
+Nothing is loose in the game folder (`kitcheck` fails on a `.mjs`/`.py` there). `toolsyntax` parses `tools/`, `tools/lib/`
+and `tools/probes/`.
+
 | Check | What it does | Time |
 | --- | --- | --- |
+| `check-all.mjs` | The gate above: runs the 17 static checks (tsc, toolsyntax, storycheck, rulecheck, kitcheck, kittest, uttercheck, ngramcheck, laddercheck, pealcheck, shadersafe, tapsafe, blindcheck, the fixture's three, assetcheck) and prints the count. `npm run -s check`. | ~20 s |
 | `kitcheck.mjs` | The kit imports nothing from the game; system code (kit, `lib/`, system-scope tools) names nothing from the game's world (manifest `nouns`, storage keys) outside comments; every tool is listed in `checks.json`; every escape in `quality/escapes.json` is generalized and caught by a listed check. In `npm run check`. | <1 s |
 | `kittest.mjs` | Unit tests for pure kit rules on made-up cases (targeting: aimed beats near, lined-up things defer to priority; earned progress; paths round walls; build-from-parts rules: cost adds and subtracts, over the limit is wrong with its reason). In `npm run check`. | <1 s |
+| `postsize.mjs` | The finishing chain's render targets are the canvas size, not the canvas times the pixel ratio again: loads the game at DPR 1.5, `adaptive=0`, and compares `__vlPost.ao.beautyRenderTarget.width` and `composer.renderTarget1.width` with the canvas, then resizes and expects no change (`--quality high|medium`). The same rule is a node test in `kittest.mjs`. Built from P0-A item 2 (10 Dec). | ~1 min |
 | `flightprobe.mjs` | The flight between islands (kit lane flight) flown five ways: hands off, full speed, in pushes, by the goal arrow, and steering for each ring. Hands off flies only the rings on the lane line; steering catches all; pushes never loop off the lane (was 77 s to land). | ~5 min |
 | `npm run check:fixture` | Runs the manifest, story, station, progress and rules checks and the intent generator on `fixtures/night-market`, a second, different game (data only): proof the checks aren't this game's. In `npm run check`. | ~2 s |
 | `uttercheck.mjs` | Proves every place that asks the player to say a thing into existence (`kit/utter.ts`) is solvable from the words it offers, with more than one working phrasing and at least two ways to be wrong. In `npm run check`. | <1 s |
@@ -182,12 +207,23 @@ test* (the quick run). The views are data (`src/worlds/first-words-bench.ts`), t
 
 | Mode | What it does | Time on a laptop (estimate, not yet measured) |
 | --- | --- | --- |
-| `bench=1` | the original four town views (hero vista, looking back, bell garden, courtyard), the skiff court, mid-flight on the word road; then the **resolution sweep** of the four town views at 0.6×, 0.8×, 1×, 1.25×, 1.5×, 2× held fixed (up to the screen's own density) | ~3 min, 3 loads |
-| `bench=full` | all of the above plus the garden-arch reveal (engine and moon), Blossom Isle at the Gate, Loom Isle, Chime Isle and the dusk ending with the engine (the ending's camera rise, started on demand) | ~4 min, 7 loads |
+| `bench=1` | the original four town views (hero vista, looking back, bell garden, courtyard), the skiff court, mid-flight on the word road, and (since 10 Dec) the isles: **Blossom Isle at the Gate and in the meadow, Loom Isle, Chime Isle at dusk**; then the **resolution sweep** of the four town views and the four isle views at 0.6×, 0.8×, 1×, 1.25×, 1.5×, 2× held fixed (up to the screen's own density) | ~6 min, 6 loads |
+| `bench=full` | all of the above plus the garden-arch reveal (engine and moon) and the dusk ending with the engine (the ending's camera rise, started on demand) | ~7 min, 7 loads |
 | `bench=cost` | on the two heaviest views of this device's last run (else looking-back and the skiff court): each effect switched off in turn (cloud sea, contact AO, paint strokes, light shafts, glow, grass, dream air, townsfolk, horizon clouds, shadows) and the frame time it saves | ~2 min per view |
 | `bench=show` | the last finished run again (this tab, else this browser) | — |
 
-`benchsec=N` shortens each view's measuring to N seconds (headless checks use 1).
+`benchsec=N` shortens each view's measuring to N seconds (headless checks use 1). `benchviews=a,b` runs only those views
+(`bench=1|full|cost|soak`), in the game's order. **The census** (draws and triangles by pass and by object, and the
+render-target MB) is part of every `bench=1`/`full` row (`WHAT IS DRAWN`, `rtMB` in the JSON); there is no `bench=census`.
+
+**Isle views wait for their area (P0-A, 10 Dec).** A view that names an area (`needs` in `worlds/first-words-bench.ts`: the isle's
+dressing group, `island-dressing:<island id>`) is not measured until that group is in the scene (the meadow kit arrives after
+the first frame, 3.4 MB: a sample taken then measured an undressed isle, 217k against 553k triangles in the same view), and then
+not until the shader count has stopped growing. The row says `area ready after N s`, or `NOT LOADED` (the wait ran out after
+120 s: ignore the row; it also stays out of the recommendation); the JSON rows carry `loaded` and `loadedMs` (null: the view
+names no area). `bench=1`/`full`, `cost` and `soak` all wait.
+
+Reading the tool's own output (`tools/benchrun.mjs`, headless proof of the flow, `ROOT=out Q=high DPR=1.5 node tools/benchrun.mjs full <dir> '&adaptive=0&benchviews=blossom-gate,chime-isle'`): software GL, so the fps mean nothing; the stage flow, the rows (`rtMB`, `loaded`) and the counts do.
 
 **Reading the table.** Per view: fps as played (snapped to the screen's refresh steps), the
 90th-percentile frame, the longest frame and the frames over 50 ms (hitches), the resolution
@@ -230,6 +266,24 @@ number.
 
 Rules: measure **before** changing anything that can move frame rate, on the same device,
 then after. The page must be visible: a hidden or covered browser throttles drawing.
+
+### Timing protocol (real GPU; 10 Dec 2026)
+
+On 10 Dec the isles read 14-17 fps on the RTX 3060 and an hour later the same pages read 144 fps: with the game closed the
+card showed 3.5 GB of 6 GB in use and 27% load (a Python process, Blender and the Codex app), so another job was using it.
+A frame time taken that way is not the game's. Before any real-GPU timing:
+1. **Run `nvidia-smi` first** (`nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu --format=csv`) and write
+   the memory in use and the load next to the result. With the game closed it should be near idle; if something else is on the
+   card, close it or say so in the result and do not compare the number with another run.
+2. **One fresh browser per measurement.** A second page in the same browser is throttled and reads far too low; a test browser
+   left running for hours gave 36-48 fps on a build that does 144 in a fresh one.
+3. **Wait for the area to finish loading.** The benchmark does it itself (isle views wait for their dressing: `area ready after
+   N s`, or `NOT LOADED`). By hand, wait for the console line `[kit] blossom isle dressed` (Loom and Chime: `[kit] loom-isle
+   dressed`, `[kit] chime-isle dressed`) and ten seconds more. A sample taken sooner can land on the kit's decode, the dressing
+   and the new shaders (217k against 553k triangles in the same view).
+4. **`adaptive=0` only on a build with the finishing-chain fix** (P0-A item 2, 10 Dec; `tools/postsize.mjs` and kittest prove
+   it). Before it, `adaptive=0`, `draw=lazy` and `capture=1` built the High post at 1.5x per axis (2880 wide instead of 1920) until
+   a resize, so any such timing was inflated on the AO path. Adaptive play was never affected.
 
 Device ratio. The phone is the target, but most runs happen elsewhere. Keep a table of the
 same build measured on each device; the ratio of frame costs predicts the phone from a

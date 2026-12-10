@@ -55,3 +55,10 @@ export function goodMoves(g, dist, state) {
   const at = i.get(key(state)); if (at === undefined) return { at: -1, moves: [] };
   return { at, left: dist[at], moves: g.edges[at].filter(e => !isWrong(e) && dist[e.to] === dist[at] - 1).map(e => e.action) };
 }
+/** the moves from a live state that do no harm: not a wrong answer, and the goal can still be reached without one (an optional
+ *  word to take, say, that the shortest run leaves out). A player who is not told the shortest run may take any of these. */
+export function safeMoves(g, dist, state) {
+  const i = g.index ??= new Map(g.states.map((s, k) => [key(s), k]));
+  const at = i.get(key(state)); if (at === undefined) return { at: -1, moves: [] };
+  return { at, moves: g.edges[at].filter(e => !isWrong(e) && isFinite(dist[e.to])).map(e => e.action) };
+}

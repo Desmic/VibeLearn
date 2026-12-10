@@ -1239,7 +1239,7 @@ schedule();
     const sim=async(ok:()=>boolean,secs:number)=>{for(let s=0;s<secs&&!ok();s+=.5)A.simulate(.5);return ok()};
     const marks=():Record<string,T.Vector3>=>({...(story as any)?.bench?.marks??{},arch:new T.Vector3(ARCH_REVEAL.at[0],.13,ARCH_REVEAL.at[1]+1)});
     const yawTo=(fx:number,fz:number,tx:number,tz:number)=>Math.atan2(-(tx-fx),-(tz-fz));
-    const viewOf=(s:BenchSpot):BenchView=>({name:s.name,go:async()=>{
+    const viewOf=(s:BenchSpot):BenchView=>({name:s.name,ready:s.needs?()=>s.needs!.every(n=>{const o=scene.getObjectByName(n);return !!o&&o.visible}):undefined,go:async()=>{
       if(s.wait==='landed'){const m=marks()[s.at!.mark];await poll(()=>!!m&&zip.position.distanceTo(m)<8,60000);await sim(()=>!story?.frozen,30);if(!m||zip.position.distanceTo(m)>=8)throw new Error('not landed')}
       if(s.wait==='flight-mid'){const F=()=>(window as any).__vlFlight;if(!await poll(()=>!!F()?.active,60000))throw new Error('no flight');await sim(()=>!F()?.active||(F().state?.next??0)>=3,90);if(!F()?.active)throw new Error('flight over')}
       if(s.wait==='ending'){const m=marks().chimeLand;await poll(()=>!!m&&zip.position.distanceTo(m)<12,60000);await sim(()=>!story?.frozen,20);(story as any)?.bench?.ending();await sim(()=>false,6);if(((story as any)?.bench?.endingT??-1)<0)throw new Error('no ending')}
