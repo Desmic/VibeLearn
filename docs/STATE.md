@@ -50,6 +50,16 @@
 - Phase 1 running in the cloud, not merged: P1-T (the texture method proved on the Baker's stall, with a stand-in
   painter), P1-L (the stops teach: calls without size hints, three plausible words at each twist, knots rebuilt,
   checks extended), P1-S (the v14 story rebuilt with review D's amendments).
+- Night of 10 Dec (Opus main): P1-T landed (9e439ff: the texture method on the Baker's stall; tools/assets/
+  build_stall.py, paintproject.py, propview/; relight works, panel strips unpainted). A real paint-over test followed
+  (ddaf612): four ChatGPT paint-overs of the stall's renders kept their geometry (silhouette IoU 0.93-0.94; one
+  registered to 0.90), survived projection and relit; the rose stone drifts warm (fix running as P1-T part 6). P1-S
+  landed (28c6c39: the v14 story pass rebuilt; flow test 364/0 at the default size, 363/1 at 844x390, the older
+  first-floating-word failure). The jar's voice carries no name. 12 Warden lines and 9 townsfolk lines voiced; 87 lines
+  wait for tomorrow's quota (flash TTS and Lite each 10 a day on the free tier, reset about 13:30 IST). Concept sheets
+  in authoring/concepts/out/ (Zip vane options, Mira, Warden, the year-4000 kit). PC out/ is b-f209da1857a9.
+- Running: P1-L (stops), P1-V (one voice at a time), P1-T part 6 (texture fixes). Next: P1-K (the year-4000 kit, the
+  town court; brief written), after P1-T part 6.
 - Paintcaster (Joan Pous, v7.0, free) is in the git-ignored `assets/third-party/paintcaster/`; read as text, no network
   or shell calls; loaded in Blender for one session only. Hy3D generated the stall but its viewer and download never
   loaded in Desmic's Chrome (the site's own gallery images fail too). ChatGPT's Plus renewal failed (payment screen;

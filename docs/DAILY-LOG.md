@@ -16,6 +16,9 @@ This log covers the VibeLearn project from 7 September 2026 to 10 December 2026 
 - Hy3D was reached through Desmic's browser and the first 3D model (the Baker's stall) was requested.
 - In the evening the words-and-plates work and the measuring-tools work landed: the Warden speaks as a tired, gentle machine and is re-voiced, rank callouts fit on landscape phones, one check gate runs everything, and a bug that built the finishing chain at the pixel ratio squared is fixed. Both flow tests held (361/0 and 360/1).
 - The main session switched from Fable to Opus at 22:08. Phase 1 started: the texture method on one prop, stops that really teach, and the v14 story rebuilt.
+- Late night: the v14 story landed. The shield holds and Mira trades herself for the town's voices; the lab cut-ins make the anomaly flag the stakes; the Loom's cloth carries an eval transcript ("Five stars. The bridge is gone."); the ending says "Hello, fifteen." and asks "Do I tell them?". Flow tests 364/0 and 363/1.
+- The texture method was proved on the Baker's stall, and real paint-overs from ChatGPT survived projection and relit with the sun; the stone's colour drifts warm, which is being fixed.
+- ChatGPT made the first concept sheets that read as our world: Zip's vane options, Mira, the Warden and the year-4000 kit.
 
 ## Sunday 29 November 2026
 
