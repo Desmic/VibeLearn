@@ -59,3 +59,17 @@ Our texture method for hero assets (full rules: `docs/WORLD-BIBLE.md` section 2,
 6. Check: a 360° turntable contact sheet in the game's light (seams, smears, stretched strokes at joints), the
    texture budget (lead 2k albedo plus 1k shell alpha), then GLB with KTX2.
 Not painted: the Warden, the Eye and the Spire (the Blank), and hard light.
+
+## First runs (10 Dec 2026, Nano Banana 3 in the Gemini app, two images)
+
+1. The first `01-zip-turnaround` wording gave a cartoon toy: black outlines, cel shading, ball joints, ear discs, a
+   face plate filling the head, rabbit ears. Causes: the words "robot" and "ear", and a style block that never said
+   "no line art".
+2. The second wording (now in `prompts-v2.json`) gave a painted, joint-free porcelain figure with the bell torso,
+   the floating head and the scarf. Still wrong: the vanes read as rabbit ears, the face plate is too large, thin
+   bands remain at the elbows, the legs join the torso, and the bent vane came out on his right.
+What changed in the file: the style block of all 20 prompts now leads with "adult animated feature film" and ends
+with "no line art, no black outlines, no cel shading"; Zip's block says "artificial being", "single forms like blown
+glass" and "narrow sails, not rabbit ears", and names which side of the picture the bent vane is on. Zip's block in
+`17-swarm-craft-shapes` and `20-awe-first-flight` still uses the older wording; bring it in line once Desmic has
+picked a direction for him. Image generation works again (it failed earlier on 10 Dec when C: was full).
