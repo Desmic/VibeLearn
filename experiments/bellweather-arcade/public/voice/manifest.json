@@ -1,7 +1,7 @@
 {
  "_about": "Voiced lines (tools/voice.mjs). key → clip file and seconds.",
  "model": "gemini-3.8-flash-tts",
- "made": "2026-12-10T16:04:31.505Z",
+ "made": "2026-12-10T17:43:19.480Z",
  "clips": {
   "17924076": {
    "file": "17924076.mp3",
@@ -12,16 +12,6 @@
    "file": "718c37fa.mp3",
    "dur": 1.08,
    "speaker": "Baker"
-  },
-  "a6a3933b": {
-   "file": "a6a3933b.mp3",
-   "dur": 3.07,
-   "speaker": "folk0"
-  },
-  "7c5f13dc": {
-   "file": "7c5f13dc.mp3",
-   "dur": 2.69,
-   "speaker": "folk0"
   },
   "ff0eae59": {
    "file": "ff0eae59.mp3",
@@ -48,40 +38,10 @@
    "dur": 2.33,
    "speaker": "folk0"
   },
-  "515dcd81": {
-   "file": "515dcd81.mp3",
-   "dur": 2.98,
-   "speaker": "folk0"
-  },
-  "8b2c91eb": {
-   "file": "8b2c91eb.mp3",
-   "dur": 2.69,
-   "speaker": "folk0"
-  },
   "da4a1566": {
    "file": "da4a1566.mp3",
    "dur": 2.93,
    "speaker": "folk0"
-  },
-  "b8797128": {
-   "file": "b8797128.mp3",
-   "dur": 1.85,
-   "speaker": "folk0"
-  },
-  "84fb09dc": {
-   "file": "84fb09dc.mp3",
-   "dur": 1.13,
-   "speaker": "folk0"
-  },
-  "32e0b2bf": {
-   "file": "32e0b2bf.mp3",
-   "dur": 3.77,
-   "speaker": "folk1"
-  },
-  "e22ff010": {
-   "file": "e22ff010.mp3",
-   "dur": 2.81,
-   "speaker": "folk1"
   },
   "0c08f675": {
    "file": "0c08f675.mp3",
@@ -93,29 +53,9 @@
    "dur": 2.21,
    "speaker": "folk1"
   },
-  "017a970f": {
-   "file": "017a970f.mp3",
-   "dur": 1.92,
-   "speaker": "folk1"
-  },
-  "f44f12ee": {
-   "file": "f44f12ee.mp3",
-   "dur": 1.54,
-   "speaker": "folk1"
-  },
   "f3f76dd6": {
    "file": "f3f76dd6.mp3",
    "dur": 2.93,
-   "speaker": "folk1"
-  },
-  "aa802fe5": {
-   "file": "aa802fe5.mp3",
-   "dur": 3.1,
-   "speaker": "folk1"
-  },
-  "ed26f45f": {
-   "file": "ed26f45f.mp3",
-   "dur": 3.19,
    "speaker": "folk1"
   },
   "a497e162": {
@@ -123,20 +63,50 @@
    "dur": 3.1,
    "speaker": "folk1"
   },
-  "e3d7cd47": {
-   "file": "e3d7cd47.mp3",
-   "dur": 3.48,
-   "speaker": "folk2"
+  "ee55b9a8": {
+   "file": "ee55b9a8.mp3",
+   "dur": 4.34,
+   "speaker": "folk3"
   },
-  "5a5f93a7": {
-   "file": "5a5f93a7.mp3",
-   "dur": 4.06,
-   "speaker": "Gardener"
+  "4c6c8307": {
+   "file": "4c6c8307.mp3",
+   "dur": 3.22,
+   "speaker": "folk3"
   },
-  "e1ff5b88": {
-   "file": "e1ff5b88.mp3",
-   "dur": 3.94,
-   "speaker": "Gardener"
+  "6525d659": {
+   "file": "6525d659.mp3",
+   "dur": 3.1,
+   "speaker": "folk3"
+  },
+  "8145aa83": {
+   "file": "8145aa83.mp3",
+   "dur": 2.47,
+   "speaker": "folk3"
+  },
+  "e3ff432e": {
+   "file": "e3ff432e.mp3",
+   "dur": 5.26,
+   "speaker": "folk3"
+  },
+  "e7e15e3a": {
+   "file": "e7e15e3a.mp3",
+   "dur": 2.81,
+   "speaker": "folk3"
+  },
+  "51b384ce": {
+   "file": "51b384ce.mp3",
+   "dur": 3.91,
+   "speaker": "folk3"
+  },
+  "b07ba69e": {
+   "file": "b07ba69e.mp3",
+   "dur": 3.98,
+   "speaker": "folk3"
+  },
+  "618ab703": {
+   "file": "618ab703.mp3",
+   "dur": 4.34,
+   "speaker": "folk3"
   },
   "06322c5d": {
    "file": "06322c5d.mp3",
@@ -378,16 +348,6 @@
    "dur": 2.38,
    "speaker": "Mira"
   },
-  "743f5f67": {
-   "file": "743f5f67.mp3",
-   "dur": 3.46,
-   "speaker": "Neighbour"
-  },
-  "b868a348": {
-   "file": "b868a348.mp3",
-   "dur": 3.36,
-   "speaker": "Neighbour"
-  },
   "786c5f1d": {
    "file": "786c5f1d.mp3",
    "dur": 3.26,
@@ -401,16 +361,6 @@
   "b09a1c4e": {
    "file": "b09a1c4e.mp3",
    "dur": 3.26,
-   "speaker": "Neighbour"
-  },
-  "6640564d": {
-   "file": "6640564d.mp3",
-   "dur": 3.5,
-   "speaker": "Neighbour"
-  },
-  "d0c1e627": {
-   "file": "d0c1e627.mp3",
-   "dur": 3.38,
    "speaker": "Neighbour"
   },
   "58b92dba": {
@@ -428,19 +378,9 @@
    "dur": 1.49,
    "speaker": "Neighbour"
   },
-  "87c53cb3": {
-   "file": "87c53cb3.mp3",
-   "dur": 4.25,
-   "speaker": "Neighbour"
-  },
   "bc48e3da": {
    "file": "bc48e3da.mp3",
    "dur": 4.51,
-   "speaker": "Oriel"
-  },
-  "d8fcb392": {
-   "file": "d8fcb392.mp3",
-   "dur": 5.45,
    "speaker": "Oriel"
   },
   "8be98265": {
@@ -461,16 +401,6 @@
   "416b55b2": {
    "file": "416b55b2.mp3",
    "dur": 3.98,
-   "speaker": "Tavi"
-  },
-  "8fcfa7d6": {
-   "file": "8fcfa7d6.mp3",
-   "dur": 4.2,
-   "speaker": "Tavi"
-  },
-  "e821a21e": {
-   "file": "e821a21e.mp3",
-   "dur": 4.75,
    "speaker": "Tavi"
   },
   "26051cd4": {
