@@ -146,7 +146,7 @@ const BELL_FRAME = new T.Vector3(1.25, .13, -2.1);
 export function buildStory(scene: T.Scene, o: Opts) {
   const g = o.guide;
   const skiff = buildSkiffPuzzle(scene, { guide: g, host: o.host, solid: o.solid, onEvent: o.onEvent, aspect: o.aspect });
-  const isle = buildIsland(scene, { guide: g, host: o.host, camera: o.camera, addBox: o.addBox, removeBox: o.removeBox, solid: o.solid, addWalk: o.addWalk, onEvent: o.onEvent, onOpen: () => save.set('gate-open'), onMiss: () => story.thinkOnce('gate-engine'), onDone: () => toLoom(), setGoal: (t, b, a) => goal(t, b, a), adopt: o.adopt, density: o.density, grass: o.grass });
+  const isle = buildIsland(scene, { guide: g, host: o.host, camera: o.camera, addBox: o.addBox, removeBox: o.removeBox, solid: o.solid, addWalk: o.addWalk, onEvent: o.onEvent, onOpen: () => save.set('gate-open'), onMiss: () => {}, onDone: () => toLoom(), setGoal: (t, b, a) => goal(t, b, a), adopt: o.adopt, density: o.density, grass: o.grass });
   // the next island on the route, dressed from its own world spec (seen from Blossom Isle)
   // the sky beyond Bellweather: the next island and generated scenery islands
   // along the flight, shown only once Zip is in the air or on the islands
@@ -341,7 +341,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     restAt: () => engine?.active ? restAt() : null,
     absorb: w => { const ok = echoSt.act('absorb.' + w).ok; if (ok) { wordTaken(); gatherGoal(); } return ok; },   // the count moves at the tap (run 34: "rise" taken, still "1 of 3")
     onAbsorbed: w => {
-      wordIn(); story.thinkOnce('echo-first'); engine?.refresh();
+      wordIn(); engine?.refresh();
       if ((echoSt.spec.content as unknown as EchoContent).ladder.grammar.fails[w.toLowerCase()]) story.thinkOnce('echo-decoy');   // at once: a reaction (run 35: it came ~6 steps late)
       else if (ECHO_NEEDED.includes(w) && !needed().length) later(1, () => story.thinkOnce('echo-ready'));
       gatherGoal();
@@ -822,7 +822,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
     lab.play({ lines, status, from, black: c.black, done: () => { if (labRoom) { labRoom = false; g.makeRoom(false); } done?.(); } });
   };
   // (and once Zip's thoughts are said: a cut-in holds them, and a held thought comes back later, somewhere else in the view)
-  const labFree = () => cut < 0 && opening < 0 && ending < 0 && !titleView && !g.cardOpen && beat !== 'fly' && !flight.active && !g.thinking;
+  // (task P1-V, one voice at a time: and when no callout or line in passing is on screen; while it plays, the voices under it wait)
+  const labFree = () => cut < 0 && opening < 0 && ending < 0 && !titleView && !g.cardOpen && beat !== 'fly' && !flight.active && !g.thinking && !g.barking && !g.voiceAbove('callout') && !g.speaking('callout');
+  g.voiceFrom('cutin', () => lab.active);   // (its lines; the slim monitor that only shows the flag is not a voice)
+  // the screen the story has up (guide.ts): a line asked for in the world waits out a flight or a film, and one asked for in
+  // them belongs there (a stop's rank line plays at the landing, never mid-flight: review B 9)
+  g.sceneFrom(() => titleView || cut >= 0 || opening >= 0 || ending >= 0 || catchT >= 0 || hangT >= 0 ? 'film' : beat === 'fly' || flight.active ? 'flight' : null);
   const tickLab = (dt: number) => { lab.tick(dt); if (!lab.active && labQueue.length && labFree()) playLab(labQueue.shift()!); };
   (window as unknown as { __vlLab?: unknown }).__vlLab = { get state() { return lab.state; }, get queue() { return labQueue.slice(); }, get flag() { return flagNow(); }, cue: labCue, play: (id: string) => playLab(id) };
 
@@ -885,7 +890,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (!jar) return; const J = C.jar, z = o.zip();
     jar.light.scale.set(1, 1.5, 1).multiplyScalar(1 + .3 * Math.abs(Math.sin(t * 5.3) * Math.sin(t * 2.1)));   // a voice with no sound
     if (jar.plays < J.times && t >= jar.nextAt && Math.hypot(z.x - jar.at.x, z.z - jar.at.z) < J.near) {
-      jar.plays++; jar.nextAt = t + J.again; const secs = g.bark(J.speaker, J.line, 3.2, { anon: true }) || 3.2;   // (no name: the player should recognise the voice in the lab cut-in, not read it off a label)
+      jar.plays++; jar.nextAt = t + J.again; const secs = g.bark(J.speaker, J.line, 3.2, { anon: true, ambient: jar.plays > 1 }) || 3.2;   // (no name: the player should recognise the voice in the lab cut-in, not read it off a label)
       if (jar.plays === 1) { later(secs + .5, () => story.thinkOnce(J.thought)); later(secs + J.cue, () => labCue('jar-heard')); }
     }
   };
@@ -1328,7 +1333,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       // (the drones count only once one had a fair chance to see the skiff: a short flight carries no spotted penalty)
       const f = fanStars(r); cleanFlight = !!f.v.likelyLine && r.spotted === 0;   // (a lab cut-in's reactive line)
       loud.landed([true, f.read, r.spotted === 0 || r.fair === 0], f.v); story.stars('flight', [true, f.read, r.spotted === 0 || r.fair === 0], { spotted: r.spotted, fan: f.fan }, () => {
-        isle.greet(() => { isle.arrive(); later(.6, () => story.thinkOnce('gate')); later(10, () => strayHint('blossom')); });
+        isle.greet(() => { isle.arrive(); later(10, () => strayHint('blossom')); });
       });
     }, { reveal: isle.heart, fan: BLOSSOM_FAN, heat: skyHeat() });
   };
@@ -1720,7 +1725,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     get madeKit() { return made; }, debugSay: (w: string) => { const sp = SAY_SPOTS.find(s => s.word === w); if (sp) sayHere(sp); },
     /** for the frame-rate benchmark (bench=full): where the places to measure are, and the demo's ending on demand */
     bench: { get marks() { return { pilot: PILOT_STONE.clone(), landing: isle.landing.clone(), gate: isle.gateAt.clone(), loomLand: LOOM_LAND.clone(), loomAt: LOOM_AT.clone(), chimeLand: CHIME_LAND.clone(), chimeAt: CHIME_AT.clone(), spire: SPIRE_MID.clone() }; }, ending: () => startEnding(), get endingT() { return ending; } },
-    get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, morning: { carried: morning.carried, said: [...said], zip: zipGot, mira: miraGot, done: morningDone, offer: morning.offerAt(), wake: +wakeT.toFixed(2), t: +t.toFixed(2), splashed }, made: made.log, says: sayLog, markers: markers.map(({ sp, m }) => ({ word: sp.word, on: m.on, level: +m.level.toFixed(2), stand: sp.at === 'hook' ? [PILOT_STONE.x, PILOT_STONE.z] : sp.stand ?? [sp.at[0], sp.at[2]] })), waited: +waited.toFixed(1), waitedBy: Object.fromEntries(Object.entries(waitedBy).map(([k, v]) => [k, +v.toFixed(2)])), idle: +idleT.toFixed(1), shieldWait: +shieldWait.toFixed(2), face: +faceK.toFixed(2), sentence: { ready: sentenceReady, open: miraEngine.active, state: miraSt.state }, shout: shoutPending, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, wordOffer: echo.offerAt(), engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
+    get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, morning: { carried: morning.carried, said: [...said], zip: zipGot, mira: miraGot, done: morningDone, offer: morning.offerAt(), wind: morning.windWords, wake: +wakeT.toFixed(2), t: +t.toFixed(2), splashed }, made: made.log, says: sayLog, markers: markers.map(({ sp, m }) => ({ word: sp.word, on: m.on, level: +m.level.toFixed(2), stand: sp.at === 'hook' ? [PILOT_STONE.x, PILOT_STONE.z] : sp.stand ?? [sp.at[0], sp.at[2]] })), waited: +waited.toFixed(1), waitedBy: Object.fromEntries(Object.entries(waitedBy).map(([k, v]) => [k, +v.toFixed(2)])), idle: +idleT.toFixed(1), shieldWait: +shieldWait.toFixed(2), face: +faceK.toFixed(2), sentence: { ready: sentenceReady, open: miraEngine.active, state: miraSt.state }, shout: shoutPending, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, wordOffer: echo.offerAt(), engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
     /** what the camera should keep clear sight of (foliage on the way steps aside); null = Zip */
     get focus(): T.Vector3 | null { return cut >= 0 ? focusPt.copy(miraAt).lerp(ship.position, .5) : engine.active || miraEngine.active ? focusPt.set(PILOT_STONE.x - .4, 2.6, PILOT_STONE.z) : null; },
     get frozen() { return isFrozen(); },

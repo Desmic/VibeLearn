@@ -182,7 +182,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   let guess: { label: string; right: boolean; marked: boolean } | null = null;
   const showGuess = (p: string, right: boolean) => { guess = { label: GUESS[p] ?? p, right, marked: false }; renderBag(); };
   const markGuess = (missed = true) => { if (!guess || guess.marked) return; guess.marked = true; renderBag(); if (guess.right) sfx.catch();
-    if (guess.right && missed) g.thinkOnce('called-it', 'Called where it would go. So the guess was fine. It\'s the notes.'); };
+    /* (task P1-V, review B 4: "Called where it would go. So the guess was fine. It's the notes." cut: the missing bridge shows it) */ void missed; };
   const clearGuess = () => { guess = null; renderBag(); };
   // a note in the satchel can be put back from the satchel itself: tapped, it goes back to its board
   // (run 24 tapped the chip to drop the poster, nothing happened, and walking back to swap was why
@@ -395,7 +395,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   } });
 
   const things = [
-    { at: CLASP, r: 2.4, label: 'Take the satchel', action: 'take-satchel', when: () => !hasBag() && phase !== 'off', use: () => { if (!gateSt.act('take-satchel').ok) return; satchelObj.visible = false; phase = 'bag'; renderBag(); sfx.catch(); { const nx = nextNote(); if (nx) trail.lay(CLASP, nx); } g.think('A satchel for notes. The Gate reads only what\'s inside.', 'zip', { react: true }); goalNow(); } },   // (task U: a thought, not a card with "Got it")
+    { at: CLASP, r: 2.4, label: 'Take the satchel', action: 'take-satchel', when: () => !hasBag() && phase !== 'off', use: () => { if (!gateSt.act('take-satchel').ok) return; satchelObj.visible = false; phase = 'bag'; renderBag(); sfx.catch(); { const nx = nextNote(); if (nx) trail.lay(CLASP, nx); } g.think('A satchel for notes.', 'zip', { react: true }); goalNow(); } },   // (task U: a thought, not a card with "Got it")
     gateSt.zone(anchors[gateSt.spec.place.anchor], () => phase === 'bag', () => gate.speak(), 'speak'),
     relaySt.zone(anchors[relaySt.spec.place.anchor], () => phase === 'open' && !relay.active && !newOrders.busy, () => relay.open()),
   ];

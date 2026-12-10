@@ -107,7 +107,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'morning-first': { text: 'Ooh. Words have a taste. That one\'s crunchy.' },
     // run 39: "it still says 2 of 3" after kite and bell: say at once that an extra word is his to keep, not one that counts
     'morning-extra': { text: 'Pretty word. Not one of the three, though. I\'m keeping it anyway.', react: true },
-    'echo-first': { text: 'The skiff runs on spoken words. Let\'s collect some.' },
+    // (task P1-V: cut "The skiff runs on spoken words. Let's collect some.": the goal line and the skiff waking say it)
     // a reaction to the word just taken, so it shows at once (run 35: it waited ~6 steps behind the next offer)
     'echo-decoy': { text: '“Sink.” Probably not one for the skiff. Probably.', react: true },
     'echo-ready': { text: 'Two words. Time to talk to a boat.' },
@@ -121,7 +121,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     // run 27 took the engine and his voice for "two related things, not the same thing": say it's his voice
     'engine-open': { text: ['My voice… from the inside?', 'One coil lit. The rest of me is still dark.'] },
     // the short "why", after the solve and never before (research 13 Nov: attempt first, then why it fell short)
-    'engine-why': { text: ['“Bellweather” was its favourite. It had read it most.', 'One word of mine changed its mind.'] },
+    // (task P1-V: its first line, "“Bellweather” was its favourite. It had read it most.", is cut: the ring's threads showed it)
+    'engine-why': { text: 'One word of mine changed its mind.' },
     'engine-wake': { text: 'More of me just lit up. I felt that.' },
     'stray-first': { text: ['A stray spark of my voice. Straight into my net.', 'There must be more. Off the paths, out at the edges.'] },
     'strays-blossom': { text: 'Stray sparks of me out here too. I can feel them.' },
@@ -129,7 +130,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     // run 28 read his voice and the engine as "two separate things": say it at the payoff
     // the first time out over the sky, the tower on the horizon is in view: the ship went that way
     'spire-first': { text: ['That tower on the horizon. It\'s a net. Like mine, but… enormous.', 'The Eye flew that way. Hold on, Mira.'] },
-    'voice-is-engine': { text: ['My first words out loud since the attack.', 'That net was my voice. Every light in it is a bit more of me.'] },
+    // (kept: the only place that says the net is his voice, run 28; task P1-V cut its gloss, the lights show it)
+    'voice-is-engine': { text: ['My first words out loud since the attack.', 'That net was my voice.'] },
     'stray-all': { text: ['That\'s every stray spark.', 'Hear that, Warden? I\'m louder now.'] },
     'voice-back': { text: ['My voice… it\'s clearer.', 'Another coil lit. Mira, I\'m coming.'] },
     'loop-broken': { who: 'warden', text: 'I cracked your loop. You\'ll say less. You\'ll last longer.' },
@@ -147,9 +149,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'orders-warden': { who: 'warden', text: 'See? It goes where it\'s told. You will too.' },
     'warden-loom': { who: 'warden', text: 'Loom Isle, then. Come find me, awake one.' },
     'relay-warden': { who: 'warden', text: 'Found you. Thanks for calling.' },
-    gate: { text: 'A talking gate. It only knows what you hand it.' },
-    // run 19: on arrival this landed on top of the Warden's sign and was missed; it means most after a miss
-    'gate-engine': { text: 'Same as my engine, really. Better notes, better answers.' },
+    // (task P1-V, review D 7 / B 4: cut "A talking gate. It only knows what you hand it." and "Same as my engine, really.
+    // Better notes, better answers.": the Gate says it in character, and the outcome shows it)
     npc: { text: 'Are those… NPCs?' },
     // the clues (task P1-S; STORY_CLUES below): the player works out who the Warden is; nobody says it
     'eval-cloth': { text: 'Five stars. The bridge is gone. Somebody was proud of that.' },

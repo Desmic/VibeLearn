@@ -12,14 +12,17 @@ export const FIRST_WORDS_LOUD = {
     /** a combo: sea-glass teal, a deep blue rim */
     combo: { fill: ['#f0fffb', '#7ff0d8', '#17a99a'], glow: 'rgba(90,240,214,.85)', rim: 'rgba(6,36,52,.92)' } as WordStyle,
   },
-  scale: { misfire: .62, star: .5, combo: .55, /** big, but it must find a free band over a phone's dialogue card (a full-size one did not, on Loom Isle) */ rank: .62,
+  scale: { misfire: .62, star: .5, combo: .55, /** a machine's or flight's goals, once, one callout a goal (task P1-V): on an upright screen wider than the rest, so the
+     *  goal reads; on a wide one (a phone held sideways, a laptop) small enough to find a free height */ goals: 1.25, goalsWide: .6, /** big, but it must find a free band over a phone's dialogue card (a full-size one did not, on Loom Isle) */ rank: .62,
     /** the rank's letters alone, smaller, when the full one has no free place */ rankCompact: .42 },
-  secs: { misfire: 1.7, star: 1.6, /** a goal star is called out this long after it is earned (the outcome shows first) */ starAfter: 2.8, combo: 1.5, rank: 2.8,
+  secs: { misfire: 1.7, star: 1.6, goals: 2.4, /** a flight's goals: shorter, and dropped if they cannot show within `goalsStale` s of take-off (a machine's: five times
+     *  that) */ goalsFlight: 2.2, goalsStale: 1.5, /** a goal star is called out this long after it is earned (the outcome shows first) */ starAfter: 2.8, combo: 1.5, rank: 2.8,
     /** the rank comes this long after the stop's last stars banner shows (with it: a card that comes after it can fill a
      *  landscape phone's middle, and a callout waits for a free place) */ rankAfter: 1.2,
-    /** a callout with no free place waits this long (game seconds) for one, then is dropped, never forced on top */ wait: 120 },
-  /** the goals over each machine: shown within `near` m, `up` m over its place; a flight's over Zip for `flightSecs` */
-  goals: { near: 9, up: 2.9, flightSecs: 6, flightUp: 2.2 },
+    /** a callout with no free place waits this long (game seconds) for one, then is dropped, never forced on top */ wait: 120,
+    /** what the story does after a stop's last banner waits at most this long for the stop's rank and Zip's line (task P1-V) */ rankHold: 12 },
+  /** a machine's goals are called out once as Zip first comes within `near` m of it (task P1-V: no label over it) */
+  goals: { near: 9 },
   /** which of the story script's star banners each flight gives (worlds/first-words-story.ts `stars`) */
   flightStars: { blossom: 'flight', loom: 'hop', chime: 'hop', warm: 'warm' },
   /** the stops whose runs are counted: the flight there, then its machines (station ids; one that joins another's

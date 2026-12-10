@@ -8,6 +8,7 @@ import { createOverlay } from './kit/overlay';
 import type { Voice } from './kit/voice';
 import { inputMode } from './kit/input-mode';
 import { tapGuard } from './kit/tap-guard';
+import { sayingsInWorld } from './kit/sayings';
 
 // Player guidance shared by every beat and every future subject's game:
 // one goal line, one beacon in the world (with an edge arrow when it is off
@@ -31,6 +32,8 @@ export interface Choice { label: string; act: () => void; kind?: 'primary' | 'qu
   /** the rules action this choice sends (docs/TEST-CONTRACT.md: every control that sends a rules action says which) */
   action?: string }
 export interface ChipOpt { words: string[]; selectable?: boolean; tones?: ('rail' | 'tray' | 'read' | 'empty')[] }
+/** a line in passing: `anon` no name over it; `ambient` not the scene's own line (chatter, a song, a loop): it waits its turn */
+export interface BarkOpts { tone?: 'warden' | 'static' | 'zip'; anon?: boolean; ambient?: boolean }
 
 export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, canvas: HTMLElement) {
   // goal line
@@ -62,8 +65,36 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   // the shared world overlay, and the named things that can speak or be pointed at
   const overlay = createOverlay(host, camera);
   const anchors = new Map<string, () => T.Vector3 | null>();
-  // barks: short lines said in passing (no buttons, no pause), up to three at once
-  const barks = [0, 1, 2].map(() => { const el = document.createElement('div'); el.className = 'speech bark'; el.hidden = true; el.setAttribute('aria-live', 'polite'); host.appendChild(el); return { el, t: 0, who: '' }; });
+  // ── One voice at a time (task P1-V; review B 4 and 9, critic run 3: "too much text at once"). Everything that talks or
+  // labels takes the floor here, one at a time, by rank: story speech (a card or bubble, a line of a scene) > a lab cut-in >
+  // a loud callout > Zip's thought > a bark in passing > a toast; the goal line yields to all of them. A higher item that
+  // starts puts a lower one that is showing on hold (a thought or a passing line waits and comes back, a toast goes); a
+  // lower one waits while a higher one shows. An item asked for in the world waits while a flight, a ring or a film has the
+  // screen, and one asked for inside them belongs there. Waiting items expire when they are stale. The entry points stay
+  // say, bark, think, toast and setGoal, so the story's data does not change. ──
+  type Scene = 'world' | 'flight' | 'ring' | 'film';
+  const RANK = { speech: 6, cutin: 5, callout: 4, thought: 3, bark: 2, toast: 1 } as const;
+  type VoiceKind = keyof typeof RANK;
+  const KINDS = Object.keys(RANK) as VoiceKind[];
+  /** seconds a waiting bark in passing or toast stays worth showing */
+  const BARK_STALE = 6, TOAST_STALE = 3;
+  // (a line cut into by a newer one comes back after it only if it still has this long to run: a scene's lines are timed)
+  const BARK_RESUME = 1.5;
+  const voiceSrc: Partial<Record<'cutin' | 'callout', () => boolean>> = {};
+  let sceneSrc: (() => Scene | null) | null = null;
+  const sceneNow = (): Scene => sceneSrc?.() ?? (host.classList.contains('cutscene') ? 'film' : host.matches('.engine-mode') ? 'ring' : 'world');
+  // the townsfolk's greeting bubble (painted-life.ts) is a passing line of its own: found once it exists
+  let folkEl: HTMLElement | null = null, folkLook = -1;
+  const folkUp = () => { if (!folkEl && voiceClock - folkLook > 1) { folkLook = voiceClock; folkEl = host.querySelector<HTMLElement>(':scope > .speech:not(.bark)'); } return !!folkEl && !folkEl.hidden && folkEl.style.visibility !== 'hidden' && !overBark; };
+  // barks: short lines said in passing (no buttons, no pause), one on screen at a time (three bubbles: one shows, a line
+  // cut into waits in another)
+  type Bark = { el: HTMLDivElement; t: number; who: string; rank: 'speech' | 'bark'; held: boolean; voiced: boolean; text: string; spoke: boolean; tone?: string; at?: () => T.Vector3 | null };
+  const barks: Bark[] = [0, 1, 2].map(() => { const el = document.createElement('div'); el.className = 'speech bark'; el.hidden = true; el.setAttribute('aria-live', 'polite'); host.appendChild(el); return { el, t: 0, who: '', rank: 'speech', held: false, voiced: false, text: '', spoke: false } as Bark; });
+  /** passing lines of lower rank waiting for the floor (stale after BARK_STALE s) */
+  const barkQueue: { who: string; text: string; sec: number; opts: BarkOpts; at: number; scene: Scene }[] = [];
+  const toastQueue: { text: string; ms: number; at: number; scene: Scene }[] = [];
+  let signLit: string | null = null, signText = '', bannerHold: ((then: () => void) => void) | null = null;
+  let voiceClock = 0, voiceBusy = false, overBark = false, nextTally: { got: number; of: number; name: string } | null = null;
   // tutorial prompts on the thing itself ("tap" on a word), and target brackets on what the action button will use
   const prompts = new Map<string, HTMLDivElement>();
   const brackets = document.createElement('button'); brackets.className = 'target-brackets'; brackets.hidden = true; brackets.setAttribute('aria-hidden', 'true'); brackets.tabIndex = -1; host.appendChild(brackets);
@@ -124,10 +155,74 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   // a thought that waited too long (a card, the engine, a flight) has lost its moment: Zip's
   // "Words have a taste" belongs to the first word, not to landing on the next island
   const THOUGHT_STALE = 40, REACT_LIFT = 96; let thoughtClock = 0, offerGone = 99;
-  const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean; react?: boolean; keep?: boolean; anywhere?: boolean }[] = [], thoughtSeen = new Set<string>(), shownLog: string[] = []; let roomHeld = false, thoughtsHeld = false, thoughtEngine = false, thoughtReact = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thoughtShown = 0, thinker: (() => T.Vector3) | null = null;
+  const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean; react?: boolean; keep?: boolean; anywhere?: boolean; scene?: Scene }[] = [], thoughtSeen = new Set<string>(), shownLog: string[] = []; let roomHeld = false, thoughtsHeld = false, thoughtEngine = false, thoughtReact = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thoughtShown = 0, thinker: (() => T.Vector3) | null = null;
   // toasts and star results
   const toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.hidden = true; host.appendChild(toastEl);
-  let toastTimer = 0;
+  let toastTimer = 0, toastRank: 'speech' | 'bark' | 'toast' = 'toast';
+  // ── the floor (task P1-V): what of each rank is on screen now ──
+  const isRibbon = () => card.classList.contains('ribbon');
+  const barkUp = (b: Bark) => b.t > 0 && !b.held && !b.el.hidden;
+  const showingKind = (k: VoiceKind): boolean => {
+    switch (k) {
+      // (a stars banner is a board of progress, not a line: a callout may stand with it, P0-C; the lower voices wait under it)
+      case 'speech': return (cardOpen && !isRibbon()) || barks.some(b => barkUp(b) && b.rank === 'speech') || (!toastEl.hidden && toastRank === 'speech');
+      case 'cutin': return !!voiceSrc.cutin?.();
+      case 'callout': return !!voiceSrc.callout?.();
+      case 'thought': return thoughtT > 0 && !thought.hidden;
+      case 'bark': return barks.some(b => barkUp(b) && b.rank === 'bark') || folkUp() || (!toastEl.hidden && toastRank === 'bark');
+      case 'toast': return !toastEl.hidden && toastRank === 'toast';
+    }
+  };
+  /** something that outranks `k` is on screen, so `k` waits (the stars banner holds the voices under a callout too) */
+  const above = (k: VoiceKind) => (RANK[k] < RANK.callout && cardOpen) || KINDS.some(x => RANK[x] > RANK[k] && showingKind(x));
+  /** an item asked for in scene `s`: show it now, let it wait (asked in the world, a flight, ring or film is up), or drop it
+   *  (asked inside a flight, ring or film that has ended) */
+  const sceneFate = (s: Scene): 'show' | 'wait' | 'drop' => { const now = sceneNow(); return s === now ? 'show' : s === 'world' ? 'wait' : now === 'world' ? 'drop' : 'wait'; };
+  const endBark = (b: Bark) => { if (b.who && b.voiced) voice?.stopSpeaker(b.who); b.t = 0; b.el.hidden = true; b.who = ''; b.held = false; b.voiced = false; };
+  const heldAt = new Map<Bark, number>();
+  /** a new line takes the floor: the passing line showing gives way (`who`'s own lines end) */
+  const giveWay = (who: string) => {
+    for (const x of barks) if (x.t > 0 && (x.who === who || (!x.held && x.t < BARK_RESUME))) endBark(x);
+    for (const x of barks) if (x.t > 0 && !x.held) holdBark(x);
+  };
+  /** a line put on hold: hidden, its voice and its speaker's mouth stop until it comes back (backBark) */
+  const holdBark = (x: Bark) => { x.held = true; x.el.hidden = true; heldAt.set(x, voiceClock); if (x.voiced) { voice?.stopSpeaker(x.who); x.voiced = false; } const L = lines.get(x.who); if (L && L.text === x.text) L.len = 0; };
+  const backBark = (x: Bark) => { x.held = false; x.el.hidden = false; heldAt.delete(x); said(x.who, x.text); speakBark(x); };
+  const showBark = (who: string, text: string, sec: number, opts: BarkOpts, rank: 'speech' | 'bark', at: () => T.Vector3 | null): number => {
+    // one passing line on screen: the speaker's own earlier one ends; another's gives way and comes back after this one if it
+    // still has a while to run (a line held up while Zip stands by, Mira's unfinished sentence), else it ends
+    giveWay(who);
+    const b = barks.find(x => x.t <= 0) ?? barks.reduce((a, x) => x.t < a.t ? x : a); if (b.t > 0) endBark(b);
+    b.who = who; b.rank = rank; b.held = false; b.voiced = false; b.text = text; b.spoke = false; b.tone = opts.tone; b.at = at; b.t = sec || 2.2 + text.length * .055; b.el.className = 'speech bark' + (opts.tone ? ' ' + opts.tone : '');
+    // (a line that starts under an open card waits for it: one voice at a time)
+    if (cardOpen && !isRibbon()) { b.held = true; heldAt.set(b, voiceClock); }
+    b.el.hidden = b.held;
+    b.el.innerHTML = ''; if (who !== 'Zip' && !opts.anon) { const n = document.createElement('b'); n.className = 'who'; n.textContent = who; b.el.appendChild(n); }
+    b.el.appendChild(document.createTextNode(text)); if (!b.held) said(who, text); barkLog.push(who + ': ' + text); if (barkLog.length > 30) barkLog.shift();
+    overlay.pin('bark-' + barks.indexOf(b), b.el, at, { rank: 9, edge: true, lift: 12 });
+    if (!toastEl.hidden && RANK[toastRank] <= RANK[rank]) { toastEl.hidden = true; clearTimeout(toastTimer); }   // a toast gives way to any line
+    return b.held ? 0 : speakBark(b);
+  };
+  /** a passing line's voice, the first time it shows (seconds it lasts, 0 when silent) */
+  const speakBark = (b: Bark) => {
+    if (b.spoke || !voice?.has(b.who, b.text)) return 0;
+    b.spoke = true; b.voiced = true; void voice.play(b.who, b.text, { channel: 'bark', clarity: b.tone === 'static' ? 0 : zipClarity, ...placeVoice(b.at?.()) });
+    const d = voice.duration(b.who, b.text); b.t = Math.max(b.t, d + .5); return d;
+  };
+  const showToast = (text: string, ms: number, rank: 'speech' | 'bark' | 'toast') => {
+    toastRank = rank; toastEl.textContent = text; toastEl.hidden = false; toastEl.classList.remove('stars');
+    toastEl.classList.remove('pop'); void toastEl.offsetWidth; toastEl.classList.add('pop');
+    if (thinker) overlay.pin('toast', toastEl, () => thinker ? toastAt.copy(thinker()).setY(thinker().y + 2.3) : null, { rank: 7, lift: 0 }); else overlay.unpin('toast');
+    clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { toastEl.hidden = true; }, ms);
+  };
+  /** a toast waits while anything else speaks (at most TOAST_STALE s, then it has lost its moment); a line with no place
+   *  in the world shown as a toast keeps its line's rank */
+  const toastAs = (text: string, ms: number, rank: 'speech' | 'bark' | 'toast') => {
+    if (rank !== 'speech' && above(rank)) { toastQueue.push({ text, ms, at: voiceClock, scene: sceneNow() }); if (toastQueue.length > 3) toastQueue.shift(); return; }
+    showToast(text, ms, rank);
+  };
+  // for tests: seconds spent with 0, 1, 2 … talking items on screen at once, and the pairs seen together
+  const voiceTime: number[] = [0, 0, 0, 0, 0, 0, 0], voicePairs: Record<string, number> = {};
   // floating labels pinned to world points (note text, "tap me" prompts)
   const labels = new Map<string, { el: HTMLDivElement; at: T.Vector3 }>();
 
@@ -151,7 +246,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   let actAvoid: (() => T.Vector3[]) | null = null;
   const actAvoidRects = () => { if (!actAvoid) return []; const out: { x0: number; y0: number; x1: number; y1: number }[] = [];
     for (const w of actAvoid()) { const p = overlay.project(w); if (p) out.push({ x0: p.x - 48, y0: p.y - 52, x1: p.x + 48, y1: p.y + 40 }); } return out; };
-  const barkLog: string[] = [], starsLog: string[] = [];   // lines said in passing, stars banners shown: latest last (tests)
+  const barkLog: string[] = [], starsLog: string[] = [], tallyLog: { title: string; got: number; of: number; name: string }[] = [];   // lines said in passing, stars banners shown: latest last (tests)
   let lineT = -1, lineGo: (() => void) | null = null; const passedLog: { label: string; at: number }[] = [];
   const chipRow = (o: ChipOpt, picked: Set<number>, onToggle?: () => void) => {
     const row = document.createElement('div'); row.className = 'rail-chips';
@@ -183,26 +278,30 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
      *  (`speaker`); null: no longer */
     keepClear(id: string, at: (() => T.Object3D | null) | null, speaker?: string) { overlay.keepClear(id, at, speaker ? pin => barks.some((b, i) => b.who === speaker && b.t > 0 && pin === 'bark-' + i) : undefined); },
     /** a line said in passing over a speaker's head: no buttons, play carries on */
-    bark(who: string, text: string, sec = 0, opts: { tone?: 'warden' | 'static' | 'zip'; anon?: boolean } = {}): number {   // (anon: no name over the line; the voice is still the speaker's)
+    // (anon: no name over the line; the voice is still the speaker's. ambient: a line in passing that is not the scene's,
+    // the town's chatter, a song, a voice on a loop: it waits its turn under every other voice, task P1-V)
+    bark(who: string, text: string, sec = 0, opts: BarkOpts = {}): number {
       const at = who === 'Zip' ? () => thinker ? head(thinker(), zipHead, 1.75) : null : anchors.get(who);
-      if (!at) { api.toast(text, Math.max(1200, (sec || 2.4 + text.length * .05) * 1000)); return 0; }
-      const b = barks.find(x => x.who === who) ?? barks.find(x => x.t <= 0) ?? barks.reduce((a, x) => x.t < a.t ? x : a);
-      b.who = who; b.t = sec || 2.2 + text.length * .055; b.el.hidden = false; b.el.className = 'speech bark' + (opts.tone ? ' ' + opts.tone : '');
-      b.el.innerHTML = ''; if (who !== 'Zip' && !opts.anon) { const n = document.createElement('b'); n.className = 'who'; n.textContent = who; b.el.appendChild(n); }
-      b.el.appendChild(document.createTextNode(text)); said(who, text); barkLog.push(who + ': ' + text); if (barkLog.length > 30) barkLog.shift();
-      overlay.pin('bark-' + barks.indexOf(b), b.el, at, { rank: 9, edge: true, lift: 12 });
-      if (voice?.has(who, text)) { void voice.play(who, text, { channel: 'bark', clarity: opts.tone === 'static' ? 0 : zipClarity, ...placeVoice(at()) }); b.t = Math.max(b.t, voice.duration(who, text) + .5); return voice.duration(who, text); }
-      return 0;
+      const rank = opts.ambient ? 'bark' : 'speech';
+      if (!at) { toastAs(text, Math.max(1200, (sec || 2.4 + text.length * .05) * 1000), rank); return 0; }
+      if (rank === 'bark' && (above('bark') || barks.some(b => b.t > 0 && !b.held))) { barkQueue.push({ who, text, sec, opts, at: voiceClock, scene: sceneNow() }); return 0; }
+      return showBark(who, text, sec, opts, rank, at);
     },
     get barking() { return barks.some(b => b.t > 0); },
     /** the last lines said in passing, "Who: text", latest last (tests) */
     get barked() { return barkLog.slice(); },
     /** the titles of the stars banners shown so far, latest last (tests: a banner that carried on by itself was shown) */
     get starred() { return starsLog.slice(); },
+    /** the stars banners that ended a stop: title and the stop's stars shown on it (tests) */
+    get tallies() { return tallyLog.slice(); },
+    /** the sign Zip is reading now (its place id and words; lit, no box), or null (tests) */
+    get reading() { return signLit ? { place: signLit, text: signText } : null; },
     /** what a speaker is saying in passing now ('' when nothing) */
-    barkOf(who: string) { const b = barks.find(x => x.who === who && x.t > 0 && !x.el.hidden); return b ? b.el.textContent ?? '' : ''; },
-    /** end passing lines at once (one speaker's, or everyone's): bubble and voice */
-    quiet(who?: string) { for (const b of barks) if (b.t > 0 && (!who || b.who === who)) { if (b.who) voice?.stopSpeaker(b.who); b.t = 0; b.el.hidden = true; b.who = ''; } },
+    // (a line waiting for the floor is still the speaker's line: the story does not say it again)
+    barkOf(who: string) { const b = barks.find(x => x.who === who && x.t > 0 && (x.held || !x.el.hidden)); return b ? b.el.textContent ?? '' : ''; },
+    /** end passing lines at once (one speaker's, or everyone's): bubble and voice, and any of theirs still waiting */
+    quiet(who?: string) { for (const b of barks) if (b.t > 0 && (!who || b.who === who)) { if (b.who) voice?.stopSpeaker(b.who); b.t = 0; b.el.hidden = true; b.who = ''; b.held = false; b.voiced = false; }
+      for (let i = barkQueue.length - 1; i >= 0; i--) if (!who || barkQueue[i].who === who) barkQueue.splice(i, 1); },
     /** what a speaker's face does now: how much the mouth moves (the voice's loudness, or a flap
      *  while an unvoiced line is on screen) and the feeling of their line (null: none) */
     cue(who: string): { talk: number; feel: string | null } {
@@ -264,6 +363,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     // `via`: the anchor the voice comes from when it isn't the speaker's own (Mira over the relay)
     say(text: string, choices: Choice[] = [], opts: { speaker?: string; chips?: ChipOpt; picked?: Set<number>; pictures?: boolean; at?: () => T.Vector3 | null; via?: string } = {}) {
       if (opts.speaker) api.quiet(opts.speaker);   // a speaker who starts talking ends their own passing line (no two bubbles for one person)
+      giveWay(opts.speaker ?? ''); if (!toastEl.hidden && toastRank !== 'speech') { toastEl.hidden = true; clearTimeout(toastTimer); }   // (one voice: the line in passing waits, a toast goes)
       card.classList.remove('ribbon', 'timed');   // (a stars banner cut short by a line leaves none of its look behind)
       cardWho = opts.speaker ?? ''; if (opts.speaker) said(opts.speaker, text);
       cardOpen = true; host.classList.add('card-open'); act.hidden = true; brackets.hidden = true; card.hidden = false; card.innerHTML = '';
@@ -314,10 +414,10 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
      *  thought that is showing, and is not held by the one-button offer (it rides higher, clear of the button).
      *  `anywhere`: it may show inside the engine too, and goes first (it is about the player, not the scene: the Peal) */
     think(text: string | string[], who: 'zip' | 'warden' = 'zip', opts: { react?: boolean; anywhere?: boolean; keep?: boolean } = {}) {
-      const engine = host.matches('.engine-mode') || !!opts.anywhere, add = (Array.isArray(text) ? text : [text]).map(x => ({ text: x, who, at: thoughtClock, engine, react: !!opts.react, keep: !!opts.keep, anywhere: !!opts.anywhere }));
+      const engine = host.matches('.engine-mode') || !!opts.anywhere, add = (Array.isArray(text) ? text : [text]).map(x => ({ text: x, who, at: thoughtClock, engine, react: !!opts.react, keep: !!opts.keep, anywhere: !!opts.anywhere, scene: sceneNow() }));
       if (!opts.react) { thoughts.push(...add); return; }
       const lead = opts.anywhere ? 0 : thoughts.findIndex(x => !x.react); thoughts.splice(lead < 0 ? thoughts.length : lead, 0, ...add);
-      if (thoughtT > 0 && !thoughtReact && thoughtShown < 1.5) { thoughts.splice(thoughts.indexOf(add[add.length - 1]) + 1, 0, { text: thought.textContent ?? '', who: thoughtWho, at: thoughtClock, engine: thoughtEngine }); thoughtT = 0; thought.hidden = true; }
+      if (thoughtT > 0 && !thoughtReact && thoughtShown < 1.5) { thoughts.splice(thoughts.indexOf(add[add.length - 1]) + 1, 0, { text: thought.textContent ?? '', who: thoughtWho, at: thoughtClock, engine: thoughtEngine, scene: sceneNow() }); thoughtT = 0; thought.hidden = true; }
       else if (thoughtT > 0 && !thoughtReact) { thoughtT = 0; thought.hidden = true; }   // read long enough: it gives way, not put back (it came back minutes later, stale)
       thoughtGap = 0;
     },
@@ -332,6 +432,22 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     /** a loud callout needs its place (a landscape phone, 10 Dec): the goal line, toasts and world labels step out of
      *  sight (style.css `.callout-room`) and Zip's thought waits, until it has played */
     makeRoom(on: boolean) { roomHeld = on; host.classList.toggle('callout-room', on); },
+    // ── one voice at a time (task P1-V) ──
+    /** tell the floor when a lab cut-in or a loud callout is on screen */
+    voiceFrom(kind: 'cutin' | 'callout', showing: (() => boolean) | null) { if (showing) voiceSrc[kind] = showing; else delete voiceSrc[kind]; },
+    /** where the screen is, as the story knows it: a flight or a film (null: the world, or a ring while Zip's engine is open) */
+    sceneFrom(fn: (() => Scene | null) | null) { sceneSrc = fn; },
+    /** the screen now: 'world', 'flight', 'ring' or 'film' (an item asked for in the world waits out the others) */
+    get scene() { return sceneNow(); },
+    /** whether an item asked for in scene `s` may show now ('show'), waits ('wait') or has lost its place ('drop') */
+    sceneFate,
+    /** something that outranks `kind` is on screen now: an item of that kind waits */
+    voiceAbove(kind: VoiceKind) { return above(kind); },
+    /** an item of `kind` is on screen now */
+    speaking(kind: VoiceKind) { return showingKind(kind); },
+    /** for tests: what speaks now by rank, what waits, and seconds spent with 0, 1, 2 … voices on screen at once */
+    get voices() { return { now: KINDS.filter(showingKind), scene: sceneNow(), barksWaiting: barkQueue.length + barks.filter(b => b.held && b.t > 0).length, toastsWaiting: toastQueue.length,
+      time: voiceTime.map(v => +v.toFixed(1)), pairs: Object.fromEntries(Object.entries(voicePairs).map(([k, v]) => [k, +v.toFixed(1)])) }; },
     /** for tests: the queue and what shows */
     get thoughtState() { return { shown: shownLog.slice(), queue: thoughts.map(x => x.text.slice(0, 40)), showing: thought.hidden ? null : (thought.textContent ?? '').slice(0, 60), held: thoughtsHeld, card: cardOpen, barks: barks.filter(b => !b.el.hidden && b.t > 0).length, thinker: !!thinker, inEngine: host.matches('.engine-mode') }; },
     hush(skip: string[] = []) { thoughts.length = 0; thoughtT = 0; thought.hidden = true; for (const id of skip) thoughtSeen.add(id); },
@@ -351,12 +467,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     tapAt,
     onTap(fn: TapHandler) { taps.push(fn); return () => { const i = taps.indexOf(fn); if (i >= 0) taps.splice(i, 1); }; },
     // little rewards and reactions pop up over Zip (in the world); with no Zip on screen, mid-screen
-    toast(text: string, ms = 1800) {
-      toastEl.textContent = text; toastEl.hidden = false; toastEl.classList.remove('stars');
-      toastEl.classList.remove('pop'); void toastEl.offsetWidth; toastEl.classList.add('pop');
-      if (thinker) overlay.pin('toast', toastEl, () => thinker ? toastAt.copy(thinker()).setY(thinker().y + 2.3) : null, { rank: 7, lift: 0 }); else overlay.unpin('toast');
-      clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { toastEl.hidden = true; }, ms);
-    },
+    toast(text: string, ms = 1800) { toastAs(text, ms, 'toast'); },
     // 1-3 stars with the reason for each one earned or missed
     stars(title: string, rows: [boolean, string][], then?: () => void, opts: { stay?: boolean; note?: string; again?: { label: string; fn: () => void } } = {}) {
       const n = rows.filter(r => r[0]).length; starsLog.push(title); if (starsLog.length > 20) starsLog.shift();
@@ -364,14 +475,20 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       lineT = -1; cardOpen = true; host.classList.add('card-open'); act.hidden = true; card.hidden = false; card.innerHTML = '';
       overlay.unpin('card'); card.classList.remove('bubble'); card.classList.add('ribbon');
       const h = document.createElement('div'); h.className = 'star-row'; card.appendChild(h);
-      rows.forEach((r, i) => { const s = document.createElement('span'); s.textContent = '★'; s.className = r[0] ? 'on' : ''; s.style.animationDelay = `${i * .25}s`; h.appendChild(s); if (r[0]) setTimeout(() => sfx.star(i), 250 * i + 120); });
+      // (the banner that ends a stop shows the stop's stars, named, not its last machine's: task P1-V, review B 9, "Rank S"
+      // over one star of three)
+      const tally = nextTally; nextTally = null; if (tally) { tallyLog.push({ title, ...tally }); if (tallyLog.length > 10) tallyLog.shift(); }
+      const lit = tally ? Array.from({ length: tally.of }, (_, i) => i < tally.got) : rows.map(r => r[0]);
+      if (tally) { h.classList.add('stop'); const n = document.createElement('small'); n.textContent = tally.name; h.appendChild(n); }
+      lit.forEach((on, i) => { const s = document.createElement('span'); s.textContent = '★'; s.className = on ? 'on' : ''; s.style.animationDelay = `${i * (tally ? .12 : .25)}s`; h.appendChild(s); if (on) setTimeout(() => sfx.star(i), (tally ? 120 : 250) * i + 120); });
       const p = document.createElement('p'); p.className = 'star-title'; p.textContent = title; card.appendChild(p);
       const ul = document.createElement('ul'); ul.className = 'star-list';
       for (const [ok, why] of rows) { const li = document.createElement('li'); li.textContent = (ok ? '★ ' : '☆ ') + why; li.className = ok ? 'on' : ''; ul.appendChild(li); }
       card.appendChild(ul);
       // what the stars are for, when it isn't obvious (a lab tester didn't understand them, run 12)
       if (opts.note) { const q = document.createElement('p'); q.className = 'star-note'; q.textContent = opts.note; card.appendChild(q); }
-      let gone = false; const go = () => { if (gone) return; gone = true; clearTimeout(auto); card.classList.remove('ribbon', 'timed'); api.close(); then?.(); };
+      // (task P1-V: what comes after the banner may wait for the stop's rank and its line to play first: bannerHold)
+      let gone = false; const go = () => { if (gone) return; gone = true; clearTimeout(auto); card.classList.remove('ribbon', 'timed'); api.close(); if (then) { if (bannerHold) bannerHold(then); else then(); } };
       // A banner to read, not a button to press (runs 41, 43: "a lot of tapping 'Brilliant!' and popups"; run 42's
       // tester saw it go before its tap): it carries on by itself once it has been read, and a tap on it carries on
       // sooner. A button only when there is a choice (`again`) or it must wait (`stay`).
@@ -384,7 +501,19 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       const auto = opts.stay || opts.again ? 0 : window.setTimeout(go, wait);
       card.classList.toggle('timed', !opts.stay && !opts.again); card.style.setProperty('--wait', `${wait}ms`);
     },
+    /** the next stars banner ends a stop: its star row shows the stop's stars (`got` of `of`, under its `name`) */
+    bannerTally(t: { got: number; of: number; name: string } | null) { nextTally = t; },
+    /** what follows a stars banner goes through this (loud.ts: a stop's rank plays before the story goes on) */
+    set bannerHold(fn: ((then: () => void) => void) | null) { bannerHold = fn; },
     label(id: string, text: string | null, at?: T.Vector3) {
+      // A sign speaks once (task P1-V, review B 4: "signs echo their text as bubbles beside the sign"): Zip reading a sign
+      // (main.ts asks for the 'saying' label while he faces one, for a read's worth of time) lights the sign's own gold edge;
+      // no second box carries its words. (A ring that draws threads to the signs owns their light while it is open.)
+      if (id === 'saying') {
+        const ring = host.matches('.engine-mode,.puzzle-mode'), place = text && thinker ? sayingsInWorld.near(thinker())?.place.id ?? null : null;
+        if (place !== signLit && !ring) { for (const b of sayingsInWorld.all) b.glow(place ? [place] : []); }
+        signLit = ring ? null : place; signText = signLit ? text ?? '' : ''; return;
+      }
       let l = labels.get(id);
       if (!text) { if (l) { overlay.unpin('label-' + id); l.el.remove(); labels.delete(id); } return; }
       if (!l) { const el = document.createElement('div'); el.className = 'world-label'; host.appendChild(el); l = { el, at: new T.Vector3() }; labels.set(id, l); }
@@ -403,9 +532,34 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       if (hint.classList.contains('at-stick') !== (touch && !moved)) hint.classList.toggle('at-stick', touch && !moved);
       if (touch && !moved) { if (overlay.has('hint')) { overlay.unpin('hint'); } }
       else if (thinker && !overlay.has('hint')) overlay.pin('hint', hint, () => thinker ? zipFeet.copy(thinker()).setY(thinker().y - .1) : null, { rank: 5, lift: -14 });
-      if (goalT > 0 && (goalT -= dt) <= 0) goal.classList.add('quiet');
+      voiceClock += dt;
+      // (a new goal reads in full for its few seconds once it can be seen: it yields to every voice, task P1-V)
+      if (goalT > 0 && !voiceBusy && (goalT -= dt) <= 0) goal.classList.add('quiet');
       if (lineT > 0 && cardOpen && (lineT -= dt) <= 0) lineGo?.();
-      for (const b of barks) if (b.t > 0 && (b.t -= dt) <= 0) { b.el.hidden = true; b.who = ''; }
+      // passing lines (task P1-V): one shows; a passing line of lower rank waits, its time paused, while a higher voice
+      // speaks; a line put on hold comes back once the floor is free, unless it has waited longer than BARK_STALE
+      const speechCard = cardOpen && !isRibbon();
+      for (const b of barks) if (b.t > 0) {
+        if (b.held) { if (voiceClock - (heldAt.get(b) ?? voiceClock) > BARK_STALE) endBark(b); continue; }
+        const wait = above(b.rank); if (b.el.hidden !== wait) b.el.hidden = wait;
+        if (!wait && (b.t -= dt) <= 0) endBark(b);
+      }
+      if (!barks.some(b => b.t > 0 && !b.held)) {
+        const back = barks.filter(b => b.t > 0 && b.held).sort((a, b) => (heldAt.get(b) ?? 0) - (heldAt.get(a) ?? 0))[0];
+        if (back) { if (!speechCard && !above(back.rank)) backBark(back); }
+        else {
+          for (let i = barkQueue.length - 1; i >= 0; i--) if (voiceClock - barkQueue[i].at > BARK_STALE || sceneFate(barkQueue[i].scene) === 'drop') barkQueue.splice(i, 1);
+          const i = barkQueue.findIndex(q => sceneFate(q.scene) === 'show');
+          if (i >= 0 && !above('bark')) { const q = barkQueue.splice(i, 1)[0], at = q.who === 'Zip' ? () => thinker ? head(thinker(), zipHead, 1.75) : null : anchors.get(q.who); if (at) showBark(q.who, q.text, q.sec, q.opts, 'bark', at); }
+        }
+      }
+      // toasts: the least of the voices; one showing goes when another speaks, one asked for meanwhile waits TOAST_STALE s
+      if (!toastEl.hidden && toastRank === 'toast' && above('toast')) { toastEl.hidden = true; clearTimeout(toastTimer); }
+      if (toastEl.hidden && toastQueue.length) {
+        for (let i = toastQueue.length - 1; i >= 0; i--) if (voiceClock - toastQueue[i].at > TOAST_STALE || sceneFate(toastQueue[i].scene) === 'drop') toastQueue.splice(i, 1);
+        const i = toastQueue.findIndex(q => sceneFate(q.scene) === 'show');
+        if (i >= 0 && !above('toast')) { const q = toastQueue.splice(i, 1)[0]; showToast(q.text, q.ms, 'toast'); }
+      }
       // beacon pulse and the edge arrow when the target is off screen
       gem.rotation.y += dt * 2; gem.position.y = 2.4 + Math.sin(t * 2.4) * .12;
       // close up, the column would fill the screen: fade it and keep the gem small
@@ -452,12 +606,15 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       offerGone = act.hidden ? offerGone + dt : 0;
       // a thought never shows with a speech bubble (run 38, landscape: "speech bubbles, thought bubbles, the satchel bar and
       // the goal" all at once): while someone is talking, a thought waits (and one showing hides and waits, as under a card)
-      const speaking = barks.some(b => !b.el.hidden && b.t > 0);
+      // (task P1-V: and while any higher voice speaks, a cut-in or a callout too, on every screen; a passing line of lower
+      // rank waits for the thought instead)
+      const speaking = above('thought');
       // (a thought kept waiting more than 8 s is dropped: "Let's collect some" after all three were collected is stale)
       if (offerGone < 1 && !inEngine) for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].who === 'zip' && !thoughts[i].keep && thoughtClock - thoughts[i].at > 8) thoughts.splice(i, 1);
       const offerHold = offerGone < 1 && !inEngine, zipHeld = (who: 'zip' | 'warden' | undefined, react = false) => (offerHold && who === 'zip' && !react) || speaking;
       if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld && !roomHeld && !zipHeld(thoughtWho, thoughtReact)) { thoughtT -= dt; thoughtShown += dt; } if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
-      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : 0; if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !roomHeld && !zipHeld(thoughts[ti]?.who, thoughts[ti]?.react) && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thoughtReact = !!s.react; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; shownLog.push(s.text.slice(0, 60)); if (shownLog.length > 40) shownLog.shift(); thoughtT = 2.4 + s.text.length * .05; thoughtShown = 0; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else if (voice?.has('Zip', s.text)) { void voice.play('Zip', s.text, { channel: 'bark', clarity: zipClarity }); thoughtT = Math.max(thoughtT, voice.duration('Zip', s.text) + .6); } else sfx.hmm(); } }
+      // (one asked for in the world waits out a flight or a film: task P1-V)
+      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : thoughts.findIndex(x => x.anywhere || sceneFate(x.scene ?? 'world') !== 'wait'); if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !roomHeld && !zipHeld(thoughts[ti]?.who, thoughts[ti]?.react) && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thoughtReact = !!s.react; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; shownLog.push(s.text.slice(0, 60)); if (shownLog.length > 40) shownLog.shift(); thoughtT = 2.4 + s.text.length * .05; thoughtShown = 0; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else if (voice?.has('Zip', s.text)) { void voice.play('Zip', s.text, { channel: 'bark', clarity: zipClarity }); thoughtT = Math.max(thoughtT, voice.duration('Zip', s.text) + .6); } else sfx.hmm(); } }
       if (thoughtT > 0 && thinker) {
         const hide = cardOpen || thoughtsHeld || roomHeld || zipHeld(thoughtWho, thoughtReact); if (thought.hidden !== hide) thought.hidden = hide;
         // Zip thinks over his head (and from the screen edge when off screen); the Warden is a voice at the top
@@ -488,6 +645,12 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
         else overlay.pin('thought', thought, () => thinker ? head(thinker(), zipHead, 1.9) : null, { rank: 8, edge: true, keep: true, lift: thoughtReact && !act.hidden ? REACT_LIFT : 18, avoid: thoughtAvoid });
       }
       for (const [id, l] of labels) if (!overlay.has('label-' + id)) overlay.pin('label-' + id, l.el, () => l.at, { rank: 3 });
+      // the floor, for the page (style.css: the goal line yields to every voice, the townsfolk's greeting to any higher one)
+      // and for tests (seconds with 0, 1, 2 … voices on screen at once)
+      { const on = KINDS.filter(showingKind), busy = on.length > 0, ob = above('bark');
+        if (busy !== voiceBusy) { voiceBusy = busy; host.classList.toggle('voice-busy', busy); }
+        if (ob !== overBark) { overBark = ob; host.classList.toggle('voice-over-bark', ob); }
+        voiceTime[Math.min(6, on.length)] += dt; if (on.length > 1) { const k = on.join('+'); voicePairs[k] = (voicePairs[k] ?? 0) + dt; } }
       overlay.tick(dt);
     },
   };

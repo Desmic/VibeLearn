@@ -79,7 +79,6 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'Very loyal engine. Terrible navigator.': 'dry aside, still a little stiff and mechanical',
   'Called it. I know my own engine.': 'pleased, a little smug',
   'Huh. My engine and I disagree.': 'surprised, curious, the words still clipped like a machine reading them',
-  '“Bellweather” was its favourite. It had read it most.': 'working it out, thoughtful',
   'One word of mine changed its mind.': 'quietly proud',
   // Mira's lanterns (worlds/first-words-marks.ts): a message spoken fast into a lantern inside the Warden's ship, before
   // she drops it through the hatch; and her voice along the last lantern's light in the demo's ending

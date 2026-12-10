@@ -11,7 +11,7 @@ import type { WordSource } from './worlds/first-words-echo';
 // word streams into Zip's chest coil and joins the little orbit of words
 // circling him. Whether a word may be absorbed is the station's rules' call.
 
-const REACH_TAP = 14, CALL_OUT = 9;
+const REACH_TAP = 14, CALL_OUT = 9, /** a word in reach stands this share of the view's width off Zip */ ASIDE = .1;
 
 interface Opts {
   guide: Guide; camera: T.Camera; zip: () => T.Vector3;
@@ -55,7 +55,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     for (const x of [word, halo]) x.renderOrder = 20;
     // a word with a later reach step is not in the world yet (the ladder: the fix is never in reach before the try)
     const held = (s.step ?? 0) > 0; if (held) { grp.visible = false; pillar.mesh.visible = false; shaft.mesh.visible = false; }
-    return { s, grp, word, halo, shaft, pillar, hit, taken: false, held, startAt: -1, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, liftAt: -1, lineOn: false, windT: -(s.wind?.delay ?? 0), order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3() };
+    return { s, grp, word, halo, shaft, pillar, hit, taken: false, held, startAt: -1, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, liftAt: -1, lineOn: false, windT: -(s.wind?.delay ?? 0), order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3(), aside: new T.Vector3(), lean: 0 };
   });
   const live = () => motes.filter(m => !m.taken && !m.held && (!m.s.wind || m.windT >= 0));
   // the orbit: words Zip carries, circling his chest
@@ -69,7 +69,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     if (m.s.wind) {   // up out of the flowers, then along the wind: a long low arc to whoever waits at its end
       const w = m.s.wind, u = T.MathUtils.clamp(m.windT / w.secs, 0, 1), up = T.MathUtils.smoothstep(m.windT, 0, 1.6);
       const k = T.MathUtils.smoothstep(u, 0, 1) * .85 + u * .15;
-      return m.base.set(m.s.at[0] + (w.to[0] - m.s.at[0]) * k + Math.sin(m.windT * .7 + m.phase) * .35, m.s.y + 1.9 * up + Math.sin(Math.PI * u) * 1.2 - .6 * u * u, m.s.at[1] + (w.to[1] - m.s.at[1]) * k);
+      return m.base.set(m.s.at[0] + (w.to[0] - m.s.at[0]) * k + Math.sin(m.windT * .7 + m.phase) * .35, m.s.y + 1.9 * up + Math.sin(Math.PI * u) * 1.2 - .6 * u * u, m.s.at[1] + (w.to[1] - m.s.at[1]) * k).add(m.aside);
     }
     const f = m.s.on ? o.follow?.[m.s.on]?.() : null;
     if (f) return m.base.set(f.x, f.y + (m.s.y - 3.6), f.z);
@@ -114,6 +114,8 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     get enabled() { return enabled; },
     /** words on the wind, for tests: where each gathering word is in its drift */
     get gathering() { return motes.filter(m => m.s.drift && !m.taken && !m.held).map(m => ({ word: m.s.word, drift: +m.drift.toFixed(2), landed: m.landed, at: where(m).toArray().map(v => +v.toFixed(2)) })); },
+    /** words on the wind, for tests: where each is, and how far it leans aside of Zip (task P1-V) */
+    get windWords() { return live().filter(m => m.s.wind).map(m => ({ word: m.s.word, windT: +m.windT.toFixed(2), at: where(m).toArray().map(v => +v.toFixed(2)), lean: +m.lean.toFixed(2) })); },
     /** words Zip carries, in the order he found them */
     get carried() { return orbit.map(x => x.word); },
     get flying() { return !!flying; },
@@ -182,7 +184,17 @@ export function buildEcho(scene: T.Scene, o: Opts) {
           m.grp.visible = m.windT >= 0; m.pillar.mesh.visible = m.shaft.mesh.visible = false;
           if (m.windT < 0) continue;
           if (m.windT - dt < 0) { fx.burst(tmp.set(m.s.at[0], m.s.y + .3, m.s.at[1]), 10, 1.1, HOLO.found); sfx.bell((motes.indexOf(m) % 5) + 2, .25); }
-          if (m.windT >= w.secs) { fx.burst(where(m).clone(), 12, 1.2, HOLO.made); o.onCaught?.(m.s.word, m.s); m.windT = -(w.again ?? 8); m.grp.visible = false; continue; }
+          if (m.windT >= w.secs) { fx.burst(where(m).clone(), 12, 1.2, HOLO.made); o.onCaught?.(m.s.word, m.s); m.windT = -(w.again ?? 8); m.grp.visible = false; m.aside.set(0, 0, 0); continue; }
+          // near him it swings out to his side of the view, clear of his head (task P1-V; the flow test's first word sat over
+          // him at 844x390): seen from the lens, at least ASIDE of the view's width from the line through Zip, pushed along
+          // the camera's side axis (a word deeper in the scene than Zip lines up with his head from a lens off to one side)
+          { m.aside.set(0, 0, 0); const p = where(m), cp = o.camera.position, d = Math.hypot(p.x - z.x, p.z - z.z);
+            const dW = (p.x - cp.x) * fwd.x + (p.z - cp.z) * fwd.z, dZ = Math.max(.5, (z.x - cp.x) * fwd.x + (z.z - cp.z) * fwd.z);
+            const rel = (p.x - cp.x) * side.x + (p.z - cp.z) * side.z - ((z.x - cp.x) * side.x + (z.z - cp.z) * side.z) * dW / dZ;
+            const cam = o.camera as T.PerspectiveCamera, want = ASIDE * 2 * Math.tan(T.MathUtils.degToRad((cam.fov ?? 50) / 2)) * (cam.aspect ?? 1) * Math.max(.5, dW);
+            // (it is aside before it comes into reach: from 4 m out, fully by 0.5 m outside its reach)
+            const k = T.MathUtils.smoothstep(m.s.reach + 4 - d, 0, 3.5), push = dW > .5 && Math.abs(rel) < want ? ((rel < 0 ? -1 : 1) * want - rel) * k : 0;
+            m.lean = m.lean + (push - m.lean) * Math.min(1, dt * 5); m.aside.set(side.x * m.lean, 0, side.z * m.lean); }
         }
         if (m.s.drift && gatherAt >= 0) {
           // its place: a fan round him on the far side from the camera, like fireflies waiting to be caught: close, so

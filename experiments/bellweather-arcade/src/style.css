@@ -548,3 +548,9 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 /* 10 Dec: on a landscape phone the loud callouts have a reserved place, the band over Zip (loud.ts): the stars banner sits in
    the lower right, clear of Zip and of that band, and while a callout plays the goal line, toasts and labels step aside */
 @media (max-height:500px) and (min-aspect-ratio:4/3){.story-card.ribbon{left:auto;right:12px;top:auto;bottom:12px;transform:none;width:min(40vw,340px)}.callout-room .goal-line,.callout-room .toast,.callout-room .world-label{visibility:hidden}}
+/* 10 Dec (task P1-V, one voice at a time, guide.ts): the goal line yields to every voice (a line, a cut-in, a callout, a
+   thought, a passing line, a toast) and comes back when they are done; the townsfolk's greeting waits under any higher
+   voice; the banner that ends a stop names it over the stop's stars */
+.voice-busy .goal-line,.voice-busy .goal-line.quiet{opacity:0}
+.voice-over-bark>.speech:not(.bark){visibility:hidden!important}
+.star-row.stop{align-items:center;flex-wrap:wrap;gap:3px 5px}.star-row.stop span,.story-card.ribbon .star-row.stop span{font-size:22px}.star-row.stop small{margin-right:8px;font:700 12px Trebuchet MS,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.8}

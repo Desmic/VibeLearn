@@ -43,15 +43,18 @@ export function buildLoud(o: LoudHost) {
   const banners: { station: string; rows: [boolean, string][]; goal: boolean[] }[] = [];
   // ── callouts: one at a time, each waiting for the stage ──
   type Call = { text: string; sub?: string; style: WordStyle; scale: number; secs: number; sound: () => void; tag: string;
-    /** a smaller form to try when the full one finds no free place (a landscape phone with a banner up) */ compact?: { sub?: string; scale: number } };
+    /** a smaller form to try when the full one finds no free place (a landscape phone with a banner up) */ compact?: { sub?: string; scale: number };
+    /** what follows it once it has shown (the rank's line: never before its callout, never mid-flight: task P1-V) */ then?: () => void;
+    /** the screen it was asked for on (guide.scene): one asked for in the world waits out a flight or a film */ scene?: string;
+    /** it has lost its moment if it cannot show within this many seconds (dropped as stale) */ stale?: number };
   const queue: Call[] = []; let showing = 0;
-  const log: { t: number; tag: string; text: string; sub?: string; box: Rect | null; zip: Rect | null; clear: boolean; cut?: boolean; end?: 'covered' | 'superseded' }[] = [];
+  const log: { t: number; tag: string; text: string; sub?: string; box: Rect | null; zip: Rect | null; clear: boolean; cut?: boolean; end?: 'covered' | 'superseded'; scene?: string }[] = [];
   let t = 0;
   // What became of each callout (tests: why a callout the game was asked for did not show, P0-A item 4). Only recorded here;
   // nothing in it changes when, where or whether anything is shown. A callout waits for the stage, a choice, another
   // callout's rise and a free place, and is dropped only after `L.secs.wait` without one; `waits` is the game time it spent
   // on each, so "queued 14 s: stage busy 13.8 s" and "no free place for 120 s" read differently.
-  type Waits = { stage: number; rising: number; quiet: number; place: number };
+  type Waits = { stage: number; rising: number; quiet: number; place: number; voice: number; scene: number };
   type Fate = { state: 'timer' | 'queued' | 'shown' | 'dropped'; since: number; due?: number; waits?: Waits; reason?: string; blockers?: number; waited?: number; end?: 'covered' | 'superseded' };
   const fate = new Map<string, Fate>(), queuedAt = new Map<Call, number>(), waitsOf = new Map<Call, Waits>();
   let shownFor = 0;
@@ -62,7 +65,12 @@ export function buildLoud(o: LoudHost) {
     return { left: x - half, right: x + half, top: y0 - 8, bottom: y1 + 4 };
   };
   const avoid = () => { const r = o.uiRects(), z = zipRect(); return z ? [...r, z] : r; };
-  const call = (c: Call) => { queue.push(c); queuedAt.set(c, t); waitsOf.set(c, { stage: 0, rising: 0, quiet: 0, place: 0 }); fate.set(c.tag, { state: 'queued', since: +t.toFixed(2) }); };
+  const call = (c: Call) => { c.scene ??= g.scene; queue.push(c); queuedAt.set(c, t); waitsOf.set(c, { stage: 0, rising: 0, quiet: 0, place: 0, voice: 0, scene: 0 }); fate.set(c.tag, { state: 'queued', since: +t.toFixed(2) }); };
+  // one voice at a time (task P1-V, guide.ts): a callout waits while story speech or a lab cut-in is on screen, and one asked
+  // for in the world waits out a flight or a film (a stop's rank plays at the landing, never mid-flight); while it shows, the
+  // voices under it wait (Zip's thought, a passing line, a toast) and the goal line steps aside
+  const sceneWait = (c: Call) => g.sceneFate((c.scene ?? 'world') as Parameters<typeof g.sceneFate>[0]) === 'wait';
+  g.voiceFrom('callout', () => showing > 0 && current !== null);
   const overlaps = (a: Rect | null, list: Rect[]) => !!a && list.some(q => q.right > a.left && q.left < a.right && q.bottom > a.top && q.top < a.bottom);
   // A callout never covers Zip, the goal line or a choice: if the free height it would take is not free (a card fills
   // the middle of a landscape phone), it is taken away at once and waits; if something comes up over it while it shows,
@@ -87,9 +95,13 @@ export function buildLoud(o: LoudHost) {
       if (current && o.pealFx.rising > 0) { coverT = overlaps(o.pealFx.riseBox(), avoid()) ? coverT + dt : 0; if (coverT > .3) { o.pealFx.endRise(); showing = .3; const l = log[log.length - 1]; if (l) { l.cut = true; l.end ??= 'covered'; } const f = fate.get(current.tag); if (f) f.end ??= 'covered'; current = null; } }
       return;
     }
-    current = null; retryT = Math.max(retryT - dt, -.25);   // (floored: after a long quiet spell the first failed try must not count as the whole wait and drop the callout at once; found by task P0-A)
-    if (queue.length) { const w = waitsOf.get(queue[0]); if (w) { if (o.stageBusy()) w.stage += dt; else if (o.pealFx.rising > 0) w.rising += dt; else if (o.quiet?.()) w.quiet += dt; else w.place += dt; } }
-    if (!queue.length || o.stageBusy() || o.pealFx.rising > 0 || o.quiet?.()) { setRoom(false); roomT = 0; return; }
+    current = null; retryT = Math.max(retryT - dt, -.25);
+    // (task P1-V: a callout that has lost its moment goes: a flight's goals after its first seconds, over the first fork)
+    for (let i = queue.length - 1; i >= 0; i--) { const c = queue[i], waited = t - (queuedAt.get(c) ?? t); if (c.stale !== undefined && waited > c.stale) { queue.splice(i, 1); const w = waitsOf.get(c);
+      dropped.push({ t: +t.toFixed(2), tag: c.tag, reason: 'stale', waited: +waited.toFixed(1), blockers: 0, waits: w && roundWaits(w) }); fate.set(c.tag, { state: 'dropped', since: +t.toFixed(2), reason: 'stale', waits: w && roundWaits(w), blockers: 0, waited: +waited.toFixed(1) }); } }   // (floored: after a long quiet spell the first failed try must not count as the whole wait and drop the callout at once; found by task P0-A)
+    const voiceUp = g.voiceAbove('callout'), sceneUp = !!queue.length && sceneWait(queue[0]);
+    if (queue.length) { const w = waitsOf.get(queue[0]); if (w) { if (o.stageBusy()) w.stage += dt; else if (o.pealFx.rising > 0) w.rising += dt; else if (sceneUp) w.scene += dt; else if (voiceUp) w.voice += dt; else if (o.quiet?.()) w.quiet += dt; else w.place += dt; } }
+    if (!queue.length || o.stageBusy() || o.pealFx.rising > 0 || sceneUp || voiceUp || o.quiet?.()) { setRoom(false); roomT = 0; return; }
     if (landscape()) { roomT += dt; if (roomT % (2 * roomFor) < roomFor) { if (!room) { setRoom(true); retryT = 0; return; } } else setRoom(false); } else setRoom(false);   // (the room's own CSS shows a frame later)
     if (retryT > 0) return;
     const c = queue[0];
@@ -110,11 +122,11 @@ export function buildLoud(o: LoudHost) {
     }
     queue.shift(); waitT = 0; coverT = 0; roomT = 0; current = c; shownFor = 0;
     fate.set(c.tag, { state: 'shown', since: +t.toFixed(2), waits: roundWaits(waitsOf.get(c)) });
-    showing = c.secs + .5; c.sound();
-    log.push({ t: +t.toFixed(2), tag: c.tag, text: c.text, sub: c.sub, box, zip: zr, clear });
+    showing = c.secs + .5; c.sound(); if (c.then) timers.push({ at: t + c.secs + .6, fn: c.then });
+    log.push({ t: +t.toFixed(2), tag: c.tag, text: c.text, sub: c.sub, box, zip: zr, clear, scene: g.scene });
   };
-  const dropped: { t: number; tag: string; reason: 'no free place'; waited: number; blockers: number; waits?: Waits }[] = [];
-  const roundWaits = (w?: Waits): Waits | undefined => w && { stage: +w.stage.toFixed(1), rising: +w.rising.toFixed(1), quiet: +w.quiet.toFixed(1), place: +w.place.toFixed(1) };
+  const dropped: { t: number; tag: string; reason: 'no free place' | 'stale'; waited: number; blockers: number; waits?: Waits }[] = [];
+  const roundWaits = (w?: Waits): Waits | undefined => w && { stage: +w.stage.toFixed(1), rising: +w.rising.toFixed(1), quiet: +w.quiet.toFixed(1), place: +w.place.toFixed(1), voice: +w.voice.toFixed(1), scene: +w.scene.toFixed(1) };
 
   // ── the Misfires journal ──
   const misfires = createMisfires(FIRST_WORDS_MISFIRES, {
@@ -135,19 +147,31 @@ export function buildLoud(o: LoudHost) {
   const later = (tag: string, after: number, fn: () => void) => { fate.set(tag, { state: 'timer', since: +t.toFixed(2), due: +(t + after).toFixed(2) }); timers.push({ at: t + after, fn }); };
   starHooks.earned.add(a => later(`star:${a.station}:${a.row}`, L.secs.starAfter, () => call({ tag: `star:${a.station}:${a.row}`, text: '★', sub: a.text, style: L.styles.star, scale: L.scale.star, secs: L.secs.star,
     sound: () => { sfx.star(a.row); sfx.chime(); } })));
-  // the goals, up front, where each machine stands: a label over it while Zip is near and it has not been played out
-  const spots = new Map<string, GoalSpot>(), stations = new Map<string, Station>();
-  const goalLine = (st: Station) => [st, ...allStations().filter(x => x.spec.stars.joins === st.spec.id)].flatMap(x => x.goals()).filter(x => !x.done).map(x => (x.got ? '★ ' : '☆ ') + (x.got ? x.text : x.goal)).join('   ');
-  const lift = new T.Vector3();
+  // the goals: called out once, as a machine's first come into view (Zip near it, not yet played out), then kept in the
+  // pause menu's journal (task P1-V, review B 4: the goal stars stood over the skiff, the Gate, the loom and the flight as a
+  // bubble); a flight's as it starts
+  const spots = new Map<string, GoalSpot>(), stations = new Map<string, Station>(), goalsCalled = new Set<string>();
+  const goalsOf = (st: Station) => [st, ...allStations().filter(x => x.spec.stars.joins === st.spec.id)].flatMap(x => x.goals()).filter(x => !x.done && !x.got).map(x => x.goal);
+  const callGoals = (id: string, goals: string[], flight = false) => {
+    if (goalsCalled.has(id) || !goals.length) return; goalsCalled.add(id);
+    // one callout a goal, one after another (an empty star, the goal under it: the earned star's callout is the full one),
+    // so each reads on a phone held upright; a flight's are short and only in its first moments, before the first fork's
+    // gates need reading (what has no moment left is dropped: it is on the flight's banner and in the journal)
+    // (sized for the screen: an upright one needs it wide to read, a wide one has height for only a small one; and a goal
+    // that finds no place soon has lost its moment, it never holds the callouts behind it)
+    const scale = innerWidth < innerHeight ? L.scale.goals : L.scale.goalsWide;
+    goals.forEach((goal, i) => call({ tag: `goals:${id}:${i}`, text: '☆', sub: goal, style: L.styles.star, scale, secs: flight ? L.secs.goalsFlight : L.secs.goals,
+      stale: flight ? L.secs.goalsStale : L.secs.goalsStale * 5, compact: { sub: goal, scale: scale * .75 }, sound: () => sfx.bellAt(659.25 * 2 ** (i * 4 / 12), .4, 0) }));
+  };
   const tickGoals = () => {
     const z = o.zip();
     for (const [id, s] of spots) {
-      const at = s.at(), show = !!at && !s.st.finished && !s.open() && !g.cardOpen && Math.hypot(at.x - z.x, at.z - z.z) < L.goals.near && Math.abs(at.y - z.y) < 6;
-      g.label('goals-' + id, show ? goalLine(s.st) : null, show ? lift.copy(at!).setY(at!.y + L.goals.up) : undefined);
+      if (goalsCalled.has(id)) continue;
+      const at = s.at();
+      if (at && !s.st.finished && !s.open() && Math.hypot(at.x - z.x, at.z - z.z) < L.goals.near && Math.abs(at.y - z.y) < 6) callGoals(id, goalsOf(s.st));
     }
   };
-  // a flight's goals, as it starts: over Zip for a few seconds (the flight's own lines take the stage after)
-  let fan = 'blossom', flightGoalsT = 0, flightGoals = '';
+  let fan = 'blossom';
   const flights: Record<string, boolean[]> = {};
 
   // ── style: combos, each once per stop's run, in Zip's slang (worlds/first-words-loud.ts `combos`) ──
@@ -189,20 +213,35 @@ export function buildLoud(o: LoudHost) {
     const stars = rows.filter(Boolean).length, met = Math.min(W.misfireCap, misfires.seenAt(stopId)), cap = L.comboCap[stopId] ?? 0, combos = Math.min(cap, run(stopId).combos.size);
     const points = W.star * stars + W.misfire * met + W.combo * combos, most = W.star * rows.length + W.misfire * W.misfireCap + W.combo * cap;
     const share = most ? points / most : 0, r = [...L.ranks].reverse().find(x => share >= x.at - 1e-9) ?? L.ranks[0];
-    return { rank: r.id, points, most, stars, misfires: met, combos, r };
+    return { rank: r.id, points, most, stars, of: rows.length, misfires: met, combos, r };
   };
   const rankStop = (stopId: string) => {
     const sc = score(stopId), { r } = sc; ranked[stopId] = { rank: sc.rank, points: sc.points, most: sc.most, stars: sc.stars, misfires: sc.misfires, combos: sc.combos };
     const order = L.ranks.map(x => x.id); if (!best[stopId] || order.indexOf(sc.rank) > order.indexOf(best[stopId])) { best[stopId] = sc.rank; try { if (rankKey) localStorage.setItem(rankKey, JSON.stringify(best)); } catch { /* no storage */ } }
+    // (Zip's rank line comes after its callout has shown, not on a clock: a callout that waited for a landing took its line
+    // into the flight, review B 9)
+    const line = L.rankLines[r.id];
     call({ tag: 'rank:' + stopId, text: r.id, sub: r.word, style: r.style, scale: L.scale.rank, secs: L.secs.rank, compact: { scale: L.scale.rankCompact },
-      sound: () => { for (let k = 0; k < r.notes; k++) sfx.bellAt(440 * 2 ** (([0, 2, 4, 7, 9][k % 5] + 12 * Math.floor(k / 5)) / 12), .6, k * .085); timers.push({ at: t + r.notes * .085 + .1, fn: () => sfx.chime() }); } });
-    const line = L.rankLines[r.id]; if (line) timers.push({ at: t + L.secs.rank + 1.2, fn: () => g.thinkOnce('rank-' + stopId, line, 'zip', { react: true }) });
+      sound: () => { for (let k = 0; k < r.notes; k++) sfx.bellAt(440 * 2 ** (([0, 2, 4, 7, 9][k % 5] + 12 * Math.floor(k / 5)) / 12), .6, k * .085); timers.push({ at: t + r.notes * .085 + .1, fn: () => sfx.chime() }); },
+      then: line ? () => { g.thinkOnce('rank-' + stopId, line, 'zip', { react: true }); if (rankHold?.tag === 'rank:' + stopId) rankHold.line = true; } : undefined });
   };
   // the rank is written on the stop's last stars banner too, so it is seen on any screen (on a landscape phone the big
   // callout may have to wait for a free place)
-  starHooks.title = (station, title) => { const s = L.stops.find(x => x.rankAt.includes(station)); return s ? L.text.rankTitle.replace('{title}', title).replace('{rank}', score(s.id).rank) : title; };
+  // (task P1-V: and its star row is the stop's stars, not the machine's)
+  starHooks.title = (station, title) => { const s = L.stops.find(x => x.rankAt.includes(station)); if (!s) return title; const sc = score(s.id); g.bannerTally({ got: sc.stars, of: sc.of, name: s.name });
+    return L.text.rankTitle.replace('{title}', title).replace('{rank}', sc.rank); };
   starHooks.finished.add(a => banners.push({ station: a.station, rows: a.rows, goal: a.goal }));
-  starHooks.finished.add(a => { const s = L.stops.find(x => x.rankAt.includes(a.station)); if (s) later('rank:' + s.id, L.secs.rankAfter, () => rankStop(s.id)); });
+  starHooks.finished.add(a => { const s = L.stops.find(x => x.rankAt.includes(a.station)); if (s) { later('rank:' + s.id, L.secs.rankAfter, () => rankStop(s.id)); rankHold = { tag: 'rank:' + s.id, then: null, held: 0, line: !L.rankLines[score(s.id).rank] }; } });
+  // One voice at a time (task P1-V, review B 9): a stop's rank is its own moment. What the story does after the stop's last
+  // banner (a dialogue that waits on a choice, a flight) would hold the callout back for minutes, past the landing; so that
+  // waits instead, while the rank and Zip's line about it play (at most `secs.rankHold` s), the world going on meanwhile
+  let rankHold: { tag: string; then: (() => void) | null; held: number; line: boolean } | null = null;
+  g.bannerHold = then => { if (!rankHold || ['dropped'].includes(fate.get(rankHold.tag)?.state ?? '')) { rankHold = null; then(); return; } rankHold.then = then; rankHold.held = 0; };
+  const tickRankHold = (dt: number) => {
+    const h = rankHold; if (!h?.then) return; h.held += dt;
+    const f = fate.get(h.tag), done = f?.state === 'dropped' || (f?.state === 'shown' && !(current?.tag === h.tag && showing > 0) && h.line && !g.thinking);
+    if (done || h.held > L.secs.rankHold) { const fn = h.then; rankHold = null; fn(); }
+  };
 
   // ── the journal page ──
   const stopName = (id: string) => FIRST_WORDS_MISFIRES.stops.find(s => s.id === id)?.name ?? id;
@@ -230,12 +269,10 @@ export function buildLoud(o: LoudHost) {
     misfires, journal,
     /** the rare words found, for the journal (the story fills this in: kit/rare-words.ts) */
     words: null as null | (() => JournalWord[]),
-    /** a station of the game, its goals shown at its place (`at`) until it is played out; `open`: its console is up */
+    /** a station of the game; its goals are called out once as Zip first comes near its place (`at`); `open`: its console is up */
     station(st: Station, at?: () => T.Vector3 | null, open?: () => boolean) { stations.set(st.spec.id, st); if (at) spots.set(st.spec.id, { st, at, open: open ?? (() => false) }); },
-    /** a flight starts (its fan's name): its goals show over Zip for a moment */
-    flying(f: string) {
-      fan = f; flightGoals = flightRows(f).map(r => '☆ ' + r.goal).join('   '); flightGoalsT = L.goals.flightSecs;
-    },
+    /** a flight starts (its fan's name): its goals are called out once, in the flight */
+    flying(f: string) { fan = f; callGoals('flight:' + f, flightRows(f).map(r => r.goal), true); },
     /** a flight landed: which of its star rows were earned (the journal, the stop's rank), and how its fan was read
      *  (kit/fan-gates.ts fanVerdict: its combos) */
     landed(got: boolean[], read?: { likelyLine?: boolean; odd?: unknown; narrow?: unknown }) {
@@ -250,20 +287,19 @@ export function buildLoud(o: LoudHost) {
     newRun() { misfires.newRun(); for (const k of Object.keys(flights)) delete flights[k]; runs.clear(); for (const k of Object.keys(ranked)) delete ranked[k]; },
     tick(dt: number) {
       t += dt; misfires.tick(dt); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
-      tickCalls(dt); tickGoals();
-      if (flightGoalsT > 0) { flightGoalsT -= dt; const z = o.zip(); g.label('goals-flight', flightGoalsT > 0 && !g.cardOpen ? flightGoals : null, lift.copy(z).setY(z.y + L.goals.flightUp)); }
+      tickCalls(dt); tickGoals(); tickRankHold(dt);
     },
     /** tests: what was called out, where, and whether it was clear of Zip and every prompt */
     get log() { return log.slice(); },
   };
   /** one line: what became of the callout `tag`, or why it has not shown (for the flow check's detail) */
   const why = (tag: string): string => {
-    const f = fate.get(tag), now = `stageBusy=${o.stageBusy()} rising=${+o.pealFx.rising.toFixed(1)} choiceUp=${!!o.quiet?.()} t=${+t.toFixed(1)}`;
+    const f = fate.get(tag), now = `stageBusy=${o.stageBusy()} rising=${+o.pealFx.rising.toFixed(1)} choiceUp=${!!o.quiet?.()} scene=${g.scene} voiceAbove=${g.voiceAbove('callout')} t=${+t.toFixed(1)}`;
     if (!f) return `never asked for (no timer set, not queued, not shown; ${now})`;
-    const w = (x?: Waits) => x ? `waited: stage busy ${x.stage} s, another callout rising ${x.rising} s, a choice up ${x.quiet} s, no free place ${x.place} s` : '';
+    const w = (x?: Waits) => x ? `waited: stage busy ${x.stage} s, another callout rising ${x.rising} s, a flight or film ${x.scene} s, a line or cut-in speaking ${x.voice} s, a choice up ${x.quiet} s, no free place ${x.place} s` : '';
     if (f.state === 'timer') return `asked for at t=${f.since}, its delay ends at t=${f.due} (${now})`;
     if (f.state === 'shown') return `shown at t=${f.since}${f.end ? `, ended early: ${f.end === 'covered' ? 'something came up over it' : 'superseded by another rise'}` : ''}; ${w(f.waits)}`;
-    if (f.state === 'dropped') return `dropped at t=${f.since}, ${f.waited} s after it was queued: ${f.reason} (${f.blockers} box(es) in the way); ${w(f.waits)}`;
+    if (f.state === 'dropped') return `dropped at t=${f.since}, ${f.waited} s after it was queued: ${f.reason}${f.reason === 'stale' ? '' : ` (${f.blockers} box(es) in the way)`}; ${w(f.waits)}`;
     const c = queue.find(x => x.tag === tag), ahead = queue.indexOf(c!);
     return `queued since t=${f.since}${ahead > 0 ? `, behind ${ahead} other(s): ${queue.slice(0, ahead).map(x => x.tag).join(', ')}` : ''}; ${w(roundWaits(c && waitsOf.get(c)))}; now: ${now}; it is dropped after ${L.secs.wait} s without a free place`;
   };

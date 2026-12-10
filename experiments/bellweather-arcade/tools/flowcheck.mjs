@@ -41,16 +41,23 @@ const rankBanner = async (stop, name) => {
   const titles = await page.evaluate(() => window.__vlGuide.starred);
   check(`${name}: its rank is written on its last stars banner`, !!rk && titles.some(x => x.endsWith('Rank ' + rk.rank)), titles.slice(-3).join(' | ') + ' // ' + JSON.stringify(rk));
   check(`${name}: its rank is its share of the stop's most, from stars, misfires met and combos`, !!rk && rk.points === W.star * rk.stars + W.misfire * rk.misfires + W.combo * rk.combos && rk.rank === want, JSON.stringify(rk));
+  // (task P1-V, review B 9: "Rank S" over one star of three) the banner that carries the rank shows the stop's stars
+  { const tl = (await page.evaluate(() => window.__vlGuide.tallies ?? [])).filter(x => x.title.endsWith('Rank ' + rk?.rank)).pop() ?? null;
+    check(`${name}: the banner that carries the rank shows the stop's stars, not its last machine's (task P1-V)`, !!tl && !!rk && tl.of === rk.of && tl.got === rk.stars, JSON.stringify({ tally: tl, rk })); }
   return rk;
 };
 // why a callout did not show (P0-A item 4): the loud layer's own account of it (src/loud.ts `why`: still queued behind the stage, a
 // choice or another callout's rise; dropped for lack of a free place; its timer not yet due; never asked for) plus its drops and queue
 const loudWhy = tag => page.evaluate(t => ({ why: window.__vlLoud?.why?.(t) ?? 'this build has no __vlLoud.why', dropped: window.__vlLoud?.dropped ?? [], queue: window.__vlLoud?.queue ?? [] }), tag);
+// (task P1-V, review B 9: the check waits for the callout's fate, shown or dropped (P0-A's __vlLoud.fates), not a 14 s window:
+// a callout waits its turn under story speech and a lab cut-in, and one asked for before a flight plays at the landing; it is
+// dropped only after its data's wait (secs.wait); and it is never shown mid-flight)
 const rankCalled = async (stop, name, sim = true) => {
-  if (sim) await h.until(() => page.evaluate(s => !!window.__vlLoud?.calls.some(c => c.tag === 'rank:' + s), stop), 14);
+  const waitFor = (LOUD.data?.secs?.wait ?? 120) + 10;
+  if (sim) await h.until(() => page.evaluate(s => ['shown', 'dropped'].includes(window.__vlLoud?.fates?.['rank:' + s]?.state) || !!window.__vlLoud?.calls.some(c => c.tag === 'rank:' + s), stop), waitFor);
   const r = await page.evaluate(s => ({ call: window.__vlLoud.calls.find(c => c.tag === 'rank:' + s) ?? null, rank: window.__vlLoud.ranks[s] ?? null }), stop);
   if (!r.call) { const w = await loudWhy('rank:' + stop), rank = r.rank; for (const k of Object.keys(r)) delete r[k]; Object.assign(r, { call: null, ...w, rank }); }   // (the reason first: the detail is cut short)
-  check(`${name}: a rank shows with its last stars (C → SSS), with its word, clear of Zip and every prompt (task J2)`, !!r.call && !!r.rank && r.call.text === r.rank.rank && LOUD.data.ranks.some(x => x.id === r.call.text && x.word === r.call.sub) && r.call.clear, JSON.stringify(r));
+  check(`${name}: a rank shows with its last stars (C → SSS), with its word, clear of Zip and every prompt, never mid-flight (tasks J2, P1-V)`, !!r.call && !!r.rank && r.call.text === r.rank.rank && LOUD.data.ranks.some(x => x.id === r.call.text && x.word === r.call.sub) && r.call.clear && r.call.scene !== 'flight', JSON.stringify(r));
 };
 const rankShows = async (stop, name) => { await rankBanner(stop, name); await rankCalled(stop, name); };
 // which cards a page has hit so far (first or not), by id
@@ -313,12 +320,15 @@ await segment('sayings', async () => {
     const f = [p.at[0] + Math.sin(p.yaw) * Math.max(1, (p.w ?? 1.2) * .9), p.at[2] + Math.cos(p.yaw) * Math.max(1, (p.w ?? 1.2) * .9)];
     await pose(-2, 2.3, Math.PI);   // from the bell garden (where the spark is caught), on foot
     const lines = S.lines.filter(l => l.place === p.id).map(l => l.line);
-    const r = await h.walkTo(f, { near: .8, maxSecs: 60, until: () => page.evaluate(t => [...document.querySelectorAll('.world-label')].some(e => !e.hidden && e.textContent.includes(t)), lines[0]) });
-    check(`"${p.id}" can be walked to from the bell garden, and its lines read close up`, r.ok && await page.evaluate(t => [...document.querySelectorAll('.world-label')].some(e => !e.hidden && t.every(x => e.textContent.includes(x))), lines), JSON.stringify(r));
+    // (task P1-V, review B 4: a sign speaks once: Zip reading it lights its own gold edge; no box beside it repeats its words)
+    const lit = id => page.evaluate(id => { let on = false; window.__vlDebug.scene.getObjectByName('saying-' + id)?.traverse(o => { if (o.material?.opacity > .5 && o.material?.color?.getHexString() === 'ffd36b') on = true; }); return on; }, id);
+    const r = await h.walkTo(f, { near: .8, maxSecs: 60, until: () => page.evaluate(id => window.__vlGuide.reading?.place === id, p.id) });
+    const rd = await page.evaluate(() => window.__vlGuide.reading), echo = await page.evaluate(t => [...document.querySelectorAll('.world-label')].some(e => !e.hidden && e.textContent.includes(t)), lines[0]);
+    check(`"${p.id}" can be walked to from the bell garden, and read close up: the sign lights, its words in no second box`, r.ok && !!rd && lines.every(x => rd.text.includes(x)) && await lit(p.id) && !echo, JSON.stringify({ r, rd, echo }));
     await shot('saying-' + p.id);
-    // (task U, a blind critic: "the harbour log bubble stayed on screen for a dozen screens") read once, it goes, and
-    // stays gone while Zip stands there
-    if (p.id === 'harbour-log') { await page.evaluate(() => window.__arcade.simulate(9)); check('a sign\'s close-up copy goes once read, and stays gone while Zip stands there', !(await page.evaluate(t => [...document.querySelectorAll('.world-label')].some(e => !e.hidden && e.offsetParent !== null && e.textContent.includes(t)), lines[0]))); }
+    // (task U, a blind critic: "the harbour log bubble stayed on screen for a dozen screens") read once, its light goes,
+    // and stays gone while Zip stands there
+    if (p.id === 'harbour-log') { await page.evaluate(() => window.__arcade.simulate(9)); check('a sign\'s light goes once read, and stays gone while Zip stands there', !(await page.evaluate(() => window.__vlGuide.reading)) && !(await lit(p.id))); }
   }
   check('nothing to read while the engine or a card is open (the label is for walking)', await page.evaluate(() => !document.querySelector('.engine-mode')));
   await h.fresh('&title=0&beat=skiff'); await page.waitForTimeout(2000);   // the skiff segment starts fresh
@@ -355,9 +365,14 @@ await segment('skiff', async () => {
   await act('“Skiff”'); await sim(1.2);
   check('absorbed "Skiff"', (await carried()).includes('Skiff'), JSON.stringify(await carried()));
   check('goal: wake the skiff', /Wake the skiff/.test(await goal() ?? ''), await goal());
-  { await page.evaluate(() => window.__arcade.simulate(.3)); const lab = await page.evaluate(() => [...document.querySelectorAll('.world-label')].map(e => ({ text: e.textContent, shown: !e.hidden && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none' })).find(x => /Call its next word/.test(x.text)) ?? null);
-    check('the skiff\'s star goals are shown up front, over the pilot stone (task J2)', !!lab && /☆ Call its next word before it speaks/.test(lab.text) && /☆ Find 3 misfires at the outlook/.test(lab.text), JSON.stringify(lab));
-    await shot('goals-skiff'); }
+  // (task P1-V, review B 4: the goals no longer stand over the machine as a bubble; they are called out once as they first
+  // come into view, and kept in the pause menu's journal)
+  { await page.evaluate(() => window.__arcade.simulate(.3)); let shotTaken = false;
+    const fates = () => page.evaluate(() => [0, 1].map(i => window.__vlLoud?.fates?.['goals:wake-skiff:' + i]?.state));
+    await h.until(async () => { const f = await fates(); if (f[0] === 'shown' && !shotTaken) { shotTaken = true; await page.evaluate(() => window.__arcade.simulate(.6)); await shot('goals-skiff'); } return f.every(x => x === 'shown' || x === 'dropped'); }, 40);
+    const c = await page.evaluate(() => window.__vlLoud.calls.filter(x => x.tag.startsWith('goals:wake-skiff:'))), lab = await page.evaluate(() => [...document.querySelectorAll('.world-label')].some(e => /Call its next word/.test(e.textContent)));
+    check('the skiff\'s star goals are called out once as they come into view, one at a time, clear of Zip and every prompt, and stand over nothing (tasks J2, P1-V)', c.length === 2 && c.some(x => /Call its next word before it speaks/.test(x.sub)) && c.some(x => /Find 3 misfires at the outlook/.test(x.sub)) && c.every(x => x.clear && x.text === '☆') && !lab, JSON.stringify(c.length ? c : { call: null, ...await loudWhy('goals:wake-skiff:0') }));
+    if (!shotTaken) await shot('goals-skiff'); }
   // task U (run 47: "the 'Absorb sink' button sat there and the engine button didn't appear until it was absorbed"):
   // the engine never waits on an optional word. With the skiff's words in hand and "sink" still circling him at the
   // stone, the button is the engine's and "sink" wears its own "Tap" in the world; a tap on the word takes it
@@ -621,6 +636,8 @@ await segment('relay', async () => {
   await shot('relay-stars');
   await h.stars();
   await rankShows('blossom', 'Blossom Isle');
+  // (task P1-V: what follows a stop's last banner waits for its rank and Zip's line about it, at most secs.rankHold game s)
+  await h.until(async () => /Board the skiff to Loom Isle/.test(await goal() ?? ''), (LOUD.data?.secs?.rankHold ?? 12) + 2);
   check('Stop 2 begins: board the skiff to Loom Isle', /Board the skiff to Loom Isle/.test(await goal() ?? ''), await goal());
   const ev = (await learning()).filter(e => e.activity === 'relay-contact');
   check('relay choices logged with first-try flags', ev.length >= 2 && ev[0].first === true, JSON.stringify(ev.map(e => [e.decision, e.choice, e.first])));
@@ -771,8 +788,9 @@ await segment('chime', async () => {
     // (in play the banner stays some seconds and the rank comes with it; the test lets that much game time pass before it
     // taps the banner on, as the flight starts after it)
     for (let t2 = 0; t2 < 10 && await page.locator('.star-row').first().isVisible() && !(await page.evaluate(() => window.__vlLoud.calls.some(c => c.tag === 'rank:loom'))); t2 += .5) await ksim(.5);
-    await rankCalled('loom', 'Loom Isle', false);
     await shot('knot-stars'); await h.stars(); }
+  // (task P1-V: the flight waits for the stop's rank and Zip's line about it, at most secs.rankHold game s: stepped in game time)
+  for (let t2 = 0; t2 < 25 && !(await page.evaluate(() => !!window.__vlFlight?.active)); t2 += .25) await page.evaluate(() => window.__arcade.simulate(.25));
   await waitFor(() => page.evaluate(() => !!window.__vlFlight?.active), 15000, 100); await page.evaluate(() => window.__arcade.hold(true));   // (task B2: the first fork is ~3 s out)
   check('the hop to Chime Isle is flown', await page.evaluate(() => !!window.__vlFlight?.active), '');
   // (task B2) four gates a fork now; the dimmest at the first fork
@@ -785,6 +803,8 @@ await segment('chime', async () => {
   await page.waitForTimeout(1500);
   check('lands on Chime Isle', /Chime Isle/.test(await page.locator('#place').textContent()), await page.locator('#place').textContent());
   check('saved at checkpoint "chime"', (await save()) === 'chime', await save());
+  // (task P1-V) Loom Isle's rank, asked for as the hop began, plays at the landing if it had not shown before the flight
+  await rankCalled('loom', 'Loom Isle');
   const p = await zip(); check('stands on the raised island (ground lifted)', p[1] > 8.9 && p[1] < 9.5, p[1]);
   check('goal: find out why the bells are silent', /bells are silent/.test(await goal() ?? ''), await goal());
   await shot('chime-arrive');
