@@ -15,6 +15,14 @@
       "textures": 2,
       "bytes": 250000
     },
+    "props/kit/": {
+      "tris": 20000,
+      "draws": 64,
+      "materials": 12,
+      "textures": 4,
+      "bytes": 600000,
+      "_note": "the year-4000 kit (task P1-K): a library of pieces and their LOD1, drawn instanced; the world places a few"
+    },
     "kits/": {
       "tris": 200000,
       "draws": 160,

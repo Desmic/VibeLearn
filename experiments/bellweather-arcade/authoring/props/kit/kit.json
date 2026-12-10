@@ -1,0 +1,201 @@
+{
+ "lamp": {
+  "tris": 994,
+  "tris_lod1": 298,
+  "lod1_share": 0.3,
+  "size_m": [
+   0.807,
+   0.216,
+   3.199
+  ],
+  "materials": [
+   "kit_bellbrass",
+   "kit_lumen"
+  ],
+  "height": 3.201,
+  "flare": 1.7,
+  "flare_over": 0.384,
+  "shaft_width": 0.12
+ },
+ "bench": {
+  "tris": 632,
+  "tris_lod1": 216,
+  "lod1_share": 0.34,
+  "size_m": [
+   2.208,
+   0.726,
+   0.892
+  ],
+  "materials": [
+   "kit_alloy",
+   "kit_hardlight"
+  ],
+  "length": 2.0,
+  "seat_height": 0.44,
+  "leg_ribbon_ratio": 0.125,
+  "seat_ribbon": "1.92 m wide, 0.04 m thick"
+ },
+ "door": {
+  "tris": 664,
+  "tris_lod1": 264,
+  "lod1_share": 0.4,
+  "size_m": [
+   1.617,
+   0.14,
+   2.48
+  ],
+  "materials": [
+   "kit_bellbrass",
+   "kit_alloy",
+   "kit_hardlight"
+  ],
+  "opening": "1.437 x 2.3 m",
+  "oval_ratio": 1.6
+ },
+ "sign": {
+  "tris": 408,
+  "tris_lod1": 164,
+  "lod1_share": 0.4,
+  "size_m": [
+   1.519,
+   0.06,
+   0.734
+  ],
+  "materials": [
+   "kit_bellbrass",
+   "kit_hardlight",
+   "kit_signface"
+  ],
+  "pane": "1.2 x 0.5 m",
+  "bracket_ribbon_ratio": 0.125
+ },
+ "sign_post": {
+  "tris": 248,
+  "tris_lod1": 100,
+  "lod1_share": 0.4,
+  "size_m": [
+   0.141,
+   0.148,
+   2.25
+  ],
+  "materials": [
+   "kit_bellbrass"
+  ],
+  "height": 2.25,
+  "flare": 1.7
+ },
+ "rail": {
+  "tris": 408,
+  "tris_lod1": 136,
+  "lod1_share": 0.33,
+  "size_m": [
+   1.564,
+   0.134,
+   1.152
+  ],
+  "materials": [
+   "kit_bellbrass",
+   "kit_hardlight"
+  ],
+  "bay": 1.5,
+  "top_rail": 1.05,
+  "rail_ribbon_ratio": 0.125,
+  "post_flare": 1.7
+ },
+ "rail_end": {
+  "tris": 348,
+  "tris_lod1": 100,
+  "lod1_share": 0.29,
+  "size_m": [
+   0.162,
+   0.134,
+   1.152
+  ],
+  "materials": [
+   "kit_bellbrass"
+  ]
+ },
+ "bridge": {
+  "tris": 420,
+  "tris_lod1": 148,
+  "lod1_share": 0.35,
+  "size_m": [
+   2.4,
+   8.784,
+   1.135
+  ],
+  "materials": [
+   "kit_saidstone",
+   "kit_glyphline"
+  ],
+  "width": 2.4,
+  "thickness": 0.3,
+  "ratio": 0.125,
+  "length": 8.0
+ },
+ "beam": {
+  "tris": 292,
+  "tris_lod1": 116,
+  "lod1_share": 0.4,
+  "size_m": [
+   3.764,
+   0.16,
+   0.371
+  ],
+  "materials": [
+   "kit_bellbrass"
+  ],
+  "span": 3.6,
+  "ribbon_ratio": 0.125
+ },
+ "bell": {
+  "tris": 1152,
+  "tris_lod1": 356,
+  "lod1_share": 0.31,
+  "size_m": [
+   0.808,
+   0.808,
+   0.878
+  ],
+  "materials": [
+   "kit_bellbrass",
+   "kit_hardlight",
+   "kit_lumen"
+  ],
+  "height": 0.82,
+  "mouth_diameter": 0.8,
+  "lip_seam": 0.028000000000000004
+ },
+ "kite": {
+  "tris": 372,
+  "tris_lod1": 84,
+  "lod1_share": 0.23,
+  "size_m": [
+   0.72,
+   0.083,
+   2.005
+  ],
+  "materials": [
+   "kit_weft",
+   "kit_hardlight"
+  ],
+  "height": 1.1,
+  "width": 0.72
+ },
+ "window": {
+  "tris": 250,
+  "tris_lod1": 96,
+  "lod1_share": 0.38,
+  "size_m": [
+   1.06,
+   0.1,
+   1.6
+  ],
+  "materials": [
+   "kit_bellbrass",
+   "kit_glass"
+  ],
+  "opening": "0.9 x 1.440 m",
+  "oval_ratio": 1.6
+ }
+}

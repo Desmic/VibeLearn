@@ -10,7 +10,7 @@ import { holoClock } from './holo';
 // legible on a phone held sideways. Game-agnostic: nothing here knows which town or which lines.
 
 const INK = '#1d2f45', GOLD = '#d9a93a', WOOD = '#7a5a45', WOOD_DARK = '#5b4334';
-interface Look { paper: string; ink: string; rule: string; frame: string; font: string; title: string }
+export interface Look { paper: string; ink: string; rule: string; frame: string; font: string; title: string }
 const LOOKS: Record<Exclude<SayingPlace['kind'], 'voice'>, Look> = {
   board: { paper: '#f4ead2', ink: INK, rule: GOLD, frame: WOOD_DARK, font: '600 42px Trebuchet MS, DejaVu Sans, Arial, sans-serif', title: '700 46px Georgia, DejaVu Serif, serif' },
   plaque: { paper: '#3a2e22', ink: '#f1cf7a', rule: GOLD, frame: '#b8893a', font: '700 44px Georgia, DejaVu Serif, serif', title: '700 40px Georgia, DejaVu Serif, serif' },
@@ -26,8 +26,8 @@ let live: LiveSignLook | null = null;
 export const setLiveSigns = (l: LiveSignLook | null) => { live = l; };
 
 /** the writing of one place as a canvas: its title, a gold rule, its lines; returns the texture and its aspect (h / w) */
-function writing(p: SayingPlace, lines: string[], counts: (number | undefined)[] = []) {
-  const L = LOOKS[p.kind as keyof typeof LOOKS], W = 1024, pad = 46, lh = 58, th = p.title ? 66 : 0;
+function writing(p: SayingPlace, lines: string[], counts: (number | undefined)[] = [], look?: Look) {
+  const L = look ?? LOOKS[p.kind as keyof typeof LOOKS], W = 1024, pad = 46, lh = 58, th = p.title ? 66 : 0;
   const H = Math.ceil(pad * 2 + th + (p.title ? 18 : 0) + lines.length * lh);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
   g.fillStyle = L.paper; g.fillRect(0, 0, W, H);
@@ -77,6 +77,12 @@ function stand(kind: SayingPlace['kind'], w: number, y0: number) {
   return g;
 }
 
+/** how a world puts its written places up (task P1-K, the year-4000 kit): the writing's look (a pane of light: dark
+ *  field, light text) and what holds it, in place of the painted board, its roof and its posts. `frame(place, w, h)` returns
+ *  the holder in the place's own space (the writing's centre at (0, at[1], 0), facing +z); null keeps the old stand. */
+export interface SayingsDress { look?: Look; frame?: (p: SayingPlace, w: number, h: number) => T.Object3D | null }
+export type SayingsLook = Look;
+
 export interface BuiltSayings {
   group: T.Group;
   /** the written place nearest `p` that Zip could read from here (within its reading reach, in front of it), with
@@ -95,19 +101,23 @@ export const sayingsInWorld: { built: BuiltSayings | null; all: BuiltSayings[]; 
   near(p) { for (const b of sayingsInWorld.all) { const n = b.near(p); if (n) return n; } return null; },
 };
 
-export function buildSayings(parent: T.Object3D, spec: Sayings): BuiltSayings {
+export function buildSayings(parent: T.Object3D, spec: Sayings, dress?: SayingsDress): BuiltSayings {
   const group = new T.Group(); group.name = 'sayings'; parent.add(group);
   const written = spec.places.filter(p => p.kind !== 'voice');
   const lit = new Map<string, T.MeshBasicMaterial>(), fronts = new Map<string, T.Vector3>();
   for (const p of written) {
-    const mine = spec.lines.filter(l => l.place === p.id), lines = mine.map(l => l.times && !live ? `${l.line}  ×${l.times}` : l.line), w = p.w ?? 1.2, { tex, aspect } = writing(p, lines, live ? mine.map(l => l.times || undefined) : []), h = w * aspect;
+    const mine = spec.lines.filter(l => l.place === p.id), lines = mine.map(l => l.times && !live ? `${l.line}  ×${l.times}` : l.line), w = p.w ?? 1.2, { tex, aspect } = writing(p, lines, live ? mine.map(l => l.times || undefined) : [], dress?.look), h = w * aspect;
     const g = new T.Group(); g.name = 'saying-' + p.id; g.position.set(p.at[0], 0, p.at[2]); g.rotation.y = p.yaw; group.add(g);
     const y0 = p.at[1] - h / 2;
     // the writing itself takes no light from the sky's colour: it stays legible at dusk (a painted sign in its own light)
     const face = new T.Mesh(new T.PlaneGeometry(w, h), live ? liveFace(tex, live) : new T.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.y = p.at[1]; face.name = 'saying-face'; g.add(face);
-    const back = new T.Mesh(new T.BoxGeometry(w + .06, h + .06, .04), flat(LOOKS[p.kind as keyof typeof LOOKS].frame)); back.position.set(0, p.at[1], -.025); g.add(back);
-    if (p.kind === 'board') { const roof = new T.Mesh(new T.BoxGeometry(w + .2, .05, .2), flat(WOOD_DARK)); roof.position.set(0, p.at[1] + h / 2 + .07, 0); g.add(roof); }
-    if (p.kind !== 'plaque') g.add(stand(p.kind, w, y0));
+    const holder = dress?.frame?.(p, w, h) ?? null;
+    if (holder) g.add(holder);
+    else {
+      const back = new T.Mesh(new T.BoxGeometry(w + .06, h + .06, .04), flat(LOOKS[p.kind as keyof typeof LOOKS].frame)); back.position.set(0, p.at[1], -.025); g.add(back);
+      if (p.kind === 'board') { const roof = new T.Mesh(new T.BoxGeometry(w + .2, .05, .2), flat(WOOD_DARK)); roof.position.set(0, p.at[1] + h / 2 + .07, 0); g.add(roof); }
+      if (p.kind !== 'plaque') g.add(stand(p.kind, w, y0));
+    }
     // the gold edge that lights when a thread leads here
     const edge = new T.MeshBasicMaterial({ color: '#ffd36b', transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
     const rim = new T.Mesh(new T.PlaneGeometry(w + .16, h + .16), edge); rim.position.set(0, p.at[1], -.05); rim.renderOrder = 1; g.add(rim); lit.set(p.id, edge);

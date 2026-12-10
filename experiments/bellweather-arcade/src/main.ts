@@ -47,6 +47,7 @@ import { interiorWindows } from './kit/window-interior';
 import { buildBanners } from './kit/banners';
 import { buildSayings, sayingsInWorld, setLiveSigns } from './kit/sayings';
 import { ECHO_SAYINGS } from './worlds/first-words-echo';
+import { buildCourtKit, COURT_SIGNS } from './court-kit';
 import { warmUp } from './kit/warm';
 import { meshFirstHit } from './kit/tri-bvh';
 import { singlePassWhereSafe } from './kit/single-pass';
@@ -784,7 +785,9 @@ let trailT=-1;
 // cutscenes, cards, the engine view and flight; `thread=0` turns it off.
 const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(scene,{count:{low:8,medium:10,high:12}[gfx.tier],letters:DREAM_LETTERS}):null;
 // what the skiff's engine read, written on the town where Zip walks (task C, kit/sayings.ts); read close up as a label
-const sayings=storyOn&&facadeStudy&&paintedParams.get('sayings')!=='0'?buildSayings(scene,ECHO_SAYINGS):null;(window as any).__vlSayings=sayings;
+const courtKitOn=ERA_NEW&&facadeStudy&&paintedParams.get('kit')!=='0';   // (task P1-K: the court in the year-4000 kit; kit=0 or era=0: the old court)
+const sayings=storyOn&&facadeStudy&&paintedParams.get('sayings')!=='0'?buildSayings(scene,ECHO_SAYINGS,courtKitOn?COURT_SIGNS:undefined):null;(window as any).__vlSayings=sayings;
+if(courtKitOn)buildCourtKit(scene,{low:gfx.tier==='low',circle:facade.addSolidCircle});
 /* (task R: every isle's signs, sayingsInWorld.near) (task U; a blind critic, 29 Nov: "signs repeat their whole text as floating speech bubbles … the harbour log bubble stayed on screen for a dozen screens"): the close-up copy of a sign's writing shows only while the camera faces the sign, for a read's worth of time (about 200 words a minute, 2.5 s at least) once per visit; it comes back after Zip walks away and returns */
 let sayingVisit:{id:string,t0:number}|null=null;const sayV=new T.Vector3(),sayD=new T.Vector3();
 function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!townHidden&&!document.querySelector('.engine-mode,.puzzle-mode')?sayingsInWorld.near(zip.position):null;
