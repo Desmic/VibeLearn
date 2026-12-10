@@ -79,6 +79,8 @@ const markCheck = async (id, re, reply) => {
   const heard = await waitFor(async () => { await sim(.25); return re.test(await said()); }, 15000, 200);
   check(`reaching Mira's lantern on the ${id} isle plays her line from it`, heard && /mira/i.test(await said()), await said());
   await shot('mark-' + id);
+  // (reply null: Zip lets her line stand; his "Stolen voices… Now it's personal." was cut as filler, review D, 10 Dec)
+  if (!reply) { await sim(4); check(`…and Zip lets her line stand (no reply)`, !(await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => /personal/.test(x ?? '')), JSON.stringify(await page.evaluate(() => window.__vlGuide.thoughtState.shown.slice(-2)))); return; }
   const answered = await waitFor(async () => { await sim(.5); return (await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => reply.test(x ?? '')); }, 30000, 300);
   check(`…and Zip answers it in a thought`, answered, JSON.stringify(await page.evaluate(() => window.__vlGuide.thoughtState.shown.slice(-2))));
 };
@@ -201,7 +203,7 @@ await segment('meet', async () => {
   // runs 39-41: the button offered "Absorb “kite”" while the goal named "shield" (and run 39 "didn't really know what
   // counted"): while the goal names words, the one button names only those
   await page.evaluate(() => { const seen = window.__fcOffers = { asked: 0, other: [] }; window.__fcOfferT = setInterval(() => { const g = window.__vlGuide?.goalText ?? '';
-    if (!/Catch/.test(g)) return; const a = [...document.querySelectorAll('.context-act')].find(e => e.offsetParent && /Absorb/.test(e.textContent)); if (!a) return;
+    if (!/Catch/.test(g)) return; const a = [...document.querySelectorAll('.context-act')].find(e => e.offsetParent && /Catch/.test(e.textContent)); if (!a) return;
     const w = a.textContent.match(/“(.+?)”/)?.[1]; if (g.includes(`“${w}”`)) seen.asked++; else seen.other.push(`${w} (goal: ${g})`); }, 100); });
   const m = await h.catchMorning();
   { const d = await M(), first = d.made.find(x => x.by === 'zip');
@@ -276,7 +278,8 @@ await segment('idle', async () => {
   check('looking around for 100 s (no walking) draws no idle nag', !(await nagged()));
   // then no input at all: seconds since the last look (7.4 already)
   let at = null; for (let s = 7.4; s < 110 && at === null; s += 1) { await sim(1); if (await nagged()) at = +(s + 1).toFixed(1); }
-  check('standing still, the idle nag waits 90 s (and then comes)', at !== null && at >= 89, `${at} s (spot ${JSON.stringify(spot)})`);
+  // (10 Dec, review D quick win 2: the fourth-wall idle nag is cut; standing still draws nothing)
+  check('standing still for 110 s draws no idle nag (cut 10 Dec)', at === null, `${at} s (spot ${JSON.stringify(spot)})`);
 });
 
 await segment('spark', async () => {
@@ -332,7 +335,7 @@ await segment('skiff', async () => {
   // words on the wind: near the outlook they lift off their speakers and drift to Zip
   await sim(4.5);   // (one word lifts off every 1.1 s: the last lands ~3.5 s in)
   check('near the outlook the words lift off their speakers and come to Zip', await page.evaluate(() => window.__vlStory.debug.wordsAt?.every(w => w.landed) ?? false), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
-  check('the first word is on offer in the world: a "Tap" prompt on it, or the one-button action when it is at hand', await waitFor(async () => (await page.evaluate(() => !!document.querySelector('.tap-prompt') && window.__vlGuide.overlay.has('prompt-absorb'))) || await page.locator('.context-act', { hasText: 'Absorb' }).isVisible(), 15000, 300));
+  check('the first word is on offer in the world: a "Tap" prompt on it, or the one-button action when it is at hand', await waitFor(async () => (await page.evaluate(() => !!document.querySelector('.tap-prompt') && window.__vlGuide.overlay.has('prompt-absorb'))) || await page.locator('.context-act', { hasText: 'Catch' }).isVisible(), 15000, 300));
   await shot('tap-prompt');
   // the ladder: only the obvious try's words (and the decoy) are out; "toward" is not in reach before the first cast
   check('only "rise" and "sink" drift in at first (the fix is never in reach before the try)', await page.evaluate(() => { const w = window.__vlStory.debug.wordsAt.map(x => x.word).sort().join(','); return w === 'rise,sink'; }), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
@@ -397,7 +400,7 @@ await segment('skiff', async () => {
   check('calling the fizzle beat its favourite: "Wordquake!" (the Big Say)', await page.evaluate(() => (window.__vlBigSay?.log ?? []).some(b => b.id === 'wordquake' && b.sentence === 'Skiff rise')), JSON.stringify(await page.evaluate(() => window.__vlBigSay?.log)));
   check('the Peal rings up after the called cast (2 points: "Boop"), and writes no learning event', await waitFor(() => page.evaluate(() => window.__vlPeal?.points === 2 && window.__vlPeal.step === 1), 8000, 300) && !(await learning()).some(e => /peal/i.test(JSON.stringify(e))), JSON.stringify(await page.evaluate(() => window.__vlPeal && { p: window.__vlPeal.points, s: window.__vlPeal.step, log: window.__vlPeal.log })));
   check('"Skiff rise": nothing strong after "rise", so it says "um", and the skiff rises and hangs', JSON.stringify(await last()) === JSON.stringify({ ring: ['Skiff', 'rise'], said: 'um', outcome: 'rises-and-hangs' }), JSON.stringify(await last()));
-  check('Zip says what he saw, and that wrong is free, once', await waitFor(() => page.evaluate(() => [...document.querySelectorAll('.thought')].some(t => /going anywhere|Wrong is free/.test(t.textContent ?? ''))), 10000, 300));
+  check('Zip says what he saw, once', await waitFor(() => page.evaluate(() => [...document.querySelectorAll('.thought')].some(t => /going anywhere|Wrong is free/.test(t.textContent ?? ''))), 10000, 300));
   // only now does "toward" come, on the wind across the court, while the engine is open
   check('after the partial outcome, "toward" comes on the wind and is offered', await h.until(() => page.locator('.context-act', { hasText: 'toward' }).isVisible(), 12));
   await act('toward'); await sim(1.4); await settle();
@@ -761,7 +764,7 @@ await segment('chime', async () => {
   const p = await zip(); check('stands on the raised island (ground lifted)', p[1] > 8.9 && p[1] < 9.5, p[1]);
   check('goal: find out why the bells are silent', /bells are silent/.test(await goal() ?? ''), await goal());
   await shot('chime-arrive');
-  await markCheck('chime', /tower/, /personal/);
+  await markCheck('chime', /tower/, null);
   const tw = await page.evaluate(() => window.__vlGuide.beaconAt?.toArray());
   await pose(tw[0], tw[2] + 3.2);
   // (task U) Oriel's lines are said in passing, as Tavi's: no cards before the console
@@ -879,7 +882,7 @@ await segment('chime', async () => {
     if (/keep talking/i.test(await said())) seen.mira = true;
     if (e.turn > .99) seen.turned = true;
     if (e.title) seen.title = true;
-    if ((await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => /personality/.test(x ?? ''))) seen.zip = true;
+    if ((await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => /look in here/.test(x ?? ''))) seen.zip = true;
     if (shots.length && e.t >= shots[0][0]) { await shot(shots[0][1]); shots.shift(); }
     await sim(.25);
   }

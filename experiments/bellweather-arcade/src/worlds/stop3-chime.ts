@@ -316,11 +316,11 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     // (task U: boarding was a card with one button, "Onward"; now the skiff just goes, and Zip says where)
     hop3: { text: 'Mira\'s marks lead on. Toward bells that aren\'t ringing.' },
     'chime-next': { text: 'Bells, but no ringing. The Warden\'s been here.' },
-    'chime-arrive': { text: ['A whole isle of bells, and not one ringing.', 'Very ominous. Very festival.'] },
+    'chime-arrive': { text: 'A whole isle of bells, and not one ringing.' },
     'chime-twice': { text: ['Same words in, different word out?', 'It picks by brightness, not always the brightest.'] },
-    'chime-warden': { who: 'warden', text: 'Turn it up all the way, little courier. See what happens.' },
+    'chime-warden': { who: 'warden', text: 'Go on, turn it up. Surprise them. See how long you last.' },
     // (task R, rung 4) the great bell
-    'chime-last-word': { who: 'warden', text: 'One bell left, little courier. And my last word on it.' },
+    'chime-last-word': { who: 'warden', text: 'One bell left. I\'d let it stay quiet.' },
     'chime-done': { text: ['Cold to be sure. Warm to surprise.', 'Hot to embarrass yourself in public.'] },
   },
   toasts: { cast: 'Cast!', vault: 'The vault opens!', cheer: 'The crowd cheers!' },

@@ -65,7 +65,7 @@ export const FIRST_WORDS_PEAL: PealSpec = {
         ding: 'Ding! Somewhere a bell is keeping score. I didn\'t ask it to.',
         chime: 'Chime. Apparently I\'m predictable. Rude, but fair.',
         peal: 'Peal! The bells have formed an opinion about you. It\'s good.',
-        'full-peal': 'Full Peal. You know what I\'ll say before I do. Am I… a language model?',
+        'full-peal': 'Full Peal. You know what I\'ll say before I do. That\'s… a lot of trust.',
         bellweather: 'Every bell in the sky just agreed with you. Don\'t let it go to your head. It went to mine.',
       },
     },

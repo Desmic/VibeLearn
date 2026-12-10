@@ -85,7 +85,7 @@ export const NGRAM_LAB: NgramLabSpec = {
       // reading: what it learned
       read: 'Read it. My engine learned {pairs}.',
       favourite: 'Now “{word}” beats “{was}” after “{after}”.',
-      'goal-words': 'Absorb a word from a sign',
+      'goal-words': 'Catch a word from a sign',
       'first-pick': 'Now pick what comes next. Or let my engine finish. It has opinions.',
       'stars-note': 'Gold stars are done. Grey ones are still out there: play again to find them.',
       'play-again': 'Play again',

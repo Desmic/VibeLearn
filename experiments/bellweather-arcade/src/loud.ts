@@ -60,6 +60,15 @@ export function buildLoud(o: LoudHost) {
   // the middle of a landscape phone), it is taken away at once and waits; if something comes up over it while it shows,
   // it goes early. It waits at most `L.secs.wait`, then is dropped (logged), never forced on top.
   let waitT = 0, coverT = 0, retryT = 0, current: Call | null = null;
+  // A landscape phone has no free height for a big callout while a banner, the goal line and Zip share the middle (flow
+  // test at 844x390, 10 Dec: all three ranks and SIDE QUEST dropped). There the callout's place is reserved: the band
+  // over Zip, where the goal line, toasts and world labels step out of sight and Zip's thought waits while it plays
+  // (guide.makeRoom; the stars banner sits in the lower right there, style.css), or, when a card holds that band, the
+  // columns beside him (kit/peal-bells.ts `cols`). If it still finds no place within `roomFor` s, the room is given back
+  // for as long (what it hid shows again), then asked for again, until the callout shows or its wait runs out.
+  const landscape = () => innerWidth > innerHeight && innerHeight <= 500, roomFor = 4;
+  let roomT = 0, room = false;
+  const setRoom = (on: boolean) => { if (room !== on) { room = on; g.makeRoom(on); } };
   const tickCalls = (dt: number) => {
     if (showing > 0) {
       showing -= dt;
@@ -67,18 +76,22 @@ export function buildLoud(o: LoudHost) {
       return;
     }
     current = null; retryT -= dt;
-    if (!queue.length || retryT > 0 || o.stageBusy() || o.pealFx.rising > 0 || o.quiet?.()) return;
+    if (!queue.length || o.stageBusy() || o.pealFx.rising > 0 || o.quiet?.()) { setRoom(false); roomT = 0; return; }
+    if (landscape()) { roomT += dt; if (roomT % (2 * roomFor) < roomFor) { if (!room) { setRoom(true); retryT = 0; return; } } else setRoom(false); } else setRoom(false);   // (the room's own CSS shows a frame later)
+    if (retryT > 0) return;
     const c = queue[0];
-    o.pealFx.rise(c.text, 0, { secs: c.secs, avoid, style: { ...c.style, sub: c.sub }, scale: c.scale });
+    // (a landscape phone: beside Zip too, left or right, when the band over him is taken by a card)
+    const cols = landscape() ? [0, -.6, .6] : undefined;
+    o.pealFx.rise(c.text, 0, { secs: c.secs, avoid, cols, style: { ...c.style, sub: c.sub }, scale: c.scale });
     let box = o.pealFx.riseBox(), clear = !overlaps(box, avoid());
-    if (!clear && c.compact) { o.pealFx.endRise(); o.pealFx.rise(c.text, 0, { secs: c.secs, avoid, style: { ...c.style, sub: c.compact.sub }, scale: c.compact.scale }); box = o.pealFx.riseBox(); clear = !overlaps(box, avoid()); }
+    if (!clear && c.compact) { o.pealFx.endRise(); o.pealFx.rise(c.text, 0, { secs: c.secs, avoid, cols, style: { ...c.style, sub: c.compact.sub }, scale: c.compact.scale }); box = o.pealFx.riseBox(); clear = !overlaps(box, avoid()); }
     const zr = zipRect();
     if (!clear) {
       o.pealFx.endRise(); waitT += .25 - Math.min(0, retryT); retryT = .25;   // (tried four times a second)
-      if (waitT > L.secs.wait) { queue.shift(); waitT = 0; dropped.push({ t: +t.toFixed(2), tag: c.tag }); }
+      if (waitT > L.secs.wait) { queue.shift(); waitT = 0; roomT = 0; dropped.push({ t: +t.toFixed(2), tag: c.tag }); }
       return;
     }
-    queue.shift(); waitT = 0; coverT = 0; current = c;
+    queue.shift(); waitT = 0; coverT = 0; roomT = 0; current = c;
     showing = c.secs + .5; c.sound();
     log.push({ t: +t.toFixed(2), tag: c.tag, text: c.text, sub: c.sub, box, zip: zr, clear });
   };

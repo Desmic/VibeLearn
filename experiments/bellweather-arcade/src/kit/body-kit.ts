@@ -95,7 +95,8 @@ export function townsfolkLook(seed: number, kit?: BodyKit | null, generatedShare
   if (kit?.generated.length && r() < generatedShare) return { parts: [{ part: pick(kit.generated) }], height: .94 + r() * .1 };
   const skin = pick(SKIN), hair = pick(HAIR), top = pick(CLOTH), low = pick(CLOTH), trim = pick(CLOTH);
   const parts = face(skin, hair);
-  const hat = r(); const hatKind = hat < .55 ? 'cone' : hat < .7 ? 'beret' : hat < .8 ? 'wide' : 'none';
+  // (10 Dec, review A: the conical straw hat is out of the pool, the loudest wrong-era, borrowed-costume signal; the part stays)
+  const hat = r(); const hatKind: string = hat < .35 ? 'beret' : hat < .5 ? 'wide' : 'none';
   parts.push({ part: hatKind === 'none' ? pick(['hair.bun', 'hair.long', 'hair.short']) : pick(['hair.short', 'hair.bun', 'hair.bob']), main: hair });
   if (hatKind !== 'none') parts.push({ part: 'hat.' + hatKind, main: hatKind === 'cone' || hatKind === 'wide' ? pick(STRAW) : pick(CLOTH), accent: trim });
   const vest = r() < .4;

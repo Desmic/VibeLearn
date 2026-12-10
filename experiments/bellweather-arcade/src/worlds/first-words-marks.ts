@@ -17,8 +17,8 @@ export interface MiraMark {
   tilt: number;
   /** Mira's line, heard from it */
   line: string;
-  /** Zip's answer, a thought */
-  reply: string;
+  /** Zip's answer, a thought (none: he lets her line stand) */
+  reply?: string;
 }
 
 export const MIRA_MARKS = {
@@ -42,6 +42,6 @@ export const MIRA_MARKS = {
     // Chime Isle: on the slab path from the landing to the chime tower (where she is going); the ending starts here
     { id: 'chime', isle: 'chime-isle', at: [-1.0, 6.6], tilt: .16,
       line: 'Last hatch before the tower, Zip. It hums with stolen voices.',
-      reply: 'Stolen voices. Mine was one of them. Now it\'s personal.' },
+      /* (10 Dec, review D 3: Zip's "Stolen voices… Now it's personal." cut as filler) */ },
   ] as MiraMark[],
 };

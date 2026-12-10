@@ -51,7 +51,7 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
   // the step-up: a word and its bells locked to the screen (their own bells, so a world peal can ring at once)
   const riseMat = new T.MeshStandardMaterial({ color: '#ffc94a', emissive: new T.Color('#7a3c06'), emissiveIntensity: .55, metalness: .55, roughness: .32, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide });
   const riseBells = new T.InstancedMesh(bells.geometry, riseMat, MAX); riseBells.frustumCulled = false; riseBells.renderOrder = 60; riseBells.visible = false; scene.add(riseBells);
-  let rising: { m: T.Mesh; mat: T.MeshBasicMaterial; u: { reveal: { value: number }; glow: { value: number } }; born: number; secs: number; sy: number; to: number; d: number; bells: RiseBell[]; pick: (near: number) => number; check: number } | null = null;
+  let rising: { m: T.Mesh; mat: T.MeshBasicMaterial; u: { reveal: { value: number }; glow: { value: number } }; born: number; secs: number; sx: number; sy: number; to: number; d: number; bells: RiseBell[]; pick: (near: number) => number; check: number } | null = null;
   const sv = new T.Vector3(), zAxis = new T.Vector3(0, 0, 1);
   /** a point in front of the camera: x, y in screen units (-1..1), `d` metres out */
   const screenAt = (x: number, y: number, d: number, out = new T.Vector3()) => {
@@ -74,7 +74,7 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
     r.u.glow.value = a < .38 ? .4 * rv : .9 * Math.exp(-after * 2.4) * (.6 + .4 * Math.cos(after * 13));
     if (t > r.check) { r.check = t + .1; r.to = r.pick(r.to); }
     const was = r.sy; r.sy += (r.to - r.sy) * Math.min(1, dt * 12); for (const b of r.bells) b.sy += r.sy - was;
-    local(0, r.sy, r.d, r.m.position); r.m.quaternion.identity();
+    local(r.sx, r.sy, r.d, r.m.position); r.m.quaternion.identity();
     r.m.scale.setScalar(pulse * (1 - .25 * out)); r.m.updateMatrix(); r.mat.opacity = 1 - out;
     riseBells.count = r.bells.length;
     for (let i = 0; i < r.bells.length; i++) {
@@ -82,7 +82,7 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
       const swing = ba < 0 ? 0 : .62 * Math.exp(-ba * .8) * Math.sin(ba * 7.5 + b.phase);
       q.setFromAxisAngle(zAxis, swing);
       s.setScalar(Math.max(.0001, appear * (1 - out) * b.scale * (1 + .3 * Math.exp(-Math.max(0, ba) * 7))));
-      m4.compose(local(b.sx, b.sy, r.d, sv), q, s); riseBells.setMatrixAt(i, m4);
+      m4.compose(local(r.sx + b.sx, b.sy, r.d, sv), q, s); riseBells.setMatrixAt(i, m4);
     }
     riseBells.instanceMatrix.needsUpdate = true; riseMat.opacity = .95 * (1 - out);
   };
@@ -110,8 +110,9 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
     /** a step up (task H0, run 39: the rise must be an event nobody can miss, without a panel): the rank's word
      *  big in the middle of the view, written in with a bright pen and pulsing, with the step's bells swinging over
      *  it; locked to the screen (the camera may turn). `avoid`: screen rects (CSS px) of prompts and bubbles it must
-     *  keep clear of; it takes the first free height of `bands` (-1..1, bottom to top). */
-    rise(text: string, n: number, opt: { secs?: number; avoid?: () => Rect[]; bands?: number[]; onRing?: (i: number) => void; style?: WordStyle; scale?: number } = {}) {
+     *  keep clear of; it takes the first free height of `bands` (-1..1, bottom to top), in the first of `cols` (-1..1, left
+     *  to right; default the middle) that has one: a short landscape screen may have room only beside its hero. */
+    rise(text: string, n: number, opt: { secs?: number; avoid?: () => Rect[]; bands?: number[]; cols?: number[]; onRing?: (i: number) => void; style?: WordStyle; scale?: number } = {}) {
       endRise(); const cam = o.camera as T.PerspectiveCamera, secs = opt.secs ?? 1.4, d = 6;
       const H = Math.tan(cam.fov * Math.PI / 360) * d, W = H * cam.aspect;
       const { tex, aspect } = goldWordTexture(text, opt.style);
@@ -120,12 +121,13 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
       const tall = opt.style?.sub ? 236 / 160 : 1, h = Math.min(.34 * 2 * H * tall, .66 * 2 * W / aspect) * (opt.scale ?? 1);
       const vw = innerWidth, vh = innerHeight;
       const wpx = h * aspect / (2 * W) * vw * 1.12, hpx = h / (2 * H) * vh * 1.12, bellPx = hpx * .5;   // (room for the pulse)
-      const free = (y: number, rects: Rect[]) => { const cy = (1 - y) / 2 * vh, top = cy - hpx / 2 - bellPx - 6, bot = cy + hpx / 2 + 6, l = vw / 2 - wpx / 2 - 6, r = vw / 2 + wpx / 2 + 6;
-        return top > 0 && bot < vh && !rects.some(q => q.right > l && q.left < r && q.bottom > top && q.top < bot); };
+      const free = (y: number, rects: Rect[], x = 0) => { const cy = (1 - y) / 2 * vh, cx = (1 + x) / 2 * vw, top = cy - hpx / 2 - bellPx - 6, bot = cy + hpx / 2 + 6, l = cx - wpx / 2 - 6, r = cx + wpx / 2 + 6;
+        return top > 0 && bot < vh && l > 0 && r < vw && !rects.some(q => q.right > l && q.left < r && q.bottom > top && q.top < bot); };
       const bands = opt.bands ?? [.18, .34, 0, .5, -.18, -.36];
       // a prompt or a bubble can appear while it shows: then it moves to the nearest free height
-      const pick = (near: number) => { const rects = opt.avoid?.() ?? []; return [...bands].sort((a, b) => Math.abs(a - near) - Math.abs(b - near)).find(y => free(y, rects)) ?? near; };
-      const sy = [bands[0]].concat(bands).find(y => free(y, opt.avoid?.() ?? [])) ?? bands[0];
+      const cols = opt.cols ?? [0], first = opt.avoid?.() ?? [], sx = cols.find(x => bands.some(y => free(y, first, x))) ?? cols[0];
+      const pick = (near: number) => { const rects = opt.avoid?.() ?? []; return [...bands].sort((a, b) => Math.abs(a - near) - Math.abs(b - near)).find(y => free(y, rects, sx)) ?? near; };
+      const sy = [bands[0]].concat(bands).find(y => free(y, first, sx)) ?? bands[0];
       const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
       const u = { reveal: { value: 0 }, glow: { value: 0 } };
       mat.onBeforeCompile = sh => {
@@ -141,9 +143,9 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
       const m = new T.Mesh(new T.PlaneGeometry(h * aspect, h), mat); m.renderOrder = 60; m.frustumCulled = false; m.matrixAutoUpdate = false; m.onBeforeRender = (_r, _s, cam) => { m.matrixWorld.multiplyMatrices(cam.matrixWorld, m.matrix); }; scene.add(m);
       const k = Math.min(MAX, n), bs: RiseBell[] = [];
       for (let i = 0; i < k; i++) { const uu = k === 1 ? 0 : i / (k - 1) - .5; bs.push({ sx: (i - (k - 1) / 2) * .4 * h / W, sy: sy + (h / H) * (.62 + .12 * (1 - 4 * uu * uu)), born: t + .1 + i * .12, phase: i * 1.1, scale: h * (.6 + .18 * (i / Math.max(1, k - 1))) }); }
-      rising = { m, mat, u, born: t, secs, sy, to: sy, d, bells: bs, pick, check: 0 };
-      for (let i = 0; i < k; i++) setTimeoutT(.1 + i * .12, () => { opt.onRing?.(i); fx.burst(screenAt(bs[i].sx, bs[i].sy, d), 5, .9); });
-      setTimeoutT(.34, () => fx.burst(screenAt(0, sy, d), 18, 1.6));
+      rising = { m, mat, u, born: t, secs, sx, sy, to: sy, d, bells: bs, pick, check: 0 };
+      for (let i = 0; i < k; i++) setTimeoutT(.1 + i * .12, () => { opt.onRing?.(i); fx.burst(screenAt(sx + bs[i].sx, bs[i].sy, d), 5, .9); });
+      setTimeoutT(.34, () => fx.burst(screenAt(sx, sy, d), 18, 1.6));
       riseBells.visible = true; tickRise(0);
       return sy;
     },

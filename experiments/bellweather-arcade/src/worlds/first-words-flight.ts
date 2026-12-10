@@ -73,8 +73,8 @@ export const LOOM_FAN: FanFlightSpec = {
   detours: {
     wobbles: { isle: 'Wobble Rock', quip: 'Wobbling is still flying. Technically.' },
     sings: { isle: 'Echo Rock', quip: 'It sings! Badly. But it sings!' },
-    round: { isle: 'Roundabout', quip: 'Round and round. Very scenic.' },
-    through: { isle: 'Keyhole Rock', quip: 'Through? Through what? Oh. Through THAT.' },
+    round: { isle: 'Roundabout', quip: '' },   // (quip '': none; review D 3 cut it as filler)
+    through: { isle: 'Keyhole Rock', quip: '' },
     sheep: { isle: 'Sheep Rock', quip: 'Sheep. On a rock. In the sky. Sure.' },
     moon: { isle: 'Moon Rock', quip: 'Not the moon again!' },
     '.': { isle: 'Full Stop', quip: 'Stopped mid-trip. And off it goes again.' },
@@ -106,7 +106,7 @@ export const CHIME_FAN: FanFlightSpec = {
     gulls: { isle: 'Gull Rock', quip: 'The gulls are judging us.' },
     moon: { isle: 'Moon Rock', quip: 'The moon. Of course it\'s the moon.' },
     crowd: { isle: 'Crowd Rock', quip: 'A crowd? Up here? Hello, crowd!' },
-    wind: { isle: 'Windy Rock', quip: 'With the wind. Well, obviously.' },
+    wind: { isle: 'Windy Rock', quip: '' },
     '.': { isle: 'Full Stop', quip: 'Done talking? Oh. Not done.' },
     bay: { isle: 'Chime Bay', quip: 'A bay! Lovely. Wrong, but lovely.' },
   },

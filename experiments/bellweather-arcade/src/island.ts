@@ -15,6 +15,7 @@ import { loadKit, loadProp } from './kit/kit';
 import { dressIsland, entityAt } from './kit/dress';
 import { budget } from './kit/budget';
 import { BLOSSOM_ISLE } from './worlds/blossom-isle';
+import { FIRST_WORDS_L1 } from './worlds/first-words-story';
 import { mergeStatic } from './kit/merge';
 import { gateView } from './gate-view';
 import { buildPetalTrail } from './kit/petal-trail';
@@ -278,13 +279,13 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       } else if (o === 'stale') {
         // the Gate opens where the poster says: onto the sky where the bridge was
         gateSays('Old Bridge, coming right up!', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('bridge'); markGuess(); }, 700);
-        setTimeout(() => { sfx.boing(); gateSays('Huh. There\'s… no bridge. That poster is old news! Nobody tells me anything.', swap(() => g.thinkOnce('old-news', 'Old news is bad news. Write that down.')), 'oops'); }, 3400);
+        setTimeout(() => { sfx.boing(); gateSays('Huh. There\'s… no bridge. That poster is old news! Nobody tells me anything.', swap(), 'oops'); }, 3400);
       } else if (o === 'partial') {
         gateSays('Up the stairs to the bell gardens! Which stairs, though…', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('fog'); markGuess(); }, 700);
         setTimeout(() => { sfx.boing(); gateSays('Stairs from where? Half a page, half a route, pal.', swap(() => g.thinkOnce('torn-page', 'The page says where she went. Not how.')), 'oops'); }, 3200);
       } else if (o === 'aimless') {
         gateSays('The Lotus Terraces stairs! Up we go, to…', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('nowhere'); markGuess(); }, 700);
-        setTimeout(() => { sfx.boing(); gateSays('…to where, exactly? A way is lovely. A place would be nicer.', swap(() => g.thinkOnce('no-where', 'Directions to nowhere. Very scenic.')), 'oops'); }, 3200);
+        setTimeout(() => { sfx.boing(); gateSays('…to where, exactly? A way is lovely. A place would be nicer.', swap(), 'oops'); }, 3200);
       } else if (o === 'blend') {
         markGuess(); flicker = 2; sfx.boing(); gateSays('Bell gardens? East Falls? Two notes that disagree! My hinges hurt.', [{ label: 'Swap my notes', kind: 'primary', act: () => { retry(); g.thinkOnce('dizzy-door', 'I made a door dizzy. New personal best.'); } }], 'dizzy');
       } else if (o === 'clash') {
@@ -328,7 +329,6 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       if (newOrders.t < 1.6) ordDrone.position.lerpVectors(newOrders.from, tmpV.copy(newOrders.board).setY(newOrders.board.y + .55), k(0, 1.6));
       else if (newOrders.t < 3.2) ordDrone.position.lerpVectors(tmpV.copy(newOrders.board).setY(newOrders.board.y + .55), newOrders.arch, k(1.6, 3.2));
       // once it's in the shot, by the board (run 29: said while it was still out of frame, "no drone on screen")
-      if (t0 < 1.1 && newOrders.t >= 1.1) g.thinkOnce('orders-drone', 'Uh oh. That drone has a very "Warden" look about it.');
       if (t0 < 1.6 && newOrders.t >= 1.6) {   // it plucks the sign off the board
         const w = boards.find(b => b.n.id === 'warden')!; w.board.visible = false;
         const c = w.board.clone(); c.position.set(0, -.7, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(1.1); ordDrone.add(c); newOrders.carried = c; sfx.catch();
@@ -349,7 +349,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     predict(c: string) {
       if (!gateSt.act('orders.' + c).ok) return;
       g.close(); view.show('falls'); sfx.whoosh(); gateSays('East Falls! Orders are orders.', [], 'smug');
-      setTimeout(() => g.thinkOnce('orders-warden', 'See, little courier? It goes where it\'s told. Not where she is.', 'warden'), 1800);
+      setTimeout(() => g.thinkOnce('orders-warden', FIRST_WORDS_L1.thoughts['orders-warden'].text, 'warden'), 1800);
       // (each line written out in full, so tools/voice-lines.mjs finds it to voice)
       const pull = [{ label: 'Pull the Warden\'s sign out', kind: 'primary' as const, action: 'orders.pull', act: () => newOrders.pull() }];
       setTimeout(() => {
@@ -391,7 +391,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
 
   // relay: new purpose (reach Mira), new cards, less help (see relay.ts)
   const relay = buildRelay({ guide: g, host: opts.host, station: relaySt, ping: () => { ping = 3; }, onDone: () => {
-    phase = 'done'; renderBag(); goalNow(); g.thinkOnce('loom', 'Plot twist: there\'s a Loom Isle. Of course there is.'); g.thinkOnce('warden-loom', 'Loom Isle, then. Come find me, awake one.', 'warden'); opts.onDone?.();
+    phase = 'done'; renderBag(); goalNow(); g.thinkOnce('warden-loom', FIRST_WORDS_L1.thoughts['warden-loom'].text, 'warden'); opts.onDone?.();
   } });
 
   const things = [

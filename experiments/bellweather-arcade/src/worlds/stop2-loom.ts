@@ -227,7 +227,8 @@ export const LOOM_RING_STATION: StationSpec & { content: EchoContent } = {
       done: '<b>Listen…</b>', launch: '<b>“{sentence}.”</b>',
       full: 'No room left. Tap a word on the ring to take it off.',
     },
-    realEngines: 'A real engine\'s window is counted in pieces too, and everything it writes goes into the same window. When it is full, the oldest pieces drop out: what was said first is forgotten first. That is why long chats lose their beginning.',
+    // (10 Dec, review C 4: the loom drops its oldest piece; a real app cuts, compacts or refuses instead)
+    realEngines: 'A real engine\'s window is counted in pieces too, and everything it writes goes into the same window. Apps cut, compact or refuse a chat that outgrows the window; inside it, models can still lose track of the middle.',
   },
 };
 // ── Rung 4 at Stop 2: the Warden's knot (task R: a remix that needs every power so far) ──
@@ -275,7 +276,7 @@ export const KNOT_STATION: StationSpec & { content: EchoContent } = {
     lines: { open: 'His word is pinned on your ring. Load, then <b>Cast</b>.', empty: 'The ring is empty. Tap a word to load it.', reading: 'Reading the ring…',
       heard: 'The skiff heard <b>“{heard}”</b>', partial: 'The skiff heard <b>“{heard}”</b>', predict: '', predicted: '', loopBroken: '', again: '', newest: '', repaired: '', selfRun: '',
       done: '<b>Listen…</b>', launch: '<b>“{sentence}.”</b>', full: 'No room left. Tap a word on the ring to take it off.' },
-    realEngines: 'Text an engine did not write can sit in its window too, and steer it. Push enough new words in and the oldest drop out; real systems also keep their own instructions where they can\'t be pushed out.' },
+    realEngines: 'Text an engine did not write can sit in its window too, and steer it. System prompts sit first, but text in the window can still steer a model: being first is not being trusted.' },   // (10 Dec, review C 4)
 };
 export const STOP2_STATIONS: StationSpec[] = [LOOM_STATION, LOOM_RING_STATION, KNOT_STATION];
 
@@ -364,13 +365,13 @@ export const STOP2_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     // (task U: boarding was a card with one button, "Onward"; now the skiff just goes, and Zip says where)
     hop: { text: 'Mira\'s marks lead across the sky lanes. Onward!' },
     'loom-arrive': { text: ['A loom that counts pieces. Like me, but with more thread.', 'Hm. Somebody\'s humming inside it. Only one way to find out.'] },
-    'loom-warden': { who: 'warden', text: 'Six slots, little courier. Spend them wisely.' },
+    'loom-warden': { who: 'warden', text: 'Fewer words. Fewer mistakes. You\'ll thank me.' },
     'loom-pieces': { text: 'Pieces, not letters. Short isn\'t the same as small.' },
     // (task R) what Zip notices when the loom does each thing on his ring; never the fix
     'loom-forgot': { text: ['It heard the end of my line, and none of the start.', 'Rude. I said its name first.'] },
     'loom-nothing': { text: 'The loom didn\'t hear its name. Looms are like that.' },
     // (task R, rung 4) the Warden's knot at the mooring
-    'knot-warden': { who: 'warden', text: 'Leaving, little courier? Take one of my words with you.' },
+    'knot-warden': { who: 'warden', text: 'Leaving? Take one of my words. It\'s a safe one.' },
     'knot-sink': { text: ['His word went first, and the skiff heard it.', 'Sinking: still not a direction.'] },
     'knot-free': { text: 'Bye, Warden word. Mind the gap.' },
   },

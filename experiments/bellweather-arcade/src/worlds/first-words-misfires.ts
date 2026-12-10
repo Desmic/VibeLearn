@@ -55,11 +55,13 @@ const ALL_MISFIRES: MisfireSpec = {
     { id: 'forgot', stop: 'loom', title: 'Forgot its own name', delay: 2.4,
       when: [{ station: 'loom-ring', event: 'outcome:forgot' }, { station: 'chime-lock', event: 'outcome:forgot' }],
       front: 'The engine\'s own words filled the ring and pushed the oldest out. The name went first, and the command meant nothing.',
-      back: 'A model\'s window holds a fixed number of tokens. When it fills, the oldest drop out first, which is why a long chat can forget how it began.' },
+      // (10 Dec, review C 4: dropping the oldest is an app's policy, not the model's)
+      back: 'A model\'s window holds a fixed number of tokens. Apps cut, compact or refuse a chat that outgrows the window; inside it, models can still lose track of the middle.' },
     { id: 'pinned', stop: 'loom', title: 'His word, still pinned', delay: 2.4,
       when: [{ station: 'skiff-knot', event: 'outcome:sinks' }],
       front: 'The Warden pinned “Sink” to the front of the ring. Whatever Zip said after it, the skiff heard “Sink” first.',
-      back: 'Text placed at the start of a model\'s window keeps steering everything after it. Real systems use this on purpose: their own instructions, the system prompt, sit at the front where a user\'s words can\'t push them out.' },
+      // (10 Dec, review C 4: never imply a system prompt is safe)
+      back: 'Text placed at the start of a model\'s window keeps steering everything after it. System prompts sit first, but text in the window can still steer a model: being first is not being trusted.' },
     // ── Blossom Isle: the Gate ──
     { id: 'east-falls', stop: 'blossom', title: 'The East Falls cage', delay: 1.6,
       when: [{ station: 'blossom-gate', event: 'gate-decoy|gate-east' }],

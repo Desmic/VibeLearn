@@ -22,7 +22,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     { id: 'spark', goal: { text: 'Get your voice back', at: 'spark' }, checkpoint: 'spark' },
     { id: 'skiff', goal: { text: 'Wake the skiff at the outlook', at: 'pilotStone' }, checkpoint: 'skiff' },
     { id: 'puzzle', goal: null },
-    { id: 'fly', goal: null, place: 'Sky lanes', thoughts: [{ id: 'seatbelt', delay: 0 }] },
+    { id: 'fly', goal: null, place: 'Sky lanes' },
     { id: 'isle', goal: null, place: 'Blossom Isle', checkpoint: 'land' },
   ],
   // 3 Oct rewrite (F15 play-test): show, don't tell; the player is smart. Speakers talk in
@@ -62,7 +62,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     warden: {
       start: { speaker: 'Warden', text: 'Bellweather\'s courier. You beep. You blink. You think.' },
       take: { speaker: 'Warden', text: 'Thinking, I allow. Talking, I don\'t.' },
-      leave: { speaker: 'Warden', text: 'Want her back? Come and get her, thinker.' },
+      // (10 Dec, review D 2: his lines are tired, polite, almost kind; no gloat, no "little courier")
+      leave: { speaker: 'Warden', text: 'Hush.' },
     },
     mira_cry: { start: { speaker: 'Mira', text: 'Zip!' }, shield: { speaker: 'Mira', text: 'Zip! Shield!' } },
     // the town, as the ship comes down
@@ -80,19 +81,18 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
   // Zip's inner voice (and the Warden's, through the Stream). Each plays once.
   thoughts: {
     // the first coil lights as the lantern hangs; the lab answers on the toast (the errand was the tutorial)
-    tutorial: { text: 'Is this… a tutorial?' },   // one line: "One coil lit…" is the engine's own thought later (run 33 saw both)
-    // his reaction to the first thing he makes (R-story D: the one sim joke of the first minute)
-    sim: { text: ['I said “bloom”. It bloomed.', 'Definitely a simulation. Very high budget, though.'] },
-    mario: { text: ['What? Is this Mario?', 'Guess I\'ll have to save her now.'] },
-    'stream-warden': { who: 'warden', text: '…Still thinking in there, little courier? Good.' },
+    // his reaction to the first thing he makes: a real question, at once (review D, 10 Dec: Desmic's beat, this run is smart)
+    sim: { text: ['I said “bloom”. It bloomed.', '…Is this a simulation?'] },
+    // after the engine's first "moon" (opening MIRA_ZIP_REACT): the self-question, moved here from the Full Peal (review D 5)
+    'moon-self': { text: ['I didn\'t choose “moon”. It just… came next.', 'Am I… a language model?'] },
+    mario: { text: 'What? Is this Mario?' },   // (10 Dec, review D: "Guess I'll have to save her now." cut for good)
+    'stream-warden': { who: 'warden', text: 'Still thinking? Good. Keep it in there.' },
     'stream-zip': { text: 'Wait. I can hear him… in my head?' },
     'voice-gone': { text: 'My voice. It landed in the bell garden.' },
-    chase: { text: 'Chasing my own voice through a flower bed. Normal day.' },
     beep: { text: ['Beep boop! …I mean, hello!', 'Words out loud again.'] },   // ?mech=classic
     'coil-new': { text: ['Not my whole voice. Just one coil of it.', 'And it\'s… hungry? For words?'] },
     // run 14 walked up to every word (28 steps): say that a word can be tapped from where you stand
     'words-seen': { text: ['Words. Hanging in the air. That\'s new.', 'Could I just… tap one and pull it in?'] },
-    seatbelt: { text: 'No seatbelts. Classic tutorial vehicle.' },
     'morning-first': { text: 'Ooh. Words have a taste. That one\'s crunchy.' },
     // run 39: "it still says 2 of 3" after kite and bell: say at once that an extra word is his to keep, not one that counts
     'morning-extra': { text: 'Pretty word. Not one of the three, though. I\'m keeping it anyway.', react: true },
@@ -101,14 +101,14 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'echo-decoy': { text: '“Sink.” Probably not one for the skiff. Probably.', react: true },
     'echo-ready': { text: 'Two words. Time to talk to a boat.' },
     // the ladder (13 Nov): Zip says what he saw, never the fix. "Wrong is free here" once, at the first partial outcome
-    'skiff-hangs': { text: ['It\'s up. It isn\'t going anywhere.', 'Wrong is free here. The skiff doesn\'t even charge for hovering.'], react: true },
+    'skiff-hangs': { text: 'It\'s up. It isn\'t going anywhere.', react: true },
     'skiff-home': { text: ['“Bellweather.” We are in Bellweather.', 'Very loyal engine. Terrible navigator.'], react: true },
     // predict, then cast: his reaction to the call the player made
     'predict-right': { text: 'Called it. I know my own engine.', react: true },
     'predict-wrong': { text: 'Huh. My engine and I disagree.', react: true },
     // the net (25 Oct): the voice "coil by coil" went unseen in five runs; now the dark web shows it
     // run 27 took the engine and his voice for "two related things, not the same thing": say it's his voice
-    'engine-open': { text: ['My voice… from the inside? I\'m basically a sci-fi movie.', 'One coil lit. The rest of me is still dark.'] },
+    'engine-open': { text: ['My voice… from the inside?', 'One coil lit. The rest of me is still dark.'] },
     // the short "why", after the solve and never before (research 13 Nov: attempt first, then why it fell short)
     'engine-why': { text: ['“Bellweather” was its favourite. It had read it most.', 'One word of mine changed its mind.'] },
     'engine-wake': { text: 'More of me just lit up. I felt that.' },
@@ -121,26 +121,25 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'voice-is-engine': { text: ['My first words out loud since the attack.', 'That net was my voice. Every light in it is a bit more of me.'] },
     'stray-all': { text: ['That\'s every stray spark.', 'Hear that, Warden? I\'m louder now.'] },
     'voice-back': { text: ['My voice… it\'s clearer.', 'Another coil lit. Mira, I\'m coming.'] },
-    'loop-broken': { who: 'warden', text: 'Your loop is cracked, little courier. Think around it.' },
+    'loop-broken': { who: 'warden', text: 'I cracked your loop. You\'ll say less. You\'ll last longer.' },
     'engine-sink': { text: 'In my defense, it did say “sink”.' },
-    // the wind rings: Zip has played a certain old superhero game, and so has the Warden
+    // the wind rings: the Warden has flown them before (a clue: he did Zip's tutorial; review D quick win 8)
     'ring-1': { text: 'Wait. I\'m flying through my own sentence.' },   // the rings carry his words now (docs/WORD-ROAD-DESIGN-20261110.md)
-    'ring-veteran': { who: 'warden', text: 'I played that one too. Nobody finishes the rings.' },
-    'ring-miss': { text: 'Missed one. Very authentic Sups experience.' },
-    'ring-all': { text: 'Every ring! Take that, Sups.' },
+    'ring-veteran': { who: 'warden', text: 'I flew these rings once. Nobody finishes them.' },
     // caught in a drone's light on the flight
     'rude': { text: 'Rude.' },
-    'warden-flight': { who: 'warden', text: 'I can hear you thinking up there, courier.' },
-    'ring-reply': { text: 'Did the villain just bond with me over a bad game?' },
+    'warden-flight': { who: 'warden', text: 'You\'re loud up there. They can hear you too.' },
+    'ring-reply': { text: '…Did the villain just remember my tutorial?' },
     // run 14: "Just rules. That's what I'd be, without it" made the Gate the dumb one and the engine the clever
     // one, the opposite of the lesson (both only know what they're handed)
+    // the Warden's whispers on Blossom Isle and over the relay (were written in code, so never listed for voicing)
+    'orders-warden': { who: 'warden', text: 'See? It goes where it\'s told. You will too.' },
+    'warden-loom': { who: 'warden', text: 'Loom Isle, then. Come find me, awake one.' },
+    'relay-warden': { who: 'warden', text: 'Found you. Thanks for calling.' },
     gate: { text: 'A talking gate. It only knows what you hand it.' },
     // run 19: on arrival this landed on top of the Warden's sign and was missed; it means most after a miss
     'gate-engine': { text: 'Same as my engine, really. Better notes, better answers.' },
-    idle1: { text: 'Hello? Player? The goal\'s right up there.' },
-    idle2: { text: 'I\'ll just stand here, then. Like a good NPC.' },
     npc: { text: 'Are those… NPCs?' },
-    npc2: { text: 'Same walk, same line, all day. Definitely NPCs.' },
   },
   toasts: {
     sparkFlees: 'Hey! Come back!', sparkTiring: 'It\'s getting tired…', sparkCornered: 'Cornered it!', sparkCaught: 'Got it!',

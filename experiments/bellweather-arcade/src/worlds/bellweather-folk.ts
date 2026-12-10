@@ -12,8 +12,10 @@ export const TOWN_FOLK: { stand: FolkSpot[]; stroll: FolkStroll[] } = {
     // west rail until 11 Oct, turning it into a dead end: run 19 got out only with "Return to arrival". Now on the open
     // terrace; reachprobe checks townsfolk never close a way.) (close together: 1.1 m apart left a V between them that
     // Zip walked into and the camera squeezed over his head, looking straight down: run 22, step 13)
-    { key: 'chatA', seed: 3, at: [-1.55, -10.9], face: -Math.PI / 2 + .3, base: 'Talk' },
-    { key: 'chatB', seed: 8, at: [-0.8, -10.85], face: Math.PI / 2 - .2, base: 'Talk' },
+    // (10 Dec, review A quick win 2: at 0.75 m their hands passed through each other; 1.02 m apart now (the east one where it
+    // was; a test spot east of them stays walkable). The gap between them, 0.3 m, is narrower than Zip, so facade.ts sealPockets fills it as one solid.)
+    { key: 'chatA', seed: 3, at: [-1.8, -10.9], face: -Math.PI / 2 + .3, base: 'Talk' },
+    { key: 'chatB', seed: 8, at: [-0.78, -10.85], face: Math.PI / 2 - .2, base: 'Talk' },
     // taking in the view from the alcove by the east wall, out of every way through (until run 26 in the nook between
     // Mira, the big tree and the wall: sealed as one when the town's pockets were, her word could only be heard from 2.3 m)
     { key: 'view', seed: 14, at: [7.3, -7.0], face: 0, base: 'Idle' },

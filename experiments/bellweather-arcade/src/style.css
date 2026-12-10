@@ -542,3 +542,9 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .holo-notch.cold { border-color: #8fd3ff } .holo-notch.warm { border-color: #ffd36b } .holo-notch.hot { border-color: #ff7a6b }
 .holo-notch.on { opacity: 1; box-shadow: 0 0 14px currentColor; } .holo-notch.cold.on { color: #8fd3ff } .holo-notch.warm.on { color: #ffd36b } .holo-notch.hot.on { color: #ff9a8b }
 .holo-notch:disabled { opacity: .35 }
+/* 10 Dec (review A/B quick wins): in the story the brand plate shows on the title and the pause only */
+.story-mode .brand{visibility:hidden}.story-mode.is-paused .brand{visibility:visible;z-index:31}.story-mode:has(.title-screen:not(.over-world)) .brand{visibility:visible;z-index:21}
+.story-mode .brand span:empty{display:none}
+/* 10 Dec: on a landscape phone the loud callouts have a reserved place, the band over Zip (loud.ts): the stars banner sits in
+   the lower right, clear of Zip and of that band, and while a callout plays the goal line, toasts and labels step aside */
+@media (max-height:500px) and (min-aspect-ratio:4/3){.story-card.ribbon{left:auto;right:12px;top:auto;bottom:12px;transform:none;width:min(40vw,340px)}.callout-room .goal-line,.callout-room .toast,.callout-room .world-label{visibility:hidden}}

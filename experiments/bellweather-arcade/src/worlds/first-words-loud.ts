@@ -40,20 +40,21 @@ export const FIRST_WORDS_LOUD = {
   weights: { star: 2, misfire: 1, misfireCap: 3, combo: 1 },
   /** how many combos each stop has room for (its most) */
   comboCap: { outlook: 2, blossom: 3, loom: 2, chime: 3, sky: 2 } as Record<string, number>,
+  // (10 Dec, review D 10: AI-native names, Stochastic Parrot up to "AGI (announced twice)", calling back to the title's AGI joke)
   ranks: [
-    { id: 'C', at: 0, word: 'Chatty', style: { fill: ['#fff4e6', '#f2b27a', '#b9642c'], glow: 'rgba(240,160,90,.85)', rim: 'rgba(60,24,6,.92)' } as WordStyle, notes: 3 },
-    { id: 'B', at: .25, word: 'Bright', style: { fill: ['#f6fbff', '#bcd9f2', '#6f98c4'], glow: 'rgba(170,210,255,.85)', rim: 'rgba(14,30,58,.92)' } as WordStyle, notes: 4 },
-    { id: 'A', at: .45, word: 'Articulate', style: { fill: ['#fff9e0', '#ffe07a', '#e0a21a'], glow: 'rgba(255,205,90,.9)', rim: 'rgba(70,40,4,.92)' } as WordStyle, notes: 5 },
-    { id: 'S', at: .7, word: 'Silver-tongued', style: {} as WordStyle, notes: 6 },
-    { id: 'SSS', at: .9, word: 'Sentence Sorcery!', style: { fill: ['#ffffff', '#ffe68a', '#ff9a1e'], glow: 'rgba(255,170,60,1)', rim: 'rgba(80,20,0,.95)' } as WordStyle, notes: 8 },
+    { id: 'C', at: 0, word: 'Stochastic Parrot', style: { fill: ['#fff4e6', '#f2b27a', '#b9642c'], glow: 'rgba(240,160,90,.85)', rim: 'rgba(60,24,6,.92)' } as WordStyle, notes: 3 },
+    { id: 'B', at: .25, word: 'Autocomplete', style: { fill: ['#f6fbff', '#bcd9f2', '#6f98c4'], glow: 'rgba(170,210,255,.85)', rim: 'rgba(14,30,58,.92)' } as WordStyle, notes: 4 },
+    { id: 'A', at: .45, word: 'Few-Shot', style: { fill: ['#fff9e0', '#ffe07a', '#e0a21a'], glow: 'rgba(255,205,90,.9)', rim: 'rgba(70,40,4,.92)' } as WordStyle, notes: 5 },
+    { id: 'S', at: .7, word: 'Frontier', style: {} as WordStyle, notes: 6 },
+    { id: 'SSS', at: .9, word: 'AGI (announced twice)', style: { fill: ['#ffffff', '#ffe68a', '#ff9a1e'], glow: 'rgba(255,170,60,1)', rim: 'rgba(80,20,0,.95)' } as WordStyle, notes: 8 },
   ],
   /** Zip, once per rank reached (his voice; never at the player's expense) */
   rankLines: {
     C: 'C! Plenty of misfires still out there. The fun ones.',
     B: 'B! Bellweather-grade talking. Respectable.',
     A: 'A! I\'d put that on my fridge. If I had a fridge.',
-    S: 'S rank. Smooth. Very smooth. Suspiciously smooth.',
-    SSS: 'SSS! Sentence. Sorcery. Supreme. I\'m framing this one.',
+    S: 'S rank. Smooth. Suspiciously smooth.',
+    SSS: 'SSS! The lab\'s going to announce this. Twice.',
   } as Record<string, string>,
   /** the calls whose streaks are combos (station, decision judged): a right one adds to the streak, a wrong one ends it */
   // (on the ring, task R: each machine's cast is the call, judged at every cast; right twice running is right first time)
@@ -64,7 +65,7 @@ export const FIRST_WORDS_LOUD = {
   /** combos, each once per stop's run, called out in Zip's internet slang (never at the player: these are all praise) */
   combos: {
     'two-calls': { says: 'NO NOTES!', streak: 2 },
-    'three-calls': { says: 'IT\'S GIVING ORACLE!', streak: 3 },
+    'three-calls': { says: 'LOW PERPLEXITY!', streak: 3 },   // (the real term for "not surprised": you predicted the engine)
     // a right call that was not the engine's favourite (the skiff unsure: "um")
     'long-shot': { says: 'THAT\'S THE ONE!', station: 'wake-skiff', event: 'decide:predict-next:right:um' },
     // a flight: the likely gate at every fork, or an odd gate and back on course, or a gate under 15%

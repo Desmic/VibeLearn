@@ -175,6 +175,8 @@ export const MIRA_LADDER: LadderSpec = {
 export const MIRA_SENTENCE_RULES = ladderRules(MIRA_LADDER, { id: 'first-words.mira-sentence', version: '1', decisions: { loop: 'next-input', predict: 'predict-next' } });
 /** what Mira says when the skiff does each thing (her bark ids in first-words-story.ts `sentence`) */
 export const MIRA_REACT: Record<string, string> = { 'wrong-way': 'moon', 'rises-and-hangs': 'hang', nothing: 'nothing' };
+/** Zip's own thought after an outcome of her game (thought ids in first-words-story.ts; each plays once) */
+export const MIRA_ZIP_REACT: Record<string, string> = { 'wrong-way': 'moon-self' };
 
 export const MIRA_SENTENCE_STATION: StationSpec & { content: EchoContent } = {
   kind: 'station', id: 'mira-sentence', name: 'Finish Mira\'s sentence', teaches: ['sequence'],

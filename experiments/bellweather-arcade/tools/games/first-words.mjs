@@ -19,10 +19,10 @@ export const helpers = h => {
       const offered = async t => page.locator('.context-act', { hasText: t }).isVisible();
       for (let i = 0; i < max && !(await dbg()).done; i++) {
         if (await offered('Say')) { await h.act('Say', 5000).catch(() => {}); await page.evaluate(() => window.__arcade.simulate(1.5)); continue; }
-        if (await offered('Absorb')) { await h.act('Absorb', 5000).catch(() => {}); await page.evaluate(() => window.__arcade.simulate(1)); continue; }
+        if (await offered('Catch')) { await h.act('Catch', 5000).catch(() => {}); await page.evaluate(() => window.__arcade.simulate(1)); continue; }
         if (await page.evaluate(() => window.__vlStory.frozen)) { await page.evaluate(() => window.__arcade.simulate(.5)); continue; }
         const b = await page.evaluate(() => { const b = window.__vlGuide.beaconAt; return b ? [b.x, b.z] : null; });
-        if (b) await h.walkTo(b, { near: 1.4, maxSecs: 2, until: async () => await offered('Absorb') || await offered('Say') }); else await page.evaluate(() => window.__arcade.simulate(.5));
+        if (b) await h.walkTo(b, { near: 1.4, maxSecs: 2, until: async () => await offered('Catch') || await offered('Say') }); else await page.evaluate(() => window.__arcade.simulate(.5));
       }
       return dbg();
     },

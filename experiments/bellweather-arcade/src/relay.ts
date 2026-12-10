@@ -2,6 +2,7 @@ import type { Guide } from './guide';
 import { sfx } from './sfx';
 import type { Station } from './kit/station';
 import { RELAY_WORDS } from './worlds/first-words-rules';
+import { FIRST_WORDS_L1 } from './worlds/first-words-story';
 import { goOn, secsToRead } from './kit/go-on';
 
 // Speech 2b: call Mira from the relay (the changed case: new purpose, new
@@ -50,8 +51,8 @@ export function buildRelay(o: Opts) {
     const heard = (e: string) => r.events.includes(e);
     el.onclick = null;
     if (heard('mira-answers')) { sfx.hum(1.5); o.ping(); el.querySelector('.relay-read')!.innerHTML = '<i>…Zip? Is that… you? I can barely hear—</i>'; setTimeout(() => words(), 1600); return; }
-    if (heard('warden-answers')) { sfx.whisper(); tuneAfter('<b>Warden:</b> “Found you, little courier. Thanks for calling.”', () => g.thinkOnce('relay-3', 'That note about channel 3 was his. Of course it was.')); return; }
-    if (heard('festival-radio')) { for (let i = 0; i < 5; i++) setTimeout(() => sfx.speak(1), i * 140); tuneAfter('♪ <i>…and the festival lantern contest goes to… everyone! ♪</i>', () => g.thinkOnce('relay-5', 'Festival radio. Great tunes. Wrong call.')); return; }
+    if (heard('warden-answers')) { sfx.whisper(); tuneAfter(`<b>Warden:</b> “${[FIRST_WORDS_L1.thoughts['relay-warden'].text].flat().join(' ')}”`, () => g.thinkOnce('relay-3', 'That note about channel 3 was his. Of course it was.')); return; }
+    if (heard('festival-radio')) { for (let i = 0; i < 5; i++) setTimeout(() => sfx.speak(1), i * 140); tuneAfter('♪ <i>…and the festival lantern contest goes to… everyone! ♪</i>'); return; }
     sfx.static(); tuneAfter('Only static. Nobody\'s on channel ' + ch() + '.');
   };
   const tuneAfter = (msg: string, then?: () => void) => { tune(msg); bind(); then?.(); };

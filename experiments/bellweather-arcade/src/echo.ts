@@ -45,7 +45,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
   const fx = sparks(root, 40);
   const motes = o.sources.map((s, i) => {
     const grp = new T.Group(); root.add(grp);
-    const word = glyph(s.word, { height: .4, color: HOLO.found, frame: true, intensity: 1.9 }); grp.add(word);
+    const word = glyph(s.word, { height: .4, color: HOLO.found, intensity: 1.9, backing: false }); grp.add(word);   // (no dark box or frame round a floating word, its glow is the edge: review A, 10 Dec)
     const halo = new T.Mesh(new T.TorusGeometry(.55, .016, 6, 40), holoMaterial({ color: HOLO.found, opacity: .7, scan: 0 })); halo.rotation.x = Math.PI / 2; halo.position.y = -.34; grp.add(halo);
     // a pillar of light into the sky, so words can be spotted from across town
     const pillar = beam({ color: HOLO.found, radius: .035, flow: true }); setHolo(pillar.mesh.material as T.Material, { opacity: .35 }); root.add(pillar.mesh);
@@ -90,7 +90,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     if (m.taken || flying || !o.absorb(m.s.word)) return false;
     m.taken = true; m.lineOn = false; m.grp.visible = false; m.shaft.mesh.visible = false; m.pillar.mesh.visible = false;
     g.label('echo-from-' + m.s.id, null);   // (taken in mid-drift: its speaker's line goes with it)
-    const w = glyph(m.s.word, { height: .3, color: HOLO.found }); w.position.copy(where(m)); root.add(w);
+    const w = glyph(m.s.word, { height: .3, color: HOLO.found, backing: false }); w.position.copy(where(m)); root.add(w);
     flying = { m: w, from: w.position.clone(), t: 0, word: m.s.word, src: m.s };
     reach.mesh.visible = true; sfx.whoosh(); fx.burst(w.position, 14, 1.8, HOLO.found);
     g.label('echo-line', null);
@@ -121,7 +121,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     /** show or hide the little orbit (hidden while the engine is open) */
     showOrbit(v: boolean) { orbitShown = v; },
     /** give Zip a word without a source (restoring a save, or a generated word) */
-    carry(word: string) { if (orbit.some(x => x.word === word)) return; const m = glyph(word, { height: .14, color: MADE.has(word) ? HOLO.made : HOLO.found }); root.add(m); orbit.push({ word, m, a: orbit.length * 1.3 }); },
+    carry(word: string) { if (orbit.some(x => x.word === word)) return; const m = glyph(word, { height: .14, color: MADE.has(word) ? HOLO.made : HOLO.found, backing: false }); root.add(m); orbit.push({ word, m, a: orbit.length * 1.3 }); },
     /** the wind drops: every word still on it fades where it is (none rise again) */
     calm() { for (const m of motes) if (m.s.wind && !m.taken) { if (m.grp.visible) fx.burst(where(m).clone(), 8, .9, HOLO.found); m.taken = true; m.grp.visible = m.shaft.mesh.visible = m.pillar.mesh.visible = false; } },
     markTaken(word: string) { for (const m of motes) if (m.s.word === word) { m.taken = true; m.grp.visible = m.shaft.mesh.visible = m.pillar.mesh.visible = false; } },
@@ -160,7 +160,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       // a word at his side shows only itself and its button (run 33's phone screens stacked a Tap ring, the button, a
       // thought and the speaker's line over one word, and hid the word); its line was shown as it lifted off its speaker
       const p = where(near); if ((near.s.drift && near.drift > 0) || motes.some(x => x.lineOn)) g.label('echo-line', null);   // (one speaker line at a time) else g.label('echo-line', near.s.line, tmp.copy(p).setY(p.y + .45));
-      const m = near; return { label: `Absorb “${m.s.word}”`, use: () => { take(m); }, at: m.grp.position, action: 'absorb.' + m.s.word };
+      const m = near; return { label: `Catch “${m.s.word}”`,   /* one verb: the goal line says "Catch" too (review B 4) */ use: () => { take(m); }, at: m.grp.position, action: 'absorb.' + m.s.word };
     },
     tick(dt: number) {
       t += dt; fx.tick(dt);
@@ -230,7 +230,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
         if (flying.t >= 1) {
           root.remove(flying.m); reach.mesh.visible = false; fx.burst(chest, 16, 1.4, HOLO.found); sfx.catch(); sfx.chime();
           const done = flying; flying = null;
-          if (!orbit.some(x => x.word === done.word)) { const m = glyph(done.word, { height: .14, color: HOLO.found }); root.add(m); orbit.push({ word: done.word, m, a: orbit.length * 1.3 }); }   // two sources can share a word
+          if (!orbit.some(x => x.word === done.word)) { const m = glyph(done.word, { height: .14, color: HOLO.found, backing: false }); root.add(m); orbit.push({ word: done.word, m, a: orbit.length * 1.3 }); }   // two sources can share a word
           o.onAbsorbed?.(done.word, done.src);
         }
       }

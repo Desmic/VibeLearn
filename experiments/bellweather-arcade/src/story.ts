@@ -55,7 +55,7 @@ import { MIRA_MARKS } from './worlds/first-words-marks';
 import { buildLeftLantern, buildLightFlight } from './kit/left-lantern';
 import { buildWindowFigure } from './kit/silhouette';
 import { FIRST_WORDS_MOON } from './worlds/first-words-moods';
-import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, type SaySpot } from './worlds/first-words-opening';
+import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, type SaySpot } from './worlds/first-words-opening';
 import { crossed, revealYaw, warmsIn } from './kit/reveal';
 import { buildMadeThings } from './kit/made-things';
 import { ERA_NEW, ERA_COMPILE, ERA_SIGNAL } from './worlds/first-words-era';
@@ -140,7 +140,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   world.show('next', false); world.show('route', false); world.show('next2', false);
   // the Warden's engine on the horizon, where the ship took Mira: a net like Zip's, but vast, its
   // activations climbing it day and night. Seen from the town from the start; nearer each isle.
-  const FLIGHT_THOUGHTS = ['seatbelt', 'ring-1', 'ring-veteran', 'ring-miss', 'ring-reply', 'rude', 'warden-flight', 'spire-first', 'engine-why', 'voice-is-engine'];
+  const FLIGHT_THOUGHTS = ['ring-1', 'ring-veteran', 'ring-reply', 'rude', 'warden-flight', 'spire-first', 'engine-why', 'voice-is-engine'];
   const dn = o.density ?? .8, spire = buildFarNet(scene, { ...SPIRE, layers: dn >= 1 ? 24 : dn >= .8 ? 20 : 14, perLayer: dn >= 1 ? 120 : dn >= .8 ? 84 : 48 });
   (window as unknown as { __vlSpire?: typeof spire }).__vlSpire = spire;
   let spireAt = 0;   // it thinks, now and then: a wave of light from the foot to the crown
@@ -151,9 +151,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // the wind rings remind Zip of a certain old superhero game; the Warden has played it too
   const flight = buildFlight(scene, { guide: g, input: o.input, ride: o.ride, view: () => o.camera as T.PerspectiveCamera,
     onRing: n => { if (n === 1) story.thinkOnce('ring-1'); if (n === 3 && story.thinkOnce('ring-veteran')) later(4.5, () => story.thinkOnce('ring-reply')); },
-    onMiss: () => story.thinkOnce('ring-miss'), onLand: () => spire.surge(), onSpotted: () => { story.thinkOnce('rude'); story.thinkOnce('warden-flight'); },
+    onLand: () => spire.surge(), onSpotted: () => { story.thinkOnce('rude'); story.thinkOnce('warden-flight'); },
     // an odd word's detour: Zip's quip as the crosswind takes the skiff out past its side isle (each once)
-    onDetour: (w, d) => { g.thinkOnce('detour-' + w, d.quip, 'zip', { react: true }); loud.detour(w, d.isle); } });   // (a misfire card too: task J2)   // (at once: it came a fork late behind the queue)
+    onDetour: (w, d) => { if (d.quip) g.thinkOnce('detour-' + w, d.quip, 'zip', { react: true }); loud.detour(w, d.isle); } });   // (a misfire card too: task J2)   // (at once: it came a fork late behind the queue)
   // a fan flight's stars (task B2): the fan read (the likely line steered through, or an odd word found and come back
   // from), and the narrowest gate threaded, or (with drones) never spotted once they had a fair chance
   // (task J2: and the verdict itself, `v`, for the flight's combos and its stop's rank: loud.landed)
@@ -515,7 +515,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     watchFrom: k => k === 'moon' ? moonWatch() : null,
     onReach: toss,
     // (the first moon is answered by the toss itself: no second line over it)
-    onThought: id => { if (id.startsWith('outcome:')) { const oc = id.slice(8), b = MIRA_REACT[oc]; if (b && !(oc === 'wrong-way' && !tossed.length)) later(1.2, () => story.bark('sentence', b, 2.2)); } },
+    onThought: id => { if (id.startsWith('outcome:')) { const oc = id.slice(8), b = MIRA_REACT[oc], zt = MIRA_ZIP_REACT[oc]; if (b && !(oc === 'wrong-way' && !tossed.length)) later(1.2, () => story.bark('sentence', b, 2.2)); if (zt) later(2.6, () => story.thinkOnce(zt)); } },
     onComplete: () => {
       o.host.classList.remove('mira-game'); sentenceReady = false; action(null); goal(null, null); zipFeels('happy', 4); talking = true;   // (the two-shot: Mira and Zip, while she says it)
       // the want, said aloud (and nothing before the attack warns of it)
@@ -806,7 +806,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       g.anchor('Mira', () => k.l.root.visible ? k.l.lightAt(markLight).setY(markLight.y + .55) : null);
       const secs = g.bark('Mira', k.m.line) || 2.2 + k.m.line.length * .055;
       later(secs + .3, () => g.anchor('Mira', headOf(mira, 2.0)));
-      later(secs + MIRA_MARKS.replyAfter, () => g.thinkOnce('mark-' + k.m.id, k.m.reply));
+      const reply = k.m.reply; if (reply) later(secs + MIRA_MARKS.replyAfter, () => g.thinkOnce('mark-' + k.m.id, reply));
     });
   };
   const tickMarks = (dt: number) => {
@@ -1134,7 +1134,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     }
     if (!best || Math.hypot(best.x - z.x, best.z - z.z) < Math.hypot(sparkHome.x - z.x, sparkHome.z - z.z) + .5) { story.toast('sparkCornered', 1000); hops = 99; return; } // nowhere better to go
     hopFrom.copy(spark.position); hopTo.copy(best); hopT = 0; hops++; sfx.pop();
-    if (hops === 1) { story.toast('sparkFlees', 1200); story.thinkOnce('chase'); } else if (hops === SPARK_HOPS) story.toast('sparkTiring', 1200);
+    if (hops === 1) { story.toast('sparkFlees', 1200); } else if (hops === SPARK_HOPS) story.toast('sparkTiring', 1200);
   };
   // The catch is a moment (run 34: getting the voice back "sort of happened without a moment. That was a bit of a
   // letdown after the Warden scene"), in the lantern's language: the spark flies into Zip's open chest, the camera
@@ -1157,7 +1157,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (ECHO) { later(3.8, () => streamWakes()); toSkiff(); } else later(.2, () => story.dialogue('coil', { afterCoil: toSkiff }));
   };
   const catchSpark = () => {
-    beat = 'skiff'; sparkRing.set(null); g.setBeacon(null); action(null); g.hush(['chase']);   // (the chase is over: its quip would play after the catch)
+    beat = 'skiff'; sparkRing.set(null); g.setBeacon(null); action(null); g.hush();   // (the chase is over: what was queued would play after the catch)
     zipFeels('happy', 3.6); catchLanded = false; catchSaid = false;
     sparkFx.burst(spark.position, 20, 2.0, HOLO.made); sfx.pop();
     if (o.reduced?.()) { chestUntil = t + 1.2; story.toast('sparkCaught', 1100); later(.7, catchEnd); return; }   // no flight: the same result
@@ -1210,7 +1210,6 @@ export function buildStory(scene: T.Scene, o: Opts) {
     loud.flying('blossom'); flight.start(boat, isle.landing, r => {
       // what was said about the flight stays in the flight (run 29: "Flying through rings…" and "Missed one" played after landing)
       g.hush(FLIGHT_THOUGHTS);
-      if (!r.picks && r.rings === r.total) story.thinkOnce('ring-all');
       enter('isle'); o.enterIsland(isle.cameraBlockers); o.teleport(isle.landing.x - 1.2, isle.landing.z - 1.4, 0); boat.position.set(isle.landing.x - 3.2, boat.position.y, isle.landing.z + .8); dimTo = 0;
       // (the drones count only once one had a fair chance to see the skiff: a short flight carries no spotted penalty)
       const f = fanStars(r);
@@ -1301,7 +1300,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const startAttack = () => {
     zipFeels('afraid');
     chosen.clear(); cutHold = 0; shouted = false; marioAt = -1; grabbing = false; shieldWait = 0; shieldCried = false;
-    g.close(); g.hush(['sim', 'npc', 'npc2', 'idle1', 'idle2']); talking = false; enter('attack'); cut = 0; skip.hidden = false; dimTo = 1; action(null);
+    g.close(); g.hush(['sim', 'npc']); talking = false; enter('attack'); cut = 0; skip.hidden = false; dimTo = 1; action(null);
     o.host.classList.add('cutscene'); ship.visible = true; ship.position.copy(far);
     // every word in the air turns toward the horizon: the rivers of letters run to the Warden's engine, and the
     // morning's words still out over the garden go with them
@@ -1375,9 +1374,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
     // his thought rides the film (as the coil lights) so Mira can answer the moment it ends: run 33 sat through ~11 s
     // with no goal here ("right after I said 'lantern' the goal just disappeared and I waited around")
     // a short film (3.6 s: fade in, light up, hold a beat, out): at 5.6 s run 35 found it "stayed on screen too long with nothing happening"
-    // then Mira's game, at once (the goal now; her line once the film has played), and "Is this… a tutorial?" after it
+    // then Mira's game, at once (the goal now; her line once the film has played)
     said.add('lantern'); morningDone = true; later(1.2, () => morning.calm()); startSentence(false);
-    later(.35, () => voiceMoment.play(0, ZIP_AWAKE.start, () => { story.thinkOnce('tutorial'); later(2.4, () => { if (sentenceReady && !miraEngine.active) story.bark('sentence', 'start', 2.8); }); }, false, 3.0));
+    later(.35, () => voiceMoment.play(0, ZIP_AWAKE.start, () => { later(2.4, () => { if (sentenceReady && !miraEngine.active) story.bark('sentence', 'start', 2.8); }); }, false, 3.0));
   };
   const hangLantern = () => {
     if (hangT >= 0 || !hangDone) return;   // (once: a second tap while it flies would start it over)
@@ -1672,12 +1671,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
       // and the nag waits a minute and a half
       o.camera.getWorldDirection(lookNow); const looked = lookNow.angleTo(lookWas) > .004; lookWas.copy(lookNow);
       idleT = free && z.distanceTo(lastZip) < .005 && !looked ? idleT + dt : 0; lastZip.copy(z);
-      if (idleT > IDLE_NAG) { idleT = 0; if (!story.thinkOnce('idle1')) story.thinkOnce('idle2'); }
+      // (10 Dec, review D: the idle nag "Hello? Player?" is cut; idleT stays for the debug readout)
       // (the first minute keeps one meta joke, his reaction to the first thing he makes: "NPCs?" waits for the morning's end)
       if (free && beat !== 'isle' && (beat !== 'meet' || morningDone)) for (const f of folk) {
         if (Math.hypot(f.position.x - z.x, f.position.z - z.z) > 2.8) continue;
         if (!firstNpc) { firstNpc = f; npcAt = t; story.thinkOnce('npc'); }
-        else if (f !== firstNpc && t - npcAt > 12) story.thinkOnce('npc2');
         break;
       }
       dimK += (dimTo - dimK) * Math.min(1, dt * 1.5); breath = Math.max(0, breath - dt);

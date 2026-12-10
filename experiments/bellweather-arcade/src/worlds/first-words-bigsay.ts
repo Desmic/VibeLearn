@@ -12,7 +12,7 @@ export const FIRST_WORDS_BIG_SAY: BigSaySpec = {
   schema: 'vibelearn.bigsay.v1',
   triggers: [
     { id: 'runaway', when: 'runaway', min: 3, stations: ['mira-sentence', 'wake-skiff'], word: 'runaway', chord: [0, 4, 7, 11, 14], line: 'runaway', after: .85 },
-    { id: 'skywrite', when: 'wakes-first', stations: ['mira-sentence'], word: 'skywrite', chord: [0, 7, 12, 16, 19], line: 'skywrite', after: 3.4 },   // (in place of the engine's own banner, once the hologram has gone)
+    { id: 'skywrite', when: 'wakes-first', stations: ['mira-sentence'], word: 'skywrite', chord: [0, 7, 12, 16, 19], after: 3.4 },   // (in place of the engine's own banner, once the hologram has gone)
     { id: 'wordquake', when: 'beat-favourite', stations: ['wake-skiff'], word: 'wordquake', chord: [-5, 2, 7, 11, 14], after: .85 },   // (no line: the Peal speaks for this cast)
   ],
   hold: .15, beat: .16, stay: 1.7,
@@ -21,7 +21,6 @@ export const FIRST_WORDS_BIG_SAY: BigSaySpec = {
       runaway: 'Runaway Sentence!', skywrite: 'Skywrite!', wordquake: 'Wordquake!',
       // Zip, after (never explaining what the player just saw)
       'line.runaway': 'I said ALL of that? I\'ve never even been to the moon.',
-      'line.skywrite': 'Words, doing things. I could get used to this.',
     },
   },
 };

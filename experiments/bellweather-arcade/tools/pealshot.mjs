@@ -25,7 +25,7 @@ const takeOffered = async (word) => {
 await h.segment('skiff', async () => {
   await open('&title=0&beat=skiff&capture=1'); await page.waitForTimeout(3000); await page.evaluate(() => { window.__vlToneLog = []; }); await sim(.2);
   await h.walkTo([-4.0, -10.1], { near: .6 }); await sim(5.5);
-  for (let i = 0; i < 10; i++) { const c = await carried(); if (['rise', 'sink'].every(w => c.includes(w))) break; if (!(await page.locator('.context-act', { hasText: 'Absorb' }).isVisible())) { await sim(.5); continue; } await h.act('Absorb'); await sim(1.4); }
+  for (let i = 0; i < 10; i++) { const c = await carried(); if (['rise', 'sink'].every(w => c.includes(w))) break; if (!(await page.locator('.context-act', { hasText: 'Catch' }).isVisible())) { await sim(.5); continue; } await h.act('Absorb'); await sim(1.4); }
   await h.walkTo([2.4, -10.3], { near: .5 });
   for (const yaw of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, 3.14]) { await page.evaluate(y => { const p = window.__arcade.snapshot().position; window.__arcade.pose(p[0], p[2], y, .2, 6, y); }, yaw); await sim(.3); if (await page.locator('.context-act', { hasText: '“Skiff”' }).isVisible()) break; }
   await h.act('“Skiff”'); await sim(1.2);

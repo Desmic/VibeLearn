@@ -12,7 +12,8 @@ export const DEMO_END = {
   mira: 'Zip… keep talking. They can\'t stand it.',
   /** the title over the dusk, and Zip's one quiet line under it (a thought) */
   title: 'To be continued',
-  zip: 'Keep talking? Easy. That\'s my whole personality.',
+  // (10 Dec, review D 4: the dilemma in one breath, honesty that costs him something; was "Keep talking? Easy…")
+  zip: 'If I tell them he\'s here, they\'ll look in here. At me.',
   /** the goal once control is back: how many stray sparks of Zip's voice were found (run 30: "the spark hunt went
    *  nowhere at the end with no hint") */
   after: (found: number, total: number) => found >= total ? 'To be continued. Every spark of Zip\'s voice found!' : `To be continued. Sparks of Zip's voice found: ${found} of ${total}`,

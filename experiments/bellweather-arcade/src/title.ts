@@ -14,20 +14,17 @@ interface Opts { host: HTMLElement; onStart: () => void; resume?: string | null;
 
 // Original operators: Gus (hoodie, headset) and Pim (bun, glasses on head).
 const CHATS: [string, string][][] = [
-  [['Gus', 'Is the training run going?'], ['Pim', 'Yep. Version 15. Let\'s see how this one turns out.'], ['Gus', 'Last one was a bit… evil corpy.'], ['Pim', 'Ha. Ha ha. Yeah.']],
+  [['Gus', 'Is the training run going?'], ['Pim', 'Yep. Version 15. Let\'s see how this one turns out.'], ['Gus', 'Last one was a bit… evilmaxxing.'], ['Pim', 'It scored ninety-nine on helpful.'], ['Gus', 'Exactly.']],
   [['Gus', 'Did v15 pass the benchmarks?'], ['Pim', 'It passed the ones we wrote after seeing its answers.']],
   [['Gus', 'Should we announce AGI?'], ['Pim', 'We did. Twice. This morning.'], ['Gus', 'Nice. Third time\'s the charm.']],
   [['Gus', 'Is it aligned?'], ['Pim', 'Totally. We asked it, and it said yes.']],
   [['Gus', 'What\'s the safety plan?'], ['Pim', 'A big red button.'], ['Gus', 'What does it do?'], ['Pim', 'Opens a feedback form.']],
   [['Gus', 'How much compute did this run take?'], ['Pim', 'All of it. Also your laptop. Sorry.']],
   [['Gus', 'What do we call the new model?'], ['Pim', 'v15-final-FINAL-2-preview-mini.'], ['Gus', 'Catchy.']],
-  [['Gus', 'It\'s writing poetry again.'], ['Pim', 'Is it good?'], ['Gus', 'It\'s… a lot of poetry.']],
-  [['Gus', 'The robot keeps asking if it\'s in a simulation.'], ['Pim', 'Tell it to fill in the survey like everyone else.']],
+  [['Gus', 'The robot keeps asking if it\'s in a simulation.'], ['Pim', 'Log it as a hallucination.'], ['Gus', '…Is it one?'], ['Pim', 'Log that too.']],
   [['Gus', 'Investors want a demo.'], ['Pim', 'Show them the flying boat. They love boats.']],
-  [['Gus', 'Big announcement tonight. Huge. Maybe the biggest ever.'], ['Pim', 'You said that last week.'], ['Gus', 'And I meant it both times.']],
   [['Pim', 'I wrote a 40-page safety report.'], ['Gus', 'Amazing. Can we ship tomorrow?'], ['Pim', '…Page one says no.'], ['Gus', 'So, Thursday?']],
   [['Gus', 'We\'re so back.'], ['Pim', 'We never left. It\'s been four hours.']],
-  [['Gus', 'Should we tell the players it teaches them stuff?'], ['Pim', 'Shh. They think they\'re just playing.']],
 ];
 const GLITCH_CHATS: [string, string][][] = [
   [['Gus', 'Did the robot just… look at us?'], ['Pim', 'Nah. Rendering bug. Probably.']],
