@@ -263,6 +263,31 @@
       ]
     },
     {
+      "id": "teachcheck",
+      "scope": "system",
+      "kind": "tool",
+      "lanes": [
+        "learning",
+        "system"
+      ],
+      "run": "node tools/teachcheck.mjs [--game fixtures/night-market/game.mjs]",
+      "cost": "~40 s (~1 s on the fixture)",
+      "needs": [
+        "build"
+      ],
+      "proves": "Every station teaches what it claims, from data alone (its teaches tags, ladder and rules; tools/lib/teach.mjs): switching each idea off in its engine breaks its solution or makes the naive first try work; an appender, a biggest-glyph picker and a first-option picker can't solve it, and random play solves it at most 5% of 1,000 seeded runs; no right judgement is forced or rests on a setting the player never changed. Known gaps are dated data (schema vibelearn.teachcheck.v1): it passes when exactly those fail.",
+      "affects": [
+        "src/worlds/**",
+        "src/kit/ladder.ts",
+        "src/kit/ngram.ts",
+        "src/kit/station.ts",
+        "src/kit/game-rules.ts",
+        "tools/lib/teach.mjs",
+        "tools/lib/solve.mjs",
+        "fixtures/**"
+      ]
+    },
+    {
       "id": "utterlab",
       "scope": "game",
       "kind": "tool",

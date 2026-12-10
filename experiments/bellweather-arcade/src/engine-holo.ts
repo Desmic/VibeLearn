@@ -392,6 +392,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       // building the command: what the skiff heard, and a hint once a step has been missed often enough
       if (!reached && st.state.phase === 'load') misses[step]++;
       const hint = (LD.reach[step]?.hints ?? []).filter(h => misses[step] >= h.after).pop();
+      if (hint) st.helpedWith();   // (task P0-B: what is solved after a hint is logged as assisted)
       back(heardLine(words, said) + (hint ? `<br>${hint.line}` : ''));
     });
   };

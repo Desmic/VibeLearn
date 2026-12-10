@@ -477,6 +477,42 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   t('station stars: the banner gives each earned star its reason', banner?.map(r => r[1]).join('|') === 'Done|Called it|Made it buzz', JSON.stringify(banner));
   t('station stars: the check catches a goal on an event its rules never emit', validateStations([{ ...spec, stars: { ...spec.stars, rows: [{ done: 'D' }, { event: 'boom', goal: 'g', text: 't' }, { call: 'pick', goal: 'g', text: 't' }] } }], { rules: [rules] }).some(i => /never emit/.test(i.msg))); }
 
+// kit/station.ts (task P0-B, review C finding 5): honest evidence. A hint marks help; a forced move, or a right answer
+// resting on a setting never changed (a dial left where the station put it), is not logged as a decision
+{ const { createStation, settingsOf, judgementKind } = await kit('station.js'); const { GameRulesEngine } = await kit('game-rules.js'); globalThis.window ??= globalThis;
+  const not = arg => ({ op: 'not', arg }), eq = (a, b) => ({ op: 'eq', left: { field: a }, right: b }), set = (field, value) => ({ op: 'set', field, value }), open = not({ field: 'done' });
+  const mk = (id, rules, decision) => { const logged = []; const spec = { kind: 'station', id, name: id, teaches: ['x'], place: { anchor: 'a', r: 1 }, rules: rules.id, action: 'Go', decisions: [{ id: decision, asks: '?' }], stars: { title: 'T', rows: [{ done: 'Done' }] } };
+    return { st: createStation(spec, { onEvent: e => logged.push(e), stars: (_t, _r, then) => then() }, rules), logged }; };
+  // a dial that starts on the answer
+  const DIAL = { schemaVersion: '1', id: 'kt.dial', version: '1', state: { dial: { type: 'enum', values: ['cold', 'warm', 'hot'], initial: 'warm' }, done: { type: 'boolean', initial: false } },
+    actions: { ...Object.fromEntries(['cold', 'warm', 'hot'].map(n => ['dial.' + n, { when: open, effects: [set('dial', n)] }])),
+      go: { when: open, branches: [{ when: eq('dial', 'warm'), effects: [set('done', true)], emits: ['decide:warmth:right:warm'] }, { effects: [], emits: ['decide:warmth:wrong'] }] } } };
+  { const { st, logged } = mk('kt-dial-a', DIAL, 'warmth'), r = st.act('go');
+    t('honest evidence: a right answer on a dial never turned is not logged (the game still hears it was right)', logged.length === 0 && r.judged[0]?.correct === true && r.judged[0]?.evidence === false && r.judged[0]?.why === 'untouched' && st.firstTry('warmth') === null, JSON.stringify(r.judged)); }
+  { const { st, logged } = mk('kt-dial-b', DIAL, 'warmth'); st.act('dial.hot'); st.act('dial.warm'); const r = st.act('go');
+    t('honest evidence: once the dial was turned (and back), the same answer is logged, a first try', logged.length === 1 && logged[0].correct && logged[0].first && r.judged[0]?.evidence === undefined && st.firstTry('warmth') === true, JSON.stringify(logged)); }
+  { const { st, logged } = mk('kt-dial-c', DIAL, 'warmth'); st.act('dial.cold'); st.act('go');
+    t('honest evidence: a wrong answer on a turned dial is logged as wrong', logged.length === 1 && !logged[0].correct, JSON.stringify(logged)); }
+  { const { st, logged } = mk('kt-dial-d', DIAL, 'warmth'); st.restore(['dial.hot', 'dial.warm']); st.act('go');
+    t('honest evidence: a resumed station remembers what the player had changed', logged.length === 1 && logged[0].correct, JSON.stringify(logged)); }
+  // a forced move: one answer on offer, and nothing the player can set changes it
+  const ONE = { schemaVersion: '1', id: 'kt.one', version: '1', state: { done: { type: 'boolean', initial: false } }, actions: { go: { when: open, effects: [set('done', true)], emits: ['decide:only:right'] } } };
+  { const { st, logged } = mk('kt-one', ONE, 'only'), r = st.act('go');
+    t('honest evidence: a forced move (the only answer on offer) is not logged', logged.length === 0 && r.judged[0]?.why === 'forced', JSON.stringify(r.judged)); }
+  // a message: its words are one setting (tapping some of them touches it), so leaving the planted word out is a choice
+  const MSG = { schemaVersion: '1', id: 'kt.msg', version: '1', state: { w0: { type: 'boolean', initial: false }, w1: { type: 'boolean', initial: false }, done: { type: 'boolean', initial: false } },
+    actions: { 'word.0': { when: open, effects: [set('w0', not({ field: 'w0' }))] }, 'word.1': { when: open, effects: [set('w1', not({ field: 'w1' }))] },
+      send: { when: open, branches: [{ when: { op: 'and', args: [{ field: 'w0' }, not({ field: 'w1' })] }, effects: [set('done', true)], emits: ['decide:message:right'] }, { effects: [], emits: ['decide:message:wrong'] }] } } };
+  t('honest evidence: fields set by one family of actions (word.*) are one setting', JSON.stringify(settingsOf(MSG)) === JSON.stringify([['w0', 'w1']]), JSON.stringify(settingsOf(MSG)));
+  { const { st, logged } = mk('kt-msg', MSG, 'message'); st.act('word.0'); st.act('send');
+    t('honest evidence: a word left out of a message the player built is a choice, logged', logged.length === 1 && logged[0].correct, JSON.stringify(logged)); }
+  { const e = new GameRulesEngine(DIAL), s = e.initialState(), k = judgementKind(e, s, 'go', 'warmth', { touched: () => false });
+    t('honest evidence: judgementKind names the untouched setting, and nothing for an action that judges nothing', k?.untouched.join() === 'dial' && !k.forced && judgementKind(e, s, 'dial.cold', 'warmth', { touched: () => false }) === null, JSON.stringify(k)); }
+  // a hint toward the station marks what is solved after it as assisted
+  { const { st, logged } = mk('kt-hint', MSG, 'message'); st.act('word.0'); st.act('word.1'); st.act('send'); st.helpedWith(); st.act('word.1'); st.act('send');
+    t('honest evidence: after a hint (helpedWith, no decision named: all of the station\'s) the answer is logged as assisted', logged.length === 2 && !logged[0].assisted && logged[1].assisted && logged[1].correct && !logged[1].first, JSON.stringify(logged)); }
+}
+
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);

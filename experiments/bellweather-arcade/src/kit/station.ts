@@ -1,5 +1,5 @@
 import type * as T from 'three';
-import { GameRulesEngine, GameRulesError, type GameRulesSpec, type State } from './game-rules';
+import { GameRulesEngine, GameRulesError, type Action, type FieldDef, type GameRulesSpec, type Literal, type State } from './game-rules';
 
 // A station is the shape every learning moment in a level shares:
 //   a place in the world + one action that starts it + a puzzle (game code)
@@ -50,7 +50,9 @@ export interface StationHost {
   stars: (title: string, rows: [boolean, string][], then: () => void) => void;
 }
 
-export interface ActResult { ok: boolean; events: string[]; judged: LearningEvent[]; state: State; error?: string }
+/** `judged`: what the rules judged, for the game to react to. One marked `evidence: false` was not logged: it was forced or
+ *  right on a setting never changed (`why`; task P0-B, see `judgementKind`) */
+export interface ActResult { ok: boolean; events: string[]; judged: (LearningEvent & { evidence?: false; why?: 'forced' | 'untouched' })[]; state: State; error?: string }
 
 const DECIDE = /^decide:([A-Za-z0-9._-]+):(right|wrong)(?::(.+))?$/;
 /** what a station just did, for things that watch play but are not evidence (kit/peal.ts): the state before the
@@ -67,20 +69,76 @@ export const allStations = () => [...liveStations] as unknown as Station[];
 export const recheckStars = () => { for (const s of liveStations) s.checkStars(); };
 const choiceOf = (fields: string[], s: State) => fields.map(f => s[f]).filter(v => v !== 'none' && v !== null && v !== undefined).map(String).sort().join('+');
 
+// ── Honest evidence (task P0-B, review C finding 5): a judgement is evidence only when the player chose ──
+// A station's rules say which fields the player sets freely: those written by actions that never judge. Fields written
+// by one action, or by actions of one family (the id before its first '.': `load.*`, `word.*`), are one setting (a
+// ring's slots, a message's words). A judgement is not a choice when it is FORCED (no other answer on offer and no other
+// value of any setting would be judged otherwise) or, for a right one, UNTOUCHED (it rests on a setting the player never
+// changed: its starting value wins there and another value would not; e.g. a dial left where the station put it).
+const judges = (a: Action) => [...(a.emits ?? []), ...(a.branches ?? []).flatMap(b => b.emits ?? [])].some(e => DECIDE.test(e));
+/** the settings of a rules spec: groups of fields the player sets freely (see above) */
+export function settingsOf(rules: GameRulesSpec): string[][] {
+  const up = new Map<string, string>(), find = (x: string): string => { const p = up.get(x) ?? x; if (p === x) return x; const r = find(p); up.set(x, r); return r; };
+  const join = (a: string, b: string) => { const ra = find(a), rb = find(b); if (ra !== rb) up.set(ra, rb); };
+  const fields = new Set<string>();
+  for (const [id, a] of Object.entries(rules.actions)) {
+    if (judges(a)) continue;
+    const ws = [...new Set([...(a.effects ?? []), ...(a.branches ?? []).flatMap(b => b.effects)].map(e => e.field))];
+    for (const f of ws) { fields.add(f); join('=' + f, '#' + id.split('.')[0]); }
+  }
+  const groups = new Map<string, string[]>();
+  for (const f of fields) { const r = find('=' + f); (groups.get(r) ?? groups.set(r, []).get(r)!).push(f); }
+  return [...groups.values()];
+}
+/** every other value a field can hold (a wide integer range is not walked) */
+const othersOf = (d: FieldDef, v: Literal): Literal[] => d.type === 'boolean' ? [!v] : d.type === 'enum' ? d.values!.filter(x => x !== v)
+  : d.min !== undefined && d.max !== undefined && d.max - d.min <= 32 ? Array.from({ length: d.max - d.min + 1 }, (_, i) => d.min! + i).filter(x => x !== v) : [];
+/** how `action`, from `before`, judges `decision`: right, wrong, or not at all (null) */
+export function verdictOf(engine: GameRulesEngine, before: State, action: string, decision: string): 'right' | 'wrong' | null {
+  try {
+    if (!engine.allowed(before, action)) return null;
+    for (const e of engine.apply(before, action).events) { const m = DECIDE.exec(e.id); if (m && m[1] === decision) return m[2] as 'right' | 'wrong'; }
+  } catch (e) { if (!(e instanceof GameRulesError)) throw e; }
+  return null;
+}
+export interface JudgementKind { verdict: 'right' | 'wrong'; forced: boolean; untouched: string[] }
+/** was this judgement a choice? (null: the action does not judge the decision from there). `touched(field)`: has the
+ *  player changed it (at play: since the station opened; in a static check: it differs from its starting value) */
+export function judgementKind(engine: GameRulesEngine, before: State, action: string, decision: string, opts: { touched: (field: string) => boolean; settings?: string[][] }): JudgementKind | null {
+  const verdict = verdictOf(engine, before, action, decision); if (!verdict) return null;
+  const spec = engine.spec, settings = opts.settings ?? settingsOf(spec), start = engine.initialState();
+  const flips = function* (fields: string[]) { for (const f of fields) for (const v of othersOf(spec.state[f], before[f])) yield verdictOf(engine, { ...before, [f]: v }, action, decision); };
+  // forced: no other answer on offer, and no other value of any setting, is judged otherwise
+  let forced = true;
+  for (const a of Object.keys(spec.actions)) { if (a === action) continue; const v = verdictOf(engine, before, a, decision); if (v && v !== verdict) { forced = false; break; } }
+  if (forced) outer: for (const g of settings) for (const v of flips(g)) if (v && v !== verdict) { forced = false; break outer; }
+  // untouched: a right answer resting on a setting the player never changed (still at its start, and it matters)
+  const untouched: string[] = [];
+  if (verdict === 'right') for (const g of settings) {
+    if (g.some(f => opts.touched(f) || before[f] !== start[f])) continue;
+    for (const v of flips(g)) if (v === 'wrong') { untouched.push(...g); break; }
+  }
+  return { verdict, forced, untouched };
+}
+
 export function createStation(spec: StationSpec, host: StationHost, rules: GameRulesSpec) {
   if (rules.id !== spec.rules) throw Error(`[station ${spec.id}] expects rules ${spec.rules}, got ${rules.id}`);
   const engine = new GameRulesEngine(rules);
   const firstResult = new Map<string, boolean>(), flags = new Map<string, boolean>(), helped = new Set<string>(), rights = new Set<string>(), emitted = new Set<string>();
+  // (honest evidence: the settings of its rules, and which fields the player has changed since the station opened)
+  const settings = settingsOf(rules), touched = new Set<string>();
+  const touch = (before: State, after: State, events: string[]) => { if (events.some(e => DECIDE.test(e))) return; for (const k of Object.keys(after)) if (after[k] !== before[k]) touched.add(k); };
   let starWas: boolean[] = [], finished = false;
   const decisions = new Map(spec.decisions.map(d => [d.id, d]));
   let state = engine.initialState(), objectives: Record<string, boolean> = {};
   const history: string[] = [];
-  const log = (decision: string, choice: string, correct: boolean, assisted = false): LearningEvent => {
-    const e: LearningEvent = { activity: spec.id, decision, choice, correct, first: !firstResult.has(decision), assisted: assisted || helped.has(decision), t: Date.now(), rules: `${rules.id}@${rules.version}` };
+  const judgement = (decision: string, choice: string, correct: boolean, assisted = false): LearningEvent =>
+    ({ activity: spec.id, decision, choice, correct, first: !firstResult.has(decision), assisted: assisted || helped.has(decision), t: Date.now(), rules: `${rules.id}@${rules.version}` });
+  const log = (e: LearningEvent): LearningEvent => {
     ((window as any).__vlLearning ??= []).push(e); host.onEvent?.(e);
     // a first-try star needs a real first try: not one made after a reload that undid a wrong answer
-    if (!firstResult.has(decision)) firstResult.set(decision, correct && e.first);
-    if (correct) rights.add(decision);
+    if (!firstResult.has(e.decision)) firstResult.set(e.decision, e.correct && e.first);
+    if (e.correct) rights.add(e.decision);
     return e;
   };
   const st = {
@@ -88,21 +146,27 @@ export function createStation(spec: StationSpec, host: StationHost, rules: GameR
     get state() { return state; },
     get history() { return history.slice(); },
     allowed(action: string) { return engine.allowed(state, action); },
-    /** the game gave help toward this decision (a hint, a shown answer): its next judgement counts as assisted */
-    helpedWith(decision: string) { helped.add(decision); },
+    /** the game gave help toward this decision (a hint, a shown answer): its judgements from now on count as assisted.
+     *  No decision: help toward every decision of the station (a hint that names the fix for what is being solved) */
+    helpedWith(decision?: string) { for (const d of decision ? [decision] : spec.decisions.map(x => x.id)) helped.add(d); },
     /** send one semantic action. Refused actions change nothing (ok: false). */
     act(action: string, opts: { assisted?: boolean } = {}): ActResult {
       const before = state;
       try {
         const t = engine.apply(state, action);
         state = t.state; objectives = t.objectives; history.push(action);
-        const events = t.events.map(e => e.id), judged: LearningEvent[] = [];
+        const events = t.events.map(e => e.id), judged: ActResult['judged'] = [];
         for (const id of events) {
           const m = DECIDE.exec(id); if (!m) continue;
           const d = decisions.get(m[1]);
           if (!d) { console.error(`[station ${spec.id}] rules judge undeclared decision "${m[1]}"`); continue; }
-          judged.push(log(m[1], m[3] ?? choiceOf(d.choice?.fields ?? [], before), m[2] === 'right', opts.assisted));
+          const e = judgement(m[1], m[3] ?? choiceOf(d.choice?.fields ?? [], before), m[2] === 'right', opts.assisted);
+          // a move that was not a choice is not evidence (task P0-B): forced, or right on a setting never changed
+          const k = judgementKind(engine, before, action, m[1], { touched: f => touched.has(f), settings });
+          if (k && (k.forced || (k.verdict === 'right' && k.untouched.length))) judged.push({ ...e, evidence: false, why: k.forced ? 'forced' : 'untouched' });
+          else judged.push(log(e));
         }
+        touch(before, state, events);
         for (const id of events) emitted.add(id);
         for (const fn of stationActs) { try { fn({ station: spec.id, action, before, events }); } catch (e) { console.error('[station] watcher', e); } }
         st.checkStars();
@@ -113,7 +177,11 @@ export function createStation(spec: StationSpec, host: StationHost, rules: GameR
       }
     },
     /** rebuild state from an action log (resuming a save) without logging decisions again */
-    restore(actions: string[]) { const t = engine.replay(actions); state = t.state; objectives = t.objectives; history.length = 0; history.push(...actions); },
+    restore(actions: string[]) {
+      const t = engine.replay(actions); state = t.state; objectives = t.objectives; history.length = 0; history.push(...actions);
+      // (what the player had changed, for honest evidence after a resume)
+      touched.clear(); let s = engine.initialState(); for (const a of actions) { const x = engine.apply(s, a); touch(s, x.state, x.events.map(e => e.id)); s = x.state; }
+    },
     /** the first answer to a decision: true, false, or null if not answered yet */
     firstTry(decision: string): boolean | null { return firstResult.has(decision) ? firstResult.get(decision)! : null; },
     flag(name: string, value: boolean) { flags.set(name, value); },
