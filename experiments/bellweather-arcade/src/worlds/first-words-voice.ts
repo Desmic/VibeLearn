@@ -73,7 +73,7 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'I flew these rings once. Nobody finishes them.': 'whispered, dry, almost friendly',
   'Fewer words. Fewer mistakes. You\'ll thank me.': 'whispered inside someone\'s head',
   'Who\'s there? The Warden jammed my loom. I\'m stuck behind the cloth!': 'muffled, calling from behind heavy cloth',
-  '“Skiff, rise toward Blossom Isle.”': 'a command, careful and proud: his first words back',
+  '“Skiff, rise to Blossom.”': 'a command, careful and proud: his first words back',
   'It\'s up. It isn\'t going anywhere.': 'deadpan, watching a boat hover',
   '“Bellweather.” We are in Bellweather.': 'baffled, a beat of disbelief',
   'Very loyal engine. Terrible navigator.': 'dry aside, still a little stiff and mechanical',

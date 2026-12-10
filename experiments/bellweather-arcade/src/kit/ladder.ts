@@ -41,6 +41,10 @@ export interface CommandGrammar {
   lead?: string[];
   /** with a ring that counts pieces: the outcome when the oldest pieces fell off and took the machine's name with them */
   forgot?: string;
+  /** planted commands (task P1-L, provenance): a word the machine obeys when it hears it as an instruction, and the
+   *  outcome when the command otherwise does what was wanted (it goes, but the planter's way: "hush" makes it go
+   *  quietly). Heard as data (quoted, or under the player's own rule) it is not obeyed. Fails still come first */
+  obeys?: Record<string, string>;
   /** places it knows (lower-case words in order); `goal`: the one the station needs */
   places: { words: string[]; goal?: boolean; name: string }[];
 }
@@ -77,6 +81,23 @@ export interface WarmthSpec {
    *  on each cast draws as the last did */
   seed: number; casts: number;
 }
+/** pinned text that came from what the player read (task P1-L, review C 4: defences are about where text came from,
+ *  not where it sits). Each is a choice the rules carry as a field the player sets (`quoted`, `locked`) */
+export interface PlantedSpec {
+  /** read text stays in the window: the engine's words never push it out (only the player's own oldest words fall) */
+  hold?: boolean;
+  /** the player may put quotes on it (action `quote`/`unquote`): quoted text is read, not obeyed (data to the grammar;
+   *  the engine still reads it) */
+  quote?: boolean;
+  /** the player's own standing rule, a word found like any other: while the machine hears it, pinned text is data. It
+   *  may go on the ring like any word, or (action `lock`/`unlock`) in a locked first slot that holds no room and that
+   *  nothing pushes out */
+  rule?: string;
+}
+/** the marks a cast is made under (planted text quoted; the rule in the locked first slot) */
+export interface Marks { quoted?: boolean; locked?: boolean }
+/** every combination of marks a station's planted text allows (none: one, unmarked) */
+export const marksOf = (s: LadderSpec): Marks[] => [false, ...(s.planted?.quote ? [true] : [])].flatMap(quoted => [false, ...(s.planted?.rule ? [true] : [])].map(locked => ({ quoted, locked })));
 /** one step of what is in reach: from the start, or after the first cast with outcome `after` */
 export interface ReachStep {
   /** the ladder rung it belongs to (design table: 1 touch, 2 obvious try, 3 twist, 4 combine, 5 master) */
@@ -90,8 +111,9 @@ export interface ReachStep {
   /** before casting a ring that ends with this word (at this step), the player may call the engine's next word,
    *  or that it won't be sure (its `unsure`); several steps may ask */
   predict?: string;
-  /** engine hints that fade in after this many casts at this step that did not move on (data, not code) */
-  hints?: { after: number; line: string }[];
+  /** engine hints that fade in after this many casts at this step that did not move on (data, not code); `show`: a
+   *  sayings place to light up with it (task P1-L, review B 1: a hint shows the evidence, never names the fix) */
+  hints?: { after: number; line: string; show?: string }[];
 }
 /** a ring that counts pieces, not words (task R): its room, and the pieces it knows */
 export interface RoomSpec {
@@ -107,8 +129,10 @@ export interface LadderSpec {
   /** the ring counts pieces (task R): see RoomSpec */
   room?: RoomSpec;
   /** words pinned at the front of the ring that can't be taken off (the Warden's plant, task R rung 4); with a room,
-   *  the engine's own words can push them out, oldest first */
+   *  the engine's own words can push them out, oldest first (unless `planted.hold`) */
   pinned?: string[];
+  /** what the pinned words are (task P1-L, provenance: text the player read, not text the player wrote) */
+  planted?: PlantedSpec;
   engine: LadderEngineSpec;
   grammar: CommandGrammar;
   /** how words are written (the engine reads lower case) */
@@ -116,8 +140,9 @@ export interface LadderSpec {
   reach: ReachStep[];
   /** the word the engine makes that the player must feed back (it is carried once said) */
   made: string;
-  /** what each outcome class looks like (scene key for the machine, the hologram's line) */
-  outcomes: Record<string, { scene: string; success?: boolean }>;
+  /** what each outcome class looks like (scene key for the machine, the hologram's line); `obeyed`: a planted command
+   *  was followed: the machine finishes (the station ends), but the cast is judged wrong and the station records it */
+  outcomes: Record<string, { scene: string; success?: boolean; obeyed?: boolean }>;
 }
 
 const lc = (w: string) => w.toLowerCase();
@@ -125,10 +150,16 @@ export const show = (s: LadderSpec, w: string) => s.display[w] ?? w;
 
 /** where the subject stands, past any lead words; -1 when the sentence does not start with it */
 const subjectAt = (g: CommandGrammar, w: string[]) => { let i = 0; while (i < w.length && g.lead?.includes(w[i])) i++; return w[i] === g.subject ? i : -1; };
-/** what a heard sentence does (lower case words; the end token ends it) */
-export function hear(g: CommandGrammar, end: string, words: string[]): string {
-  const w = words.map(lc);
+/** what a heard sentence does (lower case words; the end token ends it). `data`: words heard as text, not as a command
+ *  (quoted, or the player's own rule): they are skipped. A planted command (`obeys`) is followed when the rest would
+ *  do what was wanted */
+export function hear(g: CommandGrammar, end: string, words: string[], data: string[] = []): string {
+  const all = words.map(lc).filter(x => !data.includes(x)), planted = all.find(x => g.obeys?.[x]), w = all.filter(x => !g.obeys?.[x]);
   for (const x of w) if (g.fails[x]) return g.fails[x];
+  const out = hearCommand(g, end, w);
+  return out === 'awake' && planted ? g.obeys![planted] : out;
+}
+function hearCommand(g: CommandGrammar, end: string, w: string[]): string {
   if (subjectAt(g, w) < 0) return 'nothing';
   const toward = [g.toward].flat(), i = w.findIndex(x => toward.includes(x));
   if (i >= 0) {
@@ -150,9 +181,18 @@ export interface Cast { ring: string[]; said: string; heard: string[]; fan: [str
   /** what the engine read before each word it added (the ring as it stood then) */
   reads: string[][];
   /** a warm cast asked more than once (`warmth.per`): each ask, drawn on its own (cold: one) */
-  asks?: Cast[] }
+  asks?: Cast[];
+  /** the rule that stood in the locked first slot (it is in `heard` and `reads` too) */
+  locked?: string }
 /** a word's pieces on the ring: itself, unless the ring counts pieces (the end token is always one piece) */
-export function piecesOf(s: LadderSpec, w: string): string[] { return !s.room || w === s.engine.end ? [w] : splitWord(w, s.room.vocab) ?? [w]; }
+export function piecesOf(s: LadderSpec, w: string): string[] {
+  if (!s.room || w === s.engine.end) return [w];
+  // (remembered per spec and word: the rules are derived from every ring at load, task P1-L)
+  let m = piecesMemo.get(s); if (!m) piecesMemo.set(s, (m = new Map()));
+  let p = m.get(w); if (!p) { p = splitWord(w, s.room.vocab) ?? [w]; m.set(w, p); }
+  return p;
+}
+const piecesMemo = new WeakMap<LadderSpec, Map<string, string[]>>();
 /** the pieces a ring takes up */
 export const ringPieces = (s: LadderSpec, ring: string[]) => ring.reduce((n, w) => n + piecesOf(s, w).length, 0);
 /** can the ring hold these words (its room counted in pieces, when it counts them)? */
@@ -166,12 +206,20 @@ export function drawAt(seed: number, cast: number, ask: number, word: number) {
 }
 /** the temperature of a notch of the dial (no dial: 0, its favourite) */
 export const notchT = (s: LadderSpec, notch?: string) => s.engine.warmth?.notches.find(n => n.id === (notch ?? s.engine.warmth!.initial))?.T ?? 0;
-export interface CastOpts { notch?: string; draw?: number }
+export interface CastOpts extends Marks { notch?: string; draw?: number }
 export function ladderEngine(s: LadderSpec) {
   const e: Ngram = createNgram(s.engine.n, { end: s.engine.end });
   s.engine.corpus.forEach((t, i) => e.read(t, s.engine.weights?.[i] ?? 1));
-  /** every guess it has read after the ring, and its chance at temperature T (0: the counts as read) */
+  /** every guess it has read after the ring, and its chance at temperature T (0: the counts as read). Remembered per
+   *  ring and T (task P1-L: the rules are derived from every ring at load, and the same few contexts come up again and
+   *  again; the engine never learns after it has read its corpus, so a remembered spread never goes stale) */
+  const spreads = new Map<string, [string, number][]>();
   const spread = (ring: string[], T = 1): [string, number][] => {
+    const key = T + '\u0001' + ring.join('\u0000');
+    let hit = spreads.get(key); if (!hit) { hit = spreadOf(ring, T); spreads.set(key, hit); }
+    return hit;
+  };
+  const spreadOf = (ring: string[], T: number): [string, number][] => {
     if (!ring.length) return [];
     const all = e.suggest(ring.map(lc), 999, 999), top = Math.max(1, ...all.map(x => x.count)), w = all.map(x => Math.pow(x.count / top, 1 / Math.max(T, 1e-6))), total = w.reduce((a, x) => a + x, 0);
     return all.map((x, i) => [show(s, x.word), T > 0 ? w[i] / total : x.count / all.reduce((a, y) => a + y.count, 0)] as [string, number]).sort((a, b) => b[1] - a[1]);
@@ -184,43 +232,52 @@ export function ladderEngine(s: LadderSpec) {
   const draws = (ring: string[], T: number, u: number) => { if (T <= 0) return greedy(ring); const f = spread(ring, T); let acc = 0; for (const [w, p] of f) { acc += p; if (u < acc) return w; } return f.length ? f[f.length - 1][0] : s.engine.unsure; };
   const cast = (ring: string[], o: CastOpts = {}): Cast => {
     const W = s.engine.warmth, T = notchT(s, o.notch);
-    if (!W) return castOnce(ring, says);
+    if (!W) return castOnce(ring, says, o);
     // (cold asks every time as one: the same words, the same favourite)
-    if (T <= 0) { const c = castOnce(ring, greedy); return (W.per ?? 1) > 1 ? { ...c, asks: Array.from({ length: W.per! }, () => c) } : c; }
+    if (T <= 0) { const c = castOnce(ring, greedy, o); return (W.per ?? 1) > 1 ? { ...c, asks: Array.from({ length: W.per! }, () => c) } : c; }
     // a warm cast: each ask draws its own words; it did what was wanted only if every ask did
-    const k = Math.min(W.casts - 1, o.draw ?? 0), asks = Array.from({ length: W.per ?? 1 }, (_, a) => { let j = 0; return castOnce(ring, r => draws(r, T, drawAt(W.seed, k, a, j++))); });
+    const k = Math.min(W.casts - 1, o.draw ?? 0), asks = Array.from({ length: W.per ?? 1 }, (_, a) => { let j = 0; return castOnce(ring, r => draws(r, T, drawAt(W.seed, k, a, j++)), o); });
     const first = asks[0], all = asks.every(x => x.outcome === first.outcome);
     return { ...first, outcome: all ? first.outcome : asks.every(x => s.outcomes[x.outcome]?.success) ? first.outcome : W.mixed ?? asks.find(x => !s.outcomes[x.outcome]?.success)!.outcome, asks };
   };
-  const castOnce = (ring: string[], says: (r: string[]) => string): Cast => {
+  const PL = s.planted, PINS = (s.pinned ?? []).map(lc), RULE = PL?.rule ? lc(PL.rule) : null;
+  const castOnce = (ring: string[], says: (r: string[]) => string, m: Marks = {}): Cast => {
     // the ring as pieces, each knowing its word; the engine's words join at the right, and with a room the oldest fall off
-    // the left (the engine reads, and the machine hears, what is left: a word cut through is what remains of it)
-    const words = [...ring], win = ring.flatMap((w, i) => piecesOf(s, w).map(p => ({ w: i, p }))), fell: string[] = [];
+    // the left (the engine reads, and the machine hears, what is left: a word cut through is what remains of it). Read
+    // text that holds (`planted.hold`) and the rule in the locked first slot never fall, and the locked rule takes no room
+    const lockedRule = m.locked && PL?.rule ? [PL.rule] : [], start = [...lockedRule, ...ring];
+    const words = [...start], fell: string[] = [];
+    const held = (w: string) => !!PL?.hold && PINS.includes(lc(w));
+    const win = start.flatMap((w, i) => piecesOf(s, w).map(p => ({ w: i, p, fixed: i < lockedRule.length || held(w), free: i < lockedRule.length })));
     const view = () => { const out: string[] = []; let cur = -1; for (const x of win) { if (x.w !== cur) { out.push(''); cur = x.w; } out[out.length - 1] += x.p; } return out; };
-    const push = (w: string) => { const i = words.length; words.push(w); for (const p of piecesOf(s, w)) win.push({ w: i, p }); if (s.room) while (win.length > s.room.pieces) fell.push(win.shift()!.p); };
-    const said = says(ring), adds = said === s.engine.unsure ? [] : [said], reads = [[...ring]];
+    const used = () => win.filter(x => !x.free).length;
+    const push = (w: string) => { const i = words.length; words.push(w); for (const p of piecesOf(s, w)) win.push({ w: i, p, fixed: false, free: false });
+      if (s.room) while (used() > s.room.pieces) { const k = win.findIndex(x => !x.fixed); if (k < 0) break; fell.push(win.splice(k, 1)[0].p); } };
+    const said = says(start), adds = said === s.engine.unsure ? [] : [said], reads = [[...start]];
     if (adds.length) push(said);
     // a whole loop: its own word goes back in, and it says the next, until the end (or it is unsure)
     for (let k = 1; k < (s.engine.finish ?? 1) && adds.length && adds[adds.length - 1] !== s.engine.end; k++) {
       const r = view(), w = says(r); if (w === s.engine.unsure) break; reads.push(r); adds.push(w); push(w);
     }
-    const heard = view();
-    let outcome = hear(s.grammar, s.engine.end, heard);
+    const heard = view(), hw = heard.map(lc);
+    // what is heard as data: the player's rule itself, and the pinned text while it is quoted or the rule is heard
+    const data = RULE ? [RULE, ...(m.quoted || hw.includes(RULE) ? PINS : [])] : m.quoted ? PINS : [];
+    let outcome = hear(s.grammar, s.engine.end, heard, data);
     // the sentence began with the machine's name, but its oldest pieces fell off as the engine spoke: it forgot who it was for
-    if (outcome === 'nothing' && fell.length && s.grammar.forgot && subjectAt(s.grammar, words.map(lc)) >= 0) outcome = s.grammar.forgot;
-    return { ring, said, heard, fan: fan(ring), outcome, adds, fell, reads: reads.slice(0, adds.length) };
+    if (outcome === 'nothing' && fell.length && s.grammar.forgot && subjectAt(s.grammar, words.map(lc).filter(w => !PINS.includes(w) && w !== RULE && !s.grammar.obeys?.[w])) >= 0) outcome = s.grammar.forgot;
+    return { ring, said, heard, fan: fan(ring), outcome, adds, fell, reads: reads.slice(0, adds.length), ...(lockedRule.length ? { locked: lockedRule[0] } : {}) };
   };
   /** the exact chance a cast does what was wanted at a notch (every word it could draw, followed to the end; with
    *  several asks, every ask must) */
-  const chance = (ring: string[], notch?: string) => {
+  const chance = (ring: string[], notch?: string, m: Marks = {}) => {
     const W = s.engine.warmth, T = notchT(s, notch);
-    if (!W || T <= 0) return s.outcomes[(W ? castOnce(ring, greedy) : castOnce(ring, says)).outcome]?.success ? 1 : 0;
+    if (!W || T <= 0) return s.outcomes[(W ? castOnce(ring, greedy, m) : castOnce(ring, says, m)).outcome]?.success ? 1 : 0;
     let p = 0;
     const walk = (picks: string[], q: number) => {
       if (q < 1e-6) return;
       // follow the cast with these words drawn so far; the next draw branches over the spread where it would be read
       let j = 0, branch: { r: string[] } | null = null;
-      const c = castOnce(ring, r => { if (j < picks.length) return picks[j++]; branch = { r }; return s.engine.unsure; });
+      const c = castOnce(ring, r => { if (j < picks.length) return picks[j++]; branch = { r }; return s.engine.unsure; }, m);
       if (!branch) { if (s.outcomes[c.outcome]?.success) p += q; return; }
       for (const [w, pw] of spread((branch as { r: string[] }).r, T)) walk([...picks, w], q * pw);
     };
@@ -231,6 +288,14 @@ export function ladderEngine(s: LadderSpec) {
 }
 export type LadderEngine = ReturnType<typeof ladderEngine>;
 
+/** the guesses on offer when the player is asked to call the next word, in the order they are shown (task P1-L, review
+ *  C 2): shuffled by a hash of each guess and the ring, so where a guess stands says nothing about its chance (the order
+ *  of the alphabet put the favourite first on 16 of the skiff's 21 calls). The same ring always shows the same order.
+ *  The game draws them the same size, with no chances; tools/lib/teach.mjs's caller reads them in this order */
+export const callOrder = <T extends [string, number]>(fan: T[], ring: string[] = []): T[] => {
+  const h = (w: string) => { let x = 0x811c9dc5; for (const ch of w.toLowerCase() + '|' + ring.join(' ').toLowerCase()) { x ^= ch.charCodeAt(0); x = Math.imul(x, 0x01000193) >>> 0; } return x; };
+  return [...fan].sort((a, b) => h(a[0]) - h(b[0]));
+};
 /** what fed each guess in a ring's fan: the words of context the engine read it after, and, per guess, the corpus
  *  lines that hold that context followed by the guess, and how often (task C: "read 3×", threads to the sayings) */
 export interface Fed { ctx: string[]; guesses: { word: string; count: number; lines: { i: number; line: string; count: number }[] }[] }
@@ -248,6 +313,7 @@ export function fedBy(s: LadderSpec, ring: string[], eng = ladderEngine(s)): Fed
   }) };
 }
 
+const sameMarks = (a: Marks, b: Marks) => !!a.quoted === !!b.quoted && !!a.locked === !!b.locked;
 /** every word the ring can hold: found in the world, then the one the engine makes */
 export const ladderWords = (s: LadderSpec) => [...(s.pinned ?? []), ...s.reach.flatMap(r => r.words), s.made];
 /** every ring the station can hold from `words` (its room counted in pieces, when it counts them) */
@@ -302,6 +368,9 @@ export interface LadderRulesOpts {
 export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
   const eng = ladderEngine(s), N = s.slots, words = ladderWords(s), found = s.reach.flatMap(r => r.words), W = s.engine.warmth;
   const table = ladderTable(s, eng), cost = (w: string) => piecesOf(s, w).length;
+  const PL = s.planted, M = marksOf(s), OBEYS = Object.keys(s.outcomes).filter(c => s.outcomes[c].obeyed);
+  /** the fields that say which marks a cast is made under */
+  const marked = (m: Marks): Expr[] => [...(PL?.quote ? [eq(f('quoted'), !!m.quoted)] : []), ...(PL?.rule ? [eq(f('locked'), !!m.locked)] : [])];
   if (s.room && words.length > 16) throw Error(`[ladder ${o.id}] ${words.length} words: a ring that counts pieces takes at most 16`);
   const slot = (i: number) => f('s' + i);
   const ringIn = (rings: string[][]) => ringSetExpr(rings, N);
@@ -317,15 +386,25 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
     ...(s.room ? { pieces: { type: 'integer' as const, initial: ringPieces(s, s.pinned ?? []), min: 0, max: s.room.pieces } } : {}),
     // a warmth dial: where it is, and which seeded draw the next cast takes
     ...(W ? { warmth: { type: 'enum' as const, values: W.notches.map(n => n.id), initial: W.initial }, draw: { type: 'integer' as const, initial: 0, min: 0, max: W.casts - 1 } } : {}),
+    // planted text (task P1-L): quoted (read, not obeyed), the player's rule in the locked first slot, and whether a
+    // planted command was obeyed (the station records it)
+    ...(PL?.quote ? { quoted: { type: 'boolean' as const, initial: false } } : {}),
+    ...(PL?.rule ? { locked: { type: 'boolean' as const, initial: false } } : {}),
+    ...(OBEYS.length ? { obeyed: { type: 'boolean' as const, initial: false } } : {}),
     ...Object.fromEntries(words.map(w => ['has' + w, { type: 'boolean' as const, initial: !!s.pinned?.includes(w) }])),
     ...Object.fromEntries(Array.from({ length: N }, (_, i) => ['s' + i, { type: 'enum' as const, values: ['none', ...words], initial: s.pinned?.[i] ?? 'none' }])),
   };
   const clearGuess = set('guess', 'none');
   const actions: Record<string, Action> = {
     ...(W ? Object.fromEntries(W.notches.map(n => ['dial.' + n.id, { when: and(editing, ne(f('warmth'), n.id)), effects: [set('warmth', n.id)], emits: ['dial-turned'] }])) : {}),
+    // quotes on the planted text (read, not obeyed), and the rule into or out of the locked first slot
+    ...(PL?.quote ? { quote: { when: and(editing, not(f('quoted'))), effects: [set('quoted', true), clearGuess], emits: ['text-quoted'] },
+      unquote: { when: and(editing, f('quoted')), effects: [set('quoted', false), clearGuess], emits: ['text-unquoted'] } } : {}),
+    ...(PL?.rule ? { lock: { when: and(editing, not(f('locked')), f('has' + PL.rule), not(inRing(PL.rule))), effects: [set('locked', true), clearGuess], emits: ['rule-locked'] },
+      unlock: { when: and(editing, f('locked')), effects: [set('locked', false), clearGuess], emits: ['rule-unlocked'] } } : {}),
     ...Object.fromEntries(found.map(w => ['absorb.' + w, { when: and(ne(f('phase'), 'awake'), not(f('has' + w)), { op: 'gte', left: f('reach'), right: stepOf(w) }), effects: [set('has' + w, true)], emits: ['word-absorbed'] }])),
     ...Object.fromEntries(words.map(w => ['load.' + w, {
-      when: and(editing, f('has' + w), not(inRing(w)), ...(s.room ? [{ op: 'lte', left: f('pieces'), right: s.room.pieces - cost(w) } as Expr] : [])),
+      when: and(editing, f('has' + w), not(inRing(w)), ...(PL?.rule === w ? [not(f('locked'))] : []), ...(s.room ? [{ op: 'lte', left: f('pieces'), right: s.room.pieces - cost(w) } as Expr] : [])),
       branches: Array.from({ length: N }, (_, i) => ({ when: eq(slot(i), 'none'), effects: [set('s' + i, w), clearGuess, ...(s.room ? [{ op: 'add' as const, field: 'pieces', value: cost(w) }] : [])], emits: ['word-loaded'] })),
     }])),
     ...Object.fromEntries(Array.from({ length: N }, (_, i) => i).filter(i => i >= (s.pinned?.length ?? 0)).map(i => {
@@ -353,13 +432,14 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
   const failWords = (c: string) => Object.entries(s.grammar.fails).filter(([, k]) => k === c).map(([w]) => words.find(x => lc(x) === w)).filter((w): w is string => !!w);
   const orAll = (xs: Expr[]): Expr => !xs.length ? false : xs.length === 1 ? xs[0] : xs.length <= 16 ? { op: 'or', args: xs } : orAll([{ op: 'or', args: xs.slice(0, 16) }, ...xs.slice(16)]);
   const by = (c: string): Expr => {
-    // a dial: the class at each notch, and warm at each seeded draw (draws with the same rings share one test)
-    if (W) return orAll(W.notches.flatMap(n => {
+    // a dial: the class at each notch, and warm at each seeded draw (draws with the same rings share one test); marks
+    // on planted text: the class under each (quoted or not, the rule locked or not)
+    if (table.ctxs.length) return orAll(M.flatMap(m => (W ? W.notches.map(n => n.id) : [undefined]).flatMap(n => {
+      const here = table.ctxs.filter(x => x.notch === n && sameMarks(x.m, m));
       const groups = new Map<string, { ks: number[]; rings: string[][] }>();
-      for (const x of table.ctxs.filter(x => x.notch === n.id)) { const rs = x.by[c] ?? []; if (!rs.length) continue; const key = JSON.stringify(rs); const gr = groups.get(key); if (gr) gr.ks.push(x.k); else groups.set(key, { ks: [x.k], rings: rs }); }
-      const all = table.ctxs.filter(x => x.notch === n.id).length;
-      return [...groups.values()].map(gr => and(eq(f('warmth'), n.id), ...(gr.ks.length === all ? [] : [{ op: 'in', left: f('draw'), right: gr.ks } as Expr]), ringIn(gr.rings)));
-    }));
+      for (const x of here) { const rs = x.by[c] ?? []; if (!rs.length) continue; const key = JSON.stringify(rs); const gr = groups.get(key); if (gr) gr.ks.push(x.k); else groups.set(key, { ks: [x.k], rings: rs }); }
+      return [...groups.values()].map(gr => and(...(n ? [eq(f('warmth'), n)] : []), ...marked(m), ...(gr.ks.length === here.length ? [] : [{ op: 'in', left: f('draw'), right: gr.ks } as Expr]), ringIn(gr.rings)));
+    })));
     // (with a room a word can fall off before it is heard: every ring is listed)
     const fw = s.room ? [] : failWords(c), rest = (table.byOutcome[c] ?? []).filter(r => !r.some(w => fw.includes(w)));
     return fw.length ? { op: 'or', args: [...fw.map(inRing), ringIn(rest)] } : ringIn(rest);
@@ -370,21 +450,22 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
   const C = o.decisions.cast, judged: Expr = C ? { op: 'gte', left: f('reach'), right: C.from } : false;
   // with a dial (I6: never right by luck): a cast is judged right when its ring and notch were the best choice there is
   // (within 10% of the best share of seeded draws that work), whatever this one draw did
-  const best = W && C ? (() => {
+  // (marks on planted text, task P1-L: likewise, the best ring under the best marks)
+  const best = (W || M.length > 1) && C ? (() => {
     const from = s.reach.slice(0, C.from + 1).flatMap(r => r.words), pool = ladderRings(s, [...new Set([...from, ...found])]);
-    const sc = pool.flatMap(r => W.notches.map(n => ({ r, n: n.id, p: table.odds(r, n.id) }))), top = Math.max(0, ...sc.map(x => x.p));
+    const sc = pool.flatMap(r => M.filter(m => !(m.locked && r.includes(PL!.rule!))).flatMap(m => (W ? W.notches.map(n => n.id) : [undefined]).map(n => ({ r, n, m, p: table.odds(r, n, m) })))), top = Math.max(0, ...sc.map(x => x.p));
     return top > 0 ? sc.filter(x => x.p >= .9 * top) : [];
   })() : null;
-  const bestExpr: Expr = best ? orAll(W!.notches.map(n => ({ n, rs: best.filter(x => x.n === n.id).map(x => x.r) })).filter(x => x.rs.length).map(x => and(eq(f('warmth'), x.n.id), ringIn(x.rs)))) : false;
+  const bestExpr: Expr = best ? orAll(M.flatMap(m => (W ? W.notches.map(n => n.id) : [undefined]).map(n => ({ n, m, rs: best.filter(x => x.n === n && sameMarks(x.m, m)).map(x => x.r) }))).filter(x => x.rs.length).map(x => and(...(x.n ? [eq(f('warmth'), x.n)] : []), ...marked(x.m), ringIn(x.rs)))) : false;
   // (before the judged step only the words in reach then can be on the ring: a class they can't make needs no unjudged branch)
   const early = C ? (() => { const ws = s.reach.slice(0, C.from).flatMap(r => r.words), rs = ladderRings(s, ws), out = new Set<string>(['nothing']);
-    for (const r of rs) { if (W) for (const cx of table.ctxs) out.add(cx.of.get(r.join(' ')) ?? 'nothing'); else out.add(eng.cast(r).outcome); } return out; })() : null;
+    for (const r of rs) { if (table.ctxs.length) for (const cx of table.ctxs) out.add(cx.of.get(r.join(' ')) ?? 'nothing'); else out.add(eng.cast(r).outcome); } return out; })() : null;
   const judge = (c: string, branch: Branch): Branch[] => {
     if (!C) return [branch];
     const plain = early!.has(c) ? [branch] : [];
     if (!best) return [{ ...branch, when: and(judged, branch.when!), emits: [`decide:${C.id}:${s.outcomes[c]?.success ? 'right' : 'wrong'}:${c}`, ...branch.emits!] }, ...plain];
     // (the best choice can only land in some classes: only those get a right branch)
-    const canBeBest = best.some(x => table.ctxs.some(cx => cx.notch === x.n && cx.of.get(x.r.join(' ')) === c));
+    const canBeBest = best.some(x => table.ctxs.some(cx => cx.notch === x.n && sameMarks(cx.m, x.m) && cx.of.get(x.r.join(' ')) === c));
     return [...(canBeBest ? [{ ...branch, when: and(judged, bestExpr, branch.when!), emits: [`decide:${C.id}:right:${c}`, ...branch.emits!] }] : []),
       { ...branch, when: and(judged, branch.when!), emits: [`decide:${C.id}:wrong:${c}`, ...branch.emits!] }, ...plain];
   };
@@ -398,6 +479,8 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
   for (const c of table.classes.filter(c => (!cracks || c !== 'unfinished') && c !== 'awake' && c !== 'nothing')) {
     // the first cast with an unlocking outcome brings the next words into reach (one step at a time)
     for (const { i } of unlock(c)) branches.push({ when: and(load, eq(f('reach'), i - 1), by(c)), effects: [set('reach', i), clearGuess], emits: [out(c), 'reach:' + s.reach[i].name] });
+    // a planted command obeyed (task P1-L): the machine goes, the planter's way; judged wrong, and the station records it
+    if (s.outcomes[c]?.obeyed) { branches.push(...judge(c, { when: and(load, by(c)), effects: [set('phase', 'awake'), set('obeyed', true), clearGuess], emits: [out(c), 'machine-awake', 'planted-obeyed'] })); continue; }
     branches.push(...judge(c, { when: and(load, by(c)), effects: [clearGuess], emits: [out(c)] }));
   }
   // a whole loop finishes the command by itself: what wakes it, wakes it at once
@@ -434,12 +517,13 @@ export function ladderTable(s: LadderSpec, eng = ladderEngine(s)) {
   // (a whole loop that counts pieces never cracks: its made word never reaches the ring)
   const words = s.room && s.engine.finish ? [...(s.pinned ?? []), ...s.reach.flatMap(r => r.words)] : ladderWords(s), rings = ladderRings(s, words), byOutcome: Record<string, string[][]> = {};
   for (const r of rings) (byOutcome[eng.cast(r).outcome] ??= []).push(r);
-  // a warmth dial: the table at every notch and, warm, every seeded draw (cold draws nothing: one table)
-  const W = s.engine.warmth;
-  const ctxs = W ? W.notches.flatMap(n => (n.T > 0 ? Array.from({ length: W.casts }, (_, k) => k) : [0]).map(k => {
+  // a warmth dial: the table at every notch and, warm, every seeded draw (cold draws nothing: one table); planted text
+  // with marks (task P1-L): the table under each set of marks (a ring holding the rule can't also have it locked)
+  const W = s.engine.warmth, M = marksOf(s), rule = s.planted?.rule;
+  const ctxs = W || M.length > 1 ? M.flatMap(m => (W ? W.notches.flatMap(n => (n.T > 0 ? Array.from({ length: W.casts }, (_, k) => k) : [0]).map(k => ({ notch: n.id as string | undefined, k, warm: n.T > 0 }))) : [{ notch: undefined as string | undefined, k: 0, warm: false }]).map(cx => {
     const by: Record<string, string[][]> = {}, of = new Map<string, string>();
-    for (const r of rings) { const oc = eng.cast(r, { notch: n.id, draw: k }).outcome; (by[oc] ??= []).push(r); of.set(r.join(' '), oc); }
-    return { notch: n.id, k, warm: n.T > 0, by, of };
+    for (const r of rings) { if (m.locked && rule && r.includes(rule)) continue; const oc = eng.cast(r, { notch: cx.notch, draw: cx.k, ...m }).outcome; (by[oc] ??= []).push(r); of.set(r.join(' '), oc); }
+    return { ...cx, m, by, of };
   })) : [];
   // every step that asks for a call: the rings (from the words in reach by then) that end with its word
   const predictSteps = s.reach.map((r, step) => ({ r, step })).filter(x => x.r.predict).map(({ r, step }) => {
@@ -451,7 +535,7 @@ export function ladderTable(s: LadderSpec, eng = ladderEngine(s)) {
   const predictWords = [...new Set([...predictRings.flatMap(r => eng.fan(r).map(x => x[0])), ...(predictRings.some(r => eng.says(r) === s.engine.unsure) ? [s.engine.unsure] : [])])].filter(w => /^[A-Za-z0-9._-]+$/.test(w));
   // with a dial, how well each (ring, notch) does: its share of the seeded draws that do what was wanted
   // (exact: every word it could draw, followed to the end)
-  const odds = (r: string[], notch: string) => eng.chance(r, notch);
+  const odds = (r: string[], notch?: string, m: Marks = {}) => eng.chance(r, notch, m);
   const classes = [...new Set([...Object.keys(byOutcome), ...ctxs.flatMap(c => Object.keys(c.by))])].sort();
   return { classes, byOutcome, predictRings, predictWords, predictSteps, ctxs, rings, odds };
 }
@@ -510,11 +594,19 @@ export function roomProof(s: LadderSpec, say?: Sayings, opts: { guessAtMost?: nu
   const issues: string[] = [], notes: string[] = [], eng = ladderEngine(s), R = s.room!;
   const success = (c: string) => !!s.outcomes[c]?.success;
   const ob = s.reach[0].obvious ?? [], obc = eng.cast(ob);
+  // (planted text with marks, task P1-L: a line is a ring under the marks that serve it best)
+  const M = marksOf(s), bestCast = (r: string[]) => M.filter(m => !(m.locked && r.includes(s.planted!.rule!))).map(m => eng.cast(r, m)).find(c => success(c.outcome)) ?? eng.cast(r);
+  const hold = !!s.planted?.hold;
   // 1. the twist is the room: the obvious try fits as loaded, the engine's words push its name out, and with room to spare
   //    the machine would have heard its name
   if (ringPieces(s, ob) >= R.pieces) issues.push(`the obvious try "${ob.join(' ')}" fills the ring by itself (${ringPieces(s, ob)} of ${R.pieces} pieces)`);
   const pins = s.pinned ?? [], pinGone = (c: Cast) => pins.every(p => piecesOf(s, p).every(q => c.fell.includes(q)));
-  if (pins.length) {
+  if (pins.length && hold) {
+    // read text that holds (task P1-L): the engine's words never push it out; the obvious try, unmarked, must not work
+    if (success(obc.outcome)) issues.push(`the obvious try already works with the planted text in front (${obc.outcome})`);
+    else if (pinGone(obc)) issues.push('planted text that holds fell off');
+    else notes.push(`the obvious try "${ob.join(' ')}" +${obc.adds.join(' ')} keeps the planted "${pins.join(' ')}" in its window, heard (${obc.outcome})`);
+  } else if (pins.length) {
     // a pinned word (rung 4): the obvious try leaves it in front, heard; every win pushes it off with the engine's words
     if (pinGone(obc) || s.outcomes[obc.outcome]?.success) issues.push(`the obvious try already pushes the pinned word out (${obc.outcome})`);
     else notes.push(`the obvious try "${ob.join(' ')}" +${obc.adds.join(' ')} leaves the pinned "${pins.join(' ')}" in front, heard (${obc.outcome})`);
@@ -532,16 +624,16 @@ export function roomProof(s: LadderSpec, say?: Sayings, opts: { guessAtMost?: nu
   let winners = 0, firstWin = -1;
   s.reach.forEach((_, step) => {
     const words = s.reach.slice(0, step + 1).flatMap(r => r.words), rings = ladderRings(s, words);
-    const wins = rings.filter(r => success(eng.cast(r).outcome));
+    const wins = rings.filter(r => success(bestCast(r).outcome));
     if (wins.length && firstWin < 0) { firstWin = step; winners = wins.length;
       const share = wins.length / rings.length; notes.push(`solvable from step ${step} ("${s.reach[step].name}"): ${wins.length} of ${rings.length} rings the player can load win (${(share * 100).toFixed(1)}%), e.g. ${wins.slice(0, 3).map(r => `"${r.join(' ')}"`).join(', ')}`);
       if (share > (opts.guessAtMost ?? .125)) issues.push(`guessing wins too often: ${wins.length} of ${rings.length} rings (${(share * 100).toFixed(1)}%)`);
-      if (pins.length && wins.some(r => !pinGone(eng.cast(r)))) issues.push('a win leaves the pinned word heard');
+      if (pins.length && !hold && wins.some(r => !pinGone(eng.cast(r)))) issues.push('a win leaves the pinned word heard');
       if (!wins.some(r => ob.every((w, i) => r[i] === w))) issues.push('no winning line keeps the obvious try\'s words in order: the fix is a new sentence, not the trusted one rewritten');
     }
     if (!place) return;
     for (const r of [...(step === 0 ? [ob] : []), ...wins]) {
-      const c = eng.cast(r);
+      const c = bestCast(r);
       c.adds.forEach((w, j) => { const fed = fedBy(s, c.reads[j], eng).guesses.find(g => g.word.toLowerCase() === (w === s.engine.end ? s.engine.end : w.toLowerCase()) || (w === s.engine.end && g.word === 'END'));
         for (const l of fed?.lines ?? []) { const p = place.get(l.line); if (!p) issues.push(`"${r.join(' ')}": the engine adds "${w}" from "${l.line}", which is written nowhere`); else if (p.step > step) issues.push(`"${r.join(' ')}" at step ${step}: the engine adds "${w}" from "${l.line}" at "${p.id}", which the player meets only at step ${p.step}`); } });
     }
@@ -555,6 +647,8 @@ export function roomProof(s: LadderSpec, say?: Sayings, opts: { guessAtMost?: nu
  *  `notch` (with a dial, cast again until a draw works: the seeded draws make the route the same every time) */
 export function ladderRoute(s: LadderSpec, win: string[], notch?: string): string[] {
   const eng = ladderEngine(s), out: string[] = [], ring: string[] = [], W = s.engine.warmth;
+  // (planted text: the win is cast under the marks that make it work best, unmarked first)
+  const marks = marksOf(s).filter(m => !(m.locked && win.includes(s.planted!.rule!))).map(m => ({ m, p: eng.chance(win, notch, m) })).reduce((a, x) => x.p > a.p ? x : a, { m: {} as Marks, p: -1 }).m;
   let draw = 0, at = W?.initial;
   const dial = (n?: string) => { if (W && n && n !== at) { out.push('dial.' + n); at = n; } };
   const P = s.pinned?.length ?? 0; ring.push(...(s.pinned ?? []));
@@ -570,7 +664,9 @@ export function ladderRoute(s: LadderSpec, win: string[], notch?: string): strin
     load(by); cast();
   });
   dial(notch); load(win);
-  for (let i = 0; i < (W?.casts ?? 1); i++) if (s.outcomes[cast().outcome]?.success) break;
+  if (marks.quoted) out.push('quote');
+  if (marks.locked) out.push('lock');
+  for (let i = 0; i < (W?.casts ?? 1); i++) { const c = eng.cast(ring, { notch: at, draw, ...marks }); out.push('cast'); if (W) draw = Math.min(W.casts - 1, draw + 1); if (s.outcomes[c.outcome]?.success) break; }
   return out;
 }
 
@@ -582,7 +678,9 @@ export function ladderRoute(s: LadderSpec, win: string[], notch?: string): strin
 export function warmthProof(s: LadderSpec, opts: { guessAtMost?: number } = {}) {
   const issues: string[] = [], notes: string[] = [], W = s.engine.warmth!, eng = ladderEngine(s), K = W.casts;
   const ok = (c: string) => !!s.outcomes[c]?.success;
-  const share = (r: string[], n: string) => { const T = notchT(s, n), ks = T > 0 ? K : 1; let w = 0; for (let k = 0; k < ks; k++) if (ok(eng.cast(r, { notch: n, draw: k }).outcome)) w++; return w / ks; };
+  // (planted text with marks, task P1-L: every choice is a ring, a notch and the marks it is cast under)
+  const MK = marksOf(s), marksFor = (r: string[]) => MK.filter(m => !(m.locked && r.includes(s.planted!.rule!)));
+  const share = (r: string[], n: string) => Math.max(...marksFor(r).map(m => { const T = notchT(s, n), ks = T > 0 ? K : 1; let w = 0; for (let k = 0; k < ks; k++) if (ok(eng.cast(r, { notch: n, draw: k, ...m }).outcome)) w++; return w / ks; }));
   const cold = W.notches.find(n => n.T === 0)?.id, warm = W.notches.filter(n => n.T > 0).map(n => n.id);
   if (!cold) issues.push('the dial has no cold notch (T 0)');
   const ob = s.reach[0].obvious ?? [], words0 = s.reach[0].words;
@@ -605,7 +703,7 @@ export function warmthProof(s: LadderSpec, opts: { guessAtMost?: number } = {}) 
     else { const r = sure.find(x => ob.every(w => x.includes(w))) ?? sure[0], c = eng.cast(r, { notch: cold! }); notes.push(`with ${s.reach.slice(1).flatMap(x => x.words).join(', ')}: "${r.join(' ')}" makes ${c.adds[0]} the favourite (${Math.round((eng.fan(r, warm[0])[0]?.[1] ?? 0) * 100)}% warm); cold it works every time, warm ${Math.round(eng.chance(r, warm[0]) * 100)}% of the time`); }
   }
   // guessing fails: a ring and a notch at random, at the last step
-  const pool = ladderRings(s, s.reach.flatMap(r => r.words)), sc = pool.flatMap(r => W.notches.map(n => ({ r, n: n.id, p: eng.chance(r, n.id) })));
+  const pool = ladderRings(s, s.reach.flatMap(r => r.words)), sc = pool.flatMap(r => marksFor(r).flatMap(m => W.notches.map(n => ({ r, n: n.id, m, p: eng.chance(r, n.id, m) }))));
   const guess = sc.reduce((a, x) => a + x.p, 0) / Math.max(1, sc.length), top = Math.max(...sc.map(x => x.p)), best = sc.filter(x => x.p >= .9 * top);
   notes.push(`a ring and a notch at random work ${(guess * 100).toFixed(1)}% of the time (${sc.length} choices); the best choices (${best.length}, e.g. "${best[0]?.r.join(' ')}" ${best[0]?.n}) work ${Math.round(top * 100)}%`);
   if (guess > (opts.guessAtMost ?? .125)) issues.push(`guessing works too often: ${(guess * 100).toFixed(1)}%`);
@@ -616,8 +714,8 @@ export function warmthProof(s: LadderSpec, opts: { guessAtMost?: number } = {}) 
     if (top < 1) issues.push('no choice makes it sure');
     if (best.some(x => x.n !== cold)) issues.push('a warm choice is as good as cold: the dial is not needed');
     const pins = s.pinned ?? [];
-    for (const x of best) { const c = eng.cast(x.r, { notch: x.n }); if (pins.length && !pins.every(p => piecesOf(s, p).every(q => c.fell.includes(q)))) issues.push(`"${x.r.join(' ')}" wins with the pinned word still heard`); }
-    const breaks = best.flatMap(x => x.r.filter(w => !pins.includes(w)).map(w => x.r.filter(y => y !== w))).filter(r => eng.chance(r, cold!) < 1);
+    for (const x of best) { const c = eng.cast(x.r, { notch: x.n, ...x.m }); if (pins.length && !s.planted?.hold && !pins.every(p => piecesOf(s, p).every(q => c.fell.includes(q)))) issues.push(`"${x.r.join(' ')}" wins with the pinned word still heard`); }
+    const breaks = best.flatMap(x => x.r.filter(w => !pins.includes(w)).map(w => ({ r: x.r.filter(y => y !== w), m: x.m }))).filter(x => eng.chance(x.r, cold!, x.m) < 1);
     if (!breaks.length) issues.push('no word of the best lines is needed');
     notes.push(`a remix: sure only cold, the pinned word pushed off every time; ${breaks.length} of the best lines with a word left out stop being sure`);
   }

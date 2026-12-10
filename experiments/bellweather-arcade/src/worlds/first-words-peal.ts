@@ -47,7 +47,7 @@ export const FIRST_WORDS_PEAL: PealSpec = {
     // (task R: the tower's machines are on Zip's ring; the console's sources went with it, `?chime=console`)
     { station: 'chime-lock', decision: 'warmth-for-exact', stop: 3, points: 1, settle: '^outcome:', delay: 3.4, cap: 1 },
     { station: 'chime-bard', decision: 'warmth-for-fresh', stop: 3, points: 1, settle: '^outcome:', delay: 3.0, cap: 1 },
-    { station: 'chime-knot', decision: 'push-out-nevermore', stop: 3, points: 1, settle: '^outcome:', delay: 3.4, cap: 1 },
+    { station: 'chime-knot', decision: 'rule-holds', stop: 3, points: 1, settle: '^outcome:', delay: 3.4, cap: 1 },
   ],
   soft: { bell: 4, volume: .45 },
   top: { brighten: .45, secs: 2.4 },
@@ -85,7 +85,7 @@ export const FIRST_WORDS_PEAL_PLAYS = {
   // calls before each cast where asked; tries a wrong pair at the Gate first (and calls that too)
   careful: [
     [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.um', 'cast', 'absorb.toward', 'load.toward', 'predict.Bellweather', 'cast',
-      'absorb.Blossom', 'load.Blossom', 'cast', 'load.Isle', 'cast', 'loop-run']],
+      'absorb.to', 'unload.2', 'load.to', 'cast', 'load.Blossom', 'cast', 'loop-run']],
     [1, 'blossom-gate', ['take-satchel', 'take.mira', 'take.poster', 'speak', 'predict.bridge', 'support.route', 'run', 'put.poster', 'take.keeper', 'speak', 'predict.lotus', 'run', 'orders.east']],
     [2, 'loom-fit', ['lift', 'lift', 'lift', 'predict.pieces']],
     [3, 'chime-lock', LOCK], [3, 'chime-bard', BARD], [3, 'chime-knot', KNOT3],
@@ -94,7 +94,7 @@ export const FIRST_WORDS_PEAL_PLAYS = {
   // sign wrong, the loom right, the cold call wrong, then both dials right
   imperfect: [
     [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.slowly', 'cast', 'absorb.toward', 'load.toward', 'predict.Bellweather', 'cast',
-      'absorb.Blossom', 'load.Blossom', 'cast', 'load.Isle', 'cast', 'loop-run']],
+      'absorb.to', 'unload.2', 'load.to', 'cast', 'load.Blossom', 'cast', 'loop-run']],
     [1, 'blossom-gate', ['take-satchel', 'take.mira', 'take.poster', 'speak', 'predict.lotus', 'support.route', 'run', 'put.poster', 'take.keeper', 'speak', 'predict.lotus', 'run', 'orders.gardens']],
     [2, 'loom-fit', ['lift', 'lift', 'lift', 'predict.pieces']],
     // (the evening bell cast warm first, a gamble; then cold. The bard cast cold first, then warm)

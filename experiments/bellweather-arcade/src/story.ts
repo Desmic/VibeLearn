@@ -37,7 +37,7 @@ import { FIRST_WORDS_BIG_SAY } from './worlds/first-words-bigsay';
 import { entityAt } from './kit/dress';
 import { buildLoom } from './loom';
 import { buildEcho } from './echo';
-import { buildEngine, ZIP_AWAKE, type Hear } from './engine-holo';
+import { anomalyFlag, buildEngine, ZIP_AWAKE, type Hear } from './engine-holo';
 import { buildVoiceMoment } from './voice-moment';
 import { buildFinds } from './kit/finds';
 import { FIRST_WORDS_FINDS } from './worlds/first-words-finds';
@@ -1086,7 +1086,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const knot = buildEngine(scene, {
     guide: g, host: o.host, camera: o.camera, station: knotSt, zip: o.zip, game: { scene: 'wake' }, awake: () => ZIP_AWAKE.loom,
     carried: () => knotCarried, carry: () => {}, target: knotTarget, hear: knotHear,
-    onThought: id => { if (id === 'outcome:sinks') later(.4, () => stop2.thinkOnce('knot-sink')); },
+    onThought: id => { if (id === 'outcome:sinks' || id === 'outcome:hushed') later(.4, () => stop2.thinkOnce(id === 'outcome:hushed' ? 'knot-hushed' : 'knot-sink')); },
     // it sank: the signpost's "Chime" lifts off into his tray
     onReach: step => { const L2 = KNOT_STATION.content.ladder, k = L2.reach.findIndex(r => r.name === step), pl = KNOT_SAYINGS.places.find(p => p.id === 'signpost')!;
       L2.reach[k]?.words.forEach((w, i) => later(1 + i * .3, () => giveWord(w, new T.Vector3(...pl.at), () => { if (knotSt.act('absorb.' + w).ok && !knotCarried.includes(w)) knotCarried.push(w); wordIn(); knot.refresh(); }))); },
@@ -1691,10 +1691,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
   loud.words = () => FIRST_WORDS_RARE.words.map(w => ({ word: w.word, found: finds.has(w.find), used: rare.said(w.word), where: finds.has(w.find) ? FIRST_WORDS_LOUD.text.sayAt.replace('{place}', w.place) : FIRST_WORDS_LOUD.text.unfound }));
   rareOffer = () => beat === 'fly' || isFrozen() || flight.active || isle.busy || made.flying ? null : rare.offer(o.zip());
   (window as unknown as { __vlRare?: unknown }).__vlRare = { get log() { return rareLog; }, places: Object.fromEntries(Object.entries(rarePlaces).map(([k, v]) => [k, v.toArray()])), words: FIRST_WORDS_RARE.words, get said() { return rare.saidList; } };
-  save.keep('peal', () => peal.state);
+  save.keep('peal', () => peal.state); save.keep('flag', anomalyFlag.state);   // (task P1-L: the knots' anomaly flag goes with the save)
   // a saved rank comes back quietly with its checkpoint: its layers rejoin without a peal
   const pealResume = () => { peal.restore(save.kept('peal') as PealState | null); for (let i = 0; i <= peal.step; i++) { const l = P.steps[i].layer; if (l) o.music?.add(l); } o.zipCharms?.(peal.step >= 0 ? P.steps[peal.step].bells : 0); if (peal.step >= 0) firstRise = false; };
-  pealResume();
+  pealResume(); anomalyFlag.restore(save.kept('flag'));
   (window as unknown as { __vlPeal?: unknown }).__vlPeal = { get thoughts() { return g.thoughtState; }, get points() { return peal.points; }, get step() { return peal.step; }, get log() { return peal.log; }, get state() { return peal.state; } };
 
   return {
@@ -1776,7 +1776,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     start(from?: Checkpoint) {
       const b = from ?? new URLSearchParams(location.search).get('beat');
       if (b && ['to-loom', 'loom', 'to-chime', 'chime', 'chime-done'].includes(b)) flagRaised.add('relay-done');   // (P1-S: the flag as it stood there)
-      if (!b) { finds.clear(); loud.newRun(); rare.newRun(); peal.restore({ points: 0, counted: [], from: {} }); o.music?.clear(); o.zipCharms?.(0); firstRise = true; }   // a new run: the sparks are out there again, and the bells start quiet
+      if (!b) { finds.clear(); loud.newRun(); rare.newRun(); anomalyFlag.restore(null); peal.restore({ points: 0, counted: [], from: {} }); o.music?.clear(); o.zipCharms?.(0); firstRise = true; }   // a new run: the sparks are out there again, and the bells start quiet
       if (b === 'gate-open') { if (mira) mira.visible = false; placeName = story.beat('isle').place ?? null; beat = 'isle'; o.enterIsland(isle.cameraBlockers); isle.restoreOpen(); setTimeout(() => o.teleport(0, 45.2, 0), 50); return; }
       if (b === 'attack') { talking = true; setTimeout(() => { o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); skiff.showLantern(); startAttack(); }, 50); return; }
       if (b === 'spark') { if (mira) mira.visible = false; skiff.showLantern(); toSpark(); return; }

@@ -59,9 +59,9 @@ export const FIRST_WORDS_LOUD = {
   /** the calls whose streaks are combos (station, decision judged): a right one adds to the streak, a wrong one ends it */
   // (on the ring, task R: each machine's cast is the call, judged at every cast; right twice running is right first time)
   calls: [['wake-skiff', 'predict-next'], ['blossom-gate', 'destination-prediction'], ['blossom-gate', 'literal-prediction'], ['loom-fit', 'predict-pieces'],
-    ['loom-ring', 'fit-the-room'], ['skiff-knot', 'push-out-the-plant'],
+    ['loom-ring', 'fit-the-room'], ['skiff-knot', 'read-not-obeyed'],
     ['chime-warmth', 'predict-cold'], ['chime-warmth', 'warmth-for-exact'], ['chime-warmth', 'warmth-for-fresh'],
-    ['chime-lock', 'warmth-for-exact'], ['chime-bard', 'warmth-for-fresh'], ['chime-knot', 'push-out-nevermore']] as [string, string][],
+    ['chime-lock', 'warmth-for-exact'], ['chime-bard', 'warmth-for-fresh'], ['chime-knot', 'rule-holds']] as [string, string][],
   /** combos, each once per stop's run, called out in Zip's internet slang (never at the player: these are all praise) */
   combos: {
     'two-calls': { says: 'NO NOTES!', streak: 2 },

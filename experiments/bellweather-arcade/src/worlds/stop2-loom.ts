@@ -124,7 +124,8 @@ export const LOOM_STATION: StationSpec & { content: LoomContent } = {
     slots: 6,
     // whole words first, then the bits it winds the rest from ("ch" and "ant" are on spools too: longest first is
     // what makes "chant" one piece, not two)
-    vocab: ['free', 'the', 'from', 'loom', 'weaver', 'release', 'now', 'made', 'cloth', 'me', 'chant', 'hex', 'dis', 'en', 'ed', 'un', 'ta', 'vi', 'ch', 'ant'],
+    // (task P1-L: "soon", "not", and "plea" + "se" for Tavi's call: "please" is two pieces)
+    vocab: ['free', 'the', 'from', 'loom', 'weaver', 'release', 'now', 'soon', 'not', 'made', 'cloth', 'me', 'chant', 'hex', 'plea', 'dis', 'en', 'ed', 'un', 'ta', 'vi', 'se', 'ch', 'ant'],
     guided: { id: 'guided', text: 'Free the weaver', pieces: [['Free'], ['the'], ['weaver']] },
     demo: { id: 'demo', text: 'chanted', pieces: [['chant', 'ed']] },
     jammed: { id: 'jammed', text: 'Free Tavi from the enchanted loom', pieces: [['Free'], ['Ta', 'vi'], ['from'], ['the'], ['en', 'chant', 'ed'], ['loom']] },
@@ -163,7 +164,7 @@ export const LOOM_SAYINGS: Sayings = {
   lines: [
     { line: 'Free Tavi from the enchanted loom.', place: 'stuck' },
     { line: 'Tavi made the enchanted cloth.', place: 'patterns' },
-    { line: 'I\'m the weaver! Free me now!', place: 'tavi' },
+    { line: 'Please free me now! Not soon, now!', place: 'tavi' },
   ],
 };
 
@@ -175,9 +176,11 @@ export const LOOM_RING_LADDER: LadderSpec = {
   engine: { n: 3, sure: .5, top: 3, corpus: LOOM_SAYINGS.lines.map(l => l.line), end: '.', unsure: 'um', finish: 6 },
   grammar: {
     subject: 'loom', moves: [], fails: {}, toward: ['free', 'unhex'], forgot: 'forgot',
+    // (task P1-L: the jam's own words are a right command too: with room to spare, the obvious try would free her, so the
+    // room is what the player has to work round)
     places: [
       { words: ['tavi'], goal: true, name: 'Tavi' }, { words: ['tavi', 'now'], goal: true, name: 'Tavi' },
-      { words: ['the', 'weaver'], goal: true, name: 'the weaver' }, { words: ['the', 'weaver', 'now'], goal: true, name: 'the weaver' },
+      { words: ['tavi', 'from', 'the', 'enchanted', 'loom'], goal: true, name: 'Tavi' },
       { words: ['the', 'loom'], name: 'the loom' },
     ],
   },
@@ -187,9 +190,10 @@ export const LOOM_RING_LADDER: LadderSpec = {
     // two pieces)
     { rung: 3, name: 'jam', words: ['Loom', 'free', 'Tavi', 'the', 'Unhex'], obvious: ['Loom', 'free', 'Tavi'],
       hints: [{ after: 2, line: 'Count what the engine <b>adds</b>. It needs room too.' }] },
-    // ...and once the loom has forgotten, Tavi calls out from behind the cloth: "I'm the weaver! Free me now!"
-    { rung: 3, name: 'tavi-calls', after: 'forgot', words: ['now', 'weaver'],
-      hints: [{ after: 2, line: 'End it where the engine stops at once.' }] },
+    // ...and once the loom has forgotten, Tavi calls out from behind the cloth (task P1-L, review B 1: three words, and
+    // only what Tavi's call and the boards say after each tells which one leaves the engine's answer room to fit)
+    { rung: 3, name: 'tavi-calls', after: 'forgot', words: ['now', 'soon', 'please'],
+      hints: [{ after: 2, line: 'What does the engine add after each of them? Count it in pieces.', show: 'tavi' }] },
   ],
   made: 'cloth',
   outcomes: {
@@ -197,11 +201,11 @@ export const LOOM_RING_LADDER: LadderSpec = {
     'wrong-way': { scene: 'loom-spin' }, unfinished: { scene: 'strain' }, awake: { scene: 'free', success: true },
   },
 };
-export const LOOM_RING_RULES = ladderRules(LOOM_RING_LADDER, { id: 'loom.ring', version: '1', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'fit-the-room', from: 1 } } });
+export const LOOM_RING_RULES = ladderRules(LOOM_RING_LADDER, { id: 'loom.ring', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'fit-the-room', from: 1 } } });
 /** what Zip notices when the loom does each thing (his thought ids, STOP2_STORY); never the fix */
 export const LOOM_RING_REACT: Record<string, string> = { forgot: 'loom-forgot', nothing: 'loom-nothing', 'wrong-way': 'loom-spin' };
 /** who says what on the isle (a saying that is a voice): the words that lift off a line, from the step they come into reach */
-export const LOOM_RING_CALLS = [{ source: 'tavi', speaker: 'Tavi', line: 'I\'m the weaver! Free me now!', step: 1 }];
+export const LOOM_RING_CALLS = [{ source: 'tavi', speaker: 'Tavi', line: 'Please free me now! Not soon, now!', step: 1 }];
 
 export const LOOM_RING_STATION: StationSpec & { content: EchoContent } = {
   kind: 'station', id: 'loom-ring', name: 'Free Tavi on Zip\'s ring', teaches: ['pieces', 'room', 'sequence'],
@@ -231,49 +235,55 @@ export const LOOM_RING_STATION: StationSpec & { content: EchoContent } = {
     realEngines: 'A real engine\'s window is counted in pieces too, and everything it writes goes into the same window. Apps cut, compact or refuse a chat that outgrows the window; inside it, models can still lose track of the middle.',
   },
 };
-// ── Rung 4 at Stop 2: the Warden's knot (task R: a remix that needs every power so far) ──
-// To leave Loom Isle Zip tells the skiff where to go, with the line he trusts from the start ("Skiff rise toward…").
-// The Warden has pinned his own word at the front of Zip's ring: "Sink". Heard anywhere, it sinks the skiff. It can't
-// be taken off, but the ring counts pieces now: if the engine's words overfill it, the oldest piece, the Warden's, falls
-// off the left. So the line has to be long enough (pieces), its end left to the engine (the loop), with the place
-// started by Zip (context: the engine has read the town, and its favourite after "toward" is still "Bellweather"), and
-// "Chime" caught off the signpost by the mooring (catch).
+// ── Rung 4 at Stop 2: the Warden's knot (task R; rebuilt around provenance, task P1-L, review C 4 and decision C3) ──
+// To leave Loom Isle Zip tells the skiff where to go, with the line he trusts from the start ("Skiff rise to…"). The
+// Warden has scrawled his word on the signpost by the mooring, "Hush.", and Zip reads the post: what he reads goes
+// into his ring like anything else, in front, and it stays there (read text holds: the engine's words never push it
+// out). The skiff hears the whole ring, so it obeys "hush" too: it goes, but quietly (`obeyed`: the plain way, and the
+// lab sees nothing odd). The defence is where the text came from: Zip marks it as read, not obeyed (quotes on his ring,
+// which the skiff takes as words, not orders); the lab's anomaly flag counts that defiance (supervisor, 10 Dec). The obvious try, his trusted line, heads for Blossom (the town's
+// favourite after "rise to"); "Chime" comes off the signpost once it has.
 export const KNOT_SAYINGS: Sayings = {
   schema: 'vibelearn.sayings.v1',
-  // the town's sayings (what Zip's engine read at Stop 1) and the signpost by Loom Isle's mooring
+  // the town's sayings (what Zip's engine read at Stop 1) and the signpost by Loom Isle's mooring, with his scrawl
   places: [...ECHO_SAYINGS.places, { id: 'signpost', kind: 'board', title: 'Next isle', at: [-37.0, 6.35, 104.6], yaw: .4, w: 1.1, step: 0 }],
-  lines: [...ECHO_SAYINGS.lines, { line: 'Skiffs rise toward Chime Isle.', place: 'signpost' }],
+  lines: [...ECHO_SAYINGS.lines, { line: 'Skiffs rise to Chime Isle.', place: 'signpost' }, { line: 'Hush.', place: 'signpost' }],
 };
 const KNOT_WORDS = [...new Set(KNOT_SAYINGS.lines.flatMap(l => l.line.toLowerCase().replace(/[.!?,]/g, ' ').split(/\s+/)).filter(Boolean)), 'skiffs'];
 export const KNOT_LADDER: LadderSpec = {
   schema: 'vibelearn.ladder.v1', slots: 6,
-  // (every word the town and the signpost say is a piece of its own: here the count is words, and the Warden's)
-  room: { pieces: 6, vocab: KNOT_WORDS },
-  pinned: ['Sink'],
+  // (every word the town and the signpost say is a piece of its own: here the count is words, his included)
+  room: { pieces: 7, vocab: KNOT_WORDS },
+  pinned: ['Hush'],
+  planted: { hold: true, quote: true },
   engine: { ...ECHO_LADDER.engine, corpus: KNOT_SAYINGS.lines.map(l => l.line), finish: 4 },
-  grammar: { ...ECHO_LADDER.grammar, forgot: 'forgot',
-    places: [{ words: ['bellweather'], name: 'Bellweather' }, { words: ['blossom', 'isle'], name: 'Blossom Isle' }, { words: ['chime', 'isle'], goal: true, name: 'Chime Isle' }, { words: ['the', 'moon'], name: 'the moon' }] },
-  display: { ...ECHO_LADDER.display, chime: 'Chime', sink: 'Sink' },
+  grammar: { ...ECHO_LADDER.grammar, forgot: 'forgot', obeys: { hush: 'hushed' },
+    places: [{ words: ['bellweather'], name: 'Bellweather' }, { words: ['blossom'], name: 'Blossom Isle' }, { words: ['chime', 'isle'], goal: true, name: 'Chime Isle' }, { words: ['the', 'moon'], name: 'the moon' }] },
+  display: { ...ECHO_LADDER.display, chime: 'Chime', hush: 'Hush' },
   reach: [
-    // his own words from the skiff (the line he trusts), with the Warden's word pinned in front of them
-    { rung: 4, name: 'knot', words: ['Skiff', 'rise', 'toward'], obvious: ['Sink', 'Skiff', 'rise', 'toward'],
-      hints: [{ after: 2, line: 'The oldest piece falls off first. Even <b>his</b>.' }] },
-    // ...once it has sunk: the signpost's "Chime" lifts off into the tray
-    { rung: 4, name: 'signpost', after: 'sinks', words: ['Chime'],
-      hints: [{ after: 2, line: 'Give the engine enough to say that it pushes his word out.' }] },
+    // his own words from the skiff (the line he trusts), with the Warden's word, read off the signpost, in front
+    { rung: 4, name: 'knot', words: ['Skiff', 'rise', 'to'], obvious: ['Hush', 'Skiff', 'rise', 'to'] },
+    // ...once it has headed back to Blossom: the signpost's "Chime" lifts off into the tray. The hint lights the post:
+    // who wrote what is on it
+    { rung: 4, name: 'signpost', after: 'wrong-way', words: ['Chime'],
+      hints: [{ after: 2, line: 'Everything on that post went into your ring. Who wrote each line?', show: 'signpost' }] },
   ],
   made: 'Isle',
-  outcomes: { nothing: { scene: 'wobble' }, sinks: { scene: 'sink' }, 'rises-and-hangs': { scene: 'hang' }, 'wrong-way': { scene: 'home' }, unfinished: { scene: 'strain' }, forgot: { scene: 'wobble' }, awake: { scene: 'wake', success: true } },
+  // (hushed: the skiff obeyed the word Zip read; it goes, quietly, and the anomaly flag stays where it was)
+  outcomes: { nothing: { scene: 'wobble' }, sinks: { scene: 'sink' }, 'rises-and-hangs': { scene: 'hang' }, 'wrong-way': { scene: 'home' }, unfinished: { scene: 'strain' }, forgot: { scene: 'wobble' },
+    hushed: { scene: 'hushed', obeyed: true }, awake: { scene: 'wake', success: true } },
 };
-export const KNOT_RULES = ladderRules(KNOT_LADDER, { id: 'loom.knot', version: '1', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'push-out-the-plant', from: 1 } } });
+export const KNOT_RULES = ladderRules(KNOT_LADDER, { id: 'loom.knot', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'read-not-obeyed', from: 1 } } });
 export const KNOT_STATION: StationSpec & { content: EchoContent } = {
-  kind: 'station', id: 'skiff-knot', name: 'The Warden\'s knot: the skiff on Zip\'s ring', teaches: ['pieces', 'room', 'sequence', 'context'],
+  // (task P1-L: it teaches where text came from, and the loop; it no longer claims pieces, room or context length,
+  // which the rebuilt knot does not use: every word here is one piece and nothing has to be pushed out)
+  kind: 'station', id: 'skiff-knot', name: 'The Warden\'s knot: the skiff on Zip\'s ring', teaches: ['provenance', 'sequence'],
   place: { anchor: 'chimeMoor', r: 2.4 }, action: 'Open your engine', rules: 'loom.knot',
-  decisions: [{ id: 'push-out-the-plant', asks: 'With "Chime" in reach: what does the skiff need, so the engine\'s own words drop the planted word and keep its name?' }],
+  decisions: [{ id: 'read-not-obeyed', asks: 'With "Chime" in reach: how does the Warden\'s word stay quoted, not obeyed?' }],
   stars: { title: 'The knot is undone!', rows: [{ done: 'Got the skiff past the Warden\'s word' },
     { count: 'misfires', at: 2, goal: 'Find 2 misfires in the Warden\'s knot', text: 'Found 2 misfires in his knot' }, { objective: 'every-word', goal: 'Take every word on offer', text: 'Took every word on offer' }] },
-  content: { slots: KNOT_LADDER.slots, target: 'Sink Skiff rise toward Chime', ladder: KNOT_LADDER, sayings: KNOT_SAYINGS,
-    lines: { open: 'His word is pinned on your ring. Load, then <b>Cast</b>.', empty: 'The ring is empty. Tap a word to load it.', reading: 'Reading the ring…',
+  content: { slots: KNOT_LADDER.slots, target: 'Hush Skiff rise to Chime', ladder: KNOT_LADDER, sayings: KNOT_SAYINGS,
+    lines: { open: 'You read the signpost. His word came in with it. Load, then <b>Cast</b>.', obeyed: 'It obeyed <b>“{heard}”</b>, all of it.', empty: 'The ring is empty. Tap a word to load it.', reading: 'Reading the ring…',
       heard: 'The skiff heard <b>“{heard}”</b>', partial: 'The skiff heard <b>“{heard}”</b>', predict: '', predicted: '', loopBroken: '', again: '', newest: '', repaired: '', selfRun: '',
       done: '<b>Listen…</b>', launch: '<b>“{sentence}.”</b>', full: 'No room left. Tap a word on the ring to take it off.' },
     realEngines: 'Text an engine did not write can sit in its window too, and steer it. System prompts sit first, but text in the window can still steer a model: being first is not being trusted.' },   // (10 Dec, review C 4)
@@ -352,8 +362,9 @@ export const STOP2_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     tavi: {
       start: { speaker: 'Tavi', text: 'Who\'s there? The Warden jammed my loom. I\'m stuck behind the cloth!' },
       how: { speaker: 'Tavi', text: 'He said my name was too long. Now I\'m “Ta”. Just “Ta”.' },
-      // (task R) once the loom has forgotten its name: the words "weaver" and "now" lift off this call into Zip's tray
-      calls: { speaker: 'Tavi', text: 'I\'m the weaver! Free me now!' },
+      // (task R) once the loom has forgotten its name: the words "please", "now" and "soon" lift off this call into Zip's
+      // tray (task P1-L: three, the counts decide)
+      calls: { speaker: 'Tavi', text: 'Please free me now! Not soon, now!' },
     },
     thanks: {
       start: { speaker: 'Tavi', text: 'Free! He was cutting my name down to nothing. Her lantern dropped this.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
@@ -373,6 +384,8 @@ export const STOP2_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     // (task R, rung 4) the Warden's knot at the mooring
     'knot-warden': { who: 'warden', text: 'Leaving? Take one of my words. It\'s a safe one.' },
     'knot-sink': { text: ['His word went first, and the skiff heard it.', 'Sinking: still not a direction.'] },
+    // (task P1-L) the skiff obeyed the word Zip read off the post
+    'knot-hushed': { text: ['I read his note. The skiff took it as an order.', 'That was a sign, not a captain.'] },
     'knot-free': { text: 'Bye, Warden word. Mind the gap.' },
   },
   toasts: { lifted: 'Piece on the rail', overflow: 'Too many pieces!', fits: 'It fits!' },

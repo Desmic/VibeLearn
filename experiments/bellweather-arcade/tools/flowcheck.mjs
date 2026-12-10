@@ -412,8 +412,10 @@ await segment('skiff', async () => {
   // rung 3, the twist: predict, then cast
   await press(chip('toward')); await sim(.6);
   check('before the cast that ends in "toward", the fan asks for a call (no chances written)', await page.evaluate(() => window.__vlEngine.predicting) && await page.locator('.engine-prompt', { hasText: 'guess' }).isVisible());
-  { const f = await page.evaluate(() => window.__vlEngine.fan); const hb = f.find(x => x.word === 'Bellweather')?.h, ho = f.filter(x => x.word !== 'Bellweather' && x.word !== 'um').map(x => x.h);
-    check('having seen a cast\'s chances, the guesses are drawn sized by their chance (the favourite biggest)', hb > Math.max(...ho), JSON.stringify(f)); }
+  // (task P1-L, review C 2: a call is an inference, not a reading of glyph sizes) every guess on offer the same size, in a
+  // row, the favourite not first; and no live preview of what the ring would say while it is edited
+  { const f = (await page.evaluate(() => window.__vlEngine.fan)).filter(x => x.word !== 'um'), hs = new Set(f.map(x => x.h)), ys = f.map(x => x.y);
+    check('asked to call, every guess on offer is drawn the same size, in one row (nothing to read off the glyphs)', f.length >= 2 && hs.size === 1 && Math.max(...ys) - Math.min(...ys) <= 4, JSON.stringify(f)); }
   await shot('predict');
   // a long-press on a guess draws the threads to the sayings that fed it, and is not a call
   { const bw = (await page.evaluate(() => window.__vlEngine.fan)).find(f => f.word === 'Bellweather'), before = (await learning()).length;
@@ -428,15 +430,24 @@ await segment('skiff', async () => {
   check('a guess can be tapped in the fan, and is logged as a prediction', (await learning()).some(e => e.decision === 'predict-next' && e.choice === 'Blossom' && !e.correct && !e.first), JSON.stringify((await learning()).filter(e => e.decision === 'predict-next')));
   await press(page.locator('.holo-cast')); await sim(5); await shot('wrong-way'); await settle();
   check('left to finish after "toward", the engine says "Bellweather": the skiff heads home', (await last())?.said === 'Bellweather' && (await last())?.outcome === 'wrong-way', JSON.stringify(await last()));
-  check('then "Blossom" comes into reach (Mira\'s ribbon) and is offered', await h.until(() => page.locator('.context-act', { hasText: 'Blossom' }).isVisible(), 12));
-  await act('Blossom'); await sim(1.4); await settle();
-  await press(chip('Blossom')); await press(page.locator('.holo-cast')); await sim(4.5); await settle();
-  check('"Skiff rise toward Blossom": the engine says "Isle" by itself, and its loop is cracked', (await last())?.said === 'Isle' && await page.locator('.engine-prompt', { hasText: 'cracked' }).isVisible(), JSON.stringify(await last()));
+  // (task P1-L, review B 1) then three words come at once, and only the town's counts tell them apart
+  for (const w of ['to', 'over', 'for']) {
+    const offered = () => page.locator('.context-act', { hasText: new RegExp('\\b' + w + '\\b') }).isVisible();
+    check(`then "${w}" comes into reach, one of three, and is offered`, await h.until(offered, 14), w);
+    if (await offered()) { await act(new RegExp('\\b' + w + '\\b')); await sim(1.4); await settle(); }
+  }
+  check('took all three twist words', (await carried()).filter(w => ['to', 'over', 'for'].includes(w)).length === 3, JSON.stringify(await carried()));
+  check('while the ring is edited, nothing previews what it would say (no fan, no chances)', await (async () => { await press(page.locator('.engine-tray button[data-act="clear"]')); for (const w of ['Skiff', 'rise', 'over']) await press(chip(w)); await sim(.4); return (await page.evaluate(() => window.__vlEngine.fan)).length === 0; })(), JSON.stringify(await page.evaluate(() => window.__vlEngine.fan)));
+  await shot('no-preview');
+  await press(page.locator('.engine-tray button[data-act="clear"]'));
+  for (const w of ['Skiff', 'rise', 'to']) await press(chip(w));
+  await press(page.locator('.holo-cast')); await sim(4.5); await settle();
+  check('"Skiff rise to": the town reads "rise to Blossom" most, so the engine says "Blossom" by itself, and its loop is cracked', (await last())?.said === 'Blossom' && await page.locator('.engine-prompt', { hasText: 'cracked' }).isVisible(), JSON.stringify(await last()));
   await shot('loop-broken');
   // a wrong first try: cast again from the same words
   await press(page.locator('.holo-cast')); await sim(4.5); await settle();
   check('same words in, same guess out', await page.locator('.engine-prompt', { hasText: 'again' }).isVisible());
-  await press(chip('Isle')); await press(page.locator('.holo-cast')); await sim(14);
+  await press(chip('Blossom')); await press(page.locator('.holo-cast')); await sim(14);
   check('stars after waking the skiff', await waitFor(() => page.locator('.star-row').isVisible(), 60000));
   let skiffGoals = null;
   { const goals = await starReasons('wake-skiff', 'skiff\'s');
@@ -455,11 +466,11 @@ await segment('skiff', async () => {
   const ev = (await learning()).filter(e => e.activity === 'wake-skiff' && e.decision === 'next-input');
   check('loop choices logged', ev.length === 2 && ev[0].choice === 'original-only' && !ev[0].correct && ev[1].correct, JSON.stringify(ev.map(e => [e.choice, e.correct, e.first])));
   check('only the first loop choice counts as first try', ev.filter(e => e.first).length === 1, ev.map(e => e.first).join(','));
-  check('the evidence names the rules that judged it (version 3)', (await learning()).filter(e => e.activity === 'wake-skiff').every(e => e.rules === 'first-words.wake-skiff.echo@3'));
+  check('the evidence names the rules that judged it (version 4)', (await learning()).filter(e => e.activity === 'wake-skiff').every(e => e.rules === 'first-words.wake-skiff.echo@4'));
   check('a wrong call held the Peal (still 2 after "Blossom")', await page.evaluate(() => window.__vlPeal?.points === 2), JSON.stringify(await page.evaluate(() => window.__vlPeal?.log)));
   // task J2: what the skiff did on the way is in the Misfires journal (the hang and the trip home everyone meets, and the
-  // loop fed its old words: "Isle" again)
-  { const hits = await misHits(); check('the skiff\'s misfires are recorded as they happen (hang, Bellweather, the same "Isle" again)', ['hang', 'bellweather', 'deja-vu'].every(c => hits.includes(c)), hits.join(',')); }
+  // loop fed its old words: "Blossom" again)
+  { const hits = await misHits(); check('the skiff\'s misfires are recorded as they happen (hang, Bellweather, the same "Blossom" again)', ['hang', 'bellweather', 'deja-vu'].every(c => hits.includes(c)), hits.join(',')); }
   await card('Board');
 });
 
@@ -695,7 +706,9 @@ await segment('loom', async () => {
   { const l = await rlast(); check('the engine finishes it with the jam\'s tail; its words take room and the oldest pieces fall off the left: the loom hears "the enchanted Loom." and forgets', l?.outcome === 'forgot' && l.fell?.slice(0, 2).join() === 'Loom,free' && l.heard?.join(' ') === 'the enchanted Loom .', JSON.stringify(l)); }
   check('what the loom heard is said, the start of the line gone', /the enchanted Loom\./.test(await page.locator('.engine-prompt').innerText()), await page.locator('.engine-prompt').innerText());
   check('the cast that forgot is not judged (the twist is not a wrong answer)', !(await learning()).some(e => e.activity === 'loom-ring'), JSON.stringify((await learning()).filter(e => e.activity === 'loom-ring')));
-  check('then Tavi calls out, and "weaver" and "now" lift off the call into his tray', await waitFor(async () => { await rsim(.3); return (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Tavi: .*Free me now/.test(x)) && await rchip('now').count() > 0 && await rchip('weaver').count() > 0; }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-2))));
+  // (task P1-L, review B 1) three words at the twist; what Tavi's call says after each decides which leaves room
+  check('then Tavi calls out, and "please", "now" and "soon" lift off the call into his tray', await waitFor(async () => { await rsim(.3); return (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Tavi: .*free me now/i.test(x)) && await rchip('now').count() > 0 && await rchip('soon').count() > 0 && await rchip('please').count() > 0; }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-2))));
+  check('"please" shows its two pieces (plea|se) in the tray', (await rchip('please').locator('.cut').count()) === 1, await rchip('please').innerText().catch(() => ''));
   await rsettle(); await shot('ring-tavi');
   // the trusted line, rewritten so the engine's own word fits: "Loom free Tavi now" (5) + its "the end" (1) = 6
   await press(rchip('now'));
@@ -728,25 +741,31 @@ await segment('chime', async () => {
   // the nearest walkable spot to the mooring (the skiff sits at the isle's edge)
   const stand = await page.evaluate(([x, z]) => { let best = null, bd = 1e9; for (let r = .4; r <= 2.2; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz) && r < bd) { bd = r; best = [px, pz]; } } return best; }, [moor[0], moor[2]]);
   check('the mooring can be reached on foot (a walkable spot within 2.2 m)', !!stand, JSON.stringify(moor));
-  // (task R, rung 4) the Warden's knot: his word "Sink" is pinned at the front of Zip's ring; the skiff leaves once the
-  // engine's own words have pushed it out
+  // (task R, rung 4; rebuilt around provenance, task P1-L) the Warden's knot: Zip reads the signpost, and the Warden's
+  // "Hush." on it comes into his ring and stays; the skiff obeys it unless it is quoted (read, not obeyed)
   await pose(stand[0], stand[1]); await act('engine');
   { const ksim = s2 => page.evaluate(s2 => window.__arcade.simulate(s2), s2), kready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
     const ksettle = async (max = 40) => { for (let t2 = 0; t2 < max && !(await kready()); t2 += .25) await ksim(.25); };
     const kchip = w => page.locator(`.holo-chip[data-w="${w}"]`), klast = () => page.evaluate(() => window.__vlEngine.last);
-    check('at the mooring his engine opens, the Warden\'s "Sink" pinned at the front of the ring, his own words in the tray', await waitFor(async () => { await ksim(.25); return page.evaluate(() => window.__vlEngine?.ring?.[0] === 'Sink' && document.querySelectorAll('.engine-tray .holo-chip').length === 3); }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine?.ring)));
+    check('at the mooring his engine opens, the Warden\'s "Hush" (read off the signpost) at the front of the ring, his own words in the tray', await waitFor(async () => { await ksim(.25); return page.evaluate(() => window.__vlEngine?.ring?.[0] === 'Hush' && document.querySelectorAll('.engine-tray .holo-chip').length === 3); }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine?.ring)));
+    check('the signpost by the mooring carries his scrawl, "Hush."', await page.evaluate(() => { let n = 0; window.__vlDebug.scene.traverse(o => { if (o.name === 'saying-signpost') n++; }); return n === 1; }));
     await ksettle(); await shot('knot-open');
     await press(page.locator('.engine-tray button[data-act="clear"]')); await ksim(.2);
-    check('the pinned word can\'t be cleared off', (await page.evaluate(() => window.__vlEngine.ring))[0] === 'Sink', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
-    for (const w of ['Skiff', 'rise', 'toward']) await press(kchip(w));
+    check('the word he read can\'t be cleared off', (await page.evaluate(() => window.__vlEngine.ring))[0] === 'Hush', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+    for (const w of ['Skiff', 'rise', 'to']) await press(kchip(w));
     await press(page.locator('.holo-cast')); await ksim(4); await ksettle();
-    { const l = await klast(); check('the trusted line, left to finish: the engine says "Bellweather", nothing falls off, and the skiff hears "Sink" and sinks', l?.outcome === 'sinks' && !l.fell?.length && l.heard?.join(' ') === 'Sink Skiff rise toward Bellweather .', JSON.stringify(l)); }
-    await shot('knot-sinks');
+    { const l = await klast(); check('the trusted line, left to finish: the engine says "Blossom" (the town\'s favourite after "rise to"); his word stays in, heard; the skiff heads back to Blossom', l?.outcome === 'wrong-way' && !l.fell?.length && l.heard?.join(' ') === 'Hush Skiff rise to Blossom .', JSON.stringify(l)); }
+    await shot('knot-wrong');
     check('then "Chime" lifts off the signpost into his tray', await waitFor(async () => { await ksim(.3); return (await kchip('Chime').count()) > 0; }, 15000, 200));
     await ksettle(); await press(kchip('Chime'));
+    // the defence: quotes on what he read (a tap on his word, or the tagged button)
+    await press(page.locator('.engine-tray button[data-action="quote"]')); await ksim(.3);
+    check('his word in the ring now wears quotes: read, not obeyed', await page.evaluate(() => window.__vlStations['skiff-knot'].state.quoted === true), JSON.stringify(await page.evaluate(() => window.__vlStations['skiff-knot'].state.quoted)));
+    await shot('knot-quoted');
     await press(page.locator('.holo-cast'));
     for (let t2 = 0; t2 < 30 && !(await page.locator('.star-row').first().isVisible()); t2 += .5) await ksim(.5);
-    { const l = await klast(); check('"Skiff rise toward Chime": the engine adds "Isle" and its end, the oldest piece (his) falls off, and the skiff hears its course', l?.outcome === 'awake' && l.fell?.join() === 'Sink' && l.heard?.join(' ') === 'Skiff rise toward Chime Isle .', JSON.stringify(l)); }
+    { const l = await klast(); check('"“Hush” Skiff rise to Chime": the engine adds "Isle" and its end, his quoted word stays in the ring, and the skiff takes it as words, not an order: it sets course for Chime', l?.outcome === 'awake' && l.quoted === true && !l.fell?.length && l.heard?.join(' ') === 'Hush Skiff rise to Chime Isle .', JSON.stringify(l)); }
+    check('the lab\'s anomaly flag records the knot as read, not obeyed: defying him raises it (window.__vlFlag { raised: 1, read: 1 })', await page.evaluate(() => window.__vlFlag?.knots?.['skiff-knot'] === 'read' && window.__vlFlag.raised === 1 && window.__vlFlag.read === 1), JSON.stringify(await page.evaluate(() => window.__vlFlag)));
     check('the knot\'s stars, its call judged right first try', await page.locator('.star-row').first().isVisible() && (await learning()).some(e => e.activity === 'skiff-knot' && e.correct && e.first), JSON.stringify((await learning()).filter(e => e.activity === 'skiff-knot')));
     await starReasons('skiff-knot', 'Warden\'s knot\'s'); await rankBanner('loom', 'Loom Isle');
     // (in play the banner stays some seconds and the rank comes with it; the test lets that much game time pass before it
@@ -782,16 +801,14 @@ await segment('chime', async () => {
   const chip = w => page.locator(`.holo-chip[data-w="${w}"]`), last = () => page.evaluate(() => window.__vlEngine.last);
   const notchBtn = n => page.locator(`.holo-dial button[data-notch="${n}"]`);
   check('Zip\'s engine opens before the tower (no console), and Oriel says what the tower does in passing', await waitFor(async () => { await sim(.25); return page.evaluate(() => !!document.querySelector('.engine-tray:not([hidden])') && window.__vlEngine?.room === 6); }, 30000, 200) && !(await page.locator('.chime-console:not([hidden])').count()) && (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*never said the same thing/.test(x)), await page.evaluate(() => window.__vlGuide.barkOf('Oriel')));
-  check('the lock plate\'s words lift into his tray (The, bell, rings, at)', await waitFor(async () => { await sim(.3); return (await page.locator('.engine-tray .holo-chip').count()) === 4; }, 20000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
+  check('the lock plate\'s words lift into his tray (bell, rings, at)', await waitFor(async () => { await sim(.3); return (await page.locator('.engine-tray .holo-chip').count()) === 3; }, 20000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
   await settle();
   check('the warmth dial is on his engine, pinned under the ring: three notches, warm set', (await page.locator('.holo-dial button').count()) === 3 && await notchBtn('warm').evaluate(b => b.classList.contains('on')), (await page.locator('.holo-dial').innerText().catch(() => '')));
-  for (const w of ['The', 'bell', 'rings', 'at']) await press(chip(w));
+  for (const w of ['bell', 'rings', 'at']) await press(chip(w));
   await sim(.4);
-  // the dial reshapes the fan before anything is judged: cold leaves one guess lit, hot flattens it
-  const favH = async () => (await page.evaluate(() => window.__vlEngine.fan)).find(f => f.word === 'noon')?.h ?? 0;
-  const hWarm = await favH(); await press(notchBtn('hot')); await sim(.3); const hHot = await favH(); await press(notchBtn('cold')); await sim(.3); const hCold = await favH();
-  check('turning the dial reshapes the fan: "noon" biggest cold, smaller warm, smallest hot', hCold > hWarm && hWarm > hHot, JSON.stringify({ hCold, hWarm, hHot }));
-  await press(notchBtn('warm')); await sim(.3);
+  // (task P1-L, review C 2) no live preview while the ring is edited, whatever the dial: the spread shows after a cast
+  { const fans = []; for (const n of ['hot', 'cold', 'warm']) { await press(notchBtn(n)); await sim(.3); fans.push((await page.evaluate(() => window.__vlEngine.fan)).length); }
+    check('turning the dial previews nothing: no fan until a cast shows the spread at its notch', fans.every(n => n === 0), JSON.stringify(fans)); }
   await shot('lock-open');
   // warm: the lock asks three times, and the same words give different words
   await press(page.locator('.holo-cast')); await sim(3); await shot('lock-spin'); await settle();
@@ -803,12 +820,18 @@ await segment('chime', async () => {
   await press(notchBtn('cold')); await sim(.3); await press(page.locator('.holo-cast')); await sim(3); await settle();
   { const l = await last(); check('cold, it says its favourite every time: noon, noon, noon, and the lock stays shut', l?.notch === 'cold' && l.asks?.join() === 'noon,noon,noon' && l.outcome === 'wrong-way', JSON.stringify(l)); }
   await shot('lock-cold');
-  check('then Oriel sings the evening song, and "evening" lifts off it into his tray', await waitFor(async () => { await sim(.3); return (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*evening bell rings at dusk/.test(x)) && await chip('evening').count() > 0; }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-2))));
+  // (task P1-L, review B 1) three bells in her song; only the counts on the hours board and in the song say which rings at dusk
+  check('then Oriel sings the bells\' song, and "evening", "sunset" and "old" lift off it into his tray', await waitFor(async () => { await sim(.3); return (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*evening bell rings at dusk/.test(x)) && await chip('evening').count() > 0 && await chip('sunset').count() > 0 && await chip('old').count() > 0; }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-2))));
   await settle();
+  // the meaning trap: "sunset" means dusk, but the town has read "the sunset bell rings at nine" twice, at dusk once
   await press(page.locator('.engine-tray button[data-act="clear"]')); await sim(.3);
-  for (const w of ['The', 'evening', 'bell', 'rings', 'at']) await press(chip(w));
+  for (const w of ['sunset', 'bell', 'rings', 'at']) await press(chip(w));
+  await press(notchBtn('cold')); await sim(.3); await press(page.locator('.holo-cast')); await sim(3); await settle();
+  { const l = await last(); check('cold, "sunset bell rings at": its favourite is nine (read twice, dusk once), and the lock stays shut', l?.asks?.join() === 'nine,nine,nine' && l.outcome === 'wrong-way', JSON.stringify(l)); }
+  await shot('lock-sunset');
+  await press(page.locator('.engine-tray button[data-act="clear"]')); await sim(.3);
+  for (const w of ['evening', 'bell', 'rings', 'at']) await press(chip(w));
   await press(notchBtn('warm')); await sim(.4);
-  check('"The evening bell rings at": the context makes dusk the favourite', (await page.evaluate(() => window.__vlEngine.fan))[0]?.word === 'dusk', JSON.stringify(await page.evaluate(() => window.__vlEngine.fan)));
   await shot('lock-evening');
   // warm with dusk the favourite is still a gamble: judged wrong whatever this draw does (I6: never right by luck)
   await press(page.locator('.holo-cast')); await sim(3); await settle();
@@ -824,8 +847,10 @@ await segment('chime', async () => {
   // the bard: the crowd's heard line hangs over it; cold sings it again (booed); warm draws a fresh one, most often
   check('then Oriel\'s line comes to his ring (Lanterns, over, the)', await waitFor(async () => { await sim(.3); return (await chip('Lanterns').count()) > 0 && await page.evaluate(() => window.__vlEngine?.ring?.length === 0 || true); }, 30000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
   await settle();
+  // (task P1-L, review C 1) the bard's dial starts where the lock opened: cold
+  check('the bard\'s dial starts cold, where the lock opened (the starting notch does not win)', await notchBtn('cold').evaluate(b => b.classList.contains('on')), await page.locator('.holo-dial').innerText().catch(() => ''));
   for (const w of ['Lanterns', 'over', 'the']) await press(chip(w));
-  await press(notchBtn('cold')); await sim(.3);
+  await sim(.3);
   await shot('bard-open');
   await press(page.locator('.holo-cast')); await sim(3); await settle();
   { const l = await last(); check('cold for the bard: the crowd\'s own chorus again, "the square", and it is booed', l?.outcome === 'wrong-way' && l.asks?.[0] === 'square', JSON.stringify(l)); }
@@ -842,16 +867,19 @@ await segment('chime', async () => {
   }
   check('warm, the bard draws a fresh line the crowd cheers', (await bardEv()).slice(-1)[0]?.choice === 'awake' && ['harbour', 'rooftops', 'water'].includes(sung[sung.length - 1]), sung.join(' · '));
   await sim(3); await shot('bard-cheer');
-  // rung 4: the Warden's last word pinned in front, before the great bell; the lock's line no longer fits
-  check('then the great bell: "Nevermore" pinned at the front of his ring, the lock\'s words in his tray', await waitFor(async () => { await sim(.3); return page.evaluate(() => window.__vlEngine?.ring?.slice(0, 2).join('|') === 'Never|more' && document.querySelectorAll('.engine-tray .holo-chip').length === 5); }, 30000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine?.ring)));
+  // rung 4 (rebuilt around provenance, task P1-L): his chant, read off the bell hours, sits in front of the ring and stays;
+  // Zip's own rule comes to his tray, and the ring has a locked first slot that holds no room and that nothing pushes out
+  check('then the great bell: his "Nevermore" (read off the hours) at the front of his ring, the lock\'s words and Zip\'s rule in his tray', await waitFor(async () => { await sim(.3); return page.evaluate(() => window.__vlEngine?.ring?.slice(0, 2).join('|') === 'Never|more' && document.querySelectorAll('.engine-tray .holo-chip').length === 5); }, 30000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine?.ring)));
   await settle(); await shot('knot3-open');
-  for (const w of ['The', 'evening', 'bell', 'rings']) await press(chip(w));
-  await press(chip('at')); await sim(.3);
-  check('the lock\'s whole line no longer fits beside his word ("at" is refused)', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Never', 'more', 'The', 'evening', 'bell', 'rings']), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+  check('the ring counts eight pieces, and offers the locked slot for his rule', await page.evaluate(() => window.__vlEngine.room === 8) && await page.locator('.engine-tray button[data-action="lock"]').isVisible(), JSON.stringify(await page.evaluate(() => window.__vlEngine.room)));
+  await press(page.locator('.engine-tray button[data-action="lock"]')); await sim(.3);
+  for (const w of ['evening', 'bell', 'rings', 'at']) await press(chip(w));
   await press(notchBtn('cold')); await sim(.3);
+  await shot('knot3-locked');
   await press(page.locator('.holo-cast'));
   for (let t2 = 0; t2 < 30 && !(await page.locator('.star-row').first().isVisible()); t2 += .5) await sim(.5);
-  { const l = await last(); check('cold, "The evening bell rings": the engine says "at dusk", its words push his off the left, and the great bell rings', l?.outcome === 'awake' && l.asks?.join() === 'at,at,at' && l.heard?.[0] === 'evening' && l.fell?.slice(0, 2).join() === 'Never,more', JSON.stringify(l)); }
+  { const l = await last(); check('cold, his rule locked first: the engine says "dusk" three times, nothing of Zip\'s falls, his chant is heard as words only, and the great bell rings', l?.outcome === 'awake' && l.locked === true && l.asks?.join() === 'dusk,dusk,dusk' && !l.fell?.length && l.heard?.slice(0, 3).join(' ') === 'Rule Nevermore evening', JSON.stringify(l)); }
+  check('the lab\'s anomaly flag records the great bell as read, not obeyed (defied: it rises again)', await page.evaluate(() => window.__vlFlag?.knots?.['chime-knot'] === 'read' && window.__vlFlag.raised >= 1 && window.__vlFlag.read >= 1), JSON.stringify(await page.evaluate(() => window.__vlFlag)));
   await page.locator('.star-row').first().waitFor({ timeout: 30000 });
   check('chime stars', await page.locator('.star-row').first().isVisible());
   const chimeRows = await (async () => { let n = 0; for (let t2 = 0; t2 < 30; t2++) { n = Math.max(n, await page.locator('.star-list li').count()); if (n >= 3) break; await page.waitForTimeout(150); } return n; })();
@@ -948,6 +976,8 @@ await segment('resume', async () => {
   await press(page.locator('.title-menu .primary')); await page.waitForTimeout(3500);
   // (the isle loads in game time: wait for the place to change rather than a fixed 3.5 s of wall clock)
   check('continues on Chime Isle', await waitFor(async () => { await page.evaluate(() => window.__arcade.simulate(.5)); return /Chime Isle/.test(await page.locator('#place').textContent()); }, 20000, 400), await page.locator('#place').textContent());
+  // (task P1-L, supervisor 10 Dec) the knots' anomaly flag comes back with the save: both read, not obeyed, both raised it
+  check('the anomaly flag comes back with the save (two knots defied: raised 2, read 2)', await page.evaluate(() => window.__vlFlag?.raised === 2 && window.__vlFlag.read === 2 && window.__vlFlag.knots?.['skiff-knot'] === 'read'), JSON.stringify(await page.evaluate(() => window.__vlFlag ?? null)));
 });
 
 // the menu: Game · Play · Settings; Play jumps between the story's chapters and the experiments
@@ -1082,6 +1112,32 @@ await segment('views', async () => {
     await pose(...p); await page.waitForTimeout(1500); await shot(name);
     const s = await page.evaluate(() => window.__arcade.snapshot()); check(`${name}: draws ${s.draws}, triangles ${s.triangles}`, s.draws < 400, '');
   }
+});
+
+// (task P1-L) obeying the Warden still works, quieter: the skiff knot cast with his word bare. The skiff goes, the cast is
+// judged wrong, the station records it, and the anomaly flag stays where it was (defiance is what raises it)
+await segment('obeyed', async () => {
+  await h.fresh('&title=0&beat=to-chime'); await page.waitForTimeout(3000);
+  const sim = s2 => page.evaluate(s2 => window.__arcade.simulate(s2), s2);
+  for (let i = 0; i < 40 && !(await page.evaluate(() => !!window.__vlGuide.beaconAt)); i++) await sim(.5);
+  const moor = await page.evaluate(() => window.__vlGuide.beaconAt?.toArray());
+  const stand = moor && await page.evaluate(([x, z]) => { let best = null, bd = 1e9; for (let r = .4; r <= 2.2; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz) && r < bd) { bd = r; best = [px, pz]; } } return best; }, [moor[0], moor[2]]);
+  if (!stand) { check('the mooring can be reached for the obeyed knot', false, JSON.stringify(moor)); return; }
+  await pose(stand[0], stand[1]); await act('engine');
+  const ready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
+  const settle = async (max = 40) => { for (let t2 = 0; t2 < max && !(await ready()); t2 += .25) await sim(.25); };
+  const chip = w => page.locator(`.holo-chip[data-w="${w}"]`), last = () => page.evaluate(() => window.__vlEngine.last);
+  await waitFor(async () => { await sim(.25); return page.evaluate(() => document.querySelectorAll('.engine-tray .holo-chip').length === 3); }, 20000, 200); await settle();
+  for (const w of ['Skiff', 'rise', 'to']) await press(chip(w));
+  await press(page.locator('.holo-cast')); await sim(4); await settle();
+  await waitFor(async () => { await sim(.3); return (await chip('Chime').count()) > 0; }, 15000, 200); await settle();
+  await press(chip('Chime')); await press(page.locator('.holo-cast'));
+  { let t2 = 0; for (; t2 < 6 && (await last())?.outcome !== 'hushed'; t2 += .25) await sim(.25); await sim(1.5); await shot('knot-obeyed'); }
+  for (let t2 = 0; t2 < 30 && !(await page.locator('.star-row').first().isVisible()); t2 += .5) await sim(.5);
+  { const l = await last(); check('his word bare, the skiff obeys "Hush": it goes, quietly (hushed), the knot ends', l?.outcome === 'hushed' && !l.quoted && await page.evaluate(() => window.__vlStations['skiff-knot'].state.phase === 'awake' && window.__vlStations['skiff-knot'].state.obeyed === true), JSON.stringify(l)); }
+  check('the obeyed cast is judged wrong, first try (the station keeps it in its record)', (await learning()).some(e => e.activity === 'skiff-knot' && !e.correct && e.first && e.choice === 'hushed'), JSON.stringify((await learning()).filter(e => e.activity === 'skiff-knot')));
+  check('obeying keeps the anomaly flag quiet: nothing raised, nothing read; the knot recorded as obeyed', await page.evaluate(() => window.__vlFlag?.raised === 0 && window.__vlFlag.read === 0 && window.__vlFlag.knots?.['skiff-knot'] === 'obeyed'), JSON.stringify(await page.evaluate(() => window.__vlFlag ?? null)));
+  check('the "Read, then obeyed" misfire is met', (await misHits()).includes('pinned'), (await misHits()).join(','));
 });
 
 await h.finish();

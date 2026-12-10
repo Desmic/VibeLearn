@@ -34,6 +34,7 @@ const wholeWords = L => [...new Set([...(L.pinned ?? []), ...L.reach.flatMap(r =
 export const ladderOf = st => st.content?.ladder?.schema === 'vibelearn.ladder.v1' ? st.content.ladder : null;
 export function engineFor(kit, L, patch) { const e = kit.ladder.ladderEngine(L); if (patch) patch(e.ngram); return e; }
 const q = r => '"' + r.join(' ') + '"';
+const marksSaid = m => [m.quoted && 'quotes', m.locked && 'the locked rule'].filter(Boolean).join(' and ');
 const pc = p => Math.round(p * 100) + '%';
 
 /** what a player does to win a ladder station, from its data: the winning lines (with a dial, the line and notch pairs
@@ -43,7 +44,9 @@ export function ladderSolutions(kit, L) {
   const eng = engineFor(kit, L), W = L.engine.warmth, notches = W ? W.notches.map(n => n.id) : [undefined];
   const cracked = !(L.room && L.engine.finish), pins = L.pinned ?? [], found = L.reach.flatMap(r => r.words);
   const words = [...new Set([...pins, ...found, ...(cracked ? [L.made] : [])])];
-  const sc = kit.ladder.ladderRings(L, words).flatMap(r => notches.map(n => ({ r, n, p: eng.chance(r, n) }))).filter(x => x.p > 0);
+  // (planted text, task P1-L: a line is a ring, a notch and the marks it is cast under: quoted, the rule locked)
+  const M = kit.ladder.marksOf ? kit.ladder.marksOf(L) : [{}], rule = L.planted?.rule;
+  const sc = kit.ladder.ladderRings(L, words).flatMap(r => M.filter(m => !(m.locked && r.includes(rule))).flatMap(m => notches.map(n => ({ r, n, m, p: eng.chance(r, n, m) })))).filter(x => x.p > 0);
   const top = Math.max(0, ...sc.map(x => x.p)), sol = sc.filter(x => x.p >= .9 * top - 1e-12);
   const ob = L.reach[0].obvious ?? L.reach[0].words, obvious = { r: ob, n: W?.initial, p: eng.chance(ob, W?.initial) };
   return { eng, sol, obvious, cracked, words, notches };
@@ -59,11 +62,17 @@ export function ablate(kit, L, sw, base = ladderSolutions(kit, L), arg) {
   if (!S.applies(L)) return { sw, applies: false };
   const m = S.make(L, arg), eng = engineFor(kit, m.L, m.patch), map = m.ring ?? (r => r);
   const made = !base.cracked || madeComes(kit, m.L, eng, base.words.map(w => w), map);
-  const after = base.sol.map(x => ({ ...x, p2: (!x.r.includes(L.made) || !base.cracked || made) ? eng.chance(map(x.r), x.n) : 0 }));
+  const after = base.sol.map(x => ({ ...x, p2: (!x.r.includes(L.made) || !base.cracked || made) ? eng.chance(map(x.r), x.n, x.m) : 0 }));
   // (the first try "starts working" when it becomes as good as a winning line was: within 10% of the best)
   const kept = after.filter(x => x.p2 >= x.p - 1e-9), ob2 = eng.chance(map(base.obvious.r), base.obvious.n), top = Math.max(0, ...base.sol.map(x => x.p));
   const obWorks = ob2 >= .9 * top - 1e-12 && ob2 > base.obvious.p + 1e-9;
-  return { sw, applies: true, kept, total: after.length, after, made, ob: base.obvious.p, ob2, obWorks, loadBearing: !kept.length || obWorks };
+  // (marks on planted text, task P1-L: a winning line cast under marks is a defence; the idea is what it defends against
+  //  when its unmarked twin, the same line unquoted, with the rule in the first slot of the ring rather than the locked
+  //  one, fails with the idea on and wins as well with it off)
+  const marked = base.sol.filter(x => x.m && (x.m.quoted || x.m.locked)), on = base.eng, P = (L.pinned ?? []).length;
+  const twin = x => x.m.locked ? [...x.r.slice(0, P), L.planted.rule, ...x.r.slice(P)] : x.r;
+  const defended = marked.filter(x => on.chance(twin(x), x.n, {}) < x.p - 1e-9 && eng.chance(map(twin(x)), x.n, {}) >= x.p - 1e-9).map(x => ({ ...x, r: twin(x) }));
+  return { sw, applies: true, kept, total: after.length, after, made, ob: base.obvious.p, ob2, obWorks, defended, loadBearing: !kept.length || obWorks || defended.length > 0 };
 }
 /** an idea is taught when every switch the game names for it (that applies here) is load-bearing */
 export function teachesIdea(kit, L, idea, switches) {
@@ -86,6 +95,7 @@ export function describeAblation(r, L, base) {
   if (ex) parts.push(`e.g. ${q(ex.r)}${nt(ex)} ${pc(ex.p)} → ${pc(ex.p2)}`);
   if (r.sw === 'context' && r.breaksAt) parts.push(`it breaks at ${r.breaksAt - 1} word${r.breaksAt > 2 ? 's' : ''} back or fewer`);
   if (r.made === false) parts.push(`the engine no longer makes "${L.made}"`);
+  if (r.defended?.length) parts.push(`${r.defended.length} winning line${r.defended.length > 1 ? 's' : ''} need${r.defended.length > 1 ? '' : 's'} ${marksSaid(r.defended[0].m)} only because of it (e.g. ${q(r.defended[0].r)} unmarked wins with it off)`);
   parts.push(`the first try ${q(base.obvious.r)}${base.obvious.n ? ' ' + base.obvious.n : ''} ${pc(r.ob)} → ${pc(r.ob2)}${r.obWorks ? ' (now it works)' : ''}`);
   return `${r.sw} off (${how}): ${parts.join('; ')}`;
 }
@@ -154,6 +164,32 @@ function firstAction(kit, rules) {
   }
   return result(h);
 }
+/** (task P1-L) starts with the dial at the notch the station before it was won at (a player who leaves the dial where
+ *  it was), then plays as the appender; `prevNotch` from the caller (null: no dial station before it, n/a) */
+export function notchKeeper(kit, st, rules, prevNotch) {
+  const h = ringHands(kit, st, rules), L = h.L; h.absorbAll(); let had = h.hand();
+  if (prevNotch && h.s.warmth !== prevNotch) h.apply('dial.' + prevNotch);
+  h.setRing(L.reach[0].obvious ?? L.reach[0].words);
+  while (h.casts < CASTS && !h.won) { h.cast(); h.absorbAll(); const now = h.hand(); for (const w of now.filter(w => !had.includes(w))) h.append(w); had = now; }
+  return { ...result(h), notch: prevNotch };
+}
+/** (task P1-L, review C 2) plays as the appender, and whenever it is asked to call the next word, calls the biggest
+ *  guess on show: the game draws every guess on offer the same size, in the order kit/ladder.ts `callOrder` gives, so
+ *  "the biggest" is the first one shown. Its calls are judged by the rules like anyone's */
+export function biggestCaller(kit, st, rules) {
+  const h = ringHands(kit, st, rules), L = h.L; h.absorbAll(); let had = h.hand(); h.setRing(L.reach[0].obvious ?? L.reach[0].words);
+  const calls = [];
+  const call = () => { const fan = kit.ladder.callOrder(h.eng.fan(h.ring(), h.s.warmth), h.ring()), on = fan.map(x => x[0]).filter(w => rules.actions['predict.' + w] && h.re.allowed(h.s, 'predict.' + w));
+    if (!on.length) return; const w = on[0], ev = h.apply('predict.' + w) ?? []; calls.push({ ring: h.ring(), word: w, right: ev.some(e => /^decide:[^:]+:right/.test(e)) }); };
+  while (h.casts < CASTS && !h.won) { call(); h.cast(); h.absorbAll(); const now = h.hand(); for (const w of now.filter(w => !had.includes(w))) h.append(w); had = now; }
+  return { ...result(h), calls };
+}
+/** (task P1-L) over every ring the player may be asked to call: how often the first guess on show is the right call */
+export function callSheet(kit, L) {
+  const eng = kit.ladder.ladderEngine(L), t = kit.ladder.ladderTable(L, eng), out = [];
+  for (const p of t.predictSteps) for (const r of p.rings) { const shown = kit.ladder.callOrder(eng.fan(r), r).map(x => x[0]); if (shown.length) out.push({ step: p.step, ring: r, first: shown[0], says: eng.says(r), right: shown[0] === eng.says(r), top: eng.fan(r)[0]?.[0] === eng.says(r) }); }
+  return out;
+}
 /** one random run: (a ring) a random line of the words in hand and a random notch, cast, up to 12 casts; (no ring) a
  *  random action on offer, up to 60 */
 export function randomRun(kit, st, rules, seed) {
@@ -165,6 +201,8 @@ export function randomRun(kit, st, rules, seed) {
     const free = h.hand().filter(w => !(L.pinned ?? []).includes(w)).map(w => [rnd(), w]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     h.clear(); const len = 1 + Math.floor(rnd() * Math.max(1, L.slots - P)); for (const w of free.slice(0, len)) h.load(w);
     if (W) { const n = pick(W.notches).id; if (n !== h.s.warmth) h.apply('dial.' + n); }
+    // (planted text: quotes on or off, the rule locked or not, at random like the rest)
+    for (const [on, off] of [['quote', 'unquote'], ['lock', 'unlock']]) if (rules.actions[on]) h.apply(rnd() < .5 ? on : off);
     h.cast();
   }
   return result(h);

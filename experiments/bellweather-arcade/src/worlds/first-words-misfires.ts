@@ -40,16 +40,16 @@ const ALL_MISFIRES: MisfireSpec = {
       front: '“Sink” was in the ring, so the skiff sank. In its defense, it did say “sink”.',
       back: 'A model weighs every word in its prompt, including the ones you didn\'t mean. Changing one word, or just the formatting, can change the answer.' },
     { id: 'bellweather', stop: 'outlook', title: 'Home sweet home', delay: 2.6,
-      when: [{ station: 'wake-skiff', event: 'outcome:wrong-way' }, { station: 'skiff-knot', event: 'outcome:wrong-way' }],
+      when: [{ station: 'wake-skiff', event: 'outcome:wrong-way' }],
       front: '“Skiff rise toward…” and the engine said “Bellweather”: the town it was already in.',
       back: 'Models lean toward what their training text said most often. Ask for something rare and the common continuation tends to win, so the most popular answer can beat the right one.' },
     { id: 'deja-vu', stop: 'outlook', title: 'Déjà vu', delay: 2.0,
       when: [{ station: 'wake-skiff', event: 'decide:next-input:wrong:original-only' }],
-      front: 'The same words went in, so the same word came out: “Isle”. Again.',
+      front: 'The same words went in, so the same word came out: “Blossom”. Again.',
       back: 'At temperature zero the same input gives the same output almost every time. Real services still wobble a little: tiny floating-point differences on GPUs can flip a close call.' },
-    { id: 'just-isle', stop: 'outlook', title: 'Just “Isle”', delay: 2.0,
+    { id: 'just-isle', stop: 'outlook', title: 'Just “Blossom”', delay: 2.0,
       when: [{ station: 'wake-skiff', event: 'decide:next-input:wrong:newest-only' }],
-      front: 'Only its newest word went back in. The skiff heard “Isle” and waited for its name.',
+      front: 'Only its newest word went back in. The skiff heard “Blossom” and waited for its name.',
       back: 'A model carries on only from the text it is given. Hand it the last word alone and the start of the sentence simply isn\'t there for it.' },
     // ── the ring that counts pieces (task R: the loom, the Warden's knots, the tower's lock) ──
     { id: 'forgot', stop: 'loom', title: 'Forgot its own name', delay: 2.4,
@@ -57,11 +57,16 @@ const ALL_MISFIRES: MisfireSpec = {
       front: 'The engine\'s own words filled the ring and pushed the oldest out. The name went first, and the command meant nothing.',
       // (10 Dec, review C 4: dropping the oldest is an app's policy, not the model's)
       back: 'A model\'s window holds a fixed number of tokens. Apps cut, compact or refuse a chat that outgrows the window; inside it, models can still lose track of the middle.' },
-    { id: 'pinned', stop: 'loom', title: 'His word, still pinned', delay: 2.4,
-      when: [{ station: 'skiff-knot', event: 'outcome:sinks' }],
-      front: 'The Warden pinned “Sink” to the front of the ring. Whatever Zip said after it, the skiff heard “Sink” first.',
+    // (task P1-L: the knot rebuilt around provenance; the back keeps review C's wording, as P0-C set it)
+    { id: 'pinned', stop: 'loom', title: 'Read, then obeyed', delay: 2.4,
+      when: [{ station: 'skiff-knot', event: 'outcome:hushed' }],
+      front: 'Zip read the Warden\'s “Hush.” off a signpost. The skiff heard it in the ring and took it as an order. It went, quietly.',
       // (10 Dec, review C 4: never imply a system prompt is safe)
       back: 'Text placed at the start of a model\'s window keeps steering everything after it. System prompts sit first, but text in the window can still steer a model: being first is not being trusted.' },
+    { id: 'flooded', stop: 'chime', title: 'Rang once, as told', delay: 2.4,
+      when: [{ station: 'chime-knot', event: 'outcome:one-note' }],
+      front: 'The great bell heard his chant as an order and rang once. Zip\'s own rule was not in what it heard: left out, or pushed out as the ring filled.',
+      back: 'Many-shot jailbreaking fills a long prompt with examples of what the attacker wants, and models follow the pattern. Apps send their own instructions with every request, so a long chat can\'t push them out, and models are trained to rank those instructions above text they read.' },
     // ── Blossom Isle: the Gate ──
     { id: 'east-falls', stop: 'blossom', title: 'The East Falls cage', delay: 1.6,
       when: [{ station: 'blossom-gate', event: 'gate-decoy|gate-east' }],
@@ -181,8 +186,8 @@ export const FIRST_WORDS_MISFIRE_PLAYS: { card: string; station?: string; acts?:
   { card: 'wobble', station: 'wake-skiff', acts: ['absorb.rise', 'load.rise', 'cast'] },
   { card: 'sink', station: 'wake-skiff', acts: ['absorb.Skiff', 'absorb.sink', 'load.Skiff', 'load.sink', 'cast'] },
   { card: 'bellweather', station: 'wake-skiff', acts: ['absorb.Skiff', 'absorb.rise', 'load.Skiff', 'load.rise', 'cast', 'absorb.toward', 'load.toward', 'cast'] },
-  { card: 'deja-vu', station: 'wake-skiff', acts: ['absorb.Skiff', 'absorb.rise', 'load.Skiff', 'load.rise', 'cast', 'absorb.toward', 'load.toward', 'cast', 'absorb.Blossom', 'load.Blossom', 'cast', 'cast'] },
-  { card: 'just-isle', station: 'wake-skiff', acts: ['absorb.Skiff', 'absorb.rise', 'load.Skiff', 'load.rise', 'cast', 'absorb.toward', 'load.toward', 'cast', 'absorb.Blossom', 'load.Blossom', 'cast', 'unload.3', 'unload.2', 'unload.1', 'unload.0', 'load.Isle', 'cast'] },
+  { card: 'deja-vu', station: 'wake-skiff', acts: ['absorb.Skiff', 'absorb.rise', 'load.Skiff', 'load.rise', 'cast', 'absorb.toward', 'load.toward', 'cast', 'absorb.to', 'unload.2', 'load.to', 'cast', 'cast'] },
+  { card: 'just-isle', station: 'wake-skiff', acts: ['absorb.Skiff', 'absorb.rise', 'load.Skiff', 'load.rise', 'cast', 'absorb.toward', 'load.toward', 'cast', 'absorb.to', 'unload.2', 'load.to', 'cast', 'unload.2', 'unload.1', 'unload.0', 'load.Blossom', 'cast'] },
   { card: 'east-falls', station: 'blossom-gate', acts: ['take-satchel', 'take.warden', 'speak', 'predict.east', 'run'] },
   { card: 'dizzy-door', station: 'blossom-gate', acts: ['take-satchel', 'take.poster', 'take.keeper', 'speak', 'predict.unclear', 'run'] },
   { card: 'old-bridge', station: 'blossom-gate', acts: ['take-satchel', 'take.poster', 'speak', 'predict.bridge', 'run'] },
@@ -200,13 +205,15 @@ export const FIRST_WORDS_MISFIRE_PLAYS: { card: string; station?: string; acts?:
   { card: 'word-salad', station: 'chime-warmth', acts: ['cast', 'cast', 'predict.same', 'dial.cold', 'cast.lock', 'dial.hot', 'cast.bard'] },
   // the ring that counts pieces (task R)
   { card: 'forgot', station: 'loom-ring', acts: ['absorb.Loom', 'absorb.free', 'absorb.Tavi', 'load.Loom', 'load.free', 'load.Tavi', 'cast'] },
-  { card: 'pinned', station: 'skiff-knot', acts: ['absorb.Skiff', 'absorb.rise', 'absorb.toward', 'load.Skiff', 'load.rise', 'load.toward', 'cast'] },
-  { card: 'noon', station: 'chime-lock', acts: ['absorb.The', 'absorb.bell', 'absorb.rings', 'absorb.at', 'dial.cold', 'load.The', 'load.bell', 'load.rings', 'load.at', 'cast'] },
-  // (warm: the draws are seeded, so the second warm cast of the plate is the mixed one)
-  { card: 'rattle', station: 'chime-lock', acts: ['absorb.The', 'absorb.bell', 'absorb.rings', 'absorb.at', 'load.The', 'load.bell', 'load.rings', 'load.at', 'cast', 'unload.3', 'load.at', 'cast'] },
-  { card: 'heard-it', station: 'chime-bard', acts: ['absorb.Lanterns', 'absorb.over', 'absorb.the', 'dial.cold', 'load.Lanterns', 'load.over', 'load.the', 'cast'] },
+  { card: 'pinned', station: 'skiff-knot', acts: ['absorb.Skiff', 'absorb.rise', 'absorb.to', 'load.Skiff', 'load.rise', 'load.to', 'cast', 'absorb.Chime', 'load.Chime', 'cast'] },
+  { card: 'flooded', station: 'chime-knot', acts: ['absorb.bell', 'absorb.rings', 'absorb.at', 'absorb.evening', 'absorb.Rule', 'dial.cold', 'load.evening', 'load.bell', 'load.rings', 'load.at', 'cast'] },
+  { card: 'noon', station: 'chime-lock', acts: ['absorb.bell', 'absorb.rings', 'absorb.at', 'dial.cold', 'load.bell', 'load.rings', 'load.at', 'cast'] },
+  // (warm: the draws are seeded, so the third warm cast of the plate is the mixed one)
+  { card: 'rattle', station: 'chime-lock', acts: ['absorb.bell', 'absorb.rings', 'absorb.at', 'load.bell', 'load.rings', 'load.at', 'cast', 'cast', 'cast'] },
+  // (the bard's dial starts cold since task P1-L)
+  { card: 'heard-it', station: 'chime-bard', acts: ['absorb.Lanterns', 'absorb.over', 'absorb.the', 'load.Lanterns', 'load.over', 'load.the', 'cast'] },
   // (three cold casts, then hot: the seeded draw lands on the jester's word)
-  { card: 'word-salad', station: 'chime-bard', acts: ['absorb.Lanterns', 'absorb.over', 'absorb.the', 'load.Lanterns', 'load.over', 'load.the', 'dial.cold', 'cast', 'cast', 'cast', 'dial.hot', 'cast'] },
+  { card: 'word-salad', station: 'chime-bard', acts: ['absorb.Lanterns', 'absorb.over', 'absorb.the', 'load.Lanterns', 'load.over', 'load.the', 'cast', 'cast', 'cast', 'dial.hot', 'cast'] },
   { card: 'side-trip', signal: 'detour:blossom:naps' },
   { card: 'scenic-route', signal: 'detour:loom:sheep' },
   { card: 'off-the-map', signal: 'detour:chime:gulls' },

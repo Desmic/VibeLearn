@@ -81,7 +81,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     // Zip tries to shout after her: only static comes out
     static: { start: { speaker: 'Zip', text: 'MIR— kkzzht… krrsh…' } },
     'awake-echo': {
-      start: { speaker: 'Zip', text: '“Skiff, rise toward Blossom Isle.”', choices: [{ label: 'Board the skiff', kind: 'primary', on: 'board' }, { label: 'How real AI differs', kind: 'quiet', next: 'real' }] },
+      start: { speaker: 'Zip', text: '“Skiff, rise to Blossom.”', choices: [{ label: 'Board the skiff', kind: 'primary', on: 'board' }, { label: 'How real AI differs', kind: 'quiet', next: 'real' }] },
       real: { speaker: 'Zip', text: 'Real models are nets like mine, with billions of links. They guess pieces of words, learned from huge amounts of text. The loop is the same: each new piece joins the input.', choices: [{ label: 'Board the skiff', kind: 'primary', on: 'board' }] },
     },
     coil: {

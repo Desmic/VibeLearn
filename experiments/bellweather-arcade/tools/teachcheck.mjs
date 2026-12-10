@@ -6,6 +6,10 @@
 //   naive:glyph      puts on the biggest glyph of the fan          > none of these may solve it (no ring: n/a)
 //   naive:first      takes the first options on offer             /
 //   naive:random     random lines and notches (random actions without a ring): at most 5% of 1,000 seeded runs solve it
+//   naive:notch      (a dial, after another dial station) the appender, its dial left at the notch the station before was
+//                    won at: may not solve it (task P1-L, review C 1: "set the bard's dial from the lock's last notch")
+//   naive:caller     (a station that asks for calls) the appender, calling the first guess on show at every call (the
+//                    game shows them the same size, in kit/ladder.ts callOrder): not every call it makes may be right
 //   default:<d>      no right judgement of decision d is forced, or rests on a setting never changed (kit/station.ts)
 // Known gaps are data (schema vibelearn.teachcheck.v1, per game id: `expected`, each with the date and why). The check
 // passes when exactly those fail: a new gap fails it, and so does a known gap that stopped failing without being taken
@@ -16,7 +20,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadGame, gameArg } from './lib/game.mjs';
 import { createReport } from './lib/report.mjs';
-import { ladderOf, teachesIdea, describeAblation, appender, biggestGlyph, firstOption, randomRate, defaultWins, showState, compareExpected } from './lib/teach.mjs';
+import { ladderOf, teachesIdea, describeAblation, appender, biggestGlyph, firstOption, randomRate, defaultWins, showState, compareExpected, notchKeeper, biggestCaller, callSheet, ladderSolutions } from './lib/teach.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const root = resolve(arg('root', 'out')), ONLY = arg('only', null), RUNS = +arg('runs', 1000), RANDOM_AT_MOST = .05;
@@ -33,7 +37,7 @@ for (const f of existsSync(resolve(root, 'src/worlds')) ? readdirSync(resolve(ro
 const ideas = Object.assign({}, ...data.map(d => d.ideas ?? {})), expected = data.flatMap(d => d.expected ?? []);
 if (!data.length) console.log(`(no teachcheck data for "${GAME.id}": every idea is unmapped and nothing is expected to fail)`);
 
-const rulesOf = id => GAME.rules.find(r => r.id === id);
+const rulesOf = id => GAME.rules.find(r => r.id === id), q = r => '"' + r.join(' ') + '"';
 const failing = [], known = new Set(), expKey = new Map(expected.map(e => [e.station + ' ' + e.test, e]));
 const line = (st, test, ok, detail) => {
   const k = st.id + ' ' + test; known.add(k); if (!ok) failing.push({ station: st.id, test });
@@ -43,6 +47,9 @@ const line = (st, test, ok, detail) => {
 };
 
 const stations = GAME.stations.filter(s => !ONLY || s.id === ONLY);
+// (the notch each dial station is won at, in the manifest's order: the next dial station's naive:notch starts there)
+let prevNotch = null;
+for (const st0 of GAME.stations) { if (st0 === stations[0]) break; const L0 = ladderOf(st0); if (L0?.engine.warmth) prevNotch = ladderSolutions(kit, L0).sol[0]?.n ?? prevNotch; }
 for (const st of stations) {
   const rules = rulesOf(st.rules), L = ladderOf(st);
   console.log(`\n${st.id} (${st.name}) teaches ${st.teaches.join(', ') || 'nothing'}${L ? '' : '  [no engine: a written outcome table]'}`);
@@ -60,6 +67,14 @@ for (const st of stations) {
   const play = (name, fn) => { const r = fn(kit, st, rules); line(st, 'naive:' + name, !r.solved, r.solved ? `solves it in ${r.casts || r.steps} ${r.casts ? 'casts' : 'moves'}: ${r.log.join(' · ')}` : r.won ? `wins only after ${r.wrong} answer${r.wrong > 1 ? 's' : ''} judged wrong (${r.casts || r.steps} ${r.casts ? 'casts' : 'moves'})` : `stuck after ${r.casts || r.steps} ${r.casts ? 'casts' : 'moves'}: ${r.log.slice(-2).join(' · ')}`); };
   if (L) { play('appender', appender); play('glyph', biggestGlyph); }
   else { for (const n of ['appender', 'glyph']) console.log(`  · naive:${n} — n/a (no ring)`); }
+  // (task P1-L) the dial left where the station before left it; the first guess on show called at every call
+  if (L?.engine.warmth && prevNotch) { const r = notchKeeper(kit, st, rules, prevNotch); line(st, 'naive:notch', !r.solved, r.solved ? `with the dial left at ${prevNotch} it solves it in ${r.casts} casts: ${r.log.join(' · ')}` : r.won ? `with the dial left at ${prevNotch} it wins only after ${r.wrong} answer${r.wrong > 1 ? 's' : ''} judged wrong` : `with the dial left at ${prevNotch} it is stuck after ${r.casts} casts: ${r.log.slice(-2).join(' · ')}`); }
+  else if (L?.engine.warmth) console.log('  · naive:notch — n/a (no dial station before it)');
+  if (L && Object.keys(rules.actions).some(a => a.startsWith('predict.'))) {
+    const r = biggestCaller(kit, st, rules), sheet = callSheet(kit, L), all = r.calls.length && r.calls.every(c => c.right);
+    line(st, 'naive:caller', !all, `${r.calls.length} calls made, ${r.calls.filter(c => c.right).length} right (${r.calls.map(c => `${q(c.ring)} → ${c.word}${c.right ? ' ✓' : ' ✗'}`).join(', ') || 'none'}); over all ${sheet.length} rings it may be asked to call, the first guess on show is right on ${sheet.filter(x => x.right).length} (the likeliest, as the old sized fan showed it, on ${sheet.filter(x => x.top).length})`);
+  }
+  if (L?.engine.warmth) prevNotch = ladderSolutions(kit, L).sol[0]?.n ?? prevNotch;
   play('first', firstOption);
   { const r = randomRate(kit, st, rules, RUNS); line(st, 'naive:random', r.rate <= RANDOM_AT_MOST, `${(r.rate * 100).toFixed(1)}% of ${r.runs} seeded runs solve it (at most ${RANDOM_AT_MOST * 100}%)${r.ex ? `, e.g. ${r.ex.log.join(' · ')}` : ''}`); }
   // 3. no default wins

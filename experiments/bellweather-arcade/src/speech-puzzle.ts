@@ -190,7 +190,7 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
     later(1.8, () => st.finish(() => {
       if (st.earned().every(([got]) => got)) g.thinkOnce('genius', 'Three stars? I\'m basically a genius toaster.');
       const board = { label: 'Board the skiff', kind: 'primary' as const, act: () => { end(); onDone?.(); } };
-      g.say('“Skiff, rise toward Blossom Isle.” It listened!', [board,
+      g.say('“Skiff, rise to Blossom.” It listened!', [board,
         { label: 'How real AI differs', kind: 'quiet', act: () => g.say('Real models use word pieces called tokens, learned from huge amounts of text. The loop is the same: each new piece joins the input. Whether anything like a Stream sits behind the words is still an open question.', [board]) },
       ]);
     }));

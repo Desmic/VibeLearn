@@ -14,6 +14,13 @@
 //   6. THE CALLS CAN BE READ (task C, I1), when the content says where its sayings are (schema vibelearn.sayings.v1):
 //      every line the engine read is written or said at a place in the world, and every ring the player may be asked
 //      to call reads only sayings at places the player has passed by that step.
+//   (task P1-L, review B 1) on EVERY machine, whole loops and knots included: rule 2 (more than one phrasing) and rule 3
+//   (the obvious try, as loaded, unmarked, at the dial's starting notch, does not finish it, and is sure at no notch);
+//   and 7. THE TWIST IS NOT HANDED OVER: the words that arrive at each twist, added to the ring that brought them in
+//   every way a player could add them (any of them, in any order, anywhere after the planted text, within the room), win
+//   under 25% of those ways (cast as added, unmarked, at the dial's surest notch).
+//   PLANTED TEXT (task P1-L): every check counts a ring under the marks the player can set (quotes on the planted text;
+//   the rule in the locked first slot); the table is checked under each.
 //   A RING THAT COUNTS PIECES (task R, I3: `room`, the oldest pieces fall off as the engine's words come in) also owes:
 //   the twist is the room (the obvious try fits as loaded, and only the engine's own words push the machine's name
 //   out); every split and every word the engine adds can be worked out from the pieces shown and the sayings passed by
@@ -27,13 +34,32 @@ import { createReport } from './lib/report.mjs';
 
 const i = process.argv.indexOf('--root'), root = resolve(i > 0 ? process.argv[i + 1] : 'out'), QUIET = process.argv.includes('--quiet');
 const src = p => pathToFileURL(resolve(root, 'src', p)).href;
-const { ladderEngine, ladderWords, allRings, ladderRings, ringPieces, sayingsProof, roomProof, warmthProof, notchT } = await import(src('kit/ladder.js'));
+const { ladderEngine, ladderWords, allRings, ladderRings, ringPieces, sayingsProof, roomProof, warmthProof, notchT, marksOf, fits } = await import(src('kit/ladder.js'));
 const { GameRulesEngine } = await import(src('kit/game-rules.js'));
 const R = createReport({ tool: 'laddercheck', lane: 'learning', root });
 let fails = 0, warns = 0;
 const say = (lvl, msg) => { if (lvl === '✗') fails++; if (lvl === '!') warns++; console.log(`  ${lvl} ${msg}`); R.add(lvl === '✓' ? 'pass' : lvl === '✗' ? 'fail' : 'warn', msg); };
 
 const stations = [], rules = new Map();
+/** 7. the twist is not handed over (task P1-L, review B 1): at each reach step after the first, the words that arrive,
+ *  added in every way to the ring that brought them (any non-empty set of them, in any order, anywhere after the planted
+ *  text, within the slots and the room), win under 25% of those ways, cast as added (unmarked) at the dial's surest notch */
+function twistCheck(st, L, eng, wins) {
+  // (a machine that judges nothing, such as the opening's sentence game, is a toy, not a test: it is not held to this)
+  if (!st.decisions?.length) { if (L.reach.length > 1) console.log(`  · ${st.id}: judges nothing, so its twist is not held to the 25% rule`); return; }
+  const W = L.engine.warmth, cold = W ? W.notches.reduce((a, n) => n.T < a.T ? n : a).id : undefined, P = (L.pinned ?? []).length;
+  for (let k = 1; k < L.reach.length; k++) {
+    const step = L.reach[k], before = L.reach.slice(0, k).flatMap(r => r.words), cands = [...(k === 1 && L.reach[0].obvious ? [L.reach[0].obvious] : []), ...ladderRings(L, before)];
+    const base = cands.find(r => eng.cast(r, { notch: cold }).outcome === step.after);
+    if (!base) { say('✗', `${st.id}: no ring brings the twist "${step.name}"`); continue; }
+    const ways = [], seen = new Set();
+    const add = (ring, left) => { for (const w of left) for (let i = P; i <= ring.length; i++) { const r = [...ring.slice(0, i), w, ...ring.slice(i)]; if (r.length > L.slots || !fits(L, r)) continue; const key = r.join(' '); if (seen.has(key)) continue; seen.add(key); ways.push(r); add(r, left.filter(x => x !== w)); } };
+    add(base, step.words);
+    const won = ways.filter(r => wins(eng.cast(r, { notch: cold }).outcome)), share = ways.length ? won.length / ways.length : 0;
+    share < .25 ? say('✓', `${st.id}: the twist "${step.name}" is not handed over: ${step.words.join(', ')} added to ${q(base)} win ${won.length} of ${ways.length} ways (${(share * 100).toFixed(1)}%)${won.length ? `, e.g. ${q(won[0])}` : ''}`)
+      : say('✗', `${st.id}: the twist "${step.name}" is handed over: ${step.words.join(', ')} added to ${q(base)} win ${won.length} of ${ways.length} ways (${(share * 100).toFixed(1)}%), e.g. ${won.slice(0, 3).map(q).join(', ')}`);
+  }
+}
 for (const f of readdirSync(resolve(root, 'src/worlds')).filter(f => f.endsWith('.js'))) {
   const mod = await import(src('worlds/' + f));
   for (const v of Object.values(mod)) {
@@ -53,11 +79,13 @@ for (const st of stations) {
   if (!spec) { say('✗', `${st.id}: no rules "${st.rules}" in the build`); continue; }
   { const re = new GameRulesEngine(spec), base = re.initialState(); let n = 0, bad = [];
     // (a dial: at every notch, and warm at every seeded draw)
-    const W = L.engine.warmth, ctxs = W ? W.notches.flatMap(nt => Array.from({ length: nt.T > 0 ? W.casts : 1 }, (_, k) => ({ notch: nt.id, draw: k }))) : [{}];
+    const W = L.engine.warmth, ctxs = (W ? W.notches.flatMap(nt => Array.from({ length: nt.T > 0 ? W.casts : 1 }, (_, k) => ({ notch: nt.id, draw: k }))) : [{}]).flatMap(cx => marksOf(L).map(m => ({ ...cx, ...m })));
     for (const phase of whole ? ['load'] : ['load', 'loop']) for (const ring of rings(phase === 'load' ? words.filter(w => w !== L.made) : words)) for (const cx of ctxs) {
-      const s = { ...base, phase, reach: L.reach.length - 1, ...Object.fromEntries(words.map(w => ['has' + w, true])), ...Object.fromEntries(ring.map((w, k) => ['s' + k, w])), ...(L.room ? { pieces: ringPieces(L, ring) } : {}), ...(W ? { warmth: cx.notch, draw: cx.draw } : {}) };
+      if (cx.locked && ring.includes(L.planted.rule)) continue;
+      const s = { ...base, phase, reach: L.reach.length - 1, ...Object.fromEntries(words.map(w => ['has' + w, true])), ...Object.fromEntries(ring.map((w, k) => ['s' + k, w])), ...(L.room ? { pieces: ringPieces(L, ring) } : {}), ...(W ? { warmth: cx.notch, draw: cx.draw } : {}),
+        ...(L.planted?.quote ? { quoted: !!cx.quoted } : {}), ...(L.planted?.rule ? { locked: !!cx.locked } : {}) };
       const got = re.apply(s, 'cast').events.map(e => e.id).find(e => e.startsWith('outcome:'))?.slice(8), want = eng.cast(ring, cx).outcome; n++;
-      if (got !== want) bad.push(`${phase} ${q(ring)}${W ? ` ${cx.notch}@${cx.draw}` : ''}: rules ${got}, engine ${want}`);
+      if (got !== want) bad.push(`${phase} ${q(ring)}${W ? ` ${cx.notch}@${cx.draw}` : ''}${cx.quoted ? ' quoted' : ''}${cx.locked ? ' locked' : ''}: rules ${got}, engine ${want}`);
     }
     bad.length ? say('✗', `${st.id}: the rules' table disagrees with the engine on ${bad.length} of ${n} rings: ${bad.slice(0, 3).join('; ')}`) : say('✓', `${st.id}: the rules' table is the engine's, ring for ring (${n} rings, ${whole ? 'its loop whole' : 'both phases'})`); }
   // a warmth dial: cold is sure, warm a gamble; context makes the goal the favourite; guessing fails
@@ -73,14 +101,21 @@ for (const st of stations) {
   // a game on a whole loop (Mira's sentence, the opening) is not a climb: no rungs to prove. It must still reach its
   // goal, and be wrong in a visible way at least once (what the engine adds happens)
   if (L.engine.finish) {
-    // (a dial: a ring counts as finishing if it does at some notch, cold first)
-    const castAny = r => { if (!L.engine.warmth) return eng.cast(r); const cs = L.engine.warmth.notches.map(nt => eng.cast(r, { notch: nt.id })); return cs.find(c => success(c.outcome)) ?? cs[0]; };
+    // (a dial: a ring counts as finishing if it does at some notch, cold first; planted text: under some marks)
+    const castAny = r => { const ms = marksOf(L).filter(m => !(m.locked && r.includes(L.planted.rule))), cs = (L.engine.warmth ? L.engine.warmth.notches.map(nt => nt.id) : [undefined]).flatMap(n => ms.map(m => eng.cast(r, { notch: n, ...m }))); return cs.find(c => success(c.outcome)) ?? cs[0]; };
     const all = rings(words.filter(w => w !== L.made)).map(r => ({ r, c: castAny(r) })), win = all.filter(x => success(x.c.outcome)), scenes = new Set(all.filter(x => !success(x.c.outcome)).map(x => L.outcomes[x.c.outcome]?.scene));
     win.length ? say('✓', `${st.id}: a whole loop: ${win.length} rings finish to the goal, e.g. ${q(win[0].r)} +${win[0].c.adds.join(' ')}`) : say('✗', `${st.id}: no ring reaches the goal`);
+    // (task P1-L, review B 1) rules 2 and 3 on every machine: more than one phrasing; the obvious try (as loaded, unmarked,
+    // at the dial's starting notch) does not finish it, and is sure at no notch
+    win.length >= 2 ? say('✓', `${st.id}: ${win.length} phrasings finish it (${win.slice(0, 4).map(x => q(x.r)).join(', ')})`) : say('✗', `${st.id}: only ${win.length} phrasing finishes it (a single answer is a quiz, not a toy)`);
+    { const ob = L.reach[0].obvious, W = L.engine.warmth, at0 = ob && eng.cast(ob, { notch: W?.initial }), sure = ob && W ? W.notches.filter(nt => eng.chance(ob, nt.id) >= 1).map(nt => nt.id) : [];
+      !ob ? say('✗', `${st.id}: no obvious try in the data`) : !success(at0.outcome) && !sure.length ? say('✓', `${st.id}: the obvious try ${q(ob)}${W ? ` at ${W.initial}` : ''} does not finish it (+${at0.adds.join(' ')}: ${at0.outcome})${W ? `, and is sure at no notch (${W.notches.map(nt => `${nt.id} ${Math.round(eng.chance(ob, nt.id) * 100)}%`).join(', ')})` : ''}`)
+        : say('✗', `${st.id}: the obvious try finishes it: ${q(ob)} ${success(at0.outcome) ? `at ${W?.initial ?? 'once'}: ${at0.outcome}` : `is sure ${sure.join(', ')}`}`); }
     scenes.size >= 1 ? say('✓', `${st.id}: ${scenes.size} visible ways to be wrong (${[...scenes].join(', ')})`) : say('✗', `${st.id}: no way to be wrong`);
     // the lesson can't be skipped (run 37: with the goal's word already in reach, a tester overrode the engine at once and
     // never saw what it adds): nothing from the first step's words reaches the goal; the obvious try (let it finish) is the
     // cast that brings the rest into reach
+    twistCheck(st, L, eng, success);
     if (L.reach.length > 1) {
       const first = rings(L.reach[0].words).map(r => ({ r, c: eng.cast(r) })), hits = first.filter(x => reaches(x.c.outcome));
       hits.length ? say('✗', `${st.id}: the lesson can be skipped: ${hits.slice(0, 3).map(x => `${q(x.r)} → ${x.c.outcome}`).join(', ')}`) : say('✓', `${st.id}: the lesson can't be skipped: no ring from ${L.reach[0].words.join(', ')} (${first.length} rings) reaches the goal before the engine's own say`);
@@ -117,6 +152,7 @@ for (const st of stations) {
     const goalFirst = L.grammar.places.find(p => p.goal)?.words[0], top = [...new Set(before.filter(x => x.r[x.r.length - 1] === L.reach[P].predict).map(x => x.c.said))];
     top.some(w => w.toLowerCase() === goalFirst) ? say('✗', `${st.id}: left to finish after "${L.reach[P].predict}", its favourite starts the goal place: no twist`) : say('✓', `${st.id}: the twist: left to finish after "${L.reach[P].predict}", it says ${top.map(w => `"${w}"`).join(' / ')}, not the goal place`);
   }
+  twistCheck(st, L, eng, reaches);
   // 5. ways to be wrong, each a different visible outcome
   const wrong = new Map(); for (const x of castsAt([...inReach(L.reach.length - 1), L.made])) if (!success(x.c.outcome)) { const sc = L.outcomes[x.c.outcome]?.scene ?? '?'; if (!wrong.has(sc)) wrong.set(sc, x); }
   const early = new Set(first.filter(x => !success(x.c.outcome)).map(x => L.outcomes[x.c.outcome]?.scene));

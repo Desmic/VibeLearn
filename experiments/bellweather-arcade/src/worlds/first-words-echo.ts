@@ -12,9 +12,12 @@ import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, sayingsP
 //           Only then does "toward" come, on the wind across the court.
 //   rung 3, the twist: left to finish after "toward", the engine's favourite is "Bellweather"
 //           (it has read the town's sayings): the skiff heads home, where it already is. The
-//           player may call the word first. Then "Blossom" comes (Mira's festival ribbon), and
-//           "Skiff rise toward Blossom" makes it say "Isle", strongly. Its own word can't get back
-//           in: the cracked loop (the assessed moment, decision `next-input`) is as before.
+//           player may call the word first. Then three words come at once, "to", "over" and "for"
+//           (task P1-L, review B 1: the twist brings several plausible words, and only the counts
+//           written on the town tell them apart): the festival poster says "rise to Blossom" twice,
+//           the chant "rise over the falls" once. "Skiff rise to" makes the engine say "Blossom"
+//           by itself. Its own word can't get back in: the cracked loop (the assessed moment,
+//           decision `next-input`); with "Blossom" fed back it says its end, and the skiff goes.
 // All data: word sources, what the engine has read, the grammar, the reach steps, the rules.
 
 export interface WordSource {
@@ -56,9 +59,12 @@ export const ECHO_SAYINGS: Sayings = {
   lines: [
     { line: 'Skiff rise slowly.', place: 'harbour-log' }, { line: 'Skiff rise and wait.', place: 'harbour-log' }, { line: 'Skiff rise toward Bellweather.', place: 'harbour-log' },
     { line: 'The skiff sleeps at the outlook.', place: 'harbour-log' }, { line: 'A skiff needs a lantern.', place: 'harbour-log' },
-    { line: 'Kites rise toward Bellweather.', place: 'chant' }, { line: 'Songs rise toward Bellweather.', place: 'chant' }, { line: 'Lanterns rise toward the moon.', place: 'chant' },
+    { line: 'Kites rise toward Bellweather.', place: 'chant' }, { line: 'Songs rise toward Bellweather.', place: 'chant' }, { line: 'Lanterns rise to the moon.', place: 'chant' },
+    { line: 'Kites rise over the falls.', place: 'chant' },
     { line: 'All roads lead toward Bellweather.', place: 'bell-frame' }, { line: 'Every bell rings toward Bellweather.', place: 'bell-frame' }, { line: 'Come home toward Bellweather.', place: 'chant' },
+    { line: 'Bells ring for the festival.', place: 'bell-frame' },
     { line: 'Petals rise toward Blossom Isle.', place: 'festival' }, { line: 'The wind blows toward Blossom Isle today.', place: 'wind' },
+    { line: 'Kites rise to Blossom.', place: 'festival' }, { line: 'Boats rise to Blossom.', place: 'festival' },
     { line: 'Sail toward Blossom Isle.', place: 'festival' }, { line: 'Fly toward Blossom Isle.', place: 'festival' }, { line: 'Wander toward Blossom trees.', place: 'festival' }, { line: 'Welcome to Blossom Isle.', place: 'festival' },
     { line: 'Boats sink in a crosswind.', place: 'crosswind' },
   ],
@@ -70,8 +76,9 @@ export const ECHO_LADDER: LadderSpec = {
   slots: 5,
   engine: { n: 3, sure: .5, top: 3, corpus: CORPUS, end: '.', unsure: 'um' },
   grammar: {
-    subject: 'skiff', moves: ['rise'], fails: { sink: 'sinks' }, toward: 'toward',
-    places: [{ words: ['bellweather'], name: 'Bellweather' }, { words: ['blossom', 'isle'], goal: true, name: 'Blossom Isle' }, { words: ['the', 'moon'], name: 'the moon' }],
+    subject: 'skiff', moves: ['rise'], fails: { sink: 'sinks' }, toward: ['toward', 'to'],
+    // (task P1-L: the town calls the isle "Blossom"; the engine says the name itself, from "rise to")
+    places: [{ words: ['bellweather'], name: 'Bellweather' }, { words: ['blossom'], goal: true, name: 'Blossom Isle' }, { words: ['the', 'moon'], name: 'the moon' }],
   },
   display: { skiff: 'Skiff', bellweather: 'Bellweather', blossom: 'Blossom', isle: 'Isle' },
   // rung 1 (touch) is the errand ("lantern"); rung 4 (combine) is the Gate; rung 5 (master) the stars
@@ -82,10 +89,12 @@ export const ECHO_LADDER: LadderSpec = {
       hints: [{ after: 2, line: 'Try: the skiff\'s <b>name</b>, then what it should <b>do</b>.' }] },
     { rung: 3, name: 'toward', after: 'rises-and-hangs', words: ['toward'], predict: 'toward',
       hints: [{ after: 2, line: 'Put <b>“toward”</b> last, and let the engine finish.' }] },
-    { rung: 3, name: 'blossom', after: 'wrong-way', words: ['Blossom'],
-      hints: [{ after: 2, line: 'Start the place yourself. The engine can finish it.' }] },
+    // (task P1-L) three words at once; the town's counts say which one the engine finishes into the isle. The hint shows
+    // where the counts are written (the threads light the poster), never which word
+    { rung: 3, name: 'blossom', after: 'wrong-way', words: ['to', 'over', 'for'],
+      hints: [{ after: 2, line: 'Which of them does the town say before <b>Blossom</b>? Its signs keep count.', show: 'festival' }] },
   ],
-  made: 'Isle',
+  made: 'Blossom',
   outcomes: {
     nothing: { scene: 'wobble' }, sinks: { scene: 'sink' }, 'rises-and-hangs': { scene: 'hang' },
     'wrong-way': { scene: 'home' }, unfinished: { scene: 'strain' }, awake: { scene: 'wake', success: true },
@@ -100,8 +109,11 @@ export const ECHO_SOURCES: WordSource[] = [
   { id: 'crosswind', word: 'sink', line: '“Careful. Boats sink in a crosswind.”', kind: 'npc', at: [-4.3, -11.0], y: 2.2, reach: 2.8, drift: true },
   // rung 3: on the wind across the court, only after the skiff has risen and hung
   { id: 'wind', word: 'toward', line: '“The wind blows toward Blossom Isle today.”', kind: 'npc', at: [7.3, -7.0], y: 2.45, reach: 2.8, drift: true, step: 1 },
-  // ...and after it has headed home: the ribbon on Mira's hat, left where she was taken
-  { id: 'hat', word: 'Blossom', line: 'A ribbon on Mira\'s hat: “Blossom Isle Spring Festival”.', kind: 'object', at: [6.0, -10.7], y: 1.0, reach: 2.8, drift: true, step: 2 },
+  // ...and after it has headed home, three at once (task P1-L): the ribbon on Mira's hat, left where she was taken, and
+  // two voices across the court
+  { id: 'hat', word: 'to', line: 'A ribbon on Mira\'s hat: “Welcome to the Spring Festival”.', kind: 'object', at: [6.0, -10.7], y: 1.0, reach: 2.8, drift: true, step: 2 },
+  { id: 'gulls', word: 'over', line: '“See the gulls go over the falls?”', kind: 'npc', at: [5.0, -8.3], y: 2.3, reach: 2.8, drift: true, step: 2 },
+  { id: 'bells', word: 'for', line: '“Ring the bells for Mira!”', kind: 'npc', at: [7.6, -9.4], y: 2.3, reach: 2.8, drift: true, step: 2 },
 ];
 // each source's step comes from the ladder (a source and its reach step can't disagree)
 for (const s of ECHO_SOURCES) { const i = ECHO_LADDER.reach.findIndex(r => r.words.includes(s.word)); if (i > 0) s.step = i; }
@@ -110,7 +122,7 @@ for (const p of ECHO_SAYINGS.places) { const src = ECHO_SOURCES.find(x => x.id =
 /** the words the gather goal counts: the obvious try's (the rest come later, by rung) */
 export const ECHO_NEEDED = ECHO_LADDER.reach[0].obvious!;
 
-export const ECHO_SKIFF_RULES = ladderRules(ECHO_LADDER, { id: 'first-words.wake-skiff.echo', version: '3', decisions: { loop: 'next-input', predict: 'predict-next' } });
+export const ECHO_SKIFF_RULES = ladderRules(ECHO_LADDER, { id: 'first-words.wake-skiff.echo', version: '4', decisions: { loop: 'next-input', predict: 'predict-next' } });
 
 /** what Zip notices when the skiff does each thing (his thought ids, worlds/first-words-story.ts); never the fix */
 export const ECHO_REACT: Record<string, string> = { 'rises-and-hangs': 'skiff-hangs', 'wrong-way': 'skiff-home', sinks: 'engine-sink' };
@@ -141,7 +153,7 @@ export const ECHO_SKIFF_STATION: StationSpec & { content: EchoContent } = {
   },
   content: {
     slots: ECHO_LADDER.slots,
-    target: 'Skiff rise toward Blossom Isle',
+    target: 'Skiff rise to Blossom',
     ladder: ECHO_LADDER,
     sayings: ECHO_SAYINGS,
     // what the engine's hologram says to the player (HTML allowed: <b>). Never what they just saw:
@@ -153,9 +165,9 @@ export const ECHO_SKIFF_STATION: StationSpec & { content: EchoContent } = {
       heard: 'The skiff heard <b>“{heard}”</b>',
       predict: 'Which word will it say? <b>Tap your guess</b>, or just cast.',
       predicted: 'Your guess: <b>“{word}”</b>. Cast to see.',
-      loopBroken: 'It said <b>“Isle”</b>, and the word can\'t get back in. The loop is cracked. Load the next words yourself.',
-      again: '<b>“Isle”</b> again! Same words in, same guess out.',
-      newest: 'Just <b>“Isle.”</b> The skiff waits for its name.',
+      loopBroken: 'It said <b>“Blossom”</b>, and the word can\'t get back in. The loop is cracked. Load the next words yourself.',
+      again: '<b>“Blossom”</b> again! Same words in, same guess out.',
+      newest: 'Just <b>“Blossom.”</b> The skiff waits for its name.',
       partial: 'Something\'s missing. The skiff heard <b>“{heard}”</b>',
       repaired: 'It said <b>END</b>! Loop mended. <b>Watch</b>: its own word flows back in…',
       // run 30: "'feeds itself' was something I was told rather than something I watched happen"
@@ -179,7 +191,7 @@ export const ECHO_CONTENT_CHECK = () => {
   }
   if (eng.cast(L.reach[0].obvious!).outcome === 'awake') issues.push('the obvious try finishes the stop');
   const t = ladderTable(L, eng); if (!t.byOutcome.awake?.length) issues.push('no ring wakes the skiff');
-  if (ECHO_SKIFF_STATION.content.target.split(' ').length !== L.slots) issues.push('the finished command does not fill the ring exactly');
+  if (ECHO_SKIFF_STATION.content.target.split(' ').length > L.slots) issues.push('the finished command does not fit the ring');
   for (const w of words.filter(w => w !== L.made)) if (!ECHO_SOURCES.some(s => s.word === w)) issues.push(`no source in the world for "${w}"`);
   // what it read is in the world before it is asked to call (laddercheck prints the calls; this keeps the data honest)
   issues.push(...sayingsProof(L, ECHO_SAYINGS).issues);
