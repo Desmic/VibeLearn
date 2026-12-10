@@ -21,6 +21,8 @@ This log covers the VibeLearn project from 7 September 2026 to 10 December 2026 
 - ChatGPT made the first concept sheets that read as our world: Zip's vane options, Mira, the Warden and the year-4000 kit.
 - Past midnight in India: the stops now teach (teachcheck failures 21 of 67 -> 7 of 69, all known), only one voice speaks at a time (words on screen at once 14 -> about 9 in landscape), and the town court is rebuilt in the year-4000 kit: brass-and-light rail, crook lamps, ribbon bell frame, glyph banners, light-pane signs and a spired skyline. On the RTX the court holds the 144 Hz cap with the kit on.
 - With the kit merged, both flow tests passed in full: 383 passed, 0 failed at the default size and at 844x390. The "obey the Warden" timeout seen on the previous build did not recur, so it looks like a timing race.
+- Desmic picked Zip's head fins (option 3) and asked me to decide the ranks: the goal stars now set the letter and style only lifts it one step, so style can no longer stand in for a goal. The original concept images were downloaded into the project.
+- The Gate and the relay are now real puzzles on Zip's ring: the Gate reads the notes it is given and the relay finishes from its own log. Only Loom Isle still has teaching gaps (4 known). Flow tests 388/0 at both sizes.
 
 ## Sunday 29 November 2026
 

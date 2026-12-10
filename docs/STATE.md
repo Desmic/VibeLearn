@@ -34,8 +34,25 @@
 - Running: P1-V2 (the obeyed-path timeout, then legible signs, townsfolk greeting queue, answering toasts, outline
   star), P1-L2 (the Gate and relay rebuilt on the ring, shorter Gate dialogue, lazy rule derivation, bard word choice,
   great-bell layout at 393x760).
-- Open for Desmic: which Zip vane option (1-4); whether to download ChatGPT's original image files into the project;
-  whether a rank should need most of a stop's stars (Chime reaches S with 2 of 4 today).
+- Desmic, 02:02 IST: Zip's vanes are option 3 ("works for now"); "download images all you want"; "think and decide on the
+  ranking system" (he comments after playing the whole game). Decided and landed (cloud 365e5c5, PC 86ad4c3): the goal
+  stars set the letter (all S, two thirds A, a third B, else C), style lifts it one step and never past S, SSS needs every
+  star with style 0.8 (`src/kit/rank.ts`, `rankRule`; docs/DECISIONS-20261210.md). In play: the outlook 2/2 SSS, Loom
+  1/6 C, Chime 3/4 with full style S. Flow 383/0 at both sizes.
+- The original ChatGPT files (five concept sheets 1672x941, four stall paint-overs 1254 px) are in the project beside the
+  captures, with notes; Chrome allows one download per tab without asking, so each was taken from a fresh tab (no Chrome
+  setting changed).
+- P1-L2 landed (cloud ce7b06b, PC c3f2624): the Gate finishes "gate take the ..." from the notes it is given and the relay
+  finishes from its log, both on the ring; rules made on first use (module load at Chime 1.26 s -> 1 ms; the lock's rules
+  take 1.2-1.4 s on first use at the tower); the bard's word "sleeping"; the great bell fits at 393x760. teachcheck 74
+  tests, 4 failing, all at Loom Isle. Blossom Isle's blocking words at 844x390 362 -> 276 (target under 181 not met).
+  laddercheck rule 2 now counts a phrasing that wins at any seeded warm draw; rulecheck no longer counts never-followed
+  states as stuck when exploration is capped (it still says the proof is partial). Flow 388/0 at both sizes
+  (b-5440cc54adbd, in the PC's out/).
+- A slip, fixed: my rank edit turned six CRLF files LF in the cloud copy (f55d9cf restores them; the PC copies were right).
+- Running: P1-V2 (speech and signs), P1-K2 (court, second pass), P1-Z (Zip's new body, option 3 fins), P1-L3 (Loom Isle
+  teaches pieces, no pause at the tower lock, the Gate's empty note, evidence for near misses).
+- Waiting for the TTS quota (about 13:30 IST): 15 changed Gate lines, plus the 87 lines from 10 Dec.
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
