@@ -1,8 +1,8 @@
 # Bellweather: the world bible (10 December 2026)
 
 The one description of the world that every brief cites. If a brief, a prompt, a model or a line of code disagrees
-with this page, this page wins until Desmic overrules it; the list "Decisions made here" at the end is what he has not
-yet confirmed. The rule sheet that workers load before any visual task is `docs/skills/bellweather-look.md`; the image
+with this page, this page wins until Desmic overrules it. He read the summary of the twist and the list "Decisions
+made here" on 10 Dec 2026 and said: "the twist and decisions preferred are in right direction, go ahead". The rule sheet that workers load before any visual task is `docs/skills/bellweather-look.md`; the image
 prompts written from this page are `experiments/bellweather-arcade/authoring/concepts/prompts-v2.json`.
 
 Sources: `docs/VISION-2.1.md`, `docs/STORY-V14-SCRIPT.md`, review A (art) and D (story) of 10 Dec, review G (tools),
@@ -173,8 +173,9 @@ and looks are ours.
   is the first thing a lower tier drops.
 - **Deformation.** Paint is projected in the bind pose; strokes on elbows, knees and the mouth stretch when they bend,
   so keep strokes there short and following the forms.
-- **Provenance.** An image-model paint-over projected into a shipped texture ships that model's output; record the
-  tool, prompt and date with each asset (Desmic's call: see the end of this page).
+- **Provenance.** An image-model paint-over projected into a shipped texture ships that model's output. Allowed for
+  now (Desmic, 10 Dec), with the tool, prompt and date recorded beside each asset; look at it again before the game is
+  sold.
 
 ### "Feels like art" as rules
 1. **One focal point per frame**, placed on a third. It owns the highest value contrast and the nearest teal.
@@ -472,6 +473,10 @@ drains colour first; it is the attack's visual.
 - Teal on the Warden, red in the town, a fourth bright accent in a frame.
 
 ## Decisions made here (Desmic: overrule any by number)
+
+Status, 10 Dec 2026: Desmic agreed the direction of all of these ("in right direction, go ahead"), including the
+twist and the festival (1, 3), Zip's form (9), the Warden and the Eye (10, 11). Details can still change as the
+concept sheets come in; Zip's exact look is not settled until he picks a sheet.
 
 1. **The twist:** matter is held up by being said; unsaid things fray to lattice; common words compile plain, rare
    words compile strange; the Warden's matter is the Blank, the single safest word.
