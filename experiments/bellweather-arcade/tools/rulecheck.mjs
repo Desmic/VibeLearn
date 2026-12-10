@@ -69,7 +69,10 @@ for (const spec of specs) {
   perfect ? say('✓', `perfect run in ${perfect.length} moves: ${perfect.join(' → ')}`) : any && say('✗', 'cannot be finished without a wrong answer');
   // no softlock: every reachable state can still reach the goal (reverse search from the goal)
   const back = states.map(() => []); edges.forEach((out, i) => out.forEach(e => back[e.to].push(i)));
-  const canFinish = new Set(goalSet), q = [...goalSet];
+  // (capped, task P1-L2: a state found but never followed may lead anywhere; it is not counted as stuck, and states that
+  //  reach it are not either: the proof covers the states it followed)
+  const frontier = g.capped ? states.map((_, i) => i).filter(i => i >= g.explored) : [];
+  const canFinish = new Set([...goalSet, ...frontier]), q = [...goalSet, ...frontier];
   while (q.length) { const i = q.shift(); for (const p of back[i]) if (!canFinish.has(p)) { canFinish.add(p); q.push(p); } }
   const stuck = states.map((_, i) => i).filter(i => !canFinish.has(i));
   if (stuck.length) {

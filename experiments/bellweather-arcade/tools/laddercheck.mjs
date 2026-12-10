@@ -62,7 +62,8 @@ function twistCheck(st, L, eng, wins) {
 }
 for (const f of readdirSync(resolve(root, 'src/worlds')).filter(f => f.endsWith('.js'))) {
   const mod = await import(src('worlds/' + f));
-  for (const v of Object.values(mod)) {
+  // (a world may export its stations one by one or as a list: task P1-L2, the Gate and the relay are in a list)
+  for (const v of Object.values(mod).flatMap(x => Array.isArray(x) ? x : [x])) {
     if (v?.kind === 'station' && v.content?.ladder?.schema === 'vibelearn.ladder.v1' && !stations.includes(v)) stations.push(v);
     if (v?.schemaVersion === '1' && v.actions) rules.set(v.id, v);
   }
@@ -71,9 +72,9 @@ if (!stations.length) console.log('no ladder stations in this build');
 const q = w => `"${w.join(' ')}"`;
 for (const st of stations) {
   const L = st.content.ladder, eng = ladderEngine(L), spec = rules.get(st.rules), words = ladderWords(L);
-  console.log(`\n${st.id} (${st.rules}) — ${L.engine.corpus.length} sentences read, n=${L.engine.n}, says its top word at ${Math.round(L.engine.sure * 100)}% or more`);
+  console.log(`\n${st.id} (${st.rules}) — ${L.engine.corpus.length} sentences read${L.engine.context ? ` (and ${Object.keys(L.engine.context).length} texts it may be given to read first)` : ''}, n=${L.engine.n}, says its top word at ${Math.round(L.engine.sure * 100)}% or more`);
   // (a whole loop that counts pieces adds nothing after it has had its say: unfinished there is just wrong)
-  const whole = !!(L.room && L.engine.finish), success = c => L.outcomes[c]?.success === true, reaches = c => (c === 'unfinished' && !whole) || success(c);
+  const whole = !!(L.engine.finish && (L.room || L.engine.whole)), success = c => L.outcomes[c]?.success === true, reaches = c => (c === 'unfinished' && !whole) || success(c);
   const rings = ws => ladderRings(L, ws);
   // 0. the table is the engine
   if (!spec) { say('✗', `${st.id}: no rules "${st.rules}" in the build`); continue; }
@@ -102,7 +103,10 @@ for (const st of stations) {
   // goal, and be wrong in a visible way at least once (what the engine adds happens)
   if (L.engine.finish) {
     // (a dial: a ring counts as finishing if it does at some notch, cold first; planted text: under some marks)
-    const castAny = r => { const ms = marksOf(L).filter(m => !(m.locked && r.includes(L.planted.rule))), cs = (L.engine.warmth ? L.engine.warmth.notches.map(nt => nt.id) : [undefined]).flatMap(n => ms.map(m => eng.cast(r, { notch: n, ...m }))); return cs.find(c => success(c.outcome)) ?? cs[0]; };
+    // (task P1-L2: warm, at any of its seeded draws, not only the first: a phrasing that works one draw in four is a
+    //  phrasing; which draw comes first is the seed's luck)
+    const W0 = L.engine.warmth, draws = n => Array.from({ length: W0 && notchT(L, n) > 0 ? W0.casts : 1 }, (_, k) => k);
+    const castAny = r => { const ms = marksOf(L).filter(m => !(m.locked && r.includes(L.planted.rule))), cs = (W0 ? W0.notches.map(nt => nt.id) : [undefined]).flatMap(n => draws(n).flatMap(k => ms.map(m => eng.cast(r, { notch: n, draw: k, ...m })))); return cs.find(c => success(c.outcome)) ?? cs[0]; };
     const all = rings(words.filter(w => w !== L.made)).map(r => ({ r, c: castAny(r) })), win = all.filter(x => success(x.c.outcome)), scenes = new Set(all.filter(x => !success(x.c.outcome)).map(x => L.outcomes[x.c.outcome]?.scene));
     win.length ? say('✓', `${st.id}: a whole loop: ${win.length} rings finish to the goal, e.g. ${q(win[0].r)} +${win[0].c.adds.join(' ')}`) : say('✗', `${st.id}: no ring reaches the goal`);
     // (task P1-L, review B 1) rules 2 and 3 on every machine: more than one phrasing; the obvious try (as loaded, unmarked,

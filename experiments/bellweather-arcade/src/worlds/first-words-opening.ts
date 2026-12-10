@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { GameRulesEngine } from '../kit/game-rules';
 import type { StationSpec } from '../kit/station';
-import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, type LadderSpec } from '../kit/ladder';
+import { allRings, ladderEngine, lazyLadderRules, ladderTable, ladderWords, type LadderSpec } from '../kit/ladder';
 import type { EchoContent, WordSource } from './first-words-echo';
 import type { RevealSpec } from '../kit/reveal';
 import type { PayoffSpec } from '../kit/payoff';
@@ -198,7 +198,7 @@ export const MIRA_LADDER: LadderSpec = {
     unfinished: { scene: 'strain' }, awake: { scene: 'point', success: true },
   },
 };
-export const MIRA_SENTENCE_RULES = ladderRules(MIRA_LADDER, { id: 'first-words.mira-sentence', version: '1', decisions: { loop: 'next-input', predict: 'predict-next' } });
+export const MIRA_SENTENCE_RULES = lazyLadderRules(MIRA_LADDER, { id: 'first-words.mira-sentence', version: '1', decisions: { loop: 'next-input', predict: 'predict-next' } });
 /** what Mira says when the skiff does each thing (her bark ids in first-words-story.ts `sentence`) */
 export const MIRA_REACT: Record<string, string> = { 'wrong-way': 'moon', 'rises-and-hangs': 'hang', nothing: 'nothing' };
 /** Zip's own thought after an outcome of her game (thought ids in first-words-story.ts; each plays once) */

@@ -3,7 +3,7 @@ import { assemblyRules, assemblyAnswers } from '../kit/assemble-rules';
 import type { StationSpec } from '../kit/station';
 import type { StoryScript } from '../kit/story-script';
 import { checkPieces, splitWord } from '../kit/pieces';
-import { ladderEngine, ladderRings, ladderRules, ladderWords, piecesOf, ringPieces, sayingsProof, type LadderSpec, type Sayings } from '../kit/ladder';
+import { ladderEngine, ladderRings, lazyLadderRules, ladderWords, piecesOf, ringPieces, sayingsProof, type LadderSpec, type Sayings } from '../kit/ladder';
 import { ECHO_SAYINGS, ECHO_LADDER, type EchoContent } from './first-words-echo';
 
 // Stop 2, Loom Isle: "an engine reads pieces, not words, and its room is
@@ -201,7 +201,7 @@ export const LOOM_RING_LADDER: LadderSpec = {
     'wrong-way': { scene: 'loom-spin' }, unfinished: { scene: 'strain' }, awake: { scene: 'free', success: true },
   },
 };
-export const LOOM_RING_RULES = ladderRules(LOOM_RING_LADDER, { id: 'loom.ring', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'fit-the-room', from: 1 } } });
+export const LOOM_RING_RULES = lazyLadderRules(LOOM_RING_LADDER, { id: 'loom.ring', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'fit-the-room', from: 1 } } });
 /** what Zip notices when the loom does each thing (his thought ids, STOP2_STORY); never the fix */
 export const LOOM_RING_REACT: Record<string, string> = { forgot: 'loom-forgot', nothing: 'loom-nothing', 'wrong-way': 'loom-spin' };
 /** who says what on the isle (a saying that is a voice): the words that lift off a line, from the step they come into reach */
@@ -273,7 +273,7 @@ export const KNOT_LADDER: LadderSpec = {
   outcomes: { nothing: { scene: 'wobble' }, sinks: { scene: 'sink' }, 'rises-and-hangs': { scene: 'hang' }, 'wrong-way': { scene: 'home' }, unfinished: { scene: 'strain' }, forgot: { scene: 'wobble' },
     hushed: { scene: 'hushed', obeyed: true }, awake: { scene: 'wake', success: true } },
 };
-export const KNOT_RULES = ladderRules(KNOT_LADDER, { id: 'loom.knot', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'read-not-obeyed', from: 1 } } });
+export const KNOT_RULES = lazyLadderRules(KNOT_LADDER, { id: 'loom.knot', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'read-not-obeyed', from: 1 } } });
 export const KNOT_STATION: StationSpec & { content: EchoContent } = {
   // (task P1-L: it teaches where text came from, and the loop; it no longer claims pieces, room or context length,
   // which the rebuilt knot does not use: every word here is one piece and nothing has to be pushed out)

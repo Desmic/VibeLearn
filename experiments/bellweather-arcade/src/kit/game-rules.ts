@@ -22,6 +22,24 @@ export interface GameRulesSpec {
   actions: Record<string, Action>;
   objectives?: Record<string, { when: Expr }>;
 }
+/** a rules spec whose body (state, invariants, actions, objectives) is made the first time any of it is read (task
+ *  P1-L2): for rules derived from data that are costly to make, so that a game pays for each machine when the machine is
+ *  first used, not at load. Its head is there at once; reading it in any way (a rules engine, JSON) makes the rest */
+export function lazyRules(head: { schemaVersion: string; id: string; version: string }, make: () => GameRulesSpec): GameRulesSpec {
+  let body: GameRulesSpec | null = null;
+  const get = () => {
+    if (!body) { const t = performance.now(); body = make(); if (body.id !== head.id || body.version !== head.version) throw new GameRulesError(`lazy rules ${head.id}@${head.version} made ${body.id}@${body.version}`);
+      lazyMade.push({ id: head.id, ms: performance.now() - t }); }
+    return body;
+  };
+  const o = { ...head } as GameRulesSpec;
+  for (const k of ['state', 'invariants', 'actions', 'objectives'] as const) Object.defineProperty(o, k, { enumerable: true, get: () => get()[k] });
+  return o;
+}
+/** lazy rules made so far, and how long each took (the game's own timing; a test hook reads it) */
+export const lazyMade: { id: string; ms: number }[] = [];
+// test hook (docs/TEST-CONTRACT.md style): which lazy rules a run has made, and when
+(globalThis as { __vlRulesMade?: typeof lazyMade }).__vlRulesMade = lazyMade;
 export type State = Record<string, Literal>;
 export interface Transition { state: State; events: { id: string; action: string }[]; objectives: Record<string, boolean> }
 

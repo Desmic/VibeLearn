@@ -27,6 +27,10 @@ export const BLOSSOM_ISLE: IslandSpec = {
     { id: 'note-poster', kind: 'note-board', at: [-2.4, 1.2], r: .6, station: 'blossom-gate', params: { note: 'poster' } },
     { id: 'note-warden', kind: 'note-board', at: [4.6, 1.6], r: .6, station: 'blossom-gate', params: { note: 'warden' } },
     { id: 'note-keeper', kind: 'note-board', at: [5.4, 4.2], r: .6, station: 'blossom-gate', params: { note: 'keeper' } },
+    // (task P1-L2: two more boards, so that two notes picked at random rarely open the Gate: the ferry's, out west by
+    // the spring, and a tea stall's chalkboard by the path up from the landing)
+    { id: 'note-ferry', kind: 'note-board', at: [-6.0, .6], r: .6, station: 'blossom-gate', params: { note: 'ferry' } },
+    { id: 'note-gossip', kind: 'note-board', at: [2.6, 3.2], r: .6, station: 'blossom-gate', params: { note: 'gossip' } },
     { id: 'gate', kind: 'gate-arch', at: [0, -2], r: 1.9, station: 'blossom-gate' },
     { id: 'gate-stone', kind: 'talk-spot', at: [0, -.3], r: 1.1, station: 'blossom-gate' },
     { id: 'relay', kind: 'relay-tower', at: [0, -6.6], r: 1.4, station: 'relay-contact' },
@@ -38,6 +42,8 @@ export const BLOSSOM_ISLE: IslandSpec = {
     { pts: [[.1, 5.9], [1.3, 5.6], [2.0, 5.4]], width: .8 },
     { pts: [[0, 2.5], [-1.5, 1.8], [-3.2, 2.3], [-4.2, 2.8]], width: .8 },
     { pts: [[.1, 1.6], [2.3, 1.3], [4.1, 1.6], [5.1, 3.5]], width: .75 },
+    { pts: [[-3.2, 2.3], [-4.6, 1.3], [-5.6, .8]], width: .7 },
+    { pts: [[.1, 3.3], [1.3, 3.25], [2.2, 3.2]], width: .7 },
   ],
   hedges: [
     { from: [-9.3, -2], to: [-1.95, -2], role: 'shrub.round', scale: [.46, .56], spacing: .78 },

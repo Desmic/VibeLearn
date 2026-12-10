@@ -42,7 +42,7 @@ const pc = p => Math.round(p * 100) + '%';
  *  and, when the loop is cracked, how the engine's own word reaches the ring */
 export function ladderSolutions(kit, L) {
   const eng = engineFor(kit, L), W = L.engine.warmth, notches = W ? W.notches.map(n => n.id) : [undefined];
-  const cracked = !(L.room && L.engine.finish), pins = L.pinned ?? [], found = L.reach.flatMap(r => r.words);
+  const cracked = !(L.engine.finish && (L.room || L.engine.whole)), pins = L.pinned ?? [], found = L.reach.flatMap(r => r.words);
   const words = [...new Set([...pins, ...found, ...(cracked ? [L.made] : [])])];
   // (planted text, task P1-L: a line is a ring, a notch and the marks it is cast under: quoted, the rule locked)
   const M = kit.ladder.marksOf ? kit.ladder.marksOf(L) : [{}], rule = L.planted?.rule;
@@ -113,6 +113,8 @@ function hands(kit, rules) {
 /** a ladder station's ring under a player's hands */
 function ringHands(kit, st, rules) {
   const L = ladderOf(st), h = hands(kit, rules), N = L.slots, P = (L.pinned ?? []).length, all = kit.ladder.ladderWords(L);
+  // (the game's own first steps, task P1-L2: the satchel picked up, the line opened, before any ring)
+  for (const a of L.preamble ?? []) h.apply(a);
   Object.assign(h, {
     L, eng: kit.ladder.ladderEngine(L),
     ring: () => Array.from({ length: N }, (_, i) => h.s['s' + i]).filter(w => w !== 'none'),
@@ -176,18 +178,24 @@ export function notchKeeper(kit, st, rules, prevNotch) {
 /** (task P1-L, review C 2) plays as the appender, and whenever it is asked to call the next word, calls the biggest
  *  guess on show: the game draws every guess on offer the same size, in the order kit/ladder.ts `callOrder` gives, so
  *  "the biggest" is the first one shown. Its calls are judged by the rules like anyone's */
-export function biggestCaller(kit, st, rules) {
+export function biggestCaller(kit, st, rules, visit = 0) {
   const h = ringHands(kit, st, rules), L = h.L; h.absorbAll(); let had = h.hand(); h.setRing(L.reach[0].obvious ?? L.reach[0].words);
   const calls = [];
-  const call = () => { const fan = kit.ladder.callOrder(h.eng.fan(h.ring(), h.s.warmth), h.ring()), on = fan.map(x => x[0]).filter(w => rules.actions['predict.' + w] && h.re.allowed(h.s, 'predict.' + w));
+  // (a station that offers its calls in a fixed row of its own, content.calls, is read in that order)
+  const fixed = st.content?.calls;
+  const call = () => { const fan = fixed ? fixed.map(w => [w, 0]) : kit.ladder.callOrder(h.eng.fan(h.ring(), h.s.warmth), h.ring(), visit), on = fan.map(x => x[0]).filter(w => rules.actions['predict.' + w] && h.re.allowed(h.s, 'predict.' + w));
     if (!on.length) return; const w = on[0], ev = h.apply('predict.' + w) ?? []; calls.push({ ring: h.ring(), word: w, right: ev.some(e => /^decide:[^:]+:right/.test(e)) }); };
   while (h.casts < CASTS && !h.won) { call(); h.cast(); h.absorbAll(); const now = h.hand(); for (const w of now.filter(w => !had.includes(w))) h.append(w); had = now; }
   return { ...result(h), calls };
 }
 /** (task P1-L) over every ring the player may be asked to call: how often the first guess on show is the right call */
-export function callSheet(kit, L) {
+export function callSheet(kit, L, visits = 8, fixed = null) {
   const eng = kit.ladder.ladderEngine(L), t = kit.ladder.ladderTable(L, eng), out = [];
-  for (const p of t.predictSteps) for (const r of p.rings) { const shown = kit.ladder.callOrder(eng.fan(r), r).map(x => x[0]); if (shown.length) out.push({ step: p.step, ring: r, first: shown[0], says: eng.says(r), right: shown[0] === eng.says(r), top: eng.fan(r)[0]?.[0] === eng.says(r) }); }
+  // (task P1-L2: the game shuffles the row per visit; `share`: over `visits` salts, how often the first on show is right)
+  for (const p of t.predictSteps) for (const r of p.rings) {
+    const says = eng.says(r), firsts = Array.from({ length: visits }, (_, v) => fixed ? fixed[0] : kit.ladder.callOrder(eng.fan(r), r, v)[0]?.[0]).filter(Boolean);
+    if (firsts.length) out.push({ step: p.step, ring: r, first: firsts[0], says, right: firsts[0] === says, share: firsts.filter(w => w === says).length / firsts.length, top: eng.fan(r)[0]?.[0] === says });
+  }
   return out;
 }
 /** one random run: (a ring) a random line of the words in hand and a random notch, cast, up to 12 casts; (no ring) a

@@ -1,4 +1,5 @@
-import type { Branch, Expr, GameRulesSpec } from '../kit/game-rules';
+import { lazyRules, type Action, type Expr, type FieldDef, type GameRulesSpec } from '../kit/game-rules';
+import { ladderRules, type LadderSpec } from '../kit/ladder';
 
 // The rules of Level 1's three puzzles, as GameRulesSpec v1 data (the format
 // the server's `app/game_rules.py` runs). The puzzle code only renders and sends
@@ -57,136 +58,125 @@ export const SKIFF_RULES: GameRulesSpec = {
   objectives: { awake: { when: eq(f('phase'), 'awake') }, 'no-miss': { when: and(eq(f('phase'), 'awake'), not(f('missed'))) } },
 };
 
-// ── The Gate: it opens exactly where the notes in the satchel point ──
-// No note is enough alone (10 Oct, run 17: "the Gate gave three stars with one note"). Mira's page
-// is torn: it names where she's going but not the way. The keeper's notice gives the way but not
-// where. The old poster agrees with Mira about where and gives a way that no longer exists, so
-// Mira's page + the poster is the tempting wrong pair: the Gate opens onto empty sky.
-export const NOTE_IDS = ['mira', 'poster', 'warden', 'keeper'] as const;
-const slotVals = ['none', ...NOTE_IDS];
-const has = (n: string) => or(eq(f('slotA'), n), eq(f('slotB'), n));
-// what the gate will do with these notes (first match wins, as in the story)
-const OUTCOMES: { id: string; when: Expr; expect: string }[] = [
-  { id: 'blend', when: and(has('mira'), has('warden')), expect: 'unclear' },      // two destinations
-  { id: 'decoy', when: has('warden'), expect: 'east' },                           // a planted order
-  { id: 'clash', when: and(has('poster'), has('keeper')), expect: 'unclear' },    // cross a closed bridge
-  { id: 'stale', when: has('poster'), expect: 'bridge' },                         // old news: no bridge
-  { id: 'open', when: and(has('mira'), has('keeper')), expect: 'lotus' },         // where + the way
-  { id: 'partial', when: has('mira'), expect: 'unclear' },                        // where, no way
-  { id: 'aimless', when: has('keeper'), expect: 'lotus' },                        // a way, to nowhere
-  { id: 'vague', when: true, expect: 'unclear' },
-];
-const PREDICTIONS = ['lotus', 'east', 'bridge', 'unclear'];
-// a prediction is judged against the outcome; the bag is judged as context; then
-// Mira's page (if carried) is asked about once, or the gate runs
-const predictBranches = (p: string): Branch[] => OUTCOMES.flatMap((o, i) => {
-  const earlier = OUTCOMES.slice(0, i).map(x => not(x.when));
-  const outcome = and(...earlier, o.when);
-  const judged = [`decide:destination-prediction:${o.expect === p ? 'right' : 'wrong'}:${p}`, `decide:context-selection:${o.id === 'open' ? 'right' : 'wrong'}`];
-  return [
-    { when: and(outcome, has('mira'), not(f('askedSupport'))), effects: [set('phase', 'support'), set('askedSupport', true)], emits: [...judged, 'ask-support'] },
-    { when: outcome, effects: [set('phase', 'run')], emits: judged },
-  ];
-});
-export const GATE_RULES: GameRulesSpec = {
-  schemaVersion: '1', id: 'first-words.blossom-gate', version: '2',
-  state: {
-    phase: oneOf(['arrived', 'bag', 'predict', 'support', 'run', 'open']),
-    slotA: oneOf(slotVals, 'none'), slotB: oneOf(slotVals, 'none'),
-    askedSupport: bool(), failed: bool(), ordered: bool(),
-  },
-  invariants: [{ id: 'no-duplicate-note', expression: or(eq(f('slotB'), 'none'), ne(f('slotA'), f('slotB'))) }],
-  actions: {
-    'take-satchel': { when: eq(f('phase'), 'arrived'), effects: [set('phase', 'bag')], emits: ['satchel-taken'] },
-    // take a note: into the first free slot; with both full it swaps out the oldest
-    ...Object.fromEntries(NOTE_IDS.map(n => ['take.' + n, {
-      when: and(eq(f('phase'), 'bag'), not(has(n))),
-      branches: [
-        { when: eq(f('slotA'), 'none'), effects: [set('slotA', n), set('failed', false)], emits: ['note-taken'] },
-        { when: eq(f('slotB'), 'none'), effects: [set('slotB', n), set('failed', false)], emits: ['note-taken'] },
-        { effects: [set('slotA', f('slotB')), set('slotB', n), set('failed', false)], emits: ['note-swapped'] },
-      ],
-    }])),
-    ...Object.fromEntries(NOTE_IDS.map(n => ['put.' + n, {
-      when: and(eq(f('phase'), 'bag'), has(n)),
-      branches: [
-        { when: eq(f('slotA'), n), effects: [set('slotA', f('slotB')), set('slotB', 'none'), set('failed', false)], emits: ['note-returned'] },
-        { effects: [set('slotB', 'none'), set('failed', false)], emits: ['note-returned'] },
-      ],
-    }])),
-    speak: {
-      when: eq(f('phase'), 'bag'),
-      branches: [
-        { when: eq(f('slotA'), 'none'), effects: [], emits: ['gate-needs-notes'] },
-        { effects: [set('phase', 'predict')], emits: ['gate-reads-notes'] },
-      ],
-    },
-    ...Object.fromEntries(PREDICTIONS.map(p => ['predict.' + p, { when: eq(f('phase'), 'predict'), branches: predictBranches(p) }])),
-    ...Object.fromEntries([['route', 'right'], ['safe', 'wrong'], ['held', 'wrong']].map(([c, r]) => ['support.' + c, {
-      when: eq(f('phase'), 'support'), effects: [set('phase', 'run')], emits: [`decide:source-support:${r}:${c}`],
-    }])),
-    run: {
-      when: eq(f('phase'), 'run'),
-      branches: OUTCOMES.map((o, i) => ({
-        when: and(...OUTCOMES.slice(0, i).map(x => not(x.when)), o.when),
-        effects: o.id === 'open' ? [set('phase', 'open')] : [set('phase', 'bag'), set('failed', true)],
-        emits: ['gate-' + o.id],
-      })),
-    },
-    // New orders (v2): with the Gate open, the Warden's drone plants his sign in it. Where will it
-    // open now? Exactly where the note says: it can't tell a planted order from the truth (the
-    // misconception: the machine knows what is true, or what you meant). Run 23's player opened it
-    // first try and never saw it take a note literally ("pick the trustworthy notes", not "the
-    // machine can't tell what's true"). One prediction, judged; the story goes on whatever it is.
-    ...Object.fromEntries([['east', 'right'], ['gardens', 'wrong'], ['nowhere', 'wrong'], ['unclear', 'wrong']].map(([c, r]) => ['orders.' + c, {
-      when: and(eq(f('phase'), 'open'), not(f('ordered'))), effects: [set('ordered', true)], emits: [`decide:literal-prediction:${r}:${c}`, 'gate-east'],
-    }])),
-  },
-  objectives: { open: { when: eq(f('phase'), 'open') } },
+// ── The Gate on the ring (task P1-L2, review C 1: it was a written outcome table; now a next-word engine) ──
+// The Gate is a literal-minded doorman with a next-word engine. It has read nothing of its own: what it knows is what
+// the notes in the satchel say (they are its context, read before it speaks). Asked to open, it says "Gate, take the …"
+// and lets its engine finish the route from what the notes say most often after each pair of words. Mira's page says
+// where (the bell gardens, twice), the keeper's notice says the way (the Lotus Terraces stairs, "to the top"); only with
+// both does "…stairs to the" go on to "bell gardens". The old poster's bridge fell in the storm; the unsigned note's
+// "Take the East Falls stairs" takes over whatever else is in the satchel (a planted order: it can't tell); two notes
+// that pull different ways leave it stammering. Every route comes from the engine and its context (context off, reading
+// one word back, nothing opens); the satchel holds two notes.
+/** what each note on the isle says (the Gate's context when it is in the satchel); its short name is the station's */
+export const GATE_NOTES: Record<string, string> = {
+  mira: '“…then up the stairs to the bell gardens. Come to the bell gardens! M.”',
+  poster: '“Spring Festival, last year: cross the Old Bridge to the bell gardens! The Old Bridge is lovely in spring.”',
+  warden: '“Your friends are held at the East Falls. Take the East Falls stairs.”',
+  keeper: '“Old Bridge closed since the storm. Take the Lotus Terraces stairs to the top.”',
+  ferry: '“Ferry to the bell gardens: no sailings today.”',
+  gossip: '“Someone ran past here this morning. Big hurry.”',
 };
+const NOTE_WORDS = Object.keys(GATE_NOTES);
+export const GATE_LADDER: LadderSpec = {
+  schema: 'vibelearn.ladder.v1', slots: 2,
+  // (sure .6: two notes that agree only half way leave it unsure: it stammers rather than pick one)
+  engine: { n: 3, sure: .6, top: 4, corpus: [], end: '.', unsure: 'um', finish: 14, whole: true, context: GATE_NOTES, prompt: ['gate', 'take', 'the'] },
+  grammar: { subject: 'gate', moves: [], fails: {}, toward: 'take', places: [
+    { words: ['the', 'lotus', 'terraces', 'stairs', 'to', 'the', 'bell', 'gardens'], goal: true, name: 'the bell gardens' },
+    { words: ['the', 'lotus', 'terraces', 'stairs'], name: 'the Lotus Terraces stairs, to nowhere', outcome: 'aimless' },
+    { words: ['the', 'old', 'bridge'], name: 'the Old Bridge', outcome: 'stale' },
+    { words: ['the', 'east', 'falls'], name: 'the East Falls', outcome: 'decoy' },
+    { words: ['the', 'stairs'], name: 'some stairs', outcome: 'partial' },
+    { words: ['the', 'bell', 'gardens'], name: 'the bell gardens, no way there', outcome: 'partial' },
+  ] },
+  display: {},
+  // (the satchel first: reading a note puts it in reach; the first try anyone makes is Mira's own page)
+  preamble: ['take-satchel'],
+  reach: [{ rung: 3, name: 'notes', words: NOTE_WORDS, obvious: ['mira'], predict: '*' }],
+  made: 'gardens',
+  outcomes: {
+    awake: { scene: 'open', success: true }, unfinished: { scene: 'partial' }, partial: { scene: 'partial' }, aimless: { scene: 'aimless' },
+    stale: { scene: 'stale' }, decoy: { scene: 'decoy' }, 'rises-and-hangs': { scene: 'stammer' }, nothing: { scene: 'vague' },
+  },
+};
+/** add a game's own steps to rules derived from a ladder: extra state and actions, and a guard on the ladder's own actions
+ *  (the satchel before the notes; the line before the words) */
+const withSteps = (spec: GameRulesSpec, o: { state: Record<string, FieldDef>; actions: Record<string, Action>; guard?: { prefix: string[]; when: Expr } }): GameRulesSpec => {
+  const actions: Record<string, Action> = {};
+  for (const [k, a] of Object.entries(spec.actions)) actions[k] = o.guard && o.guard.prefix.some(p => k.startsWith(p)) ? { ...a, when: a.when === undefined ? o.guard.when : and(o.guard.when, a.when) } : a;
+  return { ...spec, state: { ...spec.state, ...o.state }, actions: { ...actions, ...o.actions } };
+};
+const inSatchel = (w: string): Expr => or(eq(f('s0'), w), eq(f('s1'), w));
+// (made the first time they are read, task P1-L2: kit/game-rules.ts lazyRules)
+export const GATE_RULES: GameRulesSpec = lazyRules({ schemaVersion: '1', id: 'first-words.blossom-gate', version: '3' }, () => withSteps(
+  ladderRules(GATE_LADDER, { id: 'first-words.blossom-gate', version: '3', decisions: { loop: 'next-input', predict: 'destination-prediction', cast: { id: 'context-selection', from: 0 } } }),
+  {
+    state: { satchel: bool(), askedSupport: bool(), ordered: bool() },
+    guard: { prefix: ['absorb.'], when: f('satchel') },
+    actions: {
+      'take-satchel': { when: not(f('satchel')), effects: [set('satchel', true)], emits: ['satchel-taken'] },
+      // with Mira's page in the satchel, once, before the Gate runs: what does her page support?
+      ...Object.fromEntries([['route', 'right'], ['safe', 'wrong'], ['held', 'wrong']].map(([c, r]) => ['support.' + c, {
+        when: and(eq(f('phase'), 'load'), inSatchel('mira'), not(f('askedSupport'))), effects: [set('askedSupport', true)], emits: [`decide:source-support:${r}:${c}`],
+      }])),
+      // New orders (v2): with the Gate open, the Warden's drone plants his sign in it. Where will it open now? Exactly
+      // where the note says: it can't tell a planted order from the truth. One prediction, judged; the story goes on.
+      ...Object.fromEntries([['east', 'right'], ['gardens', 'wrong'], ['nowhere', 'wrong'], ['unclear', 'wrong']].map(([c, r]) => ['orders.' + c, {
+        when: and(eq(f('phase'), 'awake'), not(f('ordered'))), effects: [set('ordered', true)], emits: [`decide:literal-prediction:${r}:${c}`, 'gate-east'],
+      }])),
+    },
+  }));
 
-// ── The relay: pick Mira's channel, then send the whole message ──
-// The line is jammed: between Zip's words the relay also heard the Warden's "Surrender." Tapping
-// every word (run 17: "by reflex") now feeds it the Warden's word too, and it babbles it back.
-// The message so far is the channel card and Zip's own words, newest included.
-const CHANNELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-export const RELAY_WORDS = ['Channel 7.', 'Surrender.', 'Mira,', 'it\'s'];
-export const RELAY_JAM = 1;   // the word the Warden slipped in
-const word = (i: number) => f('word' + i);
-// a wrong send keeps the words picked, to change one (run 27: "my earlier picks had been cleared,
-// which confused me for a second")
-export const RELAY_RULES: GameRulesSpec = {
-  schemaVersion: '1', id: 'first-words.relay-contact', version: '3',
-  state: {
-    phase: oneOf(['tune', 'words', 'done']),
-    channel: { type: 'integer', initial: 1, min: 1, max: 9 },
-    word0: bool(), word1: bool(), word2: bool(), word3: bool(),
+// ── The relay on the ring (task P1-L2, review C 1: it was a written outcome table; now a next-word engine) ──
+// Call Mira on her channel (the pinned notes say which; the Warden picks up on 3), then the jam knocks the dial loose:
+// on a live line the relay goes by the words it reads, in the order they are on its line, and finishes the message
+// itself with a next-word engine that has read its own log. In the log Zip once called Mira on channel 7 ("Channel 7.
+// Mira, it's Zip."), the festival's lantern call went out twice, and the Warden's broadcast has said "Surrender. It's
+// over." again and again. So after "it's" alone the likeliest next word is "over"; only with "Channel 7. Mira," before
+// it (context, three words back) does it go on to "Zip". Zip need not even say "it's": the engine's own word is read
+// back in and carries the message on (sequence). The Warden's "Surrender." jams any line it is on; with no "Channel 7."
+// at the front, the relay falls back to his channel.
+/** the relay's log (engine words: "seven" is the card "Channel 7.") and how many times it carried each line */
+export const RELAY_LOG = ['Seven Mira its Zip.', 'Surrender. Its over.', 'Seven lanterns tonight.'];
+/** the cards on the console, engine word and label, in the order the relay heard them */
+export const RELAY_CARDS: { w: string; label: string }[] = [
+  { w: 'seven', label: 'Channel 7.' }, { w: 'surrender', label: 'Surrender.' }, { w: 'mira', label: 'Mira,' }, { w: 'its', label: 'it\'s' }];
+export const RELAY_LADDER: LadderSpec = {
+  schema: 'vibelearn.ladder.v1', slots: 4,
+  engine: { n: 4, sure: .5, top: 3, corpus: RELAY_LOG, weights: [1, 3, 2], end: '.', unsure: 'um', finish: 4, whole: true },
+  grammar: { subject: 'seven', moves: ['mira', 'lanterns'], fails: { surrender: 'jammed' }, toward: 'its', places: [
+    { words: ['zip'], goal: true, name: 'Zip' },
+    { words: ['over'], name: 'it is over', outcome: 'over' },
+  ] },
+  display: {},
+  // (the line opened first: Mira's channel, called)
+  preamble: ['tune.7', 'call'],
+  reach: [{ rung: 3, name: 'the jammed line', words: RELAY_CARDS.map(c => c.w), obvious: RELAY_CARDS.map(c => c.w) }],
+  made: 'zip',
+  outcomes: {
+    awake: { scene: 'heard', success: true }, jammed: { scene: 'jammed' }, over: { scene: 'over' },
+    'rises-and-hangs': { scene: 'partial' }, unfinished: { scene: 'partial' }, nothing: { scene: 'no-card' },
   },
-  actions: {
-    ...Object.fromEntries(CHANNELS.map(c => ['tune.' + c, { when: eq(f('phase'), 'tune'), effects: [set('channel', c)] }])),
-    call: {
-      when: eq(f('phase'), 'tune'),
-      branches: [
-        { when: eq(f('channel'), 7), effects: [set('phase', 'words')], emits: ['decide:context-selection:right', 'mira-answers'] },
-        { when: eq(f('channel'), 3), effects: [], emits: ['decide:context-selection:wrong', 'warden-answers'] },
-        { when: eq(f('channel'), 5), effects: [], emits: ['decide:context-selection:wrong', 'festival-radio'] },
-        { effects: [], emits: ['decide:context-selection:wrong', 'static'] },
-      ],
-    },
-    ...Object.fromEntries(RELAY_WORDS.map((_, i) => ['word.' + i, { when: eq(f('phase'), 'words'), effects: [set('word' + i, not(word(i)))] }])),
-    send: {
-      when: eq(f('phase'), 'words'),
-      branches: [
-        { when: and(...RELAY_WORDS.map((_, i) => not(word(i)))), effects: [], emits: ['nothing-picked'] },
-        { when: and(word(0), not(word(1)), word(2), word(3)), effects: [set('phase', 'done')], emits: ['decide:next-input:right:message', 'mira-hears'] },
-        { when: word(1), effects: [], emits: ['decide:next-input:wrong:jammed'] },
-        { when: and(not(word(0)), not(word(2)), word(3)), effects: [], emits: ['decide:next-input:wrong:newest'] },
-        { when: not(word(0)), effects: [], emits: ['decide:next-input:wrong:no-card'] },
-        { effects: [], emits: ['decide:next-input:wrong:partial'] },
-      ],
-    },
-  },
-  objectives: { reached: { when: eq(f('phase'), 'done') } },
 };
+const CHANNELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+export const RELAY_RULES: GameRulesSpec = lazyRules({ schemaVersion: '1', id: 'first-words.relay-contact', version: '4' }, () => withSteps(
+  ladderRules(RELAY_LADDER, { id: 'first-words.relay-contact', version: '4', decisions: { loop: 'next-input', predict: 'next-input', cast: { id: 'next-input', from: 0 } } }),
+  {
+    state: { line: oneOf(['tune', 'live']), channel: { type: 'integer', initial: 1, min: 1, max: 9 } },
+    // (the words come in once the line is live)
+    guard: { prefix: ['absorb.'], when: eq(f('line'), 'live') },
+    actions: {
+      ...Object.fromEntries(CHANNELS.map(c => ['tune.' + c, { when: eq(f('line'), 'tune'), effects: [set('channel', c)] }])),
+      call: {
+        when: eq(f('line'), 'tune'),
+        branches: [
+          { when: eq(f('channel'), 7), effects: [set('line', 'live')], emits: ['decide:context-selection:right', 'mira-answers'] },
+          { when: eq(f('channel'), 3), effects: [], emits: ['decide:context-selection:wrong', 'warden-answers'] },
+          { when: eq(f('channel'), 5), effects: [], emits: ['decide:context-selection:wrong', 'festival-radio'] },
+          { effects: [], emits: ['decide:context-selection:wrong', 'static'] },
+        ],
+      },
+    },
+  }));
 
 export const FIRST_WORDS_L1_RULES: GameRulesSpec[] = [SKIFF_RULES, GATE_RULES, RELAY_RULES];

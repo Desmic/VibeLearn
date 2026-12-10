@@ -94,7 +94,10 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   // over it, the dial covered it), "locked" under it; the rule shows in it while it is there
   const LOCK_AT = slotAt(0).add(new T.Vector3(0, -.44, 0));
   const lockFrame = RULE ? (() => { const m = glyph('', { height: .34, color: HOLO.made, frame: true, intensity: 1.2 }); m.scale.x = .5 * SPX / (m.geometry as T.PlaneGeometry).parameters.width; m.position.copy(LOCK_AT); holo.add(m);
-    const tag = glyph('locked', { height: .085, color: HOLO.made, intensity: 1.4 }); tag.position.copy(LOCK_AT).add(new T.Vector3(0, -.25, .01)); holo.add(tag); return m; })() : null;
+    // (task P1-L2: big enough to read on a phone, beside the slot rather than under it, where a bystander stood in front
+    //  of it at 393x760, and drawn over whatever is in front)
+    const tag = glyph('locked', { height: .2, color: HOLO.made, intensity: 2 }); tag.position.copy(LOCK_AT).add(new T.Vector3(.25 * SPX + .42, 0, .01));
+    (tag.material as T.Material).depthTest = false; tag.renderOrder = 30; holo.add(tag); return m; })() : null;
   let lockWord: T.Mesh | null = null;
   const slotWords: (T.Mesh | null)[] = Array(N).fill(null);
   // a field of dark glass behind the hologram: light reads against it even under a bright sky
@@ -131,6 +134,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   };
   // guesses: from the engine, for the words in the ring
   let fan: { m: T.Mesh; pct: T.Mesh; w: number; word: string; at: T.Vector3 }[] = [];
+  // (task P1-L2) how many times this machine has been opened: the call row's order changes with it
+  let visit = 0;
   const clearFan = () => { threads(null); for (const f of fan) { holo.remove(f.m, f.pct); } fan = []; };
   // ── threads: from a guess to the sayings that fed it (what the engine read, written on the town) ──
   // (task P1-L: the live preview is a scaffold that comes with the step's hint, and marks what follows as assisted; a hint
@@ -300,7 +305,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     const pick = guessed();
     // asked to call it: the guesses on offer in one row, in kit/ladder.ts callOrder (where they stand says nothing about
     // their chance), every one the same size and with no chance written (the cast shows them, with the threads)
-    const guesses = ask ? callOrder(fanNow(words), words) : fanNow(words);
+    const guesses = ask ? callOrder(fanNow(words), words, `${RUN_SALT}.${visit}`) : fanNow(words);
     guesses.forEach(([w, p], i) => {
       const top = dim ? ask && w === pick : w === said, at = (ask ? FAN_CALL[i] ?? FAN_WIDE[i - FAN_CALL.length] ?? FAN_CALL[0] : FAN[i] ?? FAN_WIDE[i - FAN.length] ?? FAN[0]).clone();
       const even = ask, h = even ? .22 : .16 + .2 * p;
@@ -320,8 +325,13 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   let flyer: { m: T.Mesh; from: T.Vector3; to: () => T.Vector3; t: number; dur: number; done: () => void; arc: number } | null = null;
   // ── the warmth dial: its notches pinned to the hologram under the ring (tagged controls: the rules' dial actions) ──
   const dialEl = document.createElement('div'); dialEl.className = 'holo-dial'; dialEl.hidden = true;
-  // (left of the net, clear of the ring and the fan: at 844x390 under the ring it covered the ring's words)
-  const DIAL_AT = new T.Vector3(-1.62, .42, .05);
+  // (left of the net, clear of the ring and the fan: at 844x390 under the ring it covered the ring's words; task P1-L2: as
+  //  far left as the ring is wide, for at 844x390 the great bell's eight pieces reached under it; on a phone held upright
+  //  a row under the ring, for there its column covered the ring's first words)
+  // (under the ring: below its lowest word, and well below the locked slot when it has one)
+  const HALF = (N - 1) / 2 * spacing(N), KMAX = HALF / .53, LOW = RULE ? LOCK_AT.y - .41 : -.07 * KMAX ** 2 - .25;
+  const DIAL_AT = new T.Vector3(-Math.max(1.62, HALF + .8), .42, .05), DIAL_BELOW = new T.Vector3(0, LOW - .45, .05);
+  let dialAt = DIAL_AT;
   const renderDial = () => { if (!DIAL) return; const w = notch();
     dialEl.innerHTML = DIAL.notches.map(n => `<button class="holo-notch ${n.id}${n.id === w ? ' on' : ''}" data-notch="${n.id}" data-action="dial.${n.id}" aria-pressed="${n.id === w}" ${busy ? 'disabled' : ''}>${n.id[0].toUpperCase() + n.id.slice(1)}</button>`).join(''); };
   dialEl.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('button'); if (!b || busy || !b.dataset.notch) return; e.stopPropagation();
@@ -568,13 +578,15 @@ export function buildEngine(scene: T.Scene, o: Opts) {
     /** open in front of Zip; the camera frames Zip from behind with the hologram and the machine beyond */
     /** `yaw`: which way the hologram faces (0: toward +z, the camera behind it on +z; the machine beyond it, on -z) */
     open(center: T.Vector3, closed?: () => void, yaw = 0) {
-      onClose = closed ?? null; outShot.cut = undefined; expose(); o.host.append(promptEl, tray); (window as unknown as { __vlEngine?: unknown }).__vlEngine = api;
-      if (DIAL) { o.host.appendChild(dialEl); dialEl.hidden = false; renderDial(); g.overlay.pin('holo-dial', dialEl, () => holo.visible && holo.scale.x > .6 ? toWorld(DIAL_AT) : null, { rank: 8, keep: true, align: 'center' }); }
+      visit++; onClose = closed ?? null; outShot.cut = undefined; expose(); o.host.append(promptEl, tray); (window as unknown as { __vlEngine?: unknown }).__vlEngine = api;
+      const upright = innerWidth < innerHeight; dialAt = upright ? DIAL_BELOW : DIAL_AT;
+      if (DIAL) { o.host.appendChild(dialEl); dialEl.hidden = false; dialEl.style.flexDirection = upright ? 'row' : ''; renderDial(); g.overlay.pin('holo-dial', dialEl, () => holo.visible && holo.scale.x > .6 ? toWorld(dialAt) : null, { rank: 8, keep: true, align: 'center' }); }
       holo.position.copy(center); center0.copy(center); holo.visible = cone.visible = true; open = true; busy = false; leaving = false;
-      const aspect = innerWidth / innerHeight, d = Math.max(4.2, 2.75 / (2 * Math.tan(26 * Math.PI / 180) * aspect));
-      // frame the hologram left of centre so the listening machine stays in view on the right
+      // (task P1-L2: held upright, the whole ring is framed, centred: the great bell's eight pieces ran off the left edge)
+      const aspect = innerWidth / innerHeight, wide = upright ? Math.max(2.75, 2 * HALF + .7) : 2.75, d = Math.max(4.2, wide / (2 * Math.tan(26 * Math.PI / 180) * aspect));
+      // frame the hologram left of centre so the listening machine stays in view on the right (held upright: centred)
       const off = (x: number, y: number, z: number) => new T.Vector3(x, y, z).applyAxisAngle(new T.Vector3(0, 1, 0), yaw).add(center);
-      shotPos.copy(off(-.2, -.45, d)); shotLook.copy(off(.1, .1, -1));
+      shotPos.copy(off(upright ? 0 : -.2, -.45, d)); shotLook.copy(off(upright ? 0 : .1, .1, -1));
       basePos.copy(shotPos); baseLook.copy(shotLook);
       holo.rotation.y = yaw;
       o.host.classList.add('puzzle-mode', 'engine-mode'); tray.hidden = false;
@@ -645,6 +657,8 @@ export const anomalyFlag = {
   restore(v: unknown) { const x = v as Partial<AnomalyFlag> | null; flagRef().__vlFlag = x && typeof x === 'object' ? { raised: x.raised ?? 0, read: x.read ?? 0, knots: { ...(x.knots ?? {}) } } : undefined; },
 };
 const FAN = [new T.Vector3(0, 1.52, 0), new T.Vector3(-.78, 1.36, 0), new T.Vector3(.78, 1.36, 0)];
+/** (task P1-L2) the call row's order is shuffled per visit: a salt for this run, and the hologram's visit count */
+const RUN_SALT = Math.floor(Math.random() * 1e9);
 /** asked to call the next word: the guesses on offer in one row, left to right in kit/ladder.ts callOrder */
 const FAN_CALL = [new T.Vector3(-.78, 1.4, 0), new T.Vector3(0, 1.4, 0), new T.Vector3(.78, 1.4, 0)];
 /** a fan of more than three (a dial shows the spread): the next guesses lower on each side */

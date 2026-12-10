@@ -1195,7 +1195,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   function openBard() {
     const fresh = !bardCarried.length;
-    if (fresh) { crowdHeard('Lanterns over the square ×12', true); CHIME_BARD_STATION.content.ladder.reach[0].words.forEach((w, i) => takeChimeWord(bardSt, bardCarried, () => bardRing, w, chimeSaying('songbook'), .3 + i * .22)); }
+    if (fresh) { crowdHeard('Lanterns over the sleeping square ×3', true); crowdHeard('Lanterns over the square ×14', true); CHIME_BARD_STATION.content.ladder.reach[0].words.forEach((w, i) => takeChimeWord(bardSt, bardCarried, () => bardRing, w, chimeSaying('songbook'), .3 + i * .22)); }
     later(fresh ? 1.3 : 0, () => { standAtTower(); bardRing.open(CHIME_HOLO(), () => { if (beat === 'chime-puzzle') beat = 'chime'; }); });
   }
   const tickChime = (dt: number) => {

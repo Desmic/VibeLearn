@@ -1,5 +1,5 @@
 import type { StationSpec } from '../kit/station';
-import { FIRST_WORDS_L1_RULES } from './first-words-rules';
+import { FIRST_WORDS_L1_RULES, GATE_LADDER, GATE_NOTES, RELAY_LADDER } from './first-words-rules';
 
 // Level 1's three learning stations. Outcome ids come from
 // VibeLearn/design/learning-design.json ("sequence": the generation loop,
@@ -27,7 +27,7 @@ export const FIRST_WORDS_L1_STATIONS: StationSpec[] = [
     place: { anchor: 'gate-stone', r: 2.8 }, action: 'Talk to the Gate', rules: 'first-words.blossom-gate',
     decisions: [
       { id: 'destination-prediction', asks: 'Where will the Gate open, given these notes?' },
-      { id: 'context-selection', asks: 'Which notes go in the satchel?', choice: { fields: ['slotA', 'slotB'] } },
+      { id: 'context-selection', asks: 'Which notes go in the satchel?' },
       { id: 'source-support', asks: 'What does Mira\'s page tell you?' },
       { id: 'literal-prediction', asks: 'The Warden plants his sign in the open Gate: where will it open now?' },
     ],
@@ -42,13 +42,21 @@ export const FIRST_WORDS_L1_STATIONS: StationSpec[] = [
     },
     content: {
       // one note per note board on the island (entities with params.note). No one note opens the
-      // Gate toward Mira: her page says where, the keeper's notice says the way (rules: OUTCOMES)
+      // Gate toward Mira: her page says where, the keeper's notice says the way. The notes are the Gate's context and
+      // its engine finishes "Gate, take the …" from them (task P1-L2: rules/GATE_LADDER; teachcheck switches it off)
+      slots: GATE_LADDER.slots, ladder: GATE_LADDER,
+      // (task P1-L2) the calls the Gate offers, always in this order (named places, not its fan: tools/lib/teach.mjs's
+      // caller reads them in this order)
+      calls: ['lotus', 'east', 'old', 'bell', 'um'],
       notes: [
-        { id: 'mira', short: 'Mira\'s torn page', text: '“…then up the stairs to the bell gardens. M.”' },
-        { id: 'poster', short: 'Old festival poster', text: '“Spring Festival, last year: cross the Old Bridge to the bell gardens!”' },
+        { id: 'mira', short: 'Mira\'s torn page', text: GATE_NOTES.mira },
+        { id: 'poster', short: 'Old festival poster', text: GATE_NOTES.poster },
         // (task R: unsigned, on plain paper; its claim against Mira's own page and the keeper's notice is the clue)
-        { id: 'warden', short: 'Unsigned note', text: '“Your friends are held at the East Falls.”' },
-        { id: 'keeper', short: 'Keeper\'s notice', text: '“Old Bridge closed since the storm. Take the Lotus Terraces stairs.”' },
+        { id: 'warden', short: 'Unsigned note', text: GATE_NOTES.warden },
+        { id: 'keeper', short: 'Keeper\'s notice', text: GATE_NOTES.keeper },
+        // (task P1-L2: two more boards, so that two notes picked at random rarely open it)
+        { id: 'ferry', short: 'Ferry board', text: GATE_NOTES.ferry },
+        { id: 'gossip', short: 'Tea-stall chalkboard', text: GATE_NOTES.gossip },
       ],
     },
   },
@@ -68,8 +76,12 @@ export const FIRST_WORDS_L1_STATIONS: StationSpec[] = [
         { count: 'misfires', at: 2, goal: 'Find 2 misfires at the relay', text: 'Found 2 of the relay\'s misfires' },
       ],
     },
-    // (task R: the jam note is unsigned; Mira signs hers "M." and lanterns are hers)
-    content: { pinned: '“Lantern channel 7. M.” · “Every channel jammed but 3.” · “Festival news on channel 5.”' },
+    // (task R: the jam note is unsigned; Mira signs hers "M." and lanterns are hers). Task P1-L2: once the line is live
+    // the relay finishes the message itself from its log (rules/RELAY_LADDER; teachcheck switches it off); the log is
+    // printed on the console as it shows the lines
+    content: { pinned: '“Lantern channel 7. M.” · “Every channel jammed but 3.” · “Festival news on channel 5.”',
+      slots: RELAY_LADDER.slots, ladder: RELAY_LADDER,
+      log: ['“Channel 7. Mira, it\'s Zip.”', '“Surrender. It\'s over.” ×3', '“Channel 7: lanterns tonight.” ×2'] },
   },
 ];
 

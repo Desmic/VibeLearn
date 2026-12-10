@@ -1,6 +1,6 @@
 import { GameRulesEngine } from '../kit/game-rules';
 import type { StationSpec } from '../kit/station';
-import { allRings, ladderEngine, ladderRules, ladderTable, ladderWords, sayingsProof, type LadderSpec, type Sayings } from '../kit/ladder';
+import { allRings, ladderEngine, lazyLadderRules, ladderTable, ladderWords, sayingsProof, type LadderSpec, type Sayings } from '../kit/ladder';
 
 // Level 1's skiff scene with the Echo & Engine mechanics (docs/GAME-REDESIGN-ECHO.md), on the
 // next-word engine and the ladder (design 13 Nov, "Progression: from trivial to engaging").
@@ -122,7 +122,7 @@ for (const p of ECHO_SAYINGS.places) { const src = ECHO_SOURCES.find(x => x.id =
 /** the words the gather goal counts: the obvious try's (the rest come later, by rung) */
 export const ECHO_NEEDED = ECHO_LADDER.reach[0].obvious!;
 
-export const ECHO_SKIFF_RULES = ladderRules(ECHO_LADDER, { id: 'first-words.wake-skiff.echo', version: '4', decisions: { loop: 'next-input', predict: 'predict-next' } });
+export const ECHO_SKIFF_RULES = lazyLadderRules(ECHO_LADDER, { id: 'first-words.wake-skiff.echo', version: '4', decisions: { loop: 'next-input', predict: 'predict-next' } });
 
 /** what Zip notices when the skiff does each thing (his thought ids, worlds/first-words-story.ts); never the fix */
 export const ECHO_REACT: Record<string, string> = { 'rises-and-hangs': 'skiff-hangs', 'wrong-way': 'skiff-home', sinks: 'engine-sink' };

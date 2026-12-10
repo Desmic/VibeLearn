@@ -22,9 +22,6 @@ export const TEACHCHECK: TeachcheckData = {
         provenance: ['plant'],          // (task P1-L) text read is not text to obey: the Warden's word read into the ring
       },
       expected: [
-        { station: 'blossom-gate', test: 'teaches:context', since: '2026-12-10', why: "A written outcome table, not the engine: no idea can be switched off to show the notes' context decides where it opens (review C finding 1: rebuild on the ring)." },
-        { station: 'relay-contact', test: 'teaches:context', since: '2026-12-10', why: 'A written outcome table (pick channel 7, leave out the planted word), not the engine: nothing to switch off.' },
-        { station: 'relay-contact', test: 'teaches:sequence', since: '2026-12-10', why: 'A written outcome table: no engine adds words, so the loop cannot be switched off.' },
         { station: 'loom-fit', test: 'teaches:pieces', since: '2026-12-10', why: 'The cut-marking is judged by a written table (the right marks are fixed in its rules), not derived from the spools, so the split rule cannot be switched off to show it decides.' },
         { station: 'loom-fit', test: 'teaches:room', since: '2026-12-10', why: "Since the call moved to Zip's ring the console only marks cuts: room is not in its rules at all." },
         { station: 'loom-fit', test: 'naive:random', since: '2026-12-10', why: 'Four ways to mark the cuts, one right: a random tap is right about 1 time in 4 (24%).' },

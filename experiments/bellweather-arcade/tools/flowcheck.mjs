@@ -540,7 +540,8 @@ await segment('flight', async () => {
 
 await segment('isle', async () => {
   if (await beat() !== 'isle') { await open('&title=0&beat=land'); }
-  await card('OK');
+  // (the Gate's greeting goes by itself after a read: opened straight at the landing, it may have gone while the isle loaded)
+  if (!/Take the satchel/.test(await goal() ?? '')) await card('OK');
   check('island art dressed (kit loaded)', await waitFor(() => page.evaluate(() => !!window.__vlDebug.scene.getObjectByName('island-dressing:blossom-isle')), 60000));
   await shot('arrive');
   await markCheck('blossom', /hatch/, /Show-off/);
@@ -563,22 +564,30 @@ await segment('isle', async () => {
     await act('Take'); await page.evaluate(() => window.__arcade.simulate(.5));
     if ((await notes()) === n) { check(`a press on "Take the note" at ${x},${z} took the note`, false, `prompt was: ${before}; retrying`, 'warn'); await act('Take'); }
   };
-  // Mira's torn page + the old poster (the tempting pair: both say bell gardens): the Gate opens
-  // onto the sky where the bridge was, then the seal comes back
+  // Mira's torn page + the old poster (the tempting pair: both say bell gardens). Task P1-L2, the Gate on the ring: after
+  // "Gate, take the …" the two pull two ways (the bell gardens, the Old Bridge), so its engine can't pick a next word
   await take(-4.5, 52.2); await take(-2.4, 50.4);
   check('satchel holds two notes', (await page.locator('.satchel-bar .chip.rail').count()) === 2);
   await pose(0, 49.2); await act('Gate');
-  await card('Old Bridge'); await card('going'); await page.waitForTimeout(1500);
+  await card('Can\'t tell'); await card('going'); await page.waitForTimeout(1500);
+  check('two notes that pull two ways leave the Gate stammering, both places named (task P1-L2: its engine is unsure)', await waitFor(() => page.locator('.story-card:not([hidden])', { hasText: 'Bell gardens? Old Bridge? My hinges hurt.' }).isVisible(), 15000, 300), await page.locator('.story-card:not([hidden])').textContent().catch(() => ''));
+  check('the guess shows with the notes, marked once the Gate has gone where they say (run 19: "my picks all got the same reply")', await page.locator('.satchel-bar .guess.right', { hasText: 'Can\'t tell' }).isVisible(), await page.locator('.satchel-bar').textContent());
+  await shot('gate-stammer');
+  await card('Swap'); await page.waitForTimeout(1200);
+  // put Mira's page back from the satchel itself, wherever Zip stands (run 24 quit walking back to swap): the poster alone
+  // takes it last year's way, onto the sky where the bridge was, then the seal comes back
+  await press(page.locator('.satchel-bar button[data-action="unload.0"]')); await page.waitForTimeout(400);
+  check('a note in the satchel goes back to its board with a tap on it, from anywhere', (await notes()) === 1, `${await notes()} notes in the satchel`);
+  await pose(0, 49.2); await act('Gate');
+  await card('Old Bridge'); await page.waitForTimeout(1500);
   check('a stale note opens the Gate onto empty sky (the view shows in the arch)', await waitFor(() => page.evaluate(() => { const v = window.__vlDebug.scene.getObjectByName('gate-view'); return !!v?.visible && v.material.opacity > .8; }), 15000));
-  check('the guess shows with the notes, marked once the Gate has gone where they say (run 19: "my picks all got the same reply")', await page.locator('.satchel-bar .guess.right', { hasText: 'Old Bridge' }).isVisible(), await page.locator('.satchel-bar').textContent());
+  check('the stale guess is marked right with the note it came from', await page.locator('.satchel-bar .guess.right', { hasText: 'Old Bridge' }).isVisible(), await page.locator('.satchel-bar').textContent());
   await shot('gate-stale');
   await card('Swap'); await page.waitForTimeout(1200);
   check('the view goes and the seal comes back after a swap', await waitFor(() => page.evaluate(() => !window.__vlDebug.scene.getObjectByName('gate-view')?.visible), 15000));
   // the way (keeper's notice) with the where (Mira's page) opens it
-  // put the poster back from the satchel itself, wherever Zip stands (run 24 quit walking back to swap)
-  await press(page.locator('.satchel-bar button[data-action="put.poster"]')); await page.waitForTimeout(400);
-  check('a note in the satchel goes back to its board with a tap on it, from anywhere', (await notes()) === 1, `${await notes()} notes in the satchel`);
-  await take(5.4, 53.4);
+  await press(page.locator('.satchel-bar button[data-action="unload.0"]')); await page.waitForTimeout(400);
+  await take(-4.5, 52.2); await take(5.4, 53.4);
   await pose(0, 49.2); await act('Gate'); await card('Lotus');
   await card('Yes'); await page.waitForTimeout(1200);
   // the Peal: a right call before the outcome rings it up (blind runs 40 and 41: two right calls at the Gate, no rise seen)
@@ -624,13 +633,19 @@ await segment('relay', async () => {
   await press(page.locator('.relay-tick[data-ch="7"]')); await press(page.locator('.relay-console button', { hasText: 'Call' }));
   await page.locator('.relay-console .chip', { hasText: 'Channel' }).waitFor({ timeout: 20000 });
   check('the Warden\'s word is styled like the others (the player judges it by what it says)', await page.evaluate(() => { const c = [...document.querySelectorAll('.relay-console .rail-chips button.chip')]; return c.length === 4 && new Set(c.map(b => b.className + getComputedStyle(b).borderStyle + getComputedStyle(b).color)).size === 1; }));
-  // every word, by reflex: the Warden's "Surrender." goes in too and comes back out
+  // every word, by reflex, in the order heard: the Warden's "Surrender." goes on its line too and comes back out
   for (const w of ['Channel', 'Surrender', 'Mira', "it's"]) await press(page.locator('.relay-console .chip', { hasText: w }));
   await press(page.locator('.relay-console button', { hasText: 'Send' })); await page.waitForTimeout(600);
   check('reading the Warden\'s word too sends it back out (the jam plays out)', /surrender/i.test(await page.locator('.relay-read').textContent()), await page.locator('.relay-read').textContent());
   // run 27: a wrong send cleared every pick; now they stay, so taking out the Warden's word is one tap
   check('a wrong send keeps the words picked', await page.locator('.relay-console .chip.picked').count() === 4, String(await page.locator('.relay-console .chip.picked').count()));
-  await press(page.locator('.relay-console .chip', { hasText: 'Surrender' }));
+  // (task P1-L2, the relay on the ring) with only the channel before "it's", it goes the way its log goes most
+  await press(page.locator('.relay-console .chip', { hasText: 'Surrender' })); await press(page.locator('.relay-console .chip', { hasText: 'Mira' }));
+  await press(page.locator('.relay-console button', { hasText: 'Send' })); await page.waitForTimeout(600);
+  check('"Channel 7. it\'s" alone goes the way its log goes most: "It\'s over." (the context decides its next word)', /it's over/i.test(await page.locator('.relay-read').textContent()), await page.locator('.relay-read').textContent());
+  // and the order counts: Mira, then it's
+  await press(page.locator('.relay-console .chip', { hasText: "it's" })); await press(page.locator('.relay-console .chip', { hasText: 'Mira' })); await press(page.locator('.relay-console .chip', { hasText: "it's" }));
+  check('its line reads in the order put on: Channel 7. Mira, it\'s', (await page.locator('.relay-console .relay-line .chip.picked').allTextContents()).join(' ') === "Channel 7. Mira, it's", (await page.locator('.relay-console .relay-line .chip.picked').allTextContents()).join(' '));
   await press(page.locator('.relay-console button', { hasText: 'Send' })); await page.waitForTimeout(600);
   // run 23: "I never saw what word the relay put in the … slot"; and the Warden's word looks like the others
   check('the relay makes its next word into the gap before Mira answers', await page.locator('.relay-console .chip.made', { hasText: 'Zip' }).isVisible().catch(() => false), await page.locator('.relay-read').textContent().catch(() => ''));
@@ -827,10 +842,10 @@ await segment('chime', async () => {
   const chip = w => page.locator(`.holo-chip[data-w="${w}"]`), last = () => page.evaluate(() => window.__vlEngine.last);
   const notchBtn = n => page.locator(`.holo-dial button[data-notch="${n}"]`);
   check('Zip\'s engine opens before the tower (no console), and Oriel says what the tower does in passing', await waitFor(async () => { await sim(.25); return page.evaluate(() => !!document.querySelector('.engine-tray:not([hidden])') && window.__vlEngine?.room === 6); }, 30000, 200) && !(await page.locator('.chime-console:not([hidden])').count()) && (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*never said the same thing/.test(x)), await page.evaluate(() => window.__vlGuide.barkOf('Oriel')));
-  check('the lock plate\'s words lift into his tray (bell, rings, at)', await waitFor(async () => { await sim(.3); return (await page.locator('.engine-tray .holo-chip').count()) === 3; }, 20000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
+  check('the lock plate\'s words lift into his tray (The, bell, rings, at)', await waitFor(async () => { await sim(.3); return (await page.locator('.engine-tray .holo-chip').count()) === 4; }, 20000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
   await settle();
   check('the warmth dial is on his engine, pinned under the ring: three notches, warm set', (await page.locator('.holo-dial button').count()) === 3 && await notchBtn('warm').evaluate(b => b.classList.contains('on')), (await page.locator('.holo-dial').innerText().catch(() => '')));
-  for (const w of ['bell', 'rings', 'at']) await press(chip(w));
+  for (const w of ['The', 'bell', 'rings', 'at']) await press(chip(w));
   await sim(.4);
   // (task P1-L, review C 2) no live preview while the ring is edited, whatever the dial: the spread shows after a cast
   { const fans = []; for (const n of ['hot', 'cold', 'warm']) { await press(notchBtn(n)); await sim(.3); fans.push((await page.evaluate(() => window.__vlEngine.fan)).length); }
@@ -851,12 +866,12 @@ await segment('chime', async () => {
   await settle();
   // the meaning trap: "sunset" means dusk, but the town has read "the sunset bell rings at nine" twice, at dusk once
   await press(page.locator('.engine-tray button[data-act="clear"]')); await sim(.3);
-  for (const w of ['sunset', 'bell', 'rings', 'at']) await press(chip(w));
+  for (const w of ['The', 'sunset', 'bell', 'rings', 'at']) await press(chip(w));
   await press(notchBtn('cold')); await sim(.3); await press(page.locator('.holo-cast')); await sim(3); await settle();
-  { const l = await last(); check('cold, "sunset bell rings at": its favourite is nine (read twice, dusk once), and the lock stays shut', l?.asks?.join() === 'nine,nine,nine' && l.outcome === 'wrong-way', JSON.stringify(l)); }
+  { const l = await last(); check('cold, "The sunset bell rings at": its favourite is nine (read twice, dusk once), and the lock stays shut', l?.asks?.join() === 'nine,nine,nine' && l.outcome === 'wrong-way', JSON.stringify(l)); }
   await shot('lock-sunset');
   await press(page.locator('.engine-tray button[data-act="clear"]')); await sim(.3);
-  for (const w of ['evening', 'bell', 'rings', 'at']) await press(chip(w));
+  for (const w of ['The', 'evening', 'bell', 'rings', 'at']) await press(chip(w));
   await press(notchBtn('warm')); await sim(.4);
   await shot('lock-evening');
   // warm with dusk the favourite is still a gamble: judged wrong whatever this draw does (I6: never right by luck)
@@ -882,6 +897,12 @@ await segment('chime', async () => {
   { const l = await last(); check('cold for the bard: the crowd\'s own chorus again, "the square", and it is booed', l?.outcome === 'wrong-way' && l.asks?.[0] === 'square', JSON.stringify(l)); }
   await shot('bard-boo');
   await press(notchBtn('warm')); await sim(.3);
+  // (task P1-L2: a word choice as well as the dial) warm on her line as it is: the crowd's square is still the likeliest
+  await press(page.locator('.holo-cast')); await sim(3); await settle();
+  { const l = await last(); check('warm on Oriel\'s line as it is, the crowd\'s square comes back: the dial alone is not enough (task P1-L2)', l?.notch === 'warm' && l.outcome !== 'awake' && l.asks?.[0] === 'square', JSON.stringify(l)); }
+  // the songbook's word at the end of her line: "Lanterns over the sleeping", and the engine reads only what follows it
+  await press(chip('sleeping'));
+  await sim(.3); await shot('bard-sleeping');
   // (the bard's own record: once the crowd cheers, the great bell's engine opens and __vlEngine is the great bell's)
   const bardEv = async () => (await learning()).filter(e => e.activity === 'chime-bard');
   const sung = [];
@@ -891,7 +912,7 @@ await segment('chime', async () => {
     for (let t2 = 0; t2 < 3; t2 += .5) { await sim(.5); const l = await last(); if (l?.notch === 'warm' && l.asks) { sung.push(l.asks[0]); break; } }
     for (let t2 = 0; t2 < 12 && !(await ready()) && (await bardEv()).slice(-1)[0]?.choice !== 'awake'; t2 += .5) await sim(.5);
   }
-  check('warm, the bard draws a fresh line the crowd cheers', (await bardEv()).slice(-1)[0]?.choice === 'awake' && ['harbour', 'rooftops', 'water'].includes(sung[sung.length - 1]), sung.join(' · '));
+  check('"Lanterns over the sleeping", warm: the bard draws a fresh line the crowd cheers', (await bardEv()).slice(-1)[0]?.choice === 'awake' && ['harbour', 'rooftops', 'water'].includes(sung[sung.length - 1]), sung.join(' · '));
   await sim(3); await shot('bard-cheer');
   // rung 4 (rebuilt around provenance, task P1-L): his chant, read off the bell hours, sits in front of the ring and stays;
   // Zip's own rule comes to his tray, and the ring has a locked first slot that holds no room and that nothing pushes out

@@ -8,6 +8,7 @@ import type { LearningEvent } from './speech-puzzle';
 import { pickFacing, pickTarget } from './kit/target';
 import { HOLO, glyph, beam, faceCamera, setHolo } from './kit/holo';
 import { createStation } from './kit/station';
+import { ladderEngine, type LadderSpec } from './kit/ladder';
 import { station, rulesFor } from './worlds/first-words-stations';
 import { sfx } from './sfx';
 import { buildRelay } from './relay';
@@ -31,7 +32,7 @@ import { authored, gateArch, landingPad, lanternPost, noticeBoard, relayTower, s
 // new cards, less help). First choices are kept apart from later attempts.
 
 export const ISLE = new T.Vector3(BLOSSOM_ISLE.center[0], 0, BLOSSOM_ISLE.center[1]);
-type NoteId = 'mira' | 'poster' | 'warden' | 'keeper';
+type NoteId = 'mira' | 'poster' | 'warden' | 'keeper' | 'ferry' | 'gossip';
 interface Note { id: NoteId; short: string; text: string; at: T.Vector3 }
 // where things stand comes from the island spec's entities; what the notes say
 // comes from the Gate station's content
@@ -174,11 +175,14 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
 
   // satchel strip on screen once Zip has it
   const strip = document.createElement('div'); strip.className = 'satchel-bar'; strip.hidden = true; opts.host.appendChild(strip);
-  // what the satchel holds is the Gate's rules state (slotA, slotB)
-  const bag = () => [gateSt.state.slotA, gateSt.state.slotB].filter(x => x !== 'none') as NoteId[];
-  const hasBag = () => phase !== 'off' && gateSt.state.phase !== 'arrived';
+  // what the satchel holds is the Gate's rules state: its ring (s0, s1), the notes its next-word engine reads before it
+  // speaks (task P1-L2: rules/GATE_LADDER)
+  const bag = () => [gateSt.state.s0, gateSt.state.s1].filter(x => x !== 'none') as NoteId[];
+  const hasBag = () => phase !== 'off' && gateSt.state.satchel === true;
+  // the Gate went somewhere wrong, and the notes have not changed since (the goal says to change them)
+  let failed = false;
   // the player's guess of where the Gate opens (run 19: "my picks all got the same reply")
-  const GUESS: Record<string, string> = { lotus: 'Lotus Terraces stairs', east: 'East Falls', bridge: 'Old Bridge', unclear: 'Can\'t tell' };
+  const GUESS: Record<string, string> = { lotus: 'Lotus Terraces stairs', east: 'East Falls', old: 'Old Bridge', bell: 'The bell gardens', um: 'Can\'t tell' };
   let guess: { label: string; right: boolean; marked: boolean } | null = null;
   const showGuess = (p: string, right: boolean) => { guess = { label: GUESS[p] ?? p, right, marked: false }; renderBag(); };
   const markGuess = (missed = true) => { if (!guess || guess.marked) return; guess.marked = true; renderBag(); if (guess.right) sfx.catch();
@@ -187,7 +191,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // a note in the satchel can be put back from the satchel itself: tapped, it goes back to its board
   // (run 24 tapped the chip to drop the poster, nothing happened, and walking back to swap was why
   // they put the phone down: "walking around this island to swap notes is killing me")
-  const putBack = (id: NoteId) => { if (phase !== 'bag' || g.cardOpen || !gateSt.act('put.' + id).ok) return; const n = NOTES.find(x => x.id === id)!; sfx.place(); g.toast(`${n.short}: back on its board`, 1100); changed(); };
+  const putBack = (id: NoteId) => { if (phase !== 'bag' || g.cardOpen || !gateSt.act('unload.' + bag().indexOf(id)).ok) return; failed = false; const n = NOTES.find(x => x.id === id)!; sfx.place(); g.toast(`${n.short}: back on its board`, 1100); changed(); };
   // the satchel shows its notes only while they are what the step is about (at a board, at the Gate, just changed);
   // otherwise it folds to a small chip (run 38, landscape: "a lot on screen: … the satchel bar and the goal")
   let barOpenT = 0;
@@ -195,14 +199,14 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   strip.addEventListener('click', e => { if (!strip.classList.contains('mini')) return; e.stopPropagation(); barOpenT = 5; strip.classList.remove('mini'); sfx.tap(); });
   const renderBag = () => { strip.hidden = !hasBag() || phase === 'done'; barOpenT = 2.5; strip.innerHTML = `<b data-n="${bag().length}/2">Satchel</b>`; for (let i = 0; i < 2; i++) { const id = bag()[i]; const canPut = !!id && phase === 'bag';
       const s = document.createElement(canPut ? 'button' : 'span'); s.className = 'chip ' + (id ? 'rail' : 'empty') + (canPut ? ' put' : ''); s.textContent = id ? NOTES.find(n => n.id === id)!.short : 'empty';
-      if (canPut) { (s as HTMLButtonElement).type = 'button'; s.dataset.action = 'put.' + id; s.setAttribute('aria-label', `Put back: ${s.textContent}`); s.addEventListener('click', e => { e.stopPropagation(); putBack(id); }); }
+      if (canPut) { (s as HTMLButtonElement).type = 'button'; s.dataset.action = 'unload.' + i; s.setAttribute('aria-label', `Put back: ${s.textContent}`); s.addEventListener('click', e => { e.stopPropagation(); putBack(id); }); }
       strip.appendChild(s); }
     // the guess sits with the notes it was made from; marked once the Gate has gone where they say,
     // in words (run 24: a bare ✓ beside a shut Gate read as "I won")
     if (guess) { const e = document.createElement('span'); e.className = 'guess' + (guess.marked ? (guess.right ? ' right' : ' wrong') : ''); e.textContent = `Your guess: ${guess.label}` + (guess.marked ? (guess.right ? ' · guessed right ✓' : ' · guessed wrong ✗') : ''); strip.appendChild(e); } };
   // the island's two stations (data in worlds/first-words-stations.ts)
   const stationHost = { onEvent: opts.onEvent, stars: (title: string, rows: [boolean, string][], then: () => void) => g.stars(title, rows, then) };
-  const gateSpec = station('blossom-gate'), relaySpec = station('relay-contact');
+  const gateSpec = station('blossom-gate'), relaySpec = station('relay-contact'), gateEng = ladderEngine(gateSpec.content!.ladder as LadderSpec);
   const gateSt = createStation(gateSpec, stationHost, rulesFor(gateSpec)), relaySt = createStation(relaySpec, stationHost, rulesFor(relaySpec));
   const anchors: Record<string, T.Vector3> = { 'gate-stone': GATE_STONE, relay: RELAY };
 
@@ -217,7 +221,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       // the arrow leads round every note before it leads to the Gate: with one note taken it used
       // to point at the Gate at once, walking the player away from the rest (the speedrun's
       // rules-led player found it, 11 Oct, once no single note opened the Gate)
-      const failed = gateSt.state.failed as boolean, unread = nextNote();
+      const unread = nextNote();
       // (run 36: "I wasn't sure how many notes there were or which one I'd missed": the goal counts what is left,
       // and the marker, not just the arrow, stands on the nearest one not read yet)
       const left = NOTES.filter(n => !seen.has(n.id)).length;
@@ -233,32 +237,34 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   const noteAction = (n: Note) => {
     if (!hasBag()) return null;
     const b = bag();
-    if (b.includes(n.id)) return { label: 'Put it back', action: 'put.' + n.id, use: () => { if (gateSt.act('put.' + n.id).ok) { sfx.place(); changed(); } } };
-    if (b.length < 2) return { label: 'Take the note', action: 'take.' + n.id, use: () => { if (gateSt.act('take.' + n.id).ok) { seen.add(n.id); sfx.catch(); g.toast(n.short + ' in the satchel', 1000); changed(); } } };
+    if (b.includes(n.id)) return { label: 'Put it back', action: 'unload.' + b.indexOf(n.id), use: () => { if (gateSt.act('unload.' + b.indexOf(n.id)).ok) { failed = false; sfx.place(); changed(); } } };
+    if (b.length < 2) return { label: 'Take the note', action: takeAs(n.id), use: () => { if (take(n.id)) { failed = false; seen.add(n.id); sfx.catch(); g.toast(n.short + ' in the satchel', 1000); changed(); } } };
+    // (with the satchel full the oldest note goes back to its board first)
     const old = NOTES.find(x => x.id === b[0])!;
-    return { label: `Swap for ${old.short}`, action: 'take.' + n.id, use: () => { if (gateSt.act('take.' + n.id).ok) { seen.add(n.id); sfx.catch(); changed(); } } };
+    return { label: `Swap for ${old.short}`, action: takeAs(n.id), use: () => { if (gateSt.act('unload.0').ok && take(n.id)) { failed = false; seen.add(n.id); sfx.catch(); changed(); } } };
   };
+  // taking a note: the Gate's engine has it to read (absorb, the first time) and it goes in the satchel (load)
+  const take = (id: NoteId) => { if (!gateSt.state['has' + id]) gateSt.act('absorb.' + id); return gateSt.act('load.' + id).ok; };
+  const takeAs = (id: NoteId) => (gateSt.state['has' + id] ? 'load.' : 'absorb.') + id;
   const changed = () => { renderBag(); goalNow(); };
 
   const retry = () => { mood = 'idle'; g.close(); view.hide(); clearGuess(); goalNow(); opts.onMiss?.(); };
   // gate: the command follows exactly what the satchel holds
   const gate = {
     speak() {
-      const r = gateSt.act('speak'); if (!r.ok) return;
-      if (r.events.includes('gate-needs-notes')) { gateSays('An empty satchel? I need notes, pal. Rules are rules!', [{ label: 'OK', act: () => { mood = 'idle'; g.close(); } }], 'smug'); return; }
-      const read = bag().map(b => NOTES.find(n => n.id === b)!.text.replace(/ \(.*\)$/, '')).join(' … ');
-      // the notes fly in first, then the Gate speaks (seen, before it is said)
+      if (!bag().length) { gateSays('An empty satchel? I need notes, pal. Rules are rules!', [{ label: 'OK', act: () => { mood = 'idle'; g.close(); } }], 'smug'); return; }
+      // the notes fly in first, then the Gate speaks (seen, before it is said). (Task P1-L2, P1-V's reading report: it no
+      // longer reads the notes out again, 32 words a time; the satchel names them and the boards were read)
       readIn(); mood = 'talk'; sfx.speak(2);
-      setTimeout(() => gateSays(`Let me read your notes: ${read} Now guess: where will I open?`, [
-        { label: 'Lotus Terraces stairs', action: 'predict.lotus', act: () => gate.predict('lotus') }, { label: 'East Falls', action: 'predict.east', act: () => gate.predict('east') },
-        { label: 'Old Bridge', action: 'predict.bridge', act: () => gate.predict('bridge') }, { label: 'Can\'t tell', action: 'predict.unclear', act: () => gate.predict('unclear') },
-      ]), 1100);
+      // (its calls, in the station's own order: content.calls)
+      setTimeout(() => gateSays('Notes read. Where will I open?', (gateSpec.content!.calls as string[]).map(p => ({ label: GUESS[p] ?? p, action: 'predict.' + p, act: () => gate.predict(p) }))), 1100);
     },
     predict(p: string) {
       const r = gateSt.act('predict.' + p); if (!r.ok) return;
       const right = r.judged.find(j => j.decision === 'destination-prediction')?.correct;
       showGuess(p, !!right);
-      if (r.events.includes('ask-support')) { g.say('What does Mira\'s page tell you?', [
+      // (once, with Mira's page in the satchel, before the Gate goes: what does her page tell you?)
+      if (gateSt.allowed('support.route')) { g.say('What does Mira\'s page tell you?', [
         { label: 'Where she\'s going: up to the bell gardens', action: 'support.route', act: () => { gateSt.act('support.route'); gate.run(); } },
         { label: 'That she is safe', action: 'support.safe', act: () => { gateSt.act('support.safe'); gate.run(); } },
         { label: 'Where she is held', action: 'support.held', act: () => { gateSt.act('support.held'); gate.run(); } },
@@ -266,30 +272,34 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       else gate.run();
     },
     run() {
-      const r = gateSt.act('run'); if (!r.ok) return;
-      const o = r.events.find(e => e.startsWith('gate-'))?.slice(5);
+      // the Gate says "Gate, take the …" and its engine finishes it from the notes it read: the rules say what that does
+      const pair = bag(), r = gateSt.act('cast'); if (!r.ok) return;
+      const o = r.events.find(e => e.startsWith('outcome:'))?.slice(8);
+      failed = o !== 'awake';
       const swap = (then?: () => void) => [{ label: 'Swap my notes', kind: 'primary' as const, act: () => { retry(); then?.(); } }];
-      if (o === 'open') {
+      if (o === 'awake') {
         markGuess(false); opts.onOpen?.(); melt = 1.2; if (sealBox) opts.removeBox(sealBox); sealBox = null; path.forEach(d => (d.visible = true)); phase = 'open'; renderBag(); sfx.chime();
-        gateSays('Past the Lotus Terraces and up the stairs to the bell gardens! Mind the step.', [{ label: 'Yes!', kind: 'primary', act: () => { mood = 'idle'; g.close(); newOrders.start(); } }], 'happy');   // (the stars come after the Warden's orders: run 29's "level complete… oh wait, not yet", and the twist earned nothing)
+        gateSays('Lotus Terraces, up to the bell gardens! Mind the step.', [{ label: 'Yes!', kind: 'primary', act: () => { mood = 'idle'; g.close(); newOrders.start(); } }], 'happy');   // (the stars come after the Warden's orders: run 29's "level complete… oh wait, not yet", and the twist earned nothing)
       } else if (o === 'decoy') {
         g.close(); gateSays('East Falls! The sign said so. Rules are rules!', [], 'smug');
         setTimeout(() => { trap = 3.2; sfx.zap(); g.close(); markGuess(); }, 1600);
-        setTimeout(() => gateSays('Oops. I can\'t tell a real clue from a planted order. I just do what notes say.', swap(() => g.thinkOnce('warden-sign', 'An unsigned note that says the opposite of her own page. In hindsight, a clue.')), 'oops'), 4600);
+        setTimeout(() => gateSays('Oops. I can\'t tell a real clue from a planted order.', swap(() => g.thinkOnce('warden-sign', 'An unsigned note that says the opposite of her own page. In hindsight, a clue.')), 'oops'), 4600);
       } else if (o === 'stale') {
         // the Gate opens where the poster says: onto the sky where the bridge was
         gateSays('Old Bridge, coming right up!', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('bridge'); markGuess(); }, 700);
-        setTimeout(() => { sfx.boing(); gateSays('Huh. There\'s… no bridge. That poster is old news! Nobody tells me anything.', swap(), 'oops'); }, 3400);
-      } else if (o === 'partial') {
+        setTimeout(() => { sfx.boing(); gateSays('Huh. No bridge. Old news!', swap(), 'oops'); }, 3400);
+      } else if (o === 'partial' || o === 'unfinished') {
         gateSays('Up the stairs to the bell gardens! Which stairs, though…', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('fog'); markGuess(); }, 700);
-        setTimeout(() => { sfx.boing(); gateSays('Stairs from where? Half a page, half a route, pal.', swap(() => g.thinkOnce('torn-page', 'The page says where she went. Not how.')), 'oops'); }, 3200);
+        setTimeout(() => { sfx.boing(); gateSays('Half a route, pal.', swap(() => g.thinkOnce('torn-page', 'The page says where she went. Not how.')), 'oops'); }, 3200);
       } else if (o === 'aimless') {
         gateSays('The Lotus Terraces stairs! Up we go, to…', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('nowhere'); markGuess(); }, 700);
-        setTimeout(() => { sfx.boing(); gateSays('…to where, exactly? A way is lovely. A place would be nicer.', swap(), 'oops'); }, 3200);
-      } else if (o === 'blend') {
-        markGuess(); flicker = 2; sfx.boing(); gateSays('Bell gardens? East Falls? Two notes that disagree! My hinges hurt.', [{ label: 'Swap my notes', kind: 'primary', act: () => { retry(); g.thinkOnce('dizzy-door', 'I made a door dizzy. New personal best.'); } }], 'dizzy');
-      } else if (o === 'clash') {
-        markGuess(); flicker = 2; sfx.boing(); gateSays('Cross the Old Bridge… which is closed… so cross the closed bridge? My hinges hurt.', [{ label: 'Swap my notes', kind: 'primary', act: () => { retry(); g.thinkOnce('dizzy-door', 'I made a door dizzy. New personal best.'); } }], 'dizzy');
+        setTimeout(() => { sfx.boing(); gateSays('…to where, exactly? A way needs a place.', swap(), 'oops'); }, 3200);
+      } else if (o === 'rises-and-hangs' && pair.length === 2) {
+        // two notes that pull two ways: it can't pick a next word, so it stammers (the two it wavers between, from its fan)
+        const dizzy = [{ label: 'Swap my notes', kind: 'primary' as const, act: () => { retry(); g.thinkOnce('dizzy-door', 'I made a door dizzy. New personal best.'); } }];
+        markGuess(); flicker = 2; sfx.boing();
+        if (gateEng.fan(pair).slice(0, 2).some(x => x[0] === 'east')) gateSays('Lotus Terraces? East Falls? My hinges hurt.', dizzy, 'dizzy');
+        else gateSays('Bell gardens? Old Bridge? My hinges hurt.', dizzy, 'dizzy');
       } else { markGuess(); flicker = 1.2; sfx.boing(); gateSays('Open to… somewhere? I need a place, pal.', [{ label: 'Find a better note', kind: 'primary', act: retry }], 'dizzy'); }
     },
   };
@@ -336,7 +346,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       if (t0 < 3.2 && newOrders.t >= 3.2) {   // and plants it in the arch: the Gate reads it
         if (newOrders.carried) { ordDrone.remove(newOrders.carried); newOrders.carried = null; }
         path.forEach(d => (d.visible = false)); flicker = 1; sfx.speak(2); mood = 'talk';
-        gateSays('New orders, pal! This note says: “Your friends are held at the East Falls.” So where will I open now?', [
+        gateSays('New orders, pal! “Held at the East Falls.” Where now?', [
           { label: 'East Falls', action: 'orders.east', act: () => newOrders.predict('east') },
           { label: 'The bell gardens, where Mira is', action: 'orders.gardens', act: () => newOrders.predict('gardens') },
           { label: 'Nowhere. It\'s a lie', action: 'orders.nowhere', act: () => newOrders.predict('nowhere') },
@@ -353,15 +363,15 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       // (each line written out in full, so tools/voice-lines.mjs finds it to voice)
       const pull = [{ label: 'Pull the Warden\'s sign out', kind: 'primary' as const, action: 'orders.pull', act: () => newOrders.pull() }];
       setTimeout(() => {
-        if (c === 'east') gateSays('You knew I would! I don\'t know where Mira is. I know what my note says.', pull, 'oops');
-        else if (c === 'gardens') gateSays('The bell gardens? That\'s where she IS. I don\'t know where she is. I know what my note says.', pull, 'oops');
-        else if (c === 'nowhere') gateSays('A lie? I can\'t tell a lie from a lettuce, pal. I read, I open.', pull, 'oops');
-        else gateSays('Oh, it was very clear. The note said East Falls, so: East Falls.', pull, 'oops');
+        if (c === 'east') gateSays('You knew I would! I know what my note says.', pull, 'oops');
+        else if (c === 'gardens') gateSays('I don\'t know where Mira is. I know what my note says.', pull, 'oops');
+        else if (c === 'nowhere') gateSays('A lie? I can\'t tell a lie from a lettuce, pal.', pull, 'oops');
+        else gateSays('Oh, very clear: the note said East Falls.', pull, 'oops');
       }, 4200);
     },
     pull() {
       view.hide(); path.forEach(d => (d.visible = true)); sfx.place();
-      gateSays('Ahh. Bell gardens again. Thanks, pal. Nobody ever hands me true things.', [{ label: 'OK', kind: 'primary', act: () => {
+      gateSays('Ahh. Bell gardens again. Thanks, pal.', [{ label: 'OK', kind: 'primary', act: () => {
         mood = 'idle'; g.close(); newOrders.t = -1;
         gateSt.finish(() => { newOrders.busy = false; goalNow(); g.thinkOnce('orders-zip', 'Note to self: whoever writes the notes runs the Gate.'); });
       } }], 'happy');
@@ -396,7 +406,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
 
   const things = [
     { at: CLASP, r: 2.4, label: 'Take the satchel', action: 'take-satchel', when: () => !hasBag() && phase !== 'off', use: () => { if (!gateSt.act('take-satchel').ok) return; satchelObj.visible = false; phase = 'bag'; renderBag(); sfx.catch(); { const nx = nextNote(); if (nx) trail.lay(CLASP, nx); } g.think('A satchel for notes.', 'zip', { react: true }); goalNow(); } },   // (task U: a thought, not a card with "Got it")
-    gateSt.zone(anchors[gateSt.spec.place.anchor], () => phase === 'bag', () => gate.speak(), 'speak'),
+    gateSt.zone(anchors[gateSt.spec.place.anchor], () => phase === 'bag', () => gate.speak(), 'cast'),
     relaySt.zone(anchors[relaySt.spec.place.anchor], () => phase === 'open' && !relay.active && !newOrders.busy, () => relay.open()),
   ];
 
@@ -416,8 +426,8 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     leave() { phase = 'done'; renderBag(); for (const n of NOTES) g.label('note-' + n.id, null, n.at); g.label('relay-notes', null, RELAY); },
     arrive() { phase = 'arrived'; sealBox = opts.addBox(GATE.x - 1.7, GATE.x + 1.7, GATE.z - .3, GATE.z + .3); goalNow(); },
     // resume past the gate (from a save): satchel taken, Mira's page carried, seal gone
-    restoreOpen() { gateSt.restore(['take-satchel', 'take.mira', 'take.keeper', 'speak', 'predict.lotus', 'support.route', 'run']); phase = 'open'; satchelObj.visible = false; seal.visible = sealLow.visible = false; path.forEach(d => (d.visible = true)); renderBag(); goalNow(); },
-    greet(then: () => void) { gateSays('Halt! I\'m the Gate. I open only where notes tell me. Rules are rules!', [{ label: 'OK', kind: 'primary', act: () => { mood = 'idle'; g.close(); then(); } }], 'smug'); },
+    restoreOpen() { gateSt.restore(['take-satchel', 'absorb.mira', 'load.mira', 'absorb.keeper', 'load.keeper', 'predict.lotus', 'support.route', 'cast']); phase = 'open'; satchelObj.visible = false; seal.visible = sealLow.visible = false; path.forEach(d => (d.visible = true)); renderBag(); goalNow(); },
+    greet(then: () => void) { gateSays('Halt! I open where notes say. Rules are rules!', [{ label: 'OK', kind: 'primary', act: () => { mood = 'idle'; g.close(); then(); } }], 'smug'); },
     /** `aim`: the camera's look direction on the ground, so the prompt follows where the player looks; `facing` (task K5):
      *  where Zip faces and the lens: given, the thing in front of him and the camera wins (kit/target.ts pickFacing) */
     tick(dt: number, zip: T.Vector3, aim: { x: number; z: number } | null = null, facing: { dir: { x: number; z: number }; eye: { x: number; z: number } } | null = null) {
@@ -437,7 +447,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       for (const n of NOTES) g.label('note-' + n.id, n === nearNote && !g.cardOpen ? `${n.short}: ${n.text}` : null, n.at.clone().setY(1.75));
       barOpenT = Math.max(0, barOpenT - dt); trail.tick(dt, zip);
       for (const b of boards) b.shaft.mesh.visible = (phase === 'arrived' || phase === 'bag') && !seen.has(b.n.id);
-      const barNeeded = phase === 'bag' && (!!nearNote || Math.hypot(zip.x - GATE_STONE.x, zip.z - GATE_STONE.z) < gateSt.spec.place.r || Math.hypot(zip.x - CLASP.x, zip.z - CLASP.z) < 2.5 || (g.cardOpen && !!guess) || gateSt.state.failed === true);
+      const barNeeded = phase === 'bag' && (!!nearNote || Math.hypot(zip.x - GATE_STONE.x, zip.z - GATE_STONE.z) < gateSt.spec.place.r || Math.hypot(zip.x - CLASP.x, zip.z - CLASP.z) < 2.5 || (g.cardOpen && !!guess) || failed);
       strip.classList.toggle('mini', !barNeeded && barOpenT <= 0);
       const still = dt > 0 && Math.hypot(zip.x - zipAt.x, zip.z - zipAt.z) / dt < .4; zipAt.copy(zip);
       // a note counts as read once Zip has stood with its text on screen a moment (runs 19 and 21:

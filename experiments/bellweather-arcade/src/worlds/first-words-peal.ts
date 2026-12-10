@@ -39,9 +39,9 @@ export const FIRST_WORDS_PEAL: PealSpec = {
     // the skiff's engine: one state per ring (the words, in order); the call settles as the said word lands on the skiff
     { station: 'wake-skiff', decision: 'predict-next', stop: 1, points: 1, double: ['um'], keyBy: { fields: ['s0', 's1', 's2', 's3', 's4'] },
       settle: '^outcome:', delay: 3.1, drop: ['word-loaded', 'word-unloaded'], cap: 3 },
-    // the Gate: one state per pair of notes (in either slot); it settles as the Gate runs
-    { station: 'blossom-gate', decision: 'destination-prediction', stop: 1, points: 1, keyBy: { fields: ['slotA', 'slotB'], sorted: true },
-      settle: '^gate-(blend|decoy|clash|stale|open|partial|aimless|vague)$', delay: 1.6, cap: 2 },
+    // the Gate: one state per pair of notes (in either slot); it settles as the Gate runs (task P1-L2: on the ring)
+    { station: 'blossom-gate', decision: 'destination-prediction', stop: 1, points: 1, keyBy: { fields: ['s0', 's1'], sorted: true },
+      settle: '^outcome:', delay: 1.6, cap: 2 },
     { station: 'blossom-gate', decision: 'literal-prediction', stop: 1, points: 1, settle: '^gate-east$', delay: 2.2, cap: 1 },
     { station: 'loom-fit', decision: 'predict-pieces', stop: 2, points: 1, settle: '^loom-splits$', delay: 2.4, cap: 1 },
     // (task R: the tower's machines are on Zip's ring; the console's sources went with it, `?chime=console`)
@@ -78,6 +78,8 @@ const ABSORB = ['absorb.Skiff', 'absorb.rise', 'absorb.sink'];
 const route = (st: typeof CHIME_LOCK_STATION, notch: string) => ladderRoute(st.content.ladder, st.content.target.split(' '), notch);
 const LOCK = route(CHIME_LOCK_STATION, 'cold'), BARD = route(CHIME_BARD_STATION, 'warm'), KNOT3 = route(CHIME_KNOT_STATION, 'cold');
 const beforeLast = (r: string[]) => r.slice(0, r.lastIndexOf('cast'));
+// (the Gate on the ring, task P1-L2: Mira's page and the old poster first, then the poster back and the keeper's notice in)
+const GATE_PAIR = ['take-satchel', 'absorb.mira', 'load.mira', 'absorb.poster', 'load.poster'], GATE_SWAP = ['unload.1', 'absorb.keeper', 'load.keeper'];
 export const FIRST_WORDS_PEAL_PLAYS = {
   schema: 'vibelearn.peal-plays.v1',
   /** steps a careful player must reach by these stops (the brief: "Ding" in Stop 1) */
@@ -86,7 +88,7 @@ export const FIRST_WORDS_PEAL_PLAYS = {
   careful: [
     [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.um', 'cast', 'absorb.toward', 'load.toward', 'predict.Bellweather', 'cast',
       'absorb.to', 'unload.2', 'load.to', 'cast', 'load.Blossom', 'cast', 'loop-run']],
-    [1, 'blossom-gate', ['take-satchel', 'take.mira', 'take.poster', 'speak', 'predict.bridge', 'support.route', 'run', 'put.poster', 'take.keeper', 'speak', 'predict.lotus', 'run', 'orders.east']],
+    [1, 'blossom-gate', [...GATE_PAIR, 'predict.um', 'support.route', 'cast', ...GATE_SWAP, 'predict.lotus', 'cast', 'orders.east']],
     [2, 'loom-fit', ['lift', 'lift', 'lift', 'predict.pieces']],
     [3, 'chime-lock', LOCK], [3, 'chime-bard', BARD], [3, 'chime-knot', KNOT3],
   ],
@@ -95,7 +97,7 @@ export const FIRST_WORDS_PEAL_PLAYS = {
   imperfect: [
     [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.slowly', 'cast', 'absorb.toward', 'load.toward', 'predict.Bellweather', 'cast',
       'absorb.to', 'unload.2', 'load.to', 'cast', 'load.Blossom', 'cast', 'loop-run']],
-    [1, 'blossom-gate', ['take-satchel', 'take.mira', 'take.poster', 'speak', 'predict.lotus', 'support.route', 'run', 'put.poster', 'take.keeper', 'speak', 'predict.lotus', 'run', 'orders.gardens']],
+    [1, 'blossom-gate', [...GATE_PAIR, 'predict.lotus', 'support.route', 'cast', ...GATE_SWAP, 'predict.lotus', 'cast', 'orders.gardens']],
     [2, 'loom-fit', ['lift', 'lift', 'lift', 'predict.pieces']],
     // (the evening bell cast warm first, a gamble; then cold. The bard cast cold first, then warm)
     [3, 'chime-lock', [...beforeLast(LOCK).filter(a => a !== 'dial.cold'), 'cast', 'dial.cold', 'cast']], [3, 'chime-bard', [...beforeLast(BARD), 'dial.cold', 'cast', 'dial.warm', 'cast']], [3, 'chime-knot', KNOT3],
@@ -103,7 +105,7 @@ export const FIRST_WORDS_PEAL_PLAYS = {
   // calls everything wrong (and casts wrong): the rank stays at nothing
   wrong: [
     [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.toward', 'cast', 'absorb.toward', 'load.toward', 'predict.Blossom', 'cast', 'cast', 'unload.2', 'load.toward', 'cast']],
-    [1, 'blossom-gate', ['take-satchel', 'take.mira', 'take.poster', 'speak', 'predict.east', 'support.safe', 'run', 'put.poster', 'take.keeper', 'speak', 'predict.unclear', 'run', 'orders.nowhere']],
-    [3, 'chime-lock', [...beforeLast(LOCK).filter(a => a !== 'dial.cold'), 'dial.hot', 'cast', 'cast']], [3, 'chime-bard', [...beforeLast(BARD), 'dial.cold', 'cast', 'dial.hot', 'cast']],
+    [1, 'blossom-gate', [...GATE_PAIR, 'predict.east', 'support.safe', 'cast', ...GATE_SWAP, 'predict.um', 'cast', 'orders.nowhere']],
+    [3, 'chime-lock', [...beforeLast(LOCK).filter(a => a !== 'dial.cold'), 'dial.hot', 'cast', 'cast']], [3, 'chime-bard', [...beforeLast(BARD), 'unload.3', 'dial.cold', 'cast', 'dial.hot', 'cast']],
   ],
 };

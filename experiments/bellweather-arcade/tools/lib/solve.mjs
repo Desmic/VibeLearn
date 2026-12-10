@@ -9,7 +9,8 @@ const isWrong = e => e.events.some(id => /^decide:[^:]+:wrong/.test(id));
 export function explore(Engine, spec) {
   const eng = new Engine(spec), actions = Object.keys(spec.actions);
   const start = eng.initialState(), ids = new Map([[key(start), 0]]), states = [start], edges = [];
-  for (let i = 0; i < states.length && states.length < CAP; i++) {
+  let i = 0;
+  for (; i < states.length && states.length < CAP; i++) {
     const out = [];
     for (const a of actions) {
       if (!eng.allowed(states[i], a)) continue;
@@ -20,10 +21,12 @@ export function explore(Engine, spec) {
     }
     edges.push(out);
   }
+  // (capped: states from `explored` on were found but never followed: what they lead to is not known)
+  const explored = i;
   while (edges.length < states.length) edges.push([]);
   const goal = Object.keys(spec.objectives ?? {})[0];
   const goals = new Set(goal ? states.map((s, i) => (eng.objectives(s)[goal] ? i : -1)).filter(i => i >= 0) : []);
-  return { eng, states, edges, goal, goals, capped: states.length >= CAP };
+  return { eng, states, edges, goal, goals, capped: states.length >= CAP, explored };
 }
 
 /** the fewest actions from the start to the goal (allowWrong: may include wrong answers) */

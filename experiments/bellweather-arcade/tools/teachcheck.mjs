@@ -71,8 +71,11 @@ for (const st of stations) {
   if (L?.engine.warmth && prevNotch) { const r = notchKeeper(kit, st, rules, prevNotch); line(st, 'naive:notch', !r.solved, r.solved ? `with the dial left at ${prevNotch} it solves it in ${r.casts} casts: ${r.log.join(' · ')}` : r.won ? `with the dial left at ${prevNotch} it wins only after ${r.wrong} answer${r.wrong > 1 ? 's' : ''} judged wrong` : `with the dial left at ${prevNotch} it is stuck after ${r.casts} casts: ${r.log.slice(-2).join(' · ')}`); }
   else if (L?.engine.warmth) console.log('  · naive:notch — n/a (no dial station before it)');
   if (L && Object.keys(rules.actions).some(a => a.startsWith('predict.'))) {
-    const r = biggestCaller(kit, st, rules), sheet = callSheet(kit, L), all = r.calls.length && r.calls.every(c => c.right);
-    line(st, 'naive:caller', !all, `${r.calls.length} calls made, ${r.calls.filter(c => c.right).length} right (${r.calls.map(c => `${q(c.ring)} → ${c.word}${c.right ? ' ✓' : ' ✗'}`).join(', ') || 'none'}); over all ${sheet.length} rings it may be asked to call, the first guess on show is right on ${sheet.filter(x => x.right).length} (the likeliest, as the old sized fan showed it, on ${sheet.filter(x => x.top).length})`);
+    // (task P1-L2: the game shuffles the call row per visit: the caller plays 8 visits, and fails the station if it is
+    //  right on every call in more than half of them)
+    const runs = Array.from({ length: 8 }, (_, v) => biggestCaller(kit, st, rules, v)), allRight = x => x.calls.length && x.calls.every(c => c.right);
+    const r = runs[0], sheet = callSheet(kit, L, 8, st.content?.calls ?? null), wins = runs.filter(allRight).length, all = wins > runs.length / 2;
+    line(st, 'naive:caller', !all, `every call right in ${wins} of ${runs.length} visits; the first: ${r.calls.length} calls made, ${r.calls.filter(c => c.right).length} right (${r.calls.map(c => `${q(c.ring)} → ${c.word}${c.right ? ' ✓' : ' ✗'}`).join(', ') || 'none'}); over all ${sheet.length} rings it may be asked to call, the first guess on show is right on ${sheet.filter(x => x.right).length} in one visit, ${sheet.reduce((a, x) => a + x.share, 0).toFixed(1)} on average over 8 visits (the row is shuffled per visit; the likeliest, as the old sized fan showed it, on ${sheet.filter(x => x.top).length})`);
   }
   if (L?.engine.warmth) prevNotch = ladderSolutions(kit, L).sol[0]?.n ?? prevNotch;
   play('first', firstOption);

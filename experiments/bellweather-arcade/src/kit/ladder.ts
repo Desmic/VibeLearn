@@ -1,6 +1,6 @@
 import { createNgram, type Ngram } from './ngram';
 import { splitWord } from './pieces';
-import type { Action, Branch, Expr, FieldDef, GameRulesSpec } from './game-rules';
+import { lazyRules, type Action, type Branch, type Expr, type FieldDef, type GameRulesSpec } from './game-rules';
 
 // A command station on the next-word engine, climbing the ladder (design 13 Nov, "Progression:
 // from trivial to engaging"). The player loads words into a ring and casts; a small next-word
@@ -45,8 +45,9 @@ export interface CommandGrammar {
    *  outcome when the command otherwise does what was wanted (it goes, but the planter's way: "hush" makes it go
    *  quietly). Heard as data (quoted, or under the player's own rule) it is not obeyed. Fails still come first */
   obeys?: Record<string, string>;
-  /** places it knows (lower-case words in order); `goal`: the one the station needs */
-  places: { words: string[]; goal?: boolean; name: string }[];
+  /** places it knows (lower-case words in order); `goal`: the one the station needs; `outcome`: what heading for a place
+   *  that is not the goal does (default `wrong-way`; task P1-L2: the Gate's old bridge and its trap are not the same) */
+  places: { words: string[]; goal?: boolean; name: string; outcome?: string }[];
 }
 export interface LadderEngineSpec {
   /** words of context it reads (3: two words back, falling back to one) */
@@ -68,6 +69,14 @@ export interface LadderEngineSpec {
   /** a warmth dial (task R, Stop 3): it no longer always says its favourite, it draws from its spread, each guess's
    *  count raised to 1/T (real temperature); T 0: always the favourite */
   warmth?: WarmthSpec;
+  /** (task P1-L2) texts read in context: a ring word (lower case) with a text is a note the engine reads, on top of its
+   *  corpus, before it speaks; it is not in the window the engine continues, and the machine does not hear it */
+  context?: Record<string, string>;
+  /** (task P1-L2) the machine's own words after the ring (lower case): the engine continues them, the machine hears them */
+  prompt?: string[];
+  /** (task P1-L2) a whole loop that never cracks, even with no room: what it leaves unfinished is just wrong (a ring that
+   *  counts pieces and finishes is always whole) */
+  whole?: boolean;
 }
 export interface WarmthSpec {
   /** the dial's notches, coldest first, and the temperature each stands for */
@@ -109,7 +118,7 @@ export interface ReachStep {
   /** the ring anyone would try first with what is in reach (laddercheck: it must not finish) */
   obvious?: string[];
   /** before casting a ring that ends with this word (at this step), the player may call the engine's next word,
-   *  or that it won't be sure (its `unsure`); several steps may ask */
+   *  or that it won't be sure (its `unsure`); several steps may ask; `*`: before casting any ring (task P1-L2) */
   predict?: string;
   /** engine hints that fade in after this many casts at this step that did not move on (data, not code); `show`: a
    *  sayings place to light up with it (task P1-L, review B 1: a hint shows the evidence, never names the fix) */
@@ -143,9 +152,15 @@ export interface LadderSpec {
   /** what each outcome class looks like (scene key for the machine, the hologram's line); `obeyed`: a planted command
    *  was followed: the machine finishes (the station ends), but the cast is judged wrong and the station records it */
   outcomes: Record<string, { scene: string; success?: boolean; obeyed?: boolean }>;
+  /** actions of the game's own that a player takes before the ring (task P1-L2: the satchel picked up, the line opened);
+   *  the game adds them to the rules, the route and the checks' players take them first */
+  preamble?: string[];
 }
 
 const lc = (w: string) => w.toLowerCase();
+/** the engine's loop is whole (it finishes by itself and never cracks): a ring that counts pieces and finishes, or one
+ *  that says so (`engine.whole`) */
+export const wholeLoop = (s: LadderSpec) => !!(s.engine.finish && (s.room || s.engine.whole));
 export const show = (s: LadderSpec, w: string) => s.display[w] ?? w;
 
 /** where the subject stands, past any lead words; -1 when the sentence does not start with it */
@@ -165,7 +180,7 @@ function hearCommand(g: CommandGrammar, end: string, w: string[]): string {
   if (i >= 0) {
     const rest = w.slice(i + 1);
     for (const p of [...g.places].sort((a, b) => b.words.length - a.words.length)) if (p.words.every((x, k) => rest[k] === x)) {
-      if (!p.goal) return 'wrong-way';
+      if (!p.goal) return p.outcome ?? 'wrong-way';
       return rest[p.words.length] === end ? 'awake' : 'unfinished';
     }
     return 'rises-and-hangs';
@@ -210,29 +225,48 @@ export interface CastOpts extends Marks { notch?: string; draw?: number }
 export function ladderEngine(s: LadderSpec) {
   const e: Ngram = createNgram(s.engine.n, { end: s.engine.end });
   s.engine.corpus.forEach((t, i) => e.read(t, s.engine.weights?.[i] ?? 1));
+  // (task P1-L2) in-context reading: a ring word with a text (`engine.context`) is a text the engine reads on top of what
+  // it has read before (a note in the Gate's satchel), not a word in its window; the engine then continues the machine's
+  // own words (`engine.prompt`). One engine per set of texts, in the ring's order, remembered
+  const CTX = s.engine.context, PROMPT = s.engine.prompt ?? [];
+  const isCtx = (w: string) => !!CTX?.[lc(w)];
+  const ngs = new Map<string, Ngram>(); let cur = e, curKey = '';
+  const ngFor = (ring: string[]): [Ngram, string] => {
+    const c = CTX ? ring.filter(isCtx).map(lc) : []; if (!c.length) return [e, ''];
+    const k = c.join('\u0000'); let n = ngs.get(k);
+    if (!n) { n = createNgram(s.engine.n, { end: s.engine.end }); s.engine.corpus.forEach((t, i) => n!.read(t, s.engine.weights?.[i] ?? 1)); for (const w of c) n.read(CTX![w]); ngs.set(k, n); }
+    return [n, k];
+  };
+  /** the words the engine reads and continues: the ring's own words (not its texts), then the machine's prompt */
+  const windowOf = (ring: string[]) => CTX || PROMPT.length ? [...ring.filter(w => !isCtx(w)), ...PROMPT] : ring;
+  const withNg = <R,>(ring: string[], fn: () => R): R => { if (!CTX) return fn(); const pc = cur, pk = curKey; [cur, curKey] = ngFor(ring); try { return fn(); } finally { cur = pc; curKey = pk; } };
   /** every guess it has read after the ring, and its chance at temperature T (0: the counts as read). Remembered per
    *  ring and T (task P1-L: the rules are derived from every ring at load, and the same few contexts come up again and
    *  again; the engine never learns after it has read its corpus, so a remembered spread never goes stale) */
   const spreads = new Map<string, [string, number][]>();
-  const spread = (ring: string[], T = 1): [string, number][] => {
-    const key = T + '\u0001' + ring.join('\u0000');
+  /** (the spread over the words in the window, with the engine of the current ring's texts) */
+  const spreadW = (ring: string[], T = 1): [string, number][] => {
+    const key = curKey + '\u0002' + T + '\u0001' + ring.join('\u0000');
     let hit = spreads.get(key); if (!hit) { hit = spreadOf(ring, T); spreads.set(key, hit); }
     return hit;
   };
   const spreadOf = (ring: string[], T: number): [string, number][] => {
     if (!ring.length) return [];
-    const all = e.suggest(ring.map(lc), 999, 999), top = Math.max(1, ...all.map(x => x.count)), w = all.map(x => Math.pow(x.count / top, 1 / Math.max(T, 1e-6))), total = w.reduce((a, x) => a + x, 0);
+    const all = cur.suggest(ring.map(lc), 999, 999), top = Math.max(1, ...all.map(x => x.count)), w = all.map(x => Math.pow(x.count / top, 1 / Math.max(T, 1e-6))), total = w.reduce((a, x) => a + x, 0);
     return all.map((x, i) => [show(s, x.word), T > 0 ? w[i] / total : x.count / all.reduce((a, y) => a + y.count, 0)] as [string, number]).sort((a, b) => b[1] - a[1]);
   };
+  /** every guess it has read after the ring, and its chance at temperature T (the ring's texts read, its prompt continued) */
+  const spread = (ring: string[], T = 1) => withNg(ring, () => spreadW(windowOf(ring), T));
   // the fan: its likeliest few, at the dial's warmth when it has one (as read, without)
   const fan = (ring: string[], notch?: string): [string, number][] => spread(ring, s.engine.warmth ? (notchT(s, notch) || 1e-3) : 1).slice(0, s.engine.top);
-  const says = (ring: string[]) => { const f = spread(ring, 1); return f.length && f[0][1] >= s.engine.sure ? f[0][0] : s.engine.unsure; };
+  const saysW = (ring: string[]) => { const f = spreadW(ring, 1); return f.length && f[0][1] >= s.engine.sure ? f[0][0] : s.engine.unsure; };
+  const says = (ring: string[]) => withNg(ring, () => saysW(windowOf(ring)));
   /** cold: its favourite, however little it agrees (a dial's cold never says "um"); warm: a word drawn with draw u */
-  const greedy = (ring: string[]) => spread(ring, 1)[0]?.[0] ?? s.engine.unsure;
-  const draws = (ring: string[], T: number, u: number) => { if (T <= 0) return greedy(ring); const f = spread(ring, T); let acc = 0; for (const [w, p] of f) { acc += p; if (u < acc) return w; } return f.length ? f[f.length - 1][0] : s.engine.unsure; };
+  const greedy = (ring: string[]) => spreadW(ring, 1)[0]?.[0] ?? s.engine.unsure;
+  const draws = (ring: string[], T: number, u: number) => { if (T <= 0) return greedy(ring); const f = spreadW(ring, T); let acc = 0; for (const [w, p] of f) { acc += p; if (u < acc) return w; } return f.length ? f[f.length - 1][0] : s.engine.unsure; };
   const cast = (ring: string[], o: CastOpts = {}): Cast => {
     const W = s.engine.warmth, T = notchT(s, o.notch);
-    if (!W) return castOnce(ring, says, o);
+    if (!W) return castOnce(ring, saysW, o);
     // (cold asks every time as one: the same words, the same favourite)
     if (T <= 0) { const c = castOnce(ring, greedy, o); return (W.per ?? 1) > 1 ? { ...c, asks: Array.from({ length: W.per! }, () => c) } : c; }
     // a warm cast: each ask draws its own words; it did what was wanted only if every ask did
@@ -241,11 +275,22 @@ export function ladderEngine(s: LadderSpec) {
     return { ...first, outcome: all ? first.outcome : asks.every(x => s.outcomes[x.outcome]?.success) ? first.outcome : W.mixed ?? asks.find(x => !s.outcomes[x.outcome]?.success)!.outcome, asks };
   };
   const PL = s.planted, PINS = (s.pinned ?? []).map(lc), RULE = PL?.rule ? lc(PL.rule) : null;
+  // (task P1-L2: a cast that draws nothing, its favourite each time or "um" when unsure, is the same every time for the same
+  //  ring, texts and marks: remembered, as the rules are made from every ring, often more than once. Casts are read, never
+  //  changed, by whoever asks)
+  const fixed = new Map<(r: string[]) => string, Map<string, Cast>>();
   const castOnce = (ring: string[], says: (r: string[]) => string, m: Marks = {}): Cast => {
+    if (says !== saysW && says !== greedy) return castOnceW(ring, says, m);
+    let f = fixed.get(says); if (!f) fixed.set(says, (f = new Map()));
+    const key = (m.quoted ? 'q' : '') + (m.locked ? 'l' : '') + '\u0001' + ring.join('\u0000');
+    let c = f.get(key); if (!c) { c = castOnceW(ring, says, m); f.set(key, c); }
+    return c;
+  };
+  const castOnceW = (ring: string[], says: (r: string[]) => string, m: Marks = {}): Cast => withNg(ring, () => {
     // the ring as pieces, each knowing its word; the engine's words join at the right, and with a room the oldest fall off
     // the left (the engine reads, and the machine hears, what is left: a word cut through is what remains of it). Read
     // text that holds (`planted.hold`) and the rule in the locked first slot never fall, and the locked rule takes no room
-    const lockedRule = m.locked && PL?.rule ? [PL.rule] : [], start = [...lockedRule, ...ring];
+    const lockedRule = m.locked && PL?.rule ? [PL.rule] : [], start = [...lockedRule, ...windowOf(ring)];
     const words = [...start], fell: string[] = [];
     const held = (w: string) => !!PL?.hold && PINS.includes(lc(w));
     const win = start.flatMap((w, i) => piecesOf(s, w).map(p => ({ w: i, p, fixed: i < lockedRule.length || held(w), free: i < lockedRule.length })));
@@ -266,12 +311,12 @@ export function ladderEngine(s: LadderSpec) {
     // the sentence began with the machine's name, but its oldest pieces fell off as the engine spoke: it forgot who it was for
     if (outcome === 'nothing' && fell.length && s.grammar.forgot && subjectAt(s.grammar, words.map(lc).filter(w => !PINS.includes(w) && w !== RULE && !s.grammar.obeys?.[w])) >= 0) outcome = s.grammar.forgot;
     return { ring, said, heard, fan: fan(ring), outcome, adds, fell, reads: reads.slice(0, adds.length), ...(lockedRule.length ? { locked: lockedRule[0] } : {}) };
-  };
+  });
   /** the exact chance a cast does what was wanted at a notch (every word it could draw, followed to the end; with
    *  several asks, every ask must) */
-  const chance = (ring: string[], notch?: string, m: Marks = {}) => {
+  const chance = (ring: string[], notch?: string, m: Marks = {}) => withNg(ring, () => {
     const W = s.engine.warmth, T = notchT(s, notch);
-    if (!W || T <= 0) return s.outcomes[(W ? castOnce(ring, greedy, m) : castOnce(ring, says, m)).outcome]?.success ? 1 : 0;
+    if (!W || T <= 0) return s.outcomes[(W ? castOnce(ring, greedy, m) : castOnce(ring, saysW, m)).outcome]?.success ? 1 : 0;
     let p = 0;
     const walk = (picks: string[], q: number) => {
       if (q < 1e-6) return;
@@ -279,21 +324,25 @@ export function ladderEngine(s: LadderSpec) {
       let j = 0, branch: { r: string[] } | null = null;
       const c = castOnce(ring, r => { if (j < picks.length) return picks[j++]; branch = { r }; return s.engine.unsure; }, m);
       if (!branch) { if (s.outcomes[c.outcome]?.success) p += q; return; }
-      for (const [w, pw] of spread((branch as { r: string[] }).r, T)) walk([...picks, w], q * pw);
+      for (const [w, pw] of spreadW((branch as { r: string[] }).r, T)) walk([...picks, w], q * pw);
     };
     walk([], 1);
     return Math.pow(p, W.per ?? 1);
-  };
-  return { ngram: e, fan, spread, says, cast, chance };
+  });
+  return { ngram: e, fan, spread, says, cast, chance, windowOf };
 }
 export type LadderEngine = ReturnType<typeof ladderEngine>;
 
 /** the guesses on offer when the player is asked to call the next word, in the order they are shown (task P1-L, review
  *  C 2): shuffled by a hash of each guess and the ring, so where a guess stands says nothing about its chance (the order
- *  of the alphabet put the favourite first on 16 of the skiff's 21 calls). The same ring always shows the same order.
- *  The game draws them the same size, with no chances; tools/lib/teach.mjs's caller reads them in this order */
-export const callOrder = <T extends [string, number]>(fan: T[], ring: string[] = []): T[] => {
-  const h = (w: string) => { let x = 0x811c9dc5; for (const ch of w.toLowerCase() + '|' + ring.join(' ').toLowerCase()) { x ^= ch.charCodeAt(0); x = Math.imul(x, 0x01000193) >>> 0; } return x; };
+ *  of the alphabet put the favourite first on 16 of the skiff's 21 calls). `salt` (task P1-L2): a game passes one per
+ *  visit, so the same ring shows another order next time (a player cannot learn the order); with the same salt the same
+ *  ring shows the same order. The game draws them the same size, with no chances; tools/lib/teach.mjs's caller reads them
+ *  in this order */
+export const callOrder = <T extends [string, number]>(fan: T[], ring: string[] = [], salt: string | number = ''): T[] => {
+  // (a salt goes first, and the hash is mixed at the end: a salt only appended left every order as it was)
+  const h = (w: string) => { let x = 0x811c9dc5; for (const ch of (salt === '' ? '' : salt + '|') + w.toLowerCase() + '|' + ring.join(' ').toLowerCase()) { x ^= ch.charCodeAt(0); x = Math.imul(x, 0x01000193) >>> 0; }
+    if (salt !== '') { x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35) >>> 0; x ^= x >>> 16; } return x >>> 0; };
   return [...fan].sort((a, b) => h(a[0]) - h(b[0]));
 };
 /** what fed each guess in a ring's fan: the words of context the engine read it after, and, per guess, the corpus
@@ -470,7 +519,7 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
       { ...branch, when: and(judged, branch.when!), emits: [`decide:${C.id}:wrong:${c}`, ...branch.emits!] }, ...plain];
   };
   // (with a ring that counts pieces the loop is whole: a sentence left unfinished is just what it heard, not a crack)
-  const cracks = !(s.room && s.engine.finish);
+  const cracks = !wholeLoop(s);
   const branches: Branch[] = [
     { when: eq(slot(0), 'none'), effects: [], emits: ['nothing-loaded'] },
     // building the command: the machine hears the ring and the engine's word, and does what it heard
@@ -512,10 +561,14 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
   };
 }
 
+/** the station's rules, made the first time they are read (task P1-L2: the rules of every ring are costly to make; a
+ *  game pays for each machine when the player first uses it, not at load) */
+export const lazyLadderRules = (s: LadderSpec, o: LadderRulesOpts): GameRulesSpec => lazyRules({ schemaVersion: '1', id: o.id, version: o.version }, () => ladderRules(s, o));
+
 /** the outcome table: every ring the station's words can make, classified by the engine */
 export function ladderTable(s: LadderSpec, eng = ladderEngine(s)) {
   // (a whole loop that counts pieces never cracks: its made word never reaches the ring)
-  const words = s.room && s.engine.finish ? [...(s.pinned ?? []), ...s.reach.flatMap(r => r.words)] : ladderWords(s), rings = ladderRings(s, words), byOutcome: Record<string, string[][]> = {};
+  const words = wholeLoop(s) ? [...(s.pinned ?? []), ...s.reach.flatMap(r => r.words)] : ladderWords(s), rings = ladderRings(s, words), byOutcome: Record<string, string[][]> = {};
   for (const r of rings) (byOutcome[eng.cast(r).outcome] ??= []).push(r);
   // a warmth dial: the table at every notch and, warm, every seeded draw (cold draws nothing: one table); planted text
   // with marks (task P1-L): the table under each set of marks (a ring holding the rule can't also have it locked)
@@ -528,7 +581,7 @@ export function ladderTable(s: LadderSpec, eng = ladderEngine(s)) {
   // every step that asks for a call: the rings (from the words in reach by then) that end with its word
   const predictSteps = s.reach.map((r, step) => ({ r, step })).filter(x => x.r.predict).map(({ r, step }) => {
     const before = s.reach.slice(0, step + 1).flatMap(x => x.words);
-    return { step, word: r.predict!, rings: ladderRings(s, before).filter(x => lc(x[x.length - 1]) === lc(r.predict!)) };
+    return { step, word: r.predict!, rings: ladderRings(s, before).filter(x => r.predict === '*' || lc(x[x.length - 1]) === lc(r.predict!)) };
   });
   const predictRings = predictSteps.flatMap(p => p.rings);
   // what can be called: the words its fan shows, and its "unsure" where it would be unsure (calling the fizzle)
@@ -646,7 +699,7 @@ export function roomProof(s: LadderSpec, say?: Sayings, opts: { guessAtMost?: nu
  *  words taken, a ring that brings the next words cast (the obvious try first; with a dial, cold), then `win` cast at
  *  `notch` (with a dial, cast again until a draw works: the seeded draws make the route the same every time) */
 export function ladderRoute(s: LadderSpec, win: string[], notch?: string): string[] {
-  const eng = ladderEngine(s), out: string[] = [], ring: string[] = [], W = s.engine.warmth;
+  const eng = ladderEngine(s), out: string[] = [...(s.preamble ?? [])], ring: string[] = [], W = s.engine.warmth;
   // (planted text: the win is cast under the marks that make it work best, unmarked first)
   const marks = marksOf(s).filter(m => !(m.locked && win.includes(s.planted!.rule!))).map(m => ({ m, p: eng.chance(win, notch, m) })).reduce((a, x) => x.p > a.p ? x : a, { m: {} as Marks, p: -1 }).m;
   let draw = 0, at = W?.initial;

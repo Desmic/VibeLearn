@@ -69,19 +69,19 @@ const ALL_MISFIRES: MisfireSpec = {
       back: 'Many-shot jailbreaking fills a long prompt with examples of what the attacker wants, and models follow the pattern. Apps send their own instructions with every request, so a long chat can\'t push them out, and models are trained to rank those instructions above text they read.' },
     // ── Blossom Isle: the Gate ──
     { id: 'east-falls', stop: 'blossom', title: 'The East Falls cage', delay: 1.6,
-      when: [{ station: 'blossom-gate', event: 'gate-decoy|gate-east' }],
+      when: [{ station: 'blossom-gate', event: 'outcome:decoy|gate-east' }],
       front: 'The Warden\'s sign said “East Falls”, so the Gate opened onto a waterfall and an empty cage. Rules are rules.',
       back: 'Models can\'t reliably tell instructions planted in the text they read from the ones you gave. That is prompt injection: a web page or a file can carry orders a model then follows.' },
     { id: 'dizzy-door', stop: 'blossom', title: 'Dizzy door', delay: 1.6,
-      when: [{ station: 'blossom-gate', event: 'gate-clash|gate-blend' }],
-      front: 'Two notes that disagree. The Gate swayed, spun and complained about its hinges.',
+      when: [{ station: 'blossom-gate', event: 'outcome:rises-and-hangs' }],
+      front: 'Notes that pull two ways. The Gate could not pick its next word: it swayed, spun and complained about its hinges.',
       back: 'When the context contradicts itself, a model has no built-in way to know which part is true. It may blend the two, side with one, or answer confidently anyway.' },
     { id: 'old-bridge', stop: 'blossom', title: 'Bridge to nowhere', delay: 1.6,
-      when: [{ station: 'blossom-gate', event: 'gate-stale' }],
+      when: [{ station: 'blossom-gate', event: 'outcome:stale' }],
       front: 'Last year\'s poster said to cross the Old Bridge. The bridge is gone. The Gate opened onto sky.',
       back: 'A model knows the world only up to its training cutoff. Ask about something that has changed since and it can describe the old version with total confidence.' },
     { id: 'nowhere', stop: 'blossom', title: 'Nowhere in particular', delay: 1.6,
-      when: [{ station: 'blossom-gate', event: 'gate-partial|gate-aimless|gate-vague' }],
+      when: [{ station: 'blossom-gate', event: 'outcome:(?:partial|aimless|unfinished)' }],
       front: 'Not enough to go on, so the Gate opened onto… somewhere. Anywhere. Nowhere.',
       back: 'Given a vague prompt, a model still answers, filling the gaps with the most typical guess. Asking what you meant is something it has to be trained to do.' },
     // ── Blossom Isle: the relay ──
@@ -93,13 +93,14 @@ const ALL_MISFIRES: MisfireSpec = {
       when: [{ station: 'relay-contact', event: 'decide:next-input:wrong:jammed' }],
       front: 'The relay read the Warden\'s word too, and sent: “Channel 7. Surrender. Mira, surrender, surrender…”',
       back: 'Models copy from their own context very readily: researchers have found “induction heads”, parts of a network that look back for a word and repeat what followed it. One planted word can take over.' },
-    { id: 'stuck', stop: 'blossom', title: 'It\'s it\'s it\'s', delay: .8,
-      when: [{ station: 'relay-contact', event: 'decide:next-input:wrong:newest' }],
-      front: 'It only read “it\'s”, so it sent “it\'s it\'s it\'s it\'s”. Mira asked if you were stuck.',
-      back: 'Fed only its own last words, a model can loop, repeating itself forever. This is a known failure of always taking the likeliest word, and samplers add a penalty for repeats to break it.' },
+    // (task P1-L2: on the ring the relay finishes the line itself; a bare "it's" goes the way its log goes most)
+    { id: 'stuck', stop: 'blossom', title: 'It\'s over', delay: .8,
+      when: [{ station: 'relay-contact', event: 'decide:next-input:wrong:over' }],
+      front: 'With nothing before “it\'s” but the channel, the relay went the way its log goes most: “Channel 7. It\'s over.” Mira thought you had given up.',
+      back: 'A model continues with whatever most often came next after the words it can see. Leave out the words that set your case apart and you get the most common continuation: fluent, likely, and not what you meant.' },
     { id: 'lost-thread', stop: 'blossom', title: 'Lost the thread', delay: .8,
-      when: [{ station: 'relay-contact', event: 'decide:next-input:wrong:(?:no-card|partial)' }],
-      front: 'Words were missing, so the relay sent “Mira… um… it\'s”, or fell back to the Warden\'s channel.',
+      when: [{ station: 'relay-contact', event: 'decide:next-input:wrong:(?:nothing|rises-and-hangs|unfinished)' }],
+      front: 'No “Channel 7.” at the front of its line, so the relay fell back to the Warden\'s channel, or the words came out in a muddle.',
       back: 'A model keeps no memory between calls. Everything it needs, the instructions and the earlier messages, has to be sent again in the prompt every time.' },
     // ── Loom Isle ──
     { id: 'unhex', stop: 'loom', title: 'Short word, long bill', delay: 1.2,
@@ -178,6 +179,8 @@ export const FIRST_WORDS_MISFIRES: MisfireSpec = { ...ALL_MISFIRES, cards: ALL_M
 export const MISFIRE_SIGNALS = () => ([['blossom', BLOSSOM_FAN], ['loom', LOOM_FAN], ['chime', CHIME_FAN], ['warm', CHIME_FAN]] as const)
   .flatMap(([id, fan]) => Object.keys(fan.detours ?? {}).map(w => `detour:${id}:${w}`));
 
+// (the relay's line goes live with the four words it heard)
+const RELAY_HEARD = ['absorb.seven', 'absorb.surrender', 'absorb.mira', 'absorb.its'];
 /** how the flowcheck reaches each card through the game's own stations (window.__vlStations[station].act), in order
  *  from a fresh station (restore([])): [card, station, actions]. Signals are sent as the flight sends them. */
 export const FIRST_WORDS_MISFIRE_PLAYS: { card: string; station?: string; acts?: string[]; signal?: string }[] = [
@@ -188,14 +191,14 @@ export const FIRST_WORDS_MISFIRE_PLAYS: { card: string; station?: string; acts?:
   { card: 'bellweather', station: 'wake-skiff', acts: ['absorb.Skiff', 'absorb.rise', 'load.Skiff', 'load.rise', 'cast', 'absorb.toward', 'load.toward', 'cast'] },
   { card: 'deja-vu', station: 'wake-skiff', acts: ['absorb.Skiff', 'absorb.rise', 'load.Skiff', 'load.rise', 'cast', 'absorb.toward', 'load.toward', 'cast', 'absorb.to', 'unload.2', 'load.to', 'cast', 'cast'] },
   { card: 'just-isle', station: 'wake-skiff', acts: ['absorb.Skiff', 'absorb.rise', 'load.Skiff', 'load.rise', 'cast', 'absorb.toward', 'load.toward', 'cast', 'absorb.to', 'unload.2', 'load.to', 'cast', 'unload.2', 'unload.1', 'unload.0', 'load.Blossom', 'cast'] },
-  { card: 'east-falls', station: 'blossom-gate', acts: ['take-satchel', 'take.warden', 'speak', 'predict.east', 'run'] },
-  { card: 'dizzy-door', station: 'blossom-gate', acts: ['take-satchel', 'take.poster', 'take.keeper', 'speak', 'predict.unclear', 'run'] },
-  { card: 'old-bridge', station: 'blossom-gate', acts: ['take-satchel', 'take.poster', 'speak', 'predict.bridge', 'run'] },
-  { card: 'nowhere', station: 'blossom-gate', acts: ['take-satchel', 'take.keeper', 'speak', 'predict.lotus', 'run'] },
+  { card: 'east-falls', station: 'blossom-gate', acts: ['take-satchel', 'absorb.warden', 'load.warden', 'predict.east', 'cast'] },
+  { card: 'dizzy-door', station: 'blossom-gate', acts: ['take-satchel', 'absorb.warden', 'absorb.keeper', 'load.warden', 'load.keeper', 'predict.um', 'cast'] },
+  { card: 'old-bridge', station: 'blossom-gate', acts: ['take-satchel', 'absorb.poster', 'load.poster', 'predict.old', 'cast'] },
+  { card: 'nowhere', station: 'blossom-gate', acts: ['take-satchel', 'absorb.keeper', 'load.keeper', 'predict.lotus', 'cast'] },
   { card: 'wrong-channel', station: 'relay-contact', acts: ['tune.5', 'call'] },
-  { card: 'surrender', station: 'relay-contact', acts: ['tune.7', 'call', 'word.0', 'word.1', 'word.2', 'word.3', 'send'] },
-  { card: 'stuck', station: 'relay-contact', acts: ['tune.7', 'call', 'word.3', 'send'] },
-  { card: 'lost-thread', station: 'relay-contact', acts: ['tune.7', 'call', 'word.2', 'word.3', 'send'] },
+  { card: 'surrender', station: 'relay-contact', acts: ['tune.7', 'call', ...RELAY_HEARD, 'load.seven', 'load.surrender', 'load.mira', 'load.its', 'cast'] },
+  { card: 'stuck', station: 'relay-contact', acts: ['tune.7', 'call', ...RELAY_HEARD, 'load.seven', 'load.its', 'cast'] },
+  { card: 'lost-thread', station: 'relay-contact', acts: ['tune.7', 'call', ...RELAY_HEARD, 'load.mira', 'load.its', 'cast'] },
   { card: 'unhex', station: 'loom-fit', acts: ['lift', 'lift', 'lift', 'predict.pieces', 'verb.unhex', 'who.tavi', 'from.loom', 'weave'] },
   { card: 'spill', station: 'loom-fit', acts: ['lift', 'lift', 'lift', 'predict.pieces', 'verb.free', 'who.both', 'from.loom', 'weave'] },
   { card: 'cabbage', station: 'chime-warmth', acts: ['cast', 'cast', 'predict.dimmest'] },
