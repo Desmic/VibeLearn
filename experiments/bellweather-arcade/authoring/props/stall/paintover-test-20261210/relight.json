@@ -1,0 +1,170 @@
+{
+ "morning/45": {
+  "front": {
+   "painted": {
+    "Y": 0.0177,
+    "px": 25016
+   },
+   "sun_NdotL": -0.324
+  },
+  "left": {
+   "painted": {
+    "Y": 0.4039,
+    "px": 7646
+   },
+   "sun_NdotL": 0.828
+  },
+  "lit_vs_shade": {
+   "lit": "left",
+   "shade": "front",
+   "painted": 22.82
+  }
+ },
+ "morning/135": {
+  "back": {
+   "painted": {
+    "Y": 0.5756,
+    "px": 24989
+   },
+   "sun_NdotL": 0.828
+  },
+  "left": {
+   "painted": {
+    "Y": 0.0132,
+    "px": 7656
+   },
+   "sun_NdotL": -0.324
+  },
+  "lit_vs_shade": {
+   "lit": "back",
+   "shade": "left",
+   "painted": 43.61
+  }
+ },
+ "morning/225": {
+  "back": {
+   "painted": {
+    "Y": 0.0259,
+    "px": 25016
+   },
+   "sun_NdotL": -0.324
+  },
+  "right": {
+   "painted": {
+    "Y": 0.5249,
+    "px": 7646
+   },
+   "sun_NdotL": 0.828
+  },
+  "lit_vs_shade": {
+   "lit": "right",
+   "shade": "back",
+   "painted": 20.27
+  }
+ },
+ "morning/315": {
+  "front": {
+   "painted": {
+    "Y": 0.4814,
+    "px": 24989
+   },
+   "sun_NdotL": 0.828
+  },
+  "right": {
+   "painted": {
+    "Y": 0.023,
+    "px": 7656
+   },
+   "sun_NdotL": -0.324
+  },
+  "lit_vs_shade": {
+   "lit": "front",
+   "shade": "right",
+   "painted": 20.93
+  }
+ },
+ "dusk/45": {
+  "front": {
+   "painted": {
+    "Y": 0.0343,
+    "px": 25016
+   },
+   "sun_NdotL": 0.15
+  },
+  "left": {
+   "painted": {
+    "Y": 0.1628,
+    "px": 7646
+   },
+   "sun_NdotL": 0.972
+  },
+  "lit_vs_shade": {
+   "lit": "left",
+   "shade": "front",
+   "painted": 4.75
+  }
+ },
+ "dusk/135": {
+  "back": {
+   "painted": {
+    "Y": 0.2258,
+    "px": 24989
+   },
+   "sun_NdotL": 0.972
+  },
+  "left": {
+   "painted": {
+    "Y": 0.0239,
+    "px": 7656
+   },
+   "sun_NdotL": 0.15
+  },
+  "lit_vs_shade": {
+   "lit": "back",
+   "shade": "left",
+   "painted": 9.45
+  }
+ },
+ "dusk/225": {
+  "back": {
+   "painted": {
+    "Y": 0.0432,
+    "px": 25016
+   },
+   "sun_NdotL": 0.15
+  },
+  "right": {
+   "painted": {
+    "Y": 0.2144,
+    "px": 7646
+   },
+   "sun_NdotL": 0.972
+  },
+  "lit_vs_shade": {
+   "lit": "right",
+   "shade": "back",
+   "painted": 4.96
+  }
+ },
+ "dusk/315": {
+  "front": {
+   "painted": {
+    "Y": 0.1939,
+    "px": 24989
+   },
+   "sun_NdotL": 0.972
+  },
+  "right": {
+   "painted": {
+    "Y": 0.0342,
+    "px": 7656
+   },
+   "sun_NdotL": 0.15
+  },
+  "lit_vs_shade": {
+   "lit": "front",
+   "shade": "right",
+   "painted": 5.67
+  }
+ }
+}
