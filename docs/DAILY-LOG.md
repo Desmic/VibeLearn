@@ -1,6 +1,19 @@
 # Daily log
 
-This log covers the VibeLearn project from 7 September 2026 to 29 November 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+This log covers the VibeLearn project from 7 September 2026 to 10 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+
+## Thursday 10 December 2026
+
+- Work restarted after ten days: the weekly Opus limit had stopped the workers on 30 Nov and the cloud machine was replaced. Two unfinished tasks (one voice at a time; the v14 story pass) were lost; the camera follow-up and the first year-4000 slice were recovered and committed.
+- Seven reviewers went through the whole game: world and art 4.5, gameplay 4, learning 6, story 4 as built, performance 5, code 6. The reports are in docs/review-20261210/.
+- A performance scare was wrong: the isles hold 144 fps on the RTX when nothing else is using the card. A timing protocol was written down.
+- Desmic set the art direction: adult, Arcane-like quality with our own twist, a world that feels like art. He pointed to NeDO (a cloth solver trained on the physics itself), to game-playing models, and to the animator Joan Pous, whose paint-over method became the texture method.
+- The world bible was written and Desmic agreed its direction. The twist: matter is held up by being said, and what nobody says frays away.
+- A new check, teachcheck, tests whether each stop really teaches its rule. Today 21 of 67 tests fail; only the Chime lock passes all. The list is the work order for rebuilding the stops.
+- Answers that were forced, or right only because a setting was never touched, no longer count as learning evidence.
+- The flow test stayed at 361 passed, 0 failed after the merges.
+- First concept images: the first wording gave a toy robot and a Victorian town; rewording gave a painted Zip and the first town image that reads as year 4000.
+- Hy3D was reached through Desmic's browser and the first 3D model (the Baker's stall) was requested.
 
 ## Sunday 29 November 2026
 

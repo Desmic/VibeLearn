@@ -1,3 +1,45 @@
+### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
+
+- Lost on 30 Nov: the weekly Opus limit stopped the workers, then the cloud machine was replaced. Tasks V (one voice at
+  a time) and S (the v14 story pass) are gone and will be rebuilt in Phase 1. Camera follow-up K5b and task W (year
+  4000, slice 1) were recovered from a tarball on the PC and are committed (eb72012).
+- Full review by seven reviewers (`docs/review-20261210/`, doc "Bellweather - full review, 10 Dec 2026"): world and art
+  4.5, gameplay 4, learning 6, story 4 as built, performance 5, code 6 (generator base 4), plus the asset tools. Plan:
+  Phase 0 (make the problems visible, bank cheap wins), Phase 1 (the world, the cast, the story, feel), Phase 2 (reuse).
+- A false alarm, corrected: the isles do not run at 14-17 fps on the RTX. With the card free they hold 144. Timing
+  protocol: one fresh browser per measurement, `nvidia-smi` first, wait for the area to load.
+- Desmic's direction (10 Dec): adult, Arcane-like quality with our own twist; "world feels like art"; immersion first;
+  "no rules here only guidelines which keeps on evolving". He agreed the world bible's twist and decisions ("in right
+  direction, go ahead"), and image-model paint in shipped textures with provenance recorded.
+- World bible (`docs/WORLD-BIBLE.md`, rule sheet `docs/skills/bellweather-look.md`, 20 prompts in
+  `authoring/concepts/prompts-v2.json`). The twist: matter is held up by being said; what nobody says frays; common
+  words make plain things, rare words one-of-a-kind ones; the Warden's matter is the Blank. Texture method: paint over
+  a rendered frame, project it into the model's own UVs, divide by baked light, brush-stroke shell on leads and
+  landmarks (after Joan Pous's Paintcaster; described, not tested here).
+- Phase 0 landed: P0-D (the bible, a375c47, c708d45, 977da37) and P0-B (dd77201): `tools/teachcheck.mjs` switches each
+  stop's claimed idea off, runs four players who never reason, and checks no right answer is forced. Today 21 of 67
+  tests fail, each a dated entry (`docs/TEACHCHECK-BASELINE-20261210.md`); only the Chime lock passes everything.
+  Forced or untouched-default answers are no longer logged as evidence; every hint marks help. The bard's first-try
+  star now needs the dial turned.
+- Checks on cloud main after P0-B (build b-cd0faf3575de): tsc clean, kittest 207/0, laddercheck 0, teachcheck exits 0
+  (exactly the known gaps), flowcheck 361 passed, 0 failed at the default size. At 844x390 with --reading the baseline
+  before these merges was 355/6 (callouts dropped for lack of space, first floating word, idle prompt).
+- Phase 0 still running in the cloud, not merged: P0-A (measuring tools tell the truth: the check gate, the post chain
+  built 2880 wide with adaptive=0, isle bench views, dropped-callout reasons, speedrun and flightprobe repairs) and
+  P0-C (words and plates: the Warden's lines, about 25 Zip cuts, the ending thought, rank names, misleading cards, the
+  stale plate, straw hats, the dark box behind floating words).
+- First concept images (Nano Banana 3 in the Gemini app, 5 images): the bible's first wording gave a toy robot and a
+  Victorian storybook town. Rewording to say what year 4000 is made of, and "no line art", gave a painted joint-free
+  Zip (still reads as a rabbit) and the first court image that reads as our world. Lesson in
+  `authoring/concepts/README.md`; screenshots in `_scratch_review/gfx/`.
+- Tools: Gemini and Hy3D (hy3d.tencent.ai, 5 free a day, model 3DGeneration-V3.1) are signed in on Desmic's Chrome.
+  Hy3D rejects the 1024 px PNG ("Detection failed") and takes a 768 px JPEG. First model requested: the Baker's stall.
+- PC: C: has about 2 GB free, so the PC shell does not start (needs up to 17 GB); ports go through Blender's Python.
+  `out/` on the PC is still the camera build of 29 Nov (b-de01242b307d).
+- Open: Zip's exact look (Desmic picks a sheet); Paintcaster download waits at Gumroad's email step; spending ceiling;
+  the deeper teal of task W not checked on the RTX; the town and skiff-court timings to repeat with the card free;
+  Pixels2Play as a real-time feel tester; NeDO's licence before any use.
+
 ### 29 November 2026: the stops get real choices; Vision 2.1; the v14 story (1766b1b, 965c156, 847f7bd)
 
 - Landed and committed (nothing pushed): task U (the Loom reads 261 -> 93 words, confirm taps 28 -> 2, lines advance
