@@ -36,7 +36,25 @@
   Hy3D rejects the 1024 px PNG ("Detection failed") and takes a 768 px JPEG. First model requested: the Baker's stall.
 - PC: C: has about 2 GB free, so the PC shell does not start (needs up to 17 GB); ports go through Blender's Python.
   `out/` on the PC is still the camera build of 29 Nov (b-de01242b307d).
-- Open: Zip's exact look (Desmic picks a sheet); Paintcaster download waits at Gumroad's email step; spending ceiling;
+- Evening, 10 Dec (Fable, then Opus as main from 22:08): P0-C landed (84e3609: the Warden rewritten, 24 Zip filler
+  lines cut, AI rank names, landscape callouts; Warden re-voiced 12 of 14 lines, 1486506) and P0-A landed (51c0456: one
+  check gate, 18 of 18 pass; the finishing chain no longer built at the pixel ratio squared, render targets at 844x390
+  265 -> 199 MB; isle views in the bench; callouts say why they did not show; speedrun 43/0 and flightprobe 7/0
+  repaired; the callout queue no longer drops a callout the instant it is queued). Merged build b-4aacaae8fe8b, in the
+  PC's out/: flow test 361/0 at the default size, 360/1 at 844x390 (the first floating word beside Zip's head, older).
+- Decisions for Phase 1 (supervisor, delegated): `docs/review-20261210/` review doc "Decided on the evening of 10 Dec"
+  and the brief folder's DECISIONS file: wrong costs something small; the knots rebuilt around provenance (read, not
+  obeyed; the Warden floods the ring, the many-shot shape); telling the lab costs Zip (the anomaly flag, three means
+  archived); Zip voiced for about 15 lines; depth is behavioural plus one honest "a net, not a table" line; the lab's
+  eval as the game's test (later); puzzles move into the world after the stops teach; no jump and glide yet.
+- Phase 1 running in the cloud, not merged: P1-T (the texture method proved on the Baker's stall, with a stand-in
+  painter), P1-L (the stops teach: calls without size hints, three plausible words at each twist, knots rebuilt,
+  checks extended), P1-S (the v14 story rebuilt with review D's amendments).
+- Paintcaster (Joan Pous, v7.0, free) is in the git-ignored `assets/third-party/paintcaster/`; read as text, no network
+  or shell calls; loaded in Blender for one session only. Hy3D generated the stall but its viewer and download never
+  loaded in Desmic's Chrome (the site's own gallery images fail too). ChatGPT's Plus renewal failed (payment screen;
+  not touched). Gemini image generation refused twice late on 10 Dec.
+- Open: Zip's exact look (Desmic picks a sheet); Paintcaster downloaded; spending ceiling;
   the deeper teal of task W not checked on the RTX; the town and skiff-court timings to repeat with the card free;
   Pixels2Play as a real-time feel tester; NeDO's licence before any use.
 

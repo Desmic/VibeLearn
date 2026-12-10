@@ -73,3 +73,11 @@ with "no line art, no black outlines, no cel shading"; Zip's block says "artific
 glass" and "narrow sails, not rabbit ears", and names which side of the picture the bent vane is on. Zip's block in
 `17-swarm-craft-shapes` and `20-awe-first-flight` still uses the older wording; bring it in line once Desmic has
 picked a direction for him. Image generation works again (it failed earlier on 10 Dec when C: was full).
+
+## Next to run (as of the night of 10 Dec)
+
+1. `01b-zip-vane-options`: four vane shapes on one sheet, so Desmic can pick the one that does not read as a rabbit.
+   Gemini refused twice that night (service overloaded, then "having a hard time"); ChatGPT asked for a payment update.
+2. `14-town-court-dawn` with the reworded court prompt that worked (it is in the README's first-runs section, not yet in
+   the JSON: fold it in when the court sheet is next run).
+3. `02-mira-turnaround`, `03-warden-turnaround`.

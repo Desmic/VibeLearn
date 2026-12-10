@@ -14,6 +14,8 @@ This log covers the VibeLearn project from 7 September 2026 to 10 December 2026 
 - The flow test stayed at 361 passed, 0 failed after the merges.
 - First concept images: the first wording gave a toy robot and a Victorian town; rewording gave a painted Zip and the first town image that reads as year 4000.
 - Hy3D was reached through Desmic's browser and the first 3D model (the Baker's stall) was requested.
+- In the evening the words-and-plates work and the measuring-tools work landed: the Warden speaks as a tired, gentle machine and is re-voiced, rank callouts fit on landscape phones, one check gate runs everything, and a bug that built the finishing chain at the pixel ratio squared is fixed. Both flow tests held (361/0 and 360/1).
+- The main session switched from Fable to Opus at 22:08. Phase 1 started: the texture method on one prop, stops that really teach, and the v14 story rebuilt.
 
 ## Sunday 29 November 2026
 
