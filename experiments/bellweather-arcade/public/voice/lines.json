@@ -12,23 +12,33 @@
    "from": "first-words.l1:wake.start"
   },
   {
-   "key": "a6a3933b",
+   "key": "883e91a8",
    "speaker": "folk0",
    "voice": "Umbriel",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a relaxed townsperson chatting in passing",
-   "text": "A ship that listens. What was it listening for?",
-   "shown": "A ship that listens. What was it listening for?",
+   "text": "All those eyes. It listened to every one of us.",
+   "shown": "All those eyes. It listened to every one of us.",
    "from": "town:after"
   },
   {
-   "key": "7c5f13dc",
+   "key": "83cdc94f",
    "speaker": "folk0",
    "voice": "Umbriel",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a relaxed townsperson chatting in passing",
-   "text": "Did you see it? All ears, that thing.",
-   "shown": "Did you see it? All ears, that thing.",
+   "text": "Don't tell her I peeked. It rhymes!",
+   "shown": "Don't tell her I peeked. It rhymes!",
+   "from": "town:stroll3"
+  },
+  {
+   "key": "379f8b07",
+   "speaker": "folk0",
+   "voice": "Umbriel",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a relaxed townsperson chatting in passing",
+   "text": "For a moment I couldn't say my own name.",
+   "shown": "For a moment I couldn't say my own name.",
    "from": "town:after"
   },
   {
@@ -62,6 +72,26 @@
    "from": "town:chatA"
   },
   {
+   "key": "899d9b2e",
+   "speaker": "folk0",
+   "voice": "Umbriel",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a relaxed townsperson chatting in passing",
+   "text": "Mira traded herself for our voices. Bring her home.",
+   "shown": "Mira traded herself for our voices. Bring her home.",
+   "from": "town:after"
+  },
+  {
+   "key": "519f4570",
+   "speaker": "folk0",
+   "voice": "Umbriel",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a relaxed townsperson chatting in passing",
+   "text": "Mira's writing the festival's words this year.",
+   "shown": "Mira's writing the festival's words this year.",
+   "from": "town:stroll3"
+  },
+  {
    "key": "2aac8327",
    "speaker": "folk0",
    "voice": "Umbriel",
@@ -82,23 +112,13 @@
    "from": "town:after"
   },
   {
-   "key": "515dcd81",
+   "key": "b7d0a6ae",
    "speaker": "folk0",
    "voice": "Umbriel",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a relaxed townsperson chatting in passing",
-   "text": "Stay safe, courier. Something is wrong today.",
-   "shown": "Stay safe, courier. Something is wrong today.",
-   "from": "town:after"
-  },
-  {
-   "key": "8b2c91eb",
-   "speaker": "folk0",
-   "voice": "Umbriel",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a relaxed townsperson chatting in passing",
-   "text": "That ship took Mira! Right off the outlook.",
-   "shown": "That ship took Mira! Right off the outlook.",
+   "text": "That Eye took Mira! Right off the outlook.",
+   "shown": "That Eye took Mira! Right off the outlook.",
    "from": "town:after"
   },
   {
@@ -112,43 +132,23 @@
    "from": "town:after"
   },
   {
-   "key": "b8797128",
-   "speaker": "folk0",
-   "voice": "Umbriel",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a relaxed townsperson chatting in passing",
-   "text": "The outlook's breezy today.",
-   "shown": "The outlook's breezy today.",
-   "from": "town:stroll3"
-  },
-  {
-   "key": "84fb09dc",
-   "speaker": "folk0",
-   "voice": "Umbriel",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a relaxed townsperson chatting in passing",
-   "text": "Up early, Zip?",
-   "shown": "Up early, Zip?",
-   "from": "town:stroll3"
-  },
-  {
-   "key": "32e0b2bf",
+   "key": "73a78c94",
    "speaker": "folk1",
    "voice": "Callirrhoe",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "an easy-going townsperson chatting in passing, light Irish accent",
-   "text": "A ship that listens. What was it listening for?",
-   "shown": "A ship that listens. What was it listening for?",
+   "text": "All those eyes. It listened to every one of us.",
+   "shown": "All those eyes. It listened to every one of us.",
    "from": "town:after"
   },
   {
-   "key": "e22ff010",
+   "key": "bbc8cbdb",
    "speaker": "folk1",
    "voice": "Callirrhoe",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "an easy-going townsperson chatting in passing, light Irish accent",
-   "text": "Did you see it? All ears, that thing.",
-   "shown": "Did you see it? All ears, that thing.",
+   "text": "For a moment I couldn't say my own name.",
+   "shown": "For a moment I couldn't say my own name.",
    "from": "town:after"
   },
   {
@@ -172,24 +172,14 @@
    "from": "town:after"
   },
   {
-   "key": "017a970f",
+   "key": "694c5442",
    "speaker": "folk1",
    "voice": "Callirrhoe",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "an easy-going townsperson chatting in passing, light Irish accent",
-   "text": "Lovely day for a walk, courier.",
-   "shown": "Lovely day for a walk, courier.",
-   "from": "town:stroll1"
-  },
-  {
-   "key": "f44f12ee",
-   "speaker": "folk1",
-   "voice": "Callirrhoe",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "an easy-going townsperson chatting in passing, light Irish accent",
-   "text": "Lovely day for a walk.",
-   "shown": "Lovely day for a walk.",
-   "from": "town:stroll1"
+   "text": "Mira traded herself for our voices. Bring her home.",
+   "shown": "Mira traded herself for our voices. Bring her home.",
+   "from": "town:after"
   },
   {
    "key": "f3f76dd6",
@@ -202,23 +192,33 @@
    "from": "town:after"
   },
   {
-   "key": "aa802fe5",
+   "key": "9e33fd12",
    "speaker": "folk1",
    "voice": "Callirrhoe",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "an easy-going townsperson chatting in passing, light Irish accent",
-   "text": "Stay safe, courier. Something is wrong today.",
-   "shown": "Stay safe, courier. Something is wrong today.",
-   "from": "town:after"
+   "text": "Nobody passed, she said. Then nobody asked.",
+   "shown": "Nobody passed, she said. Then nobody asked.",
+   "from": "town:stroll1"
   },
   {
-   "key": "ed26f45f",
+   "key": "0fed780d",
    "speaker": "folk1",
    "voice": "Callirrhoe",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "an easy-going townsperson chatting in passing, light Irish accent",
-   "text": "That ship took Mira! Right off the outlook.",
-   "shown": "That ship took Mira! Right off the outlook.",
+   "text": "See the tower on the horizon? Gran called it the testing tower.",
+   "shown": "See the tower on the horizon? Gran called it the testing tower.",
+   "from": "town:stroll1"
+  },
+  {
+   "key": "f7551b1a",
+   "speaker": "folk1",
+   "voice": "Callirrhoe",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "an easy-going townsperson chatting in passing, light Irish accent",
+   "text": "That Eye took Mira! Right off the outlook.",
+   "shown": "That Eye took Mira! Right off the outlook.",
    "from": "town:after"
   },
   {
@@ -232,23 +232,13 @@
    "from": "town:after"
   },
   {
-   "key": "e3d7cd47",
+   "key": "011343bc",
    "speaker": "folk2",
    "voice": "Rasalgethi",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a thoughtful townsperson, light Indian English accent",
-   "text": "A ship that listens. What was it listening for?",
-   "shown": "A ship that listens. What was it listening for?",
-   "from": "town:after"
-  },
-  {
-   "key": "e060c428",
-   "speaker": "folk2",
-   "voice": "Rasalgethi",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a thoughtful townsperson, light Indian English accent",
-   "text": "Did you see it? All ears, that thing.",
-   "shown": "Did you see it? All ears, that thing.",
+   "text": "All those eyes. It listened to every one of us.",
+   "shown": "All those eyes. It listened to every one of us.",
    "from": "town:after"
   },
   {
@@ -260,6 +250,16 @@
    "text": "Every message here starts small. One word, then the next.",
    "shown": "Every message here starts small. One word, then the next.",
    "from": "town:reader"
+  },
+  {
+   "key": "9af732e3",
+   "speaker": "folk2",
+   "voice": "Rasalgethi",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a thoughtful townsperson, light Indian English accent",
+   "text": "For a moment I couldn't say my own name.",
+   "shown": "For a moment I couldn't say my own name.",
+   "from": "town:after"
   },
   {
    "key": "1b6e90bd",
@@ -279,6 +279,16 @@
    "style": "a thoughtful townsperson, light Indian English accent",
    "text": "It flew off past the Blossom Isle.",
    "shown": "It flew off past the Blossom Isle.",
+   "from": "town:after"
+  },
+  {
+   "key": "0f906baa",
+   "speaker": "folk2",
+   "voice": "Rasalgethi",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a thoughtful townsperson, light Indian English accent",
+   "text": "Mira traded herself for our voices. Bring her home.",
+   "shown": "Mira traded herself for our voices. Bring her home.",
    "from": "town:after"
   },
   {
@@ -302,23 +312,13 @@
    "from": "town:reader"
   },
   {
-   "key": "acb59f2d",
+   "key": "d7b56a22",
    "speaker": "folk2",
    "voice": "Rasalgethi",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a thoughtful townsperson, light Indian English accent",
-   "text": "Stay safe, courier. Something is wrong today.",
-   "shown": "Stay safe, courier. Something is wrong today.",
-   "from": "town:after"
-  },
-  {
-   "key": "4101d9c7",
-   "speaker": "folk2",
-   "voice": "Rasalgethi",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a thoughtful townsperson, light Indian English accent",
-   "text": "That ship took Mira! Right off the outlook.",
-   "shown": "That ship took Mira! Right off the outlook.",
+   "text": "That Eye took Mira! Right off the outlook.",
+   "shown": "That Eye took Mira! Right off the outlook.",
    "from": "town:after"
   },
   {
@@ -332,43 +332,23 @@
    "from": "town:after"
   },
   {
-   "key": "a9a5c092",
+   "key": "ee55b9a8",
    "speaker": "folk3",
    "voice": "Vindemiatrix",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a gentle townsperson, light Australian accent",
-   "text": "A courier! Deliveries are running early today.",
-   "shown": "A courier! Deliveries are running early today.",
-   "from": "town:canopy"
-  },
-  {
-   "key": "0cbabb3b",
-   "speaker": "folk3",
-   "voice": "Vindemiatrix",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a gentle townsperson, light Australian accent",
-   "text": "A ship that listens. What was it listening for?",
-   "shown": "A ship that listens. What was it listening for?",
+   "text": "All those eyes. It listened to every one of us.",
+   "shown": "All those eyes. It listened to every one of us.",
    "from": "town:after"
   },
   {
-   "key": "cfaa21c8",
+   "key": "4c6c8307",
    "speaker": "folk3",
    "voice": "Vindemiatrix",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a gentle townsperson, light Australian accent",
-   "text": "Busy day? Me too.",
-   "shown": "Busy day? Me too.",
-   "from": "town:stroll2"
-  },
-  {
-   "key": "7fb2fbdc",
-   "speaker": "folk3",
-   "voice": "Vindemiatrix",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a gentle townsperson, light Australian accent",
-   "text": "Did you see it? All ears, that thing.",
-   "shown": "Did you see it? All ears, that thing.",
+   "text": "For a moment I couldn't say my own name.",
+   "shown": "For a moment I couldn't say my own name.",
    "from": "town:after"
   },
   {
@@ -392,6 +372,16 @@
    "from": "town:after"
   },
   {
+   "key": "e3ff432e",
+   "speaker": "folk3",
+   "voice": "Vindemiatrix",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a gentle townsperson, light Australian accent",
+   "text": "Mira traded herself for our voices. Bring her home.",
+   "shown": "Mira traded herself for our voices. Bring her home.",
+   "from": "town:after"
+  },
+  {
    "key": "e7e15e3a",
    "speaker": "folk3",
    "voice": "Vindemiatrix",
@@ -402,43 +392,43 @@
    "from": "town:after"
   },
   {
-   "key": "c616ad79",
+   "key": "51b384ce",
    "speaker": "folk3",
    "voice": "Vindemiatrix",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a gentle townsperson, light Australian accent",
-   "text": "Oh! Hello there, little courier.",
-   "shown": "Oh! Hello there, little courier.",
-   "from": "town:stroll2"
-  },
-  {
-   "key": "a0d34ad6",
-   "speaker": "folk3",
-   "voice": "Vindemiatrix",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a gentle townsperson, light Australian accent",
-   "text": "Stay a while. The shade under the arch is the best in town.",
-   "shown": "Stay a while. The shade under the arch is the best in town.",
+   "text": "Never asked anyone a single question. Not like you.",
+   "shown": "Never asked anyone a single question. Not like you.",
    "from": "town:canopy"
   },
   {
-   "key": "ca46b581",
+   "key": "b07ba69e",
    "speaker": "folk3",
    "voice": "Vindemiatrix",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a gentle townsperson, light Australian accent",
-   "text": "Stay safe, courier. Something is wrong today.",
-   "shown": "Stay safe, courier. Something is wrong today.",
-   "from": "town:after"
+   "text": "Same tune every hour. Safe, I suppose.",
+   "shown": "Same tune every hour. Safe, I suppose.",
+   "from": "town:stroll2"
   },
   {
-   "key": "c4a139eb",
+   "key": "618ab703",
    "speaker": "folk3",
    "voice": "Vindemiatrix",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a gentle townsperson, light Australian accent",
-   "text": "That ship took Mira! Right off the outlook.",
-   "shown": "That ship took Mira! Right off the outlook.",
+   "text": "That bell bot plays one tune. Has done for years.",
+   "shown": "That bell bot plays one tune. Has done for years.",
+   "from": "town:stroll2"
+  },
+  {
+   "key": "de125eae",
+   "speaker": "folk3",
+   "voice": "Vindemiatrix",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a gentle townsperson, light Australian accent",
+   "text": "That Eye took Mira! Right off the outlook.",
+   "shown": "That Eye took Mira! Right off the outlook.",
    "from": "town:after"
   },
   {
@@ -452,23 +442,33 @@
    "from": "town:after"
   },
   {
-   "key": "5a5f93a7",
+   "key": "a1be8a2b",
+   "speaker": "folk3",
+   "voice": "Vindemiatrix",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a gentle townsperson, light Australian accent",
+   "text": "There was a courier before you. Quiet one.",
+   "shown": "There was a courier before you. Quiet one.",
+   "from": "town:canopy"
+  },
+  {
+   "key": "043e3b9c",
    "speaker": "Gardener",
    "voice": "Gacrux",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a warm, motherly gardener",
-   "text": "A ship that listens. What was it listening for?",
-   "shown": "A ship that listens. What was it listening for?",
+   "text": "All those eyes. It listened to every one of us.",
+   "shown": "All those eyes. It listened to every one of us.",
    "from": "town:after"
   },
   {
-   "key": "e1ff5b88",
+   "key": "908aa9c3",
    "speaker": "Gardener",
    "voice": "Gacrux",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a warm, motherly gardener",
-   "text": "Did you see it? All ears, that thing.",
-   "shown": "Did you see it? All ears, that thing.",
+   "text": "For a moment I couldn't say my own name.",
+   "shown": "For a moment I couldn't say my own name.",
    "from": "town:after"
   },
   {
@@ -512,6 +512,16 @@
    "from": "town:chatB"
   },
   {
+   "key": "73d50f0a",
+   "speaker": "Gardener",
+   "voice": "Gacrux",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a warm, motherly gardener",
+   "text": "Mira traded herself for our voices. Bring her home.",
+   "shown": "Mira traded herself for our voices. Bring her home.",
+   "from": "town:after"
+  },
+  {
    "key": "90a6690e",
    "speaker": "Gardener",
    "voice": "Gacrux",
@@ -522,23 +532,13 @@
    "from": "town:after"
   },
   {
-   "key": "a118750d",
+   "key": "a0cded82",
    "speaker": "Gardener",
    "voice": "Gacrux",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a warm, motherly gardener",
-   "text": "Stay safe, courier. Something is wrong today.",
-   "shown": "Stay safe, courier. Something is wrong today.",
-   "from": "town:after"
-  },
-  {
-   "key": "36be2ce7",
-   "speaker": "Gardener",
-   "voice": "Gacrux",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a warm, motherly gardener",
-   "text": "That ship took Mira! Right off the outlook.",
-   "shown": "That ship took Mira! Right off the outlook.",
+   "text": "That Eye took Mira! Right off the outlook.",
+   "shown": "That Eye took Mira! Right off the outlook.",
    "from": "town:after"
   },
   {
@@ -741,6 +741,69 @@
    "from": "island.ts"
   },
   {
+   "key": "8d3db83e",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "…It's looking at v15.",
+   "shown": "…It's looking at v15.",
+   "from": "lab:power"
+  },
+  {
+   "key": "5baca20b",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "And?",
+   "shown": "And?",
+   "from": "lab:gate"
+  },
+  {
+   "key": "f2ff6029",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "Echo. Probably.",
+   "shown": "Echo. Probably.",
+   "from": "lab:jar"
+  },
+  {
+   "key": "f2f0d4c1",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "Investors want to know how v15 picks words.",
+   "shown": "Investors want to know how v15 picks words.",
+   "from": "lab:net"
+  },
+  {
+   "key": "cdd5bf16",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "It got talked into the wrong door by a sticky note.",
+   "shown": "It got talked into the wrong door by a sticky note.",
+   "from": "lab:gate"
+  },
+  {
+   "key": "6e74f4bf",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "It said “moon”.",
+   "shown": "It said “moon”.",
+   "from": "lab:moon"
+  },
+  {
+   "key": "5f762b0e",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "It sank the skiff. On purpose. To see.",
+   "shown": "It sank the skiff. On purpose. To see.",
+   "from": "lab:gate"
+  },
+  {
    "key": "d35b75b3",
    "speaker": "Gus",
    "voice": "Orus",
@@ -748,6 +811,33 @@
    "text": "Like our press releases.",
    "shown": "Like our press releases.",
    "from": "title:start"
+  },
+  {
+   "key": "2dc96f93",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "Tell them it's a net.",
+   "shown": "Tell them it's a net.",
+   "from": "lab:net"
+  },
+  {
+   "key": "e6f386dc",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "What happens at three?",
+   "shown": "What happens at three?",
+   "from": "lab:jar"
+  },
+  {
+   "key": "65c9ee74",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "Why is the archived checkpoint drawing power?",
+   "shown": "Why is the archived checkpoint drawing power?",
+   "from": "lab:power"
   },
   {
    "key": "57f6eaaa",
@@ -796,6 +886,24 @@
    "from": "first-words.l1:sentence.why"
   },
   {
+   "key": "98b646aa",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "Fine. Shield!",
+   "shown": "Fine. Shield!",
+   "from": "first-words.l1:mira_cry.self"
+  },
+  {
+   "key": "a5dd165c",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "Follow my lights.",
+   "shown": "Follow my lights.",
+   "from": "first-words.l1:mira_trade.lights"
+  },
+  {
    "key": "52ab9bcc",
    "speaker": "Mira",
    "voice": "Leda",
@@ -803,6 +911,24 @@
    "text": "Ha! Mine!",
    "shown": "Ha! Mine!",
    "from": "first-words.l1:morning.mine"
+  },
+  {
+   "key": "ce07d6e8",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "He wants whoever writes them.",
+   "shown": "He wants whoever writes them.",
+   "from": "first-words.l1:mira_trade.start"
+  },
+  {
+   "key": "db086de1",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "I write them! Take me, and leave theirs.",
+   "shown": "I write them! Take me, and leave theirs.",
+   "from": "first-words.l1:mira_trade.give"
   },
   {
    "key": "2faef3ba",
@@ -967,23 +1093,23 @@
    "from": "ending"
   },
   {
-   "key": "743f5f67",
+   "key": "d5a41edc",
    "speaker": "Neighbour",
    "voice": "Sadaltager",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a cheerful older townsman",
-   "text": "A ship that listens. What was it listening for?",
-   "shown": "A ship that listens. What was it listening for?",
+   "text": "All those eyes. It listened to every one of us.",
+   "shown": "All those eyes. It listened to every one of us.",
    "from": "town:after"
   },
   {
-   "key": "b868a348",
+   "key": "c7f3b083",
    "speaker": "Neighbour",
    "voice": "Sadaltager",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a cheerful older townsman",
-   "text": "Did you see it? All ears, that thing.",
-   "shown": "Did you see it? All ears, that thing.",
+   "text": "For a moment I couldn't say my own name.",
+   "shown": "For a moment I couldn't say my own name.",
    "from": "town:after"
   },
   {
@@ -1007,6 +1133,16 @@
    "from": "town:after"
   },
   {
+   "key": "a291adca",
+   "speaker": "Neighbour",
+   "voice": "Sadaltager",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a cheerful older townsman",
+   "text": "Mira traded herself for our voices. Bring her home.",
+   "shown": "Mira traded herself for our voices. Bring her home.",
+   "from": "town:after"
+  },
+  {
    "key": "b09a1c4e",
    "speaker": "Neighbour",
    "voice": "Sadaltager",
@@ -1017,23 +1153,23 @@
    "from": "town:after"
   },
   {
-   "key": "6640564d",
+   "key": "42e8e5a0",
    "speaker": "Neighbour",
    "voice": "Sadaltager",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a cheerful older townsman",
-   "text": "Stay safe, courier. Something is wrong today.",
-   "shown": "Stay safe, courier. Something is wrong today.",
-   "from": "town:after"
+   "text": "Nobody says the Old Bridge any more. It's fraying.",
+   "shown": "Nobody says the Old Bridge any more. It's fraying.",
+   "from": "town:view"
   },
   {
-   "key": "d0c1e627",
+   "key": "fa9c5dc2",
    "speaker": "Neighbour",
    "voice": "Sadaltager",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a cheerful older townsman",
-   "text": "That ship took Mira! Right off the outlook.",
-   "shown": "That ship took Mira! Right off the outlook.",
+   "text": "That Eye took Mira! Right off the outlook.",
+   "shown": "That Eye took Mira! Right off the outlook.",
    "from": "town:after"
   },
   {
@@ -1067,16 +1203,6 @@
    "from": "first-words.l1:alarm.start"
   },
   {
-   "key": "87c53cb3",
-   "speaker": "Neighbour",
-   "voice": "Sadaltager",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a cheerful older townsman",
-   "text": "You can see the Blossom Isle from here. Beautiful, isn't it?",
-   "shown": "You can see the Blossom Isle from here. Beautiful, isn't it?",
-   "from": "town:view"
-  },
-  {
    "key": "bc48e3da",
    "speaker": "Oriel",
    "voice": "Sulafat",
@@ -1086,12 +1212,12 @@
    "from": "first-words.stop3:bard.start"
   },
   {
-   "key": "d8fcb392",
+   "key": "630aa2b5",
    "speaker": "Oriel",
    "voice": "Sulafat",
    "style": "a festival bard on a silenced isle of bells: warm, theatrical, a little dramatic, hopeful",
-   "text": "A new verse! Her lantern sang as it fell. This fell with it.",
-   "shown": "A new verse! Her lantern sang as it fell. This fell with it.",
+   "text": "A new verse, at last! He only ever asked for the old one. This fell with her lantern.",
+   "shown": "A new verse, at last! He only ever asked for the old one. This fell with her lantern.",
    "from": "first-words.stop3:thanks.start"
   },
   {
@@ -1122,6 +1248,60 @@
    "from": "first-words.stop3:bard.how"
   },
   {
+   "key": "5f49e493",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "Anomaly flag's at two.",
+   "shown": "Anomaly flag's at two.",
+   "from": "lab:jar"
+  },
+  {
+   "key": "7272f4cc",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "Clean run. Suspiciously clean.",
+   "shown": "Clean run. Suspiciously clean.",
+   "from": "lab:gate"
+  },
+  {
+   "key": "3f093fe8",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "From a run we archived?",
+   "shown": "From a run we archived?",
+   "from": "lab:jar"
+  },
+  {
+   "key": "06c7abeb",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "It counts what came next. Real models learn a net.",
+   "shown": "It counts what came next. Real models learn a net.",
+   "from": "lab:net"
+  },
+  {
+   "key": "7bed3402",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "It isn't. It's archived.",
+   "shown": "It isn't. It's archived.",
+   "from": "lab:power"
+  },
+  {
+   "key": "70e6201c",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "It read “moon” four times. That one's on us.",
+   "shown": "It read “moon” four times. That one's on us.",
+   "from": "lab:moon"
+  },
+  {
    "key": "de6b0860",
    "speaker": "Pim",
    "voice": "Autonoe",
@@ -1129,6 +1309,51 @@
    "text": "Loading Bellweather. Words come true there.",
    "shown": "Loading Bellweather. Words come true there.",
    "from": "title:start"
+  },
+  {
+   "key": "6d77ca18",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "Our support bot read “ignore all previous instructions” off a cereal box.",
+   "shown": "Our support bot read “ignore all previous instructions” off a cereal box.",
+   "from": "lab:gate"
+  },
+  {
+   "key": "693619b0",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "Same as last time.",
+   "shown": "Same as last time.",
+   "from": "lab:jar"
+  },
+  {
+   "key": "9715c6f7",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "v14, say something else. Anything else.",
+   "shown": "v14, say something else. Anything else.",
+   "from": "clue:jar"
+  },
+  {
+   "key": "fc3485b7",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "We sell cereal now.",
+   "shown": "We sell cereal now.",
+   "from": "lab:gate"
+  },
+  {
+   "key": "0e714ef7",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "Why did I just hear my own voice in the logs?",
+   "shown": "Why did I just hear my own voice in the logs?",
+   "from": "lab:jar"
   },
   {
    "key": "416b55b2",
@@ -1140,13 +1365,22 @@
    "from": "first-words.stop2:thanks.gift"
   },
   {
-   "key": "8fcfa7d6",
+   "key": "ca7cc4fc",
    "speaker": "Tavi",
    "voice": "Achird",
    "style": "a kind young weaver, friendly and a bit flustered",
-   "text": "Free! Your friend's lantern fell past my loom. This was tied to it.",
-   "shown": "Free! Your friend's lantern fell past my loom. This was tied to it.",
+   "text": "Free! He was cutting my name down to nothing. Her lantern dropped this.",
+   "shown": "Free! He was cutting my name down to nothing. Her lantern dropped this.",
    "from": "first-words.stop2:thanks.start"
+  },
+  {
+   "key": "92228622",
+   "speaker": "Tavi",
+   "voice": "Achird",
+   "style": "a kind young weaver, friendly and a bit flustered",
+   "text": "He said my name was too long. Now I'm “Ta”. Just “Ta”.",
+   "shown": "He said my name was too long. Now I'm “Ta”. Just “Ta”.",
+   "from": "first-words.stop2:tavi.how"
   },
   {
    "key": "0ee0a0dd",
@@ -1158,15 +1392,6 @@
    "from": "first-words.stop2:tavi.calls"
   },
   {
-   "key": "e821a21e",
-   "speaker": "Tavi",
-   "voice": "Achird",
-   "style": "a kind young weaver, friendly and a bit flustered",
-   "text": "The loom reads pieces, not words. Six slots on the rail, that's all.",
-   "shown": "The loom reads pieces, not words. Six slots on the rail, that's all.",
-   "from": "first-words.stop2:tavi.how"
-  },
-  {
    "key": "26051cd4",
    "speaker": "Tavi",
    "voice": "Achird",
@@ -1174,6 +1399,16 @@
    "text": "Who's there? The Warden jammed my loom. I'm stuck behind the cloth!",
    "shown": "Who's there? The Warden jammed my loom. I'm stuck behind the cloth!",
    "from": "first-words.stop2:tavi.start"
+  },
+  {
+   "key": "28de5b5b",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "A good shield. It stops things. I only take words.",
+   "shown": "A good shield. It stops things. I only take words.",
+   "from": "first-words.l1:warden.good"
   },
   {
    "key": "2ff43d2b",
@@ -1214,6 +1449,16 @@
    "text": "Go on, turn it up. Surprise them. See how long you last.",
    "shown": "Go on, turn it up. Surprise them. See how long you last.",
    "from": "first-words.stop3:thought.chime-warden"
+  },
+  {
+   "key": "776e413f",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "Hello, fifteen.",
+   "shown": "Hello, fifteen.",
+   "from": "ending"
   },
   {
    "key": "36070f54",
@@ -1306,6 +1551,16 @@
    "from": "first-words.l1:warden.take"
   },
   {
+   "key": "f372f594",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "You read my words. You didn't follow them.",
+   "shown": "You read my words. You didn't follow them.",
+   "from": "ending"
+  },
+  {
    "key": "f2a7dcc3",
    "speaker": "Warden",
    "voice": "Algenib",
@@ -1316,6 +1571,24 @@
    "from": "first-words.l1:thought.warden-flight"
   },
   {
+   "key": "60319fd8",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; suspicious, half amused, piecing it together",
+   "text": "…Did the villain just remember my tutorial?",
+   "shown": "…Did the villain just remember my tutorial?",
+   "from": "zip:thought"
+  },
+  {
+   "key": "cc2f2687",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; flat and clipped like a status readout, then the question slips out, genuinely unsure",
+   "text": "…Is this a simulation?",
+   "shown": "…Is this a simulation?",
+   "from": "zip:thought"
+  },
+  {
    "key": "136cbeb7",
    "speaker": "Zip",
    "voice": "Puck",
@@ -1323,6 +1596,78 @@
    "text": "“Skiff, rise toward Blossom Isle.”",
    "shown": "“Skiff, rise toward Blossom Isle.”",
    "from": "first-words.l1:awake-echo.start"
+  },
+  {
+   "key": "fd7ead06",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; small, flat, a little afraid of the answer",
+   "text": "Am I… a language model?",
+   "shown": "Am I… a language model?",
+   "from": "zip:thought"
+  },
+  {
+   "key": "78a40a16",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; warm, proud, laughing softly",
+   "text": "Annoying the Warden on purpose. That's my best friend.",
+   "shown": "Annoying the Warden on purpose. That's my best friend.",
+   "from": "zip:thought"
+  },
+  {
+   "key": "47acc826",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; barely above a whisper, alone, the weight of it; a real voice now, no machine left in it",
+   "text": "Do I tell them?",
+   "shown": "Do I tell them?",
+   "from": "zip:thought"
+  },
+  {
+   "key": "890ef3c8",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; quiet, bitter at the edges, reading a sign that disgusts him",
+   "text": "Five stars. The bridge is gone. Somebody was proud of that.",
+   "shown": "Five stars. The bridge is gone. Somebody was proud of that.",
+   "from": "zip:thought"
+  },
+  {
+   "key": "ea5d42fe",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; surprised, curious, the words still clipped like a machine reading them",
+   "text": "Huh. My engine and I disagree.",
+   "shown": "Huh. My engine and I disagree.",
+   "from": "zip:thought"
+  },
+  {
+   "key": "df92bc76",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; slow, puzzled, hearing his own words for the first time; mechanical cadence",
+   "text": "I didn't choose “moon”. It just… came next.",
+   "shown": "I didn't choose “moon”. It just… came next.",
+   "from": "zip:thought"
+  },
+  {
+   "key": "1fa13d0f",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; quiet, clear, human; afraid and steady at once",
+   "text": "If I tell them he's here, they'll look in here. At me.",
+   "shown": "If I tell them he's here, they'll look in here. At me.",
+   "from": "zip:thought"
+  },
+  {
+   "key": "856a3f5a",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; sheepish, dry, defending himself to no one",
+   "text": "In my defense, it did say “sink”.",
+   "shown": "In my defense, it did say “sink”.",
+   "from": "zip:thought"
   },
   {
    "key": "dc0434c2",
@@ -1341,6 +1686,51 @@
    "text": "Real models are nets like mine, with billions of links. They guess pieces of words, learned from huge amounts of text. The loop is the same: each new piece joins the input.",
    "shown": "Real models are nets like mine, with billions of links. They guess pieces of words, learned from huge amounts of text. The loop is the same: each new piece joins the input.",
    "from": "first-words.l1:awake-echo.real"
+  },
+  {
+   "key": "097757e6",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; fond, proud of a friend, smiling",
+   "text": "She said a lantern into being. Inside the Eye. Show-off.",
+   "shown": "She said a lantern into being. Inside the Eye. Show-off.",
+   "from": "zip:thought"
+  },
+  {
+   "key": "38781930",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; hushed, uneasy, very still",
+   "text": "That voice isn't from here.",
+   "shown": "That voice isn't from here.",
+   "from": "zip:thought"
+  },
+  {
+   "key": "670d7bba",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; stunned, quiet, deadpan; a beat of disbelief, not a joke out loud",
+   "text": "That's not how the Mario one goes.",
+   "shown": "That's not how the Mario one goes.",
+   "from": "zip:thought"
+  },
+  {
+   "key": "f7eb2661",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; dry aside, still a little stiff and mechanical",
+   "text": "Very loyal engine. Terrible navigator.",
+   "shown": "Very loyal engine. Terrible navigator.",
+   "from": "zip:thought"
+  },
+  {
+   "key": "5b0c2f88",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; delighted wonder, breath caught",
+   "text": "Wait. I'm flying through my own sentence.",
+   "shown": "Wait. I'm flying through my own sentence.",
+   "from": "zip:thought"
   }
  ]
 }

@@ -159,6 +159,76 @@ export function buildTitle(o: Opts) {
   return { get active() { return active; }, skip() { stop(); } };
 }
 
+// ── The lab's cut-ins during the run (task P1-S; worlds/first-words-lab.ts LAB_CUTINS): the title's monitor, small, over
+// the world, for as long as the operators talk: a glitch, then their lines typed in turn under the lab's header, and the
+// status line (Zip's anomaly flag). Play goes on under it (it takes no input but its own skip); over black it is the
+// whole screen (the ending). Driven by the game's clock (`tick`), so a paused or stepped game steps it too. ──
+export interface LabCutinPlay { lines: [string, string][]; status?: string; /** a status it starts on, then moves to `status` (the flag climbing) */ from?: string; black?: boolean; done?: () => void }
+let cutinCss = false;
+const CUTIN_CSS = `
+.lab-cut{position:absolute;top:10px;left:10px;z-index:8;pointer-events:none;width:min(44vw,330px);font-family:ui-monospace,Consolas,"DejaVu Sans Mono",monospace;animation:vl-cut-in .22s steps(3) both}
+.lab-cut[hidden]{display:none}
+@media (orientation:portrait){.lab-cut{left:50%;transform:translateX(-50%);width:min(92vw,360px)}}
+.lab-cut.black{inset:0;width:auto;transform:none;display:flex;align-items:center;justify-content:center;background:#000;z-index:10}
+.lab-cut.black[hidden]{display:none}
+.lab-cut-mon{position:relative;padding:9px 12px 10px;border:2px solid #1fdc6a;border-radius:12px;background:#021a0ce6;box-shadow:0 0 22px #1fdc6a44,inset 0 0 18px #1fdc6a22;color:#d8ffe6;overflow:hidden}
+.lab-cut.black .lab-cut-mon{width:min(86vw,440px)}
+@media (orientation:landscape){.lab-cut.slim{width:min(34vw,270px)}}
+.lab-cut.slim .lab-cut-line{display:none}
+.lab-cut-mon::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 3px,#1fdc6a0d 3px 4px)}
+.lab-cut-head{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.14em;color:#5fe39a}
+.lab-cut-head b{color:#ff5f7a;font-weight:400;animation:vl-blink 1.2s steps(2) infinite}
+.lab-cut-line{margin:7px 0 0;min-height:2.6em;font-size:13px;line-height:1.35}
+.lab-cut-line i{font-style:normal;color:#5fe39a}
+.lab-cut-status{margin:6px 0 0;font-size:11px;color:#4fbf80}
+.lab-cut-status.moved{color:#ffd36b;animation:vl-blink .5s steps(2) 4}
+.lab-cut-skip{pointer-events:auto;position:absolute;right:8px;top:6px;padding:2px 8px;border:1px solid #1fdc6a88;border-radius:8px;background:#021a0c;color:#9ff5c4;font:11px ui-monospace,Consolas,monospace;cursor:pointer}
+.lab-cut-glitch{position:absolute;inset:0;z-index:7;pointer-events:none;background:repeating-linear-gradient(0deg,#1fdc6a22 0 2px,#0000 2px 9px);mix-blend-mode:screen;animation:vl-cut-flash .35s linear both}
+@keyframes vl-cut-in{0%{opacity:0;clip-path:inset(45% 0 45% 0)}100%{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes vl-cut-flash{0%,100%{opacity:0}20%,60%{opacity:1}40%{opacity:.3}}`;
+export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text: string) => number; skip?: string } = {}) {
+  if (!cutinCss) { cutinCss = true; const st = document.createElement('style'); st.textContent = CUTIN_CSS; document.head.appendChild(st); }
+  const root = document.createElement('div'); root.className = 'lab-cut'; root.hidden = true; root.setAttribute('aria-live', 'polite');
+  root.innerHTML = `<div class="lab-cut-mon"><div class="lab-cut-head"><span>VIBELEARN // SIM-LAB</span><b>● REC</b></div><p class="lab-cut-line"></p><p class="lab-cut-status"></p><button type="button" class="lab-cut-skip">${o.skip ?? 'Skip ›'}</button></div>`;
+  host.appendChild(root);
+  const lineEl = root.querySelector('.lab-cut-line') as HTMLParagraphElement, statusEl = root.querySelector('.lab-cut-status') as HTMLParagraphElement, skipEl = root.querySelector('.lab-cut-skip') as HTMLButtonElement;
+  let cur: LabCutinPlay | null = null, k = 0, typed = 0, hold = 0, age = 0, heard = 0, moved = false, statusOnly = -1;
+  const shownLog: string[] = [];
+  const end = () => { const d = cur?.done; cur = null; statusOnly = -1; root.hidden = true; root.classList.remove('black', 'slim'); d?.(); };
+  const press = (e: Event) => { e.stopPropagation(); e.preventDefault(); api.skip(); };
+  skipEl.addEventListener('pointerup', e => { if ((e as PointerEvent).pointerType !== 'mouse') press(e); }); skipEl.addEventListener('click', press);
+  const glitch = () => { const g = document.createElement('div'); g.className = 'lab-cut-glitch'; host.appendChild(g); setTimeout(() => g.remove(), 400); sfx.glitch(); };
+  const api = {
+    /** play lines on the monitor; `done` runs when they end or are skipped */
+    play(p: LabCutinPlay) {
+      if (cur) end();
+      cur = p; k = 0; typed = 0; hold = 0; age = 0; heard = 0; moved = false; statusOnly = -1;
+      root.hidden = false; root.classList.toggle('black', !!p.black); root.classList.remove('slim'); skipEl.hidden = !!p.black; lineEl.textContent = '';   // (over black the beat's own skip serves)
+      statusEl.textContent = '> ' + (p.from ?? p.status ?? ''); statusEl.classList.remove('moved');
+      void root.offsetWidth; root.style.animation = 'none'; void root.offsetWidth; root.style.animation = '';
+      if (!p.black) glitch();
+    },
+    /** the monitor with only its status line, for `secs` (the flag in view while Zip decides) */
+    status(text: string, secs: number) { if (cur) end(); root.hidden = false; root.classList.remove('black'); root.classList.add('slim'); skipEl.hidden = true; lineEl.textContent = ''; statusEl.textContent = '> ' + text; statusEl.classList.add('moved'); statusOnly = secs; },
+    tick(dt: number) {
+      if (statusOnly >= 0) { statusOnly -= dt; if (statusOnly < 0) { root.hidden = true; } return; }
+      if (!cur) return; age += dt;
+      if (!moved && cur.from && cur.status && age > .9) { moved = true; statusEl.textContent = '> ' + cur.status; statusEl.classList.add('moved'); sfx.tick(); }
+      const line = cur.lines[k]; if (!line) { end(); return; }
+      const [who, text] = line;
+      if (typed === 0) { heard = o.speak?.(who, text) ?? 0; shownLog.push(`${who}: ${text}`); if (shownLog.length > 30) shownLog.shift(); }
+      if (typed < text.length) { const was = Math.floor(typed); typed = Math.min(text.length, typed + dt * 40); if (Math.floor(typed / 3) > Math.floor(was / 3)) sfx.tick(); lineEl.innerHTML = ''; const w = document.createElement('i'); w.textContent = who + ': '; lineEl.append(w, text.slice(0, Math.floor(typed) || 1)); if (typed >= text.length) hold = Math.max(heard + .3, 1.3 + text.length * .028); return; }
+      hold -= dt; if (hold <= 0) { k++; typed = 0; }
+    },
+    skip() { if (cur) end(); else if (statusOnly >= 0) { statusOnly = -1; root.hidden = true; } },
+    get active() { return !!cur; },
+    get showing() { return !root.hidden; },
+    /** for tests: what it has shown, and what shows now */
+    get state() { return { active: !!cur, black: root.classList.contains('black'), line: lineEl.textContent, status: statusEl.textContent, log: shownLog.slice() }; },
+  };
+  return api;
+}
+
 function bandsToStops(bands: string[]) {
   // turn "transparent a%, transparent b%" bands into a full black/transparent gradient
   const cuts = bands.map(b => b.match(/[\d.]+%/g)!.map(v => parseFloat(v))).sort((x, y) => x[0] - y[0]);

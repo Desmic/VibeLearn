@@ -12,14 +12,23 @@ export const DEMO_END = {
   mira: 'Zip… keep talking. They can\'t stand it.',
   /** the title over the dusk, and Zip's one quiet line under it (a thought) */
   title: 'To be continued',
+  // (task P1-S, review D 6.1: the twist is the ears and a number, never a speech; both explanations cut) the Warden, from
+  // his window, once he has turned: the first time anyone calls Zip by a number. `read`: added when the knots say Zip
+  // read the Warden's words as text and didn't obey them (task P1-L's window.__vlFlag { read })
+  hello: 'Hello, fifteen.',
+  read: 'You read my words. You didn\'t follow them.',
+  /** after the lab's cut-in over black and the title: the question, with the anomaly flag in view on the lab's monitor */
+  ask: 'Do I tell them?',
   // (10 Dec, review D 4: the dilemma in one breath, honesty that costs him something; was "Keep talking? Easy…")
   zip: 'If I tell them he\'s here, they\'ll look in here. At me.',
   /** the goal once control is back: how many stray sparks of Zip's voice were found (run 30: "the spark hunt went
    *  nowhere at the end with no hint") */
   after: (found: number, total: number) => found >= total ? 'To be continued. Every spark of Zip\'s voice found!' : `To be continued. Sparks of Zip's voice found: ${found} of ${total}`,
   /** the Warden's window: how far up his tower (of its height), its size (m), and the light streaming to it */
-  window: { up: .62, size: 24, light: '#9ff7e4' },
-  /** when each part plays (seconds from the start of the beat) */
-  at: { release: 1.4, fly: 5, cut: 6.9, mira: 7.5, turn: 11.6, back: 13.6, title: 14.1, zip: 15.2, end: 20 },
+  // (ears: his vanes, the left one bent 35° at 60% of its length, exactly like Zip's: world bible 4)
+  window: { up: .62, size: 24, light: '#9ff7e4', ears: { bend: 35 * Math.PI / 180, at: .6 } },
+  /** when each part plays (seconds from the start of the beat; the lab's cut-in over black at `back` holds the clock
+   *  while it plays); `flag`: seconds the lab's monitor shows the flag from `ask` */
+  at: { release: 1.4, fly: 5, cut: 6.9, mira: 7.5, turn: 11.6, hello: 12.8, read: 14.3, back: 15.4, title: 15.7, ask: 16.8, zip: 20.2, end: 26.5, flag: 9 },
   skip: 'Skip ›',
 };

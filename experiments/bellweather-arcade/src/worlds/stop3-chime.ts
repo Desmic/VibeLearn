@@ -308,7 +308,7 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
       evening: { speaker: 'Oriel', text: 'The evening bell rings at dusk. The evening bell rings at dusk!' },
     },
     thanks: {
-      start: { speaker: 'Oriel', text: 'A new verse! Her lantern sang as it fell. This fell with it.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
+      start: { speaker: 'Oriel', text: 'A new verse, at last! He only ever asked for the old one. This fell with her lantern.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
       gift: { speaker: 'Oriel', text: 'A warmth dial. Turn it cold to be sure, warm to surprise.', choices: [{ label: 'Thanks, Oriel', kind: 'primary', on: 'endStop3' }] },
     },
   },

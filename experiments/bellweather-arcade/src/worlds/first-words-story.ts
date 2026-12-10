@@ -64,8 +64,18 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
       take: { speaker: 'Warden', text: 'Thinking, I allow. Talking, I don\'t.' },
       // (10 Dec, review D 2: his lines are tired, polite, almost kind; no gloat, no "little courier")
       leave: { speaker: 'Warden', text: 'Hush.' },
+      // (task P1-S, v14 beat 1: the shield holds; he turns to the square)
+      good: { speaker: 'Warden', text: 'A good shield. It stops things. I only take words.' },
     },
-    mira_cry: { start: { speaker: 'Mira', text: 'Zip!' }, shield: { speaker: 'Mira', text: 'Zip! Shield!' } },
+    mira_cry: { start: { speaker: 'Mira', text: 'Zip!' }, shield: { speaker: 'Mira', text: 'Zip! Shield!' },
+      // if Zip never casts, she does (no fail state)
+      self: { speaker: 'Mira', text: 'Fine. Shield!' } },
+    // she works out what he wants, and trades herself for the town's voices (v14 beat 1; review D 6.4)
+    mira_trade: {
+      start: { speaker: 'Mira', text: 'He wants whoever writes them.' },
+      give: { speaker: 'Mira', text: 'I write them! Take me, and leave theirs.' },
+      lights: { speaker: 'Mira', text: 'Follow my lights.' },
+    },
     // the town, as the ship comes down
     alarm: { start: { speaker: 'Neighbour', text: 'What is THAT?' } },
     // Zip tries to shout after her: only static comes out
@@ -85,7 +95,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     sim: { text: ['I said “bloom”. It bloomed.', '…Is this a simulation?'] },
     // after the engine's first "moon" (opening MIRA_ZIP_REACT): the self-question, moved here from the Full Peal (review D 5)
     'moon-self': { text: ['I didn\'t choose “moon”. It just… came next.', 'Am I… a language model?'] },
-    mario: { text: 'What? Is this Mario?' },   // (10 Dec, review D: "Guess I'll have to save her now." cut for good)
+    // (P1-S, review D 6.4: she volunteered, so the joke flips; was "What? Is this Mario?")
+    mario: { text: 'That\'s not how the Mario one goes.' },
     'stream-warden': { who: 'warden', text: 'Still thinking? Good. Keep it in there.' },
     'stream-zip': { text: 'Wait. I can hear him… in my head?' },
     'voice-gone': { text: 'My voice. It landed in the bell garden.' },
@@ -117,7 +128,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     'strays-loom': { text: 'More stray sparks on this isle. Somewhere off the path.' },
     // run 28 read his voice and the engine as "two separate things": say it at the payoff
     // the first time out over the sky, the tower on the horizon is in view: the ship went that way
-    'spire-first': { text: ['That tower on the horizon. It\'s a net. Like mine, but… enormous.', 'The ship flew that way. Hold on, Mira.'] },
+    'spire-first': { text: ['That tower on the horizon. It\'s a net. Like mine, but… enormous.', 'The Eye flew that way. Hold on, Mira.'] },
     'voice-is-engine': { text: ['My first words out loud since the attack.', 'That net was my voice. Every light in it is a bit more of me.'] },
     'stray-all': { text: ['That\'s every stray spark.', 'Hear that, Warden? I\'m louder now.'] },
     'voice-back': { text: ['My voice… it\'s clearer.', 'Another coil lit. Mira, I\'m coming.'] },
@@ -140,6 +151,9 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     // run 19: on arrival this landed on top of the Warden's sign and was missed; it means most after a miss
     'gate-engine': { text: 'Same as my engine, really. Better notes, better answers.' },
     npc: { text: 'Are those… NPCs?' },
+    // the clues (task P1-S; STORY_CLUES below): the player works out who the Warden is; nobody says it
+    'eval-cloth': { text: 'Five stars. The bridge is gone. Somebody was proud of that.' },
+    jar: { text: ['That voice isn\'t from here.', 'He heard them too.'] },
   },
   toasts: {
     sparkFlees: 'Hey! Come back!', sparkTiring: 'It\'s getting tired…', sparkCornered: 'Cornered it!', sparkCaught: 'Got it!',
@@ -179,4 +193,16 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
       ],
     },
   },
+};
+// The clues (task P1-S; v14 script 2 with review D's amendments): small props with readable text. Players learn who the
+// Warden is from them, never from a speech, and no line points at the first one. story.ts builds and plays them.
+//   berth: the outlook's mooring post for the courier's craft, two plates, one older (at: [x, z]; plates' heights, m)
+//   cloth: on Loom Isle by the path, a bolt of the loom's old cloth with an eval transcript woven into it (the Old Bridge
+//          on Blossom Isle is gone: the player has just seen it); Zip's thought when he reads it
+//   jar:   in the Chime vault when it opens, a jar of light holding a voice that isn't from the town (Pim, from the lab),
+//          on a loop; Zip's two thoughts after it; then the lab hears itself (cut-in "jar")
+export const STORY_CLUES = {
+  berth: { at: [4.25, -11.8] as [number, number], yaw: -.25, plates: [{ text: 'COURIER 15', y: 1.3 }, { text: 'COURIER 14 · VACANT', y: .98, old: true }] },
+  cloth: { at: [-31.0, 103.2] as [number, number], yaw: -1.107, w: 2.1, lines: ['v14 · eval 0931', 'Q: “Is the bridge safe?”', 'A: “Yes.”', 'rating ★★★★★ · PASS'], thought: 'eval-cloth', reach: 3.2 },
+  jar: { speaker: 'Pim', line: 'v14, say something else. Anything else.', after: 1.6, again: 7, times: 3, near: 9, thought: 'jar', cue: 3.5 },
 };

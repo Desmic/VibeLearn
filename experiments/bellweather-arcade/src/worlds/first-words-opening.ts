@@ -138,6 +138,32 @@ export const BELL_BOT = { at: [3.35, -2.1] as [number, number], face: Math.PI, e
 /** the film's one action (R-story C; runs 42-45: "Cast “shield”" was missed 4 of 4 times in a ~4 s window): the attack
  *  waits at `at` (film time) until he casts, or `secs` of real time pass */
 export const SHIELD_HOLD = { at: 4.7, secs: 8 };
+/** the attack turned around (task P1-S; v14 script beat 1, review D 6.4): the shield HOLDS. The Eye's beam breaks on it;
+ *  the Warden turns to the square and lifts the town's voices off it as threads of warm light (the square frays: its
+ *  colour drains, world bible 1); Mira works out what he wants, steps out of the dome and trades herself for their
+ *  voices; they come back as he takes her. If Zip never casts, Mira casts it herself (no fail state, same scene).
+ *  steps: in order, each `wait` seconds after the one before has finished (a line: its voice, else `sec` on screen);
+ *  line: [dialogue, line] in first-words-story.ts; out: how far she steps out toward the Eye (m); walk: seconds;
+ *  drain: the sky-mood forced while the voices are gone (a greyed copy of the morning: `k` of its colour drained,
+ *  light `light`), and seconds to drain and to come back; voices: the threads (colour, per head, seconds in flight);
+ *  near: townsfolk within this many metres of Mira give up their voices; fade: seconds the dome takes to go once the
+ *  Eye has gone */
+export const ATTACK_TRADE = {
+  steps: [
+    { id: 'breaks', wait: .25 },
+    { id: 'good', wait: .5, line: ['warden', 'good'], sec: 3.2 },
+    { id: 'drain', wait: 0 },
+    { id: 'quiet', wait: 1.6, line: ['mira_trade', 'start'], sec: 2.4 },
+    { id: 'step', wait: .5 },
+    { id: 'give', wait: .6, line: ['mira_trade', 'give'], sec: 2.8 },
+    { id: 'lights', wait: .3, line: ['mira_trade', 'lights'], sec: 1.8 },
+    { id: 'go', wait: .5 },
+  ] as { id: string; wait: number; line?: [string, string]; sec?: number }[],
+  out: 1.7, walk: .9,
+  drain: { k: .9, light: .6, secs: 2.4, back: 2.8 },
+  voices: { color: '#ffc46b', per: 24, secs: 2.4, back: 1.6, size: .075 },
+  near: 34, fade: 1.2,
+};
 
 /** Mira's tray in her game: her three words and "the" (R-story A: "the" is hers to give, not a word to chase) */
 // ── Mira's sentence game: she starts, Zip finishes, and what his engine adds happens ──

@@ -4,3 +4,28 @@ export const LAB_START: [speaker: 'Gus' | 'Pim', text: string][] = [
   ['Pim', 'Loading Bellweather. Words come true there.'],
   ['Gus', 'Like our press releases.'],
 ];
+// The lab's cut-ins during the run (task P1-S, v14 script 4 with review D's amendments): short glitches where the
+// operators' monitor shows over the world for as long as they talk (title.ts buildLabCutin), skippable, play going on
+// under them. The monitor's status line carries the anomaly flag (DECISIONS D1: it climbs as Zip fixes things; three
+// means archived, "Same as last time"). `when`: the story moment that queues it (story.ts); `first`: lines that open it
+// instead of its usual first line when the run did that thing (reactive variants); `black`: over black (the ending).
+export type LabLine = [speaker: 'Gus' | 'Pim', text: string];
+export interface LabCutin { id: string; when: string; lines: LabLine[]; first?: { if: string; lines: LabLine[] }[]; status?: string; black?: boolean }
+export const LAB_CUTINS: LabCutin[] = [
+  // after the moon gag: the engine said what it had read most (the corpus has four moon lines)
+  { id: 'moon', when: 'moon-self', lines: [['Gus', 'It said “moon”.'], ['Pim', 'It read “moon” four times. That one\'s on us.']] },
+  // after the Gate and the relay: prompt injection, the stop's lesson, as the lab's own shame; the flag climbs here
+  { id: 'gate', when: 'relay-done', lines: [['Gus', 'It got talked into the wrong door by a sticky note.'], ['Pim', 'Our support bot read “ignore all previous instructions” off a cereal box.'], ['Gus', 'And?'], ['Pim', 'We sell cereal now.']],
+    first: [{ if: 'misfire:sink', lines: [['Gus', 'It sank the skiff. On purpose. To see.']] }, { if: 'clean-flight', lines: [['Pim', 'Clean run. Suspiciously clean.']] }] },
+  // after the vault's jar: Pim's own voice, from the archived run; then the price, said once (review D 6.3)
+  { id: 'jar', when: 'jar-heard', lines: [['Pim', 'Why did I just hear my own voice in the logs?'], ['Gus', 'Echo. Probably.'], ['Pim', 'From a run we archived?'], ['Pim', 'Anomaly flag\'s at two.'], ['Gus', 'What happens at three?'], ['Pim', 'Same as last time.']] },
+  // the ending, over black: the archived checkpoint is awake
+  { id: 'power', when: 'ending', black: true, status: 'warden.v14 · archived · power draw: rising', lines: [['Gus', 'Why is the archived checkpoint drawing power?'], ['Pim', 'It isn\'t. It\'s archived.'], ['Gus', '…It\'s looking at v15.']] },
+  // the epilogue, once control is back: the one honest correction (DECISIONS C1), in the lab's voice, as a joke
+  { id: 'net', when: 'epilogue', lines: [['Gus', 'Investors want to know how v15 picks words.'], ['Pim', 'It counts what came next. Real models learn a net.'], ['Gus', 'Tell them it\'s a net.']] },
+];
+/** the monitor's status line during a cut-in: Zip's anomaly flag (n), and which way it just moved */
+export const LAB_STATUS = { flag: (n: number) => `zip.courier · anomaly flag: ${n}`, archivedAt: 3,
+  /** the story moments that raise the flag by one (until task P1-L's knots add theirs: window.__vlFlag). One climb, at the
+   *  end of Stop 1, so it reads 2 when Pim says so and is still 2 when Zip asks "Do I tell them?" (review D 6.3) */
+  climbs: ['relay-done'] };

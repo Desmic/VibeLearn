@@ -2,8 +2,10 @@
 
 Answers to the reviewers' open questions. Desmic may overrule any; until then build on them.
 
-- B1 (may wrong cost something?): yes, small and real. A wrong landing is flown back from; obeying the Warden raises the
-  anomaly flag. Failure stays cheap, never a game over.
+- B1 (may wrong cost something?): yes, small and real. A wrong landing is flown back from. Failure stays cheap, never a
+  game over. The anomaly flag is the other price, and it runs the other way: defying the Warden (reading his word as
+  data, not obeying it) raises the flag; obeying him keeps it quiet. Corrected the same night; the first version had
+  this backwards.
 - B2 (puzzles out of the modal ring into the world?): yes, as the direction. Not in the current stop task; a later
   "world verbs" task moves them once the stops teach.
 - B3 (jump and glide on foot?): not now. Revisit after the world reskin.

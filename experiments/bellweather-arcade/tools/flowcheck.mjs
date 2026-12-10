@@ -641,7 +641,7 @@ await segment('loom', async () => {
   await shot('loom-tavi');
   await act('Word Loom');
   check('loom console opens at once (no card before it)', await page.locator('.loom-console').isVisible() && !(await page.locator('.story-card:not([hidden])').isVisible()));
-  check('…and Tavi says what it reads in passing: pieces, six slots', await waitFor(async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Tavi: .*pieces, not words/.test(x)), 6000, 200), await page.evaluate(() => window.__vlGuide.barkOf('Tavi')));
+  check('…and Tavi says what it does, as a joke in passing: his name cut to a piece, “Ta” (P1-S, review D 7)', await waitFor(async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Tavi: .*Just “Ta”/.test(x)), 6000, 200), await page.evaluate(() => window.__vlGuide.barkOf('Tavi')));
   check('the next piece to lift pulses; no sentence tells how (the rail counts)', (await page.locator('.loom-console .chip.next').count()) === 1 && !(await page.locator('.loom-console p').count()) && /0 of 6/.test(await page.locator('.loom-console .loom-count').innerText()), await page.locator('.loom-console').innerText());
   await shot('loom-open');
   for (const w of ['Free', 'the', 'weaver']) { await press(page.locator('.loom-console .chip', { hasText: new RegExp('^' + w + '$') })); await page.waitForTimeout(300); }
@@ -878,16 +878,20 @@ await segment('chime', async () => {
   await page.evaluate(([x, z]) => window.__arcade.pose(x, z, 0, .2, 6, 0), [lant[0] + 1.2, lant[2] + .6]);
   check('reaching it starts the ending (a skip is offered)', await waitFor(async () => { await sim(.25); const e = await E(); return e.t >= 0 && e.skip && e.frozen; }, 10000, 200), JSON.stringify(await E()));
   // step it in game time; the parts in order, and frames of each
-  const A = await page.evaluate(() => window.__vlEnding.at), seen = { flight: false, mira: false, turned: false, title: false, zip: false };
+  const A = await page.evaluate(() => window.__vlEnding.at), seen = { flight: false, mira: false, turned: false, title: false, zip: false, hello: false, black: false, ask: false, flag: false };
   const said = async () => (await page.locator('.speech.bark:not([hidden])').allInnerTexts()).join(' | ');
-  let endT = 0, shots = [[A.release + 2.2, 'end-light'], [A.mira + 1, 'end-window'], [A.turn + 1.4, 'end-turn'], [A.zip + .8, 'end-title']];
-  for (let i = 0; i < 160; i++) {
+  // (task P1-S: "Hello, fifteen." from the window, the lab over black, then the question with the flag on the lab's monitor)
+  let endT = 0, shotBlack = false, shots = [[A.release + 2.2, 'end-light'], [A.mira + 1, 'end-window'], [A.turn + 1.0, 'end-turn'], [A.hello + .8, 'end-hello'], [A.ask + 1, 'end-ask'], [A.zip + .8, 'end-title']];
+  for (let i = 0; i < 240; i++) {
     const e = await E(); if (e.t < 0) break; endT = e.t;
     if (e.flight > .1 && e.flight < 1) seen.flight = true;
     if (/keep talking/i.test(await said())) seen.mira = true;
     if (e.turn > .99) seen.turned = true;
     if (e.title) seen.title = true;
     if ((await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => /look in here/.test(x ?? ''))) seen.zip = true;
+    if (/Hello, fifteen/.test(await said())) seen.hello = true;
+    { const L = await page.evaluate(() => window.__vlLab?.state); if (L?.active && L.black) { seen.black = true; if (!shotBlack && /drawing power/.test(L.log.join(' '))) { shotBlack = true; await shot('end-lab'); } }
+      if ((await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => /Do I tell them/.test(x ?? ''))) { seen.ask = true; if (/anomaly flag: \d/.test(L?.status ?? '') && await page.locator('.lab-cut:not([hidden])').count()) seen.flag = true; } }
     if (shots.length && e.t >= shots[0][0]) { await shot(shots[0][1]); shots.shift(); }
     await sim(.25);
   }
@@ -895,6 +899,9 @@ await segment('chime', async () => {
   check('Mira\'s voice comes back faint along it ("keep talking")', seen.mira, JSON.stringify(seen));
   check('the Warden\'s shape turns round in his window', seen.turned, JSON.stringify(seen));
   check('then the title "To be continued" and Zip\'s one quiet line', seen.title && seen.zip, JSON.stringify(seen));
+  check('the Warden, turned in his window, calls Zip by his number ("Hello, fifteen.")', seen.hello, JSON.stringify(seen));
+  check('the lab over black: the archived checkpoint is drawing power', seen.black, JSON.stringify(seen));
+  check('"Do I tell them?" with the anomaly flag in view on the lab\'s monitor', seen.ask && seen.flag, JSON.stringify(seen));
   const after = await E();
   check(`the ending gives control back by itself (after ${endT.toFixed(1)} s of game time)`, after.t < 0 && !after.frozen && endT > 10 && endT < 30, JSON.stringify(after));
   { const a = await zip(); await h.stick([0, -1], 1.2); const b = await zip(); check('…and Zip walks again after it', Math.hypot(b[0] - a[0], b[2] - a[2]) > .8, JSON.stringify([a, b])); }

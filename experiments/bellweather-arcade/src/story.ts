@@ -22,11 +22,11 @@ import { BLOSSOM_FAN, LOOM_FAN, CHIME_FAN, FAN_STARS, WARM_SKY, hopLane, loopLan
 import { fanVerdict } from './kit/fan-gates';
 import { save, type Checkpoint } from './save';
 import { createScriptRunner, validateScript } from './kit/story-script';
-import { FIRST_WORDS_L1 } from './worlds/first-words-story';
+import { FIRST_WORDS_L1, STORY_CLUES } from './worlds/first-words-story';
 import { station } from './worlds/first-words-stations';
 import { STOP2_STORY, LOOM_STATION, LOOM_RULES, LOOM_RING_STATION, LOOM_RING_RULES, LOOM_RING_REACT, LOOM_SAYINGS, LOOM_RING_CALLS, KNOT_STATION, KNOT_RULES, KNOT_SAYINGS } from './worlds/stop2-loom';
 import { ladderRoute } from './kit/ladder';
-import { buildSayings } from './kit/sayings';
+import { buildSayings, sayingsInWorld, type BuiltSayings } from './kit/sayings';
 import { createStation, stationActs } from './kit/station';
 import { createPeal, type PealState } from './kit/peal';
 import { buildPealBells } from './kit/peal-bells';
@@ -54,8 +54,22 @@ import { BLOSSOM_ISLE } from './worlds/blossom-isle';
 import { MIRA_MARKS } from './worlds/first-words-marks';
 import { buildLeftLantern, buildLightFlight } from './kit/left-lantern';
 import { buildWindowFigure } from './kit/silhouette';
-import { FIRST_WORDS_MOON } from './worlds/first-words-moods';
-import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, type SaySpot } from './worlds/first-words-opening';
+import { FIRST_WORDS_MOON, FIRST_WORDS_MOODS } from './worlds/first-words-moods';
+import type { Mood } from './kit/sky-mood';
+import { buildLabCutin } from './title';
+import { LAB_CUTINS, LAB_STATUS } from './worlds/first-words-lab';
+import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, type SaySpot } from './worlds/first-words-opening';
+
+// (task P1-S) the attack's fray (world bible 1: what nobody says frays; its colour drains): a greyed copy of the morning,
+// forced over the place while the town's voices are gone (kit/sky-mood force; registered before main builds the moods)
+function drainedMood(m: Mood, k: number, light: number): Mood {
+  const grey = (hex: string) => { const c = new T.Color(hex), h = { h: 0, s: 0, l: 0 }; c.getHSL(h); return '#' + c.setHSL(h.h, h.s * (1 - k), h.l * (1 - .12 * k)).getHexString(); };
+  const out = { ...m } as Record<string, unknown>;
+  for (const [key, v] of Object.entries(m)) if (typeof v === 'string' && v.startsWith('#')) out[key] = grey(v);
+  return { ...(out as unknown as Mood), sunIntensity: m.sunIntensity * light, glowStrength: m.glowStrength * light, hemiIntensity: m.hemiIntensity * light, exposure: m.exposure * (1 - .1 * k),
+    lamps: 0, fireflies: 0, streams: 1, hue: (m.hue ?? 0) * (1 - k), rimK: (m.rimK ?? 0) * light, inscatterK: (m.inscatterK ?? 0) * light };
+}
+if (!FIRST_WORDS_MOODS.drained) FIRST_WORDS_MOODS.drained = drainedMood(FIRST_WORDS_MOODS.morning, ATTACK_TRADE.drain.k, ATTACK_TRADE.drain.light);
 import { crossed, revealYaw, warmsIn } from './kit/reveal';
 import { buildMadeThings } from './kit/made-things';
 import { ERA_NEW, ERA_COMPILE, ERA_SIGNAL } from './worlds/first-words-era';
@@ -226,7 +240,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const beamMat = new T.MeshBasicMaterial({ color: '#b07bff', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
   const beam = new T.Mesh(new T.CylinderGeometry(.5, 1, 1, 20, 1, true), beamMat); beam.visible = false; scene.add(beam);
   const shipVoice = new T.Vector3(); g.anchor('Warden', () => ship.visible ? shipVoice.copy(ship.position).setY(ship.position.y + 1.4) : null);
-  const bolt = new T.Mesh(new T.CylinderGeometry(.05, .05, 1, 6, 1, true), new T.MeshBasicMaterial({ color: '#e6d0ff', blending: T.AdditiveBlending, transparent: true })); bolt.visible = false; scene.add(bolt);
+  const bolt = new T.Mesh(new T.CylinderGeometry(.05, .05, 1, 6, 1, true), new T.MeshBasicMaterial({ color: '#ff5a74', blending: T.AdditiveBlending, transparent: true })); bolt.visible = false;   // (P1-S: the bolt is his word, "Hush.": the Blank's red)
+  scene.add(bolt);
   const sparkMat = new T.MeshBasicMaterial({ color: '#fff0a8' });
   const spark = new T.Mesh(new T.IcosahedronGeometry(.13, 1), sparkMat); spark.visible = false; scene.add(spark);
   const sparkHalo = new T.Mesh(new T.SphereGeometry(.32, 16, 10), new T.MeshBasicMaterial({ color: '#ffd36b', transparent: true, opacity: .35, depthWrite: false, blending: T.AdditiveBlending })); spark.add(sparkHalo);
@@ -515,7 +530,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     watchFrom: k => k === 'moon' ? moonWatch() : null,
     onReach: toss,
     // (the first moon is answered by the toss itself: no second line over it)
-    onThought: id => { if (id.startsWith('outcome:')) { const oc = id.slice(8), b = MIRA_REACT[oc], zt = MIRA_ZIP_REACT[oc]; if (b && !(oc === 'wrong-way' && !tossed.length)) later(1.2, () => story.bark('sentence', b, 2.2)); if (zt) later(2.6, () => story.thinkOnce(zt)); } },
+    onThought: id => { if (id.startsWith('outcome:')) { const oc = id.slice(8), b = MIRA_REACT[oc], zt = MIRA_ZIP_REACT[oc]; if (b && !(oc === 'wrong-way' && !tossed.length)) later(1.2, () => story.bark('sentence', b, 2.2)); if (zt) { later(2.6, () => story.thinkOnce(zt)); later(6.5, () => labCue(zt)); } } },
     onComplete: () => {
       o.host.classList.remove('mira-game'); sentenceReady = false; action(null); goal(null, null); zipFeels('happy', 4); talking = true;   // (the two-shot: Mira and Zip, while she says it)
       // the want, said aloud (and nothing before the attack warns of it)
@@ -696,7 +711,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       for (const sld of built.d.solids) o.solid(sld.x, sld.z, sld.r);
       o.solid(LOOM_AT.x, LOOM_AT.z, 1.35);
       o.enterIsland(built.d.cameraBlockers.filter(b => b.name !== 'island-rock'));
-      tavi.visible = cloth.visible = true;
+      tavi.visible = cloth.visible = true; buildEvalCloth();
       // what Zip's engine reads on the isle, written where the player walks (task R: the ring's calls are read from it)
       if (!loomSays) loomSays = buildSayings(scene, LOOM_SAYINGS);
       for (const p of LOOM_SAYINGS.places) if (p.kind !== 'voice') o.solid(p.at[0], p.at[2], .45);
@@ -708,7 +723,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     isle.leave(); o.setGround?.((LOOM_ISLE.elevation ?? 0)); enter2('loom'); o.teleport(LOOM_LAND.x, LOOM_LAND.z - 1.2, 0);
     later(9, () => strayHint('loom'));
   };
-  const toLoom = () => { enter2('to-loom'); };
+  const toLoom = () => { enter2('to-loom'); labCue('relay-done'); };
   // the hop to Loom Isle is flown too, a short lane of four rings and no drones (run 27: it was a cut,
   // "a little disappointing after the first one")
   const flyLoom = () => {
@@ -773,7 +788,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const chime = buildChime({ guide: g, host: o.host, station: chimeSt,
     onWorld: (what) => {
       if (what === 'cast') { ringBells(.5); tower.spinT = .8; }
-      if (what === 'vault-opens') { tower.doorTo = 1; ringBells(1.2, true); spire.surge(); }
+      if (what === 'vault-opens') { tower.doorTo = 1; ringBells(1.2, true); spire.surge(); openJar(); }
       if (what === 'lock-grinds') tower.jamT = .7;
       if (what === 'lock-jams') { tower.jamT = 1.4; later(.4, () => stop3.thinkOnce('chime-warden')); }
       if (what === 'crowd-cheers') { zipFeels('happy', 4); crowd('cheer'); ringBells(1.6, true); spire.surge(); }
@@ -785,6 +800,97 @@ export function buildStory(scene: T.Scene, o: Opts) {
     enter3('chime-done'); later(.4, () => voiceMoment.play(ZIP_AWAKE.loom + bonus(), ZIP_AWAKE.chime + bonus(), () => { later(3, () => stop3.thinkOnce('chime-done')); later(3 + DEMO_END.delay, () => callEnding()); }));
     later(2.2, () => { zipFeels('happy', 4); story.thinkOnce('voice-back'); });
   } }); }
+  // ── The lab's cut-ins (task P1-S; worlds/first-words-lab.ts LAB_CUTINS, title.ts buildLabCutin): queued by story
+  // moments, shown when nothing else holds the screen (no film, card or flight), play going on under them. Their status
+  // line is Zip's anomaly flag (DECISIONS D1): 1 at the start (the title shows it), +1 at each moment LAB_STATUS.climbs
+  // names, plus what the knots recorded (task P1-L: window.__vlFlag, a number of raises or { raised }). ──
+  type VoiceLike = { has(w: string, t: string): boolean; play(w: string, t: string, o: object): Promise<void>; duration(w: string, t: string): number };
+  const labSpeak = (who: string, text: string) => { const v = (window as unknown as { __vlVoice?: VoiceLike }).__vlVoice; if (!v?.has(who, text)) return 0; void v.play(who, text, { channel: 'bark' }); return v.duration(who, text); };
+  const lab = buildLabCutin(o.host, { speak: labSpeak, skip: S.labels.skip });
+  const labQueue: string[] = [], labPlayed = new Set<string>(), flagRaised = new Set<string>(); let cleanFlight = false, flagShown = 1, labRoom = false;
+  const knotFlag = () => { const v = (window as unknown as { __vlFlag?: number | { raised?: number } }).__vlFlag; return typeof v === 'number' ? v : typeof v?.raised === 'number' ? v.raised : 0; };
+  /** what the knots say Zip did with the Warden's word: read it as text, not an order (P1-L's { read } count), for the ending */
+  const knotsRead = () => { const v = (window as unknown as { __vlFlag?: { read?: number } }).__vlFlag; return typeof v === 'object' && v ? v.read ?? 0 : 0; };
+  const flagNow = () => 1 + flagRaised.size + knotFlag();
+  const labCue = (when: string) => { if (LAB_STATUS.climbs.includes(when)) flagRaised.add(when); for (const c of LAB_CUTINS) if (c.when === when && !labPlayed.has(c.id)) { labPlayed.add(c.id); labQueue.push(c.id); } };
+  const labCond = (k: string) => k === 'misfire:sink' ? !!(window as unknown as { __vlLoud?: { found?: string[] } }).__vlLoud?.found?.includes('sink') : k === 'clean-flight' ? cleanFlight : false;
+  const playLab = (id: string, done?: () => void) => {
+    const c = LAB_CUTINS.find(x => x.id === id); if (!c) { done?.(); return; }
+    const lead = c.first?.find(f => labCond(f.if)), lines = lead ? [...lead.lines, ...c.lines] : c.lines, n = flagNow();
+    const status = c.status ?? LAB_STATUS.flag(n), from = !c.status && n !== flagShown ? LAB_STATUS.flag(flagShown) : undefined; if (!c.status) flagShown = n;
+    if (!c.black) { labRoom = true; g.makeRoom(true); }
+    lab.play({ lines, status, from, black: c.black, done: () => { if (labRoom) { labRoom = false; g.makeRoom(false); } done?.(); } });
+  };
+  // (and once Zip's thoughts are said: a cut-in holds them, and a held thought comes back later, somewhere else in the view)
+  const labFree = () => cut < 0 && opening < 0 && ending < 0 && !titleView && !g.cardOpen && beat !== 'fly' && !flight.active && !g.thinking;
+  const tickLab = (dt: number) => { lab.tick(dt); if (!lab.active && labQueue.length && labFree()) playLab(labQueue.shift()!); };
+  (window as unknown as { __vlLab?: unknown }).__vlLab = { get state() { return lab.state; }, get queue() { return labQueue.slice(); }, get flag() { return flagNow(); }, cue: labCue, play: (id: string) => playLab(id) };
+
+  // ── The clues (task P1-S; worlds/first-words-story.ts STORY_CLUES): props with readable text. Each offers its writing
+  // close up like a sign (kit/sayings sayingsInWorld, main.ts shows it), and nothing points at it ──
+  const C = STORY_CLUES, brass = new T.MeshLambertMaterial({ color: '#b8893a' });
+  const clueTex = (lines: string[], s: { bg: string; ink: string; font: string; lh: number; pad: number; W?: number; weave?: string; edge?: string }) => {
+    const W = s.W ?? 1024, H = Math.ceil(s.pad * 2 + lines.length * s.lh), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d')!;
+    c.fillStyle = s.bg; c.fillRect(0, 0, W, H);
+    if (s.weave) { c.strokeStyle = s.weave; c.lineWidth = 2; for (let x = 0; x < W; x += 12) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } for (let y = 0; y < H; y += 12) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } }
+    if (s.edge) { c.strokeStyle = s.edge; c.lineWidth = 10; c.strokeRect(5, 5, W - 10, H - 10); }
+    c.fillStyle = s.ink; c.font = s.font; c.textAlign = 'center'; c.textBaseline = 'middle';
+    lines.forEach((l, i) => c.fillText(l, W / 2, s.pad + s.lh * (i + .5), W - s.pad * 2));
+    const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; return { tex, aspect: H / W };
+  };
+  // its writing, read close up from in front (like a sign's)
+  const clueReader = (id: string, at: T.Vector3, yaw: number, text: string, reach = 2.8): BuiltSayings => {
+    const front = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), place = { id, kind: 'plaque' as const, at: [at.x, at.y, at.z] as [number, number, number], yaw, step: 0 };
+    return { group: new T.Group(), anchor: k => k === id ? at.clone() : null, glow: () => {},
+      near: (p, r = reach) => { const dx = p.x - at.x, dz = p.z - at.z; if (Math.hypot(dx, dz) > r || dx * front.x + dz * front.z < .2 || Math.abs(p.y - at.y) > 4) return null; return { place, text, at: at.clone().setY(at.y + .6) }; } };
+  };
+  const inFront = (at: T.Vector3, yaw: number, r: number) => { const z = o.zip(), dx = z.x - at.x, dz = z.z - at.z; return Math.hypot(dx, dz) < r && dx * Math.sin(yaw) + dz * Math.cos(yaw) > .2 && Math.abs(z.y - at.y) < 4; };
+  // the outlook: the courier's mooring post, its two plates (the older one dim)
+  { const [bx, bz] = C.berth.at, f = new T.Vector3(Math.sin(C.berth.yaw), 0, Math.cos(C.berth.yaw));
+    const post = new T.Mesh(new T.CylinderGeometry(.05, .07, 1.45, 10), brass); post.position.set(bx, .13 + .725, bz); post.name = 'clue-berth'; scene.add(post); o.solid(bx, bz, .12);
+    for (const pl of C.berth.plates) {
+      const { tex, aspect } = clueTex([pl.text], pl.old ? { bg: '#5d4b33', ink: '#cdb88c', font: '700 60px Georgia, DejaVu Serif, serif', lh: 88, pad: 22, W: 700, edge: '#3b2f20' } : { bg: '#d8a94a', ink: '#2a1d0e', font: '700 60px Georgia, DejaVu Serif, serif', lh: 88, pad: 22, W: 460, edge: '#8a6424' });
+      const w = pl.old ? .86 : .56, m = new T.Mesh(new T.PlaneGeometry(w, w * aspect), new T.MeshBasicMaterial({ map: tex, toneMapped: false }));
+      m.position.set(bx + f.x * .07, .13 + pl.y, bz + f.z * .07); m.rotation.y = C.berth.yaw; scene.add(m);
+    }
+    sayingsInWorld.all.unshift(clueReader('clue-berth', new T.Vector3(bx, 1.1, bz), C.berth.yaw, C.berth.plates.map(p => p.text).join('\n')));
+  }
+  // Loom Isle: a bolt of the loom's old cloth on a rack by the path, the transcript woven in (built with the isle's walks)
+  let evalCloth: { at: T.Vector3; yaw: number } | null = null;
+  function buildEvalCloth() {
+    if (evalCloth) return; const K = C.cloth, y0 = (LOOM_ISLE.elevation ?? 0) + .13, [cx, cz] = K.at, side = new T.Vector3(Math.cos(K.yaw), 0, -Math.sin(K.yaw));
+    const rack = new T.Group(); rack.position.set(cx, y0, cz); rack.rotation.y = K.yaw; rack.name = 'clue-cloth'; scene.add(rack);
+    const wood = new T.MeshLambertMaterial({ color: '#5b4334' });
+    for (const s of [-1, 1]) { const p = new T.Mesh(new T.CylinderGeometry(.04, .05, 2.3, 8), wood); p.position.set(s * (K.w / 2 + .08), 1.15, 0); rack.add(p); o.solid(cx + side.x * s * (K.w / 2 + .08), cz + side.z * s * (K.w / 2 + .08), .1); }
+    const bar = new T.Mesh(new T.CylinderGeometry(.03, .03, K.w + .3, 8), brass); bar.rotation.z = Math.PI / 2; bar.position.y = 2.26; rack.add(bar);
+    const { tex, aspect } = clueTex(K.lines, { bg: '#2b2350', ink: '#8ff0dc', font: '600 58px ui-monospace, Consolas, "DejaVu Sans Mono", monospace', lh: 84, pad: 40, weave: '#3a3170', edge: '#e2b45c' });
+    const h = K.w * aspect, cl = new T.Mesh(new T.PlaneGeometry(K.w, h), new T.MeshBasicMaterial({ map: tex, toneMapped: false, side: T.DoubleSide })); cl.position.y = 2.22 - h / 2; rack.add(cl);
+    evalCloth = { at: new T.Vector3(cx, y0 + 2.22 - h / 2, cz), yaw: K.yaw };
+    sayingsInWorld.all.unshift(clueReader('clue-cloth', evalCloth.at, K.yaw, K.lines.join('\n'), K.reach));
+  }
+  // the Chime vault: when it opens, a jar of light with a voice in it that isn't the town's; it says its line on a loop
+  let jar: { at: T.Vector3; light: T.Mesh; plays: number; nextAt: number } | null = null;
+  const jarHead = new T.Vector3(); g.anchor(C.jar.speaker, () => jar ? jarHead.copy(jar.at).setY(jar.at.y + .75) : null);
+  function openJar() {
+    if (jar || !findTower() || !tower.door) return;
+    const at = tower.door.getWorldPosition(new T.Vector3()), toward = new T.Vector3(CHIME_LAND.x - at.x, 0, CHIME_LAND.z - at.z); if (toward.lengthSq() > .01) at.addScaledVector(toward.normalize(), .9);   // (in front of the door, on the landing's side) at.y = CHIME_AT.y + .02;
+    const root = new T.Group(); root.position.copy(at); root.scale.setScalar(3.2); root.name = 'clue-jar'; scene.add(root);
+    const glass = new T.Mesh(new T.CylinderGeometry(.09, .09, .18, 16, 1, true), new T.MeshLambertMaterial({ color: '#dfe8f0', transparent: true, opacity: .35, side: T.DoubleSide, depthWrite: false })); glass.position.y = .09; root.add(glass);
+    const cap = new T.Mesh(new T.CylinderGeometry(.095, .095, .03, 16), new T.MeshLambertMaterial({ color: '#eef1f5' })); cap.position.y = .195; root.add(cap);
+    const light = new T.Mesh(new T.SphereGeometry(.05, 12, 8), new T.MeshBasicMaterial({ color: '#ffb46e', toneMapped: false })); light.position.y = .09; root.add(light);
+    jar = { at, light, plays: 0, nextAt: t + C.jar.after };
+  }
+  const tickClues = () => {
+    if (evalCloth && (beat.startsWith('loom') || beat === 'to-chime') && !g.cardOpen && inFront(evalCloth.at, evalCloth.yaw, C.cloth.reach)) story.thinkOnce(C.cloth.thought);
+    if (!jar) return; const J = C.jar, z = o.zip();
+    jar.light.scale.set(1, 1.5, 1).multiplyScalar(1 + .3 * Math.abs(Math.sin(t * 5.3) * Math.sin(t * 2.1)));   // a voice with no sound
+    if (jar.plays < J.times && t >= jar.nextAt && Math.hypot(z.x - jar.at.x, z.z - jar.at.z) < J.near) {
+      jar.plays++; jar.nextAt = t + J.again; const secs = g.bark(J.speaker, J.line, 3.2, { anon: true }) || 3.2;   // (no name: the player should recognise the voice in the lab cut-in, not read it off a label)
+      if (jar.plays === 1) { later(secs + .5, () => story.thinkOnce(J.thought)); later(secs + J.cue, () => labCue('jar-heard')); }
+    }
+  };
+  (window as unknown as { __vlClues?: unknown }).__vlClues = { get cloth() { return evalCloth?.at.toArray() ?? null; }, get clothYaw() { return C.cloth.yaw; }, get jar() { return jar ? { at: jar.at.toArray(), plays: jar.plays } : null; }, openJar: () => openJar(), buildCloth: () => buildEvalCloth() };
+
   // ── Mira's marks (worlds/first-words-marks.ts; the lantern: kit/left-lantern.ts): on each isle, a lantern she said into
   // being and dropped through the Warden's hatch, on the way from the landing to the stop's machine. Reach one and her
   // line plays out of it (her bubble over it); Zip answers in a thought. Shown only near its isle. ──
@@ -828,9 +934,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const E = DEMO_END, lastMark = marks[marks.length - 1];
   // (his window sits on the tower's axis; it is depth-tested, so the isles hide it like anything else)
   const WINDOW_AT = SPIRE.at.clone().add(new T.Vector3(0, SPIRE.height * E.window.up, 0));
-  const warden = buildWindowFigure({ size: E.window.size, window: 1.6, overlay: false }); warden.root.position.copy(WINDOW_AT); scene.add(warden.root);
+  const warden = buildWindowFigure({ size: E.window.size, window: 1.6, overlay: false, ears: E.window.ears }); warden.root.position.copy(WINDOW_AT); scene.add(warden.root);
   const lightFlight = buildLightFlight(scene, { color: E.window.light });
-  let ending = -1, endWas = -1, calling = false, wardenK = 0, turnK = 0;
+  let ending = -1, endWas = -1, calling = false, wardenK = 0, turnK = 0, endBlack = false;
   const endV = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 1.6 }, endFrom = new T.Vector3(), endDir = new T.Vector3(), endSide = new T.Vector3();
   const endTitle = document.createElement('div'); endTitle.className = 'end-title'; endTitle.hidden = true; endTitle.innerHTML = '<h2></h2>'; endTitle.querySelector('h2')!.textContent = E.title; o.host.appendChild(endTitle);
   const endSkip = document.createElement('button'); endSkip.type = 'button'; endSkip.className = 'round end-skip'; endSkip.textContent = E.skip; endSkip.hidden = true; o.host.appendChild(endSkip);
@@ -855,6 +961,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const finishEnding = (skipped: boolean) => {
     if (ending < 0) return;
     ending = -1; endWas = -1; endSkip.hidden = true; o.host.classList.remove('cutscene'); lightFlight.stop(); wardenK = .45; warden.turn(1); warden.glow(0);
+    if (endBlack) { endBlack = false; lab.skip(); } labCue('epilogue');   // (P1-S: the lab's last word, once control is back)
     g.quiet('Mira'); g.anchor('Mira', headOf(mira, 2.0)); lastMark.l.glow = .25; zipFeels(null);
     if (skipped) { endTitle.hidden = false; endTitle.classList.add('on'); later(2.2, () => endTitle.classList.remove('on')); }
     else endTitle.classList.remove('on');
@@ -869,6 +976,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (beat === 'chime-done' || ending >= 0) { warden.set(wardenK); } else warden.set(0);
     if (calling && !g.cardOpen && Math.hypot(o.zip().x - lastMark.at.x, o.zip().z - lastMark.at.z) < MIRA_MARKS.reach) startEnding();
     if (ending < 0) return;
+    if (endBlack) { if (lab.active) { ending = endWas; return; } endBlack = false; }   // (the lab's cut-in over black holds the beat)
     const A = E.at, c = ending, c0 = endWas, at = (x: number) => c0 < x && c >= x; endWas = c;
     lightFlight.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); lightFlight.tick(dt, o.camera);
     if (at(A.release)) {
@@ -884,8 +992,14 @@ export function buildStory(scene: T.Scene, o: Opts) {
     // he turns round in the window: his back to us, then facing us, eyes lit
     turnK = T.MathUtils.smoothstep(c, A.turn, A.turn + 1.1); warden.turn(turnK); if (at(A.turn)) sfx.bell(0, .35);
     if (c > A.cut && c < A.back) wardenK = 1;
-    if (at(A.back)) { endV.cut++; wardenK = .45; g.quiet('Mira'); g.anchor('Mira', headOf(mira, 2.0)); }
+    // (P1-S) the twist is his ears and one word: he calls Zip by his number; a second line if Zip read his words, not obeyed
+    if (at(A.hello)) { g.anchor('Warden', wardenWindow); g.bark('Warden', E.hello, 2.2, { tone: 'warden' }); }
+    if (at(A.read) && knotsRead() > 0) g.bark('Warden', E.read, 2.8, { tone: 'warden' });
+    if (at(A.back)) { endV.cut++; wardenK = .45; g.quiet('Mira'); g.quiet('Warden'); g.anchor('Mira', headOf(mira, 2.0)); g.anchor('Warden', () => ship.visible ? shipVoice.copy(ship.position).setY(ship.position.y + 1.4) : null);
+      // the lab, over black: the archived checkpoint is drawing power (its lines hold the beat's clock)
+      endBlack = true; labPlayed.add('power'); playLab('power'); }
     if (at(A.title)) { endTitle.hidden = false; void endTitle.offsetWidth; endTitle.classList.add('on'); }
+    if (at(A.ask)) { lab.status(LAB_STATUS.flag(flagNow()), A.flag); g.think(E.ask); }
     if (at(A.zip)) g.think(E.zip);
     if (c >= A.end) finishEnding(false);
   };
@@ -1014,7 +1128,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const lockHear = (k: string, c?: { asks?: { adds: string[] }[]; adds: string[] }) => {
     showTumblers((c?.asks ?? (c ? [c] : [])).map(a => a.adds[0] ?? '…'));
     ringBells(.5); tower.spinT = .8;
-    if (k === 'vault-opens') { tower.doorTo = 1; ringBells(1.2, true); spire.surge(); g.toast(STOP3_STORY.toasts.vault, 1300); return 3; }
+    if (k === 'vault-opens') { tower.doorTo = 1; ringBells(1.2, true); spire.surge(); openJar(); g.toast(STOP3_STORY.toasts.vault, 1300); return 3; }
     if (k === 'lock-grinds' || k === 'lock-rattles') { tower.jamT = k === 'lock-rattles' ? 1.1 : .7; return 2.6; }
     return 2.2;
   };
@@ -1212,7 +1326,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       g.hush(FLIGHT_THOUGHTS);
       enter('isle'); o.enterIsland(isle.cameraBlockers); o.teleport(isle.landing.x - 1.2, isle.landing.z - 1.4, 0); boat.position.set(isle.landing.x - 3.2, boat.position.y, isle.landing.z + .8); dimTo = 0;
       // (the drones count only once one had a fair chance to see the skiff: a short flight carries no spotted penalty)
-      const f = fanStars(r);
+      const f = fanStars(r); cleanFlight = !!f.v.likelyLine && r.spotted === 0;   // (a lab cut-in's reactive line)
       loud.landed([true, f.read, r.spotted === 0 || r.fair === 0], f.v); story.stars('flight', [true, f.read, r.spotted === 0 || r.fair === 0], { spotted: r.spotted, fan: f.fan }, () => {
         isle.greet(() => { isle.arrive(); later(.6, () => story.thinkOnce('gate')); later(10, () => strayHint('blossom')); });
       });
@@ -1226,6 +1340,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const endAttack = () => {
     zipFeels('sad'); dome.visible = false; domeT = -1; kb = -1; g.keepClear('attack-subject', null);
+    domeMat.opacity = .62; drainK = drainTo = 0; o.moodForce?.(null); tradeStep = -1; stepK = -1;
     faceK = 0; wardenFace.set(0);
     if (beat !== 'attack') return;
     shot = null; shake = 0; g.close();
@@ -1278,6 +1393,41 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // shatters, and Zip is knocked back. (Blind run 32: the old dash-and-zap "made me feel like the
   // button was fake"; now it visibly works, for a moment.)
   let shielded = false, dash = -1, domeT = -1, kb = -1, shieldWait = 0, shieldCried = false; const dashFrom = new T.Vector3(), dashTo = new T.Vector3();
+  // the trade (worlds/first-words-opening.ts ATTACK_TRADE): the shield holds; Mira steps out and trades herself for the
+  // town's voices. tradeStep: the step running (-1 none); traded: she has gone out to him (the film runs on);
+  // stepK: her walk out of the dome; miraCast: she cast it herself; drain: how much of the square's colour is gone
+  let traded = false, tradeStep = -1, tradeWait = 0, stepK = -1, miraCast = false, faceZip = false, drainK = 0, drainTo = 0;
+  const miraOut = new T.Vector3(), TR = ATTACK_TRADE;
+  const voiceFx = buildNaniteSwarm(scene, { max: 520, color: TR.voices.color, size: TR.voices.size });
+  const eyeAt = new T.Vector3(), shipEye = () => eye.getWorldPosition(eyeAt);
+  // the town's heads near the outlook (painted-life folk, the morning's baker and child): whose voices he takes
+  const voiceHeads = () => {
+    const hs: (() => T.Vector3)[] = [];
+    for (const f of folk) if (f.visible && f.position.distanceTo(miraAt) < TR.near) { const v = new T.Vector3(); hs.push(() => v.copy(f.position).setY(f.position.y + 1.65 * f.scale.y)); }
+    for (const p of morningFolk.values()) if (p.root.visible) { const v = new T.Vector3(); hs.push(() => p.headTop.getWorldPosition(v)); }
+    return hs;
+  };
+  const tradeDo = (id: string) => {
+    if (id === 'breaks') { sfx.zap(); shake = Math.max(shake, .22); sparkFx.burst(dome.localToWorld(domeTop.clone()), 26, 2, '#e9d6ff'); }
+    else if (id === 'drain') { drainTo = 1; bells?.nudge(.5); sfx.rumble(.5); for (const h of voiceHeads()) voiceFx.stream(h, shipEye, TR.voices.per, TR.voices.secs, { spread: .12, curl: .7, stagger: 1.1 }); }
+    else if (id === 'step') {
+      // out of the dome, along the rail (toward the Eye's side), so he takes her and not the shield
+      const toZip = tmp.copy(o.zip()).sub(miraAt).setY(0).normalize(), side = new T.Vector3(-toZip.z, 0, toZip.x);
+      if (side.dot(tmp2.copy(hover).sub(miraAt).setY(0)) < 0) side.negate();
+      miraOut.copy(miraAt).addScaledVector(side, TR.out); stepK = 0;
+    }
+    else if (id === 'lights') faceZip = true;
+    else if (id === 'go') { traded = true; faceZip = false; zipFeels('afraid'); drainTo = 0; for (const h of voiceHeads()) voiceFx.stream(shipEye, h, Math.ceil(TR.voices.per * .7), TR.voices.back, { spread: .3, curl: .6, stagger: .9 }); }
+  };
+  (window as unknown as { __vlAttack?: unknown }).__vlAttack = { get step() { return tradeStep < 0 ? null : TR.steps[Math.min(tradeStep, TR.steps.length) - 1]?.id ?? 'start'; }, get traded() { return traded; }, get drain() { return +drainK.toFixed(2); }, get byMira() { return miraCast; }, get dome() { return dome.visible; }, get heads() { return voiceHeads().length; } };
+  const tickTrade = (dt: number) => {
+    if (tradeStep < 0 || tradeStep >= TR.steps.length) return;
+    tradeWait -= dt; if (tradeWait > 0) return;
+    const s = TR.steps[tradeStep]; tradeDo(s.id);
+    const said = s.line ? story.bark(s.line[0], s.line[1], s.sec, s.line[0] === 'warden' ? 'warden' : undefined) : 0;
+    tradeStep++; const nx = TR.steps[tradeStep];
+    tradeWait = (nx?.wait ?? 0) + (s.line ? Math.max(said, s.sec ?? 0) : 0);
+  };
   const domeMat = new T.MeshStandardMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: 1, roughness: .3, transparent: true, opacity: .62, side: T.DoubleSide, depthWrite: false });
   const domeSkin = naniteSkin(domeMat, { cell: .09, seam: .65, spark: 1.4, rim: .7, key: 'zip-shield' });
   const dome = new T.Mesh(new T.SphereGeometry(1.05, 48, 24, 0, Math.PI * 2, 0, Math.PI * .56), domeMat); dome.visible = false; dome.renderOrder = 9; scene.add(dome);
@@ -1300,6 +1450,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const startAttack = () => {
     zipFeels('afraid');
     chosen.clear(); cutHold = 0; shouted = false; marioAt = -1; grabbing = false; shieldWait = 0; shieldCried = false;
+    traded = false; tradeStep = -1; stepK = -1; miraCast = false; faceZip = false; drainK = drainTo = 0; domeMat.opacity = .62;
     g.close(); g.hush(['sim', 'npc']); talking = false; enter('attack'); cut = 0; skip.hidden = false; dimTo = 1; action(null);
     o.host.classList.add('cutscene'); ship.visible = true; ship.position.copy(far);
     // every word in the air turns toward the horizon: the rivers of letters run to the Warden's engine, and the
@@ -1624,6 +1775,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     },
     start(from?: Checkpoint) {
       const b = from ?? new URLSearchParams(location.search).get('beat');
+      if (b && ['to-loom', 'loom', 'to-chime', 'chime', 'chime-done'].includes(b)) flagRaised.add('relay-done');   // (P1-S: the flag as it stood there)
       if (!b) { finds.clear(); loud.newRun(); rare.newRun(); peal.restore({ points: 0, counted: [], from: {} }); o.music?.clear(); o.zipCharms?.(0); firstRise = true; }   // a new run: the sparks are out there again, and the bells start quiet
       if (b === 'gate-open') { if (mira) mira.visible = false; placeName = story.beat('isle').place ?? null; beat = 'isle'; o.enterIsland(isle.cameraBlockers); isle.restoreOpen(); setTimeout(() => o.teleport(0, 45.2, 0), 50); return; }
       if (b === 'attack') { talking = true; setTimeout(() => { o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); skiff.showLantern(); startAttack(); }, 50); return; }
@@ -1650,12 +1802,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
       startOpening();
     },
     tick(dt: number) {
-      t += dt; if (feltUntil && t > feltUntil) zipFeels(null); tickHolo(dt); peal.tick(dt); pealFx.tick(dt); loud.tick(dt); skyFx.tick(hitStop.real);
+      t += dt; if (feltUntil && t > feltUntil) zipFeels(null); tickLab(dt); tickClues(); tickHolo(dt); peal.tick(dt); pealFx.tick(dt); loud.tick(dt); skyFx.tick(hitStop.real);
       // the earned reveal (kit/reveal.ts, worlds/first-words-opening.ts ARCH_REVEAL): the first time back through the
       // garden arch after the attack, the camera eases toward what it frames (input cancels), and one soft chime
       { const z = o.zip(); if (!revealed && ARCH_REVEAL.beats.includes(beat) && revealWas && crossed(ARCH_REVEAL, revealWas, z)) { revealed = true; revealLog.push(+t.toFixed(2)); if (!o.reduced?.()) o.ease?.(revealYaw(ARCH_REVEAL, z.x, z.z), ARCH_REVEAL.secs, ARCH_REVEAL.rate); later(.8, () => sfx.bell(5, .3)); } (revealWas ??= new T.Vector3()).copy(z); }
       o.zipShift?.('chest', t < chestUntil || (t >= wordFrom && t < wordUntil) || engine.active || loomRing.active || lockRing.active || bardRing.active || knot.active || knot3.active); o.zipShift?.('cage', t < cageUntil); o.zipShift?.('wings', flight.active); sparkFx.tick(dt); const z = o.zip();
-      g.zipClarity = beat === 'loom-done' || beat === 'to-chime' || beat.startsWith('chime') ? ZIP_CLARITY.loom : ZIP_CLARITY.skiff;   // his voice clears as engine pieces return
+      g.zipClarity = ending >= 0 ? ZIP_CLARITY.ending : beat === 'chime-done' ? ZIP_CLARITY.done : beat.startsWith('chime') ? ZIP_CLARITY.chime : beat === 'loom-done' || beat === 'to-chime' ? ZIP_CLARITY.loom : beat === 'meet' ? ZIP_CLARITY.meet : ZIP_CLARITY.skiff;   // his voice clears as engine pieces return (P1-S: and is whole at the end)
       const sky = beat === 'fly' || beat === 'isle' || beat.startsWith('loom') || beat === 'to-loom' || beat === 'to-chime' || beat.startsWith('chime');
       if (sky !== skyShown) { skyShown = sky; world.show('next', sky); world.show('route', sky); }
       if (beat.startsWith('loom') || beat === 'to-chime' || beat.startsWith('chime')) world.show('next2', true);
@@ -1712,13 +1864,15 @@ export function buildStory(scene: T.Scene, o: Opts) {
         //  the town, toward the Blossom Isle  ·  6 Zip tries to shout; only static.
         const slow = !shielded && cut > 4.6 && cut < SHIELD_HOLD.at;
         // the grab: from the dome's crack (or once the chance to cast is gone) until she is taken
-        if (!grabbing && cut > 4.5 && cut < ATTACK_GRAB.until && (shielded ? domeT >= 1.9 : cut >= ATTACK_GRAB.at)) grabbing = true;
+        if (!grabbing && cut > 4.5 && cut < ATTACK_GRAB.until && (shielded ? traded : cut >= ATTACK_GRAB.at)) grabbing = true;
         // a voiced line holds the film at the next beat until it has been said
         const c0 = cut; let next = cut + dt * (slow ? .35 : grabbing && cut < 6.9 ? ATTACK_GRAB.rate : 1);
-        if (domeT >= 0 && domeT < 1.9) next = cut;   // the dome holds: so does everything
+        if (shielded && !traded) next = cut;   // the dome holds: so does everything, until she has traded herself (P1-S)
         // the film waits for his one action (SHIELD_HOLD; runs 42-45 missed it 4 of 4): at the cast it holds, the beam
         // bearing down and Mira crying out, until he casts or the time runs out (real time: then the film goes on at 1x)
-        else if (!shielded && c0 < 6.0 && next >= SHIELD_HOLD.at && shieldWait < SHIELD_HOLD.secs) { next = Math.max(c0, SHIELD_HOLD.at - 1e-4); shieldWait += dt; if (shieldWait >= SHIELD_HOLD.secs * .55 && !shieldCried) { shieldCried = true; story.bark('mira_cry', 'shield', 1.4); } }
+        else if (!shielded && c0 < 6.0 && next >= SHIELD_HOLD.at && shieldWait < SHIELD_HOLD.secs) { next = Math.max(c0, SHIELD_HOLD.at - 1e-4); shieldWait += dt; if (shieldWait >= SHIELD_HOLD.secs * .55 && !shieldCried) { shieldCried = true; story.bark('mira_cry', 'shield', 1.4); }
+          // (P1-S) never cast: she casts it herself, the same dome from her side (no fail state, same scene)
+          if (shieldWait >= SHIELD_HOLD.secs) { shielded = true; miraCast = true; action(null); story.bark('mira_cry', 'self', 1.4); sfx.speak(2); dash = .3; dashFrom.copy(o.zip()); dashTo.copy(o.zip()); if (shieldRing.visible) shieldRing.visible = false; } }
         if (t < cutHold) for (const gate of CUT_GATES) if (c0 < gate && next >= gate) { next = gate - 1e-4; break; }
         cut = next; const c = cut;
         const zH = zHead.copy(z).setY(z.y + 1.1);
@@ -1732,10 +1886,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
         ship.updateMatrixWorld(); tickFace(dt, c >= 2.55 && c < 9.2); ship.rotation.z = Math.sin(t * .8 + .6) * .07; eye.scale.setScalar(1 + .12 * Math.sin(t * 8) + (c > 2.6 && c < 3.4 ? .5 : 0));
         // the beam takes Mira; her hat falls
         beam.visible = c > 4.5 && c < 6.9; beamMat.opacity = beam.visible ? .35 + .15 * Math.sin(t * 14) : 0;
-        if (beam.visible) { const from = miraAt.clone().setY(.3); tmp.copy(ship.position).sub(from); beam.position.copy(from).addScaledVector(tmp, .5); beam.scale.set(.8, tmp.length(), .8); beam.quaternion.setFromUnitVectors(up, tmp.normalize()); }
-        if (mira && c > .6 && c < 4.8) { const want = Math.atan2(-(ship.position.x - mira.position.x), -(ship.position.z - mira.position.z)); let d = ((want - mira.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; mira.rotation.y += d * Math.min(1, dt * 2.5); }
+        if (beam.visible) { const from = (stepK >= 0 ? miraOut : miraAt).clone().setY(.3); tmp.copy(ship.position).sub(from); beam.position.copy(from).addScaledVector(tmp, .5); beam.scale.set(.8, tmp.length(), .8); beam.quaternion.setFromUnitVectors(up, tmp.normalize()); }
+        if (mira && stepK >= 0 && stepK < 1) { stepK = Math.min(1, stepK + dt / TR.walk); mira.position.lerpVectors(miraAt, miraOut, T.MathUtils.smoothstep(stepK, 0, 1)); }
+        if (mira && c > .6 && c < 4.8) { const tgt = faceZip ? z : ship.position, want = Math.atan2(-(tgt.x - mira.position.x), -(tgt.z - mira.position.z)); let d = ((want - mira.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; mira.rotation.y += d * Math.min(1, dt * 2.5); }
         if (mira && c > 4.8 && c < 6.9) {
-          const k = T.MathUtils.smoothstep(c, 4.8, 6.8); mira.position.lerpVectors(miraAt, tmp.copy(hover).setY(hover.y - .9), k); mira.scale.setScalar(1 - k * .75);
+          const k = T.MathUtils.smoothstep(c, 4.8, 6.8); mira.position.lerpVectors(stepK >= 0 ? miraOut : miraAt, tmp.copy(hover).setY(hover.y - .9), k); mira.scale.setScalar(1 - k * .75);
           mira.rotation.y = Math.atan2(-(z.x - mira.position.x), -(z.z - mira.position.z)); mira.rotation.x = -.25 * k;   // reaching back toward Zip
         }
         if (mira && c0 < 6.9 && c >= 6.9) { mira.visible = false; mira.rotation.x = 0; }
@@ -1763,7 +1918,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
             // the word bursts into the dome at its crown
             if (shieldRing.visible) { sparkFx.burst(shieldRing.position, 30, 2.2, HOLO.made); shieldRing.visible = false; shieldRing.scale.setScalar(1); }
             domeFrom.copy(dashTo).sub(miraAt).setY(.4).normalize().multiplyScalar(1.05);
-            const zc = () => tmp2.copy(o.zip()).setY(o.zip().y + 1.1);
+            const zc = miraCast ? () => tmp2.copy(miraAt).setY(miraAt.y + 1.2) : () => tmp2.copy(o.zip()).setY(o.zip().y + 1.1);
             for (const [lx, ly, lz] of [[domeFrom.x, .4, domeFrom.z], [0, 1.05, 0], [-domeFrom.z, .5, domeFrom.x], [domeFrom.z, .5, -domeFrom.x]]) domeFx.stream(zc, domeAt(lx, ly, lz), 40, .55, { spread: .06, curl: .35, stagger: .25 });
           }
         }
@@ -1771,35 +1926,35 @@ export function buildStory(scene: T.Scene, o: Opts) {
           domeT += dt; const ss = (a: number, b: number) => T.MathUtils.smoothstep(domeT, a, b);
           domeSkin.grow(domeFrom, domeT < .6 ? ss(0, .6) * 2.3 : -1);
           domeSkin.tick(t, 1); domeMat.emissiveIntensity = 1 + .6 * Math.sin(t * 9) * (domeT > 1.1 ? 1 : .3);
-          if (domeT > .7 && domeT < 1.9) shake = Math.max(shake, .05 + .1 * ss(1.1, 1.8));
-          // the beam bears down; the dome cracks from the top and shatters
-          if (domeT >= 1.9) {
-            if (domeT - dt < 1.9) {
-              sfx.zap(); sfx.thud(); shake = Math.max(shake, .35); kb = 0; zipFeels('afraid');
-              for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, from = domeAt(Math.cos(a) * .9, .5, Math.sin(a) * .9), to = domeAt(Math.cos(a) * 2.2, -.2, Math.sin(a) * 2.2); domeFx.stream(from, to, 22, .8, { spread: .25, curl: .4, stagger: .2 }); }
-            }
-            domeSkin.cut(0, domeTop, ss(1.9, 2.4) * 2.4);
-            if (domeT > 2.45) { dome.visible = false; domeT = -1; domeSkin.cut(0, null, 0); }
-          }
+          if (domeT > .7 && domeT < 1.9 && !traded) shake = Math.max(shake, .03 + .05 * ss(1.1, 1.8));
+          // (P1-S) the shield HOLDS: the beam breaks on it, and the trade plays out under it (ATTACK_TRADE)
+          if (domeT >= .6 && tradeStep < 0 && !traded) { tradeStep = 0; tradeWait = TR.steps[0].wait; }
+          tickTrade(dt);
+          // once the Eye has taken her and gone, the dome lets go, quietly (nothing broke it)
+          if (traded && c > 8.3) { const k = Math.min(1, (c - 8.3) / TR.fade); domeMat.opacity = .62 * (1 - k); if (k >= 1) { dome.visible = false; domeT = -1; domeMat.opacity = .62; } }
         }
         if (kb >= 0) {
           kb += dt; const k = T.MathUtils.smoothstep(kb, 0, .45);
           tmp.lerpVectors(dashTo, dashFrom.clone().addScaledVector(dashFrom.clone().sub(miraAt).setY(0).normalize(), .6), k); o.teleport(tmp.x, tmp.z, ZIP_FACE);
           if (kb > .45) { kb = -1; dash = -1; }
         }
-        domeFx.tick(dt);
+        domeFx.tick(dt); voiceFx.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); voiceFx.tick(dt);
+        // the square's colour goes with its voices, and comes back with them
+        { const D = TR.drain, rate = drainTo > drainK ? 1 / D.secs : 1 / D.back; drainK = drainTo > drainK ? Math.min(drainTo, drainK + dt * rate) : Math.max(drainTo, drainK - dt * rate);
+          o.moodForce?.(drainK > .004 ? 'drained' : null, T.MathUtils.smoothstep(drainK, 0, 1)); }
         // sound and the town's reaction
         if (c0 < .4 && c >= .4) { sfx.rumble(.6); const l = life(); if (l) l.alarm = ship.position; }
         if (c0 < 1.1 && c >= 1.1) story.bark('alarm', 'start', 2);
         if (c0 < 1.9 && c >= 1.9) { bells?.nudge(.9); skiff.gust(1); shake = Math.max(shake, .18); sfx.rumble(.8); }
         if (c0 < 2.6 && c >= 2.6) { sfx.hum(2); shake = Math.max(shake, .12); voiced(story.bark('warden', 'start', 2.4, 'warden')); }
         if (c0 < 4.5 && c >= 4.5) { sfx.whoosh(); sfx.rumble(.7); }
-        if (c0 < 5.0 && c >= 5.0) story.bark('mira_cry', 'start', 1.6);
+        if (c0 < 5.0 && c >= 5.0 && !traded) story.bark('mira_cry', 'start', 1.6);   // (P1-S: she chose to go: no scream)
         if (c0 < 6.7 && c >= 6.7) { voiced(story.bark('warden', 'take', 1.9, 'warden')); voiceMoment.play(ZIP_AWAKE.start, 0, undefined, true); }   // the lit coil goes dark: the attack is a theft
         if (c0 < 7.4 && c >= 7.4) { sparkFrom.copy(zH); spark.visible = true; sfx.zap(); sfx.static(); sfx.rumble(1); shake = .55; bells?.nudge(1.3); skiff.gust(1.6); sparkFx.burst(zH, 26, 2.2, HOLO.made); }
         if (c > 7.4 && c < 9.4) { const k = (c - 7.4) / 2; spark.position.lerpVectors(sparkFrom, SPARK_AT, k); spark.position.y = T.MathUtils.lerp(1.2, .6, k) + Math.sin(k * Math.PI) * 4; }
         if (c0 < 9.4 && c >= 9.4) bells?.nudge(.8);   // the spark lands in the bell garden: every bell rings
-        if (c0 < 8.5 && c >= 8.5) { voiced(story.bark('warden', 'leave', 2.6, 'warden')); spire.surge(); }
+        if (c0 < 7.37 && c >= 7.37) voiced(story.bark('warden', 'leave', 1.6, 'warden'));   // (P1-S: "Hush." is the bolt: said as it strikes)
+        if (c0 < 8.5 && c >= 8.5) spire.surge();
         // after the Warden's last word, not over it; and it gets a moment before Zip tries to shout
         // (the story order: she's gone → "Is this Mario?" → he shouts → no voice)
         if (c >= 9.6 && t >= cutHold && story.thinkOnce('mario')) { marioAt = t; voiced(2.8); }

@@ -351,12 +351,12 @@ export const STOP2_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
     // (task U: said in passing, not on cards: the first as Zip comes up to the loom, the second as it opens)
     tavi: {
       start: { speaker: 'Tavi', text: 'Who\'s there? The Warden jammed my loom. I\'m stuck behind the cloth!' },
-      how: { speaker: 'Tavi', text: 'The loom reads pieces, not words. Six slots on the rail, that\'s all.' },
+      how: { speaker: 'Tavi', text: 'He said my name was too long. Now I\'m “Ta”. Just “Ta”.' },
       // (task R) once the loom has forgotten its name: the words "weaver" and "now" lift off this call into Zip's tray
       calls: { speaker: 'Tavi', text: 'I\'m the weaver! Free me now!' },
     },
     thanks: {
-      start: { speaker: 'Tavi', text: 'Free! Your friend\'s lantern fell past my loom. This was tied to it.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
+      start: { speaker: 'Tavi', text: 'Free! He was cutting my name down to nothing. Her lantern dropped this.', choices: [{ label: 'What is it?', kind: 'primary', next: 'gift' }] },
       gift: { speaker: 'Tavi', text: 'A splitter spool. Now you can break words into pieces too.', choices: [{ label: 'Thanks, Tavi', kind: 'primary', on: 'endStop' }] },
     },
   },

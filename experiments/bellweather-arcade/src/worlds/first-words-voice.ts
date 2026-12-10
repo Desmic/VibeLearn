@@ -76,9 +76,9 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   '“Skiff, rise toward Blossom Isle.”': 'a command, careful and proud: his first words back',
   'It\'s up. It isn\'t going anywhere.': 'deadpan, watching a boat hover',
   '“Bellweather.” We are in Bellweather.': 'baffled, a beat of disbelief',
-  'Very loyal engine. Terrible navigator.': 'dry aside',
+  'Very loyal engine. Terrible navigator.': 'dry aside, still a little stiff and mechanical',
   'Called it. I know my own engine.': 'pleased, a little smug',
-  'Huh. My engine and I disagree.': 'surprised, curious',
+  'Huh. My engine and I disagree.': 'surprised, curious, the words still clipped like a machine reading them',
   '“Bellweather” was its favourite. It had read it most.': 'working it out, thoughtful',
   'One word of mine changed its mind.': 'quietly proud',
   // Mira's lanterns (worlds/first-words-marks.ts): a message spoken fast into a lantern inside the Warden's ship, before
@@ -87,7 +87,43 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'Lantern two! They hate it when I talk. So I talk constantly.': 'whispered, cheeky and delighted, a captive enjoying being a nuisance',
   'Last hatch before the tower, Zip. It hums with stolen voices.': 'whispered, quieter, a little afraid but steady, wonder and warning together',
   'Zip… keep talking. They can\'t stand it.': 'very faint, far away, tired but smiling, a secret passed along a beam of light',
+  // Zip's voiced thoughts (ZIP_VOICED, task P1-S): early lines flat and clipped like a status readout, later ones warmer
+  // and surer, the last two quiet and human. (The robot effect on top of the clip follows ZIP_CLARITY.)
+  '…Is this a simulation?': 'flat and clipped like a status readout, then the question slips out, genuinely unsure',
+  'I didn\'t choose “moon”. It just… came next.': 'slow, puzzled, hearing his own words for the first time; mechanical cadence',
+  'Am I… a language model?': 'small, flat, a little afraid of the answer',
+  'That\'s not how the Mario one goes.': 'stunned, quiet, deadpan; a beat of disbelief, not a joke out loud',
+  'In my defense, it did say “sink”.': 'sheepish, dry, defending himself to no one',
+  'Wait. I\'m flying through my own sentence.': 'delighted wonder, breath caught',
+  '…Did the villain just remember my tutorial?': 'suspicious, half amused, piecing it together',
+  'She said a lantern into being. Inside the Eye. Show-off.': 'fond, proud of a friend, smiling',
+  'Five stars. The bridge is gone. Somebody was proud of that.': 'quiet, bitter at the edges, reading a sign that disgusts him',
+  'Annoying the Warden on purpose. That\'s my best friend.': 'warm, proud, laughing softly',
+  'That voice isn\'t from here.': 'hushed, uneasy, very still',
+  'Do I tell them?': 'barely above a whisper, alone, the weight of it; a real voice now, no machine left in it',
+  'If I tell them he\'s here, they\'ll look in here. At me.': 'quiet, clear, human; afraid and steady at once',
 };
 
-/** how clear Zip's voice is (0 broken … 1 clean): right after the attack it is static only; each engine piece clears it */
-export const ZIP_CLARITY = { skiff: .3, loom: .5 } as const;
+/** how clear Zip's voice is (0 broken … 1 clean), by where the story is: a plain courier bot's at first, static as the
+ *  Warden tears it out, then clearer with each piece of his engine back; whole only at the end (task P1-S, DECISIONS D2) */
+export const ZIP_CLARITY = { meet: .25, skiff: .3, loom: .5, chime: .7, done: .85, ending: 1 } as const;
+/** Zip's thoughts that are voiced (task P1-S, DECISIONS D2: about 15 key lines, one a beat, his voice coming back as he
+ *  learns). In story order; each line's acting is in FIRST_WORDS_DIRECTION below, from clipped and flat to warm and
+ *  sure. Every other thought stays silent text. tools/voice-lines.mjs lists these for the TTS. */
+export const ZIP_VOICED: string[] = [
+  '…Is this a simulation?',
+  'I didn\'t choose “moon”. It just… came next.',
+  'Am I… a language model?',
+  'That\'s not how the Mario one goes.',
+  'Very loyal engine. Terrible navigator.',
+  'Huh. My engine and I disagree.',
+  'In my defense, it did say “sink”.',
+  'Wait. I\'m flying through my own sentence.',
+  '…Did the villain just remember my tutorial?',
+  'She said a lantern into being. Inside the Eye. Show-off.',
+  'Five stars. The bridge is gone. Somebody was proud of that.',
+  'Annoying the Warden on purpose. That\'s my best friend.',
+  'That voice isn\'t from here.',
+  'Do I tell them?',
+  'If I tell them he\'s here, they\'ll look in here. At me.',
+];

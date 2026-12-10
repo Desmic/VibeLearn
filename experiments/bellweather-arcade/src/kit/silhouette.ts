@@ -11,17 +11,32 @@ export interface SilhouetteOpts {
   size?: number;
   /** drawn over whatever is in front of it (default; false: hidden behind things like anything else) */
   overlay?: boolean;
+  /** two tall ear vanes on the head (none by default); the figure's left one bent by `bend` radians at `at` of its length */
+  ears?: { bend?: number; at?: number };
 }
 
 /** the figure: shoulders, a high collar, a narrow head with a swept crest; two pin-points of light for eyes (none: seen
  *  from behind) */
-function figure(c: CanvasRenderingContext2D, S: number, eyes: string | null) {
+function figure(c: CanvasRenderingContext2D, S: number, eyes: string | null, ears?: SilhouetteOpts['ears'], facing = false) {
   c.fillStyle = '#140c22';
+  if (ears) {
+    // the vanes rise from either side of the crown; seen from behind the figure's left is on our left, facing us on our right
+    const L = S * .25, w = S * .05, k = ears.at ?? .6, bend = ears.bend ?? 0;
+    c.strokeStyle = '#140c22'; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const side of [-1, 1]) {
+      const bent = facing ? side > 0 : side < 0, x0 = S * (.53 + side * .06), y0 = S * .27, a = side * .3;   // tilted outward, a V
+      const x1 = x0 + Math.sin(a) * L * (bent ? k : 1), y1 = y0 - Math.cos(a) * L * (bent ? k : 1);
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1);
+      if (bent) { const b = a + side * bend; c.lineTo(x1 + Math.sin(b) * L * (1 - k), y1 - Math.cos(b) * L * (1 - k)); }
+      c.stroke();
+    }
+  }
   c.beginPath();
   c.moveTo(S * .1, S); c.quadraticCurveTo(S * .14, S * .7, S * .32, S * .64);   // left shoulder
   c.lineTo(S * .36, S * .5); c.lineTo(S * .41, S * .62);                          // left collar spike
   c.quadraticCurveTo(S * .41, S * .36, S * .5, S * .2);                           // head, left
-  c.lineTo(S * .55, S * .12); c.lineTo(S * .56, S * .25);                         // the crest
+  if (ears) c.quadraticCurveTo(S * .53, S * .15, S * .56, S * .22);              // a round crown under the ears
+  else { c.lineTo(S * .55, S * .12); c.lineTo(S * .56, S * .25); }                // the crest
   c.quadraticCurveTo(S * .6, S * .38, S * .59, S * .62);                          // head, right
   c.lineTo(S * .64, S * .5); c.lineTo(S * .68, S * .64);                          // right collar spike
   c.quadraticCurveTo(S * .86, S * .7, S * .9, S);                                 // right shoulder
@@ -64,9 +79,9 @@ export function buildWindowFigure(o: SilhouetteOpts & { /** the window's size ag
   });
   // (facing us, the eyes are bigger and glow: far off and small, they are what says he has turned)
   const front = canvasTex(c => {
-    figure(c, S, null); c.fillStyle = o.eyes ?? '#c89bff'; c.shadowColor = o.eyes ?? '#c89bff'; c.shadowBlur = 8;
+    figure(c, S, null, o.ears, true); c.fillStyle = o.eyes ?? '#c89bff'; c.shadowColor = o.eyes ?? '#c89bff'; c.shadowBlur = 8;
     for (const x of [.462, .538]) { c.beginPath(); c.ellipse(S * x, S * .42, S * .036, S * .017, x < .5 ? .25 : -.25, 0, Math.PI * 2); c.fill(); }
-  }), back = canvasTex(c => figure(c, S, null));
+  }), back = canvasTex(c => figure(c, S, null, o.ears));
   const depthTest = o.overlay === false;
   const winMat = new T.SpriteMaterial({ map: lit, transparent: true, opacity: 0, depthWrite: false, depthTest, fog: false });
   const figMat = new T.SpriteMaterial({ map: back, transparent: true, opacity: 0, depthWrite: false, depthTest, fog: false });

@@ -40,6 +40,11 @@ const { MIRA_MARKS } = await load('worlds/first-words-marks.js');
 for (const m of MIRA_MARKS.marks) add('Mira', m.line, `marks:${m.id}`);
 const { DEMO_END } = await load('worlds/first-words-demo.js');
 if (DEMO_END.mira) add('Mira', DEMO_END.mira, 'ending');
+// (task P1-S) the Warden from his window, the lab's cut-ins, Pim's voice in the vault's jar, and Zip's voiced thoughts
+for (const l of [DEMO_END.hello, DEMO_END.read].filter(Boolean)) add('Warden', l, 'ending');
+const { LAB_CUTINS } = await load('worlds/first-words-lab.js'); for (const c of LAB_CUTINS) for (const [who, text] of [...c.lines, ...(c.first ?? []).flatMap(f => f.lines)]) add(who, text, `lab:${c.id}`);
+const { STORY_CLUES } = await load('worlds/first-words-story.js'); add(STORY_CLUES.jar.speaker, STORY_CLUES.jar.line, 'clue:jar');
+const { ZIP_VOICED } = await load('worlds/first-words-voice.js'); for (const t of ZIP_VOICED) add('Zip', t, 'zip:thought');
 for (const [k, ls] of Object.entries(TOWN_LINES)) for (const l of ls) add(TOWN_VOICES[k] ?? 'folk0', l, `town:${k}`);
 // after the attack, any townsperson may say any of these: one clip per townsfolk voice
 const townVoices = [...new Set(Object.entries(TOWN_VOICES).filter(([k]) => k !== 'mira').map(([, v]) => v))];
