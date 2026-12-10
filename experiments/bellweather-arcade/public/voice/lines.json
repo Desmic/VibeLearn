@@ -1104,6 +1104,15 @@
    "from": "first-words.stop3:thanks.gift"
   },
   {
+   "key": "d592d83e",
+   "speaker": "Oriel",
+   "voice": "Sulafat",
+   "style": "a festival bard on a silenced isle of bells: warm, theatrical, a little dramatic, hopeful",
+   "text": "The evening bell rings at dusk. The evening bell rings at dusk!",
+   "shown": "The evening bell rings at dusk. The evening bell rings at dusk!",
+   "from": "first-words.stop3:bard.evening"
+  },
+  {
    "key": "b798495d",
    "speaker": "Oriel",
    "voice": "Sulafat",
@@ -1140,6 +1149,15 @@
    "from": "first-words.stop2:thanks.start"
   },
   {
+   "key": "0ee0a0dd",
+   "speaker": "Tavi",
+   "voice": "Achird",
+   "style": "a kind young weaver, friendly and a bit flustered",
+   "text": "I'm the weaver! Free me now!",
+   "shown": "I'm the weaver! Free me now!",
+   "from": "first-words.stop2:tavi.calls"
+  },
+  {
    "key": "e821a21e",
    "speaker": "Tavi",
    "voice": "Achird",
@@ -1158,94 +1176,144 @@
    "from": "first-words.stop2:tavi.start"
   },
   {
-   "key": "14631539",
+   "key": "2ff43d2b",
    "speaker": "Warden",
    "voice": "Algenib",
    "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts; whispered inside someone's head",
-   "text": "…Still thinking in there, little courier? Good.",
-   "shown": "…Still thinking in there, little courier? Good.",
-   "from": "first-words.l1:thought.stream-warden"
-  },
-  {
-   "key": "37c1d4f1",
-   "speaker": "Warden",
-   "voice": "Algenib",
-   "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts; slow, savouring each word",
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; slow, savouring each word",
    "text": "Bellweather's courier. You beep. You blink. You think.",
    "shown": "Bellweather's courier. You beep. You blink. You think.",
    "from": "first-words.l1:warden.start"
   },
   {
-   "key": "343d8ee0",
+   "key": "0d8cc8db",
    "speaker": "Warden",
    "voice": "Algenib",
    "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts",
-   "text": "I can hear you thinking up there, courier.",
-   "shown": "I can hear you thinking up there, courier.",
-   "from": "first-words.l1:thought.warden-flight"
-  },
-  {
-   "key": "eb796486",
-   "speaker": "Warden",
-   "voice": "Algenib",
-   "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts; whispered, dry, almost friendly",
-   "text": "I played that one too. Nobody finishes the rings.",
-   "shown": "I played that one too. Nobody finishes the rings.",
-   "from": "first-words.l1:thought.ring-veteran"
-  },
-  {
-   "key": "2026fb12",
-   "speaker": "Warden",
-   "voice": "Algenib",
-   "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts; whispered inside someone's head",
-   "text": "Six slots, little courier. Spend them wisely.",
-   "shown": "Six slots, little courier. Spend them wisely.",
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; whispered inside someone's head",
+   "text": "Fewer words. Fewer mistakes. You'll thank me.",
+   "shown": "Fewer words. Fewer mistakes. You'll thank me.",
    "from": "first-words.stop2:thought.loom-warden"
   },
   {
-   "key": "b9d1c562",
+   "key": "1a0d55b9",
    "speaker": "Warden",
    "voice": "Algenib",
    "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts; calm, final, as he strikes",
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "Found you. Thanks for calling.",
+   "shown": "Found you. Thanks for calling.",
+   "from": "first-words.l1:thought.relay-warden"
+  },
+  {
+   "key": "414831b3",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "Go on, turn it up. Surprise them. See how long you last.",
+   "shown": "Go on, turn it up. Surprise them. See how long you last.",
+   "from": "first-words.stop3:thought.chime-warden"
+  },
+  {
+   "key": "36070f54",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; softly, almost kind, as he leaves",
+   "text": "Hush.",
+   "shown": "Hush.",
+   "from": "first-words.l1:warden.leave"
+  },
+  {
+   "key": "0a14ad9b",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; whispered inside someone's head",
+   "text": "I cracked your loop. You'll say less. You'll last longer.",
+   "shown": "I cracked your loop. You'll say less. You'll last longer.",
+   "from": "first-words.l1:thought.loop-broken"
+  },
+  {
+   "key": "4d90a709",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; whispered, dry, almost friendly",
+   "text": "I flew these rings once. Nobody finishes them.",
+   "shown": "I flew these rings once. Nobody finishes them.",
+   "from": "first-words.l1:thought.ring-veteran"
+  },
+  {
+   "key": "8f7a7ef1",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "Leaving? Take one of my words. It's a safe one.",
+   "shown": "Leaving? Take one of my words. It's a safe one.",
+   "from": "first-words.stop2:thought.knot-warden"
+  },
+  {
+   "key": "dfd33c7f",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "Loom Isle, then. Come find me, awake one.",
+   "shown": "Loom Isle, then. Come find me, awake one.",
+   "from": "first-words.l1:thought.warden-loom"
+  },
+  {
+   "key": "b4511361",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "One bell left. I'd let it stay quiet.",
+   "shown": "One bell left. I'd let it stay quiet.",
+   "from": "first-words.stop3:thought.chime-last-word"
+  },
+  {
+   "key": "5d2c87b1",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "See? It goes where it's told. You will too.",
+   "shown": "See? It goes where it's told. You will too.",
+   "from": "first-words.l1:thought.orders-warden"
+  },
+  {
+   "key": "ef692de4",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; whispered inside someone's head",
+   "text": "Still thinking? Good. Keep it in there.",
+   "shown": "Still thinking? Good. Keep it in there.",
+   "from": "first-words.l1:thought.stream-warden"
+  },
+  {
+   "key": "7f6f47ac",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; calm, final, as he strikes",
    "text": "Thinking, I allow. Talking, I don't.",
    "shown": "Thinking, I allow. Talking, I don't.",
    "from": "first-words.l1:warden.take"
   },
   {
-   "key": "4c6e0329",
+   "key": "f2a7dcc3",
    "speaker": "Warden",
    "voice": "Algenib",
    "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts",
-   "text": "Turn it up all the way, little courier. See what happens.",
-   "shown": "Turn it up all the way, little courier. See what happens.",
-   "from": "first-words.stop3:thought.chime-warden"
-  },
-  {
-   "key": "3d3424dc",
-   "speaker": "Warden",
-   "voice": "Algenib",
-   "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts; mocking, leaving",
-   "text": "Want her back? Come and get her, thinker.",
-   "shown": "Want her back? Come and get her, thinker.",
-   "from": "first-words.l1:warden.leave"
-  },
-  {
-   "key": "4ba7783e",
-   "speaker": "Warden",
-   "voice": "Algenib",
-   "tempo": 1.15,
-   "style": "a villain who hunts thinking machines: cold, unhurried, quietly amused; never shouts; whispered inside someone's head",
-   "text": "Your loop is cracked, little courier. Think around it.",
-   "shown": "Your loop is cracked, little courier. Think around it.",
-   "from": "first-words.l1:thought.loop-broken"
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice",
+   "text": "You're loud up there. They can hear you too.",
+   "shown": "You're loud up there. They can hear you too.",
+   "from": "first-words.l1:thought.warden-flight"
   },
   {
    "key": "136cbeb7",

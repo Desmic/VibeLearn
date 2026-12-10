@@ -1,13 +1,8 @@
 {
  "_about": "Voiced lines (tools/voice.mjs). key → clip file and seconds.",
  "model": "gemini-3.8-flash-tts",
- "made": "2026-11-27T13:16:27.752Z",
+ "made": "2026-12-10T16:04:31.505Z",
  "clips": {
-  "14631539": {
-   "file": "14631539.mp3",
-   "dur": 4.66,
-   "speaker": "Warden"
-  },
   "17924076": {
    "file": "17924076.mp3",
    "dur": 5.5,
@@ -483,44 +478,64 @@
    "dur": 5.54,
    "speaker": "Tavi"
   },
-  "37c1d4f1": {
-   "file": "37c1d4f1.mp3",
-   "dur": 5.57,
+  "2ff43d2b": {
+   "file": "2ff43d2b.mp3",
+   "dur": 5.5,
    "speaker": "Warden"
   },
-  "343d8ee0": {
-   "file": "343d8ee0.mp3",
-   "dur": 3.5,
+  "0d8cc8db": {
+   "file": "0d8cc8db.mp3",
+   "dur": 5.74,
    "speaker": "Warden"
   },
-  "eb796486": {
-   "file": "eb796486.mp3",
-   "dur": 4.1,
+  "1a0d55b9": {
+   "file": "1a0d55b9.mp3",
+   "dur": 2.66,
    "speaker": "Warden"
   },
-  "2026fb12": {
-   "file": "2026fb12.mp3",
-   "dur": 4.73,
+  "414831b3": {
+   "file": "414831b3.mp3",
+   "dur": 5.93,
    "speaker": "Warden"
   },
-  "b9d1c562": {
-   "file": "b9d1c562.mp3",
-   "dur": 4.08,
+  "36070f54": {
+   "file": "36070f54.mp3",
+   "dur": 0.96,
    "speaker": "Warden"
   },
-  "4c6e0329": {
-   "file": "4c6e0329.mp3",
-   "dur": 4.87,
+  "0a14ad9b": {
+   "file": "0a14ad9b.mp3",
+   "dur": 5.33,
    "speaker": "Warden"
   },
-  "3d3424dc": {
-   "file": "3d3424dc.mp3",
-   "dur": 3.7,
+  "4d90a709": {
+   "file": "4d90a709.mp3",
+   "dur": 4.32,
    "speaker": "Warden"
   },
-  "4ba7783e": {
-   "file": "4ba7783e.mp3",
-   "dur": 5.21,
+  "8f7a7ef1": {
+   "file": "8f7a7ef1.mp3",
+   "dur": 4.51,
+   "speaker": "Warden"
+  },
+  "dfd33c7f": {
+   "file": "dfd33c7f.mp3",
+   "dur": 4.56,
+   "speaker": "Warden"
+  },
+  "b4511361": {
+   "file": "b4511361.mp3",
+   "dur": 3.55,
+   "speaker": "Warden"
+  },
+  "5d2c87b1": {
+   "file": "5d2c87b1.mp3",
+   "dur": 4.42,
+   "speaker": "Warden"
+  },
+  "ef692de4": {
+   "file": "ef692de4.mp3",
+   "dur": 3.72,
    "speaker": "Warden"
   },
   "136cbeb7": {
