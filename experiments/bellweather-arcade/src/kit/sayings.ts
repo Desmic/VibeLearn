@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { SayingPlace, Sayings } from './ladder';
+import { holoClock } from './holo';
 
 // The world's sayings, written where the player passes (task C, audit I1): what an engine has read is on the town
 // itself, so its calls can be read from what the player saw. Data (schema vibelearn.sayings.v1, kit/ladder.ts): places
@@ -17,8 +18,15 @@ const LOOKS: Record<Exclude<SayingPlace['kind'], 'voice'>, Look> = {
   poster: { paper: '#f7d9df', ink: '#5a2236', rule: GOLD, frame: '#d0607e', font: '600 42px Trebuchet MS, DejaVu Sans, Arial, sans-serif', title: '700 48px Georgia, DejaVu Serif, serif' },
 };
 
+/** live signs (task W, a town where speech compiles into matter): the writing reads as a display, a soft lit face with
+ *  a slow scan line, a fine glow round its edge, and the read-count ("×N") a status readout beside its line. The text
+ *  is the same and as legible. Set once by a world (`setLiveSigns`); none: painted signs as before. */
+export interface LiveSignLook { /** the readout's and the edge's light */ accent: string; /** the readout's ink */ readoutInk: string; /** the scan line's strength (0 … .3) and seconds to sweep the face */ scan: number; scanSecs: number }
+let live: LiveSignLook | null = null;
+export const setLiveSigns = (l: LiveSignLook | null) => { live = l; };
+
 /** the writing of one place as a canvas: its title, a gold rule, its lines; returns the texture and its aspect (h / w) */
-function writing(p: SayingPlace, lines: string[]) {
+function writing(p: SayingPlace, lines: string[], counts: (number | undefined)[] = []) {
   const L = LOOKS[p.kind as keyof typeof LOOKS], W = 1024, pad = 46, lh = 58, th = p.title ? 66 : 0;
   const H = Math.ceil(pad * 2 + th + (p.title ? 18 : 0) + lines.length * lh);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
@@ -30,9 +38,32 @@ function writing(p: SayingPlace, lines: string[]) {
   g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = L.ink;
   if (p.title) { g.font = L.title; g.fillText(p.title, W / 2, y, W - pad * 2); y += th; g.fillStyle = L.rule; g.fillRect(W * .3, y, W * .4, 6); y += 18; g.fillStyle = L.ink; }
   g.font = L.font;
-  for (const l of lines) { g.fillText(l, W / 2, y + 4, W - pad * 2); y += lh; }
+  if (live) {
+    // a fine edge of light just inside the frame (a display's bezel)
+    g.save(); g.strokeStyle = live.accent; g.globalAlpha = .55; g.lineWidth = 3; g.strokeRect(18, 18, W - 36, H - 36); g.restore();
+    lines.forEach((l, i) => {
+      const n = counts[i]; if (n === undefined) { g.fillText(l, W / 2, y + 4, W - pad * 2); y += lh; return; }
+      // the read-count as a status readout: a lit chip at the line's end, the line centred in what is left
+      const chip = `×${n}`; g.save(); g.font = '700 38px Consolas, DejaVu Sans Mono, monospace'; const cw = g.measureText(chip).width + 26, cx = W - pad - cw;
+      g.fillStyle = live!.accent; g.globalAlpha = .92; g.beginPath(); g.roundRect(cx, y + 2, cw, lh - 10, 10); g.fill();
+      g.globalAlpha = 1; g.fillStyle = live!.readoutInk; g.textAlign = 'center'; g.fillText(chip, cx + cw / 2, y + 8); g.restore();
+      g.fillText(l, (pad + cx - 12) / 2 + 4, y + 4, cx - 12 - pad); y += lh;
+    });
+  } else for (const l of lines) { g.fillText(l, W / 2, y + 4, W - pad * 2); y += lh; }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
   return { tex: t, aspect: H / W };
+}
+
+/** a live sign's face: its writing lit a little from within, a slow scan line down it */
+function liveFace(tex: T.Texture, l: LiveSignLook) {
+  const m = new T.MeshBasicMaterial({ map: tex, toneMapped: false }), U = { uScanT: holoClock, uScanCol: { value: new T.Color(l.accent) }, uScanK: { value: l.scan }, uScanSecs: { value: l.scanSecs } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.fragmentShader = 'uniform float uScanT, uScanK, uScanSecs; uniform vec3 uScanCol;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { float y = fract(vMapUv.y + uScanT / uScanSecs), line = 1. - smoothstep(0., .03, abs(y - .5));
+        diffuseColor.rgb = diffuseColor.rgb * 1.04 + uScanCol * (line * uScanK + line * line * uScanK * .5); }`);
+  };
+  m.customProgramCacheKey = () => 'vl-live-sign'; return m;
 }
 
 const mat = new Map<string, T.Material>();
@@ -69,11 +100,11 @@ export function buildSayings(parent: T.Object3D, spec: Sayings): BuiltSayings {
   const written = spec.places.filter(p => p.kind !== 'voice');
   const lit = new Map<string, T.MeshBasicMaterial>(), fronts = new Map<string, T.Vector3>();
   for (const p of written) {
-    const lines = spec.lines.filter(l => l.place === p.id).map(l => l.times ? `${l.line}  ×${l.times}` : l.line), w = p.w ?? 1.2, { tex, aspect } = writing(p, lines), h = w * aspect;
+    const mine = spec.lines.filter(l => l.place === p.id), lines = mine.map(l => l.times && !live ? `${l.line}  ×${l.times}` : l.line), w = p.w ?? 1.2, { tex, aspect } = writing(p, lines, live ? mine.map(l => l.times || undefined) : []), h = w * aspect;
     const g = new T.Group(); g.name = 'saying-' + p.id; g.position.set(p.at[0], 0, p.at[2]); g.rotation.y = p.yaw; group.add(g);
     const y0 = p.at[1] - h / 2;
     // the writing itself takes no light from the sky's colour: it stays legible at dusk (a painted sign in its own light)
-    const face = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.y = p.at[1]; face.name = 'saying-face'; g.add(face);
+    const face = new T.Mesh(new T.PlaneGeometry(w, h), live ? liveFace(tex, live) : new T.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.y = p.at[1]; face.name = 'saying-face'; g.add(face);
     const back = new T.Mesh(new T.BoxGeometry(w + .06, h + .06, .04), flat(LOOKS[p.kind as keyof typeof LOOKS].frame)); back.position.set(0, p.at[1], -.025); g.add(back);
     if (p.kind === 'board') { const roof = new T.Mesh(new T.BoxGeometry(w + .2, .05, .2), flat(WOOD_DARK)); roof.position.set(0, p.at[1] + h / 2 + .07, 0); g.add(roof); }
     if (p.kind !== 'plaque') g.add(stand(p.kind, w, y0));

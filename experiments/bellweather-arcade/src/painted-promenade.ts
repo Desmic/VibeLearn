@@ -1,4 +1,6 @@
 import { clearSight } from './canopy';
+import { fibreThread } from './kit/fibre';
+import { ERA_NEW, ERA_FIBRE } from './worlds/first-words-era';
 import { rayAll } from './kit/late-pass';
 import * as T from 'three';
 import { obliqueNear } from './kit/oblique';
@@ -131,7 +133,8 @@ function banner(parent: T.Object3D, x: number, z: number, rotY: number, tex: T.T
   const post = new T.Mesh(new T.CylinderGeometry(.05, .07, 4.6, 10), pole); post.position.y = 2.3; post.castShadow = true; g.add(post);
   const arm = new T.Mesh(new T.CylinderGeometry(.035, .035, .95, 8), pole); arm.rotation.z = Math.PI / 2; arm.position.set(.45, 4.35, 0); g.add(arm);
   const clothGeo = new T.PlaneGeometry(.78, 2.9, 1, 8); clothGeo.translate(0, -1.45, 0);
-  const cloth = new T.Mesh(clothGeo, new T.MeshStandardMaterial({ map: tex, roughness: .95, side: T.DoubleSide }));
+  const clothMat = new T.MeshStandardMaterial({ map: tex, roughness: .95, side: T.DoubleSide }); if (ERA_NEW) fibreThread(clothMat, ERA_FIBRE, x * .13 + z * .07);   // (task W: a fibre-optic thread)
+  const cloth = new T.Mesh(clothGeo, clothMat);
   cloth.position.set(.47, 4.32, 0); cloth.castShadow = true; cloth.name = 'BannerCloth'; cloth.userData.fade = { halfW: .45, y0: -2.9, y1: 0 }; g.add(cloth);
   sway.push({ cloth, ph: x * 1.7 + z });
 }

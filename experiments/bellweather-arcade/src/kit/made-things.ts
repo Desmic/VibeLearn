@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { HOLO, glyph, holoMaterial, sparks } from './holo';
 import { buildPayoffs, type PayoffSpec } from './payoff';
+import { compileObject, compileWarmers, type CompileLook, type Compiling } from './compile';
 
 // What a spoken word makes (the world's rule: words said aloud become real). A word leaves the speaker as light,
 // arcs to a spot, and there it is the thing, with its own short moment: flowers come up one by one, a kite climbs off
@@ -12,6 +13,9 @@ import { buildPayoffs, type PayoffSpec } from './payoff';
 //                                      word is in the air (a say lands at once: run 46 looked 0.35 s after the tap and
 //                                      saw a bare bed); `spot.payoff`: the burst there as it lands (kit/payoff.ts)
 //   spot(kind, at)                     a place waiting for its word (a bare bed): SPOTS
+// `compile` (kit/compile.ts): a made thing compiles into being (a lattice of hard light traces it, fills, resolves into
+// its materials, the word's glyphs running along its edges), and its payoff lands as it resolves; a maker's
+// userData.compile sets its own seconds. Without it a thing pops or grows in as before.
 
 export type Maker = (rng: () => number, o: MakeOpts) => T.Object3D;
 /** where it is made: `anchor` ties a thing to the place it was said at (a kite's string to the rail) */
@@ -74,7 +78,7 @@ export const MAKERS: Record<string, Maker> = {
   },
   // a small dome of light over someone: up in a blink, it holds a moment, then thins away
   dome: () => {
-    const g = new T.Group();
+    const g = new T.Group(); g.userData.compile = .9;   // (up in a blink: it compiles faster than a thing that stays)
     const mat = new T.MeshLambertMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: .7, transparent: true, opacity: .5, side: T.DoubleSide, depthWrite: false });
     const shell = new T.Mesh(new T.SphereGeometry(.62, 32, 16, 0, Math.PI * 2, 0, Math.PI * .55), mat); shell.renderOrder = 9; g.add(shell);
     const ring = new T.Mesh(new T.TorusGeometry(.62, .025, 6, 40), holoMaterial({ color: HOLO.made, opacity: .9, scan: 0 })); ring.rotation.x = Math.PI / 2; ring.position.y = .02; g.add(ring);
@@ -133,8 +137,16 @@ export const SPOTS: Record<string, () => T.Object3D> = {
 export interface MadeLog { kind: string; word: string; by: string; t: number }
 
 /** a set of words that become things: say(word, from, to, kind) flies the word and makes the thing at `to` */
-export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: (kind: string, by: string) => void }) {
+export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: (kind: string, by: string) => void; compile?: CompileLook | null; view?: () => [number, number] }) {
   const root = new T.Group(); root.name = 'made-things'; scene.add(root);
+  const look = o.compile ?? null; if (look) root.add(compileWarmers(look));
+  const compiling: Compiling[] = [];
+  /** compile `obj` into being where it stands (its meshes; nothing to compile: `then` at once) */
+  const compileIn = (obj: T.Object3D, word: string, then?: () => void, secs?: number) => {
+    let any = false; obj.traverse(x => { if ((x as T.Mesh).isMesh && x.visible) any = true; });
+    if (!look || !any) { then?.(); return null; }
+    const c = compileObject(obj, secs ? { ...look, secs } : look, { word, onDone: then }); compiling.push(c); return c;
+  };
   const fx = sparks(root, 60);
   let seed = 7; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   // to: where the word lands (where it was said); home: where the thing then stands (a kite climbs from the rail to it)
@@ -144,11 +156,12 @@ export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: 
   const log: MadeLog[] = [];
   let clock = 0;
   const FLY = .9, POP = .45;
-  const make = (kind: string, at: T.Vector3, opts: MakeOpts = {}) => {
+  const make = (kind: string, at: T.Vector3, opts: MakeOpts = {}, word = '', landed?: () => void) => {
     const obj = (MAKERS[kind] ?? MAKERS.loaf)(rng, opts); obj.position.copy(at); obj.name = 'made-' + kind;
-    const size = obj.userData.size ?? 1.4, moment = obj.userData.moment ?? 'pop';
-    // a thing that grows its own way (flowers) is full size at once; its parts do the growing
+    const size = obj.userData.size ?? 1.4, moment = look ? (obj.userData.moment === 'pop' || !obj.userData.moment ? 'here' : obj.userData.moment) : obj.userData.moment ?? 'pop';
+    // a thing that grows its own way (flowers) is full size at once; its parts do the growing (compiling: all of them)
     obj.scale.setScalar(moment === 'pop' ? .01 : size); root.add(obj);
+    if (look) { obj.updateMatrixWorld(true); compileIn(obj, word, landed, obj.userData.compile); } else landed?.();
     living.push({ obj, t: 0, live: obj.userData.live as Live | undefined, size, moment });
     fx.burst(at.clone().setY(at.y + .2), 18, 1.5, HOLO.made);
     return obj;
@@ -171,18 +184,24 @@ export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: 
     },
     /** a payoff burst at a place (kit/payoff.ts) without a made thing (the lantern is the skiff's own) */
     payoff(word: string, at: T.Vector3, spec: PayoffSpec) { return payoffs.play(word, at, spec); },
+    /** compile something of the world's into being (kit/compile.ts) where it stands: `then` as it resolves (at once when
+     *  this world's things don't compile) */
+    compile(obj: T.Object3D, word: string, then?: () => void, secs?: number) { return compileIn(obj, word, then, secs); },
+    get compiles() { return !!look; },
     /** a place waiting for its word (SPOTS: a bare bed) */
     spot(kind: string, at: T.Vector3) { const s = SPOTS[kind]?.(); if (!s) return null; s.position.copy(at); root.add(s); return s; },
     tick(dt: number) {
       clock += dt; fx.tick(dt); payoffs.tick(dt);
+      if (compiling.length) { const [h, fov] = o.view?.() ?? [innerHeight * Math.min(2, devicePixelRatio || 1), (o.camera as T.PerspectiveCamera).fov ?? 50]; for (let i = compiling.length - 1; i >= 0; i--) if (!compiling[i].tick(dt, h, fov)) compiling.splice(i, 1); }
       for (let i = flying.length - 1; i >= 0; i--) {
         const f = flying[i]; f.t += dt / f.fly; const k = T.MathUtils.smootherstep(Math.min(1, f.t), 0, 1);
         f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion);
         f.m.scale.setScalar(1 - .5 * k);
         if (f.t >= 1) {
           root.remove(f.m); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(i, 1);
-          const obj = make(f.kind, f.home, f.opts);
-          if (f.payoff) payoffs.play(f.word, f.to, f.payoff);   // (where the word lands: a kite's rail, a bed)
+          const to = f.to.clone(), word = f.word, spec = f.payoff;
+          // (where the word lands: a kite's rail, a bed; as it resolves, when it compiles)
+          const obj = make(f.kind, f.home, f.opts, word, spec ? () => payoffs.play(word, to, spec) : undefined);
           log.push({ kind: f.kind, word: f.word, by: f.by, t: +clock.toFixed(2) });
           o.onMade?.(f.kind, f.by); f.then?.(obj);
         }

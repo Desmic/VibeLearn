@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { loadProp } from './kit';
 import { beam, setHolo } from './holo';
+import { buildLumen, type LumenLook } from './lumen';
 
 // A lantern someone left behind for a friend to find: a small paper lantern lying where it fell, lit in its maker's
 // colour, a ribbon tied round its top in their knot, a faint shaft of light over it so it is seen from across the
@@ -20,6 +21,9 @@ export interface LeftLanternOpts {
   size?: number; tilt?: number;
   /** the shaft of light over it (height in metres; 0: none) */
   shaft?: number;
+  /** a hard-light lantern instead of paper (kit/lumen.ts): a brass cup lying where it fell, its light floating over it,
+   *  the knot tied round the cup; `text` faint inside it */
+  lumen?: LumenLook & { text?: string };
 }
 
 const glowTex = (() => {
@@ -42,7 +46,9 @@ export function buildLeftLantern(o: LeftLanternOpts) {
   // the stand-in (and the light's centre): a paper ball until the authored lantern loads
   const ball = new T.Mesh(new T.SphereGeometry(.15 * k, 14, 10), paper); ball.position.y = .3 * k; body.add(ball);
   const centre = new T.Object3D(); centre.position.y = .3 * k; body.add(centre);
-  if (o.prop) loadProp(o.prop).then(m => {
+  const lum = o.lumen ? buildLumen(o.lumen, { size: .5 * k, text: o.lumen.text }) : null;
+  if (lum) { lum.root.position.y = .3 * k; body.add(lum.root); ball.visible = false; }
+  else if (o.prop) loadProp(o.prop).then(m => {
     // the prop hangs from its hook (its top at y 0, its foot at -.61): stand it on its foot
     m.traverse(x => { const mm = x as T.Mesh; if (mm.isMesh && /^Paper/.test(mm.name)) mm.material = paper; });
     m.scale.setScalar(1.1 * k * .9); m.position.y = .61 * 1.1 * k * .9; body.add(m); ball.visible = false;
@@ -50,6 +56,7 @@ export function buildLeftLantern(o: LeftLanternOpts) {
   // the knot: two loops and two tails, tied round its top
   const rib = new T.MeshLambertMaterial({ color: o.knot, emissive: o.knot, emissiveIntensity: .18, side: T.DoubleSide });
   const knot = new T.Group(); knot.position.set(0, .56 * k, .0); body.add(knot);
+  if (lum) { knot.position.y = .02 * k; knot.scale.setScalar(1.5); }   // (round the cup's neck)
   for (const s of [-1, 1]) {
     const loop = new T.Mesh(new T.TorusGeometry(.055 * k, .016 * k, 6, 14), rib); loop.scale.set(1.25, .8, .5); loop.position.set(s * .06 * k, .01 * k, .07 * k); loop.rotation.z = s * .5; knot.add(loop);
     const tail = new T.Mesh(new T.PlaneGeometry(.035 * k, .2 * k), rib); tail.position.set(s * .035 * k, -.09 * k, .08 * k); tail.rotation.z = s * .35; knot.add(tail);
@@ -78,7 +85,7 @@ export function buildLeftLantern(o: LeftLanternOpts) {
       t += dt; flareT = Math.max(0, flareT - dt * .7); call += (callTo - call) * Math.min(1, dt * 2.5);
       const pulse = .5 + .5 * Math.sin(t * (2 + call * 1.5));
       const e = glow * (.75 + .2 * pulse + 1.6 * flareT + call * (.5 + .5 * pulse));
-      paper.emissiveIntensity = .15 + e; haloMat.opacity = Math.min(1, .15 + .55 * e); halo.scale.setScalar((1.1 + .5 * flareT + .5 * call) * k * (.6 + .4 * glow));
+      paper.emissiveIntensity = .15 + e; if (lum) { lum.glow = .35 + .65 * e; lum.tick(dt); } haloMat.opacity = Math.min(1, .15 + .55 * e); halo.scale.setScalar((1.1 + .5 * flareT + .5 * call) * k * (.6 + .4 * glow));
       if (shaft) { setHolo(shaft.mesh.material as T.Material, { opacity: glow * (.18 + .3 * call + .25 * flareT) }); shaft.mesh.scale.y = (.62 * k + sh * (1 + 2.5 * call)) - .62 * k; shaft.mesh.visible = glow > .05; }
     },
   };

@@ -1,5 +1,7 @@
 import * as T from 'three';
 import type { Guide } from './guide';
+import { buildLumen } from './kit/lumen';
+import { ERA_NEW, ERA_LUMEN, ERA_LUMEN_TEXT } from './worlds/first-words-era';
 import { sfx } from './sfx';
 import { loadProp } from './kit/kit';
 import { lambertize } from './painted';
@@ -71,7 +73,9 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
   const lanternBall = new T.Mesh(new T.SphereGeometry(.14, 12, 10), lanternMat); lanternBall.position.y = -.14; lantern.add(lanternBall);
   const paperMat = new T.MeshLambertMaterial({ vertexColors: true, emissive: '#ff8a3a', emissiveIntensity: .5 });
   let swing = 0, swingV = 0, hungAt = -1, hookY = 0, rising = false;
-  loadProp('festival-lantern').then(model => {
+  // (task W) the year-4000 town: a hard-light lantern (kit/lumen.ts) hangs where the paper one did, its word inside
+  if (ERA_NEW) { const l = buildLumen(ERA_LUMEN, { size: .5, hang: true, text: ERA_LUMEN_TEXT.skiff }); l.root.position.y = -.36; lantern.add(l.root); lanternBall.visible = false; }
+  else loadProp('festival-lantern').then(model => {
     lambertize(model);
     model.traverse(o => { const m = o as T.Mesh; if (m.isMesh && /^Paper/.test(m.name)) m.material = paperMat; });
     lanternBall.visible = false; model.scale.setScalar(1.1); lantern.add(model);
@@ -222,6 +226,8 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
     /** where the lantern hangs (its hook), in the world: a word said for it flies here */
     hook: (v = new T.Vector3()) => lantern.getWorldPosition(v),
     get lanternShown() { return lantern.visible; },
+    /** the lantern itself (it swings from its hook): what a world can dress or compile */
+    get lanternObject() { return lantern; },
     start(finished: () => void) { onDone = finished; begin(); },
     get shot() { return active ? { pos: shotPos, look: shotLook } : null; },
     // for automated checks: where a stone is, so a test can tap it

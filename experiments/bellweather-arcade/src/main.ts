@@ -40,10 +40,12 @@ import { FIRST_WORDS_MOODS, FIRST_WORDS_MOODS_BEFORE, FIRST_WORDS_MOOD_ANCHORS, 
 import { lookIsNew, toneMappingOf, retoneAll, applyBloom, bloomFor } from './kit/look';
 import { FIRST_WORDS_LOOK } from './worlds/first-words-look';
 import { buildLightPools } from './kit/light-pools';
+import { buildLumenField } from './kit/lumen';
+import { ERA_NEW, ERA_LUMEN, ERA_LUMEN_TEXT, ERA_SIGNS, ERA_FIBRE } from './worlds/first-words-era';
 import { LIT_GLAZING, LIT_ROOMS, CONSERVATORY_BANNERS } from './worlds/bellweather-dress';
 import { interiorWindows } from './kit/window-interior';
 import { buildBanners } from './kit/banners';
-import { buildSayings, sayingsInWorld } from './kit/sayings';
+import { buildSayings, sayingsInWorld, setLiveSigns } from './kit/sayings';
 import { ECHO_SAYINGS } from './worlds/first-words-echo';
 import { warmUp } from './kit/warm';
 import { meshFirstHit } from './kit/tri-bvh';
@@ -174,6 +176,7 @@ if(daylightStudy&&new URLSearchParams(location.search).get('surface')==='illustr
   scene.environmentIntensity=.48;renderer.toneMappingExposure=1.08;
 }
 // the finish (kit/look.ts, task G): `look=0` the look before 27 Nov, otherwise the new one; every tier the same look
+setLiveSigns(ERA_NEW?ERA_SIGNS:null);   // (task W: the town's saying signs read as live displays)
 const lookNew=lookIsNew(),LOOK={...(lookNew?FIRST_WORDS_LOOK.now:FIRST_WORDS_LOOK.before)};
 // (diagnostic overrides for look-dev: tone=, toneexp=, and lookset=/moodset= with path:number pairs, e.g.
 // lookset=bloom.threshold:.8,shadowSoft:3 or moodset=morning.sunDir.1:9; 1/0 for on/off)
@@ -377,6 +380,36 @@ function clearShotLens(at:T.Vector3,dt:number,snap:boolean){
   // (walls only: a set piece crossing the line (the skiff overhead) or a low thing (the pilot stone) is part of the shot;
   //  pulling the lens in under them put it at Zip's shoulder, K5's probe)
   sfDir.subVectors(camera.position,at);const L=sfDir.length();if(L>.4){sfDir.divideScalar(L);const h=shotHit(at,sfDir,L,true);if(h!==null&&h<L-.05)camera.position.copy(at).addScaledVector(sfDir,Math.max(.5,h-.25))}}
+// (task K5b; main's review of K5's attack sheet: a post or pedestal in the foreground hid Zip's body in the attack's last
+// shot): a directed shot shows its subject. The subject is Zip while he is in the frame (hips to head, 3 x 4 points);
+// when more than a quarter of it is hidden from the lens (any surface the camera knows, the story's set pieces, a
+// person standing in the way who is not him), the lens moves to see him: a sideways step across the view (up to 1.5 m;
+// the aim steps with it, so his place in the frame holds), else a rise (up to 0.8 m), else a step in toward him (never
+// nearer than 1.6 m); the smallest move that shows him wins. Chosen five times a second (at once on a cut), eased in.
+// Things behind him or at the frame's edge do not count (only the lines to him do). ?shotsee=0: as before.
+const shotSee=new URLSearchParams(location.search).get('shotsee')!=='0';
+const seeOff=new T.Vector3(),seeLook=new T.Vector3(),seeWantOff=new T.Vector3(),seeWantLook=new T.Vector3(),sfLook=new T.Vector3(),seeP=new T.Vector3(),seeQ=new T.Vector3(),seeD=new T.Vector3(),seeR=new T.Vector3();let seeT=0;
+/** the share (0..1) of Zip hidden from a lens at `lens`; null when he is not in the frame */
+function zipHiddenFrom(lens:T.Vector3,right:T.Vector3):number|null{if(!zipTop)zipTop=new T.Box3().setFromObject(zip).max.y-zip.position.y;let n=0,hid=0;
+  for(const x of [-.2,0,.2])for(const y of [.55,.9,1.25,zipTop-.15]){seeP.copy(zip.position).addScaledVector(right,x);seeP.y+=y;seeD.subVectors(seeP,lens);const L=seeD.length();if(L<.3)continue;seeD.divideScalar(L);n++;
+    const h=shotHit(lens,seeD,L-.15);if(h!==null){hid++;continue}
+    for(const o of people){if(!shown(o))continue;o.getWorldPosition(sP);if(Math.hypot(sP.x-zip.position.x,sP.z-zip.position.z)<.6)continue;const f=o.userData.fade??{halfW:.4,y0:0,y1:1.9};if(figureGap(lens.x,lens.y,lens.z,seeP.x,seeP.y,seeP.z,sP.x,sP.z,sP.y+f.y0,sP.y+f.y1)<f.halfW*.8){hid++;break}}}
+  return n?hid/n:null}
+function seeSubject(at:T.Vector3,dt:number,snap:boolean){
+  if(!shotClear)camera.position.sub(seeOff);/* (with shotclear the shot's place is rebuilt each frame; else the eased lens carries last frame's step) */
+  seeT-=dt;if(snap||seeT<=0){seeT=.2;if(!people.length)gatherSlender();
+    // the lens as the shot has it now (without this rule's own step), and whether Zip is in its frame
+    seeQ.copy(camera.position);seeP.copy(zip.position);seeP.y+=.9;camera.updateMatrixWorld();const v=seeP.clone().project(camera);
+    seeWantOff.set(0,0,0);seeWantLook.set(0,0,0);
+    if(v.z<1&&Math.abs(v.x)<1&&Math.abs(v.y)<1){seeD.subVectors(at,seeQ).setY(0);if(seeD.lengthSq()<1e-6)seeD.set(0,0,-1);seeD.normalize();seeR.set(-seeD.z,0,seeD.x);
+      const h0=zipHiddenFrom(seeQ,seeR);
+      if(h0!==null&&h0>.25){const toZip=Math.hypot(zip.position.x-seeQ.x,zip.position.z-seeQ.z);let best:{o:T.Vector3,l:T.Vector3,h:number}|null=null;
+        const tries:[T.Vector3,boolean][]=[];for(const sd of [.5,1,1.5])for(const sg of [1,-1])tries.push([seeR.clone().multiplyScalar(sd*sg),true]);for(const up of [.4,.8])tries.push([new T.Vector3(0,up,0),false]);
+        for(const k of [.25,.45]){const step=Math.min(k*toZip,Math.max(0,toZip-1.6));if(step>.1)tries.push([seeP.clone().setY(seeQ.y).sub(seeQ).setY(0).setLength(step),false])}
+        for(const [o,side] of tries){const c=seeQ.clone().add(o);/* the way there is clear and the lens is not in anything */const w=firstCameraHit(seeQ,o,.02,true);if(w)continue;
+          const hh=zipHiddenFrom(c,seeR);if(hh===null)continue;if(hh<=.25){best={o,l:side?o:new T.Vector3(),h:hh};break}if(!best||hh<best.h-.001)best={o,l:side?o:new T.Vector3(),h:hh}}
+        if(best&&(best.h<=.25||best.h<h0-.2)){seeWantOff.copy(best.o);seeWantLook.copy(best.l)}}}}
+  const k=snap?1:Math.min(1,dt*4);seeOff.lerp(seeWantOff,k);seeLook.lerp(seeWantLook,k);camera.position.add(seeOff)}
 // test hook: a fixed camera for look-dev shots (__arcade.frame)
 let camOverride:{p:T.Vector3,t:T.Vector3}|null=null;let lastCut:number|undefined;  // a directed shot's cut number: a new one snaps the camera (a film cut)
 const shakeV=new T.Vector3();
@@ -454,7 +487,7 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
   if(shot){const fresh=!wasShot;wasShot=true;shoulder.k=0;camSlide=slideWant=0;shoulderOff=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4,cutNow=sc!==undefined&&sc!==lastCut;if(cutNow){camera.position.copy(shot.pos);look.copy(shot.look)}lastCut=sc;
     if(shotClear){/* (K5) the shot's own place, eased, apart from the step it takes off what is near its lens */if(cutNow)shotBase.copy(shot.pos);else if(fresh)shotBase.copy(camera.position);shotBase.lerp(shot.pos,Math.min(1,dt*r));camera.position.copy(shotBase)}else camera.position.lerp(shot.pos,Math.min(1,dt*r));
     look.lerp(shot.look,Math.min(1,dt*Math.max(r,3)));const k=reduced?0:((shot as {shake?:number}).shake??0);if(k>.01)camera.position.add(shakeV.set((Math.random()-.5)*k*.5,(Math.random()-.5)*k*.35,(Math.random()-.5)*k*.5));
-    if(shotClear)clearShotLens(look,dt,cutNow||fresh);camera.lookAt(look);/* a shot may lean (the flight leans into a slide) */const rl=reduced?0:((shot as {roll?:number}).roll??0);if(rl)camera.rotateZ(rl);return;}
+    if(shotClear)clearShotLens(look,dt,cutNow||fresh);if(shotSee){seeSubject(look,dt,cutNow||fresh);sfLook.copy(look).add(seeLook);camera.lookAt(sfLook)}else camera.lookAt(look);/* a shot may lean (the flight leans into a slide) */const rl=reduced?0:((shot as {roll?:number}).roll??0);if(rl)camera.rotateZ(rl);return;}
   if(cameraQueryBounds.length!==cameraSolids.length)invalidateCameraGeometry();
   if(facadeStudy){
     // (K5) the one turn the steady camera makes by itself: round behind Zip, slowly, once the player has pushed one way a while
@@ -661,7 +694,7 @@ const mist=cloudSea&&paintedParams.get('water')!=='0'?buildMist(scene):null;
 if(cloudSea){scene.getObjectByName('painted-backdrop')?.traverse(o=>{if((o as T.Mesh).isMesh)o.visible=false});const puff=cloudPuffMaterial(cloudSea);scene.traverse(o=>{if(o.name==='cloud-masses')(o as T.Mesh).material=puff;if(o.name==='cloud-sea-banks')o.visible=false})}
 // the conservatory dressed (task H4, worlds/bellweather-dress.ts): lit rooms behind its glazing, banners in the wind
 const litRooms:{uIGlow:{value:number}}[]=[];{const seen=new Set<T.Material>();scene.traverse(o=>{const ms=(o as T.Mesh).material;if(!ms)return;for(const m of Array.isArray(ms)?ms:[ms])if(!seen.has(m)&&LIT_GLAZING.some(n=>m.name.startsWith(n))){seen.add(m);litRooms.push(interiorWindows(m,LIT_ROOMS))}})}
-if(facadeStudy&&paintedParams.get('banners')!=='0')buildBanners(scene,CONSERVATORY_BANNERS);
+if(facadeStudy&&paintedParams.get('banners')!=='0')buildBanners(scene,CONSERVATORY_BANNERS,ERA_NEW?ERA_FIBRE:null);
 let moodShadowAt=0,moodBeat='',dimK=0;const shadowCentre=new T.Vector3(Infinity,0,Infinity);
 // The dream layer (kit/dream-air, light-streams, foot-glow): the air full of pollen, petals and
 // letters, rivers of letters into the Warden's engine by dusk, light from Zip's steps. ?dream=0 off.
@@ -686,6 +719,8 @@ function tickDream(dt:number,speed:number){
 function lampMarks(){const out:T.Vector3[]=[];scene.traverse(o=>{if(o.userData.lamp){out.push(o.getWorldPosition(new T.Vector3()))}});return out}
 // pools of lamplight on the ground under each lamp (kit/light-pools.ts, task G)
 const pools=skyMood&&LOOK.lightPools&&paintedParams.get('pools')!=='0'?buildLightPools(scene,{spread:.7,min:.9,max:2.6,strength:1.4,skip:o=>o.name==='cloud-sea'||o.name==='sky-mood'}):null;(window as any).__vlPools=pools;
+// the town's hard-light lanterns (task W, kit/lumen.ts): every lantern the world marks, one instanced field
+const lumens=ERA_NEW?buildLumenField(scene,ERA_LUMEN,ERA_LUMEN_TEXT.town):null;(window as any).__vlLumens=lumens;
 function lampSpots(){const out:{at:T.Vector3,color:string}[]=[];scene.traverse(o=>{if(o.userData.lamp){out.push({at:o.getWorldPosition(new T.Vector3()),color:typeof o.userData.lamp==='string'?o.userData.lamp:'#ffd48a'})}});return out}
 function tickMood(){
   if(!skyMood)return;
@@ -698,7 +733,7 @@ function tickMood(){
   // with the cloud sea giving the distance its air, the haze over the isles can be thinner: far isles keep their colour
   if(cloudSea&&scene.fog)(scene.fog as T.FogExp2).density*=.5;
   if(dimK!==0){sun.intensity*=1-.6*dimK;ambient.intensity*=1-.35*dimK}for(const r of litRooms)r.uIGlow.value=.85+1.1*skyMood.state.lamps;/* below 0: brighter (the Peal's top, a breath) */
-  {const b=story?.beat??'';if(b!==moodBeat){moodBeat=b;skyMood.setLamps(lampMarks());pools?.set(lampSpots())}}
+  {const b=story?.beat??'';if(b!==moodBeat){moodBeat=b;skyMood.setLamps(lampMarks());pools?.set(lampSpots());lumens?.set()}}
   pools?.level(skyMood.state.lamps);
   if(post){const b=bloomFor(LOOK.bloom,skyMood.state.stars+skyMood.state.lamps*.4);post.bloom.strength=b.strength;post.bloom.threshold=b.threshold}
   // (with the glow pass on, the engine's own additive light blooms on top: it needs less of its own)

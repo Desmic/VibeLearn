@@ -1,4 +1,5 @@
 import type { LeftLanternOpts } from '../kit/left-lantern';
+import { ERA_NEW, ERA_LUMEN_MIRA } from './first-words-era';
 
 // Mira's marks (task F, Vision 2.0): the lanterns she leaves Zip. In Bellweather a word said becomes a thing; carried
 // off in the Warden's ship, Mira says "lantern", speaks a line into it, and drops it through the ship's hatch as they
@@ -22,7 +23,7 @@ export interface MiraMark {
 
 export const MIRA_MARKS = {
   /** her colour (the teal of her hat's ribbon) and her knot: the same lantern as the festival's, lit teal */
-  look: { paper: '#c8f6ea', glow: '#79ecd2', knot: '#2fa79a', prop: 'festival-lantern', size: .62, shaft: 4.5 } satisfies LeftLanternOpts,
+  look: { paper: '#c8f6ea', glow: '#79ecd2', knot: '#2fa79a', prop: 'festival-lantern', size: .62, shaft: 4.5, lumen: ERA_NEW ? ERA_LUMEN_MIRA : undefined } satisfies LeftLanternOpts,   // (lumen: task W, the year-4000 town's hard light)
   /** how near Zip has to come to hear one (m) */
   reach: 1.9,
   /** her line waits this long after he reaches it (the flare first) */

@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { buildLumen } from './kit/lumen';
+import { ERA_NEW, ERA_LUMEN, ERA_LUMEN_TEXT } from './worlds/first-words-era';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { faceCue } from './kit/face-rig';
 import type { Guide } from './guide';
@@ -115,7 +117,9 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     if (n.id === 'mira') { const hook = new T.Group(); hook.position.set(.5, 1.66, .08); grp.add(hook); miraLantern = hook;
       const ball = new T.Mesh(new T.SphereGeometry(.13, 12, 10), std('#ffcf7a', '#ffb347', 1.1)); ball.position.y = -.14; hook.add(ball);
       // the same paper festival lantern as on the skiff, when the prop loads
-      loadProp('festival-lantern').then(model => { model.traverse(o => { const m = o as T.Mesh; if (m.isMesh && /^Paper/.test(m.name)) m.material = std('#ffcf7a', '#ffb347', 1.0); }); ball.visible = false; model.scale.setScalar(1.1); hook.add(model); }).catch(() => {}); }
+      // (task W: a hard-light lantern, kit/lumen.ts, in the year-4000 town)
+      if (ERA_NEW) { const l = buildLumen(ERA_LUMEN, { size: .5, hang: true, text: ERA_LUMEN_TEXT.skiff }); l.root.position.y = -.36; hook.add(l.root); ball.visible = false; }
+      else loadProp('festival-lantern').then(model => { model.traverse(o => { const m = o as T.Mesh; if (m.isMesh && /^Paper/.test(m.name)) m.material = std('#ffcf7a', '#ffb347', 1.0); }); ball.visible = false; model.scale.setScalar(1.1); hook.add(model); }).catch(() => {}); }
     // unread, a board shows from afar: a soft shaft of light over it, seen over the hedges from the landing (runs 36–38:
     // "hunting for the last notice board"); read, it goes out
     const shaft = beam({ color: '#ffc6dc', radius: .05, flow: true }); shaft.set(n.at.clone().setY(1.85), n.at.clone().setY(5.2), .05); setHolo(shaft.mesh.material as T.Material, { opacity: .32, intensity: 1.1 }); shaft.mesh.visible = false; root.add(shaft.mesh);

@@ -1,0 +1,9 @@
+# Task K5b notes (directed shots show their subject; the keyboard wall spot), worktree /tmp/claude-0/wt-cam5, branch cam5
+- merged main (f337f36). Probe: __vlHidden (Zip 3x4 points hips..head, any drawn surface before them), hidden stats in attack/attack6/arch; new segments ending (chime-done, walk to the lantern), board (beat isle: the flight starts), wallhold (keys held 2 s at the 4.25,-3.31 stuck spot).
+- fix (main.ts seeSubject, ?shotsee=0): Zip hidden > 25% -> sideways step (aim steps too) .5/1/1.5 m, then rise .4/.8, then step in (>= 1.6 m from him); chosen 5x/s, eased 4/s, snap on cuts.
+- j1 queued: before (out-c8) and b1 (fix) on attack,attack6,arch,ending,board (+wallhold before).
+- j1 (18:16-18:55) before = out-c8 (K5 final), b1 = the fix. Hidden share (> 25% frames / max): attack 0/.17 -> 0/.08; attack6 1/.50 (pedestal = the pilot stone, speech-puzzle, at Zip 1.5,-10.6) -> 0/0; arch 0/.08 both; board (flight start) 1/.33 by the skiff's own rigging both (his vehicle, not stepped round: not in the shot solids); ending: 0 frames (probe never reached it) -> fixed probe, j2.
+- wallhold at 4.25,-3.31 (before build): W stops dead at z -3.31 (head-on into the wall), D stops dead at x 4.25, W+D stops in the corner; A and W+A walk off freely. It is an inside corner (the portal's east jamb and the wall north of it): a head-on push stops and a corner holds, as K2's slide is meant to; nothing to slide along. The 8-way walker re-planned into it. No code change.
+- j2 queued: ending before/b1, flowcheck --only title,meet,spark,skiff,flight,chime on b1.
+- j2 (20:01-20:12): ending (79 shot frames) hidden 0 and clip 0 before and after (the probe now reaches it). Flowcheck --input touch --only title,meet,spark,skiff,flight,chime on b1: 183 passed, 0 failed, 0 warnings (/tmp/claude-0/K5b/flow). tsc clean, check 4 x, kittest 0.
+## Status: K5b done; report sent.

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { WIND } from './wind';
+import { fibreThread, type FibreLook } from './fibre';
 
 // Banners that hang from a wall and move in the one wind (task H4; FEEL-AND-OPENING-DESIGN 5.4: grass, bunting,
 // scarves, pollen and letters on one wind). Data: where each hangs (its top), which way it faces, its size and its
@@ -21,7 +22,8 @@ function bannerTexture(a: string, b: string) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
 }
 
-export function buildBanners(parent: T.Object3D, list: BannerSpec[]) {
+/** `fibre`: a fibre-optic thread woven into each (kit/fibre.ts) */
+export function buildBanners(parent: T.Object3D, list: BannerSpec[], fibre?: FibreLook | null) {
   const group = new T.Group(); group.name = 'banners'; parent.add(group);
   const cache = new Map<string, T.Material>();
   const matFor = (a: string, b: string) => {
@@ -35,7 +37,7 @@ export function buildBanners(parent: T.Object3D, list: BannerSpec[]) {
           transformed.z += free * gust * (.16 * sin(vlWindT * 2.1 + o.x * .9 + uv.y * 3.) + .1);
           transformed.x += free * gust * .05 * sin(vlWindT * 3.3 + uv.y * 5. + o.z); }`);
     };
-    mm.customProgramCacheKey = () => 'banner'; cache.set(k, mm); return mm;
+    mm.customProgramCacheKey = () => 'banner'; if (fibre) fibreThread(mm, fibre, cache.size * .29); cache.set(k, mm); return mm;
   };
   for (const s of list) {
     const g = new T.PlaneGeometry(s.w, s.h, 2, 10); g.translate(0, -s.h / 2, 0);   // hangs from its top edge

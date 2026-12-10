@@ -5,6 +5,7 @@ import { mulberry32 } from '../vendor/rng';
 import { mergeStatic } from '../kit/merge';
 import { loadProp, propNow } from '../kit/kit';
 import { lambertize } from '../painted';
+import { ERA_NEW } from './first-words-era';
 
 // Bellweather's hand-made gameplay props (semantic hero pieces the kit cannot
 // supply): notice boards, lantern posts, the satchel pedestal, the relay and
@@ -32,11 +33,18 @@ export function lanternPost(h = 1.7, glow = '#ffd48a') {
   const g = new T.Group();
   const post = new T.Mesh(new T.CylinderGeometry(.045, .06, h, 7), flat(WOOD)); post.position.y = h / 2; g.add(post);
   const arm = new T.Mesh(new T.BoxGeometry(.36, .05, .05), flat(WOOD_DARK)); arm.position.set(.16, h - .08, 0); g.add(arm);
-  const cage = new T.Mesh(new T.CylinderGeometry(.08, .1, .2, 6), flat('#2f3a4a')); cage.position.set(.3, h - .26, 0); g.add(cage);
-  const light = new T.Mesh(new T.SphereGeometry(.07, 10, 8), new T.MeshBasicMaterial({ color: glow })); light.position.copy(cage.position); g.add(light);
+  const at = new T.Vector3(.3, h - .26, 0);
+  if (ERA_NEW) {
+    // (task W) a hard-light lantern hangs from the arm (kit/lumen.ts: the world's lumen field draws it from this mark)
+    const hook = new T.Mesh(new T.CylinderGeometry(.012, .012, .08, 5), flat(BRASS)); hook.position.set(.3, h - .1, 0); g.add(hook);
+    const lum = new T.Object3D(); lum.userData.lumen = { size: .26, hang: true }; lum.position.copy(at); g.add(lum);
+  } else {
+    const cage = new T.Mesh(new T.CylinderGeometry(.08, .1, .2, 6), flat('#2f3a4a')); cage.position.copy(at); g.add(cage);
+    const light = new T.Mesh(new T.SphereGeometry(.07, 10, 8), new T.MeshBasicMaterial({ color: glow })); light.position.copy(at); g.add(light);
+    const cap = new T.Mesh(new T.ConeGeometry(.12, .1, 6), flat(WOOD_DARK)); cap.position.set(.3, h - .12, 0); g.add(cap);
+  }
   // where its halo goes when the lamps are lit (kit/sky-mood); a marker survives mergeStatic
-  const mark = new T.Object3D(); mark.userData.lamp = glow; mark.position.copy(cage.position); g.add(mark);
-  const cap = new T.Mesh(new T.ConeGeometry(.12, .1, 6), flat(WOOD_DARK)); cap.position.set(.3, h - .12, 0); g.add(cap);
+  const mark = new T.Object3D(); mark.userData.lamp = glow; mark.position.copy(at); g.add(mark);
   return g;
 }
 
@@ -302,8 +310,11 @@ export function festoon(p: { to?: [number, number]; h0?: number; h1?: number; sa
   let k = p.seed ?? 0;
   for (let i = 1; i < n; i++) {
     const q = at(i / n), c = cols[k++ % cols.length];
-    const bulb = new T.Mesh(new T.SphereGeometry(.05, 8, 6), bulbMat(c)); bulb.position.copy(q).y -= .06; g.add(bulb);
-    const mark = new T.Object3D(); mark.userData.lamp = c; mark.position.copy(bulb.position); g.add(mark);
+    const bulbAt = q.clone(); bulbAt.y -= .06;
+    // (task W) each bulb a small hard-light lantern on the wire (kit/lumen.ts, drawn by the world's lumen field)
+    if (ERA_NEW) { const lum = new T.Object3D(); lum.userData.lumen = { size: .12, hang: true }; lum.position.copy(bulbAt); g.add(lum); }
+    else { const bulb = new T.Mesh(new T.SphereGeometry(.05, 8, 6), bulbMat(c)); bulb.position.copy(bulbAt); g.add(bulb); }
+    const mark = new T.Object3D(); mark.userData.lamp = c; mark.position.copy(bulbAt); g.add(mark);
   }
   return g;
 }

@@ -58,6 +58,9 @@ import { FIRST_WORDS_MOON } from './worlds/first-words-moods';
 import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, type SaySpot } from './worlds/first-words-opening';
 import { crossed, revealYaw, warmsIn } from './kit/reveal';
 import { buildMadeThings } from './kit/made-things';
+import { ERA_NEW, ERA_COMPILE, ERA_SIGNAL } from './worlds/first-words-era';
+import { buildSignalRings, signalSeam } from './kit/signal-bells';
+import { quality } from './quality';
 import { buildSayMarker } from './kit/say-marker';
 import { buildLoopBot } from './kit/loop-bot';
 import { buildSilhouette } from './kit/silhouette';
@@ -240,6 +243,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // the bell frame (authoring/props/build_festival_props.py): it gives the bell garden its name.
   // Its bells swing and ring when Zip walks under them, and all ring when the spark lands.
   let bells: ReturnType<typeof createSwingers> | null = null;
+  const signal = ERA_NEW ? buildSignalRings(scene, ERA_SIGNAL) : null, seams: ReturnType<typeof signalSeam>[] = [], ringDrop = new T.Vector3(0, -.25, 0);
   for (const dx of [-1.5, 1.5]) o.solid(BELL_FRAME.x + dx, BELL_FRAME.z, .26);
   loadProp('bell-frame').then(model => {
     lambertize(model); model.position.copy(BELL_FRAME); model.name = 'bell-frame'; scene.add(model);
@@ -248,7 +252,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
     const seen = new Set<T.Material>();
     model.traverse(c => { const m = c as T.Mesh, mat = m.material as T.Material; if (m.isMesh && /^(Frame|Pennants|Bell|Rope)/.test(m.name) && !seen.has(mat)) { seen.add(mat); clearSight(mat, 'dither'); } });
     const hung = [0, 1, 2, 3, 4].map(i => model.getObjectByName('Bell' + i)).filter((b): b is T.Object3D => !!b);
-    bells = createSwingers(hung, { reach: 1.2, onRing: (i, v) => sfx.bell([0, 2, 4, 3, 1][i] ?? i, .4 + .6 * v) });
+    // (task W) signal bells: brass outside, light inside; a ring pulses light out across the sky (kit/signal-bells.ts)
+    const bm = hung[0] ? (((hung[0] as T.Mesh).isMesh ? hung[0] : hung[0].getObjectByProperty('isMesh', true)) as T.Mesh | undefined)?.material as T.Material | undefined : undefined;
+    let bellsOnly = !!bm; model.traverse(x => { const m = x as T.Mesh; if (m.isMesh && m.material === bm && !hung.some(b => { let q: T.Object3D | null = m; while (q && q !== b) q = q.parent; return !!q; })) bellsOnly = false; });
+    const seam = ERA_NEW && bm && bellsOnly ? signalSeam(bm, hung, ERA_SIGNAL) : null; if (seam) seams.push(seam);
+    bells = createSwingers(hung, { reach: 1.2, onRing: (i, v) => { sfx.bell([0, 2, 4, 3, 1][i] ?? i, .4 + .6 * v); if (signal && hung[i]) { seam?.ring(v); signal.pulse(hung[i].getWorldPosition(new T.Vector3()).add(ringDrop), v); } } });
   }).catch(err => console.warn('[prop] bell frame unavailable', err));
 
   // The attack is the town's worst day: everyone stops and stares, the ground shakes, the
@@ -362,7 +370,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     onCaught: w => { if (MORNING_NEED.includes(w)) morningMissed.add(w); miraGot++; if (miraGot === 1) story.bark('morning', 'mine', 1.4); else if (miraGot === 3) story.bark('morning', 'more', 2); sfx.pop(); morningGoal(); },
   });
   // what a spoken word makes (kit/made-things.ts): the baker's bread, the child's shield, and Zip's own words
-  const made = buildMadeThings(scene, { camera: o.camera, onMade: () => sfx.chime() });
+  const made = buildMadeThings(scene, { camera: o.camera, onMade: () => sfx.chime(), compile: ERA_NEW ? ERA_COMPILE[quality().tier] : null });
   // the places waiting for their word (a bare bed): there from the start, a gap in the garden
   for (const sp of SAY_SPOTS) if (sp.spot && sp.at !== 'hook') made.spot(sp.spot, spotAt(sp));
   // each place shows itself once its word is in hand (kit/say-marker.ts; run 46: "I walked the wrong way looking for the
@@ -739,9 +747,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
     scene.traverse(x => { if (!tower.root && x.name === 'chime-tower') tower.root = x; }); if (!tower.root) return false;
     const seek = (x: T.Object3D) => { if (!x.visible) return; if (/^chime-bell-/.test(x.name)) tower.bells.push({ p: x, v: 0, a: 0 }); if (x.name === 'chime-lock') tower.lock = x; if (x.name === 'chime-door') tower.door = x; x.children.forEach(seek); };
     seek(tower.root as T.Object3D);
+    { const m0 = tower.bells[0]?.p.getObjectByProperty('isMesh', true) as T.Mesh | undefined; let only = true; (tower.root as T.Object3D).traverse(x => { const m = x as T.Mesh; if (m.isMesh && m.material === m0?.material && !tower.bells.some(b => { let q: T.Object3D | null = m; while (q && q !== b.p) q = q.parent; return !!q; })) only = false; });   // (only a material the bells alone wear)
+    if (ERA_NEW && m0 && only && !Array.isArray(m0.material)) seams.push(towerSeam = signalSeam(m0.material, tower.bells.map(b => b.p), ERA_SIGNAL)); }   // (task W: signal bells)
     return true;
   };
-  const ringBells = (k = 1, chord = false) => { if (!findTower()) return; tower.bells.forEach((b, i) => { b.v += (chord ? 2.4 : 1.2) * k * (i % 2 ? 1 : -1); if (chord) setTimeout(() => sfx.bell([0, 2, 4, 7, 9, 12][i % 6], .6), i * 140); }); };
+  let towerSeam: ReturnType<typeof signalSeam> | null = null;
+  const ringBells = (k = 1, chord = false) => { if (!findTower()) return; towerSeam?.ring(k); tower.bells.forEach((b, i) => { b.v += (chord ? 2.4 : 1.2) * k * (i % 2 ? 1 : -1); if (signal) { const at = b.p.getWorldPosition(new T.Vector3()); setTimeout(() => signal.pulse(at, Math.min(1, .5 * k)), chord ? i * 140 : i * 40); } if (chord) setTimeout(() => sfx.bell([0, 2, 4, 7, 9, 12][i % 6], .6), i * 140); }); };
   // Oriel the bard and a small crowd, from the game's people (main supplies them)
   const people: { p: Townsperson; face: number }[] = [];
   let oriel: (typeof people)[number] | null = null;
@@ -1352,7 +1363,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (hangWord) { scene.remove(hangWord); hangWord.geometry.dispose(); (hangWord.material as T.Material).dispose(); hangWord = null; }
     skiff.showLantern(true); sfx.chime();   // (no "Lantern hung" toast: the player just watched it happen)
     sparkFx.burst(skiff.hook(hangHook).setY(hangHook.y - .15), 26, 1.8, HOLO.made);
-    made.payoff(LANTERN_SPOT.word, hangHook.clone(), LANTERN_SPOT.payoff);   // the flare (SAY_SPOTS payoff)
+    { const at = hangHook.clone(); made.compile(skiff.lanternObject, LANTERN_SPOT.word, () => made.payoff(LANTERN_SPOT.word, at, LANTERN_SPOT.payoff)); }   // the flare (SAY_SPOTS payoff), as it compiles (task W)
     payoffNow(LANTERN_SPOT.word, hangHook);
   };
   const hangEnd = () => {
@@ -1555,6 +1566,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** the time of day (sky-mood): how brightly the Warden's engine glows against it */
     mood(glow: number, haze: number, hazeColor: T.Color, sunDir?: T.Vector3, sunColor?: T.Color) { spire.mood(glow, haze, hazeColor, sunDir, sunColor); },
     debugTap: (w: string) => skiff.debugTap(w), debugFeed: () => skiff.debugFeed(),
+    /** looks tests (task W): the made-things kit, and a say spot's word said from where Zip stands */
+    get madeKit() { return made; }, debugSay: (w: string) => { const sp = SAY_SPOTS.find(s => s.word === w); if (sp) sayHere(sp); },
     /** for the frame-rate benchmark (bench=full): where the places to measure are, and the demo's ending on demand */
     bench: { get marks() { return { pilot: PILOT_STONE.clone(), landing: isle.landing.clone(), gate: isle.gateAt.clone(), loomLand: LOOM_LAND.clone(), loomAt: LOOM_AT.clone(), chimeLand: CHIME_LAND.clone(), chimeAt: CHIME_AT.clone(), spire: SPIRE_MID.clone() }; }, ending: () => startEnding(), get endingT() { return ending; } },
     get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, morning: { carried: morning.carried, said: [...said], zip: zipGot, mira: miraGot, done: morningDone, offer: morning.offerAt(), wake: +wakeT.toFixed(2), t: +t.toFixed(2), splashed }, made: made.log, says: sayLog, markers: markers.map(({ sp, m }) => ({ word: sp.word, on: m.on, level: +m.level.toFixed(2), stand: sp.at === 'hook' ? [PILOT_STONE.x, PILOT_STONE.z] : sp.stand ?? [sp.at[0], sp.at[2]] })), waited: +waited.toFixed(1), waitedBy: Object.fromEntries(Object.entries(waitedBy).map(([k, v]) => [k, +v.toFixed(2)])), idle: +idleT.toFixed(1), shieldWait: +shieldWait.toFixed(2), face: +faceK.toFixed(2), sentence: { ready: sentenceReady, open: miraEngine.active, state: miraSt.state }, shout: shoutPending, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, wordOffer: echo.offerAt(), engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
@@ -1650,7 +1663,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (sky) world.tick(z);
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
       if (ending >= 0) ending += dt; skiff.tick(dt); tickHang(dt); tickCatch(dt); flight.tick(dt); engine.tick(dt); loomRing.tick(dt); lockRing.tick(dt); bardRing.tick(dt); knot.tick(dt); knot3.tick(dt); if (knotDip > 0 && boatRef) { knotDip = Math.max(0, knotDip - dt * .45); boatRef.position.y = (LOOM_ISLE.elevation ?? 0) + .6 - Math.sin(knotDip * Math.PI) * .7; } voiceMoment.tick(dt); loomGlow.tick(dt); tickChime(dt); spire.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); spire.tick(t, dt, o.camera); if (t - spireAt > 19) { spireAt = t; spire.surge(); }
-      finds.tick(dt, z, !(g.cardOpen || catchT >= 0 || cut >= 0 || opening >= 0 || engine.active || loomRing.active || lockRing.active || bardRing.active || knot.active || knot3.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); if (echo.enabled) echo.tick(dt); if (morning.enabled) morning.tick(dt); made.tick(dt); tickSay(dt); tickMarkers(dt); if (beat === 'meet' && opening < 0 && isFrozen() && !miraEngine.active) { waited += dt; const why = titleView ? 'title' : ending >= 0 ? 'ending' : engine.active ? 'engine' : sayT >= 0 ? 'say' : hangT >= 0 ? 'lantern' : voiceMoment.active ? 'coil' : skiff.active ? 'skiff' : cut >= 0 ? 'cut' : g.cardOpen ? 'card' : catchT >= 0 ? 'catch' : 'other'; waitedBy[why] = (waitedBy[why] ?? 0) + dt; }   /* (not in her game: he plays it) */ miraEngine.tick(dt); chime.tick(dt); tickFolk(dt); bellBot.tick(dt);
+      finds.tick(dt, z, !(g.cardOpen || catchT >= 0 || cut >= 0 || opening >= 0 || engine.active || loomRing.active || lockRing.active || bardRing.active || knot.active || knot3.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); signal?.tick(dt, o.camera); for (const sm of seams) sm.tick(dt); if (echo.enabled) echo.tick(dt); if (morning.enabled) morning.tick(dt); made.tick(dt); tickSay(dt); tickMarkers(dt); if (beat === 'meet' && opening < 0 && isFrozen() && !miraEngine.active) { waited += dt; const why = titleView ? 'title' : ending >= 0 ? 'ending' : engine.active ? 'engine' : sayT >= 0 ? 'say' : hangT >= 0 ? 'lantern' : voiceMoment.active ? 'coil' : skiff.active ? 'skiff' : cut >= 0 ? 'cut' : g.cardOpen ? 'card' : catchT >= 0 ? 'catch' : 'other'; waitedBy[why] = (waitedBy[why] ?? 0) + dt; }   /* (not in her game: he plays it) */ miraEngine.tick(dt); chime.tick(dt); tickFolk(dt); bellBot.tick(dt);
       streams += (streamsTo - streams) * Math.min(1, dt * (streamsTo > streams ? 1.2 : .4));
       if (beat === 'fly') { shown = '#'; return; }
       // Zip's commentary: suspicious townsfolk, and a nudge when the player idles
