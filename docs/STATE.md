@@ -1,3 +1,42 @@
+### 11 December 2026, early hours: the stops teach, one voice at a time, the year-4000 kit in the court (PC main 17b8871)
+
+- P1-L landed (PC 138fed3): the stops teach. Calls carry no size hints, each twist offers three plausible words, the
+  knots are rebuilt around provenance (the Warden's word read as data, not obeyed). teachcheck went from 21 of 67
+  tests failing to 7 of 69, all of them known entries. laddercheck, pealcheck and storycheck 0. Flow test 379/0 at the
+  default size, 378/1 at 844x390 (the older first-floating-word failure).
+- P1-V landed (PC 044dfc5): one voice at a time. A speech arbiter ranks story speech, lab cut-ins, callouts, Zip's
+  thoughts, barks and toasts; anything lower waits out a flight, a ring or a film. Goal bubbles left the world, signs
+  light when read instead of repeating their words, six explaining lines cut, the rank banner shows the stop's stars.
+  Words on screen at once 14 -> about 9 in landscape; moments with four or more items on screen 10% -> 0. Flow test
+  383/0 at the default size; at 844x390 379/1: the older floating-word failure is fixed, but the "obey the Warden"
+  path started fresh at the Chime mooring times out (probably the new rank hold delaying the engine prompt). P1-V2 is
+  fixing it first.
+- P1-K landed (PC 17b8871): the year-4000 kit, first slice. `tools/assets/build_kit.py` builds 12 pieces with LOD1 in
+  one GLB (353 KB); `kit_textures.py` paints the tileables (saidstone, bellbrass, alloy, weft, hard light, glyph line,
+  lantern glass). The court is rebuilt from data (`src/worlds/first-words-court-kit.ts`, `src/court-kit.ts`): a
+  brass-and-hard-light rail, three crook lamps, ribbon benches, a ribbon beam bell frame (bells on threads of light),
+  glyph banners, light-pane signs, and a skyline of 8 spires and 5 lower-town terrace cards. era=0 keeps the old
+  court; kit=0 keeps task W's layer without the kit. Pixels changed between era=0 and era=1 at the bench views:
+  0.3-2.3% -> 4.4-20.7%. Cost: at most +6 draws and about +5k triangles in the main pass (software GL, 844x390).
+  On the RTX 3060 at High both hero-vista and the courtyard sit at the 144 Hz cap with the kit on and off
+  (about 7.0 ms per frame either way; frames in `_scratch_review/gfx/kit-*.png`).
+- Weak in P1-K: the terrace cards read flat and a little like stepped pyramids; the navy canopy post still dominates
+  hero-vista; a crook lamp stands in the courtyard's walking path; door, window, bridge, bell and kite pieces are built
+  but not placed; no lamp, door or spire behaviour yet; no stepped specular band for brass and alloy; signs fall back
+  to generic fonts (Fraunces and Manrope are not shipped). Part of the hero-vista pixel change is not the kit (clouds
+  and sun move between captures; not proven).
+- Merged build b-98e8f9b035ab (cloud main fe7ae1d): tsc clean, check 18/18, teachcheck 7 of 69 (all known); flow
+  test 383/0 at the default size and 383/0 at 844x390 --reading. The [obeyed] timeout of b-7077b1832aca did not recur,
+  so it is probably a timing race; P1-V2 has it. PC out/ is b-98e8f9b035ab. Nothing pushed.
+- Started P1-K2 (brief task-P1K2.md): kit pieces get colliders and leave walking lines, honest fixed-time pixel
+  measurement, the canopy's navy supports become flared brass posts, doors, windows, a ribbon bridge and kites placed,
+  terrace cards rebuilt as a town, lamp halos and speech-lit lamps, a stepped specular band for brass and alloy.
+- Running: P1-V2 (the obeyed-path timeout, then legible signs, townsfolk greeting queue, answering toasts, outline
+  star), P1-L2 (the Gate and relay rebuilt on the ring, shorter Gate dialogue, lazy rule derivation, bard word choice,
+  great-bell layout at 393x760).
+- Open for Desmic: which Zip vane option (1-4); whether to download ChatGPT's original image files into the project;
+  whether a rank should need most of a stop's stars (Chime reaches S with 2 of 4 today).
+
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
 - Lost on 30 Nov: the weekly Opus limit stopped the workers, then the cloud machine was replaced. Tasks V (one voice at

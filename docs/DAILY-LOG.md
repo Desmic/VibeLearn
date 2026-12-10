@@ -19,6 +19,8 @@ This log covers the VibeLearn project from 7 September 2026 to 10 December 2026 
 - Late night: the v14 story landed. The shield holds and Mira trades herself for the town's voices; the lab cut-ins make the anomaly flag the stakes; the Loom's cloth carries an eval transcript ("Five stars. The bridge is gone."); the ending says "Hello, fifteen." and asks "Do I tell them?". Flow tests 364/0 and 363/1.
 - The texture method was proved on the Baker's stall, and real paint-overs from ChatGPT survived projection and relit with the sun; the stone's colour drifts warm, which is being fixed.
 - ChatGPT made the first concept sheets that read as our world: Zip's vane options, Mira, the Warden and the year-4000 kit.
+- Past midnight in India: the stops now teach (teachcheck failures 21 of 67 -> 7 of 69, all known), only one voice speaks at a time (words on screen at once 14 -> about 9 in landscape), and the town court is rebuilt in the year-4000 kit: brass-and-light rail, crook lamps, ribbon bell frame, glyph banners, light-pane signs and a spired skyline. On the RTX the court holds the 144 Hz cap with the kit on.
+- With the kit merged, both flow tests passed in full: 383 passed, 0 failed at the default size and at 844x390. The "obey the Warden" timeout seen on the previous build did not recur, so it looks like a timing race.
 
 ## Sunday 29 November 2026
 
