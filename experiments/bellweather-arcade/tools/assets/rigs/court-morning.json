@@ -1,0 +1,37 @@
+{
+  "name": "court-morning",
+  "about": "The paint-over and light-bake rig for props of the town court. Direction and colours from src/worlds/first-words-moods.ts FIRST_WORDS_MOODS.morning (sunDir, sunColor, hemiSky, hemiGround). Strengths are normalised for the paint-over render and are not the game's: a white surface facing the sun gets light 0.5 from it and up to about 0.55 from the sky (in the first try, 0.62 and 0.32, 41% of the texels fell under the clamp in some channel), so nothing a painter sees is clipped and the shade side stays above the 0.15 clamp (bible section 2, risks: lift the shadows in the render that is painted over).",
+  "source": {
+    "file": "src/worlds/first-words-moods.ts",
+    "mood": "morning",
+    "sunDir": [
+      -16,
+      9,
+      7
+    ],
+    "sunColor": "#ffdcaa",
+    "sunIntensity": 3.7,
+    "hemiSky": "#c9d6ff",
+    "hemiGround": "#7a6aa0",
+    "hemiIntensity": 0.2
+  },
+  "sun": {
+    "dir_yup": [
+      -16,
+      9,
+      7
+    ],
+    "color": "#ffdcaa",
+    "light": 0.5,
+    "angle_deg": 3.0
+  },
+  "sky": {
+    "top": "#c9d6ff",
+    "bottom": "#7a6aa0",
+    "light": 0.85
+  },
+  "ground": {
+    "color": "#E2A89A",
+    "size_m": 30
+  }
+}

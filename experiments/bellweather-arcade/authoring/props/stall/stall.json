@@ -1,0 +1,1703 @@
+{
+ "asset": "stall",
+ "tool": {
+  "name": "tools/assets/paintproject.py",
+  "version": "1.0 (P1-T, 10 Dec 2026)",
+  "git": "57d7373",
+  "blender_bpy": "5.2.2 LTS",
+  "numpy": "2.5.5",
+  "pillow": "13.0.0",
+  "python": "3.13.18",
+  "git_dirty": false,
+  "cycles": {
+   "device": "CPU",
+   "threads": 2,
+   "light_samples": 256,
+   "light_blur_passes": 1
+  }
+ },
+ "method": {
+  "inflate_m": 0.02,
+  "facing_weight": "facing^2",
+  "facing_min": 0.5,
+  "min_angle_to_view_deg": 30,
+  "light_clamp": 0.15,
+  "divide": "linear RGB, per channel",
+  "unseen": "material base colour",
+  "margin_px": 8,
+  "visibility": {
+   "depth_test_on": "the inflated copy",
+   "depth_bias_m": 0.004,
+   "depth_bias_per_m": 0.0008,
+   "id_guard": true,
+   "true_surface_fallback": false
+  },
+  "albedo_size": 1024,
+  "shell": {
+   "offset_m": 0.02,
+   "parts": "awning,legs,counter_top",
+   "alpha_size": 512,
+   "alpha_test": 0.5,
+   "strokes": 6800,
+   "coverage_of_shell_texels": 0.604,
+   "stroke_length_m": [
+    0.03,
+    0.08
+   ],
+   "seed": 7
+  }
+ },
+ "mesh": {
+  "file": "/tmp/claude-0/P1T/final/stall.blend",
+  "object": "BakersStall",
+  "triangles": 4760,
+  "shell_triangles": 2356,
+  "parts": {
+   "1": "counter_top",
+   "2": "body",
+   "3": "rails",
+   "4": "legs",
+   "5": "arms",
+   "6": "awning",
+   "7": "plate",
+   "8": "loaves",
+   "9": "horn"
+  },
+  "materials": [
+   {
+    "name": "bellbrass",
+    "linear": [
+     0.5840784311294556,
+     0.32314321398735046,
+     0.07618538290262222
+    ],
+    "srgb_hex": "#C99A4E"
+   },
+   {
+    "name": "saidstone",
+    "linear": [
+     0.8962693810462952,
+     0.6104955673217773,
+     0.4910208582878113
+    ],
+    "srgb_hex": "#F3CDBA"
+   },
+   {
+    "name": "weft",
+    "linear": [
+     0.6938717365264893,
+     0.2541520893573761,
+     0.1441284716129303
+    ],
+    "srgb_hex": "#D98A6A"
+   },
+   {
+    "name": "bread",
+    "linear": [
+     0.48514994978904724,
+     0.18782077729701996,
+     0.04970656707882881
+    ],
+    "srgb_hex": "#B9783F"
+   }
+  ]
+ },
+ "rig": {
+  "name": "court-morning",
+  "about": "The paint-over and light-bake rig for props of the town court. Direction and colours from src/worlds/first-words-moods.ts FIRST_WORDS_MOODS.morning (sunDir, sunColor, hemiSky, hemiGround). Strengths are normalised for the paint-over render and are not the game's: a white surface facing the sun gets light 0.5 from it and up to about 0.55 from the sky (in the first try, 0.62 and 0.32, 41% of the texels fell under the clamp in some channel), so nothing a painter sees is clipped and the shade side stays above the 0.15 clamp (bible section 2, risks: lift the shadows in the render that is painted over).",
+  "source": {
+   "file": "src/worlds/first-words-moods.ts",
+   "mood": "morning",
+   "sunDir": [
+    -16,
+    9,
+    7
+   ],
+   "sunColor": "#ffdcaa",
+   "sunIntensity": 3.7,
+   "hemiSky": "#c9d6ff",
+   "hemiGround": "#7a6aa0",
+   "hemiIntensity": 0.2
+  },
+  "sun": {
+   "dir_yup": [
+    -16,
+    9,
+    7
+   ],
+   "color": "#ffdcaa",
+   "light": 0.5,
+   "angle_deg": 3.0
+  },
+  "sky": {
+   "top": "#c9d6ff",
+   "bottom": "#7a6aa0",
+   "light": 0.85
+  },
+  "ground": {
+   "color": "#E2A89A",
+   "size_m": 30
+  }
+ },
+ "views": [
+  {
+   "name": "front-left",
+   "az": -45,
+   "el": 12,
+   "dist": 5.4,
+   "target": [
+    0,
+    0,
+    1.12
+   ],
+   "lens": 50
+  },
+  {
+   "name": "front-right",
+   "az": 45,
+   "el": 12,
+   "dist": 5.4,
+   "target": [
+    0,
+    0,
+    1.12
+   ],
+   "lens": 50
+  },
+  {
+   "name": "back-left",
+   "az": -135,
+   "el": 12,
+   "dist": 5.4,
+   "target": [
+    0,
+    0,
+    1.12
+   ],
+   "lens": 50
+  },
+  {
+   "name": "back-right",
+   "az": 135,
+   "el": 12,
+   "dist": 5.4,
+   "target": [
+    0,
+    0,
+    1.12
+   ],
+   "lens": 50
+  },
+  {
+   "name": "top-front",
+   "az": 0,
+   "el": 40,
+   "dist": 5.4,
+   "target": [
+    0,
+    0,
+    1.12
+   ],
+   "lens": 50
+  },
+  {
+   "name": "under-front",
+   "az": 0,
+   "el": -25,
+   "dist": 2.3,
+   "target": [
+    0,
+    -0.1,
+    1.9
+   ],
+   "lens": 24
+  },
+  {
+   "name": "under-awning",
+   "az": 0,
+   "el": -80,
+   "dist": 0.95,
+   "target": [
+    0,
+    -0.12,
+    2.2
+   ],
+   "lens": 12
+  }
+ ],
+ "cameras": {
+  "front-left": {
+   "world_to_cam": [
+    [
+     0.7071067094802856,
+     -0.7071068286895752,
+     -9.685754776000977e-08,
+     9.685754776000977e-08
+    ],
+    [
+     0.14701572060585022,
+     0.14701558649539948,
+     0.9781476259231567,
+     -1.0955259799957275
+    ],
+    [
+     -0.6916548609733582,
+     -0.6916547417640686,
+     0.20791153609752655,
+     -5.632861137390137
+    ],
+    [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   ],
+   "cam_pos": [
+    -3.734935998916626,
+    -3.734935998916626,
+    2.242722988128662
+   ],
+   "fx": 2.7777777777777777,
+   "fy": 2.7777777777777777,
+   "res": [
+    1024,
+    1024
+   ],
+   "lens_mm": 50.0
+  },
+  "front-right": {
+   "world_to_cam": [
+    [
+     0.7071067094802856,
+     0.7071068286895752,
+     9.685754776000977e-08,
+     -9.685754776000977e-08
+    ],
+    [
+     -0.14701572060585022,
+     0.14701558649539948,
+     0.9781476259231567,
+     -1.0955259799957275
+    ],
+    [
+     0.6916548609733582,
+     -0.6916547417640686,
+     0.20791153609752655,
+     -5.632861137390137
+    ],
+    [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   ],
+   "cam_pos": [
+    3.734935998916626,
+    -3.734935998916626,
+    2.242722988128662
+   ],
+   "fx": 2.7777777777777777,
+   "fy": 2.7777777777777777,
+   "res": [
+    1024,
+    1024
+   ],
+   "lens_mm": 50.0
+  },
+  "back-left": {
+   "world_to_cam": [
+    [
+     -0.7071068286895752,
+     -0.7071067690849304,
+     -4.4703490686970326e-08,
+     5.2154071283894154e-08
+    ],
+    [
+     0.14701564610004425,
+     -0.14701570570468903,
+     0.9781476855278015,
+     -1.095526099205017
+    ],
+    [
+     -0.6916548609733582,
+     0.6916548609733582,
+     0.20791156589984894,
+     -5.632861614227295
+    ],
+    [
+     0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   ],
+   "cam_pos": [
+    -3.734935998916626,
+    3.734935998916626,
+    2.242722988128662
+   ],
+   "fx": 2.7777777777777777,
+   "fy": 2.7777777777777777,
+   "res": [
+    1024,
+    1024
+   ],
+   "lens_mm": 50.0
+  },
+  "back-right": {
+   "world_to_cam": [
+    [
+     -0.7071068286895752,
+     0.7071067690849304,
+     4.4703490686970326e-08,
+     -5.2154071283894154e-08
+    ],
+    [
+     -0.14701564610004425,
+     -0.14701570570468903,
+     0.9781476855278015,
+     -1.095526099205017
+    ],
+    [
+     0.6916548609733582,
+     0.6916548609733582,
+     0.20791156589984894,
+     -5.632861614227295
+    ],
+    [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   ],
+   "cam_pos": [
+    3.734935998916626,
+    3.734935998916626,
+    2.242722988128662
+   ],
+   "fx": 2.7777777777777777,
+   "fy": 2.7777777777777777,
+   "res": [
+    1024,
+    1024
+   ],
+   "lens_mm": 50.0
+  },
+  "top-front": {
+   "world_to_cam": [
+    [
+     1.0,
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    [
+     -0.0,
+     0.6427876949310303,
+     0.7660444378852844,
+     -0.8579695820808411
+    ],
+    [
+     0.0,
+     -0.7660444378852844,
+     0.6427876949310303,
+     -6.119923114776611
+    ],
+    [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   ],
+   "cam_pos": [
+    0.0,
+    -4.1366400718688965,
+    4.591053485870361
+   ],
+   "fx": 2.7777777777777777,
+   "fy": 2.7777777777777777,
+   "res": [
+    1024,
+    1024
+   ],
+   "lens_mm": 50.0
+  },
+  "under-front": {
+   "world_to_cam": [
+    [
+     1.0,
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    [
+     -0.0,
+     -0.4226183295249939,
+     0.9063077569007874,
+     -1.7642467021942139
+    ],
+    [
+     0.0,
+     -0.9063077569007874,
+     -0.4226183295249939,
+     -1.587656021118164
+    ],
+    [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   ],
+   "cam_pos": [
+    0.0,
+    -2.1845078468322754,
+    0.927977979183197
+   ],
+   "fx": 1.3333333333333333,
+   "fy": 1.3333333333333333,
+   "res": [
+    1024,
+    1024
+   ],
+   "lens_mm": 24.0
+  },
+  "under-awning": {
+   "world_to_cam": [
+    [
+     1.0,
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    [
+     -0.0,
+     -0.9848077893257141,
+     0.17364805936813354,
+     -0.5002027750015259
+    ],
+    [
+     0.0,
+     -0.17364805936813354,
+     -0.9848077893257141,
+     1.1957393884658813
+    ],
+    [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   ],
+   "cam_pos": [
+    0.0,
+    -0.28496575355529785,
+    1.264432668685913
+   ],
+   "fx": 0.6666666666666666,
+   "fy": 0.6666666666666666,
+   "res": [
+    1024,
+    1024
+   ],
+   "lens_mm": 12.0
+  }
+ },
+ "renders_painted_over": {
+  "front-left": {
+   "view": {
+    "name": "front-left",
+    "az": -45,
+    "el": 12,
+    "dist": 5.4,
+    "target": [
+     0,
+     0,
+     1.12
+    ],
+    "lens": 50
+   },
+   "camera": {
+    "world_to_cam": [
+     [
+      0.7071067094802856,
+      -0.7071068286895752,
+      -9.685754776000977e-08,
+      9.685754776000977e-08
+     ],
+     [
+      0.14701572060585022,
+      0.14701558649539948,
+      0.9781476259231567,
+      -1.0955259799957275
+     ],
+     [
+      -0.6916548609733582,
+      -0.6916547417640686,
+      0.20791153609752655,
+      -5.632861137390137
+     ],
+     [
+      -0.0,
+      0.0,
+      -0.0,
+      1.0
+     ]
+    ],
+    "cam_pos": [
+     -3.734935998916626,
+     -3.734935998916626,
+     2.242722988128662
+    ],
+    "fx": 2.7777777777777777,
+    "fy": 2.7777777777777777,
+    "res": [
+     1024,
+     1024
+    ],
+    "lens_mm": 50.0
+   },
+   "samples": 32,
+   "denoiser": "OpenImageDenoise",
+   "sha256": "424b4281ca8064d0f84007292dbfb7bd2bdaa4b2ee3c9863ea04ed1448aa94cd",
+   "seconds": 28.1,
+   "rig": "court-morning",
+   "mesh_sha256": "1f0704d73787596227e5307f333f79baca3c80895b0f96284755fd43301a8042"
+  },
+  "front-right": {
+   "view": {
+    "name": "front-right",
+    "az": 45,
+    "el": 12,
+    "dist": 5.4,
+    "target": [
+     0,
+     0,
+     1.12
+    ],
+    "lens": 50
+   },
+   "camera": {
+    "world_to_cam": [
+     [
+      0.7071067094802856,
+      0.7071068286895752,
+      9.685754776000977e-08,
+      -9.685754776000977e-08
+     ],
+     [
+      -0.14701572060585022,
+      0.14701558649539948,
+      0.9781476259231567,
+      -1.0955259799957275
+     ],
+     [
+      0.6916548609733582,
+      -0.6916547417640686,
+      0.20791153609752655,
+      -5.632861137390137
+     ],
+     [
+      -0.0,
+      0.0,
+      -0.0,
+      1.0
+     ]
+    ],
+    "cam_pos": [
+     3.734935998916626,
+     -3.734935998916626,
+     2.242722988128662
+    ],
+    "fx": 2.7777777777777777,
+    "fy": 2.7777777777777777,
+    "res": [
+     1024,
+     1024
+    ],
+    "lens_mm": 50.0
+   },
+   "samples": 32,
+   "denoiser": "OpenImageDenoise",
+   "sha256": "1ce7603ec1d4a9eec348316f1e423b7bab341cbf29749614bb2b07a5033696fd",
+   "seconds": 30.3,
+   "rig": "court-morning",
+   "mesh_sha256": "1f0704d73787596227e5307f333f79baca3c80895b0f96284755fd43301a8042"
+  },
+  "back-left": {
+   "view": {
+    "name": "back-left",
+    "az": -135,
+    "el": 12,
+    "dist": 5.4,
+    "target": [
+     0,
+     0,
+     1.12
+    ],
+    "lens": 50
+   },
+   "camera": {
+    "world_to_cam": [
+     [
+      -0.7071068286895752,
+      -0.7071067690849304,
+      -4.4703490686970326e-08,
+      5.2154071283894154e-08
+     ],
+     [
+      0.14701564610004425,
+      -0.14701570570468903,
+      0.9781476855278015,
+      -1.095526099205017
+     ],
+     [
+      -0.6916548609733582,
+      0.6916548609733582,
+      0.20791156589984894,
+      -5.632861614227295
+     ],
+     [
+      0.0,
+      0.0,
+      -0.0,
+      1.0
+     ]
+    ],
+    "cam_pos": [
+     -3.734935998916626,
+     3.734935998916626,
+     2.242722988128662
+    ],
+    "fx": 2.7777777777777777,
+    "fy": 2.7777777777777777,
+    "res": [
+     1024,
+     1024
+    ],
+    "lens_mm": 50.0
+   },
+   "samples": 32,
+   "denoiser": "OpenImageDenoise",
+   "sha256": "b9eb51a15f8f18e77ab9bd01a17a97dd72c9a5fc3d18921e7499d9891553c4e9",
+   "seconds": 37.6,
+   "rig": "court-morning",
+   "mesh_sha256": "1f0704d73787596227e5307f333f79baca3c80895b0f96284755fd43301a8042"
+  },
+  "back-right": {
+   "view": {
+    "name": "back-right",
+    "az": 135,
+    "el": 12,
+    "dist": 5.4,
+    "target": [
+     0,
+     0,
+     1.12
+    ],
+    "lens": 50
+   },
+   "camera": {
+    "world_to_cam": [
+     [
+      -0.7071068286895752,
+      0.7071067690849304,
+      4.4703490686970326e-08,
+      -5.2154071283894154e-08
+     ],
+     [
+      -0.14701564610004425,
+      -0.14701570570468903,
+      0.9781476855278015,
+      -1.095526099205017
+     ],
+     [
+      0.6916548609733582,
+      0.6916548609733582,
+      0.20791156589984894,
+      -5.632861614227295
+     ],
+     [
+      -0.0,
+      0.0,
+      -0.0,
+      1.0
+     ]
+    ],
+    "cam_pos": [
+     3.734935998916626,
+     3.734935998916626,
+     2.242722988128662
+    ],
+    "fx": 2.7777777777777777,
+    "fy": 2.7777777777777777,
+    "res": [
+     1024,
+     1024
+    ],
+    "lens_mm": 50.0
+   },
+   "samples": 32,
+   "denoiser": "OpenImageDenoise",
+   "sha256": "bd0639f147159f702545602a8f11bac5200b852ed3b2f67cebaabc8efb46706e",
+   "seconds": 45.4,
+   "rig": "court-morning",
+   "mesh_sha256": "1f0704d73787596227e5307f333f79baca3c80895b0f96284755fd43301a8042"
+  },
+  "top-front": {
+   "view": {
+    "name": "top-front",
+    "az": 0,
+    "el": 40,
+    "dist": 5.4,
+    "target": [
+     0,
+     0,
+     1.12
+    ],
+    "lens": 50
+   },
+   "camera": {
+    "world_to_cam": [
+     [
+      1.0,
+      -0.0,
+      0.0,
+      -0.0
+     ],
+     [
+      -0.0,
+      0.6427876949310303,
+      0.7660444378852844,
+      -0.8579695820808411
+     ],
+     [
+      0.0,
+      -0.7660444378852844,
+      0.6427876949310303,
+      -6.119923114776611
+     ],
+     [
+      -0.0,
+      0.0,
+      -0.0,
+      1.0
+     ]
+    ],
+    "cam_pos": [
+     0.0,
+     -4.1366400718688965,
+     4.591053485870361
+    ],
+    "fx": 2.7777777777777777,
+    "fy": 2.7777777777777777,
+    "res": [
+     1024,
+     1024
+    ],
+    "lens_mm": 50.0
+   },
+   "samples": 32,
+   "denoiser": "OpenImageDenoise",
+   "sha256": "b0152721545bbdb5641ae4f3b3bf250fb0bd01d399b465bf8e0010831fbfb7b3",
+   "seconds": 46.4,
+   "rig": "court-morning",
+   "mesh_sha256": "1f0704d73787596227e5307f333f79baca3c80895b0f96284755fd43301a8042"
+  },
+  "under-front": {
+   "view": {
+    "name": "under-front",
+    "az": 0,
+    "el": -25,
+    "dist": 2.3,
+    "target": [
+     0,
+     -0.1,
+     1.9
+    ],
+    "lens": 24
+   },
+   "camera": {
+    "world_to_cam": [
+     [
+      1.0,
+      -0.0,
+      0.0,
+      -0.0
+     ],
+     [
+      -0.0,
+      -0.4226183295249939,
+      0.9063077569007874,
+      -1.7642467021942139
+     ],
+     [
+      0.0,
+      -0.9063077569007874,
+      -0.4226183295249939,
+      -1.587656021118164
+     ],
+     [
+      -0.0,
+      0.0,
+      -0.0,
+      1.0
+     ]
+    ],
+    "cam_pos": [
+     0.0,
+     -2.1845078468322754,
+     0.927977979183197
+    ],
+    "fx": 1.3333333333333333,
+    "fy": 1.3333333333333333,
+    "res": [
+     1024,
+     1024
+    ],
+    "lens_mm": 24.0
+   },
+   "samples": 32,
+   "denoiser": "OpenImageDenoise",
+   "sha256": "ddb245de543211fcd0635651c89ef33caf279d1a05b1403229ba0d725747b42b",
+   "seconds": 52.6,
+   "rig": "court-morning",
+   "mesh_sha256": "1f0704d73787596227e5307f333f79baca3c80895b0f96284755fd43301a8042"
+  },
+  "under-awning": {
+   "view": {
+    "name": "under-awning",
+    "az": 0,
+    "el": -80,
+    "dist": 0.95,
+    "target": [
+     0,
+     -0.12,
+     2.2
+    ],
+    "lens": 12
+   },
+   "camera": {
+    "world_to_cam": [
+     [
+      1.0,
+      -0.0,
+      0.0,
+      -0.0
+     ],
+     [
+      -0.0,
+      -0.9848077893257141,
+      0.17364805936813354,
+      -0.5002027750015259
+     ],
+     [
+      0.0,
+      -0.17364805936813354,
+      -0.9848077893257141,
+      1.1957393884658813
+     ],
+     [
+      -0.0,
+      0.0,
+      -0.0,
+      1.0
+     ]
+    ],
+    "cam_pos": [
+     0.0,
+     -0.28496575355529785,
+     1.264432668685913
+    ],
+    "fx": 0.6666666666666666,
+    "fy": 0.6666666666666666,
+    "res": [
+     1024,
+     1024
+    ],
+    "lens_mm": 12.0
+   },
+   "samples": 32,
+   "denoiser": "OpenImageDenoise",
+   "sha256": "78e46b88f8bdb157d726de1b38cdbccfb13d495d5ed40d381417bf0963438642",
+   "seconds": 44.1,
+   "rig": "court-morning",
+   "mesh_sha256": "1f0704d73787596227e5307f333f79baca3c80895b0f96284755fd43301a8042"
+  }
+ },
+ "paintings": {
+  "front-left": {
+   "file": "/tmp/claude-0/P1T/final/paint/front-left.png",
+   "sha256": "55b6b4aa5d4151b1a2ebb24c1bf7bae4e3cf2ddab9a6435ed5d649d778ac0f6c",
+   "tool": "tools/assets/paintover_standin.py",
+   "version": "stand-in 1.0 (P1-T, 10 Dec 2026)",
+   "by": "deterministic filter (stand-in)",
+   "prompt": null,
+   "date": "2026-12-10",
+   "seed": 388,
+   "overshoot": 0.015,
+   "painted_over": "/tmp/claude-0/P1T/final/views/front-left.png",
+   "painted_over_sha256": "424b4281ca8064d0f84007292dbfb7bd2bdaa4b2ee3c9863ea04ed1448aa94cd",
+   "object_height_px": 732,
+   "overshoot_px": 11,
+   "layers": {
+    "2": {
+     "px": 72070,
+     "stroke_unit_px": 7.32
+    },
+    "6": {
+     "px": 40498,
+     "stroke_unit_px": 7.32
+    },
+    "1": {
+     "px": 32828,
+     "stroke_unit_px": 7.32
+    },
+    "4": {
+     "px": 23345,
+     "stroke_unit_px": 7.32
+    },
+    "5": {
+     "px": 18139,
+     "stroke_unit_px": 7.32
+    },
+    "3": {
+     "px": 8111,
+     "stroke_unit_px": 4.92
+    },
+    "9": {
+     "px": 3906,
+     "stroke_unit_px": 7.32
+    },
+    "7": {
+     "px": 2343,
+     "stroke_unit_px": 5.14
+    },
+    "8": {
+     "px": 2307,
+     "stroke_unit_px": 7.32
+    }
+   },
+   "seconds": 3.6,
+   "silhouette": {
+    "object_height_px": 732,
+    "tolerance_px": 15,
+    "painted_beyond_2pct": 0.0,
+    "unpainted_inside_2pct": 0.0,
+    "painted_outside_render": 0.05635
+   }
+  },
+  "front-right": {
+   "file": "/tmp/claude-0/P1T/final/paint/front-right.png",
+   "sha256": "adaaddd3df2c7fe93b902307036ad773205650d05b497854c9d80ee549eb79ba",
+   "tool": "tools/assets/paintover_standin.py",
+   "version": "stand-in 1.0 (P1-T, 10 Dec 2026)",
+   "by": "deterministic filter (stand-in)",
+   "prompt": null,
+   "date": "2026-12-10",
+   "seed": 540,
+   "overshoot": 0.015,
+   "painted_over": "/tmp/claude-0/P1T/final/views/front-right.png",
+   "painted_over_sha256": "1ce7603ec1d4a9eec348316f1e423b7bab341cbf29749614bb2b07a5033696fd",
+   "object_height_px": 732,
+   "overshoot_px": 11,
+   "layers": {
+    "2": {
+     "px": 72070,
+     "stroke_unit_px": 7.32
+    },
+    "6": {
+     "px": 40498,
+     "stroke_unit_px": 7.32
+    },
+    "1": {
+     "px": 33815,
+     "stroke_unit_px": 7.32
+    },
+    "4": {
+     "px": 23345,
+     "stroke_unit_px": 7.32
+    },
+    "5": {
+     "px": 18276,
+     "stroke_unit_px": 7.32
+    },
+    "3": {
+     "px": 8111,
+     "stroke_unit_px": 4.92
+    },
+    "9": {
+     "px": 3216,
+     "stroke_unit_px": 6.99
+    },
+    "8": {
+     "px": 1819,
+     "stroke_unit_px": 7.32
+    },
+    "7": {
+     "px": 1749,
+     "stroke_unit_px": 4.3
+    }
+   },
+   "seconds": 3.6,
+   "silhouette": {
+    "object_height_px": 732,
+    "tolerance_px": 15,
+    "painted_beyond_2pct": 0.0,
+    "unpainted_inside_2pct": 0.0,
+    "painted_outside_render": 0.05932
+   }
+  },
+  "back-left": {
+   "file": "/tmp/claude-0/P1T/final/paint/back-left.png",
+   "sha256": "2751c8d752928342fb4dd58944c36fa8e72f6b0a3850a2991c5f3960f62c9a76",
+   "tool": "tools/assets/paintover_standin.py",
+   "version": "stand-in 1.0 (P1-T, 10 Dec 2026)",
+   "by": "deterministic filter (stand-in)",
+   "prompt": null,
+   "date": "2026-12-10",
+   "seed": 648,
+   "overshoot": 0.015,
+   "painted_over": "/tmp/claude-0/P1T/final/views/back-left.png",
+   "painted_over_sha256": "b9eb51a15f8f18e77ab9bd01a17a97dd72c9a5fc3d18921e7499d9891553c4e9",
+   "object_height_px": 732,
+   "overshoot_px": 11,
+   "layers": {
+    "2": {
+     "px": 72070,
+     "stroke_unit_px": 7.32
+    },
+    "6": {
+     "px": 38122,
+     "stroke_unit_px": 7.32
+    },
+    "1": {
+     "px": 31942,
+     "stroke_unit_px": 7.32
+    },
+    "4": {
+     "px": 23345,
+     "stroke_unit_px": 7.32
+    },
+    "5": {
+     "px": 19489,
+     "stroke_unit_px": 7.32
+    },
+    "3": {
+     "px": 8111,
+     "stroke_unit_px": 4.92
+    },
+    "9": {
+     "px": 2459,
+     "stroke_unit_px": 6.01
+    },
+    "8": {
+     "px": 2328,
+     "stroke_unit_px": 7.32
+    },
+    "7": {
+     "px": 1927,
+     "stroke_unit_px": 4.63
+    }
+   },
+   "seconds": 4.0,
+   "silhouette": {
+    "object_height_px": 732,
+    "tolerance_px": 15,
+    "painted_beyond_2pct": 0.0,
+    "unpainted_inside_2pct": 0.0,
+    "painted_outside_render": 0.06062
+   }
+  },
+  "back-right": {
+   "file": "/tmp/claude-0/P1T/final/paint/back-right.png",
+   "sha256": "ab780decf19462763bcf3086672d0c491541c53928500f9584df64ae023af21a",
+   "tool": "tools/assets/paintover_standin.py",
+   "version": "stand-in 1.0 (P1-T, 10 Dec 2026)",
+   "by": "deterministic filter (stand-in)",
+   "prompt": null,
+   "date": "2026-12-10",
+   "seed": 487,
+   "overshoot": 0.015,
+   "painted_over": "/tmp/claude-0/P1T/final/views/back-right.png",
+   "painted_over_sha256": "bd0639f147159f702545602a8f11bac5200b852ed3b2f67cebaabc8efb46706e",
+   "object_height_px": 732,
+   "overshoot_px": 11,
+   "layers": {
+    "2": {
+     "px": 72070,
+     "stroke_unit_px": 7.32
+    },
+    "6": {
+     "px": 38122,
+     "stroke_unit_px": 7.32
+    },
+    "1": {
+     "px": 32588,
+     "stroke_unit_px": 7.32
+    },
+    "4": {
+     "px": 23345,
+     "stroke_unit_px": 7.32
+    },
+    "5": {
+     "px": 19489,
+     "stroke_unit_px": 7.32
+    },
+    "3": {
+     "px": 8111,
+     "stroke_unit_px": 4.92
+    },
+    "9": {
+     "px": 3967,
+     "stroke_unit_px": 7.32
+    },
+    "8": {
+     "px": 1738,
+     "stroke_unit_px": 7.32
+    },
+    "7": {
+     "px": 1732,
+     "stroke_unit_px": 4.52
+    }
+   },
+   "seconds": 3.8,
+   "silhouette": {
+    "object_height_px": 732,
+    "tolerance_px": 15,
+    "painted_beyond_2pct": 0.0,
+    "unpainted_inside_2pct": 0.0,
+    "painted_outside_render": 0.06179
+   }
+  },
+  "top-front": {
+   "file": "/tmp/claude-0/P1T/final/paint/top-front.png",
+   "sha256": "ef3cc1453c8703646054fdafa8d2cf0e3c5cf8de10a8c4426d3ae04bae5f147a",
+   "tool": "tools/assets/paintover_standin.py",
+   "version": "stand-in 1.0 (P1-T, 10 Dec 2026)",
+   "by": "deterministic filter (stand-in)",
+   "prompt": null,
+   "date": "2026-12-10",
+   "seed": 837,
+   "overshoot": 0.015,
+   "painted_over": "/tmp/claude-0/P1T/final/views/top-front.png",
+   "painted_over_sha256": "b0152721545bbdb5641ae4f3b3bf250fb0bd01d399b465bf8e0010831fbfb7b3",
+   "object_height_px": 578,
+   "overshoot_px": 9,
+   "layers": {
+    "6": {
+     "px": 97868,
+     "stroke_unit_px": 5.78
+    },
+    "1": {
+     "px": 72145,
+     "stroke_unit_px": 5.78
+    },
+    "2": {
+     "px": 51092,
+     "stroke_unit_px": 5.78
+    },
+    "5": {
+     "px": 12300,
+     "stroke_unit_px": 5.78
+    },
+    "4": {
+     "px": 9760,
+     "stroke_unit_px": 5.78
+    },
+    "7": {
+     "px": 6560,
+     "stroke_unit_px": 5.78
+    },
+    "3": {
+     "px": 4742,
+     "stroke_unit_px": 4.9
+    },
+    "9": {
+     "px": 4427,
+     "stroke_unit_px": 5.78
+    },
+    "8": {
+     "px": 3623,
+     "stroke_unit_px": 5.78
+    }
+   },
+   "seconds": 5.7,
+   "silhouette": {
+    "object_height_px": 578,
+    "tolerance_px": 12,
+    "painted_beyond_2pct": 0.0,
+    "unpainted_inside_2pct": 0.0,
+    "painted_outside_render": 0.02734
+   }
+  },
+  "under-front": {
+   "file": "/tmp/claude-0/P1T/final/paint/under-front.png",
+   "sha256": "f2ba4a04e5e35027f32e49441984b975085f70745ee1cd055597d282eb5b5fdc",
+   "tool": "tools/assets/paintover_standin.py",
+   "version": "stand-in 1.0 (P1-T, 10 Dec 2026)",
+   "by": "deterministic filter (stand-in)",
+   "prompt": null,
+   "date": "2026-12-10",
+   "seed": 433,
+   "overshoot": 0.015,
+   "painted_over": "/tmp/claude-0/P1T/final/views/under-front.png",
+   "painted_over_sha256": "ddb245de543211fcd0635651c89ef33caf279d1a05b1403229ba0d725747b42b",
+   "object_height_px": 647,
+   "overshoot_px": 10,
+   "layers": {
+    "2": {
+     "px": 130452,
+     "stroke_unit_px": 6.47
+    },
+    "6": {
+     "px": 77424,
+     "stroke_unit_px": 6.47
+    },
+    "1": {
+     "px": 24874,
+     "stroke_unit_px": 6.47
+    },
+    "5": {
+     "px": 22016,
+     "stroke_unit_px": 6.47
+    },
+    "4": {
+     "px": 21402,
+     "stroke_unit_px": 6.47
+    },
+    "3": {
+     "px": 17742,
+     "stroke_unit_px": 6.47
+    },
+    "9": {
+     "px": 5016,
+     "stroke_unit_px": 6.47
+    },
+    "7": {
+     "px": 3178,
+     "stroke_unit_px": 6.47
+    },
+    "8": {
+     "px": 1227,
+     "stroke_unit_px": 5.02
+    }
+   },
+   "seconds": 5.5,
+   "silhouette": {
+    "object_height_px": 647,
+    "tolerance_px": 13,
+    "painted_beyond_2pct": 0.0,
+    "unpainted_inside_2pct": 0.0,
+    "painted_outside_render": 0.0349
+   }
+  },
+  "under-awning": {
+   "file": "/tmp/claude-0/P1T/final/paint/under-awning.png",
+   "sha256": "78964dd62c200a1578f0d1bef46baa3a0a4f8dc28fbeebc8bef12cd2536067bb",
+   "tool": "tools/assets/paintover_standin.py",
+   "version": "stand-in 1.0 (P1-T, 10 Dec 2026)",
+   "by": "deterministic filter (stand-in)",
+   "prompt": null,
+   "date": "2026-12-10",
+   "seed": 354,
+   "overshoot": 0.015,
+   "painted_over": "/tmp/claude-0/P1T/final/views/under-awning.png",
+   "painted_over_sha256": "78e46b88f8bdb157d726de1b38cdbccfb13d495d5ed40d381417bf0963438642",
+   "object_height_px": 442,
+   "overshoot_px": 7,
+   "layers": {
+    "6": {
+     "px": 206521,
+     "stroke_unit_px": 4.42
+    },
+    "9": {
+     "px": 61874,
+     "stroke_unit_px": 4.42
+    },
+    "5": {
+     "px": 18858,
+     "stroke_unit_px": 4.42
+    }
+   },
+   "seconds": 8.6,
+   "silhouette": {
+    "object_height_px": 442,
+    "tolerance_px": 9,
+    "painted_beyond_2pct": 0.0,
+    "unpainted_inside_2pct": 0.0,
+    "painted_outside_render": 0.01874
+   }
+  }
+ },
+ "per_view": {
+  "front-left": {
+   "texels_weighted": 97989,
+   "texels_visible": 198309,
+   "project_s": 0.33,
+   "render_s": 1.42
+  },
+  "front-right": {
+   "texels_weighted": 97871,
+   "texels_visible": 197583,
+   "project_s": 0.29,
+   "render_s": 1.32
+  },
+  "back-left": {
+   "texels_weighted": 101538,
+   "texels_visible": 181469,
+   "project_s": 0.29,
+   "render_s": 1.39
+  },
+  "back-right": {
+   "texels_weighted": 102973,
+   "texels_visible": 180928,
+   "project_s": 0.3,
+   "render_s": 1.49
+  },
+  "top-front": {
+   "texels_weighted": 158540,
+   "texels_visible": 182634,
+   "project_s": 0.29,
+   "render_s": 1.34
+  },
+  "under-front": {
+   "texels_weighted": 73981,
+   "texels_visible": 89281,
+   "project_s": 0.3,
+   "render_s": 1.3
+  },
+  "under-awning": {
+   "texels_weighted": 58203,
+   "texels_visible": 68638,
+   "project_s": 0.32,
+   "render_s": 1.34
+  }
+ },
+ "seconds": {
+  "renders": 9.6,
+  "data_bakes": 4.0,
+  "light_bake": 225.83,
+  "shell_alpha": 1.15,
+  "glb": 0.11,
+  "total": 249.53
+ },
+ "seconds_note": "data_bakes and light_bake are 0 when they came from the cache in --work",
+ "measurements": {
+  "texels": 660026,
+  "texel_density_px_per_m": 192.7,
+  "unseen_share": 0.4099,
+  "stretched_share_facing_below_0.7": 0.3167,
+  "light_clamped_share": 0.2974,
+  "albedo_clipped_share": 0.002,
+  "light_min_max": [
+   0.0,
+   0.957
+  ],
+  "per_part": {
+   "counter_top": {
+    "texels": 145800,
+    "unseen": 0.579,
+    "stretched": 0.383,
+    "views": {
+     "front-left": 0.007,
+     "front-right": 0.007,
+     "back-left": 0.022,
+     "back-right": 0.022,
+     "top-front": 0.344,
+     "under-front": 0.019,
+     "under-awning": 0.0
+    }
+   },
+   "body": {
+    "texels": 142406,
+    "unseen": 0.23,
+    "stretched": 0.587,
+    "views": {
+     "front-left": 0.079,
+     "front-right": 0.08,
+     "back-left": 0.192,
+     "back-right": 0.192,
+     "top-front": 0.082,
+     "under-front": 0.145,
+     "under-awning": 0.0
+    }
+   },
+   "rails": {
+    "texels": 27814,
+    "unseen": 0.581,
+    "stretched": 0.324,
+    "views": {
+     "front-left": 0.06,
+     "front-right": 0.058,
+     "back-left": 0.082,
+     "back-right": 0.086,
+     "top-front": 0.053,
+     "under-front": 0.08,
+     "under-awning": 0.0
+    }
+   },
+   "legs": {
+    "texels": 50584,
+    "unseen": 0.228,
+    "stretched": 0.189,
+    "views": {
+     "front-left": 0.164,
+     "front-right": 0.171,
+     "back-left": 0.192,
+     "back-right": 0.192,
+     "top-front": 0.015,
+     "under-front": 0.038,
+     "under-awning": 0.0
+    }
+   },
+   "arms": {
+    "texels": 39838,
+    "unseen": 0.324,
+    "stretched": 0.188,
+    "views": {
+     "front-left": 0.039,
+     "front-right": 0.046,
+     "back-left": 0.137,
+     "back-right": 0.14,
+     "top-front": 0.042,
+     "under-front": 0.217,
+     "under-awning": 0.056
+    }
+   },
+   "awning": {
+    "texels": 220350,
+    "unseen": 0.426,
+    "stretched": 0.176,
+    "views": {
+     "front-left": 0.001,
+     "front-right": 0.001,
+     "back-left": 0.044,
+     "back-right": 0.044,
+     "top-front": 0.191,
+     "under-front": 0.117,
+     "under-awning": 0.176
+    }
+   },
+   "plate": {
+    "texels": 18034,
+    "unseen": 0.73,
+    "stretched": 0.154,
+    "views": {
+     "front-left": 0.009,
+     "front-right": 0.01,
+     "back-left": 0.011,
+     "back-right": 0.014,
+     "top-front": 0.211,
+     "under-front": 0.015,
+     "under-awning": 0.0
+    }
+   },
+   "loaves": {
+    "texels": 6987,
+    "unseen": 0.578,
+    "stretched": 0.094,
+    "views": {
+     "front-left": 0.039,
+     "front-right": 0.031,
+     "back-left": 0.096,
+     "back-right": 0.082,
+     "top-front": 0.174,
+     "under-front": 0.0,
+     "under-awning": 0.0
+    }
+   },
+   "horn": {
+    "texels": 8213,
+    "unseen": 0.209,
+    "stretched": 0.172,
+    "views": {
+     "front-left": 0.158,
+     "front-right": 0.082,
+     "back-left": 0.106,
+     "back-right": 0.209,
+     "top-front": 0.162,
+     "under-front": 0.066,
+     "under-awning": 0.009
+    }
+   }
+  },
+  "unseen_clusters_and_views_that_would_see_them": [
+   {
+    "texels": 67230,
+    "part": "counter_top",
+    "centre_m": [
+     -0.0,
+     -0.0,
+     0.94
+    ],
+    "camera_az_deg": 180.0,
+    "camera_el_deg": -90.0
+   },
+   {
+    "texels": 55633,
+    "part": "awning",
+    "centre_m": [
+     0.0,
+     -0.32,
+     2.15
+    ],
+    "camera_az_deg": 180.0,
+    "camera_el_deg": -53.0
+   },
+   {
+    "texels": 19220,
+    "part": "awning",
+    "centre_m": [
+     -0.0,
+     0.11,
+     2.29
+    ],
+    "camera_az_deg": 180.0,
+    "camera_el_deg": 68.0
+   },
+   {
+    "texels": 16165,
+    "part": "awning",
+    "centre_m": [
+     -0.0,
+     -0.32,
+     2.14
+    ],
+    "camera_az_deg": -180.0,
+    "camera_el_deg": 83.0
+   },
+   {
+    "texels": 10626,
+    "part": "body",
+    "centre_m": [
+     0.0,
+     0.33,
+     0.59
+    ],
+    "camera_az_deg": 180.0,
+    "camera_el_deg": -0.0
+   },
+   {
+    "texels": 10076,
+    "part": "body",
+    "centre_m": [
+     -0.0,
+     -0.33,
+     0.6
+    ],
+    "camera_az_deg": 0.0,
+    "camera_el_deg": -0.0
+   }
+  ],
+  "seams": {
+   "segments": 158,
+   "segments_above_threshold": 97,
+   "threshold_8bit": 12.0,
+   "background_step_8bit_median": 1.5,
+   "seam_texels": 33013
+  },
+  "seams_worst": [
+   {
+    "texels": 1291,
+    "mean_step_8bit": 48.9,
+    "worst_uv_px": [
+     339,
+     140
+    ],
+    "worst_m": [
+     -0.845,
+     0.33,
+     0.794
+    ],
+    "p90_step_8bit": 109.2,
+    "part": "body",
+    "centre_uv_px": [
+     178,
+     184
+    ],
+    "centre_m": [
+     -0.0,
+     0.33,
+     0.57
+    ],
+    "views": [
+     "back-left",
+     "back-right",
+     "base"
+    ]
+   },
+   {
+    "texels": 796,
+    "mean_step_8bit": 52.6,
+    "worst_uv_px": [
+     993,
+     445
+    ],
+    "worst_m": [
+     0.9,
+     -0.274,
+     0.805
+    ],
+    "p90_step_8bit": 112.4,
+    "part": "body",
+    "centre_uv_px": [
+     941,
+     392
+    ],
+    "centre_m": [
+     0.9,
+     -0.01,
+     0.53
+    ],
+    "views": [
+     "back-right",
+     "base",
+     "front-right"
+    ]
+   },
+   {
+    "texels": 2006,
+    "mean_step_8bit": 29.7,
+    "worst_uv_px": [
+     372,
+     76
+    ],
+    "worst_m": [
+     -0.84,
+     -0.33,
+     0.774
+    ],
+    "p90_step_8bit": 92.2,
+    "part": "body",
+    "centre_uv_px": [
+     527,
+     139
+    ],
+    "centre_m": [
+     -0.02,
+     -0.33,
+     0.45
+    ],
+    "views": [
+     "base",
+     "front-left",
+     "front-right",
+     "top-front",
+     "under-front"
+    ]
+   }
+  ]
+ },
+ "outputs": {
+  "albedo": "stall-albedo.png",
+  "shell_alpha": "stall-shell-alpha.png",
+  "glb": "stall.glb",
+  "glb_bytes": 1258228
+ },
+ "provenance_note": "Every painting projected into this albedo is listed above with its file hash and source. A painting made by an image model ships that model's output (bible section 2, risks)."
+}

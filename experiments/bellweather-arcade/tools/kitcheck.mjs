@@ -73,7 +73,8 @@ unlisted.length ? fail('every tool is listed in tools/checks.json with its scope
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir).filter(f => ['.mjs', '.js', '.py'].includes(extname(f)))) {
       const first = readFileSync(join(dir, f), 'utf8').split('\n').find(l => l.trim())?.trim() ?? '';
-      if (!/^(\/\/|#|\/\*)/.test(first)) bad.push(`${dir}/${f} does not start with a comment saying what it is`);
+      if (!/^(\/\/|#|\/\*|"""|''')/.test(first))   // (a Python docstring counts)
+       bad.push(`${dir}/${f} does not start with a comment saying what it is`);
       if (scopeOf(basename(f, extname(f)))) bad.push(`${dir}/${f} has the id of a listed check (a listed tool belongs in tools/)`);
     }
   }

@@ -1,0 +1,93 @@
+{
+  "about": "Paint-over views of the Baker's stall (Blender coordinates: Z up, the stall's front toward -Y). az: degrees round Z from the front (0) toward +X (90); el: degrees above the horizon; dist: metres from target; lens: mm on a 36 mm sensor. Seven views: four three-quarter views at eye height, one from above the front (counter top, awning top), one low in front (the front faces close up) and one from on the counter looking straight up (the awning's underside). Still unseen (base colour): the undersides of the counter slab and the plate, the back half of the awning's underside (a view from behind and below the awning would get it), the faces inside the body.",
+  "resolution": [
+    1024,
+    1024
+  ],
+  "views": [
+    {
+      "name": "front-left",
+      "az": -45,
+      "el": 12,
+      "dist": 5.4,
+      "target": [
+        0,
+        0,
+        1.12
+      ],
+      "lens": 50
+    },
+    {
+      "name": "front-right",
+      "az": 45,
+      "el": 12,
+      "dist": 5.4,
+      "target": [
+        0,
+        0,
+        1.12
+      ],
+      "lens": 50
+    },
+    {
+      "name": "back-left",
+      "az": -135,
+      "el": 12,
+      "dist": 5.4,
+      "target": [
+        0,
+        0,
+        1.12
+      ],
+      "lens": 50
+    },
+    {
+      "name": "back-right",
+      "az": 135,
+      "el": 12,
+      "dist": 5.4,
+      "target": [
+        0,
+        0,
+        1.12
+      ],
+      "lens": 50
+    },
+    {
+      "name": "top-front",
+      "az": 0,
+      "el": 40,
+      "dist": 5.4,
+      "target": [
+        0,
+        0,
+        1.12
+      ],
+      "lens": 50
+    },
+    {
+      "name": "under-front",
+      "az": 0,
+      "el": -25,
+      "dist": 2.3,
+      "target": [
+        0,
+        -0.1,
+        1.9
+      ],
+      "lens": 24
+    },
+    {
+      "name": "under-awning",
+      "az": 0,
+      "el": -80,
+      "dist": 0.95,
+      "target": [
+        0,
+        -0.12,
+        2.2
+      ],
+      "lens": 12
+    }
+  ]
+}
