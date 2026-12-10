@@ -23,3 +23,23 @@ Answers to the reviewers' open questions. Desmic may overrule any; until then bu
 - World (Desmic agreed 10 Dec): the world bible's twist holds. Matter is held up by being said; what nobody says frays
   to lattice; the attack drains the square's colour as its voices are taken; the Peal is the town saying itself
   again; the Warden is made of the Blank; his ship is the Eye (a white ring of lenses), not a bat.
+
+## 11 December 2026 (Desmic, 02:02 IST)
+
+- Zip's head vanes: option 3 of `authoring/concepts/out/01b-zip-vane-options-chatgpt-20261210.jpg` "works for now": two
+  short flat fins at the temples, angled back like small sails, the left one folded at its tip. It is the base for Zip's
+  redesign; the sheet's torso still reads like a dress, so the redesign keeps the bell torso shorter, with a clear gap of
+  light above the legs.
+- Image downloads: "download images all you want" (the original files of generated concept images, into the project
+  with their prompts beside them).
+- Ranks: "think and decide on the ranking system"; Desmic will comment after playing the whole game. Decided (supervisor):
+  - **The goal stars set the letter**, because the goals are the learning: every star S, at least two thirds A, at least
+    a third B, less C.
+  - **Style lifts it one step and never past S.** Style is the misfires met at the stop (up to 3) plus its combos (up to
+    the stop's room for them), as a share of that most; half or more lifts C to B, B to A, A to S.
+  - **SSS needs every star and style at 0.8 or more.**
+  - So style never stands in for a goal. Before, Chime Isle reached S with 2 of its 4 stars; now that run is A, and S
+    needs 3 of 4 with style, or all 4. The rule is `src/kit/rank.ts`, its numbers `rankRule` in
+    `src/worlds/first-words-loud.ts`; kittest has six cases and the flow test works the rank out again from the data.
+  - Kept: the rank names (Stochastic Parrot to "AGI (announced twice)"), Zip's lines, the best rank kept per stop,
+    the rank written on the stop's last stars banner with the stop's star tally.

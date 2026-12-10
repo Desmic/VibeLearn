@@ -33,14 +33,18 @@ const MIS = await (async () => { try { const R = await built('src/worlds/first-w
 const LOUD = await (async () => { try { return { data: (await built('src/worlds/first-words-loud.js')).FIRST_WORDS_LOUD, rare: await built('src/worlds/first-words-rare.js'), rareKit: await built('src/kit/rare-words.js'),
   finds: (await built('src/worlds/first-words-finds.js')).FIRST_WORDS_FINDS, makers: Object.keys((await built('src/kit/made-things.js')).MAKERS), story: (await built('src/worlds/first-words-story.js')).FIRST_WORDS_L1 }; } catch (e) { return { err: e.message }; } })();
 // a stop's rank: called out as its last stars go, its letter and word from the data, clear of Zip and every prompt, and
-// the share of the stop's most that the data's weights give
+// the rank the data's rule gives (decided 11 Dec, kit/rank.ts; worked out here again on its own, not by the game's code):
+// the stars set the letter, style lifts it one step and never past S, SSS is every star with strong style
 // (split in two for a stop whose last banner is followed at once by a flight: the banner and its score now, the callout
 // once the flight has landed; the test must not run the clock while a flight waits to be flown)
 const rankBanner = async (stop, name) => {
-  const D = LOUD.data, W = D?.weights, rk = await page.evaluate(s => window.__vlLoud?.score(s) ?? null, stop), sh = rk ? rk.points / rk.most : -1, want = D ? [...D.ranks].reverse().find(x => sh >= x.at - 1e-9)?.id : null;
+  const D = LOUD.data, RR = D?.rankRule, rk = await page.evaluate(s => window.__vlLoud?.score(s) ?? null, stop);
+  const want = (() => { if (!rk || !RR) return null; const ord = D.ranks.map(x => x.id), cap = D.comboCap[stop] ?? 0, sh = rk.of ? rk.stars / rk.of : 0;
+    const st = (Math.min(RR.misfireCap, rk.misfires) + Math.min(cap, rk.combos)) / (RR.misfireCap + cap); let i = ord.indexOf(RR.byStars.find(x => sh >= x.at - 1e-9).id);
+    if (st >= RR.lift - 1e-9 && i < ord.indexOf(RR.byStars[0].id)) i++; if (rk.of && rk.stars >= rk.of && st >= RR.sss - 1e-9) i = ord.indexOf(RR.top); return ord[i]; })();
   const titles = await page.evaluate(() => window.__vlGuide.starred);
   check(`${name}: its rank is written on its last stars banner`, !!rk && titles.some(x => x.endsWith('Rank ' + rk.rank)), titles.slice(-3).join(' | ') + ' // ' + JSON.stringify(rk));
-  check(`${name}: its rank is its share of the stop's most, from stars, misfires met and combos`, !!rk && rk.points === W.star * rk.stars + W.misfire * rk.misfires + W.combo * rk.combos && rk.rank === want, JSON.stringify(rk));
+  check(`${name}: its rank: the stars set the letter, style lifts it one step, never past S; SSS needs every star (decided 11 Dec)`, !!rk && rk.rank === want, JSON.stringify({ rk, want }));
   // (task P1-V, review B 9: "Rank S" over one star of three) the banner that carries the rank shows the stop's stars
   { const tl = (await page.evaluate(() => window.__vlGuide.tallies ?? [])).filter(x => x.title.endsWith('Rank ' + rk?.rank)).pop() ?? null;
     check(`${name}: the banner that carries the rank shows the stop's stars, not its last machine's (task P1-V)`, !!tl && !!rk && tl.of === rk.of && tl.got === rk.stars, JSON.stringify({ tally: tl, rk })); }
@@ -113,7 +117,9 @@ await segment('way', async () => {
 await segment('loud', async () => {
   if (!check('loud progress loads from the build', !LOUD.err && !MIS.err, LOUD.err ?? MIS.err ?? '')) return;
   const D = LOUD.data, R = D.ranks;
-  check('the ranks rise C → B → A → S → SSS, from nothing to near all of a stop\'s most', R.map(r => r.id).join() === 'C,B,A,S,SSS' && R[0].at === 0 && R.every((r, i) => !i || r.at > R[i - 1].at) && R[R.length - 1].at <= 1 && R.every(r => r.word && D.rankLines[r.id]), JSON.stringify(R.map(r => [r.id, r.at])));
+  { const RR = D.rankRule, B = RR?.byStars ?? [];
+    check('the ranks rise C → B → A → S → SSS; the stars give C to S (all of them S), style lifts one step, SSS needs every star (decided 11 Dec)', R.map(r => r.id).join() === 'C,B,A,S,SSS' && R.every(r => r.word && D.rankLines[r.id])
+      && B.map(x => x.id).join() === 'S,A,B,C' && B[0].at === 1 && B[B.length - 1].at === 0 && B.every((x, i) => !i || x.at < B[i - 1].at) && RR.top === 'SSS' && RR.lift > 0 && RR.lift <= RR.sss && RR.sss <= 1, JSON.stringify(RR)); }
   check('every stop has a flight or a machine, and room for combos', D.stops.every(s => (s.flights.length || s.stations.length) && D.comboCap[s.id] > 0), JSON.stringify(D.comboCap));
   { const bad = [];
     for (const [st, dec] of D.calls) { const r = MIS.rules[st], ok = r && Object.values(r.actions).flatMap(a => [...(a.emits ?? []), ...(a.branches ?? []).flatMap(b => b.emits ?? [])]).some(e => e.startsWith(`decide:${dec}:right`)); if (!ok) bad.push(`${st}/${dec}`); }

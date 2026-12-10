@@ -540,6 +540,20 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   }
 }
 
+// rank.ts (decided 11 Dec 2026): a stop's rank. The goal stars set the letter; style (misfires met, combos) lifts it one
+// step and never past S; SSS is every star with strong style. Before, Chime Isle reached S with 2 of its 4 stars.
+{
+  const { rankFor } = await kit('rank.js');
+  const rule = { byStars: [{ id: 'S', at: 1 }, { id: 'A', at: .66 }, { id: 'B', at: .33 }, { id: 'C', at: 0 }], misfireCap: 3, lift: .5, sss: .8, top: 'SSS' };
+  const ord = ['C', 'B', 'A', 'S', 'SSS'], r = (stars, of, misfires, combos, comboCap = 3) => rankFor(rule, ord, { stars, of, misfires, combos, comboCap }).id;
+  t('rank: 2 of 4 stars with every misfire and combo is A, not S (style never stands in for a goal)', r(2, 4, 3, 3) === 'A', r(2, 4, 3, 3));
+  t('rank: 3 of 4 stars is A, and with style S', r(3, 4, 0, 0) === 'A' && r(3, 4, 2, 1) === 'S', `${r(3, 4, 0, 0)} ${r(3, 4, 2, 1)}`);
+  t('rank: every star is S; with strong style SSS; with some style still S', r(4, 4, 0, 0) === 'S' && r(4, 4, 3, 2) === 'SSS' && r(4, 4, 2, 1) === 'S', `${r(4, 4, 0, 0)} ${r(4, 4, 3, 2)} ${r(4, 4, 2, 1)}`);
+  t('rank: no stars is C, lifted to B by style; one of four is C', r(0, 4, 3, 3) === 'B' && r(0, 4, 0, 0) === 'C' && r(1, 4, 1, 0) === 'C', `${r(0, 4, 3, 3)} ${r(0, 4, 0, 0)} ${r(1, 4, 1, 0)}`);
+  t('rank: two of three stars is A (two thirds), one of three B', r(2, 3, 0, 0, 2) === 'A' && r(1, 3, 0, 0, 2) === 'B', `${r(2, 3, 0, 0, 2)} ${r(1, 3, 0, 0, 2)}`);
+  t('rank: misfires and combos count only up to their caps; a stop with no stars given yet is C', r(1, 2, 9, 9, 2) === 'A' && rankFor(rule, ord, { stars: 1, of: 2, misfires: 9, combos: 9, comboCap: 2 }).style === 1 && r(0, 0, 0, 0) === 'C', `${r(1, 2, 9, 9, 2)} ${r(0, 0, 0, 0)}`);
+}
+
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);

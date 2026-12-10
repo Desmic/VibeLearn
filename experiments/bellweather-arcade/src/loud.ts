@@ -8,6 +8,7 @@ import type { PealBells, WordStyle } from './kit/peal-bells';
 import type { StarsSpec } from './kit/story-script';
 import { FIRST_WORDS_MISFIRES } from './worlds/first-words-misfires';
 import { FIRST_WORDS_LOUD } from './worlds/first-words-loud';
+import { rankFor } from './kit/rank';
 
 // Loud progress for "The First Words" (task J2; Desmic 13 Nov: "make progress loud"): the Misfires journal, stars with
 // reasons (goals seen up front, each called out with its reason when earned), and the journal page of the menu. What is
@@ -199,9 +200,9 @@ export function buildLoud(o: LoudHost) {
   });
 
   // ── a rank for each stop's run, called out with its last machine's stars (C → B → A → S → SSS) ──
-  const W = L.weights, rankKey = o.key ? o.key + '.ranks' : null;
+  const rankKey = o.key ? o.key + '.ranks' : null, rankOrder = L.ranks.map(x => x.id);
   const best: Record<string, string> = (() => { try { return JSON.parse((rankKey && localStorage.getItem(rankKey)) || '{}') ?? {}; } catch { return {}; } })();
-  const ranked: Record<string, { rank: string; points: number; most: number; stars: number; misfires: number; combos: number }> = {};
+  const ranked: Record<string, { rank: string; stars: number; of: number; misfires: number; combos: number; style: number }> = {};
   const score = (stopId: string) => {
     const s = L.stops.find(x => x.id === stopId)!;
     // (a stop's machines give one banner each; a station that joins another's banner is counted in it)
@@ -210,14 +211,14 @@ export function buildLoud(o: LoudHost) {
       // (only the banners given: a machine this build does not play, or not yet played, is not in the stop's most)
       ...s.stations.filter(id => !byId(id)?.spec.stars.joins).flatMap(id => banners.filter(b => b.station === id).pop()?.goal ?? []),
     ];
-    const stars = rows.filter(Boolean).length, met = Math.min(W.misfireCap, misfires.seenAt(stopId)), cap = L.comboCap[stopId] ?? 0, combos = Math.min(cap, run(stopId).combos.size);
-    const points = W.star * stars + W.misfire * met + W.combo * combos, most = W.star * rows.length + W.misfire * W.misfireCap + W.combo * cap;
-    const share = most ? points / most : 0, r = [...L.ranks].reverse().find(x => share >= x.at - 1e-9) ?? L.ranks[0];
-    return { rank: r.id, points, most, stars, of: rows.length, misfires: met, combos, r };
+    // (decided 11 Dec, kit/rank.ts: the stars set the letter, style lifts it one step, SSS is every star with strong style)
+    const RR = L.rankRule, stars = rows.filter(Boolean).length, met = Math.min(RR.misfireCap, misfires.seenAt(stopId)), cap = L.comboCap[stopId] ?? 0, combos = Math.min(cap, run(stopId).combos.size);
+    const k = rankFor(RR, rankOrder, { stars, of: rows.length, misfires: met, combos, comboCap: cap }), r = L.ranks.find(x => x.id === k.id) ?? L.ranks[0];
+    return { rank: r.id, stars, of: rows.length, misfires: met, combos, comboCap: cap, style: +k.style.toFixed(3), r };
   };
   const rankStop = (stopId: string) => {
-    const sc = score(stopId), { r } = sc; ranked[stopId] = { rank: sc.rank, points: sc.points, most: sc.most, stars: sc.stars, misfires: sc.misfires, combos: sc.combos };
-    const order = L.ranks.map(x => x.id); if (!best[stopId] || order.indexOf(sc.rank) > order.indexOf(best[stopId])) { best[stopId] = sc.rank; try { if (rankKey) localStorage.setItem(rankKey, JSON.stringify(best)); } catch { /* no storage */ } }
+    const sc = score(stopId), { r } = sc; ranked[stopId] = { rank: sc.rank, stars: sc.stars, of: sc.of, misfires: sc.misfires, combos: sc.combos, style: sc.style };
+    const order = rankOrder; if (!best[stopId] || order.indexOf(sc.rank) > order.indexOf(best[stopId])) { best[stopId] = sc.rank; try { if (rankKey) localStorage.setItem(rankKey, JSON.stringify(best)); } catch { /* no storage */ } }
     // (Zip's rank line comes after its callout has shown, not on a clock: a callout that waited for a landing took its line
     // into the flight, review B 9)
     const line = L.rankLines[r.id];

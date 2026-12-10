@@ -92,3 +92,11 @@ picked a direction for him. Image generation works again (it failed earlier on 1
 What worked, every time: say what the future is made of AND what is absent (no bricks, planks, rope, rivets, bolts,
 gas lamps, brooms; no letters of any real alphabet), and end the style block with "no line art, no black outlines, no
 cel shading". Captures are screen grabs of about 640-1140 px, not the original files.
+
+## The original files and Desmic's pick (11 Dec)
+
+- The original files (1672 x 941 PNG) are now beside the captures as `.png`: `01-zip-sheet-chatgpt-20261210-first` (the
+  first ChatGPT try, before v15), `01b-zip-vane-options`, `02-mira-turnaround`, `03-warden-turnaround`, `10-year4000-kit`.
+  Desmic: "download images all you want".
+- Zip's vanes: **option 3** ("works for now"): two short flat fins at the temples, angled back like small sails, the
+  left one folded at its tip. Task P1-Z builds it into the game's Zip (the torso shorter and read as a bell, not a dress).
