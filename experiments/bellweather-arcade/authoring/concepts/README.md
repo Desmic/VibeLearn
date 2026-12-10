@@ -81,3 +81,14 @@ picked a direction for him. Image generation works again (it failed earlier on 1
 2. `14-town-court-dawn` with the reworded court prompt that worked (it is in the README's first-runs section, not yet in
    the JSON: fold it in when the court sheet is next run).
 3. `02-mira-turnaround`, `03-warden-turnaround`.
+
+## Second runs (night of 10 Dec, ChatGPT; files in `out/`, each with its prompt or a note beside it)
+
+- `01b-zip-vane-options`: four vane shapes; none reads as a rabbit. In all four the bell torso reads like a dress: narrow it.
+- `02-mira-turnaround`: close to the bar (adult, painted, the stylus, the script panel, the forearm rings).
+- `03-warden-turnaround`: striking; reads feminine and like a veiled saint. Next pass: broader shoulders, less veil.
+- `10-year4000-kit`: the bell flare, the teardrop light, the ribbon bench and bridge, the light-thread railing. The
+  reference for the kit build.
+What worked, every time: say what the future is made of AND what is absent (no bricks, planks, rope, rivets, bolts,
+gas lamps, brooms; no letters of any real alphabet), and end the style block with "no line art, no black outlines, no
+cel shading". Captures are screen grabs of about 640-1140 px, not the original files.
