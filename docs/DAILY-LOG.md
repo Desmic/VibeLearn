@@ -29,6 +29,8 @@ This log covers the VibeLearn project from 7 September 2026 to 10 December 2026 
 - A blind tester gave 7/10 again but explained the engine unprompted as "a tiny language model" that says "whatever it has seen most"; the brakes are flickering objectives and a too-short first flight, now a task. The game has written music for the first time: themes for Zip, Mira and the Warden, sent to Desmic to hear. 18 more lines are voiced (114 of 184).
 - Zip has his new body: a small pearl bell with glass limbs that fade into light, option 3's fins and a ring of light on his chest, at an eighth of the triangles. The old Zip is one switch away (zip=old). He still needs a painted surface to reach the concept.
 - The music now lands on the picture: every compile plays its four notes on its stages, and the Warden's theme starts as his ship arrives. The objective line shows one objective (star goals moved to their own chip), and the first flight opens with a steering lesson through petal rings and lasts 29 s instead of 17.
+- The Gate now says what is missing and never repeats itself, with a three-step hint ladder; a blind tester had quit there after hearing one line twice. Words that come to Zip stand apart so a thumb can pick one (under 56 px apart: up to 99% of the time before, never now).
+- Hy3D started working through a VPN. Mira exists as a 3D model from her three concept views; Zip has a first draft from a new three-view sheet and, as the main character, gets a hand-finished pass. Neither is in the game.
 
 ## Sunday 29 November 2026
 

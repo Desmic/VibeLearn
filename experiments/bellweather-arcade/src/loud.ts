@@ -29,6 +29,8 @@ export interface LoudHost {
   quiet?: () => boolean;
   /** screen boxes of prompts, bubbles, the goal line and choices (CSS px) */
   uiRects: () => Rect[];
+  /** the same boxes with what each is (tests: what refused a callout's place) */
+  uiNamed?: () => { name: string; r: Rect }[];
   zip: () => T.Vector3;
   /** the flights' star banners (the story script's): their goals are shown once each flight's steering beat is over */
   flightStars: Record<string, StarsSpec>;
@@ -123,6 +125,10 @@ export function buildLoud(o: LoudHost) {
     if (!clear && c.compact) { o.pealFx.endRise(); o.pealFx.rise(c.text, 0, { secs: c.secs, avoid, cols, style: { ...c.style, sub: c.compact.sub }, scale: c.compact.scale }); box = o.pealFx.riseBox(); clear = !overlaps(box, avoid()); }
     const zr = zipRect();
     if (!clear) {
+      // (task P1-W, for tests: for each refused callout, the places it could take and what refused each, by name and box)
+      if (!refusals.has(c.tag)) { const named = o.uiNamed?.() ?? [], names = [...named.map(x => ({ name: x.name, r: x.r })), ...(zipRect() ? [{ name: 'zip', r: zipRect()! }] : [])], lt = (o.pealFx as { lastTry?: { wpx: number; hpx: number; tried: { col: number; band: number; cx: number; cy: number; refused: 'edge' | number | null }[] } | null }).lastTry;
+        const rr = (r: Rect) => [r.left, r.top, r.right, r.bottom].map(v => Math.round(v));
+        refusals.set(c.tag, { t: +t.toFixed(2), box: box ? rr(box) : null, size: lt ? [lt.wpx, lt.hpx] : null, tried: (lt?.tried ?? []).map(x => ({ col: x.col, band: x.band, at: [x.cx, x.cy], refused: x.refused === null ? null : x.refused === 'edge' ? 'edge' : names[x.refused] ? names[x.refused].name + ' ' + rr(names[x.refused].r).join(',') : String(x.refused) })), blockers: names.filter(n => overlaps(box, [n.r])).map(n => n.name + ' ' + rr(n.r).join(',')) }); }
       o.pealFx.endRise(); waitT += .25 - Math.min(0, retryT); retryT = .25;   // (tried four times a second)
       if (waitT > L.secs.wait) {
         queue.shift(); waitT = 0; roomT = 0; const w = waitsOf.get(c), blockers = avoid().filter(q => overlaps(box, [q])).length, waited = +(t - (queuedAt.get(c) ?? t)).toFixed(1);
@@ -136,13 +142,14 @@ export function buildLoud(o: LoudHost) {
     showing = c.secs + .5; c.sound(); if (c.then) timers.push({ at: t + c.secs + .6, fn: c.then });
     log.push({ t: +t.toFixed(2), tag: c.tag, text: c.text, sub: c.sub, box, zip: zr, clear, scene: g.scene });
   };
+  const refusals = new Map<string, unknown>();
   const dropped: { t: number; tag: string; reason: 'no free place' | 'stale'; waited: number; blockers: number; waits?: Waits }[] = [];
   const roundWaits = (w?: Waits): Waits | undefined => w && { stage: +w.stage.toFixed(1), rising: +w.rising.toFixed(1), quiet: +w.quiet.toFixed(1), place: +w.place.toFixed(1), voice: +w.voice.toFixed(1), scene: +w.scene.toFixed(1) };
 
   // ── the Misfires journal ──
   const misfires = createMisfires(FIRST_WORDS_MISFIRES, {
     found: (card: MisfireCard) => {
-      call({ tag: 'misfire:' + card.id, text: FIRST_WORDS_MISFIRES.text.callout, sub: card.title, style: L.styles.misfire, scale: L.scale.misfire, secs: L.secs.misfire,
+      call({ tag: 'misfire:' + card.id, text: FIRST_WORDS_MISFIRES.text.callout, sub: card.title, style: L.styles.misfire, scale: L.scale.misfire, secs: L.secs.misfire, compact: { scale: L.scale.misfireCompact, sub: card.title },
         sound: () => { sfx.boing(); [784, 659, 523].forEach((f, i) => sfx.bellAt(f, .5, .18 + i * .09)); } });
     },
     // a misfire met at a machine may earn its "find N misfires here" star
@@ -319,7 +326,7 @@ export function buildLoud(o: LoudHost) {
   (window as unknown as { __vlLoud?: unknown }).__vlLoud = {
     why, get goalsShown() { return goalsLog.slice(); }, get fates() { return Object.fromEntries(fate); }, get queue() { return queue.map(c => ({ tag: c.tag, since: queuedAt.get(c), waits: roundWaits(waitsOf.get(c)) })); },
     get found() { return Object.keys(misfires.state.found); }, get count() { return misfires.count; }, get total() { return misfires.total; },
-    get calls() { return log.slice(); }, get dropped() { return dropped.slice(); }, get hits() { return misfires.log; }, seenAt: (s: string) => misfires.seenIds(s), clear: () => misfires.clear(),
+    get calls() { return log.slice(); }, get dropped() { return dropped.slice(); }, /** (task P1-W) what refused each callout's place, first time */ get refusals() { return Object.fromEntries(refusals); }, get hits() { return misfires.log; }, seenAt: (s: string) => misfires.seenIds(s), clear: () => misfires.clear(),
     detour: (f: string, word: string, isle: string) => { const was = fan; fan = f; api.detour(word, isle); fan = was; },
     goals: (id: string) => stations.get(id)?.goals() ?? null, get flights() { return { ...flights }; },
     get banners() { return banners.slice(); },

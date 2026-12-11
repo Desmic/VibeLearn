@@ -21,11 +21,11 @@ const { TOWN_LINES, TOWN_AFTER, TOWN_VOICES } = await load('worlds/bellweather-l
 const { clipKey, directionFor, cleanText } = await load('kit/voice.js');
 
 const lines = new Map(), missingCast = new Set();
-const add = (speaker, text, from) => {
+const add = (speaker, text, from, extra = {}) => {
   const c = CAST[speaker]; if (!c) { missingCast.add(speaker); return; }
   const shown = cleanText(text), spoken = cleanText(SPOKEN[shown] ?? shown), note = DIRECTION[shown] ?? '';
   const key = clipKey(c, spoken, note);
-  if (!lines.has(key)) lines.set(key, { key, speaker, voice: c.voice, ...(c.model ? { model: c.model } : {}), ...(c.tempo ? { tempo: c.tempo } : {}), style: directionFor(c, note), text: spoken, shown, from });
+  if (!lines.has(key)) lines.set(key, { key, speaker, voice: c.voice, ...(c.model ? { model: c.model } : {}), ...(c.tempo ? { tempo: c.tempo } : {}), style: directionFor(c, note), text: spoken, shown, from, ...extra });
 };
 for (const s of [FIRST_WORDS_L1, STOP2_STORY, STOP3_STORY]) {
   for (const [id, d] of Object.entries(s.dialogues)) for (const [lid, l] of Object.entries(d)) if (l.speaker) add(l.speaker, l.text, `${s.id}:${id}.${lid}`);
@@ -52,6 +52,10 @@ for (const l of TOWN_AFTER) for (const v of townVoices) add(v, l, 'town:after');
 // lines still in code: literal strings only (lines built from variables stay unvoiced)
 const lit = String.raw`'((?:[^'\\]|\\.)*)'`, unq = s => s.replace(/\\'/g, "'");
 for (const m of readFileSync(path.join(SRC, 'island.ts'), 'utf8').matchAll(new RegExp(String.raw`gateSays\(` + lit, 'g'))) add('Gate', unq(m[1]), 'island.ts');
+// (task P1-W) the Gate's lines after a miss, made from its engine and notes (worlds/first-words-gate.ts): every one it can say,
+// listed unvoiced until their clips are made
+{ const { gateFacts, gateMissLines } = await load('worlds/first-words-gate.js'), { station } = await load('worlds/first-words-stations.js'), gs = station('blossom-gate');
+  for (const l of gateMissLines(gateFacts(gs.content.ladder, gs.content.notes), gs.content.notes)) add('Gate', l, 'island.ts:miss', { unvoiced: true }); }
 for (const m of readFileSync(path.join(SRC, 'relay.ts'), 'utf8').matchAll(new RegExp(String.raw`g\.say\(` + lit + String.raw`[\s\S]{0,300}?speaker: '(\w+)'`, 'g'))) add(m[2], unq(m[1]), 'relay.ts');
 
 const list = [...lines.values()].sort((a, b) => a.speaker.localeCompare(b.speaker) || a.text.localeCompare(b.text));

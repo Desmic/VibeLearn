@@ -16,6 +16,7 @@ import { loadKit, loadProp } from './kit/kit';
 import { dressIsland, entityAt } from './kit/dress';
 import { budget } from './kit/budget';
 import { BLOSSOM_ISLE } from './worlds/blossom-isle';
+import { GATE_HINTS, gateFacts, gateMissLine, gateMissing } from './worlds/first-words-gate';
 import { FIRST_WORDS_L1 } from './worlds/first-words-story';
 import { mergeStatic } from './kit/merge';
 import { gateView } from './gate-view';
@@ -87,7 +88,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // keystone. It opens exactly where the notes in your satchel say. Rules are rules.
   const face = new T.Group(); face.position.set(0, 3.05, .32); gateGrp.add(face);
   // the Gate talks in a bubble over its carved face; Mira's voice comes out of the relay
-  const faceAt = new T.Vector3(); g.anchor('Gate', () => root.visible ? face.getWorldPosition(faceAt).setY(faceAt.y + .55) : null);
+  const faceAt = new T.Vector3(); g.anchor('Gate', () => root.visible ? face.getWorldPosition(faceAt).setY(faceAt.y + .55) : null, { drop: .55, r: .5 });   // (its carved mask: its card keeps clear of it, task P1-W)
   const relayAt = new T.Vector3(); g.anchor('Relay', () => root.visible ? relayAt.copy(RELAY).setY(RELAY.y + 3.6) : null);
   // (7 Nov, with the Gate remade in brass and stone: a carved stone mask whose eyes are lit glass lenses in
   // brass bezels, carved brows and a smile of light; same parts, so the moods and lip-sync are unchanged)
@@ -110,6 +111,9 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // note boards: all plain paper (task R, the blind critic: the decoy was "literally signed by the Warden"); which note
   // is planted is read from what the notes say against each other, and shown when his drone comes for it
   let miraLantern: T.Object3D | null = null;
+  let glowT: T.Texture | null = null;
+  const glowTex = () => { if (glowT) return glowT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return (glowT = new T.CanvasTexture(c)); };
   const boards = NOTES.map(n => {
     const grp = new T.Group(); grp.position.copy(n.at); grp.userData.fade = { halfW: .5, y0: 0, y1: 1.7 }; grp.userData.noCameraBlock = true; root.add(grp);
     const nb = noticeBoard(({ poster: 'poster', keeper: 'keeper', mira: 'torn' } as const)[n.id as 'poster'] ?? 'paper', n.at.x * 7 + n.at.z); mergeStatic(nb.group, [nb.board]); grp.add(nb.group);
@@ -124,10 +128,13 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       else loadProp('festival-lantern').then(model => { model.traverse(o => { const m = o as T.Mesh; if (m.isMesh && /^Paper/.test(m.name)) m.material = std('#ffcf7a', '#ffb347', 1.0); }); ball.visible = false; model.scale.setScalar(1.1); hook.add(model); }).catch(() => {}); }
     // unread, a board shows from afar: a soft shaft of light over it, seen over the hedges from the landing (runs 36–38:
     // "hunting for the last notice board"); read, it goes out
-    const shaft = beam({ color: '#ffc6dc', radius: .05, flow: true }); shaft.set(n.at.clone().setY(1.85), n.at.clone().setY(5.2), .05); setHolo(shaft.mesh.material as T.Material, { opacity: .32, intensity: 1.1 }); shaft.mesh.visible = false; root.add(shaft.mesh);
+    // (task P1-W, blind run 49: "I kept walking past signs and missing them": seen from 15 m it was a hairline) a wider shaft and
+    // a soft light over the board that breathes, both gone once it is read; the board a hint points at glows gold
+    const shaft = beam({ color: '#ffc6dc', radius: .09, flow: true }); shaft.set(n.at.clone().setY(1.85), n.at.clone().setY(5.6), .09); setHolo(shaft.mesh.material as T.Material, { opacity: .5, intensity: 1.4 }); shaft.mesh.visible = false; root.add(shaft.mesh);
+    const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: '#ffd2e4', transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); glow.position.copy(n.at).setY(2.25); glow.scale.setScalar(1.3); glow.visible = false; glow.renderOrder = 12; root.add(glow);
     // read, a board says so at a glance (task P1-G): a green tick over it, and its light goes out
     const tick = glyph('✓ read', { height: .26, color: '#a8f0bc', intensity: 1.6, backing: true }); tick.position.copy(n.at).setY(2.05); tick.visible = false; root.add(tick);
-    return { n, grp, board: nb.board, shaft, tick };
+    return { n, grp, board: nb.board, shaft, tick, glow };
   });
   // ...and a read note points to the next: a trail of petals on the ground to the nearest one still unread
   const trail = buildPetalTrail(scene, { color: '#ff8fc0', y: () => .13 });
@@ -183,6 +190,9 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   const hasBag = () => phase !== 'off' && gateSt.state.satchel === true;
   // the Gate went somewhere wrong, and the notes have not changed since (the goal says to change them)
   let failed = false;
+  // (task P1-W) its misses: how many, its last line after one (never said twice in a row), the satchel it last read, and the
+  // board a hint has lit (the arrow points at it)
+  let misses = 0, lastMiss = '', missBag: NoteId[] = [], missOutcome = '', hintBoard: NoteId | null = null;
   // the player's guess of where the Gate opens (run 19: "my picks all got the same reply")
   const GUESS: Record<string, string> = { lotus: 'Lotus Terraces stairs', east: 'East Falls', old: 'Old Bridge', bell: 'The bell gardens', um: 'Can\'t tell' };
   let guess: { label: string; right: boolean; marked: boolean } | null = null;
@@ -208,7 +218,8 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     if (guess) { const e = document.createElement('span'); e.className = 'guess' + (guess.marked ? (guess.right ? ' right' : ' wrong') : ''); e.textContent = `Your guess: ${guess.label}` + (guess.marked ? (guess.right ? ' · guessed right ✓' : ' · guessed wrong ✗') : ''); strip.appendChild(e); } };
   // the island's two stations (data in worlds/first-words-stations.ts)
   const stationHost = { onEvent: opts.onEvent, stars: (title: string, rows: [boolean, string][], then: () => void) => g.stars(title, rows, then) };
-  const gateSpec = station('blossom-gate'), relaySpec = station('relay-contact'), gateEng = ladderEngine(gateSpec.content!.ladder as LadderSpec);
+  const gateSpec = station('blossom-gate'), relaySpec = station('relay-contact'), gateEng = ladderEngine(gateSpec.content!.ladder as LadderSpec), gateF = gateFacts(gateSpec.content!.ladder as LadderSpec, NOTES);
+  void gateEng;
   const gateSt = createStation(gateSpec, stationHost, rulesFor(gateSpec)), relaySt = createStation(relaySpec, stationHost, rulesFor(relaySpec));
   const anchors: Record<string, T.Vector3> = { 'gate-stone': GATE_STONE, relay: RELAY };
 
@@ -217,6 +228,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // nearest note not read yet, and moves on as each one is read; once all are read it goes.
   const seen = new Set<string>(), zipAt = LANDING.clone(); let readId: string | null = null, readT = 0;
   const nextNote = () => { let best: Note | null = null, d = 1e9; for (const n of NOTES) { if (seen.has(n.id)) continue; const k = Math.hypot(n.at.x - zipAt.x, n.at.z - zipAt.z); if (k < d) { d = k; best = n; } } return best ? best.at : null; };
+  const nearestBoard = () => { let best: Note | null = null, d = 1e9; for (const n of NOTES) { if (bag().includes(n.id)) continue; const k = Math.hypot(n.at.x - zipAt.x, n.at.z - zipAt.z); if (k < d) { d = k; best = n; } } return best ? best.at : null; };
   const goalNow = () => {
     if (phase === 'arrived') opts.setGoal('Take the satchel by the landing', CLASP);
     else if (phase === 'bag') {
@@ -227,9 +239,14 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       // (run 36: "I wasn't sure how many notes there were or which one I'd missed": the goal counts what is left,
       // and the marker, not just the arrow, stands on the nearest one not read yet)
       const left = NOTES.filter(n => !seen.has(n.id)).length;
-      if (failed) opts.setGoal(left ? `Change your notes, then speak again (${left} of ${NOTES.length} unread)` : 'Change your notes, then speak again', unread, !unread);
+      // (task P1-W) a hint has lit the board with what is missing: the arrow points there; at the Gate with fewer than two notes:
+      // it opens on two
+      const hinted = hintBoard ? NOTES.find(n => n.id === hintBoard)! : null, atGate = Math.hypot(zipAt.x - GATE_STONE.x, zipAt.z - GATE_STONE.z) < gateSt.spec.place.r + 1;
+      if (failed && hinted && !bag().includes(hinted.id)) opts.setGoal(GATE_HINTS.goal, hinted.at, false);
+      else if (failed) opts.setGoal(left ? `Change your notes, then speak again (${left} of ${NOTES.length} unread)` : 'Change your notes, then speak again', unread, !unread);
+      else if (bag().length < 2 && (atGate || !unread)) opts.setGoal('Take two notes to the Gate', unread ?? nearestBoard(), false);
       else if (unread) opts.setGoal(`Read the notes (${left} of ${NOTES.length} left). Take up to two.`, unread, false);
-      else opts.setGoal(bag().length ? 'Take your notes to the gate' : 'Take up to two notes', bag().length ? GATE_STONE : null, true);
+      else opts.setGoal('Take your notes to the gate', GATE_STONE, true);
     }
     else if (phase === 'open') { if (!newOrders.busy) opts.setGoal('Call Mira from the relay', RELAY); }
     else if (phase === 'done') opts.setGoal('Back to the skiff. Mira needs you!', null);
@@ -242,15 +259,29 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     if (b.includes(n.id)) return { label: 'Put it back', action: 'unload.' + b.indexOf(n.id), use: () => { if (gateSt.act('unload.' + b.indexOf(n.id)).ok) { failed = false; sfx.place(); changed(); } } };
     if (b.length < 2) return { label: 'Take the note', action: takeAs(n.id), use: () => { if (take(n.id)) { failed = false; seen.add(n.id); sfx.catch(); g.toast(n.short + ' in the satchel', 1000); changed(); } } };
     // (with the satchel full the oldest note goes back to its board first)
-    const old = NOTES.find(x => x.id === b[0])!;
-    return { label: `Swap for ${old.short}`, action: takeAs(n.id), use: () => { if (gateSt.act('unload.0').ok && take(n.id)) { failed = false; seen.add(n.id); sfx.catch(); changed(); } } };
+    // (task P1-W: the board a hint lit swaps out a note that is not one of the two that agree, when there is one)
+    const out = (n.id === hintBoard ? b.findIndex(id => !gateF.win.includes(id)) : -1), k = out >= 0 ? out : 0, old = NOTES.find(x => x.id === b[k])!;
+    return { label: `Swap for ${old.short}`, action: takeAs(n.id), use: () => { if (gateSt.act('unload.' + k).ok && take(n.id)) { failed = false; seen.add(n.id); sfx.catch(); changed(); } } };
   };
   // taking a note: the Gate's engine has it to read (absorb, the first time) and it goes in the satchel (load)
   const take = (id: NoteId) => { if (!gateSt.state['has' + id]) gateSt.act('absorb.' + id); return gateSt.act('load.' + id).ok; };
   const takeAs = (id: NoteId) => (gateSt.state['has' + id] ? 'load.' : 'absorb.') + id;
   const changed = () => { renderBag(); goalNow(); };
 
-  const retry = () => { mood = 'idle'; g.close(); view.hide(); clearGuess(); goalNow(); opts.onMiss?.(); };
+  // (task P1-W) the hint ladder, one step a miss, free to take (the stars are unaffected; the third, which names the two notes,
+  // marks the call as assisted, as the other stops' hints do): a nudge about which kind of note is missing; then its board lit
+  // and the arrow on it; then, plainly, which two agree
+  const hintAfterMiss = () => {
+    const bagN = missBag.map(id => NOTES.find(n => n.id === id)!), kind = gateMissing(gateF, bagN);
+    if (misses === 1) { g.think(GATE_HINTS.nudge[kind]); return; }
+    // (from the second miss on, the lit board is always one of the two that agree that the satchel lacks)
+    const want = [kind === 'how' ? gateF.how : kind === 'where' ? gateF.where : null, gateF.where, gateF.how].find(n => n && !missBag.includes(n.id as NoteId)); hintBoard = (want?.id as NoteId) ?? null;
+    if (misses === 2) { if (hintBoard) g.think(GATE_HINTS.mark); }
+    else if (gateF.where && gateF.how) { gateSt.helpedWith('context-selection'); g.think(GATE_HINTS.plain.replace('{where}', gateF.where.short).replace('{how}', gateF.how.short)); }
+  };
+  const retry = () => { mood = 'idle'; g.close(); view.hide(); clearGuess(); hintAfterMiss(); goalNow(); opts.onMiss?.(); };
+  /** the Gate's line after a miss, from its engine and the notes it read (worlds/first-words-gate.ts) */
+  const missLine = (o: string) => { const l = gateMissLine(gateF, o, missBag.map(id => NOTES.find(n => n.id === id)!), misses - 1, lastMiss); lastMiss = l; return l; };
   // gate: the command follows exactly what the satchel holds
   const gate = {
     speak() {
@@ -277,7 +308,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       // the Gate says "Gate, take the …" and its engine finishes it from the notes it read: the rules say what that does
       const pair = bag(), r = gateSt.act('cast'); if (!r.ok) return;
       const o = r.events.find(e => e.startsWith('outcome:'))?.slice(8);
-      failed = o !== 'awake';
+      failed = o !== 'awake'; if (failed) { misses++; missBag = [...pair]; missOutcome = o ?? ''; } else hintBoard = null; void missOutcome;
       const swap = (then?: () => void) => [{ label: 'Swap my notes', kind: 'primary' as const, act: () => { retry(); then?.(); } }];
       if (o === 'awake') {
         markGuess(false); opts.onOpen?.(); melt = 1.2; if (sealBox) opts.removeBox(sealBox); sealBox = null; path.forEach(d => (d.visible = true)); phase = 'open'; renderBag(); sfx.chime();
@@ -285,27 +316,26 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       } else if (o === 'decoy') {
         g.close(); gateSays('East Falls! The sign said so. Rules are rules!', [], 'smug');
         setTimeout(() => { trap = 3.2; sfx.zap(); g.close(); markGuess(); }, 1600);
-        setTimeout(() => gateSays('Oops. I can\'t tell a real clue from a planted order.', swap(() => g.thinkOnce('warden-sign', 'An unsigned note that says the opposite of her own page. In hindsight, a clue.')), 'oops'), 4600);
+        setTimeout(() => gateSays(missLine('decoy'), swap(() => g.thinkOnce('warden-sign', 'An unsigned note that says the opposite of her own page. In hindsight, a clue.')), 'oops'), 4600);
       } else if (o === 'stale') {
         // the Gate opens where the poster says: onto the sky where the bridge was
         gateSays('Old Bridge, coming right up!', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('bridge'); markGuess(); }, 700);
-        setTimeout(() => { sfx.boing(); gateSays('Huh. No bridge. Old news!', swap(), 'oops'); }, 3400);
+        setTimeout(() => { sfx.boing(); gateSays(missLine(pair.length < 2 ? 'one' : 'stale'), swap(), 'oops'); }, 3400);
       } else if (o === 'partial' || o === 'unfinished') {
         gateSays('Up the stairs to the bell gardens! Which stairs, though…', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('fog'); markGuess(); }, 700);
-        setTimeout(() => { sfx.boing(); gateSays('Half a route, pal.', swap(() => g.thinkOnce('torn-page', 'The page says where she went. Not how.')), 'oops'); }, 3200);
+        setTimeout(() => { sfx.boing(); gateSays(missLine(o), swap(), 'oops'); }, 3200);
       } else if (o === 'aimless') {
         gateSays('The Lotus Terraces stairs! Up we go, to…', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('nowhere'); markGuess(); }, 700);
-        setTimeout(() => { sfx.boing(); gateSays('…to where, exactly? A way needs a place.', swap(), 'oops'); }, 3200);
+        setTimeout(() => { sfx.boing(); gateSays(missLine('aimless'), swap(), 'oops'); }, 3200);
       } else if (o === 'blank') {
         // (task P1-L3) a note that says nothing about a way: nothing to go on (not dizzy: nothing pulls it anywhere)
-        markGuess(); flicker = .6; sfx.boing(); gateSays('This note says no way at all, pal.', swap(), 'oops');
+        markGuess(); flicker = .6; sfx.boing(); gateSays(missLine('blank'), swap(), 'oops');
       } else if (o === 'rises-and-hangs' && pair.length === 2) {
         // two notes that pull two ways: it can't pick a next word, so it stammers (the two it wavers between, from its fan)
         const dizzy = [{ label: 'Swap my notes', kind: 'primary' as const, act: () => { retry(); g.thinkOnce('dizzy-door', 'I made a door dizzy. New personal best.'); } }];
         markGuess(); flicker = 2; sfx.boing();
-        if (gateEng.fan(pair).slice(0, 2).some(x => x[0] === 'east')) gateSays('Lotus Terraces? East Falls? My hinges hurt.', dizzy, 'dizzy');
-        else gateSays('Bell gardens? Old Bridge? My hinges hurt.', dizzy, 'dizzy');
-      } else { markGuess(); flicker = 1.2; sfx.boing(); gateSays('Open to… somewhere? I need a place, pal.', [{ label: 'Find a better note', kind: 'primary', act: retry }], 'dizzy'); }
+        gateSays(missLine('rises-and-hangs'), dizzy, 'dizzy');
+      } else { markGuess(); flicker = 1.2; sfx.boing(); gateSays(missLine(pair.length < 2 ? 'one' : 'vague'), [{ label: 'Find a better note', kind: 'primary', act: retry }], 'dizzy'); }
     },
   };
 
@@ -411,10 +441,14 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
 
   const things = [
     { at: CLASP, r: 2.4, label: 'Take the satchel', action: 'take-satchel', when: () => !hasBag() && phase !== 'off', use: () => { if (!gateSt.act('take-satchel').ok) return; satchelObj.visible = false; phase = 'bag'; renderBag(); sfx.catch(); { const nx = nextNote(); if (nx) trail.lay(CLASP, nx); } g.think('A satchel for notes.', 'zip', { react: true }); goalNow(); } },   // (task U: a thought, not a card with "Got it")
-    gateSt.zone(anchors[gateSt.spec.place.anchor], () => phase === 'bag', () => gate.speak(), 'cast'),
+    // (task P1-W, blind run 49 talked to it with one note) the Gate's button only with two notes; with fewer, a tap on the Gate still talks
+    gateSt.zone(anchors[gateSt.spec.place.anchor], () => phase === 'bag' && bag().length >= 2, () => gate.speak(), 'cast'),
     relaySt.zone(anchors[relaySt.spec.place.anchor], () => phase === 'open' && !relay.active && !newOrders.busy, () => relay.open()),
   ];
 
+  // (task P1-W) with fewer than two notes the Gate's button is not offered, but a tap on the Gate itself still talks to it (near it)
+  g.onTap(ray => { if (phase !== 'bag' || bag().length >= 2 || g.cardOpen || Math.hypot(zipNow.x - GATE_STONE.x, zipNow.z - GATE_STONE.z) > 6) return false;
+    if (!ray.intersectObject(gateGrp, true).length && !ray.intersectObject(seal, false).length) return false; gate.speak(); return true; });
   // a tap on one of them walks Zip up and uses it
   g.addTapTargets(() => phase === 'off' || newOrders.busy || relay.active ? [] : things.filter(th => th.when()).map(th => ({ at: th.at, r: th.r })));
   let trap = 0, flicker = 0, ping = 0, melt = 0, t = 0; const trapAt = new T.Vector3(), look = new T.Vector3();
@@ -454,13 +488,17 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       const pick = pickIn([...thingC, ...noteC]), nearNote = pickIn(noteC)?.item.n ?? null;
       for (const n of NOTES) g.label('note-' + n.id, n === nearNote && !g.cardOpen ? `${n.short}: ${n.text}` : null, n.at.clone().setY(1.75));
       barOpenT = Math.max(0, barOpenT - dt); trail.tick(dt, zip);
-      for (const b of boards) { b.shaft.mesh.visible = (phase === 'arrived' || phase === 'bag') && !seen.has(b.n.id); b.tick.visible = (phase === 'arrived' || phase === 'bag') && seen.has(b.n.id); if (b.tick.visible) b.tick.lookAt(opts.camera?.position ?? zip); }
+      for (const b of boards) { const lit = phase === 'bag' && hintBoard === b.n.id && !bag().includes(b.n.id), on = ((phase === 'arrived' || phase === 'bag') && !seen.has(b.n.id)) || lit;
+        b.shaft.mesh.visible = on; b.glow.visible = on; if (on) { const k = .5 + .5 * Math.sin(t * 2.4 + b.n.at.x); (b.glow.material as T.SpriteMaterial).opacity = (lit ? .75 : .45) + .3 * k; (b.glow.material as T.SpriteMaterial).color.set(lit ? '#ffd27a' : '#ffd2e4'); b.glow.scale.setScalar((lit ? 1.7 : 1.3) * (1 + .12 * k)); setHolo(b.shaft.mesh.material as T.Material, { color: lit ? '#ffd27a' : '#ffc6dc', opacity: lit ? .75 : .5 }); } b.tick.visible = (phase === 'arrived' || phase === 'bag') && seen.has(b.n.id); if (b.tick.visible) b.tick.lookAt(opts.camera?.position ?? zip); }
       const barNeeded = phase === 'bag' && (!!nearNote || Math.hypot(zip.x - GATE_STONE.x, zip.z - GATE_STONE.z) < gateSt.spec.place.r || Math.hypot(zip.x - CLASP.x, zip.z - CLASP.z) < 2.5 || (g.cardOpen && !!guess) || failed);
       strip.classList.toggle('mini', !barNeeded && barOpenT <= 0);
-      const still = dt > 0 && Math.hypot(zip.x - zipAt.x, zip.z - zipAt.z) / dt < .4; zipAt.copy(zip);
+      // (task P1-W, blind run 49: "it still says 5 of 6 unread, but I read like four of them": a board counted only once Zip stood
+      // still by it; now its text on screen 1.2 s in reach counts, walking or not: passing by in reach takes under a second)
+      const gateWas = Math.hypot(zipAt.x - GATE_STONE.x, zipAt.z - GATE_STONE.z) < gateSt.spec.place.r + 1; zipAt.copy(zip);
+      if ((Math.hypot(zip.x - GATE_STONE.x, zip.z - GATE_STONE.z) < gateSt.spec.place.r + 1) !== gateWas && phase === 'bag') goalNow();
       // a note counts as read once Zip has stood with its text on screen a moment (runs 19 and 21:
       // walking past in reach marked Mira's page read, the arrow moved on, and neither player saw it)
-      if (nearNote && !g.cardOpen && !seen.has(nearNote.id)) { readT = readId === nearNote.id ? readT + (still ? dt : 0) : 0; readId = nearNote.id; if (readT >= 1.2) { seen.add(nearNote.id); { const nx = nextNote(); if (nx) trail.lay(nearNote.at, nx); else trail.clear(); } if (phase === 'bag') { const k = NOTES.filter(n => seen.has(n.id)).length; g.toast(`Note ${k} of ${NOTES.length} read`, 1200); goalNow(); } } }
+      if (nearNote && !g.cardOpen && !seen.has(nearNote.id)) { readT = readId === nearNote.id ? readT + dt : 0; readId = nearNote.id; if (readT >= 1.2) { seen.add(nearNote.id); { const nx = nextNote(); if (nx) trail.lay(nearNote.at, nx); else trail.clear(); } if (phase === 'bag') { const k = NOTES.filter(n => seen.has(n.id)).length; g.toast(`Note ${k} of ${NOTES.length} read`, 1200); goalNow(); } } }
       else if (!nearNote) readId = null;
       let best: { label: string; use: () => void; action?: string } | null = pick?.item.th ?? null;
       if (pick?.item.n) best = noteAction(pick.item.n) ?? pickIn(thingC)?.item.th ?? null;

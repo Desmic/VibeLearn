@@ -68,13 +68,14 @@ function* validateSteps(b: GameRulesSpec): Generator<void, void, void> {
 const slicers = new WeakMap<GameRulesSpec, (ms: number) => boolean>();
 /** (task P1-L3) make these lazy rules before they are needed, a few milliseconds at a time when the page is idle (each
  *  slice at most `sliceMs`, so no frame waits long on it); rules read before then are finished at once, as without this.
- *  Rules not made by steps are left to be made when first read. Returns a function that stops it */
-export function prepareRules(specs: GameRulesSpec[], opts: { sliceMs?: number } = {}) {
-  const todo = specs.filter(s => slicers.has(s)), ms = opts.sliceMs ?? 4, most = 2 * ms; let stopped = false;
+ *  Rules not made by steps are left to be made when first read. `done`: called once all of them are made (task P1-W: what
+ *  reads them can wait for it instead of making them at once). Returns a function that stops it */
+export function prepareRules(specs: GameRulesSpec[], opts: { sliceMs?: number; done?: () => void } = {}) {
+  const todo = specs.filter(s => slicers.has(s)), ms = opts.sliceMs ?? 4, most = 2 * ms; let stopped = false, told = false;
   const g = globalThis as { requestIdleCallback?: (fn: (d: { timeRemaining(): number }) => void, o?: { timeout: number }) => number };
   // (a slice at least once a frame or so, even when the page is never idle, as on a slow phone drawing all the time: `ms`;
   //  up to twice that when there is idle time to spare)
-  const next = () => { if (stopped || !todo.length) return; if (g.requestIdleCallback) g.requestIdleCallback(run, { timeout: 16 }); else setTimeout(() => run({ timeRemaining: () => ms }), 16); };
+  const next = () => { if (stopped) return; if (!todo.length) { if (!told) { told = true; opts.done?.(); } return; } if (g.requestIdleCallback) g.requestIdleCallback(run, { timeout: 16 }); else setTimeout(() => run({ timeRemaining: () => ms }), 16); };
   const run = (d: { timeRemaining(): number }) => { if (stopped) return; if (slicers.get(todo[0])!(Math.max(ms, Math.min(most, d.timeRemaining())))) todo.shift(); next(); };
   next();
   return () => { stopped = true; };

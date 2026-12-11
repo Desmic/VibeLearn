@@ -592,6 +592,9 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       holo.rotation.y = yaw;
       o.host.classList.add('puzzle-mode', 'engine-mode'); tray.hidden = false;
       if (st.state.phase === 'loop') say(L.loopBroken); else say(L.open);
+      // (task P1-W) a station's first step has no twist to bring its signs up: the boards its hints point at come up close as the
+      // ring opens (the bard's songbook and chorus, the great bell's hours: P1-V2 measured them never shown close)
+      { const sp = LD.reach[st.state.reach as number ?? 0]; if (sp && !sp.after) { const ids = [...new Set((sp.hints ?? []).map(h => h.show).filter((x): x is string => !!x))]; if (ids.length) g.signsMatter(ids); } }
       promptEl.classList.remove('quiet');
       if (st.state.phase === 'loop') buildLoop(ring().length, .58);
       if (!woken) { woken = true; net.setAwake((o.awake?.() ?? ZIP_AWAKE.start) + (o.bonus?.() ?? 0)); if (!o.game) later(2.6, () => o.onThought?.('engine-open')); }

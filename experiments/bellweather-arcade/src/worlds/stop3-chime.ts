@@ -217,7 +217,7 @@ export const CHIME_BARD_LADDER: LadderSpec = {
   // (task P1-L2: "sleeping" from the songbook matters as well as the dial: one change from her line, the word or the dial,
   //  is still wrong; both, and a fresh verse comes half the time)
   reach: [{ rung: 3, name: 'verse', words: ['Lanterns', 'over', 'the', 'sleeping'], obvious: ['Lanterns', 'over', 'the'],
-    hints: [{ after: 2, line: 'The crowd has heard the favourite. Turn the dial.' }, { after: 4, line: 'Oriel\'s songbook sings its verses with one more word.', show: 'songbook' }] }],
+    hints: [{ after: 2, line: 'The crowd has heard the favourite. Turn the dial.', show: 'chorus' }, { after: 4, line: 'Oriel\'s songbook sings its verses with one more word.', show: 'songbook' }] }],
   made: 'square',
   outcomes: { nothing: { scene: 'wobble' }, 'rises-and-hangs': { scene: 'wobble' }, 'wrong-way': { scene: 'heard-it' }, 'word-salad': { scene: 'word-salad' }, unfinished: { scene: 'strain' }, forgot: { scene: 'forgot' }, mixed: { scene: 'heard-it' }, awake: { scene: 'crowd-cheers', success: true } },
 };

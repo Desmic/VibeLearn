@@ -407,39 +407,33 @@ await segment('skiff', async () => {
   await shot('tap-prompt');
   // the ladder: only the obvious try's words (and the decoy) are out; "toward" is not in reach before the first cast
   check('only "rise" and "sink" drift in at first (the fix is never in reach before the try)', await page.evaluate(() => { const w = window.__vlStory.debug.wordsAt.map(x => x.word).sort().join(','); return w === 'rise,sink'; }), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
-  // "rise" first, leaving the decoy "sink" on the wind (it circles Zip wherever he goes): a tap on the word itself
-  // (task P1-G, the supervisor's runs on 5b07006: with the closer camera a tap for "rise" or "Skiff" sometimes took "sink", which
-  // passed in front.) Every tap on this wind is made with the game's clock held: the word, where it is and what is in front of
-  // it are read, and the finger lands, in the same frame. A word is tapped only when no other word still on the wind is within
-  // 70 px of it on screen and nearer the lens (a tap there takes the word in front, as a player's would)
+  // "rise" first, leaving the decoy "sink" on the wind (it stays with Zip wherever he goes): a tap on the word itself
+  // (task P1-W: the words stand apart on screen (their boxes 32 px apart, their middles at least 56 px) and a word's tap target is
+  // its own box plus 12 px, so a finger on a word's middle takes that word: no races, no held clock. P1-G's and P1-V2's guards
+  // (70 px clear of any word in front, the clock held from the read to the tap) are gone with the 0.85 m spheres they guarded.)
   const held = async fn => { await page.evaluate(() => window.__arcade.hold(true)); try { return await fn(); } finally { await page.evaluate(() => window.__arcade.hold(false)); } };
-  const wordXY = () => page.evaluate(() => { const C = window.__vlDebug.camera, out = {}; for (const g of window.__vlStory.debug.wordsAt ?? []) { if (!g?.at) continue; const v = new C.position.constructor(...g.at).project(C); const e = new C.position.constructor(...g.at).add(new C.position.constructor(1, 0, 0).applyQuaternion(C.quaternion).multiplyScalar(.85 * 1.4)).project(C); out[g.word] = [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z, v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95, Math.abs(e.x - v.x) / 2 * innerWidth]; } return out; });
-  // (a word in front takes the tap anywhere within its hit sphere, 0.85 m round it (echo.ts), scaled as it is drawn: so the margin is
-  // that sphere's size on screen with room to spare, at least 70 px)
-  const clearOf = (P, x, y, z, but, loose = false) => Object.entries(P).every(([k, q]) => k === but || Math.hypot(q[0] - x, q[1] - y) > (loose ? 70 : Math.max(70, q[4] ?? 0)) || q[2] > z);
-  // (a word takes a tap through its hit sphere, 0.85 m round it, nearest first (echo.ts): with the closer camera that is wider than
-  // 70 px, so the finger goes where the first sphere its ray meets is the word's own: tried at its middle and round it)
-  // (as in P1-V2: the word's middle, and only when no other word on the wind stands within 70 px of it on screen and nearer the
-  // lens; now read and tapped with the clock held, so the words cannot move between the two. Task P1-G tried the game's own hit
-  // spheres here: on an upright phone no point passed and "rise" was never tapped)
-  // (and the point must be on the view itself: the one button, offering "sink", can stand over "rise" at 844x390, and took the tap)
-  // (`loose`: P1-V2's 70 px alone; on an upright phone the two words stand within a sphere's width of each other most of the time)
-  // (not with the clock held: the game takes a tap in its next frame, and a held clock let the words move before it did)
-  const tapWord = (w, loose = false) => (async () => { const P = await wordXY(), a = P[w]; if (!a || !a[3] || !clearOf(P, a[0], a[1], a[2], w, loose)) return false;
-    if ((await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [a[0], a[1]])) !== 'CANVAS') return false; await page.touchscreen.tap(a[0], a[1]); return true; })();
-  const apart = async () => { const P = await wordXY(), a = P.rise; return !a || clearOf(P, a[0], a[1], a[2], 'rise', true); };
+  const wordBox = w => page.evaluate(w => (window.__vlStory.debug.wordsAt ?? []).find(x => x.word === w) ?? null, w);
+  /** a tap on the word's middle, when the game says a tap there takes it (its box on screen, not dimmed, the view itself there) */
+  const tapWord = w => (async () => { const g = await wordBox(w); if (!g?.box || !g.tappable) return false; const x = (g.box[0] + g.box[2]) / 2, y = (g.box[1] + g.box[3]) / 2;
+    // (the view itself there, or the target brackets round this very word: a finger on them takes the word they frame)
+    if (!(await page.evaluate(([x, y, w]) => { const e = document.elementFromPoint(x, y); return e?.tagName === 'CANVAS' || (!!e?.closest('.target-brackets') && (document.querySelector('.context-act')?.dataset.label ?? '').includes(w)); }, [x, y, w]))) return false; await page.touchscreen.tap(x, y); return true; })();
+  /** every two tappable words on the wind: their middles' distance and their boxes' gap on screen (the brief's measure) */
+  const apartNow = () => page.evaluate(() => { const L = (window.__vlStory.debug.wordsAt ?? []).filter(x => x.box && x.tappable); let mid = 1e9, gap = 1e9;
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const A = L[a].box, B = L[b].box; mid = Math.min(mid, Math.hypot((A[0] + A[2] - B[0] - B[2]) / 2, (A[1] + A[3] - B[1] - B[3]) / 2)); gap = Math.min(gap, Math.max(A[0] - B[2], B[0] - A[2], A[1] - B[3], B[1] - A[3])); }
+    return { n: L.length, mid: Math.round(mid), gap: Math.round(gap) }; });
   /** the one button (an element over the view: a finger on it never reaches a word), pressed only while it is about `label`, the
    *  clock held from the read to the tap */
   const actClear = (label, tries = 24) => (async () => { for (let i = 0; i < tries; i++) { const ok = await held(async () => { const b = page.locator('.context-act').first();
     if (!(await b.isVisible().catch(() => false)) || !label.test(await b.getAttribute('data-label').catch(() => '') ?? '')) return false; const bb = await b.boundingBox(); if (!bb) return false;
     if (h.INPUT === 'touch') await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await b.click(); return true; });
     if (ok) { await page.waitForTimeout(500); return true; } await sim(.25); } return false; })();
-  for (let i = 0, yaw = 0; i < 14 && !(await carried()).includes('rise'); i++) {
-    for (let k = 0; k < 8 && !(await apart()); k++) await sim(.25);
-    if (await tapWord('rise', i >= 7)) { await sim(1.4); continue; }
+  { const ap = await apartNow(); check('the skiff\'s two words stand apart on screen: their middles at least 56 px, their tap targets (box + 12 px) clear of each other (task P1-W)', ap.n < 2 || (ap.mid >= 56 && ap.gap >= 24), JSON.stringify(ap)); }
+  const tapsForRise = [];
+  for (let i = 0, yaw = 0; i < 8 && !(await carried()).includes('rise'); i++) {
+    if (await tapWord('rise')) { await sim(1.4); tapsForRise.push(JSON.stringify(await carried())); continue; }
     yaw += .7; await pose(-4.0, -10.1, yaw); await sim(.6);
   }
-  check('absorbed "rise"', (await carried()).includes('rise'), JSON.stringify(await carried()));
+  check('absorbed "rise" (a tap on it takes it, not "sink")', (await carried()).includes('rise') && !(await carried()).includes('sink'), JSON.stringify({ carried: await carried(), taps: tapsForRise }));
   // and the plaque on the hull, which stays where it is
   for (const yaw of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, 3.14]) { await pose(2.4, -10.3, yaw); await sim(.3); if (await page.locator('.context-act', { hasText: '“Skiff”' }).isVisible()) break; }
   if (!(await actClear(/Skiff/))) await act('“Skiff”'); await sim(1.2);
@@ -464,7 +458,7 @@ await segment('skiff', async () => {
     act: await page.locator('.context-act').getAttribute('data-label').catch(() => null), tap: await page.evaluate(() => window.__vlGuide.overlay.has('prompt-absorb') && !!document.querySelector('.tap-prompt')), sink: await page.evaluate(() => window.__vlStory.debug.wordsAt.some(w => w.word === 'sink')), carried: await carried() };
   check('at the stone with the skiff\'s words, the engine is offered at once while "sink" is still in reach, and "sink" keeps a "Tap" of its own, the button off the word', /engine/.test(both.act ?? '') && both.clear && both.tap && both.sink && !both.carried.includes('sink'), JSON.stringify(both));
   await shot('engine-and-word');
-  for (let i = 0; i < 6 && !(await carried()).includes('sink'); i++) { if (!(await tapWord('sink'))) { await page.evaluate(() => window.__arcade.pose(2.4, -10.3, 3.14 * Math.random(), .2, 6, 0)); } await sim(1.4); }
+  for (let i = 0; i < 6 && !(await carried()).includes('sink'); i++) { if (!(await tapWord('sink'))) { await page.evaluate(k => window.__arcade.pose(2.4, -10.3, .8 * k, .2, 6, 0), i + 1); } await sim(1.4); }
   check('a tap on the word takes it, the engine still on offer', (await carried()).includes('sink') && /engine/.test(await page.locator('.context-act').getAttribute('data-label').catch(() => '') ?? ''), JSON.stringify({ carried: await carried(), act: await page.locator('.context-act').getAttribute('data-label').catch(() => null) }));
   await act('engine'); await page.waitForTimeout(800);
   check('hologram engine opens', await page.locator('.engine-tray').isVisible());
@@ -669,18 +663,31 @@ await segment('isle', async () => {
   };
   // Mira's torn page + the old poster (the tempting pair: both say bell gardens). Task P1-L2, the Gate on the ring: after
   // "Gate, take the …" the two pull two ways (the bell gardens, the Old Bridge), so its engine can't pick a next word
-  await take('mira'); await take('poster');
+  // (task P1-W, blind run 49: "it still says 5 of 6 unread, but I read like four of them") a board in reach with its text up a
+  // moment counts as read, standing or walking: the counter goes down by one
+  { const [x, z] = await boardSpot('ferry'); const before = await goal(); await pose(x, z); await page.evaluate(() => window.__arcade.simulate(1.6)); const after = await goal();
+    const n = t => +(/\((\d+) of \d+/.exec(t ?? '') ?? [])[1];
+    check('reading a board counts it: the notes counter goes down by one (task P1-W)', n(after) === n(before) - 1, `${before} -> ${after}`); }
+  await take('mira');
+  // (task P1-W, blind run 49 talked to the Gate with one note and got its stammer) with one note the Gate's button is not
+  // offered, and at the Gate the objective says it wants two
+  await pose(0, 49.2); await page.evaluate(() => window.__arcade.simulate(.6));
+  check('with one note, "Talk to the Gate" is not offered, and the objective says to take two notes to the Gate (task P1-W)', !(await page.locator('.context-act:not([hidden])', { hasText: 'Gate' }).isVisible()) && /Take two notes to the Gate/.test(await goal() ?? ''), `${await page.locator('.context-act').getAttribute('data-label').catch(() => null)} / ${await goal()}`);
+  await take('poster');
   check('satchel holds two notes', (await page.locator('.satchel-bar .chip.rail').count()) === 2);
   await pose(0, 49.2); await act('Gate');
   await card('Can\'t tell'); await card('going'); await page.waitForTimeout(1500);
-  check('two notes that pull two ways leave the Gate stammering, both places named (task P1-L2: its engine is unsure)', await waitFor(() => page.locator('.story-card:not([hidden])', { hasText: 'Bell gardens? Old Bridge? My hinges hurt.' }).isVisible(), 15000, 300), await page.locator('.story-card:not([hidden])').textContent().catch(() => ''));
+  check('two notes that pull two ways leave the Gate stammering, both places named with the notes they came from (tasks P1-L2, P1-W)', await waitFor(() => page.locator('.story-card:not([hidden])', { hasText: /Bell gardens, says Mira's torn page\. Old Bridge, says the old poster/ }).isVisible(), 15000, 300), await page.locator('.story-card:not([hidden])').textContent().catch(() => ''));
   check('the guess shows with the notes, marked once the Gate has gone where they say (run 19: "my picks all got the same reply")', await page.locator('.satchel-bar .guess.right', { hasText: 'Can\'t tell' }).isVisible(), await page.locator('.satchel-bar').textContent());
   await shot('gate-stammer');
   await card('Swap'); await page.waitForTimeout(1200);
-  // put Mira's page back from the satchel itself, wherever Zip stands (run 24 quit walking back to swap): the poster alone
-  // takes it last year's way, onto the sky where the bridge was, then the seal comes back
+  // (task P1-W) the first hint after a miss: Zip thinks which kind of note is missing (free: a thought)
+  check('after the first miss Zip thinks what kind of note is missing (the hint ladder, task P1-W)', await waitFor(() => page.evaluate(() => { window.__arcade.simulate(.3); const T = window.__vlGuide.thoughtState; return [...T.shown, T.showing ?? '', ...T.queue].some(x => /^(A way, but to where|A place, but which way up|It wants two notes that agree)/.test(x ?? '')); }), 15000, 300));
+  // put Mira's page back from the satchel itself, wherever Zip stands (run 24 quit walking back to swap): the poster with the
+  // tea-stall's chalkboard (no way in it) takes it last year's way, onto the sky where the bridge was, then the seal comes back
   await press(page.locator('.satchel-bar button[data-action="unload.0"]')); await page.waitForTimeout(400);
   check('a note in the satchel goes back to its board with a tap on it, from anywhere', (await notes()) === 1, `${await notes()} notes in the satchel`);
+  await take('gossip');
   await pose(0, 49.2); await act('Gate');
   await card('Old Bridge'); await page.waitForTimeout(1500);
   check('a stale note opens the Gate onto empty sky (the view shows in the arch)', await waitFor(() => page.evaluate(() => { const v = window.__vlDebug.scene.getObjectByName('gate-view'); return !!v?.visible && v.material.opacity > .8; }), 15000));
@@ -688,7 +695,11 @@ await segment('isle', async () => {
   await shot('gate-stale');
   await card('Swap'); await page.waitForTimeout(1200);
   check('the view goes and the seal comes back after a swap', await waitFor(() => page.evaluate(() => !window.__vlDebug.scene.getObjectByName('gate-view')?.visible), 15000));
+  // (task P1-W) the second hint: the board with what is missing glows and the objective's arrow points at it
+  { const g2 = await goal(), at = await page.evaluate(() => window.__vlGuide.beaconAt ? [window.__vlGuide.beaconAt.x, window.__vlGuide.beaconAt.z] : null), mira = await boardSpot('mira');
+    check('after the second miss the board with what is missing is lit and the arrow points at it (task P1-W)', /lit board/.test(g2 ?? '') && !!at && Math.hypot(at[0] - mira[0], at[1] - mira[1]) < 2.5, `${g2} ${JSON.stringify(at)} mira ${mira}`); }
   // the way (keeper's notice) with the where (Mira's page) opens it
+  await press(page.locator('.satchel-bar button[data-action="unload.0"]')); await page.waitForTimeout(400);
   await press(page.locator('.satchel-bar button[data-action="unload.0"]')); await page.waitForTimeout(400);
   await take('mira'); await take('keeper');
   await pose(0, 49.2); await act('Gate'); await card('Lotus');
@@ -1254,7 +1265,9 @@ await segment('misfires', async () => {
   const L = await page.evaluate(() => ({ found: window.__vlLoud.found, total: window.__vlLoud.total, calls: window.__vlLoud.calls.filter(c => c.tag.startsWith('misfire:')) }));
   const missing = M.cards.filter(c => !L.found.includes(c.id)).map(c => c.id);
   check(`each misfire class is recorded when it happens (${L.found.length} of ${L.total})`, !missing.length && L.total === M.cards.length, 'missing: ' + missing.join(','));
-  check('each new misfire is called out once, "NEW MISFIRE!" and its name', all && L.calls.length === M.cards.length && new Set(L.calls.map(c => c.tag)).size === L.calls.length && L.calls.every(c => c.text === M.text.callout && M.cards.find(k => 'misfire:' + k.id === c.tag)?.title === c.sub), JSON.stringify(L.calls.map(c => c.tag)));
+  // (task P1-W) what refused each callout's place, for the evidence: misfire-placer.json
+  try { const { writeFileSync } = await import('node:fs'); writeFileSync(`${h.OUT}/misfire-placer.json`, JSON.stringify(await page.evaluate(() => ({ view: [innerWidth, innerHeight], refusals: window.__vlLoud.refusals ?? null, calls: window.__vlLoud.calls.length })), null, 1)); } catch { /* evidence only */ }
+  check('each new misfire is called out once, "NEW MISFIRE!" and its name', all && L.calls.length === M.cards.length && new Set(L.calls.map(c => c.tag)).size === L.calls.length && L.calls.every(c => c.text === M.text.callout && M.cards.find(k => 'misfire:' + k.id === c.tag)?.title === c.sub), JSON.stringify(L.calls.map(c => c.tag)) + (all ? '' : ' queue/dropped: ' + JSON.stringify(await page.evaluate(() => ({ q: window.__vlLoud.queue.slice(0, 1), ui: [...document.querySelectorAll('.relay-console, .loom-console, .chime-console, .thought, .story-card, .speech, .engine-prompt, .engine-tray, .tap-prompt, .context-act, .goal-line, .toast, .satchel-bar, .holo-chip, .holo-cast, .world-label')].filter(e => !e.hidden && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0').map(e => { const r = e.getBoundingClientRect(); return e.className.slice(0, 20) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round); }), zip: window.__vlRise?.box?.() ?? null })))));
   check('every callout keeps clear of Zip, the goal line and every prompt', L.calls.every(c => c.clear), JSON.stringify(L.calls.filter(c => !c.clear).map(c => [c.tag, c.box, c.zip])));
   // the same outcome again is no new card, and no callout
   await page.evaluate(() => { const s = window.__vlStations['wake-skiff']; s.restore([]); for (const a of ['absorb.Skiff', 'absorb.sink', 'load.Skiff', 'load.sink', 'cast']) s.act(a); window.__arcade.simulate(4); });

@@ -39,6 +39,11 @@ export interface PinOpts {
    *  below the box, wherever it is clear of them and of higher-ranked pins (blind run 46: "The robot thought bubbles sat
    *  over the middle of the screen a lot") */
   avoid?: () => Rect[];
+  /** with `avoid`: above the box first (the speaker's card over the speaker's face), then beside it, then the rest */
+  aboveFirst?: boolean;
+  /** the highest its top may go (CSS px), when it may take more of the screen than the safe region gives others (a speaker's
+   *  card, while the goal line under it steps aside) */
+  top?: number;
 }
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
@@ -124,7 +129,8 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
         // the pin's bottom edge (or centre) at the point, then kept inside the safe region
         let px = T.MathUtils.clamp(x, s.l + bw / 2, s.r - bw / 2);
         let py = center ? y + bh / 2 : y - lift;
-        py = T.MathUtils.clamp(py, s.t + bh, s.b);
+        const st = Math.min(s.t, p.o.top ?? s.t);
+        py = T.MathUtils.clamp(py, st + bh, s.b);
         // declutter: step above anything higher-ranked that it overlaps; when there is no room
         // above (the top of the safe region), step below it instead, and keep going that way
         let down = false;
@@ -132,12 +138,12 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
           const over = (r: { x0: number; y0: number; x1: number; y1: number }) => px + bw / 2 > r.x0 && px - bw / 2 < r.x1 && py > r.y0 && py - bh < r.y1;
           const hit = taken.find(over) ?? kept.find(r => !r.own?.(p.id ?? '') && over(r));
           if (!hit) break;
-          if (!down && hit.y0 - 6 - bh >= s.t) py = hit.y0 - 6;
+          if (!down && hit.y0 - 6 - bh >= st) py = hit.y0 - 6;
           else { down = true; py = hit.y1 + 6 + bh; }
         }
         if (down && py > s.b) { if (!p.o.keep) { setVis(p, 'hidden'); p.placed = false; return; } py = s.b; }
-        if (py - bh < s.t - 2 && !p.o.keep) { setVis(p, 'hidden'); p.placed = false; return; }
-        py = Math.max(py, s.t + bh);
+        if (py - bh < st - 2 && !p.o.keep) { setVis(p, 'hidden'); p.placed = false; return; }
+        py = Math.max(py, st + bh);
         // kept-out boxes: beside its point (the side nearer it first), else above or below the box
         const avoid = p.o.avoid?.() ?? []; let beside = false;
         if (avoid.length) {
@@ -145,13 +151,19 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
           const hits = (cx: number, cy: number) => { const b = box(cx, cy), o = (r: Rect) => b.x1 > r.x0 && b.x0 < r.x1 && b.y1 > r.y0 && b.y0 < r.y1;
             return avoid.some(o) || taken.some(o) || kept.some(r => !r.own?.(p.id ?? '') && o(r)); };
           if (hits(px, py)) {
-            const fit = (cx: number, cy: number) => [T.MathUtils.clamp(cx, s.l + bw / 2, s.r - bw / 2), T.MathUtils.clamp(cy, s.t + bh, s.b)] as const;
+            const fit = (cx: number, cy: number) => [T.MathUtils.clamp(cx, s.l + bw / 2, s.r - bw / 2), T.MathUtils.clamp(cy, st + bh, s.b)] as const;
             const r = avoid.find(r => { const b = box(px, py); return b.x1 > r.x0 && b.x0 < r.x1 && b.y1 > r.y0 && b.y0 < r.y1; }) ?? avoid[0];
             const ax = off ? px : x, mid = y - lift * .5 + bh * .35, right = ax >= (r.x0 + r.x1) / 2;
-            const near = right ? r.x1 + 6 + bw / 2 : r.x0 - 6 - bw / 2, far = right ? r.x0 - 6 - bw / 2 : r.x1 + 6 + bw / 2, top = s.t + bh;
-            // (in order: beside at his head, above the box, the far side, then up at the top, then below)
-            const cands = ([[near, mid], [near, py], [ax, r.y0 - 6], [far, mid], [far, py], [near, top], [far, top], [ax, top], [ax, r.y1 + 6 + bh], [near, r.y1 + 6 + bh]] as const).map(([cx, cy]) => fit(cx, cy));
-            const ok = cands.find(([cx, cy]) => !hits(cx, cy));
+            const near = right ? r.x1 + 6 + bw / 2 : r.x0 - 6 - bw / 2, far = right ? r.x0 - 6 - bw / 2 : r.x1 + 6 + bw / 2, top = st + bh;
+            // (in order: beside at his head, above the box, the far side, then up at the top, then below; aboveFirst: above, then
+            // beside, then the rest)
+            const order: (readonly [number, number])[] = p.o.aboveFirst ? [[ax, r.y0 - 6], [near, mid], [far, mid], [ax, top], [near, top], [far, top], [near, py], [far, py], [ax, r.y1 + 6 + bh], [near, r.y1 + 6 + bh]]
+              : [[near, mid], [near, py], [ax, r.y0 - 6], [far, mid], [far, py], [near, top], [far, top], [ax, top], [ax, r.y1 + 6 + bh], [near, r.y1 + 6 + bh]];
+            const cands = order.map(([cx, cy]) => fit(cx, cy));
+            let ok = cands.find(([cx, cy]) => !hits(cx, cy));
+            // (nowhere clear: the place that covers the least of the kept-out boxes, if it covers less than where it is)
+            if (!ok) { const cover = (cx: number, cy: number) => { const b = box(cx, cy); return avoid.reduce((a, q) => a + Math.max(0, Math.min(b.x1, q.x1) - Math.max(b.x0, q.x0)) * Math.max(0, Math.min(b.y1, q.y1) - Math.max(b.y0, q.y0)), 0); };
+              let bc = cover(px, py); for (const c of cands) { const v = cover(c[0], c[1]); if (v < bc - 1) { bc = v; ok = c; } } }
             if (ok) { px = ok[0]; py = ok[1]; beside = true; }
           }
         }

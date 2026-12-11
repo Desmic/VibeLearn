@@ -186,15 +186,17 @@ const CUTIN_CSS = `
 .lab-cut-glitch{position:absolute;inset:0;z-index:7;pointer-events:none;background:repeating-linear-gradient(0deg,#1fdc6a22 0 2px,#0000 2px 9px);mix-blend-mode:screen;animation:vl-cut-flash .35s linear both}
 @keyframes vl-cut-in{0%{opacity:0;clip-path:inset(45% 0 45% 0)}100%{opacity:1;clip-path:inset(0 0 0 0)}}
 @keyframes vl-cut-flash{0%,100%{opacity:0}20%,60%{opacity:1}40%{opacity:.3}}`;
-export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text: string) => number; skip?: string } = {}) {
+// (task P1-W: the lab's monitor sat over the Loom console's header at 844x390) `keepOff`: screen boxes it never covers (an open
+// console's header): over one, it waits, hidden, its line held, and says that line again once it is clear
+export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text: string) => number; skip?: string; keepOff?: () => { x0: number; y0: number; x1: number; y1: number }[] } = {}) {
   if (!cutinCss) { cutinCss = true; const st = document.createElement('style'); st.textContent = CUTIN_CSS; document.head.appendChild(st); }
   const root = document.createElement('div'); root.className = 'lab-cut'; root.hidden = true; root.setAttribute('aria-live', 'polite');
   root.innerHTML = `<div class="lab-cut-mon"><div class="lab-cut-head"><span>VIBELEARN // SIM-LAB</span><b>● REC</b></div><p class="lab-cut-line"></p><p class="lab-cut-status"></p><button type="button" class="lab-cut-skip">${o.skip ?? 'Skip ›'}</button></div>`;
   host.appendChild(root);
   const lineEl = root.querySelector('.lab-cut-line') as HTMLParagraphElement, statusEl = root.querySelector('.lab-cut-status') as HTMLParagraphElement, skipEl = root.querySelector('.lab-cut-skip') as HTMLButtonElement;
-  let cur: LabCutinPlay | null = null, k = 0, typed = 0, hold = 0, age = 0, heard = 0, moved = false, statusOnly = -1;
+  let cur: LabCutinPlay | null = null, k = 0, typed = 0, hold = 0, age = 0, heard = 0, moved = false, statusOnly = -1, waiting = false;
   const shownLog: string[] = [];
-  const end = () => { const d = cur?.done; cur = null; statusOnly = -1; root.hidden = true; root.classList.remove('black', 'slim'); d?.(); };
+  const end = () => { const d = cur?.done; cur = null; statusOnly = -1; root.hidden = true; waiting = false; root.style.visibility = ''; root.classList.remove('black', 'slim'); d?.(); };
   const press = (e: Event) => { e.stopPropagation(); e.preventDefault(); api.skip(); };
   skipEl.addEventListener('pointerup', e => { if ((e as PointerEvent).pointerType !== 'mouse') press(e); }); skipEl.addEventListener('click', press);
   const glitch = () => { const g = document.createElement('div'); g.className = 'lab-cut-glitch'; host.appendChild(g); setTimeout(() => g.remove(), 400); sfx.glitch(); };
@@ -212,7 +214,13 @@ export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text
     status(text: string, secs: number) { if (cur) end(); root.hidden = false; root.classList.remove('black'); root.classList.add('slim'); skipEl.hidden = true; lineEl.textContent = ''; statusEl.textContent = '> ' + text; statusEl.classList.add('moved'); statusOnly = secs; },
     tick(dt: number) {
       if (statusOnly >= 0) { statusOnly -= dt; if (statusOnly < 0) { root.hidden = true; } return; }
-      if (!cur) return; age += dt;
+      if (!cur) return;
+      if (!cur.black && o.keepOff) { const r = root.getBoundingClientRect(), hr = host.getBoundingClientRect(), x0 = r.left - hr.left, y0 = r.top - hr.top, x1 = r.right - hr.left, y1 = r.bottom - hr.top;
+        // (its place as laid out, hidden or not: visibility keeps the box)
+        const over = r.width > 0 && o.keepOff().some(b => b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1);
+        if (over !== waiting) { waiting = over; root.style.visibility = over ? 'hidden' : ''; if (over) { typed = 0; hold = 0; } }
+        if (over) return; }
+      age += dt;
       if (!moved && cur.from && cur.status && age > .9) { moved = true; statusEl.textContent = '> ' + cur.status; statusEl.classList.add('moved'); sfx.tick(); }
       const line = cur.lines[k]; if (!line) { end(); return; }
       const [who, text] = line;
@@ -222,7 +230,9 @@ export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text
     },
     skip() { if (cur) end(); else if (statusOnly >= 0) { statusOnly = -1; root.hidden = true; } },
     get active() { return !!cur; },
-    get showing() { return !root.hidden; },
+    get showing() { return !root.hidden && !waiting; },
+    /** over an open console's header: hidden, its line held */
+    get waiting() { return waiting; },
     /** for tests: what it has shown, and what shows now */
     get state() { return { active: !!cur, black: root.classList.contains('black'), line: lineEl.textContent, status: statusEl.textContent, log: shownLog.slice() }; },
   };

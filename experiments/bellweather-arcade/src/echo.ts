@@ -12,6 +12,12 @@ import type { WordSource } from './worlds/first-words-echo';
 // circling him. Whether a word may be absorbed is the station's rules' call.
 
 const REACH_TAP = 14, CALL_OUT = 9, /** a word in reach stands this share of the view's width off Zip */ ASIDE = .1;
+// Words a thumb can pick (task P1-W; P1-G measured the skiff's two words within 44 px of each other ~97% of the time on an
+// upright phone, worst 1-7 px, and a thumb aimed at "rise" took "sink"): a word's tap target is its own box on screen plus
+// TAP_PAD px (not a 0.85 m sphere); the words that come to Zip stand in a row across the view, their boxes GAP_PX apart and
+// their middles at least MIN_APART px, in more rows when one does not fit; and any two tappable words still closer than
+// that (a word on the wind crossing another) leave only the one nearer the lens tappable: the other dims until they part.
+const TAP_PAD = 12, GAP_PX = 2 * TAP_PAD + 8, MIN_APART = 56, EDGE_PX = 14;
 
 interface Opts {
   guide: Guide; camera: T.Camera; zip: () => T.Vector3;
@@ -55,7 +61,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     for (const x of [word, halo]) x.renderOrder = 20;
     // a word with a later reach step is not in the world yet (the ladder: the fix is never in reach before the try)
     const held = (s.step ?? 0) > 0; if (held) { grp.visible = false; pillar.mesh.visible = false; shaft.mesh.visible = false; }
-    return { s, grp, word, halo, shaft, pillar, hit, taken: false, held, startAt: -1, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, liftAt: -1, lineOn: false, windT: -(s.wind?.delay ?? 0), order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3(), aside: new T.Vector3(), lean: 0 };
+    return { s, grp, word, halo, shaft, pillar, hit, taken: false, held, startAt: -1, called: false, phase: i * 1.7, base: new T.Vector3(), drift: 0, landed: false, liftAt: -1, lineOn: false, windT: -(s.wind?.delay ?? 0), order: o.sources.filter((x, j) => j < i && x.drift).length, follow: new T.Vector3(), aside: new T.Vector3(), lean: 0, dim: false, box: null as null | { x0: number; y0: number; x1: number; y1: number; d: number } };
   });
   const live = () => motes.filter(m => !m.taken && !m.held && (!m.s.wind || m.windT >= 0));
   // the orbit: words Zip carries, circling his chest
@@ -82,7 +88,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
   let gatherAt = -1;
   // one word lifts off at a time and its speaker's line shows for LINE_SECS, so a phone shows one line at once
   // (blind run 34: "three bubbles stacked on each other")
-  const GATHER_NEAR = 14, GATHER_SECS = 2.4, GATHER_GAP = 1.1, LINE_SECS = 1.0, RING_R = 1.9, FAN = .95;
+  const GATHER_NEAR = 14, GATHER_SECS = 2.4, GATHER_GAP = 1.1, LINE_SECS = 1.0, RING_R = 1.9, /** the row's height over his feet */ RISE = 1.95;
   // the word the one button offers holds still while the player reaches for it (kit/target.ts)
   const aim = stickyTarget<typeof motes[number]>({ hold: .6 });
   const want = new T.Vector3(), fwd = new T.Vector3(), side = new T.Vector3();
@@ -98,22 +104,80 @@ export function buildEcho(scene: T.Scene, o: Opts) {
   };
   const tapAt = (ray: T.Raycaster) => {
     if (!enabled || flying || o.canTap?.() === false) return false;
-    const hits = ray.intersectObjects(live().map(m => m.hit), false);
-    // a finger is wide: a tap near a word (within ~4° of it, e.g. on its "Tap" label) takes it too
-    // (run 14 tapped the label under a far word three times and nothing happened)
-    let m = motes.find(x => x.hit === hits[0]?.object);
-    if (!m) { let best = .07; for (const x of live()) { const p = where(x), d = ray.ray.origin.distanceTo(p); if (d < 1) continue; const a = ray.ray.distanceToPoint(p) / d; if (a < best) { best = a; m = x; } } }
+    // where the finger is on screen (the tap's ray runs from the lens through it)
+    const q = tapQ.copy(ray.ray.origin).add(ray.ray.direction).project(o.camera), fx = (q.x + 1) / 2 * innerWidth, fy = (1 - q.y) / 2 * innerHeight;
+    // the word whose box (plus TAP_PAD) holds the finger; two boxes holding it: the nearer middle
+    let m: typeof motes[number] | undefined, best = Infinity;
+    for (const x of live()) { const b = boxOf(x); if (!b || x.dim) continue;
+      if (fx < b.x0 - TAP_PAD || fx > b.x1 + TAP_PAD || fy < b.y0 - TAP_PAD || fy > b.y1 + TAP_PAD) continue;
+      const d = Math.hypot(fx - (b.x0 + b.x1) / 2, fy - (b.y0 + b.y1) / 2); if (d < best) { best = d; m = x; } }
+    // (task P1-W) the "Tap" prompt over a word is part of its target: a finger on its ring or its label takes the word under it
+    if (!m) for (const el of document.querySelectorAll<HTMLElement>('.tap-prompt')) { if (el.offsetParent === null || getComputedStyle(el).visibility === 'hidden') continue;
+      const rs = [...el.children].map(c => c.getBoundingClientRect()).filter(r => r.width > 0); if (!rs.some(r => fx >= r.left - TAP_PAD && fx <= r.right + TAP_PAD && fy >= r.top - TAP_PAD && fy <= r.bottom + TAP_PAD)) continue;
+      const pr = el.getBoundingClientRect(), px = (pr.left + pr.right) / 2; let bd = Infinity;
+      for (const x of live()) { const b = boxOf(x); if (!b || x.dim) continue; const d = Math.abs((b.x0 + b.x1) / 2 - px) + Math.max(0, b.y0 - pr.bottom); if (d < bd && d < 120) { bd = d; m = x; } } }
     if (!m) return false;
     const z = o.zip(), p = where(m);
     if (Math.hypot(p.x - z.x, p.z - z.z) > (o.reachTap ?? REACH_TAP)) { g.toast(`Too far to hear “${m.s.word}”. Walk closer!`, 1400); return true; }
     return take(m);
+  };
+  // a word's box on screen (CSS px) as it is drawn now, and its distance from the lens; null: not drawn, behind or off screen
+  const tapQ = new T.Vector3(), bxV = new T.Vector3();
+  const boxOf = (m: typeof motes[number]) => {
+    if (!m.grp.visible || !root.visible || !m.word.visible) return null;
+    // (the plane's own four corners as drawn: a world-axis box round a turned plane drew it up to a third wider)
+    m.grp.updateMatrixWorld(true); const pg = (m.word.geometry as T.PlaneGeometry).parameters, hw = pg.width / 2, hh = pg.height / 2;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < 4; i++) { bxV.set(i & 1 ? hw : -hw, i & 2 ? hh : -hh, 0).applyMatrix4(m.word.matrixWorld).project(o.camera); if (bxV.z > 1) return null;
+      const x = (bxV.x + 1) / 2 * innerWidth, y = (1 - bxV.y) / 2 * innerHeight; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < 0 || x0 > innerWidth || y1 < 0 || y0 > innerHeight) return null;
+    return { x0, y0, x1, y1, d: m.grp.position.distanceTo(o.camera.position) };
+  };
+  // the row the words that come to Zip stand in, across the view beyond him (a fan on the far side put both of the skiff's
+  // first words on one side of him: the fan was spread for all six of its words, four of them not out yet)
+  const rowAt = new Map<typeof motes[number], T.Vector3>(), rowC = new T.Vector3(), rowF = new T.Vector3(), rowP = new T.Vector3();
+  const layRow = (z: T.Vector3) => {
+    rowAt.clear();
+    const L = motes.filter(m => m.s.drift && !m.taken && !m.held && m.startAt >= 0).sort((a, b) => a.order - b.order); if (!L.length) return;
+    const cam = o.camera as T.PerspectiveCamera, W = innerWidth, H = innerHeight; cam.getWorldDirection(rowF);
+    rowC.set(z.x + fwd.x * RING_R, z.y + RISE, z.z + fwd.z * RING_R);
+    const dC = Math.max(1.2, rowP.subVectors(rowC, cam.position).dot(rowF)), ppm = H / (2 * Math.tan(T.MathUtils.degToRad((cam.fov ?? 50) / 2)) * dC);
+    const c = rowP.copy(rowC).project(cam), cx = (c.x + 1) / 2 * W, cy = (1 - c.y) / 2 * H;
+    // each word's drawn size at that depth (its plane, as it is scaled), then rows that fit the view's width
+    const size = L.map(m => { const g = m.word.geometry as T.PlaneGeometry, s = m.grp.scale.x > .05 ? m.grp.scale.x : (m.s.size ?? 1); return m.box ? [m.box.x1 - m.box.x0, m.box.y1 - m.box.y0] : [g.parameters.width * s * ppm, g.parameters.height * s * ppm]; });   // (as drawn last frame: far from Zip a word grows)
+    const rows: number[][] = [[]]; let used = 0;
+    L.forEach((_, i) => { const w = size[i][0], cur = rows[rows.length - 1], add = cur.length ? Math.max(MIN_APART, (size[cur[cur.length - 1]][0] + w) / 2 + GAP_PX) : w / 2;
+      if (cur.length && used + add + w / 2 > W - 2 * EDGE_PX) { rows.push([i]); used = w / 2; } else { cur.push(i); used += add; } });
+    const rowH = Math.max(...size.map(x => x[1])) + GAP_PX + .14 * ppm;   // (its bob, up and down, kept out of the gap)
+    rows.forEach((r, j) => {
+      const xs: number[] = []; r.forEach((i, k) => xs.push(k ? xs[k - 1] + Math.max(MIN_APART, (size[r[k - 1]][0] + size[i][0]) / 2 + GAP_PX) : 0));
+      // (held sideways, the row stands in the outer share of the view on the side away from Zip: the middle is the only column a
+      // callout fits in at 390 px high, and the one button pinned over the word on offer there kept every callout from it)
+      const span = xs[xs.length - 1] + (size[r[0]][0] + size[r[r.length - 1]][0]) / 2, zx = (rowP.copy(z).project(cam).x + 1) / 2 * W;
+      const side = W > H ? (zx <= W / 2 ? W - EDGE_PX - span : EDGE_PX) : cx - span / 2;   // (flush with the edge: a callout's column with its margins took 228-616 px of 844)
+      const x0 = T.MathUtils.clamp(side, EDGE_PX, Math.max(EDGE_PX, W - EDGE_PX - span)) + size[r[0]][0] / 2;
+      const y = Math.max(H * .2 + size[0][1] / 2, cy - j * rowH);   // (under the goal line: a finger there lands on it)
+      r.forEach((i, k) => { const sx = x0 + xs[k], v = rowP.set(sx / W * 2 - 1, 1 - y / H * 2, .5).unproject(cam).sub(cam.position).normalize();
+        rowAt.set(L[i], new T.Vector3().copy(cam.position).addScaledVector(v, dC / Math.max(.2, v.dot(rowF)))); });
+    });
+  };
+  // two tappable words closer than a thumb can tell apart: only the nearer the lens stays tappable, the other dims
+  const declutter = () => {
+    const on = live().map(m => ({ m, b: boxOf(m) })).filter((x): x is { m: typeof motes[number]; b: NonNullable<ReturnType<typeof boxOf>> } => !!x.b).sort((a, b) => a.b.d - b.b.d);
+    for (const x of on) { x.m.box = x.b; const was = x.m.dim;
+      x.m.dim = on.some(y => y !== x && y.b.d < x.b.d && !y.m.dim && (Math.hypot((x.b.x0 + x.b.x1 - y.b.x0 - y.b.x1) / 2, (x.b.y0 + x.b.y1 - y.b.y0 - y.b.y1) / 2) < MIN_APART
+        || (x.b.x0 - TAP_PAD < y.b.x1 + TAP_PAD && y.b.x0 - TAP_PAD < x.b.x1 + TAP_PAD && x.b.y0 - TAP_PAD < y.b.y1 + TAP_PAD && y.b.y0 - TAP_PAD < x.b.y1 + TAP_PAD)));
+      if (was !== x.m.dim) setHolo(x.m.halo.material as T.Material, { opacity: x.m.dim ? .2 : .7 }); }
+    for (const m of motes) if (!on.some(x => x.m === m)) { m.box = null; if (m.dim) { m.dim = false; setHolo(m.halo.material as T.Material, { opacity: .7 }); } }
   };
   const untap = g.onTap(tapAt);
 
   return {
     get enabled() { return enabled; },
     /** words on the wind, for tests: where each gathering word is in its drift */
-    get gathering() { return motes.filter(m => m.s.drift && !m.taken && !m.held).map(m => ({ word: m.s.word, drift: +m.drift.toFixed(2), landed: m.landed, at: where(m).toArray().map(v => +v.toFixed(2)) })); },
+    get gathering() { return motes.filter(m => m.s.drift && !m.taken && !m.held).map(m => ({ word: m.s.word, drift: +m.drift.toFixed(2), landed: m.landed, at: where(m).toArray().map(v => +v.toFixed(2)), box: m.box ? [m.box.x0, m.box.y0, m.box.x1, m.box.y1].map(v => Math.round(v)) : null, tappable: !!m.box && !m.dim })); },
+    /** every word a tap can take now, for tests: its box on screen (CSS px; a tap within TAP_PAD of it takes it) */
+    get targets() { return live().filter(m => m.box).map(m => ({ word: m.s.word, box: [m.box!.x0, m.box!.y0, m.box!.x1, m.box!.y1].map(v => Math.round(v)), tappable: !m.dim, pad: TAP_PAD })); },
     /** words on the wind, for tests: where each is, and how far it leans aside of Zip (task P1-V) */
     get windWords() { return live().filter(m => m.s.wind).map(m => ({ word: m.s.word, windT: +m.windT.toFixed(2), at: where(m).toArray().map(v => +v.toFixed(2)), lean: +m.lean.toFixed(2) })); },
     /** words Zip carries, in the order he found them */
@@ -138,7 +202,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     tap: tapAt,
     /** the word on offer right now, on screen (tests tap it like a player) */
     offerAt(): [number, number] | null {
-      const m = live().find(x => x.landed || (x.s.drift ? x.drift >= 1 : !x.s.drift && Math.hypot(where(x).x - o.zip().x, where(x).z - o.zip().z) < x.s.reach));
+      const m = live().find(x => !x.dim && (x.landed || (x.s.drift ? x.drift >= 1 : !x.s.drift && Math.hypot(where(x).x - o.zip().x, where(x).z - o.zip().z) < x.s.reach)));
       if (!m) return null; const p = where(m).clone().project(o.camera);
       return [Math.round((p.x + 1) / 2 * innerWidth), Math.round((1 - p.y) / 2 * innerHeight)];
     },
@@ -154,7 +218,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       // Of the words in reach, the one the player is looking at wins, then the nearest
       // (kit/target.ts; nearest alone made a decoy one step closer the only word E could take).
       o.camera.getWorldDirection(look);
-      const cands = live().map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.s.reach }; }), want = o.prefer?.() ?? [];
+      const cands = live().filter(m => !m.dim).map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.landed ? Math.max(m.s.reach, Math.hypot(p.x - z.x, p.z - z.z) + .5) : m.s.reach }; }), want = o.prefer?.() ?? [];   // (a word that came to him is at hand wherever its row put it: task P1-W)
       const pool = want.length ? cands.filter(c => want.includes(c.item.s.word)) : cands, fy = o.facing?.();
       const near = (fy !== undefined ? pickFacing(pool, z, { face: { x: -Math.sin(fy), z: -Math.cos(fy) }, look, eye: o.camera.position, prev: offered as typeof motes[number] | null })?.item : aim.pick(pool, z, look, t)?.item) ?? null;
       offered = near;
@@ -173,8 +237,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       if (gatherAt >= 0) for (const m of live()) if (m.s.drift && m.startAt < 0) m.startAt = gatherAt + m.order * GATHER_GAP;
       const rest = o.restAt?.() ?? null;
       o.camera.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1); fwd.normalize(); side.set(-fwd.z, 0, fwd.x);
-      const drifting = motes.filter(m => m.s.drift).length;
-      let resting = 0;
+      let resting = 0; if (!rest && gatherAt >= 0) layRow(z);
       for (const m of motes) {
         if (m.taken || m.held) continue;
         if (m.s.wind && enabled) {
@@ -200,9 +263,8 @@ export function buildEcho(scene: T.Scene, o: Opts) {
           // its place: a fan round him on the far side from the camera, like fireflies waiting to be caught: close, so
           // walls rarely hide them, and never between him and the lens (a full circle put a word and its labels over
           // him each time it came round; a row further ahead hid behind a gateway's beam)
-          const a = (m.order - (drifting - 1) / 2) * FAN + Math.sin(t * .5 + m.phase) * .08;
           if (rest) want.copy(rest).setY(rest.y + resting++ * .6 + Math.sin(t * 1.3 + m.phase) * .06);   // beside his open engine, in sight
-          else want.set(z.x + (fwd.x * Math.cos(a) + side.x * Math.sin(a)) * RING_R, z.y + 1.95 + Math.sin(t * 1.3 + m.phase) * .12, z.z + (fwd.z * Math.cos(a) + side.z * Math.sin(a)) * RING_R);
+          else { const r = rowAt.get(m); if (r) want.copy(r); else want.set(z.x + fwd.x * RING_R, z.y + RISE, z.z + fwd.z * RING_R); want.y += Math.sin(t * 1.3 + m.phase) * .05; }   // (task P1-W: in the row across the view)
           if (m.drift === 0) m.follow.copy(want); else m.follow.lerp(want, Math.min(1, dt * 2.2));
           if (!m.landed) {
             const was = m.drift; m.drift = T.MathUtils.clamp((t - m.startAt) / GATHER_SECS, 0, 1);
@@ -225,7 +287,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
         // with a short tap reach (a small test area), words out of reach stay small and dim, so the
         // ones here read as the ones to take (run 13 walked toward the bigger words across the gap)
         const beyond = !!o.reachTap && d > o.reachTap + 1.5;
-        setHolo(m.word.material as T.Material, { intensity: near ? 2.4 : beyond ? 1.1 : 1.8 });
+        setHolo(m.word.material as T.Material, { intensity: m.dim ? .7 : near ? 2.4 : beyond ? 1.1 : 1.8, opacity: m.dim ? .45 : 1 });   // (a dimmed word is not tappable: task P1-W)
         // far words grow so they stay readable; near ones pulse to say "take me"
         // ...and step aside when the camera swings right up to them (a word filling the lens reads as a glitch)
         const lens = T.MathUtils.smoothstep(m.grp.position.distanceTo(o.camera.position), .9, 2.4);
@@ -246,6 +308,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
           o.onAbsorbed?.(done.word, done.src);
         }
       }
+      declutter();
       orbit.forEach((w, i) => {
         w.m.visible = orbitShown && root.visible;
         const a = t * .9 + i * (Math.PI * 2 / Math.max(1, orbit.length));

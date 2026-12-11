@@ -298,7 +298,7 @@ export const KNOT_LADDER: LadderSpec = {
 };
 export const KNOT_RULES = lazyLadderRules(KNOT_LADDER, { id: 'loom.knot', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'read-not-obeyed', from: 1 } } });
 /** (task P1-L3) Zip's ring at the loom and the knot at the mooring, made in idle slices from the moment Loom Isle's area loads */
-export const prepareLoomRules = () => prepareRules([LOOM_RING_RULES, KNOT_RULES]);
+export const prepareLoomRules = (done?: () => void) => prepareRules([LOOM_RING_RULES, KNOT_RULES], { done });
 export const KNOT_STATION: StationSpec & { content: EchoContent } = {
   // (task P1-L: it teaches where text came from, and the loop; it no longer claims pieces, room or context length,
   // which the rebuilt knot does not use: every word here is one piece and nothing has to be pushed out)

@@ -105,6 +105,8 @@ export function buildSignInset(host: HTMLElement, overlay: Overlay) {
   const keepOff = () => { const hr = host.getBoundingClientRect(); return [...host.querySelectorAll<HTMLElement>('.context-act:not([hidden]), .target-brackets:not([hidden]), .goal-line:not([hidden]), .beacon-edge:not([hidden])')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0)
     .map(r => ({ x0: r.left - hr.left - 6, y0: r.top - hr.top - 6, x1: r.right - hr.left + 6, y1: r.bottom - hr.top + 6 })); };
   return {
+    /** signs that matter in the ring now, as a twist's do (a station's first step: the boards its hints point at, task P1-W) */
+    matter(ids: string[]) { twist = { ids, at: clock + TWIST_AFTER }; for (const k of [...folded]) if (k.split('|')[0].split(',').some(x => ids.includes(x))) folded.delete(k); },
     /** Zip reads a sign on foot (null: he no longer does): its close-up shows by it while he reads */
     read(id: string | null) { reading = id; if (id) { const a = sayingsInWorld.all.map(b => b.anchor(id)).find(Boolean); if (a) readAt.copy(a).setY(a.y + .55); } },
     tick(dt: number) {

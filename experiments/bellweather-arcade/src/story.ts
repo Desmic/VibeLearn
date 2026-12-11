@@ -808,7 +808,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // names, plus what the knots recorded (task P1-L: window.__vlFlag, a number of raises or { raised }). ──
   type VoiceLike = { has(w: string, t: string): boolean; play(w: string, t: string, o: object): Promise<void>; duration(w: string, t: string): number };
   const labSpeak = (who: string, text: string) => { const v = (window as unknown as { __vlVoice?: VoiceLike }).__vlVoice; if (!v?.has(who, text)) return 0; void v.play(who, text, { channel: 'bark' }); return v.duration(who, text); };
-  const lab = buildLabCutin(o.host, { speak: labSpeak, skip: S.labels.skip });
+  // (task P1-W) an open console's header (its top edge to the bottom of its title line): a cut-in waits while it is up, and one
+  // already playing never covers it
+  const consoleHeads = () => { const hr = o.host.getBoundingClientRect(); return [...o.host.querySelectorAll<HTMLElement>('.relay-head')].filter(e => e.offsetParent !== null).map(e => { const c = (e.parentElement ?? e).getBoundingClientRect(), b = e.getBoundingClientRect(); return { x0: c.left - hr.left, y0: c.top - hr.top, x1: c.right - hr.left, y1: b.bottom - hr.top }; }).filter(r => r.x1 > r.x0); };
+  const lab = buildLabCutin(o.host, { speak: labSpeak, skip: S.labels.skip, keepOff: consoleHeads });
   const labQueue: string[] = [], labPlayed = new Set<string>(), flagRaised = new Set<string>(); let cleanFlight = false, flagShown = 1, labRoom = false;
   const knotFlag = () => { const v = (window as unknown as { __vlFlag?: number | { raised?: number } }).__vlFlag; return typeof v === 'number' ? v : typeof v?.raised === 'number' ? v.raised : 0; };
   /** what the knots say Zip did with the Warden's word: read it as text, not an order (P1-L's { read } count), for the ending */
@@ -825,7 +828,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   // (and once Zip's thoughts are said: a cut-in holds them, and a held thought comes back later, somewhere else in the view)
   // (task P1-V, one voice at a time: and when no callout or line in passing is on screen; while it plays, the voices under it wait)
-  const labFree = () => cut < 0 && opening < 0 && ending < 0 && !titleView && !g.cardOpen && beat !== 'fly' && !flight.active && !g.thinking && !g.barking && !g.voiceAbove('callout') && !g.speaking('callout');
+  const labFree = () => cut < 0 && opening < 0 && ending < 0 && !titleView && !g.cardOpen && beat !== 'fly' && !flight.active && !g.thinking && !g.barking && !g.voiceAbove('callout') && !g.speaking('callout') && !consoleHeads().length;
   g.voiceFrom('cutin', () => lab.active);   // (its lines; the slim monitor that only shows the flag is not a voice)
   // the screen the story has up (guide.ts): a line asked for in the world waits out a flight or a film, and one asked for in
   // them belongs there (a stop's rank line plays at the landing, never mid-flight: review B 9)
@@ -1634,7 +1637,14 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const R = P.rise, flash = document.createElement('div'); flash.className = 'peal-flash'; flash.style.setProperty('--flash', R?.flash ?? '#ffcf7a'); o.host.appendChild(flash);
   let flashT = -1, firstRise = true;
   const UI = '.relay-console, .loom-console, .chime-console, .thought, .story-card, .speech, .engine-prompt, .engine-tray, .tap-prompt, .context-act, .goal-line, .toast, .satchel-bar, .holo-chip, .holo-cast, .world-label';
-  const uiRects = () => [...o.host.ownerDocument.querySelectorAll<HTMLElement>(UI)].filter(e => !e.hidden && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0').map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+  // (task P1-W) what is drawn: the TAP prompt's box is 84 x 122 px to hold its label, but only its ring and its label are drawn
+  // (at 844x390 its empty box kept every misfire callout from the middle column); other elements by their own box
+  const drawnRect = (e: HTMLElement): DOMRect => { if (!e.classList.contains('tap-prompt')) return e.getBoundingClientRect(); const rs = [...e.children].map(c => c.getBoundingClientRect()).filter(r => r.width > 0);
+    if (!rs.length) return e.getBoundingClientRect(); const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top)); return new DOMRect(l, t, Math.max(...rs.map(r => r.right)) - l, Math.max(...rs.map(r => r.bottom)) - t); };
+  const uiNamed = () => [...o.host.ownerDocument.querySelectorAll<HTMLElement>(UI)].filter(e => !e.hidden && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0').map(e => ({ name: (e.className || e.tagName).split(' ')[0] + (e.textContent ? ':' + e.textContent.trim().slice(0, 14) : ''), r: drawnRect(e) })).concat(wordRects()).filter(x => x.r.width > 0 && x.r.height > 0);
+  // (task P1-W) a word that can be tapped is never under a callout: its drawn box (echo.ts targets)
+  function wordRects() { return [...(echo.enabled ? echo.targets : []), ...(morning.enabled ? morning.targets : [])].filter(w => w.tappable).map(w => ({ name: 'word:' + w.word, r: new DOMRect(w.box[0], w.box[1], w.box[2] - w.box[0], w.box[3] - w.box[1]) })); }
+  const uiRects = () => uiNamed().map(x => x.r);
   (window as unknown as { __vlRise?: unknown }).__vlRise = { get left() { return pealFx.rising; }, ui: uiRects, box: () => pealFx.riseBox() };
   const peal = createPeal(P, {
     step: (i, s, word, line, top) => {
@@ -1668,7 +1678,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   });
   stationActs.add(a => peal.observe(a));
   // loud progress (task J2, src/loud.ts): the Misfires journal and its callouts, in the peal's painted hand
-  const loud = buildLoud({ guide: g, camera: o.camera, pealFx, stageBusy: () => skyFx.active, uiRects, zip: o.zip, key: GAME.storage.journal, flightStars: S.stars, flightReady: () => flight.active && !flight.practising,
+  const loud = buildLoud({ guide: g, camera: o.camera, pealFx, stageBusy: () => skyFx.active, uiRects, uiNamed, zip: o.zip, key: GAME.storage.journal, flightStars: S.stars, flightReady: () => flight.active && !flight.practising,
     // (while his engine waits on the player, a callout would sit over the ring's words: it waits for the cast to play out)
     quiet: () => [engine, miraEngine, loomRing, knot, lockRing, bardRing, knot3].some(e => e.active && !e.witnessing) });
   // each machine's goals over it, up front (task J2: stars are goals the player sees and chooses, not first tries)
@@ -1801,7 +1811,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (b === 'loom') { if (mira) mira.visible = false; beat = 'loom'; world.show('next', true); world.show('route', true); skyShown = true; readyLoom(() => { landOnLoom(); }); return; }
       // Stop 3: from Loom Isle's mooring (to-chime), or on Chime Isle (chime, chime-done)
       if (b === 'to-chime') { if (mira) mira.visible = false; beat = 'loom'; world.show('next', true); world.show('route', true); skyShown = true; readyLoom(() => { landOnLoom(); loomRestore(); taviFree = .99; taviP?.face?.rest('happy'); enter3('to-chime'); }); return; }
-      if (b === 'chime' || b === 'chime-done') { if (mira) mira.visible = false; beat = 'chime'; world.show('next', true); world.show('route', true); skyShown = true; loomRestore(); knotRestore();
+      // (task P1-W: resumed at Chime Isle, the Loom ring's and the knot's rules are made in idle slices first; restoring their
+      // stations read them at once, 0.5-0.8 s on the main thread at load)
+      if (b === 'chime' || b === 'chime-done') { if (mira) mira.visible = false; beat = 'chime'; world.show('next', true); world.show('route', true); skyShown = true; prepareLoomRules(() => { loomRestore(); knotRestore(); });
         readyChime(() => { landOnChime(); if (b === 'chime-done') { chimeSt.restore(['cast', 'cast', 'predict.same', 'dial.cold', 'cast.lock', 'dial.warm', 'cast.bard']);
           if (!CHIME_CONSOLE) { const Lk = CHIME_LOCK_STATION.content.ladder, Bd = CHIME_BARD_STATION.content.ladder;
             lockSt.restore(ladderRoute(Lk, CHIME_LOCK_STATION.content.target.split(' '), 'cold')); lockCarried.push(...Lk.reach.flatMap(r => r.words));

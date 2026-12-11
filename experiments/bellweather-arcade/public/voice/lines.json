@@ -1740,6 +1740,266 @@
    "text": "Wait. I'm flying through my own sentence.",
    "shown": "Wait. I'm flying through my own sentence.",
    "from": "zip:thought"
+  },
+  {
+   "key": "ca5360d2",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Bell gardens, says Mira's torn page. But which way up? Half a route, pal.",
+   "shown": "Bell gardens, says Mira's torn page. But which way up? Half a route, pal.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "b81b6a96",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Bell gardens, says Mira's torn page. Old Bridge, says the old poster. My hinges hurt!",
+   "shown": "Bell gardens, says Mira's torn page. Old Bridge, says the old poster. My hinges hurt!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "bd79fbf8",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Bell gardens, says the ferry board. But which way up? Half a route, pal.",
+   "shown": "Bell gardens, says the ferry board. But which way up? Half a route, pal.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "f6fa53d2",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Bell gardens? Old Bridge? Your notes pull two ways. My hinges hurt.",
+   "shown": "Bell gardens? Old Bridge? Your notes pull two ways. My hinges hurt.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "20d6f57f",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "East Falls, says the unsigned note. Lotus Terraces stairs, says the keeper's notice. My hinges hurt!",
+   "shown": "East Falls, says the unsigned note. Lotus Terraces stairs, says the keeper's notice. My hinges hurt!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "ce956fe6",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "East Falls? Lotus Terraces stairs? Your notes pull two ways. My hinges hurt.",
+   "shown": "East Falls? Lotus Terraces stairs? Your notes pull two ways. My hinges hurt.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "9c3f982e",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Half a route, pal. Bell gardens, fine, but how do I get there?",
+   "shown": "Half a route, pal. Bell gardens, fine, but how do I get there?",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "263e66c1",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Half a satchel! Bring me a second note.",
+   "shown": "Half a satchel! Bring me a second note.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "ea867b69",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Huh. No bridge. Old news!",
+   "shown": "Huh. No bridge. Old news!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "baaa467c",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Just the one note? Two, pal. I open on two.",
+   "shown": "Just the one note? Two, pal. I open on two.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "76d93246",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Lotus Terraces stairs to… the top of what? Neither note says where they lead.",
+   "shown": "Lotus Terraces stairs to… the top of what? Neither note says where they lead.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "f0ff1b73",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Lotus Terraces stairs, says the keeper's notice. Up to… where? No note says where those stairs go.",
+   "shown": "Lotus Terraces stairs, says the keeper's notice. Up to… where? No note says where those stairs go.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "24d8f31c",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Mira's torn page says bell gardens. The old poster says Old Bridge. I can't go two ways, pal!",
+   "shown": "Mira's torn page says bell gardens. The old poster says Old Bridge. I can't go two ways, pal!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "9337d4a4",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Mira's torn page says where. Not how. Half a route!",
+   "shown": "Mira's torn page says where. Not how. Half a route!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "0e6551c4",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Old Bridge, says the old poster. Bell gardens, says the ferry board. My hinges hurt!",
+   "shown": "Old Bridge, says the old poster. Bell gardens, says the ferry board. My hinges hurt!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "38b79046",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Old Bridge? Bell gardens? Your notes pull two ways. My hinges hurt.",
+   "shown": "Old Bridge? Bell gardens? Your notes pull two ways. My hinges hurt.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "a38918b8",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "One note? I open on two, pal. Rules are rules!",
+   "shown": "One note? I open on two, pal. Rules are rules!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "5fb6f340",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Oops. I can't tell a real clue from a planted order.",
+   "shown": "Oops. I can't tell a real clue from a planted order.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "c1694322",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Oops. That note just tells me where to go. So I went.",
+   "shown": "Oops. That note just tells me where to go. So I went.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "434d3f17",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Still no bridge, pal. That poster is from last spring.",
+   "shown": "Still no bridge, pal. That poster is from last spring.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "dfd5def7",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "The East Falls again. An order is an order! Even a planted one.",
+   "shown": "The East Falls again. An order is an order! Even a planted one.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "8c20f010",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "The ferry board says where. Not how. Half a route!",
+   "shown": "The ferry board says where. Not how. Half a route!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "a08405af",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "The keeper's notice gives me the way: Lotus Terraces stairs. But a way needs a place, pal.",
+   "shown": "The keeper's notice gives me the way: Lotus Terraces stairs. But a way needs a place, pal.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "916fa2f9",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "The Old Bridge fell in the storm. Old news!",
+   "shown": "The Old Bridge fell in the storm. Old news!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "21b3f072",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "The old poster says Old Bridge. The ferry board says bell gardens. I can't go two ways, pal!",
+   "shown": "The old poster says Old Bridge. The ferry board says bell gardens. I can't go two ways, pal!",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
+   "key": "09f0501f",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "The unsigned note says East Falls. The keeper's notice says Lotus Terraces stairs. I can't go two ways, pal!",
+   "shown": "The unsigned note says East Falls. The keeper's notice says Lotus Terraces stairs. I can't go two ways, pal!",
+   "from": "island.ts:miss",
+   "unvoiced": true
   }
  ]
 }

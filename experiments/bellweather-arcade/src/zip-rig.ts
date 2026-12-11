@@ -278,7 +278,10 @@ export function buildZipRig(): ZipRig {
     // (P1-Z3) upright: seated on a small flattened boss of the shell, so it is a circle from the front
     void at; void tilt; const face = -bellR(PORT.y - .043) * BELL_Z - .008;   // in front of the dome at the ring's lowest point
     const rigid = (): W => [['Hips', 1]];   // (one blend for all of it: a blend across it sheared the circle)
-    part(new T.CylinderGeometry(.05, .056, .05, seg(28)).rotateX(Math.PI / 2), pearl, rigid, 0, PORT.y, face + .025);
+    // (task P1-W; P1-Z3's close frames: the boss read as a short tube) a low seat with a bevelled lip, not a drum: it rises 3 cm
+    // out of the shell, its front a few millimetres behind the ring's light, so the ring sits in it rather than on a pipe
+    { const D = .03, prof = [[.064, -.022], [.064, 0], [.062, .01], [.058, .02], [.053, .026], [.048, D], [.0001, D]].map(([r, y]) => new T.Vector2(r, y));
+      part(new T.LatheGeometry(prof, seg(28)).rotateX(-Math.PI / 2), pearl, rigid, 0, PORT.y, face + .003 + D); }
     egg(.036, .036, .005, graphite, rigid, 0, PORT.y, face - .001, 0, 0, 0, 16);
     part(new T.TorusGeometry(.043, .0065, 8, seg(36)), light, rigid, 0, PORT.y, face - .003);
     // ...and a smaller, dimmer one between the shoulder blades (the follow camera's view of his mark)

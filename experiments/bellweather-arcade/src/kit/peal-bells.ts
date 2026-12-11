@@ -54,6 +54,7 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
   // the step-up: a word and its bells locked to the screen (their own bells, so a world peal can ring at once)
   const riseMat = new T.MeshStandardMaterial({ color: '#ffc94a', emissive: new T.Color('#7a3c06'), emissiveIntensity: .55, metalness: .55, roughness: .32, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide });
   const riseBells = new T.InstancedMesh(bells.geometry, riseMat, MAX); riseBells.frustumCulled = false; riseBells.renderOrder = 60; riseBells.visible = false; scene.add(riseBells);
+  let lastTry: { wpx: number; hpx: number; tried: { col: number; band: number; cx: number; cy: number; refused: 'edge' | number | null }[] } | null = null;
   let rising: { m: T.Mesh; mat: T.MeshBasicMaterial; u: { reveal: { value: number }; glow: { value: number } }; born: number; secs: number; sx: number; sy: number; to: number; d: number; bells: RiseBell[]; pick: (near: number) => number; check: number } | null = null;
   const sv = new T.Vector3(), zAxis = new T.Vector3(0, 0, 1);
   /** a point in front of the camera: x, y in screen units (-1..1), `d` metres out */
@@ -127,10 +128,14 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
       const free = (y: number, rects: Rect[], x = 0) => { const cy = (1 - y) / 2 * vh, cx = (1 + x) / 2 * vw, top = cy - hpx / 2 - bellPx - 6, bot = cy + hpx / 2 + 6, l = cx - wpx / 2 - 6, r = cx + wpx / 2 + 6;
         return top > 0 && bot < vh && l > 0 && r < vw && !rects.some(q => q.right > l && q.left < r && q.bottom > top && q.top < bot); };
       const bands = opt.bands ?? [.18, .34, 0, .5, -.18, -.36];
+      // (task P1-W, for tests: every place it can take and what refuses each: 'edge' (off the screen), or the index of the rect)
+      const why = (y: number, rects: Rect[], x = 0) => { const cy = (1 - y) / 2 * vh, cx = (1 + x) / 2 * vw, top = cy - hpx / 2 - bellPx - 6, bot = cy + hpx / 2 + 6, l = cx - wpx / 2 - 6, r = cx + wpx / 2 + 6;
+        if (!(top > 0 && bot < vh && l > 0 && r < vw)) return 'edge'; const i = rects.findIndex(q => q.right > l && q.left < r && q.bottom > top && q.top < bot); return i < 0 ? null : i; };
       // a prompt or a bubble can appear while it shows: then it moves to the nearest free height
       const cols = opt.cols ?? [0], first = opt.avoid?.() ?? [], sx = cols.find(x => bands.some(y => free(y, first, x))) ?? cols[0];
       const pick = (near: number) => { const rects = opt.avoid?.() ?? []; return [...bands].sort((a, b) => Math.abs(a - near) - Math.abs(b - near)).find(y => free(y, rects, sx)) ?? near; };
       const sy = [bands[0]].concat(bands).find(y => free(y, first, sx)) ?? bands[0];
+      lastTry = { wpx: Math.round(wpx), hpx: Math.round(hpx + bellPx), tried: cols.flatMap(x => bands.map(y => ({ col: x, band: y, cx: Math.round((1 + x) / 2 * vw), cy: Math.round((1 - y) / 2 * vh), refused: why(y, first, x) }))) };
       const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
       const u = { reveal: { value: 0 }, glow: { value: 0 } };
       mat.onBeforeCompile = sh => {
@@ -152,6 +157,8 @@ export function buildPealBells(scene: T.Scene, o: { camera: T.Camera; motes?: nu
       riseBells.visible = true; tickRise(0);
       return sy;
     },
+    /** (task P1-W, for tests) the places the last step-up could take and what refused each (an index into its `avoid` rects) */
+    get lastTry() { return lastTry; },
     /** take the step-up's word away now (a host that finds it would cover something it must not) */
     endRise() { endRise(); },
     /** the step-up's screen box (CSS px: the word and its bells), or null; for tests */

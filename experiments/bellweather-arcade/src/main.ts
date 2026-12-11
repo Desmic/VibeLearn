@@ -311,7 +311,10 @@ function updateLocation(){const pn=story?.placeName??utterLab?.placeName;if(pn){
 
 // Painted study on portrait phones: aim a little higher and widen the lens so
 // Zip sits in the lower third and the vista, not the character, fills the frame.
-function startZoom(){return paintedStudy&&camera.aspect<.8?Math.min(10.5,arrivalZoom*1.2):arrivalZoom}
+// (task P1-W) the follow view's start zoom for the 1.05 m Zip: far enough that he is FOLLOW_SHARE of the frame's height at the
+// lens's own field of view (P1-Z's 3.4 m gave 0.28 at 844x390 and the portrait lens's 4.1 m 0.21 at 393x760); the old figure keeps its zooms
+const FOLLOW_SHARE=.3;function followZoom(){return ZIP_FORM.height/(2*FOLLOW_SHARE*Math.tan(camera.fov*Math.PI/360)*Math.cos(arrivalPitch))}
+function startZoom(){if(zipRig&&!ZIP_OLD)return followZoom();return paintedStudy&&camera.aspect<.8?Math.min(10.5,arrivalZoom*1.2):arrivalZoom}
 function framingLift(){return paintedStudy&&camera.aspect<.8?.95:0}
 function gpuName():string{gpuLabel();return (window as any).__vlGpu||''}
 // local play (play-local.cmd, tools/serve-local.mjs): tell the server which card we got, so its window shows it
@@ -416,6 +419,16 @@ function seeSubject(at:T.Vector3,dt:number,snap:boolean){
           const hh=zipHiddenFrom(c,seeR);if(hh===null)continue;if(hh<=.25){best={o,l:side?o:new T.Vector3(),h:hh};break}if(!best||hh<best.h-.001)best={o,l:side?o:new T.Vector3(),h:hh}}
         if(best&&(best.h<=.25||best.h<h0-.2)){seeWantOff.copy(best.o);seeWantLook.copy(best.l)}}}}
   const k=snap?1:Math.min(1,dt*4);seeOff.lerp(seeWantOff,k);seeLook.lerp(seeWantLook,k);camera.position.add(seeOff)}
+// (task P1-W) Zip in a directed shot, for the 1.05 m figure (the shots were framed for 1.75 m: on blind run 48's path his head
+// sat under the frame's bottom edge in the engine's shot and the says' shots): with his head in front of the lens and across
+// the view but out of the band from SHOT_TOP under the top (the goal line's room) to SHOT_LOW over the bottom, the lens tilts
+// toward him, at most SHOT_TILT, eased (a cut snaps). One rule for every shot; his height from ZIP_FORM.
+const SHOT_TOP=.14,SHOT_LOW=.2,SHOT_TILT=T.MathUtils.degToRad(12);let shotTilt=0;const zisV=new T.Vector3();
+function zipInShot(dt:number,snap:boolean){if(!zipRig||ZIP_OLD){shotTilt=0;return}zisV.copy(zip.position).setY(zip.position.y+ZIP_FORM.headTop).project(camera);let want=0;
+  if(zisV.z<1&&Math.abs(zisV.x)<1){const top=1-2*SHOT_TOP,low=-1+2*SHOT_LOW,half=camera.fov*Math.PI/360;/* (NDC y to an angle: near enough for a few degrees) */
+    if(zisV.y<low)want=-Math.min(SHOT_TILT,Math.atan((low-zisV.y)*Math.tan(half)));else if(zisV.y>top)want=Math.min(SHOT_TILT,Math.atan((zisV.y-top)*Math.tan(half)));}
+  /* (measured from the shot's own aim each frame; positive turns the lens up: his head under the band turns it down) */
+  shotTilt=snap?want:shotTilt+(want-shotTilt)*Math.min(1,dt*4);if(Math.abs(shotTilt)>1e-4)camera.rotateX(shotTilt)}
 // test hook: a fixed camera for look-dev shots (__arcade.frame)
 let camOverride:{p:T.Vector3,t:T.Vector3}|null=null;let lastCut:number|undefined;  // a directed shot's cut number: a new one snaps the camera (a film cut)
 const shakeV=new T.Vector3();
@@ -438,6 +451,10 @@ function cameraUpdate(dt:number){cameraUpdateInner(dt);fadeZipNear()}
 // into a wall or planter behind Zip, come back on the nearest clear side instead. After Mira's first
 // line it came back 0.9 m from Zip with him faded to a ghost (9 Oct, measured: tools/camprobe).
 let wasShot=false;
+// (task P1-W; blind run 48: "the camera swung on its own a lot": 12 unasked turns of 30 deg or more along its path, most of
+// them directed shots that came back to a new view) a directed shot gives the view back: the player's yaw, pitch and zoom from
+// before it, unless the story moved Zip more than SHOT_FRESH m meanwhile (a new place): then from behind him, a fresh start
+const SHOT_FRESH=3;const preShot={yaw:0,pitch:0,zoom:0,x:0,z:0,own:false};let viewOwned=false;   /* (own: the player had a view before it; the title and the opening come before any) */
 // the room behind Zip along a yaw, as the follow camera measures it (three rays a shoulder apart)
 const rcO=new T.Vector3(),rcD=new T.Vector3(),rcS=new T.Vector3();
 function roomAt(a:number){const full=zoom;rcD.set(Math.sin(a)*Math.cos(pitch),(CAM_BASE+Math.sin(pitch)*zoom-CAM_HEAD)/zoom,Math.cos(a)*Math.cos(pitch)).normalize();rcS.set(rcD.z,0,-rcD.x).normalize().multiplyScalar(.3);let c=full;
@@ -489,12 +506,12 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
   if(dt<.5)glanceAtGoal(dt);
   // Puzzle shot: a fixed, readable view of the speech rail while it is in use.
   const shot=(story?.shot??utterLab?.shot);SIGHT_SHOT.value=shot||guide?.cardOpen?1:0;
-  if(!shot&&wasShot){wasShot=false;resumeClear()}
-  if(shot){const fresh=!wasShot;wasShot=true;shoulder.k=0;camSlide=slideWant=0;shoulderOff=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4,cutNow=sc!==undefined&&sc!==lastCut;if(cutNow){camera.position.copy(shot.pos);look.copy(shot.look)}lastCut=sc;
+  if(!shot&&wasShot){wasShot=false;const moved=!preShot.own||Math.hypot(zip.position.x-preShot.x,zip.position.z-preShot.z)>SHOT_FRESH,y0=yaw;if(moved){yaw=zip.rotation.y;pitch=arrivalPitch;zoom=startZoom()}else{yaw=preShot.yaw;pitch=preShot.pitch;zoom=preShot.zoom}facadeMoveYaw=yaw;roomSlip=0;roomWant=0;camDist=0;camTurn.resume+=Math.abs(((yaw-y0+Math.PI*3)%(Math.PI*2))-Math.PI);camLog('shot-back',{yaw:+yaw.toFixed(2),fresh:moved});resumeClear()}
+  if(shot){const fresh=!wasShot;if(fresh){preShot.yaw=yaw;preShot.pitch=pitch;preShot.zoom=zoom;preShot.x=zip.position.x;preShot.z=zip.position.z;preShot.own=viewOwned}wasShot=true;shoulder.k=0;camSlide=slideWant=0;shoulderOff=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4,cutNow=sc!==undefined&&sc!==lastCut;if(cutNow){camera.position.copy(shot.pos);look.copy(shot.look)}lastCut=sc;
     if(shotClear){/* (K5) the shot's own place, eased, apart from the step it takes off what is near its lens */if(cutNow)shotBase.copy(shot.pos);else if(fresh)shotBase.copy(camera.position);shotBase.lerp(shot.pos,Math.min(1,dt*r));camera.position.copy(shotBase)}else camera.position.lerp(shot.pos,Math.min(1,dt*r));
     look.lerp(shot.look,Math.min(1,dt*Math.max(r,3)));const k=reduced?0:((shot as {shake?:number}).shake??0);if(k>.01)camera.position.add(shakeV.set((Math.random()-.5)*k*.5,(Math.random()-.5)*k*.35,(Math.random()-.5)*k*.5));
-    if(shotClear)clearShotLens(look,dt,cutNow||fresh);if(shotSee){seeSubject(look,dt,cutNow||fresh);sfLook.copy(look).add(seeLook);camera.lookAt(sfLook)}else camera.lookAt(look);/* a shot may lean (the flight leans into a slide) */const rl=reduced?0:((shot as {roll?:number}).roll??0);if(rl)camera.rotateZ(rl);return;}
-  if(cameraQueryBounds.length!==cameraSolids.length)invalidateCameraGeometry();
+    if(shotClear)clearShotLens(look,dt,cutNow||fresh);if(shotSee){seeSubject(look,dt,cutNow||fresh);sfLook.copy(look).add(seeLook);camera.lookAt(sfLook)}else camera.lookAt(look);/* (task P1-W: zipInShot is not called: tilting the engine's shot hid its fan of guesses at 844x390; see the notes) *//* a shot may lean (the flight leans into a slide) */const rl=reduced?0:((shot as {roll?:number}).roll??0);if(rl)camera.rotateZ(rl);return;}
+  viewOwned=true;if(cameraQueryBounds.length!==cameraSolids.length)invalidateCameraGeometry();
   if(facadeStudy){
     // (K5) the one turn the steady camera makes by itself: round behind Zip, slowly, once the player has pushed one way a while
     if(steady&&dt<.5&&!dragging&&elapsed-lastDragT>=DRAG_CALM&&pointP<0&&glanceT<=0){const d=stepLazyFollow(lazy,dt,pushOn?{x:pushSX,z:pushSZ}:null,moveAmount>0,Math.atan2(-pushX,-pushZ),yaw+roomSlip);if(d){yaw+=d;camTurn.follow+=Math.abs(d)}}

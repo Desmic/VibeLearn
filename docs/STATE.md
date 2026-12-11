@@ -146,6 +146,31 @@
   pick with 56 px separation and deterministic skiff taps, shots that give the view back, shots framed for a 1.05 m Zip,
   cards clear of their speaker's face, the bard's and great bell's boards close up, the Loom ring's rules sliced on
   resume, Zip's chest boss).
+- P1-W landed (cloud merge on main, out/ b-a13746fa55c8), from blind run 49 and P1-G's thumb finding. The Gate's line
+  after a miss is built from its own engine and the notes read (src/worlds/first-words-gate.ts): it names what is
+  missing and never repeats a line; a hint ladder follows each miss (Zip thinks aloud; the board with the missing note
+  lights and the arrow points at it; Zip names the agreeing pair, which marks the lesson assisted); "Talk to the Gate"
+  only with two notes; a board counts as read after 1.2 s in reach. Run 49's own choices, then a player who follows the
+  arrow: not open after 40 actions -> open in 31. Words: a tap target is the drawn word plus 12 px; words that come to
+  Zip stand in a row; tappable words under 56 px apart went from up to 93-99% of samples to 0% at 393x760 and
+  844x390; skiff segment 20 of 20 runs under load, then 5 of 5 at each size on the final build. Shots give the view
+  back (unasked turns counted per shot 5 -> 4 at 844x390; per cut 10 -> 10: target of 7 not met, the rest are Mira's
+  dialogue cuts and the attack film). Cards keep clear of the speaker's face (Gate card over its face 100% -> 0% at
+  844x390). Loom ring rules on resume 502 ms at once -> idle slices; longest task after Continue 619 -> 234 ms. Zip's
+  chest boss is a low bevelled seat. Flow 405/0 at 393x760 and 405/0 at 844x390 --reading; check 18/18; teachcheck 75
+  tests, 0 failing. A regression on the way (misfire callouts at 844x390: 1 of 26 placed) was traced with a placer log
+  (the word's "Catch" button sat in the only column a full callout fits) and fixed: the row stands at the far screen
+  edge held sideways, and a callout has a compact form for when the full one finds no place.
+  Weak / not verified: held sideways the words stand small at the screen edge, far from Zip and sometimes over
+  townsfolk; the compact callout never showed in a run; per-shot framing for the 1.05 m Zip is not built (his head is
+  under the frame in 31% of the engine shot's frames, 99% of two others); 19 entries in voice/lines.json no longer
+  match the code; nothing seen on a real phone or GPU.
+- Characters, 11 Dec evening (nothing in the game or in git): Hy3D works through Desmic's VPN. Mira from three views
+  (500k), a 36,000-triangle baked version (weld before reducing, or the face tears), and a 12,400-triangle quad
+  version made end to end in HY 3D Studio (100 generations a day; its bone binding fails with server error 524).
+  Zip from a new three-view sheet: right shape, first draft only. Desmic: "zip is our main character, so we need it
+  to be high quality and needs special care". Files and a README in assets/third-party/hy3d (git-ignored). Open: the
+  site's terms for use in a published game (not read); Mixamo sign-in for the skeleton.
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 

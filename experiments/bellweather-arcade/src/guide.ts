@@ -5,7 +5,9 @@ import { ZIP_FORM } from './zip-rig'; const ZIP_HEAD_K = ZIP_FORM.headTop / 1.75
 const NONE = { talk: 0, feel: null };
 const cleanLen = (t: string) => t.replace(/<[^>]+>/g, '').length;
 import { sfx } from './sfx';
-import { createOverlay } from './kit/overlay';
+import { createOverlay, type Rect } from './kit/overlay';
+/** a speaker's face, for their card to keep clear of: its middle `drop` m under the speaker's anchor, `r` m round */
+export interface Face { drop: number; r: number }
 import type { Voice } from './kit/voice';
 import { inputMode } from './kit/input-mode';
 import { tapGuard } from './kit/tap-guard';
@@ -73,6 +75,18 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   // a sign close up while Zip reads it, and in his ring when a sign matters there (task P1-V2, src/sign-inset.ts)
   const signInset = buildSignInset(host, overlay);
   const anchors = new Map<string, () => T.Vector3 | null>();
+  // (task P1-W: the Gate's card covered the Gate's own face on an upright phone) a speaker's face: `drop` m under its anchor,
+  // `r` m round (data, given with the anchor; a person's by default). Their card keeps clear of it on screen: above it when
+  // there is room (the goal line steps aside for speech, so the card may rise to just under the pause button), else beside it
+  const faces = new Map<string, Face>(), FACE: Face = { drop: .35, r: .22 }, faceV = new T.Vector3(), faceP = new T.Vector3();
+  const faceBox = (who: string, at: () => T.Vector3 | null): Rect[] => {
+    const a = at(); if (!a) return []; const f = faces.get(who) ?? FACE, W = host.clientWidth, H = host.clientHeight; faceV.copy(a).setY(a.y - f.drop);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [dx, dy, dz] of [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]]) { faceP.set(faceV.x + dx * f.r, faceV.y + dy * f.r, faceV.z + dz * f.r).project(camera); if (faceP.z > 1) return [];
+      const x = (faceP.x + 1) / 2 * W, y = (1 - faceP.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }   // (as the overlay places pins)
+    return [{ x0, y0, x1, y1 }];
+  };
+  const cardTop = () => host.clientWidth < 600 ? 62 : 70;   // (under the pause button)
   // ── One voice at a time (task P1-V; review B 4 and 9, critic run 3: "too much text at once"). Everything that talks or
   // labels takes the floor here, one at a time, by rank: story speech (a card or bubble, a line of a scene) > a lab cut-in >
   // a loud callout > Zip's thought > a bark in passing > a toast; the goal line yields to all of them. A higher item that
@@ -302,7 +316,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     /** the shared world overlay (pins UI to things in the world) */
     overlay,
     /** name a thing that can speak or be pointed at ('Mira', 'Warden', 'Gate', …) */
-    anchor(name: string, at: (() => T.Vector3 | null) | null) { if (at) anchors.set(name, at); else anchors.delete(name); },
+    anchor(name: string, at: (() => T.Vector3 | null) | null, face?: Face) { if (at) anchors.set(name, at); else anchors.delete(name); if (face) faces.set(name, face); },
     /** a directed shot's subject that speech and prompts must not cover (kit/overlay.ts keepClear), but for its own lines
      *  (`speaker`); null: no longer */
     keepClear(id: string, at: (() => T.Object3D | null) | null, speaker?: string) { overlay.keepClear(id, at, speaker ? pin => barks.some((b, i) => b.who === speaker && b.t > 0 && pin === 'bark-' + i) : undefined); },
@@ -327,6 +341,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     get reading() { return signLit ? { place: signLit, text: signText } : null; },
     /** the signs shown close up now, and when (tests, task P1-V2) */
     get signs() { return signInset.state; },
+    /** signs that matter in Zip's ring now: their close-ups come up as a twist's do (sign-inset.ts) */
+    signsMatter(ids: string[]) { signInset.matter(ids); },
     /** what a speaker is saying in passing now ('' when nothing) */
     // (a line waiting for the floor is still the speaker's line: the story does not say it again)
     barkOf(who: string) { const b = barks.find(x => x.who === who && x.t > 0 && (x.held || !x.el.hidden)); return b ? b.el.textContent ?? '' : ''; },
@@ -411,7 +427,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       let at = opts.at ?? (opts.via ? anchors.get(opts.via) : opts.speaker ? opts.speaker === 'Zip' ? (() => thinker ? head(thinker(), zipHead, 1.75) : null) : anchors.get(opts.speaker) : undefined);
       if (at && !at()) at = undefined;   // the speaker isn't in the world right now: the card at the bottom
       card.classList.toggle('bubble', !!at && !opts.chips); cardAt = at && !opts.chips ? at : null;
-      if (at && !opts.chips) overlay.pin('card', card, at, { rank: 10, edge: true, keep: true, lift: 14 }); else overlay.unpin('card');
+      if (at && !opts.chips) { const who = opts.via ? '' : opts.speaker ?? '', fa = at; overlay.pin('card', card, at, { rank: 10, edge: true, keep: true, lift: 14, ...(who ? { avoid: () => faceBox(who, fa), aboveFirst: true, top: cardTop() } : {}) }); } else overlay.unpin('card');
       if (voice && opts.speaker && voice.has(opts.speaker, text)) void voice.play(opts.speaker, text, { channel: 'line', fx: opts.via ? 'radio' : undefined, clarity: zipClarity, ...placeVoice(at?.()) });
       else voice?.stopLine();
       if (opts.chips) card.appendChild(chipRow(opts.chips, opts.picked ?? new Set()));

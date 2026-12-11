@@ -13,7 +13,9 @@ export const FIRST_WORDS_LOUD = {
     combo: { fill: ['#f0fffb', '#7ff0d8', '#17a99a'], glow: 'rgba(90,240,214,.85)', rim: 'rgba(6,36,52,.92)' } as WordStyle,
   },
   scale: { misfire: .62, star: .5, combo: .55, /** big, but it must find a free band over a phone's dialogue card (a full-size one did not, on Loom Isle) */ rank: .62,
-    /** the rank's letters alone, smaller, when the full one has no free place */ rankCompact: .42 },
+    /** the rank's letters alone, smaller, when the full one has no free place */ rankCompact: .42,
+    /** (task P1-W) a misfire callout, smaller, when the full one finds no free place: held sideways the full one fits only the
+     *  middle column, where the words on offer may stand; this one fits beside them */ misfireCompact: .42 },
   secs: { misfire: 1.7, star: 1.6, /** a goal star is called out this long after it is earned (the outcome shows first) */ starAfter: 2.8, combo: 1.5, rank: 2.8,
     /** the rank comes this long after the stop's last stars banner shows (with it: a card that comes after it can fill a
      *  landscape phone's middle, and a callout waits for a free place) */ rankAfter: 1.2,
