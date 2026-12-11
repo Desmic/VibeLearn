@@ -103,3 +103,10 @@ profiles, a small curved roof surface and a slimmer tower profile. It reuses the
 existing materials and pigment shader, and reframes the existing orbital group.
 No downloaded assets, added texture source or provider was used. See
 `docs/experiments/20260929-district-silhouettes.md` for the bounded comparison.
+
+Zip's sculpted parts (`public/characters/zip-sculpt-parts.glb` and `.json`, task P1-Z4, used only behind `?zip=sculpt`)
+were made on 12 Dec 2026 from our own concept sheet (a ChatGPT image of the 10 Dec option 3 concept, an original design)
+in Tencent HY 3D Studio, then cut into 11 parts, reduced and baked (one tangent-space normal map) in Blender on Desmic's
+PC. The service's terms were read by Desmic on 11 Dec ("Licence is permissive"). The raw downloads are not in the repo.
+In the repo the normal map was re-encoded from PNG to JPEG at the same size (`tools/zip-sculpt-pack.py`) to load under
+2 MB; the chest ring's place is read from that map by `tools/zip-sculpt-ring.py`.

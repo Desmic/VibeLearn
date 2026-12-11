@@ -1008,6 +1008,33 @@
       "affects": []
     },
     {
+      "id": "zip-sculpt-pack",
+      "scope": "game",
+      "kind": "content",
+      "lanes": [],
+      "run": "python3 tools/zip-sculpt-pack.py [quality]",
+      "cost": "",
+      "needs": [
+        "Pillow"
+      ],
+      "proves": "Re-encodes the sculpted Zip parts file's normal map as a full-size JPEG so the file loads under 2 MB (task P1-Z4), offline.",
+      "affects": []
+    },
+    {
+      "id": "zip-sculpt-ring",
+      "scope": "game",
+      "kind": "content",
+      "lanes": [],
+      "run": "python3 tools/zip-sculpt-ring.py",
+      "cost": "",
+      "needs": [
+        "numpy",
+        "Pillow"
+      ],
+      "proves": "Finds the chest ring embossed in the sculpted Zip's normal map and writes its place (src/zip/zip-sculpt-ring.ts), offline; run again when the parts are re-cut.",
+      "affects": []
+    },
+    {
       "id": "bake-ual",
       "scope": "game",
       "kind": "content",

@@ -7,6 +7,8 @@ import { poseBase } from './kit/pose-hold';
 import { buildCharms } from './kit/peal-bells';
 import { quality } from './quality';
 import { specularBand } from './kit/kit-pieces';
+import { ZIP_PARTS, type ZipPart, type ZipSculpt } from './zip/zip-sculpt';
+import { ZIP_SCULPT_RING } from './zip/zip-sculpt-ring';
 
 // Zip, rigged. A reusable pattern for every generated character:
 //   1. a small humanoid skeleton with canonical bone names (retarget-friendly),
@@ -34,8 +36,15 @@ const MU = 1 / .6, K = ZIP_SCALE / .6;
 /** where his parts are, metres above his feet (for whatever frames him, speaks from him or lights his chest) */
 /** ?zip=old: the figure before the v15 home form (src/zip/zip-rig-old.ts), 1.75 m to his head's top */
 export const ZIP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('zip') === 'old';
-export const ZIP_FORM = ZIP_OLD ? { height: 1.99, headTop: 1.75, head: 1.53, chest: 1.05 } as const
-  : { height: 1.05, headTop: +(.903 * K).toFixed(3), head: +(.77 * K).toFixed(3), chest: +(.46 * K).toFixed(3) } as const;
+export const ZIP_FORM: { height: number; headTop: number; head: number; chest: number } = ZIP_OLD ? { height: 1.99, headTop: 1.75, head: 1.53, chest: 1.05 }
+  : { height: 1.05, headTop: +(.903 * K).toFixed(3), head: +(.77 * K).toFixed(3), chest: +(.46 * K).toFixed(3) };
+/** ?zip=sculpt (task P1-Z4): his body from the sculpted parts file (src/zip/zip-sculpt.ts), if it loads; the code-built
+ *  Zip stays the default */
+export const ZIP_SCULPT = !ZIP_OLD && typeof location !== 'undefined' && new URLSearchParams(location.search).get('zip') === 'sculpt';
+/** the sculpt's form, from its parts (metres above his feet): set once they have loaded, before anything reads it */
+export function useSculptForm(S: ZipSculpt) {
+  const p = S.info.parts; Object.assign(ZIP_FORM, { height: S.info.height, headTop: p.head.max[1], head: p.visor.centre[1], chest: ZIP_SCULPT_RING.centre[1] });
+}
 
 export type BoneName =
   | 'Hips' | 'Spine' | 'Chest' | 'Neck' | 'Head' | 'EarL' | 'EarR'
@@ -82,6 +91,92 @@ const JOINTS: Record<BoneName, [number, number, number, BoneName | null]> = {
 };
 const ORDER = Object.keys(JOINTS) as BoneName[];
 
+/** (task P1-Z4) the sculpted parts as a source for the same rig: their geometry in design metres (the code-built
+ *  parts' units: the root's scale then draws them at their own size), and everything the rig places on them, worked out
+ *  from the meshes and the parts file's JSON (no typed-in places):
+ *  - Hips on the centre line at the legs' tops (inside the bell); Chest at the chest ring's height (the ring and the
+ *    shell round it ride the chest); Spine halfway; Neck at the bell's top; Head at the head's lowest point.
+ *  - UpperLeg where each leg enters the bell (its cross-section's centre at the rim's height); LowerLeg and Foot at the
+ *    code-built rig's knee and ankle heights as shares of its own rim's (0.84 and 0.23), so the clips bend the visible leg
+ *    as they bend his (a knee halfway down read as a kick in the jog).
+ *  - UpperArm at each arm's top (the shoulder, where it begins), LowerArm and Hand at 50% and 85% of its length.
+ *  - EarL / EarR at each fin's inner end (its points nearest the head's centre).
+ *  - Scarf1 / 2 / 3 at 0, 35% and 65% along the tail's centre line from its top (the knot), as the code-built chain. */
+function sculptFrame(S: ZipSculpt) {
+  const D = 1 / K, cm = .01 * D, g = {} as Record<ZipPart, T.BufferGeometry>, P = {} as Record<ZipPart, T.Vector3[]>;
+  const v3 = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
+  for (const n of ZIP_PARTS) { g[n] = S.parts[n].clone().scale(D, D, D); const A = g[n].getAttribute('position'); P[n] = []; for (let i = 0; i < A.count; i++) P[n].push(new T.Vector3().fromBufferAttribute(A, i)); }
+  const mouth = S.mouth.clone().scale(D, D, D);
+  const mean = (a: T.Vector3[]) => a.reduce((s, p) => s.add(p), new T.Vector3()).divideScalar(Math.max(1, a.length));
+  /** a part's ends by height: the mean of its points within a centimetre of its top and of its bottom */
+  const ends = (A: T.Vector3[]) => { let lo = 1e9, hi = -1e9; for (const p of A) { lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); } return { top: mean(A.filter(p => p.y > hi - cm)), bot: mean(A.filter(p => p.y < lo + cm)), lo, hi }; };
+  /** where a point is from a (0) to b (1), by projection */
+  const share = (a: T.Vector3, b: T.Vector3) => { const d = b.clone().sub(a), L2 = d.lengthSq(); return (p: T.Vector3) => p.clone().sub(a).dot(d) / L2; };
+  /** the mean of the points within e of a place, e widened until there are enough of them (the meshes are sparse in places) */
+  const pick = (A: T.Vector3[], d: (p: T.Vector3) => number, e: number) => { let s: T.Vector3[] = []; for (let k = 0; k < 12 && s.length < 8; k++, e *= 1.5) s = A.filter(p => d(p) < e); return s; };
+  const near = (A: T.Vector3[], d: (p: T.Vector3) => number, e: number) => mean(pick(A, d, e));
+  const slice = (A: T.Vector3[], a: T.Vector3, b: T.Vector3, t: number) => { const f = share(a, b); return near(A, p => Math.abs(f(p) - t), .03); };
+  const level = (A: T.Vector3[], y: number, e = .5 * cm) => near(A, p => Math.abs(p.y - y), e);
+  const rim = S.info.bell_rim_y * D, bell = ends(P.bell), head = ends(P.head), wrap = ends(P.scarfWrap);
+  let mouthTop = -1e9; { const A = mouth.getAttribute('position'); for (let i = 0; i < A.count; i++) mouthTop = Math.max(mouthTop, A.getY(i)); }
+  /** the code-built knee and ankle as shares of its rim's height */
+  const KNEE = JOINTS.LowerLegL[1] / MU / BELL[0][1], ANKLE = JOINTS.FootL[1] / MU / BELL[0][1];
+  const R = ZIP_SCULPT_RING, ring = { c: v3(R.centre[0], R.centre[1], R.centre[2]).multiplyScalar(D), n: v3(R.normal[0], R.normal[1], R.normal[2]).normalize(), r: R.radius * D, w: R.width * D };
+  const legs = [ends(P.legL), ends(P.legR)], arms = [ends(P.armL), ends(P.armR)], legP = [P.legL, P.legR], armP = [P.armL, P.armR], earP = [P.earL, P.earR];
+  const hipsY = (legs[0].hi + legs[1].hi) / 2, hc = v3(...S.info.parts.head.centre).multiplyScalar(D);
+  const finRoots = earP.map(A => { let d0 = 1e9; for (const p of A) d0 = Math.min(d0, p.distanceTo(hc)); return mean(A.filter(p => p.distanceTo(hc) < d0 + .6 * cm)); });
+  const finTips = earP.map(A => { let d1 = 0; for (const p of A) d1 = Math.max(d1, p.distanceTo(hc)); return mean(A.filter(p => p.distanceTo(hc) > d1 - cm)); });
+  // the scarf's tail: its centre line from the top (the knot) to its end, and where each of its points is along it
+  const tl = ends(P.scarfTail), sOf = (p: T.Vector3) => Math.min(1, Math.max(0, share(tl.top, tl.bot)(p)));
+  const cs = [tl.top]; for (let i = 1; i < 8; i++) cs.push(mean(P.scarfTail.filter(p => Math.abs(sOf(p) - i / 8) < 1 / 16))); cs.push(tl.bot);
+  const tail = new T.CatmullRomCurve3(cs);
+  /** a point on the tail's outside at s (the farthest from his middle), a little proud of the cloth (the Peal's charms) */
+  const tailOut = (s: number) => { let best = tail.getPoint(s), far = -1; for (const p of P.scarfTail) if (Math.abs(sOf(p) - s) < .04 && Math.hypot(p.x, p.z) > far) { far = Math.hypot(p.x, p.z); best = p; }
+    return best.clone().add(v3(best.x, 0, best.z).normalize().multiplyScalar(.6 * cm)); };
+  const J = {} as Record<BoneName, [number, number, number, BoneName | null]>;
+  const put = (b: BoneName, p: T.Vector3, parent: BoneName | null) => { J[b] = [p.x * MU, p.y * MU, p.z * MU, parent]; };
+  put('Hips', v3(0, hipsY, 0), null); put('Spine', v3(0, (hipsY + ring.c.y) / 2, 0), 'Hips'); put('Chest', v3(0, ring.c.y, 0), 'Spine');
+  put('Neck', v3(0, bell.hi, 0), 'Chest'); put('Head', head.bot, 'Neck');
+  put('EarL', finRoots[0], 'Head'); put('EarR', finRoots[1], 'Head');
+  ['L', 'R'].forEach((s, i) => {
+    const a = arms[i], A = armP[i], UA = `UpperArm${s}` as BoneName, LA = `LowerArm${s}` as BoneName, UL = `UpperLeg${s}` as BoneName, LL = `LowerLeg${s}` as BoneName;
+    put(UA, a.top, 'Chest'); put(LA, slice(A, a.top, a.bot, .5), UA); put(`Hand${s}` as BoneName, slice(A, a.top, a.bot, .85), LA);
+    put(UL, level(legP[i], rim), 'Hips'); put(LL, level(legP[i], KNEE * rim), UL); put(`Foot${s}` as BoneName, level(legP[i], ANKLE * rim), LL);
+  });
+  put('Scarf1', tail.getPoint(0), 'Chest'); put('Scarf2', tail.getPoint(.35), 'Scarf1'); put('Scarf3', tail.getPoint(.65), 'Scarf2');
+  // the face: the visor's box, and its surface (a point on its front at x, y, lifted along its normal)
+  g.visor.computeBoundingBox(); const vb = g.visor.boundingBox!, visor = { c: vb.getCenter(new T.Vector3()), w: vb.max.x - vb.min.x, h: vb.max.y - vb.min.y };
+  const ray = new T.Raycaster(), vm = new T.Mesh(g.visor, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+  // (the normal is the surface's smooth one, from the visor's vertex normals: a face's own normal folded the thin eye strips)
+  const VN = g.visor.getAttribute('normal'), tri = new T.Triangle(), bc = new T.Vector3(), na = new T.Vector3(), nb = new T.Vector3(), nc = new T.Vector3();
+  const surf = (x: number, y: number, lift: number) => { ray.set(v3(x, y, vb.min.z - 1), v3(0, 0, 1)); const h = ray.intersectObject(vm)[0];
+    if (!h || !h.face) return v3(x, y, vb.min.z - lift); const { a, b, c } = h.face, A = g.visor.getAttribute('position');
+    tri.set(v3(A.getX(a), A.getY(a), A.getZ(a)), v3(A.getX(b), A.getY(b), A.getZ(b)), v3(A.getX(c), A.getY(c), A.getZ(c))); tri.getBarycoord(h.point, bc);
+    const n = na.fromBufferAttribute(VN, a).multiplyScalar(bc.x).add(nb.fromBufferAttribute(VN, b).multiplyScalar(bc.y)).add(nc.fromBufferAttribute(VN, c).multiplyScalar(bc.z)).normalize();
+    if (n.z > 0) n.negate(); return h.point.clone().addScaledVector(n, lift); };
+  // the head where it meets the scarf (the glow between them): its section at the wrap's top
+  const hs = pick(P.head, p => Math.abs(p.y - wrap.hi), .4 * cm); let hx = 0, z0 = 1e9, z1 = -1e9; for (const p of hs) { hx = Math.max(hx, Math.abs(p.x)); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+  const neck = { y: wrap.hi, rx: hx, rz: (z1 - z0) / 2, cz: (z0 + z1) / 2 };
+  // the bell's half-widths at the ring's height (the dark hollow behind the opened chest fits inside them), its back there
+  const bs = pick(P.bell, p => Math.abs(p.y - ring.c.y), cm); let bx = 0, bz = 0, bk = 0; for (const p of bs) { bx = Math.max(bx, Math.abs(p.x)); bz = Math.max(bz, Math.abs(p.z)); bk = Math.max(bk, p.z); }
+  const soles = legP.map((A, i) => { const low = A.filter(p => p.y < legs[i].lo + .3 * cm); let h = low[0], t = low[0]; for (const p of low) { if (p.z > h.z) h = p; if (p.z < t.z) t = p; } return [v3(h.x, 0, h.z), v3(t.x, 0, t.z)]; });
+  g.bell.computeBoundingBox(); const bw = (g.bell.boundingBox!.max.x - g.bell.boundingBox!.min.x) / 2, hw = (head.hi - head.lo) / 2;
+  return {
+    g, mouth, J, rim, mouthTop, ring, hipsY, bell, head, neck, visor, surf, finRoots, finTips, tail, tailOut, sOf, soles,
+    /** where each arm comes out from under the scarf's wrap: its section's centre, radius and the arm's direction there */
+    armJoin: arms.map((a, i) => { const d = a.bot.clone().sub(a.top).normalize(), y = wrap.lo - .5 * cm;
+      const s = pick(armP[i], p => Math.abs(p.y - y), .4 * cm), c = mean(s); let r = 0; for (const p of s) { const q = p.clone().sub(c); r = Math.max(r, q.sub(d.clone().multiplyScalar(q.dot(d))).length()); } return { c, r, d }; }),
+    /** the share along a limb from its top (0) to its end (1) */
+    armT: arms.map(a => share(a.top, a.bot)), arms, legs,
+    /** the right hand (the cage grows here), his back at the chest (the wings), the dark hollow's half-sizes */
+    hand: slice(P.armR, arms[1].top, arms[1].bot, .93), back: v3(0, ring.c.y, bk + .004), hollow: v3(bx * .7, .045, bz * .7),
+    /** where the motes lift off him at rest, and trail from in fast motion */
+    rest: ([['Head', hc.clone().add(v3(hw * .7, hw * .2, hw * .3))], ['Head', hc.clone().add(v3(-hw * .8, -hw * .15, hw * .45))], ['Chest', v3(bx * .7, ring.c.y + 2 * cm, bz * .6)], ['Chest', v3(-bx * .7, ring.c.y - 3 * cm, bz * .7)],
+      ['UpperArmR', slice(P.armR, arms[1].top, arms[1].bot, .5)], ['UpperArmL', slice(P.armL, arms[0].top, arms[0].bot, .5)], ['EarR', finTips[1]], ['EarL', finTips[0]], ['Hips', v3(bw * .5, rim + 3 * cm, bw * .75)]] as [BoneName, T.Vector3][]),
+    trail: ([['HandL', arms[0].bot], ['FootR', legs[1].bot.clone().setY(2 * cm)], ['HandR', arms[1].bot], ['FootL', legs[0].bot.clone().setY(2 * cm)]] as [BoneName, T.Vector3][]),
+  };
+}
+
 export type ZipForm = 'chest' | 'cage' | 'wings' | 'signal';
 
 export interface ZipRig {
@@ -110,15 +205,17 @@ export interface ZipRig {
   useClips(clips: T.AnimationClip[]): void;
 }
 
-export function buildZipRig(): ZipRig {
+export function buildZipRig(S?: ZipSculpt | null): ZipRig {
   const root = new T.Group(); root.name = 'Zip';
+  // (task P1-Z4) the sculpted parts, when given: the same rig on other geometry and other rest places
+  const SC = S ? sculptFrame(S) : null, J = SC ? SC.J : JOINTS;
   // ---------------------------------------------------------------- skeleton
   const bones = {} as Record<BoneName, T.Bone>;
   for (const n of ORDER) { const b = new T.Bone(); b.name = n; bones[n] = b; }
   for (const n of ORDER) {
-    const [x, y, z, parent] = JOINTS[n];
+    const [x, y, z, parent] = J[n];
     const b = bones[n];
-    if (parent) { const [px, py, pz] = JOINTS[parent]; b.position.set(x - px, y - py, z - pz); bones[parent].add(b); }
+    if (parent) { const [px, py, pz] = J[parent]; b.position.set(x - px, y - py, z - pz); bones[parent].add(b); }
     else { b.position.set(x, y, z); root.add(b); }
   }
   root.updateMatrixWorld(true);
@@ -128,7 +225,7 @@ export function buildZipRig(): ZipRig {
   /** a point in metres as he stands, in the skeleton's units */
   const mv = (x: number, y: number, z: number) => new T.Vector3(x * MU, y * MU, z * MU);
   // the Peal's rank on his scarf (task H0): bells sewn down its tail, a little proud of the cloth, knot to end
-  const charmAt = (b: BoneName, s: number) => { const [jx, jy, jz] = JOINTS[b], p = scarfAt(s, .012).multiplyScalar(MU); return { parent: bones[b], at: p.sub(v(jx, jy, jz)) }; };
+  const charmAt = (b: BoneName, s: number) => { const [jx, jy, jz] = J[b], p = (SC ? SC.tailOut(s) : scarfAt(s, .012)).multiplyScalar(MU); return { parent: bones[b], at: p.sub(v(jx, jy, jz)) }; };
   const charms = buildCharms([charmAt('Scarf1', .14), charmAt('Scarf1', .25), charmAt('Scarf2', .37), charmAt('Scarf2', .47), charmAt('Scarf2', .57),
     charmAt('Scarf3', .69), charmAt('Scarf3', .8), charmAt('Scarf3', .91)], .16);
 
@@ -194,16 +291,25 @@ export function buildZipRig(): ZipRig {
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, 16, 16); x.fillStyle = '#a4a4a4'; x.fillRect(0, 13, 16, 3); x.fillRect(7, 0, 2, 16); x.fillStyle = '#e0e0e0'; x.fillRect(0, 5, 16, 2);   // (a knit: rows and a rib, strong enough to see)
     const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; return t; })();
   const cloth = new T.MeshStandardMaterial({ color: '#df742e', map: weave, roughness: .95, side: T.DoubleSide });
+  // (P1-Z4) on the sculpt the knit and the shell's relief are in its baked normal map (its own UVs: no weft tile)
+  if (S) { for (const m of [pearl, cloth]) { m.normalMap = S.normalMap; m.normalScale.copy(S.normalScale); } cloth.map = null; }
   for (const m of [faceGlass, light, cloth]) m.userData.noHeroFill = true;
   /** the bellbrass lip ring under the rim's teal (review, 11 Dec: "with" and "without" to compare; ?zipbrass=0 leaves it off) */
   const BRASS = typeof location === 'undefined' || new URLSearchParams(location.search).get('zipbrass') !== '0';
-  const tint = (g: T.BufferGeometry, hex: string | null) => { const P = g.getAttribute('position'), n = P.count, c = new T.Color(hex ?? '#ffffff'), p = new T.Vector3();
-    const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { let k = 0; if (!hex) { paint(p.fromBufferAttribute(P, i), c); if (glowOf) { k = glowOf(p); c.lerp(TIP, k * .55); } } a.set([c.r, c.g, c.b, 1 - k], i * 4); }
+  const tint = (g: T.BufferGeometry, hex: string | null, pnt = paint) => { const P = g.getAttribute('position'), n = P.count, c = new T.Color(hex ?? '#ffffff'), p = new T.Vector3();
+    const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { let k = 0; if (!hex) { pnt(p.fromBufferAttribute(P, i), c); if (glowOf) { k = glowOf(p); c.lerp(TIP, k * .55); } } a.set([c.r, c.g, c.b, 1 - k], i * 4); }
     g.setAttribute('color', new T.Float32BufferAttribute(a, 4)); return g; };
   /** (P1-Z3) where a limb thins into light: 0 … 1 by place (set while a limb is made; its colour goes 55% teal and it glows) */
   let glowOf: ((p: T.Vector3) => number) | null = null; const TIP = new T.Color(ZIP_PAINT.limbTip);
   const inCm = (g: T.BufferGeometry, su: number, sv: number) => { const U = g.getAttribute('uv'); for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * su, U.getY(i) * sv); return g; };
   const buckets = new Map<T.Material, T.BufferGeometry[]>();
+  /** (P1-Z4) the same paint on a sculpted part, by where a point is in it (`at`: 0 … 1; the code-built heights as shares
+   *  of his bell, head and arms): rose deepening to the bell's lower third and down the limbs, a lighter crown */
+  const paintPart = (kind: 'bell' | 'head' | 'arm' | 'leg', at: (p: T.Vector3) => number) => (p: T.Vector3, c: T.Color) => { const k = at(p); c.copy(PEARL);
+    if (kind === 'bell') { c.lerp(ROSE, ss(.576, .043, k) * .9); c.lerp(CREST, ss(.796, .984, k) * .65); }
+    else if (kind === 'head') c.lerp(CREST, ss(.613, .989, k) * .6);
+    else c.lerp(ROSE, kind === 'leg' ? .3 : ss(.086, .43, k) * .3);
+    return c; };
 
   // Skinning: a part follows one bone, or (`bone` a function) a blend of two along a chain, by where each vertex is.
   // Parts are written in metres and leave here in the skeleton's units. Light parts take their ramp place (`u`).
@@ -253,8 +359,13 @@ export function buildZipRig(): ZipRig {
 
   // ---------------------------------------------------------------- the bell (torso)
   // a handbell: it bends from the hips to the chest without a seam
-  const bellBones = along('Hips', 'Chest', .49, .57);   // (P1-Z3: above the chest ring, which rides the hips with the shell round it)
-  {
+  const bellBones = SC ? along('Hips', 'Chest', SC.hipsY, SC.ring.c.y - SC.ring.r - .01) : along('Hips', 'Chest', .49, .57);   // (P1-Z3: above the chest ring, which rides the hips with the shell round it; P1-Z4: the sculpt's chest ring rides the chest)
+  if (SC) {
+    // (P1-Z4) the sculpt's bell, and its mouth lit from inside with the same ramp: teal at the rim, lumen gold deeper
+    const { rim, bell, mouthTop } = SC;
+    part(tint(SC.g.bell, null, paintPart('bell', p => (p.y - rim) / (bell.hi - rim))), pearl, bellBones);
+    part(SC.mouth, light, bellBones, 0, 0, 0, 0, 0, 0, p => TEAL + ss(.11, .71, (p.y - rim) / (mouthTop - rim)) * (1 - TEAL));
+  } else {
     const lip: [number, number][] = [[.1475, .3], [.151, .29], [.1555, .2855]];   // the lip rolls under into the open mouth
     const g = new T.LatheGeometry([...lip, ...BELL].map(([r, y]) => new T.Vector2(r, y)), seg(40)); g.scale(1, 1, BELL_Z);
     part(g, pearl, bellBones);
@@ -269,8 +380,17 @@ export function buildZipRig(): ZipRig {
     part(new T.TorusGeometry(BRASS ? bellR(.309) + .0025 : .1715, .0032, 4, seg(40)).rotateX(Math.PI / 2).scale(1, 1, BELL_Z), light, 'Hips', 0, BRASS ? .309 : .2925, 0);
   }
   // the porthole on his chest (8 cm): his word ring glows here; the chest opens round it onto the engine inside
-  const PORT = v(0, .45, -bellR(.45) * BELL_Z);
-  {
+  const PORT = SC ? SC.ring.c.clone() : v(0, .45, -bellR(.45) * BELL_Z);
+  /** (P1-Z4) the engine and the chest's opening scale with the ring (the code-built ring is 4.3 cm across) */
+  const ringK = SC ? SC.ring.r / .043 : 1;
+  if (SC) {
+    // (P1-Z4) his word ring's light on the sculpt's embossed ring (found in its normal map: tools/zip-sculpt-ring.py), facing
+    // out of the shell and a little proud of it; the speech engine behind it in a dark hollow (seen when his chest opens)
+    const { c, n, r, w } = SC.ring, q = new T.Quaternion().setFromUnitVectors(v(0, 0, 1), n), at = (k: number) => c.clone().addScaledVector(n, k);
+    { const p = at(w * .25); part(new T.TorusGeometry(r, w * .3, 8, 40).applyQuaternion(q), light, 'Chest', p.x, p.y, p.z); }
+    { const p = at(-.024 * ringK); egg(.028 * ringK, .028 * ringK, .016 * ringK, light, 'Chest', p.x, p.y, p.z, 0, 0, 0, 10); }
+    egg(SC.hollow.x, SC.hollow.y, SC.hollow.z, graphite, 'Chest', 0, c.y, 0, 0, 0, 0, 10);
+  } else {
     // (P1-Z2) his identity: a full ring of teal light 8.6 cm across standing proud on the bell, the dark porthole inside;
     // it bends with the bell (the same weights), so no clip sinks half of it into the shell
     const slope = BELL_Z * (bellR(PORT.y - .01) - bellR(PORT.y + .01)) / .02, nrm = v(0, slope, -1).normalize(), tilt = Math.atan(slope);
@@ -297,8 +417,15 @@ export function buildZipRig(): ZipRig {
     const n = v(x / HEAD_R.x ** 2, (y - HEAD_C.y) / HEAD_R.y ** 2, (z - HEAD_C.z) / HEAD_R.z ** 2).normalize();
     return v(x, y, z).addScaledVector(n, lift);
   };
+  if (SC) {
+    // (P1-Z4) the sculpt's head, and a thin glow where it meets the scarf (round the head at the wrap's top)
+    const { head, neck } = SC;
+    part(tint(SC.g.head, null, paintPart('head', p => (p.y - head.lo) / (head.hi - head.lo))), pearl, 'Head');
+    part(new T.TorusGeometry(1, .0025 / neck.rx, 6, 40).rotateX(Math.PI / 2).scale(neck.rx + .002, neck.rx, neck.rz + .002), light, 'Head', 0, neck.y, neck.cz);
+  } else {
   part(new T.SphereGeometry(1, seg(36), seg(24)).scale(HEAD_R.x, HEAD_R.y, HEAD_R.z), pearl, 'Head', HEAD_C.x, HEAD_C.y, HEAD_C.z);
   egg(.05, .006, .046, light, 'Neck', 0, .621, .004, 0, 0, 0, 16);   // the glow that holds it (no neck)
+  }
   // the face: a dark glass plate set flush into the front, no bezel; wide (about 60% of the head) so it wraps a little
   // round the front, with one soft painted reflection band
   const FW = .19, FH = .115, FR = .05, FY = .758;
@@ -306,12 +433,20 @@ export function buildZipRig(): ZipRig {
   /** a surface patch on the head's front from a grid, facing out */
   const patch = (pos: number[], idx: number[]) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     let z = 0; const N = g.getAttribute('normal'); for (let i = 0; i < N.count; i++) z += N.getZ(i); if (z > 0) flip(g); return g; };   // (it faces -z, the front)
-  {
+  /** the glass's painted reflection: a soft band across its top (u: 0 bottom … 1 top, w: -.5 left … .5 right) */
+  const glassBand = (u: number, w: number) => ss(.55, .92, u - w * .35) * (1 - ss(.94, 1.06, u - w * .35));
+  if (SC) {
+    // (P1-Z4) the sculpt's visor: the same dark glass and painted band, laid out by the visor's own box
+    const g = SC.g.visor, P = g.getAttribute('position'), { c: vc, w: vw, h: vh } = SC.visor, sky = new T.Color(GLASS_SKY), dark = new T.Color('#05080f'), c = new T.Color(), col: number[] = [];
+    dark.setRGB(dark.r / sky.r, dark.g / sky.g, dark.b / sky.b); sky.setRGB(1, 1, 1);
+    for (let i = 0; i < P.count; i++) { c.copy(dark).lerp(sky, glassBand((P.getY(i) - vc.y) / vh + .5, (P.getX(i) - vc.x) / vw) * .8); col.push(c.r, c.g, c.b); }
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); part(g, faceGlass, 'Head');
+  } else {
     const nx = seg(20), ny = seg(12), pos: number[] = [], idx: number[] = [];
     const sky = new T.Color(GLASS_SKY), col: number[] = [], dark = new T.Color('#05080f'), c = new T.Color();
     dark.setRGB(dark.r / sky.r, dark.g / sky.g, dark.b / sky.b); sky.setRGB(1, 1, 1);   // (as shares of the material's colour)
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const [x, y] = inPlate(-FW / 2 + FW * i / nx, -FH / 2 + FH * j / ny); pos.push(...headPts(x, FY + y, .0012).toArray());
-      const band = ss(.55, .92, (y / FH + .5) - x / FW * .35) * (1 - ss(.94, 1.06, (y / FH + .5) - x / FW * .35)); c.copy(dark).lerp(sky, band * .8); col.push(c.r, c.g, c.b); }
+      const band = glassBand(y / FH + .5, x / FW); c.copy(dark).lerp(sky, band * .8); col.push(c.r, c.g, c.b); }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; idx.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); }
     const plate = patch(pos, idx); plate.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     part(plate, faceGlass, 'Head');
@@ -322,9 +457,15 @@ export function buildZipRig(): ZipRig {
   const MORPHS = 7;
   const faceParts: { geo: T.BufferGeometry; D: Float32Array[] }[] = [];
   /** a strip of light on the glass: `shape(k, t)` gives [x, top, bottom] at t (−1 … 1) for target k (−1: its usual shape) */
+  // (P1-Z4) on the sculpt they sit on its visor (`surf`), the layout scaled to the visor's size (`F`)
+  const F = SC ? { x0: SC.visor.c.x, y0: SC.visor.c.y, sx: SC.visor.w / FW, sy: SC.visor.h / FH, surf: SC.surf, rows: 4 } : { x0: 0, y0: FY, sx: 1, sy: 1, surf: headPts, rows: 1 };
+  const fs = Math.sqrt(F.sx * F.sy);   // (the shapes' own size: between the two)
   function lightShape(cx: number, cy: number, M: number, shape: (k: number, t: number) => [number, number, number]) {
-    const at = (k: number) => { const out: number[] = []; for (let i = 0; i < M; i++) { const t = -Math.cos(Math.PI * i / (M - 1)), [x, top, bot] = shape(k, t); out.push(...headPts(cx + x, cy + top, .003).toArray(), ...headPts(cx + x, cy + bot, .003).toArray()); } return out; };
-    const idx: number[] = []; for (let i = 0; i < M - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    // (P1-Z4: the sculpt's visor is rounder than the code-built head: each column is cut in F.rows, so the strip follows the
+    // glass instead of cutting under it between its top and bottom)
+    const at = (k: number) => { const out: number[] = []; for (let i = 0; i < M; i++) { const t = -Math.cos(Math.PI * i / (M - 1)), [x, top, bot] = shape(k, t);
+      for (let r = 0; r <= F.rows; r++) out.push(...F.surf(cx + x * fs, cy + (r === F.rows ? bot : top + (bot - top) * r / F.rows) * fs, .003).toArray()); } return out; };
+    const idx: number[] = [], R1 = F.rows + 1; for (let i = 0; i < M - 1; i++) for (let r = 0; r < F.rows; r++) { const a = i * R1 + r; idx.push(a, a + 1, a + R1, a + 1, a + R1 + 1, a + R1); }
     const base = at(-1), g = patch(base, idx), front = g.index!.array.slice();
     const flat = g.toNonIndexed(); g.dispose();
     const D = Array.from({ length: MORPHS }, (_, k) => { const tgt = at(k), d = new Float32Array(front.length * 3); front.forEach((vi, j) => { for (let c = 0; c < 3; c++) d[j * 3 + c] = (tgt[vi * 3 + c] - base[vi * 3 + c]) * MU; }); return d; });
@@ -332,7 +473,7 @@ export function buildZipRig(): ZipRig {
   }
   const oval = (a: number, b: number, t: number, dy = 0): [number, number, number] => { const h = b * Math.sqrt(Math.max(0, 1 - t * t)); return [a * t, dy + h, dy - h]; };
   for (const side of [-1, 1]) {
-    const ex = side * .045, ey = FY + .009, inward = -side;   // (his left eye is at −x: its inner end points +x)
+    const ex = F.x0 + side * .045 * F.sx, ey = F.y0 + .009 * F.sy, inward = -side;   // (his left eye is at −x: its inner end points +x)
     lightShape(ex, ey, 13, (k, t) => {
       switch (k) {
         case 0: return oval(.0145, .0018, t);
@@ -345,7 +486,7 @@ export function buildZipRig(): ZipRig {
       }
     });
   }
-  lightShape(0, FY - .036, 11, (k, t) => {
+  lightShape(F.x0, F.y0 - .036 * F.sy, 11, (k, t) => {
     const r = Math.sqrt(Math.max(0, 1 - t * t));
     switch (k) {
       case 1: return [.022 * t, .0024 * r + .006 * t * t - .002, -.0024 * r + .006 * t * t - .002];   // corners up
@@ -359,7 +500,13 @@ export function buildZipRig(): ZipRig {
   // ---------------------------------------------------------------- the fins (option 3): short flat sails at the temples
   // 16 cm, swept back and out, pearl outside and teal-lit inside; the LEFT one folded 35° at 60% of its length, always
   // (his identity, and the ending's clue). They are the EarL / EarR bones and swing from their roots on springs.
-  for (const side of [-1, 1] as const) {
+  if (SC) for (const side of [-1, 1] as const) {
+    // (P1-Z4) the sculpt's fins as drawn, on a bead of light at the root (between fin and temple)
+    const i = side < 0 ? 0 : 1, bone = (i ? 'EarR' : 'EarL') as BoneName, at = SC.finRoots[i], { head } = SC;
+    part(tint(SC.g[i ? 'earR' : 'earL'], null, paintPart('head', p => (p.y - head.lo) / (head.hi - head.lo))), pearl, bone);
+    egg(.013, .013, .013, light, bone, at.x - side * .006, at.y, at.z, 0, 0, 0, 10);
+  }
+  else for (const side of [-1, 1] as const) {
     const bone = (side < 0 ? 'EarL' : 'EarR') as BoneName, at = finRoot(side), L = .18;
     // (review, 11 Dec: from the front they read as cat ears) swept back and a touch down, standing nearly upright in
     // their own plane: narrow from the front, a small sail from the side (a long chord, a thin section)
@@ -390,7 +537,20 @@ export function buildZipRig(): ZipRig {
     g.applyQuaternion(new T.Quaternion().setFromUnitVectors(v(0, 1, 0), a.clone().sub(b).normalize()));
     return part(g, m, bone, b.x, b.y, b.z, 0, 0, 0, u ?? TEAL);
   }
-  for (const side of [-1, 1]) {
+  if (SC) for (const side of [-1, 1]) {
+    // (P1-Z4) the sculpt's limbs: single drops, blended along their chains wide enough not to pinch, their ends thinning
+    // into teal light as the code-built ones; a thin lens of light where each arm meets the bell
+    const i = side > 0 ? 1 : 0, s = i ? 'R' : 'L', UA = `UpperArm${s}` as BoneName, LA = `LowerArm${s}` as BoneName, H = `Hand${s}` as BoneName;
+    const UL = `UpperLeg${s}` as BoneName, LL = `LowerLeg${s}` as BoneName, Ft = `Foot${s}` as BoneName, arm = SC.arms[i], leg = SC.legs[i], at = SC.armT[i], h = SC.rim;
+    const aw = (p: T.Vector3): W => { const t = at(p); if (t < .7) { const k = ss(.35, .6, t); return [[UA, 1 - k], [LA, k]]; } const k = ss(.78, .92, t); return [[LA, 1 - k], [H, k]]; };
+    glowOf = along01(arm.top, arm.bot, .6); part(tint(SC.g[i ? 'armR' : 'armL'], null, paintPart('arm', at)), pearl, aw); glowOf = null;
+    // (the arm's top is under the scarf: the glow rings the arm where it comes out from under the wrap, at the shoulder)
+    { const j = SC.armJoin[i], ring = new T.TorusGeometry(j.r + .001, .0022, 6, 28).applyQuaternion(new T.Quaternion().setFromUnitVectors(v(0, 0, 1), j.d));
+      part(ring, light, UA, j.c.x, j.c.y, j.c.z); }
+    const legW = (p: T.Vector3): W => { const y = p.y / h * BELL[0][1]; if (y > .2) { const k = ss(.33, .22, y); return [[UL, 1 - k], [LL, k]]; } const k = ss(.1, .045, y); return [[LL, 1 - k], [Ft, k]]; };   // (the code-built leg's blend, by share of the rim's height)
+    glowOf = along01(leg.top, leg.bot, .6); part(tint(SC.g[i ? 'legR' : 'legL'], null, paintPart('leg', () => 1)), pearl, legW); glowOf = null;
+  }
+  else for (const side of [-1, 1]) {
     const S = side > 0 ? 'R' : 'L';
     const UA = `UpperArm${S}` as BoneName, LA = `LowerArm${S}` as BoneName, H = `Hand${S}` as BoneName;
     const UL = `UpperLeg${S}` as BoneName, LL = `LowerLeg${S}` as BoneName, F = `Foot${S}` as BoneName;
@@ -421,6 +581,11 @@ export function buildZipRig(): ZipRig {
   // ---------------------------------------------------------------- the scarf (Mira's): a wrap on his shoulders under
   // the glow, a knot at his left, and a tail to mid-back that trails and flutters (the only cloth that moves)
   // (P1-Z2) chunkier: twice round the neck gap
+  if (SC) {
+    // (P1-Z4) the sculpt's scarf: the wrap rides the chest, the tail the scarf's chain by where each point is along it
+    part(SC.g.scarfWrap, cloth, 'Chest');
+    part(SC.g.scarfTail, cloth, p => { const s = SC.sOf(p); if (s < .45) { const k = ss(.15, .45, s); return [['Scarf1', 1 - k], ['Scarf2', k]]; } const k = ss(.5, .75, s); return [['Scarf2', 1 - k], ['Scarf3', k]]; });
+  } else {
   part(inCm(new T.TorusGeometry(.066, .019, seg(7), seg(24)), 28, 8).rotateX(Math.PI / 2).scale(1, 1, .93), cloth, 'Chest', 0, .574, .002);
   part(inCm(new T.TorusGeometry(.058, .017, seg(7), seg(24)), 26, 7).rotateX(Math.PI / 2 - .12).scale(1, 1, .93), cloth, 'Chest', 0, .596, .004);
   const knot = scarfAt(0);
@@ -445,6 +610,7 @@ export function buildZipRig(): ZipRig {
     g.dispose();
     // the knot's short end, hanging at the front of his left shoulder
     part(ribbon(s => knot.clone().add(v(-.012 - .016 * s, -.012 - .07 * s, -.012 - .012 * s)), s => .036 - .01 * s, 4).g, cloth, 'Scarf1');
+  }
   }
 
   // ---------------------------------------------------------------- merge into skinned meshes
@@ -478,9 +644,10 @@ export function buildZipRig(): ZipRig {
   skins.push(lightSkin);
   const swarm = buildNaniteSwarm(root as unknown as T.Scene, { max: 360, size: .02 });
   swarm.points.matrixWorldAutoUpdate = false; swarm.points.matrixWorld.identity();   // its motes are placed in world space
-  const restOf = (bone: BoneName, p: T.Vector3) => { const [x, y, z] = JOINTS[bone]; return p.clone().sub(v(x, y, z)); };
+  const restOf = (bone: BoneName, p: T.Vector3) => { const [x, y, z] = J[bone]; return p.clone().sub(v(x, y, z)); };
   const worldAt = (bone: BoneName, rest: T.Vector3) => { const local = restOf(bone, rest), out = new T.Vector3(); return () => bones[bone].localToWorld(out.copy(local)); };
-  const CHEST = mv(PORT.x, PORT.y, PORT.z), HAND = mv(.184, .34, -.006), BACK = mv(0, .47, bellR(.47) * BELL_Z + .004);
+  const u3 = (p: T.Vector3) => p.clone().multiplyScalar(MU);   // (design metres -> the skeleton's units)
+  const CHEST = mv(PORT.x, PORT.y, PORT.z), HAND = SC ? u3(SC.hand) : mv(.184, .34, -.006), BACK = SC ? u3(SC.back) : mv(0, .47, bellR(.47) * BELL_Z + .004);
   // the cage his right hand becomes (to catch and hold the spark)
   const formLight = new T.MeshStandardMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: 1.1, roughness: .3 });
   const cageSkin = naniteSkin(formLight, { pattern: false, key: 'zip-form-light' });
@@ -522,7 +689,7 @@ export function buildZipRig(): ZipRig {
     if (form === 'signal') on ? swarm.stream(chestAt, chestAt, 140, 1.1, { spread: .21, curl: .3, stagger: .6 }) : swarm.stream(chestAt, chestAt, 140, .9, { spread: .3, curl: .24, stagger: .5 });
   }
   // at rest, now and then a few motes lift off him and settle back (he is never quite still)
-  const restSpots = ([['Head', mv(.1, .86, .05)], ['Head', mv(-.12, .79, .07)], ['Chest', mv(.1, .49, .06)], ['Chest', mv(-.1, .43, .08)], ['UpperArmR', mv(.15, .46, 0)], ['UpperArmL', mv(-.15, .44, 0)],
+  const restSpots = (SC ? SC.rest.map(([b, p]) => [b, u3(p)] as [BoneName, T.Vector3]) : [['Head', mv(.1, .86, .05)], ['Head', mv(-.12, .79, .07)], ['Chest', mv(.1, .49, .06)], ['Chest', mv(-.1, .43, .08)], ['UpperArmR', mv(.15, .46, 0)], ['UpperArmL', mv(-.15, .44, 0)],
     ['EarR', mv(.2, .8, .13)], ['EarL', mv(-.19, .79, .12)], ['Hips', mv(.08, .33, .12)]] as [BoneName, T.Vector3][]).map(([b, p]) => worldAt(b, p));
   let driftT = 1.5;
   function tickDrift(dt: number, still: boolean) {
@@ -532,9 +699,9 @@ export function buildZipRig(): ZipRig {
     swarm.stream(at, at, still ? 5 : 3, 1.6, { spread: .02, curl: .1, stagger: .5 });
   }
   // the soles' heel and toe (the feet are lifted so the lower one stays on the ground: see update)
-  const soles = (['FootL', 'FootR'] as BoneName[]).map((b, i) => [mv((i ? 1 : -1) * .072, 0, .01), mv((i ? 1 : -1) * .072, 0, -.075)].map(p => worldAt(b, p)));
+  const soles = (['FootL', 'FootR'] as BoneName[]).map((b, i) => (SC ? SC.soles[i].map(u3) : [mv((i ? 1 : -1) * .072, 0, .01), mv((i ? 1 : -1) * .072, 0, -.075)]).map(p => worldAt(b, p)));
   // in fast motion his hands and feet trail a few motes (bible §4: the swarm shows)
-  const trailFrom = ([['HandL', mv(-.184, .33, -.006)], ['FootR', mv(.072, .02, -.04)], ['HandR', mv(.184, .33, -.006)], ['FootL', mv(-.072, .02, -.04)]] as [BoneName, T.Vector3][]).map(([b, p]) => worldAt(b, p));
+  const trailFrom = (SC ? SC.trail.map(([b, p]) => [b, u3(p)] as [BoneName, T.Vector3]) : [['HandL', mv(-.184, .33, -.006)], ['FootR', mv(.072, .02, -.04)], ['HandR', mv(.184, .33, -.006)], ['FootL', mv(-.072, .02, -.04)]] as [BoneName, T.Vector3][]).map(([b, p]) => worldAt(b, p));
   let trailT = 0, trailI = 0; const behind = new T.Vector3();
   function tickTrail(dt: number, speed: number) {
     if (speed < 2.3) return; trailT -= dt; if (trailT > 0) return; trailT = .07;
@@ -542,7 +709,7 @@ export function buildZipRig(): ZipRig {
     behind.copy(from()).add(v(Math.sin(ry) * .28, .05, Math.cos(ry) * .28));
     swarm.stream(from, behind.clone(), 2, .45, { spread: .012, curl: .05, stagger: .05 });
   }
-  const SIGNAL_HEART = mv(0, .46, 0);
+  const SIGNAL_HEART = SC ? u3(v(0, SC.ring.c.y, 0)) : mv(0, .46, 0);
   const bodyMeshes: T.Mesh[] = []; root.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) bodyMeshes.push(o as T.Mesh); });
   let sigT = 0, pulseK = 0;
   // ...and a bloom of that light round his middle, seen from any side (the follow camera is behind him: the open
@@ -559,7 +726,7 @@ export function buildZipRig(): ZipRig {
   function pulse(k = 1) { pulseK = Math.max(pulseK, k); root.updateMatrixWorld(true); swarm.stream(chestAt, chestAt, Math.round(10 + 14 * k), .5, { spread: .085 * k + .025, curl: .18, stagger: .15 }); }
   // the heart of the signal: a soft ball of light (what is left of him) that swells as the body goes
   const core = new T.Mesh(new T.IcosahedronGeometry(1, 2), new T.MeshBasicMaterial({ color: '#9ff4e8', transparent: true, opacity: .0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  core.position.copy(restOf('Chest', mv(0, .46, 0))); core.scale.setScalar(.03); core.visible = false;   // (small from the start: main.ts stands him by his box)
+  core.position.copy(restOf('Chest', SIGNAL_HEART)); core.scale.setScalar(.03); core.visible = false;   // (small from the start: main.ts stands him by his box)
   core.frustumCulled = false; bones.Chest.add(core);
   bloom.position.copy(core.position); bones.Chest.add(bloom);
   function tickForms(dt: number) {
@@ -567,7 +734,7 @@ export function buildZipRig(): ZipRig {
     const c = forms.chest.k, h = forms.cage.k, w = forms.wings.k, g = ss(0, 1, forms.signal.k);
     // the chest opens round the porthole; the right hand comes apart and the cage grows in its place
     for (const sk of skins) {
-      sk.cut(0, CHEST, ss(0, 1, c) * .1); sk.cut(1, HAND, ss(0, .55, h) * .092);
+      sk.cut(0, CHEST, ss(0, 1, c) * .1 * ringK); sk.cut(1, HAND, ss(0, .55, h) * .092);
       // as a signal he implodes: cells far from his heart go first, so nothing is left floating; re-forming runs the other way
       sk.grow(SIGNAL_HEART, g > 0 ? (1 - g) * 1.9 + .002 : -1);
     }
@@ -707,6 +874,9 @@ export function buildZipRig(): ZipRig {
     get forms() { return { chest: forms.chest.k, cage: forms.cage.k, wings: forms.wings.k, signal: forms.signal.k }; },
     useClips(list) {
       // Library clips replace procedural ones with the same name.
+      // (P1-Z4) they were baked on the code-built skeleton: their hips' place is moved by the difference of the rests
+      const dh = J.Hips.map((x, i) => i < 3 ? (x as number) - (JOINTS.Hips[i] as number) : 0);
+      if (dh.some(x => x !== 0)) list = list.map(c => { const k = c.clone(); for (const tr of k.tracks) if (tr.name === 'Hips.position') { const V = tr.values; for (let i = 0; i < V.length; i++) V[i] += dh[i % 3]; } return k; });
       for (const c of list) { const old = actions[c.name]; if (old) { old.stop(); mixer.uncacheAction(old.getClip()); } }
       install(list);
     },

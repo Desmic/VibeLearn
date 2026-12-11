@@ -16,7 +16,8 @@ import './style.css';
 
 import { buildZip } from './zip';
 import { buildCourierZip } from './zip-courier';
-import { buildZipRig, loadBakedClips, ZIP_FORM, ZIP_OLD, type ZipRig } from './zip-rig';
+import { buildZipRig, loadBakedClips, ZIP_FORM, ZIP_OLD, ZIP_SCULPT, useSculptForm, type ZipRig } from './zip-rig';
+import { loadZipSculpt } from './zip/zip-sculpt';   // (task P1-Z4: ?zip=sculpt, his body from the sculpted parts)
 import { buildZipRig as buildZipRigOld } from './zip/zip-rig-old';   // (task P1-Z: ?zip=old, the figure before v15)
 import { outdoorReflection } from './lighting';
 import { shouldHint, HINT_TITLE, hintBody, flagUrl, gpuClass, gpuRoutes, browserName, launcherText, cardChanged, GPU_TEXT, WINDOWS_GRAPHICS_SETTINGS } from './kit/gpu-hint';
@@ -203,6 +204,8 @@ if(paintedStudy){
   scene.environmentIntensity=.30;renderer.toneMappingExposure=1.02;cool.intensity=.12;
 }
 let townRoot:T.Object3D|null=null;
+// (task P1-Z4) ?zip=sculpt: the parts load beside the world; if they fail, the code-built Zip stands in (one warning)
+const zipSculptLoad=paintedStudy&&ZIP_SCULPT?loadZipSculpt():null;
 try { townRoot=await buildWorld(scene) ?? null; }
 catch(error){get('loading').textContent='The study could not load its asset. Reload to retry.';throw error;}
 
@@ -220,7 +223,8 @@ let camDuck=0,camRise=0;
 
 
 // Painted study: Zip is rigged and animated (zip-rig.ts); other studies keep their static figures.
-const zipRig:ZipRig|null=paintedStudy&&new URLSearchParams(location.search).get('rig')!=='0'?(ZIP_OLD?buildZipRigOld():buildZipRig()):null;
+const zipSculpt=zipSculptLoad?await zipSculptLoad:null;if(zipSculpt)useSculptForm(zipSculpt);
+const zipRig:ZipRig|null=paintedStudy&&new URLSearchParams(location.search).get('rig')!=='0'?(ZIP_OLD?buildZipRigOld():buildZipRig(zipSculpt)):null;
 // One baked clip library (Quaternius UAL, CC0) animates Zip and the townsfolk.
 let libraryClips:T.AnimationClip[]=[];
 if(paintedStudy&&new URLSearchParams(location.search).get('clips')!=='procedural'){try{libraryClips=await loadBakedClips('/characters/zip-ual-clips.json')}catch(e){console.warn('Library clips unavailable; using procedural clips',e)}}

@@ -43,3 +43,25 @@ Answers to the reviewers' open questions. Desmic may overrule any; until then bu
     `src/worlds/first-words-loud.ts`; kittest has six cases and the flow test works the rank out again from the data.
   - Kept: the rank names (Stochastic Parrot to "AGI (announced twice)"), Zip's lines, the best rank kept per stop,
     the rank written on the stop's last stars banner with the stop's star tally.
+
+## 12 December 2026
+
+- **Zip keeps the bell as drawn.** Desmic, asked whether the concept's bell should be shorter or rounder: "Keep bell
+  as drawn". And on 11 Dec: "zip is our main character, so we need it to be high quality and needs special care."
+  The code-built Zip's short handbell (my 11 Dec review: "a handbell, not a dress") is therefore not the target.
+- **How Zip gets his quality.** The rig stays (skeleton, clips, eyes of light, springs, nanite skin, the four forms,
+  charms). What changes is where his shapes come from: a 1.5M-face sculpt made from our own three-view sheet in HY 3D
+  Studio, split into parts, then cut, reduced to about 20,300 triangles and baked to one normal map in Blender
+  (`public/characters/zip-sculpt-parts.glb`, task P1-Z4, behind `?zip=sculpt`). Robots need no weight painting: each
+  part follows a bone or a blend along a chain, by the rig's own rule. The code-built Zip stays the default until
+  Desmic approves the sculpt from real-GPU frames.
+- **Mira and the other people go through the game's own character route, not Mixamo.** Mixamo's auto-rigger showed
+  that the Studio's 12,400-triangle quad mesh bends well, but the game already has a shared 17-bone skeleton, CC0
+  clips baked onto it and a face rig (docs/CHARACTER-PIPELINE.md, `authoring/characters/import_ai_character.py`).
+  Next for Mira: that importer with her texture kept (it bakes to vertex colour today, too coarse for a hero at
+  6,200 vertices) and a face that can act. Raw Mixamo files stay out of the repo, as before.
+- **Hy3D's terms.** Desmic read them on 11 Dec: "Licence is permissive, their entire product is create assets for
+  your game or project". I could not open the page myself. Provenance of each file is recorded beside it.
+- **Blind run 50's order of work** (task P1-X): words back beside Zip when the phone is held sideways, the goal arrow
+  neither flips nor points over a drop, the flight's stars say what earned them, the lab frame made one clear idea
+  (a complaint in three runs).
