@@ -1,4 +1,4 @@
-import type { Expr, GameRulesSpec } from '../kit/game-rules';
+import { prepareRules, type Expr, type GameRulesSpec } from '../kit/game-rules';
 import type { StationSpec } from '../kit/station';
 import type { StoryScript } from '../kit/story-script';
 import { ladderEngine, ladderRings, lazyLadderRules, notchT, sayingsProof, type LadderSpec, type Sayings } from '../kit/ladder';
@@ -264,7 +264,10 @@ export const CHIME_KNOT_LADDER: LadderSpec = {
   // (one-note: the great bell obeyed his chant; it rings once, quietly, and the anomaly flag stays where it was)
   outcomes: { ...CHIME_LOCK_LADDER.outcomes, 'one-note': { scene: 'one-note', obeyed: true }, awake: { scene: 'bells-ring', success: true } },
 };
-export const CHIME_KNOT_RULES = lazyLadderRules(CHIME_KNOT_LADDER, { id: 'chime.knot', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'rule-holds', from: 0 } } });
+export const CHIME_KNOT_RULES = lazyLadderRules(CHIME_KNOT_LADDER, { id: 'chime.knot', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'rule-holds', from: 0 } } });
+/** (task P1-L3) the tower's machines' rules, made in idle slices from the moment Chime Isle's area loads (the lock's took 1.2-1.4 s
+ *  on the main thread at the first tap on Zip's engine); read sooner, the rest is made at once */
+export const prepareChimeRules = () => prepareRules([CHIME_LOCK_RULES, CHIME_BARD_RULES, CHIME_KNOT_RULES]);
 export const CHIME_KNOT_STATION: StationSpec & { content: EchoContent } = {
   kind: 'station', id: 'chime-knot', name: 'The Warden\'s last word: the great bell on Zip\'s ring', teaches: ['sampling', 'temperature', 'context', 'pieces', 'room', 'provenance'],
   place: { anchor: 'chime-tower', r: 3.8 }, action: 'Open your engine', rules: 'chime.knot',

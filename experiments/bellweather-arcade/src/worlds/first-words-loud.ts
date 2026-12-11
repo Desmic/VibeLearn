@@ -9,6 +9,8 @@ export const FIRST_WORDS_LOUD = {
     misfire: { fill: ['#fff1f5', '#ff9ec4', '#e2457e'], glow: 'rgba(255,112,166,.9)', rim: 'rgba(58,8,32,.92)' } as WordStyle,
     /** a goal star earned: the Peal's own gold, the star big and its reason under it */
     star: {} as WordStyle,
+    /** a goal not yet earned (called out once, as it first comes into view): the same gold star as an outline (task P1-V2) */
+    goal: { outline: true } as WordStyle,
     /** a combo: sea-glass teal, a deep blue rim */
     combo: { fill: ['#f0fffb', '#7ff0d8', '#17a99a'], glow: 'rgba(90,240,214,.85)', rim: 'rgba(6,36,52,.92)' } as WordStyle,
   },

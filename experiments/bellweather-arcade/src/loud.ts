@@ -49,7 +49,7 @@ export function buildLoud(o: LoudHost) {
     /** the screen it was asked for on (guide.scene): one asked for in the world waits out a flight or a film */ scene?: string;
     /** it has lost its moment if it cannot show within this many seconds (dropped as stale) */ stale?: number };
   const queue: Call[] = []; let showing = 0;
-  const log: { t: number; tag: string; text: string; sub?: string; box: Rect | null; zip: Rect | null; clear: boolean; cut?: boolean; end?: 'covered' | 'superseded'; scene?: string }[] = [];
+  const log: { t: number; tag: string; text: string; sub?: string; box: Rect | null; zip: Rect | null; clear: boolean; cut?: boolean; end?: 'covered' | 'superseded' | 'held'; scene?: string }[] = [];
   let t = 0;
   // What became of each callout (tests: why a callout the game was asked for did not show, P0-A item 4). Only recorded here;
   // nothing in it changes when, where or whether anything is shown. A callout waits for the stage, a choice, another
@@ -84,9 +84,16 @@ export function buildLoud(o: LoudHost) {
   // columns beside him (kit/peal-bells.ts `cols`). If it still finds no place within `roomFor` s, the room is given back
   // for as long (what it hid shows again), then asked for again, until the callout shows or its wait runs out.
   const landscape = () => innerWidth > innerHeight && innerHeight <= 500, roomFor = 4;
-  let roomT = 0, room = false;
+  let roomT = 0, room = false; const requeued = new WeakSet<object>();
   const setRoom = (on: boolean) => { if (room !== on) { room = on; g.makeRoom(on); } };
   const tickCalls = (dt: number) => {
+    // (task P1-V2: a speaker's card that opens while a callout is rising takes the floor; the callout goes back to the
+    // front of the queue and plays again after it, unless it had shown most of its time; once only)
+    if (showing > 0 && current && g.speechCard && shownFor < current.secs * .6 && !requeued.has(current)) {
+      const c = current; requeued.add(c); o.pealFx.endRise(); showing = 0; current = null;
+      const l = log[log.length - 1]; if (l && l.tag === c.tag) l.end = 'held';
+      queue.unshift(c); queuedAt.set(c, t); fate.set(c.tag, { state: 'queued', since: +t.toFixed(2) }); return;
+    }
     if (showing > 0) {
       showing -= dt;
       if (current) {   // (a rise that ended early, or one that is longer than ours should be, is another callout's: the peal's own rise takes the stage)
@@ -155,13 +162,13 @@ export function buildLoud(o: LoudHost) {
   const goalsOf = (st: Station) => [st, ...allStations().filter(x => x.spec.stars.joins === st.spec.id)].flatMap(x => x.goals()).filter(x => !x.done && !x.got).map(x => x.goal);
   const callGoals = (id: string, goals: string[], flight = false) => {
     if (goalsCalled.has(id) || !goals.length) return; goalsCalled.add(id);
-    // one callout a goal, one after another (an empty star, the goal under it: the earned star's callout is the full one),
+    // one callout a goal, one after another (the star as an outline, the goal under it: the earned star's callout is the full one),
     // so each reads on a phone held upright; a flight's are short and only in its first moments, before the first fork's
     // gates need reading (what has no moment left is dropped: it is on the flight's banner and in the journal)
     // (sized for the screen: an upright one needs it wide to read, a wide one has height for only a small one; and a goal
     // that finds no place soon has lost its moment, it never holds the callouts behind it)
     const scale = innerWidth < innerHeight ? L.scale.goals : L.scale.goalsWide;
-    goals.forEach((goal, i) => call({ tag: `goals:${id}:${i}`, text: '☆', sub: goal, style: L.styles.star, scale, secs: flight ? L.secs.goalsFlight : L.secs.goals,
+    goals.forEach((goal, i) => call({ tag: `goals:${id}:${i}`, text: '★', sub: goal, style: L.styles.goal, scale, secs: flight ? L.secs.goalsFlight : L.secs.goals,
       stale: flight ? L.secs.goalsStale : L.secs.goalsStale * 5, compact: { sub: goal, scale: scale * .75 }, sound: () => sfx.bellAt(659.25 * 2 ** (i * 4 / 12), .4, 0) }));
   };
   const tickGoals = () => {

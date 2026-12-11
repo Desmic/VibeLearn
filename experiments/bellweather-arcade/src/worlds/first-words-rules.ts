@@ -81,7 +81,9 @@ export const GATE_LADDER: LadderSpec = {
   schema: 'vibelearn.ladder.v1', slots: 2,
   // (sure .6: two notes that agree only half way leave it unsure: it stammers rather than pick one)
   engine: { n: 3, sure: .6, top: 4, corpus: [], end: '.', unsure: 'um', finish: 14, whole: true, context: GATE_NOTES, prompt: ['gate', 'take', 'the'] },
-  grammar: { subject: 'gate', moves: [], fails: {}, toward: 'take', places: [
+  // (task P1-L3: a note that says nothing about a way, the tea stall's alone, leaves it nothing to say: `blank`, its own
+  //  outcome, apart from two notes that pull two ways, where it stammers)
+  grammar: { subject: 'gate', moves: [], fails: {}, toward: 'take', blank: 'blank', places: [
     { words: ['the', 'lotus', 'terraces', 'stairs', 'to', 'the', 'bell', 'gardens'], goal: true, name: 'the bell gardens' },
     { words: ['the', 'lotus', 'terraces', 'stairs'], name: 'the Lotus Terraces stairs, to nowhere', outcome: 'aimless' },
     { words: ['the', 'old', 'bridge'], name: 'the Old Bridge', outcome: 'stale' },
@@ -96,7 +98,7 @@ export const GATE_LADDER: LadderSpec = {
   made: 'gardens',
   outcomes: {
     awake: { scene: 'open', success: true }, unfinished: { scene: 'partial' }, partial: { scene: 'partial' }, aimless: { scene: 'aimless' },
-    stale: { scene: 'stale' }, decoy: { scene: 'decoy' }, 'rises-and-hangs': { scene: 'stammer' }, nothing: { scene: 'vague' },
+    stale: { scene: 'stale' }, decoy: { scene: 'decoy' }, 'rises-and-hangs': { scene: 'stammer' }, nothing: { scene: 'vague' }, blank: { scene: 'blank' },
   },
 };
 /** add a game's own steps to rules derived from a ladder: extra state and actions, and a guard on the ladder's own actions
@@ -108,8 +110,8 @@ const withSteps = (spec: GameRulesSpec, o: { state: Record<string, FieldDef>; ac
 };
 const inSatchel = (w: string): Expr => or(eq(f('s0'), w), eq(f('s1'), w));
 // (made the first time they are read, task P1-L2: kit/game-rules.ts lazyRules)
-export const GATE_RULES: GameRulesSpec = lazyRules({ schemaVersion: '1', id: 'first-words.blossom-gate', version: '3' }, () => withSteps(
-  ladderRules(GATE_LADDER, { id: 'first-words.blossom-gate', version: '3', decisions: { loop: 'next-input', predict: 'destination-prediction', cast: { id: 'context-selection', from: 0 } } }),
+export const GATE_RULES: GameRulesSpec = lazyRules({ schemaVersion: '1', id: 'first-words.blossom-gate', version: '4' }, () => withSteps(
+  ladderRules(GATE_LADDER, { id: 'first-words.blossom-gate', version: '4', decisions: { loop: 'next-input', predict: 'destination-prediction', cast: { id: 'context-selection', from: 0 } } }),
   {
     state: { satchel: bool(), askedSupport: bool(), ordered: bool() },
     guard: { prefix: ['absorb.'], when: f('satchel') },

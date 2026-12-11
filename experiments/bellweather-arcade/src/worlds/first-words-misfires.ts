@@ -1,6 +1,6 @@
 import type { MisfireSpec } from '../kit/misfires';
 import { BLOSSOM_FAN, LOOM_FAN, CHIME_FAN } from './first-words-flight';
-import { LOOM_RULES } from './stop2-loom';
+import { LOOM_RULES, LOOM_FIT_ROUTE } from './stop2-loom';
 import { CHIME_CONSOLE } from './stop3-chime';
 
 // The Misfires journal of "The First Words" (task J2; kit/misfires.ts). Every kind of wrong outcome the game's machines
@@ -199,8 +199,8 @@ export const FIRST_WORDS_MISFIRE_PLAYS: { card: string; station?: string; acts?:
   { card: 'surrender', station: 'relay-contact', acts: ['tune.7', 'call', ...RELAY_HEARD, 'load.seven', 'load.surrender', 'load.mira', 'load.its', 'cast'] },
   { card: 'stuck', station: 'relay-contact', acts: ['tune.7', 'call', ...RELAY_HEARD, 'load.seven', 'load.its', 'cast'] },
   { card: 'lost-thread', station: 'relay-contact', acts: ['tune.7', 'call', ...RELAY_HEARD, 'load.mira', 'load.its', 'cast'] },
-  { card: 'unhex', station: 'loom-fit', acts: ['lift', 'lift', 'lift', 'predict.pieces', 'verb.unhex', 'who.tavi', 'from.loom', 'weave'] },
-  { card: 'spill', station: 'loom-fit', acts: ['lift', 'lift', 'lift', 'predict.pieces', 'verb.free', 'who.both', 'from.loom', 'weave'] },
+  { card: 'unhex', station: 'loom-fit', acts: [...LOOM_FIT_ROUTE, 'verb.unhex', 'who.tavi', 'from.loom', 'weave'] },
+  { card: 'spill', station: 'loom-fit', acts: [...LOOM_FIT_ROUTE, 'verb.free', 'who.both', 'from.loom', 'weave'] },
   { card: 'cabbage', station: 'chime-warmth', acts: ['cast', 'cast', 'predict.dimmest'] },
   { card: 'grind', station: 'chime-warmth', acts: ['cast', 'cast', 'predict.same', 'dial.warm', 'cast.lock'] },
   { card: 'teacups', station: 'chime-warmth', acts: ['cast', 'cast', 'predict.same', 'dial.hot', 'cast.lock'] },

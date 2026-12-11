@@ -1,6 +1,7 @@
 import type { PealSpec } from '../kit/peal';
 import { ladderRoute } from '../kit/ladder';
 import { CHIME_LOCK_STATION, CHIME_BARD_STATION, CHIME_KNOT_STATION } from './stop3-chime';
+import { LOOM_FIT_ROUTE } from './stop2-loom';
 
 // The Peal for "The First Words" (task G, 15 Nov; FLAIR-RESEARCH "Recommendations" A): a rank for reading the engine.
 // The town's bells are the meter. Every call the player makes before an outcome, and gets right, rings it up; a wrong
@@ -89,7 +90,7 @@ export const FIRST_WORDS_PEAL_PLAYS = {
     [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.um', 'cast', 'absorb.toward', 'load.toward', 'predict.Bellweather', 'cast',
       'absorb.to', 'unload.2', 'load.to', 'cast', 'load.Blossom', 'cast', 'loop-run']],
     [1, 'blossom-gate', [...GATE_PAIR, 'predict.um', 'support.route', 'cast', ...GATE_SWAP, 'predict.lotus', 'cast', 'orders.east']],
-    [2, 'loom-fit', ['lift', 'lift', 'lift', 'predict.pieces']],
+    [2, 'loom-fit', LOOM_FIT_ROUTE],
     [3, 'chime-lock', LOCK], [3, 'chime-bard', BARD], [3, 'chime-knot', KNOT3],
   ],
   // reasonable but imperfect: calls the favourite after "rise" (it was unsure), the Gate's first pair wrong, the Warden's
@@ -98,7 +99,7 @@ export const FIRST_WORDS_PEAL_PLAYS = {
     [1, 'wake-skiff', [...ABSORB, 'load.Skiff', 'load.rise', 'predict.slowly', 'cast', 'absorb.toward', 'load.toward', 'predict.Bellweather', 'cast',
       'absorb.to', 'unload.2', 'load.to', 'cast', 'load.Blossom', 'cast', 'loop-run']],
     [1, 'blossom-gate', [...GATE_PAIR, 'predict.lotus', 'support.route', 'cast', ...GATE_SWAP, 'predict.lotus', 'cast', 'orders.gardens']],
-    [2, 'loom-fit', ['lift', 'lift', 'lift', 'predict.pieces']],
+    [2, 'loom-fit', LOOM_FIT_ROUTE],
     // (the evening bell cast warm first, a gamble; then cold. The bard cast cold first, then warm)
     [3, 'chime-lock', [...beforeLast(LOCK).filter(a => a !== 'dial.cold'), 'cast', 'dial.cold', 'cast']], [3, 'chime-bard', [...beforeLast(BARD), 'dial.cold', 'cast', 'dial.warm', 'cast']], [3, 'chime-knot', KNOT3],
   ],

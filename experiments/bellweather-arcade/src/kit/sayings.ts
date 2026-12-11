@@ -92,7 +92,14 @@ export interface BuiltSayings {
   anchor(id: string): T.Vector3 | null;
   /** light a place's writing gold (a thread leads to it) */
   glow(ids: string[]): void;
+  /** a written place's face as data, to be shown close up (its title, its lines with their read-counts, its look); null:
+   *  not one of these, or a voice */
+  face?(id: string): SignFace | null;
+  /** the places whose writing is lit now */
+  lit?(): string[];
 }
+/** a sign's face as data (kit: anything a game writes on its signs) */
+export interface SignFace { id: string; kind: Exclude<SayingPlace['kind'], 'voice'>; title?: string; lines: { line: string; times?: number }[]; look: Look }
 
 /** the sayings built in this world (one town at a time): what an engine view's threads lead to and light */
 export const sayingsInWorld: { built: BuiltSayings | null; all: BuiltSayings[]; near(p: T.Vector3): ReturnType<BuiltSayings['near']> } = {
@@ -100,6 +107,10 @@ export const sayingsInWorld: { built: BuiltSayings | null; all: BuiltSayings[]; 
   /** (task R: each isle has its sayings too) the nearest readable place of any set built */
   near(p) { for (const b of sayingsInWorld.all) { const n = b.near(p); if (n) return n; } return null; },
 };
+/** a written place's face, from whichever set built it (null: none) */
+export const signFace = (id: string): SignFace | null => { for (const b of sayingsInWorld.all) { const f = b.face?.(id); if (f) return f; } return null; };
+/** every place lit now, in any set built */
+export const signsLit = (): string[] => sayingsInWorld.all.flatMap(b => b.lit?.() ?? []);
 
 export function buildSayings(parent: T.Object3D, spec: Sayings, dress?: SayingsDress): BuiltSayings {
   const group = new T.Group(); group.name = 'sayings'; parent.add(group);
@@ -137,6 +148,9 @@ export function buildSayings(parent: T.Object3D, spec: Sayings, dress?: SayingsD
     },
     anchor(id) { const p = spec.places.find(x => x.id === id); return p ? new T.Vector3(...p.at) : null; },
     glow(ids) { const on = new Set(ids); for (const [id, m] of lit) m.opacity = on.has(id) ? .85 : 0; },
+    face(id) { const p = written.find(x => x.id === id); if (!p || p.kind === 'voice') return null;
+      return { id, kind: p.kind, title: p.title, lines: spec.lines.filter(l => l.place === id).map(l => ({ line: l.line, times: l.times })), look: dress?.look ?? LOOKS[p.kind as keyof typeof LOOKS] }; },   // (a dressed set's own look: the close-up matches the sign)
+    lit() { return [...lit].filter(([, m]) => m.opacity > .5).map(([id]) => id); },
   };
   sayingsInWorld.all.push(built); return sayingsInWorld.built = built;
 }

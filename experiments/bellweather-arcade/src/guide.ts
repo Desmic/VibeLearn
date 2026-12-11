@@ -9,6 +9,7 @@ import type { Voice } from './kit/voice';
 import { inputMode } from './kit/input-mode';
 import { tapGuard } from './kit/tap-guard';
 import { sayingsInWorld } from './kit/sayings';
+import { buildSignInset } from './sign-inset';
 
 // Player guidance shared by every beat and every future subject's game:
 // one goal line, one beacon in the world (with an edge arrow when it is off
@@ -64,6 +65,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const card = document.createElement('div'); card.className = 'story-card'; card.hidden = true; card.setAttribute('role', 'dialog'); host.appendChild(card);
   // the shared world overlay, and the named things that can speak or be pointed at
   const overlay = createOverlay(host, camera);
+  // a sign close up while Zip reads it, and in his ring when a sign matters there (task P1-V2, src/sign-inset.ts)
+  const signInset = buildSignInset(host, overlay);
   const anchors = new Map<string, () => T.Vector3 | null>();
   // ── One voice at a time (task P1-V; review B 4 and 9, critic run 3: "too much text at once"). Everything that talks or
   // labels takes the floor here, one at a time, by rank: story speech (a card or bubble, a line of a scene) > a lab cut-in >
@@ -79,7 +82,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   /** seconds a waiting bark in passing or toast stays worth showing */
   const BARK_STALE = 6, TOAST_STALE = 3;
   // (a line cut into by a newer one comes back after it only if it still has this long to run: a scene's lines are timed)
-  const BARK_RESUME = 1.5;
+  const BARK_RESUME = 1.5, BACK_AFTER = .4;
+  let floorFreeT = 0;
   const voiceSrc: Partial<Record<'cutin' | 'callout', () => boolean>> = {};
   let sceneSrc: (() => Scene | null) | null = null;
   const sceneNow = (): Scene => sceneSrc?.() ?? (host.classList.contains('cutscene') ? 'film' : host.matches('.engine-mode') ? 'ring' : 'world');
@@ -93,6 +97,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   /** passing lines of lower rank waiting for the floor (stale after BARK_STALE s) */
   const barkQueue: { who: string; text: string; sec: number; opts: BarkOpts; at: number; scene: Scene }[] = [];
   const toastQueue: { text: string; ms: number; at: number; scene: Scene }[] = [];
+  let cardAt: (() => T.Vector3 | null) | null = null; const voicedAt: { at: T.Vector3; until: number }[] = [];
   let signLit: string | null = null, signText = '', bannerHold: ((then: () => void) => void) | null = null;
   let voiceClock = 0, voiceBusy = false, overBark = false, nextTally: { got: number; of: number; name: string } | null = null;
   // tutorial prompts on the thing itself ("tap" on a word), and target brackets on what the action button will use
@@ -158,7 +163,13 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const thoughts: { text: string; who: 'zip' | 'warden'; at: number; engine?: boolean; react?: boolean; keep?: boolean; anywhere?: boolean; scene?: Scene }[] = [], thoughtSeen = new Set<string>(), shownLog: string[] = []; let roomHeld = false, thoughtsHeld = false, thoughtEngine = false, thoughtReact = false, thoughtWho: 'zip' | 'warden' = 'zip', thoughtT = 0, thoughtGap = 0, thoughtShown = 0, thinker: (() => T.Vector3) | null = null;
   // toasts and star results
   const toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.hidden = true; host.appendChild(toastEl);
-  let toastTimer = 0, toastRank: 'speech' | 'bark' | 'toast' = 'toast';
+  // (an 'answer' is a toast that answers the player's own tap or key, task P1-V2: "Tap a word first", "The ring is full")
+  type ToastRank = 'speech' | 'bark' | 'toast' | 'answer';
+  const TOAST_RANK: Record<ToastRank, number> = { speech: RANK.speech, bark: RANK.bark, toast: RANK.toast, answer: RANK.thought + .5 };
+  let toastTimer = 0, toastRank: ToastRank = 'toast', lastInput = -1e9;
+  // the player's own input, for answers: a toast asked for within ANSWER_MS of a tap or a key answers it
+  const ANSWER_MS = 600, input = () => { lastInput = performance.now(); };
+  window.addEventListener('pointerup', input, true); window.addEventListener('keydown', input, true);
   // ── the floor (task P1-V): what of each rank is on screen now ──
   const isRibbon = () => card.classList.contains('ribbon');
   const barkUp = (b: Bark) => b.t > 0 && !b.held && !b.el.hidden;
@@ -170,11 +181,11 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       case 'callout': return !!voiceSrc.callout?.();
       case 'thought': return thoughtT > 0 && !thought.hidden;
       case 'bark': return barks.some(b => barkUp(b) && b.rank === 'bark') || folkUp() || (!toastEl.hidden && toastRank === 'bark');
-      case 'toast': return !toastEl.hidden && toastRank === 'toast';
+      case 'toast': return !toastEl.hidden && (toastRank === 'toast' || toastRank === 'answer');
     }
   };
   /** something that outranks `k` is on screen, so `k` waits (the stars banner holds the voices under a callout too) */
-  const above = (k: VoiceKind) => (RANK[k] < RANK.callout && cardOpen) || KINDS.some(x => RANK[x] > RANK[k] && showingKind(x));
+  const above = (k: VoiceKind) => (RANK[k] < RANK.callout && cardOpen) || KINDS.some(x => RANK[x] > RANK[k] && showingKind(x)) || (RANK[k] <= RANK.thought && !toastEl.hidden && toastRank === 'answer');
   /** an item asked for in scene `s`: show it now, let it wait (asked in the world, a flight, ring or film is up), or drop it
    *  (asked inside a flight, ring or film that has ended) */
   const sceneFate = (s: Scene): 'show' | 'wait' | 'drop' => { const now = sceneNow(); return s === now ? 'show' : s === 'world' ? 'wait' : now === 'world' ? 'drop' : 'wait'; };
@@ -200,7 +211,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     b.el.innerHTML = ''; if (who !== 'Zip' && !opts.anon) { const n = document.createElement('b'); n.className = 'who'; n.textContent = who; b.el.appendChild(n); }
     b.el.appendChild(document.createTextNode(text)); if (!b.held) said(who, text); barkLog.push(who + ': ' + text); if (barkLog.length > 30) barkLog.shift();
     overlay.pin('bark-' + barks.indexOf(b), b.el, at, { rank: 9, edge: true, lift: 12 });
-    if (!toastEl.hidden && RANK[toastRank] <= RANK[rank]) { toastEl.hidden = true; clearTimeout(toastTimer); }   // a toast gives way to any line
+    if (!toastEl.hidden && TOAST_RANK[toastRank] <= RANK[rank]) { toastEl.hidden = true; clearTimeout(toastTimer); }   // a toast gives way to any line it does not outrank
     return b.held ? 0 : speakBark(b);
   };
   /** a passing line's voice, the first time it shows (seconds it lasts, 0 when silent) */
@@ -209,7 +220,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     b.spoke = true; b.voiced = true; void voice.play(b.who, b.text, { channel: 'bark', clarity: b.tone === 'static' ? 0 : zipClarity, ...placeVoice(b.at?.()) });
     const d = voice.duration(b.who, b.text); b.t = Math.max(b.t, d + .5); return d;
   };
-  const showToast = (text: string, ms: number, rank: 'speech' | 'bark' | 'toast') => {
+  const showToast = (text: string, ms: number, rank: ToastRank) => {
     toastRank = rank; toastEl.textContent = text; toastEl.hidden = false; toastEl.classList.remove('stars');
     toastEl.classList.remove('pop'); void toastEl.offsetWidth; toastEl.classList.add('pop');
     if (thinker) overlay.pin('toast', toastEl, () => thinker ? toastAt.copy(thinker()).setY(thinker().y + 2.3) : null, { rank: 7, lift: 0 }); else overlay.unpin('toast');
@@ -218,6 +229,9 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   /** a toast waits while anything else speaks (at most TOAST_STALE s, then it has lost its moment); a line with no place
    *  in the world shown as a toast keeps its line's rank */
   const toastAs = (text: string, ms: number, rank: 'speech' | 'bark' | 'toast') => {
+    // an answer to the player's own tap goes ahead of the queue (only story speech holds it): a thought or a passing line
+    // showing waits under it, as under a reaction (task P1-V2)
+    if (rank === 'toast' && performance.now() - lastInput < ANSWER_MS && !(cardOpen && !isRibbon())) { showToast(text, ms, 'answer'); return; }
     if (rank !== 'speech' && above(rank)) { toastQueue.push({ text, ms, at: voiceClock, scene: sceneNow() }); if (toastQueue.length > 3) toastQueue.shift(); return; }
     showToast(text, ms, rank);
   };
@@ -262,6 +276,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
 
   const api = {
     get cardOpen() { return cardOpen; },
+    /** a speaker's card or bubble is up (not a stars banner): story speech, which every other voice gives way to */
+    get speechCard() { return cardOpen && !isRibbon(); },
     /** the open line carries on by itself in this many seconds (-1: it waits, or none is open); for tests */
     get lineLeft() { return cardOpen ? +lineT.toFixed(2) : -1; },
     /** the lone choices of lines that carried on by themselves, oldest first (tests: a "read on" already gone) */
@@ -296,6 +312,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     get tallies() { return tallyLog.slice(); },
     /** the sign Zip is reading now (its place id and words; lit, no box), or null (tests) */
     get reading() { return signLit ? { place: signLit, text: signText } : null; },
+    /** the signs shown close up now, and when (tests, task P1-V2) */
+    get signs() { return signInset.state; },
     /** what a speaker is saying in passing now ('' when nothing) */
     // (a line waiting for the floor is still the speaker's line: the story does not say it again)
     barkOf(who: string) { const b = barks.find(x => x.who === who && x.t > 0 && (x.held || !x.el.hidden)); return b ? b.el.textContent ?? '' : ''; },
@@ -319,7 +337,16 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     /** how clear Zip's (robot) voice is: 0 broken … 1 clean */
     set zipClarity(k: number) { zipClarity = k; },
     /** say a line aloud from a point in the world without a bubble (townsfolk greetings): seconds it lasts, 0 if unvoiced */
-    speakAt(speaker: string, text: string, at: T.Vector3) { said(speaker, text); if (!voice?.has(speaker, text)) return 0; void voice.play(speaker, text, { channel: 'bark', ...placeVoice(at) }); return voice.duration(speaker, text); },
+    speakAt(speaker: string, text: string, at: T.Vector3) { said(speaker, text); if (!voice?.has(speaker, text)) return 0; void voice.play(speaker, text, { channel: 'bark', ...placeVoice(at) }); const d = voice.duration(speaker, text); voicedAt.push({ at: at.clone(), until: voiceClock + d }); if (voicedAt.length > 6) voicedAt.shift(); return d; },
+    /** who is speaking now and where (read-only, task P1-V2 for the court's lamps): the world point of each line on screen
+     *  (a speaker's bubble, a passing line) and of each voiced line said without a bubble while it plays; a fresh array */
+    speakingAt(): T.Vector3[] {
+      const out: T.Vector3[] = [];
+      if (cardOpen && !isRibbon() && cardAt) { const p = cardAt(); if (p) out.push(p.clone()); }
+      for (const b of barks) if (barkUp(b) && b.at) { const p = b.at(); if (p) out.push(p.clone()); }
+      for (const v of voicedAt) if (v.until > voiceClock) out.push(v.at.clone());
+      return out;
+    },
     /** a tutorial prompt on a thing in the world: a pulsing ring and one verb ("Tap"), no card */
     prompt(id: string, at: (() => T.Vector3 | null) | null, verb = 'Tap') {
       let el = prompts.get(id);
@@ -370,7 +397,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       // a speaker who is somewhere in the world talks in a bubble over their head
       let at = opts.at ?? (opts.via ? anchors.get(opts.via) : opts.speaker ? opts.speaker === 'Zip' ? (() => thinker ? head(thinker(), zipHead, 1.75) : null) : anchors.get(opts.speaker) : undefined);
       if (at && !at()) at = undefined;   // the speaker isn't in the world right now: the card at the bottom
-      card.classList.toggle('bubble', !!at && !opts.chips);
+      card.classList.toggle('bubble', !!at && !opts.chips); cardAt = at && !opts.chips ? at : null;
       if (at && !opts.chips) overlay.pin('card', card, at, { rank: 10, edge: true, keep: true, lift: 14 }); else overlay.unpin('card');
       if (voice && opts.speaker && voice.has(opts.speaker, text)) void voice.play(opts.speaker, text, { channel: 'line', fx: opts.via ? 'radio' : undefined, clarity: zipClarity, ...placeVoice(at?.()) });
       else voice?.stopLine();
@@ -512,7 +539,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       if (id === 'saying') {
         const ring = host.matches('.engine-mode,.puzzle-mode'), place = text && thinker ? sayingsInWorld.near(thinker())?.place.id ?? null : null;
         if (place !== signLit && !ring) { for (const b of sayingsInWorld.all) b.glow(place ? [place] : []); }
-        signLit = ring ? null : place; signText = signLit ? text ?? '' : ''; return;
+        signLit = ring ? null : place; signText = signLit ? text ?? '' : ''; signInset.read(signLit); return;
       }
       let l = labels.get(id);
       if (!text) { if (l) { overlay.unpin('label-' + id); l.el.remove(); labels.delete(id); } return; }
@@ -539,6 +566,9 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       // passing lines (task P1-V): one shows; a passing line of lower rank waits, its time paused, while a higher voice
       // speaks; a line put on hold comes back once the floor is free, unless it has waited longer than BARK_STALE
       const speechCard = cardOpen && !isRibbon();
+      // (a held line comes back once the floor has been free a moment, not in the instant between two lines of a
+      // dialogue: task P1-V2)
+      floorFreeT = speechCard ? 0 : floorFreeT + dt;
       for (const b of barks) if (b.t > 0) {
         if (b.held) { if (voiceClock - (heldAt.get(b) ?? voiceClock) > BARK_STALE) endBark(b); continue; }
         const wait = above(b.rank); if (b.el.hidden !== wait) b.el.hidden = wait;
@@ -546,7 +576,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       }
       if (!barks.some(b => b.t > 0 && !b.held)) {
         const back = barks.filter(b => b.t > 0 && b.held).sort((a, b) => (heldAt.get(b) ?? 0) - (heldAt.get(a) ?? 0))[0];
-        if (back) { if (!speechCard && !above(back.rank)) backBark(back); }
+        if (back) { if (!speechCard && floorFreeT >= BACK_AFTER && !above(back.rank)) backBark(back); }
         else {
           for (let i = barkQueue.length - 1; i >= 0; i--) if (voiceClock - barkQueue[i].at > BARK_STALE || sceneFate(barkQueue[i].scene) === 'drop') barkQueue.splice(i, 1);
           const i = barkQueue.findIndex(q => sceneFate(q.scene) === 'show');
@@ -645,6 +675,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
         else overlay.pin('thought', thought, () => thinker ? head(thinker(), zipHead, 1.9) : null, { rank: 8, edge: true, keep: true, lift: thoughtReact && !act.hidden ? REACT_LIFT : 18, avoid: thoughtAvoid });
       }
       for (const [id, l] of labels) if (!overlay.has('label-' + id)) overlay.pin('label-' + id, l.el, () => l.at, { rank: 3 });
+      signInset.tick(dt);
       // the floor, for the page (style.css: the goal line yields to every voice, the townsfolk's greeting to any higher one)
       // and for tests (seconds with 0, 1, 2 … voices on screen at once)
       { const on = KINDS.filter(showingKind), busy = on.length > 0, ob = above('bark');

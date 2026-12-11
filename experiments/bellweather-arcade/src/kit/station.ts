@@ -104,7 +104,7 @@ export function verdictOf(engine: GameRulesEngine, before: State, action: string
 export interface JudgementKind { verdict: 'right' | 'wrong'; forced: boolean; untouched: string[] }
 /** was this judgement a choice? (null: the action does not judge the decision from there). `touched(field)`: has the
  *  player changed it (at play: since the station opened; in a static check: it differs from its starting value) */
-export function judgementKind(engine: GameRulesEngine, before: State, action: string, decision: string, opts: { touched: (field: string) => boolean; settings?: string[][] }): JudgementKind | null {
+export function judgementKind(engine: GameRulesEngine, before: State, action: string, decision: string, opts: { touched: (field: string) => boolean; settings?: string[][]; /** 0: only single settings changed (before task P1-L3) */ moves?: 0 | 2 }): JudgementKind | null {
   const verdict = verdictOf(engine, before, action, decision); if (!verdict) return null;
   const spec = engine.spec, settings = opts.settings ?? settingsOf(spec), start = engine.initialState();
   const flips = function* (fields: string[]) { for (const f of fields) for (const v of othersOf(spec.state[f], before[f])) yield verdictOf(engine, { ...before, [f]: v }, action, decision); };
@@ -112,6 +112,18 @@ export function judgementKind(engine: GameRulesEngine, before: State, action: st
   let forced = true;
   for (const a of Object.keys(spec.actions)) { if (a === action) continue; const v = verdictOf(engine, before, a, decision); if (v && v !== verdict) { forced = false; break; } }
   if (forced) outer: for (const g of settings) for (const v of flips(g)) if (v && v !== verdict) { forced = false; break outer; }
+  // (task P1-L3) ...nor one or two of the player's own moves away (the actions that set things and judge nothing: taking a
+  // word off the ring, loading one, turning a dial). A cast two edits from a right one was a real try; one with no other
+  // answer within two moves stays forced (the 10 Dec rule: forced and untouched answers are not evidence)
+  if (forced && opts.moves !== 0) {
+    const moves = Object.keys(spec.actions).filter(a => a !== action && !judges(spec.actions[a]));
+    const after = (s: State, a: string) => { try { return engine.allowed(s, a) ? engine.apply(s, a).state : null; } catch (e) { if (e instanceof GameRulesError) return null; throw e; } };
+    outer2: for (const a1 of moves) {
+      const s1 = after(before, a1); if (!s1) continue;
+      const v1 = verdictOf(engine, s1, action, decision); if (v1 && v1 !== verdict) { forced = false; break; }
+      for (const a2 of moves) { const s2 = after(s1, a2); if (!s2) continue; const v2 = verdictOf(engine, s2, action, decision); if (v2 && v2 !== verdict) { forced = false; break outer2; } }
+    }
+  }
   // untouched: a right answer resting on a setting the player never changed (still at its start, and it matters)
   const untouched: string[] = [];
   if (verdict === 'right') for (const g of settings) {

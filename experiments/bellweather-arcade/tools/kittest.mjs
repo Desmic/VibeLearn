@@ -392,6 +392,21 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   t('pieces: cuts are letter offsets, and cutting there gives the pieces back', cutsOf(['Moss', 'ing']).join() === '4' && cutAt('Mossing', [4]).join('|') === 'Moss|ing');
   t('pieces: a hand-written split that is not longest first is caught', checkPieces(V, [{ text: 'mossing', pieces: [['mo', 'ss', 'ing']] }]).length === 1 && !checkPieces(V, [{ text: 'mossing pond', pieces: [['moss', 'ing'], ['pond']] }]).length);
   t('pieces: a piece shorter than the minimum is reported', checkPieces(V, [], { minPiece: 2 }).some(x => x.includes('"g"'))); }
+// kit/cuts.ts (task P1-L3): a cut step's answers come from its pieces and its room, never written; its rules judge them
+{ const { cutAnswers, cutRules, cutRoute, gapsOf, checkCuts } = await kit('cuts.js'); const { GameRulesEngine } = await kit('game-rules.js');
+  const C = { schema: 'vibelearn.cuts.v1', vocab: ['moss', 'mo', 'ss', 'ing', 'pond', 'the'], text: 'the mossing pond', room: 3 };
+  const A = cutAnswers(C);
+  t('cuts: the right cuts are where the pieces meet, longest first', A.cuts.join() === 'gap.1.4' && A.pieces.join('|') === 'the|moss|ing|pond', JSON.stringify(A));
+  t('cuts: a rail of 3 drops the oldest piece; it still holds from the second word', A.fell.join() === 'the' && A.heard === 1, JSON.stringify(A));
+  t('cuts: with every word one piece, or no room limit, the answers change', cutAnswers({ ...C, vocab: ['the', 'mossing', 'pond'] }).cuts.length === 0 && cutAnswers({ ...C, room: undefined }).heard === 0);
+  const r = cutRules(C, { when: true, decisions: { cuts: 'cut-it', heard: 'holds' }, done: [{ op: 'set', field: 'done', value: true }] });
+  const rules = { schemaVersion: '1', id: 't.cuts', version: '1', state: { done: { type: 'boolean', initial: false }, ...r.state }, actions: r.actions, objectives: { done: { when: { field: 'done' } } } };
+  const play = acts => { const E = new GameRulesEngine(rules); let st = E.initialState(); const ev = []; for (const a of acts) { const tr = E.apply(st, a); st = tr.state; ev.push(...tr.events.map(e => e.id)); } return { st, ev }; };
+  t('cuts: a toggle per gap, each its own action', gapsOf(C).length === 2 + 6 + 3 && gapsOf(C).every(g => rules.actions[g]));
+  { const p = play(cutRoute(C)); t('cuts: the derived route is judged right twice and finishes', p.ev.includes('decide:cut-it:right:pieces') && p.ev.includes('decide:holds:right:1-mossing') && p.st.done === true, JSON.stringify(p.ev)); }
+  { const p = play(['cut', 'hear.0']); t('cuts: no marks is "one piece a word", and the whole text held is wrong here', p.ev.includes('decide:cut-it:wrong:one-per-word') && p.ev.includes('decide:holds:wrong:0-the'), JSON.stringify(p.ev)); }
+  { const p = play(['gap.1.2', 'cut']); t('cuts: other marks are "other cuts", and the marks are cleared once cut', p.ev.includes('decide:cut-it:wrong:other-cuts') && !p.st['gap.1.2'] && p.st.cutStep === 'heard', JSON.stringify(p)); }
+  t('cuts: a word the pieces cannot spell is reported', checkCuts({ ...C, text: 'the frog' }).some(x => x.includes('"frog"')) && !checkCuts(C).length); }
 // kit/ladder.ts sayings: what fed each guess, and the proof that a call reads only what is placed by then (made-up town)
 { const { fedBy, sayingsProof } = await kit('ladder.js');
   const L = { schema: 'vibelearn.ladder.v1', slots: 3, engine: { n: 3, sure: .5, top: 3, corpus: ['Cart roll home.', 'Cart roll home.', 'Cart roll down.', 'Barrels roll down.'], end: '.', unsure: 'um' },

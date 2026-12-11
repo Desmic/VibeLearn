@@ -129,7 +129,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       const gp = g.pos(), d = zip ? Math.hypot(gp.x - zip.pos.x, gp.z - zip.pos.z) : 99;
       if (g === miraG && mira.root.userData.quiet) continue; // the story speaks for her
       if (alarm) continue;
-      if (g.timer < 0 && zip && d < (g.who ? 3.0 : 3.6) && g.cool <= 0 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode')) {
+      if (g.timer < 0 && zip && d < (g.who ? 3.0 : 3.6) && g.cool <= 0 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode,.voice-over-bark')) {   // (task P1-V2: and not over a higher voice: it waits its turn, guide.ts)
         g.timer = 0; g.cool = 22;
         g.who?.lookAt(zipHead);
         if (g.wave && g.spoken === 0 && !root.userData.after) g.who?.wave();
@@ -144,13 +144,13 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     // bubble follows its speaker
     const ov = opts.overlay?.();
     if (bubbleFor && ov) {
-      bubbleT -= dt;
+      if (!opts.host.matches('.voice-over-bark')) bubbleT -= dt;   // (task P1-V2: held under a higher voice, it comes back after it)
       const show = bubbleT > 0 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode');
       if (bubble.hidden !== !show) bubble.hidden = !show;
       if (!ov.has('folk-bubble')) ov.pin('folk-bubble', bubble, () => bubbleFor ? (bubbleFor.who ? bubbleFor.who.headTop : miraTop).getWorldPosition(bubbleAt) : null, { rank: 6, lift: 10 });
       if (bubbleT <= 0) { if (bubbleFor.who) bubbleFor.who.saying = null; bubbleFor = null; bubble.hidden = true; ov.unpin('folk-bubble'); }
     } else if (bubbleFor) {
-      bubbleT -= dt;
+      if (!opts.host.matches('.voice-over-bark')) bubbleT -= dt;
       const anchor = bubbleFor.who ? bubbleFor.who.headTop : miraTop;
       anchor.getWorldPosition(tmp).project(opts.camera);
       const visible = bubbleT > 0 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode') && tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;

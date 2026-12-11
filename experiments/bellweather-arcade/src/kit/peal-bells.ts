@@ -12,7 +12,10 @@ type RiseBell = { sx: number; sy: number; born: number; phase: number; scale: nu
 /** the rank's word: gold letters with a dark rim and a glow, readable over a bright sky or a dark sea. `style`: another
  *  ink for the same painted letters (task J2: a misfire's callout is rose, a combo's teal), and a smaller second line
  *  under the word (`sub`) */
-export interface WordStyle { fill?: [string, string, string]; glow?: string; rim?: string; sub?: string }
+export interface WordStyle { fill?: [string, string, string]; glow?: string; rim?: string; sub?: string;
+  /** the word drawn as an outline only (its rim, then a line in its gold, nothing inside): a goal not yet earned beside the
+   *  full one that is (the line under it stays written in full) */
+  outline?: boolean }
 const goldCache = new Map<string, { tex: T.CanvasTexture; aspect: number }>();
 export function goldWordTexture(text: string, style: WordStyle = {}) {
   const key = style.fill || style.sub ? JSON.stringify([text, style]) : text, hit = goldCache.get(key); if (hit) return hit;
@@ -24,7 +27,7 @@ export function goldWordTexture(text: string, style: WordStyle = {}) {
   g.shadowColor = style.glow ?? 'rgba(255,190,60,.95)'; g.shadowBlur = 26; g.lineJoin = 'round';
   g.strokeStyle = style.rim ?? 'rgba(70,32,4,.92)'; g.lineWidth = 14; g.strokeText(text, x, y); g.shadowBlur = 0;
   const gr = g.createLinearGradient(0, y - 52, 0, y + 52); gr.addColorStop(0, f0); gr.addColorStop(.45, f1); gr.addColorStop(1, f2);
-  g.fillStyle = gr; g.fillText(text, x, y);
+  if (style.outline) { g.strokeStyle = gr; g.lineWidth = 6; g.strokeText(text, x, y); } else { g.fillStyle = gr; g.fillText(text, x, y); }
   if (style.sub) {
     const sy = 190; g.font = subFont; g.shadowColor = style.glow ?? 'rgba(255,190,60,.95)'; g.shadowBlur = 14;
     g.lineWidth = 9; g.strokeText(style.sub, x, sy); g.shadowBlur = 0; g.fillStyle = f0; g.fillText(style.sub, x, sy);

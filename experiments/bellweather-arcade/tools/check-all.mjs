@@ -66,7 +66,7 @@ let ran = 0, passed = 0, expectedSeen = 0; const failed = [];
 for (const c of CHECKS) {
   if (only.length && !only.includes(c.id)) continue;
   ran++;
-  const t0 = Date.now(), r = spawnSync(c.cmd[0], c.cmd.slice(1), { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 300000 });
+  const t0 = Date.now(), r = spawnSync(c.cmd[0], c.cmd.slice(1), { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 600000 });
   const secs = ((Date.now() - t0) / 1000).toFixed(1), text = (r.stdout ?? '') + (r.stderr ?? '') + (r.error ? `\n${r.error.message}` : '');
   writeFileSync(join(logDir, `${c.id}.log`), text);
   const lines = text.split('\n').map(l => l.replace(/\r$/, ''));

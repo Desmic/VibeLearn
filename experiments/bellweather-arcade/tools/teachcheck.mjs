@@ -20,12 +20,12 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadGame, gameArg } from './lib/game.mjs';
 import { createReport } from './lib/report.mjs';
-import { ladderOf, teachesIdea, describeAblation, appender, biggestGlyph, firstOption, randomRate, defaultWins, showState, compareExpected, notchKeeper, biggestCaller, callSheet, ladderSolutions } from './lib/teach.mjs';
+import { ladderOf, teachesIdea, describeAblation, appender, biggestGlyph, firstOption, randomRate, defaultWins, showState, compareExpected, notchKeeper, biggestCaller, callSheet, ladderSolutions, cutsOf, cutTeaches, describeCutAblation } from './lib/teach.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const root = resolve(arg('root', 'out')), ONLY = arg('only', null), RUNS = +arg('runs', 1000), RANDOM_AT_MOST = .05;
 const src = p => pathToFileURL(resolve(root, 'src', p)).href;
-const kit = { ladder: await import(src('kit/ladder.js')), rules: await import(src('kit/game-rules.js')), station: await import(src('kit/station.js')) };
+const kit = { ladder: await import(src('kit/ladder.js')), rules: await import(src('kit/game-rules.js')), station: await import(src('kit/station.js')), cuts: await import(src('kit/cuts.js')) };
 const { GAME } = await loadGame(root), FIXTURE = !!gameArg();
 const R = createReport({ tool: FIXTURE ? `teachcheck-fixture-${GAME.id}` : 'teachcheck', lane: FIXTURE ? 'system' : 'learning', root, game: GAME.id });
 
@@ -51,12 +51,15 @@ const stations = GAME.stations.filter(s => !ONLY || s.id === ONLY);
 let prevNotch = null;
 for (const st0 of GAME.stations) { if (st0 === stations[0]) break; const L0 = ladderOf(st0); if (L0?.engine.warmth) prevNotch = ladderSolutions(kit, L0).sol[0]?.n ?? prevNotch; }
 for (const st of stations) {
-  const rules = rulesOf(st.rules), L = ladderOf(st);
-  console.log(`\n${st.id} (${st.name}) teaches ${st.teaches.join(', ') || 'nothing'}${L ? '' : '  [no engine: a written outcome table]'}`);
+  const rules = rulesOf(st.rules), L = ladderOf(st), C = L ? null : cutsOf(st);
+  console.log(`\n${st.id} (${st.name}) teaches ${st.teaches.join(', ') || 'nothing'}${L ? '' : C ? '  [a cut step: its answers derived from its pieces and its rail (kit/cuts.ts)]' : '  [no engine: a written outcome table]'}`);
   if (!rules) { line(st, 'rules', false, `no rules "${st.rules}" in the manifest`); continue; }
   // 1. rule-off ablation, per idea
   for (const idea of st.teaches) {
     const sws = ideas[idea];
+    // (task P1-L3) a cut step: its pieces and its room switched off, the answers its rules judge right must change
+    if (C && sws?.length) { const t = cutTeaches(kit, C, idea, sws); const said = t.res.filter(r => r.applies).map(r => describeCutAblation(r, C, t.base)).join(' | ');
+      line(st, 'teaches:' + idea, t.ok, t.none ? `nothing in its cut step is ${sws.join('/')}` : (t.ok ? 'needed: ' : 'not needed: ') + said); continue; }
     if (!L) { line(st, 'teaches:' + idea, false, `can't be switched off: no engine models it (its rules are a written table)`); continue; }
     if (!sws?.length) { line(st, 'teaches:' + idea, false, `the game's teachcheck data names no switch for "${idea}"`); continue; }
     const t = teachesIdea(kit, L, idea, sws);
@@ -66,7 +69,7 @@ for (const st of stations) {
   // 2. naive players
   const play = (name, fn) => { const r = fn(kit, st, rules); line(st, 'naive:' + name, !r.solved, r.solved ? `solves it in ${r.casts || r.steps} ${r.casts ? 'casts' : 'moves'}: ${r.log.join(' · ')}` : r.won ? `wins only after ${r.wrong} answer${r.wrong > 1 ? 's' : ''} judged wrong (${r.casts || r.steps} ${r.casts ? 'casts' : 'moves'})` : `stuck after ${r.casts || r.steps} ${r.casts ? 'casts' : 'moves'}: ${r.log.slice(-2).join(' · ')}`); };
   if (L) { play('appender', appender); play('glyph', biggestGlyph); }
-  else { for (const n of ['appender', 'glyph']) console.log(`  · naive:${n} — n/a (no ring)`); }
+  else { for (const n of ['appender', 'glyph']) console.log(`  · naive:${n} — n/a (no ring${C ? ': a cut step' : ''})`); }
   // (task P1-L) the dial left where the station before left it; the first guess on show called at every call
   if (L?.engine.warmth && prevNotch) { const r = notchKeeper(kit, st, rules, prevNotch); line(st, 'naive:notch', !r.solved, r.solved ? `with the dial left at ${prevNotch} it solves it in ${r.casts} casts: ${r.log.join(' · ')}` : r.won ? `with the dial left at ${prevNotch} it wins only after ${r.wrong} answer${r.wrong > 1 ? 's' : ''} judged wrong` : `with the dial left at ${prevNotch} it is stuck after ${r.casts} casts: ${r.log.slice(-2).join(' · ')}`); }
   else if (L?.engine.warmth) console.log('  · naive:notch — n/a (no dial station before it)');

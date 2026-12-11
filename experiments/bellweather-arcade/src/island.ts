@@ -294,6 +294,9 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       } else if (o === 'aimless') {
         gateSays('The Lotus Terraces stairs! Up we go, to…', [], 'smug'); sfx.whoosh(); setTimeout(() => { view.show('nowhere'); markGuess(); }, 700);
         setTimeout(() => { sfx.boing(); gateSays('…to where, exactly? A way needs a place.', swap(), 'oops'); }, 3200);
+      } else if (o === 'blank') {
+        // (task P1-L3) a note that says nothing about a way: nothing to go on (not dizzy: nothing pulls it anywhere)
+        markGuess(); flicker = .6; sfx.boing(); gateSays('This note says no way at all, pal.', swap(), 'oops');
       } else if (o === 'rises-and-hangs' && pair.length === 2) {
         // two notes that pull two ways: it can't pick a next word, so it stammers (the two it wavers between, from its fan)
         const dizzy = [{ label: 'Swap my notes', kind: 'primary' as const, act: () => { retry(); g.thinkOnce('dizzy-door', 'I made a door dizzy. New personal best.'); } }];

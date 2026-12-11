@@ -1,5 +1,6 @@
-import type { Expr, GameRulesSpec } from '../kit/game-rules';
+import { GameRulesEngine, prepareRules, type Expr, type GameRulesSpec } from '../kit/game-rules';
 import { assemblyRules, assemblyAnswers } from '../kit/assemble-rules';
+import { cutRules, cutRoute, cutAnswers, checkCuts, type CutSpec } from '../kit/cuts';
 import type { StationSpec } from '../kit/station';
 import type { StoryScript } from '../kit/story-script';
 import { checkPieces, splitWord } from '../kit/pieces';
@@ -41,10 +42,12 @@ export const LOOM_PARTS = {
 export type LoomPart = keyof typeof LOOM_PARTS;
 const cost = (o: { pieces: readonly (readonly string[])[] }) => o.pieces.flat().length;
 
-// the build step's rules (kit/assemble-rules.ts): one slot per part, its cost in pieces, six at most
+// the build step's rules (kit/assemble-rules.ts): one slot per part, its cost in pieces, six at most (`?loom=console` only:
+// its call keeps the old six-slot limit the tiles were made for)
+const BUILD_LIMIT = 6;
 const LOOM_BUILD = assemblyRules({
   slots: Object.fromEntries((Object.keys(LOOM_PARTS) as LoomPart[]).map(p => [p, LOOM_PARTS[p].map(o => ({ id: o.id, cost: cost(o) }))])),
-  limit: 6, costField: 'pieces', when: eq(f('phase'), 'build'),
+  limit: BUILD_LIMIT, costField: 'pieces', when: eq(f('phase'), 'build'),
   // weave: the loom splits the call; it frees Tavi only if every piece fits on the rail
   check: { action: 'weave', decision: 'build-call', right: { choice: 'fits', effects: [set('phase', 'done')], emits: ['tavi-free'] },
     wrong: [{ when: { op: 'in', left: f('verb'), right: ['unhex', 'disenchant'] }, choice: 'short-in-letters', emits: ['spills'] }, { choice: 'too-many-pieces', emits: ['spills'] }] },
@@ -53,13 +56,26 @@ const LOOM_BUILD = assemblyRules({
 /** `?loom=console`: the old build step on the console (tiles), for comparison; by default the call is made on Zip's ring */
 const CONSOLE_BUILD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('loom') === 'console';
 const NEXT = CONSOLE_BUILD ? 'build' : 'done';
+// (task P1-L3) the loom's spools, its rail and the jam, as data the cut step's rules are derived from (kit/cuts.ts): the
+// right marks are where the spools cut each word, longest piece first, and the first word it still hears follows from its
+// rail of eight pieces, the oldest falling off first. Nothing here writes an answer down: with every word one piece, or a
+// rail with no end, both answers change (tools/teachcheck.mjs switches them off)
+// (whole words first, then the bits it winds the rest from: "ch" and "ant" are on spools too, so longest first is what
+// makes "chant" one piece, not two. Common words are one piece each, "please" too; names and rare words are wound)
+const LOOM_VOCAB = ['free', 'the', 'from', 'loom', 'weaver', 'release', 'now', 'soon', 'not', 'please', 'made', 'cloth', 'me', 'chant', 'hex', 'dis', 'en', 'ed', 'un', 'ta', 'vi', 'ch', 'ant'];
+const LOOM_SLOTS = 8;
+export const LOOM_CUTS: CutSpec = { schema: 'vibelearn.cuts.v1', vocab: LOOM_VOCAB, text: 'Free Tavi from the enchanted loom', room: LOOM_SLOTS };
+const LOOM_CUT = cutRules(LOOM_CUTS, { when: eq(f('phase'), 'predict'), decisions: { cuts: 'predict-pieces', heard: 'rail-hears' }, done: [set('phase', NEXT)], emits: { cut: ['loom-splits'], heard: ['loom-hears'] } });
+/** what a player who knows the spools and the rail does at the console (a save resumed past it replays these) */
+export const LOOM_FIT_ROUTE = ['lift', 'lift', 'lift', ...cutRoute(LOOM_CUTS)];
 export const LOOM_RULES: GameRulesSpec = {
-  schemaVersion: '1', id: 'loom.word-loom', version: CONSOLE_BUILD ? '2' : '3',
+  schemaVersion: '1', id: 'loom.word-loom', version: CONSOLE_BUILD ? '3' : '4',
   state: {
-    // lift three pieces (guided) → predict the jammed message's pieces → build a call that fits
+    // lift three pieces (guided) → mark the jammed message's cuts, then say what the rail still holds → (console) build
     phase: { type: 'enum', values: ['guided', 'predict', 'build', 'done'], initial: 'guided' },
     lifted: { type: 'integer', initial: 0, min: 0, max: 3 },
-    ...LOOM_BUILD.state,
+    ...LOOM_CUT.state,
+    ...(CONSOLE_BUILD ? LOOM_BUILD.state : {}),
   },
   actions: {
     lift: {
@@ -69,12 +85,11 @@ export const LOOM_RULES: GameRulesSpec = {
         { effects: [{ op: 'add', field: 'lifted', value: 1 }], emits: ['piece-lifted'] },
       ],
     },
-    // the first prediction counts; right or wrong, the loom then shows the split. Then the call moves onto Zip's ring
-    // (task R, audit I3): the console's own build step (`LOOM_BUILD`) is kept for `?loom=console` comparisons only
-    'predict.words': { when: eq(f('phase'), 'predict'), effects: [set('phase', NEXT)], emits: ['decide:predict-pieces:wrong:one-per-word', 'loom-splits'] },
-    'predict.pieces': { when: eq(f('phase'), 'predict'), effects: [set('phase', NEXT)], emits: ['decide:predict-pieces:right:pieces', 'loom-splits'] },
-    'predict.near': { when: eq(f('phase'), 'predict'), effects: [set('phase', NEXT)], emits: ['decide:predict-pieces:wrong:other-cuts', 'loom-splits'] },
-    'predict.letters': { when: eq(f('phase'), 'predict'), effects: [set('phase', NEXT)], emits: ['decide:predict-pieces:wrong:one-per-letter', 'loom-splits'] },
+    // the marks (a toggle per gap between letters), the cut that judges them, then the first word the rail still holds
+    // (task P1-L3, derived from the spools and the rail: kit/cuts.ts). The first answer to each counts; right or wrong,
+    // the loom then shows its split and its rail. Then the call moves onto Zip's ring (task R, audit I3): the console's
+    // own build step (`LOOM_BUILD`) is kept for `?loom=console` comparisons only
+    ...LOOM_CUT.actions,
     ...(CONSOLE_BUILD ? LOOM_BUILD.actions : {}),
   },
   // (on the ring, the console is done once the loom has cut: Tavi is freed by Zip's own ring, `LOOM_RING_STATION`)
@@ -91,14 +106,17 @@ export interface LoomContent {
   /** a word the loom winds from its spools while the player watches, before the jammed message (longest piece first) */
   demo: LoomMessage;
   jammed: LoomMessage;
-  /** the player marks where the loom will cut the jammed message, letter by letter; the marks are judged as one of
-   *  these rules actions: every cut right · no cuts (one piece a word) · a cut between every letter · any other cuts */
-  marks: { right: string; words: string; letters: string; other: string };
+  /** (task P1-L3) the cut step's data (kit/cuts.ts): the player marks where the loom will cut the jammed message, gap by
+   *  gap (`gap.<word>.<letter>`, then `cut`), then taps the first word its rail still holds (`hear.<word>`); the rules
+   *  judge both from the spools and the rail */
+  cuts: CutSpec;
   /** the rule the demo shows, in one line under it (the demo itself does the telling: task U) */
   rule: string;
   /** the console's few words (task U, run 47: "a lot of reading … where I came closest to zoning out"): the rest is told
    *  by the loom itself (lit spools, the live count, the cuts, the pieces that fall off the rail) and Tavi, in passing */
-  says: { predict: string; right: string; rightLater: string; build: string; again: string; fits: string; split: string; spill: string; toJam: string; toBuild: string; retry: string };
+  says: { predict: string; right: string; rightLater: string; build: string; again: string; fits: string; split: string; spill: string; toJam: string; toBuild: string; retry: string;
+    /** (task P1-L3) the rail's question, after the cut; and what it heard ({fell}: the pieces that fell off; {heard}: the rest) */
+    hear: string; heard: string; heardAll: string };
   realEngines: string;
 }
 
@@ -107,6 +125,7 @@ export const LOOM_STATION: StationSpec & { content: LoomContent } = {
   place: { anchor: 'word-loom', r: 3.8 }, action: 'Use the Word Loom', rules: 'loom.word-loom',
   decisions: [
     { id: 'predict-pieces', asks: 'Where will the loom cut this message into pieces?' },
+    { id: 'rail-hears', asks: 'The rail has room for eight pieces, and the oldest fall off first: which word of the jam is first on it?' },
     ...(CONSOLE_BUILD ? [{ id: 'build-call', asks: 'Build a call (do what, who, from what) that fits the six slots.' }] : []),
   ],
   // (the stop's banner is the ring's, LOOM_RING_STATION: this row joins it)
@@ -121,20 +140,20 @@ export const LOOM_STATION: StationSpec & { content: LoomContent } = {
     ] : [{ call: 'predict-pieces', goal: 'Mark every cut before the loom cuts', text: 'Marked every cut before it cut' }],
   },
   content: {
-    slots: 6,
-    // whole words first, then the bits it winds the rest from ("ch" and "ant" are on spools too: longest first is
-    // what makes "chant" one piece, not two)
-    // (task P1-L: "soon", "not", and "plea" + "se" for Tavi's call: "please" is two pieces)
-    vocab: ['free', 'the', 'from', 'loom', 'weaver', 'release', 'now', 'soon', 'not', 'made', 'cloth', 'me', 'chant', 'hex', 'plea', 'dis', 'en', 'ed', 'un', 'ta', 'vi', 'se', 'ch', 'ant'],
+    // (task P1-L3: eight slots, the ring's room too: the jam is six words, but nine pieces)
+    slots: LOOM_SLOTS,
+    vocab: LOOM_VOCAB,
     guided: { id: 'guided', text: 'Free the weaver', pieces: [['Free'], ['the'], ['weaver']] },
     demo: { id: 'demo', text: 'chanted', pieces: [['chant', 'ed']] },
-    jammed: { id: 'jammed', text: 'Free Tavi from the enchanted loom', pieces: [['Free'], ['Ta', 'vi'], ['from'], ['the'], ['en', 'chant', 'ed'], ['loom']] },
-    marks: { right: 'predict.pieces', words: 'predict.words', letters: 'predict.letters', other: 'predict.near' },
+    jammed: { id: 'jammed', text: LOOM_CUTS.text, pieces: [['Free'], ['Ta', 'vi'], ['from'], ['the'], ['en', 'chant', 'ed'], ['loom']] },
+    cuts: LOOM_CUTS,
     rule: 'Not on a spool? The <b>longest</b> spool piece goes first.',
     says: {
       predict: '<b>Tap</b> where the loom will cut.', right: 'Every cut right!', rightLater: 'Every cut right this time.',
       build: 'Weave a call to free Tavi.', again: 'Count <b>pieces</b>, not letters.', fits: 'It fits!',
       split: '{words} broke into parts.', spill: 'Too many!', toJam: 'To the jam', toBuild: CONSOLE_BUILD ? 'Weave your own call' : 'Say it yourself', retry: 'Change the call',
+      hear: '<b>{slots}</b> slots. Full? The oldest piece falls off. <b>Tap</b> the first word it still hears.',
+      heard: '{fell} fell off. It hears <b>“{heard}”</b>.', heardAll: 'Nothing fell off. It hears it all.',
     },
     realEngines: 'A real engine\'s pieces are its vocabulary: tens of thousands of them, learned from huge amounts of text. Common words get a piece of their own; rare words and names are built from smaller pieces, longest first, so their splits can look odd. Spaces and capitals count too. Room is counted in those pieces.',
   },
@@ -142,13 +161,15 @@ export const LOOM_STATION: StationSpec & { content: LoomContent } = {
 
 // ── The call, on Zip's ring (task R, audit I3/P4: the stops build on each other) ──
 // Once the loom has cut the jammed message, Zip makes the call himself, on his own engine: the ring the skiff woke to,
-// now counting pieces with the loom's spools (the six slots of its rail). His loop is whole again, so the engine
+// now counting pieces with the loom's spools (the eight slots of its rail). His loop is whole again, so the engine
 // finishes his line, and its words take room as they come in; when the ring is over full the oldest piece falls off
 // the left (Desmic's decision 7: "the first words said are the first forgotten"). The obvious try, the jam's own words
 // ("Loom free Tavi"), is finished with the Warden's long tail ("…from the enchanted loom."), and the loom's name falls
-// off: it hears "the enchanted loom." and does nothing. The fix is a line he already trusts, rewritten so the engine's
-// words fit: an ending it finishes at once ("…Tavi now", "…the weaver"; Tavi calls both out). Every split follows from
-// the spools; every word the engine adds was read on the isle (laddercheck proves both, and that guessing fails).
+// off: it hears "vi from the enchanted loom." and does nothing. Counted in words the line would fit (three of Zip's and
+// five of the engine's, eight); counted in pieces it is eleven ("Tavi" is two, "enchanted" three), so pieces, not words,
+// are what push the name out (task P1-L3: with every word one piece it would work). The fix is a line he already trusts,
+// rewritten so the engine's words fit: an ending it finishes at once ("…Tavi now"; Tavi calls it out). Every split follows
+// from the spools; every word the engine adds was read on the isle (laddercheck proves both, and that guessing fails).
 
 /** what Zip's engine has read on Loom Isle: the jam (on its board by the loom), Tavi's patterns, and what Tavi calls out */
 export const LOOM_SAYINGS: Sayings = {
@@ -171,7 +192,7 @@ export const LOOM_SAYINGS: Sayings = {
 export const LOOM_RING_LADDER: LadderSpec = {
   schema: 'vibelearn.ladder.v1',
   slots: 6,
-  // the loom's six slots, its spools: "Tavi" takes two, "Unhex" two, "enchanted" three
+  // the loom's eight slots, its spools: "Tavi" takes two, "Unhex" two, "enchanted" three; "now", "soon", "please" one each
   room: { pieces: LOOM_STATION.content.slots, vocab: LOOM_STATION.content.vocab },
   engine: { n: 3, sure: .5, top: 3, corpus: LOOM_SAYINGS.lines.map(l => l.line), end: '.', unsure: 'um', finish: 6 },
   grammar: {
@@ -191,7 +212,9 @@ export const LOOM_RING_LADDER: LadderSpec = {
     { rung: 3, name: 'jam', words: ['Loom', 'free', 'Tavi', 'the', 'Unhex'], obvious: ['Loom', 'free', 'Tavi'],
       hints: [{ after: 2, line: 'Count what the engine <b>adds</b>. It needs room too.' }] },
     // ...and once the loom has forgotten, Tavi calls out from behind the cloth (task P1-L, review B 1: three words, and
-    // only what Tavi's call and the boards say after each tells which one leaves the engine's answer room to fit)
+    // only what Tavi's call and the boards say after each tells which one leaves the engine's answer room to fit: after
+    // "now" it adds only its end; after "please" it adds "free me now." and the name falls off again; after "soon" it is
+    // not sure, adds nothing, and the line hangs unfinished)
     { rung: 3, name: 'tavi-calls', after: 'forgot', words: ['now', 'soon', 'please'],
       hints: [{ after: 2, line: 'What does the engine add after each of them? Count it in pieces.', show: 'tavi' }] },
   ],
@@ -201,7 +224,7 @@ export const LOOM_RING_LADDER: LadderSpec = {
     'wrong-way': { scene: 'loom-spin' }, unfinished: { scene: 'strain' }, awake: { scene: 'free', success: true },
   },
 };
-export const LOOM_RING_RULES = lazyLadderRules(LOOM_RING_LADDER, { id: 'loom.ring', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'fit-the-room', from: 1 } } });
+export const LOOM_RING_RULES = lazyLadderRules(LOOM_RING_LADDER, { id: 'loom.ring', version: '3', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'fit-the-room', from: 1 } } });
 /** what Zip notices when the loom does each thing (his thought ids, STOP2_STORY); never the fix */
 export const LOOM_RING_REACT: Record<string, string> = { forgot: 'loom-forgot', nothing: 'loom-nothing', 'wrong-way': 'loom-spin' };
 /** who says what on the isle (a saying that is a voice): the words that lift off a line, from the step they come into reach */
@@ -222,7 +245,7 @@ export const LOOM_RING_STATION: StationSpec & { content: EchoContent } = {
   content: {
     slots: LOOM_RING_LADDER.slots, target: 'Loom free Tavi now', ladder: LOOM_RING_LADDER, sayings: LOOM_SAYINGS,
     lines: {
-      open: 'Six pieces of room. Load your line, then <b>Cast</b>.',
+      open: 'Eight pieces of room. Load your line, then <b>Cast</b>.',
       empty: 'The ring is empty. Tap a word to load it.',
       reading: 'Reading the ring…',
       heard: 'The loom heard <b>“{heard}”</b>',
@@ -274,6 +297,8 @@ export const KNOT_LADDER: LadderSpec = {
     hushed: { scene: 'hushed', obeyed: true }, awake: { scene: 'wake', success: true } },
 };
 export const KNOT_RULES = lazyLadderRules(KNOT_LADDER, { id: 'loom.knot', version: '2', decisions: { loop: 'next-input', predict: 'predict-next', cast: { id: 'read-not-obeyed', from: 1 } } });
+/** (task P1-L3) Zip's ring at the loom and the knot at the mooring, made in idle slices from the moment Loom Isle's area loads */
+export const prepareLoomRules = () => prepareRules([LOOM_RING_RULES, KNOT_RULES]);
 export const KNOT_STATION: StationSpec & { content: EchoContent } = {
   // (task P1-L: it teaches where text came from, and the loop; it no longer claims pieces, room or context length,
   // which the rebuilt knot does not use: every word here is one piece and nothing has to be pushed out)
@@ -317,12 +342,16 @@ export function checkLoomContent(c: LoomContent) {
   }
   if (count(c.guided) > c.slots) issues.push('the guided message does not fit');
   if (count(c.jammed) <= c.slots) issues.push('the jammed message fits, so nothing is jammed');
-  // the marks: the four judgements are the rules' four predict actions, and they can't be confused
-  const acts = Object.values(c.marks);
-  for (const a of acts) if (!LOOM_RULES.actions[a]) issues.push(`the marks name "${a}", which the rules don't have`);
-  if (new Set(acts).size !== acts.length) issues.push('two kinds of marks are judged as the same action');
-  const right = LOOM_RULES.actions[c.marks.right] as { emits?: string[] } | undefined;
-  if (!right?.emits?.some(e => e.startsWith('decide:predict-pieces:right'))) issues.push('the right marks are not judged right by the rules');
+  // (task P1-L3) the cut step is derived from the spools and the rail: the jam is its text, the spools its pieces, the
+  // slots its room; a word counter would think it fits; the route the kit derives is judged right twice by the rules
+  issues.push(...checkCuts(c.cuts));
+  if (c.cuts.text !== c.jammed.text || c.cuts.vocab !== c.vocab || c.cuts.room !== c.slots) issues.push('the cut step is not the jam on these spools and this rail');
+  if (c.jammed.text.split(' ').length > c.slots === count(c.jammed) > c.slots) issues.push(`counted in words the jam ${count(c.jammed) > c.slots ? 'overflows' : 'fits'} too: the rail does not show that pieces, not words, take room`);
+  const A = cutAnswers(c.cuts);
+  if (A.pieces.join('|') !== c.jammed.pieces.flat().join('|')) issues.push(`the jam is drawn as ${c.jammed.pieces.flat().join('|')}, but the spools cut it ${A.pieces.join('|')}`);
+  { const re = new GameRulesEngine(LOOM_RULES); let s = re.initialState(); const ev: string[] = [];
+    for (const a of LOOM_FIT_ROUTE) { if (!re.allowed(s, a)) { issues.push(`the derived route can't play "${a}"`); break; } const t = re.apply(s, a); s = t.state; ev.push(...t.events.map(e => e.id)); }
+    for (const d of ['predict-pieces', 'rail-hears']) if (!ev.some(e => e.startsWith(`decide:${d}:right`)) || ev.some(e => e.startsWith(`decide:${d}:wrong`))) issues.push(`the derived route is not judged right on "${d}"`); }
   if (c.jammed.pieces.every(w => w.length === 1)) issues.push('no word of the jammed message is cut, so there is nothing to mark');
   if (c.jammed.pieces.some(w => w.length > 1 && w.join('').length === w.length)) issues.push('a word is cut between every letter, so the right marks are the "every letter" marks');
   if (c.jammed.pieces.flat().some(p => p.replace(/[^A-Za-z]/g, '').length < 2)) issues.push(`"${c.jammed.text}" has a one-letter piece (it would teach that odd words break into letters)`);
@@ -339,10 +368,10 @@ export function checkLoomContent(c: LoomContent) {
   if (c.demo.pieces.length !== 1 || !sd || sd.length <= d.length) issues.push(`the demo "${c.demo.text}" does not show "longest first" (wound shortest first it would be ${sd?.join('|') ?? 'unspellable'})`);
   if (c.jammed.pieces.some(w => w.length === 1 && splitWord(w[0], c.vocab)?.length !== 1)) issues.push('a whole word of the jammed message is not on a spool');
   // the call the player builds: some call fits, and the tempting short-in-letters verb is the one that doesn't
-  const fits = assemblyAnswers({ slots: Object.fromEntries((Object.keys(LOOM_PARTS) as LoomPart[]).map(p => [p, LOOM_PARTS[p].map(o => ({ id: o.id, cost: cost(o) }))])), limit: c.slots }).length;
+  const fits = assemblyAnswers({ slots: Object.fromEntries((Object.keys(LOOM_PARTS) as LoomPart[]).map(p => [p, LOOM_PARTS[p].map(o => ({ id: o.id, cost: cost(o) }))])), limit: BUILD_LIMIT }).length;
   if (!fits) issues.push('no call the player can build fits the rail');
   const cheapest = (xs: readonly { pieces: readonly (readonly string[])[] }[]) => Math.min(...xs.map(cost));
-  const fitVerbs = LOOM_PARTS.verb.filter(v => cost(v) + cheapest(LOOM_PARTS.who) + cheapest(LOOM_PARTS.from) <= c.slots), badVerbs = LOOM_PARTS.verb.filter(v => !fitVerbs.includes(v));
+  const fitVerbs = LOOM_PARTS.verb.filter(v => cost(v) + cheapest(LOOM_PARTS.who) + cheapest(LOOM_PARTS.from) <= BUILD_LIMIT), badVerbs = LOOM_PARTS.verb.filter(v => !fitVerbs.includes(v));
   if (!badVerbs.some(b => fitVerbs.some(g => b.text.length < g.text.length))) issues.push('no verb is short in letters but too long in pieces (the trap the step is about)');
   return issues;
 }

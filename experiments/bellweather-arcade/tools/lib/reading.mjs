@@ -79,7 +79,8 @@ export function readingRecorder() {
   // on screen at once (a blind critic, 29 Nov: "speech bubbles, thoughts, the quest pill and tutorial chips all on screen
   // at once"): twice a second, every piece of writing showing over the world (bubbles, thoughts, labels, prompts, the
   // goal, hints, toasts, the button, a console's sentences); per beat its mean count and words, and the most at once
-  const TEXT = '.speech, .story-card, .thought, .world-label, .tap-prompt, .goal-line, .control-hint, .toast, .context-act, .engine-prompt, [class$="-console"] p, [class*="-console "] p';
+  // (task P1-V2: and a sign shown close up)
+  const TEXT = '.speech, .story-card, .thought, .world-label, .tap-prompt, .goal-line, .control-hint, .toast, .context-act, .engine-prompt, .sign-inset, [class$="-console"] p, [class*="-console "] p';
   const shown = e => { if (e.hidden || e.offsetParent === null && getComputedStyle(e).position !== 'fixed') return false; const c = getComputedStyle(e); return c.visibility !== 'hidden' && +c.opacity > .05 && c.display !== 'none' && (e.textContent ?? '').trim().length > 0; };
   setInterval(() => {
     if (!window.__vlStory || document.hidden) return;

@@ -8,7 +8,7 @@ import { createWorld } from './kit/world';
 import { SKY_ROUTE } from './worlds/sky-route';
 import { LOOM_ISLE } from './worlds/loom-isle';
 import { CHIME_ISLE } from './worlds/chime-isle';
-import { STOP3_STORY, CHIME_STATION, CHIME_RULES, WARMTH_T, CHIME_CONSOLE, CHIME_LOCK_STATION, CHIME_LOCK_RULES, CHIME_BARD_STATION, CHIME_BARD_RULES, CHIME_SAYINGS, CHIME_CALLS, CHIME_KNOT_STATION, CHIME_KNOT_RULES } from './worlds/stop3-chime';
+import { STOP3_STORY, prepareChimeRules, CHIME_STATION, CHIME_RULES, WARMTH_T, CHIME_CONSOLE, CHIME_LOCK_STATION, CHIME_LOCK_RULES, CHIME_BARD_STATION, CHIME_BARD_RULES, CHIME_SAYINGS, CHIME_CALLS, CHIME_KNOT_STATION, CHIME_KNOT_RULES } from './worlds/stop3-chime';
 import { buildChime } from './chime';
 import type { Townsperson } from './townsfolk-rig';
 import type { Look } from './kit/body-kit';
@@ -24,7 +24,7 @@ import { save, type Checkpoint } from './save';
 import { createScriptRunner, validateScript } from './kit/story-script';
 import { FIRST_WORDS_L1, STORY_CLUES } from './worlds/first-words-story';
 import { station } from './worlds/first-words-stations';
-import { STOP2_STORY, LOOM_STATION, LOOM_RULES, LOOM_RING_STATION, LOOM_RING_RULES, LOOM_RING_REACT, LOOM_SAYINGS, LOOM_RING_CALLS, KNOT_STATION, KNOT_RULES, KNOT_SAYINGS } from './worlds/stop2-loom';
+import { STOP2_STORY, LOOM_STATION, LOOM_RULES, LOOM_FIT_ROUTE, prepareLoomRules, LOOM_RING_STATION, LOOM_RING_RULES, LOOM_RING_REACT, LOOM_SAYINGS, LOOM_RING_CALLS, KNOT_STATION, KNOT_RULES, KNOT_SAYINGS } from './worlds/stop2-loom';
 import { ladderRoute } from './kit/ladder';
 import { buildSayings, sayingsInWorld, type BuiltSayings } from './kit/sayings';
 import { createStation, stationActs } from './kit/station';
@@ -706,7 +706,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     const built = world.islands.find(i => i.spec.id === LOOM_ISLE.id);
     if (!built) { setTimeout(() => readyLoom(then), 200); return; }
     if (!loomReady) {
-      loomReady = true;
+      loomReady = true; prepareLoomRules();   // (task P1-L3: its machines' rules in idle slices)
       o.addWalk(LOOM_ISLE.center[0], LOOM_ISLE.center[1], LOOM_ISLE.radius * .86);
       for (const sld of built.d.solids) o.solid(sld.x, sld.z, sld.r);
       o.solid(LOOM_AT.x, LOOM_AT.z, 1.35);
@@ -1041,7 +1041,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     const built = world.islands.find(i => i.spec.id === CHIME_ISLE.id);
     if (!built) { setTimeout(() => readyChime(then), 200); return; }
     if (!chimeReady) {
-      chimeReady = true;
+      chimeReady = true; prepareChimeRules();   // (task P1-L3: the tower's rules in idle slices, not at the first tap)
       o.addWalk(CHIME_ISLE.center[0], CHIME_ISLE.center[1], CHIME_ISLE.radius * .86);
       for (const sld of built.d.solids) o.solid(sld.x, sld.z, sld.r);
       o.solid(CHIME_AT.x, CHIME_AT.z, 1.45);
@@ -1789,7 +1789,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (b === 'land') { if (mira) mira.visible = false; placeName = story.beat('isle').place ?? null; beat = 'isle'; o.enterIsland(isle.cameraBlockers); setTimeout(() => { o.teleport(isle.landing.x - 1.2, isle.landing.z - 1.4, 0); isle.greet(() => isle.arrive()); }, 50); return; }
       if (b === 'to-loom') { if (mira) mira.visible = false; placeName = story.beat('isle').place ?? null; beat = 'isle'; o.enterIsland(isle.cameraBlockers); isle.restoreOpen(); setTimeout(() => { o.teleport(isle.landing.x - 1.2, isle.landing.z - 1.4, 0); toLoom(); }, 50); return; }
       // (the console's cut, then the call on Zip's ring: both replayed from data, the ring the way a player plays it straight)
-      const loomRules = loomSt.engine.spec.actions.weave ? ['lift', 'lift', 'lift', 'predict.pieces', 'verb.free', 'who.tavi', 'from.loom', 'weave'] : ['lift', 'lift', 'lift', 'predict.pieces'];
+      const loomRules = loomSt.engine.spec.actions.weave ? [...LOOM_FIT_ROUTE, 'verb.free', 'who.tavi', 'from.loom', 'weave'] : LOOM_FIT_ROUTE;
       const loomRestore = () => { loomSt.restore(loomRules); if (!loomSt.engine.spec.actions.weave) { const L2 = LOOM_RING_STATION.content.ladder; loomRingSt.restore(ladderRoute(L2, LOOM_RING_STATION.content.target.split(' '))); loomCarried.splice(0, loomCarried.length, ...L2.reach.flatMap(r => r.words)); } };
       // (past the mooring: the knot was undone the way a player does it)
       const knotRestore = () => { const K2 = KNOT_STATION.content.ladder; knotSt.restore(ladderRoute(K2, KNOT_STATION.content.target.split(' '))); knotCarried.splice(0, knotCarried.length, ...K2.reach.flatMap(r => r.words)); };

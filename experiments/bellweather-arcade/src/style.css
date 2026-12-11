@@ -554,3 +554,13 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .voice-busy .goal-line,.voice-busy .goal-line.quiet{opacity:0}
 .voice-over-bark>.speech:not(.bark){visibility:hidden!important}
 .star-row.stop{align-items:center;flex-wrap:wrap;gap:3px 5px}.star-row.stop span,.story-card.ribbon .star-row.stop span{font-size:22px}.star-row.stop small{margin-right:8px;font:700 12px Trebuchet MS,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+/* 11 Dec (task P1-V2, src/sign-inset.ts): a sign close up: its own paper, ink, frame and title, its lines at a size a phone
+   reads, their read-counts as chips; the gold round it is the light on the sign itself */
+.sign-insets{position:absolute;left:0;top:0;z-index:6;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(320px,92vw)}
+.sign-insets[hidden]{display:none}
+.sign-inset{background:var(--paper);color:var(--ink);border:3px solid var(--frame);border-radius:7px;padding:5px 10px 6px;box-shadow:0 0 0 2px #ffd36bcc,0 0 16px #ffd36b88,0 8px 20px #0b213855}
+.sign-inset .sign-title{font:700 12px/1.25 var(--title-font);text-align:center;letter-spacing:.02em;margin:0 auto 4px;padding:0 8px 3px;border-bottom:2px solid var(--rule);width:max-content;max-width:100%}
+.sign-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font:600 13px/1.35 var(--font);white-space:nowrap}
+.sign-count{flex:none;font:700 11px/1.2 Consolas,'DejaVu Sans Mono',monospace;padding:1px 5px;border-radius:6px;background:#ffd36b;color:#3a2810}
+.sign-inset.chalk .sign-count,.sign-inset.plaque .sign-count{background:#f1cf7a;color:#2a1d0e}
+@media (max-height:500px) and (min-aspect-ratio:4/3){.sign-insets.in-ring{max-width:min(280px,34vw)}.sign-insets.in-ring .sign-line{white-space:normal}}

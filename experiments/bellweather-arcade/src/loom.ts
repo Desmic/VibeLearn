@@ -2,7 +2,8 @@ import type { Guide } from './guide';
 import type { Station } from './kit/station';
 import { LOOM_PARTS, type LoomContent, type LoomMessage, type LoomPart } from './worlds/stop2-loom';
 import { sfx } from './sfx';
-import { cutsOf } from './kit/pieces';
+import { cutsOf, cutAt } from './kit/pieces';
+import { cutAnswers } from './kit/cuts';
 import { goOn, secsToRead } from './kit/go-on';
 
 // The Word Loom's console (Stop 2). It draws the six slots and the pieces and
@@ -11,7 +12,10 @@ import { goOn, secsToRead } from './kit/go-on';
 //  1. guided: lift "Free | the | weaver" onto the rail (can't fail)
 //  2. mark the cuts: where will the loom cut the Warden's long message? The spools show every piece it knows, and a
 //     word on no spool is wound from them longest first, so the split (and the count) can be worked out. The player
-//     taps the cuts between letters on the rail; then the loom cuts, and both sets of cuts are shown together (can fail)
+//     taps the cuts between letters on the rail (each tap is a rules action, task P1-L3: the right marks are derived
+//     from the spools, kit/cuts.ts); then, before the loom shows its cut, which word its eight slots still hold first
+//     (the oldest pieces fall off: counted in words the jam fits, counted in pieces it does not); then the loom cuts,
+//     both sets of cuts are shown together, and its rail drops what fell off the left (can fail)
 //  3. build: weave your own call to free Tavi (do what, who, from what) from word tiles. The tiles go
 //     on the rail as whole words; only when it weaves does the loom split them, so the call has to be
 //     reasoned from the rule (run 29: the puzzles were "picking from 3 or 4 buttons… a bit guessable";
@@ -41,9 +45,15 @@ export function buildLoom(o: Opts) {
     let n = 0;
     return m.pieces.map((w, wi) => `<span class="loom-word">${w.map(p => { const i = n++; return `<span class="loom-piece${i >= upTo ? ' over' : ''}" style="background:${COLORS[wi % COLORS.length]}">${p}</span>`; }).join('')}</span>`).join(' ');
   };
-  // (`fell`: the pieces with no slot, tumbling off the end of the rail)
-  const rail = (filled: string[], over = 0, fell: string[] = []) => `<div class="loom-rail" aria-label="${filled.length} of ${c.slots} slots used">${Array.from({ length: c.slots }, (_, i) =>
-    `<span class="loom-slot${filled[i] ? ' full' : ''}">${filled[i] ?? ''}</span>`).join('')}${over ? `<span class="loom-spill">+${over}${fell.map(p => ` <span class="loom-fell">${p}</span>`).join('')}</span>` : ''}</div>`;
+  // (`fell`: the pieces with no slot, tumbling off the end of the rail; `left`: off its left end, the oldest first)
+  // (task P1-L3: eight slots fit a phone held upright when each is as wide as its piece; what fell off the left is shown
+  //  above the rail's left end, so the rail keeps the width)
+  const SLOT = c.slots > 6 ? ' style="min-width:0;padding:0 4px"' : '', RAIL = c.slots > 6 ? ' style="gap:3px;padding:6px 5px"' : '';
+  const rail = (filled: string[], over = 0, fell: string[] = [], left = false) => { const spill = over ? `<span class="loom-spill">${left ? '−' + over : '+' + over}${fell.map(p => ` <span class="loom-fell">${p}</span>`).join('')}</span>` : '';
+    // (a phone held sideways has the width but not the height: there it sits on the rail, at its left end)
+    const above = left && spill && innerWidth < 600;
+    return `${above ? `<div style="text-align:left;margin:6px 0 -4px">${spill}</div>` : ''}<div class="loom-rail"${RAIL} aria-label="${filled.length} of ${c.slots} slots used">${left && !above ? spill.replace('class="loom-spill"', 'class="loom-spill" style="margin:0 4px 0 0"') : ''}${Array.from({ length: c.slots }, (_, i) =>
+    `<span class="loom-slot${filled[i] ? ' full' : ''}"${SLOT}>${filled[i] ?? ''}</span>`).join('')}${left ? '' : spill}</div>`; };
   const S = c.says;
   // the console's own timer (real time, as its other animations); a screen that changed in the meantime is not touched
   const later = (ms: number, fn: () => void) => { const at = screen; window.setTimeout(() => { if (at === screen && active) fn(); }, ms); };
@@ -59,10 +69,9 @@ export function buildLoom(o: Opts) {
   const letters = (m: LoomMessage, mine: Set<string>, loom?: Set<string>) => `<div class="loom-letters">${m.text.split(' ').map((w, wi) =>
     `<span class="loom-lw">${[...w].map(ch => `<span class="loom-ch">${ch}</span>`).join('')}${[...w].slice(1).map((_, k) => { const id = `${wi}:${k + 1}`, a = mine.has(id), b = loom?.has(id);
       const cls = loom ? (a && b ? ' both' : b ? ' missed' : a ? ' extra' : '') : (a ? ' on' : '');
-      return loom ? (a || b ? `<span class="loom-gap${cls}" style="--k:${k + 1}"></span>` : '') : `<button class="loom-gap${cls}" style="--k:${k + 1}" data-gap="${id}" aria-label="Cut ${w.slice(0, k + 1)}|${w.slice(k + 1)}" aria-pressed="${a}"></button>`; }).join('')}</span>`).join('')}</div>`;
+      return loom ? (a || b ? `<span class="loom-gap${cls}" style="--k:${k + 1}"></span>` : '') : `<button class="loom-gap${cls}" style="--k:${k + 1}" data-gap="${id}" data-action="gap.${wi}.${k + 1}" aria-label="Cut ${w.slice(0, k + 1)}|${w.slice(k + 1)}" aria-pressed="${a}"></button>`; }).join('')}</span>`).join('')}</div>`;
   /** the loom's own cuts in a message, as gap ids */
   const loomCuts = (m: LoomMessage) => new Set(m.pieces.flatMap((w, wi) => cutsOf(w).map(k => `${wi}:${k}`)));
-  const gapsIn = (m: LoomMessage) => m.text.split(' ').reduce((n, w) => n + w.length - 1, 0);
 
   const guided = () => {
     view = 'guided';
@@ -92,44 +101,55 @@ export function buildLoom(o: Opts) {
       goOn(el.querySelector('.story-choices')!, S.toJam, secsToRead(el, 1.6), predict, later);
     });
   };
-  // mark the cuts: tap between letters where the loom will cut the jammed message
+  // mark the cuts: tap between letters where the loom will cut the jammed message (each tap a rules action: the marks
+  // are the rules' state, read back from it)
   const predict = () => {
     view = 'predict'; o.onShake?.(); sfx.whisper();
-    const m = c.jammed, mine = new Set<string>(), all = gapsIn(m), right = loomCuts(m);
-    /** which rules action the marks are, as they stand */
-    const judged = () => mine.size === 0 ? c.marks.words : mine.size === all ? c.marks.letters : mine.size === right.size && [...mine].every(x => right.has(x)) ? c.marks.right : c.marks.other;
+    const m = c.jammed;
+    const mine = () => new Set(Object.keys(st.state).filter(k => k.startsWith('gap.') && st.state[k] === true).map(k => k.slice(4).replace('.', ':')));
     const draw = () => {
-      const n = m.text.split(' ').length + mine.size;
+      const marks = mine(), n = m.text.split(' ').length + marks.size;
       show(`${head('JAMMED')}${spools()}<p class="relay-read">${S.predict}</p>
-        ${letters(m, mine)}<div class="loom-count"><b>${n} pieces</b> · ${c.slots} slots</div>
-        <div class="story-choices"><button class="primary" data-act="cut" data-action="${judged()}">Cut it</button></div>`, true);
+        ${letters(m, marks)}<div class="loom-count"><b>${n} pieces</b> · ${c.slots} slots</div>
+        <div class="story-choices"><button class="primary" data-act="cut" data-action="cut">Cut it</button></div>`, true);
     };
     draw();
-    // tests (docs/TEST-CONTRACT: a control whose rules action follows what the player marked): set the marks a player
-    // would make for one of the actions, so a bot playing from the rules can then press the tagged button
-    const W = window as unknown as { __vlEditor?: { actions: string[]; set: (a: string) => boolean } | null };
-    W.__vlEditor = { actions: Object.values(c.marks), set: a => {
-      mine.clear(); const ids = m.text.split(' ').flatMap((w, wi) => [...w].slice(1).map((_, k) => `${wi}:${k + 1}`));
-      if (a === c.marks.right) right.forEach(x => mine.add(x)); else if (a === c.marks.letters) ids.forEach(x => mine.add(x)); else if (a === c.marks.other) mine.add(ids.find(x => !right.has(x))!); else if (a !== c.marks.words) return false;
-      draw(); return true; } };
     el.onclick = e => {
       const b = (e.target as HTMLElement).closest('button'); if (!b) return; e.stopPropagation();
-      if (b.dataset.gap) { const id = b.dataset.gap; if (mine.has(id)) mine.delete(id); else mine.add(id); sfx.tap(); draw(); return; }
+      if (b.dataset.gap) { if (st.act('gap.' + b.dataset.gap.replace(':', '.')).ok) sfx.tap(); draw(); return; }
       if (b.dataset.act !== 'cut') return;
-      sfx.tap(); const r = st.act(judged()); if (!r.ok) return;
-      W.__vlEditor = null;
-      reveal(new Set(mine), !!r.judged[0]?.correct, !!r.judged[0]?.first);
+      const marks = mine(); sfx.tap(); const r = st.act('cut'); if (!r.ok) return;
+      hearAsk(marks, !!r.judged[0]?.correct, !!r.judged[0]?.first);
     };
   };
-  // the loom cuts: its cuts under the player's, the pieces onto the six slots, and the ones with no slot fall off
-  const reveal = (mine: Set<string>, right: boolean, first: boolean) => {
+  // (task P1-L3) before the loom shows its cut: which word do its slots still hold first? Each word is shown as the
+  // player cut it, with their own count beside it (so a wrong cut leads on consistently; the rules judge the loom's truth)
+  const CUT_BAR = '<i style="display:inline-block;width:2px;height:.9em;margin:0 3px;vertical-align:-.1em;background:currentColor;opacity:.55;border-radius:1px"></i>';
+  const hearAsk = (marks: Set<string>, right: boolean, first: boolean) => {
+    const m = c.jammed, ws = m.text.split(' '), n = ws.length + marks.size;
+    const asCut = (w: string, wi: number) => cutAt(w, [...marks].filter(x => x.startsWith(wi + ':')).map(x => +x.split(':')[1])).join(CUT_BAR);
+    show(`${head('JAMMED')}${spools()}<p class="relay-read">${S.hear.replace('{slots}', String(c.slots))}</p>
+      <div class="rail-chips loom-hear">${ws.map((w, wi) => `<button class="chip" style="min-height:44px" data-hear="${wi}" data-action="hear.${wi}" aria-label="${w}">${asCut(w, wi)}</button>`).join('')}</div>
+      <div class="loom-count"><b>${n} pieces</b> · ${c.slots} slots</div>`, true);
+    el.onclick = e => {
+      const b = (e.target as HTMLElement).closest('button'); if (!b?.dataset.hear) return; e.stopPropagation();
+      sfx.tap(); const r = st.act('hear.' + b.dataset.hear); if (!r.ok) return;
+      reveal(marks, right, first, !!r.judged[0]?.correct);
+    };
+  };
+  // the loom cuts: its cuts under the player's, the pieces onto the eight slots, and the oldest fall off the left
+  const reveal = (mine: Set<string>, right: boolean, first: boolean, heardRight = true) => {
     const m = c.jammed, flat = m.pieces.flat(), n = flat.length, theirs = loomCuts(m), missed = [...theirs].filter(x => !mine.has(x)).length, extra = [...mine].filter(x => !theirs.has(x)).length;
     el.onclick = null;
+    // what the rail holds: the newest pieces; the oldest fell off its left end (kit/cuts.ts, from the spools and the slots)
+    const A = cutAnswers(c.cuts), fell = A.fell.length, words: string[] = [];
+    { let k = 0; for (const w of m.pieces) { const kept = w.filter(() => k++ >= fell); if (kept.length) words.push(kept.join('')); } }
     const said = right ? (first ? S.right : S.rightLater) : `${missed ? `${missed} cut${missed > 1 ? 's' : ''} missed` : ''}${missed && extra ? ', ' : ''}${extra ? `${extra} cut${extra > 1 ? 's' : ''} too many` : ''}.`;
-    show(`${head('JAMMED')}${spools(flat)}<p class="relay-read">${said} <b>${n} pieces</b>. ${S.spill}</p>
+    const heard = fell ? S.heard.replace('{fell}', A.fell.map(p => `“${p}”`).join(' ')).replace('{heard}', words.join(' ')) : S.heardAll;
+    show(`${head('JAMMED')}${spools(flat)}<p class="relay-read">${said} <b>${n} pieces</b>. ${heard}</p>
       ${letters(m, mine, theirs)}<p class="loom-key"><span class="k-both">both</span><span class="k-missed">the loom's</span><span class="k-extra">only yours</span></p>
-      ${rail(flat.slice(0, c.slots), n - c.slots, flat.slice(c.slots))}<div class="story-choices"></div>`, true);
-    if (!right) sfx.boing(); else sfx.chime();
+      ${rail(flat.slice(fell), fell, A.fell, true)}<div class="story-choices"></div>`, true);
+    if (!right || !heardRight) sfx.boing(); else sfx.chime();
     // (a wrong mark gets longer to compare the two sets of cuts)
     // (task R: the call itself is made on Zip's ring, so once the loom has cut, the console is done)
     goOn(el.querySelector('.story-choices')!, S.toBuild, secsToRead(el, right ? 1.5 : 4), () => { if (st.state.phase === 'build') build(); else { close(); o.onDone(); } }, later);

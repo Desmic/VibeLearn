@@ -22,22 +22,67 @@ export interface GameRulesSpec {
   actions: Record<string, Action>;
   objectives?: Record<string, { when: Expr }>;
 }
+/** a lazy spec's body, made when asked (the rules engine reads it to see whether it was checked in slices) */
+const bodyOf = new WeakMap<GameRulesSpec, () => GameRulesSpec>();
 /** a rules spec whose body (state, invariants, actions, objectives) is made the first time any of it is read (task
  *  P1-L2): for rules derived from data that are costly to make, so that a game pays for each machine when the machine is
  *  first used, not at load. Its head is there at once; reading it in any way (a rules engine, JSON) makes the rest */
-export function lazyRules(head: { schemaVersion: string; id: string; version: string }, make: () => GameRulesSpec): GameRulesSpec {
+export function lazyRules(head: { schemaVersion: string; id: string; version: string }, make: () => GameRulesSpec, note: () => Partial<LazyMade> = () => ({})): GameRulesSpec {
   let body: GameRulesSpec | null = null;
   const get = () => {
     if (!body) { const t = performance.now(); body = make(); if (body.id !== head.id || body.version !== head.version) throw new GameRulesError(`lazy rules ${head.id}@${head.version} made ${body.id}@${body.version}`);
-      lazyMade.push({ id: head.id, ms: performance.now() - t }); }
+      lazyMade.push({ id: head.id, ms: performance.now() - t, ...note() }); }
     return body;
   };
   const o = { ...head } as GameRulesSpec;
   for (const k of ['state', 'invariants', 'actions', 'objectives'] as const) Object.defineProperty(o, k, { enumerable: true, get: () => get()[k] });
+  bodyOf.set(o, get);
   return o;
 }
-/** lazy rules made so far, and how long each took (the game's own timing; a test hook reads it) */
-export const lazyMade: { id: string; ms: number }[] = [];
+/** (task P1-L3) lazy rules whose body is made by steps (a generator that yields now and then while it works). Read before
+ *  it is done, the rest is made at once (the fallback, as lazyRules); `prepareRules` makes it in idle slices before that */
+export function lazyRulesSliced(head: { schemaVersion: string; id: string; version: string }, steps: () => Iterator<unknown, GameRulesSpec>): GameRulesSpec {
+  let gen: Iterator<unknown, GameRulesSpec> | null = null, done: GameRulesSpec | null = null, sliced = 0, slices = 0;
+  // (made, then checked a piece at a time as the rules engine would check it whole: a body checked here is the engine's
+  //  own, neither checked nor copied again when the station first uses it)
+  let check: Iterator<unknown, void> | null = null, checked = false;
+  const step = (until: number) => { if (done) return done; gen ??= steps(); let r = gen.next(); while (!r.done && performance.now() < until) r = gen.next(); if (r.done) done = r.value; return done; };
+  const spec = lazyRules(head, () => step(Infinity)!, () => (sliced ? { sliced: Math.round(sliced), slices, checked } : {}));
+  slicers.set(spec, ms => { const t = performance.now(), until = t + ms, b = step(until);
+    if (b && !checked) { check ??= validateSteps(b); let r = check.next(); while (!r.done && performance.now() < until) r = check.next(); if (r.done) { checked = true; trusted.add(b); } }
+    sliced += performance.now() - t; slices++; return checked; });
+  return spec;
+}
+/** bodies checked in slices beforehand (`lazyRulesSliced`): the rules engine takes them as they are */
+const trusted = new WeakSet<GameRulesSpec>();
+/** validateGameRulesSpec a piece at a time: the counts and the state, then each action one branch at a time, then the rest */
+function* validateSteps(b: GameRulesSpec): Generator<void, void, void> {
+  const acts = Object.entries(b.actions);
+  validateGameRulesSpec({ ...b, actions: Object.fromEntries(acts.map(([k]) => [k, { effects: [] }])) }); yield;
+  for (const [k, a] of acts) {
+    if (!a.branches) { validateGameRulesSpec({ ...b, actions: { [k]: a } }); yield; continue; }
+    for (const br of a.branches) { validateGameRulesSpec({ ...b, actions: { [k]: { ...a, branches: [br] } } }); yield; }
+    validateGameRulesSpec({ ...b, actions: { [k]: { ...a, branches: a.branches.map(() => ({ effects: [] })) } } }); yield;
+  }
+}
+const slicers = new WeakMap<GameRulesSpec, (ms: number) => boolean>();
+/** (task P1-L3) make these lazy rules before they are needed, a few milliseconds at a time when the page is idle (each
+ *  slice at most `sliceMs`, so no frame waits long on it); rules read before then are finished at once, as without this.
+ *  Rules not made by steps are left to be made when first read. Returns a function that stops it */
+export function prepareRules(specs: GameRulesSpec[], opts: { sliceMs?: number } = {}) {
+  const todo = specs.filter(s => slicers.has(s)), ms = opts.sliceMs ?? 4, most = 2 * ms; let stopped = false;
+  const g = globalThis as { requestIdleCallback?: (fn: (d: { timeRemaining(): number }) => void, o?: { timeout: number }) => number };
+  // (a slice at least once a frame or so, even when the page is never idle, as on a slow phone drawing all the time: `ms`;
+  //  up to twice that when there is idle time to spare)
+  const next = () => { if (stopped || !todo.length) return; if (g.requestIdleCallback) g.requestIdleCallback(run, { timeout: 16 }); else setTimeout(() => run({ timeRemaining: () => ms }), 16); };
+  const run = (d: { timeRemaining(): number }) => { if (stopped) return; if (slicers.get(todo[0])!(Math.max(ms, Math.min(most, d.timeRemaining())))) todo.shift(); next(); };
+  next();
+  return () => { stopped = true; };
+}
+/** lazy rules made so far, and how long each took (the game's own timing; a test hook reads it). `sliced`: ms of it made in
+ *  idle slices beforehand, in `slices` slices (`ms` is then what was left to make when it was first read) */
+export interface LazyMade { id: string; ms: number; sliced?: number; slices?: number; checked?: boolean }
+export const lazyMade: LazyMade[] = [];
 // test hook (docs/TEST-CONTRACT.md style): which lazy rules a run has made, and when
 (globalThis as { __vlRulesMade?: typeof lazyMade }).__vlRulesMade = lazyMade;
 export type State = Record<string, Literal>;
@@ -193,7 +238,9 @@ export class GameRulesEngine {
   readonly spec: GameRulesSpec;
   private initial: State;
   constructor(spec: GameRulesSpec) {
-    this.spec = deep(validateGameRulesSpec(spec));
+    // (task P1-L3: rules made and checked in idle slices are taken as they are; any other spec is checked and copied)
+    const b = bodyOf.get(spec)?.();
+    this.spec = b && trusted.has(b) ? b : deep(validateGameRulesSpec(spec));
     this.initial = Object.fromEntries(Object.entries(this.spec.state).map(([k, d]) => [k, deep(d.initial)]));
     this.validateState(this.initial); this.checkInvariants(this.initial);
   }

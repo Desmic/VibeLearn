@@ -787,10 +787,10 @@ const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(s
 // what the skiff's engine read, written on the town where Zip walks (task C, kit/sayings.ts); read close up as a label
 const courtKitOn=ERA_NEW&&facadeStudy&&paintedParams.get('kit')!=='0';   // (task P1-K: the court in the year-4000 kit; kit=0 or era=0: the old court)
 const sayings=storyOn&&facadeStudy&&paintedParams.get('sayings')!=='0'?buildSayings(scene,ECHO_SAYINGS,courtKitOn?COURT_SIGNS:undefined):null;(window as any).__vlSayings=sayings;
-const courtKit=courtKitOn?buildCourtKit(scene,{low:gfx.tier==='low',circle:facade.addSolidCircle,box:facade.addSolidBox,speaking:()=>guide?guide.overlay.debug().filter(p=>(p.id==='card'||/^bark-/.test(p.id))&&!p.hidden&&p.at).map(p=>p.at!):[],dusk:()=>skyMood?.state.lamps??0}):null;   // (P1-K2: every piece's foot; lamps brighten by speech, the skyline at dusk)
-/* (task R: every isle's signs, sayingsInWorld.near) (task U; a blind critic, 29 Nov: "signs repeat their whole text as floating speech bubbles … the harbour log bubble stayed on screen for a dozen screens"): the close-up copy of a sign's writing shows only while the camera faces the sign, for a read's worth of time (about 200 words a minute, 2.5 s at least) once per visit; it comes back after Zip walks away and returns */
+const courtKit=courtKitOn?buildCourtKit(scene,{low:gfx.tier==='low',circle:facade.addSolidCircle,box:facade.addSolidBox,speaking:()=>guide?guide.speakingAt().map(p=>p.toArray()):[],dusk:()=>skyMood?.state.lamps??0}):null;   // (P1-K2: every piece's foot; lamps brighten by speech, the skyline at dusk)
+/* (task P1-V2: on the isles too: it was off once Zip had landed on any isle, so the boards a twist depends on could not be read on foot) (task R: every isle's signs, sayingsInWorld.near) (task U; a blind critic, 29 Nov: "signs repeat their whole text as floating speech bubbles … the harbour log bubble stayed on screen for a dozen screens"): the close-up copy of a sign's writing shows only while the camera faces the sign, for a read's worth of time (about 200 words a minute, 2.5 s at least) once per visit; it comes back after Zip walks away and returns */
 let sayingVisit:{id:string,t0:number}|null=null;const sayV=new T.Vector3(),sayD=new T.Vector3();
-function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!townHidden&&!document.querySelector('.engine-mode,.puzzle-mode')?sayingsInWorld.near(zip.position):null;
+function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!document.querySelector('.engine-mode,.puzzle-mode')?sayingsInWorld.near(zip.position):null;
   if(!n){sayingVisit=null;guide.label('saying',null);return}
   if(sayingVisit?.id!==n.place.id)sayingVisit={id:n.place.id,t0:-1};
   camera.getWorldDirection(sayD);sayV.copy(n.at).sub(camera.position).normalize();const facing=sayD.dot(sayV)>.8;
@@ -1159,6 +1159,7 @@ Object.defineProperty(window,'__arcade',{value:{
   },
   // Deterministic capture pose for the fixed judgment views (V1-V4).
   pose:(x:number,z:number,poseYaw:number,posePitch:number,poseZoom:number,faceYaw?:number)=>{
+    walkTarget=null;walkPath=[];walkMark.visible=false;   // (task P1-V2: placed is placed; a walk a tap started before, e.g. the test's wake-up tap landing on the ground, must not carry Zip off afterwards: the [obeyed] flake at 844x390)
     zip.position.set(x,(standingY0+groundLift),z);if(faceYaw!==undefined)zip.rotation.y=faceYaw;
     yaw=poseYaw;pitch=posePitch;zoom=poseZoom;facadeMoveYaw=poseYaw;roomSlip=0;roomWant=0;roomT=0;contact.position.set(x,(contactY0+groundLift),z);
     for(let i=0;i<30;i++)cameraUpdate(1);updateLocation();render();

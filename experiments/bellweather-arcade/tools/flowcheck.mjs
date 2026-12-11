@@ -64,6 +64,31 @@ const rankCalled = async (stop, name, sim = true) => {
   check(`${name}: a rank shows with its last stars (C → SSS), with its word, clear of Zip and every prompt, never mid-flight (tasks J2, P1-V)`, !!r.call && !!r.rank && r.call.text === r.rank.rank && LOUD.data.ranks.some(x => x.id === r.call.text && x.word === r.call.sub) && r.call.clear && r.call.scene !== 'flight', JSON.stringify(r));
 };
 const rankShows = async (stop, name) => { await rankBanner(stop, name); await rankCalled(stop, name); };
+// signs a twist depends on (task P1-V2): how tall a line of each sign's writing stands on screen (CSS px), on the sign itself
+// (its face projected: 0 when off screen or behind) and in its close-up inset (the font size of its lines, 0 when none
+// shows); `glance` is the best a camera turned square onto the face from where it stands could do. Printed as a SIGNS
+// line for the report; with `must`, every sign must read at READ_PX or more one way or the other
+const READ_PX = 12;
+const signsSeen = async (label, ids, must = true) => {
+  const r = await page.evaluate(ids => { const C = window.__vlDebug.camera, V = C.position.constructor, Q = C.quaternion.constructor, out = {};
+    for (const id of ids) {
+      let face = null, lit = false; window.__vlDebug.scene.getObjectByName('saying-' + id)?.traverse(o => { if (o.name === 'saying-face') face = o; if (o.material?.opacity > .5 && o.material?.color?.getHexString?.() === 'ffd36b') lit = true; });
+      const x = { sign: 0, onScreen: false, glance: 0, dist: null, lit, inset: 0 };
+      if (face) {
+        const h = face.geometry.parameters.height, img = face.material.map?.image, em = img ? h * 42 / img.height : h / 10, c = new V(); face.getWorldPosition(c);
+        const up = new V(0, 1, 0).applyQuaternion(face.getWorldQuaternion(new Q())), a = c.clone().addScaledVector(up, em / 2).project(C), b = c.clone().addScaledVector(up, -em / 2).project(C), m = c.clone().project(C);
+        x.onScreen = m.z < 1 && Math.abs(m.x) < 1 && Math.abs(m.y) < 1; x.sign = x.onScreen ? +(Math.abs(a.y - b.y) / 2 * innerHeight).toFixed(1) : 0;
+        const d = C.position.distanceTo(c); x.dist = +d.toFixed(2); x.glance = +(em / (2 * d * Math.tan(C.fov * Math.PI / 360)) * innerHeight).toFixed(1);
+      }
+      const ins = document.querySelector(`.sign-inset[data-place="${id}"]`);
+      if (ins && !ins.hidden && getComputedStyle(ins).visibility !== 'hidden' && +getComputedStyle(ins).opacity > .5) { const q = ins.getBoundingClientRect(), ln = ins.querySelector('.sign-line') ?? ins; if (q.right > 0 && q.left < innerWidth && q.bottom > 0 && q.top < innerHeight) x.inset = parseFloat(getComputedStyle(ln).fontSize); }
+      x.px = Math.max(x.sign, x.inset); out[id] = x;
+    }
+    return out; }, ids);
+  console.log('SIGNS ' + JSON.stringify({ label, view: `${await page.evaluate(() => innerWidth)}x${await page.evaluate(() => innerHeight)}`, signs: r }));
+  if (must) check(`${label}: the signs it depends on read at ${READ_PX} px or more (${ids.join(', ')}; task P1-V2)`, ids.every(id => r[id]?.px >= READ_PX), JSON.stringify(r));
+  return r;
+};
 // which cards a page has hit so far (first or not), by id
 const misHits = () => page.evaluate(() => (window.__vlLoud?.hits ?? []).map(x => x.card));
 // task J2: a station's star banner shows each earned star's reason and each missed one's goal, as its data says
@@ -361,8 +386,13 @@ await segment('skiff', async () => {
   check('only "rise" and "sink" drift in at first (the fix is never in reach before the try)', await page.evaluate(() => { const w = window.__vlStory.debug.wordsAt.map(x => x.word).sort().join(','); return w === 'rise,sink'; }), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
   // "rise" first, leaving the decoy "sink" on the wind (it circles Zip wherever he goes): a tap on the word itself
   const tapWord = async w => { const xy = await page.evaluate(w => { const g = window.__vlStory.debug.wordsAt.find(x => x.word === w); if (!g?.at) return null; const C = window.__vlDebug.camera, v = new C.position.constructor(...g.at).project(C); return v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95 ? [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] : null; }, w); if (xy) await page.touchscreen.tap(xy[0], xy[1]); return !!xy; };
+  // (task P1-V2: and only when "sink", circling him too, is not in front of it (near it on screen and nearer the lens): a tap there takes the word in
+  // front, as a player's would; the fan sways with time, so this raced: one run of eight at 844x390)
+  const apart = () => page.evaluate(() => { const C = window.__vlDebug.camera, P = w => { const g = window.__vlStory.debug.wordsAt.find(x => x.word === w); if (!g?.at) return null; const v = new C.position.constructor(...g.at).project(C); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z]; };
+    const a = P('rise'), b = P('sink'); return !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 70 || b[2] > a[2]; });   // (near on screen is fine if "sink" is behind)
   for (let i = 0, yaw = 0; i < 14 && !(await carried()).includes('rise'); i++) {
-    if (await tapWord('rise')) { await sim(1.4); continue; }
+    for (let k = 0; k < 8 && !(await apart()); k++) await sim(.25);
+    if (await apart() && await tapWord('rise')) { await sim(1.4); continue; }
     yaw += .7; await pose(-4.0, -10.1, yaw); await sim(.6);
   }
   check('absorbed "rise"', (await carried()).includes('rise'), JSON.stringify(await carried()));
@@ -377,7 +407,7 @@ await segment('skiff', async () => {
     const fates = () => page.evaluate(() => [0, 1].map(i => window.__vlLoud?.fates?.['goals:wake-skiff:' + i]?.state));
     await h.until(async () => { const f = await fates(); if (f[0] === 'shown' && !shotTaken) { shotTaken = true; await page.evaluate(() => window.__arcade.simulate(.6)); await shot('goals-skiff'); } return f.every(x => x === 'shown' || x === 'dropped'); }, 40);
     const c = await page.evaluate(() => window.__vlLoud.calls.filter(x => x.tag.startsWith('goals:wake-skiff:'))), lab = await page.evaluate(() => [...document.querySelectorAll('.world-label')].some(e => /Call its next word/.test(e.textContent)));
-    check('the skiff\'s star goals are called out once as they come into view, one at a time, clear of Zip and every prompt, and stand over nothing (tasks J2, P1-V)', c.length === 2 && c.some(x => /Call its next word before it speaks/.test(x.sub)) && c.some(x => /Find 3 misfires at the outlook/.test(x.sub)) && c.every(x => x.clear && x.text === '☆') && !lab, JSON.stringify(c.length ? c : { call: null, ...await loudWhy('goals:wake-skiff:0') }));
+    check('the skiff\'s star goals are called out once as they come into view, one at a time, clear of Zip and every prompt, and stand over nothing (tasks J2, P1-V)', c.length === 2 && c.some(x => /Call its next word before it speaks/.test(x.sub)) && c.some(x => /Find 3 misfires at the outlook/.test(x.sub)) && c.every(x => x.clear && x.text === '★') && LOUD.data?.styles?.goal?.outline === true && !lab, JSON.stringify(c.length ? c : { call: null, ...await loudWhy('goals:wake-skiff:0') }));
     if (!shotTaken) await shot('goals-skiff'); }
   // task U (run 47: "the 'Absorb sink' button sat there and the engine button didn't appear until it was absorbed"):
   // the engine never waits on an optional word. With the skiff's words in hand and "sink" still circling him at the
@@ -458,6 +488,7 @@ await segment('skiff', async () => {
     if (await offered()) { await act(new RegExp('\\b' + w + '\\b')); await sim(1.4); await settle(); }
   }
   check('took all three twist words', (await carried()).filter(w => ['to', 'over', 'for'].includes(w)).length === 3, JSON.stringify(await carried()));
+  await signsSeen('the skiff\'s twist (to, over, for: the town\'s counts before Blossom)', ['festival']); await shot('twist-signs');
   check('while the ring is edited, nothing previews what it would say (no fan, no chances)', await (async () => { await press(page.locator('.engine-tray button[data-act="clear"]')); for (const w of ['Skiff', 'rise', 'over']) await press(chip(w)); await sim(.4); return (await page.evaluate(() => window.__vlEngine.fan)).length === 0; })(), JSON.stringify(await page.evaluate(() => window.__vlEngine.fan)));
   await shot('no-preview');
   await press(page.locator('.engine-tray button[data-act="clear"]'));
@@ -691,7 +722,7 @@ await segment('loom', async () => {
   await act('Word Loom');
   check('loom console opens at once (no card before it)', await page.locator('.loom-console').isVisible() && !(await page.locator('.story-card:not([hidden])').isVisible()));
   check('…and Tavi says what it does, as a joke in passing: his name cut to a piece, “Ta” (P1-S, review D 7)', await waitFor(async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Tavi: .*Just “Ta”/.test(x)), 6000, 200), await page.evaluate(() => window.__vlGuide.barkOf('Tavi')));
-  check('the next piece to lift pulses; no sentence tells how (the rail counts)', (await page.locator('.loom-console .chip.next').count()) === 1 && !(await page.locator('.loom-console p').count()) && /0 of 6/.test(await page.locator('.loom-console .loom-count').innerText()), await page.locator('.loom-console').innerText());
+  check('the next piece to lift pulses; no sentence tells how (the rail counts)', (await page.locator('.loom-console .chip.next').count()) === 1 && !(await page.locator('.loom-console p').count()) && /0 of 8/.test(await page.locator('.loom-console .loom-count').innerText()), await page.locator('.loom-console').innerText());
   await shot('loom-open');
   for (const w of ['Free', 'the', 'weaver']) { await press(page.locator('.loom-console .chip', { hasText: new RegExp('^' + w + '$') })); await page.waitForTimeout(300); }
   await page.locator('.loom-console .loom-letters.wound').waitFor({ timeout: 15000 });
@@ -706,51 +737,66 @@ await segment('loom', async () => {
   // mark the cuts between letters on the rail: every target at least 44 px, and the live count follows the marks
   { const boxes = await page.locator('.loom-console .loom-gap').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth]; }));
     check('every cut target on the rail is at least 44 px and on screen', boxes.length === loomC.jammed.text.split(' ').reduce((n, w) => n + w.length - 1, 0) && boxes.every(([w, hh, on]) => w >= 44 && hh >= 44 && on), JSON.stringify(boxes.filter(([w, hh, on]) => w < 44 || hh < 44 || !on).slice(0, 3)) + ` of ${boxes.length}`); }
-  check('with no cuts marked, the button says one piece a word (predict.words)', (await page.locator('.loom-console button[data-act="cut"]').getAttribute('data-action')) === 'predict.words');
+  // (task P1-L3) every gap is a rules action of its own (the right marks are derived from the spools: kit/cuts.ts), and
+  // the button is the rules' cut, whatever is marked
+  check('every gap is a rules action of its own (gap.<word>.<letter>), and the button is the cut', (await page.locator('.loom-console button[data-act="cut"]').getAttribute('data-action')) === 'cut'
+    && (await page.locator('.loom-console .loom-gap[data-gap]').evaluateAll(els => els.every(e => /^gap\.\d+\.\d+$/.test(e.dataset.action ?? '') && e.dataset.action === 'gap.' + e.dataset.gap.replace(':', '.')))), await page.locator('.loom-console button[data-act="cut"]').getAttribute('data-action'));
   // a tester's reasoning (runs 41-45): "Tavi is a name so it splits, enchanted is kinda rare": Ta|vi and enchant|ed
   await press(page.locator('.loom-gap[data-gap="1:2"]')); await press(page.locator('.loom-gap[data-gap="4:7"]')); await page.waitForTimeout(300);
   check('the marks show, and the count follows them (8 pieces)', (await page.locator('.loom-gap.on').count()) === 2 && /8 pieces/.test(await page.locator('.loom-count').innerText()), await page.locator('.loom-count').innerText());
   await shot('loom-marks');
   await press(page.locator('.loom-console button[data-act="cut"]')); await page.waitForTimeout(600);
+  // (task P1-L3) before it shows its cut, the loom asks what its eight slots still hold: the words as the player cut them,
+  // their own count beside them. The tester counts their own 8 pieces in 8 slots and taps "Free" (all of it held)
+  check('then, before the loom shows its cut, it asks which word its eight slots still hold first: the words as cut (Ta|vi, enchant|ed), "8 pieces · 8 slots"', await page.locator('.loom-console .loom-hear button[data-action="hear.0"]').isVisible()
+    && (await page.locator('.loom-console .loom-hear button').count()) === loomC.jammed.text.split(' ').length && /8 pieces · 8 slots/.test(await page.locator('.loom-console .loom-count').innerText())
+    && (await page.locator('.loom-console .loom-hear button[data-hear="1"] i').count()) === 1 && (await page.locator('.loom-console .loom-hear button[data-hear="4"] i').count()) === 1, await page.locator('.loom-console').innerText());
+  await shot('loom-hear');
+  await press(page.locator('.loom-console .loom-hear button[data-hear="0"]')); await page.waitForTimeout(600);
   check('the loom cuts, and both sets of cuts show together: 2 shared, "en|" its own', (await page.locator('.loom-gap.both').count()) === 2 && (await page.locator('.loom-gap.missed').count()) === 1 && !(await page.locator('.loom-gap.extra').count()), JSON.stringify(await page.locator('.loom-gap').evaluateAll(els => els.map(e => e.className))));
-  check('the loom shows the split and the overflow: 9 pieces, 6 slots', await page.locator('.loom-spill').isVisible() && /9 pieces/.test(await page.locator('.loom-console').innerText()) && (await page.locator('.loom-slot.full').count()) === 6, await page.locator('.loom-console .relay-read').first().innerText());
+  check('the loom shows the split and the overflow: 9 pieces, 8 slots', await page.locator('.loom-spill').isVisible() && /9 pieces/.test(await page.locator('.loom-console').innerText()) && (await page.locator('.loom-slot.full').count()) === 8, await page.locator('.loom-console .relay-read').first().innerText());
   check('the spools the pieces came from light up', (await page.locator('.loom-spool.lit').count()) === new Set(loomC.jammed.pieces.flat().map(x => x.toLowerCase())).size, await page.locator('.loom-spool.lit').count());
-  check('the pieces with no slot fall off the end of the rail (chant, ed, loom)', (await page.locator('.loom-spill .loom-fell').allInnerTexts()).join(' ') === loomC.jammed.pieces.flat().slice(6).join(' '), (await page.locator('.loom-spill .loom-fell').allInnerTexts()).join(' '));
+  // (task P1-L3: the oldest fall off the left, as on Zip's ring; it was the end that spilled before)
+  check('the oldest piece falls off the left of the rail ("Free"), and the loom says what it still hears', (await page.locator('.loom-spill .loom-fell').allInnerTexts()).join(' ') === loomC.jammed.pieces.flat().slice(0, 1).join(' ')
+    && /fell off\. It hears “Tavi from the enchanted loom”/.test(await page.locator('.loom-console .relay-read').first().innerText()), (await page.locator('.loom-spill .loom-fell').allInnerTexts()).join(' ') + ' / ' + await page.locator('.loom-console .relay-read').first().innerText());
   await shot('loom-split');
   // (task R, audit I3) the split goes on by itself, and the call moves onto Zip's own ring: the jam's words lift off their
-  // board into his tray, and his engine opens before the loom, its ring counting the loom's six pieces
+  // board into his tray, and his engine opens before the loom, its ring counting the loom's eight pieces
   const rsim = s2 => page.evaluate(s2 => window.__arcade.simulate(s2), s2);
   const rready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
   const rsettle = async (max = 40) => { for (let t2 = 0; t2 < max && !(await rready()); t2 += .25) await rsim(.25); return rready(); };
   const rchip = w => page.locator(`.holo-chip[data-w="${w}"]`);
   const rlast = () => page.evaluate(() => window.__vlEngine.last);
-  check('the console goes on to Zip\'s ring by itself: his engine opens before the loom, its ring counting six pieces', await waitFor(async () => { await rsim(.25); return page.evaluate(() => !!document.querySelector('.engine-tray:not([hidden])') && window.__vlEngine?.room === 6); }, 40000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine && { room: window.__vlEngine.room, ring: window.__vlEngine.ring })));
+  check('the console goes on to Zip\'s ring by itself: his engine opens before the loom, its ring counting eight pieces', await waitFor(async () => { await rsim(.25); return page.evaluate(() => !!document.querySelector('.engine-tray:not([hidden])') && window.__vlEngine?.room === 8); }, 40000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine && { room: window.__vlEngine.room, ring: window.__vlEngine.ring })));
   check('the jam\'s words lift off its board into his tray (Loom, free, Tavi, the, Unhex)', await waitFor(async () => { await rsim(.3); return (await page.locator('.engine-tray .holo-chip').count()) === 5; }, 20000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
   await rsettle();
   check('each word shows its cuts before it goes on: "Tavi" Ta|vi, "Unhex" Un|hex, "Loom" whole', (await rchip('Tavi').locator('.cut').count()) === 1 && (await rchip('Unhex').locator('.cut').count()) === 1 && !(await rchip('Loom').locator('.cut').count()), '');
   check('the jam\'s board is in the world, by the loom (what the engine read is written where the player walks)', await page.evaluate(() => { let n = 0; window.__vlDebug.scene.traverse(o => { if (o.name === 'saying-stuck' || o.name === 'saying-patterns') n++; }); return n === 2; }));
   await shot('ring-open');
-  // a word with no room left is refused, the ring as it was
-  for (const w of ['Loom', 'free', 'Tavi', 'the']) await press(rchip(w));
-  await press(rchip('Unhex')); await rsim(.3);
-  check('a word with no room left is refused: 5 of 6 pieces on, "Unhex" (2) stays in the tray', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Loom', 'free', 'Ta', 'vi', 'the']) && await rchip('Unhex').isVisible(), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+  // (task P1-L3: eight pieces of room) the ring counts pieces, not words: five words sit on seven pieces
+  for (const w of ['Loom', 'free', 'Tavi', 'the', 'Unhex']) await press(rchip(w));
+  await rsim(.3);
+  check('the ring counts pieces, not words: "Loom free Tavi the Unhex", five words, sits on 7 of its 8 pieces', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Loom', 'free', 'Ta', 'vi', 'the', 'Un', 'hex']), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
   await press(page.locator('.engine-tray button[data-act="clear"]')); await rsim(.3);
   // the obvious try: the jam's own words, left for the engine to finish
   for (const w of ['Loom', 'free', 'Tavi']) await press(rchip(w));
-  check('"Loom free Tavi" sits on four of the six pieces', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Loom', 'free', 'Ta', 'vi']), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+  check('"Loom free Tavi" sits on four of the eight pieces', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Loom', 'free', 'Ta', 'vi']), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
   await press(page.locator('.holo-cast'));
   { let t2 = 0; for (; t2 < 8 && !(await page.evaluate(() => !!window.__vlEngine.last)); t2 += .25) await rsim(.25); await rsim(2.2); await shot('ring-falling'); }
   await rsettle();
-  { const l = await rlast(); check('the engine finishes it with the jam\'s tail; its words take room and the oldest pieces fall off the left: the loom hears "the enchanted Loom." and forgets', l?.outcome === 'forgot' && l.fell?.slice(0, 2).join() === 'Loom,free' && l.heard?.join(' ') === 'the enchanted Loom .', JSON.stringify(l)); }
-  check('what the loom heard is said, the start of the line gone', /the enchanted Loom\./.test(await page.locator('.engine-prompt').innerText()), await page.locator('.engine-prompt').innerText());
+  // (task P1-L3) eight words, but eleven pieces: the name falls off, and "Tavi" is cut through
+  { const l = await rlast(); check('the engine finishes it with the jam\'s tail; its words take room and the oldest pieces fall off the left: the loom hears "vi from the enchanted Loom." and forgets', l?.outcome === 'forgot' && l.fell?.join() === 'Loom,free,Ta' && l.heard?.join(' ') === 'vi from the enchanted Loom .', JSON.stringify(l)); }
+  check('what the loom heard is said, the start of the line gone', /vi from the enchanted Loom\./.test(await page.locator('.engine-prompt').innerText()), await page.locator('.engine-prompt').innerText());
   check('the cast that forgot is not judged (the twist is not a wrong answer)', !(await learning()).some(e => e.activity === 'loom-ring'), JSON.stringify((await learning()).filter(e => e.activity === 'loom-ring')));
   // (task P1-L, review B 1) three words at the twist; what Tavi's call says after each decides which leaves room
   check('then Tavi calls out, and "please", "now" and "soon" lift off the call into his tray', await waitFor(async () => { await rsim(.3); return (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Tavi: .*free me now/i.test(x)) && await rchip('now').count() > 0 && await rchip('soon').count() > 0 && await rchip('please').count() > 0; }, 20000, 200), JSON.stringify(await page.evaluate(() => window.__vlGuide.barked.slice(-2))));
-  check('"please" shows its two pieces (plea|se) in the tray', (await rchip('please').locator('.cut').count()) === 1, await rchip('please').innerText().catch(() => ''));
+  // (task P1-L3: a common word is one piece; names and rare words are wound)
+  check('"please" is one piece in the tray (a common word on its own spool)', (await rchip('please').locator('.cut').count()) === 0, await rchip('please').innerText().catch(() => ''));
   await rsettle(); await shot('ring-tavi');
+  await signsSeen('the loom ring\'s twist (now, soon, please: what the boards say after Tavi)', ['stuck', 'patterns']);
   // the trusted line, rewritten so the engine's own word fits: "Loom free Tavi now" (5) + its "the end" (1) = 6
   await press(rchip('now'));
-  check('"Loom free Tavi now": five pieces, room for the engine\'s end', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Loom', 'free', 'Ta', 'vi', 'now']), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
+  check('"Loom free Tavi now": five of eight pieces, room for the engine\'s end', JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)) === JSON.stringify(['Loom', 'free', 'Ta', 'vi', 'now']), JSON.stringify(await page.evaluate(() => window.__vlEngine.ring)));
   await press(page.locator('.holo-cast'));
   for (let t2 = 0; t2 < 30 && !(await page.locator('.star-row').first().isVisible()); t2 += .5) await rsim(.5);
   { const l = await rlast(); check('the engine adds only its end, nothing falls off, and the loom frees Tavi', l?.outcome === 'awake' && !l.fell?.length && l.heard?.join(' ') === 'Loom free Tavi now .', JSON.stringify(l)); }
@@ -762,7 +808,8 @@ await segment('loom', async () => {
   await starReasons('loom-ring', 'loom\'s');
   await shot('loom-stars');
   const ev = (await learning()).filter(e => e.activity === 'loom-fit' || e.activity === 'loom-ring');
-  check('loom decisions logged, first tries kept apart: the cuts (wrong, first), then the call on the ring (right, first)', ev.length === 2 && ev[0].decision === 'predict-pieces' && ev[0].choice === 'other-cuts' && ev[0].first && !ev[0].correct && ev[1].decision === 'fit-the-room' && ev[1].correct && ev[1].first && ev[1].choice === 'awake', JSON.stringify(ev.map(e => [e.decision, e.choice, e.correct, e.first])));
+  check('loom decisions logged, first tries kept apart: the cuts (wrong, first), the rail\'s first word (wrong, first: "Free"), then the call on the ring (right, first)', ev.length === 3 && ev[0].decision === 'predict-pieces' && ev[0].choice === 'other-cuts' && ev[0].first && !ev[0].correct
+    && ev[1].decision === 'rail-hears' && ev[1].choice === '0-Free' && ev[1].first && !ev[1].correct && ev[2].decision === 'fit-the-room' && ev[2].correct && ev[2].first && ev[2].choice === 'awake', JSON.stringify(ev.map(e => [e.decision, e.choice, e.correct, e.first])));
   check('one banner for the stop: finished, the cuts, the call', loomRows === 3, (await page.locator('.star-list li').allInnerTexts()).join(' / '));
   await h.stars();
   await card('What is it'); await card('Thanks');
@@ -795,7 +842,7 @@ await segment('chime', async () => {
     { const l = await klast(); check('the trusted line, left to finish: the engine says "Blossom" (the town\'s favourite after "rise to"); his word stays in, heard; the skiff heads back to Blossom', l?.outcome === 'wrong-way' && !l.fell?.length && l.heard?.join(' ') === 'Hush Skiff rise to Blossom .', JSON.stringify(l)); }
     await shot('knot-wrong');
     check('then "Chime" lifts off the signpost into his tray', await waitFor(async () => { await ksim(.3); return (await kchip('Chime').count()) > 0; }, 15000, 200));
-    await ksettle(); await press(kchip('Chime'));
+    await ksettle(); await signsSeen('the knot\'s twist ("Chime" off the signpost: who wrote what)', ['signpost']); await shot('knot-signs'); await press(kchip('Chime'));
     // the defence: quotes on what he read (a tap on his word, or the tagged button)
     await press(page.locator('.engine-tray button[data-action="quote"]')); await ksim(.3);
     check('his word in the ring now wears quotes: read, not obeyed', await page.evaluate(() => window.__vlStations['skiff-knot'].state.quoted === true), JSON.stringify(await page.evaluate(() => window.__vlStations['skiff-knot'].state.quoted)));
@@ -870,6 +917,7 @@ await segment('chime', async () => {
   await press(notchBtn('cold')); await sim(.3); await press(page.locator('.holo-cast')); await sim(3); await settle();
   { const l = await last(); check('cold, "The sunset bell rings at": its favourite is nine (read twice, dusk once), and the lock stays shut', l?.asks?.join() === 'nine,nine,nine' && l.outcome === 'wrong-way', JSON.stringify(l)); }
   await shot('lock-sunset');
+  await signsSeen('the lock\'s twist (evening, sunset, old: the hours board\'s counts before dusk)', ['hours']);
   await press(page.locator('.engine-tray button[data-act="clear"]')); await sim(.3);
   for (const w of ['The', 'evening', 'bell', 'rings', 'at']) await press(chip(w));
   await press(notchBtn('warm')); await sim(.4);
@@ -893,6 +941,7 @@ await segment('chime', async () => {
   for (const w of ['Lanterns', 'over', 'the']) await press(chip(w));
   await sim(.3);
   await shot('bard-open');
+  await signsSeen('the bard (reported: its counts are on the songbook and the chorus poster)', ['songbook', 'chorus'], false);
   await press(page.locator('.holo-cast')); await sim(3); await settle();
   { const l = await last(); check('cold for the bard: the crowd\'s own chorus again, "the square", and it is booed', l?.outcome === 'wrong-way' && l.asks?.[0] === 'square', JSON.stringify(l)); }
   await shot('bard-boo');
@@ -918,6 +967,7 @@ await segment('chime', async () => {
   // Zip's own rule comes to his tray, and the ring has a locked first slot that holds no room and that nothing pushes out
   check('then the great bell: his "Nevermore" (read off the hours) at the front of his ring, the lock\'s words and Zip\'s rule in his tray', await waitFor(async () => { await sim(.3); return page.evaluate(() => window.__vlEngine?.ring?.slice(0, 2).join('|') === 'Never|more' && document.querySelectorAll('.engine-tray .holo-chip').length === 5); }, 30000, 200), JSON.stringify(await page.evaluate(() => window.__vlEngine?.ring)));
   await settle(); await shot('knot3-open');
+  await signsSeen('the great bell (reported: his chant is read off the hours board)', ['hours'], false);
   check('the ring counts eight pieces, and offers the locked slot for his rule', await page.evaluate(() => window.__vlEngine.room === 8) && await page.locator('.engine-tray button[data-action="lock"]').isVisible(), JSON.stringify(await page.evaluate(() => window.__vlEngine.room)));
   await press(page.locator('.engine-tray button[data-action="lock"]')); await sim(.3);
   for (const w of ['evening', 'bell', 'rings', 'at']) await press(chip(w));
@@ -1170,7 +1220,11 @@ await segment('obeyed', async () => {
   const moor = await page.evaluate(() => window.__vlGuide.beaconAt?.toArray());
   const stand = moor && await page.evaluate(([x, z]) => { let best = null, bd = 1e9; for (let r = .4; r <= 2.2; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (window.__arcade.walkable(px, pz) && r < bd) { bd = r; best = [px, pz]; } } return best; }, [moor[0], moor[2]]);
   if (!stand) { check('the mooring can be reached for the obeyed knot', false, JSON.stringify(moor)); return; }
-  await pose(stand[0], stand[1]); await act('engine');
+  // (the game's own account when the engine is not offered: where Zip is, what is up; task P1-V2)
+  const why = () => page.evaluate(m => { const g = window.__vlGuide, z = window.__arcade.snapshot().position, a = document.querySelector('.context-act');
+    return { beat: window.__vlStory.debug.beat, goal: g.goalText, zip: z.map(v => +v.toFixed(2)), fromMooring: m ? +Math.hypot(z[0] - m[0], z[2] - m[2]).toFixed(2) : null, act: a && !a.hidden ? a.textContent : null, card: g.cardOpen, voices: g.voices?.now, scene: g.scene, frozen: window.__vlStory.frozen, shot: window.__arcade.snapshot().shot ?? null }; }, moor);
+  await pose(stand[0], stand[1]); console.log('OBEYED posed ' + JSON.stringify(await why()));
+  try { await act('engine'); } catch (e) { check('the engine is offered at the mooring after a fresh start at to-chime', false, JSON.stringify(await why())); throw e; }
   const ready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
   const settle = async (max = 40) => { for (let t2 = 0; t2 < max && !(await ready()); t2 += .25) await sim(.25); };
   const chip = w => page.locator(`.holo-chip[data-w="${w}"]`), last = () => page.evaluate(() => window.__vlEngine.last);

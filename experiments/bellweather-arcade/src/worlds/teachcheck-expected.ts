@@ -21,12 +21,7 @@ export const TEACHCHECK: TeachcheckData = {
         temperature: ['dial'],          // the warmth dial
         provenance: ['plant'],          // (task P1-L) text read is not text to obey: the Warden's word read into the ring
       },
-      expected: [
-        { station: 'loom-fit', test: 'teaches:pieces', since: '2026-12-10', why: 'The cut-marking is judged by a written table (the right marks are fixed in its rules), not derived from the spools, so the split rule cannot be switched off to show it decides.' },
-        { station: 'loom-fit', test: 'teaches:room', since: '2026-12-10', why: "Since the call moved to Zip's ring the console only marks cuts: room is not in its rules at all." },
-        { station: 'loom-fit', test: 'naive:random', since: '2026-12-10', why: 'Four ways to mark the cuts, one right: a random tap is right about 1 time in 4 (24%).' },
-        { station: 'loom-ring', test: 'teaches:pieces', since: '2026-12-10', why: "Rebuilt 10 Dec (P1-L) for the room, not for pieces: with every word one piece, 'Loom free Tavi now' still wins and the first try still overflows (the jam's tail is five words). Pieces are taught at the loom's console (loom-fit) and at the great bell (chime-knot)." },
-      ],
+      expected: [],
     },
     // the fixture game (fixtures/night-market) has no engine: its one idea cannot be switched off
     'night-market': { ideas: {}, expected: [

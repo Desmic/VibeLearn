@@ -1,6 +1,6 @@
 import { createNgram, type Ngram } from './ngram';
 import { splitWord } from './pieces';
-import { lazyRules, type Action, type Branch, type Expr, type FieldDef, type GameRulesSpec } from './game-rules';
+import { lazyRulesSliced, type Action, type Branch, type Expr, type FieldDef, type GameRulesSpec } from './game-rules';
 
 // A command station on the next-word engine, climbing the ladder (design 13 Nov, "Progression:
 // from trivial to engaging"). The player loads words into a ring and casts; a small next-word
@@ -41,6 +41,10 @@ export interface CommandGrammar {
   lead?: string[];
   /** with a ring that counts pieces: the outcome when the oldest pieces fell off and took the machine's name with them */
   forgot?: string;
+  /** (task P1-L3) the outcome when the engine said nothing at all because it had read nothing to say next (an empty spread:
+   *  a context that says nothing on the matter), where it would otherwise not do what was wanted; unset: as any stop.
+   *  Apart from being unsure between words it did read (two notes that pull two ways) */
+  blank?: string;
   /** planted commands (task P1-L, provenance): a word the machine obeys when it hears it as an instruction, and the
    *  outcome when the command otherwise does what was wanted (it goes, but the planter's way: "hush" makes it go
    *  quietly). Heard as data (quoted, or under the player's own rule) it is not obeyed. Fails still come first */
@@ -299,16 +303,19 @@ export function ladderEngine(s: LadderSpec) {
     const push = (w: string) => { const i = words.length; words.push(w); for (const p of piecesOf(s, w)) win.push({ w: i, p, fixed: false, free: false });
       if (s.room) while (used() > s.room.pieces) { const k = win.findIndex(x => !x.fixed); if (k < 0) break; fell.push(win.splice(k, 1)[0].p); } };
     const said = says(start), adds = said === s.engine.unsure ? [] : [said], reads = [[...start]];
+    let stopAt: string[] | null = adds.length ? null : [...start];
     if (adds.length) push(said);
     // a whole loop: its own word goes back in, and it says the next, until the end (or it is unsure)
     for (let k = 1; k < (s.engine.finish ?? 1) && adds.length && adds[adds.length - 1] !== s.engine.end; k++) {
-      const r = view(), w = says(r); if (w === s.engine.unsure) break; reads.push(r); adds.push(w); push(w);
+      const r = view(), w = says(r); if (w === s.engine.unsure) { stopAt = r; break; } reads.push(r); adds.push(w); push(w);
     }
     const heard = view(), hw = heard.map(lc);
     // what is heard as data: the player's rule itself, and the pinned text while it is quoted or the rule is heard
     const data = RULE ? [RULE, ...(m.quoted || hw.includes(RULE) ? PINS : [])] : m.quoted ? PINS : [];
     let outcome = hear(s.grammar, s.engine.end, heard, data);
     // the sentence began with the machine's name, but its oldest pieces fell off as the engine spoke: it forgot who it was for
+    // (task P1-L3) it stopped with nothing at all read to say next: what it was given says nothing on the matter
+    if (s.grammar.blank && !adds.length && stopAt && !s.outcomes[outcome]?.success && !spreadW(stopAt, 1).length) outcome = s.grammar.blank;
     if (outcome === 'nothing' && fell.length && s.grammar.forgot && subjectAt(s.grammar, words.map(lc).filter(w => !PINS.includes(w) && w !== RULE && !s.grammar.obeys?.[w])) >= 0) outcome = s.grammar.forgot;
     return { ring, said, heard, fan: fan(ring), outcome, adds, fell, reads: reads.slice(0, adds.length), ...(lockedRule.length ? { locked: lockedRule[0] } : {}) };
   });
@@ -389,22 +396,25 @@ const and = (...args: Expr[]): Expr => args.length === 1 ? args[0] : { op: 'and'
 const not = (arg: Expr): Expr => ({ op: 'not', arg });
 const set = (field: string, value: Expr) => ({ op: 'set' as const, field, value });
 /** "the ring is one of these": a trie over the slots, so shared beginnings are written once */
-export function ringSetExpr(rings: string[][], slots: number): Expr {
+export function ringSetExpr(rings: string[][], slots: number): Expr { return runSteps(ringSetExprSteps(rings, slots)); }
+/** (task P1-L3) the same, yielding as it goes down the first few slots (a big set of rings takes a while) */
+export function* ringSetExprSteps(rings: string[][], slots: number): Generator<void, Expr, void> {
   if (!rings.length) return false;
-  const node = (prefix: string[], depth: number): Expr => {
-    const here = rings.filter(r => prefix.every((w, i) => r[i] === w));
+  // (task P1-L3: each node gets the rings under it from its parent, in the same order, rather than filtering every ring
+  //  again: the same expression, made in a fraction of the time)
+  function* node(here: string[][], depth: number): Generator<void, Expr, void> {
     const ends = here.some(r => r.length === depth), next = [...new Set(here.filter(r => r.length > depth).map(r => r[depth]))];
     const opts: Expr[] = [];
     if (ends) opts.push(depth < slots ? eq(f('s' + depth), 'none') : true);
     // words after which the rest is the same share one test (`in`): the table stays small
     const groups = new Map<string, { ws: string[]; sub: Expr }>();
-    for (const w of next) { const sub = node([...prefix, w], depth + 1), k = JSON.stringify(sub); const gr = groups.get(k); if (gr) gr.ws.push(w); else groups.set(k, { ws: [w], sub }); }
+    for (const w of next) { const sub = yield* node(here.filter(r => r.length > depth && r[depth] === w), depth + 1), k = JSON.stringify(sub); const gr = groups.get(k); if (gr) gr.ws.push(w); else groups.set(k, { ws: [w], sub }); if (depth < 3) yield; }
     for (const { ws, sub } of groups.values()) { const head: Expr = ws.length === 1 ? eq(f('s' + depth), ws[0]) : { op: 'in', left: f('s' + depth), right: ws }; opts.push(sub === true ? head : and(head, sub)); }
     // an 'or' holds at most 16: nest when wider
     const or = (xs: Expr[]): Expr => xs.length === 1 ? xs[0] : xs.length <= 16 ? { op: 'or', args: xs } : or([{ op: 'or', args: xs.slice(0, 15) }, ...xs.slice(15)]);
     return or(opts);
-  };
-  return node([], 0);
+  }
+  return yield* node(rings, 0);
 }
 
 export interface LadderRulesOpts {
@@ -413,16 +423,21 @@ export interface LadderRulesOpts {
    *  cast from reach step `from` on (right when the machine does what was wanted), for a station whose loop is whole */
   decisions: { loop: string; predict: string; cast?: { id: string; from: number } };
 }
+/** run a generator of steps to its end at once (the rules made in one go) */
+const runSteps = <R,>(g: Generator<void, R, void>): R => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
 /** the station's rules (GameRulesSpec v1), derived from the engine */
-export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
+export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec { return runSteps(ladderRulesSteps(s, o)); }
+/** (task P1-L3) the same, a little at a time: it yields every few casts while it works, so a game can make a machine's
+ *  rules in idle slices before the player needs them (kit/game-rules.ts lazyRulesSliced, prepareRules) */
+export function* ladderRulesSteps(s: LadderSpec, o: LadderRulesOpts): Generator<void, GameRulesSpec, void> {
   const eng = ladderEngine(s), N = s.slots, words = ladderWords(s), found = s.reach.flatMap(r => r.words), W = s.engine.warmth;
-  const table = ladderTable(s, eng), cost = (w: string) => piecesOf(s, w).length;
+  const table = yield* ladderTableSteps(s, eng), cost = (w: string) => piecesOf(s, w).length;
   const PL = s.planted, M = marksOf(s), OBEYS = Object.keys(s.outcomes).filter(c => s.outcomes[c].obeyed);
   /** the fields that say which marks a cast is made under */
   const marked = (m: Marks): Expr[] => [...(PL?.quote ? [eq(f('quoted'), !!m.quoted)] : []), ...(PL?.rule ? [eq(f('locked'), !!m.locked)] : [])];
   if (s.room && words.length > 16) throw Error(`[ladder ${o.id}] ${words.length} words: a ring that counts pieces takes at most 16`);
   const slot = (i: number) => f('s' + i);
-  const ringIn = (rings: string[][]) => ringSetExpr(rings, N);
+  const ringIn = (rings: string[][]) => ringSetExpr(rings, N), ringInG = (rings: string[][]) => ringSetExprSteps(rings, N);
   const inRing = (w: string): Expr => ({ op: 'or', args: Array.from({ length: N }, (_, i) => eq(slot(i), w)) });
   const editing: Expr = { op: 'or', args: [eq(f('phase'), 'load'), eq(f('phase'), 'loop')] };
   const stepOf = (w: string) => s.reach.findIndex(r => r.words.includes(w));
@@ -480,19 +495,29 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
   // grammar says so); only rings that get there through the engine's own word are listed one by one
   const failWords = (c: string) => Object.entries(s.grammar.fails).filter(([, k]) => k === c).map(([w]) => words.find(x => lc(x) === w)).filter((w): w is string => !!w);
   const orAll = (xs: Expr[]): Expr => !xs.length ? false : xs.length === 1 ? xs[0] : xs.length <= 16 ? { op: 'or', args: xs } : orAll([{ op: 'or', args: xs.slice(0, 16) }, ...xs.slice(16)]);
-  const by = (c: string): Expr => {
+  // (task P1-L3: made once per class, yielding between its parts, so the rules can be made in slices)
+  function* byG(c: string): Generator<void, Expr, void> {
     // a dial: the class at each notch, and warm at each seeded draw (draws with the same rings share one test); marks
     // on planted text: the class under each (quoted or not, the rule locked or not)
-    if (table.ctxs.length) return orAll(M.flatMap(m => (W ? W.notches.map(n => n.id) : [undefined]).flatMap(n => {
-      const here = table.ctxs.filter(x => x.notch === n && sameMarks(x.m, m));
-      const groups = new Map<string, { ks: number[]; rings: string[][] }>();
-      for (const x of here) { const rs = x.by[c] ?? []; if (!rs.length) continue; const key = JSON.stringify(rs); const gr = groups.get(key); if (gr) gr.ks.push(x.k); else groups.set(key, { ks: [x.k], rings: rs }); }
-      return [...groups.values()].map(gr => and(...(n ? [eq(f('warmth'), n)] : []), ...marked(m), ...(gr.ks.length === here.length ? [] : [{ op: 'in', left: f('draw'), right: gr.ks } as Expr]), ringIn(gr.rings)));
-    })));
+    if (table.ctxs.length) {
+      const parts: Expr[] = [];
+      for (const m of M) for (const n of (W ? W.notches.map(n => n.id) : [undefined])) {
+        const here = table.ctxs.filter(x => x.notch === n && sameMarks(x.m, m));
+        const groups = new Map<string, { ks: number[]; rings: string[][] }>();
+        for (const x of here) { const rs = x.by[c] ?? []; if (!rs.length) continue; const key = JSON.stringify(rs); const gr = groups.get(key); if (gr) gr.ks.push(x.k); else groups.set(key, { ks: [x.k], rings: rs }); }
+        yield;
+        for (const gr of groups.values()) { parts.push(and(...(n ? [eq(f('warmth'), n)] : []), ...marked(m), ...(gr.ks.length === here.length ? [] : [{ op: 'in', left: f('draw'), right: gr.ks } as Expr]), yield* ringInG(gr.rings))); yield; }
+      }
+      return orAll(parts);
+    }
     // (with a room a word can fall off before it is heard: every ring is listed)
     const fw = s.room ? [] : failWords(c), rest = (table.byOutcome[c] ?? []).filter(r => !r.some(w => fw.includes(w)));
-    return fw.length ? { op: 'or', args: [...fw.map(inRing), ringIn(rest)] } : ringIn(rest);
-  };
+    const restExpr = yield* ringInG(rest);
+    return fw.length ? { op: 'or', args: [...fw.map(inRing), restExpr] } : restExpr;
+  }
+  const byMemo = new Map<string, Expr>();
+  for (const c of new Set([...table.classes, 'unfinished', 'awake', 'nothing'])) { byMemo.set(c, yield* byG(c)); yield; }
+  const by = (c: string): Expr => byMemo.get(c) ?? runSteps(byG(c));
   const unlock = (c: string) => s.reach.map((r, i) => ({ r, i })).filter(x => x.r.after === c);
   const D = o.decisions.loop;
   // a decision judged by every cast once its step is reached (task R: a whole loop has no cracked-loop choice to judge)
@@ -500,21 +525,26 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
   // with a dial (I6: never right by luck): a cast is judged right when its ring and notch were the best choice there is
   // (within 10% of the best share of seeded draws that work), whatever this one draw did
   // (marks on planted text, task P1-L: likewise, the best ring under the best marks)
-  const best = (W || M.length > 1) && C ? (() => {
+  let best: { r: string[]; n: string | undefined; m: Marks; p: number }[] | null = null;
+  if ((W || M.length > 1) && C) {
     const from = s.reach.slice(0, C.from + 1).flatMap(r => r.words), pool = ladderRings(s, [...new Set([...from, ...found])]);
-    const sc = pool.flatMap(r => M.filter(m => !(m.locked && r.includes(PL!.rule!))).flatMap(m => (W ? W.notches.map(n => n.id) : [undefined]).map(n => ({ r, n, m, p: table.odds(r, n, m) })))), top = Math.max(0, ...sc.map(x => x.p));
-    return top > 0 ? sc.filter(x => x.p >= .9 * top) : [];
-  })() : null;
+    const sc: { r: string[]; n: string | undefined; m: Marks; p: number }[] = [];
+    let k = 0;
+    for (const r of pool) { for (const m of M.filter(m => !(m.locked && r.includes(PL!.rule!)))) for (const n of (W ? W.notches.map(n => n.id) : [undefined])) sc.push({ r, n, m, p: table.odds(r, n, m) }); if (++k % 8 === 0) yield; }
+    const top = Math.max(0, ...sc.map(x => x.p));
+    best = top > 0 ? sc.filter(x => x.p >= .9 * top) : [];
+  }
   const bestExpr: Expr = best ? orAll(M.flatMap(m => (W ? W.notches.map(n => n.id) : [undefined]).map(n => ({ n, m, rs: best.filter(x => x.n === n && sameMarks(x.m, m)).map(x => x.r) }))).filter(x => x.rs.length).map(x => and(...(x.n ? [eq(f('warmth'), x.n)] : []), ...marked(x.m), ringIn(x.rs)))) : false;
   // (before the judged step only the words in reach then can be on the ring: a class they can't make needs no unjudged branch)
-  const early = C ? (() => { const ws = s.reach.slice(0, C.from).flatMap(r => r.words), rs = ladderRings(s, ws), out = new Set<string>(['nothing']);
-    for (const r of rs) { if (table.ctxs.length) for (const cx of table.ctxs) out.add(cx.of.get(r.join(' ')) ?? 'nothing'); else out.add(eng.cast(r).outcome); } return out; })() : null;
+  let early: Set<string> | null = null;
+  if (C) { const ws = s.reach.slice(0, C.from).flatMap(r => r.words), rs = ladderRings(s, ws), out = new Set<string>(['nothing']); let k = 0;
+    for (const r of rs) { if (table.ctxs.length) for (const cx of table.ctxs) out.add(cx.of.get(r.join(' ')) ?? 'nothing'); else out.add(eng.cast(r).outcome); if (++k % 16 === 0) yield; } early = out; }
   const judge = (c: string, branch: Branch): Branch[] => {
     if (!C) return [branch];
     const plain = early!.has(c) ? [branch] : [];
     if (!best) return [{ ...branch, when: and(judged, branch.when!), emits: [`decide:${C.id}:${s.outcomes[c]?.success ? 'right' : 'wrong'}:${c}`, ...branch.emits!] }, ...plain];
     // (the best choice can only land in some classes: only those get a right branch)
-    const canBeBest = best.some(x => table.ctxs.some(cx => cx.notch === x.n && sameMarks(cx.m, x.m) && cx.of.get(x.r.join(' ')) === c));
+    const canBeBest = best!.some(x => table.ctxs.some(cx => cx.notch === x.n && sameMarks(cx.m, x.m) && cx.of.get(x.r.join(' ')) === c));
     return [...(canBeBest ? [{ ...branch, when: and(judged, bestExpr, branch.when!), emits: [`decide:${C.id}:right:${c}`, ...branch.emits!] }] : []),
       { ...branch, when: and(judged, branch.when!), emits: [`decide:${C.id}:wrong:${c}`, ...branch.emits!] }, ...plain];
   };
@@ -526,6 +556,7 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
     ...(cracks ? [{ when: and(load, by('unfinished')), effects: [set('phase', 'loop'), set('has' + s.made, true), clearGuess], emits: [out('unfinished'), 'loop-breaks'] }] : []),
   ];
   for (const c of table.classes.filter(c => (!cracks || c !== 'unfinished') && c !== 'awake' && c !== 'nothing')) {
+    yield;
     // the first cast with an unlocking outcome brings the next words into reach (one step at a time)
     for (const { i } of unlock(c)) branches.push({ when: and(load, eq(f('reach'), i - 1), by(c)), effects: [set('reach', i), clearGuess], emits: [out(c), 'reach:' + s.reach[i].name] });
     // a planted command obeyed (task P1-L): the machine goes, the planter's way; judged wrong, and the station records it
@@ -563,21 +594,27 @@ export function ladderRules(s: LadderSpec, o: LadderRulesOpts): GameRulesSpec {
 
 /** the station's rules, made the first time they are read (task P1-L2: the rules of every ring are costly to make; a
  *  game pays for each machine when the player first uses it, not at load) */
-export const lazyLadderRules = (s: LadderSpec, o: LadderRulesOpts): GameRulesSpec => lazyRules({ schemaVersion: '1', id: o.id, version: o.version }, () => ladderRules(s, o));
+/** (task P1-L3: made a slice at a time when a game prepares it, kit/game-rules.ts prepareRules; else all at once on first read) */
+export const lazyLadderRules = (s: LadderSpec, o: LadderRulesOpts): GameRulesSpec => lazyRulesSliced({ schemaVersion: '1', id: o.id, version: o.version }, () => ladderRulesSteps(s, o));
 
 /** the outcome table: every ring the station's words can make, classified by the engine */
-export function ladderTable(s: LadderSpec, eng = ladderEngine(s)) {
+export function ladderTable(s: LadderSpec, eng = ladderEngine(s)) { return runSteps(ladderTableSteps(s, eng)); }
+/** (task P1-L3) the same, yielding every few casts */
+export function* ladderTableSteps(s: LadderSpec, eng = ladderEngine(s)) {
   // (a whole loop that counts pieces never cracks: its made word never reaches the ring)
   const words = wholeLoop(s) ? [...(s.pinned ?? []), ...s.reach.flatMap(r => r.words)] : ladderWords(s), rings = ladderRings(s, words), byOutcome: Record<string, string[][]> = {};
-  for (const r of rings) (byOutcome[eng.cast(r).outcome] ??= []).push(r);
+  let n = 0;
+  for (const r of rings) { (byOutcome[eng.cast(r).outcome] ??= []).push(r); if (++n % 8 === 0) yield; }
   // a warmth dial: the table at every notch and, warm, every seeded draw (cold draws nothing: one table); planted text
   // with marks (task P1-L): the table under each set of marks (a ring holding the rule can't also have it locked)
   const W = s.engine.warmth, M = marksOf(s), rule = s.planted?.rule;
-  const ctxs = W || M.length > 1 ? M.flatMap(m => (W ? W.notches.flatMap(n => (n.T > 0 ? Array.from({ length: W.casts }, (_, k) => k) : [0]).map(k => ({ notch: n.id as string | undefined, k, warm: n.T > 0 }))) : [{ notch: undefined as string | undefined, k: 0, warm: false }]).map(cx => {
+  const cxs = W || M.length > 1 ? M.flatMap(m => (W ? W.notches.flatMap(n => (n.T > 0 ? Array.from({ length: W.casts }, (_, k) => k) : [0]).map(k => ({ notch: n.id as string | undefined, k, warm: n.T > 0 }))) : [{ notch: undefined as string | undefined, k: 0, warm: false }]).map(cx => ({ cx, m }))) : [];
+  const ctxs: { notch: string | undefined; k: number; warm: boolean; m: Marks; by: Record<string, string[][]>; of: Map<string, string> }[] = [];
+  for (const { cx, m } of cxs) {
     const by: Record<string, string[][]> = {}, of = new Map<string, string>();
-    for (const r of rings) { if (m.locked && rule && r.includes(rule)) continue; const oc = eng.cast(r, { notch: cx.notch, draw: cx.k, ...m }).outcome; (by[oc] ??= []).push(r); of.set(r.join(' '), oc); }
-    return { ...cx, m, by, of };
-  })) : [];
+    for (const r of rings) { if (m.locked && rule && r.includes(rule)) continue; const oc = eng.cast(r, { notch: cx.notch, draw: cx.k, ...m }).outcome; (by[oc] ??= []).push(r); of.set(r.join(' '), oc); if (++n % 8 === 0) yield; }
+    ctxs.push({ ...cx, m, by, of });
+  }
   // every step that asks for a call: the rings (from the words in reach by then) that end with its word
   const predictSteps = s.reach.map((r, step) => ({ r, step })).filter(x => x.r.predict).map(({ r, step }) => {
     const before = s.reach.slice(0, step + 1).flatMap(x => x.words);

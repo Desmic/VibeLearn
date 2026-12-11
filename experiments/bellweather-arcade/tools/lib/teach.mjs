@@ -10,6 +10,8 @@
 //   3. NO DEFAULT WINS (`default:<decision>`): no reachable right judgement may be forced (nothing else on offer is judged
 //      otherwise) or rest on a setting the player never changed (kit/station.ts `judgementKind`).
 // A station with no engine (a hand-written outcome table) cannot have an idea switched off: that test fails as such.
+// A CUT STEP (kit/cuts.ts, task P1-L3: a text the player cuts into pieces, then says what a rail of so many pieces still
+// holds) is an engine too: its answers are derived from its pieces and its room, so those can be switched off.
 import { explore } from './solve.mjs';
 
 /** the switches an engine on the ladder kit (kit/ladder.ts) knows; a game maps its ideas to these in data */
@@ -32,6 +34,43 @@ const endOnly = end => ng => { ng.suggest = said => said.length ? [{ word: end, 
 const wholeWords = L => [...new Set([...(L.pinned ?? []), ...L.reach.flatMap(r => r.words), L.made, ...L.engine.corpus.flatMap(t => t.split(/[\s.!?,;:]+/))].filter(Boolean).map(w => w.toLowerCase()))];
 
 export const ladderOf = st => st.content?.ladder?.schema === 'vibelearn.ladder.v1' ? st.content.ladder : null;
+
+// ── a cut step (kit/cuts.ts, schema vibelearn.cuts.v1, task P1-L3) ──
+/** a station's cut step: its content's `cuts` */
+export const cutsOf = st => st.content?.cuts?.schema === 'vibelearn.cuts.v1' ? st.content.cuts : null;
+/** the switches a cut step knows: its answers (the right marks, the rail's first word) are derived from these */
+export const CUT_SWITCHES = {
+  pieces: { says: 'every word is one piece', applies: () => true, make: C => ({ ...C, vocab: [...new Set(C.text.split(/\s+/).filter(Boolean).map(w => w.toLowerCase()))] }) },
+  room: { says: 'no room limit, nothing falls off the rail', applies: C => C.room !== undefined, make: C => ({ ...C, room: undefined }) },
+};
+const sameCut = (a, b) => a.cuts.join() === b.cuts.join() && a.heard === b.heard;
+/** the naive answer at a cut step: no cuts (a word a piece), and the rail holds it all (its first word) */
+const NAIVE_CUT = { cuts: [], heard: 0 };
+/** an idea is taught at a cut step when, with every switch the game names for it off, the answers its rules would judge
+ *  right change (its scripted solution is judged wrong), or the naive answer becomes right */
+export function cutTeaches(kit, C, idea, switches) {
+  const A = kit.cuts.cutAnswers, base = A(C), res = [];
+  for (const sw of switches) {
+    const S = CUT_SWITCHES[sw]; if (!S) { res.push({ sw, applies: false, unknown: true }); continue; }
+    if (!S.applies(C)) { res.push({ sw, applies: false }); continue; }
+    const after = A(S.make(C)), kept = sameCut(after, base), obWorks = sameCut(after, NAIVE_CUT) && !sameCut(base, NAIVE_CUT);
+    res.push({ sw, applies: true, after, kept, obWorks, loadBearing: !kept || obWorks });
+  }
+  const live = res.filter(r => r.applies);
+  return { idea, base, res, ok: live.length > 0 && live.every(r => r.loadBearing), none: !live.length };
+}
+const cutsSaid = (C, a) => { const ws = C.text.split(/\s+/).filter(Boolean), by = new Map(); for (const g of a.cuts) { const [, w, k] = g.split('.'); (by.get(+w) ?? by.set(+w, []).get(+w)).push(+k); }
+  return by.size ? [...by].map(([w, ks]) => { let at = 0; const out = []; for (const k of [...ks.sort((x, y) => x - y), ws[w].length]) { out.push(ws[w].slice(at, k)); at = k; } return out.join('|'); }).join(' ') : 'none (a word a piece)'; };
+export function describeCutAblation(r, C, base) {
+  if (r.unknown) return `${r.sw}: no such switch`;
+  if (!r.applies) return `${r.sw}: does not apply here`;
+  const ws = C.text.split(/\s+/).filter(Boolean), a = r.after;
+  const parts = [r.kept ? 'the answers stay as they were' : 'its solution is judged wrong',
+    `the right cuts ${cutsSaid(C, base)} → ${cutsSaid(C, a)}`, `${base.pieces.length} pieces → ${a.pieces.length}`,
+    `the rail's first word "${ws[base.heard]}"${base.fell.length ? ` (${base.fell.join('|')} fell off)` : ''} → "${ws[a.heard]}"${a.fell.length ? ` (${a.fell.join('|')} fell off)` : ''}`,
+    `the naive answer (no cuts, all of it held) ${r.obWorks ? 'is now right' : 'is still wrong'}`];
+  return `${r.sw} off (${CUT_SWITCHES[r.sw].says}): ${parts.join('; ')}`;
+}
 export function engineFor(kit, L, patch) { const e = kit.ladder.ladderEngine(L); if (patch) patch(e.ngram); return e; }
 const q = r => '"' + r.join(' ') + '"';
 const marksSaid = m => [m.quoted && 'quotes', m.locked && 'the locked rule'].filter(Boolean).join(' and ');
