@@ -25,6 +25,7 @@ This log covers the VibeLearn project from 7 September 2026 to 10 December 2026 
 - The Gate and the relay are now real puzzles on Zip's ring: the Gate reads the notes it is given and the relay finishes from its own log. Only Loom Isle still has teaching gaps (4 known). Flow tests 388/0 at both sizes.
 - A server restart at about 03:10 stopped the four workers for six hours; nothing was lost and all were resumed at 09:45.
 - The court's second pass landed: nothing stands in the walking paths, the dark canopy posts are brass, there are doors, windows, kites and a light bridge, the lower town reads as a town, and lamps brighten when someone speaks nearby. It holds the 144 Hz cap on the RTX. Zip's first new body was sent back for reading as a child in a dress.
+- Loom Isle now teaches how words become pieces, and for the first time the teaching check knows of no gap (75 tests, 0 failing). Signs the puzzles depend on can be read (a close-up at 13 px), the tower no longer pauses for seconds at the first tap, and only one voice shows at a time under a speaker's card. Flow tests 393/0 at both sizes.
 
 ## Sunday 29 November 2026
 

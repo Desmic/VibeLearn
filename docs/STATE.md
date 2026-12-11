@@ -70,6 +70,28 @@
 - Zip (P1-Z) first pass reviewed and sent back: it read as a child in a white dress on stick legs with a screen for a
   face. Direction sent: a true bell torso with an open lit mouth (try a bellbrass lip), limbs as single blown-glass
   drops, a flush glass face plate, fins swept back, less glow, the follow camera closer.
+- A second restart at about 11:10 IST stopped the three remaining workers on their final runs; resumed at 11:42.
+- P1-L3 and P1-V2 landed together (cloud 57bbd1a + 910ff76, PC 6665eb2, out/ b-ec85a9759d55):
+  - Loom Isle teaches pieces: the console's cuts and rail are derived from the spools (kit/cuts.ts), the player marks
+    the cuts, then taps the first word the rail still hears, and the reveal shows the missed cut and the oldest piece
+    falling off; the ring holds eight pieces. teachcheck 75 tests, 0 failing (the first time no teaching gap is known);
+    random play at loom-fit 24.3% -> 0.0%. Loom Isle's reading at 844x390 71 -> 94 words (one more screen).
+  - The tower's rules are made in idle slices before the player needs them: tap to ring 3.5 s (393x760) and 6.9 s
+    (844x390) -> 1.3 s; the longest task at the tap 2.4-5.3 s -> about 0.33 s (swiftshader, loaded machine).
+  - The Gate's note that says nothing has its own outcome and line; a cast one or two of the player's own moves from a
+    different verdict counts as a real try.
+  - Signs are legible when they matter: a close-up of the sign's own face while Zip reads it and beside the ring when a
+    twist depends on it (text 0-5 px -> 13 px at both sizes; 10 of 11 signs readable on foot). Greetings wait their
+    turn; a toast answering the player's tap shows at once; a passing line never shows under a speaker's card; the goals
+    star is an outline until earned.
+  - The [obeyed] flake was a game bug: `__arcade.pose` did not cancel a walk started by the harness's wake-up tap.
+    Fixed in pose; a forced race shows 4.2 m of drift before and 0 after.
+  - check-all gives each check 600 s (teachcheck now takes 195-280 s on the loaded 2-core machine).
+  - Flow 393/0 at the default size and at 844x390 --reading; check 18/18.
+  - Weak: the Gate's card still covers the Gate's face; the lab's card overlaps the loom console's header at 844x390;
+    the sign close-up takes about a third of the width at 844x390; the bard's and great bell's boards get no close-up;
+    resuming at Chime Isle still makes the loom ring's rules at once (0.5-0.8 s); one new Gate line is unvoiced.
+- Still running: P1-Z (Zip).
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
