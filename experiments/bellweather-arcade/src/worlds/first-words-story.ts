@@ -161,7 +161,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     lantern: 'Lantern hung ✓',
   },
   labels: {
-    catchWord: 'Catch “{word}”', sayAt: 'Say “{word}” at {place}', sayWord: 'Say “{word}”', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish “Skiff, fly to…”', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
+    catchWord: 'Catch “{word}”', sayAt: 'Say “{word}” at {place}', sayWord: 'Say “{word}”', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish “Skiff, fly to…”', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', /** the objective while his ring is cracked, the first thing on screen after the attack (task P1-G) */ callMiraGoal: 'Call Mira', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
   },
   stars: {
     // (run 42: "I just held forward and got all 7 rings? That was basically on rails. Easy stars." The rings carry the

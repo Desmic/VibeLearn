@@ -40,6 +40,10 @@ export interface BarkOpts { tone?: 'warden' | 'static' | 'zip'; anon?: boolean; 
 export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, canvas: HTMLElement) {
   // goal line
   const goal = document.createElement('div'); goal.className = 'goal-line'; goal.hidden = true; goal.setAttribute('aria-live', 'polite'); host.appendChild(goal);
+  // optional stars (task P1-G, blind run 48: "the objectives kept flickering … I wasn't sure which one was real"): a machine's
+  // or a flight's star goals, once, small, in a place of their own (under the pause button), never in the goal line's
+  const starGoals = document.createElement('div'); starGoals.className = 'star-goals'; starGoals.hidden = true; starGoals.setAttribute('aria-live', 'polite'); host.appendChild(starGoals);
+  let starGoalsT = 0, goalAge = 0;
   // beacon: a soft light column plus a floating marker
   const beacon = new T.Group(); beacon.visible = false; scene.add(beacon);
   // (31 Oct: blind runs 30 and 31 found the stray sparks' tall beams "really helpful" and the goal arrow
@@ -100,7 +104,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const toastQueue: { text: string; ms: number; at: number; scene: Scene }[] = [];
   let cardAt: (() => T.Vector3 | null) | null = null; const voicedAt: { at: T.Vector3; until: number }[] = [];
   let signLit: string | null = null, signText = '', bannerHold: ((then: () => void) => void) | null = null;
-  let voiceClock = 0, voiceBusy = false, overBark = false, nextTally: { got: number; of: number; name: string } | null = null;
+  let voiceClock = 0, voiceBusy = false, voiceSpeech = false, overBark = false, nextTally: { got: number; of: number; name: string } | null = null;
   // tutorial prompts on the thing itself ("tap" on a word), and target brackets on what the action button will use
   const prompts = new Map<string, HTMLDivElement>();
   const brackets = document.createElement('button'); brackets.className = 'target-brackets'; brackets.hidden = true; brackets.setAttribute('aria-hidden', 'true'); brackets.tabIndex = -1; host.appendChild(brackets);
@@ -286,7 +290,15 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     /** who is speaking on the open card ('' when none, or no speaker) */
     get speaker() { return cardOpen ? cardWho : ''; },
     // a new goal reads in full for a few seconds, then settles into a small, quiet line
-    setGoal(text: string | null) { const key = (x: string) => x.replace(/\d+/g, '#'), was = key(goal.textContent ?? ''); goal.hidden = !text; goal.textContent = text ?? ''; if (text && key(text) !== was) { goalT = 6; goal.classList.remove('quiet'); } },
+    setGoal(text: string | null) { const key = (x: string) => x.replace(/\d+/g, '#'), was = key(goal.textContent ?? ''); goal.hidden = !text; goal.textContent = text ?? ''; if (text && key(text) !== was) { goalT = 6; goalAge = 0; goal.classList.remove('quiet'); } },
+    /** seconds the objective has stood unchanged (a count ticking on is the same objective) */
+    get goalAge() { return goal.hidden ? 0 : goalAge; },
+    /** optional stars: a heading and the goals, shown `secs` s in their own small place (task P1-G) */
+    starGoals(head: string, goals: string[], secs: number) {
+      starGoals.replaceChildren(Object.assign(document.createElement('b'), { textContent: head }), ...goals.map(x => Object.assign(document.createElement('span'), { textContent: '☆ ' + x })));
+      starGoals.hidden = false; starGoalsT = secs;
+    },
+    get starGoalsUp() { return starGoalsT > 0; },
     /** the shared world overlay (pins UI to things in the world) */
     overlay,
     /** name a thing that can speak or be pointed at ('Mira', 'Warden', 'Gate', …) */
@@ -563,6 +575,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       voiceClock += dt;
       // (a new goal reads in full for its few seconds once it can be seen: it yields to every voice, task P1-V)
       if (goalT > 0 && !voiceBusy && (goalT -= dt) <= 0) goal.classList.add('quiet');
+      goalAge += dt; if (starGoalsT > 0 && (starGoalsT -= dt) <= 0) starGoals.hidden = true;
       if (lineT > 0 && cardOpen && (lineT -= dt) <= 0) lineGo?.();
       // passing lines (task P1-V): one shows; a passing line of lower rank waits, its time paused, while a higher voice
       // speaks; a line put on hold comes back once the floor is free, unless it has waited longer than BARK_STALE
@@ -681,6 +694,10 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       // and for tests (seconds with 0, 1, 2 … voices on screen at once)
       { const on = KINDS.filter(showingKind), busy = on.length > 0, ob = above('bark');
         if (busy !== voiceBusy) { voiceBusy = busy; host.classList.toggle('voice-busy', busy); }
+        // (task P1-G: the goal line steps aside only for a speaker or a lab cut-in, which take the screen's middle; a thought by
+        // Zip's head, a line in passing or a toast leave the one objective where it is. On blind run 48's path it was hidden
+        // a third of the time, and on Blossom Isle for 25 s on end while the notes were read)
+        { const sp = showingKind('speech') || showingKind('cutin'); if (sp !== voiceSpeech) { voiceSpeech = sp; host.classList.toggle('voice-speech', sp); } }
         if (ob !== overBark) { overBark = ob; host.classList.toggle('voice-over-bark', ob); }
         voiceTime[Math.min(6, on.length)] += dt; if (on.length > 1) { const k = on.join('+'); voicePairs[k] = (voicePairs[k] ?? 0) + dt; } }
       overlay.tick(dt);

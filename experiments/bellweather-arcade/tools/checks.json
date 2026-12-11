@@ -803,6 +803,32 @@
       "affects": []
     },
     {
+      "id": "pathprobe",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "node tools/pathprobe.mjs <playlog.jsonl> --root <build> --out <dir> --input touch --viewport 844x390 [--notes 87-108]",
+      "cost": "~10 min (the run's length in real time)",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Replays a blind play-test's path (task P1-G, blind run 48) with the play server's own hands and measures what a player met: what stood in the objective's place and how often it changed without the story moving on, the first flight's seconds under the stick, forward pushes that did not move Zip, camera turns of 30 degrees or more by cause, and the Blossom Isle notes by a fixed reader (actions, boards' shared reach). The same script before and after a change.",
+      "affects": [
+        "src/loud.ts",
+        "src/guide.ts",
+        "src/main.ts",
+        "src/island.ts",
+        "src/kit/lane-flight.ts",
+        "src/worlds/blossom-isle.ts",
+        "src/worlds/first-words-flight.ts",
+        "src/worlds/first-words-loud.ts"
+      ]
+    },
+    {
       "id": "toolsyntax",
       "scope": "system",
       "kind": "gate",

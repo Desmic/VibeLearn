@@ -9,22 +9,22 @@ export const FIRST_WORDS_LOUD = {
     misfire: { fill: ['#fff1f5', '#ff9ec4', '#e2457e'], glow: 'rgba(255,112,166,.9)', rim: 'rgba(58,8,32,.92)' } as WordStyle,
     /** a goal star earned: the Peal's own gold, the star big and its reason under it */
     star: {} as WordStyle,
-    /** a goal not yet earned (called out once, as it first comes into view): the same gold star as an outline (task P1-V2) */
-    goal: { outline: true } as WordStyle,
     /** a combo: sea-glass teal, a deep blue rim */
     combo: { fill: ['#f0fffb', '#7ff0d8', '#17a99a'], glow: 'rgba(90,240,214,.85)', rim: 'rgba(6,36,52,.92)' } as WordStyle,
   },
-  scale: { misfire: .62, star: .5, combo: .55, /** a machine's or flight's goals, once, one callout a goal (task P1-V): on an upright screen wider than the rest, so the
-     *  goal reads; on a wide one (a phone held sideways, a laptop) small enough to find a free height */ goals: 1.25, goalsWide: .6, /** big, but it must find a free band over a phone's dialogue card (a full-size one did not, on Loom Isle) */ rank: .62,
+  scale: { misfire: .62, star: .5, combo: .55, /** big, but it must find a free band over a phone's dialogue card (a full-size one did not, on Loom Isle) */ rank: .62,
     /** the rank's letters alone, smaller, when the full one has no free place */ rankCompact: .42 },
-  secs: { misfire: 1.7, star: 1.6, goals: 2.4, /** a flight's goals: shorter, and dropped if they cannot show within `goalsStale` s of take-off (a machine's: five times
-     *  that) */ goalsFlight: 2.2, goalsStale: 1.5, /** a goal star is called out this long after it is earned (the outcome shows first) */ starAfter: 2.8, combo: 1.5, rank: 2.8,
+  secs: { misfire: 1.7, star: 1.6, /** a goal star is called out this long after it is earned (the outcome shows first) */ starAfter: 2.8, combo: 1.5, rank: 2.8,
     /** the rank comes this long after the stop's last stars banner shows (with it: a card that comes after it can fill a
      *  landscape phone's middle, and a callout waits for a free place) */ rankAfter: 1.2,
     /** a callout with no free place waits this long (game seconds) for one, then is dropped, never forced on top */ wait: 120,
     /** what the story does after a stop's last banner waits at most this long for the stop's rank and Zip's line (task P1-V) */ rankHold: 12 },
-  /** a machine's goals are called out once as Zip first comes within `near` m of it (task P1-V: no label over it) */
-  goals: { near: 9 },
+  /** a machine's goals (task P1-G; blind run 48: "the objectives kept flickering … I wasn't sure which one was real"): never
+   *  in the objective's place and never called out over it. Shown once, small, under the pause button, as optional stars,
+   *  once the player has started on the machine (its first action: a word caught for it, the satchel for the Gate), Zip is within `near` m of
+   *  it and the objective has stood `settle` s with no card up; a flight's once its steering beat is over. They show `secs` s,
+   *  then stay in the pause menu's journal and on the stop's stars banner */
+  goals: { near: 9, settle: 2.5, secs: 7 },
   /** which of the story script's star banners each flight gives (worlds/first-words-story.ts `stars`) */
   flightStars: { blossom: 'flight', loom: 'hop', chime: 'hop', warm: 'warm' },
   /** the stops whose runs are counted: the flight there, then its machines (station ids; one that joins another's
@@ -37,7 +37,7 @@ export const FIRST_WORDS_LOUD = {
     { id: 'chime', name: 'Chime Isle', flights: ['chime'], stations: ['chime-warmth', 'chime-lock', 'chime-bard', 'chime-knot'], rankAt: ['chime-knot', 'chime-warmth'] },
     { id: 'sky', name: 'The sky again', flights: ['warm'], stations: [] as string[], rankAt: [] as string[] },
   ],
-  text: { stars: 'Stars', rank: 'Rank', rankTitle: '{title}  ·  Rank {rank}', words: 'Rare words', sayAt: 'say it at {place}', unfound: 'A stray spark of Zip\'s voice, still out there' },
+  text: { stars: 'Stars', optional: 'Optional stars', rank: 'Rank', rankTitle: '{title}  ·  Rank {rank}', words: 'Rare words', sayAt: 'say it at {place}', unfound: 'A stray spark of Zip\'s voice, still out there' },
   // ── loud progress, part 3: a rank for each stop's run (C → B → A → S → SSS), by kit/rank.ts. Decided 11 Dec
   // (docs/DECISIONS-20261210.md, "Ranks"): the goal stars set the letter (all of them S, two thirds A, a third B); style,
   // the misfires met there (at most `misfireCap`) and the combos (at most the stop's `comboCap`), lifts it one step at

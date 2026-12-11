@@ -18,7 +18,7 @@ import { sfx } from './sfx';
 import { naniteSkin } from './kit/nanite-skin';
 import { buildNaniteSwarm } from './kit/nanite-swarm';
 import { buildFlight, type FlightResult } from './flight';
-import { BLOSSOM_FAN, LOOM_FAN, CHIME_FAN, FAN_STARS, WARM_SKY, hopLane, loopLane } from './worlds/first-words-flight';
+import { BLOSSOM_FAN, BLOSSOM_PRACTICE, LOOM_FAN, CHIME_FAN, FAN_STARS, WARM_SKY, hopLane, loopLane } from './worlds/first-words-flight';
 import { fanVerdict } from './kit/fan-gates';
 import { save, type Checkpoint } from './save';
 import { createScriptRunner, validateScript } from './kit/story-script';
@@ -1230,7 +1230,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
     streamsTo = WAKE.streams.morning * 2; morning.enable(false);   // the engine on the horizon glows brighter now
     enter('spark');
     // try to shout (in the player's hands): his ring opens empty and cracked; the spark waits in the flowers until he has
-    shoutPending = true; g.setGoal(null); g.setBeacon(null);
+    // (task P1-G, blind run 48: after the attack the first thing on screen is the one objective; Zip's quips come after it)
+    shoutPending = true; goal(S.labels.callMiraGoal, null); later(2.5, () => story.thinkOnce('mario'));
   };
   // the cracked, empty ring over him, and the cast that comes out as static
   let shoutPending = false;
@@ -1241,7 +1242,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     sfx.static(); zipFeels('afraid', 2); const d = story.bark('static', 'start', 1.6, 'static') || 1.6;
     sparkFx.burst(crackRing.position, 18, 1.6, HOLO.foe); crackRing.visible = false;
     // a spark of his voice wriggles in the flowers, and runs: the chase
-    later(d + .4, () => { sfx.pop(); spark.position.y += .4; const gl = story.beat('spark').goal; if (gl) goal(gl.text, sparkHome); g.setBeacon(sparkHome); });
+    later(d + .4, () => { sfx.pop(); spark.position.y += .4; const gl = story.beat('spark').goal; if (gl) goal(gl.text, sparkHome); g.setBeacon(sparkHome); later(3, () => story.thinkOnce('voice-gone')); });
   };
   const hop = (z: T.Vector3) => {
     // pick a spot 2.5-4 m away, walkable, inside the garden, away from Zip
@@ -1338,7 +1339,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       loud.landed([true, f.read, r.spotted === 0 || r.fair === 0], f.v); story.stars('flight', [true, f.read, r.spotted === 0 || r.fair === 0], { spotted: r.spotted, fan: f.fan }, () => {
         isle.greet(() => { isle.arrive(); later(10, () => strayHint('blossom')); });
       });
-    }, { reveal: isle.heart, fan: BLOSSOM_FAN, heat: skyHeat() });
+    }, { reveal: isle.heart, fan: BLOSSOM_FAN, heat: skyHeat(), practice: BLOSSOM_PRACTICE });
   };
   // The Stream: Zip and the Warden are the only awake machines, and nobody
   // knows. Without its speech engine an ordinary bot goes dark; Zip keeps
@@ -1355,7 +1356,6 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (hat) { hat.position.copy(miraAt).add(new T.Vector3(.35, .015, .25)); hat.rotation.set(.18, 1.1, -.12); }
     if (mira) { mira.visible = false; mira.scale.setScalar(1); }
     toSpark();
-    story.thinkOnce('mario'); story.thinkOnce('voice-gone');
   };
   skip.addEventListener('click', e => { e.stopPropagation(); if (opening >= 0) endOpening(); else endAttack(); });
   const far = miraAt.clone().add(new T.Vector3(4, 8, -18)), hover = miraAt.clone().add(new T.Vector3(1, 2.8, -2.7)), up = new T.Vector3(0, 1, 0);
@@ -1668,7 +1668,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   });
   stationActs.add(a => peal.observe(a));
   // loud progress (task J2, src/loud.ts): the Misfires journal and its callouts, in the peal's painted hand
-  const loud = buildLoud({ guide: g, camera: o.camera, pealFx, stageBusy: () => skyFx.active, uiRects, zip: o.zip, key: GAME.storage.journal, flightStars: S.stars,
+  const loud = buildLoud({ guide: g, camera: o.camera, pealFx, stageBusy: () => skyFx.active, uiRects, zip: o.zip, key: GAME.storage.journal, flightStars: S.stars, flightReady: () => flight.active && !flight.practising,
     // (while his engine waits on the player, a callout would sit over the ring's words: it waits for the cast to play out)
     quiet: () => [engine, miraEngine, loomRing, knot, lockRing, bardRing, knot3].some(e => e.active && !e.witnessing) });
   // each machine's goals over it, up front (task J2: stars are goals the player sees and chooses, not first tries)

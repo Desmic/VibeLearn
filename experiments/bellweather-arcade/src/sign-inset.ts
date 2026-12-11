@@ -12,6 +12,9 @@ import type { Overlay } from './kit/overlay';
 // hint's evidence; a guess's threads have their own notes at the signs, so the close-up steps aside for them). Data, not special cases: a twist is a ladder step that comes after an outcome;
 // its signs are the written places whose lines say one of its new words and the place the machine must reach, else the
 // place its hint lights, else the places that name where it must reach.
+// In the ring it steps back (task P1-G, blind run 48: "festival board stays up while casting, captions pile up"): a sign's
+// close-up shows when it first matters; once the player has cast with it in view it folds to a small chip with the sign's
+// title, and a tap on the chip brings it back (until the next cast). A sign that comes to matter anew shows in full again.
 
 const STOP = new Set(['the', 'a', 'an', 'to', 'of', 'at', 'in']);
 /** at most this many faces at once */
@@ -49,24 +52,39 @@ export function buildSignInset(host: HTMLElement, overlay: Overlay) {
     }
     cards.set(f.id, el); return el;
   };
+  const log: { t: number; ids: string[]; why: string }[] = [];
   let reading: string | null = null, shownKey = '', mode: 'off' | 'world' | 'ring' = 'off';
+  // the ring's close-ups folded to a chip (by the signs they show), and the chip itself
+  const folded = new Set<string>(); let ringKey = '';
+  const chip = document.createElement('button'); chip.className = 'sign-chip'; chip.type = 'button';
+  chip.addEventListener('click', e => { e.stopPropagation(); folded.delete(ringKey); shownKey = ''; });
+  chip.addEventListener('pointerdown', e => e.stopPropagation());
+
   const readAt = new T.Vector3();
   // a twist in Zip's ring: its signs, and when they come up (the game clock)
   let twist: { ids: string[]; at: number; lit?: boolean } | null = null, clock = 0, twistLit = false;
   stationActs.add(a => {
+    // a cast with the close-up in view: it folds to its chip
+    if (/^cast/.test(a.action) && mode === 'ring' && !wrap.hidden && ringKey && !folded.has(ringKey)) { folded.add(ringKey); shownKey = ''; log.push({ t: +clock.toFixed(1), ids: ringKey.split('|')[0].split(','), why: 'folded' }); }
     for (const e of a.events) {
       const m = /^reach:(.+)$/.exec(e); if (!m) continue;
       const st = allStations().reverse().find(s => s.spec.id === a.station), c = st?.spec.content as { ladder?: LadderSpec; sayings?: Sayings } | undefined;
       const step = c?.ladder?.reach.find(r => r.name === m[1]);
       if (!c?.ladder || !c.sayings || !step?.after) continue;
-      const ids = twistSigns(c.ladder, c.sayings, step); if (ids.length) twist = { ids, at: clock + TWIST_AFTER };
+      // (a new twist: its signs matter anew, so they show in full again, however they were folded before: lit by a hint, or an
+      // earlier twist's)
+      const ids = twistSigns(c.ladder, c.sayings, step); if (ids.length) { twist = { ids, at: clock + TWIST_AFTER }; for (const k of [...folded]) if (k.split('|')[0].split(',').some(x => ids.includes(x))) folded.delete(k); }
     }
   });
-  const log: { t: number; ids: string[]; why: string }[] = [];
   const show = (ids: string[], why: string) => {
     const faces = ids.map(signFace).filter((f): f is SignFace => !!f).slice(0, MOST), key = faces.map(f => f.id).join(',') + '|' + why;
     if (!faces.length) { hide(); return; }
-    if (key !== shownKey) { shownKey = key; wrap.replaceChildren(...faces.map(card)); wrap.hidden = false; log.push({ t: +clock.toFixed(1), ids: faces.map(f => f.id), why }); if (log.length > 30) log.shift(); }
+    // (folded by what it shows and why: the same sign coming to matter for a new reason, a twist after a hint, shows in full)
+    const ids0 = faces.map(f => f.id).join(',') + '|' + why, fold = why !== 'read' && folded.has(ids0); if (why !== 'read') ringKey = ids0;
+    if (key + (fold ? '|chip' : '') !== shownKey) { shownKey = key + (fold ? '|chip' : '');
+      if (fold) { chip.textContent = '📜 ' + faces.map(f => f.title || f.id).join(' · '); wrap.replaceChildren(chip); wrap.classList.add('folded'); }
+      else { wrap.replaceChildren(...faces.map(card)); wrap.classList.remove('folded'); }
+      wrap.hidden = false; log.push({ t: +clock.toFixed(1), ids: faces.map(f => f.id), why: fold ? why + ':chip' : why }); if (log.length > 30) log.shift(); }
   };
   const hide = () => { if (!wrap.hidden) { wrap.hidden = true; wrap.replaceChildren(); } shownKey = ''; if (mode === 'world') overlay.unpin('sign-inset'); mode = 'off'; };
   // in the ring: the first free place, from the screen boxes of its prompt, tray, dial, thoughts and buttons (a phone held
@@ -114,7 +132,7 @@ export function buildSignInset(host: HTMLElement, overlay: Overlay) {
       if (mode !== 'off') hide();
     },
     /** for tests: what shows now, and what was shown */
-    get state() { return { shown: wrap.hidden ? [] : [...wrap.children].map(e => (e as HTMLElement).dataset.place), mode, twist: twist ? { ...twist, ids: [...twist.ids] } : null, log: log.slice() }; },
+    get state() { return { shown: wrap.hidden || wrap.classList.contains('folded') ? [] : [...wrap.children].map(e => (e as HTMLElement).dataset.place), chip: !wrap.hidden && wrap.classList.contains('folded'), folded: [...folded], mode, twist: twist ? { ...twist, ids: [...twist.ids] } : null, log: log.slice() }; },
   };
 }
 export type SignInset = ReturnType<typeof buildSignInset>;

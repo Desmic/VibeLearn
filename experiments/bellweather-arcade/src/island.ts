@@ -33,11 +33,11 @@ import { authored, gateArch, landingPad, lanternPost, noticeBoard, relayTower, s
 
 export const ISLE = new T.Vector3(BLOSSOM_ISLE.center[0], 0, BLOSSOM_ISLE.center[1]);
 type NoteId = 'mira' | 'poster' | 'warden' | 'keeper' | 'ferry' | 'gossip';
-interface Note { id: NoteId; short: string; text: string; at: T.Vector3 }
+interface Note { id: NoteId; short: string; text: string; at: T.Vector3; /** its prompt shows within this many metres (the isle data's) */ reach: number }
 // where things stand comes from the island spec's entities; what the notes say
 // comes from the Gate station's content
 const at = (id: string) => { const [x, z] = entityAt(BLOSSOM_ISLE, id); return new T.Vector3(x, .13, z); };
-const NOTES: Note[] = (station('blossom-gate').content!.notes as Omit<Note, 'at'>[]).map(n => ({ ...n, at: at('note-' + n.id) }));
+const NOTES: Note[] = (station('blossom-gate').content!.notes as Omit<Note, 'at' | 'reach'>[]).map(n => ({ ...n, at: at('note-' + n.id), reach: +(BLOSSOM_ISLE.entities?.find(e => e.id === 'note-' + n.id)?.params?.reach ?? 2.2) }));
 const LANDING = at('landing'), CLASP = at('satchel'), GATE = at('gate'), GATE_STONE = at('gate-stone'), RELAY = at('relay');
 
 interface Opts {
@@ -125,7 +125,9 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     // unread, a board shows from afar: a soft shaft of light over it, seen over the hedges from the landing (runs 36–38:
     // "hunting for the last notice board"); read, it goes out
     const shaft = beam({ color: '#ffc6dc', radius: .05, flow: true }); shaft.set(n.at.clone().setY(1.85), n.at.clone().setY(5.2), .05); setHolo(shaft.mesh.material as T.Material, { opacity: .32, intensity: 1.1 }); shaft.mesh.visible = false; root.add(shaft.mesh);
-    return { n, grp, board: nb.board, shaft };
+    // read, a board says so at a glance (task P1-G): a green tick over it, and its light goes out
+    const tick = glyph('✓ read', { height: .26, color: '#a8f0bc', intensity: 1.6, backing: true }); tick.position.copy(n.at).setY(2.05); tick.visible = false; root.add(tick);
+    return { n, grp, board: nb.board, shaft, tick };
   });
   // ...and a read note points to the next: a trail of petals on the ground to the nearest one still unread
   const trail = buildPetalTrail(scene, { color: '#ff8fc0', y: () => .13 });
@@ -444,12 +446,15 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       // player is looking at, then the nearest. A note in reach shows its text the same way.
       type Pick = { th: typeof things[number] | null; n: Note | null };
       const thingC = things.filter(th => th.when()).map(th => ({ item: { th, n: null } as Pick, x: th.at.x, z: th.at.z, r: th.r }));
-      const noteC = phase === 'arrived' || phase === 'bag' ? NOTES.map(n => ({ item: { th: null, n } as Pick, x: n.at.x, z: n.at.z, r: 2.2 })) : [];
+      const noteAll = phase === 'arrived' || phase === 'bag' ? NOTES.map(n => ({ item: { th: null, n } as Pick, x: n.at.x, z: n.at.z, r: n.reach })) : [];
+      // (task P1-G) a board already read is never offered first while one not read yet is as near
+      const unreadNear = Math.min(1e9, ...noteAll.filter(c => !seen.has(c.item.n!.id) && Math.hypot(c.x - zip.x, c.z - zip.z) < c.r).map(c => Math.hypot(c.x - zip.x, c.z - zip.z)));
+      const noteC = noteAll.filter(c => !seen.has(c.item.n!.id) || Math.hypot(c.x - zip.x, c.z - zip.z) < unreadNear - .3);
       const pickIn = <P,>(c: { item: P; x: number; z: number; r: number }[]) => facing ? pickFacing(c, zip, { face: facing.dir, look: aim, eye: facing.eye }) : pickTarget(c, zip, aim);
       const pick = pickIn([...thingC, ...noteC]), nearNote = pickIn(noteC)?.item.n ?? null;
       for (const n of NOTES) g.label('note-' + n.id, n === nearNote && !g.cardOpen ? `${n.short}: ${n.text}` : null, n.at.clone().setY(1.75));
       barOpenT = Math.max(0, barOpenT - dt); trail.tick(dt, zip);
-      for (const b of boards) b.shaft.mesh.visible = (phase === 'arrived' || phase === 'bag') && !seen.has(b.n.id);
+      for (const b of boards) { b.shaft.mesh.visible = (phase === 'arrived' || phase === 'bag') && !seen.has(b.n.id); b.tick.visible = (phase === 'arrived' || phase === 'bag') && seen.has(b.n.id); if (b.tick.visible) b.tick.lookAt(opts.camera?.position ?? zip); }
       const barNeeded = phase === 'bag' && (!!nearNote || Math.hypot(zip.x - GATE_STONE.x, zip.z - GATE_STONE.z) < gateSt.spec.place.r || Math.hypot(zip.x - CLASP.x, zip.z - CLASP.z) < 2.5 || (g.cardOpen && !!guess) || failed);
       strip.classList.toggle('mini', !barNeeded && barOpenT <= 0);
       const still = dt > 0 && Math.hypot(zip.x - zipAt.x, zip.z - zipAt.z) / dt < .4; zipAt.copy(zip);

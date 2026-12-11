@@ -1,14 +1,16 @@
 import * as T from 'three';
-import type { FlightText } from '../kit/lane-flight';
+import type { FlightText, FlightPractice } from '../kit/lane-flight';
 import type { FanFlightSpec } from '../kit/fan-gates';
 import { WARMTH_T } from './stop3-chime';
 
 // The sky lanes of "The First Words": the flight out to Blossom Isle (kit/lane-flight.ts flies it),
 // the Warden's drones along it, and what the flight says.
 
-// out over the clouds, around the west side, and in to Blossom Isle
+// out over the clouds, around the west side, and in to Blossom Isle. (Task P1-G: first a wide loop out west over open sky,
+// the steering stretch below, before the forks; the lane grew from 169 m to 247 m, the forks about 23 m apart, were 25 m.
+// A loop east first ran through the conservatory isle's trees and pillars: looked at along the lane every 20 m.)
 export const BLOSSOM_LANE = [
-  [2, 7, -35], [-12, 10, -52], [-33, 12, -42], [-42, 13, -16], [-38, 14, 10], [-26, 12, 30], [-12, 8, 44],
+  [2, 7, -35], [-12, 10, -52], [-30, 11, -70], [-56, 12, -74], [-74, 12, -52], [-70, 13, -26], [-54, 13, -10], [-40, 14, 8], [-26, 12, 30], [-12, 8, 44],
 ].map(p => new T.Vector3(...p));
 /** a hop between two isles (from the mooring at `a` to the landing at `b`, the isles' heights `up0` and `up1`): a wide
  *  S over the sea, long enough for its forks (two swings of `swing` metres, rising from one isle's height to the next) */
@@ -18,6 +20,16 @@ export function hopLane(a: T.Vector3, b: T.Vector3, up0: number, up1: number, sw
 }
 /** the Warden's drones: x, y, z, and a phase so their lights don't sweep in step */
 export const BLOSSOM_DRONES: [number, number, number, number][] = [[-8, 13, -58, 0], [-44, 16, -2, 1.6], [-20, 14, 38, 3]];
+
+/** the first flight's steering stretch (task P1-G, blind run 48: "That flight was over before I figured out I could steer."):
+ *  one prompt as the skiff lifts off, then three petal rings, each a real turn off the middle (left, right, left), flown
+ *  slowly, before the wind words' forks and the drones; about 16 s of steering before the first fork, about 26 s in all */
+export const BLOSSOM_PRACTICE: FlightPractice = {
+  sides: [-5.5, 5.5, -5.5], lead: 30, gap: 30, after: 30, speed: 7.5, color: '#ff9ec8', r: 2.2,
+  // (short: a longer one ran off an upright phone's edge)
+  prompt: 'Steer with the stick through the petal rings!', promptKeys: 'A and D to steer through the petal rings!',
+  hit: (n, of) => n >= of ? 'Got the hang of it!' : `Petal ring ${n} of ${of}!`, miss: 'Missed that one. Bank earlier!',
+};
 
 export const FLIGHT_TEXT: FlightText = {
   steerTouch: 'Steer with the stick', steerKeys: 'A and D to steer · W to speed up',

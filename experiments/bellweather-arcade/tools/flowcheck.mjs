@@ -80,6 +80,9 @@ const rankShows = async (stop, name) => { await rankBanner(stop, name); await ra
 // line for the report; with `must`, every sign must read at READ_PX or more one way or the other
 const READ_PX = 12;
 const signsSeen = async (label, ids, must = true) => {
+  // (task P1-G: once cast with in view, a sign's close-up folds to a chip; the player asks for it again with a tap on the chip:
+  // so does the check, and the chip's tap is part of what it reports)
+  let chipTap = false; if ((await page.evaluate(() => window.__vlGuide.signs?.chip)) && await page.locator('.sign-chip').isVisible().catch(() => false)) { chipTap = true; await press(page.locator('.sign-chip')); await page.evaluate(() => window.__arcade.simulate(.3)); }
   const r = await page.evaluate(ids => { const C = window.__vlDebug.camera, V = C.position.constructor, Q = C.quaternion.constructor, out = {};
     for (const id of ids) {
       let face = null, lit = false; window.__vlDebug.scene.getObjectByName('saying-' + id)?.traverse(o => { if (o.name === 'saying-face') face = o; if (o.material?.opacity > .5 && o.material?.color?.getHexString?.() === 'ffd36b') lit = true; });
@@ -95,7 +98,7 @@ const signsSeen = async (label, ids, must = true) => {
       x.px = Math.max(x.sign, x.inset); out[id] = x;
     }
     return out; }, ids);
-  console.log('SIGNS ' + JSON.stringify({ label, view: `${await page.evaluate(() => innerWidth)}x${await page.evaluate(() => innerHeight)}`, signs: r }));
+  console.log('SIGNS ' + JSON.stringify({ chipTap, label, view: `${await page.evaluate(() => innerWidth)}x${await page.evaluate(() => innerHeight)}`, signs: r }));
   if (must) check(`${label}: the signs it depends on read at ${READ_PX} px or more (${ids.join(', ')}; task P1-V2)`, ids.every(id => r[id]?.px >= READ_PX), JSON.stringify(r));
   return r;
 };
@@ -405,29 +408,53 @@ await segment('skiff', async () => {
   // the ladder: only the obvious try's words (and the decoy) are out; "toward" is not in reach before the first cast
   check('only "rise" and "sink" drift in at first (the fix is never in reach before the try)', await page.evaluate(() => { const w = window.__vlStory.debug.wordsAt.map(x => x.word).sort().join(','); return w === 'rise,sink'; }), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
   // "rise" first, leaving the decoy "sink" on the wind (it circles Zip wherever he goes): a tap on the word itself
-  const tapWord = async w => { const xy = await page.evaluate(w => { const g = window.__vlStory.debug.wordsAt.find(x => x.word === w); if (!g?.at) return null; const C = window.__vlDebug.camera, v = new C.position.constructor(...g.at).project(C); return v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95 ? [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] : null; }, w); if (xy) await page.touchscreen.tap(xy[0], xy[1]); return !!xy; };
-  // (task P1-V2: and only when "sink", circling him too, is not in front of it (near it on screen and nearer the lens): a tap there takes the word in
-  // front, as a player's would; the fan sways with time, so this raced: one run of eight at 844x390)
-  const apart = () => page.evaluate(() => { const C = window.__vlDebug.camera, P = w => { const g = window.__vlStory.debug.wordsAt.find(x => x.word === w); if (!g?.at) return null; const v = new C.position.constructor(...g.at).project(C); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z]; };
-    const a = P('rise'), b = P('sink'); return !a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 70 || b[2] > a[2]; });   // (near on screen is fine if "sink" is behind)
+  // (task P1-G, the supervisor's runs on 5b07006: with the closer camera a tap for "rise" or "Skiff" sometimes took "sink", which
+  // passed in front.) Every tap on this wind is made with the game's clock held: the word, where it is and what is in front of
+  // it are read, and the finger lands, in the same frame. A word is tapped only when no other word still on the wind is within
+  // 70 px of it on screen and nearer the lens (a tap there takes the word in front, as a player's would)
+  const held = async fn => { await page.evaluate(() => window.__arcade.hold(true)); try { return await fn(); } finally { await page.evaluate(() => window.__arcade.hold(false)); } };
+  const wordXY = () => page.evaluate(() => { const C = window.__vlDebug.camera, out = {}; for (const g of window.__vlStory.debug.wordsAt ?? []) { if (!g?.at) continue; const v = new C.position.constructor(...g.at).project(C); const e = new C.position.constructor(...g.at).add(new C.position.constructor(1, 0, 0).applyQuaternion(C.quaternion).multiplyScalar(.85 * 1.4)).project(C); out[g.word] = [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z, v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95, Math.abs(e.x - v.x) / 2 * innerWidth]; } return out; });
+  // (a word in front takes the tap anywhere within its hit sphere, 0.85 m round it (echo.ts), scaled as it is drawn: so the margin is
+  // that sphere's size on screen with room to spare, at least 70 px)
+  const clearOf = (P, x, y, z, but, loose = false) => Object.entries(P).every(([k, q]) => k === but || Math.hypot(q[0] - x, q[1] - y) > (loose ? 70 : Math.max(70, q[4] ?? 0)) || q[2] > z);
+  // (a word takes a tap through its hit sphere, 0.85 m round it, nearest first (echo.ts): with the closer camera that is wider than
+  // 70 px, so the finger goes where the first sphere its ray meets is the word's own: tried at its middle and round it)
+  // (as in P1-V2: the word's middle, and only when no other word on the wind stands within 70 px of it on screen and nearer the
+  // lens; now read and tapped with the clock held, so the words cannot move between the two. Task P1-G tried the game's own hit
+  // spheres here: on an upright phone no point passed and "rise" was never tapped)
+  // (and the point must be on the view itself: the one button, offering "sink", can stand over "rise" at 844x390, and took the tap)
+  // (`loose`: P1-V2's 70 px alone; on an upright phone the two words stand within a sphere's width of each other most of the time)
+  // (not with the clock held: the game takes a tap in its next frame, and a held clock let the words move before it did)
+  const tapWord = (w, loose = false) => (async () => { const P = await wordXY(), a = P[w]; if (!a || !a[3] || !clearOf(P, a[0], a[1], a[2], w, loose)) return false;
+    if ((await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [a[0], a[1]])) !== 'CANVAS') return false; await page.touchscreen.tap(a[0], a[1]); return true; })();
+  const apart = async () => { const P = await wordXY(), a = P.rise; return !a || clearOf(P, a[0], a[1], a[2], 'rise', true); };
+  /** the one button (an element over the view: a finger on it never reaches a word), pressed only while it is about `label`, the
+   *  clock held from the read to the tap */
+  const actClear = (label, tries = 24) => (async () => { for (let i = 0; i < tries; i++) { const ok = await held(async () => { const b = page.locator('.context-act').first();
+    if (!(await b.isVisible().catch(() => false)) || !label.test(await b.getAttribute('data-label').catch(() => '') ?? '')) return false; const bb = await b.boundingBox(); if (!bb) return false;
+    if (h.INPUT === 'touch') await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await b.click(); return true; });
+    if (ok) { await page.waitForTimeout(500); return true; } await sim(.25); } return false; })();
   for (let i = 0, yaw = 0; i < 14 && !(await carried()).includes('rise'); i++) {
     for (let k = 0; k < 8 && !(await apart()); k++) await sim(.25);
-    if (await apart() && await tapWord('rise')) { await sim(1.4); continue; }
+    if (await tapWord('rise', i >= 7)) { await sim(1.4); continue; }
     yaw += .7; await pose(-4.0, -10.1, yaw); await sim(.6);
   }
   check('absorbed "rise"', (await carried()).includes('rise'), JSON.stringify(await carried()));
   // and the plaque on the hull, which stays where it is
   for (const yaw of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, 3.14]) { await pose(2.4, -10.3, yaw); await sim(.3); if (await page.locator('.context-act', { hasText: '“Skiff”' }).isVisible()) break; }
-  await act('“Skiff”'); await sim(1.2);
+  if (!(await actClear(/Skiff/))) await act('“Skiff”'); await sim(1.2);
   check('absorbed "Skiff"', (await carried()).includes('Skiff'), JSON.stringify(await carried()));
   check('goal: wake the skiff', /Wake the skiff/.test(await goal() ?? ''), await goal());
-  // (task P1-V, review B 4: the goals no longer stand over the machine as a bubble; they are called out once as they first
-  // come into view, and kept in the pause menu's journal)
-  { await page.evaluate(() => window.__arcade.simulate(.3)); let shotTaken = false;
-    const fates = () => page.evaluate(() => [0, 1].map(i => window.__vlLoud?.fates?.['goals:wake-skiff:' + i]?.state));
-    await h.until(async () => { const f = await fates(); if (f[0] === 'shown' && !shotTaken) { shotTaken = true; await page.evaluate(() => window.__arcade.simulate(.6)); await shot('goals-skiff'); } return f.every(x => x === 'shown' || x === 'dropped'); }, 40);
-    const c = await page.evaluate(() => window.__vlLoud.calls.filter(x => x.tag.startsWith('goals:wake-skiff:'))), lab = await page.evaluate(() => [...document.querySelectorAll('.world-label')].some(e => /Call its next word/.test(e.textContent)));
-    check('the skiff\'s star goals are called out once as they come into view, one at a time, clear of Zip and every prompt, and stand over nothing (tasks J2, P1-V)', c.length === 2 && c.some(x => /Call its next word before it speaks/.test(x.sub)) && c.some(x => /Find 3 misfires at the outlook/.test(x.sub)) && c.every(x => x.clear && x.text === '★') && LOUD.data?.styles?.goal?.outline === true && !lab, JSON.stringify(c.length ? c : { call: null, ...await loudWhy('goals:wake-skiff:0') }));
+  // (task P1-G, blind run 48: "the objectives kept flickering") the goals are never called out over the objective: once the
+  // player has started on the skiff (a word caught for it) and the objective has stood a moment, they show once, small, as
+  // optional stars in their own place
+  { let shotTaken = false;
+    const shown = () => page.evaluate(() => (window.__vlLoud?.goalsShown ?? []).find(x => x.id === 'wake-skiff') ?? null);
+    await h.until(async () => { const x = await shown(); if (x && !shotTaken) { shotTaken = true; await page.evaluate(() => window.__arcade.simulate(.6)); await shot('goals-skiff'); } return !!x; }, 20);
+    const x = await shown(), boxes = await page.evaluate(() => { const r = s => { const e = document.querySelector(s); if (!e || e.hidden) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }; return { chip: r('.star-goals'), goal: r('.goal-line') }; });
+    const apart = !boxes.chip || !boxes.goal || boxes.chip[0] >= boxes.goal[2] || boxes.chip[2] <= boxes.goal[0] || boxes.chip[1] >= boxes.goal[3] || boxes.chip[3] <= boxes.goal[1];
+    const callouts = await page.evaluate(() => window.__vlLoud.calls.filter(c => /^goals:/.test(c.tag)).length);
+    check('the skiff\'s star goals show once, as optional stars in their own place (not the objective\'s), once the player has started on it; never called out over it (tasks J2, P1-V, P1-G)', !!x && x.goals.some(g => /Call its next word before it speaks/.test(g)) && x.goals.some(g => /Find 3 misfires at the outlook/.test(g)) && apart && callouts === 0, JSON.stringify({ x, boxes, callouts }));
     if (!shotTaken) await shot('goals-skiff'); }
   // task U (run 47: "the 'Absorb sink' button sat there and the engine button didn't appear until it was absorbed"):
   // the engine never waits on an optional word. With the skiff's words in hand and "sink" still circling him at the
@@ -502,11 +529,14 @@ await segment('skiff', async () => {
   await press(page.locator('.holo-cast')); await sim(5); await shot('wrong-way'); await settle();
   check('left to finish after "toward", the engine says "Bellweather": the skiff heads home', (await last())?.said === 'Bellweather' && (await last())?.outcome === 'wrong-way', JSON.stringify(await last()));
   // (task P1-L, review B 1) then three words come at once, and only the town's counts tell them apart
-  for (const w of ['to', 'over', 'for']) {
-    const offered = () => page.locator('.context-act', { hasText: new RegExp('\\b' + w + '\\b') }).isVisible();
-    check(`then "${w}" comes into reach, one of three, and is offered`, await h.until(offered, 14), w);
-    if (await offered()) { await act(new RegExp('\\b' + w + '\\b')); await sim(1.4); await settle(); }
-  }
+  // (task P1-G: order-free; the supervisor's runs: "to" and "for" were offered and taken, "over" not within the wait) whichever
+  // of the three is offered is taken, until all three are; each must have been offered within the wait
+  { const TW = ['to', 'over', 'for'], offeredAt = {};
+    for (let s = 0; s < 42 && (await carried()).filter(w => TW.includes(w)).length < 3; s += .25) {
+      const lab = await page.locator('.context-act').getAttribute('data-label').catch(() => '') ?? '', w = TW.find(x => new RegExp('\\b' + x + '\\b').test(lab) && !/engine/i.test(lab));
+      if (w && !(await carried()).includes(w)) { offeredAt[w] ??= s; if (await actClear(new RegExp('\\b' + w + '\\b'), 4)) { await sim(1.4); await settle(); continue; } }
+      await sim(.25); }
+    for (const w of TW) check(`then "${w}" comes into reach, one of three, and is offered`, offeredAt[w] !== undefined || (await carried()).includes(w), JSON.stringify({ offeredAt, carried: await carried() })); }
   check('took all three twist words', (await carried()).filter(w => ['to', 'over', 'for'].includes(w)).length === 3, JSON.stringify(await carried()));
   await signsSeen('the skiff\'s twist (to, over, for: the town\'s counts before Blossom)', ['festival']); await shot('twist-signs');
   check('while the ring is edited, nothing previews what it would say (no fan, no chances)', await (async () => { await press(page.locator('.engine-tray button[data-act="clear"]')); for (const w of ['Skiff', 'rise', 'over']) await press(chip(w)); await sim(.4); return (await page.evaluate(() => window.__vlEngine.fan)).length === 0; })(), JSON.stringify(await page.evaluate(() => window.__vlEngine.fan)));
@@ -516,6 +546,12 @@ await segment('skiff', async () => {
   await press(page.locator('.holo-cast')); await sim(4.5); await settle();
   check('"Skiff rise to": the town reads "rise to Blossom" most, so the engine says "Blossom" by itself, and its loop is cracked', (await last())?.said === 'Blossom' && await page.locator('.engine-prompt', { hasText: 'cracked' }).isVisible(), JSON.stringify(await last()));
   await shot('loop-broken');
+  // (task P1-G, blind run 48: "festival board stays up while casting") once cast with in view, the sign's close-up folds to a
+  // small chip with its title; a tap on the chip brings it back
+  { const sg = () => page.evaluate(() => window.__vlGuide.signs), folded = await sg(); let back = null;
+    if (folded.chip) { const c = page.locator('.sign-chip'); if (await c.isVisible().catch(() => false)) { if (h.INPUT === 'touch') await c.tap(); else await c.click(); await sim(.3); back = await sg(); } }
+    check('after a cast with it in view, the sign\'s close-up folds to a chip, and a tap on the chip brings it back (task P1-G)', folded.chip && folded.folded.some(k => k.includes('festival')) && !!back && !back.chip && back.shown.includes('festival'), JSON.stringify({ folded, back }));
+    await shot('sign-chip-back'); }
   // a wrong first try: cast again from the same words
   await press(page.locator('.holo-cast')); await sim(4.5); await settle();
   check('same words in, same guess out', await page.locator('.engine-prompt', { hasText: 'again' }).isVisible());
@@ -570,6 +606,11 @@ await segment('flight', async () => {
   check('every fork\'s gates are the engine\'s fan after the words said, and wider the likelier', !FAN.err && fly.forks.length >= 3 && fly.forks.every(f => sameFan(FAN.data.BLOSSOM_FAN, f) && (f.gates.length < 2 || widthsByChance(f.gates))), fly.forks.map(f => f.gates.map(g => `${g.word} ${Math.round(g.p * 100)}% r${g.r}`).join('|')).join(' · '));
   check('the first flight\'s favourite is plain (two gates, the likeliest at least 3 in 4)', fly.forks.every(f => f.gates.length <= 2 && Math.max(...f.gates.map(g => g.p)) >= .75), fly.forks.map(f => Math.max(...f.gates.map(g => g.p)).toFixed(2)).join(' '));
   const st = fly.state;
+  // (task P1-G, blind run 48: "That flight was over before I figured out I could steer") it opens with a stretch to learn to
+  // steer in: petal rings off the middle, flown through by steering; at least 20 s with the craft under the stick; its star
+  // goals shown only once that stretch is over
+  { const D = FAN.err ? null : (await built('src/worlds/first-words-flight.js')).BLOSSOM_PRACTICE, sh = await page.evaluate(() => (window.__vlLoud?.goalsShown ?? []).find(x => x.id === 'flight:blossom') ?? null);
+    check('the first flight opens with a steering stretch: its petal rings flown by steering, 20 s or more under the stick, its star goals shown after it (task P1-G)', !!D && st?.practice?.of === D.sides.length && st.practice.hit === D.sides.length && st.control >= 20 && !!sh, JSON.stringify({ practice: st?.practice, control: st?.control, goals: sh })); }
   check('the odd gate was flown and the sentence still landed', fly.landed && st?.picks?.[1]?.rank > 0, JSON.stringify(st?.said));
   { await page.evaluate(() => window.__arcade.simulate(.5)); const hits = await page.evaluate(() => (window.__vlLoud?.hits ?? []).filter(x => x.stop === 'blossom'));
     check('the odd gate is a misfire card of the flight (task J2)', hits.some(x => ['side-trip', 'full-stop'].includes(x.card)), JSON.stringify(hits)); }
@@ -593,6 +634,11 @@ await segment('flight', async () => {
   check('saved at checkpoint "land"', await save() === 'land', await save());
 });
 
+// where to stand to read a note board (task P1-G: the boards moved; from the build's isle data): a metre in front of it, on
+// the side of the isle's middle, within its reach
+const boardSpot = async id => { const D = await built('src/kit/dress.js'), I = (await built('src/worlds/blossom-isle.js')).BLOSSOM_ISLE, [x, z] = D.entityAt(I, 'note-' + id);
+  const e = I.entities.find(q => q.id === 'note-' + id), r = Math.min(1, (e.params?.reach ?? 2.2) - .3), dx = I.center[0] - x, dz = I.center[1] + 3 - z, l = Math.hypot(dx, dz) || 1;
+  return [+(x + dx / l * r).toFixed(2), +(z + dz / l * r).toFixed(2)]; };
 await segment('isle', async () => {
   if (await beat() !== 'isle') { await open('&title=0&beat=land'); }
   // (the Gate's greeting goes by itself after a read: opened straight at the landing, it may have gone while the isle loaded)
@@ -602,7 +648,9 @@ await segment('isle', async () => {
   await markCheck('blossom', /hatch/, /Show-off/);
   // a tap on the satchel from across the landing walks Zip up to it and takes it (run 29: a tap on it did
   // nothing; 20 steps went on finding that you walk right up first)
-  { const B = [2.3, 53.4], Z = [B[0] - 5, B[1] + 3], y = Math.atan2(-(B[0] - Z[0]), -(B[1] - Z[1]));
+  // (task P1-G: from the nearest open ground to that spot: the old spot is no longer walkable since the boards and their paths moved (which solid, not
+  // traced), and Zip posed on it could not take a step)
+  { const B = [2.3, 53.4], Z = await page.evaluate(([x, z]) => { for (let r = 0; r < 2; r += .2) for (let a = 0; a < 6.28; a += .4) { const p = [x + Math.cos(a) * r, z + Math.sin(a) * r]; if (window.__arcade.walkable(...p)) return p; } return [x, z]; }, [2.3 - 5, 53.4 + 3]), y = Math.atan2(-(B[0] - Z[0]), -(B[1] - Z[1]));
     await page.evaluate(([x, z, y]) => { window.__arcade.pose(x, z, y, .2, 6, y); window.__arcade.simulate(1.5); }, [...Z, y]);
     const xy = await page.evaluate(([x, z]) => { const C = window.__vlDebug.camera, v = new C.position.constructor(x, .9, z).project(C); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, B);
     await page.touchscreen.tap(xy[0], xy[1]);
@@ -614,14 +662,14 @@ await segment('isle', async () => {
   // take a note; if the press didn't take (seen once in ~5 laptop runs at software frame rates),
   // say what the prompt was (a real dropped press would be a bug) and press again
   const notes = () => page.locator('.satchel-bar .chip.rail').count();
-  const take = async (x, z) => {
+  const take = async (x, z) => { if (typeof x === 'string') [x, z] = await boardSpot(x);
     await pose(x, z); const n = await notes(), before = await page.evaluate(() => { const a = document.querySelector('.context-act'); return `${a?.dataset.label} / ${a?.dataset.action} / hidden=${a?.hidden}`; });
     await act('Take'); await page.evaluate(() => window.__arcade.simulate(.5));
     if ((await notes()) === n) { check(`a press on "Take the note" at ${x},${z} took the note`, false, `prompt was: ${before}; retrying`, 'warn'); await act('Take'); }
   };
   // Mira's torn page + the old poster (the tempting pair: both say bell gardens). Task P1-L2, the Gate on the ring: after
   // "Gate, take the …" the two pull two ways (the bell gardens, the Old Bridge), so its engine can't pick a next word
-  await take(-4.5, 52.2); await take(-2.4, 50.4);
+  await take('mira'); await take('poster');
   check('satchel holds two notes', (await page.locator('.satchel-bar .chip.rail').count()) === 2);
   await pose(0, 49.2); await act('Gate');
   await card('Can\'t tell'); await card('going'); await page.waitForTimeout(1500);
@@ -642,7 +690,7 @@ await segment('isle', async () => {
   check('the view goes and the seal comes back after a swap', await waitFor(() => page.evaluate(() => !window.__vlDebug.scene.getObjectByName('gate-view')?.visible), 15000));
   // the way (keeper's notice) with the where (Mira's page) opens it
   await press(page.locator('.satchel-bar button[data-action="unload.0"]')); await page.waitForTimeout(400);
-  await take(-4.5, 52.2); await take(5.4, 53.4);
+  await take('mira'); await take('keeper');
   await pose(0, 49.2); await act('Gate'); await card('Lotus');
   await card('Yes'); await page.waitForTimeout(1200);
   // the Peal: a right call before the outcome rings it up (blind runs 40 and 41: two right calls at the Gate, no rise seen)

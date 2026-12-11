@@ -30,8 +30,10 @@ export interface LoudHost {
   /** screen boxes of prompts, bubbles, the goal line and choices (CSS px) */
   uiRects: () => Rect[];
   zip: () => T.Vector3;
-  /** the flights' star banners (the story script's): their goals are shown as each flight starts */
+  /** the flights' star banners (the story script's): their goals are shown once each flight's steering beat is over */
   flightStars: Record<string, StarsSpec>;
+  /** a flight is up and its steering beat (the first stretch, where the player learns to steer) is over */
+  flightReady?: () => boolean;
   /** browser storage key for the journal (kept across runs) */
   key?: string;
 }
@@ -156,28 +158,30 @@ export function buildLoud(o: LoudHost) {
   const later = (tag: string, after: number, fn: () => void) => { fate.set(tag, { state: 'timer', since: +t.toFixed(2), due: +(t + after).toFixed(2) }); timers.push({ at: t + after, fn }); };
   starHooks.earned.add(a => later(`star:${a.station}:${a.row}`, L.secs.starAfter, () => call({ tag: `star:${a.station}:${a.row}`, text: '★', sub: a.text, style: L.styles.star, scale: L.scale.star, secs: L.secs.star,
     sound: () => { sfx.star(a.row); sfx.chime(); } })));
-  // the goals: called out once, as a machine's first come into view (Zip near it, not yet played out), then kept in the
-  // pause menu's journal (task P1-V, review B 4: the goal stars stood over the skiff, the Gate, the loom and the flight as a
-  // bubble); a flight's as it starts
-  const spots = new Map<string, GoalSpot>(), stations = new Map<string, Station>(), goalsCalled = new Set<string>();
+  // the goals (task P1-G, blind run 48: "Find 2 misfires at the Gate, Listen in on the Warden's channel, Find 2 misfires at the
+  // relay, Take the satchel - I wasn't sure which one was real"): never called out over the objective. Once a machine's, small,
+  // in their own place (guide.starGoals) as optional stars, when the objective leads to it and has stood a moment; a
+  // flight's once its steering beat is over. Then kept in the pause menu's journal and on the stop's stars banner
+  const spots = new Map<string, GoalSpot>(), stations = new Map<string, Station>(), goalsShown = new Set<string>(), goalsLog: { t: number; id: string; goals: string[] }[] = [];
   const goalsOf = (st: Station) => [st, ...allStations().filter(x => x.spec.stars.joins === st.spec.id)].flatMap(x => x.goals()).filter(x => !x.done && !x.got).map(x => x.goal);
-  const callGoals = (id: string, goals: string[], flight = false) => {
-    if (goalsCalled.has(id) || !goals.length) return; goalsCalled.add(id);
-    // one callout a goal, one after another (the star as an outline, the goal under it: the earned star's callout is the full one),
-    // so each reads on a phone held upright; a flight's are short and only in its first moments, before the first fork's
-    // gates need reading (what has no moment left is dropped: it is on the flight's banner and in the journal)
-    // (sized for the screen: an upright one needs it wide to read, a wide one has height for only a small one; and a goal
-    // that finds no place soon has lost its moment, it never holds the callouts behind it)
-    const scale = innerWidth < innerHeight ? L.scale.goals : L.scale.goalsWide;
-    goals.forEach((goal, i) => call({ tag: `goals:${id}:${i}`, text: '★', sub: goal, style: L.styles.goal, scale, secs: flight ? L.secs.goalsFlight : L.secs.goals,
-      stale: flight ? L.secs.goalsStale : L.secs.goalsStale * 5, compact: { sub: goal, scale: scale * .75 }, sound: () => sfx.bellAt(659.25 * 2 ** (i * 4 / 12), .4, 0) }));
+  let flightGoals: { id: string; goals: string[]; t: number } | null = null;
+  const showGoals = (id: string, goals: string[]) => {
+    goalsShown.add(id); if (!goals.length) return;
+    goalsLog.push({ t: +t.toFixed(2), id, goals }); g.starGoals(L.text.optional, goals, L.goals.secs); sfx.bellAt(659.25, .3, 0);
   };
+  // (a machine is the objective once the player has started on it: its first action, a word caught for it, the satchel taken
+  // for the Gate, its console or engine opened. Its goals show once that objective has stood `settle` s, no card up; tested on
+  // blind run 48's path, a marker near the machine was not enough: the outlook wind's marker stands by the skiff)
+  const engaged = new Set<string>();
+  stationActs.add(a => { const st = byId(a.station); engaged.add(st?.spec.stars.joins ?? a.station); });
   const tickGoals = () => {
-    const z = o.zip();
+    if (g.starGoalsUp) return;
+    if (flightGoals) { if (o.flightReady?.()) { const f = flightGoals; flightGoals = null; showGoals(f.id, f.goals); } else if (t - flightGoals.t > 90) flightGoals = null; return; }   // (a flight long over: they are in the journal)
+    if (!g.goalText || g.goalAge < L.goals.settle || g.speechCard || !['world', 'ring'].includes(g.scene)) return;
     for (const [id, s] of spots) {
-      if (goalsCalled.has(id)) continue;
-      const at = s.at();
-      if (at && !s.st.finished && !s.open() && Math.hypot(at.x - z.x, at.z - z.z) < L.goals.near && Math.abs(at.y - z.y) < 6) callGoals(id, goalsOf(s.st));
+      if (goalsShown.has(id) || s.st.finished || !engaged.has(id)) continue;
+      const at = s.at(), z = o.zip();
+      if (at && Math.hypot(at.x - z.x, at.z - z.z) < L.goals.near && Math.abs(at.y - z.y) < 6) { showGoals(id, goalsOf(s.st)); return; }
     }
   };
   let fan = 'blossom';
@@ -278,10 +282,10 @@ export function buildLoud(o: LoudHost) {
     misfires, journal,
     /** the rare words found, for the journal (the story fills this in: kit/rare-words.ts) */
     words: null as null | (() => JournalWord[]),
-    /** a station of the game; its goals are called out once as Zip first comes near its place (`at`); `open`: its console is up */
+    /** a station of the game; its goals show once, as optional stars, once the player has started on it near its place (`at`); `open`: its console is up */
     station(st: Station, at?: () => T.Vector3 | null, open?: () => boolean) { stations.set(st.spec.id, st); if (at) spots.set(st.spec.id, { st, at, open: open ?? (() => false) }); },
-    /** a flight starts (its fan's name): its goals are called out once, in the flight */
-    flying(f: string) { fan = f; callGoals('flight:' + f, flightRows(f).map(r => r.goal), true); },
+    /** a flight starts (its fan's name): its goals show once its steering beat is over */
+    flying(f: string) { fan = f; if (!goalsShown.has('flight:' + f)) flightGoals = { id: 'flight:' + f, goals: flightRows(f).map(r => r.goal), t }; },
     /** a flight landed: which of its star rows were earned (the journal, the stop's rank), and how its fan was read
      *  (kit/fan-gates.ts fanVerdict: its combos) */
     landed(got: boolean[], read?: { likelyLine?: boolean; odd?: unknown; narrow?: unknown }) {
@@ -313,7 +317,7 @@ export function buildLoud(o: LoudHost) {
     return `queued since t=${f.since}${ahead > 0 ? `, behind ${ahead} other(s): ${queue.slice(0, ahead).map(x => x.tag).join(', ')}` : ''}; ${w(roundWaits(c && waitsOf.get(c)))}; now: ${now}; it is dropped after ${L.secs.wait} s without a free place`;
   };
   (window as unknown as { __vlLoud?: unknown }).__vlLoud = {
-    why, get fates() { return Object.fromEntries(fate); }, get queue() { return queue.map(c => ({ tag: c.tag, since: queuedAt.get(c), waits: roundWaits(waitsOf.get(c)) })); },
+    why, get goalsShown() { return goalsLog.slice(); }, get fates() { return Object.fromEntries(fate); }, get queue() { return queue.map(c => ({ tag: c.tag, since: queuedAt.get(c), waits: roundWaits(waitsOf.get(c)) })); },
     get found() { return Object.keys(misfires.state.found); }, get count() { return misfires.count; }, get total() { return misfires.total; },
     get calls() { return log.slice(); }, get dropped() { return dropped.slice(); }, get hits() { return misfires.log; }, seenAt: (s: string) => misfires.seenIds(s), clear: () => misfires.clear(),
     detour: (f: string, word: string, isle: string) => { const was = fan; fan = f; api.detour(word, isle); fan = was; },
