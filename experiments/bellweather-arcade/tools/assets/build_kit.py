@@ -21,6 +21,8 @@ one per bible material family, shared by every piece (the game shares them too):
     kit_glass      #F4EAD6   the window's lantern glass (a painted interior in the game)
     kit_signface   #0E2A2E   the sign pane's faces (UV 0-1: the game writes the live text on it)
     kit_glyphline  #8FF0DC   the bridge's crawling glyph edge (UV u along the length in metres, v 0-1 across)
+    kit_lightdeck  #14C4B4   a hard-light bridge's deck: a sheet of live light (translucent in the game; UV in metres)
+    kit_lattice    #5E9C96   dim lattice where a said thing frays (the light bridge's far end; flickers in the game)
 UVs (one map, `UVMap`) are in metres for the tileables (512 px per metre on a 512 tileable repeated once a metre): round
 things have U around (m) and V along their length or profile (m); flat ribbons U across and V along. Faces of the sign
 pane and the window glass are 0-1. A face attribute `part` names the part (PARTS) for any later paint-over.
@@ -41,12 +43,13 @@ ALLOY = '#C8AE8E'      # grown alloy: 45% bellbrass mid #C99A4E + 55% cream porc
 MATS = {
     'kit_bellbrass': '#C99A4E', 'kit_saidstone': '#F3CDBA', 'kit_alloy': ALLOY, 'kit_weft': '#D98A6A',
     'kit_hardlight': '#14C4B4', 'kit_lumen': '#FFBF66', 'kit_glass': '#F4EAD6', 'kit_signface': '#0E2A2E',
-    'kit_glyphline': '#8FF0DC',
+    'kit_glyphline': '#8FF0DC', 'kit_lightdeck': '#14C4B4', 'kit_lattice': '#5E9C96',
 }
 MI = {k: i for i, k in enumerate(MATS)}
 PARTS = {1: 'shaft', 2: 'foot', 3: 'crook', 4: 'light', 5: 'seat', 6: 'leg', 7: 'frame', 8: 'leaf', 9: 'seam', 10: 'plate',
          11: 'bracket', 12: 'pane', 13: 'post', 14: 'rail', 15: 'thread', 16: 'deck', 17: 'glyphs', 18: 'bell', 19: 'mouth',
-         20: 'lip', 21: 'sail', 22: 'rib', 23: 'tail', 24: 'glass', 25: 'hanger'}
+         20: 'lip', 21: 'sail', 22: 'rib', 23: 'tail', 24: 'glass', 25: 'hanger', 26: 'capital', 27: 'band', 28: 'arm',
+         29: 'lattice', 30: 'hood'}
 MEASURE = {}           # what each piece measured, for the report
 
 
@@ -526,8 +529,135 @@ def beam(q):
     return b
 
 
+def canopy_post(q):
+    """The arrival canopy's support (task P1-K2, in place of the navy posts): a bellbrass post 5.9 m from the paving to the
+    canopy's underside. A bell flare at its foot (FLARE over the bottom 12%), a band every 1.9 m (no straight run over 2 m),
+    and a capital that flares out under the roof (a bell flare turned over: 1.6x over the top 6%) onto a thin plate.
+    Origin: its foot."""
+    b = B(); H = 5.9; r = .065; sides = 12 if q == 0 else 6
+    prof = flare_profile(H, r, segs=6 if q == 0 else 2)
+    for zc in (1.9, 3.8):
+        prof += ([(zc - .05, r * .97), (zc - .03, r * 1.38), (zc + .03, r * 1.38), (zc + .05, r * .97)] if q == 0
+                 else [(zc - .03, r * 1.35), (zc + .03, r * 1.35)])
+    ch = .06 * H; n = 5 if q == 0 else 2
+    for k in range(n + 1):
+        t = k / n; prof.append((H - .02 - ch + ch * t, r + (r * 1.6 - r) * t ** 2.4))
+    prof += [(H - .012, r * 1.78), (H, r * 1.78)]
+    sweep(b, [Vector((0, 0, z)) for z, _ in prof], [rr for _, rr in prof], sides, 'kit_bellbrass', 13, cap1=True)
+    runs = [prof[i + 1][0] - prof[i][0] for i in range(len(prof) - 1)]
+    MEASURE['canopy_post'] = {'height': H, 'flare': round(prof[1][1] / r, 2), 'flare_over': round(FLARE_SHARE * H, 3),
+                              'bands_at': [1.9, 3.8], 'capital': round(1.6, 2), 'longest_plain_run': round(max(runs), 2)}
+    return b
+
+
+def sign_arm(q):
+    """A wall arm for a sign that hangs clear of the floor (task P1-K2: a post in a walking line is a post in the way): a
+    bellbrass ribbon 6 cm wide (1/8 thick) lying flat, 1 m along -X from the sign's mount (x = 0) to a wall plate (x = -1)
+    whose ends curl back against the wall; the game stretches it along X to reach the wall. Origin: the mount end, at the
+    top of the sign's own mount ribbon."""
+    b = B(); w = .06; t = w * RIBBON; n = 6 if q == 0 else 2
+    arm = [(-1.0 * k / n, .02 * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    pts = [Vector((x, 0, z)) for x, z in arm]
+    band(b, pts, [Vector((0, 1, 0))] * len(pts), w, t, 'kit_bellbrass', 28)
+    # the wall plate: a ribbon standing on the wall face, curling at both ends
+    up = scroll((-1.0 + .035, .14), .035, .012, .75, 6 if q == 0 else 3, math.pi, sign=-1)
+    dn = scroll((-1.0 + .035, -.14), .035, .012, .75, 6 if q == 0 else 3, math.pi, sign=1)
+    plate = [(x, z) for x, z in reversed(dn[1:])] + [(-1.0, -.14 + .28 * k / 4) for k in range(5)] + up[1:]
+    pp = [Vector((x, 0, z)) for x, z in plate]
+    band(b, pp, [Vector((0, 1, 0))] * len(pp), w, t, 'kit_bellbrass', 10)
+    MEASURE['sign_arm'] = {'reach': 1.0, 'ribbon_ratio': RIBBON}
+    return b
+
+
+RISE = 1.6   # the light bridge lifts this much over its 12 m (seen from the court it reads as a ribbon, not a sliver)
+
+
+def light_bridge(q):
+    """The light bridge (task P1-K2; bible section 3 item 6 and section 5): a ribbon of hard light 1.6 m wide reaching
+    12 m out from the court's edge toward the next isle, rising 1.6 m, without piers, held up by being said. Its two edges
+    are ribbons 22 cm wide (1/8 thick) carrying the crawling glyph line (kit_glyphline, u along the length in metres); between them a
+    sheet of live light (kit_lightdeck). It is not crossed, so it goes thin: past 60% of its length the sheet gives way to
+    dim lattice (kit_lattice), bars that thin and fall away, the last of it a few loose rungs over the drop (the Old
+    Bridge's stub). The edges' near ends curl down onto the court's edge. Origin: the near end's middle, at deck height;
+    it runs along +Y (-Z in the game: turn it by pi to run along +Z)."""
+    b = B(); L, W = 12.0, 1.6; ew = .22; et = ew * RIBBON; solid = .6 * L; n = 28 if q == 0 else 10
+    rise = lambda y: RISE * (max(0.0, min(y, L)) / L) ** 1.3          # leaves the edge level, then lifts toward the isle
+    # the edges: from a curl on the court's edge, along the deck, breaking into shorter and shorter dashes past `solid`
+    for sx in (-1, 1):
+        x = sx * (W / 2 - ew / 2)
+        curl = scroll((-.18, -.16), .16, .05, .7, 8 if q == 0 else 3, math.pi / 2, sign=1)
+        path = [Vector((x, yy, zz)) for yy, zz in reversed(curl[1:])] + [Vector((x, L * k / n * .6, rise(L * k / n * .6))) for k in range(n + 1)]
+        band(b, path, [Vector((1, 0, 0))] * len(path), ew, et, 'kit_lightdeck', 17)
+        # the glyph line along its top: u along the length (m), v 0-1 across
+        gp = path[len(curl) - 1:]; s = arclen(gp); rings = []
+        for p in gp: rings.append(b.verts([p + Vector((-.08, 0, et / 2 + .003)), p + Vector((.08, 0, et / 2 + .003))]))
+        for i in range(len(rings) - 1):
+            b.face([rings[i][0], rings[i][1], rings[i + 1][1], rings[i + 1][0]], 'kit_glyphline', 17, [(s[i], 0), (s[i], 1), (s[i + 1], 1), (s[i + 1], 0)], smooth=False)
+        y = solid + .25; dash = 1.1
+        while y < L - .3 and dash > .12:
+            y1 = min(L - .2, y + dash)
+            seg = [Vector((x, y + (y1 - y) * k / 2, rise(y + (y1 - y) * k / 2))) for k in range(3)]
+            band(b, seg, [Vector((1, 0, 0))] * 3, ew * (.7 if dash < .6 else 1), et, 'kit_lattice', 29)
+            y = y1 + .2 + (1.1 - dash) * .6; dash *= .72
+    # the deck: a sheet of light between the edges (one face; the game draws it from both sides), to `solid`
+    m = 16 if q == 0 else 6; hw = W / 2 - ew
+    top = b.verts([Vector((sxx, solid * k / m, rise(solid * k / m) - .01)) for k in range(m + 1) for sxx in (-hw, hw)])
+    for k in range(m):
+        a0, a1, b0, b1 = top[2 * k], top[2 * k + 1], top[2 * k + 2], top[2 * k + 3]
+        y0, y1 = solid * k / m, solid * (k + 1) / m
+        b.face([a0, a1, b1, b0], 'kit_lightdeck', 16, [(-hw, y0), (hw, y0), (hw, y1), (-hw, y1)], smooth=False)
+    # the lattice: rungs across and stringers along, past `solid`, thinning and dropping away toward the end
+    rungs = int((L - solid) / .45); rnd = 7
+    def bar(p0, p1, th, mat='kit_lattice'):
+        d = (p1 - p0); side = Vector((-d.y, d.x, 0)).normalized() if abs(d.x) + abs(d.y) > 1e-6 else Vector((1, 0, 0))
+        band(b, [p0, (p0 + p1) / 2, p1], [Vector((0, 0, 1))] * 3 if abs(d.z) < .5 * d.length else [side] * 3, th, th * .5, mat, 29)
+    for i in range(rungs + 1):
+        y = solid + i * .45; fall = i / max(rungs, 1)
+        rnd = (rnd * 1103 + 12345) % 9973; keep = 1 - .55 * fall - .25 * (rnd % 7) / 7
+        if q and i % 2: continue
+        if keep < .3: continue
+        half = hw * min(1, keep + .2); z = rise(y) - .01 - .05 * fall
+        bar(Vector((-half, y, z)), Vector((half, y, z)), .035 * (1 - .4 * fall))
+    for j, xs in enumerate((-.5, 0, .5) if q == 0 else (-.4, .4)):
+        reach = solid + (L - solid) * (.95 - .22 * ((j * 5 + 3) % 4) / 3)
+        pts = [Vector((xs * hw, solid + (reach - solid) * k / 4, rise(solid + (reach - solid) * k / 4) - .012)) for k in range(5)]
+        for a, c in zip(pts, pts[1:]): bar(a, c, .03)
+    MEASURE['light_bridge'] = {'length': L, 'width': W, 'edge_ribbon_ratio': RIBBON, 'solid_share': .6, 'rise': RISE}
+    return b
+
+
+def window_rare(q):
+    """A window with the building's one rare word (task P1-K2; bible: every building has one rare-word piece and that is
+    the only place ornament lives): the plain oval window (10.) whose bellbrass frame does not stop at the top but lifts
+    off the wall as a ribbon and curls over twice, like a long vowel held, the second curl turning back toward the wall,
+    with the said seam (3 mm of hard light) along the ribbon's lower edge. Origin: the bottom of the opening on the wall's
+    face (wall at +Y)."""
+    b = window(q)
+    W, H = .9, .9 * OVAL; n = 18 if q == 0 else 7
+    # the hood: from the frame's left shoulder over the top, out from the wall, to a double curl on the right
+    hood = []
+    for k in range(n + 1):
+        a = math.pi * (.85 - .85 * k / n)                      # from the left shoulder round the top
+        hood.append((math.cos(a) * (W / 2 + .14), H / 2 + math.sin(a) * (H / 2 + .14)))
+    ex, ez = hood[-1]
+    c1 = scroll((ex - .1, ez), .1, .05, .9, 10 if q == 0 else 4, 0.0, sign=-1)
+    c2 = scroll((c1[-1][0] + .06, c1[-1][1] - .06), .06, .02, .8, 8 if q == 0 else 3, math.pi, sign=1)
+    path2 = hood + c1[1:] + c2[1:]
+    s = arclen([Vector((x, 0, z)) for x, z in path2]); tot = s[-1]
+    path = [Vector((x, -.09 - .12 * (si / tot) ** 1.5, z)) for (x, z), si in zip(path2, s)]
+    band(b, path, [Vector((0, 1, 0))] * len(path), .1, .1 * RIBBON, 'kit_bellbrass', 30)
+    seam = [p + Vector((0, -.052, 0)) for p in path[: n + 1]]
+    band(b, seam, [Vector((0, 1, 0))] * len(seam), .003, .004, 'kit_hardlight', 9)
+    MEASURE['window_rare'] = {'opening': f'{W} x {H:.3f} m', 'oval_ratio': round(H / W, 3), 'hood_ribbon_ratio': RIBBON}
+    return b
+
+
+# pieces too small for a cheaper copy: no `_lod1` (the game draws the piece itself on Low)
+NO_LOD1 = {'sign_arm'}
+
 PIECES = {'lamp': lamp, 'bench': bench, 'door': door, 'sign': sign, 'sign_post': sign_post, 'rail': rail, 'rail_end': rail_end,
-          'bridge': bridge, 'beam': beam, 'bell': bell, 'kite': kite, 'window': window}
+          'bridge': bridge, 'beam': beam, 'bell': bell, 'kite': kite, 'window': window,
+          'canopy_post': canopy_post, 'sign_arm': sign_arm, 'light_bridge': light_bridge, 'window_rare': window_rare}
 
 
 def make_object(name, bld, coll):
@@ -572,12 +702,13 @@ def main(argv):
     out = {}
     for name, fn in PIECES.items():
         ob0, t0 = make_object(name, fn(0), coll)
-        ob1, t1 = make_object(name + '_lod1', fn(1), coll)
+        t1 = make_object(name + '_lod1', fn(1), coll)[1] if name not in NO_LOD1 else None
         d = ob0.dimensions
-        out[name] = {'tris': t0, 'tris_lod1': t1, 'lod1_share': round(t1 / t0, 2), 'size_m': [round(d.x, 3), round(d.y, 3), round(d.z, 3)],
+        out[name] = {'tris': t0, 'tris_lod1': t1, 'lod1_share': round(t1 / t0, 2) if t1 else None, 'size_m': [round(d.x, 3), round(d.y, 3), round(d.z, 3)],
                      'materials': [m.name for m in ob0.data.materials], **MEASURE.get(name, {})}
         flag = '' if 200 <= t0 <= 2000 else '  (OUTSIDE 200-2,000)'
-        print(f'[kit] {name:10s} {t0:5d} tris, lod1 {t1:4d} ({t1 / t0:.2f}); {d.x:.2f} x {d.y:.2f} x {d.z:.2f} m; {out[name]["materials"]}{flag}')
+        lod = f'lod1 {t1:4d} ({t1 / t0:.2f})' if t1 else 'no lod1'
+        print(f'[kit] {name:10s} {t0:5d} tris, {lod}; {d.x:.2f} x {d.y:.2f} x {d.z:.2f} m; {out[name]["materials"]}{flag}')
         for k, v in MEASURE.get(name, {}).items(): print(f'[kit]     {k}: {v}')
     if a.json:
         json.dump(out, open(a.json, 'w'), indent=1); print('[kit] wrote', a.json)

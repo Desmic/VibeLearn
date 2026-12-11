@@ -197,5 +197,80 @@
   ],
   "opening": "0.9 x 1.440 m",
   "oval_ratio": 1.6
+ },
+ "canopy_post": {
+  "tris": 562,
+  "tris_lod1": 148,
+  "lod1_share": 0.26,
+  "size_m": [
+   0.233,
+   0.233,
+   5.9
+  ],
+  "materials": [
+   "kit_bellbrass"
+  ],
+  "height": 5.9,
+  "flare": 1.7,
+  "flare_over": 0.708,
+  "bands_at": [
+   1.9,
+   3.8
+  ],
+  "capital": 1.6,
+  "longest_plain_run": 1.84
+ },
+ "sign_arm": {
+  "tris": 184,
+  "tris_lod1": null,
+  "lod1_share": null,
+  "size_m": [
+   1.004,
+   0.06,
+   0.342
+  ],
+  "materials": [
+   "kit_bellbrass"
+  ],
+  "reach": 1.0,
+  "ribbon_ratio": 0.125
+ },
+ "light_bridge": {
+  "tris": 1290,
+  "tris_lod1": 676,
+  "lod1_share": 0.52,
+  "size_m": [
+   1.6,
+   12.072,
+   1.819
+  ],
+  "materials": [
+   "kit_glyphline",
+   "kit_lightdeck",
+   "kit_lattice"
+  ],
+  "length": 12.0,
+  "width": 1.6,
+  "edge_ribbon_ratio": 0.125,
+  "solid_share": 0.6,
+  "rise": 1.6
+ },
+ "window_rare": {
+  "tris": 690,
+  "tris_lod1": 272,
+  "lod1_share": 0.39,
+  "size_m": [
+   1.163,
+   0.28,
+   1.665
+  ],
+  "materials": [
+   "kit_bellbrass",
+   "kit_hardlight",
+   "kit_glass"
+  ],
+  "opening": "0.9 x 1.440 m",
+  "oval_ratio": 1.6,
+  "hood_ribbon_ratio": 0.125
  }
 }

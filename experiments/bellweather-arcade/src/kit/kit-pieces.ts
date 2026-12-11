@@ -25,6 +25,15 @@ export interface KitMaterialLook {
   doubleSide?: boolean;
   /** a hint of sky on metal (as lambertize gives metal) */
   sheen?: number;
+  /** the stepped specular band (a material on the specular allowlist: one hard-edged band of the sun's light where the
+   *  surface turns toward the sun's mirror direction, instead of a soft highlight): `k` its strength (x the sun's colour,
+   *  x `color`), `at` where the band starts (cosine of the angle to the half vector), `soft` how wide its edge is */
+  band?: { k: number; at?: number; soft?: number; color?: string };
+  /** light seen through (a sheet of hard light): drawn translucent, both sides, writes no depth */
+  opacity?: number;
+  /** light that comes and goes (a lattice where a said thing frays): each quarter metre flickers on its own, `flicker`
+   *  times a second at most, between full and a third */
+  flicker?: number;
 }
 export interface KitLooks { [material: string]: KitMaterialLook }
 
@@ -57,33 +66,75 @@ export function kitMaterial(name: string, l: KitMaterialLook, low: boolean): T.M
   if (map && l.metres && l.metres !== 1) { map.repeat.set(1 / l.metres, 1 / l.metres); }
   let m: T.Material;
   if (l.rim) {
-    // light with a skin: facing = `color`, grazing = `rim` (a teardrop of hard light: gold at the core, teal at the skin)
+    // light with a skin: facing = `color`, grazing = `rim` (a teardrop of hard light: gold at the core, teal at the skin);
+    // a per-instance colour (InstancedMesh.setColorAt) scales the light: one lamp brightens while the others stay
     const lm = new T.MeshLambertMaterial({ color: '#000000', emissive: l.color, emissiveIntensity: l.glow ?? 1 });
     const U = { uRim: { value: new T.Color(l.rim).multiplyScalar(l.glow ?? 1) } };
     lm.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { float f = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance = mix(totalEmissiveRadiance, uRim, smoothstep(.25, .85, f)); }`);
+        { float f = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance = mix(totalEmissiveRadiance, uRim, smoothstep(.25, .85, f));
+          #ifdef USE_INSTANCING_COLOR
+          totalEmissiveRadiance *= vColor;
+          #endif
+        }`);
     };
     lm.customProgramCacheKey = () => 'vl-kit-rim';
     m = lm;
   } else if (l.light) {
-    const bm = new T.MeshBasicMaterial({ color: new T.Color(l.color).multiplyScalar(l.glow ?? 1), map, toneMapped: false, side: l.doubleSide ? T.DoubleSide : T.FrontSide });
-    if (l.crawl && map) {
-      const U = { uCrawl: { value: l.crawl }, uT: holoClock };
+    const see = l.opacity !== undefined && l.opacity < 1;
+    const bm = new T.MeshBasicMaterial({ color: new T.Color(l.color).multiplyScalar(l.glow ?? 1), map, toneMapped: false, side: l.doubleSide || see ? T.DoubleSide : T.FrontSide,
+      transparent: see, opacity: l.opacity ?? 1, depthWrite: !see });
+    const U = { uCrawl: { value: l.crawl ?? 0 }, uT: holoClock, uFlicker: { value: l.flicker ?? 0 } };
+    if ((l.crawl && map) || l.flicker) {
       bm.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, U);
-        sh.fragmentShader = 'uniform float uCrawl, uT;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec4 sampledDiffuseColor = texture2D( map, vMapUv + vec2(uT * uCrawl, 0.) ); diffuseColor *= sampledDiffuseColor;`);
+        if (l.crawl && map) sh.fragmentShader = 'uniform float uCrawl, uT;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec4 sampledDiffuseColor = texture2D( map, vMapUv + vec2(uT * uCrawl, 0.) ); diffuseColor *= sampledDiffuseColor;`);
+        if (l.flicker) {
+          // each quarter metre of the piece (its own coordinates) on its own clock, stepping between full and a third
+          sh.vertexShader = 'varying vec3 vlKitP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vlKitP = position;');
+          sh.fragmentShader = (l.crawl && map ? '' : 'uniform float uT;\n') + 'uniform float uFlicker;\nvarying vec3 vlKitP;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+            { vec3 c = floor(vlKitP * 4.); float s = fract(sin(dot(c, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+              float on = step(.3, fract(sin(floor(uT * uFlicker * (.5 + s)) * 91.17 + s * 17.3) * 43758.5453)); diffuseColor.rgb *= mix(.33, 1., on); }`);
+        }
       };
-      bm.customProgramCacheKey = () => 'vl-kit-crawl';
+      bm.customProgramCacheKey = () => 'vl-kit-light' + (l.crawl && map ? 'c' : '') + (l.flicker ? 'f' : '');
     }
     m = bm;
   } else {
     const lm = new T.MeshLambertMaterial({ color: map ? '#ffffff' : l.color, map, side: l.doubleSide ? T.DoubleSide : T.FrontSide });
     if (l.sheen) lm.emissive = new T.Color('#8fb3d9').multiplyScalar(l.sheen);
+    if (l.band) specularBand(lm, l.band);
     m = lm;
   }
   m.name = name; return m;
+}
+
+/** the stepped specular band on a Lambert material (the specular allowlist's look: bellbrass, grown alloy, glass): where
+ *  the surface's normal turns toward the half vector of the first sun and the view, one flat band of the sun's light, its
+ *  edge a few hundredths wide, put out by shadow (the painted shading's lit amount, vlLit, where it is installed). No
+ *  normalize of a vector that can be zero (the half vector of opposite directions), no pow of 1 - x: shadersafe. */
+export function specularBand(m: T.MeshLambertMaterial, b: { k: number; at?: number; soft?: number; color?: string }) {
+  const U = { uBandK: { value: b.k }, uBandAt: { value: b.at ?? .93 }, uBandSoft: { value: b.soft ?? .015 }, uBandCol: { value: new T.Color(b.color ?? '#ffffff') } };
+  const prev = m.onBeforeCompile.bind(m), had = m.onBeforeCompile !== T.Material.prototype.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (had) prev(sh, r);
+    Object.assign(sh.uniforms, U);
+    sh.fragmentShader = 'uniform float uBandK, uBandAt, uBandSoft;\nuniform vec3 uBandCol;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+      { vec3 vlH0 = directionalLights[ 0 ].direction + geometryViewDir; float vlHl = dot(vlH0, vlH0);
+        vec3 vlHv = vlHl > 1e-8 ? vlH0 * inversesqrt(vlHl) : geometryNormal;
+        float vlNH = saturate(dot(geometryNormal, vlHv)), vlNL = saturate(dot(geometryNormal, directionalLights[ 0 ].direction));
+        float vlBand = smoothstep(uBandAt, uBandAt + uBandSoft, vlNH) * step(.001, vlNL);
+        #ifdef VL_BUILTIN
+        vlBand *= vlLit;
+        #endif
+        totalEmissiveRadiance += directionalLights[ 0 ].color * uBandCol * uBandK * vlBand; }
+      #endif`);
+  };
+  const key = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => key() + '|vl-kit-band';
+  return m;
 }
 
 /** load a kit file (a GLB of named pieces, see tools/assets/build_kit.py) with the game's materials */
@@ -136,7 +187,7 @@ export function placeKit(parent: T.Object3D, kit: KitPieces, places: KitPlace[],
       inst.instanceMatrix.needsUpdate = true; inst.computeBoundingSphere();
       const light = !!(o.looks[matName]?.light || o.looks[matName]?.rim);
       inst.castShadow = !light && o.shadows !== false; inst.receiveShadow = !light;
-      inst.name = 'kit:' + piece + ':' + matName; inst.userData.courtKit = true; group.add(inst);
+      inst.name = 'kit:' + piece + ':' + matName; inst.userData.courtKit = true; inst.userData.places = ps; group.add(inst);
       draws++; tris += (prim.geometry.index ? prim.geometry.index.count : prim.geometry.attributes.position.count) / 3 * ps.length;
     }
   }

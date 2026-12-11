@@ -787,7 +787,7 @@ const wayThread=facadeStudy&&paintedParams.get('thread')!=='0'?createWayThread(s
 // what the skiff's engine read, written on the town where Zip walks (task C, kit/sayings.ts); read close up as a label
 const courtKitOn=ERA_NEW&&facadeStudy&&paintedParams.get('kit')!=='0';   // (task P1-K: the court in the year-4000 kit; kit=0 or era=0: the old court)
 const sayings=storyOn&&facadeStudy&&paintedParams.get('sayings')!=='0'?buildSayings(scene,ECHO_SAYINGS,courtKitOn?COURT_SIGNS:undefined):null;(window as any).__vlSayings=sayings;
-if(courtKitOn)buildCourtKit(scene,{low:gfx.tier==='low',circle:facade.addSolidCircle});
+const courtKit=courtKitOn?buildCourtKit(scene,{low:gfx.tier==='low',circle:facade.addSolidCircle,box:facade.addSolidBox,speaking:()=>guide?guide.overlay.debug().filter(p=>(p.id==='card'||/^bark-/.test(p.id))&&!p.hidden&&p.at).map(p=>p.at!):[],dusk:()=>skyMood?.state.lamps??0}):null;   // (P1-K2: every piece's foot; lamps brighten by speech, the skyline at dusk)
 /* (task R: every isle's signs, sayingsInWorld.near) (task U; a blind critic, 29 Nov: "signs repeat their whole text as floating speech bubbles … the harbour log bubble stayed on screen for a dozen screens"): the close-up copy of a sign's writing shows only while the camera faces the sign, for a read's worth of time (about 200 words a minute, 2.5 s at least) once per visit; it comes back after Zip walks away and returns */
 let sayingVisit:{id:string,t0:number}|null=null;const sayV=new T.Vector3(),sayD=new T.Vector3();
 function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!townHidden&&!document.querySelector('.engine-mode,.puzzle-mode')?sayingsInWorld.near(zip.position):null;
@@ -1070,7 +1070,7 @@ function step(dt:number){elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zi
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
   zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
-  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt}
+  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;courtKit?.tick(dt)}
 
 let greetUntil=-1,waveBackAt=-1;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
