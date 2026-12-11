@@ -2203,3 +2203,46 @@ Pacing: the opening is gentle and pleasant, the kidnapping lands, and the ring i
   first try, but by a tester who games; a tester who rarely plays has not met the new hints yet.
 - **Not verified:** the Gate's hint ladder with a blind tester who misses; Loom Isle's console and Chime Isle with a
   blind tester on the new builds; feel, sound and frame rate (the tester sees stills).
+
+## Blind run 51: words beside Zip held sideways, the goal arrow, the flight's star lines, the lab's title (12 Dec 2026; commuter, 22; touch, landscape 844×390; not published)
+
+- **Build / reach:** b-a1d1281f8af4 (cloud merge of P1-X and P1-Z4; PC 37ad2ff; the code-built Zip). 128 actions; from
+  the title through the skiff, the flight (three stars) and the Gate on Blossom Isle, opened at the first try.
+- **Score / would keep playing:** 7/10. "I'd probably play another bit on the next bus because the misfires are funny
+  and the flying is good, but the walking around and the amount of text would put me off if it keeps up."
+- **Method:** the play server's own interview at the stop, one batch, no follow-ups.
+- **What landed, in the tester's words:**
+  - The lab frame, unprompted in the first answer (a complaint in runs 48-50; the title line is P1-X's): "There's a
+    framing bit where it's actually two people, Pim and Gus, running a training run on an AI in a simulated town, and
+    you're the AI."
+  - The engine: "It's like autocomplete. You load a few words and it guesses what comes next based on what it's read
+    around town. If the signs mostly say 'toward Bellweather', that's where it'll send you, even if it's wrong, so you
+    have to feed it the right words." And: "The signs around town are basically the 'training data'".
+  - The misfire as the best-remembered moment: "I just hit Cast without picking anything and it went 'Skiff fly to
+    the moon', big NEW MISFIRE ... Made me laugh and that's when I got that the engine just guesses the next word."
+  - The Gate and the planted note: "the gate obeyed the fake 'held at East Falls' note and I had to pull the Warden's
+    sign out". While playing: "the gate just does whatever notes say, so... it will probably go to the falls". The
+    lesson record marks all four Gate decisions right at the first try, unassisted.
+  - The flight: "three stars, nice. the flying bit was the most fun so far".
+  - No complaint about words leaving the screen (run 50's first complaint; P1-X).
+- **What did not:**
+  - The notes on the isle, where she most wanted to put it down: "I didn't know how many I had to read, where the
+    others were, and I kept looping back to the keeper's notice." "On Blossom Isle with all the notice boards I kept
+    walking back to the same board, the camera swings around and left/right didn't go where I expected." At step
+    100: "ugh I keep ending up back at the same notice board. which way is everything".
+  - The first minute: "Honestly a bit chaotic. Lots of text popping up and disappearing, people talking over each
+    other, a hacker-y lab screen, and I wasn't totally sure if I'd caught the first word or not."
+  - "during the long talky cutscene with the Warden I just sat there waiting."
+  - The amount of text, again.
+- **Seen in the play log:** 74 camera turns of 30 degrees or more without a drag over 128 steps, 9 of them from the
+  goal arrow (run 50: 78 over 154 steps, 7 from the arrow). The Gate's hint ladder did not run (no miss).
+- **What it leads to:** finding and reading the note boards on the isle is a complaint in three runs now (49 "went
+  round in circles", 50 the arrow flipping, 51 looping back to one board), so it is the next task: the player must
+  always know how many notes there are, which are read, and where the next one is, and passing a board must not send
+  her back to it. Then the amount of text in the first minute, and a way through the Warden's scene for a player
+  who is waiting.
+- **Trend:** blind players 7, 7, 7, 7, 7, 7, 6, 7, 7 (runs 43-51). Two testers in a row past the Gate at the first
+  try; the lab frame went from a complaint to part of the retelling. The score has not moved: walking and text are
+  what hold it.
+- **Not verified:** the Gate's hint ladder with a blind tester who misses; the relay, Loom Isle and Chime Isle on the
+  new builds (run 50 reached the relay only); the sculpted Zip with a tester; feel, sound and frame rate.
