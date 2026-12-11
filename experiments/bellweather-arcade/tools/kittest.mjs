@@ -569,6 +569,47 @@ t('nav: standing nowhere gives no way', findPath(room, [20, 20], [0, 0]) === nul
   t('rank: misfires and combos count only up to their caps; a stop with no stars given yet is C', r(1, 2, 9, 9, 2) === 'A' && rankFor(rule, ord, { stars: 1, of: 2, misfires: 9, combos: 9, comboCap: 2 }).style === 1 && r(0, 0, 0, 0) === 'C', `${r(1, 2, 9, 9, 2)} ${r(0, 0, 0, 0)}`);
 }
 
+// written themes (kit/soundscape.ts, kit/instruments.ts; task P1-M): a made-up theme family first, then the game's own
+// score as its manifest gives it (GAME.sound.spec): every note in its instrument's range, what the data says of each
+// tune (rising, arriving or never resolving, made from another), at most 12 oscillators at once, quotes in key
+{
+  const { themeIssues, themeNotes, fitShift } = await kit('soundscape.js'), { RANGE, peakVoices, voicesOf, ringFor } = await kit('instruments.js');
+  const up = { tempo: 60, home: 60, rising: 3, melody: [[55, 1], [57, 1], [60, 2]], arrangements: { bare: { lines: [{ inst: 'celesta', notes: [[67, 1], [69, 1], [72, 2]] }] } } };
+  const fam = { up, re: { tempo: 120, home: 60, relates: [{ theme: 'up', as: 'reordered' }], melody: [[69, .5], [67, 1], [60, 1.5]], arrangements: { bare: { lines: [{ inst: 'piano', notes: [[69, .5], [67, 1], [60, 1.5]] }] } } },
+    down: { tempo: 50, home: 62, cadence: false, relates: [{ theme: 'up', as: 'turned-down' }], melody: [[67, 4], [69, 1], [67, 2]], arrangements: { bare: { lines: [{ inst: 'glass', notes: [[67, 4], [69, 1], [67, 2]] }] } } } };
+  t('themes: a family that keeps its own word passes', themeIssues(fam, RANGE).length === 0, themeIssues(fam, RANGE).join('; '));
+  const bad = (k, patch) => themeIssues({ ...fam, [k]: { ...fam[k], ...patch } }, RANGE);
+  t('themes: a note out of its instrument\'s range is caught', bad('up', { arrangements: { bare: { lines: [{ inst: 'celesta', notes: [[48, 1], [50, 1], [55, 2]] }] } } }).some(x => /cannot play 48/.test(x)));
+  t('themes: a tune that does not rise where it says, or does not arrive home, is caught', bad('up', { melody: [[55, 1], [54, 1], [60, 2]], arrangements: { bare: { lines: [{ inst: 'celesta', notes: [[67, 1], [66, 1], [72, 2]] }] } } }).some(x => /does not rise/.test(x))
+    && bad('re', { melody: [[60, .5], [67, 1], [69, 1.5]], arrangements: { bare: { lines: [{ inst: 'piano', notes: [[60, .5], [67, 1], [69, 1.5]] }] } } }).some(x => /home note/.test(x)));
+  t('themes: "reordered" needs the same pitches, another order, something off the beat', bad('re', { melody: [[69, 1], [67, 1], [60, 1]], arrangements: { bare: { lines: [{ inst: 'piano', notes: [[69, 1], [67, 1], [60, 1]] }] } } }).some(x => /syncopated/.test(x))
+    && bad('re', { melody: [[64, .5], [67, 1], [60, 1.5]], arrangements: { bare: { lines: [{ inst: 'piano', notes: [[64, .5], [67, 1], [60, 1.5]] }] } } }).some(x => /same pitches/.test(x)));
+  t('themes: "turned-down" needs the held first note and the opening falling; a theme that must never resolve may not reach home', bad('down', { melody: [[67, 4], [64, 1], [69, 2]], arrangements: { bare: { lines: [{ inst: 'glass', notes: [[67, 4], [64, 1], [69, 2]] }] } } }).some(x => /turned down/.test(x))
+    && bad('down', { melody: [[67, 4], [69, 1], [62, 2]], arrangements: { bare: { lines: [{ inst: 'glass', notes: [[67, 4], [69, 1], [62, 2]] }] } } }).some(x => /never resolve/.test(x)));
+  t('themes: an arrangement whose first line is not the tune is caught', bad('up', { arrangements: { bare: { lines: [{ inst: 'celesta', notes: [[67, 1], [71, 1], [72, 2]] }] } } }).some(x => /not the tune/.test(x)));
+  { const r = themeNotes(up, 'bare', { reverse: true, count: 2 }); t('themes: backwards, first two only: the last two notes in reverse', r.notes.map(n => n.midi[0]).join() === '72,69', r.notes.map(n => n.midi[0]).join()); }
+  { const r = themeNotes(up, 'bare', { last: 2, shift: 2 }); t('themes: the last two, shifted', r.notes.map(n => n.midi[0]).join() === '71,74' && r.notes[0].beat === 0, JSON.stringify(r.notes.map(n => [n.midi[0], n.beat]))); }
+  t('themes: a shift into a mood\'s key keeps every note in its scale (G major pentatonic: up a fifth, or down a fourth)', fitShift([64, 67, 69, 72], 60, { root: 196, scale: [0, 2, 4, 7, 9] }) === -5, fitShift([64, 67, 69, 72], 60, { root: 196, scale: [0, 2, 4, 7, 9] }));
+  t('themes: no shift fits: the home-to-root move', fitShift([60, 61, 62, 63], 60, { root: 220, scale: [0, 7] }) === -3);
+  t('instruments: a celesta\'s upper partials stop at once (its count follows the note); a piano rings past its written length', voicesOf('celesta', .5).length === 3 && voicesOf('celesta', .5)[2][1] < .2 && ringFor('piano', .5) > .5);
+  t('instruments: oscillators at once: two pianos, two brass voices, a viola and a celesta struck while they sound are 13', peakVoices([['piano', 0, 1], ['piano', 0, 1], ['brass', 0, 1], ['brass', 0, 1], ['viola', 0, 1], ['celesta', .5, 1]]) === 3 + 3 + 1 + 1 + 2 + 3, peakVoices([['piano', 0, 1], ['piano', 0, 1], ['brass', 0, 1], ['brass', 0, 1], ['viola', 0, 1], ['celesta', .5, 1]]));
+  // the game's score
+  const { loadGame } = await import('./lib/game.mjs'); const { GAME } = await loadGame('out'); const S = GAME.sound?.spec;
+  if (!S?.themes) t('themes: the game has written themes (manifest sound.spec.themes)', true, 'none: nothing to check');
+  else {
+    const iss = themeIssues(S.themes, RANGE); t(`themes: the game's ${Object.keys(S.themes).length} themes keep what their data says (ranges, rising, arrival, relations)`, !iss.length, iss.join('; '));
+    const rel = Object.values(S.themes).flatMap(x => x.relates ?? []); t('themes: the game\'s themes are one family (each relation stated is proven above)', rel.length >= 1, `${rel.length} relations`);
+    const peaks = Object.entries(S.themes).flatMap(([k, th]) => Object.keys(th.arrangements).map(a => { const tn = themeNotes(th, a), spb = 60 / tn.tempo; return [`${k}/${a}`, peakVoices(tn.notes.flatMap(n => n.midi.map(() => [n.inst, n.beat * spb, n.beats * spb])))]; }));
+    t('themes: every arrangement sounds at most 12 oscillators at once', peaks.every(([, n]) => n <= 12), peaks.map(([a, n]) => `${a} ${n}`).join(', '));
+    const pcs = m => ((Math.round(69 + 12 * Math.log2(m.root / 440)) % 12) + 12) % 12;
+    const off = Object.entries(S.moods).filter(([, m]) => m.theme).flatMap(([k, m]) => { const th = S.themes[m.theme]; if (!th) return [`${k}: no theme ${m.theme}`]; const sh = fitShift(th.melody.map(x => x[0]), th.home, m), sc = new Set(m.scale.map(d => (pcs(m) + d) % 12));
+      return th.melody.filter(([x]) => !sc.has(((x + sh) % 12 + 12) % 12)).map(([x]) => `${k}: ${m.theme} note ${x} (+${sh}) is out of its scale`); });
+    t('themes: every mood quotes its theme in its own key (each quoted note in the mood\'s scale)', !off.length, off.join('; '));
+    const cues = Object.entries(S.cues ?? {}).filter(([, c]) => c.theme !== 'place' && !S.themes[c.theme]?.arrangements[c.arrangement]).map(([k]) => k);
+    t('themes: every cue names a theme and arrangement that exist; every line cue names a cue', !cues.length && (S.lines ?? []).every(l => S.cues?.[l.cue]), cues.join(', '));
+  }
+}
+
 R.write(null);
 console.log(`\n${fails} failures`);
 process.exit(fails ? 1 : 0);

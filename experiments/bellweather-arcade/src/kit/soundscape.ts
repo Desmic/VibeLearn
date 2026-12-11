@@ -5,8 +5,15 @@
 // dips under spoken lines and stops for cutscenes; the ambience stays (the world keeps
 // breathing). Both ride the shared master (Sound off mutes everything); Music has its own
 // switch. Game-agnostic: a game gives its moods and places as data (worlds/*-sound.ts).
+// Written themes (task P1-M): a game also writes its themes as data (melodies with durations in beats, a tempo, an
+// instrument per line: kit/instruments.ts) and names moments that play them (cues). `theme()` plays one once, in
+// tempo, in the mood's key when asked; one at a time; never starting under a spoken line (it waits for the line to
+// end); the random phrases rest while it plays (and the whole bed rests under it when asked); the Music switch and the
+// ducking under speech apply as to the rest. A mood's phrases quote its place's theme now and then (2-4 of its notes
+// instead of random ones, about one phrase in three), so the theme is in the air.
 
 import { onSetting } from './settings';
+import { createInstruments, ringFor, voiceCount, voicesOf, type InstrumentName, type Instruments } from './instruments';
 export interface Mood {
   /** scale degrees in semitones from the root, e.g. major pentatonic [0, 2, 4, 7, 9] */
   scale: number[];
@@ -22,19 +29,121 @@ export interface Mood {
   drone?: number;
   /** spread of the melody in octaves above the root (default 1) */
   span?: number;
+  /** the place's theme (spec.themes): its phrases quote it now and then; a cue for "the place's theme" plays it */
+  theme?: string;
 }
+/** a pitch: a MIDI note, a chord of them, or a rest (null) */
+export type Pitch = number | number[] | null;
+/** one line of a written theme: an instrument and its notes, each [pitch, beats] */
+export interface ThemeLine { inst: InstrumentName; notes: [Pitch, number][]; level?: number; pan?: number }
+export interface ThemeArrangement { lines: ThemeLine[]; tempo?: number }
+/** a written theme: `melody` is the tune itself in its own key (what the phrases quote and tests read), `home` its
+ *  tonic (MIDI), `arrangements` how it is scored (the first line of each is the tune) */
+export interface ThemeSpec { tempo: number; home: number; minor?: boolean; melody: [number, number][]; arrangements: Record<string, ThemeArrangement>;
+  /** false: it never resolves (no note of the tune is its home; a cadence cue plays the default theme instead); else
+   *  the tune ends on its home note (it arrives) */
+  cadence?: boolean;
+  /** its first `rising` notes rise, one after another */
+  rising?: number;
+  /** how it is made from another theme (tests prove it from the notes): `reordered`: the same pitches in another order,
+   *  pushed off the beat; `turned-down`: the other's opening interval turned downward, after one long held note that
+   *  is the other's first note */
+  relates?: { theme: string; as: 'reordered' | 'turned-down' }[] }
+/** the ways a written theme fails what its data says of it (ranges, rising, arrival or never resolving, its relations,
+ *  each arrangement's first line playing the tune) */
+export function themeIssues(themes: Record<string, ThemeSpec>, range: Record<string, [number, number]>) {
+  const out: string[] = [], pc = (m: number) => ((m % 12) + 12) % 12;
+  for (const [k, t] of Object.entries(themes)) {
+    const mel = t.melody.map(m => m[0]);
+    for (const [a, arr] of Object.entries(t.arrangements)) {
+      for (const L of arr.lines) for (const [p] of L.notes) for (const m of p === null ? [] : Array.isArray(p) ? p : [p]) { const r = range[L.inst]; if (!r || m < r[0] || m > r[1]) out.push(`${k}/${a}: ${L.inst} cannot play ${m}`); }
+      const tune = arr.lines[0].notes.filter(n => n[0] !== null).map(n => pc(n[0] as number));
+      if (tune.join() !== mel.map(pc).join()) out.push(`${k}/${a}: its first line is not the tune (${tune} vs ${mel.map(pc)})`);
+    }
+    for (let i = 1; i < (t.rising ?? 0); i++) if (!(mel[i] > mel[i - 1])) out.push(`${k}: note ${i + 1} does not rise`);
+    if (t.cadence === false ? mel.some(m => pc(m) === pc(t.home)) : pc(mel[mel.length - 1]) !== pc(t.home)) out.push(`${k}: ${t.cadence === false ? 'reaches its home note (it must never resolve)' : 'does not end on its home note'}`);
+    for (const rel of t.relates ?? []) {
+      const o = themes[rel.theme]; if (!o) { out.push(`${k}: relates to an unknown theme ${rel.theme}`); continue; }
+      const om = o.melody.map(m => m[0]);
+      if (rel.as === 'reordered') {
+        const set = (x: number[]) => [...new Set(x.map(pc))].sort().join();
+        if (set(mel) !== set(om)) out.push(`${k}: not the same pitches as ${rel.theme}`);
+        if (mel.map(pc).join() === om.map(pc).join()) out.push(`${k}: the same order as ${rel.theme}`);
+        let b = 0, off = 0; for (const [, d] of t.melody) { if (b % 1 !== 0) off++; b += d; }
+        if (!off) out.push(`${k}: nothing off the beat (not syncopated)`);
+      } else {
+        const up = om[1] - om[0], held = t.melody[0][1] >= 2 && t.melody.every(m => m[1] <= t.melody[0][1]) && pc(mel[0]) === pc(om[0]);
+        if (!held) out.push(`${k}: does not open on a long held ${rel.theme} first note`);
+        const pairs = mel.slice(1).map((m, i, a) => i ? m - a[i - 1] : null).filter(x => x !== null);
+        if (!(up > 0 && pc(mel[1]) === pc(om[1]) && pc(mel[2]) === pc(om[0]) && pairs.every(d => Math.abs(d!) === up) && mel[2] - mel[1] === -up)) out.push(`${k}: its lullaby is not ${rel.theme}'s opening (${up} up) turned down`);
+      }
+    }
+  }
+  return out;
+}
+/** how a theme is played: `inKey` transposed into the mood's key (else its own); `wait` seconds it may wait for a line
+ *  or another theme to end before it is dropped; `priority` a higher one fades out the one playing; `rest` the whole
+ *  music bed rests under it; `reverse`, `count`: the tune backwards, only its first `count` notes; `last`: only its
+ *  last notes (a cadence); `step`, `key`: one note of a tune played in steps by the caller (a compile's stages: note
+ *  `step` of the compile `key`); `every`: not again within this many seconds; `once`: once per game */
+export interface ThemeOpts { inKey?: boolean; level?: number; pan?: number; wait?: number; delay?: number; priority?: number; rest?: boolean; reverse?: boolean;
+  count?: number; last?: number; step?: number; key?: string | number; every?: number; once?: boolean; cue?: string }
+/** a named moment that plays a theme (`theme: 'place'`: the current mood's theme, else `fallback`) */
+export interface ThemeCue extends ThemeOpts { theme: string; arrangement: string; fallback?: string }
+/** a spoken line that cues a theme after it (matched by speaker, and text if given; `first`: only their first line) */
+export interface LineCue { speaker: string; text?: string; cue: string; first?: boolean }
 export interface Ambience { wind?: number; birds?: number; water?: number; chimes?: number }
 /** a music layer that can join the playing music and stay (no restart): a synth voice in the current mood's key.
  *  Sustained kinds (hum, pad, choir) hold a chord; the others play now and then (`every` seconds) */
 export interface MusicLayer { kind: 'hum' | 'pulse' | 'handbells' | 'counter' | 'pad' | 'choir' | 'shimmer'; level: number; every?: [number, number] }
-export interface SoundscapeSpec { moods: Record<string, Mood>; places: Record<string, Ambience>; layers?: Record<string, MusicLayer> }
+export interface SoundscapeSpec { moods: Record<string, Mood>; places: Record<string, Ambience>; layers?: Record<string, MusicLayer>;
+  themes?: Record<string, ThemeSpec>; cues?: Record<string, ThemeCue>; lines?: LineCue[];
+  /** the theme a cadence falls back to (and the place's theme where a mood has none) */
+  mainTheme?: string }
+
+const midiHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
+const hzMidi = (f: number) => 69 + 12 * Math.log2(f / 440);
+const pcOf = (m: number) => ((Math.round(m) % 12) + 12) % 12;
+/** the shift (semitones, -6 … 5) that puts these MIDI notes in the mood's scale: the one nearest to moving the theme's
+ *  home onto the mood's root among those that fit every note; none fits: that move itself */
+export function fitShift(notes: number[], home: number, mood: Pick<Mood, 'root' | 'scale'> | null | undefined) {
+  if (!mood) return 0;
+  const root = pcOf(hzMidi(mood.root)), scale = new Set(mood.scale.map(d => (root + d) % 12)), wrap = (x: number) => ((x + 6) % 12 + 12) % 12 - 6;
+  const pref = wrap(root - pcOf(home)), pcs = [...new Set(notes.map(pcOf))];
+  let best: number | null = null;
+  for (let s = -6; s <= 5; s++) if (pcs.every(p => scale.has((p + s + 12) % 12)) && (best === null || Math.abs(wrap(s - pref)) < Math.abs(wrap(best - pref)))) best = s;
+  return best ?? pref;
+}
+/** a theme's notes as played: each [instrument, MIDI notes, start beat, beats, line, line level, pan] (rests dropped),
+ *  with the total length in beats. `reverse`/`count`/`last` keep only the tune's line */
+export function themeNotes(t: ThemeSpec, arrangement: string, o: { reverse?: boolean; count?: number; last?: number; shift?: number } = {}) {
+  const arr = t.arrangements[arrangement]; if (!arr) return null;
+  const only = o.reverse || o.count || o.last;
+  const notes: { inst: InstrumentName; midi: number[]; beat: number; beats: number; line: number; level: number; pan: number }[] = [];
+  let total = 0;
+  arr.lines.slice(0, only ? 1 : arr.lines.length).forEach((L, li) => {
+    let seq = L.notes.slice(); if (o.reverse) seq.reverse();
+    if (only) { seq = seq.filter(n => n[0] !== null); if (o.last) seq = seq.slice(-o.last); if (o.count) seq = seq.slice(0, o.count); }
+    let b = 0;
+    for (const [p, d] of seq) { if (p !== null) notes.push({ inst: L.inst, midi: (Array.isArray(p) ? p : [p]).map(m => m + (o.shift ?? 0)), beat: b, beats: d, line: li, level: L.level ?? 1, pan: L.pan ?? 0 }); b += d; }
+    total = Math.max(total, b);
+  });
+  return { notes, beats: total, tempo: arr.tempo ?? t.tempo };
+}
 
 /** gains of each layer, set by measurement (4 Oct): voices peak ~0.3 on the master; music phrases
  *  sit about 10 dB under them, the ambience about 20 dB under (heard on a phone, never in the way) */
-export const LEVEL = { note: .1, bird: .05, chime: .04, drone: .05, wind: .16, water: .04 };
+export const LEVEL = { note: .1, bird: .05, chime: .04, drone: .05, wind: .16, water: .04, theme: .07 };
+/** (P1-M) `theme`: a written theme's line at level 1; measured 11 Dec (mixcheck): the full Peal arrangement ~6 dB under a
+ *  voice, a few dB over the phrases */
+/** the music bed (phrases, layers, drone) while a written theme plays over it, and when the theme asks it to rest */
+const BED_UNDER_THEME = .55, BED_RESTING = .15;
 
 export function createSoundscape(audio: () => { ctx: AudioContext; master: GainNode } | null, spec: SoundscapeSpec, opts: { music?: boolean } = {}) {
-  let ctx: AudioContext | null = null, out: GainNode, musicBus: GainNode, ambBus: GainNode, verb: GainNode;
+  let ctx: AudioContext | null = null, out: GainNode, musicBus: GainNode, ambBus: GainNode, verb: GainNode, bedBus: GainNode, themeBus: GainNode;
+  let bed: Instruments, amb: Instruments;
+  /** oscillators of the written themes, counted together (the most at once: `themeVoices`) */
+  const themeCount = voiceCount();
   let windGain: GainNode, windFilter: BiquadFilterNode, waterGain: GainNode, droneOsc: OscillatorNode, droneGain: GainNode;
   let lastT = -1, mood: Mood | null = null, moodName: string | null = null, place: Ambience = {}, nextPhrase = 4, birdT = 3, chimeT = 9, gustT = 0, duckT = 0;
   let vMusic = 1;   // the player's music volume (kit/settings 'volume.music')
@@ -46,6 +155,9 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     const a = audio(); if (!a) return false;
     ctx = a.ctx; out = ctx.createGain(); out.gain.value = 1; out.connect(a.master);
     musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? vMusic : 0; musicBus.connect(out);
+    // the bed (phrases, layers, drone) and the written themes, each its own bus into the music
+    bedBus = ctx.createGain(); bedBus.gain.value = 1; bedBus.connect(musicBus);
+    themeBus = ctx.createGain(); themeBus.gain.value = 1; themeBus.connect(musicBus);
     ambBus = ctx.createGain(); ambBus.gain.value = 1; ambBus.connect(out);
     // a cheap reverb: two feedback delays with a lowpass in the loop (no convolver: phones)
     verb = ctx.createGain(); verb.gain.value = .9;
@@ -68,33 +180,43 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     waterGain = ctx.createGain(); waterGain.gain.value = 0; water.connect(wf); wf.connect(waterGain); waterGain.connect(ambBus); water.start();
     // drone (moods that want one)
     droneOsc = ctx.createOscillator(); droneOsc.type = 'sine'; droneGain = ctx.createGain(); droneGain.gain.value = 0;
-    droneOsc.connect(droneGain); droneGain.connect(musicBus); droneOsc.start();
+    droneOsc.connect(droneGain); droneGain.connect(bedBus); droneOsc.start();
+    bed = createInstruments({ ctx, dry: bedBus, wet: verb }); amb = createInstruments({ ctx, dry: musicBus, wet: verb });
     return true;
   };
 
-  /** a soft piano-like note: three partials, quick attack, long natural decay, through the reverb */
-  const note = (f: number, t: number, v: number, len = 3.2) => {
-    const g = ctx!.createGain(), lp = ctx!.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(5000, f * 6), t); lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 1.5), t + len);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(v * .25, t + .4); g.gain.exponentialRampToValueAtTime(.0005, t + len);
-    lp.connect(g); g.connect(musicBus); g.connect(verb);
-    for (const [k, a] of [[1, 1], [2, .28], [3, .08]] as const) {
-      const o = ctx!.createOscillator(), og = ctx!.createGain(); o.type = 'sine'; o.frequency.value = f * k * (1 + (k - 1) * .0015); og.gain.value = a;
-      o.connect(og); og.connect(lp); o.start(t); o.stop(t + len + .05);
-    }
+  /** a soft piano-like note: three partials, quick attack, long natural decay, through the reverb (kit/instruments.ts
+   *  piano: the same note as before task P1-M), on the bed */
+  const note = (f: number, t: number, v: number, len = 3.2) => bed.piano.play(f, t, len, v);
+  /** what the phrases played (tests: a theme rests them; a share of them quote the place's theme) */
+  const phraseLog: { t: number; quote: string | null; notes: number[] }[] = [];
+  const logPhrase = (quote: string | null, notes: number[]) => { if (phraseLog.length >= 300) phraseLog.shift(); phraseLog.push({ t: +now().toFixed(2), quote, notes }); };
+  /** about one phrase in three quotes the place's theme */
+  const QUOTE_SHARE = 1 / 3;
+  /** 2-4 notes of the place's theme in place of random ones: the tune's own rhythm, in the mood's key, on the piano */
+  const quote = (name: string) => {
+    const th = spec.themes?.[name]; if (!th || !mood) return false;
+    const n = Math.min(th.melody.length, 2 + Math.floor(Math.random() * 3)), at = Math.floor(Math.random() * (th.melody.length - n + 1));
+    const frag = th.melody.slice(at, at + n), shift = fitShift(th.melody.map(m => m[0]), th.home, mood), spb = 60 / th.tempo;
+    let t = now() + .05;
+    frag.forEach(([m, d], i) => { const last = i === n - 1; note(midiHz(m + shift), t, LEVEL.note * mood!.level * (last ? .8 : 1), last ? 4.5 : 3); t += d * spb; });
+    logPhrase(name, frag.map(([m]) => m + shift)); return true;
   };
-  const phrase = () => {
-    if (!mood) return;
+  const phrase = (q = Math.random() < QUOTE_SHARE) => {
+    if (!mood || themeBusy()) return;
+    const qt = mood.theme ?? null; if (q && qt && quote(qt)) return;
+    const played: number[] = [];
     const n = Math.round(rand(mood.notes[0], mood.notes[1])), span = mood.span ?? 1;
     let deg = Math.floor(Math.random() * mood.scale.length), oct = Math.random() < .5 ? 0 : 1, t = now() + .05;
     for (let i = 0; i < n; i++) {
-      const f = mood.root * 2 ** ((mood.scale[deg] + 12 * oct) / 12);
+      const f = mood.root * 2 ** ((mood.scale[deg] + 12 * oct) / 12); played.push(Math.round(hzMidi(f)));
       note(f, t, LEVEL.note * mood.level * (i === n - 1 ? .8 : 1), i === n - 1 ? 4.5 : 3);
       if (Math.random() < .3 && i === 0) note(f / 2, t, LEVEL.note * .55 * mood.level, 4);   // a low note under the first: a hand on the left
       t += [.42, .6, .84, 1.2][Math.floor(Math.random() * 4)];
       deg += [-2, -1, 1, 1, 2][Math.floor(Math.random() * 5)];   // stepwise, mostly
       if (deg < 0) { deg += mood.scale.length; oct = Math.max(0, oct - 1); } if (deg >= mood.scale.length) { deg -= mood.scale.length; oct = Math.min(span, oct + 1); }
     }
+    logPhrase(null, played);
   };
   const bird = () => {
     const t = now(), base = rand(2400, 4200), o = ctx!.createOscillator(), g = ctx!.createGain(), pan = ctx!.createStereoPanner();
@@ -108,7 +230,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     }
     o.connect(g); g.connect(pan); pan.connect(ambBus); o.start(t); o.stop(t + chirps * .17 + .1);
   };
-  const chime = () => { const f = 1046.5 * 2 ** ([0, 4, 7, 9][Math.floor(Math.random() * 4)] / 12); note(f, now(), LEVEL.chime * (place.chimes ?? 0), 5); };
+  const chime = () => { const f = 1046.5 * 2 ** ([0, 4, 7, 9][Math.floor(Math.random() * 4)] / 12); amb.piano.play(f, now(), 5, LEVEL.chime * (place.chimes ?? 0)); };
 
   // ── music layers (the Peal, kit/peal.ts): each joins the playing music and stays ──
   type Live = { name: string; spec: MusicLayer; next: number; gain?: GainNode; oscs?: OscillatorNode[]; degs?: number[]; key?: Mood | null };
@@ -118,10 +240,10 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
   const logV = (l: Live, f: number, gain: number) => { if (layerLog.length < 400) layerLog.push({ layer: l.name, kind: l.spec.kind, t: +now().toFixed(2), f: Math.round(f), gain: +gain.toFixed(4) }); };
   const deg = (i: number, oct = 0) => mood ? mood.root * 2 ** ((mood.scale[((i % mood.scale.length) + mood.scale.length) % mood.scale.length] + 12 * (oct + Math.floor(i / mood.scale.length))) / 12) : 0;
   const LAYER_GAIN = .05;   // a layer sits under the phrases (LEVEL.note .1) and over the ambience
-  const bellNote = (f: number, t: number, v: number) => { for (const [k, a, len] of [[1, 1, 2.2], [2.76, .3, .9], [5.4, .12, .4]] as const) { const o = ctx!.createOscillator(), g = ctx!.createGain(); o.type = 'sine'; o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + .006); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g); g.connect(musicBus); g.connect(verb); o.start(t); o.stop(t + len + .05); } };
+  const bellNote = (f: number, t: number, v: number) => { for (const [k, a, len] of [[1, 1, 2.2], [2.76, .3, .9], [5.4, .12, .4]] as const) { const o = ctx!.createOscillator(), g = ctx!.createGain(); o.type = 'sine'; o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + .006); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g); g.connect(bedBus); g.connect(verb); o.start(t); o.stop(t + len + .05); o.onended = () => { o.disconnect(); g.disconnect(); }; } };
   /** a sustained chord voice: oscillators into one gain (choir: through two vowel formants) */
   const sustain = (l: Live) => {
-    const k = l.spec.kind, g = ctx!.createGain(); g.gain.value = 0; g.connect(musicBus); g.connect(verb);
+    const k = l.spec.kind, g = ctx!.createGain(); g.gain.value = 0; g.connect(bedBus); g.connect(verb);
     l.degs = k === 'hum' ? [0, 0] : k === 'pad' ? [0, 2, 4] : [0, 2, 4, 7];
     let into: AudioNode = g;
     if (k === 'choir') { const mix = ctx!.createGain(); mix.gain.value = 1; for (const [fq, q] of [[720, 6], [1150, 8]] as const) { const bp = ctx!.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fq; bp.Q.value = q; mix.connect(bp); bp.connect(g); } into = mix; }
@@ -142,6 +264,103 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     }
   };
 
+  // ── written themes (spec.themes, task P1-M): one at a time; never starting under a spoken line ──
+  type Note = { t: number; midi: number; inst: string; step?: number };
+  type Entry = { theme: string; arrangement: string; cue: string | null; asked: number; t: number; shift: number; notes: Note[]; muted?: boolean; dropped?: string; stopped?: number };
+  /** what each written theme did (tests prove from this which theme played, when, in which key, which notes) */
+  const themeLog: Entry[] = [];
+  type Req = { name: string; arrangement: string; o: ThemeOpts; asked: number; notBefore: number; steps: number[] };
+  type Playing = { req: Req; until: number; end: number; gain: GainNode | null; wet: GainNode | null; entry: Entry; inst: Instruments | null; spb: number; shift: number; lastNote: number; done: Set<number> };
+  let playing: Playing | null = null, pending: Req | null = null;
+  /** the last spoken lines' dips [audio time, seconds] (tests: why a theme waited) */
+  const duckLog: [number, number][] = [];
+  const lastStart = new Map<string, number>(), onceDone = new Set<string>(), heardSpeakers = new Set<string>(), retired: { nodes: AudioNode[]; at: number }[] = [];
+  /** a compile's stages come one by one: the theme waits this long for the next before it lets go */
+  const STEP_WAIT = 4;
+  const logEntry = (e: Entry) => { if (themeLog.length >= 200) themeLog.shift(); themeLog.push(e); };
+  const themeBusy = () => !!ctx && !!playing && now() < playing.until;
+  const clampPan = (x: number) => Math.max(-1, Math.min(1, x));
+  const drop = (r: Req, why: string) => logEntry({ theme: r.name, arrangement: r.arrangement, cue: r.o.cue ?? null, asked: +r.asked.toFixed(2), t: -1, shift: 0, notes: [], dropped: why });
+  /** how long a note's oscillators sound (its release included), from its start */
+  const tail = (inst: InstrumentName, d: number) => Math.max(...voicesOf(inst, ringFor(inst, d)).map(v => v[1]));
+  const lineOf = (p: Playing) => themeNotes(spec.themes![p.req.name], p.req.arrangement, { shift: p.shift })!.notes.filter(n => n.line === 0);
+  /** one note of a tune played in steps (a compile's stages), at `at` or as soon as it may */
+  const playStep = (p: Playing, s: number, at?: number) => {
+    if (p.done.has(s)) return; p.done.add(s);
+    const line = lineOf(p), n = line[s]; if (!n) return;
+    const t = at ?? Math.max(now() + .03, p.lastNote < 0 ? p.entry.t : p.lastNote + p.spb * .5), d = n.beats * p.spb;
+    p.inst?.get(n.inst).play(midiHz(n.midi[0]), t, ringFor(n.inst, d), LEVEL.theme * (p.req.o.level ?? 1) * n.level, clampPan(n.pan + (p.req.o.pan ?? 0)));
+    p.entry.notes.push({ t: +t.toFixed(2), midi: n.midi[0], inst: n.inst, step: s }); p.lastNote = t; p.end = Math.max(p.end, t + tail(n.inst, d));
+    p.until = p.done.size >= line.length ? Math.max(t + .3, p.end) : Math.max(p.until, t + STEP_WAIT);
+  };
+  const startTheme = (r: Req) => {
+    const th = spec.themes![r.name], o = r.o, staged = o.step !== undefined;
+    const shift = o.inKey ? fitShift(th.melody.map(m => m[0]), th.home, mood) : 0;
+    const tn = themeNotes(th, r.arrangement, staged ? { shift } : { reverse: o.reverse, count: o.count, last: o.last, shift }); if (!tn) return;
+    const t0 = now() + .05, spb = 60 / tn.tempo;
+    const entry: Entry = { theme: r.name, arrangement: r.arrangement, cue: o.cue ?? null, asked: +r.asked.toFixed(2), t: +t0.toFixed(2), shift, notes: [] };
+    lastStart.set(r.name, t0); if (o.once) onceDone.add(o.cue ?? r.name);
+    const p: Playing = { req: r, until: t0, end: t0, gain: null, wet: null, entry, inst: null, spb, shift, lastNote: -1, done: new Set() };
+    if (musicOn) {
+      // its own gain (a theme that is outranked fades out), into the theme bus and the reverb
+      const g = ctx!.createGain(), w = ctx!.createGain(); g.connect(themeBus); w.connect(verb);
+      p.gain = g; p.wet = w; p.inst = createInstruments({ ctx: ctx!, dry: g, wet: w }, themeCount);
+    } else entry.muted = true;
+    logEntry(entry); playing = p;
+    if (staged) { r.steps.forEach((s, i) => playStep(p, s, t0 + i * spb)); return; }
+    const lvl = LEVEL.theme * (o.level ?? 1);
+    for (const n of tn.notes) {
+      const t = t0 + n.beat * spb, d = n.beats * spb;
+      for (const m of n.midi) p.inst?.get(n.inst).play(midiHz(m), t, ringFor(n.inst, d), lvl * n.level / Math.sqrt(n.midi.length), clampPan(n.pan + (o.pan ?? 0)));
+      if (n.line === 0) entry.notes.push({ t: +t.toFixed(2), midi: n.midi[0], inst: n.inst });
+      p.end = Math.max(p.end, t + tail(n.inst, d));
+    }
+    p.until = Math.max(p.end, t0 + tn.beats * spb + .3);
+  };
+  /** let a theme go: outranked, it fades out at once; its nodes are let go once its last note has ended */
+  const endPlaying = (fade: boolean) => {
+    const p = playing; if (!p) return; playing = null;
+    if (fade && p.gain) { const t = now(); p.gain.gain.setTargetAtTime(0, t, .12); p.wet!.gain.setTargetAtTime(0, t, .12); p.entry.stopped = +t.toFixed(2); }
+    if (p.gain) retired.push({ nodes: [p.gain, p.wet!], at: p.end + .2 });
+  };
+  const request = (name: string, arrangement: string, o: ThemeOpts = {}) => {
+    const th = spec.themes?.[name]; if (!th?.arrangements[arrangement]) return false;
+    if (o.once && onceDone.has(o.cue ?? name)) return false;
+    const t = ctx ? now() : -1, live = !!playing && t < playing.until;
+    if (o.step !== undefined) {
+      // the next stage of the compile playing (or waiting): its note joins it
+      if (live && playing!.req.name === name && playing!.req.o.key === o.key && playing!.req.o.step !== undefined) { playStep(playing!, o.step); return true; }
+      if (pending && pending.name === name && pending.o.key === o.key && pending.o.step !== undefined) { if (!pending.steps.includes(o.step)) pending.steps.push(o.step); return true; }
+    } else if ((live && playing!.req.name === name) || pending?.name === name) return false;   // already playing or waiting
+    if (o.every && t >= 0 && (lastStart.get(name) ?? -1e9) > t - o.every) return false;
+    const r: Req = { name, arrangement, o, asked: t, notBefore: t + (o.delay ?? 0), steps: o.step !== undefined ? [o.step] : [] };
+    // one waits at a time: a newer one takes its place unless it ranks lower
+    if (pending && (pending.o.priority ?? 1) > (o.priority ?? 1)) { drop(r, 'outranked'); return false; }
+    if (pending) drop(pending, 'replaced');
+    pending = r; return true;
+  };
+  const tickThemes = () => {
+    const t = now();
+    for (let i = retired.length - 1; i >= 0; i--) if (t > retired[i].at) { for (const n of retired[i].nodes) n.disconnect(); retired.splice(i, 1); }
+    if (playing && t >= playing.until) endPlaying(false);
+    // the bed: under a theme it steps back; a theme that asks for it rests it
+    bedBus.gain.setTargetAtTime(playing ? (playing.req.o.rest ? BED_RESTING : BED_UNDER_THEME) : 1, t, .4);
+    const r = pending; if (!r) return;
+    if (r.asked < 0) { r.asked = t; r.notBefore = t + (r.o.delay ?? 0); }
+    if (t < r.notBefore) return;
+    const outranks = !!playing && (r.o.priority ?? 1) > (playing.req.o.priority ?? 1);
+    if (duckT <= 0 && (!playing || outranks)) { pending = null; endPlaying(true); startTheme(r); return; }
+    if (t - r.notBefore > (r.o.wait ?? 6)) { pending = null; drop(r, duckT > 0 ? 'speech' : 'busy'); }
+  };
+  /** a named moment (spec.cues): `theme: 'place'` is the mood's theme; a cadence of a theme that never resolves falls back */
+  const cue = (id: string, extra: ThemeOpts = {}) => {
+    const c = spec.cues?.[id]; if (!c) return false;
+    let name = c.theme === 'place' ? (mood?.theme ?? c.fallback ?? spec.mainTheme ?? '') : c.theme;
+    if (c.last && spec.themes?.[name]?.cadence === false) name = c.fallback ?? spec.mainTheme ?? name;
+    const { theme: _t, arrangement, fallback: _f, ...o } = c;
+    return request(name, arrangement, { ...o, ...extra, cue: id });
+  };
+
   return {
     /** the story beat's mood (null: music rests, e.g. in a cutscene) */
     setMood(name: string | null) {
@@ -152,12 +371,34 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     /** the place's ambience (wind, birds, water, chimes) */
     setPlace(name: string | null) { place = (name && spec.places[name]) || {}; },
     /** a line is being spoken: dip the music for this long */
-    duck(sec: number) { duckT = Math.max(duckT, sec); },
+    duck(sec: number) { duckT = Math.max(duckT, sec); if (ctx) { duckLog.push([+now().toFixed(2), +sec.toFixed(2)]); if (duckLog.length > 30) duckLog.shift(); } },
     get music() { return musicOn; },
     set music(v: boolean) { musicOn = v; try { localStorage.setItem('vibelearn.music', v ? '1' : '0'); } catch { /* no storage */ } if (ctx) musicBus.gain.setTargetAtTime(v ? vMusic : 0, now(), .3); },
     get mood() { return moodName; },
-    /** for tests: play one phrase of the current mood now */
-    testPhrase() { if (ctx && mood) phrase(); },
+    /** for tests: play one phrase of the current mood now (`quote`: true, a quote of its theme; false, random notes) */
+    testPhrase(quote?: boolean) { if (ctx && mood) phrase(quote); },
+    /** play a written theme (spec.themes) once, in tempo: see ThemeOpts. False: unknown, or not now (already playing,
+     *  played too lately, outranked) */
+    theme: (name: string, arrangement: string, opts: ThemeOpts = {}) => request(name, arrangement, opts),
+    /** a named moment (spec.cues) */
+    cue,
+    /** a line is being spoken (speaker, text): the moments it cues (spec.lines) play after it */
+    heard(speaker: string, text: string) {
+      const first = !heardSpeakers.has(speaker); heardSpeakers.add(speaker);
+      const norm = (x: string) => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      for (const L of spec.lines ?? []) if (L.speaker === speaker && (!L.text || norm(L.text) === norm(text)) && (!L.first || first)) cue(L.cue);
+    },
+    /** the written themes and their arrangements (tests pick from these) */
+    get themes() { return Object.fromEntries(Object.entries(spec.themes ?? {}).map(([k, t]) => [k, Object.keys(t.arrangements)])); },
+    /** the written theme playing now (null: none) */
+    get playingTheme() { return themeBusy() ? playing!.req.name : null; },
+    get themeLog() { return themeLog; },
+    /** for tests: what plays, what waits (and since when, on the audio clock), how long the music is still ducked for */
+    get themeState() { return { now: ctx ? +now().toFixed(2) : null, playing: playing ? { theme: playing.req.name, until: +playing.until.toFixed(2) } : null, pending: pending ? { theme: pending.name, cue: pending.o.cue ?? null, asked: +pending.asked.toFixed(2) } : null, duck: +duckT.toFixed(2), ducks: duckLog.slice(-12) }; },
+    get phraseLog() { return phraseLog; },
+    /** the most oscillators the written themes have had sounding at once (kit/instruments.ts counts them) */
+    get themeVoices() { return themeCount.peak; },
+    resetThemeVoices() { themeCount.peak = 0; },
     /** a music layer joins and stays (spec.layers); without the audio graph yet, it joins once there is one */
     addLayer(name: string) { const spec0 = spec.layers?.[name]; if (!spec0 || live.some(l => l.name === name)) return false; live.push({ name, spec: spec0, next: .3 }); return true; },
     /** the layers playing (a reload or a new game starts with none) */
@@ -179,13 +420,14 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       duckT = Math.max(0, duckT - dt);
       if (musicOn) musicBus.gain.setTargetAtTime((duckT > 0 ? .35 : 1) * vMusic, t, .25);
       if (mood && (nextPhrase -= dt) <= 0) { if (duckT <= 0) phrase(); nextPhrase = rand(mood.rest[0], mood.rest[1]); }
+      tickThemes();
       // the layers: sustained ones follow the mood's key (silent while the music rests); the rest play now and then
       for (const l of live) {
         const k = l.spec.kind;
         if (k === 'hum' || k === 'pad' || k === 'choir') {
           if (!l.gain) { sustain(l); retune(l); logV(l, mood ? mood.root : 0, sustainLevel(l)); }
           retune(l); l.gain!.gain.setTargetAtTime(sustainLevel(l), t, 1.6);
-        } else if ((l.next -= dt) <= 0) { if (duckT <= 0) playLayer(l); const e = l.spec.every ?? [3, 6]; l.next = rand(e[0], e[1]); }
+        } else if ((l.next -= dt) <= 0) { if (duckT <= 0 && !themeBusy()) playLayer(l); const e = l.spec.every ?? [3, 6]; l.next = rand(e[0], e[1]); }
       }
     },
   };

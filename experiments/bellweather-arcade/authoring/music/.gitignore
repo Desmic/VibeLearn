@@ -1,0 +1,4 @@
+# renders are made by tools/themerender.mjs (large WAVs): only renders.json is kept
+renders/*.wav
+renders/*.mp3
+renders/*.ogg

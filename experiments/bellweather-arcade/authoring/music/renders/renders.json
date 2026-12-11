@@ -1,0 +1,463 @@
+{
+ "gain": 2.4,
+ "sampleRate": 44100,
+ "results": [
+  {
+   "file": "instrument-piano.wav",
+   "secs": 6.5,
+   "peakDb": -16.78,
+   "clipped": 0,
+   "loud": -28.77,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 261.6,
+     "want": 261.6,
+     "rel": 1
+    },
+    {
+     "hz": 329.6,
+     "want": 329.6,
+     "rel": 1
+    },
+    {
+     "hz": 392,
+     "want": 392,
+     "rel": 1
+    },
+    {
+     "hz": 523.2,
+     "want": 523.3,
+     "rel": 1
+    }
+   ],
+   "voices": 6,
+   "themes": [],
+   "ms": 368
+  },
+  {
+   "file": "instrument-celesta.wav",
+   "secs": 6.5,
+   "peakDb": -13.05,
+   "clipped": 0,
+   "loud": -26.23,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 523.3,
+     "want": 523.3,
+     "rel": 1
+    },
+    {
+     "hz": 659.3,
+     "want": 659.3,
+     "rel": 1
+    },
+    {
+     "hz": 784,
+     "want": 784,
+     "rel": 1
+    },
+    {
+     "hz": 1046.5,
+     "want": 1046.5,
+     "rel": 1
+    }
+   ],
+   "voices": 4,
+   "themes": [],
+   "ms": 202
+  },
+  {
+   "file": "instrument-glass.wav",
+   "secs": 6.5,
+   "peakDb": -20.59,
+   "clipped": 0,
+   "loud": -29.32,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 262.1,
+     "want": 261.6,
+     "rel": 1
+    },
+    {
+     "hz": 330.2,
+     "want": 329.6,
+     "rel": 1
+    },
+    {
+     "hz": 392.7,
+     "want": 392,
+     "rel": 1
+    },
+    {
+     "hz": 524.2,
+     "want": 523.3,
+     "rel": 1
+    }
+   ],
+   "voices": 4,
+   "themes": [],
+   "ms": 155
+  },
+  {
+   "file": "instrument-brass.wav",
+   "secs": 6.5,
+   "peakDb": -20.44,
+   "clipped": 0,
+   "loud": -29.01,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 262,
+     "want": 261.6,
+     "rel": 1
+    },
+    {
+     "hz": 329.9,
+     "want": 329.6,
+     "rel": 1
+    },
+    {
+     "hz": 392.3,
+     "want": 392,
+     "rel": 1
+    },
+    {
+     "hz": 523.5,
+     "want": 523.3,
+     "rel": 1
+    }
+   ],
+   "voices": 2,
+   "themes": [],
+   "ms": 250
+  },
+  {
+   "file": "instrument-viola.wav",
+   "secs": 6.5,
+   "peakDb": -18.2,
+   "clipped": 0,
+   "loud": -29.23,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 261.6,
+     "want": 261.6,
+     "rel": 1
+    },
+    {
+     "hz": 329.6,
+     "want": 329.6,
+     "rel": 1
+    },
+    {
+     "hz": 392,
+     "want": 392,
+     "rel": 1
+    },
+    {
+     "hz": 523.3,
+     "want": 523.3,
+     "rel": 1
+    }
+   ],
+   "voices": 4,
+   "themes": [],
+   "ms": 250
+  },
+  {
+   "file": "instrument-alto.wav",
+   "secs": 6.5,
+   "peakDb": -17.7,
+   "clipped": 0,
+   "loud": -28.6,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 261.6,
+     "want": 261.6,
+     "rel": 0.29
+    },
+    {
+     "hz": 329.6,
+     "want": 329.6,
+     "rel": 0.49
+    },
+    {
+     "hz": 392,
+     "want": 392,
+     "rel": 0.33
+    },
+    {
+     "hz": 523.3,
+     "want": 523.3,
+     "rel": 1
+    }
+   ],
+   "voices": 4,
+   "themes": [],
+   "ms": 195
+  },
+  {
+   "file": "theme-first-word-bare.wav",
+   "secs": 9,
+   "peakDb": -14.28,
+   "clipped": 0,
+   "loud": -25.81,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 656,
+     "want": 659.3,
+     "rel": 1
+    },
+    {
+     "hz": 779.1,
+     "want": 784,
+     "rel": 1
+    },
+    {
+     "hz": 883.6,
+     "want": 880,
+     "rel": 1
+    }
+   ],
+   "voices": 4,
+   "themes": [],
+   "ms": 494
+  },
+  {
+   "file": "theme-first-word-warm.wav",
+   "secs": 9,
+   "peakDb": -12.61,
+   "clipped": 0,
+   "loud": -25.2,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 656,
+     "want": 659.3,
+     "rel": 1
+    },
+    {
+     "hz": 779.5,
+     "want": 784,
+     "rel": 1
+    },
+    {
+     "hz": 883.6,
+     "want": 880,
+     "rel": 1
+    }
+   ],
+   "voices": 6,
+   "themes": [],
+   "ms": 422
+  },
+  {
+   "file": "theme-first-word-full.wav",
+   "secs": 9,
+   "peakDb": -10.82,
+   "clipped": 0,
+   "loud": -24.76,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 656,
+     "want": 659.3,
+     "rel": 1
+    },
+    {
+     "hz": 778.9,
+     "want": 784,
+     "rel": 0.87
+    },
+    {
+     "hz": 883.6,
+     "want": 880,
+     "rel": 1
+    }
+   ],
+   "voices": 11,
+   "themes": [],
+   "ms": 509
+  },
+  {
+   "file": "theme-follow-my-lights-bare.wav",
+   "secs": 8,
+   "peakDb": -16.01,
+   "clipped": 0,
+   "loud": -26.8,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 525.4,
+     "want": 523.3,
+     "rel": 1
+    },
+    {
+     "hz": 437.5,
+     "want": 440,
+     "rel": 1
+    },
+    {
+     "hz": 328.3,
+     "want": 329.6,
+     "rel": 1
+    }
+   ],
+   "voices": 9,
+   "themes": [],
+   "ms": 351
+  },
+  {
+   "file": "theme-follow-my-lights-warm.wav",
+   "secs": 8,
+   "peakDb": -13.23,
+   "clipped": 0,
+   "loud": -25.77,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 525.4,
+     "want": 523.3,
+     "rel": 1
+    },
+    {
+     "hz": 437.6,
+     "want": 440,
+     "rel": 1
+    },
+    {
+     "hz": 328.3,
+     "want": 329.6,
+     "rel": 1
+    }
+   ],
+   "voices": 11,
+   "themes": [],
+   "ms": 346
+  },
+  {
+   "file": "theme-hush-bare.wav",
+   "secs": 16,
+   "peakDb": -15.05,
+   "clipped": 0,
+   "loud": -26.84,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 660.7,
+     "want": 659.3,
+     "rel": 1
+    },
+    {
+     "hz": 393.1,
+     "want": 392,
+     "rel": 1
+    },
+    {
+     "hz": 329.7,
+     "want": 329.6,
+     "rel": 0.36
+    }
+   ],
+   "voices": 4,
+   "themes": [],
+   "ms": 412
+  },
+  {
+   "file": "theme-hush-warm.wav",
+   "secs": 16,
+   "peakDb": -10.67,
+   "clipped": 0,
+   "loud": -25.54,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 660.7,
+     "want": 659.3,
+     "rel": 1
+    },
+    {
+     "hz": 393.1,
+     "want": 392,
+     "rel": 0.9
+    },
+    {
+     "hz": 329.6,
+     "want": 329.6,
+     "rel": 0.35
+    }
+   ],
+   "voices": 6,
+   "themes": [],
+   "ms": 436
+  },
+  {
+   "file": "theme-hush-celesta.wav",
+   "secs": 16,
+   "peakDb": -13.53,
+   "clipped": 0,
+   "loud": -25.71,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 656,
+     "want": 659.3,
+     "rel": 1
+    },
+    {
+     "hz": 394.2,
+     "want": 392,
+     "rel": 1
+    },
+    {
+     "hz": 328.1,
+     "want": 329.6,
+     "rel": 1
+    }
+   ],
+   "voices": 4,
+   "themes": [],
+   "ms": 580
+  },
+  {
+   "file": "walkthrough.wav",
+   "secs": 75,
+   "peakDb": -8.49,
+   "clipped": 0,
+   "loud": -26.21,
+   "endDb": -200,
+   "pitches": [
+    {
+     "hz": 656.5,
+     "want": 659.3,
+     "rel": 1
+    },
+    {
+     "hz": 779,
+     "want": 784,
+     "rel": 1
+    },
+    {
+     "hz": 883.6,
+     "want": 880,
+     "rel": 0.94
+    }
+   ],
+   "voices": 11,
+   "themes": [
+    "compile@9.05",
+    "mira-first@17.05",
+    "warden-ship@27.65",
+    "fray@41.05",
+    "first-flight@54.55"
+   ],
+   "quotes": 1,
+   "ms": 2757
+  }
+ ]
+}

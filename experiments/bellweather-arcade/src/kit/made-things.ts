@@ -137,15 +137,15 @@ export const SPOTS: Record<string, () => T.Object3D> = {
 export interface MadeLog { kind: string; word: string; by: string; t: number }
 
 /** a set of words that become things: say(word, from, to, kind) flies the word and makes the thing at `to` */
-export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: (kind: string, by: string) => void; compile?: CompileLook | null; view?: () => [number, number] }) {
+export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: (kind: string, by: string) => void; compile?: CompileLook | null; view?: () => [number, number]; /** each compile's stages (kit/compile.ts COMPILE_STAGES; `id`: which compile) */ onCompileStage?: (i: number, id: number) => void }) {
   const root = new T.Group(); root.name = 'made-things'; scene.add(root);
   const look = o.compile ?? null; if (look) root.add(compileWarmers(look));
-  const compiling: Compiling[] = [];
+  const compiling: Compiling[] = []; let compiles = 0;
   /** compile `obj` into being where it stands (its meshes; nothing to compile: `then` at once) */
   const compileIn = (obj: T.Object3D, word: string, then?: () => void, secs?: number) => {
     let any = false; obj.traverse(x => { if ((x as T.Mesh).isMesh && x.visible) any = true; });
     if (!look || !any) { then?.(); return null; }
-    const c = compileObject(obj, secs ? { ...look, secs } : look, { word, onDone: then }); compiling.push(c); return c;
+    const id = ++compiles, c = compileObject(obj, secs ? { ...look, secs } : look, { word, onDone: then, onStage: i => o.onCompileStage?.(i, id) }); compiling.push(c); return c;
   };
   const fx = sparks(root, 60);
   let seed = 7; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

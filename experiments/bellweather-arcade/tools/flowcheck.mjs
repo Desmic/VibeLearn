@@ -260,6 +260,10 @@ await segment('meet', async () => {
     for (const w of ['bloom', 'kite']) { const e = o[w];   // (the lantern is caught by the hook itself: its offer comes at once)
       check(`once "${w}" is in hand its place shows a marker and the way thread ends there spelling "${want[w]}"`, !!e && e.lit >= e.n * .7 && e.ends.length > 0 && Math.min(...e.ends) <= 1.6 && e.words.includes(want[w]), JSON.stringify(e && { ...e, ends: e.ends.slice(-4) })); }
     const e = o.lantern; check('once "lantern" is in hand the hook glints', !e || e.lit >= e.n * .7, JSON.stringify(e)); }
+  // the score (task P1-M): each compile in front of the player plays "First Word", four rising notes, one per stage
+  { const L = await page.evaluate(() => (window.__vlScape?.themeLog ?? []).filter(e => e.cue === 'compile'));
+    const full = L.filter(e => e.notes.length >= 4), rising = full.filter(e => e.notes.slice(0, 4).every((n, i, a) => !i || n.midi > a[i - 1].midi));
+    check('a compile plays "First Word": four rising notes, one per stage (the theme log)', rising.length > 0, JSON.stringify({ compiles: L.length, played: L.filter(e => e.t >= 0).length, four: full.length, rising: rising.length, dropped: L.filter(e => e.dropped).map(e => e.dropped), first: (rising[0] ?? L[0])?.notes?.map(n => n.midi) })); }
   { const o = await page.evaluate(() => { clearInterval(window.__fcOfferT); return window.__fcOffers; }); check('while the goal names words to catch, the button offers only those', !o.other.length, o.other.length ? o.other.slice(0, 3).join('; ') : `${o.asked} looks, all named in the goal`); }
   check('caught the morning\'s words from the wind (bloom, kite, lantern; not "the" or "Blossom": those are Mira\'s to give)', m.done && ['bloom', 'kite', 'lantern'].every(w => m.carried.includes(w)) && !m.carried.includes('the') && !m.carried.includes('Blossom'), JSON.stringify(m));
   // no dead air after the lantern (R-story D, run 45: "right after the brain popped up I just waited around")
@@ -304,6 +308,13 @@ await segment('meet', async () => {
   // the rest of the cutscene is long at software-rendered frame rates: use its Skip button
   await page.waitForTimeout(3000); await press(page.locator('.story-skip')); await page.waitForTimeout(800);
   check('spark beat after the attack', await h.waitBeat('spark', 30000), await beat());
+  // the score (task P1-M): the Warden's ship comes down to "Hush" on the glass, the town's music resting under it. It
+  // never starts under a spoken line, and the attack is talk from end to end: it starts in the first pause (here the
+  // film is skipped, so that may be just after it; the audio clock runs in real time, the test's game clock faster)
+  { const hushed = () => page.evaluate(() => (window.__vlScape?.themeLog ?? []).filter(e => e.theme === 'hush'));
+    for (let k = 0; k < 60 && !(await hushed()).some(e => e.t >= 0 || e.dropped) && (await page.evaluate(() => window.__vlScape?.themeState?.pending?.theme)) === 'hush'; k++) await page.waitForTimeout(250);
+    const L = await hushed(), st = await page.evaluate(() => window.__vlScape?.themeState ?? null);
+    check('"Hush" plays at the attack: asked as the Warden\'s ship comes down, started in the first pause in the talk (the theme log)', L.some(e => e.t >= 0 && !e.dropped && e.notes.length), JSON.stringify({ hush: L.map(e => ({ cue: e.cue, t: e.t, asked: e.asked, dropped: e.dropped, notes: e.notes.map(n => n.midi) })), state: st, last: (await page.evaluate(() => window.__vlScape?.themeLog ?? [])).slice(-4).map(e => `${e.cue ?? e.theme}@${e.t}${e.dropped ? ' dropped ' + e.dropped : ''}`) })); }
   check('no card after the attack (the film says it)', !(await page.locator('.story-card:not([hidden])').count()));
   check('saved at checkpoint "spark"', await save() === 'spark', await save());
 });

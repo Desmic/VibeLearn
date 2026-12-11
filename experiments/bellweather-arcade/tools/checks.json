@@ -472,6 +472,27 @@
       ]
     },
     {
+      "id": "themerender",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "sound"
+      ],
+      "run": "node tools/themerender.mjs",
+      "cost": "~1 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Renders every written theme, arrangement and instrument, and a walk through the story, to WAVs (authoring/music/renders/, git-ignored) for a person to hear; checks each: peak under -1 dBFS, no clipping, loudness within 3 dB, first notes at the written pitch (FFT), silence at the end, at most 12 oscillators at once. How it sounds is a person's to judge.",
+      "affects": [
+        "src/kit/soundscape.ts",
+        "src/kit/instruments.ts",
+        "src/worlds/first-words-themes.ts",
+        "src/worlds/*-sound.ts"
+      ]
+    },
+    {
       "id": "mixcheck",
       "scope": "system",
       "kind": "tool",

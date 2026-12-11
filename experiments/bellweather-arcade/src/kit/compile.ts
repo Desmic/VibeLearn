@@ -101,8 +101,12 @@ function glyphAtlas(word: string) {
 
 interface Part { mesh: T.Mesh; slots: Int32Array; local: Float32Array; adj: number[][] }
 
-/** compile `obj` into being (it should already be where it stands): returns its live controller; tick it each frame */
-export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: string; onDone?: () => void } = {}) {
+/** the compile's four stages as they begin (k), in order (task P1-M: a note each): lattice, fill, glyphs at their
+ *  fullest, resolve */
+export const COMPILE_STAGES = [{ name: 'lattice', k: 0 }, { name: 'fill', k: .22 }, { name: 'glyphs', k: .42 }, { name: 'resolve', k: .62 }];
+/** compile `obj` into being (it should already be where it stands): returns its live controller; tick it each frame.
+ *  `onStage`: each of COMPILE_STAGES as it begins (in order, each once, even when the compile is finished at once) */
+export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: string; onDone?: () => void; onStage?: (i: number, name: string) => void } = {}) {
   const u = compileUniforms(look.color, look.hard, look.front);
   obj.updateMatrixWorld(true);
   // the materials, wrapped; meshes with their own shaders wait hidden
@@ -168,7 +172,7 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
   function nvOf(p: Part) { let n = 0; for (const q of parts) { if (q === p) return n; n += q.slots.length; } return n; }
   const firstOf = new Map(parts.map(p => [p, nvOf(p)]));
   const inv = new T.Matrix4(), mm = new T.Matrix4(), v = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3();
-  let k = 0, t = 0, done = false, span = 1;
+  let k = 0, t = 0, done = false, span = 1, stage = 0;
   const arr = pos.array as Float32Array;
   const place = () => {
     obj.updateMatrixWorld(true); inv.copy(obj.matrixWorld).invert(); u.uCmpRoot.value.copy(inv);
@@ -217,7 +221,7 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
   return {
     get k() { return k; }, get done() { return done; },
     /** the compile at k (0 … 1); 1 finishes it */
-    set(next: number) { k = Math.min(1, Math.max(0, next)); u.uCmpK.value = k; if (k >= .62) for (const h of hidden) h.visible = true; if (k >= 1) finish(); },
+    set(next: number) { k = Math.min(1, Math.max(0, next)); u.uCmpK.value = k; while (stage < COMPILE_STAGES.length && k >= COMPILE_STAGES[stage].k) { o.onStage?.(stage, COMPILE_STAGES[stage].name); stage++; } if (k >= .62) for (const h of hidden) h.visible = true; if (k >= 1) finish(); },
     /** step by dt seconds (its own clock: look.secs to finish); `heightPx`, `fovDeg`: the view, so points keep their size */
     tick(dt: number, heightPx = 720, fovDeg = 50) {
       if (done) return false;

@@ -129,8 +129,9 @@ interface Opts {
   /** ease the player's own camera toward a yaw for a moment (`secs`, closing the angle at `rate` per second); any look
    *  input cancels it at once (kit/reveal.ts) */
   ease?: (yaw: number, secs: number, rate: number) => void;
-  /** the soundscape's music layers (kit/soundscape.ts): one joins per step of the Peal and stays */
-  music?: { add: (layer: string) => boolean; clear: () => void };
+  /** the soundscape's music layers (kit/soundscape.ts): one joins per step of the Peal and stays; `cue`: a story moment's
+   *  written theme, by name (worlds/first-words-sound.ts cues, task P1-M) */
+  music?: { add: (layer: string) => boolean; clear: () => void; cue?: (id: string, opts?: { step?: number; key?: number; pan?: number }) => void };
 }
 type Beat = 'meet' | 'attack' | 'spark' | 'skiff' | 'puzzle' | 'fly' | 'isle' | 'to-loom' | 'loom' | 'loom-puzzle' | 'loom-done' | 'to-chime' | 'chime' | 'chime-puzzle' | 'chime-done';
 
@@ -385,7 +386,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     onCaught: w => { if (MORNING_NEED.includes(w)) morningMissed.add(w); miraGot++; if (miraGot === 1) story.bark('morning', 'mine', 1.4); else if (miraGot === 3) story.bark('morning', 'more', 2); sfx.pop(); morningGoal(); },
   });
   // what a spoken word makes (kit/made-things.ts): the baker's bread, the child's shield, and Zip's own words
-  const made = buildMadeThings(scene, { camera: o.camera, onMade: () => sfx.chime(), compile: ERA_NEW ? ERA_COMPILE[quality().tier] : null });
+  const made = buildMadeThings(scene, { camera: o.camera, onMade: () => sfx.chime(), compile: ERA_NEW ? ERA_COMPILE[quality().tier] : null, onCompileStage: (i, id) => o.music?.cue?.('compile', { step: i, key: id }) });   // (P1-M: a note of "First Word" per stage)
   // the places waiting for their word (a bare bed): there from the start, a gap in the garden
   for (const sp of SAY_SPOTS) if (sp.spot && sp.at !== 'hook') made.spot(sp.spot, spotAt(sp));
   // each place shows itself once its word is in hand (kit/say-marker.ts; run 46: "I walked the wrong way looking for the
@@ -909,6 +910,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const markLight = new T.Vector3();
   const hearMark = (k: Mark) => {
     k.heard = true; k.heardAt = t; k.l.flare(); sfx.chime(); zipFeels('happy', 3);
+    o.music?.cue?.('beacon', { pan: .8 * aimV.set(k.at.x - o.camera.position.x, 0, k.at.z - o.camera.position.z).normalize().dot(tmp.setFromMatrixColumn(o.camera.matrixWorld, 0)) });   // (P1-M: her theme from the lantern's side)
     // the view eases round to the side so the lantern isn't hidden behind Zip (any look input cancels it)
     const z = o.zip(), toward = Math.atan2(-(k.at.x - z.x), -(k.at.z - z.z));
     if (!o.reduced?.()) o.ease?.(toward + .75, 1.4, 2.2);
@@ -1326,7 +1328,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     const boat = skiff.release(); boatRef = boat;
     // the skiff talks its way to Blossom Isle, and every next word is a fork of wind gates: the player picks each one by
     // flying through it (task B2, audit B2 "fly the fan"; the word road it replaces: docs/WORD-ROAD-DESIGN-20261110.md)
-    loud.flying('blossom'); flight.start(boat, isle.landing, r => {
+    loud.flying('blossom'); o.music?.cue?.('first-flight'); flight.start(boat, isle.landing, r => {
       // what was said about the flight stays in the flight (run 29: "Flying through rings…" and "Missed one" played after landing)
       g.hush(FLIGHT_THOUGHTS);
       enter('isle'); o.enterIsland(isle.cameraBlockers); o.teleport(isle.landing.x - 1.2, isle.landing.z - 1.4, 0); boat.position.set(isle.landing.x - 3.2, boat.position.y, isle.landing.z + .8); dimTo = 0;
@@ -1414,7 +1416,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const tradeDo = (id: string) => {
     if (id === 'breaks') { sfx.zap(); shake = Math.max(shake, .22); sparkFx.burst(dome.localToWorld(domeTop.clone()), 26, 2, '#e9d6ff'); }
-    else if (id === 'drain') { drainTo = 1; bells?.nudge(.5); sfx.rumble(.5); for (const h of voiceHeads()) voiceFx.stream(h, shipEye, TR.voices.per, TR.voices.secs, { spread: .12, curl: .7, stagger: 1.1 }); }
+    else if (id === 'drain') { o.music?.cue?.('fray'); drainTo = 1; bells?.nudge(.5); sfx.rumble(.5); for (const h of voiceHeads()) voiceFx.stream(h, shipEye, TR.voices.per, TR.voices.secs, { spread: .12, curl: .7, stagger: 1.1 }); }
     else if (id === 'step') {
       // out of the dome, along the rail (toward the Eye's side), so he takes her and not the shield
       const toZip = tmp.copy(o.zip()).sub(miraAt).setY(0).normalize(), side = new T.Vector3(-toZip.z, 0, toZip.x);
@@ -1657,6 +1659,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       }
       realBells(.35 + .12 * i, top);
       if (s.layer) o.music?.add(s.layer);
+      if (top) o.music?.cue?.('peal-top');   // (P1-M: "First Word", the full ensemble, over the layers)
       if (!R) later(1.4, think);
       if (top) { breath = P.top.secs; later(.9, () => { realBells(1.4, true); for (let k = 0; k < 12; k++) sfx.bellAt(pealHz(k), .5, .12 * k); }); }
     },
@@ -1948,7 +1951,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         { const D = TR.drain, rate = drainTo > drainK ? 1 / D.secs : 1 / D.back; drainK = drainTo > drainK ? Math.min(drainTo, drainK + dt * rate) : Math.max(drainTo, drainK - dt * rate);
           o.moodForce?.(drainK > .004 ? 'drained' : null, T.MathUtils.smoothstep(drainK, 0, 1)); }
         // sound and the town's reaction
-        if (c0 < .4 && c >= .4) { sfx.rumble(.6); const l = life(); if (l) l.alarm = ship.position; }
+        if (c0 < .4 && c >= .4) { sfx.rumble(.6); const l = life(); if (l) l.alarm = ship.position; o.music?.cue?.('warden-ship'); }
         if (c0 < 1.1 && c >= 1.1) story.bark('alarm', 'start', 2);
         if (c0 < 1.9 && c >= 1.9) { bells?.nudge(.9); skiff.gust(1); shake = Math.max(shake, .18); sfx.rumble(.8); }
         if (c0 < 2.6 && c >= 2.6) { sfx.hum(2); shake = Math.max(shake, .12); voiced(story.bark('warden', 'start', 2.4, 'warden')); }

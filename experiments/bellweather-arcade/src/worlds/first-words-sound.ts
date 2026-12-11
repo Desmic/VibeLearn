@@ -1,24 +1,61 @@
 // The sound of "The First Words": music moods per story beat and ambience per place, as data
 // for kit/soundscape.ts. Sparse on purpose: a few notes, then the wind and the birds.
+// The three themes (worlds/first-words-themes.ts) play at the story's moments named in `cues` (story.ts and main.ts call
+// them by name), after the spoken lines in `lines`; each mood's phrases quote its place's theme now and then.
 import type { SoundscapeSpec } from '../kit/soundscape';
+import { FIRST_WORDS_THEMES } from './first-words-themes';
 
 export const FIRST_WORDS_SOUND: SoundscapeSpec = {
   moods: {
     // the festival town before the attack: bright, unhurried (C major pentatonic)
-    town: { scale: [0, 2, 4, 7, 9], root: 261.6, rest: [7, 16], notes: [3, 5], level: .8 },
-    // after the attack: a minor colour, sparser, a low drone underneath (A)
-    tension: { scale: [0, 2, 3, 7, 8], root: 220, rest: [9, 18], notes: [2, 4], level: .7, drone: .6 },
+    town: { scale: [0, 2, 4, 7, 9], root: 261.6, rest: [7, 16], notes: [3, 5], level: .8, theme: 'first-word' },
+    // after the attack: a minor colour, sparser, a low drone underneath (A). (Task P1-M: the minor seventh, G, joined the
+    // scale so the town after the attack can quote "Hush": G falling to E)
+    tension: { scale: [0, 2, 3, 7, 8, 10], root: 220, rest: [9, 18], notes: [2, 4], level: .7, drone: .6, theme: 'hush' },
     // thinking at a puzzle: very sparse, open chords, nothing to hurry you (F maj7)
     puzzle: { scale: [0, 4, 7, 11], root: 174.6, rest: [12, 22], notes: [2, 3], level: .5 },
     // flying the skiff: lydian lift, more notes, a soft drone (D)
-    flight: { scale: [0, 2, 4, 6, 7, 9, 11], root: 293.7, rest: [4, 9], notes: [4, 7], level: .9, drone: .4, span: 2 },
+    flight: { scale: [0, 2, 4, 6, 7, 9, 11], root: 293.7, rest: [4, 9], notes: [4, 7], level: .9, drone: .4, span: 2, theme: 'first-word' },
     // Blossom Isle: warm and open (G major pentatonic)
-    isle: { scale: [0, 2, 4, 7, 9], root: 196, rest: [8, 15], notes: [3, 5], level: .8 },
+    isle: { scale: [0, 2, 4, 7, 9], root: 196, rest: [8, 15], notes: [3, 5], level: .8, theme: 'follow-my-lights' },
     // Loom Isle: a weaver's dorian (E)
-    loom: { scale: [0, 2, 3, 5, 7, 9, 10], root: 164.8, rest: [8, 16], notes: [3, 5], level: .75 },
+    loom: { scale: [0, 2, 3, 5, 7, 9, 10], root: 164.8, rest: [8, 16], notes: [3, 5], level: .75, theme: 'follow-my-lights' },
     // Chime Isle: bells gone quiet, A major pentatonic, a little brighter (it had no music before task G)
-    chime: { scale: [0, 2, 4, 7, 9], root: 220, rest: [8, 15], notes: [3, 5], level: .8, span: 2 },
+    chime: { scale: [0, 2, 4, 7, 9], root: 220, rest: [8, 15], notes: [3, 5], level: .8, span: 2, theme: 'first-word' },
   },
+  // the score (task P1-M): Zip's, Mira's and the Warden's themes; a cadence falls back to Zip's
+  themes: FIRST_WORDS_THEMES,
+  mainTheme: 'first-word',
+  // the story's moments, by name (wait: seconds a theme may wait for a line or another theme to end before it lets go)
+  cues: {
+    // each compile in front of the player: "First Word", one note per stage (lattice, fill, glyphs, resolve) on the celesta
+    compile: { theme: 'first-word', arrangement: 'bare', inKey: true, level: .8, wait: 3 },
+    // the attack's fray (the Warden lifts the town's voices): the same notes backwards, stopping on the third
+    fray: { theme: 'first-word', arrangement: 'bare', reverse: true, count: 3, level: .7, wait: 4 },
+    // Mira's first lines: her theme, warm, after her line
+    'mira-first': { theme: 'follow-my-lights', arrangement: 'warm', inKey: true, wait: 20, once: true },
+    // "Follow my lights." as she is taken: her theme bare, over the Warden's (it outranks it)
+    'mira-lights': { theme: 'follow-my-lights', arrangement: 'bare', wait: 8, priority: 2, level: .85 },
+    // each of her beacons lighting, after she is taken: her theme in the distance (quieter; the caller pans it toward
+    // the lantern), in the isle's key
+    beacon: { theme: 'follow-my-lights', arrangement: 'bare', inKey: true, level: .5, wait: 15 },
+    // the Warden's ship and his words: "Hush" on the glass, the town's music resting under it
+    // (the attack is talk from end to end, and a theme never starts under a line: it waits for the first pause)
+    'warden-ship': { theme: 'hush', arrangement: 'bare', rest: true, wait: 14, every: 60, priority: 2 },
+    'warden-words': { theme: 'hush', arrangement: 'bare', rest: true, wait: 10, every: 90 },
+    // the first flight: "First Word", warm, as the skiff rises
+    'first-flight': { theme: 'first-word', arrangement: 'warm', inKey: true, wait: 6, once: true },
+    // each stop done (the stars banner): the place's theme's last two notes as a cadence
+    'stop-done': { theme: 'place', arrangement: 'bare', last: 2, inKey: true, wait: 6, fallback: 'first-word' },
+    // the Peal's top step: the full ensemble (its layers keep playing)
+    'peal-top': { theme: 'first-word', arrangement: 'full', inKey: true, wait: 8, priority: 2 },
+  },
+  // spoken lines that cue a theme once they have been said
+  lines: [
+    { speaker: 'Mira', cue: 'mira-first', first: true },
+    { speaker: 'Mira', text: 'Follow my lights.', cue: 'mira-lights' },
+    { speaker: 'Warden', cue: 'warden-words' },
+  ],
   // the Peal's layers (worlds/first-words-peal.ts): one joins per step and stays, after Devil May Cry 5's song that
   // grows with the rank. A hum, then a pulse, handbells, a counter-melody, a pad, a choir, and a shimmer at the top
   layers: {
