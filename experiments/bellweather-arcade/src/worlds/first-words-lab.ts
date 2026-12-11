@@ -1,5 +1,11 @@
-// The sim-lab's operators (title.ts): what they say over the glitch as a new training run starts (R-story D, Desmic 1 Nov:
+// (task P1-X, blind runs 48-50: "a 'sim lab' screen with people commenting on the robot like it's being tested"; "lab people
+// talking over a loading screen and I didn't know who they were") who the operators are and what they do, in one line, on the
+// title's monitor the first time they are seen (the v14 script: a small startup training run v15 inside a simulated sky town)
+export const LAB_WHO = 'Pim &amp; Gus’s AI lab · training <b>v15</b> in a simulated town';   // (one line on the monitor at 844 px)
+// The sim-lab's operators (title.ts): what they said over the glitch as a new training run started (R-story D, Desmic 1 Nov:
 // "usually visuals + narration does the trick"). Two lines, Hades-style: the world's rule and a joke about the real one.
+// (task P1-X: no longer played: they spoke over the loading screen, before anyone knew who they were. Kept for the voice
+// list, tools/voice-lines.mjs, whose clips exist)
 export const LAB_START: [speaker: 'Gus' | 'Pim', text: string][] = [
   ['Pim', 'Loading Bellweather. Words come true there.'],
   ['Gus', 'Like our press releases.'],
@@ -28,4 +34,6 @@ export const LAB_CUTINS: LabCutin[] = [
 export const LAB_STATUS = { flag: (n: number) => `zip.courier · anomaly flag: ${n}`, archivedAt: 3,
   /** the story moments that raise the flag by one (until task P1-L's knots add theirs: window.__vlFlag). One climb, at the
    *  end of Stop 1, so it reads 2 when Pim says so and is still 2 when Zip asks "Do I tell them?" (review D 6.3) */
-  climbs: ['relay-done'] };
+  climbs: ['relay-done'],
+  /** (task P1-X) a cut-in held back by a card (it never shows over one) this many seconds has lost its moment: it ends */
+  holdMax: 6 };

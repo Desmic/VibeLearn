@@ -316,6 +316,9 @@ html[data-input=touch] .context-act{min-height:46px;padding:6px 16px 6px 8px}
 html[data-input=touch] .context-act kbd,html[data-input=touch] .story-choices button kbd{display:none}
 html[data-input=touch] .context-act::before{content:'';width:26px;height:26px;border-radius:50%;border:3px solid #e89b3c;box-shadow:0 0 0 0 #e89b3c88;animation:vl-tapring 1.4s ease-out infinite;flex:none}
 @keyframes vl-tapring{70%{box-shadow:0 0 0 9px #e89b3c00}100%{box-shadow:0 0 0 0 #e89b3c00}}
+.context-act.snug{gap:5px;padding:3px 10px 3px 4px;font-size:13px;border-radius:18px}   /* (task P1-X) held sideways: a word's small "Catch" on its top edge */
+html[data-input=touch] .context-act.snug{min-height:32px;padding:3px 11px 3px 5px}
+html[data-input=touch] .context-act.snug::before{width:18px;height:18px;border-width:2px}
 .context-act.at-edge{box-shadow:0 0 0 3px #ffd36b,0 4px 16px #08213b66}
 /* the thumb stick */
 .stick-zone{position:absolute;left:0;bottom:0;width:46%;height:44%;z-index:3;touch-action:none}

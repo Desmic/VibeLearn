@@ -61,7 +61,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   // drawn, so it points the same way in every font (it was never added to the page before 3 Oct: the comment swallowed the call)
   // the arrow to an off-screen goal; tapping it turns the camera there (testers kept tapping it, runs 12-13)
   const edge = document.createElement('button'); edge.className = 'beacon-edge'; edge.hidden = true; edge.dataset.action = 'face-goal'; edge.setAttribute('aria-label', 'Turn toward the goal');
-  let onPoint: (() => void) | null = null, pointOverride: (() => void) | null = null;
+  let onPoint: (() => void) | null = null, pointOverride: (() => void) | null = null, wayFn: ((from: [number, number], to: [number, number]) => [number, number]) | null = null, wayPt: [number, number] | null = null, wayT = 0;
   edge.addEventListener('pointerdown', e => e.stopPropagation());
   edge.addEventListener('click', e => { e.stopPropagation(); (pointOverride ?? onPoint)?.(); }); edge.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" style="display:block;margin:8px"><path d="M5 3 L17 10 L5 17 L8 10 Z" fill="#1c4972"/></svg>'; host.appendChild(edge);
   // control hints
@@ -393,6 +393,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     get markerAt(): T.Vector3 | null { return beacon.visible ? markerV.copy(beacon.position).setY(beacon.position.y + (beaconArrowOnly ? 1.2 : gem.position.y)) : null; },
     /** what tapping the goal arrow does (the game turns its camera toward the goal) */
     onPoint(fn: () => void) { onPoint = fn; },
+    /** (task P1-X) the point the screen-edge arrow points along, from Zip toward the goal (the game's walk data: the way round a drop) */
+    setWay(fn: ((from: [number, number], to: [number, number]) => [number, number]) | null) { wayFn = fn; wayT = 0; },
     /** while set, the goal arrow does this instead (in the skiff's flight it turns the skiff, not the camera) */
     setPointOverride(fn: (() => void) | null) { pointOverride = fn; },
     /** pulse the goal arrow a moment (a new goal behind the player: the arrow shows it, the camera stays put) */
@@ -403,13 +405,16 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     /** the one context action; `at` is the thing it acts on (it gets target brackets, which can be tapped too) */
     // The action is a contextual prompt beside the thing it acts on (one verb + one control):
     // a tap target on phones, "E" on keyboards. With no thing named, it rides over Zip.
-    setAction(label: string | null, fn?: () => void, at?: T.Vector3 | null, action?: string) {
+    // `snug` (task P1-X): a small button saying only `short` (the full label stays its name), its bottom `lift()` px over the anchor
+    setAction(label: string | null, fn?: () => void, at?: T.Vector3 | null, action?: string, snug?: { lift: () => number | null; short: string }) {
       act.hidden = !label || cardOpen; actFn = fn ?? null;
       if ((act.dataset.action ?? '') !== (action ?? '')) { if (action) act.dataset.action = action; else delete act.dataset.action; }
-      if ((act.dataset.label ?? '') !== (label ?? '')) { act.dataset.label = label ?? ''; act.innerHTML = label ? `<kbd aria-hidden="true">E</kbd><span>${label.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</span>` : ''; act.setAttribute('aria-label', label ?? ''); }
+      const shown = label && snug ? snug.short : label; act.classList.toggle('snug', !!(label && snug));
+      if ((act.dataset.label ?? '') !== (label ?? '') || act.dataset.shown !== (shown ?? '')) { act.dataset.label = label ?? ''; act.dataset.shown = shown ?? ''; act.innerHTML = shown ? `<kbd aria-hidden="true">E</kbd><span>${shown.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</span>` : ''; act.setAttribute('aria-label', label ?? ''); }
       bracketAt = label && at ? (bracketAt ?? new T.Vector3()).copy(at) : null;
       if (!bracketAt) { brackets.hidden = true; overlay.unpin('brackets'); } else { brackets.hidden = cardOpen; overlay.pin('brackets', brackets, () => bracketAt, { rank: 2, align: 'center' }); }
-      if (label) overlay.pin('act', act, () => bracketAt ?? (thinker ? head(thinker(), actAt, 2.15) : null), { rank: 9.8, keep: true, edge: true, lift: bracketAt ? 44 : 8, avoid: actAvoidRects }); else overlay.unpin('act');
+      const sl = bracketAt && snug ? snug.lift : null;
+      if (label) overlay.pin('act', act, () => bracketAt ?? (thinker ? head(thinker(), actAt, 2.15) : null), { rank: 9.8, keep: true, edge: true, get lift() { return sl?.() ?? (bracketAt ? 44 : 8); }, avoid: actAvoidRects }); else overlay.unpin('act');
     },
     /** points in the world the one button steps aside from (null: none), e.g. a word with its own "Tap" beside the button's thing */
     avoidAct(fn: (() => T.Vector3[]) | null) { actAvoid = fn; },
@@ -637,7 +642,9 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
           // Now up means "push the stick up to walk there", right means right, down means behind, from where Zip
           // stands; it sits on the screen's edge that way (off the stick's zone and the action button).
           camera.getWorldDirection(fw); fw.y = 0; if (fw.lengthSq() < 1e-6) fw.set(0, 0, -1); fw.normalize();
-          const from = thinker ? thinker() : camera.position, dx = beacon.position.x - from.x, dz = beacon.position.z - from.z;
+          // (task P1-X) where the way goes: the goal, or the way's first turn when the straight line crosses a drop (setWay)
+          const from = thinker ? thinker() : camera.position; if (wayFn && (wayT -= dt) <= 0) { wayT = .4; wayPt = wayFn([from.x, from.z], [beacon.position.x, beacon.position.z]); }
+          const dx = (wayFn && wayPt ? wayPt[0] : beacon.position.x) - from.x, dz = (wayFn && wayPt ? wayPt[1] : beacon.position.z) - from.z;
           const ahead = dx * fw.x + dz * fw.z, right = dx * -fw.z + dz * fw.x;
           // nearly straight behind, keep the side it last leaned to (no flipping with each small turn: 5 Oct)
           if (ahead < 0 && Math.abs(right) > -ahead * .25) edgeSide = Math.sign(right);

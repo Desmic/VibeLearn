@@ -109,6 +109,29 @@ await page.evaluate(() => {
       const rec = { share, room: hd[1], inF, headIn };
       if (s.shot) { const sh = window.__vlStory?.shot, key = R.shotRun + ':' + (sh?.cut ?? '-') + ':' + (window.__vlStory?.debug?.beat ?? ''); (R.frames[key] ??= []).push(rec); }
       else if (!flying && !card && !frozen) R.follow.push(rec); }
+    // (task P1-X) the words that came to Zip, while on offer (landed beside him), ten times a second: each one's distance from
+    // Zip on screen, its drawn height, whether any part of it is off screen or under a UI box, the degrees the view would turn
+    // to bring it on screen, and whether it was off screen while the player stood still
+    R.wT = (R.wT ?? 0) + dt;
+    if (R.wT >= .1) { R.wT = 0; const W = innerWidth, H = innerHeight, C = D.camera, V = C.position.constructor, dbg = window.__vlStory?.debug, ws = (dbg?.wordsAt ?? []).filter(w => w.landed);
+      const still = !window.__ppInput && !window.__ppDrag && R.wLast && Math.hypot(p[0] - R.wLast[0], p[2] - R.wLast[1]) < .02; R.wLast = [p[0], p[2]];
+      if (ws.length) {
+        const ui = [...document.querySelectorAll('.relay-console, .loom-console, .chime-console, .thought, .story-card, .speech, .engine-prompt, .engine-tray, .goal-line, .toast, .satchel-bar, .holo-chip, .holo-cast, .world-label, .context-act, .beacon-edge, .stick-base')].filter(e => !e.hidden && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > .05).map(e => [e.className.split(' ')[0], e.getBoundingClientRect()]);
+        const zc = new V(p[0], p[1] + window.__ppHead / 2, p[2]).project(C), zx = (zc.x + 1) / 2 * W, zy = (1 - zc.y) / 2 * H;
+        const f = new V(); C.getWorldDirection(f); const hf = Math.atan(Math.tan(C.fov * Math.PI / 360) * C.aspect) * 180 / Math.PI;
+        for (const w of ws) { const q = new V(...w.at).project(C), b = w.box, cx = b ? (b[0] + b[2]) / 2 : (q.x + 1) / 2 * W, cy = b ? (b[1] + b[3]) / 2 : (1 - q.y) / 2 * H;
+          const off = !b || q.z > 1 || b[0] < 0 || b[2] > W || b[1] < 0 || b[3] > H, under = b ? ui.filter(([, r]) => r.right > b[0] && r.left < b[2] && r.bottom > b[1] && r.top < b[3]).map(([n]) => n) : [];
+          const a = Math.abs(((Math.atan2(w.at[0] - C.position.x, w.at[2] - C.position.z) - Math.atan2(f.x, f.z)) * 180 / Math.PI + 540) % 360 - 180), turn = off ? Math.max(0, a - hf + 4) : 0;
+          (R.words ??= []).push({ t: +t.toFixed(2), beat: dbg.beat, word: w.word, dist: Math.round(Math.hypot(cx - zx, cy - zy)), h: b ? Math.round(b[3] - b[1]) : null, off, under, turn: Math.round(turn), still: !!still, tappable: w.tappable, box: b, zip: [Math.round(zx), Math.round(zy)] }); } } }
+    // (task P1-X) the goal arrow on every tick: where it points, and each change of its target with the goal it came with
+    { const b = G.beaconAt, goal = (G.goalText ?? '').trim(), beat = window.__vlStory?.debug?.beat ?? '';
+      const at = b ? [+b.x.toFixed(2), +b.z.toFixed(2)] : null, prev = R.arrow;
+      if (!prev || (!!at !== !!prev.at) || (at && prev.at && Math.hypot(at[0] - prev.at[0], at[1] - prev.at[1]) > .5)) {
+        const seen = (R.goalsSeen ??= new Set()), fresh = goal !== (prev?.goal ?? '') && !seen.has(goal);
+        const name = at ? ((window.__ppBoards ?? []).find(x => Math.hypot(x.at[0] - at[0], x.at[1] - at[1]) < 1.6)?.id ?? `${at[0]},${at[1]}`) : null;
+        (R.arrows ??= []).push({ t: +t.toFixed(2), beat, to: name, at, goal, was: prev?.name ?? null, wasGoal: prev?.goal ?? '', earned: !prev || fresh, zip: [+p[0].toFixed(2), +p[2].toFixed(2)] });
+        R.arrow = { at, goal, name }; }
+      R.goalsSeen ??= new Set(); if (goal) R.goalsSeen.add(goal); if (R.arrow) R.arrow.goal = goal; }
     // the first flight: its seconds, and its seconds with the craft under the player's stick
     if (flying && !R.flight) R.flight = { t0: t, control: 0, steered: 0, land: null, end: null };
     if (R.flight && !R.flight.end) { if (flying) { const st = F.state; if (st.landing && R.flight.land === null) R.flight.land = +(t - R.flight.t0).toFixed(2), R.flight.control = st.control; if (!st.landing && /left|right/.test(window.__ppInput ?? '')) R.flight.steered += dt; }
@@ -121,7 +144,8 @@ const hold = on => page.evaluate(o => window.__arcade?.hold?.(o), on).catch(() =
 // the tester's own hands (tools/lib/hands.mjs: the play server's taps, drags and pushes, in the game's real time)
 const hand = hands(h);
 const beacon = () => page.evaluate(() => { const b = window.__vlGuide.beaconAt; return b ? [b.x, b.z] : null; });
-const fallbacks = [], log = [];
+const fallbacks = [], log = [], arrowTaps = [];
+await page.evaluate(([b, c, r]) => { window.__ppBoards = b; window.__ppIsle = { c, r, walkR: 9.4 }; }, [BOARDS.map(b => ({ id: b.id, at: b.at })), BLOSSOM_ISLE.center, BLOSSOM_ISLE.radius]);   // (walkR: island.ts's walk region round the isle, 9.4 m: past it, less Zip's radius, is the drop)
 const visible = label => page.evaluate(l => { const n = x => String(x).replace(/\s+/g, ' ').trim().toLowerCase(), w = n(l);
   return [...document.querySelectorAll('button, .context-act')].some(e => !e.hidden && !e.disabled && e.offsetParent !== null && (n(e.innerText).includes(w) || n(e.getAttribute('aria-label') ?? '').includes(w))); }, label);
 /** walk to the goal's marker (a tap on the ground by it) until `stop` holds or it is reached */
@@ -136,11 +160,18 @@ const walkMarker = async (stop, secs = 20) => {
 const tapLabel = async (a, step) => {
   const label = String(a.label).split('\n')[0];
   for (let i = 0; i < 12 && !(await visible(label)); i++) await page.waitForTimeout(500);
+  // (task P1-X) a word the button does not offer here is caught as a player would: a tap on the word itself, when it is on screen
+  { const w = /^Catch “(.+)”$/.exec(label)?.[1]; if (w && !(await visible(label))) { const at = await page.evaluate(w => { const x = (window.__vlStory?.debug?.wordsAt ?? []).find(y => y.word === w && y.box && y.tappable); return x ? [(x.box[0] + x.box[2]) / 2, (x.box[1] + x.box[3]) / 2] : null; }, w);
+    if (at) { fallbacks.push({ step, label, how: 'tapped the word' }); const n = (await page.evaluate(() => window.__vlStory?.debug?.carried ?? [])).length; await page.touchscreen.tap(at[0], at[1]); await page.waitForTimeout(1500); if ((await page.evaluate(() => window.__vlStory?.debug?.carried ?? [])).length > n) return; } } }
   if (!(await visible(label)) && /^(Catch|Say|Take|Talk|Open|Use|Finish|Board|Call)/.test(label)) { fallbacks.push({ step, label, how: 'walked to the marker' }); await walkMarker(() => visible(label), 30); }
   for (let i = 0; i < 60 && !(await visible(label)); i++) await page.waitForTimeout(500);
   if (/toward the goal/i.test(label)) await page.evaluate(() => { window.__ppArrow = window.__pp.t; });
   const r = await hand({ ...a, label });
   if (/toward the goal/i.test(label)) await page.evaluate(() => { window.__ppArrow = window.__pp.t; });   // (the turn starts on the tap; the wait before it may be long)
+  // (task P1-X) where the arrow's turn left the view: a drop (ground that cannot be stood on) within 3 m ahead of the view?
+  if (/toward the goal/i.test(label)) { await page.waitForTimeout(500); arrowTaps.push({ step, ...(await page.evaluate(() => { const A = window.__arcade, D = window.__vlDebug, C = D.camera, f = new C.position.constructor(); C.getWorldDirection(f); f.y = 0; f.normalize();
+    const p = A.snapshot().position, b = window.__vlGuide.beaconAt; let drop = null, edge = null; const I = window.__ppIsle; for (let d = .5; d <= 3.01; d += .25) { const x = p[0] + f.x * d, z = p[2] + f.z * d; if (!A.walkable(x, z)) { drop ??= +d.toFixed(2); if (I && Math.hypot(x - I.c[0], z - I.c[1]) > I.walkR - .45) { edge = +d.toFixed(2); break; } } }
+    return { at: [+p[0].toFixed(2), +p[2].toFixed(2)], yaw: +(Math.atan2(f.x, f.z) * 180 / Math.PI).toFixed(0), dropWithin3m: drop, edgeWithin3m: edge, goalAt: b ? [+b.x.toFixed(2), +b.z.toFixed(2)] : null, beat: window.__vlStory?.debug?.beat ?? '' }; })) }); }
   if (r && !r.ok) fallbacks.push({ step, label, how: 'not there: ' + r.why });
 };
 
@@ -181,7 +212,7 @@ for (const { step, act: a } of acts) {
     await page.evaluate(() => { window.__ppDrag = 0; window.__ppInput = null; });
   }
   await hold(true);
-  const p = await h.player(); log.push({ step, act: a.type + (a.dir ? ':' + a.dir : a.label ? ':' + String(a.label).split('\n')[0] : ''), at: [+p[0].toFixed(2), +p[2].toFixed(2)], goal: await h.goal() });
+  const p = await h.player(); log.push({ step, act: a.type + (a.dir ? ':' + a.dir : a.label ? ':' + String(a.label).split('\n')[0] : ''), at: [+p[0].toFixed(2), +p[2].toFixed(2)], goal: await h.goal(), arrow: await page.evaluate(() => window.__pp.arrow?.name ?? null) });
   if ([10, 20, 40, 45, 56, 77, 80, 84, 90, 107, 111, 118].includes(step)) await h.shot(`step-${step}`);
 }
 await hold(false);
@@ -212,6 +243,13 @@ if (follow.on) {
 await sim(3); await h.shot('end');
 const R = await page.evaluate(() => window.__pp);
 
+// (task P1-X) the words that came to Zip, summed: per word and over all, samples while on offer
+function wordsOut(S) { const med = a => { const b = a.filter(x => x !== null).sort((m, n) => m - n); return b.length ? b[Math.floor(b.length / 2)] : null; };
+  const sum = a => ({ n: a.length, distMedianPx: med(a.map(x => x.dist)), distMaxPx: a.length ? Math.max(...a.map(x => x.dist)) : null, hMedianPx: med(a.map(x => x.h)), hMinPx: a.some(x => x.h !== null) ? Math.min(...a.filter(x => x.h !== null).map(x => x.h)) : null,
+    offShare: a.length ? +(a.filter(x => x.off).length / a.length).toFixed(3) : null, underUiShare: a.length ? +(a.filter(x => x.under.length).length / a.length).toFixed(3) : null, offOrUnderShare: a.length ? +(a.filter(x => x.off || x.under.length).length / a.length).toFixed(3) : null,
+    under: [...new Set(a.flatMap(x => x.under))], turnMaxDeg: a.length ? Math.max(...a.map(x => x.turn)) : null, turnMedianWhenOffDeg: med(a.filter(x => x.off).map(x => x.turn)), offWhileStill: a.filter(x => x.off && x.still).length, stillSamples: a.filter(x => x.still).length });
+  const by = {}; for (const x of S) (by[x.word] ??= []).push(x);
+  return { all: sum(S), byWord: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, sum(v)])), samples: S }; }
 // ── the numbers ──
 const mins = R.t / 60, P = R.place;
 const { texts, changes, unearned, unStar, unBlank } = objective(P);
@@ -236,6 +274,9 @@ const out = {
   camera: { unasked: unasked.length, unaskedShotOnce: unaskedW.length, byCause, turns: R.turns },
   framing,
   notes: { ...notes, shape: boardsShape }, fallbacks, log,
+  words: wordsOut((R.words ?? []).filter(x => x.beat === 'skiff')),   // (the walk to the skiff's words: the engine's own beat lays them beside the engine)
+  arrow: (() => { const A = R.arrows ?? [], isle = A.filter(x => x.beat === 'isle'); return { changes: A.length, unearned: A.filter(x => !x.earned).length, isleChanges: isle.length, isleUnearned: isle.filter(x => !x.earned).length, list: A, taps: arrowTaps, tapsFacingBlockedWithin3m: arrowTaps.filter(x => x.dropWithin3m !== null).length, tapsFacingEdgeWithin3m: arrowTaps.filter(x => x.edgeWithin3m !== null).length,
+    turns30: R.turns.filter(x => x.cause === 'goal arrow').length, isleTurns30: R.turns.filter(x => x.cause === 'goal arrow' && x.beat === 'isle').length, glanceIsle: R.turns.filter(x => x.cause === 'glance' && x.beat === 'isle').length }; })(),
   gate: (() => { const miss = R.gate.filter(x => x.miss), rep = miss.filter((x, i) => i && x.txt === miss[i - 1].txt).length, inRow = R.gate.filter((x, i) => i && x.txt === R.gate[i - 1].txt).length;
     const counts = R.place.map(x => /\((\d+) of 6/.exec(x.occ)).filter(Boolean).map(m => +m[1]);
     const s0 = acts.find(x => /Take the satchel/.test(x.act.label ?? ''))?.step ?? 1e9, mine = acts.filter(x => x.step >= s0).length;
@@ -251,6 +292,8 @@ console.log(`boards: ${JSON.stringify(boardsShape)}`);
 console.log(`camera (a shot once, its return to the view before never): ${unaskedW.length}`);
 console.log(`framing: follow ${JSON.stringify(framing.follow)}`); for (const x of framing.shots) console.log(`  shot ${JSON.stringify(x)}`);
 console.log(`notes: ${notes.actions} actions, ${notes.offeredRead} times a read board offered; ${notes.seq.join(' > ')}`);
+console.log(`words (landed, on offer): ${JSON.stringify(out.words.all)}`); for (const [k, v] of Object.entries(out.words.byWord)) console.log(`  ${k} ${JSON.stringify(v)}`);
+console.log(`arrow: ${JSON.stringify({ ...out.arrow, list: undefined, taps: undefined })}`); for (const x of out.arrow.list.filter(x => x.beat === 'isle')) console.log(`  ${x.t} ${x.earned ? 'story' : 'UNEARNED'} ${x.was} -> ${x.to} | ${x.wasGoal} -> ${x.goal} | zip ${x.zip}`); for (const x of out.arrow.taps) console.log(`  tap step ${x.step} ${JSON.stringify(x)}`);
 console.log(`fallbacks: ${fallbacks.length} ${JSON.stringify(fallbacks)}`);
 console.log(`gate: ${JSON.stringify({ satchelToOpen: out.gate.actionsSatchelToOpen, tester: out.gate.testerActionsFromSatchel, misses: out.gate.missLines, sameMissLineInRow: out.gate.sameMissLineInRow, sameLineInRow: out.gate.sameLineInRow, boardsRead: out.gate.boardsRead, follow: { ...follow, log: follow.log.join(' > ') } })}`);
 await h.browser.close(); process.exit(0);

@@ -172,25 +172,27 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     flight: {
       title: 'You flew to the Blossom Isle!',
       rows: [
+        // (task P1-X, blind run 50: "one star?? i thought i went through the rings"): each line names its star's condition and the
+        // player's result (the petal rings and the sentence's rings are no star: steering is reading the fan)
         'Landed on the Blossom Isle',
-        { got: '{fan}', missed: 'The wind picked the words: steer through one', goal: 'Fly the likely line, or an odd gate and back' },
-        { got: 'Never spotted by a drone', missed: 'Spotted by drones {spotted}×', goal: 'Stay out of the drones\' light' },
+        { got: 'Chose the words in flight: {fanl}', missed: 'Chose the words in flight: {steered}', goal: 'Fly the likely line, or an odd gate and back' },
+        { got: 'Out of the drones\' light: {drones}', missed: 'Out of the drones\' light: {drones}', goal: 'Stay out of the drones\' light' },
       ],
     },
     warm: {
       title: 'You flew a {heat} sky!',
       rows: [
         'Back on Chime Isle',
-        { got: '{fan}', missed: 'The wind picked the words: steer through one', goal: 'Fly the likely line, or an odd gate and back' },
-        { got: '{narrow}', missed: 'A narrow gate is still out there', goal: 'Thread a gate under 15%' },
+        { got: 'Chose the words in flight: {fanl}', missed: 'Chose the words in flight: {steered}', goal: 'Fly the likely line, or an odd gate and back' },
+        { got: 'A gate under 15%: {narrowl}', missed: 'A gate under 15%: none threaded', goal: 'Thread a gate under 15%' },
       ],
     },
     hop: {
       title: 'You flew to {place}!',
       rows: [
         'Landed on {place}',
-        { got: '{fan}', missed: 'The wind picked the words: steer through one', goal: 'Fly the likely line, or an odd gate and back' },
-        { got: '{narrow}', missed: 'A narrow gate is still out there', goal: 'Thread a gate under 15%' },
+        { got: 'Chose the words in flight: {fanl}', missed: 'Chose the words in flight: {steered}', goal: 'Fly the likely line, or an odd gate and back' },
+        { got: 'A gate under 15%: {narrowl}', missed: 'A gate under 15%: none threaded', goal: 'Thread a gate under 15%' },
       ],
     },
   },

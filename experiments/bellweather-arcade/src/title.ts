@@ -1,6 +1,6 @@
 import { sfx } from './sfx';
 import { isPortraitTouch, once, tryLandscape } from './kit/orient';
-import { LAB_START } from './worlds/first-words-lab';
+import { LAB_WHO } from './worlds/first-words-lab';
 
 // Title screen: the game menu as the screen of the lab running "the
 // simulation". Green code rain, a sci-fi monitor holding the menu, and two
@@ -47,7 +47,7 @@ export function buildTitle(o: Opts) {
         <div class="title-head"><span>VIBELEARN // SIM-LAB</span><span class="title-rec">● REC</span></div>
         ${lab ? '' : '<p class="title-over">Bellweather</p>'}
         <h1 class="title-name" data-text="THE FIRST WORDS">${lab ? 'THE FIRST WORDS' : 'The First Words'}</h1>
-        <p class="title-sub">${lab ? 'a Bellweather simulation · run <b>v15</b>' : ''}</p>
+        <p class="title-sub">${lab ? LAB_WHO : ''}</p>
         <nav class="title-menu" aria-label="Game menu">
           ${o.resume ? `<button data-act="continue" class="primary">▶ Continue: ${o.resume}</button><button data-act="start">${lab ? 'Start a new training run' : 'Start again'}</button>` : `<button data-act="start" class="primary">${lab ? '▶ Start training run' : '▶ Wake up'}</button>`}
           <button data-act="graphics">Settings</button>
@@ -132,20 +132,12 @@ export function buildTitle(o: Opts) {
       starting = true; root.classList.add('leaving'); sfx.whoosh();
       later(650, () => { stop(); if (act === 'continue') o.onContinue?.(); else o.onStart(); });
     } else if (act === 'start') {
-      // a new run: the operators say what the world is over the glitch (worlds/first-words-lab.ts LAB_START; R-story D),
-      // typed fast and in turn while the menu breaks up, then the world
+      // a new run: the menu breaks up and the world loads. (Task P1-X, blind runs 48-50: "lab people talking over a loading
+      // screen and I didn't know who they were": the operators' two lines over the glitch, LAB_START, no longer play here; who
+      // they are is the monitor's one line, LAB_WHO, and they speak again only after the first word is caught, never over a card)
       starting = true; consoleEl.textContent = '> starting training run v15 … loading world … waking courier …';
       timers.forEach(clearTimeout); timers.length = 0; glitch(true); chat.hidden = true; opEl.Gus.classList.remove('talking'); opEl.Pim.classList.remove('talking');
-      const lines = LAB_START.map(([who, text]) => ({ who, text })); let k = 0;
-      const next = () => {
-        if (k >= lines.length) { later(250, () => { root.classList.add('leaving'); sfx.whoosh(); }); later(1000, () => { stop(); o.onStart(); }); return; }
-        const { who, text } = lines[k++], heard = o.speak?.(who, text) ?? 0;
-        chat.hidden = false; chat.className = 'title-chat from-' + who.toLowerCase(); opEl[who].classList.add('talking'); let i = 0;
-        const type = () => { if (!starting) return; chat.textContent = `${who}: ${text.slice(0, ++i)}`; if (i % 3 === 0) sfx.tick(); if (i < text.length) later(18, type); };
-        type(); glitch(k === 1);
-        later(Math.max(heard * 1000 + 150, 600 + text.length * 30), () => { opEl[who].classList.remove('talking'); next(); });
-      };
-      later(350, next);
+      later(600, () => glitch(true)); later(1300, () => { root.classList.add('leaving'); sfx.whoosh(); }); later(2100, () => { stop(); o.onStart(); });
     } else if (act === 'continue') {
       starting = true; consoleEl.textContent = '> resuming training run v15 … restoring checkpoint … courier still suspicious …'; glitch(true);
       later(600, () => glitch(true)); later(1300, () => { root.classList.add('leaving'); sfx.whoosh(); });
@@ -188,13 +180,15 @@ const CUTIN_CSS = `
 @keyframes vl-cut-flash{0%,100%{opacity:0}20%,60%{opacity:1}40%{opacity:.3}}`;
 // (task P1-W: the lab's monitor sat over the Loom console's header at 844x390) `keepOff`: screen boxes it never covers (an open
 // console's header): over one, it waits, hidden, its line held, and says that line again once it is clear
-export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text: string) => number; skip?: string; keepOff?: () => { x0: number; y0: number; x1: number; y1: number }[] } = {}) {
+// (task P1-X, blind run 50: the lab's "moon" cut-in played on while Mira's card came up) `hold`: while it holds (a card is
+// open), the monitor waits the same way, hidden, its line held; held longer than `holdMax` s, its moment has gone and it ends
+export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text: string) => number; skip?: string; keepOff?: () => { x0: number; y0: number; x1: number; y1: number }[]; hold?: () => boolean; holdMax?: number } = {}) {
   if (!cutinCss) { cutinCss = true; const st = document.createElement('style'); st.textContent = CUTIN_CSS; document.head.appendChild(st); }
   const root = document.createElement('div'); root.className = 'lab-cut'; root.hidden = true; root.setAttribute('aria-live', 'polite');
   root.innerHTML = `<div class="lab-cut-mon"><div class="lab-cut-head"><span>VIBELEARN // SIM-LAB</span><b>● REC</b></div><p class="lab-cut-line"></p><p class="lab-cut-status"></p><button type="button" class="lab-cut-skip">${o.skip ?? 'Skip ›'}</button></div>`;
   host.appendChild(root);
   const lineEl = root.querySelector('.lab-cut-line') as HTMLParagraphElement, statusEl = root.querySelector('.lab-cut-status') as HTMLParagraphElement, skipEl = root.querySelector('.lab-cut-skip') as HTMLButtonElement;
-  let cur: LabCutinPlay | null = null, k = 0, typed = 0, hold = 0, age = 0, heard = 0, moved = false, statusOnly = -1, waiting = false;
+  let cur: LabCutinPlay | null = null, k = 0, typed = 0, hold = 0, age = 0, heard = 0, moved = false, statusOnly = -1, waiting = false, held = 0;
   const shownLog: string[] = [];
   const end = () => { const d = cur?.done; cur = null; statusOnly = -1; root.hidden = true; waiting = false; root.style.visibility = ''; root.classList.remove('black', 'slim'); d?.(); };
   const press = (e: Event) => { e.stopPropagation(); e.preventDefault(); api.skip(); };
@@ -204,7 +198,7 @@ export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text
     /** play lines on the monitor; `done` runs when they end or are skipped */
     play(p: LabCutinPlay) {
       if (cur) end();
-      cur = p; k = 0; typed = 0; hold = 0; age = 0; heard = 0; moved = false; statusOnly = -1;
+      cur = p; k = 0; typed = 0; hold = 0; age = 0; heard = 0; moved = false; statusOnly = -1; held = 0;
       root.hidden = false; root.classList.toggle('black', !!p.black); root.classList.remove('slim'); skipEl.hidden = !!p.black; lineEl.textContent = '';   // (over black the beat's own skip serves)
       statusEl.textContent = '> ' + (p.from ?? p.status ?? ''); statusEl.classList.remove('moved');
       void root.offsetWidth; root.style.animation = 'none'; void root.offsetWidth; root.style.animation = '';
@@ -217,7 +211,8 @@ export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text
       if (!cur) return;
       if (!cur.black && o.keepOff) { const r = root.getBoundingClientRect(), hr = host.getBoundingClientRect(), x0 = r.left - hr.left, y0 = r.top - hr.top, x1 = r.right - hr.left, y1 = r.bottom - hr.top;
         // (its place as laid out, hidden or not: visibility keeps the box)
-        const over = r.width > 0 && o.keepOff().some(b => b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1);
+        const over = (!!o.hold?.() && (held += dt) >= 0) || (r.width > 0 && o.keepOff().some(b => b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1));
+        if (over && o.hold?.() && held > (o.holdMax ?? Infinity)) { end(); return; }
         if (over !== waiting) { waiting = over; root.style.visibility = over ? 'hidden' : ''; if (over) { typed = 0; hold = 0; } }
         if (over) return; }
       age += dt;

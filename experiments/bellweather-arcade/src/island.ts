@@ -15,7 +15,7 @@ import { buildRelay } from './relay';
 import { loadKit, loadProp } from './kit/kit';
 import { dressIsland, entityAt } from './kit/dress';
 import { budget } from './kit/budget';
-import { BLOSSOM_ISLE } from './worlds/blossom-isle';
+import { BLOSSOM_ARROW, BLOSSOM_ISLE } from './worlds/blossom-isle';
 import { GATE_HINTS, gateFacts, gateMissLine, gateMissing } from './worlds/first-words-gate';
 import { FIRST_WORDS_L1 } from './worlds/first-words-story';
 import { mergeStatic } from './kit/merge';
@@ -227,8 +227,19 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // "Read the notes" had no marker (run 16: ~35 steps to find them). The arrow points at the
   // nearest note not read yet, and moves on as each one is read; once all are read it goes.
   const seen = new Set<string>(), zipAt = LANDING.clone(); let readId: string | null = null, readT = 0;
-  const nextNote = () => { let best: Note | null = null, d = 1e9; for (const n of NOTES) { if (seen.has(n.id)) continue; const k = Math.hypot(n.at.x - zipAt.x, n.at.z - zipAt.z); if (k < d) { d = k; best = n; } } return best ? best.at : null; };
-  const nearestBoard = () => { let best: Note | null = null, d = 1e9; for (const n of NOTES) { if (bag().includes(n.id)) continue; const k = Math.hypot(n.at.x - zipAt.x, n.at.z - zipAt.z); if (k < d) { d = k; best = n; } } return best ? best.at : null; };
+  // (task P1-X, blind run 50: "ugh the goal arrow keeps flipping me around"): the arrow keeps its board until that board is done
+  // (read, or in the satchel); when the goal is looked at again (a board read, the satchel changed, Zip at the Gate) it moves to
+  // another only if that one is BLOSSOM_ARROW.keepM m nearer to Zip. (Looked at again on a timer as well, it moved more often
+  // without the story moving on: pathprobe 393x760 on run 50's path, 1 -> 3; not done.)
+  let aimed: Note | null = null;
+  const keepAim = (cands: Note[]) => { const d = (n: Note) => Math.hypot(n.at.x - zipAt.x, n.at.z - zipAt.z); let best: Note | null = null; for (const n of cands) if (!best || d(n) < d(best)) best = n;
+    if (!best) return null; if (!aimed || !cands.includes(aimed) || d(aimed) - d(best) >= BLOSSOM_ARROW.keepM) aimed = best; return aimed; };
+  const nextNote = () => keepAim(NOTES.filter(n => !seen.has(n.id)))?.at ?? null;
+  const nearestBoard = () => keepAim(NOTES.filter(n => !bag().includes(n.id)))?.at ?? null;
+  // (task P1-X) "Take two notes to the Gate", once said at the Gate, holds until the satchel changes (it flipped with "Read the
+  // notes" each time the path took Zip past the Gate's stone, and each flip turned the view or pulsed the arrow)
+  let toGate = false;
+  (window as unknown as { __vlIsleRead?: () => string[] }).__vlIsleRead = () => [...seen];   // (a test hook, task P1-X: the boards read so far)
   const goalNow = () => {
     if (phase === 'arrived') opts.setGoal('Take the satchel by the landing', CLASP);
     else if (phase === 'bag') {
@@ -244,7 +255,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       const hinted = hintBoard ? NOTES.find(n => n.id === hintBoard)! : null, atGate = Math.hypot(zipAt.x - GATE_STONE.x, zipAt.z - GATE_STONE.z) < gateSt.spec.place.r + 1;
       if (failed && hinted && !bag().includes(hinted.id)) opts.setGoal(GATE_HINTS.goal, hinted.at, false);
       else if (failed) opts.setGoal(left ? `Change your notes, then speak again (${left} of ${NOTES.length} unread)` : 'Change your notes, then speak again', unread, !unread);
-      else if (bag().length < 2 && (atGate || !unread)) opts.setGoal('Take two notes to the Gate', unread ?? nearestBoard(), false);
+      else if (bag().length < 2 && (atGate || toGate || !unread)) { if (atGate) toGate = true; opts.setGoal(`Take two notes to the Gate${left ? ` (${left} of ${NOTES.length} unread)` : ''}`, unread ?? nearestBoard(), false); }   // (task P1-X: held, it still counts what is left to read)
       else if (unread) opts.setGoal(`Read the notes (${left} of ${NOTES.length} left). Take up to two.`, unread, false);
       else opts.setGoal('Take your notes to the gate', GATE_STONE, true);
     }
@@ -266,7 +277,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // taking a note: the Gate's engine has it to read (absorb, the first time) and it goes in the satchel (load)
   const take = (id: NoteId) => { if (!gateSt.state['has' + id]) gateSt.act('absorb.' + id); return gateSt.act('load.' + id).ok; };
   const takeAs = (id: NoteId) => (gateSt.state['has' + id] ? 'load.' : 'absorb.') + id;
-  const changed = () => { renderBag(); goalNow(); };
+  const changed = () => { toGate = false; renderBag(); goalNow(); };
 
   // (task P1-W) the hint ladder, one step a miss, free to take (the stars are unaffected; the third, which names the two notes,
   // marks the call as assisted, as the other stops' hints do): a nudge about which kind of note is missing; then its board lit

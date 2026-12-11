@@ -88,3 +88,7 @@ export const BLOSSOM_ISLE: IslandSpec = {
     { role: 'mushroom', density: .05, scale: [.22, .32], spacing: .6, region: { kind: 'around', placements: 'landmarks', r: 1.6 } },
   ],
 };
+
+// the goal arrow on the isle (task P1-X, blind run 50: "ugh the goal arrow keeps flipping me around. back at the cliff again"):
+// it keeps the board it points at until that board is read (or taken), or until another is this many metres nearer to Zip
+export const BLOSSOM_ARROW = { keepM: 4 };

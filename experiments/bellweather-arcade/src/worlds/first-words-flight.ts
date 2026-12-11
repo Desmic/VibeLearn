@@ -49,7 +49,12 @@ export const FLIGHT_TEXT: FlightText = {
 // The run's arc: the first flight's forks have two gates and an obvious favourite; the hops have three, then four.
 const SKY = { n: 2, end: '.', endLabel: '(end)' } as const;   // (a gate reading '·' was a riddle)
 /** what the flights' stars say when the fan was read (story.ts picks the line) */
-export const FAN_STARS = { likely: 'Flew the likely line', odd: (w: string) => `Found the odd one, “${w}”, and came back`, narrow: (w: string, p: number) => `Threaded “${w}”, a ${p}% gate` };
+export const FAN_STARS = { likely: 'Flew the likely line', odd: (w: string) => `Found the odd one, “${w}”, and came back`, narrow: (w: string, p: number) => `Threaded “${w}”, a ${p}% gate`,
+  /** (task P1-X, blind run 50: "one star?? i thought i went through the rings. says the wind picked the words") the result of the
+   *  fan's star in plain words: how many forks the player steered through, and how many the wind chose */
+  steered: (yours: number, forks: number) => yours === 0 ? `no, the wind chose all ${forks}` : `${yours} of ${forks}, the wind chose ${forks - yours}`,
+  /** the drones' star: its result, and why a spotting did not count */
+  drones: (spotted: number, fair: number) => spotted === 0 ? 'never spotted' : fair === 0 ? `spotted ${spotted}×, too soon to count` : `spotted ${spotted}×` };
 
 /** Bellweather to Blossom Isle: two gates a fork, the favourite plain */
 export const BLOSSOM_FAN: FanFlightSpec = {

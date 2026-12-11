@@ -428,6 +428,19 @@ await segment('skiff', async () => {
     if (h.INPUT === 'touch') await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await b.click(); return true; });
     if (ok) { await page.waitForTimeout(500); return true; } await sim(.25); } return false; })();
   { const ap = await apartNow(); check('the skiff\'s two words stand apart on screen: their middles at least 56 px, their tap targets (box + 12 px) clear of each other (task P1-W)', ap.n < 2 || (ap.mid >= 56 && ap.gap >= 24), JSON.stringify(ap)); }
+  // (task P1-X, blind run 50 held sideways: "the word keeps sliding off screen") the words that came to Zip stand beside him: each
+  // whole on screen and drawn at least as tall as on an upright phone (the row's data, echo.ts ROW_BESIDE), the nearest within a
+  // quarter of the view's width of his chest; and after he stands still a while they are all still whole on screen
+  if (page.viewportSize().width > page.viewportSize().height) {
+    const beside = () => page.evaluate(() => { const W = innerWidth, H = innerHeight, d = window.__vlStory.debug, C = window.__vlDebug.camera, p = window.__arcade.snapshot().position, spec = d.wordRow;
+      const z = new C.position.constructor(p[0], p[1] + spec.y, p[2]).project(C), zx = (z.x + 1) / 2 * W, zy = (1 - z.y) / 2 * H;
+      const L = (d.wordsAt ?? []).filter(x => x.landed).map(w => ({ word: w.word, box: w.box, whole: !!w.box && w.box[0] >= 0 && w.box[2] <= W && w.box[1] >= 0 && w.box[3] <= H, h: w.box ? w.box[3] - w.box[1] : 0, dist: w.box ? Math.round(Math.hypot((w.box[0] + w.box[2]) / 2 - zx, (w.box[1] + w.box[3]) / 2 - zy)) : 1e9 }));
+      return { minH: spec.minH, W, L, nearest: Math.min(...L.map(x => x.dist)) }; });
+    const b0 = await beside();
+    check('held sideways, the words that came to Zip stand beside him: whole on screen, as tall as upright, the nearest within a quarter of the view of him (task P1-X)', b0.L.length > 0 && b0.L.every(w => w.whole && w.h >= b0.minH - 2) && b0.nearest <= b0.W / 4, JSON.stringify(b0));
+    await sim(4); const b1 = await beside();
+    check('...and standing still, they stay whole on screen (task P1-X)', b1.L.length > 0 && b1.L.every(w => w.whole), JSON.stringify(b1.L));
+  }
   const tapsForRise = [];
   for (let i = 0, yaw = 0; i < 8 && !(await carried()).includes('rise'); i++) {
     if (await tapWord('rise')) { await sim(1.4); tapsForRise.push(JSON.stringify(await carried())); continue; }
@@ -623,6 +636,10 @@ await segment('flight', async () => {
   await themeDump('flight');
   { const rows = await page.locator('.star-list li').allTextContents();
     check('the flight\'s stars are for reading the fan (the odd one found and come back), and drones only once they had a fair chance', rows.length === 3 && /odd one/.test(rows[1]) && /^★/.test(rows[1]) && (st.fair > 0 || /^★/.test(rows[2])), rows.join(' / ')); }
+  // (task P1-X, blind run 50: "one star?? i thought i went through the rings. says the wind picked the words") each star line after
+  // the landing's names its condition and the player's result in plain words; a fan left to the wind says how many forks it chose
+  { const rows = await page.locator('.star-list li').allTextContents(), F = (await built('src/worlds/first-words-flight.js')).FAN_STARS;
+    check('each of the flight\'s star lines names its condition and the result in plain words; left to the wind it says so, with the count (task P1-X)', rows.length === 3 && rows.slice(1).every(r => /^[★☆]?\s*[A-Z][^:]{4,}: \S/.test(r.trim())) && /Chose the words in flight: /.test(rows[1]) && /drones' light: (never spotted|spotted \d+×)/.test(rows[2]) && F.steered(0, 5) === 'no, the wind chose all 5' && F.steered(2, 5) === '2 of 5, the wind chose 3', rows.join(' / ')); }
   await shot('flight-stars');
   await h.stars();
   check('saved at checkpoint "land"', await save() === 'land', await save());
@@ -668,6 +685,28 @@ await segment('isle', async () => {
   { const [x, z] = await boardSpot('ferry'); const before = await goal(); await pose(x, z); await page.evaluate(() => window.__arcade.simulate(1.6)); const after = await goal();
     const n = t => +(/\((\d+) of \d+/.exec(t ?? '') ?? [])[1];
     check('reading a board counts it: the notes counter goes down by one (task P1-W)', n(after) === n(before) - 1, `${before} -> ${after}`); }
+  // (task P1-X, blind run 50: "ugh the goal arrow keeps flipping me around") walked across the isle, the arrow changes its board
+  // only when that board is read or another is BLOSSOM_ARROW.keepM m nearer (never back and forth); and "Turn toward the goal",
+  // pressed at spots round the rim, never leaves the view facing a drop within 3 m
+  { const D = await built('src/kit/dress.js'), I = (await built('src/worlds/blossom-isle.js')), keep = I.BLOSSOM_ARROW?.keepM ?? 4;
+    const B = I.BLOSSOM_ISLE.entities.filter(e => e.kind === 'note-board').map(e => ({ id: e.params.note, at: D.entityAt(I.BLOSSOM_ISLE, e.id) }));
+    const name = b => b ? B.find(x => Math.hypot(x.at[0] - b[0], x.at[1] - b[1]) < 1)?.id ?? 'other' : null;
+    const seq = [], bad = []; let was = null, wasN = null, wasGoal = null;
+    for (let x = -5.5; x <= 6.5; x += .5) { const z = 49.6; if (!(await page.evaluate(([x, z]) => window.__arcade.walkable(x, z), [x, z]))) continue;
+      await page.evaluate(([x, z]) => { window.__arcade.pose(x, z, -Math.PI / 2, .2, 6, -Math.PI / 2); window.__arcade.simulate(.55); }, [x, z]);
+      const b = await page.evaluate(() => { const v = window.__vlGuide.beaconAt; return v ? [v.x, v.z] : null; }), to = name(b), g = await goal(), n = +(/\((\d+) of \d+/.exec(g ?? '') ?? [])[1], read = await page.evaluate(() => window.__vlIsleRead?.() ?? []);
+      if (was && to !== was && n === wasN && !read.includes(was)) { const d = id => { const q = B.find(y => y.id === id); return q ? Math.hypot(q.at[0] - x, q.at[1] - z) : 0; }; if (d(was) - d(to) < keep - .6) bad.push({ x, from: was, to, dFrom: +d(was).toFixed(1), dTo: +d(to).toFixed(1), goal: g, wasGoal, read }); }
+      if (to !== was) seq.push(`${x}:${to}`); was = to; wasN = n; wasGoal = g; }
+    const flips = seq.filter((s, i) => i > 1 && s.split(':')[1] === seq[i - 2].split(':')[1]).length;
+    check('walked across the isle, the arrow keeps its board until it is read or another is 4 m nearer, never back and forth (task P1-X)', !bad.length && !flips, JSON.stringify({ seq, bad, flips }));
+    const rim = [];
+    for (let a = 0; a < 6.28; a += .785) { const x = I.BLOSSOM_ISLE.center[0] + Math.cos(a) * 7.6, z = I.BLOSSOM_ISLE.center[1] + Math.sin(a) * 7.6; if (!(await page.evaluate(([x, z]) => window.__arcade.walkable(x, z), [x, z]))) continue;
+      // (facing out over the edge first, as a player looking at the view)
+      const out = Math.atan2(-(x - I.BLOSSOM_ISLE.center[0]), -(z - I.BLOSSOM_ISLE.center[1])) + Math.PI;
+      await page.evaluate(([x, z, y]) => { window.__arcade.pose(x, z, y, .2, 6, y); window.__arcade.simulate(.6); }, [x, z, out]);
+      await page.evaluate(() => { document.querySelector('.beacon-edge')?.click(); window.__arcade.simulate(1.2); });
+      rim.push(await page.evaluate(([x, z]) => { const C = window.__vlDebug.camera, f = new C.position.constructor(); C.getWorldDirection(f); f.y = 0; f.normalize(); let drop = null; for (let d = .5; d <= 3.01; d += .25) if (window.__vlDropAt(x + f.x * d, z + f.z * d)) { drop = d; break; } return { at: [+x.toFixed(1), +z.toFixed(1)], drop }; }, [x, z])); }
+    check('"Turn toward the goal" pressed at spots round the rim never leaves the view facing a drop within 3 m (task P1-X)', rim.length >= 4 && rim.every(r => r.drop === null), JSON.stringify(rim)); }
   await take('mira');
   // (task P1-W, blind run 49 talked to the Gate with one note and got its stammer) with one note the Gate's button is not
   // offered, and at the Gate the objective says it wants two

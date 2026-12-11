@@ -171,6 +171,31 @@
   Zip from a new three-view sheet: right shape, first draft only. Desmic: "zip is our main character, so we need it
   to be high quality and needs special care". Files and a README in assets/third-party/hy3d (git-ignored). Open: the
   site's terms for use in a published game (not read); Mixamo sign-in for the skeleton.
+- 12 Dec, early hours: P1-Z4 and P1-X landed (cloud main, out/ b-a1d1281f8af4; flow 408/0 at 393x760, 410/0 at
+  844x390 --reading; check 18/18).
+  - P1-Z4, Zip from sculpted parts behind `?zip=sculpt` (Desmic: "Keep bell as drawn"; "needs special care"). A
+    1.5M-face sculpt from our three-view sheet (HY 3D Studio), split, then cut, reduced to 21.8k triangles and baked
+    to one normal map in Blender on the PC (`public/characters/zip-sculpt-parts.glb`, 1.35 MB; scripts in
+    `_scratch_review/hy3d/zip-parts`, not in git). The rig takes its shapes and form from the parts and keeps the
+    rest (eyes, springs, forms, charms). Code-built Zip unchanged on screen (44 frames identical) and still the
+    default. Old / code-built / sculpt: 84.7k / 11.6k / 24.3k triangles, 5 draws each. RTX 3060, High, follow view:
+    6.9 ms both. Real-GPU look (`_scratch_review/gfx/zip-*-1280.png`): the sculpt washes out to white in sun and
+    from behind, reads slighter (ring 3.9 cm against 8.6, no rim line), legs close and crossing in the idle, fins
+    without a lit inside. Open with Desmic: which fin is folded (drawn: his right; bible: left), the ring's size.
+  - P1-X, from blind run 50. Held sideways the words stand beside Zip (distance from him, median 458/404 -> 193 px;
+    drawn height 40 -> 70 px; off screen 13.9/26.7% -> 2.8%; turn needed, max 66 -> 14 degrees; two before runs
+    because the replay is noisy), with a small "Catch" on the word and the compact misfire callout. The goal arrow
+    keeps its board until read or another is 4 m nearer; "Take two notes to the Gate" no longer flips with "Read
+    the notes" (goal flips without a read 5 -> 1 in a scripted walk); "Turn toward the goal" follows the walkable
+    way and never ends facing a drop within 3 m. The flight's star lines say condition and result. The title says
+    "Pim & Gus's AI lab - training v15 in a simulated town"; their two lines over the loading glitch are cut (world
+    up at 1.6 s instead of 5 s); a lab cut-in waits while a card is open.
+    Weak / not verified: words beside Zip are drawn over the townsfolk behind him; arrow turns of 30 degrees or more
+    on the isle barely moved (4/5 -> 3 at 844x390), because walking past a board before the 1.2 s read is the main
+    cause and is kept; part 5 (a caught word's objective names its place; after "rise... um" say what to do) not
+    started; nothing on a real phone.
+  - People go through the game's own character route (shared skeleton, CC0 clips, face rig), not Mixamo: see
+    docs/DECISIONS-20261210.md, 12 December.
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 

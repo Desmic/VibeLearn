@@ -18,6 +18,22 @@ const REACH_TAP = 14, CALL_OUT = 9, /** a word in reach stands this share of the
 // their middles at least MIN_APART px, in more rows when one does not fit; and any two tappable words still closer than
 // that (a word on the wind crossing another) leave only the one nearer the lens tappable: the other dims until they part.
 const TAP_PAD = 12, GAP_PX = 2 * TAP_PAD + 8, MIN_APART = 56, EDGE_PX = 14;
+// Held sideways (task P1-X; blind run 50: "the word keeps sliding off screen, this is annoying"): P1-W's row stood flush with
+// the far screen edge, small and far from Zip in the world, so a full misfire callout could take the middle column. Now the
+// row stands beside him, in the band from his chest up, on the side of the view with more room, at his own depth, and each
+// word is drawn at least as tall as on an upright phone; the callout steps aside instead (its compact form over the top band)
+// and the word's one button shrinks to "Catch" sitting on the word's top edge (not a full label 44 px over it, in the middle
+// column a callout needs). The row keeps off the thumb stick's zone (a word there took the thumb).
+export const ROW_BESIDE = {
+  /** the first row's middle, metres over his feet (his chest); more rows stack upward */ y: .7,
+  /** his half-width on screen, metres, and the room between him and the row, px */ halfW: .3, gap: 20,
+  /** a word that came to him is drawn at least this tall (px): what an upright phone (393x760) draws it, the median on run 50's path */ minH: 61,
+  /** the side changes only when the other has this much more room (px): no flipping as he turns */ hold: 60,
+  /** the word's one button sits this far (px) over the word's drawn box, and says only this */ buttonGap: 4, button: 'Catch',
+  /** how fast a word beside him follows its place (1/s; the row across an upright view: 2.2) */ settle: 8,
+  /** the ring under a word beside him, as a share of its usual size */ halo: .45,
+  /** screen parts the row keeps off (a side whose row would cross one is taken only when the other has no room) */ keepOff: '.stick-zone',
+};
 
 interface Opts {
   guide: Guide; camera: T.Camera; zip: () => T.Vector3;
@@ -136,28 +152,49 @@ export function buildEcho(scene: T.Scene, o: Opts) {
   // the row the words that come to Zip stand in, across the view beyond him (a fan on the far side put both of the skiff's
   // first words on one side of him: the fan was spread for all six of its words, four of them not out yet)
   const rowAt = new Map<typeof motes[number], T.Vector3>(), rowC = new T.Vector3(), rowF = new T.Vector3(), rowP = new T.Vector3();
+  let besideSide = 0;   // (held sideways: -1 the row stands left of Zip, 1 right; 0 not chosen yet)
   const layRow = (z: T.Vector3) => {
     rowAt.clear();
     const L = motes.filter(m => m.s.drift && !m.taken && !m.held && m.startAt >= 0).sort((a, b) => a.order - b.order); if (!L.length) return;
-    const cam = o.camera as T.PerspectiveCamera, W = innerWidth, H = innerHeight; cam.getWorldDirection(rowF);
-    rowC.set(z.x + fwd.x * RING_R, z.y + RISE, z.z + fwd.z * RING_R);
+    const cam = o.camera as T.PerspectiveCamera, W = innerWidth, H = innerHeight, wide = W > H; cam.getWorldDirection(rowF);
+    // (task P1-X) held sideways the row's anchor is Zip himself, at his chest and his own depth; upright, ahead of him over his head
+    if (wide) rowC.set(z.x, z.y + ROW_BESIDE.y, z.z); else rowC.set(z.x + fwd.x * RING_R, z.y + RISE, z.z + fwd.z * RING_R);
     const dC = Math.max(1.2, rowP.subVectors(rowC, cam.position).dot(rowF)), ppm = H / (2 * Math.tan(T.MathUtils.degToRad((cam.fov ?? 50) / 2)) * dC);
     const c = rowP.copy(rowC).project(cam), cx = (c.x + 1) / 2 * W, cy = (1 - c.y) / 2 * H;
     // each word's drawn size at that depth (its plane, as it is scaled), then rows that fit the view's width
     const size = L.map(m => { const g = m.word.geometry as T.PlaneGeometry, s = m.grp.scale.x > .05 ? m.grp.scale.x : (m.s.size ?? 1); return m.box ? [m.box.x1 - m.box.x0, m.box.y1 - m.box.y0] : [g.parameters.width * s * ppm, g.parameters.height * s * ppm]; });   // (as drawn last frame: far from Zip a word grows)
+    // held sideways: the side of him with more room (kept unless the other has ROW_BESIDE.hold px more), from his edge outward
+    const zr = ROW_BESIDE.halfW * ppm + ROW_BESIDE.gap, roomL = cx - zr - EDGE_PX, roomR = W - EDGE_PX - (cx + zr);
+    if (wide) { const hMax = Math.max(...size.map(x => x[1])), wMax = Math.max(...size.map(x => x[0])), off = [...document.querySelectorAll<HTMLElement>(ROW_BESIDE.keepOff)].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
+      // (a side is open when its first row's band, as wide as its room, crosses no kept-off part; an open side with room for the
+      // widest word wins, else the roomier; the side held unless the other is better by ROW_BESIDE.hold px)
+      const open = (s: number) => { const x0 = s > 0 ? cx + zr : cx - zr - (s > 0 ? roomR : roomL), x1 = s > 0 ? W - EDGE_PX : cx - zr; return !off.some(r => r.right > x0 && r.left < x1 && r.bottom > cy - hMax / 2 && r.top < cy + hMax / 2); };
+      const score = (s: number) => (s > 0 ? roomR : roomL) + (open(s) && (s > 0 ? roomR : roomL) >= wMax ? 1e4 : 0);
+      if (!besideSide || score(-besideSide) > score(besideSide) + ROW_BESIDE.hold) besideSide = score(1) >= score(-1) ? 1 : -1; }
+    const room = wide ? Math.max(MIN_APART, besideSide > 0 ? roomR : roomL) : W - 2 * EDGE_PX;   // (side and room: sideFor below)
     const rows: number[][] = [[]]; let used = 0;
     L.forEach((_, i) => { const w = size[i][0], cur = rows[rows.length - 1], add = cur.length ? Math.max(MIN_APART, (size[cur[cur.length - 1]][0] + w) / 2 + GAP_PX) : w / 2;
-      if (cur.length && used + add + w / 2 > W - 2 * EDGE_PX) { rows.push([i]); used = w / 2; } else { cur.push(i); used += add; } });
+      if (cur.length && used + add + w / 2 > room) { rows.push([i]); used = w / 2; } else { cur.push(i); used += add; } });
     const rowH = Math.max(...size.map(x => x[1])) + GAP_PX + .14 * ppm;   // (its bob, up and down, kept out of the gap)
     rows.forEach((r, j) => {
       const xs: number[] = []; r.forEach((i, k) => xs.push(k ? xs[k - 1] + Math.max(MIN_APART, (size[r[k - 1]][0] + size[i][0]) / 2 + GAP_PX) : 0));
-      // (held sideways, the row stands in the outer share of the view on the side away from Zip: the middle is the only column a
-      // callout fits in at 390 px high, and the one button pinned over the word on offer there kept every callout from it)
-      const span = xs[xs.length - 1] + (size[r[0]][0] + size[r[r.length - 1]][0]) / 2, zx = (rowP.copy(z).project(cam).x + 1) / 2 * W;
-      const side = W > H ? (zx <= W / 2 ? W - EDGE_PX - span : EDGE_PX) : cx - span / 2;   // (flush with the edge: a callout's column with its margins took 228-616 px of 844)
-      const x0 = T.MathUtils.clamp(side, EDGE_PX, Math.max(EDGE_PX, W - EDGE_PX - span)) + size[r[0]][0] / 2;
-      const y = Math.max(H * .2 + size[0][1] / 2, cy - j * rowH);   // (under the goal line: a finger there lands on it)
-      r.forEach((i, k) => { const sx = x0 + xs[k], v = rowP.set(sx / W * 2 - 1, 1 - y / H * 2, .5).unproject(cam).sub(cam.position).normalize();
+      const span = xs[xs.length - 1] + (size[r[0]][0] + size[r[r.length - 1]][0]) / 2;
+      // held sideways: the first word nearest him, the rest outward, the whole row kept on screen; upright: centred across the view
+      // beyond him
+      let at: number[];
+      if (wide) { const dir = besideSide, inner = cx + dir * zr, h0 = size[r[0]][0] / 2; at = xs.map(x => inner + dir * (h0 + x));
+        const lo = Math.min(...at.map((x, k) => x - size[r[k]][0] / 2)), hi = Math.max(...at.map((x, k) => x + size[r[k]][0] / 2)), shift = lo < EDGE_PX ? EDGE_PX - lo : hi > W - EDGE_PX ? W - EDGE_PX - hi : 0;
+        at = at.map(x => x + shift); }
+      else { const x0 = T.MathUtils.clamp(cx - span / 2, EDGE_PX, Math.max(EDGE_PX, W - EDGE_PX - span)) + size[r[0]][0] / 2; at = xs.map(x => x0 + x); }
+      let y = Math.max(H * .2 + size[0][1] / 2, cy - j * rowH);   // (under the goal line: a finger there lands on it)
+      // (held sideways, a row that would still cross a kept-off part, the stick's zone: it moves along past it if it still fits on
+      // screen, else it stands over it)
+      if (wide) { const hh = Math.max(...r.map(i => size[i][1])) / 2;
+        for (const e of document.querySelectorAll<HTMLElement>(ROW_BESIDE.keepOff)) { const q = e.getBoundingClientRect(), x0 = Math.min(...at.map((x, k) => x - size[r[k]][0] / 2)), x1 = Math.max(...at.map((x, k) => x + size[r[k]][0] / 2));
+          if (!(q.width > 0 && q.right > x0 && q.left < x1 && q.bottom > y - hh && q.top < y + hh)) continue;
+          const right = q.right + TAP_PAD - x0, left = x1 - (q.left - TAP_PAD);
+          if (x1 + right <= W - EDGE_PX && (q.left <= x0 || x0 - left < EDGE_PX)) at = at.map(x => x + right); else if (x0 - left >= EDGE_PX) at = at.map(x => x - left); else y = Math.min(y, q.top - TAP_PAD - hh); } }
+      r.forEach((i, k) => { const v = rowP.set(at[k] / W * 2 - 1, 1 - y / H * 2, .5).unproject(cam).sub(cam.position).normalize();
         rowAt.set(L[i], new T.Vector3().copy(cam.position).addScaledVector(v, dC / Math.max(.2, v.dot(rowF)))); });
     });
   };
@@ -176,6 +213,8 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     get enabled() { return enabled; },
     /** words on the wind, for tests: where each gathering word is in its drift */
     get gathering() { return motes.filter(m => m.s.drift && !m.taken && !m.held).map(m => ({ word: m.s.word, drift: +m.drift.toFixed(2), landed: m.landed, at: where(m).toArray().map(v => +v.toFixed(2)), box: m.box ? [m.box.x0, m.box.y0, m.box.x1, m.box.y1].map(v => Math.round(v)) : null, tappable: !!m.box && !m.dim })); },
+    /** (task P1-X, for tests) how the row stands beside Zip held sideways (data) */
+    get rowSpec() { return ROW_BESIDE; },
     /** every word a tap can take now, for tests: its box on screen (CSS px; a tap within TAP_PAD of it takes it) */
     get targets() { return live().filter(m => m.box).map(m => ({ word: m.s.word, box: [m.box!.x0, m.box!.y0, m.box!.x1, m.box!.y1].map(v => Math.round(v)), tappable: !m.dim, pad: TAP_PAD })); },
     /** words on the wind, for tests: where each is, and how far it leans aside of Zip (task P1-V) */
@@ -213,7 +252,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       return best;
     },
     /** the one-button action for a source in reach, if any */
-    action(z: T.Vector3): { label: string; use: () => void; at: T.Vector3; action: string } | null {
+    action(z: T.Vector3): { label: string; use: () => void; at: T.Vector3; action: string; snug?: { lift: () => number | null; short: string } } | null {
       if (!enabled || flying) { offered = null; return null; }
       // Of the words in reach, the one the player is looking at wins, then the nearest
       // (kit/target.ts; nearest alone made a decoy one step closer the only word E could take).
@@ -226,7 +265,10 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       // a word at his side shows only itself and its button (run 33's phone screens stacked a Tap ring, the button, a
       // thought and the speaker's line over one word, and hid the word); its line was shown as it lifted off its speaker
       const p = where(near); if ((near.s.drift && near.drift > 0) || motes.some(x => x.lineOn)) g.label('echo-line', null);   // (one speaker line at a time) else g.label('echo-line', near.s.line, tmp.copy(p).setY(p.y + .45));
-      const m = near; return { label: `Catch “${m.s.word}”`,   /* one verb: the goal line says "Catch" too (review B 4) */ use: () => { take(m); }, at: m.grp.position, action: 'absorb.' + m.s.word };
+      // (task P1-X) held sideways, the button of a word beside Zip is small and sits on the word's top edge: the band over the row stays
+      // free for a callout
+      const m = near, snug = m.landed && innerWidth > innerHeight ? { lift: () => m.box ? (m.box.y1 - m.box.y0) / 2 + ROW_BESIDE.buttonGap : null, short: ROW_BESIDE.button } : undefined;
+      return { label: `Catch “${m.s.word}”`,   /* one verb: the goal line says "Catch" too (review B 4) */ use: () => { take(m); }, at: m.grp.position, action: 'absorb.' + m.s.word, snug };
     },
     tick(dt: number) {
       t += dt; fx.tick(dt);
@@ -265,7 +307,9 @@ export function buildEcho(scene: T.Scene, o: Opts) {
           // him each time it came round; a row further ahead hid behind a gateway's beam)
           if (rest) want.copy(rest).setY(rest.y + resting++ * .6 + Math.sin(t * 1.3 + m.phase) * .06);   // beside his open engine, in sight
           else { const r = rowAt.get(m); if (r) want.copy(r); else want.set(z.x + fwd.x * RING_R, z.y + RISE, z.z + fwd.z * RING_R); want.y += Math.sin(t * 1.3 + m.phase) * .05; }   // (task P1-W: in the row across the view)
-          if (m.drift === 0) m.follow.copy(want); else m.follow.lerp(want, Math.min(1, dt * 2.2));
+          // (task P1-X: held sideways a word that came to him keeps up with its place beside him, so a turn of the view or a new word
+          // in the row never carries it off the screen for long)
+          if (m.drift === 0) m.follow.copy(want); else m.follow.lerp(want, Math.min(1, dt * (m.landed && innerWidth > innerHeight ? ROW_BESIDE.settle : 2.2)));
           if (!m.landed) {
             const was = m.drift; m.drift = T.MathUtils.clamp((t - m.startAt) / GATHER_SECS, 0, 1);
             // as it lifts off, the sentence it came out of shows over whoever said it
@@ -291,7 +335,10 @@ export function buildEcho(scene: T.Scene, o: Opts) {
         // far words grow so they stay readable; near ones pulse to say "take me"
         // ...and step aside when the camera swings right up to them (a word filling the lens reads as a glitch)
         const lens = T.MathUtils.smoothstep(m.grp.position.distanceTo(o.camera.position), .9, 2.4);
-        m.grp.scale.setScalar((beyond ? .8 : Math.max(1, Math.min(2.2, d / 5))) * (m.s.size ?? 1) * (near ? 1 + .06 * Math.sin(t * 6) : 1) * Math.max(.001, lens)); m.grp.visible = lens > .02;
+        // (task P1-X) held sideways, a word that came to him is drawn at least ROW_BESIDE.minH px tall (as on an upright phone)
+        let floor = 1; if (m.landed && innerWidth > innerHeight) { const cam = o.camera as T.PerspectiveCamera, dW = Math.max(.5, tmp.subVectors(m.grp.position, cam.position).dot(look.set(0, 0, -1).applyQuaternion(cam.quaternion))), ppm = innerHeight / (2 * Math.tan(T.MathUtils.degToRad((cam.fov ?? 50) / 2)) * dW);
+          floor = Math.max(1, ROW_BESIDE.minH / ((m.word.geometry as T.PlaneGeometry).parameters.height * (m.s.size ?? 1) * ppm)); }
+        m.grp.scale.setScalar(Math.max(floor > 1 ? floor * (m.s.size ?? 1) : 0, (beyond ? .8 : Math.max(floor, Math.min(2.2, d / 5))) * (m.s.size ?? 1) * (near ? 1 + .06 * Math.sin(t * 6) : 1)) * Math.max(.001, lens));   // (the pulse never takes it under the floor) m.grp.visible = lens > .02; if (m.landed && innerWidth > innerHeight) m.halo.scale.multiplyScalar(ROW_BESIDE.halo / floor);   // (the ring under it does not grow with the letters, and beside him it is small: a ring round his feet read as clutter)
         m.pillar.set(tmp.set(p.x, p.y + .3, p.z), new T.Vector3(p.x, p.y + 9, p.z), .03);
         // a gathered word keeps a thread back to whoever said it (it came out of their sentence)
         if (m.s.drift && m.drift > 0) m.shaft.set(tmp.set(p.x, p.y - .4, p.z), new T.Vector3(m.s.at[0], m.s.y - .2, m.s.at[1]), .008);
