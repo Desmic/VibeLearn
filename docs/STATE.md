@@ -112,6 +112,21 @@
   under speech: the compile, the fray, Hush at the ship; decided by the supervisor).
 - Zip: P1-Z2 (colour and identity) reviewed and sent back once more (P1-Z3): the hands and feet read as teal boots,
   the shell as grey-white, the chest ring as a tilted oval. Not merged.
+- P1-Z landed after its third pass (cloud 5b07006, PC 0d3e5ab, out/ b-1a0a01d7225e): Zip's v15 home form is the
+  default; `?zip=old` keeps the previous figure and camera. A handbell torso with a lit mouth and a brass lip, limbs as
+  blown-glass drops fading into teal light, a flush glass face, option 3's fins, the chest ring on a boss and a dim ring
+  on his back; 1.05 m; the follow camera closer (start zoom 3.4). 84,676 triangles -> 11,402 (High), 5,318 (Low).
+  RTX 3060, High: 7.0 ms a frame at the follow view; on the real GPU the shell reads pearl-white with a soft glow, the
+  ring is clear from the front, and he is small in the frame from the default follow view.
+  Short of the bar: the surface is plain (the paint-over texture method is the next step for him), the ring's boss
+  reads like a short tube close up, the brass barely shows at play distance.
+- Flow tests on 5b07006: 375/3 at the default size and 394/1 at 844x390, all four failures in the skiff segment and
+  all tap races in the test (a tap for one circling word takes the word in front; "over" not offered within the wait).
+  Both kinds were seen once each on other branches before Zip; the skiff segment alone then passed 6 of 7 repeats on
+  this build at load 5-9. P1-G is making the word taps robust and measuring whether the closer camera crowds the
+  circling words for a real thumb.
+- A third server restart at about 15:19 IST; P1-G and P1-M2 were resumed automatically. The cloud machine has 2 cores
+  and ran at load 5-9 with three workers and the supervisor's test runs: run at most two workers plus one test run.
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
