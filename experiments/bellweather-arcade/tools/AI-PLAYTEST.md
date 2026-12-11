@@ -2074,3 +2074,46 @@ Pacing: the opening is gentle and pleasant, the kidnapping lands, and the ring i
 - **Trend:** critics 6, 6, 6.5. Blind players 7, 7, 7, 7, 7 (runs 43-47).
 - **Not verified:** nothing past Blossom Isle on this build with a critic; feel, sound and frame rate (a tester sees
   stills with the clock held).
+
+## Blind run 48: the stops that teach, one voice, readable signs, the court kit (11 Dec 2026; explorer, 21; touch, landscape 844×390; not published)
+
+- **Build / reach:** b-ec85a9759d55 (cloud 57bbd1a). 119 actions; from the title to the open Gate on Blossom Isle
+  ("Call Mira from the relay"), then put the phone down "as a natural break". Outlook rank C (0 of its 2 goal stars).
+- **Score / would keep playing:** 7/10, yes: "the world is pretty and the gate getting hijacked by a fake note was a
+  clever twist - but I'd want clearer objectives and a proper go at the flying."
+- **Method:** the play server's own interview at the stop, then one batch of nine neutral questions by message, no
+  follow-ups.
+- **What landed, in the tester's words:**
+  - The engine, unprompted: "It's a guessing machine. You give it the start of a sentence and it picks the next word
+    from whatever text it has soaked up, then feeds that word back in and keeps going. If you don't stop it it runs
+    off - to the moon. Basically a tiny language model."
+  - What it reads: "Lots of little signs around ... and it turns out those actually matter because that is what the
+    engine has been reading." "I guessed it would say Blossom and it said Bellweather because it had read their chant
+    three times. That's when it clicked that it just says whatever it has seen most, not what I meant." This is the
+    first run in which a tester says the signs are the engine's reading and names the count.
+  - Provenance at the Gate (rebuilt in P1-L2): while playing, "Unsigned note telling me where to go? Sounds like a trap.
+    Skipping that one." and "Mira signed hers, stick with the bell gardens."; afterwards "the gate follows its note,
+    not the truth."
+  - The look: "The outlook with the boat hanging in the air and kites over the floating islands is gorgeous."
+- **What did not:**
+  - Objectives: "After the voice got stolen the objectives kept flickering - Find 2 misfires at the Gate, Listen in on
+    the Warden's channel, Find 2 misfires at the relay, Take the satchel - I wasn't sure which one was real." The star
+    goals of stops not yet reached read as objectives.
+  - The flight: "over before I worked out I could steer ... a bit of a letdown". Flying has been the first wish in
+    runs 43, 44 and now 48.
+  - Getting around: "the camera swung on its own a lot", "I pushed forward and the robot just stood there until I
+    tried sideways", "I walked into a window once". The play log counts 15 or more camera turns of 30 degrees or more
+    without a drag, most from story shots.
+  - Blossom Isle's note boards: "boards close together, I kept landing on the same ferry board twice and had to hunt
+    for Mira's page"; "the satchel/notes bit dragged a little".
+  - Writing: "festival board stays up while casting, captions pile up, objective banners flicker between conflicting
+    goals" (the sign close-up of P1-V2 stays through the whole ring).
+- **Seen in the play log:** the lab title screen "threw me for a second"; one action did nothing; the goal line read
+  "Read the notes . Take up to two." once (the count missing).
+- **What it leads to:** task P1-G (one objective at a time: star goals shown only at their own stop and never in the
+  objective's place; the first flight long enough to learn steering, with a steering beat; forward always moves; the
+  note boards spaced; the sign close-up steps back once read).
+- **Trend:** blind players 7, 7, 7, 7, 7, 7 (runs 43-48). The idea lands more completely than before (the reading, the
+  count, provenance); the score does not move, and the reasons given are the same two: objectives and flying.
+- **Not verified:** anything past the Gate on this build with a blind tester (the relay, Loom Isle's new console, Chime
+  Isle); feel, sound and frame rate.
