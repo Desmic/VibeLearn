@@ -2117,3 +2117,43 @@ Pacing: the opening is gentle and pleasant, the kidnapping lands, and the ring i
   count, provenance); the score does not move, and the reasons given are the same two: objectives and flying.
 - **Not verified:** anything past the Gate on this build with a blind tester (the relay, Loom Isle's new console, Chime
   Isle); feel, sound and frame rate.
+
+## Blind run 49: one objective, the first flight, the spread note boards, the new Zip, the themes (11 Dec 2026; rarely plays games, 20; touch, landscape 844×390; not published)
+
+- **Build / reach:** b-d94ded0355c3 (cloud f2aab5f). 128 actions; from the title to the Gate on Blossom Isle, where
+  the tester put the phone down after two failed tries. Outlook rank B ("I got the guessing star at least").
+- **Score / would keep playing:** 6/10. "It looks lovely and the boat part was cool, but I got lost and the gate puzzle
+  lost me. I might keep going if a friend told me what the gate wants, but probably not on my own."
+- **Method:** the play server's own interview at the stop, one batch, no follow-ups.
+- **What landed, in the tester's words:**
+  - The flight (rebuilt in P1-G after run 48): "Then the boat actually flew and I steered it through petal rings. That
+    felt like the best bit, like I made it happen." "Flying the boat was easier and more fun than walking."
+  - The engine: "It's like a brain made of words. You put a couple of words in and it guesses the next word by itself,
+    based on stuff it has read around town, like the signs. Sometimes it guesses something dumb like moon." While
+    playing: "Lots of signs said rise toward something. I will guess toward."
+  - The look: "Islands floating on clouds, pink trees, kites, a huge net-looking tower on the horizon. It felt cozy
+    until the eye showed up."
+  - Objectives: no complaint this time (run 48's first complaint); the sequence in the play log is one objective at a time.
+- **What did not:**
+  - The Gate (rebuilt in P1-L2): "I took the keeper's notice and then the ferry note about the bell gardens, guessed
+    Lotus Terraces, it said I guessed right, but then the gate said to where exactly, a way needs a place, and nothing
+    happened. I did it twice and got the same thing. I didn't know which note it wanted so I put it down there."
+  - Finding the notes (spread in P1-G after run 48 found them too close): "I kept walking past signs and missing them,
+    and on the island I went round in circles. The note counter said 5 of 6 unread even though I felt like I'd walked
+    past most of them." She read 2 of 6 boards in about 35 actions and never found Mira's torn page.
+  - The lab frame: "There were lab people talking over a loading screen and I didn't know who they were"; "some weird
+    stuff with people in a lab ... which I didn't really follow".
+  - "Um? What does um mean. Did it work or not?" at the skiff's first hang.
+  - "I did not know how to dodge the light though" (the drones in the flight).
+- **Seen in the play log:** with one note in hand the button offered was "Talk to the Gate" while the objective still
+  read "Read the notes (5 of 6 left). Take up to two."; she talked with one note. After the stammer the objective read
+  "Change your notes, then speak again (5 of 6 unread)" with no pointer to what to change. The Gate said the identical
+  line twice. The tester called the Warden's ship "a purple bat thing" (the Eye model is not built yet).
+- **What it leads to:** priority 0 in task P1-W: the Gate names what is missing and never repeats a line, a hint ladder
+  at the Gate like the other stops', unread boards visible from a distance with the goal arrow on the nearest, the
+  counter proven, "Talk to the Gate" not offered first until two notes are held.
+- **Trend:** blind players 7, 7, 7, 7, 7, 7, 6 (runs 43-49). The flight went from the first complaint to the best
+  moment in one task. The Gate went from "a clever twist" for a player who games (run 48) to a wall for one who does
+  not: the stops that teach need the hint ladder the earlier stops have.
+- **Not verified:** anything past the Gate with a blind tester on the new builds (the relay, Loom Isle's console, Chime
+  Isle); the new music and Zip's new body were on this build but the tester sees stills with the sound unheard.
