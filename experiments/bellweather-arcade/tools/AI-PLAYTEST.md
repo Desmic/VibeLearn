@@ -2157,3 +2157,49 @@ Pacing: the opening is gentle and pleasant, the kidnapping lands, and the ring i
   not: the stops that teach need the hint ladder the earlier stops have.
 - **Not verified:** anything past the Gate with a blind tester on the new builds (the relay, Loom Isle's console, Chime
   Isle); the new music and Zip's new body were on this build but the tester sees stills with the sound unheard.
+
+## Blind run 50: the Gate's hints, words a thumb can pick, the view given back (11 Dec 2026; student, 19; touch, landscape 844×390; not published)
+
+- **Build / reach:** b-a13746fa55c8 (cloud merge of P1-W; PC 79f4469). 154 actions; from the title through the skiff,
+  the flight, the Gate and the relay to "Board the skiff to Loom Isle". The first blind tester past the Gate on the
+  rebuilt stops.
+- **Score / would keep playing:** 7/10. "I'd probably keep playing between classes because the puzzles where you guess
+  the word are actually fun and I want to see what happens with the robot being an AI, but it needs less text clutter
+  and a better camera."
+- **Method:** the play server's own interview at the stop, one batch, no follow-ups.
+- **What landed, in the tester's words:**
+  - The engine, unprompted: "It guesses the next word based on what it's read before. Whatever word came after most
+    often in the signs it's seen, that's what it says. So if you want it to say something different you have to change
+    the words you give it. Like autocomplete on your phone." While playing: "wait the robot is a language model? ok
+    thats kind of a cool twist".
+  - The skiff, as the best-remembered moment: "I guessed it'd say Bellweather because all the signs said 'toward
+    Bellweather', and I was right, which felt smart, but it went the wrong place. Then I noticed the festival sign
+    said 'rise to Blossom' so I swapped in 'to' and it worked. That's when I actually got how it works."
+  - The Gate: opened at the first try, unassisted, by weighing the notes ("i only trust the keepers notice. the rest
+    are old or sketchy"; then "mira signed this one. stairs to the bell gardens. that plus the keeper one = lotus
+    terraces stairs"). The lesson record marks source-support and context-selection right at the first try.
+  - The relay: "channel 3 was literally the bad guy, that was funny".
+- **What did not:**
+  - Words at the screen edge (P1-W's own weak spot, held sideways): "Words kept sliding off the side of the screen and
+    I had to spin around a lot." At step 47: "the word keeps sliding off screen, this is annoying. following the rings
+    instead".
+  - The goal arrow on the isle: "ugh the goal arrow keeps flipping me around. back at the cliff again"; "The 'turn
+    toward the goal' button sometimes pointed me at a cliff edge." This was when she most wanted to quit.
+  - Clutter: "there's a LOT of text everywhere, signs and speech bubbles and floating words all on top of each other,
+    sometimes hard to read on a phone."
+  - The first minute: "Honestly kind of confusing. There's a 'sim lab' screen with people commenting on the robot like
+    it's being tested, then suddenly you're in the town with loads of text flying around."
+  - The flight's stars: "one star?? i thought i went through the rings. says the wind picked the words. confusing".
+  - "got the bell word but no idea where to use it now"; and after "rise... um" she was not sure whether to go and
+    read signs.
+- **Seen in the play log:** the server counted 78 camera turns of 30 degrees or more without a drag over 154 steps, 7
+  of them from the goal arrow, most of the rest from shots. The hint ladder at the Gate never ran, because she did not
+  miss. No page errors.
+- **What it leads to:** (1) held sideways, bring the words back toward Zip without bringing back the callout
+  regression: the row at the far edge fixed a test and made a tester's first complaint; (2) the goal arrow on the isle
+  must not flip or point over a drop; (3) the flight's star line has to say what earned or lost each star; (4) the
+  lab frame is a complaint in three runs now (48 unclear, 49, 50), so it is the next task by the three-run rule.
+- **Trend:** blind players 7, 7, 7, 7, 7, 7, 6, 7 (runs 43-50). The Gate went from a wall (run 49) to passed at the
+  first try, but by a tester who games; a tester who rarely plays has not met the new hints yet.
+- **Not verified:** the Gate's hint ladder with a blind tester who misses; Loom Isle's console and Chime Isle with a
+  blind tester on the new builds; feel, sound and frame rate (the tester sees stills).
