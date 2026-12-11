@@ -29,19 +29,23 @@ export const FIRST_WORDS_SOUND: SoundscapeSpec = {
   // the story's moments, by name (wait: seconds a theme may wait for a line or another theme to end before it lets go)
   cues: {
     // each compile in front of the player: "First Word", one note per stage (lattice, fill, glyphs, resolve) on the celesta
-    compile: { theme: 'first-word', arrangement: 'bare', inKey: true, level: .8, wait: 3 },
+    // (P1-M2: `under`: the notes land on the stages seen, a line or not; `overlap`: a compile right after another starts at
+    // once, the last one's note ringing on)
+    compile: { theme: 'first-word', arrangement: 'bare', inKey: true, level: .8, wait: 3, under: true, overlap: true },
     // the attack's fray (the Warden lifts the town's voices): the same notes backwards, stopping on the third
-    fray: { theme: 'first-word', arrangement: 'bare', reverse: true, count: 3, level: .7, wait: 4 },
+    // (it outranks "Hush", still playing from the ship's arrival: the moment the voices are lifted is the fray's)
+    fray: { theme: 'first-word', arrangement: 'bare', reverse: true, count: 3, level: .7, wait: 4, under: true, priority: 3 },
     // Mira's first lines: her theme, warm, after her line
     'mira-first': { theme: 'follow-my-lights', arrangement: 'warm', inKey: true, wait: 20, once: true },
     // "Follow my lights." as she is taken: her theme bare, over the Warden's (it outranks it)
     'mira-lights': { theme: 'follow-my-lights', arrangement: 'bare', wait: 8, priority: 2, level: .85 },
     // each of her beacons lighting, after she is taken: her theme in the distance (quieter; the caller pans it toward
     // the lantern), in the isle's key
-    beacon: { theme: 'follow-my-lights', arrangement: 'bare', inKey: true, level: .5, wait: 15 },
+    // (P1-M2: it outranks her first-line cue, which her beacon line can also be)
+    beacon: { theme: 'follow-my-lights', arrangement: 'bare', inKey: true, level: .5, wait: 15, priority: 2 },
     // the Warden's ship and his words: "Hush" on the glass, the town's music resting under it
-    // (the attack is talk from end to end, and a theme never starts under a line: it waits for the first pause)
-    'warden-ship': { theme: 'hush', arrangement: 'bare', rest: true, wait: 14, every: 60, priority: 2 },
+    // (P1-M2: `under`: its held note begins as the ship arrives, under the attack's talk)
+    'warden-ship': { theme: 'hush', arrangement: 'bare', rest: true, wait: 4, every: 60, priority: 2, under: true },
     'warden-words': { theme: 'hush', arrangement: 'bare', rest: true, wait: 10, every: 90 },
     // the first flight: "First Word", warm, as the skiff rises
     'first-flight': { theme: 'first-word', arrangement: 'warm', inKey: true, wait: 6, once: true },

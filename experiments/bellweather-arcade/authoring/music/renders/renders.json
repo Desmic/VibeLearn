@@ -33,7 +33,7 @@
    ],
    "voices": 6,
    "themes": [],
-   "ms": 368
+   "ms": 201
   },
   {
    "file": "instrument-celesta.wav",
@@ -66,7 +66,7 @@
    ],
    "voices": 4,
    "themes": [],
-   "ms": 202
+   "ms": 156
   },
   {
    "file": "instrument-glass.wav",
@@ -132,7 +132,7 @@
    ],
    "voices": 2,
    "themes": [],
-   "ms": 250
+   "ms": 137
   },
   {
    "file": "instrument-viola.wav",
@@ -165,7 +165,7 @@
    ],
    "voices": 4,
    "themes": [],
-   "ms": 250
+   "ms": 128
   },
   {
    "file": "instrument-alto.wav",
@@ -198,7 +198,7 @@
    ],
    "voices": 4,
    "themes": [],
-   "ms": 195
+   "ms": 141
   },
   {
    "file": "theme-first-word-bare.wav",
@@ -226,7 +226,7 @@
    ],
    "voices": 4,
    "themes": [],
-   "ms": 494
+   "ms": 255
   },
   {
    "file": "theme-first-word-warm.wav",
@@ -254,7 +254,7 @@
    ],
    "voices": 6,
    "themes": [],
-   "ms": 422
+   "ms": 330
   },
   {
    "file": "theme-first-word-full.wav",
@@ -282,7 +282,7 @@
    ],
    "voices": 11,
    "themes": [],
-   "ms": 509
+   "ms": 350
   },
   {
    "file": "theme-follow-my-lights-bare.wav",
@@ -310,7 +310,7 @@
    ],
    "voices": 9,
    "themes": [],
-   "ms": 351
+   "ms": 219
   },
   {
    "file": "theme-follow-my-lights-warm.wav",
@@ -338,7 +338,7 @@
    ],
    "voices": 11,
    "themes": [],
-   "ms": 346
+   "ms": 250
   },
   {
    "file": "theme-hush-bare.wav",
@@ -366,7 +366,7 @@
    ],
    "voices": 4,
    "themes": [],
-   "ms": 412
+   "ms": 443
   },
   {
    "file": "theme-hush-warm.wav",
@@ -394,7 +394,7 @@
    ],
    "voices": 6,
    "themes": [],
-   "ms": 436
+   "ms": 363
   },
   {
    "file": "theme-hush-celesta.wav",
@@ -422,14 +422,14 @@
    ],
    "voices": 4,
    "themes": [],
-   "ms": 580
+   "ms": 456
   },
   {
    "file": "walkthrough.wav",
    "secs": 75,
    "peakDb": -8.49,
    "clipped": 0,
-   "loud": -26.21,
+   "loud": -26,
    "endDb": -200,
    "pitches": [
     {
@@ -438,26 +438,27 @@
      "rel": 1
     },
     {
-     "hz": 779,
+     "hz": 779.3,
      "want": 784,
-     "rel": 1
+     "rel": 0.96
     },
     {
-     "hz": 883.6,
+     "hz": 883.5,
      "want": 880,
-     "rel": 0.94
+     "rel": 0.95
     }
    ],
    "voices": 11,
    "themes": [
     "compile@9.05",
+    "compile@10.25",
     "mira-first@17.05",
     "warden-ship@27.65",
     "fray@41.05",
     "first-flight@54.55"
    ],
    "quotes": 1,
-   "ms": 2757
+   "ms": 2172
   }
  ]
 }

@@ -16,6 +16,16 @@ import { pathToFileURL } from 'node:url';
 
 const h = await harness({ title: 'Flow check', outDefault: 'flowcheck', tool: 'flowcheck', lane: 'flow' });
 const { page, check, press, open, shot, card, act, pose, save, goal, beat, learning, waitFor, segment } = h;
+// the score (tasks P1-M, P1-M2): a cue's entries in the theme log, once it has played or let go (it may wait for a line:
+// the audio clock runs in real time, the test's game clock faster); the whole log is kept with the evidence
+const themeCue = async (cue, secs = 10) => {
+  const get = () => page.evaluate(c => (window.__vlScape?.themeLog ?? []).filter(e => e.cue === c), cue);
+  for (let k = 0; k < secs * 4; k++) { const L = await get(); if (L.some(e => e.t >= 0 || e.dropped) && (await page.evaluate(() => window.__vlScape?.themeState?.pending?.cue)) !== cue) return L; await page.waitForTimeout(250); }
+  return get();
+};
+const themeDump = async name => { try { const { writeFileSync } = await import('node:fs'); writeFileSync(`${h.OUT}/themes-${name}.json`, JSON.stringify(await page.evaluate(() => ({ log: window.__vlScape?.themeLog ?? [], state: window.__vlScape?.themeState ?? null })), null, 1)); } catch { /* evidence only */ } };
+const played = L => L.filter(e => e.t >= 0 && !e.dropped && e.notes.length);
+const brief = L => JSON.stringify(L.map(e => ({ t: e.t, asked: e.asked, dropped: e.dropped, pan: e.pan, notes: e.notes.map(n => n.midi) })));
 const zip = h.player;
 // the built game's own modules, for proofs from data (task B2: the flights' fans)
 const built = rel => import(pathToFileURL(path.resolve(arg('root', 'out'), rel)).href);
@@ -308,13 +318,12 @@ await segment('meet', async () => {
   // the rest of the cutscene is long at software-rendered frame rates: use its Skip button
   await page.waitForTimeout(3000); await press(page.locator('.story-skip')); await page.waitForTimeout(800);
   check('spark beat after the attack', await h.waitBeat('spark', 30000), await beat());
-  // the score (task P1-M): the Warden's ship comes down to "Hush" on the glass, the town's music resting under it. It
-  // never starts under a spoken line, and the attack is talk from end to end: it starts in the first pause (here the
-  // film is skipped, so that may be just after it; the audio clock runs in real time, the test's game clock faster)
-  { const hushed = () => page.evaluate(() => (window.__vlScape?.themeLog ?? []).filter(e => e.theme === 'hush'));
-    for (let k = 0; k < 60 && !(await hushed()).some(e => e.t >= 0 || e.dropped) && (await page.evaluate(() => window.__vlScape?.themeState?.pending?.theme)) === 'hush'; k++) await page.waitForTimeout(250);
-    const L = await hushed(), st = await page.evaluate(() => window.__vlScape?.themeState ?? null);
-    check('"Hush" plays at the attack: asked as the Warden\'s ship comes down, started in the first pause in the talk (the theme log)', L.some(e => e.t >= 0 && !e.dropped && e.notes.length), JSON.stringify({ hush: L.map(e => ({ cue: e.cue, t: e.t, asked: e.asked, dropped: e.dropped, notes: e.notes.map(n => n.midi) })), state: st, last: (await page.evaluate(() => window.__vlScape?.themeLog ?? [])).slice(-4).map(e => `${e.cue ?? e.theme}@${e.t}${e.dropped ? ' dropped ' + e.dropped : ''}`) })); }
+  // the score (tasks P1-M, P1-M2): the Warden's ship comes down to "Hush" on the glass, the town's music resting under it;
+  // marked to play under a line, its held note begins as the ship arrives, whoever is talking
+  { const L = await themeCue('warden-ship'), p = played(L)[0];
+    check('"Hush" plays at the attack: its held note begins as the Warden\'s ship comes down, under the talk (the theme log)', !!p && p.t - p.asked < .5, brief(L) + ' ' + JSON.stringify(await page.evaluate(() => window.__vlScape?.themeState ?? null))); }
+  // (her "Follow my lights." comes late in the attack, which this test skips: that cue is not asserted here)
+  await themeDump('meet');
   check('no card after the attack (the film says it)', !(await page.locator('.story-card:not([hidden])').count()));
   check('saved at checkpoint "spark"', await save() === 'spark', await save());
 });
@@ -512,6 +521,7 @@ await segment('skiff', async () => {
   check('same words in, same guess out', await page.locator('.engine-prompt', { hasText: 'again' }).isVisible());
   await press(chip('Blossom')); await press(page.locator('.holo-cast')); await sim(14);
   check('stars after waking the skiff', await waitFor(() => page.locator('.star-row').isVisible(), 60000));
+  { const L = await themeCue('stop-done'); check('the stars banner at the outlook plays a cadence: the last two notes of the place\'s theme (the theme log)', played(L).some(e => e.notes.length === 2), brief(L)); }
   let skiffGoals = null;
   { const goals = await starReasons('wake-skiff', 'skiff\'s');
     check('the skiff\'s goals were earned in this play: the "um" call, and 3 misfires met at the outlook', !!goals && goals.every(r => r.got), JSON.stringify(goals));
@@ -573,6 +583,9 @@ await segment('flight', async () => {
   // had the stick for 3 s and that drone in view for 3 s
   check('no drone spotted the skiff without 3 s of control and 3 s in view', (st?.spots ?? []).every(x => x.control >= 3 && x.seen >= 3), JSON.stringify(st?.spots));
   check('lands on the Blossom Isle', await waitFor(() => page.locator('.star-row').isVisible(), 60000, 500));
+  { const L = await themeCue('first-flight'), p = played(L).find(e => e.arrangement === 'warm');
+    check('the first flight plays "First Word", warm, as the skiff rises: four rising notes (the theme log)', !!p && p.notes.length >= 4 && p.notes.slice(0, 4).every((n, i, a) => !i || n.midi > a[i - 1].midi), brief(L)); }
+  await themeDump('flight');
   { const rows = await page.locator('.star-list li').allTextContents();
     check('the flight\'s stars are for reading the fan (the odd one found and come back), and drones only once they had a fair chance', rows.length === 3 && /odd one/.test(rows[1]) && /^★/.test(rows[1]) && (st.fair > 0 || /^★/.test(rows[2])), rows.join(' / ')); }
   await shot('flight-stars');
@@ -662,6 +675,9 @@ await segment('isle', async () => {
   { const hits = await misHits(); check('the Warden\'s planted sign is a misfire card: the East Falls cage (task J2)', hits.includes('east-falls'), hits.join(',')); }
   check('saved at checkpoint "gate-open"', await save() === 'gate-open', await save());
   check('goal: call Mira', /Call Mira/.test(await goal() ?? ''), await goal());
+  // (panned by where the lantern is in the view: straight ahead it is 0, so the side itself is not asserted)
+  { const L = await themeCue('beacon'); check('her beacon on the isle plays "Follow my lights", quieter, panned toward the lantern (the theme log)', played(L).some(e => e.level < 1 && typeof e.pan === 'number' && Math.abs(e.pan) <= .8 && e.notes.length >= 4), brief(L) + ' level ' + played(L).map(e => e.level).join()); }
+  await themeDump('isle');
 });
 
 await segment('relay', async () => {

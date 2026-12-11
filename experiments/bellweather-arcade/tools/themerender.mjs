@@ -76,6 +76,8 @@ const C = 1.6, at0 = 9;
 jobs.push({ file: 'walkthrough.wav', kind: 'walk', secs: 75, place: 'town', mood: 'town', seed: 777, events: [
   [1, 'testPhrase', true],
   ...[0, .22, .42, .62].map((k, i) => [at0 + k * C, 'cue', 'compile', { step: i, key: 1 }]),
+  // (P1-M2) a second compile 1.2 s after the first: it starts at once, the first one's last note ringing on (voice cap 12)
+  ...[0, .22, .42, .62].map((k, i) => [at0 + 1.2 + k * C, 'cue', 'compile', { step: i, key: 2 }]),
   [17, 'cue', 'mira-first'],
   [27, 'mood', null], [27.5, 'place', 'town-after'], [27.6, 'cue', 'warden-ship'], [41, 'cue', 'fray'],
   [47, 'mood', 'tension'],

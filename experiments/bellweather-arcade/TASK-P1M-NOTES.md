@@ -38,3 +38,19 @@ Brief: /tmp/claude-0/briefs/task-P1M.md. Worktree /tmp/claude-0/wt-p1m (branch p
 
 ## Commits
 c5c70ca, 9337b60, d738902, e652905, 60f3f83, c19a3b6 (+ this notes commit)
+
+# P1-M2 (follow-up, 11 Dec afternoon; merged main 72b5b92, then 5b07006)
+## Done
+- 29cce67 parts 1, 2, 5: `under` cues (compile, fray, warden-ship) start at their moment under a line, ducked with the
+  music (-9 dB); `overlap` for compiles (the last one rings on); instruments voice cap 12, oldest notes stolen first;
+  mixcheck: each under cue >= 12 dB under the voice; TEST-CONTRACT lists `cues` and `themeState.ducks`.
+- 8094afb part 3: mixcheck measures the ambience at its own bus, a theme and under cues at the music bus. Wind kept at
+  0.16: the soundscape's ambience alone is -43 dBFS (wind .16) / -47 (wind .08) against a -24 dBFS voice; the master
+  window was half townsfolk barks and other effects (-32 … -35 dBFS), which no wind level changes.
+- 4616fb8 part 4: flow asserts (stop-done at the outlook, first flight warm, beacon panned, Hush at the ship); under cues
+  bypass the waiting slot; beacon priority 2 (it was replaced by her first-line cue in the flow run).
+  Mira's "Follow my lights." is not reached at the default size (the attack is skipped); not asserted.
+## Measurements
+- mixcheck ambience at its bus, three runs on the merged tree: 19.8, 18.6, 18.7 dB under (all 11/11 pass); under cues
+  19-24 dB under at the music bus. Earlier, with the master method and wind .08: 9.2, 11.0, 10.6 (fail).
+- check 18/18; kittest 0 failures; themerender 0 failures.

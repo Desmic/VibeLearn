@@ -85,9 +85,12 @@ export function themeIssues(themes: Record<string, ThemeSpec>, range: Record<str
  *  or another theme to end before it is dropped; `priority` a higher one fades out the one playing; `rest` the whole
  *  music bed rests under it; `reverse`, `count`: the tune backwards, only its first `count` notes; `last`: only its
  *  last notes (a cadence); `step`, `key`: one note of a tune played in steps by the caller (a compile's stages: note
- *  `step` of the compile `key`); `every`: not again within this many seconds; `once`: once per game */
+ *  `step` of the compile `key`); `every`: not again within this many seconds; `once`: once per game; `under`: it starts
+ *  at its moment even while a line is spoken, ducked under the voice with the rest of the music (P1-M2: what must land
+ *  on what is seen: a compile's stages, the fray, the ship's arrival); `overlap`: a new one of the same cue starts at
+ *  once beside the last (whose notes ring on; the oldest voices give way past the cap) */
 export interface ThemeOpts { inKey?: boolean; level?: number; pan?: number; wait?: number; delay?: number; priority?: number; rest?: boolean; reverse?: boolean;
-  count?: number; last?: number; step?: number; key?: string | number; every?: number; once?: boolean; cue?: string }
+  count?: number; last?: number; step?: number; key?: string | number; every?: number; once?: boolean; cue?: string; under?: boolean; overlap?: boolean }
 /** a named moment that plays a theme (`theme: 'place'`: the current mood's theme, else `fallback`) */
 export interface ThemeCue extends ThemeOpts { theme: string; arrangement: string; fallback?: string }
 /** a spoken line that cues a theme after it (matched by speaker, and text if given; `first`: only their first line) */
@@ -138,12 +141,16 @@ export const LEVEL = { note: .1, bird: .05, chime: .04, drone: .05, wind: .16, w
  *  voice, a few dB over the phrases */
 /** the music bed (phrases, layers, drone) while a written theme plays over it, and when the theme asks it to rest */
 const BED_UNDER_THEME = .55, BED_RESTING = .15;
+/** the most oscillators the written themes sound at once (the oldest notes give way first) */
+const THEME_CAP = 12;
+/** a step of a tune played in steps sounds at its moment, never closer than this to the last (stages finished at once) */
+const STEP_GAP = .12;
 
 export function createSoundscape(audio: () => { ctx: AudioContext; master: GainNode } | null, spec: SoundscapeSpec, opts: { music?: boolean } = {}) {
   let ctx: AudioContext | null = null, out: GainNode, musicBus: GainNode, ambBus: GainNode, verb: GainNode, bedBus: GainNode, themeBus: GainNode;
   let bed: Instruments, amb: Instruments;
   /** oscillators of the written themes, counted together (the most at once: `themeVoices`) */
-  const themeCount = voiceCount();
+  const themeCount = voiceCount(THEME_CAP);
   let windGain: GainNode, windFilter: BiquadFilterNode, waterGain: GainNode, droneOsc: OscillatorNode, droneGain: GainNode;
   let lastT = -1, mood: Mood | null = null, moodName: string | null = null, place: Ambience = {}, nextPhrase = 4, birdT = 3, chimeT = 9, gustT = 0, duckT = 0;
   let vMusic = 1;   // the player's music volume (kit/settings 'volume.music')
@@ -266,7 +273,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
 
   // ── written themes (spec.themes, task P1-M): one at a time; never starting under a spoken line ──
   type Note = { t: number; midi: number; inst: string; step?: number };
-  type Entry = { theme: string; arrangement: string; cue: string | null; asked: number; t: number; shift: number; notes: Note[]; muted?: boolean; dropped?: string; stopped?: number };
+  type Entry = { theme: string; arrangement: string; cue: string | null; asked: number; t: number; shift: number; notes: Note[]; pan?: number; level?: number; muted?: boolean; dropped?: string; stopped?: number };
   /** what each written theme did (tests prove from this which theme played, when, in which key, which notes) */
   const themeLog: Entry[] = [];
   type Req = { name: string; arrangement: string; o: ThemeOpts; asked: number; notBefore: number; steps: number[] };
@@ -288,7 +295,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
   const playStep = (p: Playing, s: number, at?: number) => {
     if (p.done.has(s)) return; p.done.add(s);
     const line = lineOf(p), n = line[s]; if (!n) return;
-    const t = at ?? Math.max(now() + .03, p.lastNote < 0 ? p.entry.t : p.lastNote + p.spb * .5), d = n.beats * p.spb;
+    const t = at ?? Math.max(now() + .03, p.lastNote < 0 ? p.entry.t : p.lastNote + STEP_GAP), d = n.beats * p.spb;
     p.inst?.get(n.inst).play(midiHz(n.midi[0]), t, ringFor(n.inst, d), LEVEL.theme * (p.req.o.level ?? 1) * n.level, clampPan(n.pan + (p.req.o.pan ?? 0)));
     p.entry.notes.push({ t: +t.toFixed(2), midi: n.midi[0], inst: n.inst, step: s }); p.lastNote = t; p.end = Math.max(p.end, t + tail(n.inst, d));
     p.until = p.done.size >= line.length ? Math.max(t + .3, p.end) : Math.max(p.until, t + STEP_WAIT);
@@ -298,7 +305,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     const shift = o.inKey ? fitShift(th.melody.map(m => m[0]), th.home, mood) : 0;
     const tn = themeNotes(th, r.arrangement, staged ? { shift } : { reverse: o.reverse, count: o.count, last: o.last, shift }); if (!tn) return;
     const t0 = now() + .05, spb = 60 / tn.tempo;
-    const entry: Entry = { theme: r.name, arrangement: r.arrangement, cue: o.cue ?? null, asked: +r.asked.toFixed(2), t: +t0.toFixed(2), shift, notes: [] };
+    const entry: Entry = { theme: r.name, arrangement: r.arrangement, cue: o.cue ?? null, asked: +r.asked.toFixed(2), t: +t0.toFixed(2), shift, notes: [], pan: +(o.pan ?? 0).toFixed(2), level: o.level ?? 1 };
     lastStart.set(r.name, t0); if (o.once) onceDone.add(o.cue ?? r.name);
     const p: Playing = { req: r, until: t0, end: t0, gain: null, wet: null, entry, inst: null, spb, shift, lastNote: -1, done: new Set() };
     if (musicOn) {
@@ -318,11 +325,14 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     p.until = Math.max(p.end, t0 + tn.beats * spb + .3);
   };
   /** let a theme go: outranked, it fades out at once; its nodes are let go once its last note has ended */
-  const endPlaying = (fade: boolean) => {
+  const endPlaying = (fade: boolean, ringOn = false) => {
     const p = playing; if (!p) return; playing = null;
+    if (ringOn) { ringing.push(p); return; }   // (overlapped: it rings on, and may still take its own steps)
     if (fade && p.gain) { const t = now(); p.gain.gain.setTargetAtTime(0, t, .12); p.wet!.gain.setTargetAtTime(0, t, .12); p.entry.stopped = +t.toFixed(2); }
     if (p.gain) retired.push({ nodes: [p.gain, p.wet!], at: p.end + .2 });
   };
+  /** themes overlapped by a newer one of the same cue, still ringing */
+  const ringing: Playing[] = [];
   const request = (name: string, arrangement: string, o: ThemeOpts = {}) => {
     const th = spec.themes?.[name]; if (!th?.arrangements[arrangement]) return false;
     if (o.once && onceDone.has(o.cue ?? name)) return false;
@@ -330,10 +340,16 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     if (o.step !== undefined) {
       // the next stage of the compile playing (or waiting): its note joins it
       if (live && playing!.req.name === name && playing!.req.o.key === o.key && playing!.req.o.step !== undefined) { playStep(playing!, o.step); return true; }
+      const older = ringing.find(p => p.req.name === name && p.req.o.key === o.key && t < p.until); if (older) { playStep(older, o.step); return true; }
       if (pending && pending.name === name && pending.o.key === o.key && pending.o.step !== undefined) { if (!pending.steps.includes(o.step)) pending.steps.push(o.step); return true; }
-    } else if ((live && playing!.req.name === name) || pending?.name === name) return false;   // already playing or waiting
+    } else { const same = (x: Req) => o.cue ? x.o.cue === o.cue : x.name === name; if ((live && same(playing!.req)) || (pending && same(pending))) return false; }   // already playing or waiting
     if (o.every && t >= 0 && (lastStart.get(name) ?? -1e9) > t - o.every) return false;
     const r: Req = { name, arrangement, o, asked: t, notBefore: t + (o.delay ?? 0), steps: o.step !== undefined ? [o.step] : [] };
+    // (P1-M2) one marked to play under a line starts now when nothing playing holds it, and leaves the one waiting be
+    if (o.under && t >= 0 && !o.delay && (!live || (o.priority ?? 1) > (playing!.req.o.priority ?? 1) || (!!o.overlap && !!o.cue && playing!.req.o.cue === o.cue))) {
+      const follows = live && !!o.overlap && !!o.cue && playing!.req.o.cue === o.cue; if (live) endPlaying(!follows, follows); else if (playing) endPlaying(false);
+      startTheme(r); return true;
+    }
     // one waits at a time: a newer one takes its place unless it ranks lower
     if (pending && (pending.o.priority ?? 1) > (o.priority ?? 1)) { drop(r, 'outranked'); return false; }
     if (pending) drop(pending, 'replaced');
@@ -343,13 +359,15 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     const t = now();
     for (let i = retired.length - 1; i >= 0; i--) if (t > retired[i].at) { for (const n of retired[i].nodes) n.disconnect(); retired.splice(i, 1); }
     if (playing && t >= playing.until) endPlaying(false);
+    for (let i = ringing.length - 1; i >= 0; i--) { const p = ringing[i]; if (t >= p.until) { if (p.gain) retired.push({ nodes: [p.gain, p.wet!], at: p.end + .2 }); ringing.splice(i, 1); } }
     // the bed: under a theme it steps back; a theme that asks for it rests it
     bedBus.gain.setTargetAtTime(playing ? (playing.req.o.rest ? BED_RESTING : BED_UNDER_THEME) : 1, t, .4);
     const r = pending; if (!r) return;
     if (r.asked < 0) { r.asked = t; r.notBefore = t + (r.o.delay ?? 0); }
     if (t < r.notBefore) return;
     const outranks = !!playing && (r.o.priority ?? 1) > (playing.req.o.priority ?? 1);
-    if (duckT <= 0 && (!playing || outranks)) { pending = null; endPlaying(true); startTheme(r); return; }
+    const follows = !!playing && !!r.o.overlap && !!r.o.cue && playing.req.o.cue === r.o.cue;
+    if ((duckT <= 0 || r.o.under) && (!playing || outranks || follows)) { pending = null; endPlaying(!follows, follows); startTheme(r); return; }
     if (t - r.notBefore > (r.o.wait ?? 6)) { pending = null; drop(r, duckT > 0 ? 'speech' : 'busy'); }
   };
   /** a named moment (spec.cues): `theme: 'place'` is the mood's theme; a cadence of a theme that never resolves falls back */
@@ -388,6 +406,12 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       const norm = (x: string) => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
       for (const L of spec.lines ?? []) if (L.speaker === speaker && (!L.text || norm(L.text) === norm(text)) && (!L.first || first)) cue(L.cue);
     },
+    /** for tests: the ambience's own bus (before the master), to measure it apart from everything else on the master */
+    get ambienceBus(): AudioNode | null { return ctx ? ambBus : null; },
+    /** for tests: the music's own bus (phrases, layers, themes; after the music volume and the dip under speech) */
+    get musicTap(): AudioNode | null { return ctx ? musicBus : null; },
+    /** the cues (spec.cues), for tests */
+    get cues() { return spec.cues ?? {}; },
     /** the written themes and their arrangements (tests pick from these) */
     get themes() { return Object.fromEntries(Object.entries(spec.themes ?? {}).map(([k, t]) => [k, Object.keys(t.arrangements)])); },
     /** the written theme playing now (null: none) */
