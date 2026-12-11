@@ -127,6 +127,25 @@
   circling words for a real thumb.
 - A third server restart at about 15:19 IST; P1-G and P1-M2 were resumed automatically. The cloud machine has 2 cores
   and ran at load 5-9 with three workers and the supervisor's test runs: run at most two workers plus one test run.
+- P1-M2 landed (cloud b647038, PC c7739ff): cues marked `under` play in step under speech, ducked about 9 dB (the
+  compile's four notes on its stages, the fray, Hush as the ship arrives); all 5 compiles in the flow test now play
+  four rising notes (before 1-2 of 4); compiles overlap up to a 12-oscillator cap; a beacon's quote outranks Mira's
+  first-line cue (a bug the new assertions caught). mixcheck now measures ambience and music at their own buses and
+  passes 11/11: ambience 18.6-19.8 dB under the voices (the earlier "wind too loud" was the measurement reading speech
+  as ambience; the wind is unchanged). Flow 398/0 at both sizes.
+- P1-G landed (cloud f2aab5f, PC 1f661c8, out/ b-d94ded0355c3), from blind run 48. Along that run's path at 844x390
+  (tools/pathprobe.mjs): star goals in the objective's place 7 -> 0 (they have their own "Optional stars" chip, shown
+  once at their stop); changes of the objective that were not the story moving on 17 -> 3; the first flight 17 s -> 29 s
+  with a steering stretch through three petal rings (under the stick 14 s -> 26 s); forward pushes that left Zip
+  standing 1 of 32 -> 0 (steerAssist's hold); unasked camera turns of 30 degrees or more 14 -> 12 (target of half not
+  met: most are directed shots); the note boards spread (shared prompt area 16.1 m2 -> 0) and tagged when read; the
+  sign close-up folds to a chip after a cast. Flow 400/0 at the default size, 399/1 at 844x390 (the skiff rise/sink
+  tap race). Finding: on an upright phone the skiff's two wind words stand within 44 px of each other about 97% of the
+  time (old Zip and new): a real thumb problem.
+- Started: blind run 49 on b-d94ded0355c3 (rarely plays, landscape, up to 170 actions), and P1-W (words a thumb can
+  pick with 56 px separation and deterministic skiff taps, shots that give the view back, shots framed for a 1.05 m Zip,
+  cards clear of their speaker's face, the bard's and great bell's boards close up, the Loom ring's rules sliced on
+  resume, Zip's chest boss).
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 

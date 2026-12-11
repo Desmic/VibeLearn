@@ -28,6 +28,7 @@ This log covers the VibeLearn project from 7 September 2026 to 10 December 2026 
 - Loom Isle now teaches how words become pieces, and for the first time the teaching check knows of no gap (75 tests, 0 failing). Signs the puzzles depend on can be read (a close-up at 13 px), the tower no longer pauses for seconds at the first tap, and only one voice shows at a time under a speaker's card. Flow tests 393/0 at both sizes.
 - A blind tester gave 7/10 again but explained the engine unprompted as "a tiny language model" that says "whatever it has seen most"; the brakes are flickering objectives and a too-short first flight, now a task. The game has written music for the first time: themes for Zip, Mira and the Warden, sent to Desmic to hear. 18 more lines are voiced (114 of 184).
 - Zip has his new body: a small pearl bell with glass limbs that fade into light, option 3's fins and a ring of light on his chest, at an eighth of the triangles. The old Zip is one switch away (zip=old). He still needs a painted surface to reach the concept.
+- The music now lands on the picture: every compile plays its four notes on its stages, and the Warden's theme starts as his ship arrives. The objective line shows one objective (star goals moved to their own chip), and the first flight opens with a steering lesson through petal rings and lasts 29 s instead of 17.
 
 ## Sunday 29 November 2026
 
