@@ -92,6 +92,26 @@
     the sign close-up takes about a third of the width at 844x390; the bard's and great bell's boards get no close-up;
     resuming at Chime Isle still makes the loom ring's rules at once (0.5-0.8 s); one new Gate line is unvoiced.
 - Still running: P1-Z (Zip).
+- Blind run 48 on b-ec85a9759d55 (explorer, landscape; tools/AI-PLAYTEST.md): 7/10, would keep playing; reached the
+  open Gate. The engine ("a tiny language model"), the signs as its reading and the planted note all landed unprompted;
+  the score's two brakes are the same as in runs 43-44: objectives that flicker between the story's and the star goals,
+  and a first flight that ends before the player learns to steer. Task P1-G started from it (one objective at a time,
+  a first flight you can fly, forward always moves, fewer unasked camera turns, the note boards spaced, the sign
+  close-up steps back).
+- Voice (PC 25ceec8): 18 more lines acted after the quota reset (the Warden 5, Mira 5, the Gate 1, townsfolk 6, Zip 1);
+  114 of 184 lines voiced; 70 wait (10 per model per day). Next batch scheduled for 12 Dec 13:40 IST.
+- P1-M landed (cloud 72b5b92, PC 6005ae8, out/ b-f12d56711419): three written themes as data, played by six
+  synthesized instruments (kit/instruments.ts) through a theme player in the soundscape. First Word (Zip): E G A C
+  rising to the home note, one note per compile stage. Follow my lights (Mira): the same four pitches re-ordered and
+  syncopated. Hush (the Warden): Zip's opening third turned downward after one held note, never resolving. Cues at the
+  compile, the fray, Mira's lines and beacons, the Warden's ship and lines, the first flight, each stop's cadence and
+  the Peal's top; one phrase in three quotes the place's theme. Renders: authoring/music/renders (git-ignored), a 75 s
+  walk-through sent to Desmic. Flow 395/0 at both sizes, check 18/18. Not verified: how any of it sounds (no worker
+  can hear). Weak: a theme never starts under a line, so in talky stretches compile notes wait or drop; mixcheck's
+  ambience check fails on main (wind too loud by about 3 dB). P1-M2 is fixing both (cues marked `under` play ducked
+  under speech: the compile, the fray, Hush at the ship; decided by the supervisor).
+- Zip: P1-Z2 (colour and identity) reviewed and sent back once more (P1-Z3): the hands and feet read as teal boots,
+  the shell as grey-white, the chest ring as a tilted oval. Not merged.
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
