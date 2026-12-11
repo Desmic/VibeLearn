@@ -17,6 +17,9 @@ export interface NaniteOpts {
   spark?: number;
   /** a rim of light (0: none) */
   rim?: number;
+  /** a faint thin-film sheen toward the edges, its hue turning with the angle (0: none; it survives a Lambert material,
+   *  which has no iridescence of its own) */
+  iris?: number;
   /** a key so materials with the same options share a program */
   key?: string;
   /** false: no cell pattern (a light or glass part that should only dissolve and re-form) */
@@ -33,7 +36,7 @@ export interface NaniteSkin {
 }
 
 const GLSL = /* glsl */`
-  uniform float uNanoT, uNanoE, uNanoCell, uNanoSeam, uNanoSpark, uNanoRim; uniform vec3 uNanoGlow;
+  uniform float uNanoT, uNanoE, uNanoCell, uNanoSeam, uNanoSpark, uNanoRim, uNanoIris; uniform vec3 uNanoGlow;
   uniform vec3 uCutC[2], uGrowC; uniform float uCutR[2], uGrowR;
   varying vec3 vNanoP, vNanoN;
   float nanoEdge = 0.;
@@ -68,7 +71,7 @@ const GLSL = /* glsl */`
 export function naniteSkin(mat: T.Material, o: NaniteOpts = {}): NaniteSkin {
   const U = {
     uNanoT: { value: 0 }, uNanoE: { value: 0 }, uNanoCell: { value: o.cell ?? .034 }, uNanoSeam: { value: o.seam ?? .22 },
-    uNanoSpark: { value: o.spark ?? .9 }, uNanoRim: { value: o.rim ?? .3 }, uNanoGlow: { value: new T.Color(o.glow ?? '#6ee0d4') },
+    uNanoSpark: { value: o.spark ?? .9 }, uNanoRim: { value: o.rim ?? .3 }, uNanoIris: { value: o.iris ?? 0 }, uNanoGlow: { value: new T.Color(o.glow ?? '#6ee0d4') },
     uCutC: { value: [new T.Vector3(), new T.Vector3()] }, uCutR: { value: [0, 0] }, uGrowC: { value: new T.Vector3() }, uGrowR: { value: -1 },
   };
   const pattern = o.pattern !== false;
@@ -93,6 +96,9 @@ export function naniteSkin(mat: T.Material, o: NaniteOpts = {}): NaniteSkin {
         totalEmissiveRadiance += uNanoGlow * a.z * uNanoSpark * mix(.1, 1., vis) * (.55 + uNanoE * .9);
         float rimK = 1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
         totalEmissiveRadiance += (diffuseColor.rgb * .35 + vec3(.42, .5, .52)) * pow(rimK, 3.) * uNanoRim;
+        // thin film: rose, then teal, then gold as the surface turns away (a soft band, strongest short of the edge)
+        if (uNanoIris > 0.) { float f = rimK * rimK; vec3 film = .5 + .5 * cos(6.2832 * (f * 1.3 + vec3(.0, .33, .67)));
+          totalEmissiveRadiance += film * smoothstep(.05, .6, f) * (1. - smoothstep(.75, 1., f)) * uNanoIris * .22; }
       }`);
   };
   mat.customProgramCacheKey = () => 'vl-nanite-' + (o.key ?? 'a');

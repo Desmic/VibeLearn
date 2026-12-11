@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { rayAll } from './kit/late-pass';
 import { feelingFor } from './kit/face-rig';
+import { ZIP_FORM } from './zip-rig'; const ZIP_HEAD_K = ZIP_FORM.headTop / 1.75;   // (task P1-Z: Zip's anchors scale with his height)
 const NONE = { talk: 0, feel: null };
 const cleanLen = (t: string) => t.replace(/<[^>]+>/g, '').length;
 import { sfx } from './sfx';
@@ -104,7 +105,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const prompts = new Map<string, HTMLDivElement>();
   const brackets = document.createElement('button'); brackets.className = 'target-brackets'; brackets.hidden = true; brackets.setAttribute('aria-hidden', 'true'); brackets.tabIndex = -1; host.appendChild(brackets);
   let bracketAt: T.Vector3 | null = null;
-  const head = (p: T.Vector3 | null, out: T.Vector3, y = 1.95) => p ? out.copy(p).setY(p.y + y) : null;
+  const head = (p: T.Vector3 | null, out: T.Vector3, y = 1.95) => p ? out.copy(p).setY(p.y + y * ZIP_HEAD_K) : null;   // (task P1-Z: the heights were his at 1.75 m)
   // where Zip's thoughts must not sit: the middle third of the view (what the camera is on), and the goal's marker
   const avoidGoal = new T.Vector3();
   const thoughtAvoid = () => {

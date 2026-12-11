@@ -8,6 +8,7 @@ import { callOrder, fedBy, ladderEngine, piecesOf, type Cast } from './kit/ladde
 import { sayingsInWorld } from './kit/sayings';
 import type { EchoContent } from './worlds/first-words-echo';
 import type { CastFacts } from './kit/big-say';
+import { ZIP_FORM } from './zip-rig';   // (task P1-Z: his chest's height, where the ring's light leaves him)
 
 // Zip's speech engine, projected as a hologram from his chest coil.
 //   ring  = the context: the words the engine reads, in order
@@ -614,7 +615,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       witness = Math.max(0, witness - dt);
       witnessK = T.MathUtils.clamp(witnessK + (witness > .35 ? dt * 2.4 : -dt * 2.4), 0, 1);
       const fold = T.MathUtils.smootherstep(witnessK, 0, 1), z = o.zip();
-      holo.position.lerpVectors(center0, tmp.set(z.x, z.y + 1.1, z.z), fold * .9);
+      holo.position.lerpVectors(center0, tmp.set(z.x, z.y + ZIP_FORM.chest, z.z), fold * .9);
       const want = Math.max(.04, 1 - fold * .96);
       holo.scale.setScalar(holo.scale.x < want ? Math.min(want, holo.scale.x + dt * 3.5) : want);
       halo.rotation.z = t * .15; halo2.rotation.z = -t * .1;
@@ -624,7 +625,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       for (let i = falling.length - 1; i >= 0; i--) { const f = falling[i]; f.t += dt; f.v += dt * 3.2; f.m.position.y -= f.v * dt; f.m.position.x -= dt * .5; f.m.rotation.z += dt * 2.4; setHolo(f.m.material as T.Material, { opacity: Math.max(0, 1 - f.t / 1.3) }); if (f.t > 1.3) { holo.remove(f.m); falling.splice(i, 1); } }
       for (const f of fan) f.m.scale.lerp(tmp.setScalar(1), Math.min(1, dt * 9));
       // the projection cone from Zip's chest to the bottom of the ring
-      tmp.copy(z).setY(z.y + 1.0); tmp2.copy(holo.position).setY(holo.position.y - .45 * holo.scale.x);
+      tmp.copy(z).setY(z.y + ZIP_FORM.chest); tmp2.copy(holo.position).setY(holo.position.y - .45 * holo.scale.x);
       cone.visible = holo.scale.x > .2;
       cone.position.copy(tmp); const dir = tmp2.clone().sub(tmp), len = Math.max(.01, dir.length());
       cone.scale.set(1.25 * holo.scale.x, len, .5 * holo.scale.x); cone.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());

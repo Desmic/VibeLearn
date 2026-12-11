@@ -2,19 +2,40 @@ import * as T from 'three';
 import { faceCue } from './kit/face-rig';
 import { naniteSkin } from './kit/nanite-skin';
 import { buildNaniteSwarm } from './kit/nanite-swarm';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { poseBase } from './kit/pose-hold';
 import { buildCharms } from './kit/peal-bells';
+import { quality } from './quality';
+import { specularBand } from './kit/kit-pieces';
 
 // Zip, rigged. A reusable pattern for every generated character:
 //   1. a small humanoid skeleton with canonical bone names (retarget-friendly),
-//   2. hard-surface parts rigidly skinned to one bone each (robots need no
-//      weight painting), merged per material into a few SkinnedMeshes,
+//   2. hard-surface parts skinned to one bone each (robots need no weight painting), or blended along a
+//      chain where a part should bend without a hinge (his limbs, his bell, his scarf), merged per material
+//      into a few SkinnedMeshes,
 //   3. an animation set: procedural fallback clips (idle / walk / jog / wave /
 //      cheer) that library clips (e.g. Quaternius UAL, CC0) can replace by name,
-//   4. procedural secondary motion (ears, scarf, blink, look-at) layered on top.
+//   4. procedural secondary motion (head fins, scarf, blink, look-at) layered on top.
 // Front is -Z, up is +Y, feet on y = 0, arms down in the rest pose.
+//
+// The body is his v15 home form (task P1-Z, docs/WORLD-BIBLE.md §4; head fins: option 3 of the 10 Dec concept sheet,
+// Desmic 11 Dec): a pearl bell of a torso, short (it ends at the hips) with a clean rim and a mouth lit from inside;
+// a rounded head floating 3 cm over it on a teal glow; a dark glass face with eyes of light that change shape; two
+// short fins at the temples, the left folded at 60% of its length by 35°, always; tapered limbs without joints that
+// float off the body across thin glowing gaps; an orange scarf (Mira's) knotted at the left. Original design.
+
+/** his shell's paint (vertex colours, before the game's light; P1-Z3 tuned them by sampling the screen) */
+const ZIP_PAINT = { pearl: '#ddc9bf', rose: '#cf9d94', crest: '#e8d9cf', limbTip: '#7fd9cf', shade: [.15, .06, .065] as [number, number, number], sunSat: .4, sunK: .68 };
+/** He stands 1.05 m (bible §4; 1.05 in his idle, 1.06 at rest). The skeleton and every clip are authored at 1.75
+ *  units, so the root is scaled. The parts below are written in design metres (0.6 of a unit each) and scaled into the
+ *  skeleton's units; the root's scale then draws the whole at his size. */
+export const ZIP_SCALE = .705;
+const MU = 1 / .6, K = ZIP_SCALE / .6;
+/** where his parts are, metres above his feet (for whatever frames him, speaks from him or lights his chest) */
+/** ?zip=old: the figure before the v15 home form (src/zip/zip-rig-old.ts), 1.75 m to his head's top */
+export const ZIP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('zip') === 'old';
+export const ZIP_FORM = ZIP_OLD ? { height: 1.99, headTop: 1.75, head: 1.53, chest: 1.05 } as const
+  : { height: 1.05, headTop: +(.903 * K).toFixed(3), head: +(.77 * K).toFixed(3), chest: +(.46 * K).toFixed(3) } as const;
 
 export type BoneName =
   | 'Hips' | 'Spine' | 'Chest' | 'Neck' | 'Head' | 'EarL' | 'EarR'
@@ -22,16 +43,42 @@ export type BoneName =
   | 'UpperLegL' | 'LowerLegL' | 'FootL' | 'UpperLegR' | 'LowerLegR' | 'FootR'
   | 'Scarf1' | 'Scarf2' | 'Scarf3';
 
-// Rest positions in model space. Zip faces -Z, so its left side is -X.
+// ---------------------------------------------------------------- the shapes his bones follow (metres)
+/** the bell's outer profile [radius, height], lip to crown (supervisor's review, 11 Dec): a handbell, not a dress. One
+ *  domed crown with no shoulders, a convex body swelling to its widest at the hips, then a short crisp outward lip.
+ *  About 1.2 head heights tall; his legs (30% of his height) stand under it, vanishing into its lit mouth. */
+const BELL: [number, number][] = [[.1595, .2865], [.1705, .2875], [.171, .292], [.1665, .2975], [.1585, .306], [.1585, .33], [.157, .36], [.152, .39], [.144, .42],
+  [.133, .45], [.119, .48], [.102, .51], [.082, .54], [.06, .565], [.037, .585], [.016, .6], [0, .605]];
+const BELL_Z = .9;   // a touch shallower front to back
+function bellR(y: number) {
+  if (y <= BELL[0][1]) return BELL[0][0];
+  for (let i = 1; i < BELL.length; i++) if (y <= BELL[i][1]) { const [r0, y0] = BELL[i - 1], [r1, y1] = BELL[i]; return r0 + (r1 - r0) * (y - y0) / (y1 - y0); }
+  return 0;
+}
+/** the scarf's tail, s 0 (the knot, at the left of the neck gap) … 1 (its end, mid-back): over his left shoulder and
+ *  down his back-left, hanging a little off him so it reads in his outline */
+const TAIL = new T.CatmullRomCurve3([[-.062, .588, -.036], [-.08, .582, .008], [-.088, .562, .056], [-.095, .525, .1], [-.106, .478, .137], [-.12, .43, .163], [-.132, .375, .18], [-.14, .33, .186]].map(([x, y, z]) => new T.Vector3(x, y, z)));
+function scarfAt(s: number, out = 0) {
+  const p = TAIL.getPoint(Math.min(1, Math.max(0, s)));
+  return out ? p.add(new T.Vector3(p.x, 0, p.z).normalize().multiplyScalar(out)) : p;
+}
+/** the head: a soft capsule 30 cm wide, a little wider than tall, its bottom 3 cm over the bell's crown */
+const HEAD_C = new T.Vector3(0, .77, .005), HEAD_R = new T.Vector3(.15, .133, .143);
+/** where each fin leaves the head (a centimetre off the temple: it floats there on a bead of light) */
+const finRoot = (side: number) => new T.Vector3(side * .146, .8, .035);
+
+// Rest positions in model space (the skeleton's units). Zip faces -Z, so its left side is -X.
+const m3 = (p: T.Vector3) => [p.x * MU, p.y * MU, p.z * MU] as [number, number, number];
 const JOINTS: Record<BoneName, [number, number, number, BoneName | null]> = {
   Hips: [0, .74, 0, null], Spine: [0, .88, 0, 'Hips'], Chest: [0, 1.04, 0, 'Spine'],
   Neck: [0, 1.24, 0, 'Chest'], Head: [0, 1.36, 0, 'Neck'],
-  EarL: [-.18, 1.70, .02, 'Head'], EarR: [.18, 1.70, .02, 'Head'],
+  // (no clip moves the fins or the scarf: their joints sit where the parts leave the body, so they swing from there)
+  EarL: [...m3(finRoot(-1)), 'Head'], EarR: [...m3(finRoot(1)), 'Head'],
   UpperArmL: [-.235, 1.16, 0, 'Chest'], LowerArmL: [-.29, .90, .015, 'UpperArmL'], HandL: [-.28, .70, -.005, 'LowerArmL'],
   UpperArmR: [.235, 1.16, 0, 'Chest'], LowerArmR: [.29, .90, .015, 'UpperArmR'], HandR: [.28, .70, -.005, 'LowerArmR'],
   UpperLegL: [-.10, .68, 0, 'Hips'], LowerLegL: [-.12, .40, .005, 'UpperLegL'], FootL: [-.14, .11, 0, 'LowerLegL'],
   UpperLegR: [.10, .68, 0, 'Hips'], LowerLegR: [.12, .40, .005, 'UpperLegR'], FootR: [.14, .11, 0, 'LowerLegR'],
-  Scarf1: [-.14, 1.24, .12, 'Chest'], Scarf2: [-.24, 1.08, .24, 'Scarf1'], Scarf3: [-.33, .86, .30, 'Scarf2'],
+  Scarf1: [...m3(scarfAt(0)), 'Chest'], Scarf2: [...m3(scarfAt(.35)), 'Scarf1'], Scarf3: [...m3(scarfAt(.65)), 'Scarf2'],
 };
 const ORDER = Object.keys(JOINTS) as BoneName[];
 
@@ -47,7 +94,7 @@ export interface ZipRig {
   wave(): void;
   cheer(): void;
   lookAt(world: T.Vector3 | null): void;
-  /** what he feels (kit/face-rig.ts FEELINGS names), until told otherwise; null: his usual face */
+  /** what he feels (kit/face-rig.ts FEELINGS names, and 'thinking'), until told otherwise; null: his usual face */
   feel(name: string | null): void;
   /** shape-shift (he is nanites): 'chest' opens onto his speech engine, 'cage' turns his right hand
    *  into a cage of light, 'wings' grows wings from his back. Idempotent: call it every frame. */
@@ -77,212 +124,360 @@ export function buildZipRig(): ZipRig {
   root.updateMatrixWorld(true);
   const skeleton = new T.Skeleton(ORDER.map(n => bones[n]));
   const index = (n: BoneName) => ORDER.indexOf(n);
-  // the Peal's rank on his scarf (task H0): bells sewn down its middle, a little proud of the cloth, top to tail
-  const charmAt = (b: BoneName, x: number, y: number, z: number) => { const [jx, jy, jz] = JOINTS[b]; return { parent: bones[b], at: new T.Vector3(x - jx, y - jy, z - jz) }; };
-  const charms = buildCharms([charmAt('Scarf1', -.17, 1.22, .175), charmAt('Scarf2', -.22, 1.11, .25), charmAt('Scarf2', -.26, 1.0, .305), charmAt('Scarf2', -.29, .91, .32),
-    charmAt('Scarf3', -.33, .82, .325), charmAt('Scarf3', -.38, .74, .32), charmAt('Scarf3', -.43, .665, .31), charmAt('Scarf3', -.46, .61, .29)], .22);
-
-  // ---------------------------------------------------------------- materials (Zip's palette)
-  // 2 Nov redesign (Desmic: Zip "doesn't look like the pinnacle of technology"): a machine from far
-  // ahead is seamless, not bolted. A pearl shell with a faint sheen of colour (iridescent, lacquered),
-  // a face of deep black glass, a graphite core where the shell parts, and joints that are light: the
-  // pieces are held by fields, not axles. The orange scarf stays (somebody gave it to him).
-  const pearl = new T.MeshPhysicalMaterial({ color: '#f4f0e8', roughness: .3, metalness: .04, clearcoat: .85, clearcoatRoughness: .14, iridescence: .32, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 420] });
-  const graphite = new T.MeshPhysicalMaterial({ color: '#1d2838', roughness: .32, metalness: .65, clearcoat: .4, clearcoatRoughness: .3 });
-  const faceGlass = new T.MeshPhysicalMaterial({ color: '#05080f', roughness: .05, metalness: .25, clearcoat: 1, clearcoatRoughness: .04 });
-  // He is made of nanites (Desmic, 2 Nov: "a nanobot tech, which can shape shift"): the shell is a
-  // lattice of tiny cells with waves of activity running through it, busier when he talks or runs
-  // (kit/nanite-skin.ts), and a soft rim of light like the people's.
-  const skins = [naniteSkin(pearl, { cell: .02, seam: .11, spark: .55, key: 'zip-shell' }), naniteSkin(graphite, { cell: .014, seam: .2, spark: .4, rim: .22, key: 'zip-core' })];
-  const light = new T.MeshStandardMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: .9, roughness: .3 });
-  const cloth = new T.MeshStandardMaterial({ color: '#df742e', roughness: .95, side: T.DoubleSide });
-  const buckets = new Map<T.Material, T.BufferGeometry[]>();
   const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
+  /** a point in metres as he stands, in the skeleton's units */
+  const mv = (x: number, y: number, z: number) => new T.Vector3(x * MU, y * MU, z * MU);
+  // the Peal's rank on his scarf (task H0): bells sewn down its tail, a little proud of the cloth, knot to end
+  const charmAt = (b: BoneName, s: number) => { const [jx, jy, jz] = JOINTS[b], p = scarfAt(s, .012).multiplyScalar(MU); return { parent: bones[b], at: p.sub(v(jx, jy, jz)) }; };
+  const charms = buildCharms([charmAt('Scarf1', .14), charmAt('Scarf1', .25), charmAt('Scarf2', .37), charmAt('Scarf2', .47), charmAt('Scarf2', .57),
+    charmAt('Scarf3', .69), charmAt('Scarf3', .8), charmAt('Scarf3', .91)], .16);
 
-  // Rigid skinning: every vertex of a part follows exactly one bone. Optional
-  // `blend` spreads a strip (the scarf) across a bone chain by a coordinate.
-  function part(g: T.BufferGeometry, m: T.Material, bone: BoneName, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) {
+  // ---------------------------------------------------------------- materials (Zip's palette, bible §2)
+  // Seamless, not bolted: a pearl shell with a faint sheen of colour, a face of deep black glass, graphite where the
+  // shell parts (his soles, the porthole), and joints that are light: the pieces are held by fields, not axles.
+  // The orange scarf is the one thing on him not made of himself (Mira gave it to him).
+  const lo = quality().tier === 'low';
+  const seg = (n: number) => Math.max(4, Math.round(n * (lo ? .55 : 1)));   // Low: the same shapes, about half the triangles
+  // (Standard, not Physical: lambertize lifts Physical with a sky sheen, which with the game's hero fill blew him out to a
+  // white glow from behind; the review asked for a cream that keeps a lit side and a violet shade side. Vertex colours:
+  // 1 on the shell, bellbrass as a share of the cream on the lip ring.)
+  const pearl = new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: .35, metalness: .04 });
+  // (P1-Z2, supervisor 11 Dec: not white) a warm pearl, painted: rose-warm deepening toward the bell's lower third and
+  // toward the limbs' ends (which then fade into teal light), a lighter band along the crown; the shade side goes
+  // dusk-violet through the game's light. A stepped specular band glazes it (kit-pieces.ts, as the court's brass).
+  const PEARL = new T.Color(ZIP_PAINT.pearl), ROSE = new T.Color(ZIP_PAINT.rose), CREST = new T.Color(ZIP_PAINT.crest);
+  const paint = (p: T.Vector3, c: T.Color) => { const y = p.y; c.copy(PEARL);
+    if (y > .27 && y < .62 && Math.hypot(p.x, p.z / BELL_Z) < bellR(y) + .014) { c.lerp(ROSE, ss(.47, .3, y) * .9); c.lerp(CREST, ss(.54, .6, y) * .65); }
+    else if (y > .62) c.lerp(CREST, ss(.8, .9, y) * .6);
+    else c.lerp(ROSE, ss(.52, .46, y) * .3);   // the limbs, rose toward their ends (which then thin into light: the light's limb row)
+    return c; };
+  pearl.userData.noHeroFill = true;   // (main.ts: the game's hero fill skips him)
+  const graphite = new T.MeshPhysicalMaterial({ color: '#1d2838', roughness: .32, metalness: .65, clearcoat: .4, clearcoatRoughness: .3 });
+  // (Standard, not Physical: lambertize gives Physical a sky sheen, which turned the glass navy; its reflection is painted
+  // into the plate's vertex colours instead, a soft band across the top, as the painted look wants highlights)
+  // (its colour is the reflection's, and the vertex colours scale it down to the glass's #05080F elsewhere: the game adds a
+  // share of each material's colour to its glow, and a white base lit the plate grey)
+  graphite.userData.noHeroFill = true;
+  specularBand(pearl as unknown as T.MeshLambertMaterial, { k: .35, at: .955, soft: .012, color: '#fff3e2' });   // glazed porcelain
+  // (P1-Z3) his shade side is a dusk rose-violet, never the scene's neutral grey: a glow that grows as he turns from the sun
+  { const U = { uZipShade: { value: new T.Vector3(...ZIP_PAINT.shade) } }, prev = pearl.onBeforeCompile.bind(pearl), key = pearl.customProgramCacheKey.bind(pearl);
+    pearl.onBeforeCompile = (sh, r) => { prev(sh, r); Object.assign(sh.uniforms, U);
+      sh.fragmentShader = 'uniform vec3 uZipShade;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        // the morning sun is a deep warm gold: on him it is taken a little paler and softer, so the lit shell reads cream
+        { vec3 dd = reflectedLight.directDiffuse; reflectedLight.directDiffuse = mix(vec3(dot(dd, vec3(.299, .587, .114))), dd, ${ZIP_PAINT.sunSat.toFixed(3)}) * ${ZIP_PAINT.sunK.toFixed(3)}; }
+        totalEmissiveRadiance += uZipShade * (1. - smoothstep(-.1, .45, dot(geometryNormal, directionalLights[ 0 ].direction)));
+        #endif
+        #ifdef USE_COLOR_ALPHA
+        totalEmissiveRadiance += vec3(.16, .62, .56) * (1. - vColor.a);   // the limbs' ends: glass thinning into teal light
+        #endif`); };
+    pearl.customProgramCacheKey = () => key() + '|zip-shade'; }
+  const GLASS_SKY = '#3b4658', faceGlass = new T.MeshStandardMaterial({ color: GLASS_SKY, vertexColors: true, roughness: .08, metalness: .1 });
+  // He is made of nanites (Desmic, 2 Nov): a lattice of tiny cells (3–5 mm, seen within about 1.5 m: the skin fades
+  // them to a plain sheen where they would be under two pixels) with waves of activity running through it, busier when
+  // he talks or runs, a rim of light like the people's, and a faint thin-film shimmer at the edges (kit/nanite-skin.ts).
+  const skins = [naniteSkin(pearl, { cell: .004 * MU, seam: .1, spark: .2, rim: .08, iris: .12, key: 'zip-shell' }), naniteSkin(graphite, { cell: .003 * MU, seam: .2, spark: .4, rim: .22, key: 'zip-core' })];
+  // light: one material for every glow on him. Its colour comes from a ramp (u): teal (0 … .12) to lumen gold (.6 … 1),
+  // so the bell's mouth can run from teal at the rim to gold inside with no extra draw (maps survive lambertize)
+  // (two rows, one per v: the canvas's bottom row is v .25 (glows), its top row v .75 (P1-Z3: the limbs' last 40%, pearl
+  // thinning into light along their length, no hard split))
+  const ramp = (stops: [number, string][], top: [number, string][]) => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 2; const x = cv.getContext('2d')!;
+    for (const [row, st] of [[1, stops], [0, top]] as const) { const g = x.createLinearGradient(0, 0, 64, 0); for (const [k, c] of st) g.addColorStop(k, c); x.fillStyle = g; x.fillRect(0, row, 64, 1); }
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return t; };
+  const limb0 = new T.Color(ZIP_PAINT.pearl).lerp(new T.Color(ZIP_PAINT.rose), .3).getStyle(), tipC = new T.Color(limb0).lerp(new T.Color(ZIP_PAINT.limbTip), .55).getStyle(), tipE = new T.Color('#6ee0d4').multiplyScalar(.55).getStyle();
+  const light = new T.MeshStandardMaterial({ color: '#ffffff', map: ramp([[0, '#c6f6ee'], [.12, '#c6f6ee'], [.6, '#ffe3b5'], [1, '#ffe3b5']], [[0, limb0], [1, tipC]]),
+    emissive: '#ffffff', emissiveMap: ramp([[0, '#6ee0d4'], [.12, '#6ee0d4'], [.6, '#ffbf66'], [1, '#ffbf66']], [[0, '#000000'], [1, tipE]]), emissiveIntensity: .9, roughness: .3 });
+  let row = .25;   // the light's row for the parts being made (.75: the limbs' ends)
+  const TEAL = .02;
+  // weft (bible §2): a woven grid of 1 cm, one cell of it a small tile; the scarf's UVs are in centimetres
+  const weave = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 16; const x = cv.getContext('2d')!;
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 16, 16); x.fillStyle = '#a4a4a4'; x.fillRect(0, 13, 16, 3); x.fillRect(7, 0, 2, 16); x.fillStyle = '#e0e0e0'; x.fillRect(0, 5, 16, 2);   // (a knit: rows and a rib, strong enough to see)
+    const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; return t; })();
+  const cloth = new T.MeshStandardMaterial({ color: '#df742e', map: weave, roughness: .95, side: T.DoubleSide });
+  for (const m of [faceGlass, light, cloth]) m.userData.noHeroFill = true;
+  /** the bellbrass lip ring under the rim's teal (review, 11 Dec: "with" and "without" to compare; ?zipbrass=0 leaves it off) */
+  const BRASS = typeof location === 'undefined' || new URLSearchParams(location.search).get('zipbrass') !== '0';
+  const tint = (g: T.BufferGeometry, hex: string | null) => { const P = g.getAttribute('position'), n = P.count, c = new T.Color(hex ?? '#ffffff'), p = new T.Vector3();
+    const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { let k = 0; if (!hex) { paint(p.fromBufferAttribute(P, i), c); if (glowOf) { k = glowOf(p); c.lerp(TIP, k * .55); } } a.set([c.r, c.g, c.b, 1 - k], i * 4); }
+    g.setAttribute('color', new T.Float32BufferAttribute(a, 4)); return g; };
+  /** (P1-Z3) where a limb thins into light: 0 … 1 by place (set while a limb is made; its colour goes 55% teal and it glows) */
+  let glowOf: ((p: T.Vector3) => number) | null = null; const TIP = new T.Color(ZIP_PAINT.limbTip);
+  const inCm = (g: T.BufferGeometry, su: number, sv: number) => { const U = g.getAttribute('uv'); for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * su, U.getY(i) * sv); return g; };
+  const buckets = new Map<T.Material, T.BufferGeometry[]>();
+
+  // Skinning: a part follows one bone, or (`bone` a function) a blend of two along a chain, by where each vertex is.
+  // Parts are written in metres and leave here in the skeleton's units. Light parts take their ramp place (`u`).
+  type W = [BoneName, number][];
+  function part(g: T.BufferGeometry, m: T.Material, bone: BoneName | ((p: T.Vector3) => W), x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, u: number | ((p: T.Vector3) => number) = TEAL) {
     g.applyMatrix4(new T.Matrix4().compose(v(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), v(1, 1, 1)));
     const flat = g.index ? g.toNonIndexed() : g; if (flat !== g) g.dispose();
-    for (const name of Object.keys(flat.attributes)) if (!['position', 'normal', 'uv'].includes(name)) flat.deleteAttribute(name);
-    if (!flat.getAttribute('uv')) flat.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(flat.getAttribute('position').count * 2), 2));
-    const count = flat.getAttribute('position').count;
+    for (const name of Object.keys(flat.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) flat.deleteAttribute(name);
+    if (!flat.getAttribute('normal')) flat.computeVertexNormals();
+    if (m === pearl && !flat.getAttribute('color')) tint(flat, null);
+    const P = flat.getAttribute('position'), count = P.count, p = new T.Vector3();
+    if (!flat.getAttribute('uv') || m === light) {
+      const uv = new Float32Array(count * 2);
+      if (m === light) for (let i = 0; i < count; i++) { uv[i * 2] = typeof u === 'number' ? u : u(p.fromBufferAttribute(P, i)); uv[i * 2 + 1] = row; }
+      flat.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    }
     const si = new Uint16Array(count * 4), sw = new Float32Array(count * 4);
-    for (let i = 0; i < count; i++) { si[i * 4] = index(bone); sw[i * 4] = 1; }
+    for (let i = 0; i < count; i++) {
+      if (typeof bone === 'string') { si[i * 4] = index(bone); sw[i * 4] = 1; continue; }
+      bone(p.fromBufferAttribute(P, i)).forEach(([b, k], j) => { si[i * 4 + j] = index(b); sw[i * 4 + j] = k; });
+    }
+    flat.scale(MU, MU, MU);   // (design metres -> the skeleton's units)
     flat.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4));
     flat.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4));
     flat.clearGroups();
     const list = buckets.get(m) ?? []; list.push(flat); buckets.set(m, list);
     return flat;
   }
-  const box = (w: number, h: number, d: number, r: number, m: T.Material, bone: BoneName, x: number, y: number, z: number, rz = 0) =>
-    part(new RoundedBoxGeometry(w, h, d, 2, r), m, bone, x, y, z, 0, 0, rz);
-  // ---------------------------------------------------------------- body (the far-future courier, 2 Nov)
-  const egg = (rx: number, ry: number, rz: number, m: T.Material, bone: BoneName, x: number, y: number, z: number, ax = 0, ay = 0, az = 0, seg = 32) =>
-    part(new T.SphereGeometry(1, seg, Math.round(seg * .75)).scale(rx, ry, rz), m, bone, x, y, z, ax, ay, az);
-  // a limb: a smooth capsule from a to b that tapers from r0 to r1
-  function limb(a: T.Vector3, b: T.Vector3, r0: number, r1: number, m: T.Material, bone: BoneName) {
-    const d = b.clone().sub(a), L = d.length(), g = new T.CapsuleGeometry(1, L, 8, 24), P = g.getAttribute('position');
-    for (let i = 0; i < P.count; i++) { const y = P.getY(i), k = T.MathUtils.lerp(r0, r1, T.MathUtils.clamp(.5 - y / (L + 2), 0, 1)); P.setXYZ(i, P.getX(i) * k, y > L / 2 ? L / 2 + (y - L / 2) * k : y < -L / 2 ? -L / 2 + (y + L / 2) * k : y, P.getZ(i) * k); }
-    g.computeVertexNormals(); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(v(0, -1, 0), d.normalize()));
-    const mid = a.clone().lerp(b, .5); return part(g, m, bone, mid.x, mid.y, mid.z);
+  const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  /** a blend from bone `a` (at height y0) to bone `b` (at y1) */
+  const along = (a: BoneName, b: BoneName, y0: number, y1: number) => (p: T.Vector3): W => { const k = ss(y0, y1, p.y); return [[a, 1 - k], [b, k]]; };
+  const egg = (rx: number, ry: number, rz: number, m: T.Material, bone: BoneName | ((p: T.Vector3) => W), x: number, y: number, z: number, ax = 0, ay = 0, az = 0, sg = 16) =>
+    part(new T.SphereGeometry(1, seg(sg), Math.max(3, Math.round(seg(sg) * .7))).scale(rx, ry, rz), m, bone, x, y, z, ax, ay, az);
+  /** flip a geometry to face the other way (winding and normals) */
+  const flip = (g: T.BufferGeometry) => { const I = g.index!; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, a); } const N = g.getAttribute('normal'); if (N) for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); return g; };
+  /** a limb like blown glass: one smooth taper from a (radius r0) to b (r1), rounded at both ends, a little fuller
+   *  through the middle; a lathe, so it has rings along its length to bend on */
+  function taper(a: T.Vector3, b: T.Vector3, r0: number, r1: number, m: T.Material, bone: BoneName | ((p: T.Vector3) => W), radial = 14, rings = 9, u = TEAL) {
+    const d = a.clone().sub(b), L = d.length(), pts: T.Vector2[] = [], cap = 3;
+    for (let k = 0; k <= cap; k++) { const f = -Math.PI / 2 + k / cap * Math.PI / 2; pts.push(new T.Vector2(Math.cos(f) * r1, Math.sin(f) * r1)); }
+    for (let k = 1; k < rings; k++) { const t = k / rings; pts.push(new T.Vector2((r1 + (r0 - r1) * t) * (1 + .07 * Math.sin(Math.PI * t)), t * L)); }
+    for (let k = 0; k <= cap; k++) { const f = k / cap * Math.PI / 2; pts.push(new T.Vector2(Math.max(1e-4, Math.cos(f) * r0), L + Math.sin(f) * r0)); }
+    pts[0].x = 1e-4;
+    const g = new T.LatheGeometry(pts, seg(radial)); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(v(0, 1, 0), d.normalize()));
+    return part(g, m, bone, b.x, b.y, b.z, 0, 0, 0, u);
   }
-  const orb = (r: number, bone: BoneName, x: number, y: number, z: number) => part(new T.SphereGeometry(r, 16, 12), light, bone, x, y, z);
-  const ring = (r: number, tube: number, m: T.Material, bone: BoneName, x: number, y: number, z: number, ax = Math.PI / 2, ay = 0, az = 0) => part(new T.TorusGeometry(r, tube, 8, 40), m, bone, x, y, z, ax, ay, az);
-  // pelvis and the graphite core that rises from it; a ring of light where the shell parts
-  egg(.125, .07, .1, pearl, 'Hips', 0, .745, 0);
-  limb(v(0, .78, 0), v(0, .95, 0), .052, .06, graphite, 'Spine');
-  ring(.07, .006, light, 'Spine', 0, .855, 0);
-  // the torso: one seamless shell, and on it the lens of his speech engine (it lights as his voice does)
-  {   // sculpted, not a ball: broad at the chest, narrowing to the waist
-    const prof = [[0, .872], [.07, .878], [.11, .905], [.14, .95], [.17, 1.01], [.19, 1.07], [.198, 1.115], [.19, 1.165], [.16, 1.208], [.105, 1.242], [0, 1.254]].map(([r, y]) => new T.Vector2(r, y));
-    part(new T.LatheGeometry(prof, 48).scale(1, 1, .78), pearl, 'Chest', 0, 0, 0);
-  }
-  egg(.05, .05, .018, light, 'Chest', 0, 1.115, -.148);
-  ring(.066, .007, graphite, 'Chest', 0, 1.115, -.146, 0);
-  egg(.065, .065, .035, light, 'Chest', 0, 1.11, -.105, 0, 0, 0, 20);   // the speech engine's core, inside: seen when his chest opens
-  egg(.17, .165, .122, graphite, 'Chest', 0, 1.075, 0);              // ...in a dark cavity (the shell is only a shell)
-  part(new T.TorusGeometry(.158, .005, 8, 48).rotateX(Math.PI / 2).scale(1, 1, .78), light, 'Chest', 0, .975, 0);   // a seam of light where the shell closes
-  // neck: a graphite stem inside a floating ring
-  limb(v(0, 1.21, 0), v(0, 1.35, 0), .042, .042, graphite, 'Neck');
-  // head: a pearl shell around a domed face of black glass; eyes and mouth are light on the glass
-  egg(.25, .215, .222, pearl, 'Head', 0, 1.535, .01);
-  egg(.205, .165, .072, faceGlass, 'Head', 0, 1.515, -.168);
-  part(new T.TorusGeometry(1, .028, 8, 64).scale(.207, .167, .2), light, 'Head', 0, 1.515, -.174);   // the face's edge lit
-  box(.044, .014, .012, .007, light, 'Head', 0, 1.432, -.236);
-  const eyes: T.BufferGeometry[] = [];
-  for (const side of [-1, 1] as const) {
-    const S = side > 0 ? 'R' : 'L';
-    const ear = `Ear${S}` as BoneName;
-    // ears: long swept fins with a seam of light down the inside
-    egg(.042, .165, .024, pearl, ear, side * .175, 1.835, .02, 0, 0, -side * .2);
-    egg(.011, .12, .006, light, ear, side * .17, 1.84, -.004, 0, 0, -side * .2, 16);
-    // side sensors: a ring of light set flush into the shell
-    egg(.05, .05, .012, faceGlass, 'Head', side * .243, 1.52, 0, 0, Math.PI / 2, 0, 24);
-    ring(.052, .007, light, 'Head', side * .247, 1.52, 0, 0, Math.PI / 2, 0);
-    eyes.push(part(new RoundedBoxGeometry(.05, .09, .012, 5, .023), light, 'Head', side * .09, 1.525, -.239, 0, 0, -side * .04));   // (5 segments: enough points to bend into a smile)
-    // arm: shell segments with light at the joints (no axles: held by fields)
-    const UA = `UpperArm${S}` as BoneName, LA = `LowerArm${S}` as BoneName, H = `Hand${S}` as BoneName;
-    egg(.072, .062, .068, pearl, 'Chest', side * .232, 1.18, 0);
-    orb(.026, UA, side * .238, 1.155, 0);
-    limb(v(side * .25, 1.12, 0), v(side * .285, .945, .012), .054, .044, pearl, UA);
-    orb(.024, LA, side * .29, .9, .015);
-    limb(v(side * .29, .865, .012), v(side * .283, .735, -.005), .043, .054, pearl, LA);
-    ring(.05, .006, light, LA, side * .283, .728, -.005);
-    egg(.04, .055, .048, graphite, H, side * .28, .665, -.012);
-    // leg
-    const UL = `UpperLeg${S}` as BoneName, LL = `LowerLeg${S}` as BoneName, F = `Foot${S}` as BoneName;
-    orb(.026, UL, side * .1, .675, 0);
-    limb(v(side * .102, .65, 0), v(side * .12, .435, .006), .07, .052, pearl, UL);
-    orb(.026, LL, side * .12, .4, .005);
-    limb(v(side * .122, .365, .006), v(side * .138, .15, 0), .053, .043, pearl, LL);
-    ring(.047, .006, light, LL, side * .138, .135, 0);
-    egg(.062, .048, .13, pearl, F, side * .14, .062, -.05);
-    egg(.064, .016, .136, graphite, F, side * .14, .018, -.05);
-    // 8 Nov: more of a machine from far ahead, still seamless: plates that sit on the shell, each edged in light
-    egg(.092, .056, .086, pearl, UA, side * .247, 1.205, 0, 0, 0, -side * .4);                      // shoulder cap
-    ring(.06, .005, light, UA, side * .258, 1.155, 0, Math.PI / 2, 0, side * .1);
-    limb(v(side * .288, .835, .012), v(side * .286, .795, .0), .052, .054, graphite, LA);          // forearm band
-    ring(.058, .004, light, LA, side * .288, .848, .012);
-    egg(.043, .052, .05, graphite, H, side * .28, .668, -.012);                                       // palm
-    limb(v(side * .262, .672, -.034), v(side * .252, .628, -.05), .014, .011, graphite, H);          // thumb
-    for (const fx of [-.012, 0, .012]) limb(v(side * (.28 + fx), .652, -.016), v(side * (.282 + fx * 1.1), .598, -.02), .0135, .0105, graphite, H);   // fingers
-    egg(.06, .05, .05, pearl, LL, side * .122, .408, -.032);                                          // knee cap
-    egg(.022, .085, .02, graphite, LL, side * .131, .262, -.04, -.05);                               // shin plate
-    ring(.044, .004, light, LL, side * .131, .33, 0);
-    egg(.04, .09, .02, pearl, UL, side * .108, .54, -.052);                                        // thigh plate
-    egg(.058, .03, .05, graphite, F, side * .14, .05, -.1);                                           // toe cap
-    box(.05, .008, .01, .004, light, F, side * .14, .046, .078);                                      // heel strip
-    box(.1, .008, .01, .004, light, 'Chest', side * .075, 1.175, -.153, -side * .5);                  // light seams over the chest
-  }
-  // belt, and a spine pack where the wings grow from
-  part(new T.TorusGeometry(.128, .012, 8, 40).rotateX(Math.PI / 2).scale(1, 1, .8), graphite, 'Hips', 0, .78, 0);
-  part(new T.TorusGeometry(.128, .004, 8, 40).rotateX(Math.PI / 2).scale(1, 1, .8), light, 'Hips', 0, .765, 0);
-  egg(.07, .1, .05, graphite, 'Chest', 0, 1.115, .152);
-  part(new T.TorusGeometry(.04, .006, 8, 24), light, 'Chest', 0, 1.115, .198);
-  for (const side of [-1, 1]) egg(.016, .09, .04, pearl, 'Chest', side * .07, 1.16, .15, 0, side * .3, side * .15);
-  // collar + ribbon scarf (spread across the scarf chain so it can flutter)
-  part(new T.TorusGeometry(.12, .041, 8, 24), cloth, 'Neck', 0, 1.285, 0, Math.PI / 2);
-  box(.115, .09, .12, .028, cloth, 'Scarf1', -.13, 1.27, .09, -.22);
+
+  // ---------------------------------------------------------------- the bell (torso)
+  // a handbell: it bends from the hips to the chest without a seam
+  const bellBones = along('Hips', 'Chest', .49, .57);   // (P1-Z3: above the chest ring, which rides the hips with the shell round it)
   {
-    const centers = [v(-.13, 1.29, .11), v(-.20, 1.18, .22), v(-.27, 1.01, .28), v(-.32, .82, .30), v(-.43, .66, .29), v(-.47, .62, .265)];
-    const widths = [.075, .09, .085, .078, .063, .01];
-    const chain: BoneName[] = ['Scarf1', 'Scarf1', 'Scarf2', 'Scarf2', 'Scarf3', 'Scarf3'];
-    const pos: number[] = [], uvs: number[] = [], idx: number[] = [], si: number[] = [], sw: number[] = [];
-    centers.forEach((p, i) => {
-      for (const [j, t] of [-1, 0, 1].entries()) {
-        pos.push(p.x + t * widths[i], p.y - t * .015, p.z + (t === 0 ? .02 : 0)); uvs.push(j / 2, i / (centers.length - 1));
-        si.push(index(chain[i]), 0, 0, 0); sw.push(1, 0, 0, 0);
-      }
-      if (i < centers.length - 1) for (let j = 0; j < 2; j++) { const a = i * 3 + j; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
-    });
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
-    g.setIndex(idx); g.computeVertexNormals();
+    const lip: [number, number][] = [[.1475, .3], [.151, .29], [.1555, .2855]];   // the lip rolls under into the open mouth
+    const g = new T.LatheGeometry([...lip, ...BELL].map(([r, y]) => new T.Vector2(r, y)), seg(40)); g.scale(1, 1, BELL_Z);
+    part(g, pearl, bellBones);
+    // the mouth, open and hollow, lit from inside: teal at the rim, lumen gold deeper
+    const inner: [number, number][] = [[.1475, .3], [.141, .33], [.128, .36], [.106, .39], [.072, .41], [0, .418]];
+    const gi = flip(new T.LatheGeometry(inner.map(([r, y]) => new T.Vector2(r, y)), seg(28))); gi.scale(1, 1, BELL_Z);
+    part(gi, light, bellBones, 0, 0, 0, 0, 0, 0, p => TEAL + ss(.3, .38, p.y) * (1 - TEAL));
+    // the lip: a bellbrass rim 1.2 cm tall (he is a bell of the town of bells), the teal said-seam just above it
+    // (P1-Z3) 2 cm tall, and a thin band where the crown meets the body (a handbell's shoulder)
+    if (BRASS) { const rim = new T.LatheGeometry([[.1505, .2815], [.1745, .2815], [.1772, .2865], [.1772, .2965], [.1748, .3015], [.1612, .3045]].map(([r, y]) => new T.Vector2(r, y)), seg(40)); rim.scale(1, 1, BELL_Z); part(tint(rim, '#c99a4e'), pearl, 'Hips');
+      part(tint(new T.TorusGeometry(bellR(.525) + .001, .0035, 5, seg(36)).rotateX(Math.PI / 2).scale(1, 1, BELL_Z), '#c99a4e'), pearl, 'Chest', 0, .525, 0); }
+    part(new T.TorusGeometry(BRASS ? bellR(.309) + .0025 : .1715, .0032, 4, seg(40)).rotateX(Math.PI / 2).scale(1, 1, BELL_Z), light, 'Hips', 0, BRASS ? .309 : .2925, 0);
+  }
+  // the porthole on his chest (8 cm): his word ring glows here; the chest opens round it onto the engine inside
+  const PORT = v(0, .45, -bellR(.45) * BELL_Z);
+  {
+    // (P1-Z2) his identity: a full ring of teal light 8.6 cm across standing proud on the bell, the dark porthole inside;
+    // it bends with the bell (the same weights), so no clip sinks half of it into the shell
+    const slope = BELL_Z * (bellR(PORT.y - .01) - bellR(PORT.y + .01)) / .02, nrm = v(0, slope, -1).normalize(), tilt = Math.atan(slope);
+    const at = (k: number) => PORT.clone().addScaledVector(nrm, k);
+    // (P1-Z3) upright: seated on a small flattened boss of the shell, so it is a circle from the front
+    void at; void tilt; const face = -bellR(PORT.y - .043) * BELL_Z - .008;   // in front of the dome at the ring's lowest point
+    const rigid = (): W => [['Hips', 1]];   // (one blend for all of it: a blend across it sheared the circle)
+    part(new T.CylinderGeometry(.05, .056, .05, seg(28)).rotateX(Math.PI / 2), pearl, rigid, 0, PORT.y, face + .025);
+    egg(.036, .036, .005, graphite, rigid, 0, PORT.y, face - .001, 0, 0, 0, 16);
+    part(new T.TorusGeometry(.043, .0065, 8, seg(36)), light, rigid, 0, PORT.y, face - .003);
+    // ...and a smaller, dimmer one between the shoulder blades (the follow camera's view of his mark)
+    { const by = .48, bs = BELL_Z * (bellR(by - .01) - bellR(by + .01)) / .02; row = .75;
+      part(new T.TorusGeometry(.025, .004, 6, seg(28)), light, bellBones, 0, by, bellR(by) * BELL_Z + .003, -Math.atan(bs), 0, 0, 1); row = .25; }
+    egg(.028, .028, .016, light, 'Chest', 0, PORT.y, PORT.z + .024, 0, 0, 0, 10);    // the speech engine's core, seen when his chest opens
+    egg(.075, .05, .062, graphite, bellBones, 0, .47, 0, 0, 0, 0, 10);              // ...in a dark hollow (the shell is only a shell)
+  }
+
+  // ---------------------------------------------------------------- the head, floating on a glow
+  const headPts = (x: number, y: number, lift: number) => {   // a point on the head's front at (x, y), `lift` m out along its normal
+    const nx = x / HEAD_R.x, ny = (y - HEAD_C.y) / HEAD_R.y, z = HEAD_C.z - HEAD_R.z * Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    const n = v(x / HEAD_R.x ** 2, (y - HEAD_C.y) / HEAD_R.y ** 2, (z - HEAD_C.z) / HEAD_R.z ** 2).normalize();
+    return v(x, y, z).addScaledVector(n, lift);
+  };
+  part(new T.SphereGeometry(1, seg(36), seg(24)).scale(HEAD_R.x, HEAD_R.y, HEAD_R.z), pearl, 'Head', HEAD_C.x, HEAD_C.y, HEAD_C.z);
+  egg(.05, .006, .046, light, 'Neck', 0, .621, .004, 0, 0, 0, 16);   // the glow that holds it (no neck)
+  // the face: a dark glass plate set flush into the front, no bezel; wide (about 60% of the head) so it wraps a little
+  // round the front, with one soft painted reflection band
+  const FW = .19, FH = .115, FR = .05, FY = .758;
+  const inPlate = (x: number, y: number): [number, number] => { const hx = FW / 2 - FR, hy = FH / 2 - FR, cx = Math.max(-hx, Math.min(hx, x)), cy = Math.max(-hy, Math.min(hy, y)), dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy); return d <= FR ? [x, y] : [cx + dx / d * FR, cy + dy / d * FR]; };
+  /** a surface patch on the head's front from a grid, facing out */
+  const patch = (pos: number[], idx: number[]) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    let z = 0; const N = g.getAttribute('normal'); for (let i = 0; i < N.count; i++) z += N.getZ(i); if (z > 0) flip(g); return g; };   // (it faces -z, the front)
+  {
+    const nx = seg(20), ny = seg(12), pos: number[] = [], idx: number[] = [];
+    const sky = new T.Color(GLASS_SKY), col: number[] = [], dark = new T.Color('#05080f'), c = new T.Color();
+    dark.setRGB(dark.r / sky.r, dark.g / sky.g, dark.b / sky.b); sky.setRGB(1, 1, 1);   // (as shares of the material's colour)
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const [x, y] = inPlate(-FW / 2 + FW * i / nx, -FH / 2 + FH * j / ny); pos.push(...headPts(x, FY + y, .0012).toArray());
+      const band = ss(.55, .92, (y / FH + .5) - x / FW * .35) * (1 - ss(.94, 1.06, (y / FH + .5) - x / FW * .35)); c.copy(dark).lerp(sky, band * .8); col.push(c.r, c.g, c.b); }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; idx.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); }
+    const plate = patch(pos, idx); plate.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    part(plate, faceGlass, 'Head');
+  }
+  // eyes of light (#6EE0D4) and a thin light line under them, on the glass; their shapes are morph targets:
+  // 0 blink, 1 glad (arcs), 2 worried (tilted, inner ends up), 3 surprised (tall), 4 talk (the line opens),
+  // 5 curious (round), 6 thinking (flat lines)
+  const MORPHS = 7;
+  const faceParts: { geo: T.BufferGeometry; D: Float32Array[] }[] = [];
+  /** a strip of light on the glass: `shape(k, t)` gives [x, top, bottom] at t (−1 … 1) for target k (−1: its usual shape) */
+  function lightShape(cx: number, cy: number, M: number, shape: (k: number, t: number) => [number, number, number]) {
+    const at = (k: number) => { const out: number[] = []; for (let i = 0; i < M; i++) { const t = -Math.cos(Math.PI * i / (M - 1)), [x, top, bot] = shape(k, t); out.push(...headPts(cx + x, cy + top, .003).toArray(), ...headPts(cx + x, cy + bot, .003).toArray()); } return out; };
+    const idx: number[] = []; for (let i = 0; i < M - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    const base = at(-1), g = patch(base, idx), front = g.index!.array.slice();
     const flat = g.toNonIndexed(); g.dispose();
-    flat.setAttribute('skinIndex', new T.Uint16BufferAttribute(new Uint16Array(flat.getAttribute('position').count * 4), 4));
-    flat.setAttribute('skinWeight', new T.Float32BufferAttribute(new Float32Array(flat.getAttribute('position').count * 4), 4));
-    // re-derive per-vertex chain bone from height after de-indexing
-    const P = flat.getAttribute('position'), SI = flat.getAttribute('skinIndex'), SW = flat.getAttribute('skinWeight');
-    for (let i = 0; i < P.count; i++) { const y = P.getY(i); const b = y > 1.1 ? 'Scarf1' : y > .9 ? 'Scarf2' : 'Scarf3'; SI.setX(i, index(b)); SW.setX(i, 1); }
-    const list = buckets.get(cloth) ?? []; list.push(flat); buckets.set(cloth, list);
+    const D = Array.from({ length: MORPHS }, (_, k) => { const tgt = at(k), d = new Float32Array(front.length * 3); front.forEach((vi, j) => { for (let c = 0; c < 3; c++) d[j * 3 + c] = (tgt[vi * 3 + c] - base[vi * 3 + c]) * MU; }); return d; });
+    faceParts.push({ geo: part(flat, light, 'Head'), D });
+  }
+  const oval = (a: number, b: number, t: number, dy = 0): [number, number, number] => { const h = b * Math.sqrt(Math.max(0, 1 - t * t)); return [a * t, dy + h, dy - h]; };
+  for (const side of [-1, 1]) {
+    const ex = side * .045, ey = FY + .009, inward = -side;   // (his left eye is at −x: its inner end points +x)
+    lightShape(ex, ey, 13, (k, t) => {
+      switch (k) {
+        case 0: return oval(.0145, .0018, t);
+        case 1: { const c = .0095 * (1 - t * t) - .0035, th = .0034 * (.4 + .6 * Math.sqrt(Math.max(0, 1 - t * t))); return [.0175 * t, c + th, c - th]; }
+        case 2: { const [x, a, b] = oval(.013, .018, t, -.002), r = .38 * inward; return [x * Math.cos(r), a + x * Math.sin(r) - .002 * (1 + t * inward), b + x * Math.sin(r)]; }
+        case 3: return oval(.0115, .033, t);
+        case 5: return oval(.0175, .0175, t);
+        case 6: return oval(.0185, .0032, t);
+        default: return oval(.0128, .025, t);
+      }
+    });
+  }
+  lightShape(0, FY - .036, 11, (k, t) => {
+    const r = Math.sqrt(Math.max(0, 1 - t * t));
+    switch (k) {
+      case 1: return [.022 * t, .0024 * r + .006 * t * t - .002, -.0024 * r + .006 * t * t - .002];   // corners up
+      case 2: return [.02 * t, .0024 * r - .005 * t * t + .0015, -.0024 * r - .005 * t * t + .0015]; // corners down
+      case 3: return [.012 * t, .005 * r, -.005 * r];                                                 // a small o
+      case 4: return [.017 * t, .0075 * r, -.0075 * r];                                               // open
+      default: return [.022 * t, .0024 * r, -.0024 * r];
+    }
+  });
+
+  // ---------------------------------------------------------------- the fins (option 3): short flat sails at the temples
+  // 16 cm, swept back and out, pearl outside and teal-lit inside; the LEFT one folded 35° at 60% of its length, always
+  // (his identity, and the ending's clue). They are the EarL / EarR bones and swing from their roots on springs.
+  for (const side of [-1, 1] as const) {
+    const bone = (side < 0 ? 'EarL' : 'EarR') as BoneName, at = finRoot(side), L = .18;
+    // (review, 11 Dec: from the front they read as cat ears) swept back and a touch down, standing nearly upright in
+    // their own plane: narrow from the front, a small sail from the side (a long chord, a thin section)
+    const d = v(side * .36, -.07, .93).normalize(), n = v(side, .12, 0); n.addScaledVector(d, -n.dot(d)).normalize();
+    const w = new T.Vector3().crossVectors(n, d).normalize(); if (w.y < 0) w.negate();
+    const basis = new T.Matrix4().makeBasis(d, w, n).setPosition(at);
+    const sail = (k: number) => { const s = new T.Shape(); s.moveTo(0, -.028 * k); s.quadraticCurveTo(.07 * k, -.03 * k, L * (.98 - (1 - k) * .4), .028 * k + (1 - k) * .01); s.quadraticCurveTo(.05 * k, .055 * k, 0, .05 * k); s.closePath(); return s; };
+    // the fold: past 60% of the length the tip turns 35° about the fin's width, outward
+    const fold = (g: T.BufferGeometry) => { if (side > 0) return g; const P = g.getAttribute('position'), f = .6 * L, c = Math.cos(35 * Math.PI / 180), s = Math.sin(35 * Math.PI / 180);
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); if (x <= f) continue; const dx = x - f; P.setX(i, f + dx * c - z * s); P.setZ(i, dx * s + z * c); } g.computeVertexNormals(); return g; };
+    // folded paper: a crease runs along the fin, its two halves 14 degrees apart, flat-faced (crisp facets)
+    const crease = (g: T.BufferGeometry) => { const P = g.getAttribute('position'); for (let i = 0; i < P.count; i++) P.setZ(i, P.getZ(i) + Math.abs(P.getY(i) - .012) * .12 * Math.min(1, P.getX(i) / (.3 * L) + .3)); return g; };
+    const shell = new T.ExtrudeGeometry(sail(1), { depth: .003, bevelEnabled: true, bevelThickness: .0012, bevelSize: .0012, bevelSegments: 1, curveSegments: seg(6) }); shell.translate(0, 0, -.0015);
+    part(fold(crease(shell)).applyMatrix4(basis), pearl, bone);
+    const inside = flip(new T.ShapeGeometry(sail(.8), seg(6))); inside.translate(.01, .004, -.0033);
+    part(fold(crease(inside)).applyMatrix4(basis), light, bone);
+    egg(.013, .013, .013, light, bone, at.x - side * .006, at.y, at.z, 0, 0, 0, 10);   // the teal glow it floats on
+  }
+
+  // ---------------------------------------------------------------- arms and legs: single blown-glass drops
+  /** a drop along a (top) to b (bottom): radius by t (0 top … 1 bottom) from `r(t)`, closed at both ends */
+  /** the light's place along a limb a (top) … b (tip): 0 at `from` of its length, 1 at its tip (finger and toe pieces: 1) */
+  const along01 = (a: T.Vector3, b: T.Vector3, from: number) => { const d = b.clone().sub(a), L2 = d.lengthSq(); return (p: T.Vector3) => Math.min(1, Math.max(0, (p.clone().sub(a).dot(d) / L2 - from) / (1 - from))); };
+  function drop(a: T.Vector3, b: T.Vector3, r: (t: number) => number, m: T.Material, bone: BoneName | ((p: T.Vector3) => W), radial: number, rings: number, shape?: (g: T.BufferGeometry) => void, t0 = 0, t1 = 1, u?: (p: T.Vector3) => number) {
+    const L = a.distanceTo(b), pts: T.Vector2[] = [];
+    for (let k = 0; k <= rings; k++) { const t = t1 - (t1 - t0) * k / rings; pts.push(new T.Vector2(Math.max(1e-4, r(t)), (1 - t) * L)); }   // bottom (t1) to top (t0)
+    const g = new T.LatheGeometry(pts, seg(radial)); shape?.(g);
+    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(v(0, 1, 0), a.clone().sub(b).normalize()));
+    return part(g, m, bone, b.x, b.y, b.z, 0, 0, 0, u ?? TEAL);
+  }
+  for (const side of [-1, 1]) {
+    const S = side > 0 ? 'R' : 'L';
+    const UA = `UpperArm${S}` as BoneName, LA = `LowerArm${S}` as BoneName, H = `Hand${S}` as BoneName;
+    const UL = `UpperLeg${S}` as BoneName, LL = `LowerLeg${S}` as BoneName, F = `Foot${S}` as BoneName;
+    // arm: one drop off the crown's side (a lens of light between), slim at the top, fuller toward the hand; it bends
+    // through the elbow's bone without a hinge
+    egg(.0035, .013, .013, light, UA, side * .108, .536, 0, 0, 0, side * .7, 8);
+    const ar = (t: number) => .0075 + .0145 * Math.sin(Math.PI / 2 * Math.min(1, t * 1.15)) * (t > .9 ? Math.sqrt(Math.max(0, 1 - (t - .9) / .1 * .5)) : 1) * (1 - .25 * Math.max(0, t - .92) / .08);
+    const aw = (p: T.Vector3): W => { const k = ss(.48, .4, p.y); return [[UA, 1 - k], [LA, k]]; };
+    // (P1-Z2) its last third is light: the arm fades into a teal hand, as the concept's limbs do
+    { const a = v(side * .121, .535, 0), b = v(side * .181, .36, -.004);
+      glowOf = along01(a, b, .6); drop(a, b, ar, pearl, aw, 10, 13); glowOf = null; }
+    // hand: a rounded palm out of the drop's end, three fingers and a thumb, of light
+    glowOf = () => 1;
+    part(new T.SphereGeometry(1, seg(10), 7).scale(.012, .019, .017), pearl, H, side * .184, .342, -.005, 0, 0, side * .12);
+    for (const fz of [-.014, -.004, .006]) taper(v(side * .186, .33, fz), v(side * .19, .308, fz - .004), .0062, .005, pearl, H, 6, 2);
+    taper(v(side * .175, .346, -.018), v(side * .168, .33, -.029), .0064, .0052, pearl, H, 6, 2); glowOf = null;
+    // leg: one teardrop, narrow at the top where it vanishes into the bell's lit mouth, swelling toward the ground into
+    // the foot as one form (pushed forward at the toe), a graphite sole under it; knee and ankle bones bend it smoothly
+    const legW = (p: T.Vector3): W => { if (p.y > .2) { const k = ss(.33, .22, p.y); return [[UL, 1 - k], [LL, k]]; } const k = ss(.1, .045, p.y); return [[LL, 1 - k], [F, k]]; };
+    const lr = (t: number) => t < .86 ? .006 + .034 * Math.pow(t / .86, 1.6) : .04 * Math.sqrt(Math.max(0, 1 - Math.pow((t - .86) / .14, 2)));
+    const toe = (g: T.BufferGeometry) => { const P = g.getAttribute('position'); for (let i = 0; i < P.count; i++) { const y = P.getY(i), k = Math.max(0, (.075 - y) / .075); P.setZ(i, P.getZ(i) * (1 + .55 * k) - .028 * k); } g.computeVertexNormals(); };
+    // (P1-Z2) its last third (the foot) is teal light over the graphite sole
+    { const a = v(side * .062, .4, 0), b = v(side * .072, 0, -.008);
+      glowOf = along01(a, b, .6); drop(a, b, lr, pearl, legW, 14, 16, toe); glowOf = null; }
+    egg(.034, .006, .052, graphite, F, side * .072, .006, -.03, 0, 0, 0, 14);
+  }
+
+  // ---------------------------------------------------------------- the scarf (Mira's): a wrap on his shoulders under
+  // the glow, a knot at his left, and a tail to mid-back that trails and flutters (the only cloth that moves)
+  // (P1-Z2) chunkier: twice round the neck gap
+  part(inCm(new T.TorusGeometry(.066, .019, seg(7), seg(24)), 28, 8).rotateX(Math.PI / 2).scale(1, 1, .93), cloth, 'Chest', 0, .574, .002);
+  part(inCm(new T.TorusGeometry(.058, .017, seg(7), seg(24)), 26, 7).rotateX(Math.PI / 2 - .12).scale(1, 1, .93), cloth, 'Chest', 0, .596, .004);
+  const knot = scarfAt(0);
+  part(inCm(new T.SphereGeometry(1, seg(10), 7), 16, 8).scale(.027, .025, .023), cloth, 'Scarf1', knot.x + .002, knot.y + .004, knot.z - .006, 0, 0, .3);
+  /** a ribbon of weft along a path (s 0 … 1), `wd(s)` wide, facing out from his middle; its vertices keep their s */
+  const ribbon = (at: (s: number) => T.Vector3, wd: (s: number) => number, N: number) => {
+    const pos: number[] = [], uvs: number[] = [], idx: number[] = [], ks: number[] = []; let run = 0, last = at(0);
+    for (let i = 0; i <= N; i++) {
+      const s = i / N, p = at(s), tan = at(Math.min(1, s + .02)).sub(at(Math.max(0, s - .02))).normalize(); run += p.distanceTo(last); last = p;
+      const out = v(p.x, 0, p.z).normalize(), across = new T.Vector3().crossVectors(tan, out).normalize();
+      for (const [j, k] of [-1, 0, 1].entries()) { const c = p.clone().addScaledVector(across, k * wd(s) / 2).addScaledVector(out, k === 0 ? .003 : 0); pos.push(c.x, c.y, c.z); uvs.push(k * wd(s) * 50, run * 100); ks.push(s); }
+      if (i < N) for (let j = 0; j < 2; j++) { const a = i * 3 + j; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
+    return { g, ks };
+  };
+  {
+    // the tail: weights by its place along the chain (blended, so it bends without a crease)
+    const { g, ks } = ribbon(s => scarfAt(s), s => (.05 - .014 * s) * (s > .97 ? .5 : 1), seg(14)), flat = g.toNonIndexed(), I = g.index!.array;
+    const sAt = new Float32Array(I.length); for (let j = 0; j < I.length; j++) sAt[j] = ks[I[j]];
+    let j = 0; part(flat, cloth, () => { const s = sAt[j++]; if (s < .45) { const k = ss(.15, .45, s); return [['Scarf1', 1 - k], ['Scarf2', k]]; } const k = ss(.5, .75, s); return [['Scarf2', 1 - k], ['Scarf3', k]]; });
+    g.dispose();
+    // the knot's short end, hanging at the front of his left shoulder
+    part(ribbon(s => knot.clone().add(v(-.012 - .016 * s, -.012 - .07 * s, -.012 - .012 * s)), s => .036 - .01 * s, 4).g, cloth, 'Scarf1');
   }
 
   // ---------------------------------------------------------------- merge into skinned meshes
-  const eyeMeshes: T.SkinnedMesh[] = [];
+  let eyeMesh: T.SkinnedMesh | null = null;
   for (const [material, parts] of buckets) {
     const geometry = mergeGeometries(parts, false); if (!geometry) throw new Error('Zip part attributes do not match');
     const mesh = new T.SkinnedMesh(geometry, material);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     root.add(mesh); mesh.bind(skeleton, new T.Matrix4());
-    if (material === light) eyeMeshes.push(mesh);
+    if (material === light) {
+      // the face's morph targets, placed where the eyes and the line sit in the merged geometry
+      const n = geometry.getAttribute('position').count, D = Array.from({ length: MORPHS }, () => new Float32Array(n * 3));
+      let at = 0; for (const g of parts) { const f = faceParts.find(x => x.geo === g); if (f) for (let k = 0; k < MORPHS; k++) D[k].set(f.D[k], at * 3); at += g.getAttribute('position').count; }
+      geometry.morphAttributes.position = D.map(d => new T.Float32BufferAttribute(d, 3)); geometry.morphTargetsRelative = true;
+      mesh.updateMorphTargets(); mesh.morphTargetInfluences = new Array(MORPHS).fill(0); eyeMesh = mesh;
+    }
     for (const g of parts) g.dispose();
   }
-  // the face: two light pills behind the visor and a small mouth. Morphs (relative): 0 blink (shut),
-  // 1 glad (short, raised and bowed: smiling eyes; the mouth smiles), 2 sad (heavy lids; the mouth
-  // turns down), 3 wide (taller), 4 talk (the mouth opens).
-  const eyeMesh = eyeMeshes[0];
-  if (eyeMesh) {
-    const P = eyeMesh.geometry.getAttribute('position') as T.BufferAttribute;
-    const D = [0, 1, 2, 3, 4].map(() => new Float32Array(P.count * 3));
-    for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-      if (z > -.2) continue;
-      if (Math.abs(x) < .035 && Math.abs(y - 1.432) < .02) {   // the mouth
-        const u = Math.min(1, Math.abs(x) / .022), dy = y - 1.432;
-        D[1][i * 3 + 1] = u * u * .009 - .002; D[1][i * 3] = x * .25;               // a smile: corners up
-        D[2][i * 3 + 1] = -u * u * .007 + .002;                                      // turned down
-        D[4][i * 3 + 1] = dy < 0 ? -.016 * (1 - u * u * .6) : .002; D[4][i * 3] = -x * .15;   // open: a round "o"
-        continue;
-      }
-      if (!(Math.abs(Math.abs(x) - .09) < .04 && Math.abs(y - 1.525) < .06)) continue;
-      const dx = x - Math.sign(x) * .09, dy = y - 1.525, u = Math.min(1, Math.abs(dx) / .026);
-      D[0][i * 3 + 1] = (1.51 + dy * .1) - y;
-      D[1][i * 3] = dx * .4; D[1][i * 3 + 1] = -dy * .72 + .006 + (1 - u * u) * .03;   // thin, wide, bowed up: ◠ (smiling eyes)
-      D[2][i * 3 + 1] = -Math.max(0, dy) * .6 - .006;                    // heavy lids: the tops come down
-      D[3][i * 3] = dx * .12; D[3][i * 3 + 1] = dy * .28;
-    }
-    eyeMesh.geometry.morphAttributes.position = D.map(d => new T.Float32BufferAttribute(d, 3));
-    eyeMesh.geometry.morphTargetsRelative = true;
-    eyeMesh.updateMorphTargets(); eyeMesh.morphTargetInfluences = [0, 0, 0, 0, 0];
-  }
-  /** a feeling as slit shapes and ear set: [glad, sad, wide, ears (+ up, − down)] */
-  const ZIP_FEEL: Record<string, [number, number, number, number]> = {
-    warm: [.45, 0, 0, .1], happy: [1, 0, 0, .25], proud: [.8, 0, .1, .2], curious: [0, 0, .35, .25],
-    worried: [0, .7, .1, -.25], sad: [0, 1, 0, -.45], afraid: [0, .6, .6, -.35], shocked: [0, 0, 1, .3], determined: [.15, 0, -.2, 0],
+  /** a feeling as eye shapes and fin set: [glad, worried, surprised, curious, thinking, fins (+ up, − down)] */
+  const ZIP_FEEL: Record<string, [number, number, number, number, number, number]> = {
+    warm: [.4, 0, 0, 0, 0, .05], happy: [1, 0, 0, 0, 0, .12], proud: [.75, 0, .1, 0, 0, .1], curious: [0, 0, 0, 1, 0, .12],
+    worried: [0, 1, 0, 0, 0, -.12], sad: [0, .8, 0, 0, .25, -.2], afraid: [0, .55, .55, 0, 0, -.16], shocked: [0, 0, 1, 0, 0, .14],
+    determined: [0, 0, 0, 0, .55, 0], thinking: [0, 0, 0, 0, 1, 0],
   };
-  const feelNow = [0, 0, 0, 0]; let feltZip: string | null = null;
+  const feelNow = [0, 0, 0, 0, 0, 0]; let feltZip: string | null = null, feltWas = '', startle = 0;
 
   // ---------------------------------------------------------------- shape-shifting (2 Nov: "a nanobot
   // tech, which can shape shift according to needs"). A form grows out of him cell by cell while the
   // part it replaces comes apart the same way, and a stream of motes carries the matter across.
   const lightSkin = naniteSkin(light, { pattern: false, key: 'zip-light' });
   skins.push(lightSkin);
-  const swarm = buildNaniteSwarm(root as unknown as T.Scene, { max: 360 });
+  const swarm = buildNaniteSwarm(root as unknown as T.Scene, { max: 360, size: .02 });
   swarm.points.matrixWorldAutoUpdate = false; swarm.points.matrixWorld.identity();   // its motes are placed in world space
   const restOf = (bone: BoneName, p: T.Vector3) => { const [x, y, z] = JOINTS[bone]; return p.clone().sub(v(x, y, z)); };
   const worldAt = (bone: BoneName, rest: T.Vector3) => { const local = restOf(bone, rest), out = new T.Vector3(); return () => bones[bone].localToWorld(out.copy(local)); };
-  const CHEST = v(0, 1.115, -.15), HAND = v(.28, .665, -.012), BACK = v(0, 1.15, .14);
+  const CHEST = mv(PORT.x, PORT.y, PORT.z), HAND = mv(.184, .34, -.006), BACK = mv(0, .47, bellR(.47) * BELL_Z + .004);
   // the cage his right hand becomes (to catch and hold the spark)
   const formLight = new T.MeshStandardMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: 1.1, roughness: .3 });
   const cageSkin = naniteSkin(formLight, { pattern: false, key: 'zip-form-light' });
@@ -313,27 +508,38 @@ export function buildZipRig(): ZipRig {
   const forms: Record<ZipForm, { k: number; on: boolean }> = { chest: { k: 0, on: false }, cage: { k: 0, on: false }, wings: { k: 0, on: false }, signal: { k: 0, on: false } };
   const chestAt = worldAt('Chest', CHEST), handAt = worldAt('HandR', HAND), backAt = worldAt('Chest', BACK);
   const tipAt = (side: number) => { const out = new T.Vector3(); return () => wingMeshes[side > 0 ? 1 : 4].localToWorld(out.set(.5, 0, 0)); };
-  const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   function shift(form: ZipForm, on: boolean) {
     const f = forms[form]; if (f.on === on) return; f.on = on;
     root.updateMatrixWorld(true);
     // the matter crosses: out of the body into the new form, or back
-    if (form === 'chest') { const ring = Array.from({ length: 6 }, (_, i) => { const p = new T.Vector3(); return () => chestAt().clone().add(p.set(Math.cos(i) * .22, Math.sin(i * 1.7) * .18, -.12)); }); for (const r of ring) on ? swarm.stream(chestAt, r, 8, .6, { spread: .05, curl: .15 }) : swarm.stream(r, chestAt, 8, .6, { spread: .05, curl: .15 }); }
-    if (form === 'cage') on ? swarm.stream(handAt, handAt, 36, .7, { spread: .03, curl: .18 }) : swarm.stream(handAt, chestAt, 40, .9, { spread: .07, curl: .3 });
-    if (form === 'wings') for (const sd of [1, -1]) on ? swarm.stream(backAt, tipAt(sd), 55, .9, { spread: .05, curl: .25, stagger: .45 }) : swarm.stream(tipAt(sd), backAt, 55, .8, { spread: .1, curl: .2, stagger: .3 });
+    if (form === 'chest') { const ring = Array.from({ length: 6 }, (_, i) => { const p = new T.Vector3(); return () => chestAt().clone().add(p.set(Math.cos(i) * .13, Math.sin(i * 1.7) * .11, -.07)); }); for (const r of ring) on ? swarm.stream(chestAt, r, 8, .6, { spread: .03, curl: .09 }) : swarm.stream(r, chestAt, 8, .6, { spread: .03, curl: .09 }); }
+    if (form === 'cage') on ? swarm.stream(handAt, handAt, 36, .7, { spread: .02, curl: .11 }) : swarm.stream(handAt, chestAt, 40, .9, { spread: .04, curl: .18 });
+    if (form === 'wings') for (const sd of [1, -1]) on ? swarm.stream(backAt, tipAt(sd), 55, .9, { spread: .03, curl: .15, stagger: .45 }) : swarm.stream(tipAt(sd), backAt, 55, .8, { spread: .06, curl: .12, stagger: .3 });
     // signal: the whole body comes apart into a river of motes (he travels as light) and re-forms at the other end
-    if (form === 'signal') on ? swarm.stream(chestAt, chestAt, 140, 1.1, { spread: .35, curl: .5, stagger: .6 }) : swarm.stream(chestAt, chestAt, 140, .9, { spread: .5, curl: .4, stagger: .5 });
+    if (form === 'signal') on ? swarm.stream(chestAt, chestAt, 140, 1.1, { spread: .21, curl: .3, stagger: .6 }) : swarm.stream(chestAt, chestAt, 140, .9, { spread: .3, curl: .24, stagger: .5 });
   }
   // at rest, now and then a few motes lift off him and settle back (he is never quite still)
-  const restSpots = ([['Head', v(.12, 1.7, .05)], ['Head', v(-.15, 1.62, .08)], ['Chest', v(.2, 1.2, .02)], ['Chest', v(-.18, 1.12, .08)], ['UpperArmR', v(.27, 1.05, 0)], ['UpperArmL', v(-.27, 1.0, 0)], ['EarR', v(.19, 1.9, .02)], ['EarL', v(-.19, 1.88, .02)], ['Hips', v(.1, .76, .06)]] as [BoneName, T.Vector3][]).map(([b, p]) => worldAt(b, p));
+  const restSpots = ([['Head', mv(.1, .86, .05)], ['Head', mv(-.12, .79, .07)], ['Chest', mv(.1, .49, .06)], ['Chest', mv(-.1, .43, .08)], ['UpperArmR', mv(.15, .46, 0)], ['UpperArmL', mv(-.15, .44, 0)],
+    ['EarR', mv(.2, .8, .13)], ['EarL', mv(-.19, .79, .12)], ['Hips', mv(.08, .33, .12)]] as [BoneName, T.Vector3][]).map(([b, p]) => worldAt(b, p));
   let driftT = 1.5;
   function tickDrift(dt: number, still: boolean) {
     driftT -= dt; if (driftT > 0) return;
     driftT = still ? 1.2 + Math.random() * 2.5 : 3 + Math.random() * 3;
     const at = restSpots[Math.floor(Math.random() * restSpots.length)];
-    swarm.stream(at, at, still ? 5 : 3, 1.6, { spread: .03, curl: .16, stagger: .5 });
+    swarm.stream(at, at, still ? 5 : 3, 1.6, { spread: .02, curl: .1, stagger: .5 });
   }
-  const SIGNAL_HEART = v(0, 1.1, 0);
+  // the soles' heel and toe (the feet are lifted so the lower one stays on the ground: see update)
+  const soles = (['FootL', 'FootR'] as BoneName[]).map((b, i) => [mv((i ? 1 : -1) * .072, 0, .01), mv((i ? 1 : -1) * .072, 0, -.075)].map(p => worldAt(b, p)));
+  // in fast motion his hands and feet trail a few motes (bible §4: the swarm shows)
+  const trailFrom = ([['HandL', mv(-.184, .33, -.006)], ['FootR', mv(.072, .02, -.04)], ['HandR', mv(.184, .33, -.006)], ['FootL', mv(-.072, .02, -.04)]] as [BoneName, T.Vector3][]).map(([b, p]) => worldAt(b, p));
+  let trailT = 0, trailI = 0; const behind = new T.Vector3();
+  function tickTrail(dt: number, speed: number) {
+    if (speed < 2.3) return; trailT -= dt; if (trailT > 0) return; trailT = .07;
+    const from = trailFrom[trailI++ % trailFrom.length], ry = root.rotation.y;
+    behind.copy(from()).add(v(Math.sin(ry) * .28, .05, Math.cos(ry) * .28));
+    swarm.stream(from, behind.clone(), 2, .45, { spread: .012, curl: .05, stagger: .05 });
+  }
+  const SIGNAL_HEART = mv(0, .46, 0);
   const bodyMeshes: T.Mesh[] = []; root.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) bodyMeshes.push(o as T.Mesh); });
   let sigT = 0, pulseK = 0;
   // ...and a bloom of that light round his middle, seen from any side (the follow camera is behind him: the open
@@ -345,17 +551,18 @@ export function buildZipRig(): ZipRig {
   bloom.visible = false; bloom.frustumCulled = false; bloom.renderOrder = 6;
   // and a ring of it that leaves his middle, level, and widens (it reads against the world on either side of him)
   const wave = new T.Mesh(new T.RingGeometry(.9, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#9ff4e8', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide }));
-  wave.visible = false; wave.frustumCulled = false; wave.renderOrder = 6; wave.position.y = 1.12; root.add(wave);
+  wave.visible = false; wave.frustumCulled = false; wave.renderOrder = 6; wave.position.y = PORT.y * MU; root.add(wave);
   // a word or a spark going in: his lights flare and a puff of motes leaves the open chest
-  function pulse(k = 1) { pulseK = Math.max(pulseK, k); root.updateMatrixWorld(true); swarm.stream(chestAt, chestAt, Math.round(10 + 14 * k), .5, { spread: .14 * k + .04, curl: .3, stagger: .15 }); }
+  function pulse(k = 1) { pulseK = Math.max(pulseK, k); root.updateMatrixWorld(true); swarm.stream(chestAt, chestAt, Math.round(10 + 14 * k), .5, { spread: .085 * k + .025, curl: .18, stagger: .15 }); }
   // the heart of the signal: a soft ball of light (what is left of him) that swells as the body goes
   const core = new T.Mesh(new T.IcosahedronGeometry(1, 2), new T.MeshBasicMaterial({ color: '#9ff4e8', transparent: true, opacity: .0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  core.position.copy(restOf('Chest', v(0, 1.12, 0))); core.visible = false; core.frustumCulled = false; bones.Chest.add(core);
+  core.position.copy(restOf('Chest', mv(0, .46, 0))); core.scale.setScalar(.03); core.visible = false;   // (small from the start: main.ts stands him by his box)
+  core.frustumCulled = false; bones.Chest.add(core);
   bloom.position.copy(core.position); bones.Chest.add(bloom);
   function tickForms(dt: number) {
     for (const f of Object.values(forms)) f.k = Math.min(1, Math.max(0, f.k + (f.on ? 1 : -1) * dt / .6));
     const c = forms.chest.k, h = forms.cage.k, w = forms.wings.k, g = ss(0, 1, forms.signal.k);
-    // the chest opens round the engine's lens; the right hand comes apart and the cage grows in its place
+    // the chest opens round the porthole; the right hand comes apart and the cage grows in its place
     for (const sk of skins) {
       sk.cut(0, CHEST, ss(0, 1, c) * .1); sk.cut(1, HAND, ss(0, .55, h) * .092);
       // as a signal he implodes: cells far from his heart go first, so nothing is left floating; re-forming runs the other way
@@ -369,7 +576,7 @@ export function buildZipRig(): ZipRig {
     for (const m of bodyMeshes) m.visible = g < (m.material === cloth ? .5 : .985);
     core.visible = g > .05; (core.material as T.MeshBasicMaterial).opacity = Math.min(.9, ss(.15, .9, g) * (.75 + Math.sin(t * 7) * .15));
     core.scale.setScalar(.03 + ss(.1, 1, g) * (.1 + Math.sin(t * 5) * .012));
-    if (g > .5) { sigT -= dt; if (sigT < 0) { sigT = .12; swarm.stream(chestAt, chestAt, 14, .7, { spread: .3, curl: .45, stagger: .6 }); } }
+    if (g > .5) { sigT -= dt; if (sigT < 0) { sigT = .12; swarm.stream(chestAt, chestAt, 14, .7, { spread: .18, curl: .27, stagger: .6 }); } }
     wingSkin.tick(t, .6); cageSkin.tick(t, 1); swarm.tick(dt);
     return c;
   }
@@ -391,10 +598,12 @@ export function buildZipRig(): ZipRig {
   let t = 0, blinkAt = 2 + Math.random() * 3, blink = 0, gesture: T.AnimationAction | null = null, talkGlow = 0;
   let lookTarget: T.Vector3 | null = null; const headLook = new T.Euler();
   const earVel = [0, 0], earAng = [0, 0], scarfLag = new T.Vector3(); let lastYaw = 0, smoothSpeed = 0;
-  const q = new T.Quaternion(), e = new T.Euler(), tmp = new T.Vector3();
+  const q = new T.Quaternion(), e = new T.Euler(), tmp = new T.Vector3(), footW = new T.Vector3();
   // secondary motion is layered on the clips' pose: each frame starts from the clips' last pose
   // (bones a clip doesn't animate: from rest), never from rest itself (kit/pose-hold.ts)
   const base = poseBase(ORDER.map(n => bones[n]));
+  // (no clip moves these bones' places: the startle's gaps are set from rest each frame)
+  const gapRest = (['Head', 'UpperArmL', 'UpperArmR', 'EarL', 'EarR'] as BoneName[]).map(n => [n, bones[n].position.clone()] as const);
 
   function update(dt: number, speed: number, reduced: boolean) {
     base.restore();
@@ -409,12 +618,17 @@ export function buildZipRig(): ZipRig {
     actions.Idle?.setEffectiveWeight(wIdle);
     actions.Walk?.setEffectiveWeight(wWalk);
     actions.Jog?.setEffectiveWeight(wJog);
-    // keep feet from sliding: playback rate follows speed
-    if (actions.Walk) actions.Walk.timeScale = Math.max(.6, s / 1.2);
-    if (actions.Jog) actions.Jog.timeScale = Math.max(.7, s / 2.9);
+    // keep feet from sliding: playback rate follows speed (his stride is 0.6 of the clips', so his steps are quicker)
+    if (actions.Walk) actions.Walk.timeScale = Math.max(.6, s / (1.2 * ZIP_SCALE));
+    if (actions.Jog) actions.Jog.timeScale = Math.max(.7, s / (2.9 * ZIP_SCALE));
     if (gesture && !gesture.isRunning()) gesture = null;
     if (gesture) { actions.Idle?.setEffectiveWeight(wIdle * .3); }
     mixer.update(reduced ? 0 : dt); base.keep();
+    // (P1-Z2) the library clips crouch his hips (their idle sank his soles 1.8 cm): lift the hips so the lower foot stands
+    // where it stands at rest (the clips move only rotations and the hips' place, so this never piles up)
+    root.updateMatrixWorld(true);
+    { let fy = 1e9; for (const f of soles) for (const at of f) fy = Math.min(fy, at().y); fy -= root.position.y;
+      if (fy < 0) bones.Hips.position.y -= fy / ZIP_SCALE; }
 
     // secondary motion after the clips: head look-at (yaw/pitch limited)
     if (lookTarget && !reduced) {
@@ -433,42 +647,52 @@ export function buildZipRig(): ZipRig {
     q.setFromEuler(e.set(headLook.x + pitchFix, headLook.y * .7, 0)); bones.Head.quaternion.multiply(q);
     q.setFromEuler(e.set(0, headLook.y * .3, 0)); bones.Neck.quaternion.multiply(q);
 
-    // ears: damped springs driven by turning and speed, with an occasional twitch
+    // fins: damped springs driven by turning and speed, with an occasional twitch (short fins: a smaller swing than ears)
     const yawNow = root.rotation.y, turn = T.MathUtils.clamp((yawNow - lastYaw) / Math.max(dt, 1e-3), -6, 6); lastYaw = yawNow;
     for (let i = 0; i < 2; i++) {
-      const target = -s * .025 + (i ? -1 : 1) * turn * .035 + (Math.sin(t * 1.3 + i) > .985 ? .25 : 0) - feelNow[3] * .9;
-      earVel[i] += ((target - earAng[i]) * 90 - earVel[i] * 9) * dt; earAng[i] += earVel[i] * dt;
+      const target = -s * .012 + (i ? -1 : 1) * turn * .016 + (Math.sin(t * 1.3 + i) > .985 ? .12 : 0) - feelNow[5] * .9;
+      earVel[i] += ((target - earAng[i]) * 110 - earVel[i] * 10) * dt; earAng[i] += earVel[i] * dt;
     }
     if (!reduced) {
       bones.EarR.quaternion.multiply(q.setFromEuler(e.set(earAng[0], 0, -earAng[0] * .3)));
       bones.EarL.quaternion.multiply(q.setFromEuler(e.set(earAng[1], 0, earAng[1] * .3)));
-      // scarf trails behind with speed and flutters
+      // scarf trails behind with speed and flutters (a negative turn about x swings the hanging tail back, +z)
       scarfLag.x += ((s * .09) - scarfLag.x) * Math.min(1, dt * 4);
       const flutter = Math.sin(t * (4 + s * 2)) * (.05 + s * .03);
-      bones.Scarf1.quaternion.multiply(q.setFromEuler(e.set(scarfLag.x * .5 + flutter * .3, 0, turn * .02)));
-      bones.Scarf2.quaternion.multiply(q.setFromEuler(e.set(scarfLag.x * .7 + flutter, 0, 0)));
-      bones.Scarf3.quaternion.multiply(q.setFromEuler(e.set(scarfLag.x * .8 + flutter * 1.4, 0, 0)));
+      bones.Scarf1.quaternion.multiply(q.setFromEuler(e.set(-(scarfLag.x * .3 + flutter * .2), 0, turn * .015)));
+      bones.Scarf2.quaternion.multiply(q.setFromEuler(e.set(-(scarfLag.x * .7 + flutter), 0, 0)));
+      bones.Scarf3.quaternion.multiply(q.setFromEuler(e.set(-(scarfLag.x * .8 + flutter * 1.4), 0, 0)));
     }
-    // blink; the slits take the shape of what he feels (his line's, or what the story says), and his
-    // lights brighten with his voice (a robot's mouth: the eyes and ear lamps pulse as he talks)
+    // blink; the eyes take the shape of what he feels (his line's, or what the story says), and his lights
+    // brighten with his voice (the eyes, the line, the glows between his parts pulse as he talks)
     if (t > blinkAt) { blink = 1; blinkAt = t + 2.2 + Math.random() * 3.5; }
     blink = Math.max(0, blink - dt * 9);
-    const cue = faceCue('Zip'), f = ZIP_FEEL[cue?.feel ?? feltZip ?? ''] ?? [0, 0, 0, 0];
-    for (let k = 0; k < 4; k++) feelNow[k] += (f[k] - feelNow[k]) * Math.min(1, dt * 6);
+    const cue = faceCue('Zip'), name = cue?.feel ?? feltZip ?? '', f = ZIP_FEEL[name] ?? [0, 0, 0, 0, 0, 0];
+    for (let k = 0; k < 6; k++) feelNow[k] += (f[k] - feelNow[k]) * Math.min(1, dt * 6);
+    // startled: the gaps between his parts open by a centimetre and close again (bible §4)
+    if (name !== feltWas) { if (name === 'shocked' || name === 'afraid') startle = 1; feltWas = name; }
+    startle = Math.max(0, startle - dt * 1.6);
+    const gap = (reduced ? 0 : Math.sin(Math.min(1, startle) * Math.PI) * .01) / ZIP_SCALE;
+    for (const [n, p] of gapRest) { const b = bones[n]; b.position.copy(p); if (n === 'Head') b.position.y += gap; else if (n.startsWith('UpperArm')) b.position.x += (n.endsWith('R') ? 1 : -1) * gap; else b.position.y += gap * .5; }
     const inf = eyeMesh?.morphTargetInfluences;
-    if (inf) { inf[0] = blink > 0 ? Math.sin(blink * Math.PI) : 0; inf[1] = feelNow[0]; inf[2] = feelNow[1]; inf[3] = feelNow[2]; inf[4] = Math.min(1, talkGlow * 1.5); }
+    if (inf) {
+      inf[0] = blink > 0 ? Math.sin(blink * Math.PI) : 0; inf[1] = feelNow[0]; inf[2] = feelNow[1]; inf[3] = feelNow[2];
+      inf[4] = Math.min(1, talkGlow * 1.5); inf[5] = feelNow[3]; inf[6] = feelNow[4];
+    }
     talkGlow += ((cue?.talk ?? 0) - talkGlow) * Math.min(1, dt * 20);
     for (const sk of skins) sk.tick(t, Math.max(talkGlow * 1.2, smoothSpeed / 3.2 * .6, feelNow[0] * .4));
-    const open = tickForms(dt); if (!reduced) tickDrift(dt, s < .2);
+    const open = tickForms(dt); if (!reduced) { tickDrift(dt, s < .2); tickTrail(dt, s); }
     pulseK = Math.max(0, pulseK - dt * 2.2);
     bloom.visible = wave.visible = pulseK > .01;
     if (bloom.visible) { (bloom.material as T.SpriteMaterial).opacity = Math.min(1, pulseK * 1.3); bloom.scale.setScalar(.7 + .6 * (1 - pulseK)); (wave.material as T.MeshBasicMaterial).opacity = Math.min(1, pulseK * 1.6); wave.scale.setScalar(.22 + .62 * (1 - pulseK)); }
-    light.emissiveIntensity = .8 + talkGlow * 1.1 + open * .9 + pulseK * 2.6;
+    light.emissiveIntensity = .65 + talkGlow * 1.1 + open * .9 + pulseK * 2.6;
   }
   function play(name: string) {
     const a = actions[name]; if (!a) return;
     a.reset(); a.setEffectiveWeight(1); a.fadeIn(.2); a.play(); gesture = a;
   }
+  // 1.05 m: the whole rig, clips and all, drawn at his size (set last: the skeleton was bound at 1)
+  root.scale.setScalar(ZIP_SCALE);
   return {
     root, skeleton, bones, mixer, actions, update,
     wave: () => play('Wave'), cheer: () => play('Cheer'),

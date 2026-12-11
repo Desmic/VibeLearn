@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Guide } from './guide';
+import { ZIP_FORM } from './zip-rig';   // (task P1-Z)
 import { sfx } from './sfx';
 import { stationActs, starHooks, recheckStars, allStations, type Station } from './kit/station';
 import { createMisfires, type MisfireCard } from './kit/misfires';
@@ -60,7 +61,7 @@ export function buildLoud(o: LoudHost) {
   const fate = new Map<string, Fate>(), queuedAt = new Map<Call, number>(), waitsOf = new Map<Call, Waits>();
   let shownFor = 0;
   const zipRect = (): Rect | null => {
-    const z = o.zip(), a = new T.Vector3(z.x, z.y - .05, z.z).project(o.camera), b = new T.Vector3(z.x, z.y + 1.55, z.z).project(o.camera);
+    const z = o.zip(), a = new T.Vector3(z.x, z.y - .05, z.z).project(o.camera), b = new T.Vector3(z.x, z.y + ZIP_FORM.headTop, z.z).project(o.camera);   // (task P1-Z: his head, at 1.05 m)
     if (a.z > 1 || b.z > 1) return null;
     const W = innerWidth, H = innerHeight, x = (a.x + 1) / 2 * W, y0 = (1 - b.y) / 2 * H, y1 = (1 - a.y) / 2 * H, half = Math.max(24, (y1 - y0) * .42);
     return { left: x - half, right: x + half, top: y0 - 8, bottom: y1 + 4 };

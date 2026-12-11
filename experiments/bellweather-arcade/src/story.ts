@@ -48,6 +48,7 @@ import { clearSight } from './canopy';
 import { tickHolo, beam as holoBeam, sparks as holoSparks, glyph, HOLO } from './kit/holo';
 import { buildSpotRing } from './kit/spot-ring';
 import { ZIP_CLARITY } from './worlds/first-words-voice';
+import { ZIP_FORM } from './zip-rig';   // (task P1-Z: Zip's chest and head heights at 1.05 m)
 import { buildFarNet } from './kit/far-net';
 import { DEMO_END } from './worlds/first-words-demo';
 import { BLOSSOM_ISLE } from './worlds/blossom-isle';
@@ -436,7 +437,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const sayHere = (sp: SaySpot) => {
     if (sp.at === 'hook') { hangLantern(); return; }
     action(null); g.prompt('absorb', null);
-    const z = o.zip(), at = spotAt(sp, spotV), from = new T.Vector3(z.x, z.y + 1.05, z.z);
+    const z = o.zip(), at = spotAt(sp, spotV), from = new T.Vector3(z.x, z.y + ZIP_FORM.chest, z.z);
     o.teleport(z.x, z.z, Math.atan2(-(at.x - z.x), -(at.z - z.z))); chestUntil = t + 1.4; sfx.speak(3); o.zipPulse?.(.8);
     said.add(sp.word);   // (counted at once: the goal moves on as the word flies)
     // its moment, watched (R-story A: each made thing its own short moment): from behind him, onto the place
@@ -1266,7 +1267,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const catchLand = () => {
     if (catchLanded) return; catchLanded = true;
     spark.visible = false; const z = o.zip();
-    sparkFx.burst(catchChest.set(z.x, z.y + 1.05, z.z), 26, 1.8, HOLO.made); sfx.chime(); o.zipPulse?.(1);
+    sparkFx.burst(catchChest.set(z.x, z.y + ZIP_FORM.chest, z.z), 26, 1.8, HOLO.made); sfx.chime(); o.zipPulse?.(1);
     // the coil the Warden drained lights again (the attack played the theft: ZIP_AWAKE.start → 0)
     voiceMoment.play(bonus(), ZIP_AWAKE.start + bonus(), undefined, true);
   };
@@ -1296,7 +1297,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (catchT < 0) return;
     try {
       catchT += dt; const k0 = catchT, z = o.zip();
-      catchChest.set(z.x, z.y + 1.05, z.z);
+      catchChest.set(z.x, z.y + ZIP_FORM.chest, z.z);
       if (k0 < CATCH.fly) {   // the spark arcs up and into his chest
         const u = T.MathUtils.smootherstep(k0 / CATCH.fly, 0, 1), a = 1 - u;
         catchMid.lerpVectors(catchFrom, catchChest, .5).setY(Math.max(catchFrom.y, catchChest.y) + .9);
@@ -1557,7 +1558,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     try {
       hangT += dt; const k0 = hangT;
       skiff.hook(hangHook); const z = hangZip;
-      hangFrom.set(z.x, z.y + 1.0, z.z);   // his chest
+      hangFrom.set(z.x, z.y + ZIP_FORM.chest, z.z);   // his chest
       hangTo.copy(hangHook).setY(hangHook.y - .18);   // where the lantern's body hangs
       hangMid.lerpVectors(hangFrom, hangTo, .5).setY(Math.max(hangFrom.y, hangTo.y) + 1.1);   // an arc over the balustrade
       if (hangWord) {
@@ -1617,7 +1618,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // where it rings: over what the camera is watching (the skiff while it acts out a cast), else over Zip; sized for the
   // distance so a far peal reads like a near one
   const tmpPeal = new T.Vector3();
-  const pealHead = () => engine.active ? tmpPeal.copy(skiff.at()).setY(skiff.at().y + 1.6) : tmpPeal.copy(o.zip()).setY(o.zip().y + 1.25);
+  const pealHead = () => engine.active ? tmpPeal.copy(skiff.at()).setY(skiff.at().y + 1.6) : tmpPeal.copy(o.zip()).setY(o.zip().y + ZIP_FORM.headTop * .71);
   const pealSize = () => T.MathUtils.clamp(o.camera.position.distanceTo(pealHead()) / 5, .8, 2.6);
   // the peal's scale: rising, one more bell per step (A major pentatonic from A4)
   const pealHz = (i: number) => 440 * 2 ** (([0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5)) / 12);
@@ -1690,7 +1691,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const rare = createRareWords(FIRST_WORDS_RARE, {
     owned: id => finds.has(id), place: at => rarePlaces[at] ?? null,
     say: (w, at) => {
-      const z = o.zip(), from = new T.Vector3(z.x, z.y + 1.05, z.z), to = at.clone().setY(at.y + (w.y ?? 0));
+      const z = o.zip(), from = new T.Vector3(z.x, z.y + ZIP_FORM.chest, z.z), to = at.clone().setY(at.y + (w.y ?? 0));
       o.teleport(z.x, z.z, Math.atan2(-(at.x - z.x), -(at.z - z.z))); chestUntil = t + 1.4; sfx.speak(3); o.zipPulse?.(.8);
       const e = { word: w.word, t: +t.toFixed(2), made: false }; rareLog.push(e);
       made.sayAt(w.word, from, { at: to, makes: w.makes, payoff: w.payoff, fly: .45 }, 'zip', () => { e.made = true; if (w.react) rareReact[w.react]?.(); zipFeels('happy', 2.5); later(1.2, () => g.thinkOnce('rare-' + w.word, w.line, 'zip', { react: true })); });
