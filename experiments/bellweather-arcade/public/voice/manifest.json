@@ -1,7 +1,7 @@
 {
  "_about": "Voiced lines (tools/voice.mjs). key → clip file and seconds.",
  "model": "gemini-3.8-flash-tts",
- "made": "2026-12-10T17:43:19.480Z",
+ "made": "2026-12-11T08:14:54.782Z",
  "clips": {
   "17924076": {
    "file": "17924076.mp3",
@@ -12,6 +12,21 @@
    "file": "718c37fa.mp3",
    "dur": 1.08,
    "speaker": "Baker"
+  },
+  "883e91a8": {
+   "file": "883e91a8.mp3",
+   "dur": 4.06,
+   "speaker": "folk0"
+  },
+  "83cdc94f": {
+   "file": "83cdc94f.mp3",
+   "dur": 2.54,
+   "speaker": "folk0"
+  },
+  "379f8b07": {
+   "file": "379f8b07.mp3",
+   "dur": 2.54,
+   "speaker": "folk0"
   },
   "ff0eae59": {
    "file": "ff0eae59.mp3",
@@ -106,6 +121,21 @@
   "618ab703": {
    "file": "618ab703.mp3",
    "dur": 4.34,
+   "speaker": "folk3"
+  },
+  "de125eae": {
+   "file": "de125eae.mp3",
+   "dur": 4.25,
+   "speaker": "folk3"
+  },
+  "5332fd66": {
+   "file": "5332fd66.mp3",
+   "dur": 3.02,
+   "speaker": "folk3"
+  },
+  "a1be8a2b": {
+   "file": "a1be8a2b.mp3",
+   "dur": 3.22,
    "speaker": "folk3"
   },
   "06322c5d": {
@@ -218,6 +248,11 @@
    "dur": 4.42,
    "speaker": "Gate"
   },
+  "b59f546a": {
+   "file": "b59f546a.mp3",
+   "dur": 4.42,
+   "speaker": "Gate"
+  },
   "1a05e7a9": {
    "file": "1a05e7a9.mp3",
    "dur": 4.51,
@@ -258,9 +293,29 @@
    "dur": 2.26,
    "speaker": "Mira"
   },
+  "98b646aa": {
+   "file": "98b646aa.mp3",
+   "dur": 1.66,
+   "speaker": "Mira"
+  },
+  "a5dd165c": {
+   "file": "a5dd165c.mp3",
+   "dur": 1.13,
+   "speaker": "Mira"
+  },
   "52ab9bcc": {
    "file": "52ab9bcc.mp3",
    "dur": 1.18,
+   "speaker": "Mira"
+  },
+  "ce07d6e8": {
+   "file": "ce07d6e8.mp3",
+   "dur": 1.75,
+   "speaker": "Mira"
+  },
+  "db086de1": {
+   "file": "db086de1.mp3",
+   "dur": 2.95,
    "speaker": "Mira"
   },
   "2faef3ba": {
@@ -296,6 +351,11 @@
   "c52e8c67": {
    "file": "c52e8c67.mp3",
    "dur": 1.08,
+   "speaker": "Mira"
+  },
+  "5e8303ff": {
+   "file": "5e8303ff.mp3",
+   "dur": 1.7,
    "speaker": "Mira"
   },
   "35b67e98": {
@@ -408,6 +468,11 @@
    "dur": 5.54,
    "speaker": "Tavi"
   },
+  "28de5b5b": {
+   "file": "28de5b5b.mp3",
+   "dur": 6.1,
+   "speaker": "Warden"
+  },
   "2ff43d2b": {
    "file": "2ff43d2b.mp3",
    "dur": 5.5,
@@ -426,6 +491,11 @@
   "414831b3": {
    "file": "414831b3.mp3",
    "dur": 5.93,
+   "speaker": "Warden"
+  },
+  "776e413f": {
+   "file": "776e413f.mp3",
+   "dur": 1.75,
    "speaker": "Warden"
   },
   "36070f54": {
@@ -467,6 +537,26 @@
    "file": "ef692de4.mp3",
    "dur": 3.72,
    "speaker": "Warden"
+  },
+  "7f6f47ac": {
+   "file": "7f6f47ac.mp3",
+   "dur": 4.49,
+   "speaker": "Warden"
+  },
+  "f372f594": {
+   "file": "f372f594.mp3",
+   "dur": 3.46,
+   "speaker": "Warden"
+  },
+  "f2a7dcc3": {
+   "file": "f2a7dcc3.mp3",
+   "dur": 3.5,
+   "speaker": "Warden"
+  },
+  "60319fd8": {
+   "file": "60319fd8.mp3",
+   "dur": 2.95,
+   "speaker": "Zip"
   },
   "136cbeb7": {
    "file": "136cbeb7.mp3",
