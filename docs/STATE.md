@@ -53,6 +53,23 @@
 - Running: P1-V2 (speech and signs), P1-K2 (court, second pass), P1-Z (Zip's new body, option 3 fins), P1-L3 (Loom Isle
   teaches pieces, no pause at the tower lock, the Gate's empty note, evidence for near misses).
 - Waiting for the TTS quota (about 13:30 IST): 15 changed Gate lines, plus the 87 lines from 10 Dec.
+- About 03:10 IST the server behind the session restarted and stopped all four workers; branches and notes survived, and
+  all four were resumed at 09:45 from their saved transcripts (P1-V2, P1-K2, P1-Z, P1-L3).
+- P1-K2 landed (cloud ba424db, PC c8fd94d, out/ b-7f498f4fd6bc): collision feet for every free-standing kit piece and the
+  courtyard lamp at the paving's edge (walk check: 3 pieces on walk lines -> 0), bellbrass canopy posts in place of the
+  navy ones (rule 6 passes at the four bench views; the post's dark range 100% -> 41% of the frame's height), an oval
+  door, gallery windows with one rare-word window, a hard-light bridge that frays to lattice, kites, the lower town
+  repainted as terraces, lamps with dusk halos that brighten about 20% near a spoken line, spires' words at dusk, a
+  stepped specular band on brass and alloy. Captures now hold a fixed game time (two runs differ 0.0%). Kit cost in the
+  town 23 draws and 18.7k triangles; town textures 63.5 MB. Flow 388/0 at both sizes, check 18/18.
+  RTX 3060, High, 1280x720: hero-vista 7.5 ms with the kit and 7.0 without (noise is about 0.5 ms), courtyard 7.0 / 7.1,
+  looking back toward the arch about 10 ms with or without the kit (that view's cost is not the kit).
+  Weak: the bridge is faint from the court, kites are small, the lower town is still flat cards, the court is never at
+  dusk in the story so the lamp and spire behaviour is not yet seen in play, the canopy post is still a vertical through
+  the vista (now light), the door has no lit seam.
+- Zip (P1-Z) first pass reviewed and sent back: it read as a child in a white dress on stick legs with a screen for a
+  face. Direction sent: a true bell torso with an open lit mouth (try a bellbrass lip), limbs as single blown-glass
+  drops, a flush glass face plate, fins swept back, less glow, the follow camera closer.
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
