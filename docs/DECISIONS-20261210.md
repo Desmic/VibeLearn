@@ -130,3 +130,16 @@ Zip's jokes, and a live layer is added beside them under a director written in o
 proposed and none is started: they wait for Desmic's word on downloading model files to his PC and on whether a
 rented GPU server is ever on the table.
 
+### 12 December, 13:30: boss fights as duels of words
+
+Desmic: "I have incredible idea about boss fights we can do, think Harry Potter but with words and no limit, a
+magical battle based on current progression and skills unlocked, you speak into mic or type, create objects even
+spells and fight the boss, boss also has these abilities".
+
+Written up in docs/DUEL-OF-WORDS.md. My position: it is the world's own rule (matter is said into being) turned into
+a fight, and the Warden having Zip's abilities is already the story's twist. Free words in, fair rules underneath: a
+small model only reads what was said into a few fields; ordinary code decides its force from what the game has taught
+(context, common and rare words, repetition, warmth, what Zip has remembered). The boss's likeliest next words show
+above him, so reading the engine is the strategy. Voice, typing, or picking caught words. It comes after the
+interface rework and the remembered-abilities task; nothing is built.
+

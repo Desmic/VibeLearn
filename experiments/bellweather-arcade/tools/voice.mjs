@@ -106,7 +106,9 @@ const hasFfmpeg = () => spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).s
 function encode(key, tempo = 1) {
   const src = path.join(MASTERS, `${key}.wav`), out = path.join(DIR, `${key}.mp3`);
   // trim the ends, and shorten any pause longer than 0.42 s to 0.42 s: TTS actors linger, games can't
-  const af = 'silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.04:stop_periods=-1:stop_duration=0.42:stop_threshold=-42dB:stop_silence=0.42,areverse,silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.08,areverse,loudnorm=I=-18:TP=-2:LRA=11' + (tempo !== 1 ? `,atempo=${tempo}` : '');   // a character's pace (cast data): pitch kept
+  // (12 Dec) half a second of silence is added first: ffmpeg 6.1's silenceremove never finishes on a master that ends
+  // without any (the game copy is the same: the end trim below takes the padding off again)
+  const af = 'apad=pad_dur=0.5,silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.04:stop_periods=-1:stop_duration=0.42:stop_threshold=-42dB:stop_silence=0.42,areverse,silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.08,areverse,loudnorm=I=-18:TP=-2:LRA=11' + (tempo !== 1 ? `,atempo=${tempo}` : '');   // a character's pace (cast data): pitch kept
   const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-af', af, '-ac', '1', '-ar', '24000', '-b:a', '40k', out], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error('ffmpeg: ' + (r.stderr || '').slice(0, 300));
   return { file: `${key}.mp3`, dur: mp3Seconds(readFileSync(out)) };

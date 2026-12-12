@@ -1,7 +1,7 @@
 {
  "_about": "Voiced lines (tools/voice.mjs). key → clip file and seconds.",
  "model": "gemini-3.8-flash-tts",
- "made": "2026-12-11T08:14:54.782Z",
+ "made": "2026-12-12T08:38:46.794Z",
  "clips": {
   "17924076": {
    "file": "17924076.mp3",
@@ -43,6 +43,16 @@
    "dur": 2.69,
    "speaker": "folk0"
   },
+  "899d9b2e": {
+   "file": "899d9b2e.mp3",
+   "dur": 3.82,
+   "speaker": "folk0"
+  },
+  "519f4570": {
+   "file": "519f4570.mp3",
+   "dur": 2.38,
+   "speaker": "folk0"
+  },
   "2aac8327": {
    "file": "2aac8327.mp3",
    "dur": 3.36,
@@ -53,10 +63,25 @@
    "dur": 2.33,
    "speaker": "folk0"
   },
+  "b7d0a6ae": {
+   "file": "b7d0a6ae.mp3",
+   "dur": 2.81,
+   "speaker": "folk0"
+  },
   "da4a1566": {
    "file": "da4a1566.mp3",
    "dur": 2.93,
    "speaker": "folk0"
+  },
+  "73a78c94": {
+   "file": "73a78c94.mp3",
+   "dur": 3.77,
+   "speaker": "folk1"
+  },
+  "bbc8cbdb": {
+   "file": "bbc8cbdb.mp3",
+   "dur": 2.52,
+   "speaker": "folk1"
   },
   "0c08f675": {
    "file": "0c08f675.mp3",
@@ -68,9 +93,29 @@
    "dur": 2.21,
    "speaker": "folk1"
   },
+  "694c5442": {
+   "file": "694c5442.mp3",
+   "dur": 4.66,
+   "speaker": "folk1"
+  },
   "f3f76dd6": {
    "file": "f3f76dd6.mp3",
    "dur": 2.93,
+   "speaker": "folk1"
+  },
+  "9e33fd12": {
+   "file": "9e33fd12.mp3",
+   "dur": 3.58,
+   "speaker": "folk1"
+  },
+  "0fed780d": {
+   "file": "0fed780d.mp3",
+   "dur": 4.44,
+   "speaker": "folk1"
+  },
+  "f7551b1a": {
+   "file": "f7551b1a.mp3",
+   "dur": 3.31,
    "speaker": "folk1"
   },
   "a497e162": {
@@ -408,6 +453,16 @@
    "dur": 2.38,
    "speaker": "Mira"
   },
+  "d5a41edc": {
+   "file": "d5a41edc.mp3",
+   "dur": 4.63,
+   "speaker": "Neighbour"
+  },
+  "c7f3b083": {
+   "file": "c7f3b083.mp3",
+   "dur": 2.66,
+   "speaker": "Neighbour"
+  },
   "786c5f1d": {
    "file": "786c5f1d.mp3",
    "dur": 3.26,
@@ -558,8 +613,53 @@
    "dur": 2.95,
    "speaker": "Zip"
   },
+  "cc2f2687": {
+   "file": "cc2f2687.mp3",
+   "dur": 1.92,
+   "speaker": "Zip"
+  },
   "136cbeb7": {
    "file": "136cbeb7.mp3",
+   "dur": 2.66,
+   "speaker": "Zip"
+  },
+  "fd7ead06": {
+   "file": "fd7ead06.mp3",
+   "dur": 2.14,
+   "speaker": "Zip"
+  },
+  "78a40a16": {
+   "file": "78a40a16.mp3",
+   "dur": 4.7,
+   "speaker": "Zip"
+  },
+  "47acc826": {
+   "file": "47acc826.mp3",
+   "dur": 1.13,
+   "speaker": "Zip"
+  },
+  "890ef3c8": {
+   "file": "890ef3c8.mp3",
+   "dur": 6.12,
+   "speaker": "Zip"
+  },
+  "ea5d42fe": {
+   "file": "ea5d42fe.mp3",
+   "dur": 2.57,
+   "speaker": "Zip"
+  },
+  "df92bc76": {
+   "file": "df92bc76.mp3",
+   "dur": 4.68,
+   "speaker": "Zip"
+  },
+  "1fa13d0f": {
+   "file": "1fa13d0f.mp3",
+   "dur": 3.96,
+   "speaker": "Zip"
+  },
+  "856a3f5a": {
+   "file": "856a3f5a.mp3",
    "dur": 2.66,
    "speaker": "Zip"
   },
@@ -571,6 +671,11 @@
   "fac72c7c": {
    "file": "fac72c7c.mp3",
    "dur": 11.3,
+   "speaker": "Zip"
+  },
+  "097757e6": {
+   "file": "097757e6.mp3",
+   "dur": 5.9,
    "speaker": "Zip"
   }
  }
