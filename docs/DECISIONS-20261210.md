@@ -65,3 +65,68 @@ Answers to the reviewers' open questions. Desmic may overrule any; until then bu
 - **Blind run 50's order of work** (task P1-X): words back beside Zip when the phone is held sideways, the goal arrow
   neither flips nor points over a drop, the flight's stars say what earned them, the lab frame made one clear idea
   (a complaint in three runs).
+
+### 12 December, morning: Desmic on controls, the interface and where the game is going
+
+His words, to keep:
+- Controls: "primary should be joystick type control for movements". The phone held sideways is the default
+  ("Landscape mode or sideways"). So 844x390 is designed first and 393x760 kept working; tap-to-go is not the primary
+  way to move.
+- Zip's ears: "they are bunny ears and are expressive, I never said they are folded and never move". The bible's bent
+  left ear is withdrawn (it was mine). The chest ring: "small chest ring looks fine".
+- The interface: "what bothers me the most is HUD and text or info on screen, it is way too intrusive, also not
+  appealing, all things should feel as part of the game where you never leave immersion, also text cards read as card
+  you would see on a website and not in game, rework on that, make it so that we are living in game". He pointed at
+  how GTA 6 and other new games show information.
+- The mechanic: "core mechanics as autocomplete words is just a part of it, it was inspired by real LLMs we should
+  work towards unveiling more of that mechanism by fun in game".
+- The feeling: "game should feel magical like being dreamed out using words rn, later we can include drawings or
+  paintings or image (using image gen and 3D model gens etc., or world models etc.)"; "imagine minecraft but with
+  words, magical no limit, funny, fun, immersive, fun events, great characters, good music to engage us".
+- Maths: "keep maths as side mission (I'll give you my ideation doc for this, cause understanding of AI requires a
+  level of math and can be done in a fun visual way for some maths)".
+- Order of work: "the order we are working in is good, so don't change that just keep things in mind".
+
+What I decided from it:
+- The interface is rebuilt on the rules in docs/IN-WORLD-INTERFACE.md (task P1-H): nothing on screen that is not
+  part of the world or of the lab's own screen; words are the world's material, so speech is lettering in the air
+  beside the speaker, not a card; what stays as controls fades unless a thumb is on it.
+- P1-Y (the isle's notes) says how many notes, which and where through the boards' own lights and the Gate's arch,
+  not a new chip; it measures the first minute's text and leaves its look to P1-H.
+- Ear poses per feeling go into both Zips as data (P1-Z5).
+- Each stop gets a line in a table of which part of a language model's working it lets the player touch, so the gaps
+  show (not written yet).
+
+### 12 December, 08:38: ears, Zip's forms, and sound in the dream
+
+Desmic: "also later audios, later we can include audios, along side hand drawn paintings or images we can include,
+let's make ears a bit longer, more like rabbit ear and expressive, also you may know it is one of the forms that zip
+can take, and is made of nanobots, we have made it so that zip remembers more of it's abilities over time and it
+unlocks in game for players to have fun".
+
+What I decided from it:
+- Ears: longer rabbit ears, about 24 cm root to tip, upright and a little apart at rest, on both Zips (P1-Z5). The
+  worker shows three lengths in one frame so Desmic can say "that one"; 24 cm is used until he does.
+- Zip's forms: the bible now says in his own entry what STATE.md recorded on 8 Nov: a body of nanobots, the
+  rabbit-eared courier is his home form, and his abilities come back to him over time.
+- What is true in the game today, plainly: four shifts exist (chest opens onto the engine, a hand becomes a cage of
+  light, wings, a ball of signal light) and the story plays them at fixed moments. None is yet an ability the player
+  is given and can use when she likes. That is a gap against Desmic's words, and it gets its own task after the
+  interface (working name P1-A, "remembered abilities"): each stop ends with Zip remembering one thing he can do, the
+  thing is useful in the stop that follows and fun everywhere else, and it is called up in the world (a gesture on
+  Zip, never a button bar). First candidates, from what is already built: wings as a short glide off any ledge;
+  signal as a dash along any lantern wire; the cage hand as a way to carry a loose word.
+- The dream's materials, in order: words now; later drawings, paintings and images; later sound (a word or a tune the
+  player gives becomes part of the world). Nothing is built for the later ones yet; the order of work is unchanged.
+
+### 12 December, 08:41: a live speech engine
+
+Desmic: "look at smaller LLMs or some models which may act as speech engine for our main character and important
+side characters, such models are open source now, have a look at feasibility".
+
+Desk research is in docs/LIVE-SPEECH-ENGINE-FEASIBILITY.md. My position: live speech on the device is feasible now;
+a live writer is feasible on laptops and strong phones only; authored lines stay for the lesson, the story spine and
+Zip's jokes, and a live layer is added beside them under a director written in ordinary code. Three small spikes are
+proposed and none is started: they wait for Desmic's word on downloading model files to his PC and on whether a
+rented GPU server is ever on the table.
+

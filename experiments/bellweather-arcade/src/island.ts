@@ -15,7 +15,8 @@ import { buildRelay } from './relay';
 import { loadKit, loadProp } from './kit/kit';
 import { dressIsland, entityAt } from './kit/dress';
 import { budget } from './kit/budget';
-import { BLOSSOM_ARROW, BLOSSOM_ISLE } from './worlds/blossom-isle';
+import { BLOSSOM_ARROW, BLOSSOM_ISLE, BOARD_READ, BOARD_STOP, BOARD_LIGHT } from './worlds/blossom-isle';
+import { findPath } from './kit/nav';
 import { GATE_HINTS, gateFacts, gateMissLine, gateMissing } from './worlds/first-words-gate';
 import { FIRST_WORDS_L1 } from './worlds/first-words-story';
 import { mergeStatic } from './kit/merge';
@@ -53,6 +54,8 @@ interface Opts {
   grass?: number;
   /** to turn the notes' hologram toward the view as the Gate reads them */
   camera?: T.Camera;
+  /** (task P1-Y) ground Zip can stand on: the arrow's board is the nearest along the walkable way */
+  walkable?: (x: number, z: number) => boolean;
 }
 
 export function buildIsland(scene: T.Scene, opts: Opts) {
@@ -130,11 +133,11 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     // "hunting for the last notice board"); read, it goes out
     // (task P1-W, blind run 49: "I kept walking past signs and missing them": seen from 15 m it was a hairline) a wider shaft and
     // a soft light over the board that breathes, both gone once it is read; the board a hint points at glows gold
-    const shaft = beam({ color: '#ffc6dc', radius: .09, flow: true }); shaft.set(n.at.clone().setY(1.85), n.at.clone().setY(5.6), .09); setHolo(shaft.mesh.material as T.Material, { opacity: .5, intensity: 1.4 }); shaft.mesh.visible = false; root.add(shaft.mesh);
-    const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: '#ffd2e4', transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); glow.position.copy(n.at).setY(2.25); glow.scale.setScalar(1.3); glow.visible = false; glow.renderOrder = 12; root.add(glow);
+    const hue = BOARD_LIGHT.hue[n.id] ?? '#ffc6dc', shaft = beam({ color: hue, radius: .09, flow: true }); shaft.set(n.at.clone().setY(1.85), n.at.clone().setY(5.6), .09); setHolo(shaft.mesh.material as T.Material, { opacity: .5, intensity: 1.4 }); shaft.mesh.visible = false; root.add(shaft.mesh);
+    const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: hue, transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); glow.position.copy(n.at).setY(2.25); glow.scale.setScalar(1.3); glow.visible = false; glow.renderOrder = 12; root.add(glow);
     // read, a board says so at a glance (task P1-G): a green tick over it, and its light goes out
     const tick = glyph('✓ read', { height: .26, color: '#a8f0bc', intensity: 1.6, backing: true }); tick.position.copy(n.at).setY(2.05); tick.visible = false; root.add(tick);
-    return { n, grp, board: nb.board, shaft, tick, glow };
+    return { n, grp, board: nb.board, shaft, tick, glow, hue };
   });
   // ...and a read note points to the next: a trail of petals on the ground to the nearest one still unread
   const trail = buildPetalTrail(scene, { color: '#ff8fc0', y: () => .13 });
@@ -232,14 +235,46 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // another only if that one is BLOSSOM_ARROW.keepM m nearer to Zip. (Looked at again on a timer as well, it moved more often
   // without the story moving on: pathprobe 393x760 on run 50's path, 1 -> 3; not done.)
   let aimed: Note | null = null;
-  const keepAim = (cands: Note[]) => { const d = (n: Note) => Math.hypot(n.at.x - zipAt.x, n.at.z - zipAt.z); let best: Note | null = null; for (const n of cands) if (!best || d(n) < d(best)) best = n;
+  // (task P1-Y) how far a board is along the walkable way (not as the crow flies: the hedge, the spring and the trees are between)
+  const wayLen = (n: Note) => { const w = opts.walkable, f: [number, number] = [zipAt.x, zipAt.z]; if (!w) return Math.hypot(n.at.x - f[0], n.at.z - f[1]);
+    const p = findPath(w, f, [n.at.x, n.at.z]); if (!p) return Math.hypot(n.at.x - f[0], n.at.z - f[1]); let L = 0, a = f; for (const q of p) { L += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; } return L; };
+  const keepAim = (cands: Note[]) => { const memo = new Map<Note, number>(), d = (n: Note) => { let v = memo.get(n); if (v === undefined) memo.set(n, v = wayLen(n)); return v; }; let best: Note | null = null; for (const n of cands) if (!best || d(n) < d(best)) best = n;
     if (!best) return null; if (!aimed || !cands.includes(aimed) || d(aimed) - d(best) >= BLOSSOM_ARROW.keepM) aimed = best; return aimed; };
-  const nextNote = () => keepAim(NOTES.filter(n => !seen.has(n.id)))?.at ?? null;
+  // (task P1-Y, blind run 51: a 1 s push carried her past the tea stall's board before it counted as read, and the arrow turned her
+  // 177 degrees back to it) a board Zip has been in reach of and walked away from unread is never pointed at again: its light still
+  // shows it, and the count still counts it
+  const left = new Set<string>(), inReach = new Set<string>();
+  const nextNote = () => keepAim(NOTES.filter(n => !seen.has(n.id) && !left.has(n.id)))?.at ?? null;
   const nearestBoard = () => keepAim(NOTES.filter(n => !bag().includes(n.id)))?.at ?? null;
   // (task P1-X) "Take two notes to the Gate", once said at the Gate, holds until the satchel changes (it flipped with "Read the
   // notes" each time the path took Zip past the Gate's stone, and each flip turned the view or pulsed the arrow)
   let toGate = false;
   (window as unknown as { __vlIsleRead?: () => string[] }).__vlIsleRead = () => [...seen];   // (a test hook, task P1-X: the boards read so far)
+  // (task P1-Y, blind run 51: "I didn't know how many I had to read") the Gate's arch carries a lamp per board in the board's
+  // colour: dim while unread, lit once read, large and pulsing while its note is in the satchel (worlds/blossom-isle.ts BOARD_LIGHT)
+  const LA = BOARD_LIGHT.lamps;
+  // (one draw for the six lamps: an instanced sphere with a colour each; a lamp's halo shows only once it is lit; hidden until the
+  // isle is in play: flowcheck's draw budget for the town's views)
+  const lampBalls = new T.InstancedMesh(new T.SphereGeometry(LA.size, 16, 12), new T.MeshBasicMaterial({ color: '#ffffff' }), NOTES.length); lampBalls.visible = false; lampBalls.frustumCulled = false; gateGrp.add(lampBalls);
+  const lampM = new T.Matrix4(), lampQ = new T.Quaternion(), lampS = new T.Vector3();
+  const lamps = NOTES.map((n, i) => { const a = (LA.from + (LA.to - LA.from) * i / Math.max(1, NOTES.length - 1)) * Math.PI / 180, at = new T.Vector3(Math.cos(a) * LA.r, LA.y + Math.sin(a) * LA.r, .38);
+    const hue = BOARD_LIGHT.hue[n.id] ?? '#ffc6dc', halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: hue, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending })); halo.position.copy(at); halo.scale.setScalar(LA.size * 6); halo.visible = false; gateGrp.add(halo);
+    return { n, at, halo, hue: new T.Color(hue), dim: new T.Color(hue).multiplyScalar(.22) }; });
+  const lampState = () => lamps.map(l => bag().includes(l.n.id) ? 'carried' : seen.has(l.n.id) ? 'read' : 'unread');
+  (window as unknown as { __vlGateLamps?: () => string[] }).__vlGateLamps = lampState;   // (a test hook, task P1-Y: each board's lamp on the Gate)
+  const tickLamps = () => { const live = phase === 'arrived' || phase === 'bag', st = lampState(); lampBalls.visible = live;
+    lamps.forEach((l, i) => { if (!live) { l.halo.visible = false; return; } const s = st[i], k = .5 + .5 * Math.sin(t * 3 + i);
+      lampS.setScalar(s === 'carried' ? 1.45 + .15 * k : 1); lampM.compose(l.at, lampQ, lampS); lampBalls.setMatrixAt(i, lampM); lampBalls.setColorAt(i, s === 'unread' ? l.dim : l.hue);
+      l.halo.visible = s !== 'unread'; (l.halo.material as T.SpriteMaterial).opacity = s === 'read' ? .55 : .7 + .3 * k; l.halo.scale.setScalar(LA.size * (s === 'carried' ? 9 : 6)); });
+    if (live) { lampBalls.instanceMatrix.needsUpdate = true; if (lampBalls.instanceColor) lampBalls.instanceColor.needsUpdate = true; } };
+  /** a board read: the count, the trail to the next, the goal */
+  const markRead = (n: Note) => { if (seen.has(n.id)) return; seen.add(n.id); { const nx = nextNote(); if (nx) trail.lay(n.at, nx); else trail.clear(); } if (phase === 'bag') { const k = NOTES.filter(x => seen.has(x.id)).length; g.toast(`Note ${k} of ${NOTES.length} read`, 1200); goalNow(); } };
+  // (task P1-Y) a press of anything while a board's text is up reads it (the player has looked at it)
+  let labelNote: Note | null = null;
+  const pressRead = () => { if ((phase === 'arrived' || phase === 'bag') && labelNote && !g.cardOpen) markRead(labelNote); };
+  window.addEventListener('pointerdown', pressRead, true); window.addEventListener('keydown', pressRead, true);
+  // (task P1-Y) walking help eases Zip to a stop at each unread board (main.ts asks the guide for these spots each frame)
+  g.setArrive(() => phase === 'arrived' || phase === 'bag' ? NOTES.filter(n => !seen.has(n.id)).map(n => ({ id: 'note-' + n.id, x: n.at.x, z: n.at.z, near: BOARD_STOP.nearM, cone: BOARD_STOP.coneDeg * Math.PI / 180, stand: BOARD_STOP.standM, ease: BOARD_STOP.easeM, hold: BOARD_STOP.holdS })) : []);
   const goalNow = () => {
     if (phase === 'arrived') opts.setGoal('Take the satchel by the landing', CLASP);
     else if (phase === 'bag') {
@@ -473,7 +508,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     get shot() { return newOrders.shot; },
     get onIsland() { return phase !== 'off'; },
     /** Zip has left for the next island: the satchel strip and labels go */
-    leave() { phase = 'done'; renderBag(); for (const n of NOTES) g.label('note-' + n.id, null, n.at); g.label('relay-notes', null, RELAY); },
+    leave() { phase = 'done'; renderBag(); lampBalls.visible = false; for (const l of lamps) l.halo.visible = false; for (const n of NOTES) g.label('note-' + n.id, null, n.at); g.label('relay-notes', null, RELAY); },
     arrive() { phase = 'arrived'; sealBox = opts.addBox(GATE.x - 1.7, GATE.x + 1.7, GATE.z - .3, GATE.z + .3); goalNow(); },
     // resume past the gate (from a save): satchel taken, Mira's page carried, seal gone
     restoreOpen() { gateSt.restore(['take-satchel', 'absorb.mira', 'load.mira', 'absorb.keeper', 'load.keeper', 'predict.lotus', 'support.route', 'cast']); phase = 'open'; satchelObj.visible = false; seal.visible = sealLow.visible = false; path.forEach(d => (d.visible = true)); renderBag(); goalNow(); },
@@ -498,9 +533,17 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       const pickIn = <P,>(c: { item: P; x: number; z: number; r: number }[]) => facing ? pickFacing(c, zip, { face: facing.dir, look: aim, eye: facing.eye }) : pickTarget(c, zip, aim);
       const pick = pickIn([...thingC, ...noteC]), nearNote = pickIn(noteC)?.item.n ?? null;
       for (const n of NOTES) g.label('note-' + n.id, n === nearNote && !g.cardOpen ? `${n.short}: ${n.text}` : null, n.at.clone().setY(1.75));
+      labelNote = nearNote && !g.cardOpen ? nearNote : null;
+      // (task P1-Y) a board walked away from unread: the arrow looks again (and never comes back to it)
+      { let moved = false; for (const n of NOTES) { const r = Math.hypot(zip.x - n.at.x, zip.z - n.at.z) < n.reach; if (r) inReach.add(n.id); else if (inReach.delete(n.id) && !seen.has(n.id) && !left.has(n.id)) { left.add(n.id); moved = true; } } if (moved && phase === 'bag') { zipAt.copy(zip); goalNow(); } }
       barOpenT = Math.max(0, barOpenT - dt); trail.tick(dt, zip);
-      for (const b of boards) { const lit = phase === 'bag' && hintBoard === b.n.id && !bag().includes(b.n.id), on = ((phase === 'arrived' || phase === 'bag') && !seen.has(b.n.id)) || lit;
-        b.shaft.mesh.visible = on; b.glow.visible = on; if (on) { const k = .5 + .5 * Math.sin(t * 2.4 + b.n.at.x); (b.glow.material as T.SpriteMaterial).opacity = (lit ? .75 : .45) + .3 * k; (b.glow.material as T.SpriteMaterial).color.set(lit ? '#ffd27a' : '#ffd2e4'); b.glow.scale.setScalar((lit ? 1.7 : 1.3) * (1 + .12 * k)); setHolo(b.shaft.mesh.material as T.Material, { color: lit ? '#ffd27a' : '#ffc6dc', opacity: lit ? .75 : .5 }); } b.tick.visible = (phase === 'arrived' || phase === 'bag') && seen.has(b.n.id); if (b.tick.visible) b.tick.lookAt(opts.camera?.position ?? zip); }
+      // (task P1-Y) unread: its shaft and a breathing light, in its own colour (gold when a hint has lit it); read: the shaft goes out
+      // and a small steady light of its colour stays on the board (the "✓ read" text is gone: told by light, not words)
+      for (const b of boards) { const lit = phase === 'bag' && hintBoard === b.n.id && !bag().includes(b.n.id), live = phase === 'arrived' || phase === 'bag', on = (live && !seen.has(b.n.id)) || lit, done = live && seen.has(b.n.id) && !lit;
+        b.shaft.mesh.visible = on; b.glow.visible = on || done; b.tick.visible = false; const gm = b.glow.material as T.SpriteMaterial;
+        if (on) { const k = .5 + .5 * Math.sin(t * 2.4 + b.n.at.x); gm.opacity = (lit ? .75 : .45) + .3 * k; gm.color.set(lit ? '#ffd27a' : b.hue); b.glow.scale.setScalar((lit ? 1.7 : 1.3) * (1 + .12 * k)); setHolo(b.shaft.mesh.material as T.Material, { color: lit ? '#ffd27a' : b.hue, opacity: lit ? .75 : .5 }); }
+        else if (done) { gm.opacity = BOARD_LIGHT.readGlow.opacity; gm.color.set(b.hue); b.glow.scale.setScalar(BOARD_LIGHT.readGlow.scale); } }
+      tickLamps();
       const barNeeded = phase === 'bag' && (!!nearNote || Math.hypot(zip.x - GATE_STONE.x, zip.z - GATE_STONE.z) < gateSt.spec.place.r || Math.hypot(zip.x - CLASP.x, zip.z - CLASP.z) < 2.5 || (g.cardOpen && !!guess) || failed);
       strip.classList.toggle('mini', !barNeeded && barOpenT <= 0);
       // (task P1-W, blind run 49: "it still says 5 of 6 unread, but I read like four of them": a board counted only once Zip stood
@@ -509,7 +552,8 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
       if ((Math.hypot(zip.x - GATE_STONE.x, zip.z - GATE_STONE.z) < gateSt.spec.place.r + 1) !== gateWas && phase === 'bag') goalNow();
       // a note counts as read once Zip has stood with its text on screen a moment (runs 19 and 21:
       // walking past in reach marked Mira's page read, the arrow moved on, and neither player saw it)
-      if (nearNote && !g.cardOpen && !seen.has(nearNote.id)) { readT = readId === nearNote.id ? readT + dt : 0; readId = nearNote.id; if (readT >= 1.2) { seen.add(nearNote.id); { const nx = nextNote(); if (nx) trail.lay(nearNote.at, nx); else trail.clear(); } if (phase === 'bag') { const k = NOTES.filter(n => seen.has(n.id)).length; g.toast(`Note ${k} of ${NOTES.length} read`, 1200); goalNow(); } } }
+      // (task P1-Y: 0.5 s, worlds/blossom-isle.ts BOARD_READ; was 1.2 s, which a one-second push could carry him past)
+      if (nearNote && !g.cardOpen && !seen.has(nearNote.id)) { readT = readId === nearNote.id ? readT + dt : 0; readId = nearNote.id; if (readT >= BOARD_READ.secs) markRead(nearNote); }
       else if (!nearNote) readId = null;
       let best: { label: string; use: () => void; action?: string } | null = pick?.item.th ?? null;
       if (pick?.item.n) best = noteAction(pick.item.n) ?? pickIn(thingC)?.item.th ?? null;

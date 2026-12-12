@@ -197,6 +197,33 @@
   - People go through the game's own character route (shared skeleton, CC0 clips, face rig), not Mixamo: see
     docs/DECISIONS-20261210.md, 12 December.
 
+- 12 Dec, morning: P1-Y landed (cloud main 4123dc5; build b-7147825087e1; check 18/18; flow 413/0 at 393x760,
+  415/0 at 844x390 --reading; the +5 are new checks). From blind run 51, where the isle's note boards were the wall.
+  - A board is read after 0.5 s in reach (was 1.2 s) or on any press; a push toward an unread board from within 3 m
+    eases Zip to a stop facing it; the arrow follows the walkable way and never returns to a board walked away from.
+  - Told in the world (Desmic, 12 Dec: nothing on screen that is not part of the game): each board has its own colour
+    of light, a read board keeps a small steady light, and the Gate's arch carries one lamp per board (dim, lit, or
+    pulsing while that note is carried). The floating "read" text is gone. No counter was added.
+  - A plain scripted player: boards read 3 in 40 actions -> all 6 in 26 (844x390), 3/40 -> 6/23 (393x760); pushes
+    stuck at the spring 19 -> 0. Run 51 replayed: boards read 4 -> 6, arrow back at a passed unread board 3 -> 0.
+  - Run 51's "left and right swapped" was the view swinging 177 degrees back to a passed board, not the stick.
+  - The Warden's scene: three optional acts on the existing button (hold the shield, reach for Mira, call Mira), the
+    quiet pause 1.6 -> 1.0 s. Longest stretch with nothing to do 33.0 -> 7.3 s for a player who does nothing, 34.4 ->
+    11.2 s for one who presses; scene length 50.5 -> 48.6 s and 42.7 -> 39.4 s. Still mostly watched.
+  - The first minute's text, measured only (`tools/firstminute.mjs`): 18.8 s (844) and 20.5 s (393) with more than
+    one thing to read, at most 3 at once, never two speakers. Worst stretch 12-30 s. Input for the interface task.
+  - Weak: an unread board behind the view is shown only when it is the arrow's own board (about 40% of positions at
+    844 and 53% at 393 miss one); the Gate's lamps are in view in 10 of 26 actions. Both go to the in-world interface
+    task (direction shown by the world; carried notes shown on Zip). Not verified: real GPU, a phone, a thumb, a
+    blind tester.
+- 12 Dec, morning: direction from Desmic recorded in docs/DECISIONS-20261210.md and docs/WORLD-BIBLE.md (joystick
+  first, phone held sideways, nothing on screen that is not part of the world, longer rabbit ears that act, Zip as
+  one form of a nanobot body whose abilities return over time). New: docs/IN-WORLD-INTERFACE.md (rules and order for
+  the interface rework; task P1-H1 is building three treatments of speech for Desmic to choose from) and
+  docs/LIVE-SPEECH-ENGINE-FEASIBILITY.md (live lines and speech: on the device, through OpenRouter, and models that
+  score a finished clip). An open speech model (Qwen3-TTS) is installed on the PC in assets/third-party/tts for a
+  listening test; no clips yet (Windows ran out of commit headroom; a page file on E: is being added).
+
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
 - Lost on 30 Nov: the weekly Opus limit stopped the workers, then the cloud machine was replaced. Tasks V (one voice at

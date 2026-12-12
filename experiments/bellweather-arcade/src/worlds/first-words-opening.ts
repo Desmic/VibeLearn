@@ -153,7 +153,7 @@ export const ATTACK_TRADE = {
     { id: 'breaks', wait: .25 },
     { id: 'good', wait: .5, line: ['warden', 'good'], sec: 3.2 },
     { id: 'drain', wait: 0 },
-    { id: 'quiet', wait: 1.6, line: ['mira_trade', 'start'], sec: 2.4 },
+    { id: 'quiet', wait: 1.0, line: ['mira_trade', 'start'], sec: 2.4 },   // (task P1-Y: was 1.6)
     { id: 'step', wait: .5 },
     { id: 'give', wait: .6, line: ['mira_trade', 'give'], sec: 2.8 },
     { id: 'lights', wait: .3, line: ['mira_trade', 'lights'], sec: 1.8 },
@@ -164,6 +164,14 @@ export const ATTACK_TRADE = {
   voices: { color: '#ffc46b', per: 24, secs: 2.4, back: 1.6, size: .075 },
   near: 34, fade: 1.2,
 };
+
+/** (task P1-Y, blind run 51: "during the long talky cutscene with the Warden I just sat there waiting") the acts the attack
+ *  already implies, on the one action button, none of them needed (a player who does nothing sees the same film):
+ *  hold: while the dome holds and the trade plays, "Hold the shield": the dome flares and the pause before the next line is cut
+ *  (a line being said is never cut: one voice at a time); reach: while the Eye lifts her, "Reach for Mira": Zip lunges `dash` m
+ *  toward her; call: from film time `at` (his voice torn out, the Eye leaving), "Call Mira": the film ends there and he tries to shout
+ *  her name (his voice comes out as static, as it does after the film) */
+export const ATTACK_ACTS = { hold: { label: 'Hold the shield ✦' }, reach: { label: 'Reach for Mira ✦', dash: .6, secs: .35 }, call: { at: 7.8 } };   // (7.8: just after "Hush." and the bolt)
 
 /** Mira's tray in her game: her three words and "the" (R-story A: "the" is hers to give, not a word to chase) */
 // ── Mira's sentence game: she starts, Zip finishes, and what his engine adds happens ──

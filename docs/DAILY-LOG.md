@@ -1,6 +1,16 @@
 # Daily log
 
-This log covers the VibeLearn project from 7 September 2026 to 10 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+This log covers the VibeLearn project from 7 September 2026 to 12 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+
+## Saturday 12 December 2026
+
+- Blind runs 50 and 51 both scored 7 and both got through the Gate at the first try; run 51's tester retold the lab frame unprompted. Each named a wall, and each wall became a task.
+- Words held sideways now stand beside Zip instead of sliding off screen, and the goal arrow stopped flipping (P1-X).
+- Zip can be drawn from sculpted parts behind a switch; Desmic keeps the bell and the small chest ring as drawn, and asked for longer rabbit ears that act (P1-Z4, P1-Z5 in progress).
+- The isle's note boards are read sooner, Zip stops at them, and what is read shows as lights on the boards and lamps on the Gate's arch instead of a counter; the Warden's scene has three things to do (P1-Y).
+- Desmic's direction for the interface: joystick first, phone held sideways, and nothing on screen that is not part of the world. The rules are in docs/IN-WORLD-INTERFACE.md; three treatments of speech are being built for him to choose from.
+- He asked about live lines and voices from small open models: written up in docs/LIVE-SPEECH-ENGINE-FEASIBILITY.md. An open speech model is installed on his PC for a listening test.
+- Checks after the day's merges: 18 of 18; flow test 413 passed, 0 failed at 393x760 and 415 passed, 0 failed at 844x390.
 
 ## Thursday 10 December 2026
 

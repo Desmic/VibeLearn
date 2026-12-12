@@ -318,6 +318,10 @@ await segment('meet', async () => {
   await act('Cast', 60000);
   await shot('attack');
   check('the cast makes the dome', await h.until(() => page.evaluate(() => { let d = false; window.__vlDebug.scene.traverse(o => { if (o.renderOrder === 9 && o.visible && o.isMesh) d = true; }); return d; }), 3));
+  // (task P1-Y, blind run 51: "during the long talky cutscene with the Warden I just sat there waiting") while the dome holds and the
+  // trade plays, the button offers "Hold the shield"; a press flares the dome
+  { const on = await h.until(() => page.locator('.context-act[data-action="hold-shield"]').isVisible(), 8); if (on) await act('Hold the shield', 5000);
+    const f = await page.evaluate(() => window.__vlAttack?.flare ?? 0); check('while the trade plays, "Hold the shield" is on offer, and a press flares the dome (task P1-Y)', on && f > 0, JSON.stringify({ on, flare: f, step: await page.evaluate(() => window.__vlAttack?.step) })); }
   // the rest of the cutscene is long at software-rendered frame rates: use its Skip button
   await page.waitForTimeout(3000); await press(page.locator('.story-skip')); await page.waitForTimeout(800);
   check('spark beat after the attack', await h.waitBeat('spark', 30000), await beat());
@@ -685,6 +689,28 @@ await segment('isle', async () => {
   { const [x, z] = await boardSpot('ferry'); const before = await goal(); await pose(x, z); await page.evaluate(() => window.__arcade.simulate(1.6)); const after = await goal();
     const n = t => +(/\((\d+) of \d+/.exec(t ?? '') ?? [])[1];
     check('reading a board counts it: the notes counter goes down by one (task P1-W)', n(after) === n(before) - 1, `${before} -> ${after}`); }
+  // (task P1-Y, blind runs 49-51: "I didn't know how many I had to read, where the others were, and I kept looping back") the
+  // Gate's arch shows a lamp per board (read lit, the satchel's large); a press while a board's text is up reads it; "Turn toward
+  // the goal" and a one-second push stop Zip at the arrow's board with it read; a board left in reach unread is not pointed at again
+  { const I = await built('src/worlds/blossom-isle.js'), D = await built('src/kit/dress.js'), B = I.BLOSSOM_ISLE.entities.filter(e => e.kind === 'note-board').map(e => ({ id: e.params.note, at: D.entityAt(I.BLOSSOM_ISLE, e.id), reach: e.params.reach }));
+    const readNow = () => page.evaluate(() => window.__vlIsleRead?.() ?? []), named = b => b ? B.find(x => Math.hypot(x.at[0] - b[0], x.at[1] - b[1]) < 1)?.id ?? null : null;
+    const lamps = await page.evaluate(() => window.__vlGateLamps?.() ?? []), r0 = await readNow(), bag0 = await notes();
+    check('the Gate\'s arch carries a lamp per note board: lit once read, large while in the satchel; no counter on the screen beside the goal (task P1-Y)', lamps.length === B.length && lamps.filter(x => x !== 'unread').length === r0.length && lamps.filter(x => x === 'carried').length === bag0 && !(await page.locator('.goal-line .note-marks, .board-pip').count()), JSON.stringify({ lamps, read: r0, bag0, goal: await goal() }));
+    { const pb = ['warden', 'poster', 'mira', 'gossip'].find(id => !r0.includes(id)), [x, z] = await boardSpot(pb); const r = await page.evaluate(([x, z, pb, tx]) => { window.__arcade.pose(x, z, 0, .2, 6, 0); window.__arcade.simulate(.2); const was = (window.__vlIsleRead?.() ?? []).includes(pb), label = [...document.querySelectorAll('.world-label')].some(e => !e.hidden && e.textContent.startsWith(tx));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', code: 'ShiftLeft' })); window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', code: 'ShiftLeft' })); return { board: pb, was, label, now: (window.__vlIsleRead?.() ?? []).includes(pb) }; }, [x, z, pb, { warden: 'Unsigned', poster: 'Old festival', mira: 'Mira', gossip: 'Tea-stall' }[pb]]);
+      check('a press while a board\'s text is up reads it at once (task P1-Y)', !r.was && r.label && r.now, JSON.stringify(r)); }
+    { const k = B.find(b => b.id === 'keeper'), [x, z] = await boardSpot('keeper');
+      const r = await page.evaluate(([x, z, kx, kz]) => { window.__arcade.pose(x, z, 0, .2, 6, 0); window.__arcade.simulate(.25); const inRead = (window.__vlIsleRead?.() ?? []).includes('keeper');
+        const ax = x + (x - kx) * 3.5 / Math.hypot(x - kx, z - kz), az = z + (z - kz) * 3.5 / Math.hypot(x - kx, z - kz); window.__arcade.pose(ax, az, 0, .2, 6, 0); window.__arcade.simulate(.6);
+        const b = window.__vlGuide.beaconAt; return { readThen: inRead, read: (window.__vlIsleRead?.() ?? []).includes('keeper'), beacon: b ? [+b.x.toFixed(2), +b.z.toFixed(2)] : null, at: [ax, az] }; }, [x, z, k.at[0], k.at[1]]);
+      check('a board walked away from unread is not pointed at again; it still counts as unread (task P1-Y)', !r.readThen && !r.read && named(r.beacon) !== 'keeper', JSON.stringify(r)); }
+    { const before = await readNow(), b = await page.evaluate(() => { const v = window.__vlGuide.beaconAt; return v ? [v.x, v.z] : null; }), to = named(b), t = B.find(q => q.id === to);
+      let r = null;
+      if (t) { const away = [t.at[0] + 2.4 * Math.sign(I.BLOSSOM_ISLE.center[0] - t.at[0] || 1), t.at[1] + 1.2]; const spot = await page.evaluate(([x, z]) => { for (let d = 0; d < 1.5; d += .25) for (let a = 0; a < 6.28; a += .5) { const p = [x + Math.cos(a) * d, z + Math.sin(a) * d]; if (window.__arcade.walkable(...p)) return p; } return [x, z]; }, away);
+        await page.evaluate(([x, z]) => { window.__arcade.pose(x, z, Math.PI, .2, 6, Math.PI); window.__arcade.simulate(.3); document.querySelector('.beacon-edge')?.click(); window.__arcade.simulate(1.2); }, spot);
+        await page.keyboard.down('KeyW'); await page.evaluate(() => window.__arcade.simulate(1)); await page.keyboard.up('KeyW'); await page.evaluate(() => window.__arcade.simulate(.1));
+        const p = await h.player(); r = { board: to, from: spot, at: [+p[0].toFixed(2), +p[2].toFixed(2)], dist: +Math.hypot(p[0] - t.at[0], p[2] - t.at[1]).toFixed(2), reach: t.reach, read: (await readNow()).includes(to), before }; }
+      check('"Turn toward the goal" and a one-second push stop Zip at the arrow\'s board, in reach, with it read (task P1-Y)', !!r && r.dist <= r.reach && r.read, JSON.stringify(r)); await shot('board-stop'); } }
   // (task P1-X, blind run 50: "ugh the goal arrow keeps flipping me around") walked across the isle, the arrow changes its board
   // only when that board is read or another is BLOSSOM_ARROW.keepM m nearer (never back and forth); and "Turn toward the goal",
   // pressed at spots round the rim, never leaves the view facing a drop within 3 m

@@ -15,6 +15,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { harness, arg } from './harness.mjs';
 import { hands } from './lib/hands.mjs';
+import { isleWatch, isleAct, isleSum, bearing } from './lib/isle-watch.mjs';
 
 /** what stood in the objective's place: texts by what they say (a count or a distance ticking on, "(1 of 2)", "· 113 m", is the
  *  same text and no change), changes between them, and the changes that were not the story moving on: to a star goal, or the
@@ -146,6 +147,7 @@ const hand = hands(h);
 const beacon = () => page.evaluate(() => { const b = window.__vlGuide.beaconAt; return b ? [b.x, b.z] : null; });
 const fallbacks = [], log = [], arrowTaps = [];
 await page.evaluate(([b, c, r]) => { window.__ppBoards = b; window.__ppIsle = { c, r, walkR: 9.4 }; }, [BOARDS.map(b => ({ id: b.id, at: b.at })), BLOSSOM_ISLE.center, BLOSSOM_ISLE.radius]);   // (walkR: island.ts's walk region round the isle, 9.4 m: past it, less Zip's radius, is the drop)
+await isleWatch(page, BOARDS.map(b => ({ id: b.id, at: b.at, reach: b.reach })), entityAt(BLOSSOM_ISLE, 'gate'));   // (task P1-Y: the isle's boards as the player meets them, tools/lib/isle-watch.mjs)
 const visible = label => page.evaluate(l => { const n = x => String(x).replace(/\s+/g, ' ').trim().toLowerCase(), w = n(l);
   return [...document.querySelectorAll('button, .context-act')].some(e => !e.hidden && !e.disabled && e.offsetParent !== null && (n(e.innerText).includes(w) || n(e.getAttribute('aria-label') ?? '').includes(w))); }, label);
 /** walk to the goal's marker (a tap on the ground by it) until `stop` holds or it is reached */
@@ -165,8 +167,10 @@ const tapLabel = async (a, step) => {
     if (at) { fallbacks.push({ step, label, how: 'tapped the word' }); const n = (await page.evaluate(() => window.__vlStory?.debug?.carried ?? [])).length; await page.touchscreen.tap(at[0], at[1]); await page.waitForTimeout(1500); if ((await page.evaluate(() => window.__vlStory?.debug?.carried ?? [])).length > n) return; } } }
   if (!(await visible(label)) && /^(Catch|Say|Take|Talk|Open|Use|Finish|Board|Call)/.test(label)) { fallbacks.push({ step, label, how: 'walked to the marker' }); await walkMarker(() => visible(label), 30); }
   for (let i = 0; i < 60 && !(await visible(label)); i++) await page.waitForTimeout(500);
+  const b0 = /toward the goal/i.test(label) ? await bearing(page) : null;
   if (/toward the goal/i.test(label)) await page.evaluate(() => { window.__ppArrow = window.__pp.t; });
   const r = await hand({ ...a, label });
+  if (b0 !== null) { for (let i = 0; i < 40 && await page.evaluate(() => !!window.__vlCamBusy?.()); i++) await page.waitForTimeout(200); const b1 = await bearing(page); lastTurn = Math.round(Math.abs(((b1 - b0) * 180 / Math.PI + 540) % 360 - 180)); }
   if (/toward the goal/i.test(label)) await page.evaluate(() => { window.__ppArrow = window.__pp.t; });   // (the turn starts on the tap; the wait before it may be long)
   // (task P1-X) where the arrow's turn left the view: a drop (ground that cannot be stood on) within 3 m ahead of the view?
   if (/toward the goal/i.test(label)) { await page.waitForTimeout(500); arrowTaps.push({ step, ...(await page.evaluate(() => { const A = window.__arcade, D = window.__vlDebug, C = D.camera, f = new C.position.constructor(); C.getWorldDirection(f); f.y = 0; f.normalize();
@@ -201,6 +205,7 @@ async function noteReader() {
 }
 
 let inNotes = false;
+let lastTurn = null;
 for (const { step, act: a } of acts) {
   await hold(false);
   if (step >= N0 && step <= N1) { if (!inNotes) { inNotes = true; await noteReader(); } continue; }
@@ -212,6 +217,7 @@ for (const { step, act: a } of acts) {
     await page.evaluate(() => { window.__ppDrag = 0; window.__ppInput = null; });
   }
   await hold(true);
+  { const k = a.type === 'tap' && /toward the goal/i.test(a.label ?? '') ? 'arrow' : a.type; await isleAct(page, k, k === 'arrow' ? { turnDeg: lastTurn, step } : { step }); lastTurn = null; }
   const p = await h.player(); log.push({ step, act: a.type + (a.dir ? ':' + a.dir : a.label ? ':' + String(a.label).split('\n')[0] : ''), at: [+p[0].toFixed(2), +p[2].toFixed(2)], goal: await h.goal(), arrow: await page.evaluate(() => window.__pp.arrow?.name ?? null) });
   if ([10, 20, 40, 45, 56, 77, 80, 84, 90, 107, 111, 118].includes(step)) await h.shot(`step-${step}`);
 }
@@ -242,6 +248,7 @@ if (follow.on) {
 }
 await sim(3); await h.shot('end');
 const R = await page.evaluate(() => window.__pp);
+const ISLE = await isleSum(page);
 
 // (task P1-X) the words that came to Zip, summed: per word and over all, samples while on offer
 function wordsOut(S) { const med = a => { const b = a.filter(x => x !== null).sort((m, n) => m - n); return b.length ? b[Math.floor(b.length / 2)] : null; };
@@ -277,6 +284,7 @@ const out = {
   words: wordsOut((R.words ?? []).filter(x => x.beat === 'skiff')),   // (the walk to the skiff's words: the engine's own beat lays them beside the engine)
   arrow: (() => { const A = R.arrows ?? [], isle = A.filter(x => x.beat === 'isle'); return { changes: A.length, unearned: A.filter(x => !x.earned).length, isleChanges: isle.length, isleUnearned: isle.filter(x => !x.earned).length, list: A, taps: arrowTaps, tapsFacingBlockedWithin3m: arrowTaps.filter(x => x.dropWithin3m !== null).length, tapsFacingEdgeWithin3m: arrowTaps.filter(x => x.edgeWithin3m !== null).length,
     turns30: R.turns.filter(x => x.cause === 'goal arrow').length, isleTurns30: R.turns.filter(x => x.cause === 'goal arrow' && x.beat === 'isle').length, glanceIsle: R.turns.filter(x => x.cause === 'glance' && x.beat === 'isle').length }; })(),
+  isle: ISLE,
   gate: (() => { const miss = R.gate.filter(x => x.miss), rep = miss.filter((x, i) => i && x.txt === miss[i - 1].txt).length, inRow = R.gate.filter((x, i) => i && x.txt === R.gate[i - 1].txt).length;
     const counts = R.place.map(x => /\((\d+) of 6/.exec(x.occ)).filter(Boolean).map(m => +m[1]);
     const s0 = acts.find(x => /Take the satchel/.test(x.act.label ?? ''))?.step ?? 1e9, mine = acts.filter(x => x.step >= s0).length;
@@ -294,6 +302,7 @@ console.log(`framing: follow ${JSON.stringify(framing.follow)}`); for (const x o
 console.log(`notes: ${notes.actions} actions, ${notes.offeredRead} times a read board offered; ${notes.seq.join(' > ')}`);
 console.log(`words (landed, on offer): ${JSON.stringify(out.words.all)}`); for (const [k, v] of Object.entries(out.words.byWord)) console.log(`  ${k} ${JSON.stringify(v)}`);
 console.log(`arrow: ${JSON.stringify({ ...out.arrow, list: undefined, taps: undefined })}`); for (const x of out.arrow.list.filter(x => x.beat === 'isle')) console.log(`  ${x.t} ${x.earned ? 'story' : 'UNEARNED'} ${x.was} -> ${x.to} | ${x.wasGoal} -> ${x.goal} | zip ${x.zip}`); for (const x of out.arrow.taps) console.log(`  tap step ${x.step} ${JSON.stringify(x)}`);
+console.log(`isle: ${JSON.stringify({ ...ISLE, acts: undefined })}`); for (const x of ISLE?.acts ?? []) console.log(`  isle act ${JSON.stringify(x)}`);
 console.log(`fallbacks: ${fallbacks.length} ${JSON.stringify(fallbacks)}`);
 console.log(`gate: ${JSON.stringify({ satchelToOpen: out.gate.actionsSatchelToOpen, tester: out.gate.testerActionsFromSatchel, misses: out.gate.missLines, sameMissLineInRow: out.gate.sameMissLineInRow, sameLineInRow: out.gate.sameLineInRow, boardsRead: out.gate.boardsRead, follow: { ...follow, log: follow.log.join(' > ') } })}`);
 await h.browser.close(); process.exit(0);

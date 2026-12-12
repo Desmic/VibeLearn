@@ -59,7 +59,7 @@ import { FIRST_WORDS_MOON, FIRST_WORDS_MOODS } from './worlds/first-words-moods'
 import type { Mood } from './kit/sky-mood';
 import { buildLabCutin } from './title';
 import { LAB_CUTINS, LAB_STATUS } from './worlds/first-words-lab';
-import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, type SaySpot } from './worlds/first-words-opening';
+import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, ATTACK_ACTS, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, type SaySpot } from './worlds/first-words-opening';
 
 // (task P1-S) the attack's fray (world bible 1: what nobody says frays; its colour drains): a greyed copy of the morning,
 // forced over the place while the town's voices are gone (kit/sky-mood force; registered before main builds the moods)
@@ -148,7 +148,7 @@ const BELL_FRAME = new T.Vector3(1.25, .13, -2.1);
 export function buildStory(scene: T.Scene, o: Opts) {
   const g = o.guide;
   const skiff = buildSkiffPuzzle(scene, { guide: g, host: o.host, solid: o.solid, onEvent: o.onEvent, aspect: o.aspect });
-  const isle = buildIsland(scene, { guide: g, host: o.host, camera: o.camera, addBox: o.addBox, removeBox: o.removeBox, solid: o.solid, addWalk: o.addWalk, onEvent: o.onEvent, onOpen: () => save.set('gate-open'), onMiss: () => {}, onDone: () => toLoom(), setGoal: (t, b, a) => goal(t, b, a), adopt: o.adopt, density: o.density, grass: o.grass });
+  const isle = buildIsland(scene, { guide: g, host: o.host, camera: o.camera, walkable: o.walkable, addBox: o.addBox, removeBox: o.removeBox, solid: o.solid, addWalk: o.addWalk, onEvent: o.onEvent, onOpen: () => save.set('gate-open'), onMiss: () => {}, onDone: () => toLoom(), setGoal: (t, b, a) => goal(t, b, a), adopt: o.adopt, density: o.density, grass: o.grass });
   // the next island on the route, dressed from its own world spec (seen from Blossom Isle)
   // the sky beyond Bellweather: the next island and generated scenery islands
   // along the flight, shown only once Zip is in the air or on the islands
@@ -1409,6 +1409,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // the trade (worlds/first-words-opening.ts ATTACK_TRADE): the shield holds; Mira steps out and trades herself for the
   // town's voices. tradeStep: the step running (-1 none); traded: she has gone out to him (the film runs on);
   // stepK: her walk out of the dome; miraCast: she cast it herself; drain: how much of the square's colour is gone
+  let tradeLineEnd = 0, reachT = -1, holdFlare = 0; const reachFrom = new T.Vector3(), reachTo = new T.Vector3();   // (task P1-Y: the attack's acts, ATTACK_ACTS)
   let traded = false, tradeStep = -1, tradeWait = 0, stepK = -1, miraCast = false, faceZip = false, drainK = 0, drainTo = 0;
   const miraOut = new T.Vector3(), TR = ATTACK_TRADE;
   const voiceFx = buildNaniteSwarm(scene, { max: 520, color: TR.voices.color, size: TR.voices.size });
@@ -1432,15 +1433,21 @@ export function buildStory(scene: T.Scene, o: Opts) {
     else if (id === 'lights') faceZip = true;
     else if (id === 'go') { traded = true; faceZip = false; zipFeels('afraid'); drainTo = 0; for (const h of voiceHeads()) voiceFx.stream(shipEye, h, Math.ceil(TR.voices.per * .7), TR.voices.back, { spread: .3, curl: .6, stagger: .9 }); }
   };
-  (window as unknown as { __vlAttack?: unknown }).__vlAttack = { get step() { return tradeStep < 0 ? null : TR.steps[Math.min(tradeStep, TR.steps.length) - 1]?.id ?? 'start'; }, get traded() { return traded; }, get drain() { return +drainK.toFixed(2); }, get byMira() { return miraCast; }, get dome() { return dome.visible; }, get heads() { return voiceHeads().length; } };
+  (window as unknown as { __vlAttack?: unknown }).__vlAttack = { get flare() { return +holdFlare.toFixed(2); }, get step() { return tradeStep < 0 ? null : TR.steps[Math.min(tradeStep, TR.steps.length) - 1]?.id ?? 'start'; }, get traded() { return traded; }, get drain() { return +drainK.toFixed(2); }, get byMira() { return miraCast; }, get dome() { return dome.visible; }, get heads() { return voiceHeads().length; } };
   const tickTrade = (dt: number) => {
     if (tradeStep < 0 || tradeStep >= TR.steps.length) return;
     tradeWait -= dt; if (tradeWait > 0) return;
     const s = TR.steps[tradeStep]; tradeDo(s.id);
     const said = s.line ? story.bark(s.line[0], s.line[1], s.sec, s.line[0] === 'warden' ? 'warden' : undefined) : 0;
     tradeStep++; const nx = TR.steps[tradeStep];
+    tradeLineEnd = t + (s.line ? Math.max(said, s.sec ?? 0) : 0);
     tradeWait = (nx?.wait ?? 0) + (s.line ? Math.max(said, s.sec ?? 0) : 0);
   };
+  // (task P1-Y) the attack's acts (worlds/first-words-opening.ts ATTACK_ACTS)
+  const holdShield = () => { if (!(shielded && !traded && tradeStep >= 0)) return; holdFlare = 1; sfx.chime(); shake = Math.max(shake, .12); zipFeels('determined');
+    sparkFx.burst(dome.localToWorld(domeTop.clone()), 18, 1.6, HOLO.made); tradeWait = Math.min(tradeWait, Math.max(0, tradeLineEnd - t)); };
+  const reachMira = () => { if (reachT >= 0) return; reachT = 0; reachFrom.copy(o.zip()); reachTo.copy(o.zip()).lerp(tmp.copy(mira?.position ?? miraAt).setY(o.zip().y), Math.min(1, ATTACK_ACTS.reach.dash / Math.max(.01, o.zip().distanceTo(tmp)))); sfx.whoosh(); zipFeels('afraid'); };
+  const callNow = () => { if (beat !== 'attack' || cut < ATTACK_ACTS.call.at) return; cut = -1; endAttack(); if (shoutPending) shout(); };
   const domeMat = new T.MeshStandardMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: 1, roughness: .3, transparent: true, opacity: .62, side: T.DoubleSide, depthWrite: false });
   const domeSkin = naniteSkin(domeMat, { cell: .09, seam: .65, spark: 1.4, rim: .7, key: 'zip-shield' });
   const dome = new T.Mesh(new T.SphereGeometry(1.05, 48, 24, 0, Math.PI * 2, 0, Math.PI * .56), domeMat); dome.visible = false; dome.renderOrder = 9; scene.add(dome);
@@ -1463,7 +1470,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const startAttack = () => {
     zipFeels('afraid');
     chosen.clear(); cutHold = 0; shouted = false; marioAt = -1; grabbing = false; shieldWait = 0; shieldCried = false;
-    traded = false; tradeStep = -1; stepK = -1; miraCast = false; faceZip = false; drainK = drainTo = 0; domeMat.opacity = .62;
+    traded = false; tradeStep = -1; stepK = -1; reachT = -1; holdFlare = 0; miraCast = false; faceZip = false; drainK = drainTo = 0; domeMat.opacity = .62;
     g.close(); g.hush(['sim', 'npc']); talking = false; enter('attack'); cut = 0; skip.hidden = false; dimTo = 1; action(null);
     o.host.classList.add('cutscene'); ship.visible = true; ship.position.copy(far);
     // every word in the air turns toward the horizon: the rivers of letters run to the Warden's engine, and the
@@ -1929,7 +1936,17 @@ export function buildStory(scene: T.Scene, o: Opts) {
           if (!shieldRing.visible) { fillShieldRing(); shieldRing.visible = true; sparkFx.burst(zH, 12, 1.2, HOLO.made); }
           shieldRing.position.lerpVectors(zH, miraAt, .5).setY(zH.y + .75); shieldRing.quaternion.copy(o.camera.quaternion);
           action(S.labels.castShield, shield, tmp2.copy(zH).setY(zH.y + .95), 'cast');
-        } else { action(null); if (shieldRing.visible && c >= 6.0 && !shielded) shieldRing.visible = false; }
+        } else { if (shieldRing.visible && c >= 6.0 && !shielded) shieldRing.visible = false;
+          // (task P1-Y) the acts the scene implies, on the same button (none needed): hold the shield while the trade plays, reach
+          // for her as the Eye lifts her, call her name once it has gone (worlds/first-words-opening.ts ATTACK_ACTS)
+          // (never while the Warden speaks: his line's bubble stands where the button would, and waited it out unseen)
+          const wardenSays = !!g.barkOf('Warden');
+          if (shielded && !traded && tradeStep >= 0 && domeT >= 0 && !wardenSays) action(ATTACK_ACTS.hold.label, holdShield, tmp2.copy(zH).setY(zH.y + .95), 'hold-shield');
+          else if (traded && grabbing && c < 6.9 && reachT < 0 && !wardenSays) action(ATTACK_ACTS.reach.label, reachMira, tmp2.copy(zH).setY(zH.y + .95), 'reach-mira');
+          else if (c >= ATTACK_ACTS.call.at && !wardenSays) action(S.labels.callMira, callNow, tmp2.copy(zH).setY(zH.y + .95), 'call-mira');
+          else action(null); }
+        if (reachT >= 0 && reachT < ATTACK_ACTS.reach.secs) { reachT = Math.min(ATTACK_ACTS.reach.secs, reachT + dt); const k = T.MathUtils.smoothstep(reachT, 0, ATTACK_ACTS.reach.secs); tmp.lerpVectors(reachFrom, reachTo, k); o.teleport(tmp.x, tmp.z, ZIP_FACE); }
+        if (holdFlare > 0) holdFlare = Math.max(0, holdFlare - dt * 1.6);
         if (c0 < 4.6 && c >= 4.6 && !shielded) story.bark('mira_cry', 'shield', 1.4);
         if (dash >= 0) {
           dash += dt;
@@ -1948,7 +1965,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         if (domeT >= 0) {
           domeT += dt; const ss = (a: number, b: number) => T.MathUtils.smoothstep(domeT, a, b);
           domeSkin.grow(domeFrom, domeT < .6 ? ss(0, .6) * 2.3 : -1);
-          domeSkin.tick(t, 1); domeMat.emissiveIntensity = 1 + .6 * Math.sin(t * 9) * (domeT > 1.1 ? 1 : .3);
+          domeSkin.tick(t, 1); domeMat.emissiveIntensity = 1 + .6 * Math.sin(t * 9) * (domeT > 1.1 ? 1 : .3) + 1.6 * holdFlare;
           if (domeT > .7 && domeT < 1.9 && !traded) shake = Math.max(shake, .03 + .05 * ss(1.1, 1.8));
           // (P1-S) the shield HOLDS: the beam breaks on it, and the trade plays out under it (ATTACK_TRADE)
           if (domeT >= .6 && tradeStep < 0 && !traded) { tradeStep = 0; tradeWait = TR.steps[0].wait; }

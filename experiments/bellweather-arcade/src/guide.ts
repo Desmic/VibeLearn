@@ -37,6 +37,9 @@ export interface Choice { label: string; act: () => void; kind?: 'primary' | 'qu
   action?: string }
 export interface ChipOpt { words: string[]; selectable?: boolean; tones?: ('rail' | 'tray' | 'read' | 'empty')[] }
 /** a line in passing: `anon` no name over it; `ambient` not the scene's own line (chatter, a song, a loop): it waits its turn */
+/** (task P1-Y) a place the walk eases to a stop at: Zip stands at `stand` m from (x, z) facing it, when a push (or the arrow's walk
+ *  help) heads for it from within `near` m and `cone` radians; held `hold` s while the same push is held */
+export interface ArriveSpot { id: string; x: number; z: number; near: number; cone: number; stand: number; ease: number; hold: number }
 export interface BarkOpts { tone?: 'warden' | 'static' | 'zip'; anon?: boolean; ambient?: boolean }
 
 export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, canvas: HTMLElement) {
@@ -61,6 +64,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   // drawn, so it points the same way in every font (it was never added to the page before 3 Oct: the comment swallowed the call)
   // the arrow to an off-screen goal; tapping it turns the camera there (testers kept tapping it, runs 12-13)
   const edge = document.createElement('button'); edge.className = 'beacon-edge'; edge.hidden = true; edge.dataset.action = 'face-goal'; edge.setAttribute('aria-label', 'Turn toward the goal');
+  let arriveFn: (() => ArriveSpot[]) | null = null;
   let onPoint: (() => void) | null = null, pointOverride: (() => void) | null = null, wayFn: ((from: [number, number], to: [number, number]) => [number, number]) | null = null, wayPt: [number, number] | null = null, wayT = 0;
   edge.addEventListener('pointerdown', e => e.stopPropagation());
   edge.addEventListener('click', e => { e.stopPropagation(); (pointOverride ?? onPoint)?.(); }); edge.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" style="display:block;margin:8px"><path d="M5 3 L17 10 L5 17 L8 10 Z" fill="#1c4972"/></svg>'; host.appendChild(edge);
@@ -395,6 +399,9 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     onPoint(fn: () => void) { onPoint = fn; },
     /** (task P1-X) the point the screen-edge arrow points along, from Zip toward the goal (the game's walk data: the way round a drop) */
     setWay(fn: ((from: [number, number], to: [number, number]) => [number, number]) | null) { wayFn = fn; wayT = 0; },
+    /** (task P1-Y) where walking help eases Zip to a stop (the isle's unread boards); the game's walk asks each frame */
+    setArrive(fn: (() => ArriveSpot[]) | null) { arriveFn = fn; },
+    get arriveSpots(): ArriveSpot[] { return arriveFn ? arriveFn() : []; },
     /** while set, the goal arrow does this instead (in the skiff's flight it turns the skiff, not the camera) */
     setPointOverride(fn: (() => void) | null) { pointOverride = fn; },
     /** pulse the goal arrow a moment (a new goal behind the player: the arrow shows it, the camera stays put) */

@@ -829,6 +829,70 @@
       ]
     },
     {
+      "id": "isleprobe",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "node tools/isleprobe.mjs --root <build> --out <dir> --input touch --viewport 844x390 [--cap 40] [--cover 0]",
+      "cost": "~2-4 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Blossom Isle's note boards for a plain player (task P1-Y): one who presses \"Turn toward the goal\" when offered, pushes forward a second at a time and takes what is offered. Boards read per 10 actions, the arrow on a board left in reach, turn-backs over 120 degrees, actions to two notes, what told the count (goal text, the Gate's lamps in view), the stick against the drawn view; then from a 2 m grid of the lawn, four ways each, whether every unread board's light is on screen or pointed to by the goal arrow (tools/lib/isle-watch.mjs, shared with pathprobe).",
+      "affects": [
+        "src/island.ts",
+        "src/main.ts",
+        "src/worlds/blossom-isle.ts",
+        "src/guide.ts"
+      ]
+    },
+    {
+      "id": "firstminute",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "node tools/firstminute.mjs --root <build> --out <dir> --input touch --viewport 844x390 [--secs 60]",
+      "cost": "~1.5 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Every piece of text on screen in a new game's first minute (task P1-Y), sampled four times a second with a frame each second: what it is, who says it, when it shows and goes, what else is up with it; the moments with more than one thing to read and with two speakers at once. Not seen: text drawn into the 3D world other than the floating words.",
+      "affects": [
+        "src/story.ts",
+        "src/guide.ts",
+        "src/title.ts",
+        "src/kit/overlay.ts"
+      ]
+    },
+    {
+      "id": "attackprobe",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "node tools/attackprobe.mjs --root <build> --out <dir> --input touch --viewport 844x390 [--mode idle|act] [--gap 4]",
+      "cost": "~1 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "The Warden's scene (task P1-Y): from the Eye's arrival to the player's control again, its length, what it asked of the player and when, who spoke, and the stretches longer than --gap s with nothing asked; a player who does nothing, or one who presses each action offered.",
+      "affects": [
+        "src/story.ts",
+        "src/worlds/first-words-opening.ts"
+      ]
+    },
+    {
       "id": "toolsyntax",
       "scope": "system",
       "kind": "gate",

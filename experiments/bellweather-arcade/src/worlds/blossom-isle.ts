@@ -92,3 +92,19 @@ export const BLOSSOM_ISLE: IslandSpec = {
 // the goal arrow on the isle (task P1-X, blind run 50: "ugh the goal arrow keeps flipping me around. back at the cliff again"):
 // it keeps the board it points at until that board is read (or taken), or until another is this many metres nearer to Zip
 export const BLOSSOM_ARROW = { keepM: 4 };
+// (task P1-Y, blind runs 49-51: "I kept walking past signs", "I kept looping back to the keeper's notice") a board counts as
+// read once its text has been up this many seconds with Zip in its reach, or at any press (a tap, a touch, a key) while it is up
+export const BOARD_READ = { secs: .5 };
+// walking help toward an unread board (after "Turn toward the goal", or the stick held toward it from within nearM m, within
+// coneDeg of it): Zip eases to a stop standM m from it over the last easeM m, facing it, and stands there holdS s while the same
+// push is held (its text is up: it is read meanwhile); a new push walks on at once, and he is never stopped twice at one board
+// (task P1-Y, 12 Dec, Desmic: "all things should feel as part of the game": no counter on the screen) how many notes, which are
+// read and where the rest stand is told on the isle itself: each board's light has its own colour (a tall shaft while unread, a
+// small steady lamp once read), and the Gate's arch carries a lamp of each colour (dim: unread; lit: read; large and pulsing:
+// in the satchel). `lamps`: radius of the arc over the arch (m), its centre's height, the lamps' size
+export const BOARD_LIGHT = {
+  hue: { mira: '#ff8fc0', poster: '#ffa25e', warden: '#b49cff', keeper: '#6fe0b8', ferry: '#7cc2ff', gossip: '#d4f27a' } as Record<string, string>,
+  readGlow: { opacity: .55, scale: .75 },
+  lamps: { r: 2.05, y: 1.25, size: .15, from: 155, to: 25 },
+};
+export const BOARD_STOP = { nearM: 3, coneDeg: 35, standM: .95, easeM: 1.2, holdS: .6 };

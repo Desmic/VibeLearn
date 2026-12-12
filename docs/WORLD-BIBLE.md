@@ -259,7 +259,12 @@ the 1 cm grid; fastenings are small brass clasps that light when closed. Festiva
   clothes; capes over both shoulders.
 
 ### Zip (v15), the courier
-- **Home form.** One fixed form, 1.05 m tall, about 3.5 heads. A pearl-cream shell (`#F4F0E8`, faint iridescence)
+- **What he is.** A body of nanobots with no fixed form (Desmic, 2 and 8 Nov, and again 12 Dec: "it is one of the
+  forms that zip can take, and is made of nanobots"). The rabbit-eared courier below is his home form: the one he
+  wakes in and returns to. He has forgotten most of what he can do; **he remembers his abilities over time, and each
+  one he remembers is the player's to use, for fun as well as for the story** (12 Dec: "zip remembers more of it's
+  abilities over time and it unlocks in game for players to have fun"). What grows is what he can do, never his body.
+- **Home form.** 1.05 m tall to the top of the head (the ears rise above that), about 3.5 heads. A pearl-cream shell (`#F4F0E8`, faint iridescence)
   shaped like a small bell: the torso is a rounded bell, widest at the hips, with a round porthole on the chest (8 cm)
   where his word ring glows. The head is a smooth rounded capsule 30 cm wide that **floats 3 cm above the torso**,
   held by a soft teal glow instead of a neck; arms and legs are tapered and seamless, without visible joints or bolts,
@@ -268,8 +273,16 @@ the 1 cm grid; fastenings are small brass clasps that light when closed. Festiva
 - **Face.** A dark glass face plate (`#05080F`) inset in the front of the head, a rounded rectangle 18 × 11 cm. The
   eyes are two shapes of teal light (`#6EE0D4`) that change shape: round when curious, flat lines when thinking,
   tall ovals when surprised, arcs when happy, tilted when worried. A thin light line under them moves when he talks.
-- **Ears.** Two ear vanes 32 cm long, flexible, rounded at the tip, pearl outside and teal-lit inside. The **left vane
-  is bent 35° at 60% of its length**, always. This bend is his identity and the ending's clue.
+- **Ears.** Rabbit ears, and they act (Desmic, 12 Dec: "they are bunny ears and are expressive, I never said they are
+  folded and never move"; later the same morning: "let's make ears a bit longer, more like rabbit ear and
+  expressive"). Longer than the concept drew them: about 24 cm from root to tip (the head is 30 cm wide), a long leaf
+  shape with a rounded tip, standing up and a little apart at rest. Pearl outside and teal-lit inside. Nothing about either
+  ear is fixed: each feeling has an ear pose (both up and apart when glad, lowered and drawn back when worried,
+  straight up at once when surprised, one up and one tipped when curious, a slow alternate flick when thinking, both
+  down when hurt), they turn toward whoever speaks, they flick now and then at rest, and they trail and recover with
+  movement. The ears carry his feeling when his face is too small to read. (The earlier "left vane bent 35°" was
+  my invention and is withdrawn; the ending's clue is that the Warden's ears, once shown, are the same ears and move
+  the same way.)
 - **The scarf.** An orange weft scarf (`#DF742E`), knotted at the left of the neck gap, ends to mid-back. It is the
   only thing on him not made of himself (Mira gave it to him) and the only cloth that moves with wind.
 - **How the swarm shows.** At rest the shell has a fine cell grain of 3–5 mm visible within 1.5 m, with a slow
@@ -306,7 +319,8 @@ the 1 cm grid; fastenings are small brass clasps that light when closed. Festiva
   blinking together. The mask never moves when he speaks; the eyes behind it do. When he turns his head, the mask
   turns a beat late.
 - **Ears.** Two ear vanes 70 cm long, folded back along the head and down the back like a swept veil. Only in the
-  ending's silhouette do they lift; **the left vane is bent 35° at 60% of its length, exactly like Zip's.**
+  ending's silhouette do they lift, **and they are Zip's ears: the same long rabbit ears, moving the way his do**
+  (12 Dec; the earlier bent vane is withdrawn).
 - **Red.** Thin signal-red lines (`#E1263F`, 4 mm) run down him in perfectly straight parallel rules. Nothing else on
   him is coloured.
 - **Manner.** Kind, polite, tired. Gestures are small and slow; he never points, never raises his hands above his
@@ -488,9 +502,12 @@ concept sheets come in; Zip's exact look is not settled until he picks a sheet.
 7. **Social roles** Hands, Keepers and Voices; the **shade-ring** replaces hats, at most 20% of a crowd.
 8. **Adult proportions** at 7 heads (review A's question 1, answered from Desmic's 10 Dec direction).
 9. **Zip's home form:** a bell torso, a floating head held by light instead of a neck, joint-free floating limbs,
-   1.05 m; the left ear bent 35° at 60%; the scarf is the one thing not made of him, a gift from Mira.
+   1.05 m to the top of the head; long, expressive rabbit ears with no fixed bend (changed 12 Dec); it is one of
+   the forms a body of nanobots can take, and his abilities come back to him as the player goes; the scarf is the one thing not made of him, a
+   gift from Mira. His bell is the concept's, as drawn (12 Dec: "Keep bell as drawn"); the chest ring is small, as
+   drawn ("small chest ring looks fine").
 10. **The Warden:** 2.9 m, hovering, cloth-like Blank body, a calm mask over 40–60 lens-eyes, no hood; ears folded
-    back and revealed only in the ending, with Zip's exact bend.
+    back and revealed only in the ending: the same ears as Zip's, moving the way his do (12 Dec; no bend).
 11. **His ship is the Eye**, a white ring with an iris of lenses, replacing the bat.
 12. **Mira:** the stylus through her hair knot, the script cuff, a brass ring in her left ear; no hat.
 13. **The lab** is drawn in present-day style as a video feed, never painted. Pim and Gus's looks as above.
