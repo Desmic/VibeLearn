@@ -1083,6 +1083,17 @@
       "affects": []
     },
     {
+      "id": "voice-open",
+      "scope": "system",
+      "kind": "content",
+      "lanes": [],
+      "run": "node tools/voice-open.mjs [--only Speaker] [--force]",
+      "cost": "",
+      "needs": [],
+      "proves": "Lists the lines of speakers acted by the open voice-design model (cast engine 'open') as a job for the owner's card; calls nothing itself.",
+      "affects": []
+    },
+    {
       "id": "voice",
       "scope": "system",
       "kind": "content",
@@ -1179,6 +1190,21 @@
         "Pillow"
       ],
       "proves": "Re-encodes the sculpted Zip parts file's normal map as a full-size JPEG so the file loads under 2 MB (task P1-Z4), offline.",
+      "affects": []
+    },
+    {
+      "id": "zip-sculpt-head-fix",
+      "scope": "game",
+      "kind": "content",
+      "lanes": [],
+      "run": "python3 tools/zip-sculpt-head-fix.py in.glb out.glb",
+      "cost": "",
+      "needs": [
+        "numpy",
+        "scipy",
+        "Pillow"
+      ],
+      "proves": "Takes the old fins' leftovers off the sculpted Zip's head part (a frame that read as a third ear, an open socket) and closes the head over them, offline; says so and changes nothing when run on a head already done.",
       "affects": []
     },
     {

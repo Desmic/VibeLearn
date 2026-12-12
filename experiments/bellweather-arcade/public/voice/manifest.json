@@ -1,13 +1,8 @@
 {
  "_about": "Voiced lines (tools/voice.mjs). key → clip file and seconds.",
  "model": "gemini-3.8-flash-tts",
- "made": "2026-12-12T08:38:46.794Z",
+ "made": "2026-12-12T15:47:13.885Z",
  "clips": {
-  "17924076": {
-   "file": "17924076.mp3",
-   "dur": 5.5,
-   "speaker": "Gate"
-  },
   "718c37fa": {
    "file": "718c37fa.mp3",
    "dur": 1.08,
@@ -123,6 +118,56 @@
    "dur": 3.1,
    "speaker": "folk1"
   },
+  "011343bc": {
+   "file": "011343bc.mp3",
+   "dur": 3.26,
+   "speaker": "folk2"
+  },
+  "e3138931": {
+   "file": "e3138931.mp3",
+   "dur": 4.46,
+   "speaker": "folk2"
+  },
+  "9af732e3": {
+   "file": "9af732e3.mp3",
+   "dur": 2.23,
+   "speaker": "folk2"
+  },
+  "1b6e90bd": {
+   "file": "1b6e90bd.mp3",
+   "dur": 3.38,
+   "speaker": "folk2"
+  },
+  "a9248477": {
+   "file": "a9248477.mp3",
+   "dur": 2.33,
+   "speaker": "folk2"
+  },
+  "0f906baa": {
+   "file": "0f906baa.mp3",
+   "dur": 4.2,
+   "speaker": "folk2"
+  },
+  "840be8ee": {
+   "file": "840be8ee.mp3",
+   "dur": 2.16,
+   "speaker": "folk2"
+  },
+  "95e04ccb": {
+   "file": "95e04ccb.mp3",
+   "dur": 3.82,
+   "speaker": "folk2"
+  },
+  "d7b56a22": {
+   "file": "d7b56a22.mp3",
+   "dur": 2.62,
+   "speaker": "folk2"
+  },
+  "d349a79a": {
+   "file": "d349a79a.mp3",
+   "dur": 3.48,
+   "speaker": "folk2"
+  },
   "ee55b9a8": {
    "file": "ee55b9a8.mp3",
    "dur": 4.34,
@@ -203,114 +248,264 @@
    "dur": 3.22,
    "speaker": "Gardener"
   },
-  "194f3169": {
-   "file": "194f3169.mp3",
-   "dur": 6.91,
+  "598a4bcb": {
+   "file": "598a4bcb.mp3",
+   "dur": 4.2,
    "speaker": "Gate"
   },
-  "930a4717": {
-   "file": "930a4717.mp3",
-   "dur": 6.34,
+  "eef84f4f": {
+   "file": "eef84f4f.mp3",
+   "dur": 3.34,
    "speaker": "Gate"
   },
   "a6d39ed8": {
    "file": "a6d39ed8.mp3",
-   "dur": 5.21,
+   "dur": 5.14,
    "speaker": "Gate"
   },
-  "82b9fd3d": {
-   "file": "82b9fd3d.mp3",
-   "dur": 6.82,
+  "ca5360d2": {
+   "file": "ca5360d2.mp3",
+   "dur": 7.18,
    "speaker": "Gate"
   },
-  "f063d8f7": {
-   "file": "f063d8f7.mp3",
-   "dur": 7.51,
+  "b81b6a96": {
+   "file": "b81b6a96.mp3",
+   "dur": 7.8,
+   "speaker": "Gate"
+  },
+  "bd79fbf8": {
+   "file": "bd79fbf8.mp3",
+   "dur": 6.12,
+   "speaker": "Gate"
+  },
+  "f6fa53d2": {
+   "file": "f6fa53d2.mp3",
+   "dur": 6.53,
+   "speaker": "Gate"
+  },
+  "20d6f57f": {
+   "file": "20d6f57f.mp3",
+   "dur": 9.79,
    "speaker": "Gate"
   },
   "1eebb6c1": {
    "file": "1eebb6c1.mp3",
-   "dur": 3.41,
+   "dur": 3.65,
    "speaker": "Gate"
   },
   "132a18a9": {
    "file": "132a18a9.mp3",
-   "dur": 4.82,
-   "speaker": "Gate"
-  },
-  "3c70cc49": {
-   "file": "3c70cc49.mp3",
-   "dur": 6.72,
-   "speaker": "Gate"
-  },
-  "7e6f47be": {
-   "file": "7e6f47be.mp3",
-   "dur": 6.58,
-   "speaker": "Gate"
-  },
-  "729e385a": {
-   "file": "729e385a.mp3",
-   "dur": 9.22,
-   "speaker": "Gate"
-  },
-  "587da623": {
-   "file": "587da623.mp3",
    "dur": 5.86,
+   "speaker": "Gate"
+  },
+  "ce956fe6": {
+   "file": "ce956fe6.mp3",
+   "dur": 8.47,
+   "speaker": "Gate"
+  },
+  "9c3f982e": {
+   "file": "9c3f982e.mp3",
+   "dur": 3.94,
+   "speaker": "Gate"
+  },
+  "263e66c1": {
+   "file": "263e66c1.mp3",
+   "dur": 3.1,
+   "speaker": "Gate"
+  },
+  "f7c2d3a8": {
+   "file": "f7c2d3a8.mp3",
+   "dur": 5.76,
+   "speaker": "Gate"
+  },
+  "ea867b69": {
+   "file": "ea867b69.mp3",
+   "dur": 3.58,
+   "speaker": "Gate"
+  },
+  "0ba8a9cf": {
+   "file": "0ba8a9cf.mp3",
+   "dur": 5.35,
+   "speaker": "Gate"
+  },
+  "baaa467c": {
+   "file": "baaa467c.mp3",
+   "dur": 3.89,
+   "speaker": "Gate"
+  },
+  "76d93246": {
+   "file": "76d93246.mp3",
+   "dur": 6.48,
+   "speaker": "Gate"
+  },
+  "f0ff1b73": {
+   "file": "f0ff1b73.mp3",
+   "dur": 9.6,
+   "speaker": "Gate"
+  },
+  "4294dddd": {
+   "file": "4294dddd.mp3",
+   "dur": 4.18,
+   "speaker": "Gate"
+  },
+  "24d8f31c": {
+   "file": "24d8f31c.mp3",
+   "dur": 7.87,
+   "speaker": "Gate"
+  },
+  "9337d4a4": {
+   "file": "9337d4a4.mp3",
+   "dur": 5.18,
+   "speaker": "Gate"
+  },
+  "dbeab3fb": {
+   "file": "dbeab3fb.mp3",
+   "dur": 5.4,
+   "speaker": "Gate"
+  },
+  "018425db": {
+   "file": "018425db.mp3",
+   "dur": 3.38,
+   "speaker": "Gate"
+  },
+  "5ca62c26": {
+   "file": "5ca62c26.mp3",
+   "dur": 4.15,
    "speaker": "Gate"
   },
   "a78af2f6": {
    "file": "a78af2f6.mp3",
-   "dur": 2.66,
+   "dur": 2.59,
    "speaker": "Gate"
   },
-  "34917e06": {
-   "file": "34917e06.mp3",
-   "dur": 7.18,
+  "0e6551c4": {
+   "file": "0e6551c4.mp3",
+   "dur": 7.37,
    "speaker": "Gate"
   },
-  "8d810a58": {
-   "file": "8d810a58.mp3",
-   "dur": 4.44,
+  "38b79046": {
+   "file": "38b79046.mp3",
+   "dur": 6.74,
    "speaker": "Gate"
   },
-  "301a3d82": {
-   "file": "301a3d82.mp3",
-   "dur": 6.24,
+  "a38918b8": {
+   "file": "a38918b8.mp3",
+   "dur": 7.82,
    "speaker": "Gate"
   },
-  "d8a3908c": {
-   "file": "d8a3908c.mp3",
-   "dur": 4.58,
+  "5fb6f340": {
+   "file": "5fb6f340.mp3",
+   "dur": 3.86,
    "speaker": "Gate"
   },
-  "ead92a23": {
-   "file": "ead92a23.mp3",
-   "dur": 8.23,
+  "c1694322": {
+   "file": "c1694322.mp3",
+   "dur": 4.78,
+   "speaker": "Gate"
+  },
+  "434d3f17": {
+   "file": "434d3f17.mp3",
+   "dur": 5.26,
+   "speaker": "Gate"
+  },
+  "dfd5def7": {
+   "file": "dfd5def7.mp3",
+   "dur": 6.53,
+   "speaker": "Gate"
+  },
+  "8c20f010": {
+   "file": "8c20f010.mp3",
+   "dur": 3.94,
+   "speaker": "Gate"
+  },
+  "a08405af": {
+   "file": "a08405af.mp3",
+   "dur": 6.14,
    "speaker": "Gate"
   },
   "d69c55d7": {
    "file": "d69c55d7.mp3",
-   "dur": 4.42,
+   "dur": 4.32,
    "speaker": "Gate"
   },
-  "b59f546a": {
-   "file": "b59f546a.mp3",
-   "dur": 4.42,
+  "916fa2f9": {
+   "file": "916fa2f9.mp3",
+   "dur": 3.43,
+   "speaker": "Gate"
+  },
+  "21b3f072": {
+   "file": "21b3f072.mp3",
+   "dur": 7.51,
+   "speaker": "Gate"
+  },
+  "09f0501f": {
+   "file": "09f0501f.mp3",
+   "dur": 7.37,
    "speaker": "Gate"
   },
   "1a05e7a9": {
    "file": "1a05e7a9.mp3",
-   "dur": 4.51,
+   "dur": 4.94,
    "speaker": "Gate"
   },
-  "fa40807a": {
-   "file": "fa40807a.mp3",
-   "dur": 6.77,
+  "dd33640e": {
+   "file": "dd33640e.mp3",
+   "dur": 4.49,
    "speaker": "Gate"
+  },
+  "8d3db83e": {
+   "file": "8d3db83e.mp3",
+   "dur": 1.75,
+   "speaker": "Gus"
+  },
+  "5baca20b": {
+   "file": "5baca20b.mp3",
+   "dur": 0.38,
+   "speaker": "Gus"
+  },
+  "f2ff6029": {
+   "file": "f2ff6029.mp3",
+   "dur": 1.9,
+   "speaker": "Gus"
+  },
+  "f2f0d4c1": {
+   "file": "f2f0d4c1.mp3",
+   "dur": 3.12,
+   "speaker": "Gus"
+  },
+  "cdd5bf16": {
+   "file": "cdd5bf16.mp3",
+   "dur": 2.45,
+   "speaker": "Gus"
+  },
+  "6e74f4bf": {
+   "file": "6e74f4bf.mp3",
+   "dur": 1.34,
+   "speaker": "Gus"
+  },
+  "5f762b0e": {
+   "file": "5f762b0e.mp3",
+   "dur": 2.93,
+   "speaker": "Gus"
   },
   "d35b75b3": {
    "file": "d35b75b3.mp3",
-   "dur": 1.39,
+   "dur": 1.58,
+   "speaker": "Gus"
+  },
+  "2dc96f93": {
+   "file": "2dc96f93.mp3",
+   "dur": 0.98,
+   "speaker": "Gus"
+  },
+  "e6f386dc": {
+   "file": "e6f386dc.mp3",
+   "dur": 1.18,
+   "speaker": "Gus"
+  },
+  "65c9ee74": {
+   "file": "65c9ee74.mp3",
+   "dur": 2.66,
    "speaker": "Gus"
   },
   "57f6eaaa": {
@@ -508,9 +703,64 @@
    "dur": 5.57,
    "speaker": "Oriel"
   },
+  "5f49e493": {
+   "file": "5f49e493.mp3",
+   "dur": 1.51,
+   "speaker": "Pim"
+  },
+  "7272f4cc": {
+   "file": "7272f4cc.mp3",
+   "dur": 3.02,
+   "speaker": "Pim"
+  },
+  "3f093fe8": {
+   "file": "3f093fe8.mp3",
+   "dur": 1.85,
+   "speaker": "Pim"
+  },
+  "06c7abeb": {
+   "file": "06c7abeb.mp3",
+   "dur": 4.49,
+   "speaker": "Pim"
+  },
+  "7bed3402": {
+   "file": "7bed3402.mp3",
+   "dur": 2.5,
+   "speaker": "Pim"
+  },
+  "70e6201c": {
+   "file": "70e6201c.mp3",
+   "dur": 4.03,
+   "speaker": "Pim"
+  },
   "de6b0860": {
    "file": "de6b0860.mp3",
-   "dur": 3.12,
+   "dur": 3.6,
+   "speaker": "Pim"
+  },
+  "6d77ca18": {
+   "file": "6d77ca18.mp3",
+   "dur": 5.59,
+   "speaker": "Pim"
+  },
+  "693619b0": {
+   "file": "693619b0.mp3",
+   "dur": 1.58,
+   "speaker": "Pim"
+  },
+  "9715c6f7": {
+   "file": "9715c6f7.mp3",
+   "dur": 4.22,
+   "speaker": "Pim"
+  },
+  "fc3485b7": {
+   "file": "fc3485b7.mp3",
+   "dur": 1.56,
+   "speaker": "Pim"
+  },
+  "0e714ef7": {
+   "file": "0e714ef7.mp3",
+   "dur": 2.81,
    "speaker": "Pim"
   },
   "416b55b2": {
@@ -616,11 +866,6 @@
   "cc2f2687": {
    "file": "cc2f2687.mp3",
    "dur": 1.92,
-   "speaker": "Zip"
-  },
-  "136cbeb7": {
-   "file": "136cbeb7.mp3",
-   "dur": 2.66,
    "speaker": "Zip"
   },
   "fd7ead06": {

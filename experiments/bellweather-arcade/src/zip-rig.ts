@@ -39,9 +39,10 @@ const MU = 1 / .6, K = ZIP_SCALE / .6;
 export const ZIP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('zip') === 'old';
 export const ZIP_FORM: { height: number; headTop: number; head: number; chest: number } = ZIP_OLD ? { height: 1.99, headTop: 1.75, head: 1.53, chest: 1.05 }
   : { height: 1.05, headTop: +(.903 * K).toFixed(3), head: +(.77 * K).toFixed(3), chest: +(.46 * K).toFixed(3) };
-/** ?zip=sculpt (task P1-Z4): his body from the sculpted parts file (src/zip/zip-sculpt.ts), if it loads; the code-built
- *  Zip stays the default */
-export const ZIP_SCULPT = !ZIP_OLD && typeof location !== 'undefined' && new URLSearchParams(location.search).get('zip') === 'sculpt';
+/** his body from the sculpted parts file (src/zip/zip-sculpt.ts; task P1-Z4), if it loads: the default since 12 Dec (the
+ *  owner chose it once its head was cleaned). `?zip=code` gives the code-built Zip, which the low tier also keeps (main.ts)
+ *  and which anything falls back to when the parts file does not load. `?zip=sculpt` still asks for the sculpt by name. */
+export const ZIP_SCULPT = !ZIP_OLD && typeof location !== 'undefined' && new URLSearchParams(location.search).get('zip') !== 'code';
 /** the sculpt's form, from its parts (metres above his feet): set once they have loaded, before anything reads it */
 export function useSculptForm(S: ZipSculpt) {
   const p = S.info.parts; Object.assign(ZIP_FORM, { height: S.info.height, headTop: p.head.max[1], head: p.visor.centre[1], chest: ZIP_SCULPT_RING.centre[1] });

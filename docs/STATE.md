@@ -295,6 +295,29 @@
   other programs open; a listening test of Qwen3-TTS against today's Gemini clips is with Desmic; 21 more lines acted
   with Gemini (135 of 210 voiced). docs/DUEL-OF-WORDS.md holds the boss-fight design with Desmic's verdict after two
   prototypes.
+- 12 Dec, night: the sculpted Zip is the default and the Gate speaks again (cloud main 341cb2f; build
+  b-c2dfb57b50fd; check 18/18; flow 418/0 at 393x760 and 420/0 at 844x390 --reading, both drawing the sculpt).
+  - Zip: the sculpted head carried what was left of the source's own fins: a hollow triangular frame on his right
+    (the "third ear") and an open socket on his left that read as a hole in his head. Both are cut away and the
+    shell closed over them on its own curve, outer and inner wall (tools/zip-sculpt-head-fix.py; head 3622 -> 3206
+    triangles; the other ten parts and the normal map byte-identical). The parts' JSON now gives the head's true
+    box: it had been stretched 3 cm upward and 4 cm back by the fin, and the generated ears were placed on that
+    stretched box, so their roots floated; they now sit on the head. Looked at in the game from eight sides, before
+    and after (software renderer). `?zip=code` gives the code-built Zip; Low keeps it.
+  - Voices: a cast member can name its engine. Pim (12 lines), Gus (11), one townsperson (folk2, 10) and the Gate
+    (41) are acted by the open voice-design model on Desmic's card from a written description of each voice; such
+    lines are no longer sent to the hosted voice, and tools/voice-open.mjs lists them as a job for the card.
+    184 of 203 lines voiced (was 135 of 210 on paper, 118 of 203 in fact).
+  - Found: public/voice/lines.json had not been listed again since the Gate's lines were shortened (P1-Y, this
+    morning). A clip belongs to the exact words of its line, so 16 Gate clips and one of Zip's matched nothing and
+    the Gate spoke on 6 of 41 lines. Rewording a voiced line silently unvoices it; nothing checks for that yet.
+  - The hosted tool no longer falls back to the request shape in which Gemini 3.8 could speak a direction aloud.
+  - Waiting on Desmic: P1-Y4 (the stuck Zip, turn labels, Catch) is finished on its branch with two of its own new
+    tests failing for where they stand Zip, not for what the game does; its worker's guard refused the edits, so
+    the answer is his. Not merged, not on the PC.
+  - Not verified: the open-model clips by ear (nobody has heard them; three of Gus's are very fast), the hosted
+    Gate against the new one by ear, the sculpt's colour on a real GPU, a phone, a blind tester. 19 hosted lines
+    are still silent (Zip 5, Gardener 6, Neighbour 3, Oriel 2, Tavi 3). 68 old clips in public/voice match no line.
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 

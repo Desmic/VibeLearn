@@ -9,6 +9,7 @@
 //   node tools/voice.mjs --only Mira   only this speaker's missing lines (add --force to redo them)
 //   node tools/voice.mjs --encode   (no network) master WAVs → game MP3s + manifest
 //   node tools/voice.mjs --reencode (no network) encode every master again (after changing the encoding)
+//   node tools/voice.mjs --reencode --only Pim   encode this speaker's masters again (after replacing them)
 // A speaker's cast entry may name its own model (townsfolk use Flash-Lite TTS); each model
 // has its own daily quota, so one running out doesn't stop the others.
 //
@@ -62,6 +63,12 @@ async function post(body, model) {
 }
 
 // The request: the transcript is the line; the direction rides as the turn's style.
+// Directing 3.8 (Google's model page, read 12 Dec): how a line is delivered goes in the style, never in the text; a
+// moment inside a line (a laugh, a sigh, a breath, a pause) is an angle-bracket tag in the transcript at the exact word:
+// <laugh> <sigh> <cough> <breath> <short pause> <long pause>. Not wired yet: the lister cleans angle brackets out of every
+// line (cleanText), so a tag written in a line's SPOKEN text would not reach the model.
+// For one voice across many clips Google recommends designing the persona once (Voice design) and passing its id with
+// a short style; this tool still pairs a stock voice with a longer style, which is where clips of one speaker can differ.
 // The documented 3.8 shape first; the older shape (style as a spoken-prompt prefix) if a field is refused.
 async function act(l) {
   const body = (modern) => modern
@@ -71,7 +78,11 @@ async function act(l) {
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: l.voice } } } } };
   let r;
   const model = l.model ?? MODEL;
-  try { r = await post(body(true), model); } catch (e) { if (e.status !== 400) throw e; r = await post(body(false), model); }
+  // (12 Dec) the older shape only for models before 3.8: 3.8 reads its input as the transcript, word for word, so a
+  // direction sent in the text can be spoken aloud (Google's migration notes). A 3.8 model that refuses the request fails
+  // the line instead, loudly, and the line waits.
+  const older = !/-3\.[89]|-[4-9]\./.test(model);
+  try { r = await post(body(true), model); } catch (e) { if (e.status !== 400 || !older) throw e; console.warn(`  (older request shape for ${l.speaker}: check this clip by ear)`); r = await post(body(false), model); }
   const part = r.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
   if (!part) throw new Error('no audio in the reply: ' + hide(JSON.stringify(r).slice(0, 300)));
   const raw = Buffer.from(part.inlineData.data, 'base64'), mime = part.inlineData.mimeType ?? '';
@@ -120,7 +131,10 @@ const old = existsSync(manPath) ? JSON.parse(readFileSync(manPath, 'utf8')).clip
 mkdirSync(MASTERS, { recursive: true }); mkdirSync(DIR, { recursive: true });
 const only = arg('--only');
 const hasMaster = l => existsSync(path.join(MASTERS, `${l.key}.wav`));
-const todo = flag('--encode') || flag('--reencode') ? [] : lines.filter(l => (!only || l.speaker === only) && (flag('--force') || !hasMaster(l) && !(old[l.key] && existsSync(path.join(DIR, old[l.key].file)))));
+// speakers the open model acts (cast `engine`) are not sent to Gemini: tools/voice-open.mjs lists their lines for the owner's card
+const mine = l => !l.engine;
+const todo = flag('--encode') || flag('--reencode') ? [] : lines.filter(l => mine(l) && (!only || l.speaker === only) && (flag('--force') || !hasMaster(l) && !(old[l.key] && existsSync(path.join(DIR, old[l.key].file)))));
+{ const open = lines.filter(l => !mine(l)), waiting = open.filter(l => !hasMaster(l) && !old[l.key]); if (open.length) console.log(`${open.length} lines belong to the open model (${waiting.length} without a clip: node tools/voice-open.mjs).`); }
 console.log(`${lines.length} lines; ${todo.length} to act (${todo.reduce((n, l) => n + l.text.length, 0)} characters).`);
 if (flag('--dry')) { for (const l of todo) console.log(`  ${l.key}  ${l.speaker.padEnd(9)} ${l.text}   [${l.style}]`); process.exit(0); }
 if (todo.length && !KEY) { console.error('No API key: put google_api_key = ... in a .env file here or in a folder above.'); process.exit(1); }
@@ -144,7 +158,7 @@ for (const l of todo) {
 const clips = {};
 const ff = hasFfmpeg();
 for (const l of lines) {
-  const fresh = flag('--reencode') || todo.includes(l) || !old[l.key] || !existsSync(path.join(DIR, old[l.key]?.file ?? '-'));
+  const fresh = flag('--reencode') && (!only || l.speaker === only) || todo.includes(l) || !old[l.key] || !existsSync(path.join(DIR, old[l.key]?.file ?? '-'));
   if (!fresh && old[l.key]) { clips[l.key] = old[l.key]; continue; }
   if (!hasMaster(l)) continue;
   if (!ff) continue;

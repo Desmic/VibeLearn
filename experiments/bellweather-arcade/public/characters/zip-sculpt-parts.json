@@ -11,11 +11,11 @@
   "armL": 1000,
   "earR": 732,
   "earL": 710,
-  "head": 3622,
+  "head": 3206,
   "bell": 6488,
   "legR": 1012,
   "legL": 1032,
-  "all": 21789
+  "all": 21373
  },
  "parts": {
   "visor": {
@@ -139,19 +139,19 @@
   },
   "head": {
    "min": [
-    -0.1551,
+    -0.1518,
     0.7547,
     -0.1346
    ],
    "max": [
-    0.1549,
-    1.05,
-    0.18
+    0.1452,
+    1.0191,
+    0.1418
    ],
    "centre": [
-    -0.0001,
-    0.9023,
-    0.0227
+    -0.0033,
+    0.8869,
+    0.0036
    ]
   },
   "bell": {
@@ -205,5 +205,6 @@
     0.0012
    ]
   }
- }
+ },
+ "_head": "12 Dec: the old fins' leftovers were taken off the head (tools/zip-sculpt-head-fix.py): a frame on his right that read as a third ear, a socket on his left. 'height' and 'scale_from_source' are as first made (the source's height to its old fin tip); the head's own top is parts.head.max[1]."
 }

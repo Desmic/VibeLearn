@@ -151,3 +151,56 @@ the boss's next word) is more of a puzzle and stays, with a tutorial and a progr
 The scope is infinite and is not a table of elements. docs/DUEL-OF-WORDS.md now leads with this. The order of work is
 unchanged: camera, interface, remembered abilities, then a first fight.
 
+### 12 December, 20:03: voices, after the listening test
+
+Desmic: "voice wise it is a contest between today voice and B, gemini is very powerful but need good usage of meta
+tags I think, B came out without any issues almost all the time, today's gemini voice has some issues for 2 audios,
+so I would advise to keep both today's and B".
+
+So: A (one fixed cloned voice) is out. Two sources stay: Gemini TTS (today's) and B (Qwen3-TTS VoiceDesign on his
+RTX, each line acted from its direction, no daily limit). One voice per character still holds, so each character is
+given to one source. Standing at 135 of 210 voiced: Mira, the Warden, folk0, folk1, folk3, the Baker and the Kid are
+complete in Gemini; Zip lacks 4 and Neighbour 3. Pim (1 of 12), Gus (1 of 11) and folk2 (0 of 10) have next to
+nothing and are the natural first characters for B. The Gate (22 of 48) is the open question. To do: learn which two
+Gemini clips he found faulty; read Google's guidance on directing Gemini TTS and rework the directions.
+
+### 12 December, 20:15: the interface is paint, and the sculpted Zip leads
+
+Desmic, after playing the treatments on his PC: "best is say=b&zip=sculpt".
+
+- Speech and the rest of the in-world interface use treatment B, a stroke of paint. Task P1-H2 fixes B's faults and
+  converts everything on screen in the first five minutes, with the flow tests running in that mode; the switch stays
+  off by default until that is green and a blind tester has seen it.
+- The sculpted Zip is the Zip. Before it becomes the default on High and Medium: its ears re-cut as sculpted rabbit
+  ears and the stub taken off the head part (Blender, on the PC), then a look on the RTX. The code-built Zip stays for
+  the Low tier.
+
+
+### 12 December, 21:00: the Gate's voice, and what "complete" covers before Desmic plays
+
+Desmic: "I have finished testing, you first complete all things discussed then I can play then give you my review".
+
+- Read as: the stuck Zip and the view turning unasked (P1-Y4), everything on screen in the first five minutes drawn as
+  paint (P1-H2), the open-model voices in the game, and the sculpted Zip cleaned and made the default. Boss fights,
+  remembered abilities and the later stops stay after that, in the order already agreed.
+- Found while placing the voices: the Gate's lines were shortened earlier in the day (P1-Y), and a clip belongs to the
+  exact words of its line, so 16 of the Gate's 22 clips no longer matched anything. In the game as it stood the Gate
+  spoke on 6 of 41 lines. The hosted voice's free allowance is ten lines a day per model: four days for the Gate.
+- Decided by Claude (his standing "use your own discernment"; his to overturn by ear): the Gate is acted by the open
+  model on his card, all 41 lines in one voice, tonight. The hosted Gate's 22 masters are kept on the PC in
+  authoring\voice\hosted-gate, and a page compares the two Gates on the eight lines both have.
+- Pim, Gus and one townsperson (folk2) are acted by the open model, as agreed on the 20:03 entry. Zip, Mira, the
+  Warden and the other townsfolk stay with the hosted voice; its 19 missing lines (Zip 5, Gardener 6, Neighbour 3,
+  Oriel 2, Tavi 3) wait for its daily allowance.
+- The sculpted Zip is the default. Its ears stay the game's own generated rabbit ears, not re-sculpted ones: the
+  sculpt never had long ears, and the generated ones are the ones that act. Length is still his call (18, 24 or 30
+  cm; 24 in the build).
+- Still his to answer: two of the worker's own new tests fail because of where they stand Zip (at the outlook railing;
+  beside a loose spark), not because of the game. The worker's session refused to let it edit them, and Claude does
+  not approve what a worker's own guard refused. Until he answers, P1-Y4 is not merged and not on his PC.
+- Google's notes on directing the hosted voice (model page for Gemini 3.8 Flash TTS, read today): the text is read
+  word for word, so a direction must travel as the turn's style and never inside the text; a moment inside a line is
+  an angle-bracket tag (<laugh>, <sigh>, <breath>, <short pause>); for one voice across many clips it recommends
+  designing a persona once and reusing its id with a short style. The tool no longer falls back to the old request
+  shape for 3.8, where a direction could have been spoken aloud. Which two clips he found faulty is still unknown;
+  no hosted clip's length is out of line with its text.

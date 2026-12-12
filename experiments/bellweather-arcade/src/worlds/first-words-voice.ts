@@ -16,7 +16,11 @@ export const FIRST_WORDS_CAST: VoiceCast = {
   // (10 Dec, review D 2: re-directed from "a villain… quietly amused"; every Warden clip waits for a re-take)
   Warden:    { voice: 'Algenib', style: 'an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice', fx: 'villain', tempo: 1.15 },
   Zip:       { voice: 'Puck', style: 'a small, brave courier robot: eager, bright, clipped', fx: 'robot' },
-  Gate:      { voice: 'Fenrir', style: 'a pompous talking stone gate who loves rules: theatrical, smug, posh British accent' },
+  // (12 Dec) the Gate is acted by the open model on the owner's card: its lines were shortened that day (P1-Y), which left 6 of
+  // its 41 with a clip, and the hosted voice's free allowance is ten lines a day. One voice for every line; the hosted Gate's
+  // masters are kept beside the new ones (authoring/voice/hosted-gate). The owner's ear decides which Gate stays.
+  Gate:      { voice: 'Fenrir', style: 'a pompous talking stone gate who loves rules: theatrical, smug, posh British accent', engine: 'open',
+    desc: 'A pompous talking stone gate who loves rules: a deep, resonant older male voice with a posh British accent, theatrical and smug, relishing every word.' },
   Tavi:      { voice: 'Achird', style: 'a kind young weaver, friendly and a bit flustered' },
   Oriel:     { voice: 'Sulafat', style: 'a festival bard on a silenced isle of bells: warm, theatrical, a little dramatic, hopeful' },
   // the prologue (worlds/first-words-prologue.ts): a storyteller over the dusk, and the sim-lab replaying the run
@@ -28,12 +32,17 @@ export const FIRST_WORDS_CAST: VoiceCast = {
   Baker:     { voice: 'Sadachbia', model: LITE, style: 'a cheerful town baker, proud of her bread, calling it out like a morning custom' },
   Kid:       { voice: 'Leda', model: LITE, style: 'a small child at play, giggly and loud' },
   // the sim-lab's operators on the title (worlds/first-words-lab.ts): heard over the glitch as the run starts
-  Pim:       { voice: 'Autonoe', style: 'a dry, unflappable lab engineer talking into a headset', fx: 'radio' },
-  Gus:       { voice: 'Orus', style: 'an excitable startup lab lead, deadpan joke, talking into a headset', fx: 'radio' },
+  // (12 Dec) Pim, Gus and the third townsperson are acted by the open model on the owner's card (his listening test kept it
+  // beside the hosted voices): `desc` is the voice it designs. `voice` stays: it is part of each clip's key.
+  Pim:       { voice: 'Autonoe', style: 'a dry, unflappable lab engineer talking into a headset', fx: 'radio', engine: 'open',
+    desc: 'A woman in her late twenties, a dry, unflappable lab engineer talking quietly into a headset: a low-to-medium voice, flat, precise and deadpan, unhurried, with a little tired warmth underneath. Natural English.' },
+  Gus:       { voice: 'Orus', style: 'an excitable startup lab lead, deadpan joke, talking into a headset', fx: 'radio', engine: 'open',
+    desc: 'A man in his early thirties, an excitable startup lab lead talking into a headset: a medium-high voice, quick and bright, a little breathless, who delivers his jokes deadpan. Natural English.' },
   // townsfolk greeting Zip as he passes (worlds/bellweather-lines.ts gives each one a voice)
   folk0:     { voice: 'Umbriel', model: LITE, style: 'a relaxed townsperson chatting in passing', gain: .85 },
   folk1:     { voice: 'Callirrhoe', model: LITE, style: 'an easy-going townsperson chatting in passing, light Irish accent', gain: .85 },
-  folk2:     { voice: 'Rasalgethi', model: LITE, style: 'a thoughtful townsperson, light Indian English accent', gain: .85 },
+  folk2:     { voice: 'Rasalgethi', model: LITE, style: 'a thoughtful townsperson, light Indian English accent', gain: .85, engine: 'open',
+    desc: 'A thoughtful townsman in his fifties with a light Indian English accent: a warm, gentle, measured voice, kind and a little grave. Natural English.' },
   folk3:     { voice: 'Vindemiatrix', model: LITE, style: 'a gentle townsperson, light Australian accent', gain: .85 },
 };
 

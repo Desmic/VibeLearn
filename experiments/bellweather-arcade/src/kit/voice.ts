@@ -17,7 +17,11 @@ export type VoiceFx = 'none' | 'robot' | 'villain' | 'villain-inner' | 'radio';
 export type AudioOut = () => { ctx: AudioContext; master: GainNode } | null;
 /** `voice`: a TTS voice name; `style`: the actor's direction for every line ("cold, amused menace") */
 export interface CastMember { voice: string; style?: string; fx?: VoiceFx; gain?: number; /** the TTS model that acts this speaker (default: tools/voice.mjs's) */ model?: string;
-  /** pace of the game copy, applied when clips are encoded (pitch kept): actors who linger can be tightened without a re-take */ tempo?: number }
+  /** pace of the game copy, applied when clips are encoded (pitch kept): actors who linger can be tightened without a re-take */ tempo?: number;
+  /** who acts this speaker. Absent: the hosted TTS (tools/voice.mjs). 'open': the open voice-design model run on the owner's own
+   *  card (tools/voice-open.mjs lists its lines); it has no named voices, so the voice is designed from `desc`, a written
+   *  description of the speaker. Neither is part of a clip's key: moving a speaker between engines keeps its clips' names. */
+  engine?: 'open'; desc?: string }
 export type VoiceCast = Record<string, CastMember>;
 export interface PlayOpts {
   /** -1 left … 1 right (where the speaker is on screen) */

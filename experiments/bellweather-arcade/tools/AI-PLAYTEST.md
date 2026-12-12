@@ -2303,3 +2303,30 @@ A, 3 of 6 stars. Method: the play server's own interview, one batch, no follow-u
 - **Not clear to her:** "take the satchel" until she tapped the bag; the stars list in the corner.
 - **Camera or getting about has now been the main complaint in runs 51, 52 and 53**: it is the next task.
 - **Trend, runs 45-53:** 7, 7, 7, 7, 6, 7, 7, 7, 7.
+
+## Blind run 54: the camera task (P1-Y3), a full run from the title (12 Dec 2026; student; touch, landscape 844×390; not published)
+
+Build b-8ffd59b80c6a. 121 steps of 150; through the opening, the outlook (rank C), the flight and the Gate on
+Blossom Isle, to "Call Mira from the relay": the farthest a full run has reached. Method: the play server's own
+interview, one batch, no follow-ups.
+
+- **Score 7/10; "I'd probably keep playing later because the story hooked me and I want to get Mira back, but the
+  stuck bug and the camera need fixing."**
+- **A bug that reads as a regression from P1-Y3: Zip pinned in place.** Beat `spark`, goal "Get your voice back",
+  steps 42-45: he stays at [4.37, 0.13, -11.4] through four pushes in three directions and a press of the arrow.
+  "why can't I move?? Zip is just stuck here"; "every direction did nothing, and I had to use 'Return to arrival' in
+  the pause menu ... I thought it was broken." She had opened and closed the pause menu just before.
+- **The trail was noticed and used:** "Mostly fine with the yellow dot trail and the 'turn toward the goal' button."
+- **The view still turns unasked:** the server logged turns labelled "glance" of 161°, 158° and 119° (steps 43, 45,
+  64) and "other" turns of 166°, 169° and 161° (steps 2, 33, 41), beside two arrow presses (174°, 124°). "The camera
+  also swings around when you walk sideways, so on the Blossom Isle I kept losing which notice board was which and
+  walked in circles." P1-Y3's own measure had said no unasked turns over 30°; it did not cover the spark beat.
+- **The idea, unprompted:** "It's like autocomplete. You load some words onto the ring and it guesses the next word
+  based on what it's read around town ... You steer it by choosing which words you give it." And from play: "the
+  festival sign says toward Blossom like four times... gonna guess Blossom"; "That's when I got that it just says
+  whatever it's read the most, not what you mean."
+- **The lab frame:** not understood at the title, clicked at "Am I a language model?": "a cool twist".
+- **Other complaints:** "Catch" took "sink" when she wanted "toward"; not clear that the engine wanted more words at
+  "Skiff rise...um"; a title-screen line, "Opens a feedback form", read as odd.
+- **The Warden's scene and the first catch were not mentioned** as problems (run 52 had named both).
+- **Trend, runs 46-54:** 7, 7, 7, 6, 7, 7, 7, 7, 7.
