@@ -1451,10 +1451,13 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const wave = new T.Mesh(new T.SphereGeometry(1.05, 40, 16, 0, Math.PI * 2, 0, Math.PI * .56), waveMat); wave.visible = false; wave.renderOrder = 10; scene.add(wave); let waveT = -1;
   const flares = buildFlares(scene, 4);
   const pushBack = () => { if (!(shielded && !traded && tradeStep >= 0)) return; pushes++; holdFlare = 1; waveT = 0; pushT = 0; sfx.zap(); sfx.chime(); shake = Math.max(shake, .2); zipFeels('determined');
-    pushFrom.copy(o.zip()); pushTo.copy(o.zip()).lerp(tmp.copy(miraAt).setY(o.zip().y), Math.min(.9, PA.lunge / Math.max(.01, o.zip().distanceTo(tmp))));
+    pushFrom.copy(o.zip()); pushTo.copy(o.zip()).lerp(tmp.copy(miraAt).setY(o.zip().y), Math.min(.9, PA.lunge / Math.max(.01, o.zip().distanceTo(tmp)))); pushTo.copy(walkTo(pushFrom, pushTo));
     sparkFx.burst(dome.localToWorld(domeTop.clone()), 30, 2.4, HOLO.made); sparkFx.burst(tmp.copy(o.zip()).setY(o.zip().y + .7), 14, 1.4, HOLO.made);
     tradeWait = Math.min(tradeWait, Math.max(0, tradeLineEnd - t)); };
-  const reachMira = () => { if (reachT >= 0) return; reachT = 0; reachFrom.copy(o.zip()); reachTo.copy(o.zip()).lerp(tmp.copy(mira?.position ?? miraAt).setY(o.zip().y), Math.min(.8, ATTACK_ACTS.reach.dash / Math.max(.01, o.zip().distanceTo(tmp)))); sfx.whoosh(); sfx.chime(); zipFeels('afraid');
+  /** (task P1-Y4, blind run 54: "Zip is just stuck here") a lunge goes no further than the last walkable point on its line: Reach for Mira
+   *  carried him 1 m toward her, past the outlook rail onto ground he could not walk off */
+  const walkTo = (from: T.Vector3, to: T.Vector3) => { const out = from.clone(), n = Math.ceil(from.distanceTo(to) / .05); for (let i = 1; i <= n; i++) { const x = from.x + (to.x - from.x) * i / n, z = from.z + (to.z - from.z) * i / n; if (!o.walkable(x, z)) break; out.set(x, from.y, z); } return out; };
+  const reachMira = () => { if (reachT >= 0) return; reachT = 0; reachFrom.copy(o.zip()); reachTo.copy(o.zip()).lerp(tmp.copy(mira?.position ?? miraAt).setY(o.zip().y), Math.min(.8, ATTACK_ACTS.reach.dash / Math.max(.01, o.zip().distanceTo(tmp)))); reachTo.copy(walkTo(reachFrom, reachTo)); sfx.whoosh(); sfx.chime(); zipFeels('afraid');
     const hand = new T.Vector3(), zc = new T.Vector3(); domeFx.stream(() => zc.copy(o.zip()).setY(o.zip().y + .8), () => hand.copy(mira?.position ?? miraAt).setY((mira?.position.y ?? miraAt.y) + .9), ATTACK_ACTS.reach.stream, .45, { spread: .05, curl: .25, stagger: .2 }); sparkFx.burst(tmp.copy(o.zip()).setY(o.zip().y + .8), 16, 1.6, HOLO.made); flares.flare(zc.clone(), HOLO.made, 1.4, .5); flares.flare(() => hand, HOLO.made, ATTACK_ACTS.reach.flare, .9); };
   const callNow = () => { if (beat !== 'attack' || cut < ATTACK_ACTS.call.at) return; cut = -1; endAttack(); if (shoutPending) shout(); };
   const domeMat = new T.MeshStandardMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: 1, roughness: .3, transparent: true, opacity: .62, side: T.DoubleSide, depthWrite: false });

@@ -339,6 +339,26 @@
     with two flow tests and a worker's test sharing two cores; it passed in the worker's four runs and in the rerun.
     Treated as a timing flake, not looked into.
   - Not verified: a real GPU, a phone, touch on glass, a blind tester. The switch stays off by default.
+- 13 Dec, small hours: blind run 55 (commuter, paint switched on, build without P1-Y4) was pinned past the outlook
+  rail at the same place as run 54 and put the phone down: 6/10. So P1-Y4 is merged now, with its rail test failing
+  as written (cloud main f832df8; build b-b537a7b17fb2; check 18/18; flow 423 passed, 1 failed at 393x760 and 425
+  passed, 1 failed at 844x390 --reading, the same with the paint switch on).
+  - What P1-Y4 changes: both lunges in the Warden's scene stop at the last walkable point ("Reach for Mira" had
+    carried Zip past the rail onto ground he cannot walk on), a push from unwalkable ground walks him to the nearest
+    walkable spot, and two stacked stops at the Gate no longer hold a fresh push. The arrow's turn and the pause
+    menu's recenter are counted as themselves (run 54's "glance" turns were all arrow presses or the menu). The word
+    on offer keeps the Catch button for 0.6 s against a rival; her wrong pick was not reproduced, so that fix is
+    unproven.
+  - The one failure is the task's own new test: Zip stood at the rail, pushed four ways for a second, must move 0.5 m
+    each way; three ways he moves 1.4-3.7 m, into the rail 0.25-0.38 m, because the rail is a wall. The worker's
+    guard refused to let it edit the test and Claude did not approve the edit; Desmic has the question. Its second
+    new test (the view turns at most 30 degrees in the spark beat) failed once for the worker at 393x760, when the
+    push walked Zip into a loose spark and the catch film turned the view; it passed in all four runs here.
+  - Earlier in the night Claude had told Desmic the fix would stay off his PC until he answered. Run 55 changed
+    that: the fault stops a play-through, and the open question is about a test, not about the fix.
+  - From run 55, next: after Mira is taken the player is not told what "get your voice back" asks for, and the
+    motes "kept pointing in different directions"; with the paint switch on, the goal is on screen only as Zip's
+    passing thought; painted lines write on slowly enough that "I only caught half a line before it moved on".
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 

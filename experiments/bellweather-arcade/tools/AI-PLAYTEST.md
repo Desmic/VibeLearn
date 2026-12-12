@@ -2330,3 +2330,34 @@ interview, one batch, no follow-ups.
   "Skiff rise...um"; a title-screen line, "Opens a feedback form", read as odd.
 - **The Warden's scene and the first catch were not mentioned** as problems (run 52 had named both).
 - **Trend, runs 46-54:** 7, 7, 7, 6, 7, 7, 7, 7, 7.
+
+## Blind run 55: the interface in paint (P1-H2, `?hud=world`), a run from the title (12 Dec 2026; commuter; touch, landscape 844×390; not published)
+
+Build b-e782c54ba563 (the sculpted Zip, the paint interface switched on, without P1-Y4). 65 steps of 110; through
+the opening and the Warden's scene, then pinned at the outlook; put the phone down at step 65. Method: the play
+server's own interview, one batch, no follow-ups.
+
+- **Score 6/10; "The look and the sentence-misfire idea are really good and I would like to see more, but I got
+  stuck and lost, so on the bus I would probably not open it again unless someone told me how to continue."**
+- **Pinned again, at the same place as run 54.** Steps 46-59, Zip at [4.49, -11.42] outside the outlook rail after
+  Mira is taken: "the stick only turned her in place and she would not walk anywhere. I tried recenter camera,
+  nothing." The frames show him standing past the railing. This is the fault P1-Y4 fixes; that fix was not in this
+  build. "Being stuck unable to walk was when I wanted to quit."
+- **After "Return to arrival", lost.** "I was walking around a light beam near the start and the dots kept pointing
+  in different directions and nothing happened." "I did not know what get your voice back meant in practice, the
+  pause menu said sparks of voice found 0 of 10 but I never saw one." The server shows no goal on screen for all
+  65 steps: with the switch on the goal is only Zip's passing thought.
+- **The paint interface drew no complaint about cards or clutter, and one about pace:** "The speech bubbles type
+  out slowly and sometimes I only caught half a line before it moved on." The tester called them speech bubbles.
+- **The idea, unprompted:** "It finishes sentences by picking whatever word comes next, it does not really decide.
+  If you give it the right word it goes where you want, if not it just guesses, like the moon." And: "Zip said
+  something like I did not choose moon, it just came next. That was funny and kind of clever."
+- **The first minute:** "Catching bloom and making the flowers pop up was instantly clear and satisfying." The lab
+  frame at the title "made me curious".
+- **Getting about:** "At first fine, there is a dotted trail of glowing dots to follow." "The camera also swung
+  around on its own a bit": the server logged turns labelled "other" of 166°, 35°, 111°, 40° and 36° beside the
+  directed shots (labels as before P1-Y4).
+- **Read with care:** a score of 6 with the switch on cannot be set against the 7s with it off, because the pin
+  ended this run at the outlook. A second run on a build with P1-Y4 is needed before anything is concluded about
+  the paint interface.
+- **Trend, runs 46-55:** 7, 7, 7, 6, 7, 7, 7, 7, 7, 6.

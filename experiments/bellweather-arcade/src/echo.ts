@@ -115,6 +115,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
   const GATHER_NEAR = 14, GATHER_SECS = 2.4, GATHER_GAP = 1.1, LINE_SECS = 1.0, RING_R = 1.9, /** the row's height over his feet */ RISE = 1.95;
   // the word the one button offers holds still while the player reaches for it (kit/target.ts)
   const aim = stickyTarget<typeof motes[number]>({ hold: .6 });
+  const OFFER_HOLD = .6; let rival: typeof motes[number] | null = null, rivalT = 0;
   const want = new T.Vector3(), fwd = new T.Vector3(), side = new T.Vector3();
   const take = (m: typeof motes[number]) => {
     if (m.taken || flying || !o.absorb(m.s.word)) return false;
@@ -270,14 +271,18 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       const cands = live().filter(m => !m.dim).map(m => { const p = where(m); return { item: m, x: p.x, z: p.z, r: m.landed ? Math.max(m.s.reach, Math.hypot(p.x - z.x, p.z - z.z) + .5) : m.s.reach }; }), want = o.prefer?.() ?? [];   // (a word that came to him is at hand wherever its row put it: task P1-W)
       const pool = want.length ? cands.filter(c => want.includes(c.item.s.word)) : cands, fy = o.facing?.();
       const near = (fy !== undefined ? pickFacing(pool, z, { face: { x: -Math.sin(fy), z: -Math.cos(fy) }, look, eye: o.camera.position, prev: offered as typeof motes[number] | null })?.item : aim.pick(pool, z, look, t)?.item) ?? null;
-      offered = near;
-      if (!near) { g.label('echo-line', null); return null; }
+      // (task P1-Y4, blind run 54: the brackets framed "toward", the press took "sink": two words in one column beside Zip are almost the
+      // same angle from where he faces, and the pick flipped between them under the thumb) the word on offer stays on offer until another
+      // has been the better pick for OFFER_HOLD s, or it is out of reach
+      let chosen = near; if (offered && near && near !== offered && pool.some(c => c.item === offered && Math.hypot(c.x - z.x, c.z - z.z) < c.r)) { if (rival !== near) { rival = near; rivalT = t; } if (t - rivalT < OFFER_HOLD) chosen = offered as typeof near; } else rival = null;
+      const near2 = chosen; offered = near2;
+      if (!near2) { g.label('echo-line', null); return null; }
       // a word at his side shows only itself and its button (run 33's phone screens stacked a Tap ring, the button, a
       // thought and the speaker's line over one word, and hid the word); its line was shown as it lifted off its speaker
-      const p = where(near); if ((near.s.drift && near.drift > 0) || motes.some(x => x.lineOn)) g.label('echo-line', null);   // (one speaker line at a time) else g.label('echo-line', near.s.line, tmp.copy(p).setY(p.y + .45));
+      const p = where(near2); if ((near2.s.drift && near2.drift > 0) || motes.some(x => x.lineOn)) g.label('echo-line', null);   // (one speaker line at a time) else g.label('echo-line', near.s.line, tmp.copy(p).setY(p.y + .45));
       // (task P1-X) held sideways, the button of a word beside Zip is small and sits on the word's top edge: the band over the row stays
       // free for a callout
-      const m = near, snug = m.landed && innerWidth > innerHeight ? { lift: () => m.box ? (m.box.y1 - m.box.y0) / 2 + ROW_BESIDE.buttonGap : null, short: ROW_BESIDE.button } : undefined;
+      const m = near2, snug = m.landed && innerWidth > innerHeight ? { lift: () => m.box ? (m.box.y1 - m.box.y0) / 2 + ROW_BESIDE.buttonGap : null, short: ROW_BESIDE.button } : undefined;
       return { label: `Catch “${m.s.word}”`,   /* one verb: the goal line says "Catch" too (review B 4) */ use: () => { take(m); }, at: m.grp.position, action: 'absorb.' + m.s.word, snug };
     },
     tick(dt: number) {

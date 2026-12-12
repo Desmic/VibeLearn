@@ -225,7 +225,7 @@ const design = async () => designCache ??= designVocabulary({ nouns: GAME.nouns 
 
 /** objective numbers from the play log: where the time went, without asking anyone */
 function metrics() {
-  const log = playLog(), goals = [], stalls = [], repeats = [], turns = []; let cur = null, failed = 0, runFrom = null, prevSig = null, lastAct = '', run = 0, prevCam = null, prevWhy = null, looked = false, goalTap = false;
+  const log = playLog(), goals = [], stalls = [], repeats = [], turns = []; let cur = null, failed = 0, runFrom = null, prevSig = null, lastAct = '', run = 0, prevCam = null, prevWhy = null, looked = false, goalTap = false, menuTap = false;
   for (const e of log) {
     if (e.observe) {
       const g = e.observe.goal ?? '(no goal shown)';
@@ -239,12 +239,14 @@ function metrics() {
       const why = e.observe.camWhy;
       if (cam != null && prevCam != null && !looked) { const d = Math.abs(((cam - prevCam + 540) % 360) - 180); if (d >= 30) {
         let cause = why?.shot ? 'shot' : e.observe.card ? 'dialogue' : goalTap ? 'goal arrow' : '';
-        if (!cause && why && prevWhy) { const g = ['glance', 'whisker', 'walk', 'resume'].map(k => [k, (why[k] ?? 0) - (prevWhy[k] ?? 0)]).sort((a, b) => b[1] - a[1])[0]; cause = g[1] > .3 ? g[0] : 'other'; }
+        // (task P1-Y4: the arrow's own turn and the pause menu's recenter or return have counters of their own)
+        if (!cause && why && prevWhy) { const g = ['glance', 'arrow', 'menu', 'whisker', 'walk', 'resume'].map(k => [k, (why[k] ?? 0) - (prevWhy[k] ?? 0)]).sort((a, b) => b[1] - a[1])[0]; cause = g[1] > .3 ? (g[0] === 'arrow' ? 'goal arrow' : g[0]) : menuTap ? 'menu' : 'other'; }
         turns.push({ step: e.step, deg: d, cause: cause || 'other' }); } }
-      prevCam = cam ?? prevCam; prevWhy = why ?? prevWhy; looked = false;
+      prevCam = cam ?? prevCam; prevWhy = why ?? prevWhy; looked = false; goalTap = false; menuTap = false;
     } else if (e.act) {
       if (e.act.type === 'look') looked = true;
-      goalTap = e.act.type === 'tap' && /toward the goal/i.test(e.act.label ?? '');
+      // (task P1-Y4: any action of the step, not only the last: a tap on the arrow and then a push was labelled a glance)
+      goalTap = goalTap || (e.act.type === 'tap' && /toward the goal/i.test(e.act.label ?? '')); menuTap = menuTap || (e.act.type === 'tap' && /Recenter camera|Return to arrival/i.test(e.act.label ?? ''));
       if (e.failed) failed++;
       const k = JSON.stringify(e.act); run = k === lastAct && e.act.type !== 'think' ? run + 1 : 0; lastAct = k; if (run === 2) repeats.push({ step: e.step, act: e.act.type + (e.act.label ? ' “' + e.act.label + '”' : '') });
     }

@@ -367,6 +367,36 @@ await segment('spark', async () => {
   check('the first thing on offer is to call Mira', await h.until(() => page.locator('.context-act', { hasText: 'Call Mira' }).isVisible(), 10));
   await act('Call Mira'); await page.evaluate(() => window.__arcade.simulate(3));
   check('the shout is static, and then the spark is the goal', !(await page.evaluate(() => window.__vlStory.debug.shout)) && /voice/.test(await goal() ?? ''), await goal());
+  // (task P1-Y4, blind run 54: "Zip is just stuck here", pinned at the outlook rail through every push after the attack) from wherever the
+  // story or a hold leaves him, a 1 s push each way moves Zip at least 0.5 m: at the outlook rail where the attack ends (after a hold by
+  // "Turn toward the goal"), and from a spot just past the rail (the lunge's old landing: unwalkable ground)
+  const pushMoves = async (x, z, label, arrow) => { const res = [];
+    for (const k of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) { await page.evaluate(([x, z]) => { window.__arcade.pose(x, z, 0, .2, 3.36, 0); window.__arcade.simulate(.3); }, [x, z]);
+      if (arrow) await page.evaluate(() => { document.querySelector('.beacon-edge')?.click(); window.__arcade.simulate(1); });
+      const p0 = await zip(); await page.keyboard.down(k); await page.evaluate(() => window.__arcade.simulate(1)); await page.keyboard.up(k); const p1 = await zip(); res.push(+Math.hypot(p1[0] - p0[0], p1[2] - p0[2]).toFixed(2)); }
+    check(`${label}: a 1 s push each way moves Zip at least 0.5 m (task P1-Y4)`, res.every(d => d >= .5), JSON.stringify(res)); };
+  await pushMoves(3.9, -10.5, 'at the outlook rail, after "Turn toward the goal" in the spark beat', true);
+  await pushMoves(4.37, -11.4, 'from just past the outlook rail (where a lunge used to leave him) in the spark beat', false);
+  // ...and a breaker's pass: a grid over the garden and the outlook, the arrow pressed at random, 3 s of pushing a random way never
+  // moves him less than 0.3 m while no shot or card is up
+  { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, stuck = []; let n = 0;
+    for (let x = -6; x <= 6; x += 3) for (let z = -11; z <= 5; z += 4) { if (!(await page.evaluate(([x, z]) => window.__arcade.walkable(x, z), [x, z]))) continue;
+      await page.evaluate(([x, z, y]) => { window.__arcade.pose(x, z, y, .2, 3.36, y); window.__arcade.simulate(.3); }, [x, z, rnd() * 6.28]);
+      if (rnd() < .5) await page.evaluate(() => { document.querySelector('.beacon-edge')?.click(); window.__arcade.simulate(.8); });
+      const k = ['KeyW', 'KeyS', 'KeyA', 'KeyD'][Math.floor(rnd() * 4)], p0 = await zip(); let busy = false; await page.keyboard.down(k);
+      // (a shot, a card or a frozen story at any moment of the push: the catch of the spark is a moment of its own)
+      for (let q = 0; q < 6; q++) busy = (await page.evaluate(() => { window.__arcade.simulate(.5); return !!window.__arcade.snapshot().shot || !!window.__vlStory?.frozen || !!document.querySelector('.story-card:not([hidden])'); })) || busy;
+      await page.keyboard.up(k); const p1 = await zip(); n++;
+      const d = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]); if (!busy && d < .3) stuck.push([x, z, k, +d.toFixed(2)]); }
+    check('the spark beat, a grid walked with the arrow pressed at random: 3 s of pushing never moves Zip less than 0.3 m (task P1-Y4)', n >= 10 && !stuck.length, `${n} pushes ${JSON.stringify(stuck)}`); }
+  // (task P1-Y4, blind run 54: turns in the spark beat) the drawn view turns by itself at most 30 degrees through 3 s pushes sideways and
+  // along the outlook rail (her step 59), and in the garden
+  { const head = () => page.evaluate(() => { const C = window.__vlDebug.camera, f = new C.position.constructor(); C.getWorldDirection(f); return Math.atan2(f.x, f.z) * 180 / Math.PI; }), worst = [];
+    for (const [x, z, y, keys] of [[4.5, -10.4, -1.36, ['KeyD']], [3.4, -9.0, -1.36, ['KeyA']], [3.4, -9.0, 0, ['KeyW', 'KeyD']], [-2, 0, 1.2, ['KeyA']], [-2, 0, 1.2, ['KeyW', 'KeyA']]]) {
+      await page.evaluate(([x, z, y]) => { window.__arcade.pose(x, z, y, .2, 3.36, y); window.__arcade.simulate(.5); }, [x, z, y]); const h0 = await head();
+      for (const k of keys) await page.keyboard.down(k); let mx = 0; for (let q = 0; q < 6; q++) { await page.evaluate(() => window.__arcade.simulate(.5)); mx = Math.max(mx, Math.abs(((await head()) - h0 + 540) % 360 - 180)); } for (const k of keys) await page.keyboard.up(k);
+      worst.push([x, z, keys.join('+'), +mx.toFixed(1)]); }
+    check('the spark beat: 3 s pushes sideways, along the outlook rail and in the garden turn the drawn view by itself at most 30 degrees (task P1-Y4)', worst.every(w => w[3] <= 30.5), JSON.stringify(worst)); }
   for (let i = 0; i < 14 && await beat() === 'spark'; i++) {
     const d = await page.evaluate(() => window.__vlStory.debug.spark);
     await pose(d[0] + (i < 6 ? 1.6 : .25), d[2] + (i < 6 ? .6 : .25), Math.PI); await page.waitForTimeout(1500);
@@ -425,6 +455,15 @@ await segment('skiff', async () => {
   // words on the wind: near the outlook they lift off their speakers and drift to Zip
   await sim(4.5);   // (one word lifts off every 1.1 s: the last lands ~3.5 s in)
   check('near the outlook the words lift off their speakers and come to Zip', await page.evaluate(() => window.__vlStory.debug.wordsAt?.every(w => w.landed) ?? false), JSON.stringify(await page.evaluate(() => window.__vlStory.debug.wordsAt)));
+  // (task P1-Y4, blind run 54: the brackets framed "toward" and the press took "sink") with two words beside Zip, standing still and turning
+  // a little, the word on offer does not flip under the thumb: the button's word holds 0.6 s at least (the press takes the word on offer)
+  { const flips = []; let last = null, lastT = 0, tt = 0;
+    for (let q = 0; q < 30; q++) { await page.evaluate(() => window.__arcade.simulate(.1)); tt += .1;
+      if (q % 6 === 0) await page.evaluate(q => { const s = window.__arcade.snapshot(); window.__arcade.pose(s.position[0], s.position[2], s.view.yaw + (q % 12 ? .06 : -.06), .2, s.view.zoom, s.zipYaw + (q % 12 ? .06 : -.06)); }, q);
+      const l = await page.evaluate(() => document.querySelector('.context-act:not([hidden])')?.dataset.label ?? ''); if (l !== last) { if (last !== null && last && l) flips.push([+tt.toFixed(1), last, l, +(tt - lastT).toFixed(1)]); last = l; lastT = tt; } }
+    const quick = flips.filter(f => f[3] < .6);
+    const named = (/^Catch “(.+)”$/.exec(await page.evaluate(() => document.querySelector('.context-act:not([hidden])')?.dataset.label ?? '')) ?? [])[1] ?? null;
+    check('two words beside Zip: the word on offer never flips within 0.6 s (task P1-Y4)', !quick.length, JSON.stringify({ flips, named })); }
   check('the first word is on offer in the world: a "Tap" prompt on it, or the one-button action when it is at hand', await waitFor(async () => (await page.evaluate(() => !!document.querySelector('.tap-prompt') && window.__vlGuide.overlay.has('prompt-absorb'))) || await page.locator('.context-act', { hasText: 'Catch' }).isVisible(), 15000, 300));
   await shot('tap-prompt');
   // the ladder: only the obvious try's words (and the decoy) are out; "toward" is not in reach before the first cast
@@ -769,6 +808,11 @@ await segment('isle', async () => {
     await page.keyboard.down('KeyW'); await page.evaluate(() => window.__arcade.simulate(4)); const mid = await page.evaluate(() => ({ at: window.__arcade.snapshot().position, act: document.querySelector('.context-act:not([hidden])')?.dataset.label ?? '' })); await page.keyboard.up('KeyW'); await page.evaluate(() => window.__arcade.simulate(.3));
     const d = Math.hypot(mid.at[0] - 0, mid.at[2] - 47.7);
     check('with two notes, "Turn toward the goal" and a 4 s push stop Zip at the Gate\'s stone, its button up (task P1-Y3)', d < 1.6 && /Gate/.test(mid.act), JSON.stringify({ at: mid.at.map(v => +v.toFixed(2)), d: +d.toFixed(2), act: mid.act })); await shot('gate-stop'); }
+  // (task P1-Y4) held at the Gate's stone, a 1 s push each way still moves Zip at least 0.5 m
+  { const res = []; let gd = null; for (const k of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) { await page.evaluate(() => { window.__arcade.pose(4, 48.5, Math.PI / 2, .2, 3.36, Math.PI / 2); window.__arcade.simulate(.3); document.querySelector('.beacon-edge')?.click(); window.__arcade.simulate(1); });
+      await page.keyboard.down('KeyW'); await page.evaluate(() => window.__arcade.simulate(3)); await page.keyboard.up('KeyW'); await page.evaluate(() => window.__arcade.simulate(.2));
+      const p0 = await zip(); if (k === 'KeyW') gd = { at: p0.map(v => +v.toFixed(2)), goal: await goal(), act: await page.evaluate(() => document.querySelector('.context-act:not([hidden])')?.dataset.label ?? '') }; await page.keyboard.down(k); await page.evaluate(() => window.__arcade.simulate(1)); await page.keyboard.up(k); const p1 = await zip(); res.push(+Math.hypot(p1[0] - p0[0], p1[2] - p0[2]).toFixed(2)); if (k === 'KeyW') gd.to = p1.map(v => +v.toFixed(2)); }
+    check('held at the Gate\'s stone: a 1 s push each way moves Zip at least 0.5 m (task P1-Y4)', res.every(d => d >= .5), JSON.stringify({ res, forward: gd })); }
   // (task P1-Y3, blind run 53: "the camera kept swinging around on its own after I walked") a long push half sideways: the view turns
   // by itself at most 30 degrees
   { const y0 = await page.evaluate(() => { window.__arcade.pose(3, 51.5, 0, .2, 3.36, 0); window.__arcade.simulate(.5); return window.__vlDebug.camState.yaw; });
