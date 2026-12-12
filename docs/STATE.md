@@ -224,6 +224,35 @@
   score a finished clip). An open speech model (Qwen3-TTS) is installed on the PC in assets/third-party/tts for a
   listening test; no clips yet (Windows ran out of commit headroom; a page file on E: is being added).
 
+- 12 Dec, late morning: P1-Z5 landed on top of P1-Y (cloud main; merged build b-3c49d8940e09; check 18/18; flow
+  413/0 at 393x760 and 415/0 at 844x390 --reading; the sculpt switch was flow-tested on the worker's own build only,
+  408/0).
+  - Ears, both Zips (Desmic: "a bit longer, more like rabbit ear and expressive"): one table `ZIP_EAR` (0.24 m for a
+    0.30 m head, a leaf with a rounded tip, teal-lit inside, 17 degrees out and 5 back at rest, a bend at 0.55 through
+    two new bones EarL2/EarR2 added at the end of the list). `ZIP_EARS` gives each feeling's pose; the nearer ear
+    turns to whoever he looks at; one ear flicks outward every 2.5-8.5 s. Tip movement at the follow view, 844x390:
+    sad 23.7 px, afraid 22.5, worried 17.0, determined 10.2, curious 6.8; warm, proud and thinking only 1.7-2.7.
+    A sheet of 0.18 / 0.24 / 0.30 m is with Desmic to choose.
+  - The sculpted Zip (`?zip=sculpt`): the loader keeps every piece of a part; a warm pearl instead of the pale flat
+    white (share of his pixels at luminance 230 or more, follow view at 393x760: 9.77% -> 0.90%; software GL cannot
+    show real blow-out, so this is a stand-in); a teal line round the bell's lip, thicker neck and arm joins; feet
+    kept from crossing (smallest gap walking 0.013 -> 0.031 m); the chest light now flares on a pulse and with his
+    voice on both Zips. On the Low tier the code-built Zip stands in for the sculpt.
+  - Still wrong on the sculpt: its ears are the generated ones (the sculpted fins stretched read as blades); a stub
+    on the head part reads as a small third ear; both need a re-cut in Blender on the PC. The stance is narrow and
+    the knit is under a pixel at play distance. Not verified: real-GPU colour, glow and frame time.
+  - Found on the way: the hero-fill skip on Zip's materials never worked (the Lambert conversion drops userData).
+    Left as it is; a fix in main.ts would change every Zip.
+- Blind run 52 (explorer, 844x390, P1-Y's build): 7/10, would keep playing; stated the idea exactly ("the engine
+  just says whatever it's read most after those words"); stopped in the first flight, so the isle's note boards are
+  still unseen by a tester. The Warden's new acts did not land ("I keep hitting hold the shield and nothing changes").
+  P1-Y2 is on it: acts that show what the thumb did, a sign that the first word was caught, the camera at the floor
+  at the bell garden, presses refused after a cast.
+- P1-H1 reported (branch p1h1, not merged yet): three treatments of in-world speech behind `?hud=world&say=a|b|c`
+  with Zip's thought as the goal, words that offer themselves, a fading joystick. Things to read at once 3 -> 1;
+  screen covered at 844x390 13.3-14.4% now, 10.7-13.4% for A (said in light), 16.3-17.5% for B (paint), 15.7-20.4%
+  for C (strung). The sheets are with Desmic to choose; the worker and I would choose A.
+
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
 - Lost on 30 Nov: the weekly Opus limit stopped the workers, then the cloud machine was replaced. Tasks V (one voice at

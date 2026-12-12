@@ -205,7 +205,9 @@ if(paintedStudy){
 }
 let townRoot:T.Object3D|null=null;
 // (task P1-Z4) ?zip=sculpt: the parts load beside the world; if they fail, the code-built Zip stands in (one warning)
-const zipSculptLoad=paintedStudy&&ZIP_SCULPT?loadZipSculpt():null;
+// (P1-Z5) not on Low: there the code-built Zip at Low's reduced segments stands in (the sculpt is ~5x his triangles, a 1.4 MB
+// download and a 2048 px normal map, for the weakest phones)
+const zipSculptLoad=paintedStudy&&ZIP_SCULPT&&gfx.tier!=='low'?loadZipSculpt():null;
 try { townRoot=await buildWorld(scene) ?? null; }
 catch(error){get('loading').textContent='The study could not load its asset. Reload to retry.';throw error;}
 

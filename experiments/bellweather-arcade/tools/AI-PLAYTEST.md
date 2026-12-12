@@ -2246,3 +2246,33 @@ Pacing: the opening is gentle and pleasant, the kidnapping lands, and the ring i
   what hold it.
 - **Not verified:** the Gate's hint ladder with a blind tester who misses; the relay, Loom Isle and Chime Isle on the
   new builds (run 50 reached the relay only); the sculpted Zip with a tester; feel, sound and frame rate.
+
+## Blind run 52: the Warden's scene given acts; the isle's note boards not reached (12 Dec 2026; explorer; touch, landscape 844×390; not published)
+
+Build b-7147825087e1 (P1-Y). 92 steps of 150; put the phone down part-way through the first skiff flight, by choice.
+Method: the play server's own interview, one batch, no follow-ups.
+
+- **Score 7/10, would keep playing:** "the word engine idea is actually clever and I want to know what's up with the
+  Warden, the lab, and Courier 14. Needs smoother camera and snappier cutscenes."
+- **How far:** through the outlook (rank A, 2 of 3 stars, the three-misfires star found by playing about) and into
+  the flight. **The isle was not reached, so part 1 of P1-Y (the note boards) is still untested by a person.**
+- **The idea, unprompted and exact:** "the engine just says whatever it's read most after those words"; "It's
+  autocomplete. You give it the start of a sentence and it guesses the next word from what it has read, and that word
+  gets fed back in so it keeps going ... you steer it by picking the words before." While playing (step 70): "It read
+  Bellweather six times in the town chants, so that is what comes next. I need it to say Blossom."
+- **The lab frame landed again:** "Wait, Zip is a language model and the people in the lab are watching? ... ok that
+  is a cool twist. Not skipping this."
+- **What landed:** the outlook view ("that view is sick"), the misfires as things to collect ("HAHA it sent the boat
+  to the moon"), small details (the Courier 14 plate, Mira's dropped hat), signs and posters turning out to matter.
+- **The Warden's scene, the part under test, did not land:** "I keep hitting hold the shield and nothing changes. Am
+  I supposed to hold it down?" and "Most wanted to put it down was around that shield cutscene, it dragged with lots
+  of waiting." 18 steps passed there with no goal on screen. The new act is offered but a press shows the player
+  nothing she can see, and its name says "hold".
+- **Other complaints:** no sign that the first word was caught ("Did I catch it? Nothing popped up"); the view swung
+  on saying "bloom" so the bed's flowering was missed; the camera "pointing straight at the floor" once (step 53);
+  the harbour log covering the screen; word buttons greyed for a moment after a cast; stuck on a wall once; the
+  flight's steering "floaty".
+- **Measured by the server:** 20 turns of the view of 30° or more without a drag, two of them by the goal arrow (156°
+  at step 45, 135° at step 51); 7 presses that did nothing.
+- **Looks like a bug:** the camera at the floor at step 53; presses refused while buttons are greyed after a cast.
+- **Trend, runs 44-52:** 7, 7, 7, 7, 7, 6, 7, 7, 7.
