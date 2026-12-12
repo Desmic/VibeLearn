@@ -969,6 +969,27 @@
       ]
     },
     {
+      "id": "trailprobe",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "node tools/trailprobe.mjs --root <build> --out <dir> --input touch --viewport 844x390 [--extra '&trail=0']",
+      "cost": "~1.5 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "The way shown by the world (task P1-Y3): from a grid of spots on Blossom Isle and in the town's court, four views each, Zip standing still, whether the marks of the way within its first 3 m are drawn on screen (kit/way-motes.ts; --extra '&trail=0': the letter thread before it); frames of both places, day and dusk.",
+      "affects": [
+        "src/main.ts",
+        "src/kit/way-motes.ts",
+        "src/worlds/first-words-way.ts"
+      ]
+    },
+    {
       "id": "toolsyntax",
       "scope": "system",
       "kind": "gate",

@@ -11,3 +11,9 @@ export function wayWord(goal: string): string | null {
   // (an isle's name is where you fly to, not where the marker stands: "Board the skiff to Loom Isle" is the skiff)
   return lastNamed(goal.toLowerCase().replace(/\b\w+ isle\b/g, ''));
 }
+
+// (task P1-Y3, blind runs 51-53: "where did the gate go, I keep losing it"; the view swung by the goal arrow) the way shown by the
+// world (kit/way-motes.ts): motes of light along the walkable way to the goal, in the goal marker's gold. Full when Zip has stood
+// still `stillSecs`, for `afterGoal` s after the goal moves somewhere new and `afterPress` s after "Turn toward the goal"; while he
+// walks well toward the goal (his step within `towardDeg` of the way) it is `walking` strong (faint); walking any other way, `astray`
+export const WAY_SHOW = { color: '#ffd36b', stillSecs: .8, afterGoal: 5, afterPress: 5, walking: .12, astray: .55, towardDeg: 40, every: .3 };

@@ -7,6 +7,54 @@ even spells and fight the boss, boss also has these abilities".
 Status: an idea written down with a first design. Nothing is built. The order of work does not change.
 The reference is a feeling (a wizard's duel), never a source: no names, spells, creatures or looks are borrowed.
 
+## Update, 12 December evening: Desmic has played two prototypes
+Source: `claude/boss-fights-handoff-2026-12-12.md` in the project, written from Desmic's other chat, with the full
+design doc and both prototypes linked there. Where this section and the first design below disagree, this section
+wins.
+
+**His verdict**
+1. **"Say anything" is more fun, and leads.** The boss winds up an attack, the player says any answer she can
+   describe, and it works for a reason: a mirror beats a laser because mirrors reflect light, not because a table
+   says so. The scope is infinite: any attack, any answer. It is not a table of elements.
+2. **"Make him say it" is more of a puzzle, and stays**, but it needs a tutorial and a progression around it before
+   it clicks. (This is the first design below: steering the boss's next word.)
+3. The final design is a mixture of the two. The world itself should come into being the same way: from words first,
+   later from the microphone and from hand-drawn sketches.
+
+**What changes in the design**
+- **Three layers, so no model decides who wins.** A reader turns any sentence into a thing card (shape family,
+  material, size, placement, motion, and about a dozen properties: mass and hardness, how it treats light, heat,
+  flow, charge, sound, grip, motion, alive). An engine in the page does the physics: each attack carries one force
+  and asks one question of what is in its path (a beam: reflect, pass or stop; heat: does it melt). A judge model
+  is asked only for pairs the rules cannot settle, picks from a fixed list of outcomes, and its answer is cached so
+  the same pair always does the same thing.
+- **Fair without limits: scope is infinite, power is not.** Bigger costs more breath, rising faster than size.
+  Everything has a weakness read from its own card, and the boss finds it. Claims do not count, only things ("I win"
+  makes a small paper trophy). Clever beats big: turning his own attack back does far more than raw force.
+- **Time slows to about a quarter while the player speaks or types.**
+- **The lessons become each boss's temper, not the fight itself.** The Gate obeys the last note left in the arena;
+  the Loom boss cannot see single letters; the Chime boss always picks his safest attack until safe is made the
+  wrong choice; the Warden takes words away.
+- **How the two mix (starting ideas):** the first fight is the core across the game; the second fight's mechanics
+  appear as each boss's quirk, one new verb a stop; the word that warns of the boss's attack comes from his visible
+  cloud of next words, so reading the cloud is how you prepare; breath as a budget of tokens prices casts in both.
+- **Making anything appear:** at once from a kit of about 60 shape families and 30 materials wearing the sentence's
+  glyphs; for things that last, a 3D generator replaces it a few seconds later and the result joins a shared
+  library. The RTX 3060 can build a starter library overnight.
+- **The real risk is the wait.** A research game built this way took 3 to 12 seconds a cast. The instant kit guess,
+  slowed time, short cards and caching are what keep it under a second.
+
+**Open decisions, Desmic's**
+- Real time with slowed time while speaking, or turn by turn.
+- Damage: a plain health bar with extra for clever answers?
+- Voice in the first in-game version, or typing first.
+- Spending on a hosted reader and judge with a daily cap, and on a 3D generator for lasting things.
+- A shared library of everyone's inventions, with credit?
+
+**Where it sits:** unchanged. After the camera and the interface work (the camera is the top play-test complaint),
+and after remembered abilities. The prototypes are throwaway pages outside the game; neither has been checked in a
+real browser, and nothing is in the game.
+
 ## Why it belongs in this world
 - The world's rule is already "matter is held up by being said". A duel is two speakers saying things into being
   against each other. It needs no new fiction.

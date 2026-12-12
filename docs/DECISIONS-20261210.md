@@ -143,3 +143,11 @@ small model only reads what was said into a few fields; ordinary code decides it
 above him, so reading the engine is the strategy. Voice, typing, or picking caught words. It comes after the
 interface rework and the remembered-abilities task; nothing is built.
 
+### 12 December, evening: boss fights, after Desmic played two prototypes
+
+From his other chat (project doc claude/boss-fights-handoff-2026-12-12.md). His verdict: "say anything" (any attack,
+any answer she can describe, settled by the properties of things) is more fun and leads; "make him say it" (steering
+the boss's next word) is more of a puzzle and stays, with a tutorial and a progression; the final design mixes both.
+The scope is infinite and is not a table of elements. docs/DUEL-OF-WORDS.md now leads with this. The order of work is
+unchanged: camera, interface, remembered abilities, then a first fight.
+

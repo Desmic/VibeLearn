@@ -61,6 +61,7 @@ export interface WayThread {
   readonly visible: boolean;
   /** letters showing now (a test hook) */
   readonly shown: number;
+  drawn(): [number, number, number, number][];
 }
 
 export function createWayThread(scene: T.Scene, data: Partial<WayThreadData> = {}): WayThread {
@@ -127,5 +128,7 @@ export function createWayThread(scene: T.Scene, data: Partial<WayThreadData> = {
     },
     get visible() { return alpha > .01 && !!path; },
     get shown() { return pts.visible ? alp.filter(a => a > .01).length : 0; },
+    /** the letters drawn now: [x, y, z, alpha] (a test hook, task P1-Y3) */
+    drawn() { const out: [number, number, number, number][] = []; if (!pts.visible) return out; for (let i = 0; i < alp.length; i++) if (alp[i] > .05) out.push([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], alp[i]]); return out; },
   };
 }

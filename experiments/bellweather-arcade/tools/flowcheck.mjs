@@ -749,6 +749,23 @@ await segment('isle', async () => {
   check('with one note, "Talk to the Gate" is not offered, and the objective says to take two notes to the Gate (task P1-W)', !(await page.locator('.context-act:not([hidden])', { hasText: 'Gate' }).isVisible()) && /Take two notes to the Gate/.test(await goal() ?? ''), `${await page.locator('.context-act').getAttribute('data-label').catch(() => null)} / ${await goal()}`);
   await take('poster');
   check('satchel holds two notes', (await page.locator('.satchel-bar .chip.rail').count()) === 2);
+  // (task P1-Y3, blind run 53: three 5 s pushes after "Turn toward the goal" carried her past the Gate's stone and back) with two notes,
+  // the arrow and a long push from across the lawn stop Zip at the stone, the Gate's button up; and standing still a moment, the
+  // way to the goal shows in the world: motes along it, the first ones at his feet on screen
+  { const r = await page.evaluate(() => { window.__arcade.pose(6.6, 51.5, Math.PI / 2, .2, 3.36, Math.PI / 2); window.__arcade.simulate(1.2); const W = window.__vlWayDrawn?.(), C = window.__vlDebug.camera, V = C.position.constructor;
+      const near = (W?.drawn ?? []).filter(([x, , z]) => Math.hypot(x - W.zip[0], z - W.zip[1]) <= 3.2), on = near.filter(([x, y, z]) => { const v = new V(x, y, z).project(C); return v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95; }).length;
+      return { marks: W?.drawn.length ?? 0, near: near.length, on, strength: W?.strength }; });
+    check('standing still a moment, the way to the goal shows in the world: motes along it, the first at Zip\'s feet on screen (task P1-Y3)', r.marks >= 6 && r.on >= 2 && r.strength > .8, JSON.stringify(r)); }
+  { await page.evaluate(() => { document.querySelector('.beacon-edge')?.click(); window.__arcade.simulate(1.2); });
+    await page.keyboard.down('KeyW'); await page.evaluate(() => window.__arcade.simulate(4)); const mid = await page.evaluate(() => ({ at: window.__arcade.snapshot().position, act: document.querySelector('.context-act:not([hidden])')?.dataset.label ?? '' })); await page.keyboard.up('KeyW'); await page.evaluate(() => window.__arcade.simulate(.3));
+    const d = Math.hypot(mid.at[0] - 0, mid.at[2] - 47.7);
+    check('with two notes, "Turn toward the goal" and a 4 s push stop Zip at the Gate\'s stone, its button up (task P1-Y3)', d < 1.6 && /Gate/.test(mid.act), JSON.stringify({ at: mid.at.map(v => +v.toFixed(2)), d: +d.toFixed(2), act: mid.act })); await shot('gate-stop'); }
+  // (task P1-Y3, blind run 53: "the camera kept swinging around on its own after I walked") a long push half sideways: the view turns
+  // by itself at most 30 degrees
+  { const y0 = await page.evaluate(() => { window.__arcade.pose(3, 51.5, 0, .2, 3.36, 0); window.__arcade.simulate(.5); return window.__vlDebug.camState.yaw; });
+    await page.keyboard.down('KeyW'); await page.keyboard.down('KeyD'); await page.evaluate(() => window.__arcade.simulate(4)); await page.keyboard.up('KeyD'); await page.keyboard.up('KeyW');
+    const y1 = await page.evaluate(() => { window.__arcade.simulate(.5); return window.__vlDebug.camState.yaw; }), d = Math.abs(((y1 - y0) * 180 / Math.PI + 540) % 360 - 180);
+    check('a 4 s push half sideways: the view turns by itself at most 30 degrees (task P1-Y3)', d <= 30.5, `${d.toFixed(1)} deg`); }
   await pose(0, 49.2); await act('Gate');
   await card('Can\'t tell'); await card('going'); await page.waitForTimeout(1500);
   check('two notes that pull two ways leave the Gate stammering, both places named with the notes they came from (tasks P1-L2, P1-W)', await waitFor(() => page.locator('.story-card:not([hidden])', { hasText: /Bell gardens, says Mira's torn page\. Old Bridge, says the old poster/ }).isVisible(), 15000, 300), await page.locator('.story-card:not([hidden])').textContent().catch(() => ''));
@@ -842,6 +859,8 @@ await segment('relay', async () => {
   check('the relay makes its next word into the gap before Mira answers', await page.locator('.relay-console .chip.made', { hasText: 'Zip' }).isVisible().catch(() => false), await page.locator('.relay-read').textContent().catch(() => ''));
   // (task U) the made word is read, then it goes on to Mira by itself; its button goes sooner
   { const l = page.locator('.relay-console button', { hasText: 'Hear Mira' }); check('"Hear Mira" goes on by itself (a draining button)', await l.evaluate(b => b.classList.contains('go-on'), null, { timeout: 3000 }).catch(() => false)); if (await l.isVisible().catch(() => false)) await press(l).catch(() => {}); }
+  // (task P1-Y3, blind run 53: "after reaching Mira the objective still said 'Call Mira from the relay'") once she answers, the call is made
+  { const g0 = await goal(); check('once Mira answers, the objective no longer asks to call her, and the relay is not offered again (task P1-Y3)', !/Call Mira/.test(g0 ?? '') && !(await page.locator('.context-act:not([hidden])', { hasText: 'relay' }).isVisible().catch(() => false)), `${g0}`); }
   await card('coming'); await page.waitForTimeout(1200);
   check('relay stars', await waitFor(async () => await page.locator('.star-row').isVisible() || (await page.evaluate(() => window.__vlGuide.starred)).some(t => /Mira heard/.test(t)), 15000, 300), JSON.stringify(await page.evaluate(() => window.__vlGuide.starred)));
   await starReasons('relay-contact', 'relay\'s');

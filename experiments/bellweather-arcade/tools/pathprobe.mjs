@@ -47,7 +47,7 @@ const boardsShape = (() => { let both = 0, minD = 1e9; const [cx, cz] = BLOSSOM_
   for (let x = -12; x <= 12; x += .1) for (let z = -12; z <= 12; z += .1) { let n = 0; for (const b of BOARDS) if (Math.hypot(cx + x - b.spot[0], cz + z - b.spot[1]) < REACH(b)) n++; if (n > 1) both += .01; }
   for (const a of BOARDS) for (const b of BOARDS) if (a !== b) minD = Math.min(minD, Math.hypot(a.spot[0] - b.spot[0], a.spot[1] - b.spot[1]));
   return { sharedReachM2: +both.toFixed(1), nearestSpotsM: +minD.toFixed(2), reach: BOARDS.map(REACH) }; })();
-await h.fresh('');
+await h.fresh(arg('start', ''));   // (task P1-Y3: a run that started later, e.g. --start '&title=0&beat=isle')
 const { ZIP_FORM } = await built('src/zip-rig.js'); await page.evaluate(k => { window.__ppHead = k; }, ZIP_FORM.headTop);
 
 // ── the recorder, in the page: every game tick (the guide's tick runs on both the frame loop and simulate) ──
@@ -80,6 +80,8 @@ await page.evaluate(() => {
       else { R.push.open += open ? 1 : 0; R.push.n++; }
       if (t - R.push.t0 >= 1) { const d = Math.hypot(p[0] - R.push.x, p[2] - R.push.z); R.moves.push({ t: +R.push.t0.toFixed(2), d: +d.toFixed(2), open: R.push.open / R.push.n, steer: R.push.steer, hold: D.steer?.hold ?? null, at: [+p[0].toFixed(2), +p[2].toFixed(2)] }); R.push = null; }
     } else R.push = null;
+    // (task P1-Y3, blind run 53: "twice I ended up facing my own character") while a push is held on foot: samples with Zip's front to the lens
+    if (window.__ppInput && !frozen && !card && !flying && !s.shot) { const C = D.camera, zy = s.zipYaw ?? 0, lx = C.position.x - p[0], lz = C.position.z - p[2], ll = Math.hypot(lx, lz) || 1; R.pushN = (R.pushN ?? 0) + 1; if ((-Math.sin(zy) * lx - Math.cos(zy) * lz) / ll > Math.cos(Math.PI / 3)) { R.faceN = (R.faceN ?? 0) + 1; R.faceSteps ??= []; if (!R.faceSteps.includes(window.__ppStep)) R.faceSteps.push(window.__ppStep); } }
     // camera turns the player did not drag: a turn is a run of ticks turning faster than 12 deg/s; its net change counts
     if (window.__ppDrag) R.lastDrag = t;
     const bb = bearing();
@@ -93,7 +95,10 @@ await page.evaluate(() => {
           const back = preShot !== null && Math.abs(((bb - preShot + 540) % 360) - 180) < 25;
           const arrow = window.__ppArrow !== undefined && e.t0 - window.__ppArrow < 3 && e.t0 >= window.__ppArrow - 1.5;
           const cause = e.drag ? 'drag' : arrow ? 'goal arrow' : e.fly ? 'flight' : e.after && !e.shot ? (back ? 'shot back to the view before' : 'shot back to a new view') : e.shot ? 'shot' : e.card ? 'dialogue' : w && w[1] > .3 ? w[0] : 'other';
-          R.turns.push({ t: +e.t0.toFixed(2), deg: Math.round(Math.abs(e.net)), cause, run: e.run, beat: window.__vlStory?.debug?.beat ?? '' }); } }
+          // (task P1-Y3) where it left the player: Zip facing the lens (his front within 60 degrees of the line to it), the goal on screen
+          const C = D.camera, zy = s.zipYaw ?? 0, fx = -Math.sin(zy), fz = -Math.cos(zy), lx = C.position.x - p[0], lz = C.position.z - p[2], ll = Math.hypot(lx, lz) || 1;
+          const facingLens = (fx * lx + fz * lz) / ll > Math.cos(Math.PI / 3), b = G.beaconAt; let goalIn = null; if (b) { const v = b.clone(); v.y += 1.2; v.project(C); goalIn = v.z < 1 && Math.abs(v.x) < .92 && Math.abs(v.y) < .92; }
+          R.turns.push({ t: +e.t0.toFixed(2), deg: Math.round(Math.abs(e.net)), cause, run: e.run, beat: window.__vlStory?.debug?.beat ?? '', step: window.__ppStep ?? null, facingLens, goalIn, goal: (G.goalText ?? '').trim(), card: e.card, shot: e.shot }); } }
     }
     prevB = bb;
     // (task P1-W) the Gate's lines: every one shown, and its lines after a miss (the card with "Swap my notes" or "Find a better note")
@@ -175,7 +180,10 @@ const tapLabel = async (a, step) => {
   // (task P1-X) where the arrow's turn left the view: a drop (ground that cannot be stood on) within 3 m ahead of the view?
   if (/toward the goal/i.test(label)) { await page.waitForTimeout(500); arrowTaps.push({ step, ...(await page.evaluate(() => { const A = window.__arcade, D = window.__vlDebug, C = D.camera, f = new C.position.constructor(); C.getWorldDirection(f); f.y = 0; f.normalize();
     const p = A.snapshot().position, b = window.__vlGuide.beaconAt; let drop = null, edge = null; const I = window.__ppIsle; for (let d = .5; d <= 3.01; d += .25) { const x = p[0] + f.x * d, z = p[2] + f.z * d; if (!A.walkable(x, z)) { drop ??= +d.toFixed(2); if (I && Math.hypot(x - I.c[0], z - I.c[1]) > I.walkR - .45) { edge = +d.toFixed(2); break; } } }
-    return { at: [+p[0].toFixed(2), +p[2].toFixed(2)], yaw: +(Math.atan2(f.x, f.z) * 180 / Math.PI).toFixed(0), dropWithin3m: drop, edgeWithin3m: edge, goalAt: b ? [+b.x.toFixed(2), +b.z.toFixed(2)] : null, beat: window.__vlStory?.debug?.beat ?? '' }; })) }); }
+    // (task P1-Y3) the next 2 m of the walkable way: the share of it on screen; Zip's back or side to the lens (not his front)
+    const way = window.__vlWayAhead?.(2) ?? [], V = C.position.constructor, wayIn = way.length ? way.filter(([x, z]) => { const v = new V(x, .3, z).project(C); return v.z < 1 && Math.abs(v.x) < .95 && Math.abs(v.y) < .95; }).length / way.length : null;
+    const zy = A.snapshot().zipYaw ?? 0, lx = C.position.x - p[0], lz = C.position.z - p[2], ll = Math.hypot(lx, lz) || 1, front = (-Math.sin(zy) * lx - Math.cos(zy) * lz) / ll;
+    return { wayIn: wayIn === null ? null : +wayIn.toFixed(2), facingLens: front > Math.cos(Math.PI / 3), at: [+p[0].toFixed(2), +p[2].toFixed(2)], yaw: +(Math.atan2(f.x, f.z) * 180 / Math.PI).toFixed(0), dropWithin3m: drop, edgeWithin3m: edge, goalAt: b ? [+b.x.toFixed(2), +b.z.toFixed(2)] : null, beat: window.__vlStory?.debug?.beat ?? '' }; })) }); }
   if (r && !r.ok) fallbacks.push({ step, label, how: 'not there: ' + r.why });
 };
 
@@ -207,7 +215,7 @@ async function noteReader() {
 let inNotes = false;
 let lastTurn = null;
 for (const { step, act: a } of acts) {
-  await hold(false);
+  await hold(false); await page.evaluate(x => { window.__ppStep = x; }, step);
   if (step >= N0 && step <= N1) { if (!inNotes) { inNotes = true; await noteReader(); } continue; }
   if (a.type === 'tap') await tapLabel(a, step);
   else {
@@ -295,6 +303,11 @@ console.log(`PATHPROBE ${out.build?.id} ${out.viewport.width}x${out.viewport.hei
 console.log(`objective: ${texts} texts, ${out.objective.perMinute}/min; ${changes} changes, ${unearned} without the story moving on (${unStar} to a star goal, ${unBlank} the same goal back after a blank); star goals in its place ${stars}`);
 console.log(`flight: ${JSON.stringify(R.flight)}`);
 console.log(`dead forward: ${dead.length} of ${R.moves.length} one-second pushes on open ground moved < 0.2 m`);
+{ const free = R.turns.filter(x => !['drag', 'goal arrow', 'flight', 'shot', 'shot back to the view before', 'shot back to a new view', 'dialogue'].includes(x.cause) && !x.shot && !x.card);
+  console.log(`P1-Y3 pushes with Zip facing the lens: ${R.faceN ?? 0} of ${R.pushN ?? 0} samples; steps ${JSON.stringify(R.faceSteps ?? [])}`);
+  console.log(`P1-Y3 unasked turns 30+ outside shots and dialogue: ${free.length} ${JSON.stringify(free.map(x => [x.step, x.deg, x.cause]))}`);
+  const taps = arrowTaps.filter(x => x.wayIn !== undefined); console.log(`P1-Y3 arrow presses: ${taps.length}; way's next 2 m fully in frame ${taps.filter(x => x.wayIn === 1).length}, half or more ${taps.filter(x => x.wayIn >= .5).length}; Zip facing the lens ${taps.filter(x => x.facingLens).length}`);
+  for (const x of R.turns) console.log(`  turn ${JSON.stringify(x)}`); }
 console.log(`camera: ${unasked.length} turns of 30+ deg by itself (not a drag, the goal arrow or the flight's chase); by cause ${JSON.stringify(byCause)}`);
 console.log(`boards: ${JSON.stringify(boardsShape)}`);
 console.log(`camera (a shot once, its return to the view before never): ${unaskedW.length}`);

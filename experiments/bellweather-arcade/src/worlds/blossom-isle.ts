@@ -107,4 +107,8 @@ export const BOARD_LIGHT = {
   readGlow: { opacity: .55, scale: .75 },
   lamps: { r: 2.05, y: 1.25, size: .15, from: 155, to: 25 },
 };
+// (task P1-Y3, blind run 53: three 5 s pushes after "Turn toward the goal" carried her past the Gate's talking stone, east to
+// west and back, "I got lost behind a hedge and kept spinning around") with two notes in the satchel, walking help eases Zip to a
+// stop at the Gate's stone the same way, and holds him there longer while the same push is held (its button is up meanwhile)
+export const GATE_STOP = { nearM: 4.5, coneDeg: 40, standM: .85, easeM: 1.5, holdS: 2.5 };
 export const BOARD_STOP = { nearM: 3, coneDeg: 35, standM: .95, easeM: 1.2, holdS: .6 };

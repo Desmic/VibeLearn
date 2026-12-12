@@ -18,7 +18,7 @@ import { goOn, secsToRead } from './kit/go-on';
 //     says "over"; after "Channel 7. Mira," it goes on "it's Zip."
 // First choices are logged apart from retries (same rules as the skiff).
 
-interface Opts { guide: Guide; host: HTMLElement; station: Station; onDone: () => void; ping: () => void }
+interface Opts { guide: Guide; host: HTMLElement; station: Station; onDone: () => void; ping: () => void; /** (task P1-Y3) Mira has answered: the call is made (before its banner and the stop's rank) */ onReached?: () => void }
 /** how the relay's words are written on its console (the engine reads them lower case, "seven" for the card) */
 const LABEL: Record<string, string> = { ...Object.fromEntries(RELAY_CARDS.map(c => [c.w, c.label])), zip: 'Zip', over: 'over', lanterns: 'lanterns', tonight: 'tonight' };
 const shown = (ws: string[]) => ws.map(w => LABEL[w] ?? w).join(' ');
@@ -109,7 +109,7 @@ export function buildRelay(o: Opts) {
     words(msg);
   };
   const finish = () => {
-    sfx.chime(); o.ping(); el.hidden = true; active = false; o.host.classList.remove('puzzle-mode');
+    sfx.chime(); o.ping(); el.hidden = true; active = false; o.host.classList.remove('puzzle-mode'); o.onReached?.();
     g.say('Zip! I kept the lantern. Follow my marks. They\'re taking us past Loom Isle.', [{ label: 'I\'m coming', kind: 'primary', act: () =>
       st.finish(() => o.onDone()) }], { speaker: 'Mira', via: 'Relay' });
   };

@@ -273,6 +273,29 @@
   - The goal arrow's two large turns in run 52 were turns to the goal itself after she had wandered off; no change.
   - Not verified: a real GPU, a phone, sound timing, a blind tester.
 
+- 12 Dec, evening: P1-Y3 landed, from blind runs 51-53 where getting about was the main complaint (cloud main
+  397b17e; build b-8ffd59b80c6a; check 18/18; flow 418/0 at 393x760 and 420/0 at 844x390 --reading; four new checks).
+  - Found first: none of the large unasked turns in runs 52 and 53 came from the follow camera or a new goal's
+    glance. They were directed shots, the view returning after a shot, and presses of "Turn toward the goal" after
+    she had overshot: the arrow's walk help eased for 0.8 s near the goal and then let the same push run on past it.
+  - The arrow's walk help now stops at any goal and holds while the same push is held (`STEER_ARRIVE`; `GATE_STOP` at
+    the Gate's stone). A plain player making 5 s pushes: before, never reached the Gate in 60 actions at either size;
+    after, 2 actions from holding two notes, all 6 boards read in 20 actions at 844x390.
+  - "Turn toward the goal" faces the next step of the walkable way, not the goal through a hedge. The slow follow
+    only follows a push within 30 degrees of the view's forward (was 57).
+  - The way is shown in the world: gold motes lifting along the walkable path from Zip's feet (`kit/way-motes.ts`, one
+    draw; full when standing still 0.8 s and for 5 s after a new goal or an arrow press, faint while walking to the
+    goal). Share of grid views with the way's first 3 m on screen: isle 0.87 -> 1.00 at 844 and 0.30 -> 1.00 at 393;
+    town court 0.78 -> 0.97 and 0.22 -> 0.77. `?trail=0` brings back the old letter thread.
+  - The relay's goal clears the moment Mira answers (it stayed up to 12 s).
+  - Weak: in the court the motes are faint and at 393 Zip hides those at the bottom edge; a press of the arrow still
+    swings the view a long way when the goal is behind her (asked for, but large); Zip faces the lens in about 5% of
+    replayed pushes. Not verified: a real GPU, a phone, a blind tester; the run 53 replay at 393x760 stalls.
+- 12 Dec, evening: on the PC, a 16 GB page file on E: (C: stays system managed) so the open speech model loads with
+  other programs open; a listening test of Qwen3-TTS against today's Gemini clips is with Desmic; 21 more lines acted
+  with Gemini (135 of 210 voiced). docs/DUEL-OF-WORDS.md holds the boss-fight design with Desmic's verdict after two
+  prototypes.
+
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
 - Lost on 30 Nov: the weekly Opus limit stopped the workers, then the cloud machine was replaced. Tasks V (one voice at

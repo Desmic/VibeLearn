@@ -15,7 +15,7 @@ import { buildRelay } from './relay';
 import { loadKit, loadProp } from './kit/kit';
 import { dressIsland, entityAt } from './kit/dress';
 import { budget } from './kit/budget';
-import { BLOSSOM_ARROW, BLOSSOM_ISLE, BOARD_READ, BOARD_STOP, BOARD_LIGHT } from './worlds/blossom-isle';
+import { BLOSSOM_ARROW, BLOSSOM_ISLE, BOARD_READ, BOARD_STOP, BOARD_LIGHT, GATE_STOP } from './worlds/blossom-isle';
 import { findPath } from './kit/nav';
 import { GATE_HINTS, gateFacts, gateMissLine, gateMissing } from './worlds/first-words-gate';
 import { FIRST_WORDS_L1 } from './worlds/first-words-story';
@@ -274,7 +274,9 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   const pressRead = () => { if ((phase === 'arrived' || phase === 'bag') && labelNote && !g.cardOpen) markRead(labelNote); };
   window.addEventListener('pointerdown', pressRead, true); window.addEventListener('keydown', pressRead, true);
   // (task P1-Y) walking help eases Zip to a stop at each unread board (main.ts asks the guide for these spots each frame)
-  g.setArrive(() => phase === 'arrived' || phase === 'bag' ? NOTES.filter(n => !seen.has(n.id)).map(n => ({ id: 'note-' + n.id, x: n.at.x, z: n.at.z, near: BOARD_STOP.nearM, cone: BOARD_STOP.coneDeg * Math.PI / 180, stand: BOARD_STOP.standM, ease: BOARD_STOP.easeM, hold: BOARD_STOP.holdS })) : []);
+  g.setArrive(() => phase === 'arrived' || phase === 'bag' ? [...NOTES.filter(n => !seen.has(n.id)).map(n => ({ id: 'note-' + n.id, x: n.at.x, z: n.at.z, near: BOARD_STOP.nearM, cone: BOARD_STOP.coneDeg * Math.PI / 180, stand: BOARD_STOP.standM, ease: BOARD_STOP.easeM, hold: BOARD_STOP.holdS })),
+    // (task P1-Y3) and at the Gate's stone, with two notes to give it
+    ...(phase === 'bag' && bag().length >= 2 && !g.cardOpen ? [{ id: 'gate-stone', x: GATE_STONE.x, z: GATE_STONE.z, near: GATE_STOP.nearM, cone: GATE_STOP.coneDeg * Math.PI / 180, stand: GATE_STOP.standM, ease: GATE_STOP.easeM, hold: GATE_STOP.holdS }] : [])] : []);
   const goalNow = () => {
     if (phase === 'arrived') opts.setGoal('Take the satchel by the landing', CLASP);
     else if (phase === 'bag') {
@@ -481,8 +483,11 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   };
 
   // relay: new purpose (reach Mira), new cards, less help (see relay.ts)
-  const relay = buildRelay({ guide: g, host: opts.host, station: relaySt, ping: () => { ping = 3; }, onDone: () => {
-    phase = 'done'; renderBag(); goalNow(); g.thinkOnce('warden-loom', FIRST_WORDS_L1.thoughts['warden-loom'].text, 'warden'); opts.onDone?.();
+  // (task P1-Y3, blind run 53: after Mira answered, the objective still said "Call Mira from the relay" for the banner and the stop's
+  // rank, up to 12 s, and the relay was offered again) the call is made the moment she answers
+  const reached = () => { if (phase !== 'open') return; phase = 'done'; renderBag(); goalNow(); };
+  const relay = buildRelay({ guide: g, host: opts.host, station: relaySt, ping: () => { ping = 3; }, onReached: reached, onDone: () => {
+    reached(); g.thinkOnce('warden-loom', FIRST_WORDS_L1.thoughts['warden-loom'].text, 'warden'); opts.onDone?.();
   } });
 
   const things = [
