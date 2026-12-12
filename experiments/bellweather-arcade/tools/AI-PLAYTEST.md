@@ -2361,3 +2361,33 @@ server's own interview, one batch, no follow-ups.
   ended this run at the outlook. A second run on a build with P1-Y4 is needed before anything is concluded about
   the paint interface.
 - **Trend, runs 46-55:** 7, 7, 7, 6, 7, 7, 7, 7, 7, 6.
+
+## Blind run 56: the interface in paint again, with the pin fixed (13 Dec 2026; explorer; touch, landscape 844×390; not published)
+
+Build b-b537a7b17fb2 (the paint interface switched on, P1-Y4 in). 72 steps of 110; through the opening, the
+Warden's scene and the spark beat to the skiff rising by the player's own engine; put the phone down at step 72.
+Method: the play server's own interview, one batch, no follow-ups.
+
+- **Score 7/10; "I would keep playing, mostly because the sentence-finishing thing is a clever hook and the world
+  is lovely and I want to know what the Eye is and what Courier 14 is about. I would like slower dialogue and a
+  calmer camera."**
+- **Not pinned.** The tester walked on from the outlook after Mira was taken, followed the lights, found a stray
+  spark ("tucked behind the bushes. Love finding stuff like that") and reached the skiff.
+- **The paint interface: the lines go by too fast, for the second run running.** "the dialogue ribbons go by fast
+  and I missed a few lines" (run 55: "I only caught half a line before it moved on"). The tester called them
+  ribbons; nothing was said about cards, clutter or not finding a button. The server shows no goal on screen for
+  all 72 steps.
+- **The idea, unprompted:** "It is like a little brain in a bubble that finishes your sentences. You load a few
+  words, cast, and it guesses the rest from what it has read on signs and logs around town. If you give it too
+  little it runs off and says something dumb like the moon." "the word I picked steered it. Clicking that felt
+  good." The signs were named as "what the engine learns from".
+- **Unprompted wants:** "A misfire collection? I kind of want to collect them all now." "a Courier 14 VACANT sign
+  that I suspect means something."
+- **Getting about:** "the camera fought me. The drag turn amounts felt inconsistent, sometimes I spun all the way
+  round and ended up facing my bunny." "The firefly trail helps but it is easy to lose, and I went to the railing
+  thinking the bell garden was that floating island with a glass bridge, which was a dead end."
+- **The Warden's scene still lands as a blur:** "Lots of stuff fired at once, Push back three times, cutscene, then
+  suddenly I was somewhere else with a Call Mira button and I was not totally sure what had just happened."
+- **Next from runs 55 and 56:** painted lines hold longer; the goal has a lasting place in the world when the
+  switch is on; the way to the bell garden from the outlook; drag-to-look amounts.
+- **Trend, runs 46-56:** 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7.

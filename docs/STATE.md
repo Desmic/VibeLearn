@@ -359,6 +359,9 @@
   - From run 55, next: after Mira is taken the player is not told what "get your voice back" asks for, and the
     motes "kept pointing in different directions"; with the paint switch on, the goal is on screen only as Zip's
     passing thought; painted lines write on slowly enough that "I only caught half a line before it moved on".
+  - Blind run 56 (explorer, paint on, this build): not pinned, reached the skiff rising by the player's own engine,
+    7/10, would keep playing. Again "the dialogue ribbons go by fast and I missed a few lines"; "the camera fought
+    me"; a dead end at the railing looking for the bell garden. Two runs with the switch on: 6 (pinned) and 7.
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
