@@ -254,6 +254,25 @@
   screen covered at 844x390 13.3-14.4% now, 10.7-13.4% for A (said in light), 16.3-17.5% for B (paint), 15.7-20.4%
   for C (strung). The sheets are with Desmic to choose; the worker and I would choose A.
 
+- 12 Dec, midday: P1-Y2 landed, from blind run 52 (cloud main 9d5da4f; merged build b-b774302b7632 with P1-H1 in it;
+  check 18/18). Measured as pixels changed 0.2 s after a press, less the same 0.2 s without one.
+  - The Warden's scene: "Hold the shield" became a tap, "Push back": Zip shoves into the dome, it swells and flares,
+    a wave of its light breaks out, sparks, a zap and a chime. Shown by a press +1.7 -> +16.1 to +22.4 points at
+    844x390 and +0.2 -> +35.1 to +36.6 at 393x760. "Reach for Mira" gained a lunge and a stream of motes but still
+    reads weakly (+4.8 to +7.2 at 844): Zip is off screen in that shot. The longest stretch with nothing to do is
+    unchanged (about 7 s idle, 10 s for a player who presses).
+  - The first word caught flies larger into Zip's chest with a flash, motes and a chime (plain to the eye; the pixel
+    measure moves little at 844 because the glow falls inside blanked-out interface boxes).
+  - Run 52's "bare bed" was the play server's screenshot taken 0.6 s into the say; the next frame shows the flowers.
+    The bed is in frame for the whole bloom at 844 and for 15 of 60 samples at 393 (the view returns behind Zip).
+  - The camera at the floor: with a wall behind Zip in the outlook's court the lens was pulled in and looked 56-58
+    degrees down. `FOLLOW_VIEW.downMax` 0.6 rad: worst view 57.9 -> 34.4 degrees, views over 40 degrees 2 -> 0 of
+    138. A new flow check poses 96 views round the court.
+  - Presses during a cast's read-out are kept and carried out when the engine is ready (a gold ring on the button):
+    presses that did nothing 6 of 6 -> 0 of 6.
+  - The goal arrow's two large turns in run 52 were turns to the goal itself after she had wandered off; no change.
+  - Not verified: a real GPU, a phone, sound timing, a blind tester.
+
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 
 - Lost on 30 Nov: the weekly Opus limit stopped the workers, then the cloud machine was replaced. Tasks V (one voice at

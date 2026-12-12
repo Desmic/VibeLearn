@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { buildFlares } from './kit/flare';
 import type { Guide } from './guide';
 import { buildSkiffPuzzle, PILOT_STONE, type LearningEvent } from './speech-puzzle';
 import { buildIsland } from './island';
@@ -59,7 +60,7 @@ import { FIRST_WORDS_MOON, FIRST_WORDS_MOODS } from './worlds/first-words-moods'
 import type { Mood } from './kit/sky-mood';
 import { buildLabCutin } from './title';
 import { LAB_CUTINS, LAB_STATUS } from './worlds/first-words-lab';
-import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, ATTACK_ACTS, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, type SaySpot } from './worlds/first-words-opening';
+import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, ATTACK_ACTS, FIRST_CATCH, SAY_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, type SaySpot } from './worlds/first-words-opening';
 
 // (task P1-S) the attack's fray (world bible 1: what nobody says frays; its colour drains): a greyed copy of the morning,
 // forced over the place while the town's voices are gone (kit/sky-mood force; registered before main builds the moods)
@@ -376,7 +377,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const tmpGoal = new T.Vector3();
   const morning = buildEcho(scene, {
-    guide: g, camera: o.camera, zip: o.zip, facing: o.zipYaw, sources: MORNING_WORDS, prefer: () => morningDone ? [] : sayLeft().filter(w => !morning.carried.includes(w)),
+    guide: g, camera: o.camera, zip: o.zip, facing: o.zipYaw, sources: MORNING_WORDS, first: FIRST_CATCH, prefer: () => morningDone ? [] : sayLeft().filter(w => !morning.carried.includes(w)),
     // a word the player needs and missed comes round again at a little over half the speed (run 42: "Wait where did the
     // words go? I need 'the'" … "Lost the word again", eleven looks after one word)
     windPace: w => morningMissed.has(w) ? .55 : 1,
@@ -422,11 +423,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // leaves it as light and is the thing there, with its own moment. The lantern's is the skiff's film (hangLantern)
   const spotV = new T.Vector3(), anchorV = new T.Vector3();
   // the say's shot: SAY_SHOT seconds looking past Zip at the place as the thing becomes real (he stands; nothing else stops)
-  const SAY_SHOT = 1.8; let sayT = -1, sayId = 110, sayShot: { pos: T.Vector3; look: T.Vector3 } | null = null;
+  let sayLanded = -1; let sayT = -1, sayId = 110, sayShot: { pos: T.Vector3; look: T.Vector3 } | null = null;
   const sayBase = new T.Vector3(), sayDir = new T.Vector3(), saySide = new T.Vector3(), sayLook = new T.Vector3();
   const tickSay = (dt: number) => {
     if (sayT < 0) return; sayT += dt;
-    if (sayT >= SAY_SHOT) { sayT = -1; sayShot = null; chosen.delete(sayId); return; }
+    // (task P1-Y2) the shot holds until the thing has landed and grown (SAY_HOLD): it used to end at 1.8 s, before the bed had flowered
+    if (sayT >= SAY_HOLD.max || (sayT >= SAY_HOLD.min && sayLanded >= 0 && !made.busy && t - sayLanded >= SAY_HOLD.after)) { sayT = -1; sayShot = null; chosen.delete(sayId); return; }
     const b = sayBase, d = sayDir, sd = saySide, up = Math.max(0, sayLook.y - b.y - 1.2) * .35;
     // (from beside and a little behind him, so he and the place stand side by side: from straight behind him, run 46's
     // frames had him between the lens and the bed)
@@ -445,9 +447,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
     // its moment, watched (R-story A: each made thing its own short moment): from behind him, onto the place
     sayBase.copy(z); sayDir.copy(at).sub(z).setY(0); if (sayDir.lengthSq() < 1e-4) sayDir.set(0, 0, -1); sayDir.normalize(); saySide.set(-sayDir.z, 0, sayDir.x);
     if (sp.anchor) sayLook.set(...sp.anchor).lerp(at, .6); else sayLook.copy(at).setY(at.y + .3);
-    sayT = 0; sayId++; chosen.delete(sayId);
+    sayT = 0; sayLanded = -1; sayId++; chosen.delete(sayId);
     sayLog.push({ word: sp.word, at: +t.toFixed(2), payoff: -1, onScreen: null }); const place = (sp.anchor ? new T.Vector3(...sp.anchor) : at.clone());
-    made.sayAt(sp.word, from, { at: at.clone(), makes: sp.makes, anchor: sp.anchor ? anchorV.set(...sp.anchor).clone() : undefined, fly: sp.fly, payoff: sp.payoff }, 'zip', () => { payoffNow(sp.word, place); saidIt(sp.word); });
+    made.sayAt(sp.word, from, { at: at.clone(), makes: sp.makes, anchor: sp.anchor ? anchorV.set(...sp.anchor).clone() : undefined, fly: sp.fly, payoff: sp.payoff }, 'zip', () => { sayLanded = t; payoffNow(sp.word, place); saidIt(sp.word); });
     goal(null, null); later(.2, morningGoal);
   };
   // after each of his words is real: his one sim joke (the first), and the next word comes into reach
@@ -1353,7 +1355,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     if (story.thinkOnce('stream-warden')) story.think('stream-zip');
   };
   const endAttack = () => {
-    zipFeels('sad'); dome.visible = false; domeT = -1; kb = -1; g.keepClear('attack-subject', null);
+    zipFeels('sad'); dome.visible = false; dome.scale.setScalar(1); wave.visible = false; waveT = -1; pushT = -1; domeT = -1; kb = -1; g.keepClear('attack-subject', null);
     domeMat.opacity = .62; drainK = drainTo = 0; o.moodForce?.(null); tradeStep = -1; stepK = -1;
     faceK = 0; wardenFace.set(0);
     if (beat !== 'attack') return;
@@ -1409,7 +1411,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // the trade (worlds/first-words-opening.ts ATTACK_TRADE): the shield holds; Mira steps out and trades herself for the
   // town's voices. tradeStep: the step running (-1 none); traded: she has gone out to him (the film runs on);
   // stepK: her walk out of the dome; miraCast: she cast it herself; drain: how much of the square's colour is gone
-  let tradeLineEnd = 0, reachT = -1, holdFlare = 0; const reachFrom = new T.Vector3(), reachTo = new T.Vector3();   // (task P1-Y: the attack's acts, ATTACK_ACTS)
+  let tradeLineEnd = 0, reachT = -1, holdFlare = 0, pushT = -1, pushes = 0, pushMoved = 0; const reachFrom = new T.Vector3(), reachTo = new T.Vector3(), pushFrom = new T.Vector3(), pushTo = new T.Vector3();   // (task P1-Y: the attack's acts, ATTACK_ACTS)
   let traded = false, tradeStep = -1, tradeWait = 0, stepK = -1, miraCast = false, faceZip = false, drainK = 0, drainTo = 0;
   const miraOut = new T.Vector3(), TR = ATTACK_TRADE;
   const voiceFx = buildNaniteSwarm(scene, { max: 520, color: TR.voices.color, size: TR.voices.size });
@@ -1433,7 +1435,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     else if (id === 'lights') faceZip = true;
     else if (id === 'go') { traded = true; faceZip = false; zipFeels('afraid'); drainTo = 0; for (const h of voiceHeads()) voiceFx.stream(shipEye, h, Math.ceil(TR.voices.per * .7), TR.voices.back, { spread: .3, curl: .6, stagger: .9 }); }
   };
-  (window as unknown as { __vlAttack?: unknown }).__vlAttack = { get flare() { return +holdFlare.toFixed(2); }, get step() { return tradeStep < 0 ? null : TR.steps[Math.min(tradeStep, TR.steps.length) - 1]?.id ?? 'start'; }, get traded() { return traded; }, get drain() { return +drainK.toFixed(2); }, get byMira() { return miraCast; }, get dome() { return dome.visible; }, get heads() { return voiceHeads().length; } };
+  (window as unknown as { __vlAttack?: unknown }).__vlAttack = { get flare() { return +holdFlare.toFixed(2); }, get pushes() { return pushes; }, get pushMoved() { return +pushMoved.toFixed(2); }, get step() { return tradeStep < 0 ? null : TR.steps[Math.min(tradeStep, TR.steps.length) - 1]?.id ?? 'start'; }, get traded() { return traded; }, get drain() { return +drainK.toFixed(2); }, get byMira() { return miraCast; }, get dome() { return dome.visible; }, get heads() { return voiceHeads().length; } };
   const tickTrade = (dt: number) => {
     if (tradeStep < 0 || tradeStep >= TR.steps.length) return;
     tradeWait -= dt; if (tradeWait > 0) return;
@@ -1444,9 +1446,16 @@ export function buildStory(scene: T.Scene, o: Opts) {
     tradeWait = (nx?.wait ?? 0) + (s.line ? Math.max(said, s.sec ?? 0) : 0);
   };
   // (task P1-Y) the attack's acts (worlds/first-words-opening.ts ATTACK_ACTS)
-  const holdShield = () => { if (!(shielded && !traded && tradeStep >= 0)) return; holdFlare = 1; sfx.chime(); shake = Math.max(shake, .12); zipFeels('determined');
-    sparkFx.burst(dome.localToWorld(domeTop.clone()), 18, 1.6, HOLO.made); tradeWait = Math.min(tradeWait, Math.max(0, tradeLineEnd - t)); };
-  const reachMira = () => { if (reachT >= 0) return; reachT = 0; reachFrom.copy(o.zip()); reachTo.copy(o.zip()).lerp(tmp.copy(mira?.position ?? miraAt).setY(o.zip().y), Math.min(1, ATTACK_ACTS.reach.dash / Math.max(.01, o.zip().distanceTo(tmp)))); sfx.whoosh(); zipFeels('afraid'); };
+  // the push's wave: a shell of the dome's light breaking outward (ATTACK_ACTS.push.wave)
+  const PA = ATTACK_ACTS.push, waveMat = new T.MeshBasicMaterial({ color: PA.wave.color, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending });
+  const wave = new T.Mesh(new T.SphereGeometry(1.05, 40, 16, 0, Math.PI * 2, 0, Math.PI * .56), waveMat); wave.visible = false; wave.renderOrder = 10; scene.add(wave); let waveT = -1;
+  const flares = buildFlares(scene, 4);
+  const pushBack = () => { if (!(shielded && !traded && tradeStep >= 0)) return; pushes++; holdFlare = 1; waveT = 0; pushT = 0; sfx.zap(); sfx.chime(); shake = Math.max(shake, .2); zipFeels('determined');
+    pushFrom.copy(o.zip()); pushTo.copy(o.zip()).lerp(tmp.copy(miraAt).setY(o.zip().y), Math.min(.9, PA.lunge / Math.max(.01, o.zip().distanceTo(tmp))));
+    sparkFx.burst(dome.localToWorld(domeTop.clone()), 30, 2.4, HOLO.made); sparkFx.burst(tmp.copy(o.zip()).setY(o.zip().y + .7), 14, 1.4, HOLO.made);
+    tradeWait = Math.min(tradeWait, Math.max(0, tradeLineEnd - t)); };
+  const reachMira = () => { if (reachT >= 0) return; reachT = 0; reachFrom.copy(o.zip()); reachTo.copy(o.zip()).lerp(tmp.copy(mira?.position ?? miraAt).setY(o.zip().y), Math.min(.8, ATTACK_ACTS.reach.dash / Math.max(.01, o.zip().distanceTo(tmp)))); sfx.whoosh(); sfx.chime(); zipFeels('afraid');
+    const hand = new T.Vector3(), zc = new T.Vector3(); domeFx.stream(() => zc.copy(o.zip()).setY(o.zip().y + .8), () => hand.copy(mira?.position ?? miraAt).setY((mira?.position.y ?? miraAt.y) + .9), ATTACK_ACTS.reach.stream, .45, { spread: .05, curl: .25, stagger: .2 }); sparkFx.burst(tmp.copy(o.zip()).setY(o.zip().y + .8), 16, 1.6, HOLO.made); flares.flare(zc.clone(), HOLO.made, 1.4, .5); flares.flare(() => hand, HOLO.made, ATTACK_ACTS.reach.flare, .9); };
   const callNow = () => { if (beat !== 'attack' || cut < ATTACK_ACTS.call.at) return; cut = -1; endAttack(); if (shoutPending) shout(); };
   const domeMat = new T.MeshStandardMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: 1, roughness: .3, transparent: true, opacity: .62, side: T.DoubleSide, depthWrite: false });
   const domeSkin = naniteSkin(domeMat, { cell: .09, seam: .65, spark: 1.4, rim: .7, key: 'zip-shield' });
@@ -1470,7 +1479,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const startAttack = () => {
     zipFeels('afraid');
     chosen.clear(); cutHold = 0; shouted = false; marioAt = -1; grabbing = false; shieldWait = 0; shieldCried = false;
-    traded = false; tradeStep = -1; stepK = -1; reachT = -1; holdFlare = 0; miraCast = false; faceZip = false; drainK = drainTo = 0; domeMat.opacity = .62;
+    traded = false; tradeStep = -1; stepK = -1; reachT = -1; holdFlare = 0; pushT = -1; waveT = -1; wave.visible = false; miraCast = false; faceZip = false; drainK = drainTo = 0; domeMat.opacity = .62;
     g.close(); g.hush(['sim', 'npc']); talking = false; enter('attack'); cut = 0; skip.hidden = false; dimTo = 1; action(null);
     o.host.classList.add('cutscene'); ship.visible = true; ship.position.copy(far);
     // every word in the air turns toward the horizon: the rivers of letters run to the Warden's engine, and the
@@ -1941,12 +1950,17 @@ export function buildStory(scene: T.Scene, o: Opts) {
           // for her as the Eye lifts her, call her name once it has gone (worlds/first-words-opening.ts ATTACK_ACTS)
           // (never while the Warden speaks: his line's bubble stands where the button would, and waited it out unseen)
           const wardenSays = !!g.barkOf('Warden');
-          if (shielded && !traded && tradeStep >= 0 && domeT >= 0 && !wardenSays) action(ATTACK_ACTS.hold.label, holdShield, tmp2.copy(zH).setY(zH.y + .95), 'hold-shield');
+          if (shielded && !traded && tradeStep >= 0 && domeT >= 0 && !wardenSays) action(PA.label, pushBack, tmp2.copy(zH).setY(zH.y + .95), 'push-shield');
           else if (traded && grabbing && c < 6.9 && reachT < 0 && !wardenSays) action(ATTACK_ACTS.reach.label, reachMira, tmp2.copy(zH).setY(zH.y + .95), 'reach-mira');
           else if (c >= ATTACK_ACTS.call.at && !wardenSays) action(S.labels.callMira, callNow, tmp2.copy(zH).setY(zH.y + .95), 'call-mira');
           else action(null); }
         if (reachT >= 0 && reachT < ATTACK_ACTS.reach.secs) { reachT = Math.min(ATTACK_ACTS.reach.secs, reachT + dt); const k = T.MathUtils.smoothstep(reachT, 0, ATTACK_ACTS.reach.secs); tmp.lerpVectors(reachFrom, reachTo, k); o.teleport(tmp.x, tmp.z, ZIP_FACE); }
         if (holdFlare > 0) holdFlare = Math.max(0, holdFlare - dt * 1.6);
+        flares.tick(dt);
+        // (task P1-Y2) the push: Zip shoves in and back, the dome swells and settles, its wave breaks outward, the beam above flickers
+        if (pushT >= 0) { pushT += dt; const u = Math.min(1, pushT / PA.secs), k = Math.sin(u * Math.PI); tmp.lerpVectors(pushFrom, pushTo, k); pushMoved = Math.max(pushMoved, tmp.distanceTo(pushFrom)); o.teleport(tmp.x, tmp.z, ZIP_FACE); if (u >= 1) pushT = -1; }
+        dome.scale.setScalar(1 + PA.swell * Math.sin(Math.min(1, holdFlare) * Math.PI * .5) * holdFlare);
+        if (waveT >= 0) { waveT += dt; const u = Math.min(1, waveT / PA.wave.secs); wave.visible = dome.visible; wave.position.copy(dome.position); wave.scale.setScalar(1 + (PA.wave.r / 1.05 - 1) * (1 - (1 - u) * (1 - u))); waveMat.opacity = .55 * (1 - u); if (beam.visible) beamMat.opacity = .9 * (1 - u) + .2; if (u >= 1) { waveT = -1; wave.visible = false; } }
         if (c0 < 4.6 && c >= 4.6 && !shielded) story.bark('mira_cry', 'shield', 1.4);
         if (dash >= 0) {
           dash += dt;

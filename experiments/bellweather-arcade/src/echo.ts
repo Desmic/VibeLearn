@@ -3,6 +3,7 @@ import * as T from 'three';
 import type { Guide } from './guide';
 import { sfx } from './sfx';
 import { HOLO, beam, faceCamera, glyph, holoMaterial, setHolo, sparks } from './kit/holo';
+import { buildFlares } from './kit/flare';
 import type { WordSource } from './worlds/first-words-echo';
 
 // The Echo power: Zip pulls words out of the world. A glowing word hangs over
@@ -51,6 +52,9 @@ interface Opts {
   /** false while taps should not absorb (e.g. while a made thing is being shown) */
   canTap?: () => boolean;
   onAbsorbed?: (word: string, source: WordSource) => void;
+  /** (task P1-Y2) the first word taken flies bigger and slower into his chest, with more light (blind run 52: "Did I catch it?
+   *  Nothing popped up"): `scale` x its flying size, `secs` in flight, `burst` motes where it leaves and where it lands */
+  first?: { scale: number; secs: number; burst: number; flash: number };
   /** while set, words on the wind come to rest here instead of fanning round Zip (his engine is open in front of him) */
   restAt?: () => T.Vector3 | null;
   /** a word on the wind reached the end of its way (someone else caught it) */
@@ -68,7 +72,7 @@ interface Opts {
 
 export function buildEcho(scene: T.Scene, o: Opts) {
   const g = o.guide, root = new T.Group(); root.name = 'echo'; root.visible = false; scene.add(root);
-  const fx = sparks(root, 40);
+  const fx = sparks(root, 40), flares = buildFlares(scene, 3);
   const motes = o.sources.map((s, i) => {
     const grp = new T.Group(); root.add(grp);
     const word = glyph(s.word, { height: .4, color: HOLO.found, intensity: 1.9, backing: false }); grp.add(word);   // (no dark box or frame round a floating word, its glow is the edge: review A, 10 Dec)
@@ -87,7 +91,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
   // the orbit: words Zip carries, circling his chest
   const orbit: { word: string; m: T.Mesh; a: number }[] = [];
   const reach = beam({ color: HOLO.found, radius: .03, flow: true }); reach.mesh.visible = false; root.add(reach.mesh);
-  let flying: { m: T.Mesh; from: T.Vector3; t: number; word: string; src: WordSource } | null = null;
+  let flying: { m: T.Mesh; from: T.Vector3; t: number; word: string; src: WordSource; secs: number; burst: number } | null = null, takes = 0;
   let enabled = false, orbitShown = true, t = 0, offered: unknown = null;
   const chest = new T.Vector3(), tmp = new T.Vector3(), look = new T.Vector3();
 
@@ -116,9 +120,11 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     if (m.taken || flying || !o.absorb(m.s.word)) return false;
     m.taken = true; m.lineOn = false; m.grp.visible = false; m.shaft.mesh.visible = false; m.pillar.mesh.visible = false;
     g.label('echo-from-' + m.s.id, null);   // (taken in mid-drift: its speaker's line goes with it)
-    const w = glyph(m.s.word, { height: .3, color: HOLO.found, backing: false }); w.position.copy(where(m)); root.add(w);
-    flying = { m: w, from: w.position.clone(), t: 0, word: m.s.word, src: m.s };
-    reach.mesh.visible = true; sfx.whoosh(); fx.burst(w.position, 14, 1.8, HOLO.found);
+    const F = takes++ === 0 ? o.first : undefined;
+    const w = glyph(m.s.word, { height: .3 * (F?.scale ?? 1), color: HOLO.found, backing: false }); w.position.copy(where(m)); root.add(w);
+    flying = { m: w, from: w.position.clone(), t: 0, word: m.s.word, src: m.s, secs: F?.secs ?? .75, burst: F?.burst ?? 16 };
+    reach.mesh.visible = true; sfx.whoosh(); fx.burst(w.position, F?.burst ?? 14, 1.8, HOLO.found);
+    if (F) { const fw = flying; flares.flare(() => fw.m.position, HOLO.found, F.flash, F.secs * .8); flares.flare(chest.clone(), '#ffffff', F.flash, .6); sfx.chime(); }
     g.label('echo-line', null);
     return true;
   };
@@ -275,7 +281,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
       return { label: `Catch “${m.s.word}”`,   /* one verb: the goal line says "Catch" too (review B 4) */ use: () => { take(m); }, at: m.grp.position, action: 'absorb.' + m.s.word, snug };
     },
     tick(dt: number) {
-      t += dt; fx.tick(dt);
+      t += dt; fx.tick(dt); flares.tick(dt);
       const z = o.zip(); chest.copy(z).setY(z.y + 1.0);
       // when Zip first comes near a speaker whose word drifts, the stop's words lift off one after another and come to him
       if (gatherAt < 0 && live().some(m => m.s.drift && Math.hypot(m.s.at[0] - z.x, m.s.at[1] - z.z) < GATHER_NEAR)) { gatherAt = t; sfx.whoosh(); }
@@ -353,11 +359,12 @@ export function buildEcho(scene: T.Scene, o: Opts) {
         else m.shaft.set(tmp.set(p.x, p.y - .4, p.z), new T.Vector3(p.x, m.s.on ? p.y - 1.4 : p.y - 2.0, p.z), .01);
       }
       if (flying) {
-        flying.t = Math.min(1, flying.t + dt / .75); const k = flying.t * flying.t * (3 - 2 * flying.t);
+        flying.t = Math.min(1, flying.t + dt / flying.secs); const k = flying.t * flying.t * (3 - 2 * flying.t);
         flying.m.position.lerpVectors(flying.from, chest, k); flying.m.position.y += Math.sin(k * Math.PI) * .6; flying.m.scale.setScalar(1 - k * .6); faceCamera(flying.m, o.camera);
         reach.set(chest, flying.m.position, .03 * (1 - k * .5));
         if (flying.t >= 1) {
-          root.remove(flying.m); reach.mesh.visible = false; fx.burst(chest, 16, 1.4, HOLO.found); sfx.catch(); sfx.chime();
+          if (flying.burst > 16) flares.flare(chest.clone(), HOLO.found, (o.first?.flash ?? 1) * 1.3, .7);
+          root.remove(flying.m); reach.mesh.visible = false; fx.burst(chest, flying.burst, flying.burst > 16 ? 2.2 : 1.4, HOLO.found); sfx.catch(); sfx.chime();
           const done = flying; flying = null;
           if (!orbit.some(x => x.word === done.word)) { const m = glyph(done.word, { height: .14, color: HOLO.found, backing: false }); root.add(m); orbit.push({ word: done.word, m, a: orbit.length * 1.3 }); }   // two sources can share a word
           o.onAbsorbed?.(done.word, done.src);

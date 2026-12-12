@@ -893,6 +893,82 @@
       ]
     },
     {
+      "id": "pressprobe",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "node tools/pressprobe.mjs --root <build> --out <dir> --input touch --viewport 844x390 --mode attack|catch",
+      "cost": "~20 s-1.5 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "What a press shows (task P1-Y2): the clock held, a frame, the press, 0.2 s, a frame; and the same 0.2 s without a press as the control (pressdiff.py counts the changed pixels). Mode attack: every act of the Warden's scene; mode catch: the first word caught and the first said, and whether the bare bed is in frame while it blooms.",
+      "affects": [
+        "src/story.ts",
+        "src/echo.ts",
+        "src/worlds/first-words-opening.ts"
+      ]
+    },
+    {
+      "id": "pressdiff",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "python3 tools/pressdiff.py <pressprobe.json> [...]",
+      "cost": "seconds",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Pixels a press changed (task P1-Y2): the share that changed 0.2 s after it minus the share over the 0.2 s before without one, the button, speech and prompts masked out.",
+      "affects": []
+    },
+    {
+      "id": "floorprobe",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "node tools/floorprobe.mjs --root <build> --out <dir> --input touch --viewport 844x390",
+      "cost": "~1 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "The view at the floor (task P1-Y2, blind run 52 step 53): the drawn view's downward angle on the tester's walk into the outlook's court and on a 1 m grid there, four ways each, with the lens's distance and height.",
+      "affects": [
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "castprobe",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "node tools/castprobe.mjs --root <build> --out <dir> --input touch --viewport 844x390",
+      "cost": "~1 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Presses while the engine reads out a cast (task P1-Y2, blind run 52: \"word buttons went grey and wouldn't take taps\"): a finger on Clear and on a word during each of three casts; whether each was acted on once the engine was ready.",
+      "affects": [
+        "src/engine-holo.ts"
+      ]
+    },
+    {
       "id": "toolsyntax",
       "scope": "system",
       "kind": "gate",

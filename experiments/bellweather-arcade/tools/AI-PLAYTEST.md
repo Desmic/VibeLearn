@@ -2276,3 +2276,30 @@ Method: the play server's own interview, one batch, no follow-ups.
   at step 45, 135° at step 51); 7 presses that did nothing.
 - **Looks like a bug:** the camera at the floor at step 53; presses refused while buttons are greyed after a cast.
 - **Trend, runs 44-52:** 7, 7, 7, 7, 7, 6, 7, 7, 7.
+
+## Blind run 53: the isle's note boards, started at the isle (12 Dec 2026; rarely plays; touch, landscape 844×390; not published)
+
+Build b-b774302b7632 (P1-Y, P1-Z5, P1-H1 off, P1-Y2). Started at the isle (`--start '&title=0&beat=isle'`), so the
+opening and the Warden's scene were not seen. 64 steps of 110; finished Blossom Isle (the Gate and the relay), Rank
+A, 3 of 6 stars. Method: the play server's own interview, one batch, no follow-ups.
+
+- **Score 7/10; "I'd maybe play the next island later if a friend reminded me, but I'm done for now."**
+- **The note boards are no longer the wall.** Five boards read in about fifteen steps, three steps a board, no
+  looping back (run 51 looped to the keeper's notice and could not tell how many were left). She did not mention the
+  boards' lights or the Gate's lamps; the count she used was the objective's text.
+- **The idea, unprompted:** "I think it's like autocomplete? It only reads what you give it, in order, and then
+  finishes the sentence with whatever it's seen most in its log. So if you start it wrong it'll happily say the wrong
+  thing ... Same deal with the gate, it doesn't know anything, it just does what the note says."
+- **What landed:** the relay ("the Warden answered 'Found you. Thanks for calling.' That gave me a little chill, the
+  creepy note was his"); stars for mistakes ("felt nice instead of punishing"); the trick notes ("made me feel smart
+  for catching them"); the Gate ("kind of adorable and a little dumb"); the look ("like a storybook").
+- **The new wall is getting about:** "Moving was the worst part. The camera kept swinging around on its own after I
+  walked, and twice I ended up facing my own character or walking off past the thing I wanted." Walking two notes back
+  to the Gate took 18 steps: "I got lost behind a hedge and kept spinning around, that's when I almost put it down";
+  while playing, "wait where did the gate go, I keep losing it".
+- **Measured by the server:** the view turned 30° or more without a drag ten times; six of them were the goal arrow,
+  by 111°, 82°, 113°, 153°, 175° and 117°. No presses that did nothing.
+- **Looks like a bug:** after reaching Mira the objective still said "Call Mira from the relay".
+- **Not clear to her:** "take the satchel" until she tapped the bag; the stars list in the corner.
+- **Camera or getting about has now been the main complaint in runs 51, 52 and 53**: it is the next task.
+- **Trend, runs 45-53:** 7, 7, 7, 7, 6, 7, 7, 7, 7.

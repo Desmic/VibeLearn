@@ -191,7 +191,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   const say = (html: string) => { promptEl.innerHTML = html; promptEl.hidden = false; };
 
   let leaving = false;
-  let open = false, busy = false, t = 0;
+  let open = false, busy = false, t = 0; const queued: { w?: string; clear?: boolean }[] = [];
   const misses = LD.reach.map(() => 0);   // casts at each reach step that did not move on (hints fade in: ladder data)
   const timers: { at: number; fn: () => void }[] = [];
   const later = (s: number, fn: () => void) => timers.push({ at: t + s, fn });
@@ -236,8 +236,8 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       + (RULE && (st.state.locked || (o.carried().includes(RULE) && !inRing.has(RULE))) ? `<button class="holo-quiet holo-mark" data-act="mark" data-action="${st.state.locked ? 'unlock' : 'lock'}" ${busy ? 'disabled' : ''}>${st.state.locked ? 'Rule out of the lock' : '🔒 Rule into the lock'}</button>` : '');
     // (a ring that counts pieces: each word shows where it is cut, so its room can be counted before it goes on)
     const chip = (w: string) => ROOM ? piecesOf(LD, w).join('<i class="cut"></i>') : w;
-    tray.innerHTML = `<div class="engine-words">${words.length ? words.map(w => `<button class="holo-chip${MADE.has(w) ? ' made' : ''}" data-w="${w}" data-action="load.${w}" ${busy ? 'disabled' : ''}>${chip(w)}</button>`).join('') : (ring().length ? '<span class="holo-none">Every word you have is on the ring. Cast, or absorb more from the world.</span>' : '<span class="holo-none">No words yet. Absorb some from the world!</span>')}</div>
-      <div class="engine-buttons"><button class="holo-cast" data-act="cast" data-action="cast" ${ring().length && !busy ? '' : 'disabled'}>Cast ✦</button>${marksBtns}${ring().length ? `<button class="holo-quiet" data-act="clear" data-action="unload.${NPIN}" ${busy ? 'disabled' : ''} aria-label="Clear the ring">↺ Clear</button>` : ''}<button class="holo-quiet" data-act="close">Step away</button></div>`;
+    tray.innerHTML = `<div class="engine-words">${words.length ? words.map(w => `<button class="holo-chip${MADE.has(w) ? ' made' : ''}${queued.some(q => q.w === w) ? ' queued' : ''}" data-w="${w}" data-action="load.${w}">${chip(w)}</button>`).join('') : (ring().length ? '<span class="holo-none">Every word you have is on the ring. Cast, or absorb more from the world.</span>' : '<span class="holo-none">No words yet. Absorb some from the world!</span>')}</div>
+      <div class="engine-buttons"><button class="holo-cast" data-act="cast" data-action="cast" ${ring().length && !busy ? '' : 'disabled'}>Cast ✦</button>${marksBtns}${ring().length ? `<button class="holo-quiet${queued.some(q => q.clear) ? ' queued' : ''}" data-act="clear" data-action="unload.${NPIN}" aria-label="Clear the ring">↺ Clear</button>` : ''}<button class="holo-quiet" data-act="close">Step away</button></div>`;
   };
   // while the ring is being edited the net shows which words it reads, but not what it would say: the preview of its
   // guess (run 14: "make the guess change when the ring changes") let a player hill-climb to the answer (review C 2), so
@@ -410,7 +410,9 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   let witness = 0, witnessK = 0;
   let watchKind: Hear | null = null;
   const watch = (kind: Hear, then: () => void) => { const secs = o.hear(kind, lastCast ?? undefined); witness = secs; watchKind = kind; promptEl.hidden = true; later(secs, () => { watchKind = null; then(); }); };
-  const back = (html: string, wait = 1.2) => { say(html); promptEl.classList.remove('quiet'); if (ROOM) renderRing(); later(wait, () => { busy = false; if (leaving) { leaving = false; close(true); return; } renderTray(); preview(); }); };
+  const back = (html: string, wait = 1.2) => { say(html); promptEl.classList.remove('quiet'); if (ROOM) renderRing(); later(wait, () => { busy = false; if (leaving) { leaving = false; queued.length = 0; close(true); return; } renderTray(); preview(); playQueued(); }); };
+  // (task P1-Y2) the presses kept while it read, in order
+  const playQueued = () => { const q = queued.splice(0); for (const x of q) { if (x.clear) { while (ring().length > NPIN && st.act('unload.' + NPIN).ok); sfx.whoosh(); fx.burst(toWorld(CORE), 10, 1); refresh(); } else if (x.w && !ring().includes(x.w)) load(x.w); } };
   // (a ring that counts pieces: what the machine heard is what was left of it)
   const heardLine = (words: string[], said: string, line = L.heard) => line.replace('{heard}', lastCast?.asks && lastCast.asks.length > 1 ? lastCast.asks.map(a => `“${a.adds[0] ?? '…'}”`).join(' · ')
     : (ROOM && lastCast ? lastCast.heard : [...words, said === LD.engine.unsure ? '…' + said : said]).join(' ').replace(/ \.$/, '.').replace(/ (…um)$/, '$1'));
@@ -500,6 +502,10 @@ export function buildEngine(scene: T.Scene, o: Opts) {
 
   tray.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest('button'); if (!b || b.disabled) return; e.stopPropagation();
+    // (task P1-Y2, blind run 52: "some word buttons went grey and wouldn't take taps for a moment after a cast") while the engine reads
+    // out a cast, a press on a word or on Clear is kept (the button shows it is waiting) and done the moment the engine is ready
+    if (busy && (b.dataset.w || b.dataset.act === 'clear')) { const q = b.dataset.w ? { w: b.dataset.w } : { clear: true };
+      if (!queued.some(x => x.w === q.w && x.clear === q.clear) && queued.length < 4) { queued.push(q); b.classList.add('queued'); sfx.tap(); } return; }
     if (b.dataset.w) load(b.dataset.w);
     else if (b.dataset.act === 'cast') cast();
     else if (b.dataset.act === 'mark' && !busy && b.dataset.action) { if (st.act(b.dataset.action).ok) { sfx.place(); refresh(); } }
@@ -582,7 +588,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
       visit++; onClose = closed ?? null; outShot.cut = undefined; expose(); o.host.append(promptEl, tray); (window as unknown as { __vlEngine?: unknown }).__vlEngine = api;
       const upright = innerWidth < innerHeight; dialAt = upright ? DIAL_BELOW : DIAL_AT;
       if (DIAL) { o.host.appendChild(dialEl); dialEl.hidden = false; dialEl.style.flexDirection = upright ? 'row' : ''; renderDial(); g.overlay.pin('holo-dial', dialEl, () => holo.visible && holo.scale.x > .6 ? toWorld(dialAt) : null, { rank: 8, keep: true, align: 'center' }); }
-      holo.position.copy(center); center0.copy(center); holo.visible = cone.visible = true; open = true; busy = false; leaving = false;
+      holo.position.copy(center); center0.copy(center); holo.visible = cone.visible = true; open = true; busy = false; leaving = false; queued.length = 0;
       // (task P1-L2: held upright, the whole ring is framed, centred: the great bell's eight pieces ran off the left edge)
       const aspect = innerWidth / innerHeight, wide = upright ? Math.max(2.75, 2 * HALF + .7) : 2.75, d = Math.max(4.2, wide / (2 * Math.tan(26 * Math.PI / 180) * aspect));
       // frame the hologram left of centre so the listening machine stays in view on the right (held upright: centred)

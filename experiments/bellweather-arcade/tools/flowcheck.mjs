@@ -318,10 +318,11 @@ await segment('meet', async () => {
   await act('Cast', 60000);
   await shot('attack');
   check('the cast makes the dome', await h.until(() => page.evaluate(() => { let d = false; window.__vlDebug.scene.traverse(o => { if (o.renderOrder === 9 && o.visible && o.isMesh) d = true; }); return d; }), 3));
-  // (task P1-Y, blind run 51: "during the long talky cutscene with the Warden I just sat there waiting") while the dome holds and the
-  // trade plays, the button offers "Hold the shield"; a press flares the dome
-  { const on = await h.until(() => page.locator('.context-act[data-action="hold-shield"]').isVisible(), 8); if (on) await act('Hold the shield', 5000);
-    const f = await page.evaluate(() => window.__vlAttack?.flare ?? 0); check('while the trade plays, "Hold the shield" is on offer, and a press flares the dome (task P1-Y)', on && f > 0, JSON.stringify({ on, flare: f, step: await page.evaluate(() => window.__vlAttack?.step) })); }
+  // (tasks P1-Y, P1-Y2; blind run 52: "I keep hitting hold the shield and nothing changes") while the dome holds and the trade plays,
+  // the act is a tap named for it, "Push back": a press counts, flares and swells the dome, and Zip shoves at it
+  { const on = await h.until(() => page.locator('.context-act[data-action="push-shield"]').isVisible(), 8); if (on) await act('Push back', 5000);
+    const r = await page.evaluate(() => ({ flare: window.__vlAttack?.flare ?? 0, pushes: window.__vlAttack?.pushes ?? 0, moved: window.__vlAttack?.pushMoved ?? 0, step: window.__vlAttack?.step }));
+    check('while the trade plays, "Push back" is on offer; a press flares the dome and Zip shoves at it (tasks P1-Y, P1-Y2)', on && r.pushes === 1 && r.flare > 0 && r.moved > .1, JSON.stringify({ on, ...r })); }
   // the rest of the cutscene is long at software-rendered frame rates: use its Skip button
   await page.waitForTimeout(3000); await press(page.locator('.story-skip')); await page.waitForTimeout(800);
   check('spark beat after the attack', await h.waitBeat('spark', 30000), await beat());
@@ -401,6 +402,14 @@ await segment('skiff', async () => {
   const last = () => page.evaluate(() => window.__vlEngine.last);
   const ready = () => page.evaluate(() => { const b = document.querySelector('.holo-cast'); return !!b && !b.disabled && !window.__vlEngine.busy; });
   const settle = async (max = 30) => { for (let s = 0; s < max && !(await ready()); s += .25) await sim(.25); return ready(); };
+  // (task P1-Y2, blind run 52 step 53: "why is the camera staring at the floor now?") round the outlook's court, where a wall behind
+  // Zip pulls the lens in to his head (it looked 56-58 degrees down at (4, -3) and (4, -6)): Zip stood at each walkable spot of a 1 m
+  // grid there, four ways, the drawn view never looks further down than the follow camera's limit (main.ts FOLLOW_VIEW.downMax)
+  { const lim = .6 * 180 / Math.PI, bad = []; let n = 0, max = 0;
+    for (let x = 1; x <= 6; x++) for (let z = -8; z <= -2; z++) for (const y of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const d = await page.evaluate(([x, z, y]) => { if (!window.__arcade.walkable(x, z)) return null; window.__arcade.pose(x, z, y, .2, 3.36, y); window.__arcade.simulate(1.2); const C = window.__vlDebug.camera, f = new C.position.constructor(); C.getWorldDirection(f); return +(Math.asin(-f.y) * 180 / Math.PI).toFixed(1); }, [x, z, y]);
+      if (d === null) continue; n++; max = Math.max(max, d); if (d > lim + .5) bad.push([x, z, +y.toFixed(2), d]); }
+    check('round the outlook\'s court the view never looks at the floor: down at most the follow camera\'s limit (task P1-Y2)', n > 20 && !bad.length, `${n} views, max ${max} deg (limit ${lim.toFixed(1)}) ${JSON.stringify(bad)}`); }
   check('goal asks for the skiff\'s words', /skiff's words \(0 of 2\)/.test(await goal() ?? ''), await goal());
   await o2Start();
   await pose(-4.0, -10.1, 0); await page.waitForTimeout(800);

@@ -165,13 +165,23 @@ export const ATTACK_TRADE = {
   near: 34, fade: 1.2,
 };
 
-/** (task P1-Y, blind run 51: "during the long talky cutscene with the Warden I just sat there waiting") the acts the attack
- *  already implies, on the one action button, none of them needed (a player who does nothing sees the same film):
- *  hold: while the dome holds and the trade plays, "Hold the shield": the dome flares and the pause before the next line is cut
- *  (a line being said is never cut: one voice at a time); reach: while the Eye lifts her, "Reach for Mira": Zip lunges `dash` m
- *  toward her; call: from film time `at` (his voice torn out, the Eye leaving), "Call Mira": the film ends there and he tries to shout
- *  her name (his voice comes out as static, as it does after the film) */
-export const ATTACK_ACTS = { hold: { label: 'Hold the shield ✦' }, reach: { label: 'Reach for Mira ✦', dash: .6, secs: .35 }, call: { at: 7.8 } };   // (7.8: just after "Hush." and the bolt)
+/** (task P1-Y, blind run 51: "during the long talky cutscene with the Warden I just sat there waiting"; task P1-Y2, blind run 52:
+ *  "I keep hitting hold the shield and nothing changes. Am I supposed to hold it down?") the acts the attack already implies, on
+ *  the one action button, each a tap, none needed (a player who does nothing sees the same film), never while the Warden speaks:
+ *  push: while the dome holds and the trade plays, "Push back": Zip shoves at the dome (`lunge` m and back over `secs`), the dome
+ *  swells by `swell` and flares, a wave of its light breaks outward (from the dome's radius to `wave.r` m over `wave.secs`), the beam
+ *  above it flickers, and the pause before the next line is cut (a line being said never is);
+ *  reach: as the Eye lifts her, "Reach for Mira": Zip lunges `dash` m toward her and a stream of his light (`stream` motes) runs
+ *  from him to her hand; call: from film time `at` (his voice torn out, the Eye leaving), "Call Mira": the film ends there and he
+ *  tries to shout her name (static) */
+/** (task P1-Y2, blind run 52: "Did I catch it? Nothing popped up"; "when I said bloom the camera swung and I thought the bed was
+ *  still dirt") the first word caught flies `scale` x bigger over `secs` into Zip's chest with `burst` motes (echo.ts first); a say's
+ *  shot holds on the place at least `min` s, and until its thing has landed and finished coming into being, then `after` s more,
+ *  `max` s at most */
+export const FIRST_CATCH = { scale: 2.2, secs: 1.1, burst: 36, flash: 2.2 };   // (flash: a glow that rides the word in, m)
+export const SAY_HOLD = { min: 1.8, after: 1.2, max: 6 };
+export const ATTACK_ACTS = { push: { label: 'Push back ✦', lunge: .35, secs: .4, swell: .2, wave: { r: 2.8, secs: .6, color: '#c6f6ee' } },
+  reach: { label: 'Reach for Mira ✦', dash: 1.0, secs: .35, stream: 46, flare: 2.6 }, call: { at: 7.8 } };   // (7.8: just after "Hush." and the bolt)
 
 /** Mira's tray in her game: her three words and "the" (R-story A: "the" is hers to give, not a word to chase) */
 // ── Mira's sentence game: she starts, Zip finishes, and what his engine adds happens ──

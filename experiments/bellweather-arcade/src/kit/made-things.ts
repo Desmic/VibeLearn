@@ -175,6 +175,8 @@ export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: 
     /** every thing made so far (tests: the first thing the player makes) */
     get log() { return log; },
     get flying() { return flying.length > 0; },
+    /** a word still in the air or a thing still compiling into being (task P1-Y2: a say's shot waits for it) */
+    get busy() { return flying.length > 0 || compiling.length > 0; },
     say: (word: string, from: T.Vector3, to: T.Vector3, kind: string, by = 'someone') => say(word, from, to, kind, by),
     /** say a word at a place made for it: `spot.at` is where the thing appears; `spot.anchor` ties it there (a kite's
      *  string to the rail); `then` runs as it appears */
