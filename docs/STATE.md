@@ -248,7 +248,8 @@
   still unseen by a tester. The Warden's new acts did not land ("I keep hitting hold the shield and nothing changes").
   P1-Y2 is on it: acts that show what the thumb did, a sign that the first word was caught, the camera at the floor
   at the bell garden, presses refused after a cast.
-- P1-H1 reported (branch p1h1, not merged yet): three treatments of in-world speech behind `?hud=world&say=a|b|c`
+- P1-H1 landed behind a switch, off by default (merged build b-eb41cc747b10; check 18/18; flow 413/0 at 393x760
+  and 415/0 at 844x390 --reading with the switch off; not flow-tested with it on): three treatments of in-world speech behind `?hud=world&say=a|b|c`
   with Zip's thought as the goal, words that offer themselves, a fading joystick. Things to read at once 3 -> 1;
   screen covered at 844x390 13.3-14.4% now, 10.7-13.4% for A (said in light), 16.3-17.5% for B (paint), 15.7-20.4%
   for C (strung). The sheets are with Desmic to choose; the worker and I would choose A.

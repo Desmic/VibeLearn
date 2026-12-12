@@ -578,3 +578,16 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 /* (task P1-G) a ring's sign close-up folded after a cast: a small chip with the sign's title; a tap brings it back */
 .sign-insets.folded{max-width:min(220px,50vw)}
 .sign-chip{pointer-events:auto;font:600 12px Trebuchet MS,Arial,sans-serif;color:#2a1d0e;background:#f6e7c4;border:2px solid #b8894a;border-radius:14px;padding:5px 10px;box-shadow:0 2px 8px #0b213855;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* 12 Dec (task P1-H1, src/hud-world.ts; docs/IN-WORLD-INTERFACE.md): the in-world interface, behind `?hud=world`. What it
+   letters in the air (speech, thoughts, labels) and what offers itself in the world (a word in reach) is not drawn here; a line
+   with real choices keeps its card (stage two). Off, none of this applies. */
+.hud-world .goal-line,.hud-world .star-goals,.hud-world #place,.hud-world .world-label,.hud-world .thought,.hud-world .speech,.hud-world .tap-prompt{visibility:hidden!important}
+.hud-world:not(.hw-choice) .story-card:not(.ribbon){visibility:hidden!important}
+.hud-world .context-act[data-action^="absorb."],.hud-world:has(.context-act[data-action^="absorb."]) .target-brackets{visibility:hidden!important}
+.hud-world.hw-talking .sign-insets{visibility:hidden!important}
+/* the joystick fades: once used, it is not drawn when no thumb is down (where the thumb lands, it appears) */
+.hud-world.hw-stick-known .stick-base:not(.live){opacity:0;transition:opacity .6s}
+.hud-world .stick-base{transition:opacity .25s}
+/* pause stays, small, as a mark of the lab's console (the title's look) in the corner */
+.hud-world #pause{width:30px;height:24px;padding:0;border-radius:3px;border:1px solid #1fdc6a88;background:#021a0cc8;color:#b8ffd4;font:700 11px/22px ui-monospace,Consolas,'Courier New',monospace;letter-spacing:.08em;box-shadow:0 0 10px #1fdc6a44,inset 0 0 6px #1fdc6a22;backdrop-filter:none;text-shadow:0 0 6px #1fdc6a;opacity:.85}
+.hud-world #pause::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00ff660d 2px 3px)}

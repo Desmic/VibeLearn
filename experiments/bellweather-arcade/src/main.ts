@@ -59,6 +59,9 @@ import { ARCH_REVEAL } from './worlds/first-words-opening';
 import { hitStop } from './kit/hitstop';
 const BENCH_BUILD='current';
 import { createJoystick, type Joystick } from './kit/joystick';
+import { buildHudWorld, type HudWorld } from './hud-world';
+import { HUD_WORLD } from './worlds/first-words-hud';
+import { ECHO_OFFER } from './echo';
 import { findPath, wayPoint } from './kit/nav';
 import { createWayThread } from './kit/way-thread';
 import { wayWord } from './worlds/first-words-way';
@@ -311,7 +314,7 @@ function firstOverHit(origin:T.Vector3,delta:T.Vector3):{d:number,bottom:number}
 
 const announce=(s:string)=>{get('announcer').textContent=s};
 
-let placeFade=0;function setPlace(s:string){if(positionText!==s){positionText=s;const el=get('place');el.textContent=s;announce(s);if(LOOK.quietPlace){el.classList.add('fresh');clearTimeout(placeFade);placeFade=window.setTimeout(()=>el.classList.remove('fresh'),2200)}}}
+let placeFade=0;function setPlace(s:string){if(positionText!==s){positionText=s;if(hudWorld)placeSign(s);const el=get('place');el.textContent=s;announce(s);if(LOOK.quietPlace){el.classList.add('fresh');clearTimeout(placeFade);placeFade=window.setTimeout(()=>el.classList.remove('fresh'),2200)}}}
 
 function updateLocation(){const pn=story?.placeName??utterLab?.placeName;if(pn){setPlace(pn);return}const n=nearestRoute(zip.position);if(facadeStudy){setPlace(n.t>.82?'Inner courtyard':n.t>.34?'Conservatory entrance':'Sunward approach');get('route').innerHTML=n.t>.87?'Return to entrance <span>↙</span>':'Walk through entrance <span>↗</span>';return}setPlace(n.t>.82?'Overlook pavilion':n.t>.34?'Garden lightwell':'Garden arcade');get('route').innerHTML=n.t>.87?'Return to arcade <span>↙</span>':'Walk to overlook <span>↗</span>'}
 
@@ -929,6 +932,11 @@ utterLab=guide&&(labId==='utter'||labB||labNg)?buildUtterLab(scene,{guide,host:a
 if(utterLab){appHost.classList.add('story-mode');(window as any).__vlUtterLab=utterLab;}
 if(guide&&scape){const st=guide.stars.bind(guide);guide.stars=(...a:Parameters<typeof st>)=>{scape.cue('stop-done');return st(...a)}}   // (P1-M: each stars banner, a cadence of the place's theme: worlds/first-words-sound.ts cues)
 if(story){appHost.classList.add('story-mode');const mp=document.querySelector('.menu-card p');if(mp)mp.textContent='Paused.';/* (10 Dec, review B 4: the facade study's "Sunward Conservatory" plate is stale here: the real place or nothing) */const bs=document.querySelector('.brand span');if(bs)bs.textContent='';(window as any).__vlStory=story;}
+// (task P1-H1) the in-world interface, behind a switch: `hud=world` (`&say=a|b|c`, `&letters=page|canvas`, `&face=`); off, nothing changes
+var hudWorld:HudWorld|null=guide&&paintedParams.get('hud')==='world'?buildHudWorld({host:appHost,camera,scene,guide,say:(['a','b','c'].includes(paintedParams.get('say')??'')?paintedParams.get('say'):'a') as 'a'|'b'|'c',mode:paintedParams.get('letters')==='canvas'?'canvas':'page',face:paintedParams.get('face'),zip:()=>zip.position,zipTop:()=>zipTop||1.7,stick:()=>stick}):null;
+if(hudWorld)ECHO_OFFER.self=true;
+/** (task P1-H1) the place names itself: on arrival the camera's first second favours its own sign or arch, when one is in view (data: HUD_WORLD.places) */
+function placeSign(name:string){const mark=HUD_WORLD.places[name];if(!mark||!story)return;const m=(story.bench.marks as Record<string,T.Vector3>)[mark];if(!m)return;const dx=m.x-zip.position.x,dz=m.z-zip.position.z;if(Math.hypot(dx,dz)>HUD_WORLD.placeTurn.withinM)return;const want=Math.atan2(-dx,-dz);if(Math.abs(((want-yaw+Math.PI*3)%(Math.PI*2))-Math.PI)>HUD_WORLD.placeTurn.withinDeg*Math.PI/180)return;glanceYaw=roomyYaw(want);glanceT=HUD_WORLD.placeTurn.secs}
 if(story){const lab=document.createElement('label');lab.innerHTML='<input type="checkbox" id="sound"> Sound';get('reduced').parentElement!.after(lab);const cb=lab.querySelector('input')!;cb.checked=!sfx.muted;cb.addEventListener('change',()=>sfx.setMuted(!cb.checked));
   if(scape){const ml=document.createElement('label');ml.innerHTML='<input type="checkbox" id="music"> Music';lab.after(ml);const mc=ml.querySelector('input')!;mc.checked=scape.music;mc.addEventListener('change',()=>{scape.music=mc.checked})}}
 if(paintedStudy&&paintedParams.get('pbr')!=='1')lambertize(scene);
@@ -1002,7 +1010,7 @@ function render(){
   camera.updateMatrixWorld();{const f=story?.focus;if(f){CANOPY_FOCUS.value.copy(f);CANOPY_HEAD.value.copy(f)}else{CANOPY_FOCUS.value.set(zip.position.x,zip.position.y+.9,zip.position.z);CANOPY_HEAD.value.set(zip.position.x,zip.position.y+(zipTop||1.7)-.3,zip.position.z)}CANOPY_FOCUS.value.applyMatrix4(camera.matrixWorldInverse);CANOPY_HEAD.value.applyMatrix4(camera.matrixWorldInverse)}
   if(faders){const t=performance.now();sweepFaders(t);fadeOccluders(faders,camera,zip.position,Math.min(.1,(t-lastFade)/1000),fadeNear());lastFade=t;}
   promenade?.beforeRender();
-  benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera);benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
+  hudWorld?.draw();benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera);benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
 }
 // diagnostics for "characters flicker after idling" (11 Oct, PC): &flicklog=1 logs every change
 // in what could make a figure flicker (resolution steps, the dither fades, shader recompiles,
@@ -1135,12 +1143,14 @@ function tick(now:number){raf=0;if(paused||document.hidden)return;
   const dt=hitStop.take(Math.min(.05,Math.max(0,(now-last)/1000)));/* a hit-stop holds the game's clock (kit/hitstop.ts) */last=now;step(dt);render();updateStats(now);gpuHintTick(now);schedule()}
 function step(dt:number){elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zipSpeed=dt>0?moveAmount/dt:0;
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
-  zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);
+  zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);hudWorld?.tick(dt,zipSpeed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
   if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;courtKit?.tick(dt)}
 
 let greetUntil=-1,waveBackAt=-1;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
+// (task P1-H1) a test's simulated seconds tick the townsfolk too (their greetings): `simlife=1`, for the moment frames (tools/hudmoments.mjs); off, as before
+const simLife=new URLSearchParams(location.search).get('simlife')==='1';
 const lazyDraw=new URLSearchParams(location.search).get('draw')==='lazy';let drawWanted=true;
 let testHold=false;
 // The frame cap (Settings > Graphics, kit/frame-cap.ts): Auto caps at 60 on a phone whose screen runs faster, else none.
@@ -1218,7 +1228,7 @@ Object.defineProperty(window,'__arcade',{value:{
     for(const k of input.keys??[])keys.add(k);
     if(input.walkTo){walkPath=[];walkTarget=new T.Vector3(input.walkTo[0],.13,input.walkTo[1]);walkStuck=0;walkDetour=0;walkDetourT=0}
     const n=Math.max(1,Math.round(seconds/.05));
-    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt)}
+    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);if(simLife&&!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:sp});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);hudWorld?.tick(dt,sp);tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt)}
     for(const k of input.keys??[])keys.delete(k);
     if(input.walkTo){walkTarget=null;walkMark.visible=false}
     tickMood();tickDream(.05,0);   /* (task H: the sky, its moods, the cloud sea and the dream layer follow in captures too) */

@@ -1229,6 +1229,22 @@
       "affects": []
     },
     {
+      "id": "hudmoments",
+      "scope": "game",
+      "kind": "look-dev",
+      "lanes": [
+        "art"
+      ],
+      "run": "node tools/hudmoments.mjs --root out --out DIR [--viewport 844x390] [--moments m1,m2] [--extra \"&hud=world&say=a\"] [--strip 1] [--measure 1] [--after 1]",
+      "cost": "~30 s a moment",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Nothing (frames and measures only, task P1-H1): the skiff beat's first word on offer and the arrival on Blossom Isle at a fixed clock, with what asks to be read, the share of the screen the interface covers, frame time, and with the in-world interface (hud=world) its lettering's x-height and contrast and a strip of one line's life.",
+      "affects": []
+    },
+    {
       "id": "play-local",
       "scope": "game",
       "kind": "tool",

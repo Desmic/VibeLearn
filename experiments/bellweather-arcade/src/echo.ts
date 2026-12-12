@@ -35,6 +35,10 @@ export const ROW_BESIDE = {
   /** screen parts the row keeps off (a side whose row would cross one is taken only when the other has no room) */ keepOff: '.stick-zone',
 };
 
+/** (task P1-H1, the in-world interface behind `hud=world`) the word on offer offers itself: it brightens, its ring rings out and
+ *  it leans toward Zip; the player touches the word (no button over it). Off (the default): as before. */
+export const ECHO_OFFER = { self: false, glow: 3.4, ring: .6, ringHz: 1.6, lean: .14 };
+
 interface Opts {
   guide: Guide; camera: T.Camera; zip: () => T.Vector3;
   sources: WordSource[];
@@ -339,6 +343,10 @@ export function buildEcho(scene: T.Scene, o: Opts) {
         let floor = 1; if (m.landed && innerWidth > innerHeight) { const cam = o.camera as T.PerspectiveCamera, dW = Math.max(.5, tmp.subVectors(m.grp.position, cam.position).dot(look.set(0, 0, -1).applyQuaternion(cam.quaternion))), ppm = innerHeight / (2 * Math.tan(T.MathUtils.degToRad((cam.fov ?? 50) / 2)) * dW);
           floor = Math.max(1, ROW_BESIDE.minH / ((m.word.geometry as T.PlaneGeometry).parameters.height * (m.s.size ?? 1) * ppm)); }
         m.grp.scale.setScalar(Math.max(floor > 1 ? floor * (m.s.size ?? 1) : 0, (beyond ? .8 : Math.max(floor, Math.min(2.2, d / 5))) * (m.s.size ?? 1) * (near ? 1 + .06 * Math.sin(t * 6) : 1)) * Math.max(.001, lens));   // (the pulse never takes it under the floor) m.grp.visible = lens > .02; if (m.landed && innerWidth > innerHeight) m.halo.scale.multiplyScalar(ROW_BESIDE.halo / floor);   // (the ring under it does not grow with the letters, and beside him it is small: a ring round his feet read as clutter)
+        if (ECHO_OFFER.self && m === offered && !m.dim) { const ring = (t * ECHO_OFFER.ringHz) % 1;   // (its ring swells out and fades, again and again: it rings)
+          setHolo(m.word.material as T.Material, { intensity: ECHO_OFFER.glow * (1 + .12 * Math.sin(t * 7)) }); m.halo.scale.multiplyScalar(1 + ring * ECHO_OFFER.ring); setHolo(m.halo.material as T.Material, { opacity: .9 * (1 - ring) + .15 });
+          const zs = tmp.copy(z).project(o.camera).x, ws = where(m).clone().project(o.camera).x; m.grp.rotation.z += ((zs < ws ? 1 : -1) * ECHO_OFFER.lean - m.grp.rotation.z) * Math.min(1, dt * 6); }
+        else if (ECHO_OFFER.self) { if (!m.dim) setHolo(m.halo.material as T.Material, { opacity: .7 }); m.grp.rotation.z *= 1 - Math.min(1, dt * 6); }
         m.pillar.set(tmp.set(p.x, p.y + .3, p.z), new T.Vector3(p.x, p.y + 9, p.z), .03);
         // a gathered word keeps a thread back to whoever said it (it came out of their sentence)
         if (m.s.drift && m.drift > 0) m.shaft.set(tmp.set(p.x, p.y - .4, p.z), new T.Vector3(m.s.at[0], m.s.y - .2, m.s.at[1]), .008);

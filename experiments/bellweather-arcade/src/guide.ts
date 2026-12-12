@@ -276,6 +276,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   brackets.addEventListener('pointerdown', e => { pressAt = { x: e.clientX, y: e.clientY }; });
   brackets.addEventListener('pointerup', e => { e.stopPropagation(); if (brackets.hidden || cardOpen || (e.pointerType !== 'mouse' && slid(e))) return; sfx.tap(); actFn?.(); });
   const fw = new T.Vector3(), markerV = new T.Vector3();
+  let cardText = '', cardChoices = 0;
   let cardOpen = false, beaconArrowOnly = false, advanceOff: (() => void) | null = null, edgeSide = 1;
   // a line that carries on by itself: seconds left (game time; -1 none), what its lone choice said, and lines that went
   // by themselves (tests: a "read on" that has already gone needs no tap)
@@ -307,6 +308,17 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     get passed() { return passedLog; },
     /** who is speaking on the open card ('' when none, or no speaker) */
     get speaker() { return cardOpen ? cardWho : ''; },
+    /** what talks on screen now, for a layer that letters it in the world instead (task P1-H1, `hud=world`): the open speaker's
+     *  line (and how many real choices it carries), each passing line showing, Zip's or the Warden's thought, each world label;
+     *  each with its speaker, words, anchor, the speaker's face on screen and the line's spoken length (s). Read-only. */
+    onScreen(): { key: string; kind: 'speech' | 'bark' | 'thought' | 'label'; who: string; text: string; at: (() => T.Vector3 | null) | null; face: Rect[]; len: number; choices: number; tone?: string }[] {
+      const out: ReturnType<typeof api.onScreen> = [], len = (who: string, text: string) => { const L = lines.get(who); return L && L.text === text ? L.len : 1 + cleanLen(text) * .055; };
+      if (cardOpen && !isRibbon() && !card.hidden) out.push({ key: 'card', kind: 'speech', who: cardWho, text: cardText, at: cardAt, face: cardAt && cardWho ? faceBox(cardWho, cardAt) : [], len: len(cardWho, cardText), choices: cardChoices });
+      barks.forEach((b, i) => { if (barkUp(b)) out.push({ key: 'bark-' + i, kind: b.rank === 'bark' ? 'bark' : 'speech', who: b.who, text: b.text, at: b.at ?? null, face: b.at && b.who !== 'Zip' ? faceBox(b.who, b.at) : [], len: len(b.who, b.text), choices: 0, tone: b.tone }); });
+      if (thoughtT > 0 && !thought.hidden && thinker) { const who = thoughtWho === 'warden' ? 'Warden' : 'Zip', text = thought.textContent ?? ''; out.push({ key: 'thought', kind: 'thought', who, text, at: who === 'Zip' ? () => thinker ? head(thinker(), zipHead, 1.75) : null : null, face: [], len: len(who, text), choices: 0 }); }
+      for (const [id, l] of labels) if (!l.el.hidden && l.el.style.visibility !== 'hidden') out.push({ key: 'label-' + id, kind: 'label', who: '', text: l.el.textContent ?? '', at: () => l.at, face: [], len: 1 + cleanLen(l.el.textContent ?? '') * .055, choices: 0 });
+      return out;
+    },
     // a new goal reads in full for a few seconds, then settles into a small, quiet line
     setGoal(text: string | null) { const key = (x: string) => x.replace(/\d+/g, '#'), was = key(goal.textContent ?? ''); goal.hidden = !text; goal.textContent = text ?? ''; if (text && key(text) !== was) { goalT = 6; goalAge = 0; goal.classList.remove('quiet'); } },
     /** seconds the objective has stood unchanged (a count ticking on is the same objective) */
@@ -433,7 +445,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       if (opts.speaker) api.quiet(opts.speaker);   // a speaker who starts talking ends their own passing line (no two bubbles for one person)
       giveWay(opts.speaker ?? ''); if (!toastEl.hidden && toastRank !== 'speech') { toastEl.hidden = true; clearTimeout(toastTimer); }   // (one voice: the line in passing waits, a toast goes)
       card.classList.remove('ribbon', 'timed');   // (a stars banner cut short by a line leaves none of its look behind)
-      cardWho = opts.speaker ?? ''; if (opts.speaker) said(opts.speaker, text);
+      cardWho = opts.speaker ?? ''; cardText = text; cardChoices = choices.length === 1 && !choices[0].action && !choices[0].stay ? 0 : choices.filter(c => !c.advance).length; if (opts.speaker) said(opts.speaker, text);
       cardOpen = true; host.classList.add('card-open'); act.hidden = true; brackets.hidden = true; card.hidden = false; card.innerHTML = '';
       // a speaker who is somewhere in the world talks in a bubble over their head
       let at = opts.at ?? (opts.via ? anchors.get(opts.via) : opts.speaker ? opts.speaker === 'Zip' ? (() => thinker ? head(thinker(), zipHead, 1.75) : null) : anchors.get(opts.speaker) : undefined);

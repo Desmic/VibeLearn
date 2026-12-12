@@ -95,6 +95,8 @@ export function createOverlay(host: HTMLElement, camera: T.Camera) {
     keepClear(id: string, at: (() => T.Object3D | null) | null, own?: (pin: string) => boolean) { if (at) clears.set(id, { at, own }); else clears.delete(id); },
     unpin(id: string) { const p = pins.get(id); if (!p) return; pins.delete(id); p.el.classList.remove('at-edge'); p.el.style.transform = ''; p.el.style.visibility = ''; },
     has(id: string) { return pins.has(id); },
+    /** where a pinned thing is in the world now (null: not pinned, or nowhere): a layer that draws in the pin's place reads it */
+    anchor(id: string) { return pins.get(id)?.at() ?? null; },
     /** for tests: what is pinned, and where */
     debug() { return [...pins.entries()].map(([id, p]) => ({ id, placed: p.placed, x: Math.round(p.x), y: Math.round(p.y), vis: p.el.style.visibility, hidden: p.el.hidden, at: p.at()?.toArray().map(v => +v.toFixed(2)) ?? null })); },
     /** where a point lands on screen (CSS px), or null when it is behind the camera */
