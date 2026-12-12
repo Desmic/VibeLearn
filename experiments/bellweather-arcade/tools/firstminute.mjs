@@ -31,6 +31,9 @@ await page.evaluate(() => {
     // the floating words drawn in the world (the engine's catchable words)
     const ws = (window.__vlStory?.debug?.wordsAt ?? []).filter(w => w.box && w.box[2] > 0 && w.box[0] < innerWidth && w.box[3] > 0 && w.box[1] < innerHeight).map(w => w.word);
     if (ws.length) out.push({ kind: 'floating words', who: '', text: ws.join(' ') });
+    // (task P1-H2) the in-world interface (`hud=world`): what it letters in the world, as it draws it (speech, Zip's thoughts and
+    // the goal, the world's labels, the one action painted where it acts)
+    for (const l of window.__vlHudWorld?.census().lines ?? []) out.push({ kind: 'world ' + (l.key === 'act' ? 'action' : l.kind), who: l.kind === 'thought' ? l.who + ' (thought)' : l.who, text: l.text });
     W.rows.push({ t, beat: window.__vlStory?.debug?.beat ?? '', items: out }); };
   W.iv = setInterval(sample, 250); sample();
 });

@@ -14,6 +14,7 @@ This log covers the VibeLearn project from 7 September 2026 to 12 December 2026 
 - Evening: Desmic chose the stroke-of-paint interface and the sculpted Zip, and kept both voice sources. The sculpted Zip is now the default, with the leftover fin and socket taken off his head. Pim, Gus, one townsperson and the Gate are voiced by the open model on his card; 184 of 203 lines have a voice.
 - Found on the way: shortening the Gate's lines in the morning had left it silent on 35 of 41, because a clip belongs to the exact words of its line.
 - Checks at night: 18 of 18; flow test 418 passed, 0 failed at 393x760 and 420 passed, 0 failed at 844x390. The stuck-Zip fix waits on one answer from Desmic about two tests.
+- Late night: with a switch, everything on screen in the first five minutes is paint in the world, no cards (P1-H2). It reads as one thing at a time. The ring, the consoles and the menus are still the old interface.
 
 ## Thursday 10 December 2026
 

@@ -27,6 +27,12 @@ const themeDump = async name => { try { const { writeFileSync } = await import('
 const played = L => L.filter(e => e.t >= 0 && !e.dropped && e.notes.length);
 const brief = L => JSON.stringify(L.map(e => ({ t: e.t, asked: e.asked, dropped: e.dropped, pan: e.pan, notes: e.notes.map(n => n.midi) })));
 const zip = h.player;
+// (task P1-H2) the in-world interface (`VL_EXTRA=&hud=world`): what the old interface showed in the page is lettered in the world
+// (src/hud-world.ts). These read the same thing from whichever draws it: the lines said now (speaker and words, as the bubbles
+// carry them) and Zip's thoughts with their boxes on screen. Off, they read the page as before.
+const HW = /(^|&)hud=world(&|$)/.test(process.env.VL_EXTRA ?? '');
+const saidNow = async () => HW ? (await page.evaluate(() => (window.__vlHudWorld?.census().lines ?? []).filter(l => l.kind === 'line' && /^(bark|folk)/.test(l.key)).map(l => `${l.who}\n${l.text}`))).join(' | ')
+  : (await page.locator('.speech.bark:not([hidden])').allInnerTexts()).join(' | ');
 // the built game's own modules, for proofs from data (task B2: the flights' fans)
 const built = rel => import(pathToFileURL(path.resolve(arg('root', 'out'), rel)).href);
 const FAN = await (async () => { try { return { kit: await built('src/kit/fan-gates.js'), data: await built('src/worlds/first-words-flight.js'), warm: (await built('src/worlds/stop3-chime.js')).WARMTH_T }; } catch (e) { return { err: e.message }; } })();
@@ -128,7 +134,7 @@ const markCheck = async (id, re, reply) => {
   await pose(m.at[0] - dx / L * 2.6, m.at[2] - dz / L * 2.6, yaw); await sim(.5);
   check(`…and is not heard from 2.6 m`, !(await page.evaluate(id => window.__vlMarks.list.find(x => x.id === id).heard, id)), '');
   await page.evaluate(([x, z, y]) => window.__arcade.pose(x, z, y, .2, 6, y), [m.at[0] - dx / L * 1.3, m.at[2] - dz / L * 1.3, yaw]);
-  const said = async () => (await page.locator('.speech.bark:not([hidden])').allInnerTexts()).join(' | ');
+  const said = saidNow;
   const heard = await waitFor(async () => { await sim(.25); return re.test(await said()); }, 15000, 200);
   check(`reaching Mira's lantern on the ${id} isle plays her line from it`, heard && /mira/i.test(await said()), await said());
   await shot('mark-' + id);
@@ -177,8 +183,11 @@ const o2Start = () => page.evaluate(() => {
   const vis = e => !!e && !e.hidden && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden';
   window.__fcO2T = setInterval(() => {
     const S = window.__fcO2, th = document.querySelector('.thought'), W = innerWidth, H = innerHeight;
-    if (vis(th) && !th.classList.contains('warden')) { S.thoughts++; const r = th.getBoundingClientRect();
-      if (r.right > W / 3 + 1 && r.left < W * 2 / 3 - 1 && r.bottom > H / 3 + 1 && r.top < H * 2 / 3 - 1) S.mid.push(`"${th.textContent.slice(0, 30)}" at ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); }
+    // (task P1-H2: with the in-world interface, Zip's thought is lettered by the world layer; its box is the same test)
+    const hw = window.__vlHudWorld?.census(), hwT = hw ? hw.lines.map((l, i) => ({ l, b: hw.boxes[i] })).find(x => x.l.key === 'thought' && x.l.who === 'Zip') : null;
+    const thT = hw ? hwT && { text: hwT.l.text, r: { left: hwT.b[0], top: hwT.b[1], right: hwT.b[2], bottom: hwT.b[3] } } : vis(th) && !th.classList.contains('warden') ? { text: th.textContent, r: th.getBoundingClientRect() } : null;
+    if (thT) { S.thoughts++; const r = thT.r;
+      if (r.right > W / 3 + 1 && r.left < W * 2 / 3 - 1 && r.bottom > H / 3 + 1 && r.top < H * 2 / 3 - 1) S.mid.push(`"${thT.text.slice(0, 30)}" at ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); }
     const d = window.__vlStory?.debug; if (!d || d.beat !== 'meet') return;
     for (const m of d.markers ?? []) {
       if (!d.morning.carried.includes(m.word) || d.morning.said.includes(m.word) || window.__vlStory.frozen) continue;
@@ -186,7 +195,7 @@ const o2Start = () => page.evaluate(() => {
       const b = window.__vlGuide.beaconAt, w = window.__vlWay?.(); if (b) e.ends.push(+Math.hypot(b.x - m.stand[0], b.z - m.stand[1]).toFixed(2)); if (w?.word && !e.words.includes(w.word)) e.words.push(w.word);
     }
     const a = [...document.querySelectorAll('.context-act')].find(vis);
-    if (a && /Finish/.test(a.textContent) && S.mira.length < 20) S.mira.push({ act: a.textContent.trim(), says: [...document.querySelectorAll('.speech')].filter(vis).map(e => e.textContent.trim()) });
+    if (a && /Finish/.test(a.textContent) && S.mira.length < 20) S.mira.push({ act: a.textContent.trim(), says: hw ? hw.lines.filter(l => l.kind === 'line' && l.key !== 'act').map(l => l.who + l.text) : [...document.querySelectorAll('.speech')].filter(vis).map(e => e.textContent.trim()) });
   }, 100);
 });
 const o2Stop = () => page.evaluate(() => { clearInterval(window.__fcO2T); return window.__fcO2; });
@@ -1183,7 +1192,7 @@ await segment('chime', async () => {
   check('reaching it starts the ending (a skip is offered)', await waitFor(async () => { await sim(.25); const e = await E(); return e.t >= 0 && e.skip && e.frozen; }, 10000, 200), JSON.stringify(await E()));
   // step it in game time; the parts in order, and frames of each
   const A = await page.evaluate(() => window.__vlEnding.at), seen = { flight: false, mira: false, turned: false, title: false, zip: false, hello: false, black: false, ask: false, flag: false };
-  const said = async () => (await page.locator('.speech.bark:not([hidden])').allInnerTexts()).join(' | ');
+  const said = saidNow;
   // (task P1-S: "Hello, fifteen." from the window, the lab over black, then the question with the flag on the lab's monitor)
   let endT = 0, shotBlack = false, shots = [[A.release + 2.2, 'end-light'], [A.mira + 1, 'end-window'], [A.turn + 1.0, 'end-turn'], [A.hello + .8, 'end-hello'], [A.ask + 1, 'end-ask'], [A.zip + .8, 'end-title']];
   for (let i = 0; i < 240; i++) {

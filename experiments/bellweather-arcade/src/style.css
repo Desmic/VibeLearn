@@ -582,9 +582,21 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
    letters in the air (speech, thoughts, labels) and what offers itself in the world (a word in reach) is not drawn here; a line
    with real choices keeps its card (stage two). Off, none of this applies. */
 .hud-world .goal-line,.hud-world .star-goals,.hud-world #place,.hud-world .world-label,.hud-world .thought,.hud-world .speech,.hud-world .tap-prompt{visibility:hidden!important}
-.hud-world:not(.hw-choice) .story-card:not(.ribbon){visibility:hidden!important}
-.hud-world .context-act[data-action^="absorb."],.hud-world:has(.context-act[data-action^="absorb."]) .target-brackets{visibility:hidden!important}
-.hud-world.hw-talking .sign-insets{visibility:hidden!important}
+/* (task P1-H2: unseen, not hidden: its line is lettered in the world, its buttons stay touchable where they are laid; a line
+   that only goes on is still carried on by a tap anywhere) */
+.hud-world .story-card:not(.ribbon){opacity:0!important;pointer-events:none}.hud-world .story-card:not(.ribbon) button{pointer-events:auto}
+/* (task P1-H2) the rest of the first five minutes in the same paint (src/hud-world.ts): a line's choices are painted strokes and its
+   buttons are laid, unseen, over them (a touch on the paint is a touch on the choice: the same act, recorded the same); the one
+   action is painted where it acts and its button is the unseen touch target there (a word offers itself: nothing painted); the
+   stars banner is bells lettered by Zip (a tap still carries on); toasts are Zip's thoughts or cut; a sign's text is lettered at
+   the sign; no target brackets, no goal arrow (a tap on Zip turns him toward the way) */
+.hud-world.hw-choice .story-card:not(.ribbon){background:none!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.hud-world.hw-choice .story-card:not(.ribbon)>p,.hud-world.hw-choice .story-card:not(.ribbon)>.chip-row,.hud-world .story-card::after,.hud-world .story-card .line-drain{visibility:hidden!important}
+.hud-world.hw-choice .story-card .story-choices button:not(.advance){position:absolute;margin:0;opacity:0;min-height:0;min-width:0}
+.hud-world .story-card.ribbon{opacity:0}
+.hud-world .context-act{opacity:0!important;min-width:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+.hud-world .context-act:not(.hw-placed)>*{visibility:hidden}
+.hud-world .target-brackets,.hud-world .beacon-edge,.hud-world .toast,.hud-world .sign-insets:not(.in-ring),.hud-world .control-hint{visibility:hidden!important}
 /* the joystick fades: once used, it is not drawn when no thumb is down (where the thumb lands, it appears) */
 .hud-world.hw-stick-known .stick-base:not(.live){opacity:0;transition:opacity .6s}
 .hud-world .stick-base{transition:opacity .25s}

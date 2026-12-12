@@ -35,20 +35,44 @@ export interface AirSpec {
   edge: string; ink: string;
   /** screen corners the lettering keeps off (px from the edge): top right (the pause mark), bottom left (the thumb) */
   keepOff: { topRight: [number, number]; bottomLeft: [number, number] };
+  /** (task P1-H2) the world's display face, for its own labels and sign text, and their fill and edge */
+  labelFace?: AirFace; labelFill?: string; labelEdge?: string;
+  /** (task P1-H2) a thought keeps out of the middle third of the view (where the player looks; the old thought bubble's rule) */
+  thoughtOffMid?: boolean;
 }
-export interface AirLineIn { key: string; who: string; text: string; tint: string; at: (() => T.Vector3 | null) | null; face: AirRect[]; len: number; voiced: boolean; thought?: boolean }
+export interface AirLineIn { key: string; who: string; text: string; tint: string; at: (() => T.Vector3 | null) | null; face: AirRect[]; len: number; voiced: boolean; thought?: boolean;
+  /** (task P1-H2) the line's choices: each painted as its own stroke under the line, by the same speaker; their boxes on screen
+   *  come back in `drawn` (the owner lays its touch targets over them) */
+  choices?: string[];
+  /** 'line' (said: paint), 'label' (the world's own lettering: the display face, no stroke), 'bells' (rows each with a bell, lit
+   *  or not: `lit`); rows of a label are split at '\n' */
+  style?: 'line' | 'label' | 'bells'; lit?: boolean[];
+  /** a fixed place on screen (its centre, px) instead of beside a speaker: the line goes where the thing it belongs to is drawn */
+  pin?: (() => { x: number; y: number } | null) | null;
+  /** a thing to touch (the one action): its paint breathes a little gold light round it, as a word in reach does */
+  touch?: boolean }
 
 interface Word { s: string; w: number; x: number; y: number; row: number; i: number }
+interface Choice { s: string; w: number; x: number; y: number }
 interface Line {
   key: string; who: string; text: string; tint: string; at: (() => T.Vector3 | null) | null; face: AirRect[]; thought: boolean;
   t: number; reveal: number; tl: number; leaving: boolean; hold: number | null; seed: number;
   px: number; words: Word[]; bw: number; bh: number; rows: number;
   x: number; y: number; placed: boolean; side: number; mouth: { x: number; y: number } | null;
   motes: { x: number; y: number; vx: number; vy: number; life: number; r: number }[]; alpha: number;
+  /** where the speaker's point was when the line was placed (a line is placed once and holds still: it moves only when its
+   *  speaker has moved far on screen) */
+  ax: number; ay: number;
+  style: 'line' | 'label' | 'bells'; lit: boolean[]; touch: boolean; pin: (() => { x: number; y: number } | null) | null; choices: Choice[];
+  /** the choices' boxes on screen in the last frame drawn */
+  crects: AirRect[];
+  /** paint: the line's stroke, painted once (it holds still) and revealed, held and dried by slices */
+  cache: { cv: HTMLCanvasElement; w: number; h: number; d: number; rows: { y0: number; y1: number; x0: number; x1: number }[] } | null;
   /** where each word was lettered last frame (its baseline's left end, screen px) */
   pos: ({ x: number; y: number } | null)[];
 }
 
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 function mix(a: string, b: string, k: number) { const A = new T.Color(a), B = new T.Color(b); return '#' + A.lerp(B, k).getHexString(); }
@@ -57,8 +81,8 @@ function rgba(c: string, a: number) { const C = new T.Color(c); return `rgba(${(
 export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: AirSpec, opts: { mode: 'page' | 'canvas'; scene?: T.Scene }) {
   let spec = spec0;
   const cv = document.createElement('canvas'); cv.className = 'air-letters'; const g = cv.getContext('2d')!;
-  const off = document.createElement('canvas'), og = off.getContext('2d')!;   // a stroke being flaked (paint)
   let dpr = 1, W = 0, H = 0;
+  const mask = document.createElement('canvas'), mg = mask.getContext('2d')!;   // (a row of paint being swept out or drying)
   if (opts.mode === 'page') { cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5'; host.appendChild(cv); }
   // in the view: the 2D canvas as a texture over the whole view, drawn last, under the view's own post chain
   let tex: T.CanvasTexture | null = null, quad: T.Mesh | null = null;
@@ -70,22 +94,30 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat); quad.frustumCulled = false; quad.renderOrder = 999; quad.name = 'air-letters'; opts.scene.add(quad);   // (see-through: where the view has a late pass, kit/late-pass.ts sorts it onto the late layer)
   }
   const lines = new Map<string, Line>(); let seq = 0, clock = 0, replaying: Line | null = null, replayQuiet = 0;
-  const fontOf = (px: number) => `${spec.face.weight} ${px.toFixed(1)}px "${spec.face.family}", Georgia, serif`;
+  const fontOf = (px: number, f: AirFace = spec.face) => `${f.weight} ${px.toFixed(1)}px "${f.family}", Georgia, serif`;
+  const faceOf = (L: Line) => L.style !== 'line' && spec.labelFace ? spec.labelFace : spec.face;
   const xRatio = new Map<string, number>();
-  const xr = () => { const k = spec.face.family; let r = xRatio.get(k); if (r === undefined) { g.font = fontOf(100); const m = g.measureText('x'); r = (m.actualBoundingBoxAscent || 48) / 100; if (document.fonts.check(fontOf(20))) xRatio.set(k, r); } return r; };
+  const xr = (f: AirFace = spec.face) => { const k = f.family; let r = xRatio.get(k); if (r === undefined) { g.font = fontOf(100, f); const m = g.measureText('x'); r = (m.actualBoundingBoxAscent || 48) / 100; if (document.fonts.check(fontOf(20, f))) xRatio.set(k, r); } return r; };
   const v = new T.Vector3();
   const project = (p: T.Vector3) => { v.copy(p).project(camera); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, behind: v.z > 1 }; };
 
   const layout = (L: Line) => {
-    const tall = H > W, px = (tall ? spec.xHeightTall : spec.xHeight) * (L.thought ? spec.thoughtScale : 1) / xr();
-    g.font = fontOf(px); L.px = px;
-    const strung = spec.kind === 'strung', space = g.measureText(' ').width * (strung ? 1.6 : spec.kind === 'light' ? 1.25 : 1), maxW = Math.min(spec.maxWpx, W * (tall ? spec.maxWTall : spec.maxW)) * (L.thought ? .8 : 1);
-    const lh = px * (spec.kind === 'paint' ? 1.62 : strung ? 1.95 : 1.22);
-    const words: Word[] = []; let x = 0, row = 0, bw = 0;
-    L.text.split(/\s+/).filter(Boolean).forEach((s, i) => { const w = g.measureText(s).width; if (x > 0 && x + w > maxW) { row++; x = 0; } words.push({ s, w, x, y: row * lh, row, i }); x += w + space; bw = Math.max(bw, x - space); });
-    // each row centred in the block (paint: flush to the speaker's side, as a stroke sweeps out from them)
-    const rows = row + 1; for (let r = 0; r < rows; r++) { const ws = words.filter(q => q.row === r), rw = ws.length ? ws[ws.length - 1].x + ws[ws.length - 1].w : 0; if (spec.kind !== 'paint') for (const q of ws) q.x += (bw - rw) / 2; }
-    L.words = words; L.bw = bw; L.bh = rows * lh; L.rows = rows;
+    const face = faceOf(L), tall = H > W, px = (tall ? spec.xHeightTall : spec.xHeight) * (L.thought ? spec.thoughtScale : 1) / xr(face);
+    g.font = fontOf(px, face); L.px = px;
+    const kind = L.style === 'line' ? spec.kind : 'light';
+    const strung = kind === 'strung', space = g.measureText(' ').width * (strung ? 1.6 : kind === 'light' ? 1.25 : 1), maxW = Math.min(spec.maxWpx, W * (tall ? spec.maxWTall : spec.maxW)) * (L.thought ? .8 : 1);
+    const lh = px * (kind === 'paint' ? 1.3 : strung ? 1.95 : 1.22), indent = L.style === 'bells' ? px * 1.15 : 0;
+    const words: Word[] = []; let x = indent, row = 0, bw = 0, i = 0;
+    // (a label's or the bells' rows break where its text does; any row also wraps at the width)
+    L.text.split('\n').forEach((para, pi) => { if (pi > 0) { row++; x = indent; }
+      para.split(/\s+/).filter(Boolean).forEach(s => { const w = g.measureText(s).width; if (x > indent && x + w > maxW) { row++; x = indent; } words.push({ s, w, x, y: row * lh, row, i: i++ }); x += w + space; bw = Math.max(bw, x - space); }); });
+    // each row centred in the block (paint: flush to the speaker's side, as a stroke sweeps out from them; bells: flush left)
+    const rows = row + 1; for (let r = 0; r < rows; r++) { const ws = words.filter(q => q.row === r), rw = ws.length ? ws[ws.length - 1].x + ws[ws.length - 1].w : 0; if (kind !== 'paint' && L.style !== 'bells') for (const q of ws) q.x += (bw - rw) / 2; }
+    // the choices: one stroke each under the line, a little apart from it and from each other (touch targets: 44 px apart at least)
+    let bh = kind === 'paint' ? (rows - 1) * lh + px * 1.22 : rows * lh;
+    L.choices = (L.choices.length ? L.choices.map(c => c.s) : []).map((s, k) => { const w = g.measureText(s).width; bw = Math.max(bw, w); return { s, w, x: 0, y: bh + px * .55 + k * Math.max(lh * 1.25, 44) }; });
+    if (L.choices.length) bh = L.choices[L.choices.length - 1].y + px * 1.22;
+    L.words = words; L.bw = bw; L.bh = bh; L.rows = rows; L.cache = null;
   };
   const revealOf = (L: Line, len: number, voiced: boolean) => Math.max(.35, voiced ? len * spec.voicedShare : L.text.length * spec.perChar);
 
@@ -94,12 +126,12 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     if (replaying || replayQuiet > 0) return;
     const seen = new Set<string>();
     for (const q of input) {
-      const id = q.key + '|' + q.text; seen.add(id);
+      const id = q.key + '|' + q.text + (q.choices?.length ? '|' + q.choices.join('|') : '') + (q.lit ? '|' + q.lit.map(Number).join('') : ''); seen.add(id);
       let L = lines.get(id);
       if (!L) {
-        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [] };
+        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [] };
         layout(L); L.reveal = revealOf(L, q.len, q.voiced); lines.set(id, L);
-      } else { L.at = q.at; L.face = q.face; if (L.leaving) { L.leaving = false; L.tl = 0; } }
+      } else { L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; if (L.leaving) { L.leaving = false; L.tl = 0; } }
     }
     for (const [id, L] of lines) if (!seen.has(id) && !L.leaving) { L.leaving = true; L.tl = 0; }
   }
@@ -117,19 +149,32 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
   const overlaps = (a: AirRect, b: AirRect) => a.x1 > b.x0 && a.x0 < b.x1 && a.y1 > b.y0 && a.y0 < b.y1;
   const area = (a: AirRect, b: AirRect) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
   function place(L: Line, avoid: AirRect[], taken: AirRect[], dt: number) {
-    const pad = spec.kind === 'paint' ? L.px * .9 : spec.kind === 'strung' ? L.px * .5 : L.px * .3;
-    const bw = L.bw + pad * 2, bh = L.bh + pad * 1.2, gp = spec.gap * (L.thought ? .7 : 1);
+    // (the block round the words: paint is sized to the words and no wider, its stroke a little past them each side)
+    const kind = L.style === 'line' ? spec.kind : 'light';
+    const padX = kind === 'paint' ? L.px * .36 : kind === 'strung' ? L.px * .5 : L.px * .3;
+    const padY = kind === 'paint' ? L.px * .06 : kind === 'strung' ? L.px * .3 : L.px * .18;
+    const bw = L.bw + padX * 2, bh = L.bh + padY * 2, gp = spec.gap * (L.thought ? .7 : 1);
+    const pp = L.pin?.();
+    if (pp) { L.x = Math.min(W - 6 - bw, Math.max(6, pp.x - bw / 2)); L.y = Math.min(H - 6 - bh, Math.max(6, pp.y - bh / 2)); L.placed = true; L.mouth = null; return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY }; }
     const a = L.at?.(); let P = a ? project(a) : null;
     let off = !P || P.behind || P.x < 0 || P.x > W || P.y < 0 || P.y > H;
     if (P && P.behind) P = { x: W - P.x, y: H * .3, behind: true };
     const ax = P ? Math.min(W - 4, Math.max(4, P.x)) : W / 2, ay = P ? Math.min(H - 4, Math.max(4, P.y)) : H * .3;
     L.mouth = P && !off ? { x: P.x, y: P.y } : null;
+    // placed once, then held still while it is read: only a speaker who has moved far on screen takes the line along
+    // (P1-H2: a speaker who has moved more than a little takes the line along at once, whole, so it never stays where it now
+    // covers someone: 5% of the view's width, 36 px at least)
+    if (L.placed && Math.hypot(ax - L.ax, ay - L.ay) < Math.max(36, W * .05)) return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
     const [trW, trH] = spec.keepOff.topRight, [blW, blH] = spec.keepOff.bottomLeft;
     const corners: AirRect[] = [{ x0: W - trW, y0: 0, x1: W, y1: trH }, { x0: 0, y0: H - blH, x1: blW, y1: H }];
     // candidates (block's top-left): beside the head on either side, above it, level with it
     const C: [number, number, number][] = [
       [ax + gp, ay - bh - gp * .2, 1], [ax - gp - bw, ay - bh - gp * .2, -1], [ax - bw / 2, ay - bh - gp, 0],
       [ax + gp * 1.4, ay - bh * .5, 1], [ax - gp * 1.4 - bw, ay - bh * .5, -1], [ax - bw / 2, ay + gp * 2.2, 0]];
+    // (a thought kept out of the middle third: it may also go just above or below that third, over its thinker)
+    const mid: AirRect | null = L.thought && spec.thoughtOffMid ? { x0: W / 3, y0: H / 3, x1: W * 2 / 3, y1: H * 2 / 3 } : null;
+    if (mid) for (const y of [H / 3 - bh - 4, H * 2 / 3 + 4, H / 3 - bh * 2 - 10]) C.push([ax - bw / 2, y, 0], [6, y, -1], [W - 6 - bw, y, 1]);
+    if (mid) C.push([W / 3 - bw - 4, ay - bh / 2, -1], [W * 2 / 3 + 4, ay - bh / 2, 1]);
     let best = C[0], bs = 1e18;
     for (const c of C) {
       let x = c[0], y = c[1]; const cx = Math.min(W - 6 - bw, Math.max(6, x)), cy = Math.min(H - 6 - bh, Math.max(6, y));
@@ -138,15 +183,15 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       for (const q of avoid) s += area(r, q) * 40;
       for (const q of taken) s += area(r, q) * 40;
       for (const q of corners) s += area(r, q) * 8;
+      if (mid) s += area(r, mid) * 400;
       if (L.placed && c[2] === L.side) s -= 60;   // stays on its side: no flipping as the view turns
       if (off) s += c[2] === 0 ? 0 : 200;   // (an off-screen speaker: drift in from their side, centred on it)
       x = cx; y = cy; if (s < bs) { bs = s; best = [x, y, c[2]]; }
     }
-    const k = 1 - Math.exp(-dt * 10);
-    if (!L.placed || Math.hypot(best[0] - L.x, best[1] - L.y) > W * .5) { L.x = best[0]; L.y = best[1]; L.placed = true; }
-    else { L.x += (best[0] - L.x) * k; L.y += (best[1] - L.y) * k; }
-    L.side = best[2];
-    return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, pad };
+    // (a new place is taken at once, whole: a line never slides across the screen while it is read)
+    L.x = best[0]; L.y = best[1]; L.ax = ax; L.ay = ay; L.placed = true; void dt;
+    if (best[2] !== L.side) L.cache = null; L.side = best[2];
+    return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
   }
 
   // ── drawing ──
@@ -178,52 +223,108 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       g.globalAlpha = a; g.strokeStyle = rgba(L.tint, .9); g.lineWidth = 1.4; g.shadowColor = rgba(L.tint, 1); g.shadowBlur = 5; g.beginPath(); g.moveTo(L.mouth.x, L.mouth.y);
       g.quadraticCurveTo((L.mouth.x + ex) / 2, Math.max(L.mouth.y, ey) + 6, ex, ey); g.stroke(); g.globalAlpha = 1; g.shadowBlur = 0; }
   }
-  /** one brush stroke along a row: a loaded start on the speaker's side, a body with a brush's wavering edge and bristle
-   *  streaks, and a dry end that breaks into separate bristles; `s` how far it has swept */
-  function stroke(c: CanvasRenderingContext2D, L: Line, x0: number, x1: number, cy: number, hb: number, s: number, fromRight: boolean, paint: string, seed: number) {
-    const len = (x1 - x0) * s; if (len < 2) return;
-    const dir = fromRight ? -1 : 1, start = fromRight ? x1 : x0, body = len * .86, n = Math.max(8, Math.ceil(body / 4));
-    const p1 = hash(seed) * 6, p2 = hash(seed + 1) * 6, p3 = hash(seed + 2) * 6, p4 = hash(seed + 3) * 6;
-    const edge = (u: number, ph: number, ph2: number) => hb * (.05 * Math.sin(u * 7 + ph) + .03 * Math.sin(u * 19 + ph2) + .018 * Math.sin(u * 47 + ph * 2));
-    const half = (u: number) => { const a = u * body; return hb / 2 * Math.min(1, Math.sqrt(Math.min(1, a / (hb * .55)))) * (1 - .18 * smooth((u - .7) / .3)); };
-    const top: [number, number][] = [], bot: [number, number][] = [];
-    for (let i = 0; i <= n; i++) { const u = i / n, x = start + dir * u * body; top.push([x, cy - half(u) + edge(u, p1, p2)]); bot.push([x, cy + half(u) + edge(u, p3, p4)]); }
-    c.beginPath(); c.moveTo(top[0][0], top[0][1]); for (const q of top) c.lineTo(q[0], q[1]); for (let i = bot.length - 1; i >= 0; i--) c.lineTo(bot[i][0], bot[i][1]); c.closePath();
-    c.fillStyle = paint; c.fill();
-    // the dry end: the stroke runs out into separate bristles of different lengths
-    c.lineCap = 'round'; const endX = start + dir * body, bh = half(1) * 2;
-    for (let k = 0; k < 9; k++) { const yy = cy - bh / 2 + bh * (k + .5) / 9 + edge(1, p1 + k, p2), l = (len - body) * (.35 + hash(seed + 40 + k) * 1.1) + hb * .2 * hash(seed + 60 + k);
-      c.strokeStyle = rgba(paint, .55 + hash(seed + 20 + k) * .45); c.lineWidth = bh / 9 * (.7 + hash(seed + 30 + k) * .6); c.beginPath(); c.moveTo(endX - dir * 3, yy); c.lineTo(endX + dir * l, yy + (hash(seed + k) - .5) * 2.5); c.stroke(); }
-    // bristle streaks through the body: a little darker and lighter paint along the stroke
-    for (let k = 0; k < 14; k++) { const yy = cy + (hash(seed + k * 7.1) - .5) * hb * .78, a = start + dir * body * hash(seed + k * 3.3) * .25, b = start + dir * (body + (len - body) * .6) * (1 - hash(seed + k * 5.9) * .3);
-      c.strokeStyle = k % 3 === 0 ? rgba('#ffffff', .16) : rgba(mix(L.tint, '#0e2a2e', .35), .14 + hash(seed + k) * .1); c.lineWidth = .7 + hash(seed + k * 1.1) * 1.3; c.beginPath(); c.moveTo(a, yy); c.lineTo(b, yy + (hash(seed + k * 2) - .5) * 2.5); c.stroke(); }
+  /** one row's stroke of paint, painted once into the line's own canvas: the brush lands loaded (a round, thick, deeper-coloured
+   *  start on the speaker's side), drags along the words with a wavering edge, its bristles laying slightly different shades of
+   *  the speaker's colour, and runs dry at the far end, where the bristles part and break off one by one and the scene shows
+   *  between them. Nothing reaches past the row's own end (no tail). */
+  function paintRow(c: CanvasRenderingContext2D, tint: string, x0: number, x1: number, cy: number, hb: number, fromRight: boolean, seed: number) {
+    const len = x1 - x0; if (len < 4) return;
+    const dir = fromRight ? -1 : 1, start = fromRight ? x1 : x0, n = Math.max(12, Math.ceil(len / 3));
+    const ph = [0, 1, 2, 3, 4, 5].map(i => hash(seed + i) * 6.283);
+    // (where the paint runs dry: the last stretch, about one letter and a half, never under more than the last letter's half)
+    const dryU = 1 - Math.min(.32, (hb * 1.1) / len);
+    const wob = (u: number, a: number, b: number) => hb * (.06 * Math.sin(u * len / (hb * 1.9) + a) + .03 * Math.sin(u * len / (hb * .55) + b));
+    // the brush's width along the stroke: lands round, swells a little just after, drags thinner to the end
+    const half = (u: number) => hb / 2 * (.62 + .38 * Math.sqrt(clamp01(u * len / (hb * .5)))) * (1.08 - .3 * Math.pow(u, 1.4) + .07 * Math.exp(-((u * len / hb - .9) ** 2)));
+    const loaded = mix(tint, '#0e2a2e', .16), base = mix(tint, '#f4ead6', .4), light = mix(tint, '#fffaf0', .6), deep = mix(base, loaded, .4);
+    const at = (u: number) => start + dir * u * len;
+    // the body: a solid sweep from the landing to where it runs dry, its colour drying from loaded to light along it
+    const grad = c.createLinearGradient(at(0), 0, at(1), 0); grad.addColorStop(0, loaded); grad.addColorStop(.18, base); grad.addColorStop(1, mix(base, light, .45));
+    c.beginPath();
+    for (let i = 0; i <= n; i++) { const u = i / n * dryU; c.lineTo(at(u), cy - half(u) + wob(u, ph[0], ph[1])); }
+    for (let i = n; i >= 0; i--) { const u = i / n * dryU; c.lineTo(at(u), cy + half(u) + wob(u, ph[2], ph[3])); }
+    // (the landing: the brush's round heel)
+    c.closePath(); c.fillStyle = grad; c.fill();
+    c.beginPath(); c.ellipse(at(0) + dir * half(0) * .55, cy + wob(0, ph[4], ph[5]) * .5, half(0) * .7, half(0) * 1.02, 0, 0, 7); c.fill();
+    // the wet edge: as gouache dries its pigment gathers at the stroke's rim, a shade deeper there than inside
+    for (const sgn of [-1, 1]) { c.strokeStyle = rgba(loaded, .34); c.lineWidth = 1.3; c.beginPath();
+      for (let i = 2; i <= n * .92; i++) { const u = i / n * dryU; c.lineTo(at(u), cy + sgn * (half(u) - .6) + wob(u, sgn < 0 ? ph[0] : ph[2], sgn < 0 ? ph[1] : ph[3])); } c.stroke(); }
+    // broad, soft unevenness of the paint's load (lighter where the brush skipped, deeper where it pressed)
+    for (let k = 0; k < 4; k++) { const u = .15 + hash(seed + 91 + k) * .7 * dryU, r = hb * (.5 + hash(seed + 95 + k) * .5), x = at(u), y = cy + (hash(seed + 99 + k) - .5) * hb * .35;
+      const rg = c.createRadialGradient(x, y, 0, x, y, r * 1.6); rg.addColorStop(0, rgba(k % 2 ? light : deep, .2)); rg.addColorStop(1, rgba(k % 2 ? light : deep, 0));
+      c.fillStyle = rg; c.beginPath(); c.ellipse(x, y, r * 1.6, Math.min(r, half(u)), 0, 0, 7); c.fill(); }
+    // the bristles: lines along the stroke across its width, each its own shade; past `dryU` each runs on alone and breaks off
+    // at its own point (dry brush: the scene shows between them); the middle ones, under the letters, run longest
+    const NB = 13; c.lineCap = 'round';
+    for (let k = 0; k < NB; k++) {
+      const f = (k + .5) / NB, mid = 1 - Math.abs(f - .5) * 2, r1 = hash(seed + 11 + k * 3.7), r2 = hash(seed + 23 + k * 5.1);
+      const endU = Math.min(1, dryU + (1 - dryU) * (.25 + .75 * Math.max(r1, mid * .9))), from = dryU * (.55 + r2 * .35);
+      const shade = r2 < .35 ? deep : r2 < .7 ? base : light;   // (under the letters never as deep as the landing: the ink reads on every shade)
+      c.strokeStyle = rgba(shade, .38 + r1 * .3); c.lineWidth = hb / NB * (1.5 + r2 * .9); c.beginPath();
+      for (let i = 0; i <= 10; i++) { const u = from + (endU - from) * i / 10; c.lineTo(at(u), cy + (f - .5) * 2 * half(Math.min(u, dryU)) * .96 + wob(u, ph[0] + k, ph[3])); }
+      c.stroke();
+      // (and in the dry stretch the same bristle carries its paint on, solid, so the parting shows only between bristles)
+      c.strokeStyle = rgba(mix(base, light, r1 * .6), .92); c.lineWidth = hb / NB * (1.05 + r2 * .5); c.beginPath();
+      for (let i = 0; i <= 8; i++) { const u = dryU - .02 + (endU - dryU + .02) * i / 8; c.lineTo(at(u), cy + (f - .5) * 2 * half(dryU) * (.96 - (u - dryU) * .6) + wob(u, ph[0] + k, ph[3])); }
+      c.stroke();
+    }
+    // streaks of a lighter and a deeper shade through the body (the colour varies inside it, as a brush lays it)
+    for (let k = 0; k < 9; k++) { const r = hash(seed + 61 + k * 2.3), y = cy + (hash(seed + 71 + k) - .5) * hb * .8, a = .04 + r * .3, b = Math.min(dryU, a + .25 + hash(seed + 81 + k) * .5);
+      c.strokeStyle = k % 2 ? rgba('#ffffff', .13 + r * .1) : rgba(deep, .12 + r * .1); c.lineWidth = .8 + r * 1.6; c.beginPath(); c.moveTo(at(a), y); c.lineTo(at(b), y + (r - .5) * 2); c.stroke(); }
   }
-  function drawPaint(L: Line, ox: number, oy: number, pad: number) {
-    const hb = L.px * 1.38, fromRight = L.side < 0, sweep = smooth(L.t / .38);
-    const dry = L.leaving ? smooth(L.tl / (spec.out * .4)) : 0, flake = L.leaving ? smooth((L.tl - spec.out * .25) / (spec.out * .75)) : 0;
-    const paint = mix(mix(L.tint, '#f4ead6', .3 + dry * .35), '#ffffff', dry * .15);
-    const w = Math.ceil(L.bw + pad * 2 + L.px * 3), h = Math.ceil(L.bh + pad * 2);
-    const c = og; if (off.width < w * dpr || off.height < h * dpr) { off.width = Math.ceil(w * dpr); off.height = Math.ceil(h * dpr); }
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
-    const bx = pad * .2, by = pad * .3;
+  /** a line's strokes, one per row, painted once into its canvas (sizes in CSS px; the canvas at the view's pixel ratio) */
+  function paintCache(L: Line, padX: number) {
+    const hb = L.px * 1.12, fromRight = L.side < 0, lh = L.px * 1.3, m = 3;
+    const w = Math.ceil(L.bw + padX * 2 + m * 2), h = Math.ceil(L.bh + L.px * .3 + m * 2), d = dpr;
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(w * d); cv.height = Math.ceil(h * d); const c = cv.getContext('2d')!;
+    c.setTransform(d, 0, 0, d, 0, 0); const rows: { y0: number; y1: number; x0: number; x1: number }[] = [];
     for (let r = 0; r < L.rows; r++) { const ws = L.words.filter(q => q.row === r); if (!ws.length) continue; const rw = ws[ws.length - 1].x + ws[ws.length - 1].w;
-      const k = smooth((sweep * (L.rows + .4) - r * .6)); const x0 = bx + (fromRight ? L.bw - rw : 0), cy = by + pad * .6 + ws[0].y + L.px * .62;
-      const tilt = (hash(L.seed * 3 + r) - .5) * .04, mx = x0 + rw / 2; c.save(); c.translate(mx, cy); c.rotate(tilt); c.translate(-mx, -cy);
-      stroke(c, L, x0 - pad * .55, x0 + rw + pad * .7, cy, hb, k, fromRight, paint, L.seed * 13 + r * 7); c.restore(); }
-    // the words lettered on it in the world's ink
-    c.font = fontOf(L.px); c.textBaseline = 'alphabetic'; c.fillStyle = spec.ink;
-    for (const q of L.words) { const a = smooth((L.t - .18 - wordStart(L, q)) / .2); if (a <= .01) continue; const rw = (() => { const ws = L.words.filter(z => z.row === q.row); return ws[ws.length - 1].x + ws[ws.length - 1].w; })();
-      c.globalAlpha = a; c.fillText(q.s, bx + q.x + (fromRight ? L.bw - rw : 0), by + pad * .6 + q.y + L.px * .95); L.pos[q.i] = { x: ox + q.x + (fromRight ? L.bw - rw : 0), y: oy + pad * .6 + q.y + L.px * .95 }; }
-    c.globalAlpha = 1;
-    // drying, then flaking: chips of the dried paint come away
-    if (flake > 0) { c.globalCompositeOperation = 'destination-out'; const N = 90;
-      for (let i = 0; i < N; i++) { if (hash(L.seed + i * 9.7) > flake * 1.05) continue; const fx = hash(L.seed + i * 3.1) * w, fy = hash(L.seed + i * 5.3) * h, fr = L.px * (.25 + hash(i * 1.9) * .5) * (.4 + flake);
-        c.beginPath(); c.moveTo(fx, fy - fr); c.lineTo(fx + fr * .9, fy - fr * .2); c.lineTo(fx + fr * .4, fy + fr); c.lineTo(fx - fr * .8, fy + fr * .3); c.closePath(); c.fill();
-        if (hash(L.seed + i * 4.4 + Math.floor(L.tl * 20)) < .08) L.motes.push({ x: ox - bx + fx, y: oy - by + fy, vx: (Math.random() - .5) * 30, vy: 10 + Math.random() * 20, life: .7 + Math.random() * .4, r: fr * .5 }); }
-      c.globalCompositeOperation = 'source-over'; }
-    g.globalAlpha = 1 - smooth((L.tl - spec.out * .7) / (spec.out * .3)) * (L.leaving ? 1 : 0);
-    g.drawImage(off, 0, 0, w * dpr, h * dpr, ox - bx, oy - by, w, h); g.globalAlpha = 1;
-    for (const m of L.motes) { g.globalAlpha = Math.min(1, m.life * 1.5); g.fillStyle = paint; g.beginPath(); g.moveTo(m.x, m.y - m.r); g.lineTo(m.x + m.r, m.y); g.lineTo(m.x, m.y + m.r * .7); g.lineTo(m.x - m.r * .8, m.y); g.closePath(); g.fill(); }
+      const x0 = m + padX + (fromRight ? L.bw - rw : 0) - padX, x1 = x0 + rw + padX * 2, cy = m + r * lh + L.px * .62;
+      const tilt = (hash(L.seed * 3 + r) - .5) * .03, mx = (x0 + x1) / 2; c.save(); c.translate(mx, cy); c.rotate(tilt); c.translate(-mx, -cy);
+      paintRow(c, L.tint, x0, x1, cy, hb * (L.thought ? .96 : 1), fromRight, L.seed * 13 + r * 7); c.restore();
+      rows.push({ y0: Math.max(0, cy - hb * .7), y1: Math.min(h, cy + hb * .7), x0: Math.max(0, x0 - 2), x1: Math.min(w, x1 + 2) }); }
+    // the choices: the same speaker's paint, a deeper load (they are to be touched), each its own stroke
+    L.choices.forEach((q, k) => { const x0 = m + (fromRight ? L.bw - q.w : 0), x1 = x0 + q.w + padX * 2, cy = m + q.y + L.px * .62;
+      paintRow(c, mix(L.tint, '#14c4b4', .25), x0, x1, cy, hb * 1.08, fromRight, L.seed * 17 + 101 + k * 5);
+      rows.push({ y0: Math.max(0, cy - hb * .75), y1: Math.min(h, cy + hb * .75), x0: Math.max(0, x0 - 2), x1: Math.min(w, x1 + 2) }); });
+    L.cache = { cv, w, h, d, rows };
+  }
+  function drawPaint(L: Line, ox: number, oy: number, padX: number) {
+    if (!L.cache || L.cache.d !== dpr) paintCache(L, padX);
+    const C = L.cache!, m = 3, fromRight = L.side < 0, sx = ox - padX - m, sy = oy - m;
+    // arriving: the brush sweeps each row out from the speaker's side, a row after the one above; leaving: the paint dries back
+    // from its far end to where the brush landed and is gone (nothing flies off: no chips, no tail)
+    const sweep = L.t / .42, gone = L.leaving ? L.tl / spec.out : 0;
+    C.rows.forEach((R, r) => {
+      const rw = R.x1 - R.x0, rh = R.y1 - R.y0;
+      // (u along the stroke from the landing: the brush's front at `head`, a soft front of 18%; drying back from the far end)
+      const head = sweep - r * .55, back = L.leaving ? 1 - gone * 1.4 : 2;
+      if (head <= 0 || back <= -.2) return;
+      if (head >= 1.2 && back >= 1.2 && !(L.touch || r >= L.rows)) { g.globalAlpha = 1; g.drawImage(C.cv, R.x0 * C.d, R.y0 * C.d, rw * C.d, rh * C.d, sx + R.x0, sy + R.y0, rw, rh); return; }
+      const mw = Math.ceil(rw * C.d), mh = Math.ceil(rh * C.d); if (mask.width < mw) mask.width = mw; if (mask.height < mh) mask.height = mh;
+      mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalCompositeOperation = 'source-over'; mg.clearRect(0, 0, mask.width, mask.height);
+      mg.drawImage(C.cv, R.x0 * C.d, R.y0 * C.d, mw, mh, 0, 0, mw, mh);
+      const gr = fromRight ? mg.createLinearGradient(mw, 0, 0, 0) : mg.createLinearGradient(0, 0, mw, 0);
+      for (let i = 0; i <= 16; i++) { const u = i / 16, a = clamp01((head - u) / .18) * clamp01((back - u) / .25 + .4); gr.addColorStop(u, `rgba(0,0,0,${smooth(a).toFixed(3)})`); }
+      mg.globalCompositeOperation = 'destination-in'; mg.fillStyle = gr; mg.fillRect(0, 0, mw, mh); mg.globalCompositeOperation = 'source-over';
+      // (what can be touched breathes a gold light round its paint: the act, and each choice)
+      const glow = L.touch || r >= L.rows; if (glow) { g.shadowColor = `rgba(255,211,107,${(.5 + .3 * Math.sin(clock * 3.2 + r)).toFixed(3)})`; g.shadowBlur = 9; }
+      g.globalAlpha = 1; g.drawImage(mask, 0, 0, mw, mh, sx + R.x0, sy + R.y0, rw, rh); g.shadowBlur = 0;
+    });
+    // the choices' words (their boxes on screen: arrange)
+    L.choices.forEach((q, k) => { const R = C.rows[L.rows + k]; if (!R) return; const a = smooth((L.t - .25 - (L.rows + k) * .55 * .42) / .2) * (L.leaving ? 1 - smooth(gone * 2) : 1);
+      if (a <= .01) return;
+      g.font = fontOf(L.px); g.fillStyle = spec.ink; g.globalAlpha = a; g.fillText(q.s, ox + (fromRight ? L.bw - q.w : 0) + q.x, oy + q.y + L.px * .95); });
+    g.globalAlpha = 1;
+    // the words lettered on it in the world's ink, each once the brush has passed under it
+    g.font = fontOf(L.px); g.textBaseline = 'alphabetic'; g.fillStyle = spec.ink;
+    for (const q of L.words) {
+      const ws = L.words.filter(z => z.row === q.row), rw = ws[ws.length - 1].x + ws[ws.length - 1].w, dx = fromRight ? L.bw - rw : 0;
+      // (leaving, a word goes with the paint under it: the stroke dries back from its far end and takes the words as it passes)
+      const R = C.rows[q.row], uq = R ? clamp01((fromRight ? R.x1 - (ox - sx + q.x + dx + q.w / 2) : (ox - sx + q.x + dx + q.w / 2) - R.x0) / (R.x1 - R.x0)) : 0;
+      const a = smooth((L.t - .2 - wordStart(L, q)) / .2) * (L.leaving ? smooth(clamp01((1 - gone * 1.4 - uq) / .25 + .4)) : 1); if (a <= .01) continue;
+      const x = ox + q.x + dx, y = oy + q.y + L.px * .95; g.globalAlpha = a; g.fillText(q.s, x, y); L.pos[q.i] = { x, y };
+    }
     g.globalAlpha = 1;
   }
   function drawStrung(L: Line, ox: number, oy: number) {
@@ -269,29 +370,60 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       g.globalAlpha = ta * .85; g.strokeStyle = thread; g.lineWidth = 1.1; g.shadowColor = rgba(L.tint, 1); g.shadowBlur = 6; path(); g.stroke(); g.shadowBlur = 0; g.globalAlpha = 1; }
   }
 
-  const drawn: { key: string; who: string; box: AirRect; alpha: number; kind: string }[] = [];
-  function draw(avoid: AirRect[] = []) {
+  /** (task P1-H2) the world's own lettering: a label or a sign's text at the thing, in the display face, carved light on a dark
+   *  edge (no stroke, no box: it belongs to the thing, not to a speaker); 'bells': each row after a bell, lit gold or hollow */
+  function drawLabel(L: Line, ox: number, oy: number) {
+    const face = faceOf(L), fill = spec.labelFill ?? '#f6e2b0', edge = spec.labelEdge ?? 'rgba(44,35,80,.92)';
+    g.font = fontOf(L.px, face); g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+    const a0 = L.leaving ? 1 - smooth(L.tl / spec.out) : 1;
+    for (const w of L.words) {
+      const a = smooth((L.t - wordStart(L, w) * .6) / .25) * a0; if (a <= .01) continue;
+      const x = ox + w.x, y = oy + w.y + L.px * .95 + (1 - a) * 3; L.pos[w.i] = { x, y }; g.globalAlpha = a;
+      g.shadowColor = 'rgba(255,214,140,.5)'; g.shadowBlur = L.px * .5; g.strokeStyle = edge; g.lineWidth = Math.max(3, L.px * .22); g.strokeText(w.s, x, y);
+      g.shadowBlur = 0; g.fillStyle = fill; g.fillText(w.s, x, y);
+    }
+    if (L.style === 'bells') for (let r = 0; r < L.rows; r++) {
+      const a = smooth((L.t - r * .35) / .25) * a0; if (a <= .01) continue; const on = L.lit[r] ?? false, s = L.px * .42, x = ox + s, y = oy + r * L.px * 1.22 + L.px * .55;
+      // a little bell: its dome and lip, gold and ringing (a swing) when lit, a hollow outline when not
+      const sw = on ? Math.sin(L.t * 9 - r) * Math.exp(-Math.max(0, L.t - r * .35) * 1.6) * .5 : 0;
+      g.save(); g.globalAlpha = a; g.translate(x, y - s); g.rotate(sw); g.beginPath(); g.moveTo(-s * .55, s * .9); g.quadraticCurveTo(-s * .6, -s * .1, 0, -s * .55); g.quadraticCurveTo(s * .6, -s * .1, s * .55, s * .9); g.quadraticCurveTo(s * .9, s * 1.15, 0, s * 1.12); g.quadraticCurveTo(-s * .9, s * 1.15, -s * .55, s * .9); g.closePath();
+      g.lineWidth = 2; g.strokeStyle = edge; g.stroke(); if (on) { g.fillStyle = '#f2d49a'; g.shadowColor = 'rgba(255,214,107,.9)'; g.shadowBlur = 8; g.fill(); g.shadowBlur = 0; g.fillStyle = '#7e5a2e'; g.beginPath(); g.arc(0, s * 1.2, s * .2, 0, 7); g.fill(); }
+      else { g.strokeStyle = 'rgba(242,212,154,.8)'; g.lineWidth = 1.2; g.stroke(); }
+      g.restore();
+    }
+    g.globalAlpha = 1; g.shadowBlur = 0;
+  }
+  const drawn: { key: string; who: string; box: AirRect; alpha: number; kind: string; choices: AirRect[] }[] = [];
+  /** where each line goes this frame (and its choices' boxes), drawn or not: a frame the test does not draw still places its
+   *  lines, so what can be touched is where it will be painted */
+  function arrange(avoid: AirRect[] = [], paint = false) {
     const w = host.clientWidth, h = host.clientHeight, d = Math.min(devicePixelRatio || 1, 2);
     if (w !== W || h !== H || d !== dpr) { W = w; H = h; dpr = d; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); for (const L of lines.values()) layout(L); tex?.dispose(); }   // (a texture's storage is fixed at its first upload: a new size is a new texture)
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); drawn.length = 0;
+    if (paint) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); } drawn.length = 0;
     const taken: AirRect[] = [];
     // (newest last: a line is placed round those already up)
     for (const L of [...lines.values()].sort((a, b) => a.seed - b.seed)) {
       const r = place(L, [...avoid, ...L.face], taken, 1 / 30); taken.push(r);
-      const ox = r.x0 + r.pad, oy = r.y0 + r.pad * .6;
-      if (spec.kind === 'light') drawLight(L, ox, oy); else if (spec.kind === 'paint') drawPaint(L, ox, oy, r.pad); else drawStrung(L, ox, oy);
+      const ox = r.x0 + r.padX, oy = r.y0 + r.padY;
+      // (the choices' strokes, as paintCache lays them: 3 px margin, flush to the speaker's side)
+      const hb = L.px * 1.12 * 1.08, sx = ox - r.padX - 3, sy = oy - 3;
+      L.crects = L.choices.map(q => { const x0 = 3 + (L.side < 0 ? L.bw - q.w : 0), x1 = x0 + q.w + r.padX * 2, cy = 3 + q.y + L.px * .62; return { x0: sx + x0 - 2, y0: sy + cy - hb * .75, x1: sx + x1 + 2, y1: sy + cy + hb * .75 }; });
+      if (paint) { if (L.style !== 'line') drawLabel(L, ox, oy); else if (spec.kind === 'light') drawLight(L, ox, oy); else if (spec.kind === 'paint') drawPaint(L, ox, oy, r.padX); else drawStrung(L, ox, oy); }
       L.alpha = L.leaving ? 1 - smooth(L.tl / spec.out) : smooth(L.t / .3);
-      drawn.push({ key: L.key, who: L.who, box: { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }, alpha: L.alpha, kind: L.thought ? 'thought' : 'line' });
+      drawn.push({ key: L.key, who: L.who, box: { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }, alpha: L.alpha, kind: L.style !== 'line' ? L.style : L.thought ? 'thought' : 'line', choices: L.crects.slice() });
     }
-    if (tex) tex.needsUpdate = true;
+    if (paint && tex) tex.needsUpdate = true;
   }
+  const draw = (avoid: AirRect[] = []) => arrange(avoid, true);
 
   return {
     canvas: cv,
     /** the drawing spec now (a treatment's data) */
     get spec() { return spec; },
+    /** the words of the newest line under `key` (tests) */
+    textOf(key: string) { return [...lines.values()].filter(L => L.key === key).sort((a, b) => b.seed - a.seed)[0]?.text ?? ''; },
     setSpec(s: AirSpec) { spec = s; for (const L of lines.values()) layout(L); },
-    sync, tick, draw,
+    sync, tick, draw, arrange,
     /** lines on screen now (for the one-thing-to-read rule: a caller waits while one is up) */
     get busy() { return [...lines.values()].some(L => !L.leaving); },
     /** what was drawn in the last frame: boxes and how present each line is (tests and measures) */

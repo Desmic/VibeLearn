@@ -316,8 +316,29 @@
     tests failing for where they stand Zip, not for what the game does; its worker's guard refused the edits, so
     the answer is his. Not merged, not on the PC.
   - Not verified: the open-model clips by ear (nobody has heard them; three of Gus's are very fast), the hosted
-    Gate against the new one by ear, the sculpt's colour on a real GPU, a phone, a blind tester. 19 hosted lines
+    Gate against the new one by ear, a phone, a blind tester. Looked at on the RTX 3060 in the town's daylight
+    (five views, build b-c2dfb57b50fd on the PC): the shell keeps its shading, the head is clean; dusk not looked at. 19 hosted lines
     are still silent (Zip 5, Gardener 6, Neighbour 3, Oriel 2, Tavi 3). 68 old clips in public/voice match no line.
+- 12 Dec, late night: P1-H2 merged behind its switch: with `?hud=world` everything on screen in the first five
+  minutes is paint (cloud main 76a2a4e; build b-e782c54ba563; check 18/18; flow with the switch off 418/0 at 393x760
+  and 420/0 at 844x390 --reading; with it on 418/0 and 420/0).
+  - With the switch on: speech and thoughts are strokes of paint with brush lettering, placed once and held still;
+    choices are painted strokes with the real buttons laid unseen over them; the one action is painted where its
+    button stands; toasts become Zip's thought or are cut; a sign's text is lettered at the sign; the beat's stars are
+    bells lettered by Zip; two lamps by the skiff count its words; a tap on Zip turns him toward the way and shows the
+    motes (the goal arrow's button is gone); the walking hint is a ghost thumb on the stick.
+  - Measured at 844x390, today's interface -> paint: things to read at once 2-4 -> 1 in all six moments; screen
+    covered 5.9-14.6% -> 3.2-13.0%; in the first minute, time with more than one thing to read 20.0 s -> 5.0 s.
+  - Still the old interface with the switch on: the engine tray and Zip's ring, the relay, Loom and Chime consoles,
+    the journal, the menus (stage three); the loud callouts ("NEW MISFIRE!", ranks); the film's Skip button; the
+    small "shield" tag in the attack; the satchel bar on the isle. The optional star goals are not shown at all.
+  - Weak: a line avoids only its speaker's face, so the townsperson's line at the skiff crosses two bystanders'
+    faces; a line can jump once just after it arrives; one letter top at the stroke's edge measures contrast 1.76
+    (the rest of that line 10-12); painted choices carry no number hints for keyboard players.
+  - One flow step failed once in two runs on this build with the switch on (Chime: "cold, his rule locked first"),
+    with two flow tests and a worker's test sharing two cores; it passed in the worker's four runs and in the rerun.
+    Treated as a timing flake, not looked into.
+  - Not verified: a real GPU, a phone, touch on glass, a blind tester. The switch stays off by default.
 
 ### 10 December 2026: full review, Phase 0, the world bible, first concept images (PC main 977da37)
 

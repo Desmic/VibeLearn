@@ -409,6 +409,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     get markerAt(): T.Vector3 | null { return beacon.visible ? markerV.copy(beacon.position).setY(beacon.position.y + (beaconArrowOnly ? 1.2 : gem.position.y)) : null; },
     /** what tapping the goal arrow does (the game turns its camera toward the goal) */
     onPoint(fn: () => void) { onPoint = fn; },
+    /** (task P1-H2) what "Turn toward the goal" does, asked for another way (a tap on Zip, `hud=world`) */
+    point() { (pointOverride ?? onPoint)?.(); },
     /** (task P1-X) the point the screen-edge arrow points along, from Zip toward the goal (the game's walk data: the way round a drop) */
     setWay(fn: ((from: [number, number], to: [number, number]) => [number, number]) | null) { wayFn = fn; wayT = 0; },
     /** (task P1-Y) where walking help eases Zip to a stop (the isle's unread boards); the game's walk asks each frame */

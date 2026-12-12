@@ -1,6 +1,9 @@
 // Task P1-H1: the two moments of the in-world interface study, as frames, at a fixed clock (no flow test: a few poses
 // and simulated seconds). M1: the skiff beat's first word on offer (the outlook; a townsperson's line, the goal, two words
 // on offer). M2: arriving on Blossom Isle (Mira's line from her lantern, a new goal, the boards around).
+// Task P1-H2: six moments of the first five minutes (--moments word,game,attack,skiff,misfire,isle; m1 = skiff, m2 = isle):
+// word: the morning's first word on offer; game: Mira's game on offer, her unfinished sentence over her (the morning played
+// by teleport, as a player who walks well); attack: the dome's act on offer; misfire: the moon's misfire as it is found.
 //   node tools/hudmoments.mjs --root out --out DIR [--viewport 844x390] [--moments m1,m2] [--extra "&hud=world&say=a"]
 //     [--strip 1]   six frames across one line's life (arrives, half said, held, leaving, gone), the line the moment holds
 //     [--measure 1] the measures (lettering size, contrast at ten points, interface cover, things to read, frame time)
@@ -14,7 +17,7 @@ import { loadGame } from './lib/game.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const ROOT = arg('root', 'out'), OUT = arg('out', 'hud-moments'), EXTRA = arg('extra', ''), TAG = arg('tag', '');
 const [W, H] = arg('viewport', '844x390').split('x').map(Number);
-const MOMENTS = arg('moments', 'm1,m2').split(',');
+const MOMENTS = arg('moments', 'm1,m2').split(',').map(m => ({ skiff: 'm1', isle: 'm2' })[m] ?? m);
 fs.mkdirSync(OUT, { recursive: true });
 const { GAME } = await loadGame(ROOT);
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain' };
@@ -70,6 +73,44 @@ async function m1() {
   await until(() => page.evaluate(() => [...document.querySelectorAll('.speech:not(.bark)')].some(e => !e.hidden)), 4, .2);
   await sim(.8); await until(() => page.evaluate(() => { const s = window.__vlHudWorld?.lineState?.(); return !s || s.t > s.reveal + .3; }), 4, .2);
 }
+// (task P1-H2) the act on offer, touched as a phone's player does (its button, unseen with the switch on, is where its paint is)
+const actOn = t => page.evaluate(t => { const a = document.querySelector('.context-act'); return !!a && !a.hidden && !!a.offsetParent && (a.dataset.label ?? '').includes(t); }, t);
+const tapAct = async () => { const b = await page.locator('.context-act').first().boundingBox(); if (b) await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(150); };
+const skipOpening = () => until(() => page.evaluate(() => (window.__vlStory?.debug?.opening ?? 0) < 0), 12, .25);
+async function word() {
+  await open(''); await skipOpening();
+  await until(async () => await actOn('Catch') || await page.evaluate(() => !!window.__vlStory.debug.morning.offer && !!document.querySelector('.context-act:not([hidden])')), 20, .25);
+  await sim(.6);
+}
+async function game() {
+  await open(''); await skipOpening();
+  const dbg = () => page.evaluate(() => window.__vlStory.debug);
+  for (let i = 0; i < 260 && !(await dbg()).morning.done; i++) {
+    if (await actOn('Say')) { await tapAct(); await sim(1.5); continue; }
+    if (await actOn('Catch')) { await tapAct(); await sim(1); continue; }
+    if (await page.evaluate(() => window.__vlStory.frozen)) { await sim(.5); continue; }
+    const b = await page.evaluate(() => { const b = window.__vlGuide.beaconAt, z = window.__arcade.snapshot().position; return b ? [b.x, b.z, z[0], z[2]] : null; });
+    if (b) { const dx = b[0] - b[2], dz = b[1] - b[3], L = Math.hypot(dx, dz) || 1, k = Math.max(0, L - 1.1); await pose(b[2] + dx / L * k, b[3] + dz / L * k, Math.atan2(-dx, -dz)); }
+    await sim(.5);
+  }
+  if (!(await dbg()).lantern) { await pose(2.6, -10.3, 0); await until(() => actOn('Say'), 20); await tapAct(); }
+  await until(() => page.evaluate(() => window.__vlStory.debug.sentence?.ready && !window.__vlStory.frozen), 40, .5);
+  await pose(2.4, -10.2, 0); await until(() => actOn('Finish'), 20);
+  await sim(1.2);
+}
+async function attack() {
+  await open('attack');
+  await until(() => page.evaluate(() => { const a = document.querySelector('.context-act[data-action="cast"]'); return !!a && !a.hidden; }), 60, .5);
+  await sim(.8);
+}
+async function misfire() {
+  await open('skiff'); await page.waitForFunction(() => window.__vlLoud && window.__vlStations, null, { timeout: 60000 });
+  await sim(2);
+  const r = await page.evaluate(async () => { const M = await import('/src/worlds/first-words-misfires.js'), p = M.FIRST_WORDS_MISFIRE_PLAYS.find(x => x.card === 'sink'), s = window.__vlStations[p.station]; s.restore([]); for (const a of p.acts) if (!s.act(a).ok) return 'refused ' + a; return null; });
+  if (r) console.log('misfire play:', r);
+  await until(() => page.evaluate(() => window.__vlLoud.calls.some(c => c.tag.startsWith('misfire:'))), 20, .25);
+  await sim(.5);
+}
 async function m2() {
   await open('land');
   await until(() => page.evaluate(() => !!window.__vlDebug.scene.getObjectByName('island-dressing:blossom-isle')), 60, .5);
@@ -91,7 +132,7 @@ const lineState = () => page.evaluate(() => window.__vlHudWorld?.lineState?.() ?
 const report = { viewport: `${W}x${H}`, extra: EXTRA, moments: {} };
 for (const M of MOMENTS) {
   const t0 = Date.now();
-  if (M === 'm1') await m1(); else await m2();
+  await ({ m1, m2, word, game, attack, misfire })[M]();
   const c = await census(); const r = { census: c.out, world: c.hw, cover: cover(c), toRead: toRead(c), line: await lineState() };
   await shot(M);
   if (arg('measure', '0') === '1') { r.frameMs = await frameTime(); r.letters = await page.evaluate(() => window.__vlHudWorld?.measure?.() ?? null); }

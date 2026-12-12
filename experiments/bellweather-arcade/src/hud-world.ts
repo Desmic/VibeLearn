@@ -15,6 +15,8 @@ export interface HudWorldOpts {
   say: 'a' | 'b' | 'c'; mode: 'page' | 'canvas'; face?: string | null;
   zip: () => T.Vector3; zipTop: () => number;
   stick: () => { active: boolean } | null;
+  /** (task P1-H2) a named place in the world (a count's lamps stand by it), or null */
+  mark?: (name: string) => T.Vector3 | null;
 }
 
 export function buildHudWorld(o: HudWorldOpts) {
@@ -22,7 +24,7 @@ export function buildHudWorld(o: HudWorldOpts) {
   host.classList.add('hud-world');
   const spec = { ...HUD_SAY[o.say] }; if (o.face && HUD_FACES[o.face]) spec.face = HUD_FACES[o.face];
   // the faces: loaded only with the switch on (the game without it loads nothing new)
-  const ready = Promise.all(Object.values(HUD_FACES).filter(f => f === spec.face).map(async f => { try { const ff = new FontFace(f.family, `url(${f.url})`, { weight: String(f.weight) }); await ff.load(); document.fonts.add(ff); } catch (e) { console.warn('[hud] face not loaded', f.family, e); } }));
+  const ready = Promise.all(Object.values(HUD_FACES).filter(f => f === spec.face || f === spec.labelFace).map(async f => { try { const ff = new FontFace(f.family, `url(${f.url})`, { weight: String(f.weight) }); await ff.load(); document.fonts.add(ff); } catch (e) { console.warn('[hud] face not loaded', f.family, e); } }));
   const air = createAirLetters(host, o.camera, spec, { mode: o.mode, scene: o.scene });
   ready.then(() => air.setSpec(spec));
   const tint = (who: string) => HUD_WORLD.tints[who] ?? (HUD_WORLD.town.test(who) ? HUD_WORLD.tints.town : HUD_WORLD.tints.default);
@@ -39,37 +41,74 @@ export function buildHudWorld(o: HudWorldOpts) {
   function lines(): AirLineIn[] {
     const out: AirLineIn[] = [];
     for (const q of guide.onScreen()) {
-      if (q.kind === 'speech' && q.key === 'card' && q.choices > 0) continue;   // a line with real choices keeps its card (stage two)
       const who = q.who || (q.kind === 'label' ? 'town' : 'default');
-      out.push({ key: q.key, who, text: q.text, tint: q.tone === 'warden' ? HUD_WORLD.tints.Warden : tint(who), at: q.at, face: q.face, len: q.len, voiced: true, thought: q.kind === 'thought' });
+      // (task P1-H2) a line with real choices: the choices are painted strokes by the speaker, under the line
+      const choices = q.key === 'card' && q.choices > 0 ? choiceButtons().map(b => labelOf(b)) : undefined;
+      out.push({ key: q.key, who, text: q.text, tint: q.tone === 'warden' ? HUD_WORLD.tints.Warden : tint(who), at: q.at, face: q.face, len: q.len, voiced: true, thought: q.kind === 'thought', choices, style: q.kind === 'label' ? 'label' : 'line' });
     }
+    // a toast: said by Zip (his reaction), or cut where the thing shows it itself (data: HUD_WORLD.toasts)
+    const te = host.querySelector<HTMLElement>(':scope > .toast');
+    if (te && !te.hidden && te.textContent) { const how = HUD_WORLD.toasts.find(([re]) => re.test(te.textContent ?? ''))?.[1] ?? 'Zip'; toastSeen = te.textContent;
+      if (how === 'Zip') out.push({ key: 'toast', who: 'Zip', text: te.textContent, tint: tint('Zip'), at: zipHead, face: [], len: 1 + te.textContent.length * .05, voiced: false, thought: true }); }
+    // a sign read close up: its words lettered at the sign, in the world's face (not a card)
+    const si = host.querySelector<HTMLElement>(':scope > .sign-insets');
+    if (si && !si.hidden && !si.classList.contains('in-ring')) {   // (in Zip's ring it stays as it is: the stations are stage three)
+      const rows = [...si.querySelectorAll('.sign-title, .sign-line > span')].map(e => (e.textContent ?? '').trim()).filter(Boolean);
+      if (rows.length) out.push({ key: 'label-sign', who: '', text: rows.join('\n'), tint: '#f6e2b0', at: () => { const p = guide.overlay.anchor('sign-inset'); return p ? signAt.copy(p) : null; }, face: [], len: 2, voiced: false, style: 'label' }); }
+    // the stars at a beat's end: bells, one per star, each with its reason (Zip letters them beside him; a tap still carries on)
+    const rib = host.querySelector<HTMLElement>(':scope > .story-card.ribbon');
+    if (rib && !rib.hidden) { const li = [...rib.querySelectorAll<HTMLElement>('.star-list li')];
+      if (li.length) out.push({ key: 'stars', who: 'Zip', text: li.map(e => (e.textContent ?? '').replace(/^[★☆]\s*/, '')).join('\n'), lit: li.map(e => e.classList.contains('on')), tint: tint('Zip'), at: zipHead, face: [], len: 3, voiced: false, style: 'bells' }); }
     // the townsfolk's greeting (painted-life.ts): its own bubble, pinned as 'folk-bubble'
     const fb = host.querySelector<HTMLElement>(':scope > .speech:not(.bark)');
     if (fb && !fb.hidden) { const who = fb.dataset.who ?? 'town'; out.push({ key: 'folk', who, text: fb.textContent ?? '', tint: tint(who), at: () => { const p = guide.overlay.anchor('folk-bubble'); return p ? folkAt.copy(p) : null; }, face: [], len: 1 + (fb.textContent ?? '').length * .055, voiced: true }); }
+    // (one speaker at a time: the first who speaks keeps the floor, by the guide's own order: the open line, then lines in passing,
+    // then a townsperson's greeting; the others are not lettered meanwhile)
+    { const sp = out.filter(q => !q.thought && q.style !== 'label' && q.style !== 'bells'); for (const q of sp.slice(1)) if (q.who !== sp[0].who) out.splice(out.indexOf(q), 1); }
+    // (the stars' bells have the floor while they ring: Zip's thoughts and toasts are not lettered over them)
+    if (out.some(q => q.key === 'stars')) for (let i = out.length - 1; i >= 0; i--) if (out[i].key === 'thought' || out[i].key === 'toast') out.splice(i, 1);
     // (one thing to read at a time: the world's own labels wait while anyone speaks or thinks)
     return out.some(q => q.key !== 'label' && !q.key.startsWith('label-')) ? out.filter(q => !q.key.startsWith('label-')) : out;
+  }
+  const signAt = new T.Vector3();
+  let toastSeen = '';
+  const choiceButtons = () => [...host.querySelectorAll<HTMLButtonElement>(':scope > .story-card:not(.ribbon) .story-choices button:not(.advance)')];
+  /** a choice's words (its key number is the keyboard's, not the world's) */
+  const labelOf = (b: HTMLElement) => [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() || (b.textContent ?? '').replace(/^\d/, '').trim();
+  /** the one action on offer (not a word: a word offers itself), painted where its button stands; its button is the touch target */
+  function actLine(): AirLineIn | null {
+    const a = host.querySelector<HTMLElement>(':scope > .context-act'); if (!a || a.hidden || guide.cardOpen) return null;
+    const action = a.dataset.action ?? '', text = a.dataset.shown || a.dataset.label || ''; if (!text || action.startsWith('absorb.')) return null;
+    return { key: 'act', who: 'Zip', text, tint: tint('Zip'), at: null, face: [], len: 1, voiced: false, thought: true, touch: true, pin: () => { const r = a.getBoundingClientRect(), h = host.getBoundingClientRect(); return r.width ? { x: r.left - h.left + r.width / 2, y: r.top - h.top + r.height / 2 } : null; } };
   }
   function tick(dt: number, speed: number) {
     clock += dt; still = speed > .2 ? 0 : still + dt;
     const st = o.stick(); if (st?.active && !stickKnown) { stickKnown = true; host.classList.add('hw-stick-known'); }
-    const L = lines(), talking = L.length > 0; host.classList.toggle('hw-talking', talking || air.busy);
+    // (labels are not talk: Zip's goal thought outranks the world's own labels, rule 3; task P1-H2)
+    // (a loud callout or a lab cut-in has the floor too: Zip's goal thought waits under them)
+    let L = lines(); const talking = L.some(q => !q.key.startsWith('label-') && q.key !== 'act') || guide.speaking('callout') || guide.speaking('cutin'); host.classList.toggle('hw-talking', talking || air.busy);
     host.classList.toggle('hw-choice', guide.onScreen().some(q => q.key === 'card' && q.choices > 0));
     // the goal: a new one is Zip's thought a moment later; standing still a while brings it back
     const goal = guide.goalText, key = goal.replace(/\d+/g, '#');
     if (key !== goalKey) { goalKey = key; goalAt = goal ? clock : -1; }
     if (goalLine && clock > goalLine.until) goalLine = null;
-    if (!goalLine && goal && !talking && !guide.cardOpen) {
+    // (nor between Zip's own queued thoughts: the goal waits until he has done thinking, or it flickers up for a moment between them)
+    if (!goalLine && goal && !talking && !guide.cardOpen && !guide.thinking) {
       const fresh = goalAt >= 0 && clock - goalAt > HUD_WORLD.goalDelay, idle = still > HUD_WORLD.stillSecs && clock - lastThought > HUD_WORLD.again;
       if (fresh || idle) { goalAt = -1; lastThought = clock; goalLine = { text: thoughtFor(goal), until: clock + HUD_WORLD.thoughtSecs }; }
     }
     // (one thing to read at a time: while someone speaks, Zip's thought waits)
     if (goalLine && talking) goalLine.until += dt;
+    if (goalLine && !talking) L = L.filter(q => !q.key.startsWith('label-'));
     if (goalLine && !talking) L.push({ key: 'goal', who: 'Zip', text: goalLine.text, tint: tint('Zip'), at: zipHead, face: [], len: goalLine.text.length * .05, voiced: false, thought: true });
-    air.sync(L); air.tick(dt);
+    { const al = actLine(); if (al) L.push(al); }
+    air.sync(L); air.tick(dt); tickCounts(dt);
     // the thumb's ghost: the first time each kind of thing is offered (the one button's action, a tutorial prompt)
     const act = host.querySelector<HTMLElement>('.context-act'), kind = act && act.dataset.label ? (act.dataset.action ?? '').split('.')[0] : '';
     if (!ghost && kind && !ghostSeen.has(kind) && guide.overlay.anchor('brackets')) { ghostSeen.add(kind); try { localStorage.setItem(HUD_WORLD.ghost.key, JSON.stringify([...ghostSeen])); } catch { /* private mode */ } ghost = { at: () => guide.overlay.anchor('brackets'), t: 0 }; }
     if (ghost && (ghost.t += dt) > HUD_WORLD.ghost.secs) ghost = null;
+    // (placed every step, drawn or not: a test that steps the game without drawing touches what a player would see)
+    if (host.clientWidth) { air.arrange(avoid()); layButtons(); }
   }
   const v = new T.Vector3();
   const proj = (p: T.Vector3) => { v.copy(p).project(o.camera); return { x: (v.x * .5 + .5) * host.clientWidth, y: (-v.y * .5 + .5) * host.clientHeight, ok: v.z < 1 }; };
@@ -81,7 +120,23 @@ export function buildHudWorld(o: HudWorldOpts) {
     const t = guide.overlay.anchor('brackets'); if (t) { const p = proj(t); if (p.ok) out.push({ x0: p.x - 52, y0: p.y - 34, x1: p.x + 52, y1: p.y + 30 }); }
     return out;
   }
+  /** (task P1-H2) the walking hint is a thumb on the stick, not a card: while the game would show "Hold and drag here to walk",
+   *  a ghost thumb presses the stick and drags it forward, again and again, until the player's own thumb does */
+  function drawStickGhost() {
+    const hint = host.querySelector<HTMLElement>(':scope > .control-hint'), base = host.querySelector<HTMLElement>('.stick-base');
+    if (!hint || hint.hidden || stickKnown || !base || getComputedStyle(hint).opacity === '0') return;
+    const r = base.getBoundingClientRect(), h = host.getBoundingClientRect(); if (!r.width) return;
+    const g = air.canvas.getContext('2d')!, s = HUD_WORLD.ghost.size, k = (clock % 2.4) / 2.4, cx = r.left - h.left + r.width / 2, cy = r.top - h.top + r.height / 2;
+    const down = smooth01(k / .15) * (1 - smooth01((k - .8) / .15)), drag = smooth01((k - .2) / .45) * (1 - smooth01((k - .8) / .15));
+    const x = cx + 14 + drag * 4, y = cy + 18 - drag * r.height * .3 + (1 - down) * 18;
+    g.save(); g.globalAlpha = down * .55; g.fillStyle = '#f4ead6'; g.strokeStyle = 'rgba(32,52,72,.7)'; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(x, y, s * .3, s * .42, -.4, 0, 7); g.fill(); g.stroke();
+    if (drag > .05) { g.globalAlpha = drag * .5; g.strokeStyle = HUD_WORLD.tints.Zip; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy - drag * r.height * .3); g.stroke(); }
+    g.restore();
+  }
+  const smooth01 = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
   function drawGhost() {
+    drawStickGhost();
     if (!ghost) return; const at = ghost.at(); if (!at) return; const p = proj(at); if (!p.ok) return;
     const g = air.canvas.getContext('2d')!, s = HUD_WORLD.ghost.size, k = ghost.t / HUD_WORLD.ghost.secs;
     // a thumb comes in, taps once (presses, a ring of light), and goes
@@ -96,9 +151,42 @@ export function buildHudWorld(o: HudWorldOpts) {
   }
   let blank = true;
   function draw() {
-    const any = air.drawn.length > 0 || air.busy || !!ghost || [...guide.onScreen()].length > 0;
+    const hint = host.querySelector<HTMLElement>(':scope > .control-hint');
+    const any = air.drawn.length > 0 || air.busy || !!ghost || [...guide.onScreen()].length > 0 || (!!hint && !hint.hidden && !stickKnown);
     if (!any && blank) return; air.draw(avoid()); drawGhost(); blank = !any;
+    layButtons();
   }
+  /** the choices' buttons, unseen, laid over their painted strokes (the same buttons: the same acts, the same records) */
+  function layButtons() {
+    const card = air.drawn.find(d => d.key === 'card' && d.choices.length), bs = choiceButtons();
+    if (card) { const cr = bs[0]?.offsetParent?.getBoundingClientRect(), h = host.getBoundingClientRect();
+      if (cr) bs.forEach((b, i) => { const r = card.choices[i]; if (!r) return; b.style.left = `${r.x0 + h.left - cr.left}px`; b.style.top = `${r.y0 + h.top - cr.top}px`; b.style.width = `${r.x1 - r.x0}px`; b.style.height = `${Math.max(36, r.y1 - r.y0)}px`; }); }
+  }
+  // ── counts on the things counted (HUD_WORLD.counts): lamps by the mark, lit as the count goes ──
+  const lampGroup = new T.Group(); lampGroup.name = 'hud-count-lamps'; o.scene.add(lampGroup);
+  const lampGeo = new T.SphereGeometry(.085, 12, 8), haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+  const lamps: { mesh: T.Mesh; halo: T.Sprite; on: number }[] = [];
+  let countLit = -1, countOf = 0, countHold = 0, countDef: (typeof HUD_WORLD.counts)[number] | null = null;
+  function tickCounts(dt: number) {
+    const goal = guide.goalText; let def: typeof countDef = null, got = 0, of = 0;
+    for (const c of HUD_WORLD.counts) { const m = goal.match(c.goal); if (m) { def = c; got = +m[1]; of = +m[2]; break; } }
+    if (def) { countDef = def; countOf = of; if (got > countLit) countLit = got; countHold = def.secs; }
+    else if (countDef && countHold > 0) { countHold -= dt; if (countHold <= 0) { countDef = null; countLit = -1; } else countLit = countOf; }
+    const at = countDef ? o.mark?.(countDef.mark) ?? null : null; lampGroup.visible = !!at && !!countDef;
+    if (!at || !countDef) return;
+    while (lamps.length < countOf) { const mesh = new T.Mesh(lampGeo, new T.MeshBasicMaterial({ color: '#3a3352' })), halo = new T.Sprite(new T.SpriteMaterial({ map: haloTex, color: countDef.color, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); halo.scale.setScalar(.7); lampGroup.add(mesh, halo); lamps.push({ mesh, halo, on: 0 }); }
+    lamps.forEach((l, i) => { const vis = i < countOf; l.mesh.visible = l.halo.visible = vis; if (!vis) return;
+      const x = (i - (countOf - 1) / 2) * countDef!.spread; l.mesh.position.set(at.x + x + countDef!.offset[0], at.y + countDef!.offset[1], at.z + countDef!.offset[2]); l.halo.position.copy(l.mesh.position);
+      const want = i < countLit ? 1 : 0; l.on += (want - l.on) * Math.min(1, dt * 6); (l.mesh.material as T.MeshBasicMaterial).color.set('#3a3352').lerp(new T.Color(countDef!.color), l.on);
+      (l.halo.material as T.SpriteMaterial).opacity = l.on * (.75 + .25 * Math.sin(clock * 3 + i)); });
+  }
+  // ── a tap on Zip: he turns toward the way, and the way's motes show (what the goal arrow's button did) ──
+  const zc = new T.Vector3();
+  guide.onTap(r => { if (!guide.beaconAt || guide.cardOpen) return false; zc.copy(o.zip()); zc.y += HUD_WORLD.zipTap.mid; if (r.ray.distanceToPoint(zc) > HUD_WORLD.zipTap.r || guide.tapTargetFor(r)) return false;
+    // (a tap on the ground far behind him, on the same line of sight, is a walk there, not a tap on him: the ray must meet the
+    // ground near his feet)
+    const d = r.ray.direction, oy = r.ray.origin.y, gy = o.zip().y; if (d.y < -1e-3) { const t = (gy - oy) / d.y, gx = r.ray.origin.x + d.x * t - o.zip().x, gz = r.ray.origin.z + d.z * t - o.zip().z; if (Math.hypot(gx, gz) > HUD_WORLD.zipTap.ground) return false; }
+    guide.point(); return true; });   // (a usable thing on the same ray is what was touched)
   // ── measures (tests, task P1-H1) ──
   const glCanvas = () => [...host.querySelectorAll('canvas')].find(c => !c.classList.contains('air-letters')) as HTMLCanvasElement | undefined;
   const lum = (r: number, g: number, b: number) => { const f = (c: number) => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
@@ -107,7 +195,10 @@ export function buildHudWorld(o: HudWorldOpts) {
     ready, air,
     tick, draw,
     /** for the census: what this layer draws now (boxes, things asking to be read) */
-    census() { const d = air.drawn.filter(x => x.alpha > .3); return { boxes: d.map(x => [x.box.x0, x.box.y0, x.box.x1, x.box.y1]), reading: d.length, lines: d.map(x => ({ who: x.who, key: x.key, kind: x.kind })), ghost: !!ghost }; },
+    census() { const d = air.drawn.filter(x => x.alpha > .3); return { boxes: d.map(x => [x.box.x0, x.box.y0, x.box.x1, x.box.y1]), reading: d.filter(x => x.key !== 'act').length, touch: d.filter(x => x.key === 'act').length + (d.find(x => x.key === 'card')?.choices.length ?? 0),
+      lines: d.map(x => ({ who: x.who, key: x.key, kind: x.kind, text: air.textOf(x.key) })), ghost: !!ghost,
+      /** (task P1-H2, the flow tests) the goal as the player meets it: the objective's words (the thought Zip writes from them) */
+      goal: guide.goalText, lamps: lampGroup.visible ? lamps.filter(l => l.mesh.visible).map(l => +l.on.toFixed(2)) : [], toast: toastSeen }; },
     lineState() { return air.lineState(); },
     replay(hold?: number) { return air.replay(hold); },
     /** the lettering's x-height and its contrast against what is behind it at ten points (WCAG ratio; the lowest) */

@@ -16,7 +16,7 @@ const base = {
   // (an x-height of 10 px on a phone held sideways: a phone's body text is about 9 px; the old cards' 15.5 px Trebuchet is 8 px)
   xHeight: 10, xHeightTall: 10, thoughtScale: .82, maxW: .4, maxWTall: .68, maxWpx: 330, gap: 16,
   // (unvoiced: about 22 characters a second, so a line is said before it is read; voiced: the words keep pace with the voice)
-  perChar: .045, voicedShare: .8,
+  perChar: .045, voicedShare: .8, thoughtOffMid: true,
   edge: 'rgba(10,30,36,.9)', ink: '#1f2540',
   keepOff: { topRight: [62, 58] as [number, number], bottomLeft: [150, 120] as [number, number] },
 };
@@ -25,7 +25,11 @@ const base = {
  *  Brush (brush letters on a brush stroke, one hand; narrow, so Mira's line takes two rows, not three) */
 export const HUD_SAY: Record<'a' | 'b' | 'c', AirSpec> = {
   a: { ...base, kind: 'light', face: HUD_FACES.fraunces, out: .9 },
-  b: { ...base, kind: 'paint', face: HUD_FACES.brush, out: 1.1, xHeight: 10.5, xHeightTall: 10.5 },
+  // (P1-H2: B is the interface's language. Its rows run longer, so a line is one or two strokes, sized to the words; its x-height
+  // stays above 10 px, Zip's thought too)
+  b: { ...base, kind: 'paint', face: HUD_FACES.brush, out: 1.0, xHeight: 10.4, xHeightTall: 10.4, thoughtScale: .97, maxW: .5, maxWpx: 430,
+    // (the world's own lettering, labels and sign text: the display face, carved light of the bellbrass family on shadow ink)
+    labelFace: HUD_FACES.fraunces, labelFill: '#f6e2b0', labelEdge: 'rgba(44,35,80,.92)' },
   c: { ...base, kind: 'strung', face: HUD_FACES.fraunces, out: 1.3, maxW: .44, maxWpx: 360 },
 };
 
@@ -54,4 +58,16 @@ export const HUD_WORLD = {
    *  view within `withinDeg` degrees and `withinM` metres. Places with no sign show nothing. */
   places: { 'Blossom Isle': 'gate', 'Loom Isle': 'loomAt', 'Chime Isle': 'chimeAt', 'Sky lanes': null, 'Inner courtyard': null, 'Conservatory entrance': null, 'Sunward approach': null } as Record<string, string | null>,
   placeTurn: { withinDeg: 55, withinM: 30, secs: 1.0 },
+  /** (task P1-H2) a toast is said by someone or shown by the thing itself: first match. 'Zip': his thought (the reaction is his);
+   *  'cut': the thing shows it already (the skiff rising, the vault opening), so nothing is lettered */
+  toasts: [
+    [/wakes up|vault opens|crowd cheers/i, 'cut'],
+    [/./, 'Zip'],
+  ] as [RegExp, 'Zip' | 'cut'][],
+  /** counts on the things counted: while the goal matches, `of` lamps by the mark (lit: the count got); `secs` they stay lit after */
+  counts: [
+    { goal: /skiff's words \((\d+) of (\d+)\)/i, mark: 'skiffHook', offset: [0, -.15, 0] as [number, number, number], spread: .42, color: '#ffd36b', secs: 3 },
+  ],
+  /** a tap on Zip turns him toward the way (the goal arrow's act): within this many metres of his middle */
+  zipTap: { r: .45, mid: .7, ground: 2.2 },
 };
