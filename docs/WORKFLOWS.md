@@ -151,13 +151,13 @@ long job is started detached and polled, because one call that waits about 100 s
 
 | When | Where |
 |---|---|
-| Anything lands, is merged or is ported | `docs/STATE.md`: update the "Now" block, add a dated entry (what changed for the player, numbers, checks, weak spots, not verified) |
+| Anything lands, is merged or is ported | `docs/STATE.md`: update the "Now" block, add a dated entry (what changed for the player, numbers, checks, weak spots, not verified). Copy the new "Now" block to `claude/state-now.md` in the claude.ai Project |
 | End of a working day | `docs/DAILY-LOG.md`: three to six plain sentences under the day |
 | Desmic decides something, or an agent decides for him | `docs/DECISIONS-20261210.md`: his words quoted, what was decided, by whom, what stays his |
 | A blind run | `experiments/bellweather-arcade/tools/AI-PLAYTEST.md` |
 | The design changed | The design document itself (`WORLD-BIBLE`, `IN-WORLD-INTERFACE`, `DUEL-OF-WORDS`, …), and its copy in the claude.ai Project |
 | A new tool | `tools/checks.json` (kitcheck fails on an unlisted tool) |
-| A workflow changed | This page |
+| A workflow changed | This page, and its copy `claude/workflows.md` in the claude.ai Project |
 
 Write for a reader who was not there: full sentences, the build id, before -> after numbers, the tester's own words,
 and a "not verified" list. "It passes" without the numbers is not a report.
