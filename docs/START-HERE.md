@@ -63,8 +63,8 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
 - **Live in the game (Desmic, 12 Dec).** "all things should feel as part of the game where you never leave immersion,
   also text cards read as card you would see on a website and not in game". Speech, goals, choices and counts are
   drawn in the world as paint and light, not as cards (`docs/IN-WORLD-INTERFACE.md`; built for the first five
-  minutes behind `?hud=world`). The joystick is the primary way to move, and a phone is held sideways: design for
-  844x390 first, keep 393x760 working.
+  minutes behind `?hud=world`). The joystick is the primary way to move. **Landscape only** (14 Dec): design
+  and test at 844x390, look at smaller and larger landscape screens and desktop; portrait is out of scope.
 - **Where it is going (Desmic, 12 Dec).** Finishing sentences is one part of the mechanism; "we should work towards
   unveiling more of that mechanism by fun in game". The game "should feel magical like being dreamed out using
   words": "imagine minecraft but with words, magical no limit, funny, fun, immersive, fun events, great characters,

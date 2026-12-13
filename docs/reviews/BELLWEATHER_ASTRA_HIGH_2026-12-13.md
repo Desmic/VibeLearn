@@ -1,5 +1,7 @@
 # Bellweather: The First Words | Astra High review | 13 December 2026
 
+> Note added 14 December by Claude: the evidence folder this review cites, `C:\Users\shash\Bellweather-Astra-20261213-0247`, was moved at Desmic's request to `E:\Projects\VibeLearn\_scratch_review\astra-20261213-evidence\`. Read every path below with that root. Portrait (393×760) results in it are history: landscape only, confirmed by Desmic on 14 December.
+
 **Protect the moment a word changes the world. Fix the moments when the player cannot tell which change just happened or what their hands can do next.** The garden blooms under my input. At the Loom, a sentence loses its verb in front of me. At dusk a pair of familiar ears turns a rescue story into a question about Zip's own future. Those are reasons to play another ten minutes.
 
 **Hold the paint default and Stop 4.** I would keep playing for the engine and Courier 14. I would hesitate to hand this to a friend without sitting beside them through the outlook. The game asks me to read Mira's decision, defend her and infer a change of destination in the same short stretch. The trail then leaves through the bottom of the view. Backing up worked. The problem was knowing to back up. More polish on the sky cannot resolve that.

@@ -8,13 +8,11 @@ section first, and inside a section the entries run oldest to newest.
   `experiments\bellweather-arcade\play-local.cmd`; `&hud=world` on the end of the address gives the paint interface.
 - **Gates on that build:** check 18 of 18; `node tools/hud-goals.mjs` passes; flow test at 844x390 `--reading`
   425 passed, 1 failed, with the paint switch off and on. The one failure is P1-Y4's own outlook-rail test, which
-  stands Zip at a wall and expects him to walk 0.5 m into it; it is left as written. At 393x760 (a stress test if
-  portrait is out, see below) 422 passed, 2 failed each way: the rail test plus one timing-dependent step each
-  (Mira's mouth check, which passed 3 of 3 on rerun; the spark beat's 30-degree garden case, known to walk Zip into
-  a loose spark).
-- **Landscape only?** The Astra agent's review records "Owner update · 13 December 2026. Landscape only": 844x390 as
-  the phone reference, portrait out of scope. Desmic said this to that agent, not in this record; until he confirms
-  it here, 393x760 is still run and reported, and nothing is built for portrait alone.
+  stands Zip at a wall and expects him to walk 0.5 m into it; it is left as written.
+- **Landscape only** (Desmic, 14 Dec, 01:35: "Landscape only"). 844x390 is the phone reference; smaller and larger
+  landscape screens and desktop are looked at. Portrait is out of scope: the 393x760 flow test is no longer run.
+- **Running now:** worker P1-H2b (branch `p1h2b`, brief `docs/briefs/task-P1H2b.md`): painted speech that holds
+  long enough to read, a goal a lost player gets back, the last cards of the first five minutes.
 - **What changed for the player on 13-14 December (with `&hud=world`):** no stale "catch" under a new "Say"; one
   "Call Mira", not two; an action's paint goes the moment it cannot be used; speech steps clear of a button that
   arrives under it; a tap on Zip's body shows the way and brings the goal back; a painted action is readable within
@@ -26,14 +24,13 @@ section first, and inside a section the entries run oldest to newest.
 - **Waiting on Desmic:**
   1. May the worker move the outlook-rail test's starting spot 1.5 m in from the railing? (Its guard refused the
      edit; the Astra agent left it alone too.)
-  2. Is portrait out of scope, as the Astra agent recorded?
-  3. The Astra agent's evidence is 2.4 GB in `C:\Users\shash\Bellweather-Astra-20261213-0247` (C: has 4.8 GB
-     free): move it to E:, or delete it?
-  4. His review after playing the whole game.
-  5. By ear: the new voices (listening page `_scratch_review\voices-evening\index.html`), the hosted Gate against
+  2. A copy of the game's old `node_modules` (121 MB) sits in
+     `_scratch_review\astra-20261213-evidence\BW01b\node_modules` after the move below: delete it or keep it?
+  3. His review after playing the whole game.
+  4. By ear: the new voices (listening page `_scratch_review\voices-evening\index.html`), the hosted Gate against
      the open one, and which two hosted clips he found faulty on 12 Dec.
-  6. Ear length: 18, 24 or 30 cm (24 in the build).
-  7. Whether live speech goes through OpenRouter; his ideation document for the maths side missions.
+  5. Ear length: 18, 24 or 30 cm (24 in the build).
+  6. Whether live speech goes through OpenRouter; his ideation document for the maths side missions.
 - **Next, in this order** (he said not to change the order; BW numbers are the Astra review's,
   `docs/reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md`):
   1. P1-H2b, what is left of it: painted speech holds long enough to read (both blind testers missed lines; BW-01
@@ -91,6 +88,12 @@ section first, and inside a section the entries run oldest to newest.
 
   The "Now" block it replaced (13 Dec, morning) said: code at bf35bb2, build b-b537a7b17fb2, check 18 of 18, flow
   423 passed, 1 failed at 393x760 and 425 passed, 1 failed at 844x390 `--reading`.
+- 14 Dec, 01:35-01:50: Desmic confirmed "Landscape only" and asked for the Astra agent's evidence to be moved to E:.
+  It is at `_scratch_review\astra-20261213-evidence\` (1.7 GB; the 2.4 GB reported counted the repo's `node_modules`
+  six times through junctions) and C: has 6.7 GB free. The move went through those junctions and emptied the game's
+  `node_modules`: Claude's mistake, found at once, restored with `npm ci` (type-check and `vite build` pass on the
+  PC, `git status` clean). `docs/WORKFLOWS.md` sections 11 and 12 now carry the trap. Worker P1-H2b was told
+  portrait is out.
 
 ### 11 December 2026, early hours: the stops teach, one voice at a time, the year-4000 kit in the court (PC main 17b8871)
 

@@ -9,8 +9,8 @@ Last checked: 14 December 2026. Given to every worker with its brief. The superv
   gates and how work lands), then what your brief names.
 - **Checks** (from the game folder): `npx tsc --noEmit`; `bash tools/build.sh` (-> `out/`); `npm run -s check`
   (18 run, 18 passed); the flow test `node tools/flowcheck.mjs --input touch --root <frozen build> --out <dir>`
-  (393x760), and again with `--viewport 844x390 --reading`. A feature behind a URL switch is also run with
-  `VL_EXTRA='&<switch>'`. Baseline on main, 14 Dec (build b-0f60646a07d7): at 844x390 425 passed, 1 failed, switch off and on; at 393x760 422 passed, 2 failed (the second is a timing-dependent step); the one failure
+  with `--viewport 844x390 --reading` (landscape only since 14 Dec: always pass the viewport, the tool's default is an upright phone, which is out of scope). A feature behind a URL switch is also run with
+  `VL_EXTRA='&<switch>'`. Baseline on main, 14 Dec (build b-0f60646a07d7): at 844x390 425 passed, 1 failed, switch off and on; the one failure
   is the outlook-rail test of task P1-Y4, left as written until the owner answers. Any other failure is yours to
   explain.
 - **Frozen builds:** copy `out` outside the repo before a long run and symlink `node_modules` beside the copy.

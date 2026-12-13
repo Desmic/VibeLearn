@@ -62,9 +62,14 @@ Run from `experiments/bellweather-arcade` on a built `out/` (`bash tools/build.s
 | Gate | Command | Must be |
 |---|---|---|
 | Static checks | `npm run -s check` | `18 run, 18 passed` (4 ✗ lines inside are expected and named) |
-| Flow, phone upright | `node tools/flowcheck.mjs --input touch --root <build> --out <dir>` | 0 failed |
-| Flow, phone sideways | the same with `--viewport 844x390 --reading` | 0 failed |
-| A feature behind a switch | both flows again with `VL_EXTRA='&<switch>'` | 0 failed |
+| Flow, phone held sideways | `node tools/flowcheck.mjs --input touch --root <build> --out <dir> --viewport 844x390 --reading` | 0 failed |
+| A feature behind a switch | the flow again with `VL_EXTRA='&<switch>'` | 0 failed |
+
+- **Landscape only** (Desmic, 14 Dec: "Landscape only"). 844x390 is the phone reference; also look at a smaller and
+  a larger landscape screen (740x360, 932x430) and desktop (1280x720) where the change shows. Portrait is out of
+  scope: nothing is built, fixed or gated for an upright phone, and there is no forced rotation or "turn your phone"
+  screen. The flow test still defaults to 393x760 when `--viewport` is left out, so always pass it; results at
+  393x760 before 14 Dec are history.
 
 - A full flow takes about 9 minutes on a free machine, longer beside other jobs. Run it on a **frozen copy** of the
   build so nothing rebuilds under it: `cp -a out <dir>/out` and symlink the game's `node_modules` beside it
@@ -181,7 +186,10 @@ the cloud session is away. Both sides follow this.
 - Start from a clean tree: `git status --short` shows only `_scratch_review/` and `authoring/characters/ai/standin/`.
   If it shows more, someone is mid-work: read the "Now" block before touching anything.
 - Evidence (frames, traces, isolated builds) goes under `E:\Projects\VibeLearn\_scratch_review\<agent>-<date>\`.
-  Never on C:, which is nearly full (2.4 GB landed there on 13 Dec).
+  Never on C:, which is nearly full (1.7 GB landed there on 13 Dec and was moved to
+  `_scratch_review\astra-20261213-evidence\` on the 14th).
+- Do not link the repo's `node_modules` into an evidence or build folder with a junction. If you must, say so in the
+  handover, because whoever moves or deletes that folder will reach the repo through it (section 12).
 - On Windows `npm run -s check` can fail to start `npx`: run `npx.cmd --no-install tsc --noEmit -p
   tsconfig.build.json` for that step and `node tools/check-all.mjs --only <name>` for the rest, and say in the report
   that the 18 did not pass in one run. A build id computed on Windows differs from the cloud's for the same files
@@ -214,5 +222,13 @@ the cloud session is away. Both sides follow this.
 - The measured box of a model part can be wrong for a reason nobody looked for: Zip's ears floated because a
   leftover fin had stretched the head's box. When something sits oddly, measure the thing it sits on.
 - The source model's leftovers hide inside parts: look at a new model part alone, from eight sides, before using it.
+- On Windows a recursive move or delete walks through directory junctions. Moving an evidence folder with
+  `robocopy /MOVE` on 14 Dec emptied the game's own `node_modules`, because six folders in it were junctions to it
+  (`npm ci` restored it). Before moving or deleting a folder you did not make, list its links
+  (`dir /AL /S /B <folder>`), remove the links first (`rmdir` on a junction removes only the link), then move.
+  A folder's size counted through junctions is also wrong: that evidence was reported as 2.4 GB and was 1.7.
+- If the game's `node_modules` is missing or broken on the PC: `npm ci --prefer-offline` in the game folder (the
+  lockfile is `package-lock.json`; on a slow line add `--fetch-timeout=900000`), then `npx.cmd --no-install tsc
+  --noEmit -p tsconfig.build.json` and `npx.cmd --no-install vite build` to prove it.
 - Two game instances on the PC at once, or a test browser left open, ruin timings for hours.
 - A worker's "zero" claim covers only what its probe looked at; a blind run finds the rest.

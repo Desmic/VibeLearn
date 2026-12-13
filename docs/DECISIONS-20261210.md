@@ -218,3 +218,20 @@ Desmic: "I allowed a Astra agent to review and carry the some work forward, plea
 - Decided by Claude: when another agent works in the PC's tree, both sides follow `docs/WORKFLOWS.md` section 11
   (evidence on E:, a written handover, the owner's words quoted in this file).
 - His to answer: what to do with the 2.4 GB of evidence that agent wrote to C:.
+
+### 14 December, 01:35: landscape only
+
+Desmic: "Landscape only, also move evidence to E".
+
+- **Portrait is out of scope.** 844x390 is the phone reference; a smaller and a larger landscape screen (740x360,
+  932x430) and desktop (1280x720) are looked at where a change shows. Nothing is built, fixed or gated for an upright
+  phone; no forced rotation and no "turn your phone" screen (the Astra agent's record of his words on the 13th, now
+  confirmed here). The 393x760 flow test is no longer a gate; its earlier results are history.
+- The Astra agent's evidence was moved from C: to `E:\Projects\VibeLearn\_scratch_review\astra-20261213-evidence\`
+  (1.7 GB, 25,002 files; the 2.4 GB reported earlier counted the repo's `node_modules` six times through junctions).
+- **A mistake by Claude in that move.** Six folders in the evidence held a junction to the game's own `node_modules`.
+  The move (`robocopy /MOVE`) went through them and emptied it. Found within a minute, restored with `npm ci` from the
+  lockfile (the first try timed out on a slow line, the second finished); type-check and `vite build` pass; nothing
+  tracked by git changed; the build Desmic plays had been made before the move. A copy of the old `node_modules`
+  (121 MB) is left in the evidence folder's `BW01b\node_modules` for him to delete or keep. The trap and the way
+  out are in `docs/WORKFLOWS.md` sections 11 and 12.

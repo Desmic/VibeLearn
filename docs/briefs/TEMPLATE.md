@@ -18,14 +18,15 @@ this one>; <the source files and tools involved>.
 <What looks related and must be left alone, and who has it.>
 
 ## Constraints
-- Checks that must stay clean: `npm run -s check` 18 of 18; both flow tests 0 failed (`docs/WORKFLOWS.md`, section 4).
+- Checks that must stay clean: `npm run -s check` 18 of 18; the flow test at 844x390 0 failed (`docs/WORKFLOWS.md`,
+  section 4). Landscape only: nothing for an upright phone.
 - Do not weaken what any check asserts. List every check you touch and why.
 - Files you may edit: <list>. A one-line hook elsewhere is allowed if unavoidable; list it.
 - Keep each file's line endings.
 
 ## Measure and report
 - Before and after, same script, same machine: <the numbers wanted>.
-- Evidence: <sheets or frames at 844x390 and 393x760; which moments>. Look at every frame you take.
+- Evidence: <sheets or frames at 844x390 (and 740x360, 932x430 where layout is at stake); which moments>. Look at every frame you take.
 - Say plainly what is not verified (a real GPU, a phone, a person's eye, sound).
 
 If a constraint cannot be met, stop and report instead of working around it. Put every deviation, extra idea or

@@ -92,8 +92,9 @@ nothing, re-encode nothing. The outlook-rail test.
 - The switch stays off by default; with it off nothing changes on screen (prove it: the switch-off flow tests and a
   frame comparison of two moments).
 - Checks that must stay clean: `npm run -s check` 18 of 18; `node tools/hud-goals.mjs`; the flow test at 844x390
-  `--reading` with the switch off and with `VL_EXTRA='&hud=world'`: no failure other than the outlook-rail test. Run
-  393x760 both ways too and report it, but design for landscape: 844x390 first, and look at 740x360 and 932x430.
+  `--reading` with the switch off and with `VL_EXTRA='&hud=world'`: no failure other than the outlook-rail test.
+  Landscape only (Desmic, 14 Dec, after this brief was first written): no 393x760 runs; design for 844x390 and look
+  at 740x360, 932x430 and desktop 1280x720.
 - Do not weaken what any check asserts. List every check you touch and why.
 - Files you may edit: `src/kit/air-letters.ts`, `src/hud-world.ts`, `src/worlds/first-words-hud.ts`, `src/guide.ts`
   (the arbiter's hold only), `src/style.css` (scoped to `.hud-world`), the story's data files under `src/worlds/` for

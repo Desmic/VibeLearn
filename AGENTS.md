@@ -4,7 +4,8 @@
 
 ## Latest — 12-13 December 2026 (Desmic's direction; his words and the decisions are in `docs/DECISIONS-20261210.md`)
 
-- **Controls and screen:** "primary should be joystick type control for movements"; "Landscape mode or sideways".
+- **Controls and screen:** "primary should be joystick type control for movements"; "Landscape mode or sideways";
+  14 Dec: "Landscape only". Portrait is out of scope: nothing is built, fixed or tested for an upright phone.
 - **Never leave the game:** "what bothers me the most is HUD and text or info on screen, it is way too intrusive ...
   all things should feel as part of the game where you never leave immersion ... make it so that we are living in
   game". Rules and status: `docs/IN-WORLD-INTERFACE.md`. He chose the stroke-of-paint treatment; it is built for the
