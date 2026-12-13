@@ -16,8 +16,8 @@ floating words all on top of each other" (run 50); "Lots of text popping up and 
 each other" (run 51). On one frame of the skiff beat there are six things asking to be read: the objective, a speech
 card, the place label, a sign's text, the floating words and a button.
 
-Controls stay as they are in kind: the joystick is the primary way to move, and the phone held sideways (844x390) is
-the default and is designed first (Desmic, 12 Dec).
+The joystick remains the primary way to move. **Landscape only** (Desmic, 13 Dec). Use 844×390 as the phone
+reference. Check wider and narrower landscape screens as well as desktop. Portrait support is out of scope.
 
 ## What other games do (looked up 12 Dec 2026)
 
@@ -107,11 +107,17 @@ Nothing is allowed that belongs to neither.
 
 ## Where it stands (13 December 2026)
 
+Local working tree, BW-01i–l. The opening goal waits for the baker and Mira while the first word stays tappable.
+A waiting pickup can show Catch even if it is holding a queued thought. A visible wind offer near a side edge
+moves inward with its hit area. Movable lettering considers nearby animated heads, including the baker and
+walkers. Pinned actions keep their touch location. See [the review and remaining checks](reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md).
+The measurements below predate these changes.
+
 Built, with `?hud=world` (task P1-H2; rules of the treatment live in `src/kit/air-letters.ts`, the game's own sizes
 and tables in `src/worlds/first-words-hud.ts`):
 
 - **Speech and thoughts** are a stroke of paint in the speaker's colour with brush lettering on it (Caveat Brush).
-  A line is placed once and holds still; it moves, whole, only if its speaker moves far on screen. One speaker is
+  A line holds its place until a speaker moves far, a button appears under it or a face crosses it. One speaker is
   lettered at a time. Thoughts keep out of the middle third of the view.
 - **Choices** are painted strokes under the line. The real buttons lie unseen over them, so a choice is the same act
   and the same record as before.

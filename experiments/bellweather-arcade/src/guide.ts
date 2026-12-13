@@ -264,6 +264,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const labels = new Map<string, { el: HTMLDivElement; at: T.Vector3 }>();
 
   let actFn: (() => void) | null = null;
+  let goalAction: (() => void) | undefined;
   // A finger acts on lift-off: the prompt rides on a point in the world and the phone's own click
   // comes later, after the world handlers have had the touch, and can land on the canvas behind it
   // (a blind tester's "Speak" and "Shield Mira!" taps did nothing, 6 Oct). Mouse and keyboard use the click.
@@ -320,7 +321,12 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       return out;
     },
     // a new goal reads in full for a few seconds, then settles into a small, quiet line
-    setGoal(text: string | null) { const key = (x: string) => x.replace(/\d+/g, '#'), was = key(goal.textContent ?? ''); goal.hidden = !text; goal.textContent = text ?? ''; if (text && key(text) !== was) { goalT = 6; goalAge = 0; goal.classList.remove('quiet'); } },
+    /** Supply the action only when its button conveys the whole goal, including any destination. */
+    setGoal(text: string | null, coveredBy?: () => void) {
+      goalAction = text ? coveredBy : undefined;
+      const key = (x: string) => x.replace(/\d+/g, '#'), was = key(goal.textContent ?? ''); goal.hidden = !text; goal.textContent = text ?? ''; if (text && key(text) !== was) { goalT = 6; goalAge = 0; goal.classList.remove('quiet'); }
+    },
+    get actionCoversGoal() { return !!goalAction && actFn === goalAction && !cardOpen && !act.hidden && !act.disabled && act.offsetWidth > 0; },
     /** seconds the objective has stood unchanged (a count ticking on is the same objective) */
     get goalAge() { return goal.hidden ? 0 : goalAge; },
     /** optional stars: a heading and the goals, shown `secs` s in their own small place (task P1-G) */
@@ -508,6 +514,11 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     /** `keep`: a line that must be heard waits out any conversation instead of going stale (the Peal's first line) */
     thinkOnce(id: string, text: string | string[], who: 'zip' | 'warden' = 'zip', opts: { react?: boolean; anywhere?: boolean; keep?: boolean } = {}) { if (thoughtSeen.has(id)) return false; thoughtSeen.add(id); api.think(text, who, opts); return true; },
     get thinking() { return thoughtT > 0 || thoughts.length > 0; },
+    // A pickup itself holds ordinary queued thoughts. They cannot take the floor until it goes away.
+    get waitingForPickup() {
+      return !act.hidden && !act.disabled && !!act.dataset.action?.startsWith('absorb.') && thoughtT <= 0
+        && thoughts.length > 0 && thoughts.every(q => q.who === 'zip' && !q.react && !q.engine);
+    },
     /** drop queued thoughts and hide the current one (a cutscene starts); `skip` ids will never play */
     /** hold Zip's thoughts (a short directed shot): the one showing hides and waits, as under a card */
     holdThoughts(on: boolean) { thoughtsHeld = on; },

@@ -15,7 +15,7 @@ import * as T from 'three';
 // Game-agnostic: speakers, colours, faces, sizes and timings come in as data.
 
 export type AirKind = 'light' | 'paint' | 'strung';
-export interface AirRect { x0: number; y0: number; x1: number; y1: number }
+export interface AirRect { x0: number; y0: number; x1: number; y1: number; movingFace?: boolean }
 export interface AirFace { family: string; url: string; weight: number }
 export interface AirSpec {
   kind: AirKind; face: AirFace;
@@ -29,6 +29,8 @@ export interface AirSpec {
   gap: number;
   /** reveal: seconds per character when unvoiced, and the share of a voiced line's length the reveal takes */
   perChar: number; voicedShare: number;
+  /** Maximum arrival time in seconds for a painted action that can already be pressed. */
+  actionReveal?: number;
   /** seconds a line takes to leave */
   out: number;
   /** the dark edge (light, strung) and the ink (paint) */
@@ -133,7 +135,11 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
         layout(L); L.reveal = revealOf(L, q.len, q.voiced); lines.set(id, L);
       } else { L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; if (L.leaving) { L.leaving = false; L.tl = 0; } }
     }
-    for (const [id, L] of lines) if (!seen.has(id) && !L.leaving) { L.leaving = true; L.tl = 0; }
+    for (const [id, L] of lines) if (!seen.has(id) && !L.leaving) {
+      // The target has moved or gone. Never fade an old instruction over the next usable one.
+      if (L.touch && L.pin) lines.delete(id);
+      else { L.leaving = true; L.tl = 0; }
+    }
   }
   function tick(dt: number) {
     clock += dt; if (replayQuiet > 0) replayQuiet -= dt;
@@ -164,7 +170,10 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     // placed once, then held still while it is read: only a speaker who has moved far on screen takes the line along
     // (P1-H2: a speaker who has moved more than a little takes the line along at once, whole, so it never stays where it now
     // covers someone: 5% of the view's width, 36 px at least)
-    if (L.placed && Math.hypot(ax - L.ax, ay - L.ay) < Math.max(36, W * .05)) return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
+    if (L.placed && Math.hypot(ax - L.ax, ay - L.ay) < Math.max(36, W * .05)) {
+      const held = { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
+      if (!taken.some(q => area(held, q) > 0) && !avoid.some(q => q.movingFace && area(held, q) > 0)) return held;
+    }
     const [trW, trH] = spec.keepOff.topRight, [blW, blH] = spec.keepOff.bottomLeft;
     const corners: AirRect[] = [{ x0: W - trW, y0: 0, x1: W, y1: trH }, { x0: 0, y0: H - blH, x1: blW, y1: H }];
     // candidates (block's top-left): beside the head on either side, above it, level with it
@@ -175,13 +184,23 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     const mid: AirRect | null = L.thought && spec.thoughtOffMid ? { x0: W / 3, y0: H / 3, x1: W * 2 / 3, y1: H * 2 / 3 } : null;
     if (mid) for (const y of [H / 3 - bh - 4, H * 2 / 3 + 4, H / 3 - bh * 2 - 10]) C.push([ax - bw / 2, y, 0], [6, y, -1], [W - 6 - bw, y, 1]);
     if (mid) C.push([W / 3 - bw - 4, ay - bh / 2, -1], [W * 2 / 3 + 4, ay - bh / 2, 1]);
+    // A fixed button can arrive mid-sentence. Also try the nearest clear row on either side of it.
+    for (const q of taken) for (const y of [q.y0 - bh - 6, q.y1 + 6]) C.push([ax - bw / 2, y, 0]);
+    // Leave room for the next step so small movements do not shift a line repeatedly.
+    const crowd = avoid.some(q => q.movingFace);
+    if (crowd) {
+      // With a word above a face and Zip below, the nearest clear row can be beyond either obstacle.
+      for (const q of avoid) C.push([ax - bw / 2, q.y0 - bh - 10, 0], [ax - bw / 2, q.y1 + 10, 0]);
+      // During a camera turn the free space can be diagonally across from the speaker.
+      for (const y of [6, H - bh - 6]) C.push([6, y, -1], [(W - bw) / 2, y, 0], [W - bw - 6, y, 1]);
+    }
     let best = C[0], bs = 1e18;
     for (const c of C) {
       let x = c[0], y = c[1]; const cx = Math.min(W - 6 - bw, Math.max(6, x)), cy = Math.min(H - 6 - bh, Math.max(6, y));
       const r = { x0: cx, y0: cy, x1: cx + bw, y1: cy + bh };
       let s = Math.hypot(cx - x, cy - y) * 3 + Math.abs(cy + bh / 2 - ay) * .15 + Math.abs(cx + bw / 2 - ax) * .1;
-      for (const q of avoid) s += area(r, q) * 40;
-      for (const q of taken) s += area(r, q) * 40;
+      for (const q of avoid) s += area(r, q) * (q.movingFace ? 160 : 40);
+      for (const q of taken) s += area(r, q) * (crowd ? 160 : 40);
       for (const q of corners) s += area(r, q) * 8;
       if (mid) s += area(r, mid) * 400;
       if (L.placed && c[2] === L.side) s -= 60;   // stays on its side: no flipping as the view turns
@@ -289,12 +308,17 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       rows.push({ y0: Math.max(0, cy - hb * .75), y1: Math.min(h, cy + hb * .75), x0: Math.max(0, x0 - 2), x1: Math.min(w, x1 + 2) }); });
     L.cache = { cv, w, h, d, rows };
   }
+  // The last word still needs to fade in after its start, and a long line can wrap to another brush stroke.
+  const paintDuration = (L: Line) => Math.max(.42 * (1.18 + (L.rows - 1) * .55),
+    .4 + (L.words.length ? wordStart(L, L.words[L.words.length - 1]) : 0));
+  const paintTime = (L: Line) => L.touch && spec.actionReveal && spec.actionReveal > 0
+    ? L.t * Math.max(1, paintDuration(L) / spec.actionReveal) : L.t;
   function drawPaint(L: Line, ox: number, oy: number, padX: number) {
     if (!L.cache || L.cache.d !== dpr) paintCache(L, padX);
     const C = L.cache!, m = 3, fromRight = L.side < 0, sx = ox - padX - m, sy = oy - m;
     // arriving: the brush sweeps each row out from the speaker's side, a row after the one above; leaving: the paint dries back
     // from its far end to where the brush landed and is gone (nothing flies off: no chips, no tail)
-    const sweep = L.t / .42, gone = L.leaving ? L.tl / spec.out : 0;
+    const arrival = paintTime(L), sweep = arrival / .42, gone = L.leaving ? L.tl / spec.out : 0;
     C.rows.forEach((R, r) => {
       const rw = R.x1 - R.x0, rh = R.y1 - R.y0;
       // (u along the stroke from the landing: the brush's front at `head`, a soft front of 18%; drying back from the far end)
@@ -322,7 +346,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       const ws = L.words.filter(z => z.row === q.row), rw = ws[ws.length - 1].x + ws[ws.length - 1].w, dx = fromRight ? L.bw - rw : 0;
       // (leaving, a word goes with the paint under it: the stroke dries back from its far end and takes the words as it passes)
       const R = C.rows[q.row], uq = R ? clamp01((fromRight ? R.x1 - (ox - sx + q.x + dx + q.w / 2) : (ox - sx + q.x + dx + q.w / 2) - R.x0) / (R.x1 - R.x0)) : 0;
-      const a = smooth((L.t - .2 - wordStart(L, q)) / .2) * (L.leaving ? smooth(clamp01((1 - gone * 1.4 - uq) / .25 + .4)) : 1); if (a <= .01) continue;
+      const a = smooth((arrival - .2 - wordStart(L, q)) / .2) * (L.leaving ? smooth(clamp01((1 - gone * 1.4 - uq) / .25 + .4)) : 1); if (a <= .01) continue;
       const x = ox + q.x + dx, y = oy + q.y + L.px * .95; g.globalAlpha = a; g.fillText(q.s, x, y); L.pos[q.i] = { x, y };
     }
     g.globalAlpha = 1;
@@ -401,8 +425,8 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     if (w !== W || h !== H || d !== dpr) { W = w; H = h; dpr = d; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); for (const L of lines.values()) layout(L); tex?.dispose(); }   // (a texture's storage is fixed at its first upload: a new size is a new texture)
     if (paint) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); } drawn.length = 0;
     const taken: AirRect[] = [];
-    // (newest last: a line is placed round those already up)
-    for (const L of [...lines.values()].sort((a, b) => a.seed - b.seed)) {
+    // Reserve the actual touch location before placing movable speech, regardless of arrival order.
+    for (const L of [...lines.values()].sort((a, b) => Number(!!b.pin) - Number(!!a.pin) || a.seed - b.seed)) {
       const r = place(L, [...avoid, ...L.face], taken, 1 / 30); taken.push(r);
       const ox = r.x0 + r.padX, oy = r.y0 + r.padY;
       // (the choices' strokes, as paintCache lays them: 3 px margin, flush to the speaker's side)
@@ -424,8 +448,20 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     textOf(key: string) { return [...lines.values()].filter(L => L.key === key).sort((a, b) => b.seed - a.seed)[0]?.text ?? ''; },
     setSpec(s: AirSpec) { spec = s; for (const L of lines.values()) layout(L); },
     sync, tick, draw, arrange,
+    /** Withdraw this role immediately, including fading lines. A test replay owns its own timing. */
+    dismiss(key: string) {
+      for (const [id, line] of lines) if (line.key === key && line !== replaying) lines.delete(id);
+    },
     /** lines on screen now (for the one-thing-to-read rule: a caller waits while one is up) */
     get busy() { return [...lines.values()].some(L => !L.leaving); },
+    /** Diagnostic for painted text only. A full stroke says nothing about occlusion or comprehension. */
+    paintState() {
+      if (spec.kind !== 'paint') return [];
+      return [...lines.values()].filter(L => L.style === 'line').map(L => ({
+        id: L.seed, key: L.key, text: L.text, age: L.t, leaving: L.leaving,
+        full: !L.leaving && paintTime(L) >= paintDuration(L),
+      }));
+    },
     /** what was drawn in the last frame: boxes and how present each line is (tests and measures) */
     get drawn() { return drawn.slice(); },
     /** restart the newest line from its first word, held `hold` s, then leaving (a strip of frames across one line's life);

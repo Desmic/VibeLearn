@@ -27,7 +27,7 @@ export const HUD_SAY: Record<'a' | 'b' | 'c', AirSpec> = {
   a: { ...base, kind: 'light', face: HUD_FACES.fraunces, out: .9 },
   // (P1-H2: B is the interface's language. Its rows run longer, so a line is one or two strokes, sized to the words; its x-height
   // stays above 10 px, Zip's thought too)
-  b: { ...base, kind: 'paint', face: HUD_FACES.brush, out: 1.0, xHeight: 10.4, xHeightTall: 10.4, thoughtScale: .97, maxW: .5, maxWpx: 430,
+  b: { ...base, kind: 'paint', face: HUD_FACES.brush, out: 1.0, actionReveal: .16, xHeight: 10.4, xHeightTall: 10.4, thoughtScale: .97, maxW: .5, maxWpx: 430,
     // (the world's own lettering, labels and sign text: the display face, carved light of the bellbrass family on shadow ink)
     labelFace: HUD_FACES.fraunces, labelFill: '#f6e2b0', labelEdge: 'rgba(44,35,80,.92)' },
   c: { ...base, kind: 'strung', face: HUD_FACES.fraunces, out: 1.3, maxW: .44, maxWpx: 360 },
@@ -69,5 +69,5 @@ export const HUD_WORLD = {
     { goal: /skiff's words \((\d+) of (\d+)\)/i, mark: 'skiffHook', offset: [0, -.15, 0] as [number, number, number], spread: .42, color: '#ffd36b', secs: 3 },
   ],
   /** a tap on Zip turns him toward the way (the goal arrow's act): within this many metres of his middle */
-  zipTap: { r: .45, mid: .7, ground: 2.2 },
+  zipTap: { r: .45, core: .20, mid: .7, ground: 2.2 },
 };

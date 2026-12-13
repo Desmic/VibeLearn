@@ -309,7 +309,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const skip = document.createElement('button'); skip.className = 'round story-skip'; skip.style.width = 'auto'; skip.style.padding = '0 16px'; skip.textContent = FIRST_WORDS_L1.labels.skip; skip.hidden = true; o.host.appendChild(skip);
 
   let talking = false, beat: Beat = 'meet', cut = -1, dimK = 0, dimTo = 0, placeName: string | null = null, t = 0;
-  const goal = (text: string | null, at: T.Vector3 | null, arrowOnly = false) => { g.setGoal(text); g.setBeacon(at, arrowOnly); };
+  const goal = (text: string | null, at: T.Vector3 | null, arrowOnly = false, coveredBy?: () => void) => { g.setGoal(text, coveredBy); g.setBeacon(at, arrowOnly); };
   const timers: { at: number; fn: () => void }[] = [];
   const later = (sec: number, fn: () => void) => timers.push({ at: t + sec, fn });
   // the script: anchors name places in the world, beats save their checkpoint and name their place
@@ -1238,14 +1238,14 @@ export function buildStory(scene: T.Scene, o: Opts) {
     enter('spark');
     // try to shout (in the player's hands): his ring opens empty and cracked; the spark waits in the flowers until he has
     // (task P1-G, blind run 48: after the attack the first thing on screen is the one objective; Zip's quips come after it)
-    shoutPending = true; goal(S.labels.callMiraGoal, null); later(2.5, () => story.thinkOnce('mario'));
+    shoutPending = true; goal(S.labels.callMiraGoal, null, false, shout); later(2.5, () => story.thinkOnce('mario'));
   };
   // the cracked, empty ring over him, and the cast that comes out as static
   let shoutPending = false;
   const crackRing = new T.Group(); crackRing.visible = false; scene.add(crackRing);
   for (let i = 0; i < 3; i++) { const m = glyph('', { height: .22, color: HOLO.foe, frame: true, intensity: 1.6 }); m.scale.x = .42 / (m.geometry as T.PlaneGeometry).parameters.width; (m.material as T.Material).depthTest = false; m.renderOrder = 35; m.position.set((i - 1) * .5, -.05 * (i - 1) ** 2, 0); m.rotation.z = (i - 1) * .12; crackRing.add(m); }
   const shout = () => {
-    if (!shoutPending) return; shoutPending = false; action(null);
+    if (!shoutPending) return; shoutPending = false; action(null); goal(null, null);
     sfx.static(); zipFeels('afraid', 2); const d = story.bark('static', 'start', 1.6, 'static') || 1.6;
     sparkFx.burst(crackRing.position, 18, 1.6, HOLO.foe); crackRing.visible = false;
     // a spark of his voice wriggles in the flowers, and runs: the chase
@@ -1503,11 +1503,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
     lids.hidden = false; lids.classList.remove('open'); void lids.offsetWidth; lids.classList.add('open');
     enter('meet');
   };
+  const morningCallAt = FIRST_MAKE.after + 2.4;
   const endOpening = () => {
     if (opening < 0) return; opening = -1; lids.hidden = true; shot = null; o.host.classList.remove('cutscene', 'waking'); skip.hidden = true;
     wakeT = t; morning.enable(); morningGoal();
     // the rule first (FIRST_MAKE: the baker's "Bread!"), then Mira calls the morning's game, then his first thought on it
-    later(FIRST_MAKE.after, firstMake); later(FIRST_MAKE.after + 2.4, () => story.bark('morning', 'start', 2.8)); later(FIRST_MAKE.after + 6, () => story.thinkOnce('words-seen'));
+    later(FIRST_MAKE.after, firstMake); later(morningCallAt, () => story.bark('morning', 'start', 2.8)); later(FIRST_MAKE.after + 6, () => story.thinkOnce('words-seen'));
     g.startControlHints();
   };
   // A fixed shot shouldn't open on a post or trunk filling the edge of the frame. Feel along
@@ -1763,6 +1764,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
     get debug() { return { script: S.id, beat, cut, hang: +hangT.toFixed(2), hookAt: skiff.hook().toArray(), lantern: skiff.lanternShown, opening, morning: { carried: morning.carried, said: [...said], zip: zipGot, mira: miraGot, done: morningDone, offer: morning.offerAt(), wind: morning.windWords, wake: +wakeT.toFixed(2), t: +t.toFixed(2), splashed }, made: made.log, says: sayLog, markers: markers.map(({ sp, m }) => ({ word: sp.word, on: m.on, level: +m.level.toFixed(2), stand: sp.at === 'hook' ? [PILOT_STONE.x, PILOT_STONE.z] : sp.stand ?? [sp.at[0], sp.at[2]] })), waited: +waited.toFixed(1), waitedBy: Object.fromEntries(Object.entries(waitedBy).map(([k, v]) => [k, +v.toFixed(2)])), idle: +idleT.toFixed(1), shieldWait: +shieldWait.toFixed(2), face: +faceK.toFixed(2), sentence: { ready: sentenceReady, open: miraEngine.active, state: miraSt.state }, shout: shoutPending, mech: ECHO ? 'echo' : 'classic', catchMoment: catchPlayed, catchT: +catchT.toFixed(2), echo: echoSt.state, carried: echo.carried, wordsAt: echo.gathering, wordRow: echo.rowSpec, wordOffer: echo.offerAt(), engine: engine.active, loom: loomSt.state, chime: chimeSt.state, hops, spark: sparkHome.toArray(), stones: skiff.debugStones(), core: skiff.debugCore() }; },
     /** what the camera should keep clear sight of (foliage on the way steps aside); null = Zip */
     get focus(): T.Vector3 | null { return cut >= 0 ? focusPt.copy(miraAt).lerp(ship.position, .5) : engine.active || miraEngine.active ? focusPt.set(PILOT_STONE.x - .4, 2.6, PILOT_STONE.z) : null; },
+    get morningPeople() { return morningFolk.values(); },
+    // The automatic thought would flash twice in the gaps before the two opening lines.
+    get introducingWords() { return beat === 'meet' && wakeT >= 0 && !zipGot && t - wakeT < morningCallAt; },
     get frozen() { return isFrozen(); },
     get shot() {
       if (hangT >= 0 && hangShot) return hangShot;

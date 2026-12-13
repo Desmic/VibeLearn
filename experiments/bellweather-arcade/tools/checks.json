@@ -1352,6 +1352,22 @@
       "affects": []
     },
     {
+      "id": "hud-goals",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "flow"
+      ],
+      "run": "node tools/hud-goals.mjs",
+      "cost": "~5 s",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Controlled HUD and guide tests for goal replacement, counts, idle and tap recall, opening cues, action timing, word pickup near both edges and moving face clearance. No full journey.",
+      "affects": []
+    },
+    {
       "id": "hudmoments",
       "scope": "game",
       "kind": "look-dev",

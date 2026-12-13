@@ -15,6 +15,8 @@ export interface HudWorldOpts {
   say: 'a' | 'b' | 'c'; mode: 'page' | 'canvas'; face?: string | null;
   zip: () => T.Vector3; zipTop: () => number;
   stick: () => { active: boolean } | null;
+  introducingWords?: () => boolean;
+  bystanders?: () => readonly { root: T.Object3D; head: T.Object3D; headTop: T.Object3D }[] | undefined;
   /** (task P1-H2) a named place in the world (a count's lamps stand by it), or null */
   mark?: (name: string) => T.Vector3 | null;
 }
@@ -33,6 +35,7 @@ export function buildHudWorld(o: HudWorldOpts) {
 
   // ── Zip's thought carries the goal ──
   let goalKey = '', goalAt = -1, goalLine: { text: string; until: number } | null = null, lastThought = -1e9, still = 0, clock = 0;
+  let recall = false;
   const thoughtFor = (goal: string) => { for (const [re, t] of HUD_WORLD.goalThoughts) if (re.test(goal)) return t; return goal.replace(/\s*\(.*?\)\s*/g, ' ').trim().replace(/^./, c => c.toLowerCase()); };
   // ── the thumb's ghost, the first time a thing is offered ──
   let ghost: { at: () => T.Vector3 | null; t: number } | null = null; const ghostSeen = new Set<string>(JSON.parse(localStorage.getItem(HUD_WORLD.ghost.key) ?? '[]'));
@@ -77,7 +80,7 @@ export function buildHudWorld(o: HudWorldOpts) {
   const labelOf = (b: HTMLElement) => [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() || (b.textContent ?? '').replace(/^\d/, '').trim();
   /** the one action on offer (not a word: a word offers itself), painted where its button stands; its button is the touch target */
   function actLine(): AirLineIn | null {
-    const a = host.querySelector<HTMLElement>(':scope > .context-act'); if (!a || a.hidden || guide.cardOpen) return null;
+    const a = host.querySelector<HTMLButtonElement>(':scope > .context-act'); if (!a || a.hidden || a.disabled || guide.cardOpen) return null;
     const action = a.dataset.action ?? '', text = a.dataset.shown || a.dataset.label || ''; if (!text || action.startsWith('absorb.')) return null;
     return { key: 'act', who: 'Zip', text, tint: tint('Zip'), at: null, face: [], len: 1, voiced: false, thought: true, touch: true, pin: () => { const r = a.getBoundingClientRect(), h = host.getBoundingClientRect(); return r.width ? { x: r.left - h.left + r.width / 2, y: r.top - h.top + r.height / 2 } : null; } };
   }
@@ -89,19 +92,26 @@ export function buildHudWorld(o: HudWorldOpts) {
     let L = lines(); const talking = L.some(q => !q.key.startsWith('label-') && q.key !== 'act') || guide.speaking('callout') || guide.speaking('cutin'); host.classList.toggle('hw-talking', talking || air.busy);
     host.classList.toggle('hw-choice', guide.onScreen().some(q => q.key === 'card' && q.choices > 0));
     // the goal: a new one is Zip's thought a moment later; standing still a while brings it back
-    const goal = guide.goalText, key = goal.replace(/\d+/g, '#');
-    if (key !== goalKey) { goalKey = key; goalAt = goal ? clock : -1; }
+    // Keep the objective in the guide. Only its thought yields to an equivalent, usable action.
+    const al = actLine(), covered = !!al && guide.actionCoversGoal;
+    const goal = covered ? '' : guide.goalText, key = goal.replace(/\d+/g, '#');
+    if (key !== goalKey) {
+      // A completed instruction must disappear even under speech or partway through its fade.
+      goalLine = null; recall = false;
+      air.dismiss('goal');
+      goalKey = key; goalAt = goal ? clock : -1;
+    }
     if (goalLine && clock > goalLine.until) goalLine = null;
     // (nor between Zip's own queued thoughts: the goal waits until he has done thinking, or it flickers up for a moment between them)
-    if (!goalLine && goal && !talking && !guide.cardOpen && !guide.thinking) {
+    if (!goalLine && goal && !talking && !guide.cardOpen && (!guide.thinking || guide.waitingForPickup)) {
       const fresh = goalAt >= 0 && clock - goalAt > HUD_WORLD.goalDelay, idle = still > HUD_WORLD.stillSecs && clock - lastThought > HUD_WORLD.again;
-      if (fresh || idle) { goalAt = -1; lastThought = clock; goalLine = { text: thoughtFor(goal), until: clock + HUD_WORLD.thoughtSecs }; }
+      if (recall || ((fresh || idle) && !o.introducingWords?.())) { recall = false; goalAt = -1; lastThought = clock; goalLine = { text: thoughtFor(goal), until: clock + HUD_WORLD.thoughtSecs }; }
     }
     // (one thing to read at a time: while someone speaks, Zip's thought waits)
     if (goalLine && talking) goalLine.until += dt;
     if (goalLine && !talking) L = L.filter(q => !q.key.startsWith('label-'));
     if (goalLine && !talking) L.push({ key: 'goal', who: 'Zip', text: goalLine.text, tint: tint('Zip'), at: zipHead, face: [], len: goalLine.text.length * .05, voiced: false, thought: true });
-    { const al = actLine(); if (al) L.push(al); }
+    if (al) L.push(al);
     air.sync(L); air.tick(dt); tickCounts(dt);
     // the thumb's ghost: the first time each kind of thing is offered (the one button's action, a tutorial prompt)
     const act = host.querySelector<HTMLElement>('.context-act'), kind = act && act.dataset.label ? (act.dataset.action ?? '').split('.')[0] : '';
@@ -112,11 +122,23 @@ export function buildHudWorld(o: HudWorldOpts) {
   }
   const v = new T.Vector3();
   const proj = (p: T.Vector3) => { v.copy(p).project(o.camera); return { x: (v.x * .5 + .5) * host.clientWidth, y: (-v.y * .5 + .5) * host.clientHeight, ok: v.z < 1 }; };
+  const headPoint = new T.Vector3();
   function avoid(): AirRect[] {
     const out: AirRect[] = [];
     // Zip himself (his head and body), and the thing he is about to touch
     const z = o.zip(), a = proj(v.copy(z)), b = proj(new T.Vector3(z.x, z.y + o.zipTop() + .1, z.z));
     if (a.ok && b.ok) { const w = Math.max(18, (a.y - b.y) * .42); out.push({ x0: b.x - w, y0: b.y - 6, x1: b.x + w, y1: a.y }); }
+    // A passing head can cross a settled line without its speaker moving.
+    if (air.busy) for (const person of o.bystanders?.() ?? []) {
+      if (!person.root.visible || person.root.position.distanceToSquared(o.camera.position) > 225) continue;
+      const top = proj(person.headTop.getWorldPosition(headPoint));
+      const base = proj(headPoint.setFromMatrixPosition(person.head.matrixWorld));
+      const h = base.y - top.y;
+      if (!base.ok || !top.ok || h < 8) continue;
+      const x = (base.x + top.x) / 2, r = h * .62 + 4;
+      if (x + r < 0 || x - r > host.clientWidth || top.y > host.clientHeight || base.y + r < 0) continue;
+      out.push({ x0: x - r, x1: x + r, y0: top.y - 3, y1: base.y + h * .25 + 3, movingFace: true });
+    }
     const t = guide.overlay.anchor('brackets'); if (t) { const p = proj(t); if (p.ok) out.push({ x0: p.x - 52, y0: p.y - 34, x1: p.x + 52, y1: p.y + 30 }); }
     return out;
   }
@@ -182,11 +204,24 @@ export function buildHudWorld(o: HudWorldOpts) {
   }
   // ── a tap on Zip: he turns toward the way, and the way's motes show (what the goal arrow's button did) ──
   const zc = new T.Vector3();
-  guide.onTap(r => { if (!guide.beaconAt || guide.cardOpen) return false; zc.copy(o.zip()); zc.y += HUD_WORLD.zipTap.mid; if (r.ray.distanceToPoint(zc) > HUD_WORLD.zipTap.r || guide.tapTargetFor(r)) return false;
-    // (a tap on the ground far behind him, on the same line of sight, is a walk there, not a tap on him: the ray must meet the
-    // ground near his feet)
-    const d = r.ray.direction, oy = r.ray.origin.y, gy = o.zip().y; if (d.y < -1e-3) { const t = (gy - oy) / d.y, gx = r.ray.origin.x + d.x * t - o.zip().x, gz = r.ray.origin.z + d.z * t - o.zip().z; if (Math.hypot(gx, gz) > HUD_WORLD.zipTap.ground) return false; }
-    guide.point(); return true; });   // (a usable thing on the same ray is what was touched)
+  guide.onTap(r => {
+    if (!guide.beaconAt || guide.cardOpen) return false;
+    const zip = o.zip(), hit = HUD_WORLD.zipTap;
+    zc.copy(zip); zc.y += hit.mid;
+    const distance = r.ray.distanceToPoint(zc);
+    if (distance > hit.r || guide.tapTargetFor(r)) return false;
+    // At a shallow pitch a ray through the torso meets the ground well behind Zip.
+    // Only a grazing hit needs the extra ground-distance check.
+    const { origin, direction } = r.ray;
+    if (distance > hit.core && direction.y < -1e-3) {
+      const t = (zip.y - origin.y) / direction.y;
+      if (Math.hypot(origin.x + direction.x * t - zip.x, origin.z + direction.z * t - zip.z) > hit.ground) return false;
+    }
+    if (goalLine) goalLine.until = clock + HUD_WORLD.thoughtSecs;
+    else if (goalKey) recall = true; // wait for speech to finish, discard if the task changes
+    guide.point();
+    return true;
+  });
   // ── measures (tests, task P1-H1) ──
   const glCanvas = () => [...host.querySelectorAll('canvas')].find(c => !c.classList.contains('air-letters')) as HTMLCanvasElement | undefined;
   const lum = (r: number, g: number, b: number) => { const f = (c: number) => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };

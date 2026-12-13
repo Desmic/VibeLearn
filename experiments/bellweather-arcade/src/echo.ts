@@ -122,7 +122,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     m.taken = true; m.lineOn = false; m.grp.visible = false; m.shaft.mesh.visible = false; m.pillar.mesh.visible = false;
     g.label('echo-from-' + m.s.id, null);   // (taken in mid-drift: its speaker's line goes with it)
     const F = takes++ === 0 ? o.first : undefined;
-    const w = glyph(m.s.word, { height: .3 * (F?.scale ?? 1), color: HOLO.found, backing: false }); w.position.copy(where(m)); root.add(w);
+    const w = glyph(m.s.word, { height: .3 * (F?.scale ?? 1), color: HOLO.found, backing: false }); w.position.copy(ECHO_OFFER.self && m.s.wind ? m.grp.position : where(m)); root.add(w);
     flying = { m: w, from: w.position.clone(), t: 0, word: m.s.word, src: m.s, secs: F?.secs ?? .75, burst: F?.burst ?? 16 };
     reach.mesh.visible = true; sfx.whoosh(); fx.burst(w.position, F?.burst ?? 14, 1.8, HOLO.found);
     if (F) { const fw = flying; flares.flare(() => fw.m.position, HOLO.found, F.flash, F.secs * .8); flares.flare(chest.clone(), '#ffffff', F.flash, .6); sfx.chime(); }
@@ -160,6 +160,19 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     if (x1 < 0 || x0 > innerWidth || y1 < 0 || y0 > innerHeight) return null;
     return { x0, y0, x1, y1, d: m.grp.position.distanceTo(o.camera.position) };
   };
+  // The world HUD has no separate Catch button. Keep the visible offer and its hit box
+  // together at the same depth. Wind and reach still use the world position.
+  const insetPoint = new T.Vector3();
+  function insetWindOffer(m: typeof motes[number]) {
+    const b = boxOf(m);
+    if (!b) return;
+    const pad = 10;
+    const dx = Math.max(0, pad - b.x0) - Math.max(0, b.x1 + pad - innerWidth);
+    if (!dx || b.x1 - b.x0 > innerWidth - 2 * pad) return;
+    insetPoint.copy(m.grp.position).project(o.camera);
+    insetPoint.x += 2 * dx / innerWidth;
+    m.grp.position.copy(insetPoint.unproject(o.camera));
+  }
   // the row the words that come to Zip stand in, across the view beyond him (a fan on the far side put both of the skiff's
   // first words on one side of him: the fan was spread for all six of its words, four of them not out yet)
   const rowAt = new Map<typeof motes[number], T.Vector3>(), rowC = new T.Vector3(), rowF = new T.Vector3(), rowP = new T.Vector3();
@@ -253,7 +266,9 @@ export function buildEcho(scene: T.Scene, o: Opts) {
     /** the word on offer right now, on screen (tests tap it like a player) */
     offerAt(): [number, number] | null {
       const m = live().find(x => !x.dim && (x.landed || (x.s.drift ? x.drift >= 1 : !x.s.drift && Math.hypot(where(x).x - o.zip().x, where(x).z - o.zip().z) < x.s.reach)));
-      if (!m) return null; const p = where(m).clone().project(o.camera);
+      if (!m) return null;
+      if (ECHO_OFFER.self && m.s.wind && m.box) return [Math.round((m.box.x0 + m.box.x1) / 2), Math.round((m.box.y0 + m.box.y1) / 2)];
+      const p = where(m).clone().project(o.camera);
       return [Math.round((p.x + 1) / 2 * innerWidth), Math.round((1 - p.y) / 2 * innerHeight)];
     },
     /** the nearest unabsorbed source (for the goal beacon) */
@@ -358,6 +373,7 @@ export function buildEcho(scene: T.Scene, o: Opts) {
           setHolo(m.word.material as T.Material, { intensity: ECHO_OFFER.glow * (1 + .12 * Math.sin(t * 7)) }); m.halo.scale.multiplyScalar(1 + ring * ECHO_OFFER.ring); setHolo(m.halo.material as T.Material, { opacity: .9 * (1 - ring) + .15 });
           const zs = tmp.copy(z).project(o.camera).x, ws = where(m).clone().project(o.camera).x; m.grp.rotation.z += ((zs < ws ? 1 : -1) * ECHO_OFFER.lean - m.grp.rotation.z) * Math.min(1, dt * 6); }
         else if (ECHO_OFFER.self) { if (!m.dim) setHolo(m.halo.material as T.Material, { opacity: .7 }); m.grp.rotation.z *= 1 - Math.min(1, dt * 6); }
+        if (ECHO_OFFER.self && m.s.wind && (m === offered || (!offered && near && o.prefer?.().includes(m.s.word)))) insetWindOffer(m);
         m.pillar.set(tmp.set(p.x, p.y + .3, p.z), new T.Vector3(p.x, p.y + 9, p.z), .03);
         // a gathered word keeps a thread back to whoever said it (it came out of their sentence)
         if (m.s.drift && m.drift > 0) m.shaft.set(tmp.set(p.x, p.y - .4, p.z), new T.Vector3(m.s.at[0], m.s.y - .2, m.s.at[1]), .008);

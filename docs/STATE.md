@@ -4,7 +4,26 @@ Keep this block current: replace it whenever something lands. The dated sections
 section first, and inside a section the entries run oldest to newest (so the latest entries of 12-13 December are at
 the end of the first section, just above "10 December").
 
-- **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): code at bf35bb2, build b-b537a7b17fb2, with
+- **Desmic · 13 December · landscape only.** Portrait support is out of scope. Use 844×390 as the phone
+  reference. Cover smaller and larger landscape viewports and desktop as needed. Earlier portrait notes
+  and narrow-canvas fixtures are historical evidence and stress tests, outside release acceptance.
+- **BW-01i · 13 December · title-path baseline on b-93bb0bd37229.** The first two Catch fragments
+  failed to finish at both sizes. Waiting longer did yield a full line after Mira. Portrait clipped bloom
+  and landscape covered a walking face. BW-01j–l in progress. See [evidence](reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md).
+- **BW-01d–h · 13 December · local, uncommitted on ab4fec1.** Painted actions clear when unavailable,
+  appear fully before quick taps and stay clear of speech in the garden replay. Torso taps now point the
+  way and recall the task. Isolated build `b-93bb0bd37229` passed the HUD regression and six touch replays.
+  All 18 static checks passed in two invocations. Repo builds are stale.
+  BW-02 traversal and founder gates remain open. See [the handoff](reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md).
+- **BW-01c · 13 December · local, uncommitted on ab4fec1.** After the attack, the painted Call Mira button
+  now carries the instruction alone. A tap cleared the objective, then the voice recovery goal appeared.
+  Isolated build `b-5f99f3ffdd48` passed the HUD test, typecheck and four focused checks. Landscape touch
+  replay D11–15 passed. Full suite and default HUD still unverified on this change. Existing repo builds are stale.
+- **BW-01b · 13 December · local, uncommitted on top of ab4fec1.** In `&hud=world`, an obsolete goal now
+  disappears on change or removal, even during speech or a fade. C16 shows only Say “bloom” at the bed.
+  The isolated HUD regression failed before and passed after (`b-8686367416fe`). Static run 16/18.
+  The two failed checks passed separately (Windows typecheck invocation and kit registration).
+- **Previous baseline on Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): code at bf35bb2, build b-b537a7b17fb2, with
   documentation commits after it. He plays it with `experiments\bellweather-arcade\play-local.cmd`.
 - **Gates on that build:** check 18 of 18; flow test 423 passed, 1 failed at 393x760 and 425 passed, 1 failed at
   844x390 `--reading`, the same with `&hud=world`. The one failure is P1-Y4's own outlook-rail test, which stands Zip

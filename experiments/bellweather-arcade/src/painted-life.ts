@@ -167,7 +167,8 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     flock(t);
   };
   tick(0, false);
-  return tick;
+  // The paint HUD projects the animated heads, including strollers between greetings.
+  return Object.assign(tick, { bystanders: miraP ? [...folk, miraP] : folk });
 }
 
 let shadeGeo: T.CircleGeometry | undefined, shadeMat: T.MeshBasicMaterial | undefined;
