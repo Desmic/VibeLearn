@@ -199,7 +199,7 @@ the cloud session is away. Both sides follow this.
 1. `git status`, `git diff --stat`, and read its review or notes first, whole.
 2. Copy its changed files onto a branch of a clean copy (keep each file's line endings: `story.ts` is LF in the
    cloud copy and CRLF in the PC's working tree), build, and run the gates (section 4) and its own new tests.
-3. Rerun a new failure before blaming the change (two of three were timing on 14 Dec).
+3. Rerun a new failure before blaming the change (on 14 Dec the one new failure, Mira's mouth check, passed 3 of 3 on rerun).
 4. Commit its work as its work, with what you verified; then rewrite the "Now" block to the current truth and move
    its running notes into a dated entry.
 5. Fold its work queue into "Next" in the agreed order; ask Desmic about anything it attributed to him that this
