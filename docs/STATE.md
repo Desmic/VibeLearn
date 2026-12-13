@@ -1,61 +1,96 @@
-## Now (13 December 2026, morning)
+## Now (14 December 2026, small hours)
 
 Keep this block current: replace it whenever something lands. The dated sections below are the record; newest
-section first, and inside a section the entries run oldest to newest (so the latest entries of 12-13 December are at
-the end of the first section, just above "10 December").
+section first, and inside a section the entries run oldest to newest.
 
-- **Desmic · 13 December · landscape only.** Portrait support is out of scope. Use 844×390 as the phone
-  reference. Cover smaller and larger landscape viewports and desktop as needed. Earlier portrait notes
-  and narrow-canvas fixtures are historical evidence and stress tests, outside release acceptance.
-- **BW-01i · 13 December · title-path baseline on b-93bb0bd37229.** The first two Catch fragments
-  failed to finish at both sizes. Waiting longer did yield a full line after Mira. Portrait clipped bloom
-  and landscape covered a walking face. BW-01j–l in progress. See [evidence](reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md).
-- **BW-01d–h · 13 December · local, uncommitted on ab4fec1.** Painted actions clear when unavailable,
-  appear fully before quick taps and stay clear of speech in the garden replay. Torso taps now point the
-  way and recall the task. Isolated build `b-93bb0bd37229` passed the HUD regression and six touch replays.
-  All 18 static checks passed in two invocations. Repo builds are stale.
-  BW-02 traversal and founder gates remain open. See [the handoff](reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md).
-- **BW-01c · 13 December · local, uncommitted on ab4fec1.** After the attack, the painted Call Mira button
-  now carries the instruction alone. A tap cleared the objective, then the voice recovery goal appeared.
-  Isolated build `b-5f99f3ffdd48` passed the HUD test, typecheck and four focused checks. Landscape touch
-  replay D11–15 passed. Full suite and default HUD still unverified on this change. Existing repo builds are stale.
-- **BW-01b · 13 December · local, uncommitted on top of ab4fec1.** In `&hud=world`, an obsolete goal now
-  disappears on change or removal, even during speech or a fade. C16 shows only Say “bloom” at the bed.
-  The isolated HUD regression failed before and passed after (`b-8686367416fe`). Static run 16/18.
-  The two failed checks passed separately (Windows typecheck invocation and kit registration).
-- **Previous baseline on Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): code at bf35bb2, build b-b537a7b17fb2, with
-  documentation commits after it. He plays it with `experiments\bellweather-arcade\play-local.cmd`.
-- **Gates on that build:** check 18 of 18; flow test 423 passed, 1 failed at 393x760 and 425 passed, 1 failed at
-  844x390 `--reading`, the same with `&hud=world`. The one failure is P1-Y4's own outlook-rail test, which stands Zip
-  at a wall and expects him to walk 0.5 m into it; it is left as written.
-- **What changed for the player on 12-13 December:** the sculpted Zip with long rabbit ears is the default; with
-  `&hud=world` everything on screen in the first five minutes is paint in the world; Pim, Gus, one townsperson and
-  the Gate are voiced by the open model (184 of 203 lines have a voice); Zip can no longer be pinned past the
-  outlook rail; a trail of motes shows the way; a goal-arrow press no longer swings the view past its goal.
-- **Blind runs:** 55 (paint on, before the pin fix) 6 of 10; 56 (paint on, after) 7 of 10, reached the skiff rising
-  by the player's own engine. Trend, runs 46-56: 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7. Vision 2.1's rule holds: no Stop 4
-  until the first 20 minutes score 8 or more.
+- **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): the Astra agent's BW-01 work, reviewed and
+  committed on 14 Dec, on top of bf35bb2; build b-0f60646a07d7. He plays it with
+  `experiments\bellweather-arcade\play-local.cmd`; `&hud=world` on the end of the address gives the paint interface.
+- **Gates on that build:** check 18 of 18; `node tools/hud-goals.mjs` passes; flow test at 844x390 `--reading`
+  425 passed, 1 failed, with the paint switch off and on. The one failure is P1-Y4's own outlook-rail test, which
+  stands Zip at a wall and expects him to walk 0.5 m into it; it is left as written. At 393x760 (a stress test if
+  portrait is out, see below) 422 passed, 2 failed each way: the rail test plus one timing-dependent step each
+  (Mira's mouth check, which passed 3 of 3 on rerun; the spark beat's 30-degree garden case, known to walk Zip into
+  a loose spark).
+- **Landscape only?** The Astra agent's review records "Owner update · 13 December 2026. Landscape only": 844x390 as
+  the phone reference, portrait out of scope. Desmic said this to that agent, not in this record; until he confirms
+  it here, 393x760 is still run and reported, and nothing is built for portrait alone.
+- **What changed for the player on 13-14 December (with `&hud=world`):** no stale "catch" under a new "Say"; one
+  "Call Mira", not two; an action's paint goes the moment it cannot be used; speech steps clear of a button that
+  arrives under it; a tap on Zip's body shows the way and brings the goal back; a painted action is readable within
+  a sixth of a second; the opening's first goal waits for the baker and Mira; an offered word near the screen's side
+  edge moves in; lettering keeps off passing faces.
+- **Blind runs:** 55 (paint on, before the pin fix) 6 of 10; 56 (paint on, after) 7 of 10. Trend, runs 46-56:
+  7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7. None yet on the BW-01 build. Vision 2.1's rule holds: no Stop 4 until the first
+  20 minutes score 8 or more.
 - **Waiting on Desmic:**
-  1. May the worker move the outlook-rail test's starting spot 1.5 m in from the railing? (Its guard refused the edit.)
-  2. His review after playing the whole game.
-  3. By ear: the new voices (listening page `_scratch_review\voices-evening\index.html`), the hosted Gate against
+  1. May the worker move the outlook-rail test's starting spot 1.5 m in from the railing? (Its guard refused the
+     edit; the Astra agent left it alone too.)
+  2. Is portrait out of scope, as the Astra agent recorded?
+  3. The Astra agent's evidence is 2.4 GB in `C:\Users\shash\Bellweather-Astra-20261213-0247` (C: has 4.8 GB
+     free): move it to E:, or delete it?
+  4. His review after playing the whole game.
+  5. By ear: the new voices (listening page `_scratch_review\voices-evening\index.html`), the hosted Gate against
      the open one, and which two hosted clips he found faulty on 12 Dec.
-  4. Ear length: 18, 24 or 30 cm (24 in the build).
-  5. Whether live speech goes through OpenRouter; his ideation document for the maths side missions.
-- **Next, in this order** (he said not to change the order):
-  1. P1-H2b: painted lines hold long enough to read (both testers missed lines); the goal gets a lasting place in
-     the world; lines keep off every face; the loud callouts, Skip, the "shield" tag and the satchel bar leave the
-     old interface.
-  2. P1-Y5: from the outlook after Mira is taken, the way to the bell garden (run 56 walked to a dead end at the
-     railing; run 55 did not know what "get your voice back" asks for); drag-to-look amounts ("the camera fought me").
-  3. The 19 hosted lines still silent (Zip 5, Gardener 6, Neighbour 3, Oriel 2, Tavi 3), ten a day per model.
-  4. P1-H3: the stations in paint (the engine in Zip's chest, the relay, the Loom, the Chime). Then the journal and menus.
-  5. P1-A: abilities Zip remembers over time. A table of which part of a language model each stop lets the player touch.
-  6. A first duel of words (`docs/DUEL-OF-WORDS.md`), after reading the design linked from the handoff.
-  7. Mira and the other people through the game's own importer.
-- **Not verified anywhere:** the open-model clips by ear; the paint interface on a real GPU or a phone; touch on
-  glass; the "Catch holds its word" fix (never reproduced); dusk on the RTX with the sculpted Zip.
+  6. Ear length: 18, 24 or 30 cm (24 in the build).
+  7. Whether live speech goes through OpenRouter; his ideation document for the maths side missions.
+- **Next, in this order** (he said not to change the order; BW numbers are the Astra review's,
+  `docs/reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md`):
+  1. P1-H2b, what is left of it: painted speech holds long enough to read (both blind testers missed lines; BW-01
+     measured the opening's "catch" thought never fully drawn before it yielded); the goal gets a lasting place in
+     the world; the loud callouts, Skip, the "shield" tag and the satchel bar leave the old interface. Then a blind
+     run with paint on and one with it off on the same build (BW-09).
+  2. P1-Y5 = BW-02: from the outlook after Mira is taken, the first walkable step toward the bell garden is plain;
+     drag-to-look amounts ("the camera fought me").
+  3. BW-03: the attack's staging (who the shield saved, why Mira leaves, no sign through her).
+  4. The 19 hosted lines still silent (Zip 5, Gardener 6, Neighbour 3, Oriel 2, Tavi 3), ten a day per model
+     (BW-06), after wording is settled.
+  5. BW-04: the lab's flag count can disagree with what the player did (always "two"); needs Desmic's meaning for
+     crossing three before any line is re-voiced.
+  6. P1-H3: the stations in paint, with BW-05 (the Loom shows six windows and eight slots). Then the journal and
+     menus (BW-07).
+  7. P1-A: abilities Zip remembers over time. A table of which part of a language model each stop lets the player
+     touch. A first duel of words. Mira and the other people through the game's own importer.
+  8. BW-08: build ids differ between Windows and the cloud for the same files (a path-separator difference in
+     `tools/lib/build-id.mjs` is suspected); until fixed, a build id from the PC and one from the cloud cannot be
+     compared.
+- **Not verified anywhere:** the open-model clips by ear; the paint interface on a phone; touch on glass; the
+  "Catch holds its word" fix (never reproduced); dusk on the RTX with the sculpted Zip; BW-01j-l on a real GPU
+  (the Astra agent marked them "in landscape verification"; here they pass its test and the flow tests in software).
 - **How to work here:** `docs/START-HERE.md`, then `docs/WORKFLOWS.md`.
+
+### 13-14 December 2026: the Astra agent's review and BW-01; landscape first
+
+- 14 Dec, 01:00-02:00, Claude: checked what the Astra agent left. It had reviewed the game on the PC (RTX, real
+  browser input, 111 frames looked at) and changed nine source files and one new test in the working tree, with
+  nothing committed, the repo's `out/` and `dist/` not rebuilt, and 2.4 GB of evidence written to C:. Its review is
+  careful about what it did and did not verify, and its work queue (BW-01 to BW-11) is folded into "Next" above.
+  Its code was put on a branch of the cloud copy, built (b-0f60646a07d7) and gated: check 18/18, its own test
+  passes, flows as in "Now". Nothing it changed moved a flow result at 844x390. Committed on the PC as it stood.
+  What it did not touch: the speed of painted speech and the missing lasting goal, which are what both blind
+  testers complained of. Its entries, as it wrote them into this file:
+  - **Desmic · 13 December · landscape only.** Portrait support is out of scope. Use 844×390 as the phone
+    reference. Cover smaller and larger landscape viewports and desktop as needed. Earlier portrait notes
+    and narrow-canvas fixtures are historical evidence and stress tests, outside release acceptance.
+  - **BW-01i · 13 December · title-path baseline on b-93bb0bd37229.** The first two Catch fragments
+    failed to finish at both sizes. Waiting longer did yield a full line after Mira. Portrait clipped bloom
+    and landscape covered a walking face. BW-01j–l in progress. See [evidence](reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md).
+  - **BW-01d–h · 13 December · local, uncommitted on ab4fec1.** Painted actions clear when unavailable,
+    appear fully before quick taps and stay clear of speech in the garden replay. Torso taps now point the
+    way and recall the task. Isolated build `b-93bb0bd37229` passed the HUD regression and six touch replays.
+    All 18 static checks passed in two invocations. Repo builds are stale.
+    BW-02 traversal and founder gates remain open. See [the handoff](reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md).
+  - **BW-01c · 13 December · local, uncommitted on ab4fec1.** After the attack, the painted Call Mira button
+    now carries the instruction alone. A tap cleared the objective, then the voice recovery goal appeared.
+    Isolated build `b-5f99f3ffdd48` passed the HUD test, typecheck and four focused checks. Landscape touch
+    replay D11–15 passed. Full suite and default HUD still unverified on this change. Existing repo builds are stale.
+  - **BW-01b · 13 December · local, uncommitted on top of ab4fec1.** In `&hud=world`, an obsolete goal now
+    disappears on change or removal, even during speech or a fade. C16 shows only Say “bloom” at the bed.
+    The isolated HUD regression failed before and passed after (`b-8686367416fe`). Static run 16/18.
+    The two failed checks passed separately (Windows typecheck invocation and kit registration).
+
+  The "Now" block it replaced (13 Dec, morning) said: code at bf35bb2, build b-b537a7b17fb2, check 18 of 18, flow
+  423 passed, 1 failed at 393x760 and 425 passed, 1 failed at 844x390 `--reading`.
 
 ### 11 December 2026, early hours: the stops teach, one voice at a time, the year-4000 kit in the court (PC main 17b8871)
 

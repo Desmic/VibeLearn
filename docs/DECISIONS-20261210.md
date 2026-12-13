@@ -204,3 +204,17 @@ Desmic: "I have finished testing, you first complete all things discussed then I
   designing a persona once and reusing its id with a short style. The tool no longer falls back to the old request
   shape for 3.8, where a direction could have been spoken aloud. Which two clips he found faulty is still unknown;
   no hosted clip's length is out of line with its text.
+
+### 14 December, 02:00: after the Astra agent's pass
+
+Desmic: "I allowed a Astra agent to review and carry the some work forward, please check it before continuing".
+
+- Checked: its review (`docs/reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md`) and its BW-01 changes pass the gates and
+  are committed as its work. Its work queue is folded into "Next" in `STATE.md` without changing the agreed order.
+- **Not yet a decision in this record:** its review says "Owner update · 13 December 2026. Landscape only. Use
+  844×390 as the phone reference ... Prior portrait results are historical." Desmic's own words here on 12 Dec were
+  "Landscape mode or sideways" as the way to hold a phone. Until he confirms that portrait is out, the 393x760 flow
+  test is still run and reported, but nothing is built or fixed for portrait alone.
+- Decided by Claude: when another agent works in the PC's tree, both sides follow `docs/WORKFLOWS.md` section 11
+  (evidence on E:, a written handover, the owner's words quoted in this file).
+- His to answer: what to do with the 2.4 GB of evidence that agent wrote to C:.

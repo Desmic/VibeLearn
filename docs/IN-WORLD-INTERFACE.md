@@ -16,7 +16,7 @@ floating words all on top of each other" (run 50); "Lots of text popping up and 
 each other" (run 51). On one frame of the skiff beat there are six things asking to be read: the objective, a speech
 card, the place label, a sign's text, the floating words and a button.
 
-The joystick remains the primary way to move. **Landscape only** (Desmic, 13 Dec). Use 844×390 as the phone
+The joystick remains the primary way to move. **Landscape only** (Desmic to the Astra agent, 13 Dec, as that agent recorded it; not yet confirmed in `DECISIONS`). Use 844×390 as the phone
 reference. Check wider and narrower landscape screens as well as desktop. Portrait support is out of scope.
 
 ## What other games do (looked up 12 Dec 2026)

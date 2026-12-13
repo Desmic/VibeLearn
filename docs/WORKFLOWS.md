@@ -1,6 +1,6 @@
 # Workflows: how work moves through this project
 
-Last checked: 13 December 2026. `docs/START-HERE.md` says what the project is, how Desmic wants work done and what
+Last checked: 14 December 2026. `docs/START-HERE.md` says what the project is, how Desmic wants work done and what
 never to do. This page is the step lists: follow them and your work arrives the same way everyone else's does. If a
 step here is wrong, fix this page in the same change.
 
@@ -172,7 +172,40 @@ and a "not verified" list. "It passes" without the numbers is not a report.
   test's starting spot 1.5 m in from the railing?"). Keep working on everything the question does not block.
 - Only he can click a Windows permission prompt (UAC), hear audio, feel the controls, and accept a build.
 
-## 11. Traps that cost time (each happened)
+## 11. More than one agent: working on the PC directly, and handing over
+
+Desmic sometimes lets another agent (the Astra agent, 13 Dec) review or build straight in the PC's working tree while
+the cloud session is away. Both sides follow this.
+
+**If you work in the PC's tree:**
+- Start from a clean tree: `git status --short` shows only `_scratch_review/` and `authoring/characters/ai/standin/`.
+  If it shows more, someone is mid-work: read the "Now" block before touching anything.
+- Evidence (frames, traces, isolated builds) goes under `E:\Projects\VibeLearn\_scratch_review\<agent>-<date>\`.
+  Never on C:, which is nearly full (2.4 GB landed there on 13 Dec).
+- On Windows `npm run -s check` can fail to start `npx`: run `npx.cmd --no-install tsc --noEmit -p
+  tsconfig.build.json` for that step and `node tools/check-all.mjs --only <name>` for the rest, and say in the report
+  that the 18 did not pass in one run. A build id computed on Windows differs from the cloud's for the same files
+  (BW-08), so name the machine with the id.
+- Say which builds the repo holds. If you tested an isolated build and left `out/` and `dist/` stale, write that.
+- **Hand over in writing.** Prefer a commit. If you leave work uncommitted, the first bullet of the "Now" block says
+  so: base commit, files touched, tests run and their results, where the evidence is, what is unfinished, the next
+  smallest step. One bullet; the detail goes in a dated entry below or in your review document under `docs/reviews/`.
+- **The owner's words reach everyone only if written down.** If Desmic decides something while talking to you, quote
+  him with the date in `docs/DECISIONS-20261210.md`. A decision recorded only as "owner update" in a review cannot be
+  relied on by the next agent until he confirms it.
+- Leave guarded tests as they are (section 4), and do not push.
+
+**If you pick up after another agent:**
+1. `git status`, `git diff --stat`, and read its review or notes first, whole.
+2. Copy its changed files onto a branch of a clean copy (keep each file's line endings: `story.ts` is LF in the
+   cloud copy and CRLF in the PC's working tree), build, and run the gates (section 4) and its own new tests.
+3. Rerun a new failure before blaming the change (two of three were timing on 14 Dec).
+4. Commit its work as its work, with what you verified; then rewrite the "Now" block to the current truth and move
+   its running notes into a dated entry.
+5. Fold its work queue into "Next" in the agreed order; ask Desmic about anything it attributed to him that this
+   record does not hold.
+
+## 12. Traps that cost time (each happened)
 
 - A Python edit that reads and writes text without `newline=''` rewrites every line ending in the file.
 - A frozen build without `node_modules` beside it fails 18 flow steps for no real reason.
