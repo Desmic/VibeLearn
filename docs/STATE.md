@@ -13,7 +13,14 @@ section first, and inside a section the entries run oldest to newest.
      waits until her first has had its reading time; the next check finds it said. Left as written (see Waiting).
 - **Landscape only** (Desmic, 14 Dec, 01:35: "Landscape only"). 844x390 is the phone reference; smaller and larger
   landscape screens and desktop are looked at. Portrait is out of scope: the 393x760 flow test is no longer run.
-- **Running now:** nothing.
+- **Direction changed by Desmic on 14 Dec, 05:10** (`docs/RAISE-THE-BAR-20261214.md`: his words, what the GPT-6.3
+  Astra game builds are and how they are made, our bottlenecks with numbers, the plan): raise the bar toward a AAA
+  look; the first area becomes a floating city; the Warden jumps worlds by portal; players say things into
+  existence by typing or microphone. Two tracks now run at once, look work is gated by fixed views and his RTX
+  instead of flow tests and blind runs, and "no Stop 4 until 8" is treated as suspended until he says otherwise.
+- **Running now:** worker C1 (branch `c1`, `docs/briefs/task-C1.md`): the first three minutes' four views as a real
+  floating city, behind `?city=1`. Worker D1 (branch `d1`, `docs/briefs/task-D1.md`): a typed or spoken phrase made
+  from what Zip knows, behind `?dream=1`.
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
   1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
   0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no
@@ -25,8 +32,8 @@ section first, and inside a section the entries run oldest to newest.
 - **Blind runs on this build (BW-09), same persona, run together:** 57 (paint on) 6 of 10, lost in the town after
   Mira is taken; 58 (paint off) 7 of 10, raised the skiff. The paint tester did not complain of lines going by too
   fast (the two before did); the gap was finding the way: paint has no "Turn toward the goal" button, a tap on Zip
-  does it and nothing says so. Trend, runs 46-58: 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7, 6, 7. Vision 2.1's rule holds:
-  no Stop 4 until the first 20 minutes score 8 or more.
+  does it and nothing says so. Trend, runs 46-58: 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7, 6, 7. Vision 2.1's rule (no Stop
+  4 until the first 20 minutes score 8 or more) is treated as suspended since 05:10; see above.
 - **Waiting on Desmic:**
   1. May the outlook-rail test's starting spot move 1.5 m in from the railing? (The worker's guard refused the
      edit; the Astra agent left it alone too.)
@@ -39,27 +46,20 @@ section first, and inside a section the entries run oldest to newest.
      the open one, and which two hosted clips he found faulty on 12 Dec.
   6. Ear length: 18, 24 or 30 cm (24 in the build).
   7. Whether live speech goes through OpenRouter; his ideation document for the maths side missions.
-- **Next, in this order** (he said not to change the order; BW numbers are the Astra review's,
-  `docs/reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md`):
-  1. P1-Y5 = BW-02: from the outlook after Mira is taken, the first walkable step toward the bell garden is plain;
-     drag-to-look amounts ("the camera fought me"; run 57: "the camera kept going behind walls and through my own
-     character"). From runs 57 and 58 it also takes: in paint, a way-finder a new player can find; a goal thought
-     that names the place; why the goal stayed away for the last eight steps of run 57.
-  2. What P1-H2b left: the loud callouts ("NEW MISFIRE!", ranks), the "shield" tag and the satchel bar still wear
-     the old interface (their files were outside the worker's brief: `kit/peal-bells.ts`, `loud.ts`, `echo.ts`).
-     A painted line can sit on a word on offer (seen at 740x360 and 932x430 over "bloom").
-  3. BW-03: the attack's staging (who the shield saved, why Mira leaves, no sign through her).
-  4. The 19 hosted lines still silent (Zip 5, Gardener 6, Neighbour 3, Oriel 2, Tavi 3), ten a day per model
-     (BW-06), after wording is settled.
-  5. BW-04: the lab's flag count can disagree with what the player did (always "two"); needs Desmic's meaning for
-     crossing three before any line is re-voiced.
-  6. P1-H3: the stations in paint, with BW-05 (the Loom shows six windows and eight slots). Then the journal and
-     menus (BW-07).
-  7. P1-A: abilities Zip remembers over time. A table of which part of a language model each stop lets the player
-     touch. A first duel of words. Mira and the other people through the game's own importer.
-  8. BW-08: build ids differ between Windows and the cloud for the same files (a path-separator difference in
-     `tools/lib/build-id.mjs` is suspected); until fixed, a build id from the PC and one from the cloud cannot be
-     compared.
+  8. From 14 Dec: is "no new area until blind runs score 8" suspended (Claude has assumed yes)? A paid language
+     model for composed things, and a monthly ceiling? Three or four concept pictures of the city from GPT Image
+     for the workers to match (Claude writes the prompts if wanted).
+- **Next, in this order** (his message of 14 Dec, 05:10 replaced the earlier order; BW numbers are the Astra
+  review's, `docs/reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md`):
+  1. C1 and D1 (running), then his look at both on the RTX.
+  2. C2: the city's districts; the court's people as generated models (Hy3D) to the same bar.
+  3. W1: the Warden's portal in the attack: the ring of Blank, the other world live inside it, Mira taken through.
+  4. D2: composed things through a language model (needs his answer on the model and a cost ceiling). B1: the first
+     duel of words (`docs/DUEL-OF-WORDS.md`).
+  5. Kept from the old list: in paint, a way-finder a new player can find and a goal thought that names the place
+     (BW-02, runs 57 and 58); the loud callouts, "shield" tag and satchel bar in paint; BW-03 the attack's staging
+     (folds into W1); the 19 silent hosted lines; BW-04; the stations in paint (BW-05, BW-07); P1-A remembered
+     abilities; BW-08 build ids.
 - **Not verified anywhere:** P1-H2b on a real GPU or by a person (software renderer and AI testers only); the
   open-model clips by ear; the paint interface on a phone; touch on glass; the "Catch holds its word" fix (never
   reproduced); dusk on the RTX with the sculpted Zip; BW-01j-l on a real GPU.

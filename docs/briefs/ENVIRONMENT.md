@@ -10,8 +10,9 @@ Last checked: 14 December 2026. Given to every worker with its brief. The superv
 - **Checks** (from the game folder): `npx tsc --noEmit`; `bash tools/build.sh` (-> `out/`); `npm run -s check`
   (18 run, 18 passed); the flow test `node tools/flowcheck.mjs --input touch --root <frozen build> --out <dir>`
   with `--viewport 844x390 --reading` (landscape only since 14 Dec: always pass the viewport, the tool's default is an upright phone, which is out of scope). A feature behind a URL switch is also run with
-  `VL_EXTRA='&<switch>'`. Baseline on main, 14 Dec (build b-0f60646a07d7): at 844x390 425 passed, 1 failed, switch off and on; the one failure
-  is the outlook-rail test of task P1-Y4, left as written until the owner answers. Any other failure is yours to
+  `VL_EXTRA='&<switch>'`. Baseline on main, 14 Dec (build b-0cf97ae9883f): at 844x390 425 passed, 1 failed with no switch (the
+  outlook-rail test of task P1-Y4); with `&hud=world` 424 passed, 2 failed (that one, and the Chime check that reads
+  Oriel's second line too early). Both are left as written until the owner answers. Any other failure is yours to
   explain.
 - **Frozen builds:** copy `out` outside the repo before a long run and symlink `node_modules` beside the copy.
 - **Running the game:** headless Chromium, software GL. Colour, glow and frame time here are not a real GPU's; say so.

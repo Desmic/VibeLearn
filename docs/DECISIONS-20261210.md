@@ -248,3 +248,20 @@ Desmic: "Landscape only, also move evidence to E".
 - **Blind runs 57 and 58 change the next task's content, not the order.** P1-Y5 (BW-02, the way from the outlook to
   the bell garden) was next; it now also carries a way-finder a new player can find in paint, and a goal thought
   that names the place. Claude's decision, open to Desmic.
+
+### 14 December, 05:10: raise the bar; the first area is a floating city; portals; saying things into existence
+
+Desmic's words are quoted in full in `docs/RAISE-THE-BAR-20261214.md`, with the research and the numbers.
+
+- **His, binding:** aim for a AAA look; the first area is a floating city (graphics, world design, objects,
+  textures); the Warden uses portals to jump worlds, which are the levels; players speak things into existence by
+  microphone or typing, toward "Minecraft but with generative technologies of many kinds"; challenges come from
+  puzzles and boss battles. This replaces the order of work he fixed on 12 Dec.
+- **Claude's, open to him:** two tracks at once (city, dream) with their own files; worker runs sized as a district
+  or a mechanic, with a finish line and a look loop over fixed views; look work gated by fixed-view sheets, numbers
+  and his RTX, not by the flow test or blind runs, until it becomes the default; "no Stop 4 until 8" treated as
+  suspended; one record per landing (the Now block), the daily log once a day; models by Blender Python in batches;
+  stay on three.js in the browser, stylised and authored, not Unreal and not photoreal.
+- **What the research showed and did not:** the "12 hours" city is Unreal Engine 5 with Blender, Tripo and fal, a
+  video nobody can play; the playable Astra games are three.js first slices of 50 minutes to a day, with no lesson,
+  voices or tested play. The bar that moved is the look of a first slice and the speed of reaching it.
