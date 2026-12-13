@@ -33,7 +33,8 @@ await page.evaluate(() => {
     if (ws.length) out.push({ kind: 'floating words', who: '', text: ws.join(' ') });
     // (task P1-H2) the in-world interface (`hud=world`): what it letters in the world, as it draws it (speech, Zip's thoughts and
     // the goal, the world's labels, the one action painted where it acts)
-    for (const l of window.__vlHudWorld?.census().lines ?? []) out.push({ kind: 'world ' + (l.key === 'act' ? 'action' : l.kind), who: l.kind === 'thought' ? l.who + ' (thought)' : l.who, text: l.text });
+    // (task P1-H2b) Zip's goal thought is the goal as the player meets it: 'world goal' (the page's goal line is unseen then)
+    for (const l of window.__vlHudWorld?.census().lines ?? []) out.push({ kind: 'world ' + (l.key === 'act' ? 'action' : l.key === 'goal' ? 'goal' : l.kind), who: l.kind === 'thought' ? l.who + ' (thought)' : l.who, text: l.text });
     W.rows.push({ t, beat: window.__vlStory?.debug?.beat ?? '', items: out }); };
   W.iv = setInterval(sample, 250); sample();
 });
@@ -63,10 +64,11 @@ for (const r of W.rows) { const keys = new Set();
   for (const k of [...open.keys()]) if (!keys.has(k)) open.delete(k); }
 const tStart = W.rows.length ? W.rows[0].t : 0;
 const moments = W.rows.map(r => { const read = r.items.filter(isRead), sp = new Set(r.items.filter(i => speakerKinds.has(i.kind) && i.who).map(i => i.who.replace(' (thought)', ''))); return { t: r.t, read: read.length, speakers: sp.size, who: [...sp] }; });
-const sum = { samples: moments.length, moreThanOneToRead: moments.filter(m => m.read > 1).length, twoSpeakers: moments.filter(m => m.speakers > 1).length, maxToRead: Math.max(0, ...moments.map(m => m.read)), pieces: pieces.length, piecesToRead: pieces.filter(isRead).length };
+const goalSamples = W.rows.filter(r => r.items.some(i => i.kind === 'objective' || i.kind === 'world goal')).length;
+const sum = { goalShownSecs: +(goalSamples / 4).toFixed(1), samples: moments.length, moreThanOneToRead: moments.filter(m => m.read > 1).length, twoSpeakers: moments.filter(m => m.speakers > 1).length, maxToRead: Math.max(0, ...moments.map(m => m.read)), pieces: pieces.length, piecesToRead: pieces.filter(isRead).length };
 const startT = started ?? 0;
 const md = [`# First minute's text: ${page.viewportSize().width}x${page.viewportSize().height}, build ${await page.evaluate(() => fetch('build.json').then(r => r.json()).then(j => j.id).catch(() => '?'))}`, '',
-  `Sampled every 0.25 s in the page from the first frame (t = 0 at page ready; Start pressed at ${startT.toFixed(1)} s); frames each second in this folder. ${sum.samples} samples: more than one thing to read (3+ words) in ${sum.moreThanOneToRead} (${(sum.moreThanOneToRead / 4).toFixed(1)} s), two speakers' text at once in ${sum.twoSpeakers} (${(sum.twoSpeakers / 4).toFixed(1)} s), at most ${sum.maxToRead} things to read at once.`, '',
+  `Sampled every 0.25 s in the page from the first frame (t = 0 at page ready; Start pressed at ${startT.toFixed(1)} s); frames each second in this folder. ${sum.samples} samples: more than one thing to read (3+ words) in ${sum.moreThanOneToRead} (${(sum.moreThanOneToRead / 4).toFixed(1)} s), two speakers' text at once in ${sum.twoSpeakers} (${(sum.twoSpeakers / 4).toFixed(1)} s), at most ${sum.maxToRead} things to read at once. A goal on screen (the objective line, or Zip's painted goal thought) in ${goalSamples} (${sum.goalShownSecs} s).`, '',
   'Player: ' + acts.map(a => `${a.t}s ${a.act}`).join('; '), '',
   '| from s | to s | for s | what | who | text | up with it (3+ words) |', '|---|---|---|---|---|---|---|',
   ...pieces.map(p => `| ${p.from.toFixed(2)} | ${p.to.toFixed(2)} | ${(p.to - p.from + .25).toFixed(2)} | ${p.kind} | ${p.who} | ${p.text.replace(/\|/g, '/').slice(0, 160)} | ${[...p.with].join(', ')} |`)].join('\n');

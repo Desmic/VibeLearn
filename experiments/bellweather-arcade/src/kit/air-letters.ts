@@ -31,6 +31,10 @@ export interface AirSpec {
   perChar: number; voicedShare: number;
   /** Maximum arrival time in seconds for a painted action that can already be pressed. */
   actionReveal?: number;
+  /** (task P1-H2b) the reader's pace: a line needs `base` s plus `perWord` s a word fully drawn; it arrives quickly (its last word
+   *  inked within a third of that, never later than `arriveMax` s) and is owed that time before it may go (`owed`), at most `cap` s
+   *  after it arrived. Absent: the old pace (a voiced line's reveal takes `voicedShare` of its voice) */
+  read?: { base: number; perWord: number; arriveMax: number; cap: number };
   /** seconds a line takes to leave */
   out: number;
   /** the dark edge (light, strung) and the ink (paint) */
@@ -59,6 +63,8 @@ interface Choice { s: string; w: number; x: number; y: number }
 interface Line {
   key: string; who: string; text: string; tint: string; at: (() => T.Vector3 | null) | null; face: AirRect[]; thought: boolean;
   t: number; reveal: number; tl: number; leaving: boolean; hold: number | null; seed: number;
+  /** (task P1-H2b) seconds it needs fully drawn (reading), seconds it has been fully drawn, and its voice's length */
+  need: number; fullFor: number; len: number;
   px: number; words: Word[]; bw: number; bh: number; rows: number;
   x: number; y: number; placed: boolean; side: number; mouth: { x: number; y: number } | null;
   motes: { x: number; y: number; vx: number; vy: number; life: number; r: number }[]; alpha: number;
@@ -95,7 +101,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); gl_FragColor = vec4(pow(c.rgb, vec3(2.2)), c.a); }' });
     quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat); quad.frustumCulled = false; quad.renderOrder = 999; quad.name = 'air-letters'; opts.scene.add(quad);   // (see-through: where the view has a late pass, kit/late-pass.ts sorts it onto the late layer)
   }
-  const lines = new Map<string, Line>(); let seq = 0, clock = 0, replaying: Line | null = null, replayQuiet = 0;
+  const lines = new Map<string, Line>(), readTexts = new Set<string>(); let seq = 0, clock = 0, replaying: Line | null = null, replayQuiet = 0;
   const fontOf = (px: number, f: AirFace = spec.face) => `${f.weight} ${px.toFixed(1)}px "${f.family}", Georgia, serif`;
   const faceOf = (L: Line) => L.style !== 'line' && spec.labelFace ? spec.labelFace : spec.face;
   const xRatio = new Map<string, number>();
@@ -121,7 +127,11 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     if (L.choices.length) bh = L.choices[L.choices.length - 1].y + px * 1.22;
     L.words = words; L.bw = bw; L.bh = bh; L.rows = rows; L.cache = null;
   };
-  const revealOf = (L: Line, len: number, voiced: boolean) => Math.max(.35, voiced ? len * spec.voicedShare : L.text.length * spec.perChar);
+  const needOf = (text: string) => spec.read ? spec.read.base + spec.read.perWord * text.split(/\s+/).filter(Boolean).length : 0;
+  // (task P1-H2b, with a reader's pace: the last word is inked (its start plus a 0.4 s fade-in) within a third of the reading time,
+  // never later than `arriveMax`; the brush may still be sweeping)
+  const revealOf = (L: Line, len: number, voiced: boolean) => spec.read ? Math.max(0, (Math.min(spec.read.arriveMax, needOf(L.text) / 3) - .4) / .92)
+    : Math.max(.35, voiced ? len * spec.voicedShare : L.text.length * spec.perChar);
 
   /** this frame's lines from their owner: new ones arrive, gone ones leave */
   function sync(input: AirLineIn[]) {
@@ -131,7 +141,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       const id = q.key + '|' + q.text + (q.choices?.length ? '|' + q.choices.join('|') : '') + (q.lit ? '|' + q.lit.map(Number).join('') : ''); seen.add(id);
       let L = lines.get(id);
       if (!L) {
-        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [] };
+        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, need: needOf(q.text), fullFor: 0, len: q.voiced ? q.len : 0, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [] };
         layout(L); L.reveal = revealOf(L, q.len, q.voiced); lines.set(id, L);
       } else { L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; if (L.leaving) { L.leaving = false; L.tl = 0; } }
     }
@@ -145,6 +155,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     clock += dt; if (replayQuiet > 0) replayQuiet -= dt;
     for (const [id, L] of lines) {
       L.t += dt; if (L.hold !== null && !L.leaving && L.t >= L.hold) { L.leaving = true; L.tl = 0; }
+      if (!L.leaving && fullNow(L)) { L.fullFor += dt; if (L.need && L.fullFor >= L.need) readTexts.add(L.text); }
       if (L.leaving) { L.tl += dt; if (L.tl > spec.out + .6) { lines.delete(id); if (replaying === L) replaying = null; } }
       for (const m of L.motes) { m.life -= dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vy += (spec.kind === 'paint' ? 60 : -8) * dt; }
       L.motes = L.motes.filter(m => m.life > 0);
@@ -313,6 +324,12 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     .4 + (L.words.length ? wordStart(L, L.words[L.words.length - 1]) : 0));
   const paintTime = (L: Line) => L.touch && spec.actionReveal && spec.actionReveal > 0
     ? L.t * Math.max(1, paintDuration(L) / spec.actionReveal) : L.t;
+  /** (task P1-H2b) the line is fully drawn now: paint swept and every word inked; other lettering once its last word is in */
+  const fullNow = (L: Line) => L.style === 'line' && spec.kind === 'paint' ? paintTime(L) >= paintDuration(L)
+    : L.t >= (L.words.length ? wordStart(L, L.words[L.words.length - 1]) * (L.style === 'line' ? 1 : .6) : 0) + .3;
+  /** (task P1-H2b) the line is still owed reading: up, not a thing to touch, and either its voice is still going or it has not yet
+   *  been fully drawn for its reading time (never past `cap` s of age) */
+  const owes = (L: Line) => !!spec.read && !L.leaving && !L.touch && L.t < spec.read.cap && (L.t < L.len || L.fullFor < L.need);
   function drawPaint(L: Line, ox: number, oy: number, padX: number) {
     if (!L.cache || L.cache.d !== dpr) paintCache(L, padX);
     const C = L.cache!, m = 3, fromRight = L.side < 0, sx = ox - padX - m, sy = oy - m;
@@ -452,6 +469,11 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     dismiss(key: string) {
       for (const [id, line] of lines) if (line.key === key && line !== replaying) lines.delete(id);
     },
+    /** (task P1-H2b) a line (of this key, with these words: either may be left out) is up and still owed its reading time or its
+     *  voice: its owner keeps it up, and the next one waits */
+    owed(key?: string, text?: string) { for (const L of lines.values()) if ((key === undefined || L.key === key) && (text === undefined || L.text === text) && owes(L)) return true; return false; },
+    /** (task P1-H2b) a line with these words has been fully drawn for its reading time (now or before) */
+    read(text: string) { return readTexts.has(text); },
     /** lines on screen now (for the one-thing-to-read rule: a caller waits while one is up) */
     get busy() { return [...lines.values()].some(L => !L.leaving); },
     /** Diagnostic for painted text only. A full stroke says nothing about occlusion or comprehension. */
@@ -460,6 +482,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       return [...lines.values()].filter(L => L.style === 'line').map(L => ({
         id: L.seed, key: L.key, text: L.text, age: L.t, leaving: L.leaving,
         full: !L.leaving && paintTime(L) >= paintDuration(L),
+        fullFor: +L.fullFor.toFixed(2), need: +L.need.toFixed(2), owed: owes(L), voice: L.len,
       }));
     },
     /** what was drawn in the last frame: boxes and how present each line is (tests and measures) */
@@ -467,7 +490,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     /** restart the newest line from its first word, held `hold` s, then leaving (a strip of frames across one line's life);
      *  the owner's later lines are not taken meanwhile */
     replay(hold?: number) { const L = [...lines.values()].filter(q => !q.thought).sort((a, b) => b.seed - a.seed)[0] ?? [...lines.values()].sort((a, b) => b.seed - a.seed)[0]; if (!L) return null;
-      for (const [id, q] of lines) if (q !== L) lines.delete(id); L.t = 0; L.tl = 0; L.leaving = false; L.motes = []; L.hold = hold ?? Math.max(L.reveal + 2.2, L.reveal * 1.6); replaying = L; replayQuiet = L.hold + spec.out + 1.5; return { reveal: L.reveal, secs: L.hold, out: spec.out }; },
+      for (const [id, q] of lines) if (q !== L) lines.delete(id); L.t = 0; L.tl = 0; L.leaving = false; L.motes = []; L.hold = hold ?? (spec.read ? Math.max(paintDuration(L) + L.need, L.len) : Math.max(L.reveal + 2.2, L.reveal * 1.6)); replaying = L; replayQuiet = L.hold + spec.out + 1.5; return { reveal: L.reveal, secs: L.hold, out: spec.out }; },
     lineState() { const L = replaying ?? [...lines.values()].sort((a, b) => b.seed - a.seed)[0]; return L ? { key: L.key, who: L.who, text: L.text, t: +L.t.toFixed(2), reveal: +L.reveal.toFixed(2), secs: +(L.hold ?? L.reveal + 2.2).toFixed(2), out: spec.out, leaving: L.leaving, tl: +L.tl.toFixed(2) } : null; },
     /** the lettering's measured x-height (px) and up to `n` sample points, spread over the newest line's words: a point inside a
      *  letter's stroke (f), and the point just outside that stroke (o: what the eye sets the letter against: its edge, glow or

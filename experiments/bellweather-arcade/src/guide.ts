@@ -216,13 +216,21 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   const heldAt = new Map<Bark, number>();
   /** a new line takes the floor: the passing line showing gives way (`who`'s own lines end) */
   const giveWay = (who: string) => {
-    for (const x of barks) if (x.t > 0 && (x.who === who || (!x.held && x.t < BARK_RESUME))) endBark(x);
+    for (const x of barks) if (x.t > 0 && (x.who === who || (!x.held && x.t < BARK_RESUME && !readHold?.(x.who, x.text)))) endBark(x);
     for (const x of barks) if (x.t > 0 && !x.held) holdBark(x);
   };
   /** a line put on hold: hidden, its voice and its speaker's mouth stop until it comes back (backBark) */
   const holdBark = (x: Bark) => { x.held = true; x.el.hidden = true; heldAt.set(x, voiceClock); if (x.voiced) { voice?.stopSpeaker(x.who); x.voiced = false; } const L = lines.get(x.who); if (L && L.text === x.text) L.len = 0; };
   const backBark = (x: Bark) => { x.held = false; x.el.hidden = false; heldAt.delete(x); said(x.who, x.text); speakBark(x); };
+  // (task P1-H2b) the hold: a painted line still owed its reading time or its voice (asked of the in-world layer, `hud=world`, the
+  // only one that sets `readHold`) is kept up past its own time, and a line said meanwhile waits for the floor (READ_WAIT_STALE s at
+  // most); a thought still owed is not put away for the one-button offer. Unset (the default interface), nothing here changes.
+  let readHold: ((who: string, text: string) => boolean) | null = null, readBusy: (() => boolean) | null = null;
+  const READ_WAIT_STALE = 20, readWaiting: { who: string; text: string; sec: number; opts: BarkOpts; rank: 'speech' | 'bark'; at: () => T.Vector3 | null; when: number }[] = [], readWaitLog: { text: string; secs: number; dropped: boolean }[] = [];
+  const speechOwed = () => !!readHold && (barks.some(b => barkUp(b) && readHold!(b.who, b.text)) || (cardOpen && !isRibbon() && readHold(cardWho, cardText))
+    || (thoughtT > 0 && !thought.hidden && readHold(thoughtWho === 'warden' ? 'Warden' : 'Zip', thought.textContent ?? '')) || !!readBusy?.());
   const showBark = (who: string, text: string, sec: number, opts: BarkOpts, rank: 'speech' | 'bark', at: () => T.Vector3 | null): number => {
+    if (speechOwed() && !barks.some(b => b.t > 0 && b.who === who && b.text === text)) { readWaiting.push({ who, text, sec, opts, rank, at, when: voiceClock }); return 0; }
     // one passing line on screen: the speaker's own earlier one ends; another's gives way and comes back after this one if it
     // still has a while to run (a line held up while Zip stands by, Mira's unfinished sentence), else it ends
     giveWay(who);
@@ -247,7 +255,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     toastRank = rank; toastEl.textContent = text; toastEl.hidden = false; toastEl.classList.remove('stars');
     toastEl.classList.remove('pop'); void toastEl.offsetWidth; toastEl.classList.add('pop');
     if (thinker) overlay.pin('toast', toastEl, () => thinker ? toastAt.copy(thinker()).setY(thinker().y + 2.3) : null, { rank: 7, lift: 0 }); else overlay.unpin('toast');
-    clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { toastEl.hidden = true; }, ms);
+    clearTimeout(toastTimer); const hide = () => { if (readHold?.('Zip', toastEl.textContent ?? '')) toastTimer = window.setTimeout(hide, 100); else toastEl.hidden = true; }; toastTimer = window.setTimeout(hide, ms);
   };
   /** a toast waits while anything else speaks (at most TOAST_STALE s, then it has lost its moment); a line with no place
    *  in the world shown as a toast keeps its line's rank */
@@ -255,7 +263,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     // an answer to the player's own tap goes ahead of the queue (only story speech holds it): a thought or a passing line
     // showing waits under it, as under a reaction (task P1-V2)
     if (rank === 'toast' && performance.now() - lastInput < ANSWER_MS && !(cardOpen && !isRibbon())) { showToast(text, ms, 'answer'); return; }
-    if (rank !== 'speech' && above(rank)) { toastQueue.push({ text, ms, at: voiceClock, scene: sceneNow() }); if (toastQueue.length > 3) toastQueue.shift(); return; }
+    if (rank !== 'speech' && (above(rank) || (!toastEl.hidden && !!readHold?.('Zip', toastEl.textContent ?? '')))) { toastQueue.push({ text, ms, at: voiceClock, scene: sceneNow() }); if (toastQueue.length > 3) toastQueue.shift(); return; }
     showToast(text, ms, rank);
   };
   // for tests: seconds spent with 0, 1, 2 … talking items on screen at once, and the pairs seen together
@@ -309,6 +317,12 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     get passed() { return passedLog; },
     /** who is speaking on the open card ('' when none, or no speaker) */
     get speaker() { return cardOpen ? cardWho : ''; },
+    /** (task P1-H2b) the in-world layer's hold: (who, words) => that painted line is still owed its reading time or its voice */
+    set readHold(fn: ((who: string, text: string) => boolean) | null) { readHold = fn; },
+    /** (task P1-H2b) the layer has a line of its own still owed (Zip's goal thought): a line said meanwhile waits for it too */
+    set readBusy(fn: (() => boolean) | null) { readBusy = fn; },
+    /** (task P1-H2b, tests) lines that waited for the floor: their words, seconds waited, dropped as stale */
+    get readWaits() { return readWaitLog.slice(); },
     /** what talks on screen now, for a layer that letters it in the world instead (task P1-H1, `hud=world`): the open speaker's
      *  line (and how many real choices it carries), each passing line showing, Zip's or the Warden's thought, each world label;
      *  each with its speaker, words, anchor, the speaker's face on screen and the line's spoken length (s). Read-only. */
@@ -367,7 +381,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     signsMatter(ids: string[]) { signInset.matter(ids); },
     /** what a speaker is saying in passing now ('' when nothing) */
     // (a line waiting for the floor is still the speaker's line: the story does not say it again)
-    barkOf(who: string) { const b = barks.find(x => x.who === who && x.t > 0 && (x.held || !x.el.hidden)); return b ? b.el.textContent ?? '' : ''; },
+    barkOf(who: string) { const b = barks.find(x => x.who === who && x.t > 0 && (x.held || !x.el.hidden)); return b ? b.el.textContent ?? '' : readWaiting.find(q => q.who === who)?.text ?? ''; },
     /** end passing lines at once (one speaker's, or everyone's): bubble and voice, and any of theirs still waiting */
     quiet(who?: string) { for (const b of barks) if (b.t > 0 && (!who || b.who === who)) { if (b.who) voice?.stopSpeaker(b.who); b.t = 0; b.el.hidden = true; b.who = ''; b.held = false; b.voiced = false; }
       for (let i = barkQueue.length - 1; i >= 0; i--) if (!who || barkQueue[i].who === who) barkQueue.splice(i, 1); },
@@ -535,7 +549,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     /** whether an item asked for in scene `s` may show now ('show'), waits ('wait') or has lost its place ('drop') */
     sceneFate,
     /** something that outranks `kind` is on screen now: an item of that kind waits */
-    voiceAbove(kind: VoiceKind) { return above(kind); },
+    // (task P1-H2b, the hold: a loud callout or a lab cut-in waits while Zip's painted thought is still owed its reading time)
+    voiceAbove(kind: VoiceKind) { return above(kind) || (kind === 'callout' && thoughtT > 0 && !thought.hidden && !!readHold?.(thoughtWho === 'warden' ? 'Warden' : 'Zip', thought.textContent ?? '')); },
     /** an item of `kind` is on screen now */
     speaking(kind: VoiceKind) { return showingKind(kind); },
     /** for tests: what speaks now by rank, what waits, and seconds spent with 0, 1, 2 … voices on screen at once */
@@ -629,7 +644,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       // (a new goal reads in full for its few seconds once it can be seen: it yields to every voice, task P1-V)
       if (goalT > 0 && !voiceBusy && (goalT -= dt) <= 0) goal.classList.add('quiet');
       goalAge += dt; if (starGoalsT > 0 && (starGoalsT -= dt) <= 0) starGoals.hidden = true;
-      if (lineT > 0 && cardOpen && (lineT -= dt) <= 0) lineGo?.();
+      if (lineT > 0 && cardOpen && (lineT -= dt) <= 0) { if (readHold?.(cardWho, cardText)) lineT = 1e-3; else lineGo?.(); }
       // passing lines (task P1-V): one shows; a passing line of lower rank waits, its time paused, while a higher voice
       // speaks; a line put on hold comes back once the floor is free, unless it has waited longer than BARK_STALE
       const speechCard = cardOpen && !isRibbon();
@@ -639,7 +654,13 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       for (const b of barks) if (b.t > 0) {
         if (b.held) { if (voiceClock - (heldAt.get(b) ?? voiceClock) > BARK_STALE) endBark(b); continue; }
         const wait = above(b.rank); if (b.el.hidden !== wait) b.el.hidden = wait;
-        if (!wait && (b.t -= dt) <= 0) endBark(b);
+        if (!wait && (b.t -= dt) <= 0) { if (readHold?.(b.who, b.text)) b.t = 1e-3; else endBark(b); }
+      }
+      // (task P1-H2b) a line that waited for the floor takes it once the line before has been read
+      if (readWaiting.length && !speechOwed() && !speechCard) {
+        const q = readWaiting.shift()!, secs = voiceClock - q.when, dropped = secs > READ_WAIT_STALE;
+        readWaitLog.push({ text: q.text, secs: +secs.toFixed(2), dropped }); if (readWaitLog.length > 40) readWaitLog.shift();
+        if (!dropped) showBark(q.who, q.text, q.sec, q.opts, q.rank, q.at);
       }
       if (!barks.some(b => b.t > 0 && !b.held)) {
         const back = barks.filter(b => b.t > 0 && b.held).sort((a, b) => (heldAt.get(b) ?? 0) - (heldAt.get(a) ?? 0))[0];
@@ -651,7 +672,9 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
         }
       }
       // toasts: the least of the voices; one showing goes when another speaks, one asked for meanwhile waits TOAST_STALE s
-      if (!toastEl.hidden && toastRank === 'toast' && above('toast')) { toastEl.hidden = true; clearTimeout(toastTimer); }
+      if (!toastEl.hidden && toastRank === 'toast' && above('toast')) { toastEl.hidden = true; clearTimeout(toastTimer);
+        // (task P1-H2b, the hold: a toast put away before it could be read waits for its turn instead, while it is still fresh)
+        if (readHold?.('Zip', toastEl.textContent ?? '')) toastQueue.unshift({ text: toastEl.textContent ?? '', ms: 1800, at: voiceClock, scene: sceneNow() }); }
       if (toastEl.hidden && toastQueue.length) {
         for (let i = toastQueue.length - 1; i >= 0; i--) if (voiceClock - toastQueue[i].at > TOAST_STALE || sceneFate(toastQueue[i].scene) === 'drop') toastQueue.splice(i, 1);
         const i = toastQueue.findIndex(q => sceneFate(q.scene) === 'show');
@@ -710,10 +733,10 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       const speaking = above('thought');
       // (a thought kept waiting more than 8 s is dropped: "Let's collect some" after all three were collected is stale)
       if (offerGone < 1 && !inEngine) for (let i = thoughts.length - 1; i >= 0; i--) if (thoughts[i].who === 'zip' && !thoughts[i].keep && thoughtClock - thoughts[i].at > 8) thoughts.splice(i, 1);
-      const offerHold = offerGone < 1 && !inEngine, zipHeld = (who: 'zip' | 'warden' | undefined, react = false) => (offerHold && who === 'zip' && !react) || speaking;
-      if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld && !roomHeld && !zipHeld(thoughtWho, thoughtReact)) { thoughtT -= dt; thoughtShown += dt; } if (thoughtT <= 0) { thought.hidden = true; thoughtGap = .35; } }
+      const offerHold = offerGone < 1 && !inEngine, zipHeld = (who: 'zip' | 'warden' | undefined, react = false) => (offerHold && who === 'zip' && !react && !(thoughtT > 0 && readHold?.('Zip', thought.textContent ?? ''))) || speaking;
+      if (thoughtT > 0) { if (!cardOpen && !thoughtsHeld && !roomHeld && !zipHeld(thoughtWho, thoughtReact)) { thoughtT -= dt; thoughtShown += dt; } if (thoughtT <= 0) { if (!thought.hidden && readHold?.(thoughtWho === 'warden' ? 'Warden' : 'Zip', thought.textContent ?? '')) thoughtT = 1e-3; else { thought.hidden = true; thoughtGap = .35; } } }
       // (one asked for in the world waits out a flight or a film: task P1-V)
-      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : thoughts.findIndex(x => x.anywhere || sceneFate(x.scene ?? 'world') !== 'wait'); if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !roomHeld && !zipHeld(thoughts[ti]?.who, thoughts[ti]?.react) && thoughtGap <= 0 && thinker) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thoughtReact = !!s.react; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; shownLog.push(s.text.slice(0, 60)); if (shownLog.length > 40) shownLog.shift(); thoughtT = 2.4 + s.text.length * .05; thoughtShown = 0; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else if (voice?.has('Zip', s.text)) { void voice.play('Zip', s.text, { channel: 'bark', clarity: zipClarity }); thoughtT = Math.max(thoughtT, voice.duration('Zip', s.text) + .6); } else sfx.hmm(); } }
+      else { thoughtGap -= dt; const ti = inEngine ? thoughts.findIndex(x => x.engine) : thoughts.findIndex(x => x.anywhere || sceneFate(x.scene ?? 'world') !== 'wait'); if (thoughts.length && ti >= 0 && !cardOpen && !thoughtsHeld && !roomHeld && !zipHeld(thoughts[ti]?.who, thoughts[ti]?.react) && thoughtGap <= 0 && thinker && !readBusy?.()) { const s = thoughts.splice(ti, 1)[0]; thoughtWho = s.who; thoughtEngine = !!s.engine; thoughtReact = !!s.react; thought.className = 'thought' + (s.who === 'warden' ? ' warden' : ''); thought.textContent = s.text; shownLog.push(s.text.slice(0, 60)); if (shownLog.length > 40) shownLog.shift(); thoughtT = 2.4 + s.text.length * .05; thoughtShown = 0; if (s.who === 'warden') { if (voice?.has('Warden', s.text)) { void voice.play('Warden', s.text, { channel: 'bark', fx: 'villain-inner' }); thoughtT = Math.max(thoughtT, voice.duration('Warden', s.text) + .6); } else sfx.whisper(); } else if (voice?.has('Zip', s.text)) { void voice.play('Zip', s.text, { channel: 'bark', clarity: zipClarity }); thoughtT = Math.max(thoughtT, voice.duration('Zip', s.text) + .6); } else sfx.hmm(); } }
       if (thoughtT > 0 && thinker) {
         const hide = cardOpen || thoughtsHeld || roomHeld || zipHeld(thoughtWho, thoughtReact); if (thought.hidden !== hide) thought.hidden = hide;
         // Zip thinks over his head (and from the screen edge when off screen); the Warden is a voice at the top

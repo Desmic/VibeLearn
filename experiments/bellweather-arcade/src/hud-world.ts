@@ -17,6 +17,8 @@ export interface HudWorldOpts {
   stick: () => { active: boolean } | null;
   introducingWords?: () => boolean;
   bystanders?: () => readonly { root: T.Object3D; head: T.Object3D; headTop: T.Object3D }[] | undefined;
+  /** (task P1-H2b) show the way's motes a while (what a tap on Zip shows, without turning him) */
+  showWay?: () => void;
   /** (task P1-H2) a named place in the world (a count's lamps stand by it), or null */
   mark?: (name: string) => T.Vector3 | null;
 }
@@ -29,6 +31,9 @@ export function buildHudWorld(o: HudWorldOpts) {
   const ready = Promise.all(Object.values(HUD_FACES).filter(f => f === spec.face || f === spec.labelFace).map(async f => { try { const ff = new FontFace(f.family, `url(${f.url})`, { weight: String(f.weight) }); await ff.load(); document.fonts.add(ff); } catch (e) { console.warn('[hud] face not loaded', f.family, e); } }));
   const air = createAirLetters(host, o.camera, spec, { mode: o.mode, scene: o.scene });
   ready.then(() => air.setSpec(spec));
+  // (task P1-H2b) the arbiter keeps a painted line up while it is still owed its reading time or its voice, and the next waits
+  const hold = guide as { readHold: ((who: string, text: string) => boolean) | null; readBusy: (() => boolean) | null };
+  hold.readHold = (_who, text) => air.owed(undefined, text); hold.readBusy = () => air.owed('goal') || air.owed('toast');
   const tint = (who: string) => HUD_WORLD.tints[who] ?? (HUD_WORLD.town.test(who) ? HUD_WORLD.tints.town : HUD_WORLD.tints.default);
   const head = new T.Vector3(), folkAt = new T.Vector3();
   const zipHead = () => head.copy(o.zip()).setY(o.zip().y + o.zipTop() + .15);
@@ -36,6 +41,8 @@ export function buildHudWorld(o: HudWorldOpts) {
   // ── Zip's thought carries the goal ──
   let goalKey = '', goalAt = -1, goalLine: { text: string; until: number } | null = null, lastThought = -1e9, still = 0, clock = 0;
   let recall = false;
+  // (task P1-H2b) a lost player: the nearest Zip has come to the beacon this spell, seconds without headway, the spell's return used
+  let lostRef = -1, lostT = 0, lostUsed = false, lostKey = '';
   const thoughtFor = (goal: string) => { for (const [re, t] of HUD_WORLD.goalThoughts) if (re.test(goal)) return t; return goal.replace(/\s*\(.*?\)\s*/g, ' ').trim().replace(/^./, c => c.toLowerCase()); };
   // ── the thumb's ghost, the first time a thing is offered ──
   let ghost: { at: () => T.Vector3 | null; t: number } | null = null; const ghostSeen = new Set<string>(JSON.parse(localStorage.getItem(HUD_WORLD.ghost.key) ?? '[]'));
@@ -49,9 +56,10 @@ export function buildHudWorld(o: HudWorldOpts) {
       const choices = q.key === 'card' && q.choices > 0 ? choiceButtons().map(b => labelOf(b)) : undefined;
       out.push({ key: q.key, who, text: q.text, tint: q.tone === 'warden' ? HUD_WORLD.tints.Warden : tint(who), at: q.at, face: q.face, len: q.len, voiced: true, thought: q.kind === 'thought', choices, style: q.kind === 'label' ? 'label' : 'line' });
     }
-    // a toast: said by Zip (his reaction), or cut where the thing shows it itself (data: HUD_WORLD.toasts)
+    // a toast: said by Zip (his reaction), or cut where the thing shows it itself (data: HUD_WORLD.toasts); (task P1-H2b) not
+    // lettered while his thought is up (the thought outranks it)
     const te = host.querySelector<HTMLElement>(':scope > .toast');
-    if (te && !te.hidden && te.textContent) { const how = HUD_WORLD.toasts.find(([re]) => re.test(te.textContent ?? ''))?.[1] ?? 'Zip'; toastSeen = te.textContent;
+    if (te && !te.hidden && te.textContent && !out.some(q => q.key === 'thought')) { const how = HUD_WORLD.toasts.find(([re]) => re.test(te.textContent ?? ''))?.[1] ?? 'Zip'; toastSeen = te.textContent;
       if (how === 'Zip') out.push({ key: 'toast', who: 'Zip', text: te.textContent, tint: tint('Zip'), at: zipHead, face: [], len: 1 + te.textContent.length * .05, voiced: false, thought: true }); }
     // a sign read close up: its words lettered at the sign, in the world's face (not a card)
     const si = host.querySelector<HTMLElement>(':scope > .sign-insets');
@@ -64,7 +72,7 @@ export function buildHudWorld(o: HudWorldOpts) {
       if (li.length) out.push({ key: 'stars', who: 'Zip', text: li.map(e => (e.textContent ?? '').replace(/^[★☆]\s*/, '')).join('\n'), lit: li.map(e => e.classList.contains('on')), tint: tint('Zip'), at: zipHead, face: [], len: 3, voiced: false, style: 'bells' }); }
     // the townsfolk's greeting (painted-life.ts): its own bubble, pinned as 'folk-bubble'
     const fb = host.querySelector<HTMLElement>(':scope > .speech:not(.bark)');
-    if (fb && !fb.hidden) { const who = fb.dataset.who ?? 'town'; out.push({ key: 'folk', who, text: fb.textContent ?? '', tint: tint(who), at: () => { const p = guide.overlay.anchor('folk-bubble'); return p ? folkAt.copy(p) : null; }, face: [], len: 1 + (fb.textContent ?? '').length * .055, voiced: true }); }
+    if (fb && !fb.hidden && !air.read(fb.textContent ?? '')) { const who = fb.dataset.who ?? 'town'; out.push({ key: 'folk', who, text: fb.textContent ?? '', tint: tint(who), at: () => { const p = guide.overlay.anchor('folk-bubble'); return p ? folkAt.copy(p) : null; }, face: [], len: 1 + (fb.textContent ?? '').length * .055, voiced: true }); }
     // (one speaker at a time: the first who speaks keeps the floor, by the guide's own order: the open line, then lines in passing,
     // then a townsperson's greeting; the others are not lettered meanwhile)
     { const sp = out.filter(q => !q.thought && q.style !== 'label' && q.style !== 'bells'); for (const q of sp.slice(1)) if (q.who !== sp[0].who) out.splice(out.indexOf(q), 1); }
@@ -74,6 +82,8 @@ export function buildHudWorld(o: HudWorldOpts) {
     return out.some(q => q.key !== 'label' && !q.key.startsWith('label-')) ? out.filter(q => !q.key.startsWith('label-')) : out;
   }
   const signAt = new T.Vector3();
+  const lostLog: { t: number; goal: string }[] = [];
+  const kept = new Map<string, { q: AirLineIn; at: number }>(), keepKey = (k: string) => k === 'folk' || k.startsWith('label-');
   let toastSeen = '';
   const choiceButtons = () => [...host.querySelectorAll<HTMLButtonElement>(':scope > .story-card:not(.ribbon) .story-choices button:not(.advance)')];
   /** a choice's words (its key number is the keyboard's, not the world's) */
@@ -89,7 +99,22 @@ export function buildHudWorld(o: HudWorldOpts) {
     const st = o.stick(); if (st?.active && !stickKnown) { stickKnown = true; host.classList.add('hw-stick-known'); }
     // (labels are not talk: Zip's goal thought outranks the world's own labels, rule 3; task P1-H2)
     // (a loud callout or a lab cut-in has the floor too: Zip's goal thought waits under them)
-    let L = lines(); const talking = L.some(q => !q.key.startsWith('label-') && q.key !== 'act') || guide.speaking('callout') || guide.speaking('cutin'); host.classList.toggle('hw-talking', talking || air.busy);
+    let L = lines();
+    // (task P1-H2b) what the guide does not time (the world's own lettering, a sign's words, a townsperson's greeting) stays until it
+    // has been read, and the next of its kind waits for it; a label gives way to anyone speaking, a greeting to the story's speech
+    // (one put away under talk comes back once the talk is over, if it has not been read and is not KEEP_BACK s old)
+    for (let i = 0; i < L.length; i++) { const q = L[i]; if (!keepKey(q.key)) continue; const old = kept.get(q.key);
+      if (old && old.q.text !== q.text && air.owed(old.q.key, old.q.text)) L[i] = old.q;
+      // (a greeting does not start over Zip's goal thought still being read)
+      else if (q.key === 'folk' && !(old && old.q.text === q.text) && air.owed('goal')) { L.splice(i--, 1); }
+      else kept.set(q.key, { q, at: clock }); }
+    for (const [k, { q, at }] of kept) { if (L.some(x => x.key === k)) continue;
+      const free = q.key === 'folk' ? !L.some(x => !x.thought && x.style !== 'label' && x.style !== 'bells') : !L.some(x => !x.key.startsWith('label-') && x.key !== 'act') && !guide.speaking('callout') && !guide.speaking('cutin');
+      if (air.read(q.text) || clock - at > HUD_WORLD.keepBack) kept.delete(k); else if (free && (air.owed(q.key, q.text) || !air.drawn.some(d => d.key === k))) L.push(q); }
+    // (task P1-H2b, one thing to read: the world's labels wait under a loud callout or a lab cut-in, and one label at a time)
+    if (guide.speaking('callout') || guide.speaking('cutin')) L = L.filter(q => !q.key.startsWith('label-'));
+    { const first = L.find(q => q.key.startsWith('label-')); if (first) L = L.filter(q => !q.key.startsWith('label-') || q === first); }
+    const talking = L.some(q => !q.key.startsWith('label-') && q.key !== 'act') || guide.speaking('callout') || guide.speaking('cutin'); host.classList.toggle('hw-talking', talking || air.busy);
     host.classList.toggle('hw-choice', guide.onScreen().some(q => q.key === 'card' && q.choices > 0));
     // the goal: a new one is Zip's thought a moment later; standing still a while brings it back
     // Keep the objective in the guide. Only its thought yields to an equivalent, usable action.
@@ -101,7 +126,15 @@ export function buildHudWorld(o: HudWorldOpts) {
       air.dismiss('goal');
       goalKey = key; goalAt = goal ? clock : -1;
     }
-    if (goalLine && clock > goalLine.until) goalLine = null;
+    if (goalLine && clock > goalLine.until && !air.owed('goal')) goalLine = null;
+    // (task P1-H2b) no headway toward the goal while its thought is away: it comes back, with the way's motes, once a spell
+    { const b = guide.beaconAt, z = o.zip(), L0 = HUD_WORLD.lost;
+      if (!b || !goal || guide.cardOpen) { lostRef = -1; lostT = 0; }
+      else { const d = Math.hypot(z.x - b.x, z.z - b.z);
+        if (lostRef < 0 || key !== lostKey) { lostRef = d; lostT = 0; lostUsed = false; lostKey = key; }
+        if (d < lostRef - L0.headway) { lostRef = d; lostT = 0; lostUsed = false; }
+        else if (!goalLine) lostT += dt;
+        if (!lostUsed && lostT > L0.secs && !talking) { lostUsed = true; recall = true; lostLog.push({ t: +clock.toFixed(1), goal: thoughtFor(goal) }); o.showWay?.(); } } }
     // (nor between Zip's own queued thoughts: the goal waits until he has done thinking, or it flickers up for a moment between them)
     if (!goalLine && goal && !talking && !guide.cardOpen && (!guide.thinking || guide.waitingForPickup)) {
       const fresh = goalAt >= 0 && clock - goalAt > HUD_WORLD.goalDelay, idle = still > HUD_WORLD.stillSecs && clock - lastThought > HUD_WORLD.again;
@@ -235,6 +268,8 @@ export function buildHudWorld(o: HudWorldOpts) {
       /** (task P1-H2, the flow tests) the goal as the player meets it: the objective's words (the thought Zip writes from them) */
       goal: guide.goalText, lamps: lampGroup.visible ? lamps.filter(l => l.mesh.visible).map(l => +l.on.toFixed(2)) : [], toast: toastSeen }; },
     lineState() { return air.lineState(); },
+    /** (task P1-H2b, tests) each time the goal came back to a lost player: when (s) and the thought */
+    get lost() { return lostLog.slice(); },
     replay(hold?: number) { return air.replay(hold); },
     /** the lettering's x-height and its contrast against what is behind it at ten points (WCAG ratio; the lowest) */
     measure() {

@@ -873,6 +873,29 @@
       ]
     },
     {
+      "id": "readtable",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "world",
+        "flow"
+      ],
+      "run": "node tools/readtable.mjs --root <build> --out <dir> --input touch --viewport 844x390 [--voices 0]",
+      "cost": "~3 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "The reading table (task P1-H2b): a patient player (the speedrun's route and stations, never skipping the film, answering a card once its line is read) plays from the title to the end of the first flight with the in-world interface on; for every painted line (speech, thought, the goal thought, the one action, labels) its words, seconds from first pixel to fully drawn, seconds fully drawn, why it left and the reader's need (src/worlds/first-words-hud.ts HUD_READING). Reports lines short of their need, the worst ten, the stretch's length in game seconds and lines the guide put up that were never painted. Software renderer: game time, not frame time.",
+      "affects": [
+        "src/kit/air-letters.ts",
+        "src/hud-world.ts",
+        "src/worlds/first-words-hud.ts",
+        "src/guide.ts",
+        "src/story.ts"
+      ]
+    },
+    {
       "id": "attackprobe",
       "scope": "game",
       "kind": "tool",

@@ -98,6 +98,34 @@ async function game() {
   await pose(2.4, -10.2, 0); await until(() => actOn('Finish'), 20);
   await sim(1.2);
 }
+// (task P1-H2b) Mira's "Words are up" once it is fully drawn; the first goal thought; the goal coming back to a lost player at the
+// outlook (after the attack, Zip walks away from the way and stands)
+const said = t => page.evaluate(t => window.__vlGuide.onScreen().some(x => x.text.includes(t)), t);
+const painted = key => page.evaluate(key => (window.__vlHudWorld?.air.paintState() ?? []).some(p => p.key === key && p.full), key);
+async function wordsup() {
+  await open(''); await skipOpening();
+  await until(() => said('Words are up'), 20, .25);
+  await sim(1.3);
+}
+async function goal1() {
+  await open(''); await skipOpening();
+  // (the first goal as the player meets it: the objective line without the switch, Zip's thought with it)
+  await until(async () => await painted('goal') || await page.evaluate(() => !!window.__vlGuide.goalText && !window.__vlHudWorld && !!document.querySelector('.goal-line:not([hidden])')), 40, .25);
+  await sim(1.3);
+}
+async function lost() {
+  await open('spark');
+  // (the broken shout first: the spark's goal and its beacon come after it)
+  if (await until(() => actOn('Call'), 15, .25)) { await tapAct(); await sim(3); }
+  await until(() => page.evaluate(() => !!window.__vlGuide.beaconAt && !window.__vlStory.frozen), 20, .5);
+  await sim(8);
+  // away from the spark's beacon, a step at a time, then standing
+  const b = await page.evaluate(() => { const b = window.__vlGuide.beaconAt; return [b.x, b.z]; });
+  for (let i = 0; i < 8; i++) { const z = await page.evaluate(() => window.__arcade.snapshot().position), dx = z[0] - b[0], dz = z[2] - b[1], L = Math.hypot(dx, dz) || 1;
+    await page.evaluate(([x, z]) => window.__arcade.simulate(.5, { walkTo: [x, z] }), [z[0] + dx / L * .6, z[2] + dz / L * .6]); }
+  await until(() => page.evaluate(() => (window.__vlHudWorld?.lost?.length ?? 0) > 0), 20, .25);
+  await sim(1.3);
+}
 async function attack() {
   await open('attack');
   await until(() => page.evaluate(() => { const a = document.querySelector('.context-act[data-action="cast"]'); return !!a && !a.hidden; }), 60, .5);
@@ -132,7 +160,7 @@ const lineState = () => page.evaluate(() => window.__vlHudWorld?.lineState?.() ?
 const report = { viewport: `${W}x${H}`, extra: EXTRA, moments: {} };
 for (const M of MOMENTS) {
   const t0 = Date.now();
-  await ({ m1, m2, word, game, attack, misfire })[M]();
+  await ({ m1, m2, word, game, attack, misfire, wordsup, goal1, lost })[M]();
   const c = await census(); const r = { census: c.out, world: c.hw, cover: cover(c), toRead: toRead(c), line: await lineState() };
   await shot(M);
   if (arg('measure', '0') === '1') { r.frameMs = await frameTime(); r.letters = await page.evaluate(() => window.__vlHudWorld?.measure?.() ?? null); }

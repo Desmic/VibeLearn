@@ -12,7 +12,14 @@ export const HUD_FACES: Record<string, AirFace> = {
   fraunces: { family: 'Fraunces', url: '/fonts/fraunces-latin-600.woff2', weight: 600 },
 };
 
+/** (task P1-H2b) the time a reader needs for a line: `base` s plus `perWord` s a word (about 200 words a minute, slower than
+ *  silent reading because the eye is also on the game). A painted line arrives within a third of that (never later than
+ *  `arriveMax` s), then stays fully drawn at least that long and until its voice has ended; the speaker after it waits. `cap`: no
+ *  line is held past this age (s) */
+export const HUD_READING = { base: .8, perWord: .30, arriveMax: 1.2, cap: 14 };
+
 const base = {
+  read: HUD_READING,
   // (an x-height of 10 px on a phone held sideways: a phone's body text is about 9 px; the old cards' 15.5 px Trebuchet is 8 px)
   xHeight: 10, xHeightTall: 10, thoughtScale: .82, maxW: .4, maxWTall: .68, maxWpx: 330, gap: 16,
   // (unvoiced: about 22 characters a second, so a line is said before it is read; voiced: the words keep pace with the voice)
@@ -34,20 +41,29 @@ export const HUD_SAY: Record<'a' | 'b' | 'c', AirSpec> = {
 };
 
 export const HUD_WORLD = {
+  /** (task P1-H2b) the reader's pace (HUD_READING) */
+  reading: HUD_READING,
   /** each speaker's colour of light (teal is live speech; the leads tinted within it); `town` for any townsperson's voice */
   tints: { Mira: '#2fe0c0', Zip: '#7fe8f4', Gate: '#9fe9b8', Warden: '#e6ecf4', town: '#5fd6c4', default: '#5fd6c4' } as Record<string, string>,
   /** voices that are townsfolk (worlds/bellweather-lines.ts TOWN_VOICES) */
   town: /^(folk\d|Gardener|Neighbour|Townsperson)$/,
   /** Zip's thought carries the goal: the short thought for a goal (first match), else the goal itself, lower case, counts dropped */
+  // (task P1-H2b, run 55: "I did not know what get your voice back meant in practice": each thought names an act and a thing)
   goalThoughts: [
-    [/skiff's words/i, 'the skiff needs two words'],
+    [/voice back/i, 'catch that spark: it\'s my voice'],
+    [/skiff's words/i, 'find two words for the skiff'],
     [/wake the skiff/i, 'now wake the skiff'],
-    [/hang the lantern/i, 'the lantern goes on the skiff'],
-    [/take the satchel/i, 'that satchel, by the landing'],
-    [/notes|boards/i, 'the boards have notes for me'],
-    [/gate/i, 'the gate wants my notes'],
-    [/board the skiff/i, 'back aboard the skiff'],
+    [/hang the lantern/i, 'hang the lantern on the skiff'],
+    [/take the satchel/i, 'take that satchel by the landing'],
+    [/notes|boards/i, 'read the notes on the boards'],
+    [/gate/i, 'bring my notes to the gate'],
+    [/board the skiff/i, 'board the skiff again'],
   ] as [RegExp, string][],
+  /** (task P1-H2b) a lost player gets the goal back: while Zip's goal thought is not up and he has come no nearer the goal's
+   *  beacon by `headway` m for `secs` s (walking away or standing), his thought returns and the way's motes show, once a spell */
+  lost: { secs: 10, headway: 1.5 },
+  /** (task P1-H2b) a sign's words or a greeting put away under talk before it was read comes back after it, within this many s */
+  keepBack: 6,
   /** Zip writes it on a new goal, and when the player has stood still this long (s); it shows this long, and not again for `again` s */
   stillSecs: 4, thoughtSecs: 3.4, again: 14,
   /** a new goal's thought waits this long after the goal arrives (s), and for the floor */

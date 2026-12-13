@@ -118,10 +118,17 @@ async function observe() {
   const shot = `${OUT}/step-${String(step).padStart(3, '0')}.png`;
   await page.screenshot({ path: shot, timeout: 120000 });
   const seen = await page.evaluate(() => {
+    // (task P1-H2b) with the in-world interface (`hud=world`) the goal is a painted thought, not the page's goal line (unseen):
+    // what is painted is read from the layer itself, and the game seconds a goal thought stood fully drawn are counted
+    const hw = window.__vlHudWorld;
+    if (hw && !window.__ptGoalSecs) { window.__ptGoalSecs = { secs: 0 }; const orig = hw.tick; hw.tick = (dt, sp) => { orig(dt, sp); if ((hw.air.paintState?.() ?? []).some(p => p.key === 'goal' && p.full)) window.__ptGoalSecs.secs += dt; }; }
+    const painted = hw ? hw.census().lines.map(l => ({ key: l.key, who: l.who, kind: l.kind, text: l.text })) : null;
     const vis = el => el && !el.hidden && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden';
     const txt = sel => [...document.querySelectorAll(sel)].filter(vis).map(e => e.innerText.trim()).filter(Boolean);
     return {
-      goal: txt('.goal-line')[0] ?? null,
+      goal: painted ? painted.find(l => l.key === 'goal')?.text ?? null : txt('.goal-line')[0] ?? null,
+      // the objective the game holds (the guide's goal; with the in-world interface it is never drawn as text), and what is painted
+      objective: window.__vlGuide?.goalText || null, painted, goalSecs: window.__ptGoalSecs ? +window.__ptGoalSecs.secs.toFixed(1) : null,
       card: txt('.story-card p')[0] ?? null,
       action: txt('.context-act')[0] ?? null,
       hint: txt('.control-hint')[0] ?? null,
@@ -228,7 +235,7 @@ function metrics() {
   const log = playLog(), goals = [], stalls = [], repeats = [], turns = []; let cur = null, failed = 0, runFrom = null, prevSig = null, lastAct = '', run = 0, prevCam = null, prevWhy = null, looked = false, goalTap = false, menuTap = false;
   for (const e of log) {
     if (e.observe) {
-      const g = e.observe.goal ?? '(no goal shown)';
+      const g = e.observe.objective ?? e.observe.goal ?? '(no goal shown)';
       if (!cur || cur.goal !== g) { cur = { goal: g, from: e.step, to: e.step }; goals.push(cur); } else cur.to = e.step;
       const sig = JSON.stringify([e.observe.goal, e.observe.writing, e.observe.buttons]);
       if (sig === prevSig) { runFrom ??= e.step - 1; } else { if (runFrom !== null && e.step - 1 - runFrom >= 3) stalls.push([runFrom, e.step - 1]); runFrom = null; }
@@ -251,12 +258,16 @@ function metrics() {
       const k = JSON.stringify(e.act); run = k === lastAct && e.act.type !== 'think' ? run + 1 : 0; lastAct = k; if (run === 2) repeats.push({ step: e.step, act: e.act.type + (e.act.label ? ' “' + e.act.label + '”' : '') });
     }
   }
-  const steps = log.filter(e => e.observe).length;
-  return { steps, stoppedAt, failed, goals: goals.map(g => ({ goal: g.goal, steps: g.to - g.from + 1, from: g.from })), firstProgress: goals[1]?.from ?? null, stalls, repeats, turns };
+  const steps = log.filter(e => e.observe).length, obs = log.filter(e => e.observe).map(e => e.observe);
+  // (task P1-H2b) how often the goal could be read: looks with a goal on screen (painted, or the goal line), and game seconds the
+  // painted goal thought stood fully drawn
+  const goalShown = obs.filter(o => o.goal).length, goalSecs = obs.reduce((a, o) => o.goalSecs ?? a, null), painted = obs.some(o => o.painted);
+  return { steps, goalShown, goalSecs, painted, stoppedAt, failed, goals: goals.map(g => ({ goal: g.goal, steps: g.to - g.from + 1, from: g.from })), firstProgress: goals[1]?.from ?? null, stalls, repeats, turns };
 }
 function metricsMd(m) {
   return [`- ${m.steps} steps; ${m.stoppedAt ? `put the phone down at step ${m.stoppedAt}` : 'did not stop on their own'}; first progress (the goal changed) at step ${m.firstProgress ?? '—'}; ${m.failed} action(s) that didn't work`,
     `- steps per goal: ${m.goals.map(g => `“${g.goal}” ${g.steps}`).join(' · ')}`,
+    `- the goal on screen ${m.painted ? '(painted in the world) ' : ''}at ${m.goalShown ?? 0} of ${m.steps} looks${m.goalSecs !== null && m.goalSecs !== undefined ? `; fully drawn for ${m.goalSecs} game seconds in all` : ''}`,
     `- stretches with nothing on screen changing (3+ steps): ${m.stalls.map(([a, b]) => `${a}–${b}`).join(', ') || 'none'}`,
     `- the same action 3+ times in a row: ${m.repeats.map(r => `step ${r.step} (${r.act})`).join(', ') || 'none'}`,
     `- the camera turned 30°+ without a drag to look: ${m.turns?.length ? m.turns.map(t => `step ${t.step} (${t.deg}°${t.cause ? ', ' + t.cause : ''})`).join(', ') : 'never'}`].join('\n');

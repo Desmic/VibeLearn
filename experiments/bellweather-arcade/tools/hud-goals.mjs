@@ -187,6 +187,55 @@ try {
       tap(0, .8);
       check('a usable object on the ray takes precedence', points === before);
     }
+    // P1-H2b. The reader's pace: a long line stays fully drawn for its reading time and its voice, the next speaker waits for it,
+    // an action never waits, a goal that changes still goes at once, and a lost player gets the goal back once a spell.
+    {
+      const { buildGuide } = await import('/src/guide.js');
+      const { HUD_READING, HUD_WORLD } = await import('/src/worlds/first-words-hud.js');
+      const host = document.createElement('div'), scene = new T.Scene();
+      host.style.cssText = 'position:fixed;inset:0'; document.body.replaceChildren(host);
+      const guide = buildGuide(scene, host, camera, host.appendChild(document.createElement('canvas')));
+      let zipAt = new T.Vector3(), points = 0;
+      const hud = buildHudWorld({ host, camera, scene, guide, mode: 'page', say: 'b', zip: () => zipAt, zipTop: () => 1, stick: () => null, showWay: () => points++ });
+      await hud.ready;
+      guide.anchor('Mira', () => new T.Vector3(-1, 1.5, 0)); guide.anchor('Baker', () => new T.Vector3(1, 1.5, 0));
+      const step = (n, speed = 0) => { for (let i = 0; i < n; i++) { guide.tick(.1, speed, 0); guide.overlay.tick(.1); hud.tick(.1, speed); } hud.draw(); };
+      const line = text => hud.air.paintState().find(p => p.text === text);
+      const long = 'Words are up, Zip! Say them where they belong, before the wind takes them!', need = HUD_READING.base + HUD_READING.perWord * long.split(/\s+/).length;
+      guide.bark('Mira', long, 1.2); step(3);
+      const first = line(long);
+      check('a long line is fully drawn within a third of its reading time (at most 1.2 s)', !!first && (step(10), line(long)?.full));
+      step(Math.ceil(need * 10) - 13);
+      check('a long line said for 1.2 s stays up while it is still owed its reading time', !!line(long) && !line(long).leaving && guide.barkOf('Mira').endsWith(long));
+      guide.bark('Baker', 'Bread!', 1.2); step(1);
+      check('a second speaker waits while the first line is owed', !line('Bread!') && !!line(long) && !line(long).leaving);
+      guide.setAction('Take it', () => {}, new T.Vector3(0, 1, 0), 'take.it'); step(2);
+      check('an action never waits for reading: painted and full at once', !!hud.air.paintState().find(p => p.key === 'act')?.full);
+      guide.setAction(null);
+      step(30);
+      check('the first line has gone once read, and the second speaker follows', (!line(long) || line(long).leaving) && !!line('Bread!'));
+      const w = guide.readWaits.find(x => x.text === 'Bread!');
+      check('the second speaker waited for the floor and was not dropped', !!w && w.secs > .5 && !w.dropped);
+      step(60);
+      // a goal thought still owed goes at once when the goal changes
+      guide.setGoal('Get your voice back'); step(10);
+      check('the goal thought names an act and a thing ("get your voice back" becomes a catch)', hud.air.textOf('goal') === HUD_WORLD.goalThoughts.find(([re]) => re.test('Get your voice back'))[1]);
+      check('the goal thought is owed its reading time', hud.air.owed('goal'));
+      guide.setGoal('Wake the skiff at the outlook'); step(1);
+      check('a changed goal still goes at once, owed or not', !hud.air.paintState().some(p => p.key === 'goal' && p.text.includes('spark')));
+      // lost: goal thought away, no headway toward the beacon for the data's seconds: it returns once, with the way's motes
+      step(60);
+      guide.setBeacon(new T.Vector3(0, 0, -20)); zipAt = new T.Vector3(0, 0, 0); step(60);
+      const before = hud.lost.length;
+      for (let i = 0; i < (HUD_WORLD.lost.secs + 2) * 10; i++) { zipAt = zipAt.clone().setZ(zipAt.z + .05); step(1, 1); }
+      check('walking away from the goal brings the goal thought back with the way\'s motes', hud.lost.length === before + 1 && points >= 1);
+      const after = hud.lost.length;
+      for (let i = 0; i < (HUD_WORLD.lost.secs + 2) * 10; i++) step(1);
+      check('once a spell: standing on does not bring it back again', hud.lost.length === after);
+      for (let i = 0; i < 100; i++) { zipAt = zipAt.clone().setZ(zipAt.z - .1); step(1, 1); }   // (nearer than the spell's best by the headway)
+      step(60); for (let i = 0; i < (HUD_WORLD.lost.secs + 2) * 10; i++) step(1);
+      check('after headway, a new spell of standing brings it back again', hud.lost.length === after + 1);
+    }
     // Use the actual guide and button here. A callback identifies the task even if the label changes.
     {
       const { buildGuide } = await import('/src/guide.js');
@@ -266,7 +315,7 @@ try {
   await button.tap();
   assert.equal(await button.getAttribute('data-calls'), '1', 'one tap invokes the action exactly once');
   assert.deepEqual(failures, []);
-  console.log('HUD goals passed: replacement, removal, speech, counts, normal fade, idle recall, action timing, touch, opening cues, word edges and face clearance');
+  console.log('HUD goals passed: replacement, removal, speech, counts, normal fade, idle recall, action timing, touch, opening cues, word edges and face clearance, reading time, waiting speaker, lost player');
 } finally {
   await browser?.close();
   await server.close();
