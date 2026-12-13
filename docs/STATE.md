@@ -1,3 +1,43 @@
+## Now (13 December 2026, morning)
+
+Keep this block current: replace it whenever something lands. The dated sections below are the record; newest
+section first, and inside a section the entries run oldest to newest (so the latest entries of 12-13 December are at
+the end of the first section, just above "10 December").
+
+- **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): code at bf35bb2, build b-b537a7b17fb2, with
+  documentation commits after it. He plays it with `experiments\bellweather-arcade\play-local.cmd`.
+- **Gates on that build:** check 18 of 18; flow test 423 passed, 1 failed at 393x760 and 425 passed, 1 failed at
+  844x390 `--reading`, the same with `&hud=world`. The one failure is P1-Y4's own outlook-rail test, which stands Zip
+  at a wall and expects him to walk 0.5 m into it; it is left as written.
+- **What changed for the player on 12-13 December:** the sculpted Zip with long rabbit ears is the default; with
+  `&hud=world` everything on screen in the first five minutes is paint in the world; Pim, Gus, one townsperson and
+  the Gate are voiced by the open model (184 of 203 lines have a voice); Zip can no longer be pinned past the
+  outlook rail; a trail of motes shows the way; a goal-arrow press no longer swings the view past its goal.
+- **Blind runs:** 55 (paint on, before the pin fix) 6 of 10; 56 (paint on, after) 7 of 10, reached the skiff rising
+  by the player's own engine. Trend, runs 46-56: 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7. Vision 2.1's rule holds: no Stop 4
+  until the first 20 minutes score 8 or more.
+- **Waiting on Desmic:**
+  1. May the worker move the outlook-rail test's starting spot 1.5 m in from the railing? (Its guard refused the edit.)
+  2. His review after playing the whole game.
+  3. By ear: the new voices (listening page `_scratch_review\voices-evening\index.html`), the hosted Gate against
+     the open one, and which two hosted clips he found faulty on 12 Dec.
+  4. Ear length: 18, 24 or 30 cm (24 in the build).
+  5. Whether live speech goes through OpenRouter; his ideation document for the maths side missions.
+- **Next, in this order** (he said not to change the order):
+  1. P1-H2b: painted lines hold long enough to read (both testers missed lines); the goal gets a lasting place in
+     the world; lines keep off every face; the loud callouts, Skip, the "shield" tag and the satchel bar leave the
+     old interface.
+  2. P1-Y5: from the outlook after Mira is taken, the way to the bell garden (run 56 walked to a dead end at the
+     railing; run 55 did not know what "get your voice back" asks for); drag-to-look amounts ("the camera fought me").
+  3. The 19 hosted lines still silent (Zip 5, Gardener 6, Neighbour 3, Oriel 2, Tavi 3), ten a day per model.
+  4. P1-H3: the stations in paint (the engine in Zip's chest, the relay, the Loom, the Chime). Then the journal and menus.
+  5. P1-A: abilities Zip remembers over time. A table of which part of a language model each stop lets the player touch.
+  6. A first duel of words (`docs/DUEL-OF-WORDS.md`), after reading the design linked from the handoff.
+  7. Mira and the other people through the game's own importer.
+- **Not verified anywhere:** the open-model clips by ear; the paint interface on a real GPU or a phone; touch on
+  glass; the "Catch holds its word" fix (never reproduced); dusk on the RTX with the sculpted Zip.
+- **How to work here:** `docs/START-HERE.md`, then `docs/WORKFLOWS.md`.
+
 ### 11 December 2026, early hours: the stops teach, one voice at a time, the year-4000 kit in the court (PC main 17b8871)
 
 - P1-L landed (PC 138fed3): the stops teach. Calls carry no size hints, each twist offers three plausible words, the

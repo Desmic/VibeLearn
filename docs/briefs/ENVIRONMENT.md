@@ -1,0 +1,33 @@
+# Shared environment for build workers
+
+Last checked: 13 December 2026. Given to every worker with its brief. The supervising session keeps this current.
+
+- **Repo (cloud copy):** `/tmp/claude-0/repo` (git, branch `main`). The game is `experiments/bellweather-arcade`.
+  Each worker has its own git worktree and branch (your launch message names them); inside it the game folder has
+  `node_modules` symlinked. Edit only inside your worktree and your scratch folder (`/tmp/claude-0/<TASK>/`).
+- **Read first:** `docs/START-HERE.md` (what the project is, test URLs, A/B switches), `docs/WORKFLOWS.md` (the
+  gates and how work lands), then what your brief names.
+- **Checks** (from the game folder): `npx tsc --noEmit`; `bash tools/build.sh` (-> `out/`); `npm run -s check`
+  (18 run, 18 passed); the flow test `node tools/flowcheck.mjs --input touch --root <frozen build> --out <dir>`
+  (393x760), and again with `--viewport 844x390 --reading`. A feature behind a URL switch is also run with
+  `VL_EXTRA='&<switch>'`. Baseline on main, 13 Dec: 423 passed, 1 failed and 425 passed, 1 failed; the one failure
+  is the outlook-rail test of task P1-Y4, left as written until the owner answers. Any other failure is yours to
+  explain.
+- **Frozen builds:** copy `out` outside the repo before a long run and symlink `node_modules` beside the copy.
+- **Running the game:** headless Chromium, software GL. Colour, glow and frame time here are not a real GPU's; say so.
+- **Locks:** two cores. Every command that starts a browser or the game runs as `flock <your lock> <command>`
+  (your launch message names `/tmp/claude-0/game.lock.1`, `.2` or `.3`), as a background command with a long
+  timeout, each job well under two hours, polled with sleeps. Batch your runs. The machine restarts without
+  warning: keep your notes file current so you can be resumed.
+- **Spec fidelity:** implement what the brief specifies. Deviations, extra ideas and doubts go in a "Proposed
+  changes" section of your report.
+- **Tests:** never change what a check asserts to make it pass. If a check is wrong, leave it failing as written
+  and say why in your report; the owner decides.
+- **Rules:** measure before and after with the same script; look at every screenshot you take; keep each file's line
+  endings (in Python, open text with `newline=''`); data over special cases; kit code (`src/kit/`) stays
+  game-agnostic; a new tool is listed in `tools/checks.json`. Keep `TASK-<X>-NOTES.md` in the game folder of your
+  worktree (done, next, measurements, commits); if it exists, a previous worker was interrupted: audit first, then
+  continue. Commit each finished part on your branch. No push. No device, browser-extension, memory, project or
+  artifact tools. No subagents. Never print any `.env` contents. If a constraint cannot be met, stop and report.
+- **Report shape:** what is committed (branch, head, build id); numbers before -> after; evidence paths you looked
+  at; checks touched and why; what changed per file; what is still weak; what is not verified; "Proposed changes".

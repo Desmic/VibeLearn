@@ -1,7 +1,8 @@
 # Start here: a readme for agents working in this repo
 
-Last checked: 29 November 2026. This page tells you what the project is, how Desmic wants work done, how to
-build, check and look at the game, and the mistakes not to repeat. If it disagrees with a newer dated note in
+Last checked: 13 December 2026. This page tells you what the project is, how Desmic wants work done, how to
+build, check and look at the game, and the mistakes not to repeat. The step lists for getting work from an idea to
+his PC (briefs, workers, gates, porting, play-tests, voices, what to write down) are in `docs/WORKFLOWS.md`. If it disagrees with a newer dated note in
 `docs/STATE.md`, `docs/VISION-2.1.md` or `docs/VISION-2.0.md`, the newer note wins; then fix this page.
 
 ## 1. What this is
@@ -22,11 +23,14 @@ build, check and look at the game, and the mistakes not to repeat. If it disagre
 
 ## 2. Read in this order (about 20 minutes)
 
+0. The **"Now"** block at the top of `docs/STATE.md`, then `docs/WORKFLOWS.md`. Then the newest entries of
+   `docs/DECISIONS-20261210.md` (end of the file) and, since 10-12 Dec, `docs/WORLD-BIBLE.md` (the world, the cast,
+   Zip's body and ears) and `docs/IN-WORLD-INTERFACE.md` (everything on screen becomes part of the world).
 1. `docs/VISION-2.1.md` (29 Nov: which bars are met, the year-4000 world, the Warden as v14, the swarm craft, the
    plan and the decisions) and `docs/STORY-V14-SCRIPT.md` (the beats and lines). Then `docs/VISION-2.0.md`:
    Desmic's feedback and tastes, the pillars, how we work; 2.1 replaces its world, story, cast and craft parts.
    Its audits are in `docs/audit-20261127/` (story, mechanics, perf, graphics, feedback).
-2. The top of `docs/STATE.md`: what landed most recently, what is running, what is open.
+2. `docs/STATE.md`: the "Now" block, then the dated entries (within a dated section they run oldest to newest).
    `docs/DAILY-LOG.md` has one short summary per day since 7 Sep 2026 (newest first); add each day's entry at the end of
    the working day.
 3. `AGENTS.md`: the dated direction (newest section first) and the standing rules.
@@ -56,6 +60,16 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
 - **Best graphics on High, scaled down per tier.** High is the showcase and never gets worse for phones' sake.
   Medium and Low are High drawn cheaper (same colours, glow and kind of anti-aliasing), not a different look.
   No automatic quality step-downs.
+- **Live in the game (Desmic, 12 Dec).** "all things should feel as part of the game where you never leave immersion,
+  also text cards read as card you would see on a website and not in game". Speech, goals, choices and counts are
+  drawn in the world as paint and light, not as cards (`docs/IN-WORLD-INTERFACE.md`; built for the first five
+  minutes behind `?hud=world`). The joystick is the primary way to move, and a phone is held sideways: design for
+  844x390 first, keep 393x760 working.
+- **Where it is going (Desmic, 12 Dec).** Finishing sentences is one part of the mechanism; "we should work towards
+  unveiling more of that mechanism by fun in game". The game "should feel magical like being dreamed out using
+  words": "imagine minecraft but with words, magical no limit, funny, fun, immersive, fun events, great characters,
+  good music". Maths is a side mission (his ideation document is to come). Boss fights are duels of words
+  (`docs/DUEL-OF-WORDS.md`). The order of work does not change for these: keep them in mind.
 - **Show, don't tell.** Actions happen in the world at the place they concern. Speech and prompts live in the
   world (bubbles over speakers, barks in passing, prompts on the thing to touch). No bottom cards or button
   lists where a world action can do. Never explain what the player just saw. Puzzles make the player build or
@@ -66,16 +80,18 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
   fails if a kit or system tool names game content.
 - **Progress is loud** (DMC-style ranks, callouts), but rewards are not learning evidence: a first try counts
   once.
-- **Model use:** Opus 5.5 workers for real work, Sonnet for trivial tasks, up to 4 workers at once. Fable runs only
+- **Model use:** Opus workers for real work, Sonnet for mechanical tasks; in the cloud copy at most two workers and
+  one test run at once (two cores). Fable runs only
   through Desmic (briefs in `docs/fable-briefs/`).
-- **Update the docs as you go:** the top of `docs/STATE.md`, the play-test log, and your notes file.
+- **Update the docs as you go:** `docs/WORKFLOWS.md` section 9 lists what is written where.
 
 ## 4. Where things are
 
 ```
 AGENTS.md, docs/                       direction, rules, design and decisions (dated; newest wins)
 docs/STATE.md                          what landed, what's running, what's open (newest at the top)
-play-rtx.bat                           Desmic: double-click to play the local build on the RTX (localhost:8137)
+docs/WORKFLOWS.md, docs/briefs/        how work lands; the briefs given to workers, their template and environment
+play-rtx.bat                           older launcher (localhost:8137); Desmic now uses the game folder's play-local.cmd
 tools/diag/                            PC diagnostics (GPU, overlays, event log, instance count); see its README
 app/, manage.py, tests/                Python server (rules interpreter, auth, storage); the game doesn't use it yet
 experiments/bellweather-arcade/        THE GAME
@@ -88,7 +104,8 @@ experiments/bellweather-arcade/        THE GAME
   public/                              models (GLB), kits (+ LICENSES/), voice clips + clips.json pack
   authoring/                           Blender scripts that build the models
   tools/                               build, checks, harness, flowcheck, probes, play server, voice, triage
-  docs/tasks/                          finished worker notes, one per task
+  play-local.cmd                       Desmic: double-click; rebuilds, serves 127.0.0.1:8062, opens Chrome on the RTX
+  TASK-<X>-NOTES.md                    worker notes since 10 Dec, one per task (older ones in docs/tasks/)
 ```
 
 ## 5. Build, run, check (from `experiments/bellweather-arcade`)
@@ -97,7 +114,7 @@ experiments/bellweather-arcade/        THE GAME
 npm ci                                  # once; never `npm install` inside a shared worktree
 npx tsc --noEmit                        # types
 bash tools/build.sh                     # -> out/ (what every check uses; also packs voice into clips.json)
-npm run -s check                        # every static check, one line each, a final count; must be 17 run, 17 passed
+npm run -s check                        # every static check, one line each, a final count; must be 18 run, 18 passed
                                         #   (4 ✗ lines inside it are expected: the self-test and fixture trap puzzles,
                                         #   named in the summary; a different number fails). No baseline: red is red.
 node tools/kittest.mjs                  # kit unit tests: 0 failures
@@ -108,8 +125,8 @@ node tools/speedrun.mjs --reading       # words to read and confirm taps per bea
 node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments of a play-test, then restore one
 ```
 
-- The harness draws lazily (a frame only for a screenshot), so checks are fast on a free machine. In the shared
-  cloud container a full flowcheck takes about 40 minutes and a High run at 1280x720 about 28.
+- The harness draws lazily (a frame only for a screenshot), so checks are fast on a free machine. A full flowcheck
+  takes about 9 minutes on a free cloud machine (13 Dec), longer beside other jobs.
 - **Copying a build outside the repo for a run?** Symlink `node_modules` into the copy, or the flowcheck can't
   import `three` and the flight segments fail for no real reason.
 - **Test URLs:** `title=0&beat=meet|attack|spark|skiff|isle|gate-open|loom|chime-done` start later;
@@ -122,7 +139,8 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
   `1`/`full` row, there is no `bench=census`). Since 10 Dec it also stands on the isles (Blossom gate and meadow, Loom,
   Chime at dusk) and waits for each isle's dressing (`area ready after N s` / `NOT LOADED` in the row). Trust the
   GPU-timer column; frame times snap to refresh steps.
-- **Voice:** lines and their directions are data (`src/worlds/first-words-voice.ts`). `node tools/voice-lines.mjs`
+- **Voice** (two engines since 12 Dec, and rewording a voiced line silences it: `docs/WORKFLOWS.md` section 8):
+  lines and their directions are data (`src/worlds/first-words-voice.ts`). `node tools/voice-lines.mjs`
   lists them after a build. `node tools/voice.mjs [--only <speaker>]` acts new lines with Gemini TTS (key in
   `.env`, never committed; the free tier allows about 10 requests a day per model).
   `node tools/voice.mjs --encode` where ffmpeg is. A line without a clip still shows, silent.
@@ -139,8 +157,9 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
 - **Whole probes on the RTX:** run any harness tool with `VL_GPU=1` (plus `VL_QUALITY=high VL_DPR=1.5`). It opens a
   real Chrome on the discrete GPU instead of software GL. It must run as a Windows process, because the PC sandbox
   shell can't start browsers.
-- Desmic's local play link: `play-rtx.bat` (static server on `localhost:8137`, Chrome on the RTX). Rebuild `out/` and
-  it plays the new build.
+- Desmic's local play link: `experiments\bellweather-arcade\play-local.cmd` (rebuilds with vite into `dist/`, serves
+  `127.0.0.1:8062`, opens Chrome on the RTX in its own profile). Switches go on the end of the address:
+  `&hud=world` (the paint interface), `&zip=code` (the code-built Zip), `&trail=0`.
 - **Timing protocol (before any real-GPU number; 10 Dec: another job on the card gave a false 15 fps, the same pages read
   144 an hour later).** (1) Run `nvidia-smi` and record the memory in use and the load: near idle with the game closed, else
   close the other job or say so. (2) One fresh browser per measurement: a second page in the same browser is throttled.
@@ -148,9 +167,11 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
   `[kit] blossom isle dressed` plus 10 s). (4) `adaptive=0` only on a build with the finishing-chain fix (P0-A item 2): before
   it `adaptive=0`, `draw=lazy` and `capture=1` built the High post 1.5x too wide until a resize. Details: `tools/CHECKS.md`.
 - **One game instance at a time.** In the cloud, wrap every command that opens a browser in
-  `flock /tmp/claude-0/game.lock …`. On the PC, close the test Chrome you opened before you finish.
+  `flock /tmp/claude-0/game.lock.<1|2|3> …`. On the PC, close the test Chrome you opened before you finish.
 
 ## 7. Blind play-tests and the critic
+
+The step list is `docs/WORKFLOWS.md` section 7; since December the play server interviews the tester itself.
 
 - `node tools/playserver.mjs --port 77xx --root out --input touch|keyboard --viewport 844x390|1280x720
   --persona <p> --max <N> --out <dir> [--questions <file>]`, then give a fresh agent only: "cat the brief and
@@ -163,6 +184,8 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
 
 ## 8. How the work runs (supervisor and workers)
 
+The step list, the gates and the rule about failing tests are `docs/WORKFLOWS.md` sections 3 and 4.
+
 - The main session designs, briefs, reviews, merges and commits. Workers (Opus) build from a written brief, in their
   own git worktree and branch of the cloud copy, with a shared environment brief. Each keeps a
   `TASK-<X>-NOTES.md` (done, next, measurements) so a restart can resume it. Resume a stopped worker; never restart
@@ -173,6 +196,8 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
   and check look and timing on the RTX.
 
 ## 9. Porting to the PC and committing
+
+The step list is `docs/WORKFLOWS.md` section 5.
 
 - The repo is on Desmic's PC at `E:\Projects\VibeLearn` (`main`, `core.autocrlf true`, CRLF in most files). Work
   happens in a cloud copy; changes move to the PC as a tarball in `_scratch_review\`.

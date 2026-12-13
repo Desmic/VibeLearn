@@ -1,7 +1,9 @@
 # The in-world interface: living in the game
 
-12 December 2026. Owner: Desmic. Status: direction agreed by his words below; the forms in the table are proposals
-until he has seen them as real frames (task P1-H1 makes those frames first).
+12 December 2026, brought up to date 13 December. Owner: Desmic. Status: direction agreed by his words below. He chose
+the stroke-of-paint treatment (B) from real frames on 12 December ("best is say=b&zip=sculpt"). The first five minutes
+are built in it behind the switch `?hud=world`; the old interface is still the default. "Where it stands" below says
+what is built, what two blind testers made of it and what is next.
 
 ## Why
 
@@ -93,13 +95,59 @@ Nothing is allowed that belongs to neither.
 
 ## Order of work
 
-- **P1-H1, the always-on layer in the first five minutes** (court and skiff): speech, Zip's thought and the goal,
-  place names, things that offer themselves, the joystick's fade, letterforms. First as two or three treatments of
-  the same two moments for Desmic to choose from, behind a switch; then the chosen one through the first five
-  minutes; then a blind run.
-- **P1-H2, the stations**: the engine in his chest, then the relay, the Loom, the Chime.
-- **P1-H3, counts, stars, the journal and the lab's console.**
+- **P1-H1 (done 12 Dec): three treatments of two moments**, behind a switch, for Desmic to choose from. He chose B.
+- **P1-H2 (done 13 Dec): B through the first five minutes** (court, the Warden's scene, the skiff, arriving on the
+  isle): speech, thoughts and the goal, choices, the one action, sign close-ups, the beat's stars, the skiff's count.
+- **P1-H2b (next): what the two blind runs asked for.** Painted lines hold long enough to be read; the goal has a
+  lasting place in the world; a line keeps off every face, not only its speaker's; the loud callouts, the film's
+  Skip, the "shield" tag and the satchel bar leave the old interface.
+- **P1-H3: the stations.** The engine in his chest, then the relay, the Loom, the Chime.
+- **P1-H4: the journal, the menus and the lab's console**; the plain-subtitles and larger-lettering settings.
 - Each stage keeps the old interface behind a switch until its blind run is no worse.
+
+## Where it stands (13 December 2026)
+
+Built, with `?hud=world` (task P1-H2; rules of the treatment live in `src/kit/air-letters.ts`, the game's own sizes
+and tables in `src/worlds/first-words-hud.ts`):
+
+- **Speech and thoughts** are a stroke of paint in the speaker's colour with brush lettering on it (Caveat Brush).
+  A line is placed once and holds still; it moves, whole, only if its speaker moves far on screen. One speaker is
+  lettered at a time. Thoughts keep out of the middle third of the view.
+- **Choices** are painted strokes under the line. The real buttons lie unseen over them, so a choice is the same act
+  and the same record as before.
+- **The one action** ("Cast", "Finish the sentence") is painted where its button stands. A word on offer still
+  offers itself with nothing painted.
+- **Toasts** became Zip's thought, or were cut where the thing shows it already.
+- **A sign's close-up text** is lettered at the sign. **The beat's stars** are bells lettered by Zip. **Two lamps by
+  the skiff** count its words.
+- **The goal arrow's button is gone:** a tap on Zip turns him toward the way and shows the motes.
+- **The walking hint** is a ghost thumb on the stick.
+
+Measured at 844x390, the old interface -> paint: things to read at once 2-4 -> 1 in all six moments looked at;
+screen covered 5.9-14.6% -> 3.2-13.0%; in the first minute, time with more than one thing to read 20.0 s -> 5.0 s.
+Software renderer only.
+
+Still the old interface with the switch on: the engine tray and Zip's ring (with the sign close-ups inside it), the
+relay, Loom and Chime consoles, the journal, the menus, the loud callouts ("NEW MISFIRE!", ranks), the film's
+"Skip", the small "shield" tag in the attack, the satchel bar on the isle. The optional star goals are not shown.
+
+What two blind testers made of it (runs 55 and 56, `tools/AI-PLAYTEST.md`):
+
+- Neither mentioned cards, clutter or a button they could not find. One called the lines "speech bubbles", the
+  other "ribbons".
+- Both said the lines go too fast: "I only caught half a line before it moved on"; "the dialogue ribbons go by fast
+  and I missed a few lines". This breaks the reading-speed rule below and is the first thing to fix.
+- The play server saw no goal on screen in either run: the goal is only Zip's passing thought. Run 55's tester,
+  after Mira was taken: "I did not know what get your voice back meant in practice".
+- Scores 6 and 7, against 7s with the old interface. Run 55 was ended by a fault that had nothing to do with the
+  interface (Zip pinned past a railing, since fixed), so the two runs do not yet say whether paint is no worse.
+
+Known faults: a line avoids only its speaker's face (at the skiff a townsperson's line crosses two bystanders); a
+line can jump once just after it arrives; one letter top at a stroke's edge measured contrast 1.76; painted choices
+carry no number hints for keyboard players. Not seen on a real GPU or a phone.
+
+The switch becomes the default when a blind run with it on is no worse than one with it off, Desmic has seen it on
+his PC and phone, and the stations no longer drop the player back into cards.
 
 ## What this must not break
 

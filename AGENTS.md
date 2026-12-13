@@ -1,6 +1,27 @@
 # vibeLearn — agent instructions
 
-**New here? Read `docs/START-HERE.md` first: the readme for agents (what this is, how Desmic wants work done, build, check, real-GPU checks, play-tests, porting, never-do). Updated 29 Nov 2026.**
+**New here? Read `docs/START-HERE.md` first: the readme for agents (what this is, how Desmic wants work done, build, check, real-GPU checks, play-tests, porting, never-do). Updated 13 Dec 2026. Then `docs/WORKFLOWS.md`: the step lists for briefs, workers, gates, porting, play-tests and voices.**
+
+## Latest — 12-13 December 2026 (Desmic's direction; his words and the decisions are in `docs/DECISIONS-20261210.md`)
+
+- **Controls and screen:** "primary should be joystick type control for movements"; "Landscape mode or sideways".
+- **Never leave the game:** "what bothers me the most is HUD and text or info on screen, it is way too intrusive ...
+  all things should feel as part of the game where you never leave immersion ... make it so that we are living in
+  game". Rules and status: `docs/IN-WORLD-INTERFACE.md`. He chose the stroke-of-paint treatment; it is built for the
+  first five minutes behind `?hud=world`.
+- **The vision widens:** autocomplete "is just a part of it"; unveil more of the mechanism by fun; "magical like being
+  dreamed out using words"; "imagine minecraft but with words"; later drawings, paintings, images and audio; maths as
+  a side mission. "the order we are working in is good, so don't change that just keep things in mind".
+- **Zip:** "they are bunny ears and are expressive"; longer, like a rabbit's; the rabbit-eared courier is one of the
+  forms Zip can take, he is made of nanobots, and he remembers more of his abilities over time, which unlocks them
+  for the player (`docs/WORLD-BIBLE.md`). The sculpted Zip is the default body.
+- **Voices:** both sources are kept ("it is a contest between today voice and B"): the hosted voice, and the open
+  voice-design model on his card. One voice per character. A live speech engine for the main characters is being
+  looked at (`docs/LIVE-SPEECH-ENGINE-FEASIBILITY.md`); "rn use a open model on my card".
+- **Boss fights:** "think Harry Potter but with words and no limit ... you speak into mic or type, create objects
+  even spells and fight the boss, boss also has these abilities" (`docs/DUEL-OF-WORDS.md`).
+- **"there are no rules here only guidelines which keeps on evolving"**; "make decisions using your own
+  discernment"; build straight after a plan, report each piece as it lands, and he comments after playing.
 
 ## Vision 2.0 — 27 November 2026: read `docs/VISION-2.0.md` first (Desmic's feedback and tastes, where the game stands, the pillars, the ranked plan, how we work); the audits behind it are in `docs/audit-20261127/`.
 

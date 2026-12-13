@@ -1,6 +1,13 @@
 # Daily log
 
-This log covers the VibeLearn project from 7 September 2026 to 12 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+This log covers the VibeLearn project from 7 September 2026 to 13 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+
+## Sunday 13 December 2026
+
+- A blind tester with the paint interface on was pinned past the outlook railing, the same place as the tester before, and quit: 6 of 10. The fix for that (P1-Y4) was merged the same hour. A second tester on the fixed build walked on, raised the skiff with their own engine and gave 7 of 10.
+- Both testers said the painted lines go by too fast, and neither had a lasting goal on screen. Those two are next.
+- All four pieces Desmic asked to have finished before he plays are on his PC: the sculpted Zip, the new voices, the paint interface behind its switch, the stuck-Zip fix.
+- Checks: 18 of 18; flow test 423 passed, 1 failed at 393x760 and 425 passed, 1 failed at 844x390. The one failure is a new test that stands Zip at a railing and expects him to walk through it; changing it waits on Desmic.
 
 ## Saturday 12 December 2026
 

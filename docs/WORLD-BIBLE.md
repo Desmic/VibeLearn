@@ -292,6 +292,12 @@ the 1 cm grid; fastenings are small brass clasps that light when closed. Festiva
 - **What makes him not a toy:** no capsule-and-ball limbs, no boxy monitor for a head (his face is a glass plate set into a sculpted head), no antennae balls, no buttons, no
   mannequin joints. He moves like something with no hinges: limbs flow.
 - **Silhouette test:** ears, floating head, bell torso, scarf tail; readable at 40 px.
+- **In the build (13 Dec 2026).** His home form is drawn from the sculpted parts (head, bell, arms, legs, scarf,
+  visor) on the High and Medium tiers; Low keeps the code-built body, and `?zip=code` asks for it. The source sculpt's
+  own short fins left a frame and a socket on the head; both were cut away, so the head is a clean egg. His ears are
+  not sculpted: they are the game's own long rabbit ears (24 cm in the build; 18 or 30 still open), grown from the
+  head so they can act. The sculpt was scaled to its old fin tip, so the top of his head stands at 1.02 m, 3 cm
+  under the 1.05 m above; with ears he stands 1.21 m.
 
 ### Mira, the town's free voice
 - Early twenties, 1.68 m, 7 heads, slim and quick. Warm medium-brown skin (`#C98E6A`), blue-black hair (`#2F3552`)

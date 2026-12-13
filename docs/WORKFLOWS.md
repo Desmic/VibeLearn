@@ -1,0 +1,185 @@
+# Workflows: how work moves through this project
+
+Last checked: 13 December 2026. `docs/START-HERE.md` says what the project is, how Desmic wants work done and what
+never to do. This page is the step lists: follow them and your work arrives the same way everyone else's does. If a
+step here is wrong, fix this page in the same change.
+
+## 1. Find out where things stand (5 minutes)
+
+1. The **"Now"** block at the top of `docs/STATE.md`: what is on Desmic's PC, which build, which checks, what is
+   waiting on him, what is next and in what order.
+2. The newest entries of `docs/DECISIONS-20261210.md` (at the end of the file): his words and what was decided.
+3. The last two runs at the end of `experiments/bellweather-arcade/tools/AI-PLAYTEST.md`: what testers said.
+4. For your task's area: `docs/WORLD-BIBLE.md` (world, cast, Zip), `docs/IN-WORLD-INTERFACE.md` (everything on
+   screen), `docs/DUEL-OF-WORDS.md` (boss fights), `docs/LIVE-SPEECH-ENGINE-FEASIBILITY.md` (live voices).
+
+## 2. Where the work lives
+
+| Place | What it is | Lasts? |
+|---|---|---|
+| `E:\Projects\VibeLearn` on Desmic's PC | The repository. `main` is the truth. Nothing is pushed unless he asks. | Yes |
+| The cloud copy, `/tmp/claude-0/repo` | Where a cloud session edits, builds and tests; a mirror of the PC's `main` plus work not yet ported. | Files survive restarts; running jobs do not |
+| `/tmp/claude-0/wt-<branch>` | One git worktree per worker (branch named after the task), `node_modules` symlinked. | Same |
+| `/tmp/claude-0/<TASK>/` | A task's evidence: frames, sheets, logs, frozen builds. Not in git. | Same; do not rely on it |
+| `E:\Projects\VibeLearn\_scratch_review\` | Tarballs in transit, listening pages, GPU screenshots. Not in git. | Yes |
+| `E:\Projects\VibeLearn\assets\third-party\` | Raw downloads and tools that are not ours (model packs, the voice model and its Python). Git-ignored. | Yes |
+| The claude.ai Project "VibeLearn" | Copies of the documents Desmic reads away from the PC (`claude/world-bible.md`, `claude/in-world-interface.md`, `claude/duel-of-words.md`, …). | Yes |
+
+A session that starts without the cloud copy rebuilds it from the PC (stage a `git archive` of `main`), never from
+memory. The C: drive on the PC is nearly full: write nothing there.
+
+## 3. A task, start to finish
+
+1. **Cause.** A task starts from Desmic's words or from what testers said (a complaint in two or more runs is the next
+   task). Quote the cause in the brief.
+2. **Brief.** Write it as a file in `docs/briefs/` from `TEMPLATE.md` (why, what to build in order, constraints,
+   what to measure, evidence wanted, "stop and report if a constraint cannot be met"). Name tasks `P<phase>-<letter><n>`
+   (P1-H2 is the second interface task of phase 1); a follow-up keeps the letter.
+3. **Worker.** One Opus worker per feature, in its own worktree and branch, launched with a short prompt: role, the
+   brief's path, `docs/briefs/ENVIRONMENT.md`, its lock file, the report shape. Sonnet for mechanical jobs. Fable only
+   through Desmic.
+4. **While it runs** the supervisor does not touch the worker's files. At most two workers and one test run at once in
+   the cloud (two cores); each game job holds a lock (section 4).
+5. **Notes.** The worker keeps `TASK-<X>-NOTES.md` in the game folder (done, next, measurements, commits). If the file
+   exists when a worker starts, a previous worker was interrupted: audit, then continue. Resume a stopped worker; do
+   not start its task again.
+6. **Review.** Read the report, then look at the frames yourself. Guesses about causes are often wrong: ask for the
+   measure (three of the supervisor's guesses on 12 Dec were corrected by a worker's probe).
+7. **Merge** the branch into the cloud `main` (`git merge --no-ff`), build, and run the gates (section 4) on the merged
+   build, not on the worker's.
+8. **Port** to the PC and commit there (section 5). Look on the RTX if the change is about look, motion or frame time
+   (section 6).
+9. **Write it down** (section 9): `STATE.md`, the daily log, the decisions file if a decision was made, the play-test
+   log if a run happened, the design document the change belongs to.
+10. **Blind run** on the change (section 7), log it, and take the next task from what it finds.
+11. **Tell Desmic**: what is on his PC and what is not, numbers as before -> after, testers' own words, what is weak,
+    what is not verified, and any question that is his.
+
+## 4. Gates: what "passes" means
+
+Run from `experiments/bellweather-arcade` on a built `out/` (`bash tools/build.sh`; the build id is in `out/build.json`).
+
+| Gate | Command | Must be |
+|---|---|---|
+| Static checks | `npm run -s check` | `18 run, 18 passed` (4 ✗ lines inside are expected and named) |
+| Flow, phone upright | `node tools/flowcheck.mjs --input touch --root <build> --out <dir>` | 0 failed |
+| Flow, phone sideways | the same with `--viewport 844x390 --reading` | 0 failed |
+| A feature behind a switch | both flows again with `VL_EXTRA='&<switch>'` | 0 failed |
+
+- A full flow takes about 9 minutes on a free machine, longer beside other jobs. Run it on a **frozen copy** of the
+  build so nothing rebuilds under it: `cp -a out <dir>/out` and symlink the game's `node_modules` beside it
+  (`<dir>/node_modules`), or the test cannot import `three` and fails for no real reason.
+- **Locks.** Every command that starts a browser runs under `flock /tmp/claude-0/game.lock.<1|2|3> …` as a
+  background job, polled with sleeps. Background jobs die when the machine restarts (about seven times on 12 Dec)
+  and shortly after the supervisor's reply ends: poll within the turn, and re-queue what was lost.
+- **A failure after a merge:** get the same test's result on the build before the merge before blaming the new work.
+  A step that fails once and passes on a rerun is reported as a flake, with the load at the time, not hidden.
+- **Nobody loosens a failing test to get green.** If a test is wrong (it stands Zip at a wall and expects him to
+  walk through it), say so, leave it failing as written, and ask Desmic. A worker whose own guard refused an edit
+  must not have that edit approved or made for it by the supervisor.
+- Record the gate numbers with the build id in the commit message and in `STATE.md`.
+
+## 5. Port to the PC and commit
+
+The PC forbids nothing a normal program does, but the tools that reach it differ: files travel with the
+remote-device file tools, commands run through Blender's Python (`subprocess`, flag `0x08000000` for no window; a
+long job is started detached and polled, because one call that waits about 100 s drops the link).
+
+1. In the cloud copy: `git diff --name-only <last ported commit> HEAD` gives the files; `git archive` them into a
+   tarball; write the commit message to a file.
+2. Send both to `E:\Projects\VibeLearn\_scratch_review\`.
+3. On the PC: check `git status --short` (expected untracked: `_scratch_review/`, `authoring/characters/ai/standin/`);
+   move stale `.git\index.lock` / `HEAD.lock` aside.
+4. Write each file in place **keeping the existing file's line endings** (most are CRLF; new text files CRLF;
+   `.mp3 .glb .png .woff2 .wav` byte for byte). In Python open text with `newline=''` or every line of the file
+   changes.
+5. `git add -- <names>`, `git commit -q -F _scratch_review\msg.txt`, with the session's attribution lines.
+6. Bring `out\` up to date with a tarball of only the build files that changed (md5 against the previous build).
+   After voice clips change: `node tools/lib/voice-pack.mjs out/voice`.
+7. Rebuild what Desmic plays: `npx vite build` (or he double-clicks `play-local.cmd`, which rebuilds, serves on
+   `127.0.0.1:8062` and opens Chrome on the RTX in its own clean profile).
+8. Say in the report that nothing is pushed.
+
+## 6. Look on the real GPU
+
+- Tell Desmic first: a Chrome window opens on his screen. Check the card is idle (`nvidia-smi`); the voice model and
+  the game cannot be timed together.
+- Playwright on the PC, a second Chrome launched inside the snippet with `--force_high_performance_gpu
+  --use-angle=d3d11 --ignore-gpu-blocklist`, the build served by `page.route('http://gpu.test/**')` from `out\`,
+  the story's full entry settings plus `quality=high&adaptive=0`. One call is about 60 s: two to five views.
+  Confirm the card with `WEBGL_debug_renderer_info`, close the browser in the same call, save shots to
+  `_scratch_review\gfx\` and look at them.
+- Longer runs, timing protocol and the benchmark: `START-HERE.md` section 6 and `tools/CHECKS.md`.
+- Software rendering in the cloud proves layout and logic only. Colour, glow and frame time are claims about the
+  RTX or a phone, or they are "not verified".
+
+## 7. Blind play-test
+
+1. Build; make sure no other game instance runs.
+2. `node tools/playserver.mjs --port 7788 --root out --input touch --persona <commuter|explorer|rarely|student>
+   --max <70-150> --viewport 844x390 [--start '&hud=world'] --out <dir>` under a lock. Use a persona the last run
+   did not.
+3. `curl -s localhost:7788/brief > <dir>/brief.txt`; launch a fresh Opus agent told only to `cat` the brief and follow
+   it with the curl commands it gives. The server interviews the tester itself.
+4. When the tester replies DONE: `curl -X POST localhost:7788/act -d '{"type":"end"}'`, stop the server, read
+   `<dir>/report.md` and a few frames.
+5. Log it at the end of `tools/AI-PLAYTEST.md`: build, how far, score and "would keep playing", what landed and what
+   did not **in the tester's words**, bugs, and the score trend. Never name the lesson or a feature to a tester.
+6. Testers cannot judge feel, sound or frame rate, and they are more patient than people. One run is one opinion.
+
+## 8. Voices
+
+- Lines, each speaker's voice and each line's direction are data: `src/worlds/first-words-voice.ts`. A clip belongs
+  to the **exact words** of its line (its name is a hash of speaker, voice, direction and text).
+- **Rewording a voiced line silences it.** After any change to spoken text: `bash tools/build.sh`,
+  `node tools/voice-lines.mjs` (lists the lines again into `public/voice/lines.json`), then act the lines that lost
+  their clip. On 12 Dec a morning's rewording left the Gate with 6 of 41 lines voiced, unnoticed until evening.
+- **Two engines, one voice per speaker.** A cast entry without `engine` is the hosted voice (Gemini TTS, key in the
+  PC's `.env`, ten lines a day per model on the free tier): `node tools/voice.mjs [--only <speaker>]` on the PC.
+  `engine: 'open'` with a `desc` (a written description of the voice) is the open voice-design model on Desmic's
+  card: `node tools/voice-open.mjs [--only <speaker>] [--force]` writes `authoring/voice/open-job.json`; on the PC
+  `assets\third-party\tts\venv\Scripts\python gen.py <job.json> B` writes `<out>\B\<key>.wav` (about 25 s a line,
+  4 GB of the card).
+- Either way the WAVs go into `authoring/voice/` (masters, not committed), then `node tools/voice.mjs --encode`
+  where ffmpeg is, or `--reencode --only <speaker>` after replacing masters; commit `public/voice`.
+- Voices are designed from descriptions. Never clone a real person. Move every line of a speaker together.
+- Nobody but Desmic can hear. Give him a listening page in `_scratch_review\` (plain `<audio>` tags, opened in the
+  game's Chrome profile; his everyday Chrome's download manager takes the files) and say which clips look wrong by
+  the numbers (length against text).
+
+## 9. What to write down, and where
+
+| When | Where |
+|---|---|
+| Anything lands, is merged or is ported | `docs/STATE.md`: update the "Now" block, add a dated entry (what changed for the player, numbers, checks, weak spots, not verified) |
+| End of a working day | `docs/DAILY-LOG.md`: three to six plain sentences under the day |
+| Desmic decides something, or an agent decides for him | `docs/DECISIONS-20261210.md`: his words quoted, what was decided, by whom, what stays his |
+| A blind run | `experiments/bellweather-arcade/tools/AI-PLAYTEST.md` |
+| The design changed | The design document itself (`WORLD-BIBLE`, `IN-WORLD-INTERFACE`, `DUEL-OF-WORDS`, …), and its copy in the claude.ai Project |
+| A new tool | `tools/checks.json` (kitcheck fails on an unlisted tool) |
+| A workflow changed | This page |
+
+Write for a reader who was not there: full sentences, the build id, before -> after numbers, the tester's own words,
+and a "not verified" list. "It passes" without the numbers is not a report.
+
+## 10. What is Desmic's and what is yours
+
+- **Yours:** how to build it, the order inside a task, names, data shapes, which test to run, a reversible default
+  when he is away (say that you chose it and how to undo it).
+- **His:** taste verdicts (which Zip, which voice, which interface), anything about money, accounts, downloads,
+  publishing or pushing, anything that cannot be undone, and any change to a test that a guard refused.
+- Ask one question at a time, at the end of the report, naming the exact action ("May the worker move the railing
+  test's starting spot 1.5 m in from the railing?"). Keep working on everything the question does not block.
+- Only he can click a Windows permission prompt (UAC), hear audio, feel the controls, and accept a build.
+
+## 11. Traps that cost time (each happened)
+
+- A Python edit that reads and writes text without `newline=''` rewrites every line ending in the file.
+- A frozen build without `node_modules` beside it fails 18 flow steps for no real reason.
+- `tools/voice.mjs --encode` hung on a master with no trailing silence until the filter padded it.
+- A helper script that writes into a folder it does not create fails at the first file, after loading a 4 GB model.
+- The measured box of a model part can be wrong for a reason nobody looked for: Zip's ears floated because a
+  leftover fin had stretched the head's box. When something sits oddly, measure the thing it sits on.
+- The source model's leftovers hide inside parts: look at a new model part alone, from eight sides, before using it.
+- Two game instances on the PC at once, or a test browser left open, ruin timings for hours.
+- A worker's "zero" claim covers only what its probe looked at; a blind run finds the rest.
