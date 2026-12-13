@@ -1,6 +1,6 @@
 # The in-world interface: living in the game
 
-12 December 2026, brought up to date 13 December. Owner: Desmic. Status: direction agreed by his words below. He chose
+12 December 2026, brought up to date 14 December. Owner: Desmic. Status: direction agreed by his words below. He chose
 the stroke-of-paint treatment (B) from real frames on 12 December ("best is say=b&zip=sculpt"). The first five minutes
 are built in it behind the switch `?hud=world`; the old interface is still the default. "Where it stands" below says
 what is built, what two blind testers made of it and what is next.
@@ -98,20 +98,18 @@ Nothing is allowed that belongs to neither.
 - **P1-H1 (done 12 Dec): three treatments of two moments**, behind a switch, for Desmic to choose from. He chose B.
 - **P1-H2 (done 13 Dec): B through the first five minutes** (court, the Warden's scene, the skiff, arriving on the
   isle): speech, thoughts and the goal, choices, the one action, sign close-ups, the beat's stars, the skiff's count.
-- **P1-H2b (next): what the two blind runs asked for.** Painted lines hold long enough to be read; the goal has a
-  lasting place in the world; a line keeps off every face, not only its speaker's; the loud callouts, the film's
-  Skip, the "shield" tag and the satchel bar leave the old interface.
+- **P1-H2b (14 Dec, done in part): what the two blind runs asked for.** Done: painted lines hold long enough to be
+  read; a lost player gets the goal back; the film's Skip. Left: a line keeps off every face, not only its
+  speaker's; the loud callouts, the "shield" tag and the satchel bar leave the old interface; in paint, a way-finder
+  a new player can find (runs 57 and 58).
 - **P1-H3: the stations.** The engine in his chest, then the relay, the Loom, the Chime.
 - **P1-H4: the journal, the menus and the lab's console**; the plain-subtitles and larger-lettering settings.
 - Each stage keeps the old interface behind a switch until its blind run is no worse.
 
-## Where it stands (13 December 2026)
+## Where it stands (14 December 2026)
 
-Local working tree, BW-01i–l. The opening goal waits for the baker and Mira while the first word stays tappable.
-A waiting pickup can show Catch even if it is holding a queued thought. A visible wind offer near a side edge
-moves inward with its hit area. Movable lettering considers nearby animated heads, including the baker and
-walkers. Pinned actions keep their touch location. See [the review and remaining checks](reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md).
-The measurements below predate these changes.
+On the PC at 8be9c5e: the Astra agent's BW-01 and worker P1-H2b. See [the review and remaining
+checks](reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md). The measurements two paragraphs down predate both.
 
 Built, with `?hud=world` (task P1-H2; rules of the treatment live in `src/kit/air-letters.ts`, the game's own sizes
 and tables in `src/worlds/first-words-hud.ts`):
@@ -128,14 +126,20 @@ and tables in `src/worlds/first-words-hud.ts`):
   the skiff** count its words.
 - **The goal arrow's button is gone:** a tap on Zip turns him toward the way and shows the motes.
 - **The walking hint** is a ghost thumb on the stick.
+- **Reading time (P1-H2b, 14 Dec):** a line's last word is inked within 1.2 s; the line stays until its voice has
+  ended and it has been fully drawn for 0.8 s plus 0.30 s a word (14 s at most). The next speaker, thought, callout
+  or cut-in waits for that; an action never waits. Sizes in `HUD_READING`, `src/worlds/first-words-hud.ts`.
+- **A lost player gets the goal back:** 10 s without 1.5 m of headway toward the goal repaints Zip's goal thought
+  and lights the way's motes. Goal thoughts name an act and a thing ("catch that spark: it's my voice").
+- **The film's Skip** is a mark of the lab's screen, under the pause mark.
 
 Measured at 844x390, the old interface -> paint: things to read at once 2-4 -> 1 in all six moments looked at;
 screen covered 5.9-14.6% -> 3.2-13.0%; in the first minute, time with more than one thing to read 20.0 s -> 5.0 s.
 Software renderer only.
 
 Still the old interface with the switch on: the engine tray and Zip's ring (with the sign close-ups inside it), the
-relay, Loom and Chime consoles, the journal, the menus, the loud callouts ("NEW MISFIRE!", ranks), the film's
-"Skip", the small "shield" tag in the attack, the satchel bar on the isle. The optional star goals are not shown.
+relay, Loom and Chime consoles, the journal, the menus, the loud callouts ("NEW MISFIRE!", ranks), the small
+"shield" tag in the attack, the satchel bar on the isle. The optional star goals are not shown.
 
 What two blind testers made of it (runs 55 and 56, `tools/AI-PLAYTEST.md`):
 
@@ -147,6 +151,18 @@ What two blind testers made of it (runs 55 and 56, `tools/AI-PLAYTEST.md`):
   after Mira was taken: "I did not know what get your voice back meant in practice".
 - Scores 6 and 7, against 7s with the old interface. Run 55 was ended by a fault that had nothing to do with the
   interface (Zip pinned past a railing, since fixed), so the two runs do not yet say whether paint is no worse.
+
+After P1-H2b, the same build played with paint and without (runs 57 and 58, one each, same persona):
+
+- Paint 6, old interface 7. The paint tester said nothing about lines going too fast and retold the sentence beat
+  in order; the old-interface tester said "there is a lot of text popping up at once".
+- The paint tester got lost after Mira is taken and quit. The old-interface tester: "The Turn toward the goal
+  button saved me". In paint that button is a tap on Zip, and nothing tells a new player so.
+- The goal thought came back twice for the lost tester, then stayed away for the last eight steps while a stray
+  spark's thoughts were painted. Not looked into yet.
+- Measured by the worker (title to the first landing, 844x390): lines gone before their reading time 41 of 48 ->
+  5 of 40 with voices, 44 of 51 -> 11 of 48 without.
+- Seen in frames, not fixed: a painted line can cover a word on offer ("bloom", at 740x360 and 932x430).
 
 Known faults: a line avoids only its speaker's face (at the skiff a townsperson's line crosses two bystanders); a
 line can jump once just after it arrives; one letter top at a stroke's edge measured contrast 1.76; painted choices

@@ -235,3 +235,16 @@ Desmic: "Landscape only, also move evidence to E".
   tracked by git changed; the build Desmic plays had been made before the move. A copy of the old `node_modules`
   (121 MB) is left in the evidence folder's `BW01b\node_modules` for him to delete or keep. The trap and the way
   out are in `docs/WORKFLOWS.md` sections 11 and 12.
+
+### 14 December, 09:45: P1-H2b merged; two tests that no longer match the game
+
+- Worker P1-H2b is merged and on the PC (8be9c5e). Painted speech holds its reading time; a lost player gets the
+  goal back; the loud callouts, the "shield" tag and the satchel bar are left for a later task because their files
+  were outside the brief.
+- **The Chime check stays as written.** With paint on, Oriel's second line now waits for her first to be read, and
+  the flow check that reads it in the instant her ring opens fails (424 passed, 2 failed). Claude meant to let the
+  check wait up to 10 s of game time; the session's guard refused that edit as weakening a test. It was not done
+  another way. Whether the check may change is Desmic's call, as with the outlook-rail test.
+- **Blind runs 57 and 58 change the next task's content, not the order.** P1-Y5 (BW-02, the way from the outlook to
+  the bell garden) was next; it now also carries a way-finder a new player can find in paint, and a goal thought
+  that names the place. Claude's decision, open to Desmic.

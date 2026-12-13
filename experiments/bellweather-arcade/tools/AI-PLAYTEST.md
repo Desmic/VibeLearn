@@ -2391,3 +2391,65 @@ Method: the play server's own interview, one batch, no follow-ups.
 - **Next from runs 55 and 56:** painted lines hold longer; the goal has a lasting place in the world when the
   switch is on; the way to the bell garden from the outlook; drag-to-look amounts.
 - **Trend, runs 46-56:** 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7.
+
+## Blind run 57: painted speech that holds its reading time (P1-H2b), paint on (14 Dec 2026; rarely; touch, landscape 844×390; not published)
+
+Build b-0cf97ae9883f with `&hud=world`. 60 steps of 75; through the opening, Mira's sentence, the Warden's scene and
+into the spark beat; one stray spark found; put the phone down at step 60, lost in the town. Run at the same time as
+run 58 (same build, same persona, paint off) for the Astra review's BW-09. Method: the play server's own interview,
+one batch, no follow-ups.
+
+- **Score 6/10; "It looks lovely and the word stuff is cute, but I got lost walking around and I'm not sure I'd go
+  back on my own, maybe if a friend showed me where to go."**
+- **Reading: no complaint this time.** Runs 55 and 56 both said the lines went by too fast; this tester said nothing
+  about speed or missed lines and retold the sentence beat in order ("I put Skiff fly to the lantern and it said
+  misfire and the engine added high at the end ... left it blank and it said fly to the moon, which was funny. Then
+  Mira said not the moon, here, and gave me the word Blossom"). One run; it does not prove the fix.
+- **Lost after Mira is taken.** From the outlook the tester walked to the bell garden's edge (the "Bell garden"
+  label was on screen at steps 49 and 51), turned away and crossed the town to the far side ([−6.4, 9.0], then
+  [2.9, 9.3]). "I kept turning the wrong way trying to follow the yellow dots"; "I didn't know where I was meant to
+  end up after Mira got taken". Last thought: "I keep spinning around and I am not sure where the dots go anymore."
+- **The goal did come back, twice** (steps 47 and 52: "catch that spark: it's my voice"), about 6.9 s on screen in
+  all. It names no place. It did not come back in the last eight steps, while the stray spark's three thoughts were
+  being painted and the tester walked away from the goal. Not looked into yet.
+- **No way-finder was found.** With paint on there is no "Turn toward the goal" button; a tap on Zip does it, and
+  nothing says so. The tester never tapped Zip. Run 58's tester, with the button: "The Turn toward the goal button
+  saved me".
+- **Camera:** "the camera kept going behind walls and through my own character".
+- **The idea, unprompted:** "It's like Zip's brain, it finishes sentences for you, kind of guessing the next words,
+  and it guesses wrong sometimes, like the moon thing. The robot even asks am I a language model".
+- **The opening:** "I didn't have to figure anything out. The flowers blooming was a good little payoff. I didn't
+  totally get why at first though, it kind of just tells you say them where they belong and you hope the button
+  shows up."
+- **Confusion:** "the misfire after lantern, I didn't know what it wanted"; "I thought lantern was right".
+
+## Blind run 58: the same build with the old interface (14 Dec 2026; rarely; touch, landscape 844×390; not published)
+
+Build b-0cf97ae9883f, paint off. 63 steps of 75; through the opening, the Warden's scene and the spark beat to the
+skiff rising by the player's own engine ("2 stars and Rank C"); stopped there by choice. Method as run 57.
+
+- **Score 7/10; "It looks great and the word stuff is kind of clever, but there is a lot of text popping up at once
+  and I was not always sure why things happened. I might play a bit more to see if I get Mira back, but I would not
+  be playing it for hours."**
+- **Clutter, in the tester's words:** "there is a lot of text popping up at once". Run 57's tester, with paint, said
+  nothing of the kind.
+- **Getting about:** "Moving was okay but a bit clumsy, I got stuck on a pole once and the camera sometimes pointed
+  down at the floor. The Turn toward the goal button saved me, and the little glowy dots on the ground helped."
+- **The idea, unprompted:** "It is like a brain that guesses the next word. It goes with whatever word it has seen
+  the most around it, like it read the sign about Bellweather three times so it kept saying Bellweather. If you want
+  it to say something else you have to feed it the right words yourself. I think the point is that is how AI text
+  stuff works?"
+- **Best moment:** "The skywrite bit ... the words came out huge in the sky with Skywrite and the boat went. That
+  felt like I actually fixed something."
+- **Not sure what to do:** "When the ring asked me to guess which word it would say I had no idea what I was
+  supposed to base that on, I just guessed and got it wrong twice." "when it said Bellweather instead of Blossom I
+  was confused about what I was supposed to change."
+- **The title:** "The start screen with the green matrix stuff made me think it would be a hacker game".
+
+**Paint on against paint off (BW-09), one run each:** 6 against 7. The gap is finding the way, not reading: the
+paint run lost the way-finder button and got lost; the old-interface run was saved by it and complained of text
+"popping up at once". **Next from these two:** in paint, a way-finder a new player can find, and a goal thought that
+names the place (both belong to P1-Y5 = BW-02, which was next anyway); why the goal stayed away at the end of
+run 57.
+
+**Trend, runs 46-58:** 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7, 6, 7.

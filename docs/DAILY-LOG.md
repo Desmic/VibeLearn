@@ -7,6 +7,9 @@ This log covers the VibeLearn project from 7 September 2026 to 14 December 2026 
 - Desmic had let a second agent (Astra) review the game and carry work forward on his PC on the 13th. Its review and its fixes to the paint interface were checked, passed the tests and were committed as its work: no stale or doubled prompts, a tap on Zip brings the goal back, actions readable before a quick tap.
 - It left the work uncommitted and 2.4 GB of evidence on the nearly full C: drive, so the workflows page now says how two agents hand work to each other.
 - Still open from the blind testers: painted speech goes by too fast, and no goal stays on screen.
+- A worker made painted speech stay long enough to read and gave a lost player the goal back; it was merged, tested and put on the PC. By its count, lines gone before they could be read fell from 41 of 48 to 5 of 40.
+- Two blind testers played that build side by side: with paint 6 of 10 (got lost after Mira is taken; no complaint about reading this time), without paint 7 of 10 ("a lot of text popping up at once"). Paint has no button that turns Zip toward the goal, and nobody is told a tap on Zip does it. That goes into the next task.
+- Checks: 18 of 18; flow test 425 passed, 1 failed with paint off, 424 passed, 2 failed with paint on. Both failures are tests that no longer match the game; changing either waits on Desmic.
 
 ## Sunday 13 December 2026
 

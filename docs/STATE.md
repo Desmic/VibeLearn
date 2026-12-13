@@ -1,44 +1,53 @@
-## Now (14 December 2026, small hours)
+## Now (14 December 2026, morning)
 
 Keep this block current: replace it whenever something lands. The dated sections below are the record; newest
 section first, and inside a section the entries run oldest to newest.
 
-- **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): the Astra agent's BW-01 work, reviewed and
-  committed on 14 Dec, on top of bf35bb2; build b-0f60646a07d7. He plays it with
+- **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): worker P1-H2b merged and committed on
+  14 Dec (8be9c5e), on top of the Astra agent's BW-01; build b-0cf97ae9883f, `dist` rebuilt. He plays it with
   `experiments\bellweather-arcade\play-local.cmd`; `&hud=world` on the end of the address gives the paint interface.
-- **Gates on that build:** check 18 of 18; `node tools/hud-goals.mjs` passes; flow test at 844x390 `--reading`
-  425 passed, 1 failed, with the paint switch off and on. The one failure is P1-Y4's own outlook-rail test, which
-  stands Zip at a wall and expects him to walk 0.5 m into it; it is left as written.
+- **Gates on that build:** check 18 of 18; `node tools/hud-goals.mjs` passes; flow test at 844x390 `--reading`:
+  paint off 425 passed, 1 failed; paint on 424 passed, 2 failed. The failures:
+  1. P1-Y4's own outlook-rail test, which stands Zip at a wall and expects him to walk 0.5 m into it (both runs).
+  2. With paint on only: the Chime check that reads Oriel's second line in the instant her ring opens. The line now
+     waits until her first has had its reading time; the next check finds it said. Left as written (see Waiting).
 - **Landscape only** (Desmic, 14 Dec, 01:35: "Landscape only"). 844x390 is the phone reference; smaller and larger
   landscape screens and desktop are looked at. Portrait is out of scope: the 393x760 flow test is no longer run.
-- **Running now:** worker P1-H2b (branch `p1h2b`, brief `docs/briefs/task-P1H2b.md`): painted speech that holds
-  long enough to read, a goal a lost player gets back, the last cards of the first five minutes.
-- **What changed for the player on 13-14 December (with `&hud=world`):** no stale "catch" under a new "Say"; one
-  "Call Mira", not two; an action's paint goes the moment it cannot be used; speech steps clear of a button that
-  arrives under it; a tap on Zip's body shows the way and brings the goal back; a painted action is readable within
-  a sixth of a second; the opening's first goal waits for the baker and Mira; an offered word near the screen's side
-  edge moves in; lettering keeps off passing faces.
-- **Blind runs:** 55 (paint on, before the pin fix) 6 of 10; 56 (paint on, after) 7 of 10. Trend, runs 46-56:
-  7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7. None yet on the BW-01 build. Vision 2.1's rule holds: no Stop 4 until the first
-  20 minutes score 8 or more.
+- **Running now:** nothing.
+- **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
+  1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
+  0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no
+  headway toward the goal for 10 s gets Zip's goal thought and the way's motes back. Seven goal thoughts name an act
+  and a thing ("catch that spark: it's my voice"). The film's Skip is a mark of the lab's screen.
+- **Measured by the worker, title to the first flight's landing, 844x390** (not re-measured by the supervisor):
+  painted lines gone before their reading time 41 of 48 -> 5 of 40 with voices, 44 of 51 -> 11 of 48 without; the
+  stretch itself 335.6 s -> 314.7 s and 323.4 s -> 316.4 s.
+- **Blind runs on this build (BW-09), same persona, run together:** 57 (paint on) 6 of 10, lost in the town after
+  Mira is taken; 58 (paint off) 7 of 10, raised the skiff. The paint tester did not complain of lines going by too
+  fast (the two before did); the gap was finding the way: paint has no "Turn toward the goal" button, a tap on Zip
+  does it and nothing says so. Trend, runs 46-58: 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7, 6, 7. Vision 2.1's rule holds:
+  no Stop 4 until the first 20 minutes score 8 or more.
 - **Waiting on Desmic:**
-  1. May the worker move the outlook-rail test's starting spot 1.5 m in from the railing? (Its guard refused the
+  1. May the outlook-rail test's starting spot move 1.5 m in from the railing? (The worker's guard refused the
      edit; the Astra agent left it alone too.)
-  2. A copy of the game's old `node_modules` (121 MB) sits in
-     `_scratch_review\astra-20261213-evidence\BW01b\node_modules` after the move below: delete it or keep it?
-  3. His review after playing the whole game.
-  4. By ear: the new voices (listening page `_scratch_review\voices-evening\index.html`), the hosted Gate against
+  2. May the Chime check wait up to 10 s of game time for Oriel's second line, when paint is on? (Claude's session
+     guard refused Claude's own edit of that check on 14 Dec, as weakening a test; it is his call.)
+  3. A copy of the game's old `node_modules` (121 MB) sits in
+     `_scratch_review\astra-20261213-evidence\BW01b\node_modules`: delete it or keep it?
+  4. His review after playing the whole game.
+  5. By ear: the new voices (listening page `_scratch_review\voices-evening\index.html`), the hosted Gate against
      the open one, and which two hosted clips he found faulty on 12 Dec.
-  5. Ear length: 18, 24 or 30 cm (24 in the build).
-  6. Whether live speech goes through OpenRouter; his ideation document for the maths side missions.
+  6. Ear length: 18, 24 or 30 cm (24 in the build).
+  7. Whether live speech goes through OpenRouter; his ideation document for the maths side missions.
 - **Next, in this order** (he said not to change the order; BW numbers are the Astra review's,
   `docs/reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md`):
-  1. P1-H2b, what is left of it: painted speech holds long enough to read (both blind testers missed lines; BW-01
-     measured the opening's "catch" thought never fully drawn before it yielded); the goal gets a lasting place in
-     the world; the loud callouts, Skip, the "shield" tag and the satchel bar leave the old interface. Then a blind
-     run with paint on and one with it off on the same build (BW-09).
-  2. P1-Y5 = BW-02: from the outlook after Mira is taken, the first walkable step toward the bell garden is plain;
-     drag-to-look amounts ("the camera fought me").
+  1. P1-Y5 = BW-02: from the outlook after Mira is taken, the first walkable step toward the bell garden is plain;
+     drag-to-look amounts ("the camera fought me"; run 57: "the camera kept going behind walls and through my own
+     character"). From runs 57 and 58 it also takes: in paint, a way-finder a new player can find; a goal thought
+     that names the place; why the goal stayed away for the last eight steps of run 57.
+  2. What P1-H2b left: the loud callouts ("NEW MISFIRE!", ranks), the "shield" tag and the satchel bar still wear
+     the old interface (their files were outside the worker's brief: `kit/peal-bells.ts`, `loud.ts`, `echo.ts`).
+     A painted line can sit on a word on offer (seen at 740x360 and 932x430 over "bloom").
   3. BW-03: the attack's staging (who the shield saved, why Mira leaves, no sign through her).
   4. The 19 hosted lines still silent (Zip 5, Gardener 6, Neighbour 3, Oriel 2, Tavi 3), ten a day per model
      (BW-06), after wording is settled.
@@ -51,10 +60,25 @@ section first, and inside a section the entries run oldest to newest.
   8. BW-08: build ids differ between Windows and the cloud for the same files (a path-separator difference in
      `tools/lib/build-id.mjs` is suspected); until fixed, a build id from the PC and one from the cloud cannot be
      compared.
-- **Not verified anywhere:** the open-model clips by ear; the paint interface on a phone; touch on glass; the
-  "Catch holds its word" fix (never reproduced); dusk on the RTX with the sculpted Zip; BW-01j-l on a real GPU
-  (the Astra agent marked them "in landscape verification"; here they pass its test and the flow tests in software).
+- **Not verified anywhere:** P1-H2b on a real GPU or by a person (software renderer and AI testers only); the
+  open-model clips by ear; the paint interface on a phone; touch on glass; the "Catch holds its word" fix (never
+  reproduced); dusk on the RTX with the sculpted Zip; BW-01j-l on a real GPU.
 - **How to work here:** `docs/START-HERE.md`, then `docs/WORKFLOWS.md`.
+
+### 14 December 2026: P1-H2b, painted speech that can be read (PC main 8be9c5e)
+
+- Worker P1-H2b (Opus, brief `docs/briefs/task-P1H2b.md`, notes `experiments/bellweather-arcade/TASK-P1H2b-NOTES.md`)
+  finished parts 1 to 3 and the Skip mark of part 4. Merged in the cloud (da5a8ee), gated, ported, `dist` rebuilt.
+- Gates, re-run by the supervisor on the merged build b-0cf97ae9883f: check 18 of 18; `hud-goals` passes with its
+  three new cases (reading time, waiting speaker, lost player); flow 844x390 `--reading` 425/1 with paint off and
+  424/2 with paint on. The second failure is new and is the worker's change showing: Oriel's second line at the
+  Chime waits for her first to be read, and one check reads it too early.
+- The supervisor's edit to let that check wait was refused by the session's guard as weakening a test, so the check
+  stands as written and the question is with Desmic.
+- Blind runs 57 and 58 (`tools/AI-PLAYTEST.md`): paint on 6, paint off 7; the paint run got lost after Mira is
+  taken and never found the tap on Zip that shows the way.
+- Seen in the worker's frames and not fixed: a painted line over the offered word "bloom" at 740x360 and 932x430;
+  "NEW MISFIRE!" still in the old style with two faded lines above it.
 
 ### 13-14 December 2026: the Astra agent's review and BW-01; landscape first
 
