@@ -190,9 +190,10 @@ export const CITY_GEN_LOOK = {
   // (C2c, with the sky probe: its sky lights the shade as well; measured, TASK-C2c-NOTES.md, sweeps sw1/sw2) no fill, the lit side
   // x1.3: the sun-to-shade ratio 1.5-1.9 (C2b's: 1.0-1.45), the shade at or above the Conservatory's
   shade: [.92, .9, 1] as [number, number, number], shadeTurn: [0, .5] as [number, number], lit: [1.3, 1.29, 1.33] as [number, number, number], band: [-.1, .5] as [number, number],
-  fill: [0, 0, 0] as [number, number, number], mineral: .05, grain: .5, aoFloor: .8,
+  // (C3) fill: a rose bounce in shade (was none: cast shadows on the streets read navy-black, q5)
+  fill: [.2, .13, .13] as [number, number, number], mineral: .05, grain: .5, aoFloor: .8,
   /** (C2c) the lit windows (the emission mask, `e`): lumen gold, `day` by day, `dusk` at dusk (with the mood's lamps) */
-  windows: { color: '#ffc861', day: .35, dusk: 2.2 },
+  windows: { color: '#ffc861', day: .35, dusk: 6 },   // (C3: dusk 2.2 -> 6, the streets' lamp-gold against the violet shade; 3.4 hardly read, q6)
   /** (C2c) the sky probe (src/city/gen-probe.ts): an environment made from the mood's own sky and sun, for the generated
    *  models only (brass reads as brass, glass as glass): its reflection's strength, the normal map's strength */
   probe: { intensity: 1 }, normalScale: 1,
@@ -218,11 +219,20 @@ export const CITY_GEN_ISLES: Record<string, CityGenIsle> = {
   'isle-m': { tex: 'gen-isle-m', gain: 1.35, metal: 1, tone: [.6, 1], hi: { a: 2048, n: 2048, mr: 2048 }, top: 27, scripted: 'city-isle-m2-a', scriptedScale: .6,
     falls: [{ at: [-.93, 24.2, 12.2], length: 52, width: 2.4 }, { at: [-.93, 24.2, -12.2], length: 46, width: 2 }], trees: [[.02, -.38, 9]] },
   'isle-s': { tex: 'gen-isle-s', gain: 1.35, metal: 1, tone: [.6, 1], hi: { a: 2048, n: 2048, mr: 2048 }, top: 19, scripted: 'city-isle-s1-a', scriptedScale: .7, trees: [[1.08, -.38, 11]] },
+  // (C3) the whole town isle of concept 24 as one generated model (the supervisor's, 14 Dec: a domed hall, towers, terraces, a
+  // teal skyway, hangings round a shallow underside; 15,095 triangles, 33 x 80 m and 40 m high at import): it reads as a town
+  // from the middle distance and beyond, its trees are blobs and its buildings soft close up, so it stands only far out (never
+  // near a view). `top`: estimated from the model (its glow at 25.4 m; the town's floor about 26 m over the tip)
+  'town-main': { tex: 'gen-town-main', gain: 1.35, metal: 1, tone: [.6, 1], hi: { a: 2048, n: 2048, mr: 2048 }, top: 26, scripted: 'city-isle-l2-a', scriptedScale: 1.4 },
 };
 /** (C2b) the free isles: rock with nothing built on it, in the air round the court and toward the far districts (V4's middle
  *  and far distance; none in the arch's reveal, south-south-west, or on the way to Blossom Isle). `at`: its walking top;
  *  `from`: the lowest tier that draws it. Drawn instanced, one draw per kind (and one for the falls). */
-export interface CityFreeIsle { isle: string; at: [number, number, number]; yaw: number; scale: number; from?: CityTier }
+export interface CityFreeIsle { isle: string; at: [number, number, number]; yaw: number;
+  /** uniform, or (C3) [x, y, z] in the isle's own axes */
+  scale: number | [number, number, number]; from?: CityTier;
+  /** (C3) a district's isle: its district (the streets stand on it) and how many of the isle's trees it keeps (default all) */
+  district?: string; trees?: number }
 export const CITY_FREE_ISLES: CityFreeIsle[] = [
   // round the court, middle distance
   { isle: 'isle-m', at: [-100, -14, -24], yaw: .4, scale: 1 },   // (V4's left middle)
@@ -235,8 +245,40 @@ export const CITY_FREE_ISLES: CityFreeIsle[] = [
   { isle: 'isle-l', at: [-230, -20, -290], yaw: 1.1, scale: 1.6 },
   { isle: 'isle-l', at: [280, -14, -230], yaw: -2.2, scale: 1.4 },
   { isle: 'isle-m', at: [-250, 6, -70], yaw: .3, scale: 1.4, from: 'medium' },
-  { isle: 'isle-m', at: [60, -4, -270], yaw: 2.9, scale: 1.3 },
+  // (C3) the town isle twice, far: beyond the north districts (V2's upper middle, V4's top) and toward the spire quarter
+  { isle: 'town-main', at: [70, -12, -300], yaw: 2.9, scale: 1.25 },
+  { isle: 'town-main', at: [-60, -6, -262], yaw: -1.1, scale: 1 },
   { isle: 'isle-s', at: [-30, 10, -160], yaw: -.5, scale: 1.2, from: 'medium' },
+];
+/** (C3) every district on generated rock: with the generated isles on (`cityrock=scripted` gives the scripted rock family
+ *  back, an A/B; `cityisle=scripted` both), each terrace and district rock of CITY_TERRACES and CITY_ISLES (the court's own
+ *  underside and Blossom Isle's stay) is a generated isle with its walking top at the same place and height, turned as it was,
+ *  scaled to cover the same lot: the large isle (flat top about 41 m across at 1) for the terraces, the slender isle (its two
+ *  falls) for the districts beside the court and to the south, the small isle under the courier tower. Their rim's parapet,
+ *  hangings and vines are the district's edge; `trees`: how many of the isle's own trees stay among the streets. Drawn with
+ *  the free isles (one instanced draw per kind). (The scale: the scripted piece's top radius over the generated top's, times
+ *  its old [x, y, z], its depth x .85, no side under .75 of the other: TASK-C3-NOTES.md.) */
+export const CITY_DISTRICT_ISLES: CityFreeIsle[] = [
+  { isle: 'isle-l', at: [-4, -20, -40], yaw: .3, scale: [1.09, .85, .82], district: 'north', trees: 1 },
+  { isle: 'isle-l', at: [30, -27, -50], yaw: -.5, scale: [.95, .85, .71], district: 'north', trees: 1 },
+  { isle: 'isle-l', at: [-36, -32, -62], yaw: 1.1, scale: [1.09, .94, .82], district: 'north', trees: 2 },
+  { isle: 'isle-l', at: [19, -21, -50], yaw: 4.62, scale: [.8, .85, 1.05], district: 'north', trees: 0 },   // (the foundry's own step)
+  { isle: 'isle-l', at: [8, -42, -86], yaw: 2.2, scale: [1.51, 1.2, 1.13], district: 'north-mid', trees: 2 },
+  { isle: 'isle-l', at: [52, -50, -98], yaw: .9, scale: [1.04, .85, .78], district: 'north-mid', trees: 1 },
+  { isle: 'isle-l', at: [-46, -56, -108], yaw: -.4, scale: [1.28, 1.1, .96], district: 'north-mid', trees: 1 },
+  { isle: 'isle-l', at: [2, -66, -138], yaw: 1.6, scale: [1.81, 1.35, 1.36], district: 'north-far', trees: 2 },
+  { isle: 'isle-m', at: [36, -22, -8], yaw: 1.7, scale: [1.9, 1.1, 1.75], district: 'east', trees: 1 },
+  { isle: 'isle-m', at: [-38, -24, -12], yaw: -1.4, scale: [1.85, 1.1, 1.8], district: 'west', trees: 1 },
+  { isle: 'isle-m', at: [-34, -26, 36], yaw: .6, scale: [1.9, 1.05, 1.5], district: 'south', trees: 1 },
+  { isle: 'isle-m', at: [36, -30, 42], yaw: -.8, scale: [1.9, 1.05, 1.5], district: 'south', trees: 1 },
+  { isle: 'isle-l', at: [118, -34, -132], yaw: .5, scale: [1.99, 1.49, 1.59], district: 'isle-near', trees: 2 },
+  { isle: 'isle-l', at: [-120, -40, -175], yaw: 2, scale: [2.7, 1.62, 2.23], district: 'spire-quarter', trees: 2 },
+  { isle: 'isle-l', at: [150, -28, -380], yaw: 1.2, scale: [3.32, 1.89, 2.49], district: 'isle-far', trees: 2 },
+  { isle: 'isle-l', at: [32, -2, 82], yaw: .4, scale: [1.38, 1.08, 1.07], district: 'upper-se', trees: 1 },
+  { isle: 'isle-l', at: [64, -4, -46], yaw: -.6, scale: [1, .8, .9], district: 'upper-ne', trees: 1 },
+  { isle: 'isle-s', at: [14, -10, -140], yaw: .8, scale: [1.5, 1.3, 1.5], district: 'upper-n', trees: 0 },   // (the courier tower's rock)
+  { isle: 'isle-l', at: [-66, 14, -40], yaw: .9, scale: [1.19, 1.0, .99], district: 'upper-nw', trees: 1 },
+  { isle: 'isle-m', at: [-70, 22, -10], yaw: 2.3, scale: [2, 1, 1.8], district: 'upper-w', trees: 1 },
 ];
 /** the parts of the heroes that move: a piece instanced at `slots` (the building's own space, before its turn), each sliding
  *  `travel` m up and back over `period` s, out of step (city.ts movingParts); `hero`: whose part it is (C2: off while that
@@ -277,6 +319,31 @@ export const CITY_LOTS: CityLot[] = [
   { at: [-66, 14, -40], rx: 21, rz: 17, count: 5, mix: TALL, district: 'upper-nw', seed: 33 },
   { at: [-70, 22, -10], rx: 15, rz: 13, count: 3, mix: HOMES, district: 'upper-w', seed: 34 },
 ];
+/** (C3) the streets from the generated kit: with the generated heroes on (`citystreet=scripted` gives the scripted streets
+ *  back, an A/B), every lot is filled from the five generated buildings instead of the scripted families, and the scripted
+ *  landmarks of the families in CITY_STREET_SWAP stand as a generated building in the same place. The first look on the RTX
+ *  (14 Dec) read every non-hero building as a scripted toy; retired here, worst first: the towers (the leaning block on V4's
+ *  right), the homes (plain boxes), the rowhouses, the domes, the market, foundry and sign-works families. The spires (the
+ *  spire quarter's skyline) and the gardens stay. Each kind: its footprint's radius and height at scale 1 (m, the import's
+ *  size_m), the scales it takes in a street (`scale`, uniform; the lot's maxTop can lower it, never under the least), and
+ *  its weight in the two mixes. Drawn instanced, one draw per kind, each copy a shade apart (CITY_STREET_LOOK). */
+export interface CityStreetKind { foot: number; height: number; scale: [number, number]; homes: number; tall: number }
+export const CITY_STREET_KIT: Record<string, CityStreetKind> = {
+  homestack: { foot: 5.4, height: 25, scale: [.5, .9], homes: 3, tall: 2.4 },
+  signworks: { foot: 4.2, height: 18.8, scale: [.6, 1], homes: 2.4, tall: 1.6 },
+  foundry: { foot: 7.3, height: 19.5, scale: [.5, .85], homes: 1.3, tall: 1 },
+  market: { foot: 12.5, height: 16.8, scale: [.45, .62], homes: .8, tall: .7 },
+  courier: { foot: 6.6, height: 44.7, scale: [.45, .7], homes: .15, tall: .6 },
+};
+/** (C3) a scripted landmark of these families (its piece's name without the variant) stands as this generated kind at this scale */
+export const CITY_STREET_SWAP: Record<string, [string, number]> = {
+  'city-home': ['homestack', .55], 'city-rowhouse': ['market', .5], 'city-tower': ['courier', .6], 'city-dome': ['foundry', .72],
+  'city-market': ['market', .6], 'city-foundry': ['foundry', .8], 'city-signworks': ['signworks', .9],
+};
+/** (C3) each street copy's tint (linear rgb multipliers about white: rose, cream, lilac, warm, pale) and gain (the range a
+ *  copy's gain is drawn from), so a street does not read as copies; the foot sunk `sink` m into an uneven top */
+export const CITY_STREET_LOOK = { tints: [[1.06, .95, .93], [1.04, 1, .9], [.96, .95, 1.05], [1.07, .99, .88], [1, .98, .97]] as [number, number, number][], gain: [.86, 1.1] as [number, number], sink: .3 };
+
 /** each piece's height (m, at scale 1), for a lot's maxTop */
 export const CITY_HEIGHT: Record<string, number> = {
   'city-home-a': 9.5, 'city-home-b': 13.5, 'city-home-c': 8.1, 'city-tower-a': 22, 'city-tower-b': 29.7, 'city-tower-c': 37.5, 'city-garden-a': 6.8,
@@ -359,6 +426,47 @@ export const CITY_RETIRE = ['skyline-terraces', 'skyline-spires', 'skyline-light
   'kit-kite-lines', 'kit:kite:*', 'kit:kite_lod1:*'];
 /** (C1b) moved when the city is in: the falls' mist sat at the old cloud crowns (-9 m); it goes down to the city's sea */
 export const CITY_SHIFT: { name: string; dy: number }[] = [{ name: 'water-mist', dy: -51 }];
+
+/** (C3) the city's air and light per time of day: what `?city=1` lays over the game's moods (src/main.ts, the one hook outside
+ *  src/city/: the moods with these merged in; the sky-mood kit blends them with the hour like any mood value, and the city
+ *  reads its own keys from the blended state). The first look on the RTX (14 Dec) washed everything past the rail to pale
+ *  lavender: the game's air was tuned for the court's sea (crowns at -10 m), and three layers of it (the scene's fog, the
+ *  height band at -14 m and the city's own air from 45 m) stacked over the lower town at 20-80 m below. Here the scene's fog
+ *  is thinner and warm, the height band sits on the city's own sea (CITY_SEA top -60 m), and the city's own air starts
+ *  farther out and is warm: peach-gold toward the sun, rose-peach away from it (dusk: violet away, ember toward). The key is
+ *  a little lower and warmer, the bounce in shade rose (dusk: violet), the hemisphere's ground warm.
+ *  City keys (read by src/city/city.ts): `cityAir` (the air away from the sun), `cityAirSun` (toward it; the share by
+ *  pow(cos, `cityAirSunPow`)), `cityAirFrom` (m where it starts), `cityAirPer30` (the share each further 30 m takes),
+ *  `cityAirMax`; `cityShadow` (the city's own cast shadows' strength, 0..1, city-shadow.ts). */
+export const CITY_MOODS: Record<string, Record<string, string | number | [number, number, number]>> = {
+  morning: {
+    sunDir: [-16, 8.2, 7], sunColor: '#ffd29c', sunIntensity: 3.9,   // (25 degrees up: 22 laid the streets' own long shadows over each other, q5)
+    zenith: '#4f7fc4', mid: '#a9c0e6', horizon: '#ffd9b0', below: '#e2c4d0',
+    hemiSky: '#f0d6c8', hemiGround: '#a87a7a', hemiIntensity: .22,
+    fog: '#ecccbc', fogDensity: .0024,
+    shade: '#d6a49a', shadeK: .5, inscatter: '#ffe0b0',
+    band: '#ecd0c6', bandK: .006, bandY: -62,
+    cityAir: '#f2d2c4', cityAirSun: '#ffd9a2', cityAirSunPow: 3, cityAirFrom: 120, cityAirPer30: .085, cityAirMax: .72, cityShadow: .6,
+  },
+  afternoon: {
+    fog: '#eec0a0', fogDensity: .0026, shade: '#bb92c2', hemiGround: '#a07480',
+    band: '#e8c4b4', bandK: .006, bandY: -62,
+    cityAir: '#f2cdb4', cityAirSun: '#ffcf8e', cityAirSunPow: 3, cityAirFrom: 120, cityAirPer30: .09, cityAirMax: .72, cityShadow: .7,
+  },
+  dusk: {
+    below: '#7a5c98', fog: '#9a7aac', fogDensity: .0028,
+    band: '#8c6cae', bandK: .006, bandY: -62,
+    cityAir: '#8e6fa8', cityAirSun: '#ff9f72', cityAirSunPow: 3, cityAirFrom: 110, cityAirPer30: .1, cityAirMax: .75, cityShadow: .8,
+  },
+};
+
+/** (C3) the city's own sun shadow (src/city/city-shadow.ts): a depth map from the sun over the city, `half` m each way round
+ *  `centre` (the lower town, the districts beside the court and the near isles), its size per tier (px), the soft edge's
+ *  radius (m), the depth bias (m); redrawn only when the sun turns. Strength per mood: CITY_MOODS `cityShadow`. `noCast`: the
+ *  court's own rock casts none (the low morning sun from the south laid it over the whole lower town below the outlook, q3: the
+ *  middle band fell to lum .41 against the target's .47; the court's buildings, not in the city, cast none either), nor do the
+ *  two high isles west of the court (q4: from the west at 19 degrees their shadows covered the same streets again). */
+export const CITY_SHADOW = { centre: [0, -30, -70] as [number, number, number], half: 230, size: { high: 4096, medium: 2048, low: 1024 } as Record<CityTier, number>, soft: .7, bias: .5, noCast: ['court', 'upper-nw', 'upper-w'] };
 
 /** how the city is drawn */
 export const CITY_LOOK = {

@@ -80,7 +80,7 @@ TIER_SIZES = {'a': (1024, 512), 'n': (1024,), 'mr': (1024,), 'e': (1024, 512)}
 # 13-40 levels: courses, cloth weave, brass wear; looked at); the isles' 2048 against 4096 hardly (mean 1-3, 2048 kept: they stand
 # at 70 m and more in the game); the emission mask at 2048 (soft-edged panes: not compared alone)
 _HERO = {'a': 4096, 'n': 4096, 'mr': 4096, 'e': 2048}; _ISLE = {'a': 2048, 'n': 2048, 'mr': 2048, 'e': 512}
-HIGH = {'foundry': _HERO, 'market': _HERO, 'courier': _HERO, 'signworks': _HERO, 'homestack': _HERO, 'isle-l': _ISLE, 'isle-m': _ISLE, 'isle-s': _ISLE}   # name: {'a': px, 'n': px, 'mr': px, 'e': px}; a name not here writes every size
+HIGH = {'foundry': _HERO, 'market': _HERO, 'courier': _HERO, 'signworks': _HERO, 'homestack': _HERO, 'isle-l': _ISLE, 'isle-m': _ISLE, 'isle-s': _ISLE, 'town-main': _ISLE}   # (C3: town-main, the whole town isle of concept 24, seen only from the middle distance and beyond)   # name: {'a': px, 'n': px, 'mr': px, 'e': px}; a name not here writes every size
 # (C2c) the isles' generated canopies (blobs; the medium isle's floated on a thread of a trunk) are cut at import: every face
 # whose centre is more than CUT_OVER m above the walking top (--top) goes; the trees' trunk feet are reported (`trees`, game
 # axes) and the game's own blossom trees stand there (CITY_GEN_ISLES.trees)

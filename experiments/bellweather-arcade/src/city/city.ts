@@ -6,10 +6,11 @@ import { loadProp } from '../kit/kit';
 import { specularBand } from '../kit/kit-pieces';
 import {
   CITY_FAMILIES, CITY_TERRACES, CITY_ISLES, CITY_LANDMARKS, CITY_LOTS, CITY_FOOTPRINT, CITY_HEIGHT, CITY_BRIDGES, CITY_LANES, CITY_KITES, CITY_DRONES,
-  CITY_RETIRE, CITY_LOOK, CITY_TIERS, CITY_HEROES, CITY_HERO_LOOK, CITY_MOVERS, CITY_SHIFT, CITY_MOORINGS, CITY_GEN, CITY_GEN_LOOK, CITY_GEN_ISLES, CITY_FREE_ISLES, CITY_GEN_TEX, type CityGenMaps, type CityPlace, type CityTier,
+  CITY_RETIRE, CITY_LOOK, CITY_TIERS, CITY_HEROES, CITY_HERO_LOOK, CITY_MOVERS, CITY_SHIFT, CITY_MOORINGS, CITY_GEN, CITY_GEN_LOOK, CITY_GEN_ISLES, CITY_FREE_ISLES, CITY_GEN_TEX, CITY_MOODS, CITY_SHADOW, CITY_STREET_KIT, CITY_STREET_SWAP, CITY_STREET_LOOK, CITY_DISTRICT_ISLES, type CityGenMaps, type CityPlace, type CityTier,
 } from '../worlds/first-words-city';
 import { genSurface, genOff, smoothByPosition } from './gen-look';
 import { skyProbe, type MoodLike } from './gen-probe';
+import { cityShadow } from './city-shadow';
 import { paintedTile, familyTile, pavingTile, streakTile, mistTile } from './paint';
 import { graphicMineral } from '../graphic-material';
 
@@ -23,33 +24,49 @@ import { graphicMineral } from '../graphic-material';
 //   - the old painted cards of the lower town and its far spires, and the vista's old far districts, are hidden (CITY_RETIRE).
 // Nothing here touches the court's walk, colliders, story places or camera shots.
 
+const sc3 = (s: number | [number, number, number]): [number, number, number] => typeof s === 'number' ? [s, s, s] : s;
 const rand = (seed: number) => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 const TIER_ORDER: CityTier[] = ['low', 'medium', 'high'];
 const drawn = (p: { from?: CityTier }, tier: CityTier) => TIER_ORDER.indexOf(tier) >= TIER_ORDER.indexOf(p.from ?? 'low');
 
 /** the lots expanded into places (deterministic): see CityLot */
-export function expandLots(fixed: CityPlace[], keep: number): CityPlace[] {
+export function expandLots(fixed: CityPlace[], keep: number, streets = false, clear: CityPlace[] = []): CityPlace[] {
   const out: CityPlace[] = [];
+  // (C3) a placed generated street building's footprint: its kind's at its scale
+  const footOf = (p: CityPlace) => { const g = /^city-gen-(\w+)$/.exec(p.piece)?.[1]; return g && CITY_STREET_KIT[g] ? CITY_STREET_KIT[g].foot * (typeof p.scale === 'number' ? p.scale : 1) : CITY_FOOTPRINT[p.piece] ?? 5; };
   for (const lot of CITY_LOTS) {
-    const r = rand(lot.seed * 7919), taken: [number, number, number][] = fixed.filter(p => p.district === lot.district).map(p => [p.at[0], p.at[2], CITY_FOOTPRINT[p.piece] ?? 5]);
-    const mix = lot.mix.filter(([p]) => lot.maxTop === undefined || lot.at[1] + (CITY_HEIGHT[p] ?? 10) * 1.1 <= lot.maxTop);
+    const r = rand(lot.seed * 7919), taken: [number, number, number][] = [...fixed, ...clear].filter(p => p.district === lot.district).map(p => [p.at[0], p.at[2], footOf(p)]);
+    // (C3) with the generated streets the lot's mix is the kit's (its homes or tall weights), each kind at a scale drawn from its range
+    const mix: [string, number][] = streets ? Object.entries(CITY_STREET_KIT).map(([k, g]) => ['city-gen-' + k, lot.mix.some(([p]) => p === 'city-tower-c') ? g.tall : g.homes] as [string, number])
+      .filter(([p]) => { const g = CITY_STREET_KIT[p.slice(9)]; return lot.maxTop === undefined || lot.at[1] + g.height * g.scale[0] <= lot.maxTop; })
+      : lot.mix.filter(([p]) => lot.maxTop === undefined || lot.at[1] + (CITY_HEIGHT[p] ?? 10) * 1.1 <= lot.maxTop);
     const total = mix.reduce((a, m) => a + m[1], 0), want = Math.round(lot.count * keep);
     let placed = 0;
     for (let tries = 0; placed < want && tries < 400; tries++) {
       if (!mix.length) break; let k = r() * total, piece = mix[0][0]; for (const [p, w] of mix) { if ((k -= w) <= 0) { piece = p; break; } }
-      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * .86, foot = CITY_FOOTPRINT[piece] ?? 5;
+      const kit = streets ? CITY_STREET_KIT[piece.slice(9)] : null;
+      let gs = kit ? kit.scale[0] + r() * (kit.scale[1] - kit.scale[0]) : 1;
+      if (kit && lot.maxTop !== undefined) gs = Math.min(gs, (lot.maxTop - lot.at[1]) / kit.height);
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * .86, foot = kit ? kit.foot * gs : CITY_FOOTPRINT[piece] ?? 5;
       const x = lot.at[0] + Math.cos(a) * lot.rx * d, z = lot.at[2] + Math.sin(a) * lot.rz * d;
       // inside the top with its footprint, and clear of the others
       if (((x - lot.at[0]) / Math.max(1, lot.rx - foot * .8)) ** 2 + ((z - lot.at[2]) / Math.max(1, lot.rz - foot * .8)) ** 2 > 1) continue;
       if (taken.some(([tx, tz, tr]) => Math.hypot(tx - x, tz - z) < (tr + foot) * .92)) continue;
       taken.push([x, z, foot]);
       // its door toward the court (the origin), give or take
-      const yaw = Math.atan2(-x, -z) + (r() - .5) * (lot.turn ?? 1.2), s = .9 + r() * .2;
+      const yaw = Math.atan2(-x, -z) + (r() - .5) * (lot.turn ?? 1.2), s = kit ? gs : .9 + r() * .2;
       out.push({ piece, at: [x, lot.at[1], z], yaw, scale: s, district: lot.district });
       placed++;
     }
   }
   return out;
+}
+
+/** (C3) the moods with the city's air and light laid over them (CITY_MOODS), for `?city=1` (src/main.ts); a new object, the
+ *  game's own moods untouched; off: the moods as they are */
+export function cityMoods<M extends object>(moods: Record<string, M>, on: boolean): Record<string, M> {
+  if (!on) return moods;
+  return Object.fromEntries(Object.entries(moods).map(([k, m]) => [k, CITY_MOODS[k] ? { ...m, ...CITY_MOODS[k] } as M : m]));
 }
 
 export interface CityOpts {
@@ -76,6 +93,10 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   const shift = () => { for (const s of CITY_SHIFT) scene.traverse(x => { if (x.name === s.name && !shifted.has(x)) { x.position.y += s.dy; x.updateMatrixWorld(true); shifted.add(x); } }); };
   stats.retired = retire();
 
+  // (C3) the city's air as uniforms (airy), set each frame from the mood (CITY_MOODS' city keys) or, without them, CITY_LOOK.air
+  // and the scene's fog colour as before
+  const P0 = new URLSearchParams(location.search);
+  const AIR = { cityAir: { value: new T.Color() }, cityAirSun: { value: new T.Color() }, cityAirP: { value: new T.Vector4(L.air.from, -Math.log(1 - L.air.per30) / 30, L.air.max, 4) }, cityAirOwn: { value: 0 } };
   // the materials: one per material slot of the families
   const tile = paintedTile(L.tileSize[tier]); tile.repeat.setScalar(1 / L.tileMetres);
   // (C1c) every city piece on the game's painted material path, the Conservatory's (src/atelier.ts): a standard material lit
@@ -123,7 +144,10 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   // atmosphere separates the planes (bible rule 7): past `from` m every further 30 m takes about `per30` more of the air's
   // colour (the scene's fog colour, so it follows the hour), on top of the game's own fog and height band
   for (const [k, [sat, val]] of Object.entries(L.tone)) { const m = ({ city_weft: weft, city_body: body, city_stone: stone, city_alloy: alloy, city_lumen: lumen, city_window: window_ } as Record<string, T.Material>)[k]; if (m) toned(m, sat, val); }
-  if (new URLSearchParams(location.search).get('cityair') !== '0') for (const m of [body, brass, leaf, window_, light, deck, stone, alloy, weft, glass, lumen, rock, pave, water, mist]) airy(m, L.air);   // (cityair=0: an A/B without it)
+  if (new URLSearchParams(location.search).get('cityair') !== '0') for (const m of [body, brass, leaf, window_, light, deck, stone, alloy, weft, glass, lumen, rock, pave, water, mist]) airy(m, AIR);   // (cityair=0: an A/B without it)
+  // (C3) the city's own cast shadows (city-shadow.ts): every lit city material reads them; cityshadow=0 leaves them off
+  const shadow = paintedPath && P0.get('cityshadow') !== '0' ? cityShadow({ ...CITY_SHADOW, size: CITY_SHADOW.size[tier], strength: 1 }) : null;
+  if (shadow) for (const m of [body, brass, leaf, stone, alloy, weft, glass, rock, pave]) shadow.receive(m);
   // what each material's geometry needs to carry (the unlit ones need no normals or UVs)
   const KEEP: Record<string, string[]> = { city_body: ['position', 'normal', 'uv', 'color'], city_brass: ['position', 'normal', 'uv', 'color'], city_leaf: ['position', 'normal', 'color'], city_window: ['position', 'color'], city_light: ['position', 'color'],
     city_stone: ['position', 'normal', 'uv', 'color'], city_alloy: ['position', 'normal', 'uv', 'color'], city_weft: ['position', 'normal', 'uv', 'color'], city_glass: ['position', 'normal', 'color'], city_lumen: ['position', 'color'],
@@ -135,6 +159,10 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   // scripted` gives the scripted heroes (and the sign-works' panes) back, an A/B.
   const genOn = new URLSearchParams(location.search).get('cityhero') !== 'scripted';
   const gen = genOn ? Object.entries(CITY_GEN).filter(([n]) => CITY_HEROES.some(h => h.name === n)) : [];
+  // (C3) the streets from the generated kit (CITY_STREET_KIT): with every hero generated; citystreet=scripted gives the scripted
+  // streets back. Their own material per kind (the hero's look, a per-copy tint), its maps shared with the hero's
+  const streetsOn = genOn && gen.length === Object.keys(CITY_STREET_KIT).length && new URLSearchParams(location.search).get('citystreet') !== 'scripted';
+  const streetMats = new Map<string, T.MeshStandardMaterial>();
   // (gensrgb=0, gengain=: look-dev, the albedo read as linear; its gain)
   const genTex = (file: string, srgb = true) => new T.TextureLoader().loadAsync(`/city/tex/${file}.jpg`).then(t => { if (srgb && new URLSearchParams(location.search).get('gensrgb') !== '0') t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = tier === 'high' ? 16 : 4; return t; });
   // (C2c) every map the generator gave, at the tier's sizes (CITY_GEN_TEX; High per model, `hi`); look-dev: gensize=a,n,mr,e (High's
@@ -144,15 +172,15 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   const mapsFor = (hi?: Partial<CityGenMaps>): CityGenMaps => { const b = { ...CITY_GEN_TEX[tier], ...(tier === 'high' ? hi : {}) };
     if (tier === 'high' && sizeArg) { b.a = sizeArg[0] || b.a; b.n = sizeArg[1] ?? b.n; b.mr = sizeArg[2] ?? b.mr; b.e = sizeArg[3] ?? b.e; }
     if (P.get('gennormal') === '0') b.n = 0; if (P.get('genemit') === '0') b.e = 0; return b; };
-  const genMaps = (m: T.MeshStandardMaterial, file: string, metal: number | undefined, gain: number, hi?: Partial<CityGenMaps>, emit = true) => { const z = mapsFor(hi); if (!emit) z.e = 0;
-    return Promise.all([genTex(`${file}-a${z.a}`), z.n ? genTex(`${file}-n${z.n}`, false) : null, z.mr && metal !== undefined ? genTex(`${file}-mr${z.mr}`, false) : null, z.e ? genTex(`${file}-e${z.e}`, false) : null]).then(([t, n, mr, e]) => {
+  const genMaps = (ms: T.MeshStandardMaterial | T.MeshStandardMaterial[], file: string, metal: number | undefined, gain: number, hi?: Partial<CityGenMaps>, emit = true) => { const z = mapsFor(hi); if (!emit) z.e = 0;
+    return Promise.all([genTex(`${file}-a${z.a}`), z.n ? genTex(`${file}-n${z.n}`, false) : null, z.mr && metal !== undefined ? genTex(`${file}-mr${z.mr}`, false) : null, z.e ? genTex(`${file}-e${z.e}`, false) : null]).then(([t, n, mr, e]) => { for (const m of ([] as T.MeshStandardMaterial[]).concat(ms)) {
       m.map = t; m.color.setScalar(+(P.get('gengain') ?? gain));   // (gengain=: look-dev)
       // (the normal map as glTF stores it, +Y green, on UVs read with flipY false and no tangents: three's GLTFLoader turns the
       // green over for such a mesh, normalScale.y -1 (its derivative tangents); the same here. gennormaly=-1 (look-dev) turns it back)
       if (n) { m.normalMap = n; m.normalScale.set(CITY_GEN_LOOK.normalScale, -CITY_GEN_LOOK.normalScale * +(P.get('gennormaly') ?? 1)); }
       if (mr) { m.roughnessMap = mr; m.metalnessMap = mr; m.roughness = 1; m.metalness = metal! * +(P.get('genmetal') ?? 1); }
       if (e) { m.emissiveMap = e; m.emissive.set(CITY_GEN_LOOK.windows.color).multiplyScalar(CITY_GEN_LOOK.windows.day); genLit.push(m); }
-      m.needsUpdate = true; }); };
+      m.needsUpdate = true; } }); };
   const genLit: T.MeshStandardMaterial[] = [];
   const genMats = new Map<string, T.Material>(), genLookOff = genOff();
   // (C2b look-dev) genplace=market:scale,turn,dx,dz;...: a hero's size and place overridden
@@ -167,24 +195,36 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     const m = paintedPath ? genSurface(new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: 0, side: T.DoubleSide }), { ...genLookSet, ...g.look }, genTone ?? g.tone, genLookOff) as unknown as T.MeshLambertMaterial
       : surf({ side: T.DoubleSide }, g.mineral); m.name = 'city_gen_' + n;
     if (!paintedPath) toned(m, ...g.tone);
-    if (new URLSearchParams(location.search).get('cityair') !== '0') airy(m, L.air);
+    if (new URLSearchParams(location.search).get('cityair') !== '0') airy(m, AIR);
+    if (shadow) shadow.receive(m);
     genMats.set(n, m); MATS[m.name] = m; KEEP[m.name] = ['position', 'normal', 'uv', 'color'];
+    if (streetsOn && paintedPath) {
+      const sm = genSurface(new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: 0, side: T.DoubleSide }), { ...genLookSet, ...g.look }, genTone ?? g.tone, genLookOff, true);
+      sm.name = 'city_street_' + n; if (new URLSearchParams(location.search).get('cityair') !== '0') airy(sm, AIR); if (shadow) shadow.receive(sm);
+      streetMats.set(n, sm);
+    }
   }
   // (C2c) its maps (genMaps): albedo, normal, metallic-roughness (metalness up to `metal`: 1, as the generator painted it), the lit
   // windows' emission mask
-  const genTexs = Promise.all(gen.filter(([, g]) => g.tex).map(([n, g]) => genMaps(genMats.get(n) as T.MeshStandardMaterial, g.tex!, g.metal, g.gain ?? 1, g.hi)
+  const genTexs = Promise.all(gen.filter(([, g]) => g.tex).map(([n, g]) => genMaps([genMats.get(n) as T.MeshStandardMaterial, ...(streetMats.has(n) ? [streetMats.get(n)!] : [])], g.tex!, g.metal, g.gain ?? 1, g.hi)
     .catch(e => console.warn('[city] the textures of', n, 'did not load', e))));
   // the models are meshopt-compressed (authoring/city/meshopt_pack.mjs): their own loader, with three's decoder
   const genLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const genModels = Promise.all(gen.map(([n]) => genLoader.loadAsync(`/city/city-gen-${n}${tier === 'low' ? '-low' : ''}.glb`).then(d => [n, d.scene as T.Object3D] as const)));
+  // (C3) the streets' copies: the full mesh on High, the Low copy (40%) on Medium and Low (Medium's heroes keep their full mesh)
+  const streetModels = streetsOn && tier === 'medium' ? Promise.all(gen.map(([n]) => genLoader.loadAsync(`/city/city-gen-${n}-low.glb`).then(d => [n, d.scene as T.Object3D] as const))) : null;
   // (C2b) the generated rock isles (CITY_GEN_ISLES), free in the air (CITY_FREE_ISLES): their own material as the heroes', one
   // instanced draw per kind, (C2c) their full copy on High, the Low copy (40%) on Medium and Low; `cityisle=scripted` gives the rock family's pieces back in their places (an A/B)
-  const freeIsles = CITY_FREE_ISLES.filter(p => drawn(p, tier)), isleOn = new URLSearchParams(location.search).get('cityisle') !== 'scripted';
+  const isleOn = new URLSearchParams(location.search).get('cityisle') !== 'scripted';
+  // (C3) the districts on generated rock too (CITY_DISTRICT_ISLES), in the same draws; cityrock=scripted keeps the rock family under them
+  const rockOn = isleOn && new URLSearchParams(location.search).get('cityrock') !== 'scripted';
+  const freeIsles = [...CITY_FREE_ISLES, ...(rockOn ? CITY_DISTRICT_ISLES : [])].filter(p => drawn(p, tier));
   const isleKinds = isleOn ? [...new Set(freeIsles.map(p => p.isle))].filter(k => CITY_GEN_ISLES[k]) : [];
   const isleMats = new Map<string, T.MeshStandardMaterial>();
   for (const k of isleKinds) {
     const g = CITY_GEN_ISLES[k], m = genSurface(new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: 0, side: T.DoubleSide }), genLookSet, genTone ?? g.tone, genLookOff);
-    m.name = 'city_gen_' + k; if (new URLSearchParams(location.search).get('cityair') !== '0') airy(m, L.air);
+    m.name = 'city_gen_' + k; if (new URLSearchParams(location.search).get('cityair') !== '0') airy(m, AIR);
+    if (shadow) shadow.receive(m);
     isleMats.set(k, m); MATS[m.name] = m; KEEP[m.name] = ['position', 'normal', 'uv', 'color'];
   }
   const isleTexs = Promise.all(isleKinds.map(k => { const g = CITY_GEN_ISLES[k]; return genMaps(isleMats.get(k)!, g.tex, g.metal, g.gain, g.hi, false)
@@ -201,7 +241,13 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
 
   // (C1b) the camera, for the views tool's projections (look-dev): the scene's last render camera
   const prevBR = scene.onBeforeRender.bind(scene); scene.onBeforeRender = (r, s, c, ...rest) => { (api as any).camera = c; prevBR(r, s, c, ...rest); };
-  const ready = Promise.all([tiles, genTexs, genModels, isleTexs, isleModels, ...CITY_FAMILIES.map(f => loadProp('city-' + f, '/city/').then(m => [f, m] as const))]).then(([, , genLoaded, , isleLoaded, ...models]) => {
+  const airFrom = (st: Record<string, any> | undefined) => {
+    const fog = (scene.fog as T.FogExp2 | null)?.color;
+    if (st?.cityAir) { AIR.cityAir.value.copy(st.cityAir); AIR.cityAirSun.value.copy(st.cityAirSun ?? st.cityAir);
+      AIR.cityAirP.value.set(st.cityAirFrom ?? L.air.from, -Math.log(1 - (st.cityAirPer30 ?? L.air.per30)) / 30, st.cityAirMax ?? L.air.max, st.cityAirSunPow ?? 4); AIR.cityAirOwn.value = 1; }
+    else { if (fog) AIR.cityAir.value.copy(fog); AIR.cityAirOwn.value = 0; }
+  };
+  const ready = Promise.all([tiles, genTexs, genModels, isleTexs, isleModels, streetModels, ...CITY_FAMILIES.map(f => loadProp('city-' + f, '/city/').then(m => [f, m] as const))]).then(([, , genLoaded, , isleLoaded, streetLoaded, ...models]) => {
     // the pieces: per piece, its primitives (geometry in the piece's own space, the material slot's name)
     const pieces = new Map<string, { geo: T.BufferGeometry; mat: string }[]>();
     for (const [, m] of models) {
@@ -230,8 +276,11 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     // (C1c) an isle far away, or on a lower tier outside its near districts, is drawn with the rock's far copy (`-b`)
     const farCopy = (p: CityPlace) => /^city-isle-.*-a$/.test(p.piece) && (p.far || (TT.nearIsles !== 'all' && !TT.nearIsles.includes(p.district))) ? { ...p, piece: p.piece.replace(/-a$/, '-b') } : p;
     // (C2b) cityisle=scripted: the free isles as the rock family's pieces (far ones with their far copy)
-    const scriptedIsles: CityPlace[] = isleOn ? [] : freeIsles.map(p => ({ piece: CITY_GEN_ISLES[p.isle].scripted, at: p.at, yaw: p.yaw, scale: p.scale * CITY_GEN_ISLES[p.isle].scriptedScale, district: 'free-isles', far: Math.hypot(p.at[0], p.at[2]) > 200 }));
-    const fixed = [...CITY_TERRACES, ...CITY_ISLES, ...CITY_LANDMARKS, ...CITY_HEROES, ...scriptedIsles].filter(p => drawn(p, tier)).map(farCopy);
+    const scriptedIsles: CityPlace[] = isleOn ? [] : freeIsles.map(p => ({ piece: CITY_GEN_ISLES[p.isle].scripted, at: p.at, yaw: p.yaw, scale: sc3(p.scale)[0] * CITY_GEN_ISLES[p.isle].scriptedScale, district: 'free-isles', far: Math.hypot(p.at[0], p.at[2]) > 200 }));
+    // (C3) with the generated streets a scripted landmark of a swapped family stands as its generated kind (CITY_STREET_SWAP)
+    const swap = (p: CityPlace): CityPlace => { const k = streetsOn ? CITY_STREET_SWAP[p.piece.replace(/-[a-z]$/, '')] : undefined; return k ? { ...p, piece: 'city-gen-' + k[0], scale: k[1] * (typeof p.scale === 'number' ? p.scale : 1) } : p; };
+    const rockPiece = (p: CityPlace) => rockOn && /^city-isle-/.test(p.piece);   // (C3) a district's scripted rock, replaced by its generated isle
+    const fixed = [...CITY_TERRACES, ...CITY_ISLES, ...CITY_LANDMARKS.map(swap), ...CITY_HEROES, ...scriptedIsles].filter(p => drawn(p, tier) && !rockPiece(p)).map(farCopy);
     // (C2) a generated hero is drawn by itself (below), not merged: its scripted piece leaves the merge, but stays in the lots'
     // keep-clear list, so the streets round it are the same either way
     const genHero = new Map(gen.map(([n]) => [CITY_HEROES.find(h => h.name === n)!, n]));
@@ -244,12 +293,15 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     if (accents.length) pieces.set('city-gen-accent', [{ geo: accentGeo, mat: 'city_lumen' }]);
     // (C2c) the game's blossom trees on the generated isles, where their generated canopies were cut (CITY_GEN_ISLES.trees)
     const isleTrees: CityPlace[] = [];
-    if (isleOn) freeIsles.forEach((p, i) => (CITY_GEN_ISLES[p.isle]?.trees ?? []).forEach(([x, z, h], j) => {
-      const c = Math.cos(p.yaw), s = Math.sin(p.yaw), k = p.scale;
-      isleTrees.push({ piece: (i + j) % 3 === 2 ? 'city-blossom-b' : 'city-blossom-a', at: [p.at[0] + (c * x + s * z) * k, p.at[1] - .3 * k, p.at[2] + (-s * x + c * z) * k], yaw: p.yaw + i * 1.7 + j * 2.3, scale: k * h / 10.5, district: 'free-isles' });
+    if (isleOn) freeIsles.forEach((p, i) => (CITY_GEN_ISLES[p.isle]?.trees ?? []).slice(0, p.trees ?? 99).forEach(([x, z, h], j) => {
+      const c = Math.cos(p.yaw), s = Math.sin(p.yaw), [kx, ky, kz] = sc3(p.scale), k = (kx + kz) / 2;
+      isleTrees.push({ piece: (i + j) % 3 === 2 ? 'city-blossom-b' : 'city-blossom-a', at: [p.at[0] + (c * x * kx + s * z * kz), p.at[1] - .3 * ky, p.at[2] + (-s * x * kx + c * z * kz)], yaw: p.yaw + i * 1.7 + j * 2.3, scale: k * h / 10.5, district: p.district ?? 'free-isles' });
     }));
-    const places = [...fixed, ...expandLots(fixed.filter(p => !/isle|underside/.test(p.piece)), TT.lots)].filter(p => !genPlace.has(p)).concat(accents, isleTrees);
-    api.places = places;
+    const all = [...fixed, ...expandLots(fixed.filter(p => !/isle|underside/.test(p.piece)), TT.lots, streetsOn, isleTrees.filter(t => t.district !== 'free-isles'))].filter(p => !genPlace.has(p)).concat(accents, isleTrees);
+    // (C3) the generated street buildings are drawn instanced (below), the rest merged per district as before
+    const isStreet = (p: CityPlace) => /^city-gen-(\w+)$/.test(p.piece) && !!CITY_STREET_KIT[p.piece.slice(9)];
+    const streetPlaces = all.filter(isStreet), places = all.filter(p => !isStreet(p));
+    api.places = all;
     // merge per district and material; each placement's windows lit a little differently, its walls a shade apart
     const byDistrict = new Map<string, Map<string, T.BufferGeometry[]>>();
     const m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), sc = new T.Vector3();
@@ -303,6 +355,22 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
       byDistrictGroup(h.district).add(mesh); draws++; districts[h.district] = (districts[h.district] ?? 0) + 1;
       const t = (geo.index ? geo.index.count : geo.attributes.position.count) / 3; tris += t; genStats[n] = Math.round(t);
     }
+    // (C3) the streets: one instanced draw per generated kind, every copy at its place, turn and scale, a shade apart (genTint)
+    const streetStats: Record<string, number> = {}, srcOf = new Map((streetLoaded ?? genLoaded) as (readonly [string, T.Object3D])[]);
+    for (const [n, sm] of streetMats) {
+      const ps = streetPlaces.filter(p => p.piece === 'city-gen-' + n), src = srcOf.get(n); if (!ps.length || !src) continue;
+      const geo = genGeometry(src, KEEP['city_gen_' + n] ?? ['position', 'normal', 'uv', 'color']); if (!geo) continue;
+      const im = new T.InstancedMesh(geo, sm, ps.length), tintA = new Float32Array(ps.length * 3), SL = CITY_STREET_LOOK;
+      im.name = 'city:streets:gen-' + n; im.userData.city = true; im.userData.noCameraBlock = true; im.onBeforeRender = seeRenderer;
+      const mm = new T.Matrix4(), qq = new T.Quaternion(), up2 = new T.Vector3(0, 1, 0), sv = new T.Vector3();
+      ps.forEach((p, i) => { const k = typeof p.scale === 'number' ? p.scale : 1, r = rand(Math.round(p.at[0] * 131 + p.at[2] * 71) + i);
+        mm.compose(new T.Vector3(p.at[0], p.at[1] - SL.sink, p.at[2]), qq.setFromAxisAngle(up2, p.yaw ?? 0), sv.setScalar(k)); im.setMatrixAt(i, mm);
+        const t = SL.tints[Math.floor(r() * SL.tints.length)], gn = SL.gain[0] + r() * (SL.gain[1] - SL.gain[0]); tintA.set([t[0] * gn, t[1] * gn, t[2] * gn], i * 3); });
+      geo.setAttribute('genTint', new T.InstancedBufferAttribute(tintA, 3));
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); byDistrictGroup('streets').add(im); draws++;
+      const t = (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * ps.length; tris += t; streetStats[n] = ps.length;
+    }
+    if (streetMats.size) stats.streets = streetStats;
     // (C2b) the free isles: one instanced draw per kind (each at its walking top, turned and scaled), their falls in one draw
     const isleStats: Record<string, number> = {}, fallGeos: T.BufferGeometry[] = [], mistGeos: T.BufferGeometry[] = [];
     for (const [k, m] of isleLoaded) {
@@ -312,7 +380,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
       im.name = 'city:free-isles:gen-' + k; im.userData.city = true; im.userData.noCameraBlock = true; im.onBeforeRender = seeRenderer;
       const m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), sc = new T.Vector3();
       ps.forEach((p, i) => {
-        m4.compose(new T.Vector3(p.at[0], p.at[1] - g.top * p.scale, p.at[2]), q.setFromAxisAngle(up, p.yaw), sc.setScalar(p.scale)); im.setMatrixAt(i, m4);
+        const [kx, ky, kz] = sc3(p.scale); m4.compose(new T.Vector3(p.at[0], p.at[1] - g.top * ky, p.at[2]), q.setFromAxisAngle(up, p.yaw), sc.set(kx, ky, kz)); im.setMatrixAt(i, m4);
         for (const f of g.falls ?? []) { fallGeos.push(fall(f, m4)); mistGeos.push(spoutMist(f, m4)); }
       });
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); byDistrictGroup('free-isles').add(im); draws++;
@@ -359,10 +427,15 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
       const W = CITY_GEN_LOOK.windows; for (const m of genLit) m.emissive.set(W.color).multiplyScalar(W.day + (W.dusk - W.day) * k);
       probe?.tick(dt, renderer, ((window as any).__vlMood?.state ?? null) as MoodLike | null);
       if (probe) stats.probe = probe.stats;
+      // (C3) the air from the mood's city keys; the city's shadow redrawn when the sun turns
+      const st = (window as any).__vlMood?.state as Record<string, any> | undefined;
+      airFrom(st); shadow?.tick(dt, renderer, root, st?.sunDir ?? null);
+      if (shadow) { shadow.uniforms.cityShadowP.value.x = st?.cityShadow ?? 1; stats.shadow = shadow.stats; }
     };
     stats.retired = (stats.retired as number) + retire();
     // (C2c) the sky probe's first build before the first frame that shows the generated models
     probe?.tick(1, renderer, ((window as any).__vlMood?.state ?? null) as MoodLike | null); if (probe) stats.probe = probe.stats;
+    { const st = (window as any).__vlMood?.state as Record<string, any> | undefined; airFrom(st); shadow?.tick(1, renderer, root, st?.sunDir ?? null); if (shadow) stats.shadow = shadow.stats; }
     console.info('[city] ready', JSON.stringify(stats));
     return stats;
   }).catch(e => { console.warn('[city] the city could not load; the court stays as it was', e); return null; });
@@ -441,21 +514,26 @@ function toned(m: T.Material, sat: number, val: number) {
   const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + `|vl-city-tone-${sat}-${val}`;
 }
 
-/** the city's extra air: before the fog is applied, mix toward the fog colour by distance (rule 7) */
-function airy(m: T.Material, air: { from: number; per30: number; max: number }) {
+/** the city's extra air: before the fog is applied, mix toward the air's colour by distance (rule 7). (C3) Its numbers are
+ *  uniforms (`U`, shared by every city material, set each frame from the mood): with the mood's own city air (`cityAirOwn` 1)
+ *  its colour is `cityAir` away from the sun and `cityAirSun` toward it; without, the scene's fog colour toward the painted
+ *  glow, as before */
+function airy(m: T.Material, U: Record<string, T.IUniform>) {
   const prev = m.onBeforeCompile.bind(m), had = m.onBeforeCompile !== T.Material.prototype.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     if (had) prev(sh, r);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
-      { float vlCityD = max(vFogDepth - ${air.from.toFixed(1)}, 0.); vec3 vlAir = fogColor;
+    Object.assign(sh.uniforms, U);
+    sh.fragmentShader = 'uniform vec3 cityAir; uniform vec3 cityAirSun; uniform vec4 cityAirP; uniform float cityAirOwn;\n' + sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
+      { float vlCityD = max(vFogDepth - cityAirP.x, 0.); vec3 vlAir = cityAirOwn > .5 ? cityAir : fogColor;
         #ifdef VL_WORLD
-        { vec4 vlS = vlStyle(2.); float vlToSun = pow(max(dot(normalize(vlWorldPos - cameraPosition), vlS.xyz), 0.0), 4.0); vlAir = mix(vlAir, vlStyle(3.).rgb, vlToSun * vlS.a); }
+        { vec4 vlS = vlStyle(2.); float vlToSun = pow(max(dot(normalize(vlWorldPos - cameraPosition), vlS.xyz), 0.0), cityAirP.w);
+          vlAir = cityAirOwn > .5 ? mix(cityAir, cityAirSun, vlToSun) : mix(vlAir, vlStyle(3.).rgb, vlToSun * vlS.a); }
         #endif
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, vlAir, min(${air.max.toFixed(3)}, 1. - exp(-vlCityD * ${(-Math.log(1 - air.per30) / 30).toFixed(5)}))); }
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vlAir, min(cityAirP.z, 1. - exp(-vlCityD * cityAirP.y))); }
       #endif
       #include <fog_fragment>`);
   };
-  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + '|vl-city-air';
+  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + '|vl-city-air2';
 }
 
 /** the ribbon bridges: a deck of hard light (seen through) between two cream edge ribbons that curl at both ends, and people

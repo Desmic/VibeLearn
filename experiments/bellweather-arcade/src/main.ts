@@ -50,7 +50,7 @@ import { buildBanners } from './kit/banners';
 import { buildSayings, sayingsInWorld, setLiveSigns } from './kit/sayings';
 import { ECHO_SAYINGS } from './worlds/first-words-echo';
 import { buildCourtKit, COURT_SIGNS } from './court-kit';
-import { buildCity } from './city/city';import { CITY_SEA } from './worlds/first-words-city';   // (task C1: the first area as a floating city, ?city=1)
+import { buildCity, cityMoods } from './city/city';import { CITY_SEA } from './worlds/first-words-city';   // (task C1: the first area as a floating city, ?city=1)
 import { warmUp } from './kit/warm';
 import { meshFirstHit } from './kit/tri-bvh';
 import { singlePassWhereSafe } from './kit/single-pass';
@@ -747,7 +747,7 @@ if(paintedStudy){
 const paintedParams=new URLSearchParams(location.search);
 // Time of day (kit/sky-mood): the sky, sun, haze and lamps follow where the camera is; one day
 // across the isles. ?mood=0 keeps the old fixed painted sky; ?mood=dusk (etc.) holds one mood.
-const MOODS=lookNew?FIRST_WORDS_MOODS:Object.fromEntries(Object.entries(FIRST_WORDS_MOODS).map(([k,m])=>[k,{...m,...FIRST_WORDS_MOODS_BEFORE[k]}]));
+const MOODS=cityMoods(lookNew?FIRST_WORDS_MOODS:Object.fromEntries(Object.entries(FIRST_WORDS_MOODS).map(([k,m])=>[k,{...m,...FIRST_WORDS_MOODS_BEFORE[k]}])),paintedParams.get('city')==='1');   // (task C3: the city's air and light over the moods, city=1 only)
 if(paintedParams.get('moodset')){for(const k of Object.keys(MOODS))MOODS[k]={...MOODS[k],sunDir:[...MOODS[k].sunDir] as [number,number,number]};lookSet(MOODS,paintedParams.get('moodset'))}
 const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:MOODS,exposure:LOOK.exposure,sunDistance:LOOK.sunDistance||undefined,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,horizonClouds:paintedParams.get('banks')==='0'?undefined:{cards:{low:14,medium:22,high:30}[gfx.tier],rings:gfx.tier==='low'?1:2,seed:FIRST_WORDS_HORIZON.seed},sun,hemi:ambient,renderer,scene,
   tint:(()=>{const out:T.Material[]=[];for(const n of ['painted-backdrop','painted-landmarks'])scene.getObjectByName(n)?.traverse(o=>{const m=(o as T.Mesh).material as T.MeshBasicMaterial|undefined;if(m&&!Array.isArray(m)&&m.type==='MeshBasicMaterial'&&!out.includes(m))out.push(m)});return out})()}):null;

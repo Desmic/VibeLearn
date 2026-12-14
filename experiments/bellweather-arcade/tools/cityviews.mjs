@@ -83,6 +83,41 @@ const idPass = async (pg, file) => {
   fs.writeFileSync(file + '.id', Buffer.concat([head, Buffer.from(r.b64, 'base64')]));
 };
 
+// (C3) --bands: after each view a distance pass (every opaque surface drawn as its distance from the camera, decimetres in
+// two bytes; nothing drawn: 0, the sky and the cloud sea) written beside the screenshot as <png>.dist (raw RGBA, header w h);
+// then per frame three depth bands (BANDS: near, middle, far; far takes the sky and the sea) with each band's mean sRGB
+// luminance, HSV saturation, hue (the circular mean weighted by saturation, degrees) and, in the middle band, the contrast
+// (the luminance's standard deviation and its 5-95% spread); the targets the same with hand-drawn band masks (TARGET_BANDS,
+// the frame as 0..1 from the top left): DIR/bands.json and DIR/bands-<WxH>.jpg (each frame, its bands tinted, beside its target).
+const bands = process.argv.includes('--bands');
+export const BANDS = { V1: [12, 60], V2: [25, 180], V3: [14, 70], V4: [100, 230] };
+const distPass = async (pg, file) => {
+  const r = await pg.evaluate(() => {
+    const D = window.__vlDebug, R = D.renderer, sc = D.scene, cam = window.__vlCity?.camera ?? D.camera, T3 = D.THREE;
+    const mat = new T3.ShaderMaterial({ side: T3.DoubleSide,
+      vertexShader: `varying vec3 vW; void main(){ vec3 p = position;
+        #ifdef USE_INSTANCING
+        p = (instanceMatrix * vec4(p, 1.)).xyz;
+        #endif
+        vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `varying vec3 vW; void main(){ float d = min(length(vW - cameraPosition) * 10., 65535.); float hi = floor(d / 256.);
+        gl_FragColor = vec4(hi / 255., (d - hi * 256.) / 255., 1., 1.); }` });
+    const hidden = [];
+    sc.traverse(o => { if (!o.visible) return; const ms = [].concat(o.material ?? []);
+      if (o.isSprite || o.isPoints || o.isLine || (o.isMesh && ms.length && ms.every(m => m.transparent || m.depthWrite === false || m.visible === false || m.colorWrite === false))) { hidden.push(o); o.visible = false; } });
+    const size = R.getDrawingBufferSize(new T3.Vector2()), rt = new T3.WebGLRenderTarget(size.x, size.y);
+    const bg = sc.background, cc = R.getClearColor(new T3.Color()), ca = R.getClearAlpha(), prevRT = R.getRenderTarget();
+    sc.background = null; sc.overrideMaterial = mat; R.setClearColor(0x000000, 0); R.setRenderTarget(rt); R.clear(); R.render(sc, cam);
+    const px = new Uint8Array(size.x * size.y * 4); R.readRenderTargetPixels(rt, 0, 0, size.x, size.y, px);
+    sc.overrideMaterial = null; sc.background = bg; R.setRenderTarget(prevRT); R.setClearColor(cc, ca); rt.dispose(); mat.dispose();
+    for (const o of hidden) o.visible = true;
+    let s = ''; for (let i = 0; i < px.length; i += 8192) s += String.fromCharCode.apply(null, px.subarray(i, i + 8192));
+    return { w: size.x, h: size.y, b64: btoa(s) };
+  });
+  const head = Buffer.alloc(8); head.writeUInt32LE(r.w, 0); head.writeUInt32LE(r.h, 4);
+  fs.writeFileSync(file + '.dist', Buffer.concat([head, Buffer.from(r.b64, 'base64')]));
+};
+
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, p); if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 const base = 'http://localhost:' + srv.address().port;
 // --gpu: the machine's real graphics card through installed Chrome (Desmic's RTX), headless unless --headed; without it the software renderer
@@ -177,6 +212,7 @@ for (const size of sizes) {
           return cw <= 0 ? null : [+((cx / cw + 1) / 2).toFixed(3), +((1 - cy / cw) / 2).toFixed(3)]; }); }, arg('probe', '').split(';').map(t => t.split(',').map(Number)))));
       const file = `${out}/${v}-${mood}-${sw}-${w}x${h}.png`; await pg.screenshot({ path: file });
       if (measure) await idPass(pg, file);
+      if (bands) await distPass(pg, file);
       const row = { view: v, mood, switch: sw, size, loadS, ...info }; results.push(row); console.log(JSON.stringify(row));
     }
     if (errs.length) console.log('errors', JSON.stringify(errs.slice(0, 4)));
@@ -339,3 +375,64 @@ for hname in HEROES:
 print('measure', out + '/measure.json')
 `;
 if (measure) try { console.log(execFileSync('python3', ['-c', pyMeasure, out, arg('neutral', '')]).toString().trim()); } catch (e) { console.log('measure failed', String(e).slice(0, 600)); }
+// (C3) --bands: the depth bands' measures (see distPass) for every frame with a distance pass and for the targets
+const pyBands = `
+import sys, os, glob, json, struct
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+out, cdir, bandsj = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
+TG = {'V2': '23-city-outlook', 'V4': '24-city-wide', 'V1': '22-city-arrival', 'V3': '22-city-arrival'}
+# the targets' bands, drawn by hand on the pictures (x, y as 0..1 from the top left); what no near or middle shape covers is far
+TB = {
+ '23-city-outlook': {'near': [[(0,.74),(1,.74),(1,1),(0,1)], [(.91,0),(1,0),(1,.74),(.91,.74)]],
+                     'middle': [[(.30,.74),(.36,.50),(.44,.38),(.52,.30),(.62,.27),(.75,.12),(.91,.12),(.91,.74)], [(0,.53),(.19,.53),(.24,.74),(0,.74)], [(.19,.56),(.45,.55),(.45,.63),(.19,.69)]]},
+ '24-city-wide': {'near': [[(0,.3),(.08,.12),(.25,.03),(.47,.05),(.6,.4),(.58,.62),(.5,.8),(.45,1),(0,1)]],
+                  'middle': [[(.58,.22),(.8,.22),(.8,.68),(.58,.68)], [(.74,.38),(.97,.38),(.97,.95),(.74,.95)], [(.45,.14),(.6,.14),(.6,.42),(.45,.42)]]},
+}
+def hsv(f):
+    mx, mn = f.max(-1), f.min(-1); d = mx - mn; s = np.where(mx > 1e-4, d / np.maximum(mx, 1e-4), 0)
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]; dd = np.maximum(d, 1e-6)
+    h = np.where(mx == r, ((g - b) / dd) % 6, np.where(mx == g, (b - r) / dd + 2, (r - g) / dd + 4)) * 60
+    return np.where(d > 1e-4, h, 0), s
+def meas(rgb, m):
+    n = int(m.sum())
+    if n < 50: return None
+    f = rgb[m].astype(np.float32) / 255.; lum = f @ np.array([.2126, .7152, .0722], np.float32); h, s = hsv(f)
+    a = np.deg2rad(h); hx, hy = (np.cos(a) * s).sum(), (np.sin(a) * s).sum()
+    return {'share': None, 'lum': round(float(lum.mean()), 3), 'sat': round(float(s.mean()), 3), 'hue': round(float(np.rad2deg(np.arctan2(hy, hx)) % 360), 1),
+            'lumSd': round(float(lum.std()), 3), 'lum5_95': round(float(np.percentile(lum, 95) - np.percentile(lum, 5)), 3), 'n': n}
+def poly_mask(w, h, polys):
+    im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im)
+    for p in polys: d.polygon([(x * w, y * h) for x, y in p], fill=255)
+    return np.asarray(im) > 127
+res = {'frames': {}, 'targets': {}}
+COL = {'near': (255, 90, 60), 'middle': (60, 220, 120), 'far': (80, 120, 255)}
+def tinted(rgb, masks):
+    o = rgb.astype(np.float32).copy()
+    for k, m in masks.items(): o[m] = o[m] * .6 + np.array(COL[k], np.float32) * .4
+    return Image.fromarray(o.clip(0, 255).astype(np.uint8))
+for t, polys in TB.items():
+    tp = [x for x in sorted(os.listdir(cdir)) if x.startswith(t) and x.endswith('.jpg')][0]
+    rgb = np.asarray(Image.open(os.path.join(cdir, tp)).convert('RGB')); h, w = rgb.shape[:2]
+    near = poly_mask(w, h, polys['near']); mid = poly_mask(w, h, polys['middle']) & ~near; far = ~near & ~mid
+    ms = {'near': near, 'middle': mid, 'far': far}; e = {}
+    for k, m in ms.items(): e[k] = meas(rgb, m); e[k] and e[k].update(share=round(float(m.mean()), 3))
+    res['targets'][t] = e; tinted(rgb, ms).save(f'{out}/bands-target-{t}.jpg', quality=85)
+for f in sorted(glob.glob(out + '/*.png.dist')):
+    png = f[:-5]; v = os.path.basename(png).split('-')[0]; nb = bandsj.get(v)
+    if not nb: continue
+    raw = open(f, 'rb').read(); w, h = struct.unpack('<II', raw[:8]); px = np.frombuffer(raw[8:], np.uint8).reshape(h, w, 4)[::-1]
+    dist = (px[..., 0].astype(np.float32) * 256 + px[..., 1]) / 10.; geo = px[..., 2] > 127
+    rgb = np.asarray(Image.open(png).convert('RGB'))
+    if rgb.shape[:2] != (h, w): rgb = np.asarray(Image.open(png).convert('RGB').resize((w, h), Image.NEAREST))
+    near = geo & (dist < nb[0]); mid = geo & (dist >= nb[0]) & (dist < nb[1]); far = ~near & ~mid
+    ms = {'near': near, 'middle': mid, 'far': far}; e = {'bands_m': nb}
+    for k, m in ms.items(): e[k] = meas(rgb, m); e[k] and e[k].update(share=round(float(m.mean()), 3))
+    res['frames'][os.path.basename(png)] = e; tinted(rgb, ms).save(png[:-4] + '-bands.jpg', quality=85)
+json.dump(res, open(out + '/bands.json', 'w'), indent=1)
+def row(name, e):
+    return name + ' | ' + ' | '.join(f"{k}: {e[k]['share']:.2f} lum {e[k]['lum']:.3f} sat {e[k]['sat']:.3f} hue {e[k]['hue']:.0f}" + (f" sd {e[k]['lumSd']:.3f} 5-95 {e[k]['lum5_95']:.3f}" if k == 'middle' else '') if e.get(k) else f'{k}: -' for k in ('near', 'middle', 'far'))
+for t, e in res['targets'].items(): print('bands target', row(t, e))
+for fn, e in res['frames'].items(): print('bands', row(fn, e))
+`;
+if (bands) try { console.log(execFileSync('python3', ['-c', pyBands, out, path.resolve('authoring/concepts/out'), JSON.stringify(BANDS)]).toString().trim()); } catch (e) { console.log('bands failed', String(e).slice(0, 600)); }

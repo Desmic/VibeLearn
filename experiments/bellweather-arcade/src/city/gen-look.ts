@@ -46,10 +46,12 @@ const f = (n: number) => n.toFixed(4);
 const v3 = (a: number[]) => `vec3(${a.map(f).join(',')})`;
 
 /** the generated hero's material: a standard material with its own wash, grain, shade family, band and floor (see above) */
-export function genSurface(m: T.MeshStandardMaterial, look: GenLook, tone: [number, number], off = genOff()) {
+/** (C3) `tint`: the mesh carries a per-instance colour (`genTint`, an instanced attribute: rgb, its gain in it), multiplied
+ *  into the albedo after the occlusion's floor: the streets' copies of a generated hero, each a shade apart */
+export function genSurface(m: T.MeshStandardMaterial, look: GenLook, tone: [number, number], off = genOff(), tint = false) {
   const C = T.ShaderChunk as unknown as Record<string, string>;
   m.onBeforeCompile = sh => {
-    sh.vertexShader = 'varying vec3 genPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = (tint ? 'attribute vec3 genTint; varying vec3 vGenTint;\n' : '') + 'varying vec3 genPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${tint ? '\n      vGenTint = genTint;' : ''}
       vec4 genP = vec4(position, 1.);
       #ifdef USE_INSTANCING
       genP = instanceMatrix * genP;
@@ -64,7 +66,8 @@ export function genSurface(m: T.MeshStandardMaterial, look: GenLook, tone: [numb
     const floor = off.has('vc') ? 0 : look.aoFloor;
     colour = colour.replace('diffuseColor *= vColor;', `diffuseColor *= vec4(max(vColor.rgb, vec3(${f(floor)})), vColor.a);`);
     if (!colour.includes(`vec3(${f(floor)})`)) console.warn('[city] gen-look: the vertex colour hook did not apply');
-    sh.fragmentShader = `varying vec3 genPos;
+    if (tint) colour += '\n      diffuseColor.rgb *= vGenTint;';
+    sh.fragmentShader = (tint ? 'varying vec3 vGenTint;\n' : '') + `varying vec3 genPos;
       float genHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
       float genNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
       return mix(mix(mix(genHash(i),genHash(i+vec3(1,0,0)),f.x),mix(genHash(i+vec3(0,1,0)),genHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(genHash(i+vec3(0,0,1)),genHash(i+vec3(1,0,1)),f.x),mix(genHash(i+vec3(0,1,1)),genHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -86,7 +89,7 @@ export function genSurface(m: T.MeshStandardMaterial, look: GenLook, tone: [numb
       outgoingLight *= mix(${v3(shade)}, ${v3(off.has('shade') ? [1.035, 1, .93] : look.lit)}, genLit);
       outgoingLight += diffuseColor.rgb * ${v3(fill)} * (1. - genLit) * (1. - .6 * metalnessFactor);`);
   };
-  m.customProgramCacheKey = () => `vl-gen-look-${JSON.stringify(look)}-${tone}-${[...off].join('.')}`;
+  m.customProgramCacheKey = () => `vl-gen-look-${JSON.stringify(look)}-${tone}-${[...off].join('.')}${tint ? '-tint' : ''}`;
   return m;
 }
 
