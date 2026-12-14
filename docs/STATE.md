@@ -107,9 +107,18 @@ section first, and inside a section the entries run oldest to newest.
   `_scratch_review\rtx-c2c\`; the supervisor's sheet `/tmp/claude-0/rtx-grid.jpg`. **What it shows:** the models are
   no longer the problem; the frame is: the city's air washes the outlook to pale lavender, every building that is
   not one of the five heroes is a scripted toy on a scripted drum, the light is flat.
-- **Running now:** worker C3 (branch `c3`, `docs/briefs/task-C3.md`): air and light to the target pictures, streets
-  from instances of the generated buildings, districts on generated rock. A whole town isle (the main isle of
-  concept 24, generated as one model, about 15,000 triangles) is at the texture step on Tencent's side.
+- **Air, light, streets and districts (C3), merged 14 Dec** (cloud 0e452da; build b-9b619b458973; PC 1a352e5): the
+  city's own air and light per time of day (`CITY_MOODS`), a city shadow map, streets from instances of the generated
+  buildings, districts on generated rock, the generated town isle twice in the distance; `citystreet=scripted`,
+  `cityrock=scripted`, `cityshadow=0` give the earlier state back. The lavender wash is gone (the outlook's middle
+  distance .553/.252/323 deg -> .460/.421/2 deg against the target's .467/.383/10 deg). On his RTX 3060 Laptop at
+  1920x1080, High: 7.7 ms a frame in the views, 18 s load, 2.0 to 4.1 M triangles a view, about 1.8 GB of textures.
+  Pictures on the PC in `_scratch_review\rtx-c3\`; the sheet `/tmp/claude-0/rtx-grid-c3.jpg`. **Still short:**
+  morning clips to white, the street copies are dark spikes on it, dusk has almost no lit windows, the court still
+  stands on its scripted drum, the people at the rail are toys beside the new buildings.
+- **Running now:** worker C4 (branch `c4`, `docs/briefs/task-C4.md`): values, streets that read as streets, a lit
+  dusk, the court on generated rock, the drained mood with the city's air, and the whole play-through test with the
+  city on so the city can become the default.
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
   1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
   0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no
