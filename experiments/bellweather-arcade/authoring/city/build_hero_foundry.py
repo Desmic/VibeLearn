@@ -87,7 +87,7 @@ def side_walls(g):
 
 def roof(g):
     plan = offset(rplan(L, D, R, 6), .85)
-    slab(g, plan, lambda x, y: roof_z(x, y), .42, 'city_weft', coat(g, '#7E6AA6', H, H + 3, ao=0, top='#B29CCB'), edge=coat(g, 'brass', H, H + 3, ao=0))
+    slab(g, plan, lambda x, y: roof_z(x, y), .42, 'city_weft', coat(g, '#9C7A5A', H, H + 3, ao=0, top='#CFAA7C'), edge=coat(g, 'brass', H, H + 3, ao=0))
     # standing seams of brass across the roof every 1.8 m (a rhythm, and the roof reads as made)
     for k in range(13):
         x = -L / 2 + .2 + k * 1.8
@@ -141,7 +141,8 @@ def belfry(g):
     # the crane's chain and hook beside it, down toward the casting arch
     tube_line(g, [V((x1 - 1.4, cy - 2.6, bz - .1)), V((x1 - 1.4, cy - 2.6, gz + 1.0))], .04, 'city_alloy', g.flat('#5A4A48'))
     # the canopy: violet weft over brass ribs, both ends curling, a brass bell finial at its crest
-    curl_roof(g, x0 - 1.6, x1 + 1.6, (y1 - y0) / 2 + 1.5, lambda x: CANOPY_Z + .9 * ((x - bx) / ((x1 - x0) / 2 + 1.6)) ** 2, thick=.32, r=1.3, crown=1.1, ribs=6, y0=cy)
+    # (C1c) bronze weft (the outlook's target: the foundry's roof is gold-bronze, not violet)
+    curl_roof(g, x0 - 1.6, x1 + 1.6, (y1 - y0) / 2 + 1.5, lambda x: CANOPY_Z + .9 * ((x - bx) / ((x1 - x0) / 2 + 1.6)) ** 2, thick=.32, r=1.3, crown=1.1, ribs=6, y0=cy, top_key='#A57E52', top_lit='#DDB57E')
     fz = CANOPY_Z + 1.1 + .35
     g.lathe([(.7, fz - .2), (.55, fz + .1), (.32, fz + .5), (.2, fz + .9), (.26, fz + 1.1), (.08, fz + 1.5), (.001, fz + 1.6)], 12, 'city_brass', g.paint('brass', top='#F2D49A', z0=fz, z1=fz + 1.6, ao=0), 1, 1, bx, cy)
 
@@ -211,7 +212,7 @@ def bell_yard(g):
         for y in (-3.6, 2.6):
             column(g, x, y, 0, 3.5, .12, mat='city_alloy', key='alloy', seg=8)
     plan = rplan(x1 - x0 + .8, 7.6, .6, 3, (x0 + x1) / 2, -.5)
-    slab(g, plan, lambda x, y: 3.6 + .35 * (x - x0) / (x1 - x0), .14, 'city_weft', coat(g, '#7E6AA6', 3, 4.3, ao=0, top='#B29CCB'), edge=g.flat('brass'))
+    slab(g, plan, lambda x, y: 3.6 + .35 * (x - x0) / (x1 - x0), .14, 'city_weft', coat(g, '#86749A', 3, 4.3, ao=0, top='#B4A2C2'), edge=g.flat('brass'))
     beam = [V((x0 + .4, -1.8, 2.6)), V((x1 - .6, -1.8, 2.6))]
     g.ribbon(beam, .22, .1, 'city_alloy', g.paint('alloy', z0=2, z1=3, ao=0), curl=.12)
     for i, s in enumerate((.55, .75, .62)):

@@ -7,6 +7,7 @@
 //   V4 high and wide: the court as one district among others (the game's free camera, __arcade.frame)
 //   node tools/cityviews.mjs --root out --out DIR [--sizes 1280x720,844x390] [--quality high] [--moods morning,dusk]
 //        [--switch off,on] [--views V1,V2,V3,V4] [--label before] [--close foundry,...] (C1b: the hero buildings alone, close)
+//        [--beside targets] (C1c: each view beside its target picture, grey-scale pairs and value measures for V2 and V4)
 // Writes DIR/<view>-<mood>-<switch>-<WxH>.png, DIR/counts.json and DIR/sheet-<WxH>.jpg (python3 + PIL compose the sheet).
 import { chromium } from 'playwright'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -59,11 +60,15 @@ for (const size of sizes) {
     // --eval "<js expression>": print what it gives once the views' page is ready (looking around, not part of the views)
     if (arg('eval', '')) console.log('eval', JSON.stringify(await pg.evaluate(arg('eval', ''))).slice(0, 4000));
     for (const name of sw === 'on' ? close : []) {
-      const hero = await pg.evaluate(n => window.__vlCity.heroes?.[n] ?? null, name); if (!hero) { console.log('close: no hero', name); continue; }
+      // (C1c) a name that is a piece (city-isle-m1-a) is looked at the same way, its focal point the middle of its box
+      const hero = await pg.evaluate(n => window.__vlCity.heroes?.[n] ?? (n.startsWith('city-') ? { piece: n, focal: null } : null), name); if (!hero) { console.log('close: no hero', name); continue; }
       const box = await pg.evaluate(([p, at, parts]) => window.__vlCity.alone(p, at, 0, true, parts), [hero.piece, CLOSE_AT, hero.parts ?? null]);
       const c = [(box.min[0] + box.max[0]) / 2, box.min[1] + (box.max[1] - box.min[1]) * .42, (box.min[2] + box.max[2]) / 2];
-      const a34 = 35 * Math.PI / 180, f = hero.focal.map((x, i) => x + CLOSE_AT[i]);
-      const shots = { '34': [[c[0] + Math.sin(a34) * 25, c[1] + 4, c[2] + Math.cos(a34) * 25], c], detail: [[f[0] + Math.sin(.35) * 6, f[1] + 1.2, f[2] + Math.cos(.35) * 6], f] };
+      const a34 = 35 * Math.PI / 180, far = hero.focal ? 25 : Math.max(25, (box.max[1] - box.min[1]) * 1.25);
+      const f = hero.focal ? hero.focal.map((x, i) => x + CLOSE_AT[i]) : [c[0], box.max[1] - (box.max[1] - box.min[1]) * .3, c[2]];
+      // (a piece: from a little above its top, as the wide target looks at the isles, and a closer look at its wall and rock)
+      const shots = hero.focal ? { '34': [[c[0] + Math.sin(a34) * far, c[1] + 4, c[2] + Math.cos(a34) * far], c], detail: [[f[0] + Math.sin(.35) * 6, f[1] + 1.2, f[2] + Math.cos(.35) * 6], f] }
+        : { '34': [[c[0] + Math.sin(a34) * far, box.max[1] + far * .15, c[2] + Math.cos(a34) * far], c], detail: [[f[0] + Math.sin(.6) * far * .45, f[1] - far * .05, f[2] + Math.cos(.6) * far * .45], f] };
       for (const [k, [p, t]] of Object.entries(shots)) {
         await pg.evaluate(([p, t]) => window.__arcade.frame(p, t), [p, t]); await pg.waitForTimeout(300);
         const info = await pg.evaluate(() => { const r = window.__vlDebug.renderer; window.__arcade.draw(); return { tris: r.info.render.triangles, calls: r.info.render.calls }; });
@@ -74,7 +79,7 @@ for (const size of sizes) {
     }
     // (C1b) --beside "signworks:x,y,z,yaw": that hero alone (the rest of the city hidden) at a spot beside the court, for
     // the frames (--frames) that put it beside the Conservatory
-    if (arg('beside', '') && sw === 'on') { const [n, v] = arg('beside', '').split(':'), q = v.split(',').map(Number);
+    if (arg('beside', '').includes(':') && sw === 'on') { const [n, v] = arg('beside', '').split(':'), q = v.split(',').map(Number);
       console.log('beside', JSON.stringify(await pg.evaluate(([n, q]) => { const h = window.__vlCity.heroes[n]; return window.__vlCity.alone(h.piece, q.slice(0, 3), q[3] ?? 0, true, h.parts ?? null); }, [n, q]))); }
     for (const v of close.length ? [] : pick) {
       const V = VIEWS[v];
@@ -98,6 +103,13 @@ for (const size of sizes) {
         const tb = set => { let n = 0; for (const t of set) { const im = t.image; const W = im?.width ?? im?.videoWidth ?? 0, H = im?.height ?? im?.videoHeight ?? 0; n += W * H * 4 * (t.generateMipmaps !== false ? 4 / 3 : 1); } return n; };
         o.geomMB = +(gb(gs) / 1e6).toFixed(2); o.texMB = +(tb(ts) / 1e6).toFixed(2); o.cityGeomMB = +(gb(cg) / 1e6).toFixed(2); o.cityTexMB = +(tb(ct) / 1e6).toFixed(2);
         o.city = window.__vlCity?.stats ?? null;
+        // (C1c) the city's triangles in this frame by district (meshes whose bounds the camera's frustum touches), for the budget
+        { const c = window.__vlCity?.camera, by = {};
+          const T3 = window.__vlCity?.THREE; if (c && T3) { const fr = new T3.Frustum().setFromProjectionMatrix(new T3.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+            window.__vlCity.root.traverse(x => { if (!x.isMesh || !x.visible || !x.geometry) return; if (!x.geometry.boundingSphere) x.geometry.computeBoundingSphere();
+              const s = x.geometry.boundingSphere.clone().applyMatrix4(x.matrixWorld); if (x.frustumCulled !== false && !fr.intersectsSphere(s)) return;
+              const n = (x.geometry.index ? x.geometry.index.count : x.geometry.attributes.position.count) / 3 * (x.isInstancedMesh ? x.count : 1);
+              const d = (x.name.split(':')[1] ?? x.name); by[d] = (by[d] ?? 0) + Math.round(n); }); o.cityByDistrict = by; } }
         return o;
       });
       // (C1b) --probe "x,y,z;...": where world points fall in this view (screen fractions 0..1 from the top left; behind: null)
@@ -163,3 +175,45 @@ for n in names:
         sheet.save(f'{out}/close-{n}-{size}.jpg', quality=88); print('close sheet', f'{out}/close-{n}-{size}.jpg', sheet.size)
 `;
 if (close.length) try { console.log(execFileSync('python3', ['-c', pyClose, out, close.join(','), sizes.join(','), moods.join(',')]).toString().trim()); } catch (e) { console.log('close sheet failed', String(e).slice(0, 300)); }
+// (C1c) --beside targets: each view (morning, switch on) beside its target picture (authoring/concepts/out/2x-city-*), per
+// size: DIR/targets-<WxH>.jpg; and for V2 and V4 a grey-scale pair with each frame's value groups (the share of pixels in
+// the dark, mid and light thirds of value) and its quiet share (16 px blocks, of a 640 px wide copy blurred a little, whose
+// value spread is under 4%: sky, plain wall, still cloud), the same measures for the target: DIR/grey-<WxH>.jpg, values.json.
+const pyBeside = `
+import sys, json, os
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageStat
+out, sizes, cdir = sys.argv[1], sys.argv[2].split(','), sys.argv[3]
+tg = {'V1': '22-city-arrival', 'V3': '22-city-arrival', 'V2': '23-city-outlook', 'V4': '24-city-wide'}
+font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 18)
+def measure(im):
+    g = im.convert('L').resize((640, round(im.height * 640 / im.width)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2))
+    h = g.histogram(); n = sum(h)
+    thirds = [round(100 * sum(h[a:b]) / n, 1) for a, b in ((0, 85), (85, 170), (170, 256))]
+    q = t = 0
+    for y in range(0, g.height - 15, 16):
+        for x in range(0, g.width - 15, 16):
+            t += 1; q += ImageStat.Stat(g.crop((x, y, x + 16, y + 16))).stddev[0] < 10.2
+    return {'dark_mid_light': thirds, 'quiet': round(100 * q / t, 1), 'mean': round(ImageStat.Stat(g).mean[0], 1)}
+vals = {}
+for size in sizes:
+    W = 880; rows = []; grey = []
+    for v, t in tg.items():
+        f = f'{out}/{v}-morning-on-{size}.png'
+        if not os.path.exists(f): continue
+        tp = [x for x in sorted(os.listdir(cdir)) if x.startswith(t) and x.endswith('.jpg')][0]
+        a = Image.open(f).convert('RGB'); b = Image.open(os.path.join(cdir, tp)).convert('RGB')
+        H = round(a.height * W / a.width); a = a.resize((W, H), Image.LANCZOS); b = b.resize((round(b.width * H / b.height), H), Image.LANCZOS)
+        r = Image.new('RGB', (W + b.width, H + 26), (24, 22, 30)); r.paste(a, (0, 26)); r.paste(b, (W, 26))
+        ma, mb = measure(a), measure(b); vals[f'{v}-{size}'] = {'frame': ma, 'target': mb}
+        ImageDraw.Draw(r).text((6, 3), f'{v} (morning, city on, {size}) quiet {ma["quiet"]}%  |  target {tp[:16]} quiet {mb["quiet"]}%', fill=(255, 230, 160), font=font); rows.append(r)
+        if v in ('V2', 'V4'):
+            gr = Image.new('RGB', r.size, (24, 22, 30)); gr.paste(a.convert('L').convert('RGB'), (0, 26)); gr.paste(b.convert('L').convert('RGB'), (W, 26))
+            ImageDraw.Draw(gr).text((6, 3), f'{v} grey: dark/mid/light {ma["dark_mid_light"]} quiet {ma["quiet"]}%  |  target {mb["dark_mid_light"]} quiet {mb["quiet"]}%', fill=(255, 230, 160), font=font); grey.append(gr)
+    for name, rs in (('targets', rows), ('grey', grey)):
+        if not rs: continue
+        o = Image.new('RGB', (max(r.width for r in rs), sum(r.height for r in rs)), (24, 22, 30)); y = 0
+        for r in rs: o.paste(r, (0, y)); y += r.height
+        o.thumbnail((1800, 4000)); o.save(f'{out}/{name}-{size}.jpg', quality=86); print(name, f'{out}/{name}-{size}.jpg', o.size)
+json.dump(vals, open(f'{out}/values.json', 'w'), indent=1); print('values', json.dumps(vals))
+`;
+if (arg('beside', '') === 'targets' && results.length) try { console.log(execFileSync('python3', ['-c', pyBeside, out, sizes.join(','), path.resolve('authoring/concepts/out')]).toString().trim()); } catch (e) { console.log('beside sheet failed', String(e).slice(0, 300)); }

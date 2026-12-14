@@ -22,53 +22,60 @@ export interface CityPlace {
   district: string;
   /** the lowest tier that draws it (default low: every tier) */
   from?: CityTier;
+  /** (C1c) an isle seen only from far: drawn with its far copy (`-b`) on every tier */
+  far?: boolean;
 }
 
 /** the model families (public/city/city-<family>.glb) */
-export const CITY_FAMILIES = ['terrace', 'underside', 'home', 'rowhouse', 'tower', 'foundry', 'signworks', 'market', 'stairs', 'garden', 'dome', 'spire', 'craft',
+export const CITY_FAMILIES = [
+  // (C1c) the isle rock, one file per variant (authoring/city/build_isle.py; piece city-isle-<k>-a), replacing C1's terraces;
+  // the court's and Blossom Isle's underside in the same rock
+  'isle-s1', 'isle-s2', 'isle-m1', 'isle-m2', 'isle-l1', 'isle-l2', 'underside',
+  'home', 'rowhouse', 'tower', 'foundry', 'signworks', 'market', 'garden', 'dome', 'spire', 'craft',
   // (C1b) the five hero buildings, one script each (authoring/city/build_hero_*.py)
   'hero-foundry', 'hero-signworks', 'hero-market', 'hero-courier', 'hero-homestack'];
 
-/** what holds a district up and walks on it: a terrace's top is its `at` y; scale [x, depth, z] over the family's 10 m unit */
+/** what holds a district up and walks on it (C1c): an isle of the rock family, its walking top at `at` y; the pieces are
+ *  real metres (s: top radius about 11-12 m, m: 19-20 m, l: 30-32 m; authoring/city/build_isle.py), scaled [x, y, z] a little
+ *  to fit each district's lot */
 export const CITY_TERRACES: CityPlace[] = [
   // north, below the outlook rail (the view out and down): three steps, then three, then the deep one
-  { piece: 'city-terrace-a', at: [-4, -20, -40], yaw: .3, scale: [2.3, 1.1, 1.25], district: 'north' },
-  { piece: 'city-terrace-b', at: [30, -27, -50], yaw: -.5, scale: [2.0, 1.1, 1.4], district: 'north' },
-  { piece: 'city-terrace-c', at: [-36, -32, -62], yaw: 1.1, scale: [2.3, 1.2, 1.6], district: 'north' },
-  { piece: 'city-terrace-a', at: [8, -42, -86], yaw: 2.2, scale: [3.0, 1.4, 1.8], district: 'north-mid' },
-  { piece: 'city-terrace-b', at: [52, -50, -98], yaw: .9, scale: [2.3, 1.3, 1.6], district: 'north-mid' },
-  { piece: 'city-terrace-c', at: [-46, -56, -108], yaw: -.4, scale: [2.6, 1.4, 1.8], district: 'north-mid' },
-  { piece: 'city-terrace-a', at: [2, -66, -138], yaw: 1.6, scale: [3.6, 1.6, 2.1], district: 'north-far' },
+  { piece: 'city-isle-m1-a', at: [-4, -20, -40], yaw: .3, scale: [1.15, 1, .66], district: 'north' },
+  { piece: 'city-isle-m2-a', at: [30, -27, -50], yaw: -.5, scale: [1.0, 1, .7], district: 'north' },
+  { piece: 'city-isle-m1-a', at: [-36, -32, -62], yaw: 1.1, scale: [1.15, 1.1, .85], district: 'north' },
+  { piece: 'city-isle-l1-a', at: [8, -42, -86], yaw: 2.2, scale: [1.0, 1, .6], district: 'north-mid' },
+  { piece: 'city-isle-m2-a', at: [52, -50, -98], yaw: .9, scale: [1.1, 1, .8], district: 'north-mid' },
+  { piece: 'city-isle-l2-a', at: [-46, -56, -108], yaw: -.4, scale: [.85, .9, .6], district: 'north-mid' },
+  { piece: 'city-isle-l1-a', at: [2, -66, -138], yaw: 1.6, scale: [1.2, 1, .7], district: 'north-far', far: true },
   // the sides: east and west, stepping down from the court's flanks
-  { piece: 'city-terrace-b', at: [36, -22, -8], yaw: 1.7, scale: [1.6, 1.0, 2.0], district: 'east' },
-  { piece: 'city-terrace-a', at: [62, -36, 20], yaw: .2, scale: [2.0, 1.2, 1.9], district: 'east' },
-  { piece: 'city-terrace-c', at: [-38, -24, -12], yaw: -1.4, scale: [1.6, 1.0, 2.2], district: 'west' },
-  { piece: 'city-terrace-b', at: [-64, -40, 16], yaw: 2.6, scale: [2.0, 1.2, 2.0], district: 'west' },
+  { piece: 'city-isle-m1-a', at: [36, -22, -8], yaw: 1.7, scale: [.85, 1, 1.05], district: 'east' },
+  // (C1c, value design: fewer things round the court in the wide view) the second east and west steps are gone
+  { piece: 'city-isle-m2-a', at: [-38, -24, -12], yaw: -1.4, scale: [.8, 1, 1.1], district: 'west' },
   // south, either side of the way to Blossom Isle (kept clear between x -14 and 14)
-  { piece: 'city-terrace-c', at: [-34, -26, 36], yaw: .6, scale: [1.8, 1.0, 1.4], district: 'south' },
-  { piece: 'city-terrace-a', at: [36, -30, 42], yaw: -.8, scale: [1.8, 1.0, 1.4], district: 'south' },
+  { piece: 'city-isle-m2-a', at: [-34, -26, 36], yaw: .6, scale: [.9, 1, .7], district: 'south' },
+  { piece: 'city-isle-m1-a', at: [36, -30, 42], yaw: -.8, scale: [.95, 1, .72], district: 'south' },
 ];
 
 /** the neighbour districts, each on its own rock at three distances (two values at 200 m and beyond: bible rule 7) */
 export const CITY_ISLES: CityPlace[] = [
-  { piece: 'city-terrace-c', at: [118, -34, -132], yaw: .5, scale: [4.0, 1.8, 3.2], district: 'isle-near' },
-  { piece: 'city-terrace-a', at: [-120, -40, -175], yaw: 2.0, scale: [5.2, 2.2, 4.2], district: 'spire-quarter' },
-  { piece: 'city-terrace-b', at: [150, -28, -380], yaw: 1.2, scale: [7.0, 2.6, 5.0], district: 'isle-far' },
-  // the court's own isle: rock under the court's slab, its top hidden inside it (moorings under the outlook)
-  { piece: 'city-underside-a', at: [0, -.55, -1], yaw: Math.PI, scale: [.83, 1, .86], district: 'court' },
-  { piece: 'city-underside-b', at: [0, -.6, 48], scale: [1.05, .9, 1.05], district: 'south', from: 'medium' },
+  { piece: 'city-isle-l2-a', at: [118, -34, -132], yaw: .5, scale: [1.25, 1.1, 1.0], district: 'isle-near', far: true },
+  { piece: 'city-isle-l1-a', at: [-120, -40, -175], yaw: 2.0, scale: [1.7, 1.2, 1.4], district: 'spire-quarter', far: true },
+  { piece: 'city-isle-l2-a', at: [150, -28, -380], yaw: 1.2, scale: [2.2, 1.4, 1.6], district: 'isle-far', far: true },
+  // the court's own isle (C1c: wider than the court's slab, its planted rim 2.4 m below the court's floor: the wide view's focal point)
+  { piece: 'city-underside-a', at: [0, -2.4, -1], yaw: Math.PI, district: 'court' },
+  { piece: 'city-underside-b', at: [0, -.6, 48], district: 'south', from: 'medium' },
   // (C1b) the upper town: terraces higher than the court, behind and beside it (never toward the arch reveal's Spire and
   // moon, south-south-west), so the city is also above and beside the court: south-east (the sign-works and the home-stack,
   // seen from the arrival under the blossom), north-east (the courier tower, over the coral chamber from the bell garden),
   // north-west (homes and towers over the Conservatory's shoulder), west (a high step beside the court)
-  { piece: 'city-terrace-b', at: [32, -2, 82], yaw: .4, scale: [2.6, .8, 2.0], district: 'upper-se' },
-  { piece: 'city-terrace-a', at: [64, -4, -46], yaw: -.6, scale: [2.0, .8, 1.8], district: 'upper-ne' },
+  { piece: 'city-isle-l1-a', at: [32, -2, 82], yaw: .4, scale: [.87, .8, .67], district: 'upper-se' },
+  { piece: 'city-isle-m2-a', at: [64, -4, -46], yaw: -.6, scale: [1.0, .9, .9], district: 'upper-ne' },
   // the foundry's own step, between the first and second steps below the rail
-  { piece: 'city-terrace-c', at: [19, -21, -50], yaw: -.42 + Math.PI, scale: [2.0, .9, 1.3], district: 'north' },
+  { piece: 'city-isle-m1-a', at: [19, -21, -50], yaw: -.42 + Math.PI + 1.9, scale: [.8, 1, 1.05], district: 'north' },   // (C1c: turned so its planted rim lies beside the foundry, not before it)
   // the courier tower's own rock, north beyond the rail: from the bell garden it stands in the arch (concepts/22)
-  { piece: 'city-terrace-b', at: [14, -10, -140], yaw: .8, scale: [1.3, 1.3, 1.2], district: 'upper-n' },
-  { piece: 'city-terrace-c', at: [-66, 14, -40], yaw: .9, scale: [2.4, .8, 2.0], district: 'upper-nw' },
-  { piece: 'city-terrace-a', at: [-70, 22, -10], yaw: 2.3, scale: [1.8, .8, 1.6], district: 'upper-w' },
+  { piece: 'city-isle-s2-a', at: [14, -10, -140], yaw: .8, scale: [1.1, 1, 1.0], district: 'upper-n' },
+  { piece: 'city-isle-l2-a', at: [-66, 14, -40], yaw: .9, scale: [.75, .8, .62], district: 'upper-nw' },
+  { piece: 'city-isle-m1-a', at: [-70, 22, -10], yaw: 2.3, scale: [.95, .8, .85], district: 'upper-w' },
 ];
 
 /** buildings placed by hand: the districts' landmarks and the long pieces */
@@ -86,9 +93,7 @@ export const CITY_LANDMARKS: CityPlace[] = [
   { piece: 'city-spire-b', at: [22, -66, -146], yaw: 1.1, scale: 1.0, district: 'north-far' },
   { piece: 'city-foundry-a', at: [-8, -66, -132], yaw: .1, district: 'north-far' },
   { piece: 'city-rowhouse-b', at: [40, -22, -6], yaw: -1.5, district: 'east' },
-  { piece: 'city-dome-b', at: [64, -36, 14], yaw: -1.2, district: 'east' },
   { piece: 'city-signworks-b', at: [-36, -24, -4], yaw: 1.2, district: 'west' },
-  { piece: 'city-market-a', at: [-62, -40, 16], yaw: 1.3, district: 'west' },
   { piece: 'city-rowhouse-a', at: [-34, -26, 38], yaw: -2.4, district: 'south' },
   { piece: 'city-dome-a', at: [36, -30, 44], yaw: 2.6, district: 'south' },
   // the spire quarter (north-west, the outlook's left horizon): six to ten spires 40-120 m, on their isle and the far step
@@ -149,28 +154,27 @@ export interface CityLot { at: [number, number, number]; rx: number; rz: number;
   maxTop?: number }
 const HOMES: [string, number][] = [['city-home-a', 3], ['city-home-b', 3], ['city-home-c', 2], ['city-tower-a', 1.5], ['city-tower-b', 1], ['city-garden-a', 1.2], ['city-signworks-a', .4], ['city-dome-b', .3]];
 const TALL: [string, number][] = [['city-home-b', 2.5], ['city-tower-a', 1.2], ['city-tower-b', 1], ['city-tower-c', .6], ['city-home-a', 2], ['city-home-c', 1.5], ['city-dome-b', .6], ['city-garden-b', 1], ['city-garden-a', .8]];
+// (C1c) every lot thinned by about a third (value design: at least 40% of each frame quiet; fewer, better things)
 export const CITY_LOTS: CityLot[] = [
-  { at: [-4, -20, -40], rx: 20, rz: 11, count: 9, mix: HOMES, district: 'north', seed: 11, maxTop: -6 },
-  { at: [30, -27, -50], rx: 17, rz: 12, count: 7, mix: HOMES, district: 'north', seed: 12, maxTop: -4 },
-  { at: [-36, -32, -62], rx: 20, rz: 14, count: 8, mix: TALL, district: 'north', seed: 13 },
-  { at: [8, -42, -86], rx: 27, rz: 16, count: 12, mix: TALL, district: 'north-mid', seed: 14 },
-  { at: [52, -50, -98], rx: 20, rz: 14, count: 7, mix: HOMES, district: 'north-mid', seed: 15 },
-  { at: [-46, -56, -108], rx: 23, rz: 16, count: 9, mix: TALL, district: 'north-mid', seed: 16 },
-  { at: [2, -66, -138], rx: 32, rz: 18, count: 12, mix: TALL, district: 'north-far', seed: 17 },
-  { at: [36, -22, -8], rx: 14, rz: 18, count: 6, mix: TALL, district: 'east', seed: 18, maxTop: 1 },
-  { at: [62, -36, 20], rx: 18, rz: 17, count: 7, mix: TALL, district: 'east', seed: 19 },
-  { at: [-38, -24, -12], rx: 14, rz: 20, count: 6, mix: TALL, district: 'west', seed: 20, maxTop: 1 },
-  { at: [-64, -40, 16], rx: 18, rz: 18, count: 7, mix: TALL, district: 'west', seed: 21 },
-  { at: [-34, -26, 36], rx: 16, rz: 12, count: 5, mix: TALL, district: 'south', seed: 22, maxTop: 4 },
-  { at: [36, -30, 42], rx: 16, rz: 12, count: 5, mix: TALL, district: 'south', seed: 23, maxTop: 4 },
-  { at: [118, -34, -132], rx: 36, rz: 28, count: 12, mix: TALL, district: 'isle-near', seed: 24 },
-  { at: [-120, -40, -175], rx: 46, rz: 38, count: 10, mix: TALL, district: 'spire-quarter', seed: 25 },
-  { at: [150, -28, -380], rx: 62, rz: 44, count: 12, mix: TALL, district: 'isle-far', seed: 26 },
+  { at: [-4, -20, -40], rx: 20, rz: 11, count: 6, mix: HOMES, district: 'north', seed: 11, maxTop: -6 },
+  { at: [30, -27, -50], rx: 17, rz: 12, count: 5, mix: HOMES, district: 'north', seed: 12, maxTop: -4 },
+  { at: [-36, -32, -62], rx: 20, rz: 14, count: 6, mix: TALL, district: 'north', seed: 13 },
+  { at: [8, -42, -86], rx: 27, rz: 16, count: 8, mix: TALL, district: 'north-mid', seed: 14 },
+  { at: [52, -50, -98], rx: 20, rz: 14, count: 5, mix: HOMES, district: 'north-mid', seed: 15 },
+  { at: [-46, -56, -108], rx: 23, rz: 16, count: 6, mix: TALL, district: 'north-mid', seed: 16 },
+  { at: [2, -66, -138], rx: 32, rz: 18, count: 8, mix: TALL, district: 'north-far', seed: 17 },
+  { at: [36, -22, -8], rx: 14, rz: 18, count: 4, mix: TALL, district: 'east', seed: 18, maxTop: 1 },
+  { at: [-38, -24, -12], rx: 14, rz: 20, count: 4, mix: TALL, district: 'west', seed: 20, maxTop: 1 },
+  { at: [-34, -26, 36], rx: 16, rz: 12, count: 3, mix: TALL, district: 'south', seed: 22, maxTop: 4 },
+  { at: [36, -30, 42], rx: 16, rz: 12, count: 3, mix: TALL, district: 'south', seed: 23, maxTop: 4 },
+  { at: [118, -34, -132], rx: 36, rz: 28, count: 7, mix: TALL, district: 'isle-near', seed: 24 },
+  { at: [-120, -40, -175], rx: 46, rz: 38, count: 6, mix: TALL, district: 'spire-quarter', seed: 25 },
+  { at: [150, -28, -380], rx: 62, rz: 44, count: 7, mix: TALL, district: 'isle-far', seed: 26 },
   // (C1b) the upper town's streets
-  { at: [32, -2, 82], rx: 22, rz: 16, count: 5, mix: TALL, district: 'upper-se', seed: 31 },
-  { at: [64, -4, -46], rx: 18, rz: 16, count: 6, mix: TALL, district: 'upper-ne', seed: 32 },
-  { at: [-66, 14, -40], rx: 21, rz: 17, count: 7, mix: TALL, district: 'upper-nw', seed: 33 },
-  { at: [-70, 22, -10], rx: 15, rz: 13, count: 4, mix: HOMES, district: 'upper-w', seed: 34 },
+  { at: [32, -2, 82], rx: 22, rz: 16, count: 4, mix: TALL, district: 'upper-se', seed: 31 },
+  { at: [64, -4, -46], rx: 18, rz: 16, count: 4, mix: TALL, district: 'upper-ne', seed: 32 },
+  { at: [-66, 14, -40], rx: 21, rz: 17, count: 5, mix: TALL, district: 'upper-nw', seed: 33 },
+  { at: [-70, 22, -10], rx: 15, rz: 13, count: 3, mix: HOMES, district: 'upper-w', seed: 34 },
 ];
 /** each piece's height (m, at scale 1), for a lot's maxTop */
 export const CITY_HEIGHT: Record<string, number> = {
@@ -206,6 +210,18 @@ export const CITY_BRIDGES: CityBridge[] = [
   // to the tower in the arch), and from the west step high over the court's west side to the south-east terrace
   { from: [-58, 14, -50], to: [6, -9, -134], bow: 10, width: 3.6, district: 'upper-n', people: 4 },
   { from: [56, -4, -56], to: [22, -9, -134], bow: 12, width: 3.6, district: 'upper-n', people: 3 },
+];
+
+/** (C1c) mooring lines of light from isle to isle (concepts/24): thin hard-light bands sagging between the isles' walls,
+ *  `sag` m at their middle; drawn with the bridges' rims (no extra draw) */
+export interface CityMooring { from: [number, number, number]; to: [number, number, number]; sag: number }
+const moor = (a: [number, number, number], b: [number, number, number], ra: number, rb: number, sag: number, drop = 3): CityMooring => {
+  const dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  return { from: [a[0] + ux * ra, a[1] - drop, a[2] + uz * ra], to: [b[0] - ux * rb, b[1] - drop, b[2] - uz * rb], sag };
+};
+export const CITY_MOORINGS: CityMooring[] = [
+  moor([-4, -20, -40], [-36, -32, -62], 18, 19, 4), moor([30, -27, -50], [52, -50, -98], 17, 18, 5), moor([8, -42, -86], [2, -66, -138], 22, 26, 6),
+  moor([-36, -32, -62], [-46, -56, -108], 18, 20, 6), moor([52, -50, -98], [118, -34, -132], 18, 34, 9), moor([-46, -56, -108], [-120, -40, -175], 22, 40, 10),
 ];
 
 /** what moves in the air: lanes of small craft (closed loops through the points, `craft` of them, m/s), kites over the
@@ -254,11 +270,20 @@ export const CITY_LOOK = {
   /** the painted district-scale tileable over the vertex colours: metres per repeat, and its texture size per tier */
   tileMetres: 4,
   /** rule 7: the extra air past `from` m (each further 30 m takes `per30` of the air's colour, at most `max`) */
-  air: { from: 50, per30: .07, max: .42 }, tileSize: { high: 512, medium: 256, low: 128 } as Record<CityTier, number>,   // (C1b: air stronger, rule 7: the far steps and isles fall back to two pale values)
+  air: { from: 45, per30: .15, max: .8 }, tileSize: { high: 512, medium: 256, low: 128 } as Record<CityTier, number>,   // (C1b: air stronger; C1c: stronger again, three planes: the isles at 200 m and beyond fall to two pale values)
   /** (C1b) the material families' painted tiles (the kit's): metres per repeat; grown alloy's and lantern glass's bands */
-  /** (C1b) the town's cloth hanging from each terrace's rim (concepts/24): banners per terrace, their length (m, x the
-   *  terrace's height scale), width, and colours (dusk violet, rose, coral, cream); every banner sways a little */
-  banners: { per: 6, length: 14, width: 2.2, colors: ['#5b4a8e', '#b98a9a', '#d98a6a', '#7e6aa6', '#f4ead6'] },
+  /** (C1c) graphicMineral's strength (the Conservatory's wash and grain) per material; metres per repeat of the tops' paving
+   *  and of the rock's strata tile; the thin falls: tint, opacity, streak metres per repeat, how fast they fall (m/s), mist */
+  mineral: { rock: .16, pave: .13, stone: .12, body: .12, weft: .1, alloy: .08 } as Record<string, number>, paveMetres: 5, rockMetres: 3.5,
+  /** (C1c) the rock's warm lift in shade (an emissive floor under the painted shade's blue bounce) */
+  rockLift: '#5a3036',
+  /** (C1c, the draw budget: 160 over switch-off) what a far district's materials fold into (CITY_TIERS foldDistricts) */
+  farFold: { city_pave: 'city_rock', city_stone: 'city_rock', city_body: 'city_rock', city_alloy: 'city_rock', city_weft: 'city_rock', city_glass: 'city_rock',
+    city_brass: 'city_rock', city_lumen: 'city_window', city_light: 'city_window' } as Record<string, string>,
+  /** (C1c) palette discipline (the targets' saturation: dusty rose stone, cream, brass, dusk violet in shade; no loud purple or
+   *  orange planes): each material's saturation (1 as authored) and value, applied in its shader */
+  tone: { city_weft: [.55, 1.04], city_body: [.78, 1], city_stone: [.85, 1], city_alloy: [.85, 1], city_lumen: [.8, 1], city_window: [.85, 1] } as Record<string, [number, number]>,
+  water: { color: '#eef4f6', opacity: .78, metres: 6, speed: 7, mist: .5 },
   familyMetres: { saidstone: 2, bellbrass: 1.5, alloy: 2, weft: 1 } as Record<string, number>,
   alloyBand: { k: .04, at: .95, soft: .02, color: '#f4ead6' }, glassBand: { k: .12, at: .9, soft: .03, color: '#cfe4ee' },
   /** the bridges: deck (hard light, seen through), edges (cream), people (shadow ink and cream dots) */
@@ -267,8 +292,11 @@ export const CITY_LOOK = {
 
 /** per tier: the share of the lots' pieces kept, whether lanes, kites and drones move, how many craft (High is everything;
  *  Medium is High thinned; Low is the same city reduced, not the old cards) */
-export const CITY_TIERS: Record<CityTier, { lots: number; craft: number; kites: boolean; drones: boolean; people: number }> = {
-  high: { lots: 1, craft: 1, kites: true, drones: true, people: 1 },
-  medium: { lots: .65, craft: .6, kites: true, drones: true, people: .6 },
-  low: { lots: .35, craft: .34, kites: false, drones: false, people: 0 },
+const FAR_DISTRICTS = ['isle-near', 'spire-quarter', 'isle-far', 'north-far'];
+export const CITY_TIERS: Record<CityTier, { lots: number; craft: number; kites: boolean; drones: boolean; people: number; nearIsles: string[] | 'all'; foldDistricts: string[] }> = {
+  // (C1c) foldDistricts: the districts drawn with the folded materials (CITY_LOOK.farFold)
+  // (C1c) nearIsles: the districts whose isles keep their full rock (`-a`); every other isle is drawn with its far copy (`-b`)
+  high: { lots: 1, craft: 1, kites: true, drones: true, people: 1, nearIsles: 'all', foldDistricts: FAR_DISTRICTS },
+  medium: { lots: .65, craft: .6, kites: true, drones: true, people: .6, nearIsles: ['north', 'court', 'upper-se', 'east', 'south'], foldDistricts: FAR_DISTRICTS },
+  low: { lots: .35, craft: .34, kites: false, drones: false, people: 0, nearIsles: [], foldDistricts: [...FAR_DISTRICTS, 'north-mid', 'upper-ne', 'upper-nw', 'upper-w'] },
 };

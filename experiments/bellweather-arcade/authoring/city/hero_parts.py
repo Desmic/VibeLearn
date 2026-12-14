@@ -404,16 +404,24 @@ def pilaster(g, x, y, z0, h, w, d, mat='city_stone', key='cream', flare=.14, foo
     if foot: brass_foot(g, x, y, z0, max(w, d) * .62, min(1.6, h * .14))
 
 
-def brass_foot(g, x, y, z0, r, h, seg=14):
-    """the bell flare at a vertical's foot in bellbrass: a concave skirt 1.8x the shaft at the ground, a bead at its top"""
+def brass_foot(g, x, y, z0, r, h, seg=14, heavy=False):
+    """the bell flare at a vertical's foot in bellbrass: a concave skirt 1.8x the shaft at the ground, a bead at its top.
+    (C1c) `heavy`: the concept sheet's foot, a trumpet bell 2.5x the shaft spreading over the ground, its lip rolled, made
+    smooth by Blender's Subdivision Surface modifier"""
+    if heavy:
+        prof = [(r * 2.6, z0), (r * 2.35, z0 + h * .07), (r * 1.7, z0 + h * .24), (r * 1.25, z0 + h * .55), (r * 1.06, z0 + h * .86), (r * 1.2, z0 + h * .96), (r * 1.0, z0 + h * 1.02)]
+        col = g.paint('brass', top='#F2D49A', z0=z0, z1=z0 + h, ao=0)
+        g.modified(lambda s: s.lathe(prof, 7, 'city_brass', col, 1, 1, x, y, cap_top=False), [('SUBSURF', {'levels': 1, 'render_levels': 1})])   # a 7-sided cage, smoothed
+        return
     prof = [(r * 1.85, z0), (r * 1.7, z0 + h * .08), (r * 1.38, z0 + h * .3), (r * 1.14, z0 + h * .62), (r * 1.04, z0 + h * .9), (r * 1.12, z0 + h * .95), (r * 1.1, z0 + h), (r * 1.0, z0 + h * 1.02)]
     g.lathe(prof, seg, 'city_brass', g.paint('brass', top='#F2D49A', z0=z0, z1=z0 + h, ao=.15), 1, 1, x, y, cap_top=False)
 
 
-def great_column(g, x, y, z0, h, r, key='#F0CDB8', seg=14):
+def great_column(g, x, y, z0, h, r, key='#F0CDB8', seg=14, heavy=True):
     """a tall saidstone column with a big brass bell foot, a brass band every 2.4 m and a flared brass capital"""
-    g.lathe([(r * 1.05, z0), (r, z0 + h * .2), (r * .94, z0 + h * .8), (r * 1.02, z0 + h)], seg, 'city_stone', coat(g, key, z0, z0 + h, ao=.2), 1, 1, x, y, cap_top=False)
-    brass_foot(g, x, y, z0, r * 1.05, min(2.6, h * .16), seg)
+    # (C1c) entasis: the shaft swells a little a third of the way up and narrows toward its head
+    g.lathe([(r * 1.0, z0), (r * 1.06, z0 + h * .3), (r * 1.04, z0 + h * .52), (r * .96, z0 + h * .76), (r * .9, z0 + h * .94), (r * .92, z0 + h)], seg, 'city_stone', coat(g, key, z0, z0 + h, ao=.2), 1, 1, x, y, cap_top=False)
+    brass_foot(g, x, y, z0, r * 1.05, min(4.2, h * .26) if heavy else min(2.6, h * .16), seg, heavy=heavy)
     z = z0 + h * .16 + 2.0
     while z < z0 + h - 1.0:
         g.lathe([(r * 1.0, z - .07), (r * 1.1, z), (r * 1.0, z + .07)], seg, 'city_brass', g.flat('brass'), 1, 1, x, y, cap_top=False)
@@ -422,13 +430,15 @@ def great_column(g, x, y, z0, h, r, key='#F0CDB8', seg=14):
     g.lathe([(r * 1.0, top - .5), (r * 1.15, top - .25), (r * 1.55, top - .05), (r * 1.7, top), (r * 1.6, top + .1)], seg, 'city_brass', g.paint('brass', top='#F2D49A', z0=top - .5, z1=top + .1, ao=0), 1, 1, x, y, cap_top=True)
 
 
-def curl_roof(g, x0, x1, half_w, z_of_x, thick=.3, r=1.2, crown=.8, top_key=None, ribs=7, y0=0., n0=22, ny=10, nc=8):
+def curl_roof(g, x0, x1, half_w, z_of_x, thick=.3, r=1.2, crown=.8, top_key=None, ribs=7, y0=0., n0=22, ny=10, nc=8, top_lit=None):
     """a roof of violet weft over brass ribs: a sheet along x whose spine follows z_of_x, crowned across, both ends rolling
     up and back into a curl (a strip of text lifting off a page); the underside shade ink-violet, the edges cream, brass
     ribs across the top and a brass lip along both long edges"""
     main = [(x0 + (x1 - x0) * i / n0, z_of_x(x0 + (x1 - x0) * i / n0)) for i in range(n0 + 1)]
-    lc = [(main[0][0] + math.cos(-math.pi / 2 - k / nc * math.pi * 1.3) * r, main[0][1] + r + math.sin(-math.pi / 2 - k / nc * math.pi * 1.3) * r) for k in range(nc, 0, -1)]
-    rc = [(main[-1][0] + math.cos(-math.pi / 2 + k / nc * math.pi * 1.3) * r, main[-1][1] + r + math.sin(-math.pi / 2 + k / nc * math.pi * 1.3) * r) for k in range(1, nc + 1)]
+    # (C1c) the curls roll further (1.65 turns of a half circle, not 1.3) and wider, so the roof's ends read as curls at 50 m
+    r *= 1.35; SW = 1.65
+    lc = [(main[0][0] + math.cos(-math.pi / 2 - k / nc * math.pi * SW) * r * (1 - .25 * k / nc), main[0][1] + r + math.sin(-math.pi / 2 - k / nc * math.pi * SW) * r * (1 - .25 * k / nc)) for k in range(nc, 0, -1)]
+    rc = [(main[-1][0] + math.cos(-math.pi / 2 + k / nc * math.pi * SW) * r * (1 - .25 * k / nc), main[-1][1] + r + math.sin(-math.pi / 2 + k / nc * math.pi * SW) * r * (1 - .25 * k / nc)) for k in range(1, nc + 1)]
     path = lc + main + rc; i0 = len(lc); i1 = i0 + n0; n = len(path)
     nrm = []
     for i in range(n):
@@ -438,7 +448,7 @@ def curl_roof(g, x0, x1, half_w, z_of_x, thick=.3, r=1.2, crown=.8, top_key=None
     def P(i, y, side):
         x, z = path[i]; z = z + crown * (1 - ((y - y0) / half_w) ** 2) * cw(i); k = thick if side else 0
         return V((x + nrm[i][0] * k, y, z + nrm[i][1] * k))
-    top = coat(g, top_key or '#7E6AA6', z_of_x(x0) - 1, z_of_x(x0) + 4, ao=0, top='#B29CCB')
+    top = coat(g, top_key or '#86749A', z_of_x(x0) - 1, z_of_x(x0) + 4, ao=0, top=top_lit or '#B4A2C2')   # (C1c) a dustier violet
     g.new_part()
     for i in range(n - 1):
         for k in range(len(ys) - 1):

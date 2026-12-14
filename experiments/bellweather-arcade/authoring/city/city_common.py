@@ -29,10 +29,15 @@ PAL = {
     'brass_lit': '#F2D49A', 'brass': '#C99A4E', 'brass_shade': '#7E5A2E',
     'leaf': '#466D58', 'leaf_teal': '#2A766B', 'blossom': '#FF8FB1', 'gold': '#FFBF66', 'teal': '#14C4B4',
     'rock_warm': '#D9A48C', 'rock': '#A9788A', 'rock_cool': '#5B4A8E', 'alloy': '#C8AE8E', 'lattice': '#5E9C96',
+    # (C1c) the court's own paving (src/facade.ts tile colours) and dusty cloth (rose shade toward coral, at the targets' saturation)
+    'pave': '#D2BC9A', 'cloth_rose': '#B9798A', 'cloth_coral': '#C98872',
 }
 MATS = ['city_body', 'city_brass', 'city_leaf', 'city_window', 'city_light', 'city_stone', 'city_alloy', 'city_weft', 'city_glass', 'city_lumen']   # (C1b: the last five for the hero and street buildings)
+MATS += ['city_rock', 'city_pave', 'city_water', 'city_mist']   # (C1c) isle rock, the tops' paving, thin falls of water and their mist
 MI = {k: i for i, k in enumerate(MATS)}
 FLARE, FLARE_SHARE, OVAL = 1.6, .12, 1.6
+# (C1c) occlusion is baked by raycasting (Geo.bake_ao, in run() for every variant), not painted as a gradient at the foot
+REAL_AO = True
 
 
 def lin(hexs):
@@ -189,7 +194,7 @@ class Geo:
         tmp = bmesh.new(); bmesh.ops.create_icosphere(tmp, subdivisions=sub, radius=r)
         for f in tmp.faces:
             pts = [Vector((v.co.x + c[0], v.co.y + c[1], v.co.z * squash + c[2])) for v in f.verts]
-            self.face(pts, mat, color)
+            self.face(pts, mat, color, smooth=True)   # (C1c) shaded round, not faceted
         tmp.free()
 
     def box(self, c, size, mat, color):
@@ -210,12 +215,78 @@ class Geo:
         def f(p):
             t = max(0., min(1., (p.z - z0) / max(.01, z1 - z0)))
             c = srgb_mix(lo, bc, min(1, t * 1.6)) if t < .62 else srgb_mix(bc, hl, (t - .62) / .38)
-            if ao > 0 and p.z - z0 < ao: c = srgb_mix(c, ink, .45 * (1 - (p.z - z0) / ao))
+            if ao > 0 and not REAL_AO and p.z - z0 < ao: c = srgb_mix(c, ink, .45 * (1 - (p.z - z0) / ao))   # (C1c: off; real occlusion is baked)
             return [c[i] * k[i] for i in range(3)]
         return f
 
     def flat(self, key, mul=1.):
         c = lin(PAL.get(key, key)); return [x * mul for x in c]
+
+    # ---------------------------------------------------------------- modifiers (C1c)
+    def modified(self, build, mods):
+        """build a part into a Geo of its own, give it Blender's own modifiers ([(type, {setting: value})], e.g. SUBSURF,
+        BEVEL, SIMPLE_DEFORM, LATTICE), evaluate them, and add the result to this Geo with its colours, UVs and slots"""
+        sub = Geo(seed=self.rnd.randint(0, 1 << 30)); sub.remap = self.remap; build(sub)
+        me = bpy.data.meshes.new('mod-tmp'); sub.bm.normal_update(); sub.bm.to_mesh(me); sub.bm.free()
+        ob = bpy.data.objects.new('mod-tmp', me); bpy.context.scene.collection.objects.link(ob)
+        for t, kw in mods:
+            m = ob.modifiers.new(t.lower(), t)
+            for k, v in kw.items(): setattr(m, k, v)
+        dg = bpy.context.evaluated_depsgraph_get(); me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+        bm2 = bmesh.new(); bm2.from_mesh(me2)
+        col = bm2.loops.layers.float_color.get('Col'); uv = bm2.loops.layers.uv.get('UVMap')
+        self.new_part()
+        for f in bm2.faces:
+            vs = [self.vert(v.co.copy()) for v in f.verts]
+            if len(set(vs)) < 3: continue
+            try: nf = self.bm.faces.new(vs)
+            except ValueError: continue
+            nf.material_index = f.material_index; nf.smooth = f.smooth
+            for l, l2 in zip(nf.loops, f.loops):
+                l[self.col] = tuple(l2[col]) if col else (1, 1, 1, 1)
+                if uv: l[self.uv].uv = l2[uv].uv
+        n = len(bm2.faces); bm2.free()
+        bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); bpy.data.meshes.remove(me2)
+        return n
+
+    # ---------------------------------------------------------------- occlusion (C1c)
+    def bake_ao(self, dist=3., rays=20, strength=.62, skip=('city_window', 'city_light', 'city_lumen', 'city_water', 'city_mist', 'city_glass'), seed=5):
+        """real ambient occlusion baked into the vertex colours (not a height gradient): from each vertex, `rays` rays over the
+        hemisphere round its normal (cosine-weighted, the same directions for every vertex) against the whole variant; a hit
+        nearer than `dist` occludes by how near it is. The colour goes toward shadow ink by `strength` x occlusion (the bible:
+        occlusion in shadow ink at 40-70%). Emissive and see-through slots are skipped."""
+        from mathutils.bvhtree import BVHTree
+        bm = self.bm; bm.normal_update(); bm.verts.ensure_lookup_table()
+        tree = BVHTree.FromBMesh(bm)
+        rnd = random.Random(seed); dirs = []
+        for i in range(rays):
+            u, v = (i + .5) / rays, rnd.random()
+            r, a = math.sqrt(u), 2 * math.pi * (v + i * .618)
+            dirs.append((r * math.cos(a), r * math.sin(a), math.sqrt(max(0., 1 - u))))
+        ink = lin(PAL['ink']); skipi = {MI[m] for m in skip if m in MI}
+        need = set()
+        for f in bm.faces:
+            if f.material_index not in skipi:
+                for v in f.verts: need.add(v.index)
+        occ = {}
+        for vi in need:
+            v = bm.verts[vi]; n = v.normal
+            if n.length < .5: occ[vi] = 0.; continue
+            t1 = n.orthogonal().normalized(); t2 = n.cross(t1)
+            o = v.co + n * .04; s = 0.
+            for dx, dy, dz in dirs:
+                d = t1 * dx + t2 * dy + n * dz
+                hit = tree.ray_cast(o, d, dist)
+                if hit[0] is not None: s += 1 - hit[3] / dist
+            occ[vi] = s / rays
+        for f in bm.faces:
+            if f.material_index in skipi: continue
+            for l in f.loops:
+                k = min(1., occ.get(l.vert.index, 0.) * 1.6) * strength
+                c = l[self.col]
+                l[self.col] = (c[0] + (ink[0] - c[0]) * k, c[1] + (ink[1] - c[1]) * k, c[2] + (ink[2] - c[2]) * k, c[3])
+        self.baked = True
+        return sum(occ.values()) / max(1, len(occ))
 
     # ---------------------------------------------------------------- finish
     def object(self, name, coll):
@@ -239,7 +310,7 @@ def bell_profile(r, h, flare=FLARE, swells=(), top=None):
 def setup():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for m in MATS:
-        mat = bpy.data.materials.new(m); mat.diffuse_color = (*lin({'city_body': '#E2A89A', 'city_brass': '#C99A4E', 'city_leaf': '#466D58', 'city_window': '#FFBF66', 'city_light': '#14C4B4', 'city_stone': '#F3CDBA', 'city_alloy': '#C8AE8E', 'city_weft': '#D98A6A', 'city_glass': '#5B6E8A', 'city_lumen': '#FFBF66'}[m]), 1)
+        mat = bpy.data.materials.new(m); mat.diffuse_color = (*lin({'city_body': '#E2A89A', 'city_brass': '#C99A4E', 'city_leaf': '#466D58', 'city_window': '#FFBF66', 'city_light': '#14C4B4', 'city_stone': '#F3CDBA', 'city_alloy': '#C8AE8E', 'city_weft': '#D98A6A', 'city_glass': '#5B6E8A', 'city_lumen': '#FFBF66', 'city_rock': '#A9788A', 'city_pave': '#D2BC9A', 'city_water': '#EAF2F4', 'city_mist': '#F4EEF0'}[m]), 1)
     return bpy.context.scene.collection
 
 
@@ -264,6 +335,7 @@ def run(family, variants, remap=None):
         g = Geo(seed=sum(map(ord, family + v)) * 7919)
         if remap: g.remap = remap
         fn(g)
+        if REAL_AO and not getattr(g, 'baked', False): print(f'[city] {family}-{v} ao', round(g.bake_ao(dist=2.5, rays=16), 3))
         ob, tris = g.object(f'city-{family}-{v}', coll)
         d = ob.dimensions; report[ob.name] = {'tris': tris, 'size': [d.x, d.y, d.z]}
         # the origin is the ground centre by construction: check that nothing was built off it by much

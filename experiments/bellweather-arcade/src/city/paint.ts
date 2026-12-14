@@ -60,3 +60,47 @@ export async function familyTile(name: string, low: boolean): Promise<{ tex: T.T
   // the texture is sampled in sRGB: its mean after decoding is about s^2.2 of white
   return { tex: t, gain: 1 / Math.pow(s, 2.2) };
 }
+
+/** (task C1c) the isles' tops, paved in the court's own stone (src/facade.ts: warm sand slabs, fine seams): large slabs in
+ *  staggered courses, each a shade apart (the court's five tile colours, here as values about white so the vertex colour
+ *  carries the hue), thin darker seams, a little grain. Metres per repeat: CITY_LOOK.paveMetres. Seamless both ways. */
+export function pavingTile(size: number) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  let s = 51207; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const rows = 4, cols = 3, h = size / rows, w = size / cols;
+  const shades = [246, 238, 250, 232, 242];
+  for (let j = 0; j < rows; j++) for (let i = -1; i <= cols; i++) {
+    const x = i * w + (j % 2) * w / 2, v = shades[Math.floor(r() * shades.length)];
+    g.fillStyle = `rgb(${v},${v - 3},${v - 7})`; g.fillRect(x, j * h, w, h);
+  }
+  g.fillStyle = 'rgba(120,96,104,.38)';
+  for (let j = 0; j < rows; j++) {
+    g.fillRect(0, j * h, size, Math.max(1, size / 256));
+    for (let i = -1; i <= cols; i++) g.fillRect(i * w + (j % 2) * w / 2, j * h, Math.max(1, size / 256), h);
+  }
+  for (let i = 0; i < 1400 * (size / 256) ** 2; i++) { const x = r() * size, y = r() * size, a = r() * .07; g.fillStyle = r() < .5 ? `rgba(255,255,250,${a})` : `rgba(110,90,110,${a})`; g.fillRect(x, y, 1 + r() * 2, 1 + r() * 2); }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+  return t;
+}
+
+/** (C1c) a thin fall of water: soft vertical streaks (white with alpha), scrolled down the fall at run time */
+export function streakTile() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const g = c.getContext('2d')!; let s = 7; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  g.clearRect(0, 0, 64, 128);
+  for (let i = 0; i < 70; i++) { const x = r() * 64, y = r() * 128, L = 20 + r() * 60, a = .25 + r() * .5;
+    for (const dy of [-128, 0, 128]) { const gr = g.createLinearGradient(0, y + dy, 0, y + dy + L); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x, y + dy, 1.5 + r() * 3, L); } }
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, 0, 64, 128);   // the fall's body under its streaks
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping;
+  return t;
+}
+
+/** (C1c) mist where a fall ends: a soft round puff (white, alpha falling off to nothing at the quad's edge) */
+export function mistTile() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d')!, gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.45, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+}

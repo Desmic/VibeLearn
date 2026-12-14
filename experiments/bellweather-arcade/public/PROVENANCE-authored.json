@@ -54,128 +54,156 @@
   "city/city-craft.glb": {
    "origin": "original",
    "script": "authoring/city/build_craft.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "57763537c9b11b477c631310c69a56645c2275c47eb8226cf6e1571505a28623"
+   "sha256": "301bfaa5982539c9bd0e494d301f982dcf7004e51a304dca15bfaf2ee0f8520c"
   },
   "city/city-dome.glb": {
    "origin": "original",
    "script": "authoring/city/build_dome.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "5ceb4853f11805098aa6e3009f974fb0517f8ac7aa245cc358f729e0ac840383"
+   "sha256": "53360d8a83bb13d3104d7c917007777da95aa4ba83ecb1bc3ea5dc980cbc2f16"
   },
   "city/city-foundry.glb": {
    "origin": "original",
    "script": "authoring/city/build_foundry.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "3613cd35426a59b5ae069f3e53f78155d9f5f85f11ec5ae2d2ea90b303ed639c"
+   "sha256": "707356574df6a085feeca58107085c1ffb41e84f2335aecc610494b1817f9f6d"
   },
   "city/city-garden.glb": {
    "origin": "original",
    "script": "authoring/city/build_garden.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "856a1f92e655f8e85d233d9b7e257e318944f68abe9abfc8d4bed2c47e79e08c"
+   "sha256": "572809ee8bfe75efbe03b2dcd6b74091b0b60ecc2744ab0d0aa436180f954f02"
   },
   "city/city-home.glb": {
    "origin": "original",
    "script": "authoring/city/build_homes.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "491708435124e44b03ef7f0e2b07a006124bf7ada48e7cb2d1decfb79cd92ed2"
+   "sha256": "6528d8f39c2877ab1c9a7b89a8d480aa56fa6c5f4fc600136a595d6cd5e9d7a7"
   },
   "city/city-market.glb": {
    "origin": "original",
    "script": "authoring/city/build_market.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "21ca077f94427456952ae88dd8663efa55e83ff44a0a8a3467a3f5ff8c909c1d"
+   "sha256": "74fa968a771f243bfed9e19dd834bb6f008f316504c9dacefe76870a1b63f850"
   },
   "city/city-rowhouse.glb": {
    "origin": "original",
    "script": "authoring/city/build_rowhouse.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "27effa46dddaaadd1429800a09c726f8c919f518f3d84be7984546156753c6b9"
+   "sha256": "f2ce9223318e2ca7aafb4c0272cfccbf4da14f0afcea6e48e3deccad3b5a3d5f"
   },
   "city/city-signworks.glb": {
    "origin": "original",
    "script": "authoring/city/build_signworks.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "259447437a28194aeafa996606924895ae0616c6eae5b78a32de563e4a96ac19"
+   "sha256": "ed7ceb0da58a5d07f20c2c4b374f51ef9af8d7aadfc10d55ef542b4db04384d3"
   },
   "city/city-spire.glb": {
    "origin": "original",
    "script": "authoring/city/build_spire.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "26ff027ea748a2a5437335b09432f9582747c5d809169592e1bddc71a7adf322"
-  },
-  "city/city-stairs.glb": {
-   "origin": "original",
-   "script": "authoring/city/build_stairs.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
-   "license": "project-owned",
-   "sha256": "c5a76d73382be54ced2afbbeee5a8a26590a4ffb8196a263dcfa23968b57e0a2"
-  },
-  "city/city-terrace.glb": {
-   "origin": "original",
-   "script": "authoring/city/build_terrace.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
-   "license": "project-owned",
-   "sha256": "72d6cb33b4a4594a200c382001065102edf30aca8415f432a13d2beb01767bcf"
+   "sha256": "8652cf30e684132dfc071f4cc49515f9906851119d66724f8f58a77e8f9db208"
   },
   "city/city-tower.glb": {
    "origin": "original",
    "script": "authoring/city/build_tower.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "e2895496967060a17a18b3b08b4f3428acda6e5125f0202bc6dc8e1f869d8a0a"
+   "sha256": "e34ea5fac9c8c5e6615b079a5a168823be78f50b852ba4c58e2369e541cf04b1"
   },
   "city/city-underside.glb": {
    "origin": "original",
    "script": "authoring/city/build_underside.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "ffcd637c43425049a538c15ed12b6ca9a03873aa702ab074590fe64c801ae8ff"
+   "sha256": "dff23abb5e1750ad287d2761b529761e1b8f4f8dbbc3b9b57c00ed5c8851ba88"
   },
   "city/city-hero-foundry.glb": {
    "origin": "original",
    "script": "authoring/city/build_hero_foundry.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "a2142813bbf4b6cdaca503aa1f2cd95621d6366fc29d73772cf949668424c53a"
+   "sha256": "c1e9bf93014d0807d0de48c546b253f2b1381c45d50953c8a545400965713084"
   },
   "city/city-hero-signworks.glb": {
    "origin": "original",
    "script": "authoring/city/build_hero_signworks.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "76722e286965f7af50dd9e9f79738e83c44f71d91401c69ad6539e7bd7a0df35"
+   "sha256": "e10c850c1e51a37a6158f41e35e784f1f35c8f31ed8726192104e40fed590fc4"
   },
   "city/city-hero-market.glb": {
    "origin": "original",
    "script": "authoring/city/build_hero_market.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "2f0c0e9c97eb98e970b0e9670e23776c365c0881fe84b2720ea9c9c0bbdebd4b"
+   "sha256": "491f69022d101065df479242d09740235f05e92fa7f99a7371b5941fd520916f"
   },
   "city/city-hero-courier.glb": {
    "origin": "original",
    "script": "authoring/city/build_hero_courier.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "7fcbfaecdd4c9660e2d35df7aabafa2d3d19dc2ce33c9111ca31216e4702a300"
+   "sha256": "b58bc1341a8e6c1b770b4f8fb2703cf03d64bdf61c9f3044636a9b049848e4c6"
   },
   "city/city-hero-homestack.glb": {
    "origin": "original",
    "script": "authoring/city/build_hero_homestack.py",
-   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
    "license": "project-owned",
-   "sha256": "3fa0c691d5986dc97b7414352311edcb44bb2738d41a2b98701181df834d8efe"
+   "sha256": "8bc54b5968279b6eb2fda380a1502a27e23fcbef80f8ebd9bab4c03be63768b0"
+  },
+  "city/city-isle-l1.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_isle.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
+   "license": "project-owned",
+   "sha256": "1266a4080db5f0b73611c9fa9349fa41c74cc9ccc91ed26781f0ff1b2d4329be"
+  },
+  "city/city-isle-l2.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_isle.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
+   "license": "project-owned",
+   "sha256": "883501ad3017c56a3debcd87b9f1040c079ebf03e5611b4d5a6ee65b4e8899cd"
+  },
+  "city/city-isle-m1.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_isle.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
+   "license": "project-owned",
+   "sha256": "d231b766a857e2ce11b126ac15738c80acde49010890ac87ee6c99f8f9c173f8"
+  },
+  "city/city-isle-m2.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_isle.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
+   "license": "project-owned",
+   "sha256": "2fa6127308c9819b976893b21f6bc6e03c8b2aa522a5bda701a100ed28027dc1"
+  },
+  "city/city-isle-s1.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_isle.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
+   "license": "project-owned",
+   "sha256": "c25a271ecbc8ce3e269c48671abb8a11eb54f886821651585b7d9017521e475e"
+  },
+  "city/city-isle-s2.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_isle.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
+   "license": "project-owned",
+   "sha256": "35ee7412c825ca0ccf1c3ca3e799fde0fb4ea8969f03849c758ae752debf0437"
   },
   "portal/warden-hall.glb": {
    "origin": "original",
@@ -185,4 +213,4 @@
    "sha256": "fba4864a6c115c6d93b28a2f716725bdc68affb7b22d0085ceefea522a3e56a1"
   }
  }
-}
+}

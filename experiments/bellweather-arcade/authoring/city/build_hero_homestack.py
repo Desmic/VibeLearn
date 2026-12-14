@@ -68,6 +68,18 @@ def dwelling(g, k):
         nz = LEVELS[k + 1][3]
         slab(g, offset(plan, .4), lambda x, y: z1, nz - z1, 'city_stone', coat(g, 'cream', z1, nz, ao=0), edge=coat(g, 'cream', z1 - .5, nz + .2, ao=0))
         g.ribbon([V((*R(x, -d / 2 - .45), z1 + .02)) for x in [-w / 2 - .2 + i * (w + .4) / 6 for i in range(7)]], .12, .05, 'city_brass', g.flat('brass'), curl=.25)
+    # (C1c, the concept sheet) every floor its own awning (weft, bowed, dusty rose or dusk violet in turn) over the front's
+    # first window, and plants spilling from the floor plate's front edge and its corner
+    if k > 0:
+        u = L / (2 if L > 3.2 else 1) / (1.5 if L > 3.2 else 2)
+        c = V((*R(-w / 2 + r + u, -d / 2 - .25), z0 + 2.75))
+        ax = V((*R(1, 0), 0)) - V((*R(0, 0), 0)); out = V((*R(0, -1), 0)) - V((*R(0, 0), 0))
+        awning_bow(g, c, ax.normalized(), out.normalized(), 1.7, .9, key=('#B9798A', '#86749A')[k % 2])
+    for j, (x, dz) in enumerate(((-w / 2 + .2, 0), (-w / 2 + 1.0, -.25), (w / 2 - .3, 0))):
+        if (k + j) % 3 == 2: continue
+        p = V((*R(x, -d / 2 - .35), z1 + .3 + dz))
+        g.blob(p, .55, 'city_leaf', g.flat(('leaf', 'leaf_teal')[(k + j) % 2]), 1, 1.1)
+        g.blob(p + V((0, 0, -.7)), .38, 'city_leaf', g.flat('leaf'), 1, 1.4)
     return R
 
 

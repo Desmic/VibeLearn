@@ -1430,7 +1430,7 @@
       "lanes": [
         "art"
       ],
-      "run": "node tools/cityviews.mjs --root out --out DIR [--sizes 1280x720,844x390] [--quality high] [--moods morning,dusk] [--switch off,on] [--views V1,V2,V3,V4]",
+      "run": "node tools/cityviews.mjs --root out --out DIR [--sizes 1280x720,844x390] [--quality high] [--moods morning,dusk] [--switch off,on] [--views V1,V2,V3,V4] [--beside targets] [--close <hero or piece>]",
       "cost": "~1 min a load (8 loads for the full sheet)",
       "needs": [
         "build",

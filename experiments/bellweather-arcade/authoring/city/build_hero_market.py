@@ -40,15 +40,15 @@ def spine():
     main = [(x, roof_line(x)) for x in xs]
     # left curl: from the left end, rolling up and back toward +x
     lc = []
-    x0, z0 = main[0]; r = 1.3
+    x0, z0 = main[0]; r = 1.8   # (C1c) wider curls that roll further (1.65 of a half turn), tightening as they roll
     for k in range(8, 0, -1):
-        a = -math.pi / 2 - k / 8 * math.pi * 1.3
-        lc.append((x0 + math.cos(a) * r, z0 + r + math.sin(a) * r))
+        a = -math.pi / 2 - k / 8 * math.pi * 1.65; rr = r * (1 - .25 * k / 8)
+        lc.append((x0 + math.cos(a) * rr, z0 + r + math.sin(a) * rr))
     rc = []
     x1, z1 = main[-1]
     for k in range(1, 9):
-        a = -math.pi / 2 + k / 8 * math.pi * 1.3
-        rc.append((x1 + math.cos(a) * r, z1 + r + math.sin(a) * r))
+        a = -math.pi / 2 + k / 8 * math.pi * 1.65; rr = r * (1 - .25 * k / 8)
+        rc.append((x1 + math.cos(a) * rr, z1 + r + math.sin(a) * rr))
     return lc + main + rc, len(lc), len(lc) + len(main) - 1
 
 
@@ -60,7 +60,7 @@ def roof(g):
     for i in range(n):
         a = V((*path[max(0, i - 1)], 0)); b = V((*path[min(n - 1, i + 1)], 0))
         t = (b - a).normalized(); nrm.append((-t.y, t.x))
-    ys = [-HALF_W + k * 2 * HALF_W / 12 for k in range(13)]
+    ys = [-HALF_W + k * 2 * HALF_W / 9 for k in range(10)]   # (C1c: 9 across, for the arcade's budget)
     def crown_w(i):   # the crown fades out into the curls
         if i < i0: return max(0, 1 - (i0 - i) / 4)
         if i > i1: return max(0, 1 - (i - i1) / 4)
@@ -70,7 +70,7 @@ def roof(g):
         z = z + .9 * (1 - (y / HALF_W) ** 2) * w
         k = THICK if side > 0 else 0
         return V((x + nrm[i][0] * k, y, z + nrm[i][1] * k))
-    top = coat(g, '#7E6AA6', 6, 11, ao=0, top='#B29CCB')
+    top = coat(g, '#A57E52', 6, 11, ao=0, top='#DDB57E')   # (C1c) bronze weft, as the outlook's target
     under = lambda p: srgb_mix(lin('#2B3F58'), lin('#5B4A8E'), .35)
     edge = coat(g, 'brass', 6, 11, ao=0)
     g.new_part()
@@ -144,7 +144,7 @@ def columns(g):
     for x in COLS_X:
         for y in COLS_Y:
             h = roof_line(x) + .9 * (1 - (y / HALF_W) ** 2) - PL_H - .05
-            great_column(g, x, y, PL_H, h, .26, seg=10)
+            great_column(g, x, y, PL_H, h, .26, seg=8, heavy=y < 0)   # (C1c) the heavy bell feet on the front row, the one the town sees
             # a brass bracket flaring into the roof from each capital, toward the outside
             top = PL_H + h
             s = 1 if y > 0 else -1
@@ -163,15 +163,15 @@ def stall(g, x, y, s, k):
     # goods: round fruit (coral, leaf, cream), a crate, or little bells
     r = g.rnd
     if k % 3 == 2:
-        for j in range(4):
+        for j in range(0, 4, 2):   # (C1c: two bells, not four, for the arcade's budget)
             bx = x - .9 + j * .6
             g.lathe([(p[0] * .22, PL_H + 1.08 + .3 - p[1] * .22) for p in [(.001, -.1), (.35, 0), (.6, .5), (.75, 1.0), (1.0, 1.35)]][::-1], 8, 'city_brass', g.flat('brass_lit'), 1, 1, bx, y + yo, cap_top=False)
     else:
-        for j in range(7):
+        for j in range(0, 7, 3):   # (C1c: fewer, for the arcade's budget)
             g.blob((x - 1.0 + j * .33 + r.uniform(-.05, .05), y + yo + r.uniform(-.2, .2), PL_H + 1.2), .16, 'city_leaf', g.flat(('coral', 'leaf', '#F2C46A', 'blossom')[(j + k) % 4]), 1)
     g.box((x + .9, y + yo + s * .7, PL_H), (.7, .6, .55), 'city_alloy', coat(g, '#9A7A5A', PL_H, PL_H + .6, ao=.2))
     # the awning, facing out of the hall
-    awning_bow(g, V((x, y + s * .25, PL_H + 2.55)), V((1, 0, 0)), V((0, s, 0)), 2.9, 1.15, key=('coral', '#5B4A8E', '#2A766B')[k % 3])
+    awning_bow(g, V((x, y + s * .25, PL_H + 2.55)), V((1, 0, 0)), V((0, s, 0)), 2.9, 1.15, key=('#C98872', '#B9798A', 'cream')[k % 3])   # (C1c) dusty, in the palette
     lantern(g, x - .9, y + yo, PL_H + 2.2, .32)
 
 
@@ -202,6 +202,32 @@ def ends(g):
         tube_line(g, [V((x, -6.2, roof_line(CREST - 2.2) - .45)), V((x, -6.0, roof_line(x) + .5))], .03, 'city_brass', g.flat('brass'))
 
 
+def arcade(g):
+    """(C1c, the concept sheet's market) an arcade along both long sides: between each pair of columns a tall oval arch
+    (a brass ribbon, its head an ellipse 1:1.6 rising into the roof's edge), and a draped awning of cream weft swagging from column to column under it"""
+    for y, s in ((COLS_Y[0], -1), (COLS_Y[1], 1)):
+        for i in range(len(COLS_X) - 1):
+            xa, xb = COLS_X[i], COLS_X[i + 1]; xm = (xa + xb) / 2; hw = (xb - xa) / 2 - .3
+            top = min(roof_line(xa), roof_line(xb)) + .9 * (1 - (y / HALF_W) ** 2) - .45
+            spring = top - hw * 1.6 * .75
+            pts = [V((xm - math.cos(math.pi * k / 12) * hw, y + s * .05, spring + math.sin(math.pi * k / 12) * hw * 1.6 * .75)) for k in range(13)]
+            pts = [V((xa + .25, y + s * .05, spring - 2.2))] + pts + [V((xb - .25, y + s * .05, spring - 2.2))]
+            g.ribbon(pts, .4, .24, 'city_brass', g.paint('brass', top='#F2D49A', z0=spring - 2.2, z1=top, ao=0), up=V((0, 1, 0)))
+            # the drape: a swag of cream weft from column to column, hanging 1.3 m at its middle, standing out a little
+            n = 10; zt = spring - 1.6; rows = []
+            for r_ in range(3):
+                row = []
+                for k in range(n + 1):
+                    t = k / n; x = xa + .3 + (xb - xa - .6) * t; sag = 1.3 * math.sin(math.pi * t) * (.35 + .65 * r_ / 2)
+                    row.append(V((x, y + s * (.25 + .35 * math.sin(math.pi * t) * r_ / 2), zt - sag - .25 * r_)))
+                rows.append(row)
+            col = lambda p: srgb_mix(lin(PAL['cream']), lin('#D9B9A6'), .5 * max(0., min(1., (zt - p.z) / 1.8)))
+            g.new_part()
+            for r_ in range(2):
+                for k in range(n):
+                    g.face([rows[r_][k], rows[r_][k + 1], rows[r_ + 1][k + 1], rows[r_ + 1][k]], 'city_weft', col, smooth=True)
+
+
 def rails(g):
     for y in (-PL_D / 2 + .35, PL_D / 2 - .35):
         for xa, xb in ((-13.2, CREST - 2.2 - 3.4), (CREST - 2.2 + 3.4, 13.2)):
@@ -209,7 +235,7 @@ def rails(g):
 
 
 def build(g):
-    plinth(g); columns(g); roof(g); cupola(g); stalls(g); ends(g); rails(g)
+    plinth(g); columns(g); roof(g); cupola(g); stalls(g); ends(g); arcade(g); rails(g)
     tree(g, -15.6, -6.0, 0, 4.6, pink=True)
     tree(g, 15.8, 5.6, 0, 4.0, pink=False)
 

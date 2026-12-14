@@ -4,9 +4,10 @@ import { loadProp } from '../kit/kit';
 import { specularBand } from '../kit/kit-pieces';
 import {
   CITY_FAMILIES, CITY_TERRACES, CITY_ISLES, CITY_LANDMARKS, CITY_LOTS, CITY_FOOTPRINT, CITY_HEIGHT, CITY_BRIDGES, CITY_LANES, CITY_KITES, CITY_DRONES,
-  CITY_RETIRE, CITY_LOOK, CITY_TIERS, CITY_HEROES, CITY_HERO_LOOK, CITY_MOVERS, CITY_SHIFT, type CityPlace, type CityTier,
+  CITY_RETIRE, CITY_LOOK, CITY_TIERS, CITY_HEROES, CITY_HERO_LOOK, CITY_MOVERS, CITY_SHIFT, CITY_MOORINGS, type CityPlace, type CityTier,
 } from '../worlds/first-words-city';
-import { paintedTile, familyTile } from './paint';
+import { paintedTile, familyTile, pavingTile, streakTile, mistTile } from './paint';
+import { graphicMineral } from '../graphic-material';
 
 // The first area as one district of a floating city (task C1), behind `?city=1`. Everything is data
 // (worlds/first-words-city.ts) and models from authoring/city/ (public/city/). How it is drawn:
@@ -58,7 +59,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   const tier = o.tier, TT = CITY_TIERS[tier], L = CITY_LOOK;
   const stats: Record<string, unknown> = { tier };
   const api = { root, stats, places: [] as CityPlace[], ready: null as Promise<unknown> | null, tick: (dt: number) => { void dt; } };
-  (window as any).__vlCity = api;
+  (window as any).__vlCity = api; (api as any).THREE = T;   // (C1c) the views tool's per-district triangle count needs three's Frustum
 
   // what the city replaces: hidden now and again once it is in (the court kit's skyline is built before the city)
   // (C1b) a name ending in '*' retires every object whose name starts with the rest
@@ -71,32 +72,56 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
 
   // the materials: one per material slot of the families
   const tile = paintedTile(L.tileSize[tier]); tile.repeat.setScalar(1 / L.tileMetres);
-  const body = new T.MeshLambertMaterial({ vertexColors: true, map: tile }); body.name = 'city_body';
-  const brass = new T.MeshLambertMaterial({ vertexColors: true }); brass.name = 'city_brass'; specularBand(brass, L.band);
-  const leaf = new T.MeshLambertMaterial({ vertexColors: true }); leaf.name = 'city_leaf';
+  // (C1c) every city piece on the game's painted material path, the Conservatory's (src/atelier.ts): a standard material lit
+  // by the sun, the shade and the sky's reflection, with graphicMineral's world-space wash and grain (brush detail at two
+  // scales, in metres) and its shade family; the occlusion is real, baked into the vertex colours by the Blender scripts; the
+  // painted shading (painted.ts) adds the rims and the banded terminator to every lit material. Brass, alloy and glass keep
+  // the stepped specular band. `citypaint=0` gives back C1b's Lambert materials (an A/B).
+  const paintedPath = new URLSearchParams(location.search).get('citypaint') !== '0';
+  const surf = (o: T.MeshStandardMaterialParameters, mineral?: number, std: Partial<T.MeshStandardMaterialParameters> = {}): T.MeshLambertMaterial => {
+    if (!paintedPath) return new T.MeshLambertMaterial({ vertexColors: true, ...(o as T.MeshLambertMaterialParameters) });
+    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: 0, ...o, ...std });
+    return (mineral ? graphicMineral(m, mineral) : m) as unknown as T.MeshLambertMaterial;
+  };
+  const body = surf({ map: tile }, L.mineral.body); body.name = 'city_body';
+  const brass = surf({}, undefined, { roughness: .42, metalness: .35 }); brass.name = 'city_brass'; specularBand(brass, L.band);
+  const leaf = surf({}, undefined, { roughness: .95 }); leaf.name = 'city_leaf';
   const window_ = new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(L.window).multiplyScalar(L.windowDay), toneMapped: false }); window_.name = 'city_window';
   const light = new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(L.light).multiplyScalar(L.lightGlow), toneMapped: false }); light.name = 'city_light';
   const deck = new T.MeshBasicMaterial({ color: new T.Color(L.light).multiplyScalar(L.lightGlow * .9), transparent: true, opacity: L.bridgeDeck, side: T.DoubleSide, depthWrite: false, toneMapped: false }); deck.name = 'city_deck';
   // (C1b) the hero and street buildings' material families, each with its painted tileable (paint.ts familyTile; the maps
   // arrive with the models): saidstone, grown alloy (a weak band), weft (both sides), and lantern glass by day (a dark
   // pane with the glass band)
-  const stone = new T.MeshLambertMaterial({ vertexColors: true }); stone.name = 'city_stone';
-  const alloy = new T.MeshLambertMaterial({ vertexColors: true }); alloy.name = 'city_alloy'; specularBand(alloy, L.alloyBand);
-  const weft = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); weft.name = 'city_weft';
-  const glass = new T.MeshLambertMaterial({ vertexColors: true }); glass.name = 'city_glass'; specularBand(glass, L.glassBand);
+  const stone = surf({}, L.mineral.stone); stone.name = 'city_stone';
+  const alloy = surf({}, L.mineral.alloy, { roughness: .55, metalness: .15 }); alloy.name = 'city_alloy'; specularBand(alloy, L.alloyBand);
+  const weft = surf({ side: T.DoubleSide }, L.mineral.weft, { roughness: .9 }); weft.name = 'city_weft';
+  const glass = surf({}, undefined, { roughness: .25, metalness: .1 }); glass.name = 'city_glass'; specularBand(glass, L.glassBand);
   // lumen gold (the inside of kept light: a pour of bell metal, a kiln's mouth): always bright, a little brighter at dusk; the
   // heroes use it for their one warm focal accent only
   const lumen = new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(L.window).multiplyScalar(L.lumenDay), toneMapped: false }); lumen.name = 'city_lumen';
-  const MATS: Record<string, T.Material> = { city_body: body, city_brass: brass, city_leaf: leaf, city_window: window_, city_light: light, city_stone: stone, city_alloy: alloy, city_weft: weft, city_glass: glass, city_lumen: lumen };
-  const tiles = Promise.all(([['saidstone', stone], ['bellbrass', brass], ['alloy', alloy], ['weft', weft]] as const).map(([n, m]) =>
-    familyTile(n, tier === 'low').then(t => { t.tex.repeat.setScalar(1 / L.familyMetres[n]); m.map = t.tex; m.color.setScalar(t.gain); m.needsUpdate = true; })
+  // (C1c) the isles: rock and the tops' paving on the game's painted material path (the Conservatory's: a standard material
+  // with graphicMineral's world-space wash and grain at two scales and its shade family; the occlusion is baked into the
+  // vertex colours by the Blender scripts); rock carries the saidstone tile's glyph strata, the tops the court's slabs. Thin
+  // falls of water (streaks scrolling down, the vertex colour's value as how much water is left) and their mist.
+  const rock = graphicMineral(new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, emissive: L.rockLift }), L.mineral.rock); rock.name = 'city_rock';   // (a warm lift in its shade: mauve, not navy)
+  const pave = graphicMineral(new T.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0, map: pavingTile(L.tileSize[tier] * 2) }), L.mineral.pave); pave.name = 'city_pave';
+  pave.map!.repeat.setScalar(1 / L.paveMetres);
+  const water = new T.MeshBasicMaterial({ vertexColors: true, map: streakTile(), transparent: true, opacity: L.water.opacity, depthWrite: false, side: T.DoubleSide, color: L.water.color }); water.name = 'city_water';
+  water.map!.repeat.set(1 / 3, 1 / L.water.metres);
+  const mist = new T.MeshBasicMaterial({ map: mistTile(), transparent: true, opacity: L.water.mist, depthWrite: false, side: T.DoubleSide, color: L.water.color }); mist.name = 'city_mist';
+  const MATS: Record<string, T.Material> = { city_body: body, city_brass: brass, city_leaf: leaf, city_window: window_, city_light: light, city_stone: stone, city_alloy: alloy, city_weft: weft, city_glass: glass, city_lumen: lumen,
+    city_rock: rock, city_pave: pave, city_water: water, city_mist: mist };
+  const tiles = Promise.all(([['saidstone', stone], ['bellbrass', brass], ['alloy', alloy], ['weft', weft], ['saidstone', rock]] as const).map(([n, m]) =>
+    familyTile(n, tier === 'low').then(t => { t.tex.repeat.setScalar(1 / (m === rock ? L.rockMetres : L.familyMetres[n])); m.map = t.tex; m.color.setScalar(t.gain); m.needsUpdate = true; })
       .catch(e => console.warn('[city] the painted tile', n, 'did not load', e))));
   // atmosphere separates the planes (bible rule 7): past `from` m every further 30 m takes about `per30` more of the air's
   // colour (the scene's fog colour, so it follows the hour), on top of the game's own fog and height band
-  if (new URLSearchParams(location.search).get('cityair') !== '0') for (const m of [body, brass, leaf, window_, light, deck, stone, alloy, weft, glass, lumen]) airy(m, L.air);   // (cityair=0: an A/B without it)
+  for (const [k, [sat, val]] of Object.entries(L.tone)) { const m = ({ city_weft: weft, city_body: body, city_stone: stone, city_alloy: alloy, city_lumen: lumen, city_window: window_ } as Record<string, T.Material>)[k]; if (m) toned(m, sat, val); }
+  if (new URLSearchParams(location.search).get('cityair') !== '0') for (const m of [body, brass, leaf, window_, light, deck, stone, alloy, weft, glass, lumen, rock, pave, water, mist]) airy(m, L.air);   // (cityair=0: an A/B without it)
   // what each material's geometry needs to carry (the unlit ones need no normals or UVs)
   const KEEP: Record<string, string[]> = { city_body: ['position', 'normal', 'uv', 'color'], city_brass: ['position', 'normal', 'uv', 'color'], city_leaf: ['position', 'normal', 'color'], city_window: ['position', 'color'], city_light: ['position', 'color'],
-    city_stone: ['position', 'normal', 'uv', 'color'], city_alloy: ['position', 'normal', 'uv', 'color'], city_weft: ['position', 'normal', 'uv', 'color'], city_glass: ['position', 'normal', 'color'], city_lumen: ['position', 'color'] };
+    city_stone: ['position', 'normal', 'uv', 'color'], city_alloy: ['position', 'normal', 'uv', 'color'], city_weft: ['position', 'normal', 'uv', 'color'], city_glass: ['position', 'normal', 'color'], city_lumen: ['position', 'color'],
+    city_rock: ['position', 'normal', 'uv', 'color'], city_pave: ['position', 'normal', 'uv', 'color'], city_water: ['position', 'uv', 'color'], city_mist: ['position', 'uv', 'color'] };
 
   // (C1b) the camera, for the views tool's projections (look-dev): the scene's last render camera
   const prevBR = scene.onBeforeRender.bind(scene); scene.onBeforeRender = (r, s, c, ...rest) => { (api as any).camera = c; prevBR(r, s, c, ...rest); };
@@ -109,18 +134,27 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
         const mesh = x as T.Mesh; if (!mesh.isMesh) return;
         let node: T.Object3D = mesh; while (node.parent && node.parent !== m && !(node.parent as any).isScene) node = node.parent;
         const name = node.name.replace(/\.\d+$/, ''), mat = (mesh.material as T.Material).name;
-        const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld);
+        // (C1c) the GLBs are quantized (authoring/city/quantize.py: byte normals and colours, interleaved): back to plain floats
+        const g = new T.BufferGeometry(); if (mesh.geometry.index) g.setIndex(mesh.geometry.index.clone());
+        for (const [k, at] of Object.entries(mesh.geometry.attributes)) { const n = at.count, sz = at.itemSize, f = new Float32Array(n * sz);
+          for (let i = 0; i < n; i++) for (let j = 0; j < sz; j++) f[i * sz + j] = at.getComponent(i, j);
+          g.setAttribute(k, new T.BufferAttribute(f, sz)); }
+        g.applyMatrix4(mesh.matrixWorld);
         // colours as plain floats, three per vertex (the exporter's are normalised shorts with alpha)
         const c = g.attributes.color as T.BufferAttribute | undefined, n = g.attributes.position.count, cc = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) { cc[i * 3] = c ? c.getX(i) : 1; cc[i * 3 + 1] = c ? c.getY(i) : 1; cc[i * 3 + 2] = c ? c.getZ(i) : 1; }
-        g.setAttribute('color', new T.BufferAttribute(cc, 3));
+        if (mat === 'city_water') {   // (C1c) white water whose alpha is the colour's value (thinning toward its end)
+          const ca = new Float32Array(n * 4); for (let i = 0; i < n; i++) ca.set([1, 1, 1, cc[i * 3]], i * 4); g.setAttribute('color', new T.BufferAttribute(ca, 4));
+        } else g.setAttribute('color', new T.BufferAttribute(cc, 3));
         for (const k of Object.keys(g.attributes)) if (!KEEP[mat]?.includes(k)) g.deleteAttribute(k);
         if (!pieces.has(name)) pieces.set(name, []);
         pieces.get(name)!.push({ geo: g, mat });
       });
     }
-    const fixed = [...CITY_TERRACES, ...CITY_ISLES, ...CITY_LANDMARKS, ...CITY_HEROES].filter(p => drawn(p, tier));
-    const places = [...fixed, ...expandLots(fixed.filter(p => !/terrace|underside/.test(p.piece)), TT.lots)];
+    // (C1c) an isle far away, or on a lower tier outside its near districts, is drawn with the rock's far copy (`-b`)
+    const farCopy = (p: CityPlace) => /^city-isle-.*-a$/.test(p.piece) && (p.far || (TT.nearIsles !== 'all' && !TT.nearIsles.includes(p.district))) ? { ...p, piece: p.piece.replace(/-a$/, '-b') } : p;
+    const fixed = [...CITY_TERRACES, ...CITY_ISLES, ...CITY_LANDMARKS, ...CITY_HEROES].filter(p => drawn(p, tier)).map(farCopy);
+    const places = [...fixed, ...expandLots(fixed.filter(p => !/isle|underside/.test(p.piece)), TT.lots)];
     api.places = places;
     // merge per district and material; each placement's windows lit a little differently, its walls a shade apart
     const byDistrict = new Map<string, Map<string, T.BufferGeometry[]>>();
@@ -136,8 +170,17 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
       for (const prim of prims) {
         const g = prim.geo.clone(); g.applyMatrix4(m4);
         if (prim.mat === 'city_window' || prim.mat === 'city_body') { const c = g.attributes.color as T.BufferAttribute, k = prim.mat === 'city_window' ? lit : tint; for (let j = 0; j < c.array.length; j++) (c.array as Float32Array)[j] *= k; }
-        if (!dm.has(prim.mat)) dm.set(prim.mat, []);
-        dm.get(prim.mat)!.push(g); tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+        // (C1c, the draw budget) a far district folds its surfaces into fewer materials (CITY_LOOK.farFold): at 120 m and more,
+        // under the air, saidstone, paving, cloth and brass read as one painted rock-and-stone surface, lit glass as one glow
+        const mat = TT.foldDistricts.includes(p.district) ? (L.farFold[prim.mat] ?? prim.mat) : prim.mat;
+        if (mat !== prim.mat) {
+          const n = g.attributes.position.count;
+          if (KEEP[mat].includes('uv') && !g.attributes.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
+          if (KEEP[mat].includes('normal') && !g.attributes.normal) g.computeVertexNormals();
+          for (const k of Object.keys(g.attributes)) if (!KEEP[mat].includes(k)) g.deleteAttribute(k);
+        }
+        if (!dm.has(mat)) dm.set(mat, []);
+        dm.get(mat)!.push(g); tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
       }
     });
     let draws = 0; const districts: Record<string, number> = {};
@@ -154,10 +197,9 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     }
     stats.places = places.length; stats.pieces = pieces.size; stats.tris = Math.round(tris); stats.draws = draws; stats.districts = districts;
     if (missing.size) stats.missing = [...missing];
-    // (C1b) the town's cloth: banners hanging from each terrace's rim (one draw, the weft material; placed by rule)
-    stats.banners = banners(root, places.filter(p => /^city-terrace-/.test(p.piece)), weft, L.banners);
+    // (C1c) the town's cloth now hangs from the isles themselves (authoring/city/rock_common.py); the C1b banners are gone
     // the bridges, the people on them, and what moves
-    const b = bridges(root, deck, body, light, TT.people); stats.bridges = b;
+    const b = bridges(root, deck, body, light, TT.people, tier); stats.bridges = b;
     const life = moving(root, pieces, MATS, tier, TT); stats.life = life.stats;
     const movers = movingParts(root, pieces, MATS, tier); stats.movers = movers.stats;
     (api as any).heroes = CITY_HERO_LOOK;
@@ -176,7 +218,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     };
     let shiftT = 0;
     api.tick = (dt: number) => {
-      life.tick(dt); movers.tick(dt);
+      life.tick(dt); movers.tick(dt); water.map!.offset.y += dt * L.water.speed / L.water.metres;
       if ((shiftT -= dt) < 0) { shiftT = 2; shift(); retire(); }   // the mist and the court kit's kites are built lazily
       const k = T.MathUtils.clamp((o.dusk?.() ?? 0) / .85, 0, 1);
       window_.color.set(L.window).multiplyScalar(L.windowDay + (L.windowDusk - L.windowDay) * k);
@@ -188,6 +230,18 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   }).catch(e => { console.warn('[city] the city could not load; the court stays as it was', e); return null; });
   api.ready = ready;
   return api;
+}
+
+/** (C1c) palette discipline: a material's colour pulled toward its own grey by 1 - `sat`, its value scaled by `val` (after its
+ *  maps and vertex colours, before light) */
+function toned(m: T.Material, sat: number, val: number) {
+  const prev = m.onBeforeCompile.bind(m), had = m.onBeforeCompile !== T.Material.prototype.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (had) prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, ${sat.toFixed(3)}) * ${val.toFixed(3)};`);
+  };
+  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + `|vl-city-tone-${sat}-${val}`;
 }
 
 /** the city's extra air: before the fog is applied, mix toward the fog colour by distance (rule 7) */
@@ -209,7 +263,7 @@ function airy(m: T.Material, air: { from: number; per30: number; max: number }) 
 
 /** the ribbon bridges: a deck of hard light (seen through) between two cream edge ribbons that curl at both ends, and people
  *  as far dots standing on the decks (one instanced draw) */
-function bridges(root: T.Group, deck: T.Material, body: T.Material, light: T.Material, people: number) {
+function bridges(root: T.Group, deck: T.Material, body: T.Material, light: T.Material, people: number, tier: CityTier) {
   const decks: T.BufferGeometry[] = [], edges: T.BufferGeometry[] = [], rims: T.BufferGeometry[] = [], spots: T.Vector3[] = [];
   const up = new T.Vector3(0, 1, 0);
   const edgeCol = new T.Color(CITY_LOOK.bridgeEdge).convertSRGBToLinear();
@@ -237,6 +291,14 @@ function bridges(root: T.Group, deck: T.Material, body: T.Material, light: T.Mat
       const rim = strip(s * (w + .02), s * (w + .1), .5, .5).toNonIndexed(), rc = new Float32Array(rim.attributes.position.count * 3).fill(1); rim.setAttribute('color', new T.BufferAttribute(rc, 3)); rims.push(rim);
     }
     for (let k = 0; k < (b.people ?? 0) * people; k++) { const t = .15 + .7 * ((k * .618 + b.from[0] * .01) % 1); const p = curve.getPoint(t); const tt = curve.getTangent(t); side.crossVectors(up, tt).normalize(); spots.push(p.add(side.multiplyScalar((k % 2 ? 1 : -1) * w * .45))); }
+  }
+  // (C1c) mooring lines of light from isle to isle: thin hard-light bands sagging between their posts (with the rims: no draw)
+  for (const m of tier === 'low' ? [] : CITY_MOORINGS) {
+    const A = new T.Vector3(...m.from), B = new T.Vector3(...m.to), M = A.clone().lerp(B, .5).add(new T.Vector3(0, -m.sag, 0));
+    const c = new T.QuadraticBezierCurve3(A, M, B), N = 20, pts = c.getPoints(N), pos: number[] = [], idx: number[] = [];
+    for (let i = 0; i <= N; i++) { pos.push(pts[i].x, pts[i].y - .06, pts[i].z, pts[i].x, pts[i].y + .06, pts[i].z); if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    const ng = g.toNonIndexed(); ng.setAttribute('color', new T.BufferAttribute(new Float32Array(ng.attributes.position.count * 3).fill(.8), 3)); rims.push(ng);
   }
   const add = (gs: T.BufferGeometry[], m: T.Material, name: string) => { const g = mergeGeometries(gs.map(x => x.index ? x.toNonIndexed() : x)); g.computeBoundingSphere(); const mesh = new T.Mesh(g, m); mesh.name = name; mesh.userData.city = true; mesh.userData.noCameraBlock = true; mesh.renderOrder = 4; root.add(mesh); return mesh; };
   add(decks, deck, 'city-bridge-decks'); add(edges, body, 'city-bridge-edges'); add(rims, light, 'city-bridge-rims');
@@ -335,31 +397,4 @@ function movingParts(root: T.Group, pieces: Map<string, { geo: T.BufferGeometry;
   tick(0);
   for (const { ims } of all) for (const im of ims) im.computeBoundingSphere();
   return { tick, stats: { movers: all.length, draws: all.reduce((a, x) => a + x.ims.length, 0) } };
-}
-
-/** (C1b) banners of weft hanging from the terraces' rims: `per` a terrace on the side away from nothing in particular
- *  (spread round the rim by a fixed rule), each a strip `length` x `width` that narrows and lifts a little at its foot */
-function banners(root: T.Group, terraces: CityPlace[], mat: T.Material, B: { per: number; length: number; width: number; colors: string[] }) {
-  const pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
-  const cols = B.colors.map(c => new T.Color(c).convertSRGBToLinear());
-  terraces.forEach((t, ti) => {
-    const sc = Array.isArray(t.scale) ? t.scale : [t.scale ?? 1, t.scale ?? 1, t.scale ?? 1];
-    const rx = 10.6 * sc[0], rz = 10.6 * sc[2], yaw = t.yaw ?? 0, len = B.length * Math.max(.7, sc[1]);
-    for (let k = 0; k < B.per; k++) {
-      const a = (k + .5) / B.per * Math.PI * 2 + ti * 1.3, lx = Math.cos(a) * rx * .97, lz = Math.sin(a) * rz * .97;
-      const x = t.at[0] + Math.cos(yaw) * lx + Math.sin(yaw) * lz, z = t.at[2] - Math.sin(yaw) * lx + Math.cos(yaw) * lz;
-      const nx = x - t.at[0], nz = z - t.at[2], nl = Math.hypot(nx, nz) || 1, ox = nx / nl, oz = nz / nl, sx = -oz, sz = ox;
-      const c = cols[(ti * 3 + k) % cols.length], L = len * (.75 + .5 * (((ti * 7 + k * 3) % 5) / 5)), base = pos.length / 3, N = 6;
-      for (let i = 0; i <= N; i++) {
-        const f = i / N, w = B.width * (1 - .35 * f) / 2, y = t.at[1] - .6 - L * f, out = .25 + .6 * f * f;
-        for (const s of [-1, 1]) { pos.push(x + ox * out + sx * w * s, y, z + oz * out + sz * w * s); col.push(c.r * (1 - .35 * f), c.g * (1 - .35 * f), c.b * (1 - .3 * f)); uv.push(s < 0 ? 0 : B.width, L * f); }
-        if (i < N) { const q = base + i * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
-      }
-    }
-  });
-  if (!idx.length) return 0;
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-  const m = new T.Mesh(g, mat); m.name = 'city-banners'; m.userData.city = true; m.userData.noCameraBlock = true; root.add(m);
-  return idx.length / 6;
 }
