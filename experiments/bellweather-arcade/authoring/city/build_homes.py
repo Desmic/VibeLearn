@@ -1,29 +1,16 @@
-"""City family `home`: round-plan houses of the lower town (task C1). Run: python3 authoring/city/build_homes.py
-a: two floors under a coral bell roof; b: three floors, oval plan, a violet dome with a small brass lantern (its rare word);
-c: a squat house with a roof garden and an awning over its door."""
+"""City family `home`: the lower town's houses (task C1, rebuilt in C1b part C at half the heroes' detail: rounded rose
+saidstone blocks with real arched openings, a cream band at each floor, brass bell feet, a door under an awning and a
+violet weft roof that curls at both ends, instead of C1's round walls with dot windows under bell and dome roofs).
+Footprints and heights as C1's, so the lots' tables hold. a: two floors; b: three floors with the held-note lantern
+(its rare word); c: a squat one-floor shop-house with a wide hatch."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from city_common import run
-from city_parts import walls, bell_roof, dome_roof, flat_roof_garden, awning, seam
-from mathutils import Vector
+from hero_parts import street_house
 
 
-def a(g):
-    top = walls(g, 3.0, 6.2, 2, wins=8)
-    awning(g, 0, -3.3, 2.35, 2.2, .9, 0, 'violet')
-    bell_roof(g, 3.0, top, mat='city_body', key='coral', tall=.85)
-    seam(g, [Vector((3.05, -.3, .6)), Vector((3.1, -.3, 3)), Vector((3.0, -.3, top - .2))])
-
-
-def b(g):
-    top = walls(g, 3.2, 9.0, 3, sx=1.25, sy=.9, wins=9, colour='cream')
-    dome_roof(g, 3.2, top, sx=1.25, sy=.9, mat='city_body', key='#7A6AA8')
-    bell_roof(g, 1.0, top + 2.6, mat='city_brass', key='brass', tall=.5, rare=True)
-
-
-def c(g):
-    top = walls(g, 3.6, 4.4, 1, sx=1.1, wins=8, colour='coral')
-    flat_roof_garden(g, 3.4, top, sx=1.1)
-    awning(g, 0, -3.95, 2.55, 2.6, 1.1, 0, 'coral')
+def a(g): street_house(g, 7.2, 6.4, 7.6, 2, roof=0)
+def b(g): street_house(g, 8.6, 6.4, 11.0, 3, key='#F3D2BE', roof=1, crown=True)
+def c(g): street_house(g, 9.0, 7.6, 5.0, 1, key='#E9B4A0', roof=2)
 
 
 if __name__ == '__main__':

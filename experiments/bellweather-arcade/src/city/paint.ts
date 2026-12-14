@@ -38,3 +38,25 @@ export function paintedTile(size: number) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
   return t;
 }
+
+/** (task C1b) one painted tileable per material family (bible section 2, the materials table): the court kit's own painted
+ *  textures (public/props/kit/tex, tools/assets/kit_textures.py: saidstone strata, bellbrass's engraved glyph bands, grown
+ *  alloy's ridges, weft's woven grid), read here and divided by their own mean colour, so they carry only the painted
+ *  strokes and value (near white, at most 1) and multiply the city's vertex colours (which carry the palette, the top-light,
+ *  the occlusion and the grime) without tinting them twice. `gain` is what the material's colour is multiplied by to
+ *  give back the mean (the tile is scaled to a mean of 1/gain so no texel clips). */
+export async function familyTile(name: string, low: boolean): Promise<{ tex: T.Texture; gain: number }> {
+  const img = new Image(); img.src = `/props/kit/tex/${name}${low ? '-256' : ''}.jpg`; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data, n = a.length / 4, m = [0, 0, 0];
+  for (let i = 0; i < a.length; i += 4) { m[0] += a[i]; m[1] += a[i + 1]; m[2] += a[i + 2]; }
+  for (let k = 0; k < 3; k++) m[k] /= n;
+  let mx = 0; for (let i = 0; i < a.length; i += 4) for (let k = 0; k < 3; k++) mx = Math.max(mx, a[i + k] / m[k]);
+  const s = 1 / Math.max(1, mx);   // the brightest texel at 255
+  for (let i = 0; i < a.length; i += 4) for (let k = 0; k < 3; k++) a[i + k] = Math.round(255 * Math.min(1, a[i + k] / m[k] * s));
+  g.putImageData(d, 0, 0);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+  // the texture is sampled in sRGB: its mean after decoding is about s^2.2 of white
+  return { tex: t, gain: 1 / Math.pow(s, 2.2) };
+}

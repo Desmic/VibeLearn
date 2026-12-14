@@ -30,7 +30,7 @@ PAL = {
     'leaf': '#466D58', 'leaf_teal': '#2A766B', 'blossom': '#FF8FB1', 'gold': '#FFBF66', 'teal': '#14C4B4',
     'rock_warm': '#D9A48C', 'rock': '#A9788A', 'rock_cool': '#5B4A8E', 'alloy': '#C8AE8E', 'lattice': '#5E9C96',
 }
-MATS = ['city_body', 'city_brass', 'city_leaf', 'city_window', 'city_light']
+MATS = ['city_body', 'city_brass', 'city_leaf', 'city_window', 'city_light', 'city_stone', 'city_alloy', 'city_weft', 'city_glass', 'city_lumen']   # (C1b: the last five for the hero and street buildings)
 MI = {k: i for i, k in enumerate(MATS)}
 FLARE, FLARE_SHARE, OVAL = 1.6, .12, 1.6
 
@@ -57,6 +57,7 @@ class Geo:
         self.bm = bmesh.new(); self.uv = self.bm.loops.layers.uv.new('UVMap')
         self.col = self.bm.loops.layers.float_color.new('Col')
         self.rnd = random.Random(seed)
+        self.remap = {}   # (C1b) material slots folded into others, so a model keeps within the phone budget's 8 materials
         self.vc = {}; self.part = 0   # verts are shared inside one part (one generator call), so curved parts shade smooth and weigh less
 
     def new_part(self):
@@ -75,7 +76,7 @@ class Geo:
             f = self.bm.faces.new(vs)
         except ValueError:
             return None
-        f.material_index = MI[mat]; f.smooth = smooth
+        f.material_index = MI[self.remap.get(mat, mat)]; f.smooth = smooth
         c = color if callable(color) else (lambda p, c=color: c)
         for i, l in enumerate(f.loops):
             k = c(l.vert.co)
@@ -238,7 +239,7 @@ def bell_profile(r, h, flare=FLARE, swells=(), top=None):
 def setup():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for m in MATS:
-        mat = bpy.data.materials.new(m); mat.diffuse_color = (*lin({'city_body': '#E2A89A', 'city_brass': '#C99A4E', 'city_leaf': '#466D58', 'city_window': '#FFBF66', 'city_light': '#14C4B4'}[m]), 1)
+        mat = bpy.data.materials.new(m); mat.diffuse_color = (*lin({'city_body': '#E2A89A', 'city_brass': '#C99A4E', 'city_leaf': '#466D58', 'city_window': '#FFBF66', 'city_light': '#14C4B4', 'city_stone': '#F3CDBA', 'city_alloy': '#C8AE8E', 'city_weft': '#D98A6A', 'city_glass': '#5B6E8A', 'city_lumen': '#FFBF66'}[m]), 1)
     return bpy.context.scene.collection
 
 
@@ -255,12 +256,13 @@ def export(family, coll, out_dir, report):
     return path, size
 
 
-def run(family, variants):
+def run(family, variants, remap=None):
     """build each variant (fn(geo, variant) -> None) into `city-<family>-<v>` and export public/city/city-<family>.glb"""
     out = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'city')
     coll = setup(); report = {}
     for i, (v, fn) in enumerate(variants.items()):
         g = Geo(seed=sum(map(ord, family + v)) * 7919)
+        if remap: g.remap = remap
         fn(g)
         ob, tris = g.object(f'city-{family}-{v}', coll)
         d = ob.dimensions; report[ob.name] = {'tris': tris, 'size': [d.x, d.y, d.z]}

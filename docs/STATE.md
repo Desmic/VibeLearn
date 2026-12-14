@@ -33,8 +33,15 @@ section first, and inside a section the entries run oldest to newest.
   of 18. **Weak:** the things are plain shapes and can fill the view; nothing in the court says the line exists; a
   tap on Zip's chest clashes with the paint interface's way-finder; a real microphone, a phone keyboard and a real
   GPU are untried. With Chrome's speech recognition the browser sends audio to Google; our code sends nothing.
-- **Running now:** worker C1b (branch `c1b`, `docs/briefs/task-C1b.md`): five hero buildings at the Conservatory's
-  level, an upper town so the city shows from inside the court, hierarchy and quiet.
+- **The city, second pass (C1b), merged 14 Dec** (cloud 8b2a45b; build b-49439354d308): five hero buildings from
+  their own Blender scripts against the concept sheet, an upper town, rebuilt street buildings; `public/city` 8.6 MB;
+  per view at most 1.19 M triangles and +98 draw calls over switch-off; check 18 of 18. **Better, and still well
+  short of the target pictures:** flat walls with no painted surface, thin straight forms, the isles are banded
+  drums, the outlook and wide views are one crowded band of mid values. Each view beside its target:
+  `/tmp/claude-0/C1b/after/targets-1280x720.jpg` in the cloud. Not seen on a real GPU.
+- **Running now:** worker C1c (branch `c1c`, `docs/briefs/task-C1c.md`): rock and terraces, value design and air,
+  the game's painted materials on every city piece, thicker curved forms on the heroes. Worker W1 (branch `w1`,
+  `docs/briefs/task-W1.md`): the Warden leaves through a portal that shows his hall live, behind `?portal=1`.
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
   1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
   0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no
@@ -67,7 +74,9 @@ section first, and inside a section the entries run oldest to newest.
      Google AI plan or pay per request), so it was not used: his call whether to upgrade or name another profile.
 - **Next, in this order** (his message of 14 Dec, 05:10 replaced the earlier order; BW numbers are the Astra
   review's, `docs/reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md`):
-  1. C1b (running) against the target pictures, then his look at the city and the say line on the RTX.
+  1. C1c and W1 (running), then his look at the city, the say line and the portal on the RTX. Open with him:
+     generated 3D models (Hy3D on his account) from the concept sheet for the hero buildings, which scripted
+     modelling is not reaching.
   2. C2: the city's districts; the court's people as generated models (Hy3D) to the same bar.
   3. W1: the Warden's portal in the attack: the ring of Blank, the other world live inside it, Mira taken through.
   4. D2: composed things through a language model (needs his answer on the model and a cost ceiling). B1: the first

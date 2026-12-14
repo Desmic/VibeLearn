@@ -84,7 +84,7 @@
    "script": "authoring/city/build_homes.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
    "license": "project-owned",
-   "sha256": "6e69d514326a387656836d07da2d8c84a451c2300f812e597e80c01d195d7a0a"
+   "sha256": "491708435124e44b03ef7f0e2b07a006124bf7ada48e7cb2d1decfb79cd92ed2"
   },
   "city/city-market.glb": {
    "origin": "original",
@@ -98,7 +98,7 @@
    "script": "authoring/city/build_rowhouse.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
    "license": "project-owned",
-   "sha256": "f8c4a46538d05b9bd7434a4add5a6ea77e1fc6e5d2c66ccaa79bc746a7fc8c6f"
+   "sha256": "27effa46dddaaadd1429800a09c726f8c919f518f3d84be7984546156753c6b9"
   },
   "city/city-signworks.glb": {
    "origin": "original",
@@ -133,7 +133,7 @@
    "script": "authoring/city/build_tower.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
    "license": "project-owned",
-   "sha256": "a8554375605a1cffbab3730f840080474c7ba35876c37f62a65fa1ef0b114b5e"
+   "sha256": "e2895496967060a17a18b3b08b4f3428acda6e5125f0202bc6dc8e1f869d8a0a"
   },
   "city/city-underside.glb": {
    "origin": "original",
@@ -141,6 +141,41 @@
    "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
    "license": "project-owned",
    "sha256": "ffcd637c43425049a538c15ed12b6ca9a03873aa702ab074590fe64c801ae8ff"
+  },
+  "city/city-hero-foundry.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_hero_foundry.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "a2142813bbf4b6cdaca503aa1f2cd95621d6366fc29d73772cf949668424c53a"
+  },
+  "city/city-hero-signworks.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_hero_signworks.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "76722e286965f7af50dd9e9f79738e83c44f71d91401c69ad6539e7bd7a0df35"
+  },
+  "city/city-hero-market.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_hero_market.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "2f0c0e9c97eb98e970b0e9670e23776c365c0881fe84b2720ea9c9c0bbdebd4b"
+  },
+  "city/city-hero-courier.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_hero_courier.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "7fcbfaecdd4c9660e2d35df7aabafa2d3d19dc2ce33c9111ca31216e4702a300"
+  },
+  "city/city-hero-homestack.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_hero_homestack.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "3fa0c691d5986dc97b7414352311edcb44bb2738d41a2b98701181df834d8efe"
   }
  }
 }

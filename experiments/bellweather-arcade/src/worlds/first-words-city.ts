@@ -25,7 +25,9 @@ export interface CityPlace {
 }
 
 /** the model families (public/city/city-<family>.glb) */
-export const CITY_FAMILIES = ['terrace', 'underside', 'home', 'rowhouse', 'tower', 'foundry', 'signworks', 'market', 'stairs', 'garden', 'dome', 'spire', 'craft'];
+export const CITY_FAMILIES = ['terrace', 'underside', 'home', 'rowhouse', 'tower', 'foundry', 'signworks', 'market', 'stairs', 'garden', 'dome', 'spire', 'craft',
+  // (C1b) the five hero buildings, one script each (authoring/city/build_hero_*.py)
+  'hero-foundry', 'hero-signworks', 'hero-market', 'hero-courier', 'hero-homestack'];
 
 /** what holds a district up and walks on it: a terrace's top is its `at` y; scale [x, depth, z] over the family's 10 m unit */
 export const CITY_TERRACES: CityPlace[] = [
@@ -55,17 +57,25 @@ export const CITY_ISLES: CityPlace[] = [
   // the court's own isle: rock under the court's slab, its top hidden inside it (moorings under the outlook)
   { piece: 'city-underside-a', at: [0, -.55, -1], yaw: Math.PI, scale: [.83, 1, .86], district: 'court' },
   { piece: 'city-underside-b', at: [0, -.6, 48], scale: [1.05, .9, 1.05], district: 'south', from: 'medium' },
+  // (C1b) the upper town: terraces higher than the court, behind and beside it (never toward the arch reveal's Spire and
+  // moon, south-south-west), so the city is also above and beside the court: south-east (the sign-works and the home-stack,
+  // seen from the arrival under the blossom), north-east (the courier tower, over the coral chamber from the bell garden),
+  // north-west (homes and towers over the Conservatory's shoulder), west (a high step beside the court)
+  { piece: 'city-terrace-b', at: [32, -2, 82], yaw: .4, scale: [2.6, .8, 2.0], district: 'upper-se' },
+  { piece: 'city-terrace-a', at: [64, -4, -46], yaw: -.6, scale: [2.0, .8, 1.8], district: 'upper-ne' },
+  // the foundry's own step, between the first and second steps below the rail
+  { piece: 'city-terrace-c', at: [19, -21, -50], yaw: -.42 + Math.PI, scale: [2.0, .9, 1.3], district: 'north' },
+  // the courier tower's own rock, north beyond the rail: from the bell garden it stands in the arch (concepts/22)
+  { piece: 'city-terrace-b', at: [14, -10, -140], yaw: .8, scale: [1.3, 1.3, 1.2], district: 'upper-n' },
+  { piece: 'city-terrace-c', at: [-66, 14, -40], yaw: .9, scale: [2.4, .8, 2.0], district: 'upper-nw' },
+  { piece: 'city-terrace-a', at: [-70, 22, -10], yaw: 2.3, scale: [1.8, .8, 1.6], district: 'upper-w' },
 ];
 
 /** buildings placed by hand: the districts' landmarks and the long pieces */
 export const CITY_LANDMARKS: CityPlace[] = [
   // north, first step: the market hall along the terrace and a sign-works, a stair-street down from the second step
-  { piece: 'city-market-a', at: [-17, -20, -45], yaw: .35, district: 'north' },
-  { piece: 'city-signworks-a', at: [19, -20, -44], yaw: -.5, district: 'north' },
   { piece: 'city-garden-b', at: [4, -20, -42], yaw: 1.3, district: 'north' },
   { piece: 'city-garden-a', at: [0, -20, -34], yaw: 0, district: 'north' },
-  { piece: 'city-stairs-b', at: [20, -27, -44], yaw: 2.2, district: 'north' },
-  { piece: 'city-rowhouse-b', at: [32, -27, -58], yaw: -.35, district: 'north' },
   { piece: 'city-foundry-b', at: [-38, -32, -64], yaw: .5, district: 'north' },
   { piece: 'city-dome-a', at: [20, -42, -92], yaw: 0, district: 'north-mid' },
   { piece: 'city-market-b', at: [-6, -42, -82], yaw: .15, district: 'north-mid' },
@@ -98,6 +108,38 @@ export const CITY_LANDMARKS: CityPlace[] = [
   { piece: 'city-spire-b', at: [176, -28, -364], yaw: 1.5, scale: 1.0, district: 'isle-far' },
 ];
 
+/** (C1b) the sign-works' panes: their slots on the rack in the building's own space (authoring/city/build_hero_signworks.py) */
+const SIGN_PANES: [number, number, number][] = [2.3, 4.7, 9.3, 11.7, 14.1].map(y => [-3.1, y, 5.25] as [number, number, number]);
+/** (C1b) the hero buildings: the landmarks within the first three minutes' look, each at the Conservatory's bar (its five
+ *  lines are in its script and in TASK-C1b-NOTES.md). `focal`: its one focal feature in the piece's own space (game axes:
+ *  y up, its front toward +z), for the views tool's close pair; `name` for --close. */
+export interface CityHero extends CityPlace { name: string }
+export const CITY_HEROES: CityHero[] = [
+  // two from the outlook (V2): the foundry on the first step below the rail, the market hall on the second
+  // (the outlook's target picture, concepts/23: the foundry and its bell under the curled canopy on the right third)
+  { name: 'foundry', piece: 'city-hero-foundry-a', at: [19, -21, -50], yaw: -.42, district: 'north' },
+  { name: 'market', piece: 'city-hero-market-a', at: [-20, -20, -48], yaw: .38, district: 'north' },
+  // one from the bell garden (V3): the courier tower on the north-east upper terrace
+  { name: 'courier', piece: 'city-hero-courier-a', at: [14, -10, -140], yaw: -.5, district: 'upper-n' },
+  // two from the arrival (V1): the sign-works and the home-stack on the south-east upper terrace, facing the court
+  { name: 'signworks', piece: 'city-hero-signworks-a', at: [22, -2, 80], yaw: Math.PI + .3, district: 'upper-se' },
+  { name: 'homestack', piece: 'city-hero-homestack-a', at: [40, -2, 76], yaw: Math.PI + .5, district: 'upper-se' },
+];
+/** each hero's piece and focal feature (the piece's own space, game axes), by name */
+export const CITY_HERO_LOOK: Record<string, { piece: string; focal: [number, number, number]; parts?: { piece: string; slots: [number, number, number][] } }> = {
+  foundry: { piece: 'city-hero-foundry-a', focal: [6.0, 4.5, 2.4] },
+  market: { piece: 'city-hero-market-a', focal: [3.6, 10.5, 0] },
+  courier: { piece: 'city-hero-courier-a', focal: [-6.7, 30.2, 0] },
+  homestack: { piece: 'city-hero-homestack-a', focal: [-2.5, 13.5, 5.5] },
+  signworks: { piece: 'city-hero-signworks-a', focal: [-3.1, 9.3, 5.25], parts: { piece: 'city-hero-signworks-pane', slots: SIGN_PANES } },
+};
+/** the parts of the heroes that move: a piece instanced at `slots` (the building's own space, before its turn), each sliding
+ *  `travel` m up and back over `period` s, out of step (city.ts movingParts) */
+export interface CityMover { piece: string; at: [number, number, number]; yaw?: number; slots: [number, number, number][]; travel: number; period: number; from?: CityTier }
+export const CITY_MOVERS: CityMover[] = [
+  { piece: 'city-hero-signworks-pane', at: [22, -2, 80], yaw: Math.PI + .3, slots: SIGN_PANES, travel: .6, period: 14 },
+];
+
 /** the rest of each terrace's top: houses, towers and gardens placed by rule (src/city/city.ts expandLots: each lot puts
  *  `count` pieces from `mix` inside the ellipse rx x rz around `at`, none closer than their footprints, every door turned
  *  toward the court within `turn` radians, scale 0.9-1.1; `seed` makes it the same every time). Pieces already placed by
@@ -124,6 +166,11 @@ export const CITY_LOTS: CityLot[] = [
   { at: [118, -34, -132], rx: 36, rz: 28, count: 12, mix: TALL, district: 'isle-near', seed: 24 },
   { at: [-120, -40, -175], rx: 46, rz: 38, count: 10, mix: TALL, district: 'spire-quarter', seed: 25 },
   { at: [150, -28, -380], rx: 62, rz: 44, count: 12, mix: TALL, district: 'isle-far', seed: 26 },
+  // (C1b) the upper town's streets
+  { at: [32, -2, 82], rx: 22, rz: 16, count: 5, mix: TALL, district: 'upper-se', seed: 31 },
+  { at: [64, -4, -46], rx: 18, rz: 16, count: 6, mix: TALL, district: 'upper-ne', seed: 32 },
+  { at: [-66, 14, -40], rx: 21, rz: 17, count: 7, mix: TALL, district: 'upper-nw', seed: 33 },
+  { at: [-70, 22, -10], rx: 15, rz: 13, count: 4, mix: HOMES, district: 'upper-w', seed: 34 },
 ];
 /** each piece's height (m, at scale 1), for a lot's maxTop */
 export const CITY_HEIGHT: Record<string, number> = {
@@ -136,30 +183,29 @@ export const CITY_FOOTPRINT: Record<string, number> = {
   'city-garden-b': 4, 'city-signworks-a': 5.6, 'city-signworks-b': 5.2, 'city-dome-a': 6.2, 'city-dome-b': 4.3, 'city-rowhouse-a': 9, 'city-rowhouse-b': 11,
   'city-market-a': 11, 'city-market-b': 15, 'city-foundry-a': 12, 'city-foundry-b': 15, 'city-stairs-a': 8, 'city-stairs-b': 11, 'city-spire-a': 7.5,
   'city-spire-b': 6.5, 'city-spire-c': 5.5,
+  // (C1b) the heroes
+  'city-hero-foundry-a': 17, 'city-hero-market-a': 18, 'city-hero-courier-a': 9, 'city-hero-signworks-a': 8, 'city-hero-homestack-a': 7.5,
 };
 
 /** ribbon bridges of hard light (a deck of light between two cream edge ribbons, people as far dots on them): from, to,
  *  how high the ribbon bows (m, negative sags), width (m); the court's ones leave from below its drop, never from its walk */
 export interface CityBridge { from: [number, number, number]; to: [number, number, number]; bow: number; width: number; district: string; people?: number }
 export const CITY_BRIDGES: CityBridge[] = [
-  { from: [-4, -20, -28], to: [-4, -3.2, -14.5], bow: 2, width: 2.4, district: 'north', people: 4 },           // up to the court's cradle moorings
-  { from: [16, -20, -46], to: [24, -27, -40], bow: -1.5, width: 2.2, district: 'north', people: 2 },
-  { from: [-22, -20, -44], to: [-28, -32, -52], bow: 3, width: 2.2, district: 'north', people: 3 },
-  { from: [30, -27, -64], to: [20, -42, -76], bow: 4, width: 2.6, district: 'north-mid', people: 3 },
-  { from: [-30, -32, -76], to: [-12, -42, -80], bow: -2, width: 2.6, district: 'north-mid', people: 3 },
-  { from: [34, -42, -92], to: [42, -50, -90], bow: 2, width: 2.2, district: 'north-mid', people: 2 },
-  { from: [-20, -42, -98], to: [-34, -56, -100], bow: 3, width: 2.2, district: 'north-mid', people: 2 },
-  { from: [6, -42, -104], to: [4, -66, -120], bow: 6, width: 3, district: 'north-far', people: 4 },
-  { from: [26, -22, -18], to: [32, -27, -38], bow: 2, width: 2.2, district: 'east', people: 2 },
-  { from: [56, -36, 4], to: [44, -22, 0], bow: 3, width: 2.2, district: 'east', people: 2 },
-  { from: [-30, -24, -30], to: [-34, -32, -46], bow: 2, width: 2.2, district: 'west', people: 2 },
-  { from: [-50, -40, 6], to: [-44, -24, 0], bow: 3, width: 2.2, district: 'west', people: 2 },
+  // (C1b, rule 5: fewer, wider bridges that lead toward each view's focal point) the lower town's spine: from under the
+  // court's cradle down the steps toward the far district (the outlook's eye travels down it)
+  { from: [-4, -20, -28], to: [-4, -3.2, -14.5], bow: 2, width: 3.2, district: 'north', people: 4 },
+  { from: [-30, -32, -76], to: [-12, -42, -80], bow: -2, width: 3.2, district: 'north-mid', people: 3 },
+  { from: [6, -42, -104], to: [4, -66, -120], bow: 6, width: 3.6, district: 'north-far', people: 4 },
   // toward Blossom Isle (its rock at 0, 48): from both south terraces to under its landing
-  { from: [-18, -26, 38], to: [-8, -6, 46], bow: 4, width: 2.4, district: 'south', people: 3 },
-  { from: [20, -30, 44], to: [8, -7, 50], bow: 4, width: 2.4, district: 'south', people: 3 },
-  // out to the neighbour districts
-  { from: [70, -50, -104], to: [92, -34, -124], bow: 8, width: 3, district: 'isle-near', people: 4 },
-  { from: [-70, -56, -120], to: [-86, -40, -150], bow: 10, width: 3.4, district: 'spire-quarter', people: 4 },
+  { from: [-18, -26, 38], to: [-8, -6, 46], bow: 4, width: 3.0, district: 'south', people: 3 },
+  { from: [20, -30, 44], to: [8, -7, 50], bow: 4, width: 3.0, district: 'south', people: 3 },
+  // out to the neighbour districts (they lead to the spire quarter on the outlook's left horizon)
+  { from: [70, -50, -104], to: [92, -34, -124], bow: 8, width: 3.6, district: 'isle-near', people: 4 },
+  { from: [-70, -56, -120], to: [-86, -40, -150], bow: 10, width: 4.0, district: 'spire-quarter', people: 4 },
+  // the upper town, overhead: from the north-west terrace to the courier tower's rock (the bell garden's eye goes along it
+  // to the tower in the arch), and from the west step high over the court's west side to the south-east terrace
+  { from: [-58, 14, -50], to: [6, -9, -134], bow: 10, width: 3.6, district: 'upper-n', people: 4 },
+  { from: [56, -4, -56], to: [22, -9, -134], bow: 12, width: 3.6, district: 'upper-n', people: 3 },
 ];
 
 /** what moves in the air: lanes of small craft (closed loops through the points, `craft` of them, m/s), kites over the
@@ -170,6 +216,8 @@ export const CITY_LANES: CityLane[] = [
   { points: [[-40, -34, 0], [-10, -32, 24], [40, -38, 30], [70, -44, -40], [20, -48, -60], [-50, -44, -50]], craft: 4, speed: 7 },
   { points: [[-70, 9, 60], [-20, 14, 34], [40, 10, 28], [90, 4, 70], [30, 2, 120], [-50, 6, 110]], craft: 3, speed: 8 },
   { points: [[-120, -20, -150], [-40, -16, -170], [60, -24, -170], [120, -14, -100], [40, -6, -60], [-60, -8, -80]], craft: 4, speed: 12, from: 'medium' },
+  // (C1b) craft passing over the court at height, between the upper terraces
+  { points: [[-70, 30, -14], [-20, 34, 10], [30, 30, 40], [60, 26, 0], [40, 30, -50], [-30, 34, -40]], craft: 3, speed: 10 },
 ];
 export const CITY_KITES: { at: [number, number, number]; line: [number, number, number] }[] = [
   { at: [-8, -6, -48], line: [-6, -20, -44] }, { at: [26, -10, -58], line: [30, -27, -54] }, { at: [-34, -16, -70], line: [-36, -32, -64] },
@@ -188,20 +236,33 @@ export const CITY_SEA = { top: -60, base: -122 };
 
 /** what the city replaces (hidden, not removed): the skyline's painted cards of the lower town and its far spires (court
  *  kit); the clouds and landmarks stay. (The vista's old far districts, vista.ts, are not built at all behind the switch.) */
-export const CITY_RETIRE = ['skyline-terraces', 'skyline-spires', 'skyline-lights', 'skyline-words'];
+export const CITY_RETIRE = ['skyline-terraces', 'skyline-spires', 'skyline-lights', 'skyline-words',
+  // (C1b, the court's edge) the court kit's kites and their lines ran down to where the old painted terraces stood; the
+  // city's own kites (CITY_KITES) fly over the real terraces instead
+  'kit-kite-lines', 'kit:kite:*', 'kit:kite_lod1:*'];
+/** (C1b) moved when the city is in: the falls' mist sat at the old cloud crowns (-9 m); it goes down to the city's sea */
+export const CITY_SHIFT: { name: string; dy: number }[] = [{ name: 'water-mist', dy: -51 }];
 
 /** how the city is drawn */
 export const CITY_LOOK = {
   /** the windows' gold by day and at dusk (x the mood's lamps), and the hard light's teal */
   window: '#ffbf66', windowDay: .45, windowDusk: 1.6, light: '#14c4b4', lightGlow: 1.15,
+  /** (C1b) lumen gold, the heroes' one warm focal accent (a bell's pour), by day and at dusk */
+  lumenDay: 1.25, lumenDusk: 1.9,
   /** the brass's stepped specular band (the specular allowlist, as the court kit's) */
   band: { k: .08, at: .94, soft: .02, color: '#f2d49a' },
   /** the painted district-scale tileable over the vertex colours: metres per repeat, and its texture size per tier */
   tileMetres: 4,
   /** rule 7: the extra air past `from` m (each further 30 m takes `per30` of the air's colour, at most `max`) */
-  air: { from: 60, per30: .035, max: .25 }, tileSize: { high: 512, medium: 256, low: 128 } as Record<CityTier, number>,
+  air: { from: 50, per30: .07, max: .42 }, tileSize: { high: 512, medium: 256, low: 128 } as Record<CityTier, number>,   // (C1b: air stronger, rule 7: the far steps and isles fall back to two pale values)
+  /** (C1b) the material families' painted tiles (the kit's): metres per repeat; grown alloy's and lantern glass's bands */
+  /** (C1b) the town's cloth hanging from each terrace's rim (concepts/24): banners per terrace, their length (m, x the
+   *  terrace's height scale), width, and colours (dusk violet, rose, coral, cream); every banner sways a little */
+  banners: { per: 6, length: 14, width: 2.2, colors: ['#5b4a8e', '#b98a9a', '#d98a6a', '#7e6aa6', '#f4ead6'] },
+  familyMetres: { saidstone: 2, bellbrass: 1.5, alloy: 2, weft: 1 } as Record<string, number>,
+  alloyBand: { k: .04, at: .95, soft: .02, color: '#f4ead6' }, glassBand: { k: .12, at: .9, soft: .03, color: '#cfe4ee' },
   /** the bridges: deck (hard light, seen through), edges (cream), people (shadow ink and cream dots) */
-  bridgeDeck: .5, bridgeEdge: '#f4ead6', people: ['#2c2350', '#f4ead6', '#d98a6a', '#5b4a8e'],
+  bridgeDeck: .34, bridgeEdge: '#f4ead6', people: ['#2c2350', '#f4ead6', '#d98a6a', '#5b4a8e'],
 };
 
 /** per tier: the share of the lots' pieces kept, whether lanes, kites and drones move, how many craft (High is everything;
