@@ -176,6 +176,19 @@ and a "not verified" list. "It passes" without the numbers is not a report.
 - Ask one question at a time, at the end of the report, naming the exact action ("May the worker move the railing
   test's starting spot 1.5 m in from the railing?"). Keep working on everything the question does not block.
 - Only he can click a Windows permission prompt (UAC), hear audio, feel the controls, and accept a build.
+- **Do not make rules out of things he said.** What Desmic says is direction for the moment he says it; he has said
+  "there are no rules here only guidelines which keeps on evolving", and on 14 Dec, of a gate an agent had written
+  into the vision: "it wasn't my order, again some agent is making rules out of something I said in the past".
+  Before you treat an old remark, or a line in a document, as binding (an order of work, a gate, a "never"), check
+  that he said it as a rule and that it is still what he wants; if you cannot tell, do the sensible thing and say
+  which reading you took. When you write his words down, quote them with the date and keep your own rules apart
+  from his, marked as yours.
+- **Read the frontier briefs.** A scheduled agent writes one each day to the Project as `claude/frontier/<date>.md`
+  (new models, tools, three.js techniques, games built by agents). Read the newest at the start of a session and
+  search them (`project_search`) before writing a brief; put what you take into the brief, with the date.
+- **Target pictures.** City and character concept pictures are in
+  `experiments/bellweather-arcade/authoring/concepts/out/`, with the prompt that made each beside it and the prompt
+  set in `prompts-v2.json`. Give look workers the pictures that match their views. They are reference, never textures.
 
 ## 11. More than one agent: working on the PC directly, and handing over
 

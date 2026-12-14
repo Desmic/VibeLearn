@@ -135,6 +135,9 @@ CC0-only rule was an agent's default from 2 October and is replaced (`AGENTS.md`
 - Mira leads from inside the tower; she is never just a captive.
 - Memes live in callouts, Misfire cards and side characters.
 - Depth before breadth: no Stop 4 until the first 20 minutes score 8+ with the critic and pass Desmic's hands.
+  **Withdrawn 14 Dec 2026.** Desmic: "it wasn't my order, again some agent is making rules out of something I said
+  in the past". This line was an agent's, not his. Nothing is gated on a tester's score; see
+  `docs/RAISE-THE-BAR-20261214.md`.
 - Small calls closed: the Baker stays (she fades for the lens); the Kid keeps her new spot; the warmth dial keeps its
   "Got it"; the bard's set star stays as the anti-guessing goal.
 

@@ -3,10 +3,12 @@
 Keep this block current: replace it whenever something lands. The dated sections below are the record; newest
 section first, and inside a section the entries run oldest to newest.
 
-- **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): worker P1-H2b merged and committed on
-  14 Dec (8be9c5e), on top of the Astra agent's BW-01; build b-0cf97ae9883f, `dist` rebuilt. He plays it with
-  `experiments\bellweather-arcade\play-local.cmd`; `&hud=world` on the end of the address gives the paint interface.
-- **Gates on that build:** check 18 of 18; `node tools/hud-goals.mjs` passes; flow test at 844x390 `--reading`:
+- **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): P1-H2b (8be9c5e), then the first passes of
+  the city and of saying things, both behind switches (e122e24); build b-1c72af03b9b1, `dist` rebuilt. He plays it
+  with `experiments\bellweather-arcade\play-local.cmd`; on the end of the address `&hud=world` gives the paint
+  interface, `&city=1` the city, `&dream=1` the say line (they combine).
+- **Gates** (on b-0cf97ae9883f, before the two first passes; with every switch off the newer build gave check 18 of
+  18 and flow 425 passed, 1 failed): check 18 of 18; `node tools/hud-goals.mjs` passes; flow test at 844x390 `--reading`:
   paint off 425 passed, 1 failed; paint on 424 passed, 2 failed. The failures:
   1. P1-Y4's own outlook-rail test, which stands Zip at a wall and expects him to walk 0.5 m into it (both runs).
   2. With paint on only: the Chime check that reads Oriel's second line in the instant her ring opens. The line now
@@ -17,7 +19,7 @@ section first, and inside a section the entries run oldest to newest.
   Astra game builds are and how they are made, our bottlenecks with numbers, the plan): raise the bar toward a AAA
   look; the first area becomes a floating city; the Warden jumps worlds by portal; players say things into
   existence by typing or microphone. Two tracks now run at once, look work is gated by fixed views and his RTX
-  instead of flow tests and blind runs, and "no Stop 4 until 8" is treated as suspended until he says otherwise.
+  instead of flow tests and blind runs, and the old "no Stop 4 until 8" gate is withdrawn (it was an agent's rule, not his).
 - **The city, first pass (C1), merged 14 Dec behind `?city=1`** (cloud ae79d2b; build b-137f5d00f1da): 13 building
   families by Blender Python (3.67 MB), the lower town, ten spires, bridges, undersides, craft. Inside its budget
   (at most +177,000 triangles and +47 draw calls per view), check 18 of 18, switch off unchanged. **Not at the
@@ -44,8 +46,8 @@ section first, and inside a section the entries run oldest to newest.
 - **Blind runs on this build (BW-09), same persona, run together:** 57 (paint on) 6 of 10, lost in the town after
   Mira is taken; 58 (paint off) 7 of 10, raised the skiff. The paint tester did not complain of lines going by too
   fast (the two before did); the gap was finding the way: paint has no "Turn toward the goal" button, a tap on Zip
-  does it and nothing says so. Trend, runs 46-58: 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7, 6, 7. Vision 2.1's rule (no Stop
-  4 until the first 20 minutes score 8 or more) is treated as suspended since 05:10; see above.
+  does it and nothing says so. Trend, runs 46-58: 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7, 6, 7. The old gate (no Stop
+  4 until the first 20 minutes score 8 or more) was never his and is withdrawn.
 - **Waiting on Desmic:**
   1. May the outlook-rail test's starting spot move 1.5 m in from the railing? (The worker's guard refused the
      edit; the Astra agent left it alone too.)
@@ -58,12 +60,14 @@ section first, and inside a section the entries run oldest to newest.
      the open one, and which two hosted clips he found faulty on 12 Dec.
   6. Ear length: 18, 24 or 30 cm (24 in the build).
   7. Whether live speech goes through OpenRouter; his ideation document for the maths side missions.
-  8. From 14 Dec: is "no new area until blind runs score 8" suspended (Claude has assumed yes)? A paid language
-     model for composed things, and a monthly ceiling? Three or four concept pictures of the city from GPT Image
-     for the workers to match (Claude writes the prompts if wanted).
+  8. From 14 Dec, 06:52, answered: the score gate was never his order ("again some agent is making rules out of
+     something I said in the past"); it is withdrawn. A paid model for composed things: "Not now, keep this open".
+     Concept pictures: made on his PC in ChatGPT (four, `authoring/concepts/out/2[2-5]-city-*-chatgpt-20261214.jpg`).
+     He prefers Nano Banana 3 in Google AI Studio; on the Chrome profile used it shows "Unlock Nano Banana 3" (a
+     Google AI plan or pay per request), so it was not used: his call whether to upgrade or name another profile.
 - **Next, in this order** (his message of 14 Dec, 05:10 replaced the earlier order; BW numbers are the Astra
   review's, `docs/reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md`):
-  1. C1 and D1 (running), then his look at both on the RTX.
+  1. C1b (running) against the target pictures, then his look at the city and the say line on the RTX.
   2. C2: the city's districts; the court's people as generated models (Hy3D) to the same bar.
   3. W1: the Warden's portal in the attack: the ring of Blank, the other world live inside it, Mira taken through.
   4. D2: composed things through a language model (needs his answer on the model and a cost ceiling). B1: the first

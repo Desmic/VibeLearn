@@ -265,3 +265,19 @@ Desmic's words are quoted in full in `docs/RAISE-THE-BAR-20261214.md`, with the 
 - **What the research showed and did not:** the "12 hours" city is Unreal Engine 5 with Blender, Tripo and fal, a
   video nobody can play; the playable Astra games are three.js first slices of 50 minutes to a day, with no lesson,
   voices or tested play. The bar that moved is the look of a first slice and the speed of reaching it.
+
+### 14 December, 06:52: his answers; first passes of the city and of saying things; target pictures
+
+- **The score gate is withdrawn.** Desmic: "Yes it wasn't my order, again some agent is making rules out of something
+  I said in the past". `docs/VISION-2.1.md` is marked; `docs/WORKFLOWS.md` section 10 now tells agents not to turn his
+  remarks into rules, and to keep their own rules apart from his.
+- **A paid model for composed things:** "Not now, keep this open".
+- **Concept pictures:** "You can take control of my pc and do it". Four were made in ChatGPT in his Chrome (hero
+  buildings, outlook, arrival, wide view) and saved as screen captures of the results, so nothing was downloaded to
+  his disk. He then said Nano Banana 3 in Google AI Studio would be better; on that Chrome profile AI Studio asks for
+  a Google AI plan or pay-per-request, so Claude stopped there and left it to him.
+- **Frontier briefs:** "are you reading frontier docs that a scheduled agent is producing it may help us immensely".
+  Claude had read the 13 Dec brief only. The briefs of 28 Nov to 14 Dec were searched and three techniques went to the
+  running city worker; reading the newest brief is now a step in `docs/WORKFLOWS.md`.
+- **C1 and D1 landed as first passes behind switches** (PC e122e24). Claude's judgement of C1: not at the bar (toy
+  buildings, nothing above the court). C1b is running against the target pictures.
