@@ -4,16 +4,20 @@ Keep this block current: replace it whenever something lands. The dated sections
 section first, and inside a section the entries run oldest to newest.
 
 - **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): P1-H2b (8be9c5e), then the first passes of
-  the city and of saying things behind switches (e122e24), then the city's second pass (f8fcabc) and the Warden's portal; build
-  b-5db3224c2b0e, `dist` rebuilt. He plays it
+  the city and of saying things behind switches (e122e24), then the city's second pass (f8fcabc), the Warden's portal
+  (fdb61a9) and the city's third pass (385d4c7); build b-2c6d3a7c0f4f, `dist` rebuilt. He plays it
   with `experiments\bellweather-arcade\play-local.cmd`; on the end of the address `&hud=world` gives the paint
   interface, `&city=1` the city, `&dream=1` the say line, `&portal=1` the Warden's portal (they combine).
 - **Gates** (on b-0cf97ae9883f, before the two first passes; with every switch off the newer build gave check 18 of
   18 and flow 425 passed, 1 failed): check 18 of 18; `node tools/hud-goals.mjs` passes; flow test at 844x390 `--reading`:
-  paint off 425 passed, 1 failed; paint on 424 passed, 2 failed. The failures:
-  1. P1-Y4's own outlook-rail test, which stands Zip at a wall and expects him to walk 0.5 m into it (both runs).
-  2. With paint on only: the Chime check that reads Oriel's second line in the instant her ring opens. The line now
-     waits until her first has had its reading time; the next check finds it said. Left as written (see Waiting).
+  paint off 425 passed, 1 failed; paint on 424 passed, 2 failed. Those two failures were wrong tests and Desmic
+  allowed both edits on 14 Dec, 10:39 ("yes it makes sense"), in `tools/flowcheck.mjs`:
+  1. P1-Y4's outlook-rail test stood Zip at the rail and expected a 0.5 m walk into it; it now starts 1.5 m in
+     (3.21, -9.17): pushes of 3.2, 1.79, 3.12 and 3.06 m.
+  2. With paint on, the Chime check read Oriel's second line in the instant her ring opened; it now waits up to
+     10 s of game time for it (with paint off nothing waits).
+  Run on build b-2c6d3a7c0f4f at 844x390 `--reading`, the two segments only: `title,meet,spark` with no switch 56
+  passed, 0 failed; `chime` with `&hud=world` 78 passed, 0 failed. The whole flow test has not been run since.
 - **Landscape only** (Desmic, 14 Dec, 01:35: "Landscape only"). 844x390 is the phone reference; smaller and larger
   landscape screens and desktop are looked at. Portrait is out of scope: the 393x760 flow test is no longer run.
 - **Direction changed by Desmic on 14 Dec, 05:10** (`docs/RAISE-THE-BAR-20261214.md`: his words, what the GPT-6.3
@@ -47,13 +51,23 @@ section first, and inside a section the entries run oldest to newest.
   +52,870 triangles; check 18 of 18; flow, switch off, 425 passed, 1 failed (the rail test). **Weak:** the Warden
   in the hall is a plain white column; the "saved" shot does not show voices coming back; the berth sign still
   stands through Mira during the trade (BW-03); the Eye is still the old bat. Not seen on a real GPU.
+- **The city, third pass (C1c), merged 14 Dec** (cloud 5374d37; build b-2c6d3a7c0f4f): a rock family for the isles,
+  three planes of value and air, every city piece on the game's painted material path, heavier feet and an arcade on
+  two heroes; `public/city` 8.05 MB; per view at most 1.19 M triangles and +145 draw calls over switch-off; High,
+  Medium and Low measured; check 18 of 18. **Incremental:** the rock reads as lumpy violet, the outlook's values are
+  set by the court's dark floor, the wide view is crowded and milky. Scripted buildings stop here.
 - **Generated hero buildings (Desmic, 14 Dec 08:59: "yes, also you can use their studio"):** the five buildings of
-  the concept sheet are going through Tencent HY 3D Studio on his account (image to geometry at 500,000 faces, then
-  retopology to about 16,000 triangles, UV, image-to-texture). All five geometries exist and are far richer than
-  the scripted ones; the foundry is at the texture step. Inputs: `authoring/concepts/hy3d-in/`. Slow: each model
-  load in their viewer takes about five minutes on his line.
-- **Running now:** worker C1c (branch `c1c`, `docs/briefs/task-C1c.md`): rock and terraces, value design and air,
-  the game's painted materials on every city piece.
+  the concept sheet went through Tencent HY 3D Studio on his account: image to geometry at 500,000 faces,
+  retopology (8,700 to 20,800 triangles), UV unwrapping; all five are far richer than the scripted ones. The five
+  UV-unwrapped meshes are on his PC in `assets\third-party\hy3d-20261214\` (git-ignored, never committed).
+  Image-to-texture is running for all five on Tencent's side: about two hours each, started 09:28 to 10:06 IST.
+  Inputs: `authoring/concepts/hy3d-in/`. The foundry's texture is done (a GLB with 4096 albedo, metal-roughness
+  and normal maps; it looks far better than the scripted foundry). Licence: Desmic has read the site's terms
+  ("terms are permissive"); later generation moves to Meshy or Tripo, so the import step takes any generator's file.
+  Rock isles: concept sheet 26 (three isles, ChatGPT), all three generated as geometry and in retopology; only five
+  jobs run at once there. ChatGPT's free images ran out before a street-buildings sheet could be drawn.
+- **Running now:** worker C2 (branch `c2`, `docs/briefs/task-C2.md`): an import pipeline for generated models and
+  the five generated heroes in the city in place of the scripted ones (`cityhero=scripted` gives those back).
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
   1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
   0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no
@@ -68,10 +82,9 @@ section first, and inside a section the entries run oldest to newest.
   does it and nothing says so. Trend, runs 46-58: 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7, 6, 7. The old gate (no Stop
   4 until the first 20 minutes score 8 or more) was never his and is withdrawn.
 - **Waiting on Desmic:**
-  1. May the outlook-rail test's starting spot move 1.5 m in from the railing? (The worker's guard refused the
-     edit; the Astra agent left it alone too.)
-  2. May the Chime check wait up to 10 s of game time for Oriel's second line, when paint is on? (Claude's session
-     guard refused Claude's own edit of that check on 14 Dec, as weakening a test; it is his call.)
+  1. (Answered 14 Dec, 10:39: both test edits allowed and made.)
+  2. (Answered 14 Dec, 10:37: the 3D generator's terms: "terms are permissive, don't worry later we plan to use
+     meshy or tripo".)
   3. A copy of the game's old `node_modules` (121 MB) sits in
      `_scratch_review\astra-20261213-evidence\BW01b\node_modules`: delete it or keep it?
   4. His review after playing the whole game.

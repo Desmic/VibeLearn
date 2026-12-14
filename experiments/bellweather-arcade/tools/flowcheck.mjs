@@ -375,7 +375,8 @@ await segment('spark', async () => {
       if (arrow) await page.evaluate(() => { document.querySelector('.beacon-edge')?.click(); window.__arcade.simulate(1); });
       const p0 = await zip(); await page.keyboard.down(k); await page.evaluate(() => window.__arcade.simulate(1)); await page.keyboard.up(k); const p1 = await zip(); res.push(+Math.hypot(p1[0] - p0[0], p1[2] - p0[2]).toFixed(2)); }
     check(`${label}: a 1 s push each way moves Zip at least 0.5 m (task P1-Y4)`, res.every(d => d >= .5), JSON.stringify(res)); };
-  await pushMoves(3.9, -10.5, 'at the outlook rail, after "Turn toward the goal" in the spark beat', true);
+  // (owner, 14 Dec 2026: the start moved 1.5 m in from the rail; at 3.9, -10.5 the back push was straight into the rail, a wall, and could never be 0.5 m)
+  await pushMoves(3.21, -9.17, 'on the outlook 1.5 m in from the rail, after "Turn toward the goal" in the spark beat', true);
   await pushMoves(4.37, -11.4, 'from just past the outlook rail (where a lunge used to leave him) in the spark beat', false);
   // ...and a breaker's pass: a grid over the garden and the outlook, the arrow pressed at random, 3 s of pushing a random way never
   // moves him less than 0.3 m while no shot or card is up
@@ -1120,7 +1121,13 @@ await segment('chime', async () => {
   const settle = async (max = 40) => { for (let t2 = 0; t2 < max && !(await ready()); t2 += .25) await sim(.25); return ready(); };
   const chip = w => page.locator(`.holo-chip[data-w="${w}"]`), last = () => page.evaluate(() => window.__vlEngine.last);
   const notchBtn = n => page.locator(`.holo-dial button[data-notch="${n}"]`);
-  check('Zip\'s engine opens before the tower (no console), and Oriel says what the tower does in passing', await waitFor(async () => { await sim(.25); return page.evaluate(() => !!document.querySelector('.engine-tray:not([hidden])') && window.__vlEngine?.room === 6); }, 30000, 200) && !(await page.locator('.chime-console:not([hidden])').count()) && (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*never said the same thing/.test(x)), await page.evaluate(() => window.__vlGuide.barkOf('Oriel')));
+  // (owner, 14 Dec 2026: this check may wait up to 10 s of game time for Oriel's line) with the paint interface a line waits until the one before it has
+  // had its reading time (task P1-H2b), so her second line comes a few seconds after the engine opens; with paint off it is already said and nothing waits
+  { const engineOpen = await waitFor(async () => { await sim(.25); return page.evaluate(() => !!document.querySelector('.engine-tray:not([hidden])') && window.__vlEngine?.room === 6); }, 30000, 200);
+    const noConsole = !(await page.locator('.chime-console:not([hidden])').count());
+    const orielSaid = async () => (await page.evaluate(() => window.__vlGuide.barked)).some(x => /^Oriel: .*never said the same thing/.test(x));
+    let said = await orielSaid(); for (let t2 = 0; t2 < 10 && !said; t2 += .25) { await sim(.25); said = await orielSaid(); }
+    check('Zip\'s engine opens before the tower (no console), and Oriel says what the tower does in passing', engineOpen && noConsole && said, await page.evaluate(() => window.__vlGuide.barkOf('Oriel'))); }
   check('the lock plate\'s words lift into his tray (The, bell, rings, at)', await waitFor(async () => { await sim(.3); return (await page.locator('.engine-tray .holo-chip').count()) === 4; }, 20000, 200), (await page.locator('.engine-tray .holo-chip').allInnerTexts()).join(' '));
   await settle();
   check('the warmth dial is on his engine, pinned under the ring: three notches, warm set', (await page.locator('.holo-dial button').count()) === 3 && await notchBtn('warm').evaluate(b => b.classList.contains('on')), (await page.locator('.holo-dial').innerText().catch(() => '')));
