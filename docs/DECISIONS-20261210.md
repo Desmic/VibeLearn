@@ -293,3 +293,19 @@ five heroes should get 2048 textures: "there is no phone risk as I said, we can 
   High-tier city models; a phone loads the `-low` copies. Changed on his word above.
 - `docs/WORKFLOWS.md` section 10 and `docs/briefs/ENVIRONMENT.md` carry his words for every agent.
 - Next brief (C2c): the generated models at full quality on High.
+
+### 14 December, 14:07 and 14:11: the constraints listed for his review; those that cost quality or speed removed
+
+Desmic, 14:07: "I believe this is one of many incidents of you inventing a constraint then later saying that I said so, so
+please list out all the constraints, let me review them, also avoid over caution and confirm constraints in future".
+The supervisor listed every constraint in three groups (his, with his words; the supervisor's or an earlier agent's; the
+tool's own). Desmic, 14:11: "of my constraints, using subagents is a lot more permissive, even you can also work on some
+task yourself if you feel like opus is not enough for that task, suggestion is to efficiently use subagents, also out of
+all your constraints I suggest you remove the ones which costs us quality or speed in our work".
+
+- Removed: see `docs/WORKFLOWS.md` section 10, "Remove what costs quality or speed".
+- `tools/assetcheck.mjs`: the phone budgets fail only the copies a phone loads (`-low`, `-lod1`, `-lod2`); a High-tier
+  model over them is listed and passes. Changed on his words above.
+- Still his to decide, not touched: teal for speech and red for the Warden, original characters and voices, the Fable
+  model through him, a paid model for composed things.
+- From now on a limit that is not his words is called the supervisor's, and a new one is confirmed with him first.

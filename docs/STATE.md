@@ -86,10 +86,19 @@ section first, and inside a section the entries run oldest to newest.
   traded for look; Medium and Low are scaled down from the finished High. The supervisor's caps in the city briefs
   (12 and 24 MB, 80 MB of textures, 1.3 M triangles, +160 draws) and the phone budget on High-tier city models in
   `tools/asset-budgets.json` are withdrawn. `docs/WORKFLOWS.md` section 10.
-- **Running now:** worker C2b (branch `c2b`, `docs/briefs/task-C2b.md`): the look of a generated model in the game
-  measured against its neutral render (albedo gain, double occlusion, shade family, normals, grade per hero),
-  size and place of the foundry, sign-works and market, then the three generated isles where an isle carries no
-  buildings. `public/city` may grow to 24 MB for this task.
+- **Generated heroes' look and place, generated isles (C2b), merged 14 Dec** (cloud 1d2b3b8; build b-512539d02fdc):
+  `src/city/gen-look.ts` gives generated models their own shade family, fill in shade and a lighter albedo: the
+  shade side went from .08-.13 to .29-.37 mean luminance (the Conservatory's is .32), the dark brown and navy are
+  gone; the foundry is 1.45 times larger and set back, the market turned end-on, the sign-works 1.7 times larger;
+  three generated isles stand at eleven free places (`cityisle=scripted` gives the scripted ones back). Check 18 of
+  18; smoke with the city on 46 of 46. **Still held back by caps that are now withdrawn** (1024 textures, no normal
+  maps, a thinned market, isles from Low copies); sun side more saturated than the neutral render, forms a little
+  flat, isle tree canopies are blobs. Beside the targets (`/tmp/claude-0/C2b/after1/high/targets-1280x720.jpg`)
+  the generated models are the only things that approach them: the court, the arch, the district isles and the
+  street buildings are the gap now. Not seen on a real GPU.
+- **Running now:** worker C2c (branch `c2c`, `docs/briefs/task-C2c.md`): the generated models at full quality on
+  High: full-size albedo where it shows, normal maps, metal-roughness with a sky probe, full meshes, lamp-gold lit
+  windows, the look's second pass, the isles' trees; then Medium and Low scaled down from High.
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
   1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
   0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no

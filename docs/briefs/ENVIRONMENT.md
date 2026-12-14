@@ -34,6 +34,6 @@ Last checked: 14 December 2026. Given to every worker with its brief. The superv
   game-agnostic; a new tool is listed in `tools/checks.json`. Keep `TASK-<X>-NOTES.md` in the game folder of your
   worktree (done, next, measurements, commits); if it exists, a previous worker was interrupted: audit first, then
   continue. Commit each finished part on your branch. No push. No device, browser-extension, memory, project or
-  artifact tools. No subagents. Never print any `.env` contents. If a constraint cannot be met, stop and report.
+  artifact tools. No subagents of your own unless your launch message allows it. Never print any `.env` contents. If a constraint cannot be met, stop and report.
 - **Report shape:** what is committed (branch, head, build id); numbers before -> after; evidence paths you looked
   at; checks touched and why; what changed per file; what is still weak; what is not verified; "Proposed changes".

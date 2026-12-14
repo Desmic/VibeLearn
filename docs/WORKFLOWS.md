@@ -38,7 +38,7 @@ memory. The C: drive on the PC is nearly full: write nothing there.
 3. **Worker.** One Opus worker per feature, in its own worktree and branch, launched with a short prompt: role, the
    brief's path, `docs/briefs/ENVIRONMENT.md`, its lock file, the report shape. Sonnet for mechanical jobs. Fable only
    through Desmic.
-4. **While it runs** the supervisor does not touch the worker's files. At most two workers and one test run at once in
+4. **While it runs** the supervisor does not touch the worker's files. (A fact about the cloud machine, not a rule: it has two cores, so game and browser jobs queue on three lock files; work that starts no browser (Blender import, code, documents, research) runs beside them freely, as many as help.) At most two game-running workers and one test run at once in
    the cloud (two cores); each game job holds a lock (section 4).
 5. **Notes.** The worker keeps `TASK-<X>-NOTES.md` in the game folder (done, next, measurements, commits). If the file
    exists when a worker starts, a previous worker was interrupted: audit, then continue. Resume a stopped worker; do
@@ -189,6 +189,17 @@ and a "not verified" list. "It passes" without the numbers is not a report.
   triangles, draw calls or megabytes; report those numbers, never trade look for them. Medium and Low are made by
   scaling the finished High down (smaller textures, decimated copies, fewer things), after the look is right. Do
   not write a budget into a brief as a limit on High, and do not ask him to choose between quality and a phone.
+- **Remove what costs quality or speed.** Desmic, 14 Dec 2026, 14:11: "of my constraints, using subagents is a lot more
+  permissive, even you can also work on some task yourself if you feel like opus is not enough for that task,
+  suggestion is to efficiently use subagents, also out of all your constraints I suggest you remove the ones which
+  costs us quality or speed in our work". So: the supervisor does a task itself when that is faster or better than
+  briefing it; workers are used where they save time. A constraint that is not his and costs quality or speed is
+  dropped, and said so. Dropped on 14 Dec: the caps on High; the phone budget on High-tier models (the asset check
+  now fails only the phone copies); "concept pictures are never textures" and "never generate a whole isle" (a
+  reviewer's advice); the warning before Chrome windows on his screen (real-GPU views run headless where that
+  works); the 844x390 window as the look reference (look sheets are judged at 1920x1080, 844x390 stays for the
+  play-through tests). Kept because they cost neither: checks before a merge, nothing pushed unless he asks, raw
+  downloads out of git, his name and key kept private, files on E:.
 - **Read the frontier briefs.** A scheduled agent writes one each day to the Project as `claude/frontier/<date>.md`
   (new models, tools, three.js techniques, games built by agents). Read the newest at the start of a session and
   search them (`project_search`) before writing a brief; put what you take into the brief, with the date.

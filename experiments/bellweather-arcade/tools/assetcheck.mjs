@@ -52,9 +52,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const rows = []; let fails = 0;
   for (const p of glbs(ROOT)) {
     const rel = relative(ROOT, p).replace(/\\/g, '/'), r = inspectGlb(readFileSync(p)), b = budgetFor(rel);
-    const over = ['tris', 'draws', 'materials', 'textures', 'bytes'].filter(k => b[k] !== undefined && r[k] > b[k]);
+    const past = ['tris', 'draws', 'materials', 'textures', 'bytes'].filter(k => b[k] !== undefined && r[k] > b[k]);
+    // (owner, 14 Dec 2026: "don't sacrifice quality for this, we can scale down for phones, please remove all this limits";
+    // "remove the ones which costs us quality or speed") these are phone budgets, so they fail only the copies a phone
+    // loads (-low, -lod1, -lod2); the High-tier model is listed with what it would cost a phone and passes
+    const phoneCopy = /-(low|lod[12])\.glb$/.test(rel);
+    const over = phoneCopy ? past : [];
     if (over.length) fails++;
-    rows.push({ file: rel, ...r, over });
+    rows.push({ file: rel, ...r, over, past: phoneCopy ? [] : past });
   }
   if (process.argv.includes('--json')) { console.log(JSON.stringify(rows, null, 1)); process.exit(fails ? 1 : 0); }
   const kb = n => (n / 1024).toFixed(0) + ' KB';

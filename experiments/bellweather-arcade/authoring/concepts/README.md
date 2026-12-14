@@ -9,7 +9,7 @@
 
 Rules for every image (from `docs/skills/bellweather-look.md`): check the palette and the "never" list before keeping
 an image; save it as `out/<name>-<tool>-<yyyymmdd>.png` with the exact prompt in a `.txt` beside it; Desmic picks the
-direction. Generated images are reference and texture source, never shipped as they are (review G, section 5).
+direction. Generated images are reference and texture source; review G (section 5) advised never shipping one as it is. That is a reviewer's advice, not the owner's rule (owner, 14 Dec 2026: "out of all your constraints I suggest you remove the ones which costs us quality or speed in our work"): judge by looking.
 
 ## Run these five first
 
@@ -37,7 +37,7 @@ Read Hy3D's site terms and settle the territory question in review G (section 2a
 | `08-gate-sheet` | Architecture, not a character: build the arch and doors in Blender from the front and side views; the face is a separate mesh with blend shapes for brows, eyes and the mouth slot. Then the texture step. |
 | `09-townsfolk-six` | Split into six figures; one Hy3D draft each (spread over days for the quota); 5–8k triangles; the shared Mixamo rig; outfits from the trim sheet and an atlas. Crowd bodies get one paint-over each. |
 | `10-year4000-kit` | Split into pieces. Simple pieces (bench, railing, bridge segment, door) are faster built by hand in Blender; ornate ones (street light crook, bell, stall) go through Hy3D geometry. 200–2,000 triangles each, the painted trim sheet and tileables, no projection. |
-| Landmarks (11–13) | Never generate a whole isle (review G). Break each into modules (Gate wall and arch, relay mast; loom frame, beater, cloth; five arches, bells, great bell; rock underside), draft the ornate ones in Hy3D, assemble in Blender. The painting is the hero view the texture step paints over and the frame the bench compares against. |
+| Landmarks (11–13) | Review G advised against generating a whole isle (a reviewer's advice, not a rule: on 14 Dec three whole rock isles generated well; try the whole thing first and judge by looking). Break each into modules (Gate wall and arch, relay mast; loom frame, beater, cloth; five arches, bells, great bell; rock underside), draft the ornate ones in Hy3D, assemble in Blender. The painting is the hero view the texture step paints over and the frame the bench compares against. |
 | Court dawn and dusk (14–15), Warden's hall (16), moods (19–20) | No mesh. They are the targets for light rigs, composition and bench views, and the style reference for paint-overs. |
 | `17-swarm-craft-shapes` | No image-to-3D: the craft are motes. Model each shape as a low-poly guide mesh in Blender and sample points from it for the swarm code; the face plate and brass keel are small meshes. |
 | `18-warden-eye-ship` | Regular hard surface: build by hand in Blender (30–60k triangles); unpainted Blank material. |
