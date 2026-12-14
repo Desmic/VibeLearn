@@ -85,7 +85,11 @@ const idPass = async (pg, file) => {
 
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, p); if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 const base = 'http://localhost:' + srv.address().port;
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// --gpu: the machine's real graphics card through installed Chrome (Desmic's RTX), headless unless --headed; without it the software renderer
+const GPU = process.argv.includes('--gpu');
+const b = GPU
+  ? await chromium.launch({ channel: 'chrome', headless: !process.argv.includes('--headed'), args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] })
+  : await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const results = [];
 for (const size of sizes) {
   const [w, h] = size.split('x').map(Number);
@@ -99,6 +103,10 @@ for (const size of sizes) {
     // wait for the court's kit and (switch on) the city to be dressed, not for a timer
     for (let i = 0; i < 240 && !(logs.some(l => l.startsWith('[kit] court dressed')) && (sw !== 'on' || logs.some(l => l.startsWith('[city] ready')))); i++) await pg.waitForTimeout(500);
     const loadS = (Date.now() - t0) / 1000;
+    if (GPU) { // which card drew it, and the frame time over 3 s of the page's own frames
+      const gpu = await pg.evaluate(async () => { const c = document.createElement('canvas').getContext('webgl2'); const e = c?.getExtension('WEBGL_debug_renderer_info'); const card = e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown';
+        const ms = await new Promise(done => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : done((performance.now() - t) / n); }; requestAnimationFrame(f); }); return { card, ms: +ms.toFixed(2) }; });
+      console.log('gpu', size, mood, sw, JSON.stringify(gpu), 'load', loadS.toFixed(1) + ' s'); }
     await pg.evaluate(() => window.__arcade.simulate(2));
     await pg.addStyleTag({ content: '.goal-line,.context-act,.tap-prompt,.thought,.story-card,.speech,.toast,.world-label,.control-hint,.beacon-edge,.round,.place-name,#place,.target-brackets,.satchel-bar,.brand,.hint,.joystick,.stick,.pause-btn,.menu-btn,#route{visibility:hidden!important}' });
     // --eval "<js expression>": print what it gives once the views' page is ready (looking around, not part of the views)
