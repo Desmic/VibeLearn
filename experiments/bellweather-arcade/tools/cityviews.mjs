@@ -59,7 +59,8 @@ const idPass = async (pg, file) => {
         vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
       fragmentShader: `uniform float cls; uniform vec3 L; varying vec3 vN; void main(){ float l = length(vN); vec3 n = l > 1e-3 ? vN / l : vec3(0.);
         if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(cls / 255., dot(n, L) * .5 + .5, l > 1e-3 ? 1. : 0., 1.); }` });
-    const clsOf = name => { const g = /^city_gen_(\w+)/.exec(name ?? ''); if (g) return 10 + heroIds.indexOf(g[1]) + 1;
+    const clsOf = name => { if (/^city_street_/.test(name ?? '')) return 20; if (/^city_gen_(isle|town)/.test(name ?? '')) return 21;
+      const g = /^city_gen_(\w+)/.exec(name ?? ''); if (g) return 10 + heroIds.indexOf(g[1]) + 1;
       if (/^Atelier Porcelain/.test(name ?? '')) return 2; if (/^Atelier/.test(name ?? '')) return 3; if (/^city_/.test(name ?? '')) return 4; return 1; };
     const hidden = [], hooks = [];
     sc.traverse(o => {
@@ -321,7 +322,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import numpy as np
 out, neutral = sys.argv[1], sys.argv[2]
 HEROES = ['foundry', 'market', 'courier', 'signworks', 'homestack']
-CLS = {**{10 + i + 1: h for i, h in enumerate(HEROES)}, 2: 'conservatory-wall'}
+CLS = {**{10 + i + 1: h for i, h in enumerate(HEROES)}, 2: 'conservatory-wall', 20: 'streets', 21: 'gen-isles', 4: 'city-other'}
 def lumsat(rgb):
     f = rgb.astype(np.float32) / 255.; lum = f @ np.array([.2126, .7152, .0722], np.float32)
     mx, mn = f.max(1), f.min(1); sat = np.where(mx > 1e-4, (mx - mn) / np.maximum(mx, 1e-4), 0)
@@ -346,7 +347,13 @@ for f in sorted(glob.glob(out + '/*.png.id')):
         e = {'all': stats(im, m), 'sun': sun, 'shade': shade}
         if sun and shade: e['ratio'] = round(sun['lum'] / max(shade['lum'], 1e-3), 2)
         fr[name] = e
+    # (C4) the five heroes together, beside the streets: all their pixels (for B's .05 rule)
+    hm = (cls >= 11) & (cls <= 15)
+    if hm.sum() >= 40:
+        hm = np.asarray(Image.fromarray((hm * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))) > 127
+        fr['heroes-all'] = {'all': stats(im, hm)}
     res['frames'][os.path.basename(png)] = fr
+    print('measure', os.path.basename(png), ' '.join(f"{k} {v['all']['lum']}/{v['all']['sat']} n{v['all']['n']}" for k, v in fr.items() if v.get('all') and k in ('streets', 'heroes-all', 'gen-isles', 'city-other')))
 for hname in HEROES:
     ls, ss, n = [], [], 0
     for p in sorted(glob.glob(f'{neutral}/{hname}-v[0-3].png')):
@@ -379,6 +386,7 @@ if (measure) try { console.log(execFileSync('python3', ['-c', pyMeasure, out, ar
 const pyBands = `
 import sys, os, glob, json, struct
 import numpy as np
+from scipy import ndimage
 from PIL import Image, ImageDraw, ImageFont
 out, cdir, bandsj = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
 TG = {'V2': '23-city-outlook', 'V4': '24-city-wide', 'V1': '22-city-arrival', 'V3': '22-city-arrival'}
@@ -400,7 +408,15 @@ def meas(rgb, m):
     f = rgb[m].astype(np.float32) / 255.; lum = f @ np.array([.2126, .7152, .0722], np.float32); h, s = hsv(f)
     a = np.deg2rad(h); hx, hy = (np.cos(a) * s).sum(), (np.sin(a) * s).sum()
     return {'share': None, 'lum': round(float(lum.mean()), 3), 'sat': round(float(s.mean()), 3), 'hue': round(float(np.rad2deg(np.arctan2(hy, hx)) % 360), 1),
-            'lumSd': round(float(lum.std()), 3), 'lum5_95': round(float(np.percentile(lum, 95) - np.percentile(lum, 5)), 3), 'n': n}
+            'lumSd': round(float(lum.std()), 3), 'lum5_95': round(float(np.percentile(lum, 95) - np.percentile(lum, 5)), 3), 'n': n,
+            'clip': round(float((lum > .92).mean()), 4)}
+# (C4) lit points: connected blobs (2 px and more) of warm lit pixels (sRGB luminance over .6, saturation over .3, hue 15-65:
+# lamp gold, lit windows) in mask m, counted at the frame's own size scaled to 1920 wide (a blob's area by (1920 / w)^2)
+def lit(rgb, m):
+    f = rgb.astype(np.float32) / 255.; lum = f @ np.array([.2126, .7152, .0722], np.float32); h, s = hsv(f)
+    L = m & (lum > .6) & (s > .3) & (h >= 15) & (h <= 65)
+    lab, n = ndimage.label(L); sizes = np.bincount(lab.ravel())[1:] if n else np.array([])
+    return {'count': int((sizes >= 2).sum()), 'share': round(float(L.mean()), 4)}
 def poly_mask(w, h, polys):
     im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im)
     for p in polys: d.polygon([(x * w, y * h) for x, y in p], fill=255)
@@ -417,6 +433,7 @@ for t, polys in TB.items():
     near = poly_mask(w, h, polys['near']); mid = poly_mask(w, h, polys['middle']) & ~near; far = ~near & ~mid
     ms = {'near': near, 'middle': mid, 'far': far}; e = {}
     for k, m in ms.items(): e[k] = meas(rgb, m); e[k] and e[k].update(share=round(float(m.mean()), 3))
+    e['lit'] = lit(rgb, near | mid)
     res['targets'][t] = e; tinted(rgb, ms).save(f'{out}/bands-target-{t}.jpg', quality=85)
 for f in sorted(glob.glob(out + '/*.png.dist')):
     png = f[:-5]; v = os.path.basename(png).split('-')[0]; nb = bandsj.get(v)
@@ -428,10 +445,11 @@ for f in sorted(glob.glob(out + '/*.png.dist')):
     near = geo & (dist < nb[0]); mid = geo & (dist >= nb[0]) & (dist < nb[1]); far = ~near & ~mid
     ms = {'near': near, 'middle': mid, 'far': far}; e = {'bands_m': nb}
     for k, m in ms.items(): e[k] = meas(rgb, m); e[k] and e[k].update(share=round(float(m.mean()), 3))
+    e['lit'] = lit(rgb, geo)
     res['frames'][os.path.basename(png)] = e; tinted(rgb, ms).save(png[:-4] + '-bands.jpg', quality=85)
 json.dump(res, open(out + '/bands.json', 'w'), indent=1)
 def row(name, e):
-    return name + ' | ' + ' | '.join(f"{k}: {e[k]['share']:.2f} lum {e[k]['lum']:.3f} sat {e[k]['sat']:.3f} hue {e[k]['hue']:.0f}" + (f" sd {e[k]['lumSd']:.3f} 5-95 {e[k]['lum5_95']:.3f}" if k == 'middle' else '') if e.get(k) else f'{k}: -' for k in ('near', 'middle', 'far'))
+    return name + ' | ' + ' | '.join(f"{k}: {e[k]['share']:.2f} lum {e[k]['lum']:.3f} sat {e[k]['sat']:.3f} hue {e[k]['hue']:.0f}" + (f" sd {e[k]['lumSd']:.3f} 5-95 {e[k]['lum5_95']:.3f}" if k == 'middle' else '') + f" clip {e[k]['clip']:.4f}" if e.get(k) else f'{k}: -' for k in ('near', 'middle', 'far')) + f" | lit {e['lit']['count']} ({e['lit']['share']:.4f})"
 for t, e in res['targets'].items(): print('bands target', row(t, e))
 for fn, e in res['frames'].items(): print('bands', row(fn, e))
 `;

@@ -426,7 +426,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "cfbdbe8325a23a6e5860bb8486810784239e88e46229cb079abb4bd20efd5608"
+   "sha256": "987658dc19c104d7a16fd450221fd89615b345c3d7a83361c20adc3f00ea1038"
   },
   "city/tex/gen-market-a1024.jpg": {
    "origin": "generated",
@@ -434,7 +434,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "f620b46e0b6202987c0d2d0b07ca7ca4bf8588fe013e1244f803e5aeb65fd3b4"
+   "sha256": "eefe511bd3e5dd5ede1598bc7d42241caca0dfd3fd27f06b1de8aab2b1c594e2"
   },
   "city/tex/gen-market-a512.jpg": {
    "origin": "generated",
@@ -442,7 +442,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "883d9de807112f253ccd3761fe780fd0ec0a51362322f552fda09eec5c97d435"
+   "sha256": "dffdaeee4e4daca47e86a5ccf2e42776da532c6463ffcb451e781aad0e2e1085"
   },
   "city/tex/gen-market-e2048.jpg": {
    "origin": "generated",
@@ -450,7 +450,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "8a3fd9255518a73cf92bb940169ee2a252e7ac342dc35293271d61d594e120b0"
+   "sha256": "4274ba54206877acc8265e302d0522086ec2b665cafc9276dd90ed0b6d96c450"
   },
   "city/tex/gen-market-e1024.jpg": {
    "origin": "generated",
@@ -458,7 +458,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "1d865aa3a7b49387618d296a1e0ed0dcf83473aefe4987abed42b86312707890"
+   "sha256": "35198126ef8153e6474cf513042f63233bac53ddbf9f825f15a4bd57ddc027bb"
   },
   "city/tex/gen-market-e512.jpg": {
    "origin": "generated",
@@ -466,7 +466,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "54e99c67acec19f482d2f52d337263e730a8c8b9bb65fad0c014996c744ccfb3"
+   "sha256": "4454a64bacef73e6161cf608f06e4274c6bdac140a4287f5e899ceb267ad9810"
   },
   "city/tex/gen-market-n4096.jpg": {
    "origin": "generated",
@@ -490,7 +490,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "24e41a14f041535bb62060d416881cd83546f3886050f81d6c3fd5e6b91ffe83"
+   "sha256": "b56e1d346f01ef93c23560d048fa1e30800d8698629de6e4d71501264b587120"
   },
   "city/tex/gen-market-mr1024.jpg": {
    "origin": "generated",
@@ -498,7 +498,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "d13cfa811a8c8b9d6f913359948bb09b7b36725d5254f5f8204a9160324760da"
+   "sha256": "d062405e674395432c3394d9326dd4df55cdc472aea8b986f063673a76cbc8bf"
   },
   "city/tex/gen-courier-a4096.jpg": {
    "origin": "generated",
@@ -506,7 +506,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "13a5a7b7e48f438dbc14e2ab2f3120c1778830b65ee3faf86acc9810ab9e5fe5"
+   "sha256": "fde3a8ff03df9626b3a9a69c767d29bc5eb5190d4f0440ec166808e0b8159132"
   },
   "city/tex/gen-courier-a1024.jpg": {
    "origin": "generated",
@@ -514,7 +514,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "d1657fde874040caae1bba332695783568fe58fa9de4d127368cd3929cd7ba12"
+   "sha256": "55e60853eb59aec1e99366872d1d76bcd49d0bc2b53dcf97d2be497ed9ac49c7"
   },
   "city/tex/gen-courier-a512.jpg": {
    "origin": "generated",
@@ -522,7 +522,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "ee92d1cbbf7728bc4b744bdd582f23e70ac4da3a43b2764e00e5cf6713262c06"
+   "sha256": "f2cbec4ec2bce2ff9f3bad019d3bba30f82b7668c4ef85806e2efc8b1fb9698a"
   },
   "city/tex/gen-courier-e2048.jpg": {
    "origin": "generated",
@@ -530,7 +530,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "eb319224aacbfac001218b985ae32ab133499a81e943fdb4bf1b829dfe0f8ff0"
+   "sha256": "b1fd916a8a4fc3a03cf6228f061a9308b94f7e79a496eba0c7e39d481153ebb7"
   },
   "city/tex/gen-courier-e1024.jpg": {
    "origin": "generated",
@@ -538,7 +538,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "31de50b778b5b3ccbd6b75bf8d4b94066e42074938c0b67dddbb2a990a4c0b80"
+   "sha256": "8d0bfe3b8de0270ef2167317a5ec3b90e6f13a06969cd800a975b5a44ae2b107"
   },
   "city/tex/gen-courier-e512.jpg": {
    "origin": "generated",
@@ -546,7 +546,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "f84dbf4062bd0c8ce50266eb8eff5f70af5edb9b7150c8b0afd49824ceba64cf"
+   "sha256": "b585a72f2a5533a0064b29991e2d555429ed995c35b271ea618ddbb41a2c0955"
   },
   "city/tex/gen-courier-n4096.jpg": {
    "origin": "generated",
@@ -586,7 +586,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "1f6a1eb5dcf29f92de664b1cf91ca02876d0664b86f44106da4eed6530da6af3"
+   "sha256": "0dcc2c86b9c50d71c7b983a02398f4fa790be27f8a87a86c017a98bf561aa8f8"
   },
   "city/tex/gen-signworks-a1024.jpg": {
    "origin": "generated",
@@ -594,7 +594,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "360860fd78492db7bac6f94d1ea1698ed8c4d646a0e818eb43b6065c57d7fc4f"
+   "sha256": "feac9d0a2fb61db98a0ce3b02a8b57f6b91eb8f76ce60448fd4474c2202afc9b"
   },
   "city/tex/gen-signworks-a512.jpg": {
    "origin": "generated",
@@ -602,7 +602,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "f4cbd2f327c5804df888314dc15623c92c588307a83446f0161b17adcf16866a"
+   "sha256": "633797a7cc72462085cc09202fb0ea9b337dfa3cedfa94c94e5787349050b287"
   },
   "city/tex/gen-signworks-e2048.jpg": {
    "origin": "generated",
@@ -610,7 +610,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "9198004a6afcde1a5f9b65b075d8efa394034ed9fb15b402542152e8b58fabde"
+   "sha256": "f0288ab53a6c7f4d8e3d0324bc3a557df51bdb104c12b386b2ab3a27787d2904"
   },
   "city/tex/gen-signworks-e1024.jpg": {
    "origin": "generated",
@@ -618,7 +618,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "204d84553ca1149a2617fe65204991b7dc363efa82e9e700d157772509d0b35a"
+   "sha256": "bd26bd22b616d671d9945dba55d9dae47f930a0ec720106eb555d53f7db89fdf"
   },
   "city/tex/gen-signworks-e512.jpg": {
    "origin": "generated",
@@ -626,7 +626,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "c65390554ef0fdd578e10b31c20ce43fe90bd92223adbb70b12a9e3d04d90e7d"
+   "sha256": "2869ff9f7fc20ee9c4267046cd862f902385c0dd9b38a21fceff0cdf3f5819c1"
   },
   "city/tex/gen-signworks-n4096.jpg": {
    "origin": "generated",
@@ -666,7 +666,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "e828839978dd4cb5baf9d1af0e0cb3be7214d5532403333a75b787d0c40d84f9"
+   "sha256": "3b91bca0fb9b1d5f93a9baf277c4d933dac7e2e01e6b9a95d729c2b8e955b84c"
   },
   "city/tex/gen-homestack-a1024.jpg": {
    "origin": "generated",
@@ -674,7 +674,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "d65dee977983cf21fe0db325617b9f87cf2e5b21c99aba673ae433f2c2bdd630"
+   "sha256": "2d07fa64ea21eb6ab1bebb6ff3fe547d55c05dae2ccf977b0087a5b2e684626c"
   },
   "city/tex/gen-homestack-a512.jpg": {
    "origin": "generated",
@@ -682,7 +682,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "03954f1d7d5397556b27f80f4297da0df55c7871e3e2a747249f02765acda341"
+   "sha256": "d05c4a69bcd8b5cc72a44eeadb051fdddd10d4e7e59c17c1ea42fe0ca3d23206"
   },
   "city/tex/gen-homestack-e2048.jpg": {
    "origin": "generated",
@@ -690,7 +690,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "c061c035aa1672b7bf98a9074eb2889103e1755d746fd35f95d9b48ab7e9ca8b"
+   "sha256": "635af49fe253a0f3c5350fdd400b23bc9e506a228b526c99c355f680f68a55e7"
   },
   "city/tex/gen-homestack-e1024.jpg": {
    "origin": "generated",
@@ -698,7 +698,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "c2cceaf964a80a32d08cc2eb5af25f2616c758a457ec19e7cc8efcdb50ba0796"
+   "sha256": "62fbdafe3476c8edd22882f5e9ce2cf46e0b3ab22090b6ea177930259cd4aa68"
   },
   "city/tex/gen-homestack-e512.jpg": {
    "origin": "generated",
@@ -706,7 +706,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "26e8e2b1d973d2765b960cd43118ac5ad561e6b3657adff728bbf3c1c7e7bb28"
+   "sha256": "d28454cf4e922a6eea46dd80cbd44e786416115f55fd1a8796114b6536412d87"
   },
   "city/tex/gen-homestack-n4096.jpg": {
    "origin": "generated",
@@ -730,7 +730,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "2dc616fa740a5b0a9d77fdc21d8055ac93d515ad45270e6e30e4a17ab5f2c862"
+   "sha256": "3b8f18b600b95dcc2fd299511cd7c9b578c9a44ecd31926514aee2264e4111e1"
   },
   "city/tex/gen-homestack-mr1024.jpg": {
    "origin": "generated",
@@ -738,7 +738,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "7a061b9ddb220474bc19ef329708c0843deaa8d465eb34f7e6a23afd44c24fba"
+   "sha256": "a203333f0e3c28fbd0ed00724f0d176c8c2e735421e71c5edd768e7e45fc558f"
   },
   "city/tex/gen-isle-s-a2048.jpg": {
    "origin": "generated",
@@ -986,6 +986,13 @@
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
    "sha256": "eb620174a6a95d93b6353eb6a7e44ffd385640359689cab05c1076492ea93f84"
+  },
+  "city/city-street.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_street.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py (C1c)",
+   "license": "project-owned",
+   "sha256": "055a2444f1bc1358a9b19ad51d8ef20c61df9c27bf6bda3bc1b8b6f98e201cb4"
   }
  }
 }

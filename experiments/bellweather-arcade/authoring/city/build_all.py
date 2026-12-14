@@ -4,7 +4,8 @@ import subprocess, sys, os, json, hashlib, collections
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '..', '..')
 FAMILIES = ['isle', 'underside', 'homes', 'rowhouse', 'tower', 'foundry', 'signworks', 'market', 'garden', 'dome', 'spire', 'craft',   # (C1c) isle for terrace; stairs (never placed) gone
             'hero_foundry', 'hero_signworks', 'hero_market', 'hero_courier', 'hero_homestack',   # (C1b) the hero buildings
-            'blossom']   # (C2c) the trees on the generated isles
+            'blossom',   # (C2c) the trees on the generated isles
+            'street']   # (C4) stalls, hanging lines and lantern posts between the street buildings
 only = sys.argv[1:]   # (C1b) build only these (script names without build_), e.g. hero_foundry
 for f in [x for x in FAMILIES if not only or x in only]:
     out = subprocess.run([sys.executable, os.path.join(HERE, f'build_{f}.py')], capture_output=True, text=True)

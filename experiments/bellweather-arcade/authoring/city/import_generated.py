@@ -388,24 +388,53 @@ def hsv_rgb(a):
     return np.stack([r, g, b], -1)
 
 
-def grade(px, g, emit=False):
+# (C4) the window mask widened (the RTX's dusk showed almost no lit windows): the teal glass by a wider hue window and down to
+# a paler saturation (`WIN_TEAL`: hue half-width deg, saturation from, over), and glass the generator painted dark or grey
+# found by its roughness: smooth texels (the generator's roughness under WIN_ROUGH) that are not brass and not light, within
+# WIN_NEAR of the texture's width from teal glass (the same windows' panes and mullion gaps), at WIN_SMOOTH of full weight;
+# the mask then grown by WIN_GROW of the width (so a pane survives the mip levels at 100 m) and its value floor raised
+WIN_TEAL = (48, .035, .06); WIN_ROUGH = .32; WIN_NEAR = 1 / 160; WIN_SMOOTH = .85; WIN_GROW = 1 / 2048; WIN_FLOOR = .55
+
+
+def glass_weight(px, rough):
+    """(C4) the window glass's weight over the whole albedo (0..1): the teal glass (hue and saturation, WIN_TEAL) and, with the
+    generator's roughness (`rough`, W x W, 0..1), the smooth dark glass near it; grown by WIN_GROW"""
+    import numpy as np
+    from scipy import ndimage
+    W = px.shape[0]; w = np.zeros(px.shape[:2], np.float32); hw, s0, s1 = WIN_TEAL
+    for r0 in range(0, W, 512):
+        hsv = rgb_hsv(px[r0:r0 + 512]); d = np.abs((hsv[..., 0] - 178 + 180) % 360 - 180)
+        w[r0:r0 + 512] = np.clip((hw - d) / 12, 0, 1) * np.clip((hsv[..., 1] - s0) / s1, 0, 1)
+    if rough is not None:
+        teal = w > .5
+        near = ndimage.binary_dilation(teal, iterations=max(1, int(W * WIN_NEAR)))
+        sm = np.zeros_like(w)
+        for r0 in range(0, W, 512):
+            hsv = rgb_hsv(px[r0:r0 + 512]); db = np.abs((hsv[..., 0] - 40 + 180) % 360 - 180)
+            brass = (db < 22) & (hsv[..., 1] > .35) & (hsv[..., 2] > .3)
+            sm[r0:r0 + 512] = np.clip((WIN_ROUGH - rough[r0:r0 + 512]) / .08, 0, 1) * (~brass) * np.clip((.72 - hsv[..., 2]) / .12, 0, 1)
+        w = np.maximum(w, sm * near * WIN_SMOOTH)
+    g = max(1, int(round(W * WIN_GROW)))
+    return ndimage.grey_dilation(w, size=(2 * g + 1, 2 * g + 1))
+
+
+def grade(px, g, emit=False, rough=None):
     """(C2b) the albedo graded (GRADE[name]): (C2c) the teal window glass turned to warm glass (`glass`), a limited hue turn,
     saturation, lift and gain; returns px, what moved (the teal share, mean luminance and saturation before and after) and,
-    with `emit`, the glass's emission mask (0..1: the teal weight times its painted value, so the mullions stay dark).
-    Worked in bands of rows (a 4096 albedo)."""
+    with `emit`, the glass's emission mask (0..1: the glass weight times its painted value, so the mullions stay dark).
+    (C4) the glass's weight from glass_weight (wider, and by the generator's roughness `rough`). Worked in bands of rows."""
     import numpy as np
     if not g: return px, None, None
     assert abs(g.get('hue', 0)) <= 20, 'a limited hue turn: at most 20 degrees'
     W = px.shape[0]; out = np.empty_like(px); em = np.zeros(px.shape[:2], np.float32) if emit else None
-    acc = collections.Counter()
+    acc = collections.Counter(); GW = glass_weight(px, rough)
     for r0 in range(0, W, 512):
         a = px[r0:r0 + 512]; hsv = rgb_hsv(a); n = a.shape[0] * a.shape[1]
         acc['sat_in'] += float(hsv[..., 1].sum()) / n; acc['lum_in'] += float((a @ np.array([.2126, .7152, .0722], np.float32)).sum()) / n
-        # (C2c: wider than C2b's 175 +-32 deg, saturation from .12: the pale teal at the panes' edges stayed teal)
-        d = np.abs((hsv[..., 0] - 178 + 180) % 360 - 180)
-        w = np.clip((42 - d) / 12, 0, 1) * np.clip((hsv[..., 1] - .07) / .08, 0, 1)
+        # (C2c: wider than C2b's 175 +-32 deg, saturation from .12: the pale teal at the panes' edges stayed teal; C4: glass_weight)
+        w = GW[r0:r0 + 512]
         acc['teal_share'] += float((w > .5).mean())
-        if emit: em[r0:r0 + 512] = w * np.clip(hsv[..., 2] / .8, .35, 1)
+        if emit: em[r0:r0 + 512] = w * np.clip(hsv[..., 2] / .8, WIN_FLOOR, 1)   # (C4: floor .35 -> WIN_FLOOR: the dark glass lights too)
         if 'glass' in g:
             th, ts, tv = g['glass']
             hsv[..., 0] = hsv[..., 0] + w * (((th - hsv[..., 0] + 180) % 360) - 180)
@@ -514,7 +543,10 @@ def textures(path, bm, name, out_dir, sizes):
         gain = np.where(cb > 1e-3, gb / np.maximum(cb, 1e-3), 1.).astype(np.float32)
         gain = np.asarray(Image.fromarray(gain, 'F').resize((W, W), Image.BILINEAR), np.float32)
         px = np.clip(px * gain[..., None], 0, 1); del gain
-    px, rep['grade'], emit = grade(px, GRADE.get(name), name in EMIT)
+    rough = None
+    if 'mr' in src and name in EMIT:   # (C4) the generator's roughness for the window mask, at the albedo's size
+        rough = np.asarray(src['mr'].convert('RGB').resize((W, W), Image.BILINEAR), np.float32)[..., 1] / 255
+    px, rep['grade'], emit = grade(px, GRADE.get(name), name in EMIT, rough); del rough
     brass = None
     if METAL_FROM.get(name) == 'brass':
         brass = np.empty(px.shape[:2], np.float32)
