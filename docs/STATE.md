@@ -5,7 +5,8 @@ section first, and inside a section the entries run oldest to newest.
 
 - **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): P1-H2b (8be9c5e), then the first passes of
   the city and of saying things behind switches (e122e24), then the city's second pass (f8fcabc), the Warden's portal
-  (fdb61a9) and the city's third pass (385d4c7); build b-2c6d3a7c0f4f, `dist` rebuilt. He plays it
+  (fdb61a9), the city's third pass (385d4c7), the two corrected flow checks (079c996) and the generated hero
+  buildings in the city (dbb4954); build b-4631c02f0b2e, `dist` rebuilt. He plays it
   with `experiments\bellweather-arcade\play-local.cmd`; on the end of the address `&hud=world` gives the paint
   interface, `&city=1` the city, `&dream=1` the say line, `&portal=1` the Warden's portal (they combine).
 - **Gates** (on b-0cf97ae9883f, before the two first passes; with every switch off the newer build gave check 18 of
@@ -71,8 +72,19 @@ section first, and inside a section the entries run oldest to newest.
   jobs run at once there; 67 of 100 generations left for 14 Dec. ChatGPT's free images ran out before a
   street-buildings sheet could be drawn, and the generator's text-to-geometry gives a generic cottage (tried once:
   no ovals, no bell feet), so street buildings wait for a drawn sheet.
-- **Running now:** worker C2 (branch `c2`, `docs/briefs/task-C2.md`): an import pipeline for generated models and
-  the five generated heroes in the city in place of the scripted ones (`cityhero=scripted` gives those back).
+- **Generated heroes in the city (C2), merged 14 Dec behind `?city=1`** (cloud 218c70d; build b-4631c02f0b2e):
+  `authoring/city/import_generated.py` takes any generator's FBX or GLB (clean, turn faces out, scale, bake
+  occlusion, pad and resize the albedo, meshopt); the five heroes stand where the scripted ones stood, one draw
+  each; `cityhero=scripted` gives the scripted ones back. Per view at most 1.10 M triangles and +145 draw calls
+  over switch-off; `public/city` 11.83 MB; the city's texture memory on High 14 -> 48 MB; check 18 of 18; smoke
+  `title,meet` with the city on 46 of 46. **Better silhouettes, and the game throws most of the models away:**
+  in a neutral render they are rose-cream, brass and violet; in the game they are dark brown with hard navy shade,
+  faceted close up; the market is a dark mass on the left of the outlook; the foundry and the sign-works stand
+  much smaller than what they replaced. Sheet: `/tmp/claude-0/C2/look/heroes-sheet2.jpg`. Not seen on a real GPU.
+- **Running now:** worker C2b (branch `c2b`, `docs/briefs/task-C2b.md`): the look of a generated model in the game
+  measured against its neutral render (albedo gain, double occlusion, shade family, normals, grade per hero),
+  size and place of the foundry, sign-works and market, then the three generated isles where an isle carries no
+  buildings. `public/city` may grow to 24 MB for this task.
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
   1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
   0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no
@@ -104,11 +116,12 @@ section first, and inside a section the entries run oldest to newest.
      Google AI plan or pay per request), so it was not used: his call whether to upgrade or name another profile.
 - **Next, in this order** (his message of 14 Dec, 05:10 replaced the earlier order; BW numbers are the Astra
   review's, `docs/reviews/BELLWEATHER_ASTRA_HIGH_2026-12-13.md`):
-  1. C1c and W1 (running), then his look at the city, the say line and the portal on the RTX. Open with him:
-     generated 3D models (Hy3D on his account) from the concept sheet for the hero buildings, which scripted
-     modelling is not reaching.
-  2. C2: the city's districts; the court's people as generated models (Hy3D) to the same bar.
-  3. W1: the Warden's portal in the attack: the ring of Blank, the other world live inside it, Mira taken through.
+  1. C2b (running): generated heroes that look in the game as they do in a neutral render, and the generated
+     isles; then his look at the city, the say line and the portal on the RTX.
+  2. Street buildings as generated models (needs a drawn sheet: ChatGPT's image allowance or Nano Banana 3), an
+     isle that carries a district, the court's people as generated models to the same bar. Generation moves to
+     Meshy or Tripo later (his word, 14 Dec).
+  3. W1 follow-ups: the Warden's figure in the hall, the "saved" shot, the berth sign through Mira (BW-03), the Eye.
   4. D2: composed things through a language model (needs his answer on the model and a cost ceiling). B1: the first
      duel of words (`docs/DUEL-OF-WORDS.md`).
   5. Kept from the old list: in paint, a way-finder a new player can find and a goal thought that names the place
