@@ -1,0 +1,116 @@
+// Task C1: the city's four fixed views (look-dev, not a check). Each view at each screen size, morning and dusk, with the
+// city switch off and on, with the renderer's counts (triangles, draw calls, geometry and texture memory) for each frame,
+// and one labelled sheet per size (rows: views; columns: mood x switch).
+//   V1 arriving: behind Zip at the arrival canopy, toward the Conservatory's arch
+//   V2 the outlook rail: looking out and down over the lower town
+//   V3 the bell garden: back across the court to the skyline
+//   V4 high and wide: the court as one district among others (the game's free camera, __arcade.frame)
+//   node tools/cityviews.mjs --root out --out DIR [--sizes 1280x720,844x390] [--quality high] [--moods morning,dusk]
+//        [--switch off,on] [--views V1,V2,V3,V4] [--label before]
+// Writes DIR/<view>-<mood>-<switch>-<WxH>.png, DIR/counts.json and DIR/sheet-<WxH>.jpg (python3 + PIL compose the sheet).
+import { chromium } from 'playwright'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { loadGame } from './lib/game.mjs';
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain' };
+const root = arg('root', 'out'), out = arg('out', 'cityviews'), Q = arg('quality', 'high'), label = arg('label', '');
+const sizes = arg('sizes', '1280x720,844x390').split(','), moods = arg('moods', 'morning,dusk').split(','), switches = arg('switch', 'off,on').split(',');
+fs.mkdirSync(out, { recursive: true });
+const { GAME } = await loadGame(root);
+// the town in free play (no story) at the chosen tier, with everything a tier draws (the checks' entry turns the sea and
+// meadows off for speed: here they stay on)
+const entry = GAME.testEntry.replace(/quality=\w+/, 'quality=' + Q).replace(/&sea=0|&grass=0/g, '') + '&title=0&story=0&capture=1&adaptive=0&draw=lazy';
+
+/** the views: `pose` stands Zip and puts the camera behind him (as __arcade.pose: x, z, yaw, pitch, zoom); `frame` holds the
+ *  camera at p looking at t (the look-dev free camera) */
+export const VIEWS = {
+  V1: { what: 'arriving, behind Zip, toward the Conservatory arch', pose: [.2, -7.2, Math.atan2(.2 - -1.2, -7.2 - 4), .14, 4.8] },
+  V2: { what: 'the outlook rail, looking out and down (Zip at the rail, the camera over his shoulder)', pose: [2.4, -10.9, 0, .42, 5.2], frame: [[1.2, 3.4, -7.4], [6, -22, -50]] },
+  V3: { what: 'from the bell garden back across the court to the skyline', pose: [-2, 4, 0, .16, 6] },
+  V4: { what: 'high and wide: the court as one district of the city', frame: [[48, 40, 44], [-4, -8, -34]] },
+};
+// extra free-camera frames for looking around (--frames "name:px,py,pz,tx,ty,tz;..."): not part of the four views
+for (const f of arg('frames', '').split(';').filter(Boolean)) { const [n, v] = f.split(':'), a = v.split(',').map(Number); VIEWS[n] = { what: 'look-around', frame: [a.slice(0, 3), a.slice(3, 6)] }; }
+const pick = (arg('views', '') || Object.keys(VIEWS).join(',')).split(',');
+
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, p); if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
+const base = 'http://localhost:' + srv.address().port;
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const results = [];
+for (const size of sizes) {
+  const [w, h] = size.split('x').map(Number);
+  for (const mood of moods) for (const sw of switches) {
+    const pg = await b.newPage({ viewport: { width: w, height: h } }); const errs = [], logs = [];
+    pg.on('pageerror', e => errs.push(String(e))); pg.on('console', m => { const t = m.text(); if (m.type() === 'error') errs.push(t); if (/^\[(kit|city)\]/.test(t)) logs.push(t); });
+    const url = `${base}/?${entry}&mood=${mood}${sw === 'on' ? '&city=1' : ''}${arg('extra', '')}`;
+    const t0 = Date.now();
+    await pg.goto(url, { timeout: 240000 });
+    await pg.waitForFunction(() => window.__arcade && window.__vlDebug && document.getElementById('loading')?.hidden, null, { timeout: 300000 });
+    // wait for the court's kit and (switch on) the city to be dressed, not for a timer
+    for (let i = 0; i < 240 && !(logs.some(l => l.startsWith('[kit] court dressed')) && (sw !== 'on' || logs.some(l => l.startsWith('[city] ready')))); i++) await pg.waitForTimeout(500);
+    const loadS = (Date.now() - t0) / 1000;
+    await pg.evaluate(() => window.__arcade.simulate(2));
+    await pg.addStyleTag({ content: '.goal-line,.context-act,.tap-prompt,.thought,.story-card,.speech,.toast,.world-label,.control-hint,.beacon-edge,.round,.place-name,#place,.target-brackets,.satchel-bar,.brand,.hint,.joystick,.stick,.pause-btn,.menu-btn,#route{visibility:hidden!important}' });
+    // --eval "<js expression>": print what it gives once the views' page is ready (looking around, not part of the views)
+    if (arg('eval', '')) console.log('eval', JSON.stringify(await pg.evaluate(arg('eval', ''))).slice(0, 4000));
+    for (const v of pick) {
+      const V = VIEWS[v];
+      await pg.evaluate(() => window.__arcade.frame(null));
+      if (V.pose) await pg.evaluate(p => window.__arcade.pose(p[0], p[1], p[2], p[3], p[4], p[2] + Math.PI), V.pose);
+      await pg.evaluate(() => window.__arcade.simulate(1));
+      if (V.frame) await pg.evaluate(f => window.__arcade.frame(f[0], f[1]), V.frame);
+      await pg.waitForTimeout(400);
+      const info = await pg.evaluate(() => {
+        const A = window.__arcade, r = window.__vlDebug.renderer; A.draw(); const i = r.info;
+        const o = { tris: i.render.triangles, calls: i.render.calls, programs: i.programs?.length ?? null, geometries: i.memory.geometries, textures: i.memory.textures };
+        // memory by walking the scene: unique geometries' attribute and index bytes, unique textures at 4 bytes a texel
+        // plus a third for mips (an estimate of what is uploaded); and the city's own share
+        const sc = window.__vlDebug.scene;
+        const gs = new Set(), ts = new Set(), cg = new Set(), ct = new Set();
+        const texOf = m => Object.values(m ?? {}).filter(x => x && x.isTexture);
+        sc?.traverse(x => { if (!x.geometry) return; let city = false; for (let q = x; q; q = q.parent) if (q.userData?.city) { city = true; break; }
+          gs.add(x.geometry); if (city) cg.add(x.geometry);
+          for (const m of [].concat(x.material ?? [])) for (const t of texOf(m)) { ts.add(t); if (city) ct.add(t); } });
+        const gb = set => { let n = 0; for (const g of set) { for (const a of Object.values(g.attributes)) n += a.array.byteLength; if (g.index) n += g.index.array.byteLength; } return n; };
+        const tb = set => { let n = 0; for (const t of set) { const im = t.image; const W = im?.width ?? im?.videoWidth ?? 0, H = im?.height ?? im?.videoHeight ?? 0; n += W * H * 4 * (t.generateMipmaps !== false ? 4 / 3 : 1); } return n; };
+        o.geomMB = +(gb(gs) / 1e6).toFixed(2); o.texMB = +(tb(ts) / 1e6).toFixed(2); o.cityGeomMB = +(gb(cg) / 1e6).toFixed(2); o.cityTexMB = +(tb(ct) / 1e6).toFixed(2);
+        o.city = window.__vlCity?.stats ?? null;
+        return o;
+      });
+      const file = `${out}/${v}-${mood}-${sw}-${w}x${h}.png`; await pg.screenshot({ path: file });
+      const row = { view: v, mood, switch: sw, size, loadS, ...info }; results.push(row); console.log(JSON.stringify(row));
+    }
+    if (errs.length) console.log('errors', JSON.stringify(errs.slice(0, 4)));
+    console.log('logs', JSON.stringify(logs.filter(l => /city|court dressed/.test(l)).map(l => l.slice(0, 160))));
+    await pg.close();
+  }
+}
+fs.writeFileSync(`${out}/counts.json`, JSON.stringify(results, null, 1));
+await b.close(); srv.close();
+// the sheets: rows are views, columns mood x switch, each cell labelled; written as JPG (cells 640 px wide)
+const py = `
+import json, sys
+from PIL import Image, ImageDraw, ImageFont
+out, label = sys.argv[1], sys.argv[2]
+rows = json.load(open(out + '/counts.json'))
+sizes = sorted(set(r['size'] for r in rows), key=lambda s: -int(s.split('x')[0]))
+try: font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 16)
+except Exception: font = ImageFont.load_default()
+for size in sizes:
+    rs = [r for r in rows if r['size'] == size]
+    views = list(dict.fromkeys(r['view'] for r in rs)); cols = list(dict.fromkeys((r['mood'], r['switch']) for r in rs))
+    w, h = map(int, size.split('x')); cw = 640; ch = round(h * cw / w); top = 30
+    sheet = Image.new('RGB', (cw * len(cols), top + (ch + 24) * len(views)), (24, 22, 30)); d = ImageDraw.Draw(sheet)
+    d.text((8, 6), f'cityviews {label} {size}  columns: ' + '  |  '.join(f'{m} city={s}' for m, s in cols), fill=(255, 255, 255), font=font)
+    for i, v in enumerate(views):
+        for j, (m, s) in enumerate(cols):
+            r = next((x for x in rs if x['view'] == v and x['mood'] == m and x['switch'] == s), None)
+            if not r: continue
+            im = Image.open(f"{out}/{v}-{m}-{s}-{size}.png").convert('RGB').resize((cw, ch), Image.LANCZOS)
+            y = top + i * (ch + 24); sheet.paste(im, (j * cw, y + 24))
+            d.text((j * cw + 6, y + 3), f"{v} {m} city={s}  {r['tris']:,} tris  {r['calls']} draws", fill=(255, 230, 160), font=font)
+    sheet.save(f'{out}/sheet-{size}.jpg', quality=88)
+    small = sheet.copy(); small.thumbnail((1800, 100000)); small.save(f'{out}/sheet-{size}-view.jpg', quality=85)
+    print('sheet', f'{out}/sheet-{size}.jpg', sheet.size)
+`;
+try { console.log(execFileSync('python3', ['-c', py, out, label]).toString().trim()); } catch (e) { console.log('sheet failed', String(e).slice(0, 300)); }

@@ -50,6 +50,7 @@ import { buildBanners } from './kit/banners';
 import { buildSayings, sayingsInWorld, setLiveSigns } from './kit/sayings';
 import { ECHO_SAYINGS } from './worlds/first-words-echo';
 import { buildCourtKit, COURT_SIGNS } from './court-kit';
+import { buildCity } from './city/city';import { CITY_SEA } from './worlds/first-words-city';   // (task C1: the first area as a floating city, ?city=1)
 import { warmUp } from './kit/warm';
 import { meshFirstHit } from './kit/tri-bvh';
 import { singlePassWhereSafe } from './kit/single-pass';
@@ -81,6 +82,7 @@ import { save, PLACE } from './save';
 import { BUILD } from './build-info';
 import { buildUtterLab } from './utter-lab';
 import { UTTER_LAB, UTTER_LAB_SOURCES, UTTER_LAB_B, UTTER_LAB_B_SOURCES, UTTER_LAB_B_VARIANT } from './worlds/utter-lab';
+import { buildDream, dreamLabOpts, type Dream } from './dream/dream';   // (task D1) say anything, typed or spoken: ?dream=1
 import { NGRAM_LAB, NGRAM_LAB_SOURCES, NGRAM_LAB_VARIANT } from './worlds/ngram-lab';
 import { CANOPY_FOCUS, CANOPY_HEAD, SIGHT_SHOT, clearSight } from './canopy';
 import { collectFaders, fadeOccluders, adoptFaders } from './occluders';
@@ -246,6 +248,7 @@ const zip=zipRig?zipRig.root:new URLSearchParams(location.search).get('character
 // islands can sit higher than the town (Loom Isle): the ground Zip stands on is lifted
 let groundLift=0;
 let utterLab:ReturnType<typeof buildUtterLab>|null=null;   // the utterance test area (lab=utter), set up after the guide
+let dream:Dream|null=null;   // (task D1) ?dream=1: Zip's say line and what he makes (src/dream/dream.ts), set up after the lab
 const standingY0=facadeStudy ? .130-new T.Box3().setFromObject(zip).min.y : .13;
 zip.position.copy(arrival).setY((standingY0+groundLift));scene.add(zip);
 
@@ -752,7 +755,7 @@ if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood
 (window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;
 // the cloud sea (kit/cloud-sea): billowing tops to the horizon, lit by the hour; it replaces the painted rings. ?sea=0 off;
 // ?seaskip=0 marches every pixel again (no skipping of what the scene hides, task M2), for an A/B
-const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea,res:+(paintedParams.get('seares')??gfx.cloudSeaRes),lite:paintedParams.get('sealite')==='1',bisect:paintedParams.get('seab')?+paintedParams.get('seab')!:undefined,skipHidden:paintedParams.get('seaskip')!=='0',shadow:paintedParams.get('seash')?+paintedParams.get('seash')!:undefined}):null;(window as any).__vlSea=cloudSea;
+const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea,res:+(paintedParams.get('seares')??gfx.cloudSeaRes),lite:paintedParams.get('sealite')==='1',bisect:paintedParams.get('seab')?+paintedParams.get('seab')!:undefined,skipHidden:paintedParams.get('seaskip')!=='0',shadow:paintedParams.get('seash')?+paintedParams.get('seash')!:undefined,...(paintedParams.get('city')==='1'?CITY_SEA:{})}):null;(window as any).__vlSea=cloudSea;
 // mist where falls meet the clouds (kit/water), with a rainbow when the sun is behind you
 const mist=cloudSea&&paintedParams.get('water')!=='0'?buildMist(scene):null;
 if(cloudSea){scene.getObjectByName('painted-backdrop')?.traverse(o=>{if((o as T.Mesh).isMesh)o.visible=false});const puff=cloudPuffMaterial(cloudSea);scene.traverse(o=>{if(o.name==='cloud-masses')(o as T.Mesh).material=puff;if(o.name==='cloud-sea-banks')o.visible=false})}
@@ -864,6 +867,7 @@ const wayThread=!trailOn&&facadeStudy&&paintedParams.get('thread')!=='0'?createW
 const courtKitOn=ERA_NEW&&facadeStudy&&paintedParams.get('kit')!=='0';   // (task P1-K: the court in the year-4000 kit; kit=0 or era=0: the old court)
 const sayings=storyOn&&facadeStudy&&paintedParams.get('sayings')!=='0'?buildSayings(scene,ECHO_SAYINGS,courtKitOn?COURT_SIGNS:undefined):null;(window as any).__vlSayings=sayings;
 const courtKit=courtKitOn?buildCourtKit(scene,{low:gfx.tier==='low',circle:facade.addSolidCircle,box:facade.addSolidBox,speaking:()=>guide?guide.speakingAt().map(p=>p.toArray()):[],dusk:()=>skyMood?.state.lamps??0}):null;   // (P1-K2: every piece's foot; lamps brighten by speech, the skyline at dusk)
+const city=paintedStudy&&paintedParams.get('city')==='1'?buildCity(scene,{tier:gfx.tier,dusk:()=>skyMood?.state.lamps??0}):null;   // (task C1: the lower town, spires, bridges and neighbour districts)
 /* (task P1-V2: on the isles too: it was off once Zip had landed on any isle, so the boards a twist depends on could not be read on foot) (task R: every isle's signs, sayingsInWorld.near) (task U; a blind critic, 29 Nov: "signs repeat their whole text as floating speech bubbles … the harbour log bubble stayed on screen for a dozen screens"): the close-up copy of a sign's writing shows only while the camera faces the sign, for a read's worth of time (about 200 words a minute, 2.5 s at least) once per visit; it comes back after Zip walks away and returns */
 let sayingVisit:{id:string,t0:number}|null=null;const sayV=new T.Vector3(),sayD=new T.Vector3();
 function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!document.querySelector('.engine-mode,.puzzle-mode')?sayingsInWorld.near(zip.position):null;
@@ -943,8 +947,9 @@ const story=guide&&!labId?buildStory(scene,{guide,camera,/* (task K5) prompts fo
   a hook) turns; the view stays the player's. Moved somewhere else, the view comes round behind him as before */const moved=Math.hypot(x-zip.position.x,z-zip.position.z)>TELEPORT_KEEP;zip.position.set(x,(standingY0+groundLift),z);contact.position.set(x,(contactY0+groundLift),z);zip.rotation.y=y;if(moved){camTurn.teleport+=Math.abs(((y-yaw+Math.PI*3)%(Math.PI*2))-Math.PI);yaw=y;facadeMoveYaw=y}updateLocation();cameraUpdate(1)}}):null;
 const labB=labId==='utter-b';   // a variant of the test area, to compare designs (docs/UTTER-DESIGN.md)
 const labNg=labId==='ngram';   // the next-word engine lab (worlds/ngram-lab.ts)
-utterLab=guide&&(labId==='utter'||labB||labNg)?buildUtterLab(scene,{guide,host:appHost,camera,zip:()=>zip.position,addWalk:facade.addWalkRegion,spec:labNg?NGRAM_LAB.utter:labB?UTTER_LAB_B:UTTER_LAB,sources:labNg?NGRAM_LAB_SOURCES:labB?UTTER_LAB_B_SOURCES:UTTER_LAB_SOURCES,variant:labNg?{...NGRAM_LAB_VARIANT,ngram:NGRAM_LAB}:labB?UTTER_LAB_B_VARIANT:undefined,setYaw:y=>{yaw=y},turnTo:y=>{glanceYaw=y;glanceT=1.4;glanceGoal=(guide?.goalText??'').replace(/\(.*\)/,'');if(guide?.beaconAt)glanceFrom.copy(guide.beaconAt)},teleport:(x,z)=>{zip.position.set(x,(standingY0+groundLift),z);contact.position.set(x,(contactY0+groundLift),z);zip.rotation.y=-Math.PI/2;yaw=-Math.PI/2;facadeMoveYaw=-Math.PI/2;updateLocation();cameraUpdate(1)}}):null;
+utterLab=guide&&(labId==='utter'||labB||labNg)?buildUtterLab(scene,{guide,host:appHost,camera,zip:()=>zip.position,addWalk:facade.addWalkRegion,spec:labNg?NGRAM_LAB.utter:labB?UTTER_LAB_B:UTTER_LAB,sources:labNg?NGRAM_LAB_SOURCES:labB?UTTER_LAB_B_SOURCES:UTTER_LAB_SOURCES,variant:labNg?{...NGRAM_LAB_VARIANT,ngram:NGRAM_LAB}:labB?UTTER_LAB_B_VARIANT:undefined,setYaw:y=>{yaw=y},turnTo:y=>{glanceYaw=y;glanceT=1.4;glanceGoal=(guide?.goalText??'').replace(/\(.*\)/,'');if(guide?.beaconAt)glanceFrom.copy(guide.beaconAt)},teleport:(x,z)=>{zip.position.set(x,(standingY0+groundLift),z);contact.position.set(x,(contactY0+groundLift),z);zip.rotation.y=-Math.PI/2;yaw=-Math.PI/2;facadeMoveYaw=-Math.PI/2;updateLocation();cameraUpdate(1)},...(paintedParams.get('dream')==='1'&&labId==='utter'?dreamLabOpts(()=>dream):{})}):null;
 if(utterLab){appHost.classList.add('story-mode');(window as any).__vlUtterLab=utterLab;}
+dream=guide&&paintedParams.get('dream')==='1'?buildDream({scene,camera,host:appHost,guide,tier:gfx.tier,zip:()=>zip.position,zipYaw:()=>zip.rotation.y,walkable:walkXZ,groundY:()=>groundLift,lift:y=>{groundLift=y;zip.position.y=standingY0+groundLift;contact.position.y=contactY0+groundLift},ride:(p,y)=>{ridePos=p?(ridePos??new T.Vector3()).copy(p):null;if(y!==undefined)rideYaw=y},solid:{add:facade.addSolidBox,remove:facade.removeSolidBox as any},free:()=>!paused&&!guide.cardOpen&&!story?.frozen&&!title?.active&&!(story?.shot??utterLab?.shot)&&!utterLab?.open&&!utterLab?.busy&&!ridePos,lab:utterLab?.dreamLab??null}):null;if(dream)(window as any).__vlDream=dream;   // (task D1)
 if(guide&&scape){const st=guide.stars.bind(guide);guide.stars=(...a:Parameters<typeof st>)=>{scape.cue('stop-done');return st(...a)}}   // (P1-M: each stars banner, a cadence of the place's theme: worlds/first-words-sound.ts cues)
 if(story){appHost.classList.add('story-mode');const mp=document.querySelector('.menu-card p');if(mp)mp.textContent='Paused.';/* (10 Dec, review B 4: the facade study's "Sunward Conservatory" plate is stale here: the real place or nothing) */const bs=document.querySelector('.brand span');if(bs)bs.textContent='';(window as any).__vlStory=story;}
 // (task P1-H1) the in-world interface, behind a switch: `hud=world` (`&letters=page|canvas`, `&face=`); off, nothing changes. (P1-H2: treatment B,
@@ -1159,9 +1164,9 @@ function tick(now:number){raf=0;if(paused||document.hidden)return;
   const dt=hitStop.take(Math.min(.05,Math.max(0,(now-last)/1000)));/* a hit-stop holds the game's clock (kit/hitstop.ts) */last=now;step(dt);render();updateStats(now);gpuHintTick(now);schedule()}
 function step(dt:number){elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zipSpeed=dt>0?moveAmount/dt:0;
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
-  zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);hudWorld?.tick(dt,zipSpeed);
+  zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);dream?.tick(dt);guide?.tick(dt,zipSpeed,elapsed);hudWorld?.tick(dt,zipSpeed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
-  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;courtKit?.tick(dt)}
+  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;courtKit?.tick(dt);city?.tick(dt)}
 
 let greetUntil=-1,waveBackAt=-1;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
@@ -1244,7 +1249,7 @@ Object.defineProperty(window,'__arcade',{value:{
     for(const k of input.keys??[])keys.add(k);
     if(input.walkTo){walkPath=[];walkTarget=new T.Vector3(input.walkTo[0],.13,input.walkTo[1]);walkStuck=0;walkDetour=0;walkDetourT=0}
     const n=Math.max(1,Math.round(seconds/.05));
-    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);if(simLife&&!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:sp});story?.tick(dt);utterLab?.tick(dt);guide?.tick(dt,sp,elapsed);hudWorld?.tick(dt,sp);tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt)}
+    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);if(simLife&&!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:sp});story?.tick(dt);utterLab?.tick(dt);dream?.tick(dt);guide?.tick(dt,sp,elapsed);hudWorld?.tick(dt,sp);tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt)}
     for(const k of input.keys??[])keys.delete(k);
     if(input.walkTo){walkTarget=null;walkMark.visible=false}
     tickMood();tickDream(.05,0);   /* (task H: the sky, its moods, the cloud sea and the dream layer follow in captures too) */

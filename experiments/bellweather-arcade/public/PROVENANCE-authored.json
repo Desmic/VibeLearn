@@ -50,6 +50,97 @@
    "tool": "Blender 5.2.2 via MCP",
    "license": "project-owned",
    "sha256": "e3cfacf690c787b16fe65e8bdc51adc8a3313cb7f17ebf3e7cb78073b68da09c"
+  },
+  "city/city-craft.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_craft.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "57763537c9b11b477c631310c69a56645c2275c47eb8226cf6e1571505a28623"
+  },
+  "city/city-dome.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_dome.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "5ceb4853f11805098aa6e3009f974fb0517f8ac7aa245cc358f729e0ac840383"
+  },
+  "city/city-foundry.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_foundry.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "3613cd35426a59b5ae069f3e53f78155d9f5f85f11ec5ae2d2ea90b303ed639c"
+  },
+  "city/city-garden.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_garden.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "856a1f92e655f8e85d233d9b7e257e318944f68abe9abfc8d4bed2c47e79e08c"
+  },
+  "city/city-home.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_homes.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "6e69d514326a387656836d07da2d8c84a451c2300f812e597e80c01d195d7a0a"
+  },
+  "city/city-market.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_market.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "21ca077f94427456952ae88dd8663efa55e83ff44a0a8a3467a3f5ff8c909c1d"
+  },
+  "city/city-rowhouse.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_rowhouse.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "f8c4a46538d05b9bd7434a4add5a6ea77e1fc6e5d2c66ccaa79bc746a7fc8c6f"
+  },
+  "city/city-signworks.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_signworks.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "259447437a28194aeafa996606924895ae0616c6eae5b78a32de563e4a96ac19"
+  },
+  "city/city-spire.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_spire.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "26ff027ea748a2a5437335b09432f9582747c5d809169592e1bddc71a7adf322"
+  },
+  "city/city-stairs.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_stairs.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "c5a76d73382be54ced2afbbeee5a8a26590a4ffb8196a263dcfa23968b57e0a2"
+  },
+  "city/city-terrace.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_terrace.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "72d6cb33b4a4594a200c382001065102edf30aca8415f432a13d2beb01767bcf"
+  },
+  "city/city-tower.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_tower.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "a8554375605a1cffbab3730f840080474c7ba35876c37f62a65fa1ef0b114b5e"
+  },
+  "city/city-underside.glb": {
+   "origin": "original",
+   "script": "authoring/city/build_underside.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "ffcd637c43425049a538c15ed12b6ca9a03873aa702ab074590fe64c801ae8ff"
   }
  }
 }

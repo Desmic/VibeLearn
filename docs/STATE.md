@@ -18,9 +18,21 @@ section first, and inside a section the entries run oldest to newest.
   look; the first area becomes a floating city; the Warden jumps worlds by portal; players say things into
   existence by typing or microphone. Two tracks now run at once, look work is gated by fixed views and his RTX
   instead of flow tests and blind runs, and "no Stop 4 until 8" is treated as suspended until he says otherwise.
-- **Running now:** worker C1 (branch `c1`, `docs/briefs/task-C1.md`): the first three minutes' four views as a real
-  floating city, behind `?city=1`. Worker D1 (branch `d1`, `docs/briefs/task-D1.md`): a typed or spoken phrase made
-  from what Zip knows, behind `?dream=1`.
+- **The city, first pass (C1), merged 14 Dec behind `?city=1`** (cloud ae79d2b; build b-137f5d00f1da): 13 building
+  families by Blender Python (3.67 MB), the lower town, ten spires, bridges, undersides, craft. Inside its budget
+  (at most +177,000 triangles and +47 draw calls per view), check 18 of 18, switch off unchanged. **Not at the
+  bar:** beside the Conservatory the buildings read as toys, and from inside the court almost nothing changed.
+  Sheets: `/tmp/claude-0/C1/after/` in the cloud. Not seen on a real GPU.
+- **Say anything, first pass (D1), merged 14 Dec behind `?dream=1`** (cloud 0e5b190; build b-1c72af03b9b1 holds
+  both first passes): Enter or a tap on Zip's chest ring opens a line lettered beside him; type, or tap the
+  microphone mark; he holds five words on open ground and the oldest fall out; an unknown word becomes the nearest
+  he knows ("No 'castle' in me. Nearest I know: 'tower'."); 9 -> 67 things, 3 -> 6 kinds (adds climb, carry, sound);
+  six made things at most, "unsay" takes one back. Test area: `lab=utter&dream=1`. Its own test 35 of 35; check 18
+  of 18. **Weak:** the things are plain shapes and can fill the view; nothing in the court says the line exists; a
+  tap on Zip's chest clashes with the paint interface's way-finder; a real microphone, a phone keyboard and a real
+  GPU are untried. With Chrome's speech recognition the browser sends audio to Google; our code sends nothing.
+- **Running now:** worker C1b (branch `c1b`, `docs/briefs/task-C1b.md`): five hero buildings at the Conservatory's
+  level, an upper town so the city shows from inside the court, hierarchy and quiet.
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
   1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
   0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no

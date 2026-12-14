@@ -163,9 +163,10 @@
       "needs": [
         "build"
       ],
-      "proves": "Every place that asks the player to say a thing into existence (kit/utter.ts) is solvable from the words it offers, has more than one working phrasing and at least two different ways to be wrong.",
+      "proves": "Every place that asks the player to say a thing into existence (kit/utter.ts) is solvable from the words it offers, has more than one working phrasing and at least two different ways to be wrong. A spec with free-phrase rules (task D1) also: every catalogue thing can be made by two phrasings, every modifier changes something measurable on every thing, unknown words resolve deterministically, the context rule drops the right words, the blocklist catches none of its own words.",
       "affects": [
         "src/kit/utter.ts",
+        "src/kit/word-space.ts",
         "src/worlds/**"
       ]
     },
@@ -307,6 +308,32 @@
         "src/kit/utter.ts",
         "src/worlds/utter-lab.ts",
         "src/kit/word-ring.ts"
+      ]
+    },
+    {
+      "id": "dreamtest",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "flow",
+        "learning"
+      ],
+      "run": "node tools/dreamtest.mjs --viewport 844x390 [--input touch]",
+      "cost": "~8 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Say anything (?dream=1): the say line opens in the world (Enter, a tap on Zip's chest ring), typing never fires the game's keys, ten kinds of phrase (known, unknown, too long, nonsense, empty, very long, blocked, heard on a stub microphone, unsay, over the limit) make what they should, drop what falls out of the context and get the right thought from Zip; a thing to stand on lifts him, one that carries carries him, one that sounds rings; at a place in the test area the place judges the phrase.",
+      "affects": [
+        "src/dream/**",
+        "src/kit/say-line.ts",
+        "src/kit/word-space.ts",
+        "src/kit/utter.ts",
+        "src/kit/made-things.ts",
+        "src/worlds/first-words-dream-words.ts",
+        "src/utter-lab.ts",
+        "src/main.ts"
       ]
     },
     {
@@ -1373,6 +1400,25 @@
       ],
       "proves": "Nothing (screenshots and counts only): frames from the player's eye along the main path at several screen sizes, with triangles, draw calls and programs for each frame.",
       "affects": []
+    },
+    {
+      "id": "cityviews",
+      "scope": "game",
+      "kind": "look-dev",
+      "lanes": [
+        "art"
+      ],
+      "run": "node tools/cityviews.mjs --root out --out DIR [--sizes 1280x720,844x390] [--quality high] [--moods morning,dusk] [--switch off,on] [--views V1,V2,V3,V4]",
+      "cost": "~1 min a load (8 loads for the full sheet)",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "Nothing (screenshots and counts only): task C1's four fixed views of the first area (arriving toward the arch, the outlook rail looking out and down, the bell garden toward the skyline, a high wide view) with the city switch (?city=1) off and on, morning and dusk, with triangles, draw calls and geometry and texture memory per frame, and one labelled sheet per screen size.",
+      "affects": [
+        "src/city/city.ts",
+        "src/worlds/first-words-city.ts"
+      ]
     },
     {
       "id": "hud-goals",

@@ -10,11 +10,18 @@
 // version (a model making the look of an unknown thing) keeps this contract: the archetype
 // gives behaviour, the generator only the look.
 
-export type Archetype = 'span' | 'light' | 'prop';
+import { buildWordSpace, type WordSpaceSpec } from './word-space';
+
+/** what a thing does: crosses a gap (span), lights (light), just stands (prop); since task D1 also: something to stand on or
+ *  climb (climb: size is its top's height, m), something that carries (carry: size is how far, m; `moves` how), something
+ *  that sounds (sound: size is how loud, 0..2) */
+export type Archetype = 'span' | 'light' | 'prop' | 'climb' | 'carry' | 'sound';
 export interface ThingSpec {
   archetype: Archetype;
-  /** span: length in metres; light: brightness 0..2 */
+  /** span: length in metres; light: brightness 0..2; climb: height (m); carry: reach (m); sound: loudness 0..2 */
   size: number;
+  /** carry: how it carries (a rolling thing cannot cross open sky) */
+  moves?: 'float' | 'fly' | 'roll';
   /** a span this weak gives way under the protagonist (paper, noodle) */
   weak?: boolean;
   /** how it looks (the game's builder picks a model or a procedural shape) */
@@ -24,12 +31,21 @@ export type WordSpec =
   | { kind: 'thing'; thing: string; /** before another thing, it says what that thing is made of ("rope bridge") */ asMaterial?: { material: string; weak?: boolean; glow?: number } }
   | { kind: 'size'; scale: number }
   | { kind: 'material'; material: string; weak?: boolean; /** light made of it shines this much (stone: barely) */ glow?: number }
-  | { kind: 'facing'; away: boolean };
+  | { kind: 'facing'; away: boolean; /** turned this far (radians) instead of round (task D1: left, right) */ turn?: number }
+  // (task D1) modifiers that combine: a colour, a number of them, floating, glowing
+  | { kind: 'colour'; colour: string }
+  | { kind: 'number'; count: number }
+  | { kind: 'float' }
+  | { kind: 'glow'; glow: number };
 export interface SiteSpec {
   id: string;
   /** what the place needs, in the player's words (shown on a sign) */
   asks: string;
-  need: { archetype: 'span'; length: number } | { archetype: 'light'; brightness: number };
+  need: { archetype: 'span'; length: number } | { archetype: 'light'; brightness: number }
+    | { archetype: 'climb'; height: number } | { archetype: 'carry'; distance: number; /** open sky: a rolling thing falls */ over?: 'sky' | 'ground' }
+    | { archetype: 'sound'; loudness: number }
+    /** (task D1) open ground: nothing is asked, anything made stands (and does what it does) */
+    | { archetype: 'any' };
   /** words the player carries here (cumulative with earlier sites is up to the game) */
   words: string[];
   /** how many words the engine reads at once (its context) */
@@ -58,12 +74,41 @@ export interface UtterSpec {
   sites: SiteSpec[];
   /** what a newcomer should feel here (drafts until the designer confirms; blind interviews note them) */
   experience?: { id: string; text: string; draft?: boolean }[];
+  /** (task D1) free phrases, typed or spoken: how the engine reads them (readFree) */
+  dream?: DreamRules;
   /** what the world says for each outcome (keys: Reason, plus 'late', 'guessed', and optional
    *  '<reason>-sized' when a size word caused it); {thing}, {word} and {material} are filled in */
   lines: Record<string, string>;
 }
 
-export type Reason = 'works' | 'too-short' | 'too-weak' | 'wrong-way' | 'wrong-kind' | 'too-dim' | 'nothing';
+export type Reason = 'works' | 'too-short' | 'too-weak' | 'wrong-way' | 'wrong-kind' | 'too-dim' | 'nothing'
+  /** (task D1) a climb too low to reach; a sound too quiet to be heard; a rolling thing over open sky */
+  | 'too-low' | 'too-quiet' | 'falls';
+/** the outcomes each kind of need can have besides works, wrong-kind and nothing (validateUtter asks a line for each used) */
+export const NEED_REASONS: Record<string, Reason[]> = { span: ['too-short', 'too-weak', 'wrong-way'], light: ['too-dim'], climb: ['too-low', 'too-weak'], carry: ['too-short', 'too-weak', 'falls'], sound: ['too-quiet'], any: [] };
+
+/** (task D1) how free phrases are read: the context the engine holds, the words it knows to begin with, the space unknown words
+ *  are resolved in, and the words it will not say */
+export interface DreamRules {
+  /** how many words it holds (every word counts, as every token does), and which fall out first */
+  slots: number; memory: 'first' | 'recent';
+  /** lexicon words it has read before the player arrives (more join as it reads the world: readFree's `known`) */
+  known: string[];
+  /** the word vectors (kit/word-space.ts): the outer limit of what it can read at all */
+  vectors: WordSpaceSpec;
+  /** a word resolves to its nearest known word only this close (cosine); further, it reads as nothing it knows */
+  minScore: number;
+  /** words that carry no meaning here ("a", "the"): read (they take room) but make nothing */
+  fillers: string[];
+  /** spellings read as another word ("2" -> "two") */
+  aliases?: Record<string, string>;
+  /** words it will not say: a phrase holding one makes nothing and is never shown */
+  blocklist: string[];
+  /** a phrase starting with one of these takes a made thing back (the rest of the phrase names which) */
+  unsay: string[];
+  /** how many made things may stand at once (the oldest frays away for a new one) */
+  limit: number;
+}
 export interface Made {
   /** the thing made (after a guess, if the phrase named none) */
   thing: string | null;
@@ -81,23 +126,39 @@ export interface Made {
   sized: boolean; sizeWord: string | null;
   works: boolean;
   reason: Reason;
+  /** (task D1) the combining modifiers: its colour, how many, floating, how much it glows (0: not), turned (radians) */
+  colour?: string | null; count?: number; floating?: boolean; glow?: number; turn?: number;
+  /** (task D1) what its size words multiplied its size by */
+  scale?: number;
+  /** (task D1) its archetype, and a summary of everything that makes it what it is (two equal sigs: the same result) */
+  archetype?: Archetype | null; sig?: string;
 }
 
 /** Read the phrase in order, as the engine does: modifiers wait for a thing; the first thing
  *  named is made at once, with the modifiers read so far; words after it are too late. With no
  *  thing named, the engine finishes the phrase with its own guess for the last modifier. */
 export function speak(spec: UtterSpec, words: string[], site: SiteSpec): Made {
-  let scale = 1, material: string | null = null, weak = false, away = false, thing: string | null = null, guessed = false, sized = false, glow = 1, sizeWord: string | null = null;
-  const late: string[] = [];
-  const apply = (w: WordSpec, word: string) => {
-    if (w.kind === 'size') { scale *= w.scale; sized = true; sizeWord = word; }
-    else if (w.kind === 'material') { material = w.material; weak = weak || !!w.weak; glow = w.glow ?? 1; }
-    else if (w.kind === 'facing') away = w.away;
-  };
   // more words than fit: the engine keeps the first ones (the rest are never read), or, with a
   // working memory ('recent'), the newest ones: the oldest fall out, as from a model's context
   const recent = site.memory === 'recent' && words.length > site.slots;
   const read = recent ? words.slice(-site.slots) : words.slice(0, site.slots), forgotten = recent ? words.slice(0, words.length - site.slots) : [];
+  return compose(spec, read, forgotten, site);
+}
+
+/** what the words read make, judged against the site's need (speak and readFree share it) */
+function compose(spec: UtterSpec, read: string[], forgotten: string[], site: SiteSpec): Made {
+  let scale = 1, material: string | null = null, weak = false, away = false, thing: string | null = null, guessed = false, sized = false, glow = 1, sizeWord: string | null = null;
+  let colour: string | null = null, count = 1, floating = false, shine = 0, turn = 0;
+  const late: string[] = [];
+  const apply = (w: WordSpec, word: string) => {
+    if (w.kind === 'size') { scale *= w.scale; sized = true; sizeWord = word; }
+    else if (w.kind === 'material') { material = w.material; weak = weak || !!w.weak; glow = w.glow ?? 1; }
+    else if (w.kind === 'facing') { away = w.away; turn = w.turn ?? (w.away ? Math.PI : 0); }
+    else if (w.kind === 'colour') colour = w.colour;
+    else if (w.kind === 'number') count = w.count;
+    else if (w.kind === 'float') floating = true;
+    else if (w.kind === 'glow') shine = Math.max(shine, w.glow);
+  };
   read.forEach((word, i) => {
     const w = spec.lexicon[word]; if (!w) return;
     if (thing) { late.push(word); return; }
@@ -111,14 +172,99 @@ export function speak(spec: UtterSpec, words: string[], site: SiteSpec): Made {
     if (last) { thing = spec.guesses[last]; guessed = true; }
   }
   const t = thing ? spec.things[thing] : null;
-  const made = { thing, guessed, size: t ? +(t.size * scale * (t.archetype === 'light' ? glow : 1)).toFixed(2) : 0, material, weak: weak || !!t?.weak, away, late, forgotten, sized, sizeWord, works: false, reason: 'nothing' as Reason };
+  // a light that glows brighter (a glowing lantern) is brighter: the glow word lifts a light's brightness
+  const size = t ? +(t.size * scale * (t.archetype === 'light' ? glow * (1 + shine) : 1)).toFixed(2) : 0;
+  const made: Made = { thing, guessed, size, material, weak: weak || !!t?.weak, away, late, forgotten, sized, sizeWord, works: false, reason: 'nothing' as Reason,
+    colour, count: t ? count : 0, floating: !!t && floating, glow: t ? shine : 0, turn: t ? +turn.toFixed(3) : 0, archetype: t?.archetype ?? null, scale: +scale.toFixed(3) };
+  made.sig = t ? [thing, material, size, colour, count, floating, shine, made.turn, made.weak].join('|') : 'nothing';
   if (!t) return made;
   const n = site.need;
-  if (t.archetype !== n.archetype) made.reason = 'wrong-kind';
+  if (n.archetype === 'any') made.reason = 'works';
+  else if (t.archetype !== n.archetype) made.reason = 'wrong-kind';
   else if (n.archetype === 'span') made.reason = made.away ? 'wrong-way' : made.weak ? 'too-weak' : made.size < n.length ? 'too-short' : 'works';   // a weak span fails as weak (the more visible joke) even if short too
-  else made.reason = made.size < n.brightness ? 'too-dim' : 'works';
+  else if (n.archetype === 'light') made.reason = made.size < n.brightness ? 'too-dim' : 'works';
+  else if (n.archetype === 'climb') made.reason = made.weak ? 'too-weak' : made.size < n.height ? 'too-low' : 'works';   // a paper tower folds under him
+  else if (n.archetype === 'carry') made.reason = t.moves === 'roll' && n.over !== 'ground' ? 'falls' : made.weak ? 'too-weak' : made.size < n.distance ? 'too-short' : 'works';
+  else made.reason = made.size < n.loudness ? 'too-quiet' : 'works';
   made.works = made.reason === 'works';
   return made;
+}
+
+/** (task D1) one word of a free phrase, as the engine read it */
+export interface FreeWord {
+  /** what was typed or heard (blocked words are never kept: '') */
+  raw: string;
+  /** as the space spells it */
+  word: string;
+  /** known: a word it has read; resolved: never read, so the nearest it knows stands in (`as`, `score`); unknown: in the space
+   *  but nothing it knows is near; nonsense: not a word it could ever read; filler: read, means nothing here */
+  read: 'known' | 'resolved' | 'unknown' | 'nonsense' | 'filler';
+  as?: string; score?: number;
+  /** fell out of its context (the oldest, or past what it holds) */
+  fell: boolean;
+  /** never read before (not in what it knows) */
+  fresh: boolean;
+}
+export interface FreeRead extends Made {
+  words: FreeWord[];
+  /** nothing at all was said */
+  empty: boolean;
+  /** a blocked word was in it: nothing made, nothing shown */
+  blocked: boolean;
+  /** a take-back ("unsay tower"): the thing it names, if any */
+  unsay: { thing: string | null } | null;
+  /** the lexicon words it composed from, in order (after resolving) */
+  said: string[];
+}
+/** the words of a phrase as the space spells them (aliases applied; empty pieces dropped) */
+export function freeWords(spec: UtterSpec, text: string): string[] {
+  const d = spec.dream; if (!d) return [];
+  const space = spaceOf(d);
+  return text.split(/[^A-Za-z0-9’']+/).map(w => w.toLowerCase().replace(/[’']/g, '')).filter(Boolean).map(w => d.aliases?.[w] ?? space.normal(w));
+}
+/** a phrase holds a blocked word (checked before anything of it is shown) */
+export function isBlocked(spec: UtterSpec, text: string): boolean {
+  const d = spec.dream; if (!d) return false;
+  const bad = new Set(d.blocklist), squash = text.toLowerCase().replace(/[^a-z]/g, '');
+  return freeWords(spec, text).some(w => bad.has(w) || bad.has(w.replace(/(ing|ed|er|s)$/, ''))) || d.blocklist.some(b => b.length >= 5 && squash.includes(b));
+}
+const spaces = new WeakMap<DreamRules, ReturnType<typeof buildWordSpace>>();
+/** the word space of a spec's dream rules (built once) */
+export function spaceOf(d: DreamRules) { let s = spaces.get(d); if (!s) { s = buildWordSpace(d.vectors); spaces.set(d, s); } return s; }
+
+/** (task D1) read a free phrase, typed or spoken, as a language model reads its prompt: split into words; the context keeps
+ *  only `slots` of them (the site's, else the dream rules'), the oldest falling out with a working memory; a word it has never
+ *  read stands in as the nearest word it knows (kit/word-space.ts); then the words are read in order as speak() reads them.
+ *  `known`: the lexicon words it has read so far (the dream rules' `known` plus what it read in the world). */
+export function readFree(spec: UtterSpec, text: string, o: { site?: SiteSpec; known: Set<string> }): FreeRead {
+  const d = spec.dream!;
+  const site: SiteSpec = o.site ?? { id: 'open', asks: '', need: { archetype: 'any' }, words: [], slots: d.slots, memory: d.memory };
+  const none = (extra: Partial<FreeRead>): FreeRead => ({ ...compose(spec, [], [], site), words: [], empty: false, blocked: false, unsay: null, said: [], ...extra });
+  if (isBlocked(spec, text)) return none({ blocked: true });
+  const all = freeWords(spec, text);
+  if (!all.length) return none({ empty: true });
+  const space = spaceOf(d), filler = new Set(d.fillers);
+  // a take-back: the rest names which thing (resolved as any word is)
+  if (d.unsay.includes(all[0])) {
+    const rest = readFree(spec, all.slice(1).join(' '), o);
+    return { ...none({}), words: rest.words, unsay: { thing: rest.thing && !rest.guessed ? rest.thing : null } };
+  }
+  const slots = site.slots, recent = (site.memory ?? 'first') === 'recent';
+  const keep = all.length <= slots ? all.map(() => true) : all.map((_, i) => recent ? i >= all.length - slots : i < slots);
+  // what it can make from: the lexicon words it knows
+  const makeable = [...o.known].filter(w => spec.lexicon[w]);
+  const words: FreeWord[] = all.map((w, i) => {
+    const fell = !keep[i], fresh = !o.known.has(w);
+    if (filler.has(w)) return { raw: w, word: w, read: 'filler', fell, fresh: false };
+    if (spec.lexicon[w] && !fresh) return { raw: w, word: w, read: 'known', fell, fresh };
+    if (!space.has(w)) return { raw: w, word: w, read: 'nonsense', fell, fresh: true };
+    const near = space.nearest(w, makeable);
+    if (!near || near.score < d.minScore) return { raw: w, word: w, read: 'unknown', fell, fresh };
+    return { raw: w, word: w, read: 'resolved', as: near.word, score: near.score, fell, fresh };
+  });
+  const said = words.filter(x => !x.fell && (x.read === 'known' || x.read === 'resolved')).map(x => x.as ?? x.word);
+  const forgotten = words.filter(x => x.fell).map(x => x.word);
+  return { ...compose(spec, said, forgotten, site), words, empty: false, blocked: false, unsay: null, said };
 }
 
 /** every phrase of 1..slots distinct words from the site's words, in order (for proofs and hints);
@@ -151,5 +297,17 @@ export function validateUtter(spec: UtterSpec): string[] {
     if (s.teaches && !spec.lines[`taught-${s.teaches.word}`] && !spec.lines.taught) out.push(`site "${s.id}" teaches "${s.teaches.word}" but there is no "taught" line`);
   }
   for (const r of ['works', 'too-short', 'too-weak', 'wrong-way', 'wrong-kind', 'too-dim', 'nothing'] as Reason[]) if (!spec.lines[r]) out.push(`no line for outcome "${r}"`);
+  // (task D1) the newer needs' outcomes need their lines only where a site asks for them
+  for (const s of spec.sites) for (const r of NEED_REASONS[s.need.archetype] ?? []) if (!spec.lines[r]) out.push(`site "${s.id}" can fail as "${r}" but there is no line for it`);
+  for (const [k, t] of Object.entries(spec.things)) if (t.archetype === 'carry' && !t.moves) out.push(`thing "${k}" carries but does not say how it moves`);
+  const d = spec.dream;
+  if (d) {
+    const space = spaceOf(d);
+    for (const p of space.problems) out.push(`word space: ${p}`);
+    for (const w of Object.keys(spec.lexicon)) if (!space.has(w)) out.push(`lexicon word "${w}" has no vector (it could never be read)`);
+    for (const w of d.known) if (!spec.lexicon[w]) out.push(`known word "${w}" is not in the lexicon`);
+    if (d.slots < 1) out.push('dream rules hold no words');
+    if (d.limit < 1) out.push('dream rules allow no made things');
+  }
   return out;
 }

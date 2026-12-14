@@ -217,3 +217,59 @@ export function buildMadeThings(scene: T.Scene, o: { camera: T.Camera; onMade?: 
     },
   };
 }
+
+// ── (task D1) things made from parts: a free phrase can make any thing a game describes as a few simple shapes ──
+// A look is data (a game's worlds/*): boxes, cylinders, balls, cones and rings, each with a colour, a place and a turn, some
+// repeated in a row (planks, steps). The thing's modifiers act on it here: a colour word paints its body (`main` parts), a
+// material re-colours and re-surfaces every part that is not `keep`, a glow lights its lit parts (and, faintly, the rest).
+
+export interface PartSpec {
+  /** box [w, h, d]; cyl [rTop, rBottom, h, sides?]; ball [r, squashY?]; cone [r, h, sides?]; torus [R, r, arc?] (arc in turns) */
+  s: 'box' | 'cyl' | 'ball' | 'cone' | 'torus';
+  d: number[];
+  at?: [number, number, number]; rot?: [number, number, number];
+  c: string;
+  /** its body: a colour word paints it */
+  main?: boolean;
+  /** a flame, a bulb, a glow: lit by a glow word (and always a little) */
+  lit?: boolean;
+  /** keeps its own look whatever it is made of (a wick, a rope) */
+  keep?: boolean;
+  /** repeated n times, each `step` further */
+  n?: number; step?: [number, number, number];
+  flat?: boolean; op?: number;
+}
+/** what a material word does to every part that is not `keep` */
+export interface MatLook { color?: string; opacity?: number; flat?: boolean; emissive?: number }
+
+const geoOf = (p: PartSpec): T.BufferGeometry => {
+  const d = p.d;
+  switch (p.s) {
+    case 'box': return new T.BoxGeometry(d[0], d[1], d[2]);
+    case 'cyl': return new T.CylinderGeometry(d[0], d[1], d[2], d[3] ?? 14);
+    case 'ball': { const g = new T.SphereGeometry(d[0], 16, 10); if (d[1]) g.scale(1, d[1], 1); return g; }
+    case 'cone': return new T.ConeGeometry(d[0], d[1], d[2] ?? 14);
+    case 'torus': return new T.TorusGeometry(d[0], d[1], 8, 28, (d[2] ?? 1) * Math.PI * 2);
+  }
+};
+/** build a look from its parts, with the thing's colour, material and glow (0..2) */
+export function buildParts(parts: PartSpec[], o: { colour?: string | null; mat?: MatLook | null; glow?: number } = {}): T.Group {
+  const g = new T.Group(), glow = o.glow ?? 0;
+  for (const p of parts) {
+    const own = !p.keep && o.mat ? o.mat : null;
+    const color = p.main && o.colour ? o.colour : own?.color ?? p.c;
+    const opacity = own?.opacity ?? p.op ?? 1;
+    const lit = p.lit ? .9 + glow * 1.2 : glow * .35 + (own?.emissive ?? 0);
+    const m = new T.MeshLambertMaterial({ color, flatShading: !!(own?.flat ?? p.flat), transparent: opacity < 1, opacity, depthWrite: opacity >= 1,
+      emissive: lit > 0 ? new T.Color(color).lerp(new T.Color('#ffffff'), p.lit ? .35 : 0) : new T.Color('#000000'), emissiveIntensity: lit });
+    m.userData.lit = !!p.lit;
+    const geo = geoOf(p);
+    for (let i = 0; i < (p.n ?? 1); i++) {
+      const mesh = new T.Mesh(geo, m), s = p.step ?? [0, 0, 0];
+      mesh.position.set((p.at?.[0] ?? 0) + s[0] * i, (p.at?.[1] ?? 0) + s[1] * i, (p.at?.[2] ?? 0) + s[2] * i);
+      if (p.rot) mesh.rotation.set(p.rot[0], p.rot[1], p.rot[2]);
+      g.add(mesh);
+    }
+  }
+  return g;
+}

@@ -2,7 +2,9 @@ import * as T from 'three';
 import type { Guide } from './guide';
 import { sfx } from './sfx';
 import { HOLO, glyph, holoMaterial, sparks, faceCamera } from './kit/holo';
-import { speak, lineFor, type Made, type UtterSpec } from './kit/utter';
+import { speak, lineFor, type Made, type UtterSpec, type FreeRead } from './kit/utter';
+import type { Dream, DreamLab } from './dream/dream';
+import { DREAM_MATERIALS } from './worlds/first-words-dream-words';
 import { pickTarget } from './kit/target';
 import { createWordRing } from './kit/word-ring';
 import { createNgram, type NgramLabSpec } from './kit/ngram';
@@ -30,6 +32,9 @@ interface Opts {
   spec: UtterSpec; sources: WordSource[];
   /** a variant of the test area, to compare designs (lab=utter-b) */
   variant?: LabVariant;
+  /** (task D1, lab=utter&dream=1) free phrases: Speak opens Zip's say line, its things are built from the catalogue, a
+   *  carrying thing takes him across (src/dream/dream.ts) */
+  dream?: () => Dream | null;
 }
 export interface LabVariant {
   /** platform radius (bigger platforms: fewer edges to bump into) */
@@ -60,6 +65,10 @@ export interface LabVariant {
   /** a next-word engine (lab=ngram): Zip picks the first word, the engine suggests the rest from
    *  what it has read, and every word source he absorbs is read into it (kit/ngram.ts) */
   ngram?: NgramLabSpec;
+  /** (task D1) more platforms (centres), and the dream's places on them: a ledge to climb to, a sleeper to wake */
+  extraPlatforms?: [number, number][];
+  ledge?: { at: [number, number]; height: number; word: string };
+  sleeper?: { at: [number, number] };
 }
 type Site = { s: UtterSpec['sites'][number]; at: T.Vector3; from: T.Vector3; solved: boolean; crossed?: boolean };
 
@@ -75,12 +84,22 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
   // ── the place: three discs of painted stone in open sky ──
   const gaps = [3.4, 7];
   const centres = [X0, X0 + 2 * R + gaps[0], X0 + 4 * R + gaps[0] + gaps[1]];
-  for (const cx of centres) {
-    const top = new T.Mesh(new T.CylinderGeometry(R, R * .92, .5, 40), mat('#e9dcc2')); top.position.set(cx, -.25, Z); root.add(top);
-    const rock = new T.Mesh(new T.ConeGeometry(R * .9, 4.5, 9), mat('#8a7a68', { flatShading: true })); rock.rotation.x = Math.PI; rock.position.set(cx, -2.75, Z); root.add(rock);
-    const grass = new T.Mesh(new T.CylinderGeometry(R * .97, R * .97, .04, 40), mat('#9cc58a')); grass.position.set(cx, .01, Z); root.add(grass);
-    o.addWalk(cx, Z, R);
+  for (const [cx, cz] of [...centres.map(c => [c, Z] as [number, number]), ...(V.extraPlatforms ?? [])]) {
+    const top = new T.Mesh(new T.CylinderGeometry(R, R * .92, .5, 40), mat('#e9dcc2')); top.position.set(cx, -.25, cz); root.add(top);
+    const rock = new T.Mesh(new T.ConeGeometry(R * .9, 4.5, 9), mat('#8a7a68', { flatShading: true })); rock.rotation.x = Math.PI; rock.position.set(cx, -2.75, cz); root.add(rock);
+    const grass = new T.Mesh(new T.CylinderGeometry(R * .97, R * .97, .04, 40), mat('#9cc58a')); grass.position.set(cx, .01, cz); root.add(grass);
+    o.addWalk(cx, cz, R);
   }
+  // (task D1) the dream's places: a high ledge with a word on it, and a bird asleep on its perch
+  const DM = o.dream ? o.dream : null;
+  let ledgeWord: T.Mesh | null = null, sleeper: T.Group | null = null, snore: T.Mesh | null = null;
+  if (V.ledge) { const lg = new T.Mesh(new T.BoxGeometry(1.3, V.ledge.height, 1.3), mat('#cbb89a', { flatShading: true })); lg.position.set(V.ledge.at[0], V.ledge.height / 2, V.ledge.at[1]); root.add(lg);
+    ledgeWord = glyph(V.ledge.word, { height: .42, color: HOLO.made, frame: true, intensity: 2.4 }); ledgeWord.position.set(V.ledge.at[0], V.ledge.height + .6, V.ledge.at[1]); root.add(ledgeWord); }
+  if (V.sleeper) { sleeper = new T.Group(); sleeper.position.set(V.sleeper.at[0], 0, V.sleeper.at[1]); root.add(sleeper);
+    const perch = new T.Mesh(new T.CylinderGeometry(.05, .07, 1.3, 6), mat('#6b4a2e')); perch.position.y = .65; sleeper.add(perch);
+    const body = new T.Mesh(new T.SphereGeometry(.32, 14, 10), mat('#8fb7e8')); body.scale.set(1, .8, 1); body.position.y = 1.55; body.name = 'bird'; sleeper.add(body);
+    const beak = new T.Mesh(new T.ConeGeometry(.07, .18, 6), mat('#f5b43b')); beak.rotation.z = -Math.PI / 2 - .4; beak.position.set(.3, 1.5, 0); body.add(beak); beak.position.set(.3, -.05, 0);
+    snore = glyph('z z z', { height: .3, color: HOLO.found, intensity: 1.6 }); snore.position.set(0, 2.25, 0); sleeper.add(snore); }
   // the dark doorway on the last platform
   const door = new T.Group(); door.position.set(centres[2] + 1.6, 0, Z); root.add(door);
   for (const s of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(.35, 2.4, .35), mat('#cbb89a')); p.position.set(0, 1.2, s * .9); door.add(p); }
@@ -122,6 +141,7 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
           + (won && before.get(won.pair[0]) && spec.lines.favourite ? ' ' + spec.lines.favourite.replace('{word}', won.pair[1]).replace('{after}', won.pair[0]).replace('{was}', before.get(won.pair[0])!) : '');
         later(.6, () => g.bark('Zip', line)); firstWord = false; return;   // on screen as long as its length needs (run 12: too fast to read)
       }
+      if (DM?.()?.read(w)) { firstWord = false; return; }   // (task D1) a word he could not say before: the dream says so
       if (spec.lexicon[w]) later(.6, () => g.bark('Zip', firstWord ? `“${w}.” A word I can use.` : `Got “${w}”.`, 1.8)); firstWord = false;
     } });
   echo.enable(true);
@@ -159,9 +179,12 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
   // ── the thing: a placeholder shape per look; spans are built in segments so they can bend ──
   const build = (m: Made): { grp: T.Group; segs: T.Object3D[] } => {
     const grp = new T.Group(), segs: T.Object3D[] = [], L = m.size;
-    const c = m.material === 'jelly' ? '#ff8fb8' : m.material === 'stone' ? '#a9a39a' : m.material === 'paper' ? '#f6f1e6' : m.material === 'rope' ? '#c8a46a' : '#b07a4a';
+    const c = m.material === 'jelly' ? '#ff8fb8' : m.material === 'stone' ? '#a9a39a' : m.material === 'paper' ? '#f6f1e6' : m.material === 'rope' ? '#c8a46a' : (DM && m.material && DREAM_MATERIALS[m.material]?.color) || m.colour || '#b07a4a';
     const extra = m.material === 'jelly' ? { transparent: true, opacity: .82, roughness: .25 } : m.material === 'stone' ? { flatShading: true } : {};
     const look = m.thing ? spec.things[m.thing].look : '';
+    // (task D1) with the dream on, anything but the lab's own spans and lantern comes from the catalogue
+    const dm = DM?.();
+    if (dm && m.thing && !['bridge', 'plank', 'noodle', 'lantern'].includes(look)) { grp.add(dm.buildThing(m).body); return { grp, segs }; }
     if (look === 'noodle') {
       for (let x = 0; x < L; x += .18) { const n = new T.Mesh(new T.SphereGeometry(.11, 8, 6), mat('#f3d27a', { roughness: .4 })); n.scale.set(1.3, 1, 1); n.position.set(x + .09, 0, 0); grp.add(n); segs.push(n); }
     } else if (look === 'bridge' || look === 'plank') {
@@ -197,6 +220,13 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
     switch (m.reason) {
       case 'works': return t => {
         once(1, () => { sfx.chime(); fx.burst(site.at.clone().setY(.3), 20, 1.8, HOLO.made); });
+        // (task D1) the newer kinds, working: it carries him over, he climbs it to the ledge, it wakes the sleeper
+        const kind = site.s.need.archetype;
+        if (kind === 'carry') { if (t > .5) once(2, () => { const to = new T.Vector3(...(farLanding(site))); DM?.()?.carry(grp, to, () => { carried.add(site); later(.8, () => { fx.burst(grp.position.clone().setY(grp.position.y + .5), 24, 1.8, HOLO.made); root.remove(grp); }); }); }); return carried.has(site); }
+        if (kind === 'climb') { if (t > .4) once(2, () => { const top = grp.position.clone().setY(L + .05), back = site.from.clone(); DM?.()?.carry(new T.Group(), top, () => {
+            if (ledgeWord) { flights.push({ m: ledgeWord, from: ledgeWord.position.clone(), t: 0, done: () => { root.remove(ledgeWord!); if (V.ledge) { echo.carry(V.ledge.word); DM?.()?.read(V.ledge.word); } sfx.place(); } }); ledgeWord = null; }
+            later(1.8, () => DM?.()?.carry(new T.Group(), back, () => carried.add(site))); }); }); return carried.has(site); }
+        if (kind === 'sound') { if (t > .3 && sleeper) once(2, () => { sfx.star(2); if (snore) snore.visible = false; }); if (sleeper && t > .3) { const b = sleeper.getObjectByName('bird')!, k = t - .3; b.position.y = 1.55 + Math.max(0, k - .6) * 2.2 + Math.abs(Math.sin(k * 9)) * .15 * Math.min(1, k); b.position.x = Math.max(0, k - .6) * 1.6; } return t > 2.4; }
         if (span) { const k = Math.min(1, t / .5); grp.position.y = site.at.y + (1 - k) * .25 - Math.sin(k * Math.PI) * .06; if (m.material === 'jelly') sag(.12 * Math.exp(-t * 1.5) * Math.sin(t * 10)); }
         else {
           const lt = grp.getObjectByName('light') as T.PointLight; lt.intensity = Math.min(3 * L, t * 4 * L);
@@ -235,6 +265,18 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
         if (t > 1.4) once(1, () => sfx.pop());
         if (t > 1.8) fadeOut((t - 1.8) / .5);
         return t > 2.3;
+      };
+      case 'falls': return t => {
+        // a rolling thing over open sky: it rolls off the edge and drops
+        once(1, () => sfx.whoosh()); const dir = new T.Vector3(...farLanding(site)).sub(site.at).setY(0).normalize();
+        grp.position.copy(site.at).addScaledVector(dir, t * 2.2); if (t > .7) { once(2, () => sfx.boing()); grp.position.y = site.at.y - (t - .7) ** 2 * 6; grp.rotation.x += .05; }
+        if (t > 1.9) fadeOut((t - 1.9) / .5); return t > 2.4;
+      };
+      case 'too-low': case 'too-quiet': return t => {
+        // it stands there, not enough: a hop that does not reach, a ring nobody hears; then it fades
+        once(1, () => { if (m.reason === 'too-quiet') { sfx.tap(); if (snore) snore.scale.setScalar(1.3); } else sfx.boing(); });
+        grp.rotation.z = Math.sin(t * 14) * .03 * Math.max(0, 1 - t);
+        if (t > 1.8) fadeOut((t - 1.8) / .5); return t > 2.3;
       };
       default: return t => {
         // the wrong kind of thing: each leaves in character
@@ -312,15 +354,35 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
     grp.position.copy(site.at).add(new T.Vector3(span ? Math.min(3, m.size || 2) * .5 : 0, 2.5, 0)); root.add(grp);
     readings.push({ grp, t: 0, late });
   };
+  // (task D1) a free phrase's reading: each word as the engine took it: fallen out (dim, dropping), never read and stood in for
+  // by the nearest it knows ("castle›tower"), unreadable (dim, with a "?"), filler (small and dim)
+  const showFree = (site: Site, r: FreeRead) => {
+    const grp = new T.Group(), late: T.Object3D[] = []; let x = 0;
+    const put = (text: string, color: string, drop = false, h = .24) => { const g2 = glyph(text, { height: h, color, intensity: 1.8 }); const w = (g2.geometry as T.PlaneGeometry).parameters.width; g2.position.x = x + w / 2; x += w + .08; grp.add(g2); if (drop) late.push(g2); };
+    for (const w of r.words) {
+      if (w.fell) put(w.word, HOLO.dim, true);
+      else if (w.read === 'filler') put(w.word, HOLO.dim, false, .16);
+      else if (w.read === 'resolved') put(`${w.word}›${w.as}`, HOLO.found);
+      else if (w.read === 'nonsense' || w.read === 'unknown') put(w.word + '?', HOLO.dim);
+      else put(w.word, r.late.includes(w.word) ? HOLO.dim : HOLO.made, r.late.includes(w.word));
+    }
+    if (r.guessed && r.thing) put(`(${r.thing})`, HOLO.found);
+    grp.children.forEach(c => (c.position.x -= x / 2));
+    grp.position.copy(site.at).add(new T.Vector3(site.s.need.archetype === 'span' ? Math.min(3, r.size || 2) * .5 : 0, 2.5, 0)); root.add(grp);
+    readings.push({ grp, t: 0, late });
+  };
+  // (task D1) where a carrying thing lands across the far gap, and which carries/climbs have finished
+  const carried = new Set<Site>();
+  const farLanding = (site: Site): [number, number, number] => { const p = V.extraPlatforms?.[0]; if (!p) return [site.at.x, 0, site.at.z - 8]; const dx = p[0] - site.at.x, dz = p[1] - site.at.z, l = Math.hypot(dx, dz) || 1; return [p[0] - dx / l * (R - 1.2), 0, p[1] - dz / l * (R - 1.2)]; };
   const fails = new Map<string, number>(); let hinted = false, firstFailSaid = false;
   const flights: { m: T.Object3D; from: T.Vector3; t: number; done: () => void }[] = [];
   const falls: { m: T.Object3D; t: number }[] = [];   // phrases that made nothing, dropping away   // taught words flying to Zip
-  const say = (site: Site, words: string[], byEngine = false) => {
+  const say = (site: Site, words: string[], byEngine = false, free?: { r: FreeRead; notes: string[] }) => {
     // a place that only answers the engine (NgramLabSpec place.finishOnly): a phrase Zip picked by hand
     // there is only an echo; and an echo stone (place.echo) reads what Zip says there by hand back into
     // the engine (not what the engine says itself: then its favourite would only ever pull further ahead)
     const place = NG?.places[sites.indexOf(site)], echoOnly = !!place?.finishOnly && !byEngine;
-    const made = speak(spec, words, site.s), m = echoOnly ? { ...made, works: false, reason: 'nothing' as const, thing: null } : made; busy = true; open = null;
+    const made = free ? free.r : speak(spec, words, site.s), m = echoOnly ? { ...made, works: false, reason: 'nothing' as const, thing: null } : made; busy = true; open = null;
     const heard = engine && place?.echo && !byEngine ? engine.read(words.join(' '), place.echo).filter(p => starts.has(p.pair[0])) : [];
     g.bark('Zip', words.join(' ') + '!', 1.4); sfx.speak(words.length + 1);
     // a directed shot from the side, so the made thing is in view (the follow camera returns after)
@@ -337,7 +399,7 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
     const mid = zp.clone().setY(1.2).lerp(focus, .6), reach = Math.max(6, Math.hypot(focus.x - zp.x, focus.z - zp.z) * 1.2 + 3.8);
     shot = { pos: mid.clone().addScaledVector(back, reach).setY(mid.y + 3.4 + (lamps.has(site) ? 1 : 0)), look: mid, rate: 2.2 };
     (window as any).__vlUtterLog?.push({ site: site.s.id, words, ...m });
-    later(.5, () => showReading(site, words, m));
+    later(.5, () => free ? showFree(site, free.r) : showReading(site, words, m));
     later(.6, () => {
       if (m.thing) conjure(m, site);
       else {   // nothing made: the phrase itself appears over the place, hangs, and drops into the sky (run 12: "wrong felt like nothing happens")
@@ -351,7 +413,7 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
       // the echo place: say what it was, and what the engine took from hearing it
       const echoNotes = [echoOnly && spec.lines.echo ? spec.lines.echo.replace('{phrase}', words.join(' ')) : null,
         heard.length && spec.lines.heard ? spec.lines.heard.replace('{pair}', heard[0].pair.join(' ')).replace('{n}', String(engine!.count(heard[0].pair[0], heard[0].pair[1]))) : null].filter(Boolean) as string[];
-      const notes = echoOnly ? echoNotes : [...echoNotes.slice(1), lost.length && spec.lines.forgot ? fill(m, spec.lines.forgot, lost.join('” and “')) : null, m.guessed ? fill(m, spec.lines.guessed) : null, !own && m.late.length ? fill(m, spec.lines.late, m.late[0]) : null, own ?? fill(m, spec.lines[`${m.reason}@${site.s.id}`] ?? lineFor(spec, m), words.join(' '))   /* a place can have its own line: 'works@lighthouse' */].filter(Boolean) as string[];
+      const notes = echoOnly ? echoNotes : [...echoNotes.slice(1), ...(free?.notes ?? []), lost.length && spec.lines.forgot ? fill(m, spec.lines.forgot, lost.join('” and “')) : null, m.guessed ? fill(m, spec.lines.guessed) : null, !own && m.late.length ? fill(m, spec.lines.late, m.late[0]) : null, own ?? fill(m, spec.lines[`${m.reason}@${site.s.id}`] ?? lineFor(spec, m), words.join(' '))   /* a place can have its own line: 'works@lighthouse' */].filter(Boolean) as string[];
       let d = m.guessed || m.late.length || m.forgotten.length ? .4 : 1.7; for (const n of notes) { later(d, () => g.bark('Zip', n, 3.4)); d += 3.4; }
       if (m.works) lastSaid.delete(site.s.id); else lastSaid.set(site.s.id, words);
       // a miss that hands over the fix (SiteSpec.teaches): the word rises out of the failure and flies to Zip
@@ -392,7 +454,17 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
   const intro = V.intro ?? ['Words everywhere. If I say a thing, does it happen?', 'My engine reads words in order. Three at a time, for now.'];
   intro.forEach((line, i) => later(1.2 + i * 3.4, () => g.bark('Zip', line, 3)));
   let goalSite = -1, goalWordless = false; const aimV = new T.Vector3();
+  const speakSite = () => {
+    const next = sites.findIndex(x => !x.solved), here = next >= 0 ? sites[next] : null, z = o.zip(), reach = V.speakReach ?? 2.2;
+    return here && !busy && (Math.hypot(z.x - here.from.x, z.z - here.from.z) < reach || Math.hypot(z.x - here.at.x, z.z - here.at.z) < reach + .4) ? here : null;
+  };
+  /** (task D1) a free phrase said at the next place (src/dream/dream.ts asks first) */
+  const dreamLab: DreamLab = {
+    siteAt: () => speakSite()?.s ?? null,
+    sayFree: (s, r, notes) => { const site = sites.find(x => x.s === s); if (site) say(site, r.said, false, { r, notes }); },
+  };
   const api = {
+    dreamLab,
     sites, echo, ring, sources: o.sources, engine, get open() { return ring.isOpen; }, get shot() { return shot; }, get busy() { return busy; },
     /** the place label: which platform Zip is on */
     get placeName() { if (!V.places) return null; const x = o.zip().x; let best = 0; centres.forEach((c, i) => { if (Math.abs(x - c) < Math.abs(x - centres[best])) best = i; }); return V.places[best] ?? null; },
@@ -474,17 +546,18 @@ export function buildUtterLab(scene: T.Scene, o: Opts) {
       }
       rings.forEach(r => { if (r.visible) r.scale.setScalar(1 + .06 * Math.sin(clock * 3)); });
       for (const e of echoStones) { faceCamera(e, o.camera); e.rotation.y += 0; }
+      if (DM) for (const sg of signs) if (sg.visible) faceCamera(sg, o.camera);   // (task D1: the dream's places are seen from every side)
       if (secret.visible) { secret.position.y = 1.4 + Math.sin(clock * 1.6) * .08; faceCamera(secret, o.camera); }
-      if (open || busy) { g.setAction(null); return; }
+      if (open || busy || DM?.()?.isOpen || DM?.()?.riding) { g.setAction(null); return; }
       // a word in reach or the place to speak at: the one the player looks at wins (kit/target.ts)
       const z = o.zip(), a = echo.action(z), here = next >= 0 ? sites[next] : null;
       const reach = V.speakReach ?? 2.2;   // how close to the place to speak (B: wider; testers hunted for the spot)
-      const atSpot = !!here && usable().length > 0 && (Math.hypot(z.x - here.from.x, z.z - here.from.z) < reach || Math.hypot(z.x - here.at.x, z.z - here.at.z) < reach + .4);
+      const atSpot = !!here && (usable().length > 0 || !!DM) && (Math.hypot(z.x - here.from.x, z.z - here.from.z) < reach || Math.hypot(z.x - here.at.x, z.z - here.at.z) < reach + .4);
       o.camera.getWorldDirection(aimV);
       const onRing = !!here && Math.hypot(z.x - here.from.x, z.z - here.from.z) < .9;
       const pick = onRing && atSpot ? 'speak' : a && atSpot ? pickTarget([{ item: 'word', x: a.at.x, z: a.at.z, r: Infinity }, { item: 'speak', x: here!.at.x, z: here!.at.z, r: Infinity, priority: 1 }], z, aimV)?.item : a ? 'word' : atSpot ? 'speak' : null;
       if (pick === 'word') g.setAction(a!.label, a!.use, a!.at, a!.action);
-      else if (pick === 'speak') g.setAction('Speak', () => openRing(here!), here!.at.clone().setY(1.1), 'open-speak');
+      else if (pick === 'speak') g.setAction('Speak', () => { if (DM?.()) DM()!.open(); else openRing(here!); }, here!.at.clone().setY(1.1), 'open-speak');
       else g.setAction(null);
     },
   };

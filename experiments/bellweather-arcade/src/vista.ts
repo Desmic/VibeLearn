@@ -10,6 +10,8 @@ type TreeBuilder = (parent:T.Object3D,x:number,z:number,scale:number,pink?:boole
 export function buildVista(parent:T.Object3D, palette:Palette, tree:TreeBuilder, options:{background?:boolean;surround?:boolean;districts?:boolean;illustrated?:boolean}={}){
   const background=!!options.background;
   const root=new T.Group();parent.add(root);
+  // (task C1) behind ?city=1 the floating city stands where these far districts stood (src/city): they are not built
+  if(background&&new URLSearchParams(location.search).get('city')==='1')return root;
   const glass=new T.MeshStandardMaterial({color:'#23697c',roughness:.3,metalness:.25});
   glass.map=mineralSurface(82);
   const green=new T.MeshStandardMaterial({color:'#537865',roughness:1});

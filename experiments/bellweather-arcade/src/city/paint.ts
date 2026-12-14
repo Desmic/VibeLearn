@@ -1,0 +1,40 @@
+import * as T from 'three';
+
+// The city's painted tileable at district scale (task C1; bible section 2, "what is painted into the textures"): painted in
+// code, so it adds nothing to download. It multiplies the vertex colours (which carry the palette, the top-light, the
+// occlusion and each part's hue): near white on average, with what reads at 20-200 m: horizontal strata of the saidstone
+// (sediment that is also handwriting: short glyph-like strokes along each course, never letters), brush dabs 3-8 cm at
+// 1 m (here a few texels), and a slow value drift so no wall is one flat value. Seamless both ways.
+export function paintedTile(size: number) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  let s = 90217; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const S = size / 512;   // painted on a 512 grid, scaled to the tier's size
+  g.fillStyle = 'rgb(236,234,232)'; g.fillRect(0, 0, size, size);
+  const wrap = (fn: (dx: number, dy: number) => void) => { for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) fn(dx, dy); };
+  // slow value drift: large soft dabs, a little warmer up, cooler down
+  for (let i = 0; i < 40; i++) {
+    const x = r() * size, y = r() * size, rad = (60 + r() * 120) * S, warm = r() < .5;
+    wrap((dx, dy) => { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad); gr.addColorStop(0, warm ? 'rgba(255,246,236,.22)' : 'rgba(214,210,232,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + dx - rad, y + dy - rad, rad * 2, rad * 2); });
+  }
+  // strata courses (4 m of wall in the tile: a course every 0.3-0.6 m), each a soft line with glyph strokes riding on it
+  let y = 0;
+  while (y < size) {
+    const h = (38 + r() * 40) * S; y += h;
+    g.fillStyle = 'rgba(150,120,140,.16)'; g.fillRect(0, y, size, Math.max(1, 3 * S));
+    g.fillStyle = 'rgba(255,250,240,.22)'; g.fillRect(0, y + 3 * S, size, Math.max(1, 2 * S));
+    for (let x = r() * 20 * S; x < size; x += (10 + r() * 26) * S) {
+      const L = (4 + r() * 14) * S, yy = y - (6 + r() * (h - 14 * S)), dark = r() < .6;
+      g.strokeStyle = dark ? 'rgba(120,96,120,.18)' : 'rgba(255,250,242,.2)'; g.lineWidth = Math.max(1, (1.2 + r() * 1.5) * S); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, yy); if (r() < .4) g.quadraticCurveTo(x + L / 2, yy - 4 * S * (r() - .5), x + L, yy); else g.lineTo(x + L, yy); g.stroke();
+    }
+  }
+  // brush dabs over everything
+  for (let i = 0; i < 900 * S * S + 200; i++) {
+    const x = r() * size, yy = r() * size, w = (3 + r() * 7) * S, l = r() < .5;
+    g.fillStyle = l ? 'rgba(255,252,246,.12)' : 'rgba(140,120,150,.1)';
+    g.beginPath(); g.ellipse(x, yy, w, w * .45, r() * .5 - .25, 0, Math.PI * 2); g.fill();
+  }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+  return t;
+}

@@ -610,3 +610,8 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .hud-world.cutscene .story-skip{top:44px;right:12px;bottom:auto}
 /* (task P1-Y2) a press kept while the engine reads out a cast: the word or Clear waits, ringed, and is done when it is ready */
 .engine-tray .holo-chip.queued,.engine-tray .holo-quiet.queued{box-shadow:0 0 0 2px #ffd36b,0 0 14px #ffd36b88;animation:holoQueued .8s ease-in-out infinite alternate}@keyframes holoQueued{from{opacity:.75}to{opacity:1}}
+
+/* ── task D1 (?dream=1): the say line. The input that takes the keys (and brings up a phone keyboard) is never seen: the
+   line is lettered on the say-line canvas (kit/say-line.ts). 16px keeps a phone from zooming to it. ── */
+.say-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;font-size:16px;background:transparent;color:transparent;caret-color:transparent;pointer-events:none;z-index:0}
+/* ── end task D1 ── */
