@@ -60,12 +60,17 @@ section first, and inside a section the entries run oldest to newest.
   the concept sheet went through Tencent HY 3D Studio on his account: image to geometry at 500,000 faces,
   retopology (8,700 to 20,800 triangles), UV unwrapping; all five are far richer than the scripted ones. The five
   UV-unwrapped meshes are on his PC in `assets\third-party\hy3d-20261214\` (git-ignored, never committed).
-  Image-to-texture is running for all five on Tencent's side: about two hours each, started 09:28 to 10:06 IST.
-  Inputs: `authoring/concepts/hy3d-in/`. The foundry's texture is done (a GLB with 4096 albedo, metal-roughness
-  and normal maps; it looks far better than the scripted foundry). Licence: Desmic has read the site's terms
-  ("terms are permissive"); later generation moves to Meshy or Tripo, so the import step takes any generator's file.
-  Rock isles: concept sheet 26 (three isles, ChatGPT), all three generated as geometry and in retopology; only five
-  jobs run at once there. ChatGPT's free images ran out before a street-buildings sheet could be drawn.
+  All five came back textured by 10:56 IST (about 45 minutes each; a GLB with 4096 albedo, metal-roughness and
+  normal maps) and are on his PC in the same folder as `<name>-tex.glb`. They look far better than the scripted
+  heroes (sheets in the cloud: `/tmp/claude-0/hy3d/foundry-sheet.jpg`, `three-sheet.jpg`, `market-sheet.jpg`);
+  the market's back wall came out teal, which the bible keeps for speech. Inputs: `authoring/concepts/hy3d-in/`.
+  Licence: Desmic has read the site's terms ("terms are permissive, don't worry later we plan to use meshy or
+  tripo"), so the import step takes any generator's file.
+- **Generated rock isles:** concept sheet 26 (three isles, ChatGPT) went through the same steps: large 16,490
+  triangles, medium 9,762, small about 10,000; all three are at the texture step since 10:57 to 11:07 IST. Only five
+  jobs run at once there; 67 of 100 generations left for 14 Dec. ChatGPT's free images ran out before a
+  street-buildings sheet could be drawn, and the generator's text-to-geometry gives a generic cottage (tried once:
+  no ovals, no bell feet), so street buildings wait for a drawn sheet.
 - **Running now:** worker C2 (branch `c2`, `docs/briefs/task-C2.md`): an import pipeline for generated models and
   the five generated heroes in the city in place of the scripted ones (`cityhero=scripted` gives those back).
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within

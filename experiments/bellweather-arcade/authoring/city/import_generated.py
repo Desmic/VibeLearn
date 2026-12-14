@@ -1,0 +1,456 @@
+"""Bring a generated model into the city (task C2): a raw mesh from Tencent HY 3D Studio (retopologised and UV-unwrapped
+there) cleaned, turned, scaled, baked and written as public/city/city-gen-<name>.glb (and -low.glb, a decimated copy for the
+Low tier), with its albedo, when given, as public/city/tex/gen-<name>.jpg (1024) and gen-<name>-512.jpg (Low).
+
+    python3 authoring/city/import_generated.py <name> [--tex <file>] [--in <dir>] [--height <m>] [--key <palette>]
+        [--turn <deg>] [--out <dir>] [--no-provenance]
+
+Generator-agnostic: any FBX or GLB with one UV set (and, with --tex, an albedo feeding Base Color); --source and --license
+say where it came from (the defaults are the five HY 3D heroes').
+The raw file is <dir>/<name>-uv.fbx (dir: --in, else $VL_HY3D_IN, else /tmp/claude-0/hy3d/in); with --tex the textured file
+(FBX or GLB: the same mesh and UVs with an albedo image) is read instead, and its image becomes the albedo. Raw third-party
+files are read only: nothing of them is copied into the repo but this script's output.
+
+What it does, in order (each step reports its numbers, `[gen]` lines):
+  1. import; every mesh joined into one, transforms applied (Blender: Z up, front toward -Y, as city_common.py's families);
+  2. hygiene (and a High copy over MAX_TRIS collapsed to it, after the bake): weld (by distance, 1/2000 of the height), degenerate faces dissolved, loose islands whose box is under
+     ISLAND_MIN of the height dropped (crumbs the generator leaves), face normals made consistent (outward);
+  3. origin at the centre of the base (the middle of the footprint's box: the vertices in the bottom 3% of the height),
+     the base plane at z 0 (no face below it: the lowest vertex is the base); the base is left open: it stands on its
+     terrace, and nothing in the game looks up at it;
+  4. scaled to the height of the scripted hero it replaces (public/city/city-hero-<name>.glb, measured here) or --height;
+     turned by GEN[name]['turn'] (the side the concept cut-out shows faces -Y, which the game's +z: the scripted heroes' front);
+  5. vertex colour: with no texture a stand-in, one flat palette colour per building (GEN[name]['key']) with the families'
+     soft top-light; with a texture near white with the same top-light (the albedo carries the colour); then real ambient
+     occlusion baked by raycasting (city_common.Geo.bake_ao, as every family); shading smooth with edges over 40 degrees sharp;
+  6. one material, `city_gen_<name>` (src/city/city.ts gives it the game's painted material path), no image in the GLB;
+  7. exported (glTF Y up), quantized as quantize.py does, then positions and UVs as shorts (shrink) and meshopt-compressed
+     (meshopt_pack.mjs; lossless on the quantized data); the Low copy decimated to LOW_RATIO;
+  8. the textures (when given): the albedo averaged over its UV charts to 1024 and 512 and each chart dilated outward (the
+     atlas is thousands of small islands: mips would bleed the gaps in), JPEG; the packed metallic-roughness the same at
+     MR_SIZE (gen-<name>-mr.jpg); how much light is baked into the albedo is measured (mean luminance of the texels on
+     faces that look up against those that look down) and, past FLATTEN_AT, divided out;
+  9. recorded in public/PROVENANCE-authored.json (origin 'generated', with where it came from).
+Later models (isles, street buildings) come in the same way with a name and --height (and --key for the stand-in)."""
+import sys, os, math, json, hashlib, collections, subprocess, argparse
+HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
+import bpy, bmesh
+from mathutils import Vector, Matrix
+import city_common as cc
+import quantize
+
+# the five heroes: the scripted model each replaces (its height is measured), the stand-in's palette colour, and a turn
+# about z (degrees) if the generated front is not the cut-out's front
+GEN = {
+    'foundry': {'replaces': 'city-hero-foundry', 'key': 'stone', 'turn': 0},
+    'market': {'replaces': 'city-hero-market', 'key': 'stone_lit', 'turn': 0},
+    'courier': {'replaces': 'city-hero-courier', 'key': 'stone_lit', 'turn': 0},
+    'signworks': {'replaces': 'city-hero-signworks', 'key': 'stone', 'turn': 0},
+    'homestack': {'replaces': 'city-hero-homestack', 'key': 'stone', 'turn': 0},
+}
+ISLAND_MIN = .02      # a loose island whose box diagonal is under 2% of the height is a crumb
+LOW_RATIO = .4        # the Low tier's copy: 40% of the triangles
+MAX_TRIS = 20000      # the phone budget per model (tools/asset-budgets.json, default): a High copy over it is collapsed to it
+SHARP_DEG = 40        # edges sharper than this shade hard
+FLATTEN_AT = 1.35     # up-facing texels this much brighter than down-facing ones: light is baked into the albedo (below it, the difference is as likely the materials: cream floors over violet cloth)
+DILATE = 16          # texels a chart is padded outward at 1024 (the atlas is thousands of small islands: mips would bleed)
+MR_SIZE = 512         # the packed metallic-roughness (brass reads as brass); 512 for the megabytes (public/city under 12 MB)
+JPEG_Q = 85
+SOURCE = ('generated with Tencent HY 3D Studio (hy3d.tencent.ai, "3D Generation - V3.1", 14 Dec 2026) from our own concept '
+          'cut-out (authoring/concepts/hy3d-in/{name}.png), retopology and UVs by the same tool, cleaned and baked by '
+          'authoring/city/import_generated.py. Terms: the owner has read the site\'s terms and says they are permissive '
+          '(Desmic, 14 Dec 2026, 10:37 IST: "terms are permissive, don\'t worry later we plan to use meshy or tripo"); the '
+          'site\'s footer reads "All content is generated by AI for reference only"')   # (another generator: --source)
+LICENSE = 'permissive per the owner (Desmic, 14 Dec 2026); see source'
+
+
+def log(*a):
+    print('[gen]', *a, flush=True)
+
+
+def scripted_height(piece):
+    """the height (m) of the scripted hero `piece` (public/city/<piece>.glb, its `-a` variant)"""
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(GAME, 'public', 'city', piece + '.glb'))
+    obs = [o for o in bpy.context.scene.objects if o.type == 'MESH' and (o.name.startswith(piece + '-a') or o.parent and o.parent.name.startswith(piece + '-a'))]
+    zs = [(o.matrix_world @ Vector(c)).z for o in obs for c in o.bound_box]
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    for m in list(bpy.data.meshes): bpy.data.meshes.remove(m)
+    return max(zs) - min(zs)
+
+
+def import_raw(path):
+    """the generated mesh (every mesh the file holds but strays: when any is named mesh_rep*, the generator's name, only
+    those; a textured GLB also carries Blender's default cube), joined, transforms applied; and its images: the albedo (the
+    image feeding Base Color) and the packed metallic-roughness (glTF's: green roughness, blue metalness)"""
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    if path.lower().endswith('.fbx'): bpy.ops.import_scene.fbx(filepath=path)
+    else: bpy.ops.import_scene.gltf(filepath=path)
+    obs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    gen = [o for o in obs if o.name.startswith('mesh_rep')]
+    strays = [o.name for o in obs if gen and not o.name.startswith('mesh_rep')]
+    obs = gen or obs
+    if not obs: raise SystemExit(f'no mesh in {path}')
+    imgs = {}
+    for o in obs:
+        for m in o.data.materials:
+            if not (m and m.use_nodes): continue
+            for n in m.node_tree.nodes:
+                if n.type != 'TEX_IMAGE' or not n.image: continue
+                to = [l.to_socket.name + '@' + l.to_node.type for l in n.outputs[0].links]
+                if any(t.startswith('Base Color') for t in to): imgs.setdefault('albedo', n.image)
+                elif any(t.endswith('SEPARATE_COLOR') or t.endswith('SEPRGB') for t in to) or 'rough' in n.image.name.lower(): imgs.setdefault('mr', n.image)
+    bm = bmesh.new()
+    for o in obs:
+        me = o.data.copy(); me.transform(o.matrix_world); bm.from_mesh(me); bpy.data.meshes.remove(me)
+    return bm, imgs, len(obs), strays
+
+
+def islands(bm):
+    """connected face sets (by shared edges)"""
+    seen, out = set(), []
+    for f in bm.faces:
+        if f.index in seen: continue
+        stack, comp = [f], []
+        seen.add(f.index)
+        while stack:
+            g = stack.pop(); comp.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen: seen.add(h.index); stack.append(h)
+        out.append(comp)
+    return out
+
+
+def orient(bm, height_raw, rays=8):
+    """consistent outward normals. Blender's recalc (by winding) turns most of these meshes inside out (they are not closed:
+    thin sheets, open feet, generator seams), so each face is judged by what it sees: rays over the hemisphere of its normal
+    and of its back; a face whose back sees the open sky more than its front by half the rays is turned. Thin sheets (both
+    sides open) keep their winding. Returns how many faces were turned."""
+    from mathutils.bvhtree import BVHTree
+    import random
+    bm.normal_update(); tree = BVHTree.FromBMesh(bm); rnd = random.Random(7); far = height_raw * 4
+    dirs = []
+    for i in range(rays):
+        u, v = (i + .5) / rays, rnd.random(); r, a = math.sqrt(u), 2 * math.pi * (v + i * .618)
+        dirs.append((r * math.cos(a), r * math.sin(a), math.sqrt(max(0., 1 - u))))
+    flip = []
+    for f in bm.faces:
+        n = f.normal
+        if n.length < .5: continue
+        c = f.calc_center_median(); t1 = n.orthogonal().normalized(); t2 = n.cross(t1); eps = height_raw * 1e-4
+        def open_(s):
+            k = 0
+            for dx, dy, dz in dirs:
+                d = (t1 * dx + t2 * dy + n * dz * s)
+                if tree.ray_cast(c + n * eps * s, d, far)[0] is None: k += 1
+            return k
+        if open_(-1) - open_(1) >= rays / 2: flip.append(f)
+    for f in flip: f.normal_flip()
+    bm.normal_update()
+    return len(flip)
+
+
+def clean(bm, height_raw):
+    rep = {}
+    bm.faces.ensure_lookup_table()
+    rep['tris_in'] = sum(len(f.verts) - 2 for f in bm.faces)
+    nv = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=height_raw / 2000)
+    rep['welded_verts'] = nv - len(bm.verts)
+    nf = len(bm.faces)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=height_raw / 20000)
+    rep['degenerate_faces'] = nf - len(bm.faces)
+    bm.faces.ensure_lookup_table(); bm.faces.index_update()
+    comps = islands(bm); drop = []
+    for comp in comps:
+        vs = {v for f in comp for v in f.verts}
+        lo = Vector((min(v.co.x for v in vs), min(v.co.y for v in vs), min(v.co.z for v in vs)))
+        hi = Vector((max(v.co.x for v in vs), max(v.co.y for v in vs), max(v.co.z for v in vs)))
+        if (hi - lo).length < ISLAND_MIN * height_raw: drop.append(comp)
+    rep['islands'] = len(comps); rep['islands_dropped'] = len(drop); rep['island_tris_dropped'] = sum(len(c) for c in drop)
+    bmesh.ops.delete(bm, geom=[f for c in drop for f in c], context='FACES')
+    loose = [v for v in bm.verts if not v.link_faces]; bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    rep['faces_flipped'] = orient(bm, height_raw)
+    rep['non_manifold_edges'] = sum(1 for e in bm.edges if not e.is_manifold)
+    rep['boundary_edges'] = sum(1 for e in bm.edges if e.is_boundary)
+    return rep
+
+
+def place(bm, height, turn_deg):
+    zs = [v.co.z for v in bm.verts]; z0, z1 = min(zs), max(zs)
+    foot = [v.co for v in bm.verts if v.co.z <= z0 + .03 * (z1 - z0)]
+    cx = (min(p.x for p in foot) + max(p.x for p in foot)) / 2; cy = (min(p.y for p in foot) + max(p.y for p in foot)) / 2
+    k = height / (z1 - z0)
+    M = Matrix.Rotation(math.radians(turn_deg), 4, 'Z') @ Matrix.Scale(k, 4) @ Matrix.Translation((-cx, -cy, -z0))
+    bmesh.ops.transform(bm, matrix=M, verts=bm.verts)
+    bm.normal_update()
+    return {'scale': round(k, 3), 'base_z_raw': round(z0, 4), 'foot_centre_raw': [round(cx, 4), round(cy, 4)], 'faces_below_base': sum(1 for f in bm.faces if any(v.co.z < -1e-4 for v in f.verts))}
+
+
+def colour(bm, key, height, textured):
+    """the stand-in's (or the texture's) vertex colours, then real occlusion; returns the mean occlusion"""
+    g = cc.Geo(seed=sum(map(ord, key)) * 31); g.bm.free()
+    g.bm = bm; g.uv = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.active
+    g.col = bm.loops.layers.float_color.new('Col')
+    for f in bm.faces: f.material_index = 0; f.smooth = True
+    # the stand-in: the palette colour with the families' soft top-light; textured: near white with the same light
+    paint = g.paint(key, z0=0., z1=height, jit=False) if not textured else g.paint('#f4f4f4', top='#ffffff', bottom='#e4dcec', z0=0., z1=height, jit=False)
+    for f in bm.faces:
+        for l in f.loops: l[g.col] = (*paint(l.vert.co), 1.)
+    return g.bake_ao(dist=2.5, rays=24, skip=())
+
+
+def to_object(bm, name, matname):
+    me = bpy.data.meshes.new(name); bm.to_mesh(me)
+    mat = bpy.data.materials.get(matname) or bpy.data.materials.new(matname)
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    me.color_attributes.active_color = me.color_attributes['Col']; me.color_attributes.render_color_index = 0
+    for p in me.polygons: p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(SHARP_DEG))
+    return ob
+
+
+def export(ob, path):
+    for o in bpy.context.scene.objects: o.select_set(o == ob)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
+                              export_materials='EXPORT', export_texcoords=True, export_normals=True, export_vertex_color='ACTIVE',
+                              export_all_vertex_colors=False, export_image_format='NONE', export_draco_mesh_compression_enable=False)
+    quantize.quantize(path)
+    shrink(path)
+    subprocess.run(['node', os.path.join(HERE, 'meshopt_pack.mjs'), path], check=True)   # (EXT_meshopt_compression: about 40% fewer bytes)
+    return os.path.getsize(path)
+
+
+def shrink(path):
+    """past quantize.py (byte normals and colours): positions as normalized shorts with the node's scale and translation
+    giving the metres back, and UVs (all inside 0..1) as normalized unsigned shorts (KHR_mesh_quantization; three's
+    GLTFLoader reads both, src/city/city.ts turns them into floats through the node's matrix): 20 bytes a vertex, not 28,
+    to keep public/city/ under its 12 MB"""
+    import struct, numpy as np
+    js, bin_ = quantize.read(path)
+    out = bytearray(); views = []; accs = js['accessors']
+    def put(arr, stride=None):
+        while len(out) % 4: out.append(0)
+        v = {'buffer': 0, 'byteOffset': len(out)}
+        if stride:
+            n = arr.shape[0]; es = arr.dtype.itemsize * arr.shape[1]; buf = np.zeros((n, stride), np.uint8); buf[:, :es] = arr.view(np.uint8).reshape(n, es)
+            data = buf.tobytes(); v['byteStride'] = stride; v['target'] = 34962
+        else: data = arr.tobytes()
+        v['byteLength'] = len(data); out.extend(data); views.append(v); return len(views) - 1
+    raw = {}
+    for i, a in enumerate(accs):   # every accessor's data as stored, to be rewritten
+        bv = js['bufferViews'][a['bufferView']]; dt = quantize.CT[a['componentType']]; n = quantize.NC[a['type']]; st = bv.get('byteStride', 0); es = np.dtype(dt).itemsize * n
+        start = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+        raw[i] = (np.frombuffer(bin_, np.uint8, a['count'] * st, start).reshape(a['count'], st)[:, :es].copy().view(dt).reshape(a['count'], n) if st and st != es
+                  else np.frombuffer(bin_, dt, a['count'] * n, start).reshape(a['count'], n).copy())
+    mesh_node = next(nd for nd in js['nodes'] if 'mesh' in nd)
+    assert not any(k in mesh_node for k in ('matrix', 'rotation', 'scale', 'translation')) or mesh_node.get('scale') is None, 'shrink: the mesh node already has a transform'
+    done = set()
+    for m in js['meshes']:
+        for p in m['primitives']:
+            for name, i in p['attributes'].items():
+                if i in done: continue
+                a = accs[i]; arr = raw[i]
+                if name == 'POSITION' and a['componentType'] == 5126:
+                    lo, hi = arr.min(0), arr.max(0); c = (lo + hi) / 2; h = np.maximum((hi - lo) / 2, 1e-6)
+                    q = np.clip(np.round((arr - c) / h * 32767), -32767, 32767).astype(np.int16)
+                    a.update(componentType=5122, normalized=True, min=[int(x) for x in q.min(0)], max=[int(x) for x in q.max(0)])
+                    a['bufferView'] = put(q, 8); a.pop('byteOffset', None)
+                    mesh_node['translation'] = [float(x) for x in c]; mesh_node['scale'] = [float(x) for x in h]
+                elif name.startswith('TEXCOORD') and a['componentType'] == 5126 and arr.min() >= 0 and arr.max() <= 1:
+                    q = np.clip(np.round(arr * 65535), 0, 65535).astype(np.uint16)
+                    a.update(componentType=5123, normalized=True); a['bufferView'] = put(q); views[-1]['target'] = 34962; a.pop('byteOffset', None)
+                else:
+                    a['bufferView'] = put(arr, 4 if arr.dtype.itemsize * arr.shape[1] % 4 else None) if True else None; a.pop('byteOffset', None)
+                    if 'byteStride' not in views[-1]: views[-1]['target'] = 34962
+                done.add(i)
+            i = p['indices']
+            if i not in done:
+                accs[i]['bufferView'] = put(raw[i]); views[-1]['target'] = 34963; accs[i].pop('byteOffset', None); done.add(i)
+    js['bufferViews'] = views
+    while len(out) % 4: out.append(0)
+    js['buffers'] = [{'byteLength': len(out)}]
+    j = json.dumps(js, separators=(',', ':')).encode()
+    while len(j) % 4: j += b' '
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(out))); f.write(struct.pack('<II', len(j), 0x4E4F534A)); f.write(j)
+        f.write(struct.pack('<II', len(out), 0x004E4942)); f.write(out)
+
+
+def tris_of(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+def uv_mask(bm, size):
+    """which texels the UV charts cover (the triangles drawn with their outlines), at size x size"""
+    from PIL import Image, ImageDraw
+    uv = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.active
+    im = Image.new('L', (size, size), 0); d = ImageDraw.Draw(im)
+    for f in bm.faces:
+        pts = [(l[uv].uv.x * size, (1 - l[uv].uv.y) * size) for l in f.loops]
+        d.polygon(pts, fill=255, outline=255)
+    return im
+
+
+def downsize(px, mask, size, pad):
+    """px (H x W x C floats) to size x size: an average over the covered texels only (premultiplied by the charts' mask, so
+    the empty atlas never bleeds into a chart's edge), then each chart dilated `pad` texels outward (empty texels take the
+    mean of their covered neighbours, ring by ring), so mip levels sample the chart's own colour, not the gap"""
+    import numpy as np
+    from PIL import Image
+    m = np.asarray(mask, np.float32) / 255
+    def rs(a): return np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((size, size), Image.BOX), np.float32)
+    cov = rs(m); out = np.stack([rs(px[:, :, c] * m) for c in range(px.shape[2])], -1)
+    ok = cov > 1e-3; out[ok] /= cov[ok][:, None]; out[~ok] = 0
+    covered = float(ok.mean())
+    w = ok.astype(np.float32)
+    for _ in range(pad):
+        if w.min() > 0: break
+        acc = np.zeros_like(out); n = np.zeros_like(w)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == 0 and dy == 0: continue
+                acc += np.roll(np.roll(out * w[:, :, None], dy, 0), dx, 1); n += np.roll(np.roll(w, dy, 0), dx, 1)
+        fill = (w == 0) & (n > 0)
+        out[fill] = acc[fill] / n[fill][:, None]; w = np.where(fill, 1., w)
+    if w.min() == 0: out[w == 0] = out[w > 0].mean(0)
+    return out, covered
+
+
+def blur(a, r, passes=3):
+    """a box blur of radius r, three times (near a Gaussian), wrapping at the edges, on a 2-D float array"""
+    import numpy as np
+    for _ in range(passes):
+        for ax in (0, 1):
+            c = np.cumsum(np.concatenate([a.take(range(-r - 1, 0), ax), a, a.take(range(0, r), ax)], ax), ax)
+            a = (c.take(range(2 * r + 1, c.shape[ax]), ax) - c.take(range(0, c.shape[ax] - 2 * r - 1), ax)) / (2 * r + 1)
+    return a
+
+
+def image_px(img):
+    import numpy as np
+    w, h = img.size; a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a)
+    return a.reshape(h, w, 4)[::-1, :, :3].copy()   # Blender rows go bottom up; the values as stored (sRGB for the albedo)
+
+
+def textures(imgs, bm, name, out_dir):
+    """the albedo out at 1024 and 512 and the packed metallic-roughness at MR_SIZE (JPEG), each averaged over its charts
+    and dilated (DILATE texels at 1024); how much light is baked into the albedo is measured (the mean luminance of the texels
+    under faces that look up against those that look down) and, past FLATTEN_AT, divided out"""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    os.makedirs(os.path.join(out_dir, 'tex'), exist_ok=True)
+    src = imgs['albedo']; W = src.size[0]
+    mask = uv_mask(bm, W); rep = {'source_px': list(src.size)}
+    px, cov = downsize(image_px(src), mask, 1024, DILATE); rep['chart_cover'] = round(cov, 3)
+    lum = px @ np.array([.2126, .7152, .0722], np.float32); w = h = 1024
+    uv = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.active
+    up, down, side = [], [], []
+    for f in bm.faces:
+        c = sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+        x = min(w - 1, max(0, int(c.x * w))); y = min(h - 1, max(0, int((1 - c.y) * h)))
+        (up if f.normal.z > .6 else down if f.normal.z < -.6 else side).append(lum[y, x])
+    mean = lambda a: float(np.mean(a)) if a else float('nan')
+    rep.update(lum_up=round(mean(up), 3), lum_side=round(mean(side), 3), lum_down=round(mean(down), 3))
+    ratio = mean(up) / max(1e-3, mean(down)) if up and down else 1.
+    rep['up_over_down'] = round(ratio, 3); rep['flattened'] = ratio > FLATTEN_AT
+    # where the albedo glows (lumen gold: a kiln's mouth, a lit lamp): the faces whose texel is bright, warm and saturated,
+    # their area-weighted centre and spread in the game's axes (x, y up, z front), for CITY_GEN's accent
+    glow, wsum, cen = [], 0., Vector((0, 0, 0))
+    for f in bm.faces:
+        c = sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+        r_, g_, b_ = px[min(h - 1, max(0, int((1 - c.y) * h))), min(w - 1, max(0, int(c.x * w)))]
+        if r_ > .85 and .35 < g_ < .8 and b_ < .4 and r_ - b_ > .55: a_ = f.calc_area(); glow.append(f); wsum += a_; cen += f.calc_center_median() * a_
+    if glow:
+        # the densest cluster: the glowing face with the most glowing area within 2 m, and that neighbourhood's centre
+        pts = [(f.calc_center_median(), f.calc_area()) for f in glow]
+        best = max(pts, key=lambda q: sum(a2 for p2, a2 in pts if (p2 - q[0]).length < 2))
+        near = [(p2, a2) for p2, a2 in pts if (p2 - best[0]).length < 2]; ws = sum(a2 for _, a2 in near)
+        cen = sum((p2 * a2 for p2, a2 in near), Vector((0, 0, 0))) / ws
+        rep['glow'] = {'faces': len(glow), 'cluster_faces': len(near), 'cluster_m2': round(ws, 2), 'at_game': [round(cen.x, 2), round(cen.z, 2), round(-cen.y, 2)]}
+    if ratio > FLATTEN_AT:
+        # a gain per face from its normal's z (up-facing faces darkened by the measured ratio, down-facing lifted), spread
+        # over its chart by a blur normalised by coverage
+        acc = np.zeros((h, w), np.float32); cnt = np.zeros((h, w), np.float32)
+        for f in bm.faces:
+            nz = f.normal.z; k = 1. / (1 + (ratio - 1) * max(0., nz)) if nz > 0 else 1. / (1 - (1 - 1 / ratio) * .5 * min(1., -nz))
+            for l in f.loops:
+                x = min(w - 1, max(0, int(l[uv].uv.x * w))); y = min(h - 1, max(0, int((1 - l[uv].uv.y) * h))); acc[y, x] += k; cnt[y, x] += 1
+        g = np.where(cnt > 0, acc / np.maximum(cnt, 1), 0)
+        gb = blur(g.astype(np.float32), 8); cb = blur((cnt > 0).astype(np.float32), 8)
+        px = np.clip(px * np.where(cb > 1e-3, gb / np.maximum(cb, 1e-3), 1.)[:, :, None], 0, 1)
+    files = []
+    def save(a, suffix, size):
+        p = os.path.join(out_dir, 'tex', f'gen-{name}{suffix}.jpg')
+        Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8), 'RGB').save(p, quality=JPEG_Q, optimize=True, progressive=True)
+        files.append(p); rep[f'kb{suffix or "-1024"}'] = round(os.path.getsize(p) / 1024)
+    save(px, '', 1024)
+    m1 = uv_mask(bm, 1024); px5, _ = downsize(px, m1, 512, DILATE // 2); save(px5, '-512', 512)
+    if 'mr' in imgs:
+        mr, _ = downsize(image_px(imgs['mr']), mask, MR_SIZE, DILATE * MR_SIZE // 1024)
+        rep['roughness_mean'] = round(float(mr[:, :, 1].mean()), 3); rep['metal_share'] = round(float((mr[:, :, 2] > .5).mean()), 3)
+        save(mr, '-mr', MR_SIZE)
+    return rep, files
+
+
+def provenance(files, name, rep, source=SOURCE, lic=LICENSE):
+    p = os.path.join(GAME, 'public', 'PROVENANCE-authored.json')
+    d = json.load(open(p, encoding='utf-8'), object_pairs_hook=collections.OrderedDict)
+    for f in files:
+        rel = os.path.relpath(f, os.path.join(GAME, 'public')).replace(os.sep, '/')
+        d['files'][rel] = collections.OrderedDict(origin='generated', source=source.format(name=name), script='authoring/city/import_generated.py',
+            tool='bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py', license=lic,
+            sha256=hashlib.sha256(open(f, 'rb').read()).hexdigest())
+    raw = open(p, newline='', encoding='utf-8').read(); nl = '\r\n' if '\r\n' in raw else '\n'
+    open(p, 'w', newline='', encoding='utf-8').write(json.dumps(d, indent=1, ensure_ascii=False).replace('\n', nl) + raw[len(raw.rstrip('\r\n')):])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('name'); ap.add_argument('--tex'); ap.add_argument('--in', dest='indir', default=os.environ.get('VL_HY3D_IN', '/tmp/claude-0/hy3d/in'))
+    ap.add_argument('--height', type=float); ap.add_argument('--key'); ap.add_argument('--turn', type=float)
+    ap.add_argument('--out', default=os.path.join(GAME, 'public', 'city')); ap.add_argument('--no-provenance', action='store_true')
+    # any generator (Meshy, Tripo...): any FBX or GLB with one UV set and, with --tex, an albedo; say where it came from here
+    ap.add_argument('--source', default=SOURCE, help='provenance text ({name} is the model name)'); ap.add_argument('--license', default=LICENSE)
+    a = ap.parse_args()
+    spec = GEN.get(a.name, {})
+    height = a.height or (scripted_height(spec['replaces']) if 'replaces' in spec else None)
+    if not height: raise SystemExit(f'{a.name}: no scripted hero to measure; give --height')
+    key = a.key or spec.get('key', 'stone'); turn = a.turn if a.turn is not None else spec.get('turn', 0)
+    src = a.tex or os.path.join(a.indir, f'{a.name}-uv.fbx')
+    bm, imgs, nobs, strays = import_raw(src)
+    if a.tex and 'albedo' not in imgs: raise SystemExit(f'{a.tex}: no albedo image found in its materials')
+    if strays: log(a.name, 'left out (not the generated mesh):', strays)
+    zs = [v.co.z for v in bm.verts]; hr = max(zs) - min(zs)
+    log(a.name, 'from', src, f'({nobs} mesh, raw height {hr:.3f})', 'target height', round(height, 2), 'm')
+    rep = clean(bm, hr); rep.update(place(bm, height, turn))
+    rep['ao_mean'] = round(colour(bm, key, height, bool(a.tex)), 3)
+    files = []
+    tex_rep = None
+    if a.tex: tex_rep, tf = textures(imgs, bm, a.name, a.out); files += tf
+    bm.verts.ensure_lookup_table()
+    d = Vector((max(v.co.x for v in bm.verts) - min(v.co.x for v in bm.verts), max(v.co.y for v in bm.verts) - min(v.co.y for v in bm.verts), max(v.co.z for v in bm.verts)))
+    ob = to_object(bm, f'city-gen-{a.name}', f'city_gen_{a.name}'); bm.free()
+    if tris_of(ob) > MAX_TRIS:   # (the market comes at 20,802: a light collapse to the phone budget)
+        m = ob.modifiers.new('cap', 'DECIMATE'); m.ratio = (MAX_TRIS - 50) / tris_of(ob); m.use_collapse_triangulate = True
+        bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='cap')
+    rep['tris_out'] = tris_of(ob); rep['size_m'] = [round(x, 2) for x in d]
+    path = os.path.join(a.out, f'city-gen-{a.name}.glb'); rep['kb'] = round(export(ob, path) / 1024); files.append(path)
+    # the Low copy: decimated (collapse keeps the UVs and colours)
+    low = ob.copy(); low.data = ob.data.copy(); low.name = f'city-gen-{a.name}-low'; bpy.context.scene.collection.objects.link(low)
+    m = low.modifiers.new('dec', 'DECIMATE'); m.ratio = LOW_RATIO; m.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = low; bpy.ops.object.modifier_apply(modifier='dec')
+    rep['tris_low'] = tris_of(low)
+    lpath = os.path.join(a.out, f'city-gen-{a.name}-low.glb'); rep['kb_low'] = round(export(low, lpath) / 1024); files.append(lpath)
+    if tex_rep: rep['albedo'] = tex_rep
+    log(a.name, json.dumps(rep))
+    if not a.no_provenance: provenance(files, a.name, rep, a.source, a.license)
+    for f in files: log('wrote', os.path.relpath(f, GAME), f'{os.path.getsize(f) / 1024:.0f} KB')
+
+
+if __name__ == '__main__':
+    main()

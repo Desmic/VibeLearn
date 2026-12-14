@@ -130,19 +130,37 @@ export const CITY_HEROES: CityHero[] = [
   { name: 'signworks', piece: 'city-hero-signworks-a', at: [22, -2, 80], yaw: Math.PI + .3, district: 'upper-se' },
   { name: 'homestack', piece: 'city-hero-homestack-a', at: [40, -2, 76], yaw: Math.PI + .5, district: 'upper-se' },
 ];
-/** each hero's piece and focal feature (the piece's own space, game axes), by name */
-export const CITY_HERO_LOOK: Record<string, { piece: string; focal: [number, number, number]; parts?: { piece: string; slots: [number, number, number][] } }> = {
-  foundry: { piece: 'city-hero-foundry-a', focal: [6.0, 4.5, 2.4] },
-  market: { piece: 'city-hero-market-a', focal: [3.6, 10.5, 0] },
-  courier: { piece: 'city-hero-courier-a', focal: [-6.7, 30.2, 0] },
-  homestack: { piece: 'city-hero-homestack-a', focal: [-2.5, 13.5, 5.5] },
-  signworks: { piece: 'city-hero-signworks-a', focal: [-3.1, 9.3, 5.25], parts: { piece: 'city-hero-signworks-pane', slots: SIGN_PANES } },
+/** each hero's piece and focal feature (the piece's own space, game axes), by name; `gen`: the same for its generated model
+ *  (C2, CITY_GEN), used unless `cityhero=scripted` */
+export const CITY_HERO_LOOK: Record<string, { piece: string; focal: [number, number, number]; parts?: { piece: string; slots: [number, number, number][] }; gen?: { piece: string; focal: [number, number, number] } }> = {
+  foundry: { piece: 'city-hero-foundry-a', focal: [6.0, 4.5, 2.4], gen: { piece: 'city-gen-foundry', focal: [-.83, 3.66, -1.11] } },
+  market: { piece: 'city-hero-market-a', focal: [3.6, 10.5, 0], gen: { piece: 'city-gen-market', focal: [0, 9, 6] } },
+  courier: { piece: 'city-hero-courier-a', focal: [-6.7, 30.2, 0], gen: { piece: 'city-gen-courier', focal: [0, 30, 2] } },
+  homestack: { piece: 'city-hero-homestack-a', focal: [-2.5, 13.5, 5.5], gen: { piece: 'city-gen-homestack', focal: [0, 13, 3] } },
+  signworks: { piece: 'city-hero-signworks-a', focal: [-3.1, 9.3, 5.25], parts: { piece: 'city-hero-signworks-pane', slots: SIGN_PANES }, gen: { piece: 'city-gen-signworks', focal: [0, 10, 2.5] } },
+};
+/** (C2) the five heroes as generated models (Tencent HY 3D Studio from our concept cut-outs; authoring/city/import_generated.py
+ *  writes public/city/city-gen-<name>.glb, -low.glb for the Low tier, and the albedo as city/tex/gen-<name>.jpg, -512 on Low).
+ *  Each stands where its scripted hero stands (CITY_HEROES), as its own mesh, one material on the city's painted path:
+ *  albedo (`tex`, when it has one, times `gain`: the generator's albedo is darker than the palette; with `metal`, its packed metallic-roughness too, metalness up to `metal`) x vertex colour (the stand-in's colour or near white, top-light and baked occlusion),
+ *  graphicMineral at `mineral`, palette tone [saturation, value], the city's air. `accent`: its one warm focal point (lumen
+ *  gold, a small glowing ball of radius `r` at `at`, the piece's own space; merged into its district's lumen draw). `sink`: m
+ *  the foot goes into its terrace (no float on an uneven top). `cityhero=scripted` gives the scripted heroes back. */
+export interface CityGenHero { tex?: string; gain?: number; metal?: number; mineral: number; tone: [number, number]; accent?: { at: [number, number, number]; r: number }[]; sink?: number }
+export const CITY_GEN: Record<string, CityGenHero> = {
+  // (the accent: where its albedo glows, import_generated.py's `glow` report: the kiln's mouth)
+  foundry: { tex: 'gen-foundry', gain: 1.5, metal: .15, mineral: .12, tone: [.85, 1], accent: [{ at: [-.83, 3.66, -1.11], r: .55 }] },
+  market: { tex: 'gen-market', gain: 1.5, mineral: .12, tone: [.85, 1] },
+  courier: { tex: 'gen-courier', gain: 1.5, metal: .15, mineral: .12, tone: [.85, 1] },
+  signworks: { tex: 'gen-signworks', gain: 1.5, metal: .15, mineral: .12, tone: [.85, 1] },
+  homestack: { tex: 'gen-homestack', gain: 1.5, metal: .15, mineral: .12, tone: [.85, 1] },
 };
 /** the parts of the heroes that move: a piece instanced at `slots` (the building's own space, before its turn), each sliding
- *  `travel` m up and back over `period` s, out of step (city.ts movingParts) */
-export interface CityMover { piece: string; at: [number, number, number]; yaw?: number; slots: [number, number, number][]; travel: number; period: number; from?: CityTier }
+ *  `travel` m up and back over `period` s, out of step (city.ts movingParts); `hero`: whose part it is (C2: off while that
+ *  hero is its generated model) */
+export interface CityMover { piece: string; at: [number, number, number]; yaw?: number; slots: [number, number, number][]; travel: number; period: number; from?: CityTier; hero?: string }
 export const CITY_MOVERS: CityMover[] = [
-  { piece: 'city-hero-signworks-pane', at: [22, -2, 80], yaw: Math.PI + .3, slots: SIGN_PANES, travel: .6, period: 14 },
+  { piece: 'city-hero-signworks-pane', at: [22, -2, 80], yaw: Math.PI + .3, slots: SIGN_PANES, travel: .6, period: 14, hero: 'signworks' },
 ];
 
 /** the rest of each terrace's top: houses, towers and gardens placed by rule (src/city/city.ts expandLots: each lot puts
