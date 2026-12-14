@@ -176,6 +176,13 @@
    "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
    "license": "project-owned",
    "sha256": "3fa0c691d5986dc97b7414352311edcb44bb2738d41a2b98701181df834d8efe"
+  },
+  "portal/warden-hall.glb": {
+   "origin": "original",
+   "script": "authoring/portal/build_warden_hall.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless)",
+   "license": "project-owned",
+   "sha256": "fba4864a6c115c6d93b28a2f716725bdc68affb7b22d0085ceefea522a3e56a1"
   }
  }
 }

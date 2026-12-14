@@ -4,9 +4,10 @@ Keep this block current: replace it whenever something lands. The dated sections
 section first, and inside a section the entries run oldest to newest.
 
 - **On Desmic's PC** (`E:\Projects\VibeLearn`, `main`, nothing pushed): P1-H2b (8be9c5e), then the first passes of
-  the city and of saying things, both behind switches (e122e24); build b-1c72af03b9b1, `dist` rebuilt. He plays it
+  the city and of saying things behind switches (e122e24), then the city's second pass (f8fcabc) and the Warden's portal; build
+  b-5db3224c2b0e, `dist` rebuilt. He plays it
   with `experiments\bellweather-arcade\play-local.cmd`; on the end of the address `&hud=world` gives the paint
-  interface, `&city=1` the city, `&dream=1` the say line (they combine).
+  interface, `&city=1` the city, `&dream=1` the say line, `&portal=1` the Warden's portal (they combine).
 - **Gates** (on b-0cf97ae9883f, before the two first passes; with every switch off the newer build gave check 18 of
   18 and flow 425 passed, 1 failed): check 18 of 18; `node tools/hud-goals.mjs` passes; flow test at 844x390 `--reading`:
   paint off 425 passed, 1 failed; paint on 424 passed, 2 failed. The failures:
@@ -39,9 +40,20 @@ section first, and inside a section the entries run oldest to newest.
   short of the target pictures:** flat walls with no painted surface, thin straight forms, the isles are banded
   drums, the outlook and wide views are one crowded band of mid values. Each view beside its target:
   `/tmp/claude-0/C1b/after/targets-1280x720.jpg` in the cloud. Not seen on a real GPU.
+- **The Warden's portal (W1), merged 14 Dec behind `?portal=1`** (cloud 01edaaf; build b-5db3224c2b0e): a ring of
+  his Blank opens beside Mira with his hall live inside it (the right perspective as the camera moves), she steps
+  through and looks back, it closes to a seam of frayed lattice that stays for the stop. Same beats, choices and
+  voiced lines. Kit piece `src/kit/portal.ts`; `tools/portaltest.mjs` 15 of 15; ring open costs +14 draw calls and
+  +52,870 triangles; check 18 of 18; flow, switch off, 425 passed, 1 failed (the rail test). **Weak:** the Warden
+  in the hall is a plain white column; the "saved" shot does not show voices coming back; the berth sign still
+  stands through Mira during the trade (BW-03); the Eye is still the old bat. Not seen on a real GPU.
+- **Generated hero buildings (Desmic, 14 Dec 08:59: "yes, also you can use their studio"):** the five buildings of
+  the concept sheet are going through Tencent HY 3D Studio on his account (image to geometry at 500,000 faces, then
+  retopology to about 16,000 triangles, UV, image-to-texture). All five geometries exist and are far richer than
+  the scripted ones; the foundry is at the texture step. Inputs: `authoring/concepts/hy3d-in/`. Slow: each model
+  load in their viewer takes about five minutes on his line.
 - **Running now:** worker C1c (branch `c1c`, `docs/briefs/task-C1c.md`): rock and terraces, value design and air,
-  the game's painted materials on every city piece, thicker curved forms on the heroes. Worker W1 (branch `w1`,
-  `docs/briefs/task-W1.md`): the Warden leaves through a portal that shows his hall live, behind `?portal=1`.
+  the game's painted materials on every city piece.
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
   1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
   0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no

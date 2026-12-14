@@ -943,6 +943,28 @@
       ]
     },
     {
+      "id": "portaltest",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "performance",
+        "world"
+      ],
+      "run": "node tools/portaltest.mjs --root <build> --out <dir> --input touch --viewport 844x390 [--tiers high,low] [--tol 24]",
+      "cost": "~3 min",
+      "needs": [
+        "build",
+        "browser"
+      ],
+      "proves": "The Warden's ring (task W1, kit/portal.ts, ?portal=1) held open over the outlook: its inside matches the far place drawn straight through the same far camera at three player positions; nothing of the far place is drawn while the ring is closed or off screen; the cost of a frame with the ring open against closed (draw calls, triangles, render-target size, CPU ms on software GL) on each tier.",
+      "affects": [
+        "src/kit/portal.ts",
+        "src/portal/**",
+        "src/worlds/first-words-portal.ts",
+        "public/portal/**"
+      ]
+    },
+    {
       "id": "pressprobe",
       "scope": "game",
       "kind": "tool",

@@ -58,6 +58,8 @@ import { buildLeftLantern, buildLightFlight } from './kit/left-lantern';
 import { buildWindowFigure } from './kit/silhouette';
 import { FIRST_WORDS_MOON, FIRST_WORDS_MOODS } from './worlds/first-words-moods';
 import type { Mood } from './kit/sky-mood';
+import { portalOn, WARDEN_EXIT } from './worlds/first-words-portal';   // (task W1: the Warden leaves through his ring, ?portal=1)
+import { buildWardenPortal } from './portal/warden-portal';
 import { buildLabCutin } from './title';
 import { LAB_CUTINS, LAB_STATUS } from './worlds/first-words-lab';
 import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, ATTACK_ACTS, FIRST_CATCH, SAY_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, type SaySpot } from './worlds/first-words-opening';
@@ -244,6 +246,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const beamMat = new T.MeshBasicMaterial({ color: '#b07bff', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
   const beam = new T.Mesh(new T.CylinderGeometry(.5, 1, 1, 20, 1, true), beamMat); beam.visible = false; scene.add(beam);
+  // (task W1, ?portal=1) his ring, his hall through it, and the attack's end restaged around it (src/portal/warden-portal.ts)
+  const WP = portalOn() ? buildWardenPortal(scene, { camera: o.camera as T.PerspectiveCamera, ground: miraAt.y }) : null;
   const shipVoice = new T.Vector3(); g.anchor('Warden', () => ship.visible ? shipVoice.copy(ship.position).setY(ship.position.y + 1.4) : null);
   const bolt = new T.Mesh(new T.CylinderGeometry(.05, .05, 1, 6, 1, true), new T.MeshBasicMaterial({ color: '#ff5a74', blending: T.AdditiveBlending, transparent: true })); bolt.visible = false;   // (P1-S: the bolt is his word, "Hush.": the Blank's red)
   scene.add(bolt);
@@ -1359,7 +1363,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     domeMat.opacity = .62; drainK = drainTo = 0; o.moodForce?.(null); tradeStep = -1; stepK = -1;
     faceK = 0; wardenFace.set(0);
     if (beat !== 'attack') return;
-    shot = null; shake = 0; g.close();
+    shot = null; shake = 0; g.close(); WP?.end();
     if (hat) { hat.position.copy(miraAt).add(new T.Vector3(.35, .015, .25)); hat.rotation.set(.18, 1.1, -.12); }
     if (mira) { mira.visible = false; mira.scale.setScalar(1); }
     toSpark();
@@ -1374,7 +1378,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const grabOffs = ATTACK_GRAB.spots.map(([b, sd, h]) => [-grabDir.x * b + grabDir.z * sd, miraAt.y + h, -grabDir.z * b - grabDir.x * sd] as [number, number, number]);
   const grabLook0 = miraAt.clone().setY(miraAt.y + ATTACK_GRAB.look), grabLook = new T.Vector3(), grabSubj = miraAt.clone().setY(miraAt.y + ATTACK_GRAB.subj);
   let grabbing = false;
-  const keepMira = () => mira ?? null, keepShip = () => ship;
+  const keepMira = () => WP?.through ? null : mira ?? null, keepShip = () => ship;
   // the directed sequence's current shot: a camera cut is a new `cut` number (main.ts snaps instead of gliding)
   let shot: { pos: T.Vector3; look: T.Vector3; shake?: number; cut?: number; rate?: number } | null = null;
   const sPos = new T.Vector3(), sLook = new T.Vector3(), zHead = new T.Vector3();
@@ -1433,7 +1437,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       miraOut.copy(miraAt).addScaledVector(side, TR.out); stepK = 0;
     }
     else if (id === 'lights') faceZip = true;
-    else if (id === 'go') { traded = true; faceZip = false; zipFeels('afraid'); drainTo = 0; for (const h of voiceHeads()) voiceFx.stream(shipEye, h, Math.ceil(TR.voices.per * .7), TR.voices.back, { spread: .3, curl: .6, stagger: .9 }); }
+    else if (id === 'go') { traded = true; faceZip = false; zipFeels('afraid'); drainTo = 0; for (const h of voiceHeads()) voiceFx.stream(shipEye, h, Math.ceil(TR.voices.per * .7), TR.voices.back, { spread: .3, curl: .6, stagger: .9 }); WP?.start(mira ?? null, voiceHeads().map(h => h().clone())); }
   };
   (window as unknown as { __vlAttack?: unknown }).__vlAttack = { get flare() { return +holdFlare.toFixed(2); }, get pushes() { return pushes; }, get pushMoved() { return +pushMoved.toFixed(2); }, get step() { return tradeStep < 0 ? null : TR.steps[Math.min(tradeStep, TR.steps.length) - 1]?.id ?? 'start'; }, get traded() { return traded; }, get drain() { return +drainK.toFixed(2); }, get byMira() { return miraCast; }, get dome() { return dome.visible; }, get heads() { return voiceHeads().length; } };
   const tickTrade = (dt: number) => {
@@ -1848,7 +1852,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       startOpening();
     },
     tick(dt: number) {
-      t += dt; if (feltUntil && t > feltUntil) zipFeels(null); tickLab(dt); tickClues(); tickHolo(dt); peal.tick(dt); pealFx.tick(dt); loud.tick(dt); skyFx.tick(hitStop.real);
+      t += dt; WP?.idle(dt, beat); if (feltUntil && t > feltUntil) zipFeels(null); tickLab(dt); tickClues(); tickHolo(dt); peal.tick(dt); pealFx.tick(dt); loud.tick(dt); skyFx.tick(hitStop.real);
       // the earned reveal (kit/reveal.ts, worlds/first-words-opening.ts ARCH_REVEAL): the first time back through the
       // garden arch after the attack, the camera eases toward what it frames (input cancels), and one soft chime
       { const z = o.zip(); if (!revealed && ARCH_REVEAL.beats.includes(beat) && revealWas && crossed(ARCH_REVEAL, revealWas, z)) { revealed = true; revealLog.push(+t.toFixed(2)); if (!o.reduced?.()) o.ease?.(revealYaw(ARCH_REVEAL, z.x, z.z), ARCH_REVEAL.secs, ARCH_REVEAL.rate); later(.8, () => sfx.bell(5, .3)); } (revealWas ??= new T.Vector3()).copy(z); }
@@ -1910,10 +1914,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
         //  the town, toward the Blossom Isle  ·  6 Zip tries to shout; only static.
         const slow = !shielded && cut > 4.6 && cut < SHIELD_HOLD.at;
         // the grab: from the dome's crack (or once the chance to cast is gone) until she is taken
-        if (!grabbing && cut > 4.5 && cut < ATTACK_GRAB.until && (shielded ? traded : cut >= ATTACK_GRAB.at)) grabbing = true;
+        if (!grabbing && !WP && cut > 4.5 && cut < ATTACK_GRAB.until && (shielded ? traded : cut >= ATTACK_GRAB.at)) grabbing = true;
         // a voiced line holds the film at the next beat until it has been said
         const c0 = cut; let next = cut + dt * (slow ? .35 : grabbing && cut < 6.9 ? ATTACK_GRAB.rate : 1);
         if (shielded && !traded) next = cut;   // the dome holds: so does everything, until she has traded herself (P1-S)
+        else if (WP?.active) next = WP.film(dt) === 'resume' ? WARDEN_EXIT.resume : cut;   // (W1) his ring: the film waits for it, then goes on
         // the film waits for his one action (SHIELD_HOLD; runs 42-45 missed it 4 of 4): at the cast it holds, the beam
         // bearing down and Mira crying out, until he casts or the time runs out (real time: then the film goes on at 1x)
         else if (!shielded && c0 < 6.0 && next >= SHIELD_HOLD.at && shieldWait < SHIELD_HOLD.secs) { next = Math.max(c0, SHIELD_HOLD.at - 1e-4); shieldWait += dt; if (shieldWait >= SHIELD_HOLD.secs * .55 && !shieldCried) { shieldCried = true; story.bark('mira_cry', 'shield', 1.4); }
@@ -1926,16 +1931,16 @@ export function buildStory(scene: T.Scene, o: Opts) {
         if (c < 3.2) ship.position.lerpVectors(far, hover, T.MathUtils.smoothstep(c, 0, 3.2));
         else if (c > 8.3) { const k = T.MathUtils.smoothstep(c, 8.3, 12.4); if (k < .45) ship.position.lerpVectors(hover, away1, k / .45); else ship.position.lerpVectors(away1, away2, (k - .45) / .55); }
         else ship.position.copy(hover);
-        ship.position.y += Math.sin(t * 1.7) * .06;
+        ship.position.y += Math.sin(t * 1.7) * .06 + (WP?.lift ?? 0);   // (W1: the Eye draws back while his ring is open)
         const faceTo = c > 8.3 ? tmp3.copy(away2) : o.camera.position;
         ship.rotation.y = Math.atan2(faceTo.x - ship.position.x, faceTo.z - ship.position.z) * (c > 8.3 ? 1 : .85) + Math.sin(t * .8) * .1;
-        ship.updateMatrixWorld(); tickFace(dt, c >= 2.55 && c < 9.2); ship.rotation.z = Math.sin(t * .8 + .6) * .07; eye.scale.setScalar(1 + .12 * Math.sin(t * 8) + (c > 2.6 && c < 3.4 ? .5 : 0));
+        ship.updateMatrixWorld(); tickFace(dt, c >= 2.55 && c < 9.2 && !WP?.away); ship.rotation.z = Math.sin(t * .8 + .6) * .07; eye.scale.setScalar(1 + .12 * Math.sin(t * 8) + (c > 2.6 && c < 3.4 ? .5 : 0));
         // the beam takes Mira; her hat falls
-        beam.visible = c > 4.5 && c < 6.9; beamMat.opacity = beam.visible ? .35 + .15 * Math.sin(t * 14) : 0;
+        beam.visible = c > 4.5 && c < 6.9 && !(WP && traded); beamMat.opacity = beam.visible ? .35 + .15 * Math.sin(t * 14) : 0;
         if (beam.visible) { const from = (stepK >= 0 ? miraOut : miraAt).clone().setY(.3); tmp.copy(ship.position).sub(from); beam.position.copy(from).addScaledVector(tmp, .5); beam.scale.set(.8, tmp.length(), .8); beam.quaternion.setFromUnitVectors(up, tmp.normalize()); }
         if (mira && stepK >= 0 && stepK < 1) { stepK = Math.min(1, stepK + dt / TR.walk); mira.position.lerpVectors(miraAt, miraOut, T.MathUtils.smoothstep(stepK, 0, 1)); }
-        if (mira && c > .6 && c < 4.8) { const tgt = faceZip ? z : ship.position, want = Math.atan2(-(tgt.x - mira.position.x), -(tgt.z - mira.position.z)); let d = ((want - mira.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; mira.rotation.y += d * Math.min(1, dt * 2.5); }
-        if (mira && c > 4.8 && c < 6.9) {
+        if (mira && c > .6 && c < 4.8 && !WP?.active) { const tgt = faceZip ? z : ship.position, want = Math.atan2(-(tgt.x - mira.position.x), -(tgt.z - mira.position.z)); let d = ((want - mira.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; mira.rotation.y += d * Math.min(1, dt * 2.5); }
+        if (mira && c > 4.8 && c < 6.9 && !WP) {
           const k = T.MathUtils.smoothstep(c, 4.8, 6.8); mira.position.lerpVectors(stepK >= 0 ? miraOut : miraAt, tmp.copy(hover).setY(hover.y - .9), k); mira.scale.setScalar(1 - k * .75);
           mira.rotation.y = Math.atan2(-(z.x - mira.position.x), -(z.z - mira.position.z)); mira.rotation.x = -.25 * k;   // reaching back toward Zip
         }
@@ -1958,7 +1963,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
           // (never while the Warden speaks: his line's bubble stands where the button would, and waited it out unseen)
           const wardenSays = !!g.barkOf('Warden');
           if (shielded && !traded && tradeStep >= 0 && domeT >= 0 && !wardenSays) action(PA.label, pushBack, tmp2.copy(zH).setY(zH.y + .95), 'push-shield');
-          else if (traded && grabbing && c < 6.9 && reachT < 0 && !wardenSays) action(ATTACK_ACTS.reach.label, reachMira, tmp2.copy(zH).setY(zH.y + .95), 'reach-mira');
+          else if (traded && (WP ? WP.reachable() : grabbing && c < 6.9) && reachT < 0 && !wardenSays) action(ATTACK_ACTS.reach.label, reachMira, tmp2.copy(zH).setY(zH.y + .95), 'reach-mira');
           else if (c >= ATTACK_ACTS.call.at && !wardenSays) action(S.labels.callMira, callNow, tmp2.copy(zH).setY(zH.y + .95), 'call-mira');
           else action(null); }
         if (reachT >= 0 && reachT < ATTACK_ACTS.reach.secs) { reachT = Math.min(ATTACK_ACTS.reach.secs, reachT + dt); const k = T.MathUtils.smoothstep(reachT, 0, ATTACK_ACTS.reach.secs); tmp.lerpVectors(reachFrom, reachTo, k); o.teleport(tmp.x, tmp.z, ZIP_FACE); }
@@ -2025,7 +2030,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
         const mid = tmp.set((z.x + miraAt.x) / 2, 0, (z.z + miraAt.z) / 2);
         const sky = tmp3;
         const ground = tmp2.set(mid.x, 1.3, mid.z);
-        if (c < 2.4) frame(mid, [[-4.5, 1.3, 5.5], [-3, 1.5, 4.2], [-6, 1.3, 2.2]], sky.lerpVectors(miraAt, ship.position, .5).setY(1.6 + (ship.position.y - 1.6) * .4), 1, 1.2, 4.5, ground);   // 1: wide, the town looks up
+        const ps = WP?.shot(c);   // (W1) the ring's shots while it plays
+        if (ps) frame(ps.base, ps.offs, ps.look, ps.id, ps.rate, ps.minD);
+        else if (c < 2.4) frame(mid, [[-4.5, 1.3, 5.5], [-3, 1.5, 4.2], [-6, 1.3, 2.2]], sky.lerpVectors(miraAt, ship.position, .5).setY(1.6 + (ship.position.y - 1.6) * .4), 1, 1.2, 4.5, ground);   // 1: wide, the town looks up
         else if (c < 4.5) frame(mid, [[-.6, .45, 3.9], [1.2, .5, 3.9], [-2.6, .5, 3.2]], sky.copy(ship.position).lerp(miraAt, .2), 2, 2.5, 3.6, ground);                                    // 2: low, under the ship
         else if (c < ATTACK_GRAB.until && grabbing) frame(miraAt, grabOffs, grabLook.copy(grabLook0).lerp(mira ? tmp3.copy(mira.position).setY(mira.position.y + .5) : grabLook0, ATTACK_GRAB.follow), 7, 3, 3.6, grabSubj);                                                       // 3b: the grab, from out over the sea, up the beam: Mira rises into the ship
         else if (c < 7.0) frame(mid, [[-2.6, 1.5, 2.8], [-4.2, 1.4, 1.2], [.5, 1.2, 4.6]], sky.copy(mira?.position ?? miraAt).setY((mira?.position.y ?? 0) + 1.1), 3, 3, 3.6, ground);       // 3: over Zip's shoulder, Mira cries for the shield
