@@ -12,6 +12,8 @@ import * as T from 'three';
 //     scaled by `grain`;
 //   - its vertex colour (the import's occlusion) taken as a floor: max(vertex colour, `aoFloor`);
 //   - its palette tone [saturation, value] (city.ts toned's, applied here: this material inlines the colour chunk).
+// (C2c) with metal (the generator's metalness, and the sky probe to reflect), the lit amount counts the sun's specular too, and
+// the floor in shade is mostly for the non-metal part (a metal's shade is its reflection of the sky).
 // `genlook=` (look-dev, a list) switches one part back to the C2 path to measure it alone: vc (the vertex colours as C2
 // baked them, without the floor), shade (graphicMineral's shade family and the crisp band), fill (no floor in shade),
 // mineral (C2's wash .12), grain (the full stroke grain), normals (smooth every vertex by position: a probe).
@@ -79,10 +81,10 @@ export function genSurface(m: T.MeshStandardMaterial, look: GenLook, tone: [numb
     const fill = off.has('fill') ? [0, 0, 0] : look.fill;
     sh.fragmentShader = sh.fragmentShader.replace('vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;', `
       vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;
-      float genLitRatio = length(reflectedLight.directDiffuse) / (length(totalDiffuse) + .001);
+      float genLitRatio = length(reflectedLight.directDiffuse + reflectedLight.directSpecular) / (length(totalDiffuse + totalSpecular) + .001);
       float genLit = smoothstep(${f(turn[0])}, ${f(turn[1])}, genLitRatio);
       outgoingLight *= mix(${v3(shade)}, ${v3(off.has('shade') ? [1.035, 1, .93] : look.lit)}, genLit);
-      outgoingLight += diffuseColor.rgb * ${v3(fill)} * (1. - genLit);`);
+      outgoingLight += diffuseColor.rgb * ${v3(fill)} * (1. - genLit) * (1. - .6 * metalnessFactor);`);
   };
   m.customProgramCacheKey = () => `vl-gen-look-${JSON.stringify(look)}-${tone}-${[...off].join('.')}`;
   return m;

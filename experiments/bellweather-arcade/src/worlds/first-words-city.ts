@@ -33,7 +33,9 @@ export const CITY_FAMILIES = [
   'isle-s1', 'isle-s2', 'isle-m1', 'isle-m2', 'isle-l1', 'isle-l2', 'underside',
   'home', 'rowhouse', 'tower', 'foundry', 'signworks', 'market', 'garden', 'dome', 'spire', 'craft',
   // (C1b) the five hero buildings, one script each (authoring/city/build_hero_*.py)
-  'hero-foundry', 'hero-signworks', 'hero-market', 'hero-courier', 'hero-homestack'];
+  'hero-foundry', 'hero-signworks', 'hero-market', 'hero-courier', 'hero-homestack',
+  // (C2c) the blossom trees that stand on the generated isles (authoring/city/build_blossom.py)
+  'blossom'];
 
 /** what holds a district up and walks on it (C1c): an isle of the rock family, its walking top at `at` y; the pieces are
  *  real metres (s: top radius about 11-12 m, m: 19-20 m, l: 30-32 m; authoring/city/build_isle.py), scaled [x, y, z] a little
@@ -147,6 +149,10 @@ export const CITY_HERO_LOOK: Record<string, { piece: string; focal: [number, num
  *  gold, a small glowing ball of radius `r` at `at`, the piece's own space; merged into its district's lumen draw). `sink`: m
  *  the foot goes into its terrace (no float on an uneven top). `cityhero=scripted` gives the scripted heroes back. */
 export interface CityGenHero { tex?: string; gain?: number; metal?: number; mineral: number; tone: [number, number]; accent?: { at: [number, number, number]; r: number }[]; sink?: number;
+  /** (C2c) its maps' sizes on High (px; CITY_GEN_TEX's high where not given) */
+  hi?: Partial<CityGenMaps>;
+  /** (C2c) its own numbers over CITY_GEN_LOOK's (shade, fill, lit...) */
+  look?: Partial<Omit<typeof CITY_GEN_LOOK, 'windows' | 'probe' | 'normalScale'>>;
   /** (C2b) its own size and place: `scale` (uniform), `turn` (radians, on top of its scripted hero's yaw), `shift` (x, z m) */
   scale?: number; turn?: number; shift?: [number, number] }
 export const CITY_GEN: Record<string, CityGenHero> = {
@@ -155,20 +161,41 @@ export const CITY_GEN: Record<string, CityGenHero> = {
   // read orange, saturation .69 against its neutral render's .37; measured in TASK-C2b-NOTES.md). Size and place (C2b): the
   // foundry 1.45 (13.9 m wide against the scripted 34: its bell reads from the outlook, V2) set 5 m back so its canopy stays in
   // the frame; the market turned end-on to the outlook (its 31.5 m long side had filled V2's left half), .85, 4 m west; the
-  // sign-works 1.7 (7.6 m wide against 14.4)
-  foundry: { tex: 'gen-foundry', gain: 2.1, metal: .15, mineral: .12, tone: [.45, 1], scale: 1.45, shift: [2, -5], accent: [{ at: [-.83, 3.66, -1.11], r: .55 }] },
-  market: { tex: 'gen-market', gain: 2.1, mineral: .12, tone: [.45, 1], scale: .85, turn: 1.57, shift: [-4, 0] },
-  courier: { tex: 'gen-courier', gain: 2.1, metal: .15, mineral: .12, tone: [.45, 1] },
-  signworks: { tex: 'gen-signworks', gain: 2.5, metal: .15, mineral: .12, tone: [.45, 1], scale: 1.7 },
-  homestack: { tex: 'gen-homestack', gain: 2.1, metal: .15, mineral: .12, tone: [.45, 1] },
+  // sign-works 1.7 (7.6 m wide against 14.4). (C2c) gains and tones again with the sky probe and the lit side (sweeps sw1, sw2:
+  // the market's cream awnings blew out at 2.1, the sign-works' shade fell to .22 without its own fill). (C2c) the foundry 1.02: at 1.45 its canopy (28 m up) left the outlook's frame at
+  // the top at every screen size (probed: the top's screen y -.16; 1.02 puts it at about .04, the whole canopy in frame). `metal` 1: metalness as the generator painted it (C2/C2b capped it at .15:
+  // no environment to reflect; the sky probe gives one now)
+  foundry: { tex: 'gen-foundry', gain: 1.8, metal: 1, mineral: .12, tone: [.4, 1], look: { lit: [1.45, 1.44, 1.48] }, scale: 1.02, shift: [2, -5], accent: [{ at: [-.83, 3.66, -1.11], r: .55 }] },
+  market: { tex: 'gen-market', gain: 1.5, metal: 1, mineral: .12, tone: [.4, 1], scale: .85, turn: 1.57, shift: [-4, 0] },
+  courier: { tex: 'gen-courier', gain: 1.7, metal: 1, mineral: .12, tone: [.4, 1] },
+  signworks: { tex: 'gen-signworks', gain: 2.2, metal: 1, mineral: .12, tone: [.4, 1], look: { fill: [.24, .22, .24] }, scale: 1.7 },
+  homestack: { tex: 'gen-homestack', gain: 1.7, metal: 1, mineral: .12, tone: [.3, 1], look: { lit: [1.25, 1.24, 1.28] } },
+};
+/** (C2c) the generated models' maps (authoring/city/import_generated.py: public/city/tex/<tex>-<map><px>.jpg) per tier, px, 0 for
+ *  none: albedo `a`, normal `n`, packed metallic-roughness `mr` (glTF's: green roughness, blue metalness), emission mask `e` (the
+ *  window glass the generator painted teal, warm glass in the albedo; lit lumen gold, CITY_GEN_LOOK.windows). High: everything
+ *  the generator gave, per model (`hi`) the smallest size above which no difference shows at 2560x1440 (TASK-C2c-NOTES.md);
+ *  Medium and Low are scaled down from it. `gensize=a,n,mr,e` (look-dev) sets High's for every model. */
+export interface CityGenMaps { a: number; n: number; mr: number; e: number }
+export const CITY_GEN_TEX: Record<CityTier, CityGenMaps> = {
+  high: { a: 4096, n: 4096, mr: 4096, e: 2048 },   // (the heroes; the isles 2048: `hi`)
+  medium: { a: 1024, n: 1024, mr: 1024, e: 1024 },
+  low: { a: 512, n: 0, mr: 0, e: 512 },
 };
 /** (C2b) how a generated hero's material is lit (src/city/gen-look.ts genSurface): its own shade family (the unlit part times
  *  `shade`, turning over the lit amount `shadeTurn`; the lit part times `lit`), the painted terminator's band widened to `band` on N.L, a warm `fill`
  *  in shade (a share of its diffuse colour), a weak wash (`mineral`), the strokes' grain at `grain`, and the import's
  *  occlusion floored at `aoFloor`. `genlook=` takes any part back to C2's path (look-dev; see gen-look.ts). */
 export const CITY_GEN_LOOK = {
-  shade: [.92, .9, 1] as [number, number, number], shadeTurn: [0, .5] as [number, number], lit: [.98, .99, 1.04] as [number, number, number], band: [-.1, .5] as [number, number],
-  fill: [.5, .45, .48] as [number, number, number], mineral: .05, grain: .5, aoFloor: .8,
+  // (C2c, with the sky probe: its sky lights the shade as well; measured, TASK-C2c-NOTES.md, sweeps sw1/sw2) no fill, the lit side
+  // x1.3: the sun-to-shade ratio 1.5-1.9 (C2b's: 1.0-1.45), the shade at or above the Conservatory's
+  shade: [.92, .9, 1] as [number, number, number], shadeTurn: [0, .5] as [number, number], lit: [1.3, 1.29, 1.33] as [number, number, number], band: [-.1, .5] as [number, number],
+  fill: [0, 0, 0] as [number, number, number], mineral: .05, grain: .5, aoFloor: .8,
+  /** (C2c) the lit windows (the emission mask, `e`): lumen gold, `day` by day, `dusk` at dusk (with the mood's lamps) */
+  windows: { color: '#ffc861', day: .35, dusk: 2.2 },
+  /** (C2c) the sky probe (src/city/gen-probe.ts): an environment made from the mood's own sky and sun, for the generated
+   *  models only (brass reads as brass, glass as glass): its reflection's strength, the normal map's strength */
+  probe: { intensity: 1 }, normalScale: 1,
 };
 /** (C2b) the generated rock isles (Tencent HY 3D Studio from concepts/26-city-isles; authoring/city/import_generated.py with
  *  --height: public/city/city-gen-isle-<k>.glb, -low.glb, tex/gen-isle-<k>.jpg): rock with strata, a brass parapet, hangings,
@@ -177,13 +204,20 @@ export const CITY_GEN_LOOK = {
  *  `scripted`: the rock family's piece that stands in for it with `cityisle=scripted` (at `scriptedScale`, its top at the same
  *  height); `falls`: thin falls of water from a spout (the model's own space, game axes: from `at`, `length` m down, `width`
  *  wide; the city's water). No buildings on them yet (task C2b). */
-export interface CityGenIsle { tex: string; gain: number; tone: [number, number]; metal?: number; top: number; scripted: string; scriptedScale: number;
-  falls?: { at: [number, number, number]; length: number; width: number }[] }
+export interface CityGenIsle { tex: string; gain: number; tone: [number, number]; metal?: number; top: number; scripted: string; scriptedScale: number; hi?: Partial<CityGenMaps>;
+  falls?: { at: [number, number, number]; length: number; width: number }[];
+  /** (C2c) the game's blossom trees (city-blossom-a/b) where the generated canopies were cut at import: [x, z, height m] on the
+   *  top (the model's own space; import_generated.py's `trees` report) */
+  trees?: [number, number, number][] }
 export const CITY_GEN_ISLES: Record<string, CityGenIsle> = {
   // (the spout: the farthest point from the axis in the upper band of the model, two of them, front and back; one fall)
-  'isle-l': { tex: 'gen-isle-l', gain: 1.6, metal: .15, tone: [.6, 1], top: 34, scripted: 'city-isle-l2-a', scriptedScale: .66 },
-  'isle-m': { tex: 'gen-isle-m', gain: 1.6, metal: .15, tone: [.6, 1], top: 27, scripted: 'city-isle-m2-a', scriptedScale: .6, falls: [{ at: [-.93, 24, 12.2], length: 38, width: 1.3 }] },
-  'isle-s': { tex: 'gen-isle-s', gain: 1.6, metal: .15, tone: [.6, 1], top: 19, scripted: 'city-isle-s1-a', scriptedScale: .7 },
+  // (C2c) the falls stronger (wider, longer, both spouts) with mist at the spouts; the trees where the canopies were; gain 1.6 ->
+  // 1.35 (with the sky probe their tops read chalk-white: isles1)
+  'isle-l': { tex: 'gen-isle-l', gain: 1.35, metal: 1, tone: [.6, 1], hi: { a: 2048, n: 2048, mr: 2048 }, top: 34, scripted: 'city-isle-l2-a', scriptedScale: .66,
+    trees: [[-10.09, -9.93, 10.9], [13.81, -8.5, 8.4], [-15.82, .77, 11], [-11.14, 1.98, 6.6]] },
+  'isle-m': { tex: 'gen-isle-m', gain: 1.35, metal: 1, tone: [.6, 1], hi: { a: 2048, n: 2048, mr: 2048 }, top: 27, scripted: 'city-isle-m2-a', scriptedScale: .6,
+    falls: [{ at: [-.93, 24.2, 12.2], length: 52, width: 2.4 }, { at: [-.93, 24.2, -12.2], length: 46, width: 2 }], trees: [[.02, -.38, 9]] },
+  'isle-s': { tex: 'gen-isle-s', gain: 1.35, metal: 1, tone: [.6, 1], hi: { a: 2048, n: 2048, mr: 2048 }, top: 19, scripted: 'city-isle-s1-a', scriptedScale: .7, trees: [[1.08, -.38, 11]] },
 };
 /** (C2b) the free isles: rock with nothing built on it, in the air round the court and toward the far districts (V4's middle
  *  and far distance; none in the arch's reveal, south-south-west, or on the way to Blossom Isle). `at`: its walking top;

@@ -1,6 +1,7 @@
 """Bring a generated model into the city (task C2): a raw mesh from Tencent HY 3D Studio (retopologised and UV-unwrapped
 there) cleaned, turned, scaled, baked and written as public/city/city-gen-<name>.glb (and -low.glb, a decimated copy for the
-Low tier), with its albedo, when given, as public/city/tex/gen-<name>.jpg (1024) and gen-<name>-512.jpg (Low).
+Low tier), with its maps, when given, as public/city/tex/gen-<name>-<map><size>.jpg (C2c: a albedo, n normal, mr metallic-
+roughness, e emission; the High size per model in HIGH, 1024 for Medium, a 512 albedo for Low).
 
     python3 authoring/city/import_generated.py <name> [--tex <file>] [--in <dir>] [--height <m>] [--key <palette>]
         [--turn <deg>] [--out <dir>] [--no-provenance]
@@ -26,7 +27,9 @@ What it does, in order (each step reports its numbers, `[gen]` lines):
   6. one material, `city_gen_<name>` (src/city/city.ts gives it the game's painted material path), no image in the GLB;
   7. exported (glTF Y up), quantized as quantize.py does, then positions and UVs as shorts (shrink) and meshopt-compressed
      (meshopt_pack.mjs; lossless on the quantized data); the Low copy decimated to LOW_RATIO;
-  8. the textures (when given): the albedo averaged over its UV charts to 1024 and 512 and each chart dilated outward (the
+  8. (C2c: every map at full size and below, filled outside the charts by push-pull; the GLB's own images are read: --tex must be
+     a GLB; the rest of this step as before, the teal glass now warm glass with an emission mask)
+     the textures (when given): the albedo averaged over its UV charts to 1024 and 512 and each chart dilated outward (the
      atlas is thousands of small islands: mips would bleed the gaps in), JPEG; the packed metallic-roughness the same at
      MR_SIZE (gen-<name>-mr.jpg); how much light is baked into the albedo is measured (mean luminance of the texels on
      faces that look up against those that look down) and, past FLATTEN_AT, divided out;
@@ -51,7 +54,7 @@ GEN = {
 }
 ISLAND_MIN = .02      # a loose island whose box diagonal is under 2% of the height is a crumb
 LOW_RATIO = .4        # the Low tier's copy: 40% of the triangles
-MAX_TRIS = 20000      # the phone budget per model (tools/asset-budgets.json, default): a High copy over it is collapsed to it
+MAX_TRIS = None       # (C2c: none. C2 collapsed a High copy over the phone budget, 20,000; the owner withdrew the caps on High, 14 Dec 13:53)
 SHARP_DEG = 60        # edges sharper than this shade hard (C2: 40; C2b: 60, the brackets shaded faceted at 40: with weighted normals, WEIGHTED, below)
 WEIGHTED = 50         # (C2b) weighted normals (Blender's modifier, face area, sharp edges kept) at this weight; 0: plain smooth
 AO_TEXTURED = .3      # (C2b) a textured model's occlusion toward shadow ink (the families' .62 is for flat colour: the albedo already
@@ -59,12 +62,34 @@ AO_TEXTURED = .3      # (C2b) a textured model's occlusion toward shadow ink (th
 # (C2b) a per-hero colour grade of the albedo (sRGB values, HSV): `teal` [hue deg, saturation x, value x] what the generator
 # painted teal (hue 150-200; teal is live speech only) turns to; then `hue` (deg, limited: +-20; saturated brass, hue 32-58, is
 # spared), `sat` x, value `lift` + `gain` x v
-_G = {'hue': -12, 'teal': [225, .5, .6]}   # (14 Dec: rose, not orange, under the warm sun; teal windows to navy glass)
-GRADE = {'foundry': _G, 'market': {'hue': -15, 'teal': [225, .5, .6]}, 'courier': _G, 'signworks': _G, 'homestack': _G}
+# (C2c) `glass` [hue deg, saturation, value x]: the teal window glass becomes warm lamp-gold glass (the target pictures' lit
+# windows; teal is live speech only) and, with EMIT, an emission mask of the same texels (tex/gen-<name>-e<size>.jpg: the game
+# tints it lumen gold, faint by day, bright at dusk). C2b's `teal` (to navy glass) is replaced.
+_G = {'hue': -12, 'glass': [38, .62, .8]}   # (14 Dec: rose, not orange, under the warm sun)
+GRADE = {'foundry': _G, 'market': {'hue': -15, 'glass': [38, .62, .8]}, 'courier': _G, 'signworks': _G, 'homestack': _G}
+EMIT = {'foundry', 'market', 'courier', 'signworks', 'homestack'}   # (the isles' teal-green is vines and leaves, not windows)
 FLATTEN_AT = 1.35     # up-facing texels this much brighter than down-facing ones: light is baked into the albedo (below it, the difference is as likely the materials: cream floors over violet cloth)
 DILATE = 16          # texels a chart is padded outward at 1024 (the atlas is thousands of small islands: mips would bleed)
-MR_SIZE = 512         # the packed metallic-roughness (brass reads as brass); 512 for the megabytes (public/city under 12 MB)
-JPEG_Q = 85
+JPEG_Q = 90           # (C2c: 85 before)
+# (C2c) every map the generator gave, at full size and below: albedo (a), normal (n), packed metallic-roughness (mr), emission (e).
+# The sizes written per map: HIGH[name] (the High tier's, chosen per model by comparing views at 1024, 2048 and 4096 at 2560x1440;
+# TASK-C2c-NOTES.md), plus the Medium (1024) and Low (512 albedo only) copies; `--sizes all` writes every size for that comparison.
+ALL_SIZES = {'a': (4096, 2048, 1024, 512), 'n': (4096, 2048, 1024), 'mr': (4096, 2048, 1024), 'e': (4096, 2048, 1024, 512)}
+TIER_SIZES = {'a': (1024, 512), 'n': (1024,), 'mr': (1024,), 'e': (1024, 512)}
+# (C2c, chosen 14 Dec from /tmp/claude-0/C2c/sizes: close views at 2560x1440 show 4096 against 2048 on every hero (p99 difference
+# 13-40 levels: courses, cloth weave, brass wear; looked at); the isles' 2048 against 4096 hardly (mean 1-3, 2048 kept: they stand
+# at 70 m and more in the game); the emission mask at 2048 (soft-edged panes: not compared alone)
+_HERO = {'a': 4096, 'n': 4096, 'mr': 4096, 'e': 2048}; _ISLE = {'a': 2048, 'n': 2048, 'mr': 2048, 'e': 512}
+HIGH = {'foundry': _HERO, 'market': _HERO, 'courier': _HERO, 'signworks': _HERO, 'homestack': _HERO, 'isle-l': _ISLE, 'isle-m': _ISLE, 'isle-s': _ISLE}   # name: {'a': px, 'n': px, 'mr': px, 'e': px}; a name not here writes every size
+# (C2c) the isles' generated canopies (blobs; the medium isle's floated on a thread of a trunk) are cut at import: every face
+# whose centre is more than CUT_OVER m above the walking top (--top) goes; the trees' trunk feet are reported (`trees`, game
+# axes) and the game's own blossom trees stand there (CITY_GEN_ISLES.trees)
+CUT_OVER = 1.6
+# (C2c) where the generator's metalness is not a mask of its metal, it is rebuilt from the albedo's brass (hue 14-62, saturated,
+# not dark; the warm window glass excluded): the market's marks 98% of its texels metal (cream stone and violet cloth read
+# as chrome under the sky probe), the foundry's is a flat half-metal everywhere (.33-.64), the homestack's none (its brass too);
+# the courier, sign-works and isles keep the generator's. The roughness stays the generator's.
+METAL_FROM = {'market': 'brass', 'foundry': 'brass', 'homestack': 'brass'}
 SOURCE = ('generated with Tencent HY 3D Studio (hy3d.tencent.ai, "3D Generation - V3.1", 14 Dec 2026) from our own concept '
           'cut-out (authoring/concepts/hy3d-in/{name}.png), retopology and UVs by the same tool, cleaned and baked by '
           'authoring/city/import_generated.py. Terms: the owner has read the site\'s terms and says they are permissive '
@@ -363,86 +388,194 @@ def hsv_rgb(a):
     return np.stack([r, g, b], -1)
 
 
-def grade(px, g):
-    """(C2b) the albedo graded (GRADE[name]): teal turned away, a limited hue turn, saturation, lift and gain; returns px and
-    what moved (the teal share, mean luminance and saturation before and after)"""
+def grade(px, g, emit=False):
+    """(C2b) the albedo graded (GRADE[name]): (C2c) the teal window glass turned to warm glass (`glass`), a limited hue turn,
+    saturation, lift and gain; returns px, what moved (the teal share, mean luminance and saturation before and after) and,
+    with `emit`, the glass's emission mask (0..1: the teal weight times its painted value, so the mullions stay dark).
+    Worked in bands of rows (a 4096 albedo)."""
     import numpy as np
-    if not g: return px, None
-    hsv = rgb_hsv(px); rep = {'sat_in': round(float(hsv[..., 1].mean()), 3), 'lum_in': round(float((px @ np.array([.2126, .7152, .0722])).mean()), 3)}
-    if 'teal' in g:
-        th, ts, tv = g['teal']; d = np.abs((hsv[..., 0] - 175 + 180) % 360 - 180)
-        w = np.clip((32 - d) / 12, 0, 1) * np.clip((hsv[..., 1] - .12) / .1, 0, 1)
-        rep['teal_share'] = round(float((w > .5).mean()), 3)
-        hsv[..., 0] = hsv[..., 0] + w * (((th - hsv[..., 0] + 180) % 360) - 180)
-        hsv[..., 1] *= 1 + w * (ts - 1); hsv[..., 2] *= 1 + w * (tv - 1)
+    if not g: return px, None, None
     assert abs(g.get('hue', 0)) <= 20, 'a limited hue turn: at most 20 degrees'
-    # the turn spares brass (hue 32-58, saturated: it stays brass), fading over 8 degrees
-    db = np.abs((hsv[..., 0] - 45 + 180) % 360 - 180); spare = np.clip((21 - db) / 8, 0, 1) * np.clip((hsv[..., 1] - .35) / .15, 0, 1)
-    hsv[..., 0] += g.get('hue', 0) * (1 - spare); hsv[..., 1] *= g.get('sat', 1); hsv[..., 2] = g.get('lift', 0) + hsv[..., 2] * g.get('gain', 1)
-    out = np.clip(hsv_rgb(hsv), 0, 1)
-    rep.update(sat_out=round(float(rgb_hsv(out)[..., 1].mean()), 3), lum_out=round(float((out @ np.array([.2126, .7152, .0722])).mean()), 3))
-    return out.astype(np.float32), rep
+    W = px.shape[0]; out = np.empty_like(px); em = np.zeros(px.shape[:2], np.float32) if emit else None
+    acc = collections.Counter()
+    for r0 in range(0, W, 512):
+        a = px[r0:r0 + 512]; hsv = rgb_hsv(a); n = a.shape[0] * a.shape[1]
+        acc['sat_in'] += float(hsv[..., 1].sum()) / n; acc['lum_in'] += float((a @ np.array([.2126, .7152, .0722], np.float32)).sum()) / n
+        # (C2c: wider than C2b's 175 +-32 deg, saturation from .12: the pale teal at the panes' edges stayed teal)
+        d = np.abs((hsv[..., 0] - 178 + 180) % 360 - 180)
+        w = np.clip((42 - d) / 12, 0, 1) * np.clip((hsv[..., 1] - .07) / .08, 0, 1)
+        acc['teal_share'] += float((w > .5).mean())
+        if emit: em[r0:r0 + 512] = w * np.clip(hsv[..., 2] / .8, .35, 1)
+        if 'glass' in g:
+            th, ts, tv = g['glass']
+            hsv[..., 0] = hsv[..., 0] + w * (((th - hsv[..., 0] + 180) % 360) - 180)
+            hsv[..., 1] += w * (ts - hsv[..., 1]); hsv[..., 2] *= 1 + w * (tv - 1)
+        # the turn spares brass (hue 32-58, saturated: it stays brass) and the new glass, fading over 8 degrees
+        db = np.abs((hsv[..., 0] - 45 + 180) % 360 - 180); spare = np.maximum(np.clip((21 - db) / 8, 0, 1) * np.clip((hsv[..., 1] - .35) / .15, 0, 1), w)
+        hsv[..., 0] += g.get('hue', 0) * (1 - spare); hsv[..., 1] *= g.get('sat', 1); hsv[..., 2] = g.get('lift', 0) + hsv[..., 2] * g.get('gain', 1)
+        o = np.clip(hsv_rgb(hsv), 0, 1).astype(np.float32); out[r0:r0 + 512] = o
+        acc['sat_out'] += float(rgb_hsv(o)[..., 1].sum()) / n; acc['lum_out'] += float((o @ np.array([.2126, .7152, .0722], np.float32)).sum()) / n
+    k = 512 / W
+    rep = {key: round(v * k, 4 if key == 'teal_share' else 3) for key, v in acc.items()}
+    return out, rep, em
 
 
-def textures(imgs, bm, name, out_dir):
-    """the albedo out at 1024 and 512 and the packed metallic-roughness at MR_SIZE (JPEG), each averaged over its charts
-    and dilated (DILATE texels at 1024); how much light is baked into the albedo is measured (the mean luminance of the texels
-    under faces that look up against those that look down) and, past FLATTEN_AT, divided out"""
+def glb_images(path):
+    """(C2c) the textured GLB's own images, as the generator stored them (PNG bytes, decoded by PIL): the albedo (Base Color),
+    the normal map and the packed metallic-roughness (glTF: green roughness, blue metalness)"""
+    import struct, io
+    from PIL import Image
+    b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; js = json.loads(b[20:20 + n]); off = 20 + n + 8
+    def img(ti):
+        im = js['images'][js['textures'][ti]['source']]; bv = js['bufferViews'][im['bufferView']]; o = off + bv.get('byteOffset', 0)
+        return Image.open(io.BytesIO(b[o:o + bv['byteLength']]))
+    m = js['materials'][0]; pb = m.get('pbrMetallicRoughness', {}); out = {}
+    if 'baseColorTexture' in pb: out['a'] = img(pb['baseColorTexture']['index'])
+    if 'normalTexture' in m: out['n'] = img(m['normalTexture']['index'])
+    if 'metallicRoughnessTexture' in pb: out['mr'] = img(pb['metallicRoughnessTexture']['index'])
+    return out
+
+
+def pushpull(c, w):
+    """(C2c) fill every texel outside the UV charts from its nearest charts: c (H x W x C, premultiplied by w), w (H x W, 0..1)
+    halved level by level by sums, then filled back up (a texel's own colour where it is covered, the coarser level's
+    elsewhere), so mip levels and filtering at a chart's edge read the chart's own colour, not the atlas gap"""
     import numpy as np
-    from PIL import Image, ImageFilter
+    levels = [(c, w)]
+    while levels[-1][1].shape[0] > 1:
+        c_, w_ = levels[-1]; h, wd = w_.shape
+        levels.append((c_.reshape(h // 2, 2, wd // 2, 2, -1).sum((1, 3)), w_.reshape(h // 2, 2, wd // 2, 2).sum((1, 3))))
+    c_, w_ = levels[-1]; out = c_ / np.maximum(w_, 1e-8)[..., None]
+    for c_, w_ in reversed(levels[:-1]):
+        up = np.repeat(np.repeat(out, 2, 0), 2, 1); k = np.minimum(w_, 1)[..., None]
+        out = (c_ / np.maximum(w_, 1e-8)[..., None]) * k + up * (1 - k)
+    return out.astype(np.float32)
+
+
+def textures(path, bm, name, out_dir, sizes):
+    """(C2c) every map the generator gave (albedo, normal, metallic-roughness) at full size and the sizes asked (JPEG, each
+    filled outside its charts by pushpull, halved by box filtering: normals averaged as vectors and renormalised); the albedo
+    with its baked light measured (the texels under faces that look up against those that look down) and, past FLATTEN_AT,
+    divided out, then graded (GRADE: the teal window glass to warm glass) and, for EMIT, the glass's emission mask"""
+    import numpy as np
+    from PIL import Image
     os.makedirs(os.path.join(out_dir, 'tex'), exist_ok=True)
-    src = imgs['albedo']; W = src.size[0]
-    mask = uv_mask(bm, W); rep = {'source_px': list(src.size)}
-    px, cov = downsize(image_px(src), mask, 1024, DILATE); rep['chart_cover'] = round(cov, 3)
-    lum = px @ np.array([.2126, .7152, .0722], np.float32); w = h = 1024
+    src = glb_images(path)
+    if 'a' not in src: raise SystemExit(f'{path}: no albedo image')
+    W = src['a'].size[0]; rep = {'source_px': list(src['a'].size), 'maps': sorted(src)}
+    mask = np.asarray(uv_mask(bm, W), np.float32) / 255; rep['chart_cover'] = round(float((mask > .5).mean()), 3)
+    files = []
+    def out(a, key, mode='RGB', q=JPEG_Q):
+        """a: W x W float 0..1 (normals: unit vectors); written at each size in sizes[key]"""
+        for sz in sizes[key]:
+            b = a
+            while b.shape[0] > sz:
+                h = b.shape[0]; b = b.reshape(h // 2, 2, h // 2, 2, *b.shape[2:]).mean((1, 3))
+                if key == 'n': b = b / np.maximum(np.linalg.norm(b, axis=-1, keepdims=True), 1e-6)
+            px = (b * .5 + .5) if key == 'n' else b
+            p = os.path.join(out_dir, 'tex', f'gen-{name}-{key}{sz}.jpg')
+            Image.fromarray((np.clip(px, 0, 1) * 255 + .5).astype(np.uint8), mode).save(p, quality=q, optimize=True, progressive=True)
+            files.append(p); rep[f'kb-{key}{sz}'] = round(os.path.getsize(p) / 1024)
+    # the albedo: filled, light measured (and divided out past FLATTEN_AT), graded
+    px = pushpull(np.asarray(src['a'].convert('RGB'), np.float32) / 255 * mask[..., None], mask)
+    lum = px @ np.array([.2126, .7152, .0722], np.float32); h = w = W
     uv = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.active
     up, down, side = [], [], []
     for f in bm.faces:
         c = sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
         x = min(w - 1, max(0, int(c.x * w))); y = min(h - 1, max(0, int((1 - c.y) * h)))
         (up if f.normal.z > .6 else down if f.normal.z < -.6 else side).append(lum[y, x])
+    del lum
     mean = lambda a: float(np.mean(a)) if a else float('nan')
     rep.update(lum_up=round(mean(up), 3), lum_side=round(mean(side), 3), lum_down=round(mean(down), 3))
     ratio = mean(up) / max(1e-3, mean(down)) if up and down else 1.
     rep['up_over_down'] = round(ratio, 3); rep['flattened'] = ratio > FLATTEN_AT
-    # where the albedo glows (lumen gold: a kiln's mouth, a lit lamp): the faces whose texel is bright, warm and saturated,
-    # their area-weighted centre and spread in the game's axes (x, y up, z front), for CITY_GEN's accent
-    glow, wsum, cen = [], 0., Vector((0, 0, 0))
+    # where the albedo glows (lumen gold: a kiln's mouth), the densest cluster's centre in the game's axes (CITY_GEN's accent)
+    glow = []
     for f in bm.faces:
         c = sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
         r_, g_, b_ = px[min(h - 1, max(0, int((1 - c.y) * h))), min(w - 1, max(0, int(c.x * w)))]
-        if r_ > .85 and .35 < g_ < .8 and b_ < .4 and r_ - b_ > .55: a_ = f.calc_area(); glow.append(f); wsum += a_; cen += f.calc_center_median() * a_
+        if r_ > .85 and .35 < g_ < .8 and b_ < .4 and r_ - b_ > .55: glow.append((f.calc_center_median(), f.calc_area()))
     if glow:
-        # the densest cluster: the glowing face with the most glowing area within 2 m, and that neighbourhood's centre
-        pts = [(f.calc_center_median(), f.calc_area()) for f in glow]
-        best = max(pts, key=lambda q: sum(a2 for p2, a2 in pts if (p2 - q[0]).length < 2))
-        near = [(p2, a2) for p2, a2 in pts if (p2 - best[0]).length < 2]; ws = sum(a2 for _, a2 in near)
+        best = max(glow, key=lambda q: sum(a2 for p2, a2 in glow if (p2 - q[0]).length < 2))
+        near = [(p2, a2) for p2, a2 in glow if (p2 - best[0]).length < 2]; ws = sum(a2 for _, a2 in near)
         cen = sum((p2 * a2 for p2, a2 in near), Vector((0, 0, 0))) / ws
         rep['glow'] = {'faces': len(glow), 'cluster_faces': len(near), 'cluster_m2': round(ws, 2), 'at_game': [round(cen.x, 2), round(cen.z, 2), round(-cen.y, 2)]}
     if ratio > FLATTEN_AT:
-        # a gain per face from its normal's z (up-facing faces darkened by the measured ratio, down-facing lifted), spread
-        # over its chart by a blur normalised by coverage
-        acc = np.zeros((h, w), np.float32); cnt = np.zeros((h, w), np.float32)
+        # a gain per face from its normal's z (up-facing faces darkened by the measured ratio, down-facing lifted), spread over
+        # its chart by a blur normalised by coverage (at 1024, then up to full size)
+        G = 1024; acc = np.zeros((G, G), np.float32); cnt = np.zeros((G, G), np.float32)
         for f in bm.faces:
             nz = f.normal.z; k = 1. / (1 + (ratio - 1) * max(0., nz)) if nz > 0 else 1. / (1 - (1 - 1 / ratio) * .5 * min(1., -nz))
             for l in f.loops:
-                x = min(w - 1, max(0, int(l[uv].uv.x * w))); y = min(h - 1, max(0, int((1 - l[uv].uv.y) * h))); acc[y, x] += k; cnt[y, x] += 1
+                x = min(G - 1, max(0, int(l[uv].uv.x * G))); y = min(G - 1, max(0, int((1 - l[uv].uv.y) * G))); acc[y, x] += k; cnt[y, x] += 1
         g = np.where(cnt > 0, acc / np.maximum(cnt, 1), 0)
         gb = blur(g.astype(np.float32), 8); cb = blur((cnt > 0).astype(np.float32), 8)
-        px = np.clip(px * np.where(cb > 1e-3, gb / np.maximum(cb, 1e-3), 1.)[:, :, None], 0, 1)
-    px, rep['grade'] = grade(px, GRADE.get(name))
-    files = []
-    def save(a, suffix, size):
-        p = os.path.join(out_dir, 'tex', f'gen-{name}{suffix}.jpg')
-        Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8), 'RGB').save(p, quality=JPEG_Q, optimize=True, progressive=True)
-        files.append(p); rep[f'kb{suffix or "-1024"}'] = round(os.path.getsize(p) / 1024)
-    save(px, '', 1024)
-    m1 = uv_mask(bm, 1024); px5, _ = downsize(px, m1, 512, DILATE // 2); save(px5, '-512', 512)
-    if 'mr' in imgs:
-        mr, _ = downsize(image_px(imgs['mr']), mask, MR_SIZE, DILATE * MR_SIZE // 1024)
-        rep['roughness_mean'] = round(float(mr[:, :, 1].mean()), 3); rep['metal_share'] = round(float((mr[:, :, 2] > .5).mean()), 3)
-        save(mr, '-mr', MR_SIZE)
+        gain = np.where(cb > 1e-3, gb / np.maximum(cb, 1e-3), 1.).astype(np.float32)
+        gain = np.asarray(Image.fromarray(gain, 'F').resize((W, W), Image.BILINEAR), np.float32)
+        px = np.clip(px * gain[..., None], 0, 1); del gain
+    px, rep['grade'], emit = grade(px, GRADE.get(name), name in EMIT)
+    brass = None
+    if METAL_FROM.get(name) == 'brass':
+        brass = np.empty(px.shape[:2], np.float32)
+        for r0 in range(0, W, 512):
+            hsv = rgb_hsv(px[r0:r0 + 512]); db = np.abs((hsv[..., 0] - 38 + 180) % 360 - 180)
+            brass[r0:r0 + 512] = np.clip((24 - db) / 6, 0, 1) * np.clip((hsv[..., 1] - .38) / .12, 0, 1) * np.clip((hsv[..., 2] - .22) / .1, 0, 1)
+        if emit is not None: brass *= 1 - np.clip(emit * 2, 0, 1)
+        rep['brass_share'] = round(float((brass[mask > .5] > .5).mean()), 3)
+    out(px, 'a'); del px
+    if emit is not None: out(emit, 'e', 'L'); rep['emit_share'] = round(float((emit > .5).mean()), 4); del emit
+    if 'n' in src:
+        n = np.asarray(src['n'].convert('RGB'), np.float32) / 255 * 2 - 1
+        rep['normal_mean'] = [round(float(x), 3) for x in (n * mask[..., None]).sum((0, 1)) / max(1, mask.sum())]
+        n = pushpull(n * mask[..., None], mask); n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
+        out(n, 'n', q=95); del n
+    if 'mr' in src:
+        mr = np.asarray(src['mr'].convert('RGB'), np.float32) / 255
+        if brass is not None: mr = mr.copy(); mr[..., 2] = brass; del brass
+        mr = pushpull(mr * mask[..., None], mask)
+        cov = mask > .5; rep['roughness_mean'] = round(float(mr[..., 1][cov].mean()), 3); rep['metal_mean'] = round(float(mr[..., 2][cov].mean()), 3)
+        rep['metal_share'] = round(float((mr[..., 2][cov] > .5).mean()), 3)
+        out(mr, 'mr'); del mr
     return rep, files
+
+
+def cut_canopies(bm, top):
+    """(C2c) the generated trees' canopies cut: every face whose centre is more than CUT_OVER m over the walking top `top` (m,
+    model space, z up); returns the trunk feet (each cut piece's connected part, its lowest point's x y at the top) in the game's
+    axes (x, y up, z = -y) and how many triangles went"""
+    cut = [f for f in bm.faces if f.calc_center_median().z > top + CUT_OVER]
+    # the cut faces in connected pieces (by shared vertices), each piece's foot: the mean of its vertices within .6 m of its lowest
+    ids = {f.index: i for i, f in enumerate(cut)}; parent = list(range(len(cut)))
+    def find(a):
+        while parent[a] != a: parent[a] = parent[parent[a]]; a = parent[a]
+        return a
+    for i, f in enumerate(cut):
+        for v in f.verts:
+            for g in v.link_faces:
+                j = ids.get(g.index)
+                if j is not None: parent[find(i)] = find(j)
+    groups = collections.defaultdict(list)
+    for i, f in enumerate(cut): groups[find(i)].append(f)
+    feet = []
+    for fs in groups.values():
+        area = sum(f.calc_area() for f in fs)
+        vs = {v for f in fs for v in f.verts}
+        if area < 2 or max(v.co.z for v in vs) - top < 3.5: continue   # (a stray leaf, a bush or a parapet's finial: not a tree)
+        z0 = min(v.co.z for v in vs); low = [v.co for v in vs if v.co.z < z0 + .6]
+        x = sum(p.x for p in low) / len(low); y = sum(p.y for p in low) / len(low)
+        feet.append({'at_game': [round(x, 2), round(top, 2), round(-y, 2)], 'm2': round(area, 1), 'height': round(max(v.co.z for v in vs) - top, 1)})
+    # a canopy and its trunk can come apart in pieces: feet within 2.5 m are one tree (the largest piece's foot, the tallest height)
+    feet.sort(key=lambda t: -t['m2']); merged = []
+    for t in feet:
+        o = next((m for m in merged if math.hypot(m['at_game'][0] - t['at_game'][0], m['at_game'][2] - t['at_game'][2]) < 2.5), None)
+        if o: o['m2'] = round(o['m2'] + t['m2'], 1); o['height'] = max(o['height'], t['height'])
+        else: merged.append(dict(t))
+    feet = merged
+    n = sum(len(f.verts) - 2 for f in cut)
+    bmesh.ops.delete(bm, geom=cut, context='FACES')
+    loose = [v for v in bm.verts if not v.link_faces]; bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    return sorted(feet, key=lambda t: -t['m2']), n
 
 
 def provenance(files, name, rep, source=SOURCE, lic=LICENSE):
@@ -463,6 +596,8 @@ def main():
     ap.add_argument('--height', type=float); ap.add_argument('--key'); ap.add_argument('--turn', type=float)
     ap.add_argument('--out', default=os.path.join(GAME, 'public', 'city')); ap.add_argument('--no-provenance', action='store_true')
     # any generator (Meshy, Tripo...): any FBX or GLB with one UV set and, with --tex, an albedo; say where it came from here
+    ap.add_argument('--top', type=float, help='(C2c, isles) the walking top (m over the base, after scaling): the generated canopies above it are cut')
+    ap.add_argument('--sizes', help="(C2c) 'all': every texture size (for the comparison), not HIGH's choice")
     ap.add_argument('--source', default=SOURCE, help='provenance text ({name} is the model name)'); ap.add_argument('--license', default=LICENSE)
     a = ap.parse_args()
     spec = GEN.get(a.name, {})
@@ -471,19 +606,21 @@ def main():
     key = a.key or spec.get('key', 'stone'); turn = a.turn if a.turn is not None else spec.get('turn', 0)
     src = a.tex or os.path.join(a.indir, f'{a.name}-uv.fbx')
     bm, imgs, nobs, strays = import_raw(src)
-    if a.tex and 'albedo' not in imgs: raise SystemExit(f'{a.tex}: no albedo image found in its materials')
     if strays: log(a.name, 'left out (not the generated mesh):', strays)
     zs = [v.co.z for v in bm.verts]; hr = max(zs) - min(zs)
     log(a.name, 'from', src, f'({nobs} mesh, raw height {hr:.3f})', 'target height', round(height, 2), 'm')
     rep = clean(bm, hr); rep.update(place(bm, height, turn))
+    if a.top is not None: rep['trees'], rep['canopy_tris_cut'] = cut_canopies(bm, a.top)
     rep['ao_mean'] = round(colour(bm, key, height, bool(a.tex)), 3)
     files = []
     tex_rep = None
-    if a.tex: tex_rep, tf = textures(imgs, bm, a.name, a.out); files += tf
+    if a.tex:
+        hi = HIGH.get(a.name); sizes = {k: (tuple(sorted({hi[k], *TIER_SIZES[k]}, reverse=True)) if hi and a.sizes != 'all' else v) for k, v in ALL_SIZES.items()}
+        tex_rep, tf = textures(a.tex, bm, a.name, a.out, sizes); files += tf
     bm.verts.ensure_lookup_table()
     d = Vector((max(v.co.x for v in bm.verts) - min(v.co.x for v in bm.verts), max(v.co.y for v in bm.verts) - min(v.co.y for v in bm.verts), max(v.co.z for v in bm.verts)))
     ob = to_object(bm, f'city-gen-{a.name}', f'city_gen_{a.name}'); bm.free()
-    if tris_of(ob) > MAX_TRIS:   # (the market comes at 20,802: a light collapse to the phone budget)
+    if MAX_TRIS and tris_of(ob) > MAX_TRIS:   # (the market comes at 20,802: a light collapse to the phone budget)
         m = ob.modifiers.new('cap', 'DECIMATE'); m.ratio = (MAX_TRIS - 50) / tris_of(ob); m.use_collapse_triangulate = True
         bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='cap')
     rep['tris_out'] = tris_of(ob); rep['size_m'] = [round(x, 2) for x in d]
