@@ -183,6 +183,12 @@ and a "not verified" list. "It passes" without the numbers is not a report.
   that he said it as a rule and that it is still what he wants; if you cannot tell, do the sensible thing and say
   which reading you took. When you write his words down, quote them with the date and keep your own rules apart
   from his, marked as yours.
+- **Quality first; phones get a scaled-down version afterwards.** Desmic, 14 Dec 2026, 13:53, when a worker had held
+  textures at 1024 and decimated a model for a phone budget: "there is no phone risk as I said, we can just scale down of games, I explicitly said and now for 1000th time don't sacrifice quality for this, we can scale down for phones, please remove all this limits, make the best game possible".
+  He has said this more than once. So: build the High tier for his RTX with no cap on texture size, texture memory,
+  triangles, draw calls or megabytes; report those numbers, never trade look for them. Medium and Low are made by
+  scaling the finished High down (smaller textures, decimated copies, fewer things), after the look is right. Do
+  not write a budget into a brief as a limit on High, and do not ask him to choose between quality and a phone.
 - **Read the frontier briefs.** A scheduled agent writes one each day to the Project as `claude/frontier/<date>.md`
   (new models, tools, three.js techniques, games built by agents). Read the newest at the start of a session and
   search them (`project_search`) before writing a brief; put what you take into the brief, with the date.

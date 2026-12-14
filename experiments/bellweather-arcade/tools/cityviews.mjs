@@ -38,6 +38,50 @@ const pick = (arg('views', '') || Object.keys(VIEWS).join(',')).split(',');
 // mood, with the switch on; written as close-<name>-<34|detail>-<mood>-<WxH>.png and a pair sheet close-<name>-<WxH>.jpg.
 // With --close the four views are not taken.
 const close = arg('close', '').split(',').filter(Boolean), CLOSE_AT = [0, 90, 0];   // high over the court: sky and cloud behind, nothing in front
+// (C2b) --close also takes each piece from its sun side (the sun behind the camera, 25 degrees round) and from its shade side
+// (the opposite), the whole piece in frame: close-<name>-<sun|shade>-<mood>-<WxH>.png.
+// --measure: after each view and each close shot, an id pass (every opaque surface drawn flat: its class and the cosine
+// between its world normal, turned toward the camera, and the sun) written beside the screenshot as <png>.id (raw RGBA,
+// header w h); then per frame and class (each generated hero, the Conservatory's walls) the mean sRGB luminance and HSV
+// saturation of its sun-facing pixels (cosine > .35) and its away-facing pixels (cosine < -.1), and their ratio; for each
+// hero the same of its neutral render (--neutral DIR: <name>-v0..3.png on a flat grey); DIR/measure.json and a sheet per
+// hero, neutral | sun side | shade side: DIR/hero-<name>-<WxH>.jpg.
+const measure = process.argv.includes('--measure'), HERO_IDS = ['foundry', 'market', 'courier', 'signworks', 'homestack'];
+const idPass = async (pg, file) => {
+  const r = await pg.evaluate(heroIds => {
+    const D = window.__vlDebug, R = D.renderer, sc = D.scene, cam = window.__vlCity?.camera ?? D.camera, T3 = D.THREE;
+    const L = D.sun.position.clone().sub(D.sun.target.position).normalize();
+    const mat = new T3.ShaderMaterial({ uniforms: { cls: { value: 0 }, L: { value: L } }, side: T3.DoubleSide,
+      vertexShader: `varying vec3 vN; void main(){ vec3 n = normal, p = position;
+        #ifdef USE_INSTANCING
+        n = mat3(instanceMatrix) * n; p = (instanceMatrix * vec4(p, 1.)).xyz;
+        #endif
+        vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
+      fragmentShader: `uniform float cls; uniform vec3 L; varying vec3 vN; void main(){ float l = length(vN); vec3 n = l > 1e-3 ? vN / l : vec3(0.);
+        if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(cls / 255., dot(n, L) * .5 + .5, l > 1e-3 ? 1. : 0., 1.); }` });
+    const clsOf = name => { const g = /^city_gen_(\w+)/.exec(name ?? ''); if (g) return 10 + heroIds.indexOf(g[1]) + 1;
+      if (/^Atelier Porcelain/.test(name ?? '')) return 2; if (/^Atelier/.test(name ?? '')) return 3; if (/^city_/.test(name ?? '')) return 4; return 1; };
+    const hidden = [], hooks = [];
+    sc.traverse(o => {
+      if (!o.visible) return;
+      const ms = [].concat(o.material ?? []);
+      if (o.isSprite || o.isPoints || o.isLine || (o.isMesh && ms.length && ms.every(m => m.transparent || m.depthWrite === false || m.visible === false || m.colorWrite === false))) { hidden.push(o); o.visible = false; return; }
+      if (!o.isMesh) return;
+      hooks.push([o, o.onBeforeRender]);
+      o.onBeforeRender = (rr, s, c, g, m, grp) => { const mm = Array.isArray(o.material) ? o.material[grp?.materialIndex ?? 0] : o.material; mat.uniforms.cls.value = clsOf(mm?.name); mat.uniformsNeedUpdate = true; };
+    });
+    const size = R.getDrawingBufferSize(new T3.Vector2()), rt = new T3.WebGLRenderTarget(size.x, size.y);
+    const bg = sc.background, cc = R.getClearColor(new T3.Color()), ca = R.getClearAlpha(), prevRT = R.getRenderTarget();
+    sc.background = null; sc.overrideMaterial = mat; R.setClearColor(0x000000, 1); R.setRenderTarget(rt); R.clear(); R.render(sc, cam);
+    const px = new Uint8Array(size.x * size.y * 4); R.readRenderTargetPixels(rt, 0, 0, size.x, size.y, px);
+    sc.overrideMaterial = null; sc.background = bg; R.setRenderTarget(prevRT); R.setClearColor(cc, ca); rt.dispose(); mat.dispose();
+    for (const o of hidden) o.visible = true; for (const [o, f] of hooks) o.onBeforeRender = f;
+    let s = ''; for (let i = 0; i < px.length; i += 8192) s += String.fromCharCode.apply(null, px.subarray(i, i + 8192));
+    return { w: size.x, h: size.y, b64: btoa(s) };
+  }, HERO_IDS);
+  const head = Buffer.alloc(8); head.writeUInt32LE(r.w, 0); head.writeUInt32LE(r.h, 4);
+  fs.writeFileSync(file + '.id', Buffer.concat([head, Buffer.from(r.b64, 'base64')]));
+};
 
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, p); if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 const base = 'http://localhost:' + srv.address().port;
@@ -69,10 +113,15 @@ for (const size of sizes) {
       // (a piece: from a little above its top, as the wide target looks at the isles, and a closer look at its wall and rock)
       const shots = hero.focal ? { '34': [[c[0] + Math.sin(a34) * far, c[1] + 4, c[2] + Math.cos(a34) * far], c], detail: [[f[0] + Math.sin(.35) * 6, f[1] + 1.2, f[2] + Math.cos(.35) * 6], f] }
         : { '34': [[c[0] + Math.sin(a34) * far, box.max[1] + far * .15, c[2] + Math.cos(a34) * far], c], detail: [[f[0] + Math.sin(.6) * far * .45, f[1] - far * .05, f[2] + Math.cos(.6) * far * .45], f] };
+      // (C2b) the sun side and the shade side: the whole piece at a distance that holds its height, a little above its middle
+      { const sa = await pg.evaluate(() => { const s = window.__vlDebug.sun, d = s.position.clone().sub(s.target.position); return Math.atan2(d.x, d.z); });
+        const hgt = box.max[1] - box.min[1], cm = [c[0], box.min[1] + hgt * .5, c[2]], d = Math.max(25, hgt * 1.6);
+        for (const [k, a] of [['sun', sa + .44], ['shade', sa + Math.PI + .44]]) shots[k] = [[cm[0] + Math.sin(a) * d, cm[1] + d * .18, cm[2] + Math.cos(a) * d], cm]; }
       for (const [k, [p, t]] of Object.entries(shots)) {
         await pg.evaluate(([p, t]) => window.__arcade.frame(p, t), [p, t]); await pg.waitForTimeout(300);
         const info = await pg.evaluate(() => { const r = window.__vlDebug.renderer; window.__arcade.draw(); return { tris: r.info.render.triangles, calls: r.info.render.calls }; });
         const file = `${out}/close-${name}-${k}-${mood}-${w}x${h}.png`; await pg.screenshot({ path: file });
+        if (measure) await idPass(pg, file);
         console.log(JSON.stringify({ close: name, shot: k, mood, size, ...info, box }));
       }
       await pg.evaluate(() => window.__vlCity.alone(null));
@@ -119,6 +168,7 @@ for (const size of sizes) {
           const cx = q[0] * x + q[4] * y + q[8] * z + q[12], cy = q[1] * x + q[5] * y + q[9] * z + q[13], cw = q[3] * x + q[7] * y + q[11] * z + q[15];
           return cw <= 0 ? null : [+((cx / cw + 1) / 2).toFixed(3), +((1 - cy / cw) / 2).toFixed(3)]; }); }, arg('probe', '').split(';').map(t => t.split(',').map(Number)))));
       const file = `${out}/${v}-${mood}-${sw}-${w}x${h}.png`; await pg.screenshot({ path: file });
+      if (measure) await idPass(pg, file);
       const row = { view: v, mood, switch: sw, size, loadS, ...info }; results.push(row); console.log(JSON.stringify(row));
     }
     if (errs.length) console.log('errors', JSON.stringify(errs.slice(0, 4)));
@@ -167,9 +217,10 @@ for n in names:
         w, h = map(int, size.split('x')); cw = 880; ch = round(h * cw / w)
         ms = [m for m in moods if os.path.exists(f'{out}/close-{n}-34-{m}-{size}.png')]
         if not ms: continue
-        sheet = Image.new('RGB', (cw * 2, (ch + 24) * len(ms)), (24, 22, 30)); d = ImageDraw.Draw(sheet)
+        ks = [k for k in ('34', 'detail', 'sun', 'shade') if os.path.exists(f'{out}/close-{n}-{k}-{ms[0]}-{size}.png')]
+        sheet = Image.new('RGB', (cw * len(ks), (ch + 24) * len(ms)), (24, 22, 30)); d = ImageDraw.Draw(sheet)
         for i, m in enumerate(ms):
-            for j, k in enumerate(['34', 'detail']):
+            for j, k in enumerate(ks):
                 im = Image.open(f'{out}/close-{n}-{k}-{m}-{size}.png').convert('RGB').resize((cw, ch), Image.LANCZOS)
                 sheet.paste(im, (j * cw, i * (ch + 24) + 24)); d.text((j * cw + 6, i * (ch + 24) + 3), f'{n} {k} {m} {size}', fill=(255, 230, 160), font=font)
         sheet.save(f'{out}/close-{n}-{size}.jpg', quality=88); print('close sheet', f'{out}/close-{n}-{size}.jpg', sheet.size)
@@ -217,3 +268,66 @@ for size in sizes:
 json.dump(vals, open(f'{out}/values.json', 'w'), indent=1); print('values', json.dumps(vals))
 `;
 if (arg('beside', '') === 'targets' && results.length) try { console.log(execFileSync('python3', ['-c', pyBeside, out, sizes.join(','), path.resolve('authoring/concepts/out')]).toString().trim()); } catch (e) { console.log('beside sheet failed', String(e).slice(0, 300)); }
+// (C2b) --measure: per frame with an id pass, per class, the sun-facing and away-facing pixels' mean luminance (sRGB, Rec.709
+// weights) and saturation (HSV), eroded a pixel so edges blended with what is behind do not count; each hero's neutral render
+// (--neutral DIR) the same over all its pixels (four views); and a sheet per hero: neutral | sun side | shade side.
+const pyMeasure = `
+import sys, os, json, glob, struct
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import numpy as np
+out, neutral = sys.argv[1], sys.argv[2]
+HEROES = ['foundry', 'market', 'courier', 'signworks', 'homestack']
+CLS = {**{10 + i + 1: h for i, h in enumerate(HEROES)}, 2: 'conservatory-wall'}
+def lumsat(rgb):
+    f = rgb.astype(np.float32) / 255.; lum = f @ np.array([.2126, .7152, .0722], np.float32)
+    mx, mn = f.max(1), f.min(1); sat = np.where(mx > 1e-4, (mx - mn) / np.maximum(mx, 1e-4), 0)
+    return lum, sat
+def stats(rgb, m):
+    n = int(m.sum())
+    if n < 40: return None
+    l, s = lumsat(rgb[m]); return {'n': n, 'lum': round(float(l.mean()), 3), 'sat': round(float(s.mean()), 3)}
+res = {'frames': {}, 'neutral': {}}
+for f in sorted(glob.glob(out + '/*.png.id')):
+    png = f[:-3]; raw = open(f, 'rb').read(); w, h = struct.unpack('<II', raw[:8])
+    idb = np.frombuffer(raw[8:], np.uint8).reshape(h, w, 4)[::-1]
+    im = np.asarray(Image.open(png).convert('RGB'))
+    if im.shape[:2] != (h, w): im = np.asarray(Image.open(png).convert('RGB').resize((w, h), Image.NEAREST))
+    cls, nl, ok = idb[..., 0], idb[..., 1].astype(np.float32) / 255. * 2 - 1, idb[..., 2] > 127
+    fr = {}
+    for c, name in CLS.items():
+        m = cls == c
+        if m.sum() < 40: continue
+        m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))) > 127
+        sun, shade = stats(im, m & ok & (nl > .35)), stats(im, m & ok & (nl < -.1))
+        e = {'all': stats(im, m), 'sun': sun, 'shade': shade}
+        if sun and shade: e['ratio'] = round(sun['lum'] / max(shade['lum'], 1e-3), 2)
+        fr[name] = e
+    res['frames'][os.path.basename(png)] = fr
+for hname in HEROES:
+    ls, ss, n = [], [], 0
+    for p in sorted(glob.glob(f'{neutral}/{hname}-v[0-3].png')):
+        a = np.asarray(Image.open(p).convert('RGB')).astype(np.int16); bg = a[3, 3]
+        m = np.abs(a - bg).max(2) > 14
+        m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))) > 127
+        l, s = lumsat(a[m].astype(np.uint8)); ls.append(l); ss.append(s)
+    if ls: l, s = np.concatenate(ls), np.concatenate(ss); res['neutral'][hname] = {'n': int(l.size), 'lum': round(float(l.mean()), 3), 'sat': round(float(s.mean()), 3)}
+json.dump(res, open(out + '/measure.json', 'w'), indent=1)
+try: font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 15)
+except Exception: font = ImageFont.load_default()
+for hname in HEROES:
+    for sunf in sorted(glob.glob(f'{out}/close-{hname}-sun-*.png')):
+        tail = sunf.split(f'close-{hname}-sun-')[1]; shf = f'{out}/close-{hname}-shade-{tail}'
+        if not os.path.exists(shf): continue
+        H = 540; cells, labels = [], []
+        nv = f'{neutral}/{hname}-v0.png'
+        if os.path.exists(nv): cells.append(Image.open(nv).convert('RGB')); N = res['neutral'].get(hname, {}); labels.append(f"neutral render  lum {N.get('lum')} sat {N.get('sat')}")
+        for k, p in (('sun side', sunf), ('shade side', shf)):
+            e = res['frames'].get(os.path.basename(p), {}).get(hname, {}); a = e.get('all') or {}; s = e.get('sun') or {}; d = e.get('shade') or {}
+            cells.append(Image.open(p).convert('RGB')); labels.append(f"{k}: all {a.get('lum')}/{a.get('sat')}  sun-facing {s.get('lum')}/{s.get('sat')}  away {d.get('lum')}/{d.get('sat')}")
+        cells = [c.resize((round(c.width * H / c.height), H), Image.LANCZOS) for c in cells]
+        sheet = Image.new('RGB', (sum(c.width for c in cells), H + 26), (24, 22, 30)); dr = ImageDraw.Draw(sheet); x = 0
+        for c, t in zip(cells, labels): sheet.paste(c, (x, 26)); dr.text((x + 6, 5), t, fill=(255, 230, 160), font=font); x += c.width
+        sheet.save(f'{out}/hero-{hname}-{tail[:-4]}.jpg', quality=88); print('hero sheet', f'{out}/hero-{hname}-{tail[:-4]}.jpg')
+print('measure', out + '/measure.json')
+`;
+if (measure) try { console.log(execFileSync('python3', ['-c', pyMeasure, out, arg('neutral', '')]).toString().trim()); } catch (e) { console.log('measure failed', String(e).slice(0, 600)); }

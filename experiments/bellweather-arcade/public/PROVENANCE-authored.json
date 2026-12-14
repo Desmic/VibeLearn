@@ -218,7 +218,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "f1b82866d465d9a12d71cc5025d4302a524505d32055bc1176cab95a6bb54100"
+   "sha256": "b81bda497500b1c59736d2902b0729219ff910ecd9a2d768763c2b1d22df4f86"
   },
   "city/city-gen-foundry-low.glb": {
    "origin": "generated",
@@ -226,7 +226,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "a5ee3f0663a956ebf89ca1a750f57a378f2c474f7200d9936c869f70b42791ae"
+   "sha256": "ca12ad4e46cb1e2bf936e8daf918daff5390050aaa275c53f5de5ec2531c96c9"
   },
   "city/city-gen-market.glb": {
    "origin": "generated",
@@ -234,7 +234,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "06d51580be18dcc562d80b603a26e5b5cae2b052d385ac9347cb2b8516e4ffc0"
+   "sha256": "f976b419890d0644b6f986f46083455f3c35b8f6a86917f6c8b961833da9eb68"
   },
   "city/city-gen-market-low.glb": {
    "origin": "generated",
@@ -242,7 +242,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "f26f852727de78345fac8b952c12a23de0fbed567c50e27bde56b4917f157061"
+   "sha256": "99f3a1aafc4cb84bd5a4146c534465c11f13f3f34c30d49c2eb5f610fa5d5686"
   },
   "city/city-gen-courier.glb": {
    "origin": "generated",
@@ -250,7 +250,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "d6b99730a93024a22a01d2b234779e8deff4a9788db57d96774d57342b08cd10"
+   "sha256": "27c223c29e6c4e7ecbd89e0bbcf17ea14b08c0a6439d07468291d8eef428a065"
   },
   "city/city-gen-courier-low.glb": {
    "origin": "generated",
@@ -258,7 +258,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "5495b06b8f85bd07927c5731074d3df5907a3a3ca4b18ac2bc6babc03e373e65"
+   "sha256": "e3f50bb99bd9bf20c49533a7ed30856882e1fd775472c3bda308f1930e897f1f"
   },
   "city/city-gen-signworks.glb": {
    "origin": "generated",
@@ -266,7 +266,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "39375568cdb3726931f899dc3b94549ee22ea8de4693d9e5542816749b4e9d54"
+   "sha256": "e8195263b59a83e183a33474e3f87c0dffc953bf38537c53bd6aa2d6f2a5e8c8"
   },
   "city/city-gen-signworks-low.glb": {
    "origin": "generated",
@@ -274,7 +274,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "b0dcdfe519f7cb7c31c09a0a6d882e0b131600fd243a523dd359a85bf987c5f3"
+   "sha256": "3c0a862522ba90b61ce15b81cf1c618a15bd1261e0ec1acc74692fef0f367bea"
   },
   "city/city-gen-homestack.glb": {
    "origin": "generated",
@@ -282,7 +282,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "7a15f103d357e2815ce828b1e5bb1da213f49256b0652efc36d42beddb36ab69"
+   "sha256": "20e4f97bf86a7519270e0520a170c7d105e83826ab19b1db0cd98890ac1b8a6e"
   },
   "city/city-gen-homestack-low.glb": {
    "origin": "generated",
@@ -290,7 +290,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "cc04cb8de312a9697cc8cf21fba8954dc8e6ba810b0e664f695928ed6701abcf"
+   "sha256": "6fb77661d606adff75312a63f340e31fc92e01d60f382c131f81db85398b72e9"
   },
   "city/tex/gen-foundry.jpg": {
    "origin": "generated",
@@ -298,7 +298,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "e9b0e54fef6f61162364d60e6498a5bc1da523a9d2c5423755c5ea1e1d105ef0"
+   "sha256": "ddeea81d54ba002a0801e52b399d4682cd1ef0ef8d1780b5d6e9b2c17d5e3f5e"
   },
   "city/tex/gen-foundry-512.jpg": {
    "origin": "generated",
@@ -306,7 +306,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "68023bb3d1b3ce10ea0254498078d5586411837a8957d9fb26908979c4bdaa49"
+   "sha256": "a84ac69f1698bc51f0409db79d644d775fc849b05996c6b9944fc574d015ac72"
   },
   "city/tex/gen-foundry-mr.jpg": {
    "origin": "generated",
@@ -322,7 +322,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "f1c6038ec2d28436e46817abbed2b41523edb6dc5e8d1eae419832b346d0466e"
+   "sha256": "4713cf44fbef62db07b0854336e7cbd2941387dbf97539e6549b70f34d5ed1c6"
   },
   "city/tex/gen-courier-512.jpg": {
    "origin": "generated",
@@ -330,7 +330,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "62856f1f1a86a929b826cebb6a2e3dd4d7abdd138fd7e2068e9d892825f8a935"
+   "sha256": "84bc873a517e4a220b1b3dd5f99de9d59a92b334e5ffb273b7fc315d8e8f5858"
   },
   "city/tex/gen-courier-mr.jpg": {
    "origin": "generated",
@@ -346,7 +346,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "f24b3e2388bdd02e74c271f8a185b84de61ddce312dab17b569d1e29b0a867c7"
+   "sha256": "29b3bb82311edfeafdefcbf7edc4a13a2ab326fb7a61776b9928a1ba676f49bc"
   },
   "city/tex/gen-homestack-512.jpg": {
    "origin": "generated",
@@ -354,7 +354,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "de263e0de1b669e00895a6392be279747340a1a7efd9f550030da5df2959794f"
+   "sha256": "a5eddc233efec5cfd8e39c9b9f5d245fbd36db579aab71475f661566a7442675"
   },
   "city/tex/gen-homestack-mr.jpg": {
    "origin": "generated",
@@ -370,7 +370,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "a03a8904669b7e3c69e3449d012f28f51db799854b6af8d799678797120718b6"
+   "sha256": "58f50b1dc82b841c71167addfc6d448c12fe95f5c867c3ceaf24ee70e83bef95"
   },
   "city/tex/gen-signworks-512.jpg": {
    "origin": "generated",
@@ -378,7 +378,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "a19a5aff31cba10d16c3cac85282820ad6011104d86ff9fd58b596ed03e869dc"
+   "sha256": "7fdd9d00c683bf3b0bcb008942d39aa2e3ba39b08ef3f9bd283b09127c273d6f"
   },
   "city/tex/gen-signworks-mr.jpg": {
    "origin": "generated",
@@ -394,7 +394,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "e4ec3503d8295f1fdc310b9a7c9517e885dfb72197c067a22d1bdb598904119b"
+   "sha256": "eed8148cbb214cafc17b2a72693e798f1b4af7c00f1bdc234e81eb74628630fd"
   },
   "city/tex/gen-market-512.jpg": {
    "origin": "generated",
@@ -402,7 +402,7 @@
    "script": "authoring/city/import_generated.py",
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
-   "sha256": "2049a41d13786022f8889c9336bd181c1b92e6ba2a6d23ee9774b415eed7f1bf"
+   "sha256": "d72cd0171ebc349243180d9e7ac9a27a40a0da7767849b9a8b5d11273fc76729"
   },
   "city/tex/gen-market-mr.jpg": {
    "origin": "generated",
@@ -411,6 +411,126 @@
    "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
    "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
    "sha256": "e63929a497b02d3d004430ed5c4a94ea17009afd49fcdb2f2d2c96ca467cb8c8"
+  },
+  "city/tex/gen-isle-s.jpg": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-s.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "c53d829a043018e04933c8b9f71de0b8a86f4b05721a6b2a924aca089b34191c"
+  },
+  "city/tex/gen-isle-s-512.jpg": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-s.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "2d60937bb65734fa98bb7204b0198fce87e2d1631ba5bd317ee8a888a9d14148"
+  },
+  "city/tex/gen-isle-s-mr.jpg": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-s.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "64dc99400e6471e3d757736ba4b7fb679cbc1d30efef0490a5f4385030b6c11b"
+  },
+  "city/city-gen-isle-s.glb": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-s.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "d66a814cac85020a583479d2a8d937bf3716d5c1d11aa3d46602169d76884c07"
+  },
+  "city/city-gen-isle-s-low.glb": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-s.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "f09108c3b877ead3de602c5c8e5d314706b475040bd04f88a1a0f98b9287e768"
+  },
+  "city/tex/gen-isle-m.jpg": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-m.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "aa68ce5a41667080ea1f0266ac8fb77634ccd733be3ccc751e8b26c9ed2f4512"
+  },
+  "city/tex/gen-isle-m-512.jpg": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-m.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "40d4618faed20f3acc5e03b1d6b77c869a70a9cc863c75f591cf33364e8ada42"
+  },
+  "city/tex/gen-isle-m-mr.jpg": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-m.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "e6947448451a8f7b06bd11e6737214d4fe52427e3e43957029282fc95f6a98ba"
+  },
+  "city/city-gen-isle-m.glb": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-m.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "33887fd4e7c7d2ea8e223bb9b646f17466f9f0bad044b11546a1888a852a78cd"
+  },
+  "city/city-gen-isle-m-low.glb": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-m.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "57c3fdf5b41c35cd7c88d58ccdeefc39cbb6c6e5493620b2b14973318b913e8d"
+  },
+  "city/tex/gen-isle-l.jpg": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-l.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "2532692ea5f6c3afda3a766b0dea878222837540f0ce95d558416fbd71f53a8f"
+  },
+  "city/tex/gen-isle-l-512.jpg": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-l.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "ecf31d3b5660391df83a7a5e83be3d960a289c3f3ea4a3a7545457cb5e018a56"
+  },
+  "city/tex/gen-isle-l-mr.jpg": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-l.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "f82d9ec1cd5258710d7b367848a27a0b7e2583277a94668ba720a8363f78749c"
+  },
+  "city/city-gen-isle-l.glb": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-l.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "67dce15a5269f16a57cd2b719593f88f7a997c33095aeb67a6fb8020582caf82"
+  },
+  "city/city-gen-isle-l-low.glb": {
+   "origin": "generated",
+   "source": "generated with Tencent HY 3D Studio (hy3d.tencent.ai, \"3D Generation - V3.1\", 14 Dec 2026) from our own concept cut-out (authoring/concepts/hy3d-in/isle-l.png), retopology and UVs by the same tool, cleaned and baked by authoring/city/import_generated.py. Terms: the owner has read the site's terms and says they are permissive (Desmic, 14 Dec 2026, 10:37 IST: \"terms are permissive, don't worry later we plan to use meshy or tripo\"); the site's footer reads \"All content is generated by AI for reference only\"",
+   "script": "authoring/city/import_generated.py",
+   "tool": "bpy 5.3.1 (Blender as a Python module, headless); quantized by authoring/city/quantize.py",
+   "license": "permissive per the owner (Desmic, 14 Dec 2026); see source",
+   "sha256": "567b95867bb7fb98cd6dff4a5436ef46708e0920494a7466e3326708c29e17d7"
   }
  }
 }

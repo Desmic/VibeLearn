@@ -2,6 +2,10 @@
 
 Last checked: 14 December 2026. Given to every worker with its brief. The supervising session keeps this current.
 
+- **Quality first (owner, 14 Dec 2026, 13:53):** "there is no phone risk as I said, we can just scale down of games, I explicitly said and now for 1000th time don't sacrifice quality for this, we can scale down for phones, please remove all this limits, make the best game possible".
+  The High tier is built for his RTX with no cap on texture size, texture memory, triangles, draw calls or megabytes:
+  report the numbers, never trade look for them. Medium and Low are scaled down from the finished High afterwards. A
+  budget in an older brief is a number to report, not a limit on High.
 - **Repo (cloud copy):** `/tmp/claude-0/repo` (git, branch `main`). The game is `experiments/bellweather-arcade`.
   Each worker has its own git worktree and branch (your launch message names them); inside it the game folder has
   `node_modules` symlinked. Edit only inside your worktree and your scratch folder (`/tmp/claude-0/<TASK>/`).

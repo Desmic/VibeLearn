@@ -6,8 +6,9 @@ import { loadProp } from '../kit/kit';
 import { specularBand } from '../kit/kit-pieces';
 import {
   CITY_FAMILIES, CITY_TERRACES, CITY_ISLES, CITY_LANDMARKS, CITY_LOTS, CITY_FOOTPRINT, CITY_HEIGHT, CITY_BRIDGES, CITY_LANES, CITY_KITES, CITY_DRONES,
-  CITY_RETIRE, CITY_LOOK, CITY_TIERS, CITY_HEROES, CITY_HERO_LOOK, CITY_MOVERS, CITY_SHIFT, CITY_MOORINGS, CITY_GEN, type CityPlace, type CityTier,
+  CITY_RETIRE, CITY_LOOK, CITY_TIERS, CITY_HEROES, CITY_HERO_LOOK, CITY_MOVERS, CITY_SHIFT, CITY_MOORINGS, CITY_GEN, CITY_GEN_LOOK, CITY_GEN_ISLES, CITY_FREE_ISLES, type CityPlace, type CityTier,
 } from '../worlds/first-words-city';
+import { genSurface, genOff, smoothByPosition } from './gen-look';
 import { paintedTile, familyTile, pavingTile, streakTile, mistTile } from './paint';
 import { graphicMineral } from '../graphic-material';
 
@@ -131,11 +132,21 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   // scripted` gives the scripted heroes (and the sign-works' panes) back, an A/B.
   const genOn = new URLSearchParams(location.search).get('cityhero') !== 'scripted';
   const gen = genOn ? Object.entries(CITY_GEN).filter(([n]) => CITY_HEROES.some(h => h.name === n)) : [];
-  const genTex = (file: string, srgb = true) => new T.TextureLoader().loadAsync(`/city/tex/${file}.jpg`).then(t => { if (srgb) t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; });
-  const genMats = new Map<string, T.Material>();
+  // (gensrgb=0, gengain=: look-dev, the albedo read as linear; its gain)
+  const genTex = (file: string, srgb = true) => new T.TextureLoader().loadAsync(`/city/tex/${file}.jpg`).then(t => { if (srgb && new URLSearchParams(location.search).get('gensrgb') !== '0') t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; });
+  const genMats = new Map<string, T.Material>(), genLookOff = genOff();
+  // (C2b look-dev) genplace=market:scale,turn,dx,dz;...: a hero's size and place overridden
+  const genAt = (n: string) => { const o = (new URLSearchParams(location.search).get('genplace') ?? '').split(';').map(x => x.split(':')).find(x => x[0] === n)?.[1]?.split(',').map(Number);
+    return o ? { ...CITY_GEN[n], scale: o[0], turn: o[1] ?? 0, shift: [o[2] ?? 0, o[3] ?? 0] as [number, number] } : CITY_GEN[n]; };
+  // (C2b look-dev) genset=fill:.5_.45_.5;mineral:.05: CITY_GEN_LOOK's numbers overridden; gentone=s,v: every hero's tone
+  const genLookSet = { ...CITY_GEN_LOOK, ...Object.fromEntries((new URLSearchParams(location.search).get('genset') ?? '').split(';').filter(Boolean).map(kv => {
+    const [k, v] = kv.split(':'), a = v.split('_').map(Number); return [k, a.length > 1 ? a : a[0]]; })) };
+  const genTone = new URLSearchParams(location.search).get('gentone')?.split(',').map(Number) as [number, number] | undefined;
   for (const [n, g] of gen) {
-    const m = surf({ side: T.DoubleSide }, g.mineral); m.name = 'city_gen_' + n;
-    toned(m, ...g.tone);
+    // (C2b) its own look (gen-look.ts): softer, warmer shade, a wider terminator, a floor in shade, a weak wash
+    const m = paintedPath ? genSurface(new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: 0, side: T.DoubleSide }), genLookSet, genTone ?? g.tone, genLookOff) as unknown as T.MeshLambertMaterial
+      : surf({ side: T.DoubleSide }, g.mineral); m.name = 'city_gen_' + n;
+    if (!paintedPath) toned(m, ...g.tone);
     if (new URLSearchParams(location.search).get('cityair') !== '0') airy(m, L.air);
     genMats.set(n, m); MATS[m.name] = m; KEEP[m.name] = ['position', 'normal', 'uv', 'color'];
   }
@@ -143,20 +154,36 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   // the packed metallic-roughness (green roughness, blue metalness, as glTF's), so its brass reads as brass: metalness up
   // to `metal`, roughness as painted
   const genTexs = Promise.all(gen.filter(([, g]) => g.tex).map(([n, g]) => Promise.all([genTex(g.tex! + (tier === 'low' ? '-512' : '')), g.metal !== undefined && tier !== 'low' ? genTex(g.tex! + '-mr', false) : null]).then(([t, mr]) => {
-    const m = genMats.get(n) as T.MeshStandardMaterial; m.map = t; m.color.setScalar(g.gain ?? 1);
+    const m = genMats.get(n) as T.MeshStandardMaterial; m.map = t; m.color.setScalar(+(new URLSearchParams(location.search).get('gengain') ?? g.gain ?? 1));   // (gengain=: look-dev)
     if (mr) { m.roughnessMap = mr; m.metalnessMap = mr; m.roughness = 1; m.metalness = g.metal!; }
     m.needsUpdate = true;
   }).catch(e => console.warn('[city] the textures of', n, 'did not load', e))));
   // the models are meshopt-compressed (authoring/city/meshopt_pack.mjs): their own loader, with three's decoder
   const genLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const genModels = Promise.all(gen.map(([n]) => genLoader.loadAsync(`/city/city-gen-${n}${tier === 'low' ? '-low' : ''}.glb`).then(d => [n, d.scene as T.Object3D] as const)));
+  // (C2b) the generated rock isles (CITY_GEN_ISLES), free in the air (CITY_FREE_ISLES): their own material as the heroes', one
+  // instanced draw per kind, their Low copy (40%) on every tier: they stand at middle and far distance; `cityisle=scripted` gives the rock family's pieces back in their places (an A/B)
+  const freeIsles = CITY_FREE_ISLES.filter(p => drawn(p, tier)), isleOn = new URLSearchParams(location.search).get('cityisle') !== 'scripted';
+  const isleKinds = isleOn ? [...new Set(freeIsles.map(p => p.isle))].filter(k => CITY_GEN_ISLES[k]) : [];
+  const isleMats = new Map<string, T.MeshStandardMaterial>();
+  for (const k of isleKinds) {
+    const g = CITY_GEN_ISLES[k], m = genSurface(new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: 0, side: T.DoubleSide }), genLookSet, genTone ?? g.tone, genLookOff);
+    m.name = 'city_gen_' + k; if (new URLSearchParams(location.search).get('cityair') !== '0') airy(m, L.air);
+    isleMats.set(k, m); MATS[m.name] = m; KEEP[m.name] = ['position', 'normal', 'uv', 'color'];
+  }
+  const isleTexs = Promise.all(isleKinds.map(k => { const g = CITY_GEN_ISLES[k]; return Promise.all([genTex(g.tex + (tier === 'low' ? '-512' : '')), g.metal !== undefined && tier !== 'low' ? genTex(g.tex + '-mr', false) : null]).then(([t, mr]) => {
+    const m = isleMats.get(k)!; m.map = t; m.color.setScalar(+(new URLSearchParams(location.search).get('gengain') ?? g.gain));
+    if (mr) { m.roughnessMap = mr; m.metalnessMap = mr; m.roughness = 1; m.metalness = g.metal!; }
+    m.needsUpdate = true;
+  }).catch(e => console.warn('[city] the textures of', k, 'did not load', e)); }));
+  const isleModels = Promise.all(isleKinds.map(k => genLoader.loadAsync(`/city/city-gen-${k}-low.glb`).then(d => [k, d.scene as T.Object3D] as const)));
   // its warm focal accent: a small ball of lumen gold (merged into its district's lumen draw)
   const accentGeo = new T.IcosahedronGeometry(1, 1); accentGeo.deleteAttribute('normal'); accentGeo.deleteAttribute('uv');
   accentGeo.setAttribute('color', new T.BufferAttribute(new Float32Array(accentGeo.attributes.position.count * 3).fill(1), 3));
 
   // (C1b) the camera, for the views tool's projections (look-dev): the scene's last render camera
   const prevBR = scene.onBeforeRender.bind(scene); scene.onBeforeRender = (r, s, c, ...rest) => { (api as any).camera = c; prevBR(r, s, c, ...rest); };
-  const ready = Promise.all([tiles, genTexs, genModels, ...CITY_FAMILIES.map(f => loadProp('city-' + f, '/city/').then(m => [f, m] as const))]).then(([, , genLoaded, ...models]) => {
+  const ready = Promise.all([tiles, genTexs, genModels, isleTexs, isleModels, ...CITY_FAMILIES.map(f => loadProp('city-' + f, '/city/').then(m => [f, m] as const))]).then(([, , genLoaded, , isleLoaded, ...models]) => {
     // the pieces: per piece, its primitives (geometry in the piece's own space, the material slot's name)
     const pieces = new Map<string, { geo: T.BufferGeometry; mat: string }[]>();
     for (const [, m] of models) {
@@ -184,15 +211,17 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     }
     // (C1c) an isle far away, or on a lower tier outside its near districts, is drawn with the rock's far copy (`-b`)
     const farCopy = (p: CityPlace) => /^city-isle-.*-a$/.test(p.piece) && (p.far || (TT.nearIsles !== 'all' && !TT.nearIsles.includes(p.district))) ? { ...p, piece: p.piece.replace(/-a$/, '-b') } : p;
-    const fixed = [...CITY_TERRACES, ...CITY_ISLES, ...CITY_LANDMARKS, ...CITY_HEROES].filter(p => drawn(p, tier)).map(farCopy);
+    // (C2b) cityisle=scripted: the free isles as the rock family's pieces (far ones with their far copy)
+    const scriptedIsles: CityPlace[] = isleOn ? [] : freeIsles.map(p => ({ piece: CITY_GEN_ISLES[p.isle].scripted, at: p.at, yaw: p.yaw, scale: p.scale * CITY_GEN_ISLES[p.isle].scriptedScale, district: 'free-isles', far: Math.hypot(p.at[0], p.at[2]) > 200 }));
+    const fixed = [...CITY_TERRACES, ...CITY_ISLES, ...CITY_LANDMARKS, ...CITY_HEROES, ...scriptedIsles].filter(p => drawn(p, tier)).map(farCopy);
     // (C2) a generated hero is drawn by itself (below), not merged: its scripted piece leaves the merge, but stays in the lots'
     // keep-clear list, so the streets round it are the same either way
     const genHero = new Map(gen.map(([n]) => [CITY_HEROES.find(h => h.name === n)!, n]));
     const genPlace = new Set<CityPlace>(fixed.filter(p => genHero.has(p as any)));
     const accents: CityPlace[] = [];
     for (const [h, n] of genHero) for (const a of CITY_GEN[n].accent ?? []) {
-      const c = Math.cos(h.yaw ?? 0), s = Math.sin(h.yaw ?? 0), [x, y, z] = a.at;
-      accents.push({ piece: 'city-gen-accent', at: [h.at[0] + c * x + s * z, h.at[1] + y - (CITY_GEN[n].sink ?? 0), h.at[2] - s * x + c * z], scale: a.r, district: h.district });
+      const P = genSpot(h, genAt(n)), k = P.scale, c = Math.cos(P.yaw), s = Math.sin(P.yaw), [x, y, z] = a.at;
+      accents.push({ piece: 'city-gen-accent', at: [P.at[0] + (c * x + s * z) * k, P.at[1] + y * k, P.at[2] + (-s * x + c * z) * k], scale: a.r * k, district: h.district });
     }
     if (accents.length) pieces.set('city-gen-accent', [{ geo: accentGeo, mat: 'city_lumen' }]);
     const places = [...fixed, ...expandLots(fixed.filter(p => !/isle|underside/.test(p.piece)), TT.lots)].filter(p => !genPlace.has(p)).concat(accents);
@@ -241,30 +270,32 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     // (C2) the generated heroes: one mesh each, at its scripted hero's place and turn
     const genStats: Record<string, number> = {};
     for (const [n, m] of genLoaded) {
-      const h = CITY_HEROES.find(x => x.name === n)!, mat = genMats.get(n)!, gs: T.BufferGeometry[] = [];
-      m.updateMatrixWorld(true);
-      m.traverse(x => {
-        const mesh = x as T.Mesh; if (!mesh.isMesh) return;
-        // quantized (normalized shorts and bytes; authoring/city/import_generated.py): back to plain floats, through the node's
-        // scale and translation, which give the metres back
-        const g = new T.BufferGeometry(); if (mesh.geometry.index) g.setIndex(mesh.geometry.index.clone());
-        for (const [k, at] of Object.entries(mesh.geometry.attributes)) { const c = at.count, sz = at.itemSize, f = new Float32Array(c * sz);
-          for (let i = 0; i < c; i++) for (let j = 0; j < sz; j++) f[i * sz + j] = at.getComponent(i, j);
-          g.setAttribute(k, new T.BufferAttribute(f, sz)); }
-        g.applyMatrix4(mesh.matrixWorld);
-        const c = g.attributes.color as T.BufferAttribute | undefined, cn = g.attributes.position.count, cc = new Float32Array(cn * 3);
-        for (let i = 0; i < cn; i++) { cc[i * 3] = c ? c.getX(i) : 1; cc[i * 3 + 1] = c ? c.getY(i) : 1; cc[i * 3 + 2] = c ? c.getZ(i) : 1; }
-        g.setAttribute('color', new T.BufferAttribute(cc, 3));
-        for (const k of Object.keys(g.attributes)) if (!KEEP[mat.name].includes(k)) g.deleteAttribute(k);
-        gs.push(g);
-      });
-      const geo = gs.length === 1 ? gs[0] : mergeGeometries(gs, false); if (!geo) continue;
+      const h = CITY_HEROES.find(x => x.name === n)!, mat = genMats.get(n)!;
+      const geo = genGeometry(m, KEEP[mat.name]); if (!geo) continue;
+      if (genLookOff.has('normals')) smoothByPosition(geo);
       geo.computeBoundingSphere(); pieces.set(`city-gen-${n}`, [{ geo, mat: mat.name }]);
       const mesh = new T.Mesh(geo, mat); mesh.name = 'city:' + h.district + ':gen-' + n; mesh.userData.city = true; mesh.userData.noCameraBlock = true;
-      mesh.position.set(h.at[0], h.at[1] - (CITY_GEN[n].sink ?? 0), h.at[2]); mesh.rotation.y = h.yaw ?? 0; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+      const P = genSpot(h, genAt(n)); mesh.position.set(...P.at); mesh.rotation.y = P.yaw; mesh.scale.setScalar(P.scale); mesh.matrixAutoUpdate = false; mesh.updateMatrix();
       byDistrictGroup(h.district).add(mesh); draws++; districts[h.district] = (districts[h.district] ?? 0) + 1;
       const t = (geo.index ? geo.index.count : geo.attributes.position.count) / 3; tris += t; genStats[n] = Math.round(t);
     }
+    // (C2b) the free isles: one instanced draw per kind (each at its walking top, turned and scaled), their falls in one draw
+    const isleStats: Record<string, number> = {}, fallGeos: T.BufferGeometry[] = [];
+    for (const [k, m] of isleLoaded) {
+      const g = CITY_GEN_ISLES[k], mat = isleMats.get(k)!, geo = genGeometry(m, KEEP[mat.name]); if (!geo) continue;
+      pieces.set(`city-gen-${k}`, [{ geo, mat: mat.name }]);
+      const ps = freeIsles.filter(p => p.isle === k), im = new T.InstancedMesh(geo, mat, ps.length);
+      im.name = 'city:free-isles:gen-' + k; im.userData.city = true; im.userData.noCameraBlock = true;
+      const m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), sc = new T.Vector3();
+      ps.forEach((p, i) => {
+        m4.compose(new T.Vector3(p.at[0], p.at[1] - g.top * p.scale, p.at[2]), q.setFromAxisAngle(up, p.yaw), sc.setScalar(p.scale)); im.setMatrixAt(i, m4);
+        for (const f of g.falls ?? []) fallGeos.push(fall(f, m4));
+      });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); byDistrictGroup('free-isles').add(im); draws++;
+      const t = (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * ps.length; tris += t; isleStats[k] = Math.round(t);
+    }
+    if (fallGeos.length) { const fg = mergeGeometries(fallGeos, false); if (fg) { fg.computeBoundingSphere(); const fm = new T.Mesh(fg, water); fm.name = 'city:free-isles:falls'; fm.userData.city = true; byDistrictGroup('free-isles').add(fm); draws++; } }
+    if (isleKinds.length) stats.isles = isleStats;
     if (gen.length) stats.gen = genStats;
     stats.places = places.length; stats.pieces = pieces.size; stats.tris = Math.round(tris); stats.draws = draws; stats.districts = districts;
     if (missing.size) stats.missing = [...missing];
@@ -285,6 +316,9 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
       const prims = pieces.get(piece); if (!prims) return { missing: piece };
       for (const p of prims) { const m = new T.Mesh(p.geo, MATS[p.mat]); m.userData.city = true; alone.add(m); }
       for (const xyz of parts?.slots ?? []) for (const p of pieces.get(parts!.piece) ?? []) { const m = new T.Mesh(p.geo, MATS[p.mat]); m.position.set(...xyz); m.userData.city = true; alone.add(m); }
+      // (C2b) a generated hero's accent with it (its one warm focal point)
+      const gn = /^city-gen-(\w+)$/.exec(piece)?.[1];
+      for (const a of (gn && CITY_GEN[gn]?.accent) || []) for (const p of pieces.get('city-gen-accent') ?? []) { const m = new T.Mesh(p.geo, MATS[p.mat]); m.position.set(...a.at); m.scale.setScalar(a.r); m.userData.city = true; alone.add(m); }
       alone.position.set(...at); alone.rotation.y = yaw; alone.updateMatrixWorld(true);
       const box = new T.Box3().setFromObject(alone); return { min: box.min.toArray(), max: box.max.toArray() };
     };
@@ -302,6 +336,52 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   }).catch(e => { console.warn('[city] the city could not load; the court stays as it was', e); return null; });
   api.ready = ready;
   return api;
+}
+
+/** (C2) a generated model's meshes as one plain-float geometry: quantized (normalized shorts and bytes; authoring/city/
+ *  import_generated.py), back to floats through the node's scale and translation, which give the metres back; colours as
+ *  three floats; only the attributes in `keep` */
+function genGeometry(m: T.Object3D, keep: string[]) {
+  const gs: T.BufferGeometry[] = [];
+  m.updateMatrixWorld(true);
+  m.traverse(x => {
+    const mesh = x as T.Mesh; if (!mesh.isMesh) return;
+    const g = new T.BufferGeometry(); if (mesh.geometry.index) g.setIndex(mesh.geometry.index.clone());
+    for (const [k, at] of Object.entries(mesh.geometry.attributes)) { const c = at.count, sz = at.itemSize, f = new Float32Array(c * sz);
+      for (let i = 0; i < c; i++) for (let j = 0; j < sz; j++) f[i * sz + j] = at.getComponent(i, j);
+      g.setAttribute(k, new T.BufferAttribute(f, sz)); }
+    g.applyMatrix4(mesh.matrixWorld);
+    const c = g.attributes.color as T.BufferAttribute | undefined, cn = g.attributes.position.count, cc = new Float32Array(cn * 3);
+    for (let i = 0; i < cn; i++) { cc[i * 3] = c ? c.getX(i) : 1; cc[i * 3 + 1] = c ? c.getY(i) : 1; cc[i * 3 + 2] = c ? c.getZ(i) : 1; }
+    g.setAttribute('color', new T.BufferAttribute(cc, 3));
+    for (const k of Object.keys(g.attributes)) if (!keep.includes(k)) g.deleteAttribute(k);
+    gs.push(g);
+  });
+  const geo = gs.length === 1 ? gs[0] : mergeGeometries(gs, false);
+  geo?.computeBoundingSphere();
+  return geo;
+}
+
+/** (C2b) a thin fall of water from a spout (the model's own space, placed by `m4`): two crossed ribbons `width` wide, `length`
+ *  m down, streak UVs in metres (the city's water material scrolls them), the colour's value (its alpha) thinning to nothing */
+function fall(f: { at: [number, number, number]; length: number; width: number }, m4: T.Matrix4) {
+  const N = 8, pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
+  for (const [ax, az] of [[1, 0], [0, 1]]) {
+    const b = pos.length / 3;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, y = f.at[1] - t * f.length, w = f.width * (1 + t * .8) / 2, out = t * t * 1.5, a = Math.min(1, (1 - t) * 1.6);
+      for (const sgn of [-1, 1]) { pos.push(f.at[0] + ax * w * sgn, y, f.at[2] + az * w * sgn + out); uv.push((sgn + 1) / 2 * f.width, t * f.length); col.push(1, 1, 1, a); }
+      if (i < N) { const r = b + i * 2; idx.push(r, r + 1, r + 2, r + 1, r + 3, r + 2); }
+    }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 4)); g.setIndex(idx); g.applyMatrix4(m4); return g;
+}
+
+/** (C2b) where a generated hero stands: its scripted hero's place, moved by `shift` (x, z m), turned by `turn` (radians) more,
+ *  at `scale`, its foot `sink` m into its terrace */
+function genSpot(h: { at: [number, number, number]; yaw?: number }, g: { shift?: [number, number]; turn?: number; scale?: number; sink?: number }) {
+  return { at: [h.at[0] + (g.shift?.[0] ?? 0), h.at[1] - (g.sink ?? 0), h.at[2] + (g.shift?.[1] ?? 0)] as [number, number, number], yaw: (h.yaw ?? 0) + (g.turn ?? 0), scale: g.scale ?? 1 };
 }
 
 /** (C1c) palette discipline: a material's colour pulled toward its own grey by 1 - `sat`, its value scaled by `val` (after its

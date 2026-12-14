@@ -81,6 +81,11 @@ section first, and inside a section the entries run oldest to newest.
   in a neutral render they are rose-cream, brass and violet; in the game they are dark brown with hard navy shade,
   faceted close up; the market is a dark mass on the left of the outlook; the foundry and the sign-works stand
   much smaller than what they replaced. Sheet: `/tmp/claude-0/C2/look/heroes-sheet2.jpg`. Not seen on a real GPU.
+- **Quality first (Desmic, 14 Dec, 13:53):** "there is no phone risk as I said, we can just scale down of games, I explicitly said and now for 1000th time don't sacrifice quality for this, we can scale down for phones, please remove all this limits, make the best game possible". The High tier is built for
+  his RTX with no cap on textures, texture memory, triangles, draw calls or megabytes; numbers are reported, not
+  traded for look; Medium and Low are scaled down from the finished High. The supervisor's caps in the city briefs
+  (12 and 24 MB, 80 MB of textures, 1.3 M triangles, +160 draws) and the phone budget on High-tier city models in
+  `tools/asset-budgets.json` are withdrawn. `docs/WORKFLOWS.md` section 10.
 - **Running now:** worker C2b (branch `c2b`, `docs/briefs/task-C2b.md`): the look of a generated model in the game
   measured against its neutral render (albedo gain, double occlusion, shade family, normals, grade per hero),
   size and place of the foundry, sign-works and market, then the three generated isles where an isle carries no

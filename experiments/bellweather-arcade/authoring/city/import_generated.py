@@ -52,7 +52,15 @@ GEN = {
 ISLAND_MIN = .02      # a loose island whose box diagonal is under 2% of the height is a crumb
 LOW_RATIO = .4        # the Low tier's copy: 40% of the triangles
 MAX_TRIS = 20000      # the phone budget per model (tools/asset-budgets.json, default): a High copy over it is collapsed to it
-SHARP_DEG = 40        # edges sharper than this shade hard
+SHARP_DEG = 60        # edges sharper than this shade hard (C2: 40; C2b: 60, the brackets shaded faceted at 40: with weighted normals, WEIGHTED, below)
+WEIGHTED = 50         # (C2b) weighted normals (Blender's modifier, face area, sharp edges kept) at this weight; 0: plain smooth
+AO_TEXTURED = .3      # (C2b) a textured model's occlusion toward shadow ink (the families' .62 is for flat colour: the albedo already
+                      # carries painted occlusion, and the two multiplied made the shade black)
+# (C2b) a per-hero colour grade of the albedo (sRGB values, HSV): `teal` [hue deg, saturation x, value x] what the generator
+# painted teal (hue 150-200; teal is live speech only) turns to; then `hue` (deg, limited: +-20; saturated brass, hue 32-58, is
+# spared), `sat` x, value `lift` + `gain` x v
+_G = {'hue': -12, 'teal': [225, .5, .6]}   # (14 Dec: rose, not orange, under the warm sun; teal windows to navy glass)
+GRADE = {'foundry': _G, 'market': {'hue': -15, 'teal': [225, .5, .6]}, 'courier': _G, 'signworks': _G, 'homestack': _G}
 FLATTEN_AT = 1.35     # up-facing texels this much brighter than down-facing ones: light is baked into the albedo (below it, the difference is as likely the materials: cream floors over violet cloth)
 DILATE = 16          # texels a chart is padded outward at 1024 (the atlas is thousands of small islands: mips would bleed)
 MR_SIZE = 512         # the packed metallic-roughness (brass reads as brass); 512 for the megabytes (public/city under 12 MB)
@@ -199,7 +207,7 @@ def colour(bm, key, height, textured):
     paint = g.paint(key, z0=0., z1=height, jit=False) if not textured else g.paint('#f4f4f4', top='#ffffff', bottom='#e4dcec', z0=0., z1=height, jit=False)
     for f in bm.faces:
         for l in f.loops: l[g.col] = (*paint(l.vert.co), 1.)
-    return g.bake_ao(dist=2.5, rays=24, skip=())
+    return g.bake_ao(dist=2.5, rays=24, skip=(), **({'strength': AO_TEXTURED} if textured else {}))
 
 
 def to_object(bm, name, matname):
@@ -210,6 +218,9 @@ def to_object(bm, name, matname):
     me.color_attributes.active_color = me.color_attributes['Col']; me.color_attributes.render_color_index = 0
     for p in me.polygons: p.use_smooth = True
     me.set_sharp_from_angle(angle=math.radians(SHARP_DEG))
+    if WEIGHTED:   # (C2b) weighted normals: big faces keep their own normal, small bevels bend (the retopology shaded faceted)
+        m = ob.modifiers.new('wn', 'WEIGHTED_NORMAL'); m.mode = 'FACE_AREA'; m.weight = WEIGHTED; m.keep_sharp = True
+        bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='wn')
     return ob
 
 
@@ -337,6 +348,42 @@ def image_px(img):
     return a.reshape(h, w, 4)[::-1, :, :3].copy()   # Blender rows go bottom up; the values as stored (sRGB for the albedo)
 
 
+def rgb_hsv(a):
+    import numpy as np
+    mx, mn = a.max(-1), a.min(-1); d = mx - mn; r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    h = np.where(d < 1e-6, 0, np.where(mx == r, ((g - b) / np.maximum(d, 1e-6)) % 6, np.where(mx == g, (b - r) / np.maximum(d, 1e-6) + 2, (r - g) / np.maximum(d, 1e-6) + 4))) * 60
+    return np.stack([h % 360, np.where(mx > 1e-6, d / np.maximum(mx, 1e-6), 0), mx], -1)
+
+
+def hsv_rgb(a):
+    import numpy as np
+    h, s, v = a[..., 0] % 360 / 60, np.clip(a[..., 1], 0, 1), np.clip(a[..., 2], 0, 1)
+    i = np.floor(h).astype(int) % 6; f = h - np.floor(h); p, q, t = v * (1 - s), v * (1 - s * f), v * (1 - s * (1 - f))
+    r = np.choose(i, [v, q, p, p, t, v]); g = np.choose(i, [t, v, v, q, p, p]); b = np.choose(i, [p, p, t, v, v, q])
+    return np.stack([r, g, b], -1)
+
+
+def grade(px, g):
+    """(C2b) the albedo graded (GRADE[name]): teal turned away, a limited hue turn, saturation, lift and gain; returns px and
+    what moved (the teal share, mean luminance and saturation before and after)"""
+    import numpy as np
+    if not g: return px, None
+    hsv = rgb_hsv(px); rep = {'sat_in': round(float(hsv[..., 1].mean()), 3), 'lum_in': round(float((px @ np.array([.2126, .7152, .0722])).mean()), 3)}
+    if 'teal' in g:
+        th, ts, tv = g['teal']; d = np.abs((hsv[..., 0] - 175 + 180) % 360 - 180)
+        w = np.clip((32 - d) / 12, 0, 1) * np.clip((hsv[..., 1] - .12) / .1, 0, 1)
+        rep['teal_share'] = round(float((w > .5).mean()), 3)
+        hsv[..., 0] = hsv[..., 0] + w * (((th - hsv[..., 0] + 180) % 360) - 180)
+        hsv[..., 1] *= 1 + w * (ts - 1); hsv[..., 2] *= 1 + w * (tv - 1)
+    assert abs(g.get('hue', 0)) <= 20, 'a limited hue turn: at most 20 degrees'
+    # the turn spares brass (hue 32-58, saturated: it stays brass), fading over 8 degrees
+    db = np.abs((hsv[..., 0] - 45 + 180) % 360 - 180); spare = np.clip((21 - db) / 8, 0, 1) * np.clip((hsv[..., 1] - .35) / .15, 0, 1)
+    hsv[..., 0] += g.get('hue', 0) * (1 - spare); hsv[..., 1] *= g.get('sat', 1); hsv[..., 2] = g.get('lift', 0) + hsv[..., 2] * g.get('gain', 1)
+    out = np.clip(hsv_rgb(hsv), 0, 1)
+    rep.update(sat_out=round(float(rgb_hsv(out)[..., 1].mean()), 3), lum_out=round(float((out @ np.array([.2126, .7152, .0722])).mean()), 3))
+    return out.astype(np.float32), rep
+
+
 def textures(imgs, bm, name, out_dir):
     """the albedo out at 1024 and 512 and the packed metallic-roughness at MR_SIZE (JPEG), each averaged over its charts
     and dilated (DILATE texels at 1024); how much light is baked into the albedo is measured (the mean luminance of the texels
@@ -383,6 +430,7 @@ def textures(imgs, bm, name, out_dir):
         g = np.where(cnt > 0, acc / np.maximum(cnt, 1), 0)
         gb = blur(g.astype(np.float32), 8); cb = blur((cnt > 0).astype(np.float32), 8)
         px = np.clip(px * np.where(cb > 1e-3, gb / np.maximum(cb, 1e-3), 1.)[:, :, None], 0, 1)
+    px, rep['grade'] = grade(px, GRADE.get(name))
     files = []
     def save(a, suffix, size):
         p = os.path.join(out_dir, 'tex', f'gen-{name}{suffix}.jpg')

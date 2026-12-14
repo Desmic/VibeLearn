@@ -146,15 +146,64 @@ export const CITY_HERO_LOOK: Record<string, { piece: string; focal: [number, num
  *  graphicMineral at `mineral`, palette tone [saturation, value], the city's air. `accent`: its one warm focal point (lumen
  *  gold, a small glowing ball of radius `r` at `at`, the piece's own space; merged into its district's lumen draw). `sink`: m
  *  the foot goes into its terrace (no float on an uneven top). `cityhero=scripted` gives the scripted heroes back. */
-export interface CityGenHero { tex?: string; gain?: number; metal?: number; mineral: number; tone: [number, number]; accent?: { at: [number, number, number]; r: number }[]; sink?: number }
+export interface CityGenHero { tex?: string; gain?: number; metal?: number; mineral: number; tone: [number, number]; accent?: { at: [number, number, number]; r: number }[]; sink?: number;
+  /** (C2b) its own size and place: `scale` (uniform), `turn` (radians, on top of its scripted hero's yaw), `shift` (x, z m) */
+  scale?: number; turn?: number; shift?: [number, number] }
 export const CITY_GEN: Record<string, CityGenHero> = {
   // (the accent: where its albedo glows, import_generated.py's `glow` report: the kiln's mouth)
-  foundry: { tex: 'gen-foundry', gain: 1.5, metal: .15, mineral: .12, tone: [.85, 1], accent: [{ at: [-.83, 3.66, -1.11], r: .55 }] },
-  market: { tex: 'gen-market', gain: 1.5, mineral: .12, tone: [.85, 1] },
-  courier: { tex: 'gen-courier', gain: 1.5, metal: .15, mineral: .12, tone: [.85, 1] },
-  signworks: { tex: 'gen-signworks', gain: 1.5, metal: .15, mineral: .12, tone: [.85, 1] },
-  homestack: { tex: 'gen-homestack', gain: 1.5, metal: .15, mineral: .12, tone: [.85, 1] },
+  // (C2b: gain 1.5 -> 2.1, the sign-works' darker albedo 2.5; tone .85 -> .45: under the warm sun the generator's warm albedo
+  // read orange, saturation .69 against its neutral render's .37; measured in TASK-C2b-NOTES.md). Size and place (C2b): the
+  // foundry 1.45 (13.9 m wide against the scripted 34: its bell reads from the outlook, V2) set 5 m back so its canopy stays in
+  // the frame; the market turned end-on to the outlook (its 31.5 m long side had filled V2's left half), .85, 4 m west; the
+  // sign-works 1.7 (7.6 m wide against 14.4)
+  foundry: { tex: 'gen-foundry', gain: 2.1, metal: .15, mineral: .12, tone: [.45, 1], scale: 1.45, shift: [2, -5], accent: [{ at: [-.83, 3.66, -1.11], r: .55 }] },
+  market: { tex: 'gen-market', gain: 2.1, mineral: .12, tone: [.45, 1], scale: .85, turn: 1.57, shift: [-4, 0] },
+  courier: { tex: 'gen-courier', gain: 2.1, metal: .15, mineral: .12, tone: [.45, 1] },
+  signworks: { tex: 'gen-signworks', gain: 2.5, metal: .15, mineral: .12, tone: [.45, 1], scale: 1.7 },
+  homestack: { tex: 'gen-homestack', gain: 2.1, metal: .15, mineral: .12, tone: [.45, 1] },
 };
+/** (C2b) how a generated hero's material is lit (src/city/gen-look.ts genSurface): its own shade family (the unlit part times
+ *  `shade`, turning over the lit amount `shadeTurn`; the lit part times `lit`), the painted terminator's band widened to `band` on N.L, a warm `fill`
+ *  in shade (a share of its diffuse colour), a weak wash (`mineral`), the strokes' grain at `grain`, and the import's
+ *  occlusion floored at `aoFloor`. `genlook=` takes any part back to C2's path (look-dev; see gen-look.ts). */
+export const CITY_GEN_LOOK = {
+  shade: [.92, .9, 1] as [number, number, number], shadeTurn: [0, .5] as [number, number], lit: [.98, .99, 1.04] as [number, number, number], band: [-.1, .5] as [number, number],
+  fill: [.5, .45, .48] as [number, number, number], mineral: .05, grain: .5, aoFloor: .8,
+};
+/** (C2b) the generated rock isles (Tencent HY 3D Studio from concepts/26-city-isles; authoring/city/import_generated.py with
+ *  --height: public/city/city-gen-isle-<k>.glb, -low.glb, tex/gen-isle-<k>.jpg): rock with strata, a brass parapet, hangings,
+ *  vines and trees, a tapering underside. Their own material (src/city/gen-look.ts, as the heroes'), `gain` and `tone` as
+ *  CITY_GEN's. `top`: the walking top's height over the underside's tip (m, at scale 1, measured: the most up-facing area);
+ *  `scripted`: the rock family's piece that stands in for it with `cityisle=scripted` (at `scriptedScale`, its top at the same
+ *  height); `falls`: thin falls of water from a spout (the model's own space, game axes: from `at`, `length` m down, `width`
+ *  wide; the city's water). No buildings on them yet (task C2b). */
+export interface CityGenIsle { tex: string; gain: number; tone: [number, number]; metal?: number; top: number; scripted: string; scriptedScale: number;
+  falls?: { at: [number, number, number]; length: number; width: number }[] }
+export const CITY_GEN_ISLES: Record<string, CityGenIsle> = {
+  // (the spout: the farthest point from the axis in the upper band of the model, two of them, front and back; one fall)
+  'isle-l': { tex: 'gen-isle-l', gain: 1.6, metal: .15, tone: [.6, 1], top: 34, scripted: 'city-isle-l2-a', scriptedScale: .66 },
+  'isle-m': { tex: 'gen-isle-m', gain: 1.6, metal: .15, tone: [.6, 1], top: 27, scripted: 'city-isle-m2-a', scriptedScale: .6, falls: [{ at: [-.93, 24, 12.2], length: 38, width: 1.3 }] },
+  'isle-s': { tex: 'gen-isle-s', gain: 1.6, metal: .15, tone: [.6, 1], top: 19, scripted: 'city-isle-s1-a', scriptedScale: .7 },
+};
+/** (C2b) the free isles: rock with nothing built on it, in the air round the court and toward the far districts (V4's middle
+ *  and far distance; none in the arch's reveal, south-south-west, or on the way to Blossom Isle). `at`: its walking top;
+ *  `from`: the lowest tier that draws it. Drawn instanced, one draw per kind (and one for the falls). */
+export interface CityFreeIsle { isle: string; at: [number, number, number]; yaw: number; scale: number; from?: CityTier }
+export const CITY_FREE_ISLES: CityFreeIsle[] = [
+  // round the court, middle distance
+  { isle: 'isle-m', at: [-100, -14, -24], yaw: .4, scale: 1 },   // (V4's left middle)
+  { isle: 'isle-s', at: [70, -20, -120], yaw: 1.9, scale: 1.1 },   // (V2's upper right, V4's right)
+  { isle: 'isle-s', at: [-84, -2, 52], yaw: -.7, scale: .9 },
+  { isle: 'isle-l', at: [-104, -22, 6], yaw: 2.6, scale: .9 },
+  { isle: 'isle-m', at: [96, -36, -66], yaw: -1.2, scale: 1.1 },
+  { isle: 'isle-s', at: [-14, -30, -112], yaw: .9, scale: .85, from: 'medium' },
+  // far, toward the neighbour districts and beyond
+  { isle: 'isle-l', at: [-230, -20, -290], yaw: 1.1, scale: 1.6 },
+  { isle: 'isle-l', at: [280, -14, -230], yaw: -2.2, scale: 1.4 },
+  { isle: 'isle-m', at: [-250, 6, -70], yaw: .3, scale: 1.4, from: 'medium' },
+  { isle: 'isle-m', at: [60, -4, -270], yaw: 2.9, scale: 1.3 },
+  { isle: 'isle-s', at: [-30, 10, -160], yaw: -.5, scale: 1.2, from: 'medium' },
+];
 /** the parts of the heroes that move: a piece instanced at `slots` (the building's own space, before its turn), each sliding
  *  `travel` m up and back over `period` s, out of step (city.ts movingParts); `hero`: whose part it is (C2: off while that
  *  hero is its generated model) */

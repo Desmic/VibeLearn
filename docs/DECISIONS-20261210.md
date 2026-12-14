@@ -281,3 +281,15 @@ Desmic's words are quoted in full in `docs/RAISE-THE-BAR-20261214.md`, with the 
   running city worker; reading the newest brief is now a step in `docs/WORKFLOWS.md`.
 - **C1 and D1 landed as first passes behind switches** (PC e122e24). Claude's judgement of C1: not at the bar (toy
   buildings, nothing above the court). C1b is running against the target pictures.
+
+### 14 December, 13:53: quality first; the supervisor's caps on the High tier are withdrawn
+
+Desmic, after the supervisor explained an 80 MB texture line it had written into a brief and asked whether two or
+five heroes should get 2048 textures: "there is no phone risk as I said, we can just scale down of games, I explicitly said and now for 1000th time don't sacrifice quality for this, we can scale down for phones, please remove all this limits, make the best game possible".
+
+- The 80 MB line, the 12 and 24 MB folder limits and the per-view triangle and draw limits in briefs C1 to C2b were
+  the supervisor's, written for phones. They are withdrawn for High. Numbers are still measured and reported.
+- `tools/asset-budgets.json`: a `city/` entry so the phone budget (20,000 triangles, 1.5 MB a model) no longer fails
+  High-tier city models; a phone loads the `-low` copies. Changed on his word above.
+- `docs/WORKFLOWS.md` section 10 and `docs/briefs/ENVIRONMENT.md` carry his words for every agent.
+- Next brief (C2c): the generated models at full quality on High.

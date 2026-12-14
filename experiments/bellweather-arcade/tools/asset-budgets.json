@@ -8,6 +8,14 @@
     "bytes": 1500000
   },
   "folders": {
+    "city/": {
+      "tris": 2000000,
+      "draws": 64,
+      "materials": 16,
+      "textures": 16,
+      "bytes": 80000000,
+      "_note": "the floating city's High-tier models are not held to a phone budget (owner, 14 Dec 2026, 13:53: 'don't sacrifice quality for this, we can scale down for phones, please remove all this limits'); a phone loads the -low copies, which the import step makes"
+    },
     "props/": {
       "tris": 4000,
       "draws": 16,
