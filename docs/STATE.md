@@ -96,9 +96,20 @@ section first, and inside a section the entries run oldest to newest.
   flat, isle tree canopies are blobs. Beside the targets (`/tmp/claude-0/C2b/after1/high/targets-1280x720.jpg`)
   the generated models are the only things that approach them: the court, the arch, the district isles and the
   street buildings are the gap now. Not seen on a real GPU.
-- **Running now:** worker C2c (branch `c2c`, `docs/briefs/task-C2c.md`): the generated models at full quality on
-  High: full-size albedo where it shows, normal maps, metal-roughness with a sky probe, full meshes, lamp-gold lit
-  windows, the look's second pass, the isles' trees; then Medium and Low scaled down from High.
+- **Generated models at full quality (C2c), merged 14 Dec** (cloud e45a4ef; build b-90fab7a448f9; PC d211b97): heroes'
+  albedo, normal and metal-roughness maps at 4096, isles at 2048, a sky probe so brass reflects, lamp-gold lit
+  windows, the market's full mesh, the game's blossom trees on the isles, stronger falls; sun-side saturation at the
+  neutral renders', sun-to-shade ratio 1.57 to 1.87; Medium and Low scaled down from High. High's textures about
+  1.75 GB uncompressed, `public/city` 43.3 MB (reported, not capped). Check 18 of 18; smoke with the city on 46 of 46.
+- **First look on his real card, 14 Dec 16:40** (`tools/cityviews.mjs --gpu`, headless Chrome on the PC: NVIDIA
+  GeForce RTX 3060 Laptop, 1920x1080, High): the city loads in 15.6 s with the 1.75 GB of textures and the page's
+  frames come at 7.4 ms (the views use `draw=lazy`, so confirm the frame time in play). Pictures on the PC in
+  `_scratch_review\rtx-c2c\`; the supervisor's sheet `/tmp/claude-0/rtx-grid.jpg`. **What it shows:** the models are
+  no longer the problem; the frame is: the city's air washes the outlook to pale lavender, every building that is
+  not one of the five heroes is a scripted toy on a scripted drum, the light is flat.
+- **Running now:** worker C3 (branch `c3`, `docs/briefs/task-C3.md`): air and light to the target pictures, streets
+  from instances of the generated buildings, districts on generated rock. A whole town isle (the main isle of
+  concept 24, generated as one model, about 15,000 triangles) is at the texture step on Tencent's side.
 - **What changed for the player on 14 December (with `&hud=world`):** a painted line's last word is inked within
   1.2 s and the line stays until its voice has ended and it has been fully drawn for its reading time (0.8 s plus
   0.30 s a word); the next speaker, thought or callout waits for that, an action never does. A player who makes no
