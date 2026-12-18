@@ -19,7 +19,7 @@ const FIXTURE = 'fixtures/night-market/game.mjs';
 
 /** id, what it is, the command, and the ✗ lines it must print (the deliberate ones) */
 export const CHECKS = [
-  { id: 'tsc', what: 'types (build config)', cmd: ['npx', '--no-install', 'tsc', '--noEmit', '-p', 'tsconfig.build.json'] },
+  { id: 'tsc', what: 'types (build config)', cmd: ['node', 'node_modules/typescript/bin/tsc', '--noEmit', '-p', 'tsconfig.build.json'] },   // not npx: spawnSync can't start npx.cmd on Windows
   { id: 'toolsyntax', what: 'every tool parses', cmd: node('tools/toolsyntax.mjs') },
   { id: 'storycheck', what: 'manifest, story, stations', cmd: node('tools/storycheck.mjs', '--root', 'out') },
   { id: 'rulecheck', what: 'every puzzle solvable, no softlock', cmd: node('tools/rulecheck.mjs', '--root', 'out'),

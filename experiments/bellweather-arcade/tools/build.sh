@@ -12,7 +12,8 @@ node tools/lib/voice-pack.mjs out/voice   # every clip in one clips.json (kit/vo
 cp src/style.css out/style.css
 mkdir -p out/three && cp -r node_modules/three/build node_modules/three/examples out/three/
 # fix relative imports -> .js, drop css import
-python3 tools/fiximports.py
+# (on Windows python3 can be the Store stub, which fails: fall back to python, reading the sources as UTF-8)
+python3 tools/fiximports.py 2>/dev/null || PYTHONUTF8=1 python tools/fiximports.py
 sed -e 's#<script type="module" src="/src/main.ts"></script>#<link rel="stylesheet" href="/style.css"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script><script type="module" src="/src/main.js"></script>#' index.html > out/index.html
 mkdir -p out/tools && find tools -maxdepth 1 -type f -exec cp -t out/tools/ {} +
 # the build's identity (reports and verdicts are bound to it): out/build.json

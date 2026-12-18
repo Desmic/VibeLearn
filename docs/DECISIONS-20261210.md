@@ -1,5 +1,18 @@
 # Decisions for Phase 1 (10 Dec 2026, supervisor, delegated by Desmic: "make decisions using your own discernment")
 
+**18 December 2026 · Said to Codex in chat, 16–18 December, and not written down until now.** Claude read the conversation on Desmic's instruction. His words:
+
+- **When he reviews.** “I would like to review only once we have a full experience in form of first level that is the floating city”; “I will play and review once we have a final first level version of the game, after that we can keep expanding it”.
+- **What matters most now.** “Live RTX gameplay and audio verification, is paramount” (his last message; Codex ran out of usage before answering). “it is paramount for you to play the game and verify or test the things”.
+- **Painting 34.** “Yeah, this one seems very good.” In the same message: “make light effects in the game as realistic as possible” and “have a wall of water or ocean where you can surf”. Stylised forms, physically convincing light.
+- **The look he asked for** before 33 and 34 were made: the first studies “scream medieval mixed with future”; he wants the distinct look of Arcane or Spider-Verse across the whole world, and clothes and technology reimagined for the year 4000. Everything in the city should be beautiful as well as useful (“why do you think we would use a lantern in that era?”); nanobots may come in levels, some able to become anything, some limited.
+- **Empathy is not a duty.** “don't play too much into Empathy so it that it becomes a duty for players to follow, it would be bad design”. Zip's trembling hands were removed because they conflict with a nanobot body.
+- **Limits.** “we should avoid any limit which places limits on quality, we want AAA quality”. Limits exist “only … to make the game fun and challenging, or to have smooth progression”. The 400-draw-call test on Low was removed on this word.
+- **Fresh players.** Finish a sensible part of the game, then let a fresh-context agent play and interview it; not so often that it slows development.
+- **Sound and video.** He told Codex it can process video and audio natively and should use that. Claude cannot hear.
+- **Agents.** Read the project's docs before working and say plainly what has not been read. Chrome is the only browser set up for the RTX. Use any tool or plugin, and say when one is not set up.
+- **Open from that conversation:** the nine Tencent models are still unrecovered; Blender's add-on is out of date and its generators are off; Codex could not commit (its workspace had no write access to git).
+
 **18 December 2026 · The look of the new world.** Desmic on [painting 34, the flight school](FLIGHT-SCHOOL-AND-THE-THIEF.md#34--the-flight-school): “this was agreed upon”. It is the agreed visual target, where the pages written on the 17th had called it a candidate. In the game so far: the three red roofs as distant scenery, one pupil in flight, the bakery shade and the rising lake. The painted surfaces, the ground underfoot, the residents and the walkable neighbourhood are not built.
 
 **17 December 2026 · Desmic's story direction.** See [the two runs](STORY-UNDERCURRENT.md). The Warden chose removal over repair. Zip can share a feeling and come to understand himself as part of humanity and the universe. The machine’s capacity for genuine feeling is an open question. The lab jokes are spelled **evilmaxxing** and **tokenmaxing**. Context loss can be comic pressure in the fiction. It creates no real quota. Zip can remember new forms across worlds.

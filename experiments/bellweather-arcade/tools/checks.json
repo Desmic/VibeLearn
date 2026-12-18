@@ -1506,6 +1506,88 @@
         "src/main.ts",
         "src/kit/late-pass.ts"
       ]
+    },
+    {
+      "id": "city-check",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "flow",
+        "timing",
+        "robustness"
+      ],
+      "run": "node tools/city-check.mjs out [chase|bloom|music|lift|kite|canopy] [recorded|silent]",
+      "cost": "~1 min a route",
+      "needs": [
+        "build"
+      ],
+      "proves": "The city level from the loose letter to the landing on Blossom, one route per way of catching the letter, without a browser: the real story, stations, timing, speech rules and checkpoint code with a simulated guide and input. Two misses, the time hold, slow typing, a reload at the checkpoint, the surf on the sky lake, the flight school and the bakery shade. No renderer, sound or stored data: it does not replace a live play.",
+      "affects": [
+        "src/story.ts",
+        "src/city/**",
+        "src/mira-light.ts",
+        "src/kit/nav.ts",
+        "src/kit/lane-flight.ts",
+        "src/worlds/first-words-city.ts",
+        "src/worlds/first-words-story.ts"
+      ]
+    },
+    {
+      "id": "mira-check",
+      "scope": "game",
+      "kind": "tool",
+      "lanes": [
+        "timing",
+        "robustness"
+      ],
+      "run": "node tools/mira-check.mjs out",
+      "cost": "seconds",
+      "needs": [
+        "build"
+      ],
+      "proves": "Mira from the opening to her leaving, without a browser: she stays opaque in her close view, the folded letter flies and becomes the swallow, the portal opens and closes with and without Reach, and the direction control does not open the say line, at 20, 60 and 120 steps a second. Input is a simulated DOM.",
+      "affects": [
+        "src/mira-light.ts",
+        "src/portal/**",
+        "src/townsfolk-rig.ts",
+        "src/story.ts"
+      ]
+    },
+    {
+      "id": "city-textures",
+      "scope": "game",
+      "kind": "look-dev",
+      "lanes": [
+        "art"
+      ],
+      "run": "node tools/city-textures.mjs out",
+      "cost": "seconds",
+      "needs": [
+        "build"
+      ],
+      "proves": "Nothing (a count only): the texture files the generated city loads per quality tier, their bytes on disk, and an estimate of their size in memory uncompressed and in 4x4 blocks. See docs/CITY-TEXTURES.md.",
+      "affects": [
+        "src/city/city.ts",
+        "src/worlds/first-words-city.ts"
+      ]
+    },
+    {
+      "id": "stage-crossing",
+      "scope": "game",
+      "kind": "build",
+      "lanes": [
+        "flow"
+      ],
+      "run": "node tools/stage-crossing.mjs dist <folder> [crossing|city]",
+      "cost": "seconds",
+      "needs": [
+        "vite build"
+      ],
+      "proves": "Nothing (packaging only): copies the browser files, licence notices and voice pack of a vite build into a folder that opens the Wind Garden crossing or the city level at the site root. See docs/WIND-GARDEN.md.",
+      "affects": [
+        "src/dream/crossing.ts",
+        "vite.config.ts"
+      ]
     }
   ]
 }
