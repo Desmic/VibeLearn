@@ -13,7 +13,7 @@ part named `body.<NAME>` (uv.x = 0: colour kept as is), so a look can use it wit
 Arms: the skeleton rests with arms nearly straight down. A figure with its arms held out (an A-pose, as
 pictures usually come) is skinned with the kit's arms raised to match, then lowered into the rest pose
 (ARMS: degrees to raise; measured from the mesh when not given, and that fit is fooled by wide clothes at
-the hips: check its answer against the picture. ARMS_KEEP: degrees left out at rest). Characters are original designs.
+the hips: check its answer against the picture. ARMS_KEEP: degrees left out at rest. PALMS: forearms turned in at rest). Characters are original designs.
 """
 import bpy, bmesh, math, os, runpy
 from mathutils import Vector, Matrix
@@ -160,6 +160,7 @@ def hand_out():
 
 ARMS = globals().get("ARMS")
 ARMS_KEEP = globals().get("ARMS_KEEP", 0.0)   # degrees the arms stay out at rest (wide skirts and sashes: fully lowered arms sink into them)
+PALMS = globals().get("PALMS", 0.0)           # degrees the forearms turn in at rest, thumbs forward (about 60 for a palms-forward picture)
 x0 = hand_out(); set_arms(20); sgn = 1 if hand_out() > x0 else -1; set_arms(0)   # which way is "out"
 if ARMS is None:
     # fit: raise the kit's arms until its sleeves and hands lie along the figure's arms (the mean distance
@@ -201,15 +202,32 @@ bpy.data.objects.remove(donor, do_unlink=True)
 body.parent = rig
 am = body.modifiers.new("Armature", "ARMATURE"); am.object = rig
 if abs(ARMS) > 3:
+    def keep_pose():
+        """make the mesh as posed the new rest mesh, and put the rig back"""
+        global am
+        bpy.context.view_layer.objects.active = body
+        bpy.ops.object.modifier_apply(modifier=am.name)
+        for b in pb:
+            b.rotation_quaternion = (1, 0, 0, 0); b.rotation_euler = (0, 0, 0)
+        bpy.context.view_layer.update()
+        am = body.modifiers.new("Armature", "ARMATURE"); am.object = rig
+
     # skinned in the figure's pose; lower the arms by the same angle and keep that as the mesh
-    set_arms(-(ARMS - math.copysign(min(abs(ARMS), ARMS_KEEP), ARMS)))
-    bpy.context.view_layer.objects.active = body
-    bpy.ops.object.modifier_apply(modifier=am.name)
-    for b in pb:
-        b.rotation_quaternion = (1, 0, 0, 0); b.rotation_euler = (0, 0, 0)
-    bpy.context.view_layer.update()
-    am = body.modifiers.new("Armature", "ARMATURE"); am.object = rig
-    log("arms lowered into the rest pose by", round(abs(ARMS) - min(abs(ARMS), ARMS_KEEP), 1), "deg")
+    set_arms(-ARMS)
+    keep_pose()
+    log("arms lowered into the rest pose by", round(abs(ARMS), 1), "deg")
+    keep = math.copysign(min(abs(ARMS), ARMS_KEEP), ARMS)
+    if keep or PALMS:
+        # a second step, now that the arms lie along the bones: out a little, and the forearms turned in about their own
+        # length (pictures come palms forward; hanging at the side that reads as presenting)
+        from mathutils import Quaternion
+        set_arms(keep)
+        for side, turn in (("L", 1), ("R", -1)):
+            pb["LowerArm" + side].rotation_mode = "QUATERNION"
+            pb["LowerArm" + side].rotation_quaternion = Quaternion((0, 1, 0), math.radians(PALMS * turn))
+        bpy.context.view_layer.update()
+        keep_pose()
+        log("arms left", round(abs(keep), 1), "deg out, forearms turned in", PALMS, "deg")
 used = {body.vertex_groups[g.group].name for v in me.vertices for g in v.groups if g.weight > .01}
 log("skinned from the kit:", len(used), "bones used; unused:", sorted(set(kit["J"]) - used))
 me.calc_loop_triangles()
