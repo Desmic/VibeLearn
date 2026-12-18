@@ -13,6 +13,19 @@ were chosen because this needs a good eye and ear: watch the recordings, listen 
   Spider-Verse." Painting 34 is the agreed look; 35 to 37 are its companions (no verdict from him yet).
 - "we should avoid any limit which places limits on quality, we want AAA quality". Keep Zip's jokes, fewer and sharper.
 
+## The test every design must pass (added 18 Dec, evening)
+Desmic, 18 Dec: "as there's no limits to the energy and material abundance, in the year 4000, so the people create
+the things with intent ... and also beauty. So as a human, we love the things that work, that is really cool, and
+also beauty." The same evening he judged the first new-look townsperson (a kite-maker in a wrap vest, sash, baggy
+trousers, buckled leather boots and a leather pouch of paper rolls) as not consistent with that, and Claude agrees:
+she fits the painting and not the world. So for Zip and anything drawn with him:
+- Nothing is there because an older era had it. No leather, buckles, paper scrolls, rope, patched cloth, or costume
+  borrowed from a real culture or a fantasy bazaar. The satchel on the paintings' Zip fails this as drawn.
+- Everything he wears or carries does something the player can see, and is beautiful doing it. If he carries a
+  thing, it is something that cannot simply be compiled on a counter (a first word, a feeling, a made-by-hand gift),
+  and the carrier is made of him or of the city's matter and shows it (it opens, folds, lights, re-forms).
+- Say for each element of each take what it does in play. If you cannot, cut it.
+
 ## Read first
 `docs/WORLD-BIBLE.md` ("Zip (v15), the courier" and section 6, his swarm craft), `docs/PLAY-FIRST.md`,
 `docs/FLIGHT-SCHOOL-AND-THE-THIEF.md`, `experiments/bellweather-arcade/TASK-WF1-NOTES.md` (03c to 04, written while
