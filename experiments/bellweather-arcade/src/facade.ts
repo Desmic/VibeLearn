@@ -201,6 +201,7 @@ export async function buildWorld(scene:T.Scene){
         float red=1.-smoothstep(width-aa,width+aa,edge);
         red=max(red,.76*(1.-smoothstep(.021,.021+aa,abs(edge-width-.14))));
         red*=smoothstep(-11.4,-8.1,z+bristle*3.)*(1.-smoothstep(.23,.34,chip));
+        red*=1.-.8*smoothstep(.10,.27,bristle+.45*chip)*smoothstep(.2*width,.95*width,abs(u));
         vec3 slate=diffuseColor.rgb*vec3(.50,.62,1.30);
         vec3 vermilion=vec3(.62,.085,.07)*(.9+.5*bristle+.3*chip);
         diffuseColor.rgb=mix(slate,vermilion,red*.92);
