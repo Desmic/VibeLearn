@@ -97,7 +97,13 @@ if (abs(vlWorldPos.x) < 10. && abs(vlWorldPos.z) < 16. && vlWorldPos.y < 4. && v
   float radius = min(length(p - vec2(-5.4, 5.8)), length(p - vec2(-3.7, -7.6)));
   float cover = 1. - smoothstep(2.1, 4.7, radius);
   float leaf = texture2D(vlStrokeTex, p * .13).r * .65 + texture2D(vlStrokeTex, p.yx * .32).r * .35;
-  vlLit *= 1. - .84 * cover * (1. - smoothstep(.45, .56, leaf));
+  // sun coins: the gaps between leaves swell into soft rounds here and there (painting 37), never punched discs
+  vec2 g1 = p * 2.6, c1 = floor(g1), g2 = (p.yx + 3.7) * 1.5, c2 = floor(g2);
+  vec2 h1 = fract(sin(vec2(dot(c1, vec2(127.1, 311.7)), dot(c1, vec2(269.5, 183.3)))) * 43758.5453);
+  vec2 h2 = fract(sin(vec2(dot(c2, vec2(113.5, 271.9)), dot(c2, vec2(246.1, 124.6)))) * 43758.5453);
+  float coin = step(.3, h1.y) * (1. - smoothstep(0., .30 + .12 * h1.x, length(fract(g1) - (.3 + .4 * h1))));
+  coin = max(coin, step(.4, h2.x) * (1. - smoothstep(0., .34 + .12 * h2.y, length(fract(g2) - (.3 + .4 * h2)))));
+  vlLit *= 1. - .84 * cover * (1. - smoothstep(.45, .56, leaf + .2 * coin));
 }
 `;
 

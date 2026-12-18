@@ -1,5 +1,7 @@
 ## Now (18 December 2026)
 
+- **18 Dec | WF1 03d (Claude).** Tree shade on the approach breaks into soft round gaps between leaf clusters (it was long streaks); the paving stroke got a dry-brush edge. High RTX approach median 13.9 ms before and after, p90 14. Pairs in _scratch_review/wf1/03d and 03c. The kite-maker (new look) is retopologised and UV-unwrapped in the Tencent studio; her texture job was started and was at 11% when this was written.
+
 - **18 Dec | WF1 03c (Claude, while Astra was out of usage).** Paving toned toward painting 37 (lilac stone, crimson stroke) and the "wooden panel" traced and fixed: the dream system could not read Draco-packed prop models, so "chime" and "arch" came out as a plain box (both seen fixed on the RTX). High RTX approach median 13.9 ms before and after, p90 14; the 03b p90 of 20.9 was the checks running beside it (idle re-time 14). dreamtest 86 of 86 on the RTX Chrome. Pairs and a live clip in _scratch_review/wf1/03c; nobody has listened to the clip.
 
 - **18 Dec | WF1** 03b folded wing samples on the approach bench. Seven pairs and reviewed RTX sound recording under _scratch_review/wf1/03b (play/play.webm). Median 13.9 ms unchanged, p90 14 to 20.9 ms during checks. Idle retest interrupted by telemetry block. No new timing. Workshop counter next. See TASK-WF1-NOTES.md.
