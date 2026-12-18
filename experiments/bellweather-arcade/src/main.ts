@@ -122,6 +122,7 @@ const camera=new T.PerspectiveCamera(facadeStudy?56:52,innerWidth/innerHeight,.0
 // The browser can refuse a graphics context for a while after it resets the GPU (and Chrome blocks 3D
 // for a page that just lost one): try lighter options, wait and try again, then say plainly what to do
 // (2 Nov: Desmic hit "Error creating WebGL context" reloading after a GPU reset).
+const paintedParams=new URLSearchParams(location.search);
 const paintedStudy=daylightStudy&&new URLSearchParams(location.search).get('render')==='painted';
 // the full post stack (glow + grade over the whole frame) on High, or ?paintpost=1; ?paintpost=0 turns it off
 const usePost=paintedStudy&&(new URLSearchParams(location.search).get('paintpost')==='1'||(gfx.post&&new URLSearchParams(location.search).get('paintpost')!=='0'));
@@ -203,7 +204,7 @@ function smoothFades(root:T.Object3D){root.traverse(o=>{const ms=(o as T.Mesh).m
 if(paintedStudy){
   // Look-development: banded sun with tinted shade, world-space strokes,
   // aerial haze, painted sky and a light bloom/grade stack. See painted.ts.
-  installPaintedShading(gfx.strokes,!usePost,LOOK.grade,LOOK.shadowEdge);
+  installPaintedShading(gfx.strokes,!usePost,LOOK.grade,LOOK.shadowEdge,paintedParams.get('level')==='city');
   sun.shadow.mapSize.set(gfx.shadowMap,gfx.shadowMap);
   // the look's tone curve; its shadow softness in metres the same on every tier (a smaller map: fewer texels, same cost)
   renderer.toneMapping=toneMappingOf(LOOK.tone);sun.shadow.radius=Math.max(1,LOOK.shadowSoft*gfx.shadowMap/4096);
@@ -747,7 +748,6 @@ if(paintedStudy){
   if(new URLSearchParams(location.search).get('backdrop')!=='0'){buildPaintedBackdrop(scene,gfx.cloudRings);await buildPaintedLandmarks(scene,{islands:gfx.islands,cloudLobes:gfx.cloudLobes,canopyDetail:gfx.canopyDetail,water:gfx.cloudSea>0&&new URLSearchParams(location.search).get('water')!=='0'});}
   const vignette=document.createElement('div');vignette.style.cssText='position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(20,24,60,.22) 100%)';worldElement.appendChild(vignette);
 }
-const paintedParams=new URLSearchParams(location.search);
 // Time of day (kit/sky-mood): the sky, sun, haze and lamps follow where the camera is; one day
 // across the isles. ?mood=0 keeps the old fixed painted sky; ?mood=dusk (etc.) holds one mood.
 const MOODS=cityMoods(lookNew?FIRST_WORDS_MOODS:Object.fromEntries(Object.entries(FIRST_WORDS_MOODS).map(([k,m])=>[k,{...m,...FIRST_WORDS_MOODS_BEFORE[k]}])),paintedParams.get('city')==='1');   // (task C3: the city's air and light over the moods, city=1 only)

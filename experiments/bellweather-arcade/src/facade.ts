@@ -180,8 +180,41 @@ export async function buildWorld(scene:T.Scene){
   box(0,-.35,-1,18,.94,22,navy);
   box(0,.095,-1,18,.05,22,floor);
   const random=mulberry32(472);
+  // One brush path across both sets of slabs. Keep the bevels and gaps.
+  const festivalStreet=illustrated&&new URLSearchParams(location.search).get('level')==='city';
+  function dressStone(m:T.MeshStandardMaterial){
+    if(!festivalStreet)return;
+    const base=m.onBeforeCompile.bind(m), key=m.customProgramCacheKey();
+    m.customProgramCacheKey=()=>key+'-festival-stone';
+    m.onBeforeCompile=(sh,r)=>{
+      base(sh,r);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+        vec2 stone=vlWorldPos.xz;
+        float z=stone.y;
+        float line=.48-.26*z+.54*sin(z*.71)-.014*z*z;
+        float u=stone.x-line;
+        float width=.55+.14*cos(z*.84)+.12*sin(z*.38);
+        float bristle=texture2D(vlStrokeTex,vec2(u*1.7,z*.14)).r-.5;
+        float chip=texture2D(vlStrokeTex,stone*.69).r-.5;
+        float edge=abs(u)+.39*bristle+.19*chip;
+        float aa=max(.008,fwidth(u));
+        float red=1.-smoothstep(width-aa,width+aa,edge);
+        red=max(red,.76*(1.-smoothstep(.021,.021+aa,abs(edge-width-.14))));
+        red*=smoothstep(-11.4,-8.1,z+bristle*3.)*(1.-smoothstep(.23,.34,chip));
+        vec3 slate=diffuseColor.rgb*vec3(.31,.51,.93);
+        vec3 vermilion=vec3(.85,.045,.026)*(.87+.62*bristle+.36*chip);
+        diffuseColor.rgb=mix(slate,vermilion,red);
+        float wet=smoothstep(.07,.18,texture2D(vlStrokeTex,stone*vec2(.11,.22)).r-.5+.24*chip);
+        #ifdef STANDARD
+        roughnessFactor=mix(.68,.19,wet);
+        #endif
+        diffuseColor.rgb+=vec3(.09,.15,.22)*wet*(1.-abs((cameraPosition.y-vlWorldPos.y)/max(.001,distance(cameraPosition,vlWorldPos)))*.45);
+      `);
+    };
+  }
   const tileColors=sunlit?['#c5c3b4','#cbc7b7','#c8c4b3','#c1c2b7','#cec9b8']:ceramic?['#ded1b9','#e2d6c0','#ddd0b7','#dbd0bd','#e1d3bb']:['#c7b49c','#dbcaaf','#dfcfb4','#c1b7a8','#d1bca0'];
   const tileMats=Array.from({length:5},(_,i)=>{const m=floor.clone();m.color.set(illustrated?['#d0bb98','#d6c1a1','#cfb998','#d7c5a8','#d2bc9a'][i]:tileColors[i]);return graphicMineral(m,illustrated?.08:ceramic?.045:.16,pigment)});
+  tileMats.forEach(dressStone);
   for(let row=0;row<13;row++)for(let col=0;col<11;col++){
     const x=-8.1+col*1.62,z=9.06-row*1.67;
     box(x,.124,z,1.606,.012,1.656,tileMats[Math.floor(random()*5)]);
@@ -195,7 +228,8 @@ export async function buildWorld(scene:T.Scene){
     const promenadeWidth=(t:number)=>3.5-1.1*T.MathUtils.smoothstep(t,.05,.48)+.9*T.MathUtils.smoothstep(t,.73,1);
     const paving=buildPaving(root,promenade,pavingMaterial,{rows:14,warm:true,halfWidth:promenadeWidth});
     graphicMineral(paving.material,.13,pigment);
-    for(const side of [-1,1]){
+    dressStone(paving.material);
+    if(!festivalStreet)for(const side of [-1,1]){
       const points=Array.from({length:49},(_,i)=>{
         const t=i/48,p=promenade.getPoint(t),d=promenade.getTangent(t);
         const half=promenadeWidth(t);
@@ -351,6 +385,42 @@ export async function buildWorld(scene:T.Scene){
     const angle=i*2.4+plant,x=-8.25+plant*.52,z=4.7+(plant%2)*.25,h=.6+random()*.7;
     const a=v(x,1.23,z),b=v(x+Math.cos(angle)*.31,1.23+h*.68,z+Math.sin(angle)*.31),tip=v(x+Math.cos(angle)*.64,1.23+h,z+Math.sin(angle)*.64),side=v(-Math.sin(angle)*.10,0,Math.cos(angle)*.10);
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...a.toArray(),...b.clone().add(side).toArray(),...tip.toArray(),...b.clone().sub(side).toArray()],3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();mesh(g,i%3?leafMat:goldLeaf,0,0,0);
+  }
+
+  // Two folded sail samples on the bench, repeating the school's swept tips.
+  if(festivalStreet){
+    tube([v(-4.87,.76,5.67),v(-4.87,2.29,5.67),v(-4.7,2.64,5.67),
+      v(-4.21,2.72,5.67),v(-4.13,2.61,5.67)],.027,brass);
+    mesh(new T.CylinderGeometry(.048,.17,.21,12),brass,-4.87,.87,5.67);
+    const silk=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.59});
+    function sample(y:number,span:number,ink:string,fold:string){
+      const points:number[]=[],colors:number[]=[];
+      function panel(a:T.Vector3,b:T.Vector3,c:T.Vector3,tint:string){
+        points.push(...a.toArray(),...b.toArray(),...c.toArray());
+        const rgb=new T.Color(tint).toArray();
+        colors.push(...rgb,...rgb,...rgb);
+      }
+      const nose=v(0,.22,.09), keel=v(0,-.34,.21);
+      for(const s of [-1,1]){
+        const tip=v(.85*s,.37,-.12), joint=v(.39*s,-.01,.07), heel=v(.17*s,-.21,.025);
+        const welt=tip.clone().lerp(joint,.15);
+        panel(nose,tip,welt,'#ffd875');
+        panel(nose,welt,joint,ink);
+        panel(joint,heel,nose,fold);
+        panel(heel,keel,nose,'#ffe4aa');
+        panel(heel,joint,tip,'#e99840');
+      }
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+      g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      g.computeVertexNormals();
+      const wing=mesh(g,silk,-4.13,y,5.67);
+      wing.scale.setScalar(span);
+      wing.rotation.y=.46;
+    }
+    tube([v(-4.13,2.61,5.67),v(-4.10,2.14,5.74),v(-4.13,1.33,5.67)],.009,brass);
+    sample(2.12,.94,'#ffefb5','#df4632');
+    sample(1.36,.66,'#58c9cb','#285697');
   }
 
   // World typography is part of the entrance, modest and readable close up.

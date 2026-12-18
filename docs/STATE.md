@@ -1,5 +1,7 @@
 ## Now (18 December 2026)
 
+- **18 Dec | WF1** 03b folded wing samples on the approach bench. Seven pairs and reviewed RTX sound recording under _scratch_review/wf1/03b (play/play.webm). Median 13.9 ms unchanged, p90 14 to 20.9 ms during checks. Idle retest interrupted by telemetry block. No new timing. Workshop counter next. See TASK-WF1-NOTES.md.
+
 - **18 Dec | WF1** 03a street paving. Red sweep over blue stone, High RTX 13.9 ms before and after, 14 ms p90. Clip and pairs in _scratch_review/wf1/03a. Continue with the workshop.
 
 - **18 Dec | WF1** 02 afternoon light and canopy shade. High RTX approach median 13.9 ms before and after, p90 14. Seven pairs and live sound in _scratch_review/wf1/02b. Six city routes and Mira passed. Paving next.

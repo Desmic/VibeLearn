@@ -88,11 +88,24 @@ setPaintStyle({ shade: new T.Color(PAINT.shadeTint[0], PAINT.shadeTint[1], PAINT
 /** the world-space brush grain on surfaces, on or off at run time (the benchmark's "world strokes" switch measures it) */
 export function setWorldStrokes(on: boolean) { styleData[24] = on ? 1 : 0; styleTex.needsUpdate = true; }
 
+// Project the crowns above the approach and the overlook along the sun ray.
+// Reuse the brush atlas at two scales for the gaps between leaf clusters.
+const COURT_LIGHT = /* glsl */ `
+if (abs(vlWorldPos.x) < 10. && abs(vlWorldPos.z) < 16. && vlWorldPos.y < 4. && vlWorldPos.y > -.2) {
+  vec3 sun = vlStyle(2.).xyz;
+  vec2 p = vlWorldPos.xz + sun.xz * ((4. - vlWorldPos.y) / max(.25, sun.y));
+  float radius = min(length(p - vec2(-5.4, 5.8)), length(p - vec2(-3.7, -7.6)));
+  float cover = 1. - smoothstep(2.1, 4.7, radius);
+  float leaf = texture2D(vlStrokeTex, p * .13).r * .65 + texture2D(vlStrokeTex, p.yx * .32).r * .35;
+  vlLit *= 1. - .84 * cover * (1. - smoothstep(.45, .56, leaf));
+}
+`;
+
 let installed = false;
 /** `gradeHere`: grade inside each material (no post pass); false when the post stack grades the whole frame.
  *  `grade`: that grade's split toning, saturation and S-curve (the same numbers as High's post pass).
  *  `shadowEdge`: the shadow amounts over which the painted terminator turns from shade to lit (narrower: crisper) */
-export function installPaintedShading(withStrokes = true, gradeHere = true, grade = { split: 2.6, sat: 1.26, curve: .45 }, shadowEdge: [number, number] = [.30, .62]) {
+export function installPaintedShading(withStrokes = true, gradeHere = true, grade = { split: 2.6, sat: 1.26, curve: .45 }, shadowEdge: [number, number] = [.30, .62], court = false) {
   if (installed) return; installed = true;
   const C = T.ShaderChunk as unknown as Record<string, string>;
   const strokes = strokeTexture();
@@ -136,6 +149,7 @@ export function installPaintedShading(withStrokes = true, gradeHere = true, grad
         float vlLitN = smoothstep(${f(PAINT.bandLow)} + vlJit * 0.6, ${f(PAINT.bandHigh)} + vlJit * 0.6, vlNL);
         float vlLitS = smoothstep(${f(shadowEdge[0])} + vlJit, ${f(shadowEdge[1])} + vlJit, vlSh);
         vlLit = vlLitN * vlLitS;
+        ${court && withStrokes ? COURT_LIGHT : ''}
         float vlFlat = mix(1.0, 0.72 / max(vlNL, 0.18), ${f(PAINT.flatten)});
         directLight.color = vlBase * vlLit * vlFlat * ${v3(PAINT.litWarmth)};
       }

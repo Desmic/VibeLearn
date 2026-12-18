@@ -489,13 +489,13 @@ export const CITY_SHIFT: { name: string; dy: number }[] = [{ name: 'water-mist',
  *  `cityAirMax`; `cityShadow` (the city's own cast shadows' strength, 0..1, city-shadow.ts). */
 export const CITY_MOODS: Record<string, Record<string, string | number | [number, number, number]>> = {
   morning: {
-    sunDir: [-16, 8.2, 7], sunColor: '#ffd29c', sunIntensity: 3.9,   // (25 degrees up: 22 laid the streets' own long shadows over each other, q5)
+    sunDir: [-16, 12, 7], sunColor: '#ffe0b8', sunIntensity: 3.55,   // afternoon over the court, still keyed to the opening beat
     zenith: '#4f7fc4', mid: '#a9c0e6', horizon: '#ffd9b0', below: '#e2c4d0',
-    hemiSky: '#f0d6c8', hemiGround: '#a87a7a', hemiIntensity: .22,
-    fog: '#ecccbc', fogDensity: .0024,
-    shade: '#d6a49a', shadeK: .5, inscatter: '#ffe0b0',
+    hemiSky: '#afcaff', hemiGround: '#ff846b', hemiIntensity: .32,
+    fog: '#c1ceee', fogDensity: .0033,
+    shade: '#8179cc', shadeK: .66, inscatter: '#ffdfa8',
     band: '#ecd0c6', bandK: .006, bandY: -62,
-    cityAir: '#f2d2c4', cityAirSun: '#ffd9a2', cityAirSunPow: 3, cityAirFrom: 120, cityAirPer30: .085, cityAirMax: .72, cityShadow: .6,
+    cityAir: '#b7bfea', cityAirSun: '#ffd9a2', cityAirSunPow: 3, cityAirFrom: 78, cityAirPer30: .105, cityAirMax: .72, cityShadow: .6,
     citySeaSun: '#ffd29c', citySeaHorizon: '#ffd9b0', citySeaMid: '#a9c0e6',   // (C4: the morning's own: the sea as it was)
   },
   afternoon: {
