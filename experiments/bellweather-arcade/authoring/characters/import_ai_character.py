@@ -12,7 +12,8 @@ part named `body.<NAME>` (uv.x = 0: colour kept as is), so a look can use it wit
 
 Arms: the skeleton rests with arms nearly straight down. A figure with its arms held out (an A-pose, as
 pictures usually come) is skinned with the kit's arms raised to match, then lowered into the rest pose
-(ARMS: degrees to raise; measured from the mesh when not given). Characters are original designs.
+(ARMS: degrees to raise; measured from the mesh when not given, and that fit is fooled by wide clothes at
+the hips: check its answer against the picture. ARMS_KEEP: degrees left out at rest). Characters are original designs.
 """
 import bpy, bmesh, math, os, runpy
 from mathutils import Vector, Matrix
@@ -158,6 +159,7 @@ def hand_out():
 
 
 ARMS = globals().get("ARMS")
+ARMS_KEEP = globals().get("ARMS_KEEP", 0.0)   # degrees the arms stay out at rest (wide skirts and sashes: fully lowered arms sink into them)
 x0 = hand_out(); set_arms(20); sgn = 1 if hand_out() > x0 else -1; set_arms(0)   # which way is "out"
 if ARMS is None:
     # fit: raise the kit's arms until its sleeves and hands lie along the figure's arms (the mean distance
@@ -200,14 +202,14 @@ body.parent = rig
 am = body.modifiers.new("Armature", "ARMATURE"); am.object = rig
 if abs(ARMS) > 3:
     # skinned in the figure's pose; lower the arms by the same angle and keep that as the mesh
-    set_arms(-ARMS)
+    set_arms(-(ARMS - math.copysign(min(abs(ARMS), ARMS_KEEP), ARMS)))
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.modifier_apply(modifier=am.name)
     for b in pb:
         b.rotation_quaternion = (1, 0, 0, 0); b.rotation_euler = (0, 0, 0)
     bpy.context.view_layer.update()
     am = body.modifiers.new("Armature", "ARMATURE"); am.object = rig
-    log("arms lowered into the rest pose by", round(abs(ARMS), 1), "deg")
+    log("arms lowered into the rest pose by", round(abs(ARMS) - min(abs(ARMS), ARMS_KEEP), 1), "deg")
 used = {body.vertex_groups[g.group].name for v in me.vertices for g in v.groups if g.weight > .01}
 log("skinned from the kit:", len(used), "bones used; unused:", sorted(set(kit["J"]) - used))
 me.calc_loop_triangles()
