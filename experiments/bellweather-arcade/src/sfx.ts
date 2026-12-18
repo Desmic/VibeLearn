@@ -70,4 +70,24 @@ export const sfx = {
   rumble(k = 1) { noise(1.8, .32 * k, 260, 50); tone(48, 1.4, 'sine', .22 * k, -10); buzz([40, 60, 80]); },
   thud() { tone(90, .25, 'sine', .4, -40); buzz(60); },
   speak(n = 3) { for (let i = 0; i < n; i++) tone(500 + Math.random() * 400, .07, 'square', .06, 0, i * .09); },
+  // (task PF1) the limits: beads, the ribbon, the ghosts. `wild` (0..1) puts them out of tune.
+  /** one bead leaving the chest: a soft pluck, rising along the sentence */
+  pluck(i: number, n: number, wild = 0, delay = 0) { const step = [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5), cents = (Math.random() - .5) * wild * 90;
+    const f = 392 * 2 ** ((step + cents / 100) / 12); tone(f, .16, 'triangle', .1 + .02 * Math.min(1, n / 12), 0, delay); tone(f * 2, .08, 'sine', .03, 0, delay); },
+  /** a bead coming back from the bell */
+  refill(i: number, n: number) { tone(880 * 2 ** ((i / Math.max(1, n)) * 12 / 12), .05, 'sine', .035); },
+  /** a thread snaps: a snap, and the oldest note fading */
+  snap() { noise(.09, .16, 5200, 2400); tone(1250, .06, 'square', .04, -500); tone(330, 1.3, 'sine', .07, -90, .05); },
+  /** the piece underfoot creaks while it is pale */
+  creak() { tone(118 + Math.random() * 20, .22, 'triangle', .07, -40); },
+  /** a likely thing lands on a chord */
+  chord(wild = 0, delay = 0) { [262, 330, 392, 523].forEach((f, i) => tone(f * (1 + (Math.random() - .5) * wild * .05), .9, 'sine', .09, 0, delay + i * .02)); },
+  /** an unlikely thing sparkles in out of tune */
+  offKey(delay = 0) { [1480, 1567, 1397, 1661].forEach((f, i) => tone(f * (1 + (Math.random() - .5) * .04), .14, 'triangle', .045, 0, delay + i * .06)); },
+  /** a short run of notes along a thread to what shaped a thing */
+  run(share = 1, delay = 0) { [523, 659, 784].forEach((f, i) => tone(f * (1 + share * .5), .09, 'sine', .05, 0, delay + i * .07)); },
+  /** a ghost's hum (likelier: lower) */
+  ghostHum(f: number, v = 1, delay = 0) { tone(f, 1.1, 'sine', .07 * v, 0, delay); tone(f * 2, .8, 'sine', .02 * v, 0, delay + .03); },
+  /** the loud end of a challenge */
+  fanfare() { [[392, 494, 587], [440, 554, 659], [523, 659, 784, 1047]].forEach((c, k) => c.forEach(f => { tone(f, k === 2 ? 1.4 : .32, 'sawtooth', .035, 0, k * .26); tone(f, k === 2 ? 1.6 : .36, 'sine', .07, 0, k * .26); })); buzz([30, 40, 30, 40, 90]); },
 };

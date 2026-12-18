@@ -76,10 +76,18 @@ export async function buildCrossing(scene: T.Scene, zip: T.Vector3,
   motes.frustumCulled = false; scene.add(motes);
   const m = new T.Object3D();
   for (let j=0;j<motes.count;j++) motes.setColorAt(j, new T.Color(['#ffd55a','#fff1ac','#60ffe1','#ffaf90'][j%4]).multiplyScalar(2));
-  let clock = 0, ringing = -1, visited = false, wasAtBell = false;
+  let clock = 0, ringing = -1, visited = false, wasAtBell = false, struck = false;
   const atBell = () => Math.hypot(zip.x-x, zip.z-far) < banks[1].radius - .34;
   return {
     placement, atBell,
+    // (task PF1, limits only) the bell rings on a beat; where it hangs; the nearer bank's safe spot
+    strike() { struck = true; ringing = 0; [0, 4, 2].forEach((n,i) => sfx.bell(n,.5-i*.1,i*.16)); },
+    bellAt() { return bell.position.clone(); },
+    nearestBank(p: T.Vector3) {
+      const b = banks.reduce((a, c) => Math.abs(p.z - c.z) < Math.abs(p.z - a.z) ? c : a);
+      const dir = b.z === home ? -1 : 1;   // the side that faces the gap
+      return new T.Vector3(x, p.y, b.z + dir * (b.radius - 1.6));
+    },
     onLand(p: T.Vector3) {
       return banks.some(b => Math.hypot(p.x-x,p.z-b.z) < b.radius - .34);
     },
@@ -103,8 +111,8 @@ export async function buildCrossing(scene: T.Scene, zip: T.Vector3,
         visited = true; ringing = 0;
         [0, 2, 4, 3, 5, 6].forEach((n,i) => sfx.bell(n,.85-i*.07,i*.18));
       }
-      if (visited) ringing += dt;
-      const pulse = visited ? Math.exp(-ringing * .68) : 0;
+      if (visited || struck) ringing += dt;
+      const pulse = visited || struck ? Math.exp(-ringing * .68) : 0;
       bell.position.set(x, 1.9 + Math.sin(clock * 1.7) * .12 + (visited ? 1 - pulse : 0), far + .85);
       bell.rotation.z = Math.sin(clock * 1.45) * .07 + Math.sin(ringing * 7) * pulse * .84;
       metal.emissiveIntensity = .22 + pulse * 1.35;

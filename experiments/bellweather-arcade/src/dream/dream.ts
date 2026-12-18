@@ -12,6 +12,7 @@ import { HOLO, glyph, holoMaterial, sparks, faceCamera } from '../kit/holo';
 import { DREAM_WORDS, DREAM_LOOKS, DREAM_MATERIALS, DREAM_SOUNDS, DREAM_LAB_SOURCES, DREAM_LAB_VARIANT } from '../worlds/first-words-dream-words';
 import { ERA_COMPILE } from '../worlds/first-words-era';
 import { HUD_FACES, HUD_SAY, HUD_WORLD } from '../worlds/first-words-hud';
+import { buildLimits, limitsWanted, type Limits } from './limits';
 
 // Say anything, typed or spoken, and Zip makes it from what he knows (task D1, behind `?dream=1`). Enter (or a tap on Zip's
 // chest ring) opens a line he letters in the air; the player types (or taps the microphone mark and speaks) and sends it. His
@@ -53,6 +54,8 @@ interface Made {
   solid: unknown; fray: number; base: number; rung: number; rode: number; halo: T.Sprite | null;
   /** a carrying thing waits for him to step off before it carries him again */
   off?: boolean;
+  /** (task PF1) crumbling into paint (its thread snapped): no sparks of light */
+  paint?: boolean;
   bloom?: (time: number) => boolean;
   deck?: (x: number, z: number) => boolean;
 }
@@ -71,6 +74,8 @@ export function buildDream(o: DreamOpts) {
   const paint = HUD_SAY.b;
   const line = createSayLine(o.host, o.camera, { face, ink: paint.ink, tint: HUD_WORLD.tints.Zip, mark: '#b5524a', fellAlpha: .42, xHeight: paint.xHeight * 1.08, maxWpx: 520, maxW: .62, hint: 'say anything…' });
   const chest = () => o.zip().clone().setY(o.zip().y + .85);
+  // (task PF1) with the limits on, the line is lettered low, a step towards the camera, so the ghosts ahead stay clear
+  const lowAnchor = () => { const z = o.zip(), c = o.camera.position, d = Math.hypot(c.x - z.x, c.z - z.z) || 1; return new T.Vector3(z.x + (c.x - z.x) / d * 1.3, z.y, z.z + (c.z - z.z) / d * 1.3); };
   // prop models: loaded once, on first need
   const props = new Map<string, T.Object3D | null>(), loading = new Set<string>();
   const loadProp = (name: string) => { if (props.has(name) || loading.has(name)) return; loading.add(name);
@@ -100,14 +105,16 @@ export function buildDream(o: DreamOpts) {
   };
   let opened = 0, stopMic: (() => void) | null = null;
   line.on({
-    change: text => line.marks(marksFor(text)),
+    change: text => line.marks(limits ? limits.change(text, marksFor(text)) : marksFor(text)),
     send: text => send(text),
-    cancel: () => { stopMic?.(); stopMic = null; line.close(false); },
+    cancel: () => { stopMic?.(); stopMic = null; line.close(false); limits?.close(); },
   });
   const canOpen = () => !line.isOpen && !riding && o.free();
   function openLine(touch = false) {
     if (!canOpen()) return false;
-    line.open(chest, { mic: !!recogniserClass() });
+    // (task PF1) with the limits on, the line is lettered low (lowAnchor) so the ghosts ahead stay clear (not on a phone: its keyboard covers the bottom)
+    line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass() });
+    limits?.open();
     if (!o.crossing && opened++ === 0) o.guide.bark('Zip', touch ? L['open-touch'] : L.open, 3);
     seedsShow = 6; sfx.whoosh();
     return true;
@@ -170,7 +177,7 @@ export function buildDream(o: DreamOpts) {
   function send(text: string) {
     stopMic?.(); stopMic = null;
     const site = o.lab?.siteAt() ?? null;
-    const r = readFree(reader, text, { site: site ?? undefined, known });
+    let r = readFree(reader, text, { site: site ?? undefined, known });
     line.close(!r.blocked);
     const entry: Record<string, unknown> = { site: site?.id ?? null, thing: r.thing, reason: r.reason, works: r.works, archetype: r.archetype, size: r.size, material: r.material, colour: r.colour, count: r.count,
       floating: r.floating, glow: r.glow, turn: r.turn, guessed: r.guessed, late: r.late, blocked: r.blocked, empty: r.empty, unsay: r.unsay, said: r.said,
@@ -179,20 +186,25 @@ export function buildDream(o: DreamOpts) {
     const tell = (lines: string[], from = .2) => { (entry.notes as string[]).push(...lines.filter(Boolean)); return say(lines, from); };
     if (r.blocked) { sfx.hmm(); tell([L.blocked]); return; }
     if (r.empty) { sfx.hmm(); tell([L.empty]); return; }
-    if (r.unsay) { unsay(r.unsay.thing, tell); return; }
-    sfx.speak(Math.min(6, r.said.length + 1));
+    if (r.unsay) { limits?.close(); unsay(r.unsay.thing, tell); return; }
+    // (task PF1) the limits: the line costs beads; it is said only as far as they reach, and shaped by how it was said
+    const priced = limits ? limits.price(text) : null;
+    limits?.close();
+    if (limits && priced) { if (!priced.cut.spent) { limits.empty(); return; } r = limits.shape(priced); entry.limits = { said: priced.text, cost: priced.cost, spent: priced.cut.spent, factor: priced.factor, partial: priced.partial, thing: r.thing, size: r.size }; }
+    else sfx.speak(Math.min(6, r.said.length + 1));
     const notes = readingNotes(r);
     if (site && o.lab) { (entry.notes as string[]).push(...notes); o.lab.sayFree(site, r, notes); return; }
-    if (!r.thing) { fallingWords(text, r); tell([...notes, L.nothing]); return; }
+    if (!r.thing) { fallingWords(priced ? priced.text || text : text, r); if (priced) limits!.spoke(priced, null); tell([...notes, L.nothing]); return; }
     const built = buildThing(r), where = spotFor(r, built.radius);
-    if (!where) { tell([...notes, L['no-room']]); return; }
+    if (!where) { if (priced) limits!.spoke(priced, null); tell([...notes, L['no-room']]); return; }
     const extra: string[] = [], live = made.filter(x => x.fray < 0);
-    if (!o.cityDelivery && live.length >= D.limit) {
+    if (!o.cityDelivery && !limits && live.length >= D.limit) {
       const oldest = live.find(m => !underfoot(m));
       if (!oldest) { tell(['First, let me get my feet on solid ground.']); return; }
       extra.push(fill(L.full, { n: D.limit })); fray(oldest);
     }
     const m = make(r, where.at, where.yaw, built);
+    if (priced) limits!.spoke(priced, m);
     o.cityDelivery?.(text, r.archetype ?? '', m.at);
     const outcome = (r.guessed ? fill(L.guessed, { thing: r.thing }) : '') || (r.late.length ? fill(L.late, { word: r.late[0], thing: r.thing }) : '');
     // (open ground asks nothing: its lines are the 'made-' ones; a place's 'works-' lines belong to the place)
@@ -306,8 +318,10 @@ export function buildDream(o: DreamOpts) {
     const p = o.zip();
     return m.deck?.(p.x, p.z) && !o.crossing?.onLand(p);
   }
-  function fray(m: Made) {
-    if (m.fray >= 0) return; m.fray = 0; sfx.whisper(); seedsShow = 5;
+  function fray(m: Made, paint = false) {
+    if (m.fray >= 0) return; m.fray = 0; seedsShow = 5;
+    if (paint) { m.paint = true; if (m.solid && o.solid) { o.solid.remove(m.solid); m.solid = null; } if (standOn === m) { o.lift(m.base); standOn = null; } return; }
+    sfx.whisper();
     const gl = glyph(m.r.thing ?? '', { height: .32, color: HOLO.dim, intensity: 1.6 }); gl.position.copy(m.obj.position).setY(m.obj.position.y + m.height + .3); root.add(gl); falls.push({ m: gl, t: 0 });
     if (m.solid && o.solid) { o.solid.remove(m.solid); m.solid = null; }
     if (standOn === m) { o.lift(m.base); standOn = null; }
@@ -356,11 +370,14 @@ export function buildDream(o: DreamOpts) {
   for (let i = 0; i < D.limit; i++) { const s = new T.Mesh(new T.SphereGeometry(.045, 10, 6), holoMaterial({ color: HOLO.made, opacity: .95, intensity: 2.4, scan: 0 })); s.name = 'dream-seed'; s.visible = false; root.add(s); seeds.push(s); }
   let seedsShow = 0;
 
+  // (task PF1) the limits, made once the dream's own api is (below)
+  let limits: Limits | null = null;
+
   const api = {
     supports(x: number, z: number) {
       return made.some(m => m.fray < 0 && m.t >= compileLook.secs * .7 && m.deck?.(x, z));
     },
-    root, line, known, log, get made() { return made; },
+    root, line, known, log, get limits() { return limits; }, get made() { return made; },
     get isOpen() { return line.isOpen; }, get riding() { return !!riding; },
     /** the line could open now (tests wait for it) */
     get canSay() { return canOpen(); },
@@ -387,7 +404,7 @@ export function buildDream(o: DreamOpts) {
     get limit() { return o.cityDelivery ? Infinity : D.limit; },
     get seedsLit() { return seeds.filter((s, i) => s.visible && i < D.limit - made.filter(m => m.fray < 0).length).length; },
     tick(dt: number) {
-      clock += dt; fx.tick(dt); line.tick(dt);
+      clock += dt; fx.tick(dt); line.tick(dt); limits?.tick(dt);
       for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); e.fn(); }
       for (let i = compiling.length - 1; i >= 0; i--) if (!compiling[i].tick(dt)) compiling.splice(i, 1);
       for (const f of [...falls]) { f.t += dt; faceCamera(f.m, o.camera); if (f.t < 1.2) f.m.rotation.z = Math.sin(f.t * 9) * .06 * f.t; else { f.m.position.y -= (f.t - 1.2) * dt * 8; f.m.rotation.z += dt * 2; } if (f.t > 2.8) { root.remove(f.m); falls.splice(falls.indexOf(f), 1); } }
@@ -399,7 +416,7 @@ export function buildDream(o: DreamOpts) {
         if (m.fray >= 0) {   // fraying: it shivers, thins from the top, sparks off, and is gone
           m.fray += dt; const k = Math.min(1, m.fray / 1.3);
           m.body.scale.set(1 - k * .3, Math.max(.01, 1 - k), 1 - k * .3); m.body.position.x = Math.sin(m.fray * 40) * .03 * (1 - k);
-          if (Math.random() < dt * 30) fx.burst(m.obj.position.clone().setY(m.obj.position.y + m.height * (1 - k) * Math.random()), 2, .8, HOLO.dim);
+          if (!m.paint && Math.random() < dt * 30) fx.burst(m.obj.position.clone().setY(m.obj.position.y + m.height * (1 - k) * Math.random()), 2, .8, HOLO.dim);
           if (k >= 1) {
             root.remove(m.obj);
             made.splice(made.indexOf(m), 1);
@@ -438,12 +455,24 @@ export function buildDream(o: DreamOpts) {
         if (k >= 1) { if (o.crossing) o.zip().copy(p); o.ride(null); R.m.at.copy(R.m.obj.position).setY(R.m.at.y); R.m.obj.position.y = R.m.at.y; riding = null; (R as any).then?.(); }
       }
       // seeds: shown while the line is open and a few seconds after a change
-      seedsShow = Math.max(0, seedsShow - dt); const showSeeds = !o.cityDelivery && (line.isOpen || seedsShow > 0), live = made.filter(m => m.fray < 0).length, c = chest();
+      seedsShow = Math.max(0, seedsShow - dt); const showSeeds = !o.cityDelivery && !limits && (line.isOpen || seedsShow > 0), live = made.filter(m => m.fray < 0).length, c = chest();
       seeds.forEach((s, i) => { s.visible = showSeeds; if (!showSeeds) return; const a = clock * .9 + i / D.limit * Math.PI * 2; s.position.set(c.x + Math.cos(a) * .62, c.y + .05 + Math.sin(a * 2) * .04, c.z + Math.sin(a) * .62);
         const left = i < D.limit - live; (s.material as T.ShaderMaterial).uniforms.uOpacity.value = left ? .95 : .18; s.scale.setScalar(left ? 1 : .7); });
     },
     dispose() { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('pointerup', onUp, true); line.dispose(); o.scene.remove(root); },
   };
+  // ── (task PF1) the limits: beads, the ribbon, the ghosts (`?limits=1` on the crossing; off, none of this exists) ──
+  limits = o.crossing && limitsWanted() ? buildLimits({
+    root, camera: o.camera, crossing: o.crossing, zip: o.zip, chest,
+    read: t => readFree(reader, t, { known }),
+    preview: r => { if (!r.thing) return null; const b = buildThing(r), w = spotFor(r, b.radius); return w ? { body: b.body, at: w.at, yaw: w.yaw, height: b.height } : null; },
+    crumble: m => fray(m as Made, true),
+    underfoot: m => !!underfoot(m as Made),
+    supported: () => { const p = o.zip(); return !!o.crossing?.onLand(p) || api.supports(p.x, p.z); },
+    rescue: to => api.carry(new T.Group(), to),
+    bark: (s, secs) => o.guide.bark('Zip', s, secs ?? 3),
+  }) : null;
+  if (limits) (window as any).__vlLimits = limits;
   return api;
 }
 export type Dream = ReturnType<typeof buildDream>;

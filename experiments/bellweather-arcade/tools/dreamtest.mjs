@@ -245,4 +245,96 @@ await h.segment('crossing', async () => {
   await sim(5);
   h.check('the cloud lands on solid ground without a deck', await visited() && !(await middle()) && (await pos())[2] < -47, JSON.stringify(await pos()));
 });
+// (task PF1) the limits on the crossing (`limits=1`, `challenge=tokens|memory|wild`): beads, the ribbon, the ghosts.
+// Without the switch nothing of them exists (the crossing segment above is the same as before).
+await h.segment('limits', async () => {
+  const start = async (q = '') => { await h.open('&lab=crossing&dream=1&hud=world' + q); await sim(1); };
+  const walk = async (sec, dir = -1) => {
+    if (h.INPUT === 'touch') return h.stick([0, dir], sec);
+    const key = dir === -1 ? 'w' : 's';
+    await page.keyboard.down(key);
+    try { await sim(sec); } finally { await page.keyboard.up(key); }
+  };
+  const lim = () => D(() => { const l = window.__vlLimits; return l && { left: l.left, spent: l.spent, ended: l.ended, ribbon: l.ribbon, doomed: l.doomed, wild: l.wild, ghosts: l.ghosts, log: l.log }; });
+  const said = async () => (await lim()).log.filter(e => e.e === 'said').at(-1);
+  const events = async kind => (await lim()).log.filter(e => e.e === kind);
+  const visited = () => D(() => window.__vlCrossing.visited);
+  const onLand = () => D(() => { const p = window.__arcade.snapshot().position; return Math.hypot(p[0] - 60, p[2] + 40) < 3.9 || Math.hypot(p[0] - 60, p[2] + 52.1) < 5.2; });
+
+  await start();
+  h.check('without the switch there are no beads, no ribbon, no ghosts', await D(() => !window.__vlLimits && !window.__vlDream.limits));
+
+  // the toy: generous; ghosts of what comes next when the line opens
+  await start('&limits=1');
+  let L = await lim();
+  h.check('the switch: a generous ring of beads (the toy)', L?.left === 40 && L.ribbon.length === 0, JSON.stringify(L && { left: L.left }));
+  await openLine(); await sim(.3); L = await lim();
+  const gs = L.ghosts.map(g => g.say);
+  h.check('the line opens on ghosts of the likeliest things at the gap (a bridge brightest; a plank, flowers by the tree)', gs[0] === 'a bridge' && gs.includes('a plank') && gs.length >= 3 && L.ghosts[0].p > L.ghosts.at(-1).p, JSON.stringify(L.ghosts));
+  await page.keyboard.press('Escape'); await sim(.3);
+  h.check('…and they go when the line is let go', (await lim()).ghosts.length === 0);
+  let e = await sayIt('a bridge', 'limits-ghost', { shot: true }); let s = await said();
+  h.check('a ghost said costs its plain beads (“a bridge”: a·bri·dge, three) and lands on the ribbon', s?.ghost === 'a bridge' && s.factor === 1 && s.spent === 3 && (await lim()).left === 37 && (await lim()).ribbon.length === 3 && e?.thing === 'bridge', JSON.stringify(s));
+  await h.pose(58.6, -41.5, Math.PI / 2); await sim(.5);
+  e = await sayIt('a red duck', 'limits-no-ghost', { wait: 2 }); s = await said();
+  h.check('a thing with no ghost costs double (“a red duck”: three pieces, six beads)', s?.ghost === null && s.factor === 2 && s.spent === 6 && e?.thing === 'duck', JSON.stringify(s));
+
+  // twelve beads: the line is cut where the beads run out, and half a bridge still stands
+  await start('&limits=1&challenge=tokens');
+  h.check('the tokens challenge: twelve beads', (await lim()).left === 12);
+  e = await sayIt('please make me a glowing golden wooden bridge', 'limits-cut', { shotTyped: true, shot: true, wait: 2.6 }); s = await said();
+  h.check('a line too long for the beads is cut mid-word, and the words past the beads were struck as typed', s?.clipped === 'bridge' && s.spent === 12 && (await lim()).left === 0 && e?.marks?.at(-1) === 'fell', JSON.stringify({ s, marks: e?.marks }));
+  const half = (await things()).at(-1);
+  h.check('…and what was said still makes something: half a bridge', half?.thing === 'bridge' && s.partial === .5 && half.size[2] < 2.4 && half.size[2] > 1.4, JSON.stringify(half));
+  await walk(1.6);
+  const p = await pos();
+  h.check('…Zip can walk to its end, over the drop, and no further', p[2] < -44.5 && p[2] > -46.6 && !(await visited()), JSON.stringify(p));
+  const n0 = (await things()).length;
+  await sayIt('a plank', 'limits-empty', { wait: 1 });
+  h.check('with no beads left nothing is said (no thing, no spend)', (await events('empty')).length === 1 && (await things()).length === n0 && (await lim()).spent === 12);
+  await sim(30);
+  h.check('the far bell rings on its beat and refills the ring', (await events('refill')).length >= 1 && (await lim()).left === 12, JSON.stringify((await lim()).left));
+  await sayIt('a plank', 'limits-extend', { wait: 2.4 });
+  await walk(2.2);
+  L = await lim(); const end = L.log.find(x => x.e === 'end');
+  h.check('reaching the bell garden ends the challenge with the beads used (12 + 2)', (await visited()) && L.ended && end?.beads === 14, JSON.stringify(end));
+  await sim(1.6); await h.shot('limits-tokens-end');
+
+  // a ribbon that holds two things: the oldest thread snaps; the piece underfoot warns first
+  await start('&limits=1&challenge=memory');
+  await sayIt('a plank', 'limits-m1', { wait: 2.4 }); await sayIt('a plank', 'limits-m2', { wait: 2.4 });
+  h.check('the memory challenge: a ribbon of four beads holds two planks', JSON.stringify((await lim()).ribbon) === '["plank","plank","plank","plank"]' && (await things()).length === 2);
+  await sayIt('a plank', 'limits-m3', { wait: 1.6 });
+  h.check('a third pushes the first off the end: its thread snaps and it crumbles (Zip on land: no warning)', (await events('snap')).length === 1 && !(await events('warn')).length && (await things()).length === 2, JSON.stringify((await lim()).log.slice(-3)));
+  await walk(1.2);
+  h.check('Zip stands on the planks over the drop', !(await onLand()) && await D(() => { const p = window.__arcade.snapshot().position; return window.__vlDream.supports(p[0], p[2]); }), JSON.stringify(await pos()));
+  await sayIt('a red flower', 'limits-m4', { wait: .7 });
+  L = await lim(); const n1 = (await things()).length;
+  h.check('pushing the planks under his feet off the ribbon: they turn pale and tremble first (a warning), still there', L.doomed >= 1 && (await events('warn')).length >= 1 && n1 >= 2, JSON.stringify(L.log.slice(-3)));
+  await h.shot('limits-warning');
+  await sim(2.1); await h.shot('limits-crumble'); await sim(3.5);
+  { const w = (await events('warn'))[0], firstSnap = (await events('snap')).find(x => x.t > w.t);
+    h.check('…for about two seconds', firstSnap && firstSnap.t - w.t >= 1.8 && firstSnap.t - w.t < 2.6, JSON.stringify({ warn: w?.t, snap: firstSnap?.t })); }
+  const after = await pos();
+  h.check('…then they crumble, and a gust carries him back to the bank he came from (never across)', (await events('snap')).length >= 2 && (await events('rescued')).length === 1 && (await onLand()) && after[2] > -44.5 && !(await visited()), JSON.stringify({ after, log: (await lim()).log.slice(-4) }));
+
+  // the wild setting: many flickering ghosts; shouting makes it wilder; results bigger and less exact
+  await start('&limits=1&challenge=wild');
+  await openLine(); await sim(.3); L = await lim();
+  h.check('the wild setting: more ghosts than calm', L.ghosts.length >= 4 && L.wild >= .7, JSON.stringify(L.ghosts.map(g => g.say)));
+  await page.keyboard.type('A BRIDGE!!!', { delay: 10 }); await sim(.3);
+  h.check('capitals and exclamation marks raise it', (await lim()).wild >= .95, String((await lim()).wild));
+  await page.keyboard.press('Enter'); await sim(2.4); s = await said();
+  h.check('the result is less exact than asked (another size, and the colour or the thing may change)', s?.wild >= .95 && s.thing && (s.size !== 4 || s.thing !== 'bridge'), JSON.stringify(s));
+  for (let i = 0; i < 5 && !(await visited()); i++) {
+    await walk(2.4);
+    if (await visited()) break;
+    if (await D(() => window.__vlDream.riding)) { await sim(6); continue; }
+    await sayIt('A BRIDGE!', 'limits-wild-' + i, { wait: 2.4 });
+  }
+  await sim(2);
+  L = await lim();
+  h.check('the wild crossing can still be made, and ends loud with its count', (await visited()) && L.ended && L.log.some(x => x.e === 'end' && x.beads === L.spent), JSON.stringify(L.log.filter(x => x.e === 'said' || x.e === 'end')));
+  await h.shot('limits-wild-end');
+});
 await h.finish();
