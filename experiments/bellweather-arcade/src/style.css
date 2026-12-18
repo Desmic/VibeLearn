@@ -615,3 +615,8 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
    line is lettered on the say-line canvas (kit/say-line.ts). 16px keeps a phone from zooming to it. ── */
 .say-input{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;font-size:16px;background:transparent;color:transparent;caret-color:transparent;pointer-events:none;z-index:0}
 /* ── end task D1 ── */
+
+/* The folded letter at the edge turns the view toward the escaped spark on tap. */
+.hud-world .beacon-edge.voice-guide{visibility:visible!important;background:transparent;box-shadow:none;filter:drop-shadow(0 1px 2px #12314c) drop-shadow(0 0 5px #ffb44a)}
+.hud-world .beacon-edge.voice-guide svg{display:none!important}
+.hud-world .beacon-edge.voice-guide::after{content:'';position:absolute;inset:1px;background:linear-gradient(#fffad1 47%,#ffad35 48% 63%,#52f4e1 64%);clip-path:polygon(0 3%,100% 50%,0 97%,26% 50%)}

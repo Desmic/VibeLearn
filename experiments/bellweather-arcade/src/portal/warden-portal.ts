@@ -22,7 +22,7 @@ export function buildWardenPortal(scene: T.Scene, o: { camera: T.PerspectiveCame
   const hall = buildWardenHall();
   const portal = buildPortal({ radius: WARDEN_RING.radius, look: WARDEN_RING_LOOK, far: { scene: hall.scene, at: hall.anchor }, camera: o.camera,
     size: WARDEN_RING.size[tier] ?? 512, still: WARDEN_RING.still[tier] ?? false });
-  // the ring's place: over the outlook's edge, its open side to the court
+  // the ring's place: on the near side of the rail, its open side to the court
   const n = new T.Vector3(WARDEN_RING.face[0], 0, WARDEN_RING.face[1]).normalize(), side = new T.Vector3(n.z, 0, -n.x);
   const ground = new T.Vector3(WARDEN_RING.at[0], o.ground, WARDEN_RING.at[1]), centre = ground.clone().setY(o.ground + WARDEN_RING.up);
   portal.root.position.copy(centre); portal.root.rotation.y = Math.atan2(n.x, n.z); portal.root.visible = false; scene.add(portal.root); portal.root.updateMatrixWorld(true);
@@ -32,6 +32,7 @@ export function buildWardenPortal(scene: T.Scene, o: { camera: T.PerspectiveCame
   W.root.position.copy(farFoot).add(new T.Vector3(.2, 0, -4.6)); W.root.rotation.y = 0;   // (faces +Z: toward the ring)
 
   let s = -1, mira: T.Object3D | null = null, person: Townsperson | null = null, through = false, resumed = false, closedAt = -1, insideAt = -1;
+  let zipReached = false;
   const home = { parent: null as T.Object3D | null, pos: new T.Vector3(), quat: new T.Quaternion(), scale: new T.Vector3(1, 1, 1), visible: true };
   const lookV = new T.Vector3(), from = new T.Vector3(), front = new T.Vector3(), farPos = new T.Vector3(), farLook = new T.Vector3(), folkAt = new T.Vector3(), miraWas = new T.Vector3();
   let walkLen = 0, walkK = 0, leg2 = false, origLook: Townsperson['lookAt'] | null = null, hold: number | null = null;
@@ -50,7 +51,7 @@ export function buildWardenPortal(scene: T.Scene, o: { camera: T.PerspectiveCame
   const restore = () => {
     if (person && origLook) { person.lookAt = origLook; origLook = null; }
     if (mira && home.parent && mira.parent !== home.parent) { home.parent.add(mira); }
-    if (mira) { mira.position.copy(home.pos); mira.quaternion.copy(home.quat); mira.scale.copy(home.scale); }
+    if (mira) { mira.userData.answering = false; mira.position.copy(home.pos); mira.quaternion.copy(home.quat); mira.scale.copy(home.scale); }
     through = false;
   };
 
@@ -69,7 +70,7 @@ export function buildWardenPortal(scene: T.Scene, o: { camera: T.PerspectiveCame
     /** Mira's "go": she has traded herself; the town's voices are going home (the folk heads, for the first shot) */
     start(m: T.Object3D | null, folk: T.Vector3[]) {
       if (s >= 0) return;
-      s = 0; resumed = false; closedAt = -1; insideAt = -1; mira = m; person = (m?.userData.person as Townsperson | undefined) ?? null;
+      zipReached = false; s = 0; resumed = false; closedAt = -1; insideAt = -1; mira = m; person = (m?.userData.person as Townsperson | undefined) ?? null;
       if (m) { home.parent = m.parent; home.pos.copy(m.position); home.quat.copy(m.quaternion); home.scale.copy(m.scale); home.visible = m.visible; miraWas.copy(m.position); }
       // the people the shield saved: the court's heads, their voices going home
       folkAt.set(0, 0, 0); for (const f of folk) folkAt.add(f); if (folk.length) folkAt.divideScalar(folk.length); else folkAt.set(1, 1.4, -6);
@@ -112,6 +113,8 @@ export function buildWardenPortal(scene: T.Scene, o: { camera: T.PerspectiveCame
           if (WARDEN_HALL.anchorZ - farPos.z >= E.inside) insideAt = s;
         } else {
           const lk = ss(insideAt, insideAt + .8, s); mira.rotation.set(0, Math.PI * lk, 0); person?.setBase('Idle');
+          // Only return a hand the player offered. Hold it until the ring closes.
+          mira.userData.answering = zipReached && lk > .65;
           W.root.rotation.y = Math.PI * (1 - .35 * lk);
         }
         // where her eyes go: back through the ring, toward Zip
@@ -121,6 +124,7 @@ export function buildWardenPortal(scene: T.Scene, o: { camera: T.PerspectiveCame
       return 'hold';
     },
     /** "Reach for Mira" is on offer while she walks to the ring, until just before she is there */
+    reach() { if (api.reachable()) zipReached = true; },
     reachable() { return s >= E.open.at && !through && !resumed && walkLen - walkK > .7; },
     /** the shot while it plays (and the seam held until the film's next shot): null for the film's own */
     shot(c: number): ExitShot | null {

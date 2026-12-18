@@ -102,6 +102,14 @@ export interface DreamRules {
   fillers: string[];
   /** spellings read as another word ("2" -> "two") */
   aliases?: Record<string, string>;
+  /** Natural descriptions on open ground only. Sites keep their ordered word mechanics. */
+  descriptions?: {
+    links: string[];
+    forms: Record<string, string>;
+    actions: Record<string, Archetype>;
+    /** Extra material readings restricted to a particular object, e.g. flower + bridge. */
+    materials: Record<string, Record<string, string>>;
+  };
   /** words it will not say: a phrase holding one makes nothing and is never shown */
   blocklist: string[];
   /** a phrase starting with one of these takes a made thing back (the rest of the phrase names which) */
@@ -146,7 +154,7 @@ export function speak(spec: UtterSpec, words: string[], site: SiteSpec): Made {
 }
 
 /** what the words read make, judged against the site's need (speak and readFree share it) */
-function compose(spec: UtterSpec, read: string[], forgotten: string[], site: SiteSpec): Made {
+function compose(spec: UtterSpec, read: string[], forgotten: string[], site: SiteSpec, descriptions?: DreamRules['descriptions']): Made {
   let scale = 1, material: string | null = null, weak = false, away = false, thing: string | null = null, guessed = false, sized = false, glow = 1, sizeWord: string | null = null;
   let colour: string | null = null, count = 1, floating = false, shine = 0, turn = 0;
   const late: string[] = [];
@@ -164,6 +172,8 @@ function compose(spec: UtterSpec, read: string[], forgotten: string[], site: Sit
     if (thing) { late.push(word); return; }
     // a thing word right before another thing word is a material, as in English ("rope bridge")
     const nextW = spec.lexicon[read[i + 1]];
+    const materialForPair = nextW?.kind === 'thing' && descriptions?.materials[word]?.[nextW.thing];
+    if (materialForPair) { apply({ kind: 'material', material: materialForPair }, word); return; }
     if (w.kind === 'thing' && w.asMaterial && nextW?.kind === 'thing') { apply({ kind: 'material', ...w.asMaterial }, word); return; }
     if (w.kind === 'thing') thing = w.thing; else apply(w, word);
   });
@@ -232,9 +242,49 @@ const spaces = new WeakMap<DreamRules, ReturnType<typeof buildWordSpace>>();
 /** the word space of a spec's dream rules (built once) */
 export function spaceOf(d: DreamRules) { let s = spaces.get(d); if (!s) { s = buildWordSpace(d.vectors); spaces.set(d, s); } return s; }
 
+// Keep input positions for the typing marks and memory. Only change the order sent to
+// compose, and only across a link such as "of" or "that". A bare trailing word stays late.
+function describe(spec: UtterSpec, words: FreeWord[], rules: NonNullable<DreamRules['descriptions']>): string[] {
+  const result: string[] = [];
+  let head = -1, linked = false;
+  const canModify = (key: string, target: string) => {
+    const part = spec.lexicon[key];
+    return part?.kind === 'thing' && (part.asMaterial || rules.materials[key]?.[target]);
+  };
+  for (const w of words) {
+    if (w.fell) continue;
+    if (w.read === 'filler') {
+      if (head >= 0 && rules.links.includes(w.word)) linked = true;
+      continue;
+    }
+    const noun = head < 0 ? undefined : spec.lexicon[result[head]];
+    const target = noun?.kind === 'thing' ? noun.thing : null;
+    // A verb describes a real ability, never grants it to an unrelated object.
+    if (target && rules.actions[w.word] === spec.things[target].archetype) {
+      w.read = 'known'; w.fresh = false; delete w.as; delete w.score;
+      continue;
+    }
+    if (w.read !== 'known' && w.read !== 'resolved') continue;
+    const key = w.as ?? w.word, part = spec.lexicon[key];
+    if (linked && target && (part.kind !== 'thing' || canModify(key, target))) {
+      // Keep the material beside its noun in "a rope bridge that glows".
+      const compound = head > 0 && canModify(result[head - 1], target);
+      result.splice(compound ? head - 1 : head, 0, key);
+      head++;
+    } else {
+      if (part.kind === 'thing' && (head < 0 || (!linked && canModify(result[head], part.thing)))) {
+        head = result.length;
+      }
+      result.push(key);
+    }
+  }
+  return result;
+}
+
 /** (task D1) read a free phrase, typed or spoken, as a language model reads its prompt: split into words; the context keeps
  *  only `slots` of them (the site's, else the dream rules'), the oldest falling out with a working memory; a word it has never
- *  read stands in as the nearest word it knows (kit/word-space.ts); then the words are read in order as speak() reads them.
+ *  read stands in as the nearest word it knows (kit/word-space.ts); then compose in order. On open
+ *  ground the optional description rules bind linked modifiers before composing.
  *  `known`: the lexicon words it has read so far (the dream rules' `known` plus what it read in the world). */
 export function readFree(spec: UtterSpec, text: string, o: { site?: SiteSpec; known: Set<string> }): FreeRead {
   const d = spec.dream!;
@@ -253,18 +303,20 @@ export function readFree(spec: UtterSpec, text: string, o: { site?: SiteSpec; kn
   const keep = all.length <= slots ? all.map(() => true) : all.map((_, i) => recent ? i >= all.length - slots : i < slots);
   // what it can make from: the lexicon words it knows
   const makeable = [...o.known].filter(w => spec.lexicon[w]);
-  const words: FreeWord[] = all.map((w, i) => {
+  const descriptions = o.site ? undefined : d.descriptions;
+  const words: FreeWord[] = all.map((raw, i) => {
+    const w = descriptions && Object.hasOwn(descriptions.forms, raw) ? descriptions.forms[raw] : raw;
     const fell = !keep[i], fresh = !o.known.has(w);
-    if (filler.has(w)) return { raw: w, word: w, read: 'filler', fell, fresh: false };
-    if (spec.lexicon[w] && !fresh) return { raw: w, word: w, read: 'known', fell, fresh };
-    if (!space.has(w)) return { raw: w, word: w, read: 'nonsense', fell, fresh: true };
+    if (filler.has(w)) return { raw, word: w, read: 'filler', fell, fresh: false };
+    if (spec.lexicon[w] && !fresh) return { raw, word: w, read: 'known', fell, fresh };
+    if (!space.has(w)) return { raw, word: w, read: 'nonsense', fell, fresh: true };
     const near = space.nearest(w, makeable);
-    if (!near || near.score < d.minScore) return { raw: w, word: w, read: 'unknown', fell, fresh };
-    return { raw: w, word: w, read: 'resolved', as: near.word, score: near.score, fell, fresh };
+    if (!near || near.score < d.minScore) return { raw, word: w, read: 'unknown', fell, fresh };
+    return { raw, word: w, read: 'resolved', as: near.word, score: near.score, fell, fresh };
   });
-  const said = words.filter(x => !x.fell && (x.read === 'known' || x.read === 'resolved')).map(x => x.as ?? x.word);
+  const said = descriptions ? describe(spec, words, descriptions) : words.filter(x => !x.fell && (x.read === 'known' || x.read === 'resolved')).map(x => x.as ?? x.word);
   const forgotten = words.filter(x => x.fell).map(x => x.word);
-  return { ...compose(spec, said, forgotten, site), words, empty: false, blocked: false, unsay: null, said };
+  return { ...compose(spec, said, forgotten, site, descriptions), words, empty: false, blocked: false, unsay: null, said };
 }
 
 /** every phrase of 1..slots distinct words from the site's words, in order (for proofs and hints);

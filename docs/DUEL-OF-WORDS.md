@@ -4,8 +4,27 @@ Desmic, 12 Dec, 13:30: "I have incredible idea about boss fights we can do, thin
 limit, a magical battle based on current progression and skills unlocked, you speak into mic or type, create objects
 even spells and fight the boss, boss also has these abilities".
 
-Status: an idea written down with a first design. Nothing is built. The order of work does not change.
+**17 December · [The two couriers](STORY-UNDERCURRENT.md).** Zip answers the Warden's demand for silence with “In what key?” Listen offers a glimpse of the square, such as the gardener tapping a rhythm on the rail. Remember can draw on the first catch. Players can cast immediately, rewrite a suggestion or ignore the clues. A freed bell answers in a neighbour’s own words. The second miss pauses time for a joke about context. The game never scores empathy or charges tokens.
+
+**17 December 2026.** The [floating city](FLOATING-CITY.md) now has a local encounter at the skiff. Three threats accept property-based counters by text, browser speech or recalled words. The reader is a finite English matcher and the renderer has a small set of shapes. The proposed model judges, breath economy and opponent dialogue puzzles below remain design ideas.
 The reference is a feeling (a wizard's duel), never a source: no names, spells, creatures or looks are borrowed.
+
+## Hush at the moorings
+
+In the local city build, the Warden and Zip each remember one of Mira’s requests. The player can act during the exchange. Hush blocks sound, so a loud enough response can overcome it or a visible message can pass straight through. A silent drum fails. A silent lantern works. Voice, typing and Recall use the same reader. A signal takes the form of Mira’s swallow and the gardener answers. The save remembers only the signal outcome alongside the existing duel state. The skiff has company for the opening seconds of flight, even if the player reloads. Other solutions remain equally effective.
+
+## The line in the sand
+
+**Later Warden duel, proposed 17 December 2026.** See [Desmic's premise and the scene draft](STORY-UNDERCURRENT.md#the-line-in-the-sand). This belongs after the player has grown attached to several forms and has repeatedly outwitted the Warden. It is outside the current city build.
+
+The Warden snatches Zip mid-transformation. His field catches the outer swarm, leaving the courier's small core mobile. The player's last form hangs overhead, suspended in the middle of the move they were making. Saved powers stay intact. Zip can still move his own cells, speak, and manipulate light already in the room. The Warden supplies an entire miniature world of it.
+
+- **Discover the trick.** As Zip brushes the beam, the ball rolls backwards along his fingertip. Pull to rewind. Let go to resume. Touching the film can slow a moment the Warden skipped. The child’s crooked line stays in view across centuries so the player can find their place again.
+- **Play with what remains.** Keep voice, typing and direct manipulation available. “Turn it round,” “bounce the beam off the sea” and rotating a projected signal mirror are possible ways to send the picture through the cage. A request for a new object can draw on something already in the scene. Let the player see that object lift out of the film.
+- **Break the hold.** The projector and the cage share one light source. A strand of Zip’s suspended wing or hand falls free whenever the beam strays. Redirecting it towards the wall, blocking it with a passing train or breaking the lens can all free the swarm. Finish the interrupted transformation as control returns. Only play the exchange about changing minds if the player actually shows the film to the towns.
+- **Remember the encounter.** Let the Warden recall what the player did with his evidence in another world. Someone who escaped immediately gets a different conversation. Neither discovery nor agreement earns a better power, ending or score.
+
+Can someone who skips every line discover a way out by playing with the light? Watch where they first reach, whether the time-lapse reads at speed and whether getting their form back feels like completing their own move.
 
 ## Update, 12 December evening: Desmic has played two prototypes
 Source: `claude/boss-fights-handoff-2026-12-12.md` in the project, written from Desmic's other chat, with the full

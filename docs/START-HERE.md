@@ -1,14 +1,27 @@
 # Start here: a readme for agents working in this repo
 
-Last checked: 13 December 2026. This page tells you what the project is, how Desmic wants work done, how to
+Start with the [project map](PROJECT-MAP.md) for Bellweather, the earlier Learning OS, the creator
+platform, studio recovery, deployment and the 16 December evidence. Desmic's latest direction takes
+precedence over any limits invented in older briefs. Aim for AAA quality and measure actual play.
+
+Earlier guide, 13 December 2026. This page tells you what the project is, how Desmic wants work done, how to
 build, check and look at the game, and the mistakes not to repeat. The step lists for getting work from an idea to
 his PC (briefs, workers, gates, porting, play-tests, voices, what to write down) are in `docs/WORKFLOWS.md`. If it disagrees with a newer dated note in
 `docs/STATE.md`, `docs/VISION-2.1.md` or `docs/VISION-2.0.md`, the newer note wins; then fix this page.
 
+**16 December 2026.** [Play Wind Garden](https://bellweather-wind-garden.vastperiwinkle17.chatgpt.site)
+without signing in or run `experiments/bellweather-arcade/play-crossing.cmd` locally.
+[Deployment history](WIND-GARDEN.md#where-bellweather-has-been-published) distinguishes the Claude
+review artifact, the public Bellweather Render site and this separate public preview.
+Desmic wants game previews to open directly without sign-in. Use public links by default when publishing them.
+
 ## 1. What this is
 
-- **VibeLearn** is a system that turns any subject into a game you'd play for its own sake. Motto: *why grind?
-  just play*. Games are products of the system, so build the game and the reusable system together.
+- **Bellweather comes first** (Desmic, 16 Dec 2026). Aim for a AAA-quality browser game people play for
+  its own sake. Players discover how things work through choices and consequences, without explicit lessons.
+  The longer-term VibeLearn platform will draw on successful workflows from this game so people can make
+  games with words, voice, pictures or sketches. Course-based games are one possible use.
+  See the 16 Dec entry in `docs/DECISIONS-20261210.md`.
 - **The game** is *Bellweather: The First Words*, a three.js + TypeScript web game in
   `experiments/bellweather-arcade` that teaches how language models work. You are Zip, a courier robot in a sky
   town where spoken words come true. His speech engine is a real next-word model (`src/kit/ngram.ts`), never an
@@ -147,6 +160,9 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
 
 ## 6. Looking at the game on real GPUs (Desmic's laptop)
 
+**17 December, Desmic’s PC.** Use installed Google Chrome for RTX verification. Desmic confirmed this is the only browser currently set up for his RTX. Confirm the renderer in each run. The settings and measurement protocol below predate the current work. See the [telemetry audit](FLOATING-CITY.md#chrome-and-telemetry-audit) for the separate host issue and approval boundary.
+
+
 - **Playwright on the PC** (`mcp__remote-devices__playwright__*`): its own browser runs on the Intel UHD. For the
   RTX, launch a second Chrome inside the snippet with
   `channel:'chrome', args:['--force_high_performance_gpu','--use-angle=d3d11','--ignore-gpu-blocklist']`, and serve
@@ -171,6 +187,8 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
 
 ## 7. Blind play-tests and the critic
 
+18 December 2026 · Use the [milestone procedure](WORKFLOWS.md#7-blind-play-test). Play the target build directly, then use a fresh-context player at a meaningful milestone. Keep questions and scoring criteria out of their brief. Capture and assess motion and audio where available.
+
 The step list is `docs/WORKFLOWS.md` section 7; since December the play server interviews the tester itself.
 
 - `node tools/playserver.mjs --port 77xx --root out --input touch|keyboard --viewport 844x390|1280x720
@@ -180,7 +198,7 @@ The step list is `docs/WORKFLOWS.md` section 7; since December the play server i
   `tools/playtest/critic-questions.md`.
 - Never name the lesson, the intended answer or a feature in the persona or the questions. The server's leak guard
   refuses questions that use design words the tester hasn't met. Log every run in `tools/AI-PLAYTEST.md`.
-- A complaint repeated across runs is the next task. Testers can't judge feel, audio or frame rate.
+- Prioritise recurring complaints and major blockers. Limit judgements to the evidence actually experienced. Measure frame rate separately.
 
 ## 8. How the work runs (supervisor and workers)
 

@@ -560,8 +560,8 @@ export const CITY_TIERS: Record<CityTier, { lots: number; craft: number; kites: 
   // (C1c) foldDistricts: the districts drawn with the folded materials (CITY_LOOK.farFold)
   // (C1c) nearIsles: the districts whose isles keep their full rock (`-a`); every other isle is drawn with its far copy (`-b`)
   // (C4) byDistrict: the street copies and the generated isles drawn one instanced draw per kind and district (the camera culls
-  // a district's copies), or one per kind (fewer draws: Low, whose views the flow test holds under 400 draws; with the city on
-  // C3's Low drew 410-414 at three of them, C4's per-district draws 412-450); Low folds every district (CITY_LOOK.farFold)
+  // a district's copies), or one per kind on Low. Low folds every district (CITY_LOOK.farFold).
+  // The fixed views record the cost of this choice for comparison across builds.
   high: { lots: 1, craft: 1, kites: true, drones: true, people: 1, nearIsles: 'all', foldDistricts: FAR_DISTRICTS, byDistrict: true },
   medium: { lots: .65, craft: .6, kites: true, drones: true, people: .6, nearIsles: ['north', 'court', 'upper-se', 'east', 'south'], foldDistricts: FAR_DISTRICTS, byDistrict: true },
   low: { lots: .35, craft: .34, kites: false, drones: false, people: 0, nearIsles: [], foldDistricts: [...FAR_DISTRICTS, 'north-mid', 'upper-ne', 'upper-nw', 'upper-w', 'north', 'east', 'west', 'south', 'upper-se', 'upper-n', 'court', 'hero-isle'], byDistrict: false,

@@ -18,12 +18,12 @@ export const WARDEN_RING_LOOK: PortalLook = {
   vignette: .18,
 };
 
-/** where his ring opens: over the outlook's edge under his Eye, beside Mira, facing the court (and a little to the right of
+/** where his ring opens: inside the outlook rail under his Eye, beside Mira, facing the court (and a little to the right of
  *  Zip where the camera comes back to him, so the seam it leaves is in view) (ground point x z; centre `up` m above the
  *  ground; `face`: the way its open side looks, x z); radius (m); the render target's side per tier (px) and whether a
  *  tier shows a still taken as it opens */
 export const WARDEN_RING = {
-  at: [6.7, -12.3] as [number, number], up: 1.72, face: [-.62, .78] as [number, number], radius: 1.55,
+  at: [6.7, -10.77] as [number, number], up: 1.72, face: [-.54, .84] as [number, number], radius: 1.55,
   size: { high: 640, medium: 448, low: 256 } as Record<string, number>,
   still: { high: false, medium: false, low: false } as Record<string, boolean>,   // (a still froze the hall as the ring opened: he and Mira never showed in it)
 };
@@ -59,7 +59,7 @@ export const WARDEN_EXIT = {
    *  saved: from behind Mira over the edge toward the town's people */
   shots: {
     saved: { id: 20, offs: [[.9, 2.6, -2.4], [-.9, 2.4, -2.2], [0, 3.0, -1.6]] as [number, number, number][], rate: 2.5 },   // [side, height, toward the heads] from Mira
-    ring: { id: 21, offs: [[1.6, 2.2, 5.6], [1.0, 2.1, 5.2], [2.2, 2.2, 5.0]] as [number, number, number][], rate: 2 },
-    through: { id: 22, offs: [[.8, 1.6, 4.4], [1.6, 1.6, 4.2], [-.2, 1.6, 4.6]] as [number, number, number][], rate: 2.5 },
+    ring: { id: 21, offs: [[-.85, 1.68, 4.65], [-1.15, 1.8, 4.8], [.2, 2.2, 5.0]] as [number, number, number][], rate: 2 },
+    through: { id: 22, offs: [[-.42, 1.6, 3.9], [-.72, 1.6, 4.2], [-.2, 1.6, 4.6]] as [number, number, number][], rate: 2.5 },
   },
 };

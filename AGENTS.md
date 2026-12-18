@@ -122,8 +122,9 @@ Desmic confirmed on 3 Oct 2026:
   `npm run check:parity`, `npm run check:play`), AI play-testers, and Desmic's verdict on real devices
   (a Galaxy F15 is the low-end phone). Automated checks may run in whatever is most practical for
   agents (headless browsers are fine); players and Desmic give the final feedback.
-- **Reuse:** build the system and the game together. New art, rules, stories and worlds should be data
-  or reusable kit code (`src/kit/`), not one-off code, so a generator can produce the next game.
+- **Game first** (updated by Desmic's direction, 16 Dec 2026). Prioritize Bellweather's quality as a browser
+  game. Use the kit where helpful and keep track of workflows worth reusing. The creator platform comes later,
+  informed by what works in Bellweather. See the 16 Dec entry in `docs/DECISIONS-20261210.md`.
 
 ## Working rules
 

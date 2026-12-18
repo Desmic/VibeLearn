@@ -1,4 +1,6 @@
+import type { Crossing } from './crossing';
 import * as T from 'three';
+import { flowerBridge } from './flower-bridge';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Guide } from '../guide';
 import { sfx, audio } from '../sfx';
@@ -43,18 +45,25 @@ export interface DreamOpts {
   /** nothing else has the floor now: no card, no ring, no shot, no ride; Zip free to act */
   free: () => boolean;
   lab?: DreamLab | null;
+  crossing?: Crossing;
+  cityDelivery?: (text: string, kind: string, at: T.Vector3) => void;
 }
 interface Made {
   r: FreeRead; obj: T.Object3D; body: T.Object3D; at: T.Vector3; yaw: number; t: number; height: number; radius: number; length: number;
   solid: unknown; fray: number; base: number; rung: number; rode: number; halo: T.Sprite | null;
   /** a carrying thing waits for him to step off before it carries him again */
   off?: boolean;
+  bloom?: (time: number) => boolean;
+  deck?: (x: number, z: number) => boolean;
 }
 
 export function buildDream(o: DreamOpts) {
   const root = new T.Group(); root.name = 'dream-made'; o.scene.add(root);
   const fx = sparks(root, 80);
   const known = new Set(D.known);
+  // The gardens have no memory puzzle. Keep the entire line, including early design choices.
+  const reader = o.crossing || o.cityDelivery ? { ...SPEC, dream: { ...D, slots: Infinity } } : SPEC;
+  if (o.crossing) for (const word of ['carpet', 'skiff']) known.add(word);
   const compileLook = ERA_COMPILE[o.tier];
   // the brush face (loaded only with the switch on)
   const face = HUD_FACES.brush;
@@ -77,7 +86,7 @@ export function buildDream(o: DreamOpts) {
 
   // ── the line: live marks as the player types ──
   const marksFor = (text: string): SayMark[] => {
-    const site = o.lab?.siteAt() ?? undefined, r = readFree(SPEC, text, { site, known }), rw = r.words;
+    const site = o.lab?.siteAt() ?? undefined, r = readFree(reader, text, { site, known }), rw = r.words;
     let k = 0;
     return text.split(/\s+/).filter(Boolean).map(tok => {
       if (isBlocked(SPEC, tok)) { k += freeWords(SPEC, tok).length; return 'hidden'; }
@@ -99,7 +108,7 @@ export function buildDream(o: DreamOpts) {
   function openLine(touch = false) {
     if (!canOpen()) return false;
     line.open(chest, { mic: !!recogniserClass() });
-    if (opened++ === 0) o.guide.bark('Zip', touch ? L['open-touch'] : L.open, 3);
+    if (!o.crossing && opened++ === 0) o.guide.bark('Zip', touch ? L['open-touch'] : L.open, 3);
     seedsShow = 6; sfx.whoosh();
     return true;
   }
@@ -115,6 +124,8 @@ export function buildDream(o: DreamOpts) {
   const onChest = (x: number, y: number) => { pv.copy(chest()).project(o.camera); if (pv.z > 1) return false; const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 38; };
   let downChest = false, downMic = false;
   const onDown = (e: PointerEvent) => {
+    // A world control can project onto Zip. Its tap belongs to that control alone.
+    if (e.target instanceof Element && e.target.closest('button,input,textarea,select,[role="button"]')) return;
     const r = o.host.getBoundingClientRect();
     downMic = line.isOpen && line.onMic(e.clientX - r.left, e.clientY - r.top);
     downChest = !downMic && (line.isOpen || canOpen()) && onChest(e.clientX, e.clientY);
@@ -153,13 +164,13 @@ export function buildDream(o: DreamOpts) {
     if (odd) out.push(fill(odd.read === 'nonsense' ? L.nonsense : L.unknown, { word: odd.word }));
     const fell = r.words.filter(w => w.fell && w.read !== 'filler').map(w => w.word);
     const fellAny = r.words.filter(w => w.fell).map(w => w.word);
-    if (fellAny.length) { const ws = fell.length ? fell : fellAny; out.push(fill(ws.length > 1 ? L['fell-many'] : L.fell, { word: ws[0], words: q(ws), n: o.lab?.siteAt()?.slots ?? D.slots })); }
+    if (fell.length || (fellAny.length && o.lab?.siteAt())) { const ws = fell.length ? fell : fellAny; out.push(fill(ws.length > 1 ? L['fell-many'] : L.fell, { word: ws[0], words: q(ws), n: o.lab?.siteAt()?.slots ?? D.slots })); }
     return out;
   }
   function send(text: string) {
     stopMic?.(); stopMic = null;
     const site = o.lab?.siteAt() ?? null;
-    const r = readFree(SPEC, text, { site: site ?? undefined, known });
+    const r = readFree(reader, text, { site: site ?? undefined, known });
     line.close(!r.blocked);
     const entry: Record<string, unknown> = { site: site?.id ?? null, thing: r.thing, reason: r.reason, works: r.works, archetype: r.archetype, size: r.size, material: r.material, colour: r.colour, count: r.count,
       floating: r.floating, glow: r.glow, turn: r.turn, guessed: r.guessed, late: r.late, blocked: r.blocked, empty: r.empty, unsay: r.unsay, said: r.said,
@@ -176,12 +187,17 @@ export function buildDream(o: DreamOpts) {
     const built = buildThing(r), where = spotFor(r, built.radius);
     if (!where) { tell([...notes, L['no-room']]); return; }
     const extra: string[] = [], live = made.filter(x => x.fray < 0);
-    if (live.length >= D.limit) { extra.push(fill(L.full, { n: D.limit })); fray(live[0]); }
+    if (!o.cityDelivery && live.length >= D.limit) {
+      const oldest = live.find(m => !underfoot(m));
+      if (!oldest) { tell(['First, let me get my feet on solid ground.']); return; }
+      extra.push(fill(L.full, { n: D.limit })); fray(oldest);
+    }
     const m = make(r, where.at, where.yaw, built);
+    o.cityDelivery?.(text, r.archetype ?? '', m.at);
     const outcome = (r.guessed ? fill(L.guessed, { thing: r.thing }) : '') || (r.late.length ? fill(L.late, { word: r.late[0], thing: r.thing }) : '');
     // (open ground asks nothing: its lines are the 'made-' ones; a place's 'works-' lines belong to the place)
     const own = L[`made-${r.thing}`] ?? L[`made-${m.r.archetype}`] ?? L.works;
-    tell([...notes, outcome, ...extra, own], .5);
+    tell([...notes, outcome, ...extra, o.crossing && r.archetype === 'span' ? '' : own], .5);
   }
   /** a phrase that makes nothing: its words hang where he faces, then drop (the lab's way) */
   const falls: { m: T.Object3D; t: number }[] = [];
@@ -195,7 +211,13 @@ export function buildDream(o: DreamOpts) {
     const yaw = o.zipYaw(), fx0 = -Math.sin(yaw), fz0 = -Math.cos(yaw), z = o.zip();
     // (far enough that it stands clear of him: its own half-width plus a step)
     const t = SPEC.things[r.thing!], span = t.archetype === 'span', dist = span ? .7 : Math.min(6, Math.max(1.4, radius + .9));
-    const at = new T.Vector3(z.x + fx0 * dist, ground(), z.z + fz0 * dist);
+    if (o.crossing && !r.turn && ((span && !r.floating) || (t.archetype === 'carry' && t.moves !== 'roll'))) {
+      const edge = o.crossing.placement(z, yaw, span);
+      if (edge && o.walkable(edge.x, edge.z)) return { at: new T.Vector3(edge.x, ground(), edge.z), yaw: edge.yaw };
+    }
+    // Let short pieces overlap at the player's feet when extending a path in midair.
+    const ahead = o.crossing && span && !o.crossing.onLand(z) ? -.14 : dist;
+    const at = new T.Vector3(z.x + fx0 * ahead, ground(), z.z + fz0 * ahead);
     if (!r.floating && !span && !o.walkable(at.x, at.z)) {
       // a little closer, or a little to the side
       for (const [d, s] of [[1.1, 0], [1.6, .9], [1.6, -.9], [.9, 0]] as const) { const x = z.x + fx0 * d + fz0 * s, zz = z.z + fz0 * d - fx0 * s; if (o.walkable(x, zz)) return { at: new T.Vector3(x, at.y, zz), yaw }; }
@@ -214,10 +236,12 @@ export function buildDream(o: DreamOpts) {
       return m; }); me.material = Array.isArray(me.material) ? list : list[0]; });
   };
   /** the thing for a reading, at its own size (exported for the lab: lab=utter&dream=1 builds its places' things with it) */
-  function buildThing(r: FreeRead | Parameters<typeof lineFor>[1]): { body: T.Object3D; height: number; radius: number; length: number } {
+  function buildThing(r: FreeRead | Parameters<typeof lineFor>[1]): { body: T.Object3D; height: number; radius: number; length: number; bloom?: Made['bloom'] } {
     const t = SPEC.things[r.thing!], look = DREAM_LOOKS[t.look] ?? DREAM_LOOKS.crate, mat = r.material ? DREAM_MATERIALS[r.material] ?? null : null, glow = r.glow ?? 0;
     let one: T.Object3D;
-    if ('parts' in look) one = buildParts(look.parts, { colour: r.colour, mat, glow: glow + (t.archetype === 'light' ? .4 : 0) });
+    const flowers = r.thing === 'bridge' && r.material === 'flower' ? flowerBridge(r.colour, glow) : null;
+    if (flowers) one = flowers.mesh;
+    else if ('parts' in look) one = buildParts(look.parts, { colour: r.colour, mat, glow: glow + (t.archetype === 'light' ? .4 : 0) });
     else if ('maker' in look) { one = (MAKERS[look.maker] ?? MAKERS.loaf)(rng, {}); recolour(one, r.colour, mat, glow); }
     else {
       const src = props.get(look.prop);
@@ -239,7 +263,7 @@ export function buildDream(o: DreamOpts) {
       body.add(c);
     }
     body.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(body);
-    return { body, height: bb.max.y, radius: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2, length: bb.max.x - bb.min.x };
+    return { body, bloom: flowers?.bloom, height: bb.max.y, radius: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2, length: bb.max.x - bb.min.x };
   }
   const made: Made[] = [];
   const compiling: Compiling[] = [];
@@ -250,16 +274,27 @@ export function buildDream(o: DreamOpts) {
   };
   function make(r: FreeRead, at: T.Vector3, yaw: number, built = buildThing(r)): Made {
     const { body, height, radius, length } = built, t = SPEC.things[r.thing!];
+    // Capture the local deck of each copy before rotation and the weave animation.
+    const strips = o.crossing && t.archetype === 'span' && !r.floating
+      ? body.children.map(c => new T.Box3().setFromObject(c)) : null;
     const obj = new T.Group(); obj.name = 'dream-' + r.thing; obj.add(body);
     obj.position.copy(at); obj.rotation.y = yaw + Math.PI / 2 + (r.turn ?? 0);
     if (r.floating) obj.position.y += 1.2;
     let h: T.Sprite | null = null;
-    if (t.archetype === 'light' || (r.glow ?? 0) > 0) { h = halo(1.2 + r.size * .6 + (r.glow ?? 0) * .8, r.colour ?? '#ffd88a'); h.position.y = Math.max(.6, height * .75); obj.add(h); }
+    if (t.archetype === 'light' || (r.glow ?? 0) > 0) { h = halo(o.crossing && t.archetype === 'span' ? 1.2 : 1.2 + r.size * .6 + (r.glow ?? 0) * .8, r.colour ?? '#ffd88a'); h.position.y = Math.max(.6, height * .75); obj.add(h); }
     root.add(obj); obj.updateMatrixWorld(true);
     // things that stand in the way are solid (not what he stands on, rides or what floats)
     let solid: unknown = null;
     if (o.solid && !r.floating && (t.archetype === 'prop' || t.archetype === 'sound' || t.archetype === 'light')) { const b = new T.Box3().setFromObject(body); solid = o.solid.add(b.min.x, b.max.x, b.min.z, b.max.z); }
-    const m: Made = { r, obj, body, at: obj.position.clone(), yaw, t: 0, height, radius, length, solid, fray: -1, base: ground(), rung: -9, rode: -9, halo: h };
+    const m: Made = { r, obj, body, bloom: built.bloom, at: obj.position.clone(), yaw, t: 0, height, radius, length, solid, fray: -1, base: ground(), rung: -9, rode: -9, halo: h };
+    if (strips) {
+      const cos = Math.cos(obj.rotation.y), sin = Math.sin(obj.rotation.y);
+      m.deck = (x, z) => {
+        const dx = x-at.x, dz = z-at.z;
+        const u = dx*cos - dz*sin, v = dx*sin + dz*cos;
+        return strips.some(b => u >= b.min.x && u <= b.max.x && v >= b.min.z && v <= b.max.z);
+      };
+    }
     made.push(m);
     compiling.push(compileObject(body, compileLook, { word: r.said.join(' ') }));
     fx.burst(at.clone().setY(at.y + .4), 22, 1.6, HOLO.made); sfx.chime(); seedsShow = 5;
@@ -267,6 +302,10 @@ export function buildDream(o: DreamOpts) {
     return m;
   }
   // ── unsaying: it frays and goes ──
+  function underfoot(m: Made) {
+    const p = o.zip();
+    return m.deck?.(p.x, p.z) && !o.crossing?.onLand(p);
+  }
   function fray(m: Made) {
     if (m.fray >= 0) return; m.fray = 0; sfx.whisper(); seedsShow = 5;
     const gl = glyph(m.r.thing ?? '', { height: .32, color: HOLO.dim, intensity: 1.6 }); gl.position.copy(m.obj.position).setY(m.obj.position.y + m.height + .3); root.add(gl); falls.push({ m: gl, t: 0 });
@@ -278,6 +317,7 @@ export function buildDream(o: DreamOpts) {
     const live = made.filter(m => m.fray < 0), z = o.zip();
     const target = thing ? live.filter(m => m.r.thing === thing).sort((a, b) => a.obj.position.distanceTo(z) - b.obj.position.distanceTo(z))[0] : live[live.length - 1];
     if (!target) { tell([L['unsay-none']]); return; }
+    if (underfoot(target)) { tell(['Let me step off it first.']); return; }
     fray(target); tell([L.unsaid]);
   }
 
@@ -302,6 +342,10 @@ export function buildDream(o: DreamOpts) {
     const from = o.zip().clone(), reach = Math.min(m.r.size, 14), up = t.moves === 'roll' ? 0 : t.moves === 'fly' ? 1.6 : .7;
     // the farthest open ground along its way, within its reach (a rolling thing stops where the ground stops)
     let best = 0; for (let d = .5; d <= reach; d += .25) { const x = from.x + dir.x * d, z = from.z + dir.z * d; if (o.walkable(x, z)) best = d; else if (t.moves === 'roll') break; }
+    if (o.crossing && t.moves !== 'roll') {
+      const target = o.crossing.landing(from, dir, reach, o.walkable);
+      if (target) best = target;
+    }
     const back = best < 1, to = back ? from.clone().addScaledVector(dir, Math.min(reach, 3)) : from.clone().addScaledVector(dir, best);
     riding = { m, from, to, t: 0, dur: .8 + Math.max(1, from.distanceTo(to)) / 2.6, up, back };
     m.rode = clock; sfx.whoosh();
@@ -313,6 +357,9 @@ export function buildDream(o: DreamOpts) {
   let seedsShow = 0;
 
   const api = {
+    supports(x: number, z: number) {
+      return made.some(m => m.fray < 0 && m.t >= compileLook.secs * .7 && m.deck?.(x, z));
+    },
     root, line, known, log, get made() { return made; },
     get isOpen() { return line.isOpen; }, get riding() { return !!riding; },
     /** the line could open now (tests wait for it) */
@@ -337,7 +384,7 @@ export function buildDream(o: DreamOpts) {
     things() { return made.filter(m => m.fray < 0).map(m => { const b = new T.Box3().setFromObject(m.body), s = b.getSize(new T.Vector3()); let col = '', em = 0, meshes = 0;
       m.body.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; meshes++; const mt = (Array.isArray(me.material) ? me.material[0] : me.material) as T.MeshLambertMaterial; if (!col && mt.color) col = '#' + mt.color.getHexString(); em = Math.max(em, mt.emissiveIntensity ?? 0); });
       return { thing: m.r.thing, archetype: m.r.archetype, material: m.r.material, colour: m.r.colour, count: m.body.children.length, size: [+s.x.toFixed(2), +s.y.toFixed(2), +s.z.toFixed(2)], y: +(b.min.y - m.base).toFixed(2), rotY: +m.obj.rotation.y.toFixed(3), firstColour: col, emissive: +em.toFixed(2), meshes, halo: !!m.halo, rung: m.rung > 0, standingOn: standOn === m, at: [+m.obj.position.x.toFixed(2), +m.obj.position.z.toFixed(2)], compiled: !compiling.length }; }); },
-    get limit() { return D.limit; },
+    get limit() { return o.cityDelivery ? Infinity : D.limit; },
     get seedsLit() { return seeds.filter((s, i) => s.visible && i < D.limit - made.filter(m => m.fray < 0).length).length; },
     tick(dt: number) {
       clock += dt; fx.tick(dt); line.tick(dt);
@@ -348,11 +395,20 @@ export function buildDream(o: DreamOpts) {
       const z = o.zip();
       for (const m of [...made]) {
         m.t += dt;
+        if (m.bloom?.(m.t - compileLook.secs * .55)) m.bloom = undefined;
         if (m.fray >= 0) {   // fraying: it shivers, thins from the top, sparks off, and is gone
           m.fray += dt; const k = Math.min(1, m.fray / 1.3);
           m.body.scale.set(1 - k * .3, Math.max(.01, 1 - k), 1 - k * .3); m.body.position.x = Math.sin(m.fray * 40) * .03 * (1 - k);
           if (Math.random() < dt * 30) fx.burst(m.obj.position.clone().setY(m.obj.position.y + m.height * (1 - k) * Math.random()), 2, .8, HOLO.dim);
-          if (k >= 1) { root.remove(m.obj); made.splice(made.indexOf(m), 1); m.obj.traverse(x => { const me = x as T.Mesh; if (me.isMesh) me.geometry.dispose(); }); }
+          if (k >= 1) {
+            root.remove(m.obj);
+            made.splice(made.indexOf(m), 1);
+            m.obj.traverse(x => {
+              if (!(x instanceof T.Mesh)) return;
+              x.geometry.dispose();
+              if (x.name === 'flower-bridge') x.material.dispose();
+            });
+          }
           continue;
         }
         if (m.r.floating) m.obj.position.y = m.at.y + Math.sin(m.t * 1.6 + m.at.x) * .12;
@@ -377,11 +433,12 @@ export function buildDream(o: DreamOpts) {
         const R = riding; R.t += dt; const k = Math.min(1, R.t / R.dur), e = k * k * (3 - 2 * k);
         const p = R.back ? R.from.clone().lerp(R.to, Math.sin(e * Math.PI)) : R.from.clone().lerp(R.to, e); p.y = R.from.y + Math.sin(e * Math.PI) * R.up + (R.back ? 0 : 0);
         o.ride(p, Math.atan2(-(R.to.x - R.from.x), -(R.to.z - R.from.z)));
-        R.m.obj.position.set(p.x, p.y - .05 - (R.m.r.floating ? 0 : 0), p.z);
-        if (k >= 1) { o.ride(null); R.m.at.copy(R.m.obj.position).setY(R.m.at.y); R.m.obj.position.y = R.m.at.y; riding = null; (R as any).then?.(); }
+        const rideHeight = o.crossing ? Math.max(.05, R.m.height - .08) : .05;
+        R.m.obj.position.set(p.x, p.y - rideHeight, p.z);
+        if (k >= 1) { if (o.crossing) o.zip().copy(p); o.ride(null); R.m.at.copy(R.m.obj.position).setY(R.m.at.y); R.m.obj.position.y = R.m.at.y; riding = null; (R as any).then?.(); }
       }
       // seeds: shown while the line is open and a few seconds after a change
-      seedsShow = Math.max(0, seedsShow - dt); const showSeeds = line.isOpen || seedsShow > 0, live = made.filter(m => m.fray < 0).length, c = chest();
+      seedsShow = Math.max(0, seedsShow - dt); const showSeeds = !o.cityDelivery && (line.isOpen || seedsShow > 0), live = made.filter(m => m.fray < 0).length, c = chest();
       seeds.forEach((s, i) => { s.visible = showSeeds; if (!showSeeds) return; const a = clock * .9 + i / D.limit * Math.PI * 2; s.position.set(c.x + Math.cos(a) * .62, c.y + .05 + Math.sin(a * 2) * .04, c.z + Math.sin(a) * .62);
         const left = i < D.limit - live; (s.material as T.ShaderMaterial).uniforms.uOpacity.value = left ? .95 : .18; s.scale.setScalar(left ? 1 : .7); });
     },

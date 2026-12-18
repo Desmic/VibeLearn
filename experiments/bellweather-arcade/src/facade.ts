@@ -54,7 +54,8 @@ function sealPockets(){
     const home=regions.find(g=>Math.hypot(a.x-g.x,a.z-g.z)<g.r);
     // near the island's edge: a low mound along the edge up to it, sloping off to either side, so
     // neither side is a corner to wedge in
-    if(home){const d=Math.hypot(a.x-home.x,a.z-home.z),g=home.r-d-a.r;if(g<NEEDLE&&d>.01){const ux=(a.x-home.x)/d,uz=(a.z-home.z)/d,e=a.r+Math.max(0,g)+.05;lay(a.x,a.z,a.r,a.x+ux*e,a.z+uz*e,a.r);
+    // The crossing has open banks. A synthetic mound here would seal off a new deck.
+    if(home && !extraFloor){const d=Math.hypot(a.x-home.x,a.z-home.z),g=home.r-d-a.r;if(g<NEEDLE&&d>.01){const ux=(a.x-home.x)/d,uz=(a.z-home.z)/d,e=a.r+Math.max(0,g)+.05;lay(a.x,a.z,a.r,a.x+ux*e,a.z+uz*e,a.r);
       const phi=Math.atan2(ux,uz),top=home.r-d+a.r/* from the edge to its inner side */,L=top*3+W;for(let s=-L;s<=L+1e-6;s+=.08){const q=phi+s/home.r,rho=top*(1-Math.abs(s)/L);if(rho>.03)fill.push({x:home.x+Math.sin(q)*home.r,z:home.z+Math.cos(q)*home.r,r:rho})}}}
   }
   // a round thing against a wall, anywhere (run 26, 25 Oct: a planter against the outlook's wall held
@@ -77,10 +78,34 @@ function sealPockets(){
 }
 /** for probes: the solids near a spot (circles, pocket fillers, boxes) */
 export function solidsNear(x:number,z:number,R:number){const n=(c:{x:number,z:number,r:number})=>Math.hypot(c.x-x,c.z-z)<R+c.r;return {circles:circles.filter(n),fill:fill.filter(n),boxes:blockers.filter(b=>x>b.minX-R&&x<b.maxX+R&&z>b.minZ-R&&z<b.maxZ+R),regions}}
+// A temporary floor can bridge the space between islands. Solids still block it.
+let extraFloor: ((x: number, z: number) => boolean) | undefined;
+export function setExtraFloor(test: typeof extraFloor) { extraFloor = test; fillKey = ''; }
+// Sweep Zip's centre against the same expanded posts and walls as walkable.
+// A grazing chord can be shorter than any fixed floor sampling interval.
+export function clearSolids([x,z]:[number,number],[u,v]:[number,number]){
+  const dx=u-x,dz=v-z,len2=dx*dx+dz*dz,r=ZIP_R;
+  for(const c of circles){
+    const ex=c.x-x,ez=c.z-z,R=c.r+r;
+    const t=len2?Math.max(0,Math.min(1,(ex*dx+ez*dz)/len2)):0;
+    if((ex-t*dx)**2+(ez-t*dz)**2<=R*R)return false;
+  }
+  for(const b of blockers){
+    // Open intervals match walkable's strict box edges. Parallel moves
+    // already outside one slab miss the box, including slides on a wall.
+    const l=b.minX-r,h=b.maxX+r,n=b.minZ-r,f=b.maxZ+r;
+    if(Math.max(x,u)<=l||Math.min(x,u)>=h||Math.max(z,v)<=n||Math.min(z,v)>=f)continue;
+    if(!dx||!dz)return false;
+    const first=Math.max(0,((dx>0?l:h)-x)/dx,((dz>0?n:f)-z)/dz);
+    const last=Math.min(1,((dx>0?h:l)-x)/dx,((dz>0?f:n)-z)/dz);
+    if(first<last)return false;
+  }
+  return true;
+}
 export function walkable(p:T.Vector3){
   const r=ZIP_R,key=circles.length+','+blockers.length+','+regions.length;if(key!==fillKey){fillKey=key;sealPockets();gridFill()}
   const inRegion=regions.some(g=>Math.hypot(p.x-g.x,p.z-g.z)<g.r-r);
-  if(!inRegion&&(p.x<-9+r||p.x>9-r||p.z<-12+r||p.z>10-r))return false;
+  if(!inRegion&&(p.x<-9+r||p.x>9-r||p.z<-12+r||p.z>10-r)&&!extraFloor?.(p.x,p.z))return false;
   for(const b of blockers)if(p.x>b.minX-r&&p.x<b.maxX+r&&p.z>b.minZ-r&&p.z<b.maxZ+r)return false;
   if(!circles.every(c=>Math.hypot(p.x-c.x,p.z-c.z)>c.r+r))return false;
   const cell=fillGrid.get(Math.floor(p.x)*4096+Math.floor(p.z));
@@ -100,6 +125,7 @@ export function contactAt(x:number,z:number):{nx:number,nz:number,depth:number,r
     const nx=Math.max(b.minX,Math.min(x,b.maxX)),nz=Math.max(b.minZ,Math.min(z,b.maxZ)),dx=x-nx,dz=z-nz,d=Math.hypot(dx,dz);
     if(d>1e-4){take(dx/d,dz/d,r-d,0);continue}
     const e=[[x-b.minX,-1,0],[b.maxX-x,1,0],[z-b.minZ,0,-1],[b.maxZ-z,0,1]].sort((a,c)=>a[0]-c[0])[0];take(e[1],e[2],e[0]+r,0)}
+  if(extraFloor?.(x,z))return best;
   const g=regions.find(g=>Math.hypot(x-g.x,z-g.z)<g.r+1);
   if(g){const dx=x-g.x,dz=z-g.z,d=Math.hypot(dx,dz);if(d>1e-4)take(-dx/d,-dz/d,d-(g.r-r),0)}
   else{take(1,0,-9+r-x,0);take(-1,0,x-(9-r),0);take(0,1,-12+r-z,0);take(0,-1,z-(10-r),0)}

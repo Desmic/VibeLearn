@@ -138,7 +138,10 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
   // those bones alone, so the look must start from the rest pose each frame or it piles up
   // (3 Oct F15 play-test: heads spun like tops while people stared at the sky).
   // (from the clips' last pose, not rest: kit/pose-hold.ts, the 11 Oct idle flicker)
-  const look0 = poseBase([bones.Head, bones.Neck]);
+  const look0 = poseBase([bones.Head, bones.Neck, bones.UpperArmR, bones.LowerArmR]);
+  let offer = 0;
+  const present = new T.Quaternion().setFromEuler(new T.Euler(.98, 0, .12));
+  const unfold = new T.Quaternion().setFromEuler(new T.Euler(1.21, 0, 0));
   // breathing: the chest rises a few millimetres (each person on their own rhythm)
   const chestY = bones.Chest.position.y, breathRate = 1.45 + r() * .5; let breath = r() * 6, felt: string | null = null, eyeX = 0, eyeY = 0, idleT = 2 + r() * 5, idleY = 0, idleP = 0;
   const me: Townsperson = {
@@ -160,6 +163,11 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
       if (waving && !waving.isRunning()) waving = null;
       look0.restore();
       mixer.update(reduced ? 0 : dt); look0.keep();
+      offer = T.MathUtils.damp(offer, root.userData.offering || root.userData.answering ? 1 : 0, 7, dt);
+      if (offer > .001) {
+        bones.UpperArmR.quaternion.slerp(present, offer);
+        bones.LowerArmR.quaternion.slerp(unfold, offer);
+      }
       if (looking && !reduced) {
         root.updateMatrixWorld(true); bones.Neck.getWorldPosition(tmp);
         root.worldToLocal(lp.copy(look)); root.worldToLocal(np.copy(tmp));

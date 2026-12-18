@@ -4,7 +4,9 @@
 // network). Then the court keeps three made things, one to stand on, one that carries, one that sounds; and an unsaying.
 // Last, the test area (lab=utter&dream=1): a phrase said at a place is judged there.
 //   bash tools/build.sh && node tools/dreamtest.mjs --viewport 844x390 [--input touch] [--out /tmp/dream] [--only court,lab]
-import { harness } from './harness.mjs';
+import { arg, harness } from './harness.mjs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 const h = await harness({ title: 'Say anything (dream=1)', outDefault: '/tmp/dream', tool: 'dreamtest', lane: 'flow' });
 const { page } = h;
 // the microphone: a stub recogniser that "hears" three red kites, interim then final
@@ -138,6 +140,41 @@ await h.segment('court', async () => {
   await h.shot('court-end');
 });
 
+await h.segment('descriptions', async () => {
+  const built = rel => import(pathToFileURL(resolve(arg('root', 'out'), 'src', rel)).href);
+  const { readFree } = await built('kit/utter.js');
+  const { DREAM_WORDS: spec } = await built('worlds/first-words-dream-words.js');
+  const read = (phrase, site) => readFree(spec, phrase, { known: new Set(spec.dream.known), site });
+  for (const [before, after] of [
+    ['a glowing kite', 'a kite that glows'], ['a floating lantern', 'a lantern that floats'],
+    ['a rope bridge', 'a bridge of rope'], ['a wooden bridge', 'a bridge made of wood'],
+    ['a flower bridge', 'a bridge of flowers'], ['a glowing flower bridge', 'a flower bridge that glows'],
+    ['a red flower bridge', 'a bridge of red flowers'], ['a flying kite', 'a kite which flies'],
+    ['a bell', 'a bell that rings'], ['a kite', 'a kite that carries me'],
+  ]) {
+    const a = read(before), b = read(after);
+    h.check(before + ' = ' + after, a.thing && a.sig === b.sig && !b.late.length &&
+      b.words.every(w => !w.fell && ['known', 'filler'].includes(w.read)), JSON.stringify([a.sig, b.sig]));
+  }
+  h.check('a verb cannot give a ladder a ride', read('a ladder that carries me').archetype === 'climb');
+  h.check('a material alone still makes a flower', read('flowers').thing === 'flower');
+  h.check('forgotten words cannot decorate the bridge', read('flower red long glowing floating bridge').material === null);
+  h.check('a site still reads in order', read('bridge of rope', spec.sites[0]).late.includes('rope'));
+
+  await h.open('&title=0&beat=meet&dream=1'); await sim(4);
+  const bridge = await sayIt('a bridge of flowers', 'flower-bridge', { wait: 2.6, shot: true });
+  const span = (await things()).at(-1);
+  h.check('the flowers grow on one bridge mesh', bridge?.material === 'flower' &&
+    span?.thing === 'bridge' && span.meshes === 1 && span.compiled && !span.standingOn &&
+    await D(() => !!window.__vlDream.root.getObjectByName('flower-bridge')), JSON.stringify(span));
+  await sayIt('unsay flower bridge', 'remove-flowers', { wait: 2 });
+  h.check('unsaying the bridge takes the blossoms with it', !(await things()).length &&
+    await D(() => !window.__vlDream.root.getObjectByName('flower-bridge')));
+  const kite = await sayIt('a kite that carries me', 'kite-verb');
+  h.check('the kite understands its own ability', kite?.archetype === 'carry' && kite.marks[3] === null &&
+    !notes(kite).includes('Never read'), JSON.stringify(kite?.notes));
+});
+
 await h.segment('lab', async () => {
   await h.open('&lab=utter&dream=1'); await sim(5);
   const e = await sayIt('a long rope bridge', 'lab-gap', { wait: 1.5, shot: true });
@@ -163,5 +200,49 @@ await h.segment('lab', async () => {
   e2 = await site(5, 'a huge gong', 'lab-gong');
   await h.until(() => D(() => window.__vlUtterLab.sites[5].solved), 10);
   h.check('…“a huge gong” wakes it (a word he has not read yet: the nearest he knows, a drum, stands in, and huge is loud enough)', e2?.reason === 'works' && e2.words.some(w => w.word === 'gong' && w.as === 'drum') && await D(() => window.__vlUtterLab.sites[5].solved), `${e2?.reason} ${JSON.stringify(e2?.words)}`);
+});
+// No puzzle site or solution list. Exercise the actual floor and the landing event.
+await h.segment('crossing', async () => {
+  const start = async () => {
+    await h.open('&lab=crossing&dream=1&hud=world');
+    await sim(1);
+  };
+  const walk = async (sec, dir = -1) => {
+    if (h.INPUT === 'touch') return h.stick([0, dir], sec);
+    const key = dir === -1 ? 'w' : 's';
+    await page.keyboard.down(key);
+    try { await sim(sec); } finally { await page.keyboard.up(key); }
+  };
+  const visited = () => D(() => window.__vlCrossing.visited);
+  const middle = () => D(() => window.__arcade.walkable(60, -45.4));
+  await start();
+  await walk(1);
+  h.check('the unbridged edge stops Zip', !(await middle()) && (await pos())[2] > -44 && !(await visited()), JSON.stringify(await pos()));
+  const e = await sayIt('a bridge made of red flowers that glows', 'vine', { shot: true });
+  h.check('the whole description shapes the deck', e?.material === 'flower' && e?.colour && e?.glow && !e.words.some(w => w.fell), JSON.stringify(e?.said));
+  h.check('the deck has edges', await middle() && !(await D(() => window.__arcade.walkable(61.6,-45.4))));
+  await walk(.5);
+  const on = await pos();
+  h.check('Zip can stand above the drop', on[2] < -44.3 && on[2] > -46.8 && !(await visited()), JSON.stringify(on));
+  await sayIt('unsay bridge', 'underfoot');
+  h.check('the bridge cannot dissolve under his feet', await middle());
+  await walk(1.4);
+  h.check('walking onto the far garden rings the bell', await visited(), JSON.stringify(await pos()));
+  await sayIt('unsay bridge', 'removed');
+  h.check('erasure on land removes the floor', !(await middle()));
+  await start();
+  await sayIt('a plank', 'short');
+  await walk(1.1);
+  h.check('a short plank stops in midair', !(await visited()) && (await pos())[2] < -44 && (await pos())[2] > -46.4, JSON.stringify(await pos()));
+  await sayIt('a plank', 'extension');
+  await walk(1.25);
+  h.check('another plank can extend the first', await visited(), JSON.stringify(await pos()));
+  await start();
+  await sayIt('a cloud that carries me', 'cloud');
+  await walk(.24);
+  await sim(.65);
+  h.check('flight over the gap does not count as landing', await D(() => window.__vlDream.riding) && !(await visited()), JSON.stringify(await pos()));
+  await sim(5);
+  h.check('the cloud lands on solid ground without a deck', await visited() && !(await middle()) && (await pos())[2] < -47, JSON.stringify(await pos()));
 });
 await h.finish();

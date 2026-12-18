@@ -1242,6 +1242,15 @@
    "from": "first-words.l1:kid.start"
   },
   {
+   "key": "0bd5c867",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "A kite for a letter. I should have thought of that.",
+   "shown": "A kite for a letter. I should have thought of that.",
+   "from": "city:letter.kite"
+  },
+  {
    "key": "485f5a7f",
    "speaker": "Mira",
    "voice": "Leda",
@@ -1431,6 +1440,51 @@
    "from": "first-words.l1:morning.start"
   },
   {
+   "key": "f5ba1a71",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "You called it back with music. I heard you from here.",
+   "shown": "You called it back with music. I heard you from here.",
+   "from": "city:letter.music"
+  },
+  {
+   "key": "cc9555fa",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "You caught my letter with a flower. I’m keeping that one.",
+   "shown": "You caught my letter with a flower. I’m keeping that one.",
+   "from": "city:letter.bloom"
+  },
+  {
+   "key": "c7451588",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "You gave my letter a lift. Now it owes you one.",
+   "shown": "You gave my letter a lift. Now it owes you one.",
+   "from": "city:letter.lift"
+  },
+  {
+   "key": "18c16b5e",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "You made a landing place for a letter. Clever.",
+   "shown": "You made a landing place for a letter. Clever.",
+   "from": "city:letter.canopy"
+  },
+  {
+   "key": "e31354c4",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "You outran the wind. Wait till I tell the other couriers.",
+   "shown": "You outran the wind. Wait till I tell the other couriers.",
+   "from": "city:letter.chase"
+  },
+  {
    "key": "28a5ae2c",
    "speaker": "Mira",
    "voice": "Leda",
@@ -1465,6 +1519,15 @@
    "text": "Zip! I said “lantern” and dropped it through their hatch. Follow my lights!",
    "shown": "Zip! I said “lantern” and dropped it through their hatch. Follow my lights!",
    "from": "marks:blossom"
+  },
+  {
+   "key": "5bb58a70",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "Zip! My letter! The wind’s got it!",
+   "shown": "Zip! My letter! The wind’s got it!",
+   "from": "city:letter.call"
   },
   {
    "key": "a359ce3a",
@@ -2071,6 +2134,15 @@
    "from": "zip:thought"
   },
   {
+   "key": "95eeee2c",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped",
+   "text": "I can grab it. Or make something to catch it…",
+   "shown": "I can grab it. Or make something to catch it…",
+   "from": "city:letter.call"
+  },
+  {
    "key": "df92bc76",
    "speaker": "Zip",
    "voice": "Puck",
@@ -2131,15 +2203,6 @@
    "style": "a small, brave courier robot: eager, bright, clipped; hushed, uneasy, very still",
    "text": "That voice isn't from here.",
    "shown": "That voice isn't from here.",
-   "from": "zip:thought"
-  },
-  {
-   "key": "670d7bba",
-   "speaker": "Zip",
-   "voice": "Puck",
-   "style": "a small, brave courier robot: eager, bright, clipped; stunned, quiet, deadpan; a beat of disbelief, not a joke out loud",
-   "text": "That's not how the Mario one goes.",
-   "shown": "That's not how the Mario one goes.",
    "from": "zip:thought"
   },
   {

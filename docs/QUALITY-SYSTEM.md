@@ -115,7 +115,7 @@ The same loop serves a person, a co-creating agent, or a chat where a player mak
 4. **Read the gate.** `node tools/quality.mjs` gives per-lane status for this build.
    - Every fail has its claim, its detail and how to reproduce it.
    - Unresolved lanes say what would resolve them.
-5. **AI play-test** when the change touches what a player sees:
+5. **AI play-test** after a coherent playable pass. See [the 18 December milestone workflow](WORKFLOWS.md#7-blind-play-test) for cadence, the fresh player and audiovisual evidence.
    - `tools/playserver.mjs`: a blind tester plays with only the fixed brief;
    - a separate interviewer questions it (recall, probe, moments, predict, ratings, then the reveal);
    - see `tools/AI-PLAYTEST.md`.

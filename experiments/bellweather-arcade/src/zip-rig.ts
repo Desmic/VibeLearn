@@ -254,6 +254,7 @@ export interface ZipRig {
   shift(form: ZipForm, on: boolean): void;
   /** a flash of his engine's light through the chest (a word or a spark just went in), 0 … 1; fades in ~0.5 s */
   pulse(k?: number): void;
+  signalNote?(reply: boolean): void;
   /** how far each form has grown (0 … 1), for tests */
   readonly forms: Record<ZipForm, number>;
   /** the rank of the Peal, kept on him: `n` small lit bells sewn down his scarf; `ring`: the new ones swing */
@@ -717,6 +718,10 @@ export function buildZipRig(S?: ZipSculpt | null): ZipRig {
   const CHEST = mv(PORT.x, PORT.y, PORT.z), HAND = SC ? u3(SC.hand) : mv(.184, .34, -.006), BACK = SC ? u3(SC.back) : mv(0, .47, bellR(.47) * BELL_Z + .004);
   // the cage his right hand becomes (to catch and hold the spark)
   const formLight = new T.MeshStandardMaterial({ color: '#c6f6ee', emissive: '#6ee0d4', emissiveIntensity: 1.1, roughness: .3 });
+  // The same cells carry an incoming signal and Zip's improvised answer.
+  formLight.name = 'Zip signal';
+  const idleLight = formLight.emissive.clone(), incoming = new T.Color('#bc9bff'), replyLight = new T.Color('#ffbe62');
+  let noteAge = Infinity, answering = false;
   const cageSkin = naniteSkin(formLight, { pattern: false, key: 'zip-form-light' });
   const cage = new T.Group(); cage.position.copy(restOf('HandR', HAND)); cage.visible = false; bones.HandR.add(cage);
   for (const [ax, ay] of [[0, 0], [Math.PI / 2, 0], [Math.PI / 2, Math.PI / 2], [Math.PI / 4, Math.PI / 4]]) { const r = new T.Mesh(new T.TorusGeometry(.09, .007, 8, 40), formLight); r.rotation.set(ax, ay, 0); cage.add(r); }
@@ -955,6 +960,13 @@ export function buildZipRig(S?: ZipSculpt | null): ZipRig {
     talkGlow += ((cue?.talk ?? 0) - talkGlow) * Math.min(1, dt * 20);
     for (const sk of skins) sk.tick(t, Math.max(talkGlow * 1.2, smoothSpeed / 3.2 * .6, feelNow[0] * .4));
     const open = tickForms(dt); if (!reduced) { tickDrift(dt, s < .2); tickTrail(dt, s); }
+    if (noteAge !== Infinity) {
+      noteAge += dt;
+      const phase = Math.min(1, noteAge / (answering ? .94 : .53));
+      const tint = reduced && !answering ? 0 : Math.sin(Math.PI * phase) ** 2;
+      formLight.emissive.copy(idleLight).lerp(answering ? replyLight : incoming, tint);
+      if (phase === 1) noteAge = Infinity;
+    }
     pulseK = Math.max(0, pulseK - dt * 2.2);
     bloom.visible = wave.visible = pulseK > .01;
     if (bloom.visible) { (bloom.material as T.SpriteMaterial).opacity = Math.min(1, pulseK * 1.3); bloom.scale.setScalar(.7 + .6 * (1 - pulseK)); (wave.material as T.MeshBasicMaterial).opacity = Math.min(1, pulseK * 1.6); wave.scale.setScalar(.22 + .62 * (1 - pulseK)); }
@@ -977,6 +989,7 @@ export function buildZipRig(S?: ZipSculpt | null): ZipRig {
     lookAt: (w) => { lookTarget = w ? w.clone() : null; },
     /** what he feels, until told otherwise (kit/face-rig.ts names; null: his usual face) */
     feel: (n: string | null) => { feltZip = n; },
+    signalNote(reply: boolean) { answering = reply; noteAge = 0; },
     shift, pulse, view: (h: number, f: number) => swarm.view(h, f),
     charms: (n: number, ring = false) => charms.set(n, ring),
     get forms() { return { chest: forms.chest.k, cage: forms.cage.k, wings: forms.wings.k, signal: forms.signal.k }; },

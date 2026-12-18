@@ -118,6 +118,8 @@ export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector
       const [c0, c1] = byLens ? [.06, .16] : [.12, .3];
       const cover = cw * ch / 4; if (cover > c0) want = Math.min(want, 1 - (f.dither ? .84 : .75) * T.MathUtils.smoothstep(cover, c0, c1));
     }
+    // A directed close-up can put the actor in front of the player on purpose.
+    if (f.root.userData.shotSubject) f.o = want = 1;
     if (!Number.isFinite(want)) want = 1;
     f.want = want; f.o += (want - f.o) * Math.min(1, dt * 8); if (!Number.isFinite(f.o)) f.o = want;
     const fading = f.o < .985;

@@ -120,6 +120,28 @@ long job is started detached and polled, because one call that waits about 100 s
 
 ## 7. Blind play-test
 
+**18 December 2026, Desmic’s direction.** Finish a coherent pass before spending a fresh player's first look. For Bellweather, the next full pass runs from the title to arrival at Blossom. Use focused automation during iteration. The developer plays the intended build through ordinary controls before handing it to a fresh player. Repeat the blind session when changes could materially alter the experience or when a disputed finding genuinely needs a second opinion. The older per-change cadence in QUALITY-SYSTEM.md is superseded.
+
+Use a fresh agent with no inherited conversation, implementation, intended solutions, prior ratings or author prompts. For direct computer use, supply just the playable tab, a neutral persona and instructions to play naturally, stop freely and describe the stopping point. No debug controls, source or design documents. Use the same player for the interview. Collect unprompted recall first, then ask about their own actions and expectations. Save their account before showing intent or discussing fixes. A premature stop is evidence. Keep the reason and last input, and leave unseen sections unscored.
+
+Use [the milestone questions](../experiments/bellweather-arcade/tools/playtest/pass-questions.md) after play. In server mode add `--questions tools/playtest/pass-questions.md` and the actual city entry parameters to the command below. Run `node tools/blindcheck.mjs --root out` first. It checks the new questions against an empty observation history. The server also checks against the run. For computer use keep the interview out of the play brief.
+
+After the interview, record a rating out of ten and a supporting moment or quotation for each observed area. Keep the player's own score and willingness to continue separate from the review. A 3 indicates repeated obstruction, 5 a workable but forgettable experience, 7 a strong experience with specific friction, and 9 an exceptional one. Use **unobserved** where evidence is missing. Avoid averaging away a blocker.
+
+| Area | Evidence to look for after play |
+| --- | --- |
+| Curiosity, fun and pacing | Voluntary detours, replay wishes, first urge to quit |
+| Agency and challenge | A self-directed experiment, a surprise, a recovery after failure |
+| Controls and camera | Intent versus visible result, reversals, obstructed subjects |
+| Wayfinding and readability | Hesitations, cues followed, text or action missed |
+| Characters and story | Spontaneous recall, motive, emotional reaction and prediction |
+| Art, world and light | Remembered details, scale, silhouettes, visual hierarchy |
+| Motion and continuity | A continuous shot with a visible cause, response and handoff |
+| Sound and music | A heard cue, dialogue clarity and mix under movement |
+| Performance and comfort | Renderer, viewport, settings and measured frame pacing beside subjective feedback |
+
+Use motion footage and game audio when available. Record the build, time range and what the player actually received. A silent sequence can support motion findings. Separate clips can establish line delivery. Only game output can establish the mix, timing against action or overlapping voices. Avoid unrelated desktop audio. No live mic is needed. A sighted developer pass, a recorded replay and a fresh interactive run are distinct records.
+
 1. Build; make sure no other game instance runs.
 2. `node tools/playserver.mjs --port 7788 --root out --input touch --persona <commuter|explorer|rarely|student>
    --max <70-150> --viewport 844x390 [--start '&hud=world'] --out <dir>` under a lock. Use a persona the last run
@@ -130,7 +152,7 @@ long job is started detached and polled, because one call that waits about 100 s
    `<dir>/report.md` and a few frames.
 5. Log it at the end of `tools/AI-PLAYTEST.md`: build, how far, score and "would keep playing", what landed and what
    did not **in the tester's words**, bugs, and the score trend. Never name the lesson or a feature to a tester.
-6. Testers cannot judge feel, sound or frame rate, and they are more patient than people. One run is one opinion.
+6. A tester limited to stills cannot judge continuous motion, sound or frame rate. Report the actual medium and measure performance separately. One run is one opinion.
 
 ## 8. Voices
 

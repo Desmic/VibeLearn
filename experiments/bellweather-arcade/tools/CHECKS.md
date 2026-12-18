@@ -1,7 +1,58 @@
 # Automated checks
 
+## Floating city · 18 December 2026
+
+Run `node tools/city-check.mjs out chase recorded` and `node tools/city-check.mjs out chase silent`. Repeat with `bloom`, `lift`, `music`, `kite` and `canopy`. Explicit recorded mode requires the build’s voice manifest. Omitting the mode selects recorded timings when the manifest is present. The test loads the built cast and playback rules, simulates caption expiry and checks all four Warden lines for interruption. It never plays the clips. Chase also tests the post detour independently of the game’s segment check.
+
+For local static staging, `node tools/stage-crossing.mjs <Vite output> <empty directory> city` selects the full level with the same defaults as `play-local.cmd dream`. Include the Vite build identity in `build.json`. Omitting `city` keeps the standalone Wind Garden defaults. Staging does not publish.
+
+## Floating city · 17 December 2026
+
+The chase check moves Mira’s hand at 20, 60 and 120 simulation steps per second with reduced motion on and off. It checks the transition between paper and swallow, direction toward Zip, shoulder and tail positions through each wingbeat, and the end of the handoff. It uses a synthetic palm trajectory. The separate Mira checks exercise the story staging.
+
+Run `node tools/city-textures.mjs out` to verify the generated city JPEG dimensions and estimate mip storage by tier. [Texture compression notes](../../../docs/CITY-TEXTURES.md) distinguish these estimates from GPU measurements.
+
+Run `node tools/city-check.mjs out chase` against a module build for the school projections, wing clearance, bakery headroom and reduced motion. The six routes also check the school and shade during the attack and recovery, then test the individual lake triangles against the school bounds with 2 m of clearance. The box enclosing the entire curving lake contains empty sky and would give a false overlap. These projections omit foreground assets, postprocessing and the live camera controller.
+
+See the [review by area](../../../docs/FLOATING-CITY.md) for evidence by version. The checks sample the beam against the projected pupil, verify cue scheduling and cover reload after the first and third bells. They exercise 38 phrase cases, every combination of saved route and remembered counter, the six simulated replies to the Warden, hand colours and pose during walking, reduced motion, voice cells, draft preservation and an uninterrupted greeting. Listen is optional. These checks cannot establish how the light looks or how the mix sounds in Chrome.
+
+To audit a prepared build without changing the public recording list, run `node tools/voice-lines.mjs --root out --dest audit/lines.json --audit`. This compares the bundled bytes against the manifest and files and counts outstanding recordings. It does not render or upload audio.
+
+On Desmic’s PC only installed Chrome is verified for the RTX. The harness option `VL_RTX_OFFLINE=1` requests installed Chrome, checks the reported GPU, blocks page networking and serves assets from files without a server. Explicit flags now override the manifest so `portal=1` selects the intended portal. This isolates page traffic only. The separate host telemetry incident is documented in the [audit](../../../docs/FLOATING-CITY.md#chrome-and-telemetry-audit). Keep the denied connection blocked.
+
+Use a compiled module build with Three.js and the vendor folder available. Replace `out` below with the module build directory if necessary. A Vite bundle alone does not contain the importable modules.
+
+```powershell
+node tools/mira-check.mjs out
+node tools/city-check.mjs out chase
+node tools/city-check.mjs out bloom
+node tools/city-check.mjs out music
+node tools/city-check.mjs out lift
+node tools/city-check.mjs out kite
+node tools/city-check.mjs out canopy
+```
+
+The sky lake checks drive music, canopy and kite up the right bank and cut back at 60, 20 and 30 simulation steps per second respectively. Check time above the surface, ascent after launch, clean re-entry, sun direction and intensity, wake and spray state, camera clearance against the undeformed mesh and release of the geometry at landing. Canopy uses reduced motion. Chase, bloom and lift fly straight. The eased flight camera samples the other courier at the turn prompt and checks for visible fish after jumping. The tests also check passing distance, rider lean, retained foam while airborne, and cleanup after landing. The straight line must remain free of forced turns and fish. A simulation pass cannot verify GPU shader compilation, the audio mix or performance.
+
+Each city test runs from waking through the Blossom landing. Chase stays in one scene. The other five routes rebuild from a saved first bell and check the verified landing save. Bloom and music take different threat orders. Music includes simulated speech cancellation, refusal and recognition. Music sends a signal by simulated speech, kite by Recall and canopy by typing with reduced motion. Check the incoming swallow and its five lights, its projected centre in three landscape frames and its departure from shot. Music also reloads mid-flight. Chase, bloom and lift keep the sound route. DOM, input, assets and guide are test doubles. The tests use no microphone, browser, renderer, network or existing user saves.
+
+For the pending browser pass, use the flow harness below with `VL_FAREWELL=1`, `VL_EXTRA=&portal=1&city=1&hud=world&dream=1&simlife=1&level=city` and segments `title,meet,spark,skiff,flight`. Boarding now checks a transparent wall, prism, recalled bell, roots and the transition into flight. The harness can restart between segments. Confirm continuity separately on a fresh run.
+
+## Mira’s departure · 17 December 2026
+
+From the game directory, after compiling the modules, run `node tools/mira-check.mjs out` or pass the path to the equivalent build. This checks opacity, the flying letter, portal transitions with and without reaching, and chest input using simulated elements. No renderer or audio is involved.
+
+For the full game route, set `VL_FAREWELL=1` and `VL_EXTRA=&portal=1&city=1&hud=world&dream=1&simlife=1` in the test process environment. Use `node tools/flowcheck.mjs --only title,meet,spark --input touch --viewport 844x390` against the rebuilt output. This exercises the unskipped trade, Reach and a real tap on the offscreen control. Without the flag the original Skip check runs. The new browser assertions still need a complete run.
+
+## Fixed views
+
 Headless checks run against a build of the game. They're a safety net. They don't
 replace people playing for feel and fun.
+
+The `views` segment of `flowcheck.mjs` records draw calls and triangles for each screenshot.
+As of 16 December 2026 it checks that both counters returned positive integers. The earlier
+400-draw cutoff was an agent assumption. Compare actual frame times, stutter, visual quality
+and responsiveness during play on the target device. A valid counter alone says nothing about speed.
 
 **The quality system (4 Oct):** every check writes the same report (`lib/report.mjs`, bound to
 the build in `out/build.json`); `node tools/quality.mjs` gives one verdict per lane;

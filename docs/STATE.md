@@ -1,4 +1,131 @@
-## Now (14 December 2026, morning)
+## Now (18 December 2026)
+
+- **18 Dec · First full play of the city level on the RTX (Claude, developer pass, keyboard).** Title to the Blossom gate in about 15 minutes, in installed Chrome on the RTX 3060 Laptop (ANGLE D3D11), High, 1280×715, built from the working tree of 18 Dec 07:11. Frame time held at 7–14 ms throughout (median per 600 frames). Sound was not heard, the surf was not steered and touch was not tried. What it found is in [FLOATING-CITY](FLOATING-CITY.md#first-full-play-on-the-rtx--18-december); frames are in `_scratch_review/claude-20261218-rtx/`. The telemetry block did not occur in this run. Not a blind test.
+
+- **18 Dec · The agreed look.** Desmic confirmed [painting 34](FLIGHT-SCHOOL-AND-THE-THIEF.md#34--the-flight-school) as the agreed art direction for the new world (“this was agreed upon”). The pages of the 17th called it a candidate; they are corrected. Most of it is still to build: see the 18 Dec entry in [DECISIONS](DECISIONS-20261210.md).
+
+- **18 Dec · [The Warden’s strike and the garden](FLOATING-CITY.md).** Local build `b-f322282596ad` fixes overlapping Warden lines and a second grazing collision by the bell frame. All six routes reached Blossom with recorded timings and again with speech disabled. The unpublished preview has no saved version. Live Chrome RTX play, listening and the blind interview remain open.
+
+- **18 Dec · [Spark pursuit](FLOATING-CITY.md).** Local build `b-35df2485f166` corrects the swallow's cornering and the spark's landing cues. A walking test caught a post collision. All six simulated routes now pass through the garden and reach Blossom. No deployment.
+- **18 Dec · [Direct Chrome check](FLOATING-CITY.md#chrome-and-telemetry-audit).** The extension connected. The Render release was older and used Intel UHD. The flagged local Chrome run verified the RTX and title on the preceding build. Automatic review interrupted the local test and preview over Visual Studio telemetry, which remains blocked. [Blind interviews](WORKFLOWS.md#7-blind-play-test) follow coherent passes. No new score.
+
+- **17 Dec · [Mira’s letter](FLOATING-CITY.md).** Local build `b-3837a315fee5` folds the letter into the swallow on Mira's palm and fixes the wing pivots. All six city simulations and the moving-palm checks passed. Chrome RTX visual and audio review remains open with telemetry blocked. No release.
+
+- **17 Dec · [Intel TSNC and the city textures](CITY-TEXTURES.md).** The documented shader path needs native Direct3D 12 integration. Deferred for this WebGL game. A repeatable audit found 27.51 MiB of generated High city JPEGs, about 1,643 MiB if all resident as RGBA8 with mips. KTX2 is the next candidate to test. No compression changes shipped.
+
+- **17 Dec · [The flight school and the bakery](FLOATING-CITY.md#a-flight-lesson-across-the-city--17-december).** Local build `b-eaa66d32aebc` brings the red wing shapes from painting 34 into the city. The lesson stops, gallery lights fade and the bakery shade folds when the Warden strikes. All six simulated routes reached Blossom. Full visual and sound review still requires installed Chrome on the RTX with telemetry blocked. No release.
+
+- **17 Dec · [Sky lake follow-up](FLOATING-CITY.md).** Local build `b-c82959ae2d80` keeps the opposite courier in view through the cue, synchronises Zip with the skiff and adds a curved wake and flying fish. Six simulated routes, production bundle, strict types, shader source checks and story validation passed. No release. Keep telemetry blocked during remaining Chrome RTX checks.
+
+- **17 Dec · [The sky lake](FLOATING-CITY.md#surfing-the-sky-lake--17-december).** Local build `b-75c0e65c6fd1` adds an optional surf line on the skiff crossing and updates how water reacts to the sun. Build, types, story and six route simulations passed. Chrome RTX visual and sound review remains open with telemetry blocked. No public deployment.
+
+- **17 Dec · [Visual development](FLIGHT-SCHOOL-AND-THE-THIEF.md).** Paintings 33 and 34 revisit the canopy and the curved shore after Desmic's critique of the rendering style. Use them to explore visual identity across scales. No changes to the live game.
+
+- **17 Dec · [Two city studies](A-LAKE-IN-THE-SKY.md).** Desmic wants Bellweather to develop a culture of its own under material abundance. After an initial breakfast terrace felt too historical, the new paintings explore living canopies and a rotating habitat. They are proposals. The running game and deployment are unchanged.
+
+- **17 Dec · [How Zip becomes aligned](STORY-UNDERCURRENT.md#how-zip-becomes-aligned).** Local build `b-c0c564b9fe9e` adds a visual way through Hush and carries the result onto the skiff. Build, strict types, story checks, farewell simulation, 38 phrase cases and all six city routes passed. The new exchange is text. [Chrome and sound review](FLOATING-CITY.md) remain open. Later encounters are story proposals. No deployment.
+
+- **17 Dec · [Story undercurrent](STORY-UNDERCURRENT.md).** Local build `b-7a4f238d541a` supersedes `b-1d8dca49b82d`. Zip improvises a third note in the Stream. The duel clues are optional and the lab leaves Blossom’s greeting alone. Production build, type check, story and pose checks and all six simulated routes passed. [Live Chrome review](FLOATING-CITY.md) remains open. No public release.
+
+- **17 Dec · [Development review](FLOATING-CITY.md#development-review).** Gameplay build `b-928b63d9d7d6` passed three simulated routes, including a mid-flight reload, and 26 phrase checks. The Warden’s silhouette, cues and spell field changed after the RTX capture. Eight letter lines were added to the recording list. Live review and recording remain open.
+
+- **17 Dec · [Chrome RTX check and telemetry audit](FLOATING-CITY.md#chrome-and-telemetry-audit).** Chrome reported NVIDIA GeForce RTX 3060 Laptop GPU via ANGLE D3D11. The Warden frame rendered and three title checks passed before automatic approval review stopped the longer run. Desmic asked to keep incidental Visual Studio telemetry blocked. No previous project configuration for that export was found. Keep live verification open.
+
+- **17 Dec · [Floating city](FLOATING-CITY.md).** Local build `b-1acdf573c3a4` connects Mira’s letter, the bargain, Zip’s lost voice, the skiff, the Warden’s three bells and the landing at Blossom. Three offline routes passed, two with checkpoint recovery. Browser, sound, microphone and RTX review remain open. No release changed.
+
+- **17 Dec · [Opening through Mira’s departure](MIRA-OPENING.md).** The local city build adds a folded-letter guide, a return gesture if Zip reaches, a walk through the ring and a silent response to the theft. Try it with [play-dream.cmd](../experiments/bellweather-arcade/play-dream.cmd). The local scene tests passed. Final browser verification is incomplete. No deployment changed.
+
+- **16 Dec project review.** [Project map and current evidence](PROJECT-MAP.md) connects the game
+  to the creator platform, Learning OS, historical reviews, launch paths and recovery. The current
+  browser and Python rules agreed for 144,000 steps. Three of 101 selected Python tests failed against
+  the older Gate, Relay and Loom scenarios. Git has 7 of 12 rule files and 4 of those 7 differ.
+- **16 Dec quality clarification.** The fixed-view test now records draws and triangles and checks
+  for valid counters. The old 400-draw number was an agent choice. Both the Low and High city view
+  runs recorded all four poses with no page errors. No gameplay, quality defaults or release changed.
+  See the map for the measured counts, visual issues and limits of the test.
+
+- **Desmic's direction, 16 Dec.** Make Bellweather a AAA-quality browser game first. Let players discover
+  the mechanics through play without presenting lessons. Build the creator platform later from what works.
+  Revisit inherited constraints with the actual player experience and cost in mind. See the 16 Dec entry
+  in `docs/DECISIONS-20261210.md`.
+- **Creative direction, 16 Dec.** Player limits should earn their place through fun, challenge or progression.
+  The Warden's portals can lead to worlds with different art direction. Keep Desmic updated, discuss big
+  changes with him and flag missing tool setup.
+
+- **16 Dec Wind Garden crossing, version 1.** [Play the public preview](https://bellweather-wind-garden.vastperiwinkle17.chatgpt.site).
+  Anyone with the link can play without signing in. The main Render demo is unchanged.
+  See [deployment and rebuild notes](WIND-GARDEN.md). To play locally, double-click
+  `experiments/bellweather-arcade/play-crossing.cmd`. Once the gardens appear, press Enter or tap Zip's
+  chest ring. The bell reacts to a landing on its island. There is no solution list. Players can walk
+  on a bridge of flowers, extend a short plank by adding a second one from its end, or ride a cloud.
+  Test backward travel too. The crossing reads the full line and uses the existing world vocabulary
+  with carpet and skiff available. Physical obstacles still count. The normal demo, town creation preview
+  and ordered puzzles retain their previous settings. Changes to the shore and walk surfaces are specific
+  to the crossing. Each new bridge supplies the actual surface for movement until erased. While Zip is
+  over open sky, the piece under his feet is protected from erasure and automatic removal.
+  High on the laptop RTX showed the full bridge walk and cloud landing. The city overlay crowded the gap
+  at this location, so the crossing opens without it. See `_scratch_review/codex-20261216/wind*.jpg`
+  and `tools/dreamtest.mjs --only crossing` for evidence. For a fresh player, give the controls alone and
+  record the first thing they want to try and how the world responds. The full 426-check story run below
+  predates this separate scene.
+
+- **16 Dec free creation preview (local changes on ef213b7).** Double-click
+  `experiments/bellweather-arcade/play-dream.cmd` for High with the city, paint, portal and creation.
+  Once Zip can move in the courtyard, press Enter, type "a bridge of flowers" and press Enter again.
+  Try "unsay bridge", "a flower bridge that glows", "a lantern that floats" and "a kite that carries me".
+  The usual launcher still has its original settings. The Vite build now packs the same voice clips as
+  tools/build.sh, fixing a missing voice/clips.json request (184 clips in this build).
+  Open creation interprets linked descriptions using world vocabulary. A flower bridge has woven vines
+  and 30 flowers that open in sequence. Placement now uses ground height in world coordinates. The bridge
+  still uses existing span behaviour. Free placement cannot make a new route across arbitrary gaps.
+  The existing five-word memory still drops earlier words in long descriptions. Puzzle sites keep their
+  original order rules. Revisit how much the game needs to forget outside those puzzles.
+- **16 Dec verification.** See `_scratch_review/codex-20261216/` (isolated Vite build b-caa81f008125).
+  Both TypeScript configurations, 17 static checks and 144,000 rules parity steps passed. Both readers
+  matched their earlier results on 2,338 phrases across six puzzle sites. All 366 equivalent pairs agreed
+  in free creation. Dream checks passed (52 touch, 18 focused keyboard). Scripted RTX 3060 Laptop play
+  showed a bloom, removal and a kite ride with landing. Full 844x390 landscape touch reading flow passed
+  426/426 with no warnings using local files routed by Playwright (packed-flow/report.md). This is the
+  standard demo flow. The creation preview was checked separately. Before and after, the fixed High courtyard at
+  1920x1080 measured 72.5 fps, median 13.8 ms, p90 14.0 ms. This measures that view only. Real microphone
+  input and spoken performance still need a listen. No release or default gameplay change.
+
+- **16 Dec opening check (Codex, ef213b7, game unchanged).** Built an isolated Vite copy. Chrome's loopback
+  request was denied, so Playwright supplied local files directly. Headless Chrome reported the RTX 3060
+  Laptop at 1920x1080, High requested, city, world HUD, dream and portal on. Started from the lab by keyboard
+  and mouse and tried three phrases in the court. The engine made a bridge but dropped the flowers from
+  "a bridge of flowers". It accepted "a red kite". For "a kite that carries me" it rejected "carries" yet
+  assigned the carry behaviour and queued "Step on. It carries." Riding was not tested. An 11-phrase check
+  of readFree with the full lexicon confirmed "a floating lantern" floats and "a lantern that floats" does
+  not. See _scratch_review/codex-20261216/ (review.cjs, review.log, captures and phrases.json).
+  Proposal for discussion: understand the whole phrase in free creation, reserve word-order challenges
+  for moments where the player can see why timing matters. No full playthrough, audio or speed assessment.
+
+- **PC main through ef213b7 (14 Dec), cloud through fa92c06 per port message.** C4 is merged. The earlier
+  "running" entry below is historical. No game changes during recovery. Treat dist/ and out/ as stale until
+  rebuilt. Use play-local.cmd and append &city=1. Paint (&hud=world), speech creation (&dream=1) and
+  the portal (&portal=1) are separate switches. No push or release.
+- **C4 evidence.** See experiments/bellweather-arcade/TASK-C4-NOTES.md, final cloud build b-cda114bb10a3.
+  Reported checks 18/18, city smoke 46/46, 844x390 reading flow 424 passed and two Low draw failures
+  (looking-back 401, isle-relay 412, former test required <400). See the 16 Dec clarification above.
+  RTX stills and counts in _scratch_review/rtx-c4/. Claude reported 7.8 ms morning and 8.2 ms dusk in fixed
+  views only. The new courtyard run does not cover these views. Morning streets still busy, some island tops bare,
+  and near court buildings and people still use the older art. High settings audit remains open.
+- **Resume Tencent before generating anything.** Claude desktop, VibeLearn / Baker character pipeline,
+  messages 41-42 on 14 Dec. Sheets 27-29 and prompts in authoring/concepts/out/ and nine inputs in
+  authoring/concepts/hy3d-in/ are committed. Claude reported geometry for all nine at hy3d.tencent.ai
+  and retopology for person-baker, person-belltuner and person-kiteminder. Last scheduled retry stopped at
+  the usage limit after studio actions. Check actual job states for court-arch, court-canopy, court-hall,
+  street-bakery, street-watch and street-weaver before resubmitting. UVs, textures and export for all nine
+  remain unconfirmed. No matching new exports found in the local project. The nine textured GLBs in
+  assets/third-party/hy3d-20261214/ are the earlier five landmarks, three rocks and town isle.
+  Preserve existing jobs, export available versions to ignored storage, record IDs and sources, then resume
+  only missing steps. The prior connection was slow. No retry submitted during this review.
+- **Local recovery only.** _scratch_review/recovery-20261216/ contains VibeLearn.bundle through ef213b7,
+  tested via a bare restore and git fsck, plus the C4 transfer, RTX captures, standin and earlier Tencent
+  exports. Same disk. Excludes cloud-only jobs and most ignored files.
+
+## Previous status (14 December 2026, morning)
 
 Keep this block current: replace it whenever something lands. The dated sections below are the record; newest
 section first, and inside a section the entries run oldest to newest.

@@ -5,6 +5,14 @@ import { glyph } from './holo';
 import { inputMode } from './input-mode';
 import { fanEngine, fanStep, layFork, type FanFlightSpec, type FanGuess, type GateSpot } from './fan-gates';
 
+interface FlightBank {
+  readonly state: { touching:boolean; turns:number; meters:number; airborne:boolean };
+  elevation(distance:number, side:number):number;
+  ride(dt:number, distance:number, side:number, sideSpeed:number, speed:number, pos:T.Vector3, across:T.Vector3):
+    { roll:number; kick:number; rise:number };
+  dispose():void;
+}
+
 // A steered flight along a lane between two places: the reward between islands.
 // The wind carries the craft along a lane (it can't be lost or flown away from); the stick slides it
 // across the lane, left and right, up to nine metres either side, and forward/back speeds up or slows
@@ -53,7 +61,7 @@ interface Opts {
   input: () => { x: number; y: number };
   /** the lens's vertical field of view (degrees) and aspect, to keep the rider inside a narrow (portrait) frame */
   view?: () => { fov: number; aspect: number };
-  ride: (p: T.Vector3 | null, yaw: number) => void;
+  ride: (p: T.Vector3 | null, yaw: number, lean?: number) => void;
   /** a ring flown through (n so far) or missed: the story's commentary */
   onRing?: (n: number) => void; onMiss?: (n: number) => void;
   /** the craft starts down onto the landing (the arrival shot begins) */
@@ -334,6 +342,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
   const clearPractice = () => { if (!practice) return; for (const r of practice.rings) { root.remove(r.m); r.mat.dispose(); (r.halo.material as T.Material).dispose(); } practice = null; };
   let streak = 0, reveal: T.Vector3 | null = null;   // rings flown in a row: each rings a note higher, so a clean line plays a little tune
   let craft: T.Object3D | null = null, active = false, heading = 0, speed = 9, boost = 0, spotCool = 0, shake = 0, t = 0, next = 0, aimT = 0;
+  let bank: FlightBank | undefined, bankShown=false;
   let u = 0, laneL = 1, side = 0, sideV = 0;   // how far along the lane (0..1), its length, and where across it
   let result: FlightResult = { rings: 0, total: LANE.length, spotted: 0, fair: 0, spots: [] }, controlT = 0, onDone: ((r: FlightResult) => void) | null = null, landing = new T.Vector3(), landT = -1;
   const tmp2 = new T.Vector3(), tmp3 = new T.Vector3(), leadV = new T.Vector3(), pos = new T.Vector3(), fwd = new T.Vector3(), camPos = new T.Vector3(), camLook = new T.Vector3(), tmp = new T.Vector3(), seat = new T.Vector3();
@@ -355,12 +364,13 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       const fk = fan?.forks[fan.next], fav = fk?.open ? fk.gates.find(gm => gm.g.rank === 0) : undefined;
       const gates = fk?.open ? fk.gates.map(gm => ({ word: gm.g.word, label: gm.g.label, p: +gm.g.p.toFixed(3), rank: gm.g.rank, side: +gm.g.side.toFixed(2), r: +gm.g.r.toFixed(2), open: true, at: gm.at.toArray().map(v => +v.toFixed(2)), ahead: +((fk.u - u) * laneL).toFixed(1) })) : [];
       const fanState = fan ? { gates, said: fan.said.map(w => fan!.eng.show(w)), decisions: fan.picks.filter(p => p.gates > 1).length, odd: fan.picks.filter(p => p.gates > 1 && p.rank > 0).length, yours: fan.picks.filter(p => p.gates > 1 && p.yours).length, heat: fan.heat, forks: fan.slots.length, ended: fan.ended, bias: +bias(u).toFixed(2) } : result.picks ? { gates: [], decisions: result.picks.filter(p => p.gates > 1).length, odd: result.picks.filter(p => p.gates > 1 && p.rank > 0).length, yours: result.picks.filter(p => p.gates > 1 && p.yours).length } : {};   // (landed: from the result)
-      return { ...result, next: fan ? fan.next : next, landing: landT >= 0, side: +side.toFixed(2), ringSide: practice && !practice.over && practice.rings[practice.next] ? practice.rings[practice.next].side : fan ? (fav?.g.side ?? 0) : rings[next]?.side ?? 0, practising: !!practice && !practice.over, drones: near, control: +controlT.toFixed(1), ...fanState };
+      return { ...result, surf: bank?.state, distance: u*laneL, next: fan ? fan.next : next, landing: landT >= 0, side: +side.toFixed(2), ringSide: practice && !practice.over && practice.rings[practice.next] ? practice.rings[practice.next].side : fan ? (fav?.g.side ?? 0) : rings[next]?.side ?? 0, practising: !!practice && !practice.over, drones: near, control: +controlT.toFixed(1), ...fanState };
     },
     start(boat: T.Object3D, land: T.Vector3, done: (r: FlightResult) => void, opts: { lane?: T.Vector3[]; drones?: boolean; arrive?: string; goal?: string; reveal?: T.Vector3; /** the sentence to lay along the rings, one word each */ words?: string[]; /** for each word, the other guesses and their chances (shown faint, then gone) */ others?: [string, number][][];
       /** fly the fan instead of rings: the flight's engine and sentence (kit/fan-gates.ts), at this warmth (1: as read) */ fan?: FanFlightSpec; heat?: number;
       /** a first fork that sets the warmth: one even gate per setting (the first: the one the wind keeps, hands off) */ heatGates?: { label: string; heat: number }[];
-      /** a first stretch to learn to steer in, before the fan's forks and the drones */ practice?: FlightPractice } = {}) {
+      /** a first stretch to learn to steer in, before the fan's forks and the drones */ practice?: FlightPractice;
+      bank?: (parent:T.Group, lane:T.CatmullRomCurve3, length:number)=>FlightBank } = {}) {
       craft = boat; scene.add(boat); root.visible = true; active = true; onDone = done; landing.copy(land); landT = -1; next = 0;
       if ((opts.lane ?? LANE) !== LN) { for (const r of rings) root.remove(r.m); LN = opts.lane ?? LANE; rings = makeRings(LN, boat.position.clone(), land.clone().setY(land.y + 3)); }
       const LNs = LN!;
@@ -369,6 +379,8 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       result = { rings: 0, total: LNs.length, spotted: 0, fair: 0, spots: [] }; rings.forEach(r => { r.state = 'open'; r.m.material = ringMat; r.burst = -1; r.m.scale.setScalar(1); r.m.visible = !opts.fan; }); streak = 0;
       pos.copy(boat.position); heading = Math.atan2(-(LNs[0].z - pos.z), LNs[0].x - pos.x); speed = 7; aimT = 0; u = 0; side = 0; sideV = 0; laneU = 0; leadV.set(Math.cos(heading), 0, -Math.sin(heading)); sfx.whoosh?.();
       lane = new T.CatmullRomCurve3([pos.clone(), ...LNs, land.clone().setY(land.y + 3)]); laneL = lane.getLength();
+      bank?.dispose();
+      bank = opts.bank?.(root, lane, laneL); bankShown=false;
       // each drone hangs over the lane, its light swinging across it like a lighthouse's (runs 42-43: "spotted by drones
       // and never saw one": the lights swept in circles off to the side and caught every way of flying once, hands off
       // or steered, so being spotted was luck and the star for not being spotted could not be earned)
@@ -398,6 +410,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       if (opts.practice) {
         const pr = opts.practice, rs = pr.sides.map((sd, i) => {
           const uu = (pr.lead + i * pr.gap) / laneL, c = lane!.getPointAt(uu), tg0 = lane!.getTangentAt(uu), ac = new T.Vector3(-tg0.z, 0, tg0.x).normalize(), p = c.addScaledVector(ac, sd);
+          if (bank) p.y += bank.elevation(uu*laneL, sd);
           const mat = new T.MeshBasicMaterial({ color: pr.color, transparent: true, opacity: .9, fog: false }), m = new T.Mesh(new T.TorusGeometry(pr.r, .22, 8, 40), mat);
           const halo = new T.Mesh(new T.TorusGeometry(pr.r, .6, 6, 40), Object.assign(haloMat.clone(), { opacity: .3 })); (halo.material as T.MeshBasicMaterial).color.set(pr.color); m.add(halo);
           m.position.copy(p); m.lookAt(p.clone().add(tg0.setY(0).normalize())); root.add(m);
@@ -476,7 +489,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
         const far = reveal ? Math.min(14, Math.hypot(reveal.x - landing.x, reveal.z - landing.z)) : 10;
         camLook.copy(pos).lerp(tmp.copy(landing).addScaledVector(a, far * .7).setY(landing.y + 2.4), k);
         camPos.copy(pos).add(tmp.set(-Math.cos(heading) * 6, 3, Math.sin(heading) * 6)).lerp(tmp.copy(landing).addScaledVector(a, -8).add(tmp3.set(-a.z * 3.5, 6.5, a.x * 3.5)), k);
-        if (landT >= 1) { active = false; root.visible = false; if (fan) { result.said = fan.said.map(w => fan!.eng.show(w)); result.picks = fan.picks; } clearWords(); clearFan(); clearPractice(); o.ride(null, 0); g.setBeacon(null); g.setPointOverride(null); onDone?.(result); }
+        if (landT >= 1) { bank?.dispose(); bank=undefined; active = false; root.visible = false; if (fan) { result.said = fan.said.map(w => fan!.eng.show(w)); result.picks = fan.picks; } clearWords(); clearFan(); clearPractice(); o.ride(null, 0); g.setBeacon(null); g.setPointOverride(null); onDone?.(result); }
         return;
       }
       const inp = o.input();
@@ -511,13 +524,19 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       if (fork && forkAhead > 0 && forkAhead < 8) { const c = fork.gates.find(gm => (fan!.steered || gm.g.rank === 0) && Math.abs(gm.g.side - side) < gm.g.r + .5); if (c) side += (c.g.side - side) * Math.min(1, dt * 3); }
       u = Math.min(1, u + speed * dt / laneL);
       lane!.getPointAt(u, pos); lane!.getTangentAt(u, tg); right.set(-tg.z, 0, tg.x).normalize(); pos.addScaledVector(right, side + bias(u));
+      const ride = bank?.ride(dt, u*laneL, side+bias(u), sideV, speed, pos, right);
+      if (ride && ride.kick>0) speed+=dt*ride.kick*6;
+      if (bank && !bankShown && u*laneL>=40) {
+        bankShown=true;
+        g.toast('Surf up the right wall. Cut left to jump!', 3200);
+      }
       // a little lift through a likely gate's tailwind
       if (liftK >= 0) { liftK += dt; pos.y += Math.sin(Math.PI * Math.min(1, liftK / .9)) * 1.1; if (liftK >= .9) liftK = -1; }
       fwd.set(tg.x, 0, tg.z).normalize().multiplyScalar(speed).addScaledVector(right, sideV).normalize();
       heading = Math.atan2(-fwd.z, fwd.x);
       craft.position.copy(pos); if (shake > 0) craft.position.x += Math.sin(t * 60) * .08 * shake;
-      craft.rotation.set(0, heading, 0); craft.rotateX(T.MathUtils.clamp(sideV * .065, -.5, .5)); craft.rotateZ(T.MathUtils.clamp(tg.y * .8, -.3, .3));
-      seat.copy(pos).setY(pos.y + .1); o.ride(seat, Math.atan2(-fwd.x, -fwd.z));
+      craft.rotation.set(0, heading, 0); craft.rotateX(T.MathUtils.clamp(sideV * .065 + (ride?.roll ?? 0), -.86, .5)); craft.rotateZ(T.MathUtils.clamp(tg.y * .8, -.3, .3));
+      seat.copy(pos).setY(pos.y + .1); o.ride(seat, Math.atan2(-fwd.x, -fwd.z), -(ride?.roll ?? 0)*.62);
       // rings: flown through as the craft passes it, or passed by
       if (fork && forkAhead <= 0) passFork(fork);
       // the steering stretch: a ring flown through bursts and rings; one passed by greys; then the forks (and the drones) come
@@ -527,7 +546,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
         if (pring) {
           const along = (u - pring.u) * laneL;
           if (along > -1.5 && pos.distanceTo(pring.p) < practice.spec.r + .45) { pring.state = 'hit'; pring.burst = 0; practice.hit++; result.practice = { hit: practice.hit, of: practice.rings.length }; streak++; boost = 1.2; sfx.ring?.(streak); g.toast(practice.spec.hit(practice.hit, practice.rings.length), 1100); practice.next++; aimT = 0; }
-          else if (along > 1.5) { pring.state = 'miss'; pring.mat.color.set('#b9b0c8'); pring.mat.opacity = .3; (pring.halo.material as T.MeshBasicMaterial).opacity = .05; streak = 0; g.toast(practice.spec.miss, 1100); practice.next++; aimT = 0; }
+          else if (along > 1.5) { pring.state = 'miss'; pring.mat.color.set('#b9b0c8'); pring.mat.opacity = .3; (pring.halo.material as T.MeshBasicMaterial).opacity = .05; streak = 0; if (!bank) g.toast(practice.spec.miss, 1100); practice.next++; aimT = 0; }
           const nx = practice.rings[practice.next]; if (nx) g.setBeacon(nx.p.clone().setY(nx.p.y - 1.2), true);
         }
         if (!practice.over && u >= practice.end) { practice.over = true; streak = 0; if (fan) fan.steered = false; if (fan && o.text.steerFan) g.toast(o.text.steerFan, 3200); }
@@ -566,6 +585,7 @@ export function buildLaneFlight(scene: T.Scene, o: Opts) {
       const vl = Math.hypot(leadV.x, leadV.z) || 1, vx = leadV.x / vl, vz = leadV.z / vl;
       camPos.copy(pos).add(tmp.set(-vx * back, 0, -vz * back)).addScaledVector(right, -side * .25).setY(pos.y + 2.3);
       lane!.getPointAt(Math.min(1, u + 10 / laneL), camLook).addScaledVector(right, side * .6 + bias(Math.min(1, u + 10 / laneL)) + sideV * .18); camLook.y = Math.min(camLook.y, pos.y + 1) + .2;
+      if (ride) camLook.y+=ride.rise*.72+ride.kick*.34;
       // the rider stays well inside the frame: where the lane bends hard (the hops' wide S, just after take-off) the look ten
       // metres down the lane swung the craft to the frame's edge, on a 16:9 screen off it (RTX at 1280x720). The look turns
       // back toward the craft until it is within FRAME_A of the view's middle (about half a portrait phone's half-width)

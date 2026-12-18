@@ -11,6 +11,8 @@ timeout /t 2 >nul
 REM Open the game in its own Chrome (or Edge) window on the fast graphics card: a web page cannot choose the GPU,
 REM but the browser can be started on it (--force_high_performance_gpu). Its own profile keeps download managers out.
 set "URL=http://127.0.0.1:8062/?study=facade&portal=crafted&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted"
+if /i "%~1"=="dream" set "URL=%URL:crafted=1%&city=1&hud=world&dream=1&quality=high&level=city"
+if /i "%~1"=="crossing" set "URL=%URL:crafted=1%&city=0&hud=world&dream=1&quality=high&lab=crossing"
 set "PROFILE=%LOCALAPPDATA%\BellweatherPlay"
 set "BROWSER="
 if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles%\Google\Chrome\Application\chrome.exe"

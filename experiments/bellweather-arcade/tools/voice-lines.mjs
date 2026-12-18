@@ -1,6 +1,7 @@
 // Lists every line that should be spoken aloud, with its speaker's voice, into
 // public/voice/lines.json. tools/voice.mjs then makes one clip per line.
 //   ./build.sh && node tools/voice-lines.mjs
+//   node tools/voice-lines.mjs --root out --dest ./audit/lines.json --audit
 // Sources: the story scripts (lines with a speaker; the Warden's thoughts, heard
 // through the Stream), the townsfolk's lines, and lines still written in code
 // (the Gate's, Mira's call over the relay), found by pattern. Narration and
@@ -9,7 +10,13 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
-const OUT = path.resolve('out/src'), SRC = path.resolve('src');
+// Optional paths let a local audit inventory a module build without replacing the published list.
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(name);
+  return i < 0 ? fallback : process.argv[i + 1];
+};
+const OUT = path.resolve(arg('--root', 'out'), 'src'), SRC = path.resolve('src');
+const output = path.resolve(arg('--dest', 'public/voice/lines.json'));
 const load = p => import(pathToFileURL(path.join(OUT, p)).href);
 const { FIRST_WORDS_L1 } = await load('worlds/first-words-story.js');
 const { STOP2_STORY } = await load('worlds/stop2-loom.js');
@@ -31,6 +38,9 @@ for (const s of [FIRST_WORDS_L1, STOP2_STORY, STOP3_STORY]) {
   for (const [id, d] of Object.entries(s.dialogues)) for (const [lid, l] of Object.entries(d)) if (l.speaker) add(l.speaker, l.text, `${s.id}:${id}.${lid}`);
   for (const [id, t] of Object.entries(s.thoughts)) { const v = t.who && s.thoughtVoices?.[t.who]; if (v) for (const x of [t.text].flat()) add(v, x, `${s.id}:thought.${id}`); }
 }
+// Mira's reaction is selected at runtime from the player's delivery.
+const { routeLines } = await load('city/word-duel.js');
+for (const [route, text] of Object.entries(routeLines)) add('Mira', text, 'city:letter.' + route);
 // the prologue: the lab's log and the narrator (cut 14 Nov: nothing of it plays, and it no longer exports its lines)
 for (const l of [...(PROLOGUE?.narration ?? []), ...(PROLOGUE?.rewindLine ? [PROLOGUE.rewindLine] : [])]) add(l.speaker, l.text, 'prologue');
 // the lab's operators over the title's glitch as a run starts (worlds/first-words-lab.ts)
@@ -51,6 +61,10 @@ const townVoices = [...new Set(Object.entries(TOWN_VOICES).filter(([k]) => k !==
 for (const l of TOWN_AFTER) for (const v of townVoices) add(v, l, 'town:after');
 // lines still in code: literal strings only (lines built from variables stay unvoiced)
 const lit = String.raw`'((?:[^'\\]|\\.)*)'`, unq = s => s.replace(/\\'/g, "'");
+const calls = /if \(letter\) g\.bark\('(Mira|Zip)', '((?:[^'\\]|\\.)*)'/g;
+for (const m of readFileSync(path.join(SRC, 'story.ts'), 'utf8').matchAll(calls)) {
+  add(m[1], unq(m[2]), 'city:letter.call');
+}
 for (const m of readFileSync(path.join(SRC, 'island.ts'), 'utf8').matchAll(new RegExp(String.raw`gateSays\(` + lit, 'g'))) add('Gate', unq(m[1]), 'island.ts');
 // (task P1-W) the Gate's lines after a miss, made from its engine and notes (worlds/first-words-gate.ts): every one it can say,
 // listed unvoiced until their clips are made
@@ -59,13 +73,30 @@ for (const m of readFileSync(path.join(SRC, 'island.ts'), 'utf8').matchAll(new R
 for (const m of readFileSync(path.join(SRC, 'relay.ts'), 'utf8').matchAll(new RegExp(String.raw`g\.say\(` + lit + String.raw`[\s\S]{0,300}?speaker: '(\w+)'`, 'g'))) add(m[2], unq(m[1]), 'relay.ts');
 
 const list = [...lines.values()].sort((a, b) => a.speaker.localeCompare(b.speaker) || a.text.localeCompare(b.text));
-mkdirSync('public/voice', { recursive: true });
-writeFileSync('public/voice/lines.json', JSON.stringify({
+mkdirSync(path.dirname(output), { recursive: true });
+writeFileSync(output, JSON.stringify({
   _about: 'Lines to speak (written by tools/voice-lines.mjs; clips made by tools/voice.mjs). key = clipKey(cast member, text, direction) in src/kit/voice.ts.',
   lines: list,
 }, null, 1) + '\n');
+if (process.argv.includes('--audit')) {
+  // Compare local bytes only. No synthesizer, browser or account is involved.
+  const assets = path.resolve(OUT, '..', 'voice');
+  const manifest = JSON.parse(readFileSync(path.join(assets, 'manifest.json'), 'utf8')).clips;
+  const packed = JSON.parse(readFileSync(path.join(assets, 'clips.json'), 'utf8'));
+  const pending = list.filter(l => !l.unvoiced && !packed[l.key]);
+  const city = list.filter(l => l.from.startsWith('city:letter.'));
+  if (city.length !== Object.keys(routeLines).length + 2) throw Error('Letter voices incomplete');
+  const corrupt = Object.keys(packed).filter(k => !manifest[k]);
+  for (const [k, record] of Object.entries(manifest)) {
+    const raw = readFileSync(path.join(assets, record.file));
+    if (!raw.length || !(record.dur > 0) || !packed[k] || !raw.equals(Buffer.from(packed[k], 'base64'))) corrupt.push(k);
+  }
+  if (corrupt.length) throw Error('Voice pack mismatch for ' + corrupt.join(', '));
+  console.log('Verified ' + Object.keys(packed).length + ' clips. Pending recordings across the campaign: ' +
+    pending.length + ', including ' + pending.filter(l => city.includes(l)).length + ' letter lines.');
+}
 const chars = list.reduce((n, l) => n + l.text.length, 0), by = {};
 for (const l of list) by[l.speaker] = (by[l.speaker] ?? 0) + 1;
-console.log(`${list.length} lines, ${chars} characters → public/voice/lines.json`);
+console.log(`${list.length} lines, ${chars} characters → ${output}`);
 console.log(Object.entries(by).map(([k, n]) => `${k} ${n}`).join(' · '));
 if (missingCast.size) console.log('Speakers with no voice in the cast (left silent):', [...missingCast].join(', '));

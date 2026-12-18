@@ -21,6 +21,9 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   const { GAME, tests } = await loadGame(ROOT), KEYS = GAME.storage;
   tool ??= path.basename(process.argv[1] ?? 'check', '.mjs');
   let server;
+  // A fresh local Chrome profile. Requests come only from the selected build.
+  const localRTX = process.env.VL_RTX_OFFLINE === '1';
+  if (localRTX) BASE = 'http://gpu.test';
   if (!BASE) {
     const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain' };
     server = http.createServer((req, res) => {
@@ -44,8 +47,10 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
     return !!ok;
   };
   // VL_GPU=1 (on the PC): a real Chrome on the discrete GPU instead of software GL, so the same probes run on the RTX
-  const browser = process.env.VL_GPU
-    ? await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] })
+  const browser = localRTX || process.env.VL_GPU
+    ? await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist',
+      ...(localRTX ? ['--disable-background-networking', '--disable-component-update', '--disable-breakpad',
+        '--disable-sync', '--disable-domain-reliability', '--host-resolver-rules=MAP * ~NOTFOUND', '--no-pings', '--disable-crash-reporter'] : [])] })
     : await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   // How the test player acts (--input): 'mouse' (clicks; the old default), 'keyboard' (a laptop:
   // E to act, Space to read on, number keys to choose, WASD), or 'touch' (a phone: taps and the
@@ -56,7 +61,33 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   const viewport = VP.length ? { width: VP[0], height: VP[1] } : desk ? { width: 1024, height: 640 } : { width: 393, height: 760 };
   const orientation = `${viewport.width >= viewport.height ? 'landscape' : 'portrait'} ${viewport.width}x${viewport.height}`;
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
-  const page = await ctx.newPage(); page.setDefaultTimeout(60000);
+  if (localRTX) {
+    const folder = path.resolve(ROOT);
+    await ctx.setOffline(true);
+    await ctx.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== BASE) return route.abort();
+      const rel = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
+      const file = path.resolve(folder, '.' + rel);
+      if (!file.startsWith(folder + path.sep) || !existsSync(file) || !statSync(file).isFile())
+        return route.fulfill({ status: 404, body: '' });
+      return route.fulfill({ path: file });
+    });
+  }
+  const page = await ctx.newPage();
+  if (localRTX) {
+    const card = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown';
+    });
+    console.log('Chrome renderer', card);
+    if (!/NVIDIA.*RTX/i.test(card)) {
+      await browser.close();
+      throw Error('RTX renderer required for this run, got ' + card);
+    }
+  }
+  page.setDefaultTimeout(60000);
   // --reading (task U): record what each page puts on screen to read and the taps that only confirm (tools/lib/reading.mjs);
   // taken before every load and at the end, written to reading.json
   const READING = process.argv.includes('--reading'), reading = { beats: {}, log: [] };
@@ -113,7 +144,12 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
     OUT, BASE, page, ctx, browser, check, errors, logs, results, state, GAME, report, orientation,
     open: async (extra = '') => {
       await takeReading();
-      await page.goto(`${BASE}/?${Q}${extra}${process.env.VL_EXTRA ?? ""}`, { timeout: 180000 });
+      // Explicit flags override the manifest. URLSearchParams.get takes the first duplicate.
+      const query = new URLSearchParams(Q);
+      for (const flags of [extra, process.env.VL_EXTRA]) {
+        for (const [key, value] of new URLSearchParams((flags || '').replace(/^[?&]/, ''))) query.set(key, value);
+      }
+      await page.goto(BASE + '/?' + query, { timeout: 180000 });
       await page.waitForFunction(() => document.getElementById('loading')?.hidden, null, { timeout: 240000 });
       await page.waitForTimeout(1200); await becomeTouch(); await page.evaluate(NAV);
     },

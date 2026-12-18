@@ -51,9 +51,9 @@ const BELL: [number, number, number] = [1.25, .13, -2.1];
  *  piece stays 0.6 m clear of them and 1 m clear of the front of a sign, a door or a speaker's mark.) */
 export const COURT_KIT_PLACES: KitPlace[] = [
   // street lights at the outlook's two corners: their drops sit on the frame's thirds in the hero vista, not its centre
-  // (the east one 0.25 m further east than P1-K's: 1 m clear of Mira's mark)
+  // Keep the east post clear of the ring and her walk to it.
   { piece: 'lamp', at: [-2.75, .13, -11.25], yaw: 0 },
-  { piece: 'lamp', at: [6.55, .13, -11.35], yaw: Math.PI },
+  { piece: 'lamp', at: [8.32, .13, -11.35], yaw: Math.PI },
   // the courtyard's lamp at the paving's west edge, by the bench there (P1-K had it in the middle of the courtyard's
   // walking line, -2.5, 2.1)
   { piece: 'lamp', at: [-8.45, .13, 2.85], yaw: 0, optional: true },

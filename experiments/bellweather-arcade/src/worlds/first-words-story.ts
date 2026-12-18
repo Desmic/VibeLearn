@@ -95,8 +95,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     sim: { text: ['I said “bloom”. It bloomed.', '…Is this a simulation?'] },
     // after the engine's first "moon" (opening MIRA_ZIP_REACT): the self-question, moved here from the Full Peal (review D 5)
     'moon-self': { text: ['I didn\'t choose “moon”. It just… came next.', 'Am I… a language model?'] },
-    // (P1-S, review D 6.4: she volunteered, so the joke flips; was "What? Is this Mario?")
-    mario: { text: 'That\'s not how the Mario one goes.' },
+    // Echo Mira's invitation, in the silence after the theft.
+    promise: { text: 'But we were going together.' },
     'stream-warden': { who: 'warden', text: 'Still thinking? Good. Keep it in there.' },
     'stream-zip': { text: 'Wait. I can hear him… in my head?' },
     'voice-gone': { text: 'My voice. It landed in the bell garden.' },
@@ -205,7 +205,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
 //   jar:   in the Chime vault when it opens, a jar of light holding a voice that isn't from the town (Pim, from the lab),
 //          on a loop; Zip's two thoughts after it; then the lab hears itself (cut-in "jar")
 export const STORY_CLUES = {
-  berth: { at: [4.25, -11.8] as [number, number], yaw: -.25, plates: [{ text: 'COURIER 15', y: 1.3 }, { text: 'COURIER 14 · VACANT', y: .98, old: true }] },
+  berth: { at: [1.15, -11.8] as [number, number], yaw: -.25, plates: [{ text: 'COURIER 15', y: 1.3 }, { text: 'COURIER 14 · VACANT', y: .98, old: true }] },
   cloth: { at: [-31.0, 103.2] as [number, number], yaw: -1.107, w: 2.1, lines: ['v14 · eval 0931', 'Q: “Is the bridge safe?”', 'A: “Yes.”', 'rating ★★★★★ · PASS'], thought: 'eval-cloth', reach: 3.2 },
   jar: { speaker: 'Pim', line: 'v14, say something else. Anything else.', after: 1.6, again: 7, times: 3, near: 9, thought: 'jar', cue: 3.5 },
 };

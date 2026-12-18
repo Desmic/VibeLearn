@@ -15,10 +15,13 @@ const L = {
   uProjInv: { value: new T.Matrix4() }, uCamWorld: { value: new T.Matrix4() },
 };
 /** the time and the light (a SkyMood state fits: sunDir, sunColor, hemiSky, shade colour) */
-export function tickWater(t: number, light?: { sunDir: T.Vector3; sunColor: T.Color; hemiSky: T.Color; shade?: T.Color }) {
+export function tickWater(t: number, light?: { sunDir: T.Vector3; sunColor: T.Color; sunIntensity?: number; hemiSky: T.Color; shade?: T.Color }) {
   L.uTime.value = t;
-  if (light) { L.uSunDir.value.copy(light.sunDir).normalize(); L.uSunCol.value.copy(light.sunColor); L.uSky.value.copy(light.hemiSky); if (light.shade) L.uShade.value.copy(light.shade); }
+  if (light) { L.uSunDir.value.copy(light.sunDir).normalize(); L.uSunCol.value.copy(light.sunColor).multiplyScalar(Math.max(0, light.sunIntensity ?? 3.7) / 3.7); L.uSky.value.copy(light.hemiSky); if (light.shade) L.uShade.value.copy(light.shade); }
 }
+
+// Shared references keep the sky lake and the smaller pools in the same light.
+export const waterLight = {uSunDir:L.uSunDir, uSunCol:L.uSunCol, uSky:L.uSky, uShade:L.uShade};
 
 const NOISE = /* glsl */`
   float wH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -209,9 +212,9 @@ const poolFrag = /* glsl */`
     float hz = wN((p + vec2(0., e)) * 2.2 + uTime * .35) + .5 * wN((p + vec2(0., e)) * 5.3 - uTime * .6);
     vec3 N = normalize(vec3(h0 - hx, e * 6., h0 - hz));
     vec3 V = normalize(cameraPosition - vPosW);
-    float fres = pow(1. - clamp(dot(N, V), 0., 1.), 4.);
+    float fres = .0204 + .9796 * pow(1. - clamp(dot(N, V), 0., 1.), 5.);
     vec3 col = mix(uDeep, uShallow, smoothstep(.2, 1., r));
-    col = mix(col, uSky * 1.05 + .04, .2 + .7 * fres);
+    col = mix(col, uSky * 1.05 + .04, fres);
     vec3 H = normalize(uSunDir + V); col += uSunCol * pow(max(dot(N, H), 0.), 220.) * 3.;
     col += uShallow * uGlow * (.5 + .5 * wN(p * 3. + uTime * .2));
     // a ring of foam where the water laps the stones

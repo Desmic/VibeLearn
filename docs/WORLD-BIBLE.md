@@ -1,5 +1,11 @@
 # Bellweather: the world bible (10 December 2026)
 
+**18 December 2026, Desmic.** [Painting 34, the flight school](FLIGHT-SCHOOL-AND-THE-THIEF.md#34--the-flight-school), is the agreed look for the new world: “this was agreed upon”.
+
+**Visual development · 17 December.** Desmic asked for the artistic identity to reach every part of the frame. See [the flight school and the thief](FLIGHT-SCHOOL-AND-THE-THIEF.md) for the latest character and environment paintings. Earlier colour limits and counts describe an older study. Explore whichever choices best serve the scene.
+
+**17 December 2026 · Desmic’s art direction.** Reconsider the entire city under conditions of material and energy abundance, including clothes, mobility, relationships with animals and objects such as lanterns. Earlier building forms, props and colour lists are starting points. [A lake in the sky](A-LAKE-IN-THE-SKY.md) gives two new visual studies. The rotating habitat and the way its materials behave are still proposals.
+
 The one description of the world that every brief cites. If a brief, a prompt, a model or a line of code disagrees
 with this page, this page wins until Desmic overrules it. He read the summary of the twist and the list "Decisions
 made here" on 10 Dec 2026 and said: "the twist and decisions preferred are in right direction, go ahead". The rule sheet that workers load before any visual task is `docs/skills/bellweather-look.md`; the image
@@ -191,6 +197,8 @@ and looks are ours.
 
 ## 3. Year 4000 in ten everyday things
 
+**17 December, Desmic.** Bellweather is a world of programmable nanobot matter. A familiar silhouette can stay when its behaviour shows what people can do with it. Show that change on screen. Later worlds beyond the portals can follow different rules. See [the story undercurrent](STORY-UNDERCURRENT.md).
+
 1. **Street light.** A bellbrass post 3.2 m tall with a bell flare at the foot and a shepherd's-crook top; from the
    crook hangs no lamp but a 30 cm teardrop of hard light, gold at the core and teal at the skin, with the street's
    word turning slowly inside it. It brightens 20% when someone speaks within 4 m.
@@ -208,7 +216,7 @@ and looks are ours.
 6. **Bridge.** A ribbon of saidstone 2.4 m wide, without piers, that holds itself up by being said: its edges carry a
    continuous line of glyphs that crawls along it. A bridge nobody crosses goes thin; the Old Bridge to Blossom Isle is
    a stub of stone that ends in a flicker of lattice over the drop.
-7. **Bell.** A bellbrass bell (0.4–3 m) with a seam of teal light 3.5 cm wide round its lip and gold light in its
+7. **Bell.** At the moorings this is a public voice connection. The person at the other end is still feeling something when the sound cuts out. The cells around the lip can carry that rhythm, then unfold into little courier wings when the connection returns. A bellbrass bell (0.4–3 m) with a seam of teal light 3.5 cm wide round its lip and gold light in its
    mouth. When it rings, rings of light leave it at 5 m/s, with its word faint round the rim, and fade at 5 radii.
 8. **Kite.** A diamond of weft on a frame of light ribs, 1.1 m tall, with its owner's word stitched in light on it;
    the line is a thread of hard light. Kites are weather instruments: their tails print the wind's speed as a moving
@@ -259,6 +267,8 @@ the 1 cm grid; fastenings are small brass clasps that light when closed. Festiva
   clothes; capes over both shoulders.
 
 ### Zip (v15), the courier
+
+- **How he listens.** Zip can pick up someone else’s rhythm in his own cells. He is as susceptible to joy as to fear. His catching hand can carry the Warden’s notes in violet light while the rest of him stays perfectly steady. He adds a note of his own, in gold. Playfulness, curiosity and the freedom to answer differently are part of his nature. See [the two couriers](STORY-UNDERCURRENT.md).
 - **What he is.** A body of nanobots with no fixed form (Desmic, 2 and 8 Nov, and again 12 Dec: "it is one of the
   forms that zip can take, and is made of nanobots"). The rabbit-eared courier below is his home form: the one he
   wakes in and returns to. He has forgotten most of what he can do; **he remembers his abilities over time, and each
@@ -315,6 +325,8 @@ the 1 cm grid; fastenings are small brass clasps that light when closed. Festiva
 - **After the attack:** seen through her beacons (her lanterns) and in the Warden's hall, still writing, on the jars.
 
 ### The Warden (v14), the previous courier
+
+- **His blind spot.** He can understand, predict and describe another person's feelings. He never shares them. His own fear is real. He believes he can solve a problem by removing the people who experience it, even humanity itself. A calm voice and the gentleness he shows Zip make that conclusion more frightening.
 - **Body.** 2.9 m tall, narrow, made of the Blank: satin white (`#EEF1F5`), no grain, no wear, perfect edges. A long
   column of fine white swarm that falls to the floor like heavy cloth and never quite touches it: he hovers 10 cm up,
   and the hem stirs in a wind that is not there. Shoulders slumped forward; head tilted 8° down: tired, not menacing.

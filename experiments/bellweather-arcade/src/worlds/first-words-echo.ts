@@ -49,9 +49,9 @@ export const ECHO_SAYINGS: Sayings = {
     // the children's chant, chalked on a slate by the kite flyers in the court
     { id: 'chant', kind: 'chalk', title: 'Our chant', at: [-3.9, 1.25, -7.3], yaw: 1.2, w: 1.25, step: 0 },
     // the festival poster on the east side of the court, toward the rail where the Blossom Isle can be seen
-    { id: 'festival', kind: 'poster', title: 'Spring Festival', at: [4.7, 1.35, -6.75], yaw: -1.3, w: 1.2, step: 0 },
+    { id: 'festival', kind: 'poster', title: 'Spring Festival', at: [6.8, 1.35, -5.8], yaw: -1.3, w: 1.2, step: 0 },
     // the harbour log, on its board by the pilot stone, turned to whoever comes up to the stone (and in view of the engine)
-    { id: 'harbour-log', kind: 'board', title: 'Harbour log', at: [.6, 1.3, -10.9], yaw: .55, w: 1.25, step: 0 },
+    { id: 'harbour-log', kind: 'board', title: 'Harbour log', at: [-1.55, 1.3, -11.25], yaw: .55, w: 1.25, step: 0 },
     // said by the townsfolk (worlds: ECHO_SOURCES; their spot and step come from there)
     { id: 'crosswind', kind: 'voice', title: 'Overheard', source: 'crosswind', at: [0, 0, 0], yaw: 0, step: 0 },
     { id: 'wind', kind: 'voice', title: 'Overheard', source: 'wind', at: [0, 0, 0], yaw: 0, step: 0 },

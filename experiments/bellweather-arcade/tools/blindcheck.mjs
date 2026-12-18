@@ -34,6 +34,13 @@ for (const f of ['tester.md', 'tester-pixels.md']) {   // the brief, and its pix
 const { personas } = JSON.parse(readFileSync('tools/playtest/personas.json', 'utf8'));
 for (const [id, text] of Object.entries(personas)) { const l = briefLeaks(text, design); ok(`persona "${id}" is who they are, not what to look for`, !l.length, l.join(', ')); }
 
+// The play server drops questions with unmet design words. Check the
+// milestone interview even against an early stop, before anything was seen.
+const pass = readFileSync('tools/playtest/pass-questions.md', 'utf8').trim().split(/\r?\n/);
+for (const line of pass.filter(Boolean)) {
+  const leaks = questionLeaks(line, design, new Set());
+  ok('pass interview starts cold: ' + line.slice(0, 32), !leaks.length, leaks.join(', '));
+}
 // the interview guard on made-up cases (no game words: a pretend design about a kite shop)
 const d = designVocabulary({ nouns: ['Kestrel'], intents: ['A kite flies when the wind is behind it. Tension in the string matters.'] });
 const met = metWords(['Fly the kite', 'string', 'I pulled the thing and it went up']);

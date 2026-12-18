@@ -424,6 +424,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     setBeacon(p: T.Vector3 | null, arrowOnly = false) { beacon.visible = !!p; beaconArrowOnly = arrowOnly; if (p) beacon.position.copy(p); },
     /** where the goal beacon is (null when none): the camera can glance at a new goal */
     get goalText() { return goal.hidden ? '' : goal.textContent ?? ''; },
+    voiceGuide(show: boolean) { edge.classList.toggle('voice-guide', show); },
     get beaconAt(): T.Vector3 | null { return beacon.visible ? beacon.position : null; },
     /** where the goal's marker shows (tests: is it on screen, near the centre) */
     get markerAt(): T.Vector3 | null { return beacon.visible ? markerV.copy(beacon.position).setY(beacon.position.y + (beaconArrowOnly ? 1.2 : gem.position.y)) : null; },
@@ -710,6 +711,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
           // run 24, an arrow on the stick took the thumb
           if (L < 56 && Tp > 51) { if (a < -Math.PI * .6 || a > Math.PI * .9) Tp = 51; else L = 58; }
           if (Tp > 78) Tp = 78; if (L > 92) L = 92; if (L < 8) L = 8; if (Tp < 10) Tp = 10;
+          // A diagonal behind Zip otherwise lands on his chest in the shoulder camera.
+          if (edge.classList.contains('voice-guide') && Tp >= 50 && L < 56) L = 8;
           edge.style.left = `${L}%`; edge.style.top = `${Tp}%`;
           edge.style.transform = `translate(-50%,-50%) rotate(${-a}rad)`;
         }

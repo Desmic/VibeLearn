@@ -1,6 +1,29 @@
 # Daily log
 
-This log covers the VibeLearn project from 7 September 2026 to 14 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+This log covers the VibeLearn project from 7 September 2026 to 18 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+
+## Friday 18 December 2026
+
+- Codex fixed overlapping Warden lines and a second collision by the bell frame, added Mira's swallow of light, and rewrote the play-test procedure: play the build directly, then use a fresh player at a milestone.
+- Desmic confirmed painting 34 (the flight school) as the agreed look of the new world. The pages of the 17th had called it a candidate; Claude corrected them.
+- Claude played the city level from the title to the Blossom gate in installed Chrome on the RTX, about 15 minutes, at 7 to 14 ms a frame. It can be finished without help. Eight findings are in FLOATING-CITY: three interface styles in one level, little of painting 34 in the game yet, Mira's face on the back of her head in the portal shot, camera faults, a dead end in the skiff sentence.
+- Nobody has listened to the level, and no blind tester has played it.
+- The work of 16 to 18 December (85 files) was committed in one commit as Codex's and Claude's work. Nothing was pushed.
+
+## Thursday 17 December 2026
+
+- Desmic's story direction: the Warden (v14) can model suffering but never shares it, and chose removal over repair; Zip (v15) shares what others feel. Alignment is told as a journey. The pages STORY-UNDERCURRENT, VISION-2.1, the script and the world bible carry it.
+- The city level got its shape from a loose letter to Blossom: Mira's opening and bargain, the portal, the Warden's seal of three bells with typed counters, a lake that rises beside the skiff, the flight school's red roofs in the distance.
+- Paintings 30 to 34 were made with ChatGPT for a new world of abundance in the year 4000; 34 is the flight school.
+- Six routes through the level pass a scripted check. A browser run stopped on a blocked Visual Studio telemetry connection; Desmic said to keep it blocked.
+- A note on texture compression: nothing to change now.
+
+## Wednesday 16 December 2026
+
+- Desmic: Bellweather comes first, a game people play for its own sake; the platform draws on what works in it. Game previews open without sign-in.
+- Codex took over on the PC, wrote the project map and made a recovery bundle of the repository.
+- Free creation now reads a whole phrase ("a bridge of flowers", "a kite that carries me").
+- Wind Garden, a crossing between two gardens made with words, was published as a public preview. The Render demo and the Claude artifact were not changed.
 
 ## Monday 14 December 2026
 

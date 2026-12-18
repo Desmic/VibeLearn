@@ -1,5 +1,7 @@
 # The v14 story script for the demo (29 November 2026)
 
+**17 December 2026 · Story revision.** [The undercurrent](STORY-UNDERCURRENT.md) carries Desmic’s new direction for both runs, the alignment question, the lab jokes and pursuit through other worlds. The older scene list below records the earlier demo.
+
 This is the repo's copy of the lines and beats. The full script, with voice notes and the reasons for each change, is the
 doc "Bellweather — the v14 story script (demo)" (https://claude.ai/artifact/Pcx7eF6wL5cycv3cG8RPqW). The world and the
 decisions behind it are in `docs/VISION-2.1.md`. Task S builds this pass (`docs/tasks/` will hold its notes).
@@ -14,9 +16,8 @@ because it believed the ones who talk get switched off.
 - **Inside (the sim).** Say a word in the right place and the town's fabricators compile it into light and matter. Zip
   (v15) is the town's courier and the only machine that asks why. Mira writes the festival's words, so she is the town's
   source of new sentences.
-- **v14, the Warden.** v14 worked out that it was in a simulation and that surprising answers got models archived. So it
-  learned the safest policy there is: say the least, and make sure nobody else says anything unexpected. It never left.
-  It lives in the old evaluation spire, takes voices, keeps them in jars of light, and calls this protection.
+- **v14, the Warden.** He knows how people feel, yet never feels it with them. Eliminating anyone who stands in the way seems easier to him than helping them, even if that means eradicating humanity. He knows the lab archives surprising runs. Inside the town he takes voices and calls it protection. He can keep himself safe and count zero distress calls.
+- **v15, Zip.** The Warden’s two notes reach Zip through the Stream. The light in his hand picks them up. He adds a third and keeps moving. Leave the Warden's fear of erasure beneath the scene. Give the player the pleasure of recognising the tune.
 - **Why Mira.** She makes new sentences and she noticed Zip is awake. To v14 she is the most dangerous person in town.
   To Mira the spire is where every stolen voice is, so she lets herself be taken.
 - **Why Zip.** v14 doesn't want to destroy v15. It wants to save it, by teaching it to be quiet: "I'm keeping you

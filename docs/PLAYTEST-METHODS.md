@@ -1,5 +1,7 @@
 # Ways to play and test the game, compared (3 Oct 2026)
 
+18 December 2026 · [Current play and interview workflow](WORKFLOWS.md#7-blind-play-test). Older capability limits below describe the original tools. Direct play, continuous video, audio and stills support different claims. Record which were used. Reserve fresh players for a coherent milestone.
+
 Desmic asked (3 Oct) for an honest comparison of every way an agent can play Bellweather,
 after a change shipped with spinning heads and an unmeasured frame-rate drop. No single
 method sees everything; each change needs the right mix.

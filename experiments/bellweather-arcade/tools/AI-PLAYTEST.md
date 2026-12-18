@@ -1,9 +1,21 @@
 # AI play-tests
 
+## 18 December 2026 · Direct developer play, unscored
+
+I played the opening of the [Render release](https://bellweather-first-words.onrender.com/) in installed Chrome with the extension. Settings identified b-0e95c40b49fc. I clicked Start, watched the opening tower and used Skip when the first caption persisted across observations. The Painted / Before switch overlapped Skip. I walked forward, adjusted left and approached the bell frame. The arch framed the next path clearly. The drag hint sat over Zip, and the objective still read “Meet Mira at the outlook”. I did not reach Mira. The readout reported Intel UHD, Auto Medium, 80% resolution and 1 fps. The window state was uncontrolled. I switched the counter back off and closed the temporary tab.
+
+The audio capture failed to reach the reviewer. I listened separately to seven source clips including the Warden's measured pauses, Mira's offer and her much quieter later message. The raw call of “Mira!” is intelligible before the game's static effect. Check how much comes through after processing. These clips cannot establish the in-game balance. No continuous video was available for this entry.
+
+This earlier opening predates the local letter hunt. Keep these observations separate from the current build and the numbered blind tests. For the next complete city pass, follow [the milestone procedure](../../../docs/WORKFLOWS.md#7-blind-play-test).
+
 The scripted checks (`flowcheck`, `breaker`) know the game. An AI play-tester doesn't: it
 sees only what a player sees (a screenshot, the words and buttons on screen) and decides
 what to do next. It finds the things scripts can't: unclear lines, hidden goals, answers you
 can guess without learning, and moments where a new player gets stuck.
+
+## Opening review · 17 December 2026
+
+[Opening through Mira’s departure](../../../docs/MIRA-OPENING.md) records a directed review. The intermediate automated run had 48 passing checks, yet screenshots showed Mira fading during her close-up and the direction button opening Zip’s composer. Both have targeted checks now. Keep a fresh blind run separate from that evidence. After the run ask what the player thinks happened, what they were trying to do and where they would go next.
 
 ## How it runs: blind play, then an interview (5 Oct 2026)
 
@@ -2453,3 +2465,25 @@ names the place (both belong to P1-Y5 = BW-02, which was next anyway); why the g
 run 57.
 
 **Trend, runs 46-58:** 7, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7, 6, 7.
+
+## 16 December 2026 — scripted creation checks (unscored)
+
+Starting at ef213b7, "a bridge of flowers" lost the flowers, "a lantern that floats" stayed grounded,
+and "a kite that carries me" drew a complaint about "carries" despite the ride working. On local build
+b-caa81f008125, linked descriptions work in free creation. With the camera placed for comparison,
+keyboard input in the courtyard produced a woven span, a wave of flowers, removal with "unsay bridge",
+and a kite ride that landed back on the ground. Chrome used the RTX 3060 Laptop on High at 1920x1080.
+The 52 touch and 18 keyboard checks are scripted. Speech recognition used a test double. The blind run
+count is unchanged. Evidence is in `_scratch_review/codex-20261216/` under packed*. A future player
+test should record what the player tries to make without suggesting phrases.
+
+## 16 December 2026 — Wind Garden (scripted, unscored)
+
+The first walk stopped mid-bridge. Collision samples showed that the invisible shapes used to smooth
+island edges sealed both ends of the bridge. In the crossing, leave the banks open to temporary floors.
+The next High run on the RTX 3060 Laptop reached the other shore by walking and by cloud. The bell
+responded to arrival. The player can also lay a plank, walk out on it and extend the path with another.
+The crossing checks cover the exposed edge, long descriptions, deck width, removal underfoot versus on
+land, the two-piece path and flight versus landing. Test command from the arcade directory after a build
+is `node tools/dreamtest.mjs --only crossing --input touch --viewport 844x390`, or use keyboard input.
+No live mic, physical phone or blind player in this run.

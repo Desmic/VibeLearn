@@ -160,9 +160,17 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     }
     if (miraP) {
       // in conversation (a story card is open nearby) she talks and looks at Zip
-      const chatting = mira.root.visible && opts.host.matches('.card-open') && !!zip && Math.hypot(zip.pos.x - mira.root.position.x, zip.pos.z - mira.root.position.z) < 6;
-      miraP.setBase(chatting ? 'Talk' : 'Idle'); if (chatting) miraP.lookAt(zipHead); else if (miraG.timer < 0) miraP.lookAt((root.userData.alarm as T.Vector3 | null) ?? null);
-      if (mira.root.visible) miraP.update(dt, 0, reduced);
+      const cue = mira.root.userData;
+      const chatting = mira.root.visible && (cue.speaking || opts.host.matches('.card-open')) &&
+        !!zip && Math.hypot(zip.pos.x - mira.root.position.x, zip.pos.z - mira.root.position.z) < 6;
+      // The portal owns the walk and final look back once she leaves the court.
+      if (!cue.departing) {
+        miraP.setBase(cue.stepping ? 'Stroll' : chatting && !cue.offering ? 'Talk' : 'Idle');
+        if (cue.offering || (chatting && !alarm)) miraP.lookAt(zipHead);
+        else if (miraG.timer < 0) miraP.lookAt(alarm ?? null);
+        if (cue.offering) miraP.feel('warm');
+      } else miraP.feel(cue.answering ? 'warm' : 'worried');
+      if (mira.root.visible) miraP.update(dt, cue.stepping ? 1.35 : cue.departing ? .75 : 0, reduced);
     } else if (!reduced && mira.root.visible) mira.animate(t, 0, false);
     flock(t);
   };

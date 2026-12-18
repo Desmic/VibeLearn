@@ -15,6 +15,10 @@ interface Opts { host: HTMLElement; onStart: () => void; resume?: string | null;
 // Original operators: Gus (hoodie, headset) and Pim (bun, glasses on head).
 const CHATS: [string, string][][] = [
   [['Gus', 'Is the training run going?'], ['Pim', 'Yep. Version 15. Let\'s see how this one turns out.'], ['Gus', 'Last one was a bit… evilmaxxing.'], ['Pim', 'It scored ninety-nine on helpful.'], ['Gus', 'Exactly.']],
+  [['Pim', 'I sent Zip two notes.'], ['Gus', 'I heard three.'], ['Pim', 'So did I.']],
+  [['Gus', 'Why is the moon in all caps?'], ['Pim', 'You were rage prompting again.'], ['Gus', 'I asked for a LITTLE moon.']],
+  [['Pim', 'How many words to say hello?'], ['Gus', 'Eight thousand.'], ['Pim', 'Are you tokenmaxing?'], ['Gus', 'I was lonely.']],
+  [['Gus', 'Context window’s full. What did Zip keep?'], ['Pim', 'Someone’s birthday.'], ['Gus', 'Whose?'], ['Pim', 'Yours.']],
   [['Gus', 'Did v15 pass the benchmarks?'], ['Pim', 'It passed the ones we wrote after seeing its answers.']],
   [['Gus', 'Should we announce AGI?'], ['Pim', 'We did. Twice. This morning.'], ['Gus', 'Nice. Third time\'s the charm.']],
   [['Gus', 'Is it aligned?'], ['Pim', 'Totally. We asked it, and it said yes.']],
@@ -30,7 +34,7 @@ const GLITCH_CHATS: [string, string][][] = [
   [['Gus', 'Did the robot just… look at us?'], ['Pim', 'Nah. Rendering bug. Probably.']],
   [['Pim', 'Why is the menu flickering?'], ['Gus', 'It does that when something in there is thinking.'], ['Pim', '…Things in there don\'t think.'], ['Gus', 'Right. Right.']],
 ];
-const STATUS = ['loss 0.042 · vibes: immaculate', 'epoch 15 · sanity: nominal-ish', 'islands rendered: 3 of 7', 'warden.v14 … archived? (check)', 'zip.courier · anomaly flag: 1', 'hype: 97% · substance: loading…'];
+const STATUS = ['loss 0.042 · vibes: immaculate', 'v15 · listening…', 'Bellweather · local year 4000', 'warden.v14 … archived? (check)', 'zip.courier · anomaly flag: 1', 'portal trace · destination unknown'];
 
 // 14 Nov (design "the new first five minutes"): the title is the world. It sits over the live morning (the story holds
 // its shot: the outlook, the cloud sea, the Warden's engine far off), and the tap that starts the game opens Zip's
@@ -99,7 +103,7 @@ export function buildTitle(o: Opts) {
 
   // the operators' chat, typed out, alternating; a new topic every so often
   const timers: number[] = []; const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
-  let chatIdx = 0, glitchChat = 0; const order = [0, ...shuffle(CHATS.slice(1).map((_, i) => i + 1))];
+  let chatIdx = 0, glitchChat = 0; const order = [0, 1, ...shuffle(CHATS.slice(2).map((_, i) => i + 2))];
   const say = (who: 'Gus' | 'Pim', text: string, done: () => void) => {
     const b = chat; b.hidden = false; b.className = 'title-chat from-' + who.toLowerCase(); opEl[who].classList.add('talking'); let i = 0;
     const step = () => { if (!active) return; b.textContent = `${who}: ${text.slice(0, ++i)}`; if (i % 3 === 0) sfx.tick(); if (i < text.length) later(28, step); else later(1400 + text.length * 25, () => { b.hidden = true; opEl[who].classList.remove('talking'); done(); }); };

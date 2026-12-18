@@ -6,18 +6,22 @@ description: Art-direction rules for Bellweather. Load before touching anything 
 
 # Bellweather: the look (rule sheet, 10 Dec 2026)
 
+**18 December 2026, Desmic.** [Painting 34](../FLIGHT-SCHOOL-AND-THE-THIEF.md#34--the-flight-school) is the agreed target for the new world. Judge new art against it first.
+
+**17 December update.** See [the flight school and the thief](../FLIGHT-SCHOOL-AND-THE-THIEF.md) for Desmic’s request for a more distinctive look and the latest visual studies. Treat the earlier palette, percentages and counts as adjustable starting points. The new studies explore ink shadows, coral, pale yellow, turquoise, angular painted faces, folded forms and print textures in motion.
+
 The world in one line: a warm festival sky town in year 4000 where speech compiles into matter, everything made
 carries the sentence that made it, and what nobody says frays back to lattice. Read `docs/WORLD-BIBLE.md` for the
 why; this sheet is the how. A rule here that blocks the bar is raised with Desmic, not ignored.
 
-## 1. Palette (hex; nothing outside this list without a note in your report)
+## 1. Original palette study
 | Role | Hex |
 | --- | --- |
 | Bellbrass lit / mid / shade | `#F2D49A` `#C99A4E` `#7E5A2E` |
 | Rose saidstone lit / mid / shade | `#F3CDBA` `#E2A89A` `#A86E78` |
 | Cream porcelain | `#F4EAD6` |
 | Coral | `#D98A6A` |
-| Ink navy (max 15% of a frame) | `#203448` |
+| Ink navy | `#203448` |
 | Dusk violet | `#5B4A8E` |
 | Shadow ink (darkest town value) | `#2C2350` |
 | Meadow green / leaf teal | `#466D58` `#2A766B` |

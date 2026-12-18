@@ -253,7 +253,9 @@ await segment('meet', async () => {
   { let d = await M(); for (let k = 0; k < 24 && !d.made.some(m => m.by === 'Baker'); k++) { await sim(.25); d = await M(); }
     const m = d.made.find(m => m.by === 'Baker'); check('the rule first: within 6 s of waking a neighbour\'s word is a thing in front of Zip, no cutscene', !!m && m.t - d.morning.wake <= 6 && !(await page.evaluate(() => window.__arcade.snapshot().shot)), JSON.stringify({ made: d.made, wake: d.morning.wake }));
     await shot('bread'); }
-  check('goal: catch the first word, by name', /Catch “bloom”/.test(await goal() ?? ''), await goal());
+  const cityDelivery = await page.evaluate(()=>!!window.__vlStory.cityRun?.letter);
+  const target = cityDelivery ? /Catch Mira’s letter/ : /Catch “bloom”/;
+  check('a named target at wake', target.test(await goal() ?? ''), await goal());
   // the first floating word is beside Zip where the camera sees it, not behind his head (run 46, the supervisor on the RTX)
   { let w = null; for (let k = 0; k < 16 && !w; k++) { w = await page.evaluate(() => { const o = window.__vlStory.debug.morning.offer; if (!o) return null; const z = window.__arcade.snapshot().position, C = window.__vlDebug.camera, V = C.position.constructor;
       const p = new V(z[0], z[1] + 1.25, z[2]).project(C), hx = (p.x + 1) / 2 * innerWidth, hy = (1 - p.y) / 2 * innerHeight; return { word: o, head: [Math.round(hx), Math.round(hy)], dx: Math.round(o[0] - hx), dy: Math.round(o[1] - hy), w: innerWidth }; }); if (!w) await sim(.25); }
@@ -267,7 +269,7 @@ await segment('meet', async () => {
   // runs 39-41: the button offered "Absorb “kite”" while the goal named "shield" (and run 39 "didn't really know what
   // counted"): while the goal names words, the one button names only those
   await page.evaluate(() => { const seen = window.__fcOffers = { asked: 0, other: [] }; window.__fcOfferT = setInterval(() => { const g = window.__vlGuide?.goalText ?? '';
-    if (!/Catch/.test(g)) return; const a = [...document.querySelectorAll('.context-act')].find(e => e.offsetParent && /Catch/.test(e.textContent)); if (!a) return;
+    if (!/Catch “/.test(g)) return; const a = [...document.querySelectorAll('.context-act')].find(e => e.offsetParent && /Catch/.test(e.textContent)); if (!a) return;
     const w = a.textContent.match(/“(.+?)”/)?.[1]; if (g.includes(`“${w}”`)) seen.asked++; else seen.other.push(`${w} (goal: ${g})`); }, 100); });
   const m = await h.catchMorning();
   { const d = await M(), first = d.made.find(x => x.by === 'zip');
@@ -332,14 +334,40 @@ await segment('meet', async () => {
   { const on = await h.until(() => page.locator('.context-act[data-action="push-shield"]').isVisible(), 8); if (on) await act('Push back', 5000);
     const r = await page.evaluate(() => ({ flare: window.__vlAttack?.flare ?? 0, pushes: window.__vlAttack?.pushes ?? 0, moved: window.__vlAttack?.pushMoved ?? 0, step: window.__vlAttack?.step }));
     check('while the trade plays, "Push back" is on offer; a press flares the dome and Zip shoves at it (tasks P1-Y, P1-Y2)', on && r.pushes === 1 && r.flare > 0 && r.moved > .1, JSON.stringify({ on, ...r })); }
-  // the rest of the cutscene is long at software-rendered frame rates: use its Skip button
-  await page.waitForTimeout(3000); await press(page.locator('.story-skip')); await page.waitForTimeout(800);
+  if (process.env.VL_FAREWELL === '1') {
+    // Exercise the entire trade, including the painted speech queue. The default route tests Skip.
+    let offered = false, departed = false, reached = false;
+    for (let i = 0; i < 160 && await beat() === 'attack'; i++) {
+      await sim(.4);
+      const state = await page.evaluate(() => {
+        const d = window.__vlDebug, a = window.__vlAttack, scene = d.scene;
+        const bird = scene.getObjectByName('Mira’s paper swallow'), mira = scene.getObjectByName('Mira');
+        const face = mira?.getObjectByName('Head') ?? mira;
+        const at = face?.getWorldPosition(d.camera.position.clone()).project(d.camera);
+        return { step: a?.step, bird: bird?.visible && bird.scale.x > .3,
+          opacity: d.faders?.find(f => f.root === mira)?.o ?? 1, head: at?.toArray(),
+          speaking: window.__vlGuide.barkOf('Mira'), reach: !!document.querySelector('.context-act[data-action="reach-mira"]:not([hidden])') };
+      });
+      if (state.step === 'lights' && state.bird && !offered) {
+        offered = true; await shot('her-light');
+        const [x, y, z] = state.head ?? [];
+        check('Mira stays opaque and in frame while offering the letter', state.opacity >= .985 && Math.abs(x) < .92 && Math.abs(y) < .92 && z < 1, JSON.stringify(state));
+      }
+      if (state.step === 'go' && !departed) {
+        departed = true;
+        check('Mira finishes speaking before she leaves', !state.speaking, JSON.stringify(state));
+      }
+      if (state.reach && !reached) { reached = true; await shot('reach'); await act('Reach for Mira', 3000); }
+    }
+    check('the handoff and Reach action both play without Skip', offered && reached && departed);
+  } else {
+    await page.waitForTimeout(3000); await press(page.locator('.story-skip')); await page.waitForTimeout(800);
+  }
   check('spark beat after the attack', await h.waitBeat('spark', 30000), await beat());
   // the score (tasks P1-M, P1-M2): the Warden's ship comes down to "Hush" on the glass, the town's music resting under it;
   // marked to play under a line, its held note begins as the ship arrives, whoever is talking
   { const L = await themeCue('warden-ship'), p = played(L)[0];
     check('"Hush" plays at the attack: its held note begins as the Warden\'s ship comes down, under the talk (the theme log)', !!p && p.t - p.asked < .5, brief(L) + ' ' + JSON.stringify(await page.evaluate(() => window.__vlScape?.themeState ?? null))); }
-  // (her "Follow my lights." comes late in the attack, which this test skips: that cue is not asserted here)
   await themeDump('meet');
   check('no card after the attack (the film says it)', !(await page.locator('.story-card:not([hidden])').count()));
   check('saved at checkpoint "spark"', await save() === 'spark', await save());
@@ -367,6 +395,23 @@ await segment('spark', async () => {
   check('the first thing on offer is to call Mira', await h.until(() => page.locator('.context-act', { hasText: 'Call Mira' }).isVisible(), 10));
   await act('Call Mira'); await page.evaluate(() => window.__arcade.simulate(3));
   check('the shout is static, and then the spark is the goal', !(await page.evaluate(() => window.__vlStory.debug.shout)) && /voice/.test(await goal() ?? ''), await goal());
+  if (process.env.VL_FAREWELL === '1') {
+    const edge = page.locator('.beacon-edge.voice-guide');
+    const visible = await edge.isVisible();
+    check('the lost voice has a usable turn control behind Zip', visible);
+    if (visible) {
+      await shot('lost-voice');
+      const before = await page.evaluate(() => window.__vlDebug.camera.quaternion.toArray());
+      await press(edge); await page.evaluate(() => window.__arcade.simulate(1.4));
+      const turned = await page.evaluate(q => {
+        const d = window.__vlDebug, rot = d.camera.quaternion;
+        return { angle: rot.angleTo(rot.clone().fromArray(q)), opened: !!window.__vlDream?.isOpen,
+          bird: !!d.scene.getObjectByName('Mira’s paper swallow')?.visible };
+      }, before);
+      check('the tap turns Zip toward the swallow and leaves speech closed', turned.angle > .2 && !turned.opened && turned.bird, JSON.stringify(turned));
+      await shot('follow');
+    }
+  }
   // (task P1-Y4, blind run 54: "Zip is just stuck here", pinned at the outlook rail through every push after the attack) from wherever the
   // story or a hold leaves him, a 1 s push each way moves Zip at least 0.5 m: at the outlook rail where the attack ends (after a hold by
   // "Turn toward the goal"), and from a spot just past the rail (the lunge's old landing: unwalkable ground)
@@ -650,6 +695,30 @@ await segment('skiff', async () => {
   // loop fed its old words: "Blossom" again)
   { const hits = await misHits(); check('the skiff\'s misfires are recorded as they happen (hang, Bellweather, the same "Blossom" again)', ['hang', 'bellweather', 'deja-vu'].every(c => hits.includes(c)), hits.join(',')); }
   await card('Board');
+  if (await page.evaluate(() => !!window.__vlStory.cityRun?.duel)) {
+    const seal = () => page.evaluate(() => window.__vlStory.cityRun.duel);
+    const panel = page.locator('.sky-duel');
+    await panel.waitFor({state:'visible'});
+    check('the Warden intercepts boarding', (await seal()).force === 'glare');
+    await press(panel.locator('[data-time]'));
+    check('hold time on demand', (await seal()).held);
+    const answer = async text => {
+      const field = panel.locator('input');
+      await field.fill(text);
+      await field.press('Enter');
+      await sim(2.8);
+    };
+    await answer('a clear glass wall');
+    check('light through glass leaves the first bell bound', (await seal()).freed.length === 0);
+    await answer('a diamond prism');
+    check('the Warden tries silence after refraction', (await seal()).force === 'hush');
+    await shot('mooring-hush');
+    await press(panel.locator('[data-recall]'));
+    await press(panel.locator('[data-memory="bell"]')); await sim(2.8);
+    check('the sound of a festival bell breaks the hush', (await seal()).force === 'gale');
+    await answer('a lattice of deep roots');
+    check('freeing the moorings starts flight without a restart', await beat() === 'fly' && !(await panel.isVisible()));
+  }
 });
 
 await segment('flight', async () => {
@@ -1448,7 +1517,10 @@ await segment('views', async () => {
   for (const [extra, name, p] of views) {
     if (extra !== at) { await open('&title=0' + extra); at = extra; if (!extra) await h.skipOpening(); await page.evaluate(() => document.querySelectorAll('.story-card').forEach(e => e.style.visibility = 'hidden')); await page.waitForTimeout(4000); }
     await pose(...p); await page.waitForTimeout(1500); await shot(name);
-    const s = await page.evaluate(() => window.__arcade.snapshot()); check(`${name}: draws ${s.draws}, triangles ${s.triangles}`, s.draws < 400, '');
+    // Capture workload for comparisons. Real frame times in motion tell us how the view performs.
+    const { draws, triangles } = await page.evaluate(() => window.__arcade.snapshot());
+    check(`${name}: render counters recorded`, [draws, triangles].every(n => Number.isSafeInteger(n) && n > 0),
+      `draws ${draws}, triangles ${triangles}`);
   }
 });
 

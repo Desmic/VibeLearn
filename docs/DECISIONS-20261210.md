@@ -1,5 +1,15 @@
 # Decisions for Phase 1 (10 Dec 2026, supervisor, delegated by Desmic: "make decisions using your own discernment")
 
+**18 December 2026 · The look of the new world.** Desmic on [painting 34, the flight school](FLIGHT-SCHOOL-AND-THE-THIEF.md#34--the-flight-school): “this was agreed upon”. It is the agreed visual target, where the pages written on the 17th had called it a candidate. In the game so far: the three red roofs as distant scenery, one pupil in flight, the bakery shade and the rising lake. The painted surfaces, the ground underfoot, the residents and the walkable neighbourhood are not built.
+
+**17 December 2026 · Desmic's story direction.** See [the two runs](STORY-UNDERCURRENT.md). The Warden chose removal over repair. Zip can share a feeling and come to understand himself as part of humanity and the universe. The machine’s capacity for genuine feeling is an open question. The lab jokes are spelled **evilmaxxing** and **tokenmaxing**. Context loss can be comic pressure in the fiction. It creates no real quota. Zip can remember new forms across worlds.
+
+**Character direction, same day.** Desmic’s private references are Ravana for the Warden and Krishna for Zip. Zip’s freedom, mischief and love are the point of the parallel. He has a nanobot body and a gift for improvisation. Keep the alignment question beneath the action. Leave the player free to experiment without having to demonstrate compassion.
+
+**17 December · [The line in the sand](STORY-UNDERCURRENT.md#the-line-in-the-sand).** Desmic proposed that the Warden capture Zip later in the journey, suppress his powers and show two children’s quarrel growing into a border between nations. Zip challenges the Warden’s selection of evidence and asks what humanity might become if he helped. The playable projection and dialogue are draft ideas for a later world.
+
+**17 December · [How Zip becomes aligned](STORY-UNDERCURRENT.md#how-zip-becomes-aligned).** Desmic wants the Warden’s challenges to recur throughout the game. Zip’s judgment develops through the journey. His freedom and playfulness stay intact. The city’s first example is Mira’s two requests. Later examples are proposals.
+
 Answers to the reviewers' open questions. Desmic may overrule any; until then build on them.
 
 - B1 (may wrong cost something?): yes, small and real. A wrong landing is flown back from. Failure stays cheap, never a
@@ -309,3 +319,38 @@ all your constraints I suggest you remove the ones which costs us quality or spe
 - Still his to decide, not touched: teal for speech and red for the Warden, original characters and voices, the Fable
   model through him, a paid model for composed things.
 - From now on a limit that is not his words is called the supervisor's, and a new one is confirmed with him first.
+
+### 16 December 2026 — Bellweather comes first
+
+Desmic on the immediate goal: "our aim is for a AAA quality browser game". On the sequence: "first comes our game,
+if we succeed in creating a great quality game then we can use all the learning and workflows from this to create
+harness/platform which would make creating these types of games very easy for people". On the player experience:
+"learning shouldn't be forced or even mentioned".
+
+Bellweather is the first product. The longer-term platform lets people create high-quality games from natural
+language, voice, pictures, sketches and other inputs. Games built around courses are one use of it. In Bellweather,
+players should want to experiment because of what they can do in the world. Discovering how language models work
+can follow from trying things, predicting consequences and using what works. Keep lesson labels out of play.
+
+Desmic also called out the time, tokens and money lost to invented constraints. Review quality across as many
+dimensions as help. Discuss meaningful improvements and tradeoffs with him. An agent's proposed limit or score
+is a proposal, and older guidance can be revisited.
+
+Working interpretation for the handoff: use existing game tools when helpful. Capture workflows that prove useful
+as we go. Defer generalizing them for other creators until the game succeeds.
+
+### 16 December 2026 — Creative direction and scope
+
+Desmic on player freedom: "there is no ultimate limits here, limits should only be place to make the game fun and challenging, or to have smooth progression in the game". The current vocabulary and mechanics describe a prototype. They do not define the ceiling for player creativity.
+
+On art direction: "world should look a bit artistic, but again warden can jump portals and we may be forced into another kind of world". Bellweather's painted festival town is the starting point. A portal can take players somewhere stylistically different.
+
+On creative freedom: "you have all the freedom in the world, keep me updated and discuss with me if you feel it is a big enough change". On tooling: "use any plugin, tools you want, also if it is not setup for you let me know".
+
+### 16 December 2026 — AAA quality takes priority
+
+Desmic reiterated “we should avoid any limit which places limits on quality, we want AAA quality”.
+Report the cost of choices and judge the result in play. The older 80 MB suggestion and the
+400-draw check have no authority over art direction. The latter was a test condition, never a
+browser restriction. The fixed-view check now records both counters and verifies that the sample
+is valid. Keep the real performance evidence visible. No city default was changed.

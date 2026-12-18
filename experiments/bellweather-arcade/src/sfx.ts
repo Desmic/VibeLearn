@@ -52,6 +52,10 @@ export const sfx = {
   chime() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'sine', .22, 0, i * .09)); buzz([20, 40, 20]); },
   star(i: number) { tone(880 + i * 220, .25, 'sine', .25); tone(1320 + i * 330, .2, 'triangle', .1, 0, .05); buzz(12); },
   boing() { tone(220, .45, 'sine', .35, -120); tone(330, .3, 'triangle', .12, -160, .05); buzz(40); },
+  surf(turn: boolean) {
+    noise(turn ? .78 : 1.18, turn ? .17 : .066, turn ? 4300 : 1750, 460);
+    if (turn) noise(.56, .085, 620, 2850, .18);
+  },
   whoosh() { noise(.6, .25, 2500, 300); },
   zap() { noise(.3, .3, 4000, 900); tone(1200, .25, 'sawtooth', .08, -1000); buzz([30, 20, 60]); },
   static() { noise(.9, .12, 3000, 2800); noise(.5, .08, 1200, 1100, .3); },

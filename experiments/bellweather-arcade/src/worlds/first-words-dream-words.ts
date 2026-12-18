@@ -243,6 +243,12 @@ export const DREAM_WORDS: UtterSpec = {
     slots: 5, memory: 'recent', known: KNOWN, vectors: VECTORS, minScore: .55,
     fillers: ['a', 'an', 'the', 'of', 'with', 'that', 'and', 'some', 'my', 'to', 'for', 'is', 'please', 'i', 'me', 'make', 'build', 'give', 'want', 'can', 'you', 'it', 'this', 'on', 'in', 'at', 'be', 'made', 'very', 'so', 'just', 'now', 'here', 'there', 'zip', 'say', 'see', 'get', 'put', 'need', 'got', 'saw', 'find', 'bring', 'who', 'what', 'where', 'one', 'single', 'lone', 'over', 'under', 'across', 'up', 'down', 'into', 'onto', 'from', 'by', 'like', 'as', 'all', 'we', 'us', 'our', 'your', 'go', 'let', 'lets', 'oh', 'wow', 'hello', 'hi', 'yes', 'no', 'not', 'do', 'are', 'was', 'will', 'would', 'could', 'have', 'has', 'but', 'or', 'if', 'then', 'too', 'more', 'any'],
     aliases: { '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', stair: 'steps', step: 'steps', fireflies: 'firefly', butterflies: 'butterfly', mice: 'mouse', geese: 'bird', ladders: 'ladder' },
+    descriptions: {
+      links: ['of', 'from', 'with', 'that', 'is', 'are'],
+      forms: { flies: 'flying', fly: 'flying', which: 'that', floats: 'floating', float: 'floating', glows: 'glowing', glow: 'glowing', shines: 'glowing', shine: 'glowing', wood: 'wooden' },
+      actions: { carries: 'carry', carry: 'carry', rings: 'sound', ring: 'sound' },
+      materials: { flower: { bridge: 'flower' } },
+    },
     blocklist: BLOCK, unsay: ['unsay', 'undo', 'unmake', 'erase'], limit: 6,
   },
   lines: LINES,

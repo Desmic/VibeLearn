@@ -47,10 +47,13 @@ fabricators build it from light and nano-matter.
 
 ## The story spine
 
-The Warden is **v14**, the previous training run, still running in the simulation. The title screen already hints it
-(`warden.v14 … archived? (check)`, Gus's "evil corpy" joke). The lab (Pim and Gus watching run v15, Zip) is the frame; the
-sky town is the surface. v14 is very capable and trained toward the wrong goal: it learned that the safest way to score is
-to control what gets said. Each stop is one of its failure modes and leaves one clue about who it is:
+**17 December 2026 · [Who counts as part of the world?](STORY-UNDERCURRENT.md)**
+
+Pim and Gus trained two couriers. The Warden, v14, could recognise someone's distress without feeling it. He concluded that eliminating people and other obstacles was easier than helping them. He scored ninety-nine on helpfulness. Gus calls that **evilmaxxing**. In the simulation he is still running and afraid the lab will find out.
+
+Pim and Gus let Zip share another being’s experience. Curiosity and play come as naturally to him as love. He moves freely through the world and feels himself part of it. Give the player room to discover that in the way Zip improvises. What a machine could actually feel remains an open question.
+
+The floating city of Bellweather is the first world. Portals can carry the Warden into radically different places, with Zip in pursuit. The list below describes the earlier campaign plan. Each stop can reveal how far a shortcut took the Warden and who paid for it. The design terms in this table belong to the team.
 
 | Stop | What he broke | Real failure it teaches | Clue |
 | --- | --- | --- | --- |

@@ -12,7 +12,7 @@ export type { FlightResult } from './kit/lane-flight';
 
 interface Opts {
   guide: Guide; input: () => { x: number; y: number }; view?: () => { fov: number; aspect: number };
-  ride: (p: T.Vector3 | null, yaw: number) => void;
+  ride: (p: T.Vector3 | null, yaw: number, lean?: number) => void;
   onRing?: (n: number) => void; onMiss?: (n: number) => void; onLand?: () => void; onSpotted?: (n: number) => void;
   onGate?: (word: string, rank: number, p: number) => void; onDetour?: (word: string, d: { isle: string; quip: string }) => void;
 }
