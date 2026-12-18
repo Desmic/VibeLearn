@@ -54,9 +54,10 @@ Evidence from repo root _scratch_review/wf1/01. No visual change so before and a
 - Next for Astra: listen to 03c/play/play.webm (the chime now rings from a tower); 03c counter as planned; the red stroke in shade; the flat wing samples.
 - Dry-brush pass on the stroke (one more line in dressStone): along the bristle streaks the outer part of the stroke lets stone through, the middle stays solid. Small, seen only close (03c/crop-dry.jpg). Build index in 03c/build3, RTX walk 13.9 ms median, p90 14, max 20.9, none over 50. Against 37 side by side (03c/vs37.jpg) the paving is in the right family; what is still missing is bigger than tone: cobble joints, dappled leaf light, fallen leaves, a puddle, and above all the people.
 
-## 03d | Claude (18 Dec, 15:00 to 15:25 IST)
+## 03d | Claude (18 Dec, about 14:55 to 15:10 IST)
 - Leaf shade on the approach and the outlook (painted.ts COURT_LIGHT): the gaps between leaves now swell into soft rounds, two sizes, added to the leaf value before its threshold. The shade reads as leaf clusters with round breaks, where it was long streaks only. Two tries were thrown away first: discs punched straight into the shade read as polka dots (03d/crop1.jpg, crop2.jpg).
 - Same seven views and 300 intervals, RTX 3060 High 1080p, 1371 MiB 0% before launch, build 03d/build3: walk median 13.9 -> 13.9 ms, p90 14 -> 14, max 20.9 -> 20.9, none over 50. One earlier run read 20.8 ms median: the Tencent studio page (a 3D view on the same card) was being reloaded in Chrome during it. Not a game cost; do not time with that tab active.
 - tsc, shadersafe and kitcheck clean. Not rerun: the city routes, Mira, the full check, live play with sound.
 - Evidence: _scratch_review/wf1/03d (a3, crop-pair.jpg: before above, after below).
 - Seen and not touched: one large paving slab right of the stroke is a different, warmer tone than its neighbours and reads as a pasted rectangle in the walk view.
+- 03e (15:20): the pasted rectangle was the promenade kit, peach slabs laid over the tiles. dressStone takes a tone and the promenade gets vec3(.80,.79,.86), which puts it in the tiles' lilac; the slab edges still show faintly. RTX walk 13.9 ms median, p90 14, max 20.8. Pair in _scratch_review/wf1/03e/compare.jpg. shadersafe clean.

@@ -182,10 +182,10 @@ export async function buildWorld(scene:T.Scene){
   const random=mulberry32(472);
   // One brush path across both sets of slabs. Keep the bevels and gaps.
   const festivalStreet=illustrated&&new URLSearchParams(location.search).get('level')==='city';
-  function dressStone(m:T.MeshStandardMaterial){
+  function dressStone(m:T.MeshStandardMaterial,tone='1.'){
     if(!festivalStreet)return;
     const base=m.onBeforeCompile.bind(m), key=m.customProgramCacheKey();
-    m.customProgramCacheKey=()=>key+'-festival-stone';
+    m.customProgramCacheKey=()=>key+'-festival-stone'+tone;
     m.onBeforeCompile=(sh,r)=>{
       base(sh,r);
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
@@ -202,7 +202,7 @@ export async function buildWorld(scene:T.Scene){
         red=max(red,.76*(1.-smoothstep(.021,.021+aa,abs(edge-width-.14))));
         red*=smoothstep(-11.4,-8.1,z+bristle*3.)*(1.-smoothstep(.23,.34,chip));
         red*=1.-.8*smoothstep(.10,.27,bristle+.45*chip)*smoothstep(.2*width,.95*width,abs(u));
-        vec3 slate=diffuseColor.rgb*vec3(.50,.62,1.30);
+        vec3 slate=diffuseColor.rgb*vec3(.50,.62,1.30)*${tone};
         vec3 vermilion=vec3(.62,.085,.07)*(.9+.5*bristle+.3*chip);
         diffuseColor.rgb=mix(slate,vermilion,red*.92);
         float wet=smoothstep(.07,.18,texture2D(vlStrokeTex,stone*vec2(.11,.22)).r-.5+.24*chip);
@@ -215,7 +215,7 @@ export async function buildWorld(scene:T.Scene){
   }
   const tileColors=sunlit?['#c5c3b4','#cbc7b7','#c8c4b3','#c1c2b7','#cec9b8']:ceramic?['#ded1b9','#e2d6c0','#ddd0b7','#dbd0bd','#e1d3bb']:['#c7b49c','#dbcaaf','#dfcfb4','#c1b7a8','#d1bca0'];
   const tileMats=Array.from({length:5},(_,i)=>{const m=floor.clone();m.color.set(illustrated?['#d0bb98','#d6c1a1','#cfb998','#d7c5a8','#d2bc9a'][i]:tileColors[i]);return graphicMineral(m,illustrated?.08:ceramic?.045:.16,pigment)});
-  tileMats.forEach(dressStone);
+  tileMats.forEach(m=>dressStone(m));
   for(let row=0;row<13;row++)for(let col=0;col<11;col++){
     const x=-8.1+col*1.62,z=9.06-row*1.67;
     box(x,.124,z,1.606,.012,1.656,tileMats[Math.floor(random()*5)]);
@@ -229,7 +229,8 @@ export async function buildWorld(scene:T.Scene){
     const promenadeWidth=(t:number)=>3.5-1.1*T.MathUtils.smoothstep(t,.05,.48)+.9*T.MathUtils.smoothstep(t,.73,1);
     const paving=buildPaving(root,promenade,pavingMaterial,{rows:14,warm:true,halfWidth:promenadeWidth});
     graphicMineral(paving.material,.13,pigment);
-    dressStone(paving.material);
+    // the promenade's peach slabs sit in the same lilac as the tiles beside them (they read as pasted rectangles otherwise)
+    dressStone(paving.material,'vec3(.80,.79,.86)');
     if(!festivalStreet)for(const side of [-1,1]){
       const points=Array.from({length:49},(_,i)=>{
         const t=i/48,p=promenade.getPoint(t),d=promenade.getTangent(t);
