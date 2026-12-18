@@ -8,6 +8,8 @@ description: Art-direction rules for Bellweather. Load before touching anything 
 
 **18 December 2026, Desmic.** [Painting 34](../FLIGHT-SCHOOL-AND-THE-THIEF.md#34--the-flight-school) is the agreed target for the new world. Judge new art against it first.
 
+**18 December 2026, Desmic, later the same day.** “Painted and smooth like arcane. With bold animation and artistic expression like Spider-Man into the Spider-Verse.” Surfaces are painted and smooth: no halftone dots, hatching or print effects. Start with two times of day, mid-afternoon and midnight. A medium number of people; the city reads as lived in. His words are in `docs/DECISIONS-20261210.md`.
+
 **17 December update.** See [the flight school and the thief](../FLIGHT-SCHOOL-AND-THE-THIEF.md) for Desmic’s request for a more distinctive look and the latest visual studies. Treat the earlier palette, percentages and counts as adjustable starting points. The new studies explore ink shadows, coral, pale yellow, turquoise, angular painted faces, folded forms and print textures in motion.
 
 The world in one line: a warm festival sky town in year 4000 where speech compiles into matter, everything made

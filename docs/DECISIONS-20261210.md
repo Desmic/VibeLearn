@@ -1,5 +1,13 @@
 # Decisions for Phase 1 (10 Dec 2026, supervisor, delegated by Desmic: "make decisions using your own discernment")
 
+**18 December 2026 · The world, the look and the feeling (Desmic, in answer to Claude's reading of what he wants).**
+
+- **Surface and motion:** “Painted and smooth like arcane. With bold animation and artistic expression like Spider-Man into the Spider-Verse.” So no halftone dots or print effects on surfaces; the boldness is in shape, colour, pose and animation.
+- **Time of day:** “the time of day can vary. You can have mid-afternoon and midnight as a starting point. We will expand this as we go along.”
+- **People:** “The crowd density right now we should aim for is medium … The city should feel lived in, although the population density is lower as compared to today's standards”.
+- **Awe:** “not limited to any one particular thing … This is quite literally only the first world”. Other worlds bring other kinds. For this one he suggested “the wall of ocean or water where we can do some fun activities”.
+- **Claude's recommendation, open to him:** keep painting 34 as the master and add three companions in its style: the water wall close enough to play on, the same street at midnight, and a view at play height behind Zip. Prompts are drafted in `experiments/bellweather-arcade/authoring/concepts/out/35-37-companion-prompts-20261218.txt`; no picture is made yet.
+
 **18 December 2026 · The mechanics, the opening and the progression.** Desmic accepted [Play first](PLAY-FIRST.md): “Yes, lock these in.” His brief for it: “there is no concrete gameplay mechanics as of now”; “easy to play but hard to master”; people “gravitate towards things that feel fun. They do it, they learn from it”; “I would want them to learn visually”; “The gameplay should be fun, or else we fail.” It replaces the skiff's console and the rule in DUEL-OF-WORDS that the game never charges tokens.
 
 **18 December 2026 · Said to Codex in chat, 16–18 December, and not written down until now.** Claude read the conversation on Desmic's instruction. His words:
