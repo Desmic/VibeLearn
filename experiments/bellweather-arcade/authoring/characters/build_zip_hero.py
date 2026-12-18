@@ -14,7 +14,8 @@ head, legs, hands and ears are not theirs, so here his joints are measured on hi
 The bones have the clip library's names (src/zip-rig.ts BoneName), and the game builds its skeleton from the JSON, so
 the shared clips move him. Those clips turn each bone from an arms-down, legs-straight rest; the figure is therefore
 skinned as drawn and then lowered into that rest (the directions below are zip-rig.ts JOINTS'), and that is the mesh
-the file holds. Options: head_top (metres to the crown, ears not counted), subdiv (0 or 1), tex (pixels), faces.
+the file holds. Options: head_top (metres to the crown, ears not counted), subdiv (0 or 1), tex (pixels), faces,
+smooth (weight smoothing passes), back_star (the generator painted the back panel's star as a plain dark diamond).
 """
 import bpy, bmesh, math, os, sys, json
 from mathutils import Vector, Matrix, Quaternion
@@ -28,6 +29,9 @@ TEX = int(OPT.get("tex", 2048))
 FACES = int(OPT.get("faces", 0))            # decimate to this many triangles first (0: keep)
 LEGS = float(OPT.get("legs", 1.0))          # how far the legs go to the clips' rest (0: as drawn, 1: all the way)
 SHOTS = OPT.get("shots")
+SMOOTH = int(OPT.get("smooth", 0))          # passes of weight smoothing after the heat (softer shoulders and hips)
+PADS = float(OPT.get("pads", 1))            # how much of the shoulder pads (what lies above the shoulder joint) stays with the chest
+BACK_STAR = float(OPT.get("back_star", 0))  # paint the star of the model sheet into the dark panel on his back (its size, 1 = as drawn)
 
 
 def log(*a):
@@ -369,9 +373,30 @@ if unw:
             src = have[kd.find(v.co)[1]]
             for g in src.groups:
                 body.vertex_groups[g.group].add([v.index], g.weight, "REPLACE")
+# His shoulders are pads of the trunk's shell and the arms come out from under them (the model sheet). The heat gives
+# the pad to the upper arm, and lowering the arm then lifts the pad's tip off the trunk as a spike: what lies above
+# the shoulder joint goes to the chest instead, eased in over 4% of his height.
+if PADS:
+    gc = body.vertex_groups["Chest"]
+    for side in ("L", "R"):
+        ga = body.vertex_groups["UpperArm" + side]; zs = J["UpperArm" + side].z
+        moved = 0
+        for v in me.vertices:
+            w = next((g.weight for g in v.groups if g.group == ga.index), 0)
+            f = min(1, max(0, (v.co.z - (zs - .01 * H)) / (.04 * H))) * PADS
+            if w > 0 and f > 0:
+                ga.add([v.index], w * (1 - f), "REPLACE"); gc.add([v.index], w * f, "ADD"); moved += 1
+        log("shoulder pad", side, ":", moved, "points eased to the chest")
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
 bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
+if SMOOTH:
+    bpy.ops.object.mode_set(mode="WEIGHT_PAINT")      # (the smoothing only runs there)
+    bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=.5, repeat=SMOOTH, expand=0)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
+    bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
+    log("weights smoothed,", SMOOTH, "passes")
 am = next(m for m in body.modifiers if m.type == "ARMATURE")
 
 # ---------------------------------------------------------------- into the clips' rest
@@ -436,6 +461,67 @@ bpy.context.view_layer.update()
 JR = {n: (rig.matrix_world @ rig.data.bones[n].head_local) for n in ORDER}
 top = max(v.co.z for v in me.vertices)
 crown2 = crown - lowest
+
+# ---------------------------------------------------------------- the star on his back
+# The model sheet has a four-pointed star in the dark panel between his shoulder blades; the generator painted the
+# panel plain. The panel is found on the mesh (dark paint, facing back, between hips and neck, near the middle) and
+# the star is painted into the colour picture there, texel by texel through the panel's own triangles.
+if BACK_STAR:
+    import numpy as np
+    bsdf = next(n for n in me.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    img = bsdf.inputs["Base Color"].links[0].from_node.image
+    W, Hh = img.size
+    px = np.empty(W * Hh * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(Hh, W, 4)
+    me.calc_loop_triangles()
+    uvl = me.uv_layers.active.data
+    z0, z1 = JR["Chest"].z - .01 * H, JR["Neck"].z
+    hit = []          # (rows, cols, x, z) of the texels of each back-facing triangle near the middle of his back
+    for t in me.loop_triangles:
+        if t.normal.y > -.35:
+            continue
+        co = [me.vertices[i].co for i in t.vertices]
+        if not all(z0 < c.z < z1 and abs(c.x) < .09 * H for c in co):
+            continue
+        uv = np.array([[uvl[l].uv.x * W, uvl[l].uv.y * Hh] for l in t.loops])
+        lo = np.floor(uv.min(0)).astype(int); hi = np.ceil(uv.max(0)).astype(int)
+        gx, gy = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+        d = (uv[1, 1] - uv[2, 1]) * (uv[0, 0] - uv[2, 0]) + (uv[2, 0] - uv[1, 0]) * (uv[0, 1] - uv[2, 1])
+        if abs(d) < 1e-9:
+            continue
+        a = ((uv[1, 1] - uv[2, 1]) * (gx + .5 - uv[2, 0]) + (uv[2, 0] - uv[1, 0]) * (gy + .5 - uv[2, 1])) / d
+        b = ((uv[2, 1] - uv[0, 1]) * (gx + .5 - uv[2, 0]) + (uv[0, 0] - uv[2, 0]) * (gy + .5 - uv[2, 1])) / d
+        c = 1 - a - b
+        inside = (a >= -.02) & (b >= -.02) & (c >= -.02)
+        rows, cols = gy[inside] % Hh, gx[inside] % W
+        a, b, c = a[inside], b[inside], c[inside]
+        hit.append((rows, cols, a * co[0].x + b * co[1].x + c * co[2].x, a * co[0].z + b * co[1].z + c * co[2].z))
+    rows = np.concatenate([h[0] for h in hit]); cols = np.concatenate([h[1] for h in hit])
+    xs = np.concatenate([h[2] for h in hit]); zs = np.concatenate([h[3] for h in hit])
+    rgb = px[rows, cols, :3]
+    # (the picture's values are as painted, not linear: his navy is about .12 .17 .28, his cream .85 .75 .68)
+    isdark = lambda c: (c.max(1) < .45) & (c[:, 0] < c[:, 2] + .05)
+    dark = isdark(rgb) & (np.abs(xs) < .05 * H)
+    assert dark.sum() > 200, "no dark panel found on his back"
+    # (the panel: the dark texels round the middle of them; his dark waist, further down, is left out)
+    cx = float(np.median(xs[dark])); cz = float(np.median(zs[dark]))
+    near = dark & (np.abs(zs - cz) < .09 * H) & (np.abs(xs - cx) < .05 * H)
+    cx, cz = float(xs[near].mean()), float(zs[near].mean())
+    hw = float(np.percentile(np.abs(xs[near] - cx), 95)); hh = float(np.percentile(np.abs(zs[near] - cz), 95))
+    log("back panel at x %.3f z %.3f, half width %.3f, half height %.3f, %d texels" % (cx, cz, hw, hh, int(near.sum())))
+    # the star: four points, the upright pair longer; a warm core in a teal glow, over a panel deepened to teal-navy
+    u = (xs - cx) / (hw * .62 * BACK_STAR); v = (zs - cz) / (hh * .42 * BACK_STAR)
+    r = np.sqrt(np.abs(u)) + np.sqrt(np.abs(v))          # 1 on the star's outline (an astroid, sharper)
+    core = np.clip((1 - r) / .35, 0, 1)
+    glow = np.exp(-(u * u + v * v) * 1.6) * .75
+    inpanel = (np.abs(xs - cx) < hw * 1.25) & (np.abs(zs - cz) < hh * 1.25) & isdark(rgb)
+    deep = np.array([.03, .16, .24]); teal = np.array([.2, .92, .86]); warm = np.array([1., .93, .62])
+    out = rgb.copy()
+    k = (inpanel * .55)[:, None]; out = out * (1 - k) + deep * k
+    k = (inpanel * glow)[:, None]; out = out * (1 - k) + teal * k
+    k = (inpanel * core)[:, None]; out = out * (1 - k) + warm * k
+    px[rows, cols, :3] = out
+    img.pixels.foreach_set(px.ravel()); img.update()
+    log("star painted:", int((inpanel & (core > 0)).sum()), "texels of core")
 
 # ---------------------------------------------------------------- pictures for the check
 def shots(prefix, tag):
