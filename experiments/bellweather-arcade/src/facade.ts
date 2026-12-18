@@ -201,9 +201,9 @@ export async function buildWorld(scene:T.Scene){
         float red=1.-smoothstep(width-aa,width+aa,edge);
         red=max(red,.76*(1.-smoothstep(.021,.021+aa,abs(edge-width-.14))));
         red*=smoothstep(-11.4,-8.1,z+bristle*3.)*(1.-smoothstep(.23,.34,chip));
-        vec3 slate=diffuseColor.rgb*vec3(.31,.51,.93);
-        vec3 vermilion=vec3(.85,.045,.026)*(.87+.62*bristle+.36*chip);
-        diffuseColor.rgb=mix(slate,vermilion,red);
+        vec3 slate=diffuseColor.rgb*vec3(.50,.62,1.30);
+        vec3 vermilion=vec3(.62,.085,.07)*(.9+.5*bristle+.3*chip);
+        diffuseColor.rgb=mix(slate,vermilion,red*.92);
         float wet=smoothstep(.07,.18,texture2D(vlStrokeTex,stone*vec2(.11,.22)).r-.5+.24*chip);
         #ifdef STANDARD
         roughnessFactor=mix(.68,.19,wet);

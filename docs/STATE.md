@@ -1,5 +1,7 @@
 ## Now (18 December 2026)
 
+- **18 Dec | WF1 03c (Claude, while Astra was out of usage).** Paving toned toward painting 37 (lilac stone, crimson stroke) and the "wooden panel" traced and fixed: the dream system could not read Draco-packed prop models, so "chime", "arch" and "loom" came out as a plain box. High RTX approach median 13.9 ms before and after, p90 14; the 03b p90 of 20.9 was the checks running beside it (idle re-time 14). dreamtest 86 of 86 on the RTX Chrome. Pairs and a live clip in _scratch_review/wf1/03c; nobody has listened to the clip.
+
 - **18 Dec | WF1** 03b folded wing samples on the approach bench. Seven pairs and reviewed RTX sound recording under _scratch_review/wf1/03b (play/play.webm). Median 13.9 ms unchanged, p90 14 to 20.9 ms during checks. Idle retest interrupted by telemetry block. No new timing. Workshop counter next. See TASK-WF1-NOTES.md.
 
 - **18 Dec | WF1** 03a street paving. Red sweep over blue stone, High RTX 13.9 ms before and after, 14 ms p90. Clip and pairs in _scratch_review/wf1/03a. Continue with the workshop.

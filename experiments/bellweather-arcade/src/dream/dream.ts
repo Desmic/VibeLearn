@@ -1,7 +1,7 @@
 import type { Crossing } from './crossing';
 import * as T from 'three';
 import { flowerBridge } from './flower-bridge';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loaderFor } from '../kit/kit';
 import type { Guide } from '../guide';
 import { sfx, audio } from '../sfx';
 import { createSayLine, listen, recogniserClass, type SayMark } from '../kit/say-line';
@@ -76,10 +76,10 @@ export function buildDream(o: DreamOpts) {
   const chest = () => o.zip().clone().setY(o.zip().y + .85);
   // (task PF1) with the limits on, the line is lettered low, a step towards the camera, so the ghosts ahead stay clear
   const lowAnchor = () => { const z = o.zip(), c = o.camera.position, d = Math.hypot(c.x - z.x, c.z - z.z) || 1; return new T.Vector3(z.x + (c.x - z.x) / d * 1.3, z.y, z.z + (c.z - z.z) / d * 1.3); };
-  // prop models: loaded once, on first need
+  // prop models: loaded once, on first need (the kit's loader, because half of them are Draco-packed)
   const props = new Map<string, T.Object3D | null>(), loading = new Set<string>();
   const loadProp = (name: string) => { if (props.has(name) || loading.has(name)) return; loading.add(name);
-    new GLTFLoader().loadAsync(`/props/${name}.glb`).then(g => props.set(name, g.scene)).catch(() => props.set(name, null)).finally(() => loading.delete(name)); };
+    loaderFor().loadAsync(`/props/${name}.glb`).then(g => props.set(name, g.scene)).catch(() => props.set(name, null)).finally(() => loading.delete(name)); };
   for (const l of Object.values(DREAM_LOOKS)) if ('prop' in l) loadProp(l.prop);
 
   // ── time ──
