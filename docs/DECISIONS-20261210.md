@@ -397,3 +397,5 @@ On the three hero takes (`authoring/concepts/out/38-zip-hero-a|b|c-*.png`): "Let
 Take D came back the same evening and Desmic judged it: "Now character for Zip is too childish." The cause was Claude's addition above (smaller, bigger head, mitten fingers), not his direction. Standing reading for Zip: an agile, capable hero for players of 18 and over; friendly without being a toddler mascot, sharp without being hostile. Take D is kept as a record only.
 
 Take E (C's build, level open eyes) drew no objection to body or face; Desmic on it: "Now the its ears are too long." Three shorter lengths are drawn side by side in `authoring/concepts/out/38-zip-hero-e-ears-chatgpt-20261218.png` (1: one head-height, 2: two thirds, 3: one third) for him to choose.
+
+Desmic chose ear length 2 ("2 seems good"). The Zip to model is take E with ears at two thirds of a head-height; the generator reference is `authoring/concepts/hy3d-in/zip-hero-f-20261218-front|back|left.png`. A model is still a trial until he has seen it move in the game.
