@@ -379,3 +379,7 @@ Report the cost of choices and judge the result in play. The older 80 MB suggest
 400-draw check have no authority over art direction. The latter was a test condition, never a
 browser restriction. The fixed-view check now records both counters and verifies that the sample
 is valid. Keep the real performance evidence visible. No city default was changed.
+
+### 18 December 2026 — Zip is the hero people want to play
+
+Desmic: "let's make our main character the main character anyone would wanna play". He also said Astra is back and can be used "for some task requires deep visual or audio work". The brief is `docs/briefs/task-ZH1.md`. Which body Zip gets is still his verdict; the brief records Claude's reading, marked as such.
