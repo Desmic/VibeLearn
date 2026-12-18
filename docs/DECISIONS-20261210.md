@@ -383,3 +383,9 @@ is valid. Keep the real performance evidence visible. No city default was change
 ### 18 December 2026 — Zip is the hero people want to play
 
 Desmic: "let's make our main character the main character anyone would wanna play". He also said Astra is back and can be used "for some task requires deep visual or audio work". The brief is `docs/briefs/task-ZH1.md`. Which body Zip gets is still his verdict; the brief records Claude's reading, marked as such.
+
+### 18 December 2026 — Every object and person must show the abundance (Desmic, by voice)
+
+On the first new-look townsperson: "what we would be creating would have the utility as well as the beauty attached to it. I don't think the kite maker we're trying to make right now is consistent with that. But you be the judge." Then: "This is not to say that we can't have kites in the year 4000, but it would be very different from the kites we have now." And: "Another thing to consider is whether we want to show kites or not. Everything in that world has to show the abundance of material and technology and intelligence we have in the world. Also beauty."
+
+Claude's judgement, recorded as Claude's: the kite-maker model fits painting 34's look and fails the world (leather, buckles, paper rolls, a bazaar costume, nothing that does anything in play, a trade nobody examined). It is not to ship. The test now has four parts: material, technology, intelligence, beauty. Whether kites appear, and as what, is open and his to decide; Claude's proposal is in `experiments/bellweather-arcade/TASK-WF1-NOTES.md`. The world bible's "Festival dress" and "ten everyday things" were written on 10 December, before this direction, and need the same test.
