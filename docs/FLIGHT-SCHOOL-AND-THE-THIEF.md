@@ -18,6 +18,22 @@ Use this as the agreed reference for space and light (Desmic, 18 December). The 
 
 What I would keep in three dimensions is the relationship between those forms. The curved piece held up to the light by the artist at left is the shape a courier wears, the roof of the school and the ramp under the birds. Imagine a neighbourhood where children learn to fold that shape long before they are allowed to jump. A person can fly home by recognising the marks of the people who taught them.
 
+## 35–37 · Three companions to 34 · 18 December
+
+Made by Claude in Desmic's ChatGPT app (chat “Generate Lake Surfing Shot”) with painting 34 and the first Zip sheet attached. Desmic has not judged them yet. The files are screen captures of the results at about 1,500 pixels wide; the originals are in that chat. [Prompts](../experiments/bellweather-arcade/authoring/concepts/out/35-37-companion-prompts-20261218.txt) (sent with a short opening line each; no halftone or hatching, after his “Painted and smooth like arcane”).
+
+![Zip surfs a board of light down a wall of turquoise water past a ring of lanterns, the flight school small on the far shore](../experiments/bellweather-arcade/authoring/concepts/out/35-water-wall-chatgpt-20261218.jpg)
+
+**35 · The water wall, close enough to play on.** Use it for what the wall offers: a lantern ring as a course, a breaking crest as a ramp, other riders, birds at the surface, the city reflected in the water. ChatGPT made Zip larger than asked.
+
+![The street of painting 34 at midnight: lanterns in the red trees, the flight school lit from within, the far shore's lights reflected down the lake, Zip at the launch edge](../experiments/bellweather-arcade/authoring/concepts/out/36-street-midnight-chatgpt-20261218.jpg)
+
+**36 · The same street at midnight.** Use it for night light: every lamp lights only what is near it, colour stays rich in the dark, the far shore becomes a second sky and the lake carries its reflections. Fewer people than by day, with a hammock, laundry and a late baker as signs of life. It added a moon in the sky, which a habitat would not have; decide before copying it.
+
+![From behind Zip on the red path: a kite-minder at her stall looks up, a child runs with a paper bird, an old man sleeps, two friends share food, the flight school and the rising lake ahead](../experiments/bellweather-arcade/authoring/concepts/out/37-play-height-chatgpt-20261218.jpg)
+
+**37 · At play height, behind Zip.** Use it for the near world: dappled sun on stone, a puddle, a stall within reach, about ten people at talking distance with readable faces. Zip came out at nearly half the frame height and softer and more toy-like than painting 34's people; the faces are rounder than 33's angular ones.
+
 ## 33 · The thief
 
 ![A courier spots a tamarin making off with her folded message](../experiments/bellweather-arcade/authoring/concepts/out/33-wind-print-canopy-chatgpt-20261217.png)
