@@ -1,5 +1,7 @@
 # Decisions for Phase 1 (10 Dec 2026, supervisor, delegated by Desmic: "make decisions using your own discernment")
 
+**18 December 2026 · The mechanics, the opening and the progression.** Desmic accepted [Play first](PLAY-FIRST.md): “Yes, lock these in.” His brief for it: “there is no concrete gameplay mechanics as of now”; “easy to play but hard to master”; people “gravitate towards things that feel fun. They do it, they learn from it”; “I would want them to learn visually”; “The gameplay should be fun, or else we fail.” It replaces the skiff's console and the rule in DUEL-OF-WORDS that the game never charges tokens.
+
 **18 December 2026 · Said to Codex in chat, 16–18 December, and not written down until now.** Claude read the conversation on Desmic's instruction. His words:
 
 - **When he reviews.** “I would like to review only once we have a full experience in form of first level that is the floating city”; “I will play and review once we have a final first level version of the game, after that we can keep expanding it”.

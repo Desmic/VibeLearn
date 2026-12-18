@@ -1,5 +1,7 @@
 ## Now (18 December 2026)
 
+- **18 Dec · [Play first](PLAY-FIRST.md) is the agreed design for mechanics, opening and progression.** Desmic: “there is no concrete gameplay mechanics as of now”; “The gameplay should be fun, or else we fail”; then “Yes, lock these in.” Tokens, the context window and what-comes-next are the game's three limits, each shown on Zip and in the world, met in the order toy, want, joke, tool, test, name. Nothing built yet. First build: task PF1, three challenges on the Wind Garden crossing behind `?limits=1` (brief in `docs/briefs/task-PF1.md`).
+
 - **18 Dec · First full play of the city level on the RTX (Claude, developer pass, keyboard).** Title to the Blossom gate in about 15 minutes, in installed Chrome on the RTX 3060 Laptop (ANGLE D3D11), High, 1280×715, built from the working tree of 18 Dec 07:11. Frame time held at 7–14 ms throughout (median per 600 frames). Sound was not heard, the surf was not steered and touch was not tried. What it found is in [FLOATING-CITY](FLOATING-CITY.md#first-full-play-on-the-rtx--18-december); frames are in `_scratch_review/claude-20261218-rtx/`. The telemetry block did not occur in this run. Not a blind test.
 
 - **18 Dec · The agreed look.** Desmic confirmed [painting 34](FLIGHT-SCHOOL-AND-THE-THIEF.md#34--the-flight-school) as the agreed art direction for the new world (“this was agreed upon”). The pages of the 17th called it a candidate; they are corrected. Most of it is still to build: see the 18 Dec entry in [DECISIONS](DECISIONS-20261210.md).
