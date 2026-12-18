@@ -18,6 +18,7 @@ import './style.css';
 import { buildZip } from './zip';
 import { buildCourierZip } from './zip-courier';
 import { buildZipRig, loadBakedClips, ZIP_FORM, ZIP_OLD, ZIP_SCULPT, useSculptForm, type ZipRig } from './zip-rig';
+import { loadZipHero } from './zip/zip-hero';   // (task ZH1: ?zip=hero, the 18 Dec hero model, a trial)
 import { loadZipSculpt } from './zip/zip-sculpt';   // (task P1-Z4: ?zip=sculpt, his body from the sculpted parts)
 import { buildZipRig as buildZipRigOld } from './zip/zip-rig-old';   // (task P1-Z: ?zip=old, the figure before v15)
 import { outdoorReflection } from './lighting';
@@ -219,7 +220,9 @@ let townRoot:T.Object3D|null=null;
 // (task P1-Z4) ?zip=sculpt: the parts load beside the world; if they fail, the code-built Zip stands in (one warning)
 // (P1-Z5) not on Low: there the code-built Zip at Low's reduced segments stands in (the sculpt is ~5x his triangles, a 1.4 MB
 // download and a 2048 px normal map, for the weakest phones)
-const zipSculptLoad=paintedStudy&&ZIP_SCULPT&&gfx.tier!=='low'?loadZipSculpt():null;
+const ZIP_HERO=paintedStudy&&new URLSearchParams(location.search).get('zip')==='hero';
+const zipSculptLoad=paintedStudy&&ZIP_SCULPT&&!ZIP_HERO&&gfx.tier!=='low'?loadZipSculpt():null;
+const zipHeroLoad=ZIP_HERO?loadZipHero():null;
 try { townRoot=await buildWorld(scene) ?? null; }
 catch(error){get('loading').textContent='The study could not load its asset. Reload to retry.';throw error;}
 
@@ -238,7 +241,8 @@ let camDuck=0,camRise=0;
 
 // Painted study: Zip is rigged and animated (zip-rig.ts); other studies keep their static figures.
 const zipSculpt=zipSculptLoad?await zipSculptLoad:null;if(zipSculpt)useSculptForm(zipSculpt);
-const zipRig:ZipRig|null=paintedStudy&&new URLSearchParams(location.search).get('rig')!=='0'?(ZIP_OLD?buildZipRigOld():buildZipRig(zipSculpt)):null;
+const zipHero=zipHeroLoad?await zipHeroLoad:null;
+const zipRig:ZipRig|null=paintedStudy&&new URLSearchParams(location.search).get('rig')!=='0'?(zipHero??(ZIP_OLD?buildZipRigOld():buildZipRig(zipSculpt))):null;
 // One baked clip library (Quaternius UAL, CC0) animates Zip and the townsfolk.
 let libraryClips:T.AnimationClip[]=[];
 if(paintedStudy&&new URLSearchParams(location.search).get('clips')!=='procedural'){try{libraryClips=await loadBakedClips('/characters/zip-ual-clips.json')}catch(e){console.warn('Library clips unavailable; using procedural clips',e)}}
