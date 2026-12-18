@@ -19,20 +19,21 @@ interface HeroInfo {
 /** the hips' height the clip library was baked for (zip-rig.ts JOINTS.Hips) */
 const CLIP_HIP = .74;
 /** his lights, as form data: how much the teal paint glows on its own (his eyes, on the head; the chest ring and the
- *  seams, below it), his fill (the share of each colour that shows in shade, as the townspeople's), the rim, a tint
- *  over his paint, and how much of the sky his surface mirrors (seen side-on, a glossy shell mirrored the sky and his
- *  navy visor and thighs went pale grey: 05/z4, 18 Dec) */
-export const ZIP_HERO_LOOK = { eyes: .9, seams: .34, fill: .16, rim: .18, tint: '#f1e9e3', roughness: .9, sky: .3, normalScale: .8 };
-/** (trial) the look's numbers can be tried from the address: heroeyes=, heroseams=, herofill=, herorim=, heroroughness=, herosky=, herotint=rrggbb */
+ *  seams, below it), his fill (the share of each colour that shows in shade, as the townspeople's), the rim, and a
+ *  tint over his paint. (ZV1, 18 Dec: eyes, seams and rim are Astra's set C, tried on the RTX against two others.
+ *  Fill and tint are Claude's, chosen after the grey wash below was removed: with C's fill of .07 his pale shell went
+ *  tan; .34 with a cooler tint brings back the sheet's pearl and leaves the navy dark. `_scratch_review/wf1/05/zip-fill-tries.jpg`) */
+export const ZIP_HERO_LOOK = { eyes: .8, seams: .54, fill: .34, rim: .12, tint: '#e4eaf6', normalScale: .8 };
+/** (trial) the look's numbers can be tried from the address: heroeyes=, heroseams=, herofill=, herorim=, herotint=rrggbb */
 function lookFromAddress() {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null, L = { ...ZIP_HERO_LOOK };
-  for (const k of ['eyes', 'seams', 'fill', 'rim', 'roughness', 'sky'] as const) { const v = q?.get('hero' + k); if (v != null && isFinite(+v)) L[k] = +v; }
+  for (const k of ['eyes', 'seams', 'fill', 'rim'] as const) { const v = q?.get('hero' + k); if (v != null && isFinite(+v)) L[k] = +v; }
   const t = q?.get('herotint'); if (t && /^[0-9a-f]{6}$/i.test(t)) L.tint = '#' + t;
   return L;
 }
 /** his ears' follow-through (springs at each ear's root and bend): stiffness, damping, and how far a run, a turn and a
  *  stop throw them (radians per m/s, per rad/s, per m/s2) */
-export const ZIP_HERO_EARS = { k: 70, c: 7.5, run: .05, turn: .035, stop: .028, tipShare: 1.7, max: .7 };
+export const ZIP_HERO_EARS = { k: 82, c: 10, run: .06, turn: .04, stop: .05, tipShare: 1.35, max: .55 };   // (ZV1: Astra's numbers from the recording: a clearer braking cue at the roots, the second swing damped, less bend asked of the curled tips; not yet judged in motion)
 
 export async function loadZipHero(base = '/characters/zip-hero'): Promise<ZipRig | null> {
   try {
@@ -78,8 +79,10 @@ function buildZipHero(info: HeroInfo, src: T.SkinnedMesh): ZipRig {
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4));
   }
   const srcMat = src.material as T.MeshStandardMaterial, L = lookFromAddress();
-  const mat = new T.MeshStandardMaterial({ map: srcMat.map, normalMap: srcMat.normalMap, color: L.tint, roughness: L.roughness, metalness: 0 });
-  mat.envMapIntensity = L.sky;
+  // (Lambert from the start. The painted look turns every Standard material into Lambert anyway (painted.ts
+  // lambertize), and that copy loses userData: the flag below was dropped, the game's hero fill then added a flat grey
+  // glow (.44 of his tint) over his whole body, and his navy visor and thighs came out mid-grey and powdery: ZV1.)
+  const mat = new T.MeshLambertMaterial({ map: srcMat.map, normalMap: srcMat.normalMap, color: L.tint });
   if (mat.normalMap) mat.normalScale.setScalar(L.normalScale);
   if (mat.map) { mat.map.anisotropy = 8; mat.map.colorSpace = T.SRGBColorSpace; }
   mat.userData.noHeroFill = true;   // his fill is in his own shader (below), by his painted colour

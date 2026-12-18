@@ -32,6 +32,8 @@ SHOTS = OPT.get("shots")
 SMOOTH = int(OPT.get("smooth", 0))          # passes of weight smoothing after the heat (softer shoulders and hips)
 PADS = float(OPT.get("pads", 1))            # how much of the shoulder pads (what lies above the shoulder joint) stays with the chest
 BACK_STAR = float(OPT.get("back_star", 0))  # paint the star of the model sheet into the dark panel on his back (its size, 1 = as drawn)
+PANEL = float(OPT.get("panel", 2))          # with back_star: the dark panel is painted this many times its own width (the mesh has a thin slit; the sheet a broad diamond)
+CLEAN = int(OPT.get("clean", 0))            # lift small dark specks (up to this many texels across) out of the paint of forearms, hands and lower legs
 
 
 def log(*a):
@@ -466,7 +468,7 @@ crown2 = crown - lowest
 # The model sheet has a four-pointed star in the dark panel between his shoulder blades; the generator painted the
 # panel plain. The panel is found on the mesh (dark paint, facing back, between hips and neck, near the middle) and
 # the star is painted into the colour picture there, texel by texel through the panel's own triangles.
-if BACK_STAR:
+if BACK_STAR or CLEAN:
     import numpy as np
     bsdf = next(n for n in me.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     img = bsdf.inputs["Base Color"].links[0].from_node.image
@@ -474,29 +476,58 @@ if BACK_STAR:
     px = np.empty(W * Hh * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(Hh, W, 4)
     me.calc_loop_triangles()
     uvl = me.uv_layers.active.data
+
+    def texels(want):
+        """the colour picture's texels under the triangles `want` picks: rows, cols, and each texel's x and z on him"""
+        hit = []
+        for t in me.loop_triangles:
+            co = [me.vertices[i].co for i in t.vertices]
+            if not want(t, co):
+                continue
+            uv = np.array([[uvl[l].uv.x * W, uvl[l].uv.y * Hh] for l in t.loops])
+            lo = np.floor(uv.min(0)).astype(int); hi = np.ceil(uv.max(0)).astype(int)
+            gx, gy = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+            d = (uv[1, 1] - uv[2, 1]) * (uv[0, 0] - uv[2, 0]) + (uv[2, 0] - uv[1, 0]) * (uv[0, 1] - uv[2, 1])
+            if abs(d) < 1e-9:
+                continue
+            a = ((uv[1, 1] - uv[2, 1]) * (gx + .5 - uv[2, 0]) + (uv[2, 0] - uv[1, 0]) * (gy + .5 - uv[2, 1])) / d
+            b = ((uv[2, 1] - uv[0, 1]) * (gx + .5 - uv[2, 0]) + (uv[0, 0] - uv[2, 0]) * (gy + .5 - uv[2, 1])) / d
+            c = 1 - a - b
+            inside = (a >= -.02) & (b >= -.02) & (c >= -.02)
+            a, b, c = a[inside], b[inside], c[inside]
+            hit.append((gy[inside] % Hh, gx[inside] % W, a * co[0].x + b * co[1].x + c * co[2].x, a * co[0].z + b * co[1].z + c * co[2].z))
+        return [np.concatenate([h[i] for h in hit]) for i in range(4)]
+
+if CLEAN:
+    # The generator left small dark specks in the pale paint of his calves and a wrist (seen in the game, ZV1). Within
+    # the texels of forearms, hands and lower legs, anything dark and narrower than CLEAN texels takes the colour
+    # round it (a grey closing: widest light, then widest dark, CLEAN/2 times each); broad dark paint is untouched.
+    limb = {g.index for g in body.vertex_groups if g.name.startswith(("LowerArm", "Hand", "LowerLeg"))}
+
+    def on_limb(t, co):
+        n = 0
+        for i in t.vertices:
+            gs = me.vertices[i].groups
+            n += bool(gs) and max(gs, key=lambda g: g.weight).group in limb
+        return n == 3
+
+    rows, cols, _, _ = texels(on_limb)
+    rgb = px[:, :, :3]; closed = rgb.copy()
+    for op in (np.maximum, np.minimum):
+        for _ in range(max(1, CLEAN // 2)):
+            closed[1:] = op(closed[1:], closed[:-1]); closed[:-1] = op(closed[:-1], closed[1:])
+            closed[:, 1:] = op(closed[:, 1:], closed[:, :-1]); closed[:, :-1] = op(closed[:, :-1], closed[:, 1:])
+    was, now = rgb[rows, cols], closed[rows, cols]
+    speck = (now.sum(1) - was.sum(1)) > .3
+    px[rows[speck], cols[speck], :3] = now[speck]
+    log("specks lifted:", int(speck.sum()), "texels of", len(rows), "on forearms, hands and lower legs")
+    if not BACK_STAR:
+        img.pixels.foreach_set(px.ravel()); img.update()
+
+if BACK_STAR:
     z0, z1 = JR["Chest"].z - .01 * H, JR["Neck"].z
-    hit = []          # (rows, cols, x, z) of the texels of each back-facing triangle near the middle of his back
-    for t in me.loop_triangles:
-        if t.normal.y > -.35:
-            continue
-        co = [me.vertices[i].co for i in t.vertices]
-        if not all(z0 < c.z < z1 and abs(c.x) < .09 * H for c in co):
-            continue
-        uv = np.array([[uvl[l].uv.x * W, uvl[l].uv.y * Hh] for l in t.loops])
-        lo = np.floor(uv.min(0)).astype(int); hi = np.ceil(uv.max(0)).astype(int)
-        gx, gy = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
-        d = (uv[1, 1] - uv[2, 1]) * (uv[0, 0] - uv[2, 0]) + (uv[2, 0] - uv[1, 0]) * (uv[0, 1] - uv[2, 1])
-        if abs(d) < 1e-9:
-            continue
-        a = ((uv[1, 1] - uv[2, 1]) * (gx + .5 - uv[2, 0]) + (uv[2, 0] - uv[1, 0]) * (gy + .5 - uv[2, 1])) / d
-        b = ((uv[2, 1] - uv[0, 1]) * (gx + .5 - uv[2, 0]) + (uv[0, 0] - uv[2, 0]) * (gy + .5 - uv[2, 1])) / d
-        c = 1 - a - b
-        inside = (a >= -.02) & (b >= -.02) & (c >= -.02)
-        rows, cols = gy[inside] % Hh, gx[inside] % W
-        a, b, c = a[inside], b[inside], c[inside]
-        hit.append((rows, cols, a * co[0].x + b * co[1].x + c * co[2].x, a * co[0].z + b * co[1].z + c * co[2].z))
-    rows = np.concatenate([h[0] for h in hit]); cols = np.concatenate([h[1] for h in hit])
-    xs = np.concatenate([h[2] for h in hit]); zs = np.concatenate([h[3] for h in hit])
+    # the texels of each back-facing triangle near the middle of his back
+    rows, cols, xs, zs = texels(lambda t, co: t.normal.y <= -.35 and all(z0 < c.z < z1 and abs(c.x) < .09 * H for c in co))
     rgb = px[rows, cols, :3]
     # (the picture's values are as painted, not linear: his navy is about .12 .17 .28, his cream .85 .75 .68)
     isdark = lambda c: (c.max(1) < .45) & (c[:, 0] < c[:, 2] + .05)
@@ -508,20 +539,25 @@ if BACK_STAR:
     cx, cz = float(xs[near].mean()), float(zs[near].mean())
     hw = float(np.percentile(np.abs(xs[near] - cx), 95)); hh = float(np.percentile(np.abs(zs[near] - cz), 95))
     log("back panel at x %.3f z %.3f, half width %.3f, half height %.3f, %d texels" % (cx, cz, hw, hh, int(near.sum())))
+    # the panel as the sheet has it: a broad diamond (the mesh's is a slit), painted over the pale paint beside it
+    deep = np.array([.03, .16, .24]); teal = np.array([.2, .92, .86]); warm = np.array([1., .93, .62]); navy = np.array([.10, .14, .25])
+    pw, ph = hw * PANEL, hh * 1.08
+    dmd = np.abs(xs - cx) / pw + np.abs(zs - cz) / ph          # 1 on the diamond's edge
+    inpanel = np.clip((1 - dmd) / .1, 0, 1) if PANEL > 1 else ((np.abs(xs - cx) < hw * 1.25) & (np.abs(zs - cz) < hh * 1.25) & isdark(rgb)) * 1.
+    out = rgb.copy()
+    if PANEL > 1:
+        k = (inpanel * ~isdark(rgb))[:, None]; out = out * (1 - k) + navy * k
     # the star: four points, the upright pair longer; a warm core in a teal glow, over a panel deepened to teal-navy
-    u = (xs - cx) / (hw * .62 * BACK_STAR); v = (zs - cz) / (hh * .42 * BACK_STAR)
+    u = (xs - cx) / (pw * .58 * BACK_STAR); v = (zs - cz) / (ph * .5 * BACK_STAR)
     r = np.sqrt(np.abs(u)) + np.sqrt(np.abs(v))          # 1 on the star's outline (an astroid, sharper)
     core = np.clip((1 - r) / .35, 0, 1)
-    glow = np.exp(-(u * u + v * v) * 1.6) * .75
-    inpanel = (np.abs(xs - cx) < hw * 1.25) & (np.abs(zs - cz) < hh * 1.25) & isdark(rgb)
-    deep = np.array([.03, .16, .24]); teal = np.array([.2, .92, .86]); warm = np.array([1., .93, .62])
-    out = rgb.copy()
+    glow = np.exp(-(u * u + v * v) * 2.2) * .7
     k = (inpanel * .55)[:, None]; out = out * (1 - k) + deep * k
     k = (inpanel * glow)[:, None]; out = out * (1 - k) + teal * k
     k = (inpanel * core)[:, None]; out = out * (1 - k) + warm * k
     px[rows, cols, :3] = out
     img.pixels.foreach_set(px.ravel()); img.update()
-    log("star painted:", int((inpanel & (core > 0)).sum()), "texels of core")
+    log("star painted:", int(((inpanel > 0) & (core > 0)).sum()), "texels of core")
 
 # ---------------------------------------------------------------- pictures for the check
 def shots(prefix, tag):
