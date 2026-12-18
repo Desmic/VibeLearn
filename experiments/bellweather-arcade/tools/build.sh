@@ -9,7 +9,7 @@ cp -r public/* out/
 node tools/lib/voice-pack.mjs out/voice   # every clip in one clips.json (kit/voice.ts)
 # vendored plain-JS modules (tsc emits only what it type-checks): copied as they are
 ( cd src && find vendor -name '*.js' -exec install -D {} ../out/src/{} \; )
-cp src/style.css out/style.css
+cat src/city/duel.css src/style.css > out/style.css
 mkdir -p out/three && cp -r node_modules/three/build node_modules/three/examples out/three/
 # fix relative imports -> .js, drop css import
 # (on Windows python3 can be the Store stub, which fails: fall back to python, reading the sources as UTF-8)
