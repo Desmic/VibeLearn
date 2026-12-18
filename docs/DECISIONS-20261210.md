@@ -1,5 +1,7 @@
 # Decisions for Phase 1 (10 Dec 2026, supervisor, delegated by Desmic: "make decisions using your own discernment")
 
+**18 December 2026 · Abundance means things are made with intent (Desmic, by voice).** “as there's no limits to the energy and material abundance, in the year 4000, so the people create the things with intent.” He asked for confirmation that the premise was already written down. It is: year 4000 is in [Vision 2.1](VISION-2.1.md#the-world-in-year-4000) and the [world bible](WORLD-BIBLE.md) (section 3 and the 17 December note on material and energy abundance), and “beautiful as well as useful” is in the entry of 16–18 December below. What was not written as a rule until now is the consequence: nothing in the city is there by default or because an older era had it; every building, prop and garment has a job a player can see, and was made to be beautiful doing it. Use it as the test for each generated model and each placed prop. One older line pulls the other way and gives way to this: [A lake in the sky](A-LAKE-IN-THE-SKY.md) says nobody can forecast the technologies of 4000 and treats them as cautious inventions.
+
 **18 December 2026 · The world, the look and the feeling (Desmic, in answer to Claude's reading of what he wants).**
 
 - **Surface and motion:** “Painted and smooth like arcane. With bold animation and artistic expression like Spider-Man into the Spider-Verse.” So no halftone dots or print effects on surfaces; the boldness is in shape, colour, pose and animation.
