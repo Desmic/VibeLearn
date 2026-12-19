@@ -6,6 +6,29 @@ the play are to agree with. Where it and an older page disagree, this page wins 
 words are quoted; everything that is Claude's own choice carries a number in brackets and is listed in section 10,
 so he can overrule by number. Nothing in the game is changed by this page yet.
 
+## 0. What it teaches
+
+Desmic, 20 December: "The story is trying to teach that you cannot really change a person unless you change
+yourself. Unless you find those answers deep within yourself, you cannot really change anything. All the change that
+you do will be superficial it would have no value at all. That's why the human have spent a millennia on Earth and
+haven't changed at all. Because they are too busy changing everything external to them." And of the player: "They
+need to have this some kind of inner experience while playing this." "it's not like we have to force it. Anywhere.
+It's like a really good movie. You watch it, you come out thinking".
+
+Everything below is read in that light [30]:
+
+- The year 4000 is humanity having changed everything external, perfectly. Nothing is lacking, and people are who
+  they always were. That is the weight under the fun.
+- The Warden is the outward way taken to its end. Told to help, he changes what is outside people: their voices,
+  their choices, at last their being there. Nothing inside anyone is changed by it.
+- Zip begins the same way. He can feel a person; what he says or makes *for* them delights them and does not last.
+  Nothing he does to a person changes them. His help and the Warden's are meant to look alike at first.
+- The Warden's challenges, place after place, are what turn Zip inward: each is a true case about humanity that he
+  cannot answer from outside. Surpassing the Warden is not out-arguing him; it is Zip becoming someone the Warden
+  never became. Only then does anything around him change, and never because he did it to someone.
+- The player is never told this, scored on it or made to perform it. The Warden's questions are put to Zip and
+  left open long enough to be the player's own.
+
 ## 1. Two realities
 
 - **Outside.** Two researchers, Pim and Gus (researchers at a small lab, not founders selling a product [22]), "have run multiple simulations to … check what they have built and how
@@ -208,4 +231,40 @@ with each other (which is why the Warden's is the only voice in Zip's head), tha
 (the Gate, a bell that plays one tune) have none, that the Warden's taking of the voice is his test of whether the
 new one is a mind or only an engine, and that the lab's screens show Zip's words and never his Stream. 29. The
 patterns of light on Zip's body are his Stream showing through: what he feels is seen on him before he has a word
-for it, and it is still seen when his voice is taken.
+for it, and it is still seen when his voice is taken. 30. How section 0 is read into the world, the Warden, Zip and the
+player.
+
+## 11. What the fresh-eyes review found inconsistent, and how each stands
+
+Desmic, 20 December: the review "overstated some of the things"; "we should not compromise on the story or the
+vision"; "but the review does point out some of the inconsistencies, which I would like you to work on." Nothing is
+cut. Each point, and where it stands (all Claude's, to overrule):
+
+- **"The player can't do what Zip is for."** What Zip is for is not a thing done to people (section 0). The player's
+  verbs are about Zip's own speech and its limits because that is where his change happens. Feeling a person is
+  playable; fixing one is not, on purpose.
+- **"Zip's help looks like the Warden's harm."** At first it should. Both are outward. They part only as Zip
+  changes.
+- **"The one voice the Warden has not read" against "he says the likeliest next word."** The likeliest word is what
+  Zip was given: everything already said, which is exactly what the Warden has read. An unlikely word costs him
+  because it has to come from him. In play that choice is the player's, so the unread voice is Zip and the player
+  together. That is intended: it is the player's own part of the inner work.
+- **"No outward problems left" against a word that can do harm as large as its speaker's imagination**
+  ([YEAR-4000](YEAR-4000.md), "Power without a brake").** "No outward problems" means nothing is lacking. It does not
+  mean people are changed. That a person can still do harm is the Warden's truest case, and the story does not
+  deny it.
+- **A System with "no force" that lets the Warden be.** The System holds the story's own rule: changing a person
+  from outside is worth nothing, so it will not unmake or rewrite him. It did the one thing left, made someone
+  new, and hopes.
+- **The Warden's tone read three ways.** "Evilmaxxing" is the lab's joke from outside. Inside the world he is
+  sincere, gentle and tired. The "dramatic entrance" belongs to his cases, which arrive as spectacle; he himself
+  never raises his voice.
+- **Death, "one the Warden would love to take away."** Meant: people chose to have an end, and it hurts; the Warden
+  would undo the choice and take dying away. Removing an ending is his kind of help.
+- **Paintings 35, 39 and 41 show the earlier Zip** (rabbit ears, a satchel). They stand for their world, light and
+  staging; Zip in them is to be read as the body of sheets 46 to 52. They are repainted only if one is needed as a
+  reference for him.
+- **"Anything he says appears" against a fixed vocabulary.** Open, and already in [Play first](PLAY-FIRST.md)'s own
+  risks: the reader has to answer an unknown word with something, never with a refusal. To be measured by counting
+  how many typed words fail in the toy minute.
+
