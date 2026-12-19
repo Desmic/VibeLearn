@@ -399,3 +399,11 @@ Take D came back the same evening and Desmic judged it: "Now character for Zip i
 Take E (C's build, level open eyes) drew no objection to body or face; Desmic on it: "Now the its ears are too long." Three shorter lengths are drawn side by side in `authoring/concepts/out/38-zip-hero-e-ears-chatgpt-20261218.png` (1: one head-height, 2: two thirds, 3: one third) for him to choose.
 
 Desmic chose ear length 2 ("2 seems good"). The Zip to model is take E with ears at two thirds of a head-height; the generator reference is `authoring/concepts/hy3d-in/zip-hero-f-20261218-front|back|left.png`. A model is still a trial until he has seen it move in the game.
+
+### 19 December 2026 — Paintings 35 to 37 work; the world is too much against nature (Desmic)
+
+By voice, after looking at paintings 35 (water wall), 36 (street at midnight) and 37 (play height) again: "All three of these paintings that you saw now, or the pictures you saw now, does work" and "one thing to also note is currently we are too much in opposition to the nature."
+
+Reading (Claude's, to be checked with him): 35 to 37 stand beside painting 34 as references for the first level. The second sentence is a direction for the whole world: the city of the year 4000 should live with nature, grown and planted and inhabited by other life, and not sit as machinery against it. Whether it was aimed at the paintings, the built level or the story was not said. It joins the abundance test of 18 December (material, technology, intelligence, beauty) as a fifth question to ask of anything new: does it live with nature. The science brief `docs/briefs/task-SF1.md` has a field for it.
+
+Same day, on the Skydive hour: "skydives, however, will be saved for much later when we complete the first level. Or the first full experience." And on the research: "look at the frontier of our technology right now and the physics biology, all the what are the limits of science right now. Where the technology is heading. So anything that is hypothesized, would be possible in the future. So any combination of that ideas would also be possible in the future. So that may give us an idea of what year 4000 may look like."

@@ -20,7 +20,7 @@ What I would keep in three dimensions is the relationship between those forms. T
 
 ## 35–37 · Three companions to 34 · 18 December
 
-Made by Claude in Desmic's ChatGPT app (chat “Generate Lake Surfing Shot”) with painting 34 and the first Zip sheet attached. Desmic has not judged them yet. The files are screen captures of the results at about 1,500 pixels wide; the originals are in that chat. [Prompts](../experiments/bellweather-arcade/authoring/concepts/out/35-37-companion-prompts-20261218.txt) (sent with a short opening line each; no halftone or hatching, after his “Painted and smooth like arcane”).
+Made by Claude in Desmic's ChatGPT app (chat “Generate Lake Surfing Shot”) with painting 34 and the first Zip sheet attached. Desmic, 19 December: "All three of these paintings … does work", with the note that the world is "too much in opposition to the nature" (see the decisions log). The files are screen captures of the results at about 1,500 pixels wide; the originals are in that chat. [Prompts](../experiments/bellweather-arcade/authoring/concepts/out/35-37-companion-prompts-20261218.txt) (sent with a short opening line each; no halftone or hatching, after his “Painted and smooth like arcane”).
 
 ![Zip surfs a board of light down a wall of turquoise water past a ring of lanterns, the flight school small on the far shore](../experiments/bellweather-arcade/authoring/concepts/out/35-water-wall-chatgpt-20261218.jpg)
 

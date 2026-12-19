@@ -43,6 +43,10 @@ Fields:
 - Matter, fields and the unknown: dark matter and dark energy, quantum gravity, vacuum energy, time (what
   relativity allows), teleportation (what quantum teleportation is and is not), the simulation hypothesis.
 - Light, sound and display: holography, volumetric displays, light fields, programmable light, acoustics.
+- Living with nature (Desmic, 19 Dec: "currently we are too much in opposition to the nature"): grown and living
+  architecture, restoration and rewilding at scale, closed-loop cities, biomimicry, food without farmland, and what
+  ecologists say cannot be engineered or replaced. The closing sections favour things where nature and technology
+  are woven together.
 - Mind and society under abundance: what serious thinkers say people do when material need is gone (post-scarcity
   economics, craft, play, status, meaning). Keep it short and sourced.
 
