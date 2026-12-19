@@ -9,3 +9,8 @@ zip-v3-hy3d-studio-20261220.glb
   Inputs: authoring/concepts/hy3d-in/zip-v3-20261220-front.png and -back.png (from concept sheet 49, GPT-6.2 Sol).
   Licence: Tencent's terms for generated assets have not been read against a shipped commercial game yet (open
   item in docs/STATE.md); record the result here when they are.
+
+zip-v3-hy3d-geometry-1500k-20261220.fbx
+  The same generation's first stage, before retopology: the full sculpt, 1,499,974 triangles, 749,989 vertices,
+  no UVs, no texture. Downloaded 20 December 2026 (the studio offers fbx, stl, usdz for this stage, no glb).
+  It is the source for normal-map baking and for the face and crown forms. Not shipped, not in git.
