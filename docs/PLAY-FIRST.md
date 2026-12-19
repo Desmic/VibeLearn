@@ -81,6 +81,12 @@ Townsfolk give optional challenges for mastery: cross on twelve tokens, cross wi
 - **Later, if the technology allows:** the [live-generation experiment](UTTER-DESIGN.md) of 4 October (a hologram weave covers the wait while a generated look arrives) would widen "the nearest thing he knows". It stays parked and the game does not depend on it. The rule above holds either way: the game decides what a thing does, a generator would only give its look.
 - **First measure, on the built game:** in the toy minute, with no help, how many of a new player's words land in each row of the table.
 
+## 20 December 2026 · Desmic's idea for the shape of the first level: all his powers, then none
+
+As heard on the voice call (the recogniser's text, not typed; not yet worked through or built): "So at the starting of the game, Zip can have many of its powers, so he can say anything into existence that would be shown through. The opening as well as the first few minutes of the gameplay. After that, the warden comes in, takes away his powers somehow, present the morality question Zip answers it humorously, and ... the warden then takes away all his powers. So now the Zip starts afresh. He doesn't have any words after that. So he needs to take up the words from the surroundings as he goes along in that level or world. He picks up words he understands things and based out of that he creates things to help find Mira or Warden."
+
+How it sits with the rest (Claude's notes): it is the Loss beat of the table above made the hinge of the level, and it fits the rule of the section before this one: after the Warden, Zip knows nothing, so what he can make is exactly what he has met since. In the first minutes he would know far more than the court, which changes "what he knows at the start is the court" above; which of the two it is, is Desmic's to say.
+
 ## Keeping it fun
 
 - No limit can be hit in the first three minutes.
