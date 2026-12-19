@@ -71,3 +71,50 @@ What the new lines must do:
 ## Final report (to the supervisor)
 Ten lines at most: rows per file, how many are voiced today, how many are puzzle evidence, the five lines you are
 least sure of, and what you did not read.
+
+
+---
+
+# Phase 2: apply the sheet (go-ahead given by the supervisor, 19 December)
+
+The sheet `docs/FIRST-LEVEL-LINES-20261219.md` has been read and edited by the supervisor (see "Supervisor's edits"
+at its top). Apply it to the game.
+
+## What to change
+- Every row with new text, **except** rows marked structural, open or deferred (S12 to S14, C9, P5, P6, P8, P9, D1,
+  D2, V1, V2). Use the sheet's new text exactly as it now stands (re-read it: S10, S11, S15, S16 and C2 changed).
+- With each "evidence: wording constrained" row, change the checks, probes and regexes the row names in the same
+  edit (`tools/city-check.mjs`, `tools/flowcheck.mjs`, `tools/hudmoments.mjs`, `tools/hud-goals.mjs`,
+  `first-words-hud.ts`), so the tools read the new words.
+- Voice directions keyed by a changed line (V3, V4, V5): re-key to the new text, direction as the sheet says.
+- Do not rename internal ids, files, URL parameters or asset names. Do not restyle any model.
+- If applying a corpus row (G9, G10, G11, N2, N3) makes any check or probe fail and you cannot make it pass without
+  changing what the player has to do, **revert that row**, leave the old text, and say so. Do not weaken a check.
+
+## How
+- Work in `E:\Projects\VibeLearn\experiments\bellweather-arcade`. Keep every file's line endings exactly (most are
+  CRLF: check before writing and verify after; never let an editor convert a file).
+- Before changing anything: `npx tsc --noEmit`, then `bash tools/build.sh`, then `PYTHONUTF8=1 python
+  tools/fiximports.py`, then `npm run -s check` (expect "18 run, 18 passed"; 4 expected ✗ lines inside it), then
+  `node tools/kittest.mjs` (0 failures). Record the results. If the baseline is not clean, stop and report.
+- After the changes: the same five again, then `node tools/voice-lines.mjs` (list which lines now have no clip),
+  then `node tools/flowcheck.mjs --input touch` (must be 0 failed; it takes ten minutes or more; run it in the
+  foreground with a long timeout, or in the background and poll its log). Only one game or browser instance at a
+  time: check that no other flowcheck or game browser is running before you start one, and leave none running.
+  Never close a Chrome you did not start.
+- If the flowcheck fails, find out whether the failure is from your change (compare the failing step with the rows
+  you applied) before touching anything else. If you cannot make it pass, say exactly which step fails and why.
+- Keep notes in `experiments/bellweather-arcade/TASK-BL1-NOTES.md` (done, next, measurements) as you go.
+
+## Rules
+- No git commands that change anything (no add, commit, checkout, stash, reset). `git diff` and `git status` are
+  fine. The supervisor reviews the diff and commits.
+- Do not run `node tools/voice.mjs` (it spends a daily quota); do not publish, deploy or download anything; no
+  subagents.
+- Do not touch files outside `experiments/bellweather-arcade/src/`, `experiments/bellweather-arcade/tools/` and
+  your notes file.
+
+## Final report (to the supervisor)
+Twelve lines at most: rows applied, rows reverted and why, baseline and after results of each check, the flowcheck
+result, the list of lines now without a clip (count and speakers), and anything you saw in the code that the sheet
+missed.

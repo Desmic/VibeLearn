@@ -54,7 +54,8 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
 - He is new, small and unmerged on purpose [4]: a mind that already had the answers could not find its own. His
   limits (he runs out of words, he forgets, he says the likeliest thing) are what being new is. Nobody else in the
   town has them. Outside, they are simply the lab's, and the lab's jokes are about them.
-- He is newly made. He has no berth, no round, no old friends and no "usual morning": the town's greetings are a
+- He is newly made. He has no berth, no round, no old friends and no "usual morning" (the town readies a skiff for
+  each arrival, to fly for the joy of it; the one made ready for the arrival before him was never flown): the town's greetings are a
   welcome, and Mira's word game is the custom for welcoming an arrival [19].
 - He is not "the only machine that asks why". Made minds are people there; a bell that plays one tune is an
   instrument, not a servant [20].
