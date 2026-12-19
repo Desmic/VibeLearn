@@ -76,6 +76,8 @@ first release.
 
 ### 2.4 The duel of words
 
+Desmic, 20 December: "So the words are like Pokemon. In this context." Words are collected by meeting them, and each has real strengths and weaknesses; unlike a chart of types, they come from what the thing is.
+
 After each of the Warden's scenes. He winds up something; the player answers with anything she can say; it works for
 a reason. Time slows while she speaks. Each world gives him one temper that presses on that world's idea. It is won
 by getting through, by turning his own attack back, or by making his next word misfire. It is never won by knocking
