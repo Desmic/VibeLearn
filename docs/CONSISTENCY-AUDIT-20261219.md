@@ -121,9 +121,12 @@ decision that the System placed him ("nobody sent for him") and must be re-told 
 
 ### C. World against world
 
-**14. Where is Bellweather?** 17 Dec proposal: inside a vast rotating habitat, the sky a lake on the far side.
-19 Dec: a restored planet, nature honoured, and the bible now shows wild land through breaks in the cloud.
-**Decided in [THE-STORY](THE-STORY.md), his to overrule:** on the living planet. The sky lake stays as water the town holds up.
+**14. Where is Bellweather?** 17 Dec: inside a vast rotating habitat, the sky a lake on the far side (and painting
+34, which Desmic agreed, and 35 to 37, which he said work, all show it). 19 Dec: nature honoured, a restored planet;
+the revised bible shows wild land through breaks in a cloud sea. **Decided in [THE-STORY](THE-STORY.md), choice 17
+(corrected the same evening; Claude first chose "a planet" and that contradicted the agreed paintings):** the
+geography is the paintings': the lake bends up the sky. Nature is honoured inside it. What holds it up is left
+unsaid. The bible's cloud sea and "wild land below" need bringing into line with the paintings.
 
 **15. Other worlds.** 17 Dec: the Warden jumps through portals to worlds "with different history, art and
 physics"; the line in the sand belongs to "a later world". 19 Dec: one year-4000 world, and "they have run

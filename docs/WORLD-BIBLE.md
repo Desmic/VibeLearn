@@ -664,6 +664,11 @@ will honor those"). No place has commerce or a duty in it. (The lines below on l
   rules run round its rim. It is filmed from below, at a low angle, filling a third of the frame.
 
 ### The cloud sea (the Unsaid)
+- **One geography (Claude, 19 December, under Desmic's go-ahead; from the agreed paintings 34 to 37).** The city's
+  lake bends up the sky into a wall of water, and the far shore hangs overhead. The cloud sea is the weather of that
+  great inner air: it lies between and below the isles, and through its breaks the land seen "below" is the wild
+  land further round the curve. So the isles, the cloud, the lake wall and the wild land are one place. What holds
+  it is not explained in the game.
 - The ray-marched cloud sea (keep) is the sea of everything not yet said. By day: cream-white crowns, violet hollows.
   At dusk: faint glyph currents glow from beneath (`#8FF0DC` at 10–15%) and flow slowly toward the Spire. Things that
   fall into it come apart into glyphs. Columns of rising cloud are new words forming.

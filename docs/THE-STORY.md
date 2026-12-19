@@ -160,8 +160,12 @@ encounters (the two ends of the bench; the perfect loaf; the child's question) i
   stopped earlier, where the wall still stands. The year 4000 has no such wall.
 - **Why he flies after her when the town has portals [25].** The Warden closes the doors behind him. And in that
   world nobody travels to arrive; the going is the fun.
-- **Where Bellweather is [17]:** above a living, restored planet, the wild land showing through breaks in the
-  cloud. The sky lake is water the town holds up. The rotating habitat of 17 December is set aside.
+- **Where Bellweather is [17]:** where the agreed paintings put it (34 "was agreed upon"; of 35 to 37, "All three
+  … does work"): a city whose lake bends up the sky into a wall of water people play on, with the far shore
+  overhead. That geography is decided. Nature is honoured inside it: the place is alive, and living land and water
+  are always in view. The cloud sea the game draws is the weather of that
+  great inner air, and the land seen through its breaks is wild land further round the curve. The game does not
+  need to say what holds the lake up.
 
 ## 9. Still Desmic's alone
 
@@ -176,7 +180,7 @@ purpose; the limits are his alone. 5. One spine for the Warden's reasons. 6. The
 7. Why he argues instead of removing Zip. 8. Why the System does not stop him. 9. Surpassing him means he is
 archived. 10. Who knows what. 11. The closing question. 12. Nothing scores goodness; the lab's scoreboard is a
 joke. 13. Why the town is delighted by his words. 14. Test and case are one encounter. 15. The first case is "What
-is it for?". 16. Other worlds are other simulations. 17. A planet, not a habitat. 18. One rule for survival; the anomaly flags
+is it for?". 16. Other worlds are other simulations. 17. The geography of the agreed paintings (the lake up the sky); the cause is left unsaid. 18. One rule for survival; the anomaly flags
 count what v14 never did. 19. Zip is newly made; the greetings are a welcome. 20. Not the only thinking machine.
 21. What is particular about Mira. 22. Researchers, not founders. 23. The Warden knows the town by heart; Zip is the
 voice he has not read. 24. The new costs more and is what works. 25. The Warden closes the doors. 26. Ranks are a
