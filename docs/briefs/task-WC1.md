@@ -103,3 +103,19 @@ a day, stop at a written design for it in your notes and move on: the first case
 - Final report, fifteen lines at most: what is built, what is designed only, every new or changed line with its
   speaker, check results before and after, what you looked at, what is not verified (real GPU, sound, a person
   playing it), and anything in the code that contradicts THE-STORY which you left alone.
+
+## Environment on this PC (added 19 Dec, after BL1 was committed as a2b824b)
+
+- Work in `E:\Projects\VibeLearn\experiments\bellweather-arcade` (the main working tree; nobody else is editing
+  `src/` or `tools/` now). Deleting files is not permitted on this PC: move, never delete.
+- The default headless browser is not installed here and must not be downloaded. Run every harness tool with
+  `VL_RTX_OFFLINE=1` (installed Chrome on the RTX 3060, offline, a visible window). The harness now defaults to
+  844x390 and mutes sound. Before starting a run, check no other `flowcheck`, `playserver` or `city-check` node
+  process is running; afterwards check no test Chrome is left. Never close a Chrome you did not start.
+- **Accepted flowcheck baseline (844x390, touch): 424 passed, 2 failed**, both in the `sayings` segment
+  ("festival" unreachable, "harbour-log" not read). They fail the same way before BL1. Do not fix or weaken them
+  in this task; any other failure is yours to explain.
+- `--only <segment>` may fail to start for `meet` and `spark` in this mode (a localStorage SecurityError the BL1
+  worker met); if so run the full flowcheck instead and say so.
+- A full flowcheck takes about 25 minutes here. Run it in the foreground with a long timeout, or in the
+  background and poll its log; do not start a second one.
