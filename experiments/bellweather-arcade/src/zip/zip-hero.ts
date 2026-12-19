@@ -32,11 +32,13 @@ export const ZIP_HERO_LOOK = { eyes: .8, seams: .54, fill: .34, rim: .12, tint: 
  *  out; as he settles the feet draw in to the rest stance. His head turns into a turn ahead of his chest, and he banks
  *  with speed. In the run his elbows bend and his shoulders swing less. `?heromove=0` turns all of it off. */
 export const ZIP_HERO_MOVE = {
-  lean: .06, back: .42, fwd: .12, k: 45, c: 8,      // lean per (m/s lost, squared), its limits back and forward (rad), the spring
+  lean: .06, back: .42, fwd: .12, k: 72, c: 11, weight: 4,   // lean per (m/s lost, squared), its limits back and forward (rad), the spring; how fast his weight catches up with his speed (1/s)
   drop: .11, shift: .08, arms: .7,                  // at full lean back: hips down and back (m), arms forward (rad)
-  hold: .12, free: .05, grab: 30, slip: 6,          // the feet hold above this much brake and let go below that; how fast (1/s)
+  land: .05, wait: .06, step: .11, lift: .05, home: .3,   // the stop: the front foot lands in this time (s) and stays; after a wait the back foot steps under him (s, s, m high); the front foot steps home when the brake has eased to this
+  grab: 30, slip: 6, fade: 6,                       // how fast a held foot goes flat, how fast the hold lets go, how fast the run's pose fades to the stand in a stop (1/s)
   lead: .11, leadMax: .45, bank: .02, bankMax: .14, // head yaw per rad/s of turn, its limit; roll per (rad/s x m/s), its limit
-  elbow: .7, swing: .25,                            // in the run: elbows bent this much more (rad), the shoulders' swing cut by this share
+  elbow: .7, swing: .35, armFwd: .2,                // in the run: elbows bent this much more (rad), the shoulders' swing cut by this share, the upper arms carried this far forward (rad)
+  pivot: .045,                                      // his body follows a turn of his heading with this time constant (s): a reversal takes about .12 s to show
 };
 /** (trial) the look's numbers can be tried from the address: heroeyes=, heroseams=, herofill=, herorim=, herotint=rrggbb */
 function lookFromAddress() {
@@ -149,9 +151,14 @@ function buildZipHero(info: HeroInfo, src: T.SkinnedMesh): ZipRig {
   const ear = [0, 1].map(() => ({ a: 0, v: 0, s: 0, sv: 0 }));   // each ear: back-forward swing, and its sideways swing
   const base = poseBase(ORDER.map(n => bones[n]));
   const chestY = bones.Chest.position.y;
-  let lean = 0, leanV = 0, turnS = 0, held = false, holdK = 0;
+  let lean = 0, leanV = 0, turnS = 0, held = false, holdK = 0, flatK = 0, peaked = false, homing = false, front = 0, yawOff = 0, stopS = 0, stopK = 0, weight = 0;
+  const UP = new T.Vector3(0, 1, 0), ease = (u: number) => u * u * (3 - 2 * u);
+  const legLen = Math.hypot(J.UpperLegL[0] - J.LowerLegL[0], J.UpperLegL[1] - J.LowerLegL[1], J.UpperLegL[2] - J.LowerLegL[2]) + Math.hypot(J.LowerLegL[0] - J.FootL[0], J.LowerLegL[1] - J.FootL[1], J.LowerLegL[2] - J.FootL[2]);
+  /** how far ahead of him a held foot may stand and still be reached with the hips sunk and shifted back */
+  const reach = Math.sqrt(Math.max(.01, (legLen * .95) ** 2 - (J.UpperLegL[1] - M.drop - J.FootL[1]) ** 2)) - M.shift;
   const still = new T.Quaternion();
-  const legs = (['L', 'R'] as const).map(S => ({ up: bones[`UpperLeg${S}`], low: bones[`LowerLeg${S}`], foot: bones[`Foot${S}`], at: new T.Vector3(), turn: new T.Quaternion(), hold: new T.Vector3(), ankle: J[`Foot${S}`][1] }));
+  const legs = (['L', 'R'] as const).map(S => ({ up: bones[`UpperLeg${S}`], low: bones[`LowerLeg${S}`], foot: bones[`Foot${S}`], at: new T.Vector3(), turn: new T.Quaternion(), ankle: J[`Foot${S}`][1],
+    home: new T.Vector3(J[`Foot${S}`][0], J[`Foot${S}`][1], J[`Foot${S}`][2]), from: new T.Vector3(), to: new T.Vector3(), prev: new T.Vector3(), u: 1, dur: .1, lift: 0 }));
   const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), ac = new T.Vector3(), ab = new T.Vector3(), ba = new T.Vector3(), bc = new T.Vector3(), to = new T.Vector3(),
     ax = new T.Vector3(), ax2 = new T.Vector3(), loc = new T.Vector3(), qa = new T.Quaternion(), qb = new T.Quaternion(), qi = new T.Quaternion();
   const acos = (x: number) => Math.acos(T.MathUtils.clamp(x, -1, 1));
@@ -175,23 +182,34 @@ function buildZipHero(info: HeroInfo, src: T.SkinnedMesh): ZipRig {
   function update(dt: number, speed: number, reduced: boolean) {
     base.restore();
     t += dt;
+    const was = smooth;
     smooth += (speed - smooth) * Math.min(1, dt * 8);
+    // a stop from a run: seen here, before the clips are blended, so the stride he was in is still his pose this frame
+    const stop = moveOn && !reduced && !held && speed < .4 && was > 1.5;
+    if (stop) { stopS = was; stopK = 1; }
+    stopK *= Math.exp(-dt * (speed > .5 ? 20 : M.fade));
+    weight += (speed - weight) * Math.min(1, dt * M.weight);
     const s = reduced ? 0 : smooth;
-    // idle -> walk (to 1.6 m/s) -> jog (3.15 m/s), as the rig he stands in for
-    const wJog = T.MathUtils.clamp((s - 1.6) / 1.4, 0, 1), wWalk = T.MathUtils.clamp(s / 1.6, 0, 1) * (1 - wJog), wIdle = 1 - Math.max(wWalk, wJog);
+    // idle -> walk (to 1.6 m/s) -> jog (3.15 m/s), as the rig he stands in for; in a stop the pose he ran in fades straight to the stand
+    const jog = (v: number) => T.MathUtils.clamp((v - 1.6) / 1.4, 0, 1);
+    const wJog = Math.max(jog(s), jog(stopS) * stopK), wWalk = Math.min(T.MathUtils.clamp(s / 1.6, 0, 1) * (1 - jog(s)), 1 - wJog) * (1 - stopK), wIdle = 1 - Math.max(wWalk, wJog);
     if (gesture && !gesture.isRunning()) gesture = null;
     actions.Idle?.setEffectiveWeight(wIdle * (gesture ? .3 : 1)); actions.Walk?.setEffectiveWeight(wWalk); actions.Jog?.setEffectiveWeight(wJog);
     // feet keep their place on the ground: the clips' pace follows his speed (his legs are k of the clips')
-    if (actions.Walk) actions.Walk.timeScale = Math.max(.6, s / (1.2 * k));
-    if (actions.Jog) actions.Jog.timeScale = Math.max(.7, s / (2.9 * k));
+    // (while his feet are held in a stop the stride no longer cycles under him: it ran on for a fifth of a cycle in 45 ms)
+    if (actions.Walk) actions.Walk.timeScale = Math.max(.6, s / (1.2 * k)) * (stop || held ? .2 : 1);
+    if (actions.Jog) actions.Jog.timeScale = Math.max(.7, s / (2.9 * k)) * (stop || held ? .2 : 1);
     mixer.update(reduced ? 0 : dt); base.keep();
-    const yawNow = root.rotation.y, turn = T.MathUtils.clamp(Math.atan2(Math.sin(yawNow - lastYaw), Math.cos(yawNow - lastYaw)) / Math.max(dt, 1e-3), -6, 6); lastYaw = yawNow;
+    const yawNow = root.rotation.y, dYaw = Math.atan2(Math.sin(yawNow - lastYaw), Math.cos(yawNow - lastYaw)), turn = T.MathUtils.clamp(dYaw / Math.max(dt, 1e-3), -6, 6); lastYaw = yawNow;
+    // the game turns his heading in a frame or two: his body follows it a little late (ZIP_HERO_MOVE.pivot)
+    yawOff = Math.atan2(Math.sin(yawOff - dYaw), Math.cos(yawOff - dYaw)) * Math.exp(-dt / M.pivot);
+    if (moveOn && !reduced && Math.abs(yawOff) > 1e-4) { bones.Hips.quaternion.premultiply(q.setFromAxisAngle(UP, yawOff)); bones.Hips.position.applyAxisAngle(UP, yawOff); }
     const accel = T.MathUtils.clamp((speed - lastSpeed) / Math.max(dt, 1e-3), -30, 30); lastSpeed = speed;
 
     // his weight (ZIP_HERO_MOVE): the trunk sprung against his acceleration, the feet kept planted, the head into the turn
     let lead = 0;
     if (moveOn && !reduced) {
-      const lost = smooth - speed, want = T.MathUtils.clamp(lost * Math.abs(lost) * M.lean, -M.fwd, M.back);
+      const lost = weight - speed, want = T.MathUtils.clamp(lost * Math.abs(lost) * M.lean, -M.fwd, M.back);
       const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n;
       for (let j = 0; j < n; j++) { leanV += ((want - lean) * M.k - leanV * M.c) * h; lean += leanV * h; }
       turnS += (turn - turnS) * Math.min(1, dt * 9);
@@ -199,16 +217,43 @@ function buildZipHero(info: HeroInfo, src: T.SkinnedMesh): ZipRig {
       const bank = T.MathUtils.clamp(turnS * s * M.bank, -M.bankMax, M.bankMax), brake = T.MathUtils.clamp(lean / M.back, 0, 1);
       // the run's arms
       if (wJog > .01) for (const S of ['L', 'R'] as const) {
-        bones[`UpperArm${S}`].quaternion.slerp(still, M.swing * wJog);
+        bones[`UpperArm${S}`].quaternion.slerp(still, M.swing * wJog).multiply(q.setFromEuler(e.set(M.armFwd * wJog, 0, 0)));
         bones[`LowerArm${S}`].quaternion.multiply(q.setFromEuler(e.set(M.elbow * wJog, 0, 0)));
       }
-      // the feet: where the clip has them, or held where they were when the stop began (on the ground, flat, in his own frame)
-      const feet = brake > .002 || holdK > .002;
+      // the feet (in his own frame). The frame he stops, the stride he was in is kept: the front foot lands where it
+      // was and stays, the back foot steps under him as a beat of its own; when the brake has eased the front foot steps
+      // home. Until 19 Dec both feet were caught a moment later, after the stride had already run on to a stand.
+      const feet = stop || held || holdK > .002 || brake > .002;
       if (feet) for (const L of legs) { L.foot.getWorldPosition(L.at); L.foot.getWorldQuaternion(L.turn); }
-      if (!held && brake > M.hold && leanV > 0) { held = true; for (const L of legs) { root.worldToLocal(L.hold.copy(L.at)); L.hold.y = L.ankle; } }
-      else if (held && (brake < M.free || speed > .5)) held = false;
-      holdK += ((held ? 1 : 0) - holdK) * Math.min(1, dt * (held ? M.grab : speed > .5 ? M.slip * 2.5 : M.slip));
-      if (holdK > .002) { root.getWorldQuaternion(qi); for (const L of legs) { L.at.lerp(root.localToWorld(to.copy(L.hold)), holdK); L.turn.slerp(qi, holdK); } }
+      else if (wIdle > .99 && smooth < .05 && Math.abs(yawOff) < .01) for (const L of legs) root.worldToLocal(L.foot.getWorldPosition(L.home));   // (where the idle stands him)
+      if (stop) {
+        held = true; holdK = 1; peaked = homing = false;
+        for (const L of legs) { L.from.copy(L.prev); L.u = 0; }   // (where his feet were a frame ago: he has not moved since)
+        front = legs[0].from.z < legs[1].from.z ? 0 : 1;   // (forward is -z)
+        legs.forEach((L, i) => {
+          if (i === front) { L.to.set(L.from.x, L.ankle, Math.max(L.from.z, -reach)); L.dur = M.land; L.lift = 0; }
+          else { L.to.set(L.home.x, L.ankle, L.home.z); L.dur = M.step; L.lift = M.lift; L.u = -M.wait / M.step; }
+        });
+      } else if (held && speed > .5) held = false;
+      if (held) {
+        if (leanV < 0) peaked = true;
+        const F = legs[front];
+        if (!homing && peaked && brake < M.home) { homing = true; F.from.copy(F.to); F.to.set(F.home.x, F.ankle, F.home.z); F.u = 0; F.dur = M.step * 1.4; F.lift = M.lift * .8; }
+        for (const L of legs) L.u = Math.min(1, L.u + dt / L.dur);
+        if (homing && F.u >= 1) held = false;
+      } else {
+        holdK += (0 - holdK) * Math.min(1, dt * (speed > .5 ? M.slip * 2.5 : M.slip));
+        for (const L of legs) root.worldToLocal(L.foot.getWorldPosition(L.prev));
+      }
+      flatK += ((held ? 1 : 0) - flatK) * Math.min(1, dt * M.grab);
+      if (holdK > .002) {
+        root.getWorldQuaternion(qi);
+        for (const L of legs) {
+          const u = Math.max(0, L.u);
+          to.lerpVectors(L.from, L.to, ease(u)); to.y += Math.sin(Math.PI * u) * L.lift;
+          L.at.lerp(root.localToWorld(to), holdK); L.turn.slerp(qi, Math.min(holdK, flatK));
+        }
+      }
       bones.Hips.position.y -= brake * M.drop; bones.Hips.position.z += brake * M.shift;
       bones.Spine.quaternion.multiply(q.setFromEuler(e.set(lean * .55, 0, bank)));
       bones.Chest.quaternion.multiply(q.setFromEuler(e.set(lean * .45, lead * .25, 0)));
