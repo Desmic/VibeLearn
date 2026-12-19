@@ -472,3 +472,11 @@ By voice:
 - "The doubts resolving these questions in its own self, he cannot help humanity." (The recogniser misheard "Without" as "The doubts". He confirmed the reading: "without resolving these questions in himself, he cannot help humanity".)
 
 Decided: Claude's "Zip has no job, he is a newcomer" is rejected. Zip is put into this world for humanity's sake, to help it. What humanity needs help with is not material: it is its own shadow, and meaning. Claude's answer to his question, and a revised reading of Zip's purpose built on his words, are in [YEAR-4000](YEAR-4000.md), sections 4 and 6; both are Claude's until he says otherwise.
+
+### 19 December 2026 — Claude is to make the floating city's world consistent; the line in the sand restated (Desmic)
+
+By voice: "I would let you handle making the world of this floating city consistent. Based on what I've told you so far".
+
+And on the Warden's challenge: "I've already explained the line in the sand scenario, where the warden traps Zip shows him, try to convince him that the humanity is evil … There are two kids playing in the sand. And they had a fight, a falling out, and they draw a line in the sand. And this there is a time lapse of events where the line becomes a boundary, a separation, of borders. The two sides become different nations attacking each other and whatnot. You can show this via animations. So the warden is trying to communicate that the humanity is not stable, it is built on greed, conflict, all the negative emotions that you can think of. And the Zip's response to that is humorous."
+
+What this gives: a standing go-ahead for Claude to bring the floating city (its world bible, people, props, words and the level) into line with the direction of 18 and 19 December without asking about each piece; he still reviews the level as a whole. Choices Claude makes under it are listed in [YEAR-4000](YEAR-4000.md) and can be overruled. The line in the sand stays as recorded on 17 December ([the story undercurrent](STORY-UNDERCURRENT.md#the-line-in-the-sand)), with two points now in his own words: it can be shown as animation, and Zip's answer to it is humorous. His original wording of Zip's answer is not in the repo (the 17 December write-up was made by the agent in his ChatGPT chat); what the repo holds is that write-up's draft lines.
