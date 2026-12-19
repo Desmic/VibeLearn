@@ -87,6 +87,66 @@ As heard on the voice call (the recogniser's text, not typed; not yet worked thr
 
 How it sits with the rest (Claude's notes): it is the Loss beat of the table above made the hinge of the level, and it fits the rule of the section before this one: after the Warden, Zip knows nothing, so what he can make is exactly what he has met since. In the first minutes he would know far more than the court, which changes "what he knows at the start is the court" above; which of the two it is, is Desmic's to say.
 
+## 20 December 2026 · The first level, built around "all his powers, then none"
+
+Desmic, on Claude's summary of this shape (two ideas for the first level; an unknown word arrives as its letters): "So let's build it." The idea is his (the section above). The fresh-eyes gameplay review of the same night (`docs/reviews/GAMEPLAY-REVIEW-GR1-20261220.md`) called it "the best structural idea on the table" and its warnings are used below. The details are Claude's and his to overrule. It replaces "The first twelve minutes" above for the first level: the three scripted jokes (the kite, the festival, the moon) are no longer the spine. First build: `docs/briefs/task-PF2.md`.
+
+**Part 1: everything (about four minutes, never more than five).**
+- The opening film hands over at Zip's first word, so the first word and the town's laugh are the player's.
+- **No word is refused.** Something the game has painted appears as itself. Anything else appears as a creature made of its own letters in light, alive, and it behaves as the kind of thing it is (it carries, floats, lights, bridges, follows). This is how a real model meets a word it has not seen: in pieces.
+- **A made thing does something, for a reason.** It has properties (weight, floats, burns, reflects, holds, carries, sticks, grows), as the duel page already says: "a mirror beats a laser because mirrors reflect light". Clever beats big.
+- **Three acts the player will want back:** *bigger* (a kite as wide as the court), *many* (a flock of them), *ride it* (stand on what he made and go).
+- **One open problem:** Mira's page gets loose. Anything that fits by its properties catches it (six ways are built).
+- Every limit exists and is far away: a great ring of beads, a long ribbon. Nothing can run out here.
+
+**Part 2: the Warden (staged by brief SC1).** He interrupts the player's own making: the thing stops half-formed and goes white. He asks his question. Zip answers with a joke (Desmic: "Zip answers it humorously"). The Warden takes the town's voices, and with them every word Zip has. Mira is gone with him.
+
+**Part 3: nothing, and then word by word.**
+- Zip has no words. A word he has not met since comes out as loose letters that fall and scatter: a toy to kick, never a thing. The contrast with part 1 is the wound.
+- **The first word is back within twenty seconds:** Mira's page is on the ground at his feet, and he can read its first word.
+- **Words are met by doing:** read off a sign or a glyph, heard from someone the Warden did not reach, caught as they come loose from a thing he touches (built in a first form). A word once met is his for good, and what he has heard is what his real next-word engine now knows: its ghosts are the town's own sayings.
+- **A word just heard and not yet met** can be used while its bead is on his ribbon, in another colour, and then it is gone.
+- **Two words together early:** the first pair ("long" and "kite") inside the first two minutes.
+- **With few words he taps them; with many he speaks.** Met words sit on his ribbon as things to tap. The microphone (phones) and typing (keyboard) are for part 1 and come back as his words do.
+- **Three open problems on the way after Mira,** each with at least three answers from the words he could have by then, none of them a fetch: a gap, a dark way, a door that will not open to force. Then the gate, which asks "What are you after?" (built), and Zip: "I'll let you know."
+
+**The two ideas this level carries, and no more:** what he knows against what is in front of him; and what is likely to come next. Tokens as a cost, the ribbon as a limit that bites, wildness and making things up wait for later places.
+
+## 20 December 2026 · How the game grows: one world, one power back, one idea
+
+Desmic: "think about the bigger picture. How can we add more content later on so that we progress along the learning path as well? As the game or the game mechanics part." Claude's answer, his to change:
+
+**Every later world is the same unit, made mostly of data.** The Warden leaves through a portal; the world beyond it has:
+
+| A world has | What it is | Made of |
+| --- | --- | --- |
+| A place | its own look, light and sky, loaded when its portal opens | the city and sky kits, new models |
+| Things to meet | the words only this world teaches | a catalogue file: each thing's look, properties and words |
+| People | a few, each with a few seconds of acting and a sound | performance data ([Directed like a film](DIRECTING.md)) |
+| One power coming back | part of what the Warden took, felt as a new thing to do | one kit module and its rules |
+| Open problems | three to five, many answers each, earlier powers still in play | problem data: what counts as solved, by property |
+| The Warden's case | a true question about the dark in people, staged as a scene, and a duel of words that uses the power | scene sheet, duel data |
+| A breather | a spectacle with no rules (the lake wall, a festival, a flight) | |
+
+**The learning path is the order the powers come back.** Each is a real idea about language models, met as a power first and named, if ever, only by Pim and Gus in the lab:
+
+| World | Power back | The idea underneath |
+| --- | --- | --- |
+| 1 The floating city | words, one by one; a heard word borrowed | what a model knows against what is in its context; the likely next word |
+| 2 | holding more at once; the ribbon bites and can be managed | the context window |
+| 3 | long words and names in pieces; beads as strength and scale | tokens |
+| 4 | "more like that": show two, get a third | learning from examples in front of it |
+| 5 | the wild dial; making things up on purpose and catching it | sampling and temperature; confident wrong answers |
+| 6 | "this one, not that one": pointing with words at what matters | attention |
+| 7 | things near in meaning; turning one thing into its neighbour | meaning as nearness (embeddings) |
+| 8 | linking things so one acts on another; then small Zips that each carry a job | tools, steps and agents |
+| later | pin for good; fold three into one; ask himself before answering | memory, compression, reasoning |
+
+- **Earlier powers never retire.** Each world's problems need the new power with the old ones, so the play deepens and does not reset.
+- **Maths is a side path inside the same worlds** (Desmic, 12 December): counting pairs, chance as weights on the ghosts, nearness as distance, met where the player is curious, never on the main road.
+- **Adding a world later** means writing its catalogue, people, problems, scene sheets and one kit module. The engine, the making, the duel and the film tools are shared. That is also the first working example of the creator platform: a game made from words and pictures on a fixed set of tools.
+- **Order and number of worlds are open.** Only world 1 is designed.
+
 ## Keeping it fun
 
 - No limit can be hit in the first three minutes.
