@@ -23,10 +23,12 @@ Desmic wants game previews to open directly without sign-in. Use public links by
   games with words, voice, pictures or sketches. Course-based games are one possible use.
   See the 16 Dec entry in `docs/DECISIONS-20261210.md`.
 - **The game** is *Bellweather: The First Words*, a three.js + TypeScript web game in
-  `experiments/bellweather-arcade` that teaches how language models work. You are Zip, a courier robot in a sky
-  town where spoken words come true. His speech engine is a real next-word model (`src/kit/ngram.ts`), never an
-  answer key. Above the fairy tale sits a frame: the title screen is two founders watching training run v15 of
-  a simulated world.
+  `experiments/bellweather-arcade`. You are Zip, a new mind dropped into a floating city of the year 4000, where
+  spoken words come true, to help humanity with its inner questions; he has to find his own meaning to be able to
+  (19 Dec 2026: `docs/THE-STORY.md` is the one telling; he is not a courier, though the built game still says so).
+  Players find out how language models work by playing. His speech engine is a real next-word model
+  (`src/kit/ngram.ts`), never an answer key. The frame: two researchers watching training run v15 of a simulated
+  world; the Warden is the misaligned run before him, and Zip must surpass him to survive.
 - **The bar:** indistinguishable from a top game (feel: Zelda BotW/TotK; beauty: Arcane), and the learning
   progression is kept. Audience 18+, mostly early twenties. Beauty, wonder and awe are the biggest aspect.
 - **Owner:** Desmic. He reviews on his laptop (RTX 3060 Laptop GPU 6 GB plus an Intel UHD) and phones (Galaxy F15,
@@ -36,7 +38,8 @@ Desmic wants game previews to open directly without sign-in. Use public links by
 
 ## 2. Read in this order (about 20 minutes)
 
-0. The **"Now"** block at the top of `docs/STATE.md`, then `docs/WORKFLOWS.md`. Then the newest entries of
+0. The **"Now"** block at the top of `docs/STATE.md`, then `docs/WORKFLOWS.md`, then `docs/THE-STORY.md` (19 Dec:
+   the story, the two realities, Zip, the Warden, the stake; it wins over older story pages). Then the newest entries of
    `docs/DECISIONS-20261210.md` (end of the file) and, since 10-12 Dec, `docs/WORLD-BIBLE.md` (the world, the cast,
    Zip's body and ears) and `docs/IN-WORLD-INTERFACE.md` (everything on screen becomes part of the world).
 1. `docs/VISION-2.1.md` (29 Nov: which bars are met, the year-4000 world, the Warden as v14, the swarm craft, the
