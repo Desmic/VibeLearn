@@ -268,7 +268,9 @@ cut. Each point, and where it stands (all Claude's, to overrule):
 - **Paintings 35, 39 and 41 show the earlier Zip** (rabbit ears, a satchel). They stand for their world, light and
   staging; Zip in them is to be read as the body of sheets 46 to 52. They are repainted only if one is needed as a
   reference for him.
-- **"Anything he says appears" against a fixed vocabulary.** Open, and already in [Play first](PLAY-FIRST.md)'s own
-  risks: the reader has to answer an unknown word with something, never with a refusal. To be measured by counting
-  how many typed words fail in the toy minute.
+- **"Anything he says appears" against a fixed vocabulary.** Answered by Desmic the same day: he "only produces
+  what he knows so far and what is in his context". He knows what he has taken in, he can borrow what was just
+  said near him, and a word he lacks gets the nearest thing he knows, never a refusal
+  ([Play first](PLAY-FIRST.md), the 20 December section). Still to be measured on the built game: how many of a
+  new player's words fail in the toy minute.
 

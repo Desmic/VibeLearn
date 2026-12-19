@@ -41,7 +41,7 @@ The skiff's console is replaced by these: the ghosts are its candidates, drawn i
 
 | Minutes | Beat | What the player does | What they have seen |
 | --- | --- | --- | --- |
-| 0–1 | Toy | Zip wakes in the court. One ghost flower glimmers at his feet. Anything he says appears. People react. | Words become things; beads |
+| 0–1 | Toy | Zip wakes in the court. One ghost flower glimmers at his feet. Anything he says appears (20 Dec: anything he knows, or has just heard; see below). People react. | Words become things; beads |
 | 1–3 | Want | Mira's letter gets loose. Catch it any way (built: six ways). Mira remembers how. | Many answers work |
 | 3–5 | Joke: tokens | Mira dares him to make the biggest kite in Bellweather. It is magnificent, the ring empties, his voice clips mid-word. A bell rings and the ring refills. Lab: “He's out of tokens.” “It's nine in the morning.” | Tokens, bells |
 | 5–7 | Joke: context | Dressing the festival, the sixth thing makes the kite crumble as its thread snaps. “You forgot my kite!” “It fell off the end.” | The ribbon |
@@ -63,6 +63,26 @@ Each isle or world brings one idea through the same six steps and ends in a brea
 
 Townsfolk give optional challenges for mastery: cross on twelve tokens, cross with a memory of two, cross on the wild setting. Loud ranks reward the fewest tokens, the most surprising answer and combinations. A rank is never evidence of learning.
 
+## 20 December 2026 · What Zip can make: what he knows, and what is in his context
+
+**The rule is Desmic's** (voice, 20 December, on "anything he says appears"): "can we say that ... it only produces what he knows so far and what is in his context?" Yes. It replaces "anything he says appears" wherever that is written, and it is true of a real language model: what it learned, and what is in front of it now. **How it plays, below, is Claude's proposal, which he asked to have written in; every line is his to overrule.** Nothing here is built except where it says so.
+
+| The word is | What happens | What the player sees |
+| --- | --- | --- |
+| Something he knows | It appears, solid. Likely costs little, unlikely costs more (unchanged). | Its ghost was already there before he spoke. |
+| Not his, but in his context: said or shown near him just now | It appears, for as long as that bead is on his ribbon. | Borrowed beads are another colour. When one slides off the end he can no longer say it, and what hung from it crumbles as any thing does. |
+| Neither, and he is calm | He reaches for the nearest thing he knows and offers it. Nothing is spent until the player takes it. | The nearest ghost brightens; a passing thought ("No 'castle' in me. Tower?"). Never a refusal, never an error. (Built in a first form on 14 December behind `dream=1`, task D1.) |
+| Neither, and he is wild | He makes it up: confident, wrong in its details, funny, and soon gone. | The flicker at the edges and the off fanfare of "Making things up" above. |
+
+- **What he knows at the start is the court.** The town made him at the pool (the opening film), so he wakes knowing what is around him: the flower, the kite, bread, a bell, the scarf, water. The ghosts of the first minute are those things, so a new player's first words work. A first area needs art only for what that area shows.
+- **He comes to know a thing by taking it in.** It is the same look as his empathy ([the story](THE-STORY.md), section 0: "experiencing the world around it. Through empathy and compassion"): he stands close and attends, threads run from his ring, and the thing joins him as a new mark in his patterns of light. Exploring is how his power grows. Each district and each world has things only it can teach him. This is how "Zip remembers more of its abilities" is meant to feel: found in play, never handed over on a card.
+- **People give him what things cannot.** What he feels in a person stays in him as a quality, not an object: heavy, homesick, unhurried. A thing made with one carries it (a homesick kite leans toward the lake). The widest and strangest making comes from having felt the most people. It still changes nobody: a thing he makes for someone delights them and leaves them as they were.
+- **Listening is a way to play.** Someone says "a heron of glass" and, while it is on his ribbon, he can make one. This is the borrowing already built for the Loss beat, made general. A borrowed word does not become his by using it; he has to meet the thing itself.
+- **A word he does not have becomes a want.** After he offers the nearest thing, a faint thread may point toward where the real one can be met, if this world holds it.
+- **What it means beside the Warden.** The Warden has read everything ever said, so he knows every word, and he looks at no one. What Zip can make is a measure of what he has taken in.
+- **Later, if the technology allows:** the [live-generation experiment](UTTER-DESIGN.md) of 4 October (a hologram weave covers the wait while a generated look arrives) would widen "the nearest thing he knows". It stays parked and the game does not depend on it. The rule above holds either way: the game decides what a thing does, a generator would only give its look.
+- **First measure, on the built game:** in the toy minute, with no help, how many of a new player's words land in each row of the table.
+
 ## Keeping it fun
 
 - No limit can be hit in the first three minutes.
@@ -74,7 +94,7 @@ Townsfolk give optional challenges for mastery: cross on twelve tokens, cross wi
 
 ## Risks
 
-- The game reads a fixed vocabulary. A cost on top of “I don't understand” feels like punishment, so the reader must become more generous before the limits tighten.
+- The game reads a fixed vocabulary. A cost on top of “I don't understand” feels like punishment, so the reader must become more generous before the limits tighten. (20 Dec: the limit is now Zip's own and visible, with no cost and no refusal for a word he lacks; the count of failed words in the toy minute is still to be measured.)
 - Typing on a phone held sideways covers the picture. The microphone is untested.
 - Ghosts, threads and beads together could clutter the picture. They need a look pass against painting 34.
 
