@@ -59,3 +59,11 @@ Desmic's words that led to each are in docs/DECISIONS-20261210.md (19 December, 
   Result: as asked. Claude's read: 1 is ordinary hair in a new material; 2 is beautiful and reads as long human
   hair; 3 is the one that is not hair at all, and the one that answers his words. The body is still a warm skin
   tone here: the cooler pearl was not followed and is left to the model.
+
+49-zip-model-reference-chatgpt-20261220.png   (references: 48, 46; drawn just after midnight, 20 December)
+  Asked: the chosen Zip (body of 46 without ears, crown 1 of 48) as a model reference for a 3D generator: exact
+  front and exact back, flat view, neutral A-pose with arms about 40 degrees from the body and fingers apart, calm
+  face, cool pearl-ivory, a plain teal chest ring, no scarf, no glowing lines, motes or other light effects, no
+  shadow, plain light grey ground.
+  Result: as asked, and the pearl is cool at last. To watch in the mesh: the hip seam is drawn as a dark line and
+  may come out as a garment edge; the knees and elbows are drawn as dark diamonds.

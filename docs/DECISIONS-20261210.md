@@ -576,3 +576,9 @@ What this settles: today's Zip and the hero model of 18 December (take E) are bo
 Later the same call, on sheet 48: "I think just ring is fine. And the scarf needs to be expressive as well. Like reacting to wind, or movements." The scarf is therefore part of his acting: it moves with wind and with what he does. "Just ring is fine" was his answer when asked whether anything about the scarf or the chest ring should change: the chest ring stays as it is.
 
 On sheet 48, the crown: "for hair, I think the first one works." So Zip's crown is version 1: short, swept-back locks sculpted from his own pearl material, the tips breaking into fine cells and motes, lifting and taking the colour of the feeling (Claude had recommended 3, the flame of light). With this the design is settled enough to build: sheets 46 (body and turnaround), 45 (the four feelings) and 48 version 1 (the crown).
+
+### 20 December 2026 — Abilities unlock through play; the world's qualities all remain (Desmic, voice)
+
+Just after midnight, same call: "to repeat this again, I had this idea that slowly zips abilities will get unlocked as we move along in the game." "It will be the part of gameplay itself." And of the world: "the way I describe the world, as beautiful, awe-inspiring. Full of spectacle, etc. All that remains." "I think the reference images capture that, but still go ahead and recover what I've said earlier." (A page gathering his earlier words on the world's qualities is being put together from the repo.)
+
+Zip's model reference is `authoring/concepts/out/49-zip-model-reference-chatgpt-20261220.png` (front and back, the chosen crown, no scarf, no light effects), with the halves for the 3D generator in `authoring/concepts/hy3d-in/zip-v3-20261220-*.png`. The dedicated worker's brief is `docs/briefs/task-ZC1.md`.
