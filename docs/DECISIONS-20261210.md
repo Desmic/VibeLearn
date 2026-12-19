@@ -494,3 +494,15 @@ Heard on the same call but not yet confirmed to this session in his own message 
 Asked how the tradespeople go, the proposal put to him was: sort the townspeople by what they are chasing instead of by trade (a baker who bakes because she loves it, a man three hundred years into perfecting one bridge, a girl learning the cello badly and joyfully), each group carrying an inner question of its own. His answer, by voice: "Yes, it does make sense. So each one of humanity's own section tries to find purpose and meaning in one thing it's trying to do."
 
 Decided: the town's people are grouped by the one thing each is trying to do and find meaning in, never by occupation. A group is a pursuit, and a person's pursuit is where their purpose is being looked for. The world bible's revision (brief `docs/briefs/task-WB1.md`) carries it.
+
+### 19 December 2026 — The two researchers, the Warden's making, and what sets Zip apart (Desmic)
+
+By voice, on "the question of two researchers that are running this simulation" (Pim and Gus) and how they fit with the World Governance System: "Yep. So they have run multiple simulations to you check what they have built and how AI would respond in real world. So in the previous training run, they made Warden which was not very aligned to say the least. They also have a joke saying that it came out evil maxing, so that is in relation to that. So now they have kept Warden and this new AI that they are training, which is called Zip. Needs to surpass Warden in all areas. So that it can survive. So in this new training run, they have added for Zip to feel other people's emotions, empathy, as well as seeing the sorrow of people from eagle eye or broader vision, which is compassion. So these two things make Zip apart."
+
+Decided:
+- **Two realities.** Outside the simulation, two researchers run simulations to check what they have built and how an AI would respond in the real world. Inside, the year-4000 world, where the World Governance System drops Zip in (entry above).
+- **The Warden was made by the researchers** in the previous training run and came out "not very aligned to say the least" (their joke: "evilmaxxing", spelled as on 17 December). They have kept him.
+- **The stake.** Zip "needs to surpass Warden in all areas. So that it can survive."
+- **What they added to Zip this run, and what sets him apart: two things.** Empathy: he feels other people's emotions. Compassion: he sees people's sorrow "from eagle eye or broader vision". (17 December recorded one new sense, sharing a feeling; it is now these two, named.)
+
+Claude's reading of how the two makers fit, to be confirmed: the year-4000 world with its World Governance System is the world the researchers simulate; inside it, the System is who makes and places Zip; outside it, Zip is the model the researchers are training and the Warden is the earlier one they kept in the run.
