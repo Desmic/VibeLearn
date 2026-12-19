@@ -59,6 +59,19 @@ memory. The C: drive on the PC is nearly full: write nothing there.
 
 Run from `experiments/bellweather-arcade` on a built `out/` (`bash tools/build.sh`; the build id is in `out/build.json`).
 
+**20 December 2026: the whole-game flow test is not a gate while the first level is being remade.** Desmic: "As we
+are redefining the world, as well as the gameplay mechanic, as well as the opening, as well as few other things,
+why are we running? The flowchart [flow check]? Right now? It doesn't make sense." He is right: most of what it
+asserts (the courier story, the old Zip, the old first level) is what is being replaced, and a run takes 15 to 25
+minutes of his PC and his screen. Until the new first level exists (rule written by Claude on his words):
+
+- A task is checked by types (`npx tsc --noEmit`), the static checks, the kit tests, and a look at the thing that
+  changed, on the RTX, with pictures.
+- The flow test is run only for the segment a task touches (`--only <segment>`), or as one short smoke
+  (`--only title,meet`) to show the game still boots and moves. No brief asks for a full run, before or after.
+- The full run comes back as a gate when there is a new first level for it to play, with its assertions rewritten
+  for that level.
+
 | Gate | Command | Must be |
 |---|---|---|
 | Static checks | `npm run -s check` | `18 run, 18 passed` (4 ✗ lines inside are expected and named) |
