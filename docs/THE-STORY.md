@@ -19,9 +19,13 @@ Everything below is read in that light [30]:
 
 - The year 4000 is humanity having changed everything external, perfectly. Nothing is lacking, and people are who
   they always were. That is the weight under the fun.
-- What the two stand for (Desmic, 20 December): "Warden represents the dark side of humanity. So he, in the earlier
-  training [runs], he got attached to ... some dangerous ideas. Zip represents the hopeful side of humanity." Both
-  come from us. Neither is a stranger to the people they meet.
+- What the two are (Desmic, 20 December): "Warden represents the dark side of humanity. So he, in the earlier
+  training [runs], he got attached to ... some dangerous ideas." Of Zip: "calling Zip a hopeful would be a bit of
+  understatement because he is designed to search for truth more than hopefulness. But the creators were hopeful
+  that in seeing the truth through empathy and compassion, Zip would be able to align himself with the life he is
+  born out of from, that is humanity. And would help the whole world." So Zip is a seeker of truth; the hope is his
+  makers'. His alignment is not built in: it is what they hope seeing truly will bring him to. Both he and the
+  Warden come from us.
 - The Warden is the outward way taken to its end. Told to help, he changes what is outside people: their voices,
   their choices, at last their being there. Nothing inside anyone is changed by it.
 - Zip begins the same way. He can feel a person; what he says or makes *for* them delights them and does not last.
