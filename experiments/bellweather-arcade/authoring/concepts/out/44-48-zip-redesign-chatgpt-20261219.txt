@@ -1,0 +1,61 @@
+Zip redesign sheets 44, 45 and 46 (prompts drafted by Claude, drawn by GPT-6.2 Sol in the ChatGPT app,
+19 December 2026, late evening). Each was one picture in its own chat with two references, shown in the chat and
+saved with the chat's Download button. Every prompt began: "One picture, shown here in the chat. Do NOT save it to
+disk, do not read any other file, and write no commentary (the chat runs out of room otherwise)."
+
+Desmic's words that led to each are in docs/DECISIONS-20261210.md (19 December, "Zip is made from the made person").
+
+44-zip-from-made-person-chatgpt-20261219.png   (references: 40, 43)
+  Asked: take the made person of painting 40 as the base and modify it into Zip, with a new face. Body: the made
+  person's build in large faceted pearl-cream plates, graphite at the joints, thin teal seams, lean and athletic,
+  about six and a half heads tall, straight hips, flat feet (no heels, boots or hooves), four fingers and a thumb.
+  No moss, flowers, vines, goggles or brass. Short persimmon scarf, one small teal ring on the chest. Three heads
+  on the same body: 1 the made person's faceted head with two round teal eyes set in the face, no ears; 2 a dark
+  glass face panel with teal eyes and two short swept-back ear-petals; 3 a rounder head, larger panel, upright
+  rabbit-like ear-petals a head long. Top row full figures with a side view each, bottom row head close-ups, the
+  made person at the right.
+  Result: as asked. Feet are flat. Version 1 came out with a mouth and the warmest face.
+
+45-zip-feelings-chatgpt-20261219.png   (references: 44, 40)
+  Asked, from his notes "friendlier, more human-like, but also with aesthetic quality of technology nanobots" and
+  "glowing patterns that move when he feels something ... one that shifts with each feeling": one Zip. Face from
+  version 1 of 44, warmer and more human-like (brow, cheeks, small nose plane, jaw, lidded teal eyes, a mouth that
+  can smile), two short swept-back ear-petals half a head long. The body one living surface of countless tiny
+  cells: fine honeycomb and drifting motes at the edges, joints and fingertips; no screws, cables or panels.
+  Patterns of light under the surface that change shape, reach and colour with each feeling; at rest a teal chest
+  ring and a few calm teal lines. Left: full figure at rest, front and side. Right: four head-and-chest studies:
+  joy (gold and teal blooms from the chest ring), curiosity (turquoise lines up the neck, spirals by the eyes),
+  sorrow (ink blue, sinking like rain on glass), courage (sharp coral-vermilion lines along arms and jaw).
+  Result: as asked, and the four patterns read at a glance. The first try failed with "something seems to have
+  gone wrong"; Retry drew it. Claude's read: the cells are large enough to look like scales; the waist and hips
+  and the face read feminine (Desmic said the same of the face); the feet are human bare feet.
+
+46-zip-turnaround-chatgpt-20261219.png   (references: 45, 44)
+  Asked, from his note "the face reads as more feminine. I want the quality to be a mixture of feminine and
+  masculine": the same character, androgynous. Slightly stronger jaw and chin, straighter brow, broader neck,
+  smaller eyes without lashes, plain lips; shoulders a little broader, waist less pinched, hips straight and
+  narrow; the build of a runner or climber. Much finer cells so the skin reads as living technology, smooth pearl
+  over most of the body, cells and motes only at edges, joints, fingertips, ear tips and where light passes. Made
+  feet with heel and arch, toes suggested by planes. Kept: ear-petals, scarf, chest ring, teal lines and eyes.
+  Layout: front, three-quarter, side and back at rest, then two head studies (a quiet smile in teal; a determined
+  look in coral).
+  Result: a usable turnaround for a modeller. Claude's read: the balance has now tipped a little masculine in the
+  shoulders and jaw; the pearl-cream has warmed to a skin tone, so with the seam at the hips he can read as an
+  unclothed person at a distance; the cells are still coarse on the shoulders. To settle in the model: a cooler
+  pearl, finer cells, and a face between 45 and 46.
+
+47-zip-no-ears-chatgpt-20261219.png   (references: 46, 45)
+  Asked, from his note "we need to get rid of the ears. It doesn't make sense now": the turnaround of 46 with no
+  ears and a clean sculpted crown, a face halfway between 45 and 46, shoulders a touch narrower, a cooler
+  pearl-ivory that does not read as bare skin, no seam at the hips, and two feeling studies (joy, courage).
+  Result: drawn as asked. Desmic, seeing it drawn: "This bald head doesn't make sense for Zip."
+
+48-zip-crowns-chatgpt-20261219.png   (references: 46, 45)
+  Asked, from "we need to think something that replaces human hair. Something kind of nanotech. Something glowing.
+  Something that is expressive.": the same Zip with three crowns. 1 sculpted: short swept-back faceted locks of the
+  pearl material, tips breaking into cells. 2 flowing: a mane of fine pearl and teal strands drifting as if under
+  water. 3 light: no solid hair, a short swept flame of light and motes, teal at rest. Each shown full length with
+  a back view of the head, and in a joy study where the crown lifts and takes the gold of the joy pattern.
+  Result: as asked. Claude's read: 1 is ordinary hair in a new material; 2 is beautiful and reads as long human
+  hair; 3 is the one that is not hair at all, and the one that answers his words. The body is still a warm skin
+  tone here: the cooler pearl was not followed and is left to the model.

@@ -557,3 +557,18 @@ Kept, and now in `docs/THE-STORY.md` section 3. Claude's reconciliation with the
 Typed, on painting 40 (`40-people-pursuits-chatgpt-20261219.png`, where Zip stands beside the made person): "I think we need to make zips proportions more like the character that is standing on the left side of zip zip. Right now the proportions, also the legs of zip and the hip or torso part seems alien. The proportions doesn't look as great as it's needed to be."
 
 So the hero body of 18 December (take E: the pinched torso, the floating hip ring, the long splayed legs, the split hoof feet) is not the final body. The head, face, ears (length 2), scarf and chest ring are not what he objected to. A proportion sheet (43) was asked of GPT-6.2 Sol: three versions of the body rebuilt on the made person's anatomy, for him to choose from; the sheet is `authoring/concepts/out/43-zip-proportions-chatgpt-20261219.png`, with the prompt and Claude's read of it in the `.txt` beside it (1 about four and a half heads tall, 2 about five and a half, 3 about six and a half). The 3D model, rig and clips follow his choice.
+
+### 19 December 2026 — Zip is made from the made person: a new face, no ears, living patterns (Desmic, voice)
+
+Said over the voice call while sheets 43 to 48 were drawn, in this order. His words, as the recogniser heard them:
+
+- On sheet 43's side views: "it has a heel. Which doesn't look as nice."
+- "we need to change the face. Of Zip." "I like the character that we are referencing." "We can make some modifications to that character. To make Zip's character." (The character is the made person of painting 40.)
+- "I just want us to converse on Zip's design so that you can dedicate one agent for creating Zip's character. And its whole entire animation set."
+- "Friendlier, more human-like. But also with aesthetic quality of technology nanobots." "I think glowing patterns that move when he feels something. Seems nice." "One that shifts with each feeling."
+- On sheet 45: "It is good, but the face reads as more feminine. I want the quality to be a mixture of feminine and masculine. Not just feminine." Then: "the latest generation seems nice. This could work." On 46: "It does work."
+- "I think we need to get rid of the ears. It doesn't make sense now." Then, on the earless 47: "This bald head doesn't make sense for Zip." "we need to think something that replaces human hair. Something kind of nanotech." "Something glowing. Something that is expressive."
+- "we are currently working on Zip's design. So it is going to be replaced. That is implicit."
+- "we can use Astra for any visual work, especially ... for well-defined graphics or world work. Like working on Zip's model or ... opening part of the city. Once we get to a certain level of graphics and world design, so that our world start looking like the reference images".
+
+What this settles: today's Zip and the hero model of 18 December (take E) are both to be replaced. The new Zip is a made being of living nanotechnology on human proportions: a friendly, human-like face balanced between feminine and masculine; no ears; a surface of very fine cells; patterns of light that change with each feeling; flat feet; the persimmon scarf and the chest ring kept. Sheets: `authoring/concepts/out/43` to `48`, notes in `44-48-zip-redesign-chatgpt-20261219.txt`. Open, his to choose: which crown replaces hair (sheet 48). Claude's own, to be overruled if wrong: the patterns of light are his Stream showing (thought beneath words, made visible); the body is a cooler pearl than the sheets show so he never reads as bare skin; he stands a little shorter than the townspeople. The world bible's pages on Zip's body and ears are out of date until rewritten.
