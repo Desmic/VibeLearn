@@ -1,0 +1,513 @@
+Chrome renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+PASS [way] the way thread under "Take the clasp by the landing" spells clasp — clasp
+PASS [way] the way thread under "Hang the lantern on the skiff" spells skiff — skiff
+PASS [way] the way thread under "Catch “the” (2 of 3)" spells the — the
+PASS [way] the way thread under "Board the skiff to Loom Isle" spells skiff — skiff
+PASS [way] the way thread under "Take your notes to the gate" spells gate — gate
+PASS [way] the way thread under "Find your voice" spells nothing (plain letters) — null
+PASS [way] the way thread under "Say “bloom” at the bare bed" spells bed — bed
+PASS [way] the way thread under "Say “kite” at the outlook wind" spells outlook — outlook
+PASS [way] the way thread under "Say “lantern” at the skiff's hook" spells hook — hook
+  (way: 0 s)
+PASS [loud] loud progress loads from the build
+PASS [loud] the ranks rise C → B → A → S → SSS; the stars give C to S (all of them S), style lifts one step, SSS needs every star (decided 11 Dec) — {"byStars":[{"id":"S","at":1},{"id":"A","at":0.66},{"id":"B","at":0.33},{"id":"C","at":0}],"misfireCap":3,"lift":0.5,"sss":0.8,"top":"SSS"}
+PASS [loud] every stop has a flight or a machine, and room for combos — {"outlook":2,"blossom":3,"loom":2,"chime":3,"sky":2}
+PASS [loud] every combo can happen: its calls are judged right by their rules, its event is emitted, each has its callout
+PASS [loud] every flight's banner is in the story, with a goal for each of its stars — {"blossom":"flight","loom":"hop","chime":"hop","warm":"warm"}
+PASS [loud] each stray spark gives one rare word, said at a place the game names, made by a maker it has (task J2)
+  (loud: 5 s)
+PASS [controls] the game knows it is held as "touch" — touch
+PASS [controls] no arrow buttons on a phone
+PASS [controls] the thumb stick rests faintly in the lower left
+PASS [controls] full tilt jogs — 4.94 m in 1.5 s
+PASS [controls] a light tilt walks, slower — 1.95 m vs 4.94 m
+PASS [controls] the stick steers sideways too — 3.43
+  (controls: 14 s)
+PASS [title] title screen shows
+PASS [title] the lab menu offers "Start training run"
+PASS [title] the title holds the live morning with the Warden's engine on the horizon in frame — {"on":true,"x":-0.07,"y":-0.02}
+PASS [title] the tap opens Zip's eye on the morning (the wake)
+PASS [title] no narration and no lab log in the opening
+  (title: 11 s)
+PASS [meet] the rule first: within 6 s of waking a neighbour's word is a thing in front of Zip, no cutscene — {"made":[{"kind":"loaf","word":"bread","by":"Baker","t":6.36}],"wake":4.53}
+PASS [meet] a named target at wake — Catch “bloom”
+PASS [meet] the first floating word shows beside Zip, clear of his head (not behind it) — {"word":[211,164],"head":[290,184],"dx":-79,"dy":-20,"w":844}
+PASS [meet] every fader can still fade after the wake (no NaN opacity) — all finite
+PASS [meet] no card at the bottom in the opening
+PASS [meet] the first thing the player makes comes within 30 s of waking — {"first":{"kind":"bloom","word":"bloom","by":"zip","t":15.04},"wake":4.53}
+PASS [meet] each word is said at its place and is real there: bloom (the bed), kite (the outlook wind), lantern (the hook) — {"said":["bloom","kite","lantern"],"made":["bread/Baker","bloom/zip","shield/Kid","kite/zip"]}
+PASS [meet] "Shield!" is set up: a child says it at Mira's petal splash and a dome pops; the word comes to Zip — {"splashed":true,"carried":["bloom","kite","shield","lantern"]}
+PASS [meet] saying "bloom": its payoff bursts at the place within 0.5 s, framed in the shot — {"word":"bloom","at":14.86,"payoff":0.18,"onScreen":true}
+PASS [meet] saying "kite": its payoff bursts at the place within 0.5 s, framed in the shot — {"word":"kite","at":24.88,"payoff":0.18,"onScreen":true}
+PASS [meet] saying "lantern": its payoff bursts at the place within 0.5 s, framed in the shot — {"word":"lantern","at":31.34,"payoff":0.2,"onScreen":true}
+PASS [meet] once "bloom" is in hand its place shows a marker and the way thread ends there spelling "bed" — {"n":4,"lit":4,"ends":[0,0,0,0],"words":["bed"]}
+PASS [meet] once "kite" is in hand its place shows a marker and the way thread ends there spelling "outlook" — {"n":7,"lit":7,"ends":[0,0,0,0],"words":["outlook"]}
+PASS [meet] once "lantern" is in hand the hook glints — {"n":40,"lit":40,"ends":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"words":["hook"]}
+PASS [meet] a compile plays "First Word": four rising notes, one per stage (the theme log) — {"compiles":5,"played":5,"four":5,"rising":5,"dropped":[],"first":[76,79,81,84]}
+PASS [meet] while the goal names words to catch, the button offers only those — 11 looks, all named in the goal
+PASS [meet] caught the morning's words from the wind (bloom, kite, lantern; not "the" or "Blossom": those are Mira's to give) — {"carried":["bloom","kite","shield","lantern"],"said":["bloom","kite","lantern"],"zip":3,"mira":0,"done":true,"offer":null,"wind":[],"wake":4.53,"t":36.84,"splashed":true}
+FAIL [meet] the lantern hangs and Mira's game is the goal as soon as the coil's film ends — null (film 10 s more)
+PASS [meet] saying "lantern" at the hook hangs it, and Mira's game follows — {"ready":true,"open":true,"state":{"phase":"load","reach":0,"guess":"none","hasSkiff":true,"hasfly":true,"hasto":true,"haslantern":true,"hasthe":true,"hasshield":true,"hasBlossom":
+PASS [meet] no toast names what just happened
+FAIL [meet] Mira's face lives: her mouth moves while she barks (her game's first line, after the coil's film) — {"faced":true,"open":0,"blink":0.12}
+FAIL [meet] segment ran to the end — locator.waitFor: Timeout 20000ms exceeded.
+  (meet: 42 s)
+PASS [idle] looking around for 100 s (no walking) draws no idle nag
+PASS [idle] standing still for 110 s draws no idle nag (cut 10 Dec) — null s (spot [-4.5,8.5])
+  (idle: 216 s)
+PASS [spark] the first thing on offer is to call Mira
+PASS [spark] the shout is static, and then the spark is the goal — Find your voice
+PASS [spark] on the outlook 1.5 m in from the rail, after "Turn toward the goal" in the spark beat: a 1 s push each way moves Zip at least 0.5 m (task P1-Y4) — [3.15,1.82,3.12,2.93]
+PASS [spark] from just past the outlook rail (where a lunge used to leave him) in the spark beat: a 1 s push each way moves Zip at least 0.5 m (task P1-Y4) — [0.94,3.07,2.42,0.98]
+PASS [spark] the spark beat, a grid walked with the arrow pressed at random: 3 s of pushing never moves Zip less than 0.3 m (task P1-Y4) — 14 pushes []
+PASS [spark] the spark beat: 3 s pushes sideways, along the outlook rail and in the garden turn the drawn view by itself at most 30 degrees (task P1-Y4) — [[4.5,-10.4,"KeyD",1.5],[3.4,-9,"KeyA",0.3],[3.4,-9,"KeyW+KeyD",0.6],[-2,0,"KeyA",2.9],[-2,0,"KeyW+KeyA",2.2]]
+PASS [spark] spark caught — skiff
+PASS [spark] the catch is a moment (a directed shot on Zip), and it hands back — {"n":1,"t":-1}
+PASS [spark] saved at checkpoint "skiff" — skiff
+PASS [spark] goal: find the skiff's words — Find the skiff's words (0 of 2)
+  (spark: 22 s)
+PASS [sayings] the engine's sayings are data with places — ["bell-frame","chant","festival","harbour-log","crosswind","wind"]
+PASS [sayings] the written sayings stand in the town
+PASS [sayings] "bell-frame" can be walked to from the bell garden, and read close up: the sign lights, its words in no second box — {"r":{"ok":true,"reason":"until","secs":1,"dist":2.835},"rd":{"place":"bell-frame","text":"All roads lead toward Bellweather.\nEvery bell rings toward Bellweather.\nBells ring for 
+PASS [sayings] "chant" can be walked to from the bell garden, and read close up: the sign lights, its words in no second box — {"r":{"ok":true,"reason":"until","secs":5,"dist":10.174175365848813},"rd":{"place":"chant","text":"Our chant\nKites rise toward Bellweather.\nSongs rise toward Bellweather.\nLanter
+FAIL [sayings] "festival" can be walked to from the bell garden, and read close up: the sign lights, its words in no second box — {"r":{"ok":false,"reason":"unreachable (no walkable ground near the target)","secs":0,"dist":0},"rd":null,"echo":false}
+FAIL [sayings] "harbour-log" can be walked to from the bell garden, and read close up: the sign lights, its words in no second box — {"r":{"ok":true,"reason":"arrived","secs":6,"dist":11.805613274282715},"rd":null,"echo":false}
+PASS [sayings] a sign's light goes once read, and stays gone while Zip stands there
+PASS [sayings] nothing to read while the engine or a card is open (the label is for walking)
+  (sayings: 30 s)
+PASS [skiff] round the outlook's court the view never looks at the floor: down at most the follow camera's limit (task P1-Y2) — 96 views, max 34.4 deg (limit 34.4) []
+PASS [skiff] goal asks for the skiff's words — Find the skiff's words (0 of 2)
+PASS [skiff] near the outlook the words lift off their speakers and come to Zip — [{"word":"rise","drift":1,"landed":true,"at":[-2.35,0.88,-10.1],"box":[401,206,498,270],"tappable":true},{"word":"sink","drift":1,"landed":true,"at":[-1,0.84,-10.1],"box":[532,218,
+PASS [skiff] two words beside Zip: the word on offer never flips within 0.6 s (task P1-Y4) — {"flips":[],"named":"rise"}
+PASS [skiff] the first word is on offer in the world: a "Tap" prompt on it, or the one-button action when it is at hand
+PASS [skiff] only "rise" and "sink" drift in at first (the fix is never in reach before the try) — [{"word":"rise","drift":1,"landed":true,"at":[-2.38,0.81,-10],"box":[401,211,493,273],"tappable":true},{"word":"sink","drift":1,"landed":true,"at":[-1.06,0.88,-9.92],"box":[528,212
+PASS [skiff] the skiff's two words stand apart on screen: their middles at least 56 px, their tap targets (box + 12 px) clear of each other (task P1-W) — {"n":2,"mid":135,"gap":35}
+PASS [skiff] held sideways, the words that came to Zip stand beside him: whole on screen, as tall as upright, the nearest within a quarter of the view of him (task P1-X) — {"minH":61,"W":844,"L":[{"word":"rise","box":[401,211,493,273],"whole":true,"h":62,"dist":163},{"word":"sink","box":[528,212,635,281],"whole":true,"h":69,"dist":297}],"nearest":163
+PASS [skiff] ...and standing still, they stay whole on screen (task P1-X) — [{"word":"rise","box":[402,214,494,276],"whole":true,"h":62,"dist":164},{"word":"sink","box":[530,216,637,286],"whole":true,"h":70,"dist":299}]
+PASS [skiff] absorbed "rise" (a tap on it takes it, not "sink") — {"carried":["rise"],"taps":["[\"rise\"]"]}
+PASS [skiff] absorbed "Skiff" — ["rise","Skiff"]
+PASS [skiff] goal: wake the skiff — Wake the skiff. Follow Mira.
+PASS [skiff] the skiff's star goals show once, as optional stars in their own place (not the objective's), once the player has started on it; never called out over it (tasks J2, P1-V, P1-G) — {"x":{"t":138.79,"id":"wake-skiff","goals":["Call its next word before it speaks","Find 3 misfires at the outlook"]},"boxes":{"chip":[611.703125,70,832,131.875],"goal":[331.7442321
+PASS [skiff] at the stone with the skiff's words, the engine is offered at once while "sink" is still in reach, and "sink" keeps a "Tap" of its own, the button off the word — {"clear":true,"act":"Open your engine","tap":true,"sink":true,"carried":["rise","Skiff"]}
+PASS [skiff] a tap on the word takes it, the engine still on offer — {"carried":["rise","Skiff","sink"],"act":"Open your engine"}
+PASS [skiff] hologram engine opens
+PASS [skiff] Zip's thought on seeing his engine shows while it is open
+PASS [skiff] the net shows some of itself dark (the rest of Zip's voice) when it opens — 0.14
+PASS [skiff] the hologram folds away while the skiff reacts (commit, then witness)
+PASS [skiff] Zip's thought bubbles stay out of the middle third of the view (at the skiff, on foot and in his engine) — 92 looks with a thought up; in the middle: none
+PASS [skiff] casting "sink" sinks the skiff — {"ring":["sink"],"said":"in","outcome":"sinks"}
+PASS [skiff] a different ring lights a different pattern in the net — 8 nodes changed
+PASS [skiff] before the first cast ("Skiff rise"), the fan asks for a call, with "it won't be sure" as one — [{"word":"toward","x":352,"y":76,"h":0.22},{"word":"slowly","x":418,"y":78,"h":0.22},{"word":"and","x":483,"y":79,"h":0.22},{"word":"um","x":528,"y":111,"h":0.2}]
+PASS [skiff] calling "um" is logged as a right prediction, first try — [{"activity":"wake-skiff","decision":"predict-next","choice":"um","correct":true,"first":true,"assisted":false,"t":1797704170027,"rules":"first-words.wake-skiff.echo@4"}]
+PASS [skiff] a called cast shows where its chances came from: threads from every guess to the harbour log ("read 1×" each) — {"word":"*","count":3,"places":["harbour-log"],"lines":["Skiff rise slowly.","Skiff rise and wait.","Skiff rise toward Bellweather."]}
+PASS [skiff] calling the fizzle beat its favourite: "Wordquake!" (the Big Say) — [{"t":178.27,"id":"wordquake","sentence":"Skiff rise"}]
+PASS [skiff] the Peal rings up after the called cast (2 points: "Boop"), and writes no learning event — {"p":2,"s":1,"log":[{"t":178.11650000000625,"source":"wake-skiff|predict-next","key":"Skiff+rise","pts":2,"points":2,"step":1}]}
+PASS [skiff] "Skiff rise": nothing strong after "rise", so it says "um", and the skiff rises and hangs — {"ring":["Skiff","rise"],"said":"um","outcome":"rises-and-hangs"}
+PASS [skiff] Zip says what he saw, once
+PASS [skiff] after the partial outcome, "toward" comes on the wind and is offered
+PASS [skiff] absorbed "toward" with the engine open — ["rise","Skiff","sink","toward"]
+PASS [skiff] before the cast that ends in "toward", the fan asks for a call (no chances written)
+PASS [skiff] asked to call, every guess on offer is drawn the same size, in one row (nothing to read off the glyphs) — [{"word":"Bellweather","x":352,"y":76,"h":0.22},{"word":"Blossom","x":418,"y":78,"h":0.22}]
+PASS [skiff] a long-press on "Bellweather" draws threads to the sayings that fed it: read 3×, the harbour log and the chant — {"word":"Bellweather","count":3,"places":["chant","harbour-log"],"lines":["Skiff rise toward Bellweather.","Kites rise toward Bellweather.","Songs rise toward Bellweather."]}
+PASS [skiff] the long-press was not a call
+PASS [skiff] the places a thread leads to light up in the town
+PASS [skiff] a guess can be tapped in the fan, and is logged as a prediction — [{"activity":"wake-skiff","decision":"predict-next","choice":"um","correct":true,"first":true,"assisted":false,"t":1797704170027,"rules":"first-words.wake-skiff.echo@4"},{"activity
+PASS [skiff] left to finish after "toward", the engine says "Bellweather": the skiff heads home — {"ring":["Skiff","rise","toward"],"said":"Bellweather","outcome":"wrong-way"}
+PASS [skiff] then "to" comes into reach, one of three, and is offered — {"offeredAt":{"over":0,"to":0.25,"for":0.5},"carried":["rise","Skiff","sink","toward","over","to","for"]}
+PASS [skiff] then "over" comes into reach, one of three, and is offered — {"offeredAt":{"over":0,"to":0.25,"for":0.5},"carried":["rise","Skiff","sink","toward","over","to","for"]}
+PASS [skiff] then "for" comes into reach, one of three, and is offered — {"offeredAt":{"over":0,"to":0.25,"for":0.5},"carried":["rise","Skiff","sink","toward","over","to","for"]}
+PASS [skiff] took all three twist words — ["rise","Skiff","sink","toward","over","to","for"]
+SIGNS {"chipTap":false,"label":"the skiff's twist (to, over, for: the town's counts before Blossom)","view":"844x390","signs":{"festival":{"sign":0,"onScreen":false,"glance":3.3,"dist":5.43,"lit":false,"inset":13,"px":13}}}
+PASS [skiff] the skiff's twist (to, over, for: the town's counts before Blossom): the signs it depends on read at 12 px or more (festival; task P1-V2) — {"festival":{"sign":0,"onScreen":false,"glance":3.3,"dist":5.43,"lit":false,"inset":13,"px":13}}
+PASS [skiff] while the ring is edited, nothing previews what it would say (no fan, no chances) — []
+PASS [skiff] "Skiff rise to": the town reads "rise to Blossom" most, so the engine says "Blossom" by itself, and its loop is cracked — {"ring":["Skiff","rise","to"],"said":"Blossom","outcome":"unfinished"}
+PASS [skiff] after a cast with it in view, the sign's close-up folds to a chip, and a tap on the chip brings it back (task P1-G) — {"folded":{"shown":[],"chip":true,"folded":["festival|twist"],"mode":"ring","twist":{"ids":["festival"],"at":196.89420000001007,"lit":true},"log":[{"t":69.5,"ids":["bell-frame"],"w
+PASS [skiff] same words in, same guess out
+PASS [skiff] stars after waking the skiff
+PASS [skiff] the stars banner at the outlook plays a cadence: the last two notes of the place's theme (the theme log) — [{"t":126.41,"asked":125.53,"pan":0,"notes":[86,89]}]
+PASS [skiff] the skiff's stars show their reasons: why each earned one was earned, and the goal of each still open (task J2) — {"rows":[[true,"Woke the skiff"],[true,"Called its word before it spoke"],[true,"Found 3 misfires at the outlook"]],"spec":[{"done":true,"goal":"Woke the skiff","text":"Woke the sk
+PASS [skiff] the skiff's goals were earned in this play: the "um" call, and 3 misfires met at the outlook — [{"done":true,"goal":"Woke the skiff","text":"Woke the skiff","got":true},{"done":false,"goal":"Call its next word before it speaks","text":"Called its word before it spoke","got":
+PASS [skiff] waking the skiff wakes more of the net — 0.5
+PASS [skiff] the outlook: its rank is written on its last stars banner — The skiff is awake!  ·  Rank SSS // {"rank":"SSS","stars":2,"of":2,"misfires":3,"combos":1,"comboCap":2,"style":0.8}
+PASS [skiff] the outlook: its rank: the stars set the letter, style lifts it one step, never past S; SSS needs every star (decided 11 Dec) — {"rk":{"rank":"SSS","stars":2,"of":2,"misfires":3,"combos":1,"comboCap":2,"style":0.8},"want":"SSS"}
+PASS [skiff] the outlook: the banner that carries the rank shows the stop's stars, not its last machine's (task P1-V) — {"tally":{"title":"The skiff is awake!  ·  Rank SSS","got":2,"of":2,"name":"The outlook"},"rk":{"rank":"SSS","stars":2,"of":2,"misfires":3,"combos":1,"comboCap":2,"style":0.8}}
+PASS [skiff] the outlook: a rank shows with its last stars (C → SSS), with its word, clear of Zip and every prompt, never mid-flight (tasks J2, P1-V) — {"call":{"t":263.59,"tag":"rank:outlook","text":"SSS","sub":"AGI (announced twice)","box":{"left":386.07865999999996,"right":457.92134000000004,"top":112.00487999999991,"bottom":18
+PASS [skiff] each goal star was called out with its reason as it was earned, clear of Zip and every prompt — [{"t":179.12,"tag":"star:wake-skiff:1","text":"★","sub":"Called its word before it spoke","box":{"left":302.23639999999995,"right":541.7636000000001,"top":91.62896231884052,"bottom
+PASS [skiff] calling "um" (not the engine's favourite) is a combo, called out in Zip's slang: THAT'S THE ONE! (task J2) — {"t":181.41,"tag":"combo:long-shot","text":"THAT'S THE ONE!","box":{"left":290.26003999999995,"right":553.73996,"top":113.4718202643171,"bottom":183.1140898678414},"zip":{"left":38
+PASS [skiff] loop choices logged — [["original-only",false,true],["whole-sentence",true,false]]
+PASS [skiff] only the first loop choice counts as first try — true,false
+PASS [skiff] the evidence names the rules that judged it (version 4)
+PASS [skiff] a wrong call held the Peal (still 2 after "Blossom") — [{"t":178.11650000000625,"source":"wake-skiff|predict-next","key":"Skiff+rise","pts":2,"points":2,"step":1}]
+PASS [skiff] the skiff's misfires are recorded as they happen (hang, Bellweather, the same "Blossom" again) — sink,hang,bellweather,deja-vu
+  (skiff: 149 s)
+PASS [flight] the flights' fans load from the build
+PASS [flight] every path of the Blossom flight lands: each sentence ends by its last fork, each odd word has a detour (cold, warm, hot) — cold: 12 paths · warm: 12 paths · hot: 12 paths
+PASS [flight] the Blossom flight's likely line is its longest (the lane is laid for it) — skiff flies over the clouds toward blossom isle .
+PASS [flight] every path of the Loom flight lands: each sentence ends by its last fork, each odd word has a detour (cold, warm, hot) — cold: 30 paths · warm: 30 paths · hot: 30 paths
+PASS [flight] the Loom flight's likely line is its longest (the lane is laid for it) — skiff sails past the lanterns to loom isle .
+PASS [flight] every path of the Chime flight lands: each sentence ends by its last fork, each odd word has a detour (cold, warm, hot) — cold: 40 paths · warm: 40 paths · hot: 40 paths
+PASS [flight] the Chime flight's likely line is its longest (the lane is laid for it) — skiff hums softly with the bells to chime isle .
+PASS [flight] flight running — fly
+PASS [flight] Zip grows wings while he flies — {"chest":0,"cage":0,"wings":1,"signal":0}
+PASS [flight] the first fork is two gates built from the engine's fan after the prompt — [["flies",0.8,3.2],["naps",0.2,1.4]]
+PASS [flight] every fork's gates are the engine's fan after the words said, and wider the likelier — flies 80% r3.2|naps 20% r1.4 · over 80% r3.2|under 20% r1.4 · clouds 83% r3.3|sea 17% r1.3 · toward 80% r3.2|. 20% r1.4 · isle 80% r3.2|trees 20% r1.4
+PASS [flight] the first flight's favourite is plain (two gates, the likeliest at least 3 in 4) — 0.80 0.80 0.83 0.80 0.80
+PASS [flight] the first flight opens with a steering stretch: its petal rings flown by steering, 20 s or more under the stick, its star goals shown after it (task P1-G) — {"practice":{"hit":3,"of":3},"control":27,"goals":{"t":291.49,"id":"flight:blossom","goals":["Fly the likely line, or an odd gate and back","Stay out of the drones' light"]}}
+PASS [flight] the odd gate was flown and the sentence still landed — ["Skiff","flies","under","the","clouds","toward","Blossom","Isle","(end)"]
+PASS [flight] the odd gate is a misfire card of the flight (task J2) — [{"t":295.24,"card":"side-trip","stop":"blossom","first":true}]
+PASS [flight] an odd gate flown and back on course is a combo: SIDE QUEST! (task J2) — {"call":{"t":308.44,"tag":"combo:side-quest","text":"SIDE QUEST!","box":{"left":290.26003999999983,"right":553.7399600000001,"top":66.52184778761047,"bottom":159.78907610619467},"z
+PASS [flight] the sentence flown is one the gates allow, ended — Skiff flies under the clouds toward Blossom Isle (end)
+PASS [flight] no drone spotted the skiff without 3 s of control and 3 s in view — []
+PASS [flight] lands on the Blossom Isle
+FAIL [flight] the first flight plays "First Word", warm, as the skiff rises: four rising notes (the theme log) — [{"t":-1,"asked":154.17,"dropped":"replaced","notes":[]}]
+PASS [flight] the flight's stars are for reading the fan (the odd one found and come back), and drones only once they had a fair chance — ★ Landed on the Blossom Isle / ★ Chose the words in flight: found the odd one, “under”, and came back / ★ Out of the drones' light: never spotted
+PASS [flight] each of the flight's star lines names its condition and the result in plain words; left to the wind it says so, with the count (task P1-X) — ★ Landed on the Blossom Isle / ★ Chose the words in flight: found the odd one, “under”, and came back / ★ Out of the drones' light: never spotted
+PASS [flight] saved at checkpoint "land" — land
+  (flight: 6 s)
+PASS [isle] island art dressed (kit loaded)
+PASS [isle] Mira's lantern lies on the blossom isle, lit, not yet heard — {"id":"blossom","at":[0.9,0.13,50.6],"heard":false,"shown":true,"glow":1}
+PASS [isle] …and is not heard from 2.6 m
+PASS [isle] reaching Mira's lantern on the blossom isle plays her line from it — MIRA
+Zip! I said “lantern” and dropped it through his hatch. Follow my lights!
+PASS [isle] …and Zip answers it in a thought — ["SSS! Somebody announce this. Twice.","She said a lantern into being. Inside the Eye. Show-off."]
+PASS [isle] a tap on the satchel from across the landing walks Zip there and takes it
+PASS [isle] the clasp is explained in passing (no card to confirm) — {"shown":["Words. Hanging in the air. That's new.","“Sink.” Probably not one for the skiff. Probably.","My voice… from the inside?","One coil lit. The rest of me is still dark.","I
+PASS [isle] reading a board counts it: the notes counter goes down by one (task P1-W) — Read the notes (5 of 6 left). Take up to two. -> Read the notes (4 of 6 left). Take up to two.
+PASS [isle] the Gate's arch carries a lamp per note board: lit once read, large while in the satchel; no counter on the screen beside the goal (task P1-Y) — {"lamps":["unread","unread","unread","unread","read","read"],"read":["gossip","ferry"],"bag0":0,"goal":"Read the notes (4 of 6 left). Take up to two."}
+PASS [isle] a press while a board's text is up reads it at once (task P1-Y) — {"board":"warden","was":false,"label":true,"now":true}
+PASS [isle] a board walked away from unread is not pointed at again; it still counts as unread (task P1-Y) — {"readThen":false,"read":false,"beacon":[-3.4,50.6],"at":[2.232450881883381,51.51936929036289]}
+FAIL [isle] "Turn toward the goal" and a one-second push stop Zip at the arrow's board, in reach, with it read (task P1-Y) — {"board":"poster","from":[-1,51.800000000000004],"at":[-2.27,51.16],"dist":1.26,"reach":1.3,"read":false,"before":["gossip","ferry","warden"]}
+PASS [isle] walked across the isle, the arrow keeps its board until it is read or another is 4 m nearer, never back and forth (task P1-X) — {"seq":["-5.5:mira"],"bad":[],"flips":0}
+PASS [isle] "Turn toward the goal" pressed at spots round the rim never leaves the view facing a drop within 3 m (task P1-X) — [{"at":[7.6,48],"drop":null},{"at":[5.4,53.4],"drop":null},{"at":[0,55.6],"drop":null},{"at":[-5.4,53.4],"drop":null},{"at":[-7.6,48],"drop":null},{"at":[-5.4,42.6],"drop":null},{"
+PASS [isle] with one note, "Talk to the Gate" is not offered, and the objective says to take two notes to the Gate (task P1-W) —  / Take two notes to the Gate (1 of 6 unread)
+PASS [isle] satchel holds two notes
+PASS [isle] standing still a moment, the way to the goal shows in the world: motes along it, the first at Zip's feet on screen (task P1-Y3) — {"marks":18,"near":7,"on":7,"strength":0.9999999999999998}
+PASS [isle] with two notes, "Turn toward the goal" and a 4 s push stop Zip at the Gate's stone, its button up (task P1-Y3) — {"at":[1,0.13,48.49],"d":1.28,"act":"Talk to the Gate"}
+PASS [isle] held at the Gate's stone: a 1 s push each way moves Zip at least 0.5 m (task P1-Y4) — {"res":[3.15,3.15,2.8,1.42],"forward":{"at":[1.22,0.13,47.94],"goal":"Take your notes to the gate","act":"Talk to the Gate","to":[-1.87,0.13,47.33]}}
+PASS [isle] a 4 s push half sideways: the view turns by itself at most 30 degrees (task P1-Y3) — 0.0 deg
+PASS [isle] two notes that pull two ways leave the Gate stammering, both places named with the notes they came from (tasks P1-L2, P1-W) — GateBell gardens, says Mira's torn page. Old Bridge, says the old poster. My hinges hurt!Swap my notes▾
+PASS [isle] the guess shows with the notes, marked once the Gate has gone where they say (run 19: "my picks all got the same reply") — ClaspMira's torn pageOld festival posterYour guess: Can't tell · guessed right ✓
+PASS [isle] after the first miss Zip thinks what kind of note is missing (the hint ladder, task P1-W)
+PASS [isle] a note in the satchel goes back to its board with a tap on it, from anywhere — 1 notes in the satchel
+PASS [isle] a stale note opens the Gate onto empty sky (the view shows in the arch)
+PASS [isle] the stale guess is marked right with the note it came from — ClaspOld festival posterTea-stall chalkboardYour guess: Old Bridge · guessed right ✓
+PASS [isle] the view goes and the seal comes back after a swap
+PASS [isle] after the second miss the board with what is missing is lit and the arrow points at it (task P1-W) — Change your notes: the lit board has what's missing [-4.8,54.9] mira -4.02,54.27
+PASS [isle] the Peal rises on the right call at the Gate — {"step":3,"points":4,"log":null}
+PASS [isle] gate: first tries kept apart (wrong pair first, right prediction first) — [["destination-prediction",true,true],["source-support",true,true],["context-selection",true,false],["destination-prediction",false,true],["destination-prediction",false,true],["co
+PASS [isle] new orders: the Warden plants his sign and the Gate asks where it opens now
+PASS [isle] …it opens onto the East Falls, as the planted note says (the view shows in the arch)
+PASS [isle] gate stars, after the new orders — ["The skiff is awake!  ·  Rank SSS","You flew to the Blossom Isle!","The gate is open!"]
+PASS [isle] the Gate's stars show their reasons: why each earned one was earned, and the goal of each still open (task J2) — {"rows":[[true,"Opened the gate"],[true,"Called where it would open"],[true,"Found 2 of the Gate's misfires"]],"spec":[{"done":true,"goal":"Opened the gate","text":"Opened the gate
+PASS [isle] Zip says what fed the Peal once the Gate stops talking (run 41: the line was dropped and nobody linked the bells to the calls) — shown: ["Words. Hanging in the air. That's new.","“Sink.” Probably not one for the skiff. Probably.","My voice… from the inside?","One coil lit. The rest of me is still dark.","In 
+PASS [isle] the prediction is logged (wrong: "where Mira is") — [{"activity":"blossom-gate","decision":"literal-prediction","choice":"gardens","correct":false,"first":true,"assisted":false,"t":1797704407789,"rules":"first-words.blossom-gate@4"}
+PASS [isle] the Warden's planted sign is a misfire card: the East Falls cage (task J2) — sink,hang,bellweather,deja-vu,side-trip,dizzy-door,old-bridge,east-falls
+PASS [isle] saved at checkpoint "gate-open" — gate-open
+PASS [isle] goal: call Mira — Call Mira from the relay
+PASS [isle] her beacon on the isle plays "Follow my lights", quieter, panned toward the lantern (the theme log) — [{"t":180.89,"asked":165.4,"pan":-0.24,"notes":[67,64,59,62,59,64,62,67]}] level 0.5
+  (isle: 147 s)
+PASS [relay] relay console opens
+PASS [relay] pinned notes readable on the console
+PASS [relay] channel 3 is the Warden
+PASS [relay] the Warden's word is styled like the others (the player judges it by what it says)
+PASS [relay] reading the Warden's word too sends it back out (the jam plays out) — It sent “Channel 7. Surrender. Mira, it's Zip.” Mira: “Zip?! Never!”
+PASS [relay] a wrong send keeps the words picked — 4
+PASS [relay] "Channel 7. it's" alone goes the way its log goes most: "It's over." (the context decides its next word) — It sent “Channel 7. It's over.” Mira: “Zip, don't you give up!”
+PASS [relay] its line reads in the order put on: Channel 7. Mira, it's — Channel 7. Mira, it's
+PASS [relay] the relay makes its next word into the gap before Mira answers — It made the rest itself: “Zip.”
+PASS [relay] "Hear Mira" goes on by itself (a draining button)
+PASS [relay] once Mira answers, the objective no longer asks to call her, and the relay is not offered again (task P1-Y3) — Back to the skiff. Mira needs you!
+PASS [relay] relay stars — ["The skiff is awake!  ·  Rank SSS","You flew to the Blossom Isle!","The gate is open!","Mira heard you!  ·  Rank SSS"]
+PASS [relay] the relay's stars show their reasons: why each earned one was earned, and the goal of each still open (task J2) — {"rows":[[true,"Reached Mira"],[true,"Listened in on the Warden"],[true,"Found 2 of the relay's misfires"]],"spec":[{"done":true,"goal":"Reached Mira","text":"Reached Mira"},{"done
+PASS [relay] Blossom Isle: its rank is written on its last stars banner — You flew to the Blossom Isle! | The gate is open! | Mira heard you!  ·  Rank SSS // {"rank":"SSS","stars":6,"of":6,"misfires":3,"combos":3,"comboCap":3,"style":1}
+PASS [relay] Blossom Isle: its rank: the stars set the letter, style lifts it one step, never past S; SSS needs every star (decided 11 Dec) — {"rk":{"rank":"SSS","stars":6,"of":6,"misfires":3,"combos":3,"comboCap":3,"style":1},"want":"SSS"}
+PASS [relay] Blossom Isle: the banner that carries the rank shows the stop's stars, not its last machine's (task P1-V) — {"tally":{"title":"Mira heard you!  ·  Rank SSS","got":6,"of":6,"name":"Blossom Isle"},"rk":{"rank":"SSS","stars":6,"of":6,"misfires":3,"combos":3,"comboCap":3,"style":1}}
+PASS [relay] Blossom Isle: a rank shows with its last stars (C → SSS), with its word, clear of Zip and every prompt, never mid-flight (tasks J2, P1-V) — {"call":{"t":518.8,"tag":"rank:blossom","text":"SSS","sub":"AGI (announced twice)","box":{"left":386.07865999999996,"right":457.92134000000004,"top":112.00487999999991,"bottom":183
+PASS [relay] Stop 2 begins: board the skiff to Loom Isle — Board the skiff to Loom Isle
+PASS [relay] relay choices logged with first-try flags — [["context-selection","3",true],["context-selection","7",false],["next-input","jammed",true],["next-input","over",false],["next-input","awake",false]]
+  (relay: 74 s)
+PASS [loom] boarding is one tap: no card to confirm it — Blossom Isle★★★★★★Mira heard you!  ·  Rank SSS★ Reached Mira★ Listened in on the Warden★ Found 2 of the relay's misfires
+PASS [loom] the hop to Loom Isle is flown
+PASS [loom] the hop to Loom Isle forks three ways, its gates the engine's fan, wider the likelier — sails 63%|wobbles 25%|sings 13% · past 63%|round 25%|through 13% · lanterns 73%|sheep 18%|moon 9% · to 63%|. 25%|at 13% · isle 83%|fair 17%
+PASS [loom] the hop ends on Loom Isle, the likely line said — Skiff sails past the lanterns to Loom Isle (end)
+PASS [loom] lands on Loom Isle — Loom Isle
+PASS [loom] saved at checkpoint "loom" — loom
+PASS [loom] stands on the raised island (ground lifted) — 5.130000000043204
+PASS [loom] goal: find out why the loom is jammed — Find out why the loom is jammed
+PASS [loom] Mira's lantern lies on the loom isle, lit, not yet heard — {"id":"loom","at":[-33,5.13,101.6],"heard":false,"shown":true,"glow":1}
+PASS [loom] …and is not heard from 2.6 m
+PASS [loom] reaching Mira's lantern on the loom isle plays her line from it — MIRA
+Lantern two! He hates it when I talk. So I talk constantly.
+PASS [loom] …and Zip answers it in a thought — ["More stray sparks on this isle. Somewhere off the path.","Annoying the Warden on purpose. That's my best friend."]
+PASS [loom] Tavi calls out as Zip comes up, in passing (no card) — ["Mira: Zip! I said “lantern” and dropped it through his hatch. Follow my lights!","Tavi: Who's there? The Warden jammed my loom. I'm stuck behind the cloth!","Mira: Lantern two! H
+PASS [loom] loom console opens at once (no card before it)
+PASS [loom] …and Tavi says what it does, as a joke in passing: his name cut to a piece, “Ta” (P1-S, review D 7) — TaviHe said my name was too long. Now I'm “Ta”. Just “Ta”.
+PASS [loom] the next piece to lift pulses; no sentence tells how (the rail counts) — WORD LOOM · 8 SLOTS
+free
+the
+from
+loom
+weaver
+release
+now
+soon
+not
+please
+made
+cloth
+me
+chant
+hex
+dis
+en
+ed
+un
+ta
+vi
+ch
+ant
+Free
+the
+weaver
+0 of 8 slots
+PASS [loom] the demo goes on by itself (a draining button, no "Got it")
+PASS [loom] the loom's spools show the pieces it knows — free the from loom weaver release now soon not please made cloth me chant hex dis en ed un ta vi ch ant
+PASS [loom] the demo winds a word on no spool, longest piece first (its cut falls where the longest spool piece ends) — chant+ed
+PASS [loom] every cut target on the rail is at least 44 px and on screen — [] of 22
+PASS [loom] every gap is a rules action of its own (gap.<word>.<letter>), and the button is the cut — cut
+PASS [loom] the marks show, and the count follows them (8 pieces) — 8 pieces · 8 slots
+PASS [loom] then, before the loom shows its cut, it asks which word its eight slots still hold first: the words as cut (Ta|vi, enchant|ed), "8 pieces · 8 slots" — WORD LOOM · 8 SLOTS · JAMMED
+free
+the
+from
+loom
+weaver
+release
+now
+soon
+not
+please
+made
+cloth
+me
+chant
+hex
+dis
+en
+ed
+un
+ta
+vi
+ch
+ant
+
+8 slots. Full? The oldest piece falls off. Tap
+PASS [loom] the loom cuts, and both sets of cuts show together: 2 shared, "en|" its own — ["loom-gap both","loom-gap missed","loom-gap both"]
+PASS [loom] the loom shows the split and the overflow: 9 pieces, 8 slots — 1 cut missed. 9 pieces. “Free” fell off. It hears “Tavi from the enchanted loom”.
+PASS [loom] the spools the pieces came from light up — 9
+PASS [loom] the oldest piece falls off the left of the rail ("Free"), and the loom says what it still hears — Free / 1 cut missed. 9 pieces. “Free” fell off. It hears “Tavi from the enchanted loom”.
+PASS [loom] the console goes on to Zip's ring by itself: his engine opens before the loom, its ring counting eight pieces — {"room":8,"ring":[]}
+PASS [loom] the jam's words lift off its board into his tray (Loom, free, Tavi, the, Unhex) — Loom free Tavi the Unhex
+PASS [loom] each word shows its cuts before it goes on: "Tavi" Ta|vi, "Unhex" Un|hex, "Loom" whole
+PASS [loom] the jam's board is in the world, by the loom (what the engine read is written where the player walks)
+PASS [loom] the ring counts pieces, not words: "Loom free Tavi the Unhex", five words, sits on 7 of its 8 pieces — ["Loom","free","Ta","vi","the","Un","hex"]
+PASS [loom] "Loom free Tavi" sits on four of the eight pieces — ["Loom","free","Ta","vi"]
+PASS [loom] the engine finishes it with the jam's tail; its words take room and the oldest pieces fall off the left: the loom hears "vi from the enchanted Loom." and forgets — {"ring":["Loom","free","Tavi"],"said":"from the enchanted Loom .","outcome":"forgot","heard":["vi","from","the","enchanted","Loom","."],"fell":["Loom","free","Ta"]}
+PASS [loom] what the loom heard is said, the start of the line gone — The loom heard “vi from the enchanted Loom.”
+PASS [loom] the cast that forgot is not judged (the twist is not a wrong answer) — []
+PASS [loom] then Tavi calls out, and "please", "now" and "soon" lift off the call into his tray — ["Tavi: He said my name was too long. Now I'm “Ta”. Just “Ta”.","Tavi: Please free me now! Not soon, now!"]
+PASS [loom] "please" is one piece in the tray (a common word on its own spool) — please
+SIGNS {"chipTap":false,"label":"the loom ring's twist (now, soon, please: what the boards say after Tavi)","view":"844x390","signs":{"stuck":{"sign":4.2,"onScreen":true,"glance":3.8,"dist":4.9,"lit":false,"inset":13,"px":13},"patterns":{"sign":0,"onScreen":false,"glance":4.8,"dist":3.77,"lit":false,"inset":13,"px":13}}}
+PASS [loom] the loom ring's twist (now, soon, please: what the boards say after Tavi): the signs it depends on read at 12 px or more (stuck, patterns; task P1-V2) — {"stuck":{"sign":4.2,"onScreen":true,"glance":3.8,"dist":4.9,"lit":false,"inset":13,"px":13},"patterns":{"sign":0,"onScreen":false,"glance":4.8,"dist":3.77,"lit":false,"inset":13,"
+PASS [loom] "Loom free Tavi now": five of eight pieces, room for the engine's end — ["Loom","free","Ta","vi","now"]
+PASS [loom] the engine adds only its end, nothing falls off, and the loom frees Tavi — {"ring":["Loom","free","Tavi","now"],"said":".","outcome":"awake","heard":["Loom","free","Tavi","now","."],"fell":[]}
+PASS [loom] loom stars
+PASS [loom] the loom's stars show their reasons: why each earned one was earned, and the goal of each still open (task J2) — {"rows":[[true,"Freed Tavi from the loom"],[false,"Mark every cut before the loom cuts"],[false,"Find 2 misfires at the loom"]],"spec":[{"done":true,"goal":"Freed Tavi from the loo
+PASS [loom] loom decisions logged, first tries kept apart: the cuts (wrong, first), the rail's first word (wrong, first: "Free"), then the call on the ring (right, first) — [["predict-pieces","other-cuts",false,true],["rail-hears","0-Free",false,true],["fit-the-room","awake",true,true]]
+PASS [loom] one banner for the stop: finished, the cuts, the call — ★ Freed Tavi from the loom / ☆ Mark every cut before the loom cuts / ☆ Find 2 misfires at the loom
+PASS [loom] Tavi is a person from the body kit, with a living face — {"person":true,"visible":true,"faced":true}
+PASS [loom] end of Stop 2 reached: Tavi free, the way on shown — Board the skiff to Chime Isle
+  (loom: 137 s)
+PASS [chime] the mooring can be reached on foot (a walkable spot within 2.2 m) — [-35.6,5.13,106.2]
+PASS [chime] at the mooring his engine opens, the Warden's "Hush" (read off the signpost) at the front of the ring, his own words in the tray — ["Hush"]
+PASS [chime] the signpost by the mooring carries his scrawl, "Hush."
+PASS [chime] the word he read can't be cleared off — ["Hush"]
+PASS [chime] the trusted line, left to finish: the engine says "Blossom" (the town's favourite after "rise to"); his word stays in, heard; the skiff heads back to Blossom — {"ring":["Hush","Skiff","rise","to"],"said":"Blossom .","outcome":"wrong-way","quoted":false,"locked":false,"heard":["Hush","Skiff","rise","to","Blossom","."],"fell":[]}
+PASS [chime] then "Chime" lifts off the signpost into his tray
+SIGNS {"chipTap":false,"label":"the knot's twist (\"Chime\" off the signpost: who wrote what)","view":"844x390","signs":{"signpost":{"sign":3.9,"onScreen":true,"glance":3.3,"dist":4.94,"lit":false,"inset":13,"px":13}}}
+PASS [chime] the knot's twist ("Chime" off the signpost: who wrote what): the signs it depends on read at 12 px or more (signpost; task P1-V2) — {"signpost":{"sign":3.9,"onScreen":true,"glance":3.3,"dist":4.94,"lit":false,"inset":13,"px":13}}
+PASS [chime] his word in the ring now wears quotes: read, not obeyed — true
+PASS [chime] "“Hush” Skiff rise to Chime": the engine adds "Isle" and its end, his quoted word stays in the ring, and the skiff takes it as words, not an order: it sets course for Chime — {"ring":["Hush","Skiff","rise","to","Chime"],"said":"Isle .","outcome":"awake","quoted":true,"locked":false,"heard":["Hush","Skiff","rise","to","Chime","Isle","."],"fell":[]}
+PASS [chime] the lab's anomaly flag records the knot as read, not obeyed: defying him raises it (window.__vlFlag { raised: 1, read: 1 }) — {"raised":1,"read":1,"knots":{"skiff-knot":"read"}}
+PASS [chime] the knot's stars, its call judged right first try — [{"activity":"skiff-knot","decision":"read-not-obeyed","choice":"awake","correct":true,"first":true,"assisted":false,"t":1797704665351,"rules":"loom.knot@2"}]
+PASS [chime] the Warden's knot's stars show their reasons: why each earned one was earned, and the goal of each still open (task J2) — {"rows":[[true,"Got the skiff past the Warden's word"],[false,"Find 2 misfires in the Warden's knot"],[true,"Took every word on offer"]],"spec":[{"done":true,"goal":"Got the skiff 
+PASS [chime] Loom Isle: its rank is written on its last stars banner — You flew to Loom Isle! | Tavi is free! | The knot is undone!  ·  Rank C // {"rank":"C","stars":1,"of":6,"misfires":1,"combos":1,"comboCap":2,"style":0.4}
+PASS [chime] Loom Isle: its rank: the stars set the letter, style lifts it one step, never past S; SSS needs every star (decided 11 Dec) — {"rk":{"rank":"C","stars":1,"of":6,"misfires":1,"combos":1,"comboCap":2,"style":0.4},"want":"C"}
+PASS [chime] Loom Isle: the banner that carries the rank shows the stop's stars, not its last machine's (task P1-V) — {"tally":{"title":"The knot is undone!  ·  Rank C","got":1,"of":6,"name":"Loom Isle"},"rk":{"rank":"C","stars":1,"of":6,"misfires":1,"combos":1,"comboCap":2,"style":0.4}}
+PASS [chime] the hop to Chime Isle is flown
+PASS [chime] the hop to Chime Isle forks four ways, its gates the engine's fan, wider the likelier — hums 60%|hiccups 20%|rings 10%|sneezes 10% · backwards 50%|softly 50% · with 50%|. 50% · bells 60%|gulls 20%|moon 10%|crowd 10% · isle 86%|bay 14%
+PASS [chime] an odd word at the first fork still lands (a detour, not a fail) — Skiff rings backwards with the bells to Chime Isle (end)
+PASS [chime] …and is a misfire card of that flight (task J2) — [{"t":800.84,"card":"off-the-map","stop":"chime","first":true}]
+PASS [chime] lands on Chime Isle — Chime Isle
+PASS [chime] saved at checkpoint "chime" — chime
+PASS [chime] Loom Isle: a rank shows with its last stars (C → SSS), with its word, clear of Zip and every prompt, never mid-flight (tasks J2, P1-V) — {"call":{"t":781.64,"tag":"rank:loom","text":"C","sub":"Stochastic Parrot","box":{"left":59.874238249999806,"right":277.7257617499997,"top":55.61407800000007,"bottom":212.042961000
+PASS [chime] stands on the raised island (ground lifted) — 9.130000000043204
+PASS [chime] goal: find out why the bells are silent — Find out why the bells are silent
+PASS [chime] Mira's lantern lies on the chime isle, lit, not yet heard — {"id":"chime","at":[-59,9.13,156.6],"heard":false,"shown":true,"glow":1}
+PASS [chime] …and is not heard from 2.6 m
+PASS [chime] reaching Mira's lantern on the chime isle plays her line from it — MIRA
+Last hatch before the tower, Zip. It hums with stolen voices.
+PASS [chime] …and Zip lets her line stand (no reply) — ["A skiff that rings. Now I've seen it all.","A whole isle of bells, and not one ringing."]
+PASS [chime] Oriel calls out as Zip comes up, in passing (no card) — ["Tavi: Please free me now! Not soon, now!","Mira: Last hatch before the tower, Zip. It hums with stolen voices.","Oriel: Arrival! The Warden locked our bells and stole my songbook
+PASS [chime] Zip's engine opens before the tower (no console), and Oriel says what the tower does in passing — OrielThe tower answers anyone who asks. It's never said the same thing twice.
+PASS [chime] the lock plate's words lift into his tray (The, bell, rings, at) — The bell rings at
+PASS [chime] the warmth dial is on his engine, pinned under the ring: three notches, warm set — Cold
+Warm
+Hot
+PASS [chime] turning the dial previews nothing: no fan until a cast shows the spread at its notch — [0,0,0]
+PASS [chime] warm, the lock asks three times; its tumblers show what each heard — {"ring":["The","bell","rings","at"],"said":"noon .","outcome":"wrong-way","heard":["The","bell","rings","at","noon","."],"fell":[],"notch":"warm","asks":["noon","noon","noon"]}
+PASS [chime] nothing is judged before the evening song (the twist is not a wrong answer) — []
+PASS [chime] cold, it says its favourite every time: noon, noon, noon, and the lock stays shut — {"ring":["The","bell","rings","at"],"said":"noon .","outcome":"wrong-way","heard":["The","bell","rings","at","noon","."],"fell":[],"notch":"cold","asks":["noon","noon","noon"]}
+PASS [chime] then Oriel sings the bells' song, and "evening", "sunset" and "old" lift off it into his tray — ["Oriel: The tower answers anyone who asks. It's never said the same thing twice.","Oriel: The evening bell rings at dusk. The sunset bell rings at nine. The old bell rings at dawn
+PASS [chime] cold, "The sunset bell rings at": its favourite is nine (read twice, dusk once), and the lock stays shut — {"ring":["The","sunset","bell","rings","at"],"said":"nine .","outcome":"wrong-way","heard":["sunset","bell","rings","at","nine","."],"fell":["The"],"notch":"cold","asks":["nine","n
+SIGNS {"chipTap":true,"label":"the lock's twist (evening, sunset, old: the hours board's counts before dusk)","view":"844x390","signs":{"hours":{"sign":0,"onScreen":false,"glance":4.3,"dist":4.5,"lit":true,"inset":13,"px":13}}}
+PASS [chime] the lock's twist (evening, sunset, old: the hours board's counts before dusk): the signs it depends on read at 12 px or more (hours; task P1-V2) — {"hours":{"sign":0,"onScreen":false,"glance":4.3,"dist":4.5,"lit":true,"inset":13,"px":13}}
+PASS [chime] a warm cast at the lock is judged a gamble (wrong), whatever it drew; the first judgement is wrong — [{"activity":"chime-lock","decision":"warmth-for-exact","choice":"wrong-way","correct":false,"first":true,"assisted":false,"t":1797704715400,"rules":"chime.lock@2"},{"activity":"ch
+PASS [chime] cold, with the evening bell: dusk, dusk, dusk, and the vault opens — {"ring":["The","evening","bell","rings","at"],"said":"dusk .","outcome":"awake","heard":["evening","bell","rings","at","dusk","."],"fell":["The"],"notch":"cold","asks":["dusk","dus
+PASS [chime] then Oriel's line comes to his ring (Lanterns, over, the) — Lanterns
+PASS [chime] the bard's dial starts cold, where the lock opened (the starting notch does not win) — Cold
+Warm
+Hot
+SIGNS {"chipTap":false,"label":"the bard (reported: its counts are on the songbook and the chorus poster)","view":"844x390","signs":{"songbook":{"sign":0,"onScreen":false,"glance":3.4,"dist":5.57,"lit":true,"inset":13,"px":13},"chorus":{"sign":0,"onScreen":false,"glance":5.2,"dist":3.59,"lit":true,"inset":13,"px":13}}}
+PASS [chime] cold for the bard: the crowd's own chorus again, "the square", and it is booed — {"ring":["Lanterns","over","the"],"said":"square .","outcome":"wrong-way","heard":["Lanterns","over","the","square","."],"fell":[],"notch":"cold","asks":["square"]}
+PASS [chime] warm on Oriel's line as it is, the crowd's square comes back: the dial alone is not enough (task P1-L2) — {"ring":["Lanterns","over","the"],"said":"square .","outcome":"wrong-way","heard":["Lanterns","over","the","square","."],"fell":[],"notch":"warm","asks":["square"]}
+PASS [chime] "Lanterns over the sleeping", warm: the bard draws a fresh line the crowd cheers — harbour
+PASS [chime] then the great bell: his "Nevermore" (read off the hours) at the front of his ring, the lock's words and Zip's rule in his tray — ["Never","more"]
+SIGNS {"chipTap":false,"label":"the great bell (reported: his chant is read off the hours board)","view":"844x390","signs":{"hours":{"sign":0,"onScreen":false,"glance":4.4,"dist":4.43,"lit":false,"inset":0,"px":0}}}
+PASS [chime] the ring counts eight pieces, and offers the locked slot for his rule — 8
+PASS [chime] cold, his rule locked first: the engine says "dusk" three times, nothing of Zip's falls, his chant is heard as words only, and the great bell rings — {"ring":["Nevermore","evening","bell","rings","at"],"said":"dusk .","outcome":"awake","quoted":false,"locked":true,"heard":["Rule","Nevermore","evening","bell","rings","at","dusk",
+PASS [chime] the lab's anomaly flag records the great bell as read, not obeyed (defied: it rises again) — {"raised":2,"read":2,"knots":{"skiff-knot":"read","chime-knot":"read"}}
+PASS [chime] chime stars
+PASS [chime] one banner for the stop: finished (the great bell), the lock, the bard — ★ Opened the vault, sang a new verse and rang the great bell / ★ Found 2 of the lock's misfires / ☆ Cold for the lock, warm for the bard: both first time
+PASS [chime] the chime tower's stars show their reasons: why each earned one was earned, and the goal of each still open (task J2) — {"rows":[[true,"Opened the vault, sang a new verse and rang the great bell"],[true,"Found 2 of the lock's misfires"],[false,"Cold for the lock, warm for the bard: both first time"]
+PASS [chime] the great bell's call is judged right, first try (cold, the words rewritten to fit) — [{"activity":"chime-knot","decision":"rule-holds","choice":"awake","correct":true,"first":true,"assisted":false,"t":1797704845339,"rules":"chime.knot@2"}]
+PASS [chime] chime decisions logged: the lock (warm wrong first, then cold right, or a lucky warm opening judged wrong), the bard (cold wrong first, then warm right) — [["warmth-for-exact","wrong-way",false,true],["warmth-for-exact","wrong-way",false,false],["warmth-for-exact","mixed",false,false],["warmth-for-exact","awake",true,false],["warmth-
+PASS [chime] Chime Isle: its rank is written on its last stars banner — The knot is undone!  ·  Rank C | You flew to Chime Isle! | The bells ring again!  ·  Rank S // {"rank":"S","stars":3,"of":4,"misfires":3,"combos":3,"comboCap":3,"style":1}
+PASS [chime] Chime Isle: its rank: the stars set the letter, style lifts it one step, never past S; SSS needs every star (decided 11 Dec) — {"rk":{"rank":"S","stars":3,"of":4,"misfires":3,"combos":3,"comboCap":3,"style":1},"want":"S"}
+PASS [chime] Chime Isle: the banner that carries the rank shows the stop's stars, not its last machine's (task P1-V) — {"tally":{"title":"The bells ring again!  ·  Rank S","got":3,"of":4,"name":"Chime Isle"},"rk":{"rank":"S","stars":3,"of":4,"misfires":3,"combos":3,"comboCap":3,"style":1}}
+PASS [chime] Chime Isle: a rank shows with its last stars (C → SSS), with its word, clear of Zip and every prompt, never mid-flight (tasks J2, P1-V) — {"call":{"t":1097.64,"tag":"rank:chime","text":"S","sub":"Frontier","box":{"left":106.71452524999842,"right":230.88547475000126,"top":55.614077999999964,"bottom":212.04296100000022
+PASS [chime] Chime Isle is at dusk (stars, lamps lit, the engine bright) — {"stars":0.8999998559420547,"lamps":0.8499998864763931,"glow":2.3999998134617284}
+PASS [chime] end of Stop 3: the last lantern calls, and the goal leads to it — Mira's lantern is glowing
+PASS [chime] no "Stop 3 for now" card line any more — Mira's lantern is glowing
+PASS [chime] the goal marker is on the lantern — [[-59,9.530000000000001,156.6],[-59,9.13,156.6]]
+PASS [chime] the ending waits until Zip reaches the lantern — {"t":-1,"calling":true,"flight":-1,"turn":0,"window":0,"title":false,"skip":false,"frozen":false}
+PASS [chime] reaching it starts the ending (a skip is offered) — {"t":0.2985999999999767,"calling":false,"flight":-1,"turn":0,"window":0.45,"title":false,"skip":true,"frozen":true}
+PASS [chime] the last lantern's light streams off toward the Warden's tower — {"flight":true,"mira":true,"turned":true,"title":true,"zip":true,"hello":true,"black":true,"ask":true,"flag":true}
+PASS [chime] Mira's voice comes back faint along it ("keep talking") — {"flight":true,"mira":true,"turned":true,"title":true,"zip":true,"hello":true,"black":true,"ask":true,"flag":true}
+PASS [chime] the Warden's shape turns round in his window — {"flight":true,"mira":true,"turned":true,"title":true,"zip":true,"hello":true,"black":true,"ask":true,"flag":true}
+PASS [chime] then the title "To be continued" and Zip's one quiet line — {"flight":true,"mira":true,"turned":true,"title":true,"zip":true,"hello":true,"black":true,"ask":true,"flag":true}
+PASS [chime] the Warden, turned in his window, calls Zip by his number ("Hello, fifteen.") — {"flight":true,"mira":true,"turned":true,"title":true,"zip":true,"hello":true,"black":true,"ask":true,"flag":true}
+PASS [chime] the lab over black: v14, kept as the baseline, is drawing more power — {"flight":true,"mira":true,"turned":true,"title":true,"zip":true,"hello":true,"black":true,"ask":true,"flag":true}
+PASS [chime] "Do I tell them?" with the anomaly flag in view on the lab's monitor — {"flight":true,"mira":true,"turned":true,"title":true,"zip":true,"hello":true,"black":true,"ask":true,"flag":true}
+PASS [chime] the ending gives control back by itself (after 26.2 s of game time) — {"t":-1,"calling":false,"flight":-1,"turn":1,"window":0.45,"title":false,"skip":false,"frozen":false}
+PASS [chime] …and Zip walks again after it — [[-58.07995029694404,9.130000000043204,156.5407670369926],[-58.07995029694404,9.130000000043204,152.5686769567782]]
+PASS [chime] the goal after: "To be continued", with the sparks found — To be continued. Sparks of Zip's voice found: 1 of 10
+PASS [chime] the ending can be played again (bench) and offers a skip — {"t":1.0278000000000467,"calling":false,"flight":-1,"turn":0,"window":0.45,"title":false,"skip":true,"frozen":true}
+PASS [chime] a skip ends it at once: control back, no card to close — {"t":-1,"calling":false,"flight":-1,"turn":0,"window":0.45,"title":true,"skip":false,"frozen":false}
+  (chime: 249 s)
+PASS [warm] after Stop 3 the skiff's mooring can be reached on foot — [-58.6,160.6]
+PASS [warm] the sky can be flown again after Stop 3
+PASS [warm] its first fork is the warmth dial: three even gates — [["Warm",1.8],["Cold",1.8],["Hot",1.8]]
+PASS [warm] the temperature widens the gates after Stop 3: flown hot, every odd gate is wider than at warm — hums r1.82 (warm r2.60) | hiccups r1.55 (warm r1.40) | rings r1.41 (warm r1.10) | sneezes r1.41 (warm r1.10)
+PASS [warm] the warm sky lands back on Chime Isle — {"said":["Skiff","hums","softly","with","the","bells","to","Chime","Isle","(end)"],"heat":3.5}
+  (warm: 4 s)
+PASS [resume] title offers Continue with the saved place — ▶ Continue: Chime Isle, the bells ringing
+PASS [resume] title offers a new run
+PASS [resume] continues on Chime Isle — Chime Isle
+PASS [resume] the anomaly flag comes back with the save (two knots defied: raised 2, read 2) — {"raised":2,"read":2,"knots":{"skiff-knot":"read","chime-knot":"read"}}
+  (resume: 10 s)
+PASS [menu] the menu opens on its Game tab
+PASS [menu] Play lists the story chapters and the experiments — 13
+PASS [menu] the chapter being played is marked
+PASS [menu] a Play entry jumps to that experiment — http://gpu.test/?study=facade&portal=crafted&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&sur
+PASS [menu] "Back to the story" reaches the title screen — http://gpu.test/?study=facade&portal=crafted&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&sur
+PASS [menu] the title's Settings opens the menu on Settings
+PASS [menu] Settings has Sound (4 volumes) and Controls (look speed, invert) — 5
+PASS [menu] a volume change is kept — 0.4
+PASS [menu] Graphics has the frame rate (Auto, 30, 60, Max) and the resolution, and a choice is kept — {"choices":"Auto,30,60,Max","slider":true,"kept":"30"}
+  (menu: 20 s)
+PASS [finds] stray spark "west-plaza" is out there
+PASS [finds] stray spark "west-plaza" can be walked to and taken — until, 2.5 s
+PASS [finds] stray spark "east-nook" is out there
+PASS [finds] stray spark "east-nook" can be walked to and taken — until, 6.5 s
+PASS [finds] stray spark "canopy-corner" is out there
+PASS [finds] stray spark "canopy-corner" can be walked to and taken — until, 6.0 s
+PASS [finds] stray spark "west-plaza" gives a rare word, "confetti": said at the bell frame, it makes something there (task J2) — {"at":[1.25,0.13,-2.1],"offered":true,"lg":{"word":"confetti","t":29.7,"made":true}}
+PASS [finds] stray spark "east-nook" gives a rare word, "bubbles": said at the kite flyers in the court, it makes something there (task J2) — {"at":[-5.6,0.13,-7],"offered":true,"lg":{"word":"bubbles","t":37.62,"made":true}}
+PASS [finds] stray spark "canopy-corner" gives a rare word, "rainbow": said at the bell garden, it makes something there (task J2) — {"at":[-0.35,0.13,1.2],"offered":true,"lg":{"word":"rainbow","t":44.12,"made":true}}
+PASS [finds] stray spark "blossom-west" is out there
+PASS [finds] stray spark "blossom-west" can be walked to and taken — until, 3.0 s
+PASS [finds] stray spark "blossom-south" is out there
+PASS [finds] stray spark "blossom-south" can be walked to and taken — until, 5.0 s
+PASS [finds] stray spark "blossom-west" gives a rare word, "butterflies": said at the Gate, it makes something there (task J2) — {"at":[0,0.13,46],"offered":true,"lg":{"word":"butterflies","t":17.69,"made":true}}
+PASS [finds] stray spark "blossom-south" gives a rare word, "fireworks": said at the Blossom Isle landing, it makes something there (task J2) — {"at":[0,0.13,55.2],"offered":true,"lg":{"word":"fireworks","t":24.68,"made":true}}
+PASS [finds] stray spark "loom-east" is out there
+PASS [finds] stray spark "loom-east" can be walked to and taken — until, 3.5 s
+PASS [finds] stray spark "loom-south" is out there
+PASS [finds] stray spark "loom-south" can be walked to and taken — until, 4.0 s
+PASS [finds] stray spark "loom-west" is out there
+PASS [finds] stray spark "loom-west" can be walked to and taken — until, 4.5 s
+PASS [finds] stray spark "loom-east" gives a rare word, "tapestry": said at the Word Loom, it makes something there (task J2) — {"at":[-34,5.13,94.5],"offered":true,"lg":{"word":"tapestry","t":8.73,"made":true}}
+PASS [finds] stray spark "loom-south" gives a rare word, "snow": said at the Loom Isle landing, it makes something there (task J2) — {"at":[-34,5.13,106],"offered":true,"lg":{"word":"snow","t":14.64,"made":true}}
+PASS [finds] stray spark "loom-west" gives a rare word, "meadow": said at the west rim of Loom Isle, it makes something there (task J2) — {"at":[-39.3,5.12,97.4],"offered":true,"lg":{"word":"meadow","t":19.51,"made":true}}
+PASS [finds] stray spark "chime-west" is out there
+PASS [finds] stray spark "chime-west" can be walked to and taken — until, 5.5 s
+PASS [finds] stray spark "chime-east" is out there
+PASS [finds] stray spark "chime-east" can be walked to and taken — until, 8.5 s
+PASS [finds] stray spark "chime-west" gives a rare word, "fireflies": said at the crowd by the tower, it makes something there (task J2) — {"at":[-61.2,9.13,152.8],"offered":true,"lg":{"word":"fireflies","t":27.61,"made":true}}
+PASS [finds] stray spark "chime-east" gives a rare word, "encore": said at Oriel the bard, it makes something there (task J2) — {"at":[-55.6,9.13,150.6],"offered":true,"lg":{"word":"encore","t":31.65,"made":true}}
+PASS [finds] all ten found, and the count stays — 10
+  (finds: 57 s)
+PASS [misfires] the misfires load from the build
+PASS [misfires] every misfire card can be found: its pattern matches what its station emits or a signal the game sends
+PASS [misfires] no star of the game is a first-try star; every goal star has its goal and its reason (task J2)
+PASS [misfires] every misfire card has a play that reaches it
+PASS [misfires] each card's play, through its station's rules, produces its misfire
+PASS [misfires] every play runs on the game's own stations
+PASS [misfires] each misfire class is recorded when it happens (26 of 26) — missing: 
+PASS [misfires] each new misfire is called out once, "NEW MISFIRE!" and its name — ["misfire:moon","misfire:wobble","misfire:hang","misfire:sink","misfire:deja-vu","misfire:just-isle","misfire:bellweather","misfire:forgot","misfire:pinned","misfire:east-falls","m
+PASS [misfires] every callout keeps clear of Zip, the goal line and every prompt — []
+PASS [misfires] a misfire met again is not a new card and is not called out again
+PASS [misfires] the Journal tab shows the misfires found of all (task J2) — {"count":"26 of 26 found","found":26,"all":26}
+PASS [misfires] a card turns over to its real-model fact — A model finishes your sentence with what most often came next in the text it learned from, not with what you meant. Greedy decoding always takes that single likeliest word.
+PASS [misfires] cards not found yet say only where to look
+  (misfires: 19 s)
+PASS [views] hero-vista: render counters recorded — draws 273, triangles 571425
+PASS [views] looking-back: render counters recorded — draws 394, triangles 433787
+PASS [views] isle-gate: render counters recorded — draws 350, triangles 317945
+PASS [views] isle-relay: render counters recorded — draws 389, triangles 351356
+  (views: 34 s)
+OBEYED posed {"beat":"to-chime","goal":"Board the skiff to Chime Isle","zip":[-34.47,5.13,105.07],"fromMooring":1.6,"act":"EOpen your engine","card":false,"voices":[],"scene":"world","frozen":false,"shot":false}
+PASS [obeyed] his word bare, the skiff obeys "Hush": it goes, quietly (hushed), the knot ends — {"ring":["Hush","Skiff","rise","to","Chime"],"said":"Isle .","outcome":"hushed","quoted":false,"locked":false,"heard":["Hush","Skiff","rise","to","Chime","Isle","."],"fell":[]}
+PASS [obeyed] the obeyed cast is judged wrong, first try (the station keeps it in its record) — [{"activity":"skiff-knot","decision":"read-not-obeyed","choice":"hushed","correct":false,"first":true,"assisted":false,"t":1797705042293,"rules":"loom.knot@2"}]
+PASS [obeyed] obeying keeps the anomaly flag quiet: nothing raised, nothing read; the knot recorded as obeyed — {"raised":0,"read":0,"knots":{"skiff-knot":"obeyed"}}
+PASS [obeyed] the "Read, then obeyed" misfire is met — pinned
+  (obeyed: 17 s)
+PASS [case] the city level starts at the attack — {"t":-1,"shot":false,"square":null,"music":1,"step":null,"traded":false,"beat":"attack","warden":"","cut":1,"cards":0,"mira":true}
+CASE shot at the question {"t":3.51,"shot":true,"square":{"still":5,"of":8,"eased":false},"music":0.12,"step":"ask","traded":false,"beat":"attack","warden":"What is it for?","cut":19,"cards":0,"mira":true}
+PASS [case] he asks the square "What is it for?" (as speech over him, no card) — {"askAt":2.4000000000000004,"cardsSeen":0,"lines":["The new one. You beep. You blink. You think.","What is it for?","Every morning you say yourselves again so that you will not hea
+PASS [case] the square goes quiet person by person after the question (at least 3 people, one at a time) — [[2.4,1],[2.8,2],[3.2,3],[3.6,4],[4.2,5],[4.4,6],[4.6,7],[5,8]]
+PASS [case] the music is held down while the square is quiet, and comes back with the voices — {"musicMin":0.12,"back":{"music":1,"t":23.200000000000003}}
+PASS [case] then "Every morning … I can take it away.", and the faces ease as the voices lift — {"askAt":2.4000000000000004,"offerAt":6,"easedAt":12.600000000000001}
+PASS [case] Mira trades herself and is gone — {"t":-1,"shot":false,"square":{"still":8,"of":8,"eased":true},"music":1,"step":null,"traded":true,"beat":"spark","warden":"","cut":null,"cards":0,"mira":false}
+PASS [case] "Hush." then "You do not know either." to Zip, after "Thinking, I allow. Talking, I don't." — ["The new one. You beep. You blink. You think.","What is it for?","Every morning you say yourselves again so that you will not hear that. I can take it away.","Thinking, I allow. T
+PASS [case] his voice is taken: the spark beat follows the case — {"t":-1,"shot":false,"square":{"still":8,"of":8,"eased":true},"music":1,"step":null,"traded":true,"beat":"spark","warden":"","cut":null,"cards":0,"mira":false}
+CASE {"cast":true,"lines":["The new one. You beep. You blink. You think.","What is it for?","Every morning you say yourselves again so that you will not hear that. I can take it away.","Thinking, I allow. Talking, I don't.","Hush.","You do not know either."],"stills":[[2.4,1],[2.8,2],[3.2,3],[3.6,4],[4.2,5],[4.4,6],[4.6,7],[5,8]],"musicMin":0.12,"askAt":2.4000000000000004,"offerAt":6,"easedAt":12.600000000000001,"steps":219}
+  (case: 27 s)
+PASS [gate-ask] the Gate greets him by its rules first ("Rules are rules!" kept) — Gate: Halt! I open where notes say. Rules are rules!
+PASS [gate-ask] both lines are painted over their speakers, one after the other — {"askSeen":"Gate: What are you after?","answerSeen":"Zip: I'll let you know."}
+PASS [gate-ask] after its greeting the Gate asks "What are you after?" and Zip answers "I'll let you know." (speech, no card) — ["Gate: What are you after?","Zip: I'll let you know."]
+  (gate-ask: 10 s)
+PASS [all] no page errors
+
+412 passed, 7 failed, 0 warnings. Report: quality/wc1/flow-after/report.md

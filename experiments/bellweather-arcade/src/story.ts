@@ -69,7 +69,7 @@ import { portalOn, WARDEN_EXIT } from './worlds/first-words-portal';   // (task 
 import { buildWardenPortal } from './portal/warden-portal';
 import { buildLabCutin } from './title';
 import { LAB_CUTINS, LAB_STATUS } from './worlds/first-words-lab';
-import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, ATTACK_ACTS, FIRST_CATCH, SAY_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, type SaySpot } from './worlds/first-words-opening';
+import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, ATTACK_ACTS, FIRST_CATCH, SAY_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, ATTACK_CASE, type SaySpot } from './worlds/first-words-opening';
 
 // (task P1-S) the attack's fray (world bible 1: what nobody says frays; its colour drains): a greyed copy of the morning,
 // forced over the place while the town's voices are gone (kit/sky-mood force; registered before main builds the moods)
@@ -96,6 +96,7 @@ import { buildLoud } from './loud';
 import { createRareWords } from './kit/rare-words';
 import { FIRST_WORDS_RARE } from './worlds/first-words-rare';
 import { FIRST_WORDS_LOUD } from './worlds/first-words-loud';
+import type { HushCue } from './painted-life';   // (task WC1: the square going quiet)
 
 // Level 1 story controller. One goal at a time, always with a beacon; the
 // player acts through one context button. What the story says (lines,
@@ -143,7 +144,9 @@ interface Opts {
   ease?: (yaw: number, secs: number, rate: number) => void;
   /** the soundscape's music layers (kit/soundscape.ts): one joins per step of the Peal and stays; `cue`: a story moment's
    *  written theme, by name (worlds/first-words-sound.ts cues, task P1-M) */
-  music?: { add: (layer: string) => boolean; clear: () => void; cue?: (id: string, opts?: { step?: number; key?: number; pan?: number }) => void };
+  music?: { add: (layer: string) => boolean; clear: () => void; cue?: (id: string, opts?: { step?: number; key?: number; pan?: number }) => void;
+    /** (task WC1) hold the score down to a level over some seconds (1: back as written) */
+    hold?: (level: number, secs: number) => void };
 }
 type Beat = 'meet' | 'attack' | 'spark' | 'skiff' | 'puzzle' | 'fly' | 'isle' | 'to-loom' | 'loom' | 'loom-puzzle' | 'loom-done' | 'to-chime' | 'chime' | 'chime-puzzle' | 'chime-done';
 
@@ -235,7 +238,18 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const tickFolk = (dt: number) => {
     placeFolk(); const z = o.zip();
-    for (const p of morningFolk.values()) { const near = Math.hypot(z.x - p.root.position.x, z.z - p.root.position.z) < 6; p.lookAt(near ? tmp.copy(z).setY(z.y + 1.2) : null); p.update(dt, 0, !!o.reduced?.()); }
+    // (task WC1) at the Warden's question they go still too, in turn with the square (nearest the Eye first): the baker looks
+    // at the loaf in her hands, the child at the ground; when he lifts their voices their faces ease and turn up to him
+    const hush = caseT >= 0 ? (life() as { hush?: HushCue | null } | undefined)?.hush ?? null : null;
+    if (hush) caseT += dt;
+    let i = 0; for (const [id, p] of morningFolk) {
+      const near = Math.hypot(z.x - p.root.position.x, z.z - p.root.position.z) < 6;
+      const stilled = !!hush && caseT >= hush.after + (1.5 + i++) * hush.gap;
+      if (stilled && hush!.eased) { p.feel('eased'); p.lookAt(tmp.copy(ship.position)); }
+      else if (stilled) { p.feel('lost'); const y = p.root.rotation.y, k = id === FIRST_MAKE.who ? .42 : .9; p.lookAt(tmp.set(p.root.position.x - Math.sin(y) * k, p.root.position.y + (id === FIRST_MAKE.who ? 1.0 : .2), p.root.position.z - Math.cos(y) * k)); }
+      else p.lookAt(near ? tmp.copy(z).setY(z.y + 1.2) : null);
+      p.update(dt, 0, !!o.reduced?.(), stilled ? 1 : 0);
+    }
   };
 
   // attack props: the Warden's ship, its beam, and Zip's spark
@@ -1421,7 +1435,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (cityLevel) postmark(.72);
       loud.landed([true, f.read, r.spotted === 0 || r.fair === 0], f.v); story.stars('flight', [true, f.read, r.spotted === 0 || r.fair === 0], { spotted: r.spotted, ...f.vars }, () => {
         isle.greet(() => {
-          isle.arrive();
+          isle.arrive(); gateAsks();
           later(10, () => strayHint('blossom'));
         });
       });
@@ -1434,6 +1448,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // thinking, and the Warden hears it. That's what the attack was: a test.
   // The falling pair heard during the theft slips through again. This time
   // the receiving hand carries it, and Zip finishes it his own way.
+  // (task WC1, THE-STORY section 7) the end of the city level: once the Gate has greeted him by its rules, it asks every
+  // arrival one thing, and Zip answers it his way (speech over each of them: no card)
+  let gateAsked = false;
+  const gateAsks = () => { if (!cityLevel || gateAsked) return; gateAsked = true;
+    later(.5, () => { const s = story.bark('gate_ask', 'start', 2.2); later(Math.max(2.2, s) + .35, () => story.bark('gate_ask', 'answer', 2.4)); }); };
   const wardenCall = (echo: boolean) => {
     const ring = (hz: number) => {
       sfx.bellAt(hz, echo ? .24 : .34);
@@ -1458,6 +1477,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const endAttack = () => {
     zipFeels('sad'); dome.visible = false; dome.scale.setScalar(1); wave.visible = false; waveT = -1; pushT = -1; domeT = -1; kb = -1; g.keepClear('attack-subject', null);
     domeMat.opacity = .62; drainK = drainTo = 0; o.moodForce?.(null); tradeStep = -1; stepK = -1;
+    hushSquare(false);   // (task WC1: a skip mid-question gives the square its voices and the music back)
     faceK = 0; wardenFace.set(0);
     if (beat !== 'attack') return;
     shot = null; shake = 0; g.close(); WP?.end();
@@ -1515,6 +1535,13 @@ export function buildStory(scene: T.Scene, o: Opts) {
   let tradeLineEnd = 0, reachT = -1, holdFlare = 0, pushT = -1, pushes = 0, pushMoved = 0; const reachFrom = new T.Vector3(), reachTo = new T.Vector3(), pushFrom = new T.Vector3(), pushTo = new T.Vector3();   // (task P1-Y: the attack's acts, ATTACK_ACTS)
   let shieldRelease = 0, traded = false, tradeStep = -1, tradeWait = 0, stepK = -1, miraCast = false, faceZip = false, drainK = 0, drainTo = 0;
   const miraOut = new T.Vector3(), TR = ATTACK_TRADE;
+  // (task WC1) the city level argues it: the Warden's first case, "What is it for?" (worlds/first-words-opening.ts ATTACK_CASE)
+  const STEPS: typeof ATTACK_CASE.steps = cityLevel ? ATTACK_CASE.steps : TR.steps, CASE = ATTACK_CASE;
+  let caseT = -1, caseShot = false; const caseLook = new T.Vector3(...CASE.shot.look), caseSubj = new T.Vector3();
+  /** the square goes quiet (painted-life.ts `hush`, and the morning's baker and child here); null: it ends, the music comes back */
+  const hushSquare = (on: boolean) => { const l = life() as { hush?: HushCue | null } | undefined;
+    if (on) { caseT = 0; if (l) l.hush = { at: ship.position, after: CASE.hush.after, gap: CASE.hush.gap, eased: false }; later(CASE.music.after, () => { if (caseT >= 0) o.music?.hold?.(CASE.music.level, CASE.music.secs); }); }
+    else { if (caseT >= 0) o.music?.hold?.(1, CASE.music.back); caseT = -1; caseShot = false; if (l) l.hush = null; for (const p of morningFolk.values()) p.feel(null); } };
   const voiceFx = buildNaniteSwarm(scene, { max: 520, color: TR.voices.color, size: TR.voices.size });
   const eyeAt = new T.Vector3(), shipEye = () => eye.getWorldPosition(eyeAt);
   // the town's heads near the outlook (painted-life folk, the morning's baker and child): whose voices he takes
@@ -1525,6 +1552,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
     return hs;
   };
   const tradeDo = (id: string) => {
+    // (task WC1) he asks the square; it goes quiet person by person, and the shot turns to it until the voices have lifted
+    if (id === 'ask') { hushSquare(true); caseShot = true; }
+    if (id === 'drain' && caseT >= 0) { const l = life() as { hush?: HushCue | null } | undefined; if (l?.hush) l.hush.eased = true; later(2.6, () => { caseShot = false; }); }
+    if (id === 'go') hushSquare(false);
     if (id === 'breaks') { sfx.zap(); shake = Math.max(shake, .22); sparkFx.burst(dome.localToWorld(domeTop.clone()), 26, 2, '#e9d6ff'); }
     else if (id === 'drain') { if (cityLevel) wardenCall(false); o.music?.cue?.('fray'); drainTo = 1; bells?.nudge(.5); sfx.rumble(.5); for (const h of voiceHeads()) voiceFx.stream(h, shipEye, TR.voices.per, TR.voices.secs, { spread: .12, curl: .7, stagger: 1.1 }); }
     else if (id === 'step') {
@@ -1546,17 +1577,17 @@ export function buildStory(scene: T.Scene, o: Opts) {
     }
     else if (id === 'go') { traded = true; faceZip = false; zipFeels('afraid'); drainTo = 0; for (const h of voiceHeads()) voiceFx.stream(shipEye, h, Math.ceil(TR.voices.per * .7), TR.voices.back, { spread: .3, curl: .6, stagger: .9 }); WP?.start(mira ?? null, voiceHeads().map(h => h().clone())); }
   };
-  (window as unknown as { __vlAttack?: unknown }).__vlAttack = { get flare() { return +holdFlare.toFixed(2); }, get pushes() { return pushes; }, get pushMoved() { return +pushMoved.toFixed(2); }, get step() { return tradeStep < 0 ? null : TR.steps[Math.min(tradeStep, TR.steps.length) - 1]?.id ?? 'start'; }, get traded() { return traded; }, get drain() { return +drainK.toFixed(2); }, get byMira() { return miraCast; }, get dome() { return dome.visible; }, get heads() { return voiceHeads().length; } };
+  (window as unknown as { __vlAttack?: unknown }).__vlAttack = { get flare() { return +holdFlare.toFixed(2); }, get pushes() { return pushes; }, get pushMoved() { return +pushMoved.toFixed(2); }, get step() { return tradeStep < 0 ? null : STEPS[Math.min(tradeStep, STEPS.length) - 1]?.id ?? 'start'; }, get case() { return { t: +caseT.toFixed(2), shot: caseShot, square: (life() as { hushed?: unknown } | undefined)?.hushed ?? null, music: (window as unknown as { __vlScape?: { held?: number } }).__vlScape?.held ?? null }; }, get traded() { return traded; }, get drain() { return +drainK.toFixed(2); }, get byMira() { return miraCast; }, get dome() { return dome.visible; }, get heads() { return voiceHeads().length; } };
   const tickTrade = (dt: number) => {
-    if (tradeStep < 0 || tradeStep >= TR.steps.length) return;
+    if (tradeStep < 0 || tradeStep >= STEPS.length) return;
     tradeWait -= dt; if (tradeWait > 0) return;
     // Painted speech may still be revealing the previous line after its nominal duration.
     // Let the actor finish before turning away or changing the shot.
-    const previous = TR.steps[tradeStep - 1]?.line;
+    const previous = STEPS[tradeStep - 1]?.line;
     if (previous && g.barkOf(previous[0] === 'warden' ? 'Warden' : 'Mira')) return;
-    const s = TR.steps[tradeStep]; tradeDo(s.id);
+    const s = STEPS[tradeStep]; tradeDo(s.id);
     const said = s.line ? story.bark(s.line[0], s.line[1], s.sec, s.line[0] === 'warden' ? 'warden' : undefined) : 0;
-    tradeStep++; const nx = TR.steps[tradeStep];
+    tradeStep++; const nx = STEPS[tradeStep];
     tradeLineEnd = t + (s.line ? Math.max(said, s.sec ?? 0) : 0);
     tradeWait = (nx?.wait ?? 0) + (s.line ? Math.max(said, s.sec ?? 0) : 0);
   };
@@ -1568,7 +1599,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const pushBack = () => { if (!(shielded && !traded && tradeStep >= 0)) return; pushes++; holdFlare = 1; waveT = 0; pushT = 0; sfx.zap(); sfx.chime(); shake = Math.max(shake, .2); zipFeels('determined');
     pushFrom.copy(o.zip()); pushTo.copy(o.zip()).lerp(tmp.copy(miraAt).setY(o.zip().y), Math.min(.9, PA.lunge / Math.max(.01, o.zip().distanceTo(tmp)))); pushTo.copy(walkTo(pushFrom, pushTo));
     sparkFx.burst(dome.localToWorld(domeTop.clone()), 30, 2.4, HOLO.made); sparkFx.burst(tmp.copy(o.zip()).setY(o.zip().y + .7), 14, 1.4, HOLO.made);
-    tradeWait = Math.min(tradeWait, Math.max(0, tradeLineEnd - t)); };
+    if (!STEPS[tradeStep]?.still) tradeWait = Math.min(tradeWait, Math.max(0, tradeLineEnd - t)); };
   /** (task P1-Y4, blind run 54: "Zip is just stuck here") a lunge goes no further than the last walkable point on its line: Reach for Mira
    *  carried him 1 m toward her, past the outlook rail onto ground he could not walk off */
   const walkTo = (from: T.Vector3, to: T.Vector3) => { const out = from.clone(), n = Math.ceil(from.distanceTo(to) / .05); for (let i = 1; i <= n; i++) { const x = from.x + (to.x - from.x) * i / n, z = from.z + (to.z - from.z) * i / n; if (!o.walkable(x, z)) break; out.set(x, from.y, z); } return out; };
@@ -1609,7 +1640,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
   let opening = -1, cutHold = 0, shouted = false, titleView = false, streams = WAKE.streams.morning, streamsTo = WAKE.streams.morning;
   const SPIRE_MID = SPIRE.at.clone().add(new T.Vector3(0, SPIRE.height * .5, 0));
   // beats the attack film may hold at while a voiced line finishes (beam, the Warden's lines, the bolt, the end)
-  const CUT_GATES = [4.45, 6.65, 7.35, 11.35, 13.35];
+  // (task WC1: the city also holds after the bolt, so "Hush." is said before "You do not know either.")
+  const CUT_GATES = cityLevel ? [4.45, 6.65, 7.35, ATTACK_CASE.either.at - .05, 11.35, 13.35] : [4.45, 6.65, 7.35, 11.35, 13.35];
   // A shot may lead the last quarter second of speech. A second line
   // from the same actor stops the first clip, so hold for its full length.
   const voiced = (sec: number, lead = .25) => { if (sec > 0) cutHold = Math.max(cutHold, t + sec - lead); };
@@ -1624,6 +1656,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const endOpening = () => {
     if (opening < 0) return; opening = -1; lids.hidden = true; shot = null; o.host.classList.remove('cutscene', 'waking'); skip.hidden = true;
     wakeT = t; morning.enable(); morningGoal();
+    if (cityLevel) labCue('arrival');   // (task WC1: the lab, as he wakes: "He's in.")
     // the rule first (FIRST_MAKE: the baker's "Bread!"), then Mira calls the morning's game, then his first thought on it
     later(FIRST_MAKE.after, firstMake);
     later(morningCallAt, () => {
@@ -1974,7 +2007,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (b === 'attack') { talking = true; setTimeout(() => { o.teleport(ZIP_MARK.x, ZIP_MARK.z, ZIP_FACE); skiff.showLantern(); startAttack(); }, 50); return; }
       if (b === 'spark') { if (mira) mira.visible = false; skiff.showLantern(); toSpark(); return; }
       if (b === 'skiff') { if (mira) mira.visible = false; toSkiff(); dimTo = .35; return; }
-      if (b === 'land') { if (mira) mira.visible = false; placeName = story.beat('isle').place ?? null; beat = 'isle'; o.enterIsland(isle.cameraBlockers); setTimeout(() => { o.teleport(isle.landing.x - 1.2, isle.landing.z - 1.4, 0); isle.greet(() => isle.arrive()); }, 50); return; }
+      if (b === 'land') { if (mira) mira.visible = false; placeName = story.beat('isle').place ?? null; beat = 'isle'; o.enterIsland(isle.cameraBlockers); setTimeout(() => { o.teleport(isle.landing.x - 1.2, isle.landing.z - 1.4, 0); isle.greet(() => { isle.arrive(); gateAsks(); }); }, 50); return; }
       if (b === 'to-loom') { if (mira) mira.visible = false; placeName = story.beat('isle').place ?? null; beat = 'isle'; o.enterIsland(isle.cameraBlockers); isle.restoreOpen(); setTimeout(() => { o.teleport(isle.landing.x - 1.2, isle.landing.z - 1.4, 0); toLoom(); }, 50); return; }
       // (the console's cut, then the call on Zip's ring: both replayed from data, the ring the way a player plays it straight)
       const loomRules = loomSt.engine.spec.actions.weave ? [...LOOM_FIT_ROUTE, 'verb.free', 'who.tavi', 'from.loom', 'weave'] : LOOM_FIT_ROUTE;
@@ -2173,7 +2206,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
           domeSkin.tick(t, 1); domeMat.emissiveIntensity = 1 + .6 * Math.sin(t * 9) * (domeT > 1.1 ? 1 : .3) + 1.6 * holdFlare;
           if (domeT > .7 && domeT < 1.9 && !traded) shake = Math.max(shake, .03 + .05 * ss(1.1, 1.8));
           // (P1-S) the shield HOLDS: the beam breaks on it, and the trade plays out under it (ATTACK_TRADE)
-          if (domeT >= .6 && tradeStep < 0 && !traded) { tradeStep = 0; tradeWait = TR.steps[0].wait; }
+          if (domeT >= .6 && tradeStep < 0 && !traded) { tradeStep = 0; tradeWait = STEPS[0].wait; }
           tickTrade(dt);
           // As the voices are returned, let the shield recede so we see her walk.
           if (traded && (WP || c > 8.3)) { shieldRelease += dt; const k = Math.min(1, shieldRelease / TR.fade); domeMat.opacity = .62 * (1 - k); if (k >= 1) { dome.visible = false; domeT = -1; domeMat.opacity = .62; } }
@@ -2199,6 +2232,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
         if (c > 7.4 && c < 9.4) { const k = (c - 7.4) / 2; spark.position.lerpVectors(sparkFrom, SPARK_AT, k); spark.position.y = T.MathUtils.lerp(1.2, .6, k) + Math.sin(k * Math.PI) * 4; }
         if (c0 < 9.4 && c >= 9.4) bells?.nudge(.8);   // the spark lands in the bell garden: every bell rings
         if (c0 < 7.37 && c >= 7.37) voiced(story.bark('warden', 'leave', 1.6, 'warden'));   // (P1-S: "Hush." is the bolt: said as it strikes)
+        // (task WC1) then, to the one who has just lost his voice: he is right, and Zip cannot answer
+        if (cityLevel && c0 < CASE.either.at && c >= CASE.either.at) voiced(story.bark('warden', 'either', CASE.either.sec, 'warden'));
         if (c0 < 8.5 && c >= 8.5) spire.surge();
         // His first thought after the theft is silent. Give their unfinished trip a beat.
         if (c >= 9.6 && t >= cutHold && story.thinkOnce('promise')) voiced(2.8);
@@ -2211,6 +2246,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         if (ps) frame(ps.base, ps.offs, ps.look, ps.id, ps.rate, ps.minD);
         else if (c < 2.4) frame(mid, [[-4.5, 1.3, 5.5], [-3, 1.5, 4.2], [-6, 1.3, 2.2]], sky.lerpVectors(miraAt, ship.position, .5).setY(1.6 + (ship.position.y - 1.6) * .4), 1, 1.2, 4.5, ground);   // 1: wide, the town looks up
         else if (c < 4.5) frame(mid, [[-.6, .45, 3.9], [1.2, .5, 3.9], [-2.6, .5, 3.2]], sky.copy(ship.position).lerp(miraAt, .2), 2, 2.5, 3.6, ground);                                    // 2: low, under the ship
+        else if (caseShot && !faceZip) frame(miraAt, CASE.shot.offs, caseLook, 19, 1.4, 3.6, caseSubj.copy(caseLook));   // (task WC1) the square, as he asks it
         else if (faceZip && mira) {
           // Stay on the court side of the rail, close enough to read the turn and her open palm.
           const m = mira.position, between = sky.copy(m).lerp(z, .21).setY(m.y + 1.32);

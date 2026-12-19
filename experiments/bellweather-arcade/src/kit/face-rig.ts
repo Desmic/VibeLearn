@@ -32,6 +32,9 @@ export const FEELINGS: Record<string, Partial<Record<Target, number>>> = {
   afraid: { open: .3, browSad: 1, browUp: .6, blink: -.3, smile: -.6 },
   determined: { smile: -.15, browSad: -.6, blink: .18 },
   curious: { browUp: .7, smile: .3 },
+  // (task WC1) asked something with no answer: the face goes still and a little lost; then relief, eyes closing
+  lost: { browSad: .55, browUp: .25, smile: -.2, blink: .12 },
+  eased: { smile: .4, browSad: -.25, blink: .72 },
 };
 
 /** a feeling from an actor's direction or a speaker's style (first match wins) */

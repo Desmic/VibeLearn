@@ -14,6 +14,9 @@ import { TOWN_FOLK } from './worlds/bellweather-folk';
 // Everything idles gently; nothing here changes learning, routes or saves.
 
 type Solid = (x: number, z: number, r: number) => void;
+/** (task WC1) the Warden's question over the square: `at` the asker; the first person stills `after` s in, each next `gap` s
+ *  later, nearest first; `eased` once he has lifted their voices */
+export interface HushCue { at: T.Vector3; after: number; gap: number; eased: boolean }
 
 function birds(root: T.Object3D, center: T.Vector3, n: number) {
   const geo = new T.BufferGeometry();
@@ -95,6 +98,10 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   const say = (g: Greeter, text: string) => { if (bubbleFor?.who) bubbleFor.who.saying = null; if (g.who) g.who.saying = g.voice; bubble.textContent = text; bubble.dataset.who = g.voice; bubble.hidden = false; bubbleFor = g; const dur = opts.speak?.(g.voice, text, voiceAt.copy(g.pos()).setY(g.pos().y + 1.7)) ?? 0; bubbleT = Math.max(3.6, dur + .8); };
 
   let t = 0, wasAlarm = false; const zipHead = new T.Vector3(), tmp = new T.Vector3(), greetFrom = new T.Vector3();
+  // (task WC1) the square going quiet: who stills in what order, since when, how far each one's idle has stopped
+  let hushOrder: Townsperson[] = [], hushT = 0; const stillOf = new Map<Townsperson, number>(), downV = new Map<Townsperson, T.Vector3>();
+  /** a point on the ground a step in front of them (where people look when they have no answer) */
+  const downAt = (p: Townsperson) => { const v = downV.get(p) ?? new T.Vector3(); downV.set(p, v); const y = p.root.rotation.y; return v.set(p.root.position.x - Math.sin(y) * .9, p.root.position.y + .2, p.root.position.z - Math.cos(y) * .9); };
   const tick = (dt: number, reduced: boolean, zip?: { pos: T.Vector3, speed: number }) => {
     t += dt;
     if (zip) zipHead.copy(zip.pos).setY(zip.pos.y + 1.5);
@@ -102,11 +109,25 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     const alarm = root.userData.alarm as T.Vector3 | null | undefined;
     // afterwards nobody strolls: people stand where they were, still watching the sky the ship left by
     const after = !!root.userData.after && !alarm;
+    // (task WC1) the Warden's question (story.ts sets `hush`: the asker, when the first goes still and the gap to the next;
+    // `eased` once he lifts their voices): nearest first, one by one, people stop, their idle holds and they look down;
+    // then, as the voices go, their faces ease and turn up, eyes closing. Cleared when the voices come back.
+    const hush = root.userData.hush as HushCue | null | undefined;
+    if (hush) { if (!hushOrder.length) hushOrder = [...folk].sort((a, b) => a.root.position.distanceToSquared(hush.at) - b.root.position.distanceToSquared(hush.at)); hushT += dt; }
+    else if (hushOrder.length) { hushOrder = []; hushT = 0; stillOf.clear(); }
     if (alarm) {
       // the first moment: the two nearest point up at it (an arm raised), the rest just stare
       if (!wasAlarm) [...folk].sort((a, b) => a.root.position.distanceToSquared(alarm) - b.root.position.distanceToSquared(alarm)).slice(0, 2).forEach((p, i) => setTimeout(() => p.wave(), 300 + i * 700));
-      for (const p of folk) { p.feel('shocked'); p.lookAt(alarm); rotateToward(p.root, Math.atan2(-(alarm.x - p.root.position.x), -(alarm.z - p.root.position.z)), dt * 2.2); }
+      for (const p of folk) {
+        const k = hush ? hushOrder.indexOf(p) : -1, stilled = k >= 0 && hushT >= hush!.after + k * hush!.gap;
+        stillOf.set(p, T.MathUtils.damp(stillOf.get(p) ?? 0, stilled ? 1 : 0, 2.5, dt));
+        if (stilled && hush!.eased) { p.feel('eased'); p.lookAt(alarm); }
+        else if (stilled) { p.feel('lost'); p.lookAt(downAt(p)); }
+        else { p.feel('shocked'); p.lookAt(alarm); rotateToward(p.root, Math.atan2(-(alarm.x - p.root.position.x), -(alarm.z - p.root.position.z)), dt * 2.2); }
+      }
       miraP?.lookAt(alarm); miraP?.feel('afraid');
+      // (tests) how many have gone still at his question, of how many, and whether their faces have eased
+      if (hush) root.userData.hushed = { still: [...stillOf.values()].filter(k => k > .5).length, of: folk.length, eased: hush.eased };
       wasAlarm = true;
     } else if (wasAlarm) { wasAlarm = false; for (const p of folk) { p.lookAt(null); p.feel(after ? 'worried' : null); } }
     // strollers advance unless greeting
@@ -120,9 +141,9 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       if (after && s.g.timer < 0) { rotateToward(s.p.root, Math.atan2(-(GONE.x - s.p.root.position.x), -(GONE.z - s.p.root.position.z)), dt * 1.5); s.p.lookAt(GONE); }
       else if (greeting && zip) rotateToward(s.p.root, Math.atan2(-(zip.pos.x - s.p.root.position.x), -(zip.pos.z - s.p.root.position.z)), dt * 3);
       else { const dir = cyc < 1 ? 1 : -1; rotateToward(s.p.root, Math.atan2(-(s.b.x - s.a.x) * dir, -(s.b.z - s.a.z) * dir), dt * 4); }
-      s.p.update(dt, moving, reduced);
+      s.p.update(dt, moving, reduced, stillOf.get(s.p) ?? 0);
     }
-    for (const p of still) { if (after && !greeters.some(g => g.who === p && g.timer >= 0)) p.lookAt(GONE); p.update(dt, 0, reduced); }
+    for (const p of still) { if (after && !greeters.some(g => g.who === p && g.timer >= 0)) p.lookAt(GONE); p.update(dt, 0, reduced, stillOf.get(p) ?? 0); }
     // greetings: notice Zip nearby, look, wave, say a line; Zip answers
     for (const g of greeters) {
       g.cool -= dt;

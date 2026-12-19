@@ -45,7 +45,8 @@ export interface Townsperson {
   saying: string | null;
   /** what they feel now (kit/face-rig.ts FEELINGS), until told otherwise; null: their resting face */
   feel(name: string | null): void;
-  update(dt: number, moving: number, reduced: boolean): void;
+  /** `still` (0 … 1, task WC1): how far their idle has stopped (1: the body holds where it is, breathing on; no glances) */
+  update(dt: number, moving: number, reduced: boolean, still?: number): void;
   setBase(name: 'Idle' | 'Talk' | 'Stroll'): void;
   wave(): void;
   lookAt(p: T.Vector3 | null): void;
@@ -150,7 +151,7 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
     setBase(n) { base = n; },
     wave() { const a = actions.Wave; if (!a) return; a.reset(); a.fadeIn(.2); a.play(); waving = a; },
     lookAt(p) { looking = !!p; if (p) look.copy(p); },
-    update(dt, moving, reduced) {
+    update(dt, moving, reduced, still = 0) {
       owed += dt;
       if ((performance.now() - seenAt > 250 || camDist > 15) && owed < .1) return;
       dt = owed; owed = 0;
@@ -162,7 +163,7 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
       if (actions.Stroll) actions.Stroll.timeScale = T.MathUtils.clamp(moving / .9, .4, 1.3);
       if (waving && !waving.isRunning()) waving = null;
       look0.restore();
-      mixer.update(reduced ? 0 : dt); look0.keep();
+      mixer.update(reduced ? 0 : dt * (1 - still)); look0.keep();
       offer = T.MathUtils.damp(offer, root.userData.offering || root.userData.answering ? 1 : 0, 7, dt);
       if (offer > .001) {
         bones.UpperArmR.quaternion.slerp(present, offer);
@@ -176,7 +177,7 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
         hl.x += (pitch - hl.x) * Math.min(1, dt * 4); hl.y += (yaw - hl.y) * Math.min(1, dt * 4);
       } else {
         // left to themselves, people glance about now and then (a look aside, a look up), then back
-        idleT -= dt; if (idleT <= 0) { const away = r() < .55; idleY = away ? (r() * 2 - 1) * .75 : 0; idleP = away ? (r() * 2 - 1) * .14 + .04 : 0; idleT = away ? 1.4 + r() * 2.2 : 3 + r() * 6; }
+        idleT -= dt * (1 - still); if (idleT <= 0) { const away = r() < .55; idleY = away ? (r() * 2 - 1) * .75 : 0; idleP = away ? (r() * 2 - 1) * .14 + .04 : 0; idleT = away ? 1.4 + r() * 2.2 : 3 + r() * 6; }
         const k = Math.min(1, dt * (reduced ? 0 : 2.2)); hl.x += (idleP - hl.x) * k; hl.y += (idleY - hl.y) * k;
         if (face && (idleY || idleP)) face.glance(-idleY * .6, idleP * 1.5);
       }

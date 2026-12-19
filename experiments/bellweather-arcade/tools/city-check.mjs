@@ -401,7 +401,7 @@ for(let i=0;i<520 && story.beat!=='skiff';i++){
   if(story.guiding)pursue();
 }
 const threats=timings.filter(x=>x.who==='Warden');
-assert.equal(threats.length,4);
+assert.equal(threats.length,6); // (task WC1: his case on the city: the arrival, the question, the offer, the take, Hush, "You do not know either.")
 assert(threats.every(x=>track==='recorded'?x.d>0:x.d===0));
 for(let i=1;i<threats.length;i++){
   const previous=threats[i-1];

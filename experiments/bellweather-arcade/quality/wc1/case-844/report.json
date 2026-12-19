@@ -1,0 +1,174 @@
+{
+ "schema": "vibelearn.report.v1",
+ "tool": "flowcheck",
+ "by": "tool",
+ "game": "first-words",
+ "build": "b-6f9c6601d506",
+ "input": "touch",
+ "started": "2026-12-19T17:38:08.013Z",
+ "finished": "2026-12-19T17:38:38.307Z",
+ "seconds": 30,
+ "summary": {
+  "pass": 9,
+  "fail": 0,
+  "warn": 0,
+  "unresolved": 0
+ },
+ "results": [
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "the city level starts at the attack",
+   "detail": "{\"t\":-1,\"shot\":false,\"square\":null,\"music\":1,\"step\":null,\"traded\":false,\"beat\":\"attack\",\"warden\":\"\",\"cut\":1,\"cards\":0,\"mira\":true}",
+   "segment": "case",
+   "repro": "node tools/flowcheck.mjs --input touch --only case"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "he asks the square \"What is it for?\" (as speech over him, no card)",
+   "detail": "{\"askAt\":2.4000000000000004,\"cardsSeen\":0,\"lines\":[\"The new one. You beep. You blink. You think.\",\"What is it for?\",\"Every morning you say yourselves again so that you will not hear that. I can take it away.\",\"Thinking, I allow. Talking, I don't.\",\"Hush.\",\"You do not know either.\"],\"cast\":true}",
+   "segment": "case",
+   "repro": "node tools/flowcheck.mjs --input touch --only case"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "the square goes quiet person by person after the question (at least 3 people, one at a time)",
+   "detail": "[[2.4,1],[2.8,2],[3.4,3],[3.8,4],[4.2,5],[4.4,6],[4.6,7],[5,8]]",
+   "segment": "case",
+   "repro": "node tools/flowcheck.mjs --input touch --only case"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "the music is held down while the square is quiet, and comes back with the voices",
+   "detail": "{\"musicMin\":0.12,\"back\":{\"music\":1,\"t\":23.400000000000002}}",
+   "segment": "case",
+   "repro": "node tools/flowcheck.mjs --input touch --only case"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "then \"Every morning … I can take it away.\", and the faces ease as the voices lift",
+   "detail": "{\"askAt\":2.4000000000000004,\"offerAt\":6,\"easedAt\":12.8}",
+   "segment": "case",
+   "repro": "node tools/flowcheck.mjs --input touch --only case"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "Mira trades herself and is gone",
+   "detail": "{\"t\":-1,\"shot\":false,\"square\":{\"still\":8,\"of\":8,\"eased\":true},\"music\":1,\"step\":null,\"traded\":true,\"beat\":\"spark\",\"warden\":\"\",\"cut\":null,\"cards\":0,\"mira\":false}",
+   "segment": "case",
+   "repro": "node tools/flowcheck.mjs --input touch --only case"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "\"Hush.\" then \"You do not know either.\" to Zip, after \"Thinking, I allow. Talking, I don't.\"",
+   "detail": "[\"The new one. You beep. You blink. You think.\",\"What is it for?\",\"Every morning you say yourselves again so that you will not hear that. I can take it away.\",\"Thinking, I allow. Talking, I don't.\",\"Hush.\",\"You do not know either.\"]",
+   "segment": "case",
+   "repro": "node tools/flowcheck.mjs --input touch --only case"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "his voice is taken: the spark beat follows the case",
+   "detail": "{\"t\":-1,\"shot\":false,\"square\":{\"still\":8,\"of\":8,\"eased\":true},\"music\":1,\"step\":null,\"traded\":true,\"beat\":\"spark\",\"warden\":\"\",\"cut\":null,\"cards\":0,\"mira\":false}",
+   "segment": "case",
+   "repro": "node tools/flowcheck.mjs --input touch --only case"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "no page errors",
+   "segment": "all",
+   "repro": "node tools/flowcheck.mjs --input touch"
+  }
+ ],
+ "segments": [
+  "case"
+ ],
+ "title": "Flow check",
+ "base": "http://gpu.test",
+ "passed": 9,
+ "failed": 0,
+ "warned": 0,
+ "legacy": [
+  {
+   "segment": "case",
+   "name": "the city level starts at the attack",
+   "ok": true,
+   "severity": "fail",
+   "detail": "{\"t\":-1,\"shot\":false,\"square\":null,\"music\":1,\"step\":null,\"traded\":false,\"beat\":\"attack\",\"warden\":\"\",\"cut\":1,\"cards\":0,\"mira\":true}"
+  },
+  {
+   "segment": "case",
+   "name": "he asks the square \"What is it for?\" (as speech over him, no card)",
+   "ok": true,
+   "severity": "fail",
+   "detail": "{\"askAt\":2.4000000000000004,\"cardsSeen\":0,\"lines\":[\"The new one. You beep. You blink. You think.\",\"What is it for?\",\"Every morning you say yourselves again so that you will not hear that. I can take it away.\",\"Thinking, I allow. Talking, I don't.\",\"Hush.\",\"You do not know either.\"],\"cast\":true}"
+  },
+  {
+   "segment": "case",
+   "name": "the square goes quiet person by person after the question (at least 3 people, one at a time)",
+   "ok": true,
+   "severity": "fail",
+   "detail": "[[2.4,1],[2.8,2],[3.4,3],[3.8,4],[4.2,5],[4.4,6],[4.6,7],[5,8]]"
+  },
+  {
+   "segment": "case",
+   "name": "the music is held down while the square is quiet, and comes back with the voices",
+   "ok": true,
+   "severity": "fail",
+   "detail": "{\"musicMin\":0.12,\"back\":{\"music\":1,\"t\":23.400000000000002}}"
+  },
+  {
+   "segment": "case",
+   "name": "then \"Every morning … I can take it away.\", and the faces ease as the voices lift",
+   "ok": true,
+   "severity": "fail",
+   "detail": "{\"askAt\":2.4000000000000004,\"offerAt\":6,\"easedAt\":12.8}"
+  },
+  {
+   "segment": "case",
+   "name": "Mira trades herself and is gone",
+   "ok": true,
+   "severity": "fail",
+   "detail": "{\"t\":-1,\"shot\":false,\"square\":{\"still\":8,\"of\":8,\"eased\":true},\"music\":1,\"step\":null,\"traded\":true,\"beat\":\"spark\",\"warden\":\"\",\"cut\":null,\"cards\":0,\"mira\":false}"
+  },
+  {
+   "segment": "case",
+   "name": "\"Hush.\" then \"You do not know either.\" to Zip, after \"Thinking, I allow. Talking, I don't.\"",
+   "ok": true,
+   "severity": "fail",
+   "detail": "[\"The new one. You beep. You blink. You think.\",\"What is it for?\",\"Every morning you say yourselves again so that you will not hear that. I can take it away.\",\"Thinking, I allow. Talking, I don't.\",\"Hush.\",\"You do not know either.\"]"
+  },
+  {
+   "segment": "case",
+   "name": "his voice is taken: the spark beat follows the case",
+   "ok": true,
+   "severity": "fail",
+   "detail": "{\"t\":-1,\"shot\":false,\"square\":{\"still\":8,\"of\":8,\"eased\":true},\"music\":1,\"step\":null,\"traded\":true,\"beat\":\"spark\",\"warden\":\"\",\"cut\":null,\"cards\":0,\"mira\":false}"
+  },
+  {
+   "segment": "all",
+   "name": "no page errors",
+   "ok": true,
+   "severity": "fail",
+   "detail": ""
+  }
+ ],
+ "errors": [],
+ "logs": [
+  "[kit] court dressed {\"draws\":30,\"tris\":6652,\"retired\":[1,2,1,1,4,1,1],\"lamps\":[1,1],\"bellFrame\":[1,1,5],\"skyline\":{\"draws\":4,\"tris\":2546}}",
+  "[kit] blossom isle dressed {\"instances\":291,\"drawables\":45,\"tris\":174458}"
+ ],
+ "shots": [
+  "00-case-case-ask.png",
+  "01-case-case-quiet.png",
+  "02-case-case-eased.png",
+  "03-case-case-either.png"
+ ]
+}

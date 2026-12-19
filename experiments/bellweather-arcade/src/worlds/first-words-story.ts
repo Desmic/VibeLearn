@@ -66,6 +66,12 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
       leave: { speaker: 'Warden', text: 'Hush.' },
       // (task P1-S, v14 beat 1: the shield holds; he turns to the square)
       good: { speaker: 'Warden', text: 'A good shield. It stops things. I only take words.' },
+      // (task WC1, the city level: his first case, THE-STORY section 7 and [15]; ATTACK_CASE plays them in place of `good`.
+      // The words are Desmic's story's, fixed: `offer`'s first sentence is longer than the house style, on purpose)
+      ask: { speaker: 'Warden', text: 'What is it for?' },
+      offer: { speaker: 'Warden', text: 'Every morning you say yourselves again so that you will not hear that. I can take it away.' },
+      // to Zip, after "Hush." has taken his voice: he is right, and Zip cannot answer
+      either: { speaker: 'Warden', text: 'You do not know either.' },
     },
     mira_cry: { start: { speaker: 'Mira', text: 'Zip!' }, shield: { speaker: 'Mira', text: 'Zip! Shield!' },
       // if Zip never casts, she does (no fail state)
@@ -80,6 +86,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     alarm: { start: { speaker: 'Neighbour', text: 'What is THAT?' } },
     // Zip tries to shout after her: only static comes out
     static: { start: { speaker: 'Zip', text: 'MIR— kkzzht… krrsh…' } },
+    // (task WC1) the Gate asks every arrival one thing, after its greeting at the end of the city level (THE-STORY section 7)
+    gate_ask: { start: { speaker: 'Gate', text: 'What are you after?' }, answer: { speaker: 'Zip', text: 'I\'ll let you know.' } },
     'awake-echo': {
       start: { speaker: 'Zip', text: '“Skiff, rise to Blossom.”', choices: [{ label: 'Board the skiff', kind: 'primary', on: 'board' }, { label: 'How real AI differs', kind: 'quiet', next: 'real' }] },
       real: { speaker: 'Zip', text: 'Real models are nets like mine, with billions of links. They guess pieces of words, learned from huge amounts of text. The loop is the same: each new piece joins the input.', choices: [{ label: 'Board the skiff', kind: 'primary', on: 'board' }] },

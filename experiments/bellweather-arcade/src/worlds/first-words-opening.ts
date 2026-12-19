@@ -164,6 +164,36 @@ export const ATTACK_TRADE = {
   voices: { color: '#ffc46b', per: 24, secs: 2.4, back: 1.6, size: .075 },
   near: 34, fade: 1.2,
 };
+/** (task WC1) the Warden's first case, "What is it for?" (THE-STORY section 7, [15]; painting 41), on the city level: the
+ *  same trade, argued. Under the dome he asks the square, kindly; the music carries on a moment and then thins away, and
+ *  person by person, nearest first, the square goes still and looks down (the baker at her loaf); he lets the silence
+ *  stand; he offers to take the question away, and as the voices lift as threads the faces under them ease (eyes closed,
+ *  a small smile: it looks like relief). Mira steps out as before. After "Hush." has taken Zip's voice he says `either`.
+ *  steps: as ATTACK_TRADE's (`still`: a push on the shield does not cut the pause before this step: the silence is the
+ *  scene); hush: the first person stills `after` s after the question begins, the next `gap` s later (nearest the Eye
+ *  first); music: the score is held to `level` over `secs` from `after` s into the question, and back over `back` s once
+ *  the voices return; either: film time of his last word to Zip (after the bolt, before the Eye climbs away); shot: the
+ *  square from beside the dome while he asks and offers (offsets from Mira's spot [x, y, z]; the look's [x, y, z]) */
+export const ATTACK_CASE = {
+  steps: [
+    { id: 'breaks', wait: .25 },
+    { id: 'ask', wait: .6, line: ['warden', 'ask'], sec: 2.2 },
+    { id: 'offer', wait: 2.4, line: ['warden', 'offer'], sec: 5.2, still: true },
+    { id: 'drain', wait: 0 },
+    { id: 'quiet', wait: 1.6, line: ['mira_trade', 'start'], sec: 2.4 },
+    { id: 'step', wait: .5 },
+    { id: 'give', wait: .6, line: ['mira_trade', 'give'], sec: 2.8 },
+    { id: 'lights', wait: .3, line: ['mira_trade', 'lights'], sec: 1.8 },
+    { id: 'go', wait: .5 },
+  ] as { id: string; wait: number; line?: [string, string]; sec?: number; still?: boolean }[],
+  hush: { after: 1.1, gap: .5 },
+  music: { after: 1.0, level: .12, secs: 2.6, back: 2.4 },
+  either: { at: 7.9, sec: 2.2 },
+  // (from out over the sea behind the outlook, looking back at the square: the people face the Eye, so their faces are
+  // toward the lens, the dome in front of them and the Eye at the frame's right. Two first tries, from the court's side and
+  // from the outlook's east end, were blocked by the arrival canopy and a post and slid in behind Mira, 19 Dec)
+  shot: { offs: [[-1.5, 1.6, -6.5], [-2.4, 1.8, -5.6], [-.6, 1.5, -5.2]] as [number, number, number][], look: [3.8, 2.0, -10] as [number, number, number] },
+};
 
 /** (task P1-Y, blind run 51: "during the long talky cutscene with the Warden I just sat there waiting"; task P1-Y2, blind run 52:
  *  "I keep hitting hold the shield and nothing changes. Am I supposed to hold it down?") the acts the attack already implies, on

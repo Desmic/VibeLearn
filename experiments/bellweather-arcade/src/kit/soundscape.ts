@@ -154,6 +154,9 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
   let windGain: GainNode, windFilter: BiquadFilterNode, waterGain: GainNode, droneOsc: OscillatorNode, droneGain: GainNode;
   let lastT = -1, mood: Mood | null = null, moodName: string | null = null, place: Ambience = {}, nextPhrase = 4, birdT = 3, chimeT = 9, gustT = 0, duckT = 0;
   let vMusic = 1;   // the player's music volume (kit/settings 'volume.music')
+  /** (task WC1) the music held down by the story (a crowd falling silent): its level (1: as written) and how many seconds
+   *  it takes to get there */
+  let held = 1, heldSecs = 1, heldAt = -1e9;
   onSetting('volume.music', 1, v => { vMusic = v; if (ctx && musicOn) musicBus.gain.setTargetAtTime(v, ctx.currentTime, .1); });
   let musicOn = opts.music ?? (() => { try { return localStorage.getItem('vibelearn.music') !== '0'; } catch { return true; } })();
   const now = () => ctx!.currentTime, rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -388,6 +391,9 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     },
     /** the place's ambience (wind, birds, water, chimes) */
     setPlace(name: string | null) { place = (name && spec.places[name]) || {}; },
+    /** hold the music down to `level` (0 … 1) over about `secs` s, until held again (1: back as written) */
+    hold(level: number, secs = 1) { held = Math.max(0, Math.min(1, level)); heldSecs = Math.max(.1, secs); heldAt = ctx ? now() : -1e9; },
+    get held() { return held; },
     /** a line is being spoken: dip the music for this long */
     duck(sec: number) { duckT = Math.max(duckT, sec); if (ctx) { duckLog.push([+now().toFixed(2), +sec.toFixed(2)]); if (duckLog.length > 30) duckLog.shift(); } },
     get music() { return musicOn; },
@@ -442,7 +448,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       if ((place.chimes ?? 0) > 0 && (chimeT -= dt) <= 0) { chimeT = rand(10, 25); chime(); }
       // music: phrases separated by rests; ducked under speech
       duckT = Math.max(0, duckT - dt);
-      if (musicOn) musicBus.gain.setTargetAtTime((duckT > 0 ? .35 : 1) * vMusic, t, .25);
+      if (musicOn) musicBus.gain.setTargetAtTime((duckT > 0 ? .35 : 1) * held * vMusic, t, t - heldAt < heldSecs ? heldSecs / 3 : .25);
       if (mood && (nextPhrase -= dt) <= 0) { if (duckT <= 0) phrase(); nextPhrase = rand(mood.rest[0], mood.rest[1]); }
       tickThemes();
       // the layers: sustained ones follow the mood's key (silent while the music rests); the rest play now and then

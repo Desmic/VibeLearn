@@ -18,6 +18,8 @@ export const LAB_START: [speaker: 'Gus' | 'Pim', text: string][] = [
 export type LabLine = [speaker: 'Gus' | 'Pim', text: string];
 export interface LabCutin { id: string; when: string; lines: LabLine[]; first?: { if: string; lines: LabLine[] }[]; status?: string; black?: boolean }
 export const LAB_CUTINS: LabCutin[] = [
+  // (task WC1, THE-STORY section 7, the arrival) as Zip wakes in the court on the city level: the run has started
+  { id: 'arrival', when: 'arrival', lines: [['Gus', 'He\'s in.']] },
   // after the moon gag: the engine said what it had read most (the corpus has four moon lines)
   { id: 'moon', when: 'moon-self', lines: [['Gus', 'It said “moon”.'], ['Pim', 'It read “moon” four times. That one\'s on us.']] },
   // after the Gate and the relay: prompt injection, the stop's lesson, as the lab's own shame; the flag climbs here

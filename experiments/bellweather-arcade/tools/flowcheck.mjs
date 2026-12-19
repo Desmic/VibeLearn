@@ -1554,4 +1554,68 @@ await segment('obeyed', async () => {
   check('the "Read, then obeyed" misfire is met', (await misHits()).includes('pinned'), (await misHits()).join(','));
 });
 
+// (task WC1) the Warden's first case on the city level, "What is it for?" (THE-STORY section 7): he asks the square, it goes
+// quiet person by person and the music thins, he offers to take the question away and the faces ease as the voices lift,
+// Mira goes, and after "Hush." takes Zip's voice he says "You do not know either." Played from the attack's start; the
+// player casts the shield and otherwise watches (the film is the same either way)
+await segment('case', async () => {
+  await h.fresh('&title=0&beat=attack&level=city&city=1&portal=1&hud=world&dream=1&simlife=1');   // (simlife: the townsfolk live in the test's clock) await page.waitForTimeout(1500);
+  const sim = s2 => page.evaluate(s2 => window.__arcade.simulate(s2), s2);
+  const A = () => page.evaluate(() => ({ ...window.__vlAttack?.case, step: window.__vlAttack?.step, traded: window.__vlAttack?.traded, beat: window.__vlStory.debug.beat,
+    warden: window.__vlGuide.barkOf('Warden').replace(/^Warden/, ''), cut: window.__vlStory.shot?.cut ?? null, cards: document.querySelectorAll('.story-card:not([hidden])').length, mira: (() => { let v = null; window.__vlDebug.scene.traverse(o => { if (o.name === 'Mira') v = o.visible; }); return v; })() }));
+  check('the city level starts at the attack', (await A()).beat === 'attack', JSON.stringify(await A()));
+  for (let k = 0; k < 40 && !(await page.locator('.context-act[data-action="cast"]').first().isVisible().catch(() => false)); k++) await sim(.25);
+  const cast = await act('Cast', 8000).then(() => true, () => false);
+  const said = new Set(), stills = [], shots = { ask: false, eased: false, either: false };
+  let quietMax = 0, musicMin = 1, easedAt = -1, offerAt = -1, askAt = -1, cardsSeen = 0, miraGone = false, back = null, k = 0;
+  for (; k < 400; k++) {
+    await sim(.2); const s = await A();
+    if (s.warden) said.add(s.warden);
+    cardsSeen = Math.max(cardsSeen, s.cards);
+    const q = s.square?.still ?? 0; if (q > quietMax) { stills.push([+(k * .2).toFixed(1), q]); quietMax = q; }
+    if (typeof s.music === 'number') musicMin = Math.min(musicMin, s.music);
+    if (askAt < 0 && /What is it for/.test(s.warden)) askAt = k * .2;
+    if (offerAt < 0 && /take it away/.test(s.warden)) offerAt = k * .2;
+    if (easedAt < 0 && s.square?.eased) easedAt = k * .2;
+    if (askAt >= 0 && !shots.asked && k * .2 - askAt > 1.6) { shots.asked = true; await shot('case-ask'); console.log('CASE shot at the question ' + JSON.stringify(s)); }
+    if (!shots.ask && quietMax >= 6) { shots.ask = true; await shot('case-quiet'); }
+    if (!shots.eased && easedAt >= 0 && k * .2 - easedAt > 1.6) { shots.eased = true; await shot('case-eased'); }
+    if (!shots.either && /do not know either/.test(s.warden)) shots.either = k * .2;
+    if (typeof shots.either === 'number' && k * .2 - shots.either > 1.0) { shots.either = true; await shot('case-either'); }
+    if (s.traded && s.mira === false) miraGone = true;
+    if (s.traded && back === null && s.t < 0) back = { music: s.music, t: k * .2 };
+    if (s.beat !== 'attack') break;
+  }
+  const lines = [...said];
+  check('he asks the square "What is it for?" (as speech over him, no card)', askAt >= 0 && cardsSeen === 0, JSON.stringify({ askAt, cardsSeen, lines, cast }));
+  check('the square goes quiet person by person after the question (at least 3 people, one at a time)', quietMax >= 3 && stills.length >= 3, JSON.stringify(stills));
+  check('the music is held down while the square is quiet, and comes back with the voices', musicMin < .5 && back !== null && (back.music ?? 1) === 1, JSON.stringify({ musicMin, back }));
+  check('then "Every morning … I can take it away.", and the faces ease as the voices lift', offerAt > askAt && easedAt >= offerAt, JSON.stringify({ askAt, offerAt, easedAt }));
+  check('Mira trades herself and is gone', miraGone, JSON.stringify(await A()));
+  check('"Hush." then "You do not know either." to Zip, after "Thinking, I allow. Talking, I don\'t."', lines.some(l => /Thinking, I allow/.test(l)) && lines.some(l => /^Hush\./.test(l)) && lines.some(l => /do not know either/.test(l)) && lines.findIndex(l => /^Hush\./.test(l)) < lines.findIndex(l => /do not know either/.test(l)), JSON.stringify(lines));
+  check('his voice is taken: the spark beat follows the case', await h.waitBeat('spark', 30000), JSON.stringify(await A()));
+  console.log('CASE ' + JSON.stringify({ cast, lines, stills, musicMin, askAt, offerAt, easedAt, steps: k }));
+});
+
+// (task WC1) the end of the city level: the Gate greets him by its rules, then asks every arrival one thing, and Zip answers
+await segment('gate-ask', async () => {
+  await h.fresh('&title=0&beat=land&level=city&city=1&portal=1&hud=world&dream=1&simlife=1');
+  const sim = s2 => page.evaluate(s2 => window.__arcade.simulate(s2), s2), barked = () => page.evaluate(() => window.__vlGuide.barked);
+  // its greeting by the rules, then the question and his answer, each shot as it is painted over its speaker (the guide's
+  // clock runs on between the test's steps; the greeting's OK lies unseen over its stroke, and the line also goes by itself)
+  const painted = () => page.evaluate(() => (window.__vlHudWorld?.census?.().lines ?? []).map(l => l.who + ': ' + l.text));
+  const ok = () => page.locator('.story-card .story-choices button', { hasText: 'OK' }).first();
+  let greetSeen = '', askSeen = '', answerSeen = '', tapped = false;
+  for (let k = 0; k < 400 && !answerSeen; k++) { await sim(.1); const now = await painted();
+    const f = re => now.find(l => re.test(l)) ?? '';
+    if (!greetSeen && f(/^Gate: .*Rules are rules/)) { greetSeen = f(/^Gate: .*Rules are rules/); await shot('gate-greet'); }
+    if (greetSeen && !tapped && k % 10 === 9 && await ok().count()) { tapped = true; await ok().tap({ timeout: 2000, force: true }).catch(() => {}); }
+    if (!askSeen && f(/^Gate: What are you after\?/)) { askSeen = f(/^Gate: What are you after\?/); await shot('gate-ask'); }
+    if (!answerSeen && f(/^Zip: I.ll let you know\./)) { answerSeen = f(/^Zip: I.ll let you know\./); await sim(.9); await shot('gate-answer'); } }   // (his stroke paints in before the shot)
+  check('the Gate greets him by its rules first ("Rules are rules!" kept)', !!greetSeen, greetSeen);
+  const barkedNow = await barked(), asked = barkedNow.some(x => /^Gate: What are you after\?/.test(x)), answered = barkedNow.some(x => /^Zip: I.ll let you know\./.test(x));
+  check('both lines are painted over their speakers, one after the other', !!askSeen && !!answerSeen, JSON.stringify({ askSeen, answerSeen }));
+  check('after its greeting the Gate asks "What are you after?" and Zip answers "I\'ll let you know." (speech, no card)', asked && answered && !(await page.locator('.story-card:not([hidden])').count()), JSON.stringify((await barked()).slice(-4)));
+});
+
 await h.finish();

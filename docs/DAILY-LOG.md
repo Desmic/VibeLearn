@@ -7,7 +7,7 @@ This log covers the VibeLearn project from 7 September 2026 to 19 December 2026 
 - Just after midnight, still on the call. Desmic chose the crown (sculpted locks), kept the chest ring, asked for an expressive scarf, and said abilities unlock through play, the opening is to be animated, and the bar is as close to a AAA game as we can get. Sheet 49 is Zip's front and back for the generator.
 - Zip's third model was generated on the Tencent studio at his word (5,408 quads, textured). Worker ZC1 started on it: clean-up, rig, face, living patterns, crown, scarf, the animation set (`docs/briefs/task-ZC1.md`).
 - His earlier words on the world were gathered into `docs/WORLD-IN-DESMIC-WORDS.md`.
-- Worker WC1 finished the Warden's first case and the Gate's question in the city level; the three street encounters are designed only. Its pictures are far from painting 41 (the Warden is a small ship in a corner, faces too small to read). Under review; not committed at the time of writing.
+- Worker WC1 finished the Warden's first case and the Gate's question in the city level; the three street encounters are designed only. Its pictures are far from painting 41 (the Warden is a small ship in a corner, faces too small to read). Supervisor's own run on the merged tree: type-check clean, static checks 18 of 18, full flowcheck at 844x390 touch 435 passed, 2 failed (the two old `sayings` failures; baseline was 424 and 2, the new `case` and `gate-ask` segments add the rest). Committed. Six new lines have no voice clip; sound, camera motion and a person playing it are not verified.
 
 ## Saturday 19 December 2026
 

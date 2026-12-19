@@ -1,0 +1,104 @@
+{
+ "schema": "vibelearn.report.v1",
+ "tool": "flowcheck",
+ "by": "tool",
+ "game": "first-words",
+ "build": "b-6f9c6601d506",
+ "input": "touch",
+ "started": "2026-12-19T17:56:27.677Z",
+ "finished": "2026-12-19T17:56:50.558Z",
+ "seconds": 23,
+ "summary": {
+  "pass": 4,
+  "fail": 0,
+  "warn": 0,
+  "unresolved": 0
+ },
+ "results": [
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "the Gate greets him by its rules first (\"Rules are rules!\" kept)",
+   "detail": "Gate: Halt! I open where notes say. Rules are rules!",
+   "segment": "gate-ask",
+   "repro": "node tools/flowcheck.mjs --input touch --only gate-ask"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "both lines are painted over their speakers, one after the other",
+   "detail": "{\"askSeen\":\"Gate: What are you after?\",\"answerSeen\":\"Zip: I'll let you know.\"}",
+   "segment": "gate-ask",
+   "repro": "node tools/flowcheck.mjs --input touch --only gate-ask"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "after its greeting the Gate asks \"What are you after?\" and Zip answers \"I'll let you know.\" (speech, no card)",
+   "detail": "[\"Gate: What are you after?\",\"Zip: I'll let you know.\"]",
+   "segment": "gate-ask",
+   "repro": "node tools/flowcheck.mjs --input touch --only gate-ask"
+  },
+  {
+   "lane": "flow",
+   "status": "pass",
+   "claim": "no page errors",
+   "segment": "all",
+   "repro": "node tools/flowcheck.mjs --input touch"
+  }
+ ],
+ "segments": [
+  "gate-ask"
+ ],
+ "title": "Flow check",
+ "base": "http://gpu.test",
+ "passed": 4,
+ "failed": 0,
+ "warned": 0,
+ "legacy": [
+  {
+   "segment": "gate-ask",
+   "name": "the Gate greets him by its rules first (\"Rules are rules!\" kept)",
+   "ok": true,
+   "severity": "fail",
+   "detail": "Gate: Halt! I open where notes say. Rules are rules!"
+  },
+  {
+   "segment": "gate-ask",
+   "name": "both lines are painted over their speakers, one after the other",
+   "ok": true,
+   "severity": "fail",
+   "detail": "{\"askSeen\":\"Gate: What are you after?\",\"answerSeen\":\"Zip: I'll let you know.\"}"
+  },
+  {
+   "segment": "gate-ask",
+   "name": "after its greeting the Gate asks \"What are you after?\" and Zip answers \"I'll let you know.\" (speech, no card)",
+   "ok": true,
+   "severity": "fail",
+   "detail": "[\"Gate: What are you after?\",\"Zip: I'll let you know.\"]"
+  },
+  {
+   "segment": "all",
+   "name": "no page errors",
+   "ok": true,
+   "severity": "fail",
+   "detail": ""
+  }
+ ],
+ "errors": [],
+ "logs": [
+  "[kit] court dressed {\"draws\":30,\"tris\":6652,\"retired\":[1,2,1,1,4,1,1],\"lamps\":[1,1],\"bellFrame\":[1,1,5],\"skyline\":{\"draws\":4,\"tris\":2546}}",
+  "[kit] blossom isle dressed {\"instances\":291,\"drawables\":45,\"tris\":174458}",
+  "[kit] loom-isle dressed {\"instances\":267,\"drawables\":42,\"tris\":196091}",
+  "[kit] meadow-101 dressed {\"instances\":35,\"drawables\":18,\"tris\":26621}",
+  "[kit] harvest-202 dressed {\"instances\":30,\"drawables\":13,\"tris\":34844}",
+  "[kit] meadow-303 dressed {\"instances\":75,\"drawables\":24,\"tris\":74014}",
+  "[kit] harvest-404 dressed {\"instances\":20,\"drawables\":10,\"tris\":20710}",
+  "[kit] meadow-505 dressed {\"instances\":30,\"drawables\":15,\"tris\":27484}"
+ ],
+ "shots": [
+  "00-gate-ask-gate-greet.png",
+  "01-gate-ask-gate-ask.png",
+  "02-gate-ask-gate-answer.png"
+ ]
+}
