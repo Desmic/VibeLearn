@@ -1,0 +1,51 @@
+Zip proportion sheet 43 (prompt drafted by Claude, 19 December 2026), sent to GPT-6.2 Sol in the ChatGPT app.
+Asked for by Desmic, 19 December, on painting 40: "we need to make zips proportions more like the character that is
+standing on the left side of zip. Right now the proportions, also the legs of zip and the hip or torso part seems
+alien. The proportions doesn't look as great as it's needed to be."
+References attached: 40-people-pursuits-chatgpt-20261219.png and 38-zip-hero-e-ears-chatgpt-20261218.png.
+File: 43-zip-proportions-chatgpt-20261219.png
+
+PROMPT
+
+One picture, shown here in the chat. Do NOT save it to disk, do not read any other file, and write no commentary
+(the chat runs out of room otherwise). Attach exactly two references from
+E:\Projects\VibeLearn\experiments\bellweather-arcade\authoring\concepts\out:
+40-people-pursuits-chatgpt-20261219.png and 38-zip-hero-e-ears-chatgpt-20261218.png.
+
+In picture 40 the small rabbit-eared robot at the far right is Zip, and the tall plated figure standing beside him
+is a "made person". The owner's note on Zip: his proportions look alien. The torso is tiny and pinched, the hips are
+a floating ring with a gap, the legs are long, splayed and insect-like, the feet are hooves. The made person beside
+him is built right: it reads at once as a person.
+
+Redesign Zip's BODY ONLY so that it is built like the made person: believable human proportions and anatomy, made
+of faceted grown plates. Real shoulders and a collar line; a chest with volume that tapers to a waist; a proper
+pelvis joined to the torso (no floating ring, no gap); legs that stand under the hips, with thighs, knees, calves
+and ankles; real feet with heel, arch and toe (no hooves, no split toes); arms with upper arm, elbow, forearm and
+wrist; hands in proportion with four fingers and a thumb. Graceful, athletic, capable: the pinnacle of technology
+in the year 4000, an adult hero of an animated film, not a toy and not a child.
+
+KEEP exactly, from the references: his round cream head with the dark face glass and two teal eyes; his rabbit ears
+at the length of option 2 in picture 38; the short persimmon scarf; the small teal ring on the chest; a pearl-cream
+shell with graphite only at the joints and thin seams of teal light. He is his own being: no moss, no flowers, no
+goggles, no brass. Same paint as picture 40: palette-knife planes, strong silhouette, evenly lit.
+
+Layout: a comparison sheet on a plain warm-grey ground, 16:9 landscape. Three versions of Zip side by side, each
+with a small number under it (1, 2, 3; no other words or letters). Top row: front view, relaxed neutral stance,
+arms a little away from the body, feet under the hips. Bottom row: the same three from the side.
+1. About four and a half heads tall: nimble, a little younger.
+2. About five and a half heads tall: lean and athletic.
+3. About six and a half heads tall: the made person's own proportions.
+All three stand the same total height. At the far right of the top row, for scale, the made person from picture 40,
+with Zip a little above its waist.
+
+RESULT (Claude's read, 19 December)
+
+Drawn in one pass in the chat "Zip Body Redesign"; saved with the chat's Download button, not by the model.
+What it got right: all three read as a person at once. Shoulders, chest, waist, a pelvis joined to the torso, legs
+under the hips, knees and ankles, hands in proportion. Head, eyes, ears, scarf and chest ring are kept.
+What it got wrong: the three are not the same total height (1 is shortest). The side views give him heeled boots;
+the front views show flatter feet. On 2 and 3 the narrow waist and wide hips read as a human figure in a suit more
+than a made being; the plates are smoother and less faceted than the made person's. Zip stands at about half the
+made person's height, not a little above its waist.
+For the next pass, once Desmic picks a number: flat feet with heel, arch and toe; straighter hips; larger faceted
+plates like the made person's; then front, side, back and three-quarter views for the modeller.
