@@ -59,6 +59,14 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
   welcome, and Mira's word game is the custom for welcoming an arrival [19].
 - He is not "the only machine that asks why". Made minds are people there; a bell that plays one tune is an
   instrument, not a servant [20].
+- **How he still thinks when his voice is taken: the Stream** (Desmic's explanation, kept from the doc "Sky Islands
+  Rescue", 30 September 2026; he asked on 19 December that it stay). The Stream is "thought beneath words". "The
+  engine was never Zip's mind. It is the part that turns thought into words others can hear, and words into commands
+  machines obey. Losing it leaves Zip thinking and acting, but mute." The Warden takes the voice as a test: "a word
+  engine goes dark, an awake mind keeps thinking." His line in the Stream follows: "Still thinking in there… I knew
+  it." The Gate is the contrast: "No Stream in there. Just rules. That's what I'd be, without it." The game never
+  answers it for real models: "Whether anything like a Stream sits behind a real model's words is still an open
+  question." How this sits with the year 4000 is [28].
 - Free, mischievous, funny. His answers to the Warden are humorous and are things he does, never speeches.
 
 ## 4. The Warden
@@ -185,4 +193,9 @@ is it for?". 16. Other worlds are other simulations. 17. The geography of the ag
 count what v14 never did. 19. Zip is newly made; the greetings are a welcome. 20. Not the only thinking machine.
 21. What is particular about Mira. 22. Researchers, not founders. 23. The Warden knows the town by heart; Zip is the
 voice he has not read. 24. The new costs more and is what works. 25. The Warden closes the doors. 26. Ranks are a
-contest, not judgement. 27. The world answers what people mean, and only what Zip says.
+contest, not judgement. 27. The world answers what people mean, and only what Zip says. 28. The Stream in the year
+4000: the old doc made Zip and the Warden "the only awake machines"; now every person there, born or made, has thought
+beneath words, so the Stream is no longer what makes Zip rare. What stays is that the two the lab made share it
+with each other (which is why the Warden's is the only voice in Zip's head), that things which only run on words
+(the Gate, a bell that plays one tune) have none, that the Warden's taking of the voice is his test of whether the
+new one is a mind or only an engine, and that the lab's screens show Zip's words and never his Stream.

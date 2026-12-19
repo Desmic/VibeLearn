@@ -545,3 +545,9 @@ Decided: living for ever is possible there (a digital twin in a made body, or a 
 By voice, on hearing that Bellweather's geography follows the paintings again (the lake bending up the sky into a wall of water): "I hope no wall of water idea is kept in. So that people can do fun activities like surfing, next level kind of surfing on that." The recogniser's "no" is read as "the" (the second sentence only makes sense if the wall is kept); to be corrected if he meant otherwise.
 
 Decided: the wall of water is kept as a place where people play, with surfing of a kind no ocean allows. It is already the first level's breather (the sky lake, built on 17 December) and painting 35.
+
+### 19 December 2026 — How Zip thinks without his voice: the Stream is kept (Desmic)
+
+By voice: "when the warden messes with Zip's system and he stole his voice, or language center, how does he still thinks? I explained away this reasoning before. You can look at it." It is in the Claude doc "Sky Islands Rescue: story, storyboards and learning arc" (30 September 2026, https://claude.ai/artifact/AqDvMCKqdFfej9GXtvMJ7j), section "The Stream": "thought beneath words"; "The engine was never Zip's mind. It is the part that turns thought into words others can hear, and words into commands machines obey. Losing it leaves Zip thinking and acting, but mute."; the taking of the engine is the Warden's test ("a word engine goes dark, an awake mind keeps thinking").
+
+Kept, and now in `docs/THE-STORY.md` section 3. Claude's reconciliation with the year 4000 is choice 28 there (the old doc's "only awake machines" no longer holds, since made minds are people; the rest stands). He has not yet confirmed that this is the explanation he meant.
