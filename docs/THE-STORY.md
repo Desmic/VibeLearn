@@ -36,9 +36,11 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
 - The festival is joyful on the surface, and Zip's close-up empathy shows the quiet weight each person carries.
 - Drones and robotics do all the carrying, so whenever a person flies, it is purely for joy. Kites the same: people
   fly them "Cause they want to. Cause it seems like fun."
-- **Death.** Lives can last centuries, and a person may still choose one day to end theirs; that choice is part of
-  what keeps a life meaningful. It is one of the hardest questions Zip meets, and one the Warden would love to take
-  away.
+- **Death** (in his own words, 19 December): "people can upload their digital twin to some robots or keep
+  regenerating their body but it quickly becomes utterly meaningless. So the people now have decided that, that
+  they would lead a long life, a healthy life, and end it when it's required." Living for ever is possible there
+  and was found empty; an end is something humanity chose. It is one of the hardest questions Zip meets, and one
+  the Warden would love to take away.
 
 ## 3. Zip
 

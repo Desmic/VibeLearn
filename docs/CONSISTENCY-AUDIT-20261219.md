@@ -149,8 +149,8 @@ Unanswered anywhere. **Decided in [THE-STORY](THE-STORY.md), his to overrule:** 
 knows about the lab except, by the end, the Warden and Zip.
 
 **22. Death.** Nobody earns the right to live, lives are centuries long, and the only ending of a mind in the story
-is the lab's archive. **Answered by Desmic, 19 Dec:** a person may choose one day to end a long life; that choice is
-part of what keeps it meaningful.
+is the lab's archive. **Answered by Desmic, 19 Dec:** living for ever is possible and "quickly becomes utterly meaningless", so people
+"lead a long life, a healthy life, and end it when it's required".
 
 ### D. Wording that is now wrong (to fix without asking)
 - `docs/START-HERE.md` section 1 and `AGENTS.md`: "You are Zip, a courier robot in a sky town".

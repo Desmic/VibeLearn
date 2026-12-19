@@ -315,7 +315,10 @@ go-ahead; items 11 to 16 are new.)
 ### Who the people are (19 December)
 - **One kind of being.** People and their technology are merged (Desmic, 19 December: "the technology and the humans
   would have merged … a mixture species where humans have joined with technology and is not different from them").
-  Lives are long and healthy, centuries at any apparent age a person chooses; bodies and minds are enhanced without
+  Lives are long and healthy, centuries at any apparent age a person chooses, and they end: living for ever is
+  possible ("people can upload their digital twin to some robots or keep regenerating their body but it quickly
+  becomes utterly meaningless"), so people "have decided … that they would lead a long life, a healthy life, and end
+  it when it's required" (Desmic, 19 December); bodies and minds are enhanced without
   invasion ("all the invasive biotech would be replaced with non-invasive biotech"). Nothing is worn or bolted on:
   no device to point at. A body, like a garment, is a work of intent and beauty: skin that carries a pattern of living
   light, eyes that see the wind, balance for play at heights. A few people are plainly not of human birth: minds that

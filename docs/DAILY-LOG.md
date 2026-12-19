@@ -1,6 +1,14 @@
 # Daily log
 
-This log covers the VibeLearn project from 7 September 2026 to 18 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+This log covers the VibeLearn project from 7 September 2026 to 19 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+
+## Saturday 19 December 2026
+
+- Zip hero trial: the stop and the turn were re-made after Astra's second review (the stride no longer collapses; feet plant, the back foot steps under). Found that `simulate()` steps 0.05 s, so earlier clips ran 1.5 times too fast and Zip's run is 3.15 m/s; a true-speed capture mode was added to the RTX harness. Nobody has judged the true-speed clip in motion yet.
+- Desmic by voice, all day: paintings 35 to 37 work; honour nature; physics the only limit; people and technology merged; forecast the year 4000, do not audit it; no work, only fun; humanity left facing its shadow and the search for meaning. Two research pages (science frontier, augmented reality) and the forecast `docs/YEAR-4000.md` were written from it.
+- Zip's purpose changed: not a courier. The World Governance System makes him and drops him in to help humanity with its inner questions, and he must find his own meaning to be able to. Two researchers run that world as a simulation; they kept the misaligned Warden, and Zip must surpass him to survive. Empathy and compassion set Zip apart. Death: a long healthy life, ended "when it's required".
+- "I don't want any inconsistencies." `docs/THE-STORY.md` is now the one telling (Claude's 27 choices numbered); the world bible was rewritten against it; an audit found 22 contradictions in the ideas and 65 line-level ones, and lists fourteen things the built level must change. Older pages carry notes. Nothing in the game was changed for the story; the first step, a sheet of re-told lines, is briefed (`docs/briefs/task-BL1.md`).
+- Skydive's blind test is held until the first level is whole.
 
 ## Friday 18 December 2026
 

@@ -533,3 +533,9 @@ Decided: kites are settled and are not a question for him. People fly kites beca
 5. Death: lives can last centuries, and people may still choose one day to end them; that choice is part of what keeps a life meaningful. It is one of the hardest questions Zip meets, and one the Warden would love to take away.
 
 These are in [THE-STORY](THE-STORY.md). Idea 2 accepts, as far as the close view goes, Claude's proposal that empathy is a way of looking; idea 5 answers the open question about death.
+
+### 19 December 2026 — Death in the year 4000, in his words (Desmic)
+
+By voice, confirming the idea about death recorded just above: "Yep, that is correct. So people can upload their digital twin to some robots or keep regenerating their body but it quickly becomes utterly meaningless. So the people now have decided that, that they would lead a long life, a healthy life, and end it when it's required."
+
+Decided: living for ever is possible there (a digital twin in a made body, or a body regenerated without end) and people found that "it quickly becomes utterly meaningless". So humanity has chosen: a long life, a healthy life, and an end "when it's required". Death is a decision the people of that world made together, not a problem they failed to solve. This replaces the assistant's wording of idea 5 above.
