@@ -1,5 +1,7 @@
 # The frontier and the limits of science, for a world set in the year 4000
 
+> **Read this first (Desmic, 19 December, after this page was written).** "in the year 4000, there will be no limit to the technology other than the physics … We would discover more laws of physics, underlying laws of physics. So the portal or wormhole wormholes, etc. would be real. Nanobots would be real." The labels *stretch* and *fantasy* below are measured against physics as known in 2026. For Bellweather they mean "needs laws not yet found", not "leave out". His full words are in [DECISIONS](DECISIONS-20261210.md).
+
 Research note, 19 December 2026 (task SF1). Written by a research worker (Claude) from web sources opened on that day.
 
 **How to read this.** Each field has four parts: what works today; the frontier in 2025 to 2026 (with dates and
