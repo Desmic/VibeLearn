@@ -461,4 +461,6 @@ By voice:
 
 - And, confirming: "Yep, so that is the idea. Helping humanity solve those inner questions of conflict, of scarcity, of evil, of morality, what is to live, why to live. What is the purpose? What is the meaning of life?"
 
+- "As to make it more clear, so we have basically solved all the outward problems in the year 4000. There are no outward problems left. We can travel at the speed of light or very close to speed of light. We can travel through wormholes. We can do anything we want. We have unlimited supply of materials. Even what we cannot think about right now, all kinds of material, all kinds of things. Unlimited supply of energy".
+
 Decided: Claude's "Zip has no job, he is a newcomer" is rejected. Zip is put into this world for humanity's sake, to help it. What humanity needs help with is not material: it is its own shadow, and meaning. Claude's answer to his question, and a revised reading of Zip's purpose built on his words, are in [YEAR-4000](YEAR-4000.md), sections 4 and 6; both are Claude's until he says otherwise.
