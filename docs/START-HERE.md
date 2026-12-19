@@ -127,6 +127,12 @@ experiments/bellweather-arcade/        THE GAME
 
 ## 5. Build, run, check (from `experiments/bellweather-arcade`)
 
+**20 December 2026 (Desmic: "we spend too much time on testing things. Rather than building it"; "we were
+simultaneously maintaining an old version of a game").** The old game is frozen at the git tag `old-game-20261220`
+and is no longer kept working. Until the new first level is whole, a task is checked by compiling, building,
+starting the game and watching its scene on the RTX; the flow test, the check suite and the benchmark below are
+not run. See `docs/WORKFLOWS.md` section 4 and `docs/DIRECTING.md`.
+
 ```text
 npm ci                                  # once; never `npm install` inside a shared worktree
 npx tsc --noEmit                        # types

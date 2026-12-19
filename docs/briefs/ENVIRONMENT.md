@@ -2,6 +2,13 @@
 
 Last checked: 14 December 2026. Given to every worker with its brief. The supervising session keeps this current.
 
+**20 December 2026, read this first; it overrides the checks, locks and baselines below.** Work now happens on
+Desmic's PC in `E:\Projects\VibeLearn`, not in a cloud copy. The old game is frozen at the tag
+`old-game-20261220` and is not kept working: do not protect it behind switches and do not run the flow test, the
+static check suite, benchmarks or before-and-after runs (`docs/WORKFLOWS.md` section 4). Your task is checked by:
+it compiles, it builds, the game starts, and the scene you made has been watched on the RTX and matches your
+brief's scene sheet (`docs/DIRECTING.md`). One game window at a time, 844x390, muted, closed when you finish.
+
 - **Quality first (owner, 14 Dec 2026, 13:53):** "there is no phone risk as I said, we can just scale down of games, I explicitly said and now for 1000th time don't sacrifice quality for this, we can scale down for phones, please remove all this limits, make the best game possible".
   The High tier is built for his RTX with no cap on texture size, texture memory, triangles, draw calls or megabytes:
   report the numbers, never trade look for them. Medium and Low are scaled down from the finished High afterwards. A

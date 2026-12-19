@@ -59,18 +59,28 @@ memory. The C: drive on the PC is nearly full: write nothing there.
 
 Run from `experiments/bellweather-arcade` on a built `out/` (`bash tools/build.sh`; the build id is in `out/build.json`).
 
-**20 December 2026: the whole-game flow test is not a gate while the first level is being remade.** Desmic: "As we
-are redefining the world, as well as the gameplay mechanic, as well as the opening, as well as few other things,
-why are we running? The flowchart [flow check]? Right now? It doesn't make sense." He is right: most of what it
-asserts (the courier story, the old Zip, the old first level) is what is being replaced, and a run takes 15 to 25
-minutes of his PC and his screen. Until the new first level exists (rule written by Claude on his words):
+**20 December 2026: build, don't test; and the old game is no longer kept alive.** Desmic: "one criticism about our workflows here is we spend too much time on testing things. Rather than building it. And also, we were simultaneously maintaining an old version of a game and building the new story, the new reference picture, the new world. So that wastes our time, token, and energy." And of the
+flow test playing the old game on his screen: "why are we running? ... It doesn't make sense." And: "focus your
+energy and also the sub agent's energy more into building the game the story, the world we're trying, and the
+gameplay that we are trying to show. Right now." The rules below are Claude's, written on those words, and they
+replace the table that follows until a new first level exists.
 
-- A task is checked by types (`npx tsc --noEmit`), the static checks, the kit tests, and a look at the thing that
-  changed, on the RTX, with pictures.
-- The flow test is run only for the segment a task touches (`--only <segment>`), or as one short smoke
-  (`--only title,meet`) to show the game still boots and moves. No brief asks for a full run, before or after.
-- The full run comes back as a gate when there is a new first level for it to play, with its assertions rewritten
-  for that level.
+- **The old game is frozen, not maintained.** The game as it stood (the courier story, the isles, the old Zip, the
+  old first level) is kept at the git tag `old-game-20261220` and nowhere else. No task keeps it working, hides new
+  work behind a switch to protect it, or runs its tests. New work is the game: it becomes the default as it lands,
+  and what it breaks in the old story stays broken.
+- **What checks a task:** it compiles (`npx tsc --noEmit`), it builds, the game starts, and the scene the task made
+  has been watched on the RTX with sound and looks and sounds as the brief's scene sheet says
+  (`docs/DIRECTING.md`). Pictures or a short recording go in the task's notes. That is all.
+- **Not run:** the flow test in any form, the static check suite and kit tests (unless the task changed kit code,
+  then only the kit tests), before-and-after test runs, blind play-tests, benchmarks. A worker does not prove the
+  old game is unchanged, and the supervisor does not repeat a worker's runs: the supervisor looks at the scene.
+- **Frame time** is read once when a scene is assembled, in the views that scene uses, and reported. A scene that
+  is too slow is fixed then.
+- **These come back** when the new first level is whole: a flow test rewritten for that level, a blind play, the
+  benchmark, and Desmic's own review.
+
+The table below is the earlier gate, kept for when they come back.
 
 | Gate | Command | Must be |
 |---|---|---|
