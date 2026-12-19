@@ -465,4 +465,6 @@ By voice:
 
 - "So in the year 4000 you would be seeing people trying to answer some of the deepest questions, inner questions we can think about right now."
 
+- "Also, the search for purpose. What are we to do in that world? Would be heavy on humanity."
+
 Decided: Claude's "Zip has no job, he is a newcomer" is rejected. Zip is put into this world for humanity's sake, to help it. What humanity needs help with is not material: it is its own shadow, and meaning. Claude's answer to his question, and a revised reading of Zip's purpose built on his words, are in [YEAR-4000](YEAR-4000.md), sections 4 and 6; both are Claude's until he says otherwise.
