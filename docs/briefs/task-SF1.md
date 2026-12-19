@@ -47,6 +47,9 @@ Fields:
   architecture, restoration and rewilding at scale, closed-loop cities, biomimicry, food without farmland, and what
   ecologists say cannot be engineered or replaced. The closing sections favour things where nature and technology
   are woven together.
+  Desmic, the same day: "in the year 4000, we would honor the nature because we are not separate from it. We are born
+  from the nature, and we are nourished by the nature. The air we breathe, the food cycle that we are part of, we will
+  honor those in the year 4000."
 - Mind and society under abundance: what serious thinkers say people do when material need is gone (post-scarcity
   economics, craft, play, status, meaning). Keep it short and sourced.
 
