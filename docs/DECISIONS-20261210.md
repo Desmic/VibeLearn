@@ -505,4 +505,4 @@ Decided:
 - **The stake.** Zip "needs to surpass Warden in all areas. So that it can survive."
 - **What they added to Zip this run, and what sets him apart: two things.** Empathy: he feels other people's emotions. Compassion: he sees people's sorrow "from eagle eye or broader vision". (17 December recorded one new sense, sharing a feeling; it is now these two, named.)
 
-Claude's reading of how the two makers fit, to be confirmed: the year-4000 world with its World Governance System is the world the researchers simulate; inside it, the System is who makes and places Zip; outside it, Zip is the model the researchers are training and the Warden is the earlier one they kept in the run.
+How the two makers fit (Claude's reading, confirmed by Desmic the same day: "Yes."): the year-4000 world with its World Governance System is the world the researchers simulate; inside it, the System is who makes and places Zip; outside it, Zip is the model the researchers are training and the Warden is the earlier one they kept in the run.
