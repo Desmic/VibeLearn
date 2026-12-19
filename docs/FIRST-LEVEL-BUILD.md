@@ -19,6 +19,7 @@ floating city"; this page is the definition of that.
 | 12 to 15 | **Looks inward** at a quiet place by the water: the ring opens around him. Three locks each want one word, and he can only say what is offered. She changes what he hears first until the wanted word is the brightest ghost. | Nothing. This is the other thread. | PF3 (brief below) |
 | 15 to 17 | **The seal.** The Warden closed the way behind him, and the seal answers in his voice. Three exchanges: the ghosts over it show what it is about to say; she arranges things so her answer comes, and its next word misfires. | His voice only, tired and kind. | PF3 |
 | 17 to 19 | **The lake wall.** No rules. Ride something she made up the wall of water. | The far shore overhead in the sun. | LW1 (not started) |
+| 19 | **His isle** (proposed, [the whole game](THE-WHOLE-GAME.md) section 2.8). The skiff takes him to a bare isle readied for him. She writes a few things onto it; they stay. | Beside it, another bare isle. | HM1 (to brief, after PF2 is merged) |
 | 19 to 20 | Walks to the Gate. | The Gate asks every arrival one thing: "What are you after?" Zip: "I'll let you know." The lab: the monitor shows the ring with its bright and borrowed beads and two names beside it. Gus: "He's still learning. Once we ship him, that stops." Pim: "Don't tell him." | SC2 (not started) |
 
 **Claude's own choices here,** for Desmic to overrule: the seal as the first small duel (the Warden himself has gone;

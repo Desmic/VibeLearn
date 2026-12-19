@@ -169,6 +169,53 @@ strengths and weaknesses that come from what the thing is.
   through, by turning his attack back, or by making his next word misfire.
 - **Where it sits:** before his case, never after it (section 4.2).
 
+### 2.8 Minecraft with words: an isle of his own
+
+Desmic, 12 December: "imagine minecraft but with words, magical no limit, funny, fun, immersive, fun events, great
+characters, good music". Desmic, 20 December: "I want you to consider Minecraft with words idea, does it fit in?,
+will it be fun?, can we design gameplay parts with it? how would you design it if the answer is yes?" What follows is
+Claude's answer: yes, and it should be the game's second half-loop. The worlds are the adventure; the isle is where
+what he brings back becomes a place.
+
+**What makes Minecraft work, and the word for each here.**
+
+| Minecraft | Here |
+| --- | --- |
+| A few kinds of block make everything | **Shape words times material words.** Wall, floor, stair, arch, tower, bridge, roof, pool, path (shapes) in stone, glass, vine, light, water, cloud, wood, bell-metal (materials). Any pair is a thing with a card. Drawn by rule, in the material, wearing its own word as glyphs, so no pair needs a model. (The duel page already planned "about 60 shape families and 30 materials wearing the sentence's glyphs".) |
+| Gather, then craft | **Meet words in the worlds, combine them at home.** A material is met by touching it somewhere; a shape by seeing one. Every world has materials and shapes only it can teach, so every trip changes what he can build. |
+| Place a block exactly | **Say it, and a ghost of it stands where it will land.** Drag the ghost with a thumb; joiners snap it: *on*, *beside*, *across*, *under*, *around*. "A glass stair on the tower." |
+| What is built stays | **What is written stays.** A thing said aloud lives on the ribbon and crumbles when its bead slides off. On his isle, a thing can be *written*: it goes onto the isle's page and stays for good. The page has a size, and grows. (This is a true idea too: what a mind holds in front of it against what has been written down where it can be read again.) |
+| Water flows, fire spreads, redstone | **The five questions, and notes.** Wind turns what has lift; water runs downhill and fills what holds; light passes glass and turns on mirrors; bells ring when struck; living things act. Later, a **note** on a thing is a rule in words: "ring when the wind rises", "open for whoever sings". Notes are where *when, until, unless* come in. Two notes on one thing disagree, and which one wins is a puzzle and a joke. |
+| Survival gives building a reason | **People give it a reason.** Nothing attacks the isle. Townspeople visit and want things for the festival, for a race, for a quiet place to sit; the town holds contests on it; the wind and the weather test what stands. A small kindness that is real. |
+| Showing others | Later: visiting other players' isles, and a shared book of inventions with credit. |
+
+**Where the isle comes from.** The town readies a skiff for each arrival; let it also ready a bare isle, moored
+off the court, for the arrival to make into whatever they like. Beside his is another, readied for the one before
+him, still bare. Nobody mentions it.
+
+**How the powers change it.** Each power from the worlds is a new building tool, so the adventure and the isle
+feed each other: **Pieces** makes new words; **Like** repeats a pattern ("two arches, then more like that" is a
+colonnade); **Wild** gives a garden that is never the same twice; **Shift** turns a wall of stone into its
+neighbours; **Focus** blends materials in shares; **Ask** and notes make machines; **Chorus** gives helpers who each
+build one thing from what he hands them.
+
+**Will it be fun?** Yes, on three conditions, and it is dull without any one of them: things must act on each other
+(the five questions and notes), what he builds must stay and be his, and someone must care that it exists (people,
+contests, later other players). The danger particular to words is that saying "a castle" is too quick to feel
+earned; so big named things are never one word: a castle is walls, a gate, towers and a stair that the player put
+together, and it is hers because nobody else's is the same.
+
+**How it stays honest with the rest.** He still only makes what he knows and what is in front of him. The isle is
+play; the story is never told through it and nothing on it is ever scored or shown to the Warden.
+
+**In the first level:** a taste only. After the lake wall the skiff takes him to his bare isle; he can write a
+handful of things onto it with the shapes and materials the court taught him, and they are there when the player
+comes back. The full isle (notes, visitors, contests) grows with the later worlds.
+
+**Cost, said plainly.** Shapes times materials, the ghost and joiners, and the five questions are the same engine
+the adventure needs. What the isle adds is saving, the building controls, and later notes and visitors. It is the
+part of the game closest to the creator platform: a person making a place with words.
+
 ## 3. The path: eight ideas, each with a power whose rule is the idea
 
 "See it, get it, use it" (Desmic). The puzzle is a hand-puzzle inside his engine. The power's one rule is the idea
@@ -283,6 +330,7 @@ Notes:
 4. Duels with no health bar, never won by force.
 5. The number of worlds (eight here; three is the smallest whole story).
 6. Whether Zip's wide view (the sorrow of many at once) is in the game. The close view is accepted.
+7. Minecraft with words as an isle of his own (section 2.8): whether this is the shape he meant, and how much of it belongs in the first level.
 
 ## 7. What changed from draft 1, by the review's ten flaws
 
