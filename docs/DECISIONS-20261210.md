@@ -582,3 +582,5 @@ On sheet 48, the crown: "for hair, I think the first one works." So Zip's crown 
 Just after midnight, same call: "to repeat this again, I had this idea that slowly zips abilities will get unlocked as we move along in the game." "It will be the part of gameplay itself." And of the world: "the way I describe the world, as beautiful, awe-inspiring. Full of spectacle, etc. All that remains." "I think the reference images capture that, but still go ahead and recover what I've said earlier." (A page gathering his earlier words on the world's qualities is being put together from the repo.)
 
 Zip's model reference is `authoring/concepts/out/49-zip-model-reference-chatgpt-20261220.png` (front and back, the chosen crown, no scarf, no light effects), with the halves for the 3D generator in `authoring/concepts/hy3d-in/zip-v3-20261220-*.png`. The dedicated worker's brief is `docs/briefs/task-ZC1.md`.
+
+Same call: "the game's opening, should be animated. In Blender or any other tool that you like." So the opening becomes an animated film sequence, not only in-engine staging. It needs the new Zip model first; its brief follows the model. The tool is Claude's to choose.
