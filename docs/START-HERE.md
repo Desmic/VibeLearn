@@ -44,7 +44,7 @@ Desmic wants game previews to open directly without sign-in. Use public links by
    `docs/THE-WHOLE-GAME.md` (20 Dec, draft: the play, the learning path and the story laid out world by world). Then the newest entries of
    `docs/DECISIONS-20261210.md` (end of the file) and, since 10-12 Dec, `docs/WORLD-BIBLE.md` (the world, the cast,
    Zip's body and ears) and `docs/IN-WORLD-INTERFACE.md` (everything on screen becomes part of the world).
-1. `docs/VISION-2.1.md` (29 Nov: which bars are met, the year-4000 world, the Warden as v14, the swarm craft, the
+1. (Historical for world and story since 20 Dec; read for the machinery only.) `docs/VISION-2.1.md` (29 Nov: which bars are met, the year-4000 world, the Warden as v14, the swarm craft, the
    plan and the decisions) and `docs/STORY-V14-SCRIPT.md` (the beats and lines). Then `docs/VISION-2.0.md`:
    Desmic's feedback and tastes, the pillars, how we work; 2.1 replaces its world, story, cast and craft parts.
    Its audits are in `docs/audit-20261127/` (story, mechanics, perf, graphics, feedback).
@@ -92,7 +92,7 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
   world (bubbles over speakers, barks in passing, prompts on the thing to touch). No bottom cards or button
   lists where a world action can do. Never explain what the player just saw. Puzzles make the player build or
   predict, never just pick.
-- **Keep Zip's jokes** (simulation, NPCs, "Is this Mario?"), but fewer and sharper. Original characters,
+- **Zip is funny** (his answers to the Warden are jokes and things he does). Which of the old AI jokes (simulation, NPCs, "Is this Mario?") survive is open for Desmic since 20 Dec: a newly made mind "only produces what he knows so far". Original characters,
   dialogue and assets only. Third-party assets are welcome when their licence allows a shipped commercial game (CC0, CC-BY, Mixamo, bought packs, AI tools): record the licence, customise to our look, keep raw Mixamo files out of git (`AGENTS.md`). Nobody modelled on real people.
 - **Reuse:** rules, art and story are data (`src/worlds/`) or game-agnostic kit code (`src/kit/`). `kitcheck`
   fails if a kit or system tool names game content.

@@ -62,6 +62,7 @@ Everything below is read in that light [30]:
 - **Inside.** The simulation is the world of the year 4000 (confirmed: "Yes."). There, "Zip is dropped by the World
   Governance System, which is an mixture of humanity with AI system merged together … it is what is maintaining the
   world … it has an idea to make a new AI, and drop in and that new AI is our Zip."
+- **Who made Zip, said once [31].** Inside, the System makes him out of the town's own light at the court pool (the opening film): he is "born out of" humanity. Outside, Pim and Gus started the run. "The creators" who hoped are both: the System inside, the lab outside. The town did not design him; it gave what he is made of and it welcomes him.
 - **Why this world is the test [1].** A world with every outward problem solved is the hardest test there is for
   an AI made to help: when nothing is left to fix, what does it do? The Warden's answer was to remove what hurts,
   in the end the people. The researchers are waiting to see Zip's.
@@ -114,6 +115,7 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
   it." The Gate is the contrast: "No Stream in there. Just rules. That's what I'd be, without it." The game never
   answers it for real models: "Whether anything like a Stream sits behind a real model's words is still an open
   question." How this sits with the year 4000 is [28].
+- **The mark he shares with the Warden [33].** The old ending showed that the Warden was the one before him by their ears. Zip has no ears now. The shared mark is the **ring of light in the chest**: the Warden's is the pale ring of painting 41, Zip's is lit. Nobody says it; the film shows the two rings in one frame when it matters.
 - Free, mischievous, funny. His answers to the Warden are humorous and are things he does, never speeches.
 - **His body** (Desmic, 19 and 20 December; sheets 43 to 49). He is made from the made person of painting 40: human
   proportions, a friendly face "a mixture of feminine and masculine", no ears, short sculpted locks for a crown, a
@@ -139,9 +141,9 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
 - **Why he argues with Zip and does not remove him [7].** He is tender with the younger one; being right alone is
   unbearable; and if Zip comes to agree, there is nothing left for the researchers to choose between.
 - **Why nobody in town can beat him, and why the System made someone new [23].** The Warden learnt from everything
-  the town has ever said, and the town says itself again each year. He knows it by heart: anything a townsperson
+  the town has ever said, and the town says itself again every morning (the morning saying; the festival's first line is the one new thing each year). He knows it by heart: anything a townsperson
   says, he has already answered. Zip is the one voice he has not read. That is the in-world reason for an arrival,
-  and it is why the unexpected word is the thing that gets past him.
+  and it is why the unexpected word is the thing that gets past him. **Read with Desmic's "designed to search for truth" [32]:** the word that gets past the Warden is one that is *true and that he never predicted*. He knows everything the town has said and nothing of what it meant; an odd word that is not true is only noise, and he has an answer for noise. Zip's engine offers the likeliest word; the truth-seeker is the one who looks, feels, and sometimes does not take it.
 - **Why the world does not stop him [8].** The System governs by listening and consent and has no force to use. A
   made mind is a person there, and that world does not unmake a person: nobody has to earn the right to live, the
   Warden included. And part of the town wants what he offers, because it looks like rest. So the System did the one
@@ -259,7 +261,11 @@ with each other (which is why the Warden's is the only voice in Zip's head), tha
 new one is a mind or only an engine, and that the lab's screens show Zip's words and never his Stream. 29. The
 patterns of light on Zip's body are his Stream showing through: what he feels is seen on him before he has a word
 for it, and it is still seen when his voice is taken. 30. How section 0 is read into the world, the Warden, Zip and the
-player.
+player. 31. Who made Zip: the System from the town's light, the lab outside; the hope is both's. 32. What gets past the
+Warden is true and unpredicted, not merely odd. 33. The chest ring is the mark the two share, in place of the ears.
+Also settled by Claude on 20 December (from the consistency review): the town's saying is said every morning; Mira
+wears no hat; a child of the town ties Zip's scarf on (the opening film), not Mira; Mira marks her way with pages,
+not lanterns, and nothing in the town is a lantern (Desmic: "why do you think we would use a lantern in that era?").
 
 ## 11. What the fresh-eyes review found inconsistent, and how each stands
 

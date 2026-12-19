@@ -1,5 +1,7 @@
 # The v14 story script for the demo (29 November 2026)
 
+**20 December 2026 · Historical.** The game this script was built into is frozen at the git tag `old-game-20261220`. "The tyrant silencing his town", "courier's ears" and the lantern trail are not the story. Read [the story](THE-STORY.md).
+
 **19 December 2026 · Superseded in part.** [The story as it stands](THE-STORY.md) is now the one telling; the lines and beats below are what the game was built from and still plays. What no longer holds, to be changed when the level is re-told (each change of a voiced line needs a new take):
 - Zip is not a courier and has not always lived in town. He is newly made and dropped in by the World Governance System to help humanity with its inner questions. "Courier", the berth plates and "little courier" go.
 - The lab is two researchers. They kept the Warden on purpose; he was not lost in an archive. "archived? (check)", "The lab doesn't know", cut-ins 3 and 4 and the closing "Do I tell them?" change: the question the story ends on is whether Zip lets them archive the Warden once he has surpassed him.

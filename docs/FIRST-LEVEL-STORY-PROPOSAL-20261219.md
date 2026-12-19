@@ -1,5 +1,7 @@
 # The first level's story, re-told for Zip's purpose: a proposal
 
+**20 December 2026 · Superseded** by [the story](THE-STORY.md) section 0 and [the whole game](THE-WHOLE-GAME.md). In particular the bench encounter, where what Zip makes "changes how far apart they sit", is withdrawn: he does not mend people. The court is now two directed scenes (brief `docs/briefs/task-SC1.md`).
+
 19 December 2026. Written by Claude for Desmic to read. **Nothing here is built.** The telling it belongs to is now [THE-STORY](THE-STORY.md), which wins where they differ. It takes his words of
 19 December (in [the decisions log](DECISIONS-20261210.md) and [YEAR-4000](YEAR-4000.md)) and asks what the smallest
 change to the first level is that makes it tell that story. The play agreed in [Play first](PLAY-FIRST.md) is kept
