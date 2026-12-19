@@ -40,6 +40,17 @@ we're trying, and the gameplay that we are trying to show. Right now."
 8. **Nothing is explained.** No line states a lesson. The Warden's questions stay open. Pim and Gus watch and joke;
    they never interpret what the player just saw.
 
+## Two different things
+
+Desmic, 20 December, on puzzles set inside Zip's own engine: "I mean it works. It's a separate thing. It doesn't have to do anything. So there are two different things. How is it works internally? That we are trying to show visually through game and fun. And the deeper story behind it."
+
+- **How he works inside** (words, context, what is likely, attention and the rest) is shown through play: visual
+  puzzles and the powers they unlock ([Play first](PLAY-FIRST.md), "see it, get it, use it").
+- **The deeper story** (the dark in people, what can only change from within, what Zip finds in himself) is told as
+  this page says.
+
+They share one game and one hero, and they are not made to explain each other.
+
 ## What it changes in how we build
 
 - **We build scenes, not features.** A brief for anything the player will see carries a scene sheet: the feeling
