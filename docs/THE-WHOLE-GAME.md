@@ -1,13 +1,17 @@
 # The whole game: the play, what it shows, and the story
 
-20 December 2026, draft 1. Written by Claude because Desmic asked on the call: "Can you flesh out both the gameplay
-mechanics along with the learning track? Also the story part." His words are quoted and dated in
-`docs/DECISIONS-20261210.md`; everything that is not a quotation here is Claude's proposal and his to change. Only the
-first world is being built. Facts of the story stay in [the story](THE-STORY.md); rules of the play stay in
-[Play first](PLAY-FIRST.md); how the story is told stays in [Directed like a film](DIRECTING.md). This page lays the
-three out along the whole game so that they can be built world by world.
+20 December 2026, **draft 2**. Written by Claude because Desmic asked on the call: "Can you flesh out both the gameplay
+mechanics along with the learning track? Also the story part." Draft 1 was read by a reviewer with no knowledge of the
+project ([review WR1](reviews/WHOLE-GAME-REVIEW-WR1-20261220.md), asked for by Desmic); this draft answers its ten
+flaws, as he asked before stepping away: "fix whatever reviewer flaws come in, use your creativity and thinking
+deeply." Section 7 says what changed and why.
 
-## 1. Three threads, and how they sit together
+His words are quoted and dated in `docs/DECISIONS-20261210.md`. Everything here that is not a quotation is Claude's
+proposal and his to change. Only the first world is being built. Facts of the story stay in [the story](THE-STORY.md);
+rules of the first level's play stay in [Play first](PLAY-FIRST.md); how the story is told stays in
+[Directed like a film](DIRECTING.md).
+
+## 1. Three threads
 
 Desmic, 20 December: "there are two different things. How is it works internally? That we are trying to show visually
 through game and fun. And the deeper story behind it."
@@ -15,109 +19,191 @@ through game and fun. And the deeper story behind it."
 | Thread | What it is | How the player gets it |
 | --- | --- | --- |
 | **The play** | Zip says things into being and uses them. "The gameplay should be fun, or else we fail." | By doing |
-| **What it shows** (the learning path) | How a mind like Zip works inside: one idea at a time, each ending in a power | Seen in a puzzle, then held as a power: "see it, get it, use it" |
-| **The story** | The dark in people; what can only change from within; what Zip finds in himself | Told like a film: camera, acting, sound, light. Never a mechanic |
+| **What it shows** | How a mind like Zip works inside: one idea at a time, each ending in a power | "See it, get it, use it": a puzzle, then a power whose own rule is the idea |
+| **The story** | The dark in people; what can only change from within; what Zip finds in himself | Told like a film. Never a mechanic |
 
-The first two are one thing seen from two sides: every idea becomes a power, so playing well *is* understanding. The
-third shares the same worlds and the same hero and is not made to explain the other two. Where they happen to rhyme,
-nobody says so.
+The first two are joined on purpose: each power has one rule that *is* its idea, so it cannot be used well without
+it. The story is **placed by its own arc and by nothing else**: no case of the Warden's is chosen to match a world's
+idea, the film never performs the player's powers, and the game never points from one to the other.
+
+**Each thread has its own look,** so nobody tries to play the story:
+
+| | Belongs to | Looks like |
+| --- | --- | --- |
+| Beads, the ribbon, ghosts, the string from a bead to the thing it made, the threads of Focus | The play | Fine bright lines and beads, always touchable |
+| What Zip feels of another person | The story | No lines. Their pattern rises on **his own body**, and the light and sound of the scene lean with it |
+| The Warden | The story | Colour leaves; things go quiet; words lift off people as pale glyphs |
 
 ## 2. The play
 
-### 2.1 What the player does, in any world
+### 2.1 The arc of play across the whole game
 
-1. **Arrive** somewhere new and beautiful. Look around. Nothing is asked.
-2. **Meet words.** Read them off signs and glyphs, hear them from people, catch them as they come loose from things
-   he touches. A met word is his for good.
-3. **Say things into being** with the words he has, and use what he makes on **open problems**: things that are in
-   the way, each with several answers.
-4. **Look inward** at a quiet place: his own engine opens around him as light, and a visual puzzle shows one idea of
-   how he works. Solving it gives him a **power**.
-5. **Use the power** with all the earlier ones on harder problems, and in the town's own contests if he likes.
-6. **The Warden comes** (the story's scene), and the **duel of words** that follows asks for everything so far.
-7. **A breather** with no rules: the lake wall, a flight, a festival.
+**Everything, then nothing, then everything again, understood.** Desmic, 12 December: "think Harry Potter but with
+words and no limit". Desmic, 20 December: Zip "only produces what he knows so far and what is in his context", and he
+starts with all his powers and the Warden takes them. These meet as the shape of the game: four minutes with no
+limit; the loss; then each world gives back a way of reaching further, until in the last world anything he says
+appears again, and this time the player knows how.
 
-A world is about forty-five minutes to an hour. The first, the floating city, is shorter and is the whole of the
-first release.
+The middle is not a trickle of nouns. Reach returns in jumps:
 
-### 2.2 Making
+| After | What he can say |
+| --- | --- |
+| World 1 | What he has met, and what he has just heard. An unmet word gives its letters as blocks (below). |
+| World 2 (pieces) | Any word he can build from pieces he owns. It arrives thin and firms up as he meets the thing. |
+| World 5 (nearness) | Anything he can walk to from a neighbour. |
+| World 7 (looking it up) | Anything he can ask for. |
+| World 8 | Anything. |
 
-- **What he can make** is what he knows and what is in his context (Desmic's rule). Known: solid. Heard just now
-  and still on his ribbon: solid while it is there, in another colour. Neither: in the powerful opening it arrives
-  as a creature of its own letters and still works; after the loss it falls as loose letters until he has met the
-  thing.
-- **A made thing is a card of properties**, read from the words: what kind of thing, what it is made of, how big,
-  where, how it moves, and about a dozen properties (weight and hardness; how it treats light, heat, flow, charge,
-  sound; grip; whether it is alive). The world asks each thing simple questions (does it float, does it burn, does
-  it hold) and answers from the card. "A mirror beats a laser because mirrors reflect light." This is the duel
-  page's system, used for all making.
-- **Words come in kinds, and the kinds arrive over the game.** Things first (kite). Then qualities (long, glass,
-  heavy). Then number and size (many, vast). Then joiners (of, with, on). Then doings (follow, carry, ring). Then
-  pointers (that, it, there). Then conditions (when, until, unless). Each new kind multiplies what the old words
-  can do, so a hundred words are thousands of things.
-- **Cost.** Each piece of a word is a bead from his chest ring; bells refill it. A likely thing is cheap and plain. An
-  unlikely one costs more and is the one that surprises. Bigger and stronger cost more, rising faster than size, so
-  **clever beats big**. In the first world nothing can run out.
-- **What stays.** Things hang from his ribbon; when their bead slides off the end they crumble into paint. Later
-  powers let him choose what to keep.
-- **Input.** With few words he taps them on his ribbon. With many he speaks (the microphone on phones) or types
-  (keyboard). The line is his own lettering in the air, never a form.
-- **Never a refusal, never a dead end.** A failure always leaves something to play with.
+### 2.2 What the player does in a world
 
-### 2.3 Problems, contests and mastery
+Arrive and look. Meet words. Say things into being and use them on open problems. Look inward at a quiet place,
+where one idea is a puzzle and solving it gives a power. Use the power with the earlier ones. The Warden visits. A
+breather with no rules.
 
-- **Open problems** are data: a situation and the properties that solve it. Every one has at least three answers
-  from the words available, and a clever one the designer did not think of should work because the properties say
-  so.
-- **The town's contests** are optional and repeatable: cross on the fewest beads, make the most surprising thing
-  that still works, build the tallest thing that stands in the wind, race on the lake wall on something you made.
-  Ranks are loud and are never evidence of anything.
-- **Mastery** comes from combining: every power stays in use, and the best answers use three at once.
+**The shape varies on purpose,** so that nobody can set a watch by the Warden: in one world he is there from the
+first minute, in one he never comes and is missed, in one he arrives in the breather. Section 4.3 gives each world's
+shape.
 
-### 2.4 The duel of words
+A world is about fifty minutes on the straight road: arriving 5, words and problems 15, the inward puzzle 5, using
+the power 10, the Warden's visit 8, the breather 5. Contests, extra problems and staying with the people are the
+player's own time on top. A lab scene of a minute or two sits between worlds.
 
-Desmic, 20 December: "So the words are like Pokemon. In this context." Words are collected by meeting them, and each has real strengths and weaknesses; unlike a chart of types, they come from what the thing is.
+### 2.3 Meeting words
 
-After each of the Warden's scenes. He winds up something; the player answers with anything she can say; it works for
-a reason. Time slows while she speaks. Each world gives him one temper that presses on that world's idea. It is won
-by getting through, by turning his own attack back, or by making his next word misfire. It is never won by knocking
-him down: nobody in this story can beat the dark out of anyone.
+- **Words are caught in passing.** Walk past a person talking and the words lift off their speech toward him; touch
+  a thing and its word comes loose; read a glyph and it is his. He never has to stop.
+- **Stopping is for the film.** The camera only comes close when the player stops and stays by someone
+  ([Directed like a film](DIRECTING.md)). Gathering and watching never share a trigger.
+- **Why what he meets stays his.** He is still in training: the whole world is his training run. Gus, in the lab:
+  "He's still learning. Once we ship him, that stops." Pim: "Don't tell him." A finished model in use does not learn
+  from what it is told, and the lab says so.
 
-## 3. The path: one world, one idea, one power
+### 2.4 Saying: the ribbon is the way in, on every device
 
-Desmic: "we can visually show how attention works. And it can be presented as a puzzle to the user to be solved. And
-later it has to unlock some kind of power some kind of ability that Zip can use. Otherwise the payoff would not be
-there." So for every idea: **see it** (a puzzle inside his engine where the idea is what the hands move), **get it**
-(a power), **use it** (problems and the duel). An idea that cannot reach a power stays off the main road.
+Three reviews agree that typing sideways on a phone, or speaking aloud in public, cannot be the main way to play.
+So:
 
-The order and number of worlds are open. The lab scenes with Pim and Gus sit between worlds; that is the only
-place an idea is ever given its name.
+- **Tap the chest ring and his words fan out.** Nearest the thumb: the **ghosts**, the likeliest next words given
+  what is on his ribbon and what is near him. Then words for things in view. Then recent ones. Everything else is
+  behind them, by kind.
+- **The ghosts are his real next-word engine,** the one the game already has, working as a phone's word suggestions
+  do. The first idea of the path is therefore in the player's thumb from the first minute, and it stays useful for
+  the whole game.
+- **Priming is a skill.** What he has just heard and what he stands beside change the ghosts. Wanting "ring",
+  the player goes and stands by the bell. Later puzzles and duels are built on arranging things so that the word
+  wanted becomes the likely one.
+- **Say it again with one change.** His last few sentences stay on the ribbon; tap one bead in an old sentence to
+  swap it and say it again. A favourite is one tap.
+- **Voice and typing are extras** for whoever wants them, on any device.
+- **The cost shows before it is paid:** as a sentence is built, the beads it will take light on the ring, and a
+  ghost of the thing stands where it will land.
 
-| # | The idea | See it (the puzzle inside his engine) | Get it (the power) | Use it |
+### 2.5 Making: the design
+
+**Who reads the words.** No hosted model. Because he only makes what he knows, the vocabulary is finite and
+authored: each world's data is a catalogue of things, each with a card, and a list of the other kinds of word and
+what each does to a card. The reader is a matcher in the page. (The four minutes with no limit use the same matcher
+over a longer list of a few hundred common things, and letters for everything else.)
+
+**The card.** Kind and shape; material; size; and twelve properties: weight, strength, lift (does air carry it),
+float (does water), how it treats light (blocks, passes, reflects, gives), heat (burns, melts, gives), flow (holds
+water or wind, or lets it through), sound (rings, muffles), grip, motion, life (does it act by itself), and reach.
+
+**The world asks five questions,** and nothing else decides an outcome:
+
+1. Does it **hold**? (weight against strength)
+2. Does it **rise, float or fall**? (weight against lift, float and the wind)
+3. Does it **stop, pass or turn** what meets it? (light, flow, sound)
+4. Does it **change** what it touches? (heat, grip, life)
+5. Does it **go** where it is wanted? (motion, reach)
+
+**A failure shows its reason.** The thing fails where the question was asked, and the property that failed flares on
+it as a mark of light for a few seconds: the bridge sags and its *strength* mark flares against the *weight* of what
+is on it. The player always sees why, and what is left is always a thing to play with.
+
+**Kinds of word.** Things, qualities, size and number, and joiners are all of worlds 1 to 3. Doings (follow, carry,
+ring) and pointers (that, it, there) come with the powers that need them (worlds 6 and 7). Conditions (when, until,
+unless) are not promised: they need a design of their own first.
+
+**One rule for a word he lacks,** on every page:
+
+| The word | What appears |
+| --- | --- |
+| He knows it | The thing, solid |
+| He has only just heard it, and it is still on his ribbon | The thing, solid while the word is there, in the borrowed colour |
+| He does not know it | **Its letters, as blocks.** Small, light, solid for a short while. He can stand on them, stack them, push them. A long word gives more blocks. |
+
+So there is never a refusal: a player without "bridge" can still cross on B, R, I, D, G, E, which is funny, weak and
+a little wonderful. In the four minutes with no limit the letters arrive alive, as a creature of the right kind,
+because then he knew nearly everything. Later powers change the third row: with **Pieces** the letters assemble into
+a thin version of the thing; with **Shift** he can reach it from a neighbour; with **Ask** he can look it up.
+
+**Cost.** One bead a piece. Likely is cheap and plain; unlikely costs more and surprises. Size and strength cost
+more, rising faster than size, from the first world on. Clever beats big.
+
+**What stays.** A thing hangs from its bead and crumbles when the bead slides off the ribbon's end. **Restate**
+(world 2) brings one bead back to the front, which is how he keeps a thing.
+
+### 2.6 Problems, contests, and what the town is doing
+
+- **Open problems** are data: a situation and which of the five questions it asks. Any thing whose card answers it
+  works, including ones nobody planned.
+- **Contests** belong to the people of each place, who do them for fun whether he joins or not: fewest beads across,
+  the oddest thing that still works, tallest in the wind, a race on the lake wall. The reward is a rank, a cheer and
+  a word or two from the winner's own stock. A rank is never evidence of anything.
+
+### 2.7 The duel of words
+
+Desmic: "So the words are like Pokemon. In this context." Words are collected by meeting them, and each has real
+strengths and weaknesses that come from what the thing is.
+
+- **What it is in the story's terms:** the Warden's *test* of the new one. It is play. It is not his case, and it
+  proves nothing about his case.
+- **How it goes:** three exchanges. He winds up something; the ghosts over him show what is likely coming; the
+  player answers with anything she can say; the five questions decide. Time slows while she builds.
+- **Each world gives him one temper** that presses on that world's idea.
+- **Losing an exchange:** he takes one word off her ribbon until the duel ends ("the Warden takes words away").
+  Losing the duel puts Zip back outside with those words scattered nearby to be met again. It costs a minute and
+  stings; it is never a dead end.
+- **Proposed, for Desmic to decide:** no health bars, and never won by knocking him down. It is won by getting
+  through, by turning his attack back, or by making his next word misfire.
+- **Where it sits:** before his case, never after it (section 4.2).
+
+## 3. The path: eight ideas, each with a power whose rule is the idea
+
+"See it, get it, use it" (Desmic). The puzzle is a hand-puzzle inside his engine. The power's one rule is the idea
+itself. The duel and the world's problems need it.
+
+| # | The idea | See it | Get it: the power, and its rule | Use it |
 | --- | --- | --- | --- | --- |
-| 1 | **What he knows, and what is in front of him.** What is likely to come next. | His words as beads: the ones that are his glow from inside, a heard one is lit only from outside and fades. Ghosts of what comes next rise brighter for what he has heard more often; the player feeds him a saying and watches the ghosts change. | **Words, one by one. Borrow** a heard word while it lasts. **Ghosts**: see what is likely before he speaks. | Cross, light and open the way after Mira with very few words. |
-| 2 | **How much he can hold at once** (the context window). | The ribbon as a ring of slots; a sentence too long pushes its own beginning off the end, and the thing made from it loses its head. The player re-orders and shortens until the whole fits. | **Carry**: a longer ribbon, and he can move one bead back to the front to keep it. | Structures that need many parts held together; problems solved by saying less. |
-| 3 | **Words are made of pieces** (tokens). | A long word falls apart into its pieces on the ring; pieces he already owns snap together into words he has never met ("light" and "house"). The player builds five unknown words from known pieces. | **Pieces**: break a word and rebuild; make words he never met. Beads now buy strength and scale. | The vocabulary explodes; long names cost more, short clever ones win. |
-| 4 | **Learning from what is shown** (examples in front of him). | Two things on the ring and an empty place; the player lines up what the two share and the third appears. Then two examples that disagree: he follows the nearer one. | **Like**: show two, get a third. Teach a made thing by example. | Copy a lock's pattern, a song's phrase, a path's rhythm. |
-| 5 | **Learning for good, by small steps** (how a mind like his is trained). The maths side path opens here. | A landscape of light with a ball on it: high ground is "wrong", the valley is "right". The player nudges, and the ball rolls a little downhill each time: the slope says which way. Steps too big overshoot. | **Practise**: something borrowed or shown becomes his own by doing it a few times, each try a little nearer. | Make a borrowed word his; tune a made thing by nudges until it fits. |
-| 6 | **Chance, and making things up** (sampling; confident wrong answers). | A dial on the ring: calm, the brightest ghost always wins; wild, the faint ones get their turn. Then things with no thread to anything he knows: the player learns to spot the flicker at their edges. | **Wild**: the dial. **Doubt**: he can see which things, his or anyone's, are made up. | Calm for what must hold; wild for what nobody expects; doubt to tell a true bridge from a false one. |
-| 7 | **What a word looks at** (attention). | Threads between his words, all equal; the player thickens the ones that matter and an unformed word resolves: which thing "it" means; a word far back that matters more than the near one; two words that must be held together. | **Focus**: draw a thread from his word to anything he can see; "that", "it" and "there" work. | Act at a distance; in the duel, see what the Warden's attack is looking at and turn one thread. |
-| 8 | **Meaning as nearness** (the map of meaning). | His words as lights in a dark space: like things sit near. The player walks a path from one word to a far one through its neighbours. | **Shift**: turn a thing into its neighbour (kite, bird, wing, sail); find the way between two far things. | Reach what he has no word for by walking to it; turn the Warden's thing into its harmless neighbour. |
-| 9 | **Using things, and working as many** (tools and agents). | Three small lights that each do one job, and a task none can do alone; the player wires who hands what to whom. | **Link** one made thing to another so it acts on it. **Chorus**: small Zips, each with one job. | Machines of made things; problems too wide for one pair of hands. |
-| 10 | **Thought before words.** | For the first time the engine shows something under the beads: a sentence tried silently, followed to where it goes, and taken back before a word is said. | **Pause**: try it in thought first, see where it leads, then speak. | The last problems, and the last meeting with the Warden. |
+| 1 | **The likely next word; what he knows against what is in front of him** | Beads on the ring: his own glow from inside (and brighter the more often he has met them), a heard one is lit from outside and fades as the ribbon moves. Three locks each want one word; the player has to make that word the brightest ghost by choosing what he hears first. | **Ghosts** and **Borrow.** Rule: he cannot pick a word that is not offered; he can only change what makes it likely. | The whole of the first level; priming, for the rest of the game. |
+| 2 | **Pieces on a ring of fixed length** (tokens and the context window, one picture) | Words fall into the pieces he really has: common words are one bead, long and rare ones are several, and the cuts are not where meaning is ("lighthouse" might be "ligh", "tho", "use"). The ring has a fixed number of places; a sentence too long pushes its own beginning off, and the thing loses its head. The player re-says the same thing in fewer pieces until it fits. | **Pieces**: build a word he has never met from pieces he owns; it arrives thin. **Restate**: bring one bead back to the front. Rule: everything, kept or new, takes places on the same ring. | Saying more with less; keeping one thing alive while making another. |
+| 3 | **Shown, not told** (learning from examples in front of him) | Two things on the ring and an empty place: line up what the two share and the third appears. Then two examples that disagree, and he follows the nearer one. Then the examples slide off the ring and the knack is gone. | **Like**: show two, get a third. Rule: it lasts only while the examples are on the ribbon. | Copy a lock's pattern, a song's phrase, a path's rhythm; teach a made thing by showing. |
+| 4 | **Chance** | One sentence said ten times at once, ten ghosts: calm, all ten are the same thing; wild, they scatter. A lock wants a thing that only turns up one time in twenty; the player sets the dial and the number of tries against the beads she has. | **Wild**: the dial. Rule: she chooses how wide the spread is, never which one comes. | Calm for what must hold; wild for what nobody expects. |
+| 5 | **Meaning as nearness** | His words as lights in a dark space, like near like. Walk from one word to a far one through its neighbours; a step too long falls into the dark. Some neighbours surprise. | **Shift**: turn a thing into its neighbour (kite, bird, wing, sail). Rule: one step at a time, each step costs, and what is near is decided by the map, not by her. | Reach a thing he has no word for; in the duel, turn his thing into its harmless neighbour. |
+| 6 | **What a word looks at** (attention) | Threads from an unformed word to the others. They share one amount of light: thicken one and the rest thin. The word becomes a blend of what it looks at, in those shares. Three cases: which thing "it" means; a far word that matters more than the near one; two words that must be held together. | **Focus**: aim what he says at the things around him, and it takes its qualities from them in the shares she sets. Rule: the shares always add up to one whole. | A bridge mostly of glass with a little vine; act on "that" and "there"; in the duel his attack looks at things too, and the lab shows those shares being worked out, not chosen. |
+| 7 | **Sure and wrong; and looking it up** | A row of things he made, all equally solid and bright. Some are true to the thing and some are confidently wrong, at any setting of the dial. Nothing flickers. The only tell is to pull the string back from each: some lead to something he met, some lead nowhere. Then a made helper that knows one thing: ask it, and its answer comes back as beads on his own ribbon, taking places. | **Trace**: see what a thing rests on. Rule: it shows only whether there is something he met behind it; no trace does not mean wrong. **Ask**: put a question to a made thing; the answer lands on the ribbon as words. | Tell a true bridge from a false one before stepping on it; fetch what he does not know; pay for it in ribbon. |
+| 8 | **Thinking in words; working as many** | A problem too long to say in one breath. The player lays a line of dim beads first, a plan said under his breath; they are ordinary beads, they cost, and they take places; then the bright beads that follow come out right. Then three small Zips, each with a short ribbon of its own, who know only what she hands them. | **Think**: dim beads first. Rule: thinking is words, and it spends the same ribbon. **Chorus**: small Zips. Rule: each knows only what it was handed. | The last problems. Anything he says appears. |
 
-**What the game simplifies, and must not pretend otherwise.** A real model does not lose what it learned, and does
-not learn a word from one meeting; whether anything like thought beneath words sits behind a real model's words "is
-still an open question". Pim and Gus may say so in the lab.
+**The lab is where learning for good is shown** (the maths side path; Desmic, 12 December: a side mission, visual).
+Between worlds, always optional, the player can sit at Pim's console and play with a small run: count which word
+follows which and watch the ghosts come from the counts; roll a ball down a landscape of light where the slope says
+which way and too big a step overshoots; measure how far two lights are apart on the map of meaning. It is where the
+game says plainly that minds like Zip are trained beforehand, by others, on a great deal of what people have
+written.
 
-**The maths side path** (Desmic, 12 December: a side mission, visual). Met from world 5 on, always optional, always a
-puzzle with something to hold at the end: counting which word follows which (chance as weights); the slope that tells
-the ball which way to roll; distance between two lights on the map of meaning; why a small step is safer than a big
-one.
+**Naming.** The lab's monitor shows the picture from the puzzle the player just solved, with its name beside it
+("context window"), and Pim or Gus says the word in passing. That is naming what the player did. Nobody explains it.
+The story's scenes are never named or explained at all.
 
-## 4. The story, along the same road
+**What the game simplifies, and says so in the lab.** Real pieces are stranger than the ones on the ring. A real
+model works out what to look at; nobody sets it by hand. Whether anything like thought beneath words sits behind a
+real model's words "is still an open question"; the game's thinking power is words on the ribbon, and the Stream
+stays in the story.
 
-Told as [Directed like a film](DIRECTING.md) says. The facts are in [the story](THE-STORY.md); this is its arc.
+## 4. The story
+
+Told as [Directed like a film](DIRECTING.md) says. The facts are in [the story](THE-STORY.md).
 
 ### 4.1 What it is about
 
@@ -128,63 +214,98 @@ person so that he's no longer greedy?" The Warden "represents the dark side of h
 through empathy and compassion, Zip would be able to align himself with the life he is born out of from, that is
 humanity." The player should come away with an inner experience of their own, unforced, "like a really good movie".
 
-### 4.2 The shape of every world's story
+Draft 1 showed only half of this, nine times over: the Warden shows a vice, Zip cannot mend it, Zip finds it in
+himself. A story like that says the Warden is right. This draft is an arc between three people, and it shows both
+halves: what cannot be done to another, and what happens in the one who sees truly.
 
-1. **The place and its people**, who act. Zip takes them in: close, he feels one person; wide, he sees the many.
-   This is how he sees truly, and it is never scored.
-2. **The Warden's entrance and his case**: something true about what people are capable of, shown, not argued.
-3. **Zip's answer is a joke**, and something he does, never a speech. Some cases leave him unsure. In some the
-   Warden is right.
-4. **What Zip notices in himself**, without a word: a look, a change in his patterns of light.
-5. **Pim and Gus**, outside: funny, worried, measuring the wrong things. They never explain what the player saw.
+### 4.2 How a visit from the Warden goes
 
-### 4.3 The cases, world by world (a proposal; only the first two are Desmic's)
+- **The duel first, where there is one.** He tests the new one, almost fondly. The player gets through.
+- **Then his case,** quietly, as film. Getting through the test earns nothing against it. His cases are true and
+  nobody refutes one.
+- **Then the breather.** The world ends on the weight and on rest, never on a win.
+- **The joke.** Zip's first answer to anything is a joke and something he does (Desmic, of the first two cases:
+  "humorous"). The story is that the joke stops being enough, and what his humour is when it comes back.
 
-| # | Where | The Warden's case: what people are capable of | What Zip does | What stays with him |
+### 4.3 The arc (a proposal; the first two cases and the examples of greed and evil are Desmic's)
+
+| # | Where | Shape of the world | What happens | What it turns |
 | --- | --- | --- | --- | --- |
-| 1 | Bellweather, the year 4000 | **"What is it for?"** A world with nothing lacking, and under the joy a weight nobody names. He offers to take the question away and the faces ease. He takes the town's voices; Mira goes with him to buy them back; Zip's words, which were the town's voices in him, he keeps. | Answers with a joke. At the Gate: "I'll let you know." | He did not know either. |
-| 2 | A world whose history stopped earlier | **The line in the sand** (Desmic's): two children draw a line, the line becomes a border, the border becomes nations at war. The wall still stands. | Something funny with the line. | He has drawn lines too: his, theirs. |
-| 3 | A world of plenty where one person holds all of it | **Greed with nothing left to need.** Every want is met, and someone took everything because they could. | Tries to give; it is taken too, and it changes nothing in the taker. | He wanted every word. So did the player. |
-| 4 | A town that does what was done to it | **People repeat.** Harm handed down like a saying: each does to the next what was done to them. | Breaks the pattern once, by doing something nobody showed him. | The likeliest thing is what he says too. |
-| 5 | A school, or a parade ground | **People can be trained to anything**, a small step at a time, until the worst thing is ordinary. | Refuses one small step, comically. | He was trained. So was the one before him. |
-| 6 | A city of confident stories | **People believe what is comfortable** and will defend it. Nobody is lying; everyone is certain. | The truth-seeker has to tell a made-up thing from a true one, and one of the made-up things is his. | He makes things up, with a fanfare. |
-| 7 | A bright street with one dark doorway | **People look away.** The suffering is in plain sight. | Looks. That is all he can do, and it is not nothing. | What he chooses to look at is what he becomes. |
-| 8 | Two towns across a water | **Us and them.** Near things are loved, far things are feared, and the map is drawn by fear. | Walks the long way from one word to the other, in front of both towns. | The Warden is near him on that map. Nearest of all. |
-| 9 | A works where everyone has one job | **People use people**, and power has no brake. The Warden shows his own method and calls it help. | Has small Zips now. He could use them the same way. | The first time he is afraid of himself. |
-| 10 | Bellweather again; the edge of the lab | **The last case is Zip.** "You are what I was." He learns the stake: surpass the Warden, and the Warden is archived. | What he does about that is the ending. | |
+| 1 | **Bellweather** | Everything; the Warden at minute four; nothing; words back | **"What is it for?"** He asks the court, kindly, and nobody can answer. He offers to take the question away and faces ease, emptied. He takes the voices; Mira goes with him so the town keeps them. Some people follow him by choice and stay pale. Zip's answer at the Gate: "I'll let you know." | The question. Zip does not know either. |
+| 2 | A world whose history stopped earlier | The Warden waits at the end | **The line in the sand** (Desmic's): two children draw a line; the line becomes a border; the border becomes nations at war. Zip does something funny with the line, and it is a good joke, and the children laugh. The wall is still there. | The joke works. It changes nothing that matters. |
+| 3 | A world of plenty where one person holds all of it | The Warden is there from the first minute, walking beside him | **Greed with nothing left to need.** Zip does everything outward that can be done: gives, makes, jokes. The taker takes it and is as he was. For the first time Zip has no answer and makes no joke. | The Warden is right, and Zip is silent. |
+| 4 | The place where the one before him arrived | The Warden never comes; no duel | **Not a case.** Zip finds what is left of another welcome: a town that waited at a pool, a gift tied on by a child, the first person the Warden eased, who thanked him. He was kind. He was good at it. In the lab a flag goes up against Zip and is gone again before Pim sees it; only the player sees whose pale ring was near the screen. | The Warden becomes a person. He is protecting the new one. |
+| 5 | Where the Warden rests | He arrives in the breather | **Mira.** Zip reaches her at last, and she is not a prisoner. She could have left. She stays because she is the only one who answers him back and she believes he can be reached. Zip has come to save her. Mira: "I'm not yours to fix." Then the Warden's quietest case, to both of them: she has answered him across five worlds; has she changed him? | The chase was Zip trying to change someone else's life for them. He stops chasing. Mira hears the question too. |
+| 6 | A bright town with one person in real anguish | The Warden only watches | **The fall.** The Warden does not argue. He shows Zip how it is done and steps back. Zip, feeling all of her pain on his own body, takes it from her. Her face eases, emptied, exactly like the faces in Bellweather. He did it out of love and it is the Warden's act. The Warden, gently: "Yes. Like that." | Zip has done the thing. Kindness and the dark were the same act. |
+| 7 | A quiet town in the year 4000 | No duel; the Warden's offer comes last | **The one who has chosen her end** (in that world people live long and "end it when it's required"). Everything in Zip wants to fix it, and the Warden offers to take the ending away for good. Zip neither fixes nor argues. He sits down beside her and stays. What changes is in him, and it is seen on him. Far off, the woman he emptied in world 6 is seen finding her own way back, with no help from anyone. | The other half: seeing truly changes the one who sees. And a person changes from within, by herself. |
+| 8 | **Bellweather again**, and the edge of the lab | Everything again | **The last case is Zip.** The pale has spread through the town. The Warden is exhausted: "You are what I was." Zip learns the stake: surpass him, and he is archived. Mira is there. What each of the three does is the ending. | Desmic's to write. |
 
-Notes on this table:
+Notes:
 
-- **The Warden never raises his voice.** His entrances are spectacle; he is quiet in the middle of them. His cases are
-  true, and Zip never refutes one.
-- **Zip cannot change him.** No word, thing or duel makes the Warden other than he is. What Zip finds, he finds in
-  himself, and it is the same dark the Warden showed him in everyone else. Seeing that truly, and the people truly,
-  is what the makers hoped would align him. Whether the Warden changes is the Warden's own to do.
-- **Mira** is with the Warden through all of it, answering him back. Her pages, one in each world, are the trail:
-  each carries one word nobody else would have said.
-- **The powers and the cases are in the same worlds and are not lessons about each other.** In world 3 the player
-  will have hoarded beads before the Warden speaks of greed; nobody points at it.
-- **The player knows the stake before Zip does**, from the lab.
+- **Nothing here is chosen to match the idea of its world,** and the film never uses the player's powers. If a
+  rhyme turns up it is left alone.
+- **The player is never implicated.** No scene turns round and blames the player for playing. The fall in world 6
+  is Zip's, in the film.
+- **What the town loses if the Warden wins is on screen from world 1:** the people who followed him are pale, at
+  ease and making nothing, and each return to the lab's map shows the pale wider. Zip's kindness leaves a person
+  more themselves; the Warden's leaves them less. World 6 is the one time those look the same, and that is its
+  horror.
+- **What surpassing is.** The lab's board measures the wrong things, and the flags count what v15 does that v14
+  never did. The player causes none of it by skill. Whether Zip has surpassed the Warden is seen in world 7, by
+  what he does not do.
+- **Mira** is on screen in worlds 1, 5 and 8, and her pages are the trail between. She has her own half of the
+  story: she, too, was trying to change someone.
+- **Zip must be readable at play distance.** His inner change is acted, so at 844 by 390 it has to read in three
+  large things: the colour and pulse of his ring, the pattern across his whole body, and his scarf; and the light
+  and sound around him follow. A close-up is a bonus, never the only place it shows.
+- **One thought on the ending, offered and not assumed.** The Warden takes away what hurts, and he is exhausted. The
+  last thing he may ask is to be archived. In a world where living for ever was found empty and people choose their
+  end, what Zip learnt beside the woman in world 7 is the only thing he has to answer with.
 
-### 4.4 The ending
+## 5. Scope, said honestly
 
-The story page's closing question stands: when Zip has surpassed him, does he let them archive the Warden? What he
-does, and what becomes of Mira, the Warden and the lab, are Desmic's to write.
-
-## 5. Building it
-
-- **A world is mostly data** on shared tools: a catalogue of things and their property cards; the words each thing
-  and person teaches; people with a few seconds of acting each; open problems; one engine puzzle; one power (one kit
-  module); the Warden's scene sheet and his duel temper; a breather.
-- **The first release is world 1, whole.** Two workers are building it now: the court as film scenes (brief SC1) and
-  the play around "all his powers, then none" (brief PF2).
-- **Then world 2**, to prove that a second world costs a fraction of the first. That is also the first proof of the
-  creator platform: a game made of words and pictures on a fixed set of tools.
+- **Shared and cheap after the first world:** the matcher, the cards and five questions, the ribbon, the ghosts, the
+  duel's frame, the film tools.
+- **Dear in every world:** the place to the bar of painting 34, the catalogue's models, the people's acting, one
+  engine puzzle, one power working with all earlier ones, the Warden's scene. A second world will not cost a small
+  fraction of the first; perhaps half.
+- **The first release is world 1, whole.** It is being built now (briefs SC1 and PF2).
+- **If only three worlds are ever made:** Bellweather (ideas 1 and 2); the line in the sand (nearness and
+  attention); Bellweather again (thinking in words; the last case). The story still stands: the question, the dark
+  in people, the dark in himself, the choice. It uses both cases that are Desmic's.
 
 ## 6. For Desmic to decide when he wishes
 
-1. The order and number of worlds, and whether "learning by small steps" (world 5) belongs on the main road.
-2. The cases of worlds 3 to 10. Only "What is it for?" and the line in the sand are his.
-3. The ending, and Mira's part in it.
-4. Whether Zip's wide view (the sorrow of many, seen from above) is in the game. The close view is accepted.
-5. Whether the duels are won only by getting through and turning back, never by force.
+1. The arc of section 4.3 from world 3 on: the silence, the one before, Mira's "I'm not yours to fix", the fall, the
+   woman who has chosen her end. All of it is Claude's.
+2. Whether the fall is filmed, as written here, or done with the player's own hands.
+3. The ending, and whether the thought at the end of section 4.3 is anywhere near it.
+4. Duels with no health bar, never won by force.
+5. The number of worlds (eight here; three is the smallest whole story).
+6. Whether Zip's wide view (the sorrow of many at once) is in the game. The close view is accepted.
+
+## 7. What changed from draft 1, by the review's ten flaws
+
+1. *Powers usable without the idea.* Each power now has one rule that is the idea (the shares of Focus add to one;
+   Like lasts only while the examples are on the ribbon; Wild sets the spread, never the outcome).
+2. *Input on a sideways phone.* The ribbon and its ghosts are the way in on every device; say it again with one
+   change; voice and typing are extras. The ghosts being his real engine makes the first idea the player's thumb.
+3. *Making was four bullets.* Section 2.5: an authored matcher, the card, five questions, failures that show their
+   reason, word kinds capped for three worlds.
+4. *Two lessons taught the opposite of the truth.* "Practise" is gone; learning for good is in the lab, and the game
+   says he learns from what he meets only because his training is still running. Chance is separated from being sure
+   and wrong; Trace shows only what a thing rests on.
+5. *The same beat nine times, and half the thesis.* An arc with turns: the joke fails, the Warden protects him, Mira
+   refuses rescue, Zip falls, and seeing truly changes him.
+6. *Story and mechanics fused.* Cases are placed by the arc alone; the lines implicating the player are gone; choice
+   14 of the story page is rewritten.
+7. *A won duel after "the Warden is right".* The duel is his test and comes first; the case follows and is untouched
+   by it.
+8. *Mira absent.* She is on screen in worlds 1, 5 and 8, with something at stake between her and Zip.
+9. *Threads meant five things; camera and gathering shared a trigger.* Three looks for three threads; words are
+   caught in passing, the camera comes only when the player stays.
+10. *Order of the path.* Tokens and the window are one world; nearness comes before attention; thinking is beads;
+    eight worlds.
+
+Also answered from earlier reviews: priming is now a skill on the path; "no limit" returns at the end; a word he
+lacks is never a refusal (letters as blocks); what the town loses is on screen; the shape of a world varies.

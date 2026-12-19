@@ -21,7 +21,7 @@ we're trying, and the gameplay that we are trying to show. Right now."
    is a verb, a meter, a count, a reward, an unlock or a goal. Nothing is gained by feeling someone. The play
    (making things with words, their limits, the surfing, the duels) is the fun; the story is what the player lives
    through while playing. They share the same places, as action and meaning share a scene in a film.
-2. **The camera tells it.** When the player slows near a person, the camera comes in and down to their eye-line,
+2. **The camera tells it.** When the player stops and stays by a person (words are caught in passing and need no stop, so gathering words never calls the camera), the camera comes in and down to their eye-line,
    the background softens, the light finds their face. No prompt and no button; walking on releases it. The
    player's attention is the only input, and where they choose to stand is how they direct the film.
 3. **People are actors.** A person's truth is in the face, the hands, the posture, the thing they do when they
@@ -38,9 +38,11 @@ we're trying, and the gameplay that we are trying to show. Right now."
 7. **Scenes breathe.** A quiet beat follows every spectacle. For a few seconds at a time nothing asks anything of
    the player, on purpose.
 8. **Nothing is explained.** No line states a lesson. The Warden's questions stay open. Pim and Gus watch and joke;
-   they never interpret what the player just saw.
+   they never interpret what the player just saw. (One allowance, for the other thread only: the lab's monitor may show the picture of an engine puzzle the player has solved with its name beside it. That names what the player did; it explains nothing, and it never touches the story's scenes.)
 
 ## Two different things
+
+**Each has its own look** (20 December, after review WR1): beads, the ribbon, ghosts and fine bright lines belong to the play and can always be touched. What Zip feels of another person is never drawn as lines: their pattern rises on his own body, and the light and sound of the scene lean with it. The Warden is colour leaving, quiet, and words lifting off people as pale glyphs.
 
 Desmic, 20 December, on puzzles set inside Zip's own engine: "I mean it works. It's a separate thing. It doesn't have to do anything. So there are two different things. How is it works internally? That we are trying to show visually through game and fun. And the deeper story behind it."
 

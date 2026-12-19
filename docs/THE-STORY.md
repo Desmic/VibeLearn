@@ -181,15 +181,16 @@ ribbon, ghosts, threads, wildness, making things up. "The gameplay should be fun
   misfires. The skiff, the Gate and the loom are not dull machines; he is new at meaning.
 - **The new costs more and is worth it [24].** A likely thing is cheap and solid; an unlikely one costs more beads
   and wobbles (Play first). That stays, and it is the same rule as the story: the unlikely word is the one the
-  Warden has no answer for, and the one that changes a person. The duel's "rare words compile strange and strong"
+  Warden has no answer for, and the one that reaches a person (a kindness that lands; it does not change what they are: section 0). The duel's "rare words compile strange and strong"
   is this rule. Being predictable is safe, cheap and never enough.
 - **Ranks are play the town offers [26],** a contest of words entered for fun, as people there enter contests.
   They are not the town judging anyone, and the bells do not keep score of Zip.
 - **Everyone's word makes things there**, so the town does not gasp at his. It is delighted the way people are at
   a child's first words, and because his come out odd [13].
-- **The Warden's test and the Warden's case are one encounter [14].** Play first has him press on a limit; the
-  story has him argue a case. Each case is staged with that place's limit: he argues that people forget by
-  swallowing Zip's oldest words; that people only repeat themselves by predicting Zip's repeat.
+- **The Warden's test and the Warden's case are two things in one visit [14]** (rewritten 20 December after review
+  WR1, to follow Desmic's "there are two different things"). The test is play: a duel of words in which he presses
+  on a limit of Zip's. The case is the story: film, quiet, true. The duel comes first and proves nothing about the
+  case; no case is chosen or staged to match a limit ([the whole game](THE-WHOLE-GAME.md) section 4.2).
 - **Two proposals, not yet agreed, because they add to the locked play:** (a) a thing Zip makes crumbles when it
   slides off his ribbon unless someone in the town has come to love it; then they mean it and it stays. (b) His two
   gifts are two ways of looking, never duties: close, he feels one person and his threads run to them (the close
