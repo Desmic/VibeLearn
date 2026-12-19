@@ -95,6 +95,7 @@ optional, each helped with a verb the player already has and none with a right a
 ## For Desmic
 
 1. Case A, case B, or A with one line of B?
-2. Who drops Zip in: the lab outside the world, or the town's own intelligence asking for help it cannot give
-   itself? (The proposal above works with the lab, as the frame has it now.)
+2. Answered 19 December: "Zip is dropped by the World Governance System, which is an mixture of humanity with AI
+   system merged together". The beats above still say "nobody sent for him" and have the lab say "He's in."; both
+   need re-telling so that the System is the one who made and placed him, and the town may or may not know.
 3. What do the town and the Warden call him, now that he is not "courier"?
