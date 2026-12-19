@@ -5,6 +5,8 @@ the stroke-of-paint treatment (B) from real frames on 12 December ("best is say=
 are built in it behind the switch `?hud=world`; the old interface is still the default. "Where it stands" below says
 what is built, what two blind testers made of it and what is next.
 
+**19 December 2026.** Zip is not a courier: the satchel at his hip and anything else of a delivery round on this page go when the level is re-told ([the story as it stands](THE-STORY.md)). His thoughts written in the air are his own (only he and the player see them), so they do not break the town's manners about writing into the common air.
+
 ## Why
 
 Desmic, 12 Dec: "what bothers me the most is HUD and text or info on screen, it is way too intrusive, also not

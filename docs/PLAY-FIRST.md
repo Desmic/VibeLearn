@@ -2,6 +2,8 @@
 
 18 December 2026 · Accepted by Desmic the same day: “Yes, lock these in.” · Written by Claude from the discussion with him · Nothing here is built yet; the first build is task PF1 (`docs/briefs/task-PF1.md`).
 
+**19 December 2026 · How this joins the story.** The play below stands unchanged. [The story as it stands](THE-STORY.md), section 6, says whose limits these are (Zip's alone: he is new, and the world answers only what he says), why the unlikely thing costs more and is the one that works, that the Warden's test and the Warden's case are one encounter, and that ranks are a contest the town offers. Read "Mira's letter" as her page (this year's first line), and the kite as whatever Desmic decides the kite becomes.
+
 ## What Desmic asked for
 
 - “there is no concrete gameplay mechanics as of now. You need to think deeply about this.”

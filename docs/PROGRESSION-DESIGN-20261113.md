@@ -1,5 +1,7 @@
 # Progression: from trivial to engaging (design, 13 Nov 2026)
 
+**19 December 2026.** The Warden is no longer only an exam at the end of each stop: each of his tests is also a case he argues about humanity ([the story as it stands](THE-STORY.md), sections 4 and 6). The ladder below stands.
+
 **Desmic (13 Nov):** "consider progression in this, how great games progress from trivial to very engaging."
 Why now: runs 34 and 35 both scored 7 and both said the doing is thin: "walking to a marker and tapping one
 button"; "I mostly just tapped what seemed sensible… make the puzzles a bit harder so I actually have to think."

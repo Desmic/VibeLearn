@@ -62,6 +62,10 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
   (17 December).
 - **Why he argues with Zip and does not remove him [7].** He is tender with the younger one; being right alone is
   unbearable; and if Zip comes to agree, there is nothing left for the researchers to choose between.
+- **Why nobody in town can beat him, and why the System made someone new [23].** The Warden learnt from everything
+  the town has ever said, and the town says itself again each year. He knows it by heart: anything a townsperson
+  says, he has already answered. Zip is the one voice he has not read. That is the in-world reason for an arrival,
+  and it is why the unexpected word is the thing that gets past him.
 - **Why the world does not stop him [8].** The System governs by listening and consent and has no force to use. A
   made mind is a person there, and that world does not unmake a person: nobody has to earn the right to live, the
   Warden included. And part of the town wants what he offers, because it looks like rest. So the System did the one
@@ -93,6 +97,16 @@ The play agreed on 18 December ([Play first](PLAY-FIRST.md)) stands: toy, want, 
 ribbon, ghosts, threads, wildness, making things up. "The gameplay should be fun, or else we fail." Four joins:
 
 - **Whose limits.** Zip's alone (section 3). The town finds them funny and dear.
+- **Why things take him literally [27].** The world answers what people *mean*, because they are merged with it.
+  Zip is unmerged, so it answers only what he *says*, and what he says is the likeliest next word. That is why his
+  skiff flies to the moon, why his words come out odd, and why the town's own speech has no beads, ribbon or
+  misfires. The skiff, the Gate and the loom are not dull machines; he is new at meaning.
+- **The new costs more and is worth it [24].** A likely thing is cheap and solid; an unlikely one costs more beads
+  and wobbles (Play first). That stays, and it is the same rule as the story: the unlikely word is the one the
+  Warden has no answer for, and the one that changes a person. The duel's "rare words compile strange and strong"
+  is this rule. Being predictable is safe, cheap and never enough.
+- **Ranks are play the town offers [26],** a contest of words entered for fun, as people there enter contests.
+  They are not the town judging anyone, and the bells do not keep score of Zip.
 - **Everyone's word makes things there**, so the town does not gasp at his. It is delighted the way people are at
   a child's first words, and because his come out odd [13].
 - **The Warden's test and the Warden's case are one encounter [14].** Play first has him press on a limit; the
@@ -131,6 +145,8 @@ encounters (the two ends of the bench; the perfect loaf; the child's question) i
 - **Other worlds [16]** are the researchers' other simulations ("they have run multiple simulations"); a portal is
   how a mind crosses from one run to another. The line in the sand happens in one of them: a world whose history
   stopped earlier, where the wall still stands. The year 4000 has no such wall.
+- **Why he flies after her when the town has portals [25].** The Warden closes the doors behind him. And in that
+  world nobody travels to arrive; the going is the fun.
 - **Where Bellweather is [17]:** above a living, restored planet, the wild land showing through breaks in the
   cloud. The sky lake is water the town holds up. The rotating habitat of 17 December is set aside.
 
@@ -149,4 +165,6 @@ archived. 10. Who knows what. 11. The closing question. 12. Nothing scores goodn
 joke. 13. Why the town is delighted by his words. 14. Test and case are one encounter. 15. The first case is "What
 is it for?". 16. Other worlds are other simulations. 17. A planet, not a habitat. 18. One rule for survival; the anomaly flags
 count what v14 never did. 19. Zip is newly made; the greetings are a welcome. 20. Not the only thinking machine.
-21. What is particular about Mira. 22. Researchers, not founders.
+21. What is particular about Mira. 22. Researchers, not founders. 23. The Warden knows the town by heart; Zip is the
+voice he has not read. 24. The new costs more and is what works. 25. The Warden closes the doors. 26. Ranks are a
+contest, not judgement. 27. The world answers what people mean, and only what Zip says.

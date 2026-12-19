@@ -2,6 +2,8 @@
 
 18 December 2026 · Local gameplay build **b-f322282596ad** · In development
 
+**19 December 2026.** This page describes the level as built. The built level still tells the older story (a courier on his round, a village of trades, a letter to deliver). [The story as it stands](THE-STORY.md) and the revised [world bible](WORLD-BIBLE.md) are what it is to be brought into line with; the list of what disagrees is in the [consistency audit](CONSISTENCY-AUDIT-20261219.md), part 4.
+
 The first level runs from Zip waking in Bellweather to safe arrival at Blossom Isle. This is the working boundary for the first review. The game continues on the island. The player should want to follow Mira before they know what a speech engine is.
 
 ## First full play on the RTX · 18 December

@@ -4,9 +4,8 @@
 world we are trying to make. I don't want any inconsistencies."
 
 **Status.** Part 1 is the supervisor's own list: the contradictions and holes in the ideas themselves, each with
-the resolution proposed. Parts 2 and 3 are two workers' line-by-line sweeps of the story pages and of the gameplay
-pages and the game's data (`docs/audit-20261219/`, brief `docs/briefs/task-CA1.md`); they are joined in when they
-report. The world bible was brought into line the same day ([what changed](WORLD-BIBLE-CHANGES-20261219.md)).
+the resolution chosen. Parts 2 and 3 are two workers' line-by-line sweeps (65 findings, brief
+`docs/briefs/task-CA1.md`). Part 4 is what the built level must change. The world bible was brought into line the same day ([what changed](WORLD-BIBLE-CHANGES-20261219.md)).
 Nothing in the game is changed by this page.
 
 **Update, same day.** Desmic: "Based on what I have told you so far, can you make things consistent?" Every item
@@ -160,5 +159,73 @@ is the lab's archive. Whether people in the town die is unanswered ([YEAR-4000](
 - `docs/FLOATING-CITY.md`: "Following the other courier".
 These wait for answers 1, 3 and 12, so they are rewritten once.
 
-## Parts 2 and 3
-Pending: `docs/audit-20261219/story-world.md` and `docs/audit-20261219/gameplay-built.md`.
+## Parts 2 and 3. The two sweeps
+
+- **Story and world pages, and the story lines in the game's data:** 29 findings with both sides quoted by file and
+  line (10 against the direction, 11 between pages, 8 holes; 13 break the story), in
+  [audit-20261219/story-world.md](audit-20261219/story-world.md).
+- **Gameplay pages and the built level's data and beats:** 36 findings (14 against the direction, 13 between pages,
+  9 holes; 11 break the story), in [audit-20261219/gameplay-built.md](audit-20261219/gameplay-built.md).
+- Not read by either sweep: the game's code outside `src/worlds/`, `src/story.ts` and `src/guide.ts` beyond
+  searches; `city/festival.ts`, `word-duel.ts`, the isle layouts and about fifteen smaller data files; AGENTS.md
+  past line 90. So the list in part 4 is a floor, not a ceiling.
+
+**What the sweeps added to part 1, now settled in [THE-STORY](THE-STORY.md):** one rule for survival (the built lab
+archives at three "anomaly flags"; choice 18); Zip is newly made, not a resident with a berth and old friends (19);
+he is not "the only machine that asks why" (20); what is particular about Mira when everyone makes by speaking
+(21); researchers, not founders (22); why nobody in town can beat the Warden and why the System made someone new
+(23); the unlikely word costs more and is the one that works (24); why he flies after her when there are portals
+(25); ranks are a contest, not judgement (26); why the skiff, the Gate and the loom take him literally (27).
+
+**Pages brought into line on 19 December:** the world bible (rewritten); START-HERE and AGENTS (the description of
+the game and the latest direction); the script, the undercurrent, Vision 2.1, the project map, the duel page, Play
+first, the in-world interface, the progression page and the floating-city page each carry a dated note saying what
+no longer holds and that THE-STORY wins. Their older bodies are kept as the record of what was built.
+
+## Part 4. What the built level must change
+
+The docs now agree with each other. **The game does not agree with them yet.** Nothing below is built. In order of
+how much each matters to a player:
+
+1. **The Warden never makes a case.** He takes voices, takes Mira, jams and plants notes. The level needs his first
+   entrance as an argument ("What is it for?", THE-STORY section 7).
+2. **No goal is helping anyone with an inner question.** Every goal is self-repair or rescue ("Get your voice
+   back", "Wake the skiff"). The level needs at least the three small street encounters, and goals worded as what
+   Zip is after, not errands.
+3. **Empathy and compassion have no expression in play.** Needs Desmic's word on the two-ways-of-looking proposal
+   before anything is built.
+4. **The lab's rule is the reverse of the stake.** The lab lines show the Warden archived and Zip archived at
+   three flags; they must show the Warden kept and the flags as "what v14 never did". The ending's "Do I tell
+   them?" and lab cut-ins 3 and 4 change with it. Voiced lines: new takes.
+5. **Zip is a courier and a resident.** About forty lines in nine data files, eleven of them voiced or printed
+   ("Morning, courier!", "Keep up, courier!", "Bellweather's courier. You beep. You blink. You think.", "little
+   courier"), the berth plates `COURIER 15` / `COURIER 14 · VACANT` (the clue that reveals the Warden: replace with
+   `ARRIVAL 15` / `ARRIVAL 14 · VACANT`, not just remove), Zip's voice direction, the lab monitor's "zip.courier",
+   the "courier tower".
+6. **The errand.** The letter, the satchel, the delivery, the postmark; "Our game!" as an old habit with Mira.
+7. **A village of trades.** Dress and names by occupation, the market, coins, "Pricey", the foundry and kiln, the
+   sign-works, a stall in every street row, "The neighbourhood is working again".
+8. **Outward problems.** The Old Bridge "closed since the storm" (and a second, different reason it is gone), the
+   ferry with "no sailings today", "We'd need a much longer rope", a radio relay with jammed channels (in a world
+   of shared minds: make it the Warden's jamming of that), guards holding Mira.
+9. **Machines as servants.** "Other bots don't.", the bell bot that "plays one tune. Has done for years": an
+   instrument, or a person with a choice.
+10. **Terms named too early.** "Greedy decoding…" on the first misfire card, "LOW PERPLEXITY!", the "How real AI
+    differs" choice, "Am I… a language model?": they belong on the lab's monitor after each idea's Name step.
+11. **The town's bells keep score** of Zip ("The bells keep score of that, apparently."): make the ranks a contest
+    he enters.
+12. **The court is not yet half garden**: no open water, breath garden, nest wall, lift envelopes, wild land below,
+    or dormant portal.
+13. **Play first itself is not in the first level yet** (beads, ribbon and ghosts exist only on the Wind Garden
+    crossing).
+14. Smaller: "breath" and "beads" are two names for one budget; Zip's voice is directed as "small"; the Loom clue
+    in the script is not the one built; the script's ending lines are not the ones built.
+
+Changing any voiced line silences it until it is acted again (`WORKFLOWS.md` section 8), so 4, 5 and 6 are one
+voice session, best done once the story's open points (THE-STORY section 9) are answered.
+
+## Still Desmic's
+Whether people die there. Kites (Play first's token and memory jokes both hang on one). Whether the hero model
+replaces today's Zip (the bible still describes the earlier body). The words "arrival" and "the one before". The
+two additions to the play (loved things stay; the two ways of looking). And any of Claude's 27 numbered choices in
+THE-STORY that he reads differently.
