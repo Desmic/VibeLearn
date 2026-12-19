@@ -269,7 +269,8 @@ cut. Each point, and where it stands (all Claude's, to overrule):
   new, and hopes.
 - **The Warden's tone read three ways.** "Evilmaxxing" is the lab's joke from outside. Inside the world he is
   sincere, gentle and tired. The "dramatic entrance" belongs to his cases, which arrive as spectacle; he himself
-  never raises his voice.
+  never raises his voice. Desmic, 20 December, on whether gentle and tired fits
+  "the dark side of humanity": "Yes, it, it does. In my view, because he is exhausted."
 - **Death, "one the Warden would love to take away."** Meant: people chose to have an end, and it hurts; the Warden
   would undo the choice and take dying away. Removing an ending is his kind of help.
 - **Paintings 35, 39 and 41 show the earlier Zip** (rabbit ears, a satchel). They stand for their world, light and
