@@ -2,6 +2,13 @@
 
 This log covers the VibeLearn project from 7 September 2026 to 19 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
 
+## Sunday 20 December 2026
+
+- Just after midnight, still on the call. Desmic chose the crown (sculpted locks), kept the chest ring, asked for an expressive scarf, and said abilities unlock through play, the opening is to be animated, and the bar is as close to a AAA game as we can get. Sheet 49 is Zip's front and back for the generator.
+- Zip's third model was generated on the Tencent studio at his word (5,408 quads, textured). Worker ZC1 started on it: clean-up, rig, face, living patterns, crown, scarf, the animation set (`docs/briefs/task-ZC1.md`).
+- His earlier words on the world were gathered into `docs/WORLD-IN-DESMIC-WORDS.md`.
+- Worker WC1 finished the Warden's first case and the Gate's question in the city level; the three street encounters are designed only. Its pictures are far from painting 41 (the Warden is a small ship in a corner, faces too small to read). Under review; not committed at the time of writing.
+
 ## Saturday 19 December 2026
 
 - Zip hero trial: the stop and the turn were re-made after Astra's second review (the stride no longer collapses; feet plant, the back foot steps under). Found that `simulate()` steps 0.05 s, so earlier clips ran 1.5 times too fast and Zip's run is 3.15 m/s; a true-speed capture mode was added to the RTX harness. Nobody has judged the true-speed clip in motion yet.
