@@ -469,4 +469,6 @@ By voice:
 
 - And, completing it: "in order to help humanity with its inner question. It is dropped into a world where it had to find its meaning, its purpose." So the two belong together: Zip is sent to help humanity with its inner questions, and the way he is made able to is that he is put into that world to find his own meaning and purpose there. He is not handed the answer.
 
+- "The doubts resolving these questions in its own self, he cannot help humanity." (The recogniser most likely misheard "Without" as "The doubts": without resolving these questions in himself, he cannot help humanity.)
+
 Decided: Claude's "Zip has no job, he is a newcomer" is rejected. Zip is put into this world for humanity's sake, to help it. What humanity needs help with is not material: it is its own shadow, and meaning. Claude's answer to his question, and a revised reading of Zip's purpose built on his words, are in [YEAR-4000](YEAR-4000.md), sections 4 and 6; both are Claude's until he says otherwise.
