@@ -1,0 +1,16 @@
+Sheet 53: the Warden, three views for modelling (front, his left side, back).
+Made 20 December 2026 by GPT-6.2 Sol (Medium) in Desmic's ChatGPT app, VibeLearn project, chat "Character Reference Sheet",
+at his word ("Yes, have Sol draw the Warden and generate his model"). One picture, one chat, two references:
+  authoring/concepts/hy3d-in/warden-41-crop-20261220.png (the Warden cut out of painting 41, enlarged)
+  authoring/concepts/out/41-warden-question-chatgpt-20261219.png (painting 41)
+Saved from the chat's share dialog (Download) and copied here from Downloads.
+Crops for the 3D generator, each padded square on the same grey, 1536 px:
+  authoring/concepts/hy3d-in/warden-front-20261220.png, warden-side-20261220.png (his left side), warden-back-20261220.png
+
+What it settles (Claude's read, for Desmic to overrule): a hooded robe in long straight folds to the ground, thin red
+lines hood to hem, a pale mask with closed eyes bowed to one side, dark lenses with a faint red glint inside the hood,
+long open hands. The great ring of discs behind him is not part of the model (built in code).
+
+Prompt, as sent:
+
+One picture, shown here in the chat. Do NOT save it to disk, do not read any other file, and write no commentary. Use exactly these two references and no others: E:\Projects\VibeLearn\experiments\bellweather-arcade\authoring\concepts\hy3d-in\warden-41-crop-20261220.png for the character, who must look exactly like that, and E:\Projects\VibeLearn\experiments\bellweather-arcade\authoring\concepts\out\41-warden-question-chatgpt-20261219.png for the painting he comes from (his material, colour and mood; he is the tall white figure in the middle). Make a modelling reference sheet of this one character for a 3D modeller: three full-figure views in one row on a plain flat mid-grey background, each filling the height of the picture: left, exactly from the front; middle, exactly from his left side in profile; right, exactly from the back. Orthographic, no perspective, all three the same size, with the hem of the robe on one ground line. The same figure in all three. He is a very tall, slender figure, about nine heads tall, in a long hooded robe of smooth white cloth with a soft ceramic sheen that falls in long straight vertical folds to the ground and hides his feet. A few thin red lines run the full length of the robe from the hood to the hem. Inside the hood is a smooth pale mask of a face with closed eyes and a calm, gentle, very tired expression; the head is bowed only slightly, so the whole mask is seen in the front view. Behind and beside the mask, deep inside the hood, sits a cluster of round dark glass lenses, each with one faint red glint. Both arms are held straight and away from the body at about forty degrees, the sleeves wide and hanging clear of the robe, with long pale hands, slender fingers open and relaxed, palms facing forward. Nothing else in the picture: no ring or halo behind him, no threads of light, no people, no dome, no landscape, no floor pattern. Flat even studio light, no glow, no particles, no cast shadows on the background, no text, no numbers, no labels. He is never black, never spiked, never purple, never frightening: he looks like someone kind who has been tired for a very long time.
