@@ -27,7 +27,7 @@ export const FIRST_WORDS_L1_STATIONS: StationSpec[] = [
     place: { anchor: 'gate-stone', r: 2.8 }, action: 'Talk to the Gate', rules: 'first-words.blossom-gate',
     decisions: [
       { id: 'destination-prediction', asks: 'Where will the Gate open, given these notes?' },
-      { id: 'context-selection', asks: 'Which notes go in the satchel?' },
+      { id: 'context-selection', asks: 'Which notes go on the clasp?' },
       { id: 'source-support', asks: 'What does Mira\'s page tell you?' },
       { id: 'literal-prediction', asks: 'The Warden plants his sign in the open Gate: where will it open now?' },
     ],
@@ -79,7 +79,7 @@ export const FIRST_WORDS_L1_STATIONS: StationSpec[] = [
     // (task R: the jam note is unsigned; Mira signs hers "M." and lanterns are hers). Task P1-L2: once the line is live
     // the relay finishes the message itself from its log (rules/RELAY_LADDER; teachcheck switches it off); the log is
     // printed on the console as it shows the lines
-    content: { pinned: '“Lantern channel 7. M.” · “Every channel jammed but 3.” · “Festival news on channel 5.”',
+    content: { pinned: '“Lantern channel 7. M.” · “The Warden jams all but 3.” · “Festival news on channel 5.”',
       slots: RELAY_LADDER.slots, ladder: RELAY_LADDER,
       log: ['“Channel 7. Mira, it\'s Zip.”', '“Surrender. It\'s over.” ×3', '“Channel 7: lanterns tonight.” ×2'] },
   },

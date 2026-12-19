@@ -84,9 +84,9 @@ export const LOOM_FAN: FanFlightSpec = {
     ['Mira sails round the lanterns.', 2],
     'Tavi sails through the clouds.',
     'Moths dance past the lanterns at night.',
-    'Wool goes to Loom market.',
+    'Wool goes to Loom fair.',
   ],
-  display: { skiff: 'Skiff', loom: 'Loom', isle: 'Isle', market: 'market' },
+  display: { skiff: 'Skiff', loom: 'Loom', isle: 'Isle', fair: 'fair' },
   detours: {
     wobbles: { isle: 'Wobble Rock', quip: 'Wobbling is still flying. Technically.' },
     sings: { isle: 'Echo Rock', quip: 'It sings! Badly. But it sings!' },
@@ -96,7 +96,7 @@ export const LOOM_FAN: FanFlightSpec = {
     moon: { isle: 'Moon Rock', quip: 'Not the moon again!' },
     '.': { isle: 'Full Stop', quip: 'Stopped mid-trip. And off it goes again.' },
     at: { isle: 'Night Rock', quip: 'At night? It\'s the middle of the day!' },
-    market: { isle: 'Loom Market', quip: 'A market! No time. Maybe on the way back.' },
+    fair: { isle: 'Loom Fair', quip: 'A fair! No time. Maybe on the way back.' },
   },
 };
 /** Loom Isle to Chime Isle: four gates a fork */

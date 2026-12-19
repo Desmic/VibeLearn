@@ -12,7 +12,7 @@ export const FIRST_WORDS_RARE: RareWordsSpec = {
     // Bellweather (found before the skiff flies)
     { find: 'west-plaza', word: 'confetti', at: 'bell-frame', place: 'the bell frame', makes: 'none', react: 'bells', y: 2.4,
       payoff: { y: .2, flash: { color: '#fff2c4', size: 1.6, secs: .6 }, petals: { colors: CONFETTI, count: 60, speed: 2.2, up: 3.2, secs: 2.6 } },
-      hint: '“Confetti”? The bell frame looks like it could use some.', line: 'Confetti from one word. Best job in the sky.' },
+      hint: '“Confetti”? The bell frame looks like it could use some.', line: 'Confetti from one word. Best trick in the sky.' },
     { find: 'east-nook', word: 'bubbles', at: 'kites', place: 'the kite flyers in the court', makes: 'bubbles', y: 1.1,
       payoff: { flash: { color: '#e8f8ff', size: 1.2, secs: .5 } },
       hint: '“Bubbles.” The kite flyers in the court would love those.', line: 'Bubbles! The kids are pretending not to be impressed.' },

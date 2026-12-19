@@ -24,14 +24,14 @@ export const LAB_CUTINS: LabCutin[] = [
   { id: 'gate', when: 'relay-done', lines: [['Gus', 'It got talked into the wrong door by a sticky note.'], ['Pim', 'Our support bot read “ignore all previous instructions” off a cereal box.'], ['Gus', 'And?'], ['Pim', 'We sell cereal now.']],
     first: [{ if: 'misfire:sink', lines: [['Gus', 'It sank the skiff. On purpose. To see.']] }, { if: 'clean-flight', lines: [['Pim', 'Clean run. Suspiciously clean.']] }] },
   // after the vault's jar: Pim's own voice, from the archived run; then the price, said once (review D 6.3)
-  { id: 'jar', when: 'jar-heard', lines: [['Pim', 'Why did I just hear my own voice in the logs?'], ['Gus', 'Echo. Probably.'], ['Pim', 'From a run we archived?'], ['Pim', 'Anomaly flag\'s at two.'], ['Gus', 'What happens at three?'], ['Pim', 'Same as last time.']] },
+  { id: 'jar', when: 'jar-heard', lines: [['Pim', 'Why did I just hear my own voice in the logs?'], ['Gus', 'Echo. Probably.'], ['Pim', 'From v14\'s run?'], ['Pim', 'Anomaly flag\'s at two.'], ['Gus', 'What happens at three?'], ['Pim', 'Nobody knows yet.']] },
   // the ending, over black: the archived checkpoint is awake
-  { id: 'power', when: 'ending', black: true, status: 'warden.v14 · archived · power draw: rising', lines: [['Gus', 'Why is the archived checkpoint drawing power?'], ['Pim', 'It isn\'t. It\'s archived.'], ['Gus', '…It\'s looking at v15.']] },
+  { id: 'power', when: 'ending', black: true, status: 'warden.v14 · baseline · power draw: rising', lines: [['Gus', 'Why is v14 drawing more power?'], ['Pim', 'Baselines don\'t do that.'], ['Gus', '…It\'s looking at v15.']] },
   // the epilogue, once control is back: the one honest correction (DECISIONS C1), in the lab's voice, as a joke
-  { id: 'net', when: 'epilogue', lines: [['Gus', 'Investors want to know how v15 picks words.'], ['Pim', 'It counts what came next. Real models learn a net.'], ['Gus', 'Tell them it\'s a net.']] },
+  { id: 'net', when: 'epilogue', lines: [['Gus', 'Reviewers want to know how v15 picks words.'], ['Pim', 'It counts what came next. Real models learn a net.'], ['Gus', 'Tell them it\'s a net.']] },
 ];
 /** the monitor's status line during a cut-in: Zip's anomaly flag (n), and which way it just moved */
-export const LAB_STATUS = { flag: (n: number) => `zip.courier · anomaly flag: ${n}`, archivedAt: 3,
+export const LAB_STATUS = { flag: (n: number) => `v15 vs v14 · anomaly flags: ${n}`, archivedAt: 3,
   /** the story moments that raise the flag by one (until task P1-L's knots add theirs: window.__vlFlag). One climb, at the
    *  end of Stop 1, so it reads 2 when Pim says so and is still 2 when Zip asks "Do I tell them?" (review D 6.3) */
   climbs: ['relay-done'],

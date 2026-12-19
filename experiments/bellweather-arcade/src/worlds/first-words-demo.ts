@@ -9,7 +9,7 @@ export const DEMO_END = {
   /** the goal while it calls (its beacon is on the lantern) */
   goal: 'Mira\'s lantern is glowing',
   /** her voice along the light, faint (a bark from the tower's window) */
-  mira: 'Zip… keep talking. They can\'t stand it.',
+  mira: 'Zip… keep talking. He can\'t stand it.',
   /** the title over the dusk, and Zip's one quiet line under it (a thought) */
   title: 'To be continued',
   // (task P1-S, review D 6.1: the twist is the ears and a number, never a speech; both explanations cut) the Warden, from

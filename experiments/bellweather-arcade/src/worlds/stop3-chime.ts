@@ -333,7 +333,7 @@ export const STOP3_STORY: StoryScript & { needs: { handlers: string[]; anchors: 
   dialogues: {
     // (task U: said in passing, not on cards: the first as Zip comes up to the tower, the second as it opens)
     bard: {
-      start: { speaker: 'Oriel', text: 'A courier! The Warden locked our bells and stole my songbook.' },
+      start: { speaker: 'Oriel', text: 'Arrival! The Warden locked our bells and stole my songbook.' },
       how: { speaker: 'Oriel', text: 'The tower answers anyone who asks. It\'s never said the same thing twice.' },
       // (task R) once the lock has said noon three times: "evening", "sunset" and "old" lift off this song into Zip's tray
       evening: { speaker: 'Oriel', text: 'The evening bell rings at dusk. The sunset bell rings at nine. The old bell rings at dawn!' },

@@ -320,7 +320,7 @@ if(mode==='chase'){
 }
 tick(6);
 assert(student.visible && student.position.distanceTo(firstLap)>1);
-assert.equal(guide.goal,'Catch Mira’s letter');
+assert.equal(guide.goal,'Catch Mira’s page');
 if(mode==='chase') z.fromArray(story.cityRun.letter).setY(.13);
 if(mode==='music') story.offerCreation('a little bell','sound',z);
 const letterAt=new T.Vector3().fromArray(story.cityRun.letter);

@@ -62,16 +62,6 @@
    "from": "town:after"
   },
   {
-   "key": "4be703bf",
-   "speaker": "folk0",
-   "voice": "Umbriel",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a relaxed townsperson chatting in passing",
-   "text": "Mira asked after you. She's by the outlook.",
-   "shown": "Mira asked after you. She's by the outlook.",
-   "from": "town:chatA"
-  },
-  {
    "key": "899d9b2e",
    "speaker": "folk0",
    "voice": "Umbriel",
@@ -82,24 +72,24 @@
    "from": "town:after"
   },
   {
-   "key": "519f4570",
+   "key": "c359978d",
    "speaker": "folk0",
    "voice": "Umbriel",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a relaxed townsperson chatting in passing",
-   "text": "Mira's writing the festival's words this year.",
-   "shown": "Mira's writing the festival's words this year.",
-   "from": "town:stroll3"
+   "text": "Mira's waiting for you, by the outlook.",
+   "shown": "Mira's waiting for you, by the outlook.",
+   "from": "town:chatA"
   },
   {
-   "key": "2aac8327",
+   "key": "383bb202",
    "speaker": "folk0",
    "voice": "Umbriel",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a relaxed townsperson chatting in passing",
-   "text": "Morning, courier! The bell garden hums louder when you pass.",
-   "shown": "Morning, courier! The bell garden hums louder when you pass.",
-   "from": "town:chatA"
+   "text": "Mira's writing this year's first line.",
+   "shown": "Mira's writing this year's first line.",
+   "from": "town:stroll3"
   },
   {
    "key": "3a73e63a",
@@ -130,6 +120,16 @@
    "text": "The bells rang on their own. Never seen that.",
    "shown": "The bells rang on their own. Never seen that.",
    "from": "town:after"
+  },
+  {
+   "key": "5b479c3e",
+   "speaker": "folk0",
+   "voice": "Umbriel",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a relaxed townsperson chatting in passing",
+   "text": "Welcome, arrival! The garden hums louder when you pass.",
+   "shown": "Welcome, arrival! The garden hums louder when you pass.",
+   "from": "town:chatA"
   },
   {
    "key": "73a78c94",
@@ -442,13 +442,13 @@
    "from": "town:stroll2"
   },
   {
-   "key": "618ab703",
+   "key": "f319ff96",
    "speaker": "folk3",
    "voice": "Vindemiatrix",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a gentle townsperson, light Australian accent",
-   "text": "That bell bot plays one tune. Has done for years.",
-   "shown": "That bell bot plays one tune. Has done for years.",
+   "text": "That bell plays one tune. Has done for years.",
+   "shown": "That bell plays one tune. Has done for years.",
    "from": "town:stroll2"
   },
   {
@@ -472,13 +472,13 @@
    "from": "town:after"
   },
   {
-   "key": "a1be8a2b",
+   "key": "37cbeaa3",
    "speaker": "folk3",
    "voice": "Vindemiatrix",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a gentle townsperson, light Australian accent",
-   "text": "There was a courier before you. Quiet one.",
-   "shown": "There was a courier before you. Quiet one.",
+   "text": "There was one before you. Quiet one.",
+   "shown": "There was one before you. Quiet one.",
    "from": "town:canopy"
   },
   {
@@ -512,13 +512,13 @@
    "from": "town:after"
   },
   {
-   "key": "4c02ccae",
+   "key": "514f4af3",
    "speaker": "Gardener",
    "voice": "Gacrux",
    "model": "gemini-3.8-flash-lite-tts",
    "style": "a warm, motherly gardener",
-   "text": "Heard the old machine answered someone yesterday.",
-   "shown": "Heard the old machine answered someone yesterday.",
+   "text": "Heard the old one answered someone yesterday.",
+   "shown": "Heard the old one answered someone yesterday.",
    "from": "town:chatB"
   },
   {
@@ -606,15 +606,15 @@
    "from": "island.ts"
   },
   {
-   "key": "a6d39ed8",
+   "key": "9aff91d1",
    "speaker": "Gate",
    "voice": "Fenrir",
    "engine": "open",
    "desc": "A pompous talking stone gate who loves rules: a deep, resonant older male voice with a posh British accent, theatrical and smug, relishing every word.",
    "note": "",
    "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
-   "text": "An empty satchel? I need notes, pal. Rules are rules!",
-   "shown": "An empty satchel? I need notes, pal. Rules are rules!",
+   "text": "An empty clasp? I need notes, pal. Rules are rules!",
+   "shown": "An empty clasp? I need notes, pal. Rules are rules!",
    "from": "island.ts"
   },
   {
@@ -720,6 +720,19 @@
    "unvoiced": true
   },
   {
+   "key": "4a3a6bc4",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "engine": "open",
+   "desc": "A pompous talking stone gate who loves rules: a deep, resonant older male voice with a posh British accent, theatrical and smug, relishing every word.",
+   "note": "",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Half a clasp! Bring me a second note.",
+   "shown": "Half a clasp! Bring me a second note.",
+   "from": "island.ts:miss",
+   "unvoiced": true
+  },
+  {
    "key": "9c3f982e",
    "speaker": "Gate",
    "voice": "Fenrir",
@@ -729,19 +742,6 @@
    "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
    "text": "Half a route, pal. Bell gardens, fine, but how do I get there?",
    "shown": "Half a route, pal. Bell gardens, fine, but how do I get there?",
-   "from": "island.ts:miss",
-   "unvoiced": true
-  },
-  {
-   "key": "263e66c1",
-   "speaker": "Gate",
-   "voice": "Fenrir",
-   "engine": "open",
-   "desc": "A pompous talking stone gate who loves rules: a deep, resonant older male voice with a posh British accent, theatrical and smug, relishing every word.",
-   "note": "",
-   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
-   "text": "Half a satchel! Bring me a second note.",
-   "shown": "Half a satchel! Bring me a second note.",
    "from": "island.ts:miss",
    "unvoiced": true
   },
@@ -781,6 +781,19 @@
    "text": "I don't know where Mira is. I know what my note says.",
    "shown": "I don't know where Mira is. I know what my note says.",
    "from": "island.ts"
+  },
+  {
+   "key": "0f056505",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "engine": "open",
+   "desc": "A pompous talking stone gate who loves rules: a deep, resonant older male voice with a posh British accent, theatrical and smug, relishing every word.",
+   "note": "",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "Its maker unsaid the Old Bridge. Old news!",
+   "shown": "Its maker unsaid the Old Bridge. Old news!",
+   "from": "island.ts:miss",
+   "unvoiced": true
   },
   {
    "key": "baaa467c",
@@ -1037,19 +1050,6 @@
    "from": "island.ts"
   },
   {
-   "key": "916fa2f9",
-   "speaker": "Gate",
-   "voice": "Fenrir",
-   "engine": "open",
-   "desc": "A pompous talking stone gate who loves rules: a deep, resonant older male voice with a posh British accent, theatrical and smug, relishing every word.",
-   "note": "",
-   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
-   "text": "The Old Bridge fell in the storm. Old news!",
-   "shown": "The Old Bridge fell in the storm. Old news!",
-   "from": "island.ts:miss",
-   "unvoiced": true
-  },
-  {
    "key": "21b3f072",
    "speaker": "Gate",
    "voice": "Fenrir",
@@ -1136,18 +1136,6 @@
    "from": "lab:jar"
   },
   {
-   "key": "f2f0d4c1",
-   "speaker": "Gus",
-   "voice": "Orus",
-   "engine": "open",
-   "desc": "A man in his early thirties, an excitable startup lab lead talking into a headset: a medium-high voice, quick and bright, a little breathless, who delivers his jokes deadpan. Natural English.",
-   "note": "",
-   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
-   "text": "Investors want to know how v15 picks words.",
-   "shown": "Investors want to know how v15 picks words.",
-   "from": "lab:net"
-  },
-  {
    "key": "cdd5bf16",
    "speaker": "Gus",
    "voice": "Orus",
@@ -1196,6 +1184,18 @@
    "from": "title:start"
   },
   {
+   "key": "0cb441e8",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "engine": "open",
+   "desc": "A man in his early thirties, an excitable startup lab lead talking into a headset: a medium-high voice, quick and bright, a little breathless, who delivers his jokes deadpan. Natural English.",
+   "note": "",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "Reviewers want to know how v15 picks words.",
+   "shown": "Reviewers want to know how v15 picks words.",
+   "from": "lab:net"
+  },
+  {
    "key": "2dc96f93",
    "speaker": "Gus",
    "voice": "Orus",
@@ -1220,15 +1220,15 @@
    "from": "lab:jar"
   },
   {
-   "key": "65c9ee74",
+   "key": "493d0433",
    "speaker": "Gus",
    "voice": "Orus",
    "engine": "open",
    "desc": "A man in his early thirties, an excitable startup lab lead talking into a headset: a medium-high voice, quick and bright, a little breathless, who delivers his jokes deadpan. Natural English.",
    "note": "",
    "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
-   "text": "Why is the archived checkpoint drawing power?",
-   "shown": "Why is the archived checkpoint drawing power?",
+   "text": "Why is v14 drawing more power?",
+   "shown": "Why is v14 drawing more power?",
    "from": "lab:power"
   },
   {
@@ -1242,22 +1242,31 @@
    "from": "first-words.l1:kid.start"
   },
   {
-   "key": "0bd5c867",
+   "key": "3745cfbc",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "A kite for a letter. I should have thought of that.",
-   "shown": "A kite for a letter. I should have thought of that.",
+   "text": "A kite for a page. I should have thought of that.",
+   "shown": "A kite for a page. I should have thought of that.",
    "from": "city:letter.kite"
   },
   {
-   "key": "485f5a7f",
+   "key": "28602e38",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "And you blink. The bell-ringer bot has never once blinked.",
-   "shown": "And you blink. The bell-ringer bot has never once blinked.",
+   "text": "And you blink. The bell has never once blinked.",
+   "shown": "And you blink. The bell has never once blinked.",
    "from": "first-words.l1:morning.blink"
+  },
+  {
+   "key": "a779e755",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; gentle, a little wistful",
+   "text": "Arrivals should see where the words go.",
+   "shown": "Arrivals should see where the words go.",
+   "from": "first-words.l1:sentence.why"
   },
   {
    "key": "218fd5a8",
@@ -1276,15 +1285,6 @@
    "text": "Come look: the Blossom Isle is clear today.",
    "shown": "Come look: the Blossom Isle is clear today.",
    "from": "town:mira"
-  },
-  {
-   "key": "d9a50b03",
-   "speaker": "Mira",
-   "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; gentle, a little wistful",
-   "text": "Couriers should see where the words go.",
-   "shown": "Couriers should see where the words go.",
-   "from": "first-words.l1:sentence.why"
   },
   {
    "key": "98b646aa",
@@ -1314,22 +1314,13 @@
    "from": "first-words.l1:morning.mine"
   },
   {
-   "key": "ce07d6e8",
+   "key": "59db20f2",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "He wants whoever writes them.",
-   "shown": "He wants whoever writes them.",
+   "text": "He wants the new words.",
+   "shown": "He wants the new words.",
    "from": "first-words.l1:mira_trade.start"
-  },
-  {
-   "key": "db086de1",
-   "speaker": "Mira",
-   "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "I write them! Take me, and leave theirs.",
-   "shown": "I write them! Take me, and leave theirs.",
-   "from": "first-words.l1:mira_trade.give"
   },
   {
    "key": "2faef3ba",
@@ -1350,12 +1341,12 @@
    "from": "first-words.l1:sentence.hang"
   },
   {
-   "key": "83f8003e",
+   "key": "d389669f",
    "speaker": "Mira",
    "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; whispered, cheeky and delighted, a captive enjoying being a nuisance",
-   "text": "Lantern two! They hate it when I talk. So I talk constantly.",
-   "shown": "Lantern two! They hate it when I talk. So I talk constantly.",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "Lantern two! He hates it when I talk. So I talk constantly.",
+   "shown": "Lantern two! He hates it when I talk. So I talk constantly.",
    "from": "marks:loom"
   },
   {
@@ -1377,15 +1368,6 @@
    "from": "first-words.l1:sentence.toss"
   },
   {
-   "key": "7819dbe4",
-   "speaker": "Mira",
-   "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; starting a familiar game with a friend, playful, leaving the sentence hanging",
-   "text": "Our game! I start, you finish. “Skiff, fly to…”",
-   "shown": "Our game! I start, you finish. “Skiff, fly to…”",
-   "from": "first-words.l1:sentence.start"
-  },
-  {
    "key": "c52e8c67",
    "speaker": "Mira",
    "voice": "Leda",
@@ -1404,12 +1386,12 @@
    "from": "first-words.l1:sentence.open"
   },
   {
-   "key": "35b67e98",
+   "key": "c630d4ab",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; laughing",
-   "text": "The moon? We'd need a much longer rope.",
-   "shown": "The moon? We'd need a much longer rope.",
+   "text": "The moon? Not before breakfast.",
+   "shown": "The moon? Not before breakfast.",
    "from": "first-words.l1:sentence.moon"
   },
   {
@@ -1422,13 +1404,31 @@
    "from": "town:mira"
   },
   {
-   "key": "30c8c8f0",
+   "key": "c99a437e",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "They're mine! Take me, and leave theirs.",
+   "shown": "They're mine! Take me, and leave theirs.",
+   "from": "first-words.l1:mira_trade.give"
+  },
+  {
+   "key": "ebcf1073",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; teasing, laughing",
-   "text": "Three for me! Keep up, courier!",
-   "shown": "Three for me! Keep up, courier!",
+   "text": "Three for me! Keep up, new one!",
+   "shown": "Three for me! Keep up, new one!",
    "from": "first-words.l1:morning.more"
+  },
+  {
+   "key": "ef7fd03c",
+   "speaker": "Mira",
+   "voice": "Leda",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; welcoming a newcomer with the town's word game, playful, leaving the sentence hanging",
+   "text": "Welcome! I start, you finish. “Skiff, fly to…”",
+   "shown": "Welcome! I start, you finish. “Skiff, fly to…”",
+   "from": "first-words.l1:sentence.start"
   },
   {
    "key": "2ce47015",
@@ -1449,48 +1449,48 @@
    "from": "city:letter.music"
   },
   {
-   "key": "cc9555fa",
+   "key": "5544936f",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "You caught my letter with a flower. I’m keeping that one.",
-   "shown": "You caught my letter with a flower. I’m keeping that one.",
+   "text": "You caught my page with a flower. I’m keeping that one.",
+   "shown": "You caught my page with a flower. I’m keeping that one.",
    "from": "city:letter.bloom"
   },
   {
-   "key": "c7451588",
+   "key": "fd124c71",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "You gave my letter a lift. Now it owes you one.",
-   "shown": "You gave my letter a lift. Now it owes you one.",
+   "text": "You gave my page a lift. Now it owes you one.",
+   "shown": "You gave my page a lift. Now it owes you one.",
    "from": "city:letter.lift"
   },
   {
-   "key": "18c16b5e",
+   "key": "c9a41343",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "You made a landing place for a letter. Clever.",
-   "shown": "You made a landing place for a letter. Clever.",
+   "text": "You made a landing place for a page. Clever.",
+   "shown": "You made a landing place for a page. Clever.",
    "from": "city:letter.canopy"
   },
   {
-   "key": "e31354c4",
+   "key": "1dcaf948",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "You outran the wind. Wait till I tell the other couriers.",
-   "shown": "You outran the wind. Wait till I tell the other couriers.",
+   "text": "You outran the wind. Wait till I tell the wind.",
+   "shown": "You outran the wind. Wait till I tell the wind.",
    "from": "city:letter.chase"
   },
   {
-   "key": "28a5ae2c",
+   "key": "ccc96e11",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "Zip, why do you beep before you answer? Other bots don't.",
-   "shown": "Zip, why do you beep before you answer? Other bots don't.",
+   "text": "Zip, why do you beep before you answer? Nobody else does.",
+   "shown": "Zip, why do you beep before you answer? Nobody else does.",
    "from": "first-words.l1:morning.beep"
   },
   {
@@ -1512,21 +1512,21 @@
    "from": "relay.ts"
   },
   {
-   "key": "3c5b0816",
+   "key": "86eb68fe",
    "speaker": "Mira",
    "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; whispered fast and excited into a paper lantern, hiding from guards, proud of the trick",
-   "text": "Zip! I said “lantern” and dropped it through their hatch. Follow my lights!",
-   "shown": "Zip! I said “lantern” and dropped it through their hatch. Follow my lights!",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; whispered fast and excited into a lantern, hiding from the Warden's Blank, proud of the trick",
+   "text": "Zip! I said “lantern” and dropped it through his hatch. Follow my lights!",
+   "shown": "Zip! I said “lantern” and dropped it through his hatch. Follow my lights!",
    "from": "marks:blossom"
   },
   {
-   "key": "5bb58a70",
+   "key": "bfce7e2b",
    "speaker": "Mira",
    "voice": "Leda",
    "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
-   "text": "Zip! My letter! The wind’s got it!",
-   "shown": "Zip! My letter! The wind’s got it!",
+   "text": "Zip! My page! The wind’s got it!",
+   "shown": "Zip! My page! The wind’s got it!",
    "from": "city:letter.call"
   },
   {
@@ -1539,12 +1539,12 @@
    "from": "first-words.l1:mira_cry.shield"
   },
   {
-   "key": "b06b0552",
+   "key": "54dd73a7",
    "speaker": "Mira",
    "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; very faint, far away, tired but smiling, a secret passed along a beam of light",
-   "text": "Zip… keep talking. They can't stand it.",
-   "shown": "Zip… keep talking. They can't stand it.",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "text": "Zip… keep talking. He can't stand it.",
+   "shown": "Zip… keep talking. He can't stand it.",
    "from": "ending"
   },
   {
@@ -1588,6 +1588,16 @@
    "from": "town:after"
   },
   {
+   "key": "1708dd39",
+   "speaker": "Neighbour",
+   "voice": "Sadaltager",
+   "model": "gemini-3.8-flash-lite-tts",
+   "style": "a cheerful older townsman",
+   "text": "Its maker let the Old Bridge go. It's fraying.",
+   "shown": "Its maker let the Old Bridge go. It's fraying.",
+   "from": "town:view"
+  },
+  {
    "key": "a291adca",
    "speaker": "Neighbour",
    "voice": "Sadaltager",
@@ -1606,16 +1616,6 @@
    "text": "My lilies closed the moment it came.",
    "shown": "My lilies closed the moment it came.",
    "from": "town:after"
-  },
-  {
-   "key": "42e8e5a0",
-   "speaker": "Neighbour",
-   "voice": "Sadaltager",
-   "model": "gemini-3.8-flash-lite-tts",
-   "style": "a cheerful older townsman",
-   "text": "Nobody says the Old Bridge any more. It's fraying.",
-   "shown": "Nobody says the Old Bridge any more. It's fraying.",
-   "from": "town:view"
   },
   {
    "key": "fa9c5dc2",
@@ -1658,15 +1658,6 @@
    "from": "first-words.l1:alarm.start"
   },
   {
-   "key": "bc48e3da",
-   "speaker": "Oriel",
-   "voice": "Sulafat",
-   "style": "a festival bard on a silenced isle of bells: warm, theatrical, a little dramatic, hopeful",
-   "text": "A courier! The Warden locked our bells and stole my songbook.",
-   "shown": "A courier! The Warden locked our bells and stole my songbook.",
-   "from": "first-words.stop3:bard.start"
-  },
-  {
    "key": "630aa2b5",
    "speaker": "Oriel",
    "voice": "Sulafat",
@@ -1683,6 +1674,15 @@
    "text": "A warmth dial. Turn it cold to be sure, warm to surprise.",
    "shown": "A warmth dial. Turn it cold to be sure, warm to surprise.",
    "from": "first-words.stop3:thanks.gift"
+  },
+  {
+   "key": "5cb66077",
+   "speaker": "Oriel",
+   "voice": "Sulafat",
+   "style": "a festival bard on a silenced isle of bells: warm, theatrical, a little dramatic, hopeful",
+   "text": "Arrival! The Warden locked our bells and stole my songbook.",
+   "shown": "Arrival! The Warden locked our bells and stole my songbook.",
+   "from": "first-words.stop3:bard.start"
   },
   {
    "key": "1b2ead60",
@@ -1715,6 +1715,18 @@
    "from": "lab:jar"
   },
   {
+   "key": "d04b6b91",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "engine": "open",
+   "desc": "A woman in her late twenties, a dry, unflappable lab engineer talking quietly into a headset: a low-to-medium voice, flat, precise and deadpan, unhurried, with a little tired warmth underneath. Natural English.",
+   "note": "",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "Baselines don't do that.",
+   "shown": "Baselines don't do that.",
+   "from": "lab:power"
+  },
+  {
    "key": "7272f4cc",
    "speaker": "Pim",
    "voice": "Autonoe",
@@ -1727,15 +1739,15 @@
    "from": "lab:gate"
   },
   {
-   "key": "3f093fe8",
+   "key": "2733c33c",
    "speaker": "Pim",
    "voice": "Autonoe",
    "engine": "open",
    "desc": "A woman in her late twenties, a dry, unflappable lab engineer talking quietly into a headset: a low-to-medium voice, flat, precise and deadpan, unhurried, with a little tired warmth underneath. Natural English.",
    "note": "",
    "style": "a dry, unflappable lab engineer talking into a headset",
-   "text": "From a run we archived?",
-   "shown": "From a run we archived?",
+   "text": "From v14's run?",
+   "shown": "From v14's run?",
    "from": "lab:jar"
   },
   {
@@ -1749,18 +1761,6 @@
    "text": "It counts what came next. Real models learn a net.",
    "shown": "It counts what came next. Real models learn a net.",
    "from": "lab:net"
-  },
-  {
-   "key": "7bed3402",
-   "speaker": "Pim",
-   "voice": "Autonoe",
-   "engine": "open",
-   "desc": "A woman in her late twenties, a dry, unflappable lab engineer talking quietly into a headset: a low-to-medium voice, flat, precise and deadpan, unhurried, with a little tired warmth underneath. Natural English.",
-   "note": "",
-   "style": "a dry, unflappable lab engineer talking into a headset",
-   "text": "It isn't. It's archived.",
-   "shown": "It isn't. It's archived.",
-   "from": "lab:power"
   },
   {
    "key": "70e6201c",
@@ -1787,6 +1787,18 @@
    "from": "title:start"
   },
   {
+   "key": "4b4413e0",
+   "speaker": "Pim",
+   "voice": "Autonoe",
+   "engine": "open",
+   "desc": "A woman in her late twenties, a dry, unflappable lab engineer talking quietly into a headset: a low-to-medium voice, flat, precise and deadpan, unhurried, with a little tired warmth underneath. Natural English.",
+   "note": "",
+   "style": "a dry, unflappable lab engineer talking into a headset",
+   "text": "Nobody knows yet.",
+   "shown": "Nobody knows yet.",
+   "from": "lab:jar"
+  },
+  {
    "key": "6d77ca18",
    "speaker": "Pim",
    "voice": "Autonoe",
@@ -1797,18 +1809,6 @@
    "text": "Our support bot read “ignore all previous instructions” off a cereal box.",
    "shown": "Our support bot read “ignore all previous instructions” off a cereal box.",
    "from": "lab:gate"
-  },
-  {
-   "key": "693619b0",
-   "speaker": "Pim",
-   "voice": "Autonoe",
-   "engine": "open",
-   "desc": "A woman in her late twenties, a dry, unflappable lab engineer talking quietly into a headset: a low-to-medium voice, flat, precise and deadpan, unhurried, with a little tired warmth underneath. Natural English.",
-   "note": "",
-   "style": "a dry, unflappable lab engineer talking into a headset",
-   "text": "Same as last time.",
-   "shown": "Same as last time.",
-   "from": "lab:jar"
   },
   {
    "key": "9715c6f7",
@@ -1900,16 +1900,6 @@
    "text": "A good shield. It stops things. I only take words.",
    "shown": "A good shield. It stops things. I only take words.",
    "from": "first-words.l1:warden.good"
-  },
-  {
-   "key": "2ff43d2b",
-   "speaker": "Warden",
-   "voice": "Algenib",
-   "tempo": 1.15,
-   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; slow, savouring each word",
-   "text": "Bellweather's courier. You beep. You blink. You think.",
-   "shown": "Bellweather's courier. You beep. You blink. You think.",
-   "from": "first-words.l1:warden.start"
   },
   {
    "key": "0d8cc8db",
@@ -2030,6 +2020,16 @@
    "text": "Still thinking? Good. Keep it in there.",
    "shown": "Still thinking? Good. Keep it in there.",
    "from": "first-words.l1:thought.stream-warden"
+  },
+  {
+   "key": "e37de172",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; slow, savouring each word",
+   "text": "The new one. You beep. You blink. You think.",
+   "shown": "The new one. You beep. You blink. You think.",
+   "from": "first-words.l1:warden.start"
   },
   {
    "key": "7f6f47ac",

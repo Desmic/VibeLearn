@@ -49,16 +49,16 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   };
   // VL_GPU=1 (on the PC): a real Chrome on the discrete GPU instead of software GL, so the same probes run on the RTX
   const browser = localRTX || process.env.VL_GPU
-    ? await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist',
+    ? await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio',
       ...(localRTX ? offlineChromeArgs : [])] })
-    : await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    : await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
   // How the test player acts (--input): 'mouse' (clicks; the old default), 'keyboard' (a laptop:
   // E to act, Space to read on, number keys to choose, WASD), or 'touch' (a phone: taps and the
   // thumb stick). Keyboard runs on a laptop-shaped screen; the others on a phone-shaped one.
   const desk = INPUT === 'keyboard';
   // --viewport WxH (or VL_VIEWPORT): another screen, e.g. a phone held sideways (844x390, 932x430: landscape first, 13 Nov)
   const VP = (arg('viewport', process.env.VL_VIEWPORT ?? '').match(/^(\d+)x(\d+)$/) ?? []).slice(1).map(Number);
-  const viewport = VP.length ? { width: VP[0], height: VP[1] } : desk ? { width: 1024, height: 640 } : { width: 393, height: 760 };
+  const viewport = VP.length ? { width: VP[0], height: VP[1] } : desk ? { width: 1024, height: 640 } : { width: 844, height: 390 };
   const orientation = `${viewport.width >= viewport.height ? 'landscape' : 'portrait'} ${viewport.width}x${viewport.height}`;
   const ctx = await browser.newContext({ ...(localRTX ? { serviceWorkers: 'block' } : {}), viewport, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
   if (localRTX) {

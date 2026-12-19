@@ -10,14 +10,14 @@
 //   stroll2: the bell bot's one safe tune (the Warden's way: the jar's one line, Oriel's one verse)
 //   stroll3: Mira writes the festival's words ("I write them! Take me, and leave theirs.")
 export const TOWN_LINES: Record<string, string[]> = {
-  chatA: ['Morning, courier! The bell garden hums louder when you pass.', 'Mira asked after you. She\'s by the outlook.'],
-  chatB: ['Mind the lilies. They close at the first bell.', 'Heard the old machine answered someone yesterday.'],
-  view: ['Nobody says the Old Bridge any more. It\'s fraying.', 'The falls sing on still days. Listen.'],
-  canopy: ['There was a courier before you. Quiet one.', 'Never asked anyone a single question. Not like you.'],
+  chatA: ['Welcome, arrival! The garden hums louder when you pass.', 'Mira\'s waiting for you, by the outlook.'],
+  chatB: ['Mind the lilies. They close at the first bell.', 'Heard the old one answered someone yesterday.'],
+  view: ['Its maker let the Old Bridge go. It\'s fraying.', 'The falls sing on still days. Listen.'],
+  canopy: ['There was one before you. Quiet one.', 'Never asked anyone a single question. Not like you.'],
   reader: ['Shh. I\'m reading about the first words ever sent.', 'Every message here starts small. One word, then the next.'],
   stroll1: ['See the tower on the horizon? Gran called it the testing tower.', 'Nobody passed, she said. Then nobody asked.'],
-  stroll2: ['That bell bot plays one tune. Has done for years.', 'Same tune every hour. Safe, I suppose.'],
-  stroll3: ['Mira\'s writing the festival\'s words this year.', 'Don\'t tell her I peeked. It rhymes!'],
+  stroll2: ['That bell plays one tune. Has done for years.', 'Same tune every hour. Safe, I suppose.'],
+  stroll3: ['Mira\'s writing this year\'s first line.', 'Don\'t tell her I peeked. It rhymes!'],
   mira: ['There you are, Zip! The garden bell has been waiting for you.', 'Come look: the Blossom Isle is clear today.'],
 };
 /** After the Warden's attack the town talks about nothing else (anyone may say any of these). */

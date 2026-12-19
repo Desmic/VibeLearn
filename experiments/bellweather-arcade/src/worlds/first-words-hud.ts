@@ -50,12 +50,12 @@ export const HUD_WORLD = {
   /** Zip's thought carries the goal: the short thought for a goal (first match), else the goal itself, lower case, counts dropped */
   // (task P1-H2b, run 55: "I did not know what get your voice back meant in practice": each thought names an act and a thing)
   goalThoughts: [
-    [/Mira’s letter/i, 'Catch the letter, or tap my chest to make something.'],
-    [/voice back/i, 'My voice! Catch the spark in the bell garden.'],
+    [/Mira’s page/i, 'Catch her page, or tap my chest to make something.'],
+    [/find your voice/i, 'My voice! Catch the spark in the bell garden.'],
     [/skiff's words/i, 'find two words for the skiff'],
     [/wake the skiff/i, 'now wake the skiff'],
     [/hang the lantern/i, 'hang the lantern on the skiff'],
-    [/take the satchel/i, 'take that satchel by the landing'],
+    [/take the clasp/i, 'take that clasp by the landing'],
     [/notes|boards/i, 'read the notes on the boards'],
     [/gate/i, 'bring my notes to the gate'],
     [/board the skiff/i, 'board the skiff again'],

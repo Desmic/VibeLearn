@@ -149,7 +149,7 @@ const markCheck = async (id, re, reply) => {
 await segment('way', async () => {
   const root = process.argv.includes('--root') ? process.argv[process.argv.indexOf('--root') + 1] : 'out';
   const { wayWord } = await import((await import('node:url')).pathToFileURL((await import('node:path')).resolve(root, 'src/worlds/first-words-way.js')).href);
-  for (const [g, w] of [['Take the satchel by the landing', 'satchel'], ['Hang the lantern on the skiff', 'skiff'], ['Catch “the” (2 of 3)', 'the'], ['Board the skiff to Loom Isle', 'skiff'], ['Take your notes to the gate', 'gate'], ['Get your voice back', null],
+  for (const [g, w] of [['Take the clasp by the landing', 'clasp'], ['Hang the lantern on the skiff', 'skiff'], ['Catch “the” (2 of 3)', 'the'], ['Board the skiff to Loom Isle', 'skiff'], ['Take your notes to the gate', 'gate'], ['Find your voice', null],
     // a word in hand, said at a place: the thread spells the place (run 46: "nothing showed me where that was")
     ['Say “bloom” at the bare bed', 'bed'], ['Say “kite” at the outlook wind', 'outlook'], ['Say “lantern” at the skiff\'s hook', 'hook']])
     check(`the way thread under "${g}" spells ${w ?? 'nothing (plain letters)'}`, wayWord(g) === w, String(wayWord(g)));
@@ -254,7 +254,7 @@ await segment('meet', async () => {
     const m = d.made.find(m => m.by === 'Baker'); check('the rule first: within 6 s of waking a neighbour\'s word is a thing in front of Zip, no cutscene', !!m && m.t - d.morning.wake <= 6 && !(await page.evaluate(() => window.__arcade.snapshot().shot)), JSON.stringify({ made: d.made, wake: d.morning.wake }));
     await shot('bread'); }
   const cityDelivery = await page.evaluate(()=>!!window.__vlStory.cityRun?.letter);
-  const target = cityDelivery ? /Catch Mira’s letter/ : /Catch “bloom”/;
+  const target = cityDelivery ? /Catch Mira’s page/ : /Catch “bloom”/;
   check('a named target at wake', target.test(await goal() ?? ''), await goal());
   // the first floating word is beside Zip where the camera sees it, not behind his head (run 46, the supervisor on the RTX)
   { let w = null; for (let k = 0; k < 16 && !w; k++) { w = await page.evaluate(() => { const o = window.__vlStory.debug.morning.offer; if (!o) return null; const z = window.__arcade.snapshot().position, C = window.__vlDebug.camera, V = C.position.constructor;
@@ -784,7 +784,7 @@ const boardSpot = async id => { const D = await built('src/kit/dress.js'), I = (
 await segment('isle', async () => {
   if (await beat() !== 'isle') { await open('&title=0&beat=land'); }
   // (the Gate's greeting goes by itself after a read: opened straight at the landing, it may have gone while the isle loaded)
-  if (!/Take the satchel/.test(await goal() ?? '')) await card('OK');
+  if (!/Take the clasp/.test(await goal() ?? '')) await card('OK');
   check('island art dressed (kit loaded)', await waitFor(() => page.evaluate(() => !!window.__vlDebug.scene.getObjectByName('island-dressing:blossom-isle')), 60000));
   await shot('arrive');
   await markCheck('blossom', /hatch/, /Show-off/);
@@ -800,7 +800,7 @@ await segment('isle', async () => {
     check('a tap on the satchel from across the landing walks Zip there and takes it', took); }
   if (!(await page.locator('.satchel-bar:not([hidden])').isVisible())) { await pose(2.3, 52.6); await act('satchel'); }
   // (task U) what the satchel is for is Zip's thought in passing, not a card with "Got it"
-  check('the satchel is explained in passing (no card to confirm)', !(await page.locator('.story-card:not([hidden])').isVisible()) && (await page.evaluate(() => [...window.__vlGuide.thoughtState.shown, window.__vlGuide.thoughtState.showing ?? '', ...window.__vlGuide.thoughtState.queue].join(' '))).includes('satchel for notes'), JSON.stringify(await page.evaluate(() => window.__vlGuide.thoughtState)));
+  check('the clasp is explained in passing (no card to confirm)', !(await page.locator('.story-card:not([hidden])').isVisible()) && (await page.evaluate(() => [...window.__vlGuide.thoughtState.shown, window.__vlGuide.thoughtState.showing ?? '', ...window.__vlGuide.thoughtState.queue].join(' '))).includes('clasp for notes'), JSON.stringify(await page.evaluate(() => window.__vlGuide.thoughtState)));
   // take a note; if the press didn't take (seen once in ~5 laptop runs at software frame rates),
   // say what the prompt was (a real dropped press would be a bug) and press again
   const notes = () => page.locator('.satchel-bar .chip.rail').count();
@@ -1323,8 +1323,8 @@ await segment('chime', async () => {
     if (e.title) seen.title = true;
     if ((await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => /look in here/.test(x ?? ''))) seen.zip = true;
     if (/Hello, fifteen/.test(await said())) seen.hello = true;
-    { const L = await page.evaluate(() => window.__vlLab?.state); if (L?.active && L.black) { seen.black = true; if (!shotBlack && /drawing power/.test(L.log.join(' '))) { shotBlack = true; await shot('end-lab'); } }
-      if ((await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => /Do I tell them/.test(x ?? ''))) { seen.ask = true; if (/anomaly flag: \d/.test(L?.status ?? '') && await page.locator('.lab-cut:not([hidden])').count()) seen.flag = true; } }
+    { const L = await page.evaluate(() => window.__vlLab?.state); if (L?.active && L.black) { seen.black = true; if (!shotBlack && /drawing more power/.test(L.log.join(' '))) { shotBlack = true; await shot('end-lab'); } }
+      if ((await page.evaluate(() => window.__vlGuide.thoughtState.shown)).some(x => /Do I tell them/.test(x ?? ''))) { seen.ask = true; if (/anomaly flags: \d/.test(L?.status ?? '') && await page.locator('.lab-cut:not([hidden])').count()) seen.flag = true; } }
     if (shots.length && e.t >= shots[0][0]) { await shot(shots[0][1]); shots.shift(); }
     await sim(.25);
   }
@@ -1333,7 +1333,7 @@ await segment('chime', async () => {
   check('the Warden\'s shape turns round in his window', seen.turned, JSON.stringify(seen));
   check('then the title "To be continued" and Zip\'s one quiet line', seen.title && seen.zip, JSON.stringify(seen));
   check('the Warden, turned in his window, calls Zip by his number ("Hello, fifteen.")', seen.hello, JSON.stringify(seen));
-  check('the lab over black: the archived checkpoint is drawing power', seen.black, JSON.stringify(seen));
+  check('the lab over black: v14, kept as the baseline, is drawing more power', seen.black, JSON.stringify(seen));
   check('"Do I tell them?" with the anomaly flag in view on the lab\'s monitor', seen.ask && seen.flag, JSON.stringify(seen));
   const after = await E();
   check(`the ending gives control back by itself (after ${endT.toFixed(1)} s of game time)`, after.t < 0 && !after.frozen && endT > 10 && endT < 30, JSON.stringify(after));

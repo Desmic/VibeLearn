@@ -89,23 +89,23 @@ export const signals = {
 
 // Offer a way to reuse the opening rescue. The regular reader judges these too.
 export function rememberedCast(force: Force, route: Route | null): string {
-  if (force === 'glare' && route === 'bloom') return 'a canopy of the flowers that caught Mira’s letter';
-  if (force === 'glare' && route === 'canopy') return 'the canopy I made for Mira’s letter';
-  if (force === 'gale' && route === 'lift') return 'wings like the ones that lifted the letter';
+  if (force === 'glare' && route === 'bloom') return 'a canopy of the flowers that caught Mira’s page';
+  if (force === 'glare' && route === 'canopy') return 'the canopy I made for Mira’s page';
+  if (force === 'gale' && route === 'lift') return 'wings like the ones that lifted the page';
   if (force === 'gale' && route === 'chase') return 'my scarf tied to the mooring';
   if (force === 'gale' && route === 'kite') return 'a kite that turns the gale into lift';
-  if (force === 'hush' && route === 'music') return 'the song that called Mira’s letter back';
+  if (force === 'hush' && route === 'music') return 'the song that called Mira’s page back';
   if (force === 'hush' && route) return 'Follow my lights';
   return signals[force].idea;
 }
 export const noteSequence = [0, 2, 4] as const;
 export const routeLines = {
-  bloom: 'You caught my letter with a flower. I’m keeping that one.',
-  chase: 'You outran the wind. Wait till I tell the other couriers.',
-  kite: 'A kite for a letter. I should have thought of that.',
-  lift: 'You gave my letter a lift. Now it owes you one.',
+  bloom: 'You caught my page with a flower. I’m keeping that one.',
+  chase: 'You outran the wind. Wait till I tell the wind.',
+  kite: 'A kite for a page. I should have thought of that.',
+  lift: 'You gave my page a lift. Now it owes you one.',
   music: 'You called it back with music. I heard you from here.',
-  canopy: 'You made a landing place for a letter. Clever.',
+  canopy: 'You made a landing place for a page. Clever.',
 } as const;
 export type Route = keyof typeof routeLines;
 export function deliveryRoute(text: string, kind: string): Route | null {

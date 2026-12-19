@@ -400,7 +400,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const morningGoal = () => {
     if (beat !== 'meet' || !morning.enabled || morningDone || hangT >= 0) return;   // (not over the lantern's film: it is said)
     if (letter && !delivered && !morning.carried.includes('bloom')) {
-      goal('Catch Mira’s letter', letter.ready ? letter.at : morning.nearest(o.zip(), ['bloom']));
+      goal('Catch Mira’s page', letter.ready ? letter.at : morning.nearest(o.zip(), ['bloom']));
       return;
     }
     const sp = sayNext();
@@ -1628,7 +1628,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     later(FIRST_MAKE.after, firstMake);
     later(morningCallAt, () => {
       if (beat !== 'meet' || morningDone || delivered) return;
-      if (letter) g.bark('Mira', 'Zip! My letter! The wind’s got it!', 2.6);
+      if (letter) g.bark('Mira', 'Zip! My page! The wind’s got it!', 2.6);
       else story.bark('morning', 'start', 2.8);
     });
     later(FIRST_MAKE.after + 6, () => {

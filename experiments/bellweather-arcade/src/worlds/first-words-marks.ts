@@ -33,11 +33,11 @@ export const MIRA_MARKS = {
   marks: [
     // Blossom Isle: beside the path from the landing to the satchel and the Gate (the first: how they get here)
     { id: 'blossom', isle: 'blossom-isle', at: [.9, 2.6], tilt: .24,
-      line: 'Zip! I said “lantern” and dropped it through their hatch. Follow my lights!',
+      line: 'Zip! I said “lantern” and dropped it through his hatch. Follow my lights!',
       reply: 'She said a lantern into being. Inside the Eye. Show-off.' },   // (P1-S: his ship is the Eye)
     // Loom Isle: on the slab path from the landing to the Word Loom (why she keeps talking)
     { id: 'loom', isle: 'loom-isle', at: [1.0, 5.6], tilt: -.2,
-      line: 'Lantern two! They hate it when I talk. So I talk constantly.',
+      line: 'Lantern two! He hates it when I talk. So I talk constantly.',
       reply: 'Annoying the Warden on purpose. That\'s my best friend.' },
     // Chime Isle: on the slab path from the landing to the chime tower (where she is going); the ending starts here
     { id: 'chime', isle: 'chime-isle', at: [-1.0, 6.6], tilt: .16,

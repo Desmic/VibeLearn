@@ -19,8 +19,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     // (the sim joke is Zip's reaction to the first thing he makes: story.ts; R-story D, one meta joke in the first minute)
     { id: 'meet', goal: null },
     { id: 'attack', goal: null },
-    { id: 'spark', goal: { text: 'Get your voice back', at: 'spark' }, checkpoint: 'spark' },
-    { id: 'skiff', goal: { text: 'Wake the skiff at the outlook', at: 'pilotStone' }, checkpoint: 'skiff' },
+    { id: 'spark', goal: { text: 'Find your voice', at: 'spark' }, checkpoint: 'spark' },
+    { id: 'skiff', goal: { text: 'Wake the skiff. Follow Mira.', at: 'pilotStone' }, checkpoint: 'skiff' },
     { id: 'puzzle', goal: null },
     { id: 'fly', goal: null, place: 'Sky lanes' },
     { id: 'isle', goal: null, place: 'Blossom Isle', checkpoint: 'land' },
@@ -36,31 +36,31 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     morning: {
       start: { speaker: 'Mira', text: 'Words are up, Zip! Say them where they belong!' },
       mine: { speaker: 'Mira', text: 'Ha! Mine!' },
-      more: { speaker: 'Mira', text: 'Three for me! Keep up, courier!' },
+      more: { speaker: 'Mira', text: 'Three for me! Keep up, new one!' },
       // she notices the odd things (R-story B): the setup for the Warden's "You beep. You blink. You think."
-      beep: { speaker: 'Mira', text: 'Zip, why do you beep before you answer? Other bots don\'t.' },
-      blink: { speaker: 'Mira', text: 'And you blink. The bell-ringer bot has never once blinked.' },
+      beep: { speaker: 'Mira', text: 'Zip, why do you beep before you answer? Nobody else does.' },
+      blink: { speaker: 'Mira', text: 'And you blink. The bell has never once blinked.' },
       // her petal splash at the child (PETAL_SPLASH): the child answers with a word, and it holds
       splash: { speaker: 'Mira', text: 'Petal storm!' },
     },
     kid: { start: { speaker: 'Kid', text: 'Shield!' } },
     // their game: she starts a sentence, he finishes it, and whatever his engine adds happens
     sentence: {
-      start: { speaker: 'Mira', text: 'Our game! I start, you finish. “Skiff, fly to…”' },
+      start: { speaker: 'Mira', text: 'Welcome! I start, you finish. “Skiff, fly to…”' },
       // held over her while her game is on offer: the sentence to finish is the one on screen (run 46: "the Finish her
       // sentence button when her sentence already looked finished": her blinking line was up)
       open: { speaker: 'Mira', text: 'Skiff, fly to…' },
-      moon: { speaker: 'Mira', text: 'The moon? We\'d need a much longer rope.' },
+      moon: { speaker: 'Mira', text: 'The moon? Not before breakfast.' },
       // after the engine's first "moon": she tosses over the word it was missing
       toss: { speaker: 'Mira', text: 'Not the moon! Here.' },
       hang: { speaker: 'Mira', text: 'It\'s thinking very hard about that.' },
       nothing: { speaker: 'Mira', text: 'It didn\'t catch that. Finish it properly!' },
       want: { speaker: 'Mira', text: 'Blossom Isle. Today you come with me.' },
-      why: { speaker: 'Mira', text: 'Couriers should see where the words go.' },
+      why: { speaker: 'Mira', text: 'Arrivals should see where the words go.' },
     },
     // the attack, as barks from the ship (anchor 'Warden')
     warden: {
-      start: { speaker: 'Warden', text: 'Bellweather\'s courier. You beep. You blink. You think.' },
+      start: { speaker: 'Warden', text: 'The new one. You beep. You blink. You think.' },
       take: { speaker: 'Warden', text: 'Thinking, I allow. Talking, I don\'t.' },
       // (10 Dec, review D 2: his lines are tired, polite, almost kind; no gloat, no "little courier")
       leave: { speaker: 'Warden', text: 'Hush.' },
@@ -72,8 +72,8 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
       self: { speaker: 'Mira', text: 'Fine. Shield!' } },
     // she works out what he wants, and trades herself for the town's voices (v14 beat 1; review D 6.4)
     mira_trade: {
-      start: { speaker: 'Mira', text: 'He wants whoever writes them.' },
-      give: { speaker: 'Mira', text: 'I write them! Take me, and leave theirs.' },
+      start: { speaker: 'Mira', text: 'He wants the new words.' },
+      give: { speaker: 'Mira', text: 'They\'re mine! Take me, and leave theirs.' },
       lights: { speaker: 'Mira', text: 'Follow my lights.' },
     },
     // the town, as the ship comes down
@@ -161,7 +161,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     lantern: 'Lantern hung ✓',
   },
   labels: {
-    catchWord: 'Catch “{word}”', sayAt: 'Say “{word}” at {place}', sayWord: 'Say “{word}”', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish “Skiff, fly to…”', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', /** the objective while his ring is cracked, the first thing on screen after the attack (task P1-G) */ callMiraGoal: 'Call Mira', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff at the outlook', skip: 'Skip ›',
+    catchWord: 'Catch “{word}”', sayAt: 'Say “{word}” at {place}', sayWord: 'Say “{word}”', sentence: 'Finish Mira\'s sentence', finishIt: 'Finish “Skiff, fly to…”', castShield: 'Cast “shield” ✦', callMira: 'Call Mira ✦', /** the objective while his ring is cracked, the first thing on screen after the attack (task P1-G) */ callMiraGoal: 'Call Mira', bellGarden: 'Bell garden', gather: 'Find the skiff\'s words ({n} of {total})', wakeSkiff: 'Wake the skiff. Follow Mira.', skip: 'Skip ›',
   },
   stars: {
     // (run 42: "I just held forward and got all 7 rings? That was basically on rails. Easy stars." The rings carry the
@@ -205,7 +205,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
 //   jar:   in the Chime vault when it opens, a jar of light holding a voice that isn't from the town (Pim, from the lab),
 //          on a loop; Zip's two thoughts after it; then the lab hears itself (cut-in "jar")
 export const STORY_CLUES = {
-  berth: { at: [1.15, -11.8] as [number, number], yaw: -.25, plates: [{ text: 'COURIER 15', y: 1.3 }, { text: 'COURIER 14 · VACANT', y: .98, old: true }] },
+  berth: { at: [1.15, -11.8] as [number, number], yaw: -.25, plates: [{ text: 'FOR ARRIVAL 15', y: 1.3 }, { text: 'FOR ARRIVAL 14 · NEVER FLOWN', y: .98, old: true }] },
   cloth: { at: [-31.0, 103.2] as [number, number], yaw: -1.107, w: 2.1, lines: ['v14 · eval 0931', 'Q: “Is the bridge safe?”', 'A: “Yes.”', 'rating ★★★★★ · PASS'], thought: 'eval-cloth', reach: 3.2 },
   jar: { speaker: 'Pim', line: 'v14, say something else. Anything else.', after: 1.6, again: 7, times: 3, near: 9, thought: 'jar', cue: 3.5 },
 };

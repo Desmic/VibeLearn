@@ -72,8 +72,8 @@ export const GATE_NOTES: Record<string, string> = {
   mira: '“…then up the stairs to the bell gardens. Come to the bell gardens! M.”',
   poster: '“Spring Festival, last year: cross the Old Bridge to the bell gardens! The Old Bridge is lovely in spring.”',
   warden: '“Your friends are held at the East Falls. Take the East Falls stairs.”',
-  keeper: '“Old Bridge closed since the storm. Take the Lotus Terraces stairs to the top.”',
-  ferry: '“Ferry to the bell gardens: no sailings today.”',
+  keeper: '“Old Bridge unsaid by its maker. Take the Lotus Terraces stairs to the top.”',
+  ferry: '“Ferry to the bell gardens: resting today.”',
   gossip: '“Someone ran past here this morning. Big hurry.”',
 };
 const NOTE_WORDS = Object.keys(GATE_NOTES);

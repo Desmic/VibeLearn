@@ -58,14 +58,14 @@ export const FIRST_WORDS_PEAL: PealSpec = {
       // the ladder of invented words (letter grades without the letters); a native speaker should vet them for India
       words: { beep: 'Beep', boop: 'Boop', ding: 'Ding', chime: 'Chime', peal: 'Peal', 'full-peal': 'Full Peal', bellweather: 'BELLWEATHER!' },
       // Zip, the first time it rises: what fed it (so the player knows what the bells are for)
-      first: 'You called what I\'d say before I said it. The bells keep score of that, apparently. Nosy bells.',
+      first: 'You called what I\'d say before I said it. The bells run a contest on that. I\'m in.',
       // Zip, once per step (then the bells speak for him)
       lines: {
         beep: 'Beep. That was me, guessing me. Weird hobby.',
         boop: 'Boop! You read my engine before it read itself.',
-        ding: 'Ding! Somewhere a bell is keeping score. I didn\'t ask it to.',
+        ding: 'Ding! Turns out I entered a bell contest.',
         chime: 'Chime. Apparently I\'m predictable. Rude, but fair.',
-        peal: 'Peal! The bells have formed an opinion about you. It\'s good.',
+        peal: 'Peal! The bells are enjoying this. So am I.',
         'full-peal': 'Full Peal. You know what I\'ll say before I do. That\'s… a lot of trust.',
         bellweather: 'Every bell in the sky just agreed with you. Don\'t let it go to your head. It went to mine.',
       },

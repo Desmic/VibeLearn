@@ -72,6 +72,6 @@ export const LIMIT_LINES = {
   snap: 'It fell off the end of my ribbon.',
   warn: 'The floor is slipping off my ribbon!',
   rescued: 'Note to self: remember the floor.',
-  unlikely: 'Nobody pictured that. Pricey.',
+  unlikely: 'Nobody pictured that. Heavy to say.',
   wild: 'Did I do that? I did that!',
 };

@@ -218,10 +218,10 @@ try {
       check('the second speaker waited for the floor and was not dropped', !!w && w.secs > .5 && !w.dropped);
       step(60);
       // a goal thought still owed goes at once when the goal changes
-      guide.setGoal('Get your voice back'); step(10);
-      check('the goal thought names an act and a thing ("get your voice back" becomes a catch)', hud.air.textOf('goal') === HUD_WORLD.goalThoughts.find(([re]) => re.test('Get your voice back'))[1]);
+      guide.setGoal('Find your voice'); step(10);
+      check('the goal thought names an act and a thing ("find your voice" becomes a catch)', hud.air.textOf('goal') === HUD_WORLD.goalThoughts.find(([re]) => re.test('Find your voice'))[1]);
       check('the goal thought is owed its reading time', hud.air.owed('goal'));
-      guide.setGoal('Wake the skiff at the outlook'); step(1);
+      guide.setGoal('Wake the skiff. Follow Mira.'); step(1);
       check('a changed goal still goes at once, owed or not', !hud.air.paintState().some(p => p.key === 'goal' && p.text.includes('spark')));
       // lost: goal thought away, no headway toward the beacon for the data's seconds: it returns once, with the way's motes
       step(60);

@@ -65,7 +65,7 @@ export const FIRST_WORDS_LOUD = {
     B: 'B! Bellweather-grade talking. Respectable.',
     A: 'A! I\'d put that on my fridge. If I had a fridge.',
     S: 'S rank. Smooth. Suspiciously smooth.',
-    SSS: 'SSS! The lab\'s going to announce this. Twice.',
+    SSS: 'SSS! Somebody announce this. Twice.',
   } as Record<string, string>,
   /** the calls whose streaks are combos (station, decision judged): a right one adds to the streak, a wrong one ends it */
   // (on the ring, task R: each machine's cast is the call, judged at every cast; right twice running is right first time)

@@ -3,7 +3,7 @@
 // lantern on the skiff" is the skiff). Nothing named: plain drifting letters. A word already in hand and said "at" a
 // place ("Say “kite” at the outlook wind") sends you to the place: the thread spells it (run 46: "I walked the wrong way
 // looking for the outlook wind").
-export const WAY_WORDS = ['satchel', 'notes', 'gate', 'relay', 'skiff', 'loom', 'bells', 'outlook', 'words', 'lantern', 'mira', 'bed', 'hook'];
+export const WAY_WORDS = ['clasp', 'notes', 'gate', 'relay', 'skiff', 'loom', 'bells', 'outlook', 'words', 'lantern', 'mira', 'bed', 'hook'];
 const lastNamed = (g: string) => { let best: string | null = null, at = -1; for (const w of WAY_WORDS) { const i = g.lastIndexOf(w); if (i > at) { at = i; best = w; } } return best; };
 export function wayWord(goal: string): string | null {
   const q = goal.match(/“([^”]+)”/);

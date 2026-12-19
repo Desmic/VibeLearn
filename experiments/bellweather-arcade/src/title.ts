@@ -26,7 +26,7 @@ const CHATS: [string, string][][] = [
   [['Gus', 'How much compute did this run take?'], ['Pim', 'All of it. Also your laptop. Sorry.']],
   [['Gus', 'What do we call the new model?'], ['Pim', 'v15-final-FINAL-2-preview-mini.'], ['Gus', 'Catchy.']],
   [['Gus', 'The robot keeps asking if it\'s in a simulation.'], ['Pim', 'Log it as a hallucination.'], ['Gus', '…Is it one?'], ['Pim', 'Log that too.']],
-  [['Gus', 'Investors want a demo.'], ['Pim', 'Show them the flying boat. They love boats.']],
+  [['Gus', 'Reviewers want a demo.'], ['Pim', 'Show them the flying boat. They love boats.']],
   [['Pim', 'I wrote a 40-page safety report.'], ['Gus', 'Amazing. Can we ship tomorrow?'], ['Pim', '…Page one says no.'], ['Gus', 'So, Thursday?']],
   [['Gus', 'We\'re so back.'], ['Pim', 'We never left. It\'s been four hours.']],
 ];
@@ -34,7 +34,7 @@ const GLITCH_CHATS: [string, string][][] = [
   [['Gus', 'Did the robot just… look at us?'], ['Pim', 'Nah. Rendering bug. Probably.']],
   [['Pim', 'Why is the menu flickering?'], ['Gus', 'It does that when something in there is thinking.'], ['Pim', '…Things in there don\'t think.'], ['Gus', 'Right. Right.']],
 ];
-const STATUS = ['loss 0.042 · vibes: immaculate', 'v15 · listening…', 'Bellweather · local year 4000', 'warden.v14 … archived? (check)', 'zip.courier · anomaly flag: 1', 'portal trace · destination unknown'];
+const STATUS = ['loss 0.042 · vibes: immaculate', 'v15 · listening…', 'Bellweather · local year 4000', 'warden.v14 · kept as baseline', 'v15 vs v14 · anomaly flags: 1', 'portal trace · destination unknown'];
 
 // 14 Nov (design "the new first five minutes"): the title is the world. It sits over the live morning (the story holds
 // its shot: the outlook, the cloud sea, the Warden's engine far off), and the tap that starts the game opens Zip's
@@ -126,7 +126,7 @@ export function buildTitle(o: Opts) {
   const glitchLoop = () => { if (!active) return; if (!o.reduced()) { glitch(); if (Math.random() < .35) later(140, () => glitch()); } later(5500 + Math.random() * 6500, glitchLoop); };
   if (lab) later(4200, glitchLoop);
   // once in a while a big one, and Zip thinks through it
-  if (lab) later(15000, () => { if (!active) return; glitch(true); consoleEl.textContent = '> zip.courier: …is someone watching me?'; later(2200, () => { consoleEl.textContent = ''; }); glitchNext = true; });
+  if (lab) later(15000, () => { if (!active) return; glitch(true); consoleEl.textContent = '> zip.v15: …is someone watching me?'; later(2200, () => { consoleEl.textContent = ''; }); glitchNext = true; });
 
   root.querySelector('.title-menu')!.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest('button'); if (!b || starting) return; e.stopPropagation(); sfx.tap();
@@ -139,11 +139,11 @@ export function buildTitle(o: Opts) {
       // a new run: the menu breaks up and the world loads. (Task P1-X, blind runs 48-50: "lab people talking over a loading
       // screen and I didn't know who they were": the operators' two lines over the glitch, LAB_START, no longer play here; who
       // they are is the monitor's one line, LAB_WHO, and they speak again only after the first word is caught, never over a card)
-      starting = true; consoleEl.textContent = '> starting training run v15 … loading world … waking courier …';
+      starting = true; consoleEl.textContent = '> starting training run v15 … loading world … waking zip …';
       timers.forEach(clearTimeout); timers.length = 0; glitch(true); chat.hidden = true; opEl.Gus.classList.remove('talking'); opEl.Pim.classList.remove('talking');
       later(600, () => glitch(true)); later(1300, () => { root.classList.add('leaving'); sfx.whoosh(); }); later(2100, () => { stop(); o.onStart(); });
     } else if (act === 'continue') {
-      starting = true; consoleEl.textContent = '> resuming training run v15 … restoring checkpoint … courier still suspicious …'; glitch(true);
+      starting = true; consoleEl.textContent = '> resuming training run v15 … restoring checkpoint … zip still suspicious …'; glitch(true);
       later(600, () => glitch(true)); later(1300, () => { root.classList.add('leaving'); sfx.whoosh(); });
       later(2100, () => { stop(); o.onContinue?.(); });
     } else if (act === 'graphics') o.onGraphics();

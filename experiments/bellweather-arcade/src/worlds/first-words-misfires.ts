@@ -87,7 +87,7 @@ const ALL_MISFIRES: MisfireSpec = {
     // ── Blossom Isle: the relay ──
     { id: 'wrong-channel', stop: 'blossom', title: 'Wrong channel', delay: .8,
       when: [{ station: 'relay-contact', event: 'warden-answers|festival-radio|static' }],
-      front: 'You called the wrong channel and got the Warden, the festival radio or static. Not Mira.',
+      front: 'You called the wrong channel and got the Warden, festival chatter or static. Not Mira.',
       back: 'Models that look things up answer from whatever they fetch. Fetch the wrong page and you get a fluent, confident answer about the wrong thing.' },
     { id: 'surrender', stop: 'blossom', title: 'Surrender, surrender', delay: .8,
       when: [{ station: 'relay-contact', event: 'decide:next-input:wrong:jammed' }],

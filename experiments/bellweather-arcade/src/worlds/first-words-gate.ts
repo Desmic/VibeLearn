@@ -13,11 +13,11 @@ type Place = { words: string[]; goal?: boolean; name: string; outcome?: string }
 export const GATE_NOTE_NAMES: Record<string, string> = { mira: 'Mira\'s torn page', poster: 'the old poster', warden: 'the unsigned note', keeper: 'the keeper\'s notice', ferry: 'the ferry board', gossip: 'the tea-stall chalkboard' };
 /** the Gate's lines after a miss, by kind; {way} {note} {a} {na} {b} {nb} {place} are filled from its engine and notes */
 export const GATE_MISS: Record<string, string[]> = {
-  one: ['One note? I open on two, pal. Rules are rules!', 'Just the one note? Two, pal. I open on two.', 'Half a satchel! Bring me a second note.'],
+  one: ['One note? I open on two, pal. Rules are rules!', 'Just the one note? Two, pal. I open on two.', 'Half a clasp! Bring me a second note.'],
   aimless: ['{way}, says {note}. Up to… where? No note says where those stairs go.', '{note} gives me the way: {way}. But a way needs a place, pal.', '{way} to… the top of what? Neither note says where they lead.'],
   stammer: ['{a}, says {na}. {b}, says {nb}. My hinges hurt!', '{na} says {a}. {nb} says {b}. I can\'t go two ways, pal!', '{a}? {b}? Your notes pull two ways. My hinges hurt.'],
   partial: ['{place}, says {note}. But which way up? Half a route, pal.', 'Half a route, pal. {place}, fine, but how do I get there?', '{note} says where. Not how. Half a route!'],
-  stale: ['Huh. No bridge. Old news!', 'Still no bridge, pal. That poster is from last spring.', 'The Old Bridge fell in the storm. Old news!'],
+  stale: ['Huh. No bridge. Old news!', 'Still no bridge, pal. That poster is from last spring.', 'Its maker unsaid the Old Bridge. Old news!'],
   decoy: ['Oops. I can\'t tell a real clue from a planted order.', 'The East Falls again. An order is an order! Even a planted one.', 'Oops. That note just tells me where to go. So I went.'],
   blank: ['This note says no way at all, pal.', 'Still nothing about a way, pal. Just gossip.', 'Gossip! Not a single way in it.'],
   vague: ['Open to… somewhere? I need a place, pal.', 'Somewhere, pal? Rules need a somewhere.', 'Open to where? Your notes don\'t say.'],

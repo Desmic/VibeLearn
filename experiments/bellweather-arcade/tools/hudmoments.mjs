@@ -143,7 +143,7 @@ async function m2() {
   await open('land');
   await until(() => page.evaluate(() => !!window.__vlDebug.scene.getObjectByName('island-dressing:blossom-isle')), 60, .5);
   // (the Gate's greeting goes by itself after its read: let it, as a player who stands at the landing would)
-  await until(() => page.evaluate(() => /Take the satchel/.test(window.__vlGuide?.goalText ?? '') && !window.__vlGuide.cardOpen), 30, .5);
+  await until(() => page.evaluate(() => /Take the clasp/.test(window.__vlGuide?.goalText ?? '') && !window.__vlGuide.cardOpen), 30, .5);
   // (and the Gate's own greeting has been said: Mira's line waits for the floor, one voice at a time)
   await until(() => page.evaluate(() => !window.__vlGuide.onScreen().length), 20, .5);
   const m = await page.evaluate(() => window.__vlMarks.list.find(x => x.id === 'blossom'));

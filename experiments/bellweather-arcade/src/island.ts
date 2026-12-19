@@ -212,7 +212,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   let barOpenT = 0;
   // folded, a tap opens it (a note can still be put back from anywhere: run 24)
   strip.addEventListener('click', e => { if (!strip.classList.contains('mini')) return; e.stopPropagation(); barOpenT = 5; strip.classList.remove('mini'); sfx.tap(); });
-  const renderBag = () => { strip.hidden = !hasBag() || phase === 'done'; barOpenT = 2.5; strip.innerHTML = `<b data-n="${bag().length}/2">Satchel</b>`; for (let i = 0; i < 2; i++) { const id = bag()[i]; const canPut = !!id && phase === 'bag';
+  const renderBag = () => { strip.hidden = !hasBag() || phase === 'done'; barOpenT = 2.5; strip.innerHTML = `<b data-n="${bag().length}/2">Clasp</b>`; for (let i = 0; i < 2; i++) { const id = bag()[i]; const canPut = !!id && phase === 'bag';
       const s = document.createElement(canPut ? 'button' : 'span'); s.className = 'chip ' + (id ? 'rail' : 'empty') + (canPut ? ' put' : ''); s.textContent = id ? NOTES.find(n => n.id === id)!.short : 'empty';
       if (canPut) { (s as HTMLButtonElement).type = 'button'; s.dataset.action = 'unload.' + i; s.setAttribute('aria-label', `Put back: ${s.textContent}`); s.addEventListener('click', e => { e.stopPropagation(); putBack(id); }); }
       strip.appendChild(s); }
@@ -278,7 +278,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     // (task P1-Y3) and at the Gate's stone, with two notes to give it
     ...(phase === 'bag' && bag().length >= 2 && !g.cardOpen ? [{ id: 'gate-stone', x: GATE_STONE.x, z: GATE_STONE.z, near: GATE_STOP.nearM, cone: GATE_STOP.coneDeg * Math.PI / 180, stand: GATE_STOP.standM, ease: GATE_STOP.easeM, hold: GATE_STOP.holdS }] : [])] : []);
   const goalNow = () => {
-    if (phase === 'arrived') opts.setGoal('Take the satchel by the landing', CLASP);
+    if (phase === 'arrived') opts.setGoal('Take the clasp by the landing', CLASP);
     else if (phase === 'bag') {
       // the arrow leads round every note before it leads to the Gate: with one note taken it used
       // to point at the Gate at once, walking the player away from the rest (the speedrun's
@@ -305,7 +305,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
     if (!hasBag()) return null;
     const b = bag();
     if (b.includes(n.id)) return { label: 'Put it back', action: 'unload.' + b.indexOf(n.id), use: () => { if (gateSt.act('unload.' + b.indexOf(n.id)).ok) { failed = false; sfx.place(); changed(); } } };
-    if (b.length < 2) return { label: 'Take the note', action: takeAs(n.id), use: () => { if (take(n.id)) { failed = false; seen.add(n.id); sfx.catch(); g.toast(n.short + ' in the satchel', 1000); changed(); } } };
+    if (b.length < 2) return { label: 'Take the note', action: takeAs(n.id), use: () => { if (take(n.id)) { failed = false; seen.add(n.id); sfx.catch(); g.toast(n.short + ' on the clasp', 1000); changed(); } } };
     // (with the satchel full the oldest note goes back to its board first)
     // (task P1-W: the board a hint lit swaps out a note that is not one of the two that agree, when there is one)
     const out = (n.id === hintBoard ? b.findIndex(id => !gateF.win.includes(id)) : -1), k = out >= 0 ? out : 0, old = NOTES.find(x => x.id === b[k])!;
@@ -333,7 +333,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // gate: the command follows exactly what the satchel holds
   const gate = {
     speak() {
-      if (!bag().length) { gateSays('An empty satchel? I need notes, pal. Rules are rules!', [{ label: 'OK', act: () => { mood = 'idle'; g.close(); } }], 'smug'); return; }
+      if (!bag().length) { gateSays('An empty clasp? I need notes, pal. Rules are rules!', [{ label: 'OK', act: () => { mood = 'idle'; g.close(); } }], 'smug'); return; }
       // the notes fly in first, then the Gate speaks (seen, before it is said). (Task P1-L2, P1-V's reading report: it no
       // longer reads the notes out again, 32 words a time; the satchel names them and the boards were read)
       readIn(); mood = 'talk'; sfx.speak(2);
@@ -491,7 +491,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   } });
 
   const things = [
-    { at: CLASP, r: 2.4, label: 'Take the satchel', action: 'take-satchel', when: () => !hasBag() && phase !== 'off', use: () => { if (!gateSt.act('take-satchel').ok) return; satchelObj.visible = false; phase = 'bag'; renderBag(); sfx.catch(); { const nx = nextNote(); if (nx) trail.lay(CLASP, nx); } g.think('A satchel for notes.', 'zip', { react: true }); goalNow(); } },   // (task U: a thought, not a card with "Got it")
+    { at: CLASP, r: 2.4, label: 'Take the clasp', action: 'take-satchel', when: () => !hasBag() && phase !== 'off', use: () => { if (!gateSt.act('take-satchel').ok) return; satchelObj.visible = false; phase = 'bag'; renderBag(); sfx.catch(); { const nx = nextNote(); if (nx) trail.lay(CLASP, nx); } g.think('A clasp for notes.', 'zip', { react: true }); goalNow(); } },   // (task U: a thought, not a card with "Got it")
     // (task P1-W, blind run 49 talked to it with one note) the Gate's button only with two notes; with fewer, a tap on the Gate still talks
     gateSt.zone(anchors[gateSt.spec.place.anchor], () => phase === 'bag' && bag().length >= 2, () => gate.speak(), 'cast'),
     relaySt.zone(anchors[relaySt.spec.place.anchor], () => phase === 'open' && !relay.active && !newOrders.busy, () => relay.open()),
