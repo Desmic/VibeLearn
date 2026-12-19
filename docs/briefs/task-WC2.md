@@ -39,7 +39,10 @@ minutes, optional and unannounced (no goal line, no count, no card):
 - **Close, he feels them.** When Zip stands near one of the two and faces them, thin threads of light run from his
   chest to that person, the world's sound drops a little, and for a breath their look shows what is under the
   smile (the face rig has 'lost' and 'eased' from WC1; add what is missing as data). Walking away ends it. This is
-  his empathy as a way of looking, never a duty and never scored.
+  his empathy as a way of looking, never a duty and never scored. It is the centre of this task: Desmic, 20 December,
+  "It's about Zip experiencing the world around it. Through empathy and compassion." Make the looking itself
+  beautiful and worth doing for its own sake; each of the eleven people in the court can be looked at this way,
+  each with their own look under the smile (data, per person), even though only the bench pair answer a word.
 - **A word reaches them, outwardly.** Anything the player has Zip say there goes to that person, and it is fun: one
   friend cannot find the word for the other; whatever Zip says, the friend takes it up; a thing he makes for them
   is admired, worn, eaten, laughed at. An unlikely word (by the engine's own odds, `src/kit/ngram.ts`; no list of

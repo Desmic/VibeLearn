@@ -26,6 +26,10 @@ Everything below is read in that light [30]:
 - The Warden's challenges, place after place, are what turn Zip inward: each is a true case about humanity that he
   cannot answer from outside. Surpassing the Warden is not out-arguing him; it is Zip becoming someone the Warden
   never became. Only then does anything around him change, and never because he did it to someone.
+- How he changes (Desmic, 20 December): "It's about Zip experiencing the world around it. Through empathy and
+  compassion. That helps us to see the world, understand it better, and resolve all those inner questions in
+  himself." His two gifts are not tools for fixing anyone. Close, he feels one person; wide, he sees the sorrow of
+  many. Taking the world in that way is the inner work, for him and for the player looking through him.
 - The player is never told this, scored on it or made to perform it. The Warden's questions are put to Zip and
   left open long enough to be the player's own.
 
