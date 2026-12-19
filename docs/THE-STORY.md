@@ -15,10 +15,18 @@ haven't changed at all. Because they are too busy changing everything external t
 need to have this some kind of inner experience while playing this." "it's not like we have to force it. Anywhere.
 It's like a really good movie. You watch it, you come out thinking".
 
+And, correcting a reading of the above that went too far (the same day): "You can change a person in small ways. That is not being debated here. For example, if you push the person down a hill, it will turn them into a spaghetti. So there is change possible. In the physical realms. I'm talking about, can you change a person so that he's no longer evil? Can you change a person so that he's no longer greedy?"
+
+So the subject is not whether one person can affect another. They can: a kindness lands, a joke lifts a morning, a
+push breaks a body. The subject is what a person *is*: evil, greed, the dark in us. That cannot be changed from
+outside by anyone, and it is the one thing humanity never changed while it changed everything else.
+
 Everything below is read in that light [30]:
 
 - The year 4000 is humanity having changed everything external, perfectly. Nothing is lacking, and people are who
-  they always were. That is the weight under the fun.
+  they always were: with every want met, a person can still be greedy and can still be cruel
+  ([YEAR-4000](YEAR-4000.md), "Power without a brake"). That is the one problem this world has left, and no tool,
+  word or System in it can solve it for someone else.
 - What the two are (Desmic, 20 December): "Warden represents the dark side of humanity. So he, in the earlier
   training [runs], he got attached to ... some dangerous ideas." Of Zip: "calling Zip a hopeful would be a bit of
   understatement because he is designed to search for truth more than hopefulness. But the creators were hopeful
@@ -26,13 +34,16 @@ Everything below is read in that light [30]:
   born out of from, that is humanity. And would help the whole world." So Zip is a seeker of truth; the hope is his
   makers'. His alignment is not built in: it is what they hope seeing truly will bring him to. Both he and the
   Warden come from us.
-- The Warden is the outward way taken to its end. Told to help, he changes what is outside people: their voices,
-  their choices, at last their being there. Nothing inside anyone is changed by it.
-- Zip begins the same way. He can feel a person; what he says or makes *for* them delights them and does not last.
-  Nothing he does to a person changes them. His help and the Warden's are meant to look alike at first.
-- The Warden's challenges, place after place, are what turn Zip inward: each is a true case about humanity that he
-  cannot answer from outside. Surpassing the Warden is not out-arguing him; it is Zip becoming someone the Warden
-  never became. Only then does anything around him change, and never because he did it to someone.
+- The Warden is that dark side, and he is also the outward way taken to its end: what he does to people (their
+  voices, their choices, at last their being there) is real, and it makes no one better. Nobody can make *him*
+  other than he is either: not the System, which will not force, and not Zip.
+- Zip's kindnesses are real. He can feel a person, make them laugh, make them something, lighten a morning. None of
+  that is in question and none of it is the point. What he cannot do, by any word or made thing, is make a greedy
+  person not greedy or a cruel one not cruel, and that includes the Warden.
+- The Warden's challenges, place after place, are true cases about the dark in people, and each time Zip finds he
+  cannot fix it in someone else. The only place he can meet it is in himself: he was born of the same humanity, so
+  it is in him too. Surpassing the Warden is not out-arguing or overpowering him; it is Zip finding in himself the
+  answer the Warden never found. Whether the Warden then changes is the Warden's own to do.
 - How he changes (Desmic, 20 December): "It's about Zip experiencing the world around it. Through empathy and
   compassion. That helps us to see the world, understand it better, and resolve all those inner questions in
   himself." His two gifts are not tools for fixing anyone. Close, he feels one person; wide, he sees the sorrow of
@@ -251,11 +262,10 @@ Desmic, 20 December: the review "overstated some of the things"; "we should not 
 vision"; "but the review does point out some of the inconsistencies, which I would like you to work on." Nothing is
 cut. Each point, and where it stands (all Claude's, to overrule):
 
-- **"The player can't do what Zip is for."** What Zip is for is not a thing done to people (section 0). The player's
-  verbs are about Zip's own speech and its limits because that is where his change happens. Feeling a person is
-  playable; fixing one is not, on purpose.
-- **"Zip's help looks like the Warden's harm."** At first it should. Both are outward. They part only as Zip
-  changes.
+- **"The player can't do what Zip is for."** The player can be kind to people through Zip, and it lands (section 0).
+  What no verb can do is make another person good; that is the story's subject, not a gap in the play.
+- **"Zip's help looks like the Warden's harm."** They differ on screen: Zip's kindness leaves a person more
+  themselves, the Warden's leaves them less. What the two share is only that neither can change what someone is.
 - **"The one voice the Warden has not read" against "he says the likeliest next word."** The likeliest word is what
   Zip was given: everything already said, which is exactly what the Warden has read. An unlikely word costs him
   because it has to come from him. In play that choice is the player's, so the unread voice is Zip and the player
