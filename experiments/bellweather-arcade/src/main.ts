@@ -19,6 +19,7 @@ import { buildZip } from './zip';
 import { buildCourierZip } from './zip-courier';
 import { buildZipRig, loadBakedClips, ZIP_FORM, ZIP_OLD, ZIP_SCULPT, useSculptForm, type ZipRig } from './zip-rig';
 import { loadZipHero } from './zip/zip-hero';   // (task ZH1: ?zip=hero, the 18 Dec hero model, a trial)
+import { loadZipV3 } from './zip/zip-v3';   // (task ZC1: ?zip=v3, the 20 Dec model with its feelings, crown and scarf)
 import { loadZipSculpt } from './zip/zip-sculpt';   // (task P1-Z4: ?zip=sculpt, his body from the sculpted parts)
 import { buildZipRig as buildZipRigOld } from './zip/zip-rig-old';   // (task P1-Z: ?zip=old, the figure before v15)
 import { outdoorReflection } from './lighting';
@@ -221,8 +222,13 @@ let townRoot:T.Object3D|null=null;
 // (P1-Z5) not on Low: there the code-built Zip at Low's reduced segments stands in (the sculpt is ~5x his triangles, a 1.4 MB
 // download and a 2048 px normal map, for the weakest phones)
 const ZIP_HERO=paintedStudy&&new URLSearchParams(location.search).get('zip')==='hero';
-const zipSculptLoad=paintedStudy&&ZIP_SCULPT&&!ZIP_HERO&&gfx.tier!=='low'?loadZipSculpt():null;
+const ZIP_PICK=new URLSearchParams(location.search).get('zip');
+// (20 Dec, Desmic) Zip v3 is Zip: the default from now on; ?zip=old|code|sculpt|hero still ask for the earlier ones
+const ZIP_V3=paintedStudy&&!['old','code','sculpt','hero'].includes(ZIP_PICK??'');
+const zipSculptLoad=paintedStudy&&ZIP_SCULPT&&!ZIP_HERO&&!ZIP_V3&&gfx.tier!=='low'?loadZipSculpt():null;
 const zipHeroLoad=ZIP_HERO?loadZipHero():null;
+// (task ZC1) Zip v3 (the default since 20 Dec; ?zip=v3 still names him): on every tier (Low draws his patterns without the cells); the usual Zip stands in if he fails to load
+const zipV3Load=ZIP_V3?loadZipV3(undefined,gfx.tier==='low'):null;
 try { townRoot=await buildWorld(scene) ?? null; }
 catch(error){get('loading').textContent='The study could not load its asset. Reload to retry.';throw error;}
 
@@ -242,7 +248,8 @@ let camDuck=0,camRise=0;
 // Painted study: Zip is rigged and animated (zip-rig.ts); other studies keep their static figures.
 const zipSculpt=zipSculptLoad?await zipSculptLoad:null;if(zipSculpt)useSculptForm(zipSculpt);
 const zipHero=zipHeroLoad?await zipHeroLoad:null;
-const zipRig:ZipRig|null=paintedStudy&&new URLSearchParams(location.search).get('rig')!=='0'?(zipHero??(ZIP_OLD?buildZipRigOld():buildZipRig(zipSculpt))):null;
+const zipV3=zipV3Load?await zipV3Load:null;(window as any).__vlZipV3=zipV3?.v3??null;
+const zipRig:ZipRig|null=paintedStudy&&new URLSearchParams(location.search).get('rig')!=='0'?(zipV3??zipHero??(ZIP_OLD?buildZipRigOld():buildZipRig(zipSculpt))):null;
 // One baked clip library (Quaternius UAL, CC0) animates Zip and the townsfolk.
 let libraryClips:T.AnimationClip[]=[];
 if(paintedStudy&&new URLSearchParams(location.search).get('clips')!=='procedural'){try{libraryClips=await loadBakedClips('/characters/zip-ual-clips.json')}catch(e){console.warn('Library clips unavailable; using procedural clips',e)}}

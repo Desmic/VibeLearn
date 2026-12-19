@@ -85,3 +85,88 @@ sheet's spikes (as the review asked, toward sheet 48 v1).
    1 MB), drive face shapes and eye bones, crown and scarf springs, draw the fields.
 2. Possible part 1 polish: the eye rim slivers, a neutral mouth shape for calm, a little narrower shoulders.
 3. Part 3: the animation set, keeping close-shot quality for the opening film.
+
+## Part 2 (20 Dec): Zip v3 in the game behind `?zip=v3`
+
+Colour first (supervisor's correction): the build's palette is now the sheets' warm pearl (sheet 49 samples:
+`PEARL_LIGHT .93/.87/.82`, `PEARL_SHADE .69/.62/.58`, `PLATE .66/.59/.57`); GLB rebuilt (968,812 bytes, 35,057 tris,
+5 materials, 7 meshes). The field lanes were changed for the game (see below), so the GLB was rebuilt twice more.
+
+### What is built
+
+- `src/zip/zip-v3.ts`: loads `characters/zip-v3.glb/.json` into the game's `ZipRig` shape (so story, camera and
+  input do not know which Zip is in). The skeleton is rebuilt with identity rest rotations from the file's bone
+  positions (the clip library drives bones without rest rotations); the arms are retargeted after the mixer from his
+  A-pose to the clips' rest directions (`local = C_parent^-1 * q_clip * C_bone`). Clips' hip heights scale by
+  hip/.74. Painted Lambert materials as the town's (fill .12, rim .1, tint #ebe3da) that survive the game's
+  near-lens fade clone (`keepOnClone`: three's `Material.clone` drops `onBeforeCompile`, which turned him into
+  a dithered speckle when the lens came close). Head pieces (brows, crown, eyes, mouth) are tagged
+  `userData.headPiece`; face-shape and feeling names are the file's and stay stable for the new head.
+- `src/zip/zip-motion.ts`: the weight, stop, turn and head-look runtime taken out of `zip-hero.ts` unchanged, so
+  both heroes share it (`?zip=hero` uses it too).
+- `src/kit/living-patterns.ts` (game-agnostic): the feeling patterns as a shader patch on any material with a
+  `patternField`/`patternMask`: lines of light flowing over the skin from a source (out, fall, curl, straight,
+  inward), cells on the masked places, per-region weights, bursts, marks (abilities), a muted band (voice taken).
+  Changes flow (lerped over `secs`), never snap; no per-frame allocation; cells off on Low. Lines are
+  anti-aliased by screen-space width (no shimmer at 844x390).
+- `src/kit/spring-chain.ts` (game-agnostic): tip-particle springs for bone chains (crown locks, scarf tails) with
+  wind, gust, lift, gravity, sphere colliders; substeps 1/90 s.
+- `src/worlds/zip-v3-feelings.ts` (data): calm, joy (gold, bursting out), curiosity (teal curls, on the head),
+  sorrow (blue, falling), courage (red-orange, straight, burst), fear (lilac, drawn inward, flicker), surprise,
+  doubt; the story's face names map onto them; crown lift and brightness per feeling; the voice-taken look; the
+  ability slot with one example (`first-word`: a gold mark on the forearms, crown lifts); wind; spring numbers.
+- `src/main.ts`: `?zip=v3` loads it (painted study only); without the switch nothing changes.
+- Field change in `build_zip_v3.py`: lanes carried along shortest paths reached a whole limb or the belly through
+  a few seeds, so one lit lane lit a whole leg (seen in the game). Now the lane is the angle round the ring on the
+  trunk and the angle round the bone a point follows most on limbs, neck and head: lines run as rays from the
+  ring and along each limb.
+- Test hook: `window.__vlZipV3` = `{ feel(name, secs?), voice(taken), unlock(id), wind(w|null), state() }`.
+- Probe: `tools/probes/zipv3shot.mjs` (same camera places for v3 and today's Zip; feelings, voice, ability, run,
+  heights, crown/scarf bends).
+
+### Measurements (20 Dec, RTX 3060 Laptop, installed Chrome, `VL_RTX_OFFLINE=1`)
+
+- tsc clean; fiximports ok; `npm run -s check` first run 17/18 (shadersafe: `pow(1. - f, 3.)` in the pattern kit),
+  fixed with `max(.., 0.)`; kitcheck 0 failures; kittest 0 failures; assetcheck 63 models, 0 over (new entry
+  `characters/zip-v3.glb`: 40k tris, 7 draws, 5 materials, 1 MB).
+- Full flowcheck (default game, 844x390 touch, run once before the 20 Dec rule): 435 passed, 2 failed (the two old
+  `sayings` failures) = the baseline. Smoke with `VL_EXTRA='&zip=v3'` (`--only title,meet`): 46 passed, 0 failed.
+- GPU timer (`tools/courtviews.mjs`, High, 1920x1080, 90 frames, fresh browser each, nvidia-smi 118 MiB / 0 %
+  before): today's Zip vs v3, two runs each, median ms. wake 12.18, 12.49 vs 12.30, 12.12; zipnear 12.00, 12.31 vs
+  12.03, 11.94. Same within noise; v3 adds 1 draw and ~11k triangles to the frame.
+- Height: head bone over feet 1.247 m vs the townspeople's median 1.394 (ratio 0.895); today's Zip 0.678.
+- Springs (probe, rad): idle crown .09 / scarf .29 (breeze); running crown .50 (its limit) / scarf .22; settled
+  crown .09 / scarf .40.
+
+### Pictures (`quality/zc1/`)
+
+`20-v3-high-844x390-*` and `21-v3-high-1920x1080-*` (play, close-front, close-3q, run, each feeling, voice-taken,
+ability), `20-today-*`/`21-today-*` from the same camera places, `22-v3-{medium,low}-844x390-*`,
+`23-beside-today-844x390-*` (today's Zip left, v3 right).
+
+### Where he falls short (what I saw)
+
+- Face: still the rejected one (long, faceted, fixed look); waiting for the new head.
+- Patterns: they read as feelings by colour and direction, but at full-body distance on 844x390 the lines are a
+  busy filigree rather than sheet 45/48's few clean strokes; calm shows more lines than it should; joy's burst
+  floods the hips gold for a moment. Cells barely show at play distance.
+- Hands hang half-curled and look claw-like in the idle clip; the clips' A-to-T retarget is right for the arms but
+  the fingers are not posed by the clips.
+- Crown springs are subtle in stills; the scarf moves but its tails are thin at play distance.
+
+### Next
+
+Part 3 (the animation set) waits for the new head. Then: fewer, cleaner lines per feeling (data), finger poses.
+
+### 20 Dec, later: Zip v3 is Zip (Desmic's change of workflow)
+
+- The old game is frozen at `old-game-20261220`; no more flow, check or benchmark runs. A final `npm run check`
+  that was running was stopped (it had not finished, so the shadersafe fix above was checked only by
+  `node tools/shadersafe.mjs` and `kitcheck`, both 0 failures).
+- `src/main.ts`: Zip v3 is the default in the painted study; `?zip=old|code|sculpt|hero` still ask for the earlier
+  ones; `?zip=v3` still names him.
+- Checked: tsc clean, build ok, the game starts with no page errors on the RTX (844x390, High, muted, one window,
+  closed after) and he stands, walks (rig at 1.3 m/s) and runs (walkTo) in the court:
+  `quality/zc1/24-default-high-844x390-{play,walk,run,close-front,close-3q}.png`.
+- Seen: at the start the story's feeling lights him with a lot of fine teal/gold lines on arms and legs: busier
+  than the sheets' few strokes.

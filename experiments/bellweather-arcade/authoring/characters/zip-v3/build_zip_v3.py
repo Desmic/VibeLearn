@@ -719,7 +719,7 @@ def atlas_material():
         if nm_ in bsdf.inputs:
             bsdf.inputs[nm_].default_value = v
     if "Sheen Tint" in bsdf.inputs:
-        bsdf.inputs["Sheen Tint"].default_value = (.85, .9, 1, 1)
+        bsdf.inputs["Sheen Tint"].default_value = (1, .95, .9, 1)
     G["ATLAS"] = {"mat": mat, "col": col, "nrm": nrm, "tc": tc, "tn": tn}
     return mat
 
@@ -956,10 +956,10 @@ def closing(a, n, mask=None):
     return c
 
 
-PEARL_LIGHT = np.array([.87, .875, .915])   # his surface where the light falls (as painted, sRGB): a soft cool pearl
-PEARL_SHADE = np.array([.66, .60, .62])    # ... and turning from it: a little warmth in the shadow side (sheet 49)
-PLATE = np.array([.56, .57, .64])          # the inlaid diamond plates at elbows, knees and ankles: a deeper cool grey
-SWATCH_COL = {"lash": np.array([.16, .15, .20]), "skin": np.array([.86, .86, .90]), "brow": np.array([.36, .34, .40])}
+PEARL_LIGHT = np.array([.93, .87, .82])     # his surface where the light falls (as painted, sRGB): the sheets' warm pearl (sheet 49, sampled)
+PEARL_SHADE = np.array([.69, .62, .58])     # ... and turning from it (sheet 49's shade side)
+PLATE = np.array([.66, .59, .57])           # the inlaid diamond plates at elbows, knees and ankles: a little deeper than the shade
+SWATCH_COL = {"lash": np.array([.16, .15, .20]), "skin": np.array([.88, .82, .78]), "brow": np.array([.36, .34, .40])}
 
 
 def find_swatches(objs, n=3, size=10):
@@ -1942,8 +1942,9 @@ def cell_zone(rig, p):
 
 def bake_fields(body, rig):
     """UV map 1 'Field': u = distance over his skin from the chest ring (metres, along the surface: Dijkstra over the
-    mesh's edges, seeded on the ring), v = the lane (0..1: the direction round the ring a path left by, carried along
-    it, so patterns can run outward in streams). Colour 'Color' (RGBA): R = cell mask (where the fine cells
+    mesh's edges, seeded on the ring), v = the lane (0..1: on the trunk the angle round the ring in its own plane, on
+    the limbs, neck and head the angle round the bone the point follows most; so lines run outward as rays from the
+    ring and along each limb). Colour 'Color' (RGBA): R = cell mask (where the fine cells
     show: shoulders, forearms and outer thighs, as sheet 49 and the paint; see cell_zone), G = region (0 trunk/legs, .25 arms,
     .5 hands, .75 head, 1 face), B = bend (how much the point lies between two bones: the joints' deeper pearl), A = 1."""
     import heapq
@@ -1970,6 +1971,30 @@ def bake_fields(body, rig):
             if nd < dist[w.index]:
                 dist[w.index] = nd; lane[w.index] = lane[i]; heapq.heappush(heap, (nd, w.index))
     bm.free()
+    # (20 Dec, part 2: carried along the shortest paths, a lane reached each limb and the belly through a few seeds and
+    # was then the same all over it, so one lit lane lit a whole leg. Now: angles, as the docstring says.)
+    vgn = {g.index: g.name for g in body.vertex_groups}
+    M = rig.matrix_world
+    axes = {}
+    for b in rig.data.bones:
+        h, t = M @ b.head_local, M @ b.tail_local
+        ax = (t - h).normalized(); ref = Vector((0, 1, 0)) - ax * ax.y
+        if ref.length < 1e-3:
+            ref = Vector((1, 0, 0)) - ax * ax.x
+        ref.normalize()
+        axes[b.name] = (h, ax, ref, ax.cross(ref))
+    for v in me.vertices:
+        gs = sorted(((g.weight, vgn[g.group]) for g in v.groups), reverse=True)
+        top = gs[0][1] if gs else "Chest"
+        if top in ("Chest", "Spine", "Hips") or top not in axes:
+            # (on the trunk the paths fold together below the ring too: there the lane is the angle round the ring,
+            # in the ring's own plane, so the lines are rays from it)
+            d = v.co - c
+            lane[v.index] = (math.atan2(d.dot(ax2), d.dot(ax1)) / (2 * math.pi)) % 1
+            continue
+        h, ax, ref, side = axes[top]
+        p = v.co - h
+        lane[v.index] = (math.atan2(p.dot(side), p.dot(ref)) / (2 * math.pi)) % 1
     uv = me.uv_layers.new(name="Field")
     for l in me.loops:
         uv.data[l.index].uv = (dist[l.vertex_index], lane[l.vertex_index])

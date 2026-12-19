@@ -47,9 +47,10 @@ Fingers curl toward the palm when a finger bone turns about its own +x.
 On `ZipBody`:
 
 - **UV map 1 (`TEXCOORD_1`, "Field")**: `u` = distance over his skin from the chest ring in metres (Dijkstra over the
-  mesh's edges, seeded on the ring; 0 at the ring, about 1.28 at the farthest toe); `v` = the lane, 0..1, the
-  direction round the ring that the shortest path left by, carried along it. A pattern that grows outward from the
-  ring is `u < t`; streams are bands of `v`.
+  mesh's edges, seeded on the ring; 0 at the ring, about 1.28 at the farthest toe); `v` = the lane, 0..1: on the
+  trunk the angle round the ring in the ring's own plane, on the limbs, neck and head the angle round the bone the
+  point follows most (20 Dec: carried along the shortest paths, one lane lit a whole leg). A pattern that grows
+  outward from the ring is `u < t`; streams are bands of `v`.
 - **Colour (`COLOR_0`, "Color")**: R = cell mask (where sheet 49's small scale cells are: the outer shoulders, the
   forearms and the outer thighs, soft-edged), G = region (0 trunk and legs, .25 arms, .5 hands, .75 head and neck, 1 face), B = bend (how far
   a point lies between two bones: the joints), A = 1.
@@ -57,3 +58,16 @@ On `ZipBody`:
 
 **For the game:** three.js's GLTFLoader turns `vertexColors` on when a mesh has `COLOR_0`, which would tint him by
 the field data. The game's material for Zip must switch it off and read the attribute itself.
+
+## Colour (20 Dec)
+
+The sheets' warm pearl (sheet 49 samples): light planes `.93/.87/.82`, shade `.69/.62/.58`, joint plates `.66/.59/.57`
+(linear-ish build values in `build_zip_v3.py`, `PEARL_LIGHT`, `PEARL_SHADE`, `PLATE`).
+
+## In the game (part 2, `?zip=v3`)
+
+`src/zip/zip-v3.ts` loads this file. It does the above: its own painted materials read the fields as attributes
+(`patternField`, `patternMask`, `crownTip`), and `src/kit/living-patterns.ts` draws the feelings from
+`src/worlds/zip-v3-feelings.ts`. The head pieces (`ZipBrows`, `ZipCrown`, `ZipEyes`, `ZipMouth`, and the face part of
+`ZipBody`) are meant to be replaced by a new head: keep the bone names (`Head`, `EyeL/R`, `Brow*`, `Jaw`, `Lock*`)
+and the shape names above, and the game code does not change.
