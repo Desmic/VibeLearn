@@ -506,3 +506,9 @@ Decided:
 - **What they added to Zip this run, and what sets him apart: two things.** Empathy: he feels other people's emotions. Compassion: he sees people's sorrow "from eagle eye or broader vision". (17 December recorded one new sense, sharing a feeling; it is now these two, named.)
 
 How the two makers fit (Claude's reading, confirmed by Desmic the same day: "Yes."): the year-4000 world with its World Governance System is the world the researchers simulate; inside it, the System is who makes and places Zip; outside it, Zip is the model the researchers are training and the Warden is the earlier one they kept in the run.
+
+### 19 December 2026 — No inconsistencies (Desmic)
+
+By voice: "Now, your job is to find inconsistencies in the story and the gameplay and the world we are trying to make. I don't want any inconsistencies."
+
+A standing task for Claude: audit the story, the gameplay and the world against each other and against the direction, list every contradiction and hole, and bring each to him resolved or as a question. The audit is `docs/CONSISTENCY-AUDIT-20261219.md` (brief `docs/briefs/task-CA1.md`).
