@@ -1580,7 +1580,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
       // (task SC1) his words go as pale glyphs lifting off people, not streams; and here (the one moment) the play's own
       // taking: what the player is making freezes and whitens, Zip's words go, Mira's page is left at his feet
       // (the word-play worker's function; window.__vlWardenTakesWords, called once if it is there)
-      if (courtWarden) { liftGlyphs(false); (window as unknown as { __vlWardenTakesWords?: () => void }).__vlWardenTakesWords?.(); }
+      if (courtWarden) { liftGlyphs(false); { const w = window as unknown as { __vlWardenTakesWords?: () => void; __vlPlay?: { lose?: () => void } };
+        if (w.__vlWardenTakesWords) w.__vlWardenTakesWords(); else w.__vlPlay?.lose?.(); } }
       else for (const h of voiceHeads()) voiceFx.stream(h, shipEye, TR.voices.per, TR.voices.secs, { spread: .12, curl: .7, stagger: 1.1 }); }
     else if (id === 'step') {
       // Along the dry side of the rail. A perpendicular to Zip could put her over open water.
