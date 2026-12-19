@@ -1,0 +1,58 @@
+# The opening film: storyboard, draft 1
+
+20 December 2026. Written by Claude from [the story](THE-STORY.md) and Desmic's words of the same night. **A draft for
+Desmic to change; nothing is built.** Choices that are Claude's own are listed at the end so he can overrule them.
+
+## What it has to do
+
+- "the game's opening, should be animated. In Blender or any other tool that you like."
+- "through the opening scene, make it clear to the player what kind of world they are trying to inhabit. What is
+  their purpose in that world?"
+- "We want to match the quality of a AAA game. As closely as we can."
+- From before: "all things should feel as part of the game where you never leave immersion"; show, never explain;
+  beauty, wonder and awe are the biggest aspect ([his words on the world](WORLD-IN-DESMIC-WORDS.md)).
+
+So the film is judged on two questions a first-time player can answer afterwards without having read a word:
+**what kind of world is this?** and **what am I here to do?**
+
+## The boards
+
+About 85 seconds, one piece of music, no text on screen, eight spoken lines. After the first viewing it can be
+skipped by holding.
+
+| # | Seconds | What we see | What we hear | What the player now knows |
+| --- | --- | --- | --- | --- |
+| 1 | 0 to 6 | Black. | A small room: a fan, a chair. Two tired voices. Gus: "The last one scored ninety-nine on helpful." Pim: "And we all saw how he helped." Gus: "So this one beats him at everything. Or we don't keep it." A key is pressed. | Somebody made me. There was one before me. I am being measured against him, and it matters. |
+| 2 | 6 to 18 | A point of light opens into sky. We rise through a sea of cloud at dawn and break its surface. Bellweather is there, floating, and behind it the lake bends up into the sky as a wall of water with the far shore overhead in the sun. Tiny figures ride the wall. | One sung note, then many. Wind. Far laughter. | This is nowhere I know. It is vast, alive and beautiful. |
+| 3 | 18 to 34 | One unbroken flight through the city. A woman steps off a terrace into open air, says a word in mid-step, and a bridge of light and vine grows under her foot; she never looks down. Small carriers drift past with bread, lanterns, a piano, while the people beneath carry nothing; two of them race by on wings, laughing. A child shouts a word at a bare wall and a kite the size of a house unfolds from it. Trees grow through the buildings, water runs along the rails. | The music opens up. Each spoken word rings like a struck glass as its thing appears. | Here, saying a thing makes it. Nobody works. Nobody lacks anything. They play. |
+| 4 | 34 to 44 | The festival street. A man speaks a tower of glass flowers into being; the crowd cheers and moves on. He stays. The cheer leaves his face and he looks at what he made as if asking it something. Behind him two more people have stopped the same way, at a bench, at a rail. Then the bells: the whole town says its morning saying together, and the faces lift. | The music thins to one held note under the man's breath. Then bells and many voices at once, warm. | They have everything, and something is missing. Nobody says what. |
+| 5 | 44 to 58 | The court pool. The town has gathered and gone quiet, the way people wait for a birth. The place breathes in: light lifts off the water, out of the trees, out of the buildings, out of the people's own breath, and pours to one point above the pool. It gathers into feet, legs, a chest; a ring lights in the chest; the short locks of his crown form last, cell by cell. He is set down on the stone. A child steps out of the crowd and ties a scarf round his neck. | A long rising chord built from the townspeople's voices. Silence as his feet touch. The child's small laugh. | The whole world made this one, together and on purpose, and it is glad of him. That one is me. |
+| 6 | 58 to 68 | His eyes open. Patterns of light run outward from the ring: curiosity. He sees the wall of water overhead and the patterns turn to joy. He opens his mouth; a word leaves as beads of light and the thing appears, too big, a little wrong, wobbling. The town laughs the way people laugh at a child's first word. He looks very pleased with himself. | His first sound. The glass ring of the word, slightly off-key. Delighted laughter. | I can do it too. Mine come out odd, and they love that. |
+| 7 | 68 to 80 | In the laughing crowd, one old woman. He looks at her and the camera goes close. Thin threads of light run from his ring to her. For one breath we see what he feels: under her laugh, the same look as the man with the glass flowers. His patterns dim. Then he does something small and silly with the wrong thing he made, and this time her laugh reaches her eyes; her thread brightens. Far out over the lake, a dark shape that was not there a moment ago hangs still, turned toward the court. Nobody in the town sees it. | Sound drops to one heartbeat, then returns. Unseen, Gus: "Fourteen never did that." A low note under the dark shape. | I can feel what a person carries, and I can do something about it. That is what I am for. And the one before me is watching. |
+| 8 | 80 to 86 | No cut: the camera comes down behind his shoulder and the film is now the game. In front of him a page lifts on the wind. | Gus: "He's in." The music settles into the court's own. | It is mine now. |
+
+## How it is made
+
+- **Authored in Blender, played by the game.** Cameras, body and face acting, the crowd's blocking and the timing are
+  made in Blender and exported as clips and camera tracks; the game's own renderer plays them on the real level. It
+  then looks exactly like the game, costs no video download, runs at each tier's own quality, and hands over to play
+  without a cut (board 8). A recorded video of the same film can be captured for a trailer.
+- **Order.** (1) One key picture per board in the agreed style (GPT-6.2 Sol, references 34 to 41 and Zip's sheet 49).
+  (2) An animatic: the eight pictures timed to temporary music and the lines, as one video for Desmic.
+  (3) A fresh-context viewer watches it and is asked only the two questions above. (4) Layout in Blender with the
+  new Zip. (5) Animation and the in-game player. (6) Astra reviews the motion from recordings; then Desmic.
+- **What it needs first.** The new Zip with his face, patterns, crown and scarf (worker ZC1). The court as a garden
+  (worker GC1). The lake wall and far shore built to the standard of painting 34 (not yet briefed; the costliest
+  single piece, and the level needs it anyway). Two townspeople whose faces hold a close shot (boards 4 and 7);
+  today's are too small and plain for it. Four new lab lines and the town's sung saying.
+
+## Claude's choices here, to overrule
+
+1. The lab is heard and never seen in the opening, so every picture is of the world.
+2. The stake is said in three lines over black before anything is shown.
+3. The town's inner weight is shown in the opening itself (board 4), not saved for later.
+4. The scarf is the town's welcome to an arrival: the one thing on him made by a person's hands.
+5. His purpose is shown as one act (board 7): he feels one person's weight and lightens it by being funny.
+6. The Warden is glimpsed once, far off and unexplained.
+7. It ends by becoming the game with no cut, on Mira's page.
+8. About 85 seconds, in the game's own renderer.

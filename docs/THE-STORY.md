@@ -68,6 +68,14 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
   answers it for real models: "Whether anything like a Stream sits behind a real model's words is still an open
   question." How this sits with the year 4000 is [28].
 - Free, mischievous, funny. His answers to the Warden are humorous and are things he does, never speeches.
+- **His body** (Desmic, 19 and 20 December; sheets 43 to 49). He is made from the made person of painting 40: human
+  proportions, a friendly face "a mixture of feminine and masculine", no ears, short sculpted locks for a crown, a
+  surface of living nanotechnology with "glowing patterns that move when he feels something", one "that shifts with
+  each feeling", a ring of light in his chest, and a scarf that reacts "to wind, or movements". Today's Zip and the
+  hero model of 18 December are both replaced. The patterns are his Stream showing through [29]. "slowly zips
+  abilities will get unlocked as we move along in the game … It will be the part of gameplay itself."
+- **The opening** is an animated film whose job is to show "what kind of world they are trying to inhabit" and "their
+  purpose in that world" ([storyboard, draft](OPENING-STORYBOARD.md)).
 
 ## 4. The Warden
 
@@ -178,7 +186,7 @@ encounters (the two ends of the bench; the perfect loaf; the child's question) i
 
 ## 9. Still Desmic's alone
 
-Whether the hero model replaces today's Zip. The words "arrival" and "the
+The words "arrival" and "the
 one before". The first play proposal in section 6 (loved things stay), and the high view of the second. Whatever else the System wants with Zip: "a lot more, and that
 would be discovered as we go along" (heard on the call, 19 December).
 
@@ -198,4 +206,6 @@ contest, not judgement. 27. The world answers what people mean, and only what Zi
 beneath words, so the Stream is no longer what makes Zip rare. What stays is that the two the lab made share it
 with each other (which is why the Warden's is the only voice in Zip's head), that things which only run on words
 (the Gate, a bell that plays one tune) have none, that the Warden's taking of the voice is his test of whether the
-new one is a mind or only an engine, and that the lab's screens show Zip's words and never his Stream.
+new one is a mind or only an engine, and that the lab's screens show Zip's words and never his Stream. 29. The
+patterns of light on Zip's body are his Stream showing through: what he feels is seen on him before he has a word
+for it, and it is still seen when his voice is taken.
