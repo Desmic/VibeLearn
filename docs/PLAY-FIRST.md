@@ -128,9 +128,21 @@ Desmic: "think about the bigger picture. How can we add more content later on so
 | The Warden's case | a true question about the dark in people, staged as a scene, and a duel of words that uses the power | scene sheet, duel data |
 | A breather | a spectacle with no rules (the lake wall, a festival, a flight) | |
 
+**See it, get it, use it (Desmic, 20 December).** Not every idea can be turned into play the same way: "Think about how would you teach calculus to somebody who doesn't understand calculus. It would be very easy to teach it in a visual way ... In a puzzle kind of visual way." (as heard on the call). And: "So let's take an example of attention. So we can visually show how attention works. And it can be presented as a puzzle to the user to be solved. And later it has to unlock some kind of power some kind of ability that Zip can use. Otherwise the payoff would not be there." So every idea on the path takes three steps, and an idea that cannot reach the third stays off the main road:
+
+1. **See it.** A visual puzzle in the world in which the idea itself is the thing the player's hands move.
+2. **Get it.** Solving it gives Zip a power that *is* that idea, to use anywhere from then on.
+3. **Use it.** The world's open problems and the Warden's duel need the new power together with the old ones.
+
+**Attention, worked through as the example (Claude's, his to change).**
+- *See it.* Since the Warden, everything Zip says is pulled equally by every word and every thing nearby: "a bridge to the far tower" comes out as a muddle of bridge, tower and whatever he is standing next to. At a quiet place his own words hang in the air as beads with thin, equal threads between them. Three puzzles, each a sentence with one word still unformed and threads from it to the words before it. The player thickens the threads that matter and the unformed word resolves, and a thing in the world answers. First: which thing "it" means. Second: the word that matters is far back, not the nearest. Third: two words have to be held together ("not" and "open"). The player has seen, with their own hands, that what a word means depends on which earlier words it looks at.
+- *Get it.* **Focus.** Before he speaks, Zip can draw a thread from his word to anything he can see. What he makes takes after it or acts on it: a thread to the flowers makes the bridge a bridge of flowers; a thread to the far tower sends it there. "That", "it" and "there" now work in what he says ("make that bigger").
+- *Use it.* Problems that need pointing across distance; and in the duel the Warden's own threads become visible, so the player can see what his attack is looking at and cut or turn one.
+- *Where such puzzles happen (a proposal):* Zip turns his look inward and his own engine opens around him as light (the hologram engine and the network view already exist as kit). The play version of looking within: he gains an ability each time he understands a piece of himself. It is about how he works, not about feeling, so it does not make the inner story into a mechanic.
+
 **The learning path is the order the powers come back.** Each is a real idea about language models, met as a power first and named, if ever, only by Pim and Gus in the lab:
 
-| World | Power back | The idea underneath |
+| World | Power back (after its puzzle) | The idea underneath |
 | --- | --- | --- |
 | 1 The floating city | words, one by one; a heard word borrowed | what a model knows against what is in its context; the likely next word |
 | 2 | holding more at once; the ribbon bites and can be managed | the context window |
