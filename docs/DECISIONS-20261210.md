@@ -488,3 +488,9 @@ By voice, answering "who drops Zip in": "Zip is dropped by the World Governance 
 Decided: inside the year-4000 world, the maker and sender of Zip is the **World Governance System**: people and AI merged, the thing that maintains that world. It had the idea of making a new AI and dropping it in. This answers the open question in [YEAR-4000](YEAR-4000.md) section 6 and in the [first-level story proposal](FIRST-LEVEL-STORY-PROPOSAL-20261219.md).
 
 Heard on the same call but not yet confirmed to this session in his own message (so not decided here): that there are two separate realities, the first being outside the simulation "where a lab is training their next model", and the second the year-4000 world; and that the reasons the System drops Zip in are "a lot more" than helping with the inner questions, to "be discovered as we go along". What this leaves open: who made the Warden (the same System, earlier?), and how Pim and Gus's lab and the System relate.
+
+### 19 December 2026 — Each part of humanity looks for meaning in the one thing it is trying to do (Desmic)
+
+Asked how the tradespeople go, the proposal put to him was: sort the townspeople by what they are chasing instead of by trade (a baker who bakes because she loves it, a man three hundred years into perfecting one bridge, a girl learning the cello badly and joyfully), each group carrying an inner question of its own. His answer, by voice: "Yes, it does make sense. So each one of humanity's own section tries to find purpose and meaning in one thing it's trying to do."
+
+Decided: the town's people are grouped by the one thing each is trying to do and find meaning in, never by occupation. A group is a pursuit, and a person's pursuit is where their purpose is being looked for. The world bible's revision (brief `docs/briefs/task-WB1.md`) carries it.
