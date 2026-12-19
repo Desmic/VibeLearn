@@ -162,7 +162,7 @@ const BELL_FRAME = new T.Vector3(1.25, .13, -2.1);
 export function buildStory(scene: T.Scene, o: Opts) {
   const g = o.guide;
   const cityLevel = new URLSearchParams(location.search).get('level') === 'city';
-  const letter = cityLevel ? festivalLetter(scene) : null;
+  const letter = cityLevel && new URLSearchParams(location.search).get('play') === 'old' ? festivalLetter(scene) : null;   // (task PF2) the play (src/city/play.ts) owns Mira's page; play=old: the story's
   const school = cityLevel ? buildFlightSchool(scene) : null;
   const festival = cityLevel ? dressFestival(scene) : null;
   let delivered: Route | null = null, inSeal = false;

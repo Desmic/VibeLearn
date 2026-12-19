@@ -60,7 +60,7 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   const VP = (arg('viewport', process.env.VL_VIEWPORT ?? '').match(/^(\d+)x(\d+)$/) ?? []).slice(1).map(Number);
   const viewport = VP.length ? { width: VP[0], height: VP[1] } : desk ? { width: 1024, height: 640 } : { width: 844, height: 390 };
   const orientation = `${viewport.width >= viewport.height ? 'landscape' : 'portrait'} ${viewport.width}x${viewport.height}`;
-  const ctx = await browser.newContext({ ...(localRTX ? { serviceWorkers: 'block' } : {}), viewport, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
+  const ctx = await browser.newContext({ ...(localRTX ? { serviceWorkers: 'block' } : {}), ...(process.env.VL_VIDEO ? { recordVideo: { dir: process.env.VL_VIDEO, size: viewport } } : {}), viewport, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
   if (localRTX) {
     const folder = path.resolve(ROOT);
     await ctx.setOffline(true);
