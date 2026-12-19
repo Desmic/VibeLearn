@@ -99,12 +99,12 @@ Desmic, on Claude's summary of this shape (two ideas for the first level; an unk
 - **One open problem:** Mira's page gets loose. Anything that fits by its properties catches it (six ways are built).
 - Every limit exists and is far away: a great ring of beads, a long ribbon. Nothing can run out here.
 
-**Part 2: the Warden (staged by brief SC1).** He interrupts the player's own making: the thing stops half-formed and goes white. He asks his question. Zip answers with a joke (Desmic: "Zip answers it humorously"). The Warden takes the town's voices, and with them every word Zip has. Mira is gone with him.
+**Part 2: the Warden (staged by brief SC1).** He interrupts the player's own making: the thing stops half-formed and goes white. He asks his question. Zip answers with a joke (Desmic: "Zip answers it humorously"). The Warden takes the town's voices, and with them every word Zip has. Mira goes with him to buy the town's voices back (as the story has it); Zip's words, which were the town's voices in him, the Warden keeps. So the people of the court can speak again, and Zip can hear words from them.
 
 **Part 3: nothing, and then word by word.**
 - Zip has no words. A word he has not met since comes out as loose letters that fall and scatter: a toy to kick, never a thing. The contrast with part 1 is the wound.
 - **The first word is back within twenty seconds:** Mira's page is on the ground at his feet, and he can read its first word.
-- **Words are met by doing:** read off a sign or a glyph, heard from someone the Warden did not reach, caught as they come loose from a thing he touches (built in a first form). A word once met is his for good, and what he has heard is what his real next-word engine now knows: its ghosts are the town's own sayings.
+- **Words are met by doing:** read off a sign or a glyph, heard from the people of the court, whose voices Mira bought back, caught as they come loose from a thing he touches (built in a first form). A word once met is his for good, and what he has heard is what his real next-word engine now knows: its ghosts are the town's own sayings.
 - **A word just heard and not yet met** can be used while its bead is on his ribbon, in another colour, and then it is gone.
 - **Two words together early:** the first pair ("long" and "kite") inside the first two minutes.
 - **With few words he taps them; with many he speaks.** Met words sit on his ribbon as things to tap. The microphone (phones) and typing (keyboard) are for part 1 and come back as his words do.
@@ -113,6 +113,8 @@ Desmic, on Claude's summary of this shape (two ideas for the first level; an unk
 **The two ideas this level carries, and no more:** what he knows against what is in front of him; and what is likely to come next. Tokens as a cost, the ribbon as a limit that bites, wildness and making things up wait for later places.
 
 ## 20 December 2026 · How the game grows: one world, one power back, one idea
+
+The whole path, world by world, with the play, the puzzles, the powers and the story's cases side by side, is in [The whole game](THE-WHOLE-GAME.md). The table below was the first sketch; where they differ, that page is newer.
 
 Desmic: "think about the bigger picture. How can we add more content later on so that we progress along the learning path as well? As the game or the game mechanics part." Claude's answer, his to change:
 

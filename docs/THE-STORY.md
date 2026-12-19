@@ -214,6 +214,9 @@ encounters (the two ends of the bench; the perfect loaf; the child's question) i
 
 ## 8. After the first level
 
+20 December: the arc across all the worlds (the Warden's cases, what Zip does, what stays with him) is proposed in
+[The whole game](THE-WHOLE-GAME.md), section 4. Only the first two cases are Desmic's.
+
 - Each place brings one idea of how Zip speaks and one case from the Warden, and ends in a breather.
 - **The line in the sand** (Desmic, 17 and 19 December) is a later case: "the warden traps Zip", shows "two kids
   playing in the sand … they draw a line in the sand … the line becomes a boundary … different nations attacking
