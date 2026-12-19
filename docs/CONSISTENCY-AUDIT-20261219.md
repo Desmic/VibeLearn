@@ -149,7 +149,8 @@ Unanswered anywhere. **Decided in [THE-STORY](THE-STORY.md), his to overrule:** 
 knows about the lab except, by the end, the Warden and Zip.
 
 **22. Death.** Nobody earns the right to live, lives are centuries long, and the only ending of a mind in the story
-is the lab's archive. Whether people in the town die is unanswered ([YEAR-4000](YEAR-4000.md) section 7).
+is the lab's archive. **Answered by Desmic, 19 Dec:** a person may choose one day to end a long life; that choice is
+part of what keeps it meaningful.
 
 ### D. Wording that is now wrong (to fix without asking)
 - `docs/START-HERE.md` section 1 and `AGENTS.md`: "You are Zip, a courier robot in a sky town".
@@ -225,7 +226,7 @@ Changing any voiced line silences it until it is acted again (`WORKFLOWS.md` sec
 voice session, best done once the story's open points (THE-STORY section 9) are answered.
 
 ## Still Desmic's
-Whether people die there. Kites (Play first's token and memory jokes both hang on one). Whether the hero model
+(Answered the same evening: death, and kites; see the decisions log.) Whether the hero model
 replaces today's Zip (the bible still describes the earlier body). The words "arrival" and "the one before". The
 two additions to the play (loved things stay; the two ways of looking). And any of Claude's 27 numbered choices in
 THE-STORY that he reads differently.

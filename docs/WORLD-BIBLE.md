@@ -267,17 +267,14 @@ go-ahead; items 11 to 16 are new.)
    when the connection returns. A bellbrass bell (0.4–3 m) with a seam of teal light 3.5 cm wide round its lip and
    gold light in its mouth. When it rings, rings of light leave it at 5 m/s, with its word faint round the rim, and
    fade at 5 radii. Every bell in the town is tuned to one key; a wrong note in the street is an event.
-8. **Kite. OPEN: Desmic has not decided whether kites appear, or as what** (18 December: "This is not to say that we
-   can't have kites in the year 4000, but it would be very different from the kites we have now." And: "Another thing
-   to consider is whether we want to show kites or not."). Two versions stand side by side until he chooses:
-   - *The old entry (10 December).* A diamond of weft on a frame of light ribs, 1.1 m tall, with its owner's word
-     stitched in light on it; the line is a thread of hard light. Kites are weather instruments: their tails print the
-     wind's speed as a moving row of glyphs.
-   - *The year-4000 version (Claude's proposal).* A thing flown for art and play that paints or sings the wind: a
-     shape of lit mist or motes, said from a word (a good word flies higher), that leaves a stroke of colour across the
-     sky where the wind carries it, or sounds the wind as a chord in the town's key. Nobody needs it to read the
-     weather; it is flown because it is lovely and because it is a contest.
-   The kite-maker model of 18 December is not to ship either way.
+8. **Kite.** Settled by Desmic, 19 December: "We should not be bogged down by ideas such as kites. In the year 4000,
+   people flock of or play with kites. Cause they want to. Cause it seems like fun." So: people fly kites because it
+   is fun, and nothing more is asked of a kite. The form is the year-4000 one (18 December: "it would be very
+   different from the kites we have now"): a sail of living colour on a thread of light that paints or sings the
+   wind as it flies, any size, made by saying it, flown from the outlook rail, by children, by the Wind-player and
+   by anyone who feels like it. Nobody makes kites as a trade and no kite does a job. Where a kite would not make
+   sense, there is none ("we can also drop kites if it doesn't make any sense").
+   The kite-maker model of 18 December is not to ship.
 9. **Making table** (was the market stall). A bellbrass table with a ribbon awning of coral weft, where someone makes
    things in front of people for the joy of it and gives them away. A loaf, a cup, a toy is said into being on the
    table in two seconds, warm to hold. Nothing has a price and nothing is ordered; people come for the maker's skill,
@@ -570,7 +567,7 @@ jobs of 10 December). The figures, their ages and what they do are Claude's, und
    rings and a trailing flower at her cuff. Seen: at the breath garden and the nest wall with a few small gardener
    motes, pruning and coaxing; she hums a child's scraped knee whole in passing.
 4. **The Wind-player** (Player; was the Kiteminder). A lean man who looks seventy, white moustache, weft scarf, and
-   plays harder than anyone. Seen: at the outlook rail flying whatever the kite becomes (item 8 of section 3: open),
+   plays harder than anyone. Seen: at the outlook rail flying a kite (item 8 of section 3),
    and gliding off the edge for the fun of it.
 5. **The Asker** (Asker; replaces the Mender). A stocky woman with grey-streaked black coils who has been asking one
    question for a hundred years. Seen: on the end of a bench or in a circle arguing happily, asking strangers "what
@@ -808,5 +805,5 @@ floating city consistent", which he can overrule.
     18 and 19 Dec for the first five; the sixth and the wording, Claude).
 35. **Sixteen everyday things** replace the ten (section 3): no selling, ordering or need; the making table replaces
     the market stall, the doorway word the shop sign (Claude under Desmic's go-ahead of 19 Dec).
-36. **Kites are open** (Desmic 18 Dec). Both versions stand in section 3, item 8, until he decides.
+36. **Kites are for fun** (Desmic 19 Dec: "people … play with kites. Cause they want to. Cause it seems like fun"). Year-4000 form, no trade, no job; dropped where they make no sense.
 37. **Small things are carried by nanobot craft** nobody steers (Desmic's suggestion, 19 Dec: "Not an order.").

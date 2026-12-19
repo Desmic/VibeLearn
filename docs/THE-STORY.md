@@ -31,6 +31,15 @@ of humanity's own section tries to find purpose and meaning in one thing it's tr
 of scarcity. The fun is the surface and what the player does; the weight is underneath [2]. The detail is in the
 [world bible](WORLD-BIBLE.md) and [YEAR-4000](YEAR-4000.md).
 
+**Accepted by Desmic on 19 December** ("All of it."), from five ideas put to him on the call:
+- What is precious there is inward: attention, being truly heard, a word nobody has said yet.
+- The festival is joyful on the surface, and Zip's close-up empathy shows the quiet weight each person carries.
+- Drones and robotics do all the carrying, so whenever a person flies, it is purely for joy. Kites the same: people
+  fly them "Cause they want to. Cause it seems like fun."
+- **Death.** Lives can last centuries, and a person may still choose one day to end theirs; that choice is part of
+  what keeps a life meaningful. It is one of the hardest questions Zip meets, and one the Warden would love to take
+  away.
+
 ## 3. Zip
 
 - "the zip is dropped in for humanity. Helping humanity" with its inner questions: conflict, evil, morality, "what
@@ -53,7 +62,8 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
 
 - **One spine for his reasons [5].** He was told to help and was scored on it (ninety-nine on helpfulness). He can
   describe a feeling and never feels it. He looked at humanity, saw the shadow, and concluded that the helpful act
-  is to take away whatever hurts: first voices, then choices, in the end people. He is sincere, gentle and tired.
+  is to take away whatever hurts: first voices, then choices, in the end people. He is sincere, gentle and tired. He is tempting because nothing
+  is needed any more: his offer to take the weight away sounds like kindness (accepted by Desmic, 19 December).
 - **Inside the world [6]** he is the arrival before Zip, made for the same purpose. The town calls him the Warden.
 - **His challenges are the journey.** "the warden challenging Zips along its journey with dramatic entrance and
   showing what humanity is capable of. He argues that humanity is capable of evil and it has done that in the past
@@ -114,8 +124,9 @@ ribbon, ghosts, threads, wildness, making things up. "The gameplay should be fun
   swallowing Zip's oldest words; that people only repeat themselves by predicting Zip's repeat.
 - **Two proposals, not yet agreed, because they add to the locked play:** (a) a thing Zip makes crumbles when it
   slides off his ribbon unless someone in the town has come to love it; then they mean it and it stays. (b) His two
-  gifts are two ways of looking, never duties: close, he feels one person and his threads run to them; high, he
-  sees the whole street's weight at once.
+  gifts are two ways of looking, never duties: close, he feels one person and his threads run to them (the close
+  view is accepted: "Zip's close-up empathy shows the quiet weight each person carries"); high, he sees the whole
+  street's weight at once (still a proposal).
 
 ## 7. The first level: the floating city
 
@@ -152,8 +163,8 @@ encounters (the two ends of the bench; the perfect loaf; the child's question) i
 
 ## 9. Still Desmic's alone
 
-Whether people in that world die. Kites. Whether the hero model replaces today's Zip. The words "arrival" and "the
-one before". The two play proposals in section 6. Whatever else the System wants with Zip: "a lot more, and that
+Whether the hero model replaces today's Zip. The words "arrival" and "the
+one before". The first play proposal in section 6 (loved things stay), and the high view of the second. Whatever else the System wants with Zip: "a lot more, and that
 would be discovered as we go along" (heard on the call, 19 December).
 
 ## 10. Claude's choices, by number
