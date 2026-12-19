@@ -1,0 +1,93 @@
+import * as T from 'three';
+import type { Props } from './word-kind';
+
+// The world answers a made thing's properties (task PF2; docs/DUEL-OF-WORDS.md "a mirror beats a laser because mirrors
+// reflect light, not because a table says so"). Each made thing is a body with a property card: what is not held up falls
+// and lands (heavy things land hard), a heavy thing landing on a light one squashes it, a floating thing rises and bobs and
+// lifts a light thing made beside it, a flying thing hovers and circles its home, a living thing that follows trots after
+// the walker, and a gust of wind takes whatever is light. The owner moves a body itself while it is held, ridden or frozen.
+// Game-agnostic: the properties, bounds and the ground come in as data and calls.
+
+export type Mode = 'ground' | 'hover' | 'float' | 'follow' | 'owned';
+export interface Body {
+  id: number; obj: T.Object3D; props: Props; kind: string; radius: number; height: number;
+  vel: T.Vector3; home: T.Vector3; mode: Mode; hoverH: number; landed: boolean; squashed: number; frozen: boolean; phase: number;
+  liftedBy: Body | null; lifting: Body | null;
+  /** how fast it moved this tick (m/s), for its owner's animation */
+  speed: number;
+  /** a body in a flock keeps its own offset round the flock's home */
+  offset?: T.Vector3;
+}
+export interface WorldOpts {
+  ground: (x: number, z: number) => number;
+  /** where things may wander (x0, x1, z0, z1) */
+  bounds: [number, number, number, number];
+  onLand?: (b: Body, speed: number) => void;
+  onSquash?: (heavy: Body, light: Body) => void;
+  onLift?: (floater: Body, lifted: Body) => void;
+  onGust?: (dir: T.Vector3) => void;
+  /** a flying thing's height over the ground and the radius it circles its home at (m: least, most) */
+  hover?: [number, number]; circle?: [number, number];
+}
+
+export function thingWorld(o: WorldOpts) {
+  const bodies: Body[] = []; let ids = 1, clock = 0, gustT = 9, gust = 0; const gustDir = new T.Vector3(1, 0, 0), prev = new T.Vector3(), zero = new T.Vector3();
+  const clampXZ = (p: T.Vector3, slack = 0) => { const [x0, x1, z0, z1] = o.bounds; p.x = Math.max(x0 - slack, Math.min(x1 + slack, p.x)); p.z = Math.max(z0 - slack, Math.min(z1 + slack, p.z)); };
+  const api = {
+    bodies, get gust() { return gust; }, gustDir,
+    add(obj: T.Object3D, props: Props, kind: string, size: { radius: number; height: number }, drop = 1.1): Body {
+      const fly = (props.flies ?? 0) >= .5, float = !fly && (props.floats ?? 0) >= .5, follow = !fly && !float && kind === 'follows';
+      const b: Body = { id: ids++, obj, props, kind, radius: size.radius, height: size.height, vel: new T.Vector3(), home: obj.position.clone(), mode: fly ? 'hover' : float ? 'float' : follow ? 'follow' : 'ground',
+        hoverH: (o.hover?.[0] ?? 2.6) + Math.random() * ((o.hover?.[1] ?? 3.8) - (o.hover?.[0] ?? 2.6)), landed: false, squashed: 0, frozen: false, phase: Math.random() * 6.28, liftedBy: null, lifting: null, speed: 0 };
+      if (b.mode === 'ground' || b.mode === 'follow') obj.position.y += drop;
+      bodies.push(b);
+      // a floating thing made beside a light thing that stands on the ground takes it up with it
+      if (b.mode === 'float') { const near = bodies.filter(x => x !== b && !x.frozen && x.mode === 'ground' && !x.liftedBy && !x.lifting && (x.props.weight ?? .5) < .72 && x.obj.position.distanceTo(obj.position) < 3.2 + x.radius).sort((a, c) => a.obj.position.distanceTo(obj.position) - c.obj.position.distanceTo(obj.position))[0];
+        if (near) { near.liftedBy = b; b.lifting = near; o.onLift?.(b, near); } }
+      return b;
+    },
+    remove(b: Body) { const i = bodies.indexOf(b); if (i >= 0) bodies.splice(i, 1); if (b.lifting) b.lifting.liftedBy = null; if (b.liftedBy) b.liftedBy.lifting = null; },
+    /** a gust now (else they come by themselves every 8 to 13 s) */
+    blow(dir?: T.Vector3) { gust = 1.6; if (dir) gustDir.copy(dir).setY(0).normalize(); else gustDir.set(Math.cos(clock * 1.7), 0, Math.sin(clock * 1.7)); o.onGust?.(gustDir); },
+    tick(dt: number, walker: T.Vector3) {
+      clock += dt; gustT -= dt; if (gustT <= 0) { gustT = 8 + Math.random() * 5; api.blow(); } gust = Math.max(0, gust - dt);
+      const wind = gust > 0 ? Math.min(1, gust) * 3.2 : 0;
+      for (const b of bodies) {
+        const p = b.obj.position, g = o.ground(p.x, p.z); prev.copy(p);
+        if (b.frozen || b.mode === 'owned') { b.speed = 0; continue; }
+        const light = 1 - Math.min(1, (b.props.weight ?? .5) / .45);   // 1 for a feather, 0 from weight .45 up
+        if (b.liftedBy) { const L = b.liftedBy.obj.position; p.x += (L.x - p.x) * Math.min(1, dt * 4); p.z += (L.z - p.z) * Math.min(1, dt * 4); p.y += (L.y - 1.1 - b.height - p.y) * Math.min(1, dt * 2.5); }
+        else if (b.mode === 'hover') {
+          const a = clock * (.5 + (b.phase % 1) * .3) + b.phase, r = (o.circle?.[0] ?? 1.6) + (b.phase % 1) * ((o.circle?.[1] ?? 2.1) - (o.circle?.[0] ?? 1.6)), off = b.offset ?? zero;
+          const tx = b.home.x + off.x + Math.cos(a) * r, tz = b.home.z + off.z + Math.sin(a) * r, ty = g + b.hoverH + (off.y ?? 0) + Math.sin(clock * 1.7 + b.phase) * .25;
+          p.x += (tx - p.x) * Math.min(1, dt * 1.6); p.z += (tz - p.z) * Math.min(1, dt * 1.6); p.y += (ty - p.y) * Math.min(1, dt * 1.2);
+          b.obj.rotation.y = Math.atan2(-(tx - p.x), -(tz - p.z)) + Math.PI / 2;
+        } else if (b.mode === 'float') {
+          b.home.addScaledVector(gustDir, wind * dt * .5); clampXZ(b.home, 2);
+          const off = b.offset ?? zero, ty = g + 1.6 + (b.lifting ? 1.4 : 0) + (off.y ?? 0) + Math.sin(clock * 1.3 + b.phase) * .18;
+          p.x += (b.home.x + off.x - p.x) * Math.min(1, dt * .8); p.z += (b.home.z + off.z - p.z) * Math.min(1, dt * .8); p.y += (ty - p.y) * Math.min(1, dt * .9);
+        } else {
+          if (b.mode === 'follow') {
+            const off = b.offset ?? zero, dx = walker.x + off.x - p.x, dz = walker.z + off.z - p.z, d = Math.hypot(dx, dz), want = 1.3 + (b.offset ? 0 : 0);
+            if (d > want) { const sp = Math.min(3.4, (d - want) * 2.2); p.x += dx / d * sp * dt; p.z += dz / d * sp * dt; b.obj.rotation.y = Math.atan2(dx, dz) - Math.PI / 2; }
+          }
+          // wind slides what is light along the ground (and lifts it a little)
+          if (wind && light > 0) { b.vel.x += gustDir.x * wind * light * dt * 3; b.vel.z += gustDir.z * wind * light * dt * 3; if (b.landed) b.vel.y += wind * light * dt * 2.5; }
+          b.vel.y -= 9.8 * dt * (1 - light * .75); b.vel.x *= Math.pow(.25, dt); b.vel.z *= Math.pow(.25, dt);
+          p.addScaledVector(b.vel, dt); clampXZ(p);
+          if (p.y <= g) {
+            const hit = -b.vel.y; p.y = g; b.vel.y = 0;
+            if (!b.landed || hit > 2) {
+              b.landed = true; o.onLand?.(b, hit);
+              // landing on something light squashes it
+              for (const x of bodies) if (x !== b && !x.frozen && x.mode === 'ground' && !x.squashed && (b.props.weight ?? .5) - (x.props.weight ?? .5) > .3 && Math.hypot(x.obj.position.x - p.x, x.obj.position.z - p.z) < (b.radius + x.radius) * .75) { x.squashed = 1; o.onSquash?.(b, x); }
+            }
+          }
+        }
+        b.speed = prev.distanceTo(p) / Math.max(dt, 1e-4);
+      }
+    },
+  };
+  return api;
+}
+export type ThingWorld = ReturnType<typeof thingWorld>;

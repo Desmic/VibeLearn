@@ -1,0 +1,220 @@
+// The play of the first level, "all his powers, then none" (task PF2; docs/PLAY-FIRST.md, the three 20 December sections).
+// Data only: what kind of thing a word is, what a made thing's properties are, what catches Mira's page, the three acts, the
+// open problems on the way out of the court and what counts as solving them, where words are met after the Warden, and Zip's
+// lines. The kit reads it (kit/word-kind.ts, kit/letter-creature.ts, kit/thing-world.ts); src/city/play.ts plays it.
+import type { KindSpec, PropRule } from '../kit/word-kind';
+
+/** the kinds a word can be, as directions in the word space (worlds/first-words-dream-words.ts VECTORS: same dimensions).
+ *  A word not in the space at all falls to `fallback` by its letters (deterministic): never refused. */
+export const PLAY_KINDS: KindSpec = {
+  kinds: {
+    flies: 'air:2 beast:2 life:.5',
+    floats: 'air:2.5 soft:1 round:.6',
+    lights: 'shine:3 warm:.4',
+    bridges: 'cross:3 long:1.2 flat:.5',
+    carries: 'ride:3',
+    follows: 'beast:2.2 life:1 soft:.6 play:.6',
+    blocks: 'hard:2.4 flat:1 tall:.8 home:.6',
+    rings: 'ring:3',
+    climbs: 'tall:3 hard:.5',
+    grows: 'life:3 soft:.4',
+  },
+  // the category dimensions say what part of speech a word is; a kind is about what it does, so they are left out
+  ignore: ['thing', 'size', 'colour', 'stuff', 'count', 'how'],
+  fallback: ['follows', 'flies', 'floats', 'follows', 'carries', 'lights', 'blocks', 'flies'],
+  // a few word endings that say what a made-up word is (checked before the letters' hash)
+  endings: [['light', 'lights'], ['lamp', 'lights'], ['fly', 'flies'], ['bird', 'flies'], ['wing', 'flies'], ['boat', 'carries'], ['ship', 'carries'],
+    ['wall', 'blocks'], ['bridge', 'bridges'], ['way', 'bridges'], ['bell', 'rings'], ['song', 'rings'], ['cat', 'follows'], ['dog', 'follows'], ['saur', 'follows'], ['tree', 'grows'], ['flower', 'grows']],
+};
+
+/** a made thing's properties (0..1), read off its word's direction: each is a sum of weights over the (meaning) dimensions,
+ *  then the kind's own (PLAY_KIND_PROPS) on top. The world answers them (kit/thing-world.ts): weight sinks, floats rises,
+ *  wind takes what is light, lights pushes back the dark, rings is heard, holds and sticks catch, spans reaches across. */
+export const PLAY_PROPS: Record<string, PropRule> = {
+  weight: { base: .45, dims: { hard: .7, big: .45, home: .3, wood: .2, air: -.7, soft: -.45, magic: -.1 } },
+  floats: { base: 0, dims: { air: 1.1, soft: .3, round: .2, hard: -.4 } },
+  flies: { base: 0, dims: { air: .9, beast: .5, ride: .2 } },
+  lights: { base: 0, dims: { shine: 1.3, warm: .3 } },
+  burns: { base: 0, dims: { warm: 1.1, shine: .2, cold: -.8, water: -.6 } },
+  reflects: { base: 0, dims: { shine: .5, hard: .5, cold: .3, flat: .3 } },
+  holds: { base: 0, dims: { home: .6, wear: .7, sit: .5, round: .2 } },
+  carries: { base: 0, dims: { ride: 1.3 } },
+  sticks: { base: 0, dims: { food: .5, soft: .4, life: .2 } },
+  grows: { base: 0, dims: { life: 1.1 } },
+  rings: { base: 0, dims: { ring: 1.3 } },
+  spans: { base: 0, dims: { cross: 1.2, long: .7 } },
+  alive: { base: 0, dims: { beast: 1.2, life: .5 } },
+  tall: { base: 0, dims: { tall: 1.2, big: .3 } },
+};
+/** what each kind brings to the card whatever the word (so a made-up word that flies, flies) */
+export const PLAY_KIND_PROPS: Record<string, Record<string, number>> = {
+  flies: { flies: 1, alive: .8, weight: .2 }, floats: { floats: 1, weight: .1 }, lights: { lights: 1, burns: .3 }, bridges: { spans: 1, weight: .6 },
+  carries: { carries: 1, floats: .5 }, follows: { alive: 1 }, blocks: { weight: .9, tall: .6 }, rings: { rings: 1 }, climbs: { tall: 1, weight: .7 }, grows: { grows: 1, sticks: .4, alive: .4 },
+};
+/** a painted thing's kind from what it already does in the catalogue (DREAM_WORDS archetypes), before its word's direction */
+export const PLAY_ARCHETYPE_KIND: Record<string, string> = { span: 'bridges', light: 'lights', climb: 'climbs', sound: 'rings' };
+/** a painted carrying thing's kind by how it moves */
+export const PLAY_MOVES_KIND: Record<string, string> = { fly: 'flies', float: 'floats', roll: 'carries' };
+
+/** each kind's body of letters (kit/letter-creature.ts plans) and colour */
+export const PLAY_BODIES: Record<string, { plan: string; colour: string }> = {
+  flies: { plan: 'wings', colour: '#3fd2ff' }, floats: { plan: 'balloon', colour: '#ff7ac8' }, lights: { plan: 'halo', colour: '#ffcf3a' },
+  bridges: { plan: 'deck', colour: '#ffb02e' }, carries: { plan: 'boat', colour: '#2fe0a8' }, follows: { plan: 'worm', colour: '#ff8a3d' },
+  blocks: { plan: 'wall', colour: '#9a7bff' }, rings: { plan: 'bell', colour: '#ffe066' }, climbs: { plan: 'stack', colour: '#7be05a' }, grows: { plan: 'sprout', colour: '#5fe08a' },
+};
+
+/** words that are acts on what he made last, not things (the whole line, or with fillers) */
+export const PLAY_ACTS: Record<string, 'bigger' | 'many' | 'ride' | 'smaller'> = {
+  bigger: 'bigger', grow: 'bigger', huge: 'bigger', giant: 'bigger', enormous: 'bigger', biggest: 'bigger', massive: 'bigger', larger: 'bigger', gigantic: 'bigger', colossal: 'bigger', up: 'bigger',
+  many: 'many', more: 'many', flock: 'many', lots: 'many', hundred: 'many', loads: 'many', again: 'many', multiply: 'many', swarm: 'many', herd: 'many',
+  ride: 'ride', hop: 'ride', climb: 'ride', mount: 'ride', board: 'ride', go: 'ride', fly: 'ride', sail: 'ride', away: 'ride',
+  smaller: 'smaller', shrink: 'smaller', tiny: 'smaller', little: 'smaller',
+};
+/** words that never carry meaning in a line (beside the dream rules' fillers) */
+export const PLAY_STOP = ['let', 'lets', 'us', 'it', 'its', 'one', 'them', 'they', 'him', 'her', 'on', 'onto', 'up', 'please', 'now', 'really', 'super', 'so', 'very', 'just', 'like', 'make', 'made', 'create', 'summon', 'bring', 'conjure', 'spawn', 'want', 'wanna', 'need', 'and', 'or', 'but', 'ok', 'okay', 'oh', 'hey', 'hi', 'hello', 'yes', 'no', 'what', 'how', 'why', 'who', 'do', 'does', 'did', 'have', 'has', 'are', 'am', 'was', 'were', 'be', 'will', 'would', 'should', 'could', 'into', 'out', 'over', 'under', 'all', 'everything', 'something', 'thing', 'things', 'stuff'];
+
+/** the limits that exist and are far away in the powerful minutes (nothing runs out) */
+export const PLAY_LIMITS = { beads: 64, ribbon: 40, maxThings: 28 };
+
+/** the three acts' sizes */
+export const PLAY_ACT_LOOK = { biggerTo: 11, biggerSecs: 1.6, manyCount: 12, rideSecs: 9, rideHigh: 3.4, rideRadius: 4.2, smallerTo: .35,
+  /** a flying thing's height and the circle it keeps round where it was made (near him, low enough to see) */
+  hover: [1.7, 2.4] as [number, number], circle: [.9, 1.5] as [number, number] };
+
+/** Mira's page, loose in the wind: where it wanders (the court's middle, above reach) and what catches it.
+ *  `catches`: the first rule a made thing meets (by its properties) is how it catches the page; `how` names the motion. */
+export const PLAY_PAGE = {
+  centre: [1, 0, 1] as [number, number, number], wander: [5.5, 5.5] as [number, number], height: [2.6, 4.2] as [number, number], speed: .55,
+  reachSlack: 2.2,
+  catches: [
+    { how: 'fetch', when: { flies: .5 }, line: 'It went and got it. Good… whatever you are.' },
+    { how: 'fetch', when: { alive: .7 }, line: 'It jumped for it! Caught!' },
+    { how: 'snag', when: { tall: .55 }, line: 'Snagged on it. Thank you, tall thing.' },
+    { how: 'stick', when: { sticks: .45 }, line: 'Stuck. Sticky. Saved.' },
+    { how: 'hold', when: { holds: .45 }, line: 'It fell right in. Like it was meant to.' },
+    { how: 'lift', when: { floats: .5 }, line: 'Up it goes, and the page comes down with it.' },
+    { how: 'block', when: { weight: .7 }, line: 'The page hit it and dropped. Physics!' },
+    { how: 'sing', when: { rings: .6 }, line: 'The page heard that. It came down to listen.' },
+    { how: 'snag', when: { big: 1 }, line: 'Hard to miss with something that size.' },
+  ] as { how: string; when: Record<string, number>; line: string }[],
+  pageWord: 'kite',
+};
+
+/** the town's reaction to the player's own making in the powerful minutes (barks of passers-by; a few, never a script) */
+export const PLAY_TOWN = {
+  made: ['Ha! Look at that!', 'Did the new one say that?', 'Again! Do it again!', 'That is not how kites work.', 'Oh, it has eyes.', 'Somebody write that down.'],
+  bigger: ['WHOA.', 'Mind the roofs!', 'That is a lot of thing.'],
+  many: ['How many is that?', 'They are everywhere!'],
+  ride: ['He is riding it!', 'Wave! He is waving!'],
+};
+
+/** Zip's lines in the play (barks); `{w}` is the word, `{k}` its kind */
+export const PLAY_LINES: Record<string, string> = {
+  'creature-flies': 'A {w}. Never met one. It flies, I think.',
+  'creature-floats': 'A {w}! It floats. I made it float.',
+  'creature-lights': 'A {w}. It shines. I have no idea what it is.',
+  'creature-bridges': 'A {w}. It lies down across things. Good {w}.',
+  'creature-carries': 'A {w}. I could sit on that.',
+  'creature-follows': 'A {w}! It likes me. It is following me.',
+  'creature-blocks': 'A {w}. It is mostly in the way.',
+  'creature-rings': 'A {w}. It hums. Loudly.',
+  'creature-climbs': 'A {w}. Tall. Tall is good.',
+  'creature-grows': 'A {w}. It is growing. Should it be growing?',
+  painted: '',
+  bigger: 'Bigger. BIGGER.',
+  'bigger-none': 'Bigger what? Say a thing first.',
+  many: 'One was nice. Twelve is nicer.',
+  ride: 'Hold on. Holding on.',
+  'ride-none': 'Nothing to ride yet.',
+  smaller: 'Smaller. Cute.',
+  'squash': 'Oh. The {a} squashed the {b}.',
+  'lifted': 'The {a} is lifting the {b}!',
+  'gust': '',
+  'page-loose': 'Mira’s page! The wind’s got it! It’s too high to grab.',
+  'page-caught': 'Got it. Mira’s page.',
+  'page-miss': 'It went right past. The page wants something that can reach.',
+  // after the Warden
+  'lost': '…I can’t. There’s nothing in me.',
+  'loose': 'Just letters. Blocks of them. Well, blocks are something.',
+  'loose-2': 'Letters again. Good for standing on, not much else.',
+  'stones': 'Stepping stones. Made of a word I don’t even have.',
+  'stones-short': 'Not enough letters. A longer word would reach.',
+  'page-read': '“{w}.” Mira wrote that. I have one word.',
+  'met': '“{w}.” Mine now.',
+  'heard': '“{w}” — I heard that. I can borrow it, for a while.',
+  'borrow-gone': '“{w}” slipped away. I only heard it.',
+  'two-words': 'Two words. They hold together!',
+  'dark-stop': 'Too dark. I can’t see the way.',
+  'door-stop': 'Closed. It won’t open for pushing.',
+  'gap-stop': 'Too far to jump. Much too far.',
+  'end': 'What am I after? I’ll let you know.',
+};
+
+/** ── after the Warden: where words are met ──
+ *  `sign`: lettering on a board or a glyph, read by walking up to it (his for good); `voice`: a person the Warden did not reach
+ *  says a line when he comes near (its words are heard: borrowed while their beads last, and read by the next-word engine);
+ *  `touch`: a thing that gives its word up when he touches it (his for good). Positions are the court's (x, z); `y` is the
+ *  sign's height. */
+export interface PlaySource { id: string; kind: 'sign' | 'voice' | 'touch'; at: [number, number]; y?: number; words: string[]; line?: string; who?: string; reach?: number; yaw?: number }
+export const PLAY_SOURCES: PlaySource[] = [
+  { id: 'kite-sign', kind: 'sign', at: [-3.2, 6.6], y: 1.7, words: ['long'], yaw: .9 },
+  { id: 'lamp-post', kind: 'touch', at: [-3.6, 2.2], words: ['lantern'], reach: 1.3 },
+  { id: 'gardener', kind: 'voice', at: [4.6, 2.8], who: 'Gardener', words: ['lantern', 'dark', 'bell', 'bird'], line: 'The arch went dark when he passed. A lantern would see you through, or a bell. Birds know the way over.', reach: 3 },
+  { id: 'chime', kind: 'touch', at: [5.8, 6.2], words: ['bell'], reach: 1.4 },
+  { id: 'lily', kind: 'touch', at: [5.4, 7.6], words: ['leaf'], reach: 1.6 },
+  { id: 'star-glyph', kind: 'sign', at: [-1.4, -1.6], y: 2.2, words: ['star'], yaw: .3 },
+  { id: 'bird-sign', kind: 'sign', at: [3.4, -2.4], y: 1.9, words: ['bird'], yaw: -.5 },
+  { id: 'many-sign', kind: 'sign', at: [-2.4, -8.6], y: 1.6, words: ['many'], yaw: .6 },
+  { id: 'tiny-sign', kind: 'sign', at: [3.6, -8.4], y: 1.2, words: ['tiny'], yaw: -.7 },
+];
+/** what the town says that the next-word engine reads after the loss (the ghosts of likely words come from here) */
+export const PLAY_TOWN_TEXT = 'a long kite. a long bridge. a long kite for mira. a lantern in the dark. a bell in the dark. a bird over the door. many birds over the gap. a tiny bird. a bright star. a long leaf.';
+
+/** the open problems on the way out of the court, in order; each says where it is and what solves it, by properties.
+ *  `block`: the box he cannot pass until it is solved (x0, x1, z0, z1); `answers`: the first that a made thing near `at`
+ *  (within `reach`) meets solves it; `refuse`: what does not, said as a joke. */
+export interface PlayAnswer { how: string; when: Record<string, number>; line: string }
+export interface PlayProblem { id: 'dark' | 'door' | 'gap'; at: [number, number, number]; reach: number; block: [number, number, number, number]; answers: PlayAnswer[]; refuse?: PlayAnswer[]; stop: string }
+export const PLAY_PROBLEMS: PlayProblem[] = [
+  { id: 'dark', at: [1.7, 0, -4.8], reach: 3.6, block: [-.6, 4.2, -6.3, -3.4], stop: 'dark-stop',
+    answers: [
+      { how: 'light', when: { lights: .5 }, line: 'Light! The dark folds back.' },
+      { how: 'burn', when: { burns: .55 }, line: 'Warm and bright. The dark backs off.' },
+      { how: 'echo', when: { rings: .5 }, line: 'Hear that? The walls rang back. Now I know where they are.' },
+      { how: 'guide', when: { flies: .6, count: 3 }, line: 'They know the way through. I just follow the flapping.' },
+    ],
+    refuse: [{ how: 'nope', when: { weight: .75 }, line: 'Heavy things don’t help with dark. It’s still dark, but heavier.' }] },
+  { id: 'door', at: [2.5, 0, -11.2], reach: 3.4, block: [1.2, 3.8, -12.4, -10.8], stop: 'door-stop',
+    answers: [
+      { how: 'sing', when: { rings: .5 }, line: 'It opens to a song. Of course it does.' },
+      { how: 'latch', when: { flies: .5 }, line: 'Over the top, and the latch lifts from the other side.' },
+      { how: 'slip', when: { tiny: 1 }, line: 'Under the door it goes. Click. Tiny is a superpower.' },
+    ],
+    refuse: [{ how: 'force', when: { weight: .7 }, line: 'It won’t open to force. It said so. Doors are like that.' }] },
+  { id: 'gap', at: [2.5, 0, -12.8], reach: 3.8, block: [0, 0, 0, 0], stop: 'gap-stop',
+    answers: [
+      { how: 'span', when: { spans: .45, long: 1 }, line: 'Long enough. Just.' },
+      { how: 'span', when: { spans: .6 }, line: 'Across. Don’t look down. I looked down.' },
+      { how: 'carry', when: { carries: .5 }, line: 'All aboard. That’s me. I’m all.' },
+      { how: 'flock', when: { flies: .5, count: 3 }, line: 'Many wings make light work. Hold on!' },
+      { how: 'kite', when: { flies: .5, long: 1 }, line: 'A long kite. It pulls me across!' },
+    ] },
+];
+/** where the gap leads: the lower town's ribbon bridge below the outlook (worlds/first-words-city.ts CITY_BRIDGES, the spine) */
+export const PLAY_GAP_FAR: [number, number, number] = [2.5, -.2, -19.5];
+
+/** the property marks a failure shows (20 Dec steer; docs/THE-WHOLE-GAME.md 2.5 "a failure shows its reason"): what a
+ *  thing lacked, flared on it for a few seconds; keys are the card's properties and facts */
+export const PLAY_MISS_MARK: Record<string, string> = {
+  lights: 'no light', burns: 'no fire', rings: 'no ring', flies: 'no wings', spans: 'no span', carries: 'can’t carry',
+  long: 'too short', count: 'too few', tiny: 'too big', weight: 'too heavy', floats: 'won’t float',
+};
+/** letters as stepping stones over a gap: the most room between two stones, the gap's width (m) */
+export const PLAY_STONES = { step: 1.15, width: 5.4, life: 20 };
+/** what the ghosts are drawn from in the first minutes, when he knows nearly everything: short sayings of the town */
+export const PLAY_ALL_TEXT = `a red kite flies over the long bridge . a big dragon flies high . a tiny bird sings .
+many lanterns light the dark . ride the cloud . a bigger boat carries me . a long bridge over the gap .
+a bell rings . the bird flies . many birds fly . a golden lantern glows . ride the dragon . a tiny boat floats .
+the kite flies bigger . a cloud floats over the town . a long ribbon of bells . a bridge of bells .`;
+/** words always at hand on the fan in the first minutes (after what he said recently) */
+export const PLAY_STAPLES = ['kite', 'dragon', 'cloud', 'bridge', 'lantern', 'bird', 'boat', 'bell', 'big', 'long', 'many'];

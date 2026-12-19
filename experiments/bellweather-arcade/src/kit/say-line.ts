@@ -129,9 +129,10 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
     get mic() { return { ...micBox }; },
     on(o: Partial<typeof handlers>) { Object.assign(handlers, o); },
     /** open the line beside `at` (focus goes to the input, so a keyboard comes up: call from the player's own tap or key) */
-    open(at: () => T.Vector3 | null, o: { mic?: boolean; text?: string } = {}) {
+    /** `noKeys`: lettered and tapped into only (a phone's keyboard is not called up: words come from the owner's taps) */
+    open(at: () => T.Vector3 | null, o: { mic?: boolean; text?: string; noKeys?: boolean } = {}) {
       open = true; anchor = at; t = 0; leaving = -1; micOn = !!o.mic; marks = []; input.value = o.text ?? '';
-      try { input.focus({ preventScroll: true }); } catch { input.focus(); }
+      if (!o.noKeys) try { input.focus({ preventScroll: true }); } catch { input.focus(); }
       handlers.change(input.value);
     },
     /** close it: `sent` keeps its words up a moment as they leave for the world */

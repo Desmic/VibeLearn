@@ -13,6 +13,7 @@ import { DREAM_WORDS, DREAM_LOOKS, DREAM_MATERIALS, DREAM_SOUNDS, DREAM_LAB_SOUR
 import { ERA_COMPILE } from '../worlds/first-words-era';
 import { HUD_FACES, HUD_SAY, HUD_WORLD } from '../worlds/first-words-hud';
 import { buildLimits, limitsWanted, type Limits } from './limits';
+import { buildPlay, type Play } from '../city/play';   // (task PF2) the city level's play: all his powers, then none
 
 // Say anything, typed or spoken, and Zip makes it from what he knows (task D1, behind `?dream=1`). Enter (or a tap on Zip's
 // chest ring) opens a line he letters in the air; the player types (or taps the microphone mark and speaks) and sends it. His
@@ -105,15 +106,15 @@ export function buildDream(o: DreamOpts) {
   };
   let opened = 0, stopMic: (() => void) | null = null;
   line.on({
-    change: text => line.marks(limits ? limits.change(text, marksFor(text)) : marksFor(text)),
+    change: text => line.marks(play?.marks(text) ?? (limits ? limits.change(text, marksFor(text)) : marksFor(text))),
     send: text => send(text),
     cancel: () => { stopMic?.(); stopMic = null; line.close(false); limits?.close(); },
   });
-  const canOpen = () => !line.isOpen && !riding && o.free();
+  const canOpen = () => !line.isOpen && !riding && !play?.riding && o.free();
   function openLine(touch = false) {
     if (!canOpen()) return false;
     // (task PF1) with the limits on, the line is lettered low (lowAnchor) so the ghosts ahead stay clear (not on a phone: its keyboard covers the bottom)
-    line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass() });
+    line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass(), noKeys: !!play && touch });   // (task PF2: on a phone his ribbon is the way in)
     limits?.open();
     if (!o.crossing && opened++ === 0) o.guide.bark('Zip', touch ? L['open-touch'] : L.open, 3);
     seedsShow = 6; sfx.whoosh();
@@ -186,6 +187,7 @@ export function buildDream(o: DreamOpts) {
     const tell = (lines: string[], from = .2) => { (entry.notes as string[]).push(...lines.filter(Boolean)); return say(lines, from); };
     if (r.blocked) { sfx.hmm(); tell([L.blocked]); return; }
     if (r.empty) { sfx.hmm(); tell([L.empty]); return; }
+    if (play) { sfx.speak(Math.min(6, text.split(/\s+/).length + 1)); play.say(text); return; }   // (task PF2)
     if (r.unsay) { limits?.close(); unsay(r.unsay.thing, tell); return; }
     // (task PF1) the limits: the line costs beads; it is said only as far as they reach, and shaped by how it was said
     const priced = limits ? limits.price(text) : null;
@@ -372,12 +374,13 @@ export function buildDream(o: DreamOpts) {
 
   // (task PF1) the limits, made once the dream's own api is (below)
   let limits: Limits | null = null;
+  let play: Play | null = null;   // (task PF2)
 
   const api = {
     supports(x: number, z: number) {
       return made.some(m => m.fray < 0 && m.t >= compileLook.secs * .7 && m.deck?.(x, z));
     },
-    root, line, known, log, get limits() { return limits; }, get made() { return made; },
+    root, line, known, log, get limits() { return limits; }, get made() { return made; }, get play() { return play; },
     get isOpen() { return line.isOpen; }, get riding() { return !!riding; },
     /** the line could open now (tests wait for it) */
     get canSay() { return canOpen(); },
@@ -404,7 +407,7 @@ export function buildDream(o: DreamOpts) {
     get limit() { return o.cityDelivery ? Infinity : D.limit; },
     get seedsLit() { return seeds.filter((s, i) => s.visible && i < D.limit - made.filter(m => m.fray < 0).length).length; },
     tick(dt: number) {
-      clock += dt; fx.tick(dt); line.tick(dt); limits?.tick(dt);
+      clock += dt; fx.tick(dt); line.tick(dt); limits?.tick(dt); play?.tick(dt);
       for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); e.fn(); }
       for (let i = compiling.length - 1; i >= 0; i--) if (!compiling[i].tick(dt)) compiling.splice(i, 1);
       for (const f of [...falls]) { f.t += dt; faceCamera(f.m, o.camera); if (f.t < 1.2) f.m.rotation.z = Math.sin(f.t * 9) * .06 * f.t; else { f.m.position.y -= (f.t - 1.2) * dt * 8; f.m.rotation.z += dt * 2; } if (f.t > 2.8) { root.remove(f.m); falls.splice(falls.indexOf(f), 1); } }
@@ -473,6 +476,12 @@ export function buildDream(o: DreamOpts) {
     bark: (s, secs) => o.guide.bark('Zip', s, secs ?? 3),
   }) : null;
   if (limits) (window as any).__vlLimits = limits;
+  // (task PF2) the city level's play owns what is said there (?play=old: the earlier making)
+  play = !o.crossing && !o.lab && new URLSearchParams(location.search).get('level') === 'city' && new URLSearchParams(location.search).get('play') !== 'old' ? buildPlay({
+    root, camera: o.camera, host: o.host, guide: o.guide, tier: o.tier, zip: o.zip, zipYaw: o.zipYaw, walkable: o.walkable, groundY: o.groundY, ride: o.ride, solid: o.solid,
+    spec: reader, buildThing: r => buildThing(r), compile: (obj, word) => { compiling.push(compileObject(obj, compileLook, { word })); },
+    line: { open: () => openLine(false), get isOpen() { return line.isOpen; }, get text() { return line.text; }, setText: t => line.setText(t), close: (sent?: boolean) => line.close(sent), send: t => send(t) }, lift: o.lift,
+  }) : null;
   return api;
 }
 export type Dream = ReturnType<typeof buildDream>;
