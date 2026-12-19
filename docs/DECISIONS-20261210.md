@@ -539,3 +539,9 @@ These are in [THE-STORY](THE-STORY.md). Idea 2 accepts, as far as the close view
 By voice, confirming the idea about death recorded just above: "Yep, that is correct. So people can upload their digital twin to some robots or keep regenerating their body but it quickly becomes utterly meaningless. So the people now have decided that, that they would lead a long life, a healthy life, and end it when it's required."
 
 Decided: living for ever is possible there (a digital twin in a made body, or a body regenerated without end) and people found that "it quickly becomes utterly meaningless". So humanity has chosen: a long life, a healthy life, and an end "when it's required". Death is a decision the people of that world made together, not a problem they failed to solve. This replaces the assistant's wording of idea 5 above.
+
+### 19 December 2026 — The wall of water stays, for next-level surfing (Desmic)
+
+By voice, on hearing that Bellweather's geography follows the paintings again (the lake bending up the sky into a wall of water): "I hope no wall of water idea is kept in. So that people can do fun activities like surfing, next level kind of surfing on that." The recogniser's "no" is read as "the" (the second sentence only makes sense if the wall is kept); to be corrected if he meant otherwise.
+
+Decided: the wall of water is kept as a place where people play, with surfing of a kind no ocean allows. It is already the first level's breather (the sky lake, built on 17 December) and painting 35.
