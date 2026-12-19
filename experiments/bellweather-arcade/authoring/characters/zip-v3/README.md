@@ -1,0 +1,59 @@
+# Zip v3: the model, rig and fields (task ZC1, 20 Dec 2026)
+
+`build_zip_v3.py` builds `public/characters/zip-v3.glb` and `zip-v3.json` from the generator's full sculpt
+(`../ai/zip-v3/zip-v3-hy3d-geometry-1500k-20261220.fbx`, 1.5M triangles, forms) and its textured model
+(`../ai/zip-v3/zip-v3-hy3d-studio-20261220.glb`, colour); both are kept out of git. `zip-v3.blend` is the result,
+saved without the sculpt (the script re-imports it).
+
+Run it in Blender (5.2) with `runpy.run_path(path, init_globals={"UPTO": "export", "__file__": path})`. Stages, in
+order: `body`, `paint`, `parts`, `rig`, `export`; `UPTO` stops after the one named. Add `"SHOTS": <folder>` (and
+`"SHOT_TAG"`) to write EEVEE stills: front, side, back, three-quarter, face, and close-ups of calm, joy, sorrow and
+curiosity. About 60 s for the whole build (bakes on the CPU).
+
+## What each stage does
+
+- **body**: imports the sculpt and the textured model in one frame (turned to face +Y, scaled to a 1.55 m skull top),
+  measures the face on the sculpt (eye openings and socket floor, the mouth's crease), splits the sculpt's hair off
+  (an oval hairline round the face), decimates the rest evenly to 20k triangles and lays the face, split once more,
+  back on the sculpt; closes the scalp under the crown. The crown is the sculpt's hair tamed toward sheet 48 v1
+  (swept back, heights softly limited) and decimated to 7k triangles. Body and crown share one 2048 atlas: colour
+  baked from the textured model, normal map baked from the sculpt (Cycles, CPU). Then the eye holes.
+- **paint**: repaints the atlas to the pearl (cool light, warmer shade), keeps the inlaid diamond plates as a clean
+  deeper grey and the cells and facets as tone, lifts the hip line, teal, painted brows and lash marks, paints the
+  crown, writes three flat swatches (lash, lid skin, brow) and dilates every island by 12 px.
+- **parts**: eyeballs (painted iris), brows (strips on the brow ridge, on the atlas's brow swatch), the mouth (a slit
+  on the sculpt's crease, lips turned in, a dark inner mouth), the chest ring (teal, emissive), the crown's clumps
+  (k-means on directions; 8 clumps) and the scarf (collar, knot, both tails back over his left shoulder).
+- **rig**: the shared skeleton (`src/zip-rig.ts` names) and 2 bones per finger, EyeL/R, Brow{L,R}{1,2,3}, Jaw,
+  Lock{0-7}{1,2}, ScarfKnot, Scarf{A,B}{1,2,3}: 69 bones. Body weights by bone heat; pieces by construction. Legs
+  straightened to the rest; the **arms rest as sculpted (A pose, sheet 49)**: lowering them pushed the shoulders up
+  into humps. Then the face's shape keys and the fields.
+- **export**: Draco GLB (level 10) with WEBP pictures (paint 2048, normal 1024; the 2048 normal stays in the .blend as
+  `ZipNormalFull` for close shots), morph targets, skin, and the JSON (joints in the game's frame, shapes, feelings,
+  visemes, fields, counts). Budget: 35,057 triangles, 5 materials (body+crown+brows, eyes, inner mouth, ring, scarf),
+  about 950 KB.
+
+## The face
+
+Shape keys (morph targets). Body: `blink`, `blinkL`, `blinkR`, `wide`, `squint`, `open`, `smile`, `frown`, `pucker`,
+`ee`, `press`. Brows: `browUp`, `browSad`, `browAngry`. Eye turns: bones `EyeL`, `EyeR`. The JSON's `feelings` gives
+calm, joy, curiosity, sorrow, courage, fear, surprise and doubt as mixes of these; `visemes` the speech shapes (A E I
+O U M F). `Jaw` is a bone for later use; the mouth opens by the `open` shape today.
+
+Fingers curl toward the palm when a finger bone turns about its own +x.
+
+## Living-pattern fields (encoding)
+
+On `ZipBody`:
+
+- **UV map 1 (`TEXCOORD_1`, "Field")**: `u` = distance over his skin from the chest ring in metres (Dijkstra over the
+  mesh's edges, seeded on the ring; 0 at the ring, about 1.28 at the farthest toe); `v` = the lane, 0..1, the
+  direction round the ring that the shortest path left by, carried along it. A pattern that grows outward from the
+  ring is `u < t`; streams are bands of `v`.
+- **Colour (`COLOR_0`, "Color")**: R = cell mask (where sheet 49's small scale cells are: the outer shoulders, the
+  forearms and the outer thighs, soft-edged), G = region (0 trunk and legs, .25 arms, .5 hands, .75 head and neck, 1 face), B = bend (how far
+  a point lies between two bones: the joints), A = 1.
+- Crown and scarf: `COLOR_0` R = 0 at a lock's root (or the collar) to 1 at its tip.
+
+**For the game:** three.js's GLTFLoader turns `vertexColors` on when a mesh has `COLOR_0`, which would tint him by
+the field data. The game's material for Zip must switch it off and read the attribute itself.

@@ -1,0 +1,87 @@
+# Task ZC1 notes: Zip v3 (worker ZC1, 20-21 Dec 2026)
+
+Brief: `docs/briefs/task-ZC1.md`. Part 1 (Blender) is built and its look was redone after the supervisor's review
+(20 Dec). Parts 2 (game, `?zip=v3`) and 3 (animation set) are not started: no edits under `src/` or `tools/` and no
+game runs until the supervisor says GC1 is committed.
+
+## Done (part 1, redo of the look)
+
+- `authoring/characters/zip-v3/build_zip_v3.py` (LF): the whole build, in stages; how it works and the field encoding
+  are in `authoring/characters/zip-v3/README.md`.
+- Forms now come from the full sculpt (`ai/zip-v3/zip-v3-hy3d-geometry-1500k-20261220.fbx`, 1.5M triangles):
+  - Body: the sculpt minus its hair, decimated evenly to 20k triangles (mirror-symmetric), the front of the head split
+    once more and laid back onto the sculpt (nearest surface point) -> 23,193 triangles. New UV layout (smart project,
+    body and crown in one 2048 atlas). Colour baked from the generator's textured model; a tangent-space normal map
+    baked from the sculpt (Cycles on the CPU, about 2 s each).
+  - **Deviation from the review's step 1**: it asked to subdivide and shrinkwrap the existing game mesh (the 5,408-quad
+    retopology) onto the sculpt. I tried that first (project along the normal within 1.5 cm, and nearest point): both
+    gave lumpy, blotchy faces, because that mesh's flow does not follow the sculpt's face. Decimating the sculpt
+    itself keeps its forms exactly and is still the high-to-low pipeline (bake from the high onto the low).
+  - Eyes: measured on the sculpt (depth map, 0.5 mm): openings at x +-.046, z 1.431, half-width .020, half-height .014,
+    socket floor y .065; holes cut there, balls at the floor, iris now .52 of the ball's radius (was .42).
+  - Mouth: cut on the sculpt's own smile crease (measured), half-width 3.4 cm.
+  - Crown: the sculpt's hair as its own piece (hairline from an oval round the face), tamed toward sheet 48 v1
+    (heights over the skull softly limited to 4.5 cm, swept back), decimated to 7,000 triangles, normal-baked. Its
+    clumps found by k-means on directions (8 clumps, 2 bones each). No shell, no fringe plate.
+- Silhouette: arms now rest as sculpted (sheet 49's A pose). Lowering them 21 degrees by the skin weights was what made
+  the square shoulder humps and heavy arms. Overlays: `quality/zc1/13-v3b-silhouette-{front,back}-on-sheet-49.png`.
+- Surface: pearl ramp (cool light .87/.875/.915, a little warmth in the shade .66/.60/.62); the inlaid diamond plates
+  at elbows, knees and ankles kept as clean deeper cool grey; the generator's cells and faceted tones kept as tone;
+  hip line, teal, painted brows, lash smudges and the dark paint at the hairline lifted; the atlas dilated 12 px round
+  every island (the dashed seam lines are gone). Cell mask (Color R) now marks shoulders, forearms and outer thighs.
+- Brows: strips on the paint's brow line, moved down to about 1 cm over the eye (the paint had them at the hairline).
+- Scarf: collar and knot as before; both tails now run back over his left shoulder and down his back, lying on him.
+- Face shapes strengthened: smile and frown corners about 6.5 mm (were 4), wider reach; feelings re-mixed.
+- Budget (decided by the supervisor: 40k triangles, 5 materials, 1 MB): met. Body, crown and brows share one
+  material; eyes; inner mouth; ring; scarf.
+- `zip-v3.blend` saved (7.4 MB; the sculpt objects are not kept in it, the script re-imports them). It also keeps
+  `ZipNormalFull` (2048) for close shots in the opening film; the game's file carries the 1024 normal map.
+
+## Measurements (first pass -> redo)
+
+| | first pass (rejected) | redo |
+|---|---|---|
+| body | 10,596 tris from the retopology, re-sculpted by script | 23,193 tris from the sculpt + normal map |
+| total | 16,260 tris, 7 meshes, 7 materials | 35,057 tris, 7 meshes, 5 materials |
+| file | 545,412 bytes (JPEG) | 952,776 bytes (WEBP 80; Draco 10) |
+| bones | 73 (10 crown locks) | 69 (8 crown clumps) |
+| shape keys | 14 | 14 (11 body, 3 brows) |
+| height | skull 1.554, crown 1.575 | 1.595 to the crown's top |
+
+Silhouette against sheet 49 at the same height: legs, hips and waist within a few pixels; shoulders and upper arms
+still a little wider and the trapezius line a little higher than the sheet; the crown is lower and calmer than the
+sheet's spikes (as the review asked, toward sheet 48 v1).
+
+## Pictures (`quality/zc1/`; the first pass's pictures kept)
+
+`10-v3b-{front,side,back,three-quarter,face}.png`, `10-v3b-feeling-{calm,joy,sorrow,curiosity}.png`,
+`11-v3b-beside-sheet-46.png`, `12-v3b-beside-sheet-49.png`, `13-v3b-silhouette-{front,back}-on-sheet-49.png`,
+`14-v3b-feelings-calm-joy-sorrow-curiosity.png`.
+
+## Where he still falls short (what I saw)
+
+- Face: it is the sculpt's face, and it is still longer and narrower than sheet 49's, with a pointed chin and broad
+  flat planes; reads more stylised-faceted than friendly. At rest the sculpt's crease is a small smile, so "calm"
+  smiles slightly and "sorrow" does not turn the mouth fully down. His left eye's outer corner shows small dark
+  slivers of the lid rim at close range; the eye whites show all round the iris (slightly staring).
+- Surface: reads as white pearl with grey plates; the sheet's warm beige is not there (the brief asks for cool pearl).
+  Fine scale cells are only tone in the paint; at full-body distance they barely show.
+- Crown: pearl, swept back, separate piece, but the locks merge into one mass; less lift and fewer distinct spikes
+  than sheet 49 (sheet 48 v1 is closer).
+- Scarf tails: over the shoulder now, but they are stiff ribbons lying on him; no flutter until the game's springs.
+- Hands: the sculpt's, decimated; fingers read but are thin and close together.
+
+## Verified / not verified
+
+- Verified in Blender (EEVEE stills, viewport): the four feelings render from the shape keys; overlays; the GLB's
+  contents (5 materials, 7 meshes, 35,057 triangles, WEBP pictures, Draco); cell mask on shoulders, forearms, thighs.
+- Not verified: anything in the game or three.js (part 2 not started; WEBP pictures need the loader's
+  `EXT_texture_webp` support, which three.js has), the clips on this A-pose rest, motion, the RTX, a person.
+
+## Next
+
+1. (Supervisor) Say when GC1 is committed; then part 2: load `zip-v3.glb` behind `?zip=v3`, switch off
+   `vertexColors`, retarget the clips to the A-pose rest, add the `assetcheck` budget entry (40k tris, 5 materials,
+   1 MB), drive face shapes and eye bones, crown and scarf springs, draw the fields.
+2. Possible part 1 polish: the eye rim slivers, a neutral mouth shape for calm, a little narrower shoulders.
+3. Part 3: the animation set, keeping close-shot quality for the opening film.
