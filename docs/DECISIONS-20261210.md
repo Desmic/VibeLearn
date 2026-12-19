@@ -436,4 +436,6 @@ What went wrong: brief SF1 asked what is established and what today's evidence s
 
 By voice, on reading the forecast's suggestion that Zip carry "what cannot be copied": "No, I don't think Zip as a courier makes any sense. At all. In the year 4000, we have to reimagine Zip's purpose. In this new world." And: "In the world of abundance, transport itself would be handled purely by robotics and AI. And we don't even need that advanced level of robotics to solve the problem of distribution."
 
+He added: "And almost certainly, some kind of nanobot drone would be part of that feature. It's a suggestion. Not an order." (Read as: carrying things about is done by small nanobot craft, seen in the town as part of its life; offered as a suggestion.)
+
 Decided: the courier is out, in any softened form. Not decided: what his purpose is. Claude's proposal is in [YEAR-4000](YEAR-4000.md), section 5 ("Zip's purpose"); nothing in the story, script, bible or build has been changed for it. "Courier" is in the bible (Zip "the courier", the Warden "the previous courier"), the script, the voice lines and the level's errand (the letter, the skiff), so the change is large and waits for his choice.
