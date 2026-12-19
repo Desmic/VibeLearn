@@ -2,7 +2,9 @@
 
 20 December 2026. Supervisor: Claude. Read `docs/briefs/ENVIRONMENT.md` (note its 20 December block: build, don't
 test), then `docs/THE-WHOLE-GAME.md` sections 1, 2.3 to 2.7 and row 1 of section 3, then
-`docs/FIRST-LEVEL-BUILD.md`, then `experiments/bellweather-arcade/TASK-PF2-NOTES.md` (the play you build on).
+`docs/FIRST-LEVEL-BUILD.md`, then `experiments/bellweather-arcade/TASK-PF2-NOTES.md` (the play you build on). You work in
+the worktree `E:\Projects\VibeLearn\_scratch_review\wt-play` (branch `play-pf2`), where PF2's work is committed; the
+docs named here are in that worktree too.
 
 ## Why
 
@@ -14,6 +16,27 @@ for the first level's idea: **the likely next word; what he knows against what i
 found that a toy is not a puzzle and that a power must not be usable without its idea; both are answered here.
 
 ## What to build, in order; finish and watch each part before the next
+
+0. **First, what the supervisor saw in PF2's own pictures** (`quality/pf2/`), to put right before new work:
+   - **No lanterns.** Desmic: "why do you think we would use a lantern in that era?" The play data says "lantern"
+     in a dozen places (the lamp-post's word, the gardener's line, the town's text, the staples). The thing that
+     gives light is a **star**: say it and a small star hangs by him. Replace the word everywhere in the play's data,
+     and the lamp-post with something of that world that teaches "star" (a bud of light on a stem will do).
+   - **People do not tell the answer.** The gardener says "A lantern would see you through, or a bell. Birds know
+     the way over." That names all three solutions. A person may say what is wrong and may use words in passing that
+     the player can catch; never the list of answers.
+   - **Words in the world are not signboards.** "long" and "bird" stand on little posts like labels on a website.
+     A word to be read is a glyph of light on the thing it belongs to, or drifting off it (reuse `glyphs`,
+     `air-letters`); a word heard lifts off the speaker as they speak.
+   - **Letter blocks must read at play distance.** In `p23-d-blocks.png` they are small grey tiles one can hardly
+     see. Make each about knee-high to Zip, bright, in his own light, with the letter clear from the default camera;
+     check that he can step onto one again after your shove-then-step change.
+   - **The failure mark** ("x too few") is a text tag. Make it a mark of light on the thing itself, no words.
+   - The "Say anything…" hint must not show after the loss; his lines must not lag behind fast play (drop a stale
+     line rather than queue it); fix the odd kinds you listed (pizza as a wall, net follows, nonsense flies): food
+     is carried and eaten, a net catches, and nonsense is a small creature that looks confused.
+   - Not done in PF2 and wanted now: borrowed words shown as beads in another colour with their fading; the cost
+     lighting on the ring before it is paid.
 
 1. **The place.** A quiet spot by the water on the way after Mira. When Zip stands in it, the world dims and his
    ring opens around him at arm's length: his words as beads on a ring of light. Reuse `src/kit/engine-holo.ts`,

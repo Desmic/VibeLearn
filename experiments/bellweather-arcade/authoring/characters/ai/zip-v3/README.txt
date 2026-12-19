@@ -14,3 +14,11 @@ zip-v3-hy3d-geometry-1500k-20261220.fbx
   The same generation's first stage, before retopology: the full sculpt, 1,499,974 triangles, 749,989 vertices,
   no UVs, no texture. Downloaded 20 December 2026 (the studio offers fbx, stl, usdz for this stage, no glb).
   It is the source for normal-map baking and for the face and crown forms. Not shipped, not in git.
+
+zip-v3-head-hy3d-oneshot-20261220.glb
+  Zip's head alone, made 20 December 2026 by Claude on Tencent HY 3D Global, the one-shot generator on the home
+  page (AI Creation, Image to 3D, Multiple Images: front, left, back; 1.5M faces; model 3DGeneration-V3.1; PBR), in
+  Desmic's account and Chrome, under his go-ahead for Zip's models on that site. It waited in the queue about an
+  hour and a half. Inputs: authoring/concepts/hy3d-in/zip-v3-head-20261220-front.png, -left.png, -back.png (crops
+  of concept sheet 52, GPT-6.2 Sol). 77 MB, textured. Purpose: the face and crown forms the studio body lacks; to
+  be grafted onto the body at the neck. Not shipped as it is, not in git. Licence: as above, not yet read.
