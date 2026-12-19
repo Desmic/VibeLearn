@@ -413,7 +413,7 @@ is a work of intent: made by its wearer or given by a friend.
 - **Who sent him and why.** Inside the year-4000 world he was made and dropped in by the World Governance System
   (Desmic, 19 December: "it has an idea to make a new AI, and drop in and that new AI is our Zip"). His purpose, in
   Desmic's words: "the zip is dropped in for humanity. Helping humanity", "Helping humanity solve those inner questions
-  of conflict, of scarcity, of evil, of morality, what is to live, why to live. What is the purpose? What is the
+  of conflict, … of evil, of morality, what is to live, why to live. What is the purpose? What is the
   meaning of life?" He is not handed the answers: "It is dropped into a world where it had to find its meaning, its
   purpose." Without resolving these questions in himself, he cannot help humanity (Desmic, confirmed 19 December).
   What can still be lost is morality (Desmic: "Yes, and that thing is morality"). He is one of the town's people, a

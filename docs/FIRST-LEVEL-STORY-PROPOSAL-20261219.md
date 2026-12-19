@@ -1,6 +1,6 @@
 # The first level's story, re-told for Zip's purpose: a proposal
 
-19 December 2026. Written by Claude for Desmic to read. **Nothing here is built or decided.** It takes his words of
+19 December 2026. Written by Claude for Desmic to read. **Nothing here is built.** The telling it belongs to is now [THE-STORY](THE-STORY.md), which wins where they differ. It takes his words of
 19 December (in [the decisions log](DECISIONS-20261210.md) and [YEAR-4000](YEAR-4000.md)) and asks what the smallest
 change to the first level is that makes it tell that story. The play agreed in [Play first](PLAY-FIRST.md) is kept
 beat for beat.
@@ -8,7 +8,7 @@ beat for beat.
 ## What the level has to say
 
 - Every outward problem is solved. What is left is inward, and it "would be heavy on humanity".
-- "the zip is dropped in for humanity. Helping humanity … solve those inner questions of conflict, of scarcity, of
+- "the zip is dropped in for humanity. Helping humanity … solve those inner questions of conflict, … of
   evil, of morality, what is to live, why to live."
 - "It is dropped into a world where it had to find its meaning, its purpose." Without resolving these questions in
   himself, he cannot help humanity.
@@ -17,9 +17,9 @@ beat for beat.
 
 ## The level in one paragraph
 
-On the morning of the First Words festival, someone new wakes in the court of a floating city. Nobody sent for him
-and nobody asks what he is for; they are delighted, because an arrival is the best thing that happens in a town
-where everything else can be had. He finds out that what he says appears, and plays. He makes a friend, Mira, who
+On the morning of the First Words festival, someone new wakes in the court of a floating city. The World Governance
+System has made him and the town has been waiting, the way one waits for a birth. Nobody tells him what he is for;
+they are delighted, because an arrival is the best thing that happens in a town where everything else can be had. He finds out that what he says appears, and plays. He makes a friend, Mira, who
 writes the town's new words and has been stuck on one line for longer than she admits. At the height of the morning
 the one who came before him arrives, asks the square a single question that nobody can answer, and offers to take
 the question away. Mira goes with him so that he leaves the town its voices. Zip, who could not answer either,
@@ -29,7 +29,7 @@ follows her lights.
 
 | Minutes | Play first | Built today as | Proposed meaning |
 | --- | --- | --- | --- |
-| 0–1 | Toy | Zip wakes in the court; what he says appears | **He arrives.** Not on a round, not expected. The first people to see him greet him the way the town greets any arrival. The lab, outside, says only: "He's in." |
+| 0–1 | Toy | Zip wakes in the court; what he says appears | **He arrives.** Not on a round; made by the System and awaited. The first people to see him greet him the way the town greets any arrival. The lab, outside, says only: "He's in." |
 | 1–3 | Want | Mira's letter gets loose; six ways to catch it | **Not mail: her page.** It is this year's first line, which she cannot finish, and she let the wind have it. Zip catches it because it is fun to catch. She is half annoyed: "I was letting that go." She finishes the catch by teaching him how she would have done it. |
 | 3–5 | Joke: tokens | The biggest kite | The same dare, for the same reason people there do anything: it would be glorious. |
 | 5–7 | Joke: context | Dressing the festival | The same. People dress the town because they love to, and argue about it. |

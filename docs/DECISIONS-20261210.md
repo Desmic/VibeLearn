@@ -512,3 +512,9 @@ How the two makers fit (Claude's reading, confirmed by Desmic the same day: "Yes
 By voice: "Now, your job is to find inconsistencies in the story and the gameplay and the world we are trying to make. I don't want any inconsistencies."
 
 A standing task for Claude: audit the story, the gameplay and the world against each other and against the direction, list every contradiction and hole, and bring each to him resolved or as a question. The audit is `docs/CONSISTENCY-AUDIT-20261219.md` (brief `docs/briefs/task-CA1.md`).
+
+### 19 December 2026 — There is no question of scarcity; make things consistent (Desmic)
+
+By voice, on the seeming conflict between "unlimited supply of materials" and his sentence about "inner questions of conflict, of scarcity, of evil": "Yeah, there is no question of scarcity. I think that was worded wrongly." Scarcity is struck from the list of inner questions. The inner questions are conflict, evil, morality, what it is to live, why to live, purpose and the meaning of life. (The earlier entry keeps his sentence as spoken; pages that quote it now leave the words out.)
+
+Then: "Based on what I have told you so far, can you make things consistent?" With the go-ahead of the same day for the world, this covers the story and the gameplay too: where two things disagree, Claude resolves it from what Desmic has said, writes down each choice that is Claude's own with a number, and he overrules by number. The consistent telling is [THE-STORY](THE-STORY.md); the list of contradictions it settles is the [consistency audit](CONSISTENCY-AUDIT-20261219.md).

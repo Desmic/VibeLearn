@@ -150,7 +150,7 @@ Nothing in the game's code, data or assets was changed. The list of build disagr
 
 ### Statements that seem to pull against each other (written down, not chosen silently)
 1. **Scarcity.** "We have unlimited supply of materials … Unlimited supply of energy" against Zip helping humanity with
-   "those inner questions of conflict, of scarcity, of evil". The bible reads scarcity as inner (felt lack, attention,
+   "those inner questions of conflict, of scarcity, of evil". **Answered by Desmic the same day: "there is no question of scarcity. I think that was worded wrongly." Scarcity is struck.** The bible reads scarcity as inner (felt lack, attention,
    meaning, trust), as YEAR-4000 section 2 lists. Is that the meaning?
 2. **"Only fun" and "heavy".** "So there are no work in the future. Only fun." against "the search for purpose. What are
    we to do in that world? Would be heavy on humanity." The bible shows both: fun on the surface, the weight underneath,

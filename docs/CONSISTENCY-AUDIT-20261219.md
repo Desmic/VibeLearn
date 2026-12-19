@@ -9,6 +9,9 @@ pages and the game's data (`docs/audit-20261219/`, brief `docs/briefs/task-CA1.m
 report. The world bible was brought into line the same day ([what changed](WORLD-BIBLE-CHANGES-20261219.md)).
 Nothing in the game is changed by this page.
 
+**Update, same day.** Desmic: "Based on what I have told you so far, can you make things consistent?" Every item
+below is now settled in [THE-STORY](THE-STORY.md), with Claude's own choices numbered there, except 20 and 22.
+
 **How to read it.** "Decided here" means Claude chose under Desmic's go-ahead of 19 December ("I would let you
 handle making the world of this floating city consistent"); he can overrule any by number. "For Desmic" means the
 choice changes the story and is his.
@@ -22,7 +25,7 @@ choice changes the story and is his.
 - `STORY-V14-SCRIPT.md` line 15: v14 "was marked 'archived? (check)'. Nobody checked."; line 26: "Zip finds out v14
   is still running. The lab doesn't know. Does he tell them?"; line 95, the closing joke: "Why is the archived
   checkpoint drawing power?" `STORY-UNDERCURRENT.md` line 36 keeps that closing question.
-- These cannot both hold. **For Desmic.** Proposed: they kept him on purpose, as the one Zip is measured against.
+- These cannot both hold. **Decided in [THE-STORY](THE-STORY.md), his to overrule:** they kept him on purpose, as the one Zip is measured against.
   The closing question then becomes a better one, and it is a moral one: when Zip surpasses him, the Warden is the
   run that gets archived. Does Zip let them?
 
@@ -39,7 +42,7 @@ choice changes the story and is his.
 **3. Who is the Warden inside the world?**
 - Outside: the researchers made him in the previous run (Desmic). Inside: Zip was made and dropped in by the System.
   Nothing says how the Warden came to be in the town.
-- **For Desmic.** Proposed: the same way. He is the arrival before Zip, sent with the same purpose, who looked at
+- **Decided in [THE-STORY](THE-STORY.md), his to overrule:** the same way. He is the arrival before Zip, sent with the same purpose, who looked at
   humanity's shadow and concluded that helping means taking away. The bible calls him "the one before".
 
 **4. Zip must "surpass Warden in all areas. So that it can survive", in a world where nobody earns the right to
@@ -47,7 +50,7 @@ live.**
 - Both are Desmic's, 19 Dec. As a contrast it is strong: Zip is the one being there who has to earn his life, and
   does not live under the world's own rule. As a motive it is dangerous: if Zip knows, every kind act of his is
   also self-interest, and morality stops being the heart of him.
-- **For Desmic.** Proposed: the player knows (the lab scenes), the Warden knows (it is why he is afraid and
+- **Decided in [THE-STORY](THE-STORY.md), his to overrule:** the player knows (the lab scenes), the Warden knows (it is why he is afraid and
   bitter), Zip does not know until late. He helps because he feels, not to pass.
 
 **5. What does "surpass in all areas" measure, when nothing in play may judge the player's goodness?**
@@ -72,7 +75,7 @@ live.**
 - The player learns at the title that the town is a simulation. Zip jokes "…Is this a simulation?" and "Are
   those… NPCs?" (`first-words-story.ts` lines 95, 154). Now he is given empathy for them, and the researchers run
   it "to … check … how AI would respond in real world".
-- A player may conclude nothing matters. **For Desmic.** Proposed: say why the test is this world. A world with
+- A player may conclude nothing matters. **Decided in [THE-STORY](THE-STORY.md), his to overrule:** say why the test is this world. A world with
   every outward problem solved is the hardest test there is for a helpful AI: with nothing left to fix, what does
   it do? (v14's answer was to remove the people.) What is real in the simulation is the character Zip becomes. And
   the NPC joke is said once, early, and never again after the first time he feels someone.
@@ -121,18 +124,18 @@ decision that the System placed him ("nobody sent for him") and must be re-told 
 
 **14. Where is Bellweather?** 17 Dec proposal: inside a vast rotating habitat, the sky a lake on the far side.
 19 Dec: a restored planet, nature honoured, and the bible now shows wild land through breaks in the cloud.
-**For Desmic.** Proposed: on the living planet. The sky lake stays as water the town holds up.
+**Decided in [THE-STORY](THE-STORY.md), his to overrule:** on the living planet. The sky lake stays as water the town holds up.
 
 **15. Other worlds.** 17 Dec: the Warden jumps through portals to worlds "with different history, art and
 physics"; the line in the sand belongs to "a later world". 19 Dec: one year-4000 world, and "they have run
-multiple simulations". **For Desmic.** Proposed: the other worlds are the researchers' other simulations, and a
+multiple simulations". **Decided in [THE-STORY](THE-STORY.md), his to overrule:** the other worlds are the researchers' other simulations, and a
 portal is how a mind crosses between them.
 
 **16. "Only fun" and "heavy on humanity".** Both Desmic's, 19 Dec. **Decided here:** not a conflict. Fun is the
 surface and what the player does; the weight is underneath and is what the fun is for.
 
-**17. "Unlimited supply of materials" and the inner question "of scarcity".** Both Desmic's. **Decided here:**
-scarcity survives only inwardly: the feeling of not enough (attention, standing, love, time with someone).
+**17. "Unlimited supply of materials" and the inner question "of scarcity".** **Answered by Desmic, 19 Dec:** "there is
+no question of scarcity. I think that was worded wrongly." Scarcity is not one of the inner questions, in any form.
 
 **18. Transport is automatic; Zip flies a skiff.** **Decided here:** nobody flies to get anywhere. Flying is play.
 
@@ -143,7 +146,7 @@ out; what holds a thing is that someone means it.
 (take E) on trial behind `?zip=hero`. **For Desmic**, when he reviews the hero in motion.
 
 **21. Does the town know?** That the System placed Zip; that the world is a run; that he is being measured.
-Unanswered anywhere. **For Desmic.** Proposed: the town knows the System made him and is glad of him; nobody inside
+Unanswered anywhere. **Decided in [THE-STORY](THE-STORY.md), his to overrule:** the town knows the System made him and is glad of him; nobody inside
 knows about the lab except, by the end, the Warden and Zip.
 
 **22. Death.** Nobody earns the right to live, lives are centuries long, and the only ending of a mind in the story
