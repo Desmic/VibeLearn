@@ -1,5 +1,16 @@
 # Bellweather: the world bible (10 December 2026, revised 19 December 2026)
 
+**20 December 2026 · What no longer holds on this page** (from the [consistency review](reviews/CONSISTENCY-REVIEW-CR1-20261220.md); [the story](THE-STORY.md) wins):
+- **Zip's body.** No rabbit ears, face plate, bell torso or floating head. He is the Zip of sheets 43 to 49 (THE-STORY section 3). His feeling shows in the patterns of light on him, not in ears.
+- **The Warden's ears** as the ending's clue are gone. The mark the two share is the ring of light in the chest (THE-STORY [33]). His look is painting 41: tall, pale, calm, tired. Never black, spired or purple.
+- **Death is decided** (Desmic, 19 December; THE-STORY section 2). It is not open.
+- **Scarcity is struck** ("there is no question of scarcity").
+- **Geography:** THE-STORY [17]. The town is inside a curve where the lake bends up the sky; "below it, the wild land" is land further round the curve, seen through the cloud.
+- **The scarf** is tied on by a child of the town in the opening film; Mira did not give it. **Mira has no hat.**
+- **Lanterns:** none. Mira's trail is her pages.
+- **Goggles** on the made person in paintings 40 and 41 are that person's own; the "nobody wears goggles" line is withdrawn.
+- **Zip does not mend people.** Small kindnesses are real; what a person is changes only from within (THE-STORY section 0).
+
 **Revised 19 December 2026** against Desmic's direction of 18 and 19 December (`docs/DECISIONS-20261210.md`, gathered
 in [YEAR-4000](YEAR-4000.md)), under his go-ahead of 19 December: "I would let you handle making the world of this
 floating city consistent. Based on what I've told you so far". What changed, why, and what in the build now disagrees

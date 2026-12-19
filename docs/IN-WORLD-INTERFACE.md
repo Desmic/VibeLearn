@@ -1,5 +1,7 @@
 # The in-world interface: living in the game
 
+**20 December 2026.** The direction (everything on screen is part of the world) stands. The satchel bar and "Mira's lights" belong to the old game (frozen at tag `old-game-20261220`); the new first level's interface is Zip's own ring, ribbon and lettering ([Play first](PLAY-FIRST.md), 20 December sections).
+
 12 December 2026, brought up to date 14 December. Owner: Desmic. Status: direction agreed by his words below. He chose
 the stroke-of-paint treatment (B) from real frames on 12 December ("best is say=b&zip=sculpt"). The first five minutes
 are built in it behind the switch `?hud=world`; the old interface is still the default. "Where it stands" below says

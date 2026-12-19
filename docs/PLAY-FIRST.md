@@ -2,7 +2,7 @@
 
 18 December 2026 · Accepted by Desmic the same day: “Yes, lock these in.” · Written by Claude from the discussion with him · Nothing here is built yet; the first build is task PF1 (`docs/briefs/task-PF1.md`).
 
-**19 December 2026 · How this joins the story.** The play below stands unchanged. [The story as it stands](THE-STORY.md), section 6, says whose limits these are (Zip's alone: he is new, and the world answers only what he says), why the unlikely thing costs more and is the one that works, that the Warden's test and the Warden's case are one encounter, and that ranks are a contest the town offers. Read "Mira's letter" as her page (this year's first line), and the kite as whatever Desmic decides the kite becomes.
+**19 December 2026 · How this joins the story.** The play below stands unchanged. [The story as it stands](THE-STORY.md), section 6, says whose limits these are (Zip's alone: he is new, and the world answers only what he says), why the unlikely thing costs more and is the one that works, that the Warden's test and the Warden's case are one encounter, and that ranks are a contest the town offers. Read "Mira's letter" as her page (this year's first line), and the kite as a kite (20 December: Desmic left such details to Claude, "We should not be bogged down by ideas such as kites"; people there fly them "Cause it seems like fun").
 
 ## What Desmic asked for
 
@@ -71,13 +71,12 @@ Townsfolk give optional challenges for mastery: cross on twelve tokens, cross wi
 | --- | --- | --- |
 | Something he knows | It appears, solid. Likely costs little, unlikely costs more (unchanged). | Its ghost was already there before he spoke. |
 | Not his, but in his context: said or shown near him just now | It appears, for as long as that bead is on his ribbon. | Borrowed beads are another colour. When one slides off the end he can no longer say it, and what hung from it crumbles as any thing does. |
-| Neither, and he is calm | He reaches for the nearest thing he knows and offers it. Nothing is spent until the player takes it. | The nearest ghost brightens; a passing thought ("No 'castle' in me. Tower?"). Never a refusal, never an error. (Built in a first form on 14 December behind `dream=1`, task D1.) |
-| Neither, and he is wild | He makes it up: confident, wrong in its details, funny, and soon gone. | The flicker at the edges and the off fanfare of "Making things up" above. |
+| Neither | **Its letters, as blocks** (changed later on 20 December, after review WR1; one rule on every page, [the whole game](THE-WHOLE-GAME.md) section 2.5). Small, light, solid for a short while: he can stand on them, stack them, push them; a long word gives more. Never a refusal. In the four powerful minutes the letters arrive alive, as a creature of the right kind. | The word falls out of his mouth as its own letters. (Replaced: "calm, the nearest thing he knows; wild, he makes it up". Reaching the nearest thing is the power Shift, world 5; being sure and wrong is world 7 and happens at any setting of the dial.) |
 
 - **What he knows at the start is the court.** The town made him at the pool (the opening film), so he wakes knowing what is around him: the flower, the kite, bread, a bell, the scarf, water. The ghosts of the first minute are those things, so a new player's first words work. A first area needs art only for what that area shows.
 - **He comes to know a thing by meeting it.** He sees it, hears it named, or is handed it, and it joins him as a new mark in his patterns of light. Exploring is how his power grows. Each district and each world has things only it can teach him. This is how "Zip remembers more of its abilities" is meant to feel: found in play, never handed over on a card. (Withdrawn the same day: tying this to his empathy, and people "giving him qualities". Desmic: empathy "is not meant to be a mechanic ... It is meant to be an experience"; see [Directed like a film](DIRECTING.md).)
 - **Listening is a way to play.** Someone says "a heron of glass" and, while it is on his ribbon, he can make one. This is the borrowing already built for the Loss beat, made general. A borrowed word does not become his by using it; he has to meet the thing itself.
-- **A word he does not have becomes a want.** After he offers the nearest thing, a faint thread may point toward where the real one can be met, if this world holds it.
+- **A word he does not have becomes a want.** After its letters fall, a faint glint may point toward where the real one can be met, if this world holds it.
 - **Later, if the technology allows:** the [live-generation experiment](UTTER-DESIGN.md) of 4 October (a hologram weave covers the wait while a generated look arrives) would widen "the nearest thing he knows". It stays parked and the game does not depend on it. The rule above holds either way: the game decides what a thing does, a generator would only give its look.
 - **First measure, on the built game:** in the toy minute, with no help, how many of a new player's words land in each row of the table.
 
@@ -99,12 +98,12 @@ Desmic, on Claude's summary of this shape (two ideas for the first level; an unk
 - **One open problem:** Mira's page gets loose. Anything that fits by its properties catches it (six ways are built).
 - Every limit exists and is far away: a great ring of beads, a long ribbon. Nothing can run out here.
 
-**Part 2: the Warden (staged by brief SC1).** He interrupts the player's own making: the thing stops half-formed and goes white. He asks his question. Zip answers with a joke (Desmic: "Zip answers it humorously"). The Warden takes the town's voices, and with them every word Zip has. Mira is gone with him.
+**Part 2: the Warden (staged by brief SC1).** He interrupts the player's own making: the thing stops half-formed and goes white. He asks his question. Zip answers with a joke (Desmic: "Zip answers it humorously"). The Warden takes the town's voices, and with them every word Zip has. Mira goes with him to buy the town's voices back (as the story has it); Zip's words, which were the town's voices in him, the Warden keeps. So the people of the court can speak again, and Zip can hear words from them.
 
 **Part 3: nothing, and then word by word.**
-- Zip has no words. A word he has not met since comes out as loose letters that fall and scatter: a toy to kick, never a thing. The contrast with part 1 is the wound.
+- Zip has no words. A word he has not met since comes out as its loose letters, which are little solid blocks for a short while: he can stand on them, stack them and push them, so even with no words there is a way to try (crossing a gap on B, R, I, D, G, E). They are weak and soon gone. The contrast with part 1 is the wound.
 - **The first word is back within twenty seconds:** Mira's page is on the ground at his feet, and he can read its first word.
-- **Words are met by doing:** read off a sign or a glyph, heard from someone the Warden did not reach, caught as they come loose from a thing he touches (built in a first form). A word once met is his for good, and what he has heard is what his real next-word engine now knows: its ghosts are the town's own sayings.
+- **Words are met by doing:** read off a sign or a glyph, heard from the people of the court, whose voices Mira bought back, caught as they come loose from a thing he touches (built in a first form). A word once met is his for good, and what he has heard is what his real next-word engine now knows: its ghosts are the town's own sayings.
 - **A word just heard and not yet met** can be used while its bead is on his ribbon, in another colour, and then it is gone.
 - **Two words together early:** the first pair ("long" and "kite") inside the first two minutes.
 - **With few words he taps them; with many he speaks.** Met words sit on his ribbon as things to tap. The microphone (phones) and typing (keyboard) are for part 1 and come back as his words do.
@@ -113,6 +112,8 @@ Desmic, on Claude's summary of this shape (two ideas for the first level; an unk
 **The two ideas this level carries, and no more:** what he knows against what is in front of him; and what is likely to come next. Tokens as a cost, the ribbon as a limit that bites, wildness and making things up wait for later places.
 
 ## 20 December 2026 · How the game grows: one world, one power back, one idea
+
+The whole path, world by world, with the play, the puzzles, the powers and the story's cases side by side, is in [The whole game](THE-WHOLE-GAME.md). The table below was the first sketch; where they differ, that page is newer.
 
 Desmic: "think about the bigger picture. How can we add more content later on so that we progress along the learning path as well? As the game or the game mechanics part." Claude's answer, his to change:
 
@@ -128,9 +129,21 @@ Desmic: "think about the bigger picture. How can we add more content later on so
 | The Warden's case | a true question about the dark in people, staged as a scene, and a duel of words that uses the power | scene sheet, duel data |
 | A breather | a spectacle with no rules (the lake wall, a festival, a flight) | |
 
+**See it, get it, use it (Desmic, 20 December).** Not every idea can be turned into play the same way: "Think about how would you teach calculus to somebody who doesn't understand calculus. It would be very easy to teach it in a visual way ... In a puzzle kind of visual way." (as heard on the call). And: "So let's take an example of attention. So we can visually show how attention works. And it can be presented as a puzzle to the user to be solved. And later it has to unlock some kind of power some kind of ability that Zip can use. Otherwise the payoff would not be there." So every idea on the path takes three steps, and an idea that cannot reach the third stays off the main road:
+
+1. **See it.** A visual puzzle in the world in which the idea itself is the thing the player's hands move.
+2. **Get it.** Solving it gives Zip a power that *is* that idea, to use anywhere from then on.
+3. **Use it.** The world's open problems and the Warden's duel need the new power together with the old ones.
+
+**Attention, worked through as the example (Claude's, his to change).**
+- *See it.* Since the Warden, everything Zip says is pulled equally by every word and every thing nearby: "a bridge to the far tower" comes out as a muddle of bridge, tower and whatever he is standing next to. At a quiet place his own words hang in the air as beads with thin, equal threads between them. Three puzzles, each a sentence with one word still unformed and threads from it to the words before it. The player thickens the threads that matter and the unformed word resolves, and a thing in the world answers. First: which thing "it" means. Second: the word that matters is far back, not the nearest. Third: two words have to be held together ("not" and "open"). The player has seen, with their own hands, that what a word means depends on which earlier words it looks at.
+- *Get it.* **Focus.** Before he speaks, Zip can draw a thread from his word to anything he can see. What he makes takes after it or acts on it: a thread to the flowers makes the bridge a bridge of flowers; a thread to the far tower sends it there. "That", "it" and "there" now work in what he says ("make that bigger").
+- *Use it.* Problems that need pointing across distance; and in the duel the Warden's own threads become visible, so the player can see what his attack is looking at and cut or turn one.
+- *Where such puzzles happen:* Zip turns his look inward and his own engine opens around him as light (the hologram engine and the network view already exist as kit). Accepted by Desmic, 20 December: "I mean it works. It's a separate thing. It doesn't have to do anything. So there are two different things. How is it works internally? That we are trying to show visually through game and fun. And the deeper story behind it." So there are two separate things and neither has to serve the other: how he works inside, shown visually through game and fun; and the deeper story, told like a film ([Directed like a film](DIRECTING.md)).
+
 **The learning path is the order the powers come back.** Each is a real idea about language models, met as a power first and named, if ever, only by Pim and Gus in the lab:
 
-| World | Power back | The idea underneath |
+| World | Power back (after its puzzle) | The idea underneath |
 | --- | --- | --- |
 | 1 The floating city | words, one by one; a heard word borrowed | what a model knows against what is in its context; the likely next word |
 | 2 | holding more at once; the ribbon bites and can be managed | the context window |

@@ -1,5 +1,7 @@
 # Vision 2.1: the world and story overhaul (29 November 2026)
 
+**20 December 2026 · Historical for world, story and cast.** Read [the story](THE-STORY.md), [Directed like a film](DIRECTING.md) and [the whole game](THE-WHOLE-GAME.md) instead. Wrong here now: Zip as a courier bot and "the only machine in town that asks why"; "two couriers"; "founders"; lanterns of any kind; the "courier's ears" ending; the Warden "afraid the lab will find out". Still useful: the machinery notes (tiers, performance, craft).
+
 This is the repo's condensed copy. The full text, with tables for the cast, the craft shapes and the meme layer, is the
 doc "Bellweather — Vision 2.1: the world and story overhaul" (https://claude.ai/artifact/RMASSUAZ6q5igU1aE7ZpGd). Vision 2.0
 (`docs/VISION-2.0.md`) still holds for the machinery (tiers, performance, tools); 2.1 replaces its world, story, cast and

@@ -1,5 +1,7 @@
 # Bellweather · A lake in the sky
 
+**20 December 2026.** Kept for its geography only, which is THE-STORY [17] (the lake that bends up the sky). Its couriers and runaway letter are not the story.
+
 **Art revision.** These studies set up the geography. Desmic wanted more distinctive art direction across the whole frame. See [the flight school and the thief](FLIGHT-SCHOOL-AND-THE-THIEF.md) for the subsequent character and environment paintings.
 
 17 December 2026 · Two alternative concept paintings and a proposal for the first world
