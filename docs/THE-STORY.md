@@ -48,6 +48,8 @@ Everything below is read in that light [30]:
   compassion. That helps us to see the world, understand it better, and resolve all those inner questions in
   himself." His two gifts are not tools for fixing anyone. Close, he feels one person; wide, he sees the sorrow of
   many. Taking the world in that way is the inner work, for him and for the player looking through him.
+- It is told the way a film is ([Directed like a film](DIRECTING.md)): by camera, acting, sound and light. None of
+  it is a mechanic.
 - The player is never told this, scored on it or made to perform it. The Warden's questions are put to Zip and
   left open long enough to be the player's own.
 

@@ -39,7 +39,8 @@ Desmic wants game previews to open directly without sign-in. Use public links by
 ## 2. Read in this order (about 20 minutes)
 
 0. The **"Now"** block at the top of `docs/STATE.md`, then `docs/WORKFLOWS.md`, then `docs/THE-STORY.md` (19 Dec:
-   the story, the two realities, Zip, the Warden, the stake; it wins over older story pages). Then the newest entries of
+   the story, the two realities, Zip, the Warden, the stake; it wins over older story pages). Then `docs/DIRECTING.md`
+   (20 Dec: the story is told like a film, by camera, acting, sound and light; its inner side is never a mechanic). Then the newest entries of
    `docs/DECISIONS-20261210.md` (end of the file) and, since 10-12 Dec, `docs/WORLD-BIBLE.md` (the world, the cast,
    Zip's body and ears) and `docs/IN-WORLD-INTERFACE.md` (everything on screen becomes part of the world).
 1. `docs/VISION-2.1.md` (29 Nov: which bars are met, the year-4000 world, the Warden as v14, the swarm craft, the

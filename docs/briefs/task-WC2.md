@@ -30,15 +30,17 @@ read.
 
 ## What to build, in this order. Finish and verify each part before the next.
 
-### 1. People Zip can feel and be kind to (the bench friends), playable before the Warden comes
+### 1. People Zip can feel and be kind to (the bench friends), there to be experienced before the Warden comes
 
-Read `docs/THE-STORY.md` section 0 first, both of Desmic's statements. Kindness is real and lands; what cannot be
+Read `docs/THE-STORY.md` section 0 and `docs/DIRECTING.md` first. This part is directed like a film scene: camera,
+acting, sound and light do the telling, and nothing here is a mechanic, a count or a reward. Kindness is real and lands; what cannot be
 done from outside is to change what a person is. This part builds the first half only: the looking and the kindness.
 Build the first of WC1's three designed encounters, the two friends at the bench, as a thing the player does in the
 first five minutes, optional and unannounced (no goal line, no count, no card):
 
-- **Close, he feels them.** When Zip stands near a person and faces them, thin threads of light run from his chest
-  to that person, the world's sound drops a little, and for a breath their look shows what is under the smile (the
+- **Close, the film comes in.** When the player slows near a person, the camera comes in and down to their
+  eye-line, the background softens, the world's sound narrows to that person's own sound, and their face and hands
+  act what is under the smile for a few authored seconds (the
   face rig has 'lost' and 'eased' from WC1; add what is missing as data). Walking away ends it. This is his empathy
   as a way of looking, never a duty and never scored. It is the centre of this task: Desmic, 20 December, "It's
   about Zip experiencing the world around it. Through empathy and compassion." Make the looking itself beautiful
@@ -50,7 +52,6 @@ first five minutes, optional and unannounced (no goal line, no count, no card):
   no list of right answers) gets a bigger, funnier, warmer reaction than a likely one. The two end the morning
   nearer each other on the bench than they began, and stay so.
 - **No moral is drawn.** No message, no count of people helped, no hint that anything deeper was or was not done.
-  Keep a per-person field in the data for what Zip has felt in them, for later beats to use.
 - **The Warden is not this.** Under him the threads lift away from people to him, colour drains, the glyph at the
   collarbone turns white and they go still: people made less. Zip's kindness leaves a person more themselves. The
   two must read as different on screen without a word. If the bench pair are still there when he comes, they are
