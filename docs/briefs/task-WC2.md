@@ -1,5 +1,7 @@
 # Task WC2: people Zip can feel and be kind to, and the Warden as painting 41 shows him
 
+**Replaced on 20 December 2026 by `docs/briefs/task-SC1.md`** (the court as two directed scenes, under the build-don't-test rules). Never given to a worker. Kept for its history only.
+
 20 December 2026. Written by Claude (supervisor). For one Opus worker. Starts only when the supervisor says worker
 ZC1's part 2 is committed (one worker edits the game at a time). City level only (`level=city`).
 
