@@ -19,6 +19,9 @@ Everything below is read in that light [30]:
 
 - The year 4000 is humanity having changed everything external, perfectly. Nothing is lacking, and people are who
   they always were. That is the weight under the fun.
+- What the two stand for (Desmic, 20 December): "Warden represents the dark side of humanity. So he, in the earlier
+  training [runs], he got attached to ... some dangerous ideas. Zip represents the hopeful side of humanity." Both
+  come from us. Neither is a stranger to the people they meet.
 - The Warden is the outward way taken to its end. Told to help, he changes what is outside people: their voices,
   their choices, at last their being there. Nothing inside anyone is changed by it.
 - Zip begins the same way. He can feel a person; what he says or makes *for* them delights them and does not last.
