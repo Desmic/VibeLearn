@@ -69,6 +69,21 @@ replace the table that follows until a new first level exists.
   old first level) is kept at the git tag `old-game-20261220` and nowhere else. No task keeps it working, hides new
   work behind a switch to protect it, or runs its tests. New work is the game: it becomes the default as it lands,
   and what it breaks in the old story stays broken.
+- **Keep, reuse, discard** (Desmic, the same call): "I think the world graphics or world design wise, we can keep many of the things like clouds and the lighting we have made." "we need to keep the things that we can keep, and discard the things that doesn't fit our vision for all the changes we have decided on." "And reuse anything that we have built so far. If we can." "Frozen" above means the old *story and
+  level* are not kept working; it does not mean starting over. Sorted by Claude, from the file names and what the
+  workers reported, not from a fresh read of every file:
+  - **Kept and built on:** the renderer and finishing chain, the sky, the cloud sea and horizon clouds, the light and
+    moods, water, wind, grass; the floating city, the court and its half garden; the camera and input (joystick,
+    framing); the next-word engine and the word kit (`ngram`, `likely`, `rare-words`, `utter`, `word-space`,
+    `made-things`, `say-line`, `beads`, `glyphs`, `air-letters`); the dream line and crossing; sky surfing; the duel
+    of words; the portal; the people's rigs and dress by pursuit; the sound and voice kits; the new Zip.
+  - **Kept as parts, to be re-staged:** the Warden's first case (beats and lines stay, the look goes), the lab
+    scenes with Pim and Gus, Mira, the bells, the gate.
+  - **Discarded** (stays in the tag, gets no more work): the courier story and its lines, the old Zip models
+    (`zip-courier`, the rabbit rig, the 18 December hero), the three isles as story stops (Blossom, Loom, Chime) and
+    their puzzles, the black spired Warden, lanterns, the cards and bottom panels of the old interface, the old
+    flow test's assertions.
+  A worker reuses before it builds: look for the kit piece first, and say in the report what was reused.
 - **What checks a task:** it compiles (`npx tsc --noEmit`), it builds, the game starts, and the scene the task made
   has been watched on the RTX with sound and looks and sounds as the brief's scene sheet says
   (`docs/DIRECTING.md`). Pictures or a short recording go in the task's notes. That is all.

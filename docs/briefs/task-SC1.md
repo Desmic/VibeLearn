@@ -91,6 +91,11 @@ Keep WC1's beats, lines and timing data. Change what is seen and heard:
 
 ## Rules
 
+- **Reuse before you build** (Desmic: "reuse anything that we have built so far. If we can."; "we can keep many of
+  the things like clouds and the lighting we have made"). The sky, clouds, light, moods, court, garden, people's
+  rigs and dress, face rig, sound kit and camera kit stay and are built on; `docs/WORKFLOWS.md` section 4 lists what
+  is kept, re-staged and discarded. Say in your report what you reused.
+
 - The old game is frozen at the git tag `old-game-20261220` and is not kept working. Make the city level the
   default start if that is a small change; otherwise say what it would take. Do not protect anything behind a
   switch.
