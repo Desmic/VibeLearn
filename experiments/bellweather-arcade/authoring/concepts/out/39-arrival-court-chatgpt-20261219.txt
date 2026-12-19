@@ -1,0 +1,60 @@
+Reference paintings 39 to 42 for the year-4000 floating city (prompts drafted by Claude, 19 December 2026).
+Asked for by Desmic, 19 December: "you can use ChatGPT to make new reference images keeping the art style agreed upon."
+
+FOR THE IMAGE MODEL, BEFORE ANYTHING ELSE
+- Art direction model: first attached reference, painting 34, 34-wind-print-habitat-chatgpt-20261217.png (the agreed look). Match its world, paint, and colours exactly.
+- Character model for the small robot: 38-zip-hero-e-ears-chatgpt-20261218.png in this folder. Match it exactly:
+  cream shell, graphite joints, dark face glass with two teal eyes, expressive rabbit ears of length 2 (the middle figure of the attached sheet), short persimmon
+  scarf, small teal chest ring.
+- Surface: painted and smooth like the best environment art of an adult animated film, palette-knife planes, rich
+  near-blacks, coral vermilion, soft yellow sun, brilliant turquoise, ink-blue shade. Bold shape, colour and pose.
+  No halftone dots, no hatching, no misregistered print edges. Original world and characters, no existing IP,
+  nobody who resembles a real person.
+- No words, letters, logos, watermark, UI, panels or signage in any picture.
+
+WHAT IS DIFFERENT FROM THE EARLIER PAINTINGS (the world was re-thought on 19 December)
+- It is the year 4000. Every outward problem is solved: unlimited energy and material, no work, no shops, no money,
+  no deliveries, no market stalls, no uniforms, no aprons worn for a job. Nobody is doing a chore. Everything anyone
+  is doing, they are doing because they love it.
+- People and their technology have merged into one kind of being. Nothing is worn or bolted on: no screens, no
+  headsets, no devices in hands. A person's body and dress are a work of intent and beauty: skin that carries a
+  faint pattern of living light, hair like spun glass or leaves, garments that are part cloth, part light, part
+  living plant. They are adults of every apparent age, long-lived and at ease, athletic, with angular painted
+  faces and warm, clear expressions. A few are plainly not of human birth: tall gentle made people of grown
+  alloy and moss with round brass-rimmed lens eyes, treated as neighbours.
+- Nature is honoured. The city is partly alive: grown bridges, open running water, gardens that breathe out mist,
+  walls full of nests, birds and small animals everywhere, crimson and jade trees. It should feel that people and
+  the living world are not separate.
+- Words are in the air only as the world's own matter: a line of mist, light on the back of a leaf, a ripple on
+  water, a flock of lit motes. Never as a screen or a label. Keep any such marks abstract, not readable letters.
+
+=== 39 — The court where the arrival wakes (file: 39-arrival-court-chatgpt-20261219.png) ===
+
+Make the establishing shot of the first place in the game: the town's court on the morning of its festival, in the
+same world and paint as painting 34. Wide cinematic 2.0:1 landscape, camera at standing height on the court's edge
+looking across it, deep space beyond.
+
+The court is HALF GARDEN. A broad open floor of ink-blue grown stone with a sweeping stroke of chipped coral paint
+running through it, and woven into that floor: a shallow channel of clear running water with stepping stones, a
+breath garden (low beds of pale ferns and blossoms exhaling a soft morning mist that catches the light), a curved
+wall whose whole face is nests and hollows with swifts and small bright birds coming and going, two wind-bent
+crimson trees, and at the far side a tall ring of pale stone standing quiet and empty (a doorway to somewhere
+else, dormant). Great brass bells with warm gold light in their mouths hang over the court on ribbons. Past the
+rail the city falls away in folded vermilion wing roofs and indigo undersides, and at right the turquoise lake
+bends UP the sky into a wall of water with the far shore faint overhead, exactly as in painting 34.
+
+About twenty people, in loose groups, each doing the one thing they love: a big cheerful woman lifting a loaf out
+of the air with gold dust on her forearms and handing it to a stranger; a wiry old man on a ribbon ladder singing
+into a bell's mouth with his head tilted; a young woman with a shaved head coaxing the breath garden with a few
+tiny hovering gardener lights; a circle of six sitting on the floor in happy argument; two children and a lean
+old man flying kites that are sails of living colour on threads of light, leaving soft strokes of colour across
+the sky; someone alone on the rail looking out, quite still; a tall made person of alloy and moss talking with a
+neighbour. No stalls, no counters, no goods for sale.
+
+In the centre of the court, small, no more than 10% of image height, the rabbit-eared robot (the attached
+character) has just woken: sitting up on the ground, ears half raised, looking at one flower of teal light that
+has opened in front of him. Several people have noticed and are turning toward him with open delight, as people
+turn to a child's first step. Low warm morning sun rakes across the court, long violet shadows, coral bounce under
+the bells, mist glowing. It must feel like the best morning of the year in a place with nothing left to fear.
+
+CRITICAL COSTUME CORRECTION: The previous take's people looked like ancient robes and togas. Avoid historical silhouettes altogether: no robes, togas, tunics, medieval wraps, sandals, belts, uniforms, or costume jewelry. Design unmistakably year-4000, materially abundant, beautiful fitted and asymmetrically sculpted garments that merge cloth with translucent luminous membranes, seamless grown materials, fine living plant structures, petal-like forms and flowing light integral to the body. Skin carries faint living light, hair like spun glass or leaves. Varied confident far-future silhouettes, sophisticated and individually expressive. No cyberpunk hardware; technology is living, elegant, effortless. Preserve painting 34's particular graphic shapes, rich coral, turquoise and deep ink-blue palette-knife brushwork. Only one Zip; exact middle character design of reference 38, small in the court. One single wide finished painting.
