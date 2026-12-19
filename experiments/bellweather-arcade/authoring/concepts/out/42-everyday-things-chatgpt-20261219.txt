@@ -1,0 +1,25 @@
+GPT-6.2 Sol (ChatGPT app), 19 December 2026. Saved by Claude from the chat's own Download button: the chat ran out of room before the model could save it.
+References attached by the model: see the request below. Header rules and this prompt are from 39-42-year4000-prompts-20261219.txt.
+
+=== 42 · Everyday things of the year 4000 (file: 42-everyday-things-chatgpt-20261219.png) ===
+
+Make a prop and set-piece sheet for the same film: nine things from the town, each drawn alone, at three-quarter
+view, evenly lit on a plain warm-grey ground in a three-by-three grid with generous space between them (no frames
+or labels), in the same painted style and colours as painting 34. 16:9 landscape. These are for 3D modellers, so
+every form must read clearly.
+1. A making table: a low table of warm brass with a ribbon awning of coral cloth, where someone makes things for
+   the joy of it and leaves them for whoever wants one; on it, three unfinished cups, each a little different.
+2. A doorway word: an oval doorway in rose-cream grown stone with a single abstract glyph of teal light floating
+   in its arch, and a nest tucked into the lintel.
+3. A breath garden bed: a low curved bed of pale ferns and blossoms exhaling mist, with a rim you can sit on.
+4. A nest wall: a section of curved wall whose face is a honeycomb of hollows, ledges and woven nests, with
+   swifts at the entrances.
+5. A bell: a great brass bell with warm gold light in its mouth, hung on a wide ribbon, its rim finely grooved.
+6. A kite: a sail of living colour, asymmetric like a folded wing with one curling edge, on a thread of light,
+   trailing a soft stroke of colour.
+7. A lift envelope: a pale translucent lobed sail, part cloud, part living membrane, veined like a leaf, of the
+   kind that holds a garden terrace up; show a small terrace with a tree hanging beneath it.
+8. A portal at rest: a tall ring of pale stone, empty, with a faint shimmer across its opening and grass growing
+   at its foot.
+9. A grown bridge: a short footbridge that is a living root and ribbon structure, flowering along its rail,
+   with clear water under it.
