@@ -146,6 +146,10 @@ const THEME_CAP = 12;
 /** a step of a tune played in steps sounds at its moment, never closer than this to the last (stages finished at once) */
 const STEP_GAP = .12;
 
+/** (task SC1) what one person sounds like when the film comes in on them */
+export type PersonSound = 'hum' | 'breath' | 'work';
+const T01 = (x: number) => Math.max(0, Math.min(1, x));
+
 export function createSoundscape(audio: () => { ctx: AudioContext; master: GainNode } | null, spec: SoundscapeSpec, opts: { music?: boolean } = {}) {
   let ctx: AudioContext | null = null, out: GainNode, musicBus: GainNode, ambBus: GainNode, verb: GainNode, bedBus: GainNode, themeBus: GainNode;
   let bed: Instruments, amb: Instruments;
@@ -241,6 +245,54 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     o.connect(g); g.connect(pan); pan.connect(ambBus); o.start(t); o.stop(t + chirps * .17 + .1);
   };
   const chime = () => { const f = 1046.5 * 2 ** ([0, 4, 7, 9][Math.floor(Math.random() * 4)] / 12); amb.piano.play(f, now(), 5, LEVEL.chime * (place.chimes ?? 0)); };
+
+  // ── (task SC1) one person's own sound, and the court narrowing to it; things going quiet one at a time ──
+  /** the person the film has come in on: what their sound is, how near (0 … 1), and their notes for a hum */
+  let near: { kind: PersonSound; level: number; pan: number; notes: number[]; every: number } = { kind: 'hum', level: 0, pan: 0, notes: [], every: 2 };
+  let nearT = 0, nearStep = 0, quietK = 0, heldNote: { o: OscillatorNode; g: GainNode; o2: OscillatorNode } | null = null, breathNoise: AudioBuffer | null = null;
+  const personBus = () => { const g = ctx!.createGain(); g.gain.value = 1; const p = ctx!.createStereoPanner(); p.pan.value = near.pan; g.connect(p); p.connect(out); return g; };
+  const personSound = () => {
+    const t = now() + .02, v = .055 * near.level;
+    if (near.kind === 'hum') {
+      // a hummed phrase: two or three soft voiced notes from their own little tune, a breath of noise at the start
+      const bus = personBus(); const n = 2 + (nearStep % 2); let s = t;
+      for (let i = 0; i < n; i++) {
+        const m = near.notes[(nearStep + i) % Math.max(1, near.notes.length)] ?? 60, f = midiHz(m), d = .55 + Math.random() * .35;
+        for (const [k, a, ty] of [[1, 1, 'triangle'], [2, .18, 'sine']] as const) {
+          const o = ctx!.createOscillator(), g = ctx!.createGain(), lp = ctx!.createBiquadFilter(); o.type = ty; o.frequency.value = f * k; o.detune.value = Math.random() * 8 - 4;
+          lp.type = 'lowpass'; lp.frequency.value = 900; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v * a, s + .12); g.gain.setTargetAtTime(0, s + d - .1, .09);
+          o.connect(lp); lp.connect(g); g.connect(bus); o.start(s); o.stop(s + d + .5); o.onended = () => { o.disconnect(); g.disconnect(); };
+        }
+        s += d + .05;
+      }
+      nearStep += n;
+    } else if (near.kind === 'breath') {
+      // a breath: noise through a low band, in (rising) and out (longer, falling)
+      if (!breathNoise) { breathNoise = ctx!.createBuffer(1, ctx!.sampleRate * 2, ctx!.sampleRate); const d = breathNoise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const bus = personBus(), src = ctx!.createBufferSource(), bp = ctx!.createBiquadFilter(), g = ctx!.createGain(); src.buffer = breathNoise; src.loop = true;
+      bp.type = 'bandpass'; bp.Q.value = .9; bp.frequency.setValueAtTime(700, t); bp.frequency.linearRampToValueAtTime(1100, t + .9); bp.frequency.linearRampToValueAtTime(600, t + 2.4);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * .9, t + .8); g.gain.linearRampToValueAtTime(v * .25, t + 1.05); g.gain.linearRampToValueAtTime(v * .7, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 2.6);
+      src.connect(bp); bp.connect(g); g.connect(bus); src.start(t); src.stop(t + 2.7); src.onended = () => { src.disconnect(); g.disconnect(); };
+    } else {
+      // a working rhythm: small glass taps and a soft wooden knock, in their own uneven time
+      const bus = personBus(); let s = t;
+      for (let i = 0; i < 3; i++) {
+        const glass = i !== 1, f = glass ? 2400 + Math.random() * 900 : 220, o = ctx!.createOscillator(), g = ctx!.createGain();
+        o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v * (glass ? .5 : .9), s + .004); g.gain.exponentialRampToValueAtTime(.0004, s + (glass ? .5 : .12));
+        o.connect(g); g.connect(bus); g.connect(verb); o.start(s); o.stop(s + .6); o.onended = () => { o.disconnect(); g.disconnect(); };
+        s += [.32, .21, .5][i] * (.85 + Math.random() * .3);
+      }
+    }
+  };
+  /** the single note left when everything else has gone quiet */
+  const holdNote = (on: number) => {
+    if (on > 0 && !heldNote) {
+      const o = ctx!.createOscillator(), o2 = ctx!.createOscillator(), g = ctx!.createGain(); o.type = 'sine'; o2.type = 'sine';
+      o.frequency.value = 146.83; o2.frequency.value = 146.83 * 2.003; g.gain.value = 0; const g2 = ctx!.createGain(); g2.gain.value = .12;
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(out); g.connect(verb); o.start(); o2.start(); heldNote = { o, g, o2 };
+    }
+    if (heldNote) heldNote.g.gain.setTargetAtTime(.05 * on, now(), on > 0 ? 1.2 : .6);
+  };
 
   // ── music layers (the Peal, kit/peal.ts): each joins the playing music and stays ──
   type Live = { name: string; spec: MusicLayer; next: number; gain?: GainNode; oscs?: OscillatorNode[]; degs?: number[]; key?: Mood | null };
@@ -435,20 +487,34 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     get layers() { return live.map(l => l.name); },
     clearLayers() { for (const l of live) { l.oscs?.forEach(o => o.stop()); l.gain?.disconnect(); } live.length = 0; },
     get layerLog() { return layerLog; },
+    /** (task SC1) the person the film has come in on: their own sound at `level` (0: nobody; the court narrows to them
+     *  as it rises): 'hum' a hummed phrase from `notes` (midi), 'breath', 'work' a working rhythm; `pan` -1 … 1 */
+    person(kind: PersonSound, level: number, o: { pan?: number; notes?: number[]; every?: number } = {}) {
+      near = { kind, level: Math.max(0, Math.min(1, level)), pan: o.pan ?? 0, notes: o.notes ?? near.notes, every: o.every ?? 2.2 };
+    },
+    /** (task SC1) things going quiet one at a time (0: as they are … 1: birds, then chimes, then the water, then the
+     *  wind, then the music gone, and one held note left) */
+    quiet(k: number) { quietK = Math.max(0, Math.min(1, k)); },
+    get quietness() { return quietK; },
     tick(_frameDt: number) {
       if (!ctx && !build()) return;
       if (ctx!.state !== 'running') { lastT = -1; return; }
       // time from the audio clock, not frames: music keeps its pace at any frame rate
       const t = now(), dt = lastT < 0 ? 0 : Math.min(.5, t - lastT); lastT = t;
       // ambience follows the place smoothly; gusts come and go
+      // (task SC1) quiet: each thing goes in its turn; near: the court narrows to one person
+      const gone = (a: number) => 1 - T01((quietK - a) / .14), narrow = 1 - .62 * near.level;
+      ambBus.gain.setTargetAtTime(narrow, t, .6);
       gustT -= dt; if (gustT <= 0) { gustT = rand(3, 9); windFilter.frequency.setTargetAtTime(rand(300, 900), t, 1.5); }
-      windGain.gain.setTargetAtTime(LEVEL.wind * (place.wind ?? 0) * (1 + .5 * Math.sin(t * .31) * Math.sin(t * .17)), t, .8);
-      waterGain.gain.setTargetAtTime(LEVEL.water * (place.water ?? 0), t, 1.5);
-      if ((place.birds ?? 0) > 0 && (birdT -= dt) <= 0) { birdT = rand(2.5, 9) / Math.max(.3, place.birds!); bird(); }
-      if ((place.chimes ?? 0) > 0 && (chimeT -= dt) <= 0) { chimeT = rand(10, 25); chime(); }
+      windGain.gain.setTargetAtTime(LEVEL.wind * (place.wind ?? 0) * (1 + .5 * Math.sin(t * .31) * Math.sin(t * .17)) * gone(.62), t, .8);
+      waterGain.gain.setTargetAtTime(LEVEL.water * (place.water ?? 0) * gone(.46), t, 1.5);
+      if ((place.birds ?? 0) > 0 && gone(.1) > .5 && (birdT -= dt) <= 0) { birdT = rand(2.5, 9) / Math.max(.3, place.birds!); bird(); }
+      if ((place.chimes ?? 0) > 0 && gone(.28) > .5 && (chimeT -= dt) <= 0) { chimeT = rand(10, 25); chime(); }
+      if (near.level > .05 && (nearT -= dt) <= 0) { personSound(); nearT = near.every * rand(.8, 1.25); } else if (near.level <= .05) nearT = .3;
+      holdNote(T01((quietK - .78) / .15));
       // music: phrases separated by rests; ducked under speech
       duckT = Math.max(0, duckT - dt);
-      if (musicOn) musicBus.gain.setTargetAtTime((duckT > 0 ? .35 : 1) * held * vMusic, t, t - heldAt < heldSecs ? heldSecs / 3 : .25);
+      if (musicOn) musicBus.gain.setTargetAtTime((duckT > 0 ? .35 : 1) * held * vMusic * (1 - .45 * near.level) * gone(.76), t, t - heldAt < heldSecs ? heldSecs / 3 : .25);
       if (mood && (nextPhrase -= dt) <= 0) { if (duckT <= 0) phrase(); nextPhrase = rand(mood.rest[0], mood.rest[1]); }
       tickThemes();
       // the layers: sustained ones follow the mood's key (silent while the music rests); the rest play now and then

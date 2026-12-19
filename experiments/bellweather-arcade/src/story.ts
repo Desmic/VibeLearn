@@ -69,6 +69,8 @@ import { portalOn, WARDEN_EXIT } from './worlds/first-words-portal';   // (task 
 import { buildWardenPortal } from './portal/warden-portal';
 import { buildLabCutin } from './title';
 import { LAB_CUTINS, LAB_STATUS } from './worlds/first-words-lab';
+import { buildCourtWarden } from './warden-figure';
+import { WARDEN_COURT, WARDEN_TAKES } from './worlds/first-words-court-acting';
 import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, ATTACK_ACTS, FIRST_CATCH, SAY_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, ATTACK_CASE, type SaySpot } from './worlds/first-words-opening';
 
 // (task P1-S) the attack's fray (world bible 1: what nobody says frays; its colour drains): a greyed copy of the morning,
@@ -259,7 +261,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
   let eye: T.Object3D = new T.Mesh(new T.SphereGeometry(.28, 16, 10), new T.MeshBasicMaterial({ color: '#c89bff' })); eye.position.set(0, -.55, .45); ship.add(eye);
   // the authored ship (authoring/props/build_warden_ship.py) replaces the capsule when it loads:
   // all ears, one eye and a hatch underneath; its origin is the hatch, where the beam starts
-  loadProp('warden-ship').then(model => {
+  // (task SC1) in the city the Warden comes himself, as painting 41 has him (src/warden-figure.ts): no ship
+  const courtWarden = cityLevel ? buildCourtWarden() : null;
+  if (courtWarden) { hull.visible = eye.visible = false; ship.add(courtWarden.root); eye = courtWarden.heart; }
+  if (!courtWarden) loadProp('warden-ship').then(model => {
     lambertize(model);
     const glowMat = new T.MeshBasicMaterial({ color: '#c89bff', side: T.DoubleSide }), eyeMat = new T.MeshBasicMaterial({ color: '#f0e2ff' });
     model.traverse(c => { const m = c as T.Mesh; if (!m.isMesh) return; if (/^ShipHull/.test(m.name)) { const l = m.material as T.MeshLambertMaterial; l.emissive.set('#3a2266'); l.emissiveIntensity = .55; } else if (/^Ship(Glow|Hatch)/.test(m.name)) m.material = glowMat; else if (/^ShipEye/.test(m.name)) m.material = eyeMat; });
@@ -1487,6 +1492,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   skip.addEventListener('click', e => { e.stopPropagation(); if (opening >= 0) endOpening(); else endAttack(); });
   const far = miraAt.clone().add(new T.Vector3(4, 8, -18)), hover = miraAt.clone().add(new T.Vector3(1, 2.8, -2.7)), up = new T.Vector3(0, 1, 0);
+  if (courtWarden) { hover.copy(miraAt).add(new T.Vector3(...WARDEN_COURT.hover)); far.copy(hover).add(new T.Vector3(1.5, 6, -9)); }   // (SC1: he stands out over the sea beyond the rail, a little above the court)
   // it leaves over the town toward the Blossom Isle (where the player will follow)
   const away1 = new T.Vector3(2, 9, 3), away2 = new T.Vector3(-30, 40, 92);   // straight up out of the outlook, then away over the town, toward the Warden's engine on the horizon
   const hatFrom = new T.Vector3(), hatRest = new T.Vector3();
@@ -1551,13 +1557,31 @@ export function buildStory(scene: T.Scene, o: Opts) {
     for (const p of morningFolk.values()) if (p.root.visible) { const v = new T.Vector3(); hs.push(() => p.headTop.getWorldPosition(v)); }
     return hs;
   };
+  // (task SC1) the words he takes, as pale glyphs lifting off each person and drifting to his open hands (`back`: home again)
+  const GT = WARDEN_TAKES.glyphs, LIFT_WORDS = ['and', 'so', 'yes', 'oh', 'we', 'look', 'why', 'home', 'here', 'you'];
+  const lifts: { m: T.Mesh; from: T.Vector3; head: () => T.Vector3; t: number; back: boolean }[] = [];
+  const liftGlyphs = (back: boolean) => { voiceHeads().forEach((h, j) => { for (let i = 0; i < GT.per; i++) {
+    const m = glyph(LIFT_WORDS[(i * 3 + j) % LIFT_WORDS.length], { height: GT.height, color: GT.color, intensity: 1.5 }) as T.Mesh; const mt = m.material as T.Material & { opacity: number }; mt.transparent = true; mt.opacity = 0; mt.depthWrite = false;
+    m.visible = false; scene.add(m); lifts.push({ m, from: h().clone(), head: h, t: -(i / GT.per) * GT.stagger - j * .22 - Math.random() * .3, back }); } }); };
+  const liftAt = new T.Vector3();
+  const tickLifts = (dt: number) => { for (let i = lifts.length - 1; i >= 0; i--) { const L = lifts[i]; L.t += dt; if (L.t < 0) continue;
+    const u = Math.min(1, L.t / GT.secs), e = u * u * (3 - 2 * u), mt = L.m.material as T.Material & { opacity: number }; shipEye();
+    if (!L.back) liftAt.copy(L.from).setY(L.from.y + GT.rise * Math.min(1, u * 2.5)).lerp(eyeAt, Math.max(0, e - .25) / .75);
+    else liftAt.copy(eyeAt).lerp(L.head(), e);
+    L.m.visible = true; L.m.position.copy(liftAt); L.m.quaternion.copy(o.camera.quaternion); mt.opacity = Math.sin(Math.PI * u) * .85; L.m.scale.setScalar(L.back ? .6 + .4 * e : 1 - .45 * e);
+    if (u >= 1) { L.m.removeFromParent(); lifts.splice(i, 1); } } };
   const tradeDo = (id: string) => {
     // (task WC1) he asks the square; it goes quiet person by person, and the shot turns to it until the voices have lifted
     if (id === 'ask') { hushSquare(true); caseShot = true; }
     if (id === 'drain' && caseT >= 0) { const l = life() as { hush?: HushCue | null } | undefined; if (l?.hush) l.hush.eased = true; later(2.6, () => { caseShot = false; }); }
     if (id === 'go') hushSquare(false);
     if (id === 'breaks') { sfx.zap(); shake = Math.max(shake, .22); sparkFx.burst(dome.localToWorld(domeTop.clone()), 26, 2, '#e9d6ff'); }
-    else if (id === 'drain') { if (cityLevel) wardenCall(false); o.music?.cue?.('fray'); drainTo = 1; bells?.nudge(.5); sfx.rumble(.5); for (const h of voiceHeads()) voiceFx.stream(h, shipEye, TR.voices.per, TR.voices.secs, { spread: .12, curl: .7, stagger: 1.1 }); }
+    else if (id === 'drain') { if (cityLevel) wardenCall(false); o.music?.cue?.('fray'); drainTo = 1; bells?.nudge(.5); sfx.rumble(.5);
+      // (task SC1) his words go as pale glyphs lifting off people, not streams; and here (the one moment) the play's own
+      // taking: what the player is making freezes and whitens, Zip's words go, Mira's page is left at his feet
+      // (the word-play worker's function; window.__vlWardenTakesWords, called once if it is there)
+      if (courtWarden) { liftGlyphs(false); (window as unknown as { __vlWardenTakesWords?: () => void }).__vlWardenTakesWords?.(); }
+      else for (const h of voiceHeads()) voiceFx.stream(h, shipEye, TR.voices.per, TR.voices.secs, { spread: .12, curl: .7, stagger: 1.1 }); }
     else if (id === 'step') {
       // Along the dry side of the rail. A perpendicular to Zip could put her over open water.
       miraOut.copy(miraAt); miraOut.x -= TR.out; stepK = 0;
@@ -1575,7 +1599,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         later(.49, answer);
       }
     }
-    else if (id === 'go') { traded = true; faceZip = false; zipFeels('afraid'); drainTo = 0; for (const h of voiceHeads()) voiceFx.stream(shipEye, h, Math.ceil(TR.voices.per * .7), TR.voices.back, { spread: .3, curl: .6, stagger: .9 }); WP?.start(mira ?? null, voiceHeads().map(h => h().clone())); }
+    else if (id === 'go') { traded = true; faceZip = false; zipFeels('afraid'); drainTo = 0; if (courtWarden) liftGlyphs(true); else for (const h of voiceHeads()) voiceFx.stream(shipEye, h, Math.ceil(TR.voices.per * .7), TR.voices.back, { spread: .3, curl: .6, stagger: .9 }); WP?.start(mira ?? null, voiceHeads().map(h => h().clone())); }
   };
   (window as unknown as { __vlAttack?: unknown }).__vlAttack = { get flare() { return +holdFlare.toFixed(2); }, get pushes() { return pushes; }, get pushMoved() { return +pushMoved.toFixed(2); }, get step() { return tradeStep < 0 ? null : STEPS[Math.min(tradeStep, STEPS.length) - 1]?.id ?? 'start'; }, get case() { return { t: +caseT.toFixed(2), shot: caseShot, square: (life() as { hushed?: unknown } | undefined)?.hushed ?? null, music: (window as unknown as { __vlScape?: { held?: number } }).__vlScape?.held ?? null }; }, get traded() { return traded; }, get drain() { return +drainK.toFixed(2); }, get byMira() { return miraCast; }, get dome() { return dome.visible; }, get heads() { return voiceHeads().length; } };
   const tickTrade = (dt: number) => {
@@ -2146,9 +2170,10 @@ export function buildStory(scene: T.Scene, o: Opts) {
         ship.position.y += Math.sin(t * 1.7) * .06 + (WP?.lift ?? 0);   // (W1: the Eye draws back while his ring is open)
         const faceTo = c > 8.3 ? tmp3.copy(away2) : o.camera.position;
         ship.rotation.y = Math.atan2(faceTo.x - ship.position.x, faceTo.z - ship.position.z) * (c > 8.3 ? 1 : .85) + Math.sin(t * .8) * .1;
-        ship.updateMatrixWorld(); tickFace(dt, c >= 2.55 && c < 9.2 && !WP?.away); ship.rotation.z = Math.sin(t * .8 + .6) * .07; eye.scale.setScalar(1 + .12 * Math.sin(t * 8) + (c > 2.6 && c < 3.4 ? .5 : 0));
+        if (courtWarden) { courtWarden.act(caseT >= 0 ? 1 : c > 2.6 ? .35 : 0, caseT >= 0 ? .7 : .4); courtWarden.tick(dt); tickLifts(dt); }
+        ship.updateMatrixWorld(); tickFace(dt, !courtWarden && c >= 2.55 && c < 9.2 && !WP?.away); ship.rotation.z = courtWarden ? 0 : Math.sin(t * .8 + .6) * .07; eye.scale.setScalar(1 + .12 * Math.sin(t * 8) + (c > 2.6 && c < 3.4 ? .5 : 0));
         // the beam takes Mira; her hat falls
-        beam.visible = c > 4.5 && c < 6.9 && !faceZip && !(WP && traded); beamMat.opacity = beam.visible ? .35 + .15 * Math.sin(t * 14) : 0;
+        beam.visible = !courtWarden && c > 4.5 && c < 6.9 && !faceZip && !(WP && traded); beamMat.opacity = beam.visible ? .35 + .15 * Math.sin(t * 14) : 0;
         if (beam.visible) { const from = (stepK >= 0 ? miraOut : miraAt).clone().setY(.3); tmp.copy(ship.position).sub(from); beam.position.copy(from).addScaledVector(tmp, .5); beam.scale.set(.8, tmp.length(), .8); beam.quaternion.setFromUnitVectors(up, tmp.normalize()); }
         if (mira && stepK >= 0 && stepK < 1) { stepK = Math.min(1, stepK + dt / TR.walk); mira.position.lerpVectors(miraAt, miraOut, T.MathUtils.smoothstep(stepK, 0, 1)); }
         if (mira && c > .6 && c < 4.8 && !WP?.active) { const tgt = faceZip ? z : stepK >= 0 && stepK < .86 ? miraOut : ship.position, want = Math.atan2(-(tgt.x - mira.position.x), -(tgt.z - mira.position.z)); let d = ((want - mira.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; mira.rotation.y += d * (1 - Math.exp(-dt * (faceZip || stepK >= 0 ? 8 : 2.5))); }
@@ -2246,6 +2271,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
         if (ps) frame(ps.base, ps.offs, ps.look, ps.id, ps.rate, ps.minD);
         else if (c < 2.4) frame(mid, [[-4.5, 1.3, 5.5], [-3, 1.5, 4.2], [-6, 1.3, 2.2]], sky.lerpVectors(miraAt, ship.position, .5).setY(1.6 + (ship.position.y - 1.6) * .4), 1, 1.2, 4.5, ground);   // 1: wide, the town looks up
         else if (c < 4.5) frame(mid, [[-.6, .45, 3.9], [1.2, .5, 3.9], [-2.6, .5, 3.2]], sky.copy(ship.position).lerp(miraAt, .2), 2, 2.5, 3.6, ground);                                    // 2: low, under the ship
+        else if (caseShot && !faceZip && courtWarden && caseT < CASE.shot.low.secs) frame(miraAt, CASE.shot.low.offs, sky.copy(ship.position).setY(ship.position.y + CASE.shot.low.up), 20, 1.2, 3.6, ground.copy(ship.position).setY(ship.position.y + 1.8));   // (task SC1) low, behind the crowd, looking up at him
         else if (caseShot && !faceZip) frame(miraAt, CASE.shot.offs, caseLook, 19, 1.4, 3.6, caseSubj.copy(caseLook));   // (task WC1) the square, as he asks it
         else if (faceZip && mira) {
           // Stay on the court side of the rail, close enough to read the turn and her open palm.

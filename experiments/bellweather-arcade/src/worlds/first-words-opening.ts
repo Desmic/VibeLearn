@@ -192,7 +192,10 @@ export const ATTACK_CASE = {
   // (from out over the sea behind the outlook, looking back at the square: the people face the Eye, so their faces are
   // toward the lens, the dome in front of them and the Eye at the frame's right. Two first tries, from the court's side and
   // from the outlook's east end, were blocked by the arrival canopy and a post and slid in behind Mira, 19 Dec)
-  shot: { offs: [[-1.5, 1.6, -6.5], [-2.4, 1.8, -5.6], [-.6, 1.5, -5.2]] as [number, number, number][], look: [3.8, 2.0, -10] as [number, number, number] },
+  // (task SC1: in close enough to read the faces easing: from just past the rail, on the two by the outlook and the child)
+  shot: { offs: [[-4.8, 1.5, -2.5], [-3.8, 1.6, -2.9], [-5.6, 1.5, -2.2]] as [number, number, number][], look: [-1.1, 1.4, -10.7] as [number, number, number],
+    /** (task SC1) first, low behind the crowd looking up at him (offsets from Mira; `up`: how far above his feet it looks) */
+    low: { offs: [[-5.4, .5, 2.6], [-4.8, .55, 3.6], [-3.8, .55, 4.4]] as [number, number, number][], up: 2.3, secs: 3.4 } },
 };
 
 /** (task P1-Y, blind run 51: "during the long talky cutscene with the Warden I just sat there waiting"; task P1-Y2, blind run 52:

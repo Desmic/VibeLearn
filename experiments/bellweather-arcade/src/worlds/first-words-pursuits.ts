@@ -58,6 +58,18 @@ export const PURSUIT_FOLK: Record<number, Person> = {
   38: { pursuit: 'sound', skin: '#8a5a44', hair: '#f2ede4', hairPart: 'hair.short', height: 1.0, width: .86, extras: [{ kind: 'beard', color: '#f2ede4' }] },
   // walking the north strip: the Made One, a neighbour (grown alloy and moss, round brass-rimmed lenses)
   41: { pursuit: 'made', skin: '#a3ad9f', hair: null, height: 1.05, width: .94 },
+  // (task SC1: the court's morning, worlds/first-words-court-acting.ts) the man who makes glass flowers: a Maker, about
+  // sixty, grey beard, a deep green coat
+  111: { pursuit: 'maker', skin: '#b07a5a', hair: '#9a948c', hairPart: 'hair.short', height: 1.03, width: 1.02, colours: ['#3f7a62', CREAM, BRASS], extras: [{ kind: 'beard', color: '#bdb6ac' }] },
+  // the two friends by the bench: a tender and a sound-chaser, both young
+  112: { pursuit: 'tender', skin: '#d8a27c', hair: '#4a2a1c', hairPart: 'hair.bob', height: .98, colours: ['#c9784a', CREAM, '#e48aa0'] },
+  113: { pursuit: 'sound', skin: '#6a4232', hair: '#1f1a1a', hairPart: 'hair.long', height: 1.02, colours: ['#4f6fb0', '#29335c', CREAM] },
+  // back from the wall of water: a Player in a wing-cape, still damp with the sky
+  114: { pursuit: 'player', skin: '#9a6a4e', hair: '#2b2220', hairPart: 'hair.short', height: 1.04, colours: ['#e46f55', '#6db6e2', CREAM], extras: [{ kind: 'cape', color: '#eaf6ff', accent: '#6db6e2' }] },
+  // the child: a Player, small, a yellow scarf
+  115: { pursuit: 'player', skin: '#e0b08c', hair: '#5a3424', hairPart: 'hair.short', height: 1.0, colours: ['#f6c544', '#e46f55', CREAM] },
+  // the old woman: an Asker, white hair up, a shade of rose
+  116: { pursuit: 'asker', skin: '#c99576', hair: '#efe9e2', hairPart: 'hair.bun', height: .94, width: .96, colours: [CREAM, '#b06a86', '#6db6e2'] },
 };
 
 /** the look for a seeded person, or null when the seed is not one of the town's people */

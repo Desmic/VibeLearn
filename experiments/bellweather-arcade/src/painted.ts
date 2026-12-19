@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { N8AOPass } from './vendor/n8ao/N8AOPass.js';
 import { LatePass, sortLate } from './kit/late-pass';
 import { TierGlow, FinishPass, ShaftPass } from './kit/finish';
+import { LensFocusPass } from './kit/lens-focus';
 
 // Optional `render=painted` look-development pass (30 Sep 2026).
 // Illustrated lighting is authored in the material lighting model, not as a
@@ -407,6 +408,8 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
     if (m.fragmentShader.includes(at)) m.fragmentShader = m.fragmentShader.replace(at, at + '\n\tif ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );\n\ttexel.rgb = clamp( texel.rgb, 0.0, 64.0 );');
     else console.warn('painted: bloom guard not applied'); }
   composer.addPass(bloom);
+  // (task SC1) the scenes' lens: a soft background round a face, colour leaving from the edges (off until asked)
+  const lens = new LensFocusPass(); composer.addPass(lens);
   // the finish: one pass (glow blend, tone curve, grade, FXAA) on the scaled-down tiers, the showcase's three otherwise
   let grade: { uniforms: Record<string, T.IUniform> };
   if (o.finish) { const fin = new FinishPass(bloom as TierGlow, { fxaa: !!o.fxaa, grade: o.grade ?? { split: 2.6, sat: 1.26, curve: .45 }, shafts: shafts instanceof ShaftPass ? shafts : null }); composer.addPass(fin); grade = fin; }
@@ -426,7 +429,7 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
   // (things are added and their materials change: sort the late layer again now and then, ~1 s; cheap next to a draw)
   let sortedAt = 0;
   const render = () => { if (late) { const t = performance.now(); if (t - sortedAt > 1000) { sortedAt = t; sortLate(scene); } } composer.render(); };
-  return { composer, bloom, grade, ao, late, shafts, paint, aimShafts, resize, render, sortLate: () => { if (late) sortLate(scene); } };
+  return { composer, bloom, grade, ao, late, shafts, paint, lens, aimShafts, resize, render, sortLate: () => { if (late) sortLate(scene); } };
 }
 
 // The painted look replaces physically based highlights with authored light

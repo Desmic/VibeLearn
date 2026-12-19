@@ -121,6 +121,8 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       for (const p of folk) {
         const k = hush ? hushOrder.indexOf(p) : -1, stilled = k >= 0 && hushT >= hush!.after + k * hush!.gap;
         stillOf.set(p, T.MathUtils.damp(stillOf.get(p) ?? 0, stilled ? 1 : 0, 2.5, dt));
+        // (task SC1) the sign of light at their collarbone goes white as they go still; their colour goes as their words do
+        p.soul(stilled ? 1 : 0, stilled && hush!.eased ? .6 : 0);
         if (stilled && hush!.eased) { p.feel('eased'); p.lookAt(alarm); }
         else if (stilled) { p.feel('lost'); p.lookAt(downAt(p)); }
         else { p.feel('shocked'); p.lookAt(alarm); rotateToward(p.root, Math.atan2(-(alarm.x - p.root.position.x), -(alarm.z - p.root.position.z)), dt * 2.2); }
@@ -129,7 +131,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       // (tests) how many have gone still at his question, of how many, and whether their faces have eased
       if (hush) root.userData.hushed = { still: [...stillOf.values()].filter(k => k > .5).length, of: folk.length, eased: hush.eased };
       wasAlarm = true;
-    } else if (wasAlarm) { wasAlarm = false; for (const p of folk) { p.lookAt(null); p.feel(after ? 'worried' : null); } }
+    } else if (wasAlarm) { wasAlarm = false; for (const p of folk) { p.lookAt(null); p.feel(after ? 'worried' : null); p.soul(0, 0); } }
     // strollers advance unless greeting
     for (const s of strollers) {
       const greeting = s.g.timer >= 0 || !!alarm || after;

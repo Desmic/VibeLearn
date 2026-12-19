@@ -32,8 +32,19 @@ const cloth = new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true,
 // the light): a soft self-light lifts the shadow side, like a fill light on a set.
 // A soft rim of light round the edge (people stand out from the painted world like figures in a
 // picture book, and a face turned toward the camera keeps its shape against a dark sky).
-cloth.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .26;\n { float rimK = 1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb * .5 + vec3(.5, .47, .42)) * pow(rimK, 3.) * .3; }'); };
-cloth.customProgramCacheKey = () => 'vl-people-fill-rim';
+// (task SC1) each person's own state in the one shared shader: `soulU` is set by each person's mesh just before it is
+// drawn (onBeforeRender); every person draws with a material of their own (occluders.ts clones one per fader), so the
+// value is sent again for each of them. x: their lines of light (seam, collarbone sign, cords) gone white; y: their
+// colour gone (under the Warden: less themselves).
+const soulU = { value: new T.Vector2() };
+cloth.onBeforeCompile = sh => { sh.uniforms.uSoul = soulU;
+  sh.fragmentShader = 'uniform vec2 uSoul;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ #ifdef USE_COLOR
+ { float vlLit = step(1.15, max(max(vColor.r, vColor.g), vColor.b)); float vlM = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(vlM * 1.05), uSoul.x * vlLit);
+   float vlL = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(vlL) * vec3(.97, .98, 1.03), uSoul.y * (1. - vlLit)); }
+ #endif`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .26;\n { float rimK = 1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb * .5 + vec3(.5, .47, .42)) * pow(rimK, 3.) * .3; }'); };
+cloth.customProgramCacheKey = () => 'vl-people-fill-rim-soul';
 const straw = new T.Color('#dcb978'), shoe = new T.Color('#22324a');
 /** (task GC1) how the game dresses a seeded inhabitant when no look is given (null: the seeded look as before) */
 let dress: ((seed: number) => Look | null) | null = null;
@@ -54,6 +65,14 @@ export interface Townsperson {
   setBase(name: 'Idle' | 'Talk' | 'Stroll'): void;
   wave(): void;
   lookAt(p: T.Vector3 | null): void;
+  /** (task SC1) the bones, for authored acting laid over the clips */
+  bones: Record<string, T.Bone>;
+  /** (task SC1) acting laid over the clips each frame, after the clips and before the head's look (kit/acting.ts) */
+  act: ((bones: Record<string, T.Bone>, dt: number) => void) | null;
+  /** (task SC1) the head's size (1: as built; a little larger reads at a close camera) */
+  headScale: number;
+  /** (task SC1) their lines of light gone white (0 … 1) and their colour gone (0 … 1), eased */
+  soul(white: number, drain: number): void;
 }
 
 // Hips translation in library clips is authored for Zip's hip height; rescale per body.
@@ -82,6 +101,7 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
   const idx = (n: Bn) => ORDER.indexOf(n);
 
   const parts: T.BufferGeometry[] = []; let face: Face | null = null;
+  const soulNow = new T.Vector2(), soulWant = new T.Vector2();   // (task SC1) this person's white lines and lost colour
   let seenAt = -1e9, camDist = 0; const seenPos = new T.Vector3();   // when this person was last drawn, and how far from that camera
   if (kit && bodyLook) { const g = assembleLook(kit, bodyLook, ORDER); parts.push(g);
     // (task GC1) code-built garments and props, merged into the same geometry (the face's part ranges come first, unchanged)
@@ -124,7 +144,7 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
     // culled off screen (task P) by a fixed sphere round the body (feet to hat, arms out, a stride): a skinned mesh's own
     // bounds would be recomputed from every bone; 1.3 m round the middle holds any pose the clips make
     mesh.frustumCulled = true; mesh.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 1.3);
-    mesh.onBeforeRender = (_r, _s, cam) => { seenAt = performance.now(); camDist = cam.position.distanceTo(seenPos.setFromMatrixPosition(mesh.matrixWorld)); };
+    mesh.onBeforeRender = (_r, _s, cam) => { seenAt = performance.now(); camDist = cam.position.distanceTo(seenPos.setFromMatrixPosition(mesh.matrixWorld)); soulU.value.copy(soulNow); };
     if (faced) mesh.updateMorphTargets();
     body.add(mesh); mesh.bind(skeleton, new T.Matrix4()); parts.forEach(p => { if (p !== g) p.dispose(); });
     face = faced ? createFace(mesh, r()) : null; face?.rest(['warm', 'neutral', 'warm', 'curious'][Math.floor(r() * 4)]);
@@ -148,7 +168,8 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
   // those bones alone, so the look must start from the rest pose each frame or it piles up
   // (3 Oct F15 play-test: heads spun like tops while people stared at the sky).
   // (from the clips' last pose, not rest: kit/pose-hold.ts, the 11 Oct idle flicker)
-  const look0 = poseBase([bones.Head, bones.Neck, bones.UpperArmR, bones.LowerArmR]);
+  // (task SC1: every bone, since acting is laid over any of them; and the hips' place, which acting shifts)
+  const look0 = poseBase(ORDER.map(n => bones[n])), hipsAt = bones.Hips.position.clone();
   let offer = 0;
   const present = new T.Quaternion().setFromEuler(new T.Euler(.98, 0, .12));
   const unfold = new T.Quaternion().setFromEuler(new T.Euler(1.21, 0, 0));
@@ -156,6 +177,8 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
   const chestY = bones.Chest.position.y, breathRate = 1.45 + r() * .5; let breath = r() * 6, felt: string | null = null, eyeX = 0, eyeY = 0, idleT = 2 + r() * 5, idleY = 0, idleP = 0;
   const me: Townsperson = {
     root, head: bones.Head, headTop, face, speaker: null, saying: null,
+    bones: bones as Record<string, T.Bone>, act: null, headScale: 1,
+    soul(w, d) { soulWant.set(w, d); },
     feel(n) { felt = n; },
     setBase(n) { base = n; },
     wave() { const a = actions.Wave; if (!a) return; a.reset(); a.fadeIn(.2); a.play(); waving = a; },
@@ -171,8 +194,11 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
       }
       if (actions.Stroll) actions.Stroll.timeScale = T.MathUtils.clamp(moving / .9, .4, 1.3);
       if (waving && !waving.isRunning()) waving = null;
-      look0.restore();
-      mixer.update(reduced ? 0 : dt * (1 - still)); look0.keep();
+      look0.restore(); bones.Hips.position.copy(hipsAt);
+      mixer.update(reduced ? 0 : dt * (1 - still)); look0.keep(); hipsAt.copy(bones.Hips.position);
+      soulNow.x += (soulWant.x - soulNow.x) * Math.min(1, dt * 2.2); soulNow.y += (soulWant.y - soulNow.y) * Math.min(1, dt * 1.2);
+      if (me.headScale !== 1 || bones.Head.scale.x !== 1) bones.Head.scale.setScalar(me.headScale);
+      if (me.act) me.act(bones as Record<string, T.Bone>, dt);
       offer = T.MathUtils.damp(offer, root.userData.offering || root.userData.answering ? 1 : 0, 7, dt);
       if (offer > .001) {
         bones.UpperArmR.quaternion.slerp(present, offer);
@@ -190,7 +216,7 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
         const k = Math.min(1, dt * (reduced ? 0 : 2.2)); hl.x += (idleP - hl.x) * k; hl.y += (idleY - hl.y) * k;
         if (face && (idleY || idleP)) face.glance(-idleY * .6, idleP * 1.5);
       }
-      if (kite && bodyLook?.kite) { kiteT += reduced ? 0 : dt; root.updateMatrixWorld(true); const o = bodyLook.kite.at; kiteAt.copy(root.position).add(tmp.set(o[0], o[1], o[2])); root.worldToLocal(kiteAt); bones.HandR.getWorldPosition(handAt); root.worldToLocal(handAt); kite.tick(handAt, kiteAt, kiteT); }
+      if (kite && bodyLook?.kite) { kiteT += reduced ? 0 : dt * (1 - still); root.updateMatrixWorld(true); const o = bodyLook.kite.at; kiteAt.copy(root.position).add(tmp.set(o[0], o[1], o[2])); root.worldToLocal(kiteAt); bones.HandR.getWorldPosition(handAt); root.worldToLocal(handAt); kite.tick(handAt, kiteAt, kiteT); }
       bones.Head.quaternion.multiply(q.setFromEuler(e.set(hl.x, hl.y * .65, 0)));
       bones.Neck.quaternion.multiply(q.setFromEuler(e.set(0, hl.y * .35, 0)));
       breath += dt * breathRate; bones.Chest.position.y = chestY + Math.sin(breath) * .0035;

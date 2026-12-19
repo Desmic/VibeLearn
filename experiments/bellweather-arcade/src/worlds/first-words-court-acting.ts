@@ -1,0 +1,206 @@
+import type { Performance } from '../kit/acting';
+import type { PersonSound } from '../kit/soundscape';
+
+// The court's morning as acting (task SC1; docs/DIRECTING.md 1-3, docs/OPENING-STORYBOARD.md boards 4 and 7, paintings 39
+// and 40). Five small scenes people play whether or not anyone watches, each a few seconds round, played by
+// kit/acting.ts over the shared clips: nobody names a feeling, nobody speaks to Zip. When the player slows near one
+// of them the film comes in on them (kit/close-in.ts) and the court narrows to their sound (kit/soundscape.ts person).
+//
+// Pose turns are radians added to a bone over what the clips do (x+ tips a bone forward-up: an arm raised forward,
+// the head looking up, the spine leaning back; y+ turns it to the person's left; z+ rolls it toward their left).
+// `look` names where the eyes and head go (LOOKS below, or another actor's id: their face). `cue` is what Zip's
+// patterns answer with while the film is on them (zip-v3-feelings.ts names). Feelings are kit/face-rig.ts names, or
+// ACTING_FEELINGS below.
+
+/** the face's own held shapes these scenes need (added to kit/face-rig.ts FEELINGS) */
+export const ACTING_FEELINGS = {
+  /** a look far off: lids a little down, the mouth at rest, brows soft */
+  far: { blink: .32, browSad: .25 },
+  /** about to speak: the mouth parts, the brows lift */
+  about: { open: .32, browUp: .45 },
+  /** lit up, telling it */
+  lit: { smile: .8, browUp: .7, open: .35 },
+  /** all question */
+  asking: { browUp: 1, open: .22, smile: .2 },
+  /** a small laugh, late */
+  laugh: { smile: 1, open: .4, blink: .45 },
+  /** looking down at their own hands */
+  inward: { blink: .4, browSad: .35 },
+};
+
+export interface CourtActor {
+  id: string;
+  /** the town's seed (first-words-pursuits.ts PURSUIT_FOLK dresses it) */
+  seed: number;
+  at: [number, number];
+  /** which way they face (radians: 0 faces -z, north) */
+  face: number;
+  /** the body's size (a child is small) */
+  scale?: number;
+  perf: Performance;
+  /** their own sound when the film comes in (kit/soundscape.ts person); `notes`: midi, a hummed tune */
+  sound: { kind: PersonSound; notes?: number[]; every?: number };
+  /** a thing in their hands (built in court-scene.ts): glass flowers */
+  holds?: 'glass-lily';
+  /** glass flowers set in a row at their feet */
+  bed?: { at: [number, number]; n: number };
+}
+
+/** where the eyes go (world metres): the lake is the sky-sea past the outlook (the north, beyond the rail), low */
+export const LOOKS: Record<string, [number, number, number]> = {
+  lake: [6, 1.4, -40],
+  wall: [30, 6, -24],
+  sky: [4, 30, -30],
+};
+
+// one gesture key a little shorter to write
+const P = (o: Record<string, [number, number, number]>) => o;
+
+export const COURT_ACTORS: CourtActor[] = [
+  // Board 4: the man with the glass flowers. He sets them in a row by the water; one hand stays in the air too long, and
+  // he is looking at the lake, not at the flowers. Then the hand comes back, slowly.
+  { id: 'glass', seed: 111, at: [-3.9, 4.25], face: -1.6, holds: 'glass-lily', bed: { at: [-3.35, 4.3], n: 5 },
+    sound: { kind: 'work', every: 2.6 },
+    perf: { secs: 11, vary: .12, gap: [0, 1.2], keys: [
+      { at: 0, pose: P({ Spine: [-.18, 0, 0], Chest: [-.06, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.32, 0, 0] }), look: 'flowers', feel: null, cue: 'curiosity', sound: .7 },
+      { at: 1.7, pose: P({ Spine: [-.42, 0, 0], Chest: [-.16, 0, 0], UpperArmR: [1.05, 0, -.18], LowerArmR: [.25, 0, 0], Head: [-.2, 0, 0], UpperLegL: [.25, 0, 0], LowerLegL: [-.4, 0, 0] }), look: 'flowers', sound: 1 },
+      // set down; the hand does not come back
+      { at: 2.6, pose: P({ Spine: [-.36, 0, 0], Chest: [-.12, 0, 0], UpperArmR: [1.0, 0, -.18], LowerArmR: [.3, 0, 0], Head: [.05, .55, 0], UpperLegL: [.2, 0, 0], LowerLegL: [-.3, 0, 0] }), look: 'lake', cue: 'sorrow', idle: .25, sound: .15 },
+      { at: 6.2, pose: P({ Spine: [-.34, 0, 0], Chest: [-.1, 0, 0], UpperArmR: [.98, 0, -.18], LowerArmR: [.32, 0, 0], Head: [.08, .6, 0], UpperLegL: [.2, 0, 0], LowerLegL: [-.3, 0, 0] }), feel: 'far' },
+      // the hand comes back to him, slowly; he straightens and looks at what he made
+      { at: 8.4, pose: P({ Spine: [-.1, 0, 0], Chest: [-.02, 0, 0], UpperArmR: [.35, 0, -.08], LowerArmR: [1.25, 0, 0], Head: [-.28, .1, 0] }), look: 'flowers', cue: 'calm', idle: 1, sound: .5 },
+      { at: 11, pose: P({ Spine: [-.18, 0, 0], Chest: [-.06, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.32, 0, 0] }), feel: null },
+    ] } },
+
+  // Two friends by the bench. One draws breath to say something and does not; the other looks at their own hands. Both laugh,
+  // a little late, at nothing that was said.
+  { id: 'friendA', seed: 112, at: [-4.75, 6.95], face: -1.15, sound: { kind: 'breath', every: 3.4 },
+    perf: { secs: 9, vary: .1, gap: [0, .8], keys: [
+      { at: 0, pose: P({}), look: 'friendB', feel: null, cue: 'calm', sound: .4 },
+      // breath in to speak: chest up, shoulders lift, the head comes up
+      { at: 1.4, pose: P({ Chest: [.1, 0, 0], Head: [.12, 0, 0], UpperArmL: [.12, 0, 0], UpperArmR: [.1, 0, -.15], LowerArmR: [.5, 0, 0] }), feel: 'about', sound: 1 },
+      { at: 2.3, pose: P({ Chest: [.12, 0, 0], Head: [.14, 0, 0], UpperArmL: [.14, 0, 0], UpperArmR: [.16, 0, -.18], LowerArmR: [.7, 0, 0] }), cue: 'doubt' },
+      // and lets it go: the breath out, the head down, the hand back
+      { at: 3.4, pose: P({ Spine: [-.08, 0, 0], Chest: [-.06, 0, 0], Head: [-.3, -.2, 0] }), look: 'ground', feel: 'inward', sound: .5, cue: 'sorrow' },
+      { at: 5.2, pose: P({ Spine: [-.06, 0, 0], Head: [-.25, -.15, 0] }) },
+      // the late laugh
+      { at: 5.8, pose: P({ Chest: [.08, 0, 0], Head: [.1, .1, 0], UpperArmR: [.3, 0, -.2], LowerArmR: [1.1, 0, 0] }), look: 'friendB', feel: 'laugh', cue: 'joy', sound: .8 },
+      { at: 6.1, pose: P({ Chest: [-.04, 0, 0], Head: [-.05, .1, 0], UpperArmR: [.3, 0, -.2], LowerArmR: [1.15, 0, 0] }) },
+      { at: 6.4, pose: P({ Chest: [.07, 0, 0], Head: [.08, .1, 0], UpperArmR: [.28, 0, -.2], LowerArmR: [1.1, 0, 0] }) },
+      { at: 7.6, pose: P({}), feel: null, cue: 'calm', sound: .4 },
+      { at: 9, pose: P({}) },
+    ] } },
+  { id: 'friendB', seed: 113, at: [-3.85, 7.3], face: -2.1, sound: { kind: 'hum', notes: [57, 60, 62, 60, 57, 55], every: 3.2 },
+    perf: { secs: 9, vary: .1, gap: [0, .8], keys: [
+      // their own hands: both forearms up in front, the head down to them
+      { at: 0, pose: P({ UpperArmL: [.35, 0, .15], LowerArmL: [1.15, 0, 0], UpperArmR: [.35, 0, -.15], LowerArmR: [1.15, 0, 0], Head: [-.45, 0, 0], Spine: [-.06, 0, 0] }), look: 'hands', feel: 'inward', cue: 'calm', sound: .6 },
+      { at: 2.5, pose: P({ UpperArmL: [.4, 0, .18], LowerArmL: [1.3, 0, 0], UpperArmR: [.32, 0, -.2], LowerArmR: [1.0, 0, 0], Head: [-.5, .1, 0], Spine: [-.08, 0, 0] }), sound: .9 },
+      { at: 4.8, pose: P({ UpperArmL: [.36, 0, .15], LowerArmL: [1.2, 0, 0], UpperArmR: [.36, 0, -.15], LowerArmR: [1.2, 0, 0], Head: [-.45, 0, 0], Spine: [-.06, 0, 0] }) },
+      // the laugh comes later still, from somewhere inside, and the head comes up to the friend
+      { at: 6.2, pose: P({ UpperArmL: [.3, 0, .1], LowerArmL: [1.0, 0, 0], UpperArmR: [.3, 0, -.1], LowerArmR: [1.0, 0, 0], Head: [.05, -.1, 0], Chest: [.08, 0, 0] }), look: 'friendA', feel: 'laugh', cue: 'joy', sound: .7 },
+      { at: 6.5, pose: P({ UpperArmL: [.3, 0, .1], LowerArmL: [1.0, 0, 0], UpperArmR: [.3, 0, -.1], LowerArmR: [1.0, 0, 0], Head: [-.05, -.1, 0], Chest: [-.04, 0, 0] }) },
+      { at: 6.8, pose: P({ UpperArmL: [.3, 0, .1], LowerArmL: [1.0, 0, 0], UpperArmR: [.3, 0, -.1], LowerArmR: [1.0, 0, 0], Head: [.04, -.1, 0], Chest: [.06, 0, 0] }) },
+      { at: 8.0, pose: P({ UpperArmL: [.35, 0, .15], LowerArmL: [1.15, 0, 0], UpperArmR: [.35, 0, -.15], LowerArmR: [1.15, 0, 0], Head: [-.45, 0, 0], Spine: [-.06, 0, 0] }), look: 'hands', feel: 'inward', cue: 'calm' },
+      { at: 9, pose: P({ UpperArmL: [.35, 0, .15], LowerArmL: [1.15, 0, 0], UpperArmR: [.35, 0, -.15], LowerArmR: [1.15, 0, 0], Head: [-.45, 0, 0], Spine: [-.06, 0, 0] }) },
+    ] } },
+
+  // Back from the wall of water: lit up, telling it with both arms to whoever will listen; then, in the middle of it, quite
+  // still, looking back the way they came.
+  { id: 'rider', seed: 114, at: [3.35, 4.0], face: 2.35, sound: { kind: 'breath', every: 2.4 },
+    perf: { secs: 12, vary: .1, gap: [0, 1], keys: [
+      { at: 0, pose: P({ UpperArmL: [.9, 0, .55], LowerArmL: [.5, 0, 0], UpperArmR: [.9, 0, -.55], LowerArmR: [.5, 0, 0], Chest: [.06, 0, 0], Head: [.12, 0, 0] }), look: 'child', feel: 'lit', cue: 'joy', sound: 1 },
+      // the wave: both arms up and over
+      { at: .9, pose: P({ UpperArmL: [2.3, 0, .35], LowerArmL: [.4, 0, 0], UpperArmR: [2.2, 0, -.3], LowerArmR: [.3, 0, 0], Chest: [.14, 0, 0], Head: [.3, 0, 0] }), look: 'sky' },
+      { at: 1.9, pose: P({ UpperArmL: [1.2, 0, 1.1], LowerArmL: [.2, 0, 0], UpperArmR: [1.3, 0, -1.0], LowerArmR: [.2, 0, 0], Spine: [-.12, 0, 0], Chest: [-.04, .2, 0], Head: [0, .15, 0] }), look: 'woman' },
+      // it came down like this
+      { at: 2.8, pose: P({ UpperArmL: [.4, 0, .9], LowerArmL: [.1, 0, 0], UpperArmR: [.5, 0, -.9], LowerArmR: [.1, 0, 0], Spine: [-.22, 0, 0], Chest: [-.08, -.15, 0], Head: [-.1, -.1, 0] }), look: 'child' },
+      { at: 3.6, pose: P({ UpperArmL: [1.0, 0, .3], LowerArmL: [1.2, 0, 0], UpperArmR: [1.0, 0, -.3], LowerArmR: [1.2, 0, 0], Chest: [.1, 0, 0], Head: [.18, 0, 0] }), sound: .8 },
+      // and in the middle of it: quite still, the arms come down, the eyes go back to the wall of water
+      { at: 5.6, pose: P({ UpperArmL: [.15, 0, .05], LowerArmL: [.25, 0, 0], UpperArmR: [.15, 0, -.05], LowerArmR: [.25, 0, 0], Chest: [0, -.35, 0], Head: [.08, -.5, 0] }), look: 'wall', feel: 'far', cue: 'curiosity', idle: .2, sound: .15 },
+      { at: 9.6, pose: P({ UpperArmL: [.12, 0, .05], LowerArmL: [.2, 0, 0], UpperArmR: [.12, 0, -.05], LowerArmR: [.2, 0, 0], Chest: [0, -.38, 0], Head: [.1, -.55, 0] }) },
+      { at: 10.8, pose: P({ UpperArmL: [.6, 0, .35], LowerArmL: [.6, 0, 0], UpperArmR: [.6, 0, -.35], LowerArmR: [.6, 0, 0], Chest: [.04, 0, 0], Head: [.08, 0, 0] }), look: 'child', feel: 'lit', cue: 'joy', idle: 1, sound: .9 },
+      { at: 12, pose: P({ UpperArmL: [.9, 0, .55], LowerArmL: [.5, 0, 0], UpperArmR: [.9, 0, -.55], LowerArmR: [.5, 0, 0], Chest: [.06, 0, 0], Head: [.12, 0, 0] }) },
+    ] } },
+
+  // A child listening to it: all question, the whole body. Pulls at the old woman's sleeve, bounces, tilts; laughs first.
+  { id: 'child', seed: 115, at: [2.45, 4.95], face: -.75, scale: .64, sound: { kind: 'hum', notes: [72, 74, 76, 79, 76], every: 2.2 },
+    perf: { secs: 12, vary: .2, gap: [0, .5], keys: [
+      { at: 0, pose: P({ Head: [.35, 0, .2], Chest: [.08, 0, 0] }), hips: [0, 0, 0], look: 'rider', feel: 'asking', cue: 'curiosity', sound: .6 },
+      { at: .5, pose: P({ Head: [.4, 0, -.15], Chest: [.1, 0, 0], UpperArmL: [.4, 0, .2] }), hips: [0, .045, 0] },
+      { at: .9, pose: P({ Head: [.35, 0, .25], Chest: [.06, 0, 0] }), hips: [0, 0, 0] },
+      { at: 1.9, pose: P({ Head: [.5, .1, .1], Chest: [.14, 0, 0], UpperArmR: [.5, 0, 0], LowerArmR: [.6, 0, 0], UpperArmL: [.3, 0, .2] }), hips: [0, .03, 0], look: 'sky', sound: 1 },
+      { at: 2.8, pose: P({ Head: [.2, 0, .3], Chest: [.04, 0, 0], UpperArmL: [.5, 0, .5], LowerArmL: [.2, 0, 0] }), hips: [0, 0, 0], look: 'rider' },
+      // laughs first, with all of it
+      { at: 3.8, pose: P({ Head: [.25, 0, 0], Chest: [.2, 0, 0], Spine: [.1, 0, 0], UpperArmL: [.9, 0, .4], UpperArmR: [.9, 0, -.4], LowerArmL: [.8, 0, 0], LowerArmR: [.8, 0, 0] }), hips: [0, .06, 0], feel: 'laugh', cue: 'joy' },
+      { at: 4.15, pose: P({ Head: [.1, 0, 0], Chest: [-.05, 0, 0], Spine: [-.1, 0, 0], UpperArmL: [.6, 0, .3], UpperArmR: [.6, 0, -.3], LowerArmL: [.9, 0, 0], LowerArmR: [.9, 0, 0] }), hips: [0, 0, 0] },
+      { at: 4.5, pose: P({ Head: [.25, 0, 0], Chest: [.15, 0, 0], Spine: [.06, 0, 0], UpperArmL: [.8, 0, .35], UpperArmR: [.8, 0, -.35], LowerArmL: [.8, 0, 0], LowerArmR: [.8, 0, 0] }), hips: [0, .05, 0] },
+      // then the sleeve: a pull at the old woman, the face up at her, asking
+      { at: 6.0, pose: P({ Head: [.45, -.6, .15], Chest: [0, -.4, 0], UpperArmR: [.9, 0, -.5], LowerArmR: [.25, 0, 0] }), hips: [0, 0, 0], look: 'woman', feel: 'asking', cue: 'curiosity' },
+      { at: 6.4, pose: P({ Head: [.45, -.6, .15], Chest: [-.06, -.45, 0], UpperArmR: [.75, 0, -.45], LowerArmR: [.6, 0, 0] }), hips: [0, -.02, 0] },
+      { at: 6.8, pose: P({ Head: [.45, -.6, .15], Chest: [0, -.4, 0], UpperArmR: [.9, 0, -.5], LowerArmR: [.25, 0, 0] }), hips: [0, 0, 0] },
+      { at: 7.2, pose: P({ Head: [.45, -.6, .15], Chest: [-.06, -.45, 0], UpperArmR: [.75, 0, -.45], LowerArmR: [.6, 0, 0] }), hips: [0, -.02, 0] },
+      { at: 9.2, pose: P({ Head: [.4, -.3, -.2], Chest: [.05, -.2, 0] }), hips: [0, .03, 0], look: 'rider' },
+      { at: 12, pose: P({ Head: [.35, 0, .2], Chest: [.08, 0, 0] }), hips: [0, 0, 0] },
+    ] } },
+
+  // An old woman beside them (board 7): laughs half a beat after the others, a hand to her chest, then smooths her sleeve
+  // where the child pulled it.
+  { id: 'woman', seed: 116, at: [1.85, 4.25], face: -1.2, sound: { kind: 'hum', notes: [55, 57, 59, 62, 59, 57], every: 3.6 },
+    perf: { secs: 12, vary: .08, gap: [0, .5], keys: [
+      { at: 0, pose: P({ Spine: [-.05, 0, 0], Head: [-.05, 0, 0], UpperArmL: [.25, 0, .12], LowerArmL: [.9, 0, 0], UpperArmR: [.25, 0, -.12], LowerArmR: [.9, 0, 0] }), look: 'rider', feel: null, cue: 'calm', sound: .5 },
+      { at: 4.0, pose: P({ Spine: [-.05, 0, 0], Head: [-.05, 0, 0], UpperArmL: [.25, 0, .12], LowerArmL: [.9, 0, 0], UpperArmR: [.25, 0, -.12], LowerArmR: [.9, 0, 0] }) },
+      // half a beat after everyone: the laugh, the right hand to her chest
+      { at: 4.4, pose: P({ Spine: [.04, 0, 0], Chest: [.08, 0, 0], Head: [.12, 0, 0], UpperArmL: [.25, 0, .12], LowerArmL: [.9, 0, 0], UpperArmR: [.6, 0, .5], LowerArmR: [1.75, 0, 0] }), feel: 'laugh', cue: 'joy', sound: 1 },
+      { at: 4.75, pose: P({ Spine: [-.03, 0, 0], Chest: [-.03, 0, 0], Head: [.02, 0, 0], UpperArmL: [.25, 0, .12], LowerArmL: [.9, 0, 0], UpperArmR: [.6, 0, .55], LowerArmR: [1.8, 0, 0] }) },
+      { at: 5.1, pose: P({ Spine: [.03, 0, 0], Chest: [.06, 0, 0], Head: [.1, 0, 0], UpperArmL: [.25, 0, .12], LowerArmL: [.9, 0, 0], UpperArmR: [.6, 0, .5], LowerArmR: [1.75, 0, 0] }) },
+      { at: 6.6, pose: P({ Spine: [-.02, 0, 0], Head: [-.08, .2, 0], UpperArmL: [.25, 0, .12], LowerArmL: [.9, 0, 0], UpperArmR: [.55, 0, .5], LowerArmR: [1.7, 0, 0] }), look: 'child', feel: 'warm' },
+      // and smooths her left sleeve with the right hand, twice
+      { at: 7.6, pose: P({ Spine: [-.06, 0, 0], Head: [-.35, .25, 0], UpperArmL: [.45, 0, .25], LowerArmL: [1.0, 0, 0], UpperArmR: [.55, 0, .55], LowerArmR: [1.15, 0, 0] }), look: 'sleeve', cue: 'calm', sound: .6 },
+      { at: 8.3, pose: P({ Spine: [-.06, 0, 0], Head: [-.35, .25, 0], UpperArmL: [.45, 0, .25], LowerArmL: [1.0, 0, 0], UpperArmR: [.45, 0, .35], LowerArmR: [1.35, 0, 0] }) },
+      { at: 9.0, pose: P({ Spine: [-.06, 0, 0], Head: [-.35, .25, 0], UpperArmL: [.45, 0, .25], LowerArmL: [1.0, 0, 0], UpperArmR: [.55, 0, .55], LowerArmR: [1.15, 0, 0] }) },
+      { at: 9.7, pose: P({ Spine: [-.06, 0, 0], Head: [-.35, .25, 0], UpperArmL: [.45, 0, .25], LowerArmL: [1.0, 0, 0], UpperArmR: [.45, 0, .35], LowerArmR: [1.35, 0, 0] }) },
+      { at: 10.8, pose: P({ Spine: [-.05, 0, 0], Head: [-.05, 0, 0], UpperArmL: [.25, 0, .12], LowerArmL: [.9, 0, 0], UpperArmR: [.25, 0, -.12], LowerArmR: [.9, 0, 0] }), look: 'rider', feel: null },
+      { at: 12, pose: P({ Spine: [-.05, 0, 0], Head: [-.05, 0, 0], UpperArmL: [.25, 0, .12], LowerArmL: [.9, 0, 0], UpperArmR: [.25, 0, -.12], LowerArmR: [.9, 0, 0] }) },
+    ] } },
+];
+
+/** the film coming in (kit/close-in.ts): near enough, stopped long enough, and the shot over his shoulder */
+export const COURT_CLOSE_IN = {
+  reach: 2.4, still: .12, leave: .6, dwell: 1.05, secsIn: 1.6, secsOut: 1.1,
+  back: 1.1, side: .55, drop: .08, between: .22, zoom: .8, face: .9, clearHero: 1.8,
+  /** the lens's soft background and how much of the court's sound gives way to theirs, at the close shot */
+  soft: .8, sound: 1,
+  /** a face's oval on screen kept sharp (share of the screen's height; the width follows the screen's shape) */
+  focus: .22,
+};
+
+/** what Zip does while the film is on someone: the head and chest turn to them, his breeze drops (his scarf settles) */
+export const COURT_ZIP = { wind: .25, feelSecs: 1.6 };
+
+/** the glass flowers: a stem, a cup of glass, a little light in it */
+export const GLASS_LILY = { stem: '#7fb89a', glass: '#bfeff0', heart: '#ffe7a8', h: .34 };
+
+// ── scene B: the Warden's first case (painting 41) ──
+/** his figure (src/warden-figure.ts): about 3 m, cold satin white, a few thin red lines, the ring of discs behind him;
+ *  `slow`: how quickly he moves toward a pose (1/s: he is tired, never sudden) */
+export const WARDEN_COURT = {
+  height: 3.0, satin: '#eef1f6', disc: '#e9ecf2', rules: 4, slow: .7,
+  ring: { r: 2.5, discs: 22, disc: .26, y: 1.95, back: 2.4 },
+  /** where he stands: from Mira at the rail, out over the sea and up (m) */
+  hover: [2.4, 1.3, -4.4] as [number, number, number],
+};
+
+/** what the court does under him (story.ts, court-scene.ts, painted-life.ts): the glyphs that lift off people as their
+ *  words go (pale, small, slow, drifting to him); colour leaving from the edges inward (Zip, Mira and her dome keep
+ *  theirs); the quiet coming one thing at a time; a few who went with him by choice stay pale afterwards */
+export const WARDEN_TAKES = {
+  glyphs: { per: 4, height: .24, rise: .5, secs: 3.4, stagger: 1.6, color: '#f4f6fa' },
+  /** the colour's leaving: how long (s) and how far (0 … 1), and the keep round Zip, Mira and her dome (share of the screen) */
+  drain: { secs: 5, most: .9, keep: .2 },
+  /** the quiet: seconds from his question to the single held note */
+  quiet: { secs: 7, back: 4 },
+  /** those of the court who went with his offer by choice: pale, at ease, making nothing, afterwards (court actors) */
+  after: ['glass', 'friendB'],
+  /** the crowd's colour leans toward him a little, as grass leans (a share of its turn toward him) */
+  lean: .25,
+};

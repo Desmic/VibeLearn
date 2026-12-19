@@ -37,6 +37,10 @@ export const FEELINGS: Record<string, Partial<Record<Target, number>>> = {
   eased: { smile: .4, browSad: -.25, blink: .72 },
 };
 
+export type FaceTarget = Target;
+/** (task SC1) a game's own feelings (an actor's held smile, a look far away), added to the ones above */
+export function addFeelings(f: Record<string, Partial<Record<Target, number>>>) { Object.assign(FEELINGS, f); }
+
 /** a feeling from an actor's direction or a speaker's style (first match wins) */
 export function feelingFor(direction: string): string | null {
   const d = direction.toLowerCase();

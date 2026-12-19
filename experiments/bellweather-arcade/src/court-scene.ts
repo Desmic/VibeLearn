@@ -1,0 +1,169 @@
+import * as T from 'three';
+import { buildTownsperson, type Townsperson } from './townsfolk-rig';
+import type { BodyKit } from './kit/body-kit';
+import { createActing, applyPose, type Acting, type ActFrame } from './kit/acting';
+import { createCloseIn } from './kit/close-in';
+import { addFeelings, type FaceTarget } from './kit/face-rig';
+import type { LensFocusPass } from './kit/lens-focus';
+import type { Soundscape } from './kit/soundscape';
+import { COURT_ACTORS, COURT_CLOSE_IN, COURT_ZIP, LOOKS, ACTING_FEELINGS, GLASS_LILY, type CourtActor } from './worlds/first-words-court-acting';
+import { ZIP_V3_WIND } from './worlds/zip-v3-feelings';
+
+// The court's morning as a directed scene (task SC1, scene A; docs/DIRECTING.md). Five small scenes played by the town's
+// people (worlds/first-words-court-acting.ts, kit/acting.ts); when the player slows near one of them the film comes in
+// (kit/close-in.ts): the camera to their eye-line over Zip's shoulder, the rest of the court soft (kit/lens-focus.ts),
+// the court's sound narrowed to theirs (kit/soundscape.ts person), and Zip turns to them and his patterns answer what
+// they are going through. A thing Zip makes near one of them is taken: they look at it, laugh, keep it in their hands.
+// Nothing is said, shown or counted.
+
+export interface CourtScene {
+  /** the film: how far in (0 … 1), and its lens's place and aim */
+  readonly k: number; readonly pos: T.Vector3; readonly look: T.Vector3; readonly zoom: number;
+  readonly actors: { id: string; p: Townsperson }[];
+  /** who the film is on (null: nobody) */
+  readonly on: string | null;
+  readonly seen: Record<string, unknown>;
+  tick(dt: number, reduced: boolean, zip: { pos: T.Vector3; speed: number }, busy: boolean): void;
+  /** a thing Zip made, at `at` (its object, once it has grown): the nearest person takes it */
+  offer(at: T.Vector3, obj: T.Object3D | null, radius: number): boolean;
+  /** (scene B) the court under the Warden: 0 … 1 still; and how white and drained the people are */
+  hush(still: number, white: number, drain: number): void;
+  /** (after the Warden) those who went with his offer by choice: pale, at ease, making nothing (null: nobody) */
+  after(ids: string[] | null): void;
+  release(): void;
+}
+
+function glassLily(): T.Group {
+  const g = new T.Group(), c = GLASS_LILY;
+  const stem = new T.Mesh(new T.CylinderGeometry(.006, .008, c.h, 5).translate(0, c.h / 2, 0), new T.MeshStandardMaterial({ color: c.stem, roughness: .5 }));
+  const cupGeo = new T.LatheGeometry([[0, 0], [.02, .006], [.042, .03], [.056, .062], [.05, .075]].map(([x, y]) => new T.Vector2(x, y)), 7).translate(0, c.h - .01, 0);
+  const cup = new T.Mesh(cupGeo, new T.MeshStandardMaterial({ color: c.glass, roughness: .08, metalness: .1, transparent: true, opacity: .62, emissive: c.glass, emissiveIntensity: .35, side: T.DoubleSide, depthWrite: false }));
+  const heart = new T.Mesh(new T.SphereGeometry(.014, 8, 6).translate(0, c.h + .02, 0), new T.MeshBasicMaterial({ color: new T.Color(c.heart).multiplyScalar(2.2), toneMapped: false }));
+  g.add(stem, cup, heart); g.traverse(o => { o.castShadow = false; }); return g;
+}
+
+export function buildCourtScene(scene: T.Scene, o: {
+  clips: T.AnimationClip[]; kit: BodyKit | null; camera: T.PerspectiveCamera;
+  solid: (x: number, z: number, r: number) => void;
+  /** how far the lens can see from `a` toward `b` */
+  clear: (a: T.Vector3, b: T.Vector3) => number;
+  /** Zip: his height to the eyes, and the hooks his body has (the v3 extras may be missing) */
+  zipHead: number; zipRoot: () => T.Object3D;
+  zipLook: (w: T.Vector3 | null) => void; zipFeel: (name: string | null, secs?: number) => void; zipWind: (w: [number, number, number] | null) => void;
+  lens: () => LensFocusPass | null; sound: () => Soundscape | null;
+  actors?: CourtActor[];
+}): CourtScene {
+  addFeelings(ACTING_FEELINGS as Record<string, Partial<Record<FaceTarget, number>>>);
+  const root = new T.Group(); root.name = 'court-scene'; scene.add(root);
+  type Actor = { d: CourtActor; p: Townsperson; act: Acting; f: ActFrame | null; eyes: T.Vector3; head: T.Vector3; at: T.Vector3; took: { t: number; obj: T.Object3D | null; at: T.Vector3 } | null; held: T.Object3D | null; lily: T.Object3D | null };
+  const list = o.actors ?? COURT_ACTORS, actors: Actor[] = [];
+  for (const d of list) {
+    const p = buildTownsperson(d.seed, o.clips, o.kit); p.root.position.set(d.at[0], .13, d.at[1]); p.root.rotation.y = d.face;
+    if (d.scale) p.root.scale.setScalar(d.scale);
+    p.setBase('Idle'); p.headScale = 1.12; root.add(p.root); o.solid(d.at[0], d.at[1], .34 * (d.scale ?? 1));
+    p.root.userData.person = p; p.root.name = 'actor-' + d.id;
+    const a: Actor = { d, p, act: createActing(d.perf, d.seed * .0137), f: null, eyes: new T.Vector3(), head: new T.Vector3(), at: p.root.position, took: null, held: null, lily: null };
+    if (d.holds === 'glass-lily') { const l = glassLily(); l.rotation.x = Math.PI; l.position.set(0, .04, 0); l.scale.setScalar(.95); (p.bones.HandR ?? p.head).add(l); a.lily = l; }
+    if (d.bed) for (let i = 0; i < d.bed.n; i++) { const l = glassLily(), s = i - (d.bed.n - 1) / 2; l.position.set(d.bed.at[0] + s * .05 + Math.sin(i * 2.3) * .03, .13, d.bed.at[1] + s * .17 + Math.cos(i * 1.7) * .04); l.rotation.set(Math.sin(i * 1.3) * .12, i, Math.cos(i * 2.1) * .1); l.scale.setScalar(.85 + (i % 3) * .12); root.add(l); }
+    // the acting, over the clips (kit/acting.ts); the hands reach for a thing they are given
+    p.act = (bones, dt) => {
+      const f = a.f; if (!f) return;
+      if (a.took && a.took.t < 3.2) {
+        const k = Math.min(1, a.took.t / .5) * Math.min(1, (3.2 - a.took.t) / .6);
+        applyPose(bones, f.pose, (1 - k), f.hips);
+        applyPose(bones, { UpperArmL: [.75, 0, .25], LowerArmL: [.95, 0, 0], UpperArmR: [.75, 0, -.25], LowerArmR: [.95, 0, 0], Head: [-.22, 0, 0], Chest: [.05, 0, 0] }, k);
+      } else applyPose(bones, f.pose, 1, f.hips);
+      void dt;
+    };
+    actors.push(a);
+  }
+  const byId = new Map(actors.map(a => [a.d.id, a]));
+  const ci = createCloseIn(COURT_CLOSE_IN, o.clear);
+  const subjects = actors.map(a => ({ id: a.d.id, at: a.at, head: a.eyes, get facing() { return a.p.root.rotation.y; } }));
+  const tmp = new T.Vector3(), tmp2 = new T.Vector3(), focus = new T.Vector4(), keep = new T.Vector4();
+  let pale = new Set<string>();
+  let on: Actor | null = null, lastCue: string | null = null, soft = 0, drainK = 0, whiteK = 0, stillK = 0;
+
+  /** where a named look is, for this actor */
+  const lookAt = (a: Actor, name: string | null, out: T.Vector3): T.Vector3 | null => {
+    if (!name) return null;
+    const other = byId.get(name); if (other) return out.copy(other.eyes);
+    const L = LOOKS[name]; if (L) return out.set(L[0], L[1], L[2]);
+    const y = a.p.root.rotation.y, fx = -Math.sin(y), fz = -Math.cos(y), s = a.d.scale ?? 1;
+    if (name === 'ground') return out.set(a.at.x + fx * 1.1, .15, a.at.z + fz * 1.1);
+    if (name === 'hands') return out.set(a.at.x + fx * .45 * s, a.at.y + 1.0 * s, a.at.z + fz * .45 * s);
+    if (name === 'flowers' && a.d.bed) return out.set(a.d.bed.at[0], .3, a.d.bed.at[1]);
+    if (name === 'sleeve') return (a.p.bones.LowerArmL ?? a.p.head).getWorldPosition(out);
+    if (name === 'zip') return out.copy(o.zipRoot().position).setY(o.zipRoot().position.y + o.zipHead);
+    return null;
+  };
+  const looks = actors.map(() => new T.Vector3());
+
+  const api: CourtScene = {
+    get k() { return ci.k; }, pos: ci.pos, look: ci.look, get zoom() { return 1 - ci.k * (1 - COURT_CLOSE_IN.zoom); },
+    actors: actors.map(a => ({ id: a.d.id, p: a.p })),
+    get on() { return on?.d.id ?? null; },
+    get seen() { return { ...ci.seen, focus: focus.toArray().map(v => +v.toFixed(2)), soft: +soft.toFixed(2), cam: ci.pos.toArray().map(v => +v.toFixed(2)), eyes: on?.eyes.toArray().map(v => +v.toFixed(2)) }; },
+    tick(dt, reduced, zip, busy) {
+      // the people: acting, eyes, faces
+      actors.forEach((a, i) => {
+        a.p.head.getWorldPosition(a.eyes); a.eyes.y += .07 * (a.d.scale ?? 1);
+        const gone = pale.has(a.d.id);
+        a.f = a.act.tick(reduced || gone ? 0 : dt * (1 - stillK));
+        if (gone) { a.p.lookAt(null); a.p.feel('eased'); a.p.update(dt, 0, reduced, 1); return; }
+        if (a.took) { a.took.t += dt; if (a.took.t > 4.5) a.took = null; }
+        const want = a.took && a.took.t < 3.4 ? looks[i].copy(a.took.at) : lookAt(a, a.f.look, looks[i]);
+        a.p.lookAt(stillK > .5 ? null : want);
+        a.p.feel(a.took && a.took.t > .3 && a.took.t < 3.6 ? 'laugh' : a.f.feel);
+        a.p.update(dt, 0, reduced, stillK);
+      });
+      // the film coming in
+      ci.tick(dt, { pos: zip.pos, head: o.zipHead, speed: zip.speed, yaw: o.zipRoot().rotation.y }, subjects, busy || stillK > .05);
+      const k = ci.k, sub = ci.subject ? byId.get(ci.subject.id) ?? null : null;
+      if (sub !== on) {
+        if (sub) { o.zipLook(sub.eyes); o.zipWind(ZIP_V3_WIND.dir.map(v => v * ZIP_V3_WIND.strength * COURT_ZIP.wind) as [number, number, number]); }
+        else { o.zipLook(null); o.zipWind(null); o.zipFeel('calm', COURT_ZIP.feelSecs); lastCue = null; }
+        if (on) on.p.root.userData.shotSubject = false;
+        if (sub) sub.p.root.userData.shotSubject = true;
+        on = sub;
+      }
+      if (on && on.f) {
+        // Zip answers: the head and chest come round to them, the patterns answer what they are going through
+        if (k > .15) { const c = on.f.cue ?? 'calm'; if (c !== lastCue) { lastCue = c; o.zipFeel(c, COURT_ZIP.feelSecs); } }
+        if (zip.speed < .3 && !reduced) { const z = o.zipRoot(), want = Math.atan2(-(on.at.x - z.position.x), -(on.at.z - z.position.z)), d = Math.atan2(Math.sin(want - z.rotation.y), Math.cos(want - z.rotation.y)); z.rotation.y += d * Math.min(1, dt * 1.6) * .7 * k; }
+        o.zipLook(on.eyes);
+      }
+      // the lens: their face kept, the rest soft
+      soft += ((on ? COURT_CLOSE_IN.soft * k : 0) - soft) * Math.min(1, dt * 4);
+      const lens = o.lens();
+      if (lens) {
+        if (on) { o.camera.updateMatrixWorld(); tmp.copy(on.eyes).project(o.camera); const ry = COURT_CLOSE_IN.focus, rx = ry / o.camera.aspect * 1.25; focus.set(tmp.x * .5 + .5, tmp.y * .5 + .5, rx * 1.4, ry * 1.6); }
+        // (the drain's keep is set by the Warden's scene; here only the soft)
+        if (drainK <= .001) lens.set(soft, on ? focus : null, 0, null);
+      }
+      // their sound, the court narrowed to it
+      const s = o.sound();
+      if (s) { if (on) { tmp2.copy(on.at).project(o.camera); s.person(on.d.sound.kind, k * COURT_CLOSE_IN.sound, { pan: T.MathUtils.clamp(tmp2.x * .6, -.7, .7), notes: on.d.sound.notes, every: on.d.sound.every }); } else s.person('hum', 0); }
+      for (const a of actors) { const gone = pale.has(a.d.id); a.p.soul(gone ? 1 : whiteK, gone ? .85 : drainK); }
+    },
+    offer(at, obj, radius) {
+      let best: Actor | null = null, bd = 3.2;
+      for (const a of actors) { const d = Math.hypot(a.at.x - at.x, a.at.z - at.z); if (d < bd) { bd = d; best = a; } }
+      if (!best || stillK > .1) return false;
+      const a = best; a.took = { t: 0, obj, at: at.clone().setY(at.y + .3) };
+      // a small thing: they keep it in their hands (a copy of it; the one made fades from where it stood)
+      if (obj && radius < 1.3) setTimeout(() => {
+        const keep = obj.clone(true); const s = .2 / Math.max(.08, radius); keep.scale.multiplyScalar(s); keep.position.set(0, .05, 0); keep.rotation.set(Math.PI, 0, 0);
+        a.held?.removeFromParent(); (a.p.bones.HandR ?? a.p.head).add(keep); a.held = keep; obj.visible = false;
+        if (a.lily) a.lily.visible = false;
+      }, 650);
+      return true;
+    },
+    hush(still, white, drain) { stillK = still; whiteK = white; drainK = drain; },
+    after(ids) { pale = new Set(ids ?? []); for (const a of actors) if (a.lily) a.lily.visible = !pale.has(a.d.id); },
+    release() { ci.release(); },
+  };
+  (window as any).__vlCourtScene = api;   // (a look hook for the probes)
+  void keep;
+  return api;
+}

@@ -29,6 +29,8 @@ import { installPaintedShading, paintedSky, createPaintedPost, lambertize, adapt
 import { buildPaintedBackdrop } from './painted-backdrop';
 import { buildPaintedLandmarks, tickLandmarks } from './painted-landmarks';
 import { buildPaintedLife } from './painted-life';
+import { buildCourtScene } from './court-scene';
+import { WARDEN_TAKES } from './worlds/first-words-court-acting';
 import { buildGuide } from './guide';
 import { buildStory } from './story';
 import { buildSkyMood } from './kit/sky-mood';
@@ -532,7 +534,30 @@ function coverFrom(cand:T.Vector3,base:T.Vector3,pivot:T.Vector3,right:T.Vector3
   // a person right by the lens fills the frame even off the line to him
   for(const o of people){if(!shown(o))continue;o.getWorldPosition(sP);const r=(o.userData.fade?.halfW??.4)*.85;if(Math.hypot(sP.x-cand.x,sP.z-cand.z)-r<.6&&sP.distanceToSquared(zip.position)>.25){c+=.3;break}}
   return Math.min(1,c)}
+// (task SC1, scene B) the court under the Warden (story.ts runs the film): the quiet coming one thing at a time (kit/soundscape.ts
+// quiet), the people stilled and their signs gone white (court-scene.ts hush), colour leaving from the edges inward but
+// for Zip, Mira and her dome (kit/lens-focus.ts drain); afterwards, two or three who went with him stay pale
+let quietK=0,drainWas=0,miraObj:T.Object3D|null|undefined;const wkA=new T.Vector3(),wkB=new T.Vector3(),wkKeep=new T.Vector4();
+function tickWardenScene(dt:number){if(!story||paintedParams.get('level')!=='city')return;
+  const A=(window as any).__vlAttack,inA=story.beat==='attack',caseT=inA?(A?.case?.t??-1):-1,drain=inA?(A?.drain??0):0,W=WARDEN_TAKES;
+  const qWant=caseT>=0?Math.min(1,caseT/W.quiet.secs):0;quietK=qWant>quietK?qWant:Math.max(qWant,quietK-dt/W.quiet.back);scape?.quiet(quietK);
+  court?.hush(caseT>=0?1:0,caseT>=0?1:0,drain*.6);court?.after(!inA&&story.beat!=='meet'?W.after:null);
+  const lens=post?.lens;if(!lens)return;
+  if(drain>.004){if(miraObj===undefined)miraObj=scene.getObjectByName('Mira')??null;camera.updateMatrixWorld();
+    wkA.copy(zip.position).setY(zip.position.y+1).project(camera);wkB.copy(miraObj?.position??zip.position).setY((miraObj?.position.y??zip.position.y)+1).project(camera);
+    const cx=(wkA.x+wkB.x)/4+.5,cy=(wkA.y+wkB.y)/4+.5,rx=Math.abs(wkA.x-wkB.x)/4+W.drain.keep/camera.aspect,ry=Math.abs(wkA.y-wkB.y)/4+W.drain.keep;
+    lens.set(0,null,T.MathUtils.smoothstep(drain,0,1)*W.drain.most,wkKeep.set(cx,cy,rx,ry*1.3));drainWas=1}
+  else if(drainWas){drainWas=0;lens.set(0,null,0,null)}}
+// (task SC1) the film coming in (court-scene.ts): the follow camera works on as always; the frame drawn is eased from its
+// place to the close shot, and put back before the next update
+let court:import('./court-scene').CourtScene|null=null;let ciSaved=false;const ciPos=new T.Vector3(),ciQ=new T.Quaternion(),ciLook=new T.Vector3(),ciDir=new T.Vector3();
+function closeInBlend(){const k=court?.k??0;
+  if(k<=.0005){if(camera.zoom!==1){camera.zoom=1;camera.updateProjectionMatrix()}return}
+  ciPos.copy(camera.position);ciQ.copy(camera.quaternion);ciSaved=true;
+  camera.getWorldDirection(ciDir);ciLook.copy(camera.position).addScaledVector(ciDir,4).lerp(court!.look,k);
+  camera.position.lerp(court!.pos,k);camera.lookAt(ciLook);camera.zoom=1/court!.zoom;camera.updateProjectionMatrix()}
 function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOverride.p);camera.lookAt(camOverride.t);return}
+  if(ciSaved){ciSaved=false;camera.position.copy(ciPos);camera.quaternion.copy(ciQ)}
   const started=performance.now();
   if(dt<.5)glanceAtGoal(dt);
   // Puzzle shot: a fixed, readable view of the speech rail while it is in use.
@@ -662,6 +687,7 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     // (K5) a push means what the screen shows: the walk's bearing is the view's yaw (the yaw the view is kept parallel to;
     // a lens pulled in by a wall or lagging a step does not bend the walk)
     if(steady)facadeMoveYaw=yaw+roomSlip;
+    closeInBlend();
     cameraMetrics.updates++;cameraMetrics.updateMs+=performance.now()-started;return;
   }
   look.copy(zip.position).add(new T.Vector3(0,1.8,-3.2).applyAxisAngle(new T.Vector3(0,1,0),yaw));
@@ -835,6 +861,10 @@ let lifeOverlay:import('./kit/overlay').Overlay|null=null;   // the guide's over
 // (task GC1) in the city level the town's people dress by their pursuits (worlds/first-words-pursuits.ts); folk=old: as before
 if(paintedParams.get('level')==='city'&&paintedParams.get('folk')!=='old')setTownsfolkDress(pursuitLook);
 const lifeTick=paintedStudy&&paintedParams.get('life')!=='0'?buildPaintedLife(scene,facade.addSolidCircle,gfx.birds,{clips:libraryClips,kit:bodyKit,camera,host:worldElement.parentElement!,onGreet:from=>{zipRig?.lookAt(from);greetUntil=elapsed+4;waveBackAt=elapsed+.75},speak:(v,t,at)=>guide?.speakAt(v,t,at)??0,overlay:()=>lifeOverlay}):null;
+// (task SC1) the court's morning as a directed scene: five people acting, and the film coming in when Zip stops near one (court-scene.ts)
+court=paintedStudy&&paintedParams.get('level')==='city'&&paintedParams.get('acting')!=='0'&&libraryClips.length?buildCourtScene(scene,{clips:libraryClips,kit:bodyKit,camera,solid:facade.addSolidCircle,
+  clear:(a,b)=>{const d=b.clone().sub(a),h=firstCameraHit(a,d,.15,true);return h?h.distance:d.length()},zipHead:CAM_HEAD,zipRoot:()=>zip,
+  zipLook:w=>zipRig?.lookAt(w),zipFeel:(n,s)=>{if(zipV3)zipV3.v3.feel(n,s);else zipRig?.feel(n)},zipWind:w=>zipV3?.v3.wind(w),lens:()=>post?.lens??null,sound:()=>scape}):null;
 const storyOn=paintedStudy&&paintedParams.get('puzzle')!=='0'&&paintedParams.get('story')!=='0';
 const appHost=worldElement.parentElement!;
 const guide=storyOn?buildGuide(scene,appHost,camera,renderer.domElement):null;lifeOverlay=guide?.overlay??null;
@@ -1004,7 +1034,10 @@ if (guide && facadeStudy && labId === 'crossing') {
   (window as any).__vlCrossing = crossing;
 }
 dream=guide&&(crossing||paintedParams.get('dream')==='1')?buildDream({scene,camera,crossing,
-  cityDelivery:paintedParams.get('level')==='city' && story ? (text, kind, at) => story.offerCreation(text,kind,at) : undefined,
+  cityDelivery:paintedParams.get('level')==='city' && (story||court) ? (text, kind, at) => {
+    // (task SC1) a thing made near someone in the court is taken: they look at it, laugh, keep a small one in their hands
+    if(court){const m=dream?.made[dream.made.length-1];setTimeout(()=>court?.offer(at,m?.obj??null,m?.radius??1),1100)}
+    return story?.offerCreation(text,kind,at)} : undefined,
   host:appHost,guide,tier:gfx.tier,zip:()=>zip.position,zipYaw:()=>zip.rotation.y,walkable:walkXZ,groundY:()=>contactY0+groundLift,lift:y=>{groundLift=y-contactY0;zip.position.y=standingY0+groundLift;contact.position.y=contactY0+groundLift},ride:(p,y)=>{ridePos=p?(ridePos??new T.Vector3()).copy(p):null;if(y!==undefined)rideYaw=y},solid:{add:facade.addSolidBox,remove:facade.removeSolidBox as any},free:()=>!paused&&!guide.cardOpen&&!story?.frozen&&!title?.active&&!(story?.shot??utterLab?.shot)&&!utterLab?.open&&!utterLab?.busy&&!ridePos,lab:utterLab?.dreamLab??null}):null;if(dream)(window as any).__vlDream=dream;   // (task D1)
 if(guide&&scape){const st=guide.stars.bind(guide);guide.stars=(...a:Parameters<typeof st>)=>{scape.cue('stop-done');return st(...a)}}   // (P1-M: each stars banner, a cadence of the place's theme: worlds/first-words-sound.ts cues)
 if(story){appHost.classList.add('story-mode');const mp=document.querySelector('.menu-card p');if(mp)mp.textContent='Paused.';/* (10 Dec, review B 4: the facade study's "Sunward Conservatory" plate is stale here: the real place or nothing) */const bs=document.querySelector('.brand span');if(bs)bs.textContent='';(window as any).__vlStory=story;}
@@ -1220,7 +1253,7 @@ function tick(now:number){raf=0;if(paused||document.hidden)return;
   const dt=hitStop.take(Math.min(.05,Math.max(0,(now-last)/1000)));/* a hit-stop holds the game's clock (kit/hitstop.ts) */last=now;step(dt);render();updateStats(now);gpuHintTick(now);schedule()}
 function step(dt:number){elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zipSpeed=dt>0?moveAmount/dt:0;
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
-  zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);dream?.tick(dt);if(crossing?.tick(dt,!!ridePos))updateLocation();guide?.tick(dt,zipSpeed,elapsed);hudWorld?.tick(dt,zipSpeed);
+  zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});if(!townHidden)court?.tick(dt,reduced,{pos:zip.position,speed:zipSpeed},!!(story?.shot??utterLab?.shot)||!!dragging||!!guide?.cardOpen||!!title?.active);tickWardenScene(dt);story?.tick(dt);utterLab?.tick(dt);dream?.tick(dt);if(crossing?.tick(dt,!!ridePos))updateLocation();guide?.tick(dt,zipSpeed,elapsed);hudWorld?.tick(dt,zipSpeed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
   if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;courtKit?.tick(dt);city?.tick(dt);courtGarden?.tick(reduced?0:dt,{heightPx:renderer.domElement.height,fovDeg:camera.fov})}
 
@@ -1305,7 +1338,7 @@ Object.defineProperty(window,'__arcade',{value:{
     for(const k of input.keys??[])keys.add(k);
     if(input.walkTo){walkPath=[];walkTarget=new T.Vector3(input.walkTo[0],.13,input.walkTo[1]);walkStuck=0;walkDetour=0;walkDetourT=0}
     const n=Math.max(1,Math.round(seconds/.05));
-    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);if(simLife&&!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:sp});story?.tick(dt);utterLab?.tick(dt);dream?.tick(dt);if(crossing?.tick(dt,!!ridePos))updateLocation();guide?.tick(dt,sp,elapsed);hudWorld?.tick(dt,sp);tickTrail(dt);tickWay(dt);tickSayings();courtGarden?.tick(dt,{heightPx:renderer.domElement.height,fovDeg:camera.fov});cameraUpdate(dt)}
+    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);if(simLife&&!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:sp});if(!townHidden)court?.tick(dt,reduced,{pos:zip.position,speed:sp},!!(story?.shot??utterLab?.shot)||!!guide?.cardOpen||!!title?.active);tickWardenScene(dt);story?.tick(dt);utterLab?.tick(dt);dream?.tick(dt);if(crossing?.tick(dt,!!ridePos))updateLocation();guide?.tick(dt,sp,elapsed);hudWorld?.tick(dt,sp);tickTrail(dt);tickWay(dt);tickSayings();courtGarden?.tick(dt,{heightPx:renderer.domElement.height,fovDeg:camera.fov});cameraUpdate(dt)}
     for(const k of input.keys??[])keys.delete(k);
     if(input.walkTo){walkTarget=null;walkMark.visible=false}
     tickMood();tickDream(.05,0);   /* (task H: the sky, its moods, the cloud sea and the dream layer follow in captures too) */
