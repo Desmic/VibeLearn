@@ -169,7 +169,7 @@ export const CITY_GEN: Record<string, CityGenHero> = {
   // the market's cream awnings blew out at 2.1, the sign-works' shade fell to .22 without its own fill). (C2c) the foundry 1.02: at 1.45 its canopy (28 m up) left the outlook's frame at
   // the top at every screen size (probed: the top's screen y -.16; 1.02 puts it at about .04, the whole canopy in frame). `metal` 1: metalness as the generator painted it (C2/C2b capped it at .15:
   // no environment to reflect; the sky probe gives one now)
-  foundry: { tex: 'gen-foundry', gain: 1.8, metal: 1, mineral: .12, tone: [.4, 1], look: { lit: [1.45, 1.44, 1.48] }, scale: 1.02, shift: [2, -5], accent: [{ at: [-.83, 3.66, -1.11], r: .55 }] },
+  foundry: { tex: 'gen-foundry', gain: 1.8, metal: 1, mineral: .12, tone: [.4, 1], look: { lit: [1.45, 1.44, 1.48] }, scale: 1.02, shift: [2, -5], accent: [] },   // (task GC1: no kiln fire; it was accent [{ at: [-.83, 3.66, -1.11], r: .55 }])
   market: { tex: 'gen-market', gain: 1.5, metal: 1, mineral: .12, tone: [.4, 1], scale: .85, turn: 1.57, shift: [-4, 0], emit: .75 },
   courier: { tex: 'gen-courier', gain: 1.7, metal: 1, mineral: .12, tone: [.4, 1] },
   signworks: { tex: 'gen-signworks', gain: 2.2, metal: 1, mineral: .12, tone: [.4, 1], look: { fill: [.24, .22, .24] }, scale: 1.7, emit: .5 },
@@ -351,7 +351,7 @@ export const CITY_STREET_KIT: Record<string, CityStreetKind> = {
  *  `lane` m wide, with a hanging line across it or a tree (`laneKit`, by turns). Heights step up away from the court (a
  *  building's scale from its kind's least near to its most far, give or take `jitter` of the range). In the square, `stalls`
  *  market stalls by its mouth. Medium and Low keep a share as before (CITY_TIERS lots). */
-export const CITY_STREET_ROWS = { pack: .72, gap: .4, laneEvery: 4, lane: 5.5, jitter: .25, stalls: 2,
+export const CITY_STREET_ROWS = { pack: .72, gap: .4, laneEvery: 4, lane: 5.5, jitter: .25, stalls: 0,   // (task GC1: no market stalls; nothing here is for sale)
   rows: [{ ring: 1, from: 0, lift: .15, mouth: .8 }, { ring: .58, from: .5, lift: -.3, mouth: 1.3 }],
   laneKit: ['city-street-b', 'city-blossom-a', 'city-street-b', 'city-blossom-b'], stall: 'city-street-a' };
 /** (C3) a scripted landmark of these families (its piece's name without the variant) stands as this generated kind at this scale */

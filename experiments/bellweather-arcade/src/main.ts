@@ -51,7 +51,7 @@ import { interiorWindows } from './kit/window-interior';
 import { buildBanners } from './kit/banners';
 import { buildSayings, sayingsInWorld, setLiveSigns } from './kit/sayings';
 import { ECHO_SAYINGS } from './worlds/first-words-echo';
-import { buildCourtKit, COURT_SIGNS } from './court-kit';
+import { buildCourtKit, COURT_SIGNS } from './court-kit';import { buildCourtGarden } from './court-garden';import { setTownsfolkDress } from './townsfolk-rig';import { pursuitLook } from './worlds/first-words-pursuits';
 import { buildCity, cityMoods } from './city/city';import { CITY_SEA } from './worlds/first-words-city';   // (task C1: the first area as a floating city, ?city=1)
 import { warmUp } from './kit/warm';
 import { meshFirstHit } from './kit/tri-bvh';
@@ -825,6 +825,8 @@ function tickMood(){
 }
 const promenade=paintedStudy&&paintedParams.get('promenade')!=='0'?buildPromenade(scene,{box:facade.addSolidBox,circle:facade.addSolidCircle,walk:(x,z)=>walkable(new T.Vector3(x,0,z)),sunDir:sun.position.clone().sub(sun.target.position),renderer,camera,reflections:gfx.reflections,gatherPetals:LOOK.gatherPetals}):null;
 let lifeOverlay:import('./kit/overlay').Overlay|null=null;   // the guide's overlay, once the guide exists (it is built after the townsfolk)
+// (task GC1) in the city level the town's people dress by their pursuits (worlds/first-words-pursuits.ts); folk=old: as before
+if(paintedParams.get('level')==='city'&&paintedParams.get('folk')!=='old')setTownsfolkDress(pursuitLook);
 const lifeTick=paintedStudy&&paintedParams.get('life')!=='0'?buildPaintedLife(scene,facade.addSolidCircle,gfx.birds,{clips:libraryClips,kit:bodyKit,camera,host:worldElement.parentElement!,onGreet:from=>{zipRig?.lookAt(from);greetUntil=elapsed+4;waveBackAt=elapsed+.75},speak:(v,t,at)=>guide?.speakAt(v,t,at)??0,overlay:()=>lifeOverlay}):null;
 const storyOn=paintedStudy&&paintedParams.get('puzzle')!=='0'&&paintedParams.get('story')!=='0';
 const appHost=worldElement.parentElement!;
@@ -881,6 +883,7 @@ const courtKitOn=ERA_NEW&&facadeStudy&&paintedParams.get('kit')!=='0';   // (tas
 const sayings=storyOn&&facadeStudy&&paintedParams.get('sayings')!=='0'?buildSayings(scene,ECHO_SAYINGS,courtKitOn?COURT_SIGNS:undefined):null;(window as any).__vlSayings=sayings;
 const courtKit=courtKitOn?buildCourtKit(scene,{low:gfx.tier==='low',circle:facade.addSolidCircle,box:facade.addSolidBox,speaking:()=>guide?guide.speakingAt().map(p=>p.toArray()):[],dusk:()=>skyMood?.state.lamps??0}):null;   // (P1-K2: every piece's foot; lamps brighten by speech, the skyline at dusk)
 const city=paintedStudy&&paintedParams.get('city')==='1'?buildCity(scene,{tier:gfx.tier,renderer,dusk:()=>skyMood?.state.lamps??0}):null;   // (task C1: the lower town, spires, bridges and neighbour districts)
+const courtGarden=courtKitOn&&paintedParams.get('level')==='city'&&paintedParams.get('garden')!=='0'?buildCourtGarden(scene,{low:gfx.tier==='low',box:facade.addSolidBox}):null;(window as any).__vlGarden=courtGarden;   // (task GC1: the court as a half garden: water, reeds, the nest wall, the breath bed, grown arches, envelopes, the closed gate; garden=0: as before)
 /* (task P1-V2: on the isles too: it was off once Zip had landed on any isle, so the boards a twist depends on could not be read on foot) (task R: every isle's signs, sayingsInWorld.near) (task U; a blind critic, 29 Nov: "signs repeat their whole text as floating speech bubbles … the harbour log bubble stayed on screen for a dozen screens"): the close-up copy of a sign's writing shows only while the camera faces the sign, for a read's worth of time (about 200 words a minute, 2.5 s at least) once per visit; it comes back after Zip walks away and returns */
 let sayingVisit:{id:string,t0:number}|null=null;const sayV=new T.Vector3(),sayD=new T.Vector3();
 function tickSayings(){if(!sayings||!guide)return;const n=!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!document.querySelector('.engine-mode,.puzzle-mode')?sayingsInWorld.near(zip.position):null;
@@ -1212,7 +1215,7 @@ function step(dt:number){elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const zi
   if(zipRig){if(waveBackAt>0&&elapsed>=waveBackAt){waveBackAt=-1;if(zipSpeed<.4)zipRig.wave()}if(greetUntil>0&&elapsed>greetUntil){greetUntil=-1;zipRig.lookAt(null)}}
   zipRig?.update(dt,zipSpeed,reduced);if(!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:zipSpeed});story?.tick(dt);utterLab?.tick(dt);dream?.tick(dt);if(crossing?.tick(dt,!!ridePos))updateLocation();guide?.tick(dt,zipSpeed,elapsed);hudWorld?.tick(dt,zipSpeed);
   if(scape){const bs=story?FIRST_WORDS_BEAT_SOUND[story.beat]:null;scape.setMood(title?.active||story?.inCutscene?null:story?bs?.mood??null:'town');scape.setPlace(title?.active?null:bs?.place??'town');scape.tick(dt)}
-  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;courtKit?.tick(dt);city?.tick(dt)}
+  if(!reduced){if(!townHidden)promenade?.tick(dt);if(paintedStudy)tickLandmarks(dt);}tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt);tickMood();tickDream(dt,zipSpeed);if(!reduced)WIND.value+=dt;courtKit?.tick(dt);city?.tick(dt);courtGarden?.tick(reduced?0:dt,{heightPx:renderer.domElement.height,fovDeg:camera.fov})}
 
 let greetUntil=-1,waveBackAt=-1;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
@@ -1295,7 +1298,7 @@ Object.defineProperty(window,'__arcade',{value:{
     for(const k of input.keys??[])keys.add(k);
     if(input.walkTo){walkPath=[];walkTarget=new T.Vector3(input.walkTo[0],.13,input.walkTo[1]);walkStuck=0;walkDetour=0;walkDetourT=0}
     const n=Math.max(1,Math.round(seconds/.05));
-    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);if(simLife&&!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:sp});story?.tick(dt);utterLab?.tick(dt);dream?.tick(dt);if(crossing?.tick(dt,!!ridePos))updateLocation();guide?.tick(dt,sp,elapsed);hudWorld?.tick(dt,sp);tickTrail(dt);tickWay(dt);tickSayings();cameraUpdate(dt)}
+    for(let i=0;i<n&&!paused;i++){const dt=hitStop.take(.05);elapsed+=dt;if(dt>0)move(dt);else moveAmount=0;const sp=dt>0?moveAmount/dt:0;zipRig?.update(dt,sp,reduced);if(simLife&&!townHidden)lifeTick?.(dt,reduced,{pos:zip.position,speed:sp});story?.tick(dt);utterLab?.tick(dt);dream?.tick(dt);if(crossing?.tick(dt,!!ridePos))updateLocation();guide?.tick(dt,sp,elapsed);hudWorld?.tick(dt,sp);tickTrail(dt);tickWay(dt);tickSayings();courtGarden?.tick(dt,{heightPx:renderer.domElement.height,fovDeg:camera.fov});cameraUpdate(dt)}
     for(const k of input.keys??[])keys.delete(k);
     if(input.walkTo){walkTarget=null;walkMark.visible=false}
     tickMood();tickDream(.05,0);   /* (task H: the sky, its moods, the cloud sea and the dream layer follow in captures too) */

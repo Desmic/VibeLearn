@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from './vendor/rng';
 import { proceduralClips } from './zip-rig';
 import { assembleLook, townsfolkLook, type BodyKit, type Look } from './kit/body-kit';
+import { buildExtras, flyingKite } from './kit/body-extras';
 import { poseBase } from './kit/pose-hold';
 import { addFaceMorphs, createFace, faceCue, type Face } from './kit/face-rig';
 
@@ -34,6 +35,9 @@ const cloth = new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true,
 cloth.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .26;\n { float rimK = 1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb * .5 + vec3(.5, .47, .42)) * pow(rimK, 3.) * .3; }'); };
 cloth.customProgramCacheKey = () => 'vl-people-fill-rim';
 const straw = new T.Color('#dcb978'), shoe = new T.Color('#22324a');
+/** (task GC1) how the game dresses a seeded inhabitant when no look is given (null: the seeded look as before) */
+let dress: ((seed: number) => Look | null) | null = null;
+export function setTownsfolkDress(fn: ((seed: number) => Look | null) | null) { dress = fn; }
 
 export interface Townsperson {
   root: T.Group; head: T.Bone; headTop: T.Object3D;
@@ -67,9 +71,9 @@ function adapt(clips: T.AnimationClip[], hip: number) {
 /** `kit`: build the body from the Blender body kit (a seeded look, or the one given);
  *  without it, the code-built body below is the fallback. */
 export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?: BodyKit | null, given?: Look): Townsperson {
-  const r = mulberry32(seed), bodyLook = kit ? (given ?? townsfolkLook(seed, kit)) : null, tall0 = .92 + r() * .14, tall = bodyLook?.height ?? tall0;
+  const r = mulberry32(seed), bodyLook = kit ? (given ?? dress?.(seed) ?? townsfolkLook(seed, kit)) : null, tall0 = .92 + r() * .14, tall = bodyLook?.height ?? tall0;
   const root = new T.Group(); root.name = 'Townsperson'; root.userData.fade = { halfW: .38, y0: 0, y1: 1.9, dither: true };
-  const body = new T.Group(); body.scale.setScalar(tall); root.add(body);
+  const body = new T.Group(); body.scale.set(tall * (bodyLook?.width ?? 1), tall, tall * (bodyLook?.width ?? 1)); root.add(body);
   const bones = {} as Record<Bn, T.Bone>;
   for (const n of ORDER) { const b = new T.Bone(); b.name = n; bones[n] = b; }
   for (const n of ORDER) { const [x, y, z, p] = J[n]; if (p) { const [px, py, pz] = J[p]; bones[n].position.set(x - px, y - py, z - pz); bones[p].add(bones[n]); } else { bones[n].position.set(x, y, z); body.add(bones[n]); } }
@@ -79,7 +83,9 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
 
   const parts: T.BufferGeometry[] = []; let face: Face | null = null;
   let seenAt = -1e9, camDist = 0; const seenPos = new T.Vector3();   // when this person was last drawn, and how far from that camera
-  if (kit && bodyLook) parts.push(assembleLook(kit, bodyLook, ORDER));
+  if (kit && bodyLook) { const g = assembleLook(kit, bodyLook, ORDER); parts.push(g);
+    // (task GC1) code-built garments and props, merged into the same geometry (the face's part ranges come first, unchanged)
+    if (bodyLook.extras?.length) { const ranges = g.userData.parts; const ex = buildExtras(g, ORDER, bodyLook.extras); if (ex.length) { const m = mergeGeometries([g, ...ex], false); if (m) { m.userData.parts = ranges; parts[0] = m; g.dispose(); } ex.forEach(e => e.dispose()); } } }
   else {
   const coat = new T.Color(coats[Math.floor(r() * coats.length)]);
   const shawl = new T.Color(coats[Math.floor(r() * coats.length)]);
@@ -124,6 +130,9 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
     face = faced ? createFace(mesh, r()) : null; face?.rest(['warm', 'neutral', 'warm', 'curious'][Math.floor(r() * 4)]);
   }
   const headTop = new T.Object3D(); headTop.position.set(0, .45, 0); bones.Head.add(headTop);
+  // (task GC1) a kite flown from the right hand, out where the look says (in the world's axes, from where they stand)
+  const kite = bodyLook?.kite ? flyingKite(bodyLook.kite.sail, bodyLook.kite.line) : null, kiteAt = new T.Vector3(), handAt = new T.Vector3(); let kiteT = r() * 9;
+  if (kite) root.add(kite.group);
 
   const mixer = new T.AnimationMixer(body);
   // drawn lately and near: animated every frame; else (off screen, or beyond 15 m) about ten times a second, which
@@ -181,6 +190,7 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
         const k = Math.min(1, dt * (reduced ? 0 : 2.2)); hl.x += (idleP - hl.x) * k; hl.y += (idleY - hl.y) * k;
         if (face && (idleY || idleP)) face.glance(-idleY * .6, idleP * 1.5);
       }
+      if (kite && bodyLook?.kite) { kiteT += reduced ? 0 : dt; root.updateMatrixWorld(true); const o = bodyLook.kite.at; kiteAt.copy(root.position).add(tmp.set(o[0], o[1], o[2])); root.worldToLocal(kiteAt); bones.HandR.getWorldPosition(handAt); root.worldToLocal(handAt); kite.tick(handAt, kiteAt, kiteT); }
       bones.Head.quaternion.multiply(q.setFromEuler(e.set(hl.x, hl.y * .65, 0)));
       bones.Neck.quaternion.multiply(q.setFromEuler(e.set(0, hl.y * .35, 0)));
       breath += dt * breathRate; bones.Chest.position.y = chestY + Math.sin(breath) * .0035;

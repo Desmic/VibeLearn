@@ -8,6 +8,10 @@ This log covers the VibeLearn project from 7 September 2026 to 19 December 2026 
 - Zip's third model was generated on the Tencent studio at his word (5,408 quads, textured). Worker ZC1 started on it: clean-up, rig, face, living patterns, crown, scarf, the animation set (`docs/briefs/task-ZC1.md`).
 - His earlier words on the world were gathered into `docs/WORLD-IN-DESMIC-WORDS.md`.
 - Worker WC1 finished the Warden's first case and the Gate's question in the city level; the three street encounters are designed only. Its pictures are far from painting 41 (the Warden is a small ship in a corner, faces too small to read). Supervisor's own run on the merged tree: type-check clean, static checks 18 of 18, full flowcheck at 844x390 touch 435 passed, 2 failed (the two old `sayings` failures; baseline was 424 and 2, the new `case` and `gate-ask` segments add the rest). Committed. Six new lines have no voice clip; sound, camera motion and a person playing it are not verified.
+- Worker GC1 built the court as half garden (stream, stepping stones, nest wall, mist bed, grown arches, a living bridge) and re-dressed the 11 townspeople by pursuit; committed after the supervisor's own checks. Honest read of the pictures: a step toward paintings 34 and 39, not a match.
+- A fresh agent with no project context reviewed the ideas at Desmic's request (`docs/reviews/IDEAS-REVIEW-FRESH-EYES-20261220.md`). Its sharpest points: the player cannot yet do what the story says Zip is for, and Zip's help looks the same on screen as the Warden's harm.
+- The opening film has a first storyboard (`docs/OPENING-STORYBOARD.md`), not yet read by Desmic; its picture sheets wait for the screen.
+- Zip v3: two Blender passes by worker ZC1. First rejected (script-sculpted from the low mesh); second bakes the generator's 1.5M sculpt and gets the body right, the face still wrong. Next: a head-only generation from a neutral head drawing.
 
 ## Saturday 19 December 2026
 

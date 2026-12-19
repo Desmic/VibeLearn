@@ -1443,6 +1443,30 @@
       ]
     },
     {
+      "id": "courtviews",
+      "scope": "game",
+      "kind": "look-dev",
+      "lanes": [
+        "art",
+        "performance"
+      ],
+      "run": "VL_RTX_OFFLINE=1 node tools/courtviews.mjs --out DIR [--quality high|medium|low] [--viewport 1920x1080] [--views wake,pool,nestwall,outlook,rail] [--samples 60]",
+      "cost": "~1 min (one fresh browser on the RTX)",
+      "needs": [
+        "build",
+        "browser",
+        "real GPU"
+      ],
+      "proves": "Nothing (screenshots and GPU times only): task GC1's five fixed camera places in the city level's court (the wake, the pool, the nest wall, the outlook looking back, the rail looking down) on the real GPU, each with the GPU time of a whole frame by timer queries (median and p90), draws and triangles.",
+      "affects": [
+        "src/kit/half-garden.ts",
+        "src/worlds/first-words-court-garden.ts",
+        "src/court-garden.ts",
+        "src/kit/body-extras.ts",
+        "src/worlds/first-words-pursuits.ts"
+      ]
+    },
+    {
       "id": "hud-goals",
       "scope": "game",
       "kind": "tool",

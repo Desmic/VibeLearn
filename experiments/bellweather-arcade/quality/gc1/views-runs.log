@@ -1,0 +1,89 @@
+== before high 1920x1080 01:40:48
+162 MiB, 0 %
+renderer {
+wake {"gpuMedianMs":11.9,"gpuP90Ms":12.05,"n":60,"draws":260,"tris":2968301}
+pool {"gpuMedianMs":10.76,"gpuP90Ms":11.89,"n":60,"draws":415,"tris":4755622}
+nestwall {"gpuMedianMs":8.95,"gpuP90Ms":9.15,"n":60,"draws":345,"tris":3196274}
+outlook {"gpuMedianMs":7.53,"gpuP90Ms":12.72,"n":60,"draws":352,"tris":1838435}
+rail {"gpuMedianMs":10.96,"gpuP90Ms":11.4,"n":60,"draws":166,"tris":2693343}
+PASS [setup] renderer is the RTX with timer queries — ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+PASS [all] no page errors
+2 passed, 0 failed, 0 warnings. Report: quality/gc1/before/views/report.md
+== after high 1920x1080 01:41:45
+213 MiB, 0 %
+renderer {
+wake {"gpuMedianMs":12.08,"gpuP90Ms":12.64,"n":60,"draws":265,"tris":2997831}
+pool {"gpuMedianMs":11.11,"gpuP90Ms":13.43,"n":60,"draws":437,"tris":4826862}
+nestwall {"gpuMedianMs":9.09,"gpuP90Ms":9.35,"n":60,"draws":365,"tris":3281658}
+outlook {"gpuMedianMs":8.09,"gpuP90Ms":13.24,"n":60,"draws":374,"tris":1907687}
+rail {"gpuMedianMs":10.82,"gpuP90Ms":11.33,"n":60,"draws":174,"tris":2730535}
+PASS [setup] renderer is the RTX with timer queries — ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+PASS [all] no page errors
+2 passed, 0 failed, 0 warnings. Report: quality/gc1/after/views/report.md
+== before high 844x390 01:42:43
+245 MiB, 0 %
+renderer {
+wake {"gpuMedianMs":5.58,"gpuP90Ms":5.6,"n":60,"draws":269,"tris":3076829}
+pool {"gpuMedianMs":6.11,"gpuP90Ms":7.66,"n":60,"draws":433,"tris":4844904}
+nestwall {"gpuMedianMs":6.08,"gpuP90Ms":6.41,"n":60,"draws":364,"tris":4167008}
+outlook {"gpuMedianMs":10.13,"gpuP90Ms":13.23,"n":60,"draws":359,"tris":1851187}
+rail {"gpuMedianMs":5.28,"gpuP90Ms":6.6,"n":60,"draws":172,"tris":2757139}
+PASS [setup] renderer is the RTX with timer queries — ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+PASS [all] no page errors
+2 passed, 0 failed, 0 warnings. Report: quality/gc1/before/views/report.md
+== after high 844x390 01:43:34
+190 MiB, 0 %
+renderer {
+wake {"gpuMedianMs":5.32,"gpuP90Ms":5.36,"n":60,"draws":277,"tris":3106827}
+pool {"gpuMedianMs":7.21,"gpuP90Ms":9.06,"n":60,"draws":455,"tris":4909380}
+nestwall {"gpuMedianMs":7.17,"gpuP90Ms":7.45,"n":60,"draws":386,"tris":4250720}
+outlook {"gpuMedianMs":10.2,"gpuP90Ms":14.35,"n":60,"draws":381,"tris":1920439}
+rail {"gpuMedianMs":5.85,"gpuP90Ms":6.33,"n":60,"draws":179,"tris":2793415}
+PASS [setup] renderer is the RTX with timer queries — ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+PASS [all] no page errors
+2 passed, 0 failed, 0 warnings. Report: quality/gc1/after/views/report.md
+== before medium 1920x1080 01:44:25
+190 MiB, 0 %
+renderer {
+wake {"gpuMedianMs":4.67,"gpuP90Ms":5.42,"n":60,"draws":242,"tris":1237318}
+pool {"gpuMedianMs":4.09,"gpuP90Ms":4.28,"n":60,"draws":213,"tris":1087052}
+nestwall {"gpuMedianMs":4.49,"gpuP90Ms":4.77,"n":60,"draws":175,"tris":795253}
+outlook {"gpuMedianMs":4.07,"gpuP90Ms":4.13,"n":60,"draws":178,"tris":579090}
+rail {"gpuMedianMs":4.99,"gpuP90Ms":6.03,"n":60,"draws":148,"tris":1002943}
+PASS [setup] renderer is the RTX with timer queries — ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+PASS [all] no page errors
+2 passed, 0 failed, 0 warnings. Report: quality/gc1/before/views/report.md
+== after medium 1920x1080 01:45:15
+910 MiB, 12 %
+renderer {
+wake {"gpuMedianMs":4.75,"gpuP90Ms":5.47,"n":60,"draws":247,"tris":1269936}
+pool {"gpuMedianMs":3.89,"gpuP90Ms":4.15,"n":60,"draws":223,"tris":1124082}
+nestwall {"gpuMedianMs":4.49,"gpuP90Ms":4.83,"n":60,"draws":184,"tris":843737}
+outlook {"gpuMedianMs":4.24,"gpuP90Ms":4.3,"n":60,"draws":187,"tris":613716}
+rail {"gpuMedianMs":5.23,"gpuP90Ms":7.04,"n":60,"draws":156,"tris":1041195}
+PASS [setup] renderer is the RTX with timer queries — ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+PASS [all] no page errors
+2 passed, 0 failed, 0 warnings. Report: quality/gc1/after/views/report.md
+== before low 1920x1080 01:46:04
+248 MiB, 0 %
+renderer {
+wake {"gpuMedianMs":4.34,"gpuP90Ms":4.4,"n":60,"draws":154,"tris":831769}
+pool {"gpuMedianMs":3.96,"gpuP90Ms":4.29,"n":60,"draws":134,"tris":790412}
+nestwall {"gpuMedianMs":3.47,"gpuP90Ms":6.22,"n":60,"draws":119,"tris":712020}
+outlook {"gpuMedianMs":6.35,"gpuP90Ms":8.53,"n":60,"draws":135,"tris":696782}
+rail {"gpuMedianMs":3.27,"gpuP90Ms":5.59,"n":60,"draws":82,"tris":698639}
+PASS [setup] renderer is the RTX with timer queries — ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+PASS [all] no page errors
+2 passed, 0 failed, 0 warnings. Report: quality/gc1/before/views/report.md
+== after low 1920x1080 01:46:51
+248 MiB, 0 %
+renderer {
+wake {"gpuMedianMs":3.92,"gpuP90Ms":4.3,"n":60,"draws":165,"tris":860961}
+pool {"gpuMedianMs":2.72,"gpuP90Ms":3.01,"n":60,"draws":146,"tris":823440}
+nestwall {"gpuMedianMs":2.3,"gpuP90Ms":2.47,"n":60,"draws":130,"tris":755586}
+outlook {"gpuMedianMs":6.63,"gpuP90Ms":8.97,"n":60,"draws":146,"tris":725654}
+rail {"gpuMedianMs":3.84,"gpuP90Ms":4.15,"n":60,"draws":91,"tris":732197}
+PASS [setup] renderer is the RTX with timer queries — ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+PASS [all] no page errors
+2 passed, 0 failed, 0 warnings. Report: quality/gc1/after/views/report.md
+DONE

@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../vendor/rng';
 import { loaderFor } from './kit';
+import type { Extra } from './body-extras';
 
 // Body kit: a library of character parts (authoring/characters/build_body_kit.py)
 // skinned to the shared humanoid skeleton. A "look" picks parts and colours; the
@@ -18,7 +19,9 @@ export interface BodyKit { parts: Map<string, T.BufferGeometry>; names: string[]
  *  one skinned part on the same skeleton, its colour kept as is */
 export interface GeneratedBody { file: string; part: string }
 export interface LookPart { part: string; main?: string; accent?: string }
-export interface Look { parts: LookPart[]; height?: number }
+/** width: the body's breadth (1 as built); extras: code-built garments and props (kit/body-extras.ts); kite: one flown from
+ *  the right hand, `at` metres from the person in the world's axes */
+export interface Look { parts: LookPart[]; height?: number; width?: number; extras?: Extra[]; kite?: { sail: string[]; line: string; at: [number, number, number] } }
 
 let pending: Promise<BodyKit> | null = null;
 /** load a kit once (later calls share it) */
