@@ -2,7 +2,30 @@
 
 **New here? Read `docs/START-HERE.md` first: the readme for agents (what this is, how Desmic wants work done, build, check, real-GPU checks, play-tests, porting, never-do). Updated 13 Dec 2026. Then `docs/WORKFLOWS.md`: the step lists for briefs, workers, gates, porting, play-tests and voices.**
 
-## Latest — 18-19 December 2026 (Desmic's direction; his words are in `docs/DECISIONS-20261210.md`, the 18 and 19 December entries)
+## Latest — 20 December 2026 (Desmic's direction; his words are in `docs/DECISIONS-20261210.md`, the 20 December entries)
+
+- **What the story teaches:** "you cannot really change a person unless you change yourself." Small outward change
+  is real; what a person *is* (evil, greed) changes only from within (`docs/THE-STORY.md` section 0). The Warden
+  "represents the dark side of humanity", gentle and tired "because he is exhausted". Zip "is designed to search for
+  truth"; his makers hoped empathy and compassion would align him with humanity.
+- **Directed like a film** (`docs/DIRECTING.md`): the inner story "is not meant to be a mechanic ... It is meant to
+  be an experience". Never a meter, reward, unlock or goal. Camera, acting, sound and light tell it.
+- **Two different things:** how Zip works inside, shown through play, puzzles and powers; and the deeper story.
+  Neither is made to explain the other.
+- **The play:** Zip "only produces what he knows so far and what is in his context". The first level is "all his
+  powers, then none". Every idea is a visual puzzle that unlocks a power ("see it, get it, use it"). "The words are
+  like Pokemon." The whole plan: `docs/THE-WHOLE-GAME.md` (Claude's draft; his to change).
+- **Build, don't test:** "we spend too much time on testing things. Rather than building it". The old game is frozen
+  at tag `old-game-20261220` and is not kept working. A task is checked by type-check, build, start, and watching
+  its scene on the RTX. No flow test, check suite, benchmark or blind play-test until the first level is whole
+  (`docs/WORKFLOWS.md` section 4). Keep what fits (clouds, light, the look), reuse what is built, discard the rest.
+- **Zip's body:** human proportions, no ears of any kind, sculpted locks, a chest ring, a scarf, patterns of light
+  that show what he feels. Anything below about rabbit or bunny ears, a courier, founders, lanterns or a dark
+  spired Warden is history.
+- **While he is away** (20 Dec): "continue building. What we have agreed upon ... fix whatever reviewer flaws come
+  in, use your creativity and thinking deeply ... don't let testing bog you down."
+
+## Earlier — 18-19 December 2026 (Desmic's direction; his words are in `docs/DECISIONS-20261210.md`, the 18 and 19 December entries)
 
 - **The story:** `docs/THE-STORY.md` is the one telling; it wins over older story pages. Two researchers run the
   year-4000 world as a simulation. Inside it the World Governance System (people and AI merged) makes Zip and drops
@@ -18,7 +41,7 @@
   numbers each choice of its own in `docs/THE-STORY.md`, and he overrules by number
   (`docs/CONSISTENCY-AUDIT-20261219.md`).
 - **The play** agreed on 18 Dec stands (`docs/PLAY-FIRST.md`): "The gameplay should be fun, or else we fail."
-- The built level still shows the older story (a courier, a village of trades); it has not been changed yet.
+- (20 Dec: the built level's words were re-told on 19 Dec, commit `a2b824b`; the level itself is now being rebuilt, see the block above.)
 
 ## Earlier — 12-13 December 2026 (Desmic's direction; his words and the decisions are in `docs/DECISIONS-20261210.md`)
 
