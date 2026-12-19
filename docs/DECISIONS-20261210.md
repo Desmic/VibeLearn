@@ -410,7 +410,7 @@ Same day, on the Skydive hour: "skydives, however, will be saved for much later 
 
 ### 19 December 2026 — The year 4000: physics is the only limit, beauty drives it, people and technology are one (Desmic)
 
-By voice (speech recognition; "map" is most likely "math"), confirmed with "Yes" when asked whether to add it to the year-4000 direction:
+By voice (speech recognition wrote "map"; he confirmed he meant maths), confirmed with "Yes" when asked whether to add it to the year-4000 direction:
 
 - "In the last month alone, there were several of map discoveries. Same will happen to physics as well as biology and science in general. So in the year 4000, there will be no limit to the technology other than the physics. Or laws of physical limits. We would discover more laws of physics, underlying laws of physics. So the portal or wormhole wormholes, etc. would be real. Nanobots would be real."
 - "So as there is no limit to energy, we could do things like take all the excessive greenhouse gases out of our atmosphere and restore the balance. Of the world. As well as think of any rare earth mineral. We can just build a spacecraft, design it, so that we can extract the rare earth minerals from asteroids or distant planets, so there would be no limit. So you have to think in terms of that exponential growth. Which is hard to think of, but it would happen in the year 4000".
