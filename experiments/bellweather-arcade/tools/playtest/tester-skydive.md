@@ -50,7 +50,7 @@ answer.
 
 Save everything you write or record inside the repository, in this folder (create it):
 
-`E:\Projects\VibeLearn\experiments\bellweather-arcade\quality\playtests\skydive-20261219\`
+`E:\Projects\VibeLearn\experiments\bellweather-arcade\quality\playtests\skydive-first-level\`
 
 - `notes.md`: your lines from while you played, in order, and at the top:
   - the browser and the size of the game window;
