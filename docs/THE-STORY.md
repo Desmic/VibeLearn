@@ -8,7 +8,7 @@ so he can overrule by number. Nothing in the game is changed by this page yet.
 
 ## 1. Two realities
 
-- **Outside.** Two researchers, Pim and Gus, "have run multiple simulations to … check what they have built and how
+- **Outside.** Two researchers, Pim and Gus (researchers at a small lab, not founders selling a product [22]), "have run multiple simulations to … check what they have built and how
   AI would respond in real world". In the previous training run they made the Warden, "which was not very aligned to
   say the least" (their joke: it came out evilmaxxing). "So now they have kept Warden and this new AI that they are
   training, which is called Zip. Needs to surpass Warden in all areas. So that it can survive."
@@ -43,6 +43,10 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
 - He is new, small and unmerged on purpose [4]: a mind that already had the answers could not find its own. His
   limits (he runs out of words, he forgets, he says the likeliest thing) are what being new is. Nobody else in the
   town has them. Outside, they are simply the lab's, and the lab's jokes are about them.
+- He is newly made. He has no berth, no round, no old friends and no "usual morning": the town's greetings are a
+  welcome, and Mira's word game is the custom for welcoming an arrival [19].
+- He is not "the only machine that asks why". Made minds are people there; a bell that plays one tune is an
+  instrument, not a servant [20].
 - Free, mischievous, funny. His answers to the Warden are humorous and are things he does, never speeches.
 
 ## 4. The Warden
@@ -74,6 +78,11 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
 - **The question the story ends on [11]** replaces "does he tell the lab the Warden is still running" (the lab
   knows; they kept him). It is: when Zip has surpassed him, does he let them archive the Warden? The demo ends on
   the question; the full game ends on what he does.
+- **One rule for survival [18].** The built lab counts "anomaly flags" and archives a run at three ("Same as last
+  time"); the Warden's line is "They archive the ones who talk." Desmic's rule is that Zip survives by surpassing
+  the Warden. They are joined so: the flags count the things v15 does that v14 never did, and the researchers do
+  not yet know whether that is surpassing him or breaking. The Warden believes they archive the ones who talk; that
+  is his reading of what nearly happened to him, and he is wrong about what they were measuring.
 - **Nothing in the game scores goodness [12].** The lab keeps a scoreboard and the running joke is that it measures
   the wrong things. Whether Zip has surpassed the Warden is shown by what each of them does. A player is never made
   to demonstrate compassion (17 December), and a reward is never evidence of anything.
@@ -101,7 +110,7 @@ The beats and minutes of Play first are unchanged. What they mean:
 | Beat | What happens | What it means now |
 | --- | --- | --- |
 | Toy | Zip wakes in the court; what he says appears | **The arrival.** The System has made someone new and the town has been waiting for him the way one waits for a birth. Nobody tells him what he is for; nobody there is told. Lab: "He's in." |
-| Want | Mira's page gets loose; six ways to catch it | It is this year's first line, which she cannot finish and let the wind have. He catches it because it is fun. She is the one who makes the town's new words because she cannot help it. |
+| Want | Mira's page gets loose; six ways to catch it | It is this year's first line, which she cannot finish and let the wind have. He catches it because it is fun. She is not the town's only source of new words: everyone makes by speaking. She is the one who keeps saying the unexpected, and the one who answers the Warden back [21]. |
 | Jokes | The biggest kite; dressing the festival; "fly to… the moon" | His limits, met as accidents. People do these things for joy; the skiff is flown for play. |
 | Loss | The Warden's first entrance | **His first case: "What is it for?"** He asks the square, kindly, and nobody can answer. He offers to take the question away; the voices lift and the faces ease. Mira refuses for them and goes with him so he leaves the town its voices. To Zip: "You do not know either." He is right. [15] |
 | Test | The moorings, Hush, the seal | Zip goes after a friend and after an answer he did not have. |
@@ -120,7 +129,8 @@ encounters (the two ends of the bench; the perfect loaf; the child's question) i
   each other", shown as animation, and "the Zip's response to that is humorous"
   ([the scene](STORY-UNDERCURRENT.md#the-line-in-the-sand)).
 - **Other worlds [16]** are the researchers' other simulations ("they have run multiple simulations"); a portal is
-  how a mind crosses from one run to another.
+  how a mind crosses from one run to another. The line in the sand happens in one of them: a world whose history
+  stopped earlier, where the wall still stands. The year 4000 has no such wall.
 - **Where Bellweather is [17]:** above a living, restored planet, the wild land showing through breaks in the
   cloud. The sky lake is water the town holds up. The rotating habitat of 17 December is set aside.
 
@@ -137,4 +147,6 @@ purpose; the limits are his alone. 5. One spine for the Warden's reasons. 6. The
 7. Why he argues instead of removing Zip. 8. Why the System does not stop him. 9. Surpassing him means he is
 archived. 10. Who knows what. 11. The closing question. 12. Nothing scores goodness; the lab's scoreboard is a
 joke. 13. Why the town is delighted by his words. 14. Test and case are one encounter. 15. The first case is "What
-is it for?". 16. Other worlds are other simulations. 17. A planet, not a habitat.
+is it for?". 16. Other worlds are other simulations. 17. A planet, not a habitat. 18. One rule for survival; the anomaly flags
+count what v14 never did. 19. Zip is newly made; the greetings are a welcome. 20. Not the only thinking machine.
+21. What is particular about Mira. 22. Researchers, not founders.

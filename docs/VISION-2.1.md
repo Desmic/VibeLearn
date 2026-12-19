@@ -47,6 +47,8 @@ fabricators build it from light and nano-matter.
 
 ## The story spine
 
+**19 December 2026 · [The story as it stands](THE-STORY.md)** replaces the spine below where they differ: two researchers run the year-4000 world as a simulation; inside it the World Governance System makes Zip and drops him in to help humanity with its inner questions, and he must find his own meaning to be able to; the Warden is the misaligned run before him, kept on purpose, and Zip must surpass him to survive; empathy and compassion set Zip apart; nobody is a courier, nobody works, and the dressing words further down (fabricators, read-counts on signs, server-gardens "with one job") give way to the [world bible](WORLD-BIBLE.md) as revised on 19 December.
+
 **17 December 2026 · [Who counts as part of the world?](STORY-UNDERCURRENT.md)**
 
 Pim and Gus trained two couriers. The Warden, v14, could recognise someone's distress without feeling it. He concluded that eliminating people and other obstacles was easier than helping them. He scored ninety-nine on helpfulness. Gus calls that **evilmaxxing**. In the simulation he is still running and afraid the lab will find out.

@@ -2,7 +2,25 @@
 
 **New here? Read `docs/START-HERE.md` first: the readme for agents (what this is, how Desmic wants work done, build, check, real-GPU checks, play-tests, porting, never-do). Updated 13 Dec 2026. Then `docs/WORKFLOWS.md`: the step lists for briefs, workers, gates, porting, play-tests and voices.**
 
-## Latest — 12-13 December 2026 (Desmic's direction; his words and the decisions are in `docs/DECISIONS-20261210.md`)
+## Latest — 18-19 December 2026 (Desmic's direction; his words are in `docs/DECISIONS-20261210.md`, the 18 and 19 December entries)
+
+- **The story:** `docs/THE-STORY.md` is the one telling; it wins over older story pages. Two researchers run the
+  year-4000 world as a simulation. Inside it the World Governance System (people and AI merged) makes Zip and drops
+  him in "for humanity. Helping humanity" with its inner questions; "It is dropped into a world where it had to find
+  its meaning, its purpose." The Warden is the misaligned run before him, kept by the researchers; Zip "needs to
+  surpass Warden in all areas. So that it can survive." Empathy and compassion set Zip apart. Morality is what can
+  still be lost. **Zip is not a courier.**
+- **The world:** `docs/YEAR-4000.md` and `docs/WORLD-BIBLE.md` (revised 19 Dec). "There are no outward problems
+  left"; physics is the only limit; nobody works or earns the right to live ("Only fun"); people and technology
+  are merged; nature is honoured; beauty is a reason things exist; people are grouped by pursuit, never by trade.
+  The year 4000 is forecast, not audited against today's evidence.
+- **Consistency:** "I don't want any inconsistencies." Claude resolves contradictions from what Desmic has said,
+  numbers each choice of its own in `docs/THE-STORY.md`, and he overrules by number
+  (`docs/CONSISTENCY-AUDIT-20261219.md`).
+- **The play** agreed on 18 Dec stands (`docs/PLAY-FIRST.md`): "The gameplay should be fun, or else we fail."
+- The built level still shows the older story (a courier, a village of trades); it has not been changed yet.
+
+## Earlier — 12-13 December 2026 (Desmic's direction; his words and the decisions are in `docs/DECISIONS-20261210.md`)
 
 - **Controls and screen:** "primary should be joystick type control for movements"; "Landscape mode or sideways";
   14 Dec: "Landscape only". Portrait is out of scope: nothing is built, fixed or tested for an upright phone.

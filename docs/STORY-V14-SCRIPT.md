@@ -1,5 +1,12 @@
 # The v14 story script for the demo (29 November 2026)
 
+**19 December 2026 · Superseded in part.** [The story as it stands](THE-STORY.md) is now the one telling; the lines and beats below are what the game was built from and still plays. What no longer holds, to be changed when the level is re-told (each change of a voiced line needs a new take):
+- Zip is not a courier and has not always lived in town. He is newly made and dropped in by the World Governance System to help humanity with its inner questions. "Courier", the berth plates and "little courier" go.
+- The lab is two researchers. They kept the Warden on purpose; he was not lost in an archive. "archived? (check)", "The lab doesn't know", cut-ins 3 and 4 and the closing "Do I tell them?" change: the question the story ends on is whether Zip lets them archive the Warden once he has surpassed him.
+- The Warden's reason is one spine (THE-STORY section 4), not fear of the archive alone. Zip survives by surpassing him.
+- Mira is not the town's only source of new sentences, and Zip is not "the only machine that asks why".
+- The Loom clue as built is the five-star eval cloth, not the score sheet below. The ending as built is "Hello, fifteen." / "You read my words."
+
 **17 December 2026 · Story revision.** [The undercurrent](STORY-UNDERCURRENT.md) carries Desmic’s new direction for both runs, the alignment question, the lab jokes and pursuit through other worlds. The older scene list below records the earlier demo.
 
 This is the repo's copy of the lines and beats. The full script, with voice notes and the reasons for each change, is the

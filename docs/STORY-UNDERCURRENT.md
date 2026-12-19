@@ -2,6 +2,8 @@
 
 Kumar Shashank (Desmic) · Story direction, 17 December 2026 · Working adaptation for The First Words
 
+**19 December 2026 · Read with [the story as it stands](THE-STORY.md), which wins where they differ.** Desmic's direction of 19 December changes these points on this page: nobody is a courier (for "previous courier" and "younger courier" read the arrival before Zip, and Zip); the researchers kept the Warden on purpose, and Zip must surpass him to survive; what they added to Zip is two named things, empathy and compassion; the floating city does not "stay as it is" (Claude is to bring it into line with the year-4000 world); the line in the sand happens in another of the researchers' simulations, a world whose history stopped earlier, and there the Warden's field holds most of what Zip can do while his small core, his voice and the light in the room stay his.
+
 A gardener taps her trowel against the rail. Two taps, a pause, then three. The Warden can silence the whole square. A moment later the tune turns up somewhere else.
 
 For Zip, a world is an invitation to play. For the Warden, it is something he can finally get under control.
