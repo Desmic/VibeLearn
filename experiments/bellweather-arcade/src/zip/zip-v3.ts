@@ -54,6 +54,10 @@ export interface ZipBuildOpts {
   lidShapes?: { squint: number; wide: number };
   /** the shader cache key's prefix (each model its own) */
   key?: string;
+  /** (ZC5 r3) the fill's colour in shade (v3: the paint's own; v4: a soft pink-violet, so shade never reads grey) */
+  fillTint?: [number, number, number];
+  /** (ZC5 r3) the living patterns' strength on the skin (1: as the feeling says) */
+  patternGain?: number;
 }
 
 /** the pieces that make his head (replaced together when the new head comes) */
@@ -181,6 +185,13 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
   // ---------------------------------------------------------------- materials
   const pat = createLivingPatterns({ low, muteBand: ZIP_V3_VOICE_TAKEN.band });
   const L = opts.look ?? ZIP_V3_LOOK;
+  const FT = opts.fillTint ? `vec3(${opts.fillTint.map(v => v.toFixed(3)).join(', ')})` : '1.';
+  /** the patterns at `patternGain` on a material pat.patch has drawn them on */
+  const patGain = (m: T.Material) => {
+    const g = opts.patternGain; if (g === undefined || g === 1) return;
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance += livingPatterns();', `totalEmissiveRadiance += livingPatterns() * ${g.toFixed(3)};`); };
+  };
   const fileMat = (name: string) => { let m: T.MeshStandardMaterial | null = null; for (const s of src) for (const x of Array.isArray(s.material) ? s.material : [s.material]) if (x.name === name) m = x as T.MeshStandardMaterial; return m; };
   const body0 = fileMat('ZipBody')!;
   /** a painted Lambert with his fill and rim (the game's own hero fill skips him: noHeroFill) */
@@ -192,14 +203,14 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     m.onBeforeCompile = sh => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { float rimK = 1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
-          totalEmissiveRadiance += diffuseColor.rgb * (${L.fill.toFixed(3)} + pow(rimK, 3.) * ${L.rim.toFixed(3)}); }`);
+          totalEmissiveRadiance += diffuseColor.rgb * (${L.fill.toFixed(3)} * ${FT} + pow(rimK, 3.) * ${L.rim.toFixed(3)}); }`);
     };
     m.customProgramCacheKey = () => KEY + o.key;
     keepOnClone(m);
     return m;
   };
   const bodyMat = painted({ map: body0.map, normalMap: body0.normalMap, color: L.tint, key: 'body' });
-  pat.patch(bodyMat, 'zip-v3-body');
+  pat.patch(bodyMat, 'zip-v3-body'); patGain(bodyMat);
   // the crown: the body's paint, its tips lit by the feeling's colour (vertex colour R: root 0 .. tip 1)
   const crownLight = { col: { value: new T.Color() }, k: { value: 0 } };
   const crownMat = painted({ map: body0.map, normalMap: body0.normalMap, color: L.tint, key: 'crown' });
@@ -232,7 +243,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCrownCol * uCrownK * pow(max(vCrownTip, 0.), 2.5);');
     };
   }
-  pat.patch(headMat, 'zip-v3-head');
+  pat.patch(headMat, 'zip-v3-head'); patGain(headMat);
   const matOf: Record<string, T.Material> = { ZipBody: bodyMat, ZipHead: headMat, ZipCrown: crownMat, ZipBrows: browMat, ZipEyes: eyeMat, ZipMouth: mouthMat, ZipRing: ringMat, ZipScarf: scarfMat };
 
   // ---------------------------------------------------------------- meshes: the file's weights on these bones

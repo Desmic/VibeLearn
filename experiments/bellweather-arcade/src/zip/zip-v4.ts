@@ -10,13 +10,15 @@ import { ZIP_V4_MOUTH } from '../worlds/first-words-mouths';
 
 /** his look in the game's light: a matte pearl (his own paint, barely tinted), a little fill in shade and a soft rim
  *  for the sheen; the normal map a little lighter than v3's (Meshy's paint already carries the facets) */
-export const ZIP_V4_LOOK = { fill: .1, rim: .16, normalScale: .55, tint: '#fff0e0' };
+export const ZIP_V4_LOOK = { fill: .16, rim: .16, normalScale: .55, tint: '#fff4ea' };
 /** his eyes: real balls now, so they may turn a little further than v3's painted ones */
 export const ZIP_V4_EYES = { ...ZIP_V3_EYES, yaw: .36, pitch: .22 };
 
 export const ZIP_V4_OPTS: ZipBuildOpts = {
   look: ZIP_V4_LOOK, eyes: ZIP_V4_EYES, expressions: ZIP_V4_EXPRESSIONS, feelingFace: ZIP_V3_FEELING_FACE,
   mouth: ZIP_V4_MOUTH, lids: ZIP_V3_LIDS, eyeGlow: '#0a2424', lidShapes: { squint: .3, wide: .15 }, key: 'vl-zip-v4-',
+  // (ZC5 r3) shade a soft pink-violet, never grey; the patterns' lines quieter on the pearl (they ran cyan over him at low sun)
+  fillTint: [1.15, .98, 1.1], patternGain: .35,
 };
 
 export function loadZipV4(base = '/characters/zip-v4', low = false) {

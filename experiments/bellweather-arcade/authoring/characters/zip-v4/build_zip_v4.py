@@ -1194,6 +1194,88 @@ def mat_image(m, sock):
     return nd.image
 
 
+# (r3) the body's paint cleaned: Meshy baked light and grime into it (grey and blue-grey blotches, darker smears).
+# Its low frequencies are measured on the surface (each face's mean, carried to the vertices and smoothed over the
+# mesh, so no blur runs across the atlas's islands), and taken out; what is left (the scale pattern's fine lines) is
+# laid on one warm pearl, the head's own skin at the neck.
+SPINE = {'cell': .016, 'w': .09, 'half': .055, 'deep': .26}
+BODY_CLEAN = {'iters': 40, 'line': 2, 'gain': 1.4, 'deep': .32, 'mix': 1.0}
+def tri_bary(uv3, n):
+    P = np.array(uv3) * n; lo = np.clip(np.floor(P.min(0)).astype(int) - 1, 0, n - 1); hi = np.clip(np.ceil(P.max(0)).astype(int) + 1, 0, n - 1)
+    xs, ys = np.meshgrid(np.arange(lo[0], hi[0] + 1) + .5, np.arange(lo[1], hi[1] + 1) + .5)
+    a, b, c = P; v0, v1 = b - a, c - a; d = v0[0] * v1[1] - v0[1] * v1[0]
+    if abs(d) < 1e-9: return None
+    px, py = xs - a[0], ys - a[1]
+    s_ = (px * v1[1] - py * v1[0]) / d; t_ = (v0[0] * py - v0[1] * px) / d
+    m = (s_ >= -.03) & (t_ >= -.03) & (s_ + t_ <= 1.06)
+    return ys[m].astype(int), xs[m].astype(int), np.clip(1 - s_[m] - t_[m], 0, 1), np.clip(s_[m], 0, 1), np.clip(t_[m], 0, 1)
+
+
+def clean_body_paint(bd, img, target):
+    C = BODY_CLEAN; me = bd.data; n = img.size[0]
+    px = np.empty(n * n * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(n, n, 4); src = px[:, :, :3].copy()
+    uv = np.empty(len(me.loops) * 2, dtype=np.float32); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    tris = []      # (loop a, loop b, loop c) fanned
+    for p_ in me.polygons:
+        L = list(p_.loop_indices)
+        for k in range(1, len(L) - 1): tris.append((L[0], L[k], L[k + 1]))
+    lv = np.empty(len(me.loops), dtype=np.int32); me.loops.foreach_get('vertex_index', lv)
+    nv = len(me.vertices); acc = np.zeros((nv, 3)); w = np.zeros(nv); rast = []
+    for (a, b, c) in tris:
+        R = tri_bary([uv[a], uv[b], uv[c]], n); rast.append(R)
+        if R is None or not len(R[0]): continue
+        m_ = src[R[0], R[1]].mean(0); k_ = len(R[0])
+        for l in (a, b, c): acc[lv[l]] += m_ * k_; w[lv[l]] += k_
+    low = acc / np.maximum(w, 1)[:, None]; has = w > 0
+    # (smoothed over the mesh: the edges' neighbours, vertices without paint take their neighbours')
+    ed = np.empty(len(me.edges) * 2, dtype=np.int32); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
+    for _ in range(C['iters']):
+        S = np.zeros_like(low); K = np.zeros(nv)
+        np.add.at(S, ed[:, 0], low[ed[:, 1]] * has[ed[:, 1], None]); np.add.at(K, ed[:, 0], has[ed[:, 1]])
+        np.add.at(S, ed[:, 1], low[ed[:, 0]] * has[ed[:, 0], None]); np.add.at(K, ed[:, 1], has[ed[:, 0]])
+        nb = S / np.maximum(K, 1)[:, None]; upd = K > 0
+        low[upd] = np.where(has[upd, None], low[upd] * .5 + nb[upd] * .5, nb[upd]); has = has | upd
+    # (the grime is painted strokes with hard edges, so a high-pass keeps it: what is kept instead is only the dark
+    # lines thinner than ~5 px, a black top-hat (closing minus the paint), the scale pattern's line work)
+    lum = src.mean(2)
+    def mx(a_, r_):
+        o_ = a_.copy()
+        for ax in (0, 1):
+            b_ = o_.copy()
+            for k in range(1, r_ + 1): b_ = np.maximum(b_, np.maximum(np.roll(o_, k, ax), np.roll(o_, -k, ax)))
+            o_ = b_
+        return o_
+    closing = -mx(-mx(lum, C['line']), C['line'])
+    line = np.clip((closing - lum) * C['gain'], 0, C['deep'])
+    out = src.copy(); done = np.zeros((n, n), bool); tgt = np.asarray(target); co = coords(me)
+    for (a, b, c), R in zip(tris, rast):
+        if R is None or not len(R[0]): continue
+        r, cc, wa, wb, wc = R
+        ln = line[r, cc]
+        # (the back was painted plain: the sheet's scale line work down the spine, a band of hex cells from the nape
+        # to the small of the back, drawn in the body's own space so it runs on over the islands' seams)
+        P3 = wa[:, None] * co[lv[a]] + wb[:, None] * co[lv[b]] + wc[:, None] * co[lv[c]]
+        if P3[:, 1].max() < .02 and P3[:, 2].max() > .95 and P3[:, 2].min() < 1.36:
+            S = SPINE; q = np.stack([P3[:, 0], P3[:, 2]], 1) / S['cell']; rr = np.array([1., 3 ** .5])
+            d1 = np.mod(q, rr) - rr / 2; d2 = np.mod(q - rr / 2, rr) - rr / 2
+            qq = np.where((np.linalg.norm(d1, axis=1) < np.linalg.norm(d2, axis=1))[:, None], d1, d2)
+            hx = np.maximum(np.abs(qq[:, 0]) * .5 + np.abs(qq[:, 1]) * 3 ** .5 / 2, np.abs(qq[:, 0]))
+            edge = 1 - np.clip((.5 - hx) / S['w'], 0, 1)
+            half = S['half'] * (1 - .35 * np.clip((1.30 - P3[:, 2]) / .3, 0, 1))      # (wider at the shoulders)
+            band = np.clip((half - np.abs(P3[:, 0])) / .012, 0, 1) * np.clip((P3[:, 2] - .98) / .04, 0, 1) * np.clip((1.335 - P3[:, 2]) / .03, 0, 1) * np.clip(-P3[:, 1] / .02, 0, 1)
+            ln = np.maximum(ln, edge * band * S['deep'])
+        out[r, cc] = np.clip(tgt * (1 - ln[:, None]), 0, 1)
+        done[r, cc] = True
+    # the islands' margins: the nearest cleaned pixel carried out (so the mips and the filter see no old paint)
+    for _ in range(6):
+        for ax, sh in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            nd = np.roll(done, sh, ax); fill_ = nd & ~done
+            out[fill_] = np.roll(out, sh, ax)[fill_]; done = done | fill_
+    px[:, :, :3] = src * (1 - C['mix']) + out * C['mix']
+    img.pixels.foreach_set(px.ravel()); img.pack()
+    log('body paint cleaned: %d tris, target' % len(tris), np.round(tgt, 3), 'low range', low.min(0).round(2), low.max(0).round(2))
+
+
 def stage_ring():
     bd = obj('ZipBody'); src = obj('Src'); sm = src.data.materials[0]
     col = mat_image(sm, 'Base Color'); nrm = mat_image(sm, 'Normal')
@@ -1202,6 +1284,16 @@ def stage_ring():
         sz = TEX if key == 'Colour' else TEX // 2          # (r2: the body's normal at 1K: its facets are large)
         c = im.copy(); c.name = 'ZipBody' + key; c.scale(sz, sz); c.pack(); out[key] = c
     out['Normal'].colorspace_settings.name = 'Non-Color'
+    # (r3) the pearl: the head's skin at the neck seam (one material where they meet)
+    hd = obj('ZipHead'); hm = hd.data; hi = bpy.data.images['ZipHeadColour']; hn = hi.size[0]
+    hp = np.empty(hn * hn * 4, dtype=np.float32); hi.pixels.foreach_get(hp); hp = hp.reshape(hn, hn, 4)
+    huv = np.empty(len(hm.loops) * 2, dtype=np.float32); hm.uv_layers.active.data.foreach_get('uv', huv); huv = huv.reshape(-1, 2)
+    hlv = np.empty(len(hm.loops), dtype=np.int32); hm.loops.foreach_get('vertex_index', hlv); hco = coords(hm)
+    neck = [hp[min(hn - 1, int(huv[l, 1] * hn)), min(hn - 1, int(huv[l, 0] * hn)), :3] for l in range(len(hlv)) if 1.27 < hco[hlv[l], 2] < 1.33]
+    pearl = np.median(np.array(neck), 0) if neck else np.array([.86, .76, .68])
+    log('ring: the pearl from the neck', len(neck), 'samples', pearl.round(3))
+    pearl = np.clip(pearl * 1.06, 0, 1)
+    clean_body_paint(bd, out['Colour'], pearl)
     m = bpy.data.materials.get('ZipBody') or bpy.data.materials.new('ZipBody'); m.use_nodes = True; nt = m.node_tree
     for nd in list(nt.nodes): nt.nodes.remove(nd)
     o_ = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfPrincipled'); nt.links.new(b.outputs[0], o_.inputs['Surface'])

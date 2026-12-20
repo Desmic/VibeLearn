@@ -104,3 +104,25 @@ sheets 49, 52, 45; quality/meshy/zip-v3-game-vs-meshy-trial-20261220.jpg.
   better than today's for any placed moment.
 - Retaken: quality/zc5/r2/v4-sheet-expressions.png, v4-sheet-mouth.png, mouths/ (three lines; mouth-sheet.png),
   morning/ (an2-morning on the new court; v4-morning-court.png). tsc clean; build ok.
+
+## Third pass (r3, 20-21 Dec: the body; pictures in quality/zc5/r3/)
+- Cause of the grime (zc5-body.mjs, things off one at a time on the RTX, court and terrace; diag-court-crop.png):
+  Meshy's colour map. Without it the blotches are gone; without the normal map, the patterns, or the fill/rim they
+  stay. (Lambert: no gloss; Zip receives no shadows.) The paint carries baked light and grey/blue-grey strokes with
+  hard edges, so a plain high-pass keeps them.
+- Terrace's chrome and cyan (diag-terrace-crop.png): the living patterns' lines (emissive teal) on a body in shade,
+  and that shade reading blue-grey from the sky (fill was the paint's own colour x .1).
+- Changes:
+  - build_zip_v4.py stage_ring -> clean_body_paint: the body map rebuilt as one warm pearl (the head's skin at the
+    neck seam x1.06 = (.83,.75,.69)) with only the paint's dark lines thinner than ~5 px kept (black top-hat, gain
+    1.4, at most 32% dark): the scale pattern's line work; island margins carried out 6 px. SPINE: a band of hex
+    cells (1.6 cm) down the back from the nape (z 1.335) to the small of the back, drawn in body space.
+  - zip-v3.ts: ZipBuildOpts.fillTint (shade's fill colour) and patternGain (patterns on skin), both opt-in; v4:
+    fill .16 x (1.15,.98,1.10) (pink-violet in shade), tint #fff4ea, patternGain .35. v3 unchanged.
+- Size 1,642,576 -> 1,609,012 bytes.
+- Seen on the RTX (844x390, High, muted): r3-beside-r2.png (court and terrace, r2 left of r3 from the same spot:
+  court's grime gone; terrace front warm, backlit still a little grey with faint teal lines); r3-back-close-sheet.png
+  (back stand/walk/run at the play camera, the spine's hex band close, feet, both hands, chest: no smears, no dark
+  gloves; the hands have no nails). zc5-body's `ab` pictures are at the play camera (its lens shot was redrawn by
+  the game there); close pictures are the lens. One page error in the court run is OA1's oa-lake MeshBasic shader
+  (court-paint.ts), not Zip's. patternGain finally .35.
