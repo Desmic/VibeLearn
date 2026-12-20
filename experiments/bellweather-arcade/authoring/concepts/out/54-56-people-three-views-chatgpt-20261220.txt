@@ -1,0 +1,22 @@
+Sheets 54, 55, 56: three people of the town in a modelling pose (front, left side, back), for the 3D generator.
+Made 20 December 2026 by GPT-6.2 Sol (Medium) in Desmic's ChatGPT app, VibeLearn project, one picture per chat, saved
+from each chat's share dialog and copied here from Downloads. Claude's own choice of who and how (Desmic had asked
+for the Warden; these use the same route for the people the close-ups need most), for him to overrule.
+
+54 Mira. References: hy3d-in/mira-41-crop-20261220.png (Mira cut out of painting 41) and painting 40. Asked for:
+   no hat; blue-black curls in a loose high knot with her brass writing stylus through it; the coral cape, the
+   leaf-shaped panels of teal, gold and coral, dusk-violet trousers, low-heeled boots with brass trim, a blue cuff;
+   an A-pose; cloth hanging still.
+55 The old man of the glass flowers. References: hy3d-in/elder-40-crop-20261220.png (the third figure of painting 40)
+   and painting 40. Asked for: the same man, holding nothing, in an A-pose.
+56 A child of about seven (the one who ties Zip's scarf in the opening). Reference: painting 40 for the style only.
+   Asked for: short dark curls with one flower, a wide grin, a cream tunic with a teal leaf collar and a coral panel,
+   dusk-violet trousers, bare feet; neither clearly a boy nor a girl.
+
+Crops for the generator (each view padded square on the sheet's grey, 1536 px): hy3d-in/mira-*, elder-*, child-*
+-front/-side/-back-20261220.png. The full prompts are in the three chats named "Character Reference Sheet" and
+"Create Character Reference Sheet" of 20 December; each began: "One picture, shown here in the chat. Do NOT save it
+to disk, do not read any other file, and write no commentary. Use exactly these ... references and no others ...
+Make a modelling reference sheet of this one character for a 3D modeller: three full-figure views in one row on a
+plain flat mid-grey background ... Orthographic, no perspective ... A-pose ... Flat even studio light, no glow, no
+particles, no cast shadows on the background, no text, no numbers, no labels."
