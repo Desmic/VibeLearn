@@ -355,11 +355,23 @@ export const REPERTOIRES: Record<string, Piece[]> = {
     { clip: 'SitFloor', once: true, hold: [5, 8], pace: [.8, .9], at: 'floor', over: 'TalkHands', overPace: .85, weight: 1.4 },
     { clip: 'SitFloor', once: true, hold: [4.5, 7], pace: [.8, .9], at: 'floor', over: 'TalkPassion', overPace: .8, weight: .8 },
     { clip: 'SitFloor', once: true, hold: [3.4, 4.2], pace: [.8, .9], at: 'floor', over: 'ReachUp', overPace: .75, overLoop: false, weight: .7 },
-    { clip: 'GetUpSit', once: true, hold: [0, .3], pace: [.85, 1], at: 'floor', to: 'stand', weight: .35 },
+    // (third pass) CMU's get-up starts leaning far back on the hands (hips 54 degrees back) and shuffles 4 s before it
+    // rises: begun at 4 s (sitting up, about 20 degrees), quicker, it reads as one getting up; sat down into only so far
+    { clip: 'GetUpSit', once: true, hold: [0, .3], pace: [1.05, 1.2], blend: [.5, .7], span: [.54, 1], at: 'floor', to: 'stand', weight: .35 },
     { clip: 'BreatheShort', once: true, pace: [.85, .95], at: 'stand', weight: 1 },
     { clip: 'HandsOnHips', hold: [4, 7], at: 'stand', weight: .8 },
     { clip: 'ReachUp', once: true, pace: [.8, .9], at: 'stand', weight: .6 },
-    { clip: 'GetUpSit', back: true, once: true, hold: [0, 0], pace: [.9, 1.05], at: 'stand', to: 'floor', weight: 2.6 },
+    { clip: 'GetUpSit', back: true, once: true, hold: [0, 0], pace: [1, 1.15], blend: [.4, .6], span: [.54, 1], at: 'stand', to: 'floor', weight: 2.6 },
+  ],
+  /** (third pass) on the low stone seat round the great tree's trunk (OA_BENCH): sitting on it in the chair's ways, a few words
+   *  to the one on the ground with the hands, chin on a hand, a lean on the knees; eyes up at the bells between */
+  seat: [
+    // (the seat is low, .45 m: of the recorded sitters these have the hips low enough for it; the chair's own rest and its
+    // forward sit put the hips higher, and the feet went under the paving)
+    { clip: 'StoolAnkleChin', hold: [9, 15], pace: [.8, .9], weight: 2 },
+    { clip: 'ChairSit', hold: [4.5, 7], pace: [.65, .75], blend: [.8, 1.1], over: 'TalkHands', overPace: .85, weight: 1.3 },
+    { clip: 'StoolLean', hold: [5, 8], pace: [.8, .9], blend: [.9, 1.2], weight: 1 },
+    { clip: 'ChairSit', hold: [6, 10], pace: [.65, .75], blend: [.8, 1.1], weight: .8 },
   ],
   /** at the rail looking out at the water overhead: leaning on it, standing back a little, arms folded */
   //  (second pass: the lean held and its weight shifted at another pace, a point up at the town overhead from the lean, and
@@ -379,12 +391,15 @@ export const REPERTOIRES: Record<string, Piece[]> = {
 /** the morning's new people (painted-life.ts): their key (town-people.ts FOLK_CAST), seed, where they stand (x, z), which
  *  way they face (0: north), and their repertoire; `look`: where their eyes rest when nothing passes (a person's key, or a
  *  point x, y, z) */
-export interface LifeSpot { key: string; seed: number; at: [number, number]; face: number; rep: string; look?: string | [number, number, number] }
+export interface LifeSpot { key: string; seed: number; at: [number, number]; face: number; rep: string; look?: string | [number, number, number];
+  /** (third pass) seated on a seat whose top is this high (m): the body raised onto it by the seated clip's own hip height */
+  seat?: number }
 const BELLS: [number, number, number] = [-3.4, 5.6, -2.6];
 export const MORNING_LIFE: LifeSpot[] = [
-  // under the great tree, two sitting on the ground facing each other a little and the trunk (painting 39's circle)
-  { key: 'floorA', seed: 151, at: [-6.45, -.75], face: -.55, rep: 'floor', look: 'floorB' },
-  { key: 'floorB', seed: 152, at: [-5.45, -.45], face: .95, rep: 'floor', look: BELLS },
+  // under the great tree (third pass): one on the low stone seat round its trunk (OA_BENCH: its middle, facing out from the
+  // trunk), watching the bells; the other down on the ground at the seat's east end, turned to them (out of the roots)
+  { key: 'floorA', seed: 151, at: [-4.65, 1.15], face: 2.56, rep: 'floor', look: 'floorB' },
+  { key: 'floorB', seed: 152, at: [-5.92, .88], face: -2.93, rep: 'seat', look: BELLS, seat: .58 },
   // the gardener down in the flowers at the dais's east end, by the stall (seen from the court's middle; the west end is lost
   // in the tree's roots and shade)
   { key: 'bed', seed: 153, at: [-1.62, -3.0], face: Math.PI / 2, rep: 'gardener' },

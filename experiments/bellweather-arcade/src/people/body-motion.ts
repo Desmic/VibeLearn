@@ -15,6 +15,8 @@ export interface PlayOpts {
   /** the dead blend into it (s) */ blend?: number;
   /** once, then this clip (with these options) instead of the base */ then?: string | null; thenOpts?: PlayOpts;
   /** start this far in (0 … 1 of its length) */ from?: number;
+  /** (AN4 third pass) once: end this far in (0 … 1; played backwards, the end is this far from its start), held there */
+  till?: number;
   /** (task AN2) a clip that travels: at its start the person's root steps back by where the clip's hips begin (so a sit
    *  begun a step in front of the seat starts where they stand), and at its end steps on to where they finished (so
    *  standing up ends where they stood up to); the seen body never jumps */
@@ -127,7 +129,9 @@ export function createBodyMotion(o: {
       if (pending) start(pending.name, pending.o);
       if (act) {
         act.t += dt;
-        const a = act.a, finished = !act.o.loop && (!a.isRunning() || (a.timeScale >= 0 ? a.time >= a.getClip().duration - 1e-3 : a.time <= 1e-3));
+        const a = act.a, dur = a.getClip().duration, tl = act.o.till;
+        const finished = !act.o.loop && (!a.isRunning() || (a.timeScale >= 0 ? a.time >= (tl ?? 1) * dur - 1e-3 : a.time <= (tl ?? 0) * dur + 1e-3));
+        if (finished && !act.done && tl != null) { a.time = tl * dur; a.paused = true; }
         if (finished && !act.done) {
           if (act.o.carry && !act.o.hold) carryBy(dW.set(hips.position.x - hipsRest.x, 0, hips.position.z - hipsRest.z).clone());
           if (act.o.hold) act.done = true;

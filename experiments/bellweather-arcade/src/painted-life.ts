@@ -11,7 +11,7 @@ import { buildRealPerson, realPeopleOn, type RealPerson } from './people/real-pe
 import { MIRA_ACT, PEOPLE_MESHY } from './people/people-acting';
 import { buildFolkPerson, FOLK_CAST } from './people/town-people';   // (task PM2: the folk are the town's five, real people; PM3: a stroller's own walk)
 import { useClipFiles } from './people/clip-library';
-import { MORNING_LIFE, REPERTOIRES, CHAT_PHASES, CHAT_BEAT, PASSING_LOOK, RAIL_LOOK } from './worlds/first-words-court-acting';   // (task AN4) the morning lived
+import { COURT_SIT, MORNING_LIFE, REPERTOIRES, CHAT_PHASES, CHAT_BEAT, PASSING_LOOK, RAIL_LOOK } from './worlds/first-words-court-acting';   // (task AN4) the morning lived
 
 // Signs of life for `render=painted`: a few townsfolk in long coats and woven
 // hats (original designs, echoing the reference's inhabitants), Mira waiting at
@@ -59,7 +59,7 @@ const LINES = TOWN_LINES, AFTER = TOWN_AFTER;
 const GONE = new T.Vector3(0, 30, 46);
 
 export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true, opts: LifeOptions) {
-  void useClipFiles('cmuCrowd', 'cmuTalk', 'cmuStory', 'cmuOther', 'meshyLife', 'talk', 'feel');   // (task AN3) the recorded performers' standing, talking and leaning; (AN4) everyday life, the pair's listening
+  void useClipFiles('cmuCrowd', 'cmuTalk', 'cmuStory', 'cmuOther', 'meshyLife', 'talk', 'feel', 'sit');   // (task AN3) the recorded performers' standing, talking and leaning; (AN4) everyday life, the pair's listening
   const root = new T.Group(); root.name = 'painted-life'; scene.add(root);
   const greeters: Greeter[] = [];
   const folk: Townsperson[] = [];
@@ -86,6 +86,18 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   for (const f of TOWN_FOLK.stand) place(f.seed, f.at[0], f.at[1], f.face, f.base, f.key);
   // (task AN4) the morning's new people: not greeters (they have no lines); they look at what passes
   for (const f of MORNING_LIFE) place(f.seed, f.at[0], f.at[1], f.face, 'Idle', f.key, false, f.rep);
+  // (third pass) one seated on a seat (the stone round the tree): raised onto it by how far down their hips are in the clip
+  // playing, as the court's sitters are (court-scene.ts): the hips' rest height, their standing height, the seat's top
+  const benched: { p: Townsperson; top: number; hipsY: number; stand: number }[] = [];
+  for (const f of MORNING_LIFE) { const p = byKey.get(f.key), h = p?.bones.Hips; if (!p || f.seat == null || !h) continue;
+    p.root.updateMatrixWorld(true); seated.add(p);
+    benched.push({ p, top: f.seat, hipsY: h.position.y || 1, stand: (h.getWorldPosition(new T.Vector3()).y - p.root.position.y) || .8 }); }
+  const SIT_HIPS = COURT_SIT.seatedHips as Record<string, number>;
+  const seatTick = () => { for (const b of benched) {
+    const h = b.p.bones.Hips!, sr = SIT_HIPS[b.p.acting?.name ?? ''] ?? SIT_HIPS[COURT_SIT.idle];
+    const k = T.MathUtils.clamp((1 - h.position.y / b.hipsY) / (1 - sr), 0, 1);
+    // (never more than 2 cm under the paving: a tall body on a low seat sits a little higher on it instead)
+    b.p.root.position.y = .13 + k * Math.max(-.02, b.top + COURT_SIT.clear - .13 - b.stand * sr); } };
   // (task AN4) the pair by the outlook: the recorded conversation, then one tells while the other listens, then they swap
   const chatA = byKey.get('chatA') as RealPerson | undefined, chatB = byKey.get('chatB') as RealPerson | undefined;
   const chat = { i: -1, t: 0, secs: 0, beat: false, on: !!(lifeOn && chatA?.idle && chatB?.idle) };
@@ -201,7 +213,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     const w = a.base > 0 ? rest() : null; p.lookAt(w ? attHead.copy(w) : null);
   }
   const tick = (dt: number, reduced: boolean, zip?: { pos: T.Vector3, speed: number }) => {
-    t += dt;
+    t += dt; seatTick();
     // (AN4 second pass) how fast he goes, from where he is (his own speed is the stick's; carried or set, he moves too)
     if (zip) { if (dt > 0) zipMoved += (Math.hypot(zip.pos.x - zipHead.x, zip.pos.z - zipHead.z) / dt - zipMoved) * Math.min(1, dt * 4); zipHead.copy(zip.pos).setY(zip.pos.y + 1.5); }
     // alarm (the Warden's ship overhead): everyone stops, turns and stares up at it

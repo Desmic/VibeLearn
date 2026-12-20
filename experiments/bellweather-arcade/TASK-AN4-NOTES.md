@@ -145,3 +145,25 @@ frames (quality/an4/r2/make-old) are blurred by depth of field at that lens and 
 - ClapSit in the city level needs PF2's play to call the court's offer when a thing is made (src/city/play.ts: not mine).
 - The bells: no ring event to hang a look-up on. The child does not travel, so it never runs past the dozer.
 - The child's right lid a touch dark; the lid's lash line could be thinner on the baker.
+
+# Third pass (supervisor, after 5215c25)
+- The stone seat round the great tree (OA_BENCH, OA1's): floorB (topknot) sits on it at (-5.92, .88), facing out from the trunk
+  (face -2.93 in MORNING_LIFE's convention: .21 faced the trunk), repertoire `seat`; floorA (seagreen) on the ground at its east
+  end (-4.65, 1.15), out of the roots, turned to them. painted-life raises the seated one onto the seat as the court's sitters
+  are (the clip's own hip height; never more than 2 cm under the paving). The seat is low (.45 m): ChairIdle and ChairSitF have
+  the hips too high for it (the feet went 10-16 cm under the paving: first r3 run), so the seat's clips are StoolAnkleChin,
+  ChairSit (+TalkHands), StoolLean.
+- The floor get-up: CMU's GetUpSit starts leaning far back on the hands (hips 54 degrees back) and shuffles 4 s before rising.
+  Now played from 54 % (sitting up, ~20 degrees) at pace 1.05-1.2; sat down into only as far (`span`, a played part of a
+  once-clip: repertoire.ts; `till` in body-motion's PlayOpts).
+- The child's lids: each eye had picked its own skin point; the left took a redder, brighter one. One point for both now
+  (the second eye keeps the first's unless clearly worse); all twelve rebuilt. Strip: quality/an4/r3/lids-strip.jpg.
+## Third pass, watched (RTX, High, 844x390, muted)
+- Seat (look2, 150 s, video2): topknot on the stone seat (chin on a hand, talking hands, a lean on the knees), feet on the paving
+  (root .110-.131, the paving .13); seagreen on the ground beside, talking with hands, stretching. No get-up came in 150 s.
+- Get-up forced (getup, video-getup): rises in about 1.5 s from cross-legged (hand down, knee up, crouch, up), no lying back;
+  sits down in about 1.5 s. After sitting she faces away until SitFloor blends back.
+- Child: ExcitedWalk seen on screen (look2 child-14..17): hopping in place, feet off the ground, at the stream's edge.
+- cmu-other is warm: Zip's react('startle') at the moment the run is ready gives StartleJump at once (painted-life loads the
+  file at boot). Nothing to change.
+- The getup run's page had a shader error from OA1's uniforms (uOaFoG redefinition): their work in progress in out/, not mine.

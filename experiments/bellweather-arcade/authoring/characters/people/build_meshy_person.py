@@ -421,6 +421,7 @@ def stage_face():
     exR, exL, ez, hw, hh = P['eyes']
     parts = []
     lid_basis, lid_blink = [], []
+    shared = {}   # (AN4 third pass) the lid's skin point, chosen over both eyes' surroundings at once and used for both
     for side, ex in (('R', exR), ('L', exL)):
         C, R = LID['cols'], P.get('lidRows', LID['rows']); HW, HH = hw * LID['over'], hh * LID['over']
         verts, uvs, closed, nrms = [], [], [], []
@@ -464,7 +465,12 @@ def stage_face():
             def cost(u):
                 col, cs = map_at(u, 'Colour', 2); nr, ns = map_at(u, 'Normal', 2)
                 return float(np.linalg.norm(col - ring)) + 1.5 * cs + 2 * float(np.linalg.norm(nr - np.array([.5, .5, 1.]))) + 2 * ns
+            # (AN4 third pass) one skin point for both lids: each side alone could pick its own (the child's left took a
+            # redder, brighter spot than its right: one lid read dark and warm against the other); the second eye weighs the
+            # first's choice against its own and keeps it unless clearly worse
             if pool: uv_skin = min(pool + [uv_skin], key=cost)
+            if 'skin' in shared and cost(shared['skin']) < cost(uv_skin) + .12: uv_skin = shared['skin']
+            shared.setdefault('skin', uv_skin)
         las = [surface(bvh, ex, ez + hh * (.5 + .1 * i)) for i in range(8)]
         las = [tri_uv(me, c[2], c[0]) for c in las if c[0] is not None]
         uv_lash = min(las, key=lambda u: float(paint_at(u).sum())) if las else uv_skin
