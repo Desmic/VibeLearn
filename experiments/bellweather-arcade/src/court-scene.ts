@@ -9,6 +9,7 @@ import type { Soundscape } from './kit/soundscape';
 import { COURT_ACTORS, COURT_CLOSE_IN, COURT_ZIP, LOOKS, ACTING_FEELINGS, GLASS_LILY, type CourtActor } from './worlds/first-words-court-acting';
 import { ZIP_V3_WIND } from './worlds/zip-v3-feelings';
 import { buildRealPerson, realPeopleOn } from './people/real-people';   // (task PM1: the old man of the glass flowers is a real person)
+import type { ClipStage } from './stage-clips';
 
 // The court's morning as a directed scene (task SC1, scene A; docs/DIRECTING.md). Five small scenes played by the town's
 // people (worlds/first-words-court-acting.ts, kit/acting.ts); when the player slows near one of them the film comes in
@@ -79,19 +80,33 @@ export function buildCourtScene(scene: T.Scene, o: {
       const f = a.f; if (!f) return;
       if (a.took && a.took.t < 3.2) {
         const k = Math.min(1, a.took.t / .5) * Math.min(1, (3.2 - a.took.t) / .6);
-        applyPose(bones, f.pose, (1 - k), f.hips);
+        applyPose(bones, f.pose, (1 - k) * (a.d.clipPose ?? 1), f.hips);
         applyPose(bones, { UpperArmL: [.75, 0, .25], LowerArmL: [.95, 0, 0], UpperArmR: [.75, 0, -.25], LowerArmR: [.95, 0, 0], Head: [-.22, 0, 0], Chest: [.05, 0, 0] }, k);
-      } else applyPose(bones, f.pose, 1, f.hips);
+      } else applyPose(bones, f.pose, a.d.clipPose ?? 1, f.hips);
       void dt;
     };
     actors.push(a);
   }
   const byId = new Map(actors.map(a => [a.d.id, a]));
+  // (task AN1) `?stage=clips`: the clip stage (src/stage-clips.ts) stands on the court, loaded only when asked for
+  let stage: ClipStage | null = null;
+  if (new URLSearchParams(location.search).get('stage') === 'clips') import('./stage-clips').then(m => { stage = m.buildClipStage(scene, o.clips); });
   // (task SN1) those played in step with another start together, and start again each time their lead does
   const leadLoop = new Map<string, number>();
   for (const a of actors) if (a.d.follows) { const l = byId.get(a.d.follows); if (l) { l.act.restart(); a.act.restart(); leadLoop.set(l.d.id, 0); } }
   /** where each actor's performance was last frame (for the slots) */
   const lastT = new Map<string, number>();
+  // (task AN1) the clips under each performance: where it was last frame, and how many times it has gone round
+  const clipT = new Map<string, number>(), turns = new Map<string, number>();
+  const clipsAt = (a: Actor, t: number) => {
+    const C = a.d.clips; if (!C || !a.p.play) return;
+    const was = clipT.get(a.d.id); clipT.set(a.d.id, t); if (was == null) return;
+    const wrapped = t < was - .5; let n = turns.get(a.d.id) ?? 0; if (wrapped) turns.set(a.d.id, ++n);
+    for (const c of C) {
+      if ((n % (c.every ?? 1)) !== (c.on ?? 0)) continue;
+      if (wrapped ? c.at <= t : was < c.at && c.at <= t) a.p.play(c.stop ? null : c.clip ?? null, c.opts as never);
+    }
+  };
   const SLOT_NEAR = 2.6;
   const ci = createCloseIn(COURT_CLOSE_IN, o.clear);
   const subjects = actors.map(a => ({ id: a.d.id, at: a.at, head: a.eyes, get facing() { return a.p.root.rotation.y; } }));
@@ -124,6 +139,7 @@ export function buildCourtScene(scene: T.Scene, o: {
     get times() { return Object.fromEntries(actors.map(a => [a.d.id, +(a.f?.t ?? 0).toFixed(2)])); },
     get seen() { return { ...ci.seen, focus: focus.toArray().map(v => +v.toFixed(2)), soft: +soft.toFixed(2), cam: ci.pos.toArray().map(v => +v.toFixed(2)), eyes: on?.eyes.toArray().map(v => +v.toFixed(2)) }; },
     tick(dt, reduced, zip, busy) {
+      stage?.tick(dt, reduced);
       // the people: acting, eyes, faces
       actors.forEach((a, i) => {
         a.p.head.getWorldPosition(a.eyes); a.eyes.y += .07 * (a.d.scale ?? 1);
@@ -131,6 +147,8 @@ export function buildCourtScene(scene: T.Scene, o: {
         a.f = a.act.tick(reduced || gone ? 0 : dt * (1 - stillK));
         if (leadLoop.has(a.d.id) && a.f.loop !== leadLoop.get(a.d.id)) { leadLoop.set(a.d.id, a.f.loop); for (const b of actors) if (b.d.follows === a.d.id) b.act.restart(); }
         if (gazeAt && !walking.has(a.d.id)) { const want = Math.atan2(-(gazeAt.x - a.at.x), -(gazeAt.z - a.at.z)), d = Math.atan2(Math.sin(want - a.p.root.rotation.y), Math.cos(want - a.p.root.rotation.y)); a.p.root.rotation.y += d * Math.min(1, dt * (whiteK > .5 ? .6 : 1.4)); }
+        if ((walking.has(a.d.id) || gone || gazeAt) && a.p.acting?.name) a.p.play?.(null);
+        else if (!gazeAt && !gone) clipsAt(a, a.f.t);
         if (walking.has(a.d.id)) { a.p.setBase('Stroll'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, .55, reduced, 0); return; }
         if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, 0, reduced, 1); return; }
         if (gazeAt) { a.p.lookAt(whiteK > .5 || stillK < .5 ? gazeAt : downAt(a, looks[i])); a.p.feel(whiteK > .5 ? 'eased' : stillK > .5 ? 'lost' : 'shocked'); a.p.update(dt, 0, reduced, stillK); return; }

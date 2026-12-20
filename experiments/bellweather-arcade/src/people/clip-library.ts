@@ -1,0 +1,42 @@
+import type * as T from 'three';
+import { loadBakedClips } from '../zip-rig';
+
+// The shared clip library beyond the first file (task AN1; tools/bake-ual.js, tools/bonemaps/ual1.json). The game
+// loads `zip-ual-clips.json` (locomotion and everyday) at the start; the acting clips (kneel and fix, crouch, sit down
+// and up, the spell, a flinch, a push, a held torch) come from `ual-acting.json` the first time a body asks for one;
+// `ual-other.json` (combat, pistol, swimming) is only for the clip stage. All are baked on the same 17-bone skeleton.
+
+export const CLIP_FILES = { core: '/characters/zip-ual-clips.json', acting: '/characters/ual-acting.json', other: '/characters/ual-other.json' } as const;
+/** which file each acting clip is in (so a body knows whether to wait for it) */
+export const ACTING_CLIPS = ['CrouchIdle', 'CrouchWalk', 'KneelFix', 'HitChest', 'HitHead', 'Push', 'SitDown', 'SitUp', 'SpellEnter', 'SpellIdle', 'SpellCast', 'SpellExit', 'TorchIdle', 'Driving', 'Death'];
+
+const loaded = new Map<string, Promise<T.AnimationClip[]>>();
+/** one of the extra files, fetched once and shared */
+export function clipFile(which: keyof typeof CLIP_FILES): Promise<T.AnimationClip[]> {
+  let p = loaded.get(which);
+  if (!p) { p = loadBakedClips(CLIP_FILES[which]).catch(e => { console.warn('[clips] unavailable', which, e); return []; }); loaded.set(which, p); }
+  return p;
+}
+/** the acting clips by name, once loaded (null until then; starts the load) */
+let acting: Map<string, T.AnimationClip> | null = null, asked = false;
+export function actingClip(name: string): T.AnimationClip | null | undefined {
+  if (!acting) { if (!asked) { asked = true; clipFile('acting').then(list => { acting = new Map(list.map(c => [c.name, c])); }); } return null; }
+  return acting.get(name);
+}
+/** start the acting file's load early (a scene that will act) */
+export function preloadActing() { actingClip(''); }
+
+/** any clip by name from the files loaded so far (core and acting are asked for on the first call; `other` only once
+ *  something has loaded it with clipFile('other')); null until its file is in */
+const byName = new Map<string, T.AnimationClip>(); let askedAll = false;
+export function findClip(name: string): T.AnimationClip | null {
+  if (!askedAll) { askedAll = true; for (const w of ['core', 'acting'] as const) clipFile(w).then(list => { for (const c of list) if (!byName.has(c.name)) byName.set(c.name, c); }); }
+  return byName.get(name) ?? null;
+}
+/** (the stage) every file, all clips by name */
+export async function allClips(): Promise<T.AnimationClip[]> {
+  findClip('');
+  const lists = await Promise.all((['core', 'acting', 'other'] as const).map(w => clipFile(w)));
+  for (const list of lists) for (const c of list) if (!byName.has(c.name)) byName.set(c.name, c);
+  return lists.flat();
+}

@@ -1074,12 +1074,15 @@ export function proceduralClips(bones: Record<string, T.Bone>): T.AnimationClip[
 // Library clips baked for Zip's skeleton by tools/bake-ual.js (Quaternius UAL, CC0).
 export async function loadBakedClips(url: string): Promise<T.AnimationClip[]> {
   const res = await fetch(url); if (!res.ok) throw Error(`clips unavailable (${res.status})`);
-  const data = await res.json() as { clips: { name: string, duration: number, fps: number, tracks: Record<string, number[]>, hips: number[] }[] };
+  // (task AN1) a clip says its frame count (older files: from the hips); a file baked without a hips track (the Warden's
+  // upper body) has none; meta.hipsBone names the bone the hips' place drives (default Hips)
+  const data = await res.json() as { meta?: { hipsBone?: string }, clips: { name: string, duration: number, fps: number, frames?: number, tracks: Record<string, number[]>, hips?: number[] }[] };
+  const hipsBone = data.meta?.hipsBone ?? 'Hips';
   return data.clips.map(c => {
-    const n = c.hips.length / 3, times = new Float32Array(n);
+    const n = c.frames ?? (c.hips ? c.hips.length / 3 : Object.values(c.tracks)[0].length / 4), times = new Float32Array(n);
     for (let i = 0; i < n; i++) times[i] = Math.min(c.duration, i / c.fps);
     const tracks: T.KeyframeTrack[] = Object.entries(c.tracks).map(([bone, q]) => new T.QuaternionKeyframeTrack(`${bone}.quaternion`, times, q));
-    tracks.push(new T.VectorKeyframeTrack('Hips.position', times, c.hips));
+    if (c.hips) tracks.push(new T.VectorKeyframeTrack(`${hipsBone}.position`, times, c.hips));
     return new T.AnimationClip(c.name, c.duration, tracks);
   });
 }

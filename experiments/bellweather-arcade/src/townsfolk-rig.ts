@@ -4,8 +4,9 @@ import { mulberry32 } from './vendor/rng';
 import { proceduralClips } from './zip-rig';
 import { assembleLook, townsfolkLook, type BodyKit, type Look } from './kit/body-kit';
 import { buildExtras, flyingKite } from './kit/body-extras';
-import { poseBase } from './kit/pose-hold';
 import { addFaceMorphs, createFace, faceCue, type Face } from './kit/face-rig';
+import { createBodyMotion, type PlayOpts } from './people/body-motion';
+import { GAZE, type LifeNumbers } from './kit/motion-layers';
 
 // Townsfolk on the same humanoid skeleton (bone names) as Zip, so one library
 // of baked clips animates every inhabitant. Long coats are skinned to the hips
@@ -22,6 +23,9 @@ const J: Record<Bn, [number, number, number, Bn | null]> = {
 };
 const ORDER = Object.keys(J) as Bn[];
 const ZIP_HIP = .74;
+/** (task AN1) how a townsperson stands when nothing is asked of them (kit/motion-layers.ts createLifeLayer): each one's
+ *  breath, weight shift and stance are drawn from these ranges by their seed */
+export const TOWNSFOLK_LIFE = { rate: [.2, .3], amp: [.018, .03], secs: [7, 13], travel: [.012, .026], roll: [.02, .045], elbow: [.08, .3], tilt: [-.05, .05], stoop: [-.06, .02] };
 
 const skinTones = ['#8a5a44', '#c99576', '#5e3b2e', '#e0b08c'];
 const coats = ['#2d4f7a', '#c8733f', '#6b4f8a', '#e6d7b8', '#3f6d6a', '#9b4a52'];
@@ -73,6 +77,10 @@ export interface Townsperson {
   headScale: number;
   /** (task SC1) their lines of light gone white (0 … 1) and their colour gone (0 … 1), eased */
   soul(white: number, drain: number): void;
+  /** (task AN1) a captured clip acted over the standing one (people/body-motion.ts PlayOpts; null: back to it) */
+  play?(name: string | null, o?: PlayOpts): void;
+  /** (task AN1) the clip acting now, how long it has played, and whether it holds its last frame */
+  readonly acting?: { name: string | null; t: number; done: boolean };
 }
 
 // Hips translation in library clips is authored for Zip's hip height; rescale per body.
@@ -154,48 +162,46 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
   const kite = bodyLook?.kite ? flyingKite(bodyLook.kite.sail, bodyLook.kite.line) : null, kiteAt = new T.Vector3(), handAt = new T.Vector3(); let kiteT = r() * 9;
   if (kite) root.add(kite.group);
 
-  const mixer = new T.AnimationMixer(body);
   // drawn lately and near: animated every frame; else (off screen, or beyond 15 m) about ten times a second, which
   // nobody can see, and the pose is never more than 0.1 s behind when they come back into view (task P)
   let owed = 0;
   const clips = [...adapt(library.filter(c => ['Idle', 'Talk', 'Stroll', 'Interact'].includes(c.name)), J.Hips[1]), ...proceduralClips(bones).filter(c => c.name === 'Wave')];
-  const actions: Record<string, T.AnimationAction> = {};
-  for (const c of clips) { const a = mixer.clipAction(c); actions[c.name] = a; if (c.name === 'Wave') { a.setLoop(T.LoopOnce, 1); } else { a.play(); a.setEffectiveWeight(0); a.time = r() * c.duration; } }
-  let base: 'Idle' | 'Talk' | 'Stroll' = 'Idle'; const weights: Record<string, number> = { Idle: 1, Talk: 0, Stroll: 0 };
+  // (task AN1) the clips through people/body-motion.ts (one standing clip, acted clips over it, dead-blended), a breath,
+  // weight shift and stance of their own, feet that stay down, eyes that lead the head
+  const L = TOWNSFOLK_LIFE, pick = (r2: number[]) => r2[0] + r() * (r2[1] - r2[0]);
+  const elbow = pick(L.elbow), life: LifeNumbers = { breath: { rate: pick(L.rate), amp: pick(L.amp) }, shift: { secs: pick(L.secs), travel: pick(L.travel), roll: pick(L.roll) },
+    side: r() < .5 ? 1 : -1, phase: r(), stance: { Spine: [pick(L.stoop), 0, 0], Head: [0, 0, pick(L.tilt)], LowerArmL: [elbow * (.7 + r() * .6), 0, 0], LowerArmR: [elbow * (.7 + r() * .6), 0, 0] } };
+  const bm = createBodyMotion({ root, body, bones: bones as Record<string, T.Bone>, order: ORDER.map(n => bones[n]), clips, rnd: r, skip: ['Wave'], more: library, life,
+    adapt: c => adapt([c], J.Hips[1])[0], gaze: { ...GAZE, eyes: [.4, .25], glance: [.75, .16] } });
+  const actions = bm.actions; actions.Wave?.setLoop(T.LoopOnce, 1);
+  let standK = 1;
   let looking = false; const look = new T.Vector3(), lp = new T.Vector3(), np = new T.Vector3(); const hl = new T.Euler(); const q = new T.Quaternion(), e = new T.Euler(), tmp = new T.Vector3();
   let waving: T.AnimationAction | null = null;
-  // The head look is added on top of the animated pose. Clips without head/neck tracks leave
-  // those bones alone, so the look must start from the rest pose each frame or it piles up
-  // (3 Oct F15 play-test: heads spun like tops while people stared at the sky).
-  // (from the clips' last pose, not rest: kit/pose-hold.ts, the 11 Oct idle flicker)
-  // (task SC1: every bone, since acting is laid over any of them; and the hips' place, which acting shifts)
-  const look0 = poseBase(ORDER.map(n => bones[n])), hipsAt = bones.Hips.position.clone();
+  // (the head look is added on top of the animated pose, from the clips' last pose each frame: kit/pose-hold.ts, kept
+  // by people/body-motion.ts with the hips' place, which acting shifts)
   let offer = 0;
   const present = new T.Quaternion().setFromEuler(new T.Euler(.98, 0, .12));
   const unfold = new T.Quaternion().setFromEuler(new T.Euler(1.21, 0, 0));
   // breathing: the chest rises a few millimetres (each person on their own rhythm)
-  const chestY = bones.Chest.position.y, breathRate = 1.45 + r() * .5; let breath = r() * 6, felt: string | null = null, eyeX = 0, eyeY = 0, idleT = 2 + r() * 5, idleY = 0, idleP = 0;
+  const breathRate = 1.45 + r() * .5; let breath = r() * 6, felt: string | null = null, eyeX = 0, eyeY = 0;
   const me: Townsperson = {
     root, head: bones.Head, headTop, face, speaker: null, saying: null,
     bones: bones as Record<string, T.Bone>, act: null, headScale: 1,
     soul(w, d) { soulWant.set(w, d); },
     feel(n) { felt = n; },
-    setBase(n) { base = n; },
+    setBase(n) { bm.setBase(n); },
+    play(n, o) { bm.play(n, o); },
+    get acting() { return bm.acting; },
     wave() { const a = actions.Wave; if (!a) return; a.reset(); a.fadeIn(.2); a.play(); waving = a; },
     lookAt(p) { looking = !!p; if (p) look.copy(p); },
     update(dt, moving, reduced, still = 0) {
       owed += dt;
       if ((performance.now() - seenAt > 250 || camDist > 15) && owed < .1) return;
       dt = owed; owed = 0;
-      for (const k of ['Idle', 'Talk', 'Stroll']) {
-        const target = (k === base ? 1 : 0) * (waving && waving.isRunning() ? .35 : 1);
-        weights[k] += (target - weights[k]) * Math.min(1, dt * 5);
-        actions[k]?.setEffectiveWeight(weights[k]);
-      }
       if (actions.Stroll) actions.Stroll.timeScale = T.MathUtils.clamp(moving / .9, .4, 1.3);
       if (waving && !waving.isRunning()) waving = null;
-      look0.restore(); bones.Hips.position.copy(hipsAt);
-      mixer.update(reduced ? 0 : dt * (1 - still)); look0.keep(); hipsAt.copy(bones.Hips.position);
+      standK = T.MathUtils.damp(standK, moving < .05 ? 1 : 0, 4, dt);
+      bm.pre(reduced ? 0 : dt, still, reduced ? 0 : standK * (1 - still * .5), standK, waving ? .35 : 1);
       soulNow.x += (soulWant.x - soulNow.x) * Math.min(1, dt * 2.2); soulNow.y += (soulWant.y - soulNow.y) * Math.min(1, dt * 1.2);
       if (me.headScale !== 1 || bones.Head.scale.x !== 1) bones.Head.scale.setScalar(me.headScale);
       if (me.act) me.act(bones as Record<string, T.Bone>, dt);
@@ -204,25 +210,24 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
         bones.UpperArmR.quaternion.slerp(present, offer);
         bones.LowerArmR.quaternion.slerp(unfold, offer);
       }
+      // (task AN1) the feet stay where they are down while the body moves over them
+      bm.feet(dt, reduced ? 0 : standK);
+      // the look (kit/motion-layers.ts createGaze): the eyes go first, the head after them; their own glances otherwise
       if (looking && !reduced) {
         root.updateMatrixWorld(true); bones.Neck.getWorldPosition(tmp);
         root.worldToLocal(lp.copy(look)); root.worldToLocal(np.copy(tmp));
         const d = lp.sub(np); eyeX = T.MathUtils.clamp(Math.atan2(-d.x, -d.z), -1.6, 1.6); eyeY = T.MathUtils.clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -.7, .6);
-        const yaw = T.MathUtils.clamp(eyeX, -1.1, 1.1), pitch = T.MathUtils.clamp(eyeY, -.4, .3);
-        hl.x += (pitch - hl.x) * Math.min(1, dt * 4); hl.y += (yaw - hl.y) * Math.min(1, dt * 4);
-      } else {
-        // left to themselves, people glance about now and then (a look aside, a look up), then back
-        idleT -= dt * (1 - still); if (idleT <= 0) { const away = r() < .55; idleY = away ? (r() * 2 - 1) * .75 : 0; idleP = away ? (r() * 2 - 1) * .14 + .04 : 0; idleT = away ? 1.4 + r() * 2.2 : 3 + r() * 6; }
-        const k = Math.min(1, dt * (reduced ? 0 : 2.2)); hl.x += (idleP - hl.x) * k; hl.y += (idleY - hl.y) * k;
-        if (face && (idleY || idleP)) face.glance(-idleY * .6, idleP * 1.5);
-      }
+        bm.gaze.look(eyeX, eyeY);
+      } else bm.gaze.look(null);
+      const g = bm.gaze.update(reduced ? 0 : dt, still);
+      hl.set(T.MathUtils.clamp(g.headPitch, -.4, .3), T.MathUtils.clamp(g.headYaw, -1.1, 1.1), 0);
+      if (face) { face.glance(-g.eyeYaw / .45, g.eyePitch / .3 + (looking ? .1 : 0)); if (g.blink) face.blink(); }
       if (kite && bodyLook?.kite) { kiteT += reduced ? 0 : dt * (1 - still); root.updateMatrixWorld(true); const o = bodyLook.kite.at; kiteAt.copy(root.position).add(tmp.set(o[0], o[1], o[2])); root.worldToLocal(kiteAt); bones.HandR.getWorldPosition(handAt); root.worldToLocal(handAt); kite.tick(handAt, kiteAt, kiteT); }
       bones.Head.quaternion.multiply(q.setFromEuler(e.set(hl.x, hl.y * .65, 0)));
       bones.Neck.quaternion.multiply(q.setFromEuler(e.set(0, hl.y * .35, 0)));
-      breath += dt * breathRate; bones.Chest.position.y = chestY + Math.sin(breath) * .0035;
+      if (g.chestYaw) bones.Chest.quaternion.multiply(q.setFromEuler(e.set(0, g.chestYaw, 0)));
+      breath += dt * breathRate;
       if (face) {
-        // the eyes lead the head (it turns slower) and take whatever turn the neck can't
-        if (looking) face.glance(-(eyeX - hl.y) / .45, (eyeY - hl.x) / .3 + .1);
         const c = faceCue(me.saying ?? me.speaker);
         face.talk(c?.talk ?? 0); face.feel(c?.feel ?? felt);
         // a speaking head nods a little with the words

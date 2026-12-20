@@ -1,4 +1,6 @@
 import type { Performance } from '../kit/acting';
+import { GAZE, type GazeNumbers, type LifeNumbers } from '../kit/motion-layers';
+import type { PlayOpts } from './body-motion';
 
 // The real people's look, face and motions (task PM1; src/people/real-people.ts). Numbers, not code.
 // Pose turns as the court's acting writes them (worlds/first-words-court-acting.ts): radians added to a bone over the
@@ -85,3 +87,24 @@ export const PEOPLE_CLOTH: Record<string, { walk: number; wind: number; rate: nu
 /** Mira under the Warden (painted-life.ts): how long her look to Zip holds on her second answer (s) */
 export const MIRA_ACT = { lookSecs: 2.2, turn: .3 };
 /** (her body turns this part of the way to Zip for the look; the head the rest) */
+
+/** (task AN1) how each of them stands when nothing is asked of them (kit/motion-layers.ts createLifeLayer): a breath
+ *  (per s, the chest's lift in rad), a slow shift of weight from leg to leg (s for the whole, m the hips travel, rad
+ *  their roll), and a stance held over the clip (rad per bone, as the acting writes them). Mira stands up, light, the
+ *  weight moving often; the old man stoops a little, breathes slower, his elbows soft and his weight shifts seldom. */
+export const PEOPLE_LIFE: Record<'mira' | 'elder', LifeNumbers> = {
+  mira: { breath: { rate: .26, amp: .028 }, shift: { secs: 8.5, travel: .024, roll: .04 }, side: 1,
+    stance: { Head: [.03, 0, .05], Chest: [.02, 0, 0], UpperArmL: [.03, 0, .02], LowerArmL: [.16, 0, 0], UpperArmR: [.06, 0, -.03], LowerArmR: [.22, 0, 0] } },
+  elder: { breath: { rate: .21, amp: .024 }, shift: { secs: 12, travel: .015, roll: .025 }, side: -1,
+    stance: { Spine: [-.07, 0, 0], Chest: [-.06, 0, 0], Neck: [.06, 0, 0], Head: [.03, 0, -.04], UpperArmL: [.05, 0, .03], LowerArmL: [.24, 0, 0], UpperArmR: [.05, 0, -.03], LowerArmR: [.28, 0, 0] } },
+};
+/** their eyes and head (kit/motion-layers.ts createGaze): the eyes' reach is the face rig's (PEOPLE_FACE eyeYaw, eyePitch) */
+export const PEOPLE_GAZE: GazeNumbers = { ...GAZE, eyes: [.34, .2], glance: [.6, .13], glanceEvery: [1.8, 4.6], headRate: 6 };
+
+/** (task AN1) motions acted on a captured clip (people/body-motion.ts, the acting file): the clip and how it plays,
+ *  and how much of the motion's coded pose is still laid over it (0 … 1) */
+export const PEOPLE_CLIP_MOTIONS: Partial<Record<Motion, { clip: string; opts?: PlayOpts; pose?: number }>> = {
+  // Mira's dome: a thing spoken into being: the hands gather (SpellEnter) and stay up holding it (SpellIdle), the dome's
+  // own open palms laid at half over them
+  dome: { clip: 'SpellEnter', opts: { speed: 1.1, blend: .3, then: 'SpellIdle', thenOpts: { loop: true, speed: .8 } }, pose: .5 },
+};

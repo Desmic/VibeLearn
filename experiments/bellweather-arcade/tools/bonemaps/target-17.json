@@ -1,0 +1,24 @@
+{
+ "about": "The shared clip skeleton: 17 bones with no turn at rest, arms hanging, front -Z, up +Y, feet on y 0 (the code-built Zip's JOINTS in src/zip-rig.ts, 1.75 units tall). Every clip file under public/characters/ is baked onto it; Zip v3, the real people and the townsfolk play it with their own hip height (and Zip v3 turns its arms into his A pose).",
+ "forward": [0, 0, -1],
+ "hips": "Hips",
+ "joints": {
+  "Hips": [0, 0.74, 0, null],
+  "Spine": [0, 0.88, 0, "Hips"],
+  "Chest": [0, 1.04, 0, "Spine"],
+  "Neck": [0, 1.24, 0, "Chest"],
+  "Head": [0, 1.36, 0, "Neck"],
+  "UpperArmL": [-0.235, 1.16, 0, "Chest"],
+  "LowerArmL": [-0.29, 0.9, 0.015, "UpperArmL"],
+  "HandL": [-0.28, 0.7, -0.005, "LowerArmL"],
+  "UpperArmR": [0.235, 1.16, 0, "Chest"],
+  "LowerArmR": [0.29, 0.9, 0.015, "UpperArmR"],
+  "HandR": [0.28, 0.7, -0.005, "LowerArmR"],
+  "UpperLegL": [-0.1, 0.68, 0, "Hips"],
+  "LowerLegL": [-0.12, 0.4, 0.005, "UpperLegL"],
+  "FootL": [-0.14, 0.11, 0, "LowerLegL"],
+  "UpperLegR": [0.1, 0.68, 0, "Hips"],
+  "LowerLegR": [0.12, 0.4, 0.005, "UpperLegR"],
+  "FootR": [0.14, 0.11, 0, "LowerLegR"]
+ }
+}

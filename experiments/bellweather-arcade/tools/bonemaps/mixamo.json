@@ -1,0 +1,26 @@
+{
+ "about": "Mixamo's skeleton (mixamorig names, T pose; as FBXLoader reads them, without the colon) onto the shared 17-bone clip skeleton. For Mixamo clips once Desmic has an Adobe ID (raw FBX stays in git-ignored assets/third-party/mixamo/). The source below is the only Mixamo-rigged file on disk today (a T pose, one frame): it proves the FBX path. Point source at a downloaded clip FBX and list its take in outputs.",
+ "source": "../../assets/third-party/mixamo/mira-studio-12k-mixamo-rig-tpose-20261211.fbx",
+ "target": "target-17.json",
+ "fps": 30,
+ "library": "Mixamo (Adobe): royalty free in games; raw files not redistributed",
+ "facing": [["mixamorigLeftFoot", "mixamorigLeftToeBase"], ["mixamorigRightFoot", "mixamorigRightToeBase"]],
+ "up": ["mixamorigHips", "mixamorigHead"],
+ "hips": "mixamorigHips",
+ "bones": {
+  "Hips": "mixamorigHips", "Spine": "mixamorigSpine", "Chest": "mixamorigSpine2", "Neck": "mixamorigNeck", "Head": "mixamorigHead",
+  "UpperArmL": "mixamorigLeftArm", "LowerArmL": "mixamorigLeftForeArm", "HandL": "mixamorigLeftHand",
+  "UpperArmR": "mixamorigRightArm", "LowerArmR": "mixamorigRightForeArm", "HandR": "mixamorigRightHand",
+  "UpperLegL": "mixamorigLeftUpLeg", "LowerLegL": "mixamorigLeftLeg", "FootL": "mixamorigLeftFoot",
+  "UpperLegR": "mixamorigRightUpLeg", "LowerLegR": "mixamorigRightLeg", "FootR": "mixamorigRightFoot"
+ },
+ "dir": {
+  "UpperArmL": ["mixamorigLeftForeArm", "LowerArmL"], "LowerArmL": ["mixamorigLeftHand", "HandL"], "HandL": ["mixamorigLeftHandIndex1", null],
+  "UpperArmR": ["mixamorigRightForeArm", "LowerArmR"], "LowerArmR": ["mixamorigRightHand", "HandR"], "HandR": ["mixamorigRightHandIndex1", null],
+  "UpperLegL": ["mixamorigLeftLeg", "LowerLegL"], "LowerLegL": ["mixamorigLeftFoot", "FootL"], "FootL": ["mixamorigLeftToeBase", null],
+  "UpperLegR": ["mixamorigRightLeg", "LowerLegR"], "LowerLegR": ["mixamorigRightFoot", "FootR"], "FootR": ["mixamorigRightToeBase", null]
+ },
+ "tdir": { "HandL": [0, -1, -0.05], "HandR": [0, -1, -0.05], "FootL": [0, -0.35, -1], "FootR": [0, -0.35, -1] },
+ "upright": ["Hips", "Spine", "Chest", "Neck", "Head"],
+ "outputs": [ { "file": "public/characters/mixamo-clips.json", "clips": { "mixamo.com": "MixamoTPose" } } ]
+}

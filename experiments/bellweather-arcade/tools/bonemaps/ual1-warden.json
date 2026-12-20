@@ -1,0 +1,31 @@
+{
+ "about": "Quaternius UAL1 (CC0) onto the Warden's own rig (public/characters/warden.glb: Root, Spine1-3, Neck, Head, Shoulder/UpperArm/ForeArm/Hand L and R; no legs, the robe's hem on four bones). Upper body only: the hips' place and the legs are dropped; the hem is left to his springs. The bones keep the file's rest turns, so a track's value is the bone's whole local turn.",
+ "source": "../../assets/third-party/quaternius/ual/UAL1_Standard.glb",
+ "targetGlb": "public/characters/warden.glb",
+ "forward": [0, 0, 1],
+ "fps": 30,
+ "library": "Quaternius Universal Animation Library (Standard), CC0 1.0",
+ "facing": [["foot_l", "ball_l"], ["foot_r", "ball_r"]],
+ "up": ["pelvis", "Head"],
+ "hips": null,
+ "bones": {
+  "Spine1": "spine_01", "Spine2": "spine_02", "Spine3": "spine_03", "Neck": "neck_01", "Head": "Head",
+  "ShoulderL": "clavicle_l", "UpperArmL": "upperarm_l", "ForeArmL": "lowerarm_l", "HandL": "hand_l",
+  "ShoulderR": "clavicle_r", "UpperArmR": "upperarm_r", "ForeArmR": "lowerarm_r", "HandR": "hand_r"
+ },
+ "dir": {
+  "ShoulderL": ["upperarm_l", "UpperArmL"], "UpperArmL": ["lowerarm_l", "ForeArmL"], "ForeArmL": ["hand_l", "HandL"], "HandL": ["middle_01_l", "FingersL"],
+  "ShoulderR": ["upperarm_r", "UpperArmR"], "UpperArmR": ["lowerarm_r", "ForeArmR"], "ForeArmR": ["hand_r", "HandR"], "HandR": ["middle_01_r", "FingersR"]
+ },
+ "upright": ["Spine1", "Spine2", "Spine3", "Neck", "Head"],
+ "outputs": [
+  {
+   "file": "public/characters/warden-clips.json",
+   "about": "the Warden's upper body (task AN1): standing, speaking, the spell (taking), a reach, a flinch",
+   "clips": {
+    "Idle_Loop": "Idle", "Idle_Talking_Loop": "Talk", "Interact": "Interact", "Spell_Simple_Enter": "SpellEnter", "Spell_Simple_Idle_Loop": "SpellIdle",
+    "Spell_Simple_Shoot": "SpellCast", "Spell_Simple_Exit": "SpellExit", "Hit_Chest": "HitChest", "Push_Loop": "Push", "PickUp_Table": "PickUp"
+   }
+  }
+ ]
+}

@@ -72,6 +72,12 @@ export interface CourtActor {
   /** (task SN1) empty places for a recorded breath or laugh (none recorded yet): `at` s into their performance, `secs`
    *  long; the court's sound leaves room there. Listed for the voice session in TASK-SN1-NOTES.md */
   slots?: { id: string; at: number; secs: number; kind: 'breath' | 'laugh' | 'sigh' }[];
+  /** (task AN1) captured clips under the performance (people/body-motion.ts, the shared library): each starts when the
+   *  performance passes `at` s, on the turns of the loop where (turn % every) === on (default every turn); `opts` as
+   *  PlayOpts (loop, hold, speed, then, thenOpts); `stop` instead goes back to the standing clip */
+  clips?: { at: number; clip?: string; stop?: boolean; opts?: Record<string, unknown>; every?: number; on?: number }[];
+  /** (task AN1) how much of the performance's own turns is laid over the clips (1: all; less where a clip carries it) */
+  clipPose?: number;
 }
 
 /** where the eyes go (world metres): the lake is the sky-sea past the outlook (the north, beyond the rail), low */
@@ -91,6 +97,9 @@ export const COURT_ACTORS: CourtActor[] = [
     sound: { kind: 'work', every: 2.9 }, rest: 'plain',
     lens: { side: 2.6, lift: .6, aim: 'flowers', mix: .55 },
     slots: [{ id: 'glass-breath-out', at: 8.2, secs: 1.4, kind: 'breath' }],
+    // (task AN1) the body on a captured kneel and fix (5.2 s, played over 8.4 s: down, the work, up as he straightens),
+    // the authored turns laid lighter over it (the hand left in the air, the look to the lake)
+    clips: [{ at: 0, clip: 'KneelFix', opts: { speed: .62 } }], clipPose: .4,
     perf: { secs: 11, vary: .12, gap: [0, 1.2], keys: [
       { at: 0, pose: P({ Spine: [-.18, 0, 0], Chest: [-.06, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.32, 0, 0] }), look: 'flowers', feel: null, cue: 'curiosity', sound: .7 },
       { at: 1.7, pose: P({ Spine: [-.42, 0, 0], Chest: [-.16, 0, 0], UpperArmR: [1.05, 0, -.18], LowerArmR: [.25, 0, 0], Head: [-.2, 0, 0], UpperLegL: [.25, 0, 0], LowerLegL: [-.4, 0, 0] }), look: 'flowers', sound: 1 },

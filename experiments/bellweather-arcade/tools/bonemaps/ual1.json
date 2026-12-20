@@ -1,0 +1,54 @@
+{
+ "about": "Quaternius Universal Animation Library 1 (Standard, CC0; UE-style names) onto the shared 17-bone clip skeleton. bones: target bone -> source bone. dir: the child that gives each bone's direction [source, target]; a null target child uses tdir. upright: bones transferred without aligning their rest direction (both skeletons stand upright there).",
+ "source": "../../assets/third-party/quaternius/ual/UAL1_Standard.glb",
+ "target": "target-17.json",
+ "fps": 30,
+ "library": "Quaternius Universal Animation Library (Standard), CC0 1.0",
+ "facing": [["foot_l", "ball_l"], ["foot_r", "ball_r"]],
+ "up": ["pelvis", "Head"],
+ "hips": "pelvis",
+ "bones": {
+  "Hips": "pelvis", "Spine": "spine_01", "Chest": "spine_03", "Neck": "neck_01", "Head": "Head",
+  "UpperArmL": "upperarm_l", "LowerArmL": "lowerarm_l", "HandL": "hand_l",
+  "UpperArmR": "upperarm_r", "LowerArmR": "lowerarm_r", "HandR": "hand_r",
+  "UpperLegL": "thigh_l", "LowerLegL": "calf_l", "FootL": "foot_l",
+  "UpperLegR": "thigh_r", "LowerLegR": "calf_r", "FootR": "foot_r"
+ },
+ "dir": {
+  "UpperArmL": ["lowerarm_l", "LowerArmL"], "LowerArmL": ["hand_l", "HandL"], "HandL": ["middle_01_l", null],
+  "UpperArmR": ["lowerarm_r", "LowerArmR"], "LowerArmR": ["hand_r", "HandR"], "HandR": ["middle_01_r", null],
+  "UpperLegL": ["calf_l", "LowerLegL"], "LowerLegL": ["foot_l", "FootL"], "FootL": ["ball_l", null],
+  "UpperLegR": ["calf_r", "LowerLegR"], "LowerLegR": ["foot_r", "FootR"], "FootR": ["ball_r", null]
+ },
+ "tdir": { "HandL": [0, -1, -0.05], "HandR": [0, -1, -0.05], "FootL": [0, -0.35, -1], "FootR": [0, -0.35, -1] },
+ "upright": ["Hips", "Spine", "Chest", "Neck", "Head"],
+ "outputs": [
+  {
+   "file": "public/characters/zip-ual-clips.json",
+   "about": "locomotion and the first everyday clips (the game has loaded this file since 30 Sep: names unchanged)",
+   "clips": {
+    "Dance_Loop": "Dance", "Idle_Loop": "Idle", "Idle_Talking_Loop": "Talk", "Interact": "Interact", "Jog_Fwd_Loop": "Jog",
+    "Jump_Land": "JumpLand", "Jump_Loop": "JumpLoop", "Jump_Start": "JumpStart", "PickUp_Table": "PickUp", "Roll": "Roll",
+    "Sitting_Idle_Loop": "SitIdle", "Sitting_Talking_Loop": "SitTalk", "Sprint_Loop": "Sprint", "Walk_Formal_Loop": "Stroll", "Walk_Loop": "Walk"
+   }
+  },
+  {
+   "file": "public/characters/ual-acting.json",
+   "about": "acting the level uses (task AN1): kneel and fix, crouch, sit down and up, the spell (a word spoken into being), a flinch, a push, a held torch",
+   "clips": {
+    "Crouch_Idle_Loop": "CrouchIdle", "Crouch_Fwd_Loop": "CrouchWalk", "Fixing_Kneeling": "KneelFix", "Hit_Chest": "HitChest", "Hit_Head": "HitHead",
+    "Push_Loop": "Push", "Sitting_Enter": "SitDown", "Sitting_Exit": "SitUp", "Spell_Simple_Enter": "SpellEnter", "Spell_Simple_Idle_Loop": "SpellIdle",
+    "Spell_Simple_Shoot": "SpellCast", "Spell_Simple_Exit": "SpellExit", "Idle_Torch_Loop": "TorchIdle", "Driving_Loop": "Driving", "Death01": "Death"
+   }
+  },
+  {
+   "file": "public/characters/ual-other.json",
+   "about": "baked for the stage and for later; the level does not load it (combat, pistol, swimming, the T pose)",
+   "clips": {
+    "A_TPose": "TPose", "Pistol_Aim_Down": "PistolAimDown", "Pistol_Aim_Neutral": "PistolAimNeutral", "Pistol_Aim_Up": "PistolAimUp", "Pistol_Idle_Loop": "PistolIdle",
+    "Pistol_Reload": "PistolReload", "Pistol_Shoot": "PistolShoot", "Punch_Cross": "PunchCross", "Punch_Jab": "PunchJab", "Sword_Attack": "SwordAttack",
+    "Sword_Idle": "SwordIdle", "Swim_Fwd_Loop": "SwimFwd", "Swim_Idle_Loop": "SwimIdle"
+   }
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { BoneName } from '../zip-rig';
+import { createDeadBlend, createLifeLayer, createFootLock, createGaze, GAZE, type GazeNumbers, type LifeNumbers } from '../kit/motion-layers';
 
 // How a file-built Zip carries his weight on the shared clips (task ZC1: taken out of zip-hero.ts unchanged, so the
 // hero trial of 18 Dec and Zip v3 move the same way). The clips are blended idle -> walk -> jog by his speed; over
@@ -23,8 +24,15 @@ export interface MoveNumbers {
 
 type Joints = Record<string, [number, number, number, string | null]>;
 
-/** what one frame of motion leaves for the layers drawn after it (ears, crown, scarf) */
-export interface MoveFrame { s: number; turn: number; accel: number; lead: number; run: number }
+/** what one frame of motion leaves for the layers drawn after it (ears, crown, scarf); (task AN1) where the eyes go
+ *  (rad, + to his left, + up) and whether a big look just began (a blink) */
+export interface MoveFrame { s: number; turn: number; accel: number; lead: number; run: number; eyeYaw: number; eyePitch: number; blink: boolean }
+
+/** (task AN1) an acted clip over the locomotion: once (default), looped, or held on its last frame; its pace; the dead
+ *  blend in (s); a clip to go on to */
+export interface ActOpts { loop?: boolean; hold?: boolean; speed?: number; blend?: number; then?: string | null; thenOpts?: ActOpts; from?: number; weight?: number }
+/** the bones the shared clips move (the dead blend carries these) */
+const CLIP_BONES = ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpperArmL', 'LowerArmL', 'HandL', 'UpperArmR', 'LowerArmR', 'HandR', 'UpperLegL', 'LowerLegL', 'FootL', 'UpperLegR', 'LowerLegR', 'FootR'];
 
 export function createZipMotion(o: {
   root: T.Group; bones: Record<BoneName, T.Bone>; J: Joints; mixer: T.AnimationMixer; actions: Record<string, T.AnimationAction>;
@@ -32,10 +40,33 @@ export function createZipMotion(o: {
   /** right after the clips are blended, before anything is layered on (a body whose rest differs from the clips'
    *  turns their pose into its own here) */
   afterMix?: () => void;
+  /** (task AN1) his breath, weight shift and stance while he stands (kit/motion-layers.ts), in clip space; his gaze;
+   *  `more`: clips to make into actions the first time they are acted (fitted by `adapt`) */
+  life?: LifeNumbers; gaze?: GazeNumbers;
+  find?: (name: string) => T.AnimationClip | null | undefined;
 }) {
   const { root, bones, J, mixer, actions, base, k, M, afterMix } = o;
+  // (task AN1) the layers: acted clips dead-blended in and out; the life layer; the feet held while he stands; the gaze
+  const blend = createDeadBlend(CLIP_BONES.map(n => bones[n as BoneName]).filter(b => b && b !== bones.Hips), bones.Hips);
+  const life = o.life ? createLifeLayer(mixer, bones as unknown as Record<string, T.Bone>, o.life, k) : null;
+  const footLock = createFootLock(root, (['L', 'R'] as const).map(S => ({ up: bones[`UpperLeg${S}`], low: bones[`LowerLeg${S}`], foot: bones[`Foot${S}`] })));
+  const gaze = createGaze(Math.random, o.gaze ?? GAZE);
+  const acted: Record<string, T.AnimationAction> = {};
+  let act: { name: string; a: T.AnimationAction; o: ActOpts; t: number; done: boolean } | null = null, pendingAct: { name: string; o: ActOpts } | null = null, actK = 0;
+  const startAct = (name: string, opts: ActOpts) => {
+    // (each act on its own action, a copy of the clip: the locomotion's own actions keep their weights to themselves)
+    let a = acted[name];
+    if (!a) { const c = actions[name]?.getClip() ?? o.find?.(name); if (!c) { pendingAct = { name, o: opts }; return; } a = mixer.clipAction(c.clone()); acted[name] = a; }
+    pendingAct = null;
+    if (act && act.a !== a) act.a.stop();
+    a.reset(); a.setLoop(opts.loop ? T.LoopRepeat : T.LoopOnce, opts.loop ? Infinity : 1); a.clampWhenFinished = true;
+    a.timeScale = opts.speed ?? 1; a.play(); a.time = (opts.from ?? 0) * a.getClip().duration;
+    act = { name, a, o: opts, t: 0, done: false };
+    blend.start(opts.blend ?? .3, .09);
+  };
+  const endAct = (secs = .4) => { pendingAct = null; if (!act) return; act.a.stop(); act = null; blend.start(secs, .1); };
   const moveOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('heromove') !== '0';
-  let smooth = 0, lastSpeed = 0, lastYaw = 0, t = 0, gesture: T.AnimationAction | null = null, lookTarget: T.Vector3 | null = null;
+  let smooth = 0, lastSpeed = 0, lastYaw = 0, t = 0, lookTarget: T.Vector3 | null = null;
   const headLook = new T.Euler(), q = new T.Quaternion(), e = new T.Euler(), tmp = new T.Vector3(), tmp2 = new T.Vector3();
   const chestY = bones.Chest.position.y;
   let lean = 0, leanV = 0, turnS = 0, held = false, holdK = 0, flatK = 0, peaked = false, homing = false, front = 0, yawOff = 0, stopS = 0, stopK = 0, weight = 0;
@@ -64,7 +95,7 @@ export function createZipMotion(o: {
     L.low.quaternion.multiply(q.setFromAxisAngle(loc.copy(ax).applyQuaternion(qi.copy(qb).invert()), dB));
     L.foot.quaternion.copy(L.low.getWorldQuaternion(qi).invert().multiply(L.turn));
   };
-  const out: MoveFrame = { s: 0, turn: 0, accel: 0, lead: 0, run: 0 };
+  const out: MoveFrame = { s: 0, turn: 0, accel: 0, lead: 0, run: 0, eyeYaw: 0, eyePitch: 0, blink: false };
 
   function update(dt: number, speed: number, reduced: boolean): MoveFrame {
     base.restore();
@@ -80,12 +111,24 @@ export function createZipMotion(o: {
     // idle -> walk (to 1.6 m/s) -> jog (3.15 m/s); in a stop the pose he ran in fades straight to the stand
     const jog = (v: number) => T.MathUtils.clamp((v - 1.6) / 1.4, 0, 1);
     const wJog = Math.max(jog(s), jog(stopS) * stopK), wWalk = Math.min(T.MathUtils.clamp(s / 1.6, 0, 1) * (1 - jog(s)), 1 - wJog) * (1 - stopK), wIdle = 1 - Math.max(wWalk, wJog);
-    if (gesture && !gesture.isRunning()) gesture = null;
-    actions.Idle?.setEffectiveWeight(wIdle * (gesture ? .3 : 1)); actions.Walk?.setEffectiveWeight(wWalk); actions.Jog?.setEffectiveWeight(wJog);
+    // (task AN1) an acted clip takes the body (its weight `weight`, default all of it); its end dead-blends back
+    if (pendingAct) startAct(pendingAct.name, pendingAct.o);
+    if (act) {
+      act.t += dt;
+      const a = act.a, finished = !act.o.loop && (!a.isRunning() || a.time >= a.getClip().duration - 1e-3);
+      if (finished && !act.done) { if (act.o.hold) act.done = true; else if (act.o.then) startAct(act.o.then, act.o.thenOpts ?? {}); else endAct(); }
+      // he walks off: the act gives way
+      if (act && smooth > .6 && !act.o.hold) endAct(.3);
+    }
+    actK = act ? act.o.weight ?? 1 : 0;
+    if (act) act.a.setEffectiveWeight(actK);
+    const loco = 1 - actK;
+    actions.Idle?.setEffectiveWeight(wIdle * loco); actions.Walk?.setEffectiveWeight(wWalk * loco); actions.Jog?.setEffectiveWeight(wJog * loco);
+    life?.set(reduced ? 0 : wIdle * (1 - stopK) * (act ? .35 : 1), reduced ? 0 : wIdle * (1 - stopK) * (1 - actK));
     // feet keep their place on the ground: the clips' pace follows his speed (his legs are k of the clips')
     if (actions.Walk) actions.Walk.timeScale = Math.max(.6, s / (1.2 * k)) * (stop || held ? .2 : 1);
     if (actions.Jog) actions.Jog.timeScale = Math.max(.7, s / (2.9 * k)) * (stop || held ? .2 : 1);
-    mixer.update(reduced ? 0 : dt); base.keep(); afterMix?.();
+    mixer.update(reduced ? 0 : dt); base.keep(); blend.apply(reduced ? 0 : dt); afterMix?.();
     const yawNow = root.rotation.y, dYaw = Math.atan2(Math.sin(yawNow - lastYaw), Math.cos(yawNow - lastYaw)), turn = T.MathUtils.clamp(dYaw / Math.max(dt, 1e-3), -6, 6); lastYaw = yawNow;
     yawOff = Math.atan2(Math.sin(yawOff - dYaw), Math.cos(yawOff - dYaw)) * Math.exp(-dt / M.pivot);
     if (moveOn && !reduced && Math.abs(yawOff) > 1e-4) { bones.Hips.quaternion.premultiply(q.setFromAxisAngle(UP, yawOff)); bones.Hips.position.applyAxisAngle(UP, yawOff); }
@@ -149,20 +192,27 @@ export function createZipMotion(o: {
         bones[`LowerArm${S}`].quaternion.multiply(q.setFromEuler(e.set(brake * M.arms * .8, 0, 0)));
       }
       if (feet) for (const L of legs) plant(L);
-    }
+      // (task AN1) standing (or acting in place), the feet stay where they are down while the body shifts and turns over them
+      footLock.update(dt, !feet && s < .08 ? 1 : 0);
+    } else footLock.update(dt, 0);
 
-    // the head: a look at someone, and the face kept near level when a clip leans him
+    // the head: a look at someone (or, task AN1, his own glances), the eyes first and the head a beat after them
+    // (kit/motion-layers.ts createGaze), and the face kept near level when a clip leans him
     if (lookTarget && !reduced) {
       root.updateMatrixWorld(true); bones.Neck.getWorldPosition(tmp);
       const local = root.worldToLocal(tmp2.copy(lookTarget)).sub(root.worldToLocal(tmp));
-      const yaw = T.MathUtils.clamp(Math.atan2(-local.x, -local.z), -1, 1), pitch = T.MathUtils.clamp(Math.atan2(local.y, Math.hypot(local.x, local.z)), -.35, .45);
-      headLook.x += (pitch * .8 - headLook.x) * Math.min(1, dt * 5); headLook.y += (yaw - headLook.y) * Math.min(1, dt * 5);
-    } else { headLook.x *= 1 - Math.min(1, dt * 3); headLook.y *= 1 - Math.min(1, dt * 3); }
+      const yaw = T.MathUtils.clamp(Math.atan2(-local.x, -local.z), -1.3, 1.3), pitch = T.MathUtils.clamp(Math.atan2(local.y, Math.hypot(local.x, local.z)), -.45, .55);
+      gaze.look(yaw, pitch);
+    } else gaze.look(null);
+    const g = gaze.update(reduced ? 0 : dt, T.MathUtils.clamp(s / 1.6, 0, 1) * .8);
+    headLook.x = T.MathUtils.clamp(g.headPitch * .8, -.35, .45); headLook.y = T.MathUtils.clamp(g.headYaw, -1, 1);
+    if (g.chestYaw && !reduced) bones.Chest.quaternion.multiply(q.setFromEuler(e.set(0, g.chestYaw, 0)));
+    out.eyeYaw = reduced ? 0 : g.eyeYaw; out.eyePitch = reduced ? 0 : g.eyePitch; out.blink = g.blink;
     root.updateMatrixWorld(true);
     const hf = tmp.set(0, 0, -1).applyQuaternion(bones.Head.getWorldQuaternion(q)), pitchFix = -Math.asin(T.MathUtils.clamp(hf.y, -1, 1)) * .6;
     bones.Head.quaternion.multiply(q.setFromEuler(e.set(headLook.x + pitchFix, headLook.y * .7 + lead * .7, 0)));
     bones.Neck.quaternion.multiply(q.setFromEuler(e.set(0, headLook.y * .3 + lead * .3, 0)));
-    bones.Chest.position.y = chestY + Math.sin(t * 1.7) * .003 * (1 - Math.min(1, s));
+    if (!life) bones.Chest.position.y = chestY + Math.sin(t * 1.7) * .003 * (1 - Math.min(1, s));
     out.s = s; out.turn = turn; out.accel = accel; out.lead = lead; out.run = 0;
     out.run = T.MathUtils.clamp((s - 1.6) / 1.4, 0, 1);
     return out;
@@ -170,7 +220,13 @@ export function createZipMotion(o: {
 
   return {
     update,
-    play(name: string) { const a = actions[name]; if (!a) return; a.reset(); a.fadeIn(.18); a.play(); gesture = a; },
+    /** a gesture (Wave, Cheer, Interact): acted once over the locomotion, dead-blended in and out */
+    play(name: string) { if (actions[name]) startAct(name, { blend: .22 }); },
+    /** (task AN1) any clip acted over the locomotion (null: back to it) */
+    act(name: string | null, opts: ActOpts = {}) { if (!name) endAct(opts.blend ?? .4); else if (act?.name !== name || act.done) startAct(name, opts); },
+    get acting() { return { name: act?.name ?? pendingAct?.name ?? null, t: act?.t ?? 0, done: act?.done ?? false }; },
     lookAt(w: T.Vector3 | null) { lookTarget = w ? w.clone() : null; },
+    /** a teleport or a cut: the held feet let go */
+    resetFeet() { footLock.reset(); },
   };
 }

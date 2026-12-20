@@ -1,14 +1,14 @@
 import * as T from 'three';
 import { loaderFor } from '../kit/kit';
 import { proceduralClips } from '../zip-rig';
-import { poseBase } from '../kit/pose-hold';
 import { createFace, faceCue, addFeelings, type Face } from '../kit/face-rig';
 import { createActing, applyPose, type Acting, type Performance, type Turn } from '../kit/acting';
 import type { Townsperson } from '../townsfolk-rig';
 import type { PersonRig, V3 } from './person-rig';
 import { MIRA_RIG } from './rigs/mira';
 import { ELDER_RIG } from './rigs/elder';
-import { PEOPLE_LOOK, PEOPLE_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, type Motion } from './people-acting';
+import { PEOPLE_LOOK, PEOPLE_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, type Motion } from './people-acting';
+import { createBodyMotion, type PlayOpts } from './body-motion';
 
 // The town's people as real people (task PM1): generated models made game-ready in Blender
 // (authoring/characters/people/build_person.py -> public/characters/<who>.glb, rig in ./rigs/<who>.ts), each built
@@ -39,6 +39,11 @@ export interface RealPerson extends Townsperson {
   eyesAt(out: T.Vector3): T.Vector3;
   /** true once the model has loaded and is skinned */
   readonly ready: boolean;
+  /** (task AN1) a captured clip by name, acted over the standing one (any of the shared library's, the acting file's
+   *  loaded on first use); null: back to standing. Dead-blended in and out (people/body-motion.ts) */
+  play(name: string | null, o?: PlayOpts): void;
+  /** (task AN1) the clip acted now, how far in (s), and whether a held one has reached its end */
+  readonly acting: { name: string | null; t: number; done: boolean };
 }
 
 /** the file's frame to the townsfolk's: turned half round about y */
@@ -144,18 +149,20 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
   const setShape = (n: string, v: number) => { for (const m of morph) { const i = m.dict[n]; if (i !== undefined) m.inf[i] = v; } };
 
   // ── clips ──
-  const mixer = new T.AnimationMixer(body), k = rig.hips / ZIP_HIP;
+  const k = rig.hips / ZIP_HIP;
   const adapt = (c: T.AnimationClip) => {
     const cl = c.clone(); cl.tracks = cl.tracks.filter(t => bones[t.name.split('.')[0]]);
     for (const t of cl.tracks) if (t.name === 'Hips.position') { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] *= k; v[i + 1] = rig.hips + (v[i + 1] - ZIP_HIP) * k; v[i + 2] *= k; } }
     return cl;
   };
   const clips = [...library.filter(c => ['Idle', 'Talk', 'Stroll'].includes(c.name)).map(adapt), ...proceduralClips(bones).filter(c => c.name === 'Wave')];
-  const actions: Record<string, T.AnimationAction> = {};
-  for (const c of clips) { const a = mixer.clipAction(c); actions[c.name] = a; if (c.name === 'Wave') a.setLoop(T.LoopOnce, 1); else { a.play(); a.setEffectiveWeight(0); a.time = rnd() * c.duration; } }
-  let base: 'Idle' | 'Talk' | 'Stroll' = 'Idle'; const weights: Record<string, number> = { Idle: 1, Talk: 0, Stroll: 0 };
-  let waving: T.AnimationAction | null = null;
-  const order = names.map(n => bones[n]), look0 = poseBase(order), hipsAt = bones.Hips.position.clone();
+  // (task AN1) the clips played by people/body-motion.ts: one standing clip, one acted clip over it, dead-blended; the
+  // breath, shift and stance of their own; feet that stay down; eyes that lead the head
+  const order = names.map(n => bones[n]);
+  const bm = createBodyMotion({ root, body, bones, order, clips, adapt, rnd, skip: ['Wave'], more: library, gaze: PEOPLE_GAZE,
+    life: { ...PEOPLE_LIFE[who], phase: rnd(), side: (PEOPLE_LIFE[who].side ?? 1) * (rnd() < .5 ? 1 : -1) } });
+  const { actions } = bm; actions.Wave?.setLoop(T.LoopOnce, 1);
+  let waving: T.AnimationAction | null = null, standK = 1;
 
   // ── motions ──
   const acts = new Map<Motion, Acting>();
@@ -166,8 +173,8 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
   let looking = false, felt: string | null = null, emptyK = 0, curlWant: [number | null, number | null] = [null, null];
   const curlNow = [F.curlRest, F.curlRest];
   const look = new T.Vector3(), lp = new T.Vector3(), np = new T.Vector3(), tmp = new T.Vector3();
-  const hl = new T.Euler(), q = new T.Quaternion(), e = new T.Euler(), ax = new T.Vector3();
-  const chestY = bones.Chest.position.y, breathRate = 1.3 + rnd() * .4; let breath = rnd() * 6, idleT = 2 + rnd() * 5, idleY = 0, idleP = 0, eyeX = 0, eyeY = 0;
+  const q = new T.Quaternion(), e = new T.Euler(), ax = new T.Vector3();
+  const breathRate = 1.3 + rnd() * .4; let breath = rnd() * 6, eyeX = 0, eyeY = 0, clipMotion: Motion | null = null;
   const soulWant = new T.Vector2(), soulNow = new T.Vector2();
   const sway = PEOPLE_CLOTH, clothA = rig.cloth.map(() => 0), clothV = rig.cloth.map(() => 0); let lastYaw = 0, swayT = rnd() * 20;
   let offer = 0; const present = new T.Quaternion().setFromEuler(new T.Euler(.98, 0, .12)), unfold = new T.Quaternion().setFromEuler(new T.Euler(1.21, 0, 0));
@@ -180,12 +187,19 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
     who, root, head, headTop, face, speaker: null, saying: null, bones, act: null, headScale: 1,
     get ready() { return ready; },
     get playing() { return { name: motionName, t: motionT }; },
+    get acting() { return bm.acting; },
     soul(w, d) { soulWant.set(w, d); },
     feel(n) { felt = n; },
-    setBase(n) { base = n; },
+    setBase(n) { bm.setBase(n); },
     wave() { const a = actions.Wave; if (!a) return; a.reset(); a.fadeIn(.2); a.play(); waving = a; },
     lookAt(p) { looking = !!p; if (p) look.copy(p); },
-    motion(n) { if (n === motionName) return; motionName = n; if (n) { lastMotion = n; actOf(n).restart(); motionT = 0; } },
+    play(n, o) { clipMotion = null; bm.play(n, o); },
+    motion(n) {
+      if (n === motionName) return; motionName = n; if (n) { lastMotion = n; actOf(n).restart(); motionT = 0; }
+      // (task AN1) a motion acted on a captured clip: the clip, with its coded pose laid lighter over it
+      const C = n ? PEOPLE_CLIP_MOTIONS[n] : null;
+      if (C) { clipMotion = n; bm.play(C.clip, C.opts); } else if (clipMotion) { clipMotion = null; bm.play(null); }
+    },
     curl(l, r) { curlWant = [l, r]; },
     eyesAt(out) { return head.localToWorld(out.set(0, rig.eyes.L[1] - at.Head.y, -rig.eyes.L[2] - at.Head.z)); },
     update(dt, moving, reduced, still = 0) {
@@ -196,14 +210,12 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
       drain.value = soulNow.y;
       // emptied: the colour gone and the voice with it (the court's 'gone', the Warden's drain)
       emptyK = T.MathUtils.damp(emptyK, Math.max(soulNow.y, soulNow.x * .8) > F.emptyAt ? 1 : 0, 1.6, dt);
-      for (const kk of ['Idle', 'Talk', 'Stroll']) {
-        const target = (kk === base ? 1 : 0) * (waving && waving.isRunning() ? .35 : 1);
-        weights[kk] += (target - weights[kk]) * Math.min(1, dt * 5); actions[kk]?.setEffectiveWeight(weights[kk]);
-      }
       if (actions.Stroll) actions.Stroll.timeScale = T.MathUtils.clamp(moving / .9, .4, 1.3);
       if (waving && !waving.isRunning()) waving = null;
-      look0.restore(); bones.Hips.position.copy(hipsAt);
-      mixer.update(reduced ? 0 : dt * (1 - still) * (1 - emptyK * .7)); look0.keep(); hipsAt.copy(bones.Hips.position);
+      // (task AN1) the clips, their changes dead-blended, and the life layer while they stand (less once emptied)
+      standK = T.MathUtils.damp(standK, moving < .05 ? 1 : 0, 4, dt);
+      const acted = bm.acting.name ? .35 : 1;
+      bm.pre(reduced ? 0 : dt * (1 - emptyK * .7), still, reduced ? 0 : standK * acted * (1 - emptyK * .6) * (1 - still * .5), standK * (1 - emptyK) * (bm.acting.name ? 0 : 1), waving ? .35 : 1);
       if (me.headScale !== 1 || head.scale.x !== 1) head.scale.setScalar(me.headScale);
       // the motion (eased in and out), then the scene's own acting over it
       motionK = T.MathUtils.damp(motionK, motionName ? 1 : 0, motionName ? 3.2 : 2.2, dt);
@@ -211,30 +223,31 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
       const mn = motionName ?? lastMotion;
       if (mn && motionK > .002) {
         const f = actOf(mn).tick(motionName && !reduced ? dt : 0); motionT = f.t;
-        applyPose(bones, f.pose, motionK, f.hips);
+        const share = PEOPLE_CLIP_MOTIONS[mn]?.pose ?? 1;
+        applyPose(bones, f.pose, motionK * share, f.hips);
         const cl = f.pose.Curl as Turn | undefined; if (cl) curlM = [cl[0], cl[1]];
       }
       if (emptyK > .002) applyPose(bones, PEOPLE_MOTIONS.emptied.keys[0].pose!, emptyK * (1 - motionK * .5));
       if (me.act) me.act(bones, dt);
       offer = T.MathUtils.damp(offer, root.userData.offering || root.userData.answering ? 1 : 0, 7, dt);
       if (offer > .001 && !motionName) { bones.UpperArmR.quaternion.slerp(present, offer); bones.LowerArmR.quaternion.slerp(unfold, offer); }
-      // the head's look (it follows less once emptied)
+      // (task AN1) the feet stay where they are down while the body moves over them
+      bm.feet(dt, reduced ? 0 : standK);
+      // the look (kit/motion-layers.ts createGaze): the eyes go first, the head after them, the chest last; their own
+      // glances when nobody is looked at; it follows less once emptied
       const follow = 1 - emptyK;
       if (looking && !reduced && follow > .05) {
         root.updateMatrixWorld(true); bones.Neck.getWorldPosition(tmp);
         root.worldToLocal(lp.copy(look)); root.worldToLocal(np.copy(tmp));
         const d = lp.sub(np); eyeX = T.MathUtils.clamp(Math.atan2(-d.x, -d.z), -1.6, 1.6); eyeY = T.MathUtils.clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -.7, .6);
-        const yaw = T.MathUtils.clamp(eyeX, -1.1, 1.1) * follow, pitch = T.MathUtils.clamp(eyeY, -.4, .3) * follow;
-        hl.x += (pitch - hl.x) * Math.min(1, dt * 3.2); hl.y += (yaw - hl.y) * Math.min(1, dt * 3.2);
-      } else {
-        idleT -= dt * (1 - still) * follow; if (idleT <= 0) { const away = rnd() < .5; idleY = away ? (rnd() * 2 - 1) * .6 : 0; idleP = away ? (rnd() * 2 - 1) * .12 + .03 : 0; idleT = away ? 1.4 + rnd() * 2.2 : 3 + rnd() * 6; }
-        const kk = Math.min(1, dt * (reduced ? 0 : 2)); hl.x += (idleP * follow - hl.x) * kk; hl.y += (idleY * follow - hl.y) * kk;
-        if (follow > .5 && (idleY || idleP)) face.glance(-idleY * .6, idleP * 1.5);
-      }
-      head.quaternion.multiply(q.setFromEuler(e.set(hl.x, hl.y * .65, 0)));
-      bones.Neck.quaternion.multiply(q.setFromEuler(e.set(0, hl.y * .35, 0)));
-      breath += dt * breathRate * (1 - emptyK * .4); bones.Chest.position.y = chestY + Math.sin(breath) * .004;
-      bones.Chest.quaternion.multiply(q.setFromEuler(e.set(Math.sin(breath) * .012, 0, 0)));
+        bm.gaze.look(eyeX, eyeY);
+      } else bm.gaze.look(null);
+      const g = bm.gaze.update(reduced ? 0 : dt, Math.max(still, emptyK));
+      const hy = T.MathUtils.clamp(g.headYaw, -1.1, 1.1) * follow, hp = T.MathUtils.clamp(g.headPitch, -.4, .3) * follow;
+      head.quaternion.multiply(q.setFromEuler(e.set(hp, hy * .65, 0)));
+      bones.Neck.quaternion.multiply(q.setFromEuler(e.set(0, hy * .35, 0)));
+      if (g.chestYaw) bones.Chest.quaternion.multiply(q.setFromEuler(e.set(0, g.chestYaw * follow, 0)));
+      breath += dt * breathRate * (1 - emptyK * .4);
       // fingers
       for (let i = 0; i < 2; i++) {
         const want = curlWant[i] ?? (curlM ? curlM[i] : null) ?? (F.curlRest + emptyK * F.curlEmpty);
@@ -254,8 +267,9 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
       const cue = faceCue(me.saying ?? me.speaker);
       face.talk(emptyK > .5 ? 0 : cue?.talk ?? 0);
       face.feel(emptyK > .5 ? 'emptied' : (motionName && motionK > .5 && actOf(motionName).tick(0).feel) || cue?.feel || felt);
-      if (looking && follow > .5) face.glance(-(eyeX - hl.y) / .45, (eyeY - hl.x) / .3 + .1);
-      else if (emptyK > .5) face.glance(0, -.35);
+      if (emptyK > .5) face.glance(0, -.35);
+      else face.glance(-g.eyeYaw / F.eyeYaw, g.eyePitch / F.eyePitch + (looking ? .1 : 0));
+      if (g.blink) face.blink();
       if (cue && cue.talk > .05 && !reduced) head.quaternion.multiply(q.setFromEuler(e.set(cue.talk * .05 * Math.sin(breath * 4.2), 0, 0)));
       face.tick(dt);
       const [blink, open, smile, browUp, browSad, gx, gy] = fv;
