@@ -1,2 +1,203 @@
-// (task FL1) The opening film, boards 1 to 5: docs/OPENING-STORYBOARD.md. Stub; the worker fills it in.
-export {};
+import * as T from 'three';
+import { FILM, type FilmKey } from './worlds/first-words-film';
+import { buildLakeWall, type LakeWall } from './kit/lake-wall';
+import { sampleTrack, type TrackKey } from './film/track';
+import { filmSound, type FilmSound } from './film/film-sound';
+import { buildFilmCast, type FilmCast } from './film/cast';
+
+// The opening film (task FL1; docs/OPENING-STORYBOARD.md boards 1 to 5, docs/DIRECTING.md): played in the game's own
+// renderer on the city level before the first word, handing over to the run (src/first-run.ts) at Zip's open mouth.
+//   board 1  black; the lab's small room heard; Gus, Pim, Gus as plain text; a key pressed
+//   board 2  a point of light opens into sky; up through the cloud sea at dawn; the city, and the lake bent up behind it
+//   board 3  one flight through the city where saying makes (src/film/cast.ts acts it)
+//   board 4  the man and his tower of glass flowers; the cheer moves on, he stays
+//   board 5  the court pool: the town's light gathers into Zip; a child ties the scarf; the lens comes down behind him
+// The film is its own director: it moves the lens itself (nothing else may while it runs), holds the player's input, and a tap
+// after FILM.skipAfter s skips to the hand-over. Data: worlds/first-words-film.ts. Starts with `?film=1` (for now) or from
+// `window.__vlFilm.play()`; `__vlFilm.onDone` is called once it has handed over.
+//
+// It reaches the game only through what the game already puts on `window` (it may not change the game's files):
+//  - the lens: the sky's tick (`__vlMood.tick`, called by main.ts each frame after its camera and before its draw) is wrapped,
+//    so the film's lens is set after the game's and before anything reads it (the sky dome, the cloud sea, the fades, the draw);
+//  - the scene, camera and renderer from `__vlDebug`; Zip from `__vlDebug.zipRig`; people from `__vlPerson`; the run from `__vlRun`.
+
+type V3 = [number, number, number];
+interface Game {
+  scene: T.Scene; camera: T.PerspectiveCamera; renderer: T.WebGLRenderer; zip: T.Object3D;
+  mood: { tick(t: number, at: T.Vector3, c: T.Camera): unknown; force(n: string | null, k?: number): void; state: Record<string, unknown> } | null;
+}
+const W = window as unknown as Record<string, any>;
+const P = new URLSearchParams(location.search);
+
+// ── the layer over the world: black, the point of light's iris, the lab's text ──
+const css = document.createElement('style');
+css.textContent = `
+#app.vl-film > :not(#world):not(.vl-film-layer):not(#loading){visibility:hidden!important}
+.vl-film-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.vl-film-black{position:absolute;inset:0;background:#000}
+.vl-film-iris{position:absolute;inset:0;opacity:0}
+.vl-film-text{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:.5em;
+  width:min(78vw,620px);margin:0 auto;font:${FILM.lab.font};color:${FILM.lab.ink};letter-spacing:.01em}
+.vl-film-text p{margin:0;opacity:0}
+.vl-film-text b{display:inline-block;width:3.6em;color:${FILM.lab.name};font-weight:400;letter-spacing:.08em}
+`;
+document.head.appendChild(css);
+const layer = document.createElement('div'); layer.className = 'vl-film-layer';
+const black = document.createElement('div'); black.className = 'vl-film-black';
+const iris = document.createElement('div'); iris.className = 'vl-film-iris';
+const text = document.createElement('div'); text.className = 'vl-film-text';
+const mist = document.createElement('div'); mist.className = 'vl-film-iris';
+layer.append(mist, iris, black, text);
+const mount = () => { const app = document.getElementById('app'); if (!app) return false; app.insertBefore(layer, document.getElementById('loading')); return true; };
+if (P.get('film') === '1') { if (!mount()) addEventListener('DOMContentLoaded', mount); document.getElementById('app')?.classList.add('vl-film'); }
+else layer.style.display = 'none';
+
+// ── the film ──
+type Shot = { id: string; from: number; keys: TrackKey[]; anchored: { i: number; at: string; off: T.Vector3 }[] };
+let game: Game | null = null, sound: FilmSound | null = null, wall: LakeWall | null = null, cast: FilmCast | null = null;
+let t = 0, lastE = -1, playing = false, handed = false, shots: Shot[] = [], fired = new Set<string>();
+const lens = { p: new T.Vector3(), l: new T.Vector3(), fov: 56, roll: 0 }, gameFov = { v: 56 };
+const wallHaze = new T.Color(), gameQ = new T.Quaternion(), gameP = new T.Vector3();
+const lines: HTMLParagraphElement[] = [];
+const doneFns: (() => void)[] = [];
+let onDone: (() => void) | null = null;
+const holdInput = (e: Event) => {
+  if (!playing) return;
+  e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
+  if ((e.type === 'pointerdown' || e.type === 'keydown') && t > FILM.skipAfter) skip();
+};
+const INPUTS = ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'keydown', 'keyup', 'wheel', 'click'];
+
+const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const once = (id: string, at: number, fn: () => void) => { if (t >= at && !fired.has(id)) { fired.add(id); fn(); } };
+
+function buildShots() {
+  shots = (FILM.shots as { id: string; from: number; keys: FilmKey[] }[]).map(s => {
+    const anchored: Shot['anchored'] = [];
+    const keys = s.keys.map((k, i) => {
+      const l = Array.isArray(k.l) ? new T.Vector3(...k.l) : new T.Vector3();
+      if (!Array.isArray(k.l)) anchored.push({ i, at: k.l.at, off: new T.Vector3(...(k.l.off ?? [0, 0, 0])) });
+      return { t: k.t, p: new T.Vector3(...k.p), l, fov: k.fov ?? 56, roll: k.roll ?? 0 };
+    });
+    return { id: s.id, from: s.from, keys, anchored };
+  });
+}
+const shotAt = (tt: number) => { let s: Shot | null = null; for (const x of shots) if (x.from <= tt) s = x; return s; };
+
+/** the film's frame: called from inside the sky's tick, after the game has placed its own lens */
+function frame(elapsed: number) {
+  if (!playing || !game) { lastE = elapsed; return; }
+  const dt = lastE < 0 ? 0 : Math.min(.25, Math.max(0, elapsed - lastE)); lastE = elapsed; t += dt;
+  const g = game, cam = g.camera, L = FILM.lab;
+  // board 1: the room, the lines, the key
+  once('room', 0, () => sound?.room(L.key + .3));
+  L.lines.forEach((ln, i) => once('line' + i, ln.at, () => { const p = document.createElement('p'); p.innerHTML = `<b>${ln.who}</b>${ln.text}`; text.appendChild(p); lines.push(p); }));
+  for (const p of lines) { const k = Math.min(1, (parseFloat(p.dataset.k ?? '0') || 0) + dt / .35); p.dataset.k = String(k); p.style.opacity = String(t < L.clear ? k : Math.max(0, 1 - (t - L.clear) / .12)); }
+  once('key', L.key, () => sound?.key());
+  // board 2: the point of light opens into sky
+  const [o0, o1] = FILM.sky.open, ir = smooth(o0, o1, t);
+  black.style.opacity = t < o0 ? '1' : '0';
+  if (t >= o0 - .05 && ir < 1) {
+    const r = 2 + ir * ir * 140;   // (% of the frame's half-diagonal)
+    iris.style.opacity = '1'; iris.style.background = `radial-gradient(circle at 50% 44%, rgba(0,0,0,0) ${(r * .55).toFixed(2)}%, rgba(255,250,236,${(.85 * (1 - ir)).toFixed(3)}) ${(r * .62).toFixed(2)}%, #000 ${(r * .9 + 1).toFixed(2)}%)`;
+  } else iris.style.opacity = '0';
+  // inside the cloud: bright mist, thinning as the lens breaks the surface
+  const [m0, m1] = FILM.sky.mist, mk = 1 - smooth(m0, m1, t);
+  if (t >= o0 - .05 && mk > 0) { mist.style.opacity = '1'; mist.style.background = `rgba(${FILM.sky.mistColor},${mk.toFixed(3)})`; } else mist.style.opacity = '0';
+  once('sky', o0, () => sound?.sky(14));
+  once('air', 19, () => sound?.air(15));
+  // dawn: the morning leaned warm, back by the end of the flight
+  const D = FILM.sky.dawn; if (g.mood) g.mood.force(t < D.until ? D.mood : null, D.k * (1 - smooth(o1, D.until, t)));
+  // the lake wall in the sky's light
+  if (wall) { const st = g.mood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color } | undefined; if (st?.mid && st.horizon) wallHaze.copy(st.mid).lerp(st.horizon, .35); wall.tick(elapsed, { sunColor: st?.sunColor, haze: st?.mid ? wallHaze : undefined }); }
+  // the cast (boards 3 to 5)
+  cast?.tick(t, dt);
+  // the lens
+  const s = shotAt(t);
+  gameP.copy(cam.position); gameQ.copy(cam.quaternion); gameFov.v = cam.fov;
+  if (s) {
+    for (const a of s.anchored) { const at = cast?.anchor(a.at); if (at) s.keys[a.i].l.copy(at).add(a.off); }
+    sampleTrack(s.keys, t, lens);
+    cam.position.copy(lens.p); cam.up.set(0, 1, 0); cam.lookAt(lens.l); if (lens.roll) cam.rotateZ(lens.roll);
+    if (Math.abs(cam.fov - lens.fov) > .01) { cam.fov = lens.fov; cam.updateProjectionMatrix(); }
+  }
+  // the hand-over: the lens comes down behind his shoulder into the game's own, and the film is the game
+  const H = cast?.handover;
+  if (H && t >= H.at) {
+    const k = smooth(H.at, H.at + H.secs, t);
+    cam.position.lerpVectors(lens.p, gameP, k); cam.quaternion.copy(cam.quaternion).slerp(gameQ, k);
+    const f = lens.fov + (gameFov.v - lens.fov) * k; if (Math.abs(cam.fov - f) > .01) { cam.fov = f; cam.updateProjectionMatrix(); }
+    if (k >= 1) finish();
+  }
+  cam.updateMatrixWorld();
+  if (!handed) solid();
+}
+
+/** the game also fades people and things that stand between its own lens and Zip (occluders.ts, run before the film's lens
+ *  is set): in the film nothing fades; whoever stands in the shot is in it */
+//  (its fades run in main.ts render(), after the film's lens: every fader is marked a shot's subject while the film runs)
+type Fader = { root: T.Object3D };
+const subjects = new Set<T.Object3D>();
+function solid() {
+  const list = W.__vlDebug?.faders as Fader[] | null | undefined; if (!list) return;
+  for (const f of list) if (!f.root.userData.shotSubject) { f.root.userData.shotSubject = true; subjects.add(f.root); }
+}
+function unsolid() { for (const r of subjects) delete r.userData.shotSubject; subjects.clear(); }
+
+function hook(g: Game) {
+  const m = g.mood as (Game['mood'] & { __fl1?: boolean }) | null;
+  if (m && !m.__fl1) { const orig = m.tick.bind(m); m.tick = (e, at, c) => { frame(e); return orig(e, at, c); }; m.__fl1 = true; return true; }
+  return !!m;
+}
+
+function findGame(): Game | null {
+  const d = W.__vlDebug, story = W.__vlStory, ld = document.getElementById('loading');
+  if (!d?.scene || !d.camera || !d.renderer || !story || (ld && !ld.hidden)) return null;
+  const zip = d.zipRig?.root as T.Object3D | undefined; if (!zip) return null;
+  return { scene: d.scene, camera: d.camera, renderer: d.renderer, zip, mood: W.__vlMood ?? null };
+}
+
+function play() {
+  const g = findGame(); if (!g) { setTimeout(play, 150); return; }
+  if (playing) return;
+  game = g; if (!layer.isConnected) mount(); layer.style.display = ''; document.getElementById('app')?.classList.add('vl-film', 'cutscene');
+  if (!hook(g)) { console.warn('[film] no sky tick to ride: the film cannot hold the lens'); }
+  sound = filmSound(); buildShots();
+  if (!wall) { wall = buildLakeWall(g.scene, FILM.lakeWall); W.__vlLakeWall = wall; }
+  cast = buildFilmCast(g, sound);
+  t = 0; lastE = -1; fired = new Set(); handed = false; playing = true;
+  for (const e of INPUTS) window.addEventListener(e, holdInput, { capture: true, passive: false });
+  (document.activeElement as HTMLElement | null)?.blur?.();
+}
+
+/** to the hand-over now (the film's tap) */
+function skip() {
+  if (!playing || handed) return;
+  const H = cast?.handover; if (!H) { finish(); return; }
+  if (t < H.at - .1) { t = H.at - .1; cast?.jump(t); lines.forEach(p => p.remove()); lines.length = 0; black.style.opacity = '0'; iris.style.opacity = '0'; mist.style.opacity = '0'; for (const id of ['room', 'key', 'sky', 'air', 'line0', 'line1', 'line2']) fired.add(id); sound?.stop(.3); }
+}
+
+function finish() {
+  if (handed) return; handed = true; playing = false;
+  for (const e of INPUTS) window.removeEventListener(e, holdInput, { capture: true });
+  game?.mood?.force(null); sound?.stop(1.2); cast?.end(); unsolid();
+  document.getElementById('app')?.classList.remove('vl-film', 'cutscene'); layer.style.display = 'none';
+  const cam = game?.camera; if (cam && Math.abs(cam.fov - gameFov.v) > .01) { cam.fov = gameFov.v; cam.updateProjectionMatrix(); }
+  for (const f of doneFns.splice(0)) f(); onDone?.();
+}
+
+const api = {
+  play, skip,
+  get onDone() { return onDone; }, set onDone(f: (() => void) | null) { onDone = f; },
+  /** where the film is (for probes) */
+  get t() { return +t.toFixed(2); }, get playing() { return playing; }, get handed() { return handed; },
+  get board() { return t < FILM.lab.light ? 1 : t < 18 ? 2 : (cast?.board(t) ?? 0); },
+  /** probes: jump to a time (the cast puts itself there; the lens follows on the next frame) */
+  seek(to: number) { t = to; cast?.jump(to); if (to > FILM.lab.light) { for (const id of ['room', 'key', 'sky', 'line0', 'line1', 'line2', ...(to > 19.5 ? ['air'] : [])]) fired.add(id); for (const p of lines) p.remove(); lines.length = 0; } },
+  get lakeWall() { return wall; },
+  /** probes: the cast's people and anchors */
+  who() { return cast?.who() ?? null; },
+};
+W.__vlFilm = api;
+if (P.get('film') === '1') setTimeout(play, 0);
+void ({} as V3);

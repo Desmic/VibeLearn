@@ -1,2 +1,220 @@
-// (task FL1) The lab's last shot after the Gate: docs/FIRST-LEVEL-BUILD.md rows 19 to 20. Stub; the worker fills it in.
-export {};
+import * as T from 'three';
+import { FILM, LAB_END } from './worlds/first-words-film';
+import { FIRST_RUN } from './worlds/first-words-run';
+import { filmSound, type FilmSound } from './film/film-sound';
+
+// (task FL1) The lab's last shot, after the Gate (docs/FIRST-LEVEL-BUILD.md rows 19 to 20): a monitor in a dim room; on it
+// the ring of beads the player knows from the look inward, his own bright, the borrowed ones lit from outside, and two names
+// beside it. Then Gus: "He's still learning. Once we ship him, that stops." Pim: "Don't tell him." In the lab's plain face,
+// as in the film's first board. Data: worlds/first-words-film.ts LAB_END; the lines are the run's own (FIRST_RUN.end.lab).
+//
+// It is played in the game's renderer (its finish: bloom, grade, grain): a small closed room is put far above the city and
+// the game's own world is hidden while the shot runs; the lens is held the way the opening film holds it (the sky's tick,
+// `__vlMood.tick`, is wrapped). Starts with `?lab=1` or `window.__vlLab.play()`; `__vlLab.onDone` is called at its end.
+// story.ts also puts its lab cut-ins on `window.__vlLab` (state, queue, flag, cue, play(id)): they are kept and passed through,
+// so `__vlLab.play('<cut-in id>')` still plays a cut-in and `__vlLab.play()` plays this shot.
+
+const W = window as unknown as Record<string, any>;
+const P = new URLSearchParams(location.search);
+type V3 = [number, number, number];
+const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+
+// ── the text over the shot, and the black ──
+const css = document.createElement('style');
+css.textContent = `
+#app.vl-lab > :not(#world):not(.vl-lab-layer):not(#loading){visibility:hidden!important}
+.vl-lab-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;display:none}
+.vl-lab-black{position:absolute;inset:0;background:#000}
+.vl-lab-text{position:absolute;left:0;right:0;bottom:14%;display:flex;flex-direction:column;align-items:flex-start;gap:.45em;
+  width:min(78vw,620px);margin:0 auto;font:${FILM.lab.font};color:${FILM.lab.ink};letter-spacing:.01em;text-shadow:0 0 12px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.9)}
+.vl-lab-text p{margin:0;opacity:0}
+.vl-lab-text b{display:inline-block;width:3.6em;color:${FILM.lab.name};font-weight:400;letter-spacing:.08em}
+`;
+document.head.appendChild(css);
+const layer = document.createElement('div'); layer.className = 'vl-lab-layer';
+const black = document.createElement('div'); black.className = 'vl-lab-black';
+const text = document.createElement('div'); text.className = 'vl-lab-text';
+layer.append(black, text);
+const mount = () => { const app = document.getElementById('app'); if (!app) return false; if (!layer.isConnected) app.insertBefore(layer, document.getElementById('loading')); return true; };
+
+// ── the monitor's picture: the ring, its beads, the two names ──
+type Words = { own: string[]; borrowed: string[] };
+function words(): Words {
+  const p = W.__vlPlay as { met?: string[]; borrowed?: [string, unknown][] } | undefined;
+  const own = (p?.met ?? []).slice(-10), borrowed = (p?.borrowed ?? []).map(b => b[0]).filter(w => !own.includes(w)).slice(-8);
+  return own.length + borrowed.length >= 6 ? { own, borrowed } : { own: LAB_END.own, borrowed: LAB_END.borrowed };
+}
+function screenPainter() {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 640; const c = cv.getContext('2d')!, S = LAB_END.screen;
+  const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+  let ws: Words = words();
+  const order: { w: string; own: boolean }[] = [];
+  const build = () => { order.length = 0; const n = Math.max(ws.own.length, ws.borrowed.length); for (let i = 0; i < n; i++) { if (ws.own[i]) order.push({ w: ws.own[i], own: true }); if (ws.borrowed[i]) order.push({ w: ws.borrowed[i], own: false }); } };
+  build();
+  const paint = (t: number) => {
+    c.fillStyle = S.bg; c.fillRect(0, 0, 1024, 640);
+    // a faint grid, the screen's own
+    c.strokeStyle = S.grid; c.lineWidth = 1; c.beginPath(); for (let x = 32; x < 1024; x += 32) { c.moveTo(x, 0); c.lineTo(x, 640); } for (let y = 32; y < 640; y += 32) { c.moveTo(0, y); c.lineTo(1024, y); } c.stroke();
+    const cx = 380, cy = 318, R = 190;
+    // the hoop
+    c.save(); c.shadowColor = S.hoop; c.shadowBlur = 14; c.strokeStyle = S.hoop; c.globalAlpha = .75; c.lineWidth = 2.5; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
+    c.globalAlpha = .25; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, R * .62, 0, Math.PI * 2); c.stroke(); c.restore();
+    // the beads: his own glow from inside; a borrowed one is lit from outside
+    const n = order.length;
+    order.forEach((b, i) => {
+      const a = -Math.PI / 2 + i / n * Math.PI * 2 + t * .02, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, breathe = .85 + .15 * Math.sin(t * 1.3 + i * 1.7);
+      c.save();
+      if (b.own) {
+        c.shadowColor = S.own; c.shadowBlur = 26 * breathe;
+        const g = c.createRadialGradient(x - 4, y - 5, 2, x, y, 21); g.addColorStop(0, S.ownCore); g.addColorStop(.55, S.own); g.addColorStop(1, 'rgba(255,190,80,.35)');
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, 19, 0, Math.PI * 2); c.fill();
+      } else {
+        c.fillStyle = 'rgba(20,40,52,.9)'; c.beginPath(); c.arc(x, y, 16, 0, Math.PI * 2); c.fill();
+        c.shadowColor = S.borrowed; c.shadowBlur = 10; c.strokeStyle = S.borrowed; c.globalAlpha = .55 + .2 * breathe; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 16, 0, Math.PI * 2); c.stroke();
+      }
+      c.restore();
+      // its word, outside the ring
+      const lx = cx + Math.cos(a) * (R + 46), ly = cy + Math.sin(a) * (R + 40);
+      c.fillStyle = b.own ? S.label : S.sub; c.font = '20px ui-monospace, Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.w, lx, ly);
+    });
+    // the two names, beside it
+    LAB_END.names.forEach(([nm, sub], i) => {
+      const y = 250 + i * 110;
+      c.fillStyle = i === 0 ? S.name : S.sub; c.font = '34px ui-monospace, Consolas, monospace'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(nm, 690, y);
+      c.fillStyle = S.sub; c.font = '20px ui-monospace, Consolas, monospace'; c.fillText(sub, 692, y + 30);
+    });
+    // a cursor, the only thing that moves on its own
+    if (Math.floor(t * 1.6) % 2 === 0) { c.fillStyle = S.name; c.fillRect(762, 224, 14, 28); }
+    tex.needsUpdate = true;
+  };
+  return { tex, paint, refresh() { ws = words(); build(); } };
+}
+
+// ── the room: dim, closed; a desk, the monitor, a keyboard, a mug, a dark second screen, a blind with night behind ──
+function buildRoom(screen: T.Texture) {
+  const root = new T.Group(); root.name = 'lab-room'; root.position.set(...LAB_END.at);
+  const lam = (c: string, o: Partial<T.MeshLambertMaterialParameters> = {}) => new T.MeshLambertMaterial({ color: c, fog: false, ...o });
+  const box = (w: number, h: number, d: number, m: T.Material, x: number, y: number, z: number) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); root.add(b); return b; };
+  // walls, floor, ceiling
+  const shell = new T.Mesh(new T.BoxGeometry(5, 2.8, 4.6), lam('#3a3a44', { side: T.BackSide })); shell.position.set(0, 1.4, .2); root.add(shell);
+  // the desk
+  const wood = lam('#2a211b'); box(2.2, .05, .9, wood, 0, .75, -1.15); box(.06, .75, .8, wood, -1.05, .375, -1.15); box(.06, .75, .8, wood, 1.05, .375, -1.15);
+  // the monitor: a thin bezel, the screen, a stand
+  const dark = lam('#111318'); box(1.02, .64, .04, dark, 0, 1.2, -1.34); box(.08, .38, .06, dark, 0, .96, -1.4); box(.36, .02, .22, dark, 0, .785, -1.38);
+  const scr = new T.Mesh(new T.PlaneGeometry(.96, .6), new T.MeshBasicMaterial({ map: screen, fog: false, toneMapped: false, color: new T.Color(1.25, 1.25, 1.25) })); scr.position.set(0, 1.2, -1.317); root.add(scr);
+  // a second screen, off, turned a little away; a keyboard with a few lit keys; a mug; papers
+  const off = box(.8, .5, .03, lam('#0c0e12'), -.95, 1.12, -1.25); off.rotation.y = .45;
+  box(.62, .025, .2, lam('#16181d'), .02, .79, -.82);
+  const keyLit = new T.MeshBasicMaterial({ color: new T.Color('#7fb4c8').multiplyScalar(.5), fog: false });
+  for (let i = 0; i < 7; i++) box(.03, .006, .03, keyLit, -.24 + i * .075 + (i % 2) * .01, .805, -.85 + (i % 3) * .05);
+  const mug = new T.Mesh(new T.CylinderGeometry(.045, .04, .1, 16), lam('#8a5b4a')); mug.position.set(.62, .825, -.95); root.add(mug);
+  const paper = lam('#9a978f'); const p1 = box(.3, .004, .21, paper, -.55, .778, -.78); p1.rotation.y = .3; const p2 = box(.3, .004, .21, paper, -.5, .782, -.8); p2.rotation.y = -.15;
+  // the blind: thin bright slats of the night outside, on the wall to the left
+  const slat = new T.MeshBasicMaterial({ color: new T.Color('#3d5a8a').multiplyScalar(.8), fog: false });
+  for (let i = 0; i < 9; i++) box(.02, .025, 1.1, slat, -2.48, 1.1 + i * .11, -.4);
+  // a chair back, a shape at the edge of the frame
+  box(.5, .6, .05, lam('#15161a'), .95, 1.0, -.05).rotation.set(-.1, -.5, 0);
+  // light: the screen's own, on the desk and the near walls; a little of the night; almost nothing else
+  const glow = new T.PointLight('#bcd6ff', 3.2, 4.5, 1.4); glow.position.set(0, 1.2, -1.0); root.add(glow);
+  // a little light behind the monitor, on the wall: its edge stands out against it
+  const bias = new T.PointLight('#ffb978', 2.2, 2.6, 1.5); bias.position.set(0, 1.25, -1.75); root.add(bias);
+  const warm = new T.PointLight('#ffcf8a', .5, 2.2, 2); warm.position.set(-.05, 1.2, -1.15); root.add(warm);
+  const night = new T.DirectionalLight('#4f6a9a', .25); night.position.set(-3, 2, 0); night.target.position.set(0, 1, -1); root.add(night, night.target);
+  root.add(new T.HemisphereLight('#2a3550', '#0c0c10', .35));
+  return root;
+}
+
+// ── the shot ──
+interface Game { scene: T.Scene; camera: T.PerspectiveCamera; mood: { tick(t: number, at: T.Vector3, c: T.Camera): unknown } | null }
+let game: Game | null = null, room: T.Group | null = null, painter: ReturnType<typeof screenPainter> | null = null, sound: FilmSound | null = null;
+let t = 0, lastE = -1, playing = false, onDone: (() => void) | null = null;
+const hidden = new Map<T.Object3D, boolean>();
+let fogWas: T.Scene['fog'] = null, bgWas: T.Scene['background'] = null, fovWas = 56;
+const fired = new Set<string>(), lines: HTMLParagraphElement[] = [];
+const lp = new T.Vector3(), ll = new T.Vector3(), base = new T.Vector3();
+const INPUTS = ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'keydown', 'keyup', 'wheel', 'click'];
+const hold = (e: Event) => { if (!playing) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
+
+function findGame(): Game | null {
+  const d = W.__vlDebug, ld = document.getElementById('loading');
+  if (!d?.scene || !d.camera || (ld && !ld.hidden)) return null;
+  return { scene: d.scene, camera: d.camera, mood: W.__vlMood ?? null };
+}
+
+function frame(elapsed: number) {
+  if (!playing || !game) { lastE = elapsed; return; }
+  const dt = lastE < 0 ? 0 : Math.min(.25, Math.max(0, elapsed - lastE)); lastE = elapsed; t += dt;
+  const g = game, cam = g.camera, L = LAB_END;
+  // only the room: whatever the game put up this frame waits (each thing's own visibility is given back at the end)
+  for (const ch of g.scene.children) if (ch !== room) { if (!hidden.has(ch)) hidden.set(ch, ch.visible); ch.visible = false; }
+  painter?.paint(t);
+  // the lens: a slow push in to the monitor
+  const k = smooth(L.push[0], L.push[1], t), A = L.from, B = L.to;
+  base.set(...L.at);
+  lp.set(A.p[0] + (B.p[0] - A.p[0]) * k, A.p[1] + (B.p[1] - A.p[1]) * k, A.p[2] + (B.p[2] - A.p[2]) * k).add(base);
+  ll.set(A.l[0] + (B.l[0] - A.l[0]) * k, A.l[1] + (B.l[1] - A.l[1]) * k, A.l[2] + (B.l[2] - A.l[2]) * k).add(base);
+  cam.position.copy(lp); cam.up.set(0, 1, 0); cam.lookAt(ll);
+  const f = A.fov + (B.fov - A.fov) * k; if (Math.abs(cam.fov - f) > .01) { cam.fov = f; cam.updateProjectionMatrix(); }
+  cam.updateMatrixWorld();
+  // the black: up from it, back to it
+  black.style.opacity = String(Math.max(1 - smooth(L.open[0], L.open[1], t), smooth(L.out[0], L.out[1], t)));
+  // the lines (the run's own), in the lab's plain face
+  const said = FIRST_RUN.end.lab;
+  L.lines.forEach((at, i) => { if (t >= at && !fired.has('l' + i) && said[i]) { fired.add('l' + i); const p = document.createElement('p'); p.innerHTML = `<b>${said[i][0].toUpperCase()}</b>${said[i][1]}`; text.appendChild(p); lines.push(p); } });
+  lines.forEach((p, i) => { const kk = Math.min(1, Math.max(0, (t - L.lines[i]) / .35)); p.style.opacity = String(t < L.clear ? kk : Math.max(0, 1 - (t - L.clear) / .3)); });
+  if (!fired.has('room')) { fired.add('room'); sound?.room(L.done); }
+  if (t >= L.done) finish();
+}
+
+function hook(g: Game) {
+  const m = g.mood as (Game['mood'] & { __fl1lab?: boolean }) | null;
+  if (m && !m.__fl1lab) { const orig = m.tick.bind(m); m.tick = (e, at, c) => { frame(e); return orig(e, at, c); }; m.__fl1lab = true; }
+  return !!m;
+}
+
+function play() {
+  const g = findGame(); if (!g) { setTimeout(play, 150); return; }
+  if (playing) return;
+  game = g; mount(); layer.style.display = 'block'; document.getElementById('app')?.classList.add('vl-lab', 'cutscene');
+  if (!hook(g)) console.warn('[lab] no sky tick to ride: the shot cannot hold the lens');
+  if (!painter) painter = screenPainter(); else painter.refresh();
+  if (!room) room = buildRoom(painter.tex);
+  g.scene.add(room); room.visible = true;
+  hidden.clear(); fogWas = g.scene.fog; bgWas = g.scene.background; g.scene.fog = null; g.scene.background = new T.Color('#000'); fovWas = g.camera.fov;
+  sound = filmSound();
+  t = 0; lastE = -1; fired.clear(); for (const p of lines) p.remove(); lines.length = 0; black.style.opacity = '1'; playing = true;
+  for (const e of INPUTS) window.addEventListener(e, hold, { capture: true, passive: false });
+}
+
+function finish() {
+  if (!playing) return; playing = false;
+  for (const e of INPUTS) window.removeEventListener(e, hold, { capture: true });
+  sound?.stop(.8);
+  const g = game; if (g) {
+    for (const [o, v] of hidden) o.visible = v; hidden.clear();
+    g.scene.fog = fogWas; g.scene.background = bgWas; room?.removeFromParent();
+    if (Math.abs(g.camera.fov - fovWas) > .01) { g.camera.fov = fovWas; g.camera.updateProjectionMatrix(); }
+  }
+  // the screen stays black: the level is over (the supervisor decides what follows)
+  document.getElementById('app')?.classList.remove('vl-lab', 'cutscene');
+  for (const p of lines) p.remove(); lines.length = 0; black.style.opacity = '1';
+  onDone?.();
+}
+
+// ── on window: this shot, and story.ts's lab cut-ins kept and passed through ──
+let legacy: Record<string, any> | null = null;
+const api = {
+  /** no id: this shot; an id: one of story.ts's lab cut-ins */
+  play(id?: string) { if (typeof id === 'string' && legacy?.play) return legacy.play(id); play(); },
+  get onDone() { return onDone; }, set onDone(f: (() => void) | null) { onDone = f; },
+  get t() { return +t.toFixed(2); }, get playing() { return playing; },
+  /** probes: jump to a time */
+  seek(to: number) { t = to; },
+  get state() { return legacy?.state; }, get queue() { return legacy?.queue; }, get flag() { return legacy?.flag; },
+  cue(when: string) { return legacy?.cue?.(when); },
+  /** story.ts's own object, as it set it */
+  get legacy() { return legacy; },
+};
+Object.defineProperty(window, '__vlLab', { configurable: true, enumerable: true, get: () => api, set: v => { if (v !== api) legacy = v; } });
+if (P.get('lab') === '1') { document.getElementById('app')?.classList.add('vl-lab'); setTimeout(play, 0); }
+void (0 as unknown as V3);
