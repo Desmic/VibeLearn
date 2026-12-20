@@ -116,7 +116,7 @@ export function buildDream(o: DreamOpts) {
     // (task PF1) with the limits on, the line is lettered low (lowAnchor) so the ghosts ahead stay clear (not on a phone: its keyboard covers the bottom)
     line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass(), noKeys: !!play && touch });   // (task PF2: on a phone his ribbon is the way in)
     limits?.open();
-    if (!o.crossing && opened++ === 0) o.guide.bark('Zip', touch ? L['open-touch'] : L.open, 3);
+    if (!o.crossing && opened++ === 0 && (!play || play.phase === 'all')) o.guide.bark('Zip', touch ? L['open-touch'] : L.open, 3);   // (task PF3: not after the loss)
     seedsShow = 6; sfx.whoosh();
     return true;
   }

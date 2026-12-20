@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { letterTexture } from './letter-creature';
+import { glowTexture } from './letter-creature';
 
 // A word he lacks gives its letters as blocks (task PF2, 20 Dec steer; docs/THE-WHOLE-GAME.md 2.5 "Its letters, as
 // blocks. Small, light, solid for a short while. He can stand on them, stack them, push them. A long word gives more").
@@ -8,11 +8,25 @@ import { letterTexture } from './letter-creature';
 // time they shiver and crumble into flakes. An owner can also lay them out on purpose: a row of stepping stones across a
 // gap, or a stair against a wall. Game-agnostic: letters, colours, ground and times come in as data and calls.
 
-export interface Block { m: T.Mesh; v: T.Vector3; age: number; life: number; rest: boolean; ch: string; to: T.Vector3 | null; held: boolean; shove: number }
-const S = .56;
-const cube = new T.BoxGeometry(S, S, S);
+export interface Block { m: T.Mesh; v: T.Vector3; age: number; life: number; rest: boolean; ch: string; to: T.Vector3 | null; held: boolean; shove: number; colour: string }
+// (task PF3: at play distance the blocks read as small grey tiles. Each face is now lit in the block's own colour with its
+// letter dark and large on it, drawn without the scene's light, and a soft glow sits round it.)
+const faces = new Map<string, T.CanvasTexture>();
+function faceTexture(ch: string, colour: string) {
+  const key = ch + colour; const hit = faces.get(key); if (hit) return hit;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!, col = new T.Color(colour);
+  const lite = col.clone().lerp(new T.Color('#ffffff'), .55).getStyle(), deep = col.clone().multiplyScalar(.75).getStyle();
+  const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, lite); gr.addColorStop(1, deep); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 8; g.strokeRect(4, 4, 120, 120);
+  g.font = '700 96px "Caveat Brush", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,.85)'; g.strokeText(ch, 64, 70); g.fillStyle = '#1b1240'; g.fillText(ch, 64, 70);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; faces.set(key, t); return t;
+}
 
-export function letterBlocks(parent: T.Object3D, o: { ground: (x: number, z: number) => number; life?: number; max?: number; onCrumble?: (at: T.Vector3, colour: string) => void }) {
+export function letterBlocks(parent: T.Object3D, o: { ground: (x: number, z: number) => number; life?: number; max?: number; onCrumble?: (at: T.Vector3, colour: string) => void;
+  /** the edge of a block (m); default .56 */
+  size?: number }) {
+  const S = o.size ?? .56, cube = new T.BoxGeometry(S, S, S);
   const blocks: Block[] = [], max = o.max ?? 60;
   const topAt = (x: number, z: number, except?: Block) => { let y = o.ground(x, z); for (const b of blocks) if (b !== except && b.rest && Math.abs(b.m.position.x - x) < S * .8 && Math.abs(b.m.position.z - z) < S * .8) y = Math.max(y, b.m.position.y + S / 2); return y; };
   const api = {
@@ -23,26 +37,27 @@ export function letterBlocks(parent: T.Object3D, o: { ground: (x: number, z: num
       const out: Block[] = [];
       chars.filter(c => c.trim()).forEach((ch, i, all) => {
         while (blocks.length >= max) api.crumble(blocks[0]);
-        const mat = new T.MeshLambertMaterial({ map: letterTexture(ch.toUpperCase()), color: new T.Color(colour), emissive: new T.Color(colour).multiplyScalar(.55), transparent: true, opacity: 1 });
+        const mat = new T.MeshBasicMaterial({ map: faceTexture(ch.toUpperCase(), colour), color: new T.Color(1.15, 1.15, 1.15), transparent: true, opacity: 1, toneMapped: false });
         const m = new T.Mesh(cube, mat); m.name = 'letter-block-' + ch; parent.add(m);
+        const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color(colour), transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .55 })); halo.scale.setScalar(S * 2.6); m.add(halo);
         const k = all.length > 1 ? i / (all.length - 1) - .5 : 0;
         m.position.set(at.x + dir.x * k * all.length * .55, at.y + .2 + Math.random() * .3, at.z + dir.z * k * all.length * .55);
         m.rotation.y = Math.atan2(dir.x, dir.z) + (Math.random() - .5) * .3;
-        const b: Block = { m, v: new T.Vector3((Math.random() - .5) * .8, 1.5 + Math.random(), (Math.random() - .5) * .8), age: 0, life: life + i * .3, rest: false, ch, to: null, held: false, shove: 0 };
+        const b: Block = { m, v: new T.Vector3((Math.random() - .5) * .8, 1.5 + Math.random(), (Math.random() - .5) * .8), age: 0, life: life + i * .3, rest: false, ch, to: null, held: false, shove: 0, colour };
         blocks.push(b); out.push(b);
       });
       return out;
     },
     /** fly these blocks to places (stepping stones, a stair): they hold there, in the air if need be, until they crumble */
     lay(bs: Block[], places: T.Vector3[]) { bs.forEach((b, i) => { if (places[i]) { b.to = places[i].clone(); b.held = true; b.rest = false; } }); },
-    crumble(b: Block) { const i = blocks.indexOf(b); if (i < 0) return; blocks.splice(i, 1); o.onCrumble?.(b.m.position.clone(), '#' + (b.m.material as T.MeshLambertMaterial).color.getHexString()); b.m.removeFromParent(); (b.m.material as T.Material).dispose(); },
+    crumble(b: Block) { const i = blocks.indexOf(b); if (i < 0) return; blocks.splice(i, 1); o.onCrumble?.(b.m.position.clone(), b.colour); b.m.removeFromParent(); (b.m.material as T.Material).dispose(); ((b.m.children[0] as T.Sprite)?.material as T.Material)?.dispose(); },
     /** the top a walker stands on at x, z (a block's top within reach of a step), or null */
-    standAt(x: number, z: number, feet: number) { let best: number | null = null; for (const b of blocks) { if (Math.abs(b.m.position.x - x) < S * .62 && Math.abs(b.m.position.z - z) < S * .62) { const top = b.m.position.y + S / 2; if (top <= feet + .62 + (b.shove >= .6 ? .1 : 0) && (b.shove >= .6 || top <= feet + .05) && (best === null || top > best)) best = top; } } return best; },
+    standAt(x: number, z: number, feet: number) { let best: number | null = null; for (const b of blocks) { if (Math.abs(b.m.position.x - x) < S * .62 && Math.abs(b.m.position.z - z) < S * .62) { const top = b.m.position.y + S / 2; if (top <= feet + S + .08 + (b.shove >= .6 ? .1 : 0) && (b.shove >= .6 || top <= feet + .05) && (best === null || top > best)) best = top; } } return best; },
     tick(dt: number, walker?: { at: T.Vector3; vx: number; vz: number; feet: number }) {
       for (let i = blocks.length - 1; i >= 0; i--) {
         const b = blocks[i]; b.age += dt; const p = b.m.position;
         if (b.age > b.life) { api.crumble(b); continue; }
-        const left = b.life - b.age; if (left < 2) { p.x += Math.sin(b.age * 60) * .004; (b.m.material as T.MeshLambertMaterial).opacity = Math.max(.2, left / 2); }
+        const left = b.life - b.age; if (left < 2) { p.x += Math.sin(b.age * 60) * .004; (b.m.material as T.MeshBasicMaterial).opacity = Math.max(.2, left / 2); }
         if (b.to) { p.lerp(b.to, Math.min(1, dt * 5)); b.m.rotation.y += (0 - b.m.rotation.y) * Math.min(1, dt * 5); if (p.distanceTo(b.to) < .01) b.rest = true; continue; }
         // pushed: a walker moving into a block on the ground shoves it on ahead (not one he stands on)
         // (the first moment of contact shoves it; keep walking into it and he steps up onto it instead)

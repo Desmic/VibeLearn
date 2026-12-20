@@ -9,8 +9,12 @@ import { letterBlocks, type Block } from '../kit/letter-blocks';
 import { thingWorld, type Body } from '../kit/thing-world';
 import { createNgram } from '../kit/ngram';
 import { glyph, setHolo, sparks, HOLO } from '../kit/holo';
+import { markSprite } from '../kit/marks';
+import { makeBead, type Bead } from '../kit/bead-look';
 import { addWalkRegion } from '../facade';
 import { festivalLetter } from './festival';
+import { buildInward } from './inward-place';
+import { buildSeal } from './seal-place';
 import { PLAY_KINDS, PLAY_PROPS, PLAY_KIND_PROPS, PLAY_ARCHETYPE_KIND, PLAY_MOVES_KIND, PLAY_BODIES, PLAY_ACTS, PLAY_STOP, PLAY_LIMITS, PLAY_ACT_LOOK,
   PLAY_PAGE, PLAY_TOWN, PLAY_LINES, PLAY_SOURCES, PLAY_PROBLEMS, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES, PLAY_ALL_TEXT, PLAY_STAPLES, type PlayProblem, type PlaySource } from '../worlds/first-words-play';
 
@@ -57,26 +61,31 @@ export function buildPlay(o: PlayOpts) {
   const fillers = new Set([...D.fillers, ...PLAY_STOP]);
   const g = () => o.groundY();
   const fx = sparks(root, 120);
+  // where made things may wander (the court; past the gap it reaches down the way: task PF3)
+  const bounds: [number, number, number, number] = [-8.2, 8.6, -11.2, 9.4];
   const loose = looseLetters(root, { ground: () => g() - .03, max: 120 });
   const blocks = letterBlocks(root, { ground: () => g(), life: PLAY_STONES.life, max: 48, onCrumble: (at, c) => loose.drop(['.'], at, c, { up: .2, life: 2 }) });
   let phase: Phase = 'all', clock = 0, lastMade: Thing | null = null, ids = 1, townT = 0;
   const things: Thing[] = [];
-  const bark = (s: string, secs = 3) => { if (s) o.guide.bark('Zip', s, secs); };
+  // (task PF3: his lines must not lag behind fast play. A line scheduled before the player said something newer is dropped,
+  // not queued, and a new line of his ends the one showing)
+  let sayGen = 0, runGen: number | null = null;
+  const bark = (s: string, secs = 3) => { if (!s || (runGen !== null && runGen !== sayGen)) return; o.guide.quiet('Zip'); o.guide.bark('Zip', s, secs); };
   // the town's voice comes from near the thing it is about
   let townAt = new T.Vector3(); o.guide.anchor('Town', () => townAt.clone().setY(townAt.y + 1.6));
   const town = (lines: string[], at: T.Vector3) => { if (clock - townT < 5 || phase !== 'all') return; townT = clock; townAt.copy(at); setTimeout(() => o.guide.bark('Town', pick(lines), 2.4, { ambient: true } as any), 900); };
 
   // ── the world of made things ──
   const world = thingWorld({
-    ground: () => g(), bounds: [-8.2, 8.6, -11.2, 9.4], hover: PLAY_ACT_LOOK.hover, circle: PLAY_ACT_LOOK.circle,
+    ground: () => g(), bounds, hover: PLAY_ACT_LOOK.hover, circle: PLAY_ACT_LOOK.circle,
     onLand: (b, v) => { if (v > 3 && (b.props.weight ?? 0) > .6) { sfx.thud(); fx.burst(b.obj.position.clone(), 10, 1.2, '#e8dcc0'); } },
     onSquash: (a, b) => { sfx.boing(); const ta = thingOf(a), tb = thingOf(b); if (ta && tb && ta !== tb) bark(fill(PLAY_LINES.squash, { a: ta.label, b: tb.label }), 2.6); },
     onLift: (a, b) => { const ta = thingOf(a), tb = thingOf(b); if (ta && tb) later(1.2, () => bark(fill(PLAY_LINES.lifted, { a: ta.label, b: tb.label }), 2.6)); },
     onGust: () => { if (phase === 'all' && things.some(t => !t.gone && t.members.some(m => m.body.mode !== 'owned' && (m.body.props.weight ?? 1) < .45))) sfx.whoosh(); },
   });
   const thingOf = (b: Body) => things.find(t => t.members.some(m => m.body === b)) ?? null;
-  const queue: { t: number; fn: () => void }[] = [];
-  const later = (s: number, fn: () => void) => queue.push({ t: clock + s, fn });
+  const queue: { t: number; fn: () => void; gen: number }[] = [];
+  const later = (s: number, fn: () => void) => queue.push({ t: clock + s, fn, gen: sayGen });
 
   // ── reading a line: acts, modifiers, the head word ──
   type Mods = { scale: number; colour: string | null; count: number; glow: number; float: boolean; long: boolean; tiny: boolean };
@@ -94,6 +103,8 @@ export function buildPlay(o: PlayOpts) {
 
   /** the player's line, in the play's hands (dream.ts hands every unblocked line here) */
   function say(text: string) {
+    sayGen++;
+    if (inwardPlace.open) { inwardPlace.sayTyped(text); return; }   // (task PF3: here he can only say what is offered)
     const words = freeWords(o.spec, text), content = words.filter(w => !fillers.has(w));
     pushRibbon(words.filter(w => !fillers.has(w)));
     if (content.length) lastSentence = content.slice(0, 6);
@@ -102,7 +113,7 @@ export function buildPlay(o: PlayOpts) {
     if (phase === 'words') {
       const bad = content.filter(w => !canUse(w)); usable = content.filter(w => canUse(w));
       const laid = bad.length ? dropLetters(bad.join(' ')) : false;
-      for (const w of usable) spend(w);
+      spendAll(usable.length);
       if (!usable.length) { if (clock - lostLine > 8 && !laid) bark(PLAY_LINES['loose-2'], 2.4); lostLine = clock; return; }
     }
     // an act on what he made last
@@ -152,7 +163,7 @@ export function buildPlay(o: PlayOpts) {
   function makeCreature(word: string, m: Mods) {
     const k = kinds.kindOf(word), kind = m.float && k.kind !== 'flies' ? 'floats' : k.kind, props = kinds.propsOf(word, kind);
     if (m.glow) props.lights = Math.max(props.lights ?? 0, .6 + m.glow * .2);
-    const base = Math.max(.35, Math.min(3, m.scale)) * (kind === 'bridges' && m.long ? 1.8 : 1);
+    const base = Math.max(.35, Math.min(3, m.scale)) * (kind === 'bridges' && m.long ? 1.8 : 1) * (kind === 'confused' ? .6 : 1);
     const t = addThing(word, kind, props, { count: m.count, long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: base > 2 ? 1 : 0 }, false, word);
     const at = spot(1.2 * base);
     for (let i = 0; i < m.count; i++) {
@@ -227,7 +238,7 @@ export function buildPlay(o: PlayOpts) {
     P.solved = true; P.how = 'stones'; solvedCount++; ensureLanding(); addWalkRegion(far.x, far.z, 2.4);
     later(1.2, () => { bark(PLAY_LINES.stones, 2.8);
       const path = [o.zip().clone(), ...places.map(p => p.clone().setY(g() + .04)), far.clone()];
-      hop = { path, k: 0, then: () => { later(1, () => bark(PLAY_LINES.end, 3.4)); api.onCrossed?.(); } }; });
+      hop = { path, k: 0, then: () => { crossed(); api.onCrossed?.(); } }; });
   }
   function tickHop(dt: number) {
     const H = hop!; H.k += dt * 2.2; const i = Math.floor(H.k), f = H.k - i;
@@ -374,7 +385,7 @@ export function buildPlay(o: PlayOpts) {
   }
   function lose() {
     if (phase !== 'all') return;
-    phase = 'lost'; lostAt = clock;
+    phase = 'lost'; lostAt = clock; sayGen++; o.guide.quiet('Zip');
     // what is being made right now stops half-formed and goes white: the line itself if it is open, else the newest thing
     const z = o.zip(), y = o.zipYaw();
     if (o.line.isOpen && o.line.text.trim()) {
@@ -406,51 +417,103 @@ export function buildPlay(o: PlayOpts) {
   function whitenObj(obj: T.Object3D) { obj.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; const ms = (Array.isArray(me.material) ? me.material : [me.material]).map(m => { const c = (m as T.MeshBasicMaterial).clone(); if (c.color) c.color.set('#f4f6fa'); if ((c as any).emissive) (c as any).emissive.set('#9aa4b4'); return c; }); me.material = Array.isArray(me.material) ? ms : ms[0]; }); }
 
   // ── part 3: words, met one by one ──
-  const met = new Set<string>(), borrowed = new Map<string, number>();
+  const met = new Set<string>(), borrowed = new Map<string, number>(), metCount = new Map<string, number>();
   const engine = createNgram(2);
   const canUse = (w: string) => met.has(w) || borrowed.has(w);
+  // ── (task PF3) the way after the gap: the quiet place by the water (the first look inward) and the seal ──
+  const inwardPlace = buildInward({ root, camera: o.camera, host: o.host, guide: o.guide, zip: o.zip, ground: g, engine, met, metCount,
+    fly: (w, from, c) => flyWord(w, from, c), burst: (at, n, sz, c) => fx.burst(at, n, sz, c), bark: (s, secs) => bark(s, secs ?? 3),
+    onGhosts: () => { ghostsOn = true; } });
+  const seal = buildSeal({ root, camera: o.camera, guide: o.guide, zip: o.zip, ground: g, engine, met, inward: inwardPlace,
+    bark: (s, secs) => bark(s, secs ?? 3), burst: (at, n, sz, c) => fx.burst(at, n, sz, c),
+    setBack: to => { o.ride(to, 0); later(.1, () => o.ride(null)); },
+    onWon: () => { inwardPlace.openBeyond(); later(3.2, () => bark(PLAY_LINES.end, 3.4)); } });
+  seal.ready = () => ghostsOn;
+  function crossed() { inwardPlace.enable(); bounds[2] = -52; }
   const ribbon: { word: string; kind: 'met' | 'heard' | 'said' }[] = [];
   const RIBBON_LEN = () => phase === 'all' ? PLAY_LIMITS.ribbon : 9;
   function pushRibbon(words: string[]) {
     if (phase === 'all') { for (const w of words) ribbon.push({ word: w, kind: 'said' }); while (ribbon.length > RIBBON_LEN()) ribbon.shift(); }
   }
   /** a heard word's bead: it lasts while it is on the ribbon; each word he says moves the ribbon on */
-  function spend(w: string) {
-    if (!borrowed.has(w) || met.has(w)) return;
-    const left = borrowed.get(w)! - 1; if (left <= 0) { borrowed.delete(w); later(1.2, () => bark(fill(PLAY_LINES['borrow-gone'], { w }), 2.4)); } else borrowed.set(w, left);
+  // (task PF3: a heard word lasts while its bead is on the ribbon; every word he says moves the ribbon on by one place)
+  function spendAll(n: number) {
+    for (const [w, k] of [...borrowed]) { if (met.has(w)) { borrowed.delete(w); continue; } const left = k - n; if (left <= 0) { borrowed.delete(w); later(1.2, () => bark(fill(PLAY_LINES['borrow-gone'], { w }), 2.4)); } else borrowed.set(w, left); }
   }
+  const BORROW_LIFE = 4;
   function meet(w: string, from: T.Vector3) {
+    metCount.set(w, (metCount.get(w) ?? 0) + 1);
     if (met.has(w)) return; met.add(w); borrowed.delete(w);
     flyWord(w, from, '#ffd36b'); later(.9, () => { sfx.chime(); bark(fill(w === PLAY_PAGE.pageWord && met.size === 1 ? PLAY_LINES['page-read'] : PLAY_LINES.met, { w }), 2.8); });
     if (phase === 'lost') phase = 'words';
   }
   function hear(words: string[], line: string, from: T.Vector3) {
     engine.read(line);
-    for (const w of words) if (!met.has(w)) { borrowed.set(w, 4); flyWord(w, from, '#d79bff'); }
+    for (const w of words) if (!met.has(w)) { borrowed.set(w, BORROW_LIFE); flyWord(w, from, '#d79bff'); } else metCount.set(w, (metCount.get(w) ?? 0) + 1);
     later(3.4, () => bark(fill(PLAY_LINES.heard, { w: words.find(w => !met.has(w)) ?? words[0] }), 2.6));
   }
   const flying: { m: T.Mesh; from: T.Vector3; t: number }[] = [];
   function flyWord(w: string, from: T.Vector3, col: string) { const gl = glyph(w, { height: .3, color: col, intensity: 2, backing: false }); gl.position.copy(from); root.add(gl); flying.push({ m: gl, from: from.clone(), t: 0 }); }
 
   // the places words are met: signs (a painted board), touchables (the thing itself), voices (a person)
-  const sources: { s: PlaySource; done: boolean; obj: T.Object3D | null; at: T.Vector3 }[] = [];
-  function signBoard(word: string) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 112; const x = c.getContext('2d')!;
-    x.fillStyle = '#e9d6b0'; x.fillRect(0, 0, 256, 112); x.strokeStyle = '#7a5232'; x.lineWidth = 8; x.strokeRect(4, 4, 248, 104);
-    x.fillStyle = '#2b4a6a'; x.font = '400 72px "Caveat Brush", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(word, 128, 60);
-    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-    const gr = new T.Group(), board = new T.Mesh(new T.PlaneGeometry(.8, .35), new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide })); board.position.y = 0; gr.add(board);
-    const post = new T.Mesh(new T.CylinderGeometry(.03, .04, 1, 6), new T.MeshLambertMaterial({ color: '#7a5232' })); post.position.y = -.65; gr.add(post);
-    return gr;
+  const sources: { s: PlaySource; done: boolean; obj: T.Object3D | null; at: T.Vector3; word: T.Mesh | null; anim: ((t: number) => void) | null }[] = [];
+  // (task PF3: a word to be read is a glyph of light on the thing it belongs to, drifting off it now and then; never a
+  // signboard. The thing is built here from light and a few shapes: a ribbon, a bloom, a bird, petals, a seed, a bud.)
+  const glowSprite = (c: string, size: number, op = .7) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: c, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op })); sp.scale.setScalar(size); return sp; };
+  const litMat = (c: string, k = 1.35) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), toneMapped: false });
+  function carrier(look: string, y: number): { obj: T.Group; anim: (t: number) => void } {
+    const gr = new T.Group(); gr.name = 'word-carrier-' + look; let anim = (_t: number) => {};
+    const stem = (h: number, lean = .08) => { const m = new T.Mesh(new T.CylinderGeometry(.018, .028, h, 6), new T.MeshLambertMaterial({ color: '#5c8f63' })); m.position.y = h / 2; m.rotation.z = lean; gr.add(m); return m; };
+    if (look === 'bud' || look === 'bloom') {
+      const h = look === 'bud' ? 1.15 : .95, st = stem(h), top = new T.Group(); top.position.set(-Math.sin(.08) * h, h, 0); gr.add(top);
+      if (look === 'bud') { const bud = new T.Mesh(new T.SphereGeometry(.1, 14, 10), litMat('#fff1a8', 1.6)); bud.scale.y = 1.35; top.add(bud, glowSprite('#ffe9a0', .9, .8));
+        const leaf = new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshLambertMaterial({ color: '#6fae6a' })); leaf.scale.set(1.8, .3, .8); leaf.position.set(.07, -.1, 0); top.add(leaf); }
+      else { for (let i = 0; i < 6; i++) { const pe = new T.Mesh(new T.SphereGeometry(.09, 10, 8), litMat(i % 2 ? '#ffd6f0' : '#ffe39a', 1.3)); pe.scale.set(1.6, .35, .8); const a = i / 6 * Math.PI * 2; pe.position.set(Math.cos(a) * .11, 0, Math.sin(a) * .11); pe.rotation.y = -a; top.add(pe); }
+        top.add(new T.Mesh(new T.SphereGeometry(.05, 10, 8), litMat('#fff6c8', 1.8)), glowSprite('#fff0c0', 1.4, .85)); }
+      anim = t => { st.rotation.z = .08 + Math.sin(t * 1.3) * .05; top.position.x = -Math.sin(st.rotation.z) * h; top.position.y = Math.cos(st.rotation.z) * h; };
+    } else if (look === 'ribbon') {
+      // a long streamer of light that hangs in the air and ripples
+      const L = 2.6, geo = new T.PlaneGeometry(L, .13, 40, 1), mat = new T.MeshBasicMaterial({ color: new T.Color('#ff9fb8').multiplyScalar(1.3), side: T.DoubleSide, transparent: true, opacity: .92, toneMapped: false });
+      const rib = new T.Mesh(geo, mat); rib.position.set(0, y - .35, 0); const knot = glowSprite('#ffb3c6', .5, .9); knot.position.set(-L / 2, y - .35, 0); gr.add(rib, knot);
+      const base = (geo.attributes.position.array as Float32Array).slice();
+      anim = t => { const a = geo.attributes.position as T.BufferAttribute; for (let i = 0; i < a.count; i++) { const x = base[i * 3], k = (x + L / 2) / L; a.setY(i, base[i * 3 + 1] - k * k * .35 + Math.sin(t * 2.4 - x * 2.6) * .12 * k); a.setZ(i, Math.sin(t * 1.7 - x * 2) * .18 * k); } a.needsUpdate = true; };
+    } else if (look === 'bird') {
+      const r = readFree(o.spec, 'bird', { known: allKnown }); if (r.thing) { const b = o.buildThing({ ...r, count: 1 } as FreeRead); b.body.scale.setScalar(.8); gr.add(b.body); anim = t => { b.body.rotation.y = Math.sin(t * .7) * .5; b.body.position.y = Math.abs(Math.sin(t * 2.1)) * .03; }; }
+    } else if (look === 'petals') {
+      const ps: T.Sprite[] = []; for (let i = 0; i < 16; i++) { const sp = glowSprite(i % 3 ? '#ffb7dd' : '#ffe2a0', .18, .95); gr.add(sp); ps.push(sp); }
+      anim = t => ps.forEach((sp, i) => { const a = t * (.6 + (i % 4) * .12) + i * 1.7, r = .35 + (i % 5) * .12; sp.position.set(Math.cos(a) * r, y - .1 + Math.sin(t * 1.3 + i) * .35, Math.sin(a) * r); });
+    } else if (look === 'seed') {
+      stem(y - .05, .02); const seed = new T.Mesh(new T.SphereGeometry(.035, 10, 8), litMat('#d8ffb0', 1.8)); seed.position.y = y - .02; const sg = glowSprite('#d8ffb0', .35, .9); sg.position.set(0, y - .02, 0); gr.add(seed, sg);
+    }
+    return { obj: gr, anim };
   }
   function setupSources() {
     for (const s of PLAY_SOURCES) {
-      const at = new T.Vector3(s.at[0], g(), s.at[1]); let obj: T.Object3D | null = null;
-      if (s.kind === 'sign') { obj = signBoard(s.words[0]); obj.position.set(at.x, g() + (s.y ?? 1.6), at.z); obj.rotation.y = s.yaw ?? 0; root.add(obj); }
-      else if (s.kind === 'touch') { const r = readFree(o.spec, s.words[0], { known: allKnown }); if (r.thing) { const b = o.buildThing({ ...r, count: 1 } as FreeRead); obj = new T.Group(); obj.add(b.body); obj.position.copy(at); root.add(obj); } }
+      const at = new T.Vector3(s.at[0], g(), s.at[1]); let obj: T.Object3D | null = null, word: T.Mesh | null = null, anim: ((t: number) => void) | null = null;
+      if (s.kind === 'sign') {
+        const c = carrier(s.look ?? 'seed', s.y ?? 1.4); obj = c.obj; anim = c.anim; obj.position.copy(at); obj.rotation.y = s.yaw ?? 0; root.add(obj);
+        word = glyph(s.words[0], { height: s.look === 'seed' ? .22 : .3, color: '#ffe9b0', intensity: 2.6, backing: false }); word.position.set(at.x, g() + (s.y ?? 1.4) + .25, at.z); root.add(word);
+      }
+      else if (s.kind === 'touch') {
+        if (s.look) { const c = carrier(s.look, 1); obj = c.obj; anim = c.anim; obj.position.copy(at); root.add(obj); }
+        else { const r = readFree(o.spec, s.words[0], { known: allKnown }); if (r.thing) { const b = o.buildThing({ ...r, count: 1 } as FreeRead); obj = new T.Group(); obj.add(b.body); obj.position.copy(at); root.add(obj); } }
+      }
       else { o.guide.anchor(s.who!, () => (personNear(at) ?? at).clone().setY(g() + 1.9)); }
-      sources.push({ s, done: false, obj, at });
+      sources.push({ s, done: false, obj, at, word, anim });
     }
+  }
+  // the words on things breathe, and now and then a copy drifts off the thing and fades (that is how a word is read here)
+  const drifts: { m: T.Mesh; t: number; from: T.Vector3 }[] = [];
+  function tickWordsOn(dt: number) {
+    for (const S of sources) {
+      S.anim?.(clock);
+      if (!S.word) continue;
+      const base = g() + (S.s.y ?? 1.4) + .25; S.word.position.y = base + Math.sin(clock * 1.6 + S.at.x) * .05; S.word.quaternion.copy(o.camera.quaternion);
+      setHolo(S.word.material as T.Material, { opacity: S.done ? .28 : .85 + Math.sin(clock * 2.2 + S.at.z) * .15 });
+      if (!S.done && Math.floor((clock + S.at.x) / 3.6) !== Math.floor((clock + S.at.x - dt) / 3.6)) { const d = glyph(S.s.words[0], { height: .3, color: '#ffe9b0', intensity: 2, backing: false }); d.position.copy(S.word.position); root.add(d); drifts.push({ m: d, t: 0, from: S.word.position.clone() }); }
+    }
+    for (const d of [...drifts]) { d.t += dt; d.m.position.set(d.from.x + Math.sin(d.t * 1.5) * .1, d.from.y + d.t * .35, d.from.z); d.m.quaternion.copy(o.camera.quaternion); d.m.scale.setScalar(1 + d.t * .25);
+      setHolo(d.m.material as T.Material, { opacity: Math.max(0, .7 - d.t * .35) }); if (d.t > 2) { d.m.removeFromParent(); d.m.geometry.dispose(); (d.m.material as T.Material).dispose(); drifts.splice(drifts.indexOf(d), 1); } }
   }
   /** a townsperson standing near a spot (their root), or null */
   let folk: T.Object3D[] | null = null;
@@ -524,7 +587,7 @@ export function buildPlay(o: PlayOpts) {
       const no = P.p.refuse?.find(a => meets(t.props, a.when, t.facts)); if (no) { later(1.2, () => bark(no.line, 3)); if (P.p.id === 'door' && door) { sfx.thud(); doorShake = .6; } }
       // a failure shows its reason: the answer it came nearest to, and the first thing it lacked, flare on it
       const why = no ? Object.keys(no.when)[0] : missing(t, P.p.answers);
-      if (why) { if (P.p.id === 'gap' && (t.props.spans ?? 0) >= .3) sag(t); later(.5, () => flare(topOf(t), PLAY_MISS_MARK[why] ?? 'not ' + why)); }
+      if (why) { if (P.p.id === 'gap' && (t.props.spans ?? 0) >= .3) sag(t); later(.5, () => flare(topOf(t), PLAY_MISS_MARK[why] ?? 'none')); }
     }
   }
   let doorShake = 0, doorOpen = 0, solvedCount = 0;
@@ -565,7 +628,7 @@ export function buildPlay(o: PlayOpts) {
       m.holder.scale.set(len / L * m.holder.scale.x, m.holder.scale.y, Math.max(1, m.holder.scale.z)); m.grow = null; m.holder.position.x -= 0;
       m.inner.position.x = -(box.min.x + box.max.x) / 2 / m.holder.scale.x;
     }
-    later(1.2, () => startRide(t, k => { const p = from.clone().lerp(far, k * k * (3 - 2 * k)); p.y = g() + (how === 'span' ? 0 : Math.sin(k * Math.PI) * 2.2); return p; }, 3.4, () => { later(1, () => bark(PLAY_LINES.end, 3.4)); api.onCrossed?.(); }));
+    later(1.2, () => startRide(t, k => { const p = from.clone().lerp(far, k * k * (3 - 2 * k)); p.y = g() + (how === 'span' ? 0 : Math.sin(k * Math.PI) * 2.2); return p; }, 3.4, () => { crossed(); api.onCrossed?.(); }));
   }
   function tickProblems(dt: number) {
     if (darkMat) { darkMat.uniforms.uT.value = clock; const P = problems.find(x => x.p.id === 'dark'); if (P?.solved) darkMat.uniforms.uClear.value = Math.min(1, darkMat.uniforms.uClear.value + dt * .5); }
@@ -585,40 +648,55 @@ export function buildPlay(o: PlayOpts) {
   // words he holds (recent ones first), and over his head the beads of his last sentence: tap one, then a word, and he
   // says it again with that one changed. One tap adds a word. Typing stays as an extra on a keyboard.
   const allEngine = createNgram(2); allEngine.read(PLAY_ALL_TEXT);
+  const inward = { get open() { return inwardPlace.open; } };
   let lastSentence: string[] = [], swapAt = -1;
-  type FanItem = { key: string; word: string; row: 'ghost' | 'word' | 'bead'; col: string; i: number };
-  const fanGlyphs = new Map<string, T.Mesh>();
+  type FanItem = { key: string; word: string; row: 'ghost' | 'word' | 'bead'; col: string; i: number; share?: number };
+  const fanGlyphs = new Map<string, T.Object3D>(), fanBeads = new Map<string, Bead>();
+  // (task PF3) the Ghosts power: before it, the ghost row shows its words in no order of likelihood, all alike; from the
+  // inward place on, brightest first, sized by how likely each is
+  let ghostsOn = new URLSearchParams(location.search).get('pf3') === 'ghosts';
+  const contentOf = (text: string) => freeWords(o.spec, text).filter(w => !fillers.has(w));
   function fanItems(): FanItem[] {
-    if (!o.line.isOpen || phase === 'lost' || riding) return [];
+    if (!o.line.isOpen || phase === 'lost' || riding || inward.open) return [];
     const eng = phase === 'all' ? allEngine : engine, allowed = (w: string) => !fillers.has(w) && (phase === 'all' || canUse(w)) && !PLAY_ACTS[w] || (phase === 'all' && !!PLAY_ACTS[w]);
     const said = o.line.text.toLowerCase().split(/[^a-z']+/).filter(Boolean), ctx = said.length ? said.slice(-1) : lastSentence.slice(-1);
-    const ghosts: string[] = [];
-    for (const s of ctx.length ? eng.suggest(ctx, 6, 10) : []) if (allowed(s.word) && !ghosts.includes(s.word)) ghosts.push(s.word);
+    const ghosts: { w: string; c: number }[] = [];
+    for (const s of ctx.length ? eng.suggest(ctx, 6, 10) : []) if (allowed(s.word) && !ghosts.some(g => g.w === s.word)) ghosts.push({ w: s.word, c: s.count });
     // words for met things nearby (what he stands beside primes what he says)
     const z = o.zip();
-    for (const S of sources) if (Math.hypot(z.x - S.at.x, z.z - S.at.z) < 5) for (const w of S.s.words) if (allowed(w) && !ghosts.includes(w)) ghosts.push(w);
-    if (phase === 'all') for (const t of things.slice().reverse()) if (!t.gone && Math.hypot(z.x - t.members[0].holder.position.x, z.z - t.members[0].holder.position.z) < 6 && ghosts.length < 3) for (const a of ['bigger', 'many', 'ride']) if (!ghosts.includes(a)) ghosts.push(a);
-    const g4 = ghosts.slice(0, 4);
+    for (const S of sources) if (Math.hypot(z.x - S.at.x, z.z - S.at.z) < 5) for (const w of S.s.words) if (allowed(w) && !ghosts.some(g => g.w === w)) ghosts.push({ w, c: .5 });
+    if (phase === 'all') for (const t of things.slice().reverse()) if (!t.gone && Math.hypot(z.x - t.members[0].holder.position.x, z.z - t.members[0].holder.position.z) < 6 && ghosts.length < 3) for (const a of ['bigger', 'many', 'ride']) if (!ghosts.some(g => g.w === a)) ghosts.push({ w: a, c: .5 });
+    let g4 = ghosts.slice(0, 4); const total = g4.reduce((x, g) => x + g.c, 0) || 1;
+    if (!ghostsOn) g4 = g4.slice().sort((x, y) => x.w < y.w ? -1 : 1);
     const held = phase === 'all' ? [...new Set([...ribbon.map(r => r.word).reverse(), ...PLAY_STAPLES])] : [...[...borrowed.keys()], ...[...met].reverse()];
-    const words = held.filter(w => !g4.includes(w) && !fillers.has(w)).slice(0, 8);
+    const words = held.filter(w => !g4.some(g => g.w === w) && !fillers.has(w)).slice(0, 8);
     const out: FanItem[] = [];
-    g4.forEach((w, i) => out.push({ key: 'g:' + w, word: w, row: 'ghost', col: borrowed.has(w) ? '#d79bff' : '#fff2b8', i }));
+    g4.forEach((g, i) => out.push({ key: 'g:' + g.w, word: g.w, row: 'ghost', col: borrowed.has(g.w) ? '#d79bff' : '#fff2b8', i, share: ghostsOn ? g.c / total : .25 }));
     words.forEach((w, i) => out.push({ key: 'w:' + w, word: w, row: 'word', col: borrowed.has(w) ? '#d79bff' : phase === 'all' ? '#ffe7a0' : '#ffd36b', i }));
     lastSentence.forEach((w, i) => out.push({ key: 'b:' + i + ':' + w, word: w, row: 'bead', col: i === swapAt ? '#ff7a8a' : '#9fe9ff', i }));
     return out;
   }
-  function tickFan() {
+  function tickFan(dt = 0) {
     const items = fanItems(), keep = new Set(items.map(x => x.key)), z = o.zip();
-    for (const [k, m] of fanGlyphs) if (!keep.has(k)) { m.removeFromParent(); fanGlyphs.delete(k); }
+    for (const [k, m] of fanGlyphs) if (!keep.has(k)) { m.removeFromParent(); fanGlyphs.delete(k); const b = fanBeads.get(k); if (b) { b.dispose(); fanBeads.delete(k); } }
     const cam = o.camera.position, right = new T.Vector3(cam.z - z.z, 0, -(cam.x - z.x)).normalize().negate(), toCam = new T.Vector3(cam.x - z.x, 0, cam.z - z.z).normalize();
     const rows = { ghost: items.filter(x => x.row === 'ghost').length, word: items.filter(x => x.row === 'word').length, bead: items.filter(x => x.row === 'bead').length };
+    // what the sentence being built will take: every word of it moves the ribbon on one place (task PF3: the cost lights
+    // on the ring before it is paid)
+    const cost = phase === 'words' ? contentOf(o.line.text).filter(canUse).length : 0;
     for (const it of items) {
-      let m = fanGlyphs.get(it.key); if (!m) { m = glyph(it.word, { height: it.row === 'ghost' ? .27 : it.row === 'bead' ? .17 : .2, color: it.col, intensity: it.row === 'ghost' ? 2.4 : 1.6, backing: true, frame: it.row === 'ghost' }); m.name = 'fan-' + it.key; root.add(m); fanGlyphs.set(it.key, m); m.scale.setScalar(.01); }
-      setHolo(m.material as T.Material, { color: it.col });
+      let m = fanGlyphs.get(it.key);
+      if (!m && it.row === 'word') { const b = makeBead({ word: it.word, size: .2, labelHeight: .19, innerColour: '#ffd36b', outerColour: '#d79bff', labelColour: it.col }); m = b.root; m.name = 'fan-' + it.key; root.add(m); fanGlyphs.set(it.key, m); fanBeads.set(it.key, b); m.scale.setScalar(.01); }
+      if (!m) { m = glyph(it.word, { height: it.row === 'ghost' ? .27 : .17, color: it.col, intensity: it.row === 'ghost' ? 2.4 : 1.6, backing: true, frame: it.row === 'ghost' }); m.name = 'fan-' + it.key; root.add(m); fanGlyphs.set(it.key, m); m.scale.setScalar(.01); }
+      const bead = fanBeads.get(it.key);
+      if (bead) { const left = borrowed.get(it.word), mine = met.has(it.word) || phase === 'all';
+        bead.set(mine ? { inner: Math.min(1, .4 + (metCount.get(it.word) ?? 1) * .2), outer: 0 } : { inner: 0, outer: (left ?? 0) / BORROW_LIFE * .8 + .2, ticks: BORROW_LIFE, left: left ?? 0, cost: Math.min(left ?? 0, cost) }, dt); }
+      else setHolo((m as T.Mesh).material as T.Material, { color: it.col, intensity: it.row === 'ghost' ? (ghostsOn ? 1.4 + (it.share ?? .25) * 3 : 2.1) : 1.6 });
       const n = rows[it.row], u = n > 1 ? it.i - (n - 1) / 2 : 0;
       const spread = it.row === 'ghost' ? .95 : it.row === 'word' ? .78 : .55, up = it.row === 'ghost' ? .55 : it.row === 'word' ? 2.05 + Math.abs(u) * -.06 : 2.6, fwd = it.row === 'ghost' ? 1.1 : .35;
       m.position.set(z.x + right.x * u * spread + toCam.x * fwd, z.y + up + (it.row === 'ghost' ? Math.sin(clock * 3 + it.i) * .03 : 0), z.z + right.z * u * spread + toCam.z * fwd);
-      m.quaternion.copy(o.camera.quaternion); m.scale.setScalar(Math.min(1, m.scale.x + .12) * (it.row === 'bead' && it.i === swapAt ? 1 + Math.sin(clock * 10) * .08 : 1));
+      const size = it.row === 'ghost' && ghostsOn ? .75 + (it.share ?? .25) * 1.1 : 1;
+      m.quaternion.copy(o.camera.quaternion); m.scale.setScalar(Math.min(size, m.scale.x + .12) * (it.row === 'bead' && it.i === swapAt ? 1 + Math.sin(clock * 10) * .08 : 1));
     }
     if (!o.line.isOpen) swapAt = -1;
   }
@@ -635,26 +713,54 @@ export function buildPlay(o: PlayOpts) {
     if (row === 'b') { swapAt = +a; o.line.setText(lastSentence.join(' ')); sfx.tap(); return; }
     const word = row === 'g' || row === 'w' ? a : b;
     if (swapAt >= 0 && lastSentence.length) { const ws = lastSentence.slice(); ws[swapAt] = word; swapAt = -1; sfx.tap(); o.line.send(ws.join(' ')); return; }
-    const cur = o.line.text.trim(); o.line.setText((cur ? cur + ' ' : '') + word); sfx.tap();
+    const cur = o.line.text.trim();
+    if (ghostsOn && row === 'g') { sfx.tap(); o.line.send((cur ? cur + ' ' : '') + word); return; }   // (task PF3: with Ghosts, tapping one says it)
+    o.line.setText((cur ? cur + ' ' : '') + word); sfx.tap();
   };
   window.addEventListener('pointerdown', onDown, true);
 
+  // ── (task PF3) food is carried and eaten; nonsense is a small creature that looks confused ──
+  const puzzled = new Map<Thing, T.Mesh>();
+  function tickKinds(dt: number) {
+    const z = o.zip(), yaw = o.zipYaw(), right = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    for (const t of things) {
+      if (t.gone || t.members.some(m => m.body.frozen)) continue;
+      if (t.kind === 'eats') {
+        // it hops to his hand and he carries it a while, then it goes in three bites
+        if (t.t > 1.3 && t.t < 7.8) t.members.forEach((m, i) => { if (riding?.m === m) return; m.body.mode = 'owned'; const hand = z.clone().addScaledVector(right, .55 + i * .3).setY(z.y + .8 + (i % 3) * .12 + Math.sin(clock * 3 + i) * .03); m.holder.position.lerp(hand, Math.min(1, dt * 5)); });
+        for (const bite of [5.6, 6.4, 7.2]) if (t.t >= bite && t.t - dt < bite) { for (const m of t.members) { m.grow = { from: m.holder.scale.x, to: m.holder.scale.x * .6, t: 0, dur: .14 }; fx.burst(m.holder.position.clone(), 8, .6, '#ffcf8a'); } sfx.pop(); }
+        if (t.t >= 7.8 && t.t - dt < 7.8) { const line = PLAY_LINES.eaten; unmake(t, false); bark(line, 2.4); }
+      } else if (t.kind === 'confused') {
+        for (const m of t.members) { m.inner.rotation.z = Math.sin(t.t * 2.3 + m.base * 3) * .35; m.inner.rotation.y = Math.sin(t.t * .9 + m.base) * 1.3; }
+        let q = puzzled.get(t); if (!q) { q = glyph('?', { height: .34, color: '#d9ccff', intensity: 2.4, backing: false }); root.add(q); puzzled.set(t, q); }
+        const m0 = t.members[0]; q.position.copy(m0.holder.position).setY(m0.holder.position.y + Math.max(.5, m0.body.height) + .3 + Math.abs(Math.sin(t.t * 2.6)) * .12); q.quaternion.copy(o.camera.quaternion); q.rotation.z = Math.sin(t.t * 2) * .3;
+      }
+    }
+    for (const [t, q] of puzzled) if (t.gone) { q.removeFromParent(); puzzled.delete(t); }
+  }
+
   // ── a failure shows its reason: the property that failed flares on the thing (20 Dec steer) ──
-  const flares: { m: T.Mesh; t: number; at: () => T.Vector3 }[] = [];
-  function flare(at: () => T.Vector3, label: string) {
-    const gl = glyph('✕ ' + label, { height: .24, color: HOLO.warn, intensity: 2.8, backing: true, frame: true }); root.add(gl); flares.push({ m: gl, t: 0, at }); sfx.hmm();
+  // (task PF3: a mark of light on the thing itself, no words: kit/marks.ts)
+  const flares: { m: T.Sprite; t: number; at: () => T.Vector3 }[] = [];
+  function flare(at: () => T.Vector3, mark: string) {
+    const m = markSprite(mark, HOLO.warn, .62); root.add(m); flares.push({ m, t: 0, at }); sfx.hmm();
   }
   function tickFlares(dt: number) {
-    for (const f of [...flares]) { f.t += dt; const p = f.at(); f.m.position.set(p.x, p.y + .3 + f.t * .08, p.z); f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(f.t * 12) * .2 * Math.exp(-f.t * 2));
-      setHolo(f.m.material as T.Material, { opacity: Math.max(0, Math.min(1, (3.4 - f.t) / .8)) }); if (f.t > 3.4) { f.m.removeFromParent(); flares.splice(flares.indexOf(f), 1); } }
+    for (const f of [...flares]) { f.t += dt; const p = f.at(); f.m.position.set(p.x, p.y + .35 + f.t * .06, p.z); f.m.scale.setScalar(.62 * (1 + Math.sin(f.t * 12) * .25 * Math.exp(-f.t * 1.5)));
+      (f.m.material as T.SpriteMaterial).opacity = Math.max(0, Math.min(1, (3.6 - f.t) / .8)) * (.75 + .25 * Math.sin(f.t * 7)); if (f.t > 3.6) { f.m.removeFromParent(); (f.m.material as T.Material).dispose(); flares.splice(flares.indexOf(f), 1); } }
   }
-  const topOf = (t: Thing) => () => { const m = t.members[0]; return m.holder.position.clone().setY(m.holder.position.y + Math.max(.6, m.body.height)); };
+  const topOf = (t: Thing) => () => { const m = t.members[0]; return m.holder.position.clone().setY(Math.min(g() + 2.1, m.holder.position.y + Math.max(.6, m.body.height))); };
 
   // test key and URL switch for the loss: F8 (or ?pf2=lost: lose after two seconds)
   const onKey = (e: KeyboardEvent) => { if (e.key === 'F8') { e.preventDefault(); lose(); } };
   window.addEventListener('keydown', onKey);
   const params = new URLSearchParams(location.search);
   if (params.get('pf2') === 'lost') later(2, lose);
+  // (task PF3) ?pf3=inward: after the loss with the page read and the gap crossed, standing on the way to the water
+  if (params.get('pf3') === 'inward' || params.get('pf3') === 'seal') later(1.5, () => { lose(); pageState = 'read'; groundPage?.removeFromParent(); engine.read('kite day! meet me by the long bridge. mira'); met.add('kite'); phase = 'words';
+    for (const P of problems) { P.solved = true; if (P.solid && o.solid) { o.solid.remove(P.solid); P.solid = null; } } doorOpen = 1; ensureLanding(); addWalkRegion(PLAY_GAP_FAR[0], PLAY_GAP_FAR[2], 2.4); crossed();
+    if (params.get('pf3') === 'seal') { ghostsOn = true; for (const S of inwardPlace.srcs) if (S.s.kind && !['sleeper', 'door'].includes(S.s.id)) { for (const l of S.s.lines) engine.read(l.replace(/…/g, '')); if (S.s.word) met.add(S.s.word); } }
+    const at = params.get('pf3') === 'seal' ? new T.Vector3(2.5, g(), -35.4) : new T.Vector3(2.5, g(), -21.6); o.ride(at, 0); later(.1, () => o.ride(null)); });
 
   const api = {
     root, world, get phase() { return phase; }, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
@@ -665,13 +771,15 @@ export function buildPlay(o: PlayOpts) {
     get blocks() { return blocks.blocks.map(b => [b.ch, +b.m.position.x.toFixed(2), +b.m.position.y.toFixed(2), +b.m.position.z.toFixed(2)]); }, get standing() { return standY; }, get hopping() { return !!hop; },
     get fan() { return [...fanGlyphs.keys()]; }, openLine: () => o.line.open(), closeLine: () => o.line.close(false), tapFan(key: string) { const m = fanGlyphs.get(key); if (!m) return false; const r = o.host.getBoundingClientRect(); pv.copy(m.position).project(o.camera); onDown({ clientX: r.left + (pv.x * .5 + .5) * r.width, clientY: r.top + (-pv.y * .5 + .5) * r.height, stopPropagation() {}, preventDefault() {} } as unknown as PointerEvent); return true; },
     say, lose, loosePage, kindOf: (w: string) => kinds.kindOf(w), act,
+    /** (task PF3) the way after the gap: the inward place and the seal */
+    get inward() { return inwardPlace; }, get ghostsOn() { return ghostsOn; }, get seal() { return seal; },
     /** the Warden's scene may listen (task SC1) */
     onPageCaught: null as null | ((how: string, word: string) => void), onLost: null as null | (() => void), onCrossed: null as null | (() => void),
     /** marks for the say line: after the loss a word he has not met is drawn with the wave (it will fall as letters) */
     marks(text: string) { if (phase === 'all') return null; return text.split(/\s+/).filter(Boolean).map(tok => { const w = freeWords(o.spec, tok)[0]; return !w || fillers.has(w) ? null : met.has(w) ? null : borrowed.has(w) ? 'fresh' as const : 'nonsense' as const; }); },
     tick(dt: number) {
       clock += dt; fx.tick(dt);
-      for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); e.fn(); }
+      for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); runGen = e.gen; e.fn(); runGen = null; }
       const z = o.zip();
       world.tick(dt, z);
       for (const t of things) {
@@ -696,7 +804,8 @@ export function buildPlay(o: PlayOpts) {
       const vx = (z.x - lastZ.x) / Math.max(dt, 1e-4), vz = (z.z - lastZ.z) / Math.max(dt, 1e-4); lastZ.copy(z);
       loose.tick(dt, { at: z, vx, vz });
       for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 8, .8, '#ffd36b'); } }
-      tickSources(dt); tickProblems(dt); tickFan(); tickFlares(dt);
+      inwardPlace.tick(dt); seal.tick(dt);
+      tickSources(dt); tickWordsOn(dt); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
       // the page comes loose by itself if the player has not made two things in a while
       if (phase === 'all' && pageState === 'waiting' && clock > 40) loosePage();
     },
