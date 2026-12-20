@@ -204,6 +204,8 @@ export function createFootLock(root: T.Object3D, legs: { up: T.Bone; low: T.Bone
     get held() { return st.map(s => s.held); },
     reset() { for (const s of st) { s.held = false; s.w = 0; s.have = false; s.homeT = -1; } },
     update(dt, on) {
+      // (task AN4) off: let the clip have the feet without walking the body's matrices (a far person's frame)
+      if (on <= .001) { for (const s of st) { s.held = false; s.w = 0; s.homeT = -1; s.have = false; } return; }
       root.updateMatrixWorld(true);
       const sc = root.getWorldScale(v2).y || 1;
       for (const s of st) {

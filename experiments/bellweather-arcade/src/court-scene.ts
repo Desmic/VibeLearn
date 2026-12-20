@@ -72,7 +72,7 @@ export function buildCourtScene(scene: T.Scene, o: {
   type Actor = { d: CourtActor; p: Townsperson; act: Acting; f: ActFrame | null; eyes: T.Vector3; head: T.Vector3; at: T.Vector3; took: { t: number; obj: T.Object3D | null; at: T.Vector3 } | null; held: T.Object3D | null; lily: T.Object3D | null };
   const list = o.actors ?? COURT_ACTORS, actors: Actor[] = [];
   // (task AN2) the talking and sitting clips (Meshy, people/clip-library.ts), loaded for the court only
-  void useClipFiles('talk', 'sit', 'cmuStory');   // (task AN3) + the recorded old man's tending and the chin-in-hand sitter
+  void useClipFiles('talk', 'sit', 'cmuStory', 'meshyLife');   // (task AN3) + the recorded old man's tending and the chin-in-hand sitter
   for (const d of list) {
     const town = buildCourtPerson(d.id, d.seed, o.clips);
     const real = !!town || (d.id === 'glass' && realPeopleOn()); const p = town ?? (real ? buildRealPerson('elder', o.clips, d.seed) : buildTownsperson(d.seed, o.clips, o.kit)); p.root.position.set(d.at[0], .13, d.at[1]); p.root.rotation.y = d.face;
@@ -99,12 +99,14 @@ export function buildCourtScene(scene: T.Scene, o: {
   const byId = new Map(actors.map(a => [a.d.id, a]));
   // ── (task AN2) the ones who sit: the seat's height from the place (a ray down onto whatever is built there, found once the
   // court is dressed), the body raised or lowered onto it as their hips go down, and a change as Zip passes ──
-  type Sitter = { a: Actor; seated: boolean; busy: boolean; seatY: number | null; tries: number; off: number; stand: number; hipsY: number; zipFar: boolean; since: number; turn: number; held: number; sr: number };
-  const sitters: Sitter[] = actors.filter(a => a.d.sit).map(a => ({ a, seated: a.d.sit!.start === 'seated', busy: false, seatY: null, tries: 0, off: 0, stand: 0, hipsY: a.p.bones.Hips?.position.y ?? 1, zipFar: true, since: 99, turn: 0, held: 0, sr: COURT_SIT.seatedHips[COURT_SIT.idle] }));
+  type Sitter = { a: Actor; seated: boolean; busy: boolean; seatY: number | null; tries: number; off: number; stand: number; hipsY: number; zipFar: boolean; since: number; turn: number; held: number; sr: number; pick: number; secs: number; clapAt: number };
+  const sitters: Sitter[] = actors.filter(a => a.d.sit).map(a => ({ a, seated: a.d.sit!.start === 'seated', busy: false, seatY: null, tries: 0, off: 0, stand: 0, hipsY: a.p.bones.Hips?.position.y ?? 1, zipFar: true, since: 99, turn: 0, held: 0, sr: COURT_SIT.seatedHips[COURT_SIT.idle], pick: 0, secs: 0, clapAt: -99 }));
   // (task PM3) what they do seated, in turn (the actor's idles: answering with the hands, a clap, sitting quietly)
   const idlesOf = (s: Sitter) => s.a.d.sit!.idles ?? [{ clip: COURT_SIT.idle, secs: 1e9 }];
+  // (task AN4) drawn at random, never the same twice running, each held its time x COURT_SIT.secsVary (the first: the list's first)
   const seatedIdle = (s: Sitter, blend: number) => {
-    const i = idlesOf(s)[s.turn % idlesOf(s).length]; s.held = 0;
+    const L = idlesOf(s); if (s.turn) { let k = Math.floor(Math.random() * L.length); if (L.length > 1 && (k === s.pick || L[k].clip === L[s.pick].clip)) k = (k + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; s.pick = k; } else s.pick = 0;
+    const i = L[s.pick]; s.held = 0; s.secs = i.secs * (COURT_SIT.secsVary[0] + Math.random() * (COURT_SIT.secsVary[1] - COURT_SIT.secsVary[0]));
     s.sr = COURT_SIT.seatedHips[i.clip] ?? s.sr;
     if (i.secs > 0) s.a.p.play?.(i.clip, { loop: true, speed: i.pace ?? COURT_SIT.idlePace, blend, from: s.turn ? 0 : (s.a.d.seed % 7) / 7 });
     else s.a.p.play?.(i.clip, { speed: i.pace ?? 1, blend, then: COURT_SIT.idle, thenOpts: { loop: true, speed: COURT_SIT.idlePace, blend: .5 } });
@@ -139,8 +141,8 @@ export function buildCourtScene(scene: T.Scene, o: {
     const act = p.acting ?? { name: null }, down = a.d.sit!.down ?? COURT_SIT.down;
     if (s.busy && act.name !== down && act.name !== COURT_SIT.up) { s.busy = false; if (s.seated) { s.turn = 0; seatedIdle(s, .6); } }
     // (task PM3) seated and settled: the next of what they do seated when this one's time is up (a clip once through: when it ends)
-    if (s.seated && !s.busy) { const i = idlesOf(s)[s.turn % idlesOf(s).length]; s.held += dt;
-      if ((i.secs > 0 && s.held > i.secs) || (i.secs <= 0 && act.name === COURT_SIT.idle && s.held > .5)) { s.turn++; seatedIdle(s, .6); } }
+    if (s.seated && !s.busy) { const i = idlesOf(s)[s.pick]; s.held += dt;
+      if ((i.secs > 0 && s.held > s.secs) || (i.secs <= 0 && act.name === COURT_SIT.idle && s.held > .5)) { s.turn++; seatedIdle(s, .6); } }
     if (!s.busy && s.zipFar && s.since > COURT_SIT.rest && d < (a.d.sit!.near ?? COURT_SIT.near)) {
       s.zipFar = false; s.since = 0; s.busy = true;
       if (s.seated) { s.seated = false; p.play?.(COURT_SIT.up, { speed: COURT_SIT.upPace, blend: .5, carry: true }); }
@@ -167,6 +169,7 @@ export function buildCourtScene(scene: T.Scene, o: {
     }
   };
   const SLOT_NEAR = 2.6;
+  const t0 = () => performance.now() / 1000;
   const ci = createCloseIn(COURT_CLOSE_IN, o.clear);
   const subjects = actors.map(a => ({ id: a.d.id, at: a.at, head: a.eyes, get facing() { return a.p.root.rotation.y; } }));
   const tmp = new T.Vector3(), tmp2 = new T.Vector3(), focus = new T.Vector4(), keep = new T.Vector4();
@@ -269,6 +272,10 @@ export function buildCourtScene(scene: T.Scene, o: {
       for (const a of actors) { const d = Math.hypot(a.at.x - at.x, a.at.z - at.z); if (d < bd) { bd = d; best = a; } }
       if (!best || stillK > .1) return false;
       const a = best; a.took = { t: 0, obj, at: at.clone().setY(at.y + .3) };
+      // (task AN4) one sitting near what was made stands, claps and sits again (ClapSit), then back to sitting
+      for (const s of sitters) if (s.a !== a && s.seated && !s.busy && t0() - s.clapAt > COURT_SIT.clapRest && Math.hypot(s.a.at.x - at.x, s.a.at.z - at.z) < COURT_SIT.clapNear) {
+        s.clapAt = t0(); s.held = 0; s.sr = COURT_SIT.seatedHips[COURT_SIT.clap] ?? s.sr; s.a.p.lookAt(a.took.at);
+        s.a.p.play?.(COURT_SIT.clap, { speed: 1, blend: .4, then: COURT_SIT.idle, thenOpts: { loop: true, speed: COURT_SIT.idlePace, blend: .6 } }); break; }
       // a small thing: they keep it in their hands (a copy of it; the one made fades from where it stood)
       if (obj && radius < 1.3) setTimeout(() => {
         const keep = obj.clone(true); const s = .2 / Math.max(.08, radius); keep.scale.multiplyScalar(s); keep.position.set(0, .05, 0); keep.rotation.set(Math.PI, 0, 0);

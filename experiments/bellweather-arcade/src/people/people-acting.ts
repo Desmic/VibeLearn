@@ -134,3 +134,8 @@ export const PEOPLE_CLIP_MOTIONS: Partial<Record<Motion, { clip: string; opts?: 
   // own open palms laid at half over them
   dome: { clip: 'SpellEnter', opts: { speed: 1.1, blend: .3, then: 'SpellIdle', thenOpts: { loop: true, speed: .8 } }, pose: .5 },
 };
+
+/** (task AN4) a shrug's shoulders: our 17 bones have no collarbones, so a captured shrug kept the arms' turn and lost the
+ *  shoulders' lift. While one of these clips plays, the upper arms' joints are raised `lift` m (their parent's space) over
+ *  its window (s into the clip, as acted), eased up and down */
+export const PEOPLE_SHRUG = { lift: .045, clips: { Shrug: [.3, 1.7], ShrugOpen: [.2, 1.5], ShrugSmall: [.2, 1.6] } as Record<string, [number, number]> };

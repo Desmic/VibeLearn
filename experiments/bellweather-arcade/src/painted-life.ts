@@ -11,6 +11,7 @@ import { buildRealPerson, realPeopleOn, type RealPerson } from './people/real-pe
 import { MIRA_ACT, PEOPLE_MESHY } from './people/people-acting';
 import { buildFolkPerson, FOLK_CAST } from './people/town-people';   // (task PM2: the folk are the town's five, real people; PM3: a stroller's own walk)
 import { useClipFiles } from './people/clip-library';
+import { MORNING_LIFE, REPERTOIRES, CHAT_PHASES, PASSING_LOOK, RAIL_LOOK } from './worlds/first-words-court-acting';   // (task AN4) the morning lived
 
 // Signs of life for `render=painted`: a few townsfolk in long coats and woven
 // hats (original designs, echoing the reference's inhabitants), Mira waiting at
@@ -58,24 +59,48 @@ const LINES = TOWN_LINES, AFTER = TOWN_AFTER;
 const GONE = new T.Vector3(0, 30, 46);
 
 export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true, opts: LifeOptions) {
-  void useClipFiles('cmuCrowd', 'cmuTalk', 'cmuStory');   // (task AN3) the recorded performers' standing, talking and leaning
+  void useClipFiles('cmuCrowd', 'cmuTalk', 'cmuStory', 'meshyLife', 'talk', 'feel');   // (task AN3) the recorded performers' standing, talking and leaning; (AN4) everyday life, the pair's listening
   const root = new T.Group(); root.name = 'painted-life'; scene.add(root);
   const greeters: Greeter[] = [];
   const folk: Townsperson[] = [];
   const idles = new Map<Townsperson, () => void>();   // (task AN3) each one's standing clip put back after the Warden's moment
-  const place = (seed: number, x: number, z: number, faceY: number, base: 'Idle' | 'Talk', key: string) => {
+  const lifeOn = new URLSearchParams(location.search).get('cmu') !== '0';   // cmu=0: without the recorded idles (A/B)
+  const byKey = new Map<string, Townsperson>(), seated = new Set<Townsperson>();
+  const place = (seed: number, x: number, z: number, faceY: number, base: 'Idle' | 'Talk', key: string, greets = true, repName?: string) => {
     const lines = LINES[key];
+    // (task AN4) where they stand in the remade court, when not bellweather-folk.ts's spot
+    const c = FOLK_CAST[key], rn = repName ?? c?.rep; if (c?.at) { [x, z] = c.at; faceY = c.face ?? faceY; }
     const p = buildFolkPerson(key, seed, opts.clips) ?? buildTownsperson(seed, opts.clips, opts.kit); p.root.position.set(x, .13, z); p.root.rotation.y = faceY; p.setBase(base);
-    root.add(p.root); solid(x, z, .36); folk.push(p);
-    // (task AN3) their own recorded standing (FOLK_CAST idle: a wait, arms folded, their half of a conversation, a lean)
-    const c = FOLK_CAST[key]; if (c?.idle && new URLSearchParams(location.search).get('cmu') !== '0') {   // cmu=0: without (A/B)
+    root.add(p.root); solid(x, z, .36); folk.push(p); byKey.set(key, p);
+    // (task AN3) their own recorded standing (FOLK_CAST idle: a wait, arms folded, their half of a conversation, a lean);
+    // (task AN4) a repertoire where they have one
+    if (lifeOn && rn && REPERTOIRES[rn] && (p as RealPerson).idle) { const r = REPERTOIRES[rn]; (p as RealPerson).idle(r); idles.set(p, () => (p as RealPerson).idle(r)); if (rn === 'floor') seated.add(p); }
+    else if (lifeOn && c?.idle) {
       const o = { speed: c.idlePace ?? 1, from: c.idleFrom ?? 0 }; (p as RealPerson).idle?.(c.idle, o); idles.set(p, () => (p as RealPerson).idle?.(c.idle!, o)); }
+    if (!greets) return;
     const home = faceY;
     greeters.push({ who: p, pos: () => p.root.position, lines, voice: TOWN_VOICES[key] ?? 'folk0', cool: 0, timer: -1, spoken: 0, wave: true,
       turn: (target, dt) => { const want = Math.atan2(-(target.x - p.root.position.x), -(target.z - p.root.position.z)); rotateToward(p.root, want, dt * 2.5, home, 1.3); } });
   };
   // where they stand is data (worlds/bellweather-folk.ts: kept off the walks the player takes)
   for (const f of TOWN_FOLK.stand) place(f.seed, f.at[0], f.at[1], f.face, f.base, f.key);
+  // (task AN4) the morning's new people: not greeters (they have no lines); they look at what passes
+  for (const f of MORNING_LIFE) place(f.seed, f.at[0], f.at[1], f.face, 'Idle', f.key, false, f.rep);
+  // (task AN4) the pair by the outlook: the recorded conversation, then one tells while the other listens, then they swap
+  const chatA = byKey.get('chatA') as RealPerson | undefined, chatB = byKey.get('chatB') as RealPerson | undefined;
+  const chat = { i: -1, t: 0, secs: 0, on: !!(lifeOn && chatA?.idle && chatB?.idle) };
+  const chatNext = () => { let i = Math.floor(Math.random() * CHAT_PHASES.length); if (i === chat.i) i = (i + 1) % CHAT_PHASES.length; const P = CHAT_PHASES[i];
+    chat.i = i; chat.t = 0; chat.secs = P.secs[0] + Math.random() * (P.secs[1] - P.secs[0]); chatA!.idle(P.a); chatB!.idle(P.b); };
+  if (chat.on) { chatNext(); idles.set(chatA!, chatNext); idles.set(chatB!, () => {}); }
+  // (task AN4) where each one's eyes rest when nothing passes (another person, or a point), on and off; and who looks at what passes
+  const restLook = new Map<Townsperson, () => T.Vector3 | null>();
+  const headOf = (q: Townsperson, v: T.Vector3) => q.head.getWorldPosition(v);
+  for (const f of MORNING_LIFE) { const p = byKey.get(f.key); if (!p || !f.look) continue; const v = new T.Vector3(), L = f.look;
+    restLook.set(p, () => typeof L === 'string' ? (byKey.get(L) ? headOf(byKey.get(L)!, v) : null) : v.set(L[0], L[1], L[2])); }
+  { const r = byKey.get('reader'); if (r && FOLK_CAST.reader?.rep === 'rail') { const v = new T.Vector3(...RAIL_LOOK); restLook.set(r, () => v); } }
+  if (chatA && chatB) { const va = new T.Vector3(), vb = new T.Vector3(); restLook.set(chatA, () => headOf(chatB, va)); restLook.set(chatB, () => headOf(chatA, vb)); }
+  type Att = { on: number; rest: number; base: number; target: (() => T.Vector3) | null };
+  const att = new Map<Townsperson, Att>(), rr = (r: [number, number]) => r[0] + Math.random() * (r[1] - r[0]);
   // Strollers keep to open ground away from the route; they pause to greet.
   const strollers: { p: Townsperson, a: T.Vector3, b: T.Vector3, speed: number, u: number, g: Greeter, walk?: { clip: string; pace: number; on: boolean } }[] = [];
   const stroll = (seed: number, a: [number, number], b: [number, number], speed: number, u: number, key: string) => {
@@ -143,6 +168,25 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   let hushOrder: Townsperson[] = [], hushT = 0; const stillOf = new Map<Townsperson, number>(), downV = new Map<Townsperson, T.Vector3>();
   /** a point on the ground a step in front of them (where people look when they have no answer) */
   const downAt = (p: Townsperson) => { const v = downV.get(p) ?? new T.Vector3(); downV.set(p, v); const y = p.root.rotation.y; return v.set(p.root.position.x - Math.sin(y) * .9, p.root.position.y + .2, p.root.position.z - Math.cos(y) * .9); };
+  /** (task AN4) a person's eyes: Zip or a walker passing near takes them for a moment (then not again for a while); otherwise
+   *  their resting look (another person, a thing) on and off, their own glances between */
+  const attHead = new T.Vector3(), walkerHead = new Map<Townsperson, T.Vector3>();
+  function attend(p: Townsperson, dt: number, zip?: { pos: T.Vector3, speed: number }) {
+    let a = att.get(p); if (!a) { a = { on: 0, rest: Math.random() * 3, base: Math.random() * 4, target: null }; att.set(p, a); }
+    const L = PASSING_LOOK, at = p.root.position;
+    if (a.on > 0) { a.on -= dt; const w = a.target?.(); if (a.on <= 0 || !w) { a.on = 0; a.target = null; a.rest = rr(L.rest); p.lookAt(null); } else p.lookAt(w); return; }
+    a.rest -= dt;
+    if (a.rest <= 0) {
+      if (zip && zip.speed > .3 && Math.hypot(zip.pos.x - at.x, zip.pos.z - at.z) < L.near) a.target = () => zipHead;
+      else for (const s of strollers) { if (s.p === p || Math.hypot(s.p.root.position.x - at.x, s.p.root.position.z - at.z) > L.walkerNear) continue;
+        const v = walkerHead.get(s.p) ?? new T.Vector3(); walkerHead.set(s.p, v); a.target = () => headOf(s.p, v); break; }
+      if (a.target) { a.on = rr(L.secs); p.lookAt(a.target()); return; }
+    }
+    // the resting look: on for a while, off for a while (their own glances)
+    const rest = restLook.get(p); if (!rest) return;
+    a.base -= dt; if (a.base < -rr([3, 6])) a.base = rr([4, 9]);
+    const w = a.base > 0 ? rest() : null; p.lookAt(w ? attHead.copy(w) : null);
+  }
   const tick = (dt: number, reduced: boolean, zip?: { pos: T.Vector3, speed: number }) => {
     t += dt;
     if (zip) zipHead.copy(zip.pos).setY(zip.pos.y + 1.5);
@@ -158,7 +202,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     else if (hushOrder.length) { hushOrder = []; hushT = 0; stillOf.clear(); }
     if (alarm) {
       // the first moment: the two nearest point up at it (an arm raised), the rest just stare
-      if (!wasAlarm) for (const p of idles.keys()) (p as RealPerson).idle?.(null);   // (task AN3) nobody chats on under him
+      if (!wasAlarm) for (const p of idles.keys()) if (!seated.has(p)) (p as RealPerson).idle?.(null);   // (task AN3) nobody chats on under him (AN4: those on the ground stay there)
       if (!wasAlarm) [...folk].sort((a, b) => a.root.position.distanceToSquared(alarm) - b.root.position.distanceToSquared(alarm)).slice(0, 2).forEach((p, i) => setTimeout(() => p.wave(), 300 + i * 700));
       for (const p of folk) {
         const k = hush ? hushOrder.indexOf(p) : -1, stilled = k >= 0 && hushT >= hush!.after + k * hush!.gap;
@@ -167,7 +211,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
         p.soul(stilled ? 1 : 0, stilled && hush!.eased ? .6 : 0);
         if (stilled && hush!.eased) { p.feel('eased'); p.lookAt(alarm); }
         else if (stilled) { p.feel('lost'); p.lookAt(downAt(p)); }
-        else { p.feel('shocked'); p.lookAt(alarm); rotateToward(p.root, Math.atan2(-(alarm.x - p.root.position.x), -(alarm.z - p.root.position.z)), dt * 2.2); }
+        else { p.feel('shocked'); p.lookAt(alarm); if (!seated.has(p)) rotateToward(p.root, Math.atan2(-(alarm.x - p.root.position.x), -(alarm.z - p.root.position.z)), dt * 2.2); }
       }
       if (!miraR) { miraP?.lookAt(alarm); miraP?.feel('afraid'); }
       // (tests) how many have gone still at his question, of how many, and whether their faces have eased
@@ -188,7 +232,13 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       else { const dir = cyc < 1 ? 1 : -1; rotateToward(s.p.root, Math.atan2(-(s.b.x - s.a.x) * dir, -(s.b.z - s.a.z) * dir), dt * 4); }
       s.p.update(dt, moving, reduced, stillOf.get(s.p) ?? 0);
     }
-    for (const p of still) { if (after && !greeters.some(g => g.who === p && g.timer >= 0)) p.lookAt(GONE); p.update(dt, 0, reduced, stillOf.get(p) ?? 0); }
+    for (const p of still) {
+      const greeting = greeters.some(g => g.who === p && g.timer >= 0);
+      if (after && !greeting) p.lookAt(GONE);
+      else if (!alarm && !after && !greeting && lifeOn) attend(p, dt, zip);
+      p.update(dt, 0, reduced, stillOf.get(p) ?? 0);
+    }
+    if (chat.on && !alarm && (chat.t += dt) > chat.secs) chatNext();
     // greetings: notice Zip nearby, look, wave, say a line; Zip answers
     for (const g of greeters) {
       g.cool -= dt;

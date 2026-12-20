@@ -1,7 +1,7 @@
 import type * as T from 'three';
 import { buildRealPerson, realPeopleOn, preloadPeople, TOWN_WHO, YOUNG_WHO, CHILD_WHO, type RealPerson, type TownWho, type PersonVariant } from './real-people';
 import { PEOPLE_PALETTE } from './people-acting';
-import { COURT_ACTORS } from '../worlds/first-words-court-acting';
+import { COURT_ACTORS, MORNING_LIFE } from '../worlds/first-words-court-acting';
 import { TOWN_FOLK } from '../worlds/bellweather-folk';
 import { MORNING_FOLK } from '../worlds/first-words-opening';
 import { FILM } from '../worlds/first-words-film';
@@ -106,12 +106,19 @@ export const COURT_CAST: Record<string, { who: TownWho; tint: number; size: numb
  *  they stand and nothing else is acted (real-people.ts idle), at `idlePace`, from `idleFrom` (0 … 1 of it). The pair by
  *  the rail are the two halves of one recorded conversation (CMU 18_08 and 19_08, one take): started together, the one
  *  answers the other. No two neighbours stand in the same pose. */
-export const FOLK_CAST: Record<string, { who: TownWho; tint: number; size: number; walk?: string; walkPace?: number; idle?: string; idlePace?: number; idleFrom?: number }> = {
+/** (task AN4) `rep`: a repertoire by name (first-words-court-acting.ts REPERTOIRES) in place of the one idle; `at`, `face`: where
+ *  they stand in the remade court (OA1, 20 Dec) when it is not bellweather-folk.ts's spot (the reader now leans on the rail) */
+export const FOLK_CAST: Record<string, { who: TownWho; tint: number; size: number; walk?: string; walkPace?: number; idle?: string; idlePace?: number; idleFrom?: number; rep?: string; at?: [number, number]; face?: number }> = {
   chatA: { who: 'cloud', tint: 0, size: 1, idle: 'ConvA' }, chatB: { who: 'topknot', tint: 0, size: 1, idle: 'ConvB' },   // the pair talking by the rail
   // looking out over the court's edge, arms folded and weight shifting (the one at the outlook); waiting under the canopy,
   // hands on the hips; the reader stands shifting, now and then a look at the wrist
-  view: { who: 'seagreen', tint: 0, size: 1, idle: 'Waiting', idlePace: .9 }, canopy: { who: 'twists', tint: 0, size: 1, idle: 'HandsOnHips', idlePace: .95 },
-  reader: { who: 'braid', tint: 0, size: 1.05, idle: 'WaitIdle', idleFrom: .4 },
+  view: { who: 'seagreen', tint: 0, size: 1, idle: 'Waiting', idlePace: .9, rep: 'view' }, canopy: { who: 'twists', tint: 0, size: 1, idle: 'HandsOnHips', idlePace: .95, rep: 'canopy' },
+  // (task AN4) the reader leans on OA1's rail now, looking out at the water overhead (OA_RAIL.lean)
+  reader: { who: 'braid', tint: 0, size: 1.05, idle: 'WaitIdle', idleFrom: .4, rep: 'rail', at: [8.6, 1.65], face: -Math.PI / 2 },
+  // (task AN4) the morning's new people (MORNING_LIFE): two on the ground under the tree, the gardener in the flowers, one at
+  // the stall, a second at the rail
+  floorA: { who: 'seagreen', tint: 9, size: .95 }, floorB: { who: 'topknot', tint: 12, size: 1.05 },
+  bed: { who: 'gardener', tint: 0, size: 1 }, stall: { who: 'tails', tint: 3, size: 1 }, rail2: { who: 'twists', tint: 5, size: 1.05 },
   stroll1: { who: 'braid', tint: 7, size: .95 }, stroll2: { who: 'tails', tint: 0, size: 1, walk: 'ThoughtWalk', walkPace: 1 }, stroll3: { who: 'twists', tint: 3, size: .95 },
 };
 
@@ -128,7 +135,8 @@ function placedLevel(): Placed[] {
     const c = COURT_CAST[d.id], ch = CHILD_CAST[d.seed];
     out.push({ id: 'court:' + d.id, who: c?.who ?? (ch ? CHILD_WHO : 'elder'), tint: c?.tint ?? ch?.tint ?? 0, size: c?.size ?? ch?.size ?? 1, at: [d.at], scene: 'court' });
   }
-  for (const f of TOWN_FOLK.stand) { const c = FOLK_CAST[f.key]; if (c) out.push({ id: 'folk:' + f.key, who: c.who, tint: c.tint, size: c.size, at: [f.at], scene: 'court' }); }
+  for (const f of TOWN_FOLK.stand) { const c = FOLK_CAST[f.key]; if (c) out.push({ id: 'folk:' + f.key, who: c.who, tint: c.tint, size: c.size, at: [c.at ?? f.at], scene: 'court' }); }
+  for (const f of MORNING_LIFE) { const c = FOLK_CAST[f.key]; if (c) out.push({ id: 'life:' + f.key, who: c.who, tint: c.tint, size: c.size, at: [f.at], scene: 'court' }); }
   for (const f of TOWN_FOLK.stroll) { const c = FOLK_CAST[f.key]; if (c) out.push({ id: 'folk:' + f.key, who: c.who, tint: c.tint, size: c.size, at: along(f.a, f.b), scene: 'court' }); }
   for (const f of MORNING_FOLK) { const c = TOWN_CAST.bySeed[f.seed], ch = CHILD_CAST[f.seed]; if (c || ch) out.push({ id: 'morning:' + f.id, who: c?.who ?? CHILD_WHO, tint: c?.tint ?? ch!.tint, size: c?.size ?? ch!.size, at: [f.at], scene: 'court' }); }
   out.push({ id: 'mira', who: 'mira', tint: 0, size: 1, at: [[5.3, -10.95]], scene: 'court' });

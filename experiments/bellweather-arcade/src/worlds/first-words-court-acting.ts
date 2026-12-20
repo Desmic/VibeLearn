@@ -1,5 +1,6 @@
 import type { Performance } from '../kit/acting';
 import type { PersonSound } from '../kit/soundscape';
+import type { Piece } from '../people/repertoire';
 
 // The court's morning as acting (task SC1; docs/DIRECTING.md 1-3, docs/OPENING-STORYBOARD.md boards 4 and 7, paintings 39
 // and 40). Five small scenes people play whether or not anyone watches, each a few seconds round, played by
@@ -95,7 +96,13 @@ export const COURT_SIT = { down: 'StandToSit', idle: 'ChairSit', up: 'SitToStand
    *  raised onto the seat by this (ChairSit's .444 before) */
   seatedHips: { ChairSit: .444 / .748, ChairSitF: .52 / .748, SitAnswer: .54 / .748, SitClap: .451 / .748, StandToSit: .444 / .748, LookBackSit: .421 / .748,
     // (task AN3) the recorded sitters (cmu-story.json; their stools were lower than our bench, the body is raised to it)
-    StoolChin: .33 / .74, StoolAnkleChin: .383 / .74, StoolLean: .439 / .74, ChairIdle: .497 / .74 } as Record<string, number> };
+    StoolChin: .33 / .74, StoolAnkleChin: .383 / .74, StoolLean: .439 / .74, ChairIdle: .497 / .74,
+    // (task AN4) meshy-life.json
+    Doze: .427 / .748, SitLeanBack: .451 / .748, ClapSit: .453 / .748 } as Record<string, number>,
+  /** (task AN4) a thing made within `clapNear` m of one sitting: they stand, clap and sit again (ClapSit), at most every `clapRest` s */
+  clap: 'ClapSit', clapNear: 7, clapRest: 20,
+  /** (task AN4) what they do seated is drawn at random (never the same twice running), each held its time x this range */
+  secsVary: [.75, 1.3] as [number, number] };
 
 /** where the eyes go (world metres): the lake is the sky-sea past the outlook (the north, beyond the rail), low */
 export const LOOKS: Record<string, [number, number, number]> = {
@@ -154,7 +161,8 @@ export const COURT_ACTORS: CourtActor[] = [
   { id: 'friendB', seed: 113, at: [-3.85, 7.3], face: -2.1, sound: { kind: 'hum', notes: [57, 60, 62, 60, 57, 55], every: 3.2 }, rest: 'inward', follows: 'friendA',
     lens: { side: -1.3, lift: .25, aim: 'friendA', mix: .5 },
     // (task AN2) after the laugh, telling the friend something, the right hand (TalkRight), then back to the hands
-    clips: [{ at: 3.6, clip: 'TalkRight', opts: { speed: .8, blend: .5 } }, { at: 7.2, stop: true }], clipPose: .7,
+    // (task AN4) and on the other turns a hand on the hip as they tell it (Meshy TalkHip)
+    clips: [{ at: 3.6, clip: 'TalkRight', opts: { speed: .8, blend: .5 }, every: 2, on: 0 }, { at: 3.6, clip: 'TalkHip', opts: { speed: .85, blend: .5 }, every: 2, on: 1 }, { at: 7.2, stop: true }], clipPose: .7,
     slots: [{ id: 'friendB-laugh', at: 2.6, secs: 1.6, kind: 'laugh' }],
     perf: { secs: 9, vary: 0, gap: [0, 0], keys: [
       // their own hands: both forearms up in front, the head down to them
@@ -178,7 +186,11 @@ export const COURT_ACTORS: CourtActor[] = [
     lens: { side: -1.6, lift: .25, aim: 'child', mix: .5 },
     // (task AN2) the telling on a captured talk with both hands (Meshy), the authored wave and fall laid at half over it;
     // the still middle on nothing; then telling again, a chat, on the other turns
-    clips: [{ at: 0, clip: 'TalkHands', opts: { speed: .9, blend: .4 } }, { at: 5.6, stop: true }, { at: 10.8, clip: 'Chat', opts: { speed: .85, blend: .5 } }], clipPose: .55,
+    // (task AN4) the telling changes manner from turn to turn: both hands, then with passion (Meshy TalkPassion), then
+    // both hands slower; the chat after the still middle on two turns of three
+    clips: [{ at: 0, clip: 'TalkHands', opts: { speed: .9, blend: .4 }, every: 3, on: 0 }, { at: 0, clip: 'TalkPassion', opts: { speed: 1, blend: .5, from: .05 }, every: 3, on: 1 },
+      { at: 0, clip: 'TalkHands', opts: { speed: .78, blend: .5 }, every: 3, on: 2 }, { at: 5.6, stop: true },
+      { at: 10.8, clip: 'Chat', opts: { speed: .85, blend: .5 }, every: 3, on: 0 }, { at: 10.8, clip: 'TalkHip', opts: { speed: .9, blend: .5 }, every: 3, on: 1 }], clipPose: .55,
     slots: [{ id: 'rider-breath-telling', at: .8, secs: 1.0, kind: 'breath' }],
     perf: { secs: 12, vary: 0, gap: [0, 0], keys: [
       { at: 0, pose: P({ UpperArmL: [.9, 0, .55], LowerArmL: [.5, 0, 0], UpperArmR: [.9, 0, -.55], LowerArmR: [.5, 0, 0], Chest: [.06, 0, 0], Head: [.12, 0, 0] }), look: 'child', feel: 'lit', cue: 'joy', sound: 1 },
@@ -197,13 +209,13 @@ export const COURT_ACTORS: CourtActor[] = [
 
   // (task AN2) Two on the bench under the breath wall, back to it, looking out over the court: one stands by it and sits
   // down as Zip passes; the other sits and gets up when he does (and the next time the other way round)
-  { id: 'benchA', seed: 117, at: [-5.15, 8.12], face: 0, sound: { kind: 'breath', every: 3.8 }, rest: 'plain', sit: { start: 'standing', down: 'LookBackSit', idles: [{ clip: 'ChairSitF', secs: 14 }, { clip: 'SitClap', secs: 0 }, { clip: 'ChairSitF', secs: 11 }] },
+  { id: 'benchA', seed: 117, at: [-5.15, 8.12], face: 0, sound: { kind: 'breath', every: 3.8 }, rest: 'plain', sit: { start: 'standing', down: 'LookBackSit', idles: [{ clip: 'ChairSitF', secs: 14 }, { clip: 'SitClap', secs: 0 }, { clip: 'Doze', secs: 21, pace: .85 }, { clip: 'ChairSit', secs: 9, pace: .8 }] },   // (task AN4) she nods off (Doze) and wakes when Zip comes near
     perf: { secs: 10, vary: .1, gap: [0, 1], keys: [
       { at: 0, pose: P({}), look: 'lake', feel: null, cue: 'calm', sound: .3 },
       { at: 6, pose: P({}), look: 'benchB' },
       { at: 10, pose: P({}) },
     ] } },
-  { id: 'benchB', seed: 118, at: [-4.0, 8.12], face: 0, sound: { kind: 'hum', notes: [60, 62, 64, 62], every: 3.4 }, rest: 'quiet', sit: { start: 'seated', idles: [{ clip: 'SitAnswer', secs: 9.6, pace: .9 }, { clip: 'StoolAnkleChin', secs: 11, pace: .8 }, { clip: 'SitClap', secs: 0 }, { clip: 'StoolChin', secs: 9, pace: .8 }, { clip: 'ChairSit', secs: 5 }] },   // (task AN3) chin in hand, an ankle up on the knee: recorded (CMU 14_30, 13_04)
+  { id: 'benchB', seed: 118, at: [-4.0, 8.12], face: 0, sound: { kind: 'hum', notes: [60, 62, 64, 62], every: 3.4 }, rest: 'quiet', sit: { start: 'seated', idles: [{ clip: 'SitAnswer', secs: 9.6, pace: .9 }, { clip: 'StoolAnkleChin', secs: 11, pace: .8 }, { clip: 'SitClap', secs: 0 }, { clip: 'StoolChin', secs: 9, pace: .8 }, { clip: 'ChairSit', secs: 5 }, { clip: 'SitLeanBack', secs: 0, pace: .8 }, { clip: 'SitLeanBack', secs: 9, pace: .7 }] },   // (task AN4) hands behind the head, leaning back (SitLeanBack)   // (task AN3) chin in hand, an ankle up on the knee: recorded (CMU 14_30, 13_04)
     perf: { secs: 12, vary: .1, gap: [0, 1], keys: [
       { at: 0, pose: P({}), look: 'sky', feel: null, cue: 'calm', sound: .3 },
       { at: 5, pose: P({}), look: 'lake' },
@@ -212,6 +224,8 @@ export const COURT_ACTORS: CourtActor[] = [
 
   // A child listening to it: all question, the whole body. Pulls at the old woman's sleeve, bounces, tilts; laughs first.
   { id: 'child', seed: 115, at: [2.2, 4.68], face: -.75, scale: .64, sound: { kind: 'hum', notes: [72, 74, 76, 79, 76], every: 2.2 }, rest: 'asking', follows: 'rider',
+    // (task AN4) on every other turn, waiting for the next telling, they cannot keep still: hopping on the spot (ExcitedWalk)
+    clips: [{ at: 9.2, clip: 'ExcitedWalk', opts: { speed: 1.1, blend: .45, from: .1 }, every: 2, on: 1 }, { at: 11.9, stop: true, every: 2, on: 1 }],
     lens: { side: -1.6, lift: .25, aim: 'woman', mix: .45 },
     slots: [{ id: 'child-laugh-first', at: 3.8, secs: 1.1, kind: 'laugh' }],
     perf: { secs: 12, vary: 0, gap: [0, 0], keys: [
@@ -307,3 +321,74 @@ export const WARDEN_TAKES = {
   /** the crowd's colour leans toward him a little, as grass leans (a share of its turn toward him) */
   lean: .25,
 };
+
+// ── (task AN4) the morning lived: the remade court's everyday people (painted-life.ts places them as the town's folk; their
+// cast is town-people.ts FOLK_CAST by key). Each has a repertoire (people/repertoire.ts): what they do when nothing is asked
+// of them, chained, never the same piece twice running, so a player who watches one of them for a minute sees a person.
+// Paintings 39 and 34: people sitting on the ground under the great tree, someone at the kite-maker's stall, a gardener
+// down in the flowers, people leaning on the rail looking at the water overhead.
+
+/** the repertoires by name */
+export const REPERTOIRES: Record<string, Piece[]> = {
+  /** down in the flowers at the dais's edge: pulling, looking at what came up, tending bent from the hips, a breath stood up */
+  gardener: [
+    { clip: 'PullPlant', once: true, hold: [.6, 2], pace: [.85, 1], weight: 2.2 },
+    { clip: 'StoopTend', once: true, pace: [.65, .8], weight: 1.2 },
+    { clip: 'KneelFix', once: true, pace: [.55, .7], weight: 1 },
+    { clip: 'HandsOnHips', hold: [3.5, 7], weight: .8 },
+    { clip: '', hold: [2, 4], weight: .5 },
+  ],
+  /** at the stall: a drink, waiting, a word with whoever keeps it, a rest */
+  stall: [
+    { clip: 'Drink', once: true, hold: [0, 1.2], pace: [.85, 1], weight: 1.6 },
+    { clip: 'Waiting', hold: [5, 9], weight: 1 },
+    { clip: 'TalkHip', once: true, pace: [.85, 1], weight: .9 },
+    { clip: 'WaitArms', hold: [4, 8], weight: .7 },
+    { clip: '', hold: [2, 4], weight: .5 },
+  ],
+  /** sitting cross-legged on the ground: down and staying there; the breath, the head's turns and looks are the life */
+  floor: [{ clip: 'SitFloor', once: true, hold: [1e9, 1e9], pace: [.8, .9] }],
+  /** at the rail looking out at the water overhead: leaning on it, standing back a little, arms folded */
+  rail: [
+    { clip: 'RailLean', hold: [12, 20], pace: [.8, .95], weight: 2 },
+    { clip: 'WaitArms', hold: [5, 9], weight: .8 },
+    { clip: 'Waiting', hold: [4, 7], weight: .6 },
+  ],
+  /** (the folk of AN3, now with more than one thing each) the one at the outlook: arms folded, shifting, a look round */
+  view: [{ clip: 'Waiting', hold: [8, 14] }, { clip: 'WaitArms', hold: [6, 11] }, { clip: 'BreatheShort', once: true, pace: [.85, .95], weight: .7 }, { clip: '', hold: [2.5, 5], weight: .6 }],
+  /** under the canopy: hands on the hips, waiting, shifting */
+  canopy: [{ clip: 'HandsOnHips', hold: [7, 12] }, { clip: 'WaitIdle', hold: [6, 11] }, { clip: 'Waiting', hold: [5, 9], weight: .7 }, { clip: '', hold: [2, 4], weight: .5 }],
+};
+
+/** the morning's new people (painted-life.ts): their key (town-people.ts FOLK_CAST), seed, where they stand (x, z), which
+ *  way they face (0: north), and their repertoire; `look`: where their eyes rest when nothing passes (a person's key, or a
+ *  point x, y, z) */
+export interface LifeSpot { key: string; seed: number; at: [number, number]; face: number; rep: string; look?: string | [number, number, number] }
+const BELLS: [number, number, number] = [-3.4, 5.6, -2.6];
+export const MORNING_LIFE: LifeSpot[] = [
+  // under the great tree, two sitting on the ground facing each other a little and the trunk (painting 39's circle)
+  { key: 'floorA', seed: 151, at: [-6.45, -.75], face: -.55, rep: 'floor', look: 'floorB' },
+  { key: 'floorB', seed: 152, at: [-5.45, -.45], face: .95, rep: 'floor', look: BELLS },
+  // the gardener down in the flowers at the dais's east end, by the stall (seen from the court's middle; the west end is lost
+  // in the tree's roots and shade)
+  { key: 'bed', seed: 153, at: [-1.62, -3.0], face: Math.PI / 2, rep: 'gardener' },
+  // at the kite-maker's stall, facing it
+  { key: 'stall', seed: 154, at: [-3.3, -1.3], face: -.12, rep: 'stall' },
+  // a second at the rail, along from the one who reads there (OA_RAIL.lean: the body .35 m back from the rail at x 8.95)
+  // (the clear stretch runs z -1.7 .. 2.5; the bed's bush stands at its north end)
+  { key: 'rail2', seed: 155, at: [8.6, -.05], face: -Math.PI / 2, rep: 'rail', look: [60, 40, -10] },
+];
+/** (task AN4) where those at the rail look when nothing passes: up at the far shore's town hanging overhead */
+export const RAIL_LOOK: [number, number, number] = [60, 40, -10];
+
+/** the pair by the outlook (folk chatA, chatB): what each does in turn, so the speaker changes and the listener listens.
+ *  A phase lasts `secs` (s, a range); the next is drawn at random, never the same twice running. The recorded conversation
+ *  (CMU 18_08 / 19_08) starts both halves together at the same pace. */
+export const CHAT_PHASES: { a: Piece[]; b: Piece[]; secs: [number, number] }[] = [
+  { a: [{ clip: 'ConvA', hold: [1e9, 1e9], pace: [1, 1], anywhere: false }], b: [{ clip: 'ConvB', hold: [1e9, 1e9], pace: [1, 1], anywhere: false }], secs: [15, 16.8] },
+  { a: [{ clip: 'TalkPassion', once: true, pace: [.9, 1] }, { clip: 'TalkLeft', once: true }], b: [{ clip: 'Listen', hold: [4, 7] }, { clip: 'Agree', once: true, pace: [.8, .9] }], secs: [10, 13] },
+  { a: [{ clip: 'Listen', hold: [3.5, 6] }, { clip: 'Agree', once: true, pace: [.8, .9] }], b: [{ clip: 'TalkHip', once: true }, { clip: 'TalkRight', once: true }, { clip: 'TalkHands', once: true, pace: [.8, .9] }], secs: [9, 12] },
+];
+
+/** who looks at what passes (painted-life.ts): Zip or a walker within `near` m, for `secs` (a range), then not again for `rest` */
+export const PASSING_LOOK = { near: 6.5, walkerNear: 4, secs: [1.4, 3.2] as [number, number], rest: [3, 7] as [number, number] };

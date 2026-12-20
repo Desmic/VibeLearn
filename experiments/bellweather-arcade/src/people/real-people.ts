@@ -19,9 +19,10 @@ import { TOPKNOT_RIG } from './rigs/topknot';
 import { CLOUD_RIG } from './rigs/cloud';
 import { SEAGREEN_RIG } from './rigs/seagreen';
 import { TAILS_RIG } from './rigs/tails';
-import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, PEOPLE_PALETTE, townLife, type Motion } from './people-acting';
+import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, PEOPLE_PALETTE, PEOPLE_SHRUG, townLife, type Motion } from './people-acting';
 import { useClipFiles } from './clip-library';
 import { createBodyMotion, type PlayOpts } from './body-motion';
+import { nextPiece, type Piece } from './repertoire';
 import { mapMouth } from '../kit/lipsync';
 import { PEOPLE_MOUTH } from '../worlds/first-words-mouths';
 
@@ -75,8 +76,9 @@ export interface RealPerson extends Townsperson {
   play(name: string | null, o?: PlayOpts): void;
   /** (task AN3) their own standing clip (a recorded idle, their half of a conversation, a lean), looped whenever they
    *  stand and nothing else is acted (a scene's play() or motion() goes over it and it comes back after; walking, emptied
-   *  or a motion stops it); null: the base clip alone */
-  idle(name: string | null, o?: PlayOpts): void;
+   *  or a motion stops it); null: the base clip alone. (task AN4) or a repertoire: pieces chained with varied holds and
+   *  paces, never the same piece twice running (people/repertoire.ts) */
+  idle(name: string | Piece[] | null, o?: PlayOpts): void;
   /** (task AN1) the clip acted now, how far in (s), and whether a held one has reached its end */
   readonly acting: { name: string | null; t: number; done: boolean };
   /** (task PM3, the casting's checks) how this one is set apart: tint, size, pace */
@@ -140,7 +142,10 @@ const madeGeo = new Map<Who, T.BufferGeometry[]>();
 /** (task PM2) the time the real people's updates take (ms, summed; probes read window.__vlPeopleTime) */
 export const PEOPLE_TIME = { ms: 0, calls: 0 };
 /** (task PM2) the distances (m, from the lens) past which a person's bones are set 30 and 20 times a second */
-export const PEOPLE_LOD = { near: 7, far: 12 };
+export const PEOPLE_LOD = { near: 7, far: 12,
+  /** (task AN4) past `farther` m, 15 a second; unseen (not drawn for 250 ms) or past `off` m, `offHz` a second; the feet
+   *  held down (two-bone solves) only within `feet` m, where a sliding foot can be seen */
+  farther: 18, off: 30, offHz: 6, feet: 10 };
 (window as any).__vlPeopleTime = PEOPLE_TIME;
 /** start loading the files early (the people are built before they arrive and appear when they do) */
 export function preloadPeople(list: Who[] = ['mira', 'elder']) { for (const w of list) loadFile(w).catch(() => {}); }
@@ -249,7 +254,12 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
 
   // ── state ──
   void useClipFiles('feel', 'talk');   // (task AN2: emptied, the greeting)
-  let wasEmpty = false, idleName: string | null = null, idleOpts: PlayOpts = {};
+  let wasEmpty = false;
+  // (task AN4) their repertoire (people/repertoire.ts): the list, the piece on now (its clip; null: none started), how long
+  // it is on, when a once-piece reached its end, the index played last; `force`: a new list was given, change now
+  let rep: Piece[] | null = null, repClip: string | null = null, repT = 0, repSecs = 0, repOnce = false, repDone = -1, repLast = -1, repForce = false;
+  const ours = (n: string | null) => !!n && n === repClip;
+  let repFrom: number | null = null;
   let looking = false, felt: string | null = null, emptyK = 0, curlWant: [number | null, number | null] = [null, null];
   const curlNow = [F.curlRest, F.curlRest];
   const look = new T.Vector3(), lp = new T.Vector3(), np = new T.Vector3(), tmp = new T.Vector3();
@@ -257,6 +267,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   const breathRate = 1.3 + rnd() * .4; let breath = rnd() * 6, eyeX = 0, eyeY = 0, clipMotion: Motion | null = null;
   const soulWant = new T.Vector2(), soulNow = new T.Vector2();
   const sway = PEOPLE_CLOTH, clothA = rig.cloth.map(() => 0), clothV = rig.cloth.map(() => 0); let lastYaw = 0, swayT = rnd() * 20;
+  let shrugK = 0, shrugOn = false; const armRest = (['UpperArmL', 'UpperArmR'] as const).filter(n => bones[n]).map(n => [bones[n], bones[n].position.clone()] as [T.Bone, T.Vector3]);
   let offer = 0; const present = new T.Quaternion().setFromEuler(new T.Euler(.98, 0, .12)), unfold = new T.Quaternion().setFromEuler(new T.Euler(1.21, 0, 0));
   let seenAt = performance.now(), camDist = 0, owed = (seed % 7) / 7 * .05;   // (PM2: each on its own beat when set less often)
   // drawn this moment (the body's onBeforeRender, once loaded): a person off screen or far off is moved at 10 Hz
@@ -274,7 +285,13 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
     wave() { const a = actions.Wave; if (!a) return; a.reset(); a.fadeIn(.2); a.play(); waving = a; },
     lookAt(p) { looking = !!p; if (p) look.copy(p); },
     play(n, o) { clipMotion = null; bm.play(n, o); },
-    idle(n, o = {}) { if (idleName && bm.acting.name === idleName && n !== idleName) bm.play(null, { blend: .6 }); idleName = n; idleOpts = o; },
+    idle(n, o = {}) {
+      if (!n) { if (ours(bm.acting.name)) bm.play(null, { blend: o.blend ?? .6 }); rep = null; repClip = null; return; }
+      // a single clip (AN3): looped for ever at its pace, from where it was asked to start
+      rep = typeof n === 'string' ? [{ clip: n, hold: [1e9, 1e9], pace: [o.speed ?? 1, o.speed ?? 1], blend: [o.blend ?? .6, o.blend ?? .6], anywhere: false }] : n;
+      if (typeof n === 'string') repFrom = o.from ?? 0; else repFrom = null;
+      repLast = -1; repForce = true;
+    },
     motion(n) {
       if (n === motionName) return; motionName = n; if (n) { lastMotion = n; actOf(n).restart(); motionT = 0; }
       // (task AN1) a motion acted on a captured clip: the clip, with its coded pose laid lighter over it
@@ -288,28 +305,46 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   function update(dt: number, moving: number, reduced: boolean, still = 0) {
     {
       owed += dt;
-      if ((performance.now() - seenAt > 250 || camDist > 18) && owed < .1) return;
+      if ((performance.now() - seenAt > 250 || camDist > PEOPLE_LOD.off) && owed < 1 / PEOPLE_LOD.offHz) return;
+      if (camDist > PEOPLE_LOD.farther && owed < 1 / 15) return;
       // (task PM2) a crowd of them: further off, their bones are set less often (each on its own beat): 30 a second past
       // PEOPLE_LOD.near metres, 20 past PEOPLE_LOD.far; up close every frame (their roots move every frame regardless)
       if (camDist > PEOPLE_LOD.near && owed < (camDist > PEOPLE_LOD.far ? 1 / 20 : 1 / 30)) return;
-      dt = Math.min(owed, .1); owed = 0;
+      dt = Math.min(owed, .2); owed = 0;
       soulNow.x += (soulWant.x - soulNow.x) * Math.min(1, dt * 2.2); soulNow.y += (soulWant.y - soulNow.y) * Math.min(1, dt * 1.2);
       drain.value = soulNow.y;
       // emptied: the colour gone and the voice with it (the court's 'gone', the Warden's drain)
       emptyK = T.MathUtils.damp(emptyK, Math.max(soulNow.y, soulNow.x * .8) > F.emptyAt ? 1 : 0, 1.6, dt);
       // (task AN2) emptied: once, a slow turn round on the spot (none while a motion of the scene's is on); back with the colour
       if (emptyK > .5 !== wasEmpty) { wasEmpty = emptyK > .5; const E = PEOPLE_MESHY.emptied;
-        if (wasEmpty && !motionName && (!bm.acting.name || bm.acting.name === idleName)) bm.play(E.clip, E.opts); else if (!wasEmpty && bm.acting.name === E.clip) bm.play(null, { blend: .8 }); }
-      // (task AN3) their own standing clip: on while they stand and nothing else is acted; off when they walk
-      if (idleName) {
-        if (bm.acting.name === idleName && (moving >= .05 || motionName)) bm.play(null, { blend: .4 });
-        else if (!bm.acting.name && !motionName && !wasEmpty && moving < .05) bm.play(idleName, { blend: .6, ...idleOpts, loop: true });
+        if (wasEmpty && !motionName && (!bm.acting.name || ours(bm.acting.name))) bm.play(E.clip, E.opts); else if (!wasEmpty && bm.acting.name === E.clip) bm.play(null, { blend: .8 }); }
+      // (task AN3) their own standing clip: on while they stand and nothing else is acted; off when they walk. (task AN4) a
+      // repertoire: when a piece's time is up (a loop's hold; a once-piece's end and its stay there) the next, never the same
+      if (rep) {
+        const name = bm.acting.name;
+        if (ours(name) && (moving >= .05 || motionName)) { bm.play(null, { blend: .4 }); repClip = null; }
+        else if (!motionName && !wasEmpty && moving < .05) {
+          let due = false;
+          if (!name) due = repClip !== '' || repForce || (repT += dt) >= repSecs;
+          else if (ours(name)) {
+            repT += dt;
+            if (repOnce) { if (bm.acting.done && repDone < 0) repDone = repT; due = (repDone >= 0 && repT - repDone >= repSecs) || repT > 40; }
+            else due = repT >= repSecs;
+            due ||= repForce;
+          }
+          if (due) {
+            const { i, turn } = nextPiece(rep, repLast, rnd); repLast = i; repForce = false;
+            repClip = turn.piece.clip; repT = 0; repSecs = turn.secs; repOnce = !!turn.piece.once; repDone = -1;
+            if (repFrom != null && !repOnce) turn.opts.from = repFrom;
+            if (repClip) bm.play(repClip, turn.opts); else if (name) bm.play(null, { blend: turn.opts.blend });
+          }
+        }
       }
       if (actions.Stroll) actions.Stroll.timeScale = T.MathUtils.clamp(moving / .9, .4, 1.3);
       if (waving && !waving.isRunning()) waving = null;
       // (task AN1) the clips, their changes dead-blended, and the life layer while they stand (less once emptied)
       standK = T.MathUtils.damp(standK, moving < .05 ? 1 : 0, 4, dt);
-      const acted = bm.acting.name ? .35 : 1;
+      const acted = bm.acting.name ? (bm.acting.done ? .55 : .35) : 1;   // (task AN4: a held last frame, the seated on the ground, breathes more)
       bm.pre(reduced ? 0 : dt * (1 - emptyK * .7), still, reduced ? 0 : standK * acted * (1 - emptyK * .6) * (1 - still * .5), standK * (1 - emptyK) * (bm.acting.name ? 0 : 1), waving ? .35 : 1);
       if (me.headScale !== 1 || head.scale.x !== 1) head.scale.setScalar(me.headScale);
       // the motion (eased in and out), then the scene's own acting over it
@@ -324,10 +359,14 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       }
       if (emptyK > .002) applyPose(bones, PEOPLE_MOTIONS.emptied.keys[0].pose!, emptyK * (1 - motionK * .5));
       if (me.act) me.act(bones, dt);
+      // (task AN4) a shrug lifts the shoulders: the upper arms' joints raised over the clip's window (no collarbones to turn)
+      { const W = PEOPLE_SHRUG.clips[bm.acting.name ?? ''], u = W ? (bm.acting.t - W[0]) / (W[1] - W[0]) : -1;
+        const want = u > 0 && u < 1 ? Math.sin(Math.PI * u) ** 2 : 0; shrugK += (want - shrugK) * Math.min(1, dt * 12);
+        if (shrugK > 1e-3 || shrugOn) { shrugOn = shrugK > 1e-3; armRest.forEach(([b, r]) => b.position.set(r.x, r.y + shrugK * PEOPLE_SHRUG.lift, r.z)); } }
       offer = T.MathUtils.damp(offer, root.userData.offering || root.userData.answering ? 1 : 0, 7, dt);
       if (offer > .001 && !motionName) { bones.UpperArmR.quaternion.slerp(present, offer); bones.LowerArmR.quaternion.slerp(unfold, offer); }
       // (task AN1) the feet stay where they are down while the body moves over them
-      bm.feet(dt, reduced ? 0 : standK);
+      bm.feet(dt, reduced || camDist > PEOPLE_LOD.feet ? 0 : standK);
       // the look (kit/motion-layers.ts createGaze): the eyes go first, the head after them, the chest last; their own
       // glances when nobody is looked at; it follows less once emptied
       const follow = 1 - emptyK;
