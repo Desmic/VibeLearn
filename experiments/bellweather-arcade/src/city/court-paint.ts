@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { LakeWall } from '../kit/lake-wall';
-import { OA_SHORE, OA_WALL, OA_TREE_LOOK, OA_BED_PAINT, OA_LAKE, OA_RAIL, OA_LAKE_LIFE, OA_PALETTE, OA_BENCH } from '../worlds/first-words-city';
+import { OA_SHORE, OA_WALL, OA_TREE_LOOK, OA_BED_PAINT, OA_LAKE, OA_RAIL, OA_LAKE_LIFE, OA_PALETTE, OA_BENCH, OA_COURT_BODY, OA_VEIL_LOOK } from '../worlds/first-words-city';
 
 // The opening area's painted things (task OA1, second pass; paintings 39 and 34). Built by court-place.ts:
 //  - paintAtlas(): one small canvas atlas of painted shapes (blossom cluster, fern, broad leaves, a flower spike, a leaf
@@ -455,7 +455,7 @@ export function facadeMaterial(wall: LakeWall) {
 
 /** (third pass) the hanging isles' rock repainted: cream to rose in light, violet in shade (the paintings'), their red trees
  *  kept red; lit a little by itself (one sees them from below) */
-export function warmRock(m: T.MeshStandardMaterial, o: { lit: string; mid: string; shade: string; glow: number }) {
+export function warmRock(m: T.MeshStandardMaterial, o: { lit: string; mid: string; shade: string; glow: number; shadeWarm?: (string | number)[] }) {
   if (m.userData.oaRock) return m; m.userData.oaRock = 1;   // (sixth pass) safe to apply twice
   const U = { uRockLit: { value: new T.Color(o.lit) }, uRockMid: { value: new T.Color(o.mid) }, uRockShade: { value: new T.Color(o.shade) } };
   const before = m.onBeforeCompile.bind(m);
@@ -472,7 +472,9 @@ export function warmRock(m: T.MeshStandardMaterial, o: { lit: string; mid: strin
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += diffuseColor.rgb * ${o.glow.toFixed(2)};`)
       .replace('#include <opaque_fragment>', `{ float L = dot(outgoingLight, vec3(.3, .59, .11));
-    outgoingLight = mix(uRockShade * (.6 + 1.2 * L), outgoingLight, smoothstep(.04, .22, L)); }
+    outgoingLight = mix(uRockShade * (.6 + 1.2 * L), outgoingLight, smoothstep(.04, .22, L));${o.shadeWarm ? `
+    // (seventh pass) the shade leans warm (the court floor's tint), not pink-lavender
+    float oaLit = L / max(dot(diffuseColor.rgb, vec3(.3, .59, .11)), .05); outgoingLight *= mix(vec3(1.), vec3(${o.shadeWarm.join(', ')}), 1. - smoothstep(.35, .95, oaLit));` : ''} }
 #include <opaque_fragment>`);
     before(sh, r);
   };
@@ -617,7 +619,7 @@ export function buildLakeLife(wall: LakeWall, parent: T.Object3D) {
 /** (fourth pass) a loaded material's colours remapped in its shader after its map (other files' things, restyled from here:
  *  nothing of theirs is edited). `paving`: low-saturation texels (the stone) by brightness from a violet shade to warm cream,
  *  the saturated paint kept; `banner`: bluish texels to deep teal, reddish to coral, light ones to cream; `brass`: paler */
-export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass') {
+export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass', keepSat: [number, number] = OA_PALETTE.paving.keepSat) {
   const ud = m.userData as { oaStyled?: string }; if (ud.oaStyled) return false; ud.oaStyled = kind;
   const P = OA_PALETTE, c = (s: string) => new T.Color(s);
   const U: Record<string, T.IUniform> = kind === 'paving' ? { uA: { value: c(P.paving.shade) }, uB: { value: c(P.paving.cream) }, uD: { value: c(P.paving.cream2) }, uE: { value: c(P.paving.sand) } }
@@ -633,7 +635,7 @@ export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass') {
     st = mix(st, vec3(1., .97, .9), pale * .55);
     st *= .9 + .16 * smoothstep(.15, .7, l);
     st = mix(uA, st, smoothstep(.06, .3, l));
-    diffuseColor.rgb = mix(st, a, smoothstep(${P.paving.keepSat[0]}, ${P.paving.keepSat[1]}, sat)); }`
+    diffuseColor.rgb = mix(st, a, smoothstep(${(+keepSat[0]).toFixed(2)}, ${(+keepSat[1]).toFixed(2)}, sat)); }`
     : kind === 'banner' ? `{ vec3 a = diffuseColor.rgb; float l = dot(a, vec3(.3, .59, .11));
     float blue = smoothstep(.0, .12, a.b - a.r), red = smoothstep(.06, .2, a.r - max(a.g, a.b)), light = smoothstep(.55, .8, l);
     vec3 o = a; o = mix(o, mix(uA, uB, smoothstep(.05, .5, l)), blue); o = mix(o, uC * (.92 + .3 * l), red); o = mix(o, uD, light);
@@ -655,7 +657,7 @@ export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass') {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 ' + Object.keys(UU).join(', ') + ';')
       // (fifth pass) banners after the vertex colours (some carry their stripes there), the rest after the map
       .replace(kind === 'banner' ? '#include <color_fragment>' : '#include <map_fragment>', (kind === 'banner' ? '#include <color_fragment>' : '#include <map_fragment>') + '\n  ' + code); };
-  const was = m.onBeforeCompile.toString() + '|' + m.customProgramCacheKey(); m.customProgramCacheKey = () => was + '|oa-' + kind;
+  const was = m.onBeforeCompile.toString() + '|' + m.customProgramCacheKey(); m.customProgramCacheKey = () => was + '|oa-' + kind + keepSat.join(',');
   m.needsUpdate = true;
   return true;
 }
@@ -703,4 +705,113 @@ export function bench(parent: T.Object3D) {
   const m = new T.Mesh(g, new T.MeshLambertMaterial({ color: B.stone, emissive: new T.Color('#3a2a40'), emissiveIntensity: .25 }));
   m.name = 'oa-bench'; m.position.set(B.centre[0], 0, B.centre[1]); m.castShadow = true; m.receiveShadow = true; m.userData.noCameraBlock = true;
   parent.add(m); return m;
+}
+
+/** (seventh pass) the court isle's body (OA_COURT_BODY): a rock cone under the court's rim, its facets painted lit cream to rose to
+ *  violet by the sun's side and the depth, with strata; roots of the great tree through its west side; falls off the east rim; the lip
+ *  hung with planting. Returns a tick for the falls. */
+export function buildCourtBody(parent: T.Object3D) {
+  const B = OA_COURT_BODY, r = rand(707), g = new T.Group(); g.name = 'oa-court-body'; parent.add(g);
+  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const cLit = new T.Color(B.lit), cMid = new T.Color(B.mid), cSh = new T.Color(B.shade), cDeep = new T.Color(B.deep), c = new T.Color();
+  const sun = new T.Vector2(B.sun[0], B.sun[2]).normalize();
+  const R = B.rings, S = B.seg;
+  for (let i = 0; i <= R; i++) {
+    const t = i / R, y = B.top - B.depth * Math.pow(t, 1.25), k = i === 0 ? .985 : (1 - Math.pow(t, 1.5) * .94) * (1 + (r() - .5) * .05);
+    for (let j = 0; j < S; j++) {
+      const a = j / S * Math.PI * 2, w = i === 0 ? 1 : 1 + .1 * Math.sin(a * 3 + i * .9) + .07 * Math.sin(a * 7 + i * 1.7) + (r() - .5) * .08;
+      const x = B.centre[0] + Math.cos(a) * B.rx * k * w, z = B.centre[1] + Math.sin(a) * B.rz * k * w;
+      pos.push(x, y, z);
+      const face = Math.max(0, Math.cos(a) * sun.x + Math.sin(a) * sun.y), band = .5 + .5 * Math.sin(y * 1.9 + Math.sin(a * 5) * .8);
+      const lit = (1 - t) * (.45 + .55 * face) * (.85 + .15 * band);
+      if (lit > .5) c.copy(cMid).lerp(cLit, (lit - .5) * 2); else c.copy(cSh).lerp(cMid, lit * 2);
+      c.lerp(cDeep, Math.pow(t, 1.4) * .7); col.push(c.r, c.g, c.b);
+    }
+  }
+  pos.push(B.centre[0], B.top - B.depth - 3, B.centre[1]); c.copy(cDeep); col.push(c.r, c.g, c.b);
+  const tip = (R + 1) * S;
+  for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S, a2 = a + S, b2 = b + S; idx.push(a, b, a2, b, b2, a2); }
+  for (let j = 0; j < S; j++) idx.push(R * S + j, R * S + (j + 1) % S, tip);
+  let geo: T.BufferGeometry = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+  geo = geo.toNonIndexed(); geo.computeVertexNormals();
+  const rock = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide, emissive: new T.Color('#3a2030'), emissiveIntensity: B.glow }));
+  rock.name = 'oa-court-rock'; g.add(rock);
+  // roots: out of the west side under the tree, curving down and out
+  const rootMat = new T.MeshLambertMaterial({ color: B.roots.color, emissive: new T.Color('#3a1c20'), emissiveIntensity: .3 });
+  for (let i = 0; i < B.roots.n; i++) {
+    const z0 = B.roots.from[1] + (r() - .5) * B.roots.spread, x0 = B.roots.from[0] + .3, len = B.roots.len[0] + r() * (B.roots.len[1] - B.roots.len[0]), out = 1.5 + r() * 2.5;
+    const pts = [new T.Vector3(x0 + 1.2, -.6, z0), new T.Vector3(x0 - .4, -1.6 - r(), z0 + (r() - .5)), new T.Vector3(x0 - out * .6, -len * .5, z0 + (r() - .5) * 2), new T.Vector3(x0 - out * .4, -len, z0 + (r() - .5) * 2.5)];
+    const tube = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, B.roots.r[0] + r() * (B.roots.r[1] - B.roots.r[0]), 6, false);
+    const m = new T.Mesh(tube, rootMat); m.name = 'oa-court-root'; g.add(m);
+  }
+  // falls: a ribbon down from the rim, bending out, its water streaked and fading into the cloud
+  const fallTex = (() => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const x = cv.getContext('2d')!;
+    for (let i = 0; i < 64; i++) { const a = .25 + Math.random() * .6; x.fillStyle = `rgba(255,255,255,${a})`; x.fillRect(i, 0, 1, 256); x.fillStyle = 'rgba(190,240,240,.5)'; x.fillRect(i, Math.random() * 256, 1, 20 + Math.random() * 60); }
+    const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; return t; })();
+  const fallMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uMap: { value: fallTex }, uT: { value: 0 } },
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform sampler2D uMap; uniform float uT; varying vec2 vU;
+      void main(){ float s = texture2D(uMap, vec2(vU.x, vU.y * 2. + uT * .6)).r; float edge = smoothstep(0., .18, vU.x) * smoothstep(1., .82, vU.x);
+        float a = s * edge * mix(.95, 0., smoothstep(.35, 1., 1. - vU.y)); vec3 c = mix(vec3(.62, .9, .92), vec3(1.), s);
+        gl_FragColor = vec4(c, a); }` });
+  for (const f of B.falls) {
+    const pg = new T.PlaneGeometry(f.w, f.drop, 1, 12); const p = pg.getAttribute('position') as T.BufferAttribute;
+    for (let v = 0; v < p.count; v++) { const yy = p.getY(v), t = (f.drop / 2 - yy) / f.drop; p.setXYZ(v, f.x + t * t * 3.5 + .1, -.35 - t * f.drop, f.z + p.getX(v) * (1 + t * .8)); }
+    pg.computeVertexNormals(); const m = new T.Mesh(pg, fallMat); m.name = 'oa-court-fall'; m.renderOrder = 2; g.add(m);
+  }
+  // the lip: planting hanging off the rim (instanced clumps and hanging strands with blooms)
+  const L = B.lip, clump = new T.IcosahedronGeometry(1, 1), n = L.n;
+  const leaves = new T.InstancedMesh(clump, new T.MeshLambertMaterial({ color: '#ffffff' }), n), blooms = new T.InstancedMesh(new T.IcosahedronGeometry(.14, 0), new T.MeshLambertMaterial({ color: '#ffffff', emissive: new T.Color('#401010'), emissiveIntensity: .4 }), n * 4);
+  leaves.name = 'oa-court-lip'; blooms.name = 'oa-court-lip-blooms';
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3(), p = new T.Vector3();
+  for (let i = 0; i < n; i++) {
+    const a = (i + r() * .6) / n * Math.PI * 2, k = 1.0 + r() * .03, x = B.centre[0] + Math.cos(a) * B.rx * k, z = B.centre[1] + Math.sin(a) * B.rz * k, hang = L.hang[0] + r() * (L.hang[1] - L.hang[0]);
+    p.set(x, -.5 - hang * .45, z); s.set(.45 + r() * .3, hang * .55, .45 + r() * .3); q.setFromEuler(e.set((r() - .5) * .3, r() * 6, (r() - .5) * .3));
+    leaves.setMatrixAt(i, m4.compose(p, q, s)); leaves.setColorAt(i, new T.Color(L.leaf[i % L.leaf.length]).multiplyScalar(.85 + r() * .3));
+    for (let k2 = 0; k2 < 4; k2++) { const yy = -.4 - r() * hang; p.set(x + Math.cos(a) * (.4 + r() * .3), yy, z + Math.sin(a) * (.4 + r() * .3)); s.setScalar(.7 + r() * .8);
+      blooms.setMatrixAt(i * 4 + k2, m4.compose(p, q, s)); blooms.setColorAt(i * 4 + k2, new T.Color(L.bloom[(i + k2) % L.bloom.length])); }
+  }
+  g.add(leaves, blooms);
+  return { group: g, tick(t: number) { fallMat.uniforms.uT.value = t; } };
+}
+
+/** (seventh pass) the play's dark veil (src/city/play.ts darkVeil, a box with a ShaderMaterial whose uClear the play drives) redrawn
+ *  as a covered passage: arch openings dark within with the far end faintly lit, stone in shade, vines and blooms hanging, a leaf
+ *  canopy over it. Only its shaders change; its uniforms, box, place and fading stay the play's. */
+export function restyleVeil(m: T.Mesh) {
+  const mat = m.material as T.ShaderMaterial; if (!mat?.uniforms?.uClear || mat.userData.oaVeil) return false; mat.userData.oaVeil = 1;
+  const geo = m.geometry as T.BoxGeometry, P = geo.parameters ?? { width: 4, height: 3.6, depth: 3 }, V = OA_VEIL_LOOK, v3 = (a: number[]) => `vec3(${a.map(x => x.toFixed(3)).join(', ')})`;
+  mat.vertexShader = 'varying vec3 vP; varying vec3 vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }';
+  mat.fragmentShader = `uniform float uT, uClear; varying vec3 vP; varying vec3 vN;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+    void main(){
+      vec3 N = abs(vN); float W = ${(P.width / 2).toFixed(2)}, H = ${(P.height / 2).toFixed(2)}, D = ${(P.depth / 2).toFixed(2)};
+      if (vN.y < -.5) discard;
+      vec2 f = N.z > .5 ? vec2(vP.x, vP.y + H) : N.x > .5 ? vec2(vP.z, vP.y + H) : vP.xz;     // face coords: across, up from the floor
+      float hw = N.z > .5 ? W : D;
+      vec3 stone = mix(${v3(V.stoneShade)}, ${v3(V.stone)}, smoothstep(0., ${(P.height).toFixed(1)}, f.y) * .6 + n(f * 3.) * .25);
+      stone *= .93 + .07 * smoothstep(.04, .0, abs(fract(f.y * 2.2) - .5) - .44);     // soft course lines
+      vec3 col = stone; float a = 1.;
+      if (vN.y > .5) { col = mix(${v3(V.leaf)} * .8, ${v3(V.leaf)} * 1.3, n(f * 4.)); col = mix(col, ${v3(V.bloom)}, step(.8, n(f * 6.5 + 3.))); }
+      else {
+        // arches: on the faces along the way one wide opening, on the sides a row of three
+        float aw = N.z > .5 ? ${V.arch.toFixed(2)} : hw / 3. * .72, cx = N.z > .5 ? 0. : (floor((f.x + hw) / (hw * 2. / 3.)) + .5) * (hw * 2. / 3.) - hw;
+        vec2 q = vec2(f.x - cx, f.y - ${V.spring.toFixed(2)});
+        float inside = step(abs(q.x), aw) * step(q.y, 0.) + step(length(q / vec2(aw, aw * .9)), 1.) * step(0., q.y);
+        if (inside > .5) {
+          float depth = 1. - smoothstep(0., aw, length(q * vec2(1., .8)));
+          col = ${v3(V.inside)}; if (N.z > .5) col = mix(col, ${v3(V.far)}, smoothstep(.55, .9, depth) * .55 * step(f.y, ${(V.spring + .6).toFixed(2)}));
+          a = .97;
+        }
+        // vines hanging from the top, thickest at the arch edges; blooms on them
+        float edge = 1. - smoothstep(.0, .5, abs(abs(q.x) - aw));
+        float vine = step(.55, n(vec2(f.x * 7., f.y * .6 + uT * .05))) * smoothstep(${(P.height - 1.9).toFixed(1)}, ${(P.height - .2).toFixed(1)}, f.y + edge * 1.4);
+        col = mix(col, ${v3(V.leaf)} * (.7 + .5 * n(f * 9.)), vine);
+        col = mix(col, ${v3(V.bloom)}, vine * step(.86, n(f * 11. + 7.)));
+      }
+      gl_FragColor = vec4(col, a * (1. - uClear));
+    }`;
+  mat.needsUpdate = true;
+  return true;
 }

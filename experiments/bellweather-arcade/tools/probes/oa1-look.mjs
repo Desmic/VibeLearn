@@ -41,16 +41,22 @@ const SPOTS = {
     .flatMap(([n, x, z]) => [[n, async () => page.evaluate(([x, z, p, zz]) => window.__arcade.pose(x, z, 0, p, zz, 0), [x, z, P, Z])],
       [n + '-b', async () => page.evaluate(([x, z, p, zz]) => window.__arcade.pose(x, z, Math.PI, p, zz, Math.PI), [x, z, P, Z])]])),
   // (sixth pass) bisect: the water view with groups hidden (restored at the next spot), to find a thing that will not pick
-  ...Object.fromEntries([['wx1', 'oa-shore'], ['wx2', 'lake-wall'], ['wx3', 'painted-landmarks,painted-backdrop'], ['wx4', 'horizon-clouds,city'], ['wx5', 'far-net,blossom-isle-greybox,island-dressing:blossom-isle,painted-life,painted-promenade'], ['wx6', 'nanite-swarm'], ['wx7', 'dream-air,light-streams,foot-glow,water-mist,way-motes'], ['wx8', 'court-scene,court-kit,banners,sayings,speech-puzzle,made-things,dream-made,bell-frame,Zip'], ['wx9', 'R0'], ['wx10', 'court-place'], ['wx11', 'ANON']]
+  ...Object.fromEntries([['wx1', 'oa-shore'], ['wx2', 'lake-wall'], ['wx3', 'painted-landmarks,painted-backdrop'], ['wx4', 'horizon-clouds,city'], ['wx5', 'far-net,blossom-isle-greybox,island-dressing:blossom-isle,painted-life,painted-promenade'], ['wx6', 'nanite-swarm'], ['wx7', 'dream-air,light-streams,foot-glow,water-mist,way-motes'], ['wx8', 'court-scene,court-kit,banners,sayings,speech-puzzle,made-things,dream-made,bell-frame,Zip'], ['wx9', 'R0'], ['wx10', 'court-place'], ['wx11', 'ANON'],
+    ['pb1', 'city'], ['pb2', 'blossom-isle-greybox,island-dressing:blossom-isle'], ['pb3', 'R0'], ['pb4', 'court-place,lake-wall,half-garden'], ['pb5', 'ANON'], ['pb6', 'painted-backdrop,painted-landmarks,far-net,painted-promenade,painted-life']]
     .map(([n, names]) => [n, async () => page.evaluate(names => { const sc = window.__vlDebug.scene, L = names.split(',');
       for (const o of window.__oaHid ?? []) o.visible = true; window.__oaHid = [];
       sc.traverse(o => { if (o.visible && L.some(x => o.name === x || (x === 'oa-shore' && o.name.startsWith('oa-shore')))) { o.visible = false; window.__oaHid.push(o); } });
       const r0 = sc.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50);
       for (const c of sc.children) if (c.visible && ((L.includes('R0') && c === r0) || (L.includes('ANON') && c !== r0 && !c.name && !c.isLight && c.type !== 'Object3D'))) { c.visible = false; window.__oaHid.push(c); }
-      window.__arcade.frame([-6, 2.2, 1], [60, 14, -6]); }, names)])),
+      if (window.__oaView) window.__oaView(); else window.__arcade.frame([-6, 2.2, 1], [60, 14, -6]); }, names)])),
   tb1: async () => page.evaluate(() => { const sc = window.__vlDebug.scene; for (const o of window.__oaHid ?? []) o.visible = true; window.__oaHid = [];
     for (const n of ['painted-backdrop', 'painted-landmarks', 'half-garden', 'far-net']) { const o = sc.getObjectByName(n); if (o?.visible) { o.visible = false; window.__oaHid.push(o); } }
     window.__arcade.pose(2.5, -40.2, Math.PI, ...[window.__arcade.snapshot().view].map(v => [v.pitch, v.zoom])[0], Math.PI); }),
+  // (seventh pass) the game's own camera where the run put him (run=gate, run=warden), and a view of the place from above it
+  pbset: async () => page.evaluate(([pp, zz]) => { window.__oaView = () => window.__arcade.pose(2.5, -27.4, Math.PI, pp, zz, Math.PI); window.__oaView(); }, [P, Z]),
+  cur: async () => page.evaluate(() => window.__arcade.frame(null)),
+  curhigh: async () => page.evaluate(() => { const p = window.__arcade.snapshot().position; window.__arcade.frame([p.x + 14, p.y + 12, p.z + 14], [p.x, p.y, p.z]); }),
+  curback: async () => page.evaluate(([pp, zz]) => { const S = window.__arcade.snapshot(); const p = S.position; window.__arcade.pose(p.x, p.z, (S.view.yaw ?? 0) + Math.PI, pp, zz, (S.view.yaw ?? 0) + Math.PI); }, [P, Z]),
   under: async () => page.evaluate(() => window.__arcade.frame([-5.6, 1.6, -2.4], [30, 20, 2])),
   lean: async () => page.evaluate(() => window.__arcade.frame([6.0, 1.73, .8], [200, 22, -6])),
   rail: async () => page.evaluate(() => window.__arcade.frame([2, 1.7, -4], [80, 6, -40])),
@@ -63,7 +69,7 @@ for (const sz of sizes) {
   await page.setViewportSize({ width: w, height: hh }); await page.waitForTimeout(800);
   for (const s of spots) {
     await page.evaluate(() => window.__arcade.frame(null));
-    if (!s.startsWith('wx') && !s.startsWith('tb')) await page.evaluate(() => { for (const o of window.__oaHid ?? []) o.visible = true; window.__oaHid = []; });
+    if (!s.startsWith('wx') && !s.startsWith('tb') && !s.startsWith('pb')) await page.evaluate(() => { for (const o of window.__oaHid ?? []) o.visible = true; window.__oaHid = []; });
     await SPOTS[s](); await page.waitForTimeout(400);
     if (arg('live', '')) await page.waitForTimeout(1200);
     await page.screenshot({ path: `${h.OUT}/${s}-${sz}.png` });

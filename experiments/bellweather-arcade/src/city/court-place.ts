@@ -2,9 +2,9 @@ import * as T from 'three';
 import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
-import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench } from './court-paint';
+import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil } from './court-paint';
 import {
-  OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
+  OA_GATE_LOOK, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
   type PlaceKind, type CityTier,
 } from '../worlds/first-words-city';
 
@@ -63,12 +63,17 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   const lake = buildLake(wall, root);
   const lakeLife = low ? null : buildLakeLife(wall, root);
   stats.rail = buildRail(root);
+  // (seventh pass) the court isle's body under the rim, seen from the way north; the play's dark veil redrawn as a covered passage
+  const body = buildCourtBody(root);
+  let veilLook = 0;
   const tickWall = () => {
     const st = W.__vlMood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color; sunIntensity?: number } | undefined;
     if (st?.mid && st.horizon) haze.copy(st.mid).lerp(st.horizon, OA_WALL_HAZE.horizon);
     const light = st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun : undefined;
     wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined, light });
-    lake.tick(time, light); lakeLife?.tick(time);
+    lake.tick(time, light); lakeLife?.tick(time); body.tick(time);
+    if (!stats.veil && (veilLook++ % 30) === 0) scene.getObjectByName('play')?.traverse(x => { const me = x as T.Mesh;
+      if (me.isMesh && (me.material as T.ShaderMaterial)?.uniforms?.uClear && (me.geometry as T.BoxGeometry).type === 'BoxGeometry' && restyleVeil(me)) stats.veil = 1; });
   };
 
   // ── what retires ──
@@ -99,7 +104,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   //  - the banners: painted-promenade's BannerCloth and the 'banners' group: navy to teal, red to coral, marks to cream;
   //  - court-kit's kit_bellbrass material paler; its sign posts and canopy posts slimmer (scale across only); vines up the
   //    bell frame's two posts
-  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0, way: 0 };
+  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0, way: 0, gate: 0 };
   const bb2 = new T.Box3(), sz2 = new T.Vector3(), m4a = new T.Matrix4(), pa = new T.Vector3(), qa = new T.Quaternion(), sa = new T.Vector3();
   const restyleAll = () => {
     const r0 = scene.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50);
@@ -138,6 +143,13 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     // the pinwheel kite on the west planter: a vertex-coloured mesh of the court's own group, found by where it stands
     r0?.traverse(o => { const me = o as T.Mesh; if (!me.isMesh || !me.visible || !(me.material as T.Material)?.vertexColors) return; bb2.setFromObject(me); bb2.getCenter(sz2);
       if (OA_PALETTE.hideAt.some(p => sz2.distanceTo(new T.Vector3(...p)) < .6)) { me.visible = false; styled.hidden++; } });
+    // (seventh pass) the Gate isle in the court's language: the lawn paved, the old trees coral and cream, the face board hidden
+    { const G = OA_GATE_LOOK, dr = scene.getObjectByName(G.dressing), gr = scene.getObjectByName(G.grey), fa = new T.Vector3(...G.faceAt);
+      dr?.traverse(o => { const mm = (o as T.Mesh).material as T.MeshLambertMaterial; if (!(o as T.Mesh).isMesh || !mm || Array.isArray(mm)) return;
+        if (G.lawn.includes(o.name) && restyle(mm, 'paving', G.lawnKeepSat)) styled.gate++;
+        if (mm.name?.startsWith(G.leaves) && restyleFoliage(mm)) styled.gate++; });
+      gr?.traverse(o => { if (!(o as T.Mesh).isMesh || !o.visible) return; let inArch = false; for (let q: T.Object3D | null = o; q; q = q.parent) if (q.name === G.arch) inArch = true;
+        if (inArch) return; bb2.setFromObject(o); bb2.getCenter(sz2); if (sz2.distanceTo(fa) < G.faceR) { o.visible = false; styled.gate++; } }); }
     // (sixth pass) the old court group's far sky pieces (the ring of dark strokes over the lake)
     if (r0) for (const o of r0.children) if (o.visible && (o as T.Group).isGroup) { bb2.setFromObject(o); if (bb2.isEmpty()) continue; bb2.getCenter(sz2);
       if (sz2.y > OA_PALETTE.hideSky.y && Math.hypot(sz2.x, sz2.z) > OA_PALETTE.hideSky.dist) { o.visible = false; styled.hidden++; o.userData.oaSky = 1; } }
@@ -167,6 +179,8 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   const tidy = () => { retire(); restyleAll(); };
   tidy();
   for (const ms of [300, 1500, 4000, 10000, 20000]) setTimeout(tidy, ms);
+  // (seventh pass) the way north and the Gate isle dress later (the blossom isle's dressing, the play's things): a slow re-tidy
+  setInterval(restyleAll, 30000);
 
   // ── the beds: low folded-stone planters with flowers ──
   {
@@ -328,7 +342,12 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   };
   // captures draw without the frame loop: the wall's light follows the mood before each draw too
   const prevBR = scene.onBeforeRender.bind(scene);
-  scene.onBeforeRender = (r, s, c, ...rest) => { tickWall(); prevBR(r, s, c, ...rest); };
+  // (seventh pass) far from the court its small things are not drawn (OA_FAR)
+  let farNow = false;
+  scene.onBeforeRender = (r, s, c, ...rest) => { tickWall();
+    const far = Math.hypot(c.position.x - OA_FAR.centre[0], c.position.z - OA_FAR.centre[1]) > OA_FAR.dist;
+    if (far !== farNow) { farNow = far; for (const ch of root.children.filter(x => OA_FAR.hide.some(h => x.name.startsWith(h)))) { if (far) { ch.userData.oaFarWas = ch.visible; ch.visible = false; } else ch.visible = ch.userData.oaFarWas ?? true; } }
+    prevBR(r, s, c, ...rest); };
   (api as any).ready = ready;
   W.__vlCourtPlace = api;
   return api;

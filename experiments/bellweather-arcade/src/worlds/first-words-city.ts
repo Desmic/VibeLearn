@@ -655,13 +655,13 @@ export const OA_PALETTE = {
   foliage: { green: '#3f6f3a', green2: '#8fb35e', bloom: '#e8604e', bloom2: '#ffd9c8' },
   // (fifth pass) old toy-style things in view of the court: `hide` by name (prefix) in the new court; `banner` restyled with the
   // banners' palette; `foliage` groups restyled as planting (names of the groups, or a material colour in the court's own group)
-  hide: ['city-life:city-craft', 'city-kite-lines', 'garden-envelopes', 'First loaf · festival canopy'], hideLinesIn: ['half-garden'], birds: { names: ['garden-birds'], color: '#fff3e4' }, hideAt: [[-4.2, 1.8, 5.6]] as [number, number, number][],
+  hide: ['city-life:city-craft', 'city-kite-lines', 'garden-envelopes', 'First loaf · festival canopy', 'city-district:west', 'skiff'], hideLinesIn: ['half-garden'], birds: { names: ['garden-birds'], color: '#fff3e4' }, hideAt: [[-4.2, 1.8, 5.6]] as [number, number, number][],
   // (sixth pass) the way on: the city's free isles under the path (and their kin) in the hanging isles' warm rock, the court's old
   // navy edge box (seen from the way, looking back) in warm stone
   // (sixth pass) the old court group's far sky pieces (the ring of dark strokes over the lake: an unnamed group of five meshes about
   // 230 m out and 85 m up): its groups farther than `dist` and higher than `y` are hidden in the new court
   hideSky: { dist: 150, y: 40 }, bareBark: ['806069'],
-  wayRock: ['city_gen_isle-s', 'city_gen_isle-m', 'city_body'], wayRockLook: { lit: '#fbe7cc', mid: '#efc9a8', shade: '#c49a9c', glow: .22 }, recolor: { '203448': '#dcb9a4' } as Record<string, string>, banner: [] as string[], foliageGroups: ['half-garden'], foliageColors: ['2a766b'],
+  wayRock: ['city_gen_isle-s', 'city_gen_isle-m', 'city_body', 'city_rock', 'city_stone'], wayRockLook: { lit: '#fbe7cc', mid: '#efc9a8', shade: '#c9a094', glow: .22, shadeWarm: ['1.12', '.98', '.90'] }, recolor: { '203448': '#dcb9a4' } as Record<string, string>, banner: [] as string[], foliageGroups: ['half-garden'], foliageColors: ['2a766b'],
   vine: { per: 26, turns: 2.4, r: .16, size: [.32, .52] as [number, number] },
 };
 /** (fourth pass) life on the water (court-paint.ts buildLakeLife): from the court the flat lake lies too far below to see past
@@ -814,3 +814,26 @@ export const OA_BED_PAINT = {
   leafPerMound: 7, moundShade: .55,
   leaf: ['#4f8a52', '#3f7a55', '#6a9a4e'], fernColors: ['#5f9a58', '#4a8a5a', '#7aac5e'], blossomColors: ['#ff9ab8', '#fff2ec', '#ff8466'],
 };
+
+/** (seventh pass) the court isle's body, seen from the way north: warm rock falling away under the court's rim, roots of the great
+ *  tree coming through on the west side, water spilling off the east rim where the canal runs out, planting hanging off the lip.
+ *  `rx`/`rz` the rim's half-widths about `centre` (x, z), `top` just under the floor's edge, `depth` to the point */
+export const OA_COURT_BODY = {
+  centre: [0, -1] as [number, number], rx: 10.6, rz: 12.4, top: -.42, depth: 30, rings: 14, seg: 64,
+  lit: '#f6dcc0', mid: '#dca592', shade: '#8a6584', deep: '#6a4f72', glow: .18, sun: [-16, 9, 7] as [number, number, number],
+  roots: { n: 6, from: [-10.2, -2.6] as [number, number], spread: 7, len: [7, 13] as [number, number], r: [.18, .42] as [number, number], color: '#8e5a52' },
+  falls: [{ x: 9.6, z: 5.8, w: 1.6, drop: 26 }, { x: 9.9, z: 2.6, w: .9, drop: 18 }],
+  lip: { n: 90, leaf: ['#4f7a3e', '#7fa457', '#3e6a3a'], bloom: ['#ef6a50', '#ffd9c8', '#e8604e', '#f6b0a0'], hang: [.6, 2.2] as [number, number] },
+};
+/** (seventh pass) the play's dark (the way's veil until a bell is made, src/city/play.ts darkVeil) drawn as a covered passage in deep
+ *  shade: a vine-hung stone arcade, dark within, the far end just visible; its fading when the dark is solved is the play's own */
+export const OA_VEIL_LOOK = { stone: [.60, .43, .40], stoneShade: [.34, .22, .26], inside: [.06, .03, .05], far: [.62, .40, .34], leaf: [.2, .34, .2], bloom: [.93, .42, .33], arch: 1.5, spring: 1.6 };
+/** (seventh pass) the Gate isle at Blossom, where the level ends, in the court's language (its gate, arch and function are the play's
+ *  and stay): the old lawn paved in the court's cream stone (nothing of it kept as grass: `keepSat` past any colour), the purple
+ *  lollipop trees and shrubs in coral and cream (restyleFoliage), the old face board on the arch's top hidden (within `faceR` of
+ *  `faceAt`, not the arch's own Prop_gate_arch) */
+export const OA_GATE_LOOK = { dressing: 'island-dressing:blossom-isle', grey: 'blossom-isle-greybox', lawn: ['island-top'], leaves: 'Leaves_',
+  lawnKeepSat: [.25, .45] as [number, number], faceAt: [0, 3, 46] as [number, number, number], faceR: 1.6, arch: 'Prop_gate_arch' };
+/** (seventh pass) far from the court (the camera past `dist` m from `centre`, as at the Gate isle, 50 m off) its small things are not
+ *  drawn: measured at the Gate on the RTX they cost 3.7 ms for nothing one can make out (court-place children named with these) */
+export const OA_FAR = { centre: [0, -1] as [number, number], dist: 32, hide: ['oa-bed', 'oa-petals', 'oa-vine', 'oa-gallery-people', 'oa-bell', 'oa-stall', 'oa-bench', 'oa-rail', 'oa-nestwall', 'oa-lake'] };

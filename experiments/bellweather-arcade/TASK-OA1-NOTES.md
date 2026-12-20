@@ -234,3 +234,46 @@ B6 order (furthest first): land-b/pool-b/seal-b (court as floating plate, blue t
    land (pale towers left, pink-lavender shade on the rock), door, seal, pool/rim, dark.
 Measurements (RTX, 844x390 High, --timeat land-b, alternated): oa=1 median 16.67 / 14.95 ms (p25 11.56 / 11.06), oa=0 18.32 / 15.56
    (p25 10.76 / 10.49): the medians are noisy here (p90 20-25 ms at this stop for both); by p25 about +0.7 ms.
+
+## Seventh pass (supervisor, after commit ccf32d8) — stills in quality/oa1/after7/ (+ after7-warden, after7-gate, timings after7-t*/g*)
+1. Court seen from the isles: `buildCourtBody` (court-paint.ts, data OA_COURT_BODY): a 30 m rock cone under the rim, flat-shaded
+   facets painted cream/rose/violet by the sun's side and depth with strata; six roots through the west side under the tree; two
+   falls off the east rim (where the canal runs out); 90 hanging planting clumps with blooms on the lip. (First build drew the cone
+   inside out: winding fixed and DoubleSide.) From land-b/pool-b the near isle hides much of it; the lip and the rock's top show.
+   Blue towers: bisected from pool-b (spots pbset, pb1..pb6): hiding 'city' removed them; they are the city's west district
+   ('city-district:west', below the way): hidden in the new court. A smaller one further off (another district) remains.
+2. The play's dark veil (play.ts darkVeil: a box with a ShaderMaterial; uClear fades it when the dark is solved): found under the
+   'play' group by its uClear uniform and its BoxGeometry, and only its shaders replaced (`restyleVeil`): stone in shade with soft
+   courses, an arch on each end (dark within, the far end faintly warm), three arches on the sides, vines and blooms hanging from the
+   top, a leaf canopy on the roof. Its box, place, uniforms and fading stay the play's. (A first build used `half`, a reserved word
+   in GLSL: renamed.) Seen with &run=warden after ~85 s.
+3. The hanging ship over the gap: 'skiff' (Prop_skiff in the old 'speech-puzzle' group). Not referenced by first-run.ts, play.ts,
+   opening-film.ts or film/*: hidden in the new court. Spire quarter: 'city_rock' and 'city_stone' added to the warm-rock list
+   (wayRock) with 'city_body' (all districts).
+4. Gate isle (&run=gate, ~10 s): there were the old lawn ('island-top', textured grass with a sand path), the toy arch
+   (Prop_gate_arch: Stone/Brass/Ivy/Flowers/Glow; the play's gate, kept), a face board on the arch's top (two small groups at
+   about (0,3,46), dcc6a2 board, c6fbef/0e3a44 eyes), purple lollipop trees and shrubs (Leaves_TwistedTree / Leaves_NormalTree),
+   boulders, a pool and a fall. Done (OA_GATE_LOOK): lawn paved in the court's cream stone (paving restyle with keepSat past any
+   colour; first build passed ints to smoothstep: fixed), the trees and shrubs to coral and cream (restyleFoliage), the face board
+   hidden. restyleAll now also runs every 30 s, since the Gate isle and the way dress after the first 20 s.
+5. Isle shade: warmRock takes an optional shadeWarm (the court floor's tint) at its opaque_fragment; the way rock uses [1.12,.98,.90].
+6. Cost at the Gate: first timing there +4.4 ms (court-place drawn from 50 m off). Bisected in the page (gatecost.js): beds, petals,
+   vines, bells, stalls, rail, the gallery people and the lake cost ~3.7 ms there for nothing visible. OA_FAR: past 32 m from the
+   court centre those court-place children are not drawn (restored on return). After: calls 412 = oa=0's 412.
+   Lawn: first pass made it all one sand tone (keepSat past colour); now keepSat [.25,.45] so the path's colour stays.
+
+Measurements (RTX, 844x390 High, GPU timer, oa=1 vs oa=0 alternated; machine noisy, p90 up to 16 ms both ways):
+- pool-b: median 11.34/11.15/11.47 vs 11.44/12.88/11.48; p25 10.56/10.37/10.84 vs 10.90/11.77/10.31. No measurable cost.
+- Gate (after OA_FAR): median 9.07/6.56 vs 7.45/5.81 (+1.6, +0.75); p25 8.81/5.34 vs 7.27/4.13 (+1.5, +1.2). About +1 to +1.5 ms,
+  at the budget's edge; two pairs only, noisy. Remaining difference is mostly the wall of water itself (no-wall -1.4 ms there) and
+  0.3 M more triangles (the court seen from behind).
+- Soak 70 s on the final build: 0 page errors.
+
+Seen, still open:
+- The court body shows under the plate from land-b/pool-b (rock falls away, lip planting, falls); still reads small against the
+  isle in front; one blue tower (another district, right of seal-b) remains.
+- seal-b: a large flat violet box at the right is the play's 'inward-door' (inward-way, play group, about (0.3,1.8,-44.7)); new since
+  after6, not mine, left alone. door-b (warden run): a navy box with a white frame left of the veil is also a play prop, left alone.
+- The veil reads as a pale stone arcade with a dark arch and hanging vines (door-b, dark, dark-b), no longer a slab; still too pale
+  and flat on its long faces; the far end barely reads.
+- Gate: cream ground, coral/crimson trees, face gone; the ground reads as sand rather than paving; hedges still dark green.
