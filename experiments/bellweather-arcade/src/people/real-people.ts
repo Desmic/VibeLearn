@@ -12,7 +12,14 @@ import { GARDENER_RIG } from './rigs/gardener';
 import { TUNER_RIG } from './rigs/tuner';
 import { WEAVER_RIG } from './rigs/weaver';
 import { KITER_RIG } from './rigs/kiter';
-import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, townLife, type Motion } from './people-acting';
+import { CHILD_RIG } from './rigs/child';
+import { TWISTS_RIG } from './rigs/twists';
+import { BRAID_RIG } from './rigs/braid';
+import { TOPKNOT_RIG } from './rigs/topknot';
+import { CLOUD_RIG } from './rigs/cloud';
+import { SEAGREEN_RIG } from './rigs/seagreen';
+import { TAILS_RIG } from './rigs/tails';
+import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, PEOPLE_PALETTE, townLife, type Motion } from './people-acting';
 import { useClipFiles } from './clip-library';
 import { createBodyMotion, type PlayOpts } from './body-motion';
 import { mapMouth } from '../kit/lipsync';
@@ -31,14 +38,24 @@ import { PEOPLE_MOUTH } from '../worlds/first-words-mouths';
 
 export type Who = 'mira' | 'elder' | TownWho;
 /** (task PM2) the town's five, made by Meshy from the agreed concept sheet (authoring/characters/people/build_meshy_person.py) */
-export type TownWho = 'baker' | 'gardener' | 'tuner' | 'weaver' | 'kiter';
+export type TownWho = 'baker' | 'gardener' | 'tuner' | 'weaver' | 'kiter' | 'child' | YoungWho;
+/** (task PM3) the six younger townspeople (sheet 57): twists (a tall lean man), braid (a small sturdy woman), topknot (a
+ *  broad bearded man), cloud (a slim woman, a round cloud of hair), seagreen (chin-length sea-green hair), tails (a tall
+ *  strong woman, long thin braids) */
+export type YoungWho = 'twists' | 'braid' | 'topknot' | 'cloud' | 'seagreen' | 'tails';
+export const YOUNG_WHO: YoungWho[] = ['twists', 'braid', 'topknot', 'cloud', 'seagreen', 'tails'];
 export const TOWN_WHO: TownWho[] = ['baker', 'gardener', 'tuner', 'weaver', 'kiter'];
+/** (task PM3) the child of the scarf, made by Meshy from our three-view sheet (the sixth; not in the adults' turn above) */
+export const CHILD_WHO: TownWho = 'child';
 /** the real people are on unless the address says `people=kit` (the body kit's figures, for an A/B) */
 export const realPeopleOn = () => new URLSearchParams(location.search).get('people') !== 'kit';
-const RIGS: Record<Who, PersonRig> = { mira: MIRA_RIG, elder: ELDER_RIG, baker: BAKER_RIG, gardener: GARDENER_RIG, tuner: TUNER_RIG, weaver: WEAVER_RIG, kiter: KITER_RIG };
+const RIGS: Record<Who, PersonRig> = { mira: MIRA_RIG, elder: ELDER_RIG, baker: BAKER_RIG, gardener: GARDENER_RIG, tuner: TUNER_RIG, weaver: WEAVER_RIG, kiter: KITER_RIG, child: CHILD_RIG,
+  twists: TWISTS_RIG, braid: BRAID_RIG, topknot: TOPKNOT_RIG, cloud: CLOUD_RIG, seagreen: SEAGREEN_RIG, tails: TAILS_RIG };
 /** (task PM2) how one of the town is set apart from the others made from the same model: their cloth's tint (a turn of
  *  the hue, 0 … 1 of the circle; the saturation and value scaled; the skin, hair and face keep their paint), their size */
-export interface PersonVariant { tint?: [number, number, number] | null; scale?: number; shadow?: boolean }
+export interface PersonVariant { tint?: [number, number, number] | null; scale?: number; shadow?: boolean;
+  /** (task PM3) their own pace: every clip they play runs at this speed (a child quicker, an old one slower) */
+  pace?: number }
 const ZIP_HIP = .74;
 
 export interface RealPerson extends Townsperson {
@@ -58,6 +75,8 @@ export interface RealPerson extends Townsperson {
   play(name: string | null, o?: PlayOpts): void;
   /** (task AN1) the clip acted now, how far in (s), and whether a held one has reached its end */
   readonly acting: { name: string | null; t: number; done: boolean };
+  /** (task PM3, the casting's checks) how this one is set apart: tint, size, pace */
+  readonly variant: PersonVariant;
 }
 
 /** the file's frame to the townsfolk's: turned half round about y */
@@ -97,10 +116,13 @@ function painted(o: { map?: T.Texture | null; normalMap?: T.Texture | null; key:
 }
 
 /** (task PM2) the cloth's tint: the colour to hue, saturation, value; turned and scaled; back; mixed in by the mask */
+const [G0, G1] = PEOPLE_PALETTE.green.map(v => v.toFixed(3)), GS = PEOPLE_PALETTE.greenSat.toFixed(3);
 const TINT_GLSL = `if (vCloth > .002) { vec3 c = diffuseColor.rgb;
   vec4 K = vec4(0., -1. / 3., 2. / 3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
   float d = q.x - min(q.w, q.y); vec3 hsv = vec3(abs(q.z + (q.w - q.y) / (6. * d + 1e-10)), d / (q.x + 1e-10), q.x);
   hsv.x = fract(hsv.x + uTint.x); hsv.y = clamp(hsv.y * uTint.y, 0., 1.); hsv.z *= uTint.z;
+  /* (task PM3) painting 34 has no green but leaves: a turned cloth that lands there is greyed (never neon) */
+  if (abs(uTint.x) > .001) { float gk = smoothstep(${G0}, ${G0} + .04, hsv.x) * (1. - smoothstep(${G1} - .04, ${G1}, hsv.x)); hsv.y = mix(hsv.y, min(hsv.y, ${GS}), gk); }
   vec3 rgb = hsv.z * mix(vec3(1.), clamp(abs(fract(hsv.xxx + vec3(1., 2. / 3., 1. / 3.)) * 6. - 3.) - 1., 0., 1.), hsv.y);
   diffuseColor.rgb = mix(c, rgb, vCloth); }`;
 
@@ -213,6 +235,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   const bm = createBodyMotion({ root, body, bones, order, clips, adapt, rnd, skip: ['Wave'], more: library, gaze: PEOPLE_GAZE,
     life: who === 'mira' || who === 'elder' ? { ...PEOPLE_LIFE[who], phase: rnd(), side: (PEOPLE_LIFE[who].side ?? 1) * (rnd() < .5 ? 1 : -1) } : townLife(rnd) });
   const { actions } = bm; actions.Wave?.setLoop(T.LoopOnce, 1);
+  if (variant.pace && variant.pace !== 1) bm.mixer.timeScale = variant.pace;   // (task PM3: their own pace)
   let waving: T.AnimationAction | null = null, standK = 1;
 
   // ── motions ──
@@ -237,7 +260,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   const seenP = new T.Vector3();
 
   const me: RealPerson = {
-    who, root, head, headTop, face, speaker: null, saying: null, bones, act: null, headScale: 1,
+    who, root, head, headTop, face, speaker: null, saying: null, bones, act: null, headScale: 1, variant,
     get ready() { return ready; },
     get playing() { return { name: motionName, t: motionT }; },
     get acting() { return bm.acting; },

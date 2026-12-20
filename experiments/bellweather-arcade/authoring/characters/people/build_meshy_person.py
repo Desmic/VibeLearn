@@ -49,6 +49,26 @@ PEOPLE = {
                  'mouth': (0, 1.5317, 1.5317, .021), 'chin': 1.5032, 'slit': False},
     'kiter':    {'height': 1.78, 'tris': 8200, 'eyes': (-.036, .0336, 1.6194, .0135, .006), 'brow': 1.6464,
                  'mouth': (0, 1.5404, 1.5434, .024), 'chin': 1.4904, 'slit': False},
+    # (task PM3) the child of the scarf, from our three-view sheet (rigged by Meshy at 1.15 m). The face seen closest of the
+    # six (the film's tie, the court): more triangles kept, and the painted smile's line (wide, its corners turned up) cut
+    # across its middle so the lips can part. Measured on front renders 0.3 m and 0.12 m across (1000 px).
+    'child':    {'height': 1.15, 'tris': 11000, 'eyes': (-.0402, .0418, 1.0083, .0185, .0097), 'brow': 1.045,
+                 'mouth': (0, .9618, .9668, .036), 'chin': .918, 'slit': True,
+                 'lipFlood': True, 'lipTaper': True, 'lidBand': True, 'lidRows': 9, 'lidLift': .0032, 'lidNormals': True},
+    # (task PM3, the supervisor's addition) six younger townspeople from sheet 57 (rigged by Meshy at their heights; closed
+    # mouths with clear lips: the lips part along the line as the child's). Measured on front renders 0.3 m across (1000 px).
+    'twists':   {'height': 1.85, 'tris': 8200, 'eyes': (-.0225, .0405, 1.7102, .0135, .006), 'brow': 1.7303,
+                 'mouth': (.0108, 1.6508, 1.6523, .0265), 'chin': 1.6088, 'slit': True, 'lipFlood': True, 'lipTaper': True, 'lidBand': True, 'lidRows': 9, 'lidNormals': True},
+    'braid':    {'height': 1.58, 'tris': 8200, 'eyes': (-.0216, .0405, 1.4563, .015, .0075), 'brow': 1.4743,
+                 'mouth': (.0099, 1.4047, 1.4068, .0265), 'chin': 1.3693, 'slit': True, 'lipFlood': True, 'lipTaper': True, 'lidBand': True, 'lidRows': 9, 'lidNormals': True},
+    'topknot':  {'height': 1.82, 'tris': 8200, 'eyes': (-.0315, .0324, 1.6695, .0144, .006), 'brow': 1.6926,
+                 'mouth': (.0015, 1.614, 1.6146, .0255), 'chin': 1.5516, 'slit': True, 'lipFlood': True, 'lipTaper': True, 'lidBand': True, 'lidRows': 9, 'lidNormals': True},
+    'cloud':    {'height': 1.68, 'tris': 8200, 'eyes': (-.03, .03, 1.5011, .0135, .006), 'brow': 1.5221,
+                 'mouth': (.0009, 1.4501, 1.4525, .0217), 'chin': 1.4171, 'slit': True, 'lipFlood': True, 'lipTaper': True, 'lidBand': True, 'lidRows': 9, 'lidNormals': True},
+    'seagreen': {'height': 1.76, 'tris': 8200, 'eyes': (-.0285, .0315, 1.6498, .0144, .006), 'brow': 1.6693,
+                 'mouth': (.0015, 1.5922, 1.5928, .027), 'chin': 1.5508, 'slit': True, 'lipFlood': True, 'lipTaper': True, 'lidBand': True, 'lidRows': 9, 'lidNormals': True},
+    'tails':    {'height': 1.83, 'tris': 8200, 'eyes': (-.0336, .0336, 1.637, .015, .0066), 'brow': 1.6574,
+                 'mouth': (0, 1.5794, 1.5818, .0267), 'chin': 1.5479, 'slit': True, 'lipFlood': True, 'lipTaper': True, 'lidBand': True, 'lidRows': 9, 'lidNormals': True},
 }
 P = None
 
@@ -197,6 +217,31 @@ def stage_lips():
         while v in prev: u, e = prev[v]; chain.append(e); v = u
         bmesh.ops.split_edges(bm, edges=chain)
         log('lips parted along', len(chain), 'edges')
+        if P.get('lipFlood'):
+            # (task PM3) which lip each point near the parting belongs to, by the mesh itself (not by the paint's line): the
+            # faces of the mouth's middle filled from one clearly under the line, across every edge but the cut. Points the
+            # line alone put on the wrong side hung as spikes across the open mouth (seen on the child, 20 Dec).
+            lay = bm.verts.layers.int.get('lip') or bm.verts.layers.int.new('lip')
+            mid = lambda f: f.calc_center_median()
+            R = {f for f in bm.faces if all(abs(v.co.x - cx) < mw * .9 and abs(v.co.z - line(v.co)) < .02 and v.co.y < fy + .035 for v in f.verts)}
+            seeds = [f for f in R if mid(f).z < line(mid(f)) - .005]
+            low = set()
+            if seeds:
+                todo = [min(seeds, key=lambda f: abs(mid(f).x - cx) + abs(mid(f).z - (line(mid(f)) - .008)))]
+                while todo:
+                    f = todo.pop()
+                    if f in low: continue
+                    low.add(f)
+                    for e in f.edges:
+                        for g in e.link_faces:
+                            if g in R and g not in low: todo.append(g)
+            up = R - low
+            for f in up:
+                for v in f.verts: v[lay] = 1
+            for f in low:
+                for v in f.verts:
+                    if v[lay] != 1: v[lay] = 2
+            log('lips by the mesh:', len(low), 'faces under,', len(up), 'over')
     bm.to_mesh(lo.data); bm.free(); lo.data.update(); plain_normals(lo)
     log('face made finer;', len(lo.data.polygons), 'tris')
 
@@ -364,8 +409,8 @@ def stage_face():
     parts = []
     lid_basis, lid_blink = [], []
     for side, ex in (('R', exR), ('L', exL)):
-        C, R = LID['cols'], LID['rows']; HW, HH = hw * LID['over'], hh * LID['over']
-        verts, uvs, closed = [], [], []
+        C, R = LID['cols'], P.get('lidRows', LID['rows']); HW, HH = hw * LID['over'], hh * LID['over']
+        verts, uvs, closed, nrms = [], [], [], []
         for i in range(C + 1):
             u = -1 + 2 * i / C; x = ex + u * HW; cap = math.sqrt(max(0., 1 - u * u)) ** .8
             top = ez + HH * max(cap, .25); bot = ez - HH * max(cap, .25) * 1.02
@@ -374,10 +419,10 @@ def stage_face():
                 # where it lies, closed: from the lash line at the top down to the lower lid
                 pz = top + (bot - top) * t; hit, nrm, fi = surface(bvh, x, pz)
                 if hit is None: hit, nrm = Vector((x, -.08, pz)), Vector((0, -1, 0))
-                closed.append(hit + nrm * LID['lift'])
+                closed.append(hit + nrm * P.get('lidLift', LID['lift'])); nrms.append(nrm.normalized())
                 # at rest: folded into the lash line
                 h0, n0, _ = surface(bvh, x, top); h0 = h0 if h0 is not None else hit
-                verts.append((h0 + (n0 if n0 is not None else nrm) * LID['lift']))
+                verts.append((h0 + (n0 if n0 is not None else nrm) * P.get('lidLift', LID['lift'])))
                 uvs.append(j == R)
         # its paint: the eyelid's skin (one point above the eye) and, on its lower edge, the painted lash line (one point at
         # the top of the eye): one colour and a lash, so no seam of the atlas can cross it
@@ -398,8 +443,14 @@ def stage_face():
                 a, b, c, d = i * (R + 1) + j, (i + 1) * (R + 1) + j, (i + 1) * (R + 1) + j + 1, i * (R + 1) + j + 1
                 for tri in ((a, b, c), (a, c, d)):
                     f = bm.faces.new([bv[q] for q in tri])
-                    for l, q in zip(f.loops, tri): l[uvl].uv = uvs[q]
+                    # (task PM3, `lidBand`) one paint per face: the skin, and the last row the lash (a face with both
+                    # spread the atlas between them over the lid: a mosaic)
+                    for l, q in zip(f.loops, tri): l[uvl].uv = (uv_lash if j == R - 1 else uv_skin) if P.get('lidBand') else uvs[q]
         mm = bpy.data.meshes.new(name('Lid') + side); bm.to_mesh(mm); bm.free()
+        if P.get('lidNormals'):
+            # (task PM3) the lid is lit as the skin it closes over: smooth, its normals the face's at the closed place (the
+            # file's normals are the rest shape's, where the shell lies folded into the lash line and they mean nothing)
+            mm.shade_smooth(); mm.normals_split_custom_set_from_vertices([tuple(n) for n in nrms])
         o = bpy.data.objects.new(name('Lid') + side, mm); bpy.context.scene.collection.objects.link(o); parts.append(o)
         o['closed'] = [c for v in closed for c in v]
     # the mouth's dark (behind parted lips)
@@ -458,9 +509,16 @@ def stage_face():
         for vi in poly.vertices: side[vi] += dz; cnt[vi] += 1
     side /= np.maximum(cnt, 1)
     below = np.where(np.abs(z - line) < .006, side < 0, z < line)   # (near the parting, by the faces a point belongs to)
+    if 'lip' in lo.data.attributes:   # (task PM3) the mouth's middle: which lip, by the mesh (stage_lips lipFlood)
+        lip = np.zeros(len(co), dtype=np.int32); lo.data.attributes['lip'].data.foreach_get('value', lip)
+        below = np.where(lip == 2, True, np.where(lip == 1, False, below))
     jawreg = (z > P['chin'] - .035) & (y < fy + .06) & (np.abs(x - mcx) < .085) & ~(head & ~np.isin(np.arange(len(co)), []))
     soft = 1.0 if P['slit'] else smooth(line + .001, line - .006, z)
     wj = smooth(.08, .05, np.abs(x - mcx)) * smooth(P['chin'] - .04, P['chin'] - .01, z) * jawreg * np.where(P['slit'], below, 1) * soft
+    if P.get('lipTaper'):
+        # (task PM3) the cut's ends stay closed and the lower lip opens most in the middle (a lens, not a box)
+        nearl = smooth(.014, .004, np.abs(z - line)); taper = smooth(mw * 1.08, mw * .4, np.abs(x - mcx))
+        wj = wj * (1 - nearl * (1 - taper))
     mouth_in = np.zeros(len(co), bool)
     if P['slit']:
         mi0 = nbody + sum(len(o_) for o_ in lidpts.values()); mouth_in[mi0:] = True

@@ -81,13 +81,19 @@ export interface CourtActor {
   /** (task AN2) one who sits (people/body-motion.ts carry; court-scene.ts): `at` is the seat (on the bench, the rim), its
    *  height found from the place itself; `start` standing a step in front of it or seated on it; each time Zip comes
    *  within `near` m (after being `far` m away) they change: the one standing sits down, the one sitting gets up */
-  sit?: { start: 'standing' | 'seated'; near?: number; far?: number };
+  sit?: { start: 'standing' | 'seated'; near?: number; far?: number;
+    /** (task PM3) how they sit down (COURT_SIT.down if none) and what they do seated, in turn (COURT_SIT.idle if none):
+     *  a clip held for `secs` (a clip once through: secs 0), then the next */
+    down?: string; idles?: { clip: string; secs: number; pace?: number }[] };
 }
 
 /** (task AN2) sitting: the clips (meshy-sit.json) and their pace, the hip joint's height over the seat (m, a share of the
  *  body's size), and how long after a change before the next may come */
 export const COURT_SIT = { down: 'StandToSit', idle: 'ChairSit', up: 'SitToStand', downPace: .9, idlePace: .7, upPace: .95,
-  clear: .09, near: 2.8, far: 5, rest: 6 };
+  clear: .09, near: 2.8, far: 5, rest: 6,
+  /** (task PM3) each seated clip's hips over the feet, as a share of standing (the baked files: standing .748); the body is
+   *  raised onto the seat by this (ChairSit's .444 before) */
+  seatedHips: { ChairSit: .444 / .748, ChairSitF: .52 / .748, SitAnswer: .54 / .748, SitClap: .451 / .748, StandToSit: .444 / .748, LookBackSit: .421 / .748 } as Record<string, number> };
 
 /** where the eyes go (world metres): the lake is the sky-sea past the outlook (the north, beyond the rail), low */
 export const LOOKS: Record<string, [number, number, number]> = {
@@ -188,13 +194,13 @@ export const COURT_ACTORS: CourtActor[] = [
 
   // (task AN2) Two on the bench under the breath wall, back to it, looking out over the court: one stands by it and sits
   // down as Zip passes; the other sits and gets up when he does (and the next time the other way round)
-  { id: 'benchA', seed: 117, at: [-5.15, 8.12], face: 0, sound: { kind: 'breath', every: 3.8 }, rest: 'plain', sit: { start: 'standing' },
+  { id: 'benchA', seed: 117, at: [-5.15, 8.12], face: 0, sound: { kind: 'breath', every: 3.8 }, rest: 'plain', sit: { start: 'standing', down: 'LookBackSit', idles: [{ clip: 'ChairSitF', secs: 14 }, { clip: 'SitClap', secs: 0 }, { clip: 'ChairSitF', secs: 11 }] },
     perf: { secs: 10, vary: .1, gap: [0, 1], keys: [
       { at: 0, pose: P({}), look: 'lake', feel: null, cue: 'calm', sound: .3 },
       { at: 6, pose: P({}), look: 'benchB' },
       { at: 10, pose: P({}) },
     ] } },
-  { id: 'benchB', seed: 118, at: [-4.0, 8.12], face: 0, sound: { kind: 'hum', notes: [60, 62, 64, 62], every: 3.4 }, rest: 'quiet', sit: { start: 'seated' },
+  { id: 'benchB', seed: 118, at: [-4.0, 8.12], face: 0, sound: { kind: 'hum', notes: [60, 62, 64, 62], every: 3.4 }, rest: 'quiet', sit: { start: 'seated', idles: [{ clip: 'SitAnswer', secs: 9.6, pace: .9 }, { clip: 'ChairSit', secs: 6 }, { clip: 'SitClap', secs: 0 }, { clip: 'ChairSit', secs: 5 }] },
     perf: { secs: 12, vary: .1, gap: [0, 1], keys: [
       { at: 0, pose: P({}), look: 'sky', feel: null, cue: 'calm', sound: .3 },
       { at: 5, pose: P({}), look: 'lake' },

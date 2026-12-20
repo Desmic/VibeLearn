@@ -25,3 +25,18 @@ meshy:AIGenerated, Provider, System) is carried in each GLB's asset.extras.meshy
   tuner     model 01a2932a-562e-778f-acf0-60526b71ca6b  rig 01a29334-59a3-71df-b683-63179a4af024
   weaver    model 01a29326-a33f-7769-a09e-e2d5c64c4418  rig 01a29334-639b-7047-8e38-19cc7b84465c
   kiter     model 01a2932a-6116-7202-986d-f2b6b8eaf85f  rig 01a29334-6e17-715f-aeac-781cb3465f8f
+
+Used as (task PM3, 20 Dec 2026): the child of the scarf and six younger townspeople, each made by Meshy from our own sheets
+(the child from its three-view sheet; the six from sheet 57, authoring/concepts/out/57-younger-townspeople-chatgpt-20261220.png),
+rigged by Meshy, and made game people by authoring/characters/people/build_meshy_person.py as the five above (provenance
+carried the same way), shipped as public/characters/{child,twists,braid,topknot,cloud,seagreen,tails}.glb:
+  child     model 01a2936a-d309-763d-afce-234179ccb7e0  rig 01a2936d-50cd-74fc-a47c-373ba8a09626
+  twists    model 01a29395-e4a9-74d2-b7f5-ff3333624ec2  rig 01a2939f-b65b-720a-ae63-6631f9c00338
+  braid     model 01a29395-ee21-72a4-8321-edd8b87e067a  rig 01a2939f-c078-73f3-9219-1d16ce296e7e
+  topknot   model 01a29395-f877-7408-b4cc-7aee56ffe4e3  rig 01a2939f-cb06-73c9-93be-29e4afca6a1a
+  cloud     model 01a29396-02a5-7364-bb80-f3f21b19cebc  rig 01a2939f-d626-7271-95f5-3bbcfa37ffe6
+  seagreen  model 01a29396-0c3a-758a-90e0-7c40cb77fda3  rig 01a2939f-e045-76e9-8dd1-77939bf58c4a
+  tails     model 01a29396-1713-70ee-a7a0-f6224a8a5adc  rig 01a2939f-eac4-73a4-804c-1c521c3116ef
+And ten more library clips on Mira (animation task 01a29337-b15e-77b9-97a0-6efec508968c), baked as above into meshy-talk.json (TalkLeft),
+meshy-sit.json (ChairSitF, SitAnswer, SitClap, WalkToSit, LookBackSit) and meshy-feel.json (BreatheShort, Arise,
+WakeLookUp, ThoughtWalk).

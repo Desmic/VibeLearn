@@ -3,7 +3,8 @@
  "source": "../../assets/third-party/meshy/20261220/anim-mira-a-*/output.animation_glb_url.glb",
  "moreSources": [
   "../../assets/third-party/meshy/20261220/anim-mira-b-*/output.animation_glb_url.glb",
-  "../../assets/third-party/meshy/20261220/anim-mira-c-*/output.animation_glb_url.glb"
+  "../../assets/third-party/meshy/20261220/anim-mira-c-*/output.animation_glb_url.glb",
+  "../../assets/third-party/meshy/20261220/anim-mira-d-*/output.animation_glb_url.glb"
  ],
  "reference": "rest",
  "clampEnd": true,
@@ -36,24 +37,27 @@
    "about": "talking, listening and greeting (the court's talking pairs, Mira's greeting)",
    "clips": {
     "Talk_with_Hands_Open": "TalkHands", "Listening_Gesture": "Listen", "Shrug": "Shrug", "Talk_with_Right_Hand_Open": "TalkRight",
-    "Stand_and_Chat": "Chat", "Agree_Gesture": "Agree", "Formal_Bow": "Bow", "Big_Wave_Hello": "WaveBig"
+    "Stand_and_Chat": "Chat", "Agree_Gesture": "Agree", "Formal_Bow": "Bow", "Big_Wave_Hello": "WaveBig",
+    "Talk_with_Left_Hand_Raised": "TalkLeft"
    }
   },
   {
    "file": "public/characters/meshy-sit.json",
-   "about": "sitting down, sitting, getting up, kneeling (the court's benches and rims); seated hips at the rest's x/z",
-   "anchorEnd": ["StandToSit"],
+   "about": "sitting down, sitting, getting up, kneeling (the court's benches and rims); seated hips at the rest's x/z. (task PM3, file d) a woman's seated idle, answering and clapping while seated, walking up to a seat and sitting, a look back then sitting",
+   "anchorEnd": ["StandToSit", "WalkToSit", "LookBackSit"],
    "clips": {
-    "Stand_to_Sit_Transition_M": "StandToSit", "Chair_Sit_Idle_M": "ChairSit", "Sit_to_Stand_Transition_M": "SitToStand", "Kneel_on_One_Knee_and_Stand": "KneelStand"
+    "Stand_to_Sit_Transition_M": "StandToSit", "Chair_Sit_Idle_M": "ChairSit", "Sit_to_Stand_Transition_M": "SitToStand", "Kneel_on_One_Knee_and_Stand": "KneelStand",
+    "Chair_Sit_Idle_F": "ChairSitF", "Sitting_Answering_Questions": "SitAnswer", "Sitting_Clap": "SitClap", "Walk_to_Sit": "WalkToSit", "Look_Back_and_Sit": "LookBackSit"
    }
   },
   {
    "file": "public/characters/meshy-feel.json",
    "about": "feeling in the body, used in the level: the crowd's cheer, the emptied, Zip's start, his breath after the loss, the made mind looking about",
-   "inPlace": ["CatchBreath", "SadTurn"],
+   "inPlace": ["CatchBreath", "SadTurn", "ThoughtWalk"],
    "clips": {
     "Cheer_with_Both_Hands": "CheerHands", "Depressed_Full_Turn_Left": "SadTurn", "Catching_Breath": "CatchBreath", "Slap_Reaction": "SlapReact",
-    "Happy_jump_f": "HappyJump", "Long_Breathe_and_Look_Around": "BreatheLook"
+    "Happy_jump_f": "HappyJump", "Long_Breathe_and_Look_Around": "BreatheLook",
+    "Short_Breathe_and_Look_Around": "BreatheShort", "Arise": "Arise", "Wake_Up_and_Look_Up": "WakeLookUp", "Thoughtful_Walk": "ThoughtWalk"
    }
   },
   {

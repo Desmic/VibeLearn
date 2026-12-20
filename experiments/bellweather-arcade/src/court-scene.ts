@@ -99,8 +99,16 @@ export function buildCourtScene(scene: T.Scene, o: {
   const byId = new Map(actors.map(a => [a.d.id, a]));
   // ── (task AN2) the ones who sit: the seat's height from the place (a ray down onto whatever is built there, found once the
   // court is dressed), the body raised or lowered onto it as their hips go down, and a change as Zip passes ──
-  type Sitter = { a: Actor; seated: boolean; busy: boolean; seatY: number | null; tries: number; off: number; stand: number; hipsY: number; zipFar: boolean; since: number };
-  const sitters: Sitter[] = actors.filter(a => a.d.sit).map(a => ({ a, seated: a.d.sit!.start === 'seated', busy: false, seatY: null, tries: 0, off: 0, stand: 0, hipsY: a.p.bones.Hips?.position.y ?? 1, zipFar: true, since: 99 }));
+  type Sitter = { a: Actor; seated: boolean; busy: boolean; seatY: number | null; tries: number; off: number; stand: number; hipsY: number; zipFar: boolean; since: number; turn: number; held: number; sr: number };
+  const sitters: Sitter[] = actors.filter(a => a.d.sit).map(a => ({ a, seated: a.d.sit!.start === 'seated', busy: false, seatY: null, tries: 0, off: 0, stand: 0, hipsY: a.p.bones.Hips?.position.y ?? 1, zipFar: true, since: 99, turn: 0, held: 0, sr: COURT_SIT.seatedHips[COURT_SIT.idle] }));
+  // (task PM3) what they do seated, in turn (the actor's idles: answering with the hands, a clap, sitting quietly)
+  const idlesOf = (s: Sitter) => s.a.d.sit!.idles ?? [{ clip: COURT_SIT.idle, secs: 1e9 }];
+  const seatedIdle = (s: Sitter, blend: number) => {
+    const i = idlesOf(s)[s.turn % idlesOf(s).length]; s.held = 0;
+    s.sr = COURT_SIT.seatedHips[i.clip] ?? s.sr;
+    if (i.secs > 0) s.a.p.play?.(i.clip, { loop: true, speed: i.pace ?? COURT_SIT.idlePace, blend, from: s.turn ? 0 : (s.a.d.seed % 7) / 7 });
+    else s.a.p.play?.(i.clip, { speed: i.pace ?? 1, blend, then: COURT_SIT.idle, thenOpts: { loop: true, speed: COURT_SIT.idlePace, blend: .5 } });
+  };
   const ray = new T.Raycaster(); ray.params.Points = { threshold: 0 }; ray.params.Line = { threshold: 0 };
   const findSeat = (x: number, z: number): number | null => {
     ray.set(new T.Vector3(x, 1.4, z), new T.Vector3(0, -1, 0)); ray.far = 1.3; ray.camera = o.camera;   // (a sprite's test needs the camera)
@@ -108,7 +116,7 @@ export function buildCourtScene(scene: T.Scene, o: {
     const hits = all.filter(h => (h.object as T.Mesh).isMesh && h.object.visible && !/actor-|zip|Zip/.test(h.object.name + (h.object.parent?.name ?? '')));
     const h = hits.find(h => h.point.y > .25 && h.point.y < 1.0); return h ? h.point.y : hits.length ? null : null;
   };
-  for (const s of sitters) if (s.seated) s.a.p.play?.(COURT_SIT.idle, { loop: true, speed: COURT_SIT.idlePace, from: (s.a.d.seed % 7) / 7 });
+  for (const s of sitters) if (s.seated) seatedIdle(s, .02);
   const sitTick = (s: Sitter, dt: number, zip: { pos: T.Vector3 }) => {
     const a = s.a, p = a.p, hips = p.bones.Hips; if (!hips) return;
     // the seat: once, after the court is built
@@ -118,19 +126,25 @@ export function buildCourtScene(scene: T.Scene, o: {
     if (!s.stand && !s.seated && !s.busy) { p.root.updateMatrixWorld(true); s.stand = hips.getWorldPosition(tmp).y - p.root.position.y; }
     if (!s.stand) s.stand = .74 * (a.d.scale ?? 1) * 1.08;
     // how far down the hips are (1: as seated in the clip), and the body raised onto this seat by that much
-    const r = hips.position.y / s.hipsY, k = T.MathUtils.clamp((1 - r) / (1 - .444 / .748), 0, 1);
-    if (s.seatY != null) s.off = s.seatY + COURT_SIT.clear * (a.d.scale ?? 1) - .13 - s.stand * .444 / .748;
+    // (task PM3) by the seated clip in use: each has its own hip height (standing and settled: the plain chair's, so a
+    // standing idle's small dip of the hips does not lower them)
+    if (!s.seated && !s.busy) s.sr = COURT_SIT.seatedHips[COURT_SIT.idle];
+    const r = hips.position.y / s.hipsY, k = T.MathUtils.clamp((1 - r) / (1 - s.sr), 0, 1);
+    if (s.seatY != null) s.off = s.seatY + COURT_SIT.clear * (a.d.scale ?? 1) - .13 - s.stand * s.sr;
     p.root.position.y = .13 + k * s.off;
     // Zip passing: the one standing sits, the one sitting gets up (once each time he comes near from far)
     s.since += dt;
     const d = Math.hypot(zip.pos.x - a.at.x, zip.pos.z - a.at.z);
     if (d > (a.d.sit!.far ?? COURT_SIT.far)) s.zipFar = true;
-    const act = p.acting ?? { name: null };
-    if (s.busy && act.name !== COURT_SIT.down && act.name !== COURT_SIT.up) s.busy = false;
+    const act = p.acting ?? { name: null }, down = a.d.sit!.down ?? COURT_SIT.down;
+    if (s.busy && act.name !== down && act.name !== COURT_SIT.up) { s.busy = false; if (s.seated) { s.turn = 0; seatedIdle(s, .6); } }
+    // (task PM3) seated and settled: the next of what they do seated when this one's time is up (a clip once through: when it ends)
+    if (s.seated && !s.busy) { const i = idlesOf(s)[s.turn % idlesOf(s).length]; s.held += dt;
+      if ((i.secs > 0 && s.held > i.secs) || (i.secs <= 0 && act.name === COURT_SIT.idle && s.held > .5)) { s.turn++; seatedIdle(s, .6); } }
     if (!s.busy && s.zipFar && s.since > COURT_SIT.rest && d < (a.d.sit!.near ?? COURT_SIT.near)) {
       s.zipFar = false; s.since = 0; s.busy = true;
       if (s.seated) { s.seated = false; p.play?.(COURT_SIT.up, { speed: COURT_SIT.upPace, blend: .5, carry: true }); }
-      else { s.seated = true; p.play?.(COURT_SIT.down, { speed: COURT_SIT.downPace, blend: .45, carry: true, then: COURT_SIT.idle, thenOpts: { loop: true, speed: COURT_SIT.idlePace, blend: .6 } }); }
+      else { s.seated = true; s.sr = COURT_SIT.seatedHips[down] ?? s.sr; p.play?.(down, { speed: COURT_SIT.downPace, blend: .45, carry: true, then: COURT_SIT.idle, thenOpts: { loop: true, speed: COURT_SIT.idlePace, blend: .6 } }); }
     }
   };
   // (task AN1) `?stage=clips`: the clip stage (src/stage-clips.ts) stands on the court, loaded only when asked for

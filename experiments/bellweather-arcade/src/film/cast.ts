@@ -103,7 +103,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     gathering = buildGathering(root, { body: g.zip, gather: gatherAt, from, pour: B.pour, build: B.build, done: B.done, n: B.n, late: [{ name: 'ZipRing', at: .6 }] });
   };
   const scarf = () => g.zip.getObjectByName('ZipScarf');
-  const v3 = () => W.__vlZipV3 as { feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void; react?(n: string): void } | null;
+  const v3 = () => W.__vlZipV3 as { feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void; react?(n: string): void; act?(n: string | null, o?: object): void } | null;
+  // (task PM3, a trial for the look) `made=arise`: as he is made he finds his legs (Arise from its kneel) instead of AN2's breath
+  const madeTry = new URLSearchParams(location.search).get('made');
 
   // the glass man of the court is played by the film's own (the same seed) while the film is on him
   const courtGlass = () => actor('glass');
@@ -230,7 +232,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       once('laugh5', B.child.tie[1], () => sound?.laugh());
       once('feel5', B.feel, () => { const z = v3() as { express?: (n: string | null, s?: number) => void } | null; z?.express?.('wonder', .6); });
       // (task AN2) made: the long breath and the look round (captured), then his eyes down to his hands
-      once('made5', C.birth.start + B.done, () => v3()?.react?.('made'));
+      once('made5', C.birth.start + B.done, () => { if (madeTry === 'arise') v3()?.act?.('Arise', { speed: .55, blend: .5, from: .42 }); else v3()?.react?.('made'); });
       once('hands5', C.birth.start + B.done + ZIP_V3_MADE_HANDS.at, () => v3()?.look(ZIP_V3_MADE_HANDS.x, ZIP_V3_MADE_HANDS.y));
       anchors.zip = tmp2.copy(here).setY(.9).clone();
       // (the game fades him when its own follow lens comes near him; the film's lens is elsewhere)

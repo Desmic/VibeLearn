@@ -9,7 +9,7 @@ import { TOWN_LINES, TOWN_AFTER, TOWN_VOICES } from './worlds/bellweather-lines'
 import { TOWN_FOLK } from './worlds/bellweather-folk';
 import { buildRealPerson, realPeopleOn, type RealPerson } from './people/real-people';
 import { MIRA_ACT, PEOPLE_MESHY } from './people/people-acting';
-import { buildFolkPerson } from './people/town-people';   // (task PM2: the folk are the town's five, real people)
+import { buildFolkPerson, FOLK_CAST } from './people/town-people';   // (task PM2: the folk are the town's five, real people; PM3: a stroller's own walk)
 
 // Signs of life for `render=painted`: a few townsfolk in long coats and woven
 // hats (original designs, echoing the reference's inhabitants), Mira waiting at
@@ -71,7 +71,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   // where they stand is data (worlds/bellweather-folk.ts: kept off the walks the player takes)
   for (const f of TOWN_FOLK.stand) place(f.seed, f.at[0], f.at[1], f.face, f.base, f.key);
   // Strollers keep to open ground away from the route; they pause to greet.
-  const strollers: { p: Townsperson, a: T.Vector3, b: T.Vector3, speed: number, u: number, g: Greeter }[] = [];
+  const strollers: { p: Townsperson, a: T.Vector3, b: T.Vector3, speed: number, u: number, g: Greeter, walk?: { clip: string; pace: number; on: boolean } }[] = [];
   const stroll = (seed: number, a: [number, number], b: [number, number], speed: number, u: number, key: string) => {
     const lines = LINES[key];
     const p = buildFolkPerson(key, seed, opts.clips, { shadow: false }) ?? buildTownsperson(seed, opts.clips, opts.kit); p.setBase('Stroll'); root.add(p.root); folk.push(p);
@@ -79,7 +79,9 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     p.root.traverse(o => { o.castShadow = false; }); p.root.add(contactShade());
     const g: Greeter = { who: p, pos: () => p.root.position, lines, voice: TOWN_VOICES[key] ?? 'folk0', cool: 0, timer: -1, spoken: 0, wave: true };
     greeters.push(g);
-    strollers.push({ p, a: new T.Vector3(a[0], .13, a[1]), b: new T.Vector3(b[0], .13, b[1]), speed, u, g });
+    // (task PM3) one walks their own way (FOLK_CAST walk: the thoughtful walk, a hand to the chin), acted over the stroll
+    const c = FOLK_CAST[key], walk = c?.walk && (p as RealPerson).play ? { clip: c.walk, pace: c.walkPace ?? 1, on: false } : undefined;
+    strollers.push({ p, a: new T.Vector3(a[0], .13, a[1]), b: new T.Vector3(b[0], .13, b[1]), speed, u, g, walk });
   };
   for (const f of TOWN_FOLK.stroll) stroll(f.seed, f.a, f.b, f.speed, f.u, f.key);
   // Mira waits at the outlook, turned toward the arriving player
@@ -173,6 +175,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       s.p.root.position.lerpVectors(s.a, s.b, e);
       const moving = greeting ? 0 : Math.min(1, Math.min(f, 1 - f) * 6) * s.speed;
       s.p.setBase(moving > .05 ? 'Stroll' : 'Idle');
+      if (s.walk) { const on = moving > .25 && !greeting; if (on !== s.walk.on) { s.walk.on = on; (s.p as RealPerson).play(on ? s.walk.clip : null, on ? { loop: true, speed: s.walk.pace, blend: .6 } : { blend: .5 }); } }
       if (after && s.g.timer < 0) { rotateToward(s.p.root, Math.atan2(-(GONE.x - s.p.root.position.x), -(GONE.z - s.p.root.position.z)), dt * 1.5); s.p.lookAt(GONE); }
       else if (greeting && zip) rotateToward(s.p.root, Math.atan2(-(zip.pos.x - s.p.root.position.x), -(zip.pos.z - s.p.root.position.z)), dt * 3);
       else { const dir = cyc < 1 ? 1 : -1; rotateToward(s.p.root, Math.atan2(-(s.b.x - s.a.x) * dir, -(s.b.z - s.a.z) * dir), dt * 4); }

@@ -51,3 +51,15 @@ Writes `public/characters/<who>.glb|json`, `src/people/rigs/<who>.ts` and `<who>
 
 The faces are Meshy's paint on a coarse mesh: the eyes are painted and cannot turn; the lids close; the mouth smiles a little
 and opens a little (weaver, baker, gardener: a dark gap; tuner and kite-rider: the jaw and beard move, the painted grin stays).
+
+## The child and six younger townspeople (task PM3, 20 Dec 2026)
+
+Seven more entries in `PEOPLE`, the same script: `child` (1.15 m, 11k triangles, the face finer: seen closest, in the
+film's scarf and the court) and the six from sheet 57, `twists`, `braid`, `topknot`, `cloud`, `seagreen`, `tails` (8.2k).
+Their faces were measured on front renders of the rigged GLB 0.3 m across (eyes, brows, mouth line, chin). Options the
+earlier five do not use (each off unless set): `lipFlood` (which side of the cut each lip face is on, by the mesh itself:
+the faces under the line flooded across uncut edges), `lipTaper` (the opening's ends stay shut: a lens, not a box),
+`lidRows` (rows of the lid shell, 9 here), `lidBand` (the lid's own UVs: skin, then a lash band at its edge), `lidLift`
+and `lidNormals` (the lid sits off the painted eye and shades smooth). What their faces do: blink, smile, open (the lips
+part along their line: a dark lens; the bearded topknot opens under the moustache), press, brows up and sad. Closest up
+the closed lid reads a little darker than the skin round it.

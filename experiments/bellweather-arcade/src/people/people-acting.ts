@@ -28,6 +28,12 @@ export const PEOPLE_FACE = {
   },
 };
 
+/** (task PM3) painting 34's palette for the crowd's cloth: coral, red, ochre, cream, turquoise, indigo, violet, magenta;
+ *  no yellow-green to green (`green`, a share of the hue circle) unless muted (saturation under `greenSat`). A turned
+ *  tint that lands there anyway is greyed toward `greenSat` in the shader (real-people.ts), so no tint can read as neon;
+ *  a cloth's own paint (no turn) is left as made (the gardener's leaves). */
+export const PEOPLE_PALETTE = { green: [.19, .43] as [number, number], greenSat: .2 };
+
 /** (task PM2) the townspeople's painted faces (Meshy's): they smile a little at rest as painted, so rest is the paint
  *  (`neutral` 0); the lids close by a shape (`lidOver` is not used); the mouth opens a little less (its parting is cut in
  *  a few large painted triangles) */
