@@ -16,7 +16,8 @@ elder-hy3d-oneshot-20261220.glb
   authoring/concepts/hy3d-in/elder-front-20261220.png, elder-side-20261220.png, elder-back-20261220.png (crops of
   concept sheet 55). Purpose: the source for the game's old man at the morning's first stop (task PM1).
 
-The child (sheet 56) was not generated: the site's check refused the front view three times ("Detection failed").
+The child (sheet 56) is not generated yet: the front view failed three times with "Detection failed". By Desmic's
+word of 18 December that message is usually his VPN hanging, not the site refusing the picture: retry.
 
 Licence for all of these (read 20 December 2026 by Claude, clauses 6 and 8 only, of "Tencent HY 3D Global Terms of Service",
   last updated 2026.2.6, linked from the site's footer): 6.3 "Subject to your compliance with these Terms, we
