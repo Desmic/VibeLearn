@@ -169,7 +169,9 @@ function play() {
   game = g; if (!layer.isConnected) mount(); layer.style.display = ''; document.getElementById('app')?.classList.add('vl-film', 'cutscene');
   if (!hook(g)) { console.warn('[film] no sky tick to ride: the film cannot hold the lens'); }
   sound = filmSound(); buildShots();
-  if (!wall) { wall = buildLakeWall(g.scene, FILM.lakeWall); W.__vlLakeWall = wall; }
+  // (task OA1) the level's own wall of water when the level has one (src/city/court-place.ts), so board 2 shows the wall the
+  // player then stands beside; the film's own only where the level has none
+  if (!wall) { wall = W.__vlLakeWall ?? buildLakeWall(g.scene, FILM.lakeWall); W.__vlLakeWall = wall; }
   cast = buildFilmCast(g, sound, clips);
   t = 0; lastE = -1; fired = new Set(); handed = false; playing = true;
   for (const e of INPUTS) window.addEventListener(e, holdInput, { capture: true, passive: false });

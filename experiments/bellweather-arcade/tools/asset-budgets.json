@@ -31,6 +31,14 @@
       "bytes": 600000,
       "_note": "the year-4000 kit (task P1-K): a library of pieces and their LOD1, drawn instanced; the world places a few"
     },
+    "props/place/": {
+      "tris": 14500,
+      "draws": 2,
+      "materials": 1,
+      "textures": 2,
+      "bytes": 1500000,
+      "_note": "the opening area's six Meshy pieces (task OA1, 20 Dec): near copies 9k-14k tris with colour (1024) and normal (512, the tree 1024) maps, far copies 1.2k-1.8k tris colour only; WebP, Draco; eleven files 5,072,660 bytes in all (hall 738,952 + 82,776; shell 859,176 + 75,900; tree 1,447,220 + 66,288; nestwall 923,732 + 42,036; isle far 75,732; stall 725,868 + 34,980)"
+    },
     "kits/": {
       "tris": 200000,
       "draws": 160,

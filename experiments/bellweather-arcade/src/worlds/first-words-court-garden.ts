@@ -30,7 +30,9 @@ export const COURT_GARDEN: Omit<HalfGardenSpec, 'low'> = {
     spill: { from: [4.02, .47, 6.95], to: [3.66, WATER_Y + .01, 6.95], width: .7 },
   },
   reeds: [{ at: [-7.25, 2.95], rx: .9, rz: .9, count: 46, height: 1.25, y: .13 }],
-  nestWall: { from: [9.45, -1.2], to: [9.45, 6.8], bow: .9, y: -.4, height: 4.6, ends: 1.9, thick: .9, rows: 4, hole: .36, nests: 7, birds: 9, seed: 4 },
+  // (task OA1) the nest wall beyond the east wall is gone: the east side faces the wall of water, open over a low rail; the
+  // nest wall stands beyond the west wall now (worlds/first-words-city.ts OA_PLACE, the Meshy piece). Was:
+  // nestWall: { from: [9.45, -1.2], to: [9.45, 6.8], bow: .9, y: -.4, height: 4.6, ends: 1.9, thick: .9, rows: 4, hole: .36, nests: 7, birds: 9, seed: 4 },
   breath: { at: [-4.6, 9.05], yaw: 0, length: 3.2, depth: .95, height: .34, y: .13, bench: 1.9, mist: 46, seed: 11 },
   arches: [
     { at: [.95, .32, 9.86], yaw: 0, span: 2.9, height: 3.2, seed: 2 },        // over the light bridge's landing

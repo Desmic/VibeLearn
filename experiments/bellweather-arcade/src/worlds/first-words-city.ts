@@ -26,6 +26,13 @@ export interface CityPlace {
   far?: boolean;
 }
 
+/** (task OA1, 20 Dec) what the opening area takes out of the city: the upper districts round the court (the winged halls of
+ *  painting 34 stand on their rock instead, src/city/court-place.ts) and everything east of `east` m (x), where the wall of
+ *  water rises: nothing in the middle depth hides it from the court's water side. Their rock stays (CITY_DISTRICT_ISLES). */
+export const OA_CITY_OUT = { districts: ['upper-nw', 'upper-w', 'upper-n', 'upper-ne', 'upper-se', 'isle-near', 'isle-far'], east: 45 };
+const keepCity = (p: { district?: string; at?: number[] }) => !OA_CITY_OUT.districts.includes(p.district ?? '') && !((p.at?.[0] ?? 0) > OA_CITY_OUT.east);
+const eastOf = (p: { at: number[] }) => p.at[0] <= OA_CITY_OUT.east;
+
 /** the model families (public/city/city-<family>.glb) */
 export const CITY_FAMILIES = [
   // (C1c) the isle rock, one file per variant (authoring/city/build_isle.py; piece city-isle-<k>-a), replacing C1's terraces;
@@ -42,7 +49,7 @@ export const CITY_FAMILIES = [
 /** what holds a district up and walks on it (C1c): an isle of the rock family, its walking top at `at` y; the pieces are
  *  real metres (s: top radius about 11-12 m, m: 19-20 m, l: 30-32 m; authoring/city/build_isle.py), scaled [x, y, z] a little
  *  to fit each district's lot */
-export const CITY_TERRACES: CityPlace[] = [
+export const CITY_TERRACES: CityPlace[] = ([
   // north, below the outlook rail (the view out and down): three steps, then three, then the deep one
   { piece: 'city-isle-m1-a', at: [-4, -20, -40], yaw: .3, scale: [1.15, 1, .66], district: 'north' },
   { piece: 'city-isle-m2-a', at: [30, -27, -50], yaw: -.5, scale: [1.0, 1, .7], district: 'north' },
@@ -58,10 +65,10 @@ export const CITY_TERRACES: CityPlace[] = [
   // south, either side of the way to Blossom Isle (kept clear between x -14 and 14)
   { piece: 'city-isle-m2-a', at: [-34, -26, 36], yaw: .6, scale: [.9, 1, .7], district: 'south' },
   { piece: 'city-isle-m1-a', at: [36, -30, 42], yaw: -.8, scale: [.95, 1, .72], district: 'south' },
-];
+] as CityPlace[]).filter(eastOf);   // (OA1)
 
 /** the neighbour districts, each on its own rock at three distances (two values at 200 m and beyond: bible rule 7) */
-export const CITY_ISLES: CityPlace[] = [
+export const CITY_ISLES: CityPlace[] = ([
   { piece: 'city-isle-l2-a', at: [118, -34, -132], yaw: .5, scale: [1.25, 1.1, 1.0], district: 'isle-near', far: true },
   { piece: 'city-isle-l1-a', at: [-120, -40, -175], yaw: 2.0, scale: [1.7, 1.2, 1.4], district: 'spire-quarter', far: true },
   { piece: 'city-isle-l2-a', at: [150, -28, -380], yaw: 1.2, scale: [2.2, 1.4, 1.6], district: 'isle-far', far: true },
@@ -80,10 +87,10 @@ export const CITY_ISLES: CityPlace[] = [
   { piece: 'city-isle-s2-a', at: [14, -10, -140], yaw: .8, scale: [1.1, 1, 1.0], district: 'upper-n' },
   { piece: 'city-isle-l2-a', at: [-66, 14, -40], yaw: .9, scale: [.75, .8, .62], district: 'upper-nw' },
   { piece: 'city-isle-m1-a', at: [-70, 22, -10], yaw: 2.3, scale: [.95, .8, .85], district: 'upper-w' },
-];
+] as CityPlace[]).filter(eastOf);   // (OA1)
 
 /** buildings placed by hand: the districts' landmarks and the long pieces */
-export const CITY_LANDMARKS: CityPlace[] = [
+export const CITY_LANDMARKS: CityPlace[] = ([
   // north, first step: the market hall along the terrace and a sign-works, a stair-street down from the second step
   { piece: 'city-garden-b', at: [4, -20, -42], yaw: 1.3, district: 'north' },
   { piece: 'city-garden-a', at: [0, -20, -34], yaw: 0, district: 'north' },
@@ -115,7 +122,7 @@ export const CITY_LANDMARKS: CityPlace[] = [
   // the far isle: two spires against the haze
   { piece: 'city-spire-a', at: [140, -28, -386], yaw: .5, scale: 1.1, district: 'isle-far' },
   { piece: 'city-spire-b', at: [176, -28, -364], yaw: 1.5, scale: 1.0, district: 'isle-far' },
-];
+] as CityPlace[]).filter(keepCity);   // (OA1)
 
 /** (C1b) the sign-works' panes: their slots on the rack in the building's own space (authoring/city/build_hero_signworks.py) */
 const SIGN_PANES: [number, number, number][] = [2.3, 4.7, 9.3, 11.7, 14.1].map(y => [-3.1, y, 5.25] as [number, number, number]);
@@ -123,7 +130,7 @@ const SIGN_PANES: [number, number, number][] = [2.3, 4.7, 9.3, 11.7, 14.1].map(y
  *  lines are in its script and in TASK-C1b-NOTES.md). `focal`: its one focal feature in the piece's own space (game axes:
  *  y up, its front toward +z), for the views tool's close pair; `name` for --close. */
 export interface CityHero extends CityPlace { name: string }
-export const CITY_HEROES: CityHero[] = [
+export const CITY_HEROES: CityHero[] = ([
   // two from the outlook (V2): the foundry on the first step below the rail, the market hall on the second
   // (the outlook's target picture, concepts/23: the foundry and its bell under the curled canopy on the right third)
   { name: 'foundry', piece: 'city-hero-foundry-a', at: [19, -21, -50], yaw: -.42, district: 'north' },
@@ -133,7 +140,7 @@ export const CITY_HEROES: CityHero[] = [
   // two from the arrival (V1): the sign-works and the home-stack on the south-east upper terrace, facing the court
   { name: 'signworks', piece: 'city-hero-signworks-a', at: [22, -2, 80], yaw: Math.PI + .3, district: 'upper-se' },
   { name: 'homestack', piece: 'city-hero-homestack-a', at: [40, -2, 76], yaw: Math.PI + .5, district: 'upper-se' },
-];
+] as CityHero[]).filter(keepCity);   // (OA1)
 /** each hero's piece and focal feature (the piece's own space, game axes), by name; `gen`: the same for its generated model
  *  (C2, CITY_GEN), used unless `cityhero=scripted` */
 export const CITY_HERO_LOOK: Record<string, { piece: string; focal: [number, number, number]; parts?: { piece: string; slots: [number, number, number][] }; gen?: { piece: string; focal: [number, number, number] } }> = {
@@ -237,7 +244,7 @@ export interface CityFreeIsle { isle: string; at: [number, number, number]; yaw:
   scale: number | [number, number, number]; from?: CityTier;
   /** (C3) a district's isle: its district (the streets stand on it) and how many of the isle's trees it keeps (default all) */
   district?: string; trees?: number }
-export const CITY_FREE_ISLES: CityFreeIsle[] = [
+export const CITY_FREE_ISLES: CityFreeIsle[] = ([
   // round the court, middle distance
   { isle: 'isle-m', at: [-100, -14, -24], yaw: .4, scale: 1 },   // (V4's left middle)
   { isle: 'isle-s', at: [70, -20, -120], yaw: 1.9, scale: 1.1 },   // (V2's upper right, V4's right)
@@ -253,7 +260,7 @@ export const CITY_FREE_ISLES: CityFreeIsle[] = [
   { isle: 'town-main', at: [70, -12, -300], yaw: 2.9, scale: 1.25 },
   { isle: 'town-main', at: [-60, -6, -262], yaw: -1.1, scale: 1 },
   { isle: 'isle-s', at: [-30, 10, -160], yaw: -.5, scale: 1.2, from: 'medium' },
-];
+] as CityFreeIsle[]).filter(eastOf);   // (OA1)
 /** (C3) every district on generated rock: with the generated isles on (`cityrock=scripted` gives the scripted rock family
  *  back, an A/B; `cityisle=scripted` both), each terrace and district rock of CITY_TERRACES and CITY_ISLES (the court's own
  *  underside and Blossom Isle's stay) is a generated isle with its walking top at the same place and height, turned as it was,
@@ -262,7 +269,7 @@ export const CITY_FREE_ISLES: CityFreeIsle[] = [
  *  hangings and vines are the district's edge; `trees`: how many of the isle's own trees stay among the streets. Drawn with
  *  the free isles (one instanced draw per kind). (The scale: the scripted piece's top radius over the generated top's, times
  *  its old [x, y, z], its depth x .85, no side under .75 of the other: TASK-C3-NOTES.md.) */
-export const CITY_DISTRICT_ISLES: CityFreeIsle[] = [
+export const CITY_DISTRICT_ISLES: CityFreeIsle[] = ([
   { isle: 'isle-l', at: [-4, -20, -40], yaw: .3, scale: [1.09, .85, .82], district: 'north', trees: 1 },
   { isle: 'isle-l', at: [30, -27, -50], yaw: -.5, scale: [.95, .85, .71], district: 'north', trees: 1 },
   { isle: 'isle-l', at: [-36, -32, -62], yaw: 1.1, scale: [1.09, .94, .82], district: 'north', trees: 2 },
@@ -283,14 +290,14 @@ export const CITY_DISTRICT_ISLES: CityFreeIsle[] = [
   { isle: 'isle-s', at: [14, -10, -140], yaw: .8, scale: [1.5, 1.3, 1.5], district: 'upper-n', trees: 0 },   // (the courier tower's rock)
   { isle: 'isle-l', at: [-66, 14, -40], yaw: .9, scale: [1.19, 1.0, .99], district: 'upper-nw', trees: 1 },
   { isle: 'isle-m', at: [-70, 22, -10], yaw: 2.3, scale: [2, 1, 1.8], district: 'upper-w', trees: 1 },
-];
+] as CityFreeIsle[]).filter(eastOf);   // (OA1)
 /** the parts of the heroes that move: a piece instanced at `slots` (the building's own space, before its turn), each sliding
  *  `travel` m up and back over `period` s, out of step (city.ts movingParts); `hero`: whose part it is (C2: off while that
  *  hero is its generated model) */
 export interface CityMover { piece: string; at: [number, number, number]; yaw?: number; slots: [number, number, number][]; travel: number; period: number; from?: CityTier; hero?: string }
-export const CITY_MOVERS: CityMover[] = [
+export const CITY_MOVERS: CityMover[] = ([
   { piece: 'city-hero-signworks-pane', at: [22, -2, 80], yaw: Math.PI + .3, slots: SIGN_PANES, travel: .6, period: 14, hero: 'signworks' },
-];
+] as CityMover[]).filter(m => !m.hero || CITY_HEROES.some(h => h.name === m.hero));   // (OA1)
 
 /** the rest of each terrace's top: houses, towers and gardens placed by rule (src/city/city.ts expandLots: each lot puts
  *  `count` pieces from `mix` inside the ellipse rx x rz around `at`, none closer than their footprints, every door turned
@@ -302,7 +309,7 @@ export interface CityLot { at: [number, number, number]; rx: number; rz: number;
 const HOMES: [string, number][] = [['city-home-a', 3], ['city-home-b', 3], ['city-home-c', 2], ['city-tower-a', 1.5], ['city-tower-b', 1], ['city-garden-a', 1.2], ['city-signworks-a', .4], ['city-dome-b', .3]];
 const TALL: [string, number][] = [['city-home-b', 2.5], ['city-tower-a', 1.2], ['city-tower-b', 1], ['city-tower-c', .6], ['city-home-a', 2], ['city-home-c', 1.5], ['city-dome-b', .6], ['city-garden-b', 1], ['city-garden-a', .8]];
 // (C1c) every lot thinned by about a third (value design: at least 40% of each frame quiet; fewer, better things)
-export const CITY_LOTS: CityLot[] = [
+export const CITY_LOTS: CityLot[] = ([
   { at: [-4, -20, -40], rx: 20, rz: 11, count: 6, mix: HOMES, district: 'north', seed: 11, maxTop: -6 },
   { at: [30, -27, -50], rx: 17, rz: 12, count: 5, mix: HOMES, district: 'north', seed: 12, maxTop: -4 },
   { at: [-36, -32, -62], rx: 20, rz: 14, count: 6, mix: TALL, district: 'north', seed: 13 },
@@ -322,7 +329,7 @@ export const CITY_LOTS: CityLot[] = [
   { at: [64, -4, -46], rx: 18, rz: 16, count: 4, mix: TALL, district: 'upper-ne', seed: 32 },
   { at: [-66, 14, -40], rx: 21, rz: 17, count: 5, mix: TALL, district: 'upper-nw', seed: 33 },
   { at: [-70, 22, -10], rx: 15, rz: 13, count: 3, mix: HOMES, district: 'upper-w', seed: 34 },
-];
+] as CityLot[]).filter(keepCity);   // (OA1)
 /** (C3) the streets from the generated kit: with the generated heroes on (`citystreet=scripted` gives the scripted streets
  *  back, an A/B), every lot is filled from the five generated buildings instead of the scripted families, and the scripted
  *  landmarks of the families in CITY_STREET_SWAP stand as a generated building in the same place. The first look on the RTX
@@ -410,7 +417,7 @@ export const CITY_FOOTPRINT: Record<string, number> = {
 /** ribbon bridges of hard light (a deck of light between two cream edge ribbons, people as far dots on them): from, to,
  *  how high the ribbon bows (m, negative sags), width (m); the court's ones leave from below its drop, never from its walk */
 export interface CityBridge { from: [number, number, number]; to: [number, number, number]; bow: number; width: number; district: string; people?: number }
-export const CITY_BRIDGES: CityBridge[] = [
+export const CITY_BRIDGES: CityBridge[] = ([
   // (C1b, rule 5: fewer, wider bridges that lead toward each view's focal point) the lower town's spine: from under the
   // court's cradle down the steps toward the far district (the outlook's eye travels down it)
   { from: [-4, -20, -28], to: [-4, -3.2, -14.5], bow: 2, width: 3.2, district: 'north', people: 4 },
@@ -426,7 +433,7 @@ export const CITY_BRIDGES: CityBridge[] = [
   // to the tower in the arch), and from the west step high over the court's west side to the south-east terrace
   { from: [-58, 14, -50], to: [6, -9, -134], bow: 10, width: 3.6, district: 'upper-n', people: 4 },
   { from: [56, -4, -56], to: [22, -9, -134], bow: 12, width: 3.6, district: 'upper-n', people: 3 },
-];
+] as CityBridge[]).filter(b => b.from[0] <= OA_CITY_OUT.east && b.to[0] <= OA_CITY_OUT.east);   // (OA1)
 
 /** (C1c) mooring lines of light from isle to isle (concepts/24): thin hard-light bands sagging between the isles' walls,
  *  `sag` m at their middle; drawn with the bridges' rims (no extra draw) */
@@ -435,10 +442,10 @@ const moor = (a: [number, number, number], b: [number, number, number], ra: numb
   const dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
   return { from: [a[0] + ux * ra, a[1] - drop, a[2] + uz * ra], to: [b[0] - ux * rb, b[1] - drop, b[2] - uz * rb], sag };
 };
-export const CITY_MOORINGS: CityMooring[] = [
+export const CITY_MOORINGS: CityMooring[] = ([
   moor([-4, -20, -40], [-36, -32, -62], 18, 19, 4), moor([30, -27, -50], [52, -50, -98], 17, 18, 5), moor([8, -42, -86], [2, -66, -138], 22, 26, 6),
   moor([-36, -32, -62], [-46, -56, -108], 18, 20, 6), moor([52, -50, -98], [118, -34, -132], 18, 34, 9), moor([-46, -56, -108], [-120, -40, -175], 22, 40, 10),
-];
+] as CityMooring[]).filter(m => m.from[0] <= OA_CITY_OUT.east && m.to[0] <= OA_CITY_OUT.east);   // (OA1)
 
 /** what moves in the air: lanes of small craft (closed loops through the points, `craft` of them, m/s), kites over the
  *  terraces (swaying on their lines of light), lamp drones drifting in small circles */
@@ -451,16 +458,16 @@ export const CITY_LANES: CityLane[] = [
   // (C1b) craft passing over the court at height, between the upper terraces
   { points: [[-70, 30, -14], [-20, 34, 10], [30, 30, 40], [60, 26, 0], [40, 30, -50], [-30, 34, -40]], craft: 3, speed: 10 },
 ];
-export const CITY_KITES: { at: [number, number, number]; line: [number, number, number] }[] = [
+export const CITY_KITES: { at: [number, number, number]; line: [number, number, number] }[] = ([
   { at: [-8, -6, -48], line: [-6, -20, -44] }, { at: [26, -10, -58], line: [30, -27, -54] }, { at: [-34, -16, -70], line: [-36, -32, -64] },
   { at: [10, -24, -94], line: [8, -42, -88] }, { at: [44, -8, -6], line: [38, -22, -8] }, { at: [-40, -8, -18], line: [-38, -24, -14] },
   { at: [-30, -12, 30], line: [-32, -26, 34] }, { at: [50, -32, -104], line: [52, -50, -98] },
   { at: [-16, 7, 34], line: [-30, -26, 38] }, { at: [24, 4, 38], line: [36, -30, 44] },
-];
-export const CITY_DRONES: { at: [number, number, number]; r: number }[] = [
+] as { at: [number, number, number]; line: [number, number, number] }[]).filter(eastOf);   // (OA1)
+export const CITY_DRONES: { at: [number, number, number]; r: number }[] = ([
   { at: [-2, -14, -36], r: 6 }, { at: [24, -20, -48], r: 5 }, { at: [-30, -24, -58], r: 7 }, { at: [8, -34, -84], r: 8 }, { at: [36, -16, -6], r: 5 },
   { at: [-36, -18, -10], r: 5 }, { at: [-32, -20, 34], r: 5 }, { at: [34, -24, 40], r: 5 }, { at: [50, -44, -96], r: 6 }, { at: [-44, -48, -104], r: 6 },
-];
+] as { at: [number, number, number]; r: number }[]).filter(eastOf);   // (OA1)
 
 /** the cloud sea under the city (kit/cloud-sea top and base): lowered so the lower town's 20-80 m stand above its crowns
  *  (the court's sea has its crowns at -10 m); the deepest step's feet stay in it */
@@ -489,14 +496,17 @@ export const CITY_SHIFT: { name: string; dy: number }[] = [{ name: 'water-mist',
  *  `cityAirMax`; `cityShadow` (the city's own cast shadows' strength, 0..1, city-shadow.ts). */
 export const CITY_MOODS: Record<string, Record<string, string | number | [number, number, number]>> = {
   morning: {
-    sunDir: [-16, 12, 7], sunColor: '#ffe0b8', sunIntensity: 3.55,   // afternoon over the court, still keyed to the opening beat
-    zenith: '#4f7fc4', mid: '#a9c0e6', horizon: '#ffd9b0', below: '#e2c4d0',
-    hemiSky: '#afcaff', hemiGround: '#ff846b', hemiIntensity: .32,
-    fog: '#c1ceee', fogDensity: .0033,
-    shade: '#8179cc', shadeK: .66, inscatter: '#ffdfa8',
-    band: '#ecd0c6', bandK: .006, bandY: -62,
-    cityAir: '#b7bfea', cityAirSun: '#ffd9a2', cityAirSunPow: 3, cityAirFrom: 78, cityAirPer30: .105, cityAirMax: .72, cityShadow: .6,
-    citySeaSun: '#ffd29c', citySeaHorizon: '#ffd9b0', citySeaMid: '#a9c0e6',   // (C4: the morning's own: the sea as it was)
+    // (task OA1, 20 Dec: the sky and light of painting 34: a saturated blue sky, a warm low sun from the west, violet shadows,
+    // coral and cream holding their colour; no sand haze over everything. Was: sun [-16, 12, 7] '#ffe0b8' 3.55, zenith
+    // '#4f7fc4', mid '#a9c0e6', horizon '#ffd9b0', fog '#c1ceee' .0033, shade '#8179cc' .66, air '#b7bfea' max .72)
+    sunDir: [-16, 9, 7], sunColor: '#ffd59e', sunIntensity: 3.7,
+    zenith: '#1a56c0', mid: '#5c98e2', horizon: '#ffe0b0', below: '#cfc0e6',
+    hemiSky: '#9cc0ff', hemiGround: '#ff8a72', hemiIntensity: .3,
+    fog: '#9fbdea', fogDensity: .0022,
+    shade: '#7462d2', shadeK: .62, inscatter: '#ffe2ae',
+    band: '#b8c2ee', bandK: .005, bandY: -62,
+    cityAir: '#9dbbeb', cityAirSun: '#ffe0aa', cityAirSunPow: 3, cityAirFrom: 90, cityAirPer30: .09, cityAirMax: .6, cityShadow: .6,
+    citySeaSun: '#ffd8a6', citySeaHorizon: '#ffe4bc', citySeaMid: '#8fb6e8',
   },
   afternoon: {
     fog: '#eec0a0', fogDensity: .0026, shade: '#bb92c2', hemiGround: '#a07480',
@@ -569,3 +579,106 @@ export const CITY_TIERS: Record<CityTier, { lots: number; craft: number; kites: 
     // through farFold: lumen and hard light go to the windows, the windows to the rock)
     fold: { city_leaf: 'city_rock', city_window: 'city_rock' } },
 };
+
+// ──────────────────────────────── (task OA1, 20 Dec) the opening area remade around the wall of water ────────────────────────
+// Paintings 39 (this court) and 34 (the town): the court open to the east, a low rail, and beyond it the lake rising as a wall
+// of deep turquoise water that bends over the top of the sky with the far shore's white terraces and red trees hanging in the
+// sun; three depths of town (the great red tree's canopy and the kite-maker's stall; winged coral halls stepping up on
+// terraces; the water and the shore). Built by src/city/court-place.ts, in the level with or without the film.
+
+/** the wall of water (kit/lake-wall.ts): it rises EAST of the court (from the first view, looking north, it fills the right of
+ *  the frame and bends over the top right, as in both paintings; the film's board 2, north of the city looking south, sees it
+ *  on its left beside the city). Its foot comes out of the cloud sea 100 m east of the court, its bend's radius 230 m: at
+ *  the court's eye level it is about 260 m off, its crest (where the far shore begins) about 25 degrees up from the first
+ *  view, overhead 400 m up at the end of its sweep; it runs 4 km along. */
+export const OA_WALL = {
+  foot: [66, -60, -120] as [number, number, number], toward: [1, 0] as [number, number], radius: 215, sweep: 3.0, width: 4200, ends: .16,
+  colors: { deep: '#086a86', mid: '#12a6ba', high: '#6fe0d8', foam: '#f2fbff', haze: '#a9cdee', sunlit: '#fff0cf', shore: '#fbf3e6',
+    land: '#6f9a68', landLit: '#f1e6cf', roof: '#e9846a', trees: ['#e2443c', '#d8304a', '#f0607a', '#c93a48', '#6fa04e'] },
+  shore: { from: .5, buildings: 2600, trees: 1800, cypresses: 700, seed: 4000, scale: 2.4, towns: 44, spread: .34, haze: .22 },
+  riders: 4, rider: { size: 4, wake: 160 }, haze: .3,
+};
+/** the colour the wall's top fades into (x the sky's own haze, by the mood): the sky's mid mixed toward its horizon */
+export const OA_WALL_HAZE = { horizon: .35 };
+
+/** what the opening area retires from the court and the old scenery (hidden or cut, never removed: every collider and every
+ *  mark stays). `hide`: meshes whose material's name starts with one of these (the atelier, the dark-blue building pair);
+ *  `cut`: triangles wholly inside a box (world x, y, z ranges) are dropped from the court's merged meshes and the old
+ *  scenery's (the arch, its roof, the rear reliefs, the pink tree east of the pool, the north-east corner tree, the orbital
+ *  sky and the painted isles east of the court, where the water rises); the camera's invisible solids inside those boxes go. */
+export const OA_RETIRE = {
+  hide: ['Atelier '],
+  cut: [
+    { x: [-9.3, 8.6], y: [.75, 14], z: [-7.0, -1.35], why: 'the atelier, the arch, the reliefs' },
+    { x: [-1.6, 3.8], y: [5.4, 7.4], z: [-8.9, -4.7], why: 'the arch\'s roof and its glow' },
+    { x: [3.0, 9.3], y: [.75, 14], z: [.3, 7.0], why: 'the pink tree between the pool and the water' },
+    { x: [4.0, 9.3], y: [.75, 12], z: [-11.8, -6.9], why: 'the north-east corner tree' },
+    { x: [45, 3000], y: [-45, 3000], z: [-3000, 3000], why: 'east of the court: the water' },
+  ] as { x: [number, number]; y: [number, number]; z: [number, number]; why: string }[],
+  /** the groups whose meshes are cut (by name; '' is the court's own root, the scene's first unnamed group) */
+  roots: ['', 'painted-landmarks', 'painted-promenade'],
+};
+
+/** the six pieces (authoring/place/build_place.py from the Meshy generations; public/props/place/place-<k>.glb and -far.glb):
+ *  `size` the piece's width in metres (its x extent; the model scales evenly), `yaw` its front (+z in the file) turned to face
+ *  the court; `lod` the distance (m) past which its far copy is drawn (0: always far); `y` the foot's height */
+export type PlaceKind = 'hall' | 'shell' | 'tree' | 'nestwall' | 'isle' | 'stall';
+export interface PlacePiece { kind: PlaceKind; at: [number, number, number]; yaw: number; size: number; lod?: number; flip?: boolean }
+const face = (x: number, z: number) => Math.atan2(-x, -z);   // the yaw that turns a piece's front (+z) toward the court
+export const OA_PLACE: PlacePiece[] = [
+  // the court's own: the great red tree in the west bed (where the atelier stood), its canopy over the bell frame; the
+  // kite-maker's stall beside it; the nest wall beyond the west wall, its alcoves to the court
+  { kind: 'tree', at: [-7.0, .43, -4.1], yaw: -.4, size: 15, lod: 0 },
+  { kind: 'stall', at: [-3.55, .43, -3.85], yaw: .15, size: 3.0, lod: 60 },
+  { kind: 'nestwall', at: [-10.3, -.5, -6.4], yaw: Math.PI / 2, size: 12, lod: 80 },
+  // the middle depth: winged halls on the upper rock round the court (north-west, west, north) and on the lower town's
+  // steps, stepping up and away, 30-60 m tall from the court; folded-shell houses beside them, their backs away
+  { kind: 'hall', at: [-66, 14, -40], yaw: face(-66, -40), size: 60, lod: 220 },
+  { kind: 'hall', at: [-70, 22, -10], yaw: face(-70, -10) + .25, size: 46, lod: 220 },
+  { kind: 'hall', at: [14, -10, -140], yaw: face(14, -140) - .2, size: 76, lod: 260 },
+  { kind: 'hall', at: [8, -42, -88], yaw: face(8, -88) + .3, size: 66, lod: 220 },
+  { kind: 'hall', at: [-46, -56, -108], yaw: face(-46, -108) - .3, size: 70, lod: 220 },
+  { kind: 'hall', at: [-120, -40, -175], yaw: face(-120, -175), size: 90, lod: 0 },
+  { kind: 'shell', at: [-52, 14, -54], yaw: face(-52, -54), size: 20, lod: 160 },
+  { kind: 'shell', at: [-58, 22, 2], yaw: face(-58, 2), size: 17, lod: 160 },
+  { kind: 'shell', at: [-36, -32, -62], yaw: face(-36, -62), size: 22, lod: 160 },
+  { kind: 'shell', at: [26, -27, -56], yaw: face(26, -56), size: 18, lod: 160 },
+  { kind: 'tree', at: [-80, 14, -30], yaw: 1.2, size: 16, lod: 0 },
+  { kind: 'tree', at: [-6, -20, -46], yaw: 2.1, size: 14, lod: 0 },
+  // the isles hanging in the sky: stepping up and away to the north and west, and high over the court toward the water
+  { kind: 'isle', at: [-105, 40, -150], yaw: .6, size: 70, lod: 0 },
+  { kind: 'isle', at: [-30, 68, -250], yaw: 2.2, size: 95, lod: 0 },
+  { kind: 'isle', at: [-190, 58, -70], yaw: 4.1, size: 85, lod: 0 },
+  { kind: 'isle', at: [10, 105, -420], yaw: 1.1, size: 120, lod: 0 },
+  { kind: 'isle', at: [-250, 95, -250], yaw: .2, size: 130, lod: 0 },
+  { kind: 'isle', at: [20, 170, -120], yaw: 3.0, size: 90, lod: 0 },
+  { kind: 'isle', at: [-60, 230, 40], yaw: 5.0, size: 110, lod: 0 },
+  { kind: 'isle', at: [-140, 150, 120], yaw: 1.7, size: 100, lod: 0 },
+];
+/** (the court's tree) its trunk and lower canopy as the camera's and the walk's: the walk keeps the atelier's colliders (no
+ *  mark moves), so nothing is added; the camera does not collide with the canopy (it stands over the play) */
+/** the warm light in the halls' galleries (the albedo's lit glass: warm, bright texels lit from inside), by day and at dusk */
+export const OA_GALLERY = { day: .35, dusk: 1.6, warm: [.62, .5, .42] as [number, number, number] };
+/** tiny people on the halls' galleries (in the hall's own space, x of its width, y of its height, z of its depth): each
+ *  gallery a line they walk along at `speed` m/s; `count` each */
+export const OA_GALLERY_PEOPLE = { lines: [[-.3, .2, .26, .25, .2, .26], [-.25, .42, .2, .2, .42, .2], [-.2, .62, .14, .15, .62, .14]] as number[][], count: 6, speed: .7, colors: ['#2c2350', '#f4ead6', '#d9604a', '#3e6db0'] };
+
+/** the court's flowering beds (painting 39): low folded-stone planters over the atelier's and the edges' collider footprints
+ *  (the colliders stay as they were, so no mark moves and no wall is invisible): x, z ranges and height (m) */
+export const OA_BEDS: { x: [number, number]; z: [number, number]; h: number; flowers?: number }[] = [
+  { x: [-9.25, -2.05], z: [-6.1, -1.69], h: .3, flowers: 120 },       // the atelier's west footprint: a low dais for the tree and the stall
+  { x: [4.6, 7.85], z: [-6.13, -2.31], h: .55, flowers: 110 },        // its east footprint
+  { x: [7.9, 8.72], z: [-6.5, -1.8], h: .5, flowers: 40 },
+  { x: [7.9, 8.72], z: [2.6, 4.6], h: .5, flowers: 30 },
+  { x: [5.2, 8.72], z: [4.4, 6.2], h: .5, flowers: 60 },
+  { x: [7.6, 8.72], z: [-11.7, -8.45], h: .5, flowers: 40 },
+  { x: [-8.6, -3.6], z: [-11.7, -10.9], h: .5, flowers: 60 },
+  { x: [-8.6, -6.6], z: [-10.9, -7.6], h: .5, flowers: 40 },
+];
+/** the old beds whose crowns were cut (the pink tree, the corner tree): flowers on their soil (x, z, radius, count) */
+export const OA_BED_FLOWERS: [number, number, number, number][] = [[6.13, 3.55, 1.45, 70], [6.17, -9.1, 1.25, 50]];
+export const OA_BED_LOOK = { stone: '#efe2d2', stoneShade: '#c9b3b8', soil: '#5b3f52', flowers: ['#ff5c86', '#ff9ab2', '#fff4f0', '#ffcf5c', '#f07ab8', '#e2443c'], leaf: ['#4c9b5a', '#79bd57', '#2d806c'] };
+/** bells hung in the great tree's canopy (decor: the story's bells are the bell frame's): where, the rope's length, size */
+export const OA_TREE_BELLS: { at: [number, number, number]; rope: number; r: number }[] = [
+  { at: [-2.6, 6.6, -3.2], rope: 1.4, r: .55 }, { at: [-4.4, 7.4, -1.6], rope: 1.8, r: .42 }, { at: [-1.4, 6.4, -5.0], rope: 1.2, r: .38 },
+];

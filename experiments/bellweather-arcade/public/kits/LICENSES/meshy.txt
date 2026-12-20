@@ -40,3 +40,15 @@ carried the same way), shipped as public/characters/{child,twists,braid,topknot,
 And ten more library clips on Mira (animation task 01a29337-b15e-77b9-97a0-6efec508968c), baked as above into meshy-talk.json (TalkLeft),
 meshy-sit.json (ChairSitF, SitAnswer, SitClap, WalkToSit, LookBackSit) and meshy-feel.json (BreatheShort, Arise,
 WakeLookUp, ThoughtWalk).
+
+Used as (task OA1, 20 Dec 2026): six pieces of the opening area, each made by Meshy from our own sheet 58
+(authoring/concepts/out/58-town-buildings-chatgpt-20261220.png), reduced by authoring/place/build_place.py (a near copy
+with colour and normal maps, a far copy with colour only; WebP, Draco), shipped as public/props/place/place-<piece>.glb and
+place-<piece>-far.glb (the isle only as its far copy). Meshy's embedded provenance (the XMP packet of its textures) is
+carried in each GLB's asset.extras.meshyXmp with the task id in asset.extras.source.
+  hall      model 01a293b4-3682-7468-82da-22df12ac8a1e   the winged hall (the town's middle depth)
+  shell     model 01a293b4-36e7-72c3-ae87-8e3141fad675   the folded-shell house
+  tree      model 01a293b4-3981-7708-9aa3-0755b09f8425   the great red tree
+  nestwall  model 01a293b4-3b2b-7468-be46-9c1148f711e5   the nest wall
+  isle      model 01a293b4-3c4b-77aa-9c03-f31995424a3c   the hanging isle
+  stall     model 01a293b4-3e2a-7338-82bd-f02867a4efd7   the kite-maker's stall

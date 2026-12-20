@@ -15,6 +15,7 @@ import { paintedTile, familyTile, pavingTile, streakTile, mistTile } from './pai
 import { graphicMineral } from '../graphic-material';
 import { ATTACK_TRADE } from '../worlds/first-words-opening';
 import { INWARD_WAY } from '../worlds/first-words-inward';
+import { buildCourtPlace } from './court-place';
 
 // The first area as one district of a floating city (task C1), behind `?city=1`. Everything is data
 // (worlds/first-words-city.ts) and models from authoring/city/ (public/city/). How it is drawn:
@@ -168,6 +169,10 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   const shifted = new Set<T.Object3D>();
   const shift = () => { for (const s of CITY_SHIFT) scene.traverse(x => { if (x.name === s.name && !shifted.has(x)) { x.position.y += s.dy; x.updateMatrixWorld(true); shifted.add(x); } }); };
   stats.retired = retire();
+  // (task OA1) the opening area remade round the wall of water (court-place.ts): in the level always, film or no film
+  // ?oa=0: without it (A/B for timing; the city's own trims stay)
+  const place = new URLSearchParams(location.search).get('oa') === '0' ? { tick: (_dt: number) => {} } : buildCourtPlace(scene, { tier, dusk: () => o.dusk?.() ?? 0 });
+  api.tick = (dt: number) => place.tick(dt); (api as any).place = place;
 
   // (C3) the city's air as uniforms (airy), set each frame from the mood (CITY_MOODS' city keys) or, without them, CITY_LOOK.air
   // and the scene's fog colour as before
@@ -542,7 +547,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     };
     lampsAt = () => { lamps(); airFrom((window as any).__vlMood?.state); };
     api.tick = (dt: number) => {
-      life.tick(dt); movers.tick(dt); water.map!.offset.y += dt * L.water.speed / L.water.metres;
+      place.tick(dt); life.tick(dt); movers.tick(dt); water.map!.offset.y += dt * L.water.speed / L.water.metres;
       if ((shiftT -= dt) < 0) { shiftT = 2; shift(); retire(); }   // the mist and the court kit's kites are built lazily
       lamps();
       probe?.tick(dt, renderer, ((window as any).__vlMood?.state ?? null) as MoodLike | null);

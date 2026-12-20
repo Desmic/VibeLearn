@@ -1,0 +1,107 @@
+// Task OA1: the opening area from fixed camera spots (before and after), on the RTX. Look-dev only.
+//   bash tools/probes/oa1-run.sh tools/probes/oa1-look.mjs --viewport 844x390 --input touch --out quality/oa1/<label>
+//     [--extra "&..."] [--spots first,n,e,s,w,high,up] [--census 1] [--time 1] [--wallshare 1] [--live 1]
+// Spots: `first` Zip's first standing spot after the film (birth [-1.2, 5.6], facing north, the play camera's own pitch and
+// zoom); `n e s w` the play camera from the court's middle looking each way; `high` one high wide shot over the court; `up`
+// from the first spot looking up toward the water's top.
+import { harness, arg } from '../harness.mjs';
+import { writeFileSync } from 'node:fs';
+const h = await harness({ title: 'OA1 look', outDefault: 'quality/oa1/look', tool: 'oa1look', lane: 'art' });
+const { page } = h;
+const errs = [];
+page.on('pageerror', e => errs.push(String(e).slice(0, 300)));
+page.on('console', m => { const t = m.text(); if (/oa1|OA1|error|Error/.test(t)) console.log('[page]', t.slice(0, 300)); });
+await h.open('&level=city&city=1&portal=1&hud=world&dream=1&title=0&film=0' + (arg('live', '') ? '' : '&capture=1') + '&simlife=1&adaptive=0&voices=0&music=0' + arg('extra', ''));
+await page.waitForFunction(() => !!window.__vlCity && !!window.__arcade, null, { timeout: 120000 }).catch(() => {});
+await page.waitForTimeout(+arg('wait', '12000'));
+const snap = await page.evaluate(() => window.__arcade.snapshot());
+console.log('OA1 start', JSON.stringify({ pos: snap.position, view: snap.view }));
+const P = snap.view.pitch, Z = snap.view.zoom;
+if (arg('place', '')) console.log('OA1 place', JSON.stringify(await page.evaluate(() => { const P = window.__vlCourtPlace, T = window.__vlCity.THREE, rows = []; if (!P) return null; for (const o of P.root.children) { const b = new T.Box3().setFromObject(o); rows.push([o.name, o.type, o.visible, b.isEmpty() ? null : [b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]]); } return { stats: P.stats, rows }; })));
+const SPOTS = {
+  first: async () => page.evaluate(([p, z]) => window.__arcade.pose(-1.2, 5.6, 0, p, z, 0), [P, Z]),
+  n: async () => page.evaluate(([p, z]) => window.__arcade.pose(0, -.5, 0, p, z, 0), [P, Z]),
+  e: async () => page.evaluate(([p, z]) => window.__arcade.pose(0, -.5, -Math.PI / 2, p, z, -Math.PI / 2), [P, Z]),
+  s: async () => page.evaluate(([p, z]) => window.__arcade.pose(0, -.5, Math.PI, p, z, Math.PI), [P, Z]),
+  w: async () => page.evaluate(([p, z]) => window.__arcade.pose(0, -.5, Math.PI / 2, p, z, Math.PI / 2), [P, Z]),
+  high: async () => page.evaluate(() => window.__arcade.frame([-14, 26, 30], [6, 4, -14])),
+  up: async () => page.evaluate(() => window.__arcade.frame([-1.2, 1.6, 9.0], [30, 40, -20])),
+  // the water side at eye level (from the court's west side, looking east over the rail)
+  water: async () => page.evaluate(() => window.__arcade.frame([-6, 2.2, 1], [60, 14, -6])),
+  mid: async () => page.evaluate(() => window.__arcade.frame([0, 3, 2], [-20, 14, -140])),
+  rail: async () => page.evaluate(() => window.__arcade.frame([2, 1.7, -4], [80, 6, -40])),
+};
+const sizes = (arg('sizes', '844x390')).split(',');
+const spots = arg('spots', 'first,n,e,s,w,high').split(',');
+const out = {};
+for (const sz of sizes) {
+  const [w, hh] = sz.split('x').map(Number);
+  await page.setViewportSize({ width: w, height: hh }); await page.waitForTimeout(800);
+  for (const s of spots) {
+    await page.evaluate(() => window.__arcade.frame(null));
+    await SPOTS[s](); await page.waitForTimeout(400);
+    if (arg('live', '')) await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${h.OUT}/${s}-${sz}.png` });
+    if (arg('pick', '')) for (const xy of arg('pick', '').split(';')) { const [nx, ny] = xy.split(',').map(Number); console.log('OA1 pick', s, xy, JSON.stringify(await page.evaluate(([a, b]) => window.__arcade.pick(a, b), [nx, ny]))); }
+    if (arg('wallshare', '')) {
+      // the wall's share of the frame: its sheet drawn alone in a flat mask colour, counted
+      const share = await page.evaluate(async () => { const W = window.__vlLakeWall; if (!W?.maskShare) return null; return W.maskShare(window.__vlDebug.renderer, window.__vlDebug.scene, window.__vlDebug.camera); });
+      out[`${s}-${sz}`] = share; console.log('OA1 wallshare', s, sz, JSON.stringify(share));
+    }
+  }
+}
+await page.evaluate(() => window.__arcade.frame(null));
+if (arg('census', '')) {
+  const c = await page.evaluate(() => {
+    const sc = window.__vlDebug.scene, T = window.__vlDebug.THREE, rows = [];
+    for (const o of sc.children) {
+      let tris = 0, meshes = 0; o.traverse(q => { if (q.isMesh && q.visible) { meshes++; const g = q.geometry; tris += (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3 * (q.isInstancedMesh ? q.count : 1); } });
+      rows.push({ name: o.name || o.type, vis: o.visible, kids: o.children.length, meshes, tris: Math.round(tris) });
+    }
+    return rows;
+  });
+  writeFileSync(h.OUT + '/census.json', JSON.stringify(c, null, 1));
+  console.log('OA1 census', c.length);
+}
+if (arg('deep', '')) {
+  // every visible mesh outside the city: its path, world box, material and triangles (to find what stands where)
+  const d = await page.evaluate(() => {
+    const sc = window.__vlDebug.scene, T = window.__vlCity?.THREE, rows = []; if (!T) return 'no THREE';
+    const box = new T.Box3();
+    sc.traverse(o => {
+      if (!o.isMesh && !o.isPoints && !o.isLine) return;
+      for (let q = o; q; q = q.parent) { if (!q.visible) return; if (q.userData?.city) return; }
+      try { box.setFromObject(o); } catch { return; }
+      if (box.isEmpty()) return;
+      const path = []; for (let q = o; q && path.length < 4; q = q.parent) if (q.name) path.push(q.name);
+      const g = o.geometry, mt = Array.isArray(o.material) ? o.material[0] : o.material;
+      const tris = g ? Math.round((g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3 * (o.isInstancedMesh ? o.count : 1)) : 0;
+      const c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3());
+      rows.push({ path: path.join('<'), type: o.type, mat: (mt?.name || mt?.type || '') + ':' + (mt?.color?.getHexString?.() ?? ''), tris, c: c.toArray().map(v => +v.toFixed(1)), s: s.toArray().map(v => +v.toFixed(1)) });
+    });
+    return rows;
+  });
+  writeFileSync(h.OUT + '/deep.json', JSON.stringify(d, null, 0).replace(/\},\{/g, '},\n{'));
+  console.log('OA1 deep', Array.isArray(d) ? d.length : d);
+}
+if (arg('time', '')) {
+  await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(800);
+  await page.evaluate(([p, z]) => window.__arcade.pose(-1.0, 2.6, 0, .2, 4, 0), [P, Z]); await page.waitForTimeout(2500);
+  const g = await page.evaluate(async () => {
+    const r = window.__vlDebug.renderer, gl = r.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    if (!ext) return null;
+    const one = async () => { const q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); window.__arcade.draw(); gl.endQuery(ext.TIME_ELAPSED_EXT);
+      for (let i = 0; i < 200; i++) { await new Promise(res => requestAnimationFrame(res)); if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break; }
+      const bad = gl.getParameter(ext.GPU_DISJOINT_EXT), ns = gl.getQueryParameter(q, gl.QUERY_RESULT); gl.deleteQuery(q); return bad ? null : ns / 1e6; };
+    for (let i = 0; i < 8; i++) await one();
+    const ms = []; for (let i = 0; i < 60; i++) { const x = await one(); if (x !== null) ms.push(x); }
+    ms.sort((a, b) => a - b); const ri = r.info.render;
+    return ms.length ? { min: +ms[0].toFixed(2), p25: +ms[Math.floor(ms.length * .25)].toFixed(2), median: +ms[ms.length >> 1].toFixed(2), p90: +ms[Math.floor(ms.length * .9)].toFixed(2), calls: ri.calls, tris: ri.triangles, gl: gl.getParameter(0x1F01) } : null;
+  });
+  await page.screenshot({ path: `${h.OUT}/time-view.png` });
+  console.log('OA1 time', JSON.stringify(g)); out.time = g;
+}
+out.errors = errs;
+writeFileSync(h.OUT + '/oa1.json', JSON.stringify(out, null, 1));
+console.log('OA1 errors', errs.length, errs.slice(0, 3).join(' | '));
+await h.finish();

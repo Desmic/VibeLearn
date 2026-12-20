@@ -77,10 +77,10 @@ export const COURT_KIT_PLACES: KitPlace[] = [
   // stands behind the arch's leg; its east face sees no walk line.) The west building: its upper gallery's plain indigo
   // north face, above the three bays of the rear elevation: two calm windows and, between them, the building's one
   // rare-word piece (the window whose frame lifts off and curls like a held vowel).
-  { piece: 'door', at: [6.22, .13, -6.125], yaw: Math.PI, scale: .9 },
-  { piece: 'window', at: [-7.9, 5.9, -5.88], yaw: Math.PI, optional: true },
-  { piece: 'window_rare', at: [-5.65, 5.9, -5.88], yaw: Math.PI },
-  { piece: 'window', at: [-3.4, 5.9, -5.88], yaw: Math.PI, optional: true },
+  // (task OA1: the atelier retired, its door and windows with it) { piece: 'door', at: [6.22, .13, -6.125], yaw: Math.PI, scale: .9 },
+  // (task OA1: the atelier retired, its door and windows with it) { piece: 'window', at: [-7.9, 5.9, -5.88], yaw: Math.PI, optional: true },
+  // (task OA1: the atelier retired, its door and windows with it) { piece: 'window_rare', at: [-5.65, 5.9, -5.88], yaw: Math.PI },
+  // (task OA1: the atelier retired, its door and windows with it) { piece: 'window', at: [-3.4, 5.9, -5.88], yaw: Math.PI, optional: true },
 ];
 
 /** the kit's street lights as the world's lamps (P1-K2, part 6): where the light hangs (from the post's foot, along the
@@ -146,8 +146,8 @@ export const COURT_SIGN_POSTED = ['board', 'poster', 'chalk'];
  *  stood in the walking lines of the two strips beside the outlook, 0.0-0.1 m from them): `wall` a point on the wall's
  *  face (x, z) and the yaw of its outward normal; a wall arm runs along the pane's top from its far end to that face */
 export const COURT_SIGN_HOLD: Record<string, { wall: { at: [number, number]; yaw: number } }> = {
-  chant: { wall: { at: [-4.1, -6.12], yaw: Math.PI } },      // the shop front's glazing on the west strip's south side
-  festival: { wall: { at: [4.88, -6.05], yaw: Math.PI } },   // the coral corner on the east strip's south side
+  // (task OA1: the atelier's walls are gone; these two stand on their own posts again) Were:
+  // chant: { wall: { at: [-4.1, -6.12], yaw: Math.PI } }, festival: { wall: { at: [4.88, -6.05], yaw: Math.PI } },
 };
 
 /** the banners' cloth: its words become the invented script (decor), the emblem stays */
