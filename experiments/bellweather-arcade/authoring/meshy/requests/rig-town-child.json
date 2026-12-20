@@ -1,0 +1,7 @@
+{
+  "input_task_id": "01a2936a-d309-763d-afce-234179ccb7e0",
+  "animation_type": "biped",
+  "skeleton_template": "mixamo",
+  "height_meters": 1.15,
+  "include_fingers": true
+}

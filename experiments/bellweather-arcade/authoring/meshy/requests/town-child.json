@@ -1,0 +1,17 @@
+{
+  "image_urls": [
+    "@../../assets/third-party/meshy/in/town/child-front.png",
+    "@../../assets/third-party/meshy/in/town/child-side.png",
+    "@../../assets/third-party/meshy/in/town/child-back.png"
+  ],
+  "ai_model": "meshy-7.5",
+  "pose_mode": "a-pose",
+  "image_enhancement": false,
+  "should_texture": true,
+  "texture_model": "meshy-7",
+  "enable_pbr": true,
+  "should_remesh": true,
+  "topology": "triangle",
+  "target_polycount": 20000,
+  "target_formats": ["glb"]
+}
