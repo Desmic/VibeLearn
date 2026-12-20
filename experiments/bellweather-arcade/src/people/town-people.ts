@@ -102,9 +102,16 @@ export const COURT_CAST: Record<string, { who: TownWho; tint: number; size: numb
  *  clearly different in tint and height) */
 /** (task PM3) `walk`: a stroller's own walk, acted over the stroll while they walk (meshy-feel.json ThoughtWalk: a hand to
  *  the chin, slow), at `walkPace` of the clip and at their own speed (m/s) in TOWN_FOLK */
-export const FOLK_CAST: Record<string, { who: TownWho; tint: number; size: number; walk?: string; walkPace?: number }> = {
-  chatA: { who: 'cloud', tint: 0, size: 1 }, chatB: { who: 'topknot', tint: 0, size: 1 },   // the pair talking by the rail
-  view: { who: 'seagreen', tint: 0, size: 1 }, canopy: { who: 'twists', tint: 0, size: 1 }, reader: { who: 'braid', tint: 0, size: 1.05 },
+/** (task AN3) `idle`: a standing folk's own recorded loop (cmu-*.json, the CMU library: real performers), played whenever
+ *  they stand and nothing else is acted (real-people.ts idle), at `idlePace`, from `idleFrom` (0 … 1 of it). The pair by
+ *  the rail are the two halves of one recorded conversation (CMU 18_08 and 19_08, one take): started together, the one
+ *  answers the other. No two neighbours stand in the same pose. */
+export const FOLK_CAST: Record<string, { who: TownWho; tint: number; size: number; walk?: string; walkPace?: number; idle?: string; idlePace?: number; idleFrom?: number }> = {
+  chatA: { who: 'cloud', tint: 0, size: 1, idle: 'ConvA' }, chatB: { who: 'topknot', tint: 0, size: 1, idle: 'ConvB' },   // the pair talking by the rail
+  // looking out over the court's edge, arms folded and weight shifting (the one at the outlook); waiting under the canopy,
+  // hands on the hips; the reader stands shifting, now and then a look at the wrist
+  view: { who: 'seagreen', tint: 0, size: 1, idle: 'Waiting', idlePace: .9 }, canopy: { who: 'twists', tint: 0, size: 1, idle: 'HandsOnHips', idlePace: .95 },
+  reader: { who: 'braid', tint: 0, size: 1.05, idle: 'WaitIdle', idleFrom: .4 },
   stroll1: { who: 'braid', tint: 7, size: .95 }, stroll2: { who: 'tails', tint: 0, size: 1, walk: 'ThoughtWalk', walkPace: 1 }, stroll3: { who: 'twists', tint: 3, size: .95 },
 };
 

@@ -73,6 +73,10 @@ export interface RealPerson extends Townsperson {
   /** (task AN1) a captured clip by name, acted over the standing one (any of the shared library's, the acting file's
    *  loaded on first use); null: back to standing. Dead-blended in and out (people/body-motion.ts) */
   play(name: string | null, o?: PlayOpts): void;
+  /** (task AN3) their own standing clip (a recorded idle, their half of a conversation, a lean), looped whenever they
+   *  stand and nothing else is acted (a scene's play() or motion() goes over it and it comes back after; walking, emptied
+   *  or a motion stops it); null: the base clip alone */
+  idle(name: string | null, o?: PlayOpts): void;
   /** (task AN1) the clip acted now, how far in (s), and whether a held one has reached its end */
   readonly acting: { name: string | null; t: number; done: boolean };
   /** (task PM3, the casting's checks) how this one is set apart: tint, size, pace */
@@ -245,7 +249,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
 
   // ── state ──
   void useClipFiles('feel', 'talk');   // (task AN2: emptied, the greeting)
-  let wasEmpty = false;
+  let wasEmpty = false, idleName: string | null = null, idleOpts: PlayOpts = {};
   let looking = false, felt: string | null = null, emptyK = 0, curlWant: [number | null, number | null] = [null, null];
   const curlNow = [F.curlRest, F.curlRest];
   const look = new T.Vector3(), lp = new T.Vector3(), np = new T.Vector3(), tmp = new T.Vector3();
@@ -270,6 +274,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
     wave() { const a = actions.Wave; if (!a) return; a.reset(); a.fadeIn(.2); a.play(); waving = a; },
     lookAt(p) { looking = !!p; if (p) look.copy(p); },
     play(n, o) { clipMotion = null; bm.play(n, o); },
+    idle(n, o = {}) { if (idleName && bm.acting.name === idleName && n !== idleName) bm.play(null, { blend: .6 }); idleName = n; idleOpts = o; },
     motion(n) {
       if (n === motionName) return; motionName = n; if (n) { lastMotion = n; actOf(n).restart(); motionT = 0; }
       // (task AN1) a motion acted on a captured clip: the clip, with its coded pose laid lighter over it
@@ -294,7 +299,12 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       emptyK = T.MathUtils.damp(emptyK, Math.max(soulNow.y, soulNow.x * .8) > F.emptyAt ? 1 : 0, 1.6, dt);
       // (task AN2) emptied: once, a slow turn round on the spot (none while a motion of the scene's is on); back with the colour
       if (emptyK > .5 !== wasEmpty) { wasEmpty = emptyK > .5; const E = PEOPLE_MESHY.emptied;
-        if (wasEmpty && !motionName && !bm.acting.name) bm.play(E.clip, E.opts); else if (!wasEmpty && bm.acting.name === E.clip) bm.play(null, { blend: .8 }); }
+        if (wasEmpty && !motionName && (!bm.acting.name || bm.acting.name === idleName)) bm.play(E.clip, E.opts); else if (!wasEmpty && bm.acting.name === E.clip) bm.play(null, { blend: .8 }); }
+      // (task AN3) their own standing clip: on while they stand and nothing else is acted; off when they walk
+      if (idleName) {
+        if (bm.acting.name === idleName && (moving >= .05 || motionName)) bm.play(null, { blend: .4 });
+        else if (!bm.acting.name && !motionName && !wasEmpty && moving < .05) bm.play(idleName, { blend: .6, ...idleOpts, loop: true });
+      }
       if (actions.Stroll) actions.Stroll.timeScale = T.MathUtils.clamp(moving / .9, .4, 1.3);
       if (waving && !waving.isRunning()) waving = null;
       // (task AN1) the clips, their changes dead-blended, and the life layer while they stand (less once emptied)

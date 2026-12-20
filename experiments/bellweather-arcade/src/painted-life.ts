@@ -10,6 +10,7 @@ import { TOWN_FOLK } from './worlds/bellweather-folk';
 import { buildRealPerson, realPeopleOn, type RealPerson } from './people/real-people';
 import { MIRA_ACT, PEOPLE_MESHY } from './people/people-acting';
 import { buildFolkPerson, FOLK_CAST } from './people/town-people';   // (task PM2: the folk are the town's five, real people; PM3: a stroller's own walk)
+import { useClipFiles } from './people/clip-library';
 
 // Signs of life for `render=painted`: a few townsfolk in long coats and woven
 // hats (original designs, echoing the reference's inhabitants), Mira waiting at
@@ -57,13 +58,18 @@ const LINES = TOWN_LINES, AFTER = TOWN_AFTER;
 const GONE = new T.Vector3(0, 30, 46);
 
 export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true, opts: LifeOptions) {
+  void useClipFiles('cmuCrowd', 'cmuTalk', 'cmuStory');   // (task AN3) the recorded performers' standing, talking and leaning
   const root = new T.Group(); root.name = 'painted-life'; scene.add(root);
   const greeters: Greeter[] = [];
   const folk: Townsperson[] = [];
+  const idles = new Map<Townsperson, () => void>();   // (task AN3) each one's standing clip put back after the Warden's moment
   const place = (seed: number, x: number, z: number, faceY: number, base: 'Idle' | 'Talk', key: string) => {
     const lines = LINES[key];
     const p = buildFolkPerson(key, seed, opts.clips) ?? buildTownsperson(seed, opts.clips, opts.kit); p.root.position.set(x, .13, z); p.root.rotation.y = faceY; p.setBase(base);
     root.add(p.root); solid(x, z, .36); folk.push(p);
+    // (task AN3) their own recorded standing (FOLK_CAST idle: a wait, arms folded, their half of a conversation, a lean)
+    const c = FOLK_CAST[key]; if (c?.idle && new URLSearchParams(location.search).get('cmu') !== '0') {   // cmu=0: without (A/B)
+      const o = { speed: c.idlePace ?? 1, from: c.idleFrom ?? 0 }; (p as RealPerson).idle?.(c.idle, o); idles.set(p, () => (p as RealPerson).idle?.(c.idle!, o)); }
     const home = faceY;
     greeters.push({ who: p, pos: () => p.root.position, lines, voice: TOWN_VOICES[key] ?? 'folk0', cool: 0, timer: -1, spoken: 0, wave: true,
       turn: (target, dt) => { const want = Math.atan2(-(target.x - p.root.position.x), -(target.z - p.root.position.z)); rotateToward(p.root, want, dt * 2.5, home, 1.3); } });
@@ -152,6 +158,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     else if (hushOrder.length) { hushOrder = []; hushT = 0; stillOf.clear(); }
     if (alarm) {
       // the first moment: the two nearest point up at it (an arm raised), the rest just stare
+      if (!wasAlarm) for (const p of idles.keys()) (p as RealPerson).idle?.(null);   // (task AN3) nobody chats on under him
       if (!wasAlarm) [...folk].sort((a, b) => a.root.position.distanceToSquared(alarm) - b.root.position.distanceToSquared(alarm)).slice(0, 2).forEach((p, i) => setTimeout(() => p.wave(), 300 + i * 700));
       for (const p of folk) {
         const k = hush ? hushOrder.indexOf(p) : -1, stilled = k >= 0 && hushT >= hush!.after + k * hush!.gap;
@@ -166,7 +173,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       // (tests) how many have gone still at his question, of how many, and whether their faces have eased
       if (hush) root.userData.hushed = { still: [...stillOf.values()].filter(k => k > .5).length, of: folk.length, eased: hush.eased };
       wasAlarm = true;
-    } else if (wasAlarm) { wasAlarm = false; for (const p of folk) { p.lookAt(null); p.feel(after ? 'worried' : null); p.soul(0, 0); } }
+    } else if (wasAlarm) { wasAlarm = false; for (const p of folk) { p.lookAt(null); p.feel(after ? 'worried' : null); p.soul(0, 0); idles.get(p)?.(); } }
     // strollers advance unless greeting
     for (const s of strollers) {
       const greeting = s.g.timer >= 0 || !!alarm || after;
@@ -239,7 +246,10 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   };
   tick(0, false);
   // The paint HUD projects the animated heads, including strollers between greetings.
-  return Object.assign(tick, { bystanders: miraP ? [...folk, miraP] : folk });
+  /** (task AN3) Mira's greeting wave (board 3), for the story to call when she first sees Zip: the recorded wave, then open
+   *  hands as she speaks (PEOPLE_MESHY.greet); false when this Mira is not the real one or she is acting something else */
+  const miraWave = () => { if (!miraR || (miraR.acting?.name && miraR.acting.name !== PEOPLE_MESHY.greet.opts.then)) return false; miraR.play(PEOPLE_MESHY.greet.clip, PEOPLE_MESHY.greet.opts); return true; };
+  return Object.assign(tick, { bystanders: miraP ? [...folk, miraP] : folk, miraWave });
 }
 
 let shadeGeo: T.CircleGeometry | undefined, shadeMat: T.MeshBasicMaterial | undefined;

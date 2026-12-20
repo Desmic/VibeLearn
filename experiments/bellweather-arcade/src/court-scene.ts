@@ -72,7 +72,7 @@ export function buildCourtScene(scene: T.Scene, o: {
   type Actor = { d: CourtActor; p: Townsperson; act: Acting; f: ActFrame | null; eyes: T.Vector3; head: T.Vector3; at: T.Vector3; took: { t: number; obj: T.Object3D | null; at: T.Vector3 } | null; held: T.Object3D | null; lily: T.Object3D | null };
   const list = o.actors ?? COURT_ACTORS, actors: Actor[] = [];
   // (task AN2) the talking and sitting clips (Meshy, people/clip-library.ts), loaded for the court only
-  void useClipFiles('talk', 'sit');
+  void useClipFiles('talk', 'sit', 'cmuStory');   // (task AN3) + the recorded old man's tending and the chin-in-hand sitter
   for (const d of list) {
     const town = buildCourtPerson(d.id, d.seed, o.clips);
     const real = !!town || (d.id === 'glass' && realPeopleOn()); const p = town ?? (real ? buildRealPerson('elder', o.clips, d.seed) : buildTownsperson(d.seed, o.clips, o.kit)); p.root.position.set(d.at[0], .13, d.at[1]); p.root.rotation.y = d.face;

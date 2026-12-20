@@ -30,13 +30,19 @@ const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math
 const lerp2 = (a: V2, b: V2, k: number, y: number, out: T.Vector3) => out.set(a[0] + (b[0] - a[0]) * k, y, a[1] + (b[1] - a[1]) * k);
 const yawTo = (dx: number, dz: number) => Math.atan2(-dx, -dz);
 const GROUND = .13;
+/** (task AN3) the crowd's recorded acting (cmu-crowd.json, cmu-talk.json: CMU performers), by place in the crowd: board 4's
+ *  cheer (not one cheer on everyone), walking off talking (null: just going), board 5's waiting and the laugh at the child */
+const CROWD_CHEER = [{ clip: 'CheerHands', pace: 1.15, from: 0 }, { clip: 'JoyArms', pace: 1.05, from: .05 }, { clip: 'WaveBoth', pace: 1, from: 0 }, { clip: 'CheerHands', pace: 1.2, from: .05 }, { clip: 'LaughBelly', pace: 1.1, from: .1 }, { clip: 'JoyArms', pace: 1.15, from: .15 }];
+const CROWD_LEAVE: (string | null)[] = ['ConvWalkA', 'ConvWalkB', null, null];
+const CROWD_WAIT = ['WaitIdle', 'Waiting', 'HandsOnHips', 'WaitArms', 'Waiting', 'WaitIdle'];
+const CROWD_LAUGH: (string | null)[] = ['LaughSmall', null, 'LaughBelly', null, null, 'LaughSmall', 'LaughBig', null];
 
 /** a person of the town for the film: the game's own maker (null until the body kit is in) */
 function person(seed: number): Townsperson | null { const f = W.__vlPerson as ((s: number) => Townsperson | null) | undefined; return f ? f(seed) : null; }
 
 export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.AnimationClip[] = []) {
   const root = new T.Group(); root.name = 'film-cast'; g.scene.add(root);
-  void useClipFiles('feel');   // (task AN2) the cheer, Zip's first breath
+  void useClipFiles('feel', 'cmuCrowd', 'cmuTalk');   // (task AN2) the cheer, Zip's first breath; (task AN3) recorded laughs, joy, waiting, walking off talking
   g.renderer.localClippingEnabled = true;
   const anchors: Record<string, T.Vector3> = {};
   const tmp = new T.Vector3(), tmp2 = new T.Vector3();
@@ -190,11 +196,13 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       for (const [i, x, z, ox, oz] of G.round) { const a = crowd[i]; if (!a) continue;
         const go = G.leave + i * .22;
         // (task AN2) the cheer on a captured clip (both hands up, Meshy's CheerHands), the authored arms at a third over it
-        once('cheerclip' + i, G.cheer + i * .07, () => a.p.play?.('CheerHands', { speed: 1.15 + (i % 3) * .06, blend: .2 }));
+        // (task AN3) not one cheer on everyone: recorded joy (arms flung out), both arms waving, a laugh into the belly among them
+        once('cheerclip' + i, G.cheer + i * .07, () => { const c = CROWD_CHEER[i % CROWD_CHEER.length]; a.p.play?.(c.clip, { speed: c.pace + (i % 3) * .06, blend: .2, from: c.from }); });
         const faceT = yawTo(G.tower[0] - x, G.tower[2] - z);
         if (t < go) { place(a, x, z, faceT); a.p.lookAt(towerTop); a.pose = CHEER; a.poseK = .35 * smooth(G.cheer + i * .06, G.cheer + .35 + i * .06, t) * (1 - smooth(G.leave - .4, G.leave + .2, t)); a.p.feel(t > G.cheer ? 'laugh' : 'curious'); }
         else {
-          once('cheerend' + i, go, () => a.p.play?.(null, { blend: .5 }));
+          // (task AN3) and they go already talking: the two halves of a recorded walk-and-talk on every other pair, the rest just go
+          once('cheerend' + i, go, () => { const w = CROWD_LEAVE[i % CROWD_LEAVE.length]; if (w) a.p.play?.(w, { speed: .95, blend: .5 }); else a.p.play?.(null, { blend: .5 }); });
           // the turning away: the body comes round over 0.8 s as the first steps are taken (a turn, not a cut)
           const tk = smooth(go, go + .8, t), away = yawTo(ox, oz), dy = Math.atan2(Math.sin(away - faceT), Math.cos(away - faceT));
           const k = Math.max(0, t - go - .15) * 1.0 * (.4 + .6 * tk); const d = Math.hypot(ox, oz); place(a, x + ox / d * k, z + oz / d * k, faceT + dy * tk); a.speed = .35 + .65 * tk; a.p.feel('warm'); }
@@ -230,6 +238,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
         headOf(ch, anchors.child ??= new T.Vector3());
       } else if (ch) { const s0 = B.child.path[0]; place(ch, s0[0], s0[1], yawTo(here.x - s0[0], here.z - s0[1])); ch.p.lookAt(gatherAt); }
       once('laugh5', B.child.tie[1], () => sound?.laugh());
+      // (task AN3) the town waiting round the pool, each in their own recorded stance; at the child's laugh some laugh with it
+      once('wait5', C.birth.start, () => crowd.forEach((a, i) => (a.p as { idle?: (n: string | null, o?: object) => void }).idle?.(CROWD_WAIT[i % CROWD_WAIT.length], { speed: .85 + (i % 4) * .06, from: (i * .37) % 1 })));
+      crowd.forEach((a, i) => { const L = CROWD_LAUGH[i % CROWD_LAUGH.length]; if (L) once('laughclip5-' + i, B.child.tie[1] + .15 + (i % 4) * .12, () => a.p.play?.(L, { speed: 1, blend: .3 })); });
       once('feel5', B.feel, () => { const z = v3() as { express?: (n: string | null, s?: number) => void } | null; z?.express?.('wonder', .6); });
       // (task AN2) made: the long breath and the look round (captured), then his eyes down to his hands
       once('made5', C.birth.start + B.done, () => { if (madeTry === 'arise') v3()?.act?.('Arise', { speed: .55, blend: .5, from: .42 }); else v3()?.react?.('made'); });

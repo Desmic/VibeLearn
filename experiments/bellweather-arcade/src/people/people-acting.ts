@@ -101,7 +101,8 @@ export const MIRA_ACT = { lookSecs: 2.2, turn: .3 };
  *  where it ends (the Depressed turn, slowed); Mira's greeting, a wave and then open hands as she speaks */
 export const PEOPLE_MESHY = {
   emptied: { clip: 'SadTurn', opts: { speed: .55, blend: .8, hold: true } },
-  greet: { clip: 'WaveBig', opts: { speed: .95, blend: .3, then: 'TalkHands', thenOpts: { speed: .85, blend: .45 } } },
+  // (task AN3) the wave is a recorded performer's (CMU 141_16: the hand up, a few waves, down), not the Meshy WaveBig
+  greet: { clip: 'WaveHello', opts: { speed: .95, blend: .3, then: 'TalkHands', thenOpts: { speed: .85, blend: .45 } } },
 };
 /** (her body turns this part of the way to Zip for the look; the head the rest) */
 

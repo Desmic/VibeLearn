@@ -1,0 +1,15 @@
+CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)
+
+Used for: the recorded body motion in public/characters/cmu-crowd.json, cmu-talk.json, cmu-story.json and
+cmu-other.json (67 pieces cut from 55 trials, retargeted onto our 17-bone people by tools/bake-ual.js with
+tools/bonemaps/cmu.json; task AN3, 20 December 2026). Source files: the BVH conversion by Bruce Hahne (cgspeed.com),
+via the mirror github.com/una-dinosauria/cmu-mocap, kept git-ignored in assets/third-party/cmu-mocap/ with its
+README.txt.
+
+Licence, as CMU states it (quoted in the conversion's READMEFIRST.txt):
+"This data is free for use in research and commercial projects worldwide."
+CMU asks that the motion data itself is not resold (as data). It ships here only baked into the game.
+
+Credit line, to carry in the game's credits:
+"The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217."

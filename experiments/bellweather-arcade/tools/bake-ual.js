@@ -115,6 +115,8 @@ function globOne(p) {
 
 export async function bakeMap(mapFile, o = {}) {
   const map = JSON.parse(readFileSync(mapFile, 'utf8')), dir = path.dirname(mapFile);
+  // (AN3) a map whose outputs name pieces cut out of many recorded trials (the CMU library) takes its own path below
+  if (map.outputs.some(out => out.pieces)) return bakePieces(map, mapFile, o);
   const srcFile = globOne(map.source) ?? path.resolve(map.source);
   const src = await loadSource(srcFile);
   // (AN2) more files of clips on the same rig (Meshy gives ten clips a file, each file with the same character): their
@@ -234,6 +236,174 @@ export async function bakeMap(mapFile, o = {}) {
   return { outputs, report };
 }
 
+// ── (AN3) pieces cut out of recorded trials ──
+// A map with `trials` (a folder of BVH files, one performer and one take each) and outputs whose `pieces` are
+// [{ name, trial, from, to, loop?, inPlace?, anchorEnd?, smooth?, face?, mirror? }] (seconds in the trial). Each trial is
+// its own skeleton and proportions, so the reference, the facing and the hips' scale are found per trial:
+// - reference `frame0`: the converter's T-pose frame (the rest itself has the legs splayed out); never baked;
+// - scale by the legs: the target's hips-to-ankle height over the trial's (in its T-pose); the hips' height is set from
+//   the trial's floor (the median over the take of the lower ankle's height), so a foot flat on the floor lands on the
+//   target's ankle height whatever the capture's units and floor;
+// - each piece is turned to face the target's front at its start (the hips' heading over its first half second), and
+//   stands at the rest's x/z on its first frame (or its last: anchorEnd);
+// - inPlace: the travel taken off (a 1 s running mean), sway kept; loop: the seam's difference (pose and hips) spread
+//   over the whole piece, so the last frame meets the first without a hitch; smooth: a binomial filter of that many
+//   frames each side (30 a second) on every track, hands always at least `handSmooth` (recorded hands jitter).
+// - mirror: left and right swapped (a second performer from one take).
+const pctl = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
+const binom = k => { const w = [1]; for (let i = 0; i < 2 * k; i++) { w.push(0); for (let j = w.length - 1; j > 0; j--) w[j] += w[j - 1]; } const s = w.reduce((a, b) => a + b, 0); return w.map(x => x / s); };
+/** a filter of `k` frames each side over flat tracks of `dim` values a frame (quaternions kept on one side first) */
+function smoothTrack(v, dim, k, wrap) {
+  if (k <= 0) return v;
+  const n = v.length / dim, w = binom(k), out = new Array(v.length).fill(0);
+  if (dim === 4) for (let i = 1; i < n; i++) { let d = 0; for (let c = 0; c < 4; c++) d += v[4 * i + c] * v[4 * (i - 1) + c]; if (d < 0) for (let c = 0; c < 4; c++) v[4 * i + c] = -v[4 * i + c]; }
+  for (let i = 0; i < n; i++) {
+    for (let j = -k; j <= k; j++) {
+      let m = i + j; if (wrap) m = ((m % (n - 1)) + (n - 1)) % (n - 1); else m = Math.min(n - 1, Math.max(0, m));
+      for (let c = 0; c < dim; c++) out[dim * i + c] += w[j + k] * v[dim * m + c];
+    }
+    if (dim === 4) { let l = 0; for (let c = 0; c < 4; c++) l += out[4 * i + c] ** 2; l = Math.sqrt(l) || 1; for (let c = 0; c < 4; c++) out[4 * i + c] /= l; }
+  }
+  if (wrap) for (let c = 0; c < dim; c++) out[dim * (n - 1) + c] = out[c];
+  return out.map(r4);
+}
+
+async function bakePieces(map, mapFile, o = {}) {
+  const dir = path.dirname(mapFile);
+  const spec = JSON.parse(readFileSync(path.resolve(dir, map.target), 'utf8'));
+  const tgt = targetFromJoints(spec), tb = tgt.bones, hipsName = spec.hips;
+  const fw = new T.Vector3(...(map.forward ?? spec.forward ?? [0, 0, -1])).normalize();
+  const fps0 = map.fps ?? 30, restQ = {};
+  // (rounding: `decimals`, 4 by default; 3 keeps a quaternion within 0.06 degrees and a hip within half a millimetre)
+  const dec = 10 ** (map.decimals ?? 4), rd = x => Math.round(x * dec) / dec; for (const n of tgt.order) restQ[n] = tb[n].quaternion.clone();
+  const mapped = tgt.order.filter(n => map.bones[n]);
+  const hipsTgt = tb[hipsName], hipsRest = hipsTgt.position.clone();
+  const tAnkle = Math.min(wp(tb.FootL).y, wp(tb.FootR).y), tLeg = wp(hipsTgt).y - tAnkle;
+  const ankles = ['FootL', 'FootR'], hands = ['HandL', 'HandR'];
+  const swap = n => n.replace(/L$/, '\0').replace(/R$/, 'L').replace('\0', 'R');
+  const rigs = new Map();
+  /** a trial: its source, the reference frame's refs, the facing, scale and floor */
+  const rigFor = async trial => {
+    if (rigs.has(trial)) return rigs.get(trial);
+    const file = path.resolve(map.trials, trial + '.bvh'), src = await loadSource(file);
+    const S = src.scene, clip = src.animations[0], sb = {}; S.traverse(x => { if (x.isBone) sb[x.name] = x; });
+    for (const [t, s] of Object.entries(map.bones)) if (!sb[s]) throw Error(`${trial}: no bone ${s} (for ${t})`);
+    const mixer = new T.AnimationMixer(S), act = mixer.clipAction(clip); act.setLoop(T.LoopOnce, 1); act.clampWhenFinished = true; act.play();
+    const at = t => { mixer.setTime(Math.min(clip.duration - 1e-4, Math.max(0, t))); S.updateMatrixWorld(true); };
+    at(0);
+    const fwd = new T.Vector3(); for (const [a, b] of map.facing) fwd.add(wp(sb[b]).sub(wp(sb[a]))); fwd.y = 0; fwd.normalize();
+    const Rfix = new T.Quaternion().setFromUnitVectors(fwd, fw);
+    const srcRef = {}, tgtRef = {};
+    for (const b of mapped) {
+      const s = sb[map.bones[b]];
+      srcRef[b] = Rfix.clone().multiply(wq(s));
+      if ((map.upright ?? []).includes(b) || !map.dir?.[b]) { tgtRef[b] = wq(tb[b]); continue; }
+      const [sc, tc] = map.dir[b];
+      const sdir = wp(sb[sc]).sub(wp(s)).applyQuaternion(Rfix).normalize();
+      const tdir = tc ? wp(tb[tc]).sub(wp(tb[b])).normalize() : new T.Vector3(...map.tdir[b]).normalize();
+      tgtRef[b] = new T.Quaternion().setFromUnitVectors(tdir, sdir).multiply(wq(tb[b]));
+    }
+    const hS = sb[map.hips], aS = map.ankles.map(n => sb[n]);
+    const legS = wp(hS).y - Math.min(...aS.map(a => wp(a).y)), scale = tLeg / legS;
+    // the floor: the lower ankle's height, median over the take (frame 0 left out)
+    const lows = []; for (let t = 1 / 120 * 2; t < clip.duration; t += 1 / 30) { at(t); lows.push(Math.min(...aS.map(a => wp(a).y))); }
+    // (a trial on tiptoe or stepping off a box: `trialFloor: { trial: "low" }` takes the lowest twentieth instead)
+    const tf = map.trialFloor?.[trial], floor = tf === 'low' ? pctl(lows, .05) : tf ?? pctl(lows, .5);
+    const r = { trial, S, sb, clip, at, Rfix, srcRef, tgtRef, scale, floor, hS, legS, units: +legS.toFixed(3) };
+    rigs.set(trial, r); return r;
+  };
+
+  const outputs = [], report = [];
+  const only = o.only ? new Set(o.only) : null;
+  for (const out of map.outputs) {
+    const clips = [];
+    for (const pc of out.pieces ?? []) {
+      if (only && !only.has(pc.name) && !only.has(pc.trial)) continue;
+      const R = await rigFor(pc.trial);
+      const fps = pc.fps ?? fps0; // (a slow loop may be kept at 15 a second: half the size)
+      const from = Math.max(pc.from ?? 0, 2 / 120), to = Math.min(pc.to ?? R.clip.duration, R.clip.duration - 1e-4);
+      const n = Math.max(2, Math.round((to - from) * fps) + 1), dur = (n - 1) / fps;
+      // raw world turns and hips, in the target's space, before the piece's own facing
+      const W = [], H = [];
+      for (let i = 0; i < n; i++) {
+        R.at(from + i / fps);
+        const world = {};
+        for (const b of mapped) {
+          const s = R.sb[map.bones[pc.mirror ? swap(b) : b]];
+          let q = R.Rfix.clone().multiply(wq(s)).multiply(R.srcRef[pc.mirror ? swap(b) : b].clone().invert()).multiply(R.tgtRef[pc.mirror ? swap(b) : b]);
+          if (pc.mirror) q = new T.Quaternion(q.x, -q.y, -q.z, q.w); // reflect in the x = 0 plane
+          world[b] = q;
+        }
+        const p = wp(R.hS).applyQuaternion(R.Rfix);
+        if (pc.mirror) p.x = -p.x;
+        W.push(world); H.push(p);
+      }
+      // the piece's facing: the hips' heading over its first half second -> the target's front
+      let yaw = new T.Quaternion();
+      if (pc.face !== 'none') {
+        const h = new T.Vector3(); for (let i = 0; i < Math.min(n, Math.round(fps / 2)); i++) h.add(fw.clone().applyQuaternion(W[i].Hips)); h.y = 0; h.normalize();
+        yaw = new T.Quaternion().setFromUnitVectors(h, fw);
+        if (typeof pc.face === 'number') yaw.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), pc.face));
+      }
+      const p0 = H[0].clone().setY(0);
+      const tracks = {}; for (const b of mapped) tracks[b] = [];
+      const hips = [];
+      let lowAnkle = 1e9, nearHand = 1e9; const standErr = [];
+      for (let i = 0; i < n; i++) {
+        const world = {};
+        for (const b of tgt.order) {
+          const parent = tb[b].parent && tb[b].parent.isBone ? tb[b].parent.name : null;
+          const pw = parent ? world[parent] : new T.Quaternion();
+          if (map.bones[b]) {
+            world[b] = yaw.clone().multiply(W[i][b]);
+            const local = pw.clone().invert().multiply(world[b]);
+            tracks[b].push(local.x, local.y, local.z, local.w);
+          } else world[b] = pw.clone().multiply(restQ[b]);
+        }
+        const d = H[i].clone().sub(p0); const y = d.y; d.y = 0; d.applyQuaternion(yaw).multiplyScalar(R.scale);
+        hips.push(hipsRest.x + d.x, tAnkle + (y - R.floor) * R.scale + (map.hipsLift ?? 0), hipsRest.z + d.z);
+      }
+      if (pc.inPlace) {
+        const w = Math.round(fps / 2), xs = [], zs = [];
+        for (let i = 0; i < n; i++) { let sx = 0, sz = 0, k = 0; for (let j = Math.max(0, i - w); j <= Math.min(n - 1, i + w); j++) { sx += hips[3 * j]; sz += hips[3 * j + 2]; k++; } xs.push(sx / k); zs.push(sz / k); }
+        for (let i = 0; i < n; i++) { hips[3 * i] -= xs[i] - xs[0]; hips[3 * i + 2] -= zs[i] - zs[0]; }
+      }
+      // loop: the seam's difference spread over the piece (each bone's local turn, and the hips; a travelling loop keeps
+      // its travel and only meets in height)
+      if (pc.loop) {
+        for (const b of mapped) {
+          const v = tracks[b], qa = new T.Quaternion().fromArray(v, 0), qb = new T.Quaternion().fromArray(v, 4 * (n - 1));
+          const dq = qa.clone().multiply(qb.clone().invert()), id = new T.Quaternion(), tmp = new T.Quaternion();
+          for (let i = 0; i < n; i++) { tmp.slerpQuaternions(id, dq, i / (n - 1)).multiply(new T.Quaternion().fromArray(v, 4 * i)).normalize(); tmp.toArray(v, 4 * i); }
+        }
+        for (const c of pc.travel ? [1] : [0, 1, 2]) { const dd = hips[c] - hips[3 * (n - 1) + c]; for (let i = 0; i < n; i++) hips[3 * i + c] += dd * i / (n - 1); }
+      }
+      // smoothing (hands at least handSmooth)
+      for (const b of mapped) { const k = Math.max(pc.smooth ?? map.smooth ?? 0, hands.includes(b) ? map.handSmooth ?? 0 : 0); tracks[b] = smoothTrack(tracks[b], 4, k, !!pc.loop); }
+      const hs = smoothTrack(hips, 3, pc.smooth ?? map.smooth ?? 0, !!pc.loop);
+      // anchored at the rest's x/z on the first frame (or the last)
+      const k0 = pc.anchorEnd ? n - 1 : 0, dx = hs[3 * k0] - hipsRest.x, dz = hs[3 * k0 + 2] - hipsRest.z;
+      for (let i = 0; i < n; i++) { hs[3 * i] = rd(hs[3 * i] - dx); hs[3 * i + 1] = rd(hs[3 * i + 1]); hs[3 * i + 2] = rd(hs[3 * i + 2] - dz); }
+      for (const b of mapped) tracks[b] = tracks[b].map(rd);
+      // checks on the baked frames: the lowest ankle, the standing foot's height (median of the lower ankle), hands to trunk
+      for (let i = 0; i < n; i++) {
+        for (const b of mapped) tb[b].quaternion.fromArray(tracks[b], 4 * i);
+        hipsTgt.position.set(hs[3 * i], hs[3 * i + 1], hs[3 * i + 2]); tgt.root.updateMatrixWorld(true);
+        const lo = Math.min(...ankles.map(a => wp(tb[a]).y)); lowAnkle = Math.min(lowAnkle, lo); standErr.push(lo - tAnkle);
+        const A = wp(tb.Hips), B = wp(tb.Chest), line = new T.Line3(A, B), c = new T.Vector3();
+        for (const h of hands) { const p = wp(tb[h]); line.closestPointToPoint(p, true, c); nearHand = Math.min(nearHand, c.distanceTo(p)); }
+      }
+      for (const b of tgt.order) tb[b].quaternion.copy(restQ[b]); hipsTgt.position.copy(hipsRest); tgt.root.updateMatrixWorld(true);
+      const travel = Math.hypot(hs[3 * (n - 1)] - hs[0], hs[3 * (n - 1) + 2] - hs[2]);
+      clips.push({ name: pc.name, source: `${pc.trial} ${from.toFixed(2)}-${to.toFixed(2)} s`, duration: r4(dur), fps, frames: n, ...(pc.loop ? { loop: true } : {}), tracks, hips: hs });
+      report.push({ file: path.basename(out.file), name: pc.name, source: `${pc.trial} ${from.toFixed(1)}-${to.toFixed(1)}`, secs: +dur.toFixed(2), ankleDrop: +(tAnkle - lowAnkle).toFixed(3), footMedian: +pctl(standErr, .5).toFixed(3), handToTrunk: +nearHand.toFixed(3), travel: +travel.toFixed(2), scale: +R.scale.toFixed(4), floor: +R.floor.toFixed(2) });
+    }
+    const data = { meta: { library: map.library, baked: new Date().toISOString(), map: path.basename(mapFile), source: 'CMU BVH trials (see each clip)', target: map.target, hipsBone: hipsName }, clips };
+    outputs.push({ file: out.file, data });
+  }
+  return { outputs, report };
+}
+
 // ── as a command ──
 const isMain = process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 if (isMain) {
@@ -242,7 +412,7 @@ if (isMain) {
   if (!mapFile) { console.log('usage: node tools/bake-ual.js <bone map json> [--only a,b] [--out dir]'); process.exit(1); }
   const only = opt('only')?.split(','), outDir = opt('out');
   const { outputs, report } = await bakeMap(mapFile, { only });
-  for (const r of report) console.log(`${r.file.padEnd(22)} ${r.name.padEnd(17)} ${String(r.secs).padStart(5)} s  ankle drop ${r.ankleDrop ?? '-'}  hand to trunk ${r.handToTrunk ?? '-'}  (${r.source})`);
+  for (const r of report) console.log(`${r.file.padEnd(22)} ${r.name.padEnd(17)} ${String(r.secs).padStart(5)} s  ankle drop ${r.ankleDrop ?? '-'}  hand to trunk ${r.handToTrunk ?? '-'}${r.footMedian != null ? `  foot ${r.footMedian}  travel ${r.travel}  scale ${r.scale} floor ${r.floor}` : ''}  (${r.source})`);
   for (const { file, data } of outputs) {
     if (!data.clips.length) continue;
     const dst = outDir ? path.join(outDir, path.basename(file)) : file;

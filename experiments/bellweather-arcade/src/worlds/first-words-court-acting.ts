@@ -93,7 +93,9 @@ export const COURT_SIT = { down: 'StandToSit', idle: 'ChairSit', up: 'SitToStand
   clear: .09, near: 2.8, far: 5, rest: 6,
   /** (task PM3) each seated clip's hips over the feet, as a share of standing (the baked files: standing .748); the body is
    *  raised onto the seat by this (ChairSit's .444 before) */
-  seatedHips: { ChairSit: .444 / .748, ChairSitF: .52 / .748, SitAnswer: .54 / .748, SitClap: .451 / .748, StandToSit: .444 / .748, LookBackSit: .421 / .748 } as Record<string, number> };
+  seatedHips: { ChairSit: .444 / .748, ChairSitF: .52 / .748, SitAnswer: .54 / .748, SitClap: .451 / .748, StandToSit: .444 / .748, LookBackSit: .421 / .748,
+    // (task AN3) the recorded sitters (cmu-story.json; their stools were lower than our bench, the body is raised to it)
+    StoolChin: .33 / .74, StoolAnkleChin: .383 / .74, StoolLean: .439 / .74, ChairIdle: .497 / .74 } as Record<string, number> };
 
 /** where the eyes go (world metres): the lake is the sky-sea past the outlook (the north, beyond the rail), low */
 export const LOOKS: Record<string, [number, number, number]> = {
@@ -114,7 +116,8 @@ export const COURT_ACTORS: CourtActor[] = [
     slots: [{ id: 'glass-breath-out', at: 8.2, secs: 1.4, kind: 'breath' }],
     // (task AN1) the body on a captured kneel and fix (5.2 s, played over 8.4 s: down, the work, up as he straightens),
     // the authored turns laid lighter over it (the hand left in the air, the look to the lake)
-    clips: [{ at: 0, clip: 'KneelFix', opts: { speed: .62 } }], clipPose: .4,
+    // (task AN3) and on the other turns a recorded old man's tending, bent over the bed from the hips (CMU 80_09, 7.6 s over 10.9 s)
+    clips: [{ at: 0, clip: 'KneelFix', opts: { speed: .62 }, every: 2, on: 0 }, { at: 0, clip: 'StoopTend', opts: { speed: .7, blend: .5 }, every: 2, on: 1 }], clipPose: .4,
     perf: { secs: 11, vary: .12, gap: [0, 1.2], keys: [
       { at: 0, pose: P({ Spine: [-.18, 0, 0], Chest: [-.06, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.32, 0, 0] }), look: 'flowers', feel: null, cue: 'curiosity', sound: .7 },
       { at: 1.7, pose: P({ Spine: [-.42, 0, 0], Chest: [-.16, 0, 0], UpperArmR: [1.05, 0, -.18], LowerArmR: [.25, 0, 0], Head: [-.2, 0, 0], UpperLegL: [.25, 0, 0], LowerLegL: [-.4, 0, 0] }), look: 'flowers', sound: 1 },
@@ -200,7 +203,7 @@ export const COURT_ACTORS: CourtActor[] = [
       { at: 6, pose: P({}), look: 'benchB' },
       { at: 10, pose: P({}) },
     ] } },
-  { id: 'benchB', seed: 118, at: [-4.0, 8.12], face: 0, sound: { kind: 'hum', notes: [60, 62, 64, 62], every: 3.4 }, rest: 'quiet', sit: { start: 'seated', idles: [{ clip: 'SitAnswer', secs: 9.6, pace: .9 }, { clip: 'ChairSit', secs: 6 }, { clip: 'SitClap', secs: 0 }, { clip: 'ChairSit', secs: 5 }] },
+  { id: 'benchB', seed: 118, at: [-4.0, 8.12], face: 0, sound: { kind: 'hum', notes: [60, 62, 64, 62], every: 3.4 }, rest: 'quiet', sit: { start: 'seated', idles: [{ clip: 'SitAnswer', secs: 9.6, pace: .9 }, { clip: 'StoolAnkleChin', secs: 11, pace: .8 }, { clip: 'SitClap', secs: 0 }, { clip: 'StoolChin', secs: 9, pace: .8 }, { clip: 'ChairSit', secs: 5 }] },   // (task AN3) chin in hand, an ankle up on the knee: recorded (CMU 14_30, 13_04)
     perf: { secs: 12, vary: .1, gap: [0, 1], keys: [
       { at: 0, pose: P({}), look: 'sky', feel: null, cue: 'calm', sound: .3 },
       { at: 5, pose: P({}), look: 'lake' },

@@ -9,7 +9,10 @@ import { loadBakedClips } from '../zip-rig';
 // (task AN2) Meshy's acting clips, baked from our own rigged Mira (tools/bonemaps/meshy-mixamo.json), in four files loaded
 // only where they are used (useClipFiles): talking and greeting, sitting, feeling in the body; `meshyOther` for the stage.
 export const CLIP_FILES = { core: '/characters/zip-ual-clips.json', acting: '/characters/ual-acting.json', other: '/characters/ual-other.json',
-  talk: '/characters/meshy-talk.json', sit: '/characters/meshy-sit.json', feel: '/characters/meshy-feel.json', meshyOther: '/characters/meshy-other.json' } as const;
+  talk: '/characters/meshy-talk.json', sit: '/characters/meshy-sit.json', feel: '/characters/meshy-feel.json', meshyOther: '/characters/meshy-other.json',
+  // (task AN3) recorded performers (the CMU library, tools/bonemaps/cmu.json): the crowd's idles, waiting, laughing and
+  // cheering; the talking pairs; the story's moments (a wave, planting, a lean); Zip's candidates and the rest for the stage
+  cmuCrowd: '/characters/cmu-crowd.json', cmuTalk: '/characters/cmu-talk.json', cmuStory: '/characters/cmu-story.json', cmuOther: '/characters/cmu-other.json' } as const;
 export type ClipFile = keyof typeof CLIP_FILES;
 /** which file each acting clip is in (so a body knows whether to wait for it) */
 export const ACTING_CLIPS = ['CrouchIdle', 'CrouchWalk', 'KneelFix', 'HitChest', 'HitHead', 'Push', 'SitDown', 'SitUp', 'SpellEnter', 'SpellIdle', 'SpellCast', 'SpellExit', 'TorchIdle', 'Driving', 'Death'];

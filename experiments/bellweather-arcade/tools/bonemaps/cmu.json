@@ -1,0 +1,602 @@
+{
+ "about": "The CMU Graphics Lab motion-capture library (task AN3): real recorded performers, BVH from the cgspeed conversion (120 a second, 31 joints, a T-pose added as frame 1, no fingers or face), one file per trial in git-ignored assets/third-party/cmu-mocap/bvh/. Each piece is cut out of a trial (from/to in seconds), resampled to 30 a second and baked onto the shared 17-bone clip skeleton. Reference: the T-pose frame (the rest has the legs splayed). The hips' height comes from the legs' ratio and the trial's floor (bake-ual.js, bakePieces). Neck -> Neck1 (the upper neck), Chest -> Spine1; the clavicles (LeftShoulder) have no target bone, so a shoulder raised in a shrug is carried only by the arm's direction. Hands point down their index (LeftHandIndex1: LeftFingerBase sits at the hand's own place).",
+ "library": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for research and commercial projects; created with funding from NSF EIA-0196217",
+ "trials": "../../assets/third-party/cmu-mocap/bvh",
+ "target": "target-17.json",
+ "fps": 30,
+ "facing": [
+  [
+   "LeftFoot",
+   "LeftToeBase"
+  ],
+  [
+   "RightFoot",
+   "RightToeBase"
+  ]
+ ],
+ "hips": "Hips",
+ "ankles": [
+  "LeftFoot",
+  "RightFoot"
+ ],
+ "handSmooth": 2,
+ "bones": {
+  "Hips": "Hips",
+  "Spine": "Spine",
+  "Chest": "Spine1",
+  "Neck": "Neck1",
+  "Head": "Head",
+  "UpperArmL": "LeftArm",
+  "LowerArmL": "LeftForeArm",
+  "HandL": "LeftHand",
+  "UpperArmR": "RightArm",
+  "LowerArmR": "RightForeArm",
+  "HandR": "RightHand",
+  "UpperLegL": "LeftUpLeg",
+  "LowerLegL": "LeftLeg",
+  "FootL": "LeftFoot",
+  "UpperLegR": "RightUpLeg",
+  "LowerLegR": "RightLeg",
+  "FootR": "RightFoot"
+ },
+ "dir": {
+  "UpperArmL": [
+   "LeftForeArm",
+   "LowerArmL"
+  ],
+  "LowerArmL": [
+   "LeftHand",
+   "HandL"
+  ],
+  "HandL": [
+   "LeftHandIndex1",
+   null
+  ],
+  "UpperArmR": [
+   "RightForeArm",
+   "LowerArmR"
+  ],
+  "LowerArmR": [
+   "RightHand",
+   "HandR"
+  ],
+  "HandR": [
+   "RightHandIndex1",
+   null
+  ],
+  "UpperLegL": [
+   "LeftLeg",
+   "LowerLegL"
+  ],
+  "LowerLegL": [
+   "LeftFoot",
+   "FootL"
+  ],
+  "FootL": [
+   "LeftToeBase",
+   null
+  ],
+  "UpperLegR": [
+   "RightLeg",
+   "LowerLegR"
+  ],
+  "LowerLegR": [
+   "RightFoot",
+   "FootR"
+  ],
+  "FootR": [
+   "RightToeBase",
+   null
+  ]
+ },
+ "tdir": {
+  "HandL": [
+   0,
+   -1,
+   -0.05
+  ],
+  "HandR": [
+   0,
+   -1,
+   -0.05
+  ],
+  "FootL": [
+   0,
+   -0.35,
+   -1
+  ],
+  "FootR": [
+   0,
+   -0.35,
+   -1
+  ]
+ },
+ "upright": [
+  "Hips",
+  "Spine",
+  "Chest",
+  "Neck",
+  "Head"
+ ],
+ "outputs": [
+  {
+   "file": "public/characters/cmu-crowd.json",
+   "about": "the crowd: waiting and standing idles, laughing, joy (town-people.ts, the film's crowd)",
+   "pieces": [
+    {
+     "name": "WaitIdle",
+     "trial": "40_10",
+     "from": 6.0,
+     "to": 11.5,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "HandsOnHips",
+     "trial": "40_10",
+     "from": 12.5,
+     "to": 18.5,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "CheckWatch",
+     "trial": "40_10",
+     "from": 19.0,
+     "to": 22.2
+    },
+    {
+     "name": "WaitArms",
+     "trial": "40_10",
+     "from": 39.0,
+     "to": 47.0,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "Waiting",
+     "trial": "141_20",
+     "from": 0.4,
+     "to": 6.2,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "LaughBelly",
+     "trial": "80_44",
+     "from": 0.6,
+     "to": 7.4
+    },
+    {
+     "name": "LaughBig",
+     "trial": "79_70",
+     "from": 0.6,
+     "to": 5.8
+    },
+    {
+     "name": "LaughSmall",
+     "trial": "13_14",
+     "from": 0.4,
+     "to": 9.0
+    },
+    {
+     "name": "JoyArms",
+     "trial": "79_69",
+     "from": 0.6,
+     "to": 5.4
+    },
+    {
+     "name": "WaveBoth",
+     "trial": "143_25",
+     "from": 2.0,
+     "to": 5.3
+    }
+   ]
+  },
+  {
+   "file": "public/characters/cmu-talk.json",
+   "about": "talking: the two-person conversation (A and B of one take, so they answer each other), walking while talking, shrugs, a point, a peek-a-boo",
+   "pieces": [
+    {
+     "name": "ConvA",
+     "trial": "18_08",
+     "from": 0.3,
+     "to": 17.2,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "ConvB",
+     "trial": "19_08",
+     "from": 0.3,
+     "to": 17.2,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "ConvWalkA",
+     "trial": "18_09",
+     "inPlace": true
+    },
+    {
+     "name": "ConvWalkB",
+     "trial": "19_09",
+     "inPlace": true
+    },
+    {
+     "name": "ShrugOpen",
+     "trial": "141_21",
+     "from": 0.2,
+     "to": 2.15
+    },
+    {
+     "name": "ShrugSmall",
+     "trial": "111_25",
+     "from": 0.2,
+     "to": 2.3
+    },
+    {
+     "name": "PeekABoo",
+     "trial": "141_18",
+     "from": 0.2,
+     "to": 3.1
+    }
+   ]
+  },
+  {
+   "file": "public/characters/cmu-story.json",
+   "about": "the story's people: Mira's wave and curtsey, the old man's tending, leaning on a rail, sitting on a stool or chair (chin in hand), the child's reach up",
+   "pieces": [
+    {
+     "name": "WaveHello",
+     "trial": "141_16",
+     "from": 0.15,
+     "to": 2.4
+    },
+    {
+     "name": "WaveSmall",
+     "trial": "113_27",
+     "from": 0.2,
+     "to": 2.85
+    },
+    {
+     "name": "Curtsey",
+     "trial": "141_26",
+     "from": 0.2,
+     "to": 3.2
+    },
+    {
+     "name": "StoopTend",
+     "trial": "80_09",
+     "from": 4.6,
+     "to": 12.2
+    },
+    {
+     "name": "RailLean",
+     "trial": "22_18",
+     "from": 1.0,
+     "to": 4.4,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "StoolLean",
+     "trial": "23_18",
+     "from": 0.2,
+     "to": 4.4,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "StoolChin",
+     "trial": "13_04",
+     "from": 4.0,
+     "to": 8.5,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "StoolAnkleChin",
+     "trial": "14_30",
+     "from": 17.4,
+     "to": 21.2,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "ChairIdle",
+     "trial": "114_05",
+     "from": 0.5,
+     "to": 10.5,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "ReachUp",
+     "trial": "13_10",
+     "from": 0.4,
+     "to": 3.6
+    }
+   ]
+  },
+  {
+   "file": "public/characters/cmu-other.json",
+   "about": "the stage only: Zip's candidates (bow, startle, duck, hand to chest, look around, run to a stop, getting up), more sitting, walks, laughs and gestures, and pieces judged not for us",
+   "pieces": [
+    {
+     "name": "BowDeep",
+     "trial": "111_02",
+     "from": 0.3,
+     "to": 3.45
+    },
+    {
+     "name": "BowLow",
+     "trial": "113_02",
+     "from": 0.3,
+     "to": 4.3
+    },
+    {
+     "name": "Startle",
+     "trial": "142_16",
+     "from": 1.8,
+     "to": 5.6
+    },
+    {
+     "name": "StartleJump",
+     "trial": "142_16",
+     "from": 42.4,
+     "to": 45.2
+    },
+    {
+     "name": "Duck",
+     "trial": "77_09",
+     "from": 1.4,
+     "to": 4.2
+    },
+    {
+     "name": "HandChest",
+     "trial": "79_73",
+     "from": 0.8,
+     "to": 6.6
+    },
+    {
+     "name": "LookAround",
+     "trial": "139_01",
+     "from": 0.8,
+     "to": 6.4
+    },
+    {
+     "name": "CarefulSearch",
+     "trial": "77_25",
+     "from": 0.3,
+     "to": 5.4
+    },
+    {
+     "name": "RunStop",
+     "trial": "143_02"
+    },
+    {
+     "name": "RunQuickStop",
+     "trial": "127_05"
+    },
+    {
+     "name": "JogStop",
+     "trial": "16_08"
+    },
+    {
+     "name": "GetUpKneel",
+     "trial": "111_06",
+     "from": 8.0,
+     "to": 11.6
+    },
+    {
+     "name": "GetUpFloor",
+     "trial": "111_08",
+     "from": 3.4,
+     "to": 11.6
+    },
+    {
+     "name": "GetUpSit",
+     "trial": "111_07",
+     "from": 7.8,
+     "to": 15.2
+    },
+    {
+     "name": "StepDown",
+     "trial": "83_08",
+     "from": 0.3,
+     "to": 3.7
+    },
+    {
+     "name": "StepWalkDown",
+     "trial": "141_08"
+    },
+    {
+     "name": "WalkPlain",
+     "trial": "69_06",
+     "from": 6.0,
+     "to": 14.0,
+     "loop": true,
+     "inPlace": true
+    },
+    {
+     "name": "CarefulWalk",
+     "trial": "91_18",
+     "from": 6.0,
+     "to": 14.0,
+     "loop": true,
+     "inPlace": true
+    },
+    {
+     "name": "DepressedWalk",
+     "trial": "91_14",
+     "from": 5.0,
+     "to": 9.5,
+     "loop": true,
+     "inPlace": true
+    },
+    {
+     "name": "SadWalkFwd",
+     "trial": "82_10"
+    },
+    {
+     "name": "Thinker",
+     "trial": "74_12",
+     "from": 0.2,
+     "to": 2.45
+    },
+    {
+     "name": "IdleGuard",
+     "trial": "140_06",
+     "from": 3.0,
+     "to": 9.0,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "HappyStep",
+     "trial": "142_08",
+     "from": 6.0,
+     "to": 12.0,
+     "loop": true,
+     "inPlace": true
+    },
+    {
+     "name": "ReachTiptoe",
+     "trial": "15_07",
+     "from": 6.6,
+     "to": 8.6
+    },
+    {
+     "name": "WalkTest",
+     "trial": "141_19",
+     "from": 0.1,
+     "to": 9.8
+    },
+    {
+     "name": "WaitShift",
+     "trial": "40_10",
+     "from": 32.0,
+     "to": 38.5,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "LaughThrow",
+     "trial": "13_14",
+     "from": 9.0,
+     "to": 12.4
+    },
+    {
+     "name": "LaughHard",
+     "trial": "14_17",
+     "from": 0.2,
+     "to": 3.4
+    },
+    {
+     "name": "PointFar",
+     "trial": "13_27",
+     "from": 19.6,
+     "to": 23.2
+    },
+    {
+     "name": "WaveOverhead",
+     "trial": "13_27",
+     "from": 14.8,
+     "to": 18.0
+    },
+    {
+     "name": "Gesture",
+     "trial": "13_27",
+     "from": 0.4,
+     "to": 5.6
+    },
+    {
+     "name": "StoolChin2",
+     "trial": "13_04",
+     "from": 33.0,
+     "to": 39.5,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "StoolDown",
+     "trial": "13_04",
+     "from": 1.4,
+     "to": 4.0,
+     "anchorEnd": true
+    },
+    {
+     "name": "StoolUp",
+     "trial": "13_04",
+     "from": 8.4,
+     "to": 10.6
+    },
+    {
+     "name": "StoolFidget",
+     "trial": "13_05",
+     "from": 6.0,
+     "to": 10.6,
+     "loop": true,
+     "inPlace": true,
+     "fps": 15
+    },
+    {
+     "name": "StoolSwing",
+     "trial": "14_29",
+     "from": 3.4,
+     "to": 6.6,
+     "loop": true,
+     "inPlace": true
+    },
+    {
+     "name": "ChairUp",
+     "trial": "114_05",
+     "from": 12.5,
+     "to": 15.6
+    },
+    {
+     "name": "ChairDown",
+     "trial": "114_05",
+     "from": 16.0,
+     "to": 19.2,
+     "anchorEnd": true
+    },
+    {
+     "name": "SadWalk",
+     "trial": "91_13",
+     "from": 5.5,
+     "to": 17.0,
+     "loop": true,
+     "inPlace": true
+    },
+    {
+     "name": "Mope",
+     "trial": "141_27",
+     "from": 0.2,
+     "to": 4.5
+    }
+   ]
+  }
+ ],
+ "trialFloor": {
+  "83_08": "low",
+  "13_10": "low",
+  "141_08": "low"
+ },
+ "decimals": 3
+}
