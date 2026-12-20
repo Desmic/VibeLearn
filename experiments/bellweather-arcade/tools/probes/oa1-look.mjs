@@ -36,6 +36,21 @@ const SPOTS = {
   over: async () => page.evaluate(() => window.__arcade.frame([-10, 40, 40], [60, -55, -30])),
   // (fourth pass) the lean spot at a person's eye height (1.6 m over the floor), looking out over the rail to the wall
   sit: async () => page.evaluate(() => window.__arcade.frame([-2.8, 1.5, 2.2], [-6.2, .4, -.7])),
+  // (sixth pass) the way on from the court, standing where the player stands, the play camera's pitch and zoom; -b looks back
+  ...Object.fromEntries([['dark', 1.7, -3.4], ['door', 2.5, -9.6], ['gap', 2.5, -13.6], ['land', 2.5, -21.6], ['pool', 2.5, -27.4], ['rim', 2.5, -35.6], ['seal', 2.5, -40.2], ['beyond', 2.5, -50.5]]
+    .flatMap(([n, x, z]) => [[n, async () => page.evaluate(([x, z, p, zz]) => window.__arcade.pose(x, z, 0, p, zz, 0), [x, z, P, Z])],
+      [n + '-b', async () => page.evaluate(([x, z, p, zz]) => window.__arcade.pose(x, z, Math.PI, p, zz, Math.PI), [x, z, P, Z])]])),
+  // (sixth pass) bisect: the water view with groups hidden (restored at the next spot), to find a thing that will not pick
+  ...Object.fromEntries([['wx1', 'oa-shore'], ['wx2', 'lake-wall'], ['wx3', 'painted-landmarks,painted-backdrop'], ['wx4', 'horizon-clouds,city'], ['wx5', 'far-net,blossom-isle-greybox,island-dressing:blossom-isle,painted-life,painted-promenade'], ['wx6', 'nanite-swarm'], ['wx7', 'dream-air,light-streams,foot-glow,water-mist,way-motes'], ['wx8', 'court-scene,court-kit,banners,sayings,speech-puzzle,made-things,dream-made,bell-frame,Zip'], ['wx9', 'R0'], ['wx10', 'court-place'], ['wx11', 'ANON']]
+    .map(([n, names]) => [n, async () => page.evaluate(names => { const sc = window.__vlDebug.scene, L = names.split(',');
+      for (const o of window.__oaHid ?? []) o.visible = true; window.__oaHid = [];
+      sc.traverse(o => { if (o.visible && L.some(x => o.name === x || (x === 'oa-shore' && o.name.startsWith('oa-shore')))) { o.visible = false; window.__oaHid.push(o); } });
+      const r0 = sc.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50);
+      for (const c of sc.children) if (c.visible && ((L.includes('R0') && c === r0) || (L.includes('ANON') && c !== r0 && !c.name && !c.isLight && c.type !== 'Object3D'))) { c.visible = false; window.__oaHid.push(c); }
+      window.__arcade.frame([-6, 2.2, 1], [60, 14, -6]); }, names)])),
+  tb1: async () => page.evaluate(() => { const sc = window.__vlDebug.scene; for (const o of window.__oaHid ?? []) o.visible = true; window.__oaHid = [];
+    for (const n of ['painted-backdrop', 'painted-landmarks', 'half-garden', 'far-net']) { const o = sc.getObjectByName(n); if (o?.visible) { o.visible = false; window.__oaHid.push(o); } }
+    window.__arcade.pose(2.5, -40.2, Math.PI, ...[window.__arcade.snapshot().view].map(v => [v.pitch, v.zoom])[0], Math.PI); }),
   under: async () => page.evaluate(() => window.__arcade.frame([-5.6, 1.6, -2.4], [30, 20, 2])),
   lean: async () => page.evaluate(() => window.__arcade.frame([6.0, 1.73, .8], [200, 22, -6])),
   rail: async () => page.evaluate(() => window.__arcade.frame([2, 1.7, -4], [80, 6, -40])),
@@ -48,6 +63,7 @@ for (const sz of sizes) {
   await page.setViewportSize({ width: w, height: hh }); await page.waitForTimeout(800);
   for (const s of spots) {
     await page.evaluate(() => window.__arcade.frame(null));
+    if (!s.startsWith('wx') && !s.startsWith('tb')) await page.evaluate(() => { for (const o of window.__oaHid ?? []) o.visible = true; window.__oaHid = []; });
     await SPOTS[s](); await page.waitForTimeout(400);
     if (arg('live', '')) await page.waitForTimeout(1200);
     await page.screenshot({ path: `${h.OUT}/${s}-${sz}.png` });
@@ -106,7 +122,9 @@ if (arg('deep', '')) {
 }
 if (arg('time', '')) {
   await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(800);
-  await page.evaluate(([p, z]) => window.__arcade.pose(-1.0, 2.6, 0, .2, 4, 0), [P, Z]); await page.waitForTimeout(2500);
+  // --timeat <spot>: time at one of the spots instead (sixth pass: the way's stops)
+  if (arg('timeat', '')) { await page.evaluate(() => window.__arcade.frame(null)); await SPOTS[arg('timeat', '')](); await page.waitForTimeout(2500); }
+  else { await page.evaluate(([p, z]) => window.__arcade.pose(-1.0, 2.6, 0, .2, 4, 0), [P, Z]); await page.waitForTimeout(2500); }
   const g = await page.evaluate(async () => {
     const r = window.__vlDebug.renderer, gl = r.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
     if (!ext) return null;

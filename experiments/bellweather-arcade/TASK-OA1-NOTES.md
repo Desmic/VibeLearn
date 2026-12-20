@@ -206,3 +206,31 @@ Measurements (RTX, 844x390 High, first spot, --time 1, alternated): oa=1 9.48 / 
 Wall share: first 17.3 %, water 54.6 %, lean 69.2 %.
 Still furthest: the lit floor reads cream at 1920 but still cool grey-lavender at 844 in the shaded left half; the fin; the tree's
 crown silhouette from the first view is still a dome; the shore town reads as a flat facade sheet close up.
+
+## Sixth pass (supervisor, after commit cce8cb5) — stills in quality/oa1/after6/ (sheets: sheet-way-844x390.png, sheet-court-844x390.png)
+A1 ring of dark strokes: found by bisecting the scene in the water view (probe spots wx1..wx11, tb1). The court's old unnamed group
+   (r0) holds it: child 187, an old world.ts tree() group at about (6,3,4) whose 'leaf-cards' are hidden, so only its dark bark tubes
+   (colour 806069, sunlitBlossomBark) show; seen from the court they read as a ring of bars over the lake. Rule in restyleAll: an r0
+   tree group whose leaf-cards are hidden goes whole (userData.oaBare). Not a story piece. Also hidden: r0 child 55, a far group of
+   pale discs about 230 m out (OA_PALETTE.hideSky). Wrongly suspected and removed first: my own two lake garden isles
+   (OA_LAKE_LIFE.isles now []; their mounds and crowns did not show on the wall's curve).
+A2 'First loaf · festival canopy' hidden (OA_PALETTE.hide).
+A3 shaded paving tinted rose (paving shader at opaque_fragment, OA_PALETTE.paving.shadeWarm [1.14,.97,.95] where lit/albedo is low).
+B4 spots (probe): dark, door, gap, land, pool, rim, seal, beyond, each with -b looking back (pose at the stop, play pitch and zoom).
+   Per stop (844x390):
+   - dark (1.7,-3.4): this world (court beds, banners, bells, wall right). Back: same. Good.
+   - door (2.5,-9.6): court edge; ahead the pale-lavender old spire quarter and statue towers (left), the hanging skyship over the gap,
+     the red-fin hall (fits). Back: court, good.
+   - gap (2.5,-13.6): skyship overhead (old toy), sign posts, the old lavender towers; back: the court's edge was a navy slab (now stone).
+   - land (2.5,-21.6): isle ground was a blurry photo texture (now warm rock); wall right, waterfalls; old pale towers left.
+     Back: court floating as a plate; blue glass towers below right (old city, not found by pick: not city_body, not r0).
+   - pool (2.5,-27.4) / rim: pool, hall, wall in view: closest to the paintings on the way. Back: as land-b.
+   - seal (2.5,-40.2): seal disc, hall; back: blue towers, the play's own navy door box (inward-door, 7d6a8a, the play's; left).
+   - beyond (2.5,-50.5): camera inside the seal ring (not a useful stop before the seal opens).
+B5 done: the free isles under the way (materials city_gen_isle-s/-m, also city_body) in warm rock (OA_PALETTE.wayRockLook);
+   the court's old navy edge box (r0, 203448) recoloured warm stone. Not done: new planting/banners on the isles (the play's marks and
+   things stand on them; a bed system at isle height is needed), the blue towers, the skyship, the pale spire quarter.
+B6 order (furthest first): land-b/pool-b/seal-b (court as floating plate, blue towers, empty cloud below), gap (skyship, old towers),
+   land (pale towers left, pink-lavender shade on the rock), door, seal, pool/rim, dark.
+Measurements (RTX, 844x390 High, --timeat land-b, alternated): oa=1 median 16.67 / 14.95 ms (p25 11.56 / 11.06), oa=0 18.32 / 15.56
+   (p25 10.76 / 10.49): the medians are noisy here (p90 20-25 ms at this stop for both); by p25 about +0.7 ms.

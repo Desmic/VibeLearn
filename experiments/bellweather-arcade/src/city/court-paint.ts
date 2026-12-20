@@ -456,9 +456,11 @@ export function facadeMaterial(wall: LakeWall) {
 /** (third pass) the hanging isles' rock repainted: cream to rose in light, violet in shade (the paintings'), their red trees
  *  kept red; lit a little by itself (one sees them from below) */
 export function warmRock(m: T.MeshStandardMaterial, o: { lit: string; mid: string; shade: string; glow: number }) {
+  if (m.userData.oaRock) return m; m.userData.oaRock = 1;   // (sixth pass) safe to apply twice
   const U = { uRockLit: { value: new T.Color(o.lit) }, uRockMid: { value: new T.Color(o.mid) }, uRockShade: { value: new T.Color(o.shade) } };
   const before = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (sh, r) => {
+    if (sh.fragmentShader.includes('uRockLit')) { before(sh, r); return; }
     Object.assign(sh.uniforms, U);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRockLit, uRockMid, uRockShade;')
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -645,6 +647,10 @@ export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass') {
         .replace('#include <project_vertex>', '#include <project_vertex>\n  vOaPW = (modelMatrix * vec4(transformed, 1.)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOaPW;\nfloat oaPvH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat oaPvN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(oaPvH(i), oaPvH(i + vec2(1, 0)), f.x), mix(oaPvH(i + vec2(0, 1)), oaPvH(i + vec2(1, 1)), f.x), f.y); }');
       sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ' + OA_PALETTE.paving.selfLight.toFixed(2) + ';');
+      // (sixth pass) the floor in shade leans rose-violet, not blue-grey: where the light leaves the stone (lit / albedo low), tint it
+      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float oaLit = dot(outgoingLight, vec3(.3, .59, .11)) / max(dot(diffuseColor.rgb, vec3(.3, .59, .11)), .05);
+    outgoingLight *= mix(vec3(1.), vec3(${OA_PALETTE.paving.shadeWarm.join(', ')}), 1. - smoothstep(.35, .95, oaLit)); }
+  #include <opaque_fragment>`);
     }
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 ' + Object.keys(UU).join(', ') + ';')
       // (fifth pass) banners after the vertex colours (some carry their stripes there), the rest after the map

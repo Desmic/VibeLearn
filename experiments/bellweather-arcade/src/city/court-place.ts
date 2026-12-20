@@ -99,7 +99,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   //  - the banners: painted-promenade's BannerCloth and the 'banners' group: navy to teal, red to coral, marks to cream;
   //  - court-kit's kit_bellbrass material paler; its sign posts and canopy posts slimmer (scale across only); vines up the
   //    bell frame's two posts
-  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0 };
+  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0, way: 0 };
   const bb2 = new T.Box3(), sz2 = new T.Vector3(), m4a = new T.Matrix4(), pa = new T.Vector3(), qa = new T.Quaternion(), sa = new T.Vector3();
   const restyleAll = () => {
     const r0 = scene.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50);
@@ -138,6 +138,22 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     // the pinwheel kite on the west planter: a vertex-coloured mesh of the court's own group, found by where it stands
     r0?.traverse(o => { const me = o as T.Mesh; if (!me.isMesh || !me.visible || !(me.material as T.Material)?.vertexColors) return; bb2.setFromObject(me); bb2.getCenter(sz2);
       if (OA_PALETTE.hideAt.some(p => sz2.distanceTo(new T.Vector3(...p)) < .6)) { me.visible = false; styled.hidden++; } });
+    // (sixth pass) the old court group's far sky pieces (the ring of dark strokes over the lake)
+    if (r0) for (const o of r0.children) if (o.visible && (o as T.Group).isGroup) { bb2.setFromObject(o); if (bb2.isEmpty()) continue; bb2.getCenter(sz2);
+      if (sz2.y > OA_PALETTE.hideSky.y && Math.hypot(sz2.x, sz2.z) > OA_PALETTE.hideSky.dist) { o.visible = false; styled.hidden++; o.userData.oaSky = 1; } }
+    // (sixth pass) the old trees left bare: an old tree (world.ts tree(): a group of bark tubes and 'leaf-cards') whose cards are
+    // hidden or gone shows only its dark branches, which read as the ring of dark strokes over the lake; the whole tree goes
+    r0?.traverse(o => { if (!(o as T.Group).isGroup || !o.visible || o === r0) return; const lc = o.children.find(c => c.name === 'leaf-cards');
+      const bark = o.children.some(c => (c as T.Mesh).isMesh && c.name !== 'leaf-cards');
+      if (lc && !lc.visible && bark) { o.visible = false; styled.hidden++; o.userData.oaBare = 1; } });
+    // ...and the old court's loose bark meshes in the blossom-bark colour (child 187 at about (6,3,4): the strokes themselves)
+    if (r0) for (const o of r0.children) { const mm = (o as T.Mesh).material as T.MeshLambertMaterial;
+      if ((o as T.Mesh).isMesh && o.visible && mm?.color && !Array.isArray(mm) && OA_PALETTE.bareBark.includes(mm.color.getHexString())) { o.visible = false; styled.hidden++; o.userData.oaBare = 1; } }
+    // (sixth pass) the way on from the court: the free isles under the path in warm rock; the old navy edge box recoloured
+    scene.getObjectByName('city')?.traverse(o => { const sm = (o as T.Mesh).material as T.MeshStandardMaterial;
+      if ((o as T.Mesh).isMesh && sm && !Array.isArray(sm) && OA_PALETTE.wayRock.includes(sm.name) && !sm.userData.oaRock) { warmRock(sm, OA_PALETTE.wayRockLook); sm.needsUpdate = true; styled.way++; } });
+    r0?.traverse(o => { const mm = (o as T.Mesh).material as T.MeshLambertMaterial; const to = (o as T.Mesh).isMesh && mm?.color && !Array.isArray(mm) ? OA_PALETTE.recolor[mm.color.getHexString()] : undefined;
+      if (to) { mm.color.set(to); styled.way++; } });
     r0?.traverse(o => { const mm = (o as T.Mesh).material as T.MeshLambertMaterial; if ((o as T.Mesh).isMesh && mm?.color && !Array.isArray(mm) && OA_PALETTE.foliageColors.includes(mm.color.getHexString()) && restyleFoliage(mm)) styled.toy++; });
     const frame = scene.getObjectByName('kit-bell-frame');
     if (frame && !frame.userData.oaVines) { frame.userData.oaVines = true; let k = 0;

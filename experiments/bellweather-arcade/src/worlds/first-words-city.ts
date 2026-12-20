@@ -648,14 +648,20 @@ export const OA_SHRUB_SPOTS: [number, number, number, number][] = [
  *  cream; the bellbrass posts paler, the bell frame's and the arrival canopy's posts slimmer (`slim`, across only), and
  *  climbing flowers up the bell frame's two posts */
 export const OA_PALETTE = {
-  paving: { cream: '#fbe4c2', cream2: '#f6d9b6', sand: '#eec9a0', selfLight: .14, shade: '#b996b6', keepSat: [.12, .3] as [number, number] },
+  paving: { cream: '#fbe4c2', cream2: '#f6d9b6', sand: '#eec9a0', selfLight: .14, shade: '#b996b6', shadeWarm: ['1.14', '.97', '.95'], keepSat: [.12, .3] as [number, number] },
   banners: { teal: '#22808a', tealLit: '#4fb8b0', coral: '#ef6a50', cream: '#fbf0dc' },
   brass: { toward: '#f4e2bc', k: .42 }, slim: .7, slimPieces: ['sign_post', 'canopy_post'],
   // (fifth pass) the old planting's teal leaves and magenta blooms (court-paint.ts restyleFoliage)
   foliage: { green: '#3f6f3a', green2: '#8fb35e', bloom: '#e8604e', bloom2: '#ffd9c8' },
   // (fifth pass) old toy-style things in view of the court: `hide` by name (prefix) in the new court; `banner` restyled with the
   // banners' palette; `foliage` groups restyled as planting (names of the groups, or a material colour in the court's own group)
-  hide: ['city-life:city-craft', 'city-kite-lines', 'garden-envelopes'], hideLinesIn: ['half-garden'], birds: { names: ['garden-birds'], color: '#fff3e4' }, hideAt: [[-4.2, 1.8, 5.6]] as [number, number, number][], banner: ['First loaf · festival canopy'], foliageGroups: ['half-garden'], foliageColors: ['2a766b'],
+  hide: ['city-life:city-craft', 'city-kite-lines', 'garden-envelopes', 'First loaf · festival canopy'], hideLinesIn: ['half-garden'], birds: { names: ['garden-birds'], color: '#fff3e4' }, hideAt: [[-4.2, 1.8, 5.6]] as [number, number, number][],
+  // (sixth pass) the way on: the city's free isles under the path (and their kin) in the hanging isles' warm rock, the court's old
+  // navy edge box (seen from the way, looking back) in warm stone
+  // (sixth pass) the old court group's far sky pieces (the ring of dark strokes over the lake: an unnamed group of five meshes about
+  // 230 m out and 85 m up): its groups farther than `dist` and higher than `y` are hidden in the new court
+  hideSky: { dist: 150, y: 40 }, bareBark: ['806069'],
+  wayRock: ['city_gen_isle-s', 'city_gen_isle-m', 'city_body'], wayRockLook: { lit: '#fbe7cc', mid: '#efc9a8', shade: '#c49a9c', glow: .22 }, recolor: { '203448': '#dcb9a4' } as Record<string, string>, banner: [] as string[], foliageGroups: ['half-garden'], foliageColors: ['2a766b'],
   vine: { per: 26, turns: 2.4, r: .16, size: [.32, .52] as [number, number] },
 };
 /** (fourth pass) life on the water (court-paint.ts buildLakeLife): from the court the flat lake lies too far below to see past
@@ -668,7 +674,9 @@ export const OA_LAKE_LIFE = {
   boats: [{ u: .478, v: .21, du: .00018, dv: .0022, ph: .4, sail: '#f26b4f' }, { u: .462, v: .25, du: -.00014, dv: -.0018, ph: 2.2, sail: '#fff3e2' },
     { u: .492, v: .185, du: .0001, dv: .0016, ph: 4.1, sail: '#f59a6e' }] as { u: number; v: number; du: number; dv: number; ph: number; sail: string }[],
   wake: { len: 80, width: 26 },
-  isles: [{ u: .468, v: .17, r: 26, h: 5, people: 6, trees: 4 }, { u: .487, v: .135, r: 16, h: 3.5, people: 3, trees: 2 }] as { u: number; v: number; r: number; h: number; people: number; trees: number }[],
+  // (sixth pass) the two garden isles are off: on the wall's curve their mounds and crowns did not show and their trunks and people
+  // stood out sideways as the ring of dark strokes over the lake; were [{ u: .468, v: .17, r: 26, h: 5, people: 6, trees: 4 }, { u: .487, v: .135, r: 16, h: 3.5, people: 3, trees: 2 }]
+  isles: [] as { u: number; v: number; r: number; h: number; people: number; trees: number }[],
   garden: '#8bb067', stone: '#f0e2cc', trees: ['#e2443c', '#f45d46', '#d8304a'], people: ['#f4ead6', '#d9604a', '#3e6db0', '#2c2350', '#f2b84b'],
 };
 /** (third pass) the low rail along the court's water side (painting 39: a warm wooden rail people lean on), top .95 m above the
