@@ -1,0 +1,11 @@
+{
+  "image_url": "@../../assets/third-party/meshy/in/place/isle.png",
+  "ai_model": "meshy-7.5",
+  "should_texture": true,
+  "texture_model": "meshy-7",
+  "enable_pbr": true,
+  "should_remesh": true,
+  "topology": "triangle",
+  "target_polycount": 30000,
+  "target_formats": ["glb"]
+}
