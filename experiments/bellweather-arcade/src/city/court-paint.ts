@@ -92,9 +92,12 @@ export function reshadeTree(m: T.MeshStandardMaterial) {
   m.onBeforeCompile = (sh, r) => {
     before(sh, r);
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOaP; varying vec3 vOaN;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOaP; varying vec3 vOaN; uniform float uOaHide;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   vOaP = position;
+  // (fifth pass) where the painted canopy stands in, the model's far-reaching roots sink under the paving (the ground round the
+  // trunk is clear and flat for the people who sit there); the trunk's own flare stays
+  if (uOaHide > .5) transformed.y = mix(transformed.y, min(transformed.y, -.08), smoothstep(${L.rootR.toFixed(3)}, ${(L.rootR + .08).toFixed(3)}, length(position.xz)) * (1. - smoothstep(.12, .2, position.y)));
   { vec3 d = (position - vec3(0., ${L.centreY.toFixed(3)}, 0.)) * vec3(1., ${L.flat.toFixed(2)}, 1.);
     #ifdef USE_INSTANCING
     d = mat3(instanceMatrix) * d;
@@ -114,7 +117,7 @@ float oaN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     float t = clamp(.6 + (vOaP.y - ${L.centreY.toFixed(3)}) * ${L.lift.toFixed(2)} + (oaN(vOaP * 9.) - .5) * .7 + (oaN(vOaP * 26.) - .5) * .18, 0., 1.);
     vec3 leaf = t < .55 ? mix(uDeep, uCoral, t / .55) : mix(uCoral, uTip, (t - .55) / .45);
     leaf *= .96 + .22 * smoothstep(.05, .5, lum);
-    vec3 trunk = uTrunk * (.65 + 1.4 * lum);
+    vec3 trunk = uTrunk * (.75 + 1.1 * lum);
     float bark = (1. - red) * (1. - smoothstep(.0, .25, a0.g - a0.r)) * (1. - smoothstep(${(L.canopyFrom + .08).toFixed(3)}, ${(L.canopyFrom + .2).toFixed(3)}, vOaP.y));
     // above the trunk what is not red is leaf in shade (not indigo bark)
     float shadeLeaf = (1. - red) * step(${(L.canopyFrom + .1).toFixed(3)}, vOaP.y);
@@ -133,6 +136,34 @@ float oaN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   };
   const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + '|oa-tree';
   m.roughness = .9;
+  return m;
+}
+
+/** (fifth pass) the crown's cards lit as the paintings light it: the sun comes through them (brightest looking toward the sun
+ *  and at the rim), the flower centres' dark dots lifted (no stipple), a warm self-light so the underside glows crimson to coral */
+function crownMat(centre: T.Vector3, rad: number, sun: T.Vector3) {
+  const L = OA_TREE_LOOK, m = cardMat();
+  const U = { uCrownC: { value: centre.clone() }, uCrownR: { value: rad }, uCrownSun: { value: sun.clone().normalize() } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCrW;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  { vec4 cw = vec4(transformed, 1.);
+    #ifdef USE_INSTANCING
+    cw = instanceMatrix * cw;
+    #endif
+    vCrW = (modelMatrix * cw).xyz; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCrW; uniform vec3 uCrownC, uCrownSun; uniform float uCrownR;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  diffuseColor.rgb = diffuse * (${L.dotLift.toFixed(2)} + ${(1 - L.dotLift).toFixed(2)} * dot(sampledDiffuseColor.rgb, vec3(.33)));`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { vec3 toEye = normalize(cameraPosition - vCrW);
+    float through = pow(max(dot(-toEye, uCrownSun), 0.), 1.6);
+    float rim = smoothstep(.55, 1., length(vCrW.xz - uCrownC.xz) / uCrownR);
+    float below = smoothstep(.5, -.4, (vCrW.y - uCrownC.y) / uCrownR);
+    totalEmissiveRadiance += diffuseColor.rgb * (${L.glowBase.toFixed(2)} + ${L.glowThrough.toFixed(2)} * through + ${L.glowRim.toFixed(2)} * rim + ${L.glowBelow.toFixed(2)} * below); }`);
+  };
+  m.customProgramCacheKey = () => 'oa-crown';
   return m;
 }
 
@@ -157,19 +188,19 @@ export function leafCards(tree: T.Object3D, size: [number, number, number], pare
     return t > .8 ? out.copy(cs.coral).lerp(cs.tip, (t - .8) / .2) : t > .5 ? out.copy(cs.deep).lerp(cs.coral, (t - .5) / .3) : t > .3 ? out.copy(cs.under).lerp(cs.deep, (t - .3) / .2) : out.copy(cs.under).multiplyScalar(.8 + t); };
   // the bodies: soft spheres, coloured by their normal (vertex colours), lit, a little self-light
   const body = new T.IcosahedronGeometry(1, 3), nb = body.attributes.position.count, bc = new Float32Array(nb * 3), tc = new T.Color(), nv = new T.Vector3();
-  for (let i = 0; i < nb; i++) { nv.fromBufferAttribute(body.attributes.normal as T.BufferAttribute, i); shade(nv.y * .6 - .25, nv.dot(sunN) * .5, tc).multiplyScalar(.62); bc.set([tc.r, tc.g, tc.b], i * 3); }
+  for (let i = 0; i < nb; i++) { nv.fromBufferAttribute(body.attributes.normal as T.BufferAttribute, i); tc.copy(cs.deep).lerp(cs.coral, Math.max(0, nv.y) * .35).multiplyScalar(.55); bc.set([tc.r, tc.g, tc.b], i * 3); }
   body.setAttribute('color', new T.BufferAttribute(bc, 3));
-  const bm = new T.MeshLambertMaterial({ vertexColors: true, emissive: new T.Color('#4a1028'), emissiveIntensity: .5 }); bm.name = 'oa-canopy-body';
+  const bm = new T.MeshLambertMaterial({ vertexColors: true, emissive: new T.Color('#8a1c34'), emissiveIntensity: .55 }); bm.name = 'oa-canopy-body';
   const bodies = new T.InstancedMesh(body, bm, masses.length); bodies.name = 'oa-canopy-body'; bodies.castShadow = true; bodies.receiveShadow = true;
   const p = new T.Vector3(), q = new T.Quaternion(), m4 = new T.Matrix4(), s = new T.Vector3(), look = new T.Matrix4(), c = new T.Color(), tq = new T.Quaternion();
   tree.getWorldQuaternion(tq);
-  masses.forEach((M, i) => { p.copy(M.c); tree.localToWorld(p); m4.compose(p, tq, s.copy(M.r).multiplyScalar(k * .97)); bodies.setMatrixAt(i, m4); });
+  masses.forEach((M, i) => { p.copy(M.c); tree.localToWorld(p); m4.compose(p, tq, s.copy(M.r).multiplyScalar(k * L.bodyK)); bodies.setMatrixAt(i, m4); });
   parent.add(bodies);
   // the cards over them, by each mass's surface
   const area = masses.map(M => M.r.x * M.r.z + M.r.y * (M.r.x + M.r.z)), sum = area.reduce((a, b) => a + b, 0);
   // soft clusters of small flowers (the atlas's blossom dome) over the bodies, as painting 39's canopy; leaf clusters hang below
   const n = L.canopyCards;
-  const geo = cardGeometry(ATLAS.blossom, true), mat = cardMat(); mat.name = 'oa-tree-cards';
+  const geo = cardGeometry(ATLAS.blossom, true), mat = crownMat(tree.localToWorld(new T.Vector3(0, cy, 0)), Math.max(rx, rz) * k, sunN); mat.name = 'oa-tree-cards';
   const cards = new T.InstancedMesh(geo, mat, n); cards.name = 'oa-tree-cards'; cards.castShadow = true; cards.receiveShadow = true;
   const hangs = new T.InstancedMesh(cardGeometry(ATLAS.leafClump, true), cardMat(), L.hang); hangs.name = 'oa-tree-hangers'; hangs.castShadow = true;
   let i = 0;
@@ -178,13 +209,14 @@ export function leafCards(tree: T.Object3D, size: [number, number, number], pare
     const cnt = mi === masses.length - 1 ? L.canopyCards - i : Math.round(L.canopyCards * area[mi] / sum);
     for (let j = 0; j < cnt && i < L.canopyCards; j++, i++) {
       dir.set(r() * 2 - 1, r() * 1.75 - .75, r() * 2 - 1).normalize();
-      const out = .96 + r() * .14; p.set(M.c.x + dir.x * M.r.x * out, M.c.y + dir.y * M.r.y * out, M.c.z + dir.z * M.r.z * out); tree.localToWorld(p);
+      // (fifth pass) three shells of cards, so the crown has depth and no smooth body shows between them; inner ones deeper
+      const sh = r(), out = sh < .25 ? .74 + r() * .08 : sh < .55 ? .86 + r() * .07 : .97 + r() * .11; p.set(M.c.x + dir.x * M.r.x * out, M.c.y + dir.y * M.r.y * out, M.c.z + dir.z * M.r.z * out); tree.localToWorld(p);
       wn.copy(dir).applyQuaternion(tq).normalize();
       look.lookAt(new T.Vector3(), wn.clone().add(new T.Vector3((r() - .5) * .8, (r() - .3) * .5, (r() - .5) * .8)), new T.Vector3(0, 1, 0)); q.setFromRotationMatrix(look);
       q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), r() * 6.28));
       const sz = L.cardSize[0] + r() * (L.cardSize[1] - L.cardSize[0]);
       m4.compose(p, q, s.set(sz, sz * .85, sz)); cards.setMatrixAt(i, m4);
-      cards.setColorAt(i, shade(dir.y, wn.dot(sunN), c).multiplyScalar(.95 + r() * .15));
+      cards.setColorAt(i, shade(dir.y - (out < .95 ? .35 : 0), wn.dot(sunN), c).multiplyScalar((out < .8 ? .8 : .95) + r() * .15));
     }
   });
   // a few sunlit leaves hanging through the shade under it
@@ -586,24 +618,58 @@ export function buildLakeLife(wall: LakeWall, parent: T.Object3D) {
 export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass') {
   const ud = m.userData as { oaStyled?: string }; if (ud.oaStyled) return false; ud.oaStyled = kind;
   const P = OA_PALETTE, c = (s: string) => new T.Color(s);
-  const U: Record<string, T.IUniform> = kind === 'paving' ? { uA: { value: c(P.paving.shade) }, uB: { value: c(P.paving.cream) } }
+  const U: Record<string, T.IUniform> = kind === 'paving' ? { uA: { value: c(P.paving.shade) }, uB: { value: c(P.paving.cream) }, uD: { value: c(P.paving.cream2) }, uE: { value: c(P.paving.sand) } }
     : kind === 'banner' ? { uA: { value: c(P.banners.teal) }, uB: { value: c(P.banners.tealLit) }, uC: { value: c(P.banners.coral) }, uD: { value: c(P.banners.cream) } }
     : { uA: { value: c(P.brass.toward) } };
   const px = kind === 'paving' ? 'uOaPv' : kind === 'banner' ? 'uOaBn' : 'uOaBr';
   const code = (kind === 'paving' ? `{ vec3 a = diffuseColor.rgb; float l = dot(a, vec3(.3, .59, .11)), sat = max(a.r, max(a.g, a.b)) - min(a.r, min(a.g, a.b));
-    vec3 st = mix(uA, uB, smoothstep(.12, .78, l)) * (.82 + .3 * l);
+    // (fifth pass) warm cream stone painted in broad brush patches (two creams and a warm sand, metres wide), a few paler slabs,
+    // the texture's darkest marks (joints) a soft violet; the lit floor reads cream, violet only where the light leaves it
+    vec2 wp = vOaPW.xz; float n1 = oaPvN(wp * .22 + oaPvN(wp * .07) * 2.), n2 = oaPvN(wp * .9 + 7.3);
+    vec3 st = mix(uB, uD, smoothstep(.35, .75, n1)); st = mix(st, uE, smoothstep(.6, .9, n2) * .35);
+    vec2 slab = floor(wp / 1.4); float pale = step(.86, fract(sin(dot(slab, vec2(12.9898, 78.233))) * 43758.5453));
+    st = mix(st, vec3(1., .97, .9), pale * .55);
+    st *= .9 + .16 * smoothstep(.15, .7, l);
+    st = mix(uA, st, smoothstep(.06, .3, l));
     diffuseColor.rgb = mix(st, a, smoothstep(${P.paving.keepSat[0]}, ${P.paving.keepSat[1]}, sat)); }`
     : kind === 'banner' ? `{ vec3 a = diffuseColor.rgb; float l = dot(a, vec3(.3, .59, .11));
     float blue = smoothstep(.0, .12, a.b - a.r), red = smoothstep(.06, .2, a.r - max(a.g, a.b)), light = smoothstep(.55, .8, l);
     vec3 o = a; o = mix(o, mix(uA, uB, smoothstep(.05, .5, l)), blue); o = mix(o, uC * (.92 + .3 * l), red); o = mix(o, uD, light);
     diffuseColor.rgb = o; }`
-    : `diffuseColor.rgb = mix(diffuseColor.rgb, uA, ${P.brass.k.toFixed(2)});`).replace(/\bu([ABCD])\b/g, px + '$1');
+    : `diffuseColor.rgb = mix(diffuseColor.rgb, uA, ${P.brass.k.toFixed(2)});`).replace(/\bu([ABCDE])\b/g, px + '$1');
   const UU: Record<string, T.IUniform> = {}; for (const k of Object.keys(U)) UU[px + k.slice(1)] = U[k];
   const before = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (sh, r) => { before(sh, r); if (sh.fragmentShader.includes('uniform vec3 ' + px)) return; Object.assign(sh.uniforms, UU);
+    if (kind === 'paving') {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOaPW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vOaPW = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOaPW;\nfloat oaPvH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat oaPvN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(oaPvH(i), oaPvH(i + vec2(1, 0)), f.x), mix(oaPvH(i + vec2(0, 1)), oaPvH(i + vec2(1, 1)), f.x), f.y); }');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ' + OA_PALETTE.paving.selfLight.toFixed(2) + ';');
+    }
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 ' + Object.keys(UU).join(', ') + ';')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n  ' + code); };
+      // (fifth pass) banners after the vertex colours (some carry their stripes there), the rest after the map
+      .replace(kind === 'banner' ? '#include <color_fragment>' : '#include <map_fragment>', (kind === 'banner' ? '#include <color_fragment>' : '#include <map_fragment>') + '\n  ' + code); };
   const was = m.onBeforeCompile.toString() + '|' + m.customProgramCacheKey(); m.customProgramCacheKey = () => was + '|oa-' + kind;
+  m.needsUpdate = true;
+  return true;
+}
+
+/** (fifth pass) the old toy-style planting restyled toward the beds: teal and blue-green leaves to the beds' warm greens,
+ *  magenta and violet blooms to coral, rose and cream (after the vertex colours, so it works on coloured and plain materials) */
+export function restyleFoliage(m: T.Material) {
+  const ud = m.userData as { oaStyled?: string }; if (ud.oaStyled) return false; ud.oaStyled = 'foliage';
+  const F = OA_PALETTE.foliage, c = (x: string) => new T.Color(x);
+  const U = { uOaFoG: { value: c(F.green) }, uOaFoG2: { value: c(F.green2) }, uOaFoB: { value: c(F.bloom) }, uOaFoB2: { value: c(F.bloom2) } };
+  const before = m.onBeforeCompile.bind(m);
+  m.onBeforeCompile = (sh, r) => { before(sh, r); if (sh.fragmentShader.includes('uOaFoG')) return; Object.assign(sh.uniforms, U);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uOaFoG, uOaFoG2, uOaFoB, uOaFoB2;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  { vec3 a = diffuseColor.rgb; float l = dot(a, vec3(.3, .59, .11));
+    float teal = smoothstep(.02, .12, a.g - a.r) * smoothstep(-.1, .05, a.b - a.g * .7);
+    float mag = smoothstep(.04, .15, min(a.r, a.b) - a.g);
+    vec3 g = mix(uOaFoG, uOaFoG2, smoothstep(.15, .55, l)), b = mix(uOaFoB, uOaFoB2, smoothstep(.3, .75, l));
+    diffuseColor.rgb = mix(mix(a, g, teal), b, mag); }`); };
+  const was = m.onBeforeCompile.toString() + '|' + m.customProgramCacheKey(); m.customProgramCacheKey = () => was + '|oa-foliage';
   m.needsUpdate = true;
   return true;
 }

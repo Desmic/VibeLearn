@@ -619,7 +619,7 @@ export const OA_SHORE = {
   max: { house: 520, hall: 30, tree: 520, cypress: 380 },
   // (third pass) most houses are a painted facade (court-paint.ts facadeGeometry: a folded cream front, a coral roof edge, warm
   // lit windows; made in code, no download) facing the viewer; in terraces of 3-7 with gardens of trees between
-  facade: { share: .85, tall: [.62, .78] as [number, number], roofs: ['#f07a5c', '#e8604e', '#f59a6e', '#e2566a', '#f2876e'],
+  facade: { share: 1, tall: [.62, .78] as [number, number], roofs: ['#f07a5c', '#e8604e', '#f59a6e', '#e2566a', '#f2876e'],
     wallGlow: .38, winGlow: 1.7 },
   terrace: [3, 7] as [number, number], garden: [28, 70] as [number, number],
 };
@@ -648,9 +648,14 @@ export const OA_SHRUB_SPOTS: [number, number, number, number][] = [
  *  cream; the bellbrass posts paler, the bell frame's and the arrival canopy's posts slimmer (`slim`, across only), and
  *  climbing flowers up the bell frame's two posts */
 export const OA_PALETTE = {
-  paving: { cream: '#fbe2bc', shade: '#c4a2bc', keepSat: [.12, .3] as [number, number] },
+  paving: { cream: '#fbe4c2', cream2: '#f6d9b6', sand: '#eec9a0', selfLight: .14, shade: '#b996b6', keepSat: [.12, .3] as [number, number] },
   banners: { teal: '#22808a', tealLit: '#4fb8b0', coral: '#ef6a50', cream: '#fbf0dc' },
   brass: { toward: '#f4e2bc', k: .42 }, slim: .7, slimPieces: ['sign_post', 'canopy_post'],
+  // (fifth pass) the old planting's teal leaves and magenta blooms (court-paint.ts restyleFoliage)
+  foliage: { green: '#3f6f3a', green2: '#8fb35e', bloom: '#e8604e', bloom2: '#ffd9c8' },
+  // (fifth pass) old toy-style things in view of the court: `hide` by name (prefix) in the new court; `banner` restyled with the
+  // banners' palette; `foliage` groups restyled as planting (names of the groups, or a material colour in the court's own group)
+  hide: ['city-life:city-craft', 'city-kite-lines', 'garden-envelopes'], hideLinesIn: ['half-garden'], birds: { names: ['garden-birds'], color: '#fff3e4' }, hideAt: [[-4.2, 1.8, 5.6]] as [number, number, number][], banner: ['First loaf · festival canopy'], foliageGroups: ['half-garden'], foliageColors: ['2a766b'],
   vine: { per: 26, turns: 2.4, r: .16, size: [.32, .52] as [number, number] },
 };
 /** (fourth pass) life on the water (court-paint.ts buildLakeLife): from the court the flat lake lies too far below to see past
@@ -778,16 +783,19 @@ export const OA_TREE_BELLS: { at: [number, number, number]; rope: number; r: num
  *  three reds over dusk-violet shade, an indigo trunk; model units (the tree file is 1.9 wide, 1.12 tall): the canopy's
  *  middle height, how flat its round is, where red begins, how fast it lightens upward; the card layer and the petals */
 export const OA_TREE_LOOK = {
-  deep: '#a8203e', coral: '#f45d46', tip: '#ffab80', petal: '#ffc2c8', trunk: '#4b3f73',
+  deep: '#a8203e', coral: '#f45d46', tip: '#ffab80', petal: '#ffc2c8', trunk: '#8e5a52',
   centreY: .74, flat: 2.2, canopyFrom: .38, lift: 2.2, soften: .6, rise: .32, glow: .22,
   cards: 190, cardSize: [1.4, 2.4] as [number, number], petals: 40, petalEvery: 7,
   // (third pass) a skirt of cards along the canopy's lower edge and rim (no shard silhouette left), the underside a deep
   // crimson-violet shade with a few sunlit leaves hanging through
-  under: '#7a2a5c', skirt: 140, skirtSize: [1.6, 2.8] as [number, number], hang: 0,
+  under: '#c4343a', skirt: 140, skirtSize: [1.6, 2.8] as [number, number], hang: 0,
   // (fourth pass) the painted canopy (court-paint.ts leafCards): `ring` soft masses round a broad middle and three on top, with
   // `canopyCards` leaf-cluster cards over them (the cards and skirt counts above are the third pass's, no longer used); the
   // morning sun's direction for their light; the model's canopy hidden except its limbs within `limbR` (model units) of the trunk
-  ring: 7, canopyCards: 1500, sun: [-16, 9, 7] as [number, number, number], limbR: .14, hideFrom: .25,
+  ring: 7, canopyCards: 2400,
+  // (fifth pass) the bodies drawn smaller, deep under the card shells; the crown's light: base self-light, light through the
+  // cards toward the sun, at the rim and from below; the flower dots lifted to this share of white
+  rootR: .3, bodyK: .72, glowBase: .24, glowThrough: .9, glowRim: .35, glowBelow: .3, dotLift: .72, sun: [-16, 9, 7] as [number, number, number], limbR: .14, hideFrom: .25,
 };
 /** (second pass) the beds as painted flower masses (painting 39's foreground): low leaf mounds, fern and broad leaves, blossom
  *  in drifts of three colours (pink, white, coral), a few tall spikes; sizes in metres */

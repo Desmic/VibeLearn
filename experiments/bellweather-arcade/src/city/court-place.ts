@@ -2,7 +2,7 @@ import * as T from 'three';
 import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
-import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, vine, bench } from './court-paint';
+import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench } from './court-paint';
 import {
   OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
   type PlaceKind, type CityTier,
@@ -99,7 +99,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   //  - the banners: painted-promenade's BannerCloth and the 'banners' group: navy to teal, red to coral, marks to cream;
   //  - court-kit's kit_bellbrass material paler; its sign posts and canopy posts slimmer (scale across only); vines up the
   //    bell frame's two posts
-  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0 };
+  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0 };
   const bb2 = new T.Box3(), sz2 = new T.Vector3(), m4a = new T.Matrix4(), pa = new T.Vector3(), qa = new T.Quaternion(), sa = new T.Vector3();
   const restyleAll = () => {
     const r0 = scene.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50);
@@ -125,6 +125,20 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     const tp = OA_PLACE.find(p => p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30);
     if (tp) scene.traverse(c => { if (c.name !== 'leaf-cards' || !c.visible || root.getObjectById(c.id)) return; bb2.setFromObject(c); bb2.getCenter(sz2);
       if (Math.hypot(sz2.x - tp.at[0], sz2.z - tp.at[2]) < 9) { c.visible = false; styled.oldLeaves++; } });
+    // (fifth pass) old toy-style things in view: hidden, or restyled to the place (OA_PALETTE.hide / banner / foliage*)
+    for (const c of scene.children) c.traverse(o => {
+      if (o.visible && (OA_PALETTE.hide.some(h => o.name.startsWith(h)) || ((o as T.LineSegments).isLineSegments && OA_PALETTE.hideLinesIn.includes(o.parent?.name ?? '')))) { o.visible = false; styled.hidden++; }
+      // the garden's swallows: dark strokes against the bright wall; cream, like the paintings' birds over the water
+      if (OA_PALETTE.birds.names.includes(o.name)) { const bm = (o as T.Mesh).material as T.MeshBasicMaterial; if (bm?.color && !bm.userData.oaBird) { bm.userData.oaBird = 1; bm.color.set(OA_PALETTE.birds.color); styled.toy++; } }
+      const inBanner = OA_PALETTE.banner.includes(o.name), inFol = OA_PALETTE.foliageGroups.includes(o.name);
+      if (inBanner || inFol) o.traverse(x => { const mm = (x as T.Mesh).material as T.MeshLambertMaterial; if (!(x as T.Mesh).isMesh || !mm || Array.isArray(mm)) return;
+        if (inBanner && mm.map && restyle(mm, 'banner')) styled.toy++;
+        if (inFol && restyleFoliage(mm)) styled.toy++; });
+    });
+    // the pinwheel kite on the west planter: a vertex-coloured mesh of the court's own group, found by where it stands
+    r0?.traverse(o => { const me = o as T.Mesh; if (!me.isMesh || !me.visible || !(me.material as T.Material)?.vertexColors) return; bb2.setFromObject(me); bb2.getCenter(sz2);
+      if (OA_PALETTE.hideAt.some(p => sz2.distanceTo(new T.Vector3(...p)) < .6)) { me.visible = false; styled.hidden++; } });
+    r0?.traverse(o => { const mm = (o as T.Mesh).material as T.MeshLambertMaterial; if ((o as T.Mesh).isMesh && mm?.color && !Array.isArray(mm) && OA_PALETTE.foliageColors.includes(mm.color.getHexString()) && restyleFoliage(mm)) styled.toy++; });
     const frame = scene.getObjectByName('kit-bell-frame');
     if (frame && !frame.userData.oaVines) { frame.userData.oaVines = true; let k = 0;
       frame.updateMatrixWorld(true);

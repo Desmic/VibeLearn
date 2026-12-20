@@ -177,3 +177,32 @@ Measurements (RTX, 844x390 High, capture, PM2 morning view, alternating): GPU me
 Seen and not mine: a translucent vertical gold column over one of AN4's people (rail z 1.65 in the lean view; by the tree in the
 first view); the "Bakery wing" red-blue fin and the red-white pinwheel kite by the tree; the west planter's teal leaves with
 magenta hexagon flowers; a ring of dark strokes in the sky in the water view (not pickable).
+
+## Fifth pass (supervisor, after commit 0ae32fc) — done, stills in quality/oa1/after5/ (+ after5-final, live 70 s)
+1. Great tree from below: new `crownMat` (court-paint.ts) for the crown cards: the atlas's dot stipple is flattened (`dotLift` .72),
+   emissive glow lit as if the sun passes through (`glowThrough` toward OA_TREE_LOOK.sun, plus rim and from-below terms); cards in
+   three shells (inner ones darker), the icosahedron bodies shrunk to .72 and darkened to crimson so no smooth body shows; under
+   '#c4343a'. Spot `under` (-5.6,1.6,-2.4) looking up and out at the water. Reads crimson-coral, no plum slab, no dots.
+2. Trunk and roots: trunk tint '#8e5a52' scaled by luminance (warm wood, violet only in shade); roots past r .3 sunk below the floor
+   in the vertex shader (reshadeTree, only in the new court). Spot `sit` (-2.8,1.5,2.2)->(-6.2,.4,-.7) shows the seat and the floor
+   flat and clear. AN4 spots to keep clear: seat sitter (-5.92,.88) facing out from the trunk; ground sitter (-4.65,1.15).
+3. Paving: restyle 'paving' now paints in world space: broad cream patches (cream/cream2), sand, paler 1.4 m slabs (hash > .86),
+   violet only in the joints/very dark texels, self-light .14; saturated texels (the red path) kept.
+4. Shore shells: OA_SHORE facade share 1 (the grey hazed hall/house shells are gone; facades 346, houses 0, halls 0).
+5. Toy-style leftovers (court-place restyleAll, new court only; oa=0 keeps all):
+   - 'city-life:city-craft-a/b/c' (old flying craft over the lake): hidden.
+   - 'city-kite-lines' (lines of the cut kites), 'garden-envelopes' and the half-garden LineSegments (dark strokes in the sky): hidden.
+   - 'garden-birds' (half-garden swallows): kept, coloured cream '#fff3e4'.
+   - NOT FOUND YET: the ring of dark strokes over the lake in the water view (upper right) is still there in the live after5-final
+     still; it is not a Line, Points or Sprite, does not move, and is not the birds. Next: pick it with --pick2 at about (.8,.3).
+   - 'First loaf · festival canopy' (the red-blue "Bakery wing" fin; a story/find prop, not mine): restyled with the banner palette
+     (restyle now runs after color_fragment for banners). Still reads as a red/navy fin from below — candidate to hide if you agree.
+   - west parapet planter (court group mesh colour 2a766b, magenta blooms) and 'half-garden' planting (the big teal-leaf planter left
+     of the first view): `restyleFoliage` turns teal leaves to the beds' greens and magenta blooms to coral/cream.
+   - pinwheel kite on the west planter (vertex-coloured court mesh at about (-4.2,1.8,5.6)): hidden (OA_PALETTE.hideAt).
+   - restyleFoliage is guarded twice (material flag and a check of the shader text) after a 'uOaFoG redefinition' error on a
+     mid-pass build; fresh builds since show 0 errors.
+Measurements (RTX, 844x390 High, first spot, --time 1, alternated): oa=1 9.48 / 9.69 ms, oa=0 9.18 / 9.34 ms (+0.3 ms); tris 1.17M vs 0.91M.
+Wall share: first 17.3 %, water 54.6 %, lean 69.2 %.
+Still furthest: the lit floor reads cream at 1920 but still cool grey-lavender at 844 in the shaded left half; the fin; the tree's
+crown silhouette from the first view is still a dome; the shore town reads as a flat facade sheet close up.
