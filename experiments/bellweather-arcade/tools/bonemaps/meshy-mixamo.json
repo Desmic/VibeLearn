@@ -4,7 +4,8 @@
  "moreSources": [
   "../../assets/third-party/meshy/20261220/anim-mira-b-*/output.animation_glb_url.glb",
   "../../assets/third-party/meshy/20261220/anim-mira-c-*/output.animation_glb_url.glb",
-  "../../assets/third-party/meshy/20261220/anim-mira-d-*/output.animation_glb_url.glb"
+  "../../assets/third-party/meshy/20261220/anim-mira-d-*/output.animation_glb_url.glb",
+  "../../assets/third-party/meshy/20261220/anim-mira-e-*/output.animation_glb_url.glb"
  ],
  "reference": "rest",
  "clampEnd": true,
@@ -68,6 +69,17 @@
     "Confused_Scratch": "ScratchHead", "Look_Around_Dumbfounded": "Dumbfounded", "Idle_3": "Idle3", "Idle_6": "Idle6", "Walk_Slowly_and_Look_Around": "WalkLook",
     "Charged_Spell_Cast": "ChargeCast", "mage_soell_cast": "MageCast", "Happy_Sway_Standing": "HappySway", "Female_Bend_Over_Pick_Up_Inspect": "InspectPickUp",
     "Idle_Turn_Left": "TurnLeft", "Idle_Turn_Right": "TurnRight", "Walking_Scan_with_Sudden_Look_Back": "WalkScan"
+   }
+  },
+  {
+   "file": "public/characters/meshy-life.json",
+   "about": "(supervisor, 20 Dec, file e) everyday life for the court's people: sitting down cross-legged on the ground, pulling a plant, an elder dozing, looking in a mirror, two more ways of talking, clapping then sitting, drinking, leaning back seated, an excited walk; baked for the stage, to be placed",
+   "anchorEnd": ["SitFloor", "ClapSit"],
+   "inPlace": ["ExcitedWalk"],
+   "clips": {
+    "Sit_Cross_Legged_on_Floor": "SitFloor", "Pull_Radish": "PullPlant", "Dozing_Elderly": "Doze", "Mirror_Viewing": "MirrorView",
+    "Talk_Passionately": "TalkPassion", "Talk_with_Left_Hand_on_Hip": "TalkHip", "Stand_Clap_and_Sit_Down": "ClapSit", "Stand_and_Drink": "Drink",
+    "Sit_Hands_on_Head_Lean_Back": "SitLeanBack", "Excited_Walk_F": "ExcitedWalk"
    }
   }
  ]

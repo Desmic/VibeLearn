@@ -10,6 +10,7 @@ import { loadBakedClips } from '../zip-rig';
 // only where they are used (useClipFiles): talking and greeting, sitting, feeling in the body; `meshyOther` for the stage.
 export const CLIP_FILES = { core: '/characters/zip-ual-clips.json', acting: '/characters/ual-acting.json', other: '/characters/ual-other.json',
   talk: '/characters/meshy-talk.json', sit: '/characters/meshy-sit.json', feel: '/characters/meshy-feel.json', meshyOther: '/characters/meshy-other.json',
+  meshyLife: '/characters/meshy-life.json',   // (supervisor, 20 Dec) ten more of everyday life, for the stage until placed
   // (task AN3) recorded performers (the CMU library, tools/bonemaps/cmu.json): the crowd's idles, waiting, laughing and
   // cheering; the talking pairs; the story's moments (a wave, planting, a lean); Zip's candidates and the rest for the stage
   cmuCrowd: '/characters/cmu-crowd.json', cmuTalk: '/characters/cmu-talk.json', cmuStory: '/characters/cmu-story.json', cmuOther: '/characters/cmu-other.json' } as const;
