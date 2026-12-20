@@ -7,6 +7,8 @@ import type { BodyKit } from './kit/body-kit';
 import { MIRA_LOOK } from './worlds/first-words-looks';
 import { TOWN_LINES, TOWN_AFTER, TOWN_VOICES } from './worlds/bellweather-lines';
 import { TOWN_FOLK } from './worlds/bellweather-folk';
+import { buildRealPerson, realPeopleOn, type RealPerson } from './people/real-people';
+import { MIRA_ACT } from './people/people-acting';
 
 // Signs of life for `render=painted`: a few townsfolk in long coats and woven
 // hats (original designs, echoing the reference's inhabitants), Mira waiting at
@@ -83,9 +85,12 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   // Mira is built from the body kit (a person, with the shared clips) when it loaded; the old rig otherwise
   // (task SC2) on the city level she has no hat (THE-STORY; painting 41)
   const miraLook = new URLSearchParams(location.search).get('level') === 'city' ? { ...MIRA_LOOK, parts: MIRA_LOOK.parts.filter(p => !p.part.startsWith('hat.')) } : MIRA_LOOK;
-  const miraP = opts.kit ? buildTownsperson(97, opts.clips, opts.kit, miraLook) : null;
+  // (task PM1) on the city level she is the real Mira (the generated model, public/characters/mira.glb); `people=kit` the body kit's
+  const realMira = new URLSearchParams(location.search).get('level') === 'city' && realPeopleOn();
+  const miraP: Townsperson | RealPerson | null = realMira ? buildRealPerson('mira', opts.clips, 97) : opts.kit ? buildTownsperson(97, opts.clips, opts.kit, miraLook) : null;
+  const miraR = realMira ? miraP as RealPerson : null;
   const mira = miraP ? { root: miraP.root, animate: (_t: number, _s: number, _r: boolean) => {} } : buildMira(); mira.root.name = 'Mira'; mira.root.userData.fade = { halfW: .4, y0: 0, y1: 1.9, dither: !!miraP }; mira.root.position.set(5.3, .13, -10.95); mira.root.rotation.y = Math.PI - .5; root.add(mira.root); solid(5.3, -10.95, .38);
-  const miraHome = mira.root.rotation.y; if (miraP) { miraP.speaker = 'Mira'; miraP.face?.rest('warm'); }
+  const miraHome = mira.root.rotation.y; if (miraP) { miraP.speaker = 'Mira'; if (!miraR) miraP.face?.rest('warm'); }
   const miraTop = new T.Object3D(); miraTop.position.set(0, 2.05, 0); mira.root.add(miraTop);
   const miraG: Greeter = { who: miraP, pos: () => mira.root.position, lines: LINES.mira, voice: 'Mira', cool: 0, timer: -1, spoken: 0, wave: false,
     turn: (target, dt) => rotateToward(mira.root, Math.atan2(-(target.x - mira.root.position.x), -(target.z - mira.root.position.z)), dt * 2, miraHome, 1.6) };
@@ -99,6 +104,31 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   const voiceAt = new T.Vector3(), bubbleAt = new T.Vector3();
   const say = (g: Greeter, text: string) => { if (bubbleFor?.who) bubbleFor.who.saying = null; if (g.who) g.who.saying = g.voice; bubble.textContent = text; bubble.dataset.who = g.voice; bubble.hidden = false; bubbleFor = g; const dur = opts.speak?.(g.voice, text, voiceAt.copy(g.pos()).setY(g.pos().y + 1.7)) ?? 0; bubbleT = Math.max(3.6, dur + .8); };
 
+  // (task PM1) the real Mira under the Warden (first-run.ts sets her cues: offering, speaking, stepping): she looks up at
+  // him; her hands come up and the dome with them, and stay; she answers him; on her second answer she turns to Zip and
+  // holds the look (a small smile that is not happy), then back to him; the dome falls and she walks out to him without
+  // looking back; at the rim, both hands open to him; she is gone in his light. Before and after, the morning's Mira.
+  const ms = { dome: false, walked: false, speaks: 0, speaking: false, turnT: -1, off: 0 };
+  const actMira = (m: RealPerson, cue: Record<string, unknown>, alarm: T.Vector3 | null, chatting: boolean, dt: number) => {
+    if (!alarm && !cue.stepping && !cue.offering) {
+      if (ms.dome || ms.walked) { ms.dome = ms.walked = false; ms.speaks = 0; ms.turnT = -1; m.root.rotation.y -= ms.off; ms.off = 0; }
+      m.motion(null); m.feel(chatting ? 'warm' : null);
+      if (chatting) m.lookAt(zipHead); else if (miraG.timer < 0) m.lookAt(null);
+      return;
+    }
+    if (cue.speaking && !ms.speaking) { ms.speaks++; if (ms.speaks === 2) ms.turnT = 0; }
+    ms.speaking = !!cue.speaking;
+    if (cue.offering && !ms.walked && !cue.stepping) ms.dome = true;
+    if (cue.stepping) { ms.walked = true; ms.dome = false; }
+    if (ms.turnT >= 0) ms.turnT += dt;
+    const toZip = ms.turnT >= 0 && ms.turnT < MIRA_ACT.lookSecs && !ms.walked;
+    // her body turns part of the way to him for the look, and back (laid over whatever turned her)
+    const r = m.root, base = r.rotation.y - ms.off, want = toZip ? Math.atan2(Math.sin(Math.atan2(-(zipHead.x - r.position.x), -(zipHead.z - r.position.z)) - base), Math.cos(Math.atan2(-(zipHead.x - r.position.x), -(zipHead.z - r.position.z)) - base)) * MIRA_ACT.turn : 0;
+    ms.off += (want - ms.off) * Math.min(1, dt * 3); r.rotation.y = base + ms.off;
+    m.motion(cue.stepping ? 'go' : ms.walked && cue.offering ? 'offer' : ms.walked ? 'go' : ms.dome ? 'dome' : null);
+    m.lookAt(toZip ? zipHead : alarm ?? null);
+    m.feel(toZip ? 'parting' : ms.dome || ms.walked || ms.speaks ? 'resolve' : 'afraid');
+  };
   let t = 0, wasAlarm = false; const zipHead = new T.Vector3(), tmp = new T.Vector3(), greetFrom = new T.Vector3();
   // (task WC1) the square going quiet: who stills in what order, since when, how far each one's idle has stopped
   let hushOrder: Townsperson[] = [], hushT = 0; const stillOf = new Map<Townsperson, number>(), downV = new Map<Townsperson, T.Vector3>();
@@ -129,7 +159,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
         else if (stilled) { p.feel('lost'); p.lookAt(downAt(p)); }
         else { p.feel('shocked'); p.lookAt(alarm); rotateToward(p.root, Math.atan2(-(alarm.x - p.root.position.x), -(alarm.z - p.root.position.z)), dt * 2.2); }
       }
-      miraP?.lookAt(alarm); miraP?.feel('afraid');
+      if (!miraR) { miraP?.lookAt(alarm); miraP?.feel('afraid'); }
       // (tests) how many have gone still at his question, of how many, and whether their faces have eased
       if (hush) root.userData.hushed = { still: [...stillOf.values()].filter(k => k > .5).length, of: folk.length, eased: hush.eased };
       wasAlarm = true;
@@ -189,12 +219,14 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       const chatting = mira.root.visible && (cue.speaking || opts.host.matches('.card-open')) &&
         !!zip && Math.hypot(zip.pos.x - mira.root.position.x, zip.pos.z - mira.root.position.z) < 6;
       // The portal owns the walk and final look back once she leaves the court.
-      if (!cue.departing) {
+      if (miraR) actMira(miraR, cue, alarm ?? null, chatting, dt);
+      else if (!cue.departing) {
         miraP.setBase(cue.stepping ? 'Stroll' : chatting && !cue.offering ? 'Talk' : 'Idle');
         if (cue.offering || (chatting && !alarm)) miraP.lookAt(zipHead);
         else if (miraG.timer < 0) miraP.lookAt(alarm ?? null);
         if (cue.offering) miraP.feel('warm');
       } else miraP.feel(cue.answering ? 'warm' : 'worried');
+      if (miraR) miraP.setBase(cue.stepping ? 'Stroll' : chatting && !cue.offering && !alarm ? 'Talk' : 'Idle');
       if (mira.root.visible) miraP.update(dt, cue.stepping ? 1.35 : cue.departing ? .75 : 0, reduced);
     } else if (!reduced && mira.root.visible) mira.animate(t, 0, false);
     flock(t);

@@ -1,0 +1,87 @@
+import type { Performance } from '../kit/acting';
+
+// The real people's look, face and motions (task PM1; src/people/real-people.ts). Numbers, not code.
+// Pose turns as the court's acting writes them (worlds/first-words-court-acting.ts): radians added to a bone over the
+// clips; x+ tips a bone forward-up (an arm raised forward, the head up, the spine back), y+ turns it to the person's
+// left, z+ rolls it toward their left (so a left arm's z+ brings it in across the body, a right arm's z+ takes it out). `Curl` is not a bone: [left, right] finger curl (0 open … 1 closed).
+
+/** the painted look: self-light, rim, the normal map's strength, the eyes' light (so they read in shade) */
+export const PEOPLE_LOOK = { fill: .2, rim: .26, normalScale: .8, eyeFill: .3 };
+
+/** the face. `neutral` is added to the smile (the sculpts smile a little at rest: rest is neutral, not a smile);
+ *  a smile below zero turns the corners down (`down`) and presses the lips (`press`); `openMax` the mouth's widest;
+ *  the eyes' turn (rad) at a full glance; the lids follow the eyes down (`lidFollow`) and close a little past shut
+ *  (`lidOver`); emptied (the colour gone past `emptyAt`) the lids hang `heavy` and the fingers curl a little more */
+export const PEOPLE_FACE = {
+  rest: 'neutral', neutral: -.32, down: .7, press: .9, openMax: .65,
+  eyeYaw: .34, eyePitch: .2, lidFollow: .55, lidOver: 1.08, heavy: .32, emptyAt: .45,
+  curlRest: .2, curlEmpty: .25, curlMax: [.85, .95] as [number, number],
+  feelings: {
+    /** the colour gone: nothing held in the face, the eyes a little down */
+    emptied: { smile: 0, browSad: .12, blink: .12 },
+    /** a decision: the mouth set, the brows level and low */
+    resolve: { smile: .05, browSad: -.35, blink: .1 },
+    /** to him, before she goes: a small smile that is not happy */
+    parting: { smile: .45, browSad: .55, blink: .25 },
+  },
+};
+
+export type Motion = 'breathe' | 'walk' | 'dome' | 'offer' | 'go' | 'emptied' | 'plant' | 'turn';
+
+const P = (o: Record<string, [number, number, number]>) => o;
+/** held motions run once and hold their last pose (a long `secs`) */
+const HOLD = 600;
+
+export const PEOPLE_MOTIONS: Record<Motion, Performance> = {
+  /** standing, breathing: the clips' idle as it is */
+  breathe: { secs: HOLD, keys: [{ at: 0, pose: P({}) }] },
+  /** walking: the stroll clip carries it; the head a little forward */
+  walk: { secs: HOLD, keys: [{ at: 0, pose: P({ Head: [-.06, 0, 0], Chest: [-.03, 0, 0] }) }] },
+  /** turning to look: the head is the look's (lookAt); the chest comes a little after */
+  turn: { secs: HOLD, keys: [{ at: 0, pose: P({}) }, { at: .6, pose: P({ Chest: [0, .18, 0], Spine: [0, .1, 0] }) }] },
+  /** Mira's dome: both hands come up and out, palms up, and stay; the chest lifts, the head up a little */
+  dome: { secs: HOLD, keys: [
+    { at: 0, pose: P({}), feel: 'resolve' },
+    { at: .55, pose: P({ UpperArmL: [1.0, 0, -.3], LowerArmL: [.8, .3, 0], UpperArmR: [1.0, 0, .3], LowerArmR: [.8, -.3, 0], Chest: [.06, 0, 0], Curl: [.3, .3, 0] }) },
+    { at: 1.2, pose: P({ UpperArmL: [1.95, 0, -.7], LowerArmL: [.25, .5, 0], UpperArmR: [1.95, 0, .7], LowerArmR: [.25, -.5, 0], Chest: [.1, 0, 0], Head: [.16, 0, 0], Curl: [.05, .05, 0] }), hips: [0, -.01, 0] },
+    { at: 2.4, pose: P({ UpperArmL: [1.85, 0, -.75], LowerArmL: [.3, .5, 0], UpperArmR: [1.85, 0, .75], LowerArmR: [.3, -.5, 0], Chest: [.08, 0, 0], Head: [.12, 0, 0], Curl: [.08, .08, 0] }), hips: [0, -.01, 0] },
+  ] },
+  /** her offer: a step's weight forward, both hands out, open, palms up; held */
+  offer: { secs: HOLD, keys: [
+    { at: 0, pose: P({}), feel: 'resolve' },
+    { at: .7, pose: P({ Spine: [.03, 0, 0], Chest: [.05, 0, 0], UpperArmL: [.85, 0, .12], LowerArmL: [.5, 1.1, 0], UpperArmR: [.85, 0, -.12], LowerArmR: [.5, -1.1, 0], Head: [.06, 0, 0], Curl: [.05, .05, 0] }), hips: [0, 0, -.05] },
+    { at: 2.5, pose: P({ Spine: [.02, 0, 0], Chest: [.04, 0, 0], UpperArmL: [.8, 0, .12], LowerArmL: [.48, 1.1, 0], UpperArmR: [.8, 0, -.12], LowerArmR: [.48, -1.1, 0], Head: [.03, 0, 0], Curl: [.08, .08, 0] }), hips: [0, 0, -.05] },
+  ] },
+  /** going: walking away without looking back; the head level and forward, the arms quiet */
+  go: { secs: HOLD, keys: [{ at: 0, pose: P({ Head: [-.04, 0, 0], Chest: [.02, 0, 0], UpperArmL: [-.05, 0, -.03], UpperArmR: [-.05, 0, .03] }), feel: 'resolve' }] },
+  /** stood emptied: the shoulders down, the head a little forward, still */
+  emptied: { secs: HOLD, keys: [{ at: 0, pose: P({ Spine: [-.06, 0, 0], Chest: [-.12, 0, 0], Head: [-.26, 0, 0], UpperArmL: [-.05, 0, .04], UpperArmR: [-.05, 0, -.04], LowerArmL: [.12, 0, 0], LowerArmR: [.12, 0, 0] }), hips: [0, -.012, 0] }] },
+  /** the old man plants a glass flower: bends and reaches, sets it, the hand opens and stays, then the slow return */
+  plant: { secs: 11, vary: .1, gap: [.5, 1.5], keys: [
+    { at: 0, pose: P({ Head: [-.2, 0, 0], UpperArmR: [.4, 0, -.1], LowerArmR: [.8, 0, 0], Curl: [.25, .6, 0] }), look: 'flowers' },
+    { at: 1.6, pose: P({ Spine: [-.5, 0, 0], Chest: [-.16, 0, 0], UpperArmR: [1.05, 0, -.18], LowerArmR: [.25, 0, 0], Head: [-.22, 0, 0], UpperLegL: [.32, 0, 0], LowerLegL: [-.5, 0, 0], UpperLegR: [.18, 0, 0], LowerLegR: [-.3, 0, 0], Curl: [.3, .6, 0] }), hips: [0, -.06, 0] },
+    { at: 2.5, pose: P({ Spine: [-.52, 0, 0], Chest: [-.16, 0, 0], UpperArmR: [1.0, 0, -.18], LowerArmR: [.3, 0, 0], Head: [-.18, 0, 0], UpperLegL: [.32, 0, 0], LowerLegL: [-.5, 0, 0], UpperLegR: [.18, 0, 0], LowerLegR: [-.3, 0, 0], Curl: [.3, .6, 0] }), hips: [0, -.06, 0] },
+    // the hand opens, and does not come back; he looks at the lake
+    { at: 3.1, pose: P({ Spine: [-.48, 0, 0], Chest: [-.12, 0, 0], UpperArmR: [1.0, 0, -.18], LowerArmR: [.3, 0, 0], Head: [.05, .5, 0], UpperLegL: [.3, 0, 0], LowerLegL: [-.46, 0, 0], UpperLegR: [.16, 0, 0], LowerLegR: [-.28, 0, 0], Curl: [.3, 0, 0] }), hips: [0, -.055, 0], look: 'lake' },
+    { at: 6.4, pose: P({ Spine: [-.46, 0, 0], Chest: [-.1, 0, 0], UpperArmR: [.98, 0, -.18], LowerArmR: [.32, 0, 0], Head: [.08, .55, 0], UpperLegL: [.3, 0, 0], LowerLegL: [-.46, 0, 0], UpperLegR: [.16, 0, 0], LowerLegR: [-.28, 0, 0], Curl: [.3, .05, 0] }), hips: [0, -.055, 0], feel: 'far' },
+    // the slow return
+    { at: 9.2, pose: P({ Spine: [-.08, 0, 0], UpperArmR: [.35, 0, -.08], LowerArmR: [1.1, 0, 0], Head: [-.25, .08, 0], Curl: [.25, .35, 0] }), look: 'flowers', feel: null },
+    { at: 11, pose: P({ Head: [-.2, 0, 0], UpperArmR: [.4, 0, -.1], LowerArmR: [.8, 0, 0], Curl: [.25, .6, 0] }) },
+  ] },
+};
+
+/** the cloth's sway per bone: back from the walk (rad per m/s), a breath of wind (rad, at `rate`), lifted by a turn,
+ *  and the spring that carries it (stiffness, damping) */
+export const PEOPLE_CLOTH: Record<string, { walk: number; wind: number; rate: number; turn: number; stiff: number; damp: number }> = {
+  default: { walk: .25, wind: .03, rate: .9, turn: .04, stiff: 38, damp: 8 },
+  CapeB1: { walk: .14, wind: .02, rate: .8, turn: .03, stiff: 45, damp: 9 },
+  CapeB2: { walk: .22, wind: .05, rate: 1.1, turn: .05, stiff: 32, damp: 7 },
+  PanelF: { walk: .16, wind: .025, rate: 1.3, turn: .02, stiff: 40, damp: 8 },
+  BeardB: { walk: .1, wind: .03, rate: 1.0, turn: .02, stiff: 50, damp: 9 },
+  Sash1: { walk: .2, wind: .04, rate: 1.2, turn: .04, stiff: 36, damp: 8 },
+  Sash2: { walk: .24, wind: .05, rate: 1.4, turn: .05, stiff: 30, damp: 7 },
+};
+
+/** Mira under the Warden (painted-life.ts): how long her look to Zip holds on her second answer (s) */
+export const MIRA_ACT = { lookSecs: 2.2, turn: .3 };
+/** (her body turns this part of the way to Zip for the look; the head the rest) */

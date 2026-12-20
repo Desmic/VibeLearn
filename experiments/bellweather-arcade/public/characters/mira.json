@@ -1,0 +1,225 @@
+{
+ "height": 1.65,
+ "tris": 14073,
+ "hips": 0.93,
+ "bones": {
+  "Hips": [
+   0.0,
+   0.93,
+   -0.0
+  ],
+  "Spine": [
+   0.0,
+   1.03,
+   -0.0
+  ],
+  "Chest": [
+   0.0,
+   1.17,
+   -0.0
+  ],
+  "Neck": [
+   0.0,
+   1.31,
+   -0.005
+  ],
+  "Head": [
+   0.0,
+   1.38,
+   0.0
+  ],
+  "EyeL": [
+   0.0388,
+   1.4618,
+   0.07523
+  ],
+  "LidL": [
+   0.0388,
+   1.4618,
+   0.07523
+  ],
+  "EyeR": [
+   -0.0388,
+   1.4618,
+   0.07574
+  ],
+  "LidR": [
+   -0.0388,
+   1.4618,
+   0.07574
+  ],
+  "UpperArmL": [
+   0.165,
+   1.215,
+   0.0
+  ],
+  "LowerArmL": [
+   0.21221,
+   0.97211,
+   0.01726
+  ],
+  "HandL": [
+   0.2491,
+   0.8189,
+   0.03431
+  ],
+  "FingersL": [
+   0.27075,
+   0.7474,
+   0.03064
+  ],
+  "FingerTipsL": [
+   0.28544,
+   0.70838,
+   0.02566
+  ],
+  "UpperArmR": [
+   -0.165,
+   1.215,
+   0.0
+  ],
+  "LowerArmR": [
+   -0.21221,
+   0.97211,
+   0.01726
+  ],
+  "HandR": [
+   -0.2491,
+   0.8189,
+   0.03431
+  ],
+  "FingersR": [
+   -0.27075,
+   0.7474,
+   0.03064
+  ],
+  "FingerTipsR": [
+   -0.28544,
+   0.70838,
+   0.02566
+  ],
+  "CapeB1": [
+   0.0,
+   1.2,
+   -0.09
+  ],
+  "CapeB2": [
+   0.0,
+   0.95,
+   -0.12
+  ],
+  "UpperLegL": [
+   0.085,
+   0.9,
+   -0.0
+  ],
+  "LowerLegL": [
+   0.1,
+   0.5,
+   0.005
+  ],
+  "FootL": [
+   0.11,
+   0.11,
+   -0.015
+  ],
+  "UpperLegR": [
+   -0.085,
+   0.9,
+   -0.0
+  ],
+  "LowerLegR": [
+   -0.1,
+   0.5,
+   0.005
+  ],
+  "FootR": [
+   -0.11,
+   0.11,
+   -0.015
+  ],
+  "PanelF": [
+   0.0,
+   0.9,
+   0.1
+  ]
+ },
+ "parents": {
+  "Hips": null,
+  "Spine": "Hips",
+  "Chest": "Spine",
+  "Neck": "Chest",
+  "Head": "Neck",
+  "EyeL": "Head",
+  "LidL": "Head",
+  "EyeR": "Head",
+  "LidR": "Head",
+  "UpperArmL": "Chest",
+  "LowerArmL": "UpperArmL",
+  "HandL": "LowerArmL",
+  "FingersL": "HandL",
+  "FingerTipsL": "FingersL",
+  "UpperArmR": "Chest",
+  "LowerArmR": "UpperArmR",
+  "HandR": "LowerArmR",
+  "FingersR": "HandR",
+  "FingerTipsR": "FingersR",
+  "CapeB1": "Chest",
+  "CapeB2": "CapeB1",
+  "UpperLegL": "Hips",
+  "LowerLegL": "UpperLegL",
+  "FootL": "LowerLegL",
+  "UpperLegR": "Hips",
+  "LowerLegR": "UpperLegR",
+  "FootR": "LowerLegR",
+  "PanelF": "Hips"
+ },
+ "eyes": {
+  "L": [
+   0.0388,
+   1.4618,
+   0.07523
+  ],
+  "R": [
+   -0.0388,
+   1.4618,
+   0.07574
+  ]
+ },
+ "ballR": 0.02223,
+ "lidClose": 44.98,
+ "mouth": [
+  0.0,
+  1.4034,
+  0.1
+ ],
+ "headTop": [
+  0.0,
+  1.62,
+  0.0
+ ],
+ "shapes": [
+  "smile",
+  "open",
+  "press",
+  "browUp",
+  "browSad"
+ ],
+ "cloth": [
+  "CapeB1",
+  "CapeB2",
+  "PanelF"
+ ],
+ "curl": {
+  "L": [
+   0.32361,
+   0.18056,
+   -0.9288
+  ],
+  "R": [
+   0.31569,
+   -0.17838,
+   0.93195
+  ]
+ }
+}

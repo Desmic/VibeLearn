@@ -8,6 +8,7 @@ import type { LensFocusPass } from './kit/lens-focus';
 import type { Soundscape } from './kit/soundscape';
 import { COURT_ACTORS, COURT_CLOSE_IN, COURT_ZIP, LOOKS, ACTING_FEELINGS, GLASS_LILY, type CourtActor } from './worlds/first-words-court-acting';
 import { ZIP_V3_WIND } from './worlds/zip-v3-feelings';
+import { buildRealPerson, realPeopleOn } from './people/real-people';   // (task PM1: the old man of the glass flowers is a real person)
 
 // The court's morning as a directed scene (task SC1, scene A; docs/DIRECTING.md). Five small scenes played by the town's
 // people (worlds/first-words-court-acting.ts, kit/acting.ts); when the player slows near one of them the film comes in
@@ -66,9 +67,9 @@ export function buildCourtScene(scene: T.Scene, o: {
   type Actor = { d: CourtActor; p: Townsperson; act: Acting; f: ActFrame | null; eyes: T.Vector3; head: T.Vector3; at: T.Vector3; took: { t: number; obj: T.Object3D | null; at: T.Vector3 } | null; held: T.Object3D | null; lily: T.Object3D | null };
   const list = o.actors ?? COURT_ACTORS, actors: Actor[] = [];
   for (const d of list) {
-    const p = buildTownsperson(d.seed, o.clips, o.kit); p.root.position.set(d.at[0], .13, d.at[1]); p.root.rotation.y = d.face;
+    const real = d.id === 'glass' && realPeopleOn(); const p = real ? buildRealPerson('elder', o.clips, d.seed) : buildTownsperson(d.seed, o.clips, o.kit); p.root.position.set(d.at[0], .13, d.at[1]); p.root.rotation.y = d.face;
     if (d.scale) p.root.scale.setScalar(d.scale);
-    p.setBase('Idle'); p.headScale = 1.12; root.add(p.root); o.solid(d.at[0], d.at[1], .34 * (d.scale ?? 1));
+    p.setBase('Idle'); p.headScale = real ? 1 : 1.12; root.add(p.root); o.solid(d.at[0], d.at[1], .34 * (d.scale ?? 1));
     p.root.userData.person = p; p.root.name = 'actor-' + d.id;
     const a: Actor = { d, p, act: createActing(d.perf, d.seed * .0137), f: null, eyes: new T.Vector3(), head: new T.Vector3(), at: p.root.position, took: null, held: null, lily: null };
     if (d.holds === 'glass-lily') { const l = glassLily(); l.rotation.x = Math.PI; l.position.set(0, .04, 0); l.scale.setScalar(.95); (p.bones.HandR ?? p.head).add(l); a.lily = l; }
