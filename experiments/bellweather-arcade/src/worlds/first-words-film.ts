@@ -5,7 +5,7 @@
 
 type V3 = [number, number, number];
 /** a camera key: at `t` s the lens is at `p` looking at `l` (a point, or a named actor's place plus an offset); `fov` degrees */
-export interface FilmKey { t: number; p: V3; l: V3 | { at: string; off?: V3 }; fov?: number; roll?: number }
+export interface FilmKey { t: number; p: V3 | { at: string; off?: V3 }; l: V3 | { at: string; off?: V3 }; fov?: number; roll?: number }
 
 export const FILM = {
   /** a tap (or a key) skips to the hand-over, once `skipAfter` s have played */
@@ -50,7 +50,9 @@ export const FILM = {
     // board 3: one flight through the city where saying makes
     city: {
       /** she steps off the court's south rim into the air, says a word in mid-step, and the bridge grows under her foot */
-      stepper: { seed: 320, from: [-1.8, 9.25] as [number, number], rim: [-1.9, .12, 9.95] as V3, to: [-6.5, -1.3, 23] as V3,
+      // (FL2) from the court's east rim, south of the rail, out over the lake toward the wall of water (the truer picture since
+      // the place was rebuilt round the wall: south of the court is the old city's towers over cloud)
+      stepper: { seed: 320, from: [7.3, 8.7] as [number, number], rim: [9.15, .12, 8.35] as V3, to: [23.5, -1.7, 10.8] as V3,
         start: 19.6, step: 21.5, word: 21.25, grow: 5.6, walk: .95, say: 'across' },
       /** people strolling the court with nothing in their hands: crowd index, from, to (x, z), when */
       strollers: [[0, [-3.4, 7.8], [1.2, 2.2]], [1, [2.4, 2.6], [-2.6, 7.6]], [2, [-.8, 1.0], [-1.2, 7.0]], [3, [1.6, 7.2], [-3.2, 2.0]],
@@ -62,14 +64,19 @@ export const FILM = {
         { cargo: 'flowers', from: [-6, 2.7, -1] as V3, to: [4, 2.5, 9] as V3, t0: 26, t1: 35 },
         { cargo: 'fruit', from: [5, 2.9, -3] as V3, to: [-5, 2.6, 7] as V3, t0: 27, t1: 36 },
         { cargo: 'piano', from: [-9, 4.6, 1] as V3, to: [7, 4.2, 4] as V3, t0: 27.5, t1: 35 },
-        { cargo: 'bread', from: [-14, 6, 18] as V3, to: [10, 5, 26] as V3, t0: 19, t1: 27 },
+        { cargo: 'bread', from: [15, 5.2, 1.5] as V3, to: [12.5, 4.4, 21] as V3, t0: 21.5, t1: 29.5 },
       ] as { cargo: 'bread' | 'flowers' | 'fruit' | 'piano'; from: V3; to: V3; t0: number; t1: number }[],
     },
     // board 4: the man speaks a tower of glass flowers into being; the cheer moves on; he stays and looks at it
-    glass: { seed: 111, at: [.6, -8.6] as [number, number], face: -2.59, tower: [1.75, .13, -9.1] as V3, height: 2.2,
+    // (FL2) re-blocked for his face: the lens is south-west of him; the tower stands at his front-left, toward the lens's right,
+    // so when he looks at it the lens has three-quarters of his face; taller than him and clear glass (painting sheet 50: the
+    // lilies over his head); the crowd cheers on its far side and walks off west behind him (the sheet: they go, he stays)
+    glass: { seed: 111, at: [.6, -8.6] as [number, number], face: -2.59, tower: [1.75, .13, -7.05] as V3, height: 3.1, scale: .6,
       speak: 34.8, grow: [35.0, 37.0] as [number, number], cheer: 37.0, leave: 38.4, fade: 39.2, alone: 40.0, ask: 41.2,
-      /** the crowd round them on the north terrace (index, x, z) and which way each walks on (toward the court) */
-      round: [[0, -.3, -9.8, 1, .25], [1, .6, -10.2, 1, .2], [2, 1.6, -9.9, 1, .3], [3, 2.5, -9.3, 1, .4], [4, 3.0, -8.3, 1, .5], [5, 2.6, -10.5, 1, .1], [6, 3.4, -9.6, 1, .3], [7, 3.3, -7.2, 1, .6]] as [number, number, number, number, number][] },
+      /** the crowd round the tower on the north terrace (index, x, z) and which way each walks on (west, behind him) */
+      round: [[0, 2.55, -8.55, -1, -.2], [1, 3.25, -8.35, -1, -.3], [2, 1.75, -8.95, -1, -.1], [3, 3.5, -8.0, -1, -.45], [4, -.35, -9.7, -1, -.05], [5, 1.0, -10.05, -1, 0], [6, 2.75, -9.55, -1, -.1], [7, -1.1, -9.15, -1, .05]] as [number, number, number, number, number][],
+      /** where they have gone when he watches them go (world x, y, z) */
+      gone: [-3.6, 1.5, -10.4] as V3 },
     // board 5: the court pool, the town's light gathering into him; a child ties the scarf; the lens comes down behind him
     birth: { at: [-1.2, 5.6] as [number, number], gather: 2.45, start: 44.6, pour: 5.4, build: 6.4, done: 11.6, n: 9000,
       /** the crowd round the pool: index, angle from his front (radians, + to his right), distance (m) */
@@ -79,39 +86,57 @@ export const FILM = {
       trees: [[4.3, 3.8, 2.2, 2.2], [-3.2, 4.2, -10, 1.8], [4.2, 4.2, -10, 1.8]] as [number, number, number, number][],
       walls: { x: [-6, 6], y: [1.2, 7], z: -1.2 },
       lifts: { water: 0, trees: .9, walls: 1.8, breath: 2.6 },
-      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.05]] as [number, number][], walk: [55.2, 57.0] as [number, number], tie: [57.0, 58.2] as [number, number], back: 58.6 },
-      feel: 58.4,
+      // (FL2) the tie a beat later, after his eyes have opened: she crosses while the lens is on his face, ties it, laughs, steps
+      // back; he stands still and looks down at her, smiles at her laugh, then looks up and out at the place
+      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.05]] as [number, number][], walk: [57.9, 59.6] as [number, number], tie: [59.8, 61.2] as [number, number], back: 61.6 },
+      /** (FL2) his eyes: shut while he is made (the lids held closed), opening from `open` over `opening` s; the look of wonder
+       *  as they open (`feel`); the long breath and the look round (`breath`); at the tie he looks down at her, smiles at her laugh
+       *  (`smile`), and looks up and out at the place (`out`) */
+      eyes: { open: 57.0, opening: .9, lidClose: .79 }, feel: 57.15, breath: 57.7, smile: 61.35, out: 62.0,
     },
     /** the hand-over: the lens comes down behind his shoulder into the game's own (s), then the run is the player's */
-    handover: { at: 59.0, secs: 1.8 },
+    handover: { at: 62.6, secs: 2.4 },
   },
 
   /** the camera, shot by shot (a cut between shots; within a shot it moves through its keys) */
   shots: [
-    // board 2: under the cloud tops, north of the city, looking south and up; rising through and breaking the surface
+    // board 2 (FL2): up through the cloud sea south of the court, looking north: the surface breaks on the court's rock ahead,
+    // the lake opening on the right with its boats far below, the wall of water rising out of it and bending overhead with the
+    // town on it, the hanging isles; then up over the court's south rim to the garden and the great red tree
     { id: 'rise', from: 0, keys: [
-      { t: 9, p: [-30, -70, -600], l: [-10, -40, -300], fov: 60 },
-      { t: 12, p: [-28, -56, -588], l: [0, -30, -200], fov: 58 },
-      { t: 15, p: [-24, -40, -566], l: [0, -8, -100], fov: 56 },
-      { t: 18.6, p: [-18, -22, -530], l: [-20, 20, 200], fov: 54 },
+      // (west of the south rock under the court (city-underside-b at z 48) and south of the south-west isle)
+      { t: 9, p: [-30, -76, 150], l: [-6, -50, 60], fov: 62 },
+      { t: 12.6, p: [-29, -62, 124], l: [4, -24, 30], fov: 58 },
+      { t: 15.8, p: [-36, -22, 82], l: [0, 8, 0], fov: 56 },
+      { t: 17.6, p: [-27, 9, 54], l: [-2, 4, 0], fov: 53 },
+      { t: 19.0, p: [-4.5, 7.5, 31], l: [-1, 2.4, 2], fov: 50 },
     ] as FilmKey[] },
     // board 3: one unbroken flight: in from over the cloud sea to her as she steps off the rim; round behind her as she walks
     // out on what she said toward the lake; over the rim into the court, under the carriers, among people with empty hands
+    // (FL2) she walks to the east rim with the wall of water behind; the lens comes round in front of her, close on her face as
+    // the word leaves her mouth; then back and out over the drop as the bridge grows under her and she walks out toward the wall
     { id: 'city', from: 19.0, keys: [
-      { t: 19.0, p: [-5.8, 1.5, 14.4], l: { at: 'stepper', off: [0, -.35, 0] }, fov: 46 },
-      { t: 21.4, p: [-5.0, 1.0, 13.4], l: { at: 'stepper', off: [0, -.45, 0] }, fov: 44 },
-      { t: 24.0, p: [-1.4, 1.1, 16.4], l: { at: 'stepper', off: [0, -.4, 0] }, fov: 46 },
-      { t: 26.4, p: [-.6, 3.4, 15.6], l: { at: 'stepper', off: [0, -.6, 0] }, fov: 50 },
-      { t: 29.0, p: [.8, 4.3, 10.4], l: [-.6, 1.2, 4.2], fov: 54 },
+      { t: 19.0, p: [4.4, 1.5, 12.6], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 46 },
+      // (from the north-east, out past the rail's end: the banner pole south of her stays out of the lens)
+      { t: 20.3, p: [10.9, 1.62, 6.6], l: { at: 'stepper', off: [0, -.14, 0] }, fov: 34 },
+      { t: 21.8, p: [11.1, 1.55, 6.9], l: { at: 'stepper', off: [.55, -.45, .05] }, fov: 35 },
+      { t: 23.4, p: [10.6, 2.1, 13.4], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 42 },
+      { t: 26.0, p: [8.6, 3.6, 16.2], l: { at: 'stepper', off: [0, -.6, 0] }, fov: 50 },
+      { t: 28.6, p: [6.4, 6.0, 15.0], l: [16, 0, 9], fov: 56 },
+    ] as FilmKey[] },
+    // back in the court: the carriers drifting over people with empty hands
+    { id: 'court3', from: 28.6, keys: [
+      { t: 28.6, p: [1.6, 4.4, 10.2], l: [-.6, 1.3, 4.0], fov: 54 },
       { t: 31.8, p: [-.2, 4.1, 6.4], l: [-2.8, 1.4, 2.6], fov: 54 },
       { t: 34.0, p: [-.8, 3.6, 7.4], l: [-3.8, 1.6, 4.6], fov: 50 },
     ] as FilmKey[] },
     // board 4: the man and his glass flowers; the cheer moves on; the lens comes in to him as he stays
     { id: 'glass', from: 34.0, keys: [
-      { t: 34.0, p: [-1.0, 1.85, -4.4], l: [1.1, 1.35, -8.3], fov: 50 },
-      { t: 37.4, p: [-1.0, 1.9, -4.6], l: [1.1, 1.7, -8.2], fov: 48 },
-      { t: 40.0, p: [-.8, 1.7, -5.8], l: { at: 'man', off: [.2, -.1, 0] }, fov: 40 },
-      { t: 44.0, p: [-.6, 1.6, -6.45], l: { at: 'man', off: [.06, -.06, 0] }, fov: 32 },
+      { t: 34.0, p: [-1.9, 1.75, -3.3], l: [1.3, 1.55, -8.1], fov: 50 },
+      { t: 37.4, p: [-1.55, 1.75, -3.9], l: [1.2, 1.85, -7.9], fov: 46 },
+      // (FL2) the reverse: the lens stands beside the tower, his face turned toward it and lit by it; the tower itself out of frame
+      { t: 40.0, p: [.95, 1.66, -6.55], l: { at: 'man', off: [0, -.05, 0] }, fov: 36 },
+      { t: 44.0, p: [.7, 1.64, -7.2], l: { at: 'man', off: [0, -.04, 0] }, fov: 28 },
     ] as FilmKey[] },
     // board 5: the court gathered and quiet; their faces turned up as the light lifts off everything; up at it; he is built
     { id: 'court', from: 44.0, keys: [
@@ -128,12 +153,19 @@ export const FILM = {
     ] as FilmKey[] },
     { id: 'build', from: 51.8, keys: [
       { t: 51.8, p: [.45, .9, 2.85], l: [-1.2, .45, 5.6], fov: 42 },
-      { t: 55.2, p: [.3, 1.0, 3.05], l: [-1.2, 1.1, 5.6], fov: 40 },
+      { t: 55.6, p: [.3, 1.05, 3.1], l: [-1.2, 1.15, 5.6], fov: 40 },
     ] as FilmKey[] },
-    { id: 'tie', from: 55.2, keys: [
-      { t: 55.2, p: [.1, 1.2, 4.2], l: [-1.2, 1.1, 5.3], fov: 44 },
-      { t: 58.2, p: [0, 1.22, 4.35], l: [-1.2, 1.15, 5.35], fov: 40 },
-      { t: 59.0, p: [.3, 1.4, 7.4], l: [-1.2, 1.0, 4.4], fov: 50 },
+    // (FL2) his face, close, from in front: shut, a breath, the lids open, wonder (the lens anchored to his eyes)
+    { id: 'eyes', from: 55.6, keys: [
+      { t: 55.6, p: { at: 'zipEyes', off: [.16, .03, -1.2] }, l: { at: 'zipEyes', off: [0, -.02, 0] }, fov: 30 },
+      { t: 59.6, p: { at: 'zipEyes', off: [.07, .0, -.78] }, l: { at: 'zipEyes', off: [0, -.03, 0] }, fov: 26 },
+    ] as FilmKey[] },
+    // (FL2) the tie, side on from his right: her hands up at his neck, him still, looking down at her; the hand-over then takes
+    // the lens round behind his shoulder
+    { id: 'tie', from: 59.6, keys: [
+      // (in front of him and to his side, his head and her hands at his neck in one frame; he faces north)
+      { t: 59.6, p: { at: 'zipEyes', off: [1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [0, -.38, 0] }, fov: 34 },
+      { t: 62.6, p: { at: 'zipEyes', off: [1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [0, -.25, 0] }, fov: 33 },
     ] as FilmKey[] },
   ],
 };

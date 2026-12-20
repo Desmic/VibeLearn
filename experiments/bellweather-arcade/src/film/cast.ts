@@ -9,7 +9,6 @@ import { buildRealPerson } from '../people/real-people';
 import { glyph } from '../kit/holo';
 import { glowTexture } from '../kit/letter-creature';
 import { useClipFiles } from '../people/clip-library';
-import { ZIP_V3_MADE_HANDS } from '../zip/zip-v3';
 
 // (task FL1) The opening film's cast and set pieces for boards 3 to 5 (data: worlds/first-words-film.ts FILM.cast). Everything
 // is placed from the film's clock, so the film can be sought to any moment; the people's clips run on with the frames.
@@ -53,7 +52,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   const warden = () => (wardenObj ??= g.scene.getObjectByName('warden-court') ?? null) || (wardenObj = undefined, null);
 
   // ── people: the crowd (14), the woman who steps off the rim, the glass man, the child ──
-  type Actor = { p: Townsperson; speed: number; still: number; pose: Record<string, Turn> | null; poseK: number };
+  type Actor = { p: Townsperson; speed: number; still: number; pose: Record<string, Turn> | null; poseK: number; placed?: boolean };
   const mk = (seed: number, scale = 1): Actor | null => { const p = person(seed); if (!p) return null; p.root.scale.setScalar(scale); p.root.visible = false; root.add(p.root); const a: Actor = { p, speed: 0, still: 0, pose: null, poseK: 0 };
     p.act = bones => { if (a.pose && a.poseK > 0) applyPose(bones, a.pose, a.poseK); }; return a; };
   const crowd = C.crowd.map(s => mk(s)).filter((x): x is Actor => !!x);
@@ -72,14 +71,14 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   // her word: it leaves her mouth as light (the play's own look for a said word: kit/holo glyph, warm, with a glow) and lands
   // on the air at the rim, where the bridge begins
   const word = new T.Group(); word.visible = false; root.add(word);
-  const wordGlyph = glyph(S.say, { height: .42, color: '#ffe9b0', intensity: 2.6, backing: false }); word.add(wordGlyph);
+  const wordGlyph = glyph(S.say, { height: .55, color: '#ffa64d', intensity: 3.0, backing: false }); word.add(wordGlyph);   // (FL2: warm, to read against the bright cloud behind her)
   const wordGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#ffe2a0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .8 })); wordGlow.scale.set(1.6, .8, 1); word.add(wordGlow);
   const mouth = new T.Vector3(), landAt = new T.Vector3();
   const carriers = C.city.carriers.map((c, i) => { const m = carrier(c.cargo, 30 + i); m.visible = false; root.add(m); return { c, m, from: new T.Vector3(...c.from), to: new T.Vector3(...c.to) }; });
 
   // ── board 4: the tower ──
-  const G4 = C.glass, tower = glassTower({ height: G4.height, n: 30, seed: 11 }); tower.root.position.set(...G4.tower); tower.root.scale.setScalar(.75); tower.root.visible = false; root.add(tower.root);
-  const towerTop = new T.Vector3(G4.tower[0], G4.tower[1] + G4.height * .7, G4.tower[2]);
+  const G4 = C.glass, tower = glassTower({ height: G4.height, n: 30, seed: 11 }); tower.root.position.set(...G4.tower); tower.root.scale.setScalar(G4.scale); tower.root.visible = false; root.add(tower.root);
+  const towerTop = new T.Vector3(G4.tower[0], G4.tower[1] + G4.height * G4.scale * .62, G4.tower[2]);
 
   // the terrace's signposts (canvas text) are not in board 4
   const signs: T.Object3D[] = [];
@@ -109,7 +108,15 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     gathering = buildGathering(root, { body: g.zip, gather: gatherAt, from, pour: B.pour, build: B.build, done: B.done, n: B.n, late: [{ name: 'ZipRing', at: .6 }] });
   };
   const scarf = () => g.zip.getObjectByName('ZipScarf');
-  const v3 = () => W.__vlZipV3 as { feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void; react?(n: string): void; act?(n: string | null, o?: object): void } | null;
+  const v3 = () => W.__vlZipV3 as { feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void; react?(n: string): void; act?(n: string | null, o?: object): void; express?(n: string | null, s?: number): void } | null;
+  // (FL2) his upper lids (v4: the bones LidL and LidR, turned about x to shut) and his head, found on his body; how far a lid
+  // turns to shut is his own file's (zip-v4.json `lids`), read once (the browser has it)
+  let lidBones: T.Object3D[] | null = null, headBone: T.Object3D | null | undefined;
+  const lids = () => lidBones ??= ['LidL', 'LidR'].map(n => g.zip.getObjectByName(n)).filter((x): x is T.Object3D => !!x);
+  const head = () => headBone === undefined ? (headBone = g.zip.getObjectByName('Head') ?? null) : headBone;
+  const XAX = new T.Vector3(1, 0, 0);
+  let lidClose: number = C.birth.eyes.lidClose;
+  fetch('/characters/zip-v4.json').then(r => r.json()).then(j => { const c = j?.lids?.LidL?.close; if (typeof c === 'number') lidClose = c; }).catch(() => { });
   // (task PM3, a trial for the look) `made=arise`: as he is made he finds his legs (Arise from its kneel) instead of AN2's breath
   const madeTry = new URLSearchParams(location.search).get('made');
 
@@ -126,7 +133,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   const CHEER: Record<string, Turn> = { UpperArmL: [2.2, 0, .3], UpperArmR: [2.2, 0, -.3], LowerArmL: [.4, 0, 0], LowerArmR: [.4, 0, 0], Head: [-.25, 0, 0] };
   /** alone with it: the head a little forward and tilted, the hands loose (a question, not a cheer) */
   const ASK: Record<string, Turn> = { Head: [-.12, 0, .14], Chest: [.06, 0, 0], Spine: [.04, 0, 0] };
-  const crowdAt = new T.Vector3(G4.tower[0] + 1, 1.5, G4.tower[2] - 1.5), crowdGone = new T.Vector3(G4.tower[0] + .5, 1.5, G4.tower[2] + 5);
+  const crowdAt = new T.Vector3(G4.tower[0] + 1, 1.5, G4.tower[2] - 1.2), crowdGone = new T.Vector3(...G4.gone);
   const TIE: Record<string, Turn> = { UpperArmL: [2.0, 0, .25], UpperArmR: [2.0, 0, -.25], LowerArmL: [.7, 0, 0], LowerArmR: [.7, 0, 0], Head: [-.5, 0, 0], Chest: [-.12, 0, 0] };
   const WALKOUT: Record<string, Turn> = { UpperArmL: [.25, 0, .5], UpperArmR: [.25, 0, -.5], Head: [-.2, 0, 0], Chest: [-.08, 0, 0] };
 
@@ -161,9 +168,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
         const wk = (t - (S.word - 1.0)) / 1.0;
         if (wk > 0 && wk < 1.5) {
           // out of her mouth, forward into the air, then down to where the bridge begins
-          eyes(st, mouth).add(tmp.set(0, -.08, 0)); bridge.at(.035, landAt); landAt.y += .1;
+          eyes(st, mouth).add(tmp.set(0, -.08, 0)); bridge.at(.035, landAt); landAt.y += .85;   // (FL2: the east rim has a parapet: the word comes to rest over it, in sight)
           const e = Math.min(1, wk), ee = e * e * (3 - 2 * e);
-          word.position.lerpVectors(mouth, landAt, ee); word.position.y += Math.sin(ee * Math.PI) * .45;
+          word.position.lerpVectors(mouth, landAt, ee); word.position.y += Math.sin(ee * Math.PI) * .95;   // (FL2: over the east rim's parapet, in the lens)
           word.visible = true; word.quaternion.copy(g.camera.quaternion);
           const fade = wk < 1 ? Math.min(1, wk * 4) : Math.max(0, 1 - (wk - 1) * 2);
           word.scale.setScalar(.7 + .5 * ee + (wk > 1 ? (wk - 1) * 1.5 : 0)); (wordGlow.material as T.SpriteMaterial).opacity = .8 * fade;
@@ -219,8 +226,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       const gt = t - C.birth.start, k = gathering?.set(gt, g.camera, g.renderer.domElement.height) ?? 1;
       anchors.gather = gatherAt;
       // the town dims a little as it gives its light, and comes back as he is made
-      const dim = smooth(0, B.pour, gt) * (1 - smooth(B.build + 1, B.done + 1, gt));
-      g.renderer.toneMappingExposure = exposure * (1 - .24 * dim);
+      // (FL2: deeper, and a warmth as he forms that settles back)
+      const dim = smooth(0, B.pour, gt) * (1 - smooth(B.build + .5, B.done, gt)), warm = smooth(B.build + 2, B.done, gt) * (1 - smooth(B.done + .5, B.done + 3, gt));
+      g.renderer.toneMappingExposure = exposure * (1 - .38 * dim + .1 * warm);
       // the sound: the long chord from their voices, then silence as his feet are made
       once('gather5', C.birth.start, () => sound?.gather(B.build + 1.2));
       const sc = scarf(); if (sc) sc.visible = t >= B.child.tie[0] + .55;
@@ -241,16 +249,55 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       // (task AN3) the town waiting round the pool, each in their own recorded stance; at the child's laugh some laugh with it
       once('wait5', C.birth.start, () => crowd.forEach((a, i) => (a.p as { idle?: (n: string | null, o?: object) => void }).idle?.(CROWD_WAIT[i % CROWD_WAIT.length], { speed: .85 + (i % 4) * .06, from: (i * .37) % 1 })));
       crowd.forEach((a, i) => { const L = CROWD_LAUGH[i % CROWD_LAUGH.length]; if (L) once('laughclip5-' + i, B.child.tie[1] + .15 + (i % 4) * .12, () => a.p.play?.(L, { speed: 1, blend: .3 })); });
-      once('feel5', B.feel, () => { const z = v3() as { express?: (n: string | null, s?: number) => void } | null; z?.express?.('wonder', .6); });
-      // (task AN2) made: the long breath and the look round (captured), then his eyes down to his hands
-      once('made5', C.birth.start + B.done, () => { if (madeTry === 'arise') v3()?.act?.('Arise', { speed: .55, blend: .5, from: .42 }); else v3()?.react?.('made'); });
-      once('hands5', C.birth.start + B.done + ZIP_V3_MADE_HANDS.at, () => v3()?.look(ZIP_V3_MADE_HANDS.x, ZIP_V3_MADE_HANDS.y));
+      // (FL2) his eyes: shut while he is made, then they open (the lids from closed, over B.eyes.opening s), and with them the
+      // look of wonder; then the long breath and the look round (AN2's captured BreatheLook)
+      const E = B.eyes, shut = t < C.birth.start + B.build ? 0 : 1 - smooth(E.open, E.open + E.opening, t);
+      if (shut > .001) for (const L of lids()) L.quaternion.setFromAxisAngle(XAX, -lidClose * shut);
+      once('feel5', B.feel, () => v3()?.express?.('wonder', .6));
+      // (task AN2) made: the long breath and the look round (captured)
+      once('made5', B.breath, () => { if (madeTry === 'arise') v3()?.act?.('Arise', { speed: .55, blend: .5, from: .42 }); else v3()?.react?.('made'); });
+      // (FL2) the tie: he stands still (the breath let go) and looks down at her; at her laugh a smile; then up and out at the place
+      once('tie5', B.child.tie[0] - .2, () => { const z = v3(); z?.act?.(null, { blend: .6 }); z?.express?.(null, .8); z?.look(0, -.8); });
+      once('smile5', B.smile, () => v3()?.feel('joy', 1.4));
+      once('out5', B.out, () => v3()?.look(.28, .38));
       anchors.zip = tmp2.copy(here).setY(.9).clone();
+      const hb = head(); if (hb) { hb.getWorldPosition(anchors.zipEyes ??= new T.Vector3()); anchors.zipEyes.y += .07; }
       // (the game fades him when its own follow lens comes near him; the film's lens is elsewhere)
       g.zip.traverse(x => { const m = x as T.Mesh; if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt.opacity !== 1) mt.opacity = 1; });
     } else if (gathering && t < C.birth.start) gathering.set(-1);
 
+    // (FL2) a face once in a frame: the crowd members a shot leaves out (decided at its cut: faces())
+    for (const a of crowd) { a.placed = a.p.root.visible; if (a.placed && offShot.has(a)) a.p.root.visible = false; }
     for (const a of all) if (a.p.root.visible) a.p.update(jumped ? .05 : dt, a.speed, false, a.still);
+  }
+
+  // ── (FL2) no face twice in one frame. The town's people are a few made faces (people/town-people.ts casting): in a wide frame
+  // the film's crowd and the court's own people showed the same face three times (PM3). At each cut the film asks faces() with
+  // the shot's first and last lens: every town person standing in that frame is counted by their model; a face already there
+  // once (the court's own people and the film's named actors always count) leaves the film's crowd members who would show it
+  // again, facing the lens, out of that shot. Backs and far-off figures (past `far` m) are not faces. ──
+  const offShot = new Set<Actor>();
+  const frust = new T.Frustum(), pm = new T.Matrix4(), lensCam = new T.PerspectiveCamera(), fwd = new T.Vector3(), toLens = new T.Vector3(), at = new T.Vector3();
+  const MODELS = new Set(['baker', 'gardener', 'tuner', 'weaver', 'kiter', 'child', 'twists', 'braid', 'topknot', 'cloud', 'seagreen', 'tails', 'elder', 'mira']);
+  const crowdRoots = new Map<T.Object3D, Actor>(); for (const a of crowd) crowdRoots.set(a.p.root, a);
+  function faces(lenses: { p: T.Vector3; l: T.Vector3; fov: number }[], aspect: number, far = 26) {
+    offShot.clear();
+    const seenFixed = new Map<string, number>(), cands: { a: Actor; who: string; d: number }[] = [];
+    // the people in the scene that are not the film's crowd: by their meshes (named by model), once per person
+    const people = new Set<T.Object3D>();
+    g.scene.traverseVisible(o => { const m = o as T.SkinnedMesh; if (!m.isSkinnedMesh || !MODELS.has(m.name)) return; let r: T.Object3D = m; while (r.parent && r.parent !== g.scene && r.parent !== root && !crowdRoots.has(r)) r = r.parent; people.add(r); });
+    const inAny = (pos: T.Vector3) => lenses.some(L => { lensCam.fov = L.fov; lensCam.aspect = aspect; lensCam.near = .1; lensCam.far = far; lensCam.updateProjectionMatrix(); lensCam.position.copy(L.p); lensCam.up.set(0, 1, 0); lensCam.lookAt(L.l); lensCam.updateMatrixWorld();
+      frust.setFromProjectionMatrix(pm.multiplyMatrices(lensCam.projectionMatrix, lensCam.matrixWorldInverse)); return frust.containsPoint(pos) && pos.distanceTo(L.p) < far; });
+    for (const r of people) { if (crowdRoots.has(r)) continue; const m = r.getObjectByProperty('isSkinnedMesh', true) as T.SkinnedMesh | undefined; const who = m?.name ?? ''; r.getWorldPosition(at).y += 1.3; if (who && inAny(at)) seenFixed.set(who, (seenFixed.get(who) ?? 0) + 1); }
+    for (const a of crowd) { if (!a.placed) continue; const who = (a.p as { who?: string }).who ?? ''; a.p.root.getWorldPosition(at).y += 1.3; if (!who || !inAny(at)) continue;
+      // facing any of the lenses? (their front is -z: yawTo)
+      fwd.set(0, 0, -1).applyQuaternion(a.p.root.getWorldQuaternion(new T.Quaternion())).setY(0).normalize();
+      if (!lenses.some(L => fwd.dot(toLens.subVectors(L.p, at).setY(0).normalize()) > .15)) continue;
+      cands.push({ a, who, d: Math.min(...lenses.map(L => at.distanceTo(L.p))) }); }
+    cands.sort((x, y) => x.d - y.d);
+    for (const c of cands) { const n = seenFixed.get(c.who) ?? 0; if (n >= 1) offShot.add(c.a); else seenFixed.set(c.who, 1); }
+    for (const a of offShot) a.p.root.visible = false;
+    return { off: offShot.size, faces: [...seenFixed.entries()].map(([w, n]) => w + (n > 1 ? 'x' + n : '')).join(' ') };
   }
 
   // built now, under the black of board 1: the gathering, and every shader the film will need (no stall at a cut)
@@ -273,6 +320,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     handover: C.handover,
     board,
     anchor(name: string) { return anchors[name] ?? null; },
+    faces,
     /** probes: who is in the film and where */
     who() { const r = (v: T.Vector3) => v.toArray().map(x => +x.toFixed(2)); return { crowd: crowd.length, stepper: stepper ? r(stepper.p.root.position) : null, stepperOn: !!stepper?.p.root.visible, man: man ? r(man.p.root.position) : null, child: child ? r(child.p.root.position) : null, anchors: Object.fromEntries(Object.entries(anchors).map(([k, v]) => [k, r(v)])) }; },
     tick,

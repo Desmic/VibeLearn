@@ -15,13 +15,13 @@ export interface GatherOpts {
   gather: T.Vector3;
   /** seconds: lifting and pouring (from 0), gathering (a ball of light), building (feet to crown), its end */
   pour: number; build: number; done: number;
-  /** how many points of light */
-  n?: number; color?: string; core?: string;
+  /** how many points of light; (FL2) in how many streams */
+  n?: number; streams?: number; color?: string; core?: string;
 }
 
 const VERT = /* glsl */`
   attribute vec3 aFrom, aTo; attribute vec4 aTime; attribute vec2 aStream; // lift, arrive at the gather point, leave it, land on him
-  uniform float uT, uSize, uPx; uniform vec3 uG;
+  uniform float uT, uSize, uPx, uCap; uniform vec3 uG;
   varying float vA, vHot;
   vec3 bez(vec3 a, vec3 b, vec3 c, float s){ return mix(mix(a, b, s), mix(b, c, s), s); }
   void main(){
@@ -45,7 +45,8 @@ const VERT = /* glsl */`
     } else { p = aTo; a = max(0., 1. - (t - land) / .5); vHot = .3; }
     vA = a;
     vec4 mv = modelViewMatrix * vec4(p, 1.);
-    gl_PointSize = uSize * uPx / max(.5, -mv.z) * (.6 + vHot * .6);
+    // (FL2) capped: points passing close to the lens were 80 px discs (overdraw in the build shot), and read as blobs, not light
+    gl_PointSize = min(uSize * uPx / max(.5, -mv.z) * (.95 + vHot * .35), uCap);
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAG = /* glsl */`
@@ -68,22 +69,25 @@ export function buildGathering(scene: T.Object3D, o: GatherOpts) {
   type Stream = { f: T.Vector3; lift: number; arc: number; turn: number; dur: number };
   const streams: Stream[] = [];
   for (const g of sources) for (const f of g.pts) streams.push({ f, lift: g.lift + Math.random() * o.pour * .35, arc: Math.random(), turn: Math.random() * 6.28, dur: o.pour * (.35 + Math.random() * .3) });
-  // fewer, fuller streams read as lines rather than a snow of points: keep about 140, spread over every source
-  while (streams.length > 140) streams.splice(Math.floor(Math.random() * streams.length), 1);
+  // fewer, fuller streams read as lines rather than a snow of points (FL1 at 140: "sparse motes"): (FL2) keep `streams` (about
+  // 60), every source kept, and each stream's points leave evenly one after another, close enough to touch: a thread of light
+  const keep = o.streams ?? 60;
+  while (streams.length > keep) { const i = Math.floor(Math.random() * streams.length); const src = sources.find(g => g.pts.includes(streams[i].f)); if (src && streams.filter(x => src.pts.includes(x.f)).length <= 3) continue; streams.splice(i, 1); }
+  const per = Math.ceil(n / streams.length);
   for (let i = 0; i < n; i++) {
-    const st = streams[i % streams.length], f = st.f;
-    const jitter = .05; aFrom.set([f.x + (Math.random() - .5) * jitter, f.y + (Math.random() - .5) * jitter, f.z + (Math.random() - .5) * jitter], i * 3);
-    aStream.set([st.arc, st.turn], i * 2);
+    const si = i % streams.length, st = streams[si], f = st.f, k = Math.floor(i / streams.length) / per;
+    const jitter = .03; aFrom.set([f.x + (Math.random() - .5) * jitter, f.y + (Math.random() - .5) * jitter, f.z + (Math.random() - .5) * jitter], i * 3);
+    aStream.set([st.arc + (Math.random() - .5) * .015, st.turn], i * 2);
     const s = surf.length ? surf[Math.floor(Math.random() * surf.length)] : G; aTo.set([s.x, s.y, s.z], i * 3);
     const h = surf.length ? (s.y - foot) / Math.max(.1, top - foot) : .5;   // feet first, the crown last
-    const lift = st.lift + Math.random() * st.dur, arrive = lift + o.pour * .32;
+    const lift = st.lift + k * st.dur, arrive = lift + o.pour * .4;
     const leave = Math.max(arrive + .2, o.build + h * (o.done - o.build - .6) + Math.random() * .25), land = leave + .45 + Math.random() * .2;
     aTime.set([lift, arrive, leave, land], i * 4);
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute('aFrom', new T.BufferAttribute(aFrom, 3)); geo.setAttribute('aTo', new T.BufferAttribute(aTo, 3)); geo.setAttribute('aTime', new T.BufferAttribute(aTime, 4)); geo.setAttribute('aStream', new T.BufferAttribute(aStream, 2));
-  const U = { uT: { value: -1 }, uSize: { value: .075 }, uPx: { value: 400 }, uG: { value: G }, uCol: { value: new T.Color(o.color ?? '#9ff0ff').multiplyScalar(1.4) }, uCore: { value: new T.Color(o.core ?? '#fff6dc').multiplyScalar(2.2) } };
+  const U = { uT: { value: -1 }, uSize: { value: .075 }, uPx: { value: 400 }, uCap: { value: 28 }, uG: { value: G }, uCol: { value: new T.Color(o.color ?? '#9ff0ff').multiplyScalar(1.05) }, uCore: { value: new T.Color(o.core ?? '#fff6dc').multiplyScalar(.95) } };
   const pts = new T.Points(geo, new T.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
   pts.frustumCulled = false; pts.renderOrder = 12; root.add(pts);
   // the gathering: a ball of soft light at the point, swelling while it fills, spent as he is built
@@ -104,9 +108,10 @@ export function buildGathering(scene: T.Object3D, o: GatherOpts) {
     root, foot, top,
     /** seconds since the gathering began */
     set(t: number, camera?: T.PerspectiveCamera, pxHeight?: number) {
-      U.uT.value = t; if (camera && pxHeight) U.uPx.value = pxHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
+      U.uT.value = t; if (camera && pxHeight) { U.uPx.value = pxHeight / (2 * Math.tan(camera.fov * Math.PI / 360)); U.uCap.value = pxHeight * .07; }
       const filling = Math.min(1, Math.max(0, (t - o.pour * .35) / (o.build - o.pour * .35))), spent = Math.min(1, Math.max(0, (t - o.build) / (o.done - o.build)));
-      (ball.material as T.SpriteMaterial).opacity = Math.min(1, filling * 1.3) * (1 - spent * spent);
+      // (FL2) softer and spent sooner: full and bright it bloomed into a white disc that hid him forming (the build and the up shot)
+      (ball.material as T.SpriteMaterial).opacity = Math.min(1, filling * 1.3) * .62 * Math.max(0, 1 - spent * 1.7);
       ball.scale.setScalar(.25 + filling * .9 * (1 - spent * .7) + Math.sin(t * 9) * .03);
       // he is built feet first, a little behind the light that lands on him
       const k = Math.min(1, Math.max(0, (t - o.build - .45) / (o.done - o.build - .6)));

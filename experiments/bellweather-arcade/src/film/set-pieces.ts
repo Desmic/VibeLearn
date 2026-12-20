@@ -107,8 +107,10 @@ export function glassTower(o: { height?: number; n?: number; seed?: number; glas
   const root = new T.Group(); root.name = 'film-glass-tower';
   const H = o.height ?? 3.4, N = o.n ?? 30, r = rand(o.seed ?? 11);
   const stemM = new T.MeshStandardMaterial({ color: o.stem ?? '#7fb89a', roughness: .35, metalness: .1, emissive: '#2c6a55', emissiveIntensity: .2 });
-  const glassM = new T.MeshStandardMaterial({ color: o.glass ?? '#bfeff0', roughness: .06, metalness: .15, transparent: true, opacity: .58, emissive: o.glass ?? '#bfeff0', emissiveIntensity: .45, side: T.DoubleSide, depthWrite: false });
-  const heartM = new T.MeshBasicMaterial({ color: glow(o.heart ?? '#ffe7a8', 2.4), toneMapped: false });
+  // (FL2) clear glass, not a glowing mass: little light of its own (at .45 it bloomed into one white shape over the man), the
+  // light in the gold hearts; the cups tinted by the sky through them
+  const glassM = new T.MeshStandardMaterial({ color: o.glass ?? '#cdeef2', roughness: .05, metalness: .2, transparent: true, opacity: .38, emissive: o.glass ?? '#9fd8e0', emissiveIntensity: .1, side: T.DoubleSide, depthWrite: false });
+  const heartM = new T.MeshBasicMaterial({ color: glow(o.heart ?? '#ffcf78', 1.8), toneMapped: false });
   const cupGeo = new T.LatheGeometry([[0, 0], [.05, .02], [.13, .1], [.2, .22], [.24, .3], [.21, .33]].map(([x, y]) => new T.Vector2(x, y)), 9);
   const petals = new T.LatheGeometry([[0, .02], [.1, .1], [.26, .2], [.34, .22]].map(([x, y]) => new T.Vector2(x, y)), 6);
   const parts: { o: T.Object3D; at: number; s: number }[] = [], stems: T.Object3D[] = [];

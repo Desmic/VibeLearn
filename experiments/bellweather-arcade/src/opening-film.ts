@@ -41,6 +41,8 @@ css.textContent = `
 .vl-film-text{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:.5em;
   width:min(78vw,620px);margin:0 auto;font:${FILM.lab.font};color:${FILM.lab.ink};letter-spacing:.01em}
 .vl-film-text p{margin:0;opacity:0}
+.vl-film-in > :not(#world):not(.vl-film-layer):not(#loading){animation:vl-film-in 1.6s ease-out both}
+@keyframes vl-film-in{from{opacity:0}to{opacity:1}}
 .vl-film-text b{display:inline-block;width:3.6em;color:${FILM.lab.name};font-weight:400;letter-spacing:.08em}
 `;
 document.head.appendChild(css);
@@ -55,9 +57,9 @@ if (P.get('film') === '1') { if (!mount()) addEventListener('DOMContentLoaded', 
 else layer.style.display = 'none';
 
 // ── the film ──
-type Shot = { id: string; from: number; keys: TrackKey[]; anchored: { i: number; at: string; off: T.Vector3 }[] };
+type Shot = { id: string; from: number; keys: TrackKey[]; anchored: { i: number; at: string; off: T.Vector3; p?: boolean }[] };
 let game: Game | null = null, sound: FilmSound | null = null, wall: LakeWall | null = null, cast: FilmCast | null = null;
-let t = 0, lastE = -1, playing = false, handed = false, shots: Shot[] = [], fired = new Set<string>();
+let t = 0, lastE = -1, playing = false, handed = false, shots: Shot[] = [], fired = new Set<string>(), lastShot = '', ownWall = false;
 const lens = { p: new T.Vector3(), l: new T.Vector3(), fov: 56, roll: 0 }, gameFov = { v: 56 };
 const wallHaze = new T.Color(), gameQ = new T.Quaternion(), gameP = new T.Vector3();
 const lines: HTMLParagraphElement[] = [];
@@ -79,7 +81,10 @@ function buildShots() {
     const keys = s.keys.map((k, i) => {
       const l = Array.isArray(k.l) ? new T.Vector3(...k.l) : new T.Vector3();
       if (!Array.isArray(k.l)) anchored.push({ i, at: k.l.at, off: new T.Vector3(...(k.l.off ?? [0, 0, 0])) });
-      return { t: k.t, p: new T.Vector3(...k.p), l, fov: k.fov ?? 56, roll: k.roll ?? 0 };
+      // (FL2) the lens itself may ride an actor too (his eyes' close-up)
+      const p = Array.isArray(k.p) ? new T.Vector3(...k.p) : new T.Vector3();
+      if (!Array.isArray(k.p)) anchored.push({ i, at: k.p.at, off: new T.Vector3(...(k.p.off ?? [0, 0, 0])), p: true });
+      return { t: k.t, p, l, fov: k.fov ?? 56, roll: k.roll ?? 0 };
     });
     return { id: s.id, from: s.from, keys, anchored };
   });
@@ -96,6 +101,9 @@ function frame(elapsed: number) {
   L.lines.forEach((ln, i) => once('line' + i, ln.at, () => { const p = document.createElement('p'); p.innerHTML = `<b>${ln.who}</b>${ln.text}`; text.appendChild(p); lines.push(p); }));
   for (const p of lines) { const k = Math.min(1, (parseFloat(p.dataset.k ?? '0') || 0) + dt / .35); p.dataset.k = String(k); p.style.opacity = String(t < L.clear ? k : Math.max(0, 1 - (t - L.clear) / .12)); }
   once('key', L.key, () => sound?.key());
+  // (FL2) under the lab's black: the place's shaders built now, from the rise's first lens, not on the first frame the iris opens
+  once('warm', 3.5, () => { const k = shots[0]?.keys[0]; if (!k || !g) return; const c = g.camera.clone(); c.position.copy(k.p); c.lookAt(k.l); c.fov = k.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    try { g.renderer.compile(g.scene, c); } catch { /* a warm-up only */ } });
   // board 2: the point of light opens into sky
   const [o0, o1] = FILM.sky.open, ir = smooth(o0, o1, t);
   black.style.opacity = t < o0 ? '1' : '0';
@@ -111,15 +119,18 @@ function frame(elapsed: number) {
   // dawn: the morning leaned warm, back by the end of the flight
   const D = FILM.sky.dawn; if (g.mood) g.mood.force(t < D.until ? D.mood : null, D.k * (1 - smooth(o1, D.until, t)));
   // the lake wall in the sky's light
-  if (wall) { const st = g.mood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color } | undefined; if (st?.mid && st.horizon) wallHaze.copy(st.mid).lerp(st.horizon, .35); wall.tick(elapsed, { sunColor: st?.sunColor, haze: st?.mid ? wallHaze : undefined }); }
+  if (wall && ownWall) { const st = g.mood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color } | undefined; if (st?.mid && st.horizon) wallHaze.copy(st.mid).lerp(st.horizon, .35); wall.tick(elapsed, { sunColor: st?.sunColor, haze: st?.mid ? wallHaze : undefined }); }
   // the cast (boards 3 to 5)
   cast?.tick(t, dt);
   // the lens
   const s = shotAt(t);
   gameP.copy(cam.position); gameQ.copy(cam.quaternion); gameFov.v = cam.fov;
   if (s) {
-    for (const a of s.anchored) { const at = cast?.anchor(a.at); if (at) s.keys[a.i].l.copy(at).add(a.off); }
+    for (const a of s.anchored) { const at = cast?.anchor(a.at); if (at) (a.p ? s.keys[a.i].p : s.keys[a.i].l).copy(at).add(a.off); }
     sampleTrack(s.keys, t, lens);
+    // (FL2) at each cut: no face twice in the shot's frame (cast.faces, from its first and last lens)
+    if (s.id !== lastShot) { lastShot = s.id; const ends = [s.keys[0], s.keys[s.keys.length - 1]].map(k => ({ p: k.p.clone(), l: k.l.clone(), fov: k.fov }));
+      const r = cast?.faces(ends, cam.aspect); if (r) console.log('[film] faces', s.id, JSON.stringify(r)); }
     cam.position.copy(lens.p); cam.up.set(0, 1, 0); cam.lookAt(lens.l); if (lens.roll) cam.rotateZ(lens.roll);
     if (Math.abs(cam.fov - lens.fov) > .01) { cam.fov = lens.fov; cam.updateProjectionMatrix(); }
   }
@@ -171,9 +182,10 @@ function play() {
   sound = filmSound(); buildShots();
   // (task OA1) the level's own wall of water when the level has one (src/city/court-place.ts), so board 2 shows the wall the
   // player then stands beside; the film's own only where the level has none
-  if (!wall) { wall = W.__vlLakeWall ?? buildLakeWall(g.scene, FILM.lakeWall); W.__vlLakeWall = wall; }
+  // (FL2) the level ticks its own wall (court-place.ts, before each draw): the film ticks only a wall it built itself
+  if (!wall) { ownWall = !W.__vlLakeWall; wall = W.__vlLakeWall ?? buildLakeWall(g.scene, FILM.lakeWall); W.__vlLakeWall = wall; }
   cast = buildFilmCast(g, sound, clips);
-  t = 0; lastE = -1; fired = new Set(); handed = false; playing = true;
+  t = 0; lastE = -1; fired = new Set(); handed = false; playing = true; lastShot = '';
   for (const e of INPUTS) window.addEventListener(e, holdInput, { capture: true, passive: false });
   (document.activeElement as HTMLElement | null)?.blur?.();
 }
@@ -182,14 +194,16 @@ function play() {
 function skip() {
   if (!playing || handed) return;
   const H = cast?.handover; if (!H) { finish(); return; }
-  if (t < H.at - .1) { t = H.at - .1; cast?.jump(t); lines.forEach(p => p.remove()); lines.length = 0; black.style.opacity = '0'; iris.style.opacity = '0'; mist.style.opacity = '0'; for (const id of ['room', 'key', 'sky', 'air', 'line0', 'line1', 'line2']) fired.add(id); sound?.stop(.3); }
+  if (t < H.at - .1) { t = H.at - .1; cast?.jump(t); lastShot = ''; lines.forEach(p => p.remove()); lines.length = 0; black.style.opacity = '0'; iris.style.opacity = '0'; mist.style.opacity = '0'; for (const id of ['room', 'key', 'sky', 'air', 'line0', 'line1', 'line2']) fired.add(id); sound?.stop(.3); }
 }
 
 function finish() {
   if (handed) return; handed = true; playing = false;
   for (const e of INPUTS) window.removeEventListener(e, holdInput, { capture: true });
   game?.mood?.force(null); sound?.stop(1.2); cast?.end(); unsolid();
-  document.getElementById('app')?.classList.remove('vl-film', 'cutscene'); layer.style.display = 'none';
+  // (FL2) the play's own things (the stick, the pause, the word line) come up softly as the lens settles, not in one pop
+  const app = document.getElementById('app'); app?.classList.remove('vl-film', 'cutscene'); app?.classList.add('vl-film-in'); setTimeout(() => app?.classList.remove('vl-film-in'), 1800);
+  layer.style.display = 'none';
   const cam = game?.camera; if (cam && Math.abs(cam.fov - gameFov.v) > .01) { cam.fov = gameFov.v; cam.updateProjectionMatrix(); }
   for (const f of doneFns.splice(0)) f(); onDone?.();
 }
@@ -201,7 +215,7 @@ const api = {
   get t() { return +t.toFixed(2); }, get playing() { return playing; }, get handed() { return handed; },
   get board() { return t < FILM.lab.light ? 1 : t < 18 ? 2 : (cast?.board(t) ?? 0); },
   /** probes: jump to a time (the cast puts itself there; the lens follows on the next frame) */
-  seek(to: number) { t = to; cast?.jump(to); if (to > FILM.lab.light) { for (const id of ['room', 'key', 'sky', 'line0', 'line1', 'line2', ...(to > 19.5 ? ['air'] : [])]) fired.add(id); for (const p of lines) p.remove(); lines.length = 0; } },
+  seek(to: number) { t = to; cast?.jump(to); lastShot = ''; if (to > FILM.lab.light) { for (const id of ['room', 'key', 'sky', 'line0', 'line1', 'line2', ...(to > 19.5 ? ['air'] : [])]) fired.add(id); for (const p of lines) p.remove(); lines.length = 0; } },
   get lakeWall() { return wall; },
   /** probes: the cast's people and anchors */
   who() { return cast?.who() ?? null; },
