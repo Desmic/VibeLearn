@@ -7,7 +7,7 @@ type V3 = [number, number, number];
 export const FIRST_RUN = {
   /** (task PL4) the camera while his ring is open: how far behind him (m), to his side, how high; its look: how far toward what
    *  the ring is about (0 … 1), how high */
-  lean: { back: 2.8, side: 2.6, up: 2.1, toward: .3, lookUp: 1.55, west: 1 },
+  lean: { back: 2.8, side: 2.6, up: 2.1, toward: .3, lookUp: 1.55, west: 1, walk: .6, still: .7 },
   /** the hand-over: Zip at the court pool, facing into the court; the say line opens `line` s after the start */
   start: { zip: [-1.2, 5.6] as [number, number], yaw: 0, line: 1.2 },
   /** far over the lake during the morning: a pale still figure (from `after` s), small, where (m) and how much of him */
@@ -36,6 +36,8 @@ export const FIRST_RUN = {
     wide: { zip: [-1.6, 1.45, -3.4] as V3, toWarden: true },
     mira: { mira: [.15, 1.35, 1.7] as V3, at: [0, 1.32, 0] as V3 },
     goes: { zip: [.35, .7, -2.4] as V3, toWarden: true },
+    /** (round 2) the reverse on her decision: over Zip's shoulder to her face; held while she steps out, the empty place in frame */
+    reverse: { rev: [.3, 1.4, -.7] as V3, at: [0, 1.42, 0] as V3 },
     after: { zip: [2.1, 1.25, 2.7] as V3, at: [0, .6, 0] as V3 },
   },
   /** the scene, step by step: `at` (s from the interruption), what happens, the shot that starts there, a line */
@@ -51,16 +53,17 @@ export const FIRST_RUN = {
     { at: 26.8, id: 'take', shot: 'faces' },             // the words lift off them as pale glyphs; their faces ease and empty
     { at: 31.6, id: 'drain', shot: 'wide' },             // colour leaves; the thing she was making goes white; Zip's words go
     { at: 35.4, id: 'refuse', shot: 'mira', line: ['mira_trade', 'start'], sec: 2.4 },
-    { at: 38.4, id: 'give', shot: 'mira', line: ['mira_trade', 'give'], sec: 2.8 },
-    { at: 41.8, id: 'fall', shot: 'goes' },              // the dome falls; she walks out toward him; the voices go home
+    { at: 38.4, id: 'give', shot: 'reverse', line: ['mira_trade', 'give'], sec: 2.8 },
+    { at: 41.8, id: 'fall' },               // (round 2: the reverse holds: she steps out of the dome, her place left empty)
+    { at: 44.6, id: 'out', shot: 'goes' },              // the dome falls; she walks out toward him; the voices go home
     { at: 47.6, id: 'gone', shot: 'goes' },              // she is gone in his light; he goes
     { at: 51.5, id: 'after', shot: 'after' },            // the court is quiet; the sound comes back thinly
     { at: 55.5, id: 'free', shot: null },                // the player again, part 3 of the play
-  ] as { at: number; id: string; shot: string | null; line?: [string, string]; sec?: number }[],
+  ] as { at: number; id: string; shot?: string | null; line?: [string, string]; sec?: number }[],
   /** the court's sound afterwards: how quiet (0 … 1) at first and after `secs` */
   after: { quiet: .55, later: .3, secs: 90 },
   /** the end: the Gate at Blossom (after the third open problem is crossed: `wait` s), the walk, the lab over a dark screen */
   /** (task PL4) after the seal opens: the veil comes when he walks onto the way on (`onto`: z), or `wait` s later */
-  end: { wait: 9, onto: -49.2, white: .9, near: 3.6, ask: 14, dark: 2.2,
+  end: { wait: 9, onto: -55.2, white: .9, near: 3.6, ask: 14, dark: 2.2,
     lab: [['Gus', 'He\'s still learning. Once we ship him, that stops.'], ['Pim', 'Don\'t tell him.']] as [string, string][], each: 3.4 },
 };

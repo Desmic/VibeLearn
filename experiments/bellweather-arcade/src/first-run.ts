@@ -59,14 +59,17 @@ export function buildFirstRun(o: FirstRunOpts) {
   // ── Mira's dome: she makes it herself, over the two of them ──
   const D = S.dome;
   const domeMat = new T.ShaderMaterial({
-    uniforms: { uCol: { value: new T.Color(D.color) }, uRim: { value: new T.Color(D.rim) }, uK: { value: 0 }, uT: { value: 0 } },
+    uniforms: { uCol: { value: new T.Color(D.color) }, uRim: { value: new T.Color(D.rim) }, uK: { value: 0 }, uT: { value: 0 }, uC: { value: new T.Vector3() } },
     transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
     vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = position; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform vec3 uCol, uRim; uniform float uK, uT; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+    fragmentShader: `uniform vec3 uCol, uRim, uC; uniform float uK, uT; varying vec3 vN; varying vec3 vV; varying vec3 vP;
       void main(){ float f = 1. - abs(dot(normalize(vN), vV)); float rim = pow(f, 2.2);
         float grow = smoothstep(uK * 1.6 - .12, uK * 1.6, 1. - vP.y / ${D.r.toFixed(2)} + .02);   // it rises from the ground up
         float cells = .5 + .5 * sin(vP.x * 26. + uT) * sin(vP.y * 24. - uT * .7) * sin(vP.z * 25.);
-        vec3 c = uCol * (.07 + .1 * cells) + uRim * rim * .75; gl_FragColor = vec4(c * min(1., uK * 1.2) * (1. - grow), 1.); }`,
+        // (round 2: it washed their faces to pale) the near shell, between the lens and them, is only its rim; the light is behind and round them
+        // with the lens inside it (the reverse on her face) the whole shell is only a faint rim
+        float shell = (gl_FrontFacing ? .18 : 1.) * (distance(cameraPosition, uC) < ${(D.r * 1.08).toFixed(2)} ? .12 : 1.);
+        vec3 c = (uCol * (.07 + .1 * cells) * smoothstep(.3, .9, f) + uRim * rim * .75) * shell; gl_FragColor = vec4(c * min(1., uK * 1.2) * (1. - grow), 1.); }`,
   });
   const dome = new T.Mesh(new T.SphereGeometry(D.r, 48, 20, 0, Math.PI * 2, 0, Math.PI * .5), domeMat); dome.visible = false; dome.renderOrder = 9; o.scene.add(dome);
   let domeK = 0, domeTo = 0;
@@ -103,10 +106,12 @@ export function buildFirstRun(o: FirstRunOpts) {
 
   // ── the shots ──
   const shotV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 };
-  const leanV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number /* (no cut: it eases in) */, rate: 2.2, raw: true, shake: 0 }; let leanOn = false;
+  const leanV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number /* (no cut: it eases in) */, rate: 2.2, raw: true, shake: 0 }; let kitesAway = false, leanOn = false, leanClock = 0, leanStill = 9; const leanWas = new T.Vector3();
   const zipFrame = (off: V3) => { const z = o.zip(); toW.set(wAt.x - z.x, 0, wAt.z - z.z).normalize(); side.set(toW.z, 0, -toW.x); return tmp.copy(z).addScaledVector(side, off[0]).addScaledVector(toW, off[2]).setY(z.y + off[1]); };
   const placeShot = (id: string) => {
-    const s = (F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number }>)[id]; if (!s) return;
+    const s = (F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number; rev?: V3 }>)[id]; if (!s) return;
+    // (round 2) the reverse: from behind Zip's shoulder toward her face (`rev`: side, up, back from Zip), held, her place stays in it
+    if (s.rev && o.mira) { const z = o.zip(), m = o.mira.position; tmp.set(z.x - m.x, 0, z.z - m.z).normalize(); side.set(tmp.z, 0, -tmp.x); shotV.pos.copy(z).addScaledVector(side, s.rev[0]).addScaledVector(tmp, s.rev[2]).setY(z.y + s.rev[1]); shotV.look.copy(m).add(tmp2.set(...(s.at ?? [0, 1.25, 0]))); return; }
     if (s.pos) shotV.pos.set(...s.pos); else if (s.zip) shotV.pos.copy(zipFrame(s.zip));
     else if (s.mira && o.mira) { const m = o.mira.position; toW.set(wAt.x - m.x, 0, wAt.z - m.z).normalize(); side.set(toW.z, 0, -toW.x); shotV.pos.copy(m).addScaledVector(side, s.mira[0]).addScaledVector(toW, s.mira[2]).setY(m.y + s.mira[1]); }
     if (s.look) shotV.look.set(...s.look);
@@ -152,8 +157,8 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (id === 'ask') W?.act(.35, .75);
     if (id === 'hush') { state.still = 1; if (lf) lf.hush = { at: wHead, after: .4, gap: .35, eased: false }; }
     if (id === 'offer') W?.act(.85, .8);
-    if (id === 'joke') { jokeT = 0; o.feel('happy', 1.6); }
-    if (id === 'either') { jokeT = -1; o.teleport(o.zip().x, o.zip().z, faceWarden()); o.zipLook?.(wHead); later(1.2, () => o.feel('sad', 3)); W?.act(.9, .85); }
+    if (id === 'joke') { jokeT = 0; o.feel('happy', 1.6); express('joke', .3); }
+    if (id === 'either') { jokeT = -1; express(null); o.teleport(o.zip().x, o.zip().z, faceWarden()); o.zipLook?.(wHead); later(1.2, () => { o.feel('sad', 3); faceShot(wAt, 2.2); }); W?.act(.9, .85); }
     if (id === 'dome') {
       // she makes it herself: her hands come up, and it rises from the ground over the two of them
       if (o.mira) { o.mira.userData.offering = true; later(1.1, () => { if (o.mira) o.mira.userData.offering = false; }); }
@@ -179,15 +184,21 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (id === 'after') { if (W) W.show(0); state.gaze = null; if (lf) lf.alarm = null; o.zipLook?.(null); }
     if (id === 'free') {
       // the player again: the play goes on (part 3), the court quiet, its sound thin
-      state.hold = false; phase = 'after'; sceneT = -1; quietTo = F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
+      state.hold = false; phase = 'after'; sceneT = -1; upShot(null); quietTo = F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
       if (W) W.root.visible = false;
     }
   };
   /** the say line's own canvas (kit/say-line.ts) is not drawn while the play is held: hide it for the scene */
   const sayCanvas = (on: boolean) => { for (const c of o.host.querySelectorAll<HTMLElement>('.say-line')) c.style.visibility = on ? '' : 'hidden'; };
   /** (task PL4) the craft on their lanes and the kites on their lines: out of the Warden's scene, back after it */
-  const trafficNames = /^(city-life:city-craft-[ac]|city-kite-lines|kit-kite-lines|kit:kite(_lod1)?:)/;
+  // (round 2) and the court garden's lift envelopes: from his low lens one lay across his mask in the question shot (found by
+  // taking the scene's parts away one at a time: tools/probes/pl4-him4.mjs)
+  const trafficNames = /^(city-life:city-craft-[ac]|city-kite-lines|kit-kite-lines|kit:kite(_lod1)?:|garden-envelopes$)/;
   const traffic = (on: boolean) => o.scene.traverse(x => { if (trafficNames.test(x.name)) x.visible = on; });
+  // (round 2) the two shots that look up at him from low in the court see the court garden's stone and leaves (its arches)
+  // from below, lying across his mask: those two shots go without them; the rest of the scene keeps the garden
+  const upNames = /^garden-(stone|leaf)$/;
+  const upShot = (id: string | null) => { const off = id === 'low' || id === 'him'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; }); };
   const come = () => { if (phase !== 'play') return; phase = 'scene'; sceneT = 0; stepI = 0; };
 
   // ── the end: the Gate at Blossom, then the lab over a dark screen ──
@@ -220,20 +231,43 @@ export function buildFirstRun(o: FirstRunOpts) {
   const ask = () => { if (asked) return; asked = true;
     const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const a = o.bark('gate_ask', 'answer', 2.4);
       later(Math.max(2.4, a) + F.end.dark, () => { setVeil(1, 1.6, '#000'); phase = 'end'; quietTo = 1; quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
+        // (round 2, FL1) the lab's own shot (a monitor in a dim room, the two lines in it) in place of the text over black
+        const LAB = (window as unknown as { __vlLab?: { play?: (id?: string) => void; onDone?: (() => void) | null; playing?: boolean } }).__vlLab;
+        if (LAB?.play && !/[?&]lab=0\b/.test(location.search)) { later(1.7, () => { LAB.onDone = () => { labDone = true; }; LAB.play!(); }); return; }
         F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }); };
 
+  let labDone = false;
+  // (round 2, ZC4) Zip's named faces, and a near lens on his face for the two moments that need it read (the first making;
+  // the loss after the Warden takes the words): ~1.3 m off, face-on, about two seconds, then the lens goes back
+  const express = (n: string | null, s?: number) => (window as unknown as { __vlZipV3?: { express?: (n: string | null, s?: number) => void } | null }).__vlZipV3?.express?.(n, s);
+  const faceV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 }; let faceUntil = 0; const faceTo = new T.Vector3();
+  const faceShot = (toward: T.Vector3, secs = 2.2) => { faceTo.copy(toward); faceUntil = performance.now() / 1000 + secs; faceV.cut = ++cut; };
+  const faceNow = () => { if (performance.now() / 1000 > faceUntil) return null; const z = o.zip();
+    tmp.set(faceTo.x - z.x, 0, faceTo.z - z.z); if (tmp.lengthSq() < .01) tmp.set(0, 0, -1); tmp.normalize(); side.set(tmp.z, 0, -tmp.x);
+    faceV.pos.copy(z).addScaledVector(tmp, 1.25).addScaledVector(side, .35).setY(z.y + 1.0); faceV.look.copy(z).setY(z.y + .92); return faceV; };
   const api = {
     get phase() { return phase; },
+    /** (test) the lab's shot has ended */
+    get labDone() { return labDone; },
     /** the scene holds the player (no moving, no saying) */
     get frozen() { return phase === 'scene' || phase === 'end'; },
     get state() { return state; },
-    get shot(): Shot | null { return phase === 'scene' && shotId ? shotV : null; },
+    get shot(): Shot | null { return faceNow() ?? (phase === 'scene' && shotId ? shotV : null); },
     /** (task PL4) while his ring is open by the pool or at the seal, the camera comes in behind him, low, looking past him at
      *  what the ring is about (the locks over the water, or the seal), so the beads, the ring and the ghosts read at 844x390 */
     get lean(): Shot | null {
       const p = play() as unknown as { inward?: { open: boolean; forceOpen: boolean; pool: T.Vector3 }; seal?: { at: T.Vector3 } } | null, I = p?.inward;
+      // (round 2) the flight school's red wind catchers (city/flight-school.ts, far south-east of the way: 'the great red ship')
+      // filled the lean's frames: the school is away while his ring is open, and back when it closes
+      { const want = !!I?.open; if (want !== kitesAway) { kitesAway = want; const fs = o.scene.getObjectByName('Flight school'); fs?.traverse(x => { if (want) x.layers.set(30); else x.layers.set(0); }); } }   // (by layer: code elsewhere may reset .visible)
       if (!I?.open) { leanOn = false; return null; }
       const z = o.zip(), to = I.forceOpen && p?.seal ? p.seal.at : I.pool, L = F.lean;
+      // (round 2) the lean eases off while he walks (the joystick then steers against the ordinary camera, so the speakers
+      // round the pool can be reached), and comes back once he has stood still a moment
+      { const now = performance.now() / 1000, dtl = Math.min(.2, Math.max(0, now - leanClock)); leanClock = now;
+        const v = dtl > 0 ? Math.hypot(z.x - leanWas.x, z.z - leanWas.z) / dtl : 0; leanWas.copy(z);
+        if (v > L.walk) leanStill = 0; else leanStill += dtl;
+        if (leanStill < L.still) { leanOn = false; return null; } }
       toW.set(z.x - to.x, 0, z.z - to.z); if (toW.lengthSq() < .01) toW.set(0, 0, 1); toW.normalize(); side.set(toW.z, 0, -toW.x); if (side.x * L.west > 0) side.negate();   // (the camera on the west side: it looks away from the great ship sailing west of the way)
       leanV.pos.copy(z).addScaledVector(toW, L.back).addScaledVector(side, L.side).setY(z.y + L.up);
       leanV.look.copy(z).lerp(tmp.set(to.x, z.y, to.z), L.toward).setY(z.y + L.lookUp);
@@ -251,7 +285,9 @@ export function buildFirstRun(o: FirstRunOpts) {
         const prevCaught = p.onPageCaught as ((h: string, w: string) => void) | null, prevOpen = p.onSealOpen as (() => void) | null;
         p.onPageCaught = (h: string, w: string) => { prevCaught?.(h, w); caught = true; thingsAt = (play()?.things.length ?? 0); };
         // (task PL4) crossing the gap leads on to the pool and the seal; the Gate comes when the seal opens
-        p.onSealOpen = () => { prevOpen?.(); if (phase === 'after') { sealOpenAt = t; } };
+        p.onSealOpen = () => { prevOpen?.(); if (phase === 'after') { sealOpenAt = t; later(1.5, () => express('resolve', .6)); } };
+        // (round 2, ZC4) the first making: his delight, seen near
+        p.onFirstMade = (at: T.Vector3) => { express('delight', .35); later(3, () => express(null, 1)); faceShot(at, 2.2); };
       }
       if (from === 'warden') later(2, come);
       if (from === 'gate') { phase = 'after'; later(1, toGate); }
@@ -270,7 +306,7 @@ export function buildFirstRun(o: FirstRunOpts) {
         const s0 = sceneT; sceneT += dt;
         while (stepI < STEPS.length && STEPS[stepI].at <= sceneT) {
           const s = STEPS[stepI++]; doStep(s.id);
-          if (s.shot !== undefined && s.shot !== shotId) { shotId = s.shot; shotT = 0; if (s.shot) { cut++; placeShot(s.shot); shotV.cut = cut; drift.copy(shotV.look).sub(shotV.pos).multiplyScalar(.0035); } }
+          if (s.shot !== undefined && s.shot !== shotId) { shotId = s.shot; shotT = 0; upShot(shotId); if (s.shot) { cut++; placeShot(s.shot); shotV.cut = cut; drift.copy(shotV.look).sub(shotV.pos).multiplyScalar(.0035); } }
           if (s.line) o.bark(s.line[0], s.line[1], s.sec, s.line[0] === 'warden' ? 'warden' : undefined);
           if (s.line?.[0] === 'warden') W?.speak(s.sec ?? 2.4);   // (WD1) the mask's chin moves while he speaks
         }
@@ -293,7 +329,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       // the followers' few steps toward him
       if (state.follow > 0 && state.follow < 1) state.follow = Math.min(1, state.follow + dt * F.follow.speed / F.follow.walk);
       // the dome, the drain, the quiet, the glyphs
-      domeK += (domeTo - domeK) * Math.min(1, dt / (domeTo > domeK ? D.rise : D.fall) * 2.2); if (dome.visible) { domeMat.uniforms.uK.value = domeK; domeMat.uniforms.uT.value = t; if (domeTo === 0 && domeK < .01) dome.visible = false; }
+      domeK += (domeTo - domeK) * Math.min(1, dt / (domeTo > domeK ? D.rise : D.fall) * 2.2); if (dome.visible) { domeMat.uniforms.uC.value.copy(dome.position); domeMat.uniforms.uK.value = domeK; domeMat.uniforms.uT.value = t; if (domeTo === 0 && domeK < .01) dome.visible = false; }
       state.drain = drainTo > state.drain ? Math.min(drainTo, state.drain + dt / 4.2) : Math.max(drainTo, state.drain - dt / 3);
       if (phase === 'after' && sceneT < 0) quietTo = Math.max(F.after.later, quietTo - dt * (F.after.quiet - F.after.later) / F.after.secs);
       state.quiet = quietTo > state.quiet ? Math.min(quietTo, state.quiet + dt * quietRate) : Math.max(quietTo, state.quiet - dt * quietRate);
@@ -305,7 +341,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
     },
   };
-  const dbg = { get phase() { return phase; }, get t() { return +sceneT.toFixed(2); }, get step() { return STEPS[stepI - 1]?.id ?? null; }, get caught() { return caught; }, get playT() { return +playT.toFixed(1); }, come, gate: () => { phase = 'after'; toGate(); }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } } };
+  const dbg = { get phase() { return phase; }, get labDone() { return labDone; }, get t() { return +sceneT.toFixed(2); }, get step() { return STEPS[stepI - 1]?.id ?? null; }, get caught() { return caught; }, get playT() { return +playT.toFixed(1); }, come, gate: () => { phase = 'after'; toGate(); }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } } };
   (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
   void P;
   return api;

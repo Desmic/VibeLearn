@@ -8,7 +8,7 @@ import { glowTexture } from './letter-creature';
 // time they shiver and crumble into flakes. An owner can also lay them out on purpose: a row of stepping stones across a
 // gap, or a stair against a wall. Game-agnostic: letters, colours, ground and times come in as data and calls.
 
-export interface Block { m: T.Mesh; v: T.Vector3; age: number; life: number; rest: boolean; ch: string; to: T.Vector3 | null; held: boolean; shove: number; colour: string }
+export interface Block { m: T.Mesh; v: T.Vector3; age: number; life: number; rest: boolean; ch: string; to: T.Vector3 | null; held: boolean; shove: number; colour: string; sq?: number; dy?: number }
 // (task PF3: at play distance the blocks read as small grey tiles. Each face is now lit in the block's own colour with its
 // letter dark and large on it, drawn without the scene's light, and a soft glow sits round it.)
 const faces = new Map<string, T.CanvasTexture>();
@@ -53,9 +53,14 @@ export function letterBlocks(parent: T.Object3D, o: { ground: (x: number, z: num
     crumble(b: Block) { const i = blocks.indexOf(b); if (i < 0) return; blocks.splice(i, 1); o.onCrumble?.(b.m.position.clone(), b.colour); b.m.removeFromParent(); (b.m.material as T.Material).dispose(); ((b.m.children[0] as T.Sprite)?.material as T.Material)?.dispose(); },
     /** the top a walker stands on at x, z (a block's top within reach of a step), or null */
     standAt(x: number, z: number, feet: number) { let best: number | null = null; for (const b of blocks) { if (Math.abs(b.m.position.x - x) < S * .62 && Math.abs(b.m.position.z - z) < S * .62) { const top = b.m.position.y + S / 2; if (top <= feet + S + .08 + (b.shove >= .6 ? .1 : 0) && (b.shove >= .6 || top <= feet + .05) && (best === null || top > best)) best = top; } } return best; },
+    /** (task PL4 round 2) a walker has just stepped up onto the block at x, z: it gives under his foot and settles (a squash and a
+     *  small sink that springs back), so the step reads */
+    press(x: number, z: number) { let best: Block | null = null, bd = 1e9; for (const b of blocks) { const d = Math.hypot(b.m.position.x - x, b.m.position.z - z); if (d < S * .7 && d < bd) { bd = d; best = b; } } if (best) best.sq = 0; return best; },
     tick(dt: number, walker?: { at: T.Vector3; vx: number; vz: number; feet: number }) {
       for (let i = blocks.length - 1; i >= 0; i--) {
         const b = blocks[i]; b.age += dt; const p = b.m.position;
+        if (b.sq !== undefined && b.sq >= 0) { b.sq += dt; const k = Math.min(1, b.sq / .55), s = Math.sin(Math.min(1, k * 1.6) * Math.PI) * .2 * (1 - k) + (k < 1 ? .04 * (1 - k) : 0);
+          b.m.scale.set(1 + s * .45, 1 - s, 1 + s * .45); const dy = s * S / 2; p.y -= dy - (b.dy ?? 0); b.dy = dy; if (k >= 1) { b.sq = -1; p.y += b.dy ?? 0; b.dy = 0; b.m.scale.set(1, 1, 1); } }
         if (b.age > b.life) { api.crumble(b); continue; }
         const left = b.life - b.age; if (left < 2) { p.x += Math.sin(b.age * 60) * .004; (b.m.material as T.MeshBasicMaterial).opacity = Math.max(.2, left / 2); }
         if (b.to) { p.lerp(b.to, Math.min(1, dt * 5)); b.m.rotation.y += (0 - b.m.rotation.y) * Math.min(1, dt * 5); if (p.distanceTo(b.to) < .01) b.rest = true; continue; }

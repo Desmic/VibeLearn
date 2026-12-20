@@ -202,6 +202,7 @@ export function buildPlay(o: PlayOpts) {
   }
   function made(t: Thing, at: T.Vector3) {
     /* (task PL4, AV1: one success cadence was used for everything; a wish lands with its own soft sound, the cadence is kept for what is solved) */ sfx.pop(); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
+    if (phase === 'all' && madeCount === 0) api.onFirstMade?.(at.clone());
     if (phase === 'all') { if (madeCount === 0) later(1.8, () => town(PLAY_TOWN.made, at)); else town(PLAY_TOWN.made, at); madeCount++; if (madeCount === 2 && pageState === 'waiting') later(2.5, loosePage); }
     if (phase === 'words') checkProblems(t);
     if (pageState === 'loose') checkPage(t);
@@ -290,7 +291,7 @@ export function buildPlay(o: PlayOpts) {
   }
 
   // ── riding ──
-  let riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void } | null = null;
+  let riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number } | null = null;
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {
     if (riding) return;
     const m = t.members[0], from = o.zip().clone(), seat = Math.max(.25, m.body.height * .92), air = (t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || (t.props.carries ?? 0) >= .5;
@@ -307,8 +308,13 @@ export function buildPlay(o: PlayOpts) {
     const R = riding!; R.k = Math.min(1, R.k + dt / R.dur);
     const p = R.path(R.k), ahead = R.path(Math.min(1, R.k + .01)), yaw = Math.atan2(-(ahead.x - p.x), -(ahead.z - p.z));
     R.m.holder.position.set(p.x, p.y, p.z); R.m.holder.rotation.y = yaw + Math.PI / 2;
+    // (round 2, AV1 #5) what carries him stays a size that leaves him in the frame: a big boat or kite eases down while he rides
+    { const s0 = R.s0 ?? (R.s0 = R.m.holder.scale.x), cap = Math.min(s0, s0 * 1.15 / Math.max(.3, R.m.body.radius)); R.m.holder.scale.setScalar(s0 + (cap - s0) * Math.min(1, R.k * 5)); }
     o.ride(new T.Vector3(p.x, p.y + R.seat, p.z), yaw); prevRide.copy(p);
-    if (R.k >= 1) { o.ride(null); const fin = R.then; R.m.body.mode = R.t.props.flies! >= .5 ? 'hover' : R.t.props.floats! >= .5 ? 'float' : R.t.kind === 'follows' ? 'follow' : 'ground'; R.m.body.home.copy(p); R.m.body.landed = false; riding = null; fin?.(); }
+    if (R.k >= 1) { o.ride(null); const fin = R.then; R.m.body.mode = R.t.props.flies! >= .5 ? 'hover' : R.t.props.floats! >= .5 ? 'float' : R.t.kind === 'follows' ? 'follow' : 'ground'; R.m.body.home.copy(p); R.m.body.landed = false; riding = null;
+      // (round 2, AV1 #5) on landing it lifts off to one side and away from the lens, so it does not cover him
+      { const z = o.zip(), cam = o.camera.position, toCam = new T.Vector3(cam.x - z.x, 0, cam.z - z.z).normalize(), sd = new T.Vector3(toCam.z, 0, -toCam.x); R.m.body.home.copy(z).addScaledVector(sd, 2.6).addScaledVector(toCam, -1.6).setY(z.y + ((R.t.props.flies ?? 0) >= .5 ? 2.2 : 0)); }
+      fin?.(); }
   }
 
   // ── Mira's page (the reused festival letter: its flight in from the rail, its catch and its fold) ──
@@ -482,7 +488,7 @@ export function buildPlay(o: PlayOpts) {
     setBack: to => { o.ride(to, 0); later(.1, () => o.ride(null)); },
     onWon: () => { inwardPlace.openBeyond(); api.onSealOpen?.(); } });   // (task PL4: the Gate asks what he is after; the run takes him there)
   seal.ready = () => ghostsOn;
-  function crossed() { inwardPlace.enable(); bounds[2] = -60; }
+  function crossed() { inwardPlace.enable(); bounds[2] = -66; }
   const ribbon: { word: string; kind: 'met' | 'heard' | 'said' }[] = [];
   const RIBBON_LEN = () => phase === 'all' ? PLAY_LIMITS.ribbon : 9;
   function pushRibbon(words: string[]) {
@@ -497,7 +503,8 @@ export function buildPlay(o: PlayOpts) {
   function meet(w: string, from: T.Vector3) {
     metCount.set(w, (metCount.get(w) ?? 0) + 1);
     if (met.has(w)) return; met.add(w); borrowed.delete(w);
-    flyWord(w, from, '#ffd36b'); later(.9, () => { sfx.chime(); bark(fill(w === PLAY_PAGE.pageWord && met.size === 1 ? PLAY_LINES['page-read'] : PLAY_LINES.met, { w }), 2.8); });
+    const slow = w === PLAY_PAGE.pageWord && pageState === 'read';
+    flyWord(w, from, '#ffd36b', slow); later(slow ? 2.4 : .9, () => { sfx.chime(); bark(fill(w === PLAY_PAGE.pageWord && met.size === 1 ? PLAY_LINES['page-read'] : PLAY_LINES.met, { w }), 2.8); });
     if (phase === 'lost') phase = 'words';
   }
   function hear(words: string[], line: string, from: T.Vector3) {
@@ -505,8 +512,10 @@ export function buildPlay(o: PlayOpts) {
     for (const w of words) if (!met.has(w)) { borrowed.set(w, BORROW_LIFE); flyWord(w, from, '#d79bff'); } else metCount.set(w, (metCount.get(w) ?? 0) + 1);
     later(3.4, () => bark(fill(PLAY_LINES.heard, { w: words.find(w => !met.has(w)) ?? words[0] }), 2.6));
   }
-  const flying: { m: T.Mesh; from: T.Vector3; t: number }[] = [];
-  function flyWord(w: string, from: T.Vector3, col: string) { const gl = glyph(w, { height: .3, color: col, intensity: 2, backing: false }); gl.position.copy(from); root.add(gl); flying.push({ m: gl, from: from.clone(), t: 0 }); }
+  const flying: { m: T.Mesh; from: T.Vector3; t: number; slow?: boolean }[] = [], tmp3 = new T.Vector3();
+  // (round 2, AV1 #4: the word got back from the page) `slow`: it rises off the page large on a dark backing, hangs a moment
+  // where it can be read, then goes into him
+  function flyWord(w: string, from: T.Vector3, col: string, slow = false) { const gl = glyph(w, { height: slow ? .46 : .3, color: col, intensity: slow ? 2.4 : 2, backing: slow }); gl.position.copy(from); root.add(gl); flying.push({ m: gl, from: from.clone(), t: 0, slow }); }
 
   // the places words are met: signs (a painted board), touchables (the thing itself), voices (a person)
   const sources: { s: PlaySource; done: boolean; obj: T.Object3D | null; at: T.Vector3; word: T.Mesh | null; anim: ((t: number) => void) | null }[] = [];
@@ -831,6 +840,8 @@ export function buildPlay(o: PlayOpts) {
     onPageCaught: null as null | ((how: string, word: string) => void), onLost: null as null | (() => void), onCrossed: null as null | (() => void),
     /** (task PL4) the seal is broken: the run goes on to the Gate */
     onSealOpen: null as null | (() => void),
+    /** (round 2) the first thing made (the run shows his face near) */
+    onFirstMade: null as null | ((at: T.Vector3) => void),
     settle, /** (the play is held during a directed scene: the run drives the settling) */ settleTick: (dt: number) => tickSettle(dt), get pagesOn() { return wayPages.filter(p => p.state === 'shown').map(p => p.i); },
     /** marks for the say line: after the loss a word he has not met is drawn with the wave (it will fall as letters) */
     marks(text: string) { if (phase === 'all') return null; return text.split(/\s+/).filter(Boolean).map(tok => { const w = freeWords(o.spec, tok)[0]; return !w || fillers.has(w) ? null : met.has(w) ? null : borrowed.has(w) ? 'fresh' as const : 'nonsense' as const; }); },
@@ -853,23 +864,33 @@ export function buildPlay(o: PlayOpts) {
       if (hop) tickHop(dt);
       // letter blocks: pushed by his walk, and he stands on one he steps onto
       blocks.tick(dt, { at: z, vx: (z.x - lastZ.x) / Math.max(dt, 1e-4), vz: (z.z - lastZ.z) / Math.max(dt, 1e-4), feet: standY ?? g() });
-      if (!riding && !hop) { const top = blocks.standAt(z.x, z.z, standY ?? g()); if (top !== null && top > g() + .05) { if (standY !== top) { standY = top; o.lift(top); } } else if (standY !== null) { standY = null; o.lift(g()); } }
+      if (!riding && !hop) { const top = blocks.standAt(z.x, z.z, standY ?? g()); if (top !== null && top > g() + .05) { if (standY !== top) { if (standY === null) blocks.press(z.x, z.z); standY = top; o.lift(top); } } else if (standY !== null) { standY = null; o.lift(g()); } }
       tickPage(dt);
       // a carrying or flying thing he walks onto takes him for a ride (the ride act, without a word)
       if (!riding && phase === 'all') for (const t of things) { if (t.gone || (t.props.carries ?? 0) < .5 || t.t < 1.5) continue; const m = t.members[0]; if (m.body.mode === 'owned') continue; const d = Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z); if (d < Math.max(.6, m.body.radius * .7) && Math.abs(m.holder.position.y - g()) < .6) { startRide(t); break; } }
       // loose letters: his feet kick them
       const vx = (z.x - lastZ.x) / Math.max(dt, 1e-4), vz = (z.z - lastZ.z) / Math.max(dt, 1e-4); lastZ.copy(z);
       loose.tick(dt, { at: z, vx, vz });
-      for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 8, .8, '#ffd36b'); } }
+      for (const f of [...flying]) if (f.slow) { f.t += dt; const up = Math.min(1, f.t / .7), go = Math.max(0, Math.min(1, (f.t - 1.9) / .8)), e1 = up * up * (3 - 2 * up), e2 = go * go;
+        const hang = tmp3.copy(f.from).setY(f.from.y + 1.25 + Math.sin(f.t * 2) * .04), to = z.clone().setY(z.y + 1.25);
+        f.m.position.copy(f.from).lerp(hang, e1).lerp(to, e2); f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar((.6 + .4 * e1) * (1 - .75 * e2));
+        if (go >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 12, .9, '#ffd36b'); } }
+      for (const f of [...flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 8, .8, '#ffd36b'); } }
       inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt);
       if (inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
       tickSources(dt); tickWordsOn(dt); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
       // the page comes loose by itself if the player has not made two things in a while
       if (phase === 'all' && pageState === 'waiting' && clock > 40) loosePage();
+      // (round 2) while the story holds a close lens on people, the play's tags and marks stand down
+      if (hushed !== hushShown) { hushShown = hushed; for (const S of sources) if (S.word) S.word.visible = !hushed; for (const q of puzzled.values()) q.visible = !hushed; for (const m of fanGlyphs.values()) m.visible = !hushed; }
+      if (hushed) for (const d of drifts) d.m.visible = false;
     },
+    /** (round 2) hide the play's word tags and marks while a story lens is on people; bring them back after */
+    hush(on: boolean) { hushed = on; },
     dispose() { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); root.removeFromParent(); },
   };
   const lastZ = o.zip().clone();
+  let hushed = false, hushShown = false;
   let standY: number | null = null;
   (window as any).__vlPlay = api;
   return api;

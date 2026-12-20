@@ -91,3 +91,85 @@ released as `gamelock-done-<time>-pl4`). Another worker owns `src/warden-figure.
 - Pool by walking: key-steering against the lean camera did not reach some speakers; the touches were made from 2-4 m.
 - AV1 #4 rest (a block settling under his foot; the recovered word flying page->fan), #5 crossing readability (boat/kite).
 - Reeds and door are still shapes; the seal's isle has a stump in the middle of the walk (the isle model's own).
+
+## Round 2 (20 Dec, afternoon)
+
+Brief: the coordinator's round-2 message (7 items) plus 3 added after PM1 (Mira's reverse shot, the dome's wash, a frame
+time read at his arrival). Pictures quality/pl4/r2-*.
+
+### Done in code (watch status in "Seen")
+- 1 the shape over his mask: it was the court garden's stone (half-garden 'garden-stone', its grown arches seen from below)
+  with its leaves and a lift envelope. Found by pl4-him4.mjs: each top-level part moved off the camera's layer in turn in a
+  held frame, then the same inside half-garden (raycasts and .visible hides had found nothing: merged and instanced draws,
+  and code that resets .visible). Fix (first-run.ts): during the 'low' and 'him' shots garden-stone and garden-leaf are
+  hidden (upShot), the envelopes for the whole scene (trafficNames); back at 'after'.
+- 2 seal: a flat pale face (a sphere cap pressed to .16 along its axis, facing +z, the way he comes), a raised rim torus,
+  a back plate, one small faint red point and the dull red eye in front of the face; satin emissive .38 so it reads pale.
+- 3 AV1 #4: letter-blocks `press(x,z)`: the block he steps up onto squashes and sinks a little and springs back (.55 s).
+  The word got back from the page rises off it large (.46 m, dark backing), hangs 1.2 s where it can be read, then goes
+  into him (his "got it" line waits 2.4 s for it). AV1 #5: a ridden thing eases down so its radius is at most ~1.15 m while
+  he rides; on landing it lifts off 2.6 m to one side and away from the lens (flying ones 2.2 m up).
+- 4 lean: eases off while he walks (speed > .6 m/s) and comes back after .7 s still (F.lean.walk/still): the joystick
+  steers against the ordinary camera. Seal isle moved back to z -48.4 (scale .8) so its stump stands behind the seal;
+  bridge 2 now to -42.6, the bridge on from -54.4, the Gate trigger at -55.2, the last way page at -55.6, bounds -66.
+- 6 play.hush(on): story's tick sets it while a held lens is on (city level; not the lean): source word tags, their
+  drifting copies, the '?' marks and the fan stand down, and come back after.
+- 8 Mira's reverse: shots.reverse { rev: [.45, 1.45, .85] } from just behind Zip's shoulder to her face, at 'give'; 'fall'
+  no longer cuts (the reverse holds while she steps out of the dome); a new step 'out' at 44.6 s cuts to 'goes'.
+- 9 dome: the near shell (front faces) draws at .18 and its cell glow only toward the rim, so it no longer washes their
+  faces; the glow stays behind and round them.
+
+### Gate (item 7, not rebuilt)
+Old dressing still showing on Blossom at the end: the green meadow ground and rock (the greybox's first two children), the
+old trees (fade y1 3.2) and the box hedges (width 8), the arch art 'gate-arch' with its ivy and flowers, the arch's face
+(island.ts gateGrp 'face' group at y 3.05, the robot face that speaks), the green glowing mote by the arch, and the
+compass/landing disc. Cheapest change that makes it belong: do not go back to Blossom at all. The hard-light bridge past
+the seal already leads on; end it at one of the city's own free isles (same palette, lit like the way) and make the Gate
+there out of his ring's language: two of the pale discs on their rims as an arch, with the lab's two lines over it. That
+is one new small group in first-run's toGate (reusing WARDEN_RING's colours) and a teleport target change, no new art.
+If Blossom must stay: hide the face group and the mote too, and recolour the meadow material toward the city's paving.
+
+### Added after PM1, FL1, ZC4 (coordinator)
+- 8/9 above. 11 film: story.start() plays `__vlFilm` and starts the run in its onDone (`film=0` or `run=` skip it).
+- 12 lab: after the Gate's answer and the black veil, `__vlLab.play()` (`lab=0` keeps the old text); `__vlRun.labDone`.
+- 13 faces: through `window.__vlZipV3.express` (main.ts already puts v3 there; no main.ts change): joke at 'joke', null at
+  'either'; the loss: 1.2 s into 'either' feel('sad') and a near face-on lens (1.25 m, 2.2 s, first-run faceShot); first
+  making: play.onFirstMade -> delight .35 + the same near lens 2.2 s, null after 3 s; seal: effort .4 each exchange, null
+  at its end; resolve .6 1.5 s after the seal opens.
+
+### Seen
+- 16:50 r2-run1 (RTX, live, keys, film not yet wired): 'him' shot clean, his mask whole (r2-04). Frame time at his arrival
+  with Mira loaded: median 6.9 ms, p90 7.0, p99 7.1 (235 frames; PM1 read 17/27.6). Seal reads as a flat pale disc with
+  rim and red point, facing him (r2-33). Dome no longer washes faces from outside (r2-08..10). Mira's reverse from 2.5 m
+  was too far: moved in (rev [.3,1.4,-.7]). Pool: the probe's straight-line walking cannot go through the water; touches
+  made from the rim. The great red-sailed ship fills the right of the seal frames and the left of the pool lean.
+- 17:40 r2-run2 (film in front, recorded quality/pl4/video-r2): film 78 s, hand-over frames a/b 0.3 s apart identical in
+  framing: no jump seen (r2b-10..12). First making's near face shot works (r2b-13, Zip face-on). Reverse now close on
+  Mira's face, eyes toward Zip, but the lens sat inside the dome and its shell washed half the frame cyan (fixed: shell at
+  .12 while the lens is inside). The probe got stuck on the pool's far rim (straight-line walking), so the seal, Gate and
+  lab were not reached in this run; block step-up not achieved by the probe; the page's word not caught on the stills.
+- 14:19 r2-run3 (RTX 3060 ANGLE D3D11, 844x390, High, muted, live, keys + taps; recorded
+  quality/pl4/video-r2c/page@b5c829...webm; stills quality/pl4/r2c-*): THE WHOLE LEVEL, film to lab shot, 444 s.
+  Film 63 s (probe waited it out), hand-over frames a/b/c: no jump. First making: near face-on lens on Zip (r2c-13).
+  Scene: 'him' clean (mask whole); frame time at his arrival median 6.9 / p90 7.0 / p99 7.1 ms. Reverse on Mira: her face
+  large, eyes to Zip, no dome wash (r2c-21/22); 'fall' leaves the empty bed in frame. Page: the word 'kite' rises and hangs
+  over the page, readable but small at play distance (r2c-30/31). Crossing by stepping stones: Zip readable. Pool solved by
+  walking round the rim with keys (no stuck walks; the lean eases off while he walks). Seal lost on purpose (3 threats):
+  set back on the bridge, 'frog' and 'boat' lying violet on the way, walked over, both back in his words (r2c-47..50);
+  then won (E1 door, E2 rest, E3 door twice), sank, the way on, Gate (old meadow and arch face), the Gate's question and
+  Zip's answer, then the lab shot: the monitor with his ring and the two names, Gus and Pim's lines (r2c-57..64).
+- Not watched: the block giving under his foot (the probe never got him up onto a block), a boat or kite ride crossing
+  (this run crossed by stones), Zip's named faces close (only the first-making framing was seen, at body scale).
+- The great red 'ship' is the flight school's wind catchers (city/flight-school.ts, 'Flight school', Painting 34's
+  building), not a kite: kit:kite hiding did nothing (r2k-*). Now the school is put off the camera's layer while his ring
+  is open; watching (r2s-*).
+- 15:05 r2s (pool+seal probe, RTX): the flight school is out of every pool and seal frame (r2s-a..u) and back once the
+  seal has opened (r2s-v/w).
+
+## Next (open after round 2)
+- The block giving under his foot is built (letter-blocks press) but not watched: the probe never stepped him onto one.
+- A boat/kite ride crossing (size cap while riding, lift aside on landing) is built but not watched.
+- Zip's named faces: wired, but only the first making's near lens was seen, and at body scale (the face itself not read).
+- The lying words after a lost seal are small (.3 m violet); the page's word is readable but small at play distance.
+- The seal isle's dirt top still shows a dark jagged prop near the way on; the Gate is still the old meadow (see Gate).
+- main.ts got no zipExpress option: my files call window.__vlZipV3.express directly.

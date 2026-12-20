@@ -37,24 +37,25 @@ export const INWARD_WAY = {
   isles: [
     { isle: 'isle-s', at: [2.5, .06, -19.6] as [number, number, number], yaw: .7, scale: [.36, .34, .36] as [number, number, number] },
     { isle: 'isle-m', at: [2.5, .06, -31.5] as [number, number, number], yaw: Math.PI / 2, scale: [.78, .5, .72] as [number, number, number] },
-    { isle: 'isle-s', at: [2.5, .06, -44.5] as [number, number, number], yaw: 2.1, scale: [.62, .44, .62] as [number, number, number] },
+    // (round 2) the seal's isle is set back so its own stump stands behind the seal, out of the walk
+    { isle: 'isle-s', at: [2.5, .06, -48.4] as [number, number, number], yaw: 2.1, scale: [.8, .44, .8] as [number, number, number] },
   ],
   bridges: [
     { from: [2.5, .1, -21.4] as [number, number, number], to: [2.5, .1, -25.6] as [number, number, number], bow: .25, width: 2.2 },
-    { from: [2.5, .1, -37.4] as [number, number, number], to: [2.5, .1, -40.8] as [number, number, number], bow: .25, width: 2.2 },
+    { from: [2.5, .1, -37.4] as [number, number, number], to: [2.5, .1, -42.6] as [number, number, number], bow: .25, width: 2.2 },
   ],
   /** the bridge on past the seal, drawn once the seal is broken (by the place itself) */
-  beyondBridge: { from: [2.5, .1, -48.4] as [number, number, number], to: [2.5, .1, -58] as [number, number, number], bow: .6, width: 2.2 },
+  beyondBridge: { from: [2.5, .1, -54.4] as [number, number, number], to: [2.5, .1, -63] as [number, number, number], bow: .6, width: 2.2 },
   /** walk regions on the first bridge and round to the pool's rim */
   path: [[2.5, -21.8, 1.1], [2.5, -22.8, 1.1], [2.5, -23.8, 1.1], [2.5, -24.8, 1.1], [2.5, -25.8, 1.2]] as [number, number, number][],
   /** the quiet place: a still pool (not walkable) with a rim to walk round */
   pool: { at: [2.5, -31.5] as [number, number], r: 2.6, rim: 5.6 },
   /** from the pool to the seal */
-  path2: [[2.5, -37.2, 1.2], [2.5, -38.2, 1.1], [2.5, -39.2, 1.1], [2.5, -40.2, 1.1]] as [number, number, number][],
+  path2: [[2.5, -37.2, 1.2], [2.5, -38.2, 1.1], [2.5, -39.2, 1.1], [2.5, -40.2, 1.1], [2.5, -41.2, 1.1], [2.5, -42.2, 1.1]] as [number, number, number][],
   /** the seal's platform and the seal itself (it closes the way at `at`); `back`: where a lost duel sets him */
   seal: { centre: [2.5, -44.3] as [number, number], r: 3.5, at: [2.5, -47.7] as [number, number], back: [2.5, -38.4] as [number, number] },
   /** the way on, walkable once the seal is broken */
-  beyond: [[2.5, -48.6, 1.2], [2.5, -49.8, 1.1], [2.5, -51.2, 1.1], [2.5, -52.6, 1.1], [2.5, -54, 1.1]] as [number, number, number][],
+  beyond: [[2.5, -48.6, 1.2], [2.5, -50, 1.4], [2.5, -51.6, 1.4], [2.5, -53.2, 1.3], [2.5, -54.8, 1.1], [2.5, -56.4, 1.1], [2.5, -58, 1.1], [2.5, -59.6, 1.1]] as [number, number, number][],
 };
 
 /** the inward place (task PL4: a puzzle of foresight). Every speaker says one line, the same each time, and its words hang

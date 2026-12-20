@@ -35,14 +35,17 @@ export function buildSeal(o: SealOpts) {
   // ── the seal (task PL4): the Warden's thing, quiet and pale: one large shallow disc like the discs of his ring, standing
   // across the way, a satin bowl in a pale band, one faint red point; round it three pale bands (the exchanges it has left);
   // the air about it pale, as if colour went thin there. No violet stone, no glowing eye. ──
-  const satin = new T.MeshStandardMaterial({ color: '#e4e8ee', roughness: .3, metalness: .12, emissive: '#e4e8ee', emissiveIntensity: .12 });
+  const satin = new T.MeshStandardMaterial({ color: '#e4e8ee', roughness: .3, metalness: .12, emissive: '#e4e8ee', emissiveIntensity: .38 });
   const bandM = new T.MeshStandardMaterial({ color: '#eef0f3', roughness: .5, metalness: .05, emissive: '#eef0f3', emissiveIntensity: .1, side: T.DoubleSide });
   const disc = new T.Group(); disc.position.set(at.x, g() + 2.4, at.z); root.add(disc);
-  { const bowl = new T.Mesh(new T.SphereGeometry(2.3, 48, 12, 0, Math.PI * 2, 0, Math.PI * .3), satin); bowl.rotation.x = Math.PI / 2; bowl.position.z = -.9; bowl.scale.set(1, 1, 1); disc.add(bowl);
-    const rimT = new T.Mesh(new T.TorusGeometry(1.86, .09, 10, 96), bandM); rimT.position.z = .02; disc.add(rimT);
-    const back = new T.Mesh(new T.CircleGeometry(1.9, 64), bandM); back.position.z = -.25; back.rotation.y = Math.PI; disc.add(back); }
+  { // (round 2: it read as a grey ball) flat: a shallow pale face (a cap pressed nearly flat), a raised rim, a thin back plate,
+    // one small faint red point at its centre; all facing the way he comes (+z)
+    const face = new T.Mesh(new T.SphereGeometry(2.6, 64, 8, 0, Math.PI * 2, 0, Math.PI * .26), satin); face.rotation.x = Math.PI / 2; face.scale.set(1, .16, 1); face.position.z = -.2; disc.add(face);
+    const rimT = new T.Mesh(new T.TorusGeometry(1.98, .1, 12, 128), bandM); rimT.position.z = .02; disc.add(rimT);
+    const back = new T.Mesh(new T.CircleGeometry(2.05, 96), bandM); back.position.z = -.16; back.rotation.y = Math.PI; disc.add(back);
+    const dot = new T.Mesh(new T.CircleGeometry(.16, 24), new T.MeshBasicMaterial({ color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, opacity: .85 })); dot.position.z = .26; disc.add(dot); }
   const lights: T.Mesh[] = [0, 1, 2].map(i => { const m = new T.Mesh(new T.RingGeometry(2.35 + i * .32, 2.47 + i * .32, 128), new T.MeshBasicMaterial({ color: '#eef0f3', transparent: true, opacity: .85, side: T.DoubleSide })); m.position.set(at.x, g() + 2.4, at.z - .1); root.add(m); return m; });
-  const eye = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, depthWrite: false, opacity: .8 })); eye.scale.setScalar(.32); eye.position.set(at.x, g() + 2.4, at.z + .08); root.add(eye);
+  const eye = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, depthWrite: false, opacity: .8 })); eye.scale.setScalar(.32); eye.position.set(at.x, g() + 2.4, at.z + .34); root.add(eye);
   // the pale about it: a wide soft whitening, normal blending (it takes colour away, it does not shine)
   const pale = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#f2f3f5', transparent: true, depthWrite: false, opacity: .34 })); pale.scale.setScalar(13); pale.position.set(at.x, g() + 2.2, at.z + .6); root.add(pale);
   const base = new T.Mesh(new T.CircleGeometry(2.4, 48), new T.MeshBasicMaterial({ color: '#2a2d36', transparent: true, opacity: .25, depthWrite: false })); base.rotation.x = -Math.PI / 2; base.position.set(at.x, g() + .03, at.z); root.add(base);
@@ -73,7 +76,9 @@ export function buildSeal(o: SealOpts) {
   const syncAir = () => { if (duel) duel.air.splice(0, duel.air.length, ...o.inward.words); };
   function beginExchange() {
     syncAir(); duel!.begin(SEAL.exchanges[ex]); beatClock = 0; set('exchange');
+    zipFace('effort', .4);   // (round 2, ZC4) he strains while it presses him
   }
+  const zipFace = (n: string | null, s?: number) => (window as unknown as { __vlZipV3?: { express?: (n: string | null, s?: number) => void } | null }).__vlZipV3?.express?.(n, s);
   function takeWord() {
     // the word it takes: the one he met most lately that is still his (never one lying about)
     const w = [...o.met].reverse().find(x => !taken.some(t => t.word === x));
@@ -83,6 +88,7 @@ export function buildSeal(o: SealOpts) {
     o.bark(SEAL_ZIP.taken.replace('{w}', w), 2.8);
   }
   function endExchange(r: Outcome) {
+    zipFace(null, .8);
     if (r === 'threat') {
       losses++; sfx.hmm(); o.burst(o.zip().clone().setY(o.zip().y + 1), 18, 1.2, VIOLET); takeWord();
       if (losses >= SEAL.loseAfter) { o.inward.later(1.6, lose); set('lost'); return; }

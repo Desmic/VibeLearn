@@ -2038,7 +2038,12 @@ export function buildStory(scene: T.Scene, o: Opts) {
     },
     start(from?: Checkpoint) {
       const b = from ?? new URLSearchParams(location.search).get('beat');
-      if (run && !b) { beat = 'run'; run.start(new URLSearchParams(location.search).get('run')); return; }
+      if (run && !b) { beat = 'run'; const rq = new URLSearchParams(location.search), go = () => run.start(rq.get('run'));
+        // (task PL4 round 2, FL1) the opening film plays first; the run (its clock, its first line, the far Warden) begins at
+        // the film's hand-over. `film=0` skips it, and so does a run started part-way (`run=`)
+        const film = (window as unknown as { __vlFilm?: { play: () => void; onDone: (() => void) | null } }).__vlFilm;
+        if (film && rq.get('film') !== '0' && !rq.get('run')) { film.onDone = go; film.play(); } else go();
+        return; }
       if (b && ['to-loom', 'loom', 'to-chime', 'chime', 'chime-done'].includes(b)) flagRaised.add('relay-done');   // (P1-S: the flag as it stood there)
       if (!b) { finds.clear(); loud.newRun(); rare.newRun(); anomalyFlag.restore(null); peal.restore({ points: 0, counted: [], from: {} }); o.music?.clear(); o.zipCharms?.(0); firstRise = true; }   // a new run: the sparks are out there again, and the bells start quiet
       if (cityLevel && b) {
@@ -2078,6 +2083,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
     },
     tick(dt: number) {
       if (duel?.active) { duel.tick(dt, !!o.reduced?.()); return; }
+      // (task PL4 round 2) while a held lens is on people (the court's stops, his scene), the play's tags and marks stand down
+      if (cityLevel) { const held = run?.shot ?? (run?.lean ? null : this.shot); (window as unknown as { __vlPlay?: { hush?: (on: boolean) => void } }).__vlPlay?.hush?.(!!held); }
       t += dt; WP?.idle(dt, beat); if (feltUntil && t > feltUntil) zipFeels(null); tickLab(dt); tickClues(); tickHolo(dt); peal.tick(dt); pealFx.tick(dt); loud.tick(dt); skyFx.tick(hitStop.real);
       // the earned reveal (kit/reveal.ts, worlds/first-words-opening.ts ARCH_REVEAL): the first time back through the
       // garden arch after the attack, the camera eases toward what it frames (input cancels), and one soft chime

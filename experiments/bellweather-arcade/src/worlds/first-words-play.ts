@@ -231,7 +231,7 @@ export const PLAY_MISS_MARK: Record<string, string> = {
 export const PLAY_PAGES: { at: [number, number]; after: 'read' | 'dark' | 'door' | 'gap' | 'pool' | 'seal' }[] = [
   { at: [.9, -1.9], after: 'read' }, { at: [2.3, -8.4], after: 'dark' }, { at: [2.5, -11.9], after: 'door' },
   { at: [2.5, -20.6], after: 'gap' }, { at: [2.6, -26.4], after: 'gap' },
-  { at: [2.5, -37.9], after: 'pool' }, { at: [2.4, -41.4], after: 'pool' }, { at: [2.5, -49.4], after: 'seal' },
+  { at: [2.5, -37.9], after: 'pool' }, { at: [2.4, -41.4], after: 'pool' }, { at: [2.5, -55.6], after: 'seal' },
 ];
 /** letters as stepping stones over a gap: the most room between two stones, the gap's width (m) */
 export const PLAY_STONES = { step: 1.15, width: 5.4, life: 20 };
