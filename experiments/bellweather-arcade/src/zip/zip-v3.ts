@@ -35,7 +35,7 @@ interface V3Info {
   /** each finger bone's own +x (a negative turn about it opens the finger) */
   fingerAxes?: Record<string, [number, number, number]>;
   /** (v4) the upper lids as bones: LidL/LidR turned about +x by -close x (how shut) close them */
-  lids?: Record<string, { close: number }>;
+  lids?: Record<string, { close: number; hide?: number }>;
   /** (v4) where the head's hair carries its height in the crown: 'colorB' (Color's blue), else uv1 v past u 5 (v3) */
   hairTip?: 'colorB';
 }
@@ -362,7 +362,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
   const lastPos = new T.Vector3(), vel = new T.Vector3(), airW = new T.Vector3(), crownW = new T.Vector3(), kickDir = new T.Vector3();
   let havePos = false; const LD = opts.lids ?? ZIP_V3_LIDS, FO = ZIP_V3_FOLLOW;
   // (v4) the lid bones and how far each turns to shut
-  const lidBones = Object.entries(info.lids ?? {}).filter(([n]) => bones[n]).map(([n, l]) => ({ b: bones[n], close: l.close, side: n.endsWith('L') ? 'blinkL' : 'blinkR' }));
+  const lidBones = Object.entries(info.lids ?? {}).filter(([n]) => bones[n]).map(([n, l]) => ({ b: bones[n], close: l.close, hide: l.hide ?? 0, side: n.endsWith('L') ? 'blinkL' : 'blinkR' }));
   const LS = opts.lidShapes ?? { squint: .3, wide: .15 }, lidQ = new T.Quaternion(), XAX = new T.Vector3(1, 0, 0);
   const ringBase = ringMat.color.clone();
   const applyFeeling = (name: string, secs: number) => {
@@ -430,7 +430,8 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     // (v4) the upper lids are bones: the blink (and each side's own), narrowed by a squint, lifted by `wide`
     for (const L of lidBones) {
       const w = Math.max(0, Math.min(1, blinkSet + (shapeNow[L.side] ?? 0) + (shapeNow.squint ?? 0) * LS.squint - (shapeNow.wide ?? 0) * LS.wide));
-      L.b.quaternion.copy(lidQ.setFromAxisAngle(XAX, -L.close * w));
+      // (r5) the lid rests `hide` of its turn out of sight: that part is crossed at once, so w is how much of the eye it covers
+      L.b.quaternion.copy(lidQ.setFromAxisAngle(XAX, -L.close * (w > .002 ? L.hide + (1 - L.hide) * w : 0)));
     }
     // (LS1) a recorded line's mouth over the feeling's: it eases in as he starts and out when he stops
     lipK += ((lipW && !muted ? 1 : 0) - lipK) * (1 - Math.exp(-dt * 12));
@@ -464,6 +465,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
       if (name && !X) { console.warn('[zip] no expression', name); return; }
       if (name === 'delight' && exprName !== 'delight') v3.react('start');
       chosen = X; exprName = X ? name : null; faceRate = 3 / Math.max(.12, secs);
+      if (!blinkK) blinkT = Math.max(blinkT, 1);          // (r5: no blink in the new face's first second: it lands first)
       if (X?.kick) kickK = Math.max(kickK, X.kick);
       if (X?.eyes) glanceT = 2.5;
       applyFeeling(feeling, secs);

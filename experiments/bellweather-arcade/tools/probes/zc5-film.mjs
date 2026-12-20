@@ -18,9 +18,11 @@ if (arg('faces', '')) {
     ['open', 'neutral', { open: 1, wide: 0, round: 0, closed: 0, teeth: 0 }], ['ee', 'neutral', { open: .2, wide: 1, round: 0, closed: 0, teeth: .3 }], ['closed', 'closed', null]];
   for (const [n, x, m] of faces) {
     await seek(T0);
-    await page.evaluate(([x, m]) => { const z = window.__vlZipV3; z.express(x, .05); z.mouth(m); for (let i = 0; i < 12; i++) window.__arcade.simulate(.05); window.__vlFilm.seek(window.__vlFilm.t); window.__arcade.simulate(.02); }, [x, m]).catch(e => console.log('face', n, e.message));
+    // (r5) FL2's film turns 'closed' to wonder once its eyes are open: while a face is held, the film is told another name
+    await page.evaluate(([x, m]) => { const z = window.__vlZipV3; if (!z.__st) { z.__st = z.state; z.state = () => ({ ...z.__st(), expression: 'held' }); } z.express(x, .05); z.mouth(m); for (let i = 0; i < 12; i++) window.__arcade.simulate(.05); window.__vlFilm.seek(window.__vlFilm.t); window.__arcade.simulate(.02); }, [x, m]).catch(e => console.log('face', n, e.message));
     await page.screenshot({ path: `${OUT}/f-${n}.png` });
     await page.evaluate(() => { window.__vlZipV3.mouth(null); window.__vlZipV3.express(null, .05); });
   }
 }
+await page.evaluate(() => { const z = window.__vlZipV3; if (z?.__st) { z.state = z.__st; delete z.__st; } }).catch(() => {});
 await h.finish();

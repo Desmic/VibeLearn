@@ -159,3 +159,43 @@ sheets 49, 52, 45; quality/meshy/zip-v3-game-vs-meshy-trial-20261220.jpg.
   and the lash line on the closed seam); a few faint lines under the chin; the scarf is a plain thick orange tube.
 - FL2's film changed between the before and after runs (t58/t62 are not the same shot any more); the faces are
   held at the same seek, so after*-faces.png against before-faces.png is the fair comparison.
+
+## Fifth pass (r5, 21 Dec: the eyes only; pictures in quality/zc5/r5/)
+- Judged on the six-face sheet held at film seek 58 (1920x1080; after4-faces.png beside after5*-faces.png) and in
+  Blender front renders of the head (paint, plain clay, lit, lids shut; _scratch_review/zc5/diag/, look.py, run.sh).
+- Causes found:
+  - The crescent was three things: Meshy's brown paint on the fold over each eye and a dark wing past each outer
+    corner; the upper rims painted a dark shade (55% of the lid); and the sculpt itself: the eye is a painted dish in a
+    pit ~3 cm deep under a rolled shelf (the brow's front at y .085, the dish at .051). The pit's upper wall overhangs.
+  - The eyes did not match because the sculpt is not a mirror there (his left inner corner stands 11 mm prouder than
+    his right; the eye cut and the skin pulled to the ball differed: 2.5 mm vs 13.9 mm).
+  - The balls sat 6 mm inward of their openings and 7 mm low, so the irises were never centred and looking aside
+    pushed the far eye's iris into its outer corner (the "drift"): the cause, not the verge.
+  - Shut lids: a pale disc because the lid sat behind the rims and the rims (and lower rims) were painted dark, a
+    ring round it; its colour was sampled on the crescent.
+  - The white sliver: the cup behind the mouth showed the sky through its far side at the teeth's end.
+- Fixes (build_zip_v4.py): sym_eye_region (the face's own skin round the eyes made a mirror, not the brows' or the
+  hair's pieces; every depth read for the eye cut is the mean of both sides); the fold laid toward a surface fitted to
+  the skin round it and smoothed; balls under the openings' middles (.0365, .030, 1.413), looking straight ahead
+  (IRIS look 0); the fold and the wing painted to the skin round the eye with a soft warm crease; the upper rim's lip
+  the lash line (one fine dark line), the inner walls and lower rims shaded skin; lids the skin round the eyes, .0028
+  over the ball, resting LID_HIDE (.20 rad) past the opening; the cup turned inward all alike and doubled.
+- zip-v3.ts: the lid's hidden part of its turn crossed at once (lids.hide in the json), so w is how much of the eye
+  it covers; a new expression gets a second before the next blink.
+- Probe: zc5-film's held faces tell FL2's film another expression name while held (since FL2's fourth pass the film
+  turns `closed` to wonder after its own opening, and the held `closed` face was being opened).
+- Teeth sliver, found at last: 28 skin faces still bridged the lips' parting (an upper-lip point and a lower-lip point
+  in one face, by his right corner); opened, they stretched into an 11 mm pale sliver. Taken out in stage_mouth. The
+  cup is now only its back half (a bowl, facing in); doubling it hid the teeth (after5f).
+- Tried and dropped: balls at y .040 (the pit's walls close in, but the eyes stood out like marbles and the shut lid
+  showed a ring again, after5e); .0245 (the crescent stayed as shading, after5d). Kept .030.
+- Size 1,706,724 (r4) -> 1,702,920 bytes (48,619 tris).
+- Seen (RTX, muted): after4-beside-after5.png and after5-faces.png (film seek 58, 1920x1080); play-sheet.png and
+  play-look-zoom.png (844x390: look ahead/right/left/half-right/up/down: both irises move together and stay round,
+  no drift; blinks: skin lids with a dark seam); mouth-zoom-final.png (no sliver). In the final film run the `ee`
+  face caught his lids shut (a blink or the film's own expression at that moment); after5g shows ee and open with
+  the same eyes open.
+- Verge: look() takes a direction only, so near and far targets differ only in angle; the eyes converge at a fixed
+  ~1.2 m (verge .03 rad), right for the film's close-up and talking distance.
+- Still short: a soft purple shade remains on the fold over each eye (the sculpt's shelf, much smaller now); a faint
+  blue-white streak above his right eye's fold; at the corners the shut lid leaves a sliver of the rim's wall.

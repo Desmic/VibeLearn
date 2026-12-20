@@ -437,7 +437,10 @@ def refine(bm, region, edge_max, passes=5, project=True):
 # in toward a ball behind it (the rim: its upper part the lash line), balls fitted to the sculpt's socket, lids (a
 # shell just outside each ball, turned up out of sight at rest, turned down over the ball by its bone on a blink) ──
 EYE = {'inner': (.0204, 1.4058), 'outer': (.0540, 1.4136), 'top': .0141, 'top_k': .45, 'bot': .0062, 'bot_k': .55,
-       'n': 72, 'fine': .0011, 'ball': .030, 'ball_c': (.031, .030, 1.406), 'hug': (.0012, .0035), 'hug_fall': .007, 'rim': .0011, 'rim_deep': -.0025, 'lid': .0006}
+       'n': 72, 'fine': .0011, 'ball': .030, 'ball_c': (.0365, .0300, 1.4130),   # (y: the sculpt's eye is a painted dish ~3 cm deep in a pit under the brow's shelf; at .040 the balls stood out like marbles, at .0245 the pit's walls read as a dark crescent)
+         # (r5: was (.031, .030, 1.406): the balls sat 6 mm in from the openings' middles and low, so the irises
+       # sat off-centre and drifted outward when he looked aside; now each ball is under its opening and looks straight ahead)
+       'hug': (.0012, .0035), 'hug_fall': .009, 'fold_pass': 40, 'rim': .0011, 'rim_deep': -.0025, 'lid': .0028}     # (r5 lid .0006 -> .0028: shut, it lies over the rim's lash line, which showed as an outline)
 
 
 def eye_outline(s, n=None, grow=0.):
@@ -465,11 +468,82 @@ def fit_sphere(P):
     return c, r
 
 
+def sym_eye_region(me):
+    co = coords(me); bmx = bmesh.new(); bmx.from_mesh(me); tree = BVHTree.FromBMesh(bmx)
+    # only the face's own skin (the largest piece): the brows and the hair are pieces of their own lying over it, and
+    # moving them with the skin folded them (holes over the brows)
+    bmx.verts.ensure_lookup_table(); lab = np.full(len(bmx.verts), -1); k_ = 0
+    for v0 in bmx.verts:
+        if lab[v0.index] >= 0: continue
+        st = [v0]; lab[v0.index] = k_
+        while st:
+            v = st.pop()
+            for e in v.link_edges:
+                w_ = e.other_vert(v)
+                if lab[w_.index] < 0: lab[w_.index] = k_; st.append(w_)
+        k_ += 1
+    bmx.free(); main = lab == np.bincount(lab).argmax()
+    def ry(x, z):
+        h = tree.ray_cast(Vector((x, .3, z)), Vector((0, -1, 0)), 1); return h[0]
+    ax_, z_ = np.abs(co[:, 0]), co[:, 2]
+    w = main * smooth(.004, .012, ax_) * smooth(.085, .07, ax_) * smooth(1.372, 1.385, z_) * smooth(1.440, 1.432, z_) * (co[:, 1] > .035)
+    # (r5: not up into the brows, and only the face's own skin: the brows lie over it as pieces of their own: holes)
+    new = co.copy(); n_ = 0
+    for i in np.nonzero(w > 0)[0]:
+        a = ry(co[i, 0], co[i, 2]); b = ry(-co[i, 0], co[i, 2])
+        if a is None or b is None or abs(a.y - co[i, 1]) > .004 or abs(b.y - a.y) > .014: continue       # (only points on the front surface, and not where the mirror point falls in the hole)
+        new[i, 1] = co[i, 1] + w[i] * ((a.y + b.y) / 2 - co[i, 1]); n_ += 1
+    # the fold over each eye: between the opening's top and the brow, depth smoothed (y only) a few passes
+    bm = bmesh.new(); bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    for v in bm.verts: v.co.y = new[v.index, 1]
+    band = {}
+    for v in bm.verts:
+        if v.co.y < .035 or not main[v.index]: continue
+        for s in (1, -1):
+            if not (.014 < s * v.co.x < .068) or v.co.z > 1.438: continue
+            zt = float(eye_top_z(s, np.array([v.co.x]))[0][0])
+            if zt + .001 < v.co.z < zt + .018: band[v] = smooth(zt + .001, zt + .0035, v.co.z) * smooth(zt + .018, zt + .012, v.co.z) * smooth(1.438, 1.432, v.co.z) * smooth(.068, .060, s * v.co.x)
+    # the fold is a rolled lip (its underside faces down), which smoothing alone does not undo: first each side's band is
+    # laid toward one smooth surface fitted to the skin round it (just above the band, and at the opening's top edge)
+    for s in (1, -1):
+        A, Y = [], []
+        for v in bm.verts:
+            if v.co.y < .035 or not main[v.index] or not (.014 < s * v.co.x < .07) or v.co.z > 1.44: continue
+            zt = float(eye_top_z(s, np.array([v.co.x]))[0][0])
+            if zt + .018 < v.co.z < zt + .026 or (v.is_boundary and zt - .002 < v.co.z < zt + .0015):
+                x_, z_ = s * v.co.x - .037, v.co.z - 1.43; A.append((1, x_, z_, x_ * x_, x_ * z_, z_ * z_)); Y.append(v.co.y)
+        if len(A) < 12: log('eyes: fold surface: too few points', len(A)); continue
+        cf, *_ = np.linalg.lstsq(np.array(A), np.array(Y), rcond=None)
+        for v, k in band.items():
+            if v.co.x * s <= 0: continue
+            x_, z_ = s * v.co.x - .037, v.co.z - 1.43
+            v.co.y += .85 * k * (float(np.dot(cf, (1, x_, z_, x_ * x_, x_ * z_, z_ * z_))) - v.co.y)
+        log('eyes: fold laid toward a surface fitted to', len(A), 'points, side', s)
+    for _ in range(EYE['fold_pass']):
+        ys = {}
+        for v, k in band.items():
+            nb = [e.other_vert(v) for e in v.link_edges]
+            if nb: ys[v] = v.co.y + .7 * k * (sum(u.co.y for u in nb) / len(nb) - v.co.y)
+        for v, y in ys.items(): v.co.y = y
+    bm.to_mesh(me); bm.free(); me.update()
+    log('eyes: region mirrored at', n_, 'points; the fold eased at', len(band), 'points')
+
+
 def stage_eyes():
     hd = obj('ZipHead'); me = hd.data
     full = BVHTree.FromObject(obj('HighFull'), bpy.context.evaluated_depsgraph_get())
-    def hit(x, z):
+    def hit1(x, z):
         h = full.ray_cast(Vector((x, .3, z)), Vector((0, -1, 0)), 1); return h[0]
+    # (r5) the sculpt is not a mirror round the eyes (his left inner corner stands 11 mm prouder than his right): every
+    # depth read here is the mean of both sides, so the openings, rims and balls are true mirror images
+    def hit(x, z):
+        a, b = hit1(x, z), hit1(-x, z)
+        if a is None or b is None or abs(a.y - b.y) > .02: return a
+        return Vector((x, (a.y + b.y) / 2, z))
+    # and the cut surface round the eyes made a mirror the same way; the fold over each eye (a ridge Meshy painted dark,
+    # the heavy crescent at the close-up) eased to a soft crease
+    sym_eye_region(me)
     # the balls: a sphere fitted to the sculpt's socket on each side (inside the opening, its edges left out), the two
     # made mirror images of each other
     fits = {}
@@ -593,7 +667,7 @@ def stage_eyes():
 # pupil, a highlight; seen from the front through a cap the picture is laid on) and the upper lids (in ZipHead: a
 # shell of skin just outside each ball, its edge the lash line; built closed over the eye and turned up out of sight
 # for the rest; the game turns it down by its bone, LidL / LidR) ──
-IRIS = {'tex': 1024, 'cap': .0125, 'iris': .0076, 'pupil': .0034, 'ring': .0011, 'look': .12,     # (r4: was .55 toward the openings' middles, which sit 6 mm outward: the eyes splayed)
+IRIS = {'tex': 1024, 'cap': .0125, 'iris': .0076, 'pupil': .0034, 'ring': .0011, 'look': 0,     # (r5: the ball is under its opening now, so it looks straight ahead; r4: .12, was .55 toward the openings' middles, which sit 6 mm outward: the eyes splayed)
        
         'col': {'sclera': (.95, .94, .93), 'iris_in': (.22, .78, .78), 'iris_out': (.06, .50, .55), 'ring': (.03, .12, .15),
                 'pupil': (.02, .03, .04), 'shine': (1, 1, 1)}}
@@ -604,7 +678,7 @@ def eye_axis(side, eyes):
     E = eyes[side]; C = Vector(E['c']); s = 1 if side == 'R' else -1
     cx = s * (EYE['inner'][0] + EYE['outer'][0]) / 2; cz = (EYE['inner'][1] + EYE['outer'][1]) / 2 + .003
     to = (Vector((cx, C.y + E['r'], cz)) - C).normalized()
-    return Vector((0, 1, 0)).lerp(to, IRIS['look']).normalized()
+    return Vector((0, 1, 0)).lerp(to, IRIS['look']).normalized() if IRIS['look'] else Vector((0, 1, 0))
 
 
 def iris_image():
@@ -646,6 +720,9 @@ def new_mat(name, color=(.8, .8, .8), image=None, rough=.6, normal=None):
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = normal; nm = nt.nodes.new('ShaderNodeNormalMap')
         nt.links.new(t.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs[0], b.inputs['Normal'])
     return m
+
+
+LID_HIDE = .20      # (r5: how far past the opening's top the lid rests, in radians; it came through the eased fold at .05)
 
 
 def stage_eyeparts():
@@ -694,7 +771,7 @@ def stage_eyeparts():
         mid = grid[cols // 2]; ang = lambda p: math.atan2(p.z - C.z, p.y - C.y)
         zt = float(eye_top_z(s, np.array([s * (EYE['inner'][0] + EYE['outer'][0]) / 2]))[0][0])
         topp = Vector((0, C.y + math.sqrt(max(r * r - (zt - C.z) ** 2, 0)), zt))
-        close = ang(topp) - ang(mid[-1]) + .05
+        close = ang(topp) - ang(mid[-1]) + LID_HIDE       # (r5: further past the opening at rest: the lid now lies wider, and came through the fold)
         rot = Matrix.Translation(C) @ Matrix.Rotation(close, 4, 'X') @ Matrix.Translation(-C)
         V = [[bm.verts.new(rot @ p) for p in c_] for c_ in grid]
         for c_ in V:
@@ -704,7 +781,7 @@ def stage_eyeparts():
                 a, b, c, d = V[i][j], V[i + 1][j], V[i + 1][j + 1], V[i][j + 1]
                 for tri in ((a, b, c), (a, c, d)):
                     f = bm.faces.new(tri if s > 0 else tri[::-1]); f[part] = 30 if (j >= rows - 1 and 1 <= i < cols - 1) else 20     # (r4: one fine row for the lash, not at the corners)
-        lids[side] = {'c': list(C), 'close': close}
+        lids[side] = {'c': list(C), 'close': close, 'hide': LID_HIDE / close}
         log('lid', side, 'turns %.1f deg to close' % math.degrees(close))
     bm.to_mesh(hd.data); bm.free(); hd.data.update()
     bpy.context.scene['lids'] = json.dumps(lids)
@@ -890,12 +967,22 @@ def stage_mouth():
     # (r4) a dark cup behind it all: where the bag's rings pinch at the corners some faces could not be made, and the
     # world showed through; this backs every gap with the bag's colour
     cup = bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1)
-    cc_ = Vector((0, yf - .0135, cz - .0015))
+    cc_ = Vector((0, yf - .0160, cz - .0015))     # (r5: deeper and narrower: opened wide, its corners came through the chin by the mouth's corners)
     for w in cup['verts']:
-        w.co = cc_ + Vector((w.co.x * .023, w.co.y * .0095, w.co.z * .0105)); w[lipL] = 0
-    cfs = list({f for w in cup['verts'] for f in w.link_faces})
+        w.co = cc_ + Vector((w.co.x * .0195, w.co.y * .0095, w.co.z * .0105)); w[lipL] = 0
+    # (r5) only its back half, a bowl: the front half, seen from outside at the mouth's corners, let the sky through
+    # (the white sliver by the teeth's end)
+    front_ = [f for f in {f for w in cup['verts'] for f in w.link_faces} if f.calc_center_median().y > cc_.y + .002]
+    bmesh.ops.delete(bm, geom=front_, context='FACES')
+    bmesh.ops.delete(bm, geom=[w for w in cup['verts'] if w.is_valid and not w.link_faces], context='VERTS')
+    cfs = list({f for w in cup['verts'] if w.is_valid for f in w.link_faces})
     for f in cfs: f[part] = 45; f.normal_update()          # (45: the cup, the bag's colour)
-    orient(cfs, lambda c: cc_ - c)                                     # (inward: seen from the mouth)
+    bmesh.ops.reverse_faces(bm, faces=cfs)                             # (inward, all alike: seen from the mouth; r5: one-by-one turning left a face the wrong way, and the sky showed through it as a white sliver)
+    # (r5) skin faces left bridging the parting (a point of the upper lip and of the lower in one face, by his right
+    # corner): opened wide they stretched into a thin pale sliver beside the teeth's end; taken out
+    bridge = [f for f in bm.faces if f[part] == 0 and {w[lipL] for w in f.verts} >= {1, 2}]
+    bmesh.ops.delete(bm, geom=bridge, context='FACES')
+    log('mouth: faces bridging the lips taken out:', len(bridge))
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3], quad_method='BEAUTY', ngon_method='BEAUTY')
     bm.to_mesh(me); bm.free(); me.update()
     log('mouth: head now', len(me.polygons), 'tris')
@@ -1015,7 +1102,7 @@ def stage_shapes():
 # ── the head's paint: unwrapped (the strip u > .95 kept for flat swatches: the mouth's inside, the lids, the rims),
 # its colour baked from Meshy's painted 30k model and its normals from the full-detail sculpt ──
 SW = {40: ('bag', .05), 41: ('teeth', .15), 42: ('teeth', .15), 43: ('tongue', .25), 44: ('inlip', .35), 20: ('lid', .45),
-      45: ('bag', .05), 30: ('lash', .55), 11: ('rim', .65), 12: ('rim', .65), 1: ('lowlid', .75), 2: ('lowlid', .75)}   # (r4: the upper rims a shaded skin, not lash: the lash line is the lid's own edge)
+      45: ('bag', .05), 30: ('lash', .55), 11: ('lash', .55), 12: ('rim', .65), 1: ('lowlid', .75), 2: ('lowlid', .75)}   # (r4: the upper rims a shaded skin, not lash: the lash line is the lid's own edge)
 # (r2: the inside a deep warm rose-brown, not black; the teeth a clear pale band; the tongue's colour seen)
 SWATCH = {'bag': (.34, .16, .16), 'teeth': (.96, .94, .90), 'tongue': (.74, .38, .40), 'inlip': (.64, .36, .35),
           'lash': (.16, .11, .09)}
@@ -1125,6 +1212,7 @@ def stage_paint():
             px[r0:r1, c0:c1, :3] = A
         log('paint: ear place', s, int(patch.sum()), 'faces, grown in from', col.round(3))
     # round the eyes: the painted eye's white and teal (bluer than skin, or near white) turned to the skin round it
+    eye_skin_cols = []
     for s in (1, -1):
         out = eye_outline(s, grow=.0035); out2 = eye_outline(s, grow=.0075)
         zone = inside_poly(fc[:, [0, 2]], out) & (fc[:, 1] > .03) & (fp == 0)
@@ -1138,6 +1226,23 @@ def stage_paint():
         top = inside_poly(fc[:, [0, 2]], eye_outline(s, grow=.0048)) & (fc[:, 2] > (EYE['inner'][1] + EYE['outer'][1]) / 2 - .001) & (fc[:, 1] > .03) & (fp == 0)
         fill(top, col, keep=lambda c: c.sum(1) < 1.55)
         log('paint: liner above eye', s, int(top.sum()), 'faces')
+        # (r5) the whole fold over the eye (Meshy's brown socket shadow, the crescent) to the skin round the eye; a soft
+        # warm crease painted back along the fold, and the white and teal shards at the corners taken too
+        fold = inside_poly(fc[:, [0, 2]], eye_outline(s, grow=.017)) & ~inside_poly(fc[:, [0, 2]], eye_outline(s, grow=.0004)) & (fc[:, 1] > .03) & (fp == 0)
+        fold &= (fc[:, 2] > (EYE['inner'][1] + EYE['outer'][1]) / 2 - .002) & (fc[:, 2] < 1.437)
+        fill(fold, col)
+        wing = (s * fc[:, 0] > .048) & (s * fc[:, 0] < .074) & (fc[:, 2] > 1.408) & (fc[:, 2] < 1.437) & (fc[:, 1] > .03) & (fp == 0)
+        fill(wing, col, keep=lambda c: c.sum(1) < 1.95)                   # (the dark wing Meshy painted past each outer corner)
+        crease = inside_poly(fc[:, [0, 2]], eye_outline(s, grow=.0062)) & ~inside_poly(fc[:, [0, 2]], eye_outline(s, grow=.0048)) & (fc[:, 1] > .03) & (fp == 0)
+        cx_ = s * (EYE['inner'][0] + EYE['outer'][0]) / 2
+        crease &= (fc[:, 2] > (EYE['inner'][1] + EYE['outer'][1]) / 2 + .004) & (np.abs(fc[:, 0] - cx_) < .013)
+        for i in np.nonzero(crease)[0]:
+            r_, c_ = tri_pixels(fuv[i], n)
+            if not len(r_): continue
+            k = .16 * (1 - min(1, abs(fc[i, 0] - cx_) / .013) ** 2)
+            px[r_, c_, :3] = px[r_, c_, :3] * (1 - k) + np.array(col) * np.array((.62, .48, .42)) * k
+        eye_skin_cols.append(np.asarray(col))
+        log('paint: fold over eye', s, int(fold.sum()), 'faces to skin; crease', int(crease.sum()))
     # the brows: the bake's light streaks along their top edges turned to the brows' own brown
     bz = (fc[:, 2] > 1.437) & (fc[:, 2] < 1.468) & (np.abs(fc[:, 0]) > .012) & (np.abs(fc[:, 0]) < .08) & (fc[:, 1] > .03) & (fp == 0)
     cols = []
@@ -1279,8 +1384,10 @@ def stage_paint():
     fill(fz, sample(fz), keep=lambda c: (c[:, 0] - c[:, 2] > .40) & (c[:, 1] > c[:, 2] * 1.15))
     log('paint: orange dabs cleared in', int(fz.sum()), 'faces')
     # the swatches (u > .95): their faces' own uv is one point each; paint the strip's bands
-    lidcol = sample(np.array([(abs(abs(p[0]) - .038) < .01 and 1.428 < p[2] < 1.436 and p[1] > .03) for p in fc]) & (fp == 0))
-    sw = dict(SWATCH); sw['lid'] = tuple(lidcol); sw['lowlid'] = tuple(np.array(lidcol) * .72); sw['rim'] = tuple(np.array(lidcol) * np.array([.55, .5, .5]))
+    # (r5) the lids the skin round the eyes (both eyes' mean: one colour for both); the inner walls that skin shaded; the
+    # lower rims near it (they showed as a dark ring round the shut lid)
+    lidcol = np.mean(eye_skin_cols, 0)
+    sw = dict(SWATCH); sw['lid'] = tuple(lidcol); sw['lowlid'] = tuple(np.array(lidcol) * .86); sw['rim'] = tuple(np.array(lidcol) * np.array([.72, .66, .64]))
     lin = lambda c: np.asarray(c)        # (the picture's pixels are stored as they show)
     for key, v in {'bag': .05, 'teeth': .15, 'tongue': .25, 'inlip': .35, 'lid': .45, 'lash': .55, 'rim': .65, 'lowlid': .75}.items():
         r0, r1 = int((v - .035) * n), int((v + .035) * n); c0 = int(.95 * n)
@@ -1940,7 +2047,7 @@ def stage_export():
         'feelings': v3.get('feelings'), 'visemes': v3.get('visemes'), 'fields': v3.get('fields'),
         # (v4) the upper lids are bones: LidL/LidR turned about the file's +x by -close x (how shut) closes them
         'hairTip': 'colorB',
-        'lids': {('Lid' + s): {'close': round(L['close'], 4)} for s, L in lids.items()},
+        'lids': {('Lid' + s): {'close': round(L['close'], 4), 'hide': round(L.get('hide', 0), 4)} for s, L in lids.items()},
         'triangles': tris, 'materials': sorted(mats), 'meshes': [o.name for o in pieces],
         'source': os.path.basename(os.path.dirname(SRC_RIG)), 'built': 'authoring/characters/zip-v4/build_zip_v4.py',
     }
@@ -2005,7 +2112,7 @@ def stage_wind():
     bmesh.ops.reverse_faces(bm, faces=flips)
     # (r4) the mouth's inside seen from every side: its faces doubled, the copy turned the other way (the film's
     # close-up looked through a stretched or turned face of it at the isle behind him)
-    ins = [f for f in bm.faces if f[part] in (40, 44)]          # (the bag and the lips' inside: the teeth and tongue are seen from the front only)
+    ins = [f for f in bm.faces if f[part] in (40, 44)]          # (the bag and the lips' inside: the teeth and tongue are seen from the front only; (r5) not the cup: its outward copy hid the teeth)
     dup = bmesh.ops.duplicate(bm, geom=ins)
     bmesh.ops.reverse_faces(bm, faces=[g for g in dup['geom'] if isinstance(g, bmesh.types.BMFace)])
     log('wind: the mouth inside doubled,', len(ins), 'faces')

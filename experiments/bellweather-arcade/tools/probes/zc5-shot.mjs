@@ -90,7 +90,7 @@ if (parts.includes('mouth')) {
 }
 if (parts.includes('eyes')) {
   await sunPose(); await page.evaluate(() => { window.__vlZipV3.feel('calm', .2); window.__vlZipV3.express('neutral', .2); window.__arcade.simulate(1); });
-  for (const [n, lx, ly] of [['right', 1, 0], ['left', -1, 0], ['up', 0, 1], ['down', 0, -1]]) {
+  for (const [n, lx, ly] of [['ahead', 0, 0], ['right', 1, 0], ['left', -1, 0], ['up', 0, 1], ['down', 0, -1], ['half-right', .4, 0]]) {
     await page.evaluate(([lx, ly]) => { window.__vlZipV3.look?.(lx, ly); window.__arcade.simulate(.8); }, [lx, ly]);
     await faceShot('look-' + n, .62, 0, 'Head', .1, FACE);
   }
