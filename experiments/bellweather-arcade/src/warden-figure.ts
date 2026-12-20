@@ -1,7 +1,10 @@
+import { mapMouth, type MouthWeights } from './kit/lipsync';
+import { WARDEN_MOUTH } from './worlds/first-words-mouths';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loaderFor } from './kit/kit';
 import { WARDEN_COURT } from './worlds/first-words-court-acting';
+import { loadBakedClips } from './zip-rig';
 
 // The Warden as he comes to the court (task WD1, painting 41 and sheet 53): the generated model made game-ready
 // (authoring/characters/warden/build_warden.py -> public/characters/warden.glb + .json): a very tall hooded robe of
@@ -32,6 +35,16 @@ export const WARDEN_ACT = {
   /** the glints' brightness, the cool emissive that keeps him pale in shadow, the satin's roughness */
   glint: 1.6, shade: .55, roughness: .4,
 };
+/** (task AN2) his captured clips (public/characters/warden-clips.json, AN1's bake of UAL1 onto his own bones, upper
+ *  body) under his authored acting: Talk while he speaks; the spell (gather, hold) while he takes, the open hands of his
+ *  acting at or past `takeAt` (the scene's 'take' only: at the offer, .85, a hand held up for half a minute read as a claim, not his exhaustion); how much of each clip he wears (`talk`, `take`), how fast they come and go (`rate`), and
+ *  how much of his authored arm turns stay over a clip (`armsOver`; head, neck, breath and hem stay whole). The source
+ *  holds its right arm 15-28 cm behind the back in Idle and the spell clips (its own asymmetry, measured by
+ *  tools/probes/an2-src-hands.mjs, not the bone map): inside his robe that arm vanished, so those clips leave his right
+ *  arm to his authored open hand (`ownRight`). */
+export const WARDEN_CLIPS = { talk: .7, take: .6, takeAt: .95, rate: 1.6, armsOver: .45, talkPace: .8, spellPace: .7,
+  ownRight: ['Idle', 'SpellEnter', 'SpellIdle', 'SpellCast', 'SpellExit', 'HitChest', 'Interact', 'PickUp'] };
+
 /** the ring behind him, calmed (task WD1; painting 41): a few broad bands of large pale discs, a faint red point each */
 export const WARDEN_RING = {
   y: .84, back: .16,
@@ -54,6 +67,8 @@ class Joint {
   /** turn about a model-frame axis (applied after what is there) */
   turn(axis: readonly number[], rad: number) { if (!rad) return this; this.a.set(axis[0], axis[1], axis[2]).applyQuaternion(this.toLocal).normalize(); this.t.setFromAxisAngle(this.a, rad); this.q.premultiply(this.t); return this; }
   end() { this.bone.quaternion.copy(this.rest).multiply(this.q); }
+  /** (AN2) over what the clips left on the bone this frame */
+  endOver() { this.bone.quaternion.multiply(this.q); }
 }
 
 export function buildCourtWarden() {
@@ -112,12 +127,31 @@ export function buildCourtWarden() {
     const hb = J.Head?.bone; if (hb) { head.position.set(...inf.head).multiplyScalar(H / inf.height); body.updateMatrixWorld(true); hb.attach(head); }
     heart.position.set(...inf.heart).multiplyScalar(H / inf.height);
     pose(); fadeMats(true);
+    // (AN2) his clips, on the loaded model's bones (names as in the file)
+    loadBakedClips('/characters/warden-clips.json').then(list => {
+      // (the mixer keeps each bone's state when a clip first plays as what a weight under 1 blends back to: the rest)
+      for (const j of Object.values(joints ?? {})) j.bone.quaternion.copy(j.rest);
+      mixer = new T.AnimationMixer(model);
+      for (const c0 of list) {
+        const c = C.ownRight.includes(c0.name) ? new T.AnimationClip(c0.name, c0.duration, c0.tracks.filter(t => !/^(Shoulder|UpperArm|ForeArm|Hand)R\./.test(t.name))) : c0;
+        const a = mixer.clipAction(c); a.setEffectiveWeight(0); acts[c.name] = a;
+      }
+      acts.Talk?.play(); if (acts.Talk) acts.Talk.timeScale = C.talkPace;
+    }).catch(e => console.warn('[warden] clips unavailable', e));
   }).catch(e => console.warn('[warden] model unavailable', e));
   // ── acting ──
   const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], FWD = [0, 0, 1];
   let t = 0, open = 0, bow = 0, openTo = 0, bowTo = .5, fing = 0, fade = 1, fadeTo = 1, sinkT = 99, sink = 0, speakLeft = 0, jaw = 0;
+  let lipJaw: number | null = null; const lipOut: Record<string, number> = {};
+  // ── (task AN2) the clips: a mixer on his own bones; each frame the bones go back to rest, the clips are laid on, and
+  // the acting below turns over them ──
+  let mixer: T.AnimationMixer | null = null; const acts: Record<string, T.AnimationAction> = {};
+  let talkK = 0, takeK = 0, taking = false, spellPhase: 'none' | 'enter' | 'idle' | 'exit' = 'none', clipK = 0;
+  const C = WARDEN_CLIPS;
   const pose = () => {
     const J = joints; if (!J || !info) return;
+    const over = clipK > .001, armK = 1 - clipK * (1 - C.armsOver);
+    for (const j of Object.values(J)) j.end = over ? j.endOver : Joint.prototype.end;
     const breath = Math.sin(t * Math.PI * 2 / A.breath.secs) * .5 + .5, sway = Math.sin(t * Math.PI * 2 / A.sway.secs);
     const c = (1 - open) * (1 - A.arm.low) + A.arm.low, cf = 1 - fing;
     J.Root?.begin().turn(FWD, sway * A.sway.root).end();
@@ -129,9 +163,9 @@ export function buildCourtWarden() {
     for (const [side, s] of [['L', 1], ['R', -1]] as const) {
       J['Shoulder' + side]?.begin().turn(Y, -s * (A.shoulders.rest + A.shoulders.bow * bow)).turn(Z, s * A.breath.shoulders * breath).end();
       const hinge = info.hinge, curl = info.curl[side];
-      J['UpperArm' + side]?.begin().turn(hinge['UpperArm' + side], A.arm.upper * c).end();
-      J['ForeArm' + side]?.begin().turn(hinge['ForeArm' + side], A.arm.fore * c + .02 * breath).end();
-      J['Hand' + side]?.begin().turn(hinge['Hand' + side], A.arm.hand * c + (side === 'R' ? sink : sink * .25)).end();
+      J['UpperArm' + side]?.begin().turn(hinge['UpperArm' + side], A.arm.upper * c * armK).end();
+      J['ForeArm' + side]?.begin().turn(hinge['ForeArm' + side], (A.arm.fore * c + .02 * breath) * armK).end();
+      J['Hand' + side]?.begin().turn(hinge['Hand' + side], (A.arm.hand * c + (side === 'R' ? sink : sink * .25)) * armK).end();
       const f = A.fingers.rest + A.fingers.closed * cf;
       J['Fingers' + side]?.begin().turn(curl, f).end();
       J['FingerTips' + side]?.begin().turn(curl, f * .9).end();
@@ -147,12 +181,16 @@ export function buildCourtWarden() {
       if (force) m.needsUpdate = true;
     }
   };
-  return {
+  const me = {
     root, heart, ring, head,
     /** his hands open (0 … 1) and his head bows (0 … 1), slowly; a new pose ends with a wrist sinking */
     act(o: number, b: number) { if (Math.abs(o - openTo) > .04) sinkT = 0; openTo = o; bowTo = b; },
     /** he speaks for `secs`: the mask's chin moves a little */
     speak(secs: number) { speakLeft = secs; },
+    /** (LS1) his jaw from his playing line's mouth; null: the chin's own movement while he speaks */
+    /** (AN2) which clip he wears now and how much (for probes) */
+    get clips() { return { talk: +talkK.toFixed(2), take: +takeK.toFixed(2), spell: spellPhase, jaw: +jaw.toFixed(3), lip: lipJaw == null ? null : +lipJaw.toFixed(2) }; },
+    mouth(w: MouthWeights | null) { lipJaw = w ? mapMouth(w, WARDEN_MOUTH, lipOut).jaw : null; },
     /** how much of him is there (0 … 1: he goes into the light) */
     show(k: number, now = false) { fadeTo = k; if (now) fade = k; },
     get shown() { return fade; },
@@ -164,8 +202,28 @@ export function buildCourtWarden() {
       const sinkTo = sinkT < S.after ? 0 : sinkT < S.after + S.secs ? S.rad * Math.sin(Math.min(1, (sinkT - S.after) / S.secs) * Math.PI / 2) : S.rad * Math.exp(-(sinkT - S.after - S.secs) / S.back);
       sink += (sinkTo - sink) * (1 - Math.exp(-dt * 2.5));
       const spk = root.userData.speaking === true || speakLeft > 0; speakLeft = Math.max(0, speakLeft - dt);
-      const jawTo = spk ? A.jaw.open * (.5 + .5 * Math.sin(t * A.jaw.rate) * Math.sin(t * A.jaw.rate * .37 + 1)) : 0;
-      jaw += (Math.max(0, jawTo) - jaw) * (1 - Math.exp(-dt * 10));
+      const jawTo = lipJaw != null ? A.jaw.open * lipJaw : spk ? A.jaw.open * (.5 + .5 * Math.sin(t * A.jaw.rate) * Math.sin(t * A.jaw.rate * .37 + 1)) : 0;
+      jaw += (Math.max(0, jawTo) - jaw) * (1 - Math.exp(-dt * (lipJaw != null ? 30 : 10)));
+      // (AN2) the clips under the acting: Talk while he speaks; the spell while his hands open to take
+      if (mixer && joints) {
+        const k = 1 - Math.exp(-dt * C.rate);
+        talkK += ((spk ? C.talk : 0) - talkK) * k;
+        const wantTake = openTo >= C.takeAt;
+        const once = (n: string) => { const a = acts[n]; if (a) { a.reset(); a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = C.spellPace; a.play(); } };
+        if (wantTake && !taking) { taking = true; spellPhase = 'enter'; acts.SpellExit?.stop(); acts.SpellIdle?.stop(); once('SpellEnter'); }
+        if (!wantTake && taking) { taking = false; spellPhase = 'exit'; acts.SpellEnter?.stop(); acts.SpellIdle?.stop(); once('SpellExit'); }
+        const done = (n: string) => !!acts[n] && acts[n].time >= acts[n].getClip().duration - 1e-3;
+        if (spellPhase === 'enter' && done('SpellEnter')) { spellPhase = 'idle'; acts.SpellEnter.stop(); const a = acts.SpellIdle; if (a) { a.reset(); a.setLoop(T.LoopRepeat, Infinity); a.timeScale = C.spellPace; a.play(); } }
+        if (spellPhase === 'exit' && done('SpellExit')) spellPhase = 'none';
+        takeK += ((spellPhase === 'none' ? 0 : C.take) - takeK) * k;
+        const spell = spellPhase === 'enter' ? acts.SpellEnter : spellPhase === 'idle' ? acts.SpellIdle : spellPhase === 'exit' ? acts.SpellExit : null;
+        // the spell over the talk where both are on
+        acts.Talk?.setEffectiveWeight(talkK * (1 - takeK));
+        spell?.setEffectiveWeight(takeK);
+        clipK = Math.min(1, talkK * (1 - takeK) + takeK);
+        for (const j of Object.values(joints)) j.bone.quaternion.copy(j.rest);
+        mixer.update(dt);
+      }
       pose();
       fade += (fadeTo - fade) * (1 - Math.exp(-dt * .9));
       body.position.y = Math.sin(t * .4) * .003 * H; ring.rotation.z += dt * R.spin;
@@ -173,5 +231,7 @@ export function buildCourtWarden() {
       root.visible = fade > .01;
     },
   };
+  root.userData.figure = me;   // (AN2) for probes: the clips he wears, his jaw
+  return me;
 }
 export type CourtWarden = ReturnType<typeof buildCourtWarden>;

@@ -1,0 +1,70 @@
+{
+ "about": "Meshy Pro's animation library (task AN2): clips retargeted by Meshy onto our own Mira mesh, rigged by Meshy on a Mixamo-named skeleton (66 joints; GLB bones are mixamorig:Hips etc., which three's loader reads without the colon), baked onto the shared 17-bone clip skeleton. Ten clips a source file (a, b, c), all on the same rig. Raw files stay in git-ignored assets/third-party/meshy/. reference rest: the GLB's nodes as saved (its bind pose stands on its back). clampEnd: a one-shot ends on its own last frame. hipsLift: the clips' ankles stood 1-2 cm under the rest's (0.02 typical standing). hipsAnchor start: each clip stands at the rest's x/z on its first frame (Chat and Wave began 0.3-0.4 m off), or on its last (anchorEnd: stand-to-sit ends on the seat). inPlace: travel taken off (a 1 s running mean), sway kept.",
+ "source": "../../assets/third-party/meshy/20261220/anim-mira-a-*/output.animation_glb_url.glb",
+ "moreSources": [
+  "../../assets/third-party/meshy/20261220/anim-mira-b-*/output.animation_glb_url.glb",
+  "../../assets/third-party/meshy/20261220/anim-mira-c-*/output.animation_glb_url.glb"
+ ],
+ "reference": "rest",
+ "clampEnd": true,
+ "hipsLift": 0.018,
+ "hipsAnchor": "start",
+ "target": "target-17.json",
+ "fps": 30,
+ "library": "Meshy Pro animation library (paid plan, customer-owned output, Terms 3.2), retargeted by Meshy onto our own rigged Mira",
+ "facing": [["mixamorigLeftFoot", "mixamorigLeftToeBase"], ["mixamorigRightFoot", "mixamorigRightToeBase"]],
+ "up": ["mixamorigHips", "mixamorigHead"],
+ "hips": "mixamorigHips",
+ "bones": {
+  "Hips": "mixamorigHips", "Spine": "mixamorigSpine", "Chest": "mixamorigSpine2", "Neck": "mixamorigNeck", "Head": "mixamorigHead",
+  "UpperArmL": "mixamorigLeftArm", "LowerArmL": "mixamorigLeftForeArm", "HandL": "mixamorigLeftHand",
+  "UpperArmR": "mixamorigRightArm", "LowerArmR": "mixamorigRightForeArm", "HandR": "mixamorigRightHand",
+  "UpperLegL": "mixamorigLeftUpLeg", "LowerLegL": "mixamorigLeftLeg", "FootL": "mixamorigLeftFoot",
+  "UpperLegR": "mixamorigRightUpLeg", "LowerLegR": "mixamorigRightLeg", "FootR": "mixamorigRightFoot"
+ },
+ "dir": {
+  "UpperArmL": ["mixamorigLeftForeArm", "LowerArmL"], "LowerArmL": ["mixamorigLeftHand", "HandL"], "HandL": ["mixamorigLeftHandMiddle1", null],
+  "UpperArmR": ["mixamorigRightForeArm", "LowerArmR"], "LowerArmR": ["mixamorigRightHand", "HandR"], "HandR": ["mixamorigRightHandMiddle1", null],
+  "UpperLegL": ["mixamorigLeftLeg", "LowerLegL"], "LowerLegL": ["mixamorigLeftFoot", "FootL"], "FootL": ["mixamorigLeftToeBase", null],
+  "UpperLegR": ["mixamorigRightLeg", "LowerLegR"], "LowerLegR": ["mixamorigRightFoot", "FootR"], "FootR": ["mixamorigRightToeBase", null]
+ },
+ "tdir": { "HandL": [0, -1, -0.05], "HandR": [0, -1, -0.05], "FootL": [0, -0.35, -1], "FootR": [0, -0.35, -1] },
+ "upright": ["Hips", "Spine", "Chest", "Neck", "Head"],
+ "outputs": [
+  {
+   "file": "public/characters/meshy-talk.json",
+   "about": "talking, listening and greeting (the court's talking pairs, Mira's greeting)",
+   "clips": {
+    "Talk_with_Hands_Open": "TalkHands", "Listening_Gesture": "Listen", "Shrug": "Shrug", "Talk_with_Right_Hand_Open": "TalkRight",
+    "Stand_and_Chat": "Chat", "Agree_Gesture": "Agree", "Formal_Bow": "Bow", "Big_Wave_Hello": "WaveBig"
+   }
+  },
+  {
+   "file": "public/characters/meshy-sit.json",
+   "about": "sitting down, sitting, getting up, kneeling (the court's benches and rims); seated hips at the rest's x/z",
+   "anchorEnd": ["StandToSit"],
+   "clips": {
+    "Stand_to_Sit_Transition_M": "StandToSit", "Chair_Sit_Idle_M": "ChairSit", "Sit_to_Stand_Transition_M": "SitToStand", "Kneel_on_One_Knee_and_Stand": "KneelStand"
+   }
+  },
+  {
+   "file": "public/characters/meshy-feel.json",
+   "about": "feeling in the body, used in the level: the crowd's cheer, the emptied, Zip's start, his breath after the loss, the made mind looking about",
+   "inPlace": ["CatchBreath", "SadTurn"],
+   "clips": {
+    "Cheer_with_Both_Hands": "CheerHands", "Depressed_Full_Turn_Left": "SadTurn", "Catching_Breath": "CatchBreath", "Slap_Reaction": "SlapReact",
+    "Happy_jump_f": "HappyJump", "Long_Breathe_and_Look_Around": "BreatheLook"
+   }
+  },
+  {
+   "file": "public/characters/meshy-other.json",
+   "about": "baked for the stage and for later; the level does not load it",
+   "inPlace": ["WalkScan", "WalkLook"],
+   "clips": {
+    "Confused_Scratch": "ScratchHead", "Look_Around_Dumbfounded": "Dumbfounded", "Idle_3": "Idle3", "Idle_6": "Idle6", "Walk_Slowly_and_Look_Around": "WalkLook",
+    "Charged_Spell_Cast": "ChargeCast", "mage_soell_cast": "MageCast", "Happy_Sway_Standing": "HappySway", "Female_Bend_Over_Pick_Up_Inspect": "InspectPickUp",
+    "Idle_Turn_Left": "TurnLeft", "Idle_Turn_Right": "TurnRight", "Walking_Scan_with_Sudden_Look_Back": "WalkScan"
+   }
+  }
+ ]
+}

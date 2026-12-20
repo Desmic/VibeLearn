@@ -14,7 +14,7 @@
 // [source child, target child | null]), tdir (target -> its rest direction where it has no child), upright, outputs
 // ([{ file, clips: { sourceName: ourName } }]).
 import * as T from 'three';
-import { readFileSync, writeFileSync, statSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, statSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -73,7 +73,9 @@ export async function loadSource(file) {
   const ext = path.extname(file).toLowerCase(), buf = readFileSync(file);
   const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   // textures are not needed: never fetched (Node has no image decoder)
-  T.TextureLoader.prototype.load = function () { return new T.Texture(); };
+  T.TextureLoader.prototype.load = function (url, onLoad) { const t = new T.Texture(); if (onLoad) queueMicrotask(() => onLoad(t)); return t; };
+  // (AN2) GLBs with embedded pictures (Meshy's) make blob URLs through `self.URL`: Node has URL.createObjectURL
+  globalThis.self ??= globalThis;
   if (ext === '.glb' || ext === '.gltf') {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const g = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
@@ -94,14 +96,42 @@ export async function loadSource(file) {
   throw Error('unknown source type ' + ext);
 }
 
+/** (AN2) a path whose folder names may hold one `*` each (Meshy's folders end in the task id): the first match, or null */
+function globOne(p) {
+  let cur = [path.isAbsolute(p) ? '' : '.'];
+  for (const part of p.split(/[\\/]/)) {
+    if (part === '' && cur[0] === '') { cur = [path.parse(path.resolve(p)).root]; continue; }
+    const next = [];
+    for (const c of cur) {
+      if (!part.includes('*')) { next.push(path.join(c, part)); continue; }
+      const re = new RegExp('^' + part.split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+      try { for (const e of readdirSync(c).sort()) if (re.test(e)) next.push(path.join(c, e)); } catch { /* none */ }
+    }
+    cur = next;
+  }
+  const hit = cur.find(c => { try { return statSync(c).isFile(); } catch { return false; } });
+  return hit ? path.resolve(hit) : null;
+}
+
 export async function bakeMap(mapFile, o = {}) {
   const map = JSON.parse(readFileSync(mapFile, 'utf8')), dir = path.dirname(mapFile);
-  const srcFile = path.resolve(map.source);
+  const srcFile = globOne(map.source) ?? path.resolve(map.source);
   const src = await loadSource(srcFile);
+  // (AN2) more files of clips on the same rig (Meshy gives ten clips a file, each file with the same character): their
+  // clips play on the first file's skeleton by bone name; a file not there yet is skipped with a warning
+  for (const extra of map.moreSources ?? []) {
+    const f = globOne(extra);
+    if (!f) { console.warn('[bake] not there yet, skipped:', extra); continue; }
+    const more = await loadSource(f);
+    src.animations.push(...more.animations);
+  }
   const S = src.scene; S.updateMatrixWorld(true);
   const sb = {}; S.traverse(x => { if (x.isBone) sb[x.name] = x; });
   const skinned = []; S.traverse(x => { if (x.isSkinnedMesh) skinned.push(x); });
-  if (skinned.length) { skinned[0].skeleton.pose(); S.updateMatrixWorld(true); }
+  // (AN2) `"reference": "rest"`: the file's node rest is the reference pose, not the skin's bind pose. Meshy's GLBs put the
+  // skin and the hips under an Armature node turned a quarter about X, and pose() then stands the skeleton on its back
+  // (the hips at z 0.88): the nodes as saved are the rigged A pose standing up.
+  if (skinned.length && map.reference !== 'rest') { skinned[0].skeleton.pose(); S.updateMatrixWorld(true); }
   for (const [t, s] of Object.entries(map.bones)) if (!sb[s]) throw Error(`source has no bone ${s} (for ${t})`);
   const tgt = map.targetGlb ? targetFromGlb(path.resolve(map.targetGlb)) : (() => { const spec = JSON.parse(readFileSync(path.join(dir, map.target), 'utf8')); map.forward ??= spec.forward; map.targetHips ??= spec.hips; return targetFromJoints(spec); })();
   const tb = tgt.bones;
@@ -143,7 +173,11 @@ export async function bakeMap(mapFile, o = {}) {
     for (const [srcName, name] of Object.entries(out.clips)) {
       if (only && !only.has(srcName) && !only.has(name)) continue;
       const clip = byName.get(srcName); if (!clip) { console.warn('no clip', srcName); continue; }
-      const act = mixer.clipAction(clip); act.play();
+      const act = mixer.clipAction(clip);
+      // (AN2) `clampEnd`: the last frame is the clip's own end (a loop's setTime(duration) wraps to frame 0, which made a
+      // one-shot such as stand-to-sit end standing again)
+      if (map.clampEnd) { act.setLoop(T.LoopOnce, 1); act.clampWhenFinished = true; }
+      act.play();
       const n = Math.max(2, Math.round(clip.duration * fps) + 1);
       const tracks = {}; for (const b of mapped) tracks[b] = [];
       const hips = [];
@@ -164,6 +198,7 @@ export async function bakeMap(mapFile, o = {}) {
         }
         if (hipsSrc) {
           const p = wp(hipsSrc).applyQuaternion(Rfix).sub(pelvisRef).multiplyScalar(scale);
+          p.y += map.hipsLift ?? 0; // (AN2) a constant lift in the target's units: the clips' feet stood below the rest's
           const rest = hipsTgt.userData.rest ?? (hipsTgt.userData.rest = hipsTgt.position.clone());
           hips.push(r4(rest.x + p.x), r4(rest.y + p.y), r4(rest.z + p.z));
           hipsTgt.position.set(hips.at(-3), hips.at(-2), hips.at(-1));
@@ -176,6 +211,18 @@ export async function bakeMap(mapFile, o = {}) {
       for (const b of tgt.order) tb[b].quaternion.copy(restQ[b]);
       if (hipsTgt?.userData.rest) hipsTgt.position.copy(hipsTgt.userData.rest);
       act.stop(); mixer.uncacheAction(clip);
+      // (AN2) the hips' ground place: `inPlace` clips lose their travel (a 1 s running mean of x and z taken off, the sway
+      // kept); then every clip of a map with `hipsAnchor: "start"` stands at the rest's x and z on its first frame, or on its
+      // last for the output's `anchorEnd` clips (a sit ends where the seat is)
+      if (hipsSrc && (out.inPlace ?? []).includes(name)) {
+        const w = Math.round(fps / 2), xs = [], zs = [];
+        for (let i = 0; i < n; i++) { let sx = 0, sz = 0, k = 0; for (let j = Math.max(0, i - w); j <= Math.min(n - 1, i + w); j++) { sx += hips[3 * j]; sz += hips[3 * j + 2]; k++; } xs.push(sx / k); zs.push(sz / k); }
+        for (let i = 0; i < n; i++) { hips[3 * i] = r4(hips[3 * i] - xs[i] + xs[0]); hips[3 * i + 2] = r4(hips[3 * i + 2] - zs[i] + zs[0]); }
+      }
+      if (hipsSrc && map.hipsAnchor === 'start') {
+        const k = (out.anchorEnd ?? []).includes(name) ? n - 1 : 0, rest = hipsTgt.userData.rest, dx = hips[3 * k] - rest.x, dz = hips[3 * k + 2] - rest.z;
+        for (let i = 0; i < n; i++) { hips[3 * i] = r4(hips[3 * i] - dx); hips[3 * i + 2] = r4(hips[3 * i + 2] - dz); }
+      }
       const c = { name, source: srcName, duration: r4(clip.duration), fps, frames: n, tracks };
       if (hipsSrc) c.hips = hips;
       clips.push(c);

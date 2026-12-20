@@ -7,8 +7,11 @@ import type { Townsperson } from '../townsfolk-rig';
 import type { PersonRig, V3 } from './person-rig';
 import { MIRA_RIG } from './rigs/mira';
 import { ELDER_RIG } from './rigs/elder';
-import { PEOPLE_LOOK, PEOPLE_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, type Motion } from './people-acting';
+import { PEOPLE_LOOK, PEOPLE_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, type Motion } from './people-acting';
+import { useClipFiles } from './clip-library';
 import { createBodyMotion, type PlayOpts } from './body-motion';
+import { mapMouth } from '../kit/lipsync';
+import { PEOPLE_MOUTH } from '../worlds/first-words-mouths';
 
 // The town's people as real people (task PM1): generated models made game-ready in Blender
 // (authoring/characters/people/build_person.py -> public/characters/<who>.glb, rig in ./rigs/<who>.ts), each built
@@ -147,6 +150,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
   const face = createFace(proxy, rnd()) as Face; face.rest(F.rest);
   const fv = proxy.morphTargetInfluences!;
   const setShape = (n: string, v: number) => { for (const m of morph) { const i = m.dict[n]; if (i !== undefined) m.inf[i] = v; } };
+  const lipOut: Record<string, number> = {};
 
   // ── clips ──
   const k = rig.hips / ZIP_HIP;
@@ -170,6 +174,8 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
   const actOf = (n: Motion) => { let a = acts.get(n); if (!a) { a = createActing(PEOPLE_MOTIONS[n] as Performance, rnd()); acts.set(n, a); } return a; };
 
   // ── state ──
+  void useClipFiles('feel', 'talk');   // (task AN2: emptied, the greeting)
+  let wasEmpty = false;
   let looking = false, felt: string | null = null, emptyK = 0, curlWant: [number | null, number | null] = [null, null];
   const curlNow = [F.curlRest, F.curlRest];
   const look = new T.Vector3(), lp = new T.Vector3(), np = new T.Vector3(), tmp = new T.Vector3();
@@ -210,6 +216,9 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
       drain.value = soulNow.y;
       // emptied: the colour gone and the voice with it (the court's 'gone', the Warden's drain)
       emptyK = T.MathUtils.damp(emptyK, Math.max(soulNow.y, soulNow.x * .8) > F.emptyAt ? 1 : 0, 1.6, dt);
+      // (task AN2) emptied: once, a slow turn round on the spot (none while a motion of the scene's is on); back with the colour
+      if (emptyK > .5 !== wasEmpty) { wasEmpty = emptyK > .5; const E = PEOPLE_MESHY.emptied;
+        if (wasEmpty && !motionName && !bm.acting.name) bm.play(E.clip, E.opts); else if (!wasEmpty && bm.acting.name === E.clip) bm.play(null, { blend: .8 }); }
       if (actions.Stroll) actions.Stroll.timeScale = T.MathUtils.clamp(moving / .9, .4, 1.3);
       if (waving && !waving.isRunning()) waving = null;
       // (task AN1) the clips, their changes dead-blended, and the life layer while they stand (less once emptied)
@@ -280,6 +289,13 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
       const sm = smile + F.neutral;
       setShape('smile', sm > 0 ? sm : sm * F.down); setShape('press', Math.max(0, -sm) * F.press);
       setShape('open', open * F.openMax); setShape('browUp', browUp); setShape('browSad', browSad);
+      // (LS1) a recorded line's mouth, shape by shape, over the loudness flap
+      if (cue?.mouth && emptyK <= .5) {
+        mapMouth(cue.mouth, PEOPLE_MOUTH, lipOut);
+        setShape('open', lipOut.open * F.openMax);
+        setShape('press', Math.max(lipOut.press, Math.max(0, -sm) * F.press));
+        setShape('smile', (sm > 0 ? sm : sm * F.down) + lipOut.smile);
+      }
     },
   };
   root.userData.person = me;

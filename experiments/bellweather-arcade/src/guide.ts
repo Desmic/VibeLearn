@@ -388,13 +388,13 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
       for (let i = readWaiting.length - 1; i >= 0; i--) if (!who || readWaiting[i].who === who) readWaiting.splice(i, 1); },   // (task PF3: a line waiting to be read was still shown, late)
     /** what a speaker's face does now: how much the mouth moves (the voice's loudness, or a flap
      *  while an unvoiced line is on screen) and the feeling of their line (null: none) */
-    cue(who: string): { talk: number; feel: string | null } {
+    cue(who: string): { talk: number; feel: string | null; mouth?: ReturnType<Voice['mouth']> } {
       const L = lines.get(who); if (!L) return NONE;
       const age = performance.now() / 1000 - L.at, onCard = cardOpen && cardWho === who;
       let talk = voice?.level(who) ?? 0;
       // no clip, or no sound to play it on (before the first tap, sound off): the mouth still moves for the line
       if ((L.silent || !voice?.playing(who)) && age < L.len - .5) talk = .45 + .35 * Math.abs(Math.sin(age * 11.3) * Math.sin(age * 4.1 + 1));
-      return { talk, feel: onCard || age < L.len + 1.5 ? L.feel : null };
+      return { talk, feel: onCard || age < L.len + 1.5 ? L.feel : null, mouth: voice?.mouth(who) ?? null };
     },
     /** a feeling for lines the voice direction doesn't give one (the world's own table) */
     set lineFeel(f: ((who: string, text: string) => string | null) | null) { lineFeel = f; },

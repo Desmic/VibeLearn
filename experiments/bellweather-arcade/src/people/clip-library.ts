@@ -6,13 +6,17 @@ import { loadBakedClips } from '../zip-rig';
 // and up, the spell, a flinch, a push, a held torch) come from `ual-acting.json` the first time a body asks for one;
 // `ual-other.json` (combat, pistol, swimming) is only for the clip stage. All are baked on the same 17-bone skeleton.
 
-export const CLIP_FILES = { core: '/characters/zip-ual-clips.json', acting: '/characters/ual-acting.json', other: '/characters/ual-other.json' } as const;
+// (task AN2) Meshy's acting clips, baked from our own rigged Mira (tools/bonemaps/meshy-mixamo.json), in four files loaded
+// only where they are used (useClipFiles): talking and greeting, sitting, feeling in the body; `meshyOther` for the stage.
+export const CLIP_FILES = { core: '/characters/zip-ual-clips.json', acting: '/characters/ual-acting.json', other: '/characters/ual-other.json',
+  talk: '/characters/meshy-talk.json', sit: '/characters/meshy-sit.json', feel: '/characters/meshy-feel.json', meshyOther: '/characters/meshy-other.json' } as const;
+export type ClipFile = keyof typeof CLIP_FILES;
 /** which file each acting clip is in (so a body knows whether to wait for it) */
 export const ACTING_CLIPS = ['CrouchIdle', 'CrouchWalk', 'KneelFix', 'HitChest', 'HitHead', 'Push', 'SitDown', 'SitUp', 'SpellEnter', 'SpellIdle', 'SpellCast', 'SpellExit', 'TorchIdle', 'Driving', 'Death'];
 
 const loaded = new Map<string, Promise<T.AnimationClip[]>>();
 /** one of the extra files, fetched once and shared */
-export function clipFile(which: keyof typeof CLIP_FILES): Promise<T.AnimationClip[]> {
+export function clipFile(which: ClipFile): Promise<T.AnimationClip[]> {
   let p = loaded.get(which);
   if (!p) { p = loadBakedClips(CLIP_FILES[which]).catch(e => { console.warn('[clips] unavailable', which, e); return []; }); loaded.set(which, p); }
   return p;
@@ -33,10 +37,15 @@ export function findClip(name: string): T.AnimationClip | null {
   if (!askedAll) { askedAll = true; for (const w of ['core', 'acting'] as const) clipFile(w).then(list => { for (const c of list) if (!byName.has(c.name)) byName.set(c.name, c); }); }
   return byName.get(name) ?? null;
 }
+/** (task AN2) load these files once and let findClip find their clips (a scene that will act on them asks early) */
+export function useClipFiles(...which: ClipFile[]): Promise<void> {
+  findClip('');
+  return Promise.all(which.map(w => clipFile(w).then(list => { for (const c of list) if (!byName.has(c.name)) byName.set(c.name, c); }))).then(() => {});
+}
 /** (the stage) every file, all clips by name */
 export async function allClips(): Promise<T.AnimationClip[]> {
   findClip('');
-  const lists = await Promise.all((['core', 'acting', 'other'] as const).map(w => clipFile(w)));
+  const lists = await Promise.all((Object.keys(CLIP_FILES) as ClipFile[]).map(w => clipFile(w)));
   for (const list of lists) for (const c of list) if (!byName.has(c.name)) byName.set(c.name, c);
   return lists.flat();
 }

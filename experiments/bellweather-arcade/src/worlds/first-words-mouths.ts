@@ -13,7 +13,9 @@ export const ZIP_MOUTH: MouthMap = {
   open: { open: .8, round: .07, teeth: .1 },
   ee: { wide: .9, teeth: .3 },
   pucker: { round: .95 },
-  press: { closed: 1, teeth: .4 },
+  // (AN2, tuned by eye on the RTX) his press shape past ~.7 pulls the lips apart into a red gape (seen at a P: an open
+  // mouth where a closure should be); held to .5 it reads as the lips pressed, and the rest's own line is closed
+  press: { closed: .5, teeth: .2, range: [0, .5] },
 };
 
 /** the people (authoring/characters/people/build_person.py: smile, open, press, browUp, browSad): `open` is the jaw
@@ -21,7 +23,8 @@ export const ZIP_MOUTH: MouthMap = {
  *  `smile` pulls the corners out and up. No round mouth and no lip under the teeth: a round O is the jaw a little open
  *  with the corners pressed in; an F is a light press; an EE borrows a little of the smile. */
 export const PEOPLE_MOUTH: MouthMap = {
-  open: { open: 1, round: .3, wide: .08, teeth: .05 },
+  // (AN2, by eye) the jaw a little less: at a full D her open shape bares one lower tooth at the corner
+  open: { open: .78, round: .3, wide: .08, teeth: .05 },
   press: { closed: 1, round: .4, teeth: .55 },
   smile: { wide: .3 },
 };

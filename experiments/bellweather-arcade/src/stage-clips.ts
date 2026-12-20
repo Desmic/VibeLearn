@@ -3,7 +3,11 @@ import { loadZipV3 } from './zip/zip-v3';
 import { buildRealPerson, type RealPerson } from './people/real-people';
 import { allClips } from './people/clip-library';
 import { loadBakedClips } from './zip-rig';
+import { buildCourtWarden, type CourtWarden } from './warden-figure';
 import { loaderFor } from './kit/kit';
+import { createVoice, type Voice } from './kit/voice';
+import { setFaceCues } from './kit/face-rig';
+import { FIRST_WORDS_CAST, FIRST_WORDS_SPOKEN, FIRST_WORDS_DIRECTION } from './worlds/first-words-voice';
 
 // The clip stage (task AN1, `?stage=clips` on the court: court-scene.ts starts it). Zip, Mira and the old man of the glass
 // flowers stand side by side on the court and act any clip of the shared library by name, each through their own body's
@@ -24,6 +28,15 @@ export interface ClipStage {
   stand(): void;
   /** Zip's reactions (zip-v3.ts ZIP_V3_REACT: flinch, start), and Mira's dome (people-acting.ts, on the spell clips) */
   react(name: string): void;
+  /** (task AN2) a voiced line said by one of the row (Mira, Zip, Elder) through the guide, so the face's cue and the
+   *  recorded mouth play as in the game; seconds it lasts (0: no clip) */
+  say(who: string, text: string): number;
+  /** (task AN2) where a speaker's eyes are (world), for a lens on the face */
+  face(who: string): T.Vector3 | null;
+  /** (task AN2, probes) Zip's head shapes now (name -> weight, the non-zero ones) */
+  zipShapes(): Record<string, number>;
+  /** (task AN2) Zip's expression (zip-expressions.ts), held */
+  express(name: string | null): void;
   tick(dt: number, reduced: boolean): void;
 }
 
@@ -39,6 +52,10 @@ export function buildClipStage(scene: T.Scene, coreClips: T.AnimationClip[]): Cl
   let zip: Awaited<ReturnType<typeof loadZipV3>> = null, names: string[] = [], ready = false;
   // the Warden: his own mixer over his file's bones (no hips: his robe stands where it is)
   const warden = q.get('stageWho') === 'warden';
+  // (task AN2) `stageWho=figure` adds the Warden as he comes to the court (warden-figure.ts: his clips, acting and jaw),
+  // behind the row, facing the lens: his lines' mouths are filmed on him
+  let fig: CourtWarden | null = null;
+  if (q.get('stageWho') === 'figure') { fig = buildCourtWarden(); fig.root.position.copy(centre).addScaledVector(front, -3.2); fig.root.rotation.y = Math.atan2(front.x, front.z); fig.show(1, true); fig.act(.3, .6); root.add(fig.root); }
   let wMixer: T.AnimationMixer | null = null, wClips: T.AnimationClip[] = [], wAct: T.AnimationAction | null = null;
   if (warden) {
     Promise.all([loaderFor().loadAsync('/characters/warden.glb'), loadBakedClips('/characters/warden-clips.json')]).then(([g, clips]) => {
@@ -58,6 +75,17 @@ export function buildClipStage(scene: T.Scene, coreClips: T.AnimationClip[]): Cl
     if (!wMixer) return; wAct?.stop(); wAct = null; const c = name ? wClips.find(x => x.name === name) : null; if (!c) return;
     wAct = wMixer.clipAction(c); wAct.reset(); wAct.timeScale = speed; wAct.play(); wAct.time = u * c.duration;
   };
+  // (task AN2) a voice of the stage's own when the story is off (the game's guide makes one otherwise)
+  let voice: Voice | null = null;
+  const ownVoice = (): Voice => {
+    if (voice) return voice;
+    const w = window as any; if (w.__vlVoice) return (voice = w.__vlVoice as Voice);
+    const ctx = new AudioContext(), master = ctx.createGain(); master.connect(ctx.destination);
+    const v = createVoice(FIRST_WORDS_CAST, { base: '/voice/', audio: () => ({ ctx, master }), spoken: FIRST_WORDS_SPOKEN, direction: FIRST_WORDS_DIRECTION });
+    setFaceCues(who => ({ talk: v.level(who), feel: null, mouth: v.mouth(who) }));
+    w.__vlVoice = v; w.__vlAudio = () => ({ ctx, master }); return (voice = v);
+  };
+  if (q.get('stageVoice') === '1') ownVoice();
   const each = (f: (o: { p?: RealPerson; z?: NonNullable<typeof zip> }) => void) => { for (const p of people) f({ p }); if (zip) f({ z: zip }); };
   const api: ClipStage = {
     get names() { return names; }, get ready() { return warden ? ready : ready && !!zip && people.every(p => p.ready); },
@@ -69,8 +97,30 @@ export function buildClipStage(scene: T.Scene, coreClips: T.AnimationClip[]): Cl
       if (name === 'dome') { for (const p of people) if (p.who === 'mira') { p.motion('dome'); setTimeout(() => p.motion(null), 4000); } return; }
       zip?.v3.react(name);
     },
+    say(who, text) {
+      const G = (window as any).__vlGuide, at = api.face(who) ?? centre;
+      for (const p of people) p.speaker = (p.who === 'mira' ? 'Mira' : 'Elder') === who ? who : null;
+      if (G?.speakAt) return G.speakAt(who, text, at);
+      // the stage runs without the story (story=0: no guide): its own voice, and the faces' cue from it
+      const v = ownVoice(); if (!v.has(who, text)) return 0;
+      void v.play(who, text); const d = v.duration(who, text); if (who === 'Warden') fig?.speak(d); return d;
+    },
+    face(who) {
+      if (who === 'Warden') return fig ? fig.head.getWorldPosition(new T.Vector3()) : null;
+      if (who === 'Zip') return zip ? zip.bones.Head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, .04, 0)) : null;
+      const p = people.find(x => (x.who === 'mira' ? 'Mira' : 'Elder') === who); return p ? p.eyesAt(new T.Vector3()) : null;
+    },
+    express(name) { zip?.v3.express(name); },
+    zipShapes() {
+      const out: Record<string, number> = {};
+      zip?.root.traverse(o => { const m = o as T.Mesh; if (m.name !== 'ZipHead' || !m.morphTargetDictionary) return; for (const [n, i] of Object.entries(m.morphTargetDictionary)) { const v = m.morphTargetInfluences![i]; if (v > .01) out[n] = +v.toFixed(2); } });
+      return out;
+    },
     tick(dt, reduced) {
+      // (task AN2) Zip's mouth from his playing line (main.ts does the same for the player's Zip)
+      zip?.v3.mouth((window as any).__vlVoice?.mouth('Zip') ?? null);
       for (const p of people) p.update(dt, 0, reduced);
+      if (fig) { fig.mouth((window as any).__vlVoice?.mouth('Warden') ?? null); fig.tick(dt); }
       zip?.update(dt, 0, reduced);
       wMixer?.update(reduced ? 0 : dt);
     },

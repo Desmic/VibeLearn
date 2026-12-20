@@ -181,7 +181,9 @@ export function buildFirstRun(o: FirstRunOpts) {
       o.feel('sad', 4); W?.act(.6, .7); o.music?.hold?.(.3, 4);
     }
     if (id === 'gone') { goneT = 0; W?.act(.2, .6); }
-    if (id === 'after') { if (W) W.show(0); state.gaze = null; if (lf) lf.alarm = null; o.zipLook?.(null); }
+    if (id === 'after') { if (W) W.show(0); state.gaze = null; if (lf) lf.alarm = null; o.zipLook?.(null);
+      // (task AN2) after the loss: Zip catches his breath, slowed (until he moves)
+      (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('spent'); }
     if (id === 'free') {
       // the player again: the play goes on (part 3), the court quiet, its sound thin
       state.hold = false; phase = 'after'; sceneT = -1; upShot(null); quietTo = F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
@@ -295,6 +297,7 @@ export function buildFirstRun(o: FirstRunOpts) {
     tick(dt: number) {
       t += dt; if (phase === 'scene') play()?.settleTick(dt);
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
+      W?.mouth((window as any).__vlVoice?.mouth('Warden') ?? null);
       W?.tick(dt);
       if (phase === 'play') {
         playT += dt;

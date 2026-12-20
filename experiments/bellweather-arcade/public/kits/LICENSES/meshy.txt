@@ -1,0 +1,16 @@
+Meshy (https://www.meshy.ai), Pro plan (paid), from 20 Dec 2026
+
+Licence: customer-owned output. Meshy's Terms of Service, section 3.2 (read 20 Dec 2026): paid customers "own their
+Customer Output" and may keep it private; the pricing page lists a "Commercial-ready private license" for paid plans.
+(Output made on Meshy's free plan is CC BY 4.0 and owned by Meshy; nothing here was made on the free plan.)
+Also binding (Terms 2.4): embedded identifiers or watermarks in Meshy's files must not be removed or tampered with;
+the raw files are kept as downloaded.
+
+Used as (task AN2, 20 Dec 2026): thirty clips from Meshy's animation library, retargeted by Meshy onto our own Mira
+model (rigged by Meshy on its Mixamo-named skeleton, rig task 01a292b9-59b2-74fb-a3e9-5ae619784b68; animation tasks
+01a292c5-3add-7743-a3b0-ead2db0dda84, 01a292ca-da7a-736f-a477-0aba45f6fa8e, 01a292d2-7935-71b8-beb1-d0726590f316),
+then baked by tools/bake-ual.js with tools/bonemaps/meshy-mixamo.json onto the game's 17-bone clip skeleton:
+public/characters/meshy-talk.json, meshy-sit.json, meshy-feel.json, meshy-other.json.
+
+The raw files (GLB, FBX, task.json, PROVENANCE.txt per task) stay out of git in assets/third-party/meshy/20261220/.
+Research and terms: docs/research/MESHY-SETUP-20261220.md sections 3 and 4.

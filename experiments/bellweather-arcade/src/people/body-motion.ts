@@ -15,6 +15,10 @@ export interface PlayOpts {
   /** the dead blend into it (s) */ blend?: number;
   /** once, then this clip (with these options) instead of the base */ then?: string | null; thenOpts?: PlayOpts;
   /** start this far in (0 … 1 of its length) */ from?: number;
+  /** (task AN2) a clip that travels: at its start the person's root steps back by where the clip's hips begin (so a sit
+   *  begun a step in front of the seat starts where they stand), and at its end steps on to where they finished (so
+   *  standing up ends where they stood up to); the seen body never jumps */
+  carry?: boolean;
 }
 
 export interface BodyMotion {
@@ -45,7 +49,15 @@ export function createBodyMotion(o: {
 }): BodyMotion {
   const { bones } = o, mixer = new T.AnimationMixer(o.body), actions: Record<string, T.AnimationAction> = {};
   for (const c of o.clips) { const a = mixer.clipAction(c); actions[c.name] = a; if (o.skip?.includes(c.name)) continue; a.play(); a.setEffectiveWeight(0); a.time = o.rnd() * c.duration; a.timeScale = .86 + o.rnd() * .28; }   // (each their own pace)
-  const look0 = poseBase(o.order), hips = bones.Hips, hipsAt = hips.position.clone();
+  const look0 = poseBase(o.order), hips = bones.Hips, hipsAt = hips.position.clone(), hipsRest = hips.position.clone();
+  // (AN2) moving the root by the hips' own offset from rest (their parent's space), and the remembered hips the other way
+  const dW = new T.Vector3(), p0 = new T.Vector3(), p1 = new T.Vector3();
+  const carryBy = (d: T.Vector3) => {
+    if (!hips.parent || d.lengthSq() < 1e-8) return;
+    o.root.updateMatrixWorld(true); hips.parent.localToWorld(p0.copy(hipsRest)); hips.parent.localToWorld(p1.copy(hipsRest).add(d));
+    dW.subVectors(p1, p0).setY(0); if (o.root.parent) { o.root.parent.updateMatrixWorld(true); const s = o.root.parent.getWorldScale(p0).x || 1; dW.divideScalar(s); }
+    o.root.position.add(dW); hipsAt.sub(d); blend.shift(d.clone().negate()); o.root.updateMatrixWorld(true);
+  };
   const blend = createDeadBlend(o.order.filter(b => b !== hips), hips);
   const life = createLifeLayer(mixer, bones, o.life, o.lifeScale ?? 1);
   const legs = (['L', 'R'] as const).map(S => ({ up: bones[`UpperLeg${S}`], low: bones[`LowerLeg${S}`], foot: bones[`Foot${S}`] })).filter(L => L.up && L.low && L.foot);
@@ -69,6 +81,11 @@ export function createBodyMotion(o: {
     a.reset(); a.setLoop(opts.loop ? T.LoopRepeat : T.LoopOnce, opts.loop ? Infinity : 1); a.clampWhenFinished = true;
     a.timeScale = opts.speed ?? 1; a.play(); a.time = (opts.from ?? 0) * a.getClip().duration;
     act = { name, a, o: opts, t: 0, done: false };
+    if (opts.carry) {
+      // where the clip's hips begin, from rest: the root steps back by it, the body stays where it is seen
+      const tr = a.getClip().tracks.find(x => x.name.endsWith('Hips.position') || x.name.endsWith(hips.name + '.position'));
+      if (tr) { const v = tr.values; carryBy(new T.Vector3(hipsRest.x - v[0], 0, hipsRest.z - v[2])); }
+    }
     blend.start(opts.blend ?? .35, .1);
   };
   const me: BodyMotion = {
@@ -90,6 +107,7 @@ export function createBodyMotion(o: {
         act.t += dt;
         const a = act.a, finished = !act.o.loop && (!a.isRunning() || a.time >= a.getClip().duration - 1e-3);
         if (finished && !act.done) {
+          if (act.o.carry && !act.o.hold) carryBy(dW.set(hips.position.x - hipsRest.x, 0, hips.position.z - hipsRest.z).clone());
           if (act.o.hold) act.done = true;
           else if (act.o.then) { const nx = act.o.then, no = act.o.thenOpts ?? {}; start(nx, no); }
           else me.play(null);

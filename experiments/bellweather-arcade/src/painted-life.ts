@@ -8,7 +8,7 @@ import { MIRA_LOOK } from './worlds/first-words-looks';
 import { TOWN_LINES, TOWN_AFTER, TOWN_VOICES } from './worlds/bellweather-lines';
 import { TOWN_FOLK } from './worlds/bellweather-folk';
 import { buildRealPerson, realPeopleOn, type RealPerson } from './people/real-people';
-import { MIRA_ACT } from './people/people-acting';
+import { MIRA_ACT, PEOPLE_MESHY } from './people/people-acting';
 
 // Signs of life for `render=painted`: a few townsfolk in long coats and woven
 // hats (original designs, echoing the reference's inhabitants), Mira waiting at
@@ -188,6 +188,8 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
         g.timer = 0; g.cool = 22;
         g.who?.lookAt(zipHead);
         if (g.wave && g.spoken === 0 && !root.userData.after) g.who?.wave();
+        // (task AN2) the real Mira's greeting: a wave, then open hands as she speaks
+        if (g === miraG && miraR && g.spoken === 0 && !miraR.acting?.name) miraR.play(PEOPLE_MESHY.greet.clip, PEOPLE_MESHY.greet.opts);
         say(g, root.userData.after && g !== miraG ? AFTER[(greeters.indexOf(g) + g.spoken) % AFTER.length] : g.lines[Math.min(g.spoken, g.lines.length - 1)]); g.spoken++;
         opts.onGreet?.(g.who ? g.who.head.getWorldPosition(greetFrom) : greetFrom.copy(g.pos()).setY(1.6));
       }

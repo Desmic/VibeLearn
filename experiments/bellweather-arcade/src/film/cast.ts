@@ -8,6 +8,8 @@ import type { FilmSound } from './film-sound';
 import { buildRealPerson } from '../people/real-people';
 import { glyph } from '../kit/holo';
 import { glowTexture } from '../kit/letter-creature';
+import { useClipFiles } from '../people/clip-library';
+import { ZIP_V3_MADE_HANDS } from '../zip/zip-v3';
 
 // (task FL1) The opening film's cast and set pieces for boards 3 to 5 (data: worlds/first-words-film.ts FILM.cast). Everything
 // is placed from the film's clock, so the film can be sought to any moment; the people's clips run on with the frames.
@@ -34,6 +36,7 @@ function person(seed: number): Townsperson | null { const f = W.__vlPerson as ((
 
 export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.AnimationClip[] = []) {
   const root = new T.Group(); root.name = 'film-cast'; g.scene.add(root);
+  void useClipFiles('feel');   // (task AN2) the cheer, Zip's first breath
   g.renderer.localClippingEnabled = true;
   const anchors: Record<string, T.Vector3> = {};
   const tmp = new T.Vector3(), tmp2 = new T.Vector3();
@@ -100,7 +103,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     gathering = buildGathering(root, { body: g.zip, gather: gatherAt, from, pour: B.pour, build: B.build, done: B.done, n: B.n, late: [{ name: 'ZipRing', at: .6 }] });
   };
   const scarf = () => g.zip.getObjectByName('ZipScarf');
-  const v3 = () => W.__vlZipV3 as { feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void } | null;
+  const v3 = () => W.__vlZipV3 as { feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void; react?(n: string): void } | null;
 
   // the glass man of the court is played by the film's own (the same seed) while the film is on him
   const courtGlass = () => actor('glass');
@@ -126,7 +129,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     // the Warden is not in the film: whatever the run has made of him this frame waits until the film is done
     const wd = warden(); if (wd) { wardenWas = wd.visible; wd.visible = false; }
     // he is made where the run will start him (the run begins at the hand-over: story.ts), facing the court
-    if (Math.hypot(g.zip.position.x - here.x, g.zip.position.z - here.z) > .3) { g.zip.position.set(here.x, here.y, here.z); g.zip.rotation.y = 0; }
+    // (task AN2: held to the spot, not let drift 0.3 m first: pushed and put back, he jogged on the spot at true speed and
+    // the first breath he is given was cut short by it)
+    if (Math.hypot(g.zip.position.x - here.x, g.zip.position.z - here.z) > .01) { g.zip.position.set(here.x, here.y, here.z); g.zip.rotation.y = 0; }
     if (b !== 5 && g.renderer.toneMappingExposure !== exposure) g.renderer.toneMappingExposure = exposure;
     for (const a of all) { a.p.root.visible = false; a.speed = 0; a.pose = null; a.poseK = 0; a.still = 0; a.p.lookAt(null); }
     bridge.root.visible = false; tower.root.visible = false; word.visible = false; for (const c of carriers) c.m.visible = false;
@@ -182,10 +187,17 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       once('held4', G.alone, () => sound?.held(6));
       for (const [i, x, z, ox, oz] of G.round) { const a = crowd[i]; if (!a) continue;
         const go = G.leave + i * .22;
-        if (t < go) { place(a, x, z, yawTo(G.tower[0] - x, G.tower[2] - z)); a.p.lookAt(towerTop); a.pose = CHEER; a.poseK = smooth(G.cheer + i * .06, G.cheer + .35 + i * .06, t) * (1 - smooth(G.leave - .4, G.leave + .2, t)); a.p.feel(t > G.cheer ? 'laugh' : 'curious'); }
-        else { const k = (t - go) * 1.0; const d = Math.hypot(ox, oz); place(a, x + ox / d * k, z + oz / d * k, yawTo(ox, oz)); a.speed = 1.0; a.p.feel('warm'); }
+        // (task AN2) the cheer on a captured clip (both hands up, Meshy's CheerHands), the authored arms at a third over it
+        once('cheerclip' + i, G.cheer + i * .07, () => a.p.play?.('CheerHands', { speed: 1.15 + (i % 3) * .06, blend: .2 }));
+        const faceT = yawTo(G.tower[0] - x, G.tower[2] - z);
+        if (t < go) { place(a, x, z, faceT); a.p.lookAt(towerTop); a.pose = CHEER; a.poseK = .35 * smooth(G.cheer + i * .06, G.cheer + .35 + i * .06, t) * (1 - smooth(G.leave - .4, G.leave + .2, t)); a.p.feel(t > G.cheer ? 'laugh' : 'curious'); }
+        else {
+          once('cheerend' + i, go, () => a.p.play?.(null, { blend: .5 }));
+          // the turning away: the body comes round over 0.8 s as the first steps are taken (a turn, not a cut)
+          const tk = smooth(go, go + .8, t), away = yawTo(ox, oz), dy = Math.atan2(Math.sin(away - faceT), Math.cos(away - faceT));
+          const k = Math.max(0, t - go - .15) * 1.0 * (.4 + .6 * tk); const d = Math.hypot(ox, oz); place(a, x + ox / d * k, z + oz / d * k, faceT + dy * tk); a.speed = .35 + .65 * tk; a.p.feel('warm'); }
       }
-      once('cheer4', G.cheer, () => { for (const [i] of G.round) crowd[i]?.p.wave(); sound?.laugh(); sound?.laugh(.25); });
+      once('cheer4', G.cheer, () => { sound?.laugh(); sound?.laugh(.25); });   // (AN2: their arms are the captured cheer now, not the wave)
       anchors.tower = towerTop;
     }
 
@@ -217,6 +229,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       } else if (ch) { const s0 = B.child.path[0]; place(ch, s0[0], s0[1], yawTo(here.x - s0[0], here.z - s0[1])); ch.p.lookAt(gatherAt); }
       once('laugh5', B.child.tie[1], () => sound?.laugh());
       once('feel5', B.feel, () => { const z = v3() as { express?: (n: string | null, s?: number) => void } | null; z?.express?.('wonder', .6); });
+      // (task AN2) made: the long breath and the look round (captured), then his eyes down to his hands
+      once('made5', C.birth.start + B.done, () => v3()?.react?.('made'));
+      once('hands5', C.birth.start + B.done + ZIP_V3_MADE_HANDS.at, () => v3()?.look(ZIP_V3_MADE_HANDS.x, ZIP_V3_MADE_HANDS.y));
       anchors.zip = tmp2.copy(here).setY(.9).clone();
       // (the game fades him when its own follow lens comes near him; the film's lens is elsewhere)
       g.zip.traverse(x => { const m = x as T.Mesh; if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt.opacity !== 1) mt.opacity = 1; });
@@ -251,7 +266,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     jump(t: number) { lastT = t - 1; for (const id of [...fired]) fired.delete(id); },
     /** the film is over: its people and things go; the court's own glass man is back; Zip whole, scarf on, the cut lifted */
     end() {
-      g.renderer.toneMappingExposure = exposure;
+      g.renderer.toneMappingExposure = exposure; v3()?.look(null);
       for (const a of all) { a.p.root.visible = false; a.p.act = null; }
       for (const o of signs) o.visible = true; root.visible = false; const wd = warden(); if (wd) wd.visible = wardenWas; const pl = play(); if (pl) pl.visible = playWas;
       for (const p of courtNear4()) p.root.visible = true; const cg = courtGlass(); if (cg) cg.root.visible = true; court()?.gaze(null);

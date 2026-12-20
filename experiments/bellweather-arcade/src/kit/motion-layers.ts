@@ -26,6 +26,9 @@ export interface DeadBlend {
   apply(dt: number): void;
   /** how far into a transition (0 … 1), 1 when none */
   readonly k: number;
+  /** (task AN2) the hips' remembered place moved by `d` (their parent's space): the body's root was moved by the opposite,
+   *  so a transition started now begins where the body is seen */
+  shift(d: T.Vector3): void;
 }
 
 export function createDeadBlend(bones: T.Bone[], hips?: T.Bone | null, maxSpin = 14): DeadBlend {
@@ -37,6 +40,7 @@ export function createDeadBlend(bones: T.Bone[], hips?: T.Bone | null, maxSpin =
   const ext = new T.Quaternion(), axis = new T.Vector3();
   return {
     get k() { return t < 0 ? 1 : smooth(t / secs); },
+    shift(d) { hLast.add(d); hPrev.add(d); h0.add(d); },
     start(s = .3, halflife = .1) {
       secs = Math.max(.05, s); lambda = Math.LN2 / Math.max(.02, halflife); t = 0;
       const dt = Math.max(1 / 240, lastDt);

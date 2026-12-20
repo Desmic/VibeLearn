@@ -230,6 +230,7 @@ export function buildTownsperson(seed: number, library: T.AnimationClip[], kit?:
       if (face) {
         const c = faceCue(me.saying ?? me.speaker);
         face.talk(c?.talk ?? 0); face.feel(c?.feel ?? felt);
+        face.mouth(c?.mouth ?? null);
         // a speaking head nods a little with the words
         if (c && c.talk > .05 && !reduced) bones.Head.quaternion.multiply(q.setFromEuler(e.set(c.talk * .05 * Math.sin(breath * 4.2), 0, 0)));
         face.tick(dt);

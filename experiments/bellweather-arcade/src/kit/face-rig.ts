@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mapMouth, type MouthMap, type MouthWeights } from './lipsync';
 
 // Faces that live: blinks, eyes that glance and lead the head, a mouth that moves with the voice
 // actually playing, and a handful of feelings (happy, worried, shocked…) blended on top. All of it
@@ -9,10 +10,13 @@ import * as T from 'three';
 
 /** what a speaking voice is doing now: how loud (0 … 1) and the feeling of its line. The game sets
  *  it once (from kit/voice.ts and its dialogue); anyone given a speaker name moves with it. */
-export type FaceCue = (speaker: string) => { talk: number; feel: string | null };
+export type FaceCue = (speaker: string) => { talk: number; feel: string | null; mouth?: MouthWeights | null };
 let cueOf: FaceCue | null = null;
 export function setFaceCues(f: FaceCue | null) { cueOf = f; }
 export function faceCue(speaker: string | null) { return speaker && cueOf ? cueOf(speaker) : null; }
+let mouthMap: MouthMap | null = null;
+/** (LS1) how this game's kit faces take a recorded line's mouth (onto 'open' and 'smile') */
+export function setFaceMouthMap(m: MouthMap | null) { mouthMap = m; }
 
 /** the kit parts the face is built from (names in the body kit) */
 export interface FaceParts { eyes: string; glints?: string; mouth: string; brows?: string }
@@ -111,6 +115,8 @@ export function addFaceMorphs(g: T.BufferGeometry, ranges: Record<string, [numbe
 export interface Face {
   /** loudness of the voice this face speaks with right now (0 … 1), or a procedural flap */
   talk(level: number): void;
+  /** (LS1) the playing line's mouth (kit/lipsync.ts); null: the mouth follows talk()'s loudness */
+  mouth(w: MouthWeights | null): void;
   /** a feeling to show (FEELINGS key), blended in; null: back to the person's resting face */
   feel(name: string | null): void;
   /** the resting feeling (a person's usual face) */
@@ -133,8 +139,10 @@ export function createFace(mesh: T.Mesh, seed = Math.random()): Face | null {
   let blinkT = 1 + rnd() * 3, blinkK = -1, again = false, gap = 0;
   let gx = 0, gy = 0, wantX = 0, wantY = 0, told = false, saccT = .5 + rnd() * 2, lastGx = 0;
   let held: Partial<Record<Target, number>> | null = null;
+  let lipW: MouthWeights | null = null; const lipOut: Record<string, number> = {};
   return {
     talk(l) { level = Math.max(0, Math.min(1, l)); },
+    mouth(w) { lipW = w; },
     feel(n) { feeling = n && FEELINGS[n] ? n : null; },
     rest(n) { if (FEELINGS[n]) resting = n; },
     glance(x, y) { told = true; wantX = T.MathUtils.clamp(x, -1, 1); wantY = T.MathUtils.clamp(y, -1, 1); },
@@ -162,8 +170,9 @@ export function createFace(mesh: T.Mesh, seed = Math.random()): Face | null {
         cur[t] += (want - cur[t]) * fk;
       }
       inf[at.blink] = Math.max(-.4, Math.min(1, cur.blink + lid * (1 - Math.max(0, cur.blink))));
+      if (lipW && mouthMap) { mapMouth(lipW, mouthMap, lipOut); mouth = lipOut.open ?? 0; }
       inf[at.open] = Math.min(1, cur.open + mouth * (1 - cur.open * .5));
-      inf[at.smile] = cur.smile * (1 - mouth * .5);
+      inf[at.smile] = cur.smile * (1 - mouth * .5) + (lipW && mouthMap ? lipOut.smile ?? 0 : 0);
       inf[at.browUp] = cur.browUp + mouth * .12; inf[at.browSad] = cur.browSad;
       inf[at.eyeX] = gx; inf[at.eyeY] = gy;
     },

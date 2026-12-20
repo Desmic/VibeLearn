@@ -86,6 +86,12 @@ export const PEOPLE_CLOTH: Record<string, { walk: number; wind: number; rate: nu
 
 /** Mira under the Warden (painted-life.ts): how long her look to Zip holds on her second answer (s) */
 export const MIRA_ACT = { lookSecs: 2.2, turn: .3 };
+/** (task AN2) Meshy's clips in the real people's acting: emptied (the colour gone), a slow turn round on the spot, held
+ *  where it ends (the Depressed turn, slowed); Mira's greeting, a wave and then open hands as she speaks */
+export const PEOPLE_MESHY = {
+  emptied: { clip: 'SadTurn', opts: { speed: .55, blend: .8, hold: true } },
+  greet: { clip: 'WaveBig', opts: { speed: .95, blend: .3, then: 'TalkHands', thenOpts: { speed: .85, blend: .45 } } },
+};
 /** (her body turns this part of the way to Zip for the look; the head the rest) */
 
 /** (task AN1) how each of them stands when nothing is asked of them (kit/motion-layers.ts createLifeLayer): a breath

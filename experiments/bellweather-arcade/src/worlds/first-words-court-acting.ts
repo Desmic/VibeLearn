@@ -78,7 +78,16 @@ export interface CourtActor {
   clips?: { at: number; clip?: string; stop?: boolean; opts?: Record<string, unknown>; every?: number; on?: number }[];
   /** (task AN1) how much of the performance's own turns is laid over the clips (1: all; less where a clip carries it) */
   clipPose?: number;
+  /** (task AN2) one who sits (people/body-motion.ts carry; court-scene.ts): `at` is the seat (on the bench, the rim), its
+   *  height found from the place itself; `start` standing a step in front of it or seated on it; each time Zip comes
+   *  within `near` m (after being `far` m away) they change: the one standing sits down, the one sitting gets up */
+  sit?: { start: 'standing' | 'seated'; near?: number; far?: number };
 }
+
+/** (task AN2) sitting: the clips (meshy-sit.json) and their pace, the hip joint's height over the seat (m, a share of the
+ *  body's size), and how long after a change before the next may come */
+export const COURT_SIT = { down: 'StandToSit', idle: 'ChairSit', up: 'SitToStand', downPace: .9, idlePace: .7, upPace: .95,
+  clear: .09, near: 2.8, far: 5, rest: 6 };
 
 /** where the eyes go (world metres): the lake is the sky-sea past the outlook (the north, beyond the rail), low */
 export const LOOKS: Record<string, [number, number, number]> = {
@@ -116,6 +125,8 @@ export const COURT_ACTORS: CourtActor[] = [
   // smaller. (task SN1: played in step, so the hold and the laugh never land together)
   { id: 'friendA', seed: 112, at: [-4.75, 6.95], face: -1.15, sound: { kind: 'breath', every: 3.4 }, rest: 'quiet',
     lens: { side: -1.3, lift: .25, aim: 'friendB', mix: .5 },
+    // (task AN2) listening while the breath is held; after the late smile, a nod on one turn and a small shrug on the next
+    clips: [{ at: 0, clip: 'Listen', opts: { speed: .75, blend: .5, loop: true } }, { at: 4.3, stop: true }, { at: 7.4, clip: 'Agree', opts: { speed: .8, blend: .45 }, every: 2, on: 0 }, { at: 7.4, clip: 'Shrug', opts: { speed: .75, blend: .45 }, every: 2, on: 1 }], clipPose: .85,
     slots: [{ id: 'friendA-held-breath', at: 1.2, secs: 3.0, kind: 'breath' }, { id: 'friendA-late-laugh', at: 5.6, secs: 1.2, kind: 'laugh' }],
     perf: { secs: 9, vary: 0, gap: [0, 0], keys: [
       { at: 0, pose: P({}), look: 'friendB', feel: null, cue: 'calm', sound: .4 },
@@ -133,6 +144,8 @@ export const COURT_ACTORS: CourtActor[] = [
     ] } },
   { id: 'friendB', seed: 113, at: [-3.85, 7.3], face: -2.1, sound: { kind: 'hum', notes: [57, 60, 62, 60, 57, 55], every: 3.2 }, rest: 'inward', follows: 'friendA',
     lens: { side: -1.3, lift: .25, aim: 'friendA', mix: .5 },
+    // (task AN2) after the laugh, telling the friend something, the right hand (TalkRight), then back to the hands
+    clips: [{ at: 3.6, clip: 'TalkRight', opts: { speed: .8, blend: .5 } }, { at: 7.2, stop: true }], clipPose: .7,
     slots: [{ id: 'friendB-laugh', at: 2.6, secs: 1.6, kind: 'laugh' }],
     perf: { secs: 9, vary: 0, gap: [0, 0], keys: [
       // their own hands: both forearms up in front, the head down to them
@@ -154,6 +167,9 @@ export const COURT_ACTORS: CourtActor[] = [
   // still, looking back the way they came.
   { id: 'rider', seed: 114, at: [3.35, 4.0], face: 2.35, sound: { kind: 'breath', every: 2.4 }, rest: 'set',
     lens: { side: -1.6, lift: .25, aim: 'child', mix: .5 },
+    // (task AN2) the telling on a captured talk with both hands (Meshy), the authored wave and fall laid at half over it;
+    // the still middle on nothing; then telling again, a chat, on the other turns
+    clips: [{ at: 0, clip: 'TalkHands', opts: { speed: .9, blend: .4 } }, { at: 5.6, stop: true }, { at: 10.8, clip: 'Chat', opts: { speed: .85, blend: .5 } }], clipPose: .55,
     slots: [{ id: 'rider-breath-telling', at: .8, secs: 1.0, kind: 'breath' }],
     perf: { secs: 12, vary: 0, gap: [0, 0], keys: [
       { at: 0, pose: P({ UpperArmL: [.9, 0, .55], LowerArmL: [.5, 0, 0], UpperArmR: [.9, 0, -.55], LowerArmR: [.5, 0, 0], Chest: [.06, 0, 0], Head: [.12, 0, 0] }), look: 'child', feel: 'lit', cue: 'joy', sound: 1 },
@@ -168,6 +184,21 @@ export const COURT_ACTORS: CourtActor[] = [
       { at: 9.6, pose: P({ UpperArmL: [.12, 0, .05], LowerArmL: [.2, 0, 0], UpperArmR: [.12, 0, -.05], LowerArmR: [.2, 0, 0], Chest: [0, -.38, 0], Head: [.1, -.55, 0] }) },
       { at: 10.8, pose: P({ UpperArmL: [.6, 0, .35], LowerArmL: [.6, 0, 0], UpperArmR: [.6, 0, -.35], LowerArmR: [.6, 0, 0], Chest: [.04, 0, 0], Head: [.08, 0, 0] }), look: 'child', feel: 'lit', cue: 'joy', idle: 1, sound: .9 },
       { at: 12, pose: P({ UpperArmL: [.9, 0, .55], LowerArmL: [.5, 0, 0], UpperArmR: [.9, 0, -.55], LowerArmR: [.5, 0, 0], Chest: [.06, 0, 0], Head: [.12, 0, 0] }) },
+    ] } },
+
+  // (task AN2) Two on the bench under the breath wall, back to it, looking out over the court: one stands by it and sits
+  // down as Zip passes; the other sits and gets up when he does (and the next time the other way round)
+  { id: 'benchA', seed: 117, at: [-5.15, 8.12], face: 0, sound: { kind: 'breath', every: 3.8 }, rest: 'plain', sit: { start: 'standing' },
+    perf: { secs: 10, vary: .1, gap: [0, 1], keys: [
+      { at: 0, pose: P({}), look: 'lake', feel: null, cue: 'calm', sound: .3 },
+      { at: 6, pose: P({}), look: 'benchB' },
+      { at: 10, pose: P({}) },
+    ] } },
+  { id: 'benchB', seed: 118, at: [-4.0, 8.12], face: 0, sound: { kind: 'hum', notes: [60, 62, 64, 62], every: 3.4 }, rest: 'quiet', sit: { start: 'seated' },
+    perf: { secs: 12, vary: .1, gap: [0, 1], keys: [
+      { at: 0, pose: P({}), look: 'sky', feel: null, cue: 'calm', sound: .3 },
+      { at: 5, pose: P({}), look: 'lake' },
+      { at: 12, pose: P({}) },
     ] } },
 
   // A child listening to it: all question, the whole body. Pulls at the old woman's sleeve, bounces, tilts; laughs first.
@@ -197,6 +228,9 @@ export const COURT_ACTORS: CourtActor[] = [
   // where the child pulled it.
   { id: 'woman', seed: 116, at: [1.85, 4.25], face: -1.2, sound: { kind: 'hum', notes: [55, 57, 59, 62, 59, 57], every: 3.6 }, rest: 'fond', follows: 'rider',
     lens: { side: -1.6, lift: .25, aim: 'child', mix: .5 },
+    // (task AN2) she listens (a captured listening, its weight on one hip) while he tells it, and when he goes quiet she
+    // nods him on (Agree); her laugh and her sleeve stay her own
+    clips: [{ at: 0, clip: 'Listen', opts: { speed: .8, blend: .5, loop: true } }, { at: 4.3, stop: true }, { at: 10.6, clip: 'Agree', opts: { speed: .8, blend: .45 } }], clipPose: .8,
     slots: [{ id: 'woman-laugh-late', at: 4.4, secs: 1.4, kind: 'laugh' }],
     perf: { secs: 12, vary: 0, gap: [0, 0], keys: [
       { at: 0, pose: P({ Spine: [-.05, 0, 0], Head: [-.05, 0, 0], UpperArmL: [.25, 0, .12], LowerArmL: [.9, 0, 0], UpperArmR: [.25, 0, -.12], LowerArmR: [.9, 0, 0] }), look: 'rider', feel: null, cue: 'calm', sound: .5 },

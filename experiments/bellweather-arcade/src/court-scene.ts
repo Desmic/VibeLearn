@@ -6,7 +6,8 @@ import { createCloseIn } from './kit/close-in';
 import { addFeelings, type FaceTarget } from './kit/face-rig';
 import type { LensFocusPass } from './kit/lens-focus';
 import type { Soundscape } from './kit/soundscape';
-import { COURT_ACTORS, COURT_CLOSE_IN, COURT_ZIP, LOOKS, ACTING_FEELINGS, GLASS_LILY, type CourtActor } from './worlds/first-words-court-acting';
+import { COURT_ACTORS, COURT_CLOSE_IN, COURT_ZIP, COURT_SIT, LOOKS, ACTING_FEELINGS, GLASS_LILY, type CourtActor } from './worlds/first-words-court-acting';
+import { useClipFiles } from './people/clip-library';
 import { ZIP_V3_WIND } from './worlds/zip-v3-feelings';
 import { buildRealPerson, realPeopleOn } from './people/real-people';   // (task PM1: the old man of the glass flowers is a real person)
 import type { ClipStage } from './stage-clips';
@@ -25,6 +26,8 @@ export interface CourtScene {
   /** who the film is on (null: nobody) */
   readonly on: string | null;
   readonly seen: Record<string, unknown>;
+  /** (task AN2, probes) the ones who sit */
+  readonly sitting: unknown;
   /** (task SN1, for the probes) where each actor is in their performance (s) */
   readonly times?: Record<string, number>;
   /** (task SN1, for the probes) the actors' data as played (a probe may try another lens on it) */
@@ -67,8 +70,12 @@ export function buildCourtScene(scene: T.Scene, o: {
   const root = new T.Group(); root.name = 'court-scene'; scene.add(root);
   type Actor = { d: CourtActor; p: Townsperson; act: Acting; f: ActFrame | null; eyes: T.Vector3; head: T.Vector3; at: T.Vector3; took: { t: number; obj: T.Object3D | null; at: T.Vector3 } | null; held: T.Object3D | null; lily: T.Object3D | null };
   const list = o.actors ?? COURT_ACTORS, actors: Actor[] = [];
+  // (task AN2) the talking and sitting clips (Meshy, people/clip-library.ts), loaded for the court only
+  void useClipFiles('talk', 'sit');
   for (const d of list) {
     const real = d.id === 'glass' && realPeopleOn(); const p = real ? buildRealPerson('elder', o.clips, d.seed) : buildTownsperson(d.seed, o.clips, o.kit); p.root.position.set(d.at[0], .13, d.at[1]); p.root.rotation.y = d.face;
+    // (AN2) one who stands by a seat stands a step in front of it (where the sit clip begins: body-motion.ts carry)
+    if (d.sit?.start === 'standing') p.root.position.add(new T.Vector3(-Math.sin(d.face), 0, -Math.cos(d.face)).multiplyScalar(.33 * (d.scale ?? 1)));
     if (d.scale) p.root.scale.setScalar(d.scale);
     p.setBase('Idle'); p.headScale = real ? 1 : 1.12; root.add(p.root); o.solid(d.at[0], d.at[1], .34 * (d.scale ?? 1));
     p.root.userData.person = p; p.root.name = 'actor-' + d.id;
@@ -88,6 +95,42 @@ export function buildCourtScene(scene: T.Scene, o: {
     actors.push(a);
   }
   const byId = new Map(actors.map(a => [a.d.id, a]));
+  // ── (task AN2) the ones who sit: the seat's height from the place (a ray down onto whatever is built there, found once the
+  // court is dressed), the body raised or lowered onto it as their hips go down, and a change as Zip passes ──
+  type Sitter = { a: Actor; seated: boolean; busy: boolean; seatY: number | null; tries: number; off: number; stand: number; hipsY: number; zipFar: boolean; since: number };
+  const sitters: Sitter[] = actors.filter(a => a.d.sit).map(a => ({ a, seated: a.d.sit!.start === 'seated', busy: false, seatY: null, tries: 0, off: 0, stand: 0, hipsY: a.p.bones.Hips?.position.y ?? 1, zipFar: true, since: 99 }));
+  const ray = new T.Raycaster(); ray.params.Points = { threshold: 0 }; ray.params.Line = { threshold: 0 };
+  const findSeat = (x: number, z: number): number | null => {
+    ray.set(new T.Vector3(x, 1.4, z), new T.Vector3(0, -1, 0)); ray.far = 1.3; ray.camera = o.camera;   // (a sprite's test needs the camera)
+    let all: T.Intersection[] = []; try { all = ray.intersectObjects(scene.children.filter(c => c !== root && c.visible), true); } catch { return null; }
+    const hits = all.filter(h => (h.object as T.Mesh).isMesh && h.object.visible && !/actor-|zip|Zip/.test(h.object.name + (h.object.parent?.name ?? '')));
+    const h = hits.find(h => h.point.y > .25 && h.point.y < 1.0); return h ? h.point.y : hits.length ? null : null;
+  };
+  for (const s of sitters) if (s.seated) s.a.p.play?.(COURT_SIT.idle, { loop: true, speed: COURT_SIT.idlePace, from: (s.a.d.seed % 7) / 7 });
+  const sitTick = (s: Sitter, dt: number, zip: { pos: T.Vector3 }) => {
+    const a = s.a, p = a.p, hips = p.bones.Hips; if (!hips) return;
+    // the seat: once, after the court is built
+    if (s.seatY == null && s.tries < 40) { s.tries++; const seat = s.seated ? a.at : tmp.copy(a.at).add(tmp2.set(Math.sin(a.d.face), 0, Math.cos(a.d.face)).multiplyScalar(.33 * (a.d.scale ?? 1)));
+      s.seatY = findSeat(seat.x, seat.z); if (s.seatY == null && s.tries >= 40) s.seatY = .46; }
+    // the standing hips' height over their feet, from the body (once, while they stand)
+    if (!s.stand && !s.seated && !s.busy) { p.root.updateMatrixWorld(true); s.stand = hips.getWorldPosition(tmp).y - p.root.position.y; }
+    if (!s.stand) s.stand = .74 * (a.d.scale ?? 1) * 1.08;
+    // how far down the hips are (1: as seated in the clip), and the body raised onto this seat by that much
+    const r = hips.position.y / s.hipsY, k = T.MathUtils.clamp((1 - r) / (1 - .444 / .748), 0, 1);
+    if (s.seatY != null) s.off = s.seatY + COURT_SIT.clear * (a.d.scale ?? 1) - .13 - s.stand * .444 / .748;
+    p.root.position.y = .13 + k * s.off;
+    // Zip passing: the one standing sits, the one sitting gets up (once each time he comes near from far)
+    s.since += dt;
+    const d = Math.hypot(zip.pos.x - a.at.x, zip.pos.z - a.at.z);
+    if (d > (a.d.sit!.far ?? COURT_SIT.far)) s.zipFar = true;
+    const act = p.acting ?? { name: null };
+    if (s.busy && act.name !== COURT_SIT.down && act.name !== COURT_SIT.up) s.busy = false;
+    if (!s.busy && s.zipFar && s.since > COURT_SIT.rest && d < (a.d.sit!.near ?? COURT_SIT.near)) {
+      s.zipFar = false; s.since = 0; s.busy = true;
+      if (s.seated) { s.seated = false; p.play?.(COURT_SIT.up, { speed: COURT_SIT.upPace, blend: .5, carry: true }); }
+      else { s.seated = true; p.play?.(COURT_SIT.down, { speed: COURT_SIT.downPace, blend: .45, carry: true, then: COURT_SIT.idle, thenOpts: { loop: true, speed: COURT_SIT.idlePace, blend: .6 } }); }
+    }
+  };
   // (task AN1) `?stage=clips`: the clip stage (src/stage-clips.ts) stands on the court, loaded only when asked for
   let stage: ClipStage | null = null;
   if (new URLSearchParams(location.search).get('stage') === 'clips') import('./stage-clips').then(m => { stage = m.buildClipStage(scene, o.clips); });
@@ -137,6 +180,8 @@ export function buildCourtScene(scene: T.Scene, o: {
     get on() { return on?.d.id ?? null; },
     get data() { return actors.map(a => a.d); },
     get times() { return Object.fromEntries(actors.map(a => [a.d.id, +(a.f?.t ?? 0).toFixed(2)])); },
+    /** (AN2, probes) the ones who sit: seated or not, the seat found, the clip */
+    get sitting(): unknown { return sitters.map(s => ({ id: s.a.d.id, seated: s.seated, seatY: s.seatY == null ? null : +s.seatY.toFixed(3), off: +s.off.toFixed(3), y: +s.a.p.root.position.y.toFixed(3), at: s.a.at.toArray().map(v => +v.toFixed(2)), clip: s.a.p.acting?.name ?? null })); },
     get seen() { return { ...ci.seen, focus: focus.toArray().map(v => +v.toFixed(2)), soft: +soft.toFixed(2), cam: ci.pos.toArray().map(v => +v.toFixed(2)), eyes: on?.eyes.toArray().map(v => +v.toFixed(2)) }; },
     tick(dt, reduced, zip, busy) {
       stage?.tick(dt, reduced);
@@ -146,8 +191,10 @@ export function buildCourtScene(scene: T.Scene, o: {
         const gone = pale.has(a.d.id);
         a.f = a.act.tick(reduced || gone ? 0 : dt * (1 - stillK));
         if (leadLoop.has(a.d.id) && a.f.loop !== leadLoop.get(a.d.id)) { leadLoop.set(a.d.id, a.f.loop); for (const b of actors) if (b.d.follows === a.d.id) b.act.restart(); }
-        if (gazeAt && !walking.has(a.d.id)) { const want = Math.atan2(-(gazeAt.x - a.at.x), -(gazeAt.z - a.at.z)), d = Math.atan2(Math.sin(want - a.p.root.rotation.y), Math.cos(want - a.p.root.rotation.y)); a.p.root.rotation.y += d * Math.min(1, dt * (whiteK > .5 ? .6 : 1.4)); }
-        if ((walking.has(a.d.id) || gone || gazeAt) && a.p.acting?.name) a.p.play?.(null);
+        if (gazeAt && !walking.has(a.d.id) && !a.d.sit) { const want = Math.atan2(-(gazeAt.x - a.at.x), -(gazeAt.z - a.at.z)), d = Math.atan2(Math.sin(want - a.p.root.rotation.y), Math.cos(want - a.p.root.rotation.y)); a.p.root.rotation.y += d * Math.min(1, dt * (whiteK > .5 ? .6 : 1.4)); }
+        const sit = a.d.sit ? sitters.find(s => s.a === a) ?? null : null;
+        if (sit) sitTick(sit, dt, zip);
+        else if ((walking.has(a.d.id) || gone || gazeAt) && a.p.acting?.name && a.p.acting.name !== 'SadTurn') a.p.play?.(null);   // (AN2: the emptied turn is their own)
         else if (!gazeAt && !gone) clipsAt(a, a.f.t);
         if (walking.has(a.d.id)) { a.p.setBase('Stroll'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, .55, reduced, 0); return; }
         if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, 0, reduced, 1); return; }
