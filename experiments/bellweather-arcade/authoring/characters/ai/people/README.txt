@@ -17,8 +17,11 @@ elder-hy3d-oneshot-20261220.glb
   concept sheet 55). 1,491,776 triangles, 85 MB; the viewer failed to load it and the download came
   only on the third request, about 8 minutes after the click. Purpose: the source for the game's old man at the morning's first stop (task PM1).
 
-The child (sheet 56) is not generated yet: the front view failed three times with "Detection failed". By Desmic's
-word of 18 December that message is usually his VPN hanging, not the site refusing the picture: retry.
+child-hy3d-oneshot-20261220.glb
+  A child of about seven (the one who ties Zip's scarf in the opening). Same day, same generator and settings.
+  Inputs: authoring/concepts/hy3d-in/child-front-20261220.png, child-side-20261220.png, child-back-20261220.png
+  (crops of concept sheet 56). The front view failed three times with "Detection failed" and was accepted an hour
+  later (the VPN, by Desmic's word of 18 December, not the picture). 1,498,390 triangles, 82 MB. No task uses it yet.
 
 Licence for all of these (read 20 December 2026 by Claude, clauses 6 and 8 only, of "Tencent HY 3D Global Terms of Service",
   last updated 2026.2.6, linked from the site's footer): 6.3 "Subject to your compliance with these Terms, we
