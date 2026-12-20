@@ -42,6 +42,41 @@ if (info.v3 && doFeel) {
     await page.evaluate(() => window.__arcade.simulate(1.0));
     await shot('feel-' + f, Y, .04, 1.6, Y + Math.PI - .5);
   }
+  // (task ZC3) the face itself, close: each feeling, the eyes' four turns. The game's camera keeps its distance, so
+  // these frames are drawn once from a lens put in front of his face (ang: 0 straight on, + toward his right)
+  const faceShot = async (name, _y, _p, dist, ang, bone = 'Head', dy = .12) => {
+    await page.evaluate(([dist, ang, bone, dy]) => {
+      const D = window.__vlDebug, r = D.zipRig, cam = D.camera, V = cam.position.constructor;
+      r.root.updateMatrixWorld(true);
+      const h = new V(); r.bones[bone].getWorldPosition(h); h.y += dy;
+      const q = r.root.getWorldQuaternion(cam.quaternion.clone());
+      const f = new V(0, 0, -1).applyQuaternion(q); f.y = 0; f.normalize();         // his front (the file's -Z)
+      const side = new V(f.z, 0, -f.x);
+      const dir = f.clone().multiplyScalar(Math.cos(ang)).addScaledVector(side, Math.sin(ang)).normalize();
+      cam.position.copy(h).addScaledVector(dir, dist); cam.position.y += .02;
+      const fov = cam.fov; cam.fov = 30; cam.updateProjectionMatrix(); cam.lookAt(h);
+      D.renderer.render(D.scene, cam); cam.fov = fov; cam.updateProjectionMatrix();
+    }, [dist, ang, bone, dy]);
+    await page.screenshot({ path: `${OUT}/${P}-${name}.png` });
+  };
+  const FZ = +arg('facedist', '.75');
+  for (const f of ['calm', 'joy', 'curiosity', 'sorrow', 'courage', 'surprise']) {
+    await page.evaluate(f => window.__vlZipV3.feel(f, .2), f);
+    await page.evaluate(() => { window.__vlZipV3.look?.(0, 0); window.__arcade.simulate(1.0); });
+    await faceShot('face-' + f, 0, 0, FZ, .3);
+  }
+  await page.evaluate(() => window.__vlZipV3.feel('calm', .2));
+  for (const [n, lx, ly] of [['right', 1, 0], ['left', -1, 0], ['up', 0, 1], ['down', 0, -1]]) {
+    await page.evaluate(([lx, ly]) => { window.__vlZipV3.look?.(lx, ly); window.__arcade.simulate(.8); }, [lx, ly]);
+    await faceShot('face-look-' + n, 0, 0, FZ, 0);
+  }
+  await page.evaluate(() => window.__vlZipV3.look?.(null));
+  await faceShot('face-3q', 0, 0, FZ * 1.2, .8);
+  await faceShot('face-side', 0, 0, FZ * 1.2, -1.57);
+  await faceShot('face-back', 0, 0, FZ * 1.4, 3.14);
+  await faceShot('face-neck', 0, 0, FZ, -.6);
+  await faceShot('hands', 0, 0, 1.1, .35, 'Hips', -.05);
+  await faceShot('hand-left', 0, 0, .45, -.9, 'HandL', -.04);
   await page.evaluate(() => { window.__vlZipV3.feel('calm', .4); window.__vlZipV3.voice(true); });
   await page.evaluate(() => window.__arcade.simulate(1.5));
   await shot('voice-taken', Y, .06, 1.6, Y + Math.PI - .3);

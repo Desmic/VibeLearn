@@ -31,7 +31,7 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 for a in argv:
     if "=" in a:
         k, v = a.split("=", 1); G[k] = v
-STAGES = ["body", "paint", "parts", "rig", "export"]
+STAGES = ["body", "paint", "parts", "rig", "head", "export"]
 def want(stage):
     return UPTO == "all" or STAGES.index(stage) <= STAGES.index(UPTO)
 
@@ -2049,17 +2049,27 @@ def export(body, rig):
     W = lambda n: rig.matrix_world @ rig.data.bones[n].head_local
     names = [b.name for b in rig.data.bones]
     top = max((body.matrix_world @ v.co).z for v in body.data.vertices)
-    crown = max((o.matrix_world @ v.co).z for o in pieces if o.name == "ZipCrown" for v in o.data.vertices)
+    hd = bpy.data.objects.get("ZipHead")
+    if hd and hd.data.uv_layers.get("Field"):      # (the grafted head: its scalp, under the hair, is the head's top)
+        fu = hd.data.uv_layers["Field"].data
+        skin = {l.vertex_index for l in hd.data.loops if fu[l.index].uv[0] < 5}
+        top = max(top, max((hd.matrix_world @ hd.data.vertices[i].co).z for i in skin))
+    crown = max((o.matrix_world @ v.co).z for o in pieces if o.name in ("ZipCrown", "ZipHead") for v in o.data.vertices)
     info = {
         "height": round(crown, 4), "headTop": round(top, 4), "head": round((W("Head").z + top) / 2, 4), "chest": round(W("Chest").z + .06, 4),
         "order": ORDER, "bones": names,
         "joints": {n: [*b2g(W(n)), rig.data.bones[n].parent.name if rig.data.bones[n].parent else None] for n in names},
         "fingerCurl": "turn a finger bone about its own +x to curl it toward the palm",
+        # (task ZC3) each finger bone's own +x in the file's frame, for a game that rebuilds the bones without their
+        # rest turns: a turn about it by a negative angle opens the finger
+        "fingerAxes": {n: [round(c, 4) for c in b2g(rig.matrix_world.to_3x3() @ rig.data.bones[n].matrix_local.to_3x3().col[0])]
+                       for n in names if any(n.startswith(f) for f in ("Thumb", "Index", "Middle", "Ring", "Little"))},
         "shapes": {o.name: [k.name for k in o.data.shape_keys.key_blocks[1:]] for o in pieces if o.data.shape_keys},
         "feelings": FEELINGS, "visemes": VISEMES,
         "fields": {"uv1": "Field: u = metres over the skin from the chest ring, v = lane round the ring (0..1)",
-                   "color": "body Color: R cell mask, G region (0 trunk/legs, .25 arms, .5 hands, .75 head, 1 face), B bend; "
-                            "crown and scarf Color R: 0 at a lock's root (or the collar) .. 1 at its tip"},
+                   "color": "body and head Color: R cell mask, G region (0 trunk/legs, .25 arms, .5 hands, .75 head, 1 face), B bend; "
+                            "scarf Color R: 0 at the collar .. 1 at its tip",
+                   "hair": "ZipHead's hair: uv1 u = 9 (out of the patterns' reach), v = height in the crown, 0 root .. 1 tip"},
         "triangles": tris, "materials": sorted(mats), "meshes": [o.name for o in pieces],
         "source": os.path.basename(RAW), "built": "authoring/characters/zip-v3/build_zip_v3.py",
     }
@@ -2145,6 +2155,12 @@ if want("rig"):
     to_rest(BODY, RIG)
     face_shapes(BODY)
     bake_fields(BODY, RIG)
+if want("head"):
+    # (task ZC3, 20 Dec) the head-only generation grafted on: build_zip_v3_head.py replaces the crown, brows, eyes and
+    # mouth with one ZipHead (its own pictures, face shapes and crown locks) and new eyes
+    import runpy
+    HEAD_PY = os.path.join(HERE, "build_zip_v3_head.py")
+    runpy.run_path(HEAD_PY, init_globals={"__file__": HEAD_PY, "RUN_HEAD": True})
 if want("export"):
     INFO = export(BODY, RIG)
 if G.get("SHOTS"):

@@ -17,24 +17,31 @@ import { ZIP_V3_ABILITIES, ZIP_V3_FEELING_OF, ZIP_V3_FEELINGS, ZIP_V3_SPRINGS, Z
 // keys), the crown (lift, light) and the body (kit/living-patterns.ts, from the file's two baked fields), all from
 // data (worlds/zip-v3-feelings.ts) and all flowing from one to the next.
 //
-// The head is to be replaced (supervisor, 20 Dec: a head-only generation will be grafted on). Everything above the
-// neck is found by name here (the HEAD_PIECES, the face's shape names, the Eye/Brow/Jaw/Lock bones), so a new head file
-// with the same names drops in without touching the body, the rig or the fields.
+// The head (task ZC3, 20 Dec): the head-only generation grafted on (authoring/characters/zip-v3/build_zip_v3_head.py):
+// one ZipHead (skin and hair, its own pictures, every face shape) and ZipEyes (two balls turned by EyeL/EyeR). Its
+// hair is out of the patterns' reach (uv1 u 9) and carries its height in the crown in uv1 v (the crown's light); the
+// Lock bones sway its clumps. The first file's pieces (ZipBrows, ZipCrown, ZipMouth) still load if a file has them.
 
 interface V3Info {
   height: number; headTop: number; head: number; chest: number;
   joints: Record<string, [number, number, number, string | null]>;
   shapes: Record<string, string[]>; feelings: Record<string, Record<string, number>>;
+  /** each finger bone's own +x (a negative turn about it opens the finger) */
+  fingerAxes?: Record<string, [number, number, number]>;
 }
 
 /** the pieces that make his head (replaced together when the new head comes) */
-const HEAD_PIECES = ['ZipBrows', 'ZipCrown', 'ZipEyes', 'ZipMouth'];
+const HEAD_PIECES = ['ZipHead', 'ZipEyes', 'ZipBrows', 'ZipCrown', 'ZipMouth'];
 /** the hips' height the clip library was baked for (zip-rig.ts JOINTS.Hips) */
 const CLIP_HIP = .74;
 /** the clip library's rest directions of the arm bones (zip-rig.ts JOINTS: his left; the right is mirrored) */
 const CLIP_ARM = { UpperArm: new T.Vector3(-.055, -.26, .015), LowerArm: new T.Vector3(.01, -.2, -.02) };
 /** his look in the game's light: the warm pearl's own fill in shade, a soft rim, and the normal map's strength */
 export const ZIP_V3_LOOK = { fill: .12, rim: .1, normalScale: .9, tint: '#ebe3da' };
+/** his hands at rest, open and easy (radians each finger bone opens from the model's curl: knuckle, middle; the thumb) */
+export const ZIP_V3_HANDS = { knuckle: .2, middle: .32, thumb: .12 };
+/** his eyes: how far they turn (radians: side to side, up and down), and their idle glances (every few seconds) */
+export const ZIP_V3_EYES = { yaw: .32, pitch: .2, glanceEvery: [1.2, 3.5] as [number, number], glance: .55, speed: 14 };
 
 export interface ZipV3Extra {
   /** a feeling by his name or the story's (ZIP_V3_FEELING_OF); flows over `secs` */
@@ -43,6 +50,8 @@ export interface ZipV3Extra {
   voice(taken: boolean): void;
   /** an ability unlocked (ZIP_V3_ABILITIES): its mark and form stay */
   unlock(id: string): void;
+  /** where his eyes look: x his right (+1) .. left (-1), y up (+1) .. down (-1); null: his own glances */
+  look(x: number | null, y?: number): void;
   /** the breeze (world, m/s2 on light pieces); null: the city's own (ZIP_V3_WIND) */
   wind(w: [number, number, number] | null): void;
   /** for tests */
@@ -135,7 +144,22 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
   const mouthMat = painted({ color: '#1c1218', key: 'mouth' });
   const ringMat = new T.MeshBasicMaterial({ color: new T.Color('#3ff0dc') }); ringMat.userData.noHeroFill = true;
   const scarfMat = painted({ color: fileMat('ZipScarf')?.color ?? '#d65a24', key: 'scarf' });
-  const matOf: Record<string, T.Material> = { ZipBody: bodyMat, ZipCrown: crownMat, ZipBrows: browMat, ZipEyes: eyeMat, ZipMouth: mouthMat, ZipRing: ringMat, ZipScarf: scarfMat };
+  // the grafted head: its own paint (skin and hair, not tinted: the body's neck was brought to it), the patterns, and
+  // the crown's light on its hair's tips (crownTip, from uv1 below)
+  const head0 = fileMat('ZipHead');
+  const headMat = painted({ map: head0?.map, normalMap: head0?.normalMap, color: '#ffffff', key: 'head' });
+  {
+    const prev = headMat.onBeforeCompile;
+    headMat.onBeforeCompile = (sh, r) => {
+      prev.call(headMat, sh, r);
+      sh.uniforms.uCrownCol = crownLight.col; sh.uniforms.uCrownK = crownLight.k;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float crownTip; varying float vCrownTip;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrownTip = crownTip;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uCrownCol; uniform float uCrownK; varying float vCrownTip;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCrownCol * uCrownK * pow(vCrownTip, 2.5);');
+    };
+  }
+  pat.patch(headMat, 'zip-v3-head');
+  const matOf: Record<string, T.Material> = { ZipBody: bodyMat, ZipHead: headMat, ZipCrown: crownMat, ZipBrows: browMat, ZipEyes: eyeMat, ZipMouth: mouthMat, ZipRing: ringMat, ZipScarf: scarfMat };
 
   // ---------------------------------------------------------------- meshes: the file's weights on these bones
   const meshes: Record<string, T.SkinnedMesh> = {};
@@ -146,6 +170,13 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
     const uv1 = g.getAttribute('uv1'), color = g.getAttribute('color');
     if (name === 'ZipBody' && uv1 && color) { g.setAttribute('patternField', uv1); g.setAttribute('patternMask', color); }
     if (name === 'ZipCrown' && color) g.setAttribute('crownTip', color);
+    if (name === 'ZipHead' && uv1 && color) {
+      g.setAttribute('patternField', uv1); g.setAttribute('patternMask', color);
+      // the hair (u past 5) carries its height in the crown in v
+      const tip = new Float32Array(uv1.count);
+      for (let i = 0; i < uv1.count; i++) tip[i] = uv1.getX(i) > 5 ? uv1.getY(i) : 0;
+      g.setAttribute('crownTip', new T.BufferAttribute(tip, 1));
+    }
     if (uv1) g.deleteAttribute('uv1');
     if (color) g.deleteAttribute('color');
     const m = new T.SkinnedMesh(g, matOf[name] ?? bodyMat); m.name = name;
@@ -188,8 +219,16 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
     for (const n of ['UpperArm', 'LowerArm', 'Hand']) Ci[n + S] = Cq[n + S].clone().invert();
   }
   const armChain = (['L', 'R'] as const).flatMap(S => [['UpperArm' + S, null], ['LowerArm' + S, 'UpperArm' + S], ['Hand' + S, 'LowerArm' + S]] as [string, string | null][]);
+  // the hands open and easy: each finger bone turned open about its own axis (the file's), over whatever the clip says
+  const H = ZIP_V3_HANDS, open: [T.Bone, T.Quaternion][] = [];
+  for (const [n, ax] of Object.entries(info.fingerAxes ?? {})) {
+    if (!bones[n]) continue;
+    const a = n.startsWith('Thumb') ? H.thumb : n.endsWith('1') ? H.knuckle : H.middle;
+    open.push([bones[n], new T.Quaternion().setFromAxisAngle(new T.Vector3(...ax).normalize(), -a)]);
+  }
   const afterMix = () => {
     for (const [n, p] of armChain) { const q = bones[n].quaternion; q.multiply(Cq[n]); if (p) q.premultiply(Ci[p]); }
+    for (const [b, q] of open) b.quaternion.multiply(q);
   };
 
   // ---------------------------------------------------------------- motion, follow-through, face, patterns
@@ -212,13 +251,16 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
   const windW = new T.Vector3(), windBase = new T.Vector3(...ZIP_V3_WIND.dir).normalize();
   let windOverride: T.Vector3 | null = null;
 
-  const face = meshes.ZipBody, brows = meshes.ZipBrows;
-  const shapeNames = [...(info.shapes.ZipBody ?? []), ...(info.shapes.ZipBrows ?? [])];
+  const shaped = Object.keys(info.shapes).map(n => meshes[n]).filter(m => m?.morphTargetDictionary);
+  const shapeNames = [...new Set(Object.values(info.shapes).flat())];
   const shapeNow: Record<string, number> = {}, shapeWant: Record<string, number> = {};
   for (const n of shapeNames) shapeNow[n] = shapeWant[n] = 0;
   const setShape = (n: string, v: number) => {
-    for (const m of [face, brows]) { const i = m?.morphTargetDictionary?.[n]; if (i != null && m.morphTargetInfluences) m.morphTargetInfluences[i] = v; }
+    for (const m of shaped) { const i = m.morphTargetDictionary?.[n]; if (i != null && m.morphTargetInfluences) m.morphTargetInfluences[i] = v; }
   };
+  const E = ZIP_V3_EYES, eyeBones = [bones.EyeL, bones.EyeR].filter(Boolean);
+  const eyeAim = new T.Vector2(), eyeNow = new T.Vector2(); let eyeHold: T.Vector2 | null = null, glanceT = 1;
+  const eyeQ = new T.Quaternion(), eyeE = new T.Euler(0, 0, 0, 'YXZ');
   let feeling = 'calm', muted = false, crownLift = 0, crownLiftWant = 0, crownBright = 0, crownBrightWant = 0, ringK = 1, ringWant = 1, pulseK = 0, blinkT = 2.5, blinkK = 0, t = 0;
   const unlocked: string[] = [];
   let formLift = 0;
@@ -252,6 +294,17 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
     const bl = blinkK > 0 ? Math.sin(Math.PI * (1 - blinkK)) : 0; blinkK = Math.max(0, blinkK - dt / .16);
     const fk = 1 - Math.exp(-dt * 6);
     for (const n of shapeNames) { shapeNow[n] += (shapeWant[n] - shapeNow[n]) * fk; setShape(n, n === 'blink' ? Math.min(1, shapeNow[n] + bl) : shapeNow[n]); }
+    // the eyes: where they are told to look (look), else an easy glance now and then; a quick turn, as eyes move
+    glanceT -= dt;
+    if (!eyeHold && glanceT <= 0) {
+      glanceT = E.glanceEvery[0] + Math.random() * (E.glanceEvery[1] - E.glanceEvery[0]);
+      eyeAim.set((Math.random() * 2 - 1) * E.glance, (Math.random() * 2 - 1) * E.glance * .6);
+      if (Math.random() < .35) eyeAim.set(0, 0);
+    }
+    if (eyeHold) eyeAim.copy(eyeHold);
+    eyeNow.lerp(eyeAim, 1 - Math.exp(-dt * E.speed));
+    eyeE.set(eyeNow.y * E.pitch, -eyeNow.x * E.yaw, 0); eyeQ.setFromEuler(eyeE);
+    for (const b of eyeBones) b.quaternion.copy(eyeQ);
     pat.update(reduced ? 0 : dt);
     crownLight.col.value.copy(pat.colour); crownLight.k.value = crownBright * .5 * (.6 + .4 * pat.glow);
     pulseK = Math.max(0, pulseK - dt * 2);
@@ -264,6 +317,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
     voice(taken) { if (muted === taken) return; muted = taken; pat.mute(taken ? 1 : 0); applyFeeling(feeling, .8); if (!taken) pulseK = 1; },
     unlock(id) { const A = ZIP_V3_ABILITIES[id]; if (!A || unlocked.includes(id)) return; unlocked.push(id); formLift += A.crownLift ?? 0; marks(); applyFeeling(feeling, .8); },
     wind(w) { windOverride = w ? new T.Vector3(...w) : null; },
+    look(x, y = 0) { eyeHold = x == null ? null : new T.Vector2(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))); },
     state() { return { feeling, muted, unlocked: [...unlocked], crown: crownChains.bends(), scarf: scarfChains.bends(), height: info.height }; },
   };
   return {

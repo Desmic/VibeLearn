@@ -6,7 +6,7 @@
 saved without the sculpt (the script re-imports it).
 
 Run it in Blender (5.2) with `runpy.run_path(path, init_globals={"UPTO": "export", "__file__": path})`. Stages, in
-order: `body`, `paint`, `parts`, `rig`, `export`; `UPTO` stops after the one named. Add `"SHOTS": <folder>` (and
+order: `body`, `paint`, `parts`, `rig`, `head`, `export`; `UPTO` stops after the one named. Add `"SHOTS": <folder>` (and
 `"SHOT_TAG"`) to write EEVEE stills: front, side, back, three-quarter, face, and close-ups of calm, joy, sorrow and
 curiosity. About 60 s for the whole build (bakes on the CPU).
 
@@ -28,6 +28,15 @@ curiosity. About 60 s for the whole build (bakes on the CPU).
   Lock{0-7}{1,2}, ScarfKnot, Scarf{A,B}{1,2,3}: 69 bones. Body weights by bone heat; pieces by construction. Legs
   straightened to the rest; the **arms rest as sculpted (A pose, sheet 49)**: lowering them pushed the shoulders up
   into humps. Then the face's shape keys and the fields.
+- **head** (task ZC3, `build_zip_v3_head.py`, about 5 minutes): the head-only generation
+  (`../ai/zip-v3/zip-v3-head-hy3d-oneshot-20261220.glb`, 1.5M triangles, not in git) replaces the crown, brows, eyes
+  and mouth: placed on the neck, ears pressed flat on the source and remeshed (the forms), decimated to 11k triangles
+  (`ZipHead`: skin and hair, one mesh), body and head cut at z 1.30 and stitched (an 81-point ring, int attribute
+  `seam` equal on both sides), its own 2048 colour and normal baked, the eye openings rebuilt round two new balls
+  (`ZipEyes`, painted iris), the lips parted with a pocket behind, two lid caps for the blinks, the face's shape keys,
+  the eight lock bones moved onto its hair (soft weights), the fields carried over the neck (the hair split off along
+  its hairline, out of the patterns' reach), the body's neck brought to the head's skin tone. Every step is a function
+  of that file; `run_head()` runs them in order.
 - **export**: Draco GLB (level 10) with WEBP pictures (paint 2048, normal 1024; the 2048 normal stays in the .blend as
   `ZipNormalFull` for close shots), morph targets, skin, and the JSON (joints in the game's frame, shapes, feelings,
   visemes, fields, counts). Budget: 35,057 triangles, 5 materials (body+crown+brows, eyes, inner mouth, ring, scarf),
@@ -35,12 +44,15 @@ curiosity. About 60 s for the whole build (bakes on the CPU).
 
 ## The face
 
-Shape keys (morph targets). Body: `blink`, `blinkL`, `blinkR`, `wide`, `squint`, `open`, `smile`, `frown`, `pucker`,
-`ee`, `press`. Brows: `browUp`, `browSad`, `browAngry`. Eye turns: bones `EyeL`, `EyeR`. The JSON's `feelings` gives
+Shape keys (morph targets), since ZC3 all on `ZipHead`: `blink`, `blinkL`, `blinkR`, `wide`, `squint`, `open`,
+`smile`, `frown`, `pucker`, `ee`, `press`, `browUp`, `browSad`, `browAngry` (the lids are caps of skin that slide down
+over each ball from under the brow; the brows are the paint, moved with their skin; `open` turns the jaw). Eye turns:
+bones `EyeL`, `EyeR` (at each ball's middle; at rest each looks out through the middle of its opening). The JSON's `feelings` gives
 calm, joy, curiosity, sorrow, courage, fear, surprise and doubt as mixes of these; `visemes` the speech shapes (A E I
 O U M F). `Jaw` is a bone for later use; the mouth opens by the `open` shape today.
 
-Fingers curl toward the palm when a finger bone turns about its own +x.
+Fingers curl toward the palm when a finger bone turns about its own +x; the JSON's `fingerAxes` gives that axis per
+finger bone in the game's frame (the game opens the hands at rest by it: `ZIP_V3_HANDS` in `src/zip/zip-v3.ts`).
 
 ## Living-pattern fields (encoding)
 

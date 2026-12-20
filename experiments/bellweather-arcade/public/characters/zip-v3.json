@@ -1,7 +1,7 @@
 {
- "height": 1.5953,
- "headTop": 1.5545,
- "head": 1.4615,
+ "height": 1.6409,
+ "headTop": 1.5099,
+ "head": 1.4392,
  "chest": 1.0727,
  "order": [
   "Hips",
@@ -125,9 +125,9 @@
    "Neck"
   ],
   "EyeL": [
-   -0.046,
-   1.4352,
-   -0.0444,
+   -0.028,
+   1.4369,
+   -0.0707,
    "Head"
   ],
   "BrowL1": [
@@ -149,9 +149,9 @@
    "Head"
   ],
   "EyeR": [
-   0.046,
-   1.4352,
-   -0.0444,
+   0.0294,
+   1.4373,
+   -0.0707,
    "Head"
   ],
   "BrowR1": [
@@ -179,99 +179,99 @@
    "Head"
   ],
   "Lock01": [
-   0.0371,
-   1.5335,
-   -0.0284,
+   0.0682,
+   1.5841,
+   -0.0305,
    "Head"
   ],
   "Lock02": [
-   0.0579,
-   1.5484,
-   -0.0245,
+   0.0865,
+   1.6097,
+   -0.0371,
    "Lock01"
   ],
   "Lock11": [
-   -0.0583,
-   1.4661,
-   0.0507,
+   -0.0459,
+   1.4923,
+   0.1175,
    "Head"
   ],
   "Lock12": [
-   -0.0718,
-   1.473,
-   0.0635,
+   -0.0562,
+   1.4976,
+   0.1427,
    "Lock11"
   ],
   "Lock21": [
-   0.0493,
-   1.4869,
-   0.056,
+   0.1118,
+   1.4999,
+   0.0601,
    "Head"
   ],
   "Lock22": [
-   0.0728,
-   1.4992,
-   0.0634,
+   0.1519,
+   1.5184,
+   0.0811,
    "Lock21"
   ],
   "Lock31": [
-   -0.0357,
-   1.5354,
-   0.0227,
+   0.0577,
+   1.577,
+   0.0788,
    "Head"
   ],
   "Lock32": [
-   -0.0424,
-   1.556,
-   0.0295,
+   0.0787,
+   1.6014,
+   0.0948,
    "Lock31"
   ],
   "Lock41": [
-   0.0103,
-   1.5377,
-   0.0455,
+   -0.0156,
+   1.5861,
+   -0.0141,
    "Head"
   ],
   "Lock42": [
-   0.0303,
-   1.5507,
-   0.06,
+   -0.031,
+   1.5976,
+   -0.0207,
    "Lock41"
   ],
   "Lock51": [
-   0.0691,
-   1.4736,
-   0.0122,
+   0.0845,
+   1.5243,
+   -0.0384,
    "Head"
   ],
   "Lock52": [
-   0.089,
-   1.4855,
-   0.017,
+   0.1012,
+   1.5338,
+   -0.0443,
    "Lock51"
   ],
   "Lock61": [
-   -0.0121,
-   1.5433,
-   -0.0396,
+   0.0751,
+   1.4773,
+   0.126,
    "Head"
   ],
   "Lock62": [
-   -0.0116,
-   1.5692,
-   -0.0363,
+   0.0944,
+   1.4771,
+   0.1538,
    "Lock61"
   ],
   "Lock71": [
-   -0.0021,
-   1.4587,
-   0.0909,
+   0.1037,
+   1.5502,
+   0.0519,
    "Head"
   ],
   "Lock72": [
-   -0.0054,
-   1.4703,
-   0.1082,
+   0.1392,
+   1.5778,
+   0.0709,
    "Lock71"
   ],
   "ScarfKnot": [
@@ -510,8 +510,110 @@
   ]
  },
  "fingerCurl": "turn a finger bone about its own +x to curl it toward the palm",
+ "fingerAxes": {
+  "ThumbL1": [
+   0.0052,
+   0.1599,
+   0.9871
+  ],
+  "ThumbL2": [
+   -0.0079,
+   -0.2443,
+   0.9697
+  ],
+  "IndexL1": [
+   -0.0022,
+   0.084,
+   0.9965
+  ],
+  "IndexL2": [
+   -0.0,
+   0.0018,
+   1.0
+  ],
+  "MiddleL1": [
+   0.0002,
+   -0.0021,
+   1.0
+  ],
+  "MiddleL2": [
+   -0.0103,
+   0.1159,
+   0.9932
+  ],
+  "RingL1": [
+   -0.0047,
+   0.0445,
+   0.999
+  ],
+  "RingL2": [
+   0.0023,
+   -0.0215,
+   0.9998
+  ],
+  "LittleL1": [
+   0.0002,
+   -0.026,
+   0.9997
+  ],
+  "LittleL2": [
+   0.0011,
+   -0.1394,
+   0.9902
+  ],
+  "ThumbR1": [
+   0.0047,
+   -0.0882,
+   -0.9961
+  ],
+  "ThumbR2": [
+   -0.0093,
+   0.1754,
+   -0.9845
+  ],
+  "IndexR1": [
+   -0.0006,
+   -0.0489,
+   -0.9988
+  ],
+  "IndexR2": [
+   -0.0001,
+   -0.0099,
+   -1.0
+  ],
+  "MiddleR1": [
+   0.0002,
+   0.0033,
+   -1.0
+  ],
+  "MiddleR2": [
+   -0.0058,
+   -0.0772,
+   -0.997
+  ],
+  "RingR1": [
+   -0.0015,
+   -0.0219,
+   -0.9998
+  ],
+  "RingR2": [
+   0.0022,
+   0.0318,
+   -0.9995
+  ],
+  "LittleR1": [
+   -0.0017,
+   -0.0174,
+   -0.9998
+  ],
+  "LittleR2": [
+   0.0136,
+   0.1402,
+   -0.99
+  ]
+ },
  "shapes": {
-  "ZipBody": [
+  "ZipHead": [
    "blink",
    "blinkL",
    "blinkR",
@@ -522,9 +624,7 @@
    "frown",
    "pucker",
    "ee",
-   "press"
-  ],
-  "ZipBrows": [
+   "press",
    "browUp",
    "browSad",
    "browAngry"
@@ -608,22 +708,21 @@
  },
  "fields": {
   "uv1": "Field: u = metres over the skin from the chest ring, v = lane round the ring (0..1)",
-  "color": "body Color: R cell mask, G region (0 trunk/legs, .25 arms, .5 hands, .75 head, 1 face), B bend; crown and scarf Color R: 0 at a lock's root (or the collar) .. 1 at its tip"
+  "color": "body and head Color: R cell mask, G region (0 trunk/legs, .25 arms, .5 hands, .75 head, 1 face), B bend; scarf Color R: 0 at the collar .. 1 at its tip",
+  "hair": "ZipHead's hair: uv1 u = 9 (out of the patterns' reach), v = height in the crown, 0 root .. 1 tip"
  },
- "triangles": 35057,
+ "triangles": 33905,
  "materials": [
   "ZipBody",
   "ZipEye",
-  "ZipMouthInside",
+  "ZipHead",
   "ZipRing",
   "ZipScarf"
  ],
  "meshes": [
   "ZipBody",
-  "ZipBrows",
-  "ZipCrown",
   "ZipEyes",
-  "ZipMouth",
+  "ZipHead",
   "ZipRing",
   "ZipScarf"
  ],

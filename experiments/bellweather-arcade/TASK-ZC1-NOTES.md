@@ -170,3 +170,49 @@ Part 3 (the animation set) waits for the new head. Then: fewer, cleaner lines pe
   `quality/zc1/24-default-high-844x390-{play,walk,run,close-front,close-3q}.png`.
 - Seen: at the start the story's feeling lights him with a lot of fine teal/gold lines on arms and legs: busier
   than the sheets' few strokes.
+
+## Part 3: the head (task ZC3, 20 Dec; brief `docs/briefs/task-ZC3.md`)
+
+Working notes, newest last. Script: `authoring/characters/zip-v3/build_zip_v3_head.py` (stage `head` of
+`build_zip_v3.py`, run after `rig` and before `export`).
+
+- Head source `ai/zip-v3/zip-v3-head-hy3d-oneshot-20261220.glb`: one closed manifold once welded (750k points,
+  1.5M triangles; the file splits at UV seams). Placed by `HEAD_PLACE`: turned to face +Y, the face's middle at
+  x 0, scale .41 (eye to chin .11 m, as the old head), chin at z 1.325, neck centred on the body's neck.
+- Eyes measured on its paint: iris centres x +-.038, z ~1.433; the openings ~4.4 cm wide, ~3.5 cm high.
+- Ears: flattened on the 1.5M source (`flatten_ears`: a biharmonic membrane over each ear, voxel remesh .9 mm ->
+  `HeadHigh`, the forms the normal map is baked from); their paint is drawn in from the skin round them after the bake.
+- Game head `ZipHead`: decimated to 11,000 triangles (`HEAD_TRIS`), skin and hair one mesh. Body cut at z 1.300,
+  head at 1.302; an 81-point ring stitched with a 2 mm strip (int attribute `seam` on both sides, same numbers).
+- Bake: Cycles, colour from the source paint and normal from `HeadHigh`, 2048 each (`ZipHeadPaint`, `ZipHeadNormal`),
+  about 100 s with the clean-up.
+- Eyes (`measure_eyes`, `cut_eyes`, `make_eyeballs`): the openings found on the paint (flood from the iris), 40 x 23 mm,
+  the region rebuilt round them (56-point ring on the outline, margin 4.5 mm, depth smoothed), balls r 32 mm fitted
+  under the ring, the ring turned in onto the ball as a rim; iris painted (`ZipHeadIris`, 512), each ball looks out
+  through the middle of its opening at rest (gaze about 35 degrees outward). Looks right from front and 3/4.
+- Dev note: reloading the script in Blender must not copy the old module's globals over the new (`G` is `globals()`).
+- Next: mouth (slit and pocket), face shapes on `ZipHead`, weights, crown, fingers, export, game.
+- Mouth (`cut_mouth`): the lips' parting line measured on the paint (z = 1.3699 + 6.14 x^2, corners x +-.034), the
+  region rebuilt with it as an edge, ripped (upper and lower lip own points), a pocket behind (dark: one texel of the
+  head paint at the line painted .13/.035/.045). New faces take their neighbours' winding (`propagate_winding`; a global
+  recalculation flipped whole regions). 13 faces where the upper lid's shell folds over itself are drawn flat.
+- Lids (`add_lids`): the generation's upper lid is a shell of lashes; turning it showed its black underside, so each eye
+  has a cap of skin just outside the ball, hidden under the brow at rest, that slides down to the lower edge on a blink.
+- Face shapes on `ZipHead` (`face_shapes`, the old 14 names). Seen in Blender and the game: blink closes, joy, surprise
+  and sorrow read; sorrow is the weakest (the sculpt smiles at rest).
+- Rig (`head_rig`): EyeL/R at the balls' middles; the 8 lock clumps re-found on the new hair (k-means), weights soft
+  (at most .42 at a tip); the neck from the uncut body's weights, the seam's copies exactly the body's.
+- Fields (`head_fields`): u carried over the neck from the body's edge; hair u 9, v = height in the crown (the crown's
+  light). The hair is split from the skin along its hairline (`split_hairline`): with shared points one triangle swept
+  every distance and drew a dashed line on his hairline in the game. Shared custom normals keep the shading whole.
+- Textures: the empty texels between islands filled (push-pull) so mips don't pull black into the hair's edges.
+- Hands (game, `src/zip/zip-v3.ts`): each finger bone opened at rest about its own axis (JSON `fingerAxes`,
+  `ZIP_V3_HANDS`); eyes: `ZIP_V3_EYES` glances, `v3.look(x, y)`.
+- Exported: 33,905 triangles (ZipHead 11,958, ZipEyes 1,944, body 18.5k, ring, scarf), 5 materials, 5 meshes,
+  1.18 MB; pictures ZipHeadPaint and ZipHeadNormal 2048 (WEBP), iris 512.
+- By hand, not by the script end to end: the live .blend was built step by step with the script's own functions, in a
+  slightly different order (lids, hairline split, fills after the rig). `run_head()` puts them in order but has NOT been
+  run from a fresh `rig` stage; its first run may need fixing (notably `head_low(hi)` decimating the earless HeadHigh).
+- Game (RTX, 844x390 High, muted, one window): no page errors; pictures `quality/zc1/31-head-*.png` (play, close,
+  feelings, face-* close-ups from a lens in front of him, eyes looking four ways, side, back, neck, hands, run, walk).
+  GPU timer, `courtviews` wake view, 1920x1080 High: 11.53 ms median (nvidia-smi 416 MiB, 0 % before).
