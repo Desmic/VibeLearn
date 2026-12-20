@@ -1,6 +1,17 @@
 # Daily log
 
-This log covers the VibeLearn project from 7 September 2026 to 20 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+This log covers the VibeLearn project from 7 September 2026 to 21 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+
+## Monday 21 December 2026
+
+- Night, Desmic away from his PC ("I'm away from my pc, do what you can, you have my permission"). Three workers ran in the one copy, sharing the game window lock.
+- Zip (ZC5, second and third pass; the worker is finished): hair warm pearl, a softer mouth, lighter brows, effort and resolve told apart, three story reactions (bow, startle, get up); then his body rebuilt as clean warm pearl once the dark blotches were traced to the generator's baked colour map. 2.88 MB to 1.61 MB. Still short: a little grey on the old terrace at low sun, uneven scale cells.
+- The opening area (OA1, third pass landed, fourth running): houses with lit windows on the far shore, a canopy skirt on the great tree, warm hanging isles, a rail at the lake side. The fourth pass clears the old lower town out of the lake and remakes the canopy and the near palette.
+- The court's people (AN4, two passes): a gardener works a bed, two lean at the rail looking at the wall of water, two sit under the tree and talk, stretch and get up, the dozer on the bench wakes when Zip comes near, the talking pair take turns. The twelve generated people's eyelids were rebuilt (they had faced into the head and taken the cheek's colour). People vanishing after three and a half minutes (a long step blowing up the gaze and cloth springs) was found and fixed.
+- Supervisor's own: Mira's hand greets Zip once, silently; the old bell-ringer machine is hidden in the remade court; Zip starts when a thing first grows; the court is now told of every thing the new play makes, so one near looks and one sitting claps.
+- Ten more library motions bought from Meshy for everyday life (30 credits; 305 left) and baked.
+- The opening film is being re-shot in the remade court with the new Zip and the real crowd (FL2, running).
+- Nothing was seen moving at true speed by the supervisor or heard by anyone; Astra's one batched review ([brief AV2](briefs/task-AV2.md)) waits for Desmic at the PC.
 
 ## Sunday 20 December 2026
 

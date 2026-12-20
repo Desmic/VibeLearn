@@ -203,6 +203,7 @@ export function buildPlay(o: PlayOpts) {
   function made(t: Thing, at: T.Vector3) {
     /* (task PL4, AV1: one success cadence was used for everything; a wish lands with its own soft sound, the cadence is kept for what is solved) */ sfx.pop(); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
     if (phase === 'all' && madeCount === 0) api.onFirstMade?.(at.clone());
+    if (phase === 'all') api.onMade?.(at.clone());
     if (phase === 'all') { if (madeCount === 0) later(1.8, () => town(PLAY_TOWN.made, at)); else town(PLAY_TOWN.made, at); madeCount++; if (madeCount === 2 && pageState === 'waiting') later(2.5, loosePage); }
     if (phase === 'words') checkProblems(t);
     if (pageState === 'loose') checkPage(t);
@@ -844,6 +845,8 @@ export function buildPlay(o: PlayOpts) {
     onSealOpen: null as null | (() => void),
     /** (round 2) the first thing made (the run shows his face near) */
     onFirstMade: null as null | ((at: T.Vector3) => void),
+    /** every thing made while he has all his words (the court's people may answer it) */
+    onMade: null as null | ((at: T.Vector3) => void),
     settle, /** (the play is held during a directed scene: the run drives the settling) */ settleTick: (dt: number) => tickSettle(dt), get pagesOn() { return wayPages.filter(p => p.state === 'shown').map(p => p.i); },
     /** marks for the say line: after the loss a word he has not met is drawn with the wave (it will fall as letters) */
     marks(text: string) { if (phase === 'all') return null; return text.split(/\s+/).filter(Boolean).map(tok => { const w = freeWords(o.spec, tok)[0]; return !w || fillers.has(w) ? null : met.has(w) ? null : borrowed.has(w) ? 'fresh' as const : 'nonsense' as const; }); },

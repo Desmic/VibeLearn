@@ -290,6 +290,8 @@ export function buildFirstRun(o: FirstRunOpts) {
         p.onSealOpen = () => { prevOpen?.(); if (phase === 'after') { sealOpenAt = t; later(1.5, () => express('resolve', .6)); } };
         // (round 2, ZC4) the first making: his delight, seen near
         p.onFirstMade = (at: T.Vector3) => { express('delight', .35); later(3, () => express(null, 1)); faceShot(at, 2.2); };
+        // the court's people see what he makes (one near looks and laughs, one sitting near stands and claps); the thing stays the play's
+        p.onMade = (at: T.Vector3) => { later(1.1, () => { if (phase === 'play') court()?.offer(at, null, 9); }); };
       }
       if (from === 'warden') later(2, come);
       if (from === 'gate') { phase = 'after'; later(1, toGate); }
