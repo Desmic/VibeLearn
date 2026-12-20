@@ -87,3 +87,61 @@ flipping between 7 and 14 ms states, CPU bound (main thread 94-98 % busy); not b
 - A/B the people LOD on one build (a URL switch) when no one else rebuilds; watch passing looks with a real walk.
 - Spots for the supervisor: stepping stones are where Zip's walks cross (no sitter there); a seat under the tree.
 - Not done: eyelids (in GLBs, not mine), the film's wide-frame faces (FILM_CROWD), Mira's skirt on bends; shrug lift built, not watched.
+
+# Second pass (supervisor, after f0508ad)
+## Built
+- body-motion `over(name)`: a second clip's upper body (chest .55, neck .35, arms and hands whole) laid over what plays, eased
+  in and out (its own mixer, sampled after the clip under it); a clip can also play backwards (`back`, from its end).
+- repertoire: `over`, `back`, and postures (`at`/`to`): the floor sitters sit (SitFloor), talk with their hands seated (+TalkHands,
+  +TalkPassion), stretch (+ReachUp), now and then get up (CMU GetUpSit), stand a while, and sit down again (GetUpSit backwards).
+  cmu-other now loaded in the morning (painted-life).
+- rail: the lean held, the lean at another pace (weight shifted), a point up at the town from the lean (+PointFar), a slow push
+  off to arms folded (blend 1.8-2.4 s); no plain Waiting.
+- the pair: the listener stands still (the standing clip), slow nods (Agree), Listen; the listener turns to the teller (.85, the
+  teller .4) and back in the recorded talk; a beat of both still (1.2-2 s) between turns.
+- doze: one dozing on the bench wakes when Zip comes within 4.2 m: Doze to ChairSit in .3 s with the recorded startle's upper body
+  over it, eyes on Zip 3.2 s, a start on the face; then sits on (no getting up at once). `__vlCourtScene.sitIdle(id, clip)` for probes.
+- ClapSit no longer needs someone near enough to take the made thing.
+- passing looks: Zip's speed from his movement (not only the stick's), so a carried or set Zip is looked at too.
+- `plod=0`: the people's level of detail as before AN4.
+- NaN fix: the gaze springs (head, chest) and the cloth spring now step at most 1/30 s. The first pass let a far or unseen person
+  be moved with a step up to .2 s; the explicit spring went unstable and their bones went NaN (they vanished: seen at about 220 s
+  into a run, the kite group by the stream, twists, the weaver).
+- lids (authoring/characters/people/build_meshy_person.py; all twelve rebuilt with Blender 5.2): every face gets PM3's lid band,
+  nine rows and lid normals; the lid's ends come to a point; the lid's one point of the maps is chosen where the colour is the
+  cheek's, does not vary nearby and the normal map is flat. Before: weaver/baker (older five) a grey mosaic disc; child, cloud,
+  topknot pale or grey discs.
+## Measurements: the people's level of detail, on and off (plod=0), one build, alternating, an4-time.mjs (morning, RTX, High)
+GPU before each: 281 MiB, 0 %.
+| run | median | p90 | p99 | over15 | people ms/frame | GPU ms |
+|---|---|---|---|---|---|---|
+| on1 | 13.9 | 20.8 | 21.0 | 20.2 % | 0.96 | 7.27 |
+| off1 | 13.9 | 20.9 | 21.0 | 27.7 % | 1.17 | 8.24 |
+| on2 | 13.9 | 20.9 | 27.7 | 34.0 % | 1.08 | 6.89 |
+| off2 | 20.8 | 20.9 | 27.9 | 55.4 % | 1.89 | 8.20 |
+| on3 | 7.0 | 14.0 | 20.9 | 4.6 % | 0.63 | 8.45 |
+| off3 | 13.9 | 20.8 | 21.0 | 20.0 % | 1.11 | 7.31 |
+People: 0.89 ms on against 1.39 off (paired gaps .21, .81, .48): it earns about 0.5 ms. Slowest tenth: 20.8-20.9 both ways in
+two pairs, 14.0 against 20.8 in the third; frames over 15 ms fewer with it on in all three pairs (20/34/5 % against 28/55/20 %).
+## Lids, found and fixed (second and third rebuild)
+- Cause 1 (the main one): the lid's triangles were wound facing into the head, so from the front the lid was a back face; the
+  people's material is two-sided and turned its normal inward: unlit, washed by the rim light: a pale or grey disc.
+  Now wound outward (closed-shape normal -y, out of the face).
+- Cause 2: folded shut, the lid's rows all lay on one line; zero-area triangles got no normal. The rows now sit .05 mm apart.
+- Cause 3: the lid's one point of paint came from the cheek below the eye (the brightest skin: Meshy baked light into the paint).
+  It is now the face's skin round the eye nearest the ring's median colour, where the paint and the normal map are flat.
+- Older five (weaver, baker, gardener, tuner, kiter): PM3's lid band and normals were off for them; now on for all.
+- Strip: quality/an4/r2/lids-strip.jpg (before | after, open, half, shut; five people; weaver's "before" lens caught her hair).
+  After: a skin lid with the lash line along its edge on all five; the child's right lid is a touch dark and warm.
+- Sizes: every GLB within +0.44 % of before. Backups of the old files: _scratch_review/an4/lids-before/.
+## NaN check after the fix
+an4-nan.mjs, 110 checks a few seconds apart (about 5 min), Zip far away: 110 of 110 with no NaN bone (before: from check 69 on).
+## ClapSit
+In the city level, PF2's play takes what Zip says (dream.ts: `if (play) { play.say(text); return; }`), so cityDelivery and
+court.offer are never reached: no thing made by saying reaches the court, so nobody claps. Checked with `&play=old`.
+With `&play=old` the court is offered both things (kite, lantern; offer() returns true, the bench sitter 4.6 m away), but the
+frames (quality/an4/r2/make-old) are blurred by depth of field at that lens and do not show the clap clearly: ClapSit not seen.
+## Next
+- ClapSit in the city level needs PF2's play to call the court's offer when a thing is made (src/city/play.ts: not mine).
+- The bells: no ring event to hang a look-up on. The child does not travel, so it never runs past the dozer.
+- The child's right lid a touch dark; the lid's lash line could be thinner on the baker.

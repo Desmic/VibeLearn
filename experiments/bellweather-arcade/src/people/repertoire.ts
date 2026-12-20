@@ -20,6 +20,12 @@ export interface Piece {
   blend?: [number, number];
   /** a loop starts at a random place in itself (default true); false: from its start */
   anywhere?: boolean;
+  /** played backwards, from its end (a getting-up clip played as sitting down) */
+  back?: boolean;
+  /** (task AN4) another clip's upper body over it (hands that talk, a stretch: people/body-motion.ts over) and its pace */
+  over?: string; overPace?: number; overLoop?: boolean;
+  /** the posture it is played from ('floor': sitting on the ground; default: any) and the one it leaves them in */
+  at?: string; to?: string;
 }
 
 export interface Turn { piece: Piece; opts: PlayOpts; secs: number }
@@ -27,15 +33,17 @@ export interface Turn { piece: Piece; opts: PlayOpts; secs: number }
 const pick = (r: [number, number], rnd: () => number) => r[0] + (r[1] - r[0]) * rnd();
 
 /** the next piece after `last` (an index, -1 at first), drawn by weight; its play options and how long it lasts */
-export function nextPiece(list: Piece[], last: number, rnd: () => number): { i: number; turn: Turn } {
+export function nextPiece(list: Piece[], last: number, rnd: () => number, posture?: string): { i: number; turn: Turn } {
   let total = 0;
-  const ok = list.map((p, i) => (list.length > 1 && i === last ? 0 : p.weight ?? 1));
+  const fits = (p: Piece) => !p.at || !posture || p.at === posture;
+  const ok = list.map((p, i) => (!fits(p) || (list.length > 1 && i === last) ? 0 : p.weight ?? 1));
+  if (!ok.some(w => w > 0)) list.forEach((p, i) => { if (fits(p)) ok[i] = p.weight ?? 1; });
   for (const w of ok) total += w;
   let x = rnd() * total, i = 0;
   for (; i < list.length - 1; i++) { x -= ok[i]; if (x <= 0 && ok[i] > 0) break; }
   if (!ok[i]) i = ok.findIndex(w => w > 0);
   const p = list[Math.max(0, i)], speed = pick(p.pace ?? [.9, 1.05], rnd), blend = pick(p.blend ?? [.55, .85], rnd);
   const secs = pick(p.hold ?? (p.once ? [0, 0] : [7, 13]), rnd);
-  const opts: PlayOpts = p.once ? { hold: true, speed, blend } : { loop: true, speed, blend, from: p.anywhere === false ? 0 : rnd() };
+  const opts: PlayOpts = p.once ? { hold: true, speed: p.back ? -speed : speed, blend, from: p.back ? 1 : 0 } : { loop: true, speed, blend, from: p.anywhere === false ? 0 : rnd() };
   return { i: Math.max(0, i), turn: { piece: p, opts, secs } };
 }

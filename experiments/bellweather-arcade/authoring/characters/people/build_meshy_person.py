@@ -359,7 +359,10 @@ def stage_hang():
 # ── face: the lids (a shell of the eyelid's own paint over each eye, folded into the lash line at rest, spread down over
 # the eye by the shape `blink`), a dark mouth behind parted lips, and the shapes the game's face drives by name
 # (kit/face-rig.ts): smile, open, press, browUp, browSad. The painted eyes cannot turn. ──
-LID = {'cols': 12, 'rows': 6, 'over': 1.15, 'lift': .0016}
+LID = {'cols': 12, 'rows': 6, 'over': 1.15, 'lift': .0016,
+       # (task AN4) the lid's ends come to a point at the eye's corners (a floor of a quarter of its height left a square
+       # step there: jagged close up)
+       'corner': .06, 'fold': .00005}
 
 
 def tri_uv(me, poly_i, p):
@@ -388,6 +391,16 @@ def darkest_uv(lo):
 
 
 _PX = {}
+def map_at(uv, which='Normal', r=0):
+    """(task AN4) a map's value at a UV, and (r > 0) how much it varies in the (2r+1)^2 texels round it"""
+    if which not in _PX:
+        im = bpy.data.images[name(which)]; n = im.size[0]; px = np.empty(n * n * 4, dtype=np.float32); im.pixels.foreach_get(px)
+        _PX[which] = px.reshape(n, n, 4)[:, :, :3]
+    a = _PX[which]; n = a.shape[0]; y, x = min(n - 1, max(0, int(uv[1] * n))), min(n - 1, max(0, int(uv[0] * n)))
+    if not r: return a[y, x]
+    w = a[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1].reshape(-1, 3); return a[y, x], float(w.std(0).mean())
+
+
 def paint_at(uv):
     """the colour paint at a UV (the reduced colour map)"""
     if 'px' not in _PX:
@@ -413,7 +426,7 @@ def stage_face():
         verts, uvs, closed, nrms = [], [], [], []
         for i in range(C + 1):
             u = -1 + 2 * i / C; x = ex + u * HW; cap = math.sqrt(max(0., 1 - u * u)) ** .8
-            top = ez + HH * max(cap, .25); bot = ez - HH * max(cap, .25) * 1.02
+            top = ez + HH * max(cap, LID['corner']); bot = ez - HH * max(cap, LID['corner']) * 1.02
             for j in range(R + 1):
                 t = j / R
                 # where it lies, closed: from the lash line at the top down to the lower lid
@@ -422,7 +435,9 @@ def stage_face():
                 closed.append(hit + nrm * P.get('lidLift', LID['lift'])); nrms.append(nrm.normalized())
                 # at rest: folded into the lash line
                 h0, n0, _ = surface(bvh, x, top); h0 = h0 if h0 is not None else hit
-                verts.append((h0 + (n0 if n0 is not None else nrm) * P.get('lidLift', LID['lift'])))
+                # (task AN4) its rows a hair apart (.05 mm), not one line: folded flat the triangles had no area, so no normal
+                # could be kept on them (the closed lid was lit at random)
+                verts.append((h0 + (n0 if n0 is not None else nrm) * P.get('lidLift', LID['lift']) + Vector((0, 0, -j * LID['fold']))))
                 uvs.append(j == R)
         # its paint: the eyelid's skin (one point above the eye) and, on its lower edge, the painted lash line (one point at
         # the top of the eye): one colour and a lash, so no seam of the atlas can cross it
@@ -432,16 +447,40 @@ def stage_face():
         cands = [tri_uv(me, c[2], c[0]) for c in cands if c[0] is not None]
         ck = surface(bvh, ex, ez - hh * 3.2); cheek = paint_at(tri_uv(me, ck[2], ck[0])) if ck[0] is not None else np.array([.7, .5, .4])
         uv_skin = min(cands, key=lambda u: np.linalg.norm(paint_at(u) - cheek)) if cands else (0, 0)
+        # (task AN4) the whole lid is one point of the maps, so that point decides how the closed eye reads: one of the face's
+        # skin round the eye (above it, beside it, the cheek), nearest the cheek's colour, where the paint does not change
+        # nearby (the compressed, filtered map blends a point's neighbours in) and where the normal map is flat (a tilted
+        # normal there lit the whole lid as one pale or grey disc)
+        if P.get('lidPick', True):
+            pool = []
+            for gx in np.linspace(-2.6, 2.6, 9):
+                for gz in np.linspace(-4.2, 3.4, 13):
+                    if abs(gx) < 1.25 and abs(gz) < 1.4: continue   # not the painted eye itself
+                    c = surface(bvh, ex + gx * hw, ez + gz * hh)
+                    if c[0] is not None: pool.append(tri_uv(me, c[2], c[0]))
+            # the colour wanted: the skin round the eye as a whole (the median of the ring: Meshy baked light into the paint,
+            # and the cheek below the eye is its brightest, so a lid of the cheek's paint read as a pale disc)
+            ring = np.median(np.array([map_at(u, 'Colour') for u in pool]), axis=0) if pool else cheek
+            def cost(u):
+                col, cs = map_at(u, 'Colour', 2); nr, ns = map_at(u, 'Normal', 2)
+                return float(np.linalg.norm(col - ring)) + 1.5 * cs + 2 * float(np.linalg.norm(nr - np.array([.5, .5, 1.]))) + 2 * ns
+            if pool: uv_skin = min(pool + [uv_skin], key=cost)
         las = [surface(bvh, ex, ez + hh * (.5 + .1 * i)) for i in range(8)]
         las = [tri_uv(me, c[2], c[0]) for c in las if c[0] is not None]
         uv_lash = min(las, key=lambda u: float(paint_at(u).sum())) if las else uv_skin
+        if P.get('lidPick', True):
+            if las: uv_lash = min(las, key=lambda u: float(paint_at(u).sum()) + 3 * map_at(u, 'Colour', 2)[1] + float(np.linalg.norm(map_at(u) - np.array([.5, .5, 1.]))))
+            log('lid', side, 'skin', np.round(map_at(uv_skin, 'Colour'), 2), 'normal', np.round(map_at(uv_skin), 2), 'cheek', np.round(cheek, 2), 'ring', np.round(ring, 2))
         uvs = [uv_lash if q else uv_skin for q in uvs]
         bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
         bv = [bm.verts.new(v) for v in verts]
         for i in range(C):
             for j in range(R):
                 a, b, c, d = i * (R + 1) + j, (i + 1) * (R + 1) + j, (i + 1) * (R + 1) + j + 1, i * (R + 1) + j + 1
-                for tri in ((a, b, c), (a, c, d)):
+                # (task AN4) wound to face out of the head (-y), as its normals do: wound the other way it was a back face
+                # seen from the front, and the people's two-sided material turned its normal inward (unlit, rim-washed: a
+                # pale or grey disc where the eye closed)
+                for tri in ((a, c, b), (a, d, c)):
                     f = bm.faces.new([bv[q] for q in tri])
                     # (task PM3, `lidBand`) one paint per face: the skin, and the last row the lash (a face with both
                     # spread the atlas between them over the lid: a mosaic)
@@ -679,6 +718,9 @@ STAGES = ['load', 'low', 'lips', 'rig', 'hang', 'material', 'face', 'mask', 'exp
 def setup(who):
     global P
     P = dict(PEOPLE[who]); P['Name'] = who.capitalize(); P['who'] = who; _J.clear()
+    # (task AN4) every face's lids as PM3 made the child's: one paint per row with the lash on the last (no mosaic of the
+    # atlas across it), nine rows, lit as the skin they close over (the rest shape folds them into one line: no normals)
+    for k, v in (('lidBand', True), ('lidRows', 9), ('lidNormals', True)): P.setdefault(k, v)
 
 
 def run(who, upto='save', start='load'):

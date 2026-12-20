@@ -21,7 +21,7 @@ import { SEAGREEN_RIG } from './rigs/seagreen';
 import { TAILS_RIG } from './rigs/tails';
 import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, PEOPLE_PALETTE, PEOPLE_SHRUG, townLife, type Motion } from './people-acting';
 import { useClipFiles } from './clip-library';
-import { createBodyMotion, type PlayOpts } from './body-motion';
+import { createBodyMotion, type PlayOpts, type OverOpts } from './body-motion';
 import { nextPiece, type Piece } from './repertoire';
 import { mapMouth } from '../kit/lipsync';
 import { PEOPLE_MOUTH } from '../worlds/first-words-mouths';
@@ -79,8 +79,14 @@ export interface RealPerson extends Townsperson {
    *  or a motion stops it); null: the base clip alone. (task AN4) or a repertoire: pieces chained with varied holds and
    *  paces, never the same piece twice running (people/repertoire.ts) */
   idle(name: string | Piece[] | null, o?: PlayOpts): void;
+  /** (task AN4) a clip's upper body over what they do (body-motion over) */
+  over(name: string | null, o?: OverOpts): void;
+  readonly overing: string | null;
   /** (task AN1) the clip acted now, how far in (s), and whether a held one has reached its end */
   readonly acting: { name: string | null; t: number; done: boolean };
+  readonly watching: T.Vector3 | null;
+  /** (probes) the painted lids held at this much closed (null: their own blinking) */
+  lidHold: number | null;
   /** (task PM3, the casting's checks) how this one is set apart: tint, size, pace */
   readonly variant: PersonVariant;
 }
@@ -142,6 +148,9 @@ const madeGeo = new Map<Who, T.BufferGeometry[]>();
 /** (task PM2) the time the real people's updates take (ms, summed; probes read window.__vlPeopleTime) */
 export const PEOPLE_TIME = { ms: 0, calls: 0 };
 /** (task PM2) the distances (m, from the lens) past which a person's bones are set 30 and 20 times a second */
+/** (task AN4) `plod=0`: the people's level of detail as it was before AN4 (A/B: off screen past 18 m at 10 Hz, every
+ *  distance's feet locked) */
+const PLOD = typeof location === 'undefined' || new URLSearchParams(location.search).get('plod') !== '0';
 export const PEOPLE_LOD = { near: 7, far: 12,
   /** (task AN4) past `farther` m, 15 a second; unseen (not drawn for 250 ms) or past `off` m, `offHz` a second; the feet
    *  held down (two-bone solves) only within `feet` m, where a sliding foot can be seen */
@@ -259,7 +268,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   // it is on, when a once-piece reached its end, the index played last; `force`: a new list was given, change now
   let rep: Piece[] | null = null, repClip: string | null = null, repT = 0, repSecs = 0, repOnce = false, repDone = -1, repLast = -1, repForce = false;
   const ours = (n: string | null) => !!n && n === repClip;
-  let repFrom: number | null = null;
+  let repFrom: number | null = null, posture: string | undefined;
   let looking = false, felt: string | null = null, emptyK = 0, curlWant: [number | null, number | null] = [null, null];
   const curlNow = [F.curlRest, F.curlRest];
   const look = new T.Vector3(), lp = new T.Vector3(), np = new T.Vector3(), tmp = new T.Vector3();
@@ -284,14 +293,18 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
     setBase(n) { bm.setBase(n); },
     wave() { const a = actions.Wave; if (!a) return; a.reset(); a.fadeIn(.2); a.play(); waving = a; },
     lookAt(p) { looking = !!p; if (p) look.copy(p); },
+    get watching() { return looking ? look : null; },
+    lidHold: null,   // (probes) where their eyes are asked to go
     play(n, o) { clipMotion = null; bm.play(n, o); },
     idle(n, o = {}) {
-      if (!n) { if (ours(bm.acting.name)) bm.play(null, { blend: o.blend ?? .6 }); rep = null; repClip = null; return; }
+      if (!n) { if (ours(bm.acting.name)) bm.play(null, { blend: o.blend ?? .6 }); bm.over(null); rep = null; repClip = null; return; }
       // a single clip (AN3): looped for ever at its pace, from where it was asked to start
       rep = typeof n === 'string' ? [{ clip: n, hold: [1e9, 1e9], pace: [o.speed ?? 1, o.speed ?? 1], blend: [o.blend ?? .6, o.blend ?? .6], anywhere: false }] : n;
       if (typeof n === 'string') repFrom = o.from ?? 0; else repFrom = null;
-      repLast = -1; repForce = true;
+      repLast = -1; repForce = true; posture = n && typeof n !== 'string' ? n.find(x => x.at)?.at : undefined;
     },
+    over(n, o) { bm.over(n, o); },
+    get overing() { return bm.overing; },
     motion(n) {
       if (n === motionName) return; motionName = n; if (n) { lastMotion = n; actOf(n).restart(); motionT = 0; }
       // (task AN1) a motion acted on a captured clip: the clip, with its coded pose laid lighter over it
@@ -305,12 +318,14 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   function update(dt: number, moving: number, reduced: boolean, still = 0) {
     {
       owed += dt;
-      if ((performance.now() - seenAt > 250 || camDist > PEOPLE_LOD.off) && owed < 1 / PEOPLE_LOD.offHz) return;
-      if (camDist > PEOPLE_LOD.farther && owed < 1 / 15) return;
+      if (PLOD) {
+        if ((performance.now() - seenAt > 250 || camDist > PEOPLE_LOD.off) && owed < 1 / PEOPLE_LOD.offHz) return;
+        if (camDist > PEOPLE_LOD.farther && owed < 1 / 15) return;
+      } else if ((performance.now() - seenAt > 250 || camDist > 18) && owed < .1) return;
       // (task PM2) a crowd of them: further off, their bones are set less often (each on its own beat): 30 a second past
       // PEOPLE_LOD.near metres, 20 past PEOPLE_LOD.far; up close every frame (their roots move every frame regardless)
       if (camDist > PEOPLE_LOD.near && owed < (camDist > PEOPLE_LOD.far ? 1 / 20 : 1 / 30)) return;
-      dt = Math.min(owed, .2); owed = 0;
+      dt = Math.min(owed, PLOD ? .2 : .1); owed = 0;
       soulNow.x += (soulWant.x - soulNow.x) * Math.min(1, dt * 2.2); soulNow.y += (soulWant.y - soulNow.y) * Math.min(1, dt * 1.2);
       drain.value = soulNow.y;
       // emptied: the colour gone and the voice with it (the court's 'gone', the Warden's drain)
@@ -322,7 +337,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       // repertoire: when a piece's time is up (a loop's hold; a once-piece's end and its stay there) the next, never the same
       if (rep) {
         const name = bm.acting.name;
-        if (ours(name) && (moving >= .05 || motionName)) { bm.play(null, { blend: .4 }); repClip = null; }
+        if (ours(name) && (moving >= .05 || motionName)) { bm.play(null, { blend: .4 }); bm.over(null); repClip = null; }
         else if (!motionName && !wasEmpty && moving < .05) {
           let due = false;
           if (!name) due = repClip !== '' || repForce || (repT += dt) >= repSecs;
@@ -333,7 +348,9 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
             due ||= repForce;
           }
           if (due) {
-            const { i, turn } = nextPiece(rep, repLast, rnd); repLast = i; repForce = false;
+            const { i, turn } = nextPiece(rep, repLast, rnd, posture); repLast = i; repForce = false;
+            if (turn.piece.to) posture = turn.piece.to;
+            bm.over(turn.piece.over ?? null, turn.piece.over ? { speed: turn.piece.overPace ?? 1, loop: turn.piece.overLoop ?? true, blend: .7 } : { blend: .6 });
             repClip = turn.piece.clip; repT = 0; repSecs = turn.secs; repOnce = !!turn.piece.once; repDone = -1;
             if (repFrom != null && !repOnce) turn.opts.from = repFrom;
             if (repClip) bm.play(repClip, turn.opts); else if (name) bm.play(null, { blend: turn.opts.blend });
@@ -366,7 +383,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       offer = T.MathUtils.damp(offer, root.userData.offering || root.userData.answering ? 1 : 0, 7, dt);
       if (offer > .001 && !motionName) { bones.UpperArmR.quaternion.slerp(present, offer); bones.LowerArmR.quaternion.slerp(unfold, offer); }
       // (task AN1) the feet stay where they are down while the body moves over them
-      bm.feet(dt, reduced || camDist > PEOPLE_LOD.feet ? 0 : standK);
+      bm.feet(dt, reduced || (PLOD && camDist > PEOPLE_LOD.feet) ? 0 : standK);
       // the look (kit/motion-layers.ts createGaze): the eyes go first, the head after them, the chest last; their own
       // glances when nobody is looked at; it follows less once emptied
       const follow = 1 - emptyK;
@@ -394,7 +411,8 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       swayT += dt; const yaw = root.rotation.y, turn = Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw)) / Math.max(dt, 1e-3); lastYaw = yaw;
       rig.cloth.forEach((n, i) => {
         const c = sway[n] ?? sway.default, want = -moving * c.walk + Math.sin(swayT * c.rate + i * 1.7) * c.wind - Math.abs(turn) * c.turn;
-        clothV[i] += ((want - clothA[i]) * c.stiff - clothV[i] * c.damp) * dt; clothA[i] += clothV[i] * dt;
+        // (task AN4) in steps of at most 1/30 s (a seldom-moved person's long step would set the spring ringing ever wider)
+        for (let k = 0, n = Math.ceil(dt * 30), h = dt / Math.max(1, n); k < n; k++) { clothV[i] += ((want - clothA[i]) * c.stiff - clothV[i] * c.damp) * h; clothA[i] += clothV[i] * h; }
         bones[n]?.quaternion.multiply(q.setFromAxisAngle(ax.set(1, 0, 0), clothA[i]));
       });
       // the face: what they feel (or empty), the voice, then onto lids, eyes and shapes
@@ -412,7 +430,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       for (const eb of [eyeL, eyeR]) eb?.quaternion.setFromEuler(e.set(pitchE, yawE, 0, 'YXZ'));
       for (const lb of [lidL, lidR]) lb?.quaternion.setFromEuler(e.set(-Math.max(0, lid) * lidClose + Math.min(0, pitchE) * F.lidFollow, yawE * .3, 0, 'YXZ'));
       // (task PM2) a painted face: the lids are a shape; the eyes, paint, stay; looking down lowers the lids a little
-      if (rig.painted) setShape('blink', T.MathUtils.clamp(Math.max(0, lid) + Math.max(0, -pitchE) * F.lidFollow * .8, 0, 1));
+      if (rig.painted) setShape('blink', me.lidHold ?? T.MathUtils.clamp(Math.max(0, lid) + Math.max(0, -pitchE) * F.lidFollow * .8, 0, 1));
       const sm = smile + F.neutral;
       setShape('smile', sm > 0 ? sm : sm * F.down); setShape('press', Math.max(0, -sm) * F.press);
       setShape('open', open * F.openMax); setShape('browUp', browUp); setShape('browSad', browSad);

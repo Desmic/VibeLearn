@@ -294,8 +294,13 @@ export function createGaze(rnd: () => number = Math.random, N: GazeNumbers = GAZ
       // the head: a critically damped spring toward its share of the look, starting a beat after the eyes
       if (sinceShift > N.latency) {
         const k = N.headRate, wx = goal.x * N.head, wy = goal.y * N.head * .85;
-        headV.x += ((wx - head.x) * k * k - 2 * k * headV.x) * dt; headV.y += ((wy - head.y) * k * k - 2 * k * headV.y) * dt;
-        head.addScaledVector(headV, dt);
+        // (task AN4) in steps of at most 1/30 s: a person moved seldom (far off, unseen) gets a long step, and one explicit
+        // step of this spring past 1/headRate s overshoots and grows without end (NaN bones)
+        const steps = Math.ceil(dt * 30), h = dt / Math.max(1, steps);
+        for (let i = 0; i < steps; i++) {
+          headV.x += ((wx - head.x) * k * k - 2 * k * headV.x) * h; headV.y += ((wy - head.y) * k * k - 2 * k * headV.y) * h;
+          head.addScaledVector(headV, h);
+        }
       }
       // the eyes: what the head has not turned yet, in a quick jump; small fixational jumps when settled
       microT -= dt;
@@ -305,7 +310,7 @@ export function createGaze(rnd: () => number = Math.random, N: GazeNumbers = GAZ
       eye.x += (ex - eye.x) * sk; eye.y += (ey - eye.y) * sk;
       // the chest: the part of the head's turn past chestFrom
       const cw = Math.sign(head.x) * Math.max(0, Math.abs(head.x) - N.chestFrom) * N.chest, ck = N.chestRate;
-      chestV += ((cw - chest) * ck * ck - 2 * ck * chestV) * dt; chest += chestV * dt;
+      for (let i = 0, steps = Math.ceil(dt * 30), h = dt / Math.max(1, steps); i < steps; i++) { chestV += ((cw - chest) * ck * ck - 2 * ck * chestV) * h; chest += chestV * h; }
       out.eyeYaw = eye.x; out.eyePitch = eye.y; out.headYaw = head.x; out.headPitch = head.y; out.chestYaw = chest;
       return out;
     },

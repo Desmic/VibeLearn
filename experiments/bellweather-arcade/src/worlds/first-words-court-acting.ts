@@ -101,6 +101,8 @@ export const COURT_SIT = { down: 'StandToSit', idle: 'ChairSit', up: 'SitToStand
     Doze: .427 / .748, SitLeanBack: .451 / .748, ClapSit: .453 / .748 } as Record<string, number>,
   /** (task AN4) a thing made within `clapNear` m of one sitting: they stand, clap and sit again (ClapSit), at most every `clapRest` s */
   clap: 'ClapSit', clapNear: 7, clapRest: 20,
+  /** (AN4 second pass) one dozing wakes with a start when Zip comes within `near` m; eyes on him for `look` s */
+  doze: { clip: 'Doze', near: 4.2, start: 'Startle', startPace: 1.15, blend: .3, look: 3.2 },
   /** (task AN4) what they do seated is drawn at random (never the same twice running), each held its time x this range */
   secsVary: [.75, 1.3] as [number, number] };
 
@@ -346,13 +348,27 @@ export const REPERTOIRES: Record<string, Piece[]> = {
     { clip: 'WaitArms', hold: [4, 8], weight: .7 },
     { clip: '', hold: [2, 4], weight: .5 },
   ],
-  /** sitting cross-legged on the ground: down and staying there; the breath, the head's turns and looks are the life */
-  floor: [{ clip: 'SitFloor', once: true, hold: [1e9, 1e9], pace: [.8, .9] }],
+  /** sitting cross-legged on the ground (second pass): staying there, a few words to the other with the hands, a stretch of
+   *  the arms; now and then getting up (CMU's get-up from sitting), standing a while, and down again (the same, backwards) */
+  floor: [
+    { clip: 'SitFloor', once: true, hold: [7, 14], pace: [.8, .9], at: 'floor', weight: 2 },
+    { clip: 'SitFloor', once: true, hold: [5, 8], pace: [.8, .9], at: 'floor', over: 'TalkHands', overPace: .85, weight: 1.4 },
+    { clip: 'SitFloor', once: true, hold: [4.5, 7], pace: [.8, .9], at: 'floor', over: 'TalkPassion', overPace: .8, weight: .8 },
+    { clip: 'SitFloor', once: true, hold: [3.4, 4.2], pace: [.8, .9], at: 'floor', over: 'ReachUp', overPace: .75, overLoop: false, weight: .7 },
+    { clip: 'GetUpSit', once: true, hold: [0, .3], pace: [.85, 1], at: 'floor', to: 'stand', weight: .35 },
+    { clip: 'BreatheShort', once: true, pace: [.85, .95], at: 'stand', weight: 1 },
+    { clip: 'HandsOnHips', hold: [4, 7], at: 'stand', weight: .8 },
+    { clip: 'ReachUp', once: true, pace: [.8, .9], at: 'stand', weight: .6 },
+    { clip: 'GetUpSit', back: true, once: true, hold: [0, 0], pace: [.9, 1.05], at: 'stand', to: 'floor', weight: 2.6 },
+  ],
   /** at the rail looking out at the water overhead: leaning on it, standing back a little, arms folded */
+  //  (second pass: the lean held and its weight shifted at another pace, a point up at the town overhead from the lean, and
+  //  a slow push off it to stand arms folded, blended over two seconds, never a pop)
   rail: [
     { clip: 'RailLean', hold: [12, 20], pace: [.8, .95], weight: 2 },
-    { clip: 'WaitArms', hold: [5, 9], weight: .8 },
-    { clip: 'Waiting', hold: [4, 7], weight: .6 },
+    { clip: 'RailLean', hold: [8, 12], pace: [.6, .7], blend: [1.2, 1.6], weight: 1.2 },
+    { clip: 'RailLean', hold: [4.5, 6], pace: [.8, .9], over: 'PointFar', overPace: .8, overLoop: false, weight: .8 },
+    { clip: 'WaitArms', hold: [5, 8], blend: [1.8, 2.4], weight: .35 },
   ],
   /** (the folk of AN3, now with more than one thing each) the one at the outlook: arms folded, shifting, a look round */
   view: [{ clip: 'Waiting', hold: [8, 14] }, { clip: 'WaitArms', hold: [6, 11] }, { clip: 'BreatheShort', once: true, pace: [.85, .95], weight: .7 }, { clip: '', hold: [2.5, 5], weight: .6 }],
@@ -384,11 +400,15 @@ export const RAIL_LOOK: [number, number, number] = [60, 40, -10];
 /** the pair by the outlook (folk chatA, chatB): what each does in turn, so the speaker changes and the listener listens.
  *  A phase lasts `secs` (s, a range); the next is drawn at random, never the same twice running. The recorded conversation
  *  (CMU 18_08 / 19_08) starts both halves together at the same pace. */
-export const CHAT_PHASES: { a: Piece[]; b: Piece[]; secs: [number, number] }[] = [
+// (second pass) the one listening stands still (the standing clip's breath) and turned to the one telling, nods now and then
+// (Agree, slow); between turns a beat with both still (CHAT_BEAT s) before the other takes it up
+const LISTENING: Piece[] = [{ clip: '', hold: [3, 5], weight: 1.3 }, { clip: 'Agree', once: true, pace: [.7, .8], weight: .9 }, { clip: 'Listen', hold: [3.5, 5.5], pace: [.75, .85], weight: .6 }];
+export const CHAT_PHASES: { a: Piece[]; b: Piece[]; secs: [number, number]; listen?: 'a' | 'b' }[] = [
   { a: [{ clip: 'ConvA', hold: [1e9, 1e9], pace: [1, 1], anywhere: false }], b: [{ clip: 'ConvB', hold: [1e9, 1e9], pace: [1, 1], anywhere: false }], secs: [15, 16.8] },
-  { a: [{ clip: 'TalkPassion', once: true, pace: [.9, 1] }, { clip: 'TalkLeft', once: true }], b: [{ clip: 'Listen', hold: [4, 7] }, { clip: 'Agree', once: true, pace: [.8, .9] }], secs: [10, 13] },
-  { a: [{ clip: 'Listen', hold: [3.5, 6] }, { clip: 'Agree', once: true, pace: [.8, .9] }], b: [{ clip: 'TalkHip', once: true }, { clip: 'TalkRight', once: true }, { clip: 'TalkHands', once: true, pace: [.8, .9] }], secs: [9, 12] },
+  { a: [{ clip: 'TalkPassion', once: true, pace: [.9, 1] }, { clip: 'TalkLeft', once: true }], b: LISTENING, secs: [10, 13], listen: 'b' },
+  { a: LISTENING, b: [{ clip: 'TalkHip', once: true }, { clip: 'TalkRight', once: true }, { clip: 'TalkHands', once: true, pace: [.8, .9] }], secs: [9, 12], listen: 'a' },
 ];
+export const CHAT_BEAT: [number, number] = [1.2, 2];
 
 /** who looks at what passes (painted-life.ts): Zip or a walker within `near` m, for `secs` (a range), then not again for `rest` */
 export const PASSING_LOOK = { near: 6.5, walkerNear: 4, secs: [1.4, 3.2] as [number, number], rest: [3, 7] as [number, number] };

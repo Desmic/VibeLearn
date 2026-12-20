@@ -29,6 +29,7 @@ export interface CourtScene {
   readonly seen: Record<string, unknown>;
   /** (task AN2, probes) the ones who sit */
   readonly sitting: unknown;
+  sitIdle(id: string, clip: string): boolean;
   /** (task SN1, for the probes) where each actor is in their performance (s) */
   readonly times?: Record<string, number>;
   /** (task SN1, for the probes) the actors' data as played (a probe may try another lens on it) */
@@ -101,6 +102,10 @@ export function buildCourtScene(scene: T.Scene, o: {
   // court is dressed), the body raised or lowered onto it as their hips go down, and a change as Zip passes ──
   type Sitter = { a: Actor; seated: boolean; busy: boolean; seatY: number | null; tries: number; off: number; stand: number; hipsY: number; zipFar: boolean; since: number; turn: number; held: number; sr: number; pick: number; secs: number; clapAt: number };
   const sitters: Sitter[] = actors.filter(a => a.d.sit).map(a => ({ a, seated: a.d.sit!.start === 'seated', busy: false, seatY: null, tries: 0, off: 0, stand: 0, hipsY: a.p.bones.Hips?.position.y ?? 1, zipFar: true, since: 99, turn: 0, held: 0, sr: COURT_SIT.seatedHips[COURT_SIT.idle], pick: 0, secs: 0, clapAt: -99 }));
+  // (task AN4, second pass) one dozing wakes when Zip comes near: a start (the recorded startle's upper body over the seat),
+  // eyes to him a while, then sitting on awake (and not getting up at once: that was the waking)
+  const woke = new Map<Actor, { t: number; at: T.Vector3; feel?: string }>();
+  const overOf = (a: Actor) => (a.p as unknown as { over?: (n: string | null, o?: { speed?: number; loop?: boolean; blend?: number }) => void }).over;
   // (task PM3) what they do seated, in turn (the actor's idles: answering with the hands, a clap, sitting quietly)
   const idlesOf = (s: Sitter) => s.a.d.sit!.idles ?? [{ clip: COURT_SIT.idle, secs: 1e9 }];
   // (task AN4) drawn at random, never the same twice running, each held its time x COURT_SIT.secsVary (the first: the list's first)
@@ -143,6 +148,13 @@ export function buildCourtScene(scene: T.Scene, o: {
     // (task PM3) seated and settled: the next of what they do seated when this one's time is up (a clip once through: when it ends)
     if (s.seated && !s.busy) { const i = idlesOf(s)[s.pick]; s.held += dt;
       if ((i.secs > 0 && s.held > s.secs) || (i.secs <= 0 && act.name === COURT_SIT.idle && s.held > .5)) { s.turn++; seatedIdle(s, .6); } }
+    if (s.seated && !s.busy && idlesOf(s)[s.pick]?.clip === COURT_SIT.doze.clip && act.name === COURT_SIT.doze.clip && d < COURT_SIT.doze.near) {
+      s.turn++; s.pick = Math.max(0, idlesOf(s).findIndex(x => x.clip === COURT_SIT.idle)); s.held = 0; s.secs = 14; s.sr = COURT_SIT.seatedHips[COURT_SIT.idle] ?? s.sr;
+      p.play?.(COURT_SIT.idle, { loop: true, speed: COURT_SIT.idlePace, blend: COURT_SIT.doze.blend });
+      overOf(a)?.(COURT_SIT.doze.start, { speed: COURT_SIT.doze.startPace, loop: false, blend: .25 });
+      woke.set(a, { t: 0, at: o.zipRoot().position.clone().setY(o.zipRoot().position.y + o.zipHead) });
+      s.zipFar = false; s.since = 0;
+    }
     if (!s.busy && s.zipFar && s.since > COURT_SIT.rest && d < (a.d.sit!.near ?? COURT_SIT.near)) {
       s.zipFar = false; s.since = 0; s.busy = true;
       if (s.seated) { s.seated = false; p.play?.(COURT_SIT.up, { speed: COURT_SIT.upPace, blend: .5, carry: true }); }
@@ -200,6 +212,10 @@ export function buildCourtScene(scene: T.Scene, o: {
     get data() { return actors.map(a => a.d); },
     get times() { return Object.fromEntries(actors.map(a => [a.d.id, +(a.f?.t ?? 0).toFixed(2)])); },
     /** (AN2, probes) the ones who sit: seated or not, the seat found, the clip */
+    /** (probes) a sitter's seated clip now (e.g. 'Doze'), seated first if not */
+    sitIdle(id: string, clip: string) { const s = sitters.find(x => x.a.d.id === id); if (!s) return false; const k = idlesOf(s).findIndex(x => x.clip === clip); if (k < 0) return false;
+      if (!s.seated) { s.seated = true; s.busy = false; } s.turn = 0; s.pick = k; const i = idlesOf(s)[k]; s.held = 0; s.secs = i.secs || 9; s.sr = COURT_SIT.seatedHips[i.clip] ?? s.sr;
+      s.a.p.play?.(i.clip, { loop: true, speed: i.pace ?? COURT_SIT.idlePace, blend: .6 }); s.zipFar = false; s.since = 0; return true; },
     get sitting(): unknown { return sitters.map(s => ({ id: s.a.d.id, seated: s.seated, seatY: s.seatY == null ? null : +s.seatY.toFixed(3), off: +s.off.toFixed(3), y: +s.a.p.root.position.y.toFixed(3), at: s.a.at.toArray().map(v => +v.toFixed(2)), clip: s.a.p.acting?.name ?? null })); },
     get seen() { return { ...ci.seen, focus: focus.toArray().map(v => +v.toFixed(2)), soft: +soft.toFixed(2), cam: ci.pos.toArray().map(v => +v.toFixed(2)), eyes: on?.eyes.toArray().map(v => +v.toFixed(2)) }; },
     tick(dt, reduced, zip, busy) {
@@ -219,9 +235,10 @@ export function buildCourtScene(scene: T.Scene, o: {
         if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, 0, reduced, 1); return; }
         if (gazeAt) { a.p.lookAt(whiteK > .5 || stillK < .5 ? gazeAt : downAt(a, looks[i])); a.p.feel(whiteK > .5 ? 'eased' : stillK > .5 ? 'lost' : 'shocked'); a.p.update(dt, 0, reduced, stillK); return; }
         if (a.took) { a.took.t += dt; if (a.took.t > 4.5) a.took = null; }
-        const want = a.took && a.took.t < 3.4 ? looks[i].copy(a.took.at) : lookAt(a, a.f.look, looks[i]);
+        const w = woke.get(a); if (w && (w.t += dt) > COURT_SIT.doze.look) woke.delete(a);
+        const want = w ? looks[i].copy(w.at) : a.took && a.took.t < 3.4 ? looks[i].copy(a.took.at) : lookAt(a, a.f.look, looks[i]);
         a.p.lookAt(stillK > .5 ? null : want);
-        a.p.feel(a.took && a.took.t > .3 && a.took.t < 3.6 ? 'laugh' : a.f.feel ?? a.d.rest ?? null);
+        a.p.feel(w?.feel ? w.feel : w && w.t < 1.4 ? 'shocked' : a.took && a.took.t > .3 && a.took.t < 3.6 ? 'laugh' : a.f.feel ?? a.d.rest ?? null);
         a.p.update(dt, 0, reduced, stillK);
       });
       // the film coming in
@@ -270,12 +287,15 @@ export function buildCourtScene(scene: T.Scene, o: {
     offer(at, obj, radius) {
       let best: Actor | null = null, bd = 3.2;
       for (const a of actors) { const d = Math.hypot(a.at.x - at.x, a.at.z - at.z); if (d < bd) { bd = d; best = a; } }
-      if (!best || stillK > .1) return false;
-      const a = best; a.took = { t: 0, obj, at: at.clone().setY(at.y + .3) };
-      // (task AN4) one sitting near what was made stands, claps and sits again (ClapSit), then back to sitting
-      for (const s of sitters) if (s.a !== a && s.seated && !s.busy && t0() - s.clapAt > COURT_SIT.clapRest && Math.hypot(s.a.at.x - at.x, s.a.at.z - at.z) < COURT_SIT.clapNear) {
-        s.clapAt = t0(); s.held = 0; s.sr = COURT_SIT.seatedHips[COURT_SIT.clap] ?? s.sr; s.a.p.lookAt(a.took.at);
+      if (stillK > .1) return false;
+      // (task AN4) one sitting near what was made stands, claps and sits again (ClapSit), then back to sitting (second pass:
+      // whether or not anyone stands near enough to take it)
+      const seen = at.clone().setY(at.y + .3);
+      for (const s of sitters) if (s.seated && !s.busy && t0() - s.clapAt > COURT_SIT.clapRest && Math.hypot(s.a.at.x - at.x, s.a.at.z - at.z) < COURT_SIT.clapNear) {
+        s.clapAt = t0(); s.held = 0; s.sr = COURT_SIT.seatedHips[COURT_SIT.clap] ?? s.sr; woke.set(s.a, { t: COURT_SIT.doze.look - 4.5, at: seen, feel: 'laugh' });
         s.a.p.play?.(COURT_SIT.clap, { speed: 1, blend: .4, then: COURT_SIT.idle, thenOpts: { loop: true, speed: COURT_SIT.idlePace, blend: .6 } }); break; }
+      if (!best) return false;
+      const a = best; a.took = { t: 0, obj, at: seen };
       // a small thing: they keep it in their hands (a copy of it; the one made fades from where it stood)
       if (obj && radius < 1.3) setTimeout(() => {
         const keep = obj.clone(true); const s = .2 / Math.max(.08, radius); keep.scale.multiplyScalar(s); keep.position.set(0, .05, 0); keep.rotation.set(Math.PI, 0, 0);

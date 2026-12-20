@@ -21,6 +21,10 @@ export interface PlayOpts {
   carry?: boolean;
 }
 
+export interface OverOpts { /** pace */ speed?: number; /** looped (default: once, then eased off) */ loop?: boolean; /** ease in and out (s) */ blend?: number; /** how much of it (0 … 1) */ weight?: number }
+/** (task AN4) the share of an over-clip each bone takes (the rest of the body stays with the clip under it) */
+export const OVER_SHARE: Record<string, number> = { Chest: .55, Neck: .35, UpperArmL: 1, LowerArmL: 1, HandL: 1, UpperArmR: 1, LowerArmR: 1, HandR: 1 };
+
 export interface BodyMotion {
   readonly mixer: T.AnimationMixer;
   readonly actions: Record<string, T.AnimationAction>;
@@ -29,6 +33,10 @@ export interface BodyMotion {
   setBase(name: string): void;
   /** an acted clip over the base (null: back to the base) */
   play(name: string | null, o?: PlayOpts): void;
+  /** (task AN4) a clip's upper body laid over whatever plays (the chest a share, the arms and hands whole): hands that talk,
+   *  a stretch or a start while sitting or leaning. null: eased off */
+  over(name: string | null, o?: OverOpts): void;
+  readonly overing: string | null;
   /** what is acted now, how far in (s), and whether a held clip has reached its end */
   readonly acting: { name: string | null; t: number; done: boolean };
   /** before any pose layered by code: the clips (`under` < 1 when something else, a wave, takes a share), their
@@ -88,8 +96,22 @@ export function createBodyMotion(o: {
     }
     blend.start(opts.blend ?? .35, .1);
   };
+  // (task AN4) the over-clip: its own mixer on the same body, sampled after the clip under it; its upper body kept by share
+  let ovMixer: T.AnimationMixer | null = null, ov: { name: string; a: T.AnimationAction; o: OverOpts } | null = null, ovK = 0, ovWant = 0;
+  const ovBones = o.order.map(b => ({ b, share: OVER_SHARE[b.name] ?? 0, q: new T.Quaternion() })), ovQ = new T.Quaternion(), ovHips = new T.Vector3();
+  const ovActs: Record<string, T.AnimationAction> = {};
   const me: BodyMotion = {
     mixer, actions, gaze,
+    get overing() { return ov && ovWant > 0 ? ov.name : null; },
+    over(n, op = {}) {
+      if (!n) { ovWant = 0; if (ov) ov.o = { ...ov.o, blend: op.blend ?? ov.o.blend }; return; }
+      if (ov?.name === n && ovWant > 0) return;
+      ovMixer ??= new T.AnimationMixer(o.body);
+      let a = ovActs[n]; if (!a) { const c0 = actions[n]?.getClip() ?? o.more?.find(x => x.name === n) ?? findClip(n); if (!c0) return; a = ovActs[n] = ovMixer.clipAction(actions[n] ? c0.clone() : o.adapt(c0)); }
+      if (ov && ov.a !== a) ov.a.stop();
+      a.reset(); a.setLoop(op.loop ? T.LoopRepeat : T.LoopOnce, op.loop ? Infinity : 1); a.clampWhenFinished = true; a.timeScale = op.speed ?? 1; a.play();
+      ov = { name: n, a, o: op }; ovWant = op.weight ?? 1;
+    },
     get acting() { return { name: act?.name ?? pending?.name ?? null, t: act?.t ?? 0, done: act?.done ?? false }; },
     setBase(n) {
       if (n === base || !actions[n]) return;
@@ -105,7 +127,7 @@ export function createBodyMotion(o: {
       if (pending) start(pending.name, pending.o);
       if (act) {
         act.t += dt;
-        const a = act.a, finished = !act.o.loop && (!a.isRunning() || a.time >= a.getClip().duration - 1e-3);
+        const a = act.a, finished = !act.o.loop && (!a.isRunning() || (a.timeScale >= 0 ? a.time >= a.getClip().duration - 1e-3 : a.time <= 1e-3));
         if (finished && !act.done) {
           if (act.o.carry && !act.o.hold) carryBy(dW.set(hips.position.x - hipsRest.x, 0, hips.position.z - hipsRest.z).clone());
           if (act.o.hold) act.done = true;
@@ -121,6 +143,17 @@ export function createBodyMotion(o: {
       life.set(lifeK, stance);
       look0.restore(); hips.position.copy(hipsAt);
       mixer.update(dt * (1 - still));
+      if (ov && ovMixer) {
+        if (!ov.o.loop && (!ov.a.isRunning() || ov.a.time >= ov.a.getClip().duration - .05 / Math.max(.1, ov.a.timeScale))) ovWant = 0;
+        const b = Math.max(.05, ov.o.blend ?? .5); ovK += Math.sign(ovWant - ovK) * Math.min(Math.abs(ovWant - ovK), dt / b);
+        if (ovK > 1e-3) {
+          for (const x of ovBones) x.q.copy(x.b.quaternion); ovHips.copy(hips.position);
+          ovMixer.update(dt * (1 - still));
+          const k = ovK * ovK * (3 - 2 * ovK);
+          for (const x of ovBones) { if (!x.share) { x.b.quaternion.copy(x.q); continue; } ovQ.copy(x.b.quaternion); x.b.quaternion.copy(x.q).slerp(ovQ, x.share * k); }
+          hips.position.copy(ovHips);
+        } else if (ovWant === 0) { ov.a.stop(); ov = null; }
+      }
       look0.keep(); hipsAt.copy(hips.position);
       blend.apply(dt);
     },
