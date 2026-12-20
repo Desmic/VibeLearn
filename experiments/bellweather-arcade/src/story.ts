@@ -669,6 +669,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
     // boarding: the short why, after the solve and never before (the road below shows the guess it beat), then his voice
     onComplete: () => { echo.showOrbit(true); later(.3, () => echoSt.finish(() => story.dialogue('awake-echo', { board: () => boardCity() }))); },
   });
+  // (supervisor, 21 Dec) the new run never tends the old game's stray sparks: untended, each stood as a gold slab a metre wide (seen at the rail and by the tree)
+  if (runMode) finds.root.visible = false;
   const openEngine = () => {
     g.avoidAct(null); action(null); enter('puzzle'); o.teleport(PILOT_STONE.x, PILOT_STONE.z + 1.2, 0); echo.showOrbit(false);
     engine.open(new T.Vector3(PILOT_STONE.x - .55, 2.8, PILOT_STONE.z - .15), () => { echo.showOrbit(true); beat = 'skiff'; gatherGoal(); });
