@@ -21,7 +21,7 @@ This log covers the VibeLearn project from 7 September 2026 to 20 December 2026 
 - The opening film has a first storyboard (`docs/OPENING-STORYBOARD.md`), not yet read by Desmic; its picture sheets wait for the screen.
 - Zip v3: two Blender passes by worker ZC1. First rejected (script-sculpted from the low mesh); second bakes the generator's 1.5M sculpt and gets the body right, the face still wrong. Next: a head-only generation from a neutral head drawing.
 - Afternoon. At Desmic's word ("if you are struggling with animations ... do some Research") the animation research landed and AN1 baked all 43 free clips onto our characters with breath, weight, planted feet and eyes that lead. The opening film (FL1), Zip's face (ZC4), lip-sync cues for all 184 voiced clips (LS1) and the level running from the film to the lab (PL4 round 2, 444 s) landed.
-- At his word ("I have meshy pro now ... set it up and start using it") Meshy Pro was set up: a key in the ignored `.env`, `tools/meshy.mjs`, the remote MCP added (his sign-in still needed). First use: Mira rigged, forty acting clips, and five townspeople generated and rigged from concept sheet 40 (400 credits in all, 800 left). AN2 put the clips and the mouths in the level; PM2 is turning the five into the crowd.
+- At his word ("I have meshy pro now ... set it up and start using it") Meshy Pro was set up: a key in the ignored `.env`, `tools/meshy.mjs`, the remote MCP added (his sign-in still needed). First use: Mira rigged, forty acting clips, and five townspeople generated and rigged from concept sheet 40 (300 credits in all, 800 left). AN2 put the clips and the mouths in the level; PM2 is turning the five into the crowd.
 
 ## Saturday 19 December 2026
 
