@@ -71,3 +71,41 @@ moves); the great red tree stands in the west bed with its canopy over the bell 
   state between runs): about +0.1 to +0.7 ms. Before the task (the old build, same view, 20 samples): 6.66 ms median.
   Before the shadow change oa=1 sat in the slow state 5 runs of 6 (it cast the town's pieces into the sun's map).
 - Download added: 5,072,660 bytes (props/place).
+
+## Second pass (supervisor, after commit 796c267)
+Done:
+- Far shore: kit/lake-wall.ts paints the land (terrace bands in cream / garden / ochre with brush variation, violet shade
+  under each riser, paths), the waterline (pale shallows, foam rim), the town's reflection streaks under it; no boxes or balls
+  (OA_WALL shore counts 0). The town is the Meshy pieces' -mini copies (build_place.py `mini`: hall 700, shell 500, tree 500
+  tris, 256 px colour; +85 KB) in rows along the curve (court-paint.ts buildShore, OA_SHORE), stood upright against the wall
+  (lake-wall frameAt `upright`: from below, real standing houses showed only their roofs), lathe cypresses.
+- Water: deep teal foot to turquoise to a pale sunlit band; palette-knife patches; slow streaks; sparse soft glints; wakes as
+  fine anti-aliased V lines (fwidth) travelling with the riders.
+- Great tree: court-paint.ts reshadeTree (three reds by height and lumps, a normal bent round the canopy's flattened mass,
+  indigo trunk, shade leaves deep crimson, a little self-light) + 190 painted leaf-cluster cards + 40 petals falling.
+  Bells: less metal, a warm sheen (no env map in the court).
+- Beds: court-paint.ts paintBeds: leaf mounds, fern and broad-leaf cards, blossom cards in drifts of pink / white / coral,
+  a few spikes (one canvas atlas, all instanced).
+- Old props (first view): the "orange post" was court-place's own gallery people (108 capsules) standing at the origin
+  until the first tick (captures never ticked): now placed at build. The "tan ramp" was the arch's feet below the first cut
+  box: cut (cream only). The pale bars are the finds' beams (src/kit/finds.ts, data src/worlds/first-words-finds.ts
+  west-plaza and east-nook): finds.tick() thins them to ~2 px each frame; captures never tick, so stills show them 1 m wide.
+  In play they are threads. Not mine. The grey robot bin is painted-life's loop-bot (src/painted-life.ts: AN3/PM3): needs its
+  owner. The bell frame (court-kit kit-bell-frame: a beam on two bellbrass sign posts, data BELL_FRAME_PLACES in
+  first-words-court-kit.ts): keep for now (the story's bells); restyle by hanging the bells from the tree is possible in my
+  data but changes where the story's bells hang: not done.
+- Isles: six more over the north-east at three sizes (20-52 m), painted rock self-lit a little and hazed with distance.
+- Halls: two brought closer and larger (84 m at [-56, 14, -42]; 80 m at [6, -26, -72]).
+- Moods: `&mood=dusk` gave morning because story.ts (line ~2278, the attack's drain) calls moodForce(null) every frame in
+  the court, releasing any forced mood. Not mine. The probe pins a mood (`--mood <name>`, oa1-look.mjs). There is no night
+  mood in this game (moods: morning, afternoon, dusk, drained).
+- Lake wall dims with the hour (uLight = mood sun intensity / 3.4): dusk and drained no longer show a noon-bright wall.
+Measurements (second pass, RTX, 844x390 High, capture): wall share first view 15.5% (31% of the right half), water view 45%.
+GPU median oa=1 10.2 / 9.58 ms vs oa=0 9.09 / 9.57 ms (alternating; about +0.6 ms; this machine read ~9 ms for both today,
+6.7 ms in the first pass: another job on the card). Tris +386k (shore 264 houses, 4 halls, 334 trees, 250 cypresses; beds 620
+blossom cards). Download: +85 KB minis, props/place 5,157,648 bytes.
+Stills: quality/oa1/after2 (8 spots x 2 sizes), after2-dusk, after2-drained (live, mood pinned), film2 (board 2 = t0013).
+Next (not done): the town still reads as pale pebbles from below, not houses with windows (it needs real facade cards or a
+bespoke 'facade' mini facing down); NE isles' rock is grey-lavender faceted Meshy texture; the tree's lower canopy still
+has shard silhouettes; the loop-bot, bell-frame posts and finds beams are other owners'.
+

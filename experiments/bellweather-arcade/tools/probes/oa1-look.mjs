@@ -17,6 +17,8 @@ await page.waitForTimeout(+arg('wait', '12000'));
 const snap = await page.evaluate(() => window.__arcade.snapshot());
 console.log('OA1 start', JSON.stringify({ pos: snap.position, view: snap.view }));
 const P = snap.view.pitch, Z = snap.view.zoom;
+// --mood <name>: hold a mood (the story releases a forced mood every frame in the court, story.ts: so the probe pins it)
+if (arg('mood', '')) console.log('OA1 mood', await page.evaluate(n => { const M = window.__vlMood; if (!M) return 'no mood'; const f = M.force.bind(M); M.force = () => f(n, 1); f(n, 1); return n; }, arg('mood', '')));
 if (arg('place', '')) console.log('OA1 place', JSON.stringify(await page.evaluate(() => { const P = window.__vlCourtPlace, T = window.__vlCity.THREE, rows = []; if (!P) return null; for (const o of P.root.children) { const b = new T.Box3().setFromObject(o); rows.push([o.name, o.type, o.visible, b.isEmpty() ? null : [b.min.toArray().map(Math.round), b.max.toArray().map(Math.round)]]); } return { stats: P.stats, rows }; })));
 const SPOTS = {
   first: async () => page.evaluate(([p, z]) => window.__arcade.pose(-1.2, 5.6, 0, p, z, 0), [P, Z]),
@@ -42,7 +44,13 @@ for (const sz of sizes) {
     await SPOTS[s](); await page.waitForTimeout(400);
     if (arg('live', '')) await page.waitForTimeout(1200);
     await page.screenshot({ path: `${h.OUT}/${s}-${sz}.png` });
-    if (arg('pick', '')) for (const xy of arg('pick', '').split(';')) { const [nx, ny] = xy.split(',').map(Number); console.log('OA1 pick', s, xy, JSON.stringify(await page.evaluate(([a, b]) => window.__arcade.pick(a, b), [nx, ny]))); }
+    if (arg('pick', '')) for (const xy of arg('pick', '').split(';')) { const [nx, ny] = xy.split(',').map(Number); console.log('OA1 pick', s, xy, JSON.stringify(await page.evaluate(([a, b]) => window.__arcade.pick(a, b), [2 * nx - 1, 1 - 2 * ny]))); }
+    if (arg('pick2', '')) for (const xy of arg('pick2', '').split(';')) { const [nx, ny] = xy.split(',').map(Number); console.log('OA1 pick2', s, xy, JSON.stringify(await page.evaluate(([a, b]) => {
+      const T = window.__vlCity.THREE, { scene, camera } = window.__vlDebug, rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2(a, b), camera);
+      const vis = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+      const hits = rc.intersectObjects(scene.children, true).filter(h => vis(h.object) && !/inward/.test(h.object.name + (h.object.parent?.name ?? '')) && !h.object.material?.isShaderMaterial && h.object.type !== 'Sprite');
+      return hits.slice(0, 2).map(h => { const path = []; for (let q = h.object; q && path.length < 5; q = q.parent) path.push(q.name || q.type); return { path, mat: h.object.material?.name, pt: h.point.toArray().map(v => +v.toFixed(1)), d: +h.distance.toFixed(1) }; });
+    }, [2 * nx - 1, 1 - 2 * ny]))); }
     if (arg('wallshare', '')) {
       // the wall's share of the frame: its sheet drawn alone in a flat mask colour, counted
       const share = await page.evaluate(async () => { const W = window.__vlLakeWall; if (!W?.maskShare) return null; return W.maskShare(window.__vlDebug.renderer, window.__vlDebug.scene, window.__vlDebug.camera); });

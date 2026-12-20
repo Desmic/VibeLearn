@@ -4,6 +4,8 @@
 # For each piece: import Meshy's GLB, centre it (x/z on its footprint's middle, its lowest point at y 0), two copies:
 #   near: Collapse-decimated to `near` triangles, colour map at `tex` px and normal map at `ntex` px (WebP), Draco;
 #   far:  decimated to `far` triangles, colour at `ftex` px, no normal map, Draco.
+#   mini: (OA1 second pass) where a piece has `mini`: decimated to `mini` triangles, colour at `mtex` px, for the far
+#         shore on the wall of water (hundreds instanced), place-<name>-mini.glb.
 # Writes public/props/place/place-<name>.glb and place-<name>-far.glb, and public/props/place/place.json (each piece's size
 # in its own units, its triangles and bytes). Meshy's embedded record (XMP) is carried into each GLB's asset.extras.
 # The game scales them to metres (src/worlds/first-words-city.ts PLACE_*). Colour as generated (the strokes are painted in
@@ -18,9 +20,9 @@ OUT = os.path.join(GAME, 'public', 'props', 'place')
 
 PIECES = {
     # name: near tris, far tris, colour px near, normal px near, colour px far
-    'hall':     dict(near=14000, far=1800, tex=1024, ntex=512, ftex=512),
-    'shell':    dict(near=9000, far=1200, tex=1024, ntex=512, ftex=512),
-    'tree':     dict(near=14000, far=1600, tex=1024, ntex=1024, ftex=512),
+    'hall':     dict(near=14000, far=1800, tex=1024, ntex=512, ftex=512, mini=700, mtex=256),
+    'shell':    dict(near=9000, far=1200, tex=1024, ntex=512, ftex=512, mini=500, mtex=256),
+    'tree':     dict(near=14000, far=1600, tex=1024, ntex=1024, ftex=512, mini=500, mtex=256),
     'nestwall': dict(near=9000, far=1200, tex=1024, ntex=512, ftex=256),
     'isle':     dict(near=8000, far=1200, tex=1024, ntex=512, ftex=512),
     'stall':    dict(near=10000, far=1200, tex=1024, ntex=512, ftex=256),
@@ -105,8 +107,8 @@ def build(name, P):
             bpy.data.objects.remove(o)
     info = {'size': [round(s, 4) for s in size], 'srcTris': src_tris}
     base = ob.data.copy()
-    for kind in ('near', 'far'):
-        me = base.copy(); o2 = bpy.data.objects.new('place-' + name + ('' if kind == 'near' else '-far'), me)
+    for kind in ('near', 'far') + (('mini',) if 'mini' in P else ()):
+        me = base.copy(); o2 = bpy.data.objects.new('place-' + name + ('' if kind == 'near' else '-' + kind), me)
         bpy.context.scene.collection.objects.link(o2)
         for o in bpy.context.scene.objects:
             o.select_set(o is o2)
@@ -115,7 +117,7 @@ def build(name, P):
         if want < src_tris:
             m = o2.modifiers.new('dec', 'DECIMATE'); m.decimate_type = 'COLLAPSE'; m.ratio = want / src_tris; m.use_collapse_triangulate = True
             bpy.ops.object.modifier_apply(modifier='dec')
-        col = image(os.path.join(d, 'output.texture_urls.0.base_color.png'), P['tex' if kind == 'near' else 'ftex'], name + '-' + kind + '-colour')
+        col = image(os.path.join(d, 'output.texture_urls.0.base_color.png'), P[{'near': 'tex', 'far': 'ftex', 'mini': 'mtex'}[kind]], name + '-' + kind + '-colour')
         nrm = image(os.path.join(d, 'output.texture_urls.0.normal.png'), P['ntex'], name + '-' + kind + '-normal', True) if kind == 'near' else None
         o2.data.materials.clear(); o2.data.materials.append(material('place_' + name, col, nrm))
         out = os.path.join(OUT, o2.name + '.glb')

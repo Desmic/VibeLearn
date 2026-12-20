@@ -593,13 +593,28 @@ export const CITY_TIERS: Record<CityTier, { lots: number; craft: number; kites: 
  *  view, overhead 400 m up at the end of its sweep; it runs 4 km along. */
 export const OA_WALL = {
   foot: [66, -60, -120] as [number, number, number], toward: [1, 0] as [number, number], radius: 215, sweep: 3.0, width: 4200, ends: .16,
-  colors: { deep: '#086a86', mid: '#12a6ba', high: '#6fe0d8', foam: '#f2fbff', haze: '#a9cdee', sunlit: '#fff0cf', shore: '#fbf3e6',
-    land: '#6f9a68', landLit: '#f1e6cf', roof: '#e9846a', trees: ['#e2443c', '#d8304a', '#f0607a', '#c93a48', '#6fa04e'] },
-  shore: { from: .5, buildings: 2600, trees: 1800, cypresses: 700, seed: 4000, scale: 2.4, towns: 44, spread: .34, haze: .22 },
-  riders: 4, rider: { size: 4, wake: 160 }, haze: .3,
+  // (second pass) the land painted in three related tones (cream terraces, gardens, ochre paths) with violet shade under each
+  // riser; pale shallows, a foam rim and the town's warm reflection under the waterline. No boxes or balls on it: the town
+  // itself is the Meshy pieces' small copies, placed in rows along the curve by court-place.ts (OA_SHORE)
+  colors: { deep: '#06627e', mid: '#109fb4', high: '#5fd8d2', foam: '#f4fcff', haze: '#a9cdee', sunlit: '#fff0cf',
+    land: '#9fb27e', landLit: '#f2e6cd', garden: '#a3b682', path: '#e4c99e', shade: '#a090c8', shallow: '#bff1e5', reflect: '#ffdcbc' },
+  shore: { from: .5, buildings: 0, trees: 0, cypresses: 0, seed: 4000, spread: .3, haze: .12 },
+  riders: 4, rider: { size: 4, wake: 220 }, haze: .3,
+};
+/** (second pass) the far shore's town on the wall: rows along the curve, one per terrace (`row` m apart up the land), each a
+ *  string of houses `gap` m apart where the town noise says there is town (thinning up the land over `thin` m), with red
+ *  tree masses and cypresses between, and now and then a hall; the Meshy pieces' -mini copies, instanced (one draw each).
+ *  Sizes in metres (a house reads as a house from the court, 300-400 m off) */
+export const OA_SHORE = {
+  row: 17, rows: 22, gap: 30, thin: 120, seed: 4100, towns: .55,
+  house: { size: [22, 32] as [number, number], colors: ['#ffffff', '#fff6ea', '#fbeee4', '#f2ecf4'], glow: .5 },
+  hall: { every: 34, size: [34, 48] as [number, number] },
+  tree: { per: .8, size: [16, 26] as [number, number], colors: ['#ffffff', '#ffd8d0', '#f0c0c8'] },
+  cypress: { per: .55, height: [12, 20] as [number, number], colors: ['#2f5a3c', '#284d36', '#3b6644'] },
+  max: { house: 520, hall: 30, tree: 520, cypress: 380 },
 };
 /** the colour the wall's top fades into (x the sky's own haze, by the mood): the sky's mid mixed toward its horizon */
-export const OA_WALL_HAZE = { horizon: .35 };
+export const OA_WALL_HAZE = { horizon: .35, sun: 3.4 };   // (sun: the mood's sun intensity at which the wall is fully lit)
 
 /** what the opening area retires from the court and the old scenery (hidden or cut, never removed: every collider and every
  *  mark stays). `hide`: meshes whose material's name starts with one of these (the atelier, the dark-blue building pair);
@@ -614,7 +629,9 @@ export const OA_RETIRE = {
     { x: [3.0, 9.3], y: [.75, 14], z: [.3, 7.0], why: 'the pink tree between the pool and the water' },
     { x: [4.0, 9.3], y: [.75, 12], z: [-11.8, -6.9], why: 'the north-east corner tree' },
     { x: [45, 3000], y: [-45, 3000], z: [-3000, 3000], why: 'east of the court: the water' },
-  ] as { x: [number, number]; y: [number, number]; z: [number, number]; why: string }[],
+    // (second pass) the arch's feet below the first box (they read as a tan ramp by the well); its cream only
+    { x: [-2.6, 4.8], y: [-.2, .8], z: [-5.6, -3.2], color: 'eedcc0', why: 'the arch\'s feet' },
+  ] as { x: [number, number]; y: [number, number]; z: [number, number]; why: string; color?: string }[],
   /** the groups whose meshes are cut (by name; '' is the court's own root, the scene's first unnamed group) */
   roots: ['', 'painted-landmarks', 'painted-promenade'],
 };
@@ -633,10 +650,12 @@ export const OA_PLACE: PlacePiece[] = [
   { kind: 'nestwall', at: [-10.3, -.5, -6.4], yaw: Math.PI / 2, size: 12, lod: 80 },
   // the middle depth: winged halls on the upper rock round the court (north-west, west, north) and on the lower town's
   // steps, stepping up and away, 30-60 m tall from the court; folded-shell houses beside them, their backs away
-  { kind: 'hall', at: [-66, 14, -40], yaw: face(-66, -40), size: 60, lod: 220 },
+  // (second pass) two halls brought closer and larger, so their galleries and the people on them read at 844x390 (were
+  // [-66, 14, -40] size 60 and [8, -42, -88] size 66)
+  { kind: 'hall', at: [-56, 14, -42], yaw: face(-56, -42), size: 84, lod: 260 },
   { kind: 'hall', at: [-70, 22, -10], yaw: face(-70, -10) + .25, size: 46, lod: 220 },
   { kind: 'hall', at: [14, -10, -140], yaw: face(14, -140) - .2, size: 76, lod: 260 },
-  { kind: 'hall', at: [8, -42, -88], yaw: face(8, -88) + .3, size: 66, lod: 220 },
+  { kind: 'hall', at: [6, -26, -72], yaw: face(6, -72) + .3, size: 80, lod: 260 },
   { kind: 'hall', at: [-46, -56, -108], yaw: face(-46, -108) - .3, size: 70, lod: 220 },
   { kind: 'hall', at: [-120, -40, -175], yaw: face(-120, -175), size: 90, lod: 0 },
   { kind: 'shell', at: [-52, 14, -54], yaw: face(-52, -54), size: 20, lod: 160 },
@@ -654,6 +673,14 @@ export const OA_PLACE: PlacePiece[] = [
   { kind: 'isle', at: [20, 170, -120], yaw: 3.0, size: 90, lod: 0 },
   { kind: 'isle', at: [-60, 230, 40], yaw: 5.0, size: 110, lod: 0 },
   { kind: 'isle', at: [-140, 150, 120], yaw: 1.7, size: 100, lod: 0 },
+  // (second pass) isles hanging from the top of the frame over the north-east, between the court and the water, at three
+  // sizes (the at is each isle's top; its rock point hangs below)
+  { kind: 'isle', at: [16, 44, -70], yaw: .9, size: 20, lod: 0 },
+  { kind: 'isle', at: [42, 68, -112], yaw: 2.6, size: 30, lod: 0 },
+  { kind: 'isle', at: [30, 76, -40], yaw: 4.4, size: 26, lod: 0 },
+  { kind: 'isle', at: [84, 112, -116], yaw: 1.4, size: 52, lod: 0 },
+  { kind: 'isle', at: [4, 70, -130], yaw: 3.3, size: 46, lod: 0 },
+  { kind: 'isle', at: [48, 120, -10], yaw: 5.5, size: 60, lod: 0 },
 ];
 /** (the court's tree) its trunk and lower canopy as the camera's and the walk's: the walk keeps the atelier's colliders (no
  *  mark moves), so nothing is added; the camera does not collide with the canopy (it stands over the play) */
@@ -682,3 +709,19 @@ export const OA_BED_LOOK = { stone: '#efe2d2', stoneShade: '#c9b3b8', soil: '#5b
 export const OA_TREE_BELLS: { at: [number, number, number]; rope: number; r: number }[] = [
   { at: [-2.6, 6.6, -3.2], rope: 1.4, r: .55 }, { at: [-4.4, 7.4, -1.6], rope: 1.8, r: .42 }, { at: [-1.4, 6.4, -5.0], rope: 1.2, r: .38 },
 ];
+
+/** (second pass) the great tree repainted (court-paint.ts reshadeTree, leafCards): painting 39's soft layered leaf masses in
+ *  three reds over dusk-violet shade, an indigo trunk; model units (the tree file is 1.9 wide, 1.12 tall): the canopy's
+ *  middle height, how flat its round is, where red begins, how fast it lightens upward; the card layer and the petals */
+export const OA_TREE_LOOK = {
+  deep: '#a8203e', coral: '#f45d46', tip: '#ffab80', petal: '#ffc2c8', trunk: '#4b3f73',
+  centreY: .74, flat: 2.2, canopyFrom: .38, lift: 2.2, soften: .6, rise: .32, glow: .22,
+  cards: 190, cardSize: [1.3, 2.4] as [number, number], petals: 40, petalEvery: 7,
+};
+/** (second pass) the beds as painted flower masses (painting 39's foreground): low leaf mounds, fern and broad leaves, blossom
+ *  in drifts of three colours (pink, white, coral), a few tall spikes; sizes in metres */
+export const OA_BED_PAINT = {
+  moundsPerM2: 1.0, mound: [.35, .62] as [number, number], moundFlat: .55, fernPerMound: 1.1, fern: [.55, .95] as [number, number],
+  blossom: [.5, .85] as [number, number], blossomLift: .3, spikesPerM2: .1, spike: [.9, 1.4] as [number, number],
+  leaf: ['#4f8a52', '#3f7a55', '#6a9a4e'], fernColors: ['#5f9a58', '#4a8a5a', '#7aac5e'], blossomColors: ['#ff9ab8', '#fff2ec', '#ff8466'],
+};

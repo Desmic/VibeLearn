@@ -13,6 +13,10 @@
   "far": {
    "tris": 1800,
    "bytes": 82776
+  },
+  "mini": {
+   "tris": 700,
+   "bytes": 31608
   }
  },
  "shell": {
@@ -29,6 +33,10 @@
   "far": {
    "tris": 1200,
    "bytes": 75900
+  },
+  "mini": {
+   "tris": 500,
+   "bytes": 28536
   }
  },
  "tree": {
@@ -45,6 +53,10 @@
   "far": {
    "tris": 1600,
    "bytes": 66288
+  },
+  "mini": {
+   "tris": 500,
+   "bytes": 24844
   }
  },
  "nestwall": {

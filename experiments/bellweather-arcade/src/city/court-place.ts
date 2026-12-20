@@ -2,6 +2,7 @@ import * as T from 'three';
 import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
+import { paintBeds, reshadeTree, leafCards, buildShore } from './court-paint';
 import {
   OA_WALL, OA_WALL_HAZE, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
   type PlaceKind, type CityTier,
@@ -24,7 +25,10 @@ const W = window as unknown as Record<string, any>;
 const rand = (seed: number) => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 
 /** triangles wholly inside a box (world space) dropped from a mesh's index (its geometry copied first: nothing shared is touched) */
-function cutMesh(m: T.Mesh, boxes: typeof OA_RETIRE.cut): number {
+function cutMesh(m: T.Mesh, all: typeof OA_RETIRE.cut): number {
+  // a box with a colour cuts only meshes of that colour (the arch's feet, not the paving round them)
+  const mc = ((m.material as T.MeshLambertMaterial)?.color?.getHexString?.() ?? '');
+  const boxes = all.filter(b => !b.color || b.color === mc); if (!boxes.length) return 0;
   const g = m.geometry as T.BufferGeometry, pos = g.attributes.position as T.BufferAttribute | undefined; if (!pos) return 0;
   m.updateMatrixWorld(true);
   // an instanced mesh (a tree's leaf cards) goes whole when its middle is in a box
@@ -56,9 +60,9 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   const haze = new T.Color();
   let time = 0;
   const tickWall = () => {
-    const st = W.__vlMood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color } | undefined;
+    const st = W.__vlMood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color; sunIntensity?: number } | undefined;
     if (st?.mid && st.horizon) haze.copy(st.mid).lerp(st.horizon, OA_WALL_HAZE.horizon);
-    wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined });
+    wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined, light: st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun : undefined });
   };
 
   // ── what retires ──
@@ -77,7 +81,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     const bb = new T.Box3(), c = new T.Vector3();
     for (let i = cameraSolids.length - 1; i >= 0; i--) {
       const s = cameraSolids[i]; bb.setFromObject(s); if (bb.isEmpty()) continue; bb.getCenter(c);
-      const inBox = OA_RETIRE.cut.some(b => c.x > b.x[0] && c.x < b.x[1] && c.y > b.y[0] && c.y < b.y[1] && c.z > b.z[0] && c.z < b.z[1]);
+      const inBox = OA_RETIRE.cut.some(b => !b.color && c.x > b.x[0] && c.x < b.x[1] && c.y > b.y[0] && c.y < b.y[1] && c.z > b.z[0] && c.z < b.z[1]);
       const retired = hidden.has(s) || inBox;
       if (retired) { cameraSolids.splice(i, 1); solids++; }
     }
@@ -108,27 +112,15 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       all.setAttribute('position', new T.BufferAttribute(p, 3)); all.setAttribute('normal', new T.BufferAttribute(nr, 3)); return all; };
     const sm = new T.Mesh(merge(stoneG), stone); sm.name = 'oa-beds'; sm.castShadow = sm.receiveShadow = true; root.add(sm);
     const so = new T.Mesh(merge(soilG), soil); so.name = 'oa-beds-soil'; so.receiveShadow = true; root.add(so);
-    // flowers: small faceted blooms over leaves, instanced (one draw each)
-    const spots: { x: number; y: number; z: number }[] = [];
-    for (const b of OA_BEDS) for (let i = 0; i < (b.flowers ?? 0); i++) spots.push({ x: b.x[0] + .25 + r() * (b.x[1] - b.x[0] - .5), y: .13 + b.h + .07, z: b.z[0] + .25 + r() * (b.z[1] - b.z[0] - .5) });
-    for (const [x, z, rad, n] of OA_BED_FLOWERS) for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * rad; spots.push({ x: x + Math.cos(a) * d, y: .66, z: z + Math.sin(a) * d }); }
-    const bloomG = new T.IcosahedronGeometry(.11, 0), leafG = new T.ConeGeometry(.16, .42, 5); leafG.translate(0, .21, 0);
-    const bloom = new T.InstancedMesh(bloomG, new T.MeshStandardMaterial({ roughness: .7 }), spots.length * 2); bloom.name = 'oa-flowers';
-    const leaf = new T.InstancedMesh(leafG, new T.MeshStandardMaterial({ roughness: .9 }), spots.length); leaf.name = 'oa-flower-leaves';
-    const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), c = new T.Color();
-    spots.forEach((sp, i) => {
-      const k = .7 + r() * .7; q.setFromEuler(new T.Euler((r() - .5) * .5, r() * 6.28, (r() - .5) * .5));
-      m4.compose(p.set(sp.x, sp.y, sp.z), q, s.setScalar(k)); leaf.setMatrixAt(i, m4); leaf.setColorAt(i, c.set(L.leaf[i % L.leaf.length]));
-      for (let j = 0; j < 2; j++) { m4.compose(p.set(sp.x + (r() - .5) * .25, sp.y + .3 * k + r() * .18, sp.z + (r() - .5) * .25), q, s.setScalar(.8 + r() * .8)); bloom.setMatrixAt(i * 2 + j, m4); bloom.setColorAt(i * 2 + j, c.set(L.flowers[Math.floor(r() * L.flowers.length)])); }
-    });
-    bloom.castShadow = leaf.castShadow = false; bloom.receiveShadow = leaf.receiveShadow = true;
-    root.add(leaf, bloom); stats.flowers = spots.length;
+    // (second pass) painted flower masses in place of the gem-and-cone flowers (court-paint.ts)
+    stats.beds = paintBeds(OA_BEDS, OA_BED_FLOWERS, root);
   }
 
   // ── the pieces ──
   const galleryK = { value: OA_GALLERY.day };
   const placeMat = (m: T.MeshStandardMaterial, kind: PlaceKind) => {
     m.roughness = .85; m.metalness = 0; m.side = T.DoubleSide; m.fog = true;
+    if (kind === 'tree') return reshadeTree(m);
     if (kind === 'hall' || kind === 'shell' || kind === 'isle' || kind === 'stall') {
       // the warm lit glass of the galleries glows (warm, bright texels of the albedo), more at dusk
       const [wr, wg, wb] = OA_GALLERY.warm;
@@ -150,6 +142,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   const fileOf = (kind: PlaceKind) => files[kind] ??= { near: () => nearOf[kind] ??= loadOne(`/props/place/place-${kind}.glb`, kind), far: loadOne(`/props/place/place-${kind}-far.glb`, kind) };
   const sizeOf = fetch('/props/place/place.json').then(r => r.json()) as Promise<Record<string, { size: V3 }>>;
   const halls: { obj: T.Object3D; scale: number }[] = [];
+  let treeFx: { tick(dt: number): void } | null = null;
   const ready = (async () => {
     const sizes = await sizeOf;
     // isles: instanced far copies (one draw), the rest as LOD objects
@@ -159,7 +152,9 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       if (src) {
         const sm = src as T.Mesh; sm.updateWorldMatrix(true, false); const g = sm.geometry.clone().applyMatrix4(sm.matrixWorld);
         // (their own colour held against the fog: high and far, the city's fog would grey them out)
-        const im2 = (sm.material as T.MeshStandardMaterial).clone(); im2.fog = false; im2.emissive = new T.Color('#3a3050'); im2.emissiveIntensity = .5;
+        // (second pass) their painted rock lit by itself a little (from the court one sees their undersides) and hazed with
+        // distance like the wall's far things, so the depths separate
+        const im2 = wall.farPatch((sm.material as T.MeshStandardMaterial).clone(), { value: .06 }); im2.color.set('#fff1e6'); im2.emissive = new T.Color('#ffe8da'); im2.emissiveMap = im2.map; im2.emissiveIntensity = .55;
         const im = new T.InstancedMesh(g, im2, isleSpots.length); im.name = 'oa-isles'; im.castShadow = false; im.receiveShadow = false; im.frustumCulled = false;
         const m4 = new T.Matrix4(), q = new T.Quaternion(), sz = sizes.isle.size;
         isleSpots.forEach((p, i) => { const k = p.size / sz[0]; m4.compose(new T.Vector3(p.at[0], p.at[1] - sz[1] * k, p.at[2]), q.setFromAxisAngle(new T.Vector3(0, 1, 0), p.yaw), new T.Vector3(k, k, k)); im.setMatrixAt(i, m4); });
@@ -183,17 +178,22 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       if (Math.hypot(p.at[0], p.at[2]) < 30) obj.traverse(c => { if ((c as T.Mesh).isMesh) c.castShadow = true; });
       root.add(obj);
       if (p.kind === 'hall') halls.push({ obj, scale: k });
-      if (p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30) buildBells(root);
+      if (p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30) { buildBells(root); if (!low) treeFx = leafCards(obj, sizes.tree.size, root); }
     }
     buildGalleryPeople();
     stats.pieces = OA_PLACE.length;
+    // (second pass) the far shore's town on the wall of water, from the pieces' small copies
+    const mini = await Promise.all((['shell', 'hall', 'tree'] as PlaceKind[]).map(k => loadOne(`/props/place/place-${k}-mini.glb`, k)));
+    const one = (o: T.Object3D) => { let m: T.Mesh | null = null; o.traverse(c => { if (!m && (c as T.Mesh).isMesh) m = c as T.Mesh; }); return m!; };
+    stats.shore = buildShore(wall, { house: one(mini[0]), hall: one(mini[1]), tree: one(mini[2]) }, sizes as any, root);
   })().catch(e => { console.warn('[oa1] place pieces', e); });
 
   // bells hung in the great tree on ribbons (decor)
   function buildBells(parent: T.Object3D) {
     const pts: T.Vector2[] = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new T.Vector2(.18 + .82 * Math.pow(t, 1.6) * (1 + .12 * Math.sin(t * 3)), 1 - t)); }
     const bellG = new T.LatheGeometry(pts, 18); bellG.translate(0, -1, 0);
-    const brass = new T.MeshStandardMaterial({ color: '#d8a54a', metalness: .65, roughness: .32, side: T.DoubleSide }); brass.name = 'oa-bell';
+    // (second pass) brass that catches the light without an environment map: less metal, a warm sheen of its own
+    const brass = new T.MeshStandardMaterial({ color: '#e2ad52', metalness: .35, roughness: .28, emissive: '#6a4410', emissiveIntensity: .35, side: T.DoubleSide }); brass.name = 'oa-bell';
     const ribbon = new T.MeshStandardMaterial({ color: '#e2443c', roughness: .8, side: T.DoubleSide });
     for (const b of OA_TREE_BELLS) {
       const g = new T.Group(); g.position.set(...b.at); g.name = 'oa-bell';
@@ -215,6 +215,9 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     const c = new T.Color(); let i = 0;
     for (let h = 0; h < halls.length; h++) for (let l = 0; l < G.lines.length; l++) for (let k = 0; k < G.count; k++) { walk.push({ hall: h, line: l, t: r(), dir: r() < .5 ? 1 : -1 }); walkers.setColorAt(i++, c.set(G.colors[Math.floor(r() * G.colors.length)])); }
     root.add(walkers);
+    // (second pass) placed now: a capture draws without the frame loop, and unplaced they all stood at the court's middle
+    // (the "orange post" in the first pass's first view was this: 108 little people at the origin)
+    tickWalkers(0);
   }
   const box = new T.Box3(), hv = new T.Vector3(), m4 = new T.Matrix4(), one = new T.Vector3(1, 1, 1), qI = new T.Quaternion();
   const sizesNow: { hall?: V3 } = {}; sizeOf.then(s => { sizesNow.hall = s.hall.size; });
@@ -237,7 +240,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     tick(dt: number) {
       time += dt; tickWall();
       galleryK.value = OA_GALLERY.day + (OA_GALLERY.dusk - OA_GALLERY.day) * Math.min(1, o.dusk());
-      tickWalkers(dt);
+      tickWalkers(dt); treeFx?.tick(dt);
     },
   };
   // captures draw without the frame loop: the wall's light follows the mood before each draw too
