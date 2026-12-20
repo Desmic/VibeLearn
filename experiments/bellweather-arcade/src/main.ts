@@ -21,7 +21,8 @@ import { buildZip } from './zip';
 import { buildCourierZip } from './zip-courier';
 import { buildZipRig, loadBakedClips, ZIP_FORM, ZIP_OLD, ZIP_SCULPT, useSculptForm, type ZipRig } from './zip-rig';
 import { loadZipHero } from './zip/zip-hero';   // (task ZH1: ?zip=hero, the 18 Dec hero model, a trial)
-import { loadZipV3 } from './zip/zip-v3';   // (task ZC1: ?zip=v3, the 20 Dec model with its feelings, crown and scarf)
+import { loadZipV3 } from './zip/zip-v3';
+import { loadZipV4 } from './zip/zip-v4';   // (task ZC5: v4, from Meshy's model, the default; ?zip=v3 keeps v3)   // (task ZC1: ?zip=v3, the 20 Dec model with its feelings, crown and scarf)
 import { loadZipSculpt } from './zip/zip-sculpt';   // (task P1-Z4: ?zip=sculpt, his body from the sculpted parts)
 import { buildZipRig as buildZipRigOld } from './zip/zip-rig-old';   // (task P1-Z: ?zip=old, the figure before v15)
 import { outdoorReflection } from './lighting';
@@ -233,7 +234,7 @@ const ZIP_V3=paintedStudy&&!['old','code','sculpt','hero'].includes(ZIP_PICK??''
 const zipSculptLoad=paintedStudy&&ZIP_SCULPT&&!ZIP_HERO&&!ZIP_V3&&gfx.tier!=='low'?loadZipSculpt():null;
 const zipHeroLoad=ZIP_HERO?loadZipHero():null;
 // (task ZC1) Zip v3 (the default since 20 Dec; ?zip=v3 still names him): on every tier (Low draws his patterns without the cells); the usual Zip stands in if he fails to load
-const zipV3Load=ZIP_V3?loadZipV3(undefined,gfx.tier==='low'):null;
+const zipV3Load=ZIP_V3?(ZIP_PICK==='v3'?loadZipV3(undefined,gfx.tier==='low'):loadZipV4(undefined,gfx.tier==='low')):null;
 try { townRoot=await buildWorld(scene) ?? null; }
 catch(error){get('loading').textContent='The study could not load its asset. Reload to retry.';throw error;}
 

@@ -44,7 +44,8 @@ WakeLookUp, ThoughtWalk).
 Used as (task OA1, 20 Dec 2026): six pieces of the opening area, each made by Meshy from our own sheet 58
 (authoring/concepts/out/58-town-buildings-chatgpt-20261220.png), reduced by authoring/place/build_place.py (a near copy
 with colour and normal maps, a far copy with colour only; WebP, Draco), shipped as public/props/place/place-<piece>.glb and
-place-<piece>-far.glb (the isle only as its far copy). Meshy's embedded provenance (the XMP packet of its textures) is
+place-<piece>-far.glb (the isle only as its far copy); second pass: place-hall-mini, place-shell-mini and place-tree-mini.glb
+(500-700 tris, colour 256) instanced a few hundred times as the far shore's town on the wall of water. Meshy's embedded provenance (the XMP packet of its textures) is
 carried in each GLB's asset.extras.meshyXmp with the task id in asset.extras.source.
   hall      model 01a293b4-3682-7468-82da-22df12ac8a1e   the winged hall (the town's middle depth)
   shell     model 01a293b4-36e7-72c3-ae87-8e3141fad675   the folded-shell house
@@ -52,3 +53,12 @@ carried in each GLB's asset.extras.meshyXmp with the task id in asset.extras.sou
   nestwall  model 01a293b4-3b2b-7468-be46-9c1148f711e5   the nest wall
   isle      model 01a293b4-3c4b-77aa-9c03-f31995424a3c   the hanging isle
   stall     model 01a293b4-3e2a-7338-82bd-f02867a4efd7   the kite-maker's stall
+
+Used as (task ZC5, 20 Dec 2026): Zip v4, the game's Zip, from Meshy's model of our own sheet 49
+(authoring/concepts/out/49-zip-model-reference-chatgpt-20261220.png): the rigged model (body, Meshy's skin weights and
+4K paint, reduced to 2K) and its full-detail sculpt (the head's normals and the measures of the face), rebuilt by
+authoring/characters/zip-v4/build_zip_v4.py (ears removed, eyes cut open onto balls, lids, a parted mouth with teeth and
+tongue, face shapes, v3's skeleton names, the scarf and ring) and shipped as public/characters/zip-v4.glb (+ .json).
+Meshy's embedded provenance is carried in the GLB's asset.extras.meshyXmp with the task in asset.extras.source.
+  model  01a293a4-5d41-7759-8b73-2047ef7444b4   Zip v4 (image to 3D)
+  rig    01a293a8-b61b-76c1-a8c9-afc17695143a   its rigging

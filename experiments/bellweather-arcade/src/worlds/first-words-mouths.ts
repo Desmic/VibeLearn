@@ -18,6 +18,16 @@ export const ZIP_MOUTH: MouthMap = {
   press: { closed: .5, teeth: .2, range: [0, .5] },
 };
 
+/** (task ZC5) Zip v4 (authoring/characters/zip-v4): a parted mouth with a dark inside, teeth and tongue; `press` closes
+ *  the lips fully (P, B, M), `fv` lays the lower lip under the upper teeth (F, V), `pucker` rounds (O, U, W) */
+export const ZIP_V4_MOUTH: MouthMap = {
+  open: { open: .85, round: .1, teeth: .1 },
+  ee: { wide: .9, teeth: .25 },
+  pucker: { round: 1 },
+  press: { closed: 1 },
+  fv: { teeth: .9 },
+};
+
 /** the people (authoring/characters/people/build_person.py: smile, open, press, browUp, browSad): `open` is the jaw
  *  (real-people.ts scales it by PEOPLE_FACE.openMax), `press` draws the lips together and the corners in a little,
  *  `smile` pulls the corners out and up. No round mouth and no lip under the teeth: a round O is the jaw a little open

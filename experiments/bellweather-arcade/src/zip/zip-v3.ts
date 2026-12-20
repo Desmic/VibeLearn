@@ -1,5 +1,6 @@
 import { mapMouth, type MouthWeights } from '../kit/lipsync';
 import { ZIP_MOUTH } from '../worlds/first-words-mouths';
+import type { MouthMap } from '../kit/lipsync';
 import * as T from 'three';
 import { loaderFor } from '../kit/kit';
 import { poseBase } from '../kit/pose-hold';
@@ -33,6 +34,26 @@ interface V3Info {
   shapes: Record<string, string[]>; feelings: Record<string, Record<string, number>>;
   /** each finger bone's own +x (a negative turn about it opens the finger) */
   fingerAxes?: Record<string, [number, number, number]>;
+  /** (v4) the upper lids as bones: LidL/LidR turned about +x by -close x (how shut) close them */
+  lids?: Record<string, { close: number }>;
+  /** (v4) where the head's hair carries its height in the crown: 'colorB' (Color's blue), else uv1 v past u 5 (v3) */
+  hairTip?: 'colorB';
+}
+
+/** (task ZC5) what a later Zip (zip-v4.ts) builds differently on this same builder; each left out is v3's own */
+export interface ZipBuildOpts {
+  look?: typeof ZIP_V3_LOOK;
+  eyes?: typeof ZIP_V3_EYES;
+  expressions?: Record<string, ZipExpression>;
+  feelingFace?: Record<string, string | Record<string, number>>;
+  mouth?: MouthMap;
+  lids?: typeof ZIP_V3_LIDS;
+  /** the eyes' own faint light (v3 '#0c2a2a') */
+  eyeGlow?: T.ColorRepresentation;
+  /** how much a squint and a `wide` shut and open the lid bones (share of a blink) */
+  lidShapes?: { squint: number; wide: number };
+  /** the shader cache key's prefix (each model its own) */
+  key?: string;
 }
 
 /** the pieces that make his head (replaced together when the new head comes) */
@@ -100,16 +121,16 @@ export interface ZipV3Extra {
   state(): { feeling: string; expression: string | null; acting?: string | null; muted: boolean; unlocked: string[]; crown: number[]; scarf: number[]; height: number };
 }
 
-export async function loadZipV3(base = '/characters/zip-v3', low = false): Promise<(ZipRig & { v3: ZipV3Extra }) | null> {
+export async function loadZipV3(base = '/characters/zip-v3', low = false, opts: ZipBuildOpts = {}): Promise<(ZipRig & { v3: ZipV3Extra }) | null> {
   void useClipFiles('feel');   // (task AN2: his reactions)
   try {
     const [info, gltf] = await Promise.all([
       fetch(base + '.json').then(r => { if (!r.ok) throw Error(`v3 json ${r.status}`); return r.json() as Promise<V3Info>; }),
       loaderFor().loadAsync(base + '.glb'),
     ]);
-    return buildZipV3(info, gltf.scene, low);
+    return buildZipV3(info, gltf.scene, low, opts);
   } catch (e) {
-    console.warn('[zip] v3 model unavailable; the usual Zip stands in', e);
+    console.warn('[zip] model unavailable (' + base + '); the usual Zip stands in', e);
     return null;
   }
 }
@@ -121,7 +142,9 @@ function keepOnClone(m: T.Material) {
   m.clone = () => { const c = clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; keepOnClone(c); return c; };
 }
 
-function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v3: ZipV3Extra } {
+function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuildOpts = {}): ZipRig & { v3: ZipV3Extra } {
+  const EXPRESSIONS = opts.expressions ?? ZIP_V3_EXPRESSIONS, FEELING_FACE = opts.feelingFace ?? ZIP_V3_FEELING_FACE;
+  const MOUTH = opts.mouth ?? ZIP_MOUTH, KEY = opts.key ?? 'vl-zip-v3-';
   const root = new T.Group(); root.name = 'Zip';
   Object.assign(ZIP_FORM, { height: info.height, headTop: info.headTop, head: info.head, chest: info.chest });
   scene.updateMatrixWorld(true);
@@ -149,7 +172,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
 
   // ---------------------------------------------------------------- materials
   const pat = createLivingPatterns({ low, muteBand: ZIP_V3_VOICE_TAKEN.band });
-  const L = ZIP_V3_LOOK;
+  const L = opts.look ?? ZIP_V3_LOOK;
   const fileMat = (name: string) => { let m: T.MeshStandardMaterial | null = null; for (const s of src) for (const x of Array.isArray(s.material) ? s.material : [s.material]) if (x.name === name) m = x as T.MeshStandardMaterial; return m; };
   const body0 = fileMat('ZipBody')!;
   /** a painted Lambert with his fill and rim (the game's own hero fill skips him: noHeroFill) */
@@ -163,7 +186,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
         { float rimK = 1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
           totalEmissiveRadiance += diffuseColor.rgb * (${L.fill.toFixed(3)} + pow(rimK, 3.) * ${L.rim.toFixed(3)}); }`);
     };
-    m.customProgramCacheKey = () => 'vl-zip-v3-' + o.key;
+    m.customProgramCacheKey = () => KEY + o.key;
     keepOnClone(m);
     return m;
   };
@@ -179,11 +202,11 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
       sh.uniforms.uCrownCol = crownLight.col; sh.uniforms.uCrownK = crownLight.k;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 crownTip; varying float vCrownTip;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrownTip = crownTip.r;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uCrownCol; uniform float uCrownK; varying float vCrownTip;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCrownCol * uCrownK * pow(vCrownTip, 2.5);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCrownCol * uCrownK * pow(max(vCrownTip, 0.), 2.5);');
     };
   }
   const browMat = painted({ map: body0.map, key: 'brow' });
-  const eyeMat = painted({ map: fileMat('ZipEye')?.map, color: '#ffffff', emissive: '#0c2a2a', key: 'eye' });
+  const eyeMat = painted({ map: fileMat('ZipEye')?.map, color: '#ffffff', emissive: opts.eyeGlow ?? '#0c2a2a', key: 'eye' });
   const mouthMat = painted({ color: '#1c1218', key: 'mouth' });
   const ringMat = new T.MeshBasicMaterial({ color: new T.Color('#3ff0dc') }); ringMat.userData.noHeroFill = true;
   const scarfMat = painted({ color: fileMat('ZipScarf')?.color ?? '#d65a24', key: 'scarf' });
@@ -198,7 +221,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
       sh.uniforms.uCrownCol = crownLight.col; sh.uniforms.uCrownK = crownLight.k;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float crownTip; varying float vCrownTip;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrownTip = crownTip;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uCrownCol; uniform float uCrownK; varying float vCrownTip;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCrownCol * uCrownK * pow(vCrownTip, 2.5);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCrownCol * uCrownK * pow(max(vCrownTip, 0.), 2.5);');
     };
   }
   pat.patch(headMat, 'zip-v3-head');
@@ -217,7 +240,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
       g.setAttribute('patternField', uv1); g.setAttribute('patternMask', color);
       // the hair (u past 5) carries its height in the crown in v
       const tip = new Float32Array(uv1.count);
-      for (let i = 0; i < uv1.count; i++) tip[i] = uv1.getX(i) > 5 ? uv1.getY(i) : 0;
+      for (let i = 0; i < uv1.count; i++) tip[i] = info.hairTip === 'colorB' ? color.getZ(i) : uv1.getX(i) > 5 ? uv1.getY(i) : 0;
       g.setAttribute('crownTip', new T.BufferAttribute(tip, 1));
     }
     if (uv1) g.deleteAttribute('uv1');
@@ -302,7 +325,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
   const setShape = (n: string, v: number) => {
     for (const m of shaped) { const i = m.morphTargetDictionary?.[n]; if (i != null && m.morphTargetInfluences) m.morphTargetInfluences[i] = v; }
   };
-  const E = ZIP_V3_EYES, eyeBones = [bones.EyeL, bones.EyeR].filter(Boolean);
+  const E = opts.eyes ?? ZIP_V3_EYES, eyeBones = [bones.EyeL, bones.EyeR].filter(Boolean);
   const eyeAim = new T.Vector2(), eyeNow = new T.Vector2(); let eyeHold: T.Vector2 | null = null, glanceT = 1;
   const eyeQ = new T.Quaternion(), eyeE = new T.Euler(0, 0, 0, 'YXZ');
   let lipW: MouthWeights | null = null, lipK = 0; const lipOut: Record<string, number> = {};
@@ -314,13 +337,16 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
   let chosen: ZipExpression | null = null, expr: ZipExpression | null = null, exprName: string | null = null, exprT = 0, faceRate = 6, kickK = 0;
   const headNow = new T.Vector3(), headWant = new T.Vector3(), chestNow = new T.Vector3(), chestWant = new T.Vector3();
   const lastPos = new T.Vector3(), vel = new T.Vector3(), airW = new T.Vector3(), crownW = new T.Vector3(), kickDir = new T.Vector3();
-  let havePos = false; const LD = ZIP_V3_LIDS, FO = ZIP_V3_FOLLOW;
+  let havePos = false; const LD = opts.lids ?? ZIP_V3_LIDS, FO = ZIP_V3_FOLLOW;
+  // (v4) the lid bones and how far each turns to shut
+  const lidBones = Object.entries(info.lids ?? {}).filter(([n]) => bones[n]).map(([n, l]) => ({ b: bones[n], close: l.close, side: n.endsWith('L') ? 'blinkL' : 'blinkR' }));
+  const LS = opts.lidShapes ?? { squint: .3, wide: .15 }, lidQ = new T.Quaternion(), XAX = new T.Vector3(1, 0, 0);
   const ringBase = ringMat.color.clone();
   const applyFeeling = (name: string, secs: number) => {
     const F = ZIP_V3_FEELINGS[name] ?? ZIP_V3_FEELINGS.calm; feeling = ZIP_V3_FEELINGS[name] ? name : 'calm';
     pat.set(F.pattern, secs);
-    const ff = ZIP_V3_FEELING_FACE[feeling];
-    const own: ZipExpression = typeof ff === 'string' ? ZIP_V3_EXPRESSIONS[ff] ?? { face: {} } : { face: ff ?? F.face };
+    const ff = FEELING_FACE[feeling];
+    const own: ZipExpression = typeof ff === 'string' ? EXPRESSIONS[ff] ?? { face: {} } : { face: ff ?? F.face };
     const was = expr; expr = chosen ?? own;
     if (expr !== was) { exprT = 0; if (!chosen && expr.kick && was) kickK = Math.max(kickK, expr.kick * .7); }
     headWant.set(...(expr.head ?? [0, 0, 0])); chestWant.set(...(expr.chest ?? [0, 0, 0]));
@@ -376,10 +402,16 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
     const fk = 1 - Math.exp(-dt * faceRate);
     // the upper lids follow the eyes down
     const follow = Math.max(0, -eyeNow.y) * LD.follow;
-    for (const n of shapeNames) { shapeNow[n] += (shapeWant[n] - shapeNow[n]) * fk; setShape(n, n === 'blink' ? Math.min(1, Math.max(0, shapeNow[n] + follow) + bl * (1 - Math.max(0, shapeNow[n] + follow))) : shapeNow[n]); }
+    let blinkSet = 0;
+    for (const n of shapeNames) { shapeNow[n] += (shapeWant[n] - shapeNow[n]) * fk; const v = n === 'blink' ? Math.min(1, Math.max(0, shapeNow[n] + follow) + bl * (1 - Math.max(0, shapeNow[n] + follow))) : shapeNow[n]; if (n === 'blink') blinkSet = v; setShape(n, v); }
+    // (v4) the upper lids are bones: the blink (and each side's own), narrowed by a squint, lifted by `wide`
+    for (const L of lidBones) {
+      const w = Math.max(0, Math.min(1, blinkSet + (shapeNow[L.side] ?? 0) + (shapeNow.squint ?? 0) * LS.squint - (shapeNow.wide ?? 0) * LS.wide));
+      L.b.quaternion.copy(lidQ.setFromAxisAngle(XAX, -L.close * w));
+    }
     // (LS1) a recorded line's mouth over the feeling's: it eases in as he starts and out when he stops
     lipK += ((lipW && !muted ? 1 : 0) - lipK) * (1 - Math.exp(-dt * 12));
-    if (lipW) mapMouth(lipW, ZIP_MOUTH, lipOut);
+    if (lipW) mapMouth(lipW, MOUTH, lipOut);
     // (AN2) at a closure (P, B, M) the feeling's own open mouth (delight's) gives way too, or the smile stays open on a P
     const shut = lipW ? lipW.closed : 0;
     if (lipK > .001) for (const n in lipOut) if (n in shapeNow) setShape(n, Math.min(1, shapeNow[n] * (1 - lipK * (n === 'open' ? .6 + .4 * shut : .6)) + lipOut[n] * lipK));
@@ -404,7 +436,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
   const v3: ZipV3Extra = {
     feel(name, secs = 1.2) { faceRate = 3 / Math.max(.15, secs); applyFeeling(name ? ZIP_V3_FEELING_OF[name] ?? name : 'calm', secs); },
     express(name, secs = .5) {
-      const X = name ? ZIP_V3_EXPRESSIONS[name] : null;
+      const X = name ? EXPRESSIONS[name] : null;
       if (name && !X) { console.warn('[zip] no expression', name); return; }
       if (name === 'delight' && exprName !== 'delight') v3.react('start');
       chosen = X; exprName = X ? name : null; faceRate = 3 / Math.max(.12, secs);

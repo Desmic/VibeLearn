@@ -1,0 +1,717 @@
+{
+ "height": 1.6005,
+ "headTop": 1.5909,
+ "head": 1.4571,
+ "chest": 1.2456,
+ "order": [
+  "Hips",
+  "Spine",
+  "Chest",
+  "Neck",
+  "Head",
+  "UpperArmL",
+  "LowerArmL",
+  "HandL",
+  "UpperArmR",
+  "LowerArmR",
+  "HandR",
+  "UpperLegL",
+  "LowerLegL",
+  "FootL",
+  "UpperLegR",
+  "LowerLegR",
+  "FootR"
+ ],
+ "bones": [
+  "Hips",
+  "Spine",
+  "Chest",
+  "Neck",
+  "Head",
+  "EyeL",
+  "LidL",
+  "EyeR",
+  "LidR",
+  "Jaw",
+  "Lock01",
+  "Lock02",
+  "Lock11",
+  "Lock12",
+  "Lock21",
+  "Lock22",
+  "Lock31",
+  "Lock32",
+  "Lock41",
+  "Lock42",
+  "Lock51",
+  "Lock52",
+  "Lock61",
+  "Lock62",
+  "Lock71",
+  "Lock72",
+  "ScarfKnot",
+  "ScarfA1",
+  "ScarfA2",
+  "ScarfA3",
+  "ScarfB1",
+  "ScarfB2",
+  "ScarfB3",
+  "UpperArmL",
+  "LowerArmL",
+  "HandL",
+  "ThumbL1",
+  "ThumbL2",
+  "IndexL1",
+  "IndexL2",
+  "MiddleL1",
+  "MiddleL2",
+  "RingL1",
+  "RingL2",
+  "LittleL1",
+  "LittleL2",
+  "UpperArmR",
+  "LowerArmR",
+  "HandR",
+  "ThumbR1",
+  "ThumbR2",
+  "IndexR1",
+  "IndexR2",
+  "MiddleR1",
+  "MiddleR2",
+  "RingR1",
+  "RingR2",
+  "LittleR1",
+  "LittleR2",
+  "UpperLegL",
+  "LowerLegL",
+  "FootL",
+  "UpperLegR",
+  "LowerLegR",
+  "FootR"
+ ],
+ "joints": {
+  "Hips": [
+   -0.0031,
+   0.9022,
+   -0.0059,
+   null
+  ],
+  "Spine": [
+   -0.0031,
+   0.9967,
+   -0.0024,
+   "Hips"
+  ],
+  "Chest": [
+   0.0069,
+   1.1856,
+   0.0019,
+   "Spine"
+  ],
+  "Neck": [
+   -0.0031,
+   1.2385,
+   0.0098,
+   "Chest"
+  ],
+  "Head": [
+   -0.0031,
+   1.3233,
+   0.0156,
+   "Neck"
+  ],
+  "EyeL": [
+   -0.031,
+   1.406,
+   -0.03,
+   "Head"
+  ],
+  "LidL": [
+   -0.031,
+   1.406,
+   -0.03,
+   "Head"
+  ],
+  "EyeR": [
+   0.031,
+   1.406,
+   -0.03,
+   "Head"
+  ],
+  "LidR": [
+   0.031,
+   1.406,
+   -0.03,
+   "Head"
+  ],
+  "Jaw": [
+   -0.0,
+   1.372,
+   -0.0,
+   "Head"
+  ],
+  "Lock01": [
+   0.0345,
+   1.5446,
+   0.0526,
+   "Head"
+  ],
+  "Lock02": [
+   0.0578,
+   1.5686,
+   0.0576,
+   "Lock01"
+  ],
+  "Lock11": [
+   -0.0411,
+   1.4986,
+   -0.0646,
+   "Head"
+  ],
+  "Lock12": [
+   -0.0192,
+   1.5323,
+   -0.0714,
+   "Lock11"
+  ],
+  "Lock21": [
+   -0.065,
+   1.4324,
+   0.0719,
+   "Head"
+  ],
+  "Lock22": [
+   -0.0556,
+   1.4405,
+   0.1028,
+   "Lock21"
+  ],
+  "Lock31": [
+   0.0992,
+   1.453,
+   0.0434,
+   "Head"
+  ],
+  "Lock32": [
+   0.1228,
+   1.5049,
+   0.022,
+   "Lock31"
+  ],
+  "Lock41": [
+   0.0472,
+   1.4979,
+   -0.0629,
+   "Head"
+  ],
+  "Lock42": [
+   0.0774,
+   1.498,
+   -0.0949,
+   "Lock41"
+  ],
+  "Lock51": [
+   0.0664,
+   1.5336,
+   -0.0313,
+   "Head"
+  ],
+  "Lock52": [
+   0.0931,
+   1.5521,
+   -0.0489,
+   "Lock51"
+  ],
+  "Lock61": [
+   0.0608,
+   1.4371,
+   0.0871,
+   "Head"
+  ],
+  "Lock62": [
+   0.0926,
+   1.4356,
+   0.1063,
+   "Lock61"
+  ],
+  "Lock71": [
+   -0.0652,
+   1.5184,
+   0.0074,
+   "Head"
+  ],
+  "Lock72": [
+   -0.0387,
+   1.5561,
+   -0.0012,
+   "Lock71"
+  ],
+  "ScarfKnot": [
+   -0.0733,
+   1.246,
+   -0.0499,
+   "Neck"
+  ],
+  "ScarfA1": [
+   -0.0719,
+   1.2406,
+   -0.031,
+   "ScarfKnot"
+  ],
+  "ScarfA2": [
+   -0.1369,
+   1.3026,
+   -0.0091,
+   "ScarfA1"
+  ],
+  "ScarfA3": [
+   -0.1355,
+   1.2256,
+   0.0685,
+   "ScarfA2"
+  ],
+  "ScarfB1": [
+   -0.0647,
+   1.2419,
+   -0.0447,
+   "ScarfKnot"
+  ],
+  "ScarfB2": [
+   -0.1117,
+   1.264,
+   -0.0003,
+   "ScarfB1"
+  ],
+  "ScarfB3": [
+   -0.1038,
+   1.2249,
+   0.0825,
+   "ScarfB2"
+  ],
+  "UpperArmL": [
+   -0.1406,
+   1.1906,
+   0.0219,
+   "Chest"
+  ],
+  "LowerArmL": [
+   -0.1717,
+   0.9946,
+   0.008,
+   "UpperArmL"
+  ],
+  "HandL": [
+   -0.2051,
+   0.7836,
+   -0.0291,
+   "LowerArmL"
+  ],
+  "ThumbL1": [
+   -0.192,
+   0.724,
+   -0.078,
+   "HandL"
+  ],
+  "ThumbL2": [
+   -0.1835,
+   0.7085,
+   -0.0852,
+   "ThumbL1"
+  ],
+  "IndexL1": [
+   -0.2359,
+   0.6833,
+   -0.0742,
+   "HandL"
+  ],
+  "IndexL2": [
+   -0.2302,
+   0.664,
+   -0.0753,
+   "IndexL1"
+  ],
+  "MiddleL1": [
+   -0.2362,
+   0.6817,
+   -0.0492,
+   "HandL"
+  ],
+  "MiddleL2": [
+   -0.2305,
+   0.6623,
+   -0.0504,
+   "MiddleL1"
+  ],
+  "RingL1": [
+   -0.2287,
+   0.6758,
+   -0.0244,
+   "HandL"
+  ],
+  "RingL2": [
+   -0.2232,
+   0.6573,
+   -0.0256,
+   "RingL1"
+  ],
+  "LittleL1": [
+   -0.2248,
+   0.682,
+   0.001,
+   "HandL"
+  ],
+  "LittleL2": [
+   -0.2175,
+   0.6682,
+   0.0003,
+   "LittleL1"
+  ],
+  "UpperArmR": [
+   0.1344,
+   1.1906,
+   0.0219,
+   "Chest"
+  ],
+  "LowerArmR": [
+   0.1682,
+   0.9773,
+   0.0068,
+   "UpperArmR"
+  ],
+  "HandR": [
+   0.2004,
+   0.7738,
+   -0.029,
+   "LowerArmR"
+  ],
+  "ThumbR1": [
+   0.18,
+   0.7259,
+   -0.0821,
+   "HandR"
+  ],
+  "ThumbR2": [
+   0.1714,
+   0.7111,
+   -0.0895,
+   "ThumbR1"
+  ],
+  "IndexR1": [
+   0.223,
+   0.684,
+   -0.0796,
+   "HandR"
+  ],
+  "IndexR2": [
+   0.2169,
+   0.6649,
+   -0.0811,
+   "IndexR1"
+  ],
+  "MiddleR1": [
+   0.2234,
+   0.6819,
+   -0.0547,
+   "HandR"
+  ],
+  "MiddleR2": [
+   0.2173,
+   0.6627,
+   -0.0562,
+   "MiddleR1"
+  ],
+  "RingR1": [
+   0.216,
+   0.6757,
+   -0.03,
+   "HandR"
+  ],
+  "RingR2": [
+   0.2102,
+   0.6573,
+   -0.0314,
+   "RingR1"
+  ],
+  "LittleR1": [
+   0.2124,
+   0.6813,
+   -0.0043,
+   "HandR"
+  ],
+  "LittleR2": [
+   0.2041,
+   0.6664,
+   -0.0055,
+   "LittleR1"
+  ],
+  "UpperLegL": [
+   -0.0722,
+   0.8229,
+   -0.003,
+   "Hips"
+  ],
+  "LowerLegL": [
+   -0.0943,
+   0.5032,
+   0.0025,
+   "UpperLegL"
+  ],
+  "FootL": [
+   -0.135,
+   0.1241,
+   0.0309,
+   "LowerLegL"
+  ],
+  "UpperLegR": [
+   0.0661,
+   0.8215,
+   -0.003,
+   "Hips"
+  ],
+  "LowerLegR": [
+   0.0883,
+   0.4991,
+   0.0025,
+   "UpperLegR"
+  ],
+  "FootR": [
+   0.129,
+   0.1199,
+   0.027,
+   "LowerLegR"
+  ]
+ },
+ "fingerCurl": "turn a finger bone about its own +x to curl it toward the palm",
+ "fingerAxes": {
+  "ThumbL1": [
+   0.8954,
+   0.3865,
+   0.221
+  ],
+  "ThumbL2": [
+   0.8828,
+   0.4098,
+   0.2296
+  ],
+  "IndexL1": [
+   0.9589,
+   0.2822,
+   0.0295
+  ],
+  "IndexL2": [
+   0.9087,
+   0.381,
+   0.1708
+  ],
+  "MiddleL1": [
+   0.9589,
+   0.2822,
+   0.0295
+  ],
+  "MiddleL2": [
+   0.9136,
+   0.3787,
+   0.1482
+  ],
+  "RingL1": [
+   0.9589,
+   0.2822,
+   0.0295
+  ],
+  "RingL2": [
+   0.7737,
+   0.5213,
+   0.36
+  ],
+  "LittleL1": [
+   0.8651,
+   0.4429,
+   0.2352
+  ],
+  "LittleL2": [
+   0.7204,
+   0.5517,
+   0.4203
+  ],
+  "ThumbR1": [
+   0.8871,
+   -0.3974,
+   -0.2347
+  ],
+  "ThumbR2": [
+   0.8733,
+   -0.4214,
+   -0.2443
+  ],
+  "IndexR1": [
+   0.9532,
+   -0.2995,
+   -0.042
+  ],
+  "IndexR2": [
+   0.9002,
+   -0.3943,
+   -0.185
+  ],
+  "MiddleR1": [
+   0.9532,
+   -0.2995,
+   -0.0421
+  ],
+  "MiddleR2": [
+   0.9052,
+   -0.3926,
+   -0.1624
+  ],
+  "RingR1": [
+   0.9532,
+   -0.2996,
+   -0.0421
+  ],
+  "RingR2": [
+   0.7613,
+   -0.528,
+   -0.3763
+  ],
+  "LittleR1": [
+   0.855,
+   -0.4541,
+   -0.2504
+  ],
+  "LittleR2": [
+   0.6752,
+   -0.5688,
+   -0.4697
+  ]
+ },
+ "shapes": {
+  "ZipHead": [
+   "blink",
+   "blinkL",
+   "blinkR",
+   "wide",
+   "squint",
+   "open",
+   "smile",
+   "frown",
+   "pucker",
+   "ee",
+   "press",
+   "browUp",
+   "browSad",
+   "browAngry",
+   "smileL",
+   "smileR",
+   "browUpL",
+   "browUpR",
+   "fv"
+  ]
+ },
+ "feelings": {
+  "calm": {},
+  "joy": {
+   "smile": 1,
+   "squint": 0.4,
+   "browUp": 0.35,
+   "open": 0.12
+  },
+  "curiosity": {
+   "browUp": 0.8,
+   "wide": 0.4,
+   "smile": 0.15,
+   "open": 0.08
+  },
+  "sorrow": {
+   "frown": 1,
+   "browSad": 1,
+   "blink": 0.3,
+   "press": 0.3
+  },
+  "courage": {
+   "browAngry": 0.45,
+   "press": 0.35,
+   "smile": 0.12,
+   "squint": 0.15
+  },
+  "fear": {
+   "wide": 0.75,
+   "browSad": 0.6,
+   "browUp": 0.55,
+   "open": 0.2,
+   "frown": 0.35
+  },
+  "surprise": {
+   "wide": 0.9,
+   "browUp": 1,
+   "open": 0.45
+  },
+  "doubt": {
+   "browAngry": 0.2,
+   "browSad": 0.3,
+   "frown": 0.2,
+   "squint": 0.2,
+   "press": 0.3
+  }
+ },
+ "visemes": {
+  "rest": {},
+  "A": {
+   "open": 0.7
+  },
+  "E": {
+   "open": 0.3,
+   "ee": 0.8
+  },
+  "I": {
+   "open": 0.2,
+   "ee": 0.6
+  },
+  "O": {
+   "open": 0.45,
+   "pucker": 0.8
+  },
+  "U": {
+   "open": 0.15,
+   "pucker": 1
+  },
+  "M": {
+   "press": 1
+  },
+  "F": {
+   "open": 0.1,
+   "press": 0.4,
+   "ee": 0.3
+  }
+ },
+ "fields": {
+  "uv1": "Field: u = metres over the skin from the chest ring, v = lane round the ring (0..1)",
+  "color": "body and head Color: R cell mask, G region (0 trunk/legs, .25 arms, .5 hands, .75 head, 1 face), B bend; scarf Color R: 0 at the collar .. 1 at its tip",
+  "hair": "ZipHead's hair: uv1 u = 9 (out of the patterns' reach), v = height in the crown, 0 root .. 1 tip"
+ },
+ "hairTip": "colorB",
+ "lids": {
+  "LidR": {
+   "close": 0.7879
+  },
+  "LidL": {
+   "close": 0.7879
+  }
+ },
+ "triangles": 46387,
+ "materials": [
+  "ZipBody",
+  "ZipEye",
+  "ZipHead",
+  "ZipRing",
+  "ZipScarf"
+ ],
+ "meshes": [
+  "ZipBody",
+  "ZipHead",
+  "ZipEyes",
+  "ZipRing",
+  "ZipScarf"
+ ],
+ "source": "rig-zip-v4-trial-01a293a8-b61b-76c1-a8c9-afc17695143a",
+ "built": "authoring/characters/zip-v4/build_zip_v4.py"
+}

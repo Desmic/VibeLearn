@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { loadZipV3 } from './zip/zip-v3';
+import { loadZipV4 } from './zip/zip-v4';
 import { buildRealPerson, TOWN_WHO, type RealPerson } from './people/real-people';
 import { allClips } from './people/clip-library';
 import { loadBakedClips } from './zip-rig';
@@ -70,10 +71,12 @@ export function buildClipStage(scene: T.Scene, coreClips: T.AnimationClip[]): Cl
     TOWN_WHO.forEach((w, i) => { const p = buildRealPerson(w, coreClips, 11 + i); p.root.position.copy(centre).addScaledVector(side, (i - 2) * -.95); p.root.rotation.y = face; root.add(p.root); people.push(p); });
     allClips().then(list => { names = [...new Set(list.map(c => c.name))]; ready = true; });
   } else {
-    const mira = buildRealPerson('mira', coreClips, 3), elder = buildRealPerson('elder', coreClips, 5);
+    // (task AN3) `stageWho=cmu`: a young adult of the town, Zip and the child (the recorded pieces on a grown body and a small one)
+    const cmu = q.get('stageWho') === 'cmu';
+    const mira = buildRealPerson(cmu ? 'braid' : 'mira', coreClips, 3), elder = buildRealPerson(cmu ? 'child' : 'elder', coreClips, 5);
     // left to right as the lens sees them: Mira, Zip, the old man
     for (const [p, s] of [[mira, 1.05], [elder, -1.05]] as const) { p.root.position.copy(centre).addScaledVector(side, s); p.root.rotation.y = face; root.add(p.root); people.push(p); }
-    loadZipV3().then(z => { zip = z; if (!z) return; z.root.position.copy(centre); z.root.rotation.y = face; root.add(z.root); z.useClips(coreClips); });
+    (q.get('zip') === 'v3' ? loadZipV3() : loadZipV4()).then(z => { zip = z; if (!z) return; z.root.position.copy(centre); z.root.rotation.y = face; root.add(z.root); z.useClips(coreClips); });
     allClips().then(list => { names = [...new Set(list.map(c => c.name))]; ready = true; });
   }
   const wPlay = (name: string | null, speed: number, u = 0) => {
