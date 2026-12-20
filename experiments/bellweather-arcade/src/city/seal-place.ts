@@ -32,13 +32,20 @@ const VIOLET = '#b9a2ff';
 export function buildSeal(o: SealOpts) {
   const g = o.ground, at = new T.Vector3(INWARD_WAY.seal.at[0], g(), INWARD_WAY.seal.at[1]);
   const root = new T.Group(); root.name = 'seal'; o.root.add(root);
-  // ── the seal: a round stone face across the way, a ring of the Warden's light in it, three cracks to come ──
-  const stoneM = new T.MeshLambertMaterial({ color: '#c8bfd8' });
-  const disc = new T.Mesh(new T.CylinderGeometry(2.3, 2.3, .5, 48), stoneM); disc.rotation.x = Math.PI / 2; disc.position.set(at.x, g() + 2.4, at.z); root.add(disc);
-  const ringM = new T.MeshBasicMaterial({ color: new T.Color(VIOLET).multiplyScalar(1.6), transparent: true, toneMapped: false });
-  const lights: T.Mesh[] = [0, 1, 2].map(i => { const m = new T.Mesh(new T.TorusGeometry(1.75 - i * .45, .05, 8, 64, Math.PI * 2), ringM.clone()); m.position.set(at.x, g() + 2.4, at.z + .27); root.add(m); return m; });
-  const eye = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: VIOLET, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .8 })); eye.scale.setScalar(1.4); eye.position.set(at.x, g() + 2.4, at.z + .4); root.add(eye);
-  const base = new T.Mesh(new T.BoxGeometry(5.2, .5, .9), stoneM); base.position.set(at.x, g() + .25, at.z); root.add(base);
+  // ── the seal (task PL4): the Warden's thing, quiet and pale: one large shallow disc like the discs of his ring, standing
+  // across the way, a satin bowl in a pale band, one faint red point; round it three pale bands (the exchanges it has left);
+  // the air about it pale, as if colour went thin there. No violet stone, no glowing eye. ──
+  const satin = new T.MeshStandardMaterial({ color: '#e4e8ee', roughness: .3, metalness: .12, emissive: '#e4e8ee', emissiveIntensity: .12 });
+  const bandM = new T.MeshStandardMaterial({ color: '#eef0f3', roughness: .5, metalness: .05, emissive: '#eef0f3', emissiveIntensity: .1, side: T.DoubleSide });
+  const disc = new T.Group(); disc.position.set(at.x, g() + 2.4, at.z); root.add(disc);
+  { const bowl = new T.Mesh(new T.SphereGeometry(2.3, 48, 12, 0, Math.PI * 2, 0, Math.PI * .3), satin); bowl.rotation.x = Math.PI / 2; bowl.position.z = -.9; bowl.scale.set(1, 1, 1); disc.add(bowl);
+    const rimT = new T.Mesh(new T.TorusGeometry(1.86, .09, 10, 96), bandM); rimT.position.z = .02; disc.add(rimT);
+    const back = new T.Mesh(new T.CircleGeometry(1.9, 64), bandM); back.position.z = -.25; back.rotation.y = Math.PI; disc.add(back); }
+  const lights: T.Mesh[] = [0, 1, 2].map(i => { const m = new T.Mesh(new T.RingGeometry(2.35 + i * .32, 2.47 + i * .32, 128), new T.MeshBasicMaterial({ color: '#eef0f3', transparent: true, opacity: .85, side: T.DoubleSide })); m.position.set(at.x, g() + 2.4, at.z - .1); root.add(m); return m; });
+  const eye = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, depthWrite: false, opacity: .8 })); eye.scale.setScalar(.32); eye.position.set(at.x, g() + 2.4, at.z + .08); root.add(eye);
+  // the pale about it: a wide soft whitening, normal blending (it takes colour away, it does not shine)
+  const pale = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#f2f3f5', transparent: true, depthWrite: false, opacity: .34 })); pale.scale.setScalar(13); pale.position.set(at.x, g() + 2.2, at.z + .6); root.add(pale);
+  const base = new T.Mesh(new T.CircleGeometry(2.4, 48), new T.MeshBasicMaterial({ color: '#2a2d36', transparent: true, opacity: .25, depthWrite: false })); base.rotation.x = -Math.PI / 2; base.position.set(at.x, g() + .03, at.z); root.add(base);
   o.guide.anchor('inward-seal', () => at.clone().setY(g() + 4.9));
   const mouth = () => at.clone().setY(g() + 2.4).add(new T.Vector3(0, 0, .6));
 
@@ -49,11 +56,11 @@ export function buildSeal(o: SealOpts) {
     for (const [w, m] of ghostM) if (!keep.has(w)) { m.removeFromParent(); m.geometry.dispose(); (m.material as T.Material).dispose(); ghostM.delete(w); }
     gs.forEach((gh, i) => {
       let m = ghostM.get(gh.word);
-      if (!m) { m = glyph(gh.word, { height: .42, color: '#e6dcff', intensity: 2, backing: false }); (m.material as T.Material).depthTest = false; m.renderOrder = 34; root.add(m); ghostM.set(gh.word, m); }
-      const x = [0, -1.5, 1.5][i] ?? 0;
-      m.position.set(at.x + x, g() + 4.9 + (i === 0 ? .25 : 0) + Math.sin(t * 2 + i) * .05, at.z + .6); m.quaternion.copy(o.camera.quaternion);
+      if (!m) { m = glyph(gh.word, { height: .7, color: '#e6dcff', intensity: 1.5, backing: true }); /* (task PL4: on dark backing; its own arc over the seal, apart from his) */ (m.material as T.Material).depthTest = false; m.renderOrder = 34; root.add(m); ghostM.set(gh.word, m); }
+      const a = [0, -.55, .55][i] ?? 0;   // on an arc over the disc's top
+      m.position.set(at.x + Math.sin(a) * 3.1, g() + 2.4 + Math.cos(a) * 3.1 + Math.sin(t * 2 + i) * .05, at.z + .6); m.quaternion.copy(o.camera.quaternion);
       m.scale.setScalar((.7 + gh.share * .9 + (i === 0 ? .2 : 0)) * k);
-      setHolo(m.material as T.Material, { color: i === 0 ? '#f2ecff' : '#b9a2ff', intensity: 1 + gh.share * 2.4 + (i === 0 ? .6 : 0), opacity: k });
+      setHolo(m.material as T.Material, { color: i === 0 ? '#f2ecff' : '#b9a2ff', intensity: i === 0 ? 1.7 : 1 + gh.share * .6, opacity: k * (i === 0 ? 1 : .75) });
     });
   }
 
@@ -82,12 +89,24 @@ export function buildSeal(o: SealOpts) {
       o.inward.later(2.6, () => { if (state === 'between') beginExchange(); }); set('between'); return;
     }
     sfx.fanfare(); o.bark(SEAL_ZIP[r === 'stumbled' ? 'stumble' : r], 2.8);
-    lights[cracks] && setHolo(lights[cracks].material as T.Material, { opacity: .08 }); cracks++;
+    // (task PL4, AV1: the changed word was the least readable thing) the word that ended it, held large over the seal for a beat
+    const endW = r === 'answered' ? duel?.air[duel.air.length - 1] : duel?.last; if (endW) hold(endW, r === 'answered' ? '#ffd36b' : '#f2ecff');
+    lights[cracks] && ((lights[cracks].material as T.MeshBasicMaterial).opacity = .08); cracks++;
     o.burst(at.clone().setY(g() + 2.4), 40, 2.4, VIOLET);
     ex++;
     if (ex >= SEAL.exchanges.length) { set('won'); o.inward.later(1.2, () => say(SEAL_LINES.broken, 4)); o.inward.later(5.6, win); return; }
     if (ex === 1) o.inward.later(1.4, () => say(SEAL_LINES.between, 3.6));
     o.inward.later(5.2, () => { if (state === 'between') beginExchange(); }); set('between');
+  }
+  let held: { m: T.Mesh; t: number } | null = null;
+  function hold(w: string, c: string) {
+    if (held) { held.m.removeFromParent(); held.m.geometry.dispose(); (held.m.material as T.Material).dispose(); }
+    const m = glyph(w, { height: 1.05, color: c, intensity: 1.6, backing: true }); (m.material as T.Material).depthTest = false; m.renderOrder = 36; root.add(m); held = { m, t: 0 };
+  }
+  function tickHeld(dt: number) {
+    if (!held) return; held.t += dt; const k = held.t < .35 ? held.t / .35 : held.t > 2.6 ? Math.max(0, 1 - (held.t - 2.6) / .5) : 1;
+    held.m.position.copy(mouth()).setY(g() + 3.6 + held.t * .08); held.m.quaternion.copy(o.camera.quaternion); held.m.scale.setScalar(.6 + .4 * Math.min(1, held.t / .35));
+    setHolo(held.m.material as T.Material, { opacity: k }); if (held.t > 3.1) { held.m.removeFromParent(); held = null; }
   }
   function giveBack() {
     // the taken words come back at the end of the duel (won), or lie by him (lost)
@@ -95,13 +114,13 @@ export function buildSeal(o: SealOpts) {
     taken.length = 0;
   }
   function lose() {
-    const z = o.zip(), back = new T.Vector3(INWARD_WAY.path2[0][0], g(), INWARD_WAY.path2[0][1]);
+    const z = o.zip(), back = new T.Vector3(INWARD_WAY.seal.back[0], g(), INWARD_WAY.seal.back[1]);
     o.inward.forceOpen = false; o.inward.duelSay = null; o.bark(SEAL_ZIP.lost, 3);
     // the words it took lie on the way by where he lands
     taken.forEach((t, i) => { const p = back.clone().add(new T.Vector3((i - (taken.length - 1) / 2) * 1.1, .55, -.9)); t.m.position.copy(p); lying.push({ word: t.word, m: t.m, at: p }); });
     taken.length = 0; void z;
     o.setBack(back); losses = 0; ex = 0; set('waiting'); duel = null;
-    for (const l of lights) setHolo(l.material as T.Material, { opacity: 1 }); cracks = 0;
+    for (const l of lights) (l.material as T.MeshBasicMaterial).opacity = .85; cracks = 0;
   }
   function win() {
     giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null;
@@ -117,15 +136,15 @@ export function buildSeal(o: SealOpts) {
     /** the words it is about to say */
     ghosts() { return duel ? duel.ghosts(3).map(x => x.word) : []; },
     tick(dt: number) {
-      clock += dt;
+      clock += dt; tickHeld(dt);
       const z = o.zip(), d = Math.hypot(z.x - at.x, z.z - at.z);
       // words lying about: walking by one gives it back
       for (const l of [...lying]) { l.m.quaternion.copy(o.camera.quaternion); l.m.position.y = l.at.y + Math.sin(clock * 2 + l.at.x) * .06;
         if (Math.hypot(z.x - l.at.x, z.z - l.at.z) < 1.1) { o.met.add(l.word); o.inward.flyGlyph(l.word, l.m.position.clone(), () => o.zip().clone().setY(o.zip().y + 1.1), '#ffd36b', .6); l.m.removeFromParent(); lying.splice(lying.indexOf(l), 1); o.bark(SEAL_ZIP.back.replace('{w}', l.word), 2.4); sfx.tick(); } }
       // the stone breathes; when broken it slides down into the way
-      eye.material.opacity = state === 'won' ? Math.max(0, .8 - (clock - stateAt)) : .55 + .25 * Math.sin(clock * (state === 'exchange' ? 3 : 1.2));
+      eye.material.opacity = state === 'won' ? Math.max(0, .8 - (clock - stateAt)) : .5 + .2 * Math.sin(clock * (state === 'exchange' ? 2 : .8));
       taken.forEach((t, i) => { const a = clock * .8 + i * 2.1; t.m.position.set(at.x + Math.cos(a) * 2.7, g() + 2.4 + Math.sin(a) * 1.2, at.z + .5); t.m.quaternion.copy(o.camera.quaternion); });
-      if (root.userData.opening) { open = Math.min(1, open + dt * .35); disc.position.y = g() + 2.4 - open * 5.4; root.visible = open < .999; for (const l of lights) l.position.y = disc.position.y; eye.position.y = disc.position.y; base.position.y = g() + .25 - open * 1; }
+      if (root.userData.opening) { open = Math.min(1, open + dt * .35); disc.position.y = g() + 2.4 - open * 5.4; root.visible = open < .999; for (const l of lights) l.position.y = disc.position.y; eye.position.y = disc.position.y; pale.material.opacity = .34 * (1 - open); }
       if (state === 'waiting' && d < SEAL.near && o.inward.active && !root.userData.opening && (api.ready?.() ?? true)) {
         duel = createSealDuel({ reads: SEAL.reads, zip: o.engine, ribbonLen: 8, air: [] });
         o.inward.forceOpen = true; o.inward.duelSay = w => { syncAir(); const r = duel!.exchange ? duel!.say(w) : null; if (r && state === 'exchange') endExchange(r); return mouth(); };

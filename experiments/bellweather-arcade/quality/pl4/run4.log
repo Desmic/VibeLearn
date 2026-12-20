@@ -1,0 +1,79 @@
+Chrome renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+2.5 start {"run":"play","step":null,"caught":false,"phase":"all","problems":[],"met":0,"zip":[-0.7,0.1,5.5],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+2.5 say a red kite
+23.3 shot quality/pl4/r1-01-first-kite.png
+25.0 say bigger
+28.0 say lantern
+30.5 say many
+34.6 page loose {"run":"play","step":null,"caught":false,"phase":"all","problems":[],"met":0,"zip":[-0.7,0.1,5.5],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+35.2 shot quality/pl4/r1-02-page-loose.png
+35.2 say bird
+38.3 caught {"run":"play","step":null,"caught":true,"phase":"all","problems":[],"met":0,"zip":[-0.7,0.1,5.5],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+41.9 scene {"run":"scene","step":"stop","caught":true,"phase":"all","problems":[],"met":0,"zip":[-0.7,0.1,5.5],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+47.9 shot quality/pl4/r1-03-scene-low.png
+51.8 shot quality/pl4/r1-04-scene-him.png
+63.6 shot quality/pl4/r1-05-scene-faces.png
+76.4 shot quality/pl4/r1-06-scene-mid.png
+86.6 shot quality/pl4/r1-07-scene-give.png
+94.8 shot quality/pl4/r1-08-scene-fall.png
+99.4 after {"run":"after","step":"free","caught":true,"phase":"lost","problems":["dark-","door-","gap-"],"met":0,"zip":[-0.7,0.1,5.5],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+102.4 control back {"run":"after","step":"free","caught":true,"phase":"lost","problems":["dark-","door-","gap-"],"met":0,"zip":[-0.7,0.1,5.5],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+102.7 shot quality/pl4/r1-09-control-back.png
+102.7 say bridge
+106.5 shot quality/pl4/r1-10-blocks.png
+106.5 ground page [-0.59,0.13,6.41]
+109.2 page {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark-","door-","gap-"],"met":1,"zip":[-0.7,0.1,5.9],"pages":[0],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+110.0 shot quality/pl4/r1-11-page-read.png
+110.0 say kite
+115.6 say long kite
+130.2 gardener {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark-","door-","gap-"],"met":2,"zip":[3.7,0.1,3.1],"pages":[0],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+134.0 say bell
+138.6 dark? {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door-","gap-"],"met":3,"zip":[2.1,0.1,-2.4],"pages":[1],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+141.9 shot quality/pl4/r1-12-dark.png
+147.2 say bird
+152.7 door? {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap-"],"met":4,"zip":[2.4,0.1,-9.4],"pages":[2],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+153.0 shot quality/pl4/r1-13-door.png
+157.1 NOT THERE 2.5 -11.3
+158.3 say bridge
+162.8 crossed {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":4,"zip":[2.5,0.1,-19.5],"pages":[4],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+165.6 shot quality/pl4/r1-14-crossed.png
+170.4 rim {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":4,"zip":[2.5,0.1,-26.3],"pages":[],"inward":{"open":true,"opened":0,"words":[]},"seal":"waiting"}
+170.7 shot quality/pl4/r1-15-rim.png
+173.6 touch lily
+177.1 say ghost frog true
+178.8 shot quality/pl4/r1-16-lock1.png
+190.1 NOT THERE 1.4 -33.6
+190.1 touch boat
+197.1 NOT THERE 0.4 -34.2
+197.1 touch reed
+200.3 say ghost home true
+207.2 NOT THERE 4.6 -31.4
+207.2 touch fisher
+214.2 NOT THERE 4 -29.2
+214.2 touch frog
+217.4 say ghost dawn true
+218.5 pool solved {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":8,"zip":[5.4,0.1,-35.7],"pages":[5,6],"inward":{"open":true,"opened":3,"words":["i","fish","at","dawn","wake","me","at","dawn"]},"seal":"waiting"}
+218.7 shot quality/pl4/r1-17-lock3.png
+234.8 shot quality/pl4/r1-18-seal-e1.png
+236.1 touch door
+240.5 E1 {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[0.8,0.1,-44.3],"pages":[],"inward":{"open":true,"opened":3,"words":["the","this","door","stays","open","it","stays","open"]},"seal":"between"}
+245.6 touch sleeper
+255.5 say ghost rest true
+255.5 E2 {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[4.6,0.1,-43.9],"pages":[],"inward":{"open":true,"opened":3,"words":["open","i","will","rest","here","you","will","rest"]},"seal":"between"}
+260.9 touch door
+263.5 touch door
+281.6 E3 {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[0.7,0.1,-44.6],"pages":[7],"inward":{"open":true,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+282.3 shot quality/pl4/r1-19-e3-held.png
+282.3 seal open {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[0.7,0.1,-44.6],"pages":[7],"inward":{"open":true,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+287.5 shot quality/pl4/r1-20-seal-sinking.png
+292.3 gate {"run":"gate","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[-1.2,0.1,53.8],"pages":[],"inward":{"open":false,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+295.1 shot quality/pl4/r1-21-gate.png
+301.3 shot quality/pl4/r1-22-gate-asked.png
+314.0 end {"run":"end","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[-1.2,0.1,53.8],"pages":[],"inward":{"open":false,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+317.1 shot quality/pl4/r1-23-lab.png
+323.1 lab {"run":"end","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[-1.2,0.1,53.8],"pages":[],"inward":{"open":false,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+323.2 shot quality/pl4/r1-24-lab2.png
+RUN SECONDS 323.2
+PASS [all] no page errors
+
+1 passed, 0 failed, 0 warnings. Report: quality/pl4/look/report.md

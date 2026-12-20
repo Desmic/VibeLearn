@@ -26,6 +26,54 @@ export interface InwardOpts {
   bark: (s: string, secs?: number) => void;
   /** the third lock opened: the Ghosts power */
   onGhosts: () => void;
+  /** (task PL4) the play's own makers, so the things here are made things, not primitives: a painted thing from the
+   *  catalogue (null if it has none), a letter creature, a townsperson (null until the body kit is in) */
+  makers?: { thing: (word: string) => T.Object3D | null; creature: (word: string, seed: number) => T.Object3D; person: (seed: number) => MadePerson | null };
+}
+/** what inward-place needs of a townsperson (src/townsfolk-rig.ts) */
+export interface MadePerson { root: T.Group; act: ((bones: Record<string, T.Bone>, dt: number) => void) | null; update(dt: number, moving: number, reduced: boolean, still?: number): void; setBase(n: 'Idle' | 'Talk' | 'Stroll'): void; feel(n: string | null): void }
+/** the things by the water and by the seal as made things: the frog is a letter creature, the lily a painted flower on its
+ *  pad, the boat the painted boat, the heron a tall painted bird, the fisher a townsperson sat on a stool with a rod, the
+ *  sleeper one lying on the painted bench; the reeds and the door stay shapes (they are the place, not speakers to meet) */
+export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['makers']>, seed: number): { obj: T.Group; top: number; anim: (t: number, poke: number) => void } | null {
+  const gr = new T.Group(); gr.name = 'inward-' + look; let last = -1;
+  const sit = (lie: boolean) => (b: Record<string, T.Bone>) => {
+    const rx = (n: string, x: number, y = 0, z = 0) => { const B = b[n]; if (B) B.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(x, y, z))); };
+    if (b.Hips) b.Hips.position.y -= lie ? .5 : .47;
+    rx('UpperLegL', -1.45, 0, .06); rx('UpperLegR', -1.45, 0, -.06); rx('LowerLegL', 1.4); rx('LowerLegR', 1.4);
+    if (lie) { rx('Spine', -.25); rx('Chest', -.2); rx('Neck', .55); rx('Head', .35, 0, .3); rx('UpperArmL', -.2, 0, -.15); rx('UpperArmR', -.2, 0, .15); }
+    else { rx('Spine', .12); rx('UpperArmR', -.9, 0, -.1); rx('LowerArmR', -.5); rx('UpperArmL', -.7, 0, .15); rx('LowerArmL', -.6); rx('Head', .18); }
+  };
+  if (look === 'frog') {
+    const c = mk.creature('frog', seed); c.scale.setScalar(.7); gr.add(c);
+    return { obj: gr, top: 1.15, anim: (t, poke) => { c.position.y = Math.max(0, Math.sin(Math.min(1, poke) * Math.PI)) * .45 + Math.abs(Math.sin(t * 1.4)) * .03; } };
+  }
+  if (look === 'lily') {
+    const pad = new T.Mesh(new T.CylinderGeometry(.5, .5, .02, 24, 1, false, .3, Math.PI * 2 - .4), lam('#4f9a52')); pad.position.y = .03; gr.add(pad);
+    const f = mk.thing('flower'); if (!f) return null; f.scale.multiplyScalar(.75); f.position.y = .04; gr.add(f);
+    return { obj: gr, top: 1.2, anim: t => { gr.rotation.y = Math.sin(t * .4) * .2; } };
+  }
+  if (look === 'boat') {
+    const b = mk.thing('boat'); if (!b) return null; gr.add(b);
+    const bb = new T.Box3().setFromObject(b); const top = Math.max(1.2, bb.max.y + .3);
+    return { obj: gr, top, anim: (t, poke) => { b.rotation.z = Math.sin(t * 1.1) * .04 + Math.sin(poke * 9) * .08 * Math.max(0, 1 - poke); b.position.y = Math.sin(t * .8) * .03; } };
+  }
+  if (look === 'heron') {
+    const b = mk.thing('bird'); if (!b) return null; const bb = new T.Box3().setFromObject(b), h = Math.max(.1, bb.max.y - bb.min.y);
+    b.scale.multiplyScalar(1.1 / h); b.position.y = .75; gr.add(b);
+    for (const s of [-1, 1]) { const leg = new T.Mesh(new T.CylinderGeometry(.014, .014, .8, 6), lam('#3e3a44')); leg.position.set(0, .4, s * .07); gr.add(leg); }
+    return { obj: gr, top: 2.1, anim: (t, poke) => { b.rotation.y = Math.sin(t * .3) * .3 + Math.sin(Math.min(1, poke) * Math.PI) * .5; b.position.y = .75 + Math.sin(t * 1.7) * .02; } };
+  }
+  if (look === 'fisher' || look === 'sleeper') {
+    const p = mk.person(look === 'fisher' ? 4107 : 5213); if (!p) return null;
+    const lie = look === 'sleeper';
+    const seat = mk.thing(lie ? 'bench' : 'stool'); if (seat) { if (!lie) seat.scale.multiplyScalar(.8); gr.add(seat); }
+    p.root.position.set(0, 0, lie ? -.05 : -.05); gr.add(p.root); p.setBase('Idle'); p.act = sit(lie); if (lie) p.feel('eased');
+    if (!lie) { const pole = new T.Mesh(new T.CylinderGeometry(.01, .018, 2.2, 6), lam('#6b4a2e')); pole.position.set(.28, 1.1, .95); pole.rotation.x = 1.05; gr.add(pole);
+      const line = new T.Mesh(new T.CylinderGeometry(.004, .004, 1.3, 4), lit('#ffffff', 1)); line.position.set(.28, .95, 1.9); gr.add(line); }
+    return { obj: gr, top: lie ? 1.45 : 1.85, anim: (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; p.update(dt, 0, false, lie ? .9 : 0); void poke; } };
+  }
+  return null;
 }
 const lit = (c: string, k = 1.3) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), toneMapped: false });
 const lam = (c: string) => new T.MeshLambertMaterial({ color: c });
@@ -83,35 +131,45 @@ export function propOf(look: InwardSource['look']): { obj: T.Group; top: number;
 export function buildInward(o: InwardOpts) {
   const root = new T.Group(); root.name = 'inward-way'; o.root.add(root);
   const g = o.ground;
-  // ── the way: floating slabs, the pool's platform, slabs, the seal's platform, the way on ──
-  const stone = lam('#d8b48c'), rimM = lam('#f1e2c4');
-  const slab = (x: number, z: number, r: number) => { const m = new T.Mesh(new T.CylinderGeometry(r, r * .55, .6, 24), stone); m.position.set(x, g() - .3, z); root.add(m); const rr = new T.Mesh(new T.TorusGeometry(r - .04, .04, 6, 36), rimM); rr.rotation.x = Math.PI / 2; rr.position.set(x, g() + .01, z); root.add(rr); };
-  for (const [x, z, r] of INWARD_WAY.path) slab(x, z, r * .95);
+  // ── the way (task PL4): the isles and the bridges are the city's (src/city/city.ts draws INWARD_WAY's); here only the pool
+  // itself, a low stone lip round it, the seal's paving, and the bridge on past the seal, drawn once the seal is broken ──
+  const rimM = lam('#efe2c8');
   const P = INWARD_WAY.pool, pc = new T.Vector3(P.at[0], g(), P.at[1]);
-  const plat = new T.Mesh(new T.CylinderGeometry(P.rim, P.rim * .6, 1.2, 48), stone); plat.position.set(pc.x, g() - .6, pc.z); root.add(plat);
-  const lip = new T.Mesh(new T.TorusGeometry(P.r + .08, .1, 8, 48), rimM); lip.rotation.x = Math.PI / 2; lip.position.set(pc.x, g() + .04, pc.z); root.add(lip);
-  const edge = new T.Mesh(new T.TorusGeometry(P.rim - .05, .05, 6, 64), rimM); edge.rotation.x = Math.PI / 2; edge.position.set(pc.x, g() + .01, pc.z); root.add(edge);
+  const lip = new T.Mesh(new T.TorusGeometry(P.r + .1, .13, 10, 64), rimM); lip.rotation.x = Math.PI / 2; lip.scale.z = .55; lip.position.set(pc.x, g() + .03, pc.z); root.add(lip);
   // the water: still, a little light moving on it
   const waterMat = new T.ShaderMaterial({ transparent: true, uniforms: { uT: { value: 0 } },
     vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `uniform float uT; varying vec2 vU;
       void main(){ vec2 p = vU - .5; float r = length(p); float ring = sin(r * 60. - uT * 1.2) * .5 + .5; float glint = pow(max(0., sin(p.x * 23. + uT * .7) * sin(p.y * 19. - uT * .5)), 12.);
         vec3 c = mix(vec3(.16,.42,.58), vec3(.05,.16,.3), smoothstep(0., .5, r)) + ring * .025 + glint * .5; gl_FragColor = vec4(c, .94); }` });
-  const water = new T.Mesh(new T.CircleGeometry(P.r, 48), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(pc.x, g() + .02, pc.z); root.add(water);
-  for (const [x, z, r] of INWARD_WAY.path2) slab(x, z, r * .95);
-  const S = INWARD_WAY.seal; slab(S.centre[0], S.centre[1], S.r);
+  const water = new T.Mesh(new T.CircleGeometry(P.r, 64), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(pc.x, g() + .02, pc.z); root.add(water);
+  const S = INWARD_WAY.seal;
   const beyond = new T.Group(); root.add(beyond); beyond.visible = false;
-  for (const [x, z, r] of INWARD_WAY.beyond) { const m = new T.Mesh(new T.CylinderGeometry(r * .95, r * .5, .6, 24), stone); m.position.set(x, g() - .3, z); beyond.add(m); }
+  {
+    // a bridge of hard light as the city's: a deck seen through, two cream edge ribbons with a seam of light
+    const B = INWARD_WAY.beyondBridge, A0 = new T.Vector3(...B.from), B0 = new T.Vector3(...B.to), M0 = A0.clone().lerp(B0, .5).add(new T.Vector3(0, B.bow, 0));
+    const curve = new T.QuadraticBezierCurve3(A0, M0, B0), N = 24, w = B.width / 2, up = new T.Vector3(0, 1, 0), side = new T.Vector3();
+    const strip = (o0: number, o1: number, y0: number, y1: number) => { const pos: number[] = [], idx: number[] = [];
+      for (let i = 0; i <= N; i++) { const pt = curve.getPoint(i / N); side.crossVectors(up, curve.getTangent(i / N)).normalize();
+        pos.push(pt.x + side.x * o0, pt.y + y0, pt.z + side.z * o0, pt.x + side.x * o1, pt.y + y1, pt.z + side.z * o1); if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+      const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); gg.setIndex(idx); gg.computeVertexNormals(); return gg; };
+    const deck = new T.Mesh(strip(-w, w, 0, 0), new T.MeshBasicMaterial({ color: new T.Color('#bff0ff').multiplyScalar(.9), transparent: true, opacity: .42, side: T.DoubleSide, depthWrite: false, toneMapped: false }));
+    beyond.add(deck);
+    for (const sd of [-1, 1]) { beyond.add(new T.Mesh(strip(sd * w, sd * w, -.15, .5), new T.MeshLambertMaterial({ color: '#f3e7cf', side: T.DoubleSide })));
+      beyond.add(new T.Mesh(strip(sd * (w + .02), sd * (w + .1), .5, .5), new T.MeshBasicMaterial({ color: new T.Color('#fff4d0').multiplyScalar(1.4), side: T.DoubleSide, toneMapped: false }))); }
+  }
 
   // ── the things that speak (by the water; the seal's are placed here too and wired by the seal) ──
-  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; ring: T.Sprite; name: string };
+  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; ring: T.Sprite; name: string; pre: T.Group; preWords: { m: T.Mesh; w: string }[] };
   const srcs: Src[] = [];
   for (const s of [...INWARD.sources, ...SEAL.sources]) {
-    const p = propOf(s.look), at = new T.Vector3(s.at[0], g(), s.at[1]); p.obj.position.copy(at); p.obj.rotation.y = s.yaw ?? Math.atan2(pc.x - at.x, pc.z - at.z); root.add(p.obj);
+    const p = (o.makers && madeOf(s.look, o.makers, srcs.length * 31 + 7)) || propOf(s.look), at = new T.Vector3(s.at[0], g(), s.at[1]); p.obj.position.copy(at); p.obj.rotation.y = s.yaw ?? Math.atan2(pc.x - at.x, pc.z - at.z); root.add(p.obj);
     // the thing to touch shows it: a soft ring of light at its foot when he is near
     const ring = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#fff0c0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); ring.position.set(at.x, g() + .25, at.z); ring.scale.setScalar(1.2); root.add(ring);
     const name = 'inward-' + s.id; o.guide.anchor(name, () => at.clone().setY(g() + p.top));
-    srcs.push({ s, obj: p.obj, at, top: p.top, anim: p.anim, turn: 0, poke: 9, ring, name });
+    // (task PL4) its line hangs faintly over it before it is heard: the player can see what hearing it would add
+    const pre = new T.Group(); pre.position.set(at.x, g() + p.top + .32, at.z); root.add(pre); const preWords: { m: T.Mesh; w: string }[] = [];
+    srcs.push({ s, obj: p.obj, at, top: p.top, anim: p.anim, turn: 0, poke: 9, ring, name, pre, preWords });
   }
 
   // ── his ribbon here, the ring and the locks ──
@@ -137,6 +195,20 @@ export function buildInward(o: InwardOpts) {
     const ws = wordsOf(line), from = S.at.clone().setY(g() + S.top - .2);
     ws.forEach((w, i) => { const mine = o.met.has(w); later(.25 + i * .16, () => { flyGlyph(w, from.clone().add(new T.Vector3((i - ws.length / 2) * .18, 0, 0)), () => ring.frontAt() ?? o.zip().clone().setY(o.zip().y + 1.05), mine ? '#ffd36b' : '#d79bff', .65, () => { push(w, 'heard'); if (o.met.has(w)) o.metCount.set(w, (o.metCount.get(w) ?? 0) + 1); sfx.tick(); }); }); });
     api.onHeard?.(line, S.s.id);
+  }
+  /** a speaker's next line, faint, over it: its own words gold (his), the rest violet (he would only borrow them) */
+  function tickPre(S: Src, z: T.Vector3) {
+    const line = S.s.lines[S.turn % S.s.lines.length], ws = wordsOf(line) as string[], d = Math.hypot(z.x - S.at.x, z.z - S.at.z);
+    const near = api.active && d < 8.5 && (S.s.look === 'sleeper' || S.s.look === 'door' ? true : !solved);
+    const key = ws.join(' ');
+    if (S.pre.userData.key !== key) { for (const p of S.preWords) { p.m.removeFromParent(); p.m.geometry.dispose(); (p.m.material as T.Material).dispose(); } S.preWords.length = 0;
+      const H = .3; let x = 0; const ms = ws.map((w, i) => { const m = glyph(w + (i === ws.length - 1 && /…\s*$/.test(line) ? '…' : ''), { height: H, color: '#ffffff', intensity: 1.2, backing: true }); (m.material as T.Material).depthTest = false; m.renderOrder = 31; return m; });
+      const widths = ms.map(m => (m.geometry as T.PlaneGeometry).parameters.width * .92), total = widths.reduce((a, b) => a + b, 0);
+      ms.forEach((m, i) => { m.position.set(x - total / 2 + widths[i] / 2, 0, 0); x += widths[i]; S.pre.add(m); S.preWords.push({ m, w: ws[i] }); }); S.pre.userData.key = key; }
+    S.pre.visible = near; if (!near) return;
+    S.pre.quaternion.copy(o.camera.quaternion);
+    const k = Math.max(0, Math.min(1, (8.5 - d) / 3)) * (S.poke < 1.2 ? .25 : 1); S.pre.scale.setScalar(Math.min(1, Math.max(.55, d / 5)));   // (no larger than this near, so close by it does not fill the screen)
+    for (const p of S.preWords) setHolo(p.m.material as T.Material, { color: o.met.has(p.w) ? '#ffd36b' : '#d9b8ff', opacity: .62 * k, intensity: 1.1 });
   }
   const timers: { t: number; fn: () => void }[] = [];
   const later = (s: number, fn: () => void) => timers.push({ t: clock + s, fn });
@@ -185,6 +257,7 @@ export function buildInward(o: InwardOpts) {
       for (const [x, z, r] of [...INWARD_WAY.path, ...INWARD_WAY.path2]) addWalkRegion(x, z, r);
       for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr = (P.r + P.rim) / 2 + .05; addWalkRegion(pc.x + Math.cos(a) * rr, pc.z + Math.sin(a) * rr, (P.rim - P.r) / 2 + .1); }
       addWalkRegion(S.centre[0], S.centre[1], S.r - .2);
+      for (const [x, z, r] of [[2.5, -36.4, 1.4], [2.5, -41.2, 1.3]] as const) addWalkRegion(x, z, r);   // (the bridges' ends onto the isles)
     },
     openBeyond() { beyond.visible = true; addWalkRegion(S.at[0], S.at[1], 1.6); for (const [x, z, r] of INWARD_WAY.beyond) addWalkRegion(x, z, r); },
     touch: (id: string) => { const S = srcs.find(x => x.s.id === id); if (S) touch(S); return !!S; },
@@ -214,6 +287,7 @@ export function buildInward(o: InwardOpts) {
       ring.update(dt, z, open, rb, knows, open ? ghosts : []);
       const vis = Math.max(.25, ring.openness);
       locks.forEach((L, i) => { L.root.visible = api.active; L.tick(dt, o.camera, i === opened && open, vis); });
+      for (const S of srcs) tickPre(S, z);
       for (const S of srcs) { S.poke += dt; S.anim(clock, S.poke); const d = Math.hypot(z.x - S.at.x, z.z - S.at.z); (S.ring.material as T.SpriteMaterial).opacity = api.active && d < 3.2 ? .35 + .25 * Math.sin(clock * 3 + S.at.x) : 0; }
       for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / f.dur), to = f.to(); f.m.position.lerpVectors(f.from, to, k * k * (3 - 2 * k)); f.m.position.y += Math.sin(k * Math.PI) * .5; f.m.quaternion.copy(o.camera.quaternion);
         setHolo(f.m.material as T.Material, { opacity: 1 - Math.max(0, k - .85) * 6 }); if (k >= 1) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(flying.indexOf(f), 1); f.end?.(); } }

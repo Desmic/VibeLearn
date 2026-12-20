@@ -233,6 +233,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // their mouths move with their voices (kit/face-rig.ts)
   ([[byMira[0], 'Neighbour'], [byMira[1], 'Gardener']] as const).forEach(([o3, who]) => { const p = o3?.userData.person as Townsperson | undefined; if (p) p.speaker = who; });
   // the morning's own people (worlds/first-words-opening.ts MORNING_FOLK): the baker in front of Zip as he wakes, the
+  // (task PL4) the play's people by the pool are made by the same hand (null until the body kit is in)
+  (window as unknown as { __vlPerson?: unknown }).__vlPerson = o.person;
   // child at the outlook. Placed once the body kit is in (o.person gives null until then); they live with the town
   const morningFolk = new Map<string, Townsperson>(), folkHead = new T.Vector3();
   for (const f of MORNING_FOLK) g.anchor(f.speaker, () => { const p = morningFolk.get(f.id); return p && p.root.visible ? p.headTop.getWorldPosition(folkHead).setY(folkHead.y + .2) : null; });
@@ -447,7 +449,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       morningGoal();
     },
     // Mira's net: what reaches the outlook is hers (the flowers give it again a little later)
-    onCaught: w => { if (MORNING_NEED.includes(w)) morningMissed.add(w); miraGot++; if (miraGot === 1) story.bark('morning', 'mine', 1.4); else if (miraGot === 3) story.bark('morning', 'more', 2); sfx.pop(); morningGoal(); },
+    onCaught: w => { if (MORNING_NEED.includes(w)) morningMissed.add(w); miraGot++; /* (task PL4: not the old morning's lines on the city level; they fired by the pool) */ if (!cityLevel) { if (miraGot === 1) story.bark('morning', 'mine', 1.4); else if (miraGot === 3) story.bark('morning', 'more', 2); sfx.pop(); } morningGoal(); },
   });
   // what a spoken word makes (kit/made-things.ts): the baker's bread, the child's shield, and Zip's own words
   const made = buildMadeThings(scene, { camera: o.camera, onMade: () => sfx.chime(), compile: ERA_NEW ? ERA_COMPILE[quality().tier] : null, onCompileStage: (i, id) => o.music?.cue?.('compile', { step: i, key: id }) });   // (P1-M: a note of "First Word" per stage)
@@ -1694,7 +1696,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     later(morningCallAt, () => {
       if (beat !== 'meet' || morningDone || delivered) return;
       if (letter) g.bark('Mira', 'Zip! My page! The wind’s got it!', 2.6);
-      else story.bark('morning', 'start', 2.8);
+      else if (!cityLevel) story.bark('morning', 'start', 2.8);
     });
     later(FIRST_MAKE.after + 6, () => {
       if (beat !== 'meet' || zipGot || delivered) return;
@@ -1979,7 +1981,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     get introducingWords() { return beat === 'meet' && wakeT >= 0 && !zipGot && t - wakeT < morningCallAt; },
     get frozen() { return isFrozen(); },
     get shot() {
-      if (run) { const rs = run.shot; if (rs) return rs; }
+      if (run) { const rs = run.shot ?? run.lean; if (rs) return rs; }   // (task PL4: the camera leans in while his ring is open)
       if (duel?.active) {
         // Keep both outside bells in frame when the player rotates the device.
         return duel.frame(o.aspect());

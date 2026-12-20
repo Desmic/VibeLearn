@@ -10,8 +10,7 @@
 // - In the inward place he cannot pick a word: he can only say a ghost. A lock takes its word only when it is the
 //   brightest ghost as it is said; a weaker ghost arrives thin and bounces off.
 // - The place is drowsy: things trail off mid-line, which leaves the ribbon ending on the word they stopped at.
-//   (tools/probes/pf3-solve.mjs walks every order of hearing and saying, and proves each lock has several ways through
-//   and none is open on arrival.)
+//   (tools/probes/pl4-solve.mjs walks every order of hearing and saying, and every order of touching everything.)
 
 /** a thing or a person by the water (or by the seal) who says a short line when touched; each touch says the next line */
 export interface InwardSource {
@@ -30,41 +29,61 @@ export interface InwardSource {
   yaw?: number;
 }
 
-/** the walk after the gap: the landing, a path, the quiet place by the water, a path, the seal, and the way on */
+/** the walk after the gap (task PL4: on the city's own isles, joined by its ribbon bridges of hard light): the landing (the
+ *  gap's far side), a bridge, the quiet isle with its pool, a bridge, the seal's isle, and the way on. Every place is at the
+ *  court's height. `isles` are drawn by the city with its other free isles (src/city/city.ts): `at` is the isle's walking
+ *  top; `bridges` with its ribbon bridges. `walk`: circles (x, z, r) that become walkable once he is over the gap. */
 export const INWARD_WAY = {
-  /** walk regions (x, z, r) added once he is over the gap: the path to the pool and round its rim */
-  path: [[2.5, -21.6, 1.3], [2.5, -23.2, 1.3], [2.6, -24.6, 1.4]] as [number, number, number][],
+  isles: [
+    { isle: 'isle-s', at: [2.5, .06, -19.6] as [number, number, number], yaw: .7, scale: [.36, .34, .36] as [number, number, number] },
+    { isle: 'isle-m', at: [2.5, .06, -31.5] as [number, number, number], yaw: Math.PI / 2, scale: [.78, .5, .72] as [number, number, number] },
+    { isle: 'isle-s', at: [2.5, .06, -44.5] as [number, number, number], yaw: 2.1, scale: [.62, .44, .62] as [number, number, number] },
+  ],
+  bridges: [
+    { from: [2.5, .1, -21.4] as [number, number, number], to: [2.5, .1, -25.6] as [number, number, number], bow: .25, width: 2.2 },
+    { from: [2.5, .1, -37.4] as [number, number, number], to: [2.5, .1, -40.8] as [number, number, number], bow: .25, width: 2.2 },
+  ],
+  /** the bridge on past the seal, drawn once the seal is broken (by the place itself) */
+  beyondBridge: { from: [2.5, .1, -48.4] as [number, number, number], to: [2.5, .1, -58] as [number, number, number], bow: .6, width: 2.2 },
+  /** walk regions on the first bridge and round to the pool's rim */
+  path: [[2.5, -21.8, 1.1], [2.5, -22.8, 1.1], [2.5, -23.8, 1.1], [2.5, -24.8, 1.1], [2.5, -25.8, 1.2]] as [number, number, number][],
   /** the quiet place: a still pool (not walkable) with a rim to walk round */
-  pool: { at: [2.5, -29.5] as [number, number], r: 2.1, rim: 5.4 },
+  pool: { at: [2.5, -31.5] as [number, number], r: 2.6, rim: 5.6 },
   /** from the pool to the seal */
-  path2: [[2.5, -35.2, 1.4], [2.5, -36.8, 1.3]] as [number, number, number][],
-  /** the seal's platform and the seal itself (it closes the way at `at`) */
-  seal: { centre: [2.5, -40.5] as [number, number], r: 3.6, at: [2.5, -44.2] as [number, number] },
+  path2: [[2.5, -37.2, 1.2], [2.5, -38.2, 1.1], [2.5, -39.2, 1.1], [2.5, -40.2, 1.1]] as [number, number, number][],
+  /** the seal's platform and the seal itself (it closes the way at `at`); `back`: where a lost duel sets him */
+  seal: { centre: [2.5, -44.3] as [number, number], r: 3.5, at: [2.5, -47.7] as [number, number], back: [2.5, -38.4] as [number, number] },
   /** the way on, walkable once the seal is broken */
-  beyond: [[2.5, -46.2, 1.3], [2.5, -47.8, 1.3], [2.5, -49.6, 1.8]] as [number, number, number][],
+  beyond: [[2.5, -48.6, 1.2], [2.5, -49.8, 1.1], [2.5, -51.2, 1.1], [2.5, -52.6, 1.1], [2.5, -54, 1.1]] as [number, number, number][],
 };
 
-/** the inward place */
+/** the inward place (task PL4: a puzzle of foresight). Every speaker says one line, the same each time, and its words hang
+ *  faintly over it before it is heard, so the player can see what a line would add. Hearing is not free: the ribbon holds
+ *  `ribbon` words and the oldest fall off. The engine never forgets a count, so a line heard can make another word surer for
+ *  good, until something else is heard more often. tools/probes/pl4-solve.mjs walks the ways through and the touch-everything
+ *  orders: lock 1 one line (the frog itself is no help); lock 2 two lines, with nothing heard between them (anything else pushes
+ *  "home" off the ribbon); lock 3 two lines in order, while the heron's line, which ends where the fisher's should, makes
+ *  "night" the surer word. */
 export const INWARD = {
   /** his ribbon's length here, in words (a heard word lasts while its bead is on it) */
   ribbon: 8,
   /** how many ghosts show */
   ghosts: 4,
   /** where the ring opens: within this distance of the pool's centre */
-  openWithin: 6.2,
-  /** the three locks, in turn, over the water: the word each wants */
+  openWithin: 6.4,
+  /** the three locks, in turn, over the water (from the pool's centre): the word each wants */
   locks: [
-    { word: 'frog', at: [-.9, 2.2, -1.6] as [number, number, number] },
-    { word: 'home', at: [0, 2.6, -2.2] as [number, number, number] },
-    { word: 'dawn', at: [.9, 2.2, -1.6] as [number, number, number] },
+    { word: 'frog', at: [-1.3, 2.3, -1.4] as [number, number, number] },
+    { word: 'home', at: [0, 2.7, -2.0] as [number, number, number] },
+    { word: 'dawn', at: [1.3, 2.3, -1.4] as [number, number, number] },
   ],
   sources: [
-    { id: 'frog', kind: 'thing', word: 'frog', look: 'frog', at: [4.9, -27.6], lines: ['Frog frog frog!', 'The frog stares at…'], reach: 1.3 },
-    { id: 'lily', kind: 'thing', word: 'lily', look: 'lily', at: [.1, -27.2], lines: ['A frog sits on a lily, a…'], reach: 1.4 },
-    { id: 'boat', kind: 'thing', word: 'boat', look: 'boat', at: [-.4, -30.6], lines: ['The tide takes the boat home.'], reach: 1.6, yaw: .4 },
-    { id: 'heron', kind: 'thing', word: 'heron', look: 'heron', at: [4.4, -32.2], lines: ['The heron watches the boat.'], reach: 1.4 },
-    { id: 'reed', kind: 'thing', word: 'reed', look: 'reed', at: [1.0, -33.6], lines: ['The reed bends to the boat.'], reach: 1.4 },
-    { id: 'fisher', kind: 'person', look: 'fisher', at: [5.2, -30.2], lines: ['I fish at dawn, every day at dawn.', 'The tide goes out at…'], reach: 1.7, yaw: -1.2 },
+    { id: 'frog', kind: 'thing', word: 'frog', look: 'frog', at: [4.6, -28.8], lines: ['Wake me at…'], reach: 1.5 },
+    { id: 'lily', kind: 'thing', word: 'lily', look: 'lily', at: [.6, -29.4], lines: ['Lily holds a frog, a…'], reach: 1.9 },
+    { id: 'boat', kind: 'thing', word: 'boat', look: 'boat', at: [.9, -32.6], lines: ['The tide takes the boat home.'], reach: 2.1, yaw: .4 },
+    { id: 'heron', kind: 'thing', word: 'heron', look: 'heron', at: [5.0, -34.2], lines: ['I fish at night, at night, at…'], reach: 1.6 },
+    { id: 'reed', kind: 'thing', word: 'reed', look: 'reed', at: [-.6, -35.0], lines: ['Reeds lean to the boat.'], reach: 1.6 },
+    { id: 'fisher', kind: 'person', look: 'fisher', at: [5.4, -31.0], lines: ['I fish at dawn.'], reach: 1.8, yaw: -1.5 },
   ] as InwardSource[],
 };
 
@@ -101,8 +120,8 @@ export const SEAL = {
   /** a lost duel (this many exchanges lost) sets him back this far */
   loseAfter: 3, setBack: 4.5,
   sources: [
-    { id: 'sleeper', kind: 'person', look: 'sleeper', at: [5.4, -40.2], lines: ['I will rest here.', 'Wake me at dawn.'], reach: 1.6, yaw: -1.4 },
-    { id: 'door', kind: 'thing', word: 'door', look: 'door', at: [-.6, -41.4], lines: ['This door stays open. It stays open!'], reach: 1.5, yaw: 1.2 },
+    { id: 'sleeper', kind: 'person', look: 'sleeper', at: [5.3, -43.8], lines: ['I will rest here.', 'Wake me at dawn.'], reach: 1.6, yaw: -1.4 },
+    { id: 'door', kind: 'thing', word: 'door', look: 'door', at: [-.4, -45.0], lines: ['This door stays open. It stays open!'], reach: 1.5, yaw: 1.2 },
   ] as InwardSource[],
 };
 /** the seal's voice (the Warden's: tired and kind). Silent until the voice session. */

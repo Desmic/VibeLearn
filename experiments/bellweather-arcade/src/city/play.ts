@@ -13,10 +13,10 @@ import { markSprite } from '../kit/marks';
 import { makeBead, type Bead } from '../kit/bead-look';
 import { addWalkRegion } from '../facade';
 import { festivalLetter } from './festival';
-import { buildInward } from './inward-place';
+import { buildInward, type MadePerson } from './inward-place';
 import { buildSeal } from './seal-place';
 import { PLAY_KINDS, PLAY_PROPS, PLAY_KIND_PROPS, PLAY_ARCHETYPE_KIND, PLAY_MOVES_KIND, PLAY_BODIES, PLAY_ACTS, PLAY_STOP, PLAY_LIMITS, PLAY_ACT_LOOK,
-  PLAY_PAGE, PLAY_TOWN, PLAY_LINES, PLAY_SOURCES, PLAY_PROBLEMS, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES, PLAY_ALL_TEXT, PLAY_STAPLES, type PlayProblem, type PlaySource } from '../worlds/first-words-play';
+  PLAY_PAGE, PLAY_TOWN, PLAY_LINES, PLAY_SOURCES, PLAY_PROBLEMS, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES, PLAY_ALL_TEXT, PLAY_STAPLES, PLAY_PAGES, type PlayProblem, type PlaySource } from '../worlds/first-words-play';
 
 // The play of the city level's first minutes (task PF2; docs/PLAY-FIRST.md 20 December: "all his powers, then none").
 //   1 Everything: whatever the player says appears. A word the catalogue has a painted form for appears as itself; any
@@ -193,14 +193,16 @@ export function buildPlay(o: PlayOpts) {
       const off = n > 1 ? new T.Vector3((i - (n - 1) / 2) * Math.max(1, b.radius * 2.2), 0, 0) : null;
       const mm = member(t, b.body, null, off ? at.clone().add(off) : at, { radius: b.radius, height: b.height }, 1, o.zipYaw() + Math.PI / 2, kind === 'bridges' ? 0 : 1.1);
       if (off) mm.body.offset = off.clone();
+      // (task PL4, AV1: the first kite was lost against the kite stand) the very first thing that flies starts high, broadside, against the sky
+      if (madeCount === 0 && phase === 'all' && (kind === 'flies' || kind === 'floats')) mm.body.hoverH += 2.2;
       o.compile(b.body, word);
     }
     made(t, at!);
     if (r.guessed) bark(`${word}? I made a ${r.thing}.`, 2.6);
   }
   function made(t: Thing, at: T.Vector3) {
-    sfx.chime(); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
-    if (phase === 'all') { town(PLAY_TOWN.made, at); madeCount++; if (madeCount === 2 && pageState === 'waiting') later(2.5, loosePage); }
+    /* (task PL4, AV1: one success cadence was used for everything; a wish lands with its own soft sound, the cadence is kept for what is solved) */ sfx.pop(); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
+    if (phase === 'all') { if (madeCount === 0) later(1.8, () => town(PLAY_TOWN.made, at)); else town(PLAY_TOWN.made, at); madeCount++; if (madeCount === 2 && pageState === 'waiting') later(2.5, loosePage); }
     if (phase === 'words') checkProblems(t);
     if (pageState === 'loose') checkPage(t);
   }
@@ -216,12 +218,16 @@ export function buildPlay(o: PlayOpts) {
   // a word he lacks gives its letters as blocks (20 Dec steer): light, solid a while, to stand on, stack and push.
   // By the gap they lay themselves out as stepping stones; a long enough word reaches the far side.
   function dropLetters(text: string) {
-    const z = o.zip(), y = o.zipYaw(), fx0 = -Math.sin(y), fz0 = -Math.cos(y);
+    const z = o.zip(), y = o.zipYaw();
+    // (task PL4, AV1: the blocks fell toward the lens when he faced it) away from the camera, so the row is seen whole beyond him
+    const cp = (o.camera as T.Object3D).position, cl = Math.hypot(z.x - cp.x, z.z - cp.z) || 1, fx0 = phase === 'all' ? -Math.sin(y) : (z.x - cp.x) / cl, fz0 = phase === 'all' ? -Math.cos(y) : (z.z - cp.z) / cl;
     const chars = [...text.replace(/[^A-Za-z]/g, '')].slice(0, 16), col = phase === 'all' ? '#ffd36b' : ['#ffb02e', '#3fd2ff', '#ff7ac8', '#7be05a'][blocks.count % 4];
     if (!chars.length) return false;
     const gap = problems.find(P => P.p.id === 'gap');
     const atGap = gap && !gap.solved && !hop && Math.hypot(z.x - gap.p.at[0], z.z - gap.p.at[2]) < gap.p.reach;
-    const at = new T.Vector3(z.x + fx0 * 1.3, z.y + 1.4, z.z + fz0 * 1.3), side = new T.Vector3(fz0, 0, -fx0);
+    const near = phase === 'words' ? 2.1 : 1.3, at = new T.Vector3(z.x + fx0 * near, z.y + 1.4, z.z + fz0 * near), side = new T.Vector3(fz0, 0, -fx0);
+    // (task PL4, AV1: the blocks hid Mira's page and clipped the frame's foot) a little further out, and to the side away from her page
+    if (groundPage && pageState === 'ground' && !atGap) { const pg = groundPage.position, s = (pg.x - z.x) * side.x + (pg.z - z.z) * side.z; at.addScaledVector(side, s > 0 ? -1.3 : 1.3); }
     const bs = blocks.drop(chars, at, col, side); sfx.boing();
     if (atGap) stones(bs, gap!);
     return !!atGap;
@@ -275,7 +281,7 @@ export function buildPlay(o: PlayOpts) {
         mm.body.offset = off; mm.body.home.copy(c0); mm.grow!.dur = .4 + i * .05;
       }
       first.body.offset = new T.Vector3(); first.body.home.copy(c0);
-      t.facts.count = t.members.length; sfx.fanfare(); bark(PLAY_LINES.many, 2.4); town(PLAY_TOWN.many, c0);
+      t.facts.count = t.members.length; sfx.pop(); bark(PLAY_LINES.many, 2.4); town(PLAY_TOWN.many, c0);
       if (pageState === 'loose') later(.8, () => checkPage(t));
       if (phase === 'words') later(.8, () => checkProblems(t));
       return;
@@ -390,7 +396,7 @@ export function buildPlay(o: PlayOpts) {
     const z = o.zip(), y = o.zipYaw();
     if (o.line.isOpen && o.line.text.trim()) {
       const c = letterCreature({ word: o.line.text.trim().slice(0, 14), plan: 'wings', colour: '#ffffff', seed: 3 });
-      c.root.position.set(z.x - Math.sin(y) * 1.6, z.y + .6, z.z - Math.cos(y) * 1.6); root.add(c.root); c.tick(.3, o.camera, 0); c.whiten(1); c.freeze(true); frozen.push({ obj: c.root, c });
+      if (settled) c.root.position.set(z.x + Math.sin(y) * 1.4 + Math.cos(y) * 1.5, z.y + .3, z.z + Math.cos(y) * 1.4 - Math.sin(y) * 1.5); else c.root.position.set(z.x - Math.sin(y) * 1.6, z.y + .6, z.z - Math.cos(y) * 1.6); root.add(c.root); c.tick(.3, o.camera, 0); c.whiten(1); c.freeze(true); frozen.push({ obj: c.root, c });
       o.line.close(false);
     }
     const newest = things.filter(t => !t.gone).slice(-1)[0];
@@ -414,7 +420,48 @@ export function buildPlay(o: PlayOpts) {
     api.onLost?.();
   }
   let lostAt = 0;
-  function whitenObj(obj: T.Object3D) { obj.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; const ms = (Array.isArray(me.material) ? me.material : [me.material]).map(m => { const c = (m as T.MeshBasicMaterial).clone(); if (c.color) c.color.set('#f4f6fa'); if ((c as any).emissive) (c as any).emissive.set('#9aa4b4'); return c; }); me.material = Array.isArray(me.material) ? ms : ms[0]; }); }
+  // (task PL4, Astra's AV1: the player's cloud and star stood in front of the Warden's mask) for a directed scene, what he has
+  // made comes down, small, and goes aside behind him, out of the court's sight lines; rides stop
+  let settled = false;
+  const settling: { m: Member; from: T.Vector3; to: T.Vector3; u: number; s0: number; s1: number }[] = [];
+  function settle(away: T.Vector3) {
+    settled = true; if (riding) { o.ride(null); riding = null; }
+    const z = o.zip(), back = new T.Vector3(z.x - away.x, 0, z.z - away.z).normalize(), side = new T.Vector3(back.z, 0, -back.x);
+    let i = 0;
+    for (const t of things) { if (t.gone) continue;
+      for (const m of t.members) { const k = i++, sd = k % 2 ? 1 : -1, row = Math.floor(k / 2);
+        // well out to his sides, a little behind (the low shots look up past him from behind: behind him is in front of the lens)
+        let to = new T.Vector3(z.x + back.x * (.6 + row * .8) + side.x * sd * (5.2 + row * .9), g(), z.z + back.z * (.6 + row * .8) + side.z * sd * (5.2 + row * .9));
+        for (let r = 5.2; r > 2 && !o.walkable(to.x, to.z); r -= .6) to = new T.Vector3(z.x + back.x * .6 + side.x * sd * r, g(), z.z + back.z * .6 + side.z * sd * r);
+        m.body.mode = 'owned'; m.grow = null;
+        settling.push({ m, from: m.holder.position.clone(), to, u: 0, s0: m.holder.scale.x, s1: Math.min(m.holder.scale.x, .32) }); } }
+  }
+  // (task PL4) Mira's pages along the way (PLAY_PAGES): a sheet lies where the way goes on; near it, it lifts and goes ahead
+  const wayPages = PLAY_PAGES.map((P, i) => ({ P, i, m: null as T.Group | null, state: 'hidden' as 'hidden' | 'shown' | 'gone', t: 0, from: new T.Vector3(), dir: new T.Vector3() }));
+  const pageDone = (a: string) => a === 'read' ? pageState === 'read' : a === 'gap' ? inwardPlace.active : a === 'pool' ? inwardPlace.solved : a === 'seal' ? seal.state === 'won' : !!problems.find(x => x.p.id === a)?.solved;
+  function tickWayPages(dt: number) {
+    if (phase !== 'words') return;
+    const z = o.zip();
+    for (const W of wayPages) {
+      if (W.state === 'hidden' && pageDone(W.P.after)) { W.state = 'shown'; W.m = pageMesh(); W.m.scale.setScalar(.8); W.m.position.set(W.P.at[0], g(), W.P.at[1]); W.m.rotation.y = W.i * 1.9; root.add(W.m); W.t = 0; }
+      if (!W.m) continue; W.t += dt;
+      const sheet = W.m.children[0] as T.Mesh, halo = W.m.children[1] as T.Sprite;
+      if (W.state === 'shown') {
+        // it stirs in the wind now and then, and its corner lifts
+        sheet.rotation.x = -Math.PI / 2 + .12 + Math.max(0, Math.sin(W.t * 1.7 + W.i)) * .25; sheet.position.y = .04 + Math.max(0, Math.sin(W.t * 1.7 + W.i)) * .05;
+        (halo.material as T.SpriteMaterial).opacity = .4 + Math.sin(W.t * 2.4) * .15;
+        if (Math.hypot(z.x - W.P.at[0], z.z - W.P.at[1]) < 1.4) { W.state = 'gone'; W.t = 0; W.from.copy(W.m.position);
+          const nx = wayPages.find(x => x.i > W.i); W.dir.set((nx?.P.at[0] ?? W.P.at[0]) - W.P.at[0], 0, (nx?.P.at[1] ?? W.P.at[1] - 4) - W.P.at[1]).normalize(); sfx.whoosh(); }
+      } else if (W.state === 'gone') {
+        const k = Math.min(1, W.t / 2.2); W.m.position.copy(W.from).addScaledVector(W.dir, k * 4.5).setY(g() + Math.sin(k * Math.PI) * 1.6 + k * .6);
+        sheet.rotation.x = -Math.PI / 2 + .12 + Math.sin(W.t * 7) * .8; sheet.rotation.z = .4 + W.t * 2.2; (halo.material as T.SpriteMaterial).opacity = .5 * (1 - k);
+        (sheet.material as T.MeshBasicMaterial).transparent = true; (sheet.material as T.MeshBasicMaterial).opacity = 1 - Math.max(0, k - .6) / .4;
+        if (k >= 1) { W.m.removeFromParent(); W.m = null; }
+      }
+    }
+  }
+  function tickSettle(dt: number) { for (const S of [...settling]) { S.u += dt; const e = Math.min(1, S.u / 1.4); S.m.holder.position.lerpVectors(S.from, S.to, e * e * (3 - 2 * e)); S.m.holder.scale.setScalar(S.s0 + (S.s1 - S.s0) * e); if (e >= 1) settling.splice(settling.indexOf(S), 1); } }
+  function whitenObj(obj: T.Object3D) { obj.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; const ms = (Array.isArray(me.material) ? me.material : [me.material]).map(m => { const c = (m as T.MeshBasicMaterial).clone(); if (c.color) c.color.set('#c9ccd2'); if ((c as any).emissive) (c as any).emissive.set('#000000'); if ((c as any).emissiveIntensity !== undefined) (c as any).emissiveIntensity = 0; (c as any).toneMapped = true; /* (task PL4: matte, no glow) */ return c; }); me.material = Array.isArray(me.material) ? ms : ms[0]; }); }
 
   // ── part 3: words, met one by one ──
   const met = new Set<string>(), borrowed = new Map<string, number>(), metCount = new Map<string, number>();
@@ -423,13 +470,19 @@ export function buildPlay(o: PlayOpts) {
   // ── (task PF3) the way after the gap: the quiet place by the water (the first look inward) and the seal ──
   const inwardPlace = buildInward({ root, camera: o.camera, host: o.host, guide: o.guide, zip: o.zip, ground: g, engine, met, metCount,
     fly: (w, from, c) => flyWord(w, from, c), burst: (at, n, sz, c) => fx.burst(at, n, sz, c), bark: (s, secs) => bark(s, secs ?? 3),
-    onGhosts: () => { ghostsOn = true; } });
+    onGhosts: () => { ghostsOn = true; },
+    // (task PL4) the things by the water are made the way the play makes things
+    makers: {
+      thing: w => { const r = readFree(o.spec, w, { known: allKnown }); if (!r.thing) return null; return o.buildThing({ ...r, count: 1 } as FreeRead).body; },
+      creature: (w, seed) => creatureFor(w, kinds.kindOf?.(w)?.kind ?? 'animal', null, seed).root,
+      person: seed => ((window as unknown as { __vlPerson?: (s: number) => MadePerson | null }).__vlPerson?.(seed) ?? null),
+    } });
   const seal = buildSeal({ root, camera: o.camera, guide: o.guide, zip: o.zip, ground: g, engine, met, inward: inwardPlace,
     bark: (s, secs) => bark(s, secs ?? 3), burst: (at, n, sz, c) => fx.burst(at, n, sz, c),
     setBack: to => { o.ride(to, 0); later(.1, () => o.ride(null)); },
-    onWon: () => { inwardPlace.openBeyond(); later(3.2, () => bark(PLAY_LINES.end, 3.4)); } });
+    onWon: () => { inwardPlace.openBeyond(); api.onSealOpen?.(); } });   // (task PL4: the Gate asks what he is after; the run takes him there)
   seal.ready = () => ghostsOn;
-  function crossed() { inwardPlace.enable(); bounds[2] = -52; }
+  function crossed() { inwardPlace.enable(); bounds[2] = -60; }
   const ribbon: { word: string; kind: 'met' | 'heard' | 'said' }[] = [];
   const RIBBON_LEN = () => phase === 'all' ? PLAY_LIMITS.ribbon : 9;
   function pushRibbon(words: string[]) {
@@ -612,7 +665,8 @@ export function buildPlay(o: PlayOpts) {
   }
   function ensureLanding() {
     if (landing) return; const far = new T.Vector3(...PLAY_GAP_FAR); far.y = g();
-    landing = new T.Group(); const top = new T.Mesh(new T.CylinderGeometry(2.4, 1.2, .9, 24), new T.MeshLambertMaterial({ color: '#d8b48c' })); top.position.y = -.45; landing.add(top);
+    landing = new T.Group(); landing.visible = false;   // (task PL4: the far side is the city's own small isle, in view from the court)
+    const top = new T.Mesh(new T.CylinderGeometry(2.4, 1.2, .9, 24), new T.MeshLambertMaterial({ color: '#d8b48c' })); top.position.y = -.45; landing.add(top);
     const rim = new T.Mesh(new T.TorusGeometry(2.35, .06, 6, 40), new T.MeshLambertMaterial({ color: '#f1e2c4' })); rim.rotation.x = Math.PI / 2; rim.position.y = .02; landing.add(rim);
     landing.position.copy(far); root.add(landing);
   }
@@ -764,7 +818,7 @@ export function buildPlay(o: PlayOpts) {
 
   const api = {
     root, world, get phase() { return phase; }, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
-    get page() { return { state: pageState, at: pagePos.toArray().map(v => +v.toFixed(2)) }; },
+    get page() { return { state: pageState, at: pagePos.toArray().map(v => +v.toFixed(2)), ground: groundPage && pageState === 'ground' ? groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
     get met() { return [...met]; }, get borrowed() { return [...borrowed.entries()]; },
     get problems() { return problems.map(P => ({ id: P.p.id, solved: P.solved, how: P.how })); },
     get riding() { return !!riding; },
@@ -775,6 +829,9 @@ export function buildPlay(o: PlayOpts) {
     get inward() { return inwardPlace; }, get ghostsOn() { return ghostsOn; }, get seal() { return seal; },
     /** the Warden's scene may listen (task SC1) */
     onPageCaught: null as null | ((how: string, word: string) => void), onLost: null as null | (() => void), onCrossed: null as null | (() => void),
+    /** (task PL4) the seal is broken: the run goes on to the Gate */
+    onSealOpen: null as null | (() => void),
+    settle, /** (the play is held during a directed scene: the run drives the settling) */ settleTick: (dt: number) => tickSettle(dt), get pagesOn() { return wayPages.filter(p => p.state === 'shown').map(p => p.i); },
     /** marks for the say line: after the loss a word he has not met is drawn with the wave (it will fall as letters) */
     marks(text: string) { if (phase === 'all') return null; return text.split(/\s+/).filter(Boolean).map(tok => { const w = freeWords(o.spec, tok)[0]; return !w || fillers.has(w) ? null : met.has(w) ? null : borrowed.has(w) ? 'fresh' as const : 'nonsense' as const; }); },
     tick(dt: number) {
@@ -804,7 +861,8 @@ export function buildPlay(o: PlayOpts) {
       const vx = (z.x - lastZ.x) / Math.max(dt, 1e-4), vz = (z.z - lastZ.z) / Math.max(dt, 1e-4); lastZ.copy(z);
       loose.tick(dt, { at: z, vx, vz });
       for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 8, .8, '#ffd36b'); } }
-      inwardPlace.tick(dt); seal.tick(dt);
+      inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt);
+      if (inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
       tickSources(dt); tickWordsOn(dt); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
       // the page comes loose by itself if the player has not made two things in a while
       if (phase === 'all' && pageState === 'waiting' && clock > 40) loosePage();

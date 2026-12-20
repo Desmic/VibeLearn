@@ -64,25 +64,27 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       const kn = knows.length;
       knows.forEach((w, i) => {
         let e = known.get(w.word);
-        if (!e) { e = { b: makeBead({ word: w.word, size: .14, labelHeight: .2, innerColour: o.innerColour, outerColour: o.outerColour }), seen: 0 }; root.add(e.b.root); known.set(w.word, e); }
+        if (!e) { e = { b: makeBead({ word: w.word, size: .12, labelHeight: .15, innerColour: o.innerColour, outerColour: o.outerColour }), seen: 0 }; root.add(e.b.root); known.set(w.word, e); }
         e.seen = frame; const a = front + Math.PI / 2 + (i + .5) / Math.max(1, kn) * Math.PI;   // round the back half, behind him
         e.b.root.position.set(centre.x + Math.cos(a) * R * 1.45 * ease, centre.y + o.chest * .45, centre.z + Math.sin(a) * R * 1.45 * ease); e.b.root.quaternion.copy(camera.quaternion);
-        e.b.set({ inner: w.inner * .8, outer: 0 }, dt); e.b.root.scale.multiplyScalar(ease);
+        e.b.set({ inner: w.inner * .45, outer: 0 }, dt); e.b.root.scale.multiplyScalar(ease * .9);
       });
       for (const [key, e] of known) if (e.seen !== frame) { e.b.dispose(); known.delete(key); }
       // the ghosts over his head: brightest in the middle and largest
       const right = new T.Vector3(-camFlat.z, 0, camFlat.x), slots = [0, -1, 1, -2, 2];
       gs.forEach(gh => {
         let e = ghosts.get(gh.word);
-        if (!e) { const m = glyph(gh.word, { height: .3, color: '#fff2c8', intensity: 2.4, backing: false }); (m.material as T.Material).depthTest = false; m.renderOrder = 34;
+        if (!e) { const m = glyph(gh.word, { height: .3, color: '#fff2c8', intensity: 1.6, backing: true });   // (task PL4: on a dark backing, readable at 844x390) (m.material as T.Material).depthTest = false; m.renderOrder = 34;
           const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#fff0b0', transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); halo.renderOrder = 33;
           root.add(halo, m); e = { m, halo, at: new T.Vector3(centre.x, centre.y + o.head, centre.z), usable: gh.usable, seen: 0 }; ghosts.set(gh.word, e); }
         e.seen = frame; e.usable = gh.usable;
-        const s = slots[gh.rank] ?? gh.rank, size = .62 + gh.share * .9 + (gh.rank === 0 ? .25 : 0);
-        const to = new T.Vector3(centre.x + right.x * s * .95 + camFlat.x * .4, centre.y + o.head + (gh.rank === 0 ? .18 : 0) + Math.sin(performance.now() / 1000 * 2.4 + gh.rank) * .03, centre.z + right.z * s * .95 + camFlat.z * .4);
+        // (task PL4) told apart at a glance by size as well as light: the brightest much the largest, the rest by their share
+        const s = slots[gh.rank] ?? gh.rank, size = .5 + gh.share * 1.1 + (gh.rank === 0 ? .35 : 0);
+        const to = new T.Vector3(centre.x + right.x * s * 1.05 + camFlat.x * .4, centre.y + o.head + (gh.rank === 0 ? .18 : 0) + Math.sin(performance.now() / 1000 * 2.4 + gh.rank) * .03, centre.z + right.z * s * .95 + camFlat.z * .4);
         e.at.lerp(to, Math.min(1, dt * 5)); e.m.position.copy(e.at); e.m.quaternion.copy(camera.quaternion); e.m.scale.setScalar(size * ease);
-        setHolo(e.m.material as T.Material, { color: gh.usable ? (gh.rank === 0 ? '#fff6d8' : '#ffe6a8') : '#6a5c86', intensity: gh.usable ? 1.4 + gh.share * 2.2 : .9, opacity: gh.usable ? 1 : .55 });
-        e.halo.position.copy(e.at); e.halo.scale.setScalar((.9 + gh.share * 1.6) * ease); (e.halo.material as T.SpriteMaterial).opacity = gh.usable ? (.25 + gh.share * .6) * ease : 0;
+        setHolo(e.m.material as T.Material, { color: gh.usable ? (gh.rank === 0 ? '#fff6d8' : '#e8d4a0') : '#6a5c86', intensity: gh.usable ? (gh.rank === 0 ? 1.7 : 1.05 + gh.share * .6) : .8, opacity: gh.usable ? (gh.rank === 0 ? 1 : .8) : .55 });
+        // (task PL4: glow only round the brightest, and not so much that it whites out)
+        e.halo.position.copy(e.at); e.halo.scale.setScalar((.9 + gh.share * 1.2) * ease); (e.halo.material as T.SpriteMaterial).opacity = gh.usable && gh.rank === 0 ? .32 * ease : 0;
       });
       for (const [key, e] of ghosts) if (e.seen !== frame) { e.m.removeFromParent(); e.m.geometry.dispose(); (e.m.material as T.Material).dispose(); e.halo.removeFromParent(); (e.halo.material as T.Material).dispose(); ghosts.delete(key); }
     },

@@ -5,6 +5,9 @@
 type V3 = [number, number, number];
 
 export const FIRST_RUN = {
+  /** (task PL4) the camera while his ring is open: how far behind him (m), to his side, how high; its look: how far toward what
+   *  the ring is about (0 … 1), how high */
+  lean: { back: 2.8, side: 2.6, up: 2.1, toward: .3, lookUp: 1.55, west: 1 },
   /** the hand-over: Zip at the court pool, facing into the court; the say line opens `line` s after the start */
   start: { zip: [-1.2, 5.6] as [number, number], yaw: 0, line: 1.2 },
   /** far over the lake during the morning: a pale still figure (from `after` s), small, where (m) and how much of him */
@@ -26,7 +29,7 @@ export const FIRST_RUN = {
   /** the shots: fixed (`pos`, `look` in the world) or about Zip (`zip`: offsets from him, turned so +z points at the Warden) */
   shots: {
     low: { pos: [-.7, .62, 1.3] as V3, look: [.5, 7.0, 17.5] as V3 },
-    him: { pos: [1.4, 1.0, 7.4] as V3, look: [.6, 7.4, 17.5] as V3 },
+    him: { pos: [1.4, 1.0, 7.4] as V3, look: [.6, 6.6, 17.5] as V3 },
     faces: { pos: [3.15, 1.4, 6.9] as V3, look: [2.3, 1.3, 4.4] as V3 },
     joke: { zip: [.2, 1.1, 3.1] as V3, pair: .85 },
     either: { zip: [-.75, 1.05, -1.7] as V3, toWarden: true },
@@ -57,6 +60,7 @@ export const FIRST_RUN = {
   /** the court's sound afterwards: how quiet (0 … 1) at first and after `secs` */
   after: { quiet: .55, later: .3, secs: 90 },
   /** the end: the Gate at Blossom (after the third open problem is crossed: `wait` s), the walk, the lab over a dark screen */
-  end: { wait: 4.5, white: .9, near: 3.6, ask: 14, dark: 2.2,
+  /** (task PL4) after the seal opens: the veil comes when he walks onto the way on (`onto`: z), or `wait` s later */
+  end: { wait: 9, onto: -49.2, white: .9, near: 3.6, ask: 14, dark: 2.2,
     lab: [['Gus', 'He\'s still learning. Once we ship him, that stops.'], ['Pim', 'Don\'t tell him.']] as [string, string][], each: 3.4 },
 };

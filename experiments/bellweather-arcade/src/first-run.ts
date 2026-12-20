@@ -41,7 +41,7 @@ export function buildFirstRun(o: FirstRunOpts) {
   const W = o.warden;
   const wAt = new T.Vector3(...S.warden), wHead = new T.Vector3(S.warden[0], S.warden[1] + H * .83, S.warden[2]), wHands = new T.Vector3();
   const court = () => (window as unknown as { __vlCourtScene?: CourtScene }).__vlCourtScene ?? null;
-  const play = () => (window as unknown as { __vlPlay?: { phase: string; things: unknown[]; lose(): void; onPageCaught: unknown; onCrossed: unknown; openLine(): void } }).__vlPlay ?? null;
+  const play = () => (window as unknown as { __vlPlay?: { phase: string; things: unknown[]; lose(): void; onPageCaught: unknown; onCrossed: unknown; onSealOpen: unknown; openLine(): void; settle(away: T.Vector3): void; settleTick(dt: number): void } }).__vlPlay ?? null;
   const dream = () => (window as unknown as { __vlDream?: { line: { isOpen: boolean; text: string; open(): void; close(sent?: boolean): void; setText(t: string): void } } }).__vlDream ?? null;
   let typed = '';   // what she had begun to say when he came: it goes white with the rest at the drain
   let phase: 'off' | 'play' | 'scene' | 'after' | 'gate' | 'end' = 'off';
@@ -103,6 +103,7 @@ export function buildFirstRun(o: FirstRunOpts) {
 
   // ── the shots ──
   const shotV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 };
+  const leanV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number /* (no cut: it eases in) */, rate: 2.2, raw: true, shake: 0 }; let leanOn = false;
   const zipFrame = (off: V3) => { const z = o.zip(); toW.set(wAt.x - z.x, 0, wAt.z - z.z).normalize(); side.set(toW.z, 0, -toW.x); return tmp.copy(z).addScaledVector(side, off[0]).addScaledVector(toW, off[2]).setY(z.y + off[1]); };
   const placeShot = (id: string) => {
     const s = (F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number }>)[id]; if (!s) return;
@@ -129,8 +130,12 @@ export function buildFirstRun(o: FirstRunOpts) {
       state.hold = true; quietTo = 1; quietRate = 1 / 5.5; o.music?.hold?.(.1, 2.4); o.quietAll(); o.clearGoal();
       (document.activeElement as HTMLElement | null)?.blur?.();
       const d = dream(); if (d?.line.isOpen) { typed = d.line.text.trim(); d.line.close(false); }
+      // (task PL4, WD1's pictures: the held making's likely-thing previews hung 1.4 m before the lens over his mask) they go now
+      (d as unknown as { limits?: { close(): void } } | null)?.limits?.close();
       o.host.classList.add('cutscene'); sayCanvas(false);
       sfx.hum?.(1.2);
+      // (task PL4, AV1) what the player made comes down low and aside behind him, and the sky's traffic and kites leave, before the low cut
+      play()?.settle(wAt); traffic(false);
     }
     if (id === 'come') {
       // a cut: he is there, out over the lake. Zip is in the court's middle, facing him; Mira beside him
@@ -174,12 +179,15 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (id === 'after') { if (W) W.show(0); state.gaze = null; if (lf) lf.alarm = null; o.zipLook?.(null); }
     if (id === 'free') {
       // the player again: the play goes on (part 3), the court quiet, its sound thin
-      state.hold = false; phase = 'after'; sceneT = -1; quietTo = F.after.quiet; o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
+      state.hold = false; phase = 'after'; sceneT = -1; quietTo = F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
       if (W) W.root.visible = false;
     }
   };
   /** the say line's own canvas (kit/say-line.ts) is not drawn while the play is held: hide it for the scene */
   const sayCanvas = (on: boolean) => { for (const c of o.host.querySelectorAll<HTMLElement>('.say-line')) c.style.visibility = on ? '' : 'hidden'; };
+  /** (task PL4) the craft on their lanes and the kites on their lines: out of the Warden's scene, back after it */
+  const trafficNames = /^(city-life:city-craft-[ac]|city-kite-lines|kit-kite-lines|kit:kite(_lod1)?:)/;
+  const traffic = (on: boolean) => o.scene.traverse(x => { if (trafficNames.test(x.name)) x.visible = on; });
   const come = () => { if (phase !== 'play') return; phase = 'scene'; sceneT = 0; stepI = 0; };
 
   // ── the end: the Gate at Blossom, then the lab over a dark screen ──
@@ -187,21 +195,31 @@ export function buildFirstRun(o: FirstRunOpts) {
   o.host.appendChild(veil);
   const labBox = document.createElement('div'); labBox.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1em;pointer-events:none;z-index:61;font:500 clamp(15px,2.6vh,22px)/1.4 "Trebuchet MS",sans-serif;color:#e9e4da;letter-spacing:.02em;text-align:center';
   o.host.appendChild(labBox);
-  let gateT = -1, asked = false;
+  let gateT = -1, asked = false, sealOpenAt = -1;
   // the veil's opacity is driven by the run's own clock (CSS transitions do not run in every capture mode)
   let veilK = 0, veilTo = 0, veilRate = 1 / .9; const labLines: { el: HTMLElement; k: number }[] = [];
   const setVeil = (to: number, secs: number, colour?: string) => { if (colour) veil.style.background = colour; veilTo = to; veilRate = 1 / Math.max(.05, secs); };
   const toGate = () => {
     setVeil(1, F.end.white, '#fff');
     later(F.end.white + .1, () => {
-      o.enterIsland(o.isle.cameraBlockers); const L = o.isle.landing, Gt = o.isle.gateAt;
+      o.enterIsland(o.isle.cameraBlockers); const L = o.isle.landing, Gt = o.isle.gateAt; clearIsle();
       const yaw = Math.atan2(-(Gt.x - (L.x - 1.2)), -(Gt.z - (L.z - 1.4))); o.teleport(L.x - 1.2, L.z - 1.4, yaw);
       setVeil(0, 1.2); phase = 'gate'; gateT = 0;
     });
   };
+  /** (task PL4) nothing of the old game at the Gate: the notice boards and their lights, the satchel's pedestal, the relay,
+   *  the face and the painted view in the arch, Mira's left lantern, the stray sparks; the arch itself and the isle stay */
+  const clearIsle = () => {
+    const isle = o.scene.getObjectByName('blossom-isle-greybox');
+    // kept: the ground and rock under it (its first two), the trees, the hedges, the arch's group; the rest is the old game's
+    const kids = isle?.children ?? [];
+    const keep = (x: T.Object3D, i: number) => i < 2 || (x.userData.fade && (x.userData.fade.y1 === 3.2 || x.userData.fade.halfW === 1.9)) || ((x as T.Mesh).isMesh && ((x as T.Mesh).geometry as T.BoxGeometry).parameters?.width === 8);
+    kids.forEach((c, i) => { if (!keep(c, i)) c.visible = false; });
+    o.scene.traverse(x => { if (/^(left-lantern|finds|light-flight|gate-puzzle)$/.test(x.name)) x.visible = false; });
+  };
   const ask = () => { if (asked) return; asked = true;
     const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const a = o.bark('gate_ask', 'answer', 2.4);
-      later(Math.max(2.4, a) + F.end.dark, () => { setVeil(1, 1.6, '#000'); phase = 'end';
+      later(Math.max(2.4, a) + F.end.dark, () => { setVeil(1, 1.6, '#000'); phase = 'end'; quietTo = 1; quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
         F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }); };
 
   const api = {
@@ -210,6 +228,18 @@ export function buildFirstRun(o: FirstRunOpts) {
     get frozen() { return phase === 'scene' || phase === 'end'; },
     get state() { return state; },
     get shot(): Shot | null { return phase === 'scene' && shotId ? shotV : null; },
+    /** (task PL4) while his ring is open by the pool or at the seal, the camera comes in behind him, low, looking past him at
+     *  what the ring is about (the locks over the water, or the seal), so the beads, the ring and the ghosts read at 844x390 */
+    get lean(): Shot | null {
+      const p = play() as unknown as { inward?: { open: boolean; forceOpen: boolean; pool: T.Vector3 }; seal?: { at: T.Vector3 } } | null, I = p?.inward;
+      if (!I?.open) { leanOn = false; return null; }
+      const z = o.zip(), to = I.forceOpen && p?.seal ? p.seal.at : I.pool, L = F.lean;
+      toW.set(z.x - to.x, 0, z.z - to.z); if (toW.lengthSq() < .01) toW.set(0, 0, 1); toW.normalize(); side.set(toW.z, 0, -toW.x); if (side.x * L.west > 0) side.negate();   // (the camera on the west side: it looks away from the great ship sailing west of the way)
+      leanV.pos.copy(z).addScaledVector(toW, L.back).addScaledVector(side, L.side).setY(z.y + L.up);
+      leanV.look.copy(z).lerp(tmp.set(to.x, z.y, to.z), L.toward).setY(z.y + L.lookUp);
+      leanOn = true;
+      return leanV;
+    },
     /** test: bring him now */
     come,
     start(from?: string | null) {
@@ -218,15 +248,16 @@ export function buildFirstRun(o: FirstRunOpts) {
       later(F.start.line, () => { if (phase === 'play') play()?.openLine(); });
       const p = play() as unknown as Record<string, unknown> | null;
       if (p) {
-        const prevCaught = p.onPageCaught as ((h: string, w: string) => void) | null, prevCrossed = p.onCrossed as (() => void) | null;
+        const prevCaught = p.onPageCaught as ((h: string, w: string) => void) | null, prevOpen = p.onSealOpen as (() => void) | null;
         p.onPageCaught = (h: string, w: string) => { prevCaught?.(h, w); caught = true; thingsAt = (play()?.things.length ?? 0); };
-        p.onCrossed = () => { prevCrossed?.(); if (phase === 'after') later(F.end.wait, toGate); };
+        // (task PL4) crossing the gap leads on to the pool and the seal; the Gate comes when the seal opens
+        p.onSealOpen = () => { prevOpen?.(); if (phase === 'after') { sealOpenAt = t; } };
       }
       if (from === 'warden') later(2, come);
       if (from === 'gate') { phase = 'after'; later(1, toGate); }
     },
     tick(dt: number) {
-      t += dt;
+      t += dt; if (phase === 'scene') play()?.settleTick(dt);
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
       W?.tick(dt);
       if (phase === 'play') {
@@ -241,6 +272,7 @@ export function buildFirstRun(o: FirstRunOpts) {
           const s = STEPS[stepI++]; doStep(s.id);
           if (s.shot !== undefined && s.shot !== shotId) { shotId = s.shot; shotT = 0; if (s.shot) { cut++; placeShot(s.shot); shotV.cut = cut; drift.copy(shotV.look).sub(shotV.pos).multiplyScalar(.0035); } }
           if (s.line) o.bark(s.line[0], s.line[1], s.sec, s.line[0] === 'warden' ? 'warden' : undefined);
+          if (s.line?.[0] === 'warden') W?.speak(s.sec ?? 2.4);   // (WD1) the mask's chin moves while he speaks
         }
         void s0;
         // a shot breathes: a slow push in; a shot on Zip or Mira follows them
@@ -268,6 +300,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       tickLifts(dt);
       if (veilK !== veilTo) { veilK = veilTo > veilK ? Math.min(veilTo, veilK + dt * veilRate) : Math.max(veilTo, veilK - dt * veilRate); veil.style.opacity = (veilK * veilK * (3 - 2 * veilK)).toFixed(3); }
       for (const l of labLines) if (l.k < 1) { l.k = Math.min(1, l.k + dt / 1.2); l.el.style.opacity = l.k.toFixed(3); }
+      if (phase === 'after' && sealOpenAt >= 0 && veilTo === 0) { const z = o.zip(); if (z.z < F.end.onto || t - sealOpenAt > F.end.wait) { sealOpenAt = -1; toGate(); } }
       if (phase === 'gate') { gateT += dt; const z = o.zip(), Gt = o.isle.gateAt; if (!asked && (Math.hypot(z.x - Gt.x, z.z - Gt.z) < F.end.near || gateT > F.end.ask)) ask(); }
       (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
     },

@@ -12,6 +12,8 @@ export type Plan = 'wings' | 'balloon' | 'halo' | 'deck' | 'boat' | 'worm' | 'wa
 export interface CreatureOpts { word: string; plan: Plan | string; colour: string; face?: string; seed?: number; scale?: number }
 
 const cells = new Map<string, T.CanvasTexture>();
+/** what a whitened thing is: pale, matte (task PL4) */
+const MATTE = new T.Color(.66, .68, .72);
 /** one letter, white with a soft glow and a dark edge, on its own little canvas (cached by letter and face) */
 export function letterTexture(ch: string, face = 'Caveat Brush') {
   const key = ch + '|' + face; const hit = cells.get(key); if (hit) return hit;
@@ -45,7 +47,7 @@ export function letterCreature(o: CreatureOpts) {
   });
   // a soft light behind (one sprite: it is what reads as "made of light" from far away)
   const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: colour, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: plan === 'halo' ? .95 : .5 }));
-  glow.scale.setScalar(plan === 'halo' ? 3.2 : Math.max(2, n * .55)); body.add(glow);
+  glow.scale.setScalar(plan === 'halo' ? 3.2 : Math.max(2, n * .55)); body.add(glow); const glowOp = (glow.material as T.SpriteMaterial).opacity;
   // eyes on the first letter (on the middle one for wings): white, a dark pupil, a blink now and then
   const head = letters[plan === 'wings' ? Math.round(mid) : 0];
   const eyes: T.Mesh[] = [];
@@ -115,7 +117,8 @@ export function letterCreature(o: CreatureOpts) {
     /** a ring of its hum (a bell's letters swell) */
     pulse() { hum = 1; },
     /** whiten it, 0..1 (stopped half-formed) */
-    whiten(k: number) { white = k; for (const m of mats) { m.color.copy(colour).multiplyScalar(1.5).lerp(new T.Color(2.2, 2.2, 2.2), k); } (glow.material as T.SpriteMaterial).color.copy(colour).lerp(new T.Color(1, 1, 1), k); },
+    // (task PL4: white means emptied: pale and matte, no glow; it used to go 2.2x white and bloom into blobs across the court)
+    whiten(k: number) { white = k; for (const m of mats) { m.color.copy(colour).multiplyScalar(1.25).lerp(MATTE, k); } const gm = glow.material as T.SpriteMaterial; gm.color.copy(colour).lerp(MATTE, k); gm.opacity = glowOp * (1 - k); (beads.material as T.MeshBasicMaterial).color.copy(colour).multiplyScalar(1.3).lerp(MATTE, k); },
     freeze(on = true) { frozen = on; },
     get white() { return white; },
     /** its letters' places in the world, and the letter each is (for letting them fall apart) */

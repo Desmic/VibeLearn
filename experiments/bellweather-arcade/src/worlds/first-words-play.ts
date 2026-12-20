@@ -225,6 +225,14 @@ export const PLAY_MISS_MARK: Record<string, string> = {
   lights: 'dark', burns: 'cold', rings: 'silent', flies: 'wingless', spans: 'short', carries: 'sink',
   long: 'short', count: 'few', tiny: 'big', weight: 'heavy', floats: 'sink',
 };
+/** (task PL4) Mira's pages mark the way after the loss: loose sheets of her festival notes lying where the way goes on, each shown
+ *  once what stands before it is done (`after`: the page read, a problem solved, the gap crossed, the pool's locks open, the
+ *  seal broken). Walking up to one, it lifts and goes on ahead on the wind. No lanterns, no signboards, no goal text. */
+export const PLAY_PAGES: { at: [number, number]; after: 'read' | 'dark' | 'door' | 'gap' | 'pool' | 'seal' }[] = [
+  { at: [.9, -1.9], after: 'read' }, { at: [2.3, -8.4], after: 'dark' }, { at: [2.5, -11.9], after: 'door' },
+  { at: [2.5, -20.6], after: 'gap' }, { at: [2.6, -26.4], after: 'gap' },
+  { at: [2.5, -37.9], after: 'pool' }, { at: [2.4, -41.4], after: 'pool' }, { at: [2.5, -49.4], after: 'seal' },
+];
 /** letters as stepping stones over a gap: the most room between two stones, the gap's width (m) */
 export const PLAY_STONES = { step: 1.15, width: 5.4, life: 20 };
 /** what the ghosts are drawn from in the first minutes, when he knows nearly everything: short sayings of the town */

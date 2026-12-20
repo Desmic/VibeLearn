@@ -6,7 +6,7 @@ import { loadProp } from '../kit/kit';
 import { specularBand } from '../kit/kit-pieces';
 import {
   CITY_FAMILIES, CITY_TERRACES, CITY_ISLES, CITY_LANDMARKS, CITY_LOTS, CITY_FOOTPRINT, CITY_HEIGHT, CITY_BRIDGES, CITY_LANES, CITY_KITES, CITY_DRONES,
-  CITY_RETIRE, CITY_LOOK, CITY_TIERS, CITY_HEROES, CITY_HERO_LOOK, CITY_MOVERS, CITY_SHIFT, CITY_MOORINGS, CITY_GEN, CITY_GEN_LOOK, CITY_GEN_ISLES, CITY_FREE_ISLES, CITY_GEN_TEX, CITY_MOODS, CITY_SHADOW, CITY_STREET_KIT, CITY_STREET_SWAP, CITY_STREET_LOOK, CITY_DISTRICT_ISLES, CITY_STREET_ROWS, CITY_LANTERNS, CITY_ISLE_TOP, CITY_COURT_ISLE, CITY_ROCK_RETIRE, CITY_HERO_ISLE, type CityGenMaps, type CityPlace, type CityTier,
+  CITY_RETIRE, CITY_LOOK, CITY_TIERS, CITY_HEROES, CITY_HERO_LOOK, CITY_MOVERS, CITY_SHIFT, CITY_MOORINGS, CITY_GEN, CITY_GEN_LOOK, CITY_GEN_ISLES, CITY_FREE_ISLES, CITY_GEN_TEX, CITY_MOODS, CITY_SHADOW, CITY_STREET_KIT, CITY_STREET_SWAP, CITY_STREET_LOOK, CITY_DISTRICT_ISLES, CITY_STREET_ROWS, CITY_LANTERNS, CITY_ISLE_TOP, CITY_COURT_ISLE, CITY_ROCK_RETIRE, CITY_HERO_ISLE, type CityGenMaps, type CityPlace, type CityTier, type CityFreeIsle,
 } from '../worlds/first-words-city';
 import { genSurface, genOff, smoothByPosition } from './gen-look';
 import { skyProbe, type MoodLike } from './gen-probe';
@@ -14,6 +14,7 @@ import { cityShadow } from './city-shadow';
 import { paintedTile, familyTile, pavingTile, streakTile, mistTile } from './paint';
 import { graphicMineral } from '../graphic-material';
 import { ATTACK_TRADE } from '../worlds/first-words-opening';
+import { INWARD_WAY } from '../worlds/first-words-inward';
 
 // The first area as one district of a floating city (task C1), behind `?city=1`. Everything is data
 // (worlds/first-words-city.ts) and models from authoring/city/ (public/city/). How it is drawn:
@@ -304,7 +305,8 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   const isleOn = new URLSearchParams(location.search).get('cityisle') !== 'scripted';
   // (C3) the districts on generated rock too (CITY_DISTRICT_ISLES), in the same draws; cityrock=scripted keeps the rock family under them
   const rockOn = isleOn && new URLSearchParams(location.search).get('cityrock') !== 'scripted';
-  const freeIsles = [...CITY_FREE_ISLES, ...(rockOn ? [...CITY_DISTRICT_ISLES, CITY_COURT_ISLE, CITY_HERO_ISLE] : [])].filter(p => drawn(p, tier));
+  // (task PL4) the way after the gap: the landing, the pool's isle and the seal's isle, at the court's height (no district: no rim lanterns; no trees)
+  const freeIsles = [...CITY_FREE_ISLES, ...(rockOn ? [...CITY_DISTRICT_ISLES, CITY_COURT_ISLE, CITY_HERO_ISLE] : []), ...INWARD_WAY.isles.map((i): CityFreeIsle => ({ ...i, trees: 0 }))].filter(p => drawn(p, tier));
   const isleKinds = isleOn ? [...new Set(freeIsles.map(p => p.isle))].filter(k => CITY_GEN_ISLES[k]) : [];
   const isleMats = new Map<string, T.MeshStandardMaterial>();
   // (C4) the court's slabs on the isles' tops (CITY_ISLE_TOP)
@@ -703,7 +705,7 @@ function bridges(root: T.Group, deck: T.Material, body: T.Material, light: T.Mat
   const decks: T.BufferGeometry[] = [], edges: T.BufferGeometry[] = [], rims: T.BufferGeometry[] = [], spots: T.Vector3[] = [];
   const up = new T.Vector3(0, 1, 0);
   const edgeCol = new T.Color(CITY_LOOK.bridgeEdge).convertSRGBToLinear();
-  for (const b of CITY_BRIDGES) {
+  for (const b of [...CITY_BRIDGES, ...INWARD_WAY.bridges] as { from: [number, number, number]; to: [number, number, number]; bow: number; width: number; people?: number }[]) {   // (task PL4: and the way after the gap's)
     const A = new T.Vector3(...b.from), B = new T.Vector3(...b.to), M = A.clone().lerp(B, .5).add(new T.Vector3(0, b.bow, 0));
     const curve = new T.QuadraticBezierCurve3(A, M, B), N = 24;
     const pts = curve.getPoints(N), side = new T.Vector3();
