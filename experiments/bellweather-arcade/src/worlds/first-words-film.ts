@@ -36,11 +36,12 @@ export const FILM = {
   },
   /** the lake wall (kit/lake-wall.ts): it rises south of the city, beyond the way to Blossom Isle, and stays in the level */
   lakeWall: {
-    foot: [-150, -72, 160] as V3, toward: [-.72, .7] as [number, number], radius: 540, sweep: 2.0, width: 3600, ends: .22,
-    colors: { deep: '#177fa6', mid: '#29b9cf', high: '#86d8e2', foam: '#f4fbff', haze: '#c9d8ee', sunlit: '#fff0cf', shore: '#f7efe2',
-      trees: ['#e2443c', '#f0607a', '#d8304a', '#f59aa8', '#e86a3a', '#c93a5a'] },
-    shore: { from: .8, buildings: 700, trees: 900, seed: 4000 }, riders: 5, haze: .6,
+    foot: [-260, -72, 380] as V3, toward: [-.72, .7] as [number, number], radius: 950, sweep: 1.95, width: 4400, ends: .2,
+    colors: { deep: '#0a4a80', mid: '#1479ae', high: '#3fa6cf', foam: '#eaf6ff', haze: '#b9cde8', sunlit: '#ffe8c0', shore: '#f7efe2',
+      land: '#4d7a3c', landLit: '#e8d08a', trees: ['#3f7a3a', '#5a9a48', '#2f6a36', '#e2607a', '#f08a9a', '#5e8f3e'] },
+    shore: { from: .86, buildings: 700, trees: 1100, seed: 4000 }, riders: 6, haze: .45,
   },
+
 
   // ── Boards 3 to 5: who acts, where (src/film/cast.ts). People are the town's own (window.__vlPerson by seed) ──
   cast: {
@@ -50,7 +51,7 @@ export const FILM = {
     city: {
       /** she steps off the court's south rim into the air, says a word in mid-step, and the bridge grows under her foot */
       stepper: { seed: 320, from: [-1.8, 9.25] as [number, number], rim: [-1.9, .12, 9.95] as V3, to: [-6.5, -1.3, 23] as V3,
-        start: 19.6, step: 20.9, word: 21.0, grow: 5.6, walk: .95 },
+        start: 19.6, step: 21.5, word: 21.25, grow: 5.6, walk: .95, say: 'across' },
       /** people strolling the court with nothing in their hands: crowd index, from, to (x, z), when */
       strollers: [[0, [-3.4, 7.8], [1.2, 2.2]], [1, [2.4, 2.6], [-2.6, 7.6]], [2, [-.8, 1.0], [-1.2, 7.0]], [3, [1.6, 7.2], [-3.2, 2.0]],
         [4, [-5.2, 5.6], [-.2, 6.6]], [5, [3.0, 5.0], [.2, .4]], [6, [-2.2, .4], [2.6, 3.6]]] as [number, [number, number], [number, number]][],
@@ -60,16 +61,17 @@ export const FILM = {
         { cargo: 'bread', from: [8, 2.6, 3.5] as V3, to: [-8, 2.8, 5.5] as V3, t0: 26.5, t1: 35 },
         { cargo: 'flowers', from: [-6, 2.7, -1] as V3, to: [4, 2.5, 9] as V3, t0: 26, t1: 35 },
         { cargo: 'fruit', from: [5, 2.9, -3] as V3, to: [-5, 2.6, 7] as V3, t0: 27, t1: 36 },
+        { cargo: 'piano', from: [-9, 4.6, 1] as V3, to: [7, 4.2, 4] as V3, t0: 27.5, t1: 35 },
         { cargo: 'bread', from: [-14, 6, 18] as V3, to: [10, 5, 26] as V3, t0: 19, t1: 27 },
-      ] as { cargo: 'bread' | 'flowers' | 'fruit'; from: V3; to: V3; t0: number; t1: number }[],
+      ] as { cargo: 'bread' | 'flowers' | 'fruit' | 'piano'; from: V3; to: V3; t0: number; t1: number }[],
     },
     // board 4: the man speaks a tower of glass flowers into being; the cheer moves on; he stays and looks at it
-    glass: { seed: 111, actor: 'glass', at: [-4.9, 5.3] as [number, number], tower: [-3.35, .13, 5.0] as V3, height: 3.3,
-      speak: 35.0, grow: [35.25, 37.6] as [number, number], cheer: 37.4, leave: 39.0,
-      /** the crowd round him (index, x, z) and where each walks on to */
-      round: [[0, -5.3, 2.5, -2, -6], [1, -4.4, 2.1, 1, -6], [2, -3.4, 2.2, 3, -5], [3, -2.5, 2.6, 5, -3], [4, -5.9, 3.0, -3, -4], [5, -2.0, 3.4, 6, -1], [6, -4.0, 1.4, 1, -7], [7, -2.9, 1.6, 4, -6]] as [number, number, number, number, number][] },
+    glass: { seed: 111, at: [.6, -8.6] as [number, number], face: -2.59, tower: [1.75, .13, -9.1] as V3, height: 2.2,
+      speak: 34.8, grow: [35.0, 37.0] as [number, number], cheer: 37.0, leave: 38.4, fade: 39.2, alone: 40.0, ask: 41.2,
+      /** the crowd round them on the north terrace (index, x, z) and which way each walks on (toward the court) */
+      round: [[0, -.3, -9.8, 1, .25], [1, .6, -10.2, 1, .2], [2, 1.6, -9.9, 1, .3], [3, 2.5, -9.3, 1, .4], [4, 3.0, -8.3, 1, .5], [5, 2.6, -10.5, 1, .1], [6, 3.4, -9.6, 1, .3], [7, 3.3, -7.2, 1, .6]] as [number, number, number, number, number][] },
     // board 5: the court pool, the town's light gathering into him; a child ties the scarf; the lens comes down behind him
-    birth: { at: [-1.2, 5.6] as [number, number], gather: 2.45, start: 44.6, pour: 5.4, build: 6.4, done: 11.6, n: 3000,
+    birth: { at: [-1.2, 5.6] as [number, number], gather: 2.45, start: 44.6, pour: 5.4, build: 6.4, done: 11.6, n: 9000,
       /** the crowd round the pool: index, angle from his front (radians, + to his right), distance (m) */
       ring: [[0, -1.9, 2.9], [1, -1.5, 3.4], [2, -1.1, 2.8], [3, -.75, 3.5], [4, -.4, 2.9], [5, -.05, 3.5], [6, 1.15, 3.0], [7, 1.5, 3.5], [8, 1.85, 2.9], [9, 2.25, 3.3], [10, -1.3, 4.4], [11, -.55, 4.5], [12, 1.4, 4.4], [13, 2.6, 3.0]] as [number, number, number][],
       /** where the light lifts from (world): the water (the channel and the pond), the trees, the buildings; the people's breath is their heads */
@@ -77,7 +79,7 @@ export const FILM = {
       trees: [[4.3, 3.8, 2.2, 2.2], [-3.2, 4.2, -10, 1.8], [4.2, 4.2, -10, 1.8]] as [number, number, number, number][],
       walls: { x: [-6, 6], y: [1.2, 7], z: -1.2 },
       lifts: { water: 0, trees: .9, walls: 1.8, breath: 2.6 },
-      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.0]] as [number, number][], walk: [55.2, 57.0] as [number, number], tie: [57.0, 58.2] as [number, number], back: 58.6 },
+      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.05]] as [number, number][], walk: [55.2, 57.0] as [number, number], tie: [57.0, 58.2] as [number, number], back: 58.6 },
       feel: 58.4,
     },
     /** the hand-over: the lens comes down behind his shoulder into the game's own (s), then the run is the player's */
@@ -106,17 +108,22 @@ export const FILM = {
     ] as FilmKey[] },
     // board 4: the man and his glass flowers; the cheer moves on; the lens comes in to him as he stays
     { id: 'glass', from: 34.0, keys: [
-      { t: 34.0, p: [-.6, 1.75, 9.6], l: [-3.9, 1.7, 5.0], fov: 48 },
-      { t: 37.6, p: [-1.0, 1.7, 9.4], l: [-3.8, 2.3, 4.9], fov: 48 },
-      { t: 40.0, p: [-3.4, 1.65, 9.0], l: { at: 'man', off: [.6, -.05, 0] }, fov: 46 },
-      { t: 44.0, p: [-5.3, 1.55, 8.3], l: { at: 'man', off: [.45, -.1, 0] }, fov: 42 },
+      { t: 34.0, p: [-1.0, 1.85, -4.4], l: [1.1, 1.35, -8.3], fov: 50 },
+      { t: 37.4, p: [-1.0, 1.9, -4.6], l: [1.1, 1.7, -8.2], fov: 48 },
+      { t: 40.0, p: [-.8, 1.7, -5.8], l: { at: 'man', off: [.2, -.1, 0] }, fov: 40 },
+      { t: 44.0, p: [-.6, 1.6, -6.45], l: { at: 'man', off: [.06, -.06, 0] }, fov: 32 },
     ] as FilmKey[] },
+    // board 5: the court gathered and quiet; their faces turned up as the light lifts off everything; up at it; he is built
     { id: 'court', from: 44.0, keys: [
       { t: 44.0, p: [3.3, 3.5, -.6], l: [-1.2, 1.3, 5.6], fov: 52 },
-      { t: 49.0, p: [2.9, 3.0, .1], l: [-1.2, 1.7, 5.6], fov: 50 },
+      { t: 46.2, p: [3.0, 3.2, -.2], l: [-1.2, 1.6, 5.6], fov: 50 },
     ] as FilmKey[] },
-    { id: 'up', from: 49.0, keys: [
-      { t: 49.0, p: [-2.1, .7, 8.9], l: { at: 'gather' }, fov: 52 },
+    { id: 'faces', from: 46.2, keys: [
+      { t: 46.2, p: [-1.4, 1.35, 7.4], l: [-1.4, 1.7, 2.6], fov: 44 },
+      { t: 49.6, p: [-1.3, 1.25, 7.0], l: [-1.3, 1.9, 2.6], fov: 42 },
+    ] as FilmKey[] },
+    { id: 'up', from: 49.6, keys: [
+      { t: 49.6, p: [-2.1, .7, 8.9], l: { at: 'gather' }, fov: 52 },
       { t: 51.8, p: [-1.9, .7, 8.6], l: { at: 'gather', off: [0, -.3, 0] }, fov: 48 },
     ] as FilmKey[] },
     { id: 'build', from: 51.8, keys: [
@@ -124,8 +131,8 @@ export const FILM = {
       { t: 55.2, p: [.3, 1.0, 3.05], l: [-1.2, 1.1, 5.6], fov: 40 },
     ] as FilmKey[] },
     { id: 'tie', from: 55.2, keys: [
-      { t: 55.2, p: [.45, 1.15, 3.6], l: [-1.15, .95, 5.35], fov: 42 },
-      { t: 58.2, p: [.35, 1.15, 3.8], l: [-1.2, 1.0, 5.4], fov: 40 },
+      { t: 55.2, p: [.1, 1.2, 4.2], l: [-1.2, 1.1, 5.3], fov: 44 },
+      { t: 58.2, p: [0, 1.22, 4.35], l: [-1.2, 1.15, 5.35], fov: 40 },
       { t: 59.0, p: [.3, 1.4, 7.4], l: [-1.2, 1.0, 4.4], fov: 50 },
     ] as FilmKey[] },
   ],
@@ -138,11 +145,11 @@ export const LAB_END = {
   open: [0, 1.6] as [number, number], push: [0, 12.5] as [number, number], lines: [3.4, 7.2], clear: 11.0, out: [11.2, 12.6] as [number, number], done: 12.8,
   /** the lens: from the door side of the desk to over the keyboard (room frame: the monitor's screen centre is at 0, 1.2, -1.3) */
   from: { p: [.7, 1.45, 1.1] as V3, l: [.02, 1.12, -1.3] as V3, fov: 46 },
-  to: { p: [.16, 1.3, -.2] as V3, l: [-.04, 1.17, -1.3] as V3, fov: 42 },
+  to: { p: [.04, 1.24, -.5] as V3, l: [0, 1.2, -1.3] as V3, fov: 46 },
   /** where the room is in the game's world: far above the city, closed; the game's own world is hidden while the shot runs */
   at: [0, 3200, 0] as V3,
   /** the words on the ring if the play has none to give (his own, then the borrowed ones) */
-  own: ['water', 'lily', 'boat', 'reed', 'door', 'frog', 'glass', 'heron'], borrowed: ['dawn', 'home', 'rest', 'open', 'night', 'tide', 'fish', 'wake'],
+  own: ['water', 'lily', 'boat', 'reed', 'door', 'frog'], borrowed: ['dawn', 'home', 'rest', 'open', 'tide', 'wake'],
   /** the two names beside the ring */
   names: [['ZIP', 'run 15'], ['WARDEN', 'run 14']] as [string, string][],
   screen: { bg: '#0c131b', grid: '#16212d', hoop: '#c9a24a', own: '#ffd36b', ownCore: '#fff3cf', borrowed: '#8fd8e8', label: '#a9b4bd', name: '#d9d6cf', sub: '#6f7a83' },

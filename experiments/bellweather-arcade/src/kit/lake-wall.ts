@@ -19,7 +19,7 @@ export interface LakeWallOpts {
   radius: number; sweep: number;
   /** how wide it is across (m); and how much of each end (0 … .5 of the width) fades into the sky behind it */
   width: number; ends?: number;
-  colors?: { deep?: string; mid?: string; high?: string; foam?: string; haze?: string; sunlit?: string; shore?: string; trees?: string[] };
+  colors?: { land?: string; landLit?: string; deep?: string; mid?: string; high?: string; foam?: string; haze?: string; sunlit?: string; shore?: string; trees?: string[] };
   /** how much of the wall's top is the far shore (0 … 1 of the sweep), and how many buildings and trees it holds */
   shore?: { from?: number; buildings?: number; trees?: number; seed?: number };
   /** riders on the face (0 … 6): each goes along the bend and across, leaving a wake */
@@ -48,7 +48,7 @@ const VERT = /* glsl */`
   }`;
 
 const FRAG = /* glsl */`
-  uniform float uTime, uSweep, uHaze, uW, uR, uEnds;
+  uniform float uTime, uSweep, uHaze, uW, uR, uEnds, uShore; uniform vec3 uLand, uLandLit;
   uniform vec3 uDeep, uMid, uHigh, uFoam, uHazeCol, uSunlit, uSunCol;
   uniform vec4 uRiders[${MAX_RIDERS}];
   uniform int uRiderN;
@@ -67,15 +67,21 @@ const FRAG = /* glsl */`
     vec3 c = mix(uDeep, uMid, smoothstep(.0, .35, v));
     c = mix(c, uHigh, smoothstep(.35, .9, v));
     c *= .9 + .2 * band;
-    c = mix(c, uHigh, streak * .25 * (1. - smoothstep(.75, 1., v)));
+    c = mix(c, uHigh, streak * .1 * (1. - smoothstep(.75, 1., v)));
     // the foot: a white seam where the flat lake begins to climb
     c = mix(c, uFoam, (1. - smoothstep(.0, .035, v)) * .5);
     // the sunlit top, where the far shore is
     float top = smoothstep(.62, .98, v);
-    c = mix(c, uSunlit, top * .45);
+    c = mix(c, uSunlit, top * .18);
+    // the far shore: land past the water's edge (sun on it), a bright line where the water meets it
+    float edgeN = n2(vec2(m.x * .004, 3.1)) * .03;
+    float land = smoothstep(uShore + edgeN, uShore + edgeN + .004, v);
+    float lightK = n2(vec2(m.x * .01, m.y * .01)) * .5 + .5;
+    c = mix(c, mix(uLand, uLandLit, lightK), land);
+    c = mix(c, uFoam, (1. - smoothstep(0., .006, abs(v - uShore - edgeN))) * .7);
     // a glint along the face where the sun skims it
-    float glint = pow(n2(vec2(m.x * .05 + uTime * .1, m.y * .012)), 12.) * (1. - top) * 1.2;
-    c += uSunCol * glint * .5;
+    float glint = pow(n2(vec2(m.x * .09 + uTime * .15, m.y * .03 - uTime * .05)), 18.) * smoothstep(.62, .82, n2(vec2(m.x * .003 + 7., m.y * .002))) * (1. - land) * 1.4;
+    c += uSunCol * glint * .9;
     // riders: a bright sail and a widening V of foam behind each
     for (int i = 0; i < ${MAX_RIDERS}; i++) {
       if (i >= uRiderN) break;
@@ -83,13 +89,14 @@ const FRAG = /* glsl */`
       vec2 d = vec2((u - r.x) * uW, (v - r.y) * uSweep * uR);
       vec2 dir = vec2(cos(r.z), sin(r.z)), side = vec2(-dir.y, dir.x);
       float back = -dot(d, dir), off = abs(dot(d, side));
-      float wake = step(0., back) * smoothstep(r.w * 260., 0., back) * smoothstep(back * .28 + 1.2, back * .28 - .4, abs(off - back * .22));
-      c = mix(c, uFoam, clamp(wake, 0., 1.) * .85);
+      float wake = step(0., back) * smoothstep(r.w * 70., 0., back) * smoothstep(.9, .2, abs(off - back * .12));
+      c = mix(c, uFoam, clamp(wake, 0., 1.) * .6 * (1. - land));
     }
     // haze: with distance, toward the edges and up into the sky
     float edge = smoothstep(.5 - uEnds * 1.6, .5, abs(u - .5));
     float far = 1. - exp(-vDist * .0011);
-    float hz = clamp(uHaze * (far * .8 + edge * .6 + top * .2), 0., 1.);
+    // (the foot stays dark and blue: the haze gathers up the wall, toward the sky)
+    float hz = clamp(uHaze * (far * (.25 + .55 * v) + edge * .6 + top * .15), 0., 1.);
     c = mix(c, uHazeCol, hz);
     // its ends fade into the sky drawn behind it (it is drawn just after the sky, blended, before anything solid)
     float alpha = 1. - smoothstep(.5 - uEnds, .5, abs(u - .5));
@@ -105,7 +112,7 @@ export function buildLakeWall(scene: T.Object3D, o: LakeWallOpts) {
   const riders = Math.min(MAX_RIDERS, o.riders ?? 4);
   const U = {
     uR: { value: o.radius }, uSweep: { value: o.sweep }, uW: { value: o.width }, uFoot: { value: foot }, uToward: { value: toward }, uAcross: { value: across },
-    uTime: { value: 0 }, uHaze: { value: o.haze ?? .8 }, uEnds: { value: Math.min(.5, Math.max(.01, o.ends ?? .15)) },
+    uTime: { value: 0 }, uHaze: { value: o.haze ?? .8 }, uEnds: { value: Math.min(.5, Math.max(.01, o.ends ?? .15)) }, uShore: { value: o.shore?.from ?? .84 }, uLand: { value: col(C.land, '#5f7f45') }, uLandLit: { value: col(C.landLit, '#c9b46a') },
     uDeep: { value: col(C.deep, '#1b7f9c') }, uMid: { value: col(C.mid, '#2fc4c4') }, uHigh: { value: col(C.high, '#9fe6dc') }, uFoam: { value: col(C.foam, '#f4fbff') },
     uHazeCol: { value: col(C.haze, '#bcd9f2') }, uSunlit: { value: col(C.sunlit, '#ffe9c4') }, uSunCol: { value: new T.Color('#fff2d6') },
     uRiders: { value: Array.from({ length: MAX_RIDERS }, () => new T.Vector4()) }, uRiderN: { value: riders },

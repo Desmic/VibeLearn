@@ -4,6 +4,8 @@ import { buildLakeWall, type LakeWall } from './kit/lake-wall';
 import { sampleTrack, type TrackKey } from './film/track';
 import { filmSound, type FilmSound } from './film/film-sound';
 import { buildFilmCast, type FilmCast } from './film/cast';
+import { loadBakedClips } from './zip-rig';
+import { preloadPeople } from './people/real-people';
 
 // The opening film (task FL1; docs/OPENING-STORYBOARD.md boards 1 to 5, docs/DIRECTING.md): played in the game's own
 // renderer on the city level before the first word, handing over to the run (src/first-run.ts) at Zip's open mouth.
@@ -157,14 +159,18 @@ function findGame(): Game | null {
   return { scene: d.scene, camera: d.camera, renderer: d.renderer, zip, mood: W.__vlMood ?? null };
 }
 
+// the people's clips (the same file the game loads; the browser has it) for the film's real old man
+let clips: T.AnimationClip[] | null = null, clipsAsked = false;
 function play() {
   const g = findGame(); if (!g) { setTimeout(play, 150); return; }
   if (playing) return;
+  if (!clipsAsked) { clipsAsked = true; preloadPeople(['elder']); loadBakedClips('/characters/zip-ual-clips.json').then(c => { clips = c; }, () => { clips = []; }); }
+  if (!clips) { setTimeout(play, 100); return; }
   game = g; if (!layer.isConnected) mount(); layer.style.display = ''; document.getElementById('app')?.classList.add('vl-film', 'cutscene');
   if (!hook(g)) { console.warn('[film] no sky tick to ride: the film cannot hold the lens'); }
   sound = filmSound(); buildShots();
   if (!wall) { wall = buildLakeWall(g.scene, FILM.lakeWall); W.__vlLakeWall = wall; }
-  cast = buildFilmCast(g, sound);
+  cast = buildFilmCast(g, sound, clips);
   t = 0; lastE = -1; fired = new Set(); handed = false; playing = true;
   for (const e of INPUTS) window.addEventListener(e, holdInput, { capture: true, passive: false });
   (document.activeElement as HTMLElement | null)?.blur?.();

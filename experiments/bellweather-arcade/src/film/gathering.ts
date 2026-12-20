@@ -20,7 +20,7 @@ export interface GatherOpts {
 }
 
 const VERT = /* glsl */`
-  attribute vec3 aFrom, aTo; attribute vec4 aTime; // lift, arrive at the gather point, leave it, land on him
+  attribute vec3 aFrom, aTo; attribute vec4 aTime; attribute vec2 aStream; // lift, arrive at the gather point, leave it, land on him
   uniform float uT, uSize, uPx; uniform vec3 uG;
   varying float vA, vHot;
   vec3 bez(vec3 a, vec3 b, vec3 c, float s){ return mix(mix(a, b, s), mix(b, c, s), s); }
@@ -30,7 +30,7 @@ const VERT = /* glsl */`
     if (t < lift) { p = aFrom; a = 0.; }
     else if (t < arrive) {
       float s = (t - lift) / (arrive - lift); s = s * s * (3. - 2. * s);
-      vec3 mid = mix(aFrom, uG, .5); mid.y = max(aFrom.y, uG.y) + 1.6 + fract(aTime.x * 7.3) * 2.;
+      vec3 mid = mix(aFrom, uG, .5); mid.y = max(aFrom.y, uG.y) + .8 + aStream.x * 2.4; mid.xz += vec2(cos(aStream.y), sin(aStream.y)) * aStream.x * 1.2;
       p = bez(aFrom + vec3(0., .25 * smoothstep(0., .15, s), 0.), mid, uG, s);
       a = smoothstep(0., .08, s) * .9;
     } else if (t < leave) {
@@ -63,20 +63,27 @@ export function buildGathering(scene: T.Object3D, o: GatherOpts) {
     const step = Math.max(1, Math.floor(pa.count / 900)); for (let i = 0; i < pa.count; i += step) { const v = new T.Vector3().fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld); surf.push(v); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); } });
   const foot = lo, top = hi;
   const sources = o.from.filter(g => g.pts.length);
-  const aFrom = new Float32Array(n * 3), aTo = new Float32Array(n * 3), aTime = new Float32Array(n * 4);
+  const aFrom = new Float32Array(n * 3), aTo = new Float32Array(n * 3), aTime = new Float32Array(n * 4), aStream = new Float32Array(n * 2);
+  // streams: each source point sends a thin line of light along one arc; its points leave one after another
+  type Stream = { f: T.Vector3; lift: number; arc: number; turn: number; dur: number };
+  const streams: Stream[] = [];
+  for (const g of sources) for (const f of g.pts) streams.push({ f, lift: g.lift + Math.random() * o.pour * .35, arc: Math.random(), turn: Math.random() * 6.28, dur: o.pour * (.35 + Math.random() * .3) });
+  // fewer, fuller streams read as lines rather than a snow of points: keep about 140, spread over every source
+  while (streams.length > 140) streams.splice(Math.floor(Math.random() * streams.length), 1);
   for (let i = 0; i < n; i++) {
-    const g = sources[i % sources.length], f = g.pts[Math.floor(Math.random() * g.pts.length)];
-    const jitter = .35; aFrom.set([f.x + (Math.random() - .5) * jitter, f.y + (Math.random() - .5) * jitter, f.z + (Math.random() - .5) * jitter], i * 3);
+    const st = streams[i % streams.length], f = st.f;
+    const jitter = .05; aFrom.set([f.x + (Math.random() - .5) * jitter, f.y + (Math.random() - .5) * jitter, f.z + (Math.random() - .5) * jitter], i * 3);
+    aStream.set([st.arc, st.turn], i * 2);
     const s = surf.length ? surf[Math.floor(Math.random() * surf.length)] : G; aTo.set([s.x, s.y, s.z], i * 3);
     const h = surf.length ? (s.y - foot) / Math.max(.1, top - foot) : .5;   // feet first, the crown last
-    const lift = g.lift + Math.random() * (o.pour * .55), arrive = lift + o.pour * (.3 + Math.random() * .25);
+    const lift = st.lift + Math.random() * st.dur, arrive = lift + o.pour * .32;
     const leave = Math.max(arrive + .2, o.build + h * (o.done - o.build - .6) + Math.random() * .25), land = leave + .45 + Math.random() * .2;
     aTime.set([lift, arrive, leave, land], i * 4);
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
-  geo.setAttribute('aFrom', new T.BufferAttribute(aFrom, 3)); geo.setAttribute('aTo', new T.BufferAttribute(aTo, 3)); geo.setAttribute('aTime', new T.BufferAttribute(aTime, 4));
-  const U = { uT: { value: -1 }, uSize: { value: .09 }, uPx: { value: 400 }, uG: { value: G }, uCol: { value: new T.Color(o.color ?? '#9ff0ff').multiplyScalar(1.4) }, uCore: { value: new T.Color(o.core ?? '#fff6dc').multiplyScalar(2.2) } };
+  geo.setAttribute('aFrom', new T.BufferAttribute(aFrom, 3)); geo.setAttribute('aTo', new T.BufferAttribute(aTo, 3)); geo.setAttribute('aTime', new T.BufferAttribute(aTime, 4)); geo.setAttribute('aStream', new T.BufferAttribute(aStream, 2));
+  const U = { uT: { value: -1 }, uSize: { value: .075 }, uPx: { value: 400 }, uG: { value: G }, uCol: { value: new T.Color(o.color ?? '#9ff0ff').multiplyScalar(1.4) }, uCore: { value: new T.Color(o.core ?? '#fff6dc').multiplyScalar(2.2) } };
   const pts = new T.Points(geo, new T.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
   pts.frustumCulled = false; pts.renderOrder = 12; root.add(pts);
   // the gathering: a ball of soft light at the point, swelling while it fills, spent as he is built

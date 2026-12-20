@@ -41,7 +41,7 @@ const mount = () => { const app = document.getElementById('app'); if (!app) retu
 type Words = { own: string[]; borrowed: string[] };
 function words(): Words {
   const p = W.__vlPlay as { met?: string[]; borrowed?: [string, unknown][] } | undefined;
-  const own = (p?.met ?? []).slice(-10), borrowed = (p?.borrowed ?? []).map(b => b[0]).filter(w => !own.includes(w)).slice(-8);
+  const own = (p?.met ?? []).slice(-6), borrowed = (p?.borrowed ?? []).map(b => b[0]).filter(w => !own.includes(w)).slice(-6);
   return own.length + borrowed.length >= 6 ? { own, borrowed } : { own: LAB_END.own, borrowed: LAB_END.borrowed };
 }
 function screenPainter() {
@@ -55,7 +55,7 @@ function screenPainter() {
     c.fillStyle = S.bg; c.fillRect(0, 0, 1024, 640);
     // a faint grid, the screen's own
     c.strokeStyle = S.grid; c.lineWidth = 1; c.beginPath(); for (let x = 32; x < 1024; x += 32) { c.moveTo(x, 0); c.lineTo(x, 640); } for (let y = 32; y < 640; y += 32) { c.moveTo(0, y); c.lineTo(1024, y); } c.stroke();
-    const cx = 380, cy = 318, R = 190;
+    const cx = 360, cy = 320, R = 215;
     // the hoop
     c.save(); c.shadowColor = S.hoop; c.shadowBlur = 14; c.strokeStyle = S.hoop; c.globalAlpha = .75; c.lineWidth = 2.5; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
     c.globalAlpha = .25; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, R * .62, 0, Math.PI * 2); c.stroke(); c.restore();
@@ -65,26 +65,28 @@ function screenPainter() {
       const a = -Math.PI / 2 + i / n * Math.PI * 2 + t * .02, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, breathe = .85 + .15 * Math.sin(t * 1.3 + i * 1.7);
       c.save();
       if (b.own) {
-        c.shadowColor = S.own; c.shadowBlur = 26 * breathe;
-        const g = c.createRadialGradient(x - 4, y - 5, 2, x, y, 21); g.addColorStop(0, S.ownCore); g.addColorStop(.55, S.own); g.addColorStop(1, 'rgba(255,190,80,.35)');
-        c.fillStyle = g; c.beginPath(); c.arc(x, y, 19, 0, Math.PI * 2); c.fill();
+        // his own: solid, lit from inside
+        c.shadowColor = S.own; c.shadowBlur = 30 * breathe;
+        const g = c.createRadialGradient(x - 5, y - 6, 2, x, y, 26); g.addColorStop(0, S.ownCore); g.addColorStop(.55, S.own); g.addColorStop(1, 'rgba(255,190,80,.4)');
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, 24, 0, Math.PI * 2); c.fill();
       } else {
-        c.fillStyle = 'rgba(20,40,52,.9)'; c.beginPath(); c.arc(x, y, 16, 0, Math.PI * 2); c.fill();
-        c.shadowColor = S.borrowed; c.shadowBlur = 10; c.strokeStyle = S.borrowed; c.globalAlpha = .55 + .2 * breathe; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 16, 0, Math.PI * 2); c.stroke();
+        // borrowed: hollow, a dashed ring of another colour, lit from outside, dimmer
+        c.strokeStyle = S.borrowed; c.globalAlpha = .5 + .2 * breathe; c.lineWidth = 3.5; c.setLineDash([6, 5]); c.beginPath(); c.arc(x, y, 18, 0, Math.PI * 2); c.stroke();
+        c.setLineDash([]); c.globalAlpha = .25; c.fillStyle = S.borrowed; c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill();
       }
       c.restore();
       // its word, outside the ring
-      const lx = cx + Math.cos(a) * (R + 46), ly = cy + Math.sin(a) * (R + 40);
-      c.fillStyle = b.own ? S.label : S.sub; c.font = '20px ui-monospace, Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.w, lx, ly);
+      const lx = cx + Math.cos(a) * (R + 58), ly = cy + Math.sin(a) * (R + 48);
+      c.fillStyle = b.own ? S.name : S.sub; c.font = (b.own ? '600 ' : 'italic ') + '27px ui-monospace, Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.w, lx, ly);
     });
     // the two names, beside it
     LAB_END.names.forEach(([nm, sub], i) => {
-      const y = 250 + i * 110;
-      c.fillStyle = i === 0 ? S.name : S.sub; c.font = '34px ui-monospace, Consolas, monospace'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(nm, 690, y);
-      c.fillStyle = S.sub; c.font = '20px ui-monospace, Consolas, monospace'; c.fillText(sub, 692, y + 30);
+      const y = 260 + i * 120;
+      c.fillStyle = i === 0 ? S.name : S.sub; c.font = '600 40px ui-monospace, Consolas, monospace'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(nm, 700, y);
+      c.fillStyle = S.sub; c.font = '24px ui-monospace, Consolas, monospace'; c.fillText(sub, 702, y + 34);
     });
     // a cursor, the only thing that moves on its own
-    if (Math.floor(t * 1.6) % 2 === 0) { c.fillStyle = S.name; c.fillRect(762, 224, 14, 28); }
+    if (Math.floor(t * 1.6) % 2 === 0) { c.fillStyle = S.name; c.fillRect(784, 228, 16, 34); }
     tex.needsUpdate = true;
   };
   return { tex, paint, refresh() { ws = words(); build(); } };

@@ -75,3 +75,32 @@ Film 59 s + 1.8 s hand-over; tap after 2.5 s skips to the hand-over. Lab shot 12
 ## Mistake to report
 At the very start I ran `mkdir gamelock && echo; npx tsc; bash tools/build.sh` with `;` so tsc and build ran although the
 lock was held by PL4 (their build saw a TS5033 write clash). Since then every run goes through a lock-gated script.
+
+## Round 2 (supervisor's review, 20 Dec; frames in quality/fl1/r2)
+Story.ts now starts the film at Start and the run at `__vlFilm.onDone` (PL4); the film holds Zip at the birth spot
+([-1.2, 5.6], facing north) the whole time, so the run's start finds him where he was made.
+Done (all in my files):
+1. Board 4: the real old man (`buildRealPerson('elder', clips, 111)`; clips loaded by the film from
+   `/characters/zip-ual-clips.json`) on the open north terrace ([.6, -8.6]); a smaller tower (2.2 m) beside him to the
+   lens's right; he speaks (`lit`), the crowd cheers (arms up, laugh) and walks off toward the court, his look follows them
+   (`happy` → `warm`), then `far`, then `asking`, head tilted, eyes on the tower; lens closes to his face (eyesAt, fov 32).
+2. Board 3: her mouth opens (`about`), the word "across" leaves it as a warm holo glyph with a glow and lands at the rim;
+   the bridge grows from there. Carriers: no trays; bread, flowers, a bowl of fruit and a piano drift, held up by a soft
+   light with trailing motes.
+3. Lake wall: bigger (radius 950, foot further), dark blue at its foot (haze climbs with height), a land band at the top
+   with a bright waterline, sunlit fields, groves of green trees with some pink, glints, thin short wakes.
+4. Board 5: light in thin streams (9000 points along ~330 arcs from water, trees, walls, three breaths per person), the
+   town dims (exposure x0.76) as it gives and comes back as he forms; a held shot of the faces looking up (46.2-49.6);
+   `express('wonder')` at his opening eyes; the tie shot from his side at 1.3 m, the child's hands up at his neck.
+5. Lab: ring larger on the screen, own beads solid gold, borrowed hollow dashed blue with italic dim words, 12 beads;
+   the lens ends nearer the screen.
+Seen on the RTX (844x390, High; quality/fl1/r2/s1-s3, live, live3; recordings r2/video3 (film, 74 s wall, true speed) and
+r2/video-lab): no page errors. Frames: boards 2-5 median 20.8 ms, p95 28-35 ms; lab median 27.9, p95 48.7.
+- Board 3: "across" reads in warm light as it lands at the rim (t 20.8); the mouth-open is too small to see at this lens.
+- Board 4: the real elder's face carries the shot (43.6); the tower is beside and behind him but still a large mass at right.
+- Board 5: the faces beat holds; the light still reads as sparse motes rather than streams, the dimming is subtle; the tie
+  shot shows the child in front of Zip but not her hands at his neck, and Zip is caught in a mid-stride pose.
+- Board 2: wall darker blue with a sunlit land band at the top, but white flecks over its face read as snow (not glints,
+  not shore instances: source not found; the darker wall may reveal the game's own drifting motes).
+- Lab: beads, words and names legible at 844x390; borrowed beads hollow, dashed, italic and dim.
+Not verified: the last edit (board 4 keeps the balustrade when hiding signposts) is tsc-clean only.

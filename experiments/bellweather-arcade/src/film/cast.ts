@@ -5,6 +5,9 @@ import { FILM } from '../worlds/first-words-film';
 import { vineBridge, carrier, glassTower } from './set-pieces';
 import { buildGathering, type Gathering } from './gathering';
 import type { FilmSound } from './film-sound';
+import { buildRealPerson } from '../people/real-people';
+import { glyph } from '../kit/holo';
+import { glowTexture } from '../kit/letter-creature';
 
 // (task FL1) The opening film's cast and set pieces for boards 3 to 5 (data: worlds/first-words-film.ts FILM.cast). Everything
 // is placed from the film's clock, so the film can be sought to any moment; the people's clips run on with the frames.
@@ -29,13 +32,14 @@ const GROUND = .13;
 /** a person of the town for the film: the game's own maker (null until the body kit is in) */
 function person(seed: number): Townsperson | null { const f = W.__vlPerson as ((s: number) => Townsperson | null) | undefined; return f ? f(seed) : null; }
 
-export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
+export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.AnimationClip[] = []) {
   const root = new T.Group(); root.name = 'film-cast'; g.scene.add(root);
   g.renderer.localClippingEnabled = true;
   const anchors: Record<string, T.Vector3> = {};
   const tmp = new T.Vector3(), tmp2 = new T.Vector3();
   const court = () => W.__vlCourtScene as { actors: { id: string; p: Townsperson }[]; gaze(at: T.Vector3 | null): void } | undefined;
   const actor = (id: string) => court()?.actors.find(a => a.id === id)?.p ?? null;
+  const exposure = g.renderer.toneMappingExposure;
   let lastT = -1, wardenObj: T.Object3D | null | undefined, wardenWas = false;
   const warden = () => (wardenObj ??= g.scene.getObjectByName('warden-court') ?? null) || (wardenObj = undefined, null);
 
@@ -44,7 +48,11 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
   const mk = (seed: number, scale = 1): Actor | null => { const p = person(seed); if (!p) return null; p.root.scale.setScalar(scale); p.root.visible = false; root.add(p.root); const a: Actor = { p, speed: 0, still: 0, pose: null, poseK: 0 };
     p.act = bones => { if (a.pose && a.poseK > 0) applyPose(bones, a.pose, a.poseK); }; return a; };
   const crowd = C.crowd.map(s => mk(s)).filter((x): x is Actor => !!x);
-  const stepper = mk(C.city.stepper.seed), man = mk(C.glass.seed), child = mk(C.birth.child.seed, C.birth.child.scale);
+  const stepper = mk(C.city.stepper.seed), child = mk(C.birth.child.seed, C.birth.child.scale);
+  // board 4: the real old man of the glass flowers (people/real-people.ts), the film's own; the kit's if he cannot be made
+  const man: Actor | null = (() => { try { const p = buildRealPerson('elder', clips, C.glass.seed); p.root.visible = false; root.add(p.root); const a: Actor = { p, speed: 0, still: 0, pose: null, poseK: 0 };
+    p.act = bones => { if (a.pose && a.poseK > 0) applyPose(bones, a.pose, a.poseK); }; return a; } catch (e) { console.warn('[film] elder', e); return mk(C.glass.seed); } })();
+  const eyes = (a: Actor | null, out: T.Vector3) => { const p = a?.p as { eyesAt?: (o: T.Vector3) => T.Vector3 } | undefined; return p?.eyesAt ? p.eyesAt(out) : headOf(a, out).add(tmp.set(0, -.12, 0)); };
   const all = [...crowd, stepper, man, child].filter((x): x is Actor => !!x);
   const headOf = (a: Actor | null, out: T.Vector3) => a ? a.p.headTop.getWorldPosition(out) : out.set(0, 0, 0);
   const place = (a: Actor | null, x: number, z: number, yaw: number, y = GROUND) => { if (!a) return; a.p.root.position.set(x, y, z); a.p.root.rotation.y = yaw; a.p.root.visible = true; };
@@ -52,11 +60,25 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
   // ── board 3: the bridge under her foot; the carriers ──
   const S = C.city.stepper;
   const rim = new T.Vector3(...S.rim), bridge = vineBridge(rim, new T.Vector3(...S.to), { width: .85, sag: .6, seed: 5 }); bridge.root.visible = false; root.add(bridge.root);
+  // her word: it leaves her mouth as light (the play's own look for a said word: kit/holo glyph, warm, with a glow) and lands
+  // on the air at the rim, where the bridge begins
+  const word = new T.Group(); word.visible = false; root.add(word);
+  const wordGlyph = glyph(S.say, { height: .42, color: '#ffe9b0', intensity: 2.6, backing: false }); word.add(wordGlyph);
+  const wordGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#ffe2a0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .8 })); wordGlow.scale.set(1.6, .8, 1); word.add(wordGlow);
+  const mouth = new T.Vector3(), landAt = new T.Vector3();
   const carriers = C.city.carriers.map((c, i) => { const m = carrier(c.cargo, 30 + i); m.visible = false; root.add(m); return { c, m, from: new T.Vector3(...c.from), to: new T.Vector3(...c.to) }; });
 
   // ── board 4: the tower ──
-  const G4 = C.glass, tower = glassTower({ height: G4.height, n: 30, seed: 11 }); tower.root.position.set(...G4.tower); tower.root.visible = false; root.add(tower.root);
-  const towerTop = new T.Vector3(G4.tower[0], G4.tower[1] + G4.height * .85, G4.tower[2]);
+  const G4 = C.glass, tower = glassTower({ height: G4.height, n: 30, seed: 11 }); tower.root.position.set(...G4.tower); tower.root.scale.setScalar(.75); tower.root.visible = false; root.add(tower.root);
+  const towerTop = new T.Vector3(G4.tower[0], G4.tower[1] + G4.height * .7, G4.tower[2]);
+
+  // the terrace's signposts (canvas text) are not in board 4
+  const signs: T.Object3D[] = [];
+  g.scene.updateMatrixWorld(true);
+  g.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh || !m.visible) return; const mt = (Array.isArray(m.material) ? m.material[0] : m.material) as T.MeshBasicMaterial;
+    const img = mt?.map?.image as unknown; if (!(img instanceof HTMLCanvasElement)) return; const p = m.getWorldPosition(new T.Vector3());
+    if (p.x > -4 && p.x < 5 && p.z > -13 && p.z < -5.5 && p.y < 4 && !/balustrade|rail/i.test(m.name + (m.parent?.name ?? ''))) signs.push(m); });
+  if (signs.length) console.log('[film] board 4 hides', signs.length, 'signs:', signs.map(o => o.name || o.parent?.name || '?').slice(0, 6).join(', '));
 
   // ── board 5: the gathering into him ──
   const B = C.birth, here = new T.Vector3(B.at[0], GROUND, B.at[1]), gatherAt = new T.Vector3(B.at[0], B.gather, B.at[1]);
@@ -65,14 +87,14 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
   const buildGather = () => {
     if (gathering) return;
     const from: { pts: T.Vector3[]; lift: number }[] = [];
-    const water: T.Vector3[] = []; for (let i = 0; i < B.water.length; i++) { const [x, z] = B.water[i]; for (let k = 0; k < 6; k++) water.push(new T.Vector3(x + (Math.random() - .5) * .8, .2, z + (Math.random() - .5) * .8)); }
+    const water: T.Vector3[] = []; for (let i = 0; i < B.water.length; i++) { const [x, z] = B.water[i]; for (let k = 0; k < 14; k++) water.push(new T.Vector3(x + (Math.random() - .5) * .8, .2, z + (Math.random() - .5) * .8)); }
     from.push({ pts: water, lift: B.lifts.water });
-    const trees: T.Vector3[] = []; for (const [x, y, z, r] of B.trees) for (let k = 0; k < 30; k++) trees.push(new T.Vector3(x, y, z).add(tmp.randomDirection().multiplyScalar(r * Math.cbrt(Math.random()))));
+    const trees: T.Vector3[] = []; for (const [x, y, z, r] of B.trees) for (let k = 0; k < 50; k++) trees.push(new T.Vector3(x, y, z).add(tmp.randomDirection().multiplyScalar(r * Math.cbrt(Math.random()))));
     from.push({ pts: trees, lift: B.lifts.trees });
-    const walls: T.Vector3[] = []; for (let k = 0; k < 60; k++) walls.push(new T.Vector3(B.walls.x[0] + Math.random() * (B.walls.x[1] - B.walls.x[0]), B.walls.y[0] + Math.random() * (B.walls.y[1] - B.walls.y[0]), B.walls.z));
+    const walls: T.Vector3[] = []; for (let k = 0; k < 110; k++) walls.push(new T.Vector3(B.walls.x[0] + Math.random() * (B.walls.x[1] - B.walls.x[0]), B.walls.y[0] + Math.random() * (B.walls.y[1] - B.walls.y[0]), B.walls.z));
     from.push({ pts: walls, lift: B.lifts.walls });
     // their breath: the crowd round the pool and the court's own people
-    const breath: T.Vector3[] = []; for (let i = 0; i < crowd.length; i++) { const s = ringSpot(i); if (s) breath.push(new T.Vector3(s[0], 1.5, s[1])); }
+    const breath: T.Vector3[] = []; for (let i = 0; i < crowd.length; i++) { const s = ringSpot(i); if (s) for (let k = 0; k < 3; k++) breath.push(new T.Vector3(s[0] + (Math.random() - .5) * .1, 1.48, s[1] + (Math.random() - .5) * .1)); }
     for (const a of court()?.actors ?? []) breath.push(a.p.headTop.getWorldPosition(new T.Vector3()).add(tmp.set(0, -.12, 0)));
     from.push({ pts: breath, lift: B.lifts.breath });
     gathering = buildGathering(root, { body: g.zip, gather: gatherAt, from, pour: B.pour, build: B.build, done: B.done, n: B.n, late: [{ name: 'ZipRing', at: .6 }] });
@@ -81,7 +103,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
   const v3 = () => W.__vlZipV3 as { feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void } | null;
 
   // the glass man of the court is played by the film's own (the same seed) while the film is on him
-  const courtGlass = () => actor(G4.actor);
+  const courtGlass = () => actor('glass');
   /** the court's own people who stand where board 4 is played (they are back after it) */
   const courtNear4 = () => ['friendA', 'friendB'].map(actor).filter((x): x is Townsperson => !!x);
   // the run's play (its things' words, their lights) is not in the film
@@ -91,8 +113,10 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
   // ── poses (kit/acting turns: x forward/up for the arms) ──
   const SPEAK: Record<string, Turn> = { UpperArmR: [1.25, 0, -.25], LowerArmR: [.35, 0, 0], Chest: [-.12, 0, 0], Head: [-.25, 0, 0] };
   const CHEER: Record<string, Turn> = { UpperArmL: [2.2, 0, .3], UpperArmR: [2.2, 0, -.3], LowerArmL: [.4, 0, 0], LowerArmR: [.4, 0, 0], Head: [-.25, 0, 0] };
-  const LOOKUP: Record<string, Turn> = { Head: [-.45, 0, 0], Chest: [-.1, 0, 0] };
-  const TIE: Record<string, Turn> = { UpperArmL: [1.35, 0, .15], UpperArmR: [1.35, 0, -.15], LowerArmL: [.55, 0, 0], LowerArmR: [.55, 0, 0], Head: [-.35, 0, 0], Chest: [-.08, 0, 0] };
+  /** alone with it: the head a little forward and tilted, the hands loose (a question, not a cheer) */
+  const ASK: Record<string, Turn> = { Head: [-.12, 0, .14], Chest: [.06, 0, 0], Spine: [.04, 0, 0] };
+  const crowdAt = new T.Vector3(G4.tower[0] + 1, 1.5, G4.tower[2] - 1.5), crowdGone = new T.Vector3(G4.tower[0] + .5, 1.5, G4.tower[2] + 5);
+  const TIE: Record<string, Turn> = { UpperArmL: [2.0, 0, .25], UpperArmR: [2.0, 0, -.25], LowerArmL: [.7, 0, 0], LowerArmR: [.7, 0, 0], Head: [-.5, 0, 0], Chest: [-.12, 0, 0] };
   const WALKOUT: Record<string, Turn> = { UpperArmL: [.25, 0, .5], UpperArmR: [.25, 0, -.5], Head: [-.2, 0, 0], Chest: [-.08, 0, 0] };
 
   const board = (t: number) => t < 19 ? 2 : t < 34 ? 3 : t < 44 ? 4 : 5;
@@ -101,8 +125,11 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
     const b = board(t), jumped = Math.abs(t - lastT - dt) > .3; lastT = t;
     // the Warden is not in the film: whatever the run has made of him this frame waits until the film is done
     const wd = warden(); if (wd) { wardenWas = wd.visible; wd.visible = false; }
+    // he is made where the run will start him (the run begins at the hand-over: story.ts), facing the court
+    if (Math.hypot(g.zip.position.x - here.x, g.zip.position.z - here.z) > .3) { g.zip.position.set(here.x, here.y, here.z); g.zip.rotation.y = 0; }
+    if (b !== 5 && g.renderer.toneMappingExposure !== exposure) g.renderer.toneMappingExposure = exposure;
     for (const a of all) { a.p.root.visible = false; a.speed = 0; a.pose = null; a.poseK = 0; a.still = 0; a.p.lookAt(null); }
-    bridge.root.visible = false; tower.root.visible = false; for (const c of carriers) c.m.visible = false;
+    bridge.root.visible = false; tower.root.visible = false; word.visible = false; for (const c of carriers) c.m.visible = false;
     const cg = courtGlass(); if (cg) cg.root.visible = b !== 4;
     for (const p of courtNear4()) p.root.visible = b !== 4;
     const pl = play(); if (pl) { if (pl.visible) playWas = true; pl.visible = false; }
@@ -115,33 +142,50 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
       if (st) {
         if (t < S.step) { place(st, S.from[0], S.from[1], yawTo(rim.x - S.from[0], rim.z - S.from[1])); const k = smooth(S.start, S.step, t); st.p.root.position.lerpVectors(tmp.set(S.from[0], GROUND, S.from[1]), tmp2.copy(rim).setY(GROUND), k); st.speed = k > 0 && k < 1 ? S.walk : 0; }
         else { const u = Math.max(0, Math.min(1, bridge.k - .06)) * .98; bridge.at(u, tmp); const ahead = bridge.at(Math.min(1, u + .02), tmp2); place(st, tmp.x, tmp.z, yawTo(ahead.x - tmp.x, ahead.z - tmp.z), tmp.y + .02); st.speed = sp < 1 ? S.walk : 0; st.pose = WALKOUT; st.poseK = smooth(S.step, S.step + .8, t); }
-        st.p.feel(t > S.word - .3 ? 'happy' : 'warm'); st.p.saying = null;
+        // the word: her mouth opens just before the step; the word leaves it and flies down to the rim's edge, the bridge from there
+        st.p.feel(t > S.word - 1.15 && t < S.word + .3 ? 'about' : t >= S.word + .5 ? 'happy' : 'warm'); st.p.saying = null;
         headOf(st, anchors.stepper ??= new T.Vector3());
+        const wk = (t - (S.word - 1.0)) / 1.0;
+        if (wk > 0 && wk < 1.5) {
+          // out of her mouth, forward into the air, then down to where the bridge begins
+          eyes(st, mouth).add(tmp.set(0, -.08, 0)); bridge.at(.035, landAt); landAt.y += .1;
+          const e = Math.min(1, wk), ee = e * e * (3 - 2 * e);
+          word.position.lerpVectors(mouth, landAt, ee); word.position.y += Math.sin(ee * Math.PI) * .45;
+          word.visible = true; word.quaternion.copy(g.camera.quaternion);
+          const fade = wk < 1 ? Math.min(1, wk * 4) : Math.max(0, 1 - (wk - 1) * 2);
+          word.scale.setScalar(.7 + .5 * ee + (wk > 1 ? (wk - 1) * 1.5 : 0)); (wordGlow.material as T.SpriteMaterial).opacity = .8 * fade;
+          ((wordGlyph.material as T.Material & { opacity: number }).opacity = fade);
+          anchors.word = word.position;
+        } else word.visible = false;
       }
       once('word3', S.word, () => sound?.word(988));
       // people stroll the court with nothing in their hands
       for (const [i, a0, b0] of C.city.strollers) { const a = crowd[i]; if (!a) continue; const L = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]), k = Math.min(1, (t - C.city.strollFrom) * C.city.strollSpeed / L);
         place(a, 0, 0, yawTo(b0[0] - a0[0], b0[1] - a0[1])); lerp2(a0, b0, k, GROUND, a.p.root.position); a.speed = k < 1 ? C.city.strollSpeed : 0; }
-      for (const c of carriers) { const k = (t - c.c.t0) / (c.c.t1 - c.c.t0); if (k < 0 || k > 1) continue; c.m.visible = true; c.m.position.lerpVectors(c.from, c.to, k); c.m.position.y += Math.sin(t * 1.7 + c.c.t0) * .08; c.m.rotation.y = yawTo(c.to.x - c.from.x, c.to.z - c.from.z) + Math.sin(t * .8) * .1; c.m.rotation.z = Math.sin(t * 1.3 + c.c.t0) * .04; }
+      for (const c of carriers) { const k = (t - c.c.t0) / (c.c.t1 - c.c.t0); if (k < 0 || k > 1) continue; c.m.visible = true; c.m.position.lerpVectors(c.from, c.to, k); c.m.position.y += Math.sin(t * 1.7 + c.c.t0) * .08; c.m.rotation.y = yawTo(c.to.x - c.from.x, c.to.z - c.from.z) + Math.sin(t * .8) * .1; c.m.rotation.z = Math.sin(t * 1.3 + c.c.t0) * .04; (c.m.userData.tick as ((t: number) => void) | undefined)?.(t); }
     }
 
+    for (const o of signs) o.visible = b !== 4;
     if (b === 4) {
-      // he speaks; the tower grows; the cheer, and the walking on; he stays and looks at it
-      const m = man;
-      tower.root.visible = true; tower.k = smooth(G4.grow[0], G4.grow[1], t);
-      if (m) { place(m, G4.at[0], G4.at[1], yawTo(G4.tower[0] - G4.at[0], G4.tower[2] - G4.at[1]));
-        const sp = smooth(G4.speak - .4, G4.speak, t) * (1 - smooth(G4.grow[1] - .3, G4.grow[1] + .5, t));
-        m.pose = t < G4.grow[1] + .5 ? SPEAK : LOOKUP; m.poseK = t < G4.grow[1] + .5 ? sp : smooth(G4.grow[1] + .5, G4.leave + 1.5, t);
-        m.p.feel(t < G4.speak ? 'about' : t < G4.leave + .6 ? 'happy' : t < G4.leave + 2.5 ? 'warm' : 'far');
-        m.p.lookAt(towerTop); m.still = smooth(G4.leave + 1, G4.leave + 3.5, t) * .85;
-        headOf(m, anchors.man ??= new T.Vector3()); }
-      once('word4', G4.speak, () => { sound?.word(784); sound?.word(1175, .35); sound?.word(1568, .7); });
-      once('held4', G4.leave + .5, () => sound?.held(6));
-      for (const [i, x, z, ox, oz] of G4.round) { const a = crowd[i]; if (!a) continue;
-        if (t < G4.leave + i * .18) { place(a, x, z, yawTo(G4.tower[0] - x, G4.tower[2] - z)); a.p.lookAt(towerTop); a.pose = CHEER; a.poseK = smooth(G4.cheer + i * .07, G4.cheer + .4 + i * .07, t) * (1 - smooth(G4.leave - .3, G4.leave + .3, t)); a.p.feel(t > G4.cheer ? 'happy' : 'curious'); }
-        else { const k = (t - G4.leave - i * .18) * .9; const d = Math.hypot(ox, oz); place(a, x + ox / d * k, z + oz / d * k, yawTo(ox, oz)); a.speed = .9; a.p.feel('warm'); }
+      // he speaks; the tower grows beside him; the cheer; they walk on; he stays; the cheer leaves his face; he looks at it,
+      // as if asking it something
+      const m = man, G = G4;
+      tower.root.visible = true; tower.k = smooth(G.grow[0], G.grow[1], t);
+      if (m) { place(m, G.at[0], G.at[1], G.face);
+        const sp = smooth(G.speak - .4, G.speak, t) * (1 - smooth(G.grow[1] - .3, G.grow[1] + .5, t));
+        m.pose = t < G.grow[1] + .5 ? SPEAK : ASK; m.poseK = t < G.grow[1] + .5 ? sp : smooth(G.alone, G.alone + 2, t);
+        m.p.feel(t < G.speak - .4 ? 'warm' : t < G.grow[1] ? 'lit' : t < G.fade ? 'happy' : t < G.alone ? 'warm' : t < G.ask ? 'far' : 'asking');
+        m.p.lookAt(t < G.speak ? towerTop : t < G.fade ? (t < G.cheer + .3 ? towerTop : crowdAt) : t < G.alone ? crowdGone : towerTop);
+        m.still = smooth(G.alone, G.alone + 2, t) * .7;
+        eyes(m, anchors.man ??= new T.Vector3()); }
+      once('word4', G.speak, () => { sound?.word(784); sound?.word(1175, .35); sound?.word(1568, .7); });
+      once('held4', G.alone, () => sound?.held(6));
+      for (const [i, x, z, ox, oz] of G.round) { const a = crowd[i]; if (!a) continue;
+        const go = G.leave + i * .22;
+        if (t < go) { place(a, x, z, yawTo(G.tower[0] - x, G.tower[2] - z)); a.p.lookAt(towerTop); a.pose = CHEER; a.poseK = smooth(G.cheer + i * .06, G.cheer + .35 + i * .06, t) * (1 - smooth(G.leave - .4, G.leave + .2, t)); a.p.feel(t > G.cheer ? 'laugh' : 'curious'); }
+        else { const k = (t - go) * 1.0; const d = Math.hypot(ox, oz); place(a, x + ox / d * k, z + oz / d * k, yawTo(ox, oz)); a.speed = 1.0; a.p.feel('warm'); }
       }
-      if (jumped || once.has('cheer4') === false) once('cheer4', G4.cheer, () => { for (const [i] of G4.round) crowd[i]?.p.wave(); sound?.laugh(); });
+      once('cheer4', G.cheer, () => { for (const [i] of G.round) crowd[i]?.p.wave(); sound?.laugh(); sound?.laugh(.25); });
       anchors.tower = towerTop;
     }
 
@@ -152,6 +196,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
       court()?.gaze(t < C.birth.start + B.done + 1 ? gatherAt : here);
       const gt = t - C.birth.start, k = gathering?.set(gt, g.camera, g.renderer.domElement.height) ?? 1;
       anchors.gather = gatherAt;
+      // the town dims a little as it gives its light, and comes back as he is made
+      const dim = smooth(0, B.pour, gt) * (1 - smooth(B.build + 1, B.done + 1, gt));
+      g.renderer.toneMappingExposure = exposure * (1 - .24 * dim);
       // the sound: the long chord from their voices, then silence as his feet are made
       once('gather5', C.birth.start, () => sound?.gather(B.build + 1.2));
       const sc = scarf(); if (sc) sc.visible = t >= B.child.tie[0] + .55;
@@ -169,7 +216,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
         headOf(ch, anchors.child ??= new T.Vector3());
       } else if (ch) { const s0 = B.child.path[0]; place(ch, s0[0], s0[1], yawTo(here.x - s0[0], here.z - s0[1])); ch.p.lookAt(gatherAt); }
       once('laugh5', B.child.tie[1], () => sound?.laugh());
-      once('feel5', B.feel, () => { v3()?.feel('surprise', .5); });
+      once('feel5', B.feel, () => { const z = v3() as { express?: (n: string | null, s?: number) => void } | null; z?.express?.('wonder', .6); });
       anchors.zip = tmp2.copy(here).setY(.9).clone();
       // (the game fades him when its own follow lens comes near him; the film's lens is elsewhere)
       g.zip.traverse(x => { const m = x as T.Mesh; if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt.opacity !== 1) mt.opacity = 1; });
@@ -179,6 +226,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
   }
 
   // built now, under the black of board 1: the gathering, and every shader the film will need (no stall at a cut)
+  g.zip.position.set(here.x, here.y, here.z); g.zip.rotation.y = 0; g.zip.updateMatrixWorld(true);
   buildGather();
   {
     const vis: [T.Object3D, boolean][] = [];
@@ -203,8 +251,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null) {
     jump(t: number) { lastT = t - 1; for (const id of [...fired]) fired.delete(id); },
     /** the film is over: its people and things go; the court's own glass man is back; Zip whole, scarf on, the cut lifted */
     end() {
+      g.renderer.toneMappingExposure = exposure;
       for (const a of all) { a.p.root.visible = false; a.p.act = null; }
-      root.visible = false; const wd = warden(); if (wd) wd.visible = wardenWas; const pl = play(); if (pl) pl.visible = playWas;
+      for (const o of signs) o.visible = true; root.visible = false; const wd = warden(); if (wd) wd.visible = wardenWas; const pl = play(); if (pl) pl.visible = playWas;
       for (const p of courtNear4()) p.root.visible = true; const cg = courtGlass(); if (cg) cg.root.visible = true; court()?.gaze(null);
       g.zip.visible = true; const sc = scarf(); if (sc) sc.visible = true; gathering?.release();
     },

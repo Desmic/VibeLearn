@@ -60,27 +60,43 @@ export function vineBridge(from: T.Vector3, to: T.Vector3, o: { width?: number; 
   };
 }
 
-/** a small carrier: a hovering disc with a lit rim, carrying a loaf of bread or an armful of flowers */
-export function carrier(cargo: 'bread' | 'flowers' | 'fruit', seed = 1) {
+/** a thing carried through the air (task FL1 round 2): no tray; the thing itself drifts, held up by a soft light under it
+ *  and a few motes trailing (bread, an armful of flowers, a bowl of fruit, a piano) */
+export function carrier(cargo: 'bread' | 'flowers' | 'fruit' | 'piano', seed = 1) {
   const r = rand(seed), root = new T.Group(); root.name = 'film-carrier-' + cargo;
-  const body = new T.Mesh(new T.CylinderGeometry(.42, .3, .09, 20), new T.MeshStandardMaterial({ color: '#f4ece0', roughness: .35, metalness: .15 }));
-  const rim = new T.Mesh(new T.TorusGeometry(.42, .022, 6, 28).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: glow('#7ff0e0', 1.6), toneMapped: false }));
-  const under = new T.Mesh(new T.CircleGeometry(.24, 16).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: glow('#bff8ff', 1.8), toneMapped: false, side: T.DoubleSide }));
-  under.position.y = -.05; root.add(body, rim, under);
+  // the light that holds it up: a soft glow under it and a few motes trailing below
+  const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,244,220,.45)'); g.addColorStop(1, 'rgba(255,244,220,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+  const held = new T.Sprite(new T.SpriteMaterial({ map: tex, color: glow('#ffe7b8', 1.3), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, opacity: .55 }));
+  held.scale.setScalar(cargo === 'piano' ? 2.2 : .9); held.position.y = cargo === 'piano' ? -.2 : -.06; root.add(held);
+  const motes: T.Sprite[] = [];
+  for (let i = 0; i < 6; i++) { const m = new T.Sprite(held.material.clone()); (m.material as T.SpriteMaterial).opacity = .5; m.scale.setScalar(.08 + r() * .06); root.add(m); motes.push(m); }
+  root.userData.motes = motes;
+  root.userData.tick = (t: number) => { motes.forEach((m, i) => { const k = (t * .6 + i / motes.length) % 1; m.position.set(Math.sin(i * 2.1 + t) * .15, -.1 - k * .6, -k * .5); (m.material as T.SpriteMaterial).opacity = .55 * (1 - k); }); };
   if (cargo === 'bread') {
     const crust = new T.MeshStandardMaterial({ color: '#c47f3a', roughness: .8 }), top = new T.MeshStandardMaterial({ color: '#e0a35a', roughness: .75 });
-    const loaf = new T.Mesh(new T.SphereGeometry(.3, 18, 12).scale(1.25, .55, .72), crust); loaf.position.y = .17; root.add(loaf);
-    for (let i = 0; i < 3; i++) { const cut = new T.Mesh(new T.CapsuleGeometry(.025, .2, 3, 6).rotateZ(Math.PI / 2).rotateY(.5), top); cut.position.set(-.18 + i * .18, .32, 0); root.add(cut); }
-    const loaf2 = new T.Mesh(new T.SphereGeometry(.16, 14, 10).scale(1, .7, 1), crust); loaf2.position.set(.22, .12, .18); root.add(loaf2);
+    const loaf = new T.Mesh(new T.SphereGeometry(.3, 18, 12).scale(1.25, .55, .72), crust); loaf.position.y = .05; root.add(loaf);
+    for (let i = 0; i < 3; i++) { const cut = new T.Mesh(new T.CapsuleGeometry(.025, .2, 3, 6).rotateZ(Math.PI / 2).rotateY(.5), top); cut.position.set(-.18 + i * .18, .2, 0); root.add(cut); }
+    const loaf2 = new T.Mesh(new T.SphereGeometry(.16, 14, 10).scale(1, .7, 1), crust); loaf2.position.set(.3, -.02, .2); root.add(loaf2);
+    const loaf3 = new T.Mesh(new T.SphereGeometry(.14, 14, 10).scale(1.3, .7, 1), crust); loaf3.position.set(-.32, -.04, -.18); root.add(loaf3);
   } else if (cargo === 'flowers') {
     const stemM = new T.MeshStandardMaterial({ color: '#4d8f4f', roughness: .6 }), cols = ['#ff5c86', '#ffcf5c', '#fff4f0', '#f07ab8', '#ff8a4c'];
-    for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = r() * .2, h = .25 + r() * .35;
-      const st = new T.Mesh(new T.CylinderGeometry(.008, .01, h, 4).translate(0, h / 2, 0), stemM); st.position.set(Math.cos(a) * d * .4, .05, Math.sin(a) * d * .4); st.rotation.set(Math.sin(a) * d * 1.8, 0, Math.cos(a) * d * 1.8); root.add(st);
-      const fl = new T.Mesh(new T.IcosahedronGeometry(.045 + r() * .03, 0), new T.MeshStandardMaterial({ color: cols[i % cols.length], roughness: .5, emissive: cols[i % cols.length], emissiveIntensity: .25 }));
+    const tie = new T.Mesh(new T.TorusGeometry(.05, .018, 6, 14).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#f2e3c4' })); tie.position.y = .02; root.add(tie);
+    for (let i = 0; i < 30; i++) { const a = r() * 6.28, d = r() * .2, h = .3 + r() * .35;
+      const st = new T.Mesh(new T.CylinderGeometry(.008, .01, h, 4).translate(0, h / 2, 0), stemM); st.position.set(0, -.18, 0); st.rotation.set(Math.sin(a) * d * 1.8, 0, Math.cos(a) * d * 1.8); root.add(st);
+      const fl = new T.Mesh(new T.IcosahedronGeometry(.05 + r() * .03, 0), new T.MeshStandardMaterial({ color: cols[i % cols.length], roughness: .5, emissive: cols[i % cols.length], emissiveIntensity: .25 }));
       fl.position.set(0, h, 0); st.add(fl); }
-  } else {
+  } else if (cargo === 'fruit') {
+    const bowl = new T.Mesh(new T.SphereGeometry(.26, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new T.MeshStandardMaterial({ color: '#3d6fa8', roughness: .4, side: T.DoubleSide })); root.add(bowl);
     const cols = ['#ff7a3c', '#ffd24a', '#e23a4a'];
-    for (let i = 0; i < 9; i++) { const f = new T.Mesh(new T.SphereGeometry(.08, 10, 8), new T.MeshStandardMaterial({ color: cols[i % 3], roughness: .4 })); f.position.set((r() - .5) * .4, .1 + (i > 5 ? .12 : 0), (r() - .5) * .3); root.add(f); }
+    for (let i = 0; i < 9; i++) { const f = new T.Mesh(new T.SphereGeometry(.08, 10, 8), new T.MeshStandardMaterial({ color: cols[i % 3], roughness: .4 })); f.position.set((r() - .5) * .3, .02 + (i > 5 ? .1 : 0), (r() - .5) * .25); root.add(f); }
+  } else {
+    // a small upright piano: body, lid, keys, legs
+    const wood = new T.MeshStandardMaterial({ color: '#3a1f17', roughness: .35, metalness: .1 }), ivory = new T.MeshStandardMaterial({ color: '#f6f0e2', roughness: .4 }), ebony = new T.MeshStandardMaterial({ color: '#141010', roughness: .4 });
+    const box = (w: number, h: number, d: number, m: T.Material, x: number, y: number, z: number) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); root.add(b); return b; };
+    box(1.4, 1.15, .55, wood, 0, .3, -.12); box(1.44, .05, .62, wood, 0, .9, -.12);
+    box(1.32, .04, .2, ivory, 0, .02, .24); for (let i = 0; i < 18; i++) if (i % 7 !== 2 && i % 7 !== 6) box(.035, .03, .11, ebony, -.6 + i * .07, .055, .2);
+    box(1.4, .08, .24, wood, 0, -.04, .24); box(.08, .5, .08, wood, -.62, -.33, .26); box(.08, .5, .08, wood, .62, -.33, .26);
+    root.scale.setScalar(.8);
   }
   root.traverse(x => { x.castShadow = true; });
   return root;
