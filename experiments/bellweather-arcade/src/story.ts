@@ -100,6 +100,8 @@ import { createRareWords } from './kit/rare-words';
 import { FIRST_WORDS_RARE } from './worlds/first-words-rare';
 import { FIRST_WORDS_LOUD } from './worlds/first-words-loud';
 import type { HushCue } from './painted-life';   // (task WC1: the square going quiet)
+import './opening-film';   // (task FL1: the opening film registers itself: ?film=1, window.__vlFilm)
+import './lab-scene';      // (task FL1: the lab's last shot registers itself: ?lab=1, window.__vlLab)
 
 // Level 1 story controller. One goal at a time, always with a beacon; the
 // player acts through one context button. What the story says (lines,
