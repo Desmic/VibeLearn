@@ -255,8 +255,10 @@ export function buildPlay(o: PlayOpts) {
   }
 
   // ── the three acts ──
+  let startled = false;   // (supervisor, 20 Dec) the first time a thing of his swells, he jumps back from it (ZC5's recorded `startle`), once
   function act(a: 'bigger' | 'many' | 'ride' | 'smaller') {
     const t = lastMade!;
+    if (a === 'bigger' && !startled) { startled = true; (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('startle'); }
     if (a === 'bigger' || a === 'smaller') {
       for (const m of t.members) {
         const box = new T.Box3().setFromObject(m.inner), s = box.getSize(new T.Vector3()), now = m.holder.scale.x, size = Math.max(.3, Math.max(s.x, s.y, s.z) / Math.max(.01, now));

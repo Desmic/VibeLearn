@@ -157,7 +157,7 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (id === 'ask') W?.act(.35, .75);
     if (id === 'hush') { state.still = 1; if (lf) lf.hush = { at: wHead, after: .4, gap: .35, eased: false }; }
     if (id === 'offer') W?.act(.85, .8);
-    if (id === 'joke') { jokeT = 0; o.feel('happy', 1.6); express('joke', .3); }
+    if (id === 'joke') { jokeT = 0; o.feel('happy', 1.6); express('joke', .3); }   // (supervisor, 20 Dec: ZC5's recorded bow was tried here and taken out: his line is "Hang on. I had it a minute ago.", a search of himself, and a bow reads as deference)
     if (id === 'either') { jokeT = -1; express(null); o.teleport(o.zip().x, o.zip().z, faceWarden()); o.zipLook?.(wHead); later(1.2, () => { o.feel('sad', 3); faceShot(wAt, 2.2); }); W?.act(.9, .85); }
     if (id === 'dome') {
       // she makes it herself: her hands come up, and it rises from the ground over the two of them
