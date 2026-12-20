@@ -119,9 +119,10 @@ export const FILM = {
     // the word leaves her mouth; then back and out over the drop as the bridge grows under her and she walks out toward the wall
     { id: 'city', from: 19.0, keys: [
       { t: 19.0, p: [4.4, 1.5, 12.6], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 46 },
-      // (from the north-east, out past the rail's end: the banner pole south of her stays out of the lens)
-      { t: 20.3, p: [10.9, 1.62, 6.6], l: { at: 'stepper', off: [0, -.14, 0] }, fov: 34 },
-      { t: 21.8, p: [11.1, 1.55, 6.9], l: { at: 'stepper', off: [.55, -.45, .05] }, fov: 35 },
+      // (FL2 third pass) from out over the lake, east-south-east of her, looking back west: the court's garden and the great
+      // tree behind her (it was the old isle with the hexagons, south-west); the word is placed from the frame (cast.aim)
+      { t: 20.3, p: [10.9, 1.62, 10.8], l: { at: 'stepper', off: [0, -.05, 0] }, fov: 36 },
+      { t: 21.8, p: [10.8, 1.58, 11.0], l: { at: 'stepper', off: [0, -.1, 0] }, fov: 38 },
       { t: 23.4, p: [10.6, 2.1, 13.4], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 42 },
       { t: 26.0, p: [8.6, 2.3, 15.4], l: { at: 'stepper', off: [0, -.5, 0] }, fov: 46 },
       { t: 28.6, p: [7.0, 2.6, 14.4], l: [16, .3, 9], fov: 50 },
@@ -168,8 +169,9 @@ export const FILM = {
     // the lens round behind his shoulder
     { id: 'tie', from: 59.6, keys: [
       // (in front of him and to his side, his head and her hands at his neck in one frame; he faces north)
-      { t: 59.6, p: { at: 'zipEyes', off: [-1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [0, -.38, 0] }, fov: 34 },
-      { t: 62.6, p: { at: 'zipEyes', off: [-1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [0, -.25, 0] }, fov: 33 },
+      // (FL2 third pass: panned a little left and closer, the old isle at the right edge out of frame)
+      { t: 59.6, p: { at: 'zipEyes', off: [-1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [.3, -.38, -.28] }, fov: 31 },
+      { t: 62.6, p: { at: 'zipEyes', off: [-1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [.3, -.25, -.28] }, fov: 30 },
     ] as FilmKey[] },
   ],
 };

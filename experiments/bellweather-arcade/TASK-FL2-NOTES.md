@@ -105,3 +105,16 @@ widest frames (34.5, 45, 51 s). OA1's lake material may fail to compile ('vViewP
 - Board 3 court: one eye-height shot 28.6-34 from the south-east rim, out to her on the bridge (r9 t0030).
 - Hand-over yaw: pose test r8-yaw: yaw -0.35 (Zip turned with it) puts the tree top-left, the wall right, the path ahead.
 - 9.74 s: 100-107 ms with and without warm-ups; both warm-ups removed (the off-screen one stalled 20 s at 4.5 s).
+
+## Third pass (after 1968f8f): r10, r11
+- Word: plain warm letters (the glyph's canvas, MeshBasicMaterial, no scan lines, thin glow .16), placed and sized from the
+  frame in cast.aim (40 % of the frame's width, above her face, between her and the lens). Lens out over the lake east-south-
+  east of her: the court's garden and the great tree behind. Posters r11/t21_1.png, r11-1080/t21_1.png.
+- Tie lens panned left, fov 31-30: no old isle at the right edge (r10/t0062.png).
+- Up shot: swirl radius .18-.43 -> .3-.85, core colour .95 -> .7, held gain floor .12 (r10/t0050.png).
+- Lids: drive now slerps from the rig's own lid pose toward shut (no pop at the end of opening). At 58.5 s the lids are not
+  touched by the film (opening ends 57.9 s): the r9 smear was the model, and r10/t58_5.png reads clean on ZC5's current face.
+  ZC5's `closed` expression is not in its notes yet.
+- 9.74 s (r10-info, r11-info, r10-prof): one 95-99 ms step; in it no new program, texture or geometry, the same visible meshes
+  (515) and draw calls, no city-shadow or sky-probe rebuild; JS self time small (the profile is all native "(program)").
+  Ruled out: shader compile, texture upload, geometry upload, visibility change, city shadow, sky probe. Not found; stopped.

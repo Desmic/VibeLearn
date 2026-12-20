@@ -35,7 +35,7 @@ const VERT = /* glsl */`
       a = smoothstep(0., .08, s) * .9;
     } else if (t < leave) {
       // held in the gathering: a slow swirl round the point
-      float s = t - arrive, r = .18 + .25 * fract(aTime.y * 13.1);
+      float s = t - arrive, r = .3 + .55 * fract(aTime.y * 13.1);   // (FL2 third pass: wider, less piled into one hot core)
       float an = s * (2.2 + fract(aTime.z * 3.7) * 2.) + aTime.y * 40.;
       p = uG + vec3(cos(an) * r, sin(an * .7) * r * .6, sin(an) * r);
       a = 1.; vHot = 1.;
@@ -87,7 +87,7 @@ export function buildGathering(scene: T.Object3D, o: GatherOpts) {
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute('aFrom', new T.BufferAttribute(aFrom, 3)); geo.setAttribute('aTo', new T.BufferAttribute(aTo, 3)); geo.setAttribute('aTime', new T.BufferAttribute(aTime, 4)); geo.setAttribute('aStream', new T.BufferAttribute(aStream, 2));
-  const U = { uT: { value: -1 }, uSize: { value: .075 }, uPx: { value: 400 }, uCap: { value: 28 }, uGain: { value: 1 }, uG: { value: G }, uCol: { value: new T.Color(o.color ?? '#9ff0ff').multiplyScalar(1.05) }, uCore: { value: new T.Color(o.core ?? '#fff6dc').multiplyScalar(.95) } };
+  const U = { uT: { value: -1 }, uSize: { value: .075 }, uPx: { value: 400 }, uCap: { value: 28 }, uGain: { value: 1 }, uG: { value: G }, uCol: { value: new T.Color(o.color ?? '#9ff0ff').multiplyScalar(1.05) }, uCore: { value: new T.Color(o.core ?? '#fff6dc').multiplyScalar(.7) } };
   const pts = new T.Points(geo, new T.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
   pts.frustumCulled = false; pts.renderOrder = 12; root.add(pts);
   // the gathering: a ball of soft light at the point, swelling while it fills, spent as he is built
@@ -113,7 +113,7 @@ export function buildGathering(scene: T.Object3D, o: GatherOpts) {
       // white frame. Their gain falls while they are held and while they land, so his outline, then body, then face read
       // through them; the brightest moment is the swirl's first second, short
       const held = Math.min(1, Math.max(0, (t - o.pour * .55) / .8)), landing = Math.min(1, Math.max(0, (t - o.build) / .6));
-      U.uGain.value = Math.max(.15, 1 - .75 * held - .1 * landing);
+      U.uGain.value = Math.max(.12, 1 - .82 * held - .05 * landing);
       const filling = Math.min(1, Math.max(0, (t - o.pour * .35) / (o.build - o.pour * .35))), spent = Math.min(1, Math.max(0, (t - o.build) / (o.done - o.build)));
       // (FL2) softer and spent sooner: full and bright it bloomed into a white disc that hid him forming (the build and the up shot)
       (ball.material as T.SpriteMaterial).opacity = Math.min(1, filling * 1.3) * .3 * Math.max(0, 1 - spent * 2.2);

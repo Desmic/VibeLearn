@@ -38,8 +38,17 @@ if (!LIVE) {
 } else {
   // the game's own frames: the gap between two of its steps (the sky's tick runs once in each, after the step, before the draw;
   // rAF gaps alone snap to the screen's 144 Hz and miss frames the game's cap leaves out), with the film's time and board
+  if (arg('info', '')) await page.evaluate(() => { window.__fl2infoOn = 1; });
   await page.evaluate(() => { const ft = window.__fl2ft = []; window.__fl2gpu = []; let last = -1; const m = window.__vlMood, ot = m.tick;
-    m.tick = (...a) => { const now = performance.now(), x = window.__vlFilm; if (last > 0) ft.push([+(now - last).toFixed(2), x?.t ?? -1, x?.board ?? 0, x?.playing ? 1 : x?.handed ? 2 : 0]); last = now; return ot.apply(m, a); }; });
+    // (--info) what the renderer holds, per step: programs, textures, geometries; around the iris, the visible meshes too
+    const INFO = window.__fl2infoOn, inf = window.__fl2info = []; let pv = '', pnames = new Set();
+    m.tick = (...a) => { const now = performance.now(), x = window.__vlFilm; if (last > 0) ft.push([+(now - last).toFixed(2), x?.t ?? -1, x?.board ?? 0, x?.playing ? 1 : x?.handed ? 2 : 0]);
+      if (INFO) { const r = window.__vlDebug?.renderer, i = r?.info, ft0 = x?.t ?? -1;
+        if (i) { const cs = window.__vlCity?.stats, sh = cs?.shadow?.builds ?? -1, pb = JSON.stringify(cs?.probe ?? null).slice(0, 80); const v = `${i.programs?.length}|${i.memory.textures}|${i.memory.geometries}|${sh}|${pb}`;
+          let vis = -1; if (ft0 > 9.3 && ft0 < 10.3) { vis = 0; window.__vlDebug.scene.traverseVisible(o => { if (o.isMesh || o.isPoints) vis++; }); }
+          if (v !== pv || vis >= 0) { const names = (i.programs ?? []).map(p => p.name + ':' + p.cacheKey?.slice(0, 40)); const added = names.filter(n => !pnames.has(n)); pnames = new Set(names);
+            inf.push({ t: +ft0.toFixed(3), gap: last > 0 ? +(now - last).toFixed(1) : 0, programs: i.programs?.length, textures: i.memory.textures, geometries: i.memory.geometries, vis, calls: i.render.calls, sh, pb, added: added.slice(0, 6) }); pv = v; } } }
+      last = now; return ot.apply(m, a); }; });
   let cdp = null, lastT = -1, lastWall = Date.now(), want = 0; const frames = [];
   if (CAST) {
     cdp = await page.context().newCDPSession(page);
@@ -47,11 +56,20 @@ if (!LIVE) {
       const ft = lastT + (Date.now() - lastWall) / 1000; if (lastT >= 0 && ft >= want) { frames.push([want, ev.data]); want = Math.floor(ft) + 1; } });
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, everyNthFrame: 1 });
   }
+  // (--prof a,b) a CPU profile of film time a..b (what runs in a long frame): top self time and the longest samples' stacks
+  const PROF = arg('prof', '').split(',').filter(Boolean).map(Number); let prof = null, profOn = false, profDone = false;
+  if (PROF.length) { prof = await page.context().newCDPSession(page); await prof.send('Profiler.enable'); await prof.send('Profiler.setSamplingInterval', { interval: 200 }); }
   let tapped = false, endAt = 0;
   for (;;) {
     const s = await page.evaluate(() => ({ t: window.__vlFilm?.t ?? -1, handed: !!window.__vlFilm?.handed, playing: !!window.__vlFilm?.playing }));
     if (Math.floor(s.t / 3) !== Math.floor(lastT / 3) && s.t >= 0 && !s.handed) console.log('at', JSON.stringify(await stat()));
     if (SHOTS && s.t >= want && !s.handed) { await page.screenshot({ path: `${h.OUT}/s${String(Math.floor(s.t)).padStart(4, '0')}.jpg`, quality: 80, type: 'jpeg' }); want = Math.floor(s.t) + SHOTS; }
+    if (prof && !profOn && !profDone && s.t >= PROF[0]) { await prof.send('Profiler.start'); profOn = true; console.log('prof start', s.t); }
+    if (prof && profOn && s.t >= PROF[1]) { const { profile } = await prof.send('Profiler.stop'); profOn = false; profDone = true; writeFileSync(`${h.OUT}/film.cpuprofile`, JSON.stringify(profile));
+      const self = new Map(), byId = new Map(profile.nodes.map(n => [n.id, n])); const dt = profile.timeDeltas; const cnt = new Map();
+      profile.samples.forEach((id, i) => cnt.set(id, (cnt.get(id) ?? 0) + (dt[i] ?? 0)));
+      for (const [id, us] of cnt) { const n = byId.get(id), cf = n.callFrame, k = `${cf.functionName || '(anon)'} ${cf.url.split('/').pop()}:${cf.lineNumber}`; self.set(k, (self.get(k) ?? 0) + us); }
+      console.log('PROF top self (ms):', JSON.stringify([...self].sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, v]) => [k, +(v / 1000).toFixed(1)]))); }
     lastT = s.t; lastWall = Date.now();
     if (SKIP && !tapped && s.t >= SKIP) { tapped = true; const vp = page.viewportSize(); await page.mouse.click(vp.width / 2, vp.height / 2); console.log('tap at', s.t); }
     if (s.handed && !endAt) { endAt = Date.now(); console.log('handed at wall', ((endAt - T0) / 1000).toFixed(1)); log.push({ handover: await stat() }); }
@@ -62,6 +80,8 @@ if (!LIVE) {
   }
   if (cdp) { await cdp.send('Page.stopScreencast').catch(() => {}); for (const [w, d] of frames) writeFileSync(`${h.OUT}/c${String(w).padStart(4, '0')}.jpg`, Buffer.from(d, 'base64')); console.log('cast frames', frames.length); }
   const ft = await page.evaluate(() => window.__fl2ft);
+  if (arg('info', '')) { const inf = await page.evaluate(() => window.__fl2info); writeFileSync(`${h.OUT}/info.json`, JSON.stringify(inf, null, 1));
+    for (const r of inf.filter(r => r.t > 8.5 && r.t < 11)) console.log('INFO', JSON.stringify(r)); }
   const q = (a, k) => a[Math.min(a.length - 1, Math.floor(a.length * k))];
   const by = {}, sec = {}, longs = [];
   for (const [d, t, b, on] of ft) { if (on !== 1) continue; (by[b] ??= []).push(d); (sec[Math.floor(t)] ??= []).push(d); if (d > 60) longs.push([+t.toFixed(2), d]); }

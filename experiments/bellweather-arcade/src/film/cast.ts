@@ -71,8 +71,17 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   // her word: it leaves her mouth as light (the play's own look for a said word: kit/holo glyph, warm, with a glow) and lands
   // on the air at the rim, where the bridge begins
   const word = new T.Group(); word.visible = false; root.add(word); const holdAt = new T.Vector3();
-  const wordGlyph = glyph(S.say, { height: .7, color: '#ffa64d', intensity: 3.0, backing: false }); word.add(wordGlyph);   // (FL2: warm, to read against the bright cloud behind her)
-  const wordGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#ffe2a0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })); wordGlow.scale.set(1.2, .5, 1); word.add(wordGlow);
+  const wordGlyph = glyph(S.say, { height: 1, color: '#ffa64d', intensity: 3.0, backing: false }); word.add(wordGlyph);
+  // (FL2 third pass) crisp: the letters solid and warm-lit (the glyph's own canvas letters, plain colour, no scan lines and no
+  // bloom-driving light), only a thin glow behind; 1 m tall here, sized from the frame in aim()
+  {
+    const map = (wordGlyph.material as T.ShaderMaterial).uniforms?.uMap?.value as T.Texture | undefined;
+    (wordGlyph as T.Mesh).material = new T.MeshBasicMaterial({ map, color: new T.Color('#ffc27a'), transparent: true, depthTest: false, depthWrite: false, toneMapped: true, side: T.DoubleSide });
+    wordGlyph.renderOrder = 14;
+  }
+  const glyphW = (() => { const g0 = wordGlyph.geometry as T.PlaneGeometry; return g0.parameters?.width ?? 3; })();
+  const wordMouth = new T.Vector3(), wordLand = new T.Vector3(), camUp = new T.Vector3(), camDir = new T.Vector3(); let wordEE = 0, wordF = 0;
+  const wordGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#ffe2a0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })); wordGlow.scale.set(glyphW * 1.05, .95, 1); word.add(wordGlow);
   const mouth = new T.Vector3(), landAt = new T.Vector3();
   const carriers = C.city.carriers.map((c, i) => { const m = carrier(c.cargo, 30 + i); m.visible = false; root.add(m); return { c, m, from: new T.Vector3(...c.from), to: new T.Vector3(...c.to) }; });
 
@@ -114,7 +123,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   let lidBones: T.Object3D[] | null = null, headBone: T.Object3D | null | undefined;
   const lids = () => lidBones ??= ['LidL', 'LidR'].map(n => g.zip.getObjectByName(n)).filter((x): x is T.Object3D => !!x);
   const head = () => headBone === undefined ? (headBone = g.zip.getObjectByName('Head') ?? null) : headBone;
-  const XAX = new T.Vector3(1, 0, 0);
+  const XAX = new T.Vector3(1, 0, 0); const lidShutQ = new T.Quaternion();
   let lidClose: number = C.birth.eyes.lidClose;
   fetch('/characters/zip-v4.json').then(r => r.json()).then(j => { const c = j?.lids?.LidL?.close; if (typeof c === 'number') lidClose = c; }).catch(() => { });
   // (task PM3, a trial for the look) `made=arise`: as he is made he finds his legs (Arise from its kneel) instead of AN2's breath
@@ -174,9 +183,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
           const e = Math.min(1, wk), ee = e * e * (3 - 2 * e), f = Math.max(0, Math.min(1, (wk - 1) * 2));
           holdAt.set(...S.lens).sub(mouth).setY(0).normalize().multiplyScalar(.75).add(mouth); holdAt.y += .3; holdAt.x += S.holdSide[0]; holdAt.z += S.holdSide[1];
           word.position.lerpVectors(mouth, holdAt, ee).lerp(landAt, f * f);
-          word.visible = true; word.quaternion.copy(g.camera.quaternion);
+          word.visible = true; word.quaternion.copy(g.camera.quaternion); wordMouth.copy(mouth); wordLand.copy(landAt); wordEE = ee; wordF = f;
           const fade = wk < 1 ? Math.min(1, wk * 4) : Math.max(0, 1 - (wk - 1) * 2);
-          word.scale.setScalar(.7 + .5 * ee + (wk > 1 ? (wk - 1) * 1.5 : 0)); (wordGlow.material as T.SpriteMaterial).opacity = .3 * fade;
+          word.scale.setScalar(.3); (wordGlow.material as T.SpriteMaterial).opacity = .16 * fade;
           ((wordGlyph.material as T.Material & { opacity: number }).opacity = fade);
           anchors.word = word.position;
         } else word.visible = false;
@@ -257,7 +266,8 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       // (FL2) his eyes: shut while he is made, then they open (the lids from closed, over B.eyes.opening s), and with them the
       // look of wonder; then the long breath and the look round (AN2's captured BreatheLook)
       const E = B.eyes, shut = t < C.birth.start + B.build ? 0 : 1 - smooth(E.open, E.open + E.opening, t);
-      if (shut > .001) for (const L of lids()) L.quaternion.setFromAxisAngle(XAX, -lidClose * shut);
+      // (FL2 third pass) from the rig's own lid pose of this frame toward shut, so the opening ends on his own open lids, no pop
+      if (shut > .001) { lidShutQ.setFromAxisAngle(XAX, -lidClose); for (const L of lids()) L.quaternion.slerp(lidShutQ, shut); }
       once('feel5', B.feel, () => v3()?.express?.('wonder', .6));
       // (task AN2) made: the long breath and the look round (captured)
       once('made5', B.breath, () => { if (madeTry === 'arise') v3()?.act?.('Arise', { speed: .55, blend: .5, from: .42 }); else v3()?.react?.('made'); });
@@ -327,7 +337,19 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     anchor(name: string) { return anchors[name] ?? null; },
     faces,
     /** (FL2) the said word turned to the lens of this frame (called after the film sets its lens; in the tick it had the last frame's) */
-    aim(c: T.Camera) { if (word.visible) word.quaternion.copy(c.quaternion); },
+    aim(c: T.Camera) {
+      if (!word.visible) return;
+      word.quaternion.copy(c.quaternion);
+      // (FL2 third pass) placed and sized from the frame: held a little above her face, centred on her, between her and the
+      // lens; its width 40 % of the frame's at that depth (inside the middle 80 % at any aspect), then down to the bridge
+      const pc = c as T.PerspectiveCamera; if (!pc.isPerspectiveCamera) return;
+      const dist = c.position.distanceTo(wordMouth) * .6; camDir.subVectors(wordMouth, c.position).normalize();
+      const h = 2 * dist * Math.tan(pc.fov * Math.PI / 360), w = h * pc.aspect;
+      camUp.set(0, 1, 0).applyQuaternion(c.quaternion);
+      holdAt.copy(c.position).addScaledVector(camDir, dist).addScaledVector(camUp, h * .2);
+      word.position.lerpVectors(wordMouth, holdAt, wordEE).lerp(wordLand, wordF * wordF);
+      word.scale.setScalar((w * .4 / glyphW) * (.55 + .45 * wordEE) * (1 - .5 * wordF));
+    },
     /** probes: who is in the film and where */
     who() { const r = (v: T.Vector3) => v.toArray().map(x => +x.toFixed(2)); return { crowd: crowd.length, stepper: stepper ? r(stepper.p.root.position) : null, stepperOn: !!stepper?.p.root.visible, man: man ? r(man.p.root.position) : null, child: child ? r(child.p.root.position) : null, anchors: Object.fromEntries(Object.entries(anchors).map(([k, v]) => [k, r(v)])) }; },
     tick,
