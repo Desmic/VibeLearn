@@ -103,6 +103,11 @@ never delete files). Capture the tab's audio to a file and listen to that, so no
 speakers work, keep the volume low and say so. Play once straight through without skipping the film; then once more
 stopping to stand by people, to look up at the water, and to watch Zip speak.
 
+**Added 21 December (Desmic: "why are we only testing in smaller ratios then any pc's full ratios?").** He reviews
+on a 1920x1080 laptop screen. Play the first pass at 844x390 and the second at 1920x1080 (High), take the stills of
+the look at both sizes, and say in the notes whatever is fine at one size and wrong at the other (framing, the size
+of words and prompts, empty edges, anything that looks thin or crude when it fills a big screen, and the frame rate).
+
 ### What to judge (skip what Part A and B already settled; say so)
 
 1. **The first minute.** From the film's first frame to the first thing the player makes: is it beautiful, is it
