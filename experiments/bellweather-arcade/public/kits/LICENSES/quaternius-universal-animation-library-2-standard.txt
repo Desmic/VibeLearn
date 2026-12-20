@@ -1,0 +1,18 @@
+Universal Animation Library 2 [Standard] by Quaternius
+Source: https://quaternius.itch.io/universal-animation-library-2 (free Standard version, 17 MB zip)
+Fetched: 21 December 2026, by Desmic's request. Raw files are kept outside git in
+assets/third-party/quaternius/ual2-20261221/ (repo root). Nothing from it is in the game yet.
+43 clips on the pack's universal humanoid rig, among them Farm_Harvest, Farm_PlantSeed, Farm_Watering,
+Idle_Rail_Loop, Idle_Rail_Call, Idle_FoldArms_Loop, Idle_TalkingPhone_Loop, Consume, Walk_Carry_Loop, LayToIdle,
+OverhandThrow, ClimbUp_1m, Chest_Open, Yes, Idle_No_Loop.
+
+The pack's own License.txt:
+
+-------------------------------------------------------
+License:
+CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+------------------------------------------------------
+Models by @Quaternius
