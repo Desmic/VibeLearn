@@ -1334,6 +1334,56 @@ def stage_paint():
             Bv = (np.roll(A, 1, 0) + np.roll(A, -1, 0) + np.roll(A, 1, 1) + np.roll(A, -1, 1)) / 4
             A[m_] = Bv[m_]
         px[r0:r1, c0:c1, :3] = A
+    # (r6) the skin round the eyes, from the lash to the brow and out to the temple, one even tone: the film's close-up
+    # showed a mottled purple-grey patch there with hard edges and a pale streak (Meshy's socket paint and what the r5
+    # fills left of it), read as bruising. Laid over in the face's own space with a soft edge: the skin of the forehead
+    # and cheek, a shade warmer and deeper toward the lash; after the old brows are cleared and before the new are drawn, so it runs up under them
+    # and a little past, and they are drawn on top
+    hco_ = coords(me)
+    reg = (fc[:, 2] > 1.395) & (fc[:, 2] < 1.485) & (np.abs(fc[:, 0]) > .002) & (np.abs(fc[:, 0]) < .092) & (fc[:, 1] > .02) & (fp == 0)
+    pr, pc_, pP = [], [], []
+    for i in np.nonzero(reg)[0]:
+        vs = list(me.polygons[i].vertices); uvs = fuv[i]
+        for k in range(1, len(vs) - 1):
+            R_ = tri_bary([uvs[0], uvs[k], uvs[k + 1]], n)
+            if R_ is None or not len(R_[0]): continue
+            r, c, wa, wb, wc = R_
+            pr.append(r); pc_.append(c); pP.append(wa[:, None] * hco_[vs[0]] + wb[:, None] * hco_[vs[k]] + wc[:, None] * hco_[vs[k + 1]])
+    if pr:
+        rr_, cc_, P_ = np.concatenate(pr), np.concatenate(pc_), np.concatenate(pP)
+        ax_ = np.abs(P_[:, 0]); zz_ = P_[:, 2]; zt_, _, zm_ = eye_top_z(1, ax_)
+        base = (sample((fc[:, 2] > 1.47) & (fc[:, 2] < 1.485) & (np.abs(fc[:, 0]) < .03) & (fc[:, 1] > .03) & (fp == 0)) * .5
+                + sample((fc[:, 2] > 1.378) & (fc[:, 2] < 1.395) & (np.abs(fc[:, 0]) > .03) & (np.abs(fc[:, 0]) < .058) & (fc[:, 1] > .03) & (fp == 0)) * .5)
+        zb_ = np.where(P_[:, 0] > 0, np.polyval(fit[1][0], np.clip(ax_, fit[1][1], fit[1][2])), np.polyval(fit[-1][0], np.clip(ax_, fit[-1][1], fit[-1][2])))
+        w_ = smooth(.003, .011, ax_) * smooth(.092, .078, ax_) * smooth(zb_ + .020, zb_ + .011, zz_)
+        # (below: down to the opening's top over the eye, and past the outer corner down the temple to the cheek's level)
+        lowz = np.where(ax_ < .054, zt_ - .0015, zm_ - .010 * smooth(.054, .066, ax_))
+        w_ *= smooth(lowz - .003, lowz + .001, zz_)
+        g_ = smooth(.016, .001, zz_ - zt_) * smooth(.072, .050, ax_)          # (nearer the lash: a shade warmer and deeper)
+        T_ = base[None] * (1 - g_[:, None] * np.array([.07, .11, .13]))
+        k_ = (w_ * .96)[:, None]
+        px[rr_, cc_, :3] = px[rr_, cc_, :3] * (1 - k_) + T_ * k_
+        # (the pixels on the triangles' shared edges that no triangle covers kept the old paint: dotted lines; filled
+        # from the covered pixels round them)
+        W_ = np.zeros((n, n), np.float32); np.maximum.at(W_, (rr_, cc_), (w_ * .96).astype(np.float32))
+        cov_ = np.zeros((n, n), bool); cov_[rr_, cc_] = True
+        Wd_ = W_.copy()
+        for _ in range(2):
+            Wd_ = np.maximum.reduce([Wd_, np.roll(Wd_, 1, 0), np.roll(Wd_, -1, 0), np.roll(Wd_, 1, 1), np.roll(Wd_, -1, 1)])
+        def boxb_(A, r=2):
+            for ax in (0, 1): A = sum(np.roll(A, k, ax) for k in range(-r, r + 1)) / (2 * r + 1)
+            return A
+        Mc_ = (cov_ & (W_ > .3)).astype(np.float32)
+        num_ = boxb_(px[:, :, :3] * Mc_[:, :, None]); den_ = boxb_(Mc_)[:, :, None]
+        gap_ = (Wd_ > .3) & ~cov_ & (den_[:, :, 0] > .15)
+        px[gap_, :3] = (num_ / np.maximum(den_, 1e-6))[gap_]
+        for _ in range(3):                    # (and any pixel left darker than the even skin round it: the same)
+            lm_ = px[:, :, :3].mean(2); ok_ = ((Wd_ > .3) & (lm_ > base.mean() * .8)).astype(np.float32)
+            num_ = boxb_(px[:, :, :3] * ok_[:, :, None], 3); den_ = boxb_(ok_, 3)[:, :, None]; bl_ = num_ / np.maximum(den_, 1e-6)
+            dot_ = (Wd_ > .3) & (den_[:, :, 0] > .15) & (lm_ < bl_.mean(2) - .015)
+            px[dot_, :3] = bl_[dot_]; gap_ |= dot_
+        log('paint: round the eyes, %d uncovered px between triangles filled' % gap_.sum())
+        log('paint: skin round the eyes laid even over', int((w_ > .5).sum()), 'px, from', np.asarray(base).round(3))
     # paint the new brows
     col = np.array(B['colour'])
     for sd in (1, -1):
@@ -1378,6 +1428,28 @@ def stage_paint():
         k_ = k_ * np.clip((nz_[:, 1] + .2) / .2, 0, 1)[:, None]
         px[nr_, nc_, :3] = px[nr_, nc_, :3] * (1 - k_) + tone * k_
         log('paint: neck evened', len(nr_), 'px to', tone.round(3))
+        # (r6) the faint crack lines left under the chin (the film's close-up): Meshy's thin dark facet lines, and the
+        # pixels between the neck's triangles that no triangle covers. Within the neck (its own pixels and one round
+        # them), a pixel darker than its masked neighbourhood, or covered by no triangle, takes that neighbourhood
+        K = np.zeros((n, n), np.float32); K[nr_, nc_] = np.maximum(k2[:, 0], .0)
+        Kd = K.copy()
+        for ax in (0, 1):
+            for sh in (1, -1): Kd = np.maximum(Kd, np.roll(K, sh, ax))
+        cov = np.zeros((n, n), bool); cov[nr_, nc_] = True
+        def boxb(A, r=3):
+            for ax in (0, 1):
+                A = sum(np.roll(A, k, ax) for k in range(-r, r + 1)) / (2 * r + 1)
+            return A
+        Mw = (Kd > .05).astype(np.float32); Mc = Mw * cov
+        line = np.zeros((n, n), bool)
+        for r_b in (3, 5):                                               # (a second, wider pass for the broader lines)
+            num = boxb(boxb(px[:, :, :3] * Mc[:, :, None], r_b), r_b); den = boxb(boxb(Mc, r_b), r_b)[:, :, None]
+            blur = num / np.maximum(den, 1e-6)
+            lum_ = px[:, :, :3].mean(2); lumb = blur.mean(2)
+            ln = (Mw > 0) & (den[:, :, 0] > .2) & ((lum_ < lumb - .006) | ~cov)
+            kk = np.clip(Kd, 0, 1)[ln][:, None]
+            px[ln, :3] = px[ln, :3] * (1 - kk) + blur[ln] * kk; line |= ln
+        log('paint: neck lines evened at', int(line.sum()), 'px')
     # (r4) Meshy's orange dabs on the face (the nose's bridge, over the lip, the chin): to the skin round them
     fz = (fc[:, 1] > .05) & (fc[:, 2] > 1.31) & (fc[:, 2] < 1.43) & (np.abs(fc[:, 0]) < .04) & (fp == 0)
     fz &= ~((np.abs(fc[:, 2] - 1.362) < .006) & (np.abs(fc[:, 0]) < .034))          # (not the lips)
@@ -1801,27 +1873,69 @@ def stage_scarf():
     c0 = Vector(S['c'])
     fit = lambda p: Vector((cx + (p[0] - c0.x) * sx, cy + (p[1] - c0.y) * sy, p[2]))
     c = Vector((cx, cy, c0.z)); R = (S['r'][0] * sx, S['r'][1] * sy)
-    bm = bmesh.new(); N = 28; ringsets = []
-    for lev in range(4):
-        hh = (lev / 3 - .5) * S['h']; ring = []
-        for i in range(N):
-            a = 2 * math.pi * i / N; fr = max(0, math.sin(a)) ** 2
-            bulge = 1 + .12 * math.sin(math.pi * lev / 3) + .03 * math.sin(a * 5 + lev)
-            ring.append(bm.verts.new(Vector((c.x + math.cos(a) * R[0] * bulge, c.y + math.sin(a) * R[1] * bulge, c.z + hh - S['droop'] * fr + .004 * (lev % 2)))))
-        ringsets.append(ring)
-    inner = []
-    for lev in (3, 0):
-        ring = []
-        for v in ringsets[lev]:
-            d = Vector((v.co.x - c.x, v.co.y - c.y, 0)).normalized(); ring.append(bm.verts.new(v.co - d * S['t']))
-        inner.append(ring)
-    loops = ringsets + inner + [ringsets[0]]
-    for A, B in zip(loops, loops[1:]):
-        for i in range(N): bm.faces.new((A[i], A[(i + 1) % N], B[(i + 1) % N], B[i]))
-    kc = fit(S['knot'])
-    for v in bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1)['verts']:
-        v.co = kc + Vector((v.co.x * S['knot_r'][0], v.co.y * S['knot_r'][1], v.co.z * S['knot_r'][2]))
+    # (r6) cloth, not a rolled tube (his sheets 45, 52): two thin layers wound round the neck, each draped on the body
+    # (cast in from outside at every angle and height, never closer in going down, so it hangs and flares over the
+    # collar), with folds that deepen toward the lower edge and a lower edge that dips in front; a flattened two-lobed
+    # knot at the front left and two flat tails that twist as they hang from it (on the old tail bones, so they swing)
     tbm = bmesh.new(); tbm.from_mesh(bd.data); tree = BVHTree.FromBMesh(tbm)
+    hd_ = obj('ZipHead'); hbm = bmesh.new(); hbm.from_mesh(hd_.data); htree = BVHTree.FromBMesh(hbm)
+    def body_r(a, z):
+        d = Vector((math.cos(a), math.sin(a), 0)); best = None
+        for tr in (tree, htree):
+            hit = tr.ray_cast(Vector((c.x, c.y, z)) + d * .3, -d, .3)
+            if hit[0] is not None:
+                r_ = .3 - hit[3]; best = r_ if best is None else max(best, r_)
+        return best if best is not None else math.hypot(R[0] * math.cos(a), R[1] * math.sin(a))
+    def fold(a, k):
+        return .5 * math.sin(9 * a + 1.3 + k) + .3 * math.sin(14 * a + .4 + 2 * k) + .2 * math.sin(5 * a + 3 * k)
+    bm = bmesh.new(); N = 64; parts = {'wrap': [], 'knot': [], 'A': [], 'B': []}
+    LAYERS = [dict(top=.032, bot=-.006, droop=.012, gap=.005, lev=7, amp=.007, flare=.008),
+              dict(top=.016, bot=-.026, droop=.026, gap=.013, lev=9, amp=.012, flare=.014)]
+    radii = []
+    for k, L in enumerate(LAYERS):
+        outer, inner = [], []
+        ztop = c.z + L['top']
+        rt = [body_r(2 * math.pi * i / N, ztop) for i in range(N)]
+        rt = [sum(rt[(i + j) % N] * w for j, w in ((-2, .1), (-1, .2), (0, .4), (1, .2), (2, .1))) for i in range(N)]
+        zprev = [ztop + .002] * N; prev = [0.0] * N
+        sm = lambda arr: [sum(arr[(i + j) % N] * w for j, w in ((-2, .12), (-1, .22), (0, .32), (1, .22), (2, .12))) for i in range(N)]
+        for li in range(L['lev']):
+            t = li / (L['lev'] - 1); amp = L['amp'] * (.2 + .8 * t); ro, ri = [], []
+            A = [2 * math.pi * i / N for i in range(N)]; F = [fold(a, k) for a in A]
+            Z, RR = [], []
+            for i, a in enumerate(A):
+                fr = max(0, math.sin(a)) ** 2
+                z = ztop + (L['bot'] - L['top']) * t - L['droop'] * fr * t - .006 * t * t * (F[i] + 1)
+                z = min(z, zprev[i] - .0018)
+                r_ = rt[i] + L['gap'] + amp + L['flare'] * t + .009 * math.sin(math.pi * t)
+                # where the shoulder rises under it, the cloth rests on it: its edge rides up rather than sinking in
+                while z < zprev[i] - .0018 and body_r(a, z) + .004 + amp > r_: z += .002
+                Z.append(z); RR.append(r_)
+            Z = sm(sm(Z)); RR = sm(RR)                                         # no steps along the edge
+            for i, a in enumerate(A):
+                z = min(Z[i], zprev[i] - .0015)
+                r_ = max(RR[i], body_r(a, z) + .004 + amp, prev[i]); prev[i] = r_; zprev[i] = z
+                rr = r_ + amp * F[i]; d = Vector((math.cos(a), math.sin(a), 0))
+                ro.append(bm.verts.new(Vector((c.x, c.y, z)) + d * rr)); ri.append(bm.verts.new(Vector((c.x, c.y, z)) + d * (rr - .0032)))
+            outer.append(ro); inner.append(ri)
+        radii.append(prev[:])
+        for A_, B_ in zip(outer, outer[1:]):
+            for i in range(N): bm.faces.new((A_[i], A_[(i + 1) % N], B_[(i + 1) % N], B_[i]))
+        for A_, B_ in zip(inner, inner[1:]):
+            for i in range(N): bm.faces.new((B_[i], B_[(i + 1) % N], A_[(i + 1) % N], A_[i]))
+        for A_, B_ in ((outer[0], inner[0]), (inner[-1], outer[-1])):
+            for i in range(N): bm.faces.new((A_[i], B_[i], B_[(i + 1) % N], A_[(i + 1) % N]))
+        parts['wrap'] += [v for row in outer + inner for v in row]
+    # the knot on the outer layer, front left
+    ak = math.radians(118); dk = Vector((math.cos(ak), math.sin(ak), 0)); k0 = Vector((0, 0, c.z - .004))
+    tk = Vector((-math.sin(ak), math.cos(ak), 0)); ik = int(round(ak / (2 * math.pi) * N)) % N
+    kc = Vector((c.x, c.y, k0.z)) + dk * (radii[1][ik] + .010)
+    for side, (off, zo, sc_) in enumerate(((-.011, -.010, 1.45), (.011, -.015, 1.25), (0, -.012, .8))):
+        vs = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)['verts']
+        for v in vs:
+            x, y, z = v.co; wob = 1 + .14 * math.sin(5 * x + 3 * z + side) * math.cos(4 * y - 2 * z)
+            v.co = kc + tk * (off + x * .016 * sc_ * wob) + dk * (y * .008 * sc_) + Vector((0, 0, zo + z * .012 * sc_ * wob))
+        parts['knot'] += [v for v in vs if v.is_valid]
     def catmull(P, n):
         P = [Vector(p) for p in P]; P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]; out = []
         for i in range(1, len(P) - 2):
@@ -1829,17 +1943,41 @@ def stage_scarf():
                 t = k_ / n; p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
                 out.append(.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
         out.append(P[-2]); return out
+    # the two ends hang from the knot down his front, one long and one shorter, splayed outward
+    TAILS = [[(0, 0, 0), (-.004, .006, -.035), (-.010, .006, -.075), (-.014, .002, -.115), (-.016, -.002, -.155)],
+             [(0, 0, 0), (-.020, .002, -.030), (-.034, -.004, -.062), (-.044, -.010, -.095)]]
     tails = []
-    for k, ctrl in enumerate(S['tails']):
-        raw = catmull([fit(p) for p in ctrl], 4); pts, nrms, wid, thick = [], [], [], []; n = len(raw)
+    for k, ctrl in enumerate(TAILS):
+        raw = catmull([kc + Vector(q) for q in ctrl], 5); pts, frames = [], []; n = len(raw)
         for i, p in enumerate(raw):
             u = i / (n - 1); loc, nr, _, dd = tree.find_nearest(p)
-            gap = .007 + .006 * k + .004 * math.sin(u * 7 + k)
-            pts.append(loc + nr * gap if dd < .05 else p); nrms.append(nr if nr else Vector((0, 1, 0)))
-            wid.append(S['width'][k] * (1 - .15 * u) * (1 if i < n - 1 else .25) * (.9 + .1 * math.sin(u * 11 + k * 2))); thick.append(.0035)
-        ribbon(bm, pts, wid, nrms, thick); tails.append(pts)
+            lift = .010 + .004 * k + .020 * min(1, max(0, (p.z - (c.z - .085)) / .05))
+            q = loc + nr * lift if (dd is not None and dd < .06) else p
+            if u < .15: q = p.lerp(q, u / .15)
+            pts.append(q); frames.append(nr if nr else dk)
+        rows = []
+        for i, p in enumerate(pts):
+            u = i / (n - 1); tg = (pts[min(n - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
+            nr = frames[i]; side = tg.cross(nr).normalized()
+            tw = .45 * math.sin(u * 5.5 + k * 1.7) * u                      # the cloth turns as it hangs
+            side = (Quaternion(tg, tw) @ side).normalized(); up = side.cross(tg).normalized()
+            w = (.048, .040)[k] * (.9 + .35 * u) * (1 if u < .82 else max(.08, 1 - (u - .82) / .18))
+            sag = .004 * math.sin(u * 9 + k)                                  # a soft fold down its middle
+            row = []
+            for a_, b_ in ((-1, .9), (0, .9 + sag * 400), (1, .9), (1, -.9), (0, -.9 + sag * 400), (-1, -.9)):
+                row.append(bm.verts.new(p + side * (a_ * w * .5) + up * (b_ * .0016) + up * (abs(a_) * -.004)))
+            rows.append(row); parts['AB'[k]] += row
+        for A_, B_ in zip(rows, rows[1:]):
+            for j in range(6): bm.faces.new((A_[j], A_[(j + 1) % 6], B_[(j + 1) % 6], B_[j]))
+        bm.faces.new(list(reversed(rows[0]))); bm.faces.new(rows[-1])
+        tails.append(pts)
+    hbm.free()
     tbm.free()
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.verts.index_update(); part_of = {}
+    for nm_, vs in parts.items():
+        for v in vs:
+            if v.is_valid: part_of[v.index] = nm_
     me = bpy.data.meshes.new('ZipScarf'); bm.to_mesh(me); bm.free(); me.shade_smooth()
     old = obj('ZipScarf')
     if old: bpy.data.objects.remove(old)
@@ -1859,15 +1997,15 @@ def stage_scarf():
     def add(n_, i, w):
         g = groups.get(n_) or ob.vertex_groups.new(name=n_); groups[n_] = g; g.add([i], w, 'REPLACE')
     for v in me.vertices:
-        p = v.co; best = None
-        for ti, tail in enumerate(tails):
-            d, j = min(((p - q).length, j) for j, q in enumerate(tail))
-            if best is None or d < best[0]: best = (d, ti, j)
-        d, ti, j = best
-        if (p - kc).length < .03 and j <= 1: add('ScarfKnot', v.index, 1)
-        elif d < .045 and j >= 1:
-            seg = j / (len(tails[ti]) - 1) * 3; add('Scarf' + 'AB'[ti] + str(min(2, int(seg)) + 1), v.index, 1)
-        else: add('Neck', v.index, .45); add('Chest', v.index, .55)
+        pt = part_of.get(v.index, 'wrap'); p = v.co
+        if pt == 'knot': add('ScarfKnot', v.index, 1)
+        elif pt in ('A', 'B'):
+            tail = tails['AB'.index(pt)]; j = min(range(len(tail)), key=lambda j: (p - tail[j]).length)
+            seg = j / (len(tail) - 1) * 3
+            if seg < .35: add('ScarfKnot', v.index, 1 - seg / .35); add('Scarf' + pt + '1', v.index, seg / .35)
+            else: add('Scarf' + pt + str(min(2, int(seg)) + 1), v.index, 1)
+        else:
+            up_ = min(1, max(0, (p.z - (c.z - .03)) / .06)); add('Neck', v.index, .25 + .5 * up_); add('Chest', v.index, .75 - .5 * up_)
     m = ob.modifiers.new('Armature', 'ARMATURE'); m.object = rig
     log('scarf:', len(me.polygons), 'faces')
 
@@ -2013,6 +2151,48 @@ def stage_export():
     # (r4) no normal map on the head: the film's close-up showed the sculpt's bake as scratches on the chin and neck and
     # grime round the eyes (seen with it off: the face clean and young, as the sheets); its bytes go to the pictures' quality
     hd.data.materials.clear(); hd.data.materials.append(new_mat('ZipHead', image=col, normal=None, rough=.55))
+    # (r6) the shading over each eye's fold smoothed: the shelf over the eye caught a dark band in the film's light.
+    # The skin's normals there are its neighbours' mean over about a centimetre, eased in and out, so the light rolls
+    # over the fold; the shape itself is left as r5 made it (the lids are fitted to it)
+    me = hd.data; co = coords(me); nv = len(me.vertices)
+    vn = np.empty(nv * 3, dtype=np.float32); me.vertex_normals.foreach_get('vector', vn); vn = vn.reshape(-1, 3).astype(np.float64)
+    fpart = np.zeros(len(me.polygons), dtype=np.int32); me.attributes['part'].data.foreach_get('value', fpart)
+    skinv = np.zeros(nv, bool)
+    for poly in me.polygons:
+        if fpart[poly.index] == 0: skinv[list(poly.vertices)] = True
+    # (r6) the skin over each ball kept outside it: the ball's white showed through the fold above each opening as a
+    # pale streak. Skin points (all of whose faces are skin) within the ball and a millimetre are moved out along its
+    # radius, in every face shape alike
+    allskin = np.ones(nv, bool)
+    for poly in me.polygons:
+        if fpart[poly.index] != 0: allskin[list(poly.vertices)] = False
+    allskin &= skinv; delta = np.zeros((nv, 3)); rb_ = EYE['ball'] + .0012
+    for sd in (1, -1):
+        C_ = np.array((sd * EYE['ball_c'][0], EYE['ball_c'][1], EYE['ball_c'][2])); d_ = co - C_; L_ = np.linalg.norm(d_, axis=1)
+        m_ = allskin & (L_ < rb_) & (d_[:, 1] > 0)
+        delta[m_] = d_[m_] / L_[m_, None] * (rb_ - L_[m_, None])
+    if np.any(delta):
+        idx = np.nonzero(np.abs(delta).sum(1))[0]
+        blocks = me.shape_keys.key_blocks if me.shape_keys else []
+        for kb in blocks:
+            for i in idx: kb.data[i].co = Vector(kb.data[i].co) + Vector(delta[i])
+        for i in idx: me.vertices[i].co = Vector(me.vertices[i].co) + Vector(delta[i])
+        me.update(); co = coords(me); me.vertex_normals.foreach_get('vector', vn := np.empty(nv * 3, dtype=np.float32)); vn = vn.reshape(-1, 3).astype(np.float64)
+        log('export: skin over the balls moved out at', len(idx), 'points, up to %.4f' % np.linalg.norm(delta, axis=1).max())
+    ax_ = np.abs(co[:, 0]); zt_, _, _ = eye_top_z(1, ax_)
+    w_ = smooth(.006, .014, ax_) * smooth(.082, .070, ax_) * smooth(1.456, 1.446, co[:, 2]) * smooth(zt_ - .0015, zt_ + .003, co[:, 2])
+    w_ *= skinv * (co[:, 1] > .03)
+    kd_ = KDTree(nv)
+    for i in np.nonzero(skinv)[0]: kd_.insert(co[i], int(i))
+    kd_.balance(); new_n = vn.copy(); moved = 0
+    for i in np.nonzero(w_ > .01)[0]:
+        acc = np.zeros(3)
+        for p_, j, d in kd_.find_range(co[i], .016):
+            acc += vn[j] * math.exp(-(d / .009) ** 2)
+        if np.linalg.norm(acc) > 1e-9:
+            m_ = vn[i] * (1 - w_[i]) + acc / np.linalg.norm(acc) * w_[i]; new_n[i] = m_ / np.linalg.norm(m_); moved += 1
+    me.normals_split_custom_set_from_vertices([tuple(v) for v in new_n])
+    log('export: head normals over the eyes\' folds smoothed at', moved, 'points')
     tris = 0; mats = set()
     for o in pieces:
         o.data.calc_loop_triangles(); tris += len(o.data.loop_triangles); mats |= {m.name for m in o.data.materials if m}
@@ -2110,6 +2290,15 @@ def stage_wind():
             carried += 1
     flips = [f for f in bm.faces if f[part] in (0, 20, 30) and f.index in keep and not keep[f.index]]
     bmesh.ops.reverse_faces(bm, faces=flips)
+    # (r6) faces made twice on the same points (5 where the neck was stitched, 19 where the mouth's skin was refined):
+    # the cause of the export's "Mesh ZipHead is not valid"; the later copy of each dropped
+    bm.verts.index_update(); seen_, twice = set(), []
+    for f in bm.faces:
+        k_ = frozenset(v.index for v in f.verts)
+        if k_ in seen_: twice.append(f)
+        else: seen_.add(k_)
+    bmesh.ops.delete(bm, geom=twice, context='FACES')
+    log('wind: faces made twice on the same points dropped:', len(twice))
     # (r4) the mouth's inside seen from every side: its faces doubled, the copy turned the other way (the film's
     # close-up looked through a stretched or turned face of it at the isle behind him)
     ins = [f for f in bm.faces if f[part] in (40, 44)]          # (the bag and the lips' inside: the teeth and tongue are seen from the front only; (r5) not the cup: its outward copy hid the teeth)

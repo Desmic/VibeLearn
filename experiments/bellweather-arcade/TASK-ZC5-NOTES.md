@@ -199,3 +199,30 @@ sheets 49, 52, 45; quality/meshy/zip-v3-game-vs-meshy-trial-20261220.jpg.
   ~1.2 m (verge .03 rad), right for the film's close-up and talking distance.
 - Still short: a soft purple shade remains on the fold over each eye (the sculpt's shelf, much smaller now); a faint
   blue-white streak above his right eye's fold; at the corners the shut lid leaves a sliver of the rim's wall.
+
+## r6 (21 Dec): the skin round the eyes, the scarf, the mesh warning
+
+- "Mesh ZipHead is not valid": 24 faces made twice on the same points (5 from the neck's stitch, 19 more where the
+  mouth's skin was refined; bpy validate: "Face N is a duplicate of M"). stage_wind now drops the later copy of each
+  (by vertex set) before the mouth's inside is doubled. The warning is gone from the export log; the head's exported
+  vertex count fell 30,061 -> 20,243 (the exporter had been splitting round the bad faces), most of the size drop.
+- Skin round the eyes (paint, inside the brow block: after the old brows are cleared, before the new are drawn): one
+  even tone from the lash up past the brow and out to the temple, laid in the face's own space with soft edges (the
+  forehead's and cheek's skin, a shade warmer and deeper toward the lash); then the pixels between triangles no
+  triangle covers, and any pixel still darker than the even skin round it, filled from their neighbours (the dotted
+  lines). The pale streak above each opening was the ball's white showing through the fold: 41 skin points within
+  the ball + 1.2 mm moved out along its radius (every face shape alike, at export). Shading normals over the fold
+  (1292 points) are custom normals: the neighbours' mean over ~1.6 cm, eased in and out; the shape itself unchanged.
+- Neck: the faint crack lines under the chin (Meshy's thin facet lines and uncovered pixels between triangles) evened
+  in two passes against a masked blur of the neck's own pixels.
+- Scarf remade (stage_scarf): two thin cloth layers wound round the neck, each draped on the body (cast in at every
+  angle and height, resting on the shoulders rather than sinking in), folds deepening toward a lower edge that dips
+  in front; a flattened knot at the front left; two flat tails (one long, one shorter) that twist as they hang from
+  it down his front, on the old ScarfKnot/ScarfA1-3/ScarfB1-3 bones so the game's spring chains swing them. Colour
+  kept. 852 -> 4,772 tris.
+- Size 1,702,920 -> 1,529,352 bytes (52,515 tris). Budget raised to 1.85 MB / 53k tris (asset-budgets.json).
+- Seen (RTX, muted): quality/zc5/r6/after5-beside-after6.png, after6/t58_5.png, t59_4.png (1920x1080), play/ and
+  play-sheet.png, scarf-zoom.png (844x390); Blender diagnostics in _scratch_review/zc5/r6s/.
+- Still short: a soft grey-violet shade beside each eye in three-quarter light (the sculpt's eye pit, ~3 cm deep:
+  geometry, not paint); faint freckle-like dots under the brows; the knot reads as a rounded lump, not a tied knot;
+  the tails' swing not measured beyond stills.
