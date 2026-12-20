@@ -117,15 +117,10 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     gathering = buildGathering(root, { body: g.zip, gather: gatherAt, from, pour: B.pour, build: B.build, done: B.done, n: B.n, late: [{ name: 'ZipRing', at: .6 }] });
   };
   const scarf = () => g.zip.getObjectByName('ZipScarf');
-  const v3 = () => W.__vlZipV3 as { feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void; react?(n: string): void; act?(n: string | null, o?: object): void; express?(n: string | null, s?: number): void } | null;
-  // (FL2) his upper lids (v4: the bones LidL and LidR, turned about x to shut) and his head, found on his body; how far a lid
-  // turns to shut is his own file's (zip-v4.json `lids`), read once (the browser has it)
-  let lidBones: T.Object3D[] | null = null, headBone: T.Object3D | null | undefined;
-  const lids = () => lidBones ??= ['LidL', 'LidR'].map(n => g.zip.getObjectByName(n)).filter((x): x is T.Object3D => !!x);
+  const v3 = () => W.__vlZipV3 as { feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void; react?(n: string): void; act?(n: string | null, o?: object): void; express?(n: string | null, s?: number): void; state?(): { expression: string | null } } | null;
+  // (FL2) his head, found on his body (his eyes now shut and open through his own `closed` expression, not the lid bones)
+  let headBone: T.Object3D | null | undefined;
   const head = () => headBone === undefined ? (headBone = g.zip.getObjectByName('Head') ?? null) : headBone;
-  const XAX = new T.Vector3(1, 0, 0); const lidShutQ = new T.Quaternion();
-  let lidClose: number = C.birth.eyes.lidClose;
-  fetch('/characters/zip-v4.json').then(r => r.json()).then(j => { const c = j?.lids?.LidL?.close; if (typeof c === 'number') lidClose = c; }).catch(() => { });
   // (task PM3, a trial for the look) `made=arise`: as he is made he finds his legs (Arise from its kneel) instead of AN2's breath
   const madeTry = new URLSearchParams(location.search).get('made');
 
@@ -265,10 +260,14 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       crowd.forEach((a, i) => { const L = CROWD_LAUGH[i % CROWD_LAUGH.length]; if (L) once('laughclip5-' + i, B.child.tie[1] + .15 + (i % 4) * .12, () => a.p.play?.(L, { speed: 1, blend: .3 })); });
       // (FL2) his eyes: shut while he is made, then they open (the lids from closed, over B.eyes.opening s), and with them the
       // look of wonder; then the long breath and the look round (AN2's captured BreatheLook)
-      const E = B.eyes, shut = t < C.birth.start + B.build ? 0 : 1 - smooth(E.open, E.open + E.opening, t);
-      // (FL2 third pass) from the rig's own lid pose of this frame toward shut, so the opening ends on his own open lids, no pop
-      if (shut > .001) { lidShutQ.setFromAxisAngle(XAX, -lidClose); for (const L of lids()) L.quaternion.slerp(lidShutQ, shut); }
-      once('feel5', B.feel, () => v3()?.express?.('wonder', .6));
+      // (FL2 fourth pass) through his own `closed` expression (ZC5, e492db3: lids shut, eyes still, no blinks), not the lid
+      // bones: shut as the build begins; at E.open the next expression, wonder, blends in over the opening's own E.opening s
+      const E = B.eyes;
+      // held each frame from the film's time (not a one-off cue, so a seek or a late frame lands on the right face): shut from
+      // the build to E.open; then, if still shut, wonder over E.opening s (later expressions are left alone)
+      { const z = v3(), was = z?.state?.().expression ?? null;
+        if (t >= C.birth.start + B.build && t < E.open) { if (was !== 'closed') z?.express?.('closed', .3); }
+        else if (t >= E.open && was === 'closed') z?.express?.('wonder', E.opening); }
       // (task AN2) made: the long breath and the look round (captured)
       once('made5', B.breath, () => { if (madeTry === 'arise') v3()?.act?.('Arise', { speed: .55, blend: .5, from: .42 }); else v3()?.react?.('made'); });
       // (FL2) the tie: he stands still (the breath let go) and looks down at her; at her laugh a smile; then up and out at the place

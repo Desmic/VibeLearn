@@ -21,7 +21,9 @@ const T0 = Date.now(), log = [];
 const stat = () => page.evaluate(() => { const f = window.__vlFilm, s = window.__arcade.snapshot(); return { t: f?.t, board: f?.board, playing: f?.playing, handed: f?.handed, cam: s.camera.map(v => +v.toFixed(2)), fov: +window.__vlDebug.camera.fov.toFixed(1), run: window.__vlRun?.phase, draws: s.draws, tris: s.triangles }; });
 if (!LIVE) {
   for (const x of at) {
-    await page.evaluate(x => { window.__vlFilm.seek(x); window.__arcade.simulate(.05); }, x);
+    // --lead S: seek S s early and play up to x, so the rig's own blends (an expression, a look) are as they would be in play
+    const lead = +arg('lead', '0');
+    await page.evaluate(([x, lead]) => { window.__vlFilm.seek(x - lead); for (let k = Math.round(lead / .05); k > 0; k--) window.__arcade.simulate(.05); window.__arcade.simulate(.05); }, [x, lead]);
     const name = `${h.OUT}/t${String(x).replace('.', '_').padStart(4, '0')}.png`;
     await page.screenshot({ path: name }); const s = await stat();
     // --gpu 1: the GPU's time for this frame drawn 24 times (EXT_disjoint_timer_query around one draw, as oa1-look --time)

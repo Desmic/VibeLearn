@@ -118,3 +118,14 @@ widest frames (34.5, 45, 51 s). OA1's lake material may fail to compile ('vViewP
 - 9.74 s (r10-info, r11-info, r10-prof): one 95-99 ms step; in it no new program, texture or geometry, the same visible meshes
   (515) and draw calls, no city-shadow or sky-probe rebuild; JS self time small (the profile is all native "(program)").
   Ruled out: shader compile, texture upload, geometry upload, visibility change, city shadow, sky probe. Not found; stopped.
+
+## Fourth pass (21 Dec): the eyes through ZC5's `closed`
+- cast.ts board 5: the lid-bone slerp (and its zip-v4.json read) is gone. Each frame from the film's time: from the build's
+  start (C.birth.start + build, 51.0) to E.open (57.0) the rig is held at express('closed', .3) if it is not already;
+  at 57.0, if still closed, express('wonder', E.opening = .9). Not a one-off cue, so a seek or a late frame lands right.
+- Timing change: the separate wonder cue at B.feel 57.15 (.6 s) is folded into the opening (wonder from 57.0 over the
+  rig's .9 s blend); a second express would have restarted the blend. Lids and wonder now move together. B.feel unused.
+- fl2-film.mjs `--lead S`: seek S s early and play to the mark in .05 s steps, so the rig's blends are as in play (a bare
+  seek catches an expression at its first frame: r12/second-try-nolead shows open eyes at 56.5 for that reason only).
+- r12 (1920x1080, --lead 1.5, RTX, High): 56.5 shut, 57.2 half open, 57.5 open with wonder, 58.5 open; no pop, 0 page
+  errors. The shut lids read pale (ZC5's repaint pending).
