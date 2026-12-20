@@ -384,7 +384,8 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     barkOf(who: string) { const b = barks.find(x => x.who === who && x.t > 0 && (x.held || !x.el.hidden)); return b ? b.el.textContent ?? '' : readWaiting.find(q => q.who === who)?.text ?? ''; },
     /** end passing lines at once (one speaker's, or everyone's): bubble and voice, and any of theirs still waiting */
     quiet(who?: string) { for (const b of barks) if (b.t > 0 && (!who || b.who === who)) { if (b.who) voice?.stopSpeaker(b.who); b.t = 0; b.el.hidden = true; b.who = ''; b.held = false; b.voiced = false; }
-      for (let i = barkQueue.length - 1; i >= 0; i--) if (!who || barkQueue[i].who === who) barkQueue.splice(i, 1); },
+      for (let i = barkQueue.length - 1; i >= 0; i--) if (!who || barkQueue[i].who === who) barkQueue.splice(i, 1);
+      for (let i = readWaiting.length - 1; i >= 0; i--) if (!who || readWaiting[i].who === who) readWaiting.splice(i, 1); },   // (task PF3: a line waiting to be read was still shown, late)
     /** what a speaker's face does now: how much the mouth moves (the voice's loudness, or a flap
      *  while an unvoiced line is on screen) and the feeling of their line (null: none) */
     cue(who: string): { talk: number; feel: string | null } {
