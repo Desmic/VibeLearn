@@ -181,11 +181,19 @@ export const COURT_ZIP = { wind: .25, feelSecs: 1.6 };
 export const GLASS_LILY = { stem: '#7fb89a', glass: '#bfeff0', heart: '#ffe7a8', h: .34 };
 
 // ── scene B: the Warden's first case (painting 41) ──
-/** his figure (src/warden-figure.ts): about 3 m, cold satin white, a few thin red lines, the ring of discs behind him;
- *  `slow`: how quickly he moves toward a pose (1/s: he is tired, never sudden) */
+/** his figure (src/warden-figure.ts; task SC2, toward painting 41's crop): very tall (`height`, m), pale satin in long folds
+ *  (`satin`; `shade`: the cool emissive that keeps him pale in shadow), thin red lines down him (`lines`: a share of the way
+ *  round from his front), a porcelain mask (`maskR`: its size, a share of his height), the hood's dark (`hollow`) with its
+ *  lenses ([x, y, r] in his height) and their faint red glint (`glintK`: how bright, kept low), long hands (`hand`);
+ *  the hem fades into the haze (`hem`: the share of the gradient); the ring of discs in bands (r, disc: a share of his
+ *  height; `y`, `back` too); `slow`: how quickly he moves toward a pose (1/s: he is tired, never sudden) */
 export const WARDEN_COURT = {
-  height: 3.0, satin: '#eef1f6', disc: '#e9ecf2', rules: 4, slow: .7,
-  ring: { r: 2.5, discs: 22, disc: .26, y: 1.95, back: 2.4 },
+  height: 14, satin: '#f2f3f6', shade: '#5c6370', mask: '#f6f4f1', hand: '#f1f0ee', hollow: '#2a2226', feature: '#8a8e98',
+  red: '#d8363a', glint: '#ff3b2f', glintK: .9, dotK: 1.15, bowl: '#dfe3ea', disc: '#eceef2',
+  lines: [0, .11, -.11, .5], hem: .16, maskR: .062,
+  lenses: [[0, 0, .011], [-.024, .01, .009], [-.012, .03, .01], [.012, .036, .008], [-.034, -.012, .008], [-.02, -.028, .009], [.004, -.03, .007], [-.04, .022, .006], [-.006, .052, .007]] as [number, number, number][],
+  slow: .55,
+  ring: { y: .84, back: .14, bands: [{ r: .3, disc: .028, n: 18, phase: .25 }, { r: .43, disc: .036, n: 22, phase: 0 }, { r: .58, disc: .045, n: 26, phase: .5 }] },
   /** where he stands: from Mira at the rail, out over the sea and up (m) */
   hover: [2.4, 1.3, -4.4] as [number, number, number],
 };

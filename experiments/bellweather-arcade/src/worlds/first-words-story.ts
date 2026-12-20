@@ -82,6 +82,9 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
       give: { speaker: 'Mira', text: 'They\'re mine! Take me, and leave theirs.' },
       lights: { speaker: 'Mira', text: 'Follow my lights.' },
     },
+    // (task SC2) Zip's answer to "What is it for?": a joke that is something he does (he pats himself down and looks round
+    // his feet for it, as for lost keys). Gentle, at nobody's expense; silent until the voice session
+    zip_joke: { start: { speaker: 'Zip', text: 'Hang on. I had it a minute ago.' } },
     // the town, as the ship comes down
     alarm: { start: { speaker: 'Neighbour', text: 'What is THAT?' } },
     // Zip tries to shout after her: only static comes out

@@ -81,7 +81,9 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   for (const f of TOWN_FOLK.stroll) stroll(f.seed, f.a, f.b, f.speed, f.u, f.key);
   // Mira waits at the outlook, turned toward the arriving player
   // Mira is built from the body kit (a person, with the shared clips) when it loaded; the old rig otherwise
-  const miraP = opts.kit ? buildTownsperson(97, opts.clips, opts.kit, MIRA_LOOK) : null;
+  // (task SC2) on the city level she has no hat (THE-STORY; painting 41)
+  const miraLook = new URLSearchParams(location.search).get('level') === 'city' ? { ...MIRA_LOOK, parts: MIRA_LOOK.parts.filter(p => !p.part.startsWith('hat.')) } : MIRA_LOOK;
+  const miraP = opts.kit ? buildTownsperson(97, opts.clips, opts.kit, miraLook) : null;
   const mira = miraP ? { root: miraP.root, animate: (_t: number, _s: number, _r: boolean) => {} } : buildMira(); mira.root.name = 'Mira'; mira.root.userData.fade = { halfW: .4, y0: 0, y1: 1.9, dither: !!miraP }; mira.root.position.set(5.3, .13, -10.95); mira.root.rotation.y = Math.PI - .5; root.add(mira.root); solid(5.3, -10.95, .38);
   const miraHome = mira.root.rotation.y; if (miraP) { miraP.speaker = 'Mira'; miraP.face?.rest('warm'); }
   const miraTop = new T.Object3D(); miraTop.position.set(0, 2.05, 0); mira.root.add(miraTop);

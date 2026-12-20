@@ -30,6 +30,10 @@ export interface CourtScene {
   hush(still: number, white: number, drain: number): void;
   /** (after the Warden) those who went with his offer by choice: pale, at ease, making nothing (null: nobody) */
   after(ids: string[] | null): void;
+  /** (task SC2) where everyone looks under the Warden (they turn to it); null: their own scenes again */
+  gaze(at: T.Vector3 | null): void;
+  /** (task SC2) those who go with him by choice walk a few steps toward `toward` (k: 0 … 1 of `walk` m) */
+  follow(ids: string[], toward: T.Vector3, walk: number, k: number): void;
   release(): void;
 }
 
@@ -81,7 +85,8 @@ export function buildCourtScene(scene: T.Scene, o: {
   const ci = createCloseIn(COURT_CLOSE_IN, o.clear);
   const subjects = actors.map(a => ({ id: a.d.id, at: a.at, head: a.eyes, get facing() { return a.p.root.rotation.y; } }));
   const tmp = new T.Vector3(), tmp2 = new T.Vector3(), focus = new T.Vector4(), keep = new T.Vector4();
-  let pale = new Set<string>();
+  let pale = new Set<string>(), gazeAt: T.Vector3 | null = null; const home = new Map<string, T.Vector3>(), walking = new Set<string>();
+  const downAt = (a: Actor, out: T.Vector3) => { const y = a.p.root.rotation.y; return out.set(a.at.x - Math.sin(y) * 1.1, .2, a.at.z - Math.cos(y) * 1.1); };
   let on: Actor | null = null, lastCue: string | null = null, soft = 0, drainK = 0, whiteK = 0, stillK = 0;
 
   /** where a named look is, for this actor */
@@ -110,7 +115,10 @@ export function buildCourtScene(scene: T.Scene, o: {
         a.p.head.getWorldPosition(a.eyes); a.eyes.y += .07 * (a.d.scale ?? 1);
         const gone = pale.has(a.d.id);
         a.f = a.act.tick(reduced || gone ? 0 : dt * (1 - stillK));
-        if (gone) { a.p.lookAt(null); a.p.feel('eased'); a.p.update(dt, 0, reduced, 1); return; }
+        if (gazeAt && !walking.has(a.d.id)) { const want = Math.atan2(-(gazeAt.x - a.at.x), -(gazeAt.z - a.at.z)), d = Math.atan2(Math.sin(want - a.p.root.rotation.y), Math.cos(want - a.p.root.rotation.y)); a.p.root.rotation.y += d * Math.min(1, dt * (whiteK > .5 ? .6 : 1.4)); }
+        if (walking.has(a.d.id)) { a.p.setBase('Stroll'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, .55, reduced, 0); return; }
+        if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, 0, reduced, 1); return; }
+        if (gazeAt) { a.p.lookAt(whiteK > .5 || stillK < .5 ? gazeAt : downAt(a, looks[i])); a.p.feel(whiteK > .5 ? 'eased' : stillK > .5 ? 'lost' : 'shocked'); a.p.update(dt, 0, reduced, stillK); return; }
         if (a.took) { a.took.t += dt; if (a.took.t > 4.5) a.took = null; }
         const want = a.took && a.took.t < 3.4 ? looks[i].copy(a.took.at) : lookAt(a, a.f.look, looks[i]);
         a.p.lookAt(stillK > .5 ? null : want);
@@ -161,6 +169,13 @@ export function buildCourtScene(scene: T.Scene, o: {
     },
     hush(still, white, drain) { stillK = still; whiteK = white; drainK = drain; },
     after(ids) { pale = new Set(ids ?? []); for (const a of actors) if (a.lily) a.lily.visible = !pale.has(a.d.id); },
+    gaze(at) { gazeAt = at; },
+    follow(ids, toward, walk, k) {
+      for (const a of actors) { if (!ids.includes(a.d.id)) continue; if (!home.has(a.d.id)) home.set(a.d.id, a.at.clone());
+        const h = home.get(a.d.id)!, dx = toward.x - h.x, dz = toward.z - h.z, L = Math.hypot(dx, dz) || 1, e = k * k * (3 - 2 * k);
+        a.p.root.position.set(h.x + dx / L * walk * e, h.y, h.z + dz / L * walk * e); a.p.root.rotation.y = Math.atan2(-dx, -dz);
+        if (k > 0 && k < 1) walking.add(a.d.id); else walking.delete(a.d.id); }
+    },
     release() { ci.release(); },
   };
   (window as any).__vlCourtScene = api;   // (a look hook for the probes)

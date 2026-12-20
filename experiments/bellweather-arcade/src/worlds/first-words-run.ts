@@ -1,0 +1,62 @@
+// Data only (task SC2): the first level's run from the first word to the Gate (src/first-run.ts). Where things stand, when
+// the Warden comes, the scene's steps and shots, and the end. Positions are world metres on the city level's court; the
+// court's south side looks out over the lake, where he stands.
+
+type V3 = [number, number, number];
+
+export const FIRST_RUN = {
+  /** the hand-over: Zip at the court pool, facing into the court; the say line opens `line` s after the start */
+  start: { zip: [-1.2, 5.6] as [number, number], yaw: 0, line: 1.2 },
+  /** far over the lake during the morning: a pale still figure (from `after` s), small, where (m) and how much of him */
+  far: { after: 50, at: [14, -4, 120] as V3, show: .55 },
+  /** he comes when Mira's page has been caught and the player starts the next making, or at `latest` s */
+  come: { latest: 270, typed: 1 },
+  /** where he stands for the scene: his feet (he is WARDEN_COURT.height tall) out over the lake, facing the court */
+  stage: { warden: [.6, -3.2, 17.5] as V3,
+    /** Zip's mark if he is not already in the court's middle (`box`: x0, x1, z0, z1), facing him */
+    zip: [.2, 6.4] as [number, number], box: [-2.6, 2.6, 2.6, 8.6] as [number, number, number, number],
+    /** Mira beside Zip: to his side (m), a little toward him */
+    mira: [1.05, .35] as [number, number],
+    /** her dome: radius (m), how long it takes to rise and to fall (s), its colour */
+    dome: { r: 1.45, rise: .9, fall: 1.4, color: '#bff4ec', rim: '#6ee0d4' } },
+  /** those who follow him by choice: court actors, how far they walk toward him (m) and how slowly (m/s) */
+  follow: { ids: ['glass', 'friendB'], walk: 1.6, speed: .45 },
+  /** the glyphs that lift off people (per person, how far out they reach: m round the court's middle) */
+  glyphs: { per: 3, near: 13, words: ['and', 'so', 'yes', 'oh', 'we', 'look', 'why', 'home', 'here', 'you', 'now', 'mine'] },
+  /** the shots: fixed (`pos`, `look` in the world) or about Zip (`zip`: offsets from him, turned so +z points at the Warden) */
+  shots: {
+    low: { pos: [-.7, .62, 1.3] as V3, look: [.5, 7.0, 17.5] as V3 },
+    him: { pos: [1.4, 1.0, 7.4] as V3, look: [.6, 7.4, 17.5] as V3 },
+    faces: { pos: [3.15, 1.4, 6.9] as V3, look: [2.3, 1.3, 4.4] as V3 },
+    joke: { zip: [.2, 1.1, 3.1] as V3, pair: .85 },
+    either: { zip: [-.75, 1.05, -1.7] as V3, toWarden: true },
+    wide: { zip: [-1.6, 1.45, -3.4] as V3, toWarden: true },
+    mira: { mira: [.15, 1.35, 1.7] as V3, at: [0, 1.32, 0] as V3 },
+    goes: { zip: [.35, .7, -2.4] as V3, toWarden: true },
+    after: { zip: [2.1, 1.25, 2.7] as V3, at: [0, .6, 0] as V3 },
+  },
+  /** the scene, step by step: `at` (s from the interruption), what happens, the shot that starts there, a line */
+  steps: [
+    { at: 0, id: 'stop', shot: null },                   // the making stops half-formed; everything holds; the sound drops away
+    { at: 1.4, id: 'come', shot: 'low' },               // low, behind the crowd, looking up at him: he is there, still
+    { at: 5.2, id: 'ask', shot: 'him', line: ['warden', 'ask'], sec: 2.4 },
+    { at: 8.6, id: 'hush', shot: 'faces' },              // nobody can answer: they go still one by one and look down
+    { at: 12.2, id: 'offer', shot: 'low', line: ['warden', 'offer'], sec: 5.2 },
+    { at: 18.2, id: 'joke', shot: 'joke', line: ['zip_joke', 'start'], sec: 2.6 },
+    { at: 22.4, id: 'either', shot: 'either', line: ['warden', 'either'], sec: 2.4 },
+    { at: 25.6, id: 'dome', shot: 'wide' },              // Mira makes her dome over the two of them
+    { at: 26.8, id: 'take', shot: 'faces' },             // the words lift off them as pale glyphs; their faces ease and empty
+    { at: 31.6, id: 'drain', shot: 'wide' },             // colour leaves; the thing she was making goes white; Zip's words go
+    { at: 35.4, id: 'refuse', shot: 'mira', line: ['mira_trade', 'start'], sec: 2.4 },
+    { at: 38.4, id: 'give', shot: 'mira', line: ['mira_trade', 'give'], sec: 2.8 },
+    { at: 41.8, id: 'fall', shot: 'goes' },              // the dome falls; she walks out toward him; the voices go home
+    { at: 47.6, id: 'gone', shot: 'goes' },              // she is gone in his light; he goes
+    { at: 51.5, id: 'after', shot: 'after' },            // the court is quiet; the sound comes back thinly
+    { at: 55.5, id: 'free', shot: null },                // the player again, part 3 of the play
+  ] as { at: number; id: string; shot: string | null; line?: [string, string]; sec?: number }[],
+  /** the court's sound afterwards: how quiet (0 … 1) at first and after `secs` */
+  after: { quiet: .55, later: .3, secs: 90 },
+  /** the end: the Gate at Blossom (after the third open problem is crossed: `wait` s), the walk, the lab over a dark screen */
+  end: { wait: 4.5, white: .9, near: 3.6, ask: 14, dark: 2.2,
+    lab: [['Gus', 'He\'s still learning. Once we ship him, that stops.'], ['Pim', 'Don\'t tell him.']] as [string, string][], each: 3.4 },
+};

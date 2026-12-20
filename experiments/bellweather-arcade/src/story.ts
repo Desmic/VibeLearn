@@ -70,6 +70,7 @@ import { buildWardenPortal } from './portal/warden-portal';
 import { buildLabCutin } from './title';
 import { LAB_CUTINS, LAB_STATUS } from './worlds/first-words-lab';
 import { buildCourtWarden } from './warden-figure';
+import { buildFirstRun, type FirstRun } from './first-run';
 import { WARDEN_COURT, WARDEN_TAKES } from './worlds/first-words-court-acting';
 import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, ATTACK_ACTS, FIRST_CATCH, SAY_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, ATTACK_CASE, type SaySpot } from './worlds/first-words-opening';
 
@@ -146,11 +147,13 @@ interface Opts {
   ease?: (yaw: number, secs: number, rate: number) => void;
   /** the soundscape's music layers (kit/soundscape.ts): one joins per step of the Peal and stays; `cue`: a story moment's
    *  written theme, by name (worlds/first-words-sound.ts cues, task P1-M) */
+  /** (task SC2) Zip's head turns to a point (null: his own); his words taken (his patterns go nearly out) or back */
+  zipLook?: (w: T.Vector3 | null) => void; zipVoice?: (taken: boolean) => void;
   music?: { add: (layer: string) => boolean; clear: () => void; cue?: (id: string, opts?: { step?: number; key?: number; pan?: number }) => void;
     /** (task WC1) hold the score down to a level over some seconds (1: back as written) */
     hold?: (level: number, secs: number) => void };
 }
-type Beat = 'meet' | 'attack' | 'spark' | 'skiff' | 'puzzle' | 'fly' | 'isle' | 'to-loom' | 'loom' | 'loom-puzzle' | 'loom-done' | 'to-chime' | 'chime' | 'chime-puzzle' | 'chime-done';
+type Beat = 'run' | 'meet' | 'attack' | 'spark' | 'skiff' | 'puzzle' | 'fly' | 'isle' | 'to-loom' | 'loom' | 'loom-puzzle' | 'loom-done' | 'to-chime' | 'chime' | 'chime-puzzle' | 'chime-done';
 
 // Fixed staging at the outlook: Zip's mark facing Mira, and a camera that sees
 // both of them against the open sky (the outlook sits under a canopy).
@@ -164,6 +167,10 @@ const BELL_FRAME = new T.Vector3(1.25, .13, -2.1);
 export function buildStory(scene: T.Scene, o: Opts) {
   const g = o.guide;
   const cityLevel = new URLSearchParams(location.search).get('level') === 'city';
+  // (task SC2) the first level as one run (src/first-run.ts): the default start on the city level; run=0, play=old or a
+  // `beat` to test from start as before
+  const runMode = cityLevel && new URLSearchParams(location.search).get('play') !== 'old' && new URLSearchParams(location.search).get('run') !== '0' && !new URLSearchParams(location.search).get('beat');
+  let run: FirstRun | null = null;
   const letter = cityLevel && new URLSearchParams(location.search).get('play') === 'old' ? festivalLetter(scene) : null;   // (task PF2) the play (src/city/play.ts) owns Mira's page; play=old: the story's
   const school = cityLevel ? buildFlightSchool(scene) : null;
   const festival = cityLevel ? dressFestival(scene) : null;
@@ -263,7 +270,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // all ears, one eye and a hatch underneath; its origin is the hatch, where the beam starts
   // (task SC1) in the city the Warden comes himself, as painting 41 has him (src/warden-figure.ts): no ship
   const courtWarden = cityLevel ? buildCourtWarden() : null;
-  if (courtWarden) { hull.visible = eye.visible = false; ship.add(courtWarden.root); eye = courtWarden.heart; }
+  if (courtWarden && !runMode) { hull.visible = eye.visible = false; ship.add(courtWarden.root); eye = courtWarden.heart; } else if (courtWarden) hull.visible = eye.visible = false;
   if (!courtWarden) loadProp('warden-ship').then(model => {
     lambertize(model);
     const glowMat = new T.MeshBasicMaterial({ color: '#c89bff', side: T.DoubleSide }), eyeMat = new T.MeshBasicMaterial({ color: '#f0e2ff' });
@@ -453,7 +460,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // tests: each say, when it was tapped and when its payoff burst (story seconds), and whether the place was on screen then
   const sayLog: { word: string; at: number; payoff: number; onScreen: boolean | null }[] = [];
   const payoffNow = (word: string, place: T.Vector3) => { const e = sayLog.find(x => x.word === word && x.payoff < 0); if (!e) return; e.payoff = +(t - e.at).toFixed(2); const p = place.clone().project(o.camera); e.onScreen = p.z < 1 && Math.abs(p.x) < .92 && Math.abs(p.y) < .92; };
-  const isFrozen = () => !!duel?.active || titleView || miraEngine.active || hangT >= 0 || sayT >= 0 || catchT >= 0 || g.cardOpen || ending >= 0 || cut >= 0 || opening >= 0 || skiff.active || isle.busy || loom.active || chime.active || engine.active || loomRing.active || lockRing.active || bardRing.active || knot.active || knot3.active || voiceMoment.active;
+  const isFrozen = () => !!run?.frozen || !!duel?.active || titleView || miraEngine.active || hangT >= 0 || sayT >= 0 || catchT >= 0 || g.cardOpen || ending >= 0 || cut >= 0 || opening >= 0 || skiff.active || isle.busy || loom.active || chime.active || engine.active || loomRing.active || lockRing.active || bardRing.active || knot.active || knot3.active || voiceMoment.active;
   const waitedBy: Record<string, number> = {};
   let waited = 0;   // seconds of the morning with nothing for the player to do (frozen), from waking to the attack
   const markV = new T.Vector3(), markS = new T.Vector3();
@@ -1923,7 +1930,16 @@ export function buildStory(scene: T.Scene, o: Opts) {
   pealResume(); anomalyFlag.restore(save.kept('flag'));
   (window as unknown as { __vlPeal?: unknown }).__vlPeal = { get thoughts() { return g.thoughtState; }, get points() { return peal.points; }, get step() { return peal.step; }, get log() { return peal.log; }, get state() { return peal.state; } };
 
+  // (task SC2) the run's director, built once the town, Mira, the Gate's isle and the Warden are here
+  if (runMode) run = buildFirstRun({ scene, camera: o.camera, host: o.host, zip: o.zip, zipYaw: () => o.zipYaw?.() ?? 0, teleport: o.teleport, walkable: o.walkable,
+    bark: (id, at, sec, tone) => story.bark(id, at, sec, tone), anchor: (n, at) => g.anchor(n, at), clearGoal: () => goal(null, null), quietAll: () => g.quiet(),
+    life: () => life() as Record<string, unknown> | undefined, folk, mira: mira ?? null, warden: courtWarden,
+    feel: (n, secs) => zipFeels(n as Parameters<typeof zipFeels>[0], secs), zipLook: o.zipLook, zipVoice: o.zipVoice, music: o.music,
+    isle: { landing: isle.landing, gateAt: isle.gateAt, cameraBlockers: isle.cameraBlockers }, enterIsland: o.enterIsland });
   return {
+    /** (task SC2) the run's state for main.ts (the court under the Warden, the play held); null off the run */
+    get runScene() { return run ? run.state : null; },
+    get runPhase() { return run ? run.phase : null; },
     get placeName() { return placeName; },
     /** the story beat, and whether a cutscene (the cold open or the attack) is playing: for the soundscape */
     get beat() { return beat; },
@@ -1963,6 +1979,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     get introducingWords() { return beat === 'meet' && wakeT >= 0 && !zipGot && t - wakeT < morningCallAt; },
     get frozen() { return isFrozen(); },
     get shot() {
+      if (run) { const rs = run.shot; if (rs) return rs; }
       if (duel?.active) {
         // Keep both outside bells in frame when the player rotates the device.
         return duel.frame(o.aspect());
@@ -2017,6 +2034,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     },
     start(from?: Checkpoint) {
       const b = from ?? new URLSearchParams(location.search).get('beat');
+      if (run && !b) { beat = 'run'; run.start(new URLSearchParams(location.search).get('run')); return; }
       if (b && ['to-loom', 'loom', 'to-chime', 'chime', 'chime-done'].includes(b)) flagRaised.add('relay-done');   // (P1-S: the flag as it stood there)
       if (!b) { finds.clear(); loud.newRun(); rare.newRun(); anomalyFlag.restore(null); peal.restore({ points: 0, counted: [], from: {} }); o.music?.clear(); o.zipCharms?.(0); firstRise = true; }   // a new run: the sparks are out there again, and the bells start quiet
       if (cityLevel && b) {
@@ -2101,6 +2119,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (ending >= 0) ending += dt; skiff.tick(dt); tickHang(dt); tickCatch(dt); flight.tick(dt); engine.tick(dt); loomRing.tick(dt); lockRing.tick(dt); bardRing.tick(dt); knot.tick(dt); knot3.tick(dt); if (knotDip > 0 && boatRef) { knotDip = Math.max(0, knotDip - dt * .45); boatRef.position.y = (LOOM_ISLE.elevation ?? 0) + .6 - Math.sin(knotDip * Math.PI) * .7; } voiceMoment.tick(dt); loomGlow.tick(dt); tickChime(dt); spire.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); spire.tick(t, dt, o.camera); if (t - spireAt > 19) { spireAt = t; spire.surge(); }
       finds.tick(dt, z, !(g.cardOpen || catchT >= 0 || cut >= 0 || opening >= 0 || engine.active || loomRing.active || lockRing.active || bardRing.active || knot.active || knot3.active || flight.active || voiceMoment.active || isle.busy || loom.active || chime.active || beat === 'fly')); bells?.tick(dt, beat === 'fly' ? null : o.zip(), t); signal?.tick(dt, o.camera); for (const sm of seams) sm.tick(dt); if (echo.enabled) echo.tick(dt); if (morning.enabled) morning.tick(dt); made.tick(dt); tickSay(dt); tickMarkers(dt); if (beat === 'meet' && opening < 0 && isFrozen() && !miraEngine.active) { waited += dt; const why = titleView ? 'title' : ending >= 0 ? 'ending' : engine.active ? 'engine' : sayT >= 0 ? 'say' : hangT >= 0 ? 'lantern' : voiceMoment.active ? 'coil' : skiff.active ? 'skiff' : cut >= 0 ? 'cut' : g.cardOpen ? 'card' : catchT >= 0 ? 'catch' : 'other'; waitedBy[why] = (waitedBy[why] ?? 0) + dt; }   /* (not in her game: he plays it) */ miraEngine.tick(dt); chime.tick(dt); tickFolk(dt); bellBot.tick(dt);
       streams += (streamsTo - streams) * Math.min(1, dt * (streamsTo > streams ? 1.2 : .4));
+      if (run) { run.tick(dt); action(null); g.prompt('absorb', null); return; }   // (task SC2) the run directs itself: nothing of the old beats
       if (beat === 'fly') { shown = '#'; return; }
       // Zip's commentary: suspicious townsfolk, and a nudge when the player idles
       const free = !titleView && !talking && !miraEngine.active && hangT < 0 && !g.cardOpen && cut < 0 && opening < 0 && !skiff.active && !isle.busy && (beat === 'meet' || beat === 'spark' || beat === 'skiff' || beat === 'isle');

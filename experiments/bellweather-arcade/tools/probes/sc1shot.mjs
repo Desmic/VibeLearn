@@ -10,13 +10,13 @@ const h = await harness({ title: 'SC1 scenes', outDefault: PICS, tool: 'sc1shot'
 const { page } = h;
 mkdirSync(PICS, { recursive: true });
 const VP = page.viewportSize(), tag = `${VP.width}x${VP.height}`;
-const base = '&level=city&city=1&portal=1&hud=world&dream=1&title=0&adaptive=0&voices=0' + (SCENE === 'a' ? (arg('story', '0') === '1' ? '&capture=1&simlife=1' : '&story=0&capture=1&simlife=1') : '&capture=1&simlife=1&beat=attack') + arg('extra', '');
+const base = '&level=city&city=1&portal=1&hud=world&dream=1&title=0&adaptive=0&voices=0' + (SCENE === 'run' || SCENE === 'map' ? '&capture=1&simlife=1' : SCENE === 'a' ? (arg('story', '0') === '1' ? '&capture=1&simlife=1' : '&story=0&capture=1&simlife=1') : '&capture=1&simlife=1&beat=attack') + arg('extra', '');
 const t0 = Date.now();
 await h.open(base);
 await page.waitForFunction(() => !!window.__vlCity, null, { timeout: 120000 }).catch(() => {});
 await page.waitForTimeout(+arg('wait', '9000'));
 const HIDE = '.goal-line,.context-act,.tap-prompt,.thought,.story-card,.toast,.world-label,.control-hint,.beacon-edge,.round,.place-name,#place,.target-brackets,.satchel-bar,.brand,.hint,.stick-zone,.stick-base,.stick-knob,#route{visibility:hidden!important}';
-await page.addStyleTag({ content: HIDE });
+if (SCENE !== 'run' || arg('hide', '0') === '1') await page.addStyleTag({ content: HIDE });
 if (arg('eval', '')) console.log('eval', JSON.stringify(await page.evaluate(arg('eval', '')).catch(e => String(e))));
 const gpu = () => page.evaluate(async () => {
   const r = window.__vlDebug.renderer, gl = r.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
@@ -71,6 +71,35 @@ if (SCENE === 'a' && !arg('kind', '')) {
     await shoot(`${a.id}-close2`);
   }
 }
+if (SCENE === 'map') {
+  // (task SC2) the court for staging: the walk grid, who stands where, overheads
+  const grid = await page.evaluate(() => { const W = window.__arcade.walkable, rows = []; for (let z = -16; z <= 14; z += .5) { let r = ''; for (let x = -12; x <= 14; x += .5) r += W(x, z) ? '#' : '.'; rows.push(String(z).padStart(5) + ' ' + r); } return rows.join('\n'); });
+  writeFileSync(`${PICS}/walk.txt`, '      x from -12 to 14 by .5\n' + grid);
+  const who = await page.evaluate(() => { const out = {}; const s = window.__vlDebug?.scene ?? null; const m = (n) => { let o = null; window.__arcade && (o = null); return o; }; void m;
+    const sc = window.__vlCourtScene; out.actors = sc?.actors.map(a => [a.id, +a.p.root.position.x.toFixed(2), +a.p.root.position.z.toFixed(2)]);
+    out.zip = window.__arcade.snapshot().position; return out; });
+  console.log('who', JSON.stringify(who));
+  for (const [n, p, l] of [['over', [0, 30, 0.1], [0, 0, 0]], ['overS', [0, 18, 9], [0, 0, 3]], ['overN', [3, 18, -6], [3, 0, -11]]]) { await page.evaluate(([p, l]) => window.__arcade.frame(p, l), [p, l]); await page.waitForTimeout(250); await shoot(n); }
+  await page.evaluate(() => window.__arcade.frame(null));
+}
+if (SCENE === 'run') {
+  // (task SC2) the first level's run from the default start: pictures at times, what is on screen as text, the story's state
+  // --steps "t:js;t:js" (js run at that second, e.g. a word said)
+  const steps = (arg('steps', '') || '').split(';').filter(Boolean).map(s => { const i = s.indexOf(':'); return [+s.slice(0, i), s.slice(i + 1)]; });
+  const at = arg('at', '1,4,8,14,20').split(',').map(Number);
+  const all = [...new Set([...at, ...steps.map(s => s[0])])].sort((a, b) => a - b);
+  let last = 0;
+  for (const s of all) {
+    if (s > last) { let left = s - last; while (left > 0) { const d = Math.min(2, left); await page.evaluate(d => window.__arcade.simulate(d), d); left -= d; } } last = s;
+    for (const [ts, js] of steps) if (ts === s) console.log('step', s, JSON.stringify(await page.evaluate(js).catch(e => String(e))));
+    if (!at.includes(s)) continue;
+    const st = await page.evaluate(() => ({ beat: window.__vlStory?.beat, frozen: window.__vlStory?.frozen, run: window.__vlRun ?? null, play: window.__vlPlay ? { phase: window.__vlPlay.phase, page: window.__vlPlay.page.state, things: window.__vlPlay.things.length } : null, line: window.__vlDream?.isOpen,
+      text: [...document.querySelectorAll('body *')].filter(e => e.children.length === 0 && e.textContent.trim() && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > .05).map(e => e.textContent.trim().slice(0, 50)).slice(0, 12) }));
+    console.log('t', s, JSON.stringify(st));
+    await shoot('t' + String(s).padStart(3, '0'));
+    if (arg('gpuat', '') && +arg('gpuat', '') === s) times['t' + s] = await gpu();
+  }
+}
 if (SCENE === 'b') {
   // the Warden's first case: the film runs itself; a picture every so often, the step it is on, and the frame time wide and close
   const at = [2, 4, 6, 8, 10, 12, 14, 16, 19, 22, 25, 29];
@@ -100,7 +129,7 @@ if (VIDEO) {
     if (!file.startsWith(ROOT + path.sep) || !existsSync(file)) return route.fulfill({ status: 404, body: '' }); return route.fulfill({ path: file }); });
   vpage = await vctx.newPage();
   await vpage.goto(url); await vpage.waitForFunction(() => !!window.__vlCity && !!window.__arcade, null, { timeout: 120000 }).catch(() => {});
-  await vpage.waitForTimeout(8000); await vpage.addStyleTag({ content: HIDE });
+  await vpage.waitForTimeout(8000); if (SCENE !== 'run' || arg('hide', '') === '1') await vpage.addStyleTag({ content: HIDE });
   const walk = async (from, to, stopAt = 1.7, max = 8000) => {
     const yaw = Math.atan2(-(to[0] - from[0]), -(to[1] - from[1]));
     await vpage.evaluate(([f, y]) => { window.__vlCourtScene?.release(); window.__arcade.pose(f[0], f[1], y, .22, 4.4, y); }, [from, yaw]);
@@ -115,6 +144,12 @@ if (VIDEO) {
     await vpage.keyboard.down('KeyS'); await vpage.waitForTimeout(1300); await vpage.keyboard.up('KeyS'); await vpage.waitForTimeout(1500);
     await walk([-.6, 7.4], [2.45, 4.95], 1.8); await vpage.waitForTimeout(8000);
     await walk([-3.6, 9.2], [-3.85, 7.3], 1.7); await vpage.waitForTimeout(7000);
+  } else if (SCENE === 'run') {
+    // --vsteps "t:js;..." at seconds from the start of the recording (the run's own clock starts at load)
+    const vs = (arg('vsteps', '') || '').split(';').filter(Boolean).map(x => { const i = x.indexOf(':'); return [+x.slice(0, i), x.slice(i + 1)]; }).sort((p, q) => p[0] - q[0]);
+    const t0 = Date.now();
+    for (const [ts, js] of vs) { const w = ts * 1000 - (Date.now() - t0); if (w > 0) await vpage.waitForTimeout(w); console.log('vstep', ts, JSON.stringify(await vpage.evaluate(js).catch(e => String(e)))); }
+    const rest = +arg('videosecs', '40') * 1000 - (Date.now() - t0); if (rest > 0) await vpage.waitForTimeout(rest);
   } else {
     await vpage.waitForTimeout(+arg('videosecs', '40') * 1000);
   }

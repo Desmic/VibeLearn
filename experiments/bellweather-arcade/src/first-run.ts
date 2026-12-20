@@ -1,0 +1,280 @@
+import * as T from 'three';
+import { FIRST_RUN } from './worlds/first-words-run';
+import { WARDEN_COURT } from './worlds/first-words-court-acting';
+import type { CourtWarden } from './warden-figure';
+import type { CourtScene } from './court-scene';
+import { glyph } from './kit/holo';
+import { sfx } from './sfx';
+
+// The first level as one run (task SC2; docs/FIRST-LEVEL-BUILD.md, docs/DIRECTING.md), from the first word to the end:
+//  - the hand-over: Zip at the court pool, the say line open, the first word the player's; part 1 of the play (src/city/play.ts,
+//    used only through window.__vlPlay) with the morning's people alive round it; far over the lake, a pale still figure;
+//  - the Warden comes when Mira's page has been caught and the player starts the next making (or at FIRST_RUN.come.latest):
+//    that making stops half-formed; he asks "What is it for?"; nobody can answer; Zip answers with a joke that is something he
+//    does; "You do not know either."; Mira makes her dome over the two of them; the words lift off people as pale glyphs and
+//    their faces ease; colour leaves all but Zip and Mira; what she was making goes white and every word Zip had goes (the
+//    play's lose()); Mira refuses for the town, lets the dome fall, walks out to him and is gone in his light; the voices go
+//    home but for two who followed him by choice and stay pale, at ease, making nothing;
+//  - after: the court quiet, the sound back thinly; part 3 of the play; when the third open problem is crossed, the Gate
+//    asks "What are you after?", Zip: "I'll let you know."; the lab's two lines over a dark screen. The end of the run for now.
+// Nothing asks the player to do anything during the scene. The scene's data is worlds/first-words-run.ts.
+
+type V3 = [number, number, number];
+export interface FirstRunOpts {
+  scene: T.Scene; camera: T.Camera; host: HTMLElement;
+  zip: () => T.Vector3; zipYaw: () => number; teleport: (x: number, z: number, yaw: number) => void; walkable: (x: number, z: number) => boolean;
+  /** a line of the story's script (the story's bark: id, line, seconds, tone); returns how long it is voiced */
+  bark: (id: string, at: string, sec?: number, tone?: string) => number;
+  anchor: (name: string, at: (() => T.Vector3 | null) | null) => void;
+  clearGoal: () => void; quietAll: () => void;
+  /** the painted town's cues (painted-life.ts root.userData: alarm, hush) and its people */
+  life: () => Record<string, unknown> | undefined; folk: T.Object3D[];
+  mira: T.Object3D | null; warden: CourtWarden | null;
+  feel: (name: string | null, secs?: number) => void; zipLook?: (w: T.Vector3 | null) => void; zipVoice?: (taken: boolean) => void;
+  music?: { hold?: (level: number, secs: number) => void };
+  isle: { landing: T.Vector3; gateAt: T.Vector3; cameraBlockers: T.Object3D[] }; enterIsland: (b: T.Object3D[]) => void;
+}
+type Shot = { pos: T.Vector3; look: T.Vector3; cut: number; rate: number; raw: true; shake: number };
+
+export function buildFirstRun(o: FirstRunOpts) {
+  const F = FIRST_RUN, S = F.stage, H = WARDEN_COURT.height, P = new URLSearchParams(location.search);
+  const W = o.warden;
+  const wAt = new T.Vector3(...S.warden), wHead = new T.Vector3(S.warden[0], S.warden[1] + H * .83, S.warden[2]), wHands = new T.Vector3();
+  const court = () => (window as unknown as { __vlCourtScene?: CourtScene }).__vlCourtScene ?? null;
+  const play = () => (window as unknown as { __vlPlay?: { phase: string; things: unknown[]; lose(): void; onPageCaught: unknown; onCrossed: unknown; openLine(): void } }).__vlPlay ?? null;
+  const dream = () => (window as unknown as { __vlDream?: { line: { isOpen: boolean; text: string; open(): void; close(sent?: boolean): void; setText(t: string): void } } }).__vlDream ?? null;
+  let typed = '';   // what she had begun to say when he came: it goes white with the rest at the drain
+  let phase: 'off' | 'play' | 'scene' | 'after' | 'gate' | 'end' = 'off';
+  let t = 0, playT = 0, caught = false, thingsAt = 0, sceneT = -1, stepI = 0, cut = 100, shotId: string | null = null, shotT = 0;
+  const tmp = new T.Vector3(), tmp2 = new T.Vector3(), zipMark = new T.Vector3(), toW = new T.Vector3(), side = new T.Vector3();
+  const timers: { at: number; fn: () => void }[] = []; const later = (s: number, fn: () => void) => timers.push({ at: t + s, fn });
+
+  // ── the Warden: far and still in the morning; at the stage for the scene ──
+  if (W) { o.scene.add(W.root); W.root.visible = false; W.show(0, true); W.act(0, .55); }
+  const placeFar = () => { if (!W) return; W.root.position.set(...F.far.at); W.root.rotation.y = Math.atan2(-F.far.at[0], -(F.far.at[2] - 5)); W.root.scale.setScalar(1); W.show(F.far.show); };
+  const placeStage = () => { if (!W) return; W.root.position.copy(wAt); W.root.rotation.y = Math.atan2(0 - wAt.x, 5 - wAt.z); W.show(1, true); W.act(0, .6); };
+  o.anchor('Warden', () => W && W.shown > .5 ? W.head.getWorldPosition(tmp2).setY(tmp2.y + H * .15) : null);
+  const handsAt = () => W ? (W.heart.getWorldPosition(wHands), wHands) : wHands.copy(wHead);
+
+  // ── Mira's dome: she makes it herself, over the two of them ──
+  const D = S.dome;
+  const domeMat = new T.ShaderMaterial({
+    uniforms: { uCol: { value: new T.Color(D.color) }, uRim: { value: new T.Color(D.rim) }, uK: { value: 0 }, uT: { value: 0 } },
+    transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = position; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform vec3 uCol, uRim; uniform float uK, uT; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main(){ float f = 1. - abs(dot(normalize(vN), vV)); float rim = pow(f, 2.2);
+        float grow = smoothstep(uK * 1.6 - .12, uK * 1.6, 1. - vP.y / ${D.r.toFixed(2)} + .02);   // it rises from the ground up
+        float cells = .5 + .5 * sin(vP.x * 26. + uT) * sin(vP.y * 24. - uT * .7) * sin(vP.z * 25.);
+        vec3 c = uCol * (.07 + .1 * cells) + uRim * rim * .75; gl_FragColor = vec4(c * min(1., uK * 1.2) * (1. - grow), 1.); }`,
+  });
+  const dome = new T.Mesh(new T.SphereGeometry(D.r, 48, 20, 0, Math.PI * 2, 0, Math.PI * .5), domeMat); dome.visible = false; dome.renderOrder = 9; o.scene.add(dome);
+  let domeK = 0, domeTo = 0;
+
+  // ── the glyphs that lift off people, and come home ──
+  const G = F.glyphs, WT = { height: .22, rise: .55, secs: 3.6, stagger: 1.5, color: '#f4f6fa' };
+  const lifts: { m: T.Mesh; from: T.Vector3; head: () => T.Vector3; t: number; back: boolean }[] = [];
+  const heads = (but: string[] = []) => {
+    const hs: (() => T.Vector3)[] = [];
+    for (const a of court()?.actors ?? []) if (!but.includes(a.id)) { const v = new T.Vector3(); hs.push(() => a.p.head.getWorldPosition(v).setY(v.y + .18)); }
+    for (const f of o.folk) if (f.visible && Math.hypot(f.position.x, f.position.z - 4.5) < G.near) { const v = new T.Vector3(); hs.push(() => v.copy(f.position).setY(f.position.y + 1.75 * f.scale.y)); }
+    return hs;
+  };
+  const lift = (back: boolean, but: string[] = []) => heads(but).forEach((h, j) => { for (let i = 0; i < G.per; i++) {
+    const m = glyph(G.words[(i * 5 + j * 3) % G.words.length], { height: WT.height, color: WT.color, intensity: .55 }) as T.Mesh; const mt = m.material as T.Material & { opacity: number }; mt.transparent = true; mt.opacity = 0; mt.depthWrite = false;
+    m.visible = false; o.scene.add(m); lifts.push({ m, from: h().clone(), head: h, t: -(i / G.per) * WT.stagger - j * .16 - Math.random() * .3, back }); } });
+  const liftAt = new T.Vector3();
+  const tickLifts = (dt: number) => { for (let i = lifts.length - 1; i >= 0; i--) { const L = lifts[i]; L.t += dt; if (L.t < 0) continue;
+    const u = Math.min(1, L.t / WT.secs), e = u * u * (3 - 2 * u), mt = L.m.material as T.Material & { opacity: number }, to = handsAt();
+    if (!L.back) liftAt.copy(L.from).setY(L.from.y + WT.rise * Math.min(1, u * 2.5)).lerp(to, Math.max(0, e - .28) / .72);
+    else liftAt.copy(to).lerp(L.head(), e);
+    L.m.visible = true; L.m.position.copy(liftAt); L.m.quaternion.copy(o.camera.quaternion); mt.opacity = Math.sin(Math.PI * u) * .85; L.m.scale.setScalar(L.back ? .5 + .5 * e : 1 - .5 * e);
+    if (u >= 1) { L.m.removeFromParent(); lifts.splice(i, 1); } } };
+
+  // ── her light as she goes ──
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,250,240,.55)'); g.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+  const glow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: new T.Color('#fffaf0').multiplyScalar(2.2), transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, opacity: 0, toneMapped: false })); glow.visible = false; glow.renderOrder = 40; o.scene.add(glow);
+  let goneT = -1; const miraFrom = new T.Vector3(), miraTo = new T.Vector3(), miraSpot = new T.Vector3();
+  let walkK = -1;
+
+  // ── what the court does (read by main.ts each frame): still, white, drain, quiet, the keep, those who stay pale ──
+  const state = { hold: false, still: 0, white: 0, drain: 0, quiet: 0, keep: [] as T.Object3D[], after: null as string[] | null, gaze: null as T.Vector3 | null, follow: 0 };
+  let drainTo = 0, quietTo = 0, quietRate = .2;
+
+  // ── the shots ──
+  const shotV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 };
+  const zipFrame = (off: V3) => { const z = o.zip(); toW.set(wAt.x - z.x, 0, wAt.z - z.z).normalize(); side.set(toW.z, 0, -toW.x); return tmp.copy(z).addScaledVector(side, off[0]).addScaledVector(toW, off[2]).setY(z.y + off[1]); };
+  const placeShot = (id: string) => {
+    const s = (F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number }>)[id]; if (!s) return;
+    if (s.pos) shotV.pos.set(...s.pos); else if (s.zip) shotV.pos.copy(zipFrame(s.zip));
+    else if (s.mira && o.mira) { const m = o.mira.position; toW.set(wAt.x - m.x, 0, wAt.z - m.z).normalize(); side.set(toW.z, 0, -toW.x); shotV.pos.copy(m).addScaledVector(side, s.mira[0]).addScaledVector(toW, s.mira[2]).setY(m.y + s.mira[1]); }
+    if (s.look) shotV.look.set(...s.look);
+    else if (s.toWarden) shotV.look.copy(wHead).lerp(handsAt(), .35);
+    else if (s.mira && o.mira) shotV.look.copy(o.mira.position).add(tmp2.set(...(s.at ?? [0, 1.3, 0])));
+    else if (s.at) { const z = o.zip(); shotV.look.copy(z).add(tmp2.set(...s.at)); }
+    else if (s.pair !== undefined) { const z = o.zip(); shotV.look.copy(z).lerp(o.mira?.visible ? o.mira.position : z, .5).setY(z.y + s.pair); }
+  };
+  const drift = new T.Vector3();
+
+  // ── Zip in the scene: facing him; the joke (he pats himself down and looks round his feet for it) ──
+  let jokeT = -1; const lookV = new T.Vector3();
+  const faceWarden = () => { const z = o.zip(); return Math.atan2(-(wAt.x - z.x), -(wAt.z - z.z)); };
+
+  // ── the scene's steps ──
+  const STEPS = F.steps;
+  const doStep = (id: string) => {
+    const z = o.zip(), lf = o.life();
+    if (id === 'stop') {
+      // the making stops half-formed: the play holds where it is; nothing can be said; the sound starts to leave
+      state.hold = true; quietTo = 1; quietRate = 1 / 5.5; o.music?.hold?.(.1, 2.4); o.quietAll(); o.clearGoal();
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      const d = dream(); if (d?.line.isOpen) { typed = d.line.text.trim(); d.line.close(false); }
+      o.host.classList.add('cutscene'); sayCanvas(false);
+      sfx.hum?.(1.2);
+    }
+    if (id === 'come') {
+      // a cut: he is there, out over the lake. Zip is in the court's middle, facing him; Mira beside him
+      placeStage();
+      const [x0, x1, z0, z1] = S.box; if (!(z.x > x0 && z.x < x1 && z.z > z0 && z.z < z1)) o.teleport(S.zip[0], S.zip[1], 0);
+      const zz = o.zip(); zipMark.copy(zz); o.teleport(zz.x, zz.z, faceWarden()); o.feel('afraid', 2); o.zipLook?.(wHead);
+      if (o.mira) { toW.set(wAt.x - zz.x, 0, wAt.z - zz.z).normalize(); side.set(toW.z, 0, -toW.x);
+        let best = 1; for (const sd of [1, -1]) { const x = zz.x + side.x * S.mira[0] * sd + toW.x * S.mira[1], q = zz.z + side.z * S.mira[0] * sd + toW.z * S.mira[1]; if (o.walkable(x, q)) { best = sd; break; } }
+        miraSpot.set(zz.x + side.x * S.mira[0] * best + toW.x * S.mira[1], zz.y, zz.z + side.z * S.mira[0] * best + toW.z * S.mira[1]);
+        o.mira.position.copy(miraSpot); o.mira.rotation.y = Math.atan2(-(wAt.x - miraSpot.x), -(wAt.z - miraSpot.z)); o.mira.visible = true; o.mira.scale.setScalar(1); }
+      if (lf) lf.alarm = wHead; state.gaze = wHead; state.keep = [o.mira].filter(Boolean) as T.Object3D[];
+      W?.act(.15, .7);
+    }
+    if (id === 'ask') W?.act(.35, .75);
+    if (id === 'hush') { state.still = 1; if (lf) lf.hush = { at: wHead, after: .4, gap: .35, eased: false }; }
+    if (id === 'offer') W?.act(.85, .8);
+    if (id === 'joke') { jokeT = 0; o.feel('happy', 1.6); }
+    if (id === 'either') { jokeT = -1; o.teleport(o.zip().x, o.zip().z, faceWarden()); o.zipLook?.(wHead); later(1.2, () => o.feel('sad', 3)); W?.act(.9, .85); }
+    if (id === 'dome') {
+      // she makes it herself: her hands come up, and it rises from the ground over the two of them
+      if (o.mira) { o.mira.userData.offering = true; later(1.1, () => { if (o.mira) o.mira.userData.offering = false; }); }
+      dome.position.copy(o.zip()).lerp(o.mira?.position ?? o.zip(), .5).setY(o.zip().y); domeTo = 1; dome.visible = true; sfx.chime();
+      state.keep = [o.mira, dome].filter(Boolean) as T.Object3D[];
+    }
+    if (id === 'take') { state.white = 1; lift(false); if (lf?.hush) (lf.hush as { eased: boolean }).eased = true; W?.act(1, .8); }
+    if (id === 'drain') {
+      drainTo = 1;
+      // the thing she was making goes white; every word Zip had goes; Mira's page is left at his feet (the play's own loss)
+      const d = dream(); if (typed && d) { d.line.open(); d.line.setText(typed); }
+      play()?.lose(); o.zipVoice?.(true); o.feel('afraid', 2);
+    }
+    if (id === 'refuse' || id === 'give') { if (o.mira) o.mira.userData.speaking = true; later((id === 'give' ? 2.8 : 2.4) + .2, () => { if (o.mira) o.mira.userData.speaking = false; }); }
+    if (id === 'fall') {
+      // the dome falls; she walks out toward him; the voices go home, but for those who went with him by choice
+      domeTo = 0; drainTo = 0; state.white = 0; state.still = 0; lift(true, F.follow.ids); quietTo = .62; quietRate = 1 / 4;
+      if (lf) lf.hush = null; state.after = F.follow.ids; state.follow = 0.001;
+      if (o.mira) { miraFrom.copy(o.mira.position); miraTo.copy(miraFrom).lerp(tmp.set(wAt.x, miraFrom.y, wAt.z), 0); miraTo.z = Math.min(9.15, miraFrom.z + 3.2); miraTo.x += (wAt.x - miraTo.x) * .25; walkK = 0; o.mira.userData.stepping = true; }
+      o.feel('sad', 4); W?.act(.6, .7); o.music?.hold?.(.3, 4);
+    }
+    if (id === 'gone') { goneT = 0; W?.act(.2, .6); }
+    if (id === 'after') { if (W) W.show(0); state.gaze = null; if (lf) lf.alarm = null; o.zipLook?.(null); }
+    if (id === 'free') {
+      // the player again: the play goes on (part 3), the court quiet, its sound thin
+      state.hold = false; phase = 'after'; sceneT = -1; quietTo = F.after.quiet; o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
+      if (W) W.root.visible = false;
+    }
+  };
+  /** the say line's own canvas (kit/say-line.ts) is not drawn while the play is held: hide it for the scene */
+  const sayCanvas = (on: boolean) => { for (const c of o.host.querySelectorAll<HTMLElement>('.say-line')) c.style.visibility = on ? '' : 'hidden'; };
+  const come = () => { if (phase !== 'play') return; phase = 'scene'; sceneT = 0; stepI = 0; };
+
+  // ── the end: the Gate at Blossom, then the lab over a dark screen ──
+  const veil = document.createElement('div'); veil.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;z-index:60;background:#fff';
+  o.host.appendChild(veil);
+  const labBox = document.createElement('div'); labBox.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1em;pointer-events:none;z-index:61;font:500 clamp(15px,2.6vh,22px)/1.4 "Trebuchet MS",sans-serif;color:#e9e4da;letter-spacing:.02em;text-align:center';
+  o.host.appendChild(labBox);
+  let gateT = -1, asked = false;
+  // the veil's opacity is driven by the run's own clock (CSS transitions do not run in every capture mode)
+  let veilK = 0, veilTo = 0, veilRate = 1 / .9; const labLines: { el: HTMLElement; k: number }[] = [];
+  const setVeil = (to: number, secs: number, colour?: string) => { if (colour) veil.style.background = colour; veilTo = to; veilRate = 1 / Math.max(.05, secs); };
+  const toGate = () => {
+    setVeil(1, F.end.white, '#fff');
+    later(F.end.white + .1, () => {
+      o.enterIsland(o.isle.cameraBlockers); const L = o.isle.landing, Gt = o.isle.gateAt;
+      const yaw = Math.atan2(-(Gt.x - (L.x - 1.2)), -(Gt.z - (L.z - 1.4))); o.teleport(L.x - 1.2, L.z - 1.4, yaw);
+      setVeil(0, 1.2); phase = 'gate'; gateT = 0;
+    });
+  };
+  const ask = () => { if (asked) return; asked = true;
+    const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const a = o.bark('gate_ask', 'answer', 2.4);
+      later(Math.max(2.4, a) + F.end.dark, () => { setVeil(1, 1.6, '#000'); phase = 'end';
+        F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }); };
+
+  const api = {
+    get phase() { return phase; },
+    /** the scene holds the player (no moving, no saying) */
+    get frozen() { return phase === 'scene' || phase === 'end'; },
+    get state() { return state; },
+    get shot(): Shot | null { return phase === 'scene' && shotId ? shotV : null; },
+    /** test: bring him now */
+    come,
+    start(from?: string | null) {
+      phase = 'play'; t = 0; playT = 0; o.clearGoal();
+      o.teleport(F.start.zip[0], F.start.zip[1], F.start.yaw);
+      later(F.start.line, () => { if (phase === 'play') play()?.openLine(); });
+      const p = play() as unknown as Record<string, unknown> | null;
+      if (p) {
+        const prevCaught = p.onPageCaught as ((h: string, w: string) => void) | null, prevCrossed = p.onCrossed as (() => void) | null;
+        p.onPageCaught = (h: string, w: string) => { prevCaught?.(h, w); caught = true; thingsAt = (play()?.things.length ?? 0); };
+        p.onCrossed = () => { prevCrossed?.(); if (phase === 'after') later(F.end.wait, toGate); };
+      }
+      if (from === 'warden') later(2, come);
+      if (from === 'gate') { phase = 'after'; later(1, toGate); }
+    },
+    tick(dt: number) {
+      t += dt;
+      for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
+      W?.tick(dt);
+      if (phase === 'play') {
+        playT += dt;
+        if (W && playT > F.far.after && !W.root.visible) { placeFar(); W.root.visible = true; }
+        const d = dream(), typed = d?.line.isOpen && d.line.text.trim().length >= F.come.typed;
+        if ((caught && (typed || (play()?.things.length ?? 0) > thingsAt)) || playT > F.come.latest) come();
+      }
+      if (phase === 'scene') {
+        const s0 = sceneT; sceneT += dt;
+        while (stepI < STEPS.length && STEPS[stepI].at <= sceneT) {
+          const s = STEPS[stepI++]; doStep(s.id);
+          if (s.shot !== undefined && s.shot !== shotId) { shotId = s.shot; shotT = 0; if (s.shot) { cut++; placeShot(s.shot); shotV.cut = cut; drift.copy(shotV.look).sub(shotV.pos).multiplyScalar(.0035); } }
+          if (s.line) o.bark(s.line[0], s.line[1], s.sec, s.line[0] === 'warden' ? 'warden' : undefined);
+        }
+        void s0;
+        // a shot breathes: a slow push in; a shot on Zip or Mira follows them
+        if (shotId) { shotT += dt; shotV.pos.addScaledVector(drift, dt); if (shotId === 'goes' || shotId === 'mira') { const k = Math.min(1, dt * 1.5); const look = tmp2.copy(shotV.look); placeShot(shotId); shotV.look.lerpVectors(look, shotV.look, k); } }
+        // Zip's joke: a pat-down, a look round his feet one way and the other, then at his empty hands
+        if (jokeT >= 0) { jokeT += dt; const u = Math.min(1, jokeT / 2.6), base = faceWarden(), z = o.zip(), turn = Math.sin(u * Math.PI * 2) * .85 * (u < 1 ? 1 : 0);
+          o.teleport(z.x, z.z, base + turn); const yaw = base + turn; lookV.set(z.x - Math.sin(yaw) * .7, z.y + (u < .2 ? .55 : .05), z.z - Math.cos(yaw) * .7); o.zipLook?.(u > .85 ? lookV.set(z.x - Math.sin(base) * .35, z.y + .5, z.z - Math.cos(base) * .35) : lookV); }
+        // Mira walks out to him; at the rim she looks back once; then she is gone in his light
+        if (walkK >= 0 && o.mira) { walkK = Math.min(1, walkK + dt / 3.4); const e = walkK * walkK * (3 - 2 * walkK); o.mira.position.lerpVectors(miraFrom, miraTo, e);
+          o.mira.rotation.y = Math.atan2(-(wAt.x - o.mira.position.x), -(wAt.z - o.mira.position.z));
+          if (walkK >= 1 && o.mira.userData.stepping) { o.mira.userData.stepping = false; o.mira.userData.offering = true; later(1.3, () => { if (o.mira) o.mira.userData.offering = false; }); } }
+        if (goneT >= 0 && o.mira) { goneT += dt; const k = Math.min(1, goneT / 1.6); glow.visible = true; glow.position.copy(o.mira.position).setY(o.mira.position.y + 1.0).lerp(handsAt(), Math.max(0, goneT - 1.6) / 2.2);
+          glow.quaternion.copy(o.camera.quaternion); (glow.material as T.MeshBasicMaterial).opacity = Math.min(1, k * 1.4) * (1 - Math.max(0, goneT - 2.6) / 1.4); glow.scale.setScalar(.6 + k * 2.6);
+          if (goneT > 1.2 && o.mira.visible) { o.mira.visible = false; o.mira.userData.stepping = false; }
+          if (goneT > 4) { glow.visible = false; goneT = -1; } }
+        if (sceneT > STEPS[STEPS.length - 1].at + .1 && phase === 'scene') phase = 'after';
+      }
+      // the followers' few steps toward him
+      if (state.follow > 0 && state.follow < 1) state.follow = Math.min(1, state.follow + dt * F.follow.speed / F.follow.walk);
+      // the dome, the drain, the quiet, the glyphs
+      domeK += (domeTo - domeK) * Math.min(1, dt / (domeTo > domeK ? D.rise : D.fall) * 2.2); if (dome.visible) { domeMat.uniforms.uK.value = domeK; domeMat.uniforms.uT.value = t; if (domeTo === 0 && domeK < .01) dome.visible = false; }
+      state.drain = drainTo > state.drain ? Math.min(drainTo, state.drain + dt / 4.2) : Math.max(drainTo, state.drain - dt / 3);
+      if (phase === 'after' && sceneT < 0) quietTo = Math.max(F.after.later, quietTo - dt * (F.after.quiet - F.after.later) / F.after.secs);
+      state.quiet = quietTo > state.quiet ? Math.min(quietTo, state.quiet + dt * quietRate) : Math.max(quietTo, state.quiet - dt * quietRate);
+      tickLifts(dt);
+      if (veilK !== veilTo) { veilK = veilTo > veilK ? Math.min(veilTo, veilK + dt * veilRate) : Math.max(veilTo, veilK - dt * veilRate); veil.style.opacity = (veilK * veilK * (3 - 2 * veilK)).toFixed(3); }
+      for (const l of labLines) if (l.k < 1) { l.k = Math.min(1, l.k + dt / 1.2); l.el.style.opacity = l.k.toFixed(3); }
+      if (phase === 'gate') { gateT += dt; const z = o.zip(), Gt = o.isle.gateAt; if (!asked && (Math.hypot(z.x - Gt.x, z.z - Gt.z) < F.end.near || gateT > F.end.ask)) ask(); }
+      (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
+    },
+  };
+  const dbg = { get phase() { return phase; }, get t() { return +sceneT.toFixed(2); }, get step() { return STEPS[stepI - 1]?.id ?? null; }, get caught() { return caught; }, get playT() { return +playT.toFixed(1); }, come, gate: () => { phase = 'after'; toGate(); }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } } };
+  (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
+  void P;
+  return api;
+}
+export type FirstRun = ReturnType<typeof buildFirstRun>;
