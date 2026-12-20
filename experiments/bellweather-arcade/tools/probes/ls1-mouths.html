@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>LS1: mouth cues against the voice</title>
+<!-- Task LS1 proof page (served by tools/probes/ls1-mouths.mjs, never part of the game). For one voiced line it plays the
+     clip through the game's own voice kit (kit/voice.ts, with the speaker's effect and speed) and samples, while it plays,
+     the kit's clock (clipNow), the loudness it hears (level) and the mouth it gives (mouth); then it draws, on the clip's
+     own time axis: the waveform and its loudness, the live loudness as dots (they fall on the curve when the kit's clock
+     is right), the Rhubarb cues as bands, and the eased mouth weights (lines) with the live samples (dots). -->
+<style>
+  body { margin: 0; background: #f4f1ea; font: 13px system-ui, sans-serif; color: #222; }
+  .panel { width: 1500px; padding: 10px 14px 14px; box-sizing: border-box; border-bottom: 1px solid #ccc; background: #fbfaf6; }
+  .panel h2 { font-size: 15px; margin: 0 0 2px; } .panel p { margin: 0 0 6px; color: #555; }
+  canvas { display: block; }
+</style>
+<div id="out"></div>
+<script type="module">
+  import { createVoice } from '/src/kit/voice.js';
+  import { mouthAt, parseTrack, mouthRest, MOUTH_KEYS } from '/src/kit/lipsync.js';
+  import { FIRST_WORDS_CAST, FIRST_WORDS_SPOKEN, FIRST_WORDS_DIRECTION } from '/src/worlds/first-words-voice.js';
+  const ctx = new AudioContext(); const master = ctx.createGain(); master.gain.value = .2; master.connect(ctx.destination);
+  const voice = createVoice(FIRST_WORDS_CAST, { base: '/voice/', audio: () => ({ ctx, master }), spoken: FIRST_WORDS_SPOKEN, direction: FIRST_WORDS_DIRECTION });
+  const mouths = await fetch('/voice/mouths.json').then(r => r.json());
+  const COL = { open: '#2563eb', wide: '#16a34a', round: '#9333ea', closed: '#dc2626', teeth: '#a16207' };
+  const SHAPE_COL = { A: '#fca5a5', B: '#fde68a', C: '#bfdbfe', D: '#93c5fd', E: '#ddd6fe', F: '#c4b5fd', G: '#fdba74', H: '#a7f3d0', X: '#e5e7eb' };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  window.ls1Run = async ({ speaker, text, key, from = 0, to = null, id }) => {
+    await ctx.resume(); await voice.ready; await sleep(300);   // mouths.json arrives beside the manifest
+    if (!voice.lips.has(key)) return { error: 'no mouths for ' + key };
+    // 1. play it through the kit and sample the kit's clock, loudness and mouth
+    const h = await voice.play(speaker, text, {}); if (!h) return { error: 'did not play (no clip for this speaker and text?)' };
+    const live = []; const start = performance.now();
+    while (performance.now() - start < 30000) {
+      const c = voice.clipNow(speaker); if (!c) { if (live.length) break; await sleep(5); continue; }
+      live.push({ t: c.t, level: voice.level(speaker), m: { ...voice.mouth(speaker) } });
+      await sleep(8);
+    }
+    // 2. the clip as decoded, and its loudness on the kit's own scale (rms over 256 samples x5, as level())
+    const bytes = await fetch('/voice/' + key + '.mp3').then(r => r.arrayBuffer());
+    const buf = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(bytes), d = buf.getChannelData(0), sr = buf.sampleRate;
+    const env = t => { const i = Math.round(t * sr); let e = 0, n = 0; for (let j = Math.max(0, i - 256); j < Math.min(d.length, i); j++) { e += d[j] * d[j]; n++; } return n ? Math.min(1, Math.sqrt(e / n) * 5) : 0; };
+    // the lag between the kit's clock and the sound: the shift that best lays the live loudness on the clip's
+    const lagErr = lag => { let s = 0, n = 0; for (const p of live) { if (p.t < .05) continue; const q = env(p.t + lag); s += (q - p.level) ** 2; n++; } return n ? s / n : 1; };
+    let best = 0, bestE = Infinity; for (let lag = -.15; lag <= .15001; lag += .005) { const e = lagErr(lag); if (e < bestE) { bestE = e; best = lag; } }
+    // 3. draw
+    const track = parseTrack(mouths.clips[key]), dur = buf.duration, t1 = to ?? dur, t0 = from;
+    const W = 1472, H = 360, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const panel = document.createElement('div'); panel.className = 'panel'; panel.id = id;
+    const rate = (FIRST_WORDS_CAST[speaker].fx ?? '').startsWith('villain') ? .94 : FIRST_WORDS_CAST[speaker].fx === 'robot' ? 1.04 : 1;
+    panel.innerHTML = `<h2>${speaker} · ${key} · ${dur.toFixed(2)} s${t0 || to ? ` (shown ${t0.toFixed(2)} to ${t1.toFixed(2)} s)` : ''} · played at ${rate}x (${FIRST_WORDS_CAST[speaker].fx ?? 'no effect'})</h2><p>“${text}”</p>`;
+    panel.appendChild(cv); document.getElementById('out').appendChild(panel);
+    const g = cv.getContext('2d'), L = 40, R = W - 10, X = t => L + (t - t0) / (t1 - t0) * (R - L);
+    g.font = '11px system-ui'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    // the waveform (min/max per pixel) and the loudness
+    const wy = 70, wh = 55;
+    g.fillStyle = '#cbd5e1';
+    for (let x = L; x < R; x++) { const a = Math.floor((t0 + (x - L) / (R - L) * (t1 - t0)) * sr), b = Math.floor((t0 + (x + 1 - L) / (R - L) * (t1 - t0)) * sr); let lo = 0, hi = 0; for (let i = a; i < b && i < d.length; i++) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); } g.fillRect(x, wy - hi * wh, 1, Math.max(1, (hi - lo) * wh)); }
+    g.strokeStyle = '#334155'; g.lineWidth = 1.2; g.beginPath();
+    for (let x = L; x < R; x++) { const t = t0 + (x - L) / (R - L) * (t1 - t0), y = wy + wh - 4 - env(t) * (wh * 2 - 8); x === L ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+    g.fillStyle = '#f97316'; for (const p of live) if (p.t >= t0 && p.t <= t1) { g.beginPath(); g.arc(X(p.t), wy + wh - 4 - p.level * (wh * 2 - 8), 2, 0, 7); g.fill(); }
+    g.fillStyle = '#333'; g.fillText('sound · loudness (line) · the kit\'s live loudness at its own clock (orange)', L, 12);
+    // the cues
+    const cy = 136, ch = 30;
+    for (let i = 0; i < track.at.length; i++) {
+      const a = Math.max(t0, track.at[i]), b = Math.min(t1, i + 1 < track.at.length ? track.at[i + 1] : dur); if (b <= a) continue;
+      g.fillStyle = SHAPE_COL[track.shape[i]] ?? '#eee'; g.fillRect(X(a), cy, X(b) - X(a), ch); g.strokeStyle = '#fff'; g.strokeRect(X(a), cy, X(b) - X(a), ch);
+      if (X(b) - X(a) > 9) { g.fillStyle = '#111'; g.font = 'bold 13px system-ui'; g.fillText(track.shape[i], X(a) + 3, cy + 20); g.font = '11px system-ui'; }
+    }
+    g.fillStyle = '#333'; g.fillText('Rhubarb cues (A closed · B teeth · C open · D wide open · E round-ish · F pucker · G F/V · H L · X rest)', L, cy - 3);
+    // the eased weights, and the live samples
+    const my = 185, mh = 140; g.strokeStyle = '#e5e7eb'; g.strokeRect(L, my, R - L, mh);
+    const w = mouthRest();
+    for (const k of MOUTH_KEYS) {
+      g.strokeStyle = COL[k]; g.lineWidth = 1.6; g.beginPath();
+      for (let x = L; x < R; x++) { const t = t0 + (x - L) / (R - L) * (t1 - t0); mouthAt(track, t, w); const y = my + mh - w[k] * mh; x === L ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+      g.fillStyle = COL[k]; for (const p of live) if (p.t >= t0 && p.t <= t1 && p.m[k] > .01) { g.fillRect(X(p.t) - 1, my + mh - p.m[k] * mh - 1, 3, 3); }
+    }
+    let lx = L; for (const k of MOUTH_KEYS) { g.fillStyle = COL[k]; g.fillRect(lx, my + mh + 8, 10, 10); g.fillStyle = '#333'; g.fillText(k, lx + 14, my + mh + 17); lx += 70; }
+    g.fillText('eased mouth weights (lines) · the kit\'s live mouth() samples (dots)', lx + 20, my + mh + 17);
+    // time axis
+    g.fillStyle = '#555'; g.strokeStyle = '#ddd'; g.lineWidth = 1;
+    for (let t = Math.ceil(t0 * 4) / 4; t <= t1 + 1e-6; t += .25) { const x = X(t); g.beginPath(); g.moveTo(x, 16); g.lineTo(x, my + mh); g.stroke(); if (Math.abs(t * 2 - Math.round(t * 2)) < 1e-6) g.fillText(t.toFixed(1) + ' s', x + 2, H - 4); }
+    const lastLive = live.at(-1)?.t ?? 0;
+    return { outputLatencyMs: Math.round((ctx.outputLatency ?? 0) * 1000), baseLatencyMs: Math.round((ctx.baseLatency ?? 0) * 1000), key, samples: live.length, liveEnd: +lastLive.toFixed(3), dur: +dur.toFixed(3), lagMs: Math.round(best * 1000), fit: +bestE.toFixed(4), fitAt0: +lagErr(0).toFixed(4), cues: track.at.length };
+  };
+  window.ls1Ready = true;
+</script>

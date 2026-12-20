@@ -1,4 +1,5 @@
 import { setting } from './settings';
+import { createLipsync, type Lipsync, type MouthWeights } from './lipsync';
 // Voiced lines. Every spoken line is a small audio clip made ahead of time from
 // the story's own text (tools/voice-lines.mjs lists the lines, tools/voice.mjs
 // has Gemini TTS act each one, directed by the cast's notes; nothing calls a
@@ -50,6 +51,9 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
   const audio = opts.audio;
   let clips: Record<string, { file: string; dur: number }> = {};
   const ready = fetch(opts.base + 'manifest.json').then(r => r.ok ? r.json() : { clips: {} }).then(m => { clips = m.clips ?? {}; }).catch(() => { /* no voices yet: bubbles only */ });
+  // (task LS1) each clip's mouth shapes (tools/lipsync.mjs -> mouths.json; kit/lipsync.ts plays them)
+  let lips: Lipsync = createLipsync(null);
+  void fetch(opts.base + 'mouths.json').then(r => r.ok ? r.json() : null).then(f => { if (f) lips = createLipsync(f); }).catch(() => { /* no mouths: faces follow the loudness */ });
   const bytes = new Map<string, Promise<ArrayBuffer | null>>(), decoded = new Map<string, AudioBuffer>();
   // The build packs every clip into one clips.json (base64 per key, tools/lib/voice-pack.mjs): one request instead of
   // ~70, and no .mp3 URLs for a download manager (IDM) to grab: on 27 Nov IDM opened a download dialog per clip.
@@ -75,7 +79,8 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
   // one voice at a time per speaker (a new bark cuts that speaker's last one short)
   const bySpeaker = new Map<string, { stop: () => void }>();
   // what each speaker is saying right now, and how loud (an analyser on the clip: mouths follow it)
-  const speaking = new Map<string, { an: AnalyserNode; buf: Float32Array<ArrayBuffer>; text: string }>();
+  // (LS1) and which clip, when it started (audio clock) and how fast it plays, so a mouth can follow its words
+  const speaking = new Map<string, { an: AnalyserNode; buf: Float32Array<ArrayBuffer>; text: string; key: string; ctx: AudioContext; t0: number; rate: number }>();
   let line: { stop: () => void } | null = null, crushCurves = new Map<number, Float32Array<ArrayBuffer>>();
 
   const crush = (levels: number) => {
@@ -131,7 +136,7 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
     }
     src.connect(head);
     const an = ctx.createAnalyser(); an.fftSize = 256; src.connect(an);
-    const talking = { an, buf: new Float32Array(new ArrayBuffer(256 * 4)), text: cleanText(text) }; speaking.set(speaker, talking);
+    const talking = { an, buf: new Float32Array(new ArrayBuffer(256 * 4)), text: cleanText(text), key, ctx, t0, rate: src.playbackRate.value }; speaking.set(speaker, talking);
     const stopAll = () => { try { src.stop(); } catch { /* already stopped */ } for (const x of extra) try { x.stop(); } catch { /* */ } };
     src.start(t0); for (const x of extra) x.start(t0);
     const handle = { stop: () => { out.gain.setTargetAtTime(0, ctx.currentTime, .03); setTimeout(stopAll, 120); }, duration: buf.duration / src.playbackRate.value };
@@ -139,6 +144,14 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
     if ((o.channel ?? 'line') === 'line') line = handle;
     bySpeaker.set(speaker, handle);
     return handle;
+  }
+
+  /** (LS1) the clip a speaker is playing and the seconds into it as heard (the clip's own time: a villain's slower
+   *  playback and the output's latency allowed for); null when silent */
+  function clipNow(speaker: string): { key: string; t: number } | null {
+    const s = speaking.get(speaker); if (!s) return null;
+    const late = (s.ctx as AudioContext & { outputLatency?: number }).outputLatency || s.ctx.baseLatency || 0;
+    return { key: s.key, t: Math.max(0, s.ctx.currentTime - late - s.t0) * s.rate };
   }
 
   return {
@@ -160,6 +173,16 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
     },
     /** a line of this speaker's is playing now */
     playing: (speaker: string) => speaking.has(speaker),
+    /** (LS1) the clip a speaker is playing and the seconds into it as heard (the clip's own time: a villain's slower
+     *  playback and the output's latency allowed for); null when silent */
+    clipNow,
+    /** (LS1) a speaker's mouth now, from their playing clip's shapes (kit/lipsync.ts); null when silent or the clip
+     *  has none (then a face follows level() as before) */
+    mouth(speaker: string, out?: MouthWeights): MouthWeights | null {
+      const c = clipNow(speaker); return c && lips.has(c.key) ? lips.at(c.key, c.t, out) : null;
+    },
+    /** (LS1) the clips' mouth shapes (for tools and close-ups) */
+    get lips() { return lips; },
     /** the actor's direction for a line (as shown), if it has one */
     direction: (text: string) => opts.direction?.[cleanText(text)] ?? '',
     stopSpeaker(speaker: string) { bySpeaker.get(speaker)?.stop(); bySpeaker.delete(speaker); },
