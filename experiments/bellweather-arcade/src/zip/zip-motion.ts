@@ -16,12 +16,15 @@ export interface MoveNumbers {
   lead: number; leadMax: number; bank: number; bankMax: number;
   elbow: number; swing: number; armFwd: number;
   pivot: number;
+  /** (ZC4, optional) the run reads as a run: the trunk leans forward this much at full run (rad), the legs' stride
+   *  is opened by this share, the walk's arms swing this share less; the eyes lead a turn (share of the head's lead) */
+  runLean?: number; stride?: number; walkArms?: number; eyeLead?: number;
 }
 
 type Joints = Record<string, [number, number, number, string | null]>;
 
 /** what one frame of motion leaves for the layers drawn after it (ears, crown, scarf) */
-export interface MoveFrame { s: number; turn: number; accel: number }
+export interface MoveFrame { s: number; turn: number; accel: number; lead: number; run: number }
 
 export function createZipMotion(o: {
   root: T.Group; bones: Record<BoneName, T.Bone>; J: Joints; mixer: T.AnimationMixer; actions: Record<string, T.AnimationAction>;
@@ -61,7 +64,7 @@ export function createZipMotion(o: {
     L.low.quaternion.multiply(q.setFromAxisAngle(loc.copy(ax).applyQuaternion(qi.copy(qb).invert()), dB));
     L.foot.quaternion.copy(L.low.getWorldQuaternion(qi).invert().multiply(L.turn));
   };
-  const out: MoveFrame = { s: 0, turn: 0, accel: 0 };
+  const out: MoveFrame = { s: 0, turn: 0, accel: 0, lead: 0, run: 0 };
 
   function update(dt: number, speed: number, reduced: boolean): MoveFrame {
     base.restore();
@@ -96,6 +99,11 @@ export function createZipMotion(o: {
       turnS += (turn - turnS) * Math.min(1, dt * 9);
       lead = T.MathUtils.clamp(turnS * M.lead, -M.leadMax, M.leadMax);
       const bank = T.MathUtils.clamp(turnS * s * M.bank, -M.bankMax, M.bankMax), brake = T.MathUtils.clamp(lean / M.back, 0, 1);
+      if (M.stride && wJog > .01) for (const n of ['UpperLegL', 'UpperLegR', 'LowerLegL', 'LowerLegR'] as const) {
+        // (the stride opened: each leg bone's turn from rest grown by stride x the run's weight)
+        const bq = bones[n].quaternion; bq.slerp(still, -M.stride * wJog);
+      }
+      if (M.walkArms && wWalk > .01) for (const S of ['L', 'R'] as const) bones[`UpperArm${S}`].quaternion.slerp(still, M.walkArms * wWalk);
       if (wJog > .01) for (const S of ['L', 'R'] as const) {
         bones[`UpperArm${S}`].quaternion.slerp(still, M.swing * wJog).multiply(q.setFromEuler(e.set(M.armFwd * wJog, 0, 0)));
         bones[`LowerArm${S}`].quaternion.multiply(q.setFromEuler(e.set(M.elbow * wJog, 0, 0)));
@@ -132,8 +140,10 @@ export function createZipMotion(o: {
         }
       }
       bones.Hips.position.y -= brake * M.drop; bones.Hips.position.z += brake * M.shift;
-      bones.Spine.quaternion.multiply(q.setFromEuler(e.set(lean * .55, 0, bank)));
-      bones.Chest.quaternion.multiply(q.setFromEuler(e.set(lean * .45, lead * .25, 0)));
+      const runLean = -(M.runLean ?? 0) * wJog * (1 - brake);
+      bones.Spine.quaternion.multiply(q.setFromEuler(e.set(lean * .55 + runLean * .6, 0, bank)));
+      if (runLean) bones.Neck.quaternion.multiply(q.setFromEuler(e.set(-runLean * .5, 0, 0)));
+      bones.Chest.quaternion.multiply(q.setFromEuler(e.set(lean * .45 + runLean * .4, lead * .25, 0)));
       if (brake > .002) for (const S of ['L', 'R'] as const) {
         bones[`UpperArm${S}`].quaternion.multiply(q.setFromEuler(e.set(brake * M.arms, 0, (S === 'L' ? -1 : 1) * brake * M.arms * .5)));
         bones[`LowerArm${S}`].quaternion.multiply(q.setFromEuler(e.set(brake * M.arms * .8, 0, 0)));
@@ -153,7 +163,8 @@ export function createZipMotion(o: {
     bones.Head.quaternion.multiply(q.setFromEuler(e.set(headLook.x + pitchFix, headLook.y * .7 + lead * .7, 0)));
     bones.Neck.quaternion.multiply(q.setFromEuler(e.set(0, headLook.y * .3 + lead * .3, 0)));
     bones.Chest.position.y = chestY + Math.sin(t * 1.7) * .003 * (1 - Math.min(1, s));
-    out.s = s; out.turn = turn; out.accel = accel;
+    out.s = s; out.turn = turn; out.accel = accel; out.lead = lead; out.run = 0;
+    out.run = T.MathUtils.clamp((s - 1.6) / 1.4, 0, 1);
     return out;
   }
 

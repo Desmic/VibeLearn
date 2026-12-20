@@ -1205,6 +1205,13 @@ def crown_locks(crown, k=8):
 
 # the scarf: short, persimmon, knotted at his left by the throat, two tails
 SCARF = {"c": (0, -.004, 1.272), "r": (.066, .060), "h": .042, "t": .012, "droop": .03, "knot": (-.046, .056, 1.248),
+         # (ZC4, 20 Dec: "his scarf reads mostly as a collar from the front") the collar looser and deeper at the front,
+         # the knot larger; one tail hangs down his chest from the knot, the other goes over his left shoulder and down
+         # his back; both longer (about 30 cm) and wider, so they read as a scarf and trail when he runs
+         "zc4": {"r": (.074, .068), "h": .05, "droop": .045, "knot_r": (.03, .022, .027),
+                 "tails": [[(-.046, .062, 1.246), (-.058, .078, 1.215), (-.066, .090, 1.165), (-.068, .097, 1.11), (-.066, .100, 1.055), (-.062, .101, 1.0)],
+                           [(-.040, .058, 1.246), (-.066, .040, 1.290), (-.088, -.010, 1.300), (-.084, -.070, 1.250), (-.072, -.104, 1.140), (-.062, -.114, 1.010)]],
+                 "width": (.062, .056)},
          # both tails thrown back over his left shoulder (sheet 46): control points, his left is -x, front +y
          "tails": [[(-.046, .060, 1.250), (-.072, .042, 1.292), (-.094, -.008, 1.302), (-.090, -.070, 1.255), (-.078, -.105, 1.150), (-.066, -.118, 1.030)],
                    [(-.040, .058, 1.246), (-.060, .036, 1.286), (-.076, -.014, 1.296), (-.068, -.068, 1.245), (-.054, -.096, 1.160), (-.044, -.104, 1.085)]],
@@ -1217,7 +1224,7 @@ def make_scarf():
     taper to a cut point). Bones: ScarfKnot, ScarfA1-3, ScarfB1-3. Vertex colour R: 0 on the collar, 0 … 1 along a tail."""
     bm = bmesh.new()
     col = bm.loops.layers.color.new("Color")
-    S = SCARF
+    S = dict(SCARF); S.update(SCARF["zc4"])
     c = Vector(S["c"])
     N = 28
     ringsets = []
@@ -1247,7 +1254,7 @@ def make_scarf():
     kc = Vector(S["knot"])
     kv = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1)["verts"]
     for v in kv:
-        v.co = kc + Vector((v.co.x * .024, v.co.y * .018, v.co.z * .021))
+        v.co = kc + Vector((v.co.x * S["knot_r"][0], v.co.y * S["knot_r"][1], v.co.z * S["knot_r"][2]))
     tails = []
     tree, tbm = surface_tree(bpy.data.objects["ZipBody"])
     def catmull(P, n):
@@ -1269,7 +1276,7 @@ def make_scarf():
             gap = .007 + .006 * k + .004 * math.sin(u * 7 + k)          # lying on him, a little loose, the second over the first
             q = loc + nr * gap if dd < .05 else p
             pts.append(q); nrms.append(nr)
-            wid.append(S["width"][k] * (1 - .3 * u) * (1 if i < n - 1 else .2) * (.9 + .1 * math.sin(u * 11 + k * 2)))
+            wid.append(S["width"][k] * (1 - .15 * u) * (1 if i < n - 1 else .25) * (.9 + .1 * math.sin(u * 11 + k * 2)))
             thick.append(.0035)
         rings, faces = ribbon(bm, pts, wid, nrms, thick)
         for r, i in zip(rings, range(n)):
@@ -1724,7 +1731,7 @@ def bind_pieces(rig):
         d, ti, j = best
         if (p - kn).length < .03 and j <= 1:
             W[v.index] = {"ScarfKnot": 1}
-        elif d < .03 and j >= 1:
+        elif d < .045 and j >= 1:          # (ZC4: the tails are wider now)
             nm = "Scarf" + "AB"[ti]
             seg = (j / (len(tails[ti]) - 1)) * 3
             k0 = min(2, int(seg))

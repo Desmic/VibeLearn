@@ -216,3 +216,68 @@ Working notes, newest last. Script: `authoring/characters/zip-v3/build_zip_v3_he
 - Game (RTX, 844x390 High, muted, one window): no page errors; pictures `quality/zc1/31-head-*.png` (play, close,
   feelings, face-* close-ups from a lens in front of him, eyes looking four ways, side, back, neck, hands, run, walk).
   GPU timer, `courtviews` wake view, 1920x1080 High: 11.53 ms median (nvidia-smi 416 MiB, 0 % before).
+
+## Part 4: the face that changes, and a body that moves (task ZC4, 20 Dec; brief `docs/briefs/task-ZC4.md`)
+
+Working notes, newest last.
+
+- Backups before any change (beside the originals): `authoring/characters/zip-v3/zip-v3-20261220-before-zc4.{blend,glb,json}`,
+  `build_zip_v3{,_head}-20261220-before-zc4.py.txt`. Pictures go to `quality/zc4/`.
+- Seen first (Blender, EEVEE close of the live file): the upper lid is the generation's lash shell painted black and
+  shiny, a band ~1/3 of the opening; eyes 37 deg outward (EyeL head->tail); mouth a smile with lumpy lips; a notch at
+  the nose's left. In the game (ZC3/AV1 pictures) the hair reads yellow-blonde, the sheets' is pale pink-cream.
+- A fresh headless build of the whole script (`UPTO=all`, OUT to the scratchpad) started at 12:31 to learn whether
+  `run_head()` runs from a fresh rig stage.
+- 12:39 the fresh headless build ran whole: `BUILD OK in 436 s`, glb 1,176,960 B, 33,964 tris (one exporter warning,
+  "Mesh ZipHead is not valid", also on the old file). So `run_head()` runs end to end from a fresh `rig` stage.
+- Head script, new (ZC4 block before "the stage", all in `run_head()`): `own_swatches` (flat lash/lid/skin/pocket
+  colours in unused texels), `clear_lash_shell` (the black lash shell painted out to skin, normals flattened),
+  `hair_tone` (sheet 52's pale pink-cream, brightness kept), `level_mouth` (corners down ~6.5 mm: the line rises .5 x^2,
+  the lips' region smoothed), `ease_upper_lid` (the overhang brought back to 1.6 mm over the ball and smoothed),
+  `repaint_mouth` (even skin, lower lip a touch rosier, normals flat), `zc4_state` (EYES etc. as JSON on ZipHead).
+  Changed: lid caps rest lowered over the top of the iris (`LID.hide -.13`) with a 1.3 mm lash row; rims upper = lid
+  shade; eyes: rest gaze straight ahead, iris drawn from the front (round, centred in the opening); pocket warm
+  (.40/.15/.14); face shapes stronger (`ZC4.gain`), brows still at the hairline, new `smileL/R`, `browUpL/R`; wide/squint
+  move the lid caps; crown locks freer (`lock_max .62`). Main script: scarf (`SCARF.zc4`): looser deeper collar, larger
+  knot, one tail down his chest, one over his left shoulder, ~30 cm, wider; tail weights reach .045.
+- Iterating: `scratchpad/fresh/rig.blend` (headless UPTO=rig) -> head steps to the bake -> `postbake.blend`, then the
+  post-bake steps re-run on it in ~2 min each. Blender EEVEE stills of the expressions read distinct (neutral, blink
+  fully shut, delight, wonder, joke, effort, loss, resolve); effort and resolve are the weakest.
+- Game side (src/zip): `zip-expressions.ts` (ZIP_V3_EXPRESSIONS, the feeling->face map, lid timing); `zip-v3.ts`:
+  `v3.express(name, secs)`, expression head/chest, blink .24 s with a held shut, lids follow the eyes down, eyes lead
+  turns, held looks, the locks kicked by an expression or a hard stop, scarf and crown dragged by his speed through
+  the air, softer crown springs; `zip-motion.ts`: optional run lean, stride, used by v3's `ZIP_V3_MOVE` (slower pivot,
+  more lead and bank, the stop's arms low).
+- 13:15 second fresh headless build with every ZC4 change: `BUILD OK in 438 s`, 1,238,096 B, 33,964 tris, 5 materials,
+  5 meshes, 18 shapes. Installed as `public/characters/zip-v3.glb/.json`; `zip-v3.blend` saved without the sculpts,
+  compressed (11.9 MB; the old one 41 MB). README has the one command sequence. Budget entry updated.
+
+### Changes for files that are not mine (ZC4)
+
+What works already with no change: `feel('happy')` -> joy -> the `delight` face, `feel('sad')` -> sorrow -> `loss`,
+`feel('determined')` -> `resolve`, `feel('curious')` -> `wonder` (ZIP_V3_FEELING_FACE), each with its head, chest and
+eye aim. For the two moments that need a named expression (the joke is one-sided, not joy):
+1. `src/main.ts` line ~876, the run's options object, beside `zipFeel`: add
+   `zipExpress:(n,s)=>zipV3?.v3.express(n,s),` (and the same in the object at line ~1025 if that path needs it).
+2. `src/first-run.ts` line 159: `if (id === 'joke') { jokeT = 0; o.feel('happy', 1.6); o.zipExpress?.('joke', .3); }`
+   and line 160 (`'either'`), before the `later(1.2, ...)`: `o.zipExpress?.(null);` so the loss face comes from
+   `feel('sad')`. After the loss (line 180) no change: `feel('sad', 4)` wears `loss` (brows up at the centre, mouth slack,
+   eyes down, then held still with slow blinks).
+3. `src/city/play.ts` `made()` line ~203, the first making (`madeCount === 0`): `opts.zipExpress?.('delight', .35);
+   later(3, () => opts.zipExpress?.(null, 1));` (delight with a throw of the crown locks; how `play.ts` reaches the run's
+   options is the play worker's to choose). Effort: `zipExpress('effort', .4)` while he strains at the seal; resolve
+   before the Gate: `zipExpress('resolve', .6)`.
+- 13:40 seen on the RTX (ANGLE RTX 3060 Laptop D3D11, 844x390, High, muted; nvidia-smi before: 293 MiB, 0 %):
+  `VL_RTX_OFFLINE=1 VL_QUALITY=high node tools/probes/zipv3shot.mjs --viewport 844x390 --input touch --pics quality/zc4
+  --prefix 21-high-844 --zc4 1`; 45 s, no page errors. Pictures in `quality/zc4/21-*` (sheets: `21-sheet-faces-zoom`,
+  `21-sheet-expressions-close`, `21-sheet-making-loss-move`). Frame time read once (rAF with simulate+render each
+  frame, 220 frames): median 7 ms, p90 20.9 ms.
+  What I saw: the near lens reads neutral (closed level mouth), delight and wonder (open mouth, brows up) at a glance;
+  joke reads by the tipped head more than the one-sided smile; effort, loss, resolve hard to tell apart by the face at
+  that size (loss reads by the head and eyes going down). At the play camera (3.4) the face is ~15 px: only the head
+  and body read. Walk (1.42 m/s) and run (3.15 m/s) differ at a glance (lean, stride); the front scarf tail shows.
+  Falls short: the mouth's inside reads saturated red in the game, not warm dark; small dark specks at the tips of
+  the crown locks; the locks' settle after the delight kick is small (bends .02-.04); close up, the skin inside the
+  upper lid is still a little crumpled; the nose's shading notch remains; turn-leading eyes not photographed alone.
+- Next: darken the pocket (ZC4.pocket ~.22/.08/.08), find the crown-tip specks (UVs at the swatch corner?), double
+  the crown kick, stronger brows/press for effort and resolve, the other workers' calls above, a close-lens film shot.

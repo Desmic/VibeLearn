@@ -956,7 +956,7 @@ def rim_uvs(head):
         if True:
             up = p.center.z > E[sd]["cz"] - .001
             for l in p.loop_indices:
-                uv[l].uv = SW["lash" if up else "skin"]
+                uv[l].uv = G["ZC4_SW"]["lid"] if up else G["ZC4_SW"]["skin"]
     hlog("rim colours", SW)
 
 
@@ -1011,7 +1011,10 @@ def make_eyeballs():
         vs = bmesh.ops.create_uvsphere(bm, u_segments=36, v_segments=24, radius=r)["verts"]
         # the ball looks (at rest) through the middle of its opening
         g = (Vector((e["cx"], EYE2["front"], e["cz"])) - c).normalized()
-        e["gaze"] = g
+        # (ZC4) the ball keeps its turn (its back cut away behind the opening), but he looks straight ahead at rest: the
+        # iris is drawn on it as seen from the front, round and in the middle of the opening (ZC3's iris faced out
+        # through the opening, 35 degrees to each side: he squinted outward)
+        e["gaze"] = Vector((0, 1, 0))
         M = Vector((0, 1, 0)).rotation_difference(g).to_matrix().to_4x4() @ Matrix.Rotation(-math.pi / 2, 4, "X")
         Mi = Vector((0, 1, 0)).rotation_difference(g).to_matrix().inverted()
         for v in vs:
@@ -1019,10 +1022,12 @@ def make_eyeballs():
         bmesh.ops.delete(bm, geom=[v for v in vs if (Mi @ v.co).y < -.35 * r], context="VERTS")
         vs = [v for v in vs if v.is_valid]
         k = .25 / EYE2["iris"]         # the picture's iris (radius .5 = a quarter of its width) is EYE2['iris'] across the ball
+        ix, iz = e["cx"] - c.x, e["cz"] + ZC4["iris_dz"] - c.z
         for f in {f for v in vs for f in v.link_faces}:
             for l in f.loops:
-                p = Mi @ l.vert.co
-                l[uvl].uv = (.5 + p.x * k, .5 + p.z * k) if p.y > 0 else (.02, .02)
+                p = l.vert.co
+                fr = p.y / r > .2
+                l[uvl].uv = (min(.99, max(.01, .5 + (p.x - ix) * k)), min(.99, max(.01, .5 + (p.z - iz) * k))) if fr else (.02, .02)
         for v in vs:
             v.co += c
     me = bpy.data.meshes.new("ZipEyes"); bm.to_mesh(me); bm.free()
@@ -1185,10 +1190,10 @@ def mouth_uvs(head):
                 best = (float(t.sum()), (u.x, u.y))
     for fi in pk:
         for l in me.polygons[fi].loop_indices:
-            uv[l].uv = best[1]
+            uv[l].uv = G["ZC4_SW"]["pocket"] if G.get("ZC4_SW") else best[1]
     # that texel (and a few round it, all on the parting line's dark) becomes the mouth's deep warm dark
     cx, cy = int(best[1][0] * W), int(best[1][1] * H)
-    px[max(0, cy - 2):cy + 3, max(0, cx - 2):cx + 3, :3] = (.13, .035, .045)
+    px[max(0, cy - 2):cy + 3, max(0, cx - 2):cx + 3, :3] = ZC4["pocket"]
     np_img(img, px); img.pack()
     hlog("mouth inside colour at", best[1])
 
@@ -1300,6 +1305,8 @@ def face_shapes(head):
         skin = np.median(lum[win])
         wb[win & (lum < skin * .8) & (pt == 0)] = 1
     wb = np.clip(spread(wb, nb, 5) * 1.6, 0, 1) * (pt == 0)
+    # (ZC4) nothing moves up at the hairline (its skin and hair points are split there: the skin alone tore from it)
+    wb *= 1 - sm(E[1]["cz"] + .045, E[1]["cz"] + .058, co[:, 2])
     ax = np.abs(co[:, 0])
     inner = 1 - sm(.012, FACE["brow_w"], ax)
     sgn = np.sign(co[:, 0])
@@ -1339,9 +1346,23 @@ def face_shapes(head):
     keys["pucker"] = co + np.c_[-co[:, 0] * .4 * wl, .006 * wl, 0 * wl]
     sz = np.where(co[:, 2] > lz, -1., 1.)
     keys["press"] = co + np.c_[0 * wl, -.0016 * wl, .0007 * sz * wl * (1 - inside)]
+    # (ZC4) the lid caps: wide lifts them out of sight under the brow, squint brings them down; the smile and the
+    # raised brow on one side only (L is x < 0, his left), soft across the middle
+    for sd in (-1, 1):
+        e = E[sd]; c = np.array(e["c"][:])
+        lid = (pt == PART["lid"]) & (np.sign(co[:, 0]) == sd)
+        keys["wide"][lid] = rot_about(co[lid], c, (1, 0, 0), np.full(int(lid.sum()), -LID["hide"] + .06))
+        keys["squint"][lid] = rot_about(co[lid], c, (1, 0, 0), np.full(int(lid.sum()), -.13))
+    # (ZC4) stronger, so each reads at play distance (3 m on 844x390): each shape's move scaled
+    for nm, g in ZC4["gain"].items():
+        keys[nm] = co + (keys[nm] - co) * g
+    for sd, nm in ((-1, "L"), (1, "R")):
+        side = sm(-.006, .006, co[:, 0] * sd)[:, None]
+        keys["smile" + nm] = co + (keys["smile"] - co) * side
+        keys["browUp" + nm] = co + (keys["browUp"] - co) * side
     head.shape_key_add(name="Basis", from_mix=False)
     for nm in ("blink", "blinkL", "blinkR", "wide", "squint", "open", "smile", "frown", "pucker", "ee", "press",
-               "browUp", "browSad", "browAngry"):
+               "browUp", "browSad", "browAngry", "smileL", "smileR", "browUpL", "browUpR"):
         k = head.shape_key_add(name=nm, from_mix=False)
         k.data.foreach_set("co", keys[nm].astype(np.float32).ravel()); k.value = 0
     hlog("face shapes on ZipHead:", len(me.shape_keys.key_blocks) - 1)
@@ -1352,6 +1373,9 @@ def face_shapes(head):
 # eye gets a lid of its own: a cap of skin just outside the ball (inside the rim), hidden under the brow's skin at rest,
 # that slides down over the ball to the lower edge on a blink (its last row the lash line's dark).
 LID = {"cols": 18, "rows": 7, "span": .95, "hide": .10, "gap": .0002, "past": .002}
+# (ZC4) the lid caps rest lowered over the top of the iris (`rest` below the opening's upper edge, rad round the ball):
+# they are his upper lids now, skin with a thin dark lash row at the edge (`lash`, rad), not the generation's shell
+LID.update({"hide": -.13, "lash": .04})
 
 
 def lid_angles(e, c, R, x):
@@ -1378,11 +1402,13 @@ def add_lids(head):
         e = E[sd]; c = e["c"]; R = e["r"] + L["gap"]
         xs = np.linspace(e["cx"] - e["hw"] - L["past"], e["cx"] + e["hw"] + L["past"], L["cols"])
         grid, rest, shut = [], [], []
+        offs = [0., L.get("lash", 0)] + list(np.linspace(L.get("lash", 0), L["span"], L["rows"] - 1)[1:]) if L.get("lash") else \
+            [L["span"] * i / (L["rows"] - 1) for i in range(L["rows"])]
         for j, x in enumerate(xs):
             at, ab, rb = lid_angles(e, c, R, float(x))
             col = []
-            for i in range(L["rows"]):
-                a0 = at + L["hide"] + L["span"] * i / (L["rows"] - 1)
+            for i in range(len(offs)):
+                a0 = at + L["hide"] + offs[i]
                 p = Vector((x, c.y + rb * math.cos(a0), c.z + rb * math.sin(a0)))
                 a1 = a0 - (at + L["hide"] - ab + .03)
                 q = Vector((x, c.y + rb * math.cos(a1), c.z + rb * math.sin(a1)))
@@ -1390,19 +1416,19 @@ def add_lids(head):
                 col.append(v); rest.append(p); shut.append(q)
             grid.append(col)
         for j in range(L["cols"] - 1):
-            for i in range(L["rows"] - 1):
+            for i in range(len(offs) - 1):
                 f = bm.faces.new([grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]])
                 f.normal_update()
                 if f.normal.dot(f.calc_center_median() - c) < 0:
                     f.normal_flip()
                 f.smooth = True
                 for l in f.loops:
-                    l[uvl].uv = SW["lash"] if i == 0 else SW["skin"]
+                    l[uvl].uv = G["ZC4_SW"]["lash"] if i == 0 else G["ZC4_SW"]["lid"] if i == 1 else G["ZC4_SW"]["skin"]
         G["LIDS"][sd] = [v for col in grid for v in col]
     bm.verts.index_update()
     G["LIDS"] = {sd: [v.index for v in vs] for sd, vs in G["LIDS"].items()}
     bm.to_mesh(me); bm.free(); me.update()
-    hlog("lids: 2 x %d faces" % ((L["cols"] - 1) * (L["rows"] - 1)))
+    hlog("lids: 2 x %d faces" % ((L["cols"] - 1) * (len(offs) - 1)))
 
 
 def lid_positions(head):
@@ -1423,7 +1449,7 @@ def lid_positions(head):
 
 
 # ---------------------------------------------------------------------------------------------------- rig and fields
-CROWN = {"k": 8, "lock_max": .42, "lock_from": .22, "hair_lum": .74, "hair_sat": .14, "hair_z": 1.43}
+CROWN = {"k": 8, "lock_max": .62, "lock_from": .22, "hair_lum": .74, "hair_sat": .14, "hair_z": 1.43}
 HEAD_C = Vector((0, -.012, 1.47))          # the skull's middle (for the crown's heights)
 
 
@@ -1654,6 +1680,194 @@ def match_tone(body, head):
     hlog("tone: head skin at the join", ch.round(3), "body", cb.round(3), "body's neck shifted by", diff.round(3))
 
 
+# ---------------------------------------------------------------------------------------------------- ZC4: the face at rest
+# (task ZC4, 20 Dec) rest is neutral (the mouth closed and level, not the generation's smile), the lids skin with a
+# thin lash line (the generation's black lash shell painted out), the eyes straight ahead, the mouth's inside warm, the
+# hair the sheets' pale pink-cream (sheet 52), not yellow.
+ZC4 = {"gain": {"browUp": 1.8, "browSad": 1.6, "browAngry": 2.4, "smile": 1.6, "frown": 1.35, "squint": 1.2},
+       "lid_gap": .0016, "lid_reach": .004, "lid_smooth": .009, "lid_rounds": 25, "mouth_a": .5, "mouth_sig": .009, "iris_dz": .0012, "pocket": (.40, .15, .14),
+       "lash": (.11, .075, .08), "lid_shade": .86, "lip": (1.0, .9, .9), "lip_k": .35,
+       "hair": (.925, .86, .83), "hair_k": .9, "shell_pad": .012}
+
+
+def own_swatches(head):
+    """flat colours of the head's own, in texels no face uses (after fill_empty): the lash line, the lid's skin in
+    shade, plain skin (the median under the eyes). G['ZC4_SW'] = their UVs"""
+    me = head.data; img = G["HEADMAT"]["col"]; W, H = img.size; px = img_np(img)
+    cov = ~np.isnan(raster(me, "UVMap", {i: 1. for i in range(len(me.vertices))}, W, H))
+    co = mesh_co(me); col = vertex_colours_from_paint(head); E = G["EYES"]
+    sk = [col[i] for sd in (-1, 1) for i in np.flatnonzero((co[:, 0] * sd > 0) & (co[:, 1] > .05) & (np.abs(co[:, 0] - E[sd]["cx"]) < .012)
+                                                           & (co[:, 2] < E[sd]["cz"] - .016) & (co[:, 2] > E[sd]["cz"] - .026))]
+    skin = np.median(np.array(sk), 0)
+    want = {"lash": np.array(ZC4["lash"]), "lid": skin * ZC4["lid_shade"], "skin": skin, "pocket": np.array(ZC4["pocket"])}
+    B = 24; out = {}; spots = []
+    for y in range(8, H - B - 8, B):
+        for x in range(8, W - B - 8, B):
+            if not cov[y - 6:y + B + 6, x - 6:x + B + 6].any():
+                spots.append((y, x))
+            if len(spots) >= len(want):
+                break
+        if len(spots) >= len(want):
+            break
+    for (y, x), (k, c) in zip(spots, want.items()):
+        px[y:y + B, x:x + B, :3] = c
+        out[k] = ((x + B / 2) / W, (y + B / 2) / H)
+    np_img(img, px); img.pack()
+    G["ZC4_SW"] = out; G["ZC4_SKIN"] = skin
+    hlog("own swatches", {k: tuple(round(v, 3) for v in uv) for k, uv in out.items()}, "skin", skin.round(3))
+    return out
+
+
+def clear_lash_shell(head):
+    """the generation's upper lid is a shell painted with thick black lashes: round each opening (out to the ring's
+    margin and a little past) its paint becomes the skin's, a little in shade above the eye, its normals flat-ish"""
+    me = head.data; co = mesh_co(me); E = G["EYES"]; H_ = G["HEADMAT"]
+    img = H_["col"]; W, H = img.size; px = img_np(img); nx = img_np(H_["nrm"])
+    skin = G["ZC4_SKIN"]
+    vals = {}
+    for sd in (-1, 1):
+        e = E[sd]
+        for i in np.flatnonzero((co[:, 0] * sd > 0) & (co[:, 1] > .035) & (np.abs(co[:, 2] - e["cz"]) < .04)):
+            x, y, z = co[i]
+            d = eye_inside(E, x, z)
+            pad = .002 + (ZC4["shell_pad"] - .002) * float(sm(e["cz"] - .007, e["cz"] + .002, z))
+            w = 1 - sm(EYE_RING["margin"] + pad * .5, EYE_RING["margin"] + pad, d)
+            if w > 0:
+                vals[int(i)] = float(w)
+    m = np.nan_to_num(raster(me, "UVMap", vals, W, H))[..., None]
+    shade = np.where(True, 1., 1.)
+    px[..., :3] = px[..., :3] * (1 - m) + (skin * .95) * m
+    nx[..., :3] = nx[..., :3] * (1 - m * .9) + np.array([.5, .5, 1.]) * m * .9
+    np_img(img, px); np_img(H_["nrm"], nx); img.pack(); H_["nrm"].pack()
+    hlog("lash shell painted out: %d points, %d texels" % (len(vals), int((m[..., 0] > .5).sum())))
+
+
+def level_mouth(head):
+    """the generation's mouth is a smile (its parting line rises 7 mm to the corners): the corners and the skin round
+    them are brought down until the line rises only ZC4['mouth_a'] (x^2), the lips' paint and forms with them; then the
+    lips' region is smoothed (the rebuilt region carried spikes at the corners and a flap at the middle)"""
+    me = head.data; co = mesh_co(me); pt = part_of(me); M = MOUTH
+    a0 = M.setdefault("a_sculpt", M["a"]); a1 = ZC4["mouth_a"]
+    ax = np.minimum(np.abs(co[:, 0]), M["w"])
+    lz = M["z0"] + a0 * ax ** 2
+    inner = np.isin(pt, [PART[k] for k in ("lip_up", "lip_down", "lip_in_up", "lip_in_down", "mouth_back", "mouth_corner")])
+    w = np.exp(-((co[:, 2] - lz) / ZC4["mouth_sig"]) ** 2) * (1 - sm(M["w"] + .004, M["w"] + .022, np.abs(co[:, 0]))) * sm(.02, .05, co[:, 1])
+    w[inner] = 1
+    co[:, 2] += (a1 - a0) * ax ** 2 * w
+    M["a"] = a1
+    # smoothing: the lips' region (not the inside, not the parting line's points), a few rounds toward the neighbours
+    nb = neighbours(me)
+    reg = (pt == 0) & (co[:, 1] > .05) & (np.array([in_mouth(x, z, .006) for x, z in co[:, [0, 2]]]) < 1)
+    line = np.isin(pt, [PART["lip_up"], PART["lip_down"]])
+    idx = np.flatnonzero(reg | line)
+    for it in range(8):
+        avg = np.array([co[nb[i]].mean(0) if nb[i] else co[i] for i in idx])
+        k = np.where(line[idx], .0, .5)[:, None]
+        # (the line's points keep x and z, their depth follows the lips round them)
+        co[idx] = co[idx] * (1 - k) + avg * k
+        ly = line[idx]
+        co[idx[ly], 1] = co[idx[ly], 1] * .5 + avg[ly, 1] * .5
+    set_co(me, co)
+    hlog("mouth levelled: corners down %.1f mm, %d points smoothed" % ((a0 - a1) * M["w"] ** 2 * 1000, len(idx)))
+
+
+def ease_upper_lid(head):
+    """the generation's upper lid hangs ~1 cm in front of the eye (its lash shell): seen through the opening that
+    overhang is a crumpled wall of skin over the lid. The ring round each opening and the skin just outside it are
+    brought back toward the ball (radially, about its middle), to ZC4['lid_gap'] over it at the edge, easing out to
+    where they were across the margin; below the middle of the eye nothing moves"""
+    me = head.data; co = mesh_co(me); pt = part_of(me); E = G["EYES"]
+    gap = ZC4["lid_gap"]; reach = EYE_RING["margin"] + ZC4["lid_reach"]
+    moved = 0
+    for sd in (-1, 1):
+        e = E[sd]; c = np.array(e["c"][:]); r = e["r"]
+        for i in np.flatnonzero((co[:, 0] * sd > 0) & (co[:, 1] > .035) & (np.abs(co[:, 2] - e["cz"]) < .04) &
+                                np.isin(pt, (0, PART["eye_ring"]))):
+            x, y, z = co[i]
+            d = 0. if pt[i] == PART["eye_ring"] else max(0., eye_inside(E, x, z))
+            w = (1 - sm(0, reach, d)) * sm(e["cz"] - .004, e["cz"] + .003, z)
+            if w <= 0:
+                continue
+            v = co[i] - c; L = np.linalg.norm(v)
+            want = r + gap + (L - r - gap) * (1 - w)
+            if want < L:
+                co[i] = c + v / L * want; moved += 1
+    # then the region smoothed (the shell's crumples): the points within `smooth` of the opening, over the eye's middle,
+    # move toward their neighbours' mean, those past it hold; none goes inside the ball
+    nb = neighbours(me); sel = np.zeros(len(co), bool); wsm = np.zeros(len(co))
+    for sd in (-1, 1):
+        e = E[sd]
+        for i in np.flatnonzero((co[:, 0] * sd > 0) & (co[:, 1] > .035) & (np.abs(co[:, 2] - e["cz"]) < .045) &
+                                np.isin(pt, (0, PART["eye_ring"]))):
+            x, y, z = co[i]
+            d = 0. if pt[i] == PART["eye_ring"] else max(0., eye_inside(E, x, z))
+            w = (1 - sm(EYE_RING["margin"], EYE_RING["margin"] + ZC4["lid_smooth"], d)) * sm(e["cz"] - .006, e["cz"] + .002, z)
+            if w > 0:
+                sel[i] = True; wsm[i] = w
+    idx = np.flatnonzero(sel); k = (.6 * wsm[idx])[:, None]
+    for it in range(ZC4["lid_rounds"]):
+        avg = np.array([co[nb[i]].mean(0) if nb[i] else co[i] for i in idx])
+        co[idx] = co[idx] * (1 - k) + avg * k
+        for sd in (-1, 1):
+            e = E[sd]; c = np.array(e["c"][:]); m_ = idx[np.sign(co[idx, 0]) == sd]
+            v = co[m_] - c; L = np.linalg.norm(v, axis=1); lo = e["r"] + gap * .7
+            co[m_] = np.where((L < lo)[:, None], c + v / L[:, None] * lo, co[m_])
+    set_co(me, co)
+    hlog("upper lids eased back: %d points; %d smoothed" % (moved, len(idx)))
+
+
+def repaint_mouth(head):
+    """the lips' paint and normals evened out (the bake carried dark specks along the old crease and smears): skin,
+    the lower lip a touch rosier; the line itself is the geometry's parting"""
+    me = head.data; co = mesh_co(me); pt = part_of(me); H_ = G["HEADMAT"]
+    img = H_["col"]; W, H = img.size; px = img_np(img); nx = img_np(H_["nrm"])
+    skin = G["ZC4_SKIN"]; M = MOUTH
+    inner = np.isin(pt, [PART[k] for k in ("lip_in_up", "lip_in_down", "mouth_back", "mouth_corner")])
+    vals, lip = {}, {}
+    for i in np.flatnonzero((co[:, 1] > .045) & ~inner):
+        x, z = co[i, 0], co[i, 2]
+        d = in_mouth(x, z, .004)
+        if d < 1.6:
+            vals[int(i)] = float(1 - sm(1., 1.7, d))
+            if z < lip_z(x) and in_mouth(x, z) < 1:
+                lip[int(i)] = float(1 - sm(.6, 1., in_mouth(x, z)))
+    m = np.nan_to_num(raster(me, "UVMap", vals, W, H))[..., None]
+    l_ = np.nan_to_num(raster(me, "UVMap", lip, W, H))[..., None] * ZC4["lip_k"]
+    tone = skin * (1 - l_) + skin * np.array(ZC4["lip"]) * l_
+    px[..., :3] = px[..., :3] * (1 - m) + tone * m
+    nx[..., :3] = nx[..., :3] * (1 - m * .85) + np.array([.5, .5, 1.]) * m * .85
+    np_img(img, px); np_img(H_["nrm"], nx); img.pack(); H_["nrm"].pack()
+    hlog("mouth repainted: %d points" % len(vals))
+
+
+def hair_tone(head):
+    """the hair's paint (yellow-cream in the game's light) turned to sheet 52's pale pink-cream, its light and shade
+    kept (each texel keeps its brightness)"""
+    me = head.data; H_ = G["HEADMAT"]; img = H_["col"]; W, H = img.size; px = img_np(img)
+    hair = part_of(me) == PART["hair"]
+    m = np.nan_to_num(raster(me, "UVMap", {int(i): 1. for i in np.flatnonzero(hair)}, W, H))[..., None]
+    tgt = np.array(ZC4["hair"]); L = px[..., :3] @ LUMA
+    new = np.clip(L[..., None] * (tgt / (tgt @ LUMA)), 0, 1)
+    k = m * ZC4["hair_k"]
+    before = (px[..., :3] * m).sum((0, 1)) / max(1, m.sum())
+    px[..., :3] = px[..., :3] * (1 - k) + new * k
+    after = (px[..., :3] * m).sum((0, 1)) / max(1, m.sum())
+    np_img(img, px); img.pack()
+    hlog("hair tone: mean", before.round(3), "->", after.round(3))
+
+
+LUMA = np.array([.299, .587, .114])
+
+
+def zc4_state():
+    """what later steps need from the earlier ones, kept on ZipHead as JSON (so a step can be re-run on the saved file)"""
+    import json
+    E = G["EYES"]
+    st = {"EYES": {str(sd): {k: (list(v) if hasattr(v, "__len__") else v) for k, v in e.items()} for sd, e in E.items()},
+          "MOUTH": MOUTH, "LID": LID, "ZC4_SW": G.get("ZC4_SW")}
+    bpy.data.objects["ZipHead"]["zc4_state"] = json.dumps(st, default=lambda o: o.tolist() if hasattr(o, "tolist") else list(o))
+
+
 # ---------------------------------------------------------------------------------------------------- the stage
 def fill_empty(head, names=("ZipHeadPaint", "ZipHeadNormal")):
     """every texel no face covers takes the colour of the nearest covered ones (push-pull over a pyramid), so the
@@ -1731,9 +1945,15 @@ def run_head(keep_sources=False):
     cut_mouth(head, hi)
     bake_head(head, src, hi)
     fill_empty(head)
+    own_swatches(head)
+    clear_lash_shell(head)
     split_hairline(head)
+    hair_tone(head)
     rim_uvs(head)
     mouth_uvs(head)
+    level_mouth(head)
+    ease_upper_lid(head)
+    repaint_mouth(head)
     add_lids(head)
     make_eyeballs()
     face_shapes(head)
@@ -1741,6 +1961,7 @@ def run_head(keep_sources=False):
     head_fields(head, body)
     match_tone(body, head)
     smooth_seams(head)
+    zc4_state()
     if not keep_sources:
         for n in ("HeadSrc", "HeadHigh", "BodyPre"):
             if O.get(n):

@@ -36,7 +36,58 @@ await page.evaluate(() => window.__arcade.simulate(1.5));
 await shot('play', Y, .2, 3.4, Y);
 await shot('close-front', Y, .06, 1.6, Y + Math.PI);
 await shot('close-3q', Y, .1, 1.9, Y + Math.PI - .7);
-if (info.v3 && doFeel) {
+// (task ZC4) --zc4 1: his expressions side by side (the play camera's distance and the close lens), the first making
+// (delight held, the locks thrown and settling), the same framing after the loss, a walk into a run and a turn back
+// (from the play camera and from his side), and one frame-time read. The older sections are skipped.
+const zc4 = arg('zc4', '0') === '1';
+if (info.v3 && zc4) {
+  const X = ['neutral', 'delight', 'wonder', 'joke', 'effort', 'loss', 'resolve'];
+  for (const n of X) {
+    await page.evaluate(n => { window.__vlZipV3.express(n, .3); }, n);
+    await page.evaluate(() => window.__arcade.simulate(1.3));
+    await shot(`x-${n}-play`, Y, .14, 3.2, Y + Math.PI - .5);
+    await shot(`x-${n}-close`, Y, .06, 1.5, Y + Math.PI - .25);
+  }
+  // a blink at 3 m: the frame in the middle of one
+  await page.evaluate(() => { window.__vlZipV3.express('neutral', .2); window.__arcade.simulate(1); });
+  // the first making: the play camera behind and to one side of him, his face toward the lens's side
+  const framing = async (tag, n, times) => {
+    await page.evaluate(([x, z]) => window.__arcade.pose(x, z, 2.4, .16, 3.4, 2.4 + Math.PI - .9), [x, z]);
+    await page.evaluate(() => window.__arcade.simulate(1.2));
+    await page.evaluate(n => window.__vlZipV3.express(n, .35), n);
+    let t = 0;
+    for (const at of times) { await page.evaluate(d => window.__arcade.simulate(d), Math.max(.05, at - t)); t = at; await page.screenshot({ path: `${OUT}/${P}-${tag}-t${String(Math.round(at * 100)).padStart(3, '0')}.png` }); }
+    return page.evaluate(() => window.__vlZipV3.state());
+  };
+  const mk = await framing('making', 'delight', [.1, .25, .4, .6, .9, 1.4, 2.4]);
+  console.log('making', JSON.stringify({ expr: mk.expression, crown: mk.crown.map(v => +v.toFixed(2)) }));
+  const ls = await framing('loss', 'loss', [.5, 1.5, 3.0]);
+  console.log('loss', JSON.stringify({ expr: ls.expression }));
+  await page.evaluate(() => window.__vlZipV3.express(null, .5));
+  // a walk into a run and a turn back: held keys (Shift walks); frames from the play camera and from his side
+  await page.evaluate(([x, z]) => { window.__arcade.pose(x, z, 2.4, .2, 3.4, 2.4); window.__arcade.simulate(1); }, [x, z]);
+  const legs = [['walk', ['KeyW', 'ShiftLeft', 'Shift'], 1.6], ['run', ['KeyW'], 1.6], ['turn', ['KeyS'], .9]];
+  let k = 0;
+  for (const [tag, keys, secs] of legs) {
+    for (let s2 = 0; s2 < secs - 1e-6; s2 += .15) {
+      const sp = await page.evaluate(([keys]) => { const a = window.__vlDebug.zipRig.root.position.clone(); window.__arcade.simulate(.15, { keys }); return window.__vlDebug.zipRig.root.position.distanceTo?.(a) / .15; }, [keys]);
+      if (Math.round(s2 / .15) % 2 === 0) {
+        await page.screenshot({ path: `${OUT}/${P}-move-${String(k).padStart(2, '0')}-${tag}-play.png` });
+        console.log('move', k, tag, 'speed', sp?.toFixed?.(2));
+        k++;
+      }
+    }
+  }
+  // frame time: rAF intervals for 4 s, drawing every frame
+  const ft = await page.evaluate(async () => {
+    const A = window.__arcade; const D = window.__vlDebug;
+    const ts = []; let last = performance.now();
+    await new Promise(res => { const tick = now => { ts.push(now - last); last = now; A.simulate(1 / 60); D.renderer.render(D.scene, D.camera); if (ts.length < 240) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
+    const a = ts.slice(20).sort((p, q) => p - q); return { median: a[a.length >> 1], p90: a[Math.floor(a.length * .9)], n: a.length };
+  });
+  console.log('frame time (rAF, simulate+render each frame)', JSON.stringify(ft));
+}
+if (info.v3 && doFeel && !zc4) {
   for (const f of ['calm', 'joy', 'curiosity', 'sorrow', 'courage', 'fear']) {
     await page.evaluate(f => window.__vlZipV3.feel(f, .4), f);
     await page.evaluate(() => window.__arcade.simulate(1.0));
@@ -87,7 +138,7 @@ if (info.v3 && doFeel) {
   h.check('the voice comes back and the ability stays', !st.muted && st.unlocked.includes('first-word'), JSON.stringify(st.unlocked));
 }
 // a run and a stop: the crown and the scarf trail the run, then settle
-if (info.v3) {
+if (info.v3 && !zc4) {
   await page.evaluate(([x, z]) => window.__arcade.pose(x, z, 2.4, .2, 3.4, 2.4), [x, z]);
   const idle = await page.evaluate(() => { window.__arcade.simulate(1.5); return window.__vlZipV3.state(); });
   const run = await page.evaluate(([x, z]) => { window.__arcade.simulate(1.2, { walkTo: [x - 6, z - 6] }); return window.__vlZipV3.state(); }, [x, z]);

@@ -10,6 +10,20 @@ order: `body`, `paint`, `parts`, `rig`, `head`, `export`; `UPTO` stops after the
 `"SHOT_TAG"`) to write EEVEE stills: front, side, back, three-quarter, face, and close-ups of calm, joy, sorrow and
 curiosity. About 60 s for the whole build (bakes on the CPU).
 
+### The one command sequence that rebuilds `public/characters/zip-v3.glb` (task ZC4, 20 Dec; proven twice from nothing)
+
+From `experiments/bellweather-arcade/authoring/characters/zip-v3`, with the three generator files above in `../ai/zip-v3/`:
+
+```text
+"E:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup --python-expr "import runpy,os; p=os.path.abspath('build_zip_v3.py'); runpy.run_path(p, init_globals={'UPTO':'all','__file__':p})"
+```
+
+It runs every stage (`body` .. `rig`, then `head`, i.e. `run_head()`, then `export`) in about 7.5 minutes on Desmic's
+PC (`BUILD OK in 438 s`) and writes the glb and json into `public/characters/`. Pass `'OUT': '<folder>/zip-v3.glb'` to
+write elsewhere first and copy after looking. Then save the scene as `zip-v3.blend` without the sculpts (delete
+`SculptSrc`, `SculptBody`, `SculptCrown`, `ZipRawPaint`, purge, save compressed: about 12 MB; with them it is 136 MB).
+The exporter's warning "Mesh ZipHead is not valid" is old (ZC3) and harmless in the game.
+
 ## What each stage does
 
 - **body**: imports the sculpt and the textured model in one frame (turned to face +Y, scaled to a 1.55 m skull top),
@@ -43,6 +57,19 @@ curiosity. About 60 s for the whole build (bakes on the CPU).
   about 950 KB.
 
 ## The face
+
+**Since ZC4 (20 Dec)**: the head's after-bake steps make the face sit at rest and act (all in `run_head()`, the
+`ZC4` dict holds every number): the generator's black lash shell is painted out to skin; the parting line is levelled
+(corners 6.5 mm down: closed and level at rest, not a smile) and the lips' region smoothed and repainted; the upper
+lid's overhang is eased back to 1.6 mm over the ball and smoothed; the lid caps rest a little over the top of the
+iris with a 1.3 mm dark lash row at their edge (lid shade skin above); the balls look straight ahead at rest and the
+iris is drawn from the front, centred in the opening; the mouth's pocket is warm; the hair recoloured to sheet 52's
+pale pink-cream. The shapes are stronger (`ZC4.gain`, so they read from 3 m), the brows' move stops below the
+hairline, `wide` and `squint` move the lid caps, and four one-sided shapes were added: `smileL`, `smileR`,
+`browUpL`, `browUpR` (L = his left, -x). 18 shapes. The game's named expressions (neutral, delight, wonder, joke,
+effort, loss, resolve) are mixes of these plus head, chest and eye aims: `src/zip/zip-expressions.ts`.
+The scarf (`SCARF.zc4`): looser, deeper collar, a larger knot, one tail hanging down his chest from the knot and one
+over his left shoulder down his back, both about 30 cm.
 
 Shape keys (morph targets), since ZC3 all on `ZipHead`: `blink`, `blinkL`, `blinkR`, `wide`, `squint`, `open`,
 `smile`, `frown`, `pucker`, `ee`, `press`, `browUp`, `browSad`, `browAngry` (the lids are caps of skin that slide down

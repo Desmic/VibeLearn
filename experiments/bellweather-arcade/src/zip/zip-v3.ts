@@ -6,6 +6,7 @@ import { createSpringChains, type ChainSpec } from '../kit/spring-chain';
 import { proceduralClips, ZIP_FORM, type BoneName, type ZipRig } from '../zip-rig';
 import { createZipMotion } from './zip-motion';
 import { ZIP_HERO_MOVE } from './zip-hero';
+import { ZIP_V3_EXPRESSIONS, ZIP_V3_FEELING_FACE, ZIP_V3_LIDS, type ZipExpression } from './zip-expressions';
 import { ZIP_V3_ABILITIES, ZIP_V3_FEELING_OF, ZIP_V3_FEELINGS, ZIP_V3_SPRINGS, ZIP_V3_VOICE_TAKEN, ZIP_V3_WIND } from '../worlds/zip-v3-feelings';
 
 // (task ZC1, part 2, ?zip=v3) Zip v3: the model of 20 Dec (authoring/characters/zip-v3/build_zip_v3.py:
@@ -41,7 +42,16 @@ export const ZIP_V3_LOOK = { fill: .12, rim: .1, normalScale: .9, tint: '#ebe3da
 /** his hands at rest, open and easy (radians each finger bone opens from the model's curl: knuckle, middle; the thumb) */
 export const ZIP_V3_HANDS = { knuckle: .2, middle: .32, thumb: .12 };
 /** his eyes: how far they turn (radians: side to side, up and down), and their idle glances (every few seconds) */
-export const ZIP_V3_EYES = { yaw: .32, pitch: .2, glanceEvery: [1.2, 3.5] as [number, number], glance: .55, speed: 14 };
+export const ZIP_V3_EYES = { yaw: .32, pitch: .2, glanceEvery: [1.2, 3.5] as [number, number], glance: .55, speed: 14, lead: .35 };
+/** (ZC4) how he moves on the clips: ZIP_HERO_MOVE, with a turn that takes its time (the body follows the heading over
+ *  `pivot` s, the head leads further, he banks into it), the run leaning and striding, and the stop's arms kept low */
+export const ZIP_V3_MOVE = { ...ZIP_HERO_MOVE, pivot: .17, lead: .16, leadMax: .55, bank: .035, bankMax: .2, arms: .28, swing: 0, armFwd: .28, elbow: .85, runLean: .2, stride: .22 };
+/** (ZC4) follow-through: the air he runs through drags the scarf and the crown (m/s2 per m/s of his speed, on top of
+ *  the breeze); a stop or a landing throws the locks (kick per m/s2 of braking, past `from`); an expression's kick */
+/** (ZC4) the crown's locks softer and freer than ZIP_V3_SPRINGS (so a stop or a landing is seen to spring in them,
+ *  apart from the head), the scarf's tails freer to trail */
+export const ZIP_V3_SPRING_ZC4 = { crown: { k: 90, c: 6, max: .75, wind: .22 }, scarf: { k: 22, c: 3.4, max: 1.7 } };
+export const ZIP_V3_FOLLOW = { scarfDrag: 7, crownDrag: 3, stopKick: .05, stopFrom: 5, kick: 240, kickUp: .7, kickSecs: .12 };
 
 export interface ZipV3Extra {
   /** a feeling by his name or the story's (ZIP_V3_FEELING_OF); flows over `secs` */
@@ -54,8 +64,11 @@ export interface ZipV3Extra {
   look(x: number | null, y?: number): void;
   /** the breeze (world, m/s2 on light pieces); null: the city's own (ZIP_V3_WIND) */
   wind(w: [number, number, number] | null): void;
+  /** an expression (ZIP_V3_EXPRESSIONS: neutral, delight, wonder, joke, effort, loss, resolve) blended to over `secs`
+   *  and held until the next, or null: the feeling's own face again */
+  express(name: string | null, secs?: number): void;
   /** for tests */
-  state(): { feeling: string; muted: boolean; unlocked: string[]; crown: number[]; scarf: number[]; height: number };
+  state(): { feeling: string; expression: string | null; muted: boolean; unlocked: string[]; crown: number[]; scarf: number[]; height: number };
 }
 
 export async function loadZipV3(base = '/characters/zip-v3', low = false): Promise<(ZipRig & { v3: ZipV3Extra }) | null> {
@@ -233,13 +246,13 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
 
   // ---------------------------------------------------------------- motion, follow-through, face, patterns
   const base = poseBase(ORDER.map(n => bones[n]));
-  const motion = createZipMotion({ root, bones: bones as Record<BoneName, T.Bone>, J, mixer, actions, base, k, M: ZIP_HERO_MOVE, afterMix });
+  const motion = createZipMotion({ root, bones: bones as Record<BoneName, T.Bone>, J, mixer, actions, base, k, M: ZIP_V3_MOVE, afterMix });
   const SP = ZIP_V3_SPRINGS;
   const chainSpecs: ChainSpec[] = [];
   const locks = ORDER.filter(n => /^Lock\d1$/.test(n));
-  for (const n of locks) { const b2 = bones[n.slice(0, -1) + '2']; chainSpecs.push({ bones: [bones[n], b2], tip: b2.position.clone(), ...SP.crown }); }
+  for (const n of locks) { const b2 = bones[n.slice(0, -1) + '2']; chainSpecs.push({ bones: [bones[n], b2], tip: b2.position.clone(), ...SP.crown, ...ZIP_V3_SPRING_ZC4.crown }); }
   const scarfTails = ['A', 'B'].filter(x => bones[`Scarf${x}1`]);
-  for (const x of scarfTails) { const b3 = bones[`Scarf${x}3`]; chainSpecs.push({ bones: [bones[`Scarf${x}1`], bones[`Scarf${x}2`], b3], tip: b3.position.clone(), ...SP.scarf }); }
+  for (const x of scarfTails) { const b3 = bones[`Scarf${x}3`]; chainSpecs.push({ bones: [bones[`Scarf${x}1`], bones[`Scarf${x}2`], b3], tip: b3.position.clone(), ...SP.scarf, ...ZIP_V3_SPRING_ZC4.scarf }); }
   // the scarf keeps off his back: a sphere inside his chest, as large as the tails' rest allows
   const chestC = new T.Vector3(0, .02, .0), colR = (() => {
     bones.Chest.getWorldPosition(wp); wp.add(chestC); let r = .2;
@@ -264,11 +277,23 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
   let feeling = 'calm', muted = false, crownLift = 0, crownLiftWant = 0, crownBright = 0, crownBrightWant = 0, ringK = 1, ringWant = 1, pulseK = 0, blinkT = 2.5, blinkK = 0, t = 0;
   const unlocked: string[] = [];
   let formLift = 0;
+  // (ZC4) the held expression, its head and chest, and the follow-through's own state
+  /** chosen: the expression the game asked for (express); expr: the one worn now (chosen, else the feeling's) */
+  let chosen: ZipExpression | null = null, expr: ZipExpression | null = null, exprName: string | null = null, exprT = 0, faceRate = 6, kickK = 0;
+  const headNow = new T.Vector3(), headWant = new T.Vector3(), chestNow = new T.Vector3(), chestWant = new T.Vector3();
+  const lastPos = new T.Vector3(), vel = new T.Vector3(), airW = new T.Vector3(), crownW = new T.Vector3(), kickDir = new T.Vector3();
+  let havePos = false; const LD = ZIP_V3_LIDS, FO = ZIP_V3_FOLLOW;
   const ringBase = ringMat.color.clone();
   const applyFeeling = (name: string, secs: number) => {
     const F = ZIP_V3_FEELINGS[name] ?? ZIP_V3_FEELINGS.calm; feeling = ZIP_V3_FEELINGS[name] ? name : 'calm';
     pat.set(F.pattern, secs);
-    for (const n of shapeNames) shapeWant[n] = F.face[n] ?? 0;
+    const ff = ZIP_V3_FEELING_FACE[feeling];
+    const own: ZipExpression = typeof ff === 'string' ? ZIP_V3_EXPRESSIONS[ff] ?? { face: {} } : { face: ff ?? F.face };
+    const was = expr; expr = chosen ?? own;
+    if (expr !== was) { exprT = 0; if (!chosen && expr.kick && was) kickK = Math.max(kickK, expr.kick * .7); }
+    headWant.set(...(expr.head ?? [0, 0, 0])); chestWant.set(...(expr.chest ?? [0, 0, 0]));
+    const face = expr.face;
+    for (const n of shapeNames) shapeWant[n] = face[n] ?? 0;
     if (muted) shapeWant.press = Math.max(shapeWant.press ?? 0, ZIP_V3_VOICE_TAKEN.press), shapeWant.open = 0;
     crownLiftWant = F.crown.lift + formLift + (muted ? ZIP_V3_VOICE_TAKEN.crown : 0); crownBrightWant = F.crown.bright;
     ringWant = F.ring * (muted ? ZIP_V3_VOICE_TAKEN.ring : 1);
@@ -278,32 +303,61 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
 
   function update(dt: number, speed: number, reduced: boolean) {
     t += dt;
-    motion.update(dt, speed, reduced);
+    const mf = motion.update(dt, speed, reduced);
+    exprT += dt;
+    // the expression's head and chest, over the clips and the motion
+    const hk = 1 - Math.exp(-dt * faceRate * .6);
+    headNow.lerp(headWant, hk); chestNow.lerp(chestWant, hk);
+    if (!reduced) {
+      bones.Head.quaternion.multiply(eyeQ.setFromEuler(eyeE.set(headNow.x, headNow.y, headNow.z)));
+      bones.Chest.quaternion.multiply(eyeQ.setFromEuler(eyeE.set(chestNow.x, chestNow.y, chestNow.z)));
+    }
     root.updateMatrixWorld(true);
+    // his speed through the air (world), for the drag on the scarf and the crown
+    root.getWorldPosition(wp);
+    if (havePos && dt > 0) vel.subVectors(wp, lastPos).divideScalar(dt).setY(0); else vel.set(0, 0, 0);
+    if (vel.lengthSq() > 100) vel.setLength(10);
+    lastPos.copy(wp); havePos = true;
+    // a stop throws the locks (braking past stopFrom m/s2), as an expression's kick does
+    if (mf.accel < -FO.stopFrom) kickK = Math.max(kickK, Math.min(1, (-mf.accel - FO.stopFrom) * FO.stopKick));
     // the breeze: the city's (or the one given), gusting
     if (windOverride) windW.copy(windOverride);
     else windW.copy(windBase).multiplyScalar(ZIP_V3_WIND.strength * (1 + ZIP_V3_WIND.gust * Math.sin(t * ZIP_V3_WIND.gustHz * 6.283) * Math.sin(t * ZIP_V3_WIND.gustHz * 2.7 + 1.3)));
     const kk = 1 - Math.exp(-dt * 2.5);
     crownLift += (crownLiftWant - crownLift) * kk; crownBright += (crownBrightWant - crownBright) * kk; ringK += (ringWant - ringK) * kk;
     if (!reduced) {
-      crownChains.update(dt, windW, crownLift);
-      scarfChains.update(dt, windW, 0);
+      // the kick: up and back from his face for a moment, then the springs settle it
+      kickDir.set(0, FO.kickUp, 1).applyQuaternion(root.getWorldQuaternion(eyeQ)).normalize();
+      crownW.copy(windW).addScaledVector(vel, -FO.crownDrag).addScaledVector(kickDir, FO.kick * kickK);
+      kickK = Math.max(0, kickK - dt / FO.kickSecs);
+      airW.copy(windW).addScaledVector(vel, -FO.scarfDrag);
+      crownChains.update(dt, crownW, crownLift);
+      scarfChains.update(dt, airW, 0);
     }
     // the face: the feeling's shapes, flowing; a blink every few seconds
-    blinkT -= dt; if (blinkT <= 0) { blinkK = 1; blinkT = 2.5 + Math.random() * 4; }
-    const bl = blinkK > 0 ? Math.sin(Math.PI * (1 - blinkK)) : 0; blinkK = Math.max(0, blinkK - dt / .16);
-    const fk = 1 - Math.exp(-dt * 6);
-    for (const n of shapeNames) { shapeNow[n] += (shapeWant[n] - shapeNow[n]) * fk; setShape(n, n === 'blink' ? Math.min(1, shapeNow[n] + bl) : shapeNow[n]); }
+    // a blink: down, held shut a moment, up (long enough to be seen at 3 m); slower when a look is held
+    const held = !!(expr?.still != null && exprT > expr.still);
+    const be = expr?.blinkEvery ?? [2.5, 6.5];
+    blinkT -= dt; if (blinkT <= 0) { blinkK = 1; blinkT = be[0] + Math.random() * (be[1] - be[0]); }
+    const bu = 1 - blinkK, half = (LD.blink - LD.hold) / 2 / LD.blink, bl = blinkK <= 0 ? 0 : bu < half ? Math.sin(bu / half * Math.PI / 2) : bu < 1 - half ? 1 : Math.sin((1 - bu) / half * Math.PI / 2);
+    blinkK = Math.max(0, blinkK - dt / LD.blink);
+    const fk = 1 - Math.exp(-dt * faceRate);
+    // the upper lids follow the eyes down
+    const follow = Math.max(0, -eyeNow.y) * LD.follow;
+    for (const n of shapeNames) { shapeNow[n] += (shapeWant[n] - shapeNow[n]) * fk; setShape(n, n === 'blink' ? Math.min(1, Math.max(0, shapeNow[n] + follow) + bl * (1 - Math.max(0, shapeNow[n] + follow))) : shapeNow[n]); }
     // the eyes: where they are told to look (look), else an easy glance now and then; a quick turn, as eyes move
     glanceT -= dt;
-    if (!eyeHold && glanceT <= 0) {
+    if (!eyeHold && !held && glanceT <= 0) {
       glanceT = E.glanceEvery[0] + Math.random() * (E.glanceEvery[1] - E.glanceEvery[0]);
       eyeAim.set((Math.random() * 2 - 1) * E.glance, (Math.random() * 2 - 1) * E.glance * .6);
       if (Math.random() < .35) eyeAim.set(0, 0);
     }
     if (eyeHold) eyeAim.copy(eyeHold);
+    else if (expr?.eyes && (held || exprT < 1.2 || expr.still == null)) eyeAim.set(expr.eyes[0], expr.eyes[1]);
     eyeNow.lerp(eyeAim, 1 - Math.exp(-dt * E.speed));
-    eyeE.set(eyeNow.y * E.pitch, -eyeNow.x * E.yaw, 0); eyeQ.setFromEuler(eyeE);
+    // in a turn the eyes go first (toward the turn), the head after them (zip-motion's lead), the body last
+    const ex = T.MathUtils.clamp(eyeNow.x - (reduced ? 0 : mf.lead / ZIP_V3_MOVE.leadMax) * E.lead * 2, -1, 1);
+    eyeE.set(eyeNow.y * E.pitch, -ex * E.yaw, 0); eyeQ.setFromEuler(eyeE);
     for (const b of eyeBones) b.quaternion.copy(eyeQ);
     pat.update(reduced ? 0 : dt);
     crownLight.col.value.copy(pat.colour); crownLight.k.value = crownBright * .5 * (.6 + .4 * pat.glow);
@@ -313,12 +367,20 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean): ZipRig & { v
 
   const forms = { chest: 0, cage: 0, wings: 0, signal: 0 };
   const v3: ZipV3Extra = {
-    feel(name, secs = 1.2) { applyFeeling(name ? ZIP_V3_FEELING_OF[name] ?? name : 'calm', secs); },
+    feel(name, secs = 1.2) { faceRate = 3 / Math.max(.15, secs); applyFeeling(name ? ZIP_V3_FEELING_OF[name] ?? name : 'calm', secs); },
+    express(name, secs = .5) {
+      const X = name ? ZIP_V3_EXPRESSIONS[name] : null;
+      if (name && !X) { console.warn('[zip] no expression', name); return; }
+      chosen = X; exprName = X ? name : null; faceRate = 3 / Math.max(.12, secs);
+      if (X?.kick) kickK = Math.max(kickK, X.kick);
+      if (X?.eyes) glanceT = 2.5;
+      applyFeeling(feeling, secs);
+    },
     voice(taken) { if (muted === taken) return; muted = taken; pat.mute(taken ? 1 : 0); applyFeeling(feeling, .8); if (!taken) pulseK = 1; },
     unlock(id) { const A = ZIP_V3_ABILITIES[id]; if (!A || unlocked.includes(id)) return; unlocked.push(id); formLift += A.crownLift ?? 0; marks(); applyFeeling(feeling, .8); },
     wind(w) { windOverride = w ? new T.Vector3(...w) : null; },
     look(x, y = 0) { eyeHold = x == null ? null : new T.Vector2(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))); },
-    state() { return { feeling, muted, unlocked: [...unlocked], crown: crownChains.bends(), scarf: scarfChains.bends(), height: info.height }; },
+    state() { return { feeling, expression: exprName, muted, unlocked: [...unlocked], crown: crownChains.bends(), scarf: scarfChains.bends(), height: info.height }; },
   };
   return {
     root, skeleton, bones: bones as ZipRig['bones'], mixer, actions, update,
