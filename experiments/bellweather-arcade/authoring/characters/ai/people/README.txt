@@ -14,7 +14,8 @@ mira-hy3d-oneshot-20261220.glb
 elder-hy3d-oneshot-20261220.glb
   The old man of the glass flowers. Same day, same generator and settings. Inputs:
   authoring/concepts/hy3d-in/elder-front-20261220.png, elder-side-20261220.png, elder-back-20261220.png (crops of
-  concept sheet 55). Purpose: the source for the game's old man at the morning's first stop (task PM1).
+  concept sheet 55). 1,491,776 triangles, 85 MB; the viewer failed to load it and the download came
+  only on the third request, about 8 minutes after the click. Purpose: the source for the game's old man at the morning's first stop (task PM1).
 
 The child (sheet 56) is not generated yet: the front view failed three times with "Detection failed". By Desmic's
 word of 18 December that message is usually his VPN hanging, not the site refusing the picture: retry.
