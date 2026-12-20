@@ -593,7 +593,8 @@ def stage_eyes():
 # pupil, a highlight; seen from the front through a cap the picture is laid on) and the upper lids (in ZipHead: a
 # shell of skin just outside each ball, its edge the lash line; built closed over the eye and turned up out of sight
 # for the rest; the game turns it down by its bone, LidL / LidR) ──
-IRIS = {'tex': 1024, 'cap': .0125, 'iris': .0076, 'pupil': .0034, 'ring': .0011, 'look': .55,
+IRIS = {'tex': 1024, 'cap': .0125, 'iris': .0076, 'pupil': .0034, 'ring': .0011, 'look': .12,     # (r4: was .55 toward the openings' middles, which sit 6 mm outward: the eyes splayed)
+       
         'col': {'sclera': (.95, .94, .93), 'iris_in': (.22, .78, .78), 'iris_out': (.06, .50, .55), 'ring': (.03, .12, .15),
                 'pupil': (.02, .03, .04), 'shine': (1, 1, 1)}}
 
@@ -677,8 +678,8 @@ def stage_eyeparts():
     lids = {}
     for side in ('R', 'L'):
         s = 1 if side == 'R' else -1; E = eyes[side]; C = Vector(E['c']); r = E['r'] + EYE['lid']
-        xi, xo = EYE['inner'][0] - .002, EYE['outer'][0] + .002
-        cols, rows = 22, 12; grid = []
+        xi, xo = EYE['inner'][0] - .002, EYE['outer'][0] + .0006      # (r4: the outer end barely past the corner: it showed there as a fold)
+        cols, rows = 22, 14; grid = []
         for i in range(cols + 1):
             ax_ = xi + (xo - xi) * i / cols; x = s * ax_
             zt, zb, zm = eye_top_z(s, np.array([x]))
@@ -702,7 +703,7 @@ def stage_eyeparts():
             for j in range(rows):
                 a, b, c, d = V[i][j], V[i + 1][j], V[i + 1][j + 1], V[i][j + 1]
                 for tri in ((a, b, c), (a, c, d)):
-                    f = bm.faces.new(tri if s > 0 else tri[::-1]); f[part] = 30 if j >= rows - 2 else 20     # (the last rows: the lash)
+                    f = bm.faces.new(tri if s > 0 else tri[::-1]); f[part] = 30 if (j >= rows - 1 and 1 <= i < cols - 1) else 20     # (r4: one fine row for the lash, not at the corners)
         lids[side] = {'c': list(C), 'close': close}
         log('lid', side, 'turns %.1f deg to close' % math.degrees(close))
     bm.to_mesh(hd.data); bm.free(); hd.data.update()
@@ -872,20 +873,29 @@ def stage_mouth():
             row = []
             for x in xs:
                 h = front_hit(x, mouth_z(x) + (.002 if top else -.002)); yy = (h.y if h else yf) - T_ - .006 * (x / half) ** 2
-                q = bm.verts.new((x, yy, mouth_z(x) * 0 + cz + zz)); q[lipL] = sd; row.append(q)
+                q = bm.verts.new((x, yy, mouth_z(x) * 0 + cz + zz * (1 - .25 * (x / half) ** 6 if top else 1))); q[lipL] = sd; row.append(q)   # (r4: the row's very ends eased: they read as fangs)
             rows.append(row)
         fs = []
         for i in range(len(xs) - 1):
             f = bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i])); f[part] = tag; fs.append(f)
         for f in fs: f.normal_update()
         orient(fs, lambda c: Vector((0, 1, 0)))
-    teeth(True, .0035, .0002, 41, 1, .0175)
+    teeth(True, .0046, -.0008, 41, 1, .0185)        # (r4: taller and wider, so one clean row reaches the corners in a smile)
     teeth(False, -.0002, -.0026, 42, 2, .0150)
     tg = bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=8, radius=1)
     tc = Vector((0, yf - .015, cz - .0062))
     for w in tg['verts']:
         w.co = tc + Vector((w.co.x * .0125, w.co.y * .011, w.co.z * .0035 if w.co.z > 0 else w.co.z * .002)); w[lipL] = 2
     for f in {f for w in tg['verts'] for f in w.link_faces}: f[part] = 43
+    # (r4) a dark cup behind it all: where the bag's rings pinch at the corners some faces could not be made, and the
+    # world showed through; this backs every gap with the bag's colour
+    cup = bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1)
+    cc_ = Vector((0, yf - .0135, cz - .0015))
+    for w in cup['verts']:
+        w.co = cc_ + Vector((w.co.x * .023, w.co.y * .0095, w.co.z * .0105)); w[lipL] = 0
+    cfs = list({f for w in cup['verts'] for f in w.link_faces})
+    for f in cfs: f[part] = 45; f.normal_update()          # (45: the cup, the bag's colour)
+    orient(cfs, lambda c: cc_ - c)                                     # (inward: seen from the mouth)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3], quad_method='BEAUTY', ngon_method='BEAUTY')
     bm.to_mesh(me); bm.free(); me.update()
     log('mouth: head now', len(me.polygons), 'tris')
@@ -1005,10 +1015,10 @@ def stage_shapes():
 # ── the head's paint: unwrapped (the strip u > .95 kept for flat swatches: the mouth's inside, the lids, the rims),
 # its colour baked from Meshy's painted 30k model and its normals from the full-detail sculpt ──
 SW = {40: ('bag', .05), 41: ('teeth', .15), 42: ('teeth', .15), 43: ('tongue', .25), 44: ('inlip', .35), 20: ('lid', .45),
-      30: ('lash', .55), 11: ('lash', .55), 12: ('lash', .55), 1: ('lowlid', .75), 2: ('lowlid', .75)}
+      45: ('bag', .05), 30: ('lash', .55), 11: ('rim', .65), 12: ('rim', .65), 1: ('lowlid', .75), 2: ('lowlid', .75)}   # (r4: the upper rims a shaded skin, not lash: the lash line is the lid's own edge)
 # (r2: the inside a deep warm rose-brown, not black; the teeth a clear pale band; the tongue's colour seen)
 SWATCH = {'bag': (.34, .16, .16), 'teeth': (.96, .94, .90), 'tongue': (.74, .38, .40), 'inlip': (.64, .36, .35),
-          'lash': (.10, .07, .07)}
+          'lash': (.16, .11, .09)}
 
 
 def stage_unwrap():
@@ -1123,6 +1133,11 @@ def stage_paint():
         eyeish = lambda c: (c[:, 2] > c[:, 0] * .92) | (c.sum(1) > 2.45)
         fill(zone, col, keep=eyeish)
         log('paint: round eye', s, int(zone.sum()), 'faces; skin', col.round(3))
+        # (r4) Meshy's painted liner above the opening (a thick brown band at the close-up): to the skin round it; the
+        # lash line is the lid's own fine edge
+        top = inside_poly(fc[:, [0, 2]], eye_outline(s, grow=.0048)) & (fc[:, 2] > (EYE['inner'][1] + EYE['outer'][1]) / 2 - .001) & (fc[:, 1] > .03) & (fp == 0)
+        fill(top, col, keep=lambda c: c.sum(1) < 1.55)
+        log('paint: liner above eye', s, int(top.sum()), 'faces')
     # the brows: the bake's light streaks along their top edges turned to the brows' own brown
     bz = (fc[:, 2] > 1.437) & (fc[:, 2] < 1.468) & (np.abs(fc[:, 0]) > .012) & (np.abs(fc[:, 0]) < .08) & (fc[:, 1] > .03) & (fp == 0)
     cols = []
@@ -1174,11 +1189,100 @@ def stage_paint():
     shade = np.clip((1 - l) * 1.4, 0, .5)
     px[HM, :3] = np.clip((pearl * (1 - shade) + violet * shade) * (.85 + .15 * l), 0, 1)
     log('paint: hair %d faces, %d px to pearl' % (hf.sum(), HM.sum()), pearl.round(3))
+    # (r4) the brows drawn again: the film's close-up showed Meshy's as flat blocks with a ragged lower edge. Their
+    # place is measured (the dark paint's height across the brow), cleared to the forehead's skin (grown in from round
+    # it), and a new brow painted on it in the face's own space: tapered from the inner end to a fine tail, soft-edged,
+    # a warm pearl-brown that sits with the hair
+    hco = coords(me); B = BROW
+    box = (fc[:, 2] > 1.428) & (fc[:, 2] < 1.49) & (np.abs(fc[:, 0]) > .004) & (np.abs(fc[:, 0]) < .095) & (fc[:, 1] > .02) & (fp == 0)
+    pix = []                                                       # (rows, cols, xyz) per face in the box
+    for i in np.nonzero(box)[0]:
+        vs = list(me.polygons[i].vertices); uvs = fuv[i]
+        for k in range(1, len(vs) - 1):
+            R_ = tri_bary([uvs[0], uvs[k], uvs[k + 1]], n)
+            if R_ is None or not len(R_[0]): continue
+            r, c, wa, wb, wc = R_
+            pix.append((r, c, wa[:, None] * hco[vs[0]] + wb[:, None] * hco[vs[k]] + wc[:, None] * hco[vs[k + 1]]))
+    rr = np.concatenate([q[0] for q in pix]); cc = np.concatenate([q[1] for q in pix]); P3 = np.concatenate([q[2] for q in pix])
+    lumS = float(np.mean(skin)); lum = px[rr, cc, :3].mean(1)
+    dark = (lum < lumS * .8) & (P3[:, 2] > 1.432) & (P3[:, 2] < 1.475)
+    fit = {}
+    for sd in (1, -1):
+        m_ = dark & (np.abs(P3[:, 0]) < .082)           # (both sides together: one brow shape, mirrored)
+        ax = np.abs(P3[m_, 0]); zz = P3[m_, 2]
+        bins = np.linspace(.012, .085, 12); mid = []; xs_ = []
+        for b0, b1 in zip(bins[:-1], bins[1:]):
+            k_ = (ax >= b0) & (ax < b1)
+            if k_.sum() > 20: mid.append(np.median(zz[k_])); xs_.append((b0 + b1) / 2)
+        cf = np.polyfit(xs_, mid, 2) if len(xs_) >= 3 else np.array([0, 0, 1.452])
+        x_in = float(np.percentile(ax, 3)) if len(ax) else .016; x_out = float(np.percentile(ax, 97)) if len(ax) else .075
+        fit[sd] = (cf, x_in, x_out)
+        log('paint: brow', sd, 'from x %.4f to %.4f, centre z at the middle %.4f' % (x_in, x_out, np.polyval(cf, (x_in + x_out) / 2)))
+    # clear: the dark paint and a few pixels round it (its pale halo too), grown in from the skin round it
+    M = np.zeros((n, n), bool); M[rr[dark], cc[dark]] = True
+    for _ in range(B['grow']): M = M | np.roll(M, 1, 0) | np.roll(M, -1, 0) | np.roll(M, 1, 1) | np.roll(M, -1, 1)
+    inbox = np.zeros((n, n), bool); inbox[rr, cc] = True; M &= inbox
+    if M.any():
+        ys_, xs2 = np.nonzero(M); r0, r1, c0, c1 = max(ys_.min() - 4, 0), min(ys_.max() + 5, n), max(xs2.min() - 4, 0), min(xs2.max() + 5, n)
+        A = px[r0:r1, c0:c1, :3].copy(); m_ = M[r0:r1, c0:c1]; A[m_] = skin
+        for _ in range(500):
+            Bv = (np.roll(A, 1, 0) + np.roll(A, -1, 0) + np.roll(A, 1, 1) + np.roll(A, -1, 1)) / 4
+            A[m_] = Bv[m_]
+        px[r0:r1, c0:c1, :3] = A
+    # paint the new brows
+    col = np.array(B['colour'])
+    for sd in (1, -1):
+        cf, x_in, x_out = fit[sd]
+        ax = P3[:, 0] * sd; t = (ax - x_in) / max(x_out - x_in, 1e-3)
+        zc = np.polyval(cf, np.clip(ax, x_in, x_out)) + B['lift']
+        hh = B['half'] * (1 - B['taper'] * np.clip(t, 0, 1) ** 1.4)
+        a_ = np.clip((hh + B['soft'] - np.abs(P3[:, 2] - zc)) / (2 * B['soft']), 0, 1)
+        a_ *= np.clip((t + .04) / .1, 0, 1) * np.clip((1.04 - t) / .12, 0, 1) * B['alpha']
+        a_ = a_ * a_ * (3 - 2 * a_)
+        k_ = a_ > .003
+        px[rr[k_], cc[k_], :3] = px[rr[k_], cc[k_], :3] * (1 - a_[k_, None]) + col * a_[k_, None]
+    log('paint: brows drawn again (%d px cleared)' % M.sum())
+    # (r4) the neck: Meshy's paint ran in vertical streaks there; under the jaw it eases to the neck's own even tone
+    nk = ((fc[:, 2] < 1.335) | ((fc[:, 2] < 1.39) & (fc[:, 1] < .03))) & (fp == 0) & ~hf      # (under the chin, and the neck's sides and back: not the mouth)
+    npx = []
+    for i in np.nonzero(nk)[0]:
+        vs = list(me.polygons[i].vertices); uvs = fuv[i]
+        for k in range(1, len(vs) - 1):
+            R_ = tri_bary([uvs[0], uvs[k], uvs[k + 1]], n)
+            if R_ is None or not len(R_[0]): continue
+            r, c, wa, wb, wc = R_
+            npx.append((r, c, (wa[:, None] * hco[vs[0]] + wb[:, None] * hco[vs[k]] + wc[:, None] * hco[vs[k + 1]])))
+    if npx:
+        nr_ = np.concatenate([q[0] for q in npx]); nc_ = np.concatenate([q[1] for q in npx]); nz_ = np.concatenate([q[2] for q in npx])
+        tone = np.median(px[nr_, nc_, :3], 0)
+        tone = np.array((.83, .75, .69)) / 1.06            # (r4 after3: the region's own median read grey; the body's seam tone, warm)
+        # (its fine scratches too: the region smoothed by diffusion within itself, then eased toward the even tone)
+        Mn = np.zeros((n, n), bool); Mn[nr_, nc_] = True
+        ys_, xs2 = np.nonzero(Mn)
+        for _ in range(1):
+            r0, r1, c0, c1 = max(ys_.min() - 2, 0), min(ys_.max() + 3, n), max(xs2.min() - 2, 0), min(xs2.max() + 3, n)
+            A = px[r0:r1, c0:c1, :3].copy(); m_ = Mn[r0:r1, c0:c1]
+            for _ in range(60):
+                Bv = (np.roll(A, 1, 0) + np.roll(A, -1, 0) + np.roll(A, 1, 1) + np.roll(A, -1, 1)) / 4
+                A[m_] = Bv[m_]
+            sm_ = px.copy(); sm_[r0:r1, c0:c1, :3] = A
+        k2 = np.clip((1.352 - nz_[:, 2]) / .03, 0, 1)[:, None]        # (feathered: a hard jagged edge showed along the jaw)
+        k2 = np.maximum(k2, (nz_[:, 1] < .03)[:, None] * np.clip((1.39 - nz_[:, 2]) / .02, 0, 1)[:, None])
+        px[nr_, nc_, :3] = px[nr_, nc_, :3] * (1 - k2) + sm_[nr_, nc_, :3] * k2
+        k_ = np.clip((1.345 - nz_[:, 2]) / .04, 0, 1)[:, None] * .8
+        k_ = k_ * np.clip((nz_[:, 1] + .2) / .2, 0, 1)[:, None]
+        px[nr_, nc_, :3] = px[nr_, nc_, :3] * (1 - k_) + tone * k_
+        log('paint: neck evened', len(nr_), 'px to', tone.round(3))
+    # (r4) Meshy's orange dabs on the face (the nose's bridge, over the lip, the chin): to the skin round them
+    fz = (fc[:, 1] > .05) & (fc[:, 2] > 1.31) & (fc[:, 2] < 1.43) & (np.abs(fc[:, 0]) < .04) & (fp == 0)
+    fz &= ~((np.abs(fc[:, 2] - 1.362) < .006) & (np.abs(fc[:, 0]) < .034))          # (not the lips)
+    fill(fz, sample(fz), keep=lambda c: (c[:, 0] - c[:, 2] > .40) & (c[:, 1] > c[:, 2] * 1.15))
+    log('paint: orange dabs cleared in', int(fz.sum()), 'faces')
     # the swatches (u > .95): their faces' own uv is one point each; paint the strip's bands
     lidcol = sample(np.array([(abs(abs(p[0]) - .038) < .01 and 1.428 < p[2] < 1.436 and p[1] > .03) for p in fc]) & (fp == 0))
-    sw = dict(SWATCH); sw['lid'] = tuple(lidcol); sw['lowlid'] = tuple(np.array(lidcol) * .72)
+    sw = dict(SWATCH); sw['lid'] = tuple(lidcol); sw['lowlid'] = tuple(np.array(lidcol) * .72); sw['rim'] = tuple(np.array(lidcol) * np.array([.55, .5, .5]))
     lin = lambda c: np.asarray(c)        # (the picture's pixels are stored as they show)
-    for key, v in {'bag': .05, 'teeth': .15, 'tongue': .25, 'inlip': .35, 'lid': .45, 'lash': .55, 'lowlid': .75}.items():
+    for key, v in {'bag': .05, 'teeth': .15, 'tongue': .25, 'inlip': .35, 'lid': .45, 'lash': .55, 'rim': .65, 'lowlid': .75}.items():
         r0, r1 = int((v - .035) * n), int((v + .035) * n); c0 = int(.95 * n)
         px[r0:r1, c0:, :3] = lin(sw[key]); px[r0:r1, c0:, 3] = 1
     im.pixels.foreach_set(px.ravel()); im.pack()
@@ -1198,8 +1302,10 @@ def mat_image(m, sock):
 # Its low frequencies are measured on the surface (each face's mean, carried to the vertices and smoothed over the
 # mesh, so no blur runs across the atlas's islands), and taken out; what is left (the scale pattern's fine lines) is
 # laid on one warm pearl, the head's own skin at the neck.
-SPINE = {'cell': .016, 'w': .09, 'half': .055, 'deep': .26}
-BODY_CLEAN = {'iters': 40, 'line': 2, 'gain': 1.4, 'deep': .32, 'mix': 1.0}
+BROW = {'grow': 4, 'colour': (.60, .47, .39), 'half': .0027, 'taper': .7, 'soft': .0008, 'lift': .0004, 'alpha': .92}
+SPINE = {'cell': .011, 'w': .07, 'half': .055, 'deep': .15}   # (r4: the body's cells' size and depth)
+BODY_CLEAN = {'iters': 40, 'line': 2, 'gain': 1.4, 'deep': .32, 'keep': .22, 'mix': 1.0}
+CELLS = {'cell': .011, 'w': .07, 'deep': .13, 'from': .10, 'to': .22}
 def tri_bary(uv3, n):
     P = np.array(uv3) * n; lo = np.clip(np.floor(P.min(0)).astype(int) - 1, 0, n - 1); hi = np.clip(np.ceil(P.max(0)).astype(int) + 1, 0, n - 1)
     xs, ys = np.meshgrid(np.arange(lo[0], hi[0] + 1) + .5, np.arange(lo[1], hi[1] + 1) + .5)
@@ -1248,10 +1354,37 @@ def clean_body_paint(bd, img, target):
     closing = -mx(-mx(lum, C['line']), C['line'])
     line = np.clip((closing - lum) * C['gain'], 0, C['deep'])
     out = src.copy(); done = np.zeros((n, n), bool); tgt = np.asarray(target); co = coords(me)
+    # (r4) where Meshy drew scale cells (many lines close together) they read as cracked stone close up, uneven from
+    # limb to limb: there its lines give way to even hex cells of one size, faint, laid in the body's own space on the
+    # plane each face mostly faces; elsewhere (the suit's trim lines) its lines stay, lighter
+    dacc = np.zeros(nv); dw = np.zeros(nv)
+    for (a, b, c), R in zip(tris, rast):
+        if R is None or not len(R[0]): continue
+        dn = float((line[R[0], R[1]] > .06).mean()); k_ = len(R[0])
+        for l in (a, b, c): dacc[lv[l]] += dn * k_; dw[lv[l]] += k_
+    dens = dacc / np.maximum(dw, 1)
+    for _ in range(25):
+        S_ = np.zeros(nv); K_ = np.zeros(nv)
+        np.add.at(S_, ed[:, 0], dens[ed[:, 1]]); np.add.at(K_, ed[:, 0], 1); np.add.at(S_, ed[:, 1], dens[ed[:, 0]]); np.add.at(K_, ed[:, 1], 1)
+        dens = dens * .5 + S_ / np.maximum(K_, 1) * .5
+    log('body cells: line density over the body, percentiles 50/75/90/97', np.percentile(dens, [50, 75, 90, 97]).round(3))
+    CL = CELLS
+    def hexedge(q2, w_):
+        rr_ = np.array([1., 3 ** .5]); d1 = np.mod(q2, rr_) - rr_ / 2; d2 = np.mod(q2 - rr_ / 2, rr_) - rr_ / 2
+        qq_ = np.where((np.linalg.norm(d1, axis=1) < np.linalg.norm(d2, axis=1))[:, None], d1, d2)
+        hx_ = np.maximum(np.abs(qq_[:, 0]) * .5 + np.abs(qq_[:, 1]) * 3 ** .5 / 2, np.abs(qq_[:, 0]))
+        return 1 - np.clip((.5 - hx_) / w_, 0, 1)
     for (a, b, c), R in zip(tris, rast):
         if R is None or not len(R[0]): continue
         r, cc, wa, wb, wc = R
-        ln = line[r, cc]
+        P3c = wa[:, None] * co[lv[a]] + wb[:, None] * co[lv[b]] + wc[:, None] * co[lv[c]]
+        Dm = wa * dens[lv[a]] + wb * dens[lv[b]] + wc * dens[lv[c]]
+        mk = np.clip((Dm - CL['from']) / (CL['to'] - CL['from']), 0, 1); mk = mk * mk * (3 - 2 * mk)
+        nrm_ = np.cross(co[lv[b]] - co[lv[a]], co[lv[c]] - co[lv[a]]); ax_ = int(np.argmax(np.abs(nrm_)))
+        pl = [k for k in range(3) if k != ax_]
+        cells = hexedge(P3c[:, pl] / CL['cell'], CL['w']) * CL['deep']
+        ln = np.minimum(line[r, cc], C['keep']) * (1 - mk) + cells * mk
+        ln = ln * np.clip((1.255 - P3c[:, 2]) / .03, .15, 1)          # (r4: the neck clear of lines)
         # (the back was painted plain: the sheet's scale line work down the spine, a band of hex cells from the nape
         # to the small of the back, drawn in the body's own space so it runs on over the islands' seams)
         P3 = wa[:, None] * co[lv[a]] + wb[:, None] * co[lv[b]] + wc[:, None] * co[lv[c]]
@@ -1770,7 +1903,9 @@ def stage_export():
     if nrmi: nrmi.name = 'ZipHeadNormal'
     log('head pictures:', col and col.name, nrmi and nrmi.name)
     if nrmi: nrmi.colorspace_settings.name = 'Non-Color'
-    hd.data.materials.clear(); hd.data.materials.append(new_mat('ZipHead', image=col, normal=nrmi, rough=.55))
+    # (r4) no normal map on the head: the film's close-up showed the sculpt's bake as scratches on the chin and neck and
+    # grime round the eyes (seen with it off: the face clean and young, as the sheets); its bytes go to the pictures' quality
+    hd.data.materials.clear(); hd.data.materials.append(new_mat('ZipHead', image=col, normal=None, rough=.55))
     tris = 0; mats = set()
     for o in pieces:
         o.data.calc_loop_triangles(); tris += len(o.data.loop_triangles); mats |= {m.name for m in o.data.materials if m}
@@ -1780,7 +1915,8 @@ def stage_export():
     bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_apply=False, export_yup=True,
                               export_skins=True, export_animations=False, export_morph=True, export_morph_normal=False,
                               export_vertex_color='NAME', export_vertex_color_name='Color', export_all_vertex_colors=False,
-                              export_image_format='WEBP', export_image_quality=82,
+                              export_image_format='WEBP', export_image_quality=80,   # (r4: 82 -> 80; the head's normal map is gone)
+                             
                               export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=10,
                               export_draco_position_quantization=14, export_draco_normal_quantization=8,
                               export_draco_texcoord_quantization=12, export_draco_generic_quantization=8)
@@ -1867,6 +2003,12 @@ def stage_wind():
             carried += 1
     flips = [f for f in bm.faces if f[part] in (0, 20, 30) and f.index in keep and not keep[f.index]]
     bmesh.ops.reverse_faces(bm, faces=flips)
+    # (r4) the mouth's inside seen from every side: its faces doubled, the copy turned the other way (the film's
+    # close-up looked through a stretched or turned face of it at the isle behind him)
+    ins = [f for f in bm.faces if f[part] in (40, 44)]          # (the bag and the lips' inside: the teeth and tongue are seen from the front only)
+    dup = bmesh.ops.duplicate(bm, geom=ins)
+    bmesh.ops.reverse_faces(bm, faces=[g for g in dup['geom'] if isinstance(g, bmesh.types.BMFace)])
+    log('wind: the mouth inside doubled,', len(ins), 'faces')
     bm.to_mesh(hd.data); bm.free(); sbm.free(); hd.data.update()
     log('wind: %d loose points dropped; %d faces voted, %d decided, %d turned' % (len(loose), len(want), len(keep), len(flips)))
 

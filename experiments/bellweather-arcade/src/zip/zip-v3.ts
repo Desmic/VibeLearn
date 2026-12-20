@@ -122,7 +122,7 @@ export interface ZipV3Extra {
   look(x: number | null, y?: number): void;
   /** the breeze (world, m/s2 on light pieces); null: the city's own (ZIP_V3_WIND) */
   wind(w: [number, number, number] | null): void;
-  /** an expression (ZIP_V3_EXPRESSIONS: neutral, delight, wonder, joke, effort, loss, resolve) blended to over `secs`
+  /** an expression (ZIP_V3_EXPRESSIONS: neutral, delight, wonder, joke, effort, loss, resolve, closed) blended to over `secs`
    *  and held until the next, or null: the feeling's own face again */
   express(name: string | null, secs?: number): void;
   /** (task AN1) a captured clip acted over his movement (the shared library's or the acting file's; null: back) */
@@ -346,6 +346,10 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
   };
   const E = opts.eyes ?? ZIP_V3_EYES, eyeBones = [bones.EyeL, bones.EyeR].filter(Boolean);
   const eyeAim = new T.Vector2(), eyeNow = new T.Vector2(); let eyeHold: T.Vector2 | null = null, glanceT = 1;
+  // (ZC5 r4) each eye's own rest (v4's eye bones are not at identity: the same local turn sent them apart) and a
+  // little convergence (`verge` rad each, inward: both meet at what he looks at, ~1.5 m)
+  const eyeRest = eyeBones.map(b => b.quaternion.clone()), eyeSide = eyeBones.map(b => (b === bones.EyeL ? 1 : -1));
+  const vergeQ = new T.Quaternion(), YAX = new T.Vector3(0, 1, 0);
   const eyeQ = new T.Quaternion(), eyeE = new T.Euler(0, 0, 0, 'YXZ');
   let lipW: MouthWeights | null = null, lipK = 0; const lipOut: Record<string, number> = {};
   let feeling = 'calm', muted = false, crownLift = 0, crownLiftWant = 0, crownBright = 0, crownBrightWant = 0, ringK = 1, ringWant = 1, pulseK = 0, blinkT = 2.5, blinkK = 0, t = 0;
@@ -444,7 +448,8 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     // in a turn the eyes go first (toward the turn), the head after them (zip-motion's lead), the body last
     const ex = T.MathUtils.clamp(eyeNow.x - (reduced ? 0 : mf.lead / ZIP_V3_MOVE.leadMax) * E.lead * 2, -1, 1);
     eyeE.set(eyeNow.y * E.pitch, -ex * E.yaw, 0); eyeQ.setFromEuler(eyeE);
-    for (const b of eyeBones) b.quaternion.copy(eyeQ);
+    const verge = (E as { verge?: number }).verge;     // (v4 only: v3 keeps its eyes as they were)
+    eyeBones.forEach((b, i) => { if (verge == null) { b.quaternion.copy(eyeQ); return; } vergeQ.setFromAxisAngle(YAX, -eyeSide[i] * verge); b.quaternion.copy(eyeQ).multiply(vergeQ).multiply(eyeRest[i]); });
     pat.update(reduced ? 0 : dt);
     crownLight.col.value.copy(pat.colour); crownLight.k.value = crownBright * .5 * (.6 + .4 * pat.glow);
     pulseK = Math.max(0, pulseK - dt * 2);

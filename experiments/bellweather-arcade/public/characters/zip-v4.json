@@ -691,13 +691,13 @@
  "hairTip": "colorB",
  "lids": {
   "LidR": {
-   "close": 0.7879
+   "close": 0.7925
   },
   "LidL": {
-   "close": 0.7879
+   "close": 0.7925
   }
  },
- "triangles": 46387,
+ "triangles": 48743,
  "materials": [
   "ZipBody",
   "ZipEye",

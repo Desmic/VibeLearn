@@ -126,3 +126,36 @@ sheets 49, 52, 45; quality/meshy/zip-v3-game-vs-meshy-trial-20261220.jpg.
   gloves; the hands have no nails). zc5-body's `ab` pictures are at the play camera (its lens shot was redrawn by
   the game there); close pictures are the lens. One page error in the court run is OA1's oa-lake MeshBasic shader
   (court-paint.ts), not Zip's. patternGain finally .35.
+
+## Fourth pass (r4, 21 Dec: the film's 4 s face close-up; pictures in quality/zc5/r4/)
+- Judged at FL2's close-up (zc5-film.mjs: the film at capture=1, 1920x1080, seek 58/62, faces held at 58) and at the
+  play camera (zc5-shot, 844x390), High, RTX, muted. Before/after of the same frames: film-t58-before-after.png,
+  film-t62-before-after.png; faces: before-faces.png -> after1-faces.png -> after2-faces.png -> after3-faces.png
+  (delight-open, delight, wonder / open, ee, closed); play: play3-sheet.png.
+- 1 Mouth: a dark cup (part 45, the bag's colour) behind the whole inside, and the bag and inner lip made
+  two-sided: no world shows through from any angle. Upper teeth one taller row (41), ends eased, wider (.0185 half).
+- 2 Brows: Meshy's block brows measured in 3D, cleared by diffusion and painted again as one mirrored tapered soft
+  brow (BROW in the script), warm pearl-brown (.60,.47,.39).
+- 3 Eyes: lid strip ends short of the corners (no fold); the lash only on the lid's last row, as a fine line; the
+  painted liner above each eye filled with skin. The irises splayed because IRIS['look'] (.55) pulled each eye
+  toward its opening's centre: now .12, and zip-v3.ts turns each eye bone in by ZIP_V4_EYES.verge (.03 rad; v3
+  untouched).
+- 4 Neck/chest: the neck's streaks smoothed and eased to the body's seam tone (feathered at the jaw); the body's
+  line work evened into faint even hex cells (CELLS) where Meshy's lines were dense, capped elsewhere; lines fade at
+  the neck. Seen: the dotted neck lines gone; chest cells read fine and faint at play distance.
+- The head's normal map is off (no normal on ZipHead): with it off (diag-chin.png, middle) the scratches on chin,
+  cheeks and round the eyes went and the face reads young; the bytes went back into picture quality (WebP 80).
+- Meshy's orange dabs on the nose's bridge, over the lip and on the chin painted out to the skin round them.
+- 5 `closed`: in zip-expressions.ts for v3 and v4 (lids shut, eyes still, face at rest, no blinks).
+  FL2 calls it through the rig: `zip.express('closed', .3)` (window.__vlZipV3 in tests) to shut, and
+  `zip.express(null, .3)` or the next expression to open; do not drive LidL/LidR yourself (the blink would
+  fight it).
+- Size 1,609,012 (r3) -> see the last line below.
+- Size 1,609,012 (r3) -> 1,706,724 bytes (48,743 tris; budget 1.8 MB). tsc clean; built; film and play runs had no
+  page errors.
+- Still short of the sheets: the dark crescent between the upper lid and the brow still reads heavy (Meshy's
+  socket shadow, not the lash); in wide delight his right eye still looks outward a little; a thin white sliver at
+  one end of the upper teeth when the mouth is wide; `closed` lids read pale with a dark outline (want skin tone
+  and the lash line on the closed seam); a few faint lines under the chin; the scarf is a plain thick orange tube.
+- FL2's film changed between the before and after runs (t58/t62 are not the same shot any more); the faces are
+  held at the same seek, so after*-faces.png against before-faces.png is the fair comparison.

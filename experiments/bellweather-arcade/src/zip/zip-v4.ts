@@ -12,7 +12,7 @@ import { ZIP_V4_MOUTH } from '../worlds/first-words-mouths';
  *  for the sheen; the normal map a little lighter than v3's (Meshy's paint already carries the facets) */
 export const ZIP_V4_LOOK = { fill: .16, rim: .16, normalScale: .55, tint: '#fff4ea' };
 /** his eyes: real balls now, so they may turn a little further than v3's painted ones */
-export const ZIP_V4_EYES = { ...ZIP_V3_EYES, yaw: .36, pitch: .22 };
+export const ZIP_V4_EYES = { ...ZIP_V3_EYES, yaw: .36, pitch: .22, verge: .03 };   // (r4: each eye from its own rest, turned in a little)
 
 export const ZIP_V4_OPTS: ZipBuildOpts = {
   look: ZIP_V4_LOOK, eyes: ZIP_V4_EYES, expressions: ZIP_V4_EXPRESSIONS, feelingFace: ZIP_V3_FEELING_FACE,

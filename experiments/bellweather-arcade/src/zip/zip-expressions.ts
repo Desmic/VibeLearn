@@ -34,6 +34,8 @@ export const ZIP_V3_EXPRESSIONS: Record<string, ZipExpression> = {
   loss: { face: { browSad: 1, open: .22, frown: .6, blink: .3 }, head: [-.26, 0, .05], chest: [-.1, 0, 0], eyes: [0, -.8], still: 1.4, blinkEvery: [5, 9] },
   /** resolve: brows level and low, lips set, chin up a little, the eyes straight ahead and held */
   resolve: { face: { browAngry: .45, press: .4, squint: .2 }, head: [.07, 0, 0], chest: [.04, 0, 0], eyes: [0, 0], still: .3 },
+  /** (ZC5 r4) shut eyes, the face at rest (the film's not-yet-awake and after): lids closed, no glances, no blinks */
+  closed: { face: { blink: 1 }, eyes: [0, 0], still: 0, blinkEvery: [60, 60] },
 };
 
 /** (task ZC5) v4's face (zip-v4.ts): the same seven, on v4's shapes (the same names, and `fv`; the upper lids are bones,
@@ -49,6 +51,7 @@ export const ZIP_V4_EXPRESSIONS: Record<string, ZipExpression> = {
   effort: { face: { browAngry: 1, squint: .7, blinkR: .3, ee: .75, frown: .5, press: .2 }, head: [-.2, .04, .05], chest: [-.1, 0, 0], eyes: [0, .1], still: .4 },
   loss: { face: { browSad: 1, frown: 1, blink: .45 }, head: [-.26, 0, .05], chest: [-.1, 0, 0], eyes: [0, -.8], still: 1.4, blinkEvery: [5, 9] },
   resolve: { face: { browAngry: .3, press: .75, frown: .6 }, head: [.16, 0, 0], chest: [.06, 0, 0], eyes: [0, 0], still: .3 },
+  closed: { face: { blink: 1 }, eyes: [0, 0], still: 0, blinkEvery: [60, 60] },
 };
 
 /** the face each of his feelings (worlds/zip-v3-feelings.ts) wears when no expression is held, by expression name or
