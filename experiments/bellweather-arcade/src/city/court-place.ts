@@ -2,9 +2,9 @@ import * as T from 'three';
 import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
-import { paintBeds, reshadeTree, leafCards, buildShore } from './court-paint';
+import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail } from './court-paint';
 import {
-  OA_WALL, OA_WALL_HAZE, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
+  OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
   type PlaceKind, type CityTier,
 } from '../worlds/first-words-city';
 
@@ -59,10 +59,15 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   W.__vlLakeWall = wall;
   const haze = new T.Color();
   let time = 0;
+  // (third pass) the lake the wall rises out of, and the rail on the water side
+  const lake = buildLake(wall, root);
+  stats.rail = buildRail(root);
   const tickWall = () => {
     const st = W.__vlMood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color; sunIntensity?: number } | undefined;
     if (st?.mid && st.horizon) haze.copy(st.mid).lerp(st.horizon, OA_WALL_HAZE.horizon);
-    wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined, light: st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun : undefined });
+    const light = st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun : undefined;
+    wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined, light });
+    lake.tick(time, light);
   };
 
   // ── what retires ──
@@ -154,10 +159,14 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
         // (their own colour held against the fog: high and far, the city's fog would grey them out)
         // (second pass) their painted rock lit by itself a little (from the court one sees their undersides) and hazed with
         // distance like the wall's far things, so the depths separate
-        const im2 = wall.farPatch((sm.material as T.MeshStandardMaterial).clone(), { value: .06 }); im2.color.set('#fff1e6'); im2.emissive = new T.Color('#ffe8da'); im2.emissiveMap = im2.map; im2.emissiveIntensity = .55;
+        // (third pass) and their rock warm and pale: cream to rose in light, violet in shade (court-paint.ts warmRock)
+        const im2 = wall.farPatch(warmRock((sm.material as T.MeshStandardMaterial).clone(), OA_ISLE_ROCK), { value: .06 }); im2.color.set('#ffffff');
         const im = new T.InstancedMesh(g, im2, isleSpots.length); im.name = 'oa-isles'; im.castShadow = false; im.receiveShadow = false; im.frustumCulled = false;
         const m4 = new T.Matrix4(), q = new T.Quaternion(), sz = sizes.isle.size;
-        isleSpots.forEach((p, i) => { const k = p.size / sz[0]; m4.compose(new T.Vector3(p.at[0], p.at[1] - sz[1] * k, p.at[2]), q.setFromAxisAngle(new T.Vector3(0, 1, 0), p.yaw), new T.Vector3(k, k, k)); im.setMatrixAt(i, m4); });
+        // (third pass) a flipped isle hangs upside down: its tree tips are its lowest point (the at), its rock rises above
+        const qf = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI);
+        isleSpots.forEach((p, i) => { const k = p.size / sz[0]; q.setFromAxisAngle(new T.Vector3(0, 1, 0), p.yaw); if (p.flip) q.multiply(qf);
+          m4.compose(new T.Vector3(p.at[0], p.flip ? p.at[1] + sz[1] * k : p.at[1] - sz[1] * k, p.at[2]), q, new T.Vector3(k, k, k)); im.setMatrixAt(i, m4); });
         root.add(im);
       }
     }

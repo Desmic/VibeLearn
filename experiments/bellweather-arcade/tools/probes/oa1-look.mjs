@@ -31,6 +31,9 @@ const SPOTS = {
   // the water side at eye level (from the court's west side, looking east over the rail)
   water: async () => page.evaluate(() => window.__arcade.frame([-6, 2.2, 1], [60, 14, -6])),
   mid: async () => page.evaluate(() => window.__arcade.frame([0, 3, 2], [-20, 14, -140])),
+  // (third pass) from the lean spot at the rail, looking out and down over the lake to the wall's foot
+  lake: async () => page.evaluate(() => window.__arcade.frame([8.2, 2.3, .4], [90, -40, -10])),
+  over: async () => page.evaluate(() => window.__arcade.frame([-10, 40, 40], [60, -55, -30])),
   rail: async () => page.evaluate(() => window.__arcade.frame([2, 1.7, -4], [80, 6, -40])),
 };
 const sizes = (arg('sizes', '844x390')).split(',');
@@ -51,6 +54,10 @@ for (const sz of sizes) {
       const hits = rc.intersectObjects(scene.children, true).filter(h => vis(h.object) && !/inward/.test(h.object.name + (h.object.parent?.name ?? '')) && !h.object.material?.isShaderMaterial && h.object.type !== 'Sprite');
       return hits.slice(0, 2).map(h => { const path = []; for (let q = h.object; q && path.length < 5; q = q.parent) path.push(q.name || q.type); return { path, mat: h.object.material?.name, pt: h.point.toArray().map(v => +v.toFixed(1)), d: +h.distance.toFixed(1) }; });
     }, [2 * nx - 1, 1 - 2 * ny]))); }
+    // --unproj "nx,ny,d;...": the world point at distance d along the ray through screen fraction (nx, ny)
+    if (arg('unproj', '')) for (const q of arg('unproj', '').split(';')) { const [nx, ny, d] = q.split(',').map(Number); console.log('OA1 unproj', s, sz, q, JSON.stringify(await page.evaluate(([a, b, dd]) => {
+      const T = window.__vlCity.THREE, { camera } = window.__vlDebug, rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2(a, b), camera);
+      return rc.ray.at(dd, new T.Vector3()).toArray().map(v => +v.toFixed(1)); }, [2 * nx - 1, 1 - 2 * ny, d]))); }
     if (arg('wallshare', '')) {
       // the wall's share of the frame: its sheet drawn alone in a flat mask colour, counted
       const share = await page.evaluate(async () => { const W = window.__vlLakeWall; if (!W?.maskShare) return null; return W.maskShare(window.__vlDebug.renderer, window.__vlDebug.scene, window.__vlDebug.camera); });

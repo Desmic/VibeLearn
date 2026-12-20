@@ -109,3 +109,41 @@ Next (not done): the town still reads as pale pebbles from below, not houses wit
 bespoke 'facade' mini facing down); NE isles' rock is grey-lavender faceted Meshy texture; the tree's lower canopy still
 has shard silhouettes; the loop-bot, bell-frame posts and finds beams are other owners'.
 
+## Third pass (supervisor, after commit caf0d45)
+Done:
+1. Shore town: court-paint.ts facadeGeometry (two variants, ~70-80 tris each, made in code: no download): a folded cream
+   front, a coral roof edge arched over it (the instance colour tints the roof only), 3 lit warm windows and a dark one, a
+   dark door; facadeMaterial lights the windows and hazes like the wall's far things. buildShore lays 85% of houses as
+   facades (OA_SHORE.facade) in terraces of 3-7 (OA_SHORE.terrace) with gardens of 28-70 m of trees and cypresses between;
+   lower rows stand a little proud of upper ones.
+2. Tree: OA_TREE_LOOK.skirt 140 cards along the canopy's lower edge and rim (rim in the canopy's reds, the lowest in
+   crimson-violet OA_TREE_LOOK.under), 26 sunlit coral/tip leaves hanging through under it; the canopy material's underside
+   (below centreY-.14 in model units) shades toward the crimson-violet.
+3. Isles: court-paint.ts warmRock (texel lum -> violet shade / rose / cream, red texels kept, self-light .55, dark lit
+   parts pulled toward violet); four isles flipped (PlacePiece.flip; at = their lowest point, tree tips) hanging from the top
+   of the first and north views at ~70, ~100-150 and ~220 m.
+4. Water side: buildRail (OA_RAIL): a wooden rail at x 8.95 from z -3.5 to 6.4, top 0.95 m above the floor (y 1.08), mid
+   rail at .5, posts every 1.65 m, no post inside the lean stretch. The promenade's green shrub in the stretch is cut
+   (OA_RETIRE.cut 'the shrub at the lean spot'). Behind the rail stands the promenade's cream parapet (painted-promenade,
+   not mine), about as high: the wooden rail runs along its top.
+   LEAN SPOT: position [8.5, 0.13, 0.4] (feet on the floor), facing +x (yaw pi/2 for a model whose front is +z: toward the
+   wall of water), clear stretch z -1.7 .. 2.5 (4.2 m), rail top y 1.08.
+   Lake: buildLake (OA_LAKE): a painted calm sheet at y -56 (4 m above the cloud sea's crowns: nearer, the sea's skip test
+   let it through), x 9 .. 108 (to where the wall's bend rises through it), z -600 .. 600. The wall now writes its depth
+   (OA_WALL.depthWrite, new LakeWallOpts.depthWrite) so the cloud sea no longer paints over its lower part: from the court the
+   wall comes down to the lake with no cloud band. The cloud sea stays west, north and south. The lower town's city pieces at
+   x 9..45 (kept by OA_CITY_OUT.east 45) now stand over the lake, not over cloud.
+5. Bed blobs: they were my own bed mounds (pick: oa-bed-mounds); now smaller (x.78), darker (moundShade .55) and coated in
+   7 leaf-cluster cards each (oa-bed-leafcoat).
+Probe: oa1-look.mjs --unproj (world point along a screen ray), spots lake (from the lean spot) and over (overview).
+Measurements (third pass, RTX, 844x390 High, capture): GPU median oa=1 10.22 / 10.53 ms vs oa=0 9.63 / 9.24 ms (alternating,
+about +0.9 ms; the card read ~9.2-9.6 for oa=0 as in the second pass). Tris +315k over oa=0. Download added: 0 (facades,
+rail, lake made in code); props/place still 5,157,648 bytes. Wall share: first 17.3% (34.7% of right half), water 49%.
+Shore: 286 facades, 46 shell houses, 2 halls, 386 trees, 185 cypresses. Stills: quality/oa1/after3 (first n e s w high up water
+lake, 844 and 1920), after3-dusk, after3-drained (live, pinned), film3 (board 2 = t0013).
+Still furthest from the paintings: (1) the tree's close silhouette (n view at 1920) is still hard red-violet shards, the cards
+soften only the rim; it needs its own card canopy or a re-made mesh; (2) the lower town pieces standing in the lake (old
+navy-roofed houses, pink ball trees, x 9..45) are the old style and are what one sees from the lean spot; (3) the hanging isles
+still read lavender in their large shaded faces, and the near court's ground and props (grey paving, navy banners, kit posts)
+keep an older palette than the paintings'.
+

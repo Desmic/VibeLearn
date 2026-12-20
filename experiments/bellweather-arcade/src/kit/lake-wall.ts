@@ -13,6 +13,8 @@ import * as T from 'three';
 export interface LakeWallOpts {
   /** the middle of the wall's foot (where the water starts to bend up), world metres */
   foot: [number, number, number];
+  /** write the sheet's depth (default no: everything, the cloud sea too, is drawn over it) */
+  depthWrite?: boolean;
   /** the direction (x, z) it rises away from the viewer */
   toward: [number, number];
   /** the bend's radius (m); how far round it goes (radians: ~1.6 is a quarter turn and overhead, more leans back over) */
@@ -163,7 +165,8 @@ export function buildLakeWall(scene: T.Object3D, o: LakeWallOpts) {
   };
   // (blended though not 'transparent': it stays in the solid list, drawn right after the sky by its render order, so the cloud
   // sea and everything else are drawn over it)
-  const sheetMat = new T.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, depthWrite: false, fog: false,
+  // (`depthWrite`: a game whose cloud sea should stop at the wall instead, as a lake the wall rises out of, writes its depth)
+  const sheetMat = new T.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, depthWrite: !!o.depthWrite, fog: false,
     blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor });
   const sheet = new T.Mesh(new T.PlaneGeometry(1, 1, 96, 72), sheetMat); sheet.name = 'lake-wall-sheet'; sheet.frustumCulled = false; sheet.renderOrder = -5;
   // (the plane's own positions are ignored: the shader bends it from its uv; uv.y 0 is the foot)

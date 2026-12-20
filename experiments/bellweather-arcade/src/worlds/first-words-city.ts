@@ -593,6 +593,8 @@ export const CITY_TIERS: Record<CityTier, { lots: number; craft: number; kites: 
  *  view, overhead 400 m up at the end of its sweep; it runs 4 km along. */
 export const OA_WALL = {
   foot: [66, -60, -120] as [number, number, number], toward: [1, 0] as [number, number], radius: 215, sweep: 3.0, width: 4200, ends: .16,
+  // (third pass) its depth written: the cloud sea stops at it (the lake, OA_LAKE, runs to where it rises)
+  depthWrite: true,
   // (second pass) the land painted in three related tones (cream terraces, gardens, ochre paths) with violet shade under each
   // riser; pale shallows, a foam rim and the town's warm reflection under the waterline. No boxes or balls on it: the town
   // itself is the Meshy pieces' small copies, placed in rows along the curve by court-place.ts (OA_SHORE)
@@ -612,7 +614,26 @@ export const OA_SHORE = {
   tree: { per: .8, size: [16, 26] as [number, number], colors: ['#ffffff', '#ffd8d0', '#f0c0c8'] },
   cypress: { per: .55, height: [12, 20] as [number, number], colors: ['#2f5a3c', '#284d36', '#3b6644'] },
   max: { house: 520, hall: 30, tree: 520, cypress: 380 },
+  // (third pass) most houses are a painted facade (court-paint.ts facadeGeometry: a folded cream front, a coral roof edge, warm
+  // lit windows; made in code, no download) facing the viewer; in terraces of 3-7 with gardens of trees between
+  facade: { share: .85, tall: [.62, .78] as [number, number], roofs: ['#f07a5c', '#e8604e', '#f59a6e', '#e2566a', '#f2876e'],
+    wallGlow: .38, winGlow: 1.7 },
+  terrace: [3, 7] as [number, number], garden: [28, 70] as [number, number],
 };
+/** (third pass) the hanging isles' rock (court-paint.ts warmRock): cream to rose in light, violet in shade */
+export const OA_ISLE_ROCK = { lit: '#fff0dc', mid: '#f2c6b8', shade: '#a088c4', glow: .55 };
+/** (third pass) the lake between the court's edge and the wall's foot (painting 39: the wall rises out of a lake): a calm painted
+ *  sheet 4 m above the cloud sea's crowns (CITY_SEA.top -60; nearer, its skip test lets the sea through) reaching under the
+ *  wall's foot to where the wall's bend crosses it (x ~107; the wall writes its depth, OA_WALL.depthWrite, so the sea stops there); the cloud sea stays on the other
+ *  sides. x: from under the court's east edge to past the foot (the wall rises out of it there); z: its length along the wall */
+export const OA_LAKE = { x: [9, 108] as [number, number], z: [-600, 600] as [number, number], y: -56,
+  near: '#2a9fb4', far: '#108fa8', foot: '#0a6f88', light: '#8fe6e0', glint: '#fff6e0' };
+/** (third pass) the low rail along the court's water side (painting 39: a warm wooden rail people lean on), top .95 m above the
+ *  floor; posts every `bay` m; it runs the east edge where the kit's rail of light does not */
+export const OA_RAIL = { x: 8.95, z: [-3.5, 6.4] as [number, number], floor: .13, top: .95, mid: .5, bay: 1.65,
+  post: .07, rail: .055, wood: '#9a6644', woodLit: '#d9a273',
+  /** the clear stretch where a person can stand and lean, looking out at the wall (no bed, no post in the way of the elbows) */
+  lean: { at: [8.5, .13, .4] as [number, number, number], yaw: Math.PI / 2, length: 4.2 } };
 /** the colour the wall's top fades into (x the sky's own haze, by the mood): the sky's mid mixed toward its horizon */
 export const OA_WALL_HAZE = { horizon: .35, sun: 3.4 };   // (sun: the mood's sun intensity at which the wall is fully lit)
 
@@ -631,6 +652,8 @@ export const OA_RETIRE = {
     { x: [45, 3000], y: [-45, 3000], z: [-3000, 3000], why: 'east of the court: the water' },
     // (second pass) the arch's feet below the first box (they read as a tan ramp by the well); its cream only
     { x: [-2.6, 4.8], y: [-.2, .8], z: [-5.6, -3.2], color: 'eedcc0', why: 'the arch\'s feet' },
+    // (third pass) the promenade's round green shrub in the rail's clear stretch (the lean spot: OA_RAIL.lean)
+    { x: [6.9, 8.5], y: [.15, 1.7], z: [-1.9, -.1], why: 'the shrub at the lean spot' },
   ] as { x: [number, number]; y: [number, number]; z: [number, number]; why: string; color?: string }[],
   /** the groups whose meshes are cut (by name; '' is the court's own root, the scene's first unnamed group) */
   roots: ['', 'painted-landmarks', 'painted-promenade'],
@@ -675,11 +698,14 @@ export const OA_PLACE: PlacePiece[] = [
   { kind: 'isle', at: [-140, 150, 120], yaw: 1.7, size: 100, lod: 0 },
   // (second pass) isles hanging from the top of the frame over the north-east, between the court and the water, at three
   // sizes (the at is each isle's top; its rock point hangs below)
-  { kind: 'isle', at: [16, 44, -70], yaw: .9, size: 20, lod: 0 },
-  { kind: 'isle', at: [42, 68, -112], yaw: 2.6, size: 30, lod: 0 },
+  // (third pass) four hung upside down from the top of the frame in the first and the north views, their red trees hanging
+  // (flip: the at is then the lowest point, the tree tips; the rock rises out of the frame), at three depths: ~70, ~100-150, ~220 m
+  { kind: 'isle', at: [-12, 22, -58], yaw: .9, size: 20, lod: 0, flip: true },
+  { kind: 'isle', at: [6, 32, -82], yaw: 2.1, size: 34, lod: 0, flip: true },
+  { kind: 'isle', at: [50, 49, -114], yaw: 2.6, size: 48, lod: 0, flip: true },
+  { kind: 'isle', at: [-38, 70, -188], yaw: 4.0, size: 84, lod: 0, flip: true },
   { kind: 'isle', at: [30, 76, -40], yaw: 4.4, size: 26, lod: 0 },
   { kind: 'isle', at: [84, 112, -116], yaw: 1.4, size: 52, lod: 0 },
-  { kind: 'isle', at: [4, 70, -130], yaw: 3.3, size: 46, lod: 0 },
   { kind: 'isle', at: [48, 120, -10], yaw: 5.5, size: 60, lod: 0 },
 ];
 /** (the court's tree) its trunk and lower canopy as the camera's and the walk's: the walk keeps the atelier's colliders (no
@@ -717,11 +743,16 @@ export const OA_TREE_LOOK = {
   deep: '#a8203e', coral: '#f45d46', tip: '#ffab80', petal: '#ffc2c8', trunk: '#4b3f73',
   centreY: .74, flat: 2.2, canopyFrom: .38, lift: 2.2, soften: .6, rise: .32, glow: .22,
   cards: 190, cardSize: [1.3, 2.4] as [number, number], petals: 40, petalEvery: 7,
+  // (third pass) a skirt of cards along the canopy's lower edge and rim (no shard silhouette left), the underside a deep
+  // crimson-violet shade with a few sunlit leaves hanging through
+  under: '#7a2a5c', skirt: 140, skirtSize: [1.6, 2.8] as [number, number], hang: 26,
 };
 /** (second pass) the beds as painted flower masses (painting 39's foreground): low leaf mounds, fern and broad leaves, blossom
  *  in drifts of three colours (pink, white, coral), a few tall spikes; sizes in metres */
 export const OA_BED_PAINT = {
   moundsPerM2: 1.0, mound: [.35, .62] as [number, number], moundFlat: .55, fernPerMound: 1.1, fern: [.55, .95] as [number, number],
   blossom: [.5, .85] as [number, number], blossomLift: .3, spikesPerM2: .1, spike: [.9, 1.4] as [number, number],
+  // (third pass) the mounds are only a dark leafy base now, smaller, under a coat of leaf-cluster cards (leafPerMound)
+  leafPerMound: 7, moundShade: .55,
   leaf: ['#4f8a52', '#3f7a55', '#6a9a4e'], fernColors: ['#5f9a58', '#4a8a5a', '#7aac5e'], blossomColors: ['#ff9ab8', '#fff2ec', '#ff8466'],
 };
