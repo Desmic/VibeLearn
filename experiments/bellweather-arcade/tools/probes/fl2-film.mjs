@@ -84,6 +84,12 @@ if (!LIVE) {
   if (post.length) console.log(`AFTER HAND-OVER: n ${post.length} median ${q(post, .5).toFixed(1)} p95 ${q(post, .95).toFixed(1)} max ${post[post.length - 1].toFixed(1)}`);
   await page.screenshot({ path: `${h.OUT}/after.png` }); log.push({ after: await stat() });
 }
+// --yaws a,b,c: after the hand-over, the play camera turned to each yaw (Zip turned with it), a still each (__arcade.pose)
+for (const y of arg('yaws', '').split(',').filter(Boolean).map(Number)) {
+  const sn = await page.evaluate(() => window.__arcade.snapshot());
+  await page.evaluate(([x, z, yw, pt, zm]) => window.__arcade.pose(x, z, yw, pt, zm, yw), [sn.position?.x ?? sn.position?.[0], sn.position?.z ?? sn.position?.[2], y, sn.view.pitch, sn.view.zoom]);
+  await page.waitForTimeout(1500); await page.screenshot({ path: `${h.OUT}/yaw${y}.png` }); console.log('yaw', y, JSON.stringify({ was: sn.view, zipYaw: sn.zipYaw, pos: sn.position }));
+}
 for (const v of arg('views', '').split(';').filter(Boolean)) {
   const [name, nums] = v.split(':'); const n = nums.split(',').map(Number);
   await page.evaluate(([p, t]) => window.__arcade.frame(p, t), [n.slice(0, 3), n.slice(3, 6)]);

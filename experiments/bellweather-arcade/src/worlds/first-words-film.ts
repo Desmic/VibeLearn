@@ -32,7 +32,9 @@ export const FILM = {
     /** inside the cloud: the light it opens onto is mist, thinning from `mist[0]` to `mist[1]` s as the lens breaks the surface */
     mist: [9.6, 12.6] as [number, number], mistColor: '255,244,228',
     /** dawn: the morning mood leaned toward dusk's warmth by `k`, easing back to the morning by `until` s */
-    dawn: { mood: 'dusk', k: .55, until: 30 },
+    // (FL2 second pass: dusk at .55 brought its violet zenith, stars and aurora; painting 34's morning breaking is the
+    // afternoon's low gold sun and warm cloud at full, easing to the plain morning by the time the court is reached)
+    dawn: { mood: 'afternoon', k: 1, until: 20 },
   },
   /** the lake wall (kit/lake-wall.ts): it rises south of the city, beyond the way to Blossom Isle, and stays in the level */
   lakeWall: {
@@ -52,7 +54,7 @@ export const FILM = {
       /** she steps off the court's south rim into the air, says a word in mid-step, and the bridge grows under her foot */
       // (FL2) from the court's east rim, south of the rail, out over the lake toward the wall of water (the truer picture since
       // the place was rebuilt round the wall: south of the court is the old city's towers over cloud)
-      stepper: { seed: 320, from: [7.3, 8.7] as [number, number], rim: [9.15, .12, 8.35] as V3, to: [23.5, -1.7, 10.8] as V3,
+      stepper: { seed: 320, from: [7.3, 8.7] as [number, number], rim: [9.15, .12, 8.35] as V3, /** (FL2) where the word is held toward: the lens of her close shot */ lens: [11, 1.6, 6.7] as V3, /** and to the side (x, z), clear of the pole */ holdSide: [-.31, -.33] as [number, number], to: [23.5, -1.7, 10.8] as V3,
         start: 19.6, step: 21.5, word: 21.25, grow: 5.6, walk: .95, say: 'across' },
       /** people strolling the court with nothing in their hands: crowd index, from, to (x, z), when */
       strollers: [[0, [-3.4, 7.8], [1.2, 2.2]], [1, [2.4, 2.6], [-2.6, 7.6]], [2, [-.8, 1.0], [-1.2, 7.0]], [3, [1.6, 7.2], [-3.2, 2.0]],
@@ -92,7 +94,7 @@ export const FILM = {
       /** (FL2) his eyes: shut while he is made (the lids held closed), opening from `open` over `opening` s; the look of wonder
        *  as they open (`feel`); the long breath and the look round (`breath`); at the tie he looks down at her, smiles at her laugh
        *  (`smile`), and looks up and out at the place (`out`) */
-      eyes: { open: 57.0, opening: .9, lidClose: .79 }, feel: 57.15, breath: 57.7, smile: 61.35, out: 62.0,
+      eyes: { open: 57.0, opening: .9, lidClose: .79 }, turn: { from: 55.6, to: 59.6, yaw: 1.4 }, feel: 57.15, breath: 57.7, smile: 61.35, out: 62.0,
     },
     /** the hand-over: the lens comes down behind his shoulder into the game's own (s), then the run is the player's */
     handover: { at: 62.6, secs: 2.4 },
@@ -121,14 +123,15 @@ export const FILM = {
       { t: 20.3, p: [10.9, 1.62, 6.6], l: { at: 'stepper', off: [0, -.14, 0] }, fov: 34 },
       { t: 21.8, p: [11.1, 1.55, 6.9], l: { at: 'stepper', off: [.55, -.45, .05] }, fov: 35 },
       { t: 23.4, p: [10.6, 2.1, 13.4], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 42 },
-      { t: 26.0, p: [8.6, 3.6, 16.2], l: { at: 'stepper', off: [0, -.6, 0] }, fov: 50 },
-      { t: 28.6, p: [6.4, 6.0, 15.0], l: [16, 0, 9], fov: 56 },
+      { t: 26.0, p: [8.6, 2.3, 15.4], l: { at: 'stepper', off: [0, -.5, 0] }, fov: 46 },
+      { t: 28.6, p: [7.0, 2.6, 14.4], l: [16, .3, 9], fov: 50 },
     ] as FilmKey[] },
     // back in the court: the carriers drifting over people with empty hands
     { id: 'court3', from: 28.6, keys: [
-      { t: 28.6, p: [1.6, 4.4, 10.2], l: [-.6, 1.3, 4.0], fov: 54 },
-      { t: 31.8, p: [-.2, 4.1, 6.4], l: [-2.8, 1.4, 2.6], fov: 54 },
-      { t: 34.0, p: [-.8, 3.6, 7.4], l: [-3.8, 1.6, 4.6], fov: 50 },
+      // (FL2 second pass) at eye height among them, looking out east: she, far out on what her word made, is the one subject;
+      // the court's people and the carriers are the depth between
+      { t: 28.6, p: [6.0, 2.0, 12.0], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 40 },
+      { t: 34.0, p: [7.2, 1.95, 11.6], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 32 },
     ] as FilmKey[] },
     // board 4: the man and his glass flowers; the cheer moves on; the lens comes in to him as he stays
     { id: 'glass', from: 34.0, keys: [
@@ -157,15 +160,16 @@ export const FILM = {
     ] as FilmKey[] },
     // (FL2) his face, close, from in front: shut, a breath, the lids open, wonder (the lens anchored to his eyes)
     { id: 'eyes', from: 55.6, keys: [
-      { t: 55.6, p: { at: 'zipEyes', off: [.16, .03, -1.2] }, l: { at: 'zipEyes', off: [0, -.02, 0] }, fov: 30 },
-      { t: 59.6, p: { at: 'zipEyes', off: [.07, .0, -.78] }, l: { at: 'zipEyes', off: [0, -.03, 0] }, fov: 26 },
+      // (FL2 second pass) he stands turned west for this shot (birth.turn), the lens west of him: the wall of water behind his head
+      { t: 55.6, p: { at: 'zipEyes', off: [-1.18, .03, -.24] }, l: { at: 'zipEyes', off: [0, -.02, 0] }, fov: 30 },
+      { t: 59.6, p: { at: 'zipEyes', off: [-.77, 0, -.16] }, l: { at: 'zipEyes', off: [0, -.03, 0] }, fov: 26 },
     ] as FilmKey[] },
     // (FL2) the tie, side on from his right: her hands up at his neck, him still, looking down at her; the hand-over then takes
     // the lens round behind his shoulder
     { id: 'tie', from: 59.6, keys: [
       // (in front of him and to his side, his head and her hands at his neck in one frame; he faces north)
-      { t: 59.6, p: { at: 'zipEyes', off: [1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [0, -.38, 0] }, fov: 34 },
-      { t: 62.6, p: { at: 'zipEyes', off: [1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [0, -.25, 0] }, fov: 33 },
+      { t: 59.6, p: { at: 'zipEyes', off: [-1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [0, -.38, 0] }, fov: 34 },
+      { t: 62.6, p: { at: 'zipEyes', off: [-1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [0, -.25, 0] }, fov: 33 },
     ] as FilmKey[] },
   ],
 };

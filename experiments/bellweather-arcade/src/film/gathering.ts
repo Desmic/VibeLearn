@@ -50,9 +50,9 @@ const VERT = /* glsl */`
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAG = /* glsl */`
-  uniform vec3 uCol, uCore; varying float vA, vHot;
+  uniform vec3 uCol, uCore; uniform float uGain; varying float vA, vHot;
   void main(){ vec2 d = gl_PointCoord - .5; float r = length(d); if (r > .5) discard;
-    float k = smoothstep(.5, 0., r); k *= k; gl_FragColor = vec4(mix(uCol, uCore, vHot) * k * vA, 1.); }`;
+    float k = smoothstep(.5, 0., r); k *= k; gl_FragColor = vec4(mix(uCol, uCore, vHot) * k * vA * uGain * (1. - .45 * vHot), 1.); }`;
 
 export function buildGathering(scene: T.Object3D, o: GatherOpts) {
   const root = new T.Group(); root.name = 'film-gathering'; scene.add(root);
@@ -87,7 +87,7 @@ export function buildGathering(scene: T.Object3D, o: GatherOpts) {
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute('aFrom', new T.BufferAttribute(aFrom, 3)); geo.setAttribute('aTo', new T.BufferAttribute(aTo, 3)); geo.setAttribute('aTime', new T.BufferAttribute(aTime, 4)); geo.setAttribute('aStream', new T.BufferAttribute(aStream, 2));
-  const U = { uT: { value: -1 }, uSize: { value: .075 }, uPx: { value: 400 }, uCap: { value: 28 }, uG: { value: G }, uCol: { value: new T.Color(o.color ?? '#9ff0ff').multiplyScalar(1.05) }, uCore: { value: new T.Color(o.core ?? '#fff6dc').multiplyScalar(.95) } };
+  const U = { uT: { value: -1 }, uSize: { value: .075 }, uPx: { value: 400 }, uCap: { value: 28 }, uGain: { value: 1 }, uG: { value: G }, uCol: { value: new T.Color(o.color ?? '#9ff0ff').multiplyScalar(1.05) }, uCore: { value: new T.Color(o.core ?? '#fff6dc').multiplyScalar(.95) } };
   const pts = new T.Points(geo, new T.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
   pts.frustumCulled = false; pts.renderOrder = 12; root.add(pts);
   // the gathering: a ball of soft light at the point, swelling while it fills, spent as he is built
@@ -108,10 +108,15 @@ export function buildGathering(scene: T.Object3D, o: GatherOpts) {
     root, foot, top,
     /** seconds since the gathering began */
     set(t: number, camera?: T.PerspectiveCamera, pxHeight?: number) {
-      U.uT.value = t; if (camera && pxHeight) { U.uPx.value = pxHeight / (2 * Math.tan(camera.fov * Math.PI / 360)); U.uCap.value = pxHeight * .07; }
+      U.uT.value = t; if (camera && pxHeight) { U.uPx.value = pxHeight / (2 * Math.tan(camera.fov * Math.PI / 360)); U.uCap.value = pxHeight * .05; }
+      // (FL2 second pass) the points and the ball are drawn past the tone curve: where thousands meet on him they summed to a
+      // white frame. Their gain falls while they are held and while they land, so his outline, then body, then face read
+      // through them; the brightest moment is the swirl's first second, short
+      const held = Math.min(1, Math.max(0, (t - o.pour * .55) / .8)), landing = Math.min(1, Math.max(0, (t - o.build) / .6));
+      U.uGain.value = Math.max(.15, 1 - .75 * held - .1 * landing);
       const filling = Math.min(1, Math.max(0, (t - o.pour * .35) / (o.build - o.pour * .35))), spent = Math.min(1, Math.max(0, (t - o.build) / (o.done - o.build)));
       // (FL2) softer and spent sooner: full and bright it bloomed into a white disc that hid him forming (the build and the up shot)
-      (ball.material as T.SpriteMaterial).opacity = Math.min(1, filling * 1.3) * .62 * Math.max(0, 1 - spent * 1.7);
+      (ball.material as T.SpriteMaterial).opacity = Math.min(1, filling * 1.3) * .3 * Math.max(0, 1 - spent * 2.2);
       ball.scale.setScalar(.25 + filling * .9 * (1 - spent * .7) + Math.sin(t * 9) * .03);
       // he is built feet first, a little behind the light that lands on him
       const k = Math.min(1, Math.max(0, (t - o.build - .45) / (o.done - o.build - .6)));
@@ -119,7 +124,7 @@ export function buildGathering(scene: T.Object3D, o: GatherOpts) {
       plane.constant = k >= 1 ? 1e4 : y;
       clipAll();
       o.body.getWorldPosition(bodyAt);
-      band.position.set(bodyAt.x, y, bodyAt.z); (band.material as T.MeshBasicMaterial).opacity = k > 0 && k < 1 ? .9 : Math.max(0, (band.material as T.MeshBasicMaterial).opacity - .05);
+      band.position.set(bodyAt.x, y, bodyAt.z); (band.material as T.MeshBasicMaterial).opacity = k > 0 && k < 1 ? .45 : Math.max(0, (band.material as T.MeshBasicMaterial).opacity - .05);
       band.scale.setScalar(.65 + .5 * Math.sin(Math.min(1, k * 1.15) * Math.PI));
       for (const l of late) if (l.obj) l.obj.visible = y >= foot + (top - foot) * l.at;
       root.visible = t < o.done + 1.5;

@@ -9,7 +9,7 @@ export const FIRST_RUN = {
    *  the ring is about (0 … 1), how high */
   lean: { back: 2.8, side: 2.6, up: 2.1, toward: .3, lookUp: 1.55, west: 1, walk: .6, still: .7 },
   /** the hand-over: Zip at the court pool, facing into the court; the say line opens `line` s after the start */
-  start: { zip: [-1.2, 5.6] as [number, number], yaw: 0, line: 1.2 },
+  start: { zip: [-1.2, 5.6] as [number, number], yaw: -.35 /* (21 Dec, from FL2's four trials) the wall of water in the right third of the first view, the great tree's crown top left */, line: 1.2 },
   /** far over the lake during the morning: a pale still figure (from `after` s), small, where (m) and how much of him */
   far: { after: 50, at: [14, -4, 120] as V3, show: .55 },
   /** he comes when Mira's page has been caught and the player starts the next making, or at `latest` s */

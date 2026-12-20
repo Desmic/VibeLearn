@@ -70,9 +70,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   const rim = new T.Vector3(...S.rim), bridge = vineBridge(rim, new T.Vector3(...S.to), { width: .85, sag: .6, seed: 5 }); bridge.root.visible = false; root.add(bridge.root);
   // her word: it leaves her mouth as light (the play's own look for a said word: kit/holo glyph, warm, with a glow) and lands
   // on the air at the rim, where the bridge begins
-  const word = new T.Group(); word.visible = false; root.add(word);
-  const wordGlyph = glyph(S.say, { height: .55, color: '#ffa64d', intensity: 3.0, backing: false }); word.add(wordGlyph);   // (FL2: warm, to read against the bright cloud behind her)
-  const wordGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#ffe2a0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .8 })); wordGlow.scale.set(1.6, .8, 1); word.add(wordGlow);
+  const word = new T.Group(); word.visible = false; root.add(word); const holdAt = new T.Vector3();
+  const wordGlyph = glyph(S.say, { height: .7, color: '#ffa64d', intensity: 3.0, backing: false }); word.add(wordGlyph);   // (FL2: warm, to read against the bright cloud behind her)
+  const wordGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#ffe2a0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })); wordGlow.scale.set(1.2, .5, 1); word.add(wordGlow);
   const mouth = new T.Vector3(), landAt = new T.Vector3();
   const carriers = C.city.carriers.map((c, i) => { const m = carrier(c.cargo, 30 + i); m.visible = false; root.add(m); return { c, m, from: new T.Vector3(...c.from), to: new T.Vector3(...c.to) }; });
 
@@ -169,11 +169,14 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
         if (wk > 0 && wk < 1.5) {
           // out of her mouth, forward into the air, then down to where the bridge begins
           eyes(st, mouth).add(tmp.set(0, -.08, 0)); bridge.at(.035, landAt); landAt.y += .85;   // (FL2: the east rim has a parapet: the word comes to rest over it, in sight)
-          const e = Math.min(1, wk), ee = e * e * (3 - 2 * e);
-          word.position.lerpVectors(mouth, landAt, ee); word.position.y += Math.sin(ee * Math.PI) * .95;   // (FL2: over the east rim's parapet, in the lens)
+          // (FL2 second pass) it leaves her mouth toward the lens and up, and is held there a moment to be read (in front of the
+          // pole and the parapet); then it falls to where the bridge begins
+          const e = Math.min(1, wk), ee = e * e * (3 - 2 * e), f = Math.max(0, Math.min(1, (wk - 1) * 2));
+          holdAt.set(...S.lens).sub(mouth).setY(0).normalize().multiplyScalar(.75).add(mouth); holdAt.y += .3; holdAt.x += S.holdSide[0]; holdAt.z += S.holdSide[1];
+          word.position.lerpVectors(mouth, holdAt, ee).lerp(landAt, f * f);
           word.visible = true; word.quaternion.copy(g.camera.quaternion);
           const fade = wk < 1 ? Math.min(1, wk * 4) : Math.max(0, 1 - (wk - 1) * 2);
-          word.scale.setScalar(.7 + .5 * ee + (wk > 1 ? (wk - 1) * 1.5 : 0)); (wordGlow.material as T.SpriteMaterial).opacity = .8 * fade;
+          word.scale.setScalar(.7 + .5 * ee + (wk > 1 ? (wk - 1) * 1.5 : 0)); (wordGlow.material as T.SpriteMaterial).opacity = .3 * fade;
           ((wordGlyph.material as T.Material & { opacity: number }).opacity = fade);
           anchors.word = word.position;
         } else word.visible = false;
@@ -232,6 +235,8 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       // the sound: the long chord from their voices, then silence as his feet are made
       once('gather5', C.birth.start, () => sound?.gather(B.build + 1.2));
       const sc = scarf(); if (sc) sc.visible = t >= B.child.tie[0] + .55;
+      // (FL2 second pass) turned west for the eyes shot only (the cuts either side hide the turn), north again for the tie
+      g.zip.rotation.y = t >= B.turn.from && t < B.turn.to ? B.turn.yaw : 0;
       if (k > 0) { const v = v3(); if (!once.has('calm5')) { once('calm5', 0, () => v?.feel('calm', .5)); } }
       // the child crosses the stones, ties the scarf, laughs, steps back
       const ch = child, P = B.child.path;
@@ -321,6 +326,8 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     board,
     anchor(name: string) { return anchors[name] ?? null; },
     faces,
+    /** (FL2) the said word turned to the lens of this frame (called after the film sets its lens; in the tick it had the last frame's) */
+    aim(c: T.Camera) { if (word.visible) word.quaternion.copy(c.quaternion); },
     /** probes: who is in the film and where */
     who() { const r = (v: T.Vector3) => v.toArray().map(x => +x.toFixed(2)); return { crowd: crowd.length, stepper: stepper ? r(stepper.p.root.position) : null, stepperOn: !!stepper?.p.root.visible, man: man ? r(man.p.root.position) : null, child: child ? r(child.p.root.position) : null, anchors: Object.fromEntries(Object.entries(anchors).map(([k, v]) => [k, r(v)])) }; },
     tick,

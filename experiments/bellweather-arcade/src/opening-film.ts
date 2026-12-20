@@ -101,9 +101,8 @@ function frame(elapsed: number) {
   L.lines.forEach((ln, i) => once('line' + i, ln.at, () => { const p = document.createElement('p'); p.innerHTML = `<b>${ln.who}</b>${ln.text}`; text.appendChild(p); lines.push(p); }));
   for (const p of lines) { const k = Math.min(1, (parseFloat(p.dataset.k ?? '0') || 0) + dt / .35); p.dataset.k = String(k); p.style.opacity = String(t < L.clear ? k : Math.max(0, 1 - (t - L.clear) / .12)); }
   once('key', L.key, () => sound?.key());
-  // (FL2) under the lab's black: the place's shaders built now, from the rise's first lens, not on the first frame the iris opens
-  once('warm', 3.5, () => { const k = shots[0]?.keys[0]; if (!k || !g) return; const c = g.camera.clone(); c.position.copy(k.p); c.lookAt(k.l); c.fov = k.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
-    try { g.renderer.compile(g.scene, c); } catch { /* a warm-up only */ } });
+  // (FL2) a warm-up under the black (renderer.compile from the rise's lenses, then a small off-screen draw of them) was tried
+  // for the 100 ms frame at 9.74 s: it did not move it (compile 0.5 s; the off-screen draw stalled 20 s) and is gone
   // board 2: the point of light opens into sky
   const [o0, o1] = FILM.sky.open, ir = smooth(o0, o1, t);
   black.style.opacity = t < o0 ? '1' : '0';
@@ -117,7 +116,7 @@ function frame(elapsed: number) {
   once('sky', o0, () => sound?.sky(14));
   once('air', 19, () => sound?.air(15));
   // dawn: the morning leaned warm, back by the end of the flight
-  const D = FILM.sky.dawn; if (g.mood) g.mood.force(t < D.until ? D.mood : null, D.k * (1 - smooth(o1, D.until, t)));
+  const D = FILM.sky.dawn; if (g.mood) g.mood.force(t < D.until ? D.mood : null, D.k * (1 - smooth(o1 + 4, D.until, t)));
   // the lake wall in the sky's light
   if (wall && ownWall) { const st = g.mood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color } | undefined; if (st?.mid && st.horizon) wallHaze.copy(st.mid).lerp(st.horizon, .35); wall.tick(elapsed, { sunColor: st?.sunColor, haze: st?.mid ? wallHaze : undefined }); }
   // the cast (boards 3 to 5)
@@ -142,7 +141,7 @@ function frame(elapsed: number) {
     const f = lens.fov + (gameFov.v - lens.fov) * k; if (Math.abs(cam.fov - f) > .01) { cam.fov = f; cam.updateProjectionMatrix(); }
     if (k >= 1) finish();
   }
-  cam.updateMatrixWorld();
+  cam.updateMatrixWorld(); cast?.aim(cam);
   if (!handed) solid();
 }
 

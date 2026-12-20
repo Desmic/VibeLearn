@@ -95,3 +95,13 @@ widest frames (34.5, 45, 51 s). OA1's lake material may fail to compile ('vViewP
 - The word "across": letters legible at 20.5-21.5 (glyph vs glow; maybe a darker backing or lens nearer the arc).
 - The build (52-56 s) and the up shot (50 s): the pour still blooms white over him.
 - The play camera's first view has the tree left but the sails, not the wall, on the right (main.ts/story, not mine).
+
+## Second pass (coordinator, after e4e510a): r7-r9
+- Forming: the points' and ball's own gain falls while held (to .25) and landing; ball .3, band .45; body reads feet up (r8 52.5-55.4).
+- Word: held toward the lens and to its side, large, the glow fainter, turned to this frame's lens (cast.aim); reads at
+  844x390 (r9/t21_2.png, soft); at 1920x1080 it runs off the right edge (r9-1080/t21_2.png): OPEN.
+- Dawn: afternoon mood at full until 13 s, plain morning by 20 s (r8 t0011 warm, t0015 day).
+- Eyes: he turns west for 55.6-59.6 s, the lens west of him: the wall of water behind; tie lens front-left: wall and arch behind.
+- Board 3 court: one eye-height shot 28.6-34 from the south-east rim, out to her on the bridge (r9 t0030).
+- Hand-over yaw: pose test r8-yaw: yaw -0.35 (Zip turned with it) puts the tree top-left, the wall right, the path ahead.
+- 9.74 s: 100-107 ms with and without warm-ups; both warm-ups removed (the off-screen one stalled 20 s at 4.5 s).
