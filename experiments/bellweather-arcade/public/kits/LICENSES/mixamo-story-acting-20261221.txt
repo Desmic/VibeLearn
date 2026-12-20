@@ -1,0 +1,40 @@
+Mixamo animation clips (Adobe), fetched 21 December 2026 by Desmic's request ("yes" to the listed set), signed in
+on his own Adobe account in his Chrome. Raw FBX files are kept outside git in
+assets/third-party/mixamo/story-acting-20261221/ (repo root), as AGENTS.md requires for Mixamo files.
+Nothing from them is in the game yet; only the game's own baked models may ship, never the raw files.
+
+Licence, as Adobe's Mixamo FAQ states it (not re-read on the day of the download; check before shipping):
+characters and animations may be used royalty-free in personal, commercial and non-profit projects, including
+games; the raw files may not be redistributed on their own.
+
+Settings: FBX Binary, 30 frames a second, no keyframe reduction, Without Skin (Terrified alone With Skin, on
+Mixamo's stock character Ch13_nonPBR, kept as the reference skeleton for retargeting).
+
+Clips (file name: Mixamo's name and description):
+  The Warden's arrival
+    Terrified.fbx: Terrified, "Being Terrified While Standing" (600 frames)
+    Walk Backwards.fbx: Walk Backwards, "Slowly Backing Away In Fear"
+    Reacting.fbx: Reacting, "Being Surprised And Looking Right"
+    Nervously Look Around.fbx: "Nervously Looking Around Left To Right - Loop"
+    Looking Off Into The Distance.fbx: Looking, "Looking Off Into The Distance"
+    Looking With Hand Shading Eyes.fbx: Looking, "Looking With Hand Shading Eyes"
+  Mira's choice
+    Reaching Out.fbx: Reaching Out, "Reaching Out Gesture"
+    Kneeling Down.fbx: Kneeling Down, "Standing To Kneeling Down"
+    Kneeling Idle.fbx: Kneeling Idle
+    Standing Up From Kneeling.fbx: Standing, "Standing Up From A Kneeling Position"
+    Crying.fbx: Crying, "Crying And Rubbing Eyes"
+    Sad Idle.fbx: Sad Idle, "Standing In A Sad Disposition"
+    Rejected.fbx: Rejected, "Being Rejected While Standing"
+  Everyday life
+    Waving.fbx: Waving
+    Pointing Forward.fbx: Pointing Forward, "Looking Down Then Pointing Forward"
+    Shrugging.fbx: Shrugging, "Shoulder Shrug"
+    Head Nod Yes.fbx: Head Nod Yes, "Nodding Head Yes"
+    Thoughtful Head Shake.fbx: Thoughtful Head Shake, "Shaking Head No Thoughtfully"
+    Stand To Sit.fbx: Stand To Sit, "Standing To Sitting Transition"
+    Sit To Stand.fbx: Sit To Stand, "Sitting To Standing"
+    Sitting Talking.fbx: Sitting Talking, "Sitting And Talking To Another Person"
+    Talking Asking A Question With Two Hands.fbx: Talking, "Asking A Question With Two Hands"
+
+Not found on Mixamo: comforting or holding someone, a hand to the mouth, sweeping.
