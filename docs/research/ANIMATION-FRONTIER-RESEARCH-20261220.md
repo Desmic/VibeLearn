@@ -357,3 +357,24 @@ Evidence is thin; no named solo or small team's 2026 film-quality pipeline was f
 40. R-DMesh, video-guided 3D animation (arXiv 2605.13838, 2026; summary). https://arxiv.org/pdf/2605.13838
 41. Autodesk Flow Studio plan comparison (search summary). https://www.autodesk.com/products/flow-studio/compare
 42. Tencent Cloud, 3D auto-rigging API (search summary). https://intl.cloud.tencent.com/document/api/1284/79641
+
+## 7. On disk since 20 December (added by the supervisor)
+
+Desmic, 20 Dec: "yes, download all three, also we can use kaggle or collab, this pc has only 6gb of vram and many
+tasks are running"; "or any other alternative". Downloaded by the supervisor into the git-ignored
+`assets/third-party/`, each in its own folder:
+
+| What | From | File, size, SHA-256 | Licence |
+|---|---|---|---|
+| Rhubarb Lip Sync 1.14.0 (Windows) | github.com/DanielSWolf/rhubarb-lip-sync, release v1.14.0 (3 Apr 2025) | `rhubarb-1.14.0/Rhubarb-Lip-Sync-1.14.0-Windows.zip`, 87,374,842 bytes, `62fa416a8d5e382a3828ee4bef358ce520d0b4cabdeaea75a7ac266d098d1fe3` | MIT (its `LICENSE.md`, with the licences of what it bundles) |
+| MediaPipe tasks-vision 1.5.0 | registry.npmjs.org `@mediapipe/tasks-vision` | `mediapipe-tasks-vision-1.5.0/tasks-vision-1.5.0.tgz`, 19,119,284 bytes, `a7c5ae711487d0d68b30d8d725d8fd468f89b3573a80d37d22879cab57db1350` | Apache-2.0 (`package/LICENSE`, `NOTICE`) |
+| Face Landmarker model (float16, v1) | storage.googleapis.com/mediapipe-models | `mediapipe-tasks-vision-1.5.0/face_landmarker.task`, 3,758,596 bytes, `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff` | Apache-2.0 per its model card (Source [28]) |
+
+**Not downloaded: Universal Animation Library 2.** Its free download is served through itch.io, whose page stopped
+the supervisor's browser at a bot check ("Performing security verification"). That check is not to be worked around:
+Desmic downloads it himself (quaternius.com, the pack's page, Download, "Just give me the Download", the free
+Standard version) and says where the file is.
+
+Heavy models (GEM-X for the body from video) are planned for Kaggle, Colab or another cloud GPU, not this PC.
+Neither tool's output is in the game yet; when a baked track ships, record its source in `public/kits/LICENSES/`.
+
