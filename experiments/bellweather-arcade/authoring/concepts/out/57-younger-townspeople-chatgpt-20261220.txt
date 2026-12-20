@@ -1,0 +1,33 @@
+GPT-6.2 Sol (ChatGPT app, chat "Character Reference Sheet" in the VibeLearn project), 20 December 2026. Sent by Claude with Desmic at the PC.
+Reference named in the prompt: 40-people-pursuits-chatgpt-20261219.png. Purpose: six younger adults for the town's crowd, drawn
+front-on in an A-pose so each can be cut out and sent to Meshy's image-to-3D (the five from sheet 40 repeat across the crowd,
+and three of them are white-haired old men).
+
+=== 57 - Six younger townspeople, A-pose line-up (file: 57-younger-townspeople-chatgpt-20261220.png) ===
+
+One picture, shown here in the chat. Do NOT save it to disk, do not read any other file, and write no commentary. Use exactly
+this one reference and no other: E:\Projects\VibeLearn\experiments\bellweather-arcade\authoring\concepts\out\40-people-pursuits-chatgpt-20261219.png
+for the painted style, the faces, the cloth and the look of the people of this town (a joyful far-future garden city: folded
+leaf-like cloth in coral, cream, teal and dusk-violet with fine gold edges, sprigs of flowers, one thin seam of teal light in
+each person's dress, a small abstract glyph of light at the collarbone). Draw six NEW townspeople who are not in the reference,
+all younger adults, as a modelling line-up for a 3D modeller: 16:9 landscape, six full-length figures in one row on a plain flat
+mid-grey background, evenly lit, no shadows on the ground beyond a faint contact shadow, each figure clearly separated from the
+next with empty grey between them, all the same scale with feet on one ground line, each seen exactly from the front,
+orthographic, no perspective. Every one stands upright and relaxed in an A-pose: feet a little apart, both arms straight and
+held away from the body at about forty degrees, hands empty and open with all five fingers clearly drawn and slightly apart,
+palms toward the thighs. Nobody holds or carries anything, nothing floats near anyone, no hats, no bags, no lamps. Eyes open
+looking straight ahead, mouths closed, each with their own calm expression. Skin tones, builds, heights and hair differ widely
+and every silhouette is different; nobody has white or grey hair. Left to right:
+1. A tall lean man in his mid-twenties, deep brown skin, short black twists with teal tips, a sleeveless folded tunic in
+   dusk-violet and cream, loose trousers gathered at the calf, sandals.
+2. A small sturdy woman of about thirty, light brown skin, one long thick black braid over her shoulder to the waist, a coral
+   wrap dress to the knee over a cream underlayer, bare feet with ankle bands.
+3. A broad heavyset man in his thirties, olive skin, shaved sides with a short copper-red topknot and a short beard, an open
+   teal leaf-layered vest over a cream shirt, wide indigo trousers, sandals.
+4. A slim woman in her early twenties, dark skin, a big round cloud of black hair with a few small gold flowers, a short
+   shoulder cape of folded cream and gold cloth over a fitted teal top, a layered violet skirt to the shin, sandals.
+5. A person of medium build in their late twenties, tan skin, straight chin-length sea-green hair tucked behind one ear, a long
+   sleeveless coral coat with gold edges over cream trousers, soft boots.
+6. A tall strong woman of about forty, brown skin, many thin dark braids gathered in a high tail, bare shoulders with pale
+   painted line patterns on the arms, a wrapped top of moss-green and cream cloth, dusk-violet trousers, sandals.
+Same angular painted faces and palette-knife planes as the reference.

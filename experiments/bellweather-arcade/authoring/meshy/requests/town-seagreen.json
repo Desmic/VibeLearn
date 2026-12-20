@@ -1,0 +1,12 @@
+{
+  "image_url": "@../../assets/third-party/meshy/in/town/seagreen.png",
+  "ai_model": "meshy-7.5",
+  "pose_mode": "a-pose",
+  "should_texture": true,
+  "texture_model": "meshy-7",
+  "enable_pbr": true,
+  "should_remesh": true,
+  "topology": "triangle",
+  "target_polycount": 20000,
+  "target_formats": ["glb"]
+}
