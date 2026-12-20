@@ -1,0 +1,7 @@
+{
+  "model_url": "@../../assets/third-party/meshy/in/mira-for-rig.glb",
+  "animation_type": "biped",
+  "skeleton_template": "mixamo",
+  "height_meters": 1.65,
+  "include_fingers": true
+}

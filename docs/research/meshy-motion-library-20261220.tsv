@@ -1,0 +1,804 @@
+0	Idle	DailyActions	Idle	biped
+1	Walking Woman	WalkAndRun	Walking	biped
+2	Alert	DailyActions	LookingAround	biped
+3	Arise	DailyActions	LookingAround	biped
+4	Attack	Fighting	AttackingwithWeapon	biped
+5	BackLeft Run	WalkAndRun	Running	biped
+6	BackRight Run	WalkAndRun	Running	biped
+7	BeHit FlyUp	Fighting	GettingHit	biped
+8	Dead	Fighting	Dying	biped
+9	ForwardLeft Run Fight	Fighting	Transitioning	biped
+10	ForwardRight Run Fight	Fighting	Transitioning	biped
+11	Idle 1	DailyActions	Idle	biped
+12	Idle 2	DailyActions	Idle	biped
+13	Jump Run	WalkAndRun	Running	biped
+14	Run 2	WalkAndRun	Running	biped
+15	Run 3	WalkAndRun	Running	biped
+16	Run Fast	WalkAndRun	Running	biped
+17	Skill 1	BodyMovements	Acting	biped
+18	Skill 2	BodyMovements	Acting	biped
+19	Skill 3	BodyMovements	Acting	biped
+20	Walk Fight Back	WalkAndRun	Walking	biped
+21	Walk Fight Forward	WalkAndRun	Walking	biped
+22	Funny Dancing 1	Dancing	Dancing	biped
+23	Funny Dancing 2	Dancing	Dancing	biped
+24	Funny Dancing 3	Dancing	Dancing	biped
+25	Agree Gesture	DailyActions	Interacting	biped
+26	Angry Stomp	DailyActions	Interacting	biped
+27	Big Heart Gesture	BodyMovements	Acting	biped
+28	Big Wave Hello	DailyActions	Interacting	biped
+29	Call Gesture	BodyMovements	Acting	biped
+30	Casual Walk	WalkAndRun	Walking	biped
+31	Catching Breath	BodyMovements	Acting	biped
+32	Chair Sit Idle Female	DailyActions	Idle	biped
+33	Chair Sit Idle Male	DailyActions	Idle	biped
+34	Checkout Gesture	DailyActions	Interacting	biped
+35	Clapping Run	BodyMovements	Acting	biped
+36	Confused Scratch	DailyActions	Idle	biped
+37	Discuss While Moving	DailyActions	Interacting	biped
+38	Dozing Elderly	DailyActions	Idle	biped
+39	Excited Walk Female	BodyMovements	Acting	biped
+40	Excited Walk Male	BodyMovements	Acting	biped
+41	Formal Bow	DailyActions	Interacting	biped
+42	Gentlemans Bow	DailyActions	Interacting	biped
+43	Handbag Walk	BodyMovements	Acting	biped
+44	Happy Jump Female	BodyMovements	Acting	biped
+45	Indoor Play	BodyMovements	Acting	biped
+46	Jump Rope	BodyMovements	Acting	biped
+47	Listening Gesture	DailyActions	Interacting	biped
+48	Mirror Viewing	DailyActions	Idle	biped
+49	Motivational Cheer	DailyActions	Interacting	biped
+50	Phone Call Gesture	DailyActions	Interacting	biped
+51	Shouting Angrily	BodyMovements	Acting	biped
+52	Sit to Stand Transition Female	DailyActions	Transitioning	biped
+53	Sit to Stand Transition Male	DailyActions	Transitioning	biped
+54	Squat Stance	Dancing	Dancing	biped
+55	Stage Walk	WalkAndRun	Walking	biped
+56	Stand and Chat	DailyActions	Interacting	biped
+57	Stand to Sit Transition Male	DailyActions	Transitioning	biped
+58	Step to Sit Transition	DailyActions	Transitioning	biped
+59	Victory Cheer	BodyMovements	Acting	biped
+60	Walk to Sit	DailyActions	Transitioning	biped
+61	Happy Jump Male	BodyMovements	Acting	biped
+62	Penguin Walk	BodyMovements	Acting	biped
+63	Arm Circle Shuffle	Dancing	Dancing	biped
+64	All Night Dance	Dancing	Dancing	biped
+65	Bass Beats	Dancing	Dancing	biped
+66	Boom Dance	Dancing	Dancing	biped
+67	Bubble Dance	Dancing	Dancing	biped
+68	Cherish Pop Dance	Dancing	Dancing	biped
+69	Crystal Beads	Dancing	Dancing	biped
+70	Cardio Dance	Dancing	Dancing	biped
+71	Denim Pop Dance	Dancing	Dancing	biped
+72	Dont You Dare	Dancing	Dancing	biped
+73	Fast Lightning	Dancing	Dancing	biped
+74	Gangnam Groove	Dancing	Dancing	biped
+75	Indoor Swing	Dancing	Dancing	biped
+76	Love You Pop Dance	Dancing	Dancing	biped
+77	Magic Genie	Dancing	Dancing	biped
+78	Rhythmic Dance	Dancing	Dancing	biped
+79	OMG Groove	Dancing	Dancing	biped
+80	Pop Dance LSA2	Dancing	Dancing	biped
+81	Pod Baby Groove	Dancing	Dancing	biped
+82	Shake It Off Dance	Dancing	Dancing	biped
+83	Superlove Pop Dance	Dancing	Dancing	biped
+84	You Groove	Dancing	Dancing	biped
+85	Axe Stance	Fighting	Transitioning	biped
+86	Jump Attack	Fighting	AttackingwithWeapon	biped
+87	Boxing Practice	Fighting	Punching	biped
+88	Chest Pound Taunt	Fighting	Transitioning	biped
+89	Combat Idel	Fighting	AttackingwithWeapon	biped
+90	Counterstrike	Fighting	Punching	biped
+91	Double Blade Spin	Fighting	AttackingwithWeapon	biped
+92	Double Combo Attack	Fighting	AttackingwithWeapon	biped
+93	Dodge and Counter	Fighting	Punching	biped
+94	Flying Fist Kick	Fighting	Punching	biped
+95	Gun Hold Left Turn	Fighting	AttackingwithWeapon	biped
+96	Kung Fu Punch	Fighting	Punching	biped
+97	Left Slash	Fighting	AttackingwithWeapon	biped
+98	Run and Shoot	Fighting	AttackingwithWeapon	biped
+99	Reaping Swing	Fighting	Transitioning	biped
+100	Spin Down and Stand Up	Fighting	Transitioning	biped
+101	Sword Shout	BodyMovements	Acting	biped
+102	Sword Judgment	Fighting	AttackingwithWeapon	biped
+103	Simple Kick	Fighting	AttackingwithWeapon	biped
+104	Side Shot	Fighting	AttackingwithWeapon	biped
+105	Triple Combo Attack	Fighting	AttackingwithWeapon	biped
+106	Hot walk	WalkAndRun	Walking	biped
+107	Confident Strut	WalkAndRun	Walking	biped
+108	Flirty Strut	WalkAndRun	Walking	biped
+109	Groovy Walk	BodyMovements	Acting	biped
+110	Hello Run	WalkAndRun	Running	biped
+111	Injured Walk	WalkAndRun	Walking	biped
+112	Frankenstein Walk	WalkAndRun	Walking	biped
+113	Mummy Stagger	BodyMovements	Acting	biped
+114	Proud Strut	WalkAndRun	Walking	biped
+115	Quick Walk	WalkAndRun	Walking	biped
+116	Run to Walk Transition	WalkAndRun	Walking	biped
+117	Red Carpet Walk	WalkAndRun	Walking	biped
+118	Skip Forward	WalkAndRun	Walking	biped
+119	Slow Orc Walk	WalkAndRun	Walking	biped
+120	Touch and Run	WalkAndRun	Running	biped
+121	Thoughtful Walk	WalkAndRun	Walking	biped
+122	Texting Walk	WalkAndRun	Walking	biped
+123	Unsteady Walk	WalkAndRun	Walking	biped
+124	Walking with Phone	WalkAndRun	Walking	biped
+125	Charged Spell Cast	Fighting	CastingSpell	biped
+126	Charged Spell Cast 1	Fighting	CastingSpell	biped
+127	Charged Ground Slam	Fighting	CastingSpell	biped
+128	Heavy Hammer Swing	Fighting	AttackingwithWeapon	biped
+129	Mage Soell Cast	Fighting	CastingSpell	biped
+130	Mage Soell Cast 1	Fighting	CastingSpell	biped
+131	Mage Soell Cast 2	Fighting	CastingSpell	biped
+132	Mage Soell Cast 3	Fighting	CastingSpell	biped
+133	Mage Soell Cast 4	Fighting	CastingSpell	biped
+134	Mage Soell Cast 5	Fighting	CastingSpell	biped
+135	Mage Soell Cast 6	Fighting	CastingSpell	biped
+136	Mage Soell Cast 7	Fighting	CastingSpell	biped
+137	Mage Soell Cast 8	Fighting	CastingSpell	biped
+138	Block1	Fighting	Blocking	biped
+139	Block2	Fighting	Blocking	biped
+140	Block3	Fighting	Blocking	biped
+141	Block4	Fighting	Blocking	biped
+142	Block5	Fighting	Blocking	biped
+143	Block6	Fighting	Blocking	biped
+144	Block8	Fighting	Blocking	biped
+145	Block9	Fighting	Blocking	biped
+146	Block10	Fighting	Blocking	biped
+147	Sword Parry	Fighting	Blocking	biped
+148	Sword Parry Backward	Fighting	Blocking	biped
+149	Two-handed Parry	Fighting	Blocking	biped
+150	Hit Reaction with Bow	Fighting	Blocking	biped
+151	Sword Parry Backward 1	Fighting	Blocking	biped
+152	Sword Parry Backward 2	Fighting	Blocking	biped
+153	Sword Parry Backward 3	Fighting	Blocking	biped
+154	Sword Parry Backward 4	Fighting	Blocking	biped
+155	Sword Parry Backward 5	Fighting	Blocking	biped
+156	Stand Dodge	Fighting	Transitioning	biped
+157	Stand Dodge 1	Fighting	Transitioning	biped
+158	Roll Dodge	Fighting	Transitioning	biped
+159	Roll Dodge 1	Fighting	Transitioning	biped
+160	Roll Dodge 2	Fighting	Transitioning	biped
+161	Roll Dodge 3	Fighting	Transitioning	biped
+162	Stand Dodge 2	Fighting	Transitioning	biped
+163	Roll Dodge 4	Fighting	Transitioning	biped
+164	Stand Dodge 3	Fighting	Transitioning	biped
+165	Kneeling Reload	Fighting	Transitioning	biped
+166	Running Reload	Fighting	Transitioning	biped
+167	Slow Walk Reload	Fighting	Transitioning	biped
+168	Prone Reload	Fighting	Transitioning	biped
+169	Forward Reload (subtle)	Fighting	Transitioning	biped
+170	Standing Reload	Fighting	Transitioning	biped
+171	Hit Reaction to Waist	Fighting	Transitioning	biped
+172	Electrocution Reaction	Fighting	GettingHit	biped
+173	Slap Reaction	Fighting	GettingHit	biped
+174	Face Punch Reaction	Fighting	GettingHit	biped
+175	Face Punch Reaction 1	Fighting	GettingHit	biped
+176	Face Punch Reaction 2	Fighting	GettingHit	biped
+177	Gunshot Reaction	Fighting	GettingHit	biped
+178	Hit Reaction	Fighting	GettingHit	biped
+179	Hit Reaction 1	Fighting	GettingHit	biped
+180	Shot in the Back and Fall	Fighting	GettingHit	biped
+181	Electrocuted Fall	Fighting	Dying	biped
+182	Shot and Blown Back	Fighting	Dying	biped
+183	Shot and Fall Backward	Fighting	Dying	biped
+184	Shot and Fall Forward	Fighting	Dying	biped
+185	Shot and Slow Fall Backward	Fighting	Dying	biped
+186	Strangled and Fall Forward	Fighting	Dying	biped
+187	Knock Down	Fighting	Dying	biped
+188	Fall Dead from Abdominal Injury	Fighting	Dying	biped
+189	Dying Backwards	Fighting	Dying	biped
+190	Knock Down 1	Fighting	Dying	biped
+191	Left Jab from Guard	Fighting	Punching	biped
+192	Right Jab from Guard	Fighting	Punching	biped
+193	Left Hook from Guard	Fighting	Punching	biped
+194	Right Uppercut from Guard	Fighting	Punching	biped
+195	Right Upper Hook from Guard	Fighting	Punching	biped
+196	Left Uppercut from Guard	Fighting	Punching	biped
+197	Left Short Hook from Guard	Fighting	Punching	biped
+198	Punch Combo	Fighting	Punching	biped
+199	Weapon Combo	Fighting	Punching	biped
+200	Punch Combo 1	Fighting	Punching	biped
+201	Punch Combo 2	Fighting	Punching	biped
+202	Weapon Combo 1	Fighting	Punching	biped
+203	Punch Combo 3	Fighting	Punching	biped
+204	Punch Combo 4	Fighting	Punching	biped
+205	Punch Combo 5	Fighting	Punching	biped
+206	Spartan Kick	Fighting	Punching	biped
+207	Roundhouse Kick	Fighting	Punching	biped
+208	Lunge Roundhouse Kick	Fighting	Punching	biped
+209	Boxing Guard, Right Straight Kick	Fighting	Punching	biped
+210	Boxing Guard, Prep Straight Punch	Fighting	Punching	biped
+211	Boxing Guard, Step Knee Strike	Fighting	Punching	biped
+212	Elbow Strike	Fighting	Punching	biped
+213	Leg Sweep	Fighting	Punching	biped
+214	Punch Forward with Both Fists	Fighting	Punching	biped
+215	High Kick	Fighting	Punching	biped
+216	Lunge Spin Kick	Fighting	Punching	biped
+217	Sweeping Kick	Fighting	Punching	biped
+218	Step-in High Kick	Fighting	Punching	biped
+219	Right-hand Sword Slash	Fighting	Punching	biped
+220	Shield Push Left	Fighting	Punching	biped
+221	Charged Upward Slash	Fighting	Punching	biped
+222	Draw and Shoot from Back	Fighting	AttackingwithWeapon	biped
+223	Draw and Shoot from Back 1	Fighting	AttackingwithWeapon	biped
+224	Archery Shot	Fighting	AttackingwithWeapon	biped
+225	Archery Shot 1	Fighting	AttackingwithWeapon	biped
+226	Archery Shot 2	Fighting	AttackingwithWeapon	biped
+227	Archery Shot 3	Fighting	AttackingwithWeapon	biped
+228	Walk Forward with Bow Aimed	Fighting	AttackingwithWeapon	biped
+229	Draw and Shoot from Back 2	Fighting	AttackingwithWeapon	biped
+230	Walk Backward with Bow Aimed	Fighting	AttackingwithWeapon	biped
+231	Archery Aim with Lateral Scan	Fighting	AttackingwithWeapon	biped
+232	Cowboy Quick Draw Shooting	Fighting	AttackingwithWeapon	biped
+233	Walk Backward While Shooting	Fighting	AttackingwithWeapon	biped
+234	Walk Forward While Shooting	Fighting	AttackingwithWeapon	biped
+235	Forward Roll and Fire	Fighting	AttackingwithWeapon	biped
+236	Draw and Shoot Left	Fighting	AttackingwithWeapon	biped
+237	Charged Axe Chop	Fighting	AttackingwithWeapon	biped
+238	Axe Spin Attack	Fighting	AttackingwithWeapon	biped
+239	Crouch Pull and Throw	Fighting	AttackingwithWeapon	biped
+240	Thrust Slash	Fighting	AttackingwithWeapon	biped
+241	Weapon Combo 2	Fighting	AttackingwithWeapon	biped
+242	Charged Slash	Fighting	AttackingwithWeapon	biped
+243	Idle 3	DailyActions	Idle	biped
+244	Idle 4	DailyActions	Idle	biped
+245	Idle 5	DailyActions	Idle	biped
+246	Idle 6	DailyActions	Idle	biped
+247	Idle 7	DailyActions	Idle	biped
+248	Idle 8	DailyActions	Idle	biped
+249	Idle 9	DailyActions	Idle	biped
+250	Idle 10	DailyActions	Idle	biped
+251	Idle 11	DailyActions	Idle	biped
+252	Idle 12	DailyActions	Idle	biped
+253	Idle 13	DailyActions	Idle	biped
+254	Idle 14	DailyActions	Idle	biped
+255	Angry Ground Stomp	DailyActions	Idle	biped
+256	Angry Ground Stomp 1	DailyActions	Idle	biped
+257	Angry Ground Stomp 2	DailyActions	Idle	biped
+258	Crouchlookaroundbow	DailyActions	Idle	biped
+259	Step Forward and Push	DailyActions	Pushing	biped
+260	Push Forward and Stop	DailyActions	Pushing	biped
+261	Push and Walk Forward	DailyActions	Pushing	biped
+262	Crouch and Push Forward	DailyActions	Pushing	biped
+263	Sleep on Desk	DailyActions	Sleeping	biped
+264	Cough While Sleeping	DailyActions	Sleeping	biped
+265	Groan Holding Stomach in Sleep	DailyActions	Sleeping	biped
+266	Lie Down, Hands Spread	DailyActions	Sleeping	biped
+267	Sleep Normally	DailyActions	Sleeping	biped
+268	Sit and Doze Off	DailyActions	Sleeping	biped
+269	Sleep	DailyActions	Sleeping	biped
+270	Toss and Turn	DailyActions	Sleeping	biped
+271	Wake Up and Look Up	DailyActions	Sleeping	biped
+272	Lie on Chair, Sunbathe and Sleep	DailyActions	Sleeping	biped
+273	Male Run Forward Pick Up Left	DailyActions	PickingUpItem	biped
+274	Female Crouch Pick Up Place Side	DailyActions	PickingUpItem	biped
+275	Female Run Forward Pick Up Right	DailyActions	PickingUpItem	biped
+276	Male Bend Over Pick Up	DailyActions	PickingUpItem	biped
+277	Female Crouch Pick Fruit Basket Stand	DailyActions	PickingUpItem	biped
+278	Female Stand Pick Fruit Basket	DailyActions	PickingUpItem	biped
+279	Female Crouch Pick Gun Point Forward	DailyActions	PickingUpItem	biped
+280	Female Crouch Pick Throw Forward	DailyActions	PickingUpItem	biped
+281	Female Bend Over Pick Up Inspect	DailyActions	PickingUpItem	biped
+282	Female Walk Pick Put in Pocket	DailyActions	PickingUpItem	biped
+283	Pull Radish	DailyActions	PickingUpItem	biped
+284	Collect Object	DailyActions	PickingUpItem	biped
+285	Open Door	DailyActions	Interacting	biped
+286	Open Door 1	DailyActions	Interacting	biped
+287	Open Door 2	DailyActions	Interacting	biped
+288	Open Door 3	DailyActions	Interacting	biped
+289	Open Door 4	DailyActions	Interacting	biped
+290	Wave One Hand	DailyActions	Interacting	biped
+291	Wave for Help	DailyActions	Interacting	biped
+292	Gesture with Hand on Gun	DailyActions	Interacting	biped
+293	Wave for Help 1	DailyActions	Interacting	biped
+294	Wave for Help 2	DailyActions	Interacting	biped
+295	Wave for Help 3	DailyActions	Interacting	biped
+296	Wave for Help 4	DailyActions	Interacting	biped
+297	Personalized Gesture	DailyActions	Interacting	biped
+298	Cheer with Both Hands Up	DailyActions	Interacting	biped
+299	Stand Clap and Sit Down	DailyActions	Interacting	biped
+300	Sit Cheer with Left Hand	DailyActions	Interacting	biped
+301	Cheer with Both Hands 1	DailyActions	Interacting	biped
+302	Stand Wave and Sit Down	DailyActions	Interacting	biped
+303	Cheer with Both Hands	DailyActions	Interacting	biped
+304	Seated Fist Pump	DailyActions	Interacting	biped
+305	Stand Cheer and Sit Down	DailyActions	Interacting	biped
+306	Cheer with One Hand Up	DailyActions	Interacting	biped
+307	Sitting Answering Questions	DailyActions	Interacting	biped
+308	Talk Passionately	DailyActions	Interacting	biped
+309	Talk with Left Hand on Hip	DailyActions	Interacting	biped
+310	Talk with Left Hand Raised	DailyActions	Interacting	biped
+311	Stand Talking Angry	DailyActions	Interacting	biped
+312	Phone Conversation	DailyActions	Interacting	biped
+313	Talk with Hands Open	DailyActions	Interacting	biped
+314	Talk with Right Hand Open	DailyActions	Interacting	biped
+315	Hand on Hip Gesture	DailyActions	Interacting	biped
+316	Headache Relief	DailyActions	Interacting	biped
+317	Shrug	DailyActions	Interacting	biped
+318	Scheming Hand Rub	DailyActions	Interacting	biped
+319	Air Squat	DailyActions	WorkingOut	biped
+320	Bicep Curl	DailyActions	WorkingOut	biped
+321	Bicycle Crunch	DailyActions	WorkingOut	biped
+322	Circle Crunch	DailyActions	WorkingOut	biped
+323	Golf Drive	DailyActions	WorkingOut	biped
+324	Idle to Push Up	DailyActions	WorkingOut	biped
+325	Jump Push Up	DailyActions	WorkingOut	biped
+326	Jumping Jacks	DailyActions	WorkingOut	biped
+327	Kettlebell Swing	DailyActions	WorkingOut	biped
+328	Push Up to Idle	DailyActions	WorkingOut	biped
+329	Push Up	DailyActions	WorkingOut	biped
+330	Situps	DailyActions	WorkingOut	biped
+331	Sumo High Pull	DailyActions	WorkingOut	biped
+333	Look Around Dumbfounded	DailyActions	LookingAround	biped
+334	Lower Weapon, Look, Raise	DailyActions	LookingAround	biped
+335	Axe Breathe and Look Around	DailyActions	LookingAround	biped
+336	Long Breathe and Look Around	DailyActions	LookingAround	biped
+337	Torch Look Around	DailyActions	LookingAround	biped
+338	Short Breathe and Look Around	DailyActions	LookingAround	biped
+339	Walking Scan with Sudden Look Back	DailyActions	LookingAround	biped
+340	Crawl and Look Back	DailyActions	LookingAround	biped
+341	Walk Slowly and Look Around	DailyActions	LookingAround	biped
+342	Stand and Drink	DailyActions	Drinking	biped
+343	Sit and Drink	DailyActions	Drinking	biped
+344	Stand Up 1	DailyActions	Transitioning	biped
+345	Stand Up 2	DailyActions	Transitioning	biped
+346	Stand Up 3	DailyActions	Transitioning	biped
+347	Stand Up 4	DailyActions	Transitioning	biped
+348	Stand Up 5	DailyActions	Transitioning	biped
+349	Stand Up 6	DailyActions	Transitioning	biped
+350	Stand Up 7	DailyActions	Transitioning	biped
+351	Stand Up 8	DailyActions	Transitioning	biped
+352	Stand Up 9	DailyActions	Transitioning	biped
+353	Stand Up 10	DailyActions	Transitioning	biped
+354	Sitting Clap	DailyActions	Transitioning	biped
+355	Sit Finger Wag No	DailyActions	Transitioning	biped
+356	Sit Hands on Head Lean Back	DailyActions	Transitioning	biped
+357	Sit Thumbs Up Right	DailyActions	Transitioning	biped
+358	Sit Shout Hands on Mouth	DailyActions	Transitioning	biped
+359	Look Back and Sit	DailyActions	Transitioning	biped
+360	Sit to Standtransition Female 2	DailyActions	Transitioning	biped
+361	Sit Dodge	DailyActions	Transitioning	biped
+362	Sit Cross-legged	DailyActions	Transitioning	biped
+363	Sit Cross-legged on Floor	DailyActions	Transitioning	biped
+364	Sit on Chair Arms Crossed	DailyActions	Transitioning	biped
+365	Kneel on One Knee and Stand	DailyActions	Transitioning	biped
+366	Falling Down	DailyActions	Transitioning	biped
+367	Sidelying Reach Help	DailyActions	Transitioning	biped
+368	Angry to Tantrum Sit	DailyActions	Transitioning	biped
+369	Lie Back Leg Swing	DailyActions	Transitioning	biped
+370	Stand to Side Lying	DailyActions	Transitioning	biped
+371	Sit Lie Bed	DailyActions	Transitioning	biped
+372	Prone Reach Help	DailyActions	Transitioning	biped
+375	Handstand Flip	BodyMovements	Acting	biped
+376	Punch Pose	BodyMovements	Acting	biped
+377	Relax Arms, Then Strike Battle Pose	BodyMovements	Acting	biped
+378	Large Step, Then High Kick	BodyMovements	Acting	biped
+379	Side Jumps in Horse Stance.	BodyMovements	Acting	biped
+381	Step Right for Exercise	BodyMovements	Acting	biped
+382	Jump and Slam Back Down	BodyMovements	Acting	biped
+384	Quick Step and Spin Dodge	BodyMovements	Acting	biped
+385	Boxing Warm-up	BodyMovements	Acting	biped
+386	Zombie Scream	BodyMovements	Acting	biped
+387	Half Squat with Thumb Up	BodyMovements	Acting	biped
+388	Show Both Arm Muscles	BodyMovements	Acting	biped
+389	Grip and Throw Down	BodyMovements	Acting	biped
+390	Stand on Pole and Balance	BodyMovements	Acting	biped
+391	Head Hold in Pain	BodyMovements	Acting	biped
+392	Ground Flip and Sweep Up	BodyMovements	Acting	biped
+393	Baseball Pitching	BodyMovements	Acting	biped
+394	Backflip and Hooks	BodyMovements	Acting	biped
+395	Breakdance 1990	BodyMovements	Acting	biped
+396	Burpee Exercise	BodyMovements	Acting	biped
+397	360 Power Spin Jump	BodyMovements	Acting	biped
+398	Crouch Charge and Throw	BodyMovements	Acting	biped
+399	Step Step Turn Kick	BodyMovements	Acting	biped
+401	Sprint, Roll, and Flip	BodyMovements	Acting	biped
+402	Run and Leap	BodyMovements	Acting	biped
+403	Victory Fist Pump	BodyMovements	Acting	biped
+404	Crouch and Step Back	BodyMovements	Acting	biped
+405	Joyful Dance with Hand Sway	BodyMovements	Acting	biped
+406	Thomas Flair to Jump Up	BodyMovements	Acting	biped
+407	Wall Push Jump and Flip	BodyMovements	Acting	biped
+408	Jazz Hands	BodyMovements	Acting	biped
+409	Finger Wag No	BodyMovements	Acting	biped
+410	Kick a Soccer Ball	BodyMovements	Acting	biped
+411	Neck Slashing Gesture	BodyMovements	Acting	biped
+412	Victory	BodyMovements	Acting	biped
+413	Backflip and Rise	BodyMovements	Acting	biped
+414	Double Kick Forward.	BodyMovements	Acting	biped
+415	Happy Sway Standing	BodyMovements	Acting	biped
+416	Hit in Back While Running	BodyMovements	Acting	biped
+417	Hop with Arms Raised	BodyMovements	Acting	biped
+419	Jump to Catch and Fall	BodyMovements	Acting	biped
+420	Left Hand Bitten, Step Back	BodyMovements	Acting	biped
+421	Over Shoulder Throw	BodyMovements	Acting	biped
+422	Rising Flying Kick	BodyMovements	Acting	biped
+425	Vault with Rifle	BodyMovements	VaultingOverObstacle	biped
+426	Roll Behind Cover	BodyMovements	VaultingOverObstacle	biped
+427	Vault and Land	BodyMovements	VaultingOverObstacle	biped
+428	Unarmed Vault	BodyMovements	VaultingOverObstacle	biped
+429	Parkour Vault	BodyMovements	VaultingOverObstacle	biped
+430	Parkour Vault with Roll	BodyMovements	VaultingOverObstacle	biped
+431	Parkour Vault 1	BodyMovements	VaultingOverObstacle	biped
+432	Parkour Vault 2	BodyMovements	VaultingOverObstacle	biped
+433	Parkour Vault 3	BodyMovements	VaultingOverObstacle	biped
+434	Fast Ladder Climb	BodyMovements	Climbing	biped
+435	Ladder Climb Finish	BodyMovements	Climbing	biped
+436	Ladder Mount Start	BodyMovements	Climbing	biped
+437	Slow Ladder Climb	BodyMovements	Climbing	biped
+438	Ladder Climb Loop	BodyMovements	Climbing	biped
+439	Climb Left with Both Limbs	BodyMovements	Climbing	biped
+440	Climb Right with Both Limbs	BodyMovements	Climbing	biped
+441	Climb Stairs	BodyMovements	Climbing	biped
+442	Fast Stair Climb	BodyMovements	Climbing	biped
+444	Climbing Up Wall	BodyMovements	Climbing	biped
+445	Diagonal Wall Run	BodyMovements	Climbing	biped
+446	Hang and Climb Left	BodyMovements	Climbing	biped
+447	Hang and Climb Rght	BodyMovements	Climbing	biped
+448	Jump and Grab Wall	BodyMovements	Climbing	biped
+449	Climb Up Rope	BodyMovements	Climbing	biped
+450	Wall Flip	BodyMovements	PerformingStunt	biped
+451	One-arm Handstand	BodyMovements	PerformingStunt	biped
+452	Backflip	BodyMovements	PerformingStunt	biped
+453	Backflip Sweep Kick	BodyMovements	PerformingStunt	biped
+455	Sweep Kick	BodyMovements	PerformingStunt	biped
+456	Jumping Head Scissor Takedown	BodyMovements	PerformingStunt	biped
+457	Jumping Punch	BodyMovements	PerformingStunt	biped
+458	Unicycle Jump Dismount	BodyMovements	PerformingStunt	biped
+459	Run, Jump, and Roll	BodyMovements	PerformingStunt	biped
+460	Jump with Arms Open	BodyMovements	Jumping	biped
+461	Jump with Arms and Legs Open	BodyMovements	Jumping	biped
+462	Backflip Jump	BodyMovements	Jumping	biped
+463	Run and Jump	BodyMovements	Jumping	biped
+465	Leap Right and Catch	BodyMovements	Jumping	biped
+466	Regular Jump	BodyMovements	Jumping	biped
+467	Jump Over Obstacle 2	BodyMovements	Jumping	biped
+468	Back Jump	BodyMovements	Jumping	biped
+470	Jumping Down	BodyMovements	Jumping	biped
+471	Jump Over Obstacle	BodyMovements	Jumping	biped
+472	Jump Over Obstacle 1	BodyMovements	Jumping	biped
+473	Quad Jump Left	BodyMovements	HangingfromLedge	biped
+474	Quad Jump Up	BodyMovements	HangingfromLedge	biped
+475	Quad Climb Right	BodyMovements	HangingfromLedge	biped
+476	Hang and Push with Foot	BodyMovements	HangingfromLedge	biped
+477	Rope Hang Idle	BodyMovements	HangingfromLedge	biped
+478	Bar Hang Idle	BodyMovements	HangingfromLedge	biped
+479	Upside Down Rope Hang	BodyMovements	HangingfromLedge	biped
+480	Upside Down Rope Hang 1	BodyMovements	HangingfromLedge	biped
+481	Upside Down Rope Hang 2	BodyMovements	HangingfromLedge	biped
+482	Grab Wall Midair Idle	BodyMovements	HangingfromLedge	biped
+483	Slow Bar Hang Left	BodyMovements	HangingfromLedge	biped
+484	Slow Bar Hang Right	BodyMovements	HangingfromLedge	biped
+485	Jump and Hang on Bar	BodyMovements	HangingfromLedge	biped
+486	Wall Support to Step Down	BodyMovements	HangingfromLedge	biped
+487	Climb Attempt and Fall 3	BodyMovements	FallingFreely	biped
+488	Climb Attempt and Fall 4	BodyMovements	FallingFreely	biped
+489	Climb Attempt and Fall 5	BodyMovements	FallingFreely	biped
+490	Fall Down	BodyMovements	HangingfromLedge	biped
+491	Fall from Bar	BodyMovements	HangingfromLedge	biped
+492	Wall Support, Jump to Ground	BodyMovements	HangingfromLedge	biped
+493	Jump Down from Wall	BodyMovements	HangingfromLedge	biped
+494	Swing on Rope to Ground	BodyMovements	HangingfromLedge	biped
+495	Grab Bar and Swing Forward	BodyMovements	HangingfromLedge	biped
+496	Rope Hang Backflip to Crouch	BodyMovements	HangingfromLedge	biped
+497	Climbing Down Wall	BodyMovements	Climbing	biped
+498	Climb Attempt and Fall	BodyMovements	FallingFreely	biped
+499	Climb Attempt and Fall 1	BodyMovements	FallingFreely	biped
+500	Climb Attempt and Fall 2	BodyMovements	FallingFreely	biped
+501	Leap of Faith	BodyMovements	FallingFreely	biped
+502	Fall 1	BodyMovements	FallingFreely	biped
+503	Fall 2	BodyMovements	FallingFreely	biped
+504	Fall 3	BodyMovements	FallingFreely	biped
+505	Fall 4	BodyMovements	FallingFreely	biped
+506	Dive Down and Land	BodyMovements	FallingFreely	biped
+507	Dive Down and Land 1	BodyMovements	FallingFreely	biped
+508	Dive Down and Land 	BodyMovements	FallingFreely	biped
+509	Lean Forward Sprint	WalkAndRun	Running	biped
+510	Standard Forward Charge	WalkAndRun	Running	biped
+511	Rifle Charge	WalkAndRun	Running	biped
+512	Male Head-down Charge	WalkAndRun	Running	biped
+513	Female Head-down Charge	WalkAndRun	Running	biped
+514	Female Bow Charge Left Hand	WalkAndRun	Running	biped
+515	Female Throwing Stance Charge	WalkAndRun	Running	biped
+516	Slide Light	WalkAndRun	Running	biped
+517	Slide Right	WalkAndRun	Running	biped
+518	Sliding Rool	WalkAndRun	Running	biped
+519	Sliding Stumble	WalkAndRun	Running	biped
+520	Crouch Walk with Torch	WalkAndRun	CrouchWalking	biped
+521	Crouch Walk Left with Torch	WalkAndRun	CrouchWalking	biped
+522	Crouch Walk Right with Torch	WalkAndRun	CrouchWalking	biped
+523	Cautious Crouch Walk Backward	WalkAndRun	CrouchWalking	biped
+524	Cautious Crouch Walk Forward	WalkAndRun	CrouchWalking	biped
+525	Cautious Crouch Walk Left	WalkAndRun	CrouchWalking	biped
+526	Cautious Crouch Walk Right	WalkAndRun	CrouchWalking	biped
+527	Crouch Walk Left with Gun	WalkAndRun	CrouchWalking	biped
+528	Walk Left with Gun	WalkAndRun	CrouchWalking	biped
+529	Walk Backward with Gun	WalkAndRun	CrouchWalking	biped
+530	Run Fast 3	WalkAndRun	Running	biped
+531	Sprint and Sudden Stop	WalkAndRun	Running	biped
+532	Run Fast 4	WalkAndRun	Running	biped
+533	Run Fast 5	WalkAndRun	Running	biped
+534	Run Fast 6	WalkAndRun	Running	biped
+535	Run Fast 7	WalkAndRun	Running	biped
+536	Run Fast 8	WalkAndRun	Running	biped
+537	Run Fast 9	WalkAndRun	Running	biped
+538	Run Fast 10	WalkAndRun	Running	biped
+539	Run Fast 2	WalkAndRun	Running	biped
+540	Injured Walk Backward	WalkAndRun	Walking	biped
+541	Walk Backward with Gun 1	WalkAndRun	Walking	biped
+542	Walk Backward with Grenade	WalkAndRun	Walking	biped
+543	Step Back	WalkAndRun	Walking	biped
+544	Walk Backward	WalkAndRun	Walking	biped
+545	Walk Backward with Bow	WalkAndRun	Walking	biped
+546	Walk Backward with Sword	WalkAndRun	Walking	biped
+547	Walk Backward with Bow 1	WalkAndRun	Walking	biped
+548	Walk Backward with Sword & Shield	WalkAndRun	Walking	biped
+549	Crawl Backward	WalkAndRun	Walking	biped
+550	Carry Heavy Cannon Forward	WalkAndRun	Walking	biped
+551	Carry Heavy Object Walk	WalkAndRun	Walking	biped
+552	Carry Water Bucket Walk	WalkAndRun	Walking	biped
+553	Elderly Shaky Walk	WalkAndRun	Walking	biped
+554	Funky Walk	WalkAndRun	Walking	biped
+555	Limping Walk 1	WalkAndRun	Walking	biped
+556	Limping Walk 2	WalkAndRun	Walking	biped
+557	Limping Walk 3	WalkAndRun	Walking	biped
+558	Limping Walk	WalkAndRun	Walking	biped
+559	Sneaky Walk	WalkAndRun	Walking	biped
+560	Spear Walk	WalkAndRun	Walking	biped
+561	Step Hip Hop Dance	WalkAndRun	Walking	biped
+562	Stumble Walk	WalkAndRun	Walking	biped
+563	Stylish Walk	WalkAndRun	Walking	biped
+564	Tightrope Walk	WalkAndRun	Walking	biped
+565	Walk with Umbrella	WalkAndRun	Walking	biped
+566	Walking 2	WalkAndRun	Walking	biped
+567	Walk with Walker Support	WalkAndRun	Walking	biped
+568	Swim Idle	WalkAndRun	Swimming	biped
+569	Swim Forward	WalkAndRun	Swimming	biped
+570	Swimming to Edge	WalkAndRun	Swimming	biped
+571	Run Turn Left	WalkAndRun	TurningAround	biped
+572	Walk Turn Left	WalkAndRun	TurningAround	biped
+573	Rifle Turn Left	WalkAndRun	TurningAround	biped
+574	Walk Turn Left with Weapon	WalkAndRun	TurningAround	biped
+575	Combat Idle Turn Left	WalkAndRun	TurningAround	biped
+576	Idle Turn Left	WalkAndRun	TurningAround	biped
+577	Idle Step Turn Left	WalkAndRun	TurningAround	biped
+578	Idle Torch Turn Left	WalkAndRun	TurningAround	biped
+579	Depressed Full Turn Left	WalkAndRun	TurningAround	biped
+580	Sword and Shield Alert Turn Left	WalkAndRun	TurningAround	biped
+581	Run Sharp Turn Right	WalkAndRun	TurningAround	biped
+582	Run Turn Right	WalkAndRun	TurningAround	biped
+583	Walk Turn Right	WalkAndRun	TurningAround	biped
+584	Walk Turn Right (female)	WalkAndRun	TurningAround	biped
+585	Rifle Aim Turn Right	WalkAndRun	TurningAround	biped
+586	Idle Turn Right	WalkAndRun	TurningAround	biped
+587	Walk Turn Right (idle Style)	WalkAndRun	TurningAround	biped
+588	Frustrated Turn Right	WalkAndRun	TurningAround	biped
+589	Alert Quick Turn Right	WalkAndRun	TurningAround	biped
+590	Sword and Shield Alert Turn Right	WalkAndRun	TurningAround	biped
+591	Hip Hop Dance	Dancing	Dancing	biped
+592	Hip Hop Dance 1	Dancing	Dancing	biped
+593	Hip Hop Dance 2	Dancing	Dancing	biped
+594	Hip Hop Dance 3	Dancing	Dancing	biped
+595	Jazz Danc	Dancing	Dancing	biped
+596	Ymca Dance	Dancing	Dancing	biped
+597	Hip Hop Dance 	Dancing	Dancing	biped
+598	Kettlebell Swing 1	DailyActions	WorkingOut	biped
+599	Idle 15	DailyActions	Idle	biped
+601	Backflip	BodyMovements	PerformingStunt	biped
+604	Backflip Sweep Kick	BodyMovements	PerformingStunt	biped
+605	Back Jump	BodyMovements	Jumping	biped
+606	BackLeft Run	WalkAndRun	Running	biped
+607	BackRight Run	WalkAndRun	Running	biped
+608	BeHit FlyUp	Fighting	GettingHit	biped
+609	Boxing Practice	Fighting	Punching	biped
+610	Carry Heavy Cannon Forward	WalkAndRun	Walking	biped
+611	Carry Heavy Object Walk	WalkAndRun	Walking	biped
+612	Carry Water Bucket Walk	WalkAndRun	Walking	biped
+613	Casual Walk	WalkAndRun	Walking	biped
+615	Cautious Crouch Walk Backward	WalkAndRun	CrouchWalking	biped
+616	Cautious Crouch Walk Forward	WalkAndRun	CrouchWalking	biped
+617	Cautious Crouch Walk Left	WalkAndRun	CrouchWalking	biped
+618	Cautious Crouch Walk Right	WalkAndRun	CrouchWalking	biped
+619	Climb Left with Both Limbs	BodyMovements	Climbing	biped
+620	Climb Right with Both Limbs	BodyMovements	Climbing	biped
+621	Confident Strut	WalkAndRun	Walking	biped
+622	Crawl Backward	WalkAndRun	Walking	biped
+623	Crouch Walk Left with Gun	WalkAndRun	CrouchWalking	biped
+624	Crouch Walk Left with Torch	WalkAndRun	CrouchWalking	biped
+625	Crouch Walk Right with Torch	WalkAndRun	CrouchWalking	biped
+626	Elderly Shaky Walk	WalkAndRun	Walking	biped
+627	Female Bow Charge Left Hand	WalkAndRun	Running	biped
+628	Female Throwing Stance Charge	WalkAndRun	Running	biped
+629	Flirty Strut	WalkAndRun	Walking	biped
+630	ForwardLeft Run Fight	Fighting	Transitioning	biped
+631	ForwardRight Run Fight	Fighting	Transitioning	biped
+632	Funky Walk	WalkAndRun	Walking	biped
+635	Handbag Walk	BodyMovements	Acting	biped
+636	Hello Run	WalkAndRun	Running	biped
+637	Injured Walk	WalkAndRun	Walking	biped
+638	Injured Walk Backward	WalkAndRun	Walking	biped
+639	Jazz Hands	BodyMovements	Acting	biped
+640	Jump Over Obstacle	BodyMovements	Jumping	biped
+641	Jump Over Obstacle 1	BodyMovements	Jumping	biped
+642	Jump Over Obstacle 2	BodyMovements	Jumping	biped
+643	Jump Run	WalkAndRun	Running	biped
+644	Lean Forward Sprint	WalkAndRun	Running	biped
+645	Limping Walk	WalkAndRun	Walking	biped
+646	Limping Walk 1	WalkAndRun	Walking	biped
+647	Limping Walk 2	WalkAndRun	Walking	biped
+648	Limping Walk 3	WalkAndRun	Walking	biped
+649	Lunge Roundhouse Kick	Fighting	Punching	biped
+650	Mummy Stagger	BodyMovements	Acting	biped
+651	Parkour Vault with Roll	BodyMovements	VaultingOverObstacle	biped
+652	Proud Strut	WalkAndRun	Walking	biped
+653	Red Carpet Walk	WalkAndRun	Walking	biped
+654	Rifle Charge	WalkAndRun	Running	biped
+656	Run and Leap	BodyMovements	Acting	biped
+657	Run Fast 10	WalkAndRun	Running	biped
+658	Run Fast 2	WalkAndRun	Running	biped
+659	Run Fast 3	WalkAndRun	Running	biped
+660	Run Fast 4	WalkAndRun	Running	biped
+661	Run Fast 5	WalkAndRun	Running	biped
+662	Run Fast 6	WalkAndRun	Running	biped
+663	Run Fast 7	WalkAndRun	Running	biped
+664	Run Fast 8	WalkAndRun	Running	biped
+665	Run Fast 9	WalkAndRun	Running	biped
+666	Running Reload	Fighting	Transitioning	biped
+667	Run to Walk Transition	WalkAndRun	Walking	biped
+668	Skip Forward	WalkAndRun	Walking	biped
+669	Slow Orc Walk	WalkAndRun	Walking	biped
+670	Slow Walk Reload	Fighting	Transitioning	biped
+671	Sneaky Walk	WalkAndRun	Walking	biped
+672	Spear Walk	WalkAndRun	Walking	biped
+673	Standard Forward Charge	WalkAndRun	Running	biped
+674	Stumble Walk	WalkAndRun	Walking	biped
+675	Stylish Walk	WalkAndRun	Walking	biped
+676	Texting Walk	WalkAndRun	Walking	biped
+677	Tightrope Walk	WalkAndRun	Walking	biped
+678	Unsteady Walk	WalkAndRun	Walking	biped
+679	Walk Backward	WalkAndRun	Walking	biped
+680	Walk Backward While Shooting	Fighting	AttackingwithWeapon	biped
+681	Walk Backward with Bow	WalkAndRun	Walking	biped
+682	Walk Backward with Bow 1	WalkAndRun	Walking	biped
+683	Walk Backward with Bow Aimed	Fighting	AttackingwithWeapon	biped
+684	Walk Backward with Grenade	WalkAndRun	Walking	biped
+685	Walk Backward with Gun	WalkAndRun	CrouchWalking	biped
+686	Walk Backward with Gun 1	WalkAndRun	Walking	biped
+687	Walk Backward with Sword	WalkAndRun	Walking	biped
+688	Walk Fight Back	WalkAndRun	Walking	biped
+689	Walk Fight Forward	WalkAndRun	Walking	biped
+690	Walk Forward While Shooting	Fighting	AttackingwithWeapon	biped
+691	Walk Forward with Bow Aimed	Fighting	AttackingwithWeapon	biped
+692	Walking 2	WalkAndRun	Walking	biped
+693	Walking with Phone	WalkAndRun	Walking	biped
+694	Walk Left with Gun	WalkAndRun	CrouchWalking	biped
+695	Walk with Umbrella	WalkAndRun	Walking	biped
+696	Walk with Walker Support	WalkAndRun	Walking	biped
+1055	Cat-Idle	cat	idle	quadruped
+1056	Cat-Get Up from Lying on Side	cat	idle1	quadruped
+1057	Cat-Sniff with Head Down	cat	idle2	quadruped
+1058	Cat-Run	cat	run	quadruped
+1059	Cat-Act Cute	cat	act_cute	quadruped
+1060	Cat-Sleep	cat	sleep	quadruped
+1061	Cat-Walk	cat	walk	quadruped
+1062	Cow-Run	cattle	Frun	quadruped
+1063	Cow-Walk	cattle	Fwalk	quadruped
+1064	Cow-Alert	cattle	alert	quadruped
+1065	Cow-Death	cattle	dead	quadruped
+1066	Cow-Idle01	cattle	idle	quadruped
+1067	Cow-Idle02	cattle	idle01	quadruped
+1068	Cow-Idle03	cattle	idle02	quadruped
+1091	Deer-Idle01	deer	idle	quadruped
+1092	Deer-Idle02	deer	idle01	quadruped
+1093	Deer-Run	deer	run	quadruped
+1094	Deer-Walk	deer	walk	quadruped
+1095	Dog-Petted While Sitting	dog	petted_while_sitting	quadruped
+1096	Dog-Eat	dog	eat	quadruped
+1097	Dog-Idle01	dog	dog_over	quadruped
+1098	Dog-Petted While Standing	dog	dog_petting	quadruped
+1099	Dog-Idle02	dog	dog_squat	quadruped
+1104	Dog-Idle03	dog	idle	quadruped
+1105	Dog-Idle04	dog	idle1	quadruped
+1106	Dog-Run	dog	run	quadruped
+1107	Dog-Walk	dog	walk	quadruped
+1108	Dog-Wag Tail	dog	wag_tail	quadruped
+1109	Fawn-Idle01	fawn	idle	quadruped
+1110	Fawn-Sniff with Head Down	fawn	idle01	quadruped
+1111	Fawn-Idle02	fawn	idle02	quadruped
+1112	Fawn-Idle03	fawn	idle03	quadruped
+1113	Fawn-Idle04	fawn	idle04	quadruped
+1114	Fawn-Run	fawn	run01	quadruped
+1115	Fawn-Jump	fawn	run02	quadruped
+1116	Fawn-Walk01	fawn	walk01	quadruped
+1117	Fawn-Walk02	fawn	walk02	quadruped
+1146	Fox-Idle	fox	idle	quadruped
+1147	Fox-Stretch	fox	stretch	quadruped
+1148	Fox-Run	fox	run	quadruped
+1149	Fox-Sit	fox	sit	quadruped
+1150	Fox-Walk	fox	walk	quadruped
+1151	Fox-Sniff with Head Down	fox	sniff_with_head_down	quadruped
+1152	Horse-Canter	horse	Canter	quadruped
+1153	Horse-Canter-Left	horse	Canter_Left	quadruped
+1154	Horse-Canter-Right	horse	Canter_Right	quadruped
+1155	Horse-Idle01	horse	Idle	quadruped
+1156	Horse-Idle02	horse	Idle1	quadruped
+1157	Horse-Canter Jump	horse	Jump_Canter	quadruped
+1158	Horse-Sprint Jump	horse	Jump_Sprint	quadruped
+1159	Horse-Walk Jump	horse	Jump_Walk	quadruped
+1160	Horse-Sprint	horse	Sprint	quadruped
+1161	Horse-Sprint-Left	horse	Sprint_Left	quadruped
+1162	Horse-Sprint-Right	horse	Sprint_Right	quadruped
+1163	Horse-Swim-Backward	horse	Swim_Back	quadruped
+1164	Horse-Swim-Backward-Left	horse	Swim_Back_Left	quadruped
+1165	Horse-Swim-Backward-Right	horse	Swim_Back_Right	quadruped
+1166	Horse-Swim-Forward	horse	Swim_Forward	quadruped
+1167	Horse-Swim-Forward-Left	horse	Swim_Forward_Left	quadruped
+1168	Horse-Swim-Forward-Right	horse	Swim_Forward_Right	quadruped
+1169	Horse-Swim-Idle	horse	Swim_Idle	quadruped
+1172	Horse-Turn Left	horse	Turn_Left	quadruped
+1173	Horse-Turn Right	horse	Turn_Right	quadruped
+1174	Horse-Walk	horse	Walk	quadruped
+1175	Horse-Backward	horse	Walk_Back	quadruped
+1176	Horse-Backward-Left	horse	Walk_Back_Left	quadruped
+1177	Horse-Backward-Right	horse	Walk_Back_Right	quadruped
+1178	Horse-Walk-Left	horse	Walk_Left	quadruped
+1179	Horse-Walk-Right	horse	Walk_Right	quadruped
+1180	Leopard-Death01	leopard	dead	quadruped
+1181	Leopard-Death02	leopard	dead1	quadruped
+1182	Leopard-Idle01	leopard	idle	quadruped
+1183	Leopard-Get Up from Lying Down	leopard	idle1	quadruped
+1184	Leopard-Idle02	leopard	idle_fight	quadruped
+1185	Leopard-Jump-End	leopard	jump_end	quadruped
+1186	Leopard-Jump-Loop	leopard	jump_loop	quadruped
+1187	Leopard-Jump-Start	leopard	jump_start	quadruped
+1188	Leopard-Lie Down	leopard	lying	quadruped
+1189	Leopard-Run	leopard	run_fight_forward	quadruped
+1190	Leopard-Cower	leopard	cower	quadruped
+1191	Leopard-Sit	leopard	sit	quadruped
+1192	Leopard-Pounce01	leopard	skill2	quadruped
+1193	Leopard-Roar-End	leopard	roar_end	quadruped
+1194	Leopard-Roar-Loop	leopard	roar_loop	quadruped
+1195	Leopard-Roar-Start	leopard	roar_start	quadruped
+1196	Leopard-Pounce02	leopard	pounce02	quadruped
+1197	Leopard-Tail Whip01	leopard	tail_whip01	quadruped
+1198	Leopard-Tail Whip02	leopard	tail_whip02	quadruped
+1199	Leopard-Roar Skyward-End	leopard	roar_skyward_end	quadruped
+1200	Leopard-Roar Skyward-Loop	leopard	roar_skyward_loop	quadruped
+1203	Leopard-Backward	leopard	walk_fight_back	quadruped
+1204	Leopard-Walk01	leopard	walk_fight_forward	quadruped
+1205	Leopard-Walk-Left	leopard	walk_fight_left	quadruped
+1206	Leopard-Backward-Left	leopard	walk_fight_leftback	quadruped
+1207	Leopard-Walk-Right	leopard	walk_fight_right	quadruped
+1208	Leopard-Backward-Right	leopard	walk_fight_rightback	quadruped
+1209	Leopard-Walk02	leopard	walk_forward	quadruped
+1210	Leopard-Sit and Look Up	leopard	sit_and_look_up	quadruped
+1220	Rabbit-Jump01	rabbit	ANIM_Rabbit_1Hop	quadruped
+1221	Rabbit-Death	rabbit	ANIM_Rabbit_Death	quadruped
+1222	Rabbit-Run	rabbit	ANIM_Rabbit_Gallop	quadruped
+1223	Rabbit-Alert Idle	rabbit	ANIM_Rabbit_IdleAlertBreathe	quadruped
+1224	Rabbit-Alert Look Around	rabbit	ANIM_Rabbit_IdleAlertLookAround	quadruped
+1225	Rabbit-Lie Down	rabbit	ANIM_Rabbit_IdleLieDown	quadruped
+1226	Rabbit-Sniff with Head Down	rabbit	ANIM_Rabbit_IdleSniffleAround	quadruped
+1227	Rabbit-Jump02	rabbit	ANIM_Rabbit_Walk	quadruped
+1228	Rabbit-Jump03	rabbit	ANIM_Rabbit_Walk_RM	quadruped
+1229	Rabbit-Idle	rabbit	Idle	quadruped
+1242	Sea Turtle-Idle	turtle	idle	quadruped
+1243	Sea Turtle-Swim01	turtle	swim01	quadruped
+1244	Sea Turtle-Swim02	turtle	swim02	quadruped
+1249	Wolf-Alert	wolf	alert	quadruped
+1250	Wolf-Death	wolf	dead	quadruped
+1251	Wolf-Idle01	wolf	idle	quadruped
+1252	Wolf-Howl	wolf	idle1	quadruped
+1253	Wolf-Idle02	wolf	idle_fight	quadruped
+1254	Wolf-Jump-End	wolf	jump_end	quadruped
+1255	Wolf-Jump-Loop	wolf	jump_loop	quadruped
+1256	Wolf-Jump-Start	wolf	jump_start	quadruped
+1257	Wolf-Run	wolf	run_fight_forward	quadruped
+1258	Wolf-Backward	wolf	walk_fight_back	quadruped
+1259	Wolf-Walk01	wolf	walk_fight_forward	quadruped
+1260	Wolf-Walk-Left	wolf	walk_fight_left	quadruped
+1261	Wolf-Walk-Backward-Left	wolf	walk_fight_leftback	quadruped
+1262	Wolf-Walk-Right	wolf	walk_fight_right	quadruped
+1263	Wolf-Walk-Backward-Right	wolf	walk_fight_rightback	quadruped
+1264	Wolf-Walk02	wolf	walk_forward	quadruped
