@@ -314,7 +314,11 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // bell frame, its one eye never blinking (R-story B: what makes Zip the odd machine). Each pull rings the bells.
   const bellBot = buildLoopBot({ every: BELL_BOT.every, ropeTop: new T.Vector3(1.1, 3.05, 0), onPull: () => { if (beat === 'meet' && o.zip().distanceTo(BELL_FRAME) < 16) bells?.nudge(.22); } });
   bellBot.root.position.set(BELL_BOT.at[0], .13, BELL_BOT.at[1]); bellBot.root.rotation.y = BELL_BOT.face;
-  (scene.getObjectByName('painted-life') ?? scene).add(bellBot.root); o.solid(BELL_BOT.at[0], BELL_BOT.at[1], .36);
+  // (supervisor, 20 Dec) in the remade court (OA1; `oa=0` shows the old one) the grey bell-ringer machine is not seen and
+  // not in the way: it was the old telling's "odd machine" and reads as a bin in painting 39's garden. Its pull still
+  // sways the bells.
+  const oldCourt = new URLSearchParams(location.search).get('oa') === '0';
+  (scene.getObjectByName('painted-life') ?? scene).add(bellBot.root); if (oldCourt) o.solid(BELL_BOT.at[0], BELL_BOT.at[1], .36); else bellBot.root.visible = false;
   // the bell frame (authoring/props/build_festival_props.py): it gives the bell garden its name.
   // Its bells swing and ring when Zip walks under them, and all ring when the spark lands.
   let bells: ReturnType<typeof createSwingers> | null = null;
@@ -1492,7 +1496,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const endAttack = () => {
     zipFeels('sad'); dome.visible = false; dome.scale.setScalar(1); wave.visible = false; waveT = -1; pushT = -1; domeT = -1; kb = -1; g.keepClear('attack-subject', null);
-    domeMat.opacity = .62; drainK = drainTo = 0; o.moodForce?.(null); tradeStep = -1; stepK = -1;
+    domeMat.opacity = .62; drainK = drainTo = 0; if (drainHeld) { o.moodForce?.(null); drainHeld = false; } tradeStep = -1; stepK = -1;
     hushSquare(false);   // (task WC1: a skip mid-question gives the square its voices and the music back)
     faceK = 0; wardenFace.set(0);
     if (beat !== 'attack') return;
@@ -1550,7 +1554,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // town's voices. tradeStep: the step running (-1 none); traded: she has gone out to him (the film runs on);
   // stepK: her walk out of the dome; miraCast: she cast it herself; drain: how much of the square's colour is gone
   let tradeLineEnd = 0, reachT = -1, holdFlare = 0, pushT = -1, pushes = 0, pushMoved = 0; const reachFrom = new T.Vector3(), reachTo = new T.Vector3(), pushFrom = new T.Vector3(), pushTo = new T.Vector3();   // (task P1-Y: the attack's acts, ATTACK_ACTS)
-  let shieldRelease = 0, traded = false, tradeStep = -1, tradeWait = 0, stepK = -1, miraCast = false, faceZip = false, drainK = 0, drainTo = 0;
+  let shieldRelease = 0, traded = false, tradeStep = -1, tradeWait = 0, stepK = -1, miraCast = false, faceZip = false, drainK = 0, drainTo = 0, drainHeld = false;
   const miraOut = new T.Vector3(), TR = ATTACK_TRADE;
   // (task WC1) the city level argues it: the Warden's first case, "What is it for?" (worlds/first-words-opening.ts ATTACK_CASE)
   const STEPS: typeof ATTACK_CASE.steps = cityLevel ? ATTACK_CASE.steps : TR.steps, CASE = ATTACK_CASE;
@@ -2275,7 +2279,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
         domeFx.tick(dt); voiceFx.view(innerHeight * Math.min(2, devicePixelRatio), (o.camera as T.PerspectiveCamera).fov); voiceFx.tick(dt);
         // the square's colour goes with its voices, and comes back with them
         { const D = TR.drain, rate = drainTo > drainK ? 1 / D.secs : 1 / D.back; drainK = drainTo > drainK ? Math.min(drainTo, drainK + dt * rate) : Math.max(drainTo, drainK - dt * rate);
-          o.moodForce?.(drainK > .004 ? 'drained' : null, T.MathUtils.smoothstep(drainK, 0, 1)); }
+          // (released once when the colour is back, not every frame: an hour pinned from the address, `&mood=dusk`, stays)
+          if (drainK > .004) { o.moodForce?.('drained', T.MathUtils.smoothstep(drainK, 0, 1)); drainHeld = true; } else if (drainHeld) { o.moodForce?.(null); drainHeld = false; } }
         // sound and the town's reaction
         if (c0 < .4 && c >= .4) { sfx.rumble(.6); const l = life(); if (l) l.alarm = ship.position; o.music?.cue?.('warden-ship'); }
         if (c0 < 1.1 && c >= 1.1) story.bark('alarm', 'start', 2);

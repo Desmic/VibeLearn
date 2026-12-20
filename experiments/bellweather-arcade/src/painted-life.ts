@@ -138,7 +138,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     m.lookAt(toZip ? zipHead : alarm ?? null);
     m.feel(toZip ? 'parting' : ms.dome || ms.walked || ms.speaks ? 'resolve' : 'afraid');
   };
-  let t = 0, wasAlarm = false; const zipHead = new T.Vector3(), tmp = new T.Vector3(), greetFrom = new T.Vector3();
+  let t = 0, wasAlarm = false, miraWaved = false; const zipHead = new T.Vector3(), tmp = new T.Vector3(), greetFrom = new T.Vector3();
   // (task WC1) the square going quiet: who stills in what order, since when, how far each one's idle has stopped
   let hushOrder: Townsperson[] = [], hushT = 0; const stillOf = new Map<Townsperson, number>(), downV = new Map<Townsperson, T.Vector3>();
   /** a point on the ground a step in front of them (where people look when they have no answer) */
@@ -193,7 +193,10 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     for (const g of greeters) {
       g.cool -= dt;
       const gp = g.pos(), d = zip ? Math.hypot(gp.x - zip.pos.x, gp.z - zip.pos.z) : 99;
-      if (g === miraG && mira.root.userData.quiet) continue; // the story speaks for her
+      if (g === miraG && mira.root.userData.quiet) {   // the story speaks for her; her hand still greets him, once, the first time he comes near (the recorded wave, no line)
+        if (!miraWaved && !alarm && !root.userData.after && zip && d < 4.6 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode') && miraWave(true)) { miraWaved = true; g.who?.lookAt(zipHead); opts.onGreet?.(g.who ? g.who.head.getWorldPosition(greetFrom) : greetFrom.copy(gp).setY(1.6)); }
+        continue;
+      }
       if (alarm) continue;
       if (g.timer < 0 && zip && d < (g.who ? 3.0 : 3.6) && g.cool <= 0 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode,.voice-over-bark')) {   // (task P1-V2: and not over a higher voice: it waits its turn, guide.ts)
         g.timer = 0; g.cool = 22;
@@ -248,7 +251,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   // The paint HUD projects the animated heads, including strollers between greetings.
   /** (task AN3) Mira's greeting wave (board 3), for the story to call when she first sees Zip: the recorded wave, then open
    *  hands as she speaks (PEOPLE_MESHY.greet); false when this Mira is not the real one or she is acting something else */
-  const miraWave = () => { if (!miraR || (miraR.acting?.name && miraR.acting.name !== PEOPLE_MESHY.greet.opts.then)) return false; miraR.play(PEOPLE_MESHY.greet.clip, PEOPLE_MESHY.greet.opts); return true; };
+  const miraWave = (silent = false) => { if (!miraR || (miraR.acting?.name && miraR.acting.name !== PEOPLE_MESHY.greet.opts.then)) return false; const G = PEOPLE_MESHY.greet; miraR.play(G.clip, silent ? { speed: G.opts.speed, blend: G.opts.blend } : G.opts); return true; };   // silent: the wave alone (no talking hands without words)
   return Object.assign(tick, { bystanders: miraP ? [...folk, miraP] : folk, miraWave });
 }
 
