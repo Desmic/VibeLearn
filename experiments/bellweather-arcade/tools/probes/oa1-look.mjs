@@ -34,6 +34,8 @@ const SPOTS = {
   // (third pass) from the lean spot at the rail, looking out and down over the lake to the wall's foot
   lake: async () => page.evaluate(() => window.__arcade.frame([8.2, 2.3, .4], [90, -40, -10])),
   over: async () => page.evaluate(() => window.__arcade.frame([-10, 40, 40], [60, -55, -30])),
+  // (fourth pass) the lean spot at a person's eye height (1.6 m over the floor), looking out over the rail to the wall
+  lean: async () => page.evaluate(() => window.__arcade.frame([6.0, 1.73, .8], [200, 22, -6])),
   rail: async () => page.evaluate(() => window.__arcade.frame([2, 1.7, -4], [80, 6, -40])),
 };
 const sizes = (arg('sizes', '844x390')).split(',');
@@ -52,9 +54,10 @@ for (const sz of sizes) {
       const T = window.__vlCity.THREE, { scene, camera } = window.__vlDebug, rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2(a, b), camera);
       const vis = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
       const hits = rc.intersectObjects(scene.children, true).filter(h => vis(h.object) && !/inward/.test(h.object.name + (h.object.parent?.name ?? '')) && !h.object.material?.isShaderMaterial && h.object.type !== 'Sprite');
-      return hits.slice(0, 2).map(h => { const path = []; for (let q = h.object; q && path.length < 5; q = q.parent) path.push(q.name || q.type); return { path, mat: h.object.material?.name, pt: h.point.toArray().map(v => +v.toFixed(1)), d: +h.distance.toFixed(1) }; });
+      return hits.slice(0, 2).map(h => { const path = []; for (let q = h.object; q && path.length < 5; q = q.parent) path.push(q.name || q.type); const M = h.object.material; return { path, mat: M?.name, type: M?.type, col: M?.color?.getHexString?.(), map: M?.map ? (M.map.image?.src ?? M.map.image?.currentSrc ?? 'img').toString().slice(-40) : null, vc: !!M?.vertexColors, tris: (h.object.geometry?.index?.count ?? h.object.geometry?.attributes?.position?.count ?? 0) / 3 | 0, uuid: h.object.uuid.slice(0, 8), pt: h.point.toArray().map(v => +v.toFixed(1)), d: +h.distance.toFixed(1) }; });
     }, [2 * nx - 1, 1 - 2 * ny]))); }
     // --unproj "nx,ny,d;...": the world point at distance d along the ray through screen fraction (nx, ny)
+    if (arg('eval', '') && sz === sizes[0]) console.log('OA1 eval', s, JSON.stringify(await page.evaluate(arg('eval', '')).catch(e => 'eval failed: ' + e.message)).slice(0, 3000));
     if (arg('unproj', '')) for (const q of arg('unproj', '').split(';')) { const [nx, ny, d] = q.split(',').map(Number); console.log('OA1 unproj', s, sz, q, JSON.stringify(await page.evaluate(([a, b, dd]) => {
       const T = window.__vlCity.THREE, { camera } = window.__vlDebug, rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2(a, b), camera);
       return rc.ray.at(dd, new T.Vector3()).toArray().map(v => +v.toFixed(1)); }, [2 * nx - 1, 1 - 2 * ny, d]))); }

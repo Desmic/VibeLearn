@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { LakeWall } from '../kit/lake-wall';
-import { OA_SHORE, OA_WALL, OA_TREE_LOOK, OA_BED_PAINT, OA_LAKE, OA_RAIL } from '../worlds/first-words-city';
+import { OA_SHORE, OA_WALL, OA_TREE_LOOK, OA_BED_PAINT, OA_LAKE, OA_RAIL, OA_LAKE_LIFE, OA_PALETTE, OA_BENCH } from '../worlds/first-words-city';
 
 // The opening area's painted things (task OA1, second pass; paintings 39 and 34). Built by court-place.ts:
 //  - paintAtlas(): one small canvas atlas of painted shapes (blossom cluster, fern, broad leaves, a flower spike, a leaf
@@ -85,7 +85,9 @@ const cardMat = () => new T.MeshLambertMaterial({ map: paintAtlas(), alphaTest: 
  *  own mass (a normal bent toward the canopy's flattened round); dark texels below it the indigo trunk */
 export function reshadeTree(m: T.MeshStandardMaterial) {
   const L = OA_TREE_LOOK, c = (s: string) => new T.Color(s);
-  const U = { uDeep: { value: c(L.deep) }, uCoral: { value: c(L.coral) }, uTip: { value: c(L.tip) }, uTrunk: { value: c(L.trunk) }, uUnder: { value: c(L.under) } };
+  const U = { uDeep: { value: c(L.deep) }, uCoral: { value: c(L.coral) }, uTip: { value: c(L.tip) }, uTrunk: { value: c(L.trunk) }, uUnder: { value: c(L.under) }, uOaHide: { value: 0 } };
+  // (fourth pass) set to 1 by leafCards where the painted canopy stands in for the model's own
+  m.userData.oaHide = U.uOaHide;
   const before = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (sh, r) => {
     before(sh, r);
@@ -99,7 +101,7 @@ export function reshadeTree(m: T.MeshStandardMaterial) {
     #endif
     vOaN = normalize(normalMatrix * d); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vOaP; varying vec3 vOaN; uniform vec3 uDeep, uCoral, uTip, uTrunk, uUnder; float oaCanopy = 0.;
+varying vec3 vOaP; varying vec3 vOaN; uniform vec3 uDeep, uCoral, uTip, uTrunk, uUnder; uniform float uOaHide; float oaCanopy = 0.;
 float oaH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float oaN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(oaH(i), oaH(i + vec3(1,0,0)), f.x), mix(oaH(i + vec3(0,1,0)), oaH(i + vec3(1,1,0)), f.x), f.y),
@@ -116,6 +118,9 @@ float oaN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     float bark = (1. - red) * (1. - smoothstep(.0, .25, a0.g - a0.r)) * (1. - smoothstep(${(L.canopyFrom + .08).toFixed(3)}, ${(L.canopyFrom + .2).toFixed(3)}, vOaP.y));
     // above the trunk what is not red is leaf in shade (not indigo bark)
     float shadeLeaf = (1. - red) * step(${(L.canopyFrom + .1).toFixed(3)}, vOaP.y);
+    // (fourth pass) where the painted canopy stands in: everything above the trunk's foot that is leaf (red) or lies outside a
+    // cone round the trunk (its big limbs) goes; the low drooping edges of the model's canopy too
+    if (uOaHide > .5 && vOaP.y > ${L.hideFrom.toFixed(3)} && (red > .3 || length(vOaP.xz) > ${L.limbR.toFixed(3)} + max(0., vOaP.y - ${L.hideFrom.toFixed(3)}) * .45)) discard;
     // (third pass) the canopy's underside in deep crimson-violet shade
     float und = 1. - smoothstep(${(L.centreY - .32).toFixed(3)}, ${(L.centreY - .14).toFixed(3)}, vOaP.y);
     leaf = mix(leaf, uUnder * (.85 + .5 * lum), und * .65);
@@ -133,52 +138,70 @@ float oaN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 
 /** a layer of painted leaf clusters over the great tree's canopy, and petals falling from it */
 export function leafCards(tree: T.Object3D, size: [number, number, number], parent: T.Object3D) {
-  const L = OA_TREE_LOOK, r = rand(91), n = L.cards + L.skirt + L.hang;
-  const geo = cardGeometry(ATLAS.leafClump, true), mat = cardMat(); mat.name = 'oa-tree-cards';
-  const cards = new T.InstancedMesh(geo, mat, n); cards.name = 'oa-tree-cards'; cards.castShadow = true; cards.receiveShadow = true;
-  const cols = [L.deep, L.coral, L.coral, L.tip].map(s => new T.Color(s));
+  // (fourth pass) a painted canopy of our own in place of the Meshy canopy's shards (hidden by reshadeTree's uOaHide): a few
+  // soft rounded masses give it body (no light through it as holes), layered leaf-cluster cards over them in the three reds,
+  // sunlit on top and toward the sun, crimson-violet underneath; the trunk, the big limbs and the bells stay
+  const L = OA_TREE_LOOK, r = rand(91);
   tree.updateMatrixWorld(true);
-  const p = new T.Vector3(), nrm = new T.Vector3(), q = new T.Quaternion(), m4 = new T.Matrix4(), s = new T.Vector3(), look = new T.Matrix4(), c = new T.Color();
-  const [w, h, d] = size, cy = L.centreY;
-  for (let i = 0; i < n; i++) {
-    // on the canopy's flattened round, mostly its upper half and sides
-    const a = r() * Math.PI * 2, e = Math.asin(r() * 1.6 - .6);
-    nrm.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
-    p.set(nrm.x * w * .46, cy + nrm.y * h * L.rise, nrm.z * d * .48).multiplyScalar(1);
-    tree.localToWorld(p);
-    const wn = nrm.clone().applyQuaternion(tree.quaternion).normalize();
-    look.lookAt(new T.Vector3(), wn.clone().add(new T.Vector3((r() - .5) * .8, .4, (r() - .5) * .8)), new T.Vector3(0, 1, 0)); q.setFromRotationMatrix(look);
-    const sz = (L.cardSize[0] + r() * (L.cardSize[1] - L.cardSize[0]));
-    m4.compose(p, q, s.set(sz, sz * .8, sz)); cards.setMatrixAt(i, m4);
-    const up = nrm.y + (r() - .5) * .6;
-    cards.setColorAt(i, c.copy(cols[up < -.1 ? 0 : up < .35 ? 1 + (r() < .5 ? 1 : 0) : 3]).multiplyScalar(.9 + r() * .2));
-  }
-  // (third pass) the skirt: cards along the canopy's lower edge and outer rim, a little outside it, turned outward and down,
-  // in the underside's crimson-violet (no shard silhouette left against the sky or the paving)
-  const under = new T.Color(L.under), deep = new T.Color(L.deep);
-  for (let i = L.cards; i < L.cards + L.skirt; i++) {
-    const a = r() * Math.PI * 2, e = -.62 + r() * .68, out = 1.02 + r() * .1;
-    nrm.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
-    p.set(nrm.x * w * .46 * out, cy + nrm.y * h * L.rise * 1.08, nrm.z * d * .48 * out); tree.localToWorld(p);
-    const wn = nrm.clone().applyQuaternion(tree.quaternion).normalize();
-    look.lookAt(new T.Vector3(), wn.clone().add(new T.Vector3((r() - .5) * .7, -.35 - r() * .3, (r() - .5) * .7)), new T.Vector3(0, 1, 0)); q.setFromRotationMatrix(look);
-    const sz = L.skirtSize[0] + r() * (L.skirtSize[1] - L.skirtSize[0]);
-    m4.compose(p, q, s.set(sz, sz * .8, sz)); cards.setMatrixAt(i, m4);
-    // the rim in the canopy's reds, only its lowest cards in the crimson-violet shade
-    const k = Math.min(1, Math.max(0, (e + .62) / .68));
-    if (k > .45) cards.setColorAt(i, c.copy(cols[r() < .45 ? 0 : 1]).multiplyScalar(.9 + r() * .2));
-    else cards.setColorAt(i, c.copy(under).lerp(deep, .3 + k + (r() - .5) * .2).multiplyScalar(.95 + r() * .2));
-  }
+  const k = tree.getWorldScale(new T.Vector3()).x;
+  const [w, h, d] = size, cy = L.centreY, rx = w * .46, ry = h * L.rise, rz = d * .48;
+  // the masses, in the model's units: one broad middle, a ring round it, a few on top
+  const masses: { c: T.Vector3; r: T.Vector3 }[] = [{ c: new T.Vector3(0, cy + .02 * ry, 0), r: new T.Vector3(.62 * rx, .7 * ry, .62 * rz) }];
+  for (let i = 0; i < L.ring; i++) { const a = i / L.ring * Math.PI * 2 + (r() - .5) * .5, dd = .5 + r() * .12, f = .85 + r() * .3;
+    masses.push({ c: new T.Vector3(Math.cos(a) * dd * rx, cy + (r() - .4) * .35 * ry, Math.sin(a) * dd * rz), r: new T.Vector3(.42 * rx * f, .52 * ry * f, .42 * rz * f) }); }
+  for (let i = 0; i < 3; i++) { const a = r() * Math.PI * 2, f = .85 + r() * .3;
+    masses.push({ c: new T.Vector3(Math.cos(a) * .25 * rx, cy + .42 * ry, Math.sin(a) * .25 * rz), r: new T.Vector3(.36 * rx * f, .45 * ry * f, .36 * rz * f) }); }
+  const sunN = new T.Vector3(...L.sun).normalize();
+  const cs = { tip: new T.Color(L.tip), coral: new T.Color(L.coral), deep: new T.Color(L.deep), under: new T.Color(L.under) };
+  const shade = (y: number, lit: number, out: T.Color) => { const t = Math.min(1, Math.max(0, y * .42 + .62 + lit * .22 + (r() - .5) * .18));
+    return t > .8 ? out.copy(cs.coral).lerp(cs.tip, (t - .8) / .2) : t > .5 ? out.copy(cs.deep).lerp(cs.coral, (t - .5) / .3) : t > .3 ? out.copy(cs.under).lerp(cs.deep, (t - .3) / .2) : out.copy(cs.under).multiplyScalar(.8 + t); };
+  // the bodies: soft spheres, coloured by their normal (vertex colours), lit, a little self-light
+  const body = new T.IcosahedronGeometry(1, 3), nb = body.attributes.position.count, bc = new Float32Array(nb * 3), tc = new T.Color(), nv = new T.Vector3();
+  for (let i = 0; i < nb; i++) { nv.fromBufferAttribute(body.attributes.normal as T.BufferAttribute, i); shade(nv.y * .6 - .25, nv.dot(sunN) * .5, tc).multiplyScalar(.62); bc.set([tc.r, tc.g, tc.b], i * 3); }
+  body.setAttribute('color', new T.BufferAttribute(bc, 3));
+  const bm = new T.MeshLambertMaterial({ vertexColors: true, emissive: new T.Color('#4a1028'), emissiveIntensity: .5 }); bm.name = 'oa-canopy-body';
+  const bodies = new T.InstancedMesh(body, bm, masses.length); bodies.name = 'oa-canopy-body'; bodies.castShadow = true; bodies.receiveShadow = true;
+  const p = new T.Vector3(), q = new T.Quaternion(), m4 = new T.Matrix4(), s = new T.Vector3(), look = new T.Matrix4(), c = new T.Color(), tq = new T.Quaternion();
+  tree.getWorldQuaternion(tq);
+  masses.forEach((M, i) => { p.copy(M.c); tree.localToWorld(p); m4.compose(p, tq, s.copy(M.r).multiplyScalar(k * .97)); bodies.setMatrixAt(i, m4); });
+  parent.add(bodies);
+  // the cards over them, by each mass's surface
+  const area = masses.map(M => M.r.x * M.r.z + M.r.y * (M.r.x + M.r.z)), sum = area.reduce((a, b) => a + b, 0);
+  // soft clusters of small flowers (the atlas's blossom dome) over the bodies, as painting 39's canopy; leaf clusters hang below
+  const n = L.canopyCards;
+  const geo = cardGeometry(ATLAS.blossom, true), mat = cardMat(); mat.name = 'oa-tree-cards';
+  const cards = new T.InstancedMesh(geo, mat, n); cards.name = 'oa-tree-cards'; cards.castShadow = true; cards.receiveShadow = true;
+  const hangs = new T.InstancedMesh(cardGeometry(ATLAS.leafClump, true), cardMat(), L.hang); hangs.name = 'oa-tree-hangers'; hangs.castShadow = true;
+  let i = 0;
+  const dir = new T.Vector3(), wn = new T.Vector3();
+  masses.forEach((M, mi) => {
+    const cnt = mi === masses.length - 1 ? L.canopyCards - i : Math.round(L.canopyCards * area[mi] / sum);
+    for (let j = 0; j < cnt && i < L.canopyCards; j++, i++) {
+      dir.set(r() * 2 - 1, r() * 1.75 - .75, r() * 2 - 1).normalize();
+      const out = .96 + r() * .14; p.set(M.c.x + dir.x * M.r.x * out, M.c.y + dir.y * M.r.y * out, M.c.z + dir.z * M.r.z * out); tree.localToWorld(p);
+      wn.copy(dir).applyQuaternion(tq).normalize();
+      look.lookAt(new T.Vector3(), wn.clone().add(new T.Vector3((r() - .5) * .8, (r() - .3) * .5, (r() - .5) * .8)), new T.Vector3(0, 1, 0)); q.setFromRotationMatrix(look);
+      q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), r() * 6.28));
+      const sz = L.cardSize[0] + r() * (L.cardSize[1] - L.cardSize[0]);
+      m4.compose(p, q, s.set(sz, sz * .85, sz)); cards.setMatrixAt(i, m4);
+      cards.setColorAt(i, shade(dir.y, wn.dot(sunN), c).multiplyScalar(.95 + r() * .15));
+    }
+  });
   // a few sunlit leaves hanging through the shade under it
   const sun = [new T.Color(L.coral), new T.Color(L.tip)];
-  for (let i = L.cards + L.skirt; i < n; i++) {
+  for (let i = 0; i < L.hang; i++) {
     const a = r() * Math.PI * 2, rr = .25 + r() * .7;
-    p.set(Math.cos(a) * w * .44 * rr, cy - h * L.rise * (.55 + r() * .35), Math.sin(a) * d * .46 * rr); tree.localToWorld(p);
+    p.set(Math.cos(a) * rx * .95 * rr, cy - ry * (.55 + r() * .35), Math.sin(a) * rz * .95 * rr); tree.localToWorld(p);
     p.y -= .2 + r() * .6;
     q.setFromEuler(new T.Euler((r() - .5) * .4, r() * 6.28, (r() - .5) * .4));
-    const sz = .8 + r() * .7; m4.compose(p, q, s.set(sz, sz * 1.1, sz)); cards.setMatrixAt(i, m4);
-    cards.setColorAt(i, c.copy(sun[i % 2]).multiplyScalar(1 + r() * .15));
+    const sz = .7 + r() * .5; m4.compose(p, q, s.set(sz, sz * 1.1, sz)); hangs.setMatrixAt(i, m4);
+    hangs.setColorAt(i, c.copy(sun[i % 2]).multiplyScalar(1 + r() * .15));
   }
+  if (L.hang) parent.add(hangs);
+  // the Meshy canopy's own leaves hidden (its trunk and limbs stay): the flag reshadeTree reads
+  // (on this tree's own copy of the material: the other copies of the tree piece keep their canopies)
+  tree.traverse(o => { const me = o as T.Mesh, mm = me.material as T.MeshStandardMaterial | undefined; if (!me.isMesh || !mm?.userData?.oaHide) return;
+    const own = reshadeTree(mm.clone()); (own.userData.oaHide as { value: number }).value = 1; me.material = own; });
   parent.add(cards);
   // petals: a few at a time, falling and turning, from the canopy to the paving
   const pn = L.petals, pg = cardGeometry(ATLAS.petal, true), pm = cardMat(); pm.name = 'oa-petals';
@@ -430,16 +453,15 @@ export function warmRock(m: T.MeshStandardMaterial, o: { lit: string; mid: strin
 export function buildLake(wall: LakeWall, parent: T.Object3D) {
   const L = OA_LAKE, c = (s: string) => new T.Color(s);
   const g = new T.PlaneGeometry(L.x[1] - L.x[0], L.z[1] - L.z[0], 1, 1); g.rotateX(-Math.PI / 2); g.translate((L.x[0] + L.x[1]) / 2, L.y, (L.z[0] + L.z[1]) / 2);
-  const U = { uNear: { value: c(L.near) }, uFar: { value: c(L.far) }, uFoot: { value: c(L.foot) }, uRefl: { value: c(L.light) }, uGlint: { value: c(L.glint) }, uTime: { value: 0 }, uK: { value: 1 } };
+  const U = { uNear: { value: c(L.near) }, uFar: { value: c(L.far) }, uFoot: { value: c(L.foot) }, uRefl: { value: c(L.light) }, uGlint: { value: c(L.glint) }, uTown: { value: c(L.town) }, uTime: { value: 0 }, uK: { value: 1 } };
   const m = new T.MeshBasicMaterial({ color: '#ffffff' }); m.name = 'oa-lake';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
-    // (MeshBasic has no vViewPosition: the far patch's haze wants it)
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOaW; varying vec3 vViewPosition;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOaW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vOaW = (modelMatrix * vec4(transformed, 1.)).xyz;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\n  vViewPosition = -mvPosition.xyz;');
+      ;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vOaW; varying vec3 vViewPosition; uniform vec3 uNear, uFar, uFoot, uRefl, uGlint; uniform float uTime, uK;
+varying vec3 vOaW; uniform vec3 uNear, uFar, uFoot, uRefl, uGlint, uTown; uniform float uTime, uK;
 float lkH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float lkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(lkH(i), lkH(i + vec2(1, 0)), f.x), mix(lkH(i + vec2(0, 1)), lkH(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -450,6 +472,10 @@ float lkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
     float rs = lkN(vec2(w.z * .03, w.x * .005 - uTime * .01));
     c = mix(c, uRefl, smoothstep(.55, .95, rs) * (.12 + .3 * k));
     float dist = length(w - cameraPosition); c = mix(c, uRefl, smoothstep(180., 620., dist) * .22);
+    // (fourth pass) the wall's light and the town's mirrored in it: the bright face near the foot, warm streaks of the houses
+    c = mix(c, uRefl, smoothstep(.7, 1., k) * .3);
+    float ts = lkN(vec2(w.z * .07, w.x * .012 + uTime * .004));
+    c = mix(c, uTown, smoothstep(.68, .95, ts) * smoothstep(.45, .95, k) * .32);
     vec2 gq = w.xz / vec2(9., 24.); vec2 gi = floor(gq), gf = fract(gq) - .5; float gh = lkH(gi);
     c = mix(c, uGlint, step(.94, gh) * smoothstep(.3, .0, length(gf * vec2(1., 3.))) * (.35 + .35 * sin(uTime * 1.2 + gh * 40.)));
     diffuseColor.rgb = c * uK; }`);
@@ -481,4 +507,128 @@ export function buildRail(parent: T.Object3D) {
   const a = new T.Mesh(merge(gs), wood), b = new T.Mesh(merge(gl), lit);
   for (const m of [a, b]) { m.castShadow = m.receiveShadow = true; m.name = 'oa-rail'; m.userData.noCameraBlock = true; parent.add(m); }
   return { posts: zs.length, lean: R.lean };
+}
+
+/** (fourth pass) life on the water (painting 39): boats with coral or cream sails drifting slowly on the wall's rising water,
+ *  each with a soft wake and a person aboard; low garden isles lower down with red trees and people (OA_LAKE_LIFE) */
+export function buildLakeLife(wall: LakeWall, parent: T.Object3D) {
+  const LL = OA_LAKE_LIFE, B = LL.boat, nb = LL.boats.length;
+  const far = <M extends T.Material>(m: M) => wall.farPatch(m, { value: .04 });
+  const hull = new T.SphereGeometry(1, 16, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hull.scale(B.len / 2, B.depth, B.beam / 2);
+  { const deck = new T.CircleGeometry(1, 16); deck.rotateX(-Math.PI / 2); deck.scale(B.len / 2, 1, B.beam / 2); }
+  const mast = new T.CylinderGeometry(.12, .18, B.mast, 6); mast.translate(0, B.mast / 2, 0);
+  const sail = new T.BufferGeometry(); sail.setAttribute('position', new T.Float32BufferAttribute([.5, 1.2, 0, .5, B.mast * .97, 0, -B.len * .44, 1.2, 0, .5, 1.2, 0, -B.len * .44, 1.2, 0, .5, B.mast * .97, 0], 3)); sail.computeVertexNormals();
+  const fig = new T.CapsuleGeometry(B.person * .17, B.person * .66, 2, 6); fig.translate(0, B.person * .5, 0);
+  const wakeTex = (() => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d')!;
+    const grad = g.createLinearGradient(256, 0, 0, 0); grad.addColorStop(0, 'rgba(255,255,255,0.95)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = grad; g.lineCap = 'round';
+    for (const [wd, a] of [[7, .9], [3, 1]] as [number, number][]) { g.globalAlpha = a; g.lineWidth = wd; g.beginPath(); g.moveTo(250, 64); g.quadraticCurveTo(130, 50, 4, 6); g.moveTo(250, 64); g.quadraticCurveTo(130, 78, 4, 122); g.stroke(); }
+    g.globalAlpha = .5; g.lineWidth = 10; g.beginPath(); g.moveTo(250, 64); g.lineTo(60, 64); g.stroke();
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t; })();
+  const wake = new T.PlaneGeometry(1, 1); wake.rotateX(-Math.PI / 2); wake.translate(-.5, 0, 0);
+  const mk = (g: T.BufferGeometry, m: T.Material, name: string, n = nb) => { const im = new T.InstancedMesh(g, m, n); im.name = name; im.frustumCulled = false; parent.add(im); return im; };
+  const hulls = mk(hull, far(new T.MeshLambertMaterial({ color: B.hull, emissive: new T.Color(B.hull), emissiveIntensity: .35 })), 'oa-boat-hulls');
+  const masts = mk(mast, far(new T.MeshLambertMaterial({ color: '#8a5a44', emissive: new T.Color('#5a3a30'), emissiveIntensity: .4 })), 'oa-boat-masts');
+  const sails = mk(sail, far(new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide })), 'oa-boat-sails');
+  const figs = mk(fig, far(new T.MeshBasicMaterial({ color: '#ffffff' })), 'oa-boat-people');
+  const wm = far(new T.MeshBasicMaterial({ map: wakeTex, transparent: true, depthWrite: false, opacity: .7 })); const wakes = mk(wake, wm, 'oa-boat-wakes');
+  for (const im of [hulls, masts, sails, figs, wakes]) im.renderOrder = -4;
+  LL.boats.forEach((b, i) => { sails.setColorAt(i, new T.Color(b.sail)); figs.setColorAt(i, new T.Color(LL.people[(i + 1) % LL.people.length])); });
+  // the garden isles: a low green mound in a ring of cream stone, red tree masses and people on it, standing on the water
+  const nI = LL.isles.length, nT = LL.isles.reduce((a, g) => a + g.trees, 0), nP = LL.isles.reduce((a, g) => a + g.people, 0);
+  const mound = new T.SphereGeometry(1, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), ring = new T.CylinderGeometry(1.03, 1.08, 1, 32, 1, true); ring.translate(0, .1, 0);
+  const tree = new T.IcosahedronGeometry(1, 2), trunk = new T.CylinderGeometry(.06, .1, 1, 5); trunk.translate(0, .5, 0);
+  const mounds = mk(mound, far(new T.MeshLambertMaterial({ color: LL.garden })), 'oa-isle-mounds', nI);
+  const rings = mk(ring, far(new T.MeshLambertMaterial({ color: LL.stone, side: T.DoubleSide, emissive: new T.Color(LL.stone), emissiveIntensity: .25 })), 'oa-isle-rings', nI);
+  const crowns = mk(tree, far(new T.MeshLambertMaterial({ color: '#ffffff', emissive: new T.Color('#5a1020'), emissiveIntensity: .5 })), 'oa-isle-trees', nT);
+  const trunks = mk(trunk, far(new T.MeshLambertMaterial({ color: '#5a4060' })), 'oa-isle-trunks', nT);
+  const folk = mk(fig, far(new T.MeshBasicMaterial({ color: '#ffffff' })), 'oa-isle-people', nP);
+  const r = rand(404), m4 = new T.Matrix4(), loc = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+  let ti = 0, pi = 0;
+  LL.isles.forEach((g, i) => {
+    const base = wall.frameAt(g.u, g.v, 0, r() * 6.28, 1);
+    mounds.setMatrixAt(i, m4.copy(base).multiply(loc.makeScale(g.r, g.h, g.r * .8)));
+    rings.setMatrixAt(i, m4.copy(base).multiply(loc.makeScale(g.r, 1.6, g.r * .8)));
+    for (let k = 0; k < g.trees; k++, ti++) { const a = r() * 6.28, d = g.r * (.15 + r() * .45), cx = Math.cos(a) * d, cz = Math.sin(a) * d * .8;
+      const y0 = g.h * Math.sqrt(Math.max(0, 1 - (d / g.r) ** 2)) - .3, hgt = 4 + r() * 3, cr = 3 + r() * 2;
+      trunks.setMatrixAt(ti, m4.copy(base).multiply(loc.compose(p.set(cx, y0, cz), q.identity(), s.set(cr * 1.2, hgt, cr * 1.2))));
+      crowns.setMatrixAt(ti, m4.copy(base).multiply(loc.compose(p.set(cx, y0 + hgt + cr * .4, cz), q.identity(), s.set(cr * 1.15, cr * .8, cr * 1.15))));
+      crowns.setColorAt(ti, new T.Color(LL.trees[k % LL.trees.length])); }
+    for (let k = 0; k < g.people; k++, pi++) { const a = r() * 6.28, d = g.r * (.5 + r() * .35), cx = Math.cos(a) * d, cz = Math.sin(a) * d * .8;
+      const y0 = g.h * Math.sqrt(Math.max(0, 1 - (d / g.r) ** 2)) - .15;
+      folk.setMatrixAt(pi, m4.copy(base).multiply(loc.compose(p.set(cx, y0, cz), q.setFromAxisAngle(up, r() * 6.28), s.set(1, 1, 1))));
+      folk.setColorAt(pi, new T.Color(LL.people[k % LL.people.length])); }
+  });
+  const fx = {
+    tick(t: number) {
+      LL.boats.forEach((b, i) => {
+        // drifting up and back down the water in a long slow sway; the bow along the way it goes
+        const sw = Math.sin(t * .05 + b.ph), cw = Math.cos(t * .05 + b.ph);
+        const u = b.u + b.du * 20 * sw, v = b.v + b.dv * 20 * Math.sin(t * .04 + b.ph * 1.7);
+        const du = b.du * cw, dv = b.dv * Math.cos(t * .04 + b.ph * 1.7) * .8;
+        // broadside to the court (the hull's length across the wall), bow the way it drifts
+        const yaw = (du >= 0 ? 0 : Math.PI) + Math.sin(t * .07 + b.ph) * .25 + dv * 0;
+        const base = wall.frameAt(u, v, .2 + Math.sin(t * .8 + i) * .12, yaw, 1);
+        hulls.setMatrixAt(i, base); masts.setMatrixAt(i, base); sails.setMatrixAt(i, base);
+        figs.setMatrixAt(i, m4.copy(base).multiply(loc.makeTranslation(B.len * .28, .2, 0)));
+        wakes.setMatrixAt(i, m4.copy(base).multiply(loc.compose(p.set(-B.len * .45, -.1, 0), q.identity(), s.set(LL.wake.len, 1, LL.wake.width))));
+      });
+      for (const im of [hulls, masts, sails, figs, wakes]) im.instanceMatrix.needsUpdate = true;
+    },
+  };
+  fx.tick(0);
+  return fx;
+}
+
+/** (fourth pass) a loaded material's colours remapped in its shader after its map (other files' things, restyled from here:
+ *  nothing of theirs is edited). `paving`: low-saturation texels (the stone) by brightness from a violet shade to warm cream,
+ *  the saturated paint kept; `banner`: bluish texels to deep teal, reddish to coral, light ones to cream; `brass`: paler */
+export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass') {
+  const ud = m.userData as { oaStyled?: string }; if (ud.oaStyled) return false; ud.oaStyled = kind;
+  const P = OA_PALETTE, c = (s: string) => new T.Color(s);
+  const U: Record<string, T.IUniform> = kind === 'paving' ? { uA: { value: c(P.paving.shade) }, uB: { value: c(P.paving.cream) } }
+    : kind === 'banner' ? { uA: { value: c(P.banners.teal) }, uB: { value: c(P.banners.tealLit) }, uC: { value: c(P.banners.coral) }, uD: { value: c(P.banners.cream) } }
+    : { uA: { value: c(P.brass.toward) } };
+  const px = kind === 'paving' ? 'uOaPv' : kind === 'banner' ? 'uOaBn' : 'uOaBr';
+  const code = (kind === 'paving' ? `{ vec3 a = diffuseColor.rgb; float l = dot(a, vec3(.3, .59, .11)), sat = max(a.r, max(a.g, a.b)) - min(a.r, min(a.g, a.b));
+    vec3 st = mix(uA, uB, smoothstep(.12, .78, l)) * (.82 + .3 * l);
+    diffuseColor.rgb = mix(st, a, smoothstep(${P.paving.keepSat[0]}, ${P.paving.keepSat[1]}, sat)); }`
+    : kind === 'banner' ? `{ vec3 a = diffuseColor.rgb; float l = dot(a, vec3(.3, .59, .11));
+    float blue = smoothstep(.0, .12, a.b - a.r), red = smoothstep(.06, .2, a.r - max(a.g, a.b)), light = smoothstep(.55, .8, l);
+    vec3 o = a; o = mix(o, mix(uA, uB, smoothstep(.05, .5, l)), blue); o = mix(o, uC * (.92 + .3 * l), red); o = mix(o, uD, light);
+    diffuseColor.rgb = o; }`
+    : `diffuseColor.rgb = mix(diffuseColor.rgb, uA, ${P.brass.k.toFixed(2)});`).replace(/\bu([ABCD])\b/g, px + '$1');
+  const UU: Record<string, T.IUniform> = {}; for (const k of Object.keys(U)) UU[px + k.slice(1)] = U[k];
+  const before = m.onBeforeCompile.bind(m);
+  m.onBeforeCompile = (sh, r) => { before(sh, r); if (sh.fragmentShader.includes('uniform vec3 ' + px)) return; Object.assign(sh.uniforms, UU);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 ' + Object.keys(UU).join(', ') + ';')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  ' + code); };
+  const was = m.onBeforeCompile.toString() + '|' + m.customProgramCacheKey(); m.customProgramCacheKey = () => was + '|oa-' + kind;
+  m.needsUpdate = true;
+  return true;
+}
+
+/** (fourth pass) climbing flowers up a post (world foot, height): leaf and blossom cards in a loose spiral */
+export function vine(foot: T.Vector3, height: number, parent: T.Object3D, seed: number) {
+  const V = OA_PALETTE.vine, r = rand(seed), n = V.per;
+  const leaves = new T.InstancedMesh(cardGeometry(ATLAS.leafClump, true), cardMat(), n), flowers = new T.InstancedMesh(cardGeometry(ATLAS.blossom, true), cardMat(), Math.ceil(n / 2));
+  leaves.name = flowers.name = 'oa-vine';
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3();
+  const lc = OA_BED_PAINT.fernColors.map(x => new T.Color(x)), fc = OA_BED_PAINT.blossomColors.map(x => new T.Color(x));
+  for (let i = 0; i < n; i++) { const t = i / n, a = t * V.turns * Math.PI * 2 + r() * .6, y = .25 + t * (height - .5);
+    p.set(foot.x + Math.cos(a) * V.r, foot.y + y, foot.z + Math.sin(a) * V.r); e.set((r() - .5) * .8, a + Math.PI / 2, (r() - .5) * .8); q.setFromEuler(e);
+    const k = V.size[0] + r() * (V.size[1] - V.size[0]); m4.compose(p, q, s.set(k, k, k)); leaves.setMatrixAt(i, m4); leaves.setColorAt(i, lc[i % lc.length].clone().multiplyScalar(.85 + r() * .3));
+    if (i % 2 === 0) { p.x += Math.cos(a) * .06; p.z += Math.sin(a) * .06; m4.compose(p, q, s.set(k * .8, k * .8, k * .8)); flowers.setMatrixAt(i / 2, m4); flowers.setColorAt(i / 2, fc[(i / 2) % fc.length]); } }
+  parent.add(leaves, flowers);
+}
+
+/** (fourth pass) the bench under the tree: an arc of soft-edged cream stone (OA_BENCH) */
+export function bench(parent: T.Object3D) {
+  const B = OA_BENCH, r0 = B.r - B.depth / 2, r1 = B.r + B.depth / 2, a0 = -B.span / 2, a1 = B.span / 2, sh = new T.Shape();
+  sh.absarc(0, 0, r1, a0, a1, false); sh.absarc(0, 0, r0, a1, a0, true);
+  const g = new T.ExtrudeGeometry(sh, { depth: B.top - .06, bevelEnabled: true, bevelThickness: .03, bevelSize: .035, bevelSegments: 3, curveSegments: 24 });
+  g.rotateX(-Math.PI / 2); g.translate(0, .13 + .03, 0); g.rotateY(-B.at);
+  const m = new T.Mesh(g, new T.MeshLambertMaterial({ color: B.stone, emissive: new T.Color('#3a2a40'), emissiveIntensity: .25 }));
+  m.name = 'oa-bench'; m.position.set(B.centre[0], 0, B.centre[1]); m.castShadow = true; m.receiveShadow = true; m.userData.noCameraBlock = true;
+  parent.add(m); return m;
 }

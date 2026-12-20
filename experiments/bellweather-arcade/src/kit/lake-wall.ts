@@ -197,15 +197,19 @@ export function buildLakeWall(scene: T.Object3D, o: LakeWallOpts) {
   /** (OA1 second pass) make a game's own material one of the wall's far things: hazed toward the sky (more with distance) and
    *  drawn at the far plane past it (its own onBeforeCompile kept) */
   const farPatch = <M extends T.Material>(m: M, k = hazeK): M => {
-    const before = m.onBeforeCompile.bind(m);
+    // (OA1 fourth pass) the distance comes from a varying of its own (vLkFar), so it compiles on every material kind (a
+    // basic material has no vViewPosition); the program key carries the hook it wraps, so two patched materials of one kind
+    // with different hooks never share a program (they did: each key was this wrapper's own source)
+    const before = m.onBeforeCompile.bind(m), was = m.onBeforeCompile.toString() + '|' + m.customProgramCacheKey();
     m.onBeforeCompile = (sh, r) => {
       before(sh, r);
       sh.uniforms.uHazeCol = U.uHazeCol; sh.uniforms.uHazeK = k;
-      sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = min(gl_Position.z, gl_Position.w * .99994);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHazeCol; uniform float uHazeK;')
-        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeCol, clamp(uHazeK + (1. - exp(-length(vViewPosition) * .0011)) * .3, 0., 1.));');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLkFar;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vLkFar = -mvPosition.xyz;\n  gl_Position.z = min(gl_Position.z, gl_Position.w * .99994);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHazeCol; uniform float uHazeK; varying vec3 vLkFar;')
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeCol, clamp(uHazeK + (1. - exp(-length(vLkFar) * .0011)) * .3, 0., 1.));');
     };
-    const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + '|lake-far';
+    m.customProgramCacheKey = () => was + '|lake-far';
     (m as unknown as { fog: boolean }).fog = false;
     return m;
   };

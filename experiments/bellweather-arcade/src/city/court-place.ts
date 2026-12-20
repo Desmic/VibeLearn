@@ -2,9 +2,9 @@ import * as T from 'three';
 import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
-import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail } from './court-paint';
+import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, vine, bench } from './court-paint';
 import {
-  OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
+  OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
   type PlaceKind, type CityTier,
 } from '../worlds/first-words-city';
 
@@ -61,13 +61,14 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   let time = 0;
   // (third pass) the lake the wall rises out of, and the rail on the water side
   const lake = buildLake(wall, root);
+  const lakeLife = low ? null : buildLakeLife(wall, root);
   stats.rail = buildRail(root);
   const tickWall = () => {
     const st = W.__vlMood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color; sunIntensity?: number } | undefined;
     if (st?.mid && st.horizon) haze.copy(st.mid).lerp(st.horizon, OA_WALL_HAZE.horizon);
     const light = st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun : undefined;
     wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined, light });
-    lake.tick(time, light);
+    lake.tick(time, light); lakeLife?.tick(time);
   };
 
   // ── what retires ──
@@ -93,8 +94,49 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     if (solids) W.__arcade?.invalidateCameraGeometry?.();
     stats.retired = { hid: (stats.retired as any)?.hid + hid || hid, cut: ((stats.retired as any)?.cut ?? 0) + cut, solids: ((stats.retired as any)?.solids ?? 0) + solids };
   };
-  retire();
-  for (const ms of [300, 1500, 4000, 10000]) setTimeout(retire, ms);
+  // ── (fourth pass) the near palette: other files' things restyled after they load (court-paint.ts restyle; nothing moves) ──
+  //  - the paving: the main court group's flat floor meshes (and the promenade's) that carry a map: stone to warm cream;
+  //  - the banners: painted-promenade's BannerCloth and the 'banners' group: navy to teal, red to coral, marks to cream;
+  //  - court-kit's kit_bellbrass material paler; its sign posts and canopy posts slimmer (scale across only); vines up the
+  //    bell frame's two posts
+  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0 };
+  const bb2 = new T.Box3(), sz2 = new T.Vector3(), m4a = new T.Matrix4(), pa = new T.Vector3(), qa = new T.Quaternion(), sa = new T.Vector3();
+  const restyleAll = () => {
+    const r0 = scene.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50);
+    const promenade = scene.getObjectByName('painted-promenade');
+    // (each tidy: a mesh's material can be swapped after it loads, so the flat test is kept and the material checked again)
+    for (const g of [r0, promenade]) g?.traverse(c => { const m = c as T.Mesh; if (!m.isMesh || !m.visible) return;
+      if (m.userData.oaPave === undefined) { bb2.setFromObject(m); bb2.getSize(sz2); const flat = bb2.min.y > -.8 && bb2.max.y < 1.3 && sz2.x * sz2.z > 4;
+        m.userData.oaPave = flat ? [+bb2.min.y.toFixed(2), +bb2.max.y.toFixed(2), Math.round(sz2.x * sz2.z)] : false; }
+      const mt = m.material as T.MeshLambertMaterial;
+      if (m.userData.oaPave && mt?.map && !Array.isArray(m.material) && restyle(mt, 'paving')) styled.paving++; });
+    scene.traverse(c => { const m = c as T.Mesh; if (!m.isMesh) return; const mt = m.material as T.MeshLambertMaterial; if (!mt || Array.isArray(m.material)) return;
+      if ((m.name === 'BannerCloth' || m.parent?.name === 'banners') && mt.map && restyle(mt, 'banner')) styled.banners++;
+      if (mt.name === 'kit_bellbrass' && restyle(mt, 'brass')) styled.brass++;
+      const piece = /^kit:([a-z_]+):/.exec(m.name)?.[1];
+      // slimmer across, each instance about its own foot (the posts stay where they stand)
+      if (piece && OA_PALETTE.slimPieces.includes(piece) && !m.userData.oaSlim) { m.userData.oaSlim = true; const im = m as T.InstancedMesh;
+        if (im.isInstancedMesh) { for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m4a); m4a.decompose(pa, qa, sa); sa.x *= OA_PALETTE.slim; sa.z *= OA_PALETTE.slim; im.setMatrixAt(i, m4a.compose(pa, qa, sa)); }
+          im.instanceMatrix.needsUpdate = true; } else { m.scale.x *= OA_PALETTE.slim; m.scale.z *= OA_PALETTE.slim; }
+        styled.slim++; } });
+    // the promenade's old shrubs (its only instanced icosahedra: leaf lobes and bloom balls) hidden; bushes of ours stand there
+    promenade?.traverse(c => { const im = c as T.InstancedMesh; if (im.isInstancedMesh && im.visible && im.geometry.type === 'IcosahedronGeometry') { im.visible = false; styled.shrubs++; } });
+    // the old court tree's leaf cards where the great tree stands (its spiky magenta and navy cards in the new canopy)
+    const tp = OA_PLACE.find(p => p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30);
+    if (tp) scene.traverse(c => { if (c.name !== 'leaf-cards' || !c.visible || root.getObjectById(c.id)) return; bb2.setFromObject(c); bb2.getCenter(sz2);
+      if (Math.hypot(sz2.x - tp.at[0], sz2.z - tp.at[2]) < 9) { c.visible = false; styled.oldLeaves++; } });
+    const frame = scene.getObjectByName('kit-bell-frame');
+    if (frame && !frame.userData.oaVines) { frame.userData.oaVines = true; let k = 0;
+      frame.updateMatrixWorld(true);
+      frame.traverse(c => { const im = c as T.InstancedMesh; if (!/^kit:sign_post:/.test(c.name) || !im.isInstancedMesh || frame.userData.oaVines === 2) return; frame.userData.oaVines = 2;
+        im.geometry.computeBoundingBox(); const gb = im.geometry.boundingBox!;
+        for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m4a); m4a.premultiply(im.matrixWorld); m4a.decompose(pa, qa, sa);
+          const foot = new T.Vector3(0, gb.min.y, 0).applyMatrix4(m4a); vine(foot, (gb.max.y - gb.min.y) * sa.y, root, 70 + k++); styled.vines++; } }); }
+    stats.palette = { ...styled };
+  };
+  const tidy = () => { retire(); restyleAll(); };
+  tidy();
+  for (const ms of [300, 1500, 4000, 10000, 20000]) setTimeout(tidy, ms);
 
   // ── the beds: low folded-stone planters with flowers ──
   {
@@ -119,6 +161,8 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     const so = new T.Mesh(merge(soilG), soil); so.name = 'oa-beds-soil'; so.receiveShadow = true; root.add(so);
     // (second pass) painted flower masses in place of the gem-and-cone flowers (court-paint.ts)
     stats.beds = paintBeds(OA_BEDS, OA_BED_FLOWERS, root);
+    stats.shrubs = paintBeds([], OA_SHRUB_SPOTS, root);
+    bench(root);
   }
 
   // ── the pieces ──

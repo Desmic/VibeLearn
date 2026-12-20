@@ -29,7 +29,10 @@ export interface CityPlace {
 /** (task OA1, 20 Dec) what the opening area takes out of the city: the upper districts round the court (the winged halls of
  *  painting 34 stand on their rock instead, src/city/court-place.ts) and everything east of `east` m (x), where the wall of
  *  water rises: nothing in the middle depth hides it from the court's water side. Their rock stays (CITY_DISTRICT_ISLES). */
-export const OA_CITY_OUT = { districts: ['upper-nw', 'upper-w', 'upper-n', 'upper-ne', 'upper-se', 'isle-near', 'isle-far'], east: 45 };
+// (fourth pass, supervisor's decision) east 9: nothing of the old lower town stands over the lake between the court and the wall
+// (the north, foundry, east and south steps, the north-mid dome, the north-far spire, their lots, bridges, moorings, kites and
+// drones); the run's marks, the inward way (x 2.5), the Gate at Blossom (x 0) and the Warden's stage (x .6) need none of them
+export const OA_CITY_OUT = { districts: ['upper-nw', 'upper-w', 'upper-n', 'upper-ne', 'upper-se', 'isle-near', 'isle-far'], east: 9 };
 const keepCity = (p: { district?: string; at?: number[] }) => !OA_CITY_OUT.districts.includes(p.district ?? '') && !((p.at?.[0] ?? 0) > OA_CITY_OUT.east);
 const eastOf = (p: { at: number[] }) => p.at[0] <= OA_CITY_OUT.east;
 
@@ -621,13 +624,48 @@ export const OA_SHORE = {
   terrace: [3, 7] as [number, number], garden: [28, 70] as [number, number],
 };
 /** (third pass) the hanging isles' rock (court-paint.ts warmRock): cream to rose in light, violet in shade */
-export const OA_ISLE_ROCK = { lit: '#fff0dc', mid: '#f2c6b8', shade: '#a088c4', glow: .55 };
+export const OA_ISLE_ROCK = { lit: '#fff0dc', mid: '#f4c2b2', shade: '#b483ac', glow: .55 };   // (fourth pass: shade rose-violet)
 /** (third pass) the lake between the court's edge and the wall's foot (painting 39: the wall rises out of a lake): a calm painted
  *  sheet 4 m above the cloud sea's crowns (CITY_SEA.top -60; nearer, its skip test lets the sea through) reaching under the
  *  wall's foot to where the wall's bend crosses it (x ~107; the wall writes its depth, OA_WALL.depthWrite, so the sea stops there); the cloud sea stays on the other
  *  sides. x: from under the court's east edge to past the foot (the wall rises out of it there); z: its length along the wall */
 export const OA_LAKE = { x: [9, 108] as [number, number], z: [-600, 600] as [number, number], y: -56,
-  near: '#2a9fb4', far: '#108fa8', foot: '#0a6f88', light: '#8fe6e0', glint: '#fff6e0' };
+  near: '#2a9fb4', far: '#108fa8', foot: '#0a6f88', light: '#8fe6e0', glint: '#fff6e0', town: '#ffd9c0' };
+/** (fourth pass) a low curved stone bench under the great tree for the one who watches the bells (AN4's floorB): an arc round
+ *  the trunk (`centre`, radius `r` to the seat's middle, from angle `at` (atan2 of z, x) over `span` rad), the seat `depth`
+ *  deep, its top `top` m over the paving; the sitter faces out from the trunk (seat (-5.92, .88), face .21 in court-acting's
+ *  convention). No collider (Zip and the camera pass) */
+export const OA_BENCH = { centre: [-7.0, -4.1] as [number, number], r: 5.1, at: 1.36, span: .38, depth: .46, top: .45, stone: '#f1dfc4' };
+/** (fourth pass) the promenade's old round shrubs (green lobes, magenta balls) are hidden whole (court-place.ts: its instanced
+ *  icosahedra) and flowering bushes of the beds' kind stand at their spots instead (x, z, radius, blossoms; paintBeds' rounds);
+ *  the one in the rail's lean stretch stays gone */
+export const OA_SHRUB_SPOTS: [number, number, number, number][] = [
+  [-8.25, 1.0, .75, 26], [-8.25, -.4, .6, 20], [8.2, 6.2, .6, 20], [-8.25, -7.2, .7, 24], [8.25, -10.7, .7, 24], [-3.3, -10.6, .55, 18],
+];
+/** (fourth pass) the court's near palette toward paintings 39 and 34, restyled after the things load (court-paint.ts
+ *  restylePaving, restyleBanners, restyleBrass; nothing moves): the paving's grey stone to warm cream with a soft violet shade
+ *  (its saturated paint, the red brushed path, kept); the banners' navy to deep teal, their reds to coral, their light marks to
+ *  cream; the bellbrass posts paler, the bell frame's and the arrival canopy's posts slimmer (`slim`, across only), and
+ *  climbing flowers up the bell frame's two posts */
+export const OA_PALETTE = {
+  paving: { cream: '#fbe2bc', shade: '#c4a2bc', keepSat: [.12, .3] as [number, number] },
+  banners: { teal: '#22808a', tealLit: '#4fb8b0', coral: '#ef6a50', cream: '#fbf0dc' },
+  brass: { toward: '#f4e2bc', k: .42 }, slim: .7, slimPieces: ['sign_post', 'canopy_post'],
+  vine: { per: 26, turns: 2.4, r: .16, size: [.32, .52] as [number, number] },
+};
+/** (fourth pass) life on the water (court-paint.ts buildLakeLife): from the court the flat lake lies too far below to see past
+ *  the parapet, and what reads as the lake is the wall's own lower water, rising; so the boats sail on the wall (u across its
+ *  width, v up its bend: wall.frameAt; u .473 is straight out from the rail, z = -120 - (u - .5) * 4200), drifting slowly (`du`, `dv` a second, swaying back and forth), each with a soft wake and
+ *  a person aboard; low garden isles ride the water lower down, red trees and people on them. Sizes in metres: a person against
+ *  the wall is how big the wall is */
+export const OA_LAKE_LIFE = {
+  boat: { len: 20, beam: 6, depth: 2, mast: 22, hull: '#f6ead8', person: 1.8 },
+  boats: [{ u: .478, v: .21, du: .00018, dv: .0022, ph: .4, sail: '#f26b4f' }, { u: .462, v: .25, du: -.00014, dv: -.0018, ph: 2.2, sail: '#fff3e2' },
+    { u: .492, v: .185, du: .0001, dv: .0016, ph: 4.1, sail: '#f59a6e' }] as { u: number; v: number; du: number; dv: number; ph: number; sail: string }[],
+  wake: { len: 80, width: 26 },
+  isles: [{ u: .468, v: .17, r: 26, h: 5, people: 6, trees: 4 }, { u: .487, v: .135, r: 16, h: 3.5, people: 3, trees: 2 }] as { u: number; v: number; r: number; h: number; people: number; trees: number }[],
+  garden: '#8bb067', stone: '#f0e2cc', trees: ['#e2443c', '#f45d46', '#d8304a'], people: ['#f4ead6', '#d9604a', '#3e6db0', '#2c2350', '#f2b84b'],
+};
 /** (third pass) the low rail along the court's water side (painting 39: a warm wooden rail people lean on), top .95 m above the
  *  floor; posts every `bay` m; it runs the east edge where the kit's rail of light does not */
 export const OA_RAIL = { x: 8.95, z: [-3.5, 6.4] as [number, number], floor: .13, top: .95, mid: .5, bay: 1.65,
@@ -742,10 +780,14 @@ export const OA_TREE_BELLS: { at: [number, number, number]; rope: number; r: num
 export const OA_TREE_LOOK = {
   deep: '#a8203e', coral: '#f45d46', tip: '#ffab80', petal: '#ffc2c8', trunk: '#4b3f73',
   centreY: .74, flat: 2.2, canopyFrom: .38, lift: 2.2, soften: .6, rise: .32, glow: .22,
-  cards: 190, cardSize: [1.3, 2.4] as [number, number], petals: 40, petalEvery: 7,
+  cards: 190, cardSize: [1.4, 2.4] as [number, number], petals: 40, petalEvery: 7,
   // (third pass) a skirt of cards along the canopy's lower edge and rim (no shard silhouette left), the underside a deep
   // crimson-violet shade with a few sunlit leaves hanging through
-  under: '#7a2a5c', skirt: 140, skirtSize: [1.6, 2.8] as [number, number], hang: 26,
+  under: '#7a2a5c', skirt: 140, skirtSize: [1.6, 2.8] as [number, number], hang: 0,
+  // (fourth pass) the painted canopy (court-paint.ts leafCards): `ring` soft masses round a broad middle and three on top, with
+  // `canopyCards` leaf-cluster cards over them (the cards and skirt counts above are the third pass's, no longer used); the
+  // morning sun's direction for their light; the model's canopy hidden except its limbs within `limbR` (model units) of the trunk
+  ring: 7, canopyCards: 1500, sun: [-16, 9, 7] as [number, number, number], limbR: .14, hideFrom: .25,
 };
 /** (second pass) the beds as painted flower masses (painting 39's foreground): low leaf mounds, fern and broad leaves, blossom
  *  in drifts of three colours (pink, white, coral), a few tall spikes; sizes in metres */

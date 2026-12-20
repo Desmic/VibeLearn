@@ -147,3 +147,33 @@ navy-roofed houses, pink ball trees, x 9..45) are the old style and are what one
 still read lavender in their large shaded faces, and the near court's ground and props (grey paving, navy banners, kit posts)
 keep an older palette than the paintings'.
 
+## Fourth pass (supervisor, after commit 4298b0f) — done, stills in quality/oa1/after4/
+1. East 9 (OA_CITY_OUT). Path check: Zip's start, the Warden's stage, the inward way/pool/seal (x 2.5, z -19..-63), Blossom (0,48)
+   and the end walk need no piece at x>9; the only Blossom link was the south step's bridge [20,-30,44]->[8,-7,50] (visual).
+   Gone: north step [30,-27,-50], foundry and its step [19,-21,-50], east step [36,-22,-8], south step [36,-30,42] + bridge, north-mid
+   dome [20,-42,-92], north-far spire [22,-66,-146], moorings, kites and drones with x>9. (A city-life craft 'city-craft-a' still
+   flies at about (55,10,34) in the lean view: city.ts, not cut.)
+   Water life: the flat lake (y -56) is too far below to show past the parapet; what reads as the lake is the wall's own lower water.
+   So OA_LAKE_LIFE puts 3 boats (20 m, coral/cream sails, a person aboard, an 80 m soft V wake each, drifting, broadside) and 2 garden
+   isles (green mound in a cream stone ring, red tree crowns, people) on the wall via wall.frameAt; u .473 = straight out from the
+   rail (z = -120 - (u-.5)*4200). Lake shader: wall light near the foot and warm town streaks mirrored.
+   Lean spot still: oa1-look `lean` = eye (6.0, 1.73, .8) toward (200, 22, -6) (behind AN4's two rail people).
+2. Canopy: reshadeTree uOaHide (on the near tree's own cloned material) discards the Meshy canopy: above model y .25, red texels and
+   anything outside a cone round the trunk (limbR .14 + .45 per unit up). Painted canopy: 11 soft masses (instanced icosahedra,
+   dark crimson vertex colours) + 1500 blossom-cluster cards in the three reds over them (sunlit top, crimson-violet under). Old
+   court tree's 'leaf-cards' within 9 m hidden. Hangers off (hang 0).
+3. Palette (court-paint.ts restyle, re-checked each tidy since materials get swapped after load): paving = flat meshes of the court
+   root and painted-promenade (15 materials); banners ('banners' group + BannerCloth, 11) navy->teal, red->coral, light->cream;
+   kit_bellbrass mixed .42 toward cream; sign_post + canopy_post instances slimmed .7 across about their own feet; vines up both
+   bell-frame posts.
+4. OA_ISLE_ROCK shade #b483ac, mid #f4c2b2.
+Supervisor additions: lake shader error: farPatch uses its own varying vLkFar (no vViewPosition anywhere), program key carries the
+wrapped hook; the lake no longer declares vViewPosition. Old shrubs: painted-promenade's instanced icosahedra hidden (2 meshes),
+OA_SHRUB_SPOTS bushes (paintBeds rounds) in their place except the lean stretch. Bench: OA_BENCH, cream stone arc round the trunk,
+seat middle (-5.92, .88), top .45 m (y .58), facing out from the trunk = face .21 (court-acting convention), no collider; AN4's
+floorB still sits on the floor at (-5.45, -.45) until AN4 moves it.
+Measurements (RTX, 844x390 High, capture, PM2 morning view, alternating): GPU median oa=1 10.15 / 9.89 ms vs oa=0 9.20 / 9.08 ms
+(+0.8..0.95); tris 1.21M vs 0.91M; 0 page errors in every run. Wall share first 17.3% / lean 68.7% (844).
+Seen and not mine: a translucent vertical gold column over one of AN4's people (rail z 1.65 in the lean view; by the tree in the
+first view); the "Bakery wing" red-blue fin and the red-white pinwheel kite by the tree; the west planter's teal leaves with
+magenta hexagon flowers; a ring of dark strokes in the sky in the water view (not pickable).
