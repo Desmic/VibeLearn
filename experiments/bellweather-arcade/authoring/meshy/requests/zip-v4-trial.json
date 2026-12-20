@@ -1,0 +1,19 @@
+{
+  "image_urls": [
+    "@../../assets/third-party/meshy/in/zip-front.png",
+    "@../../assets/third-party/meshy/in/zip-back.png"
+  ],
+  "ai_model": "meshy-7.5",
+  "geometry_resolution": "4k",
+  "pose_mode": "a-pose",
+  "image_enhancement": false,
+  "should_texture": true,
+  "texture_model": "meshy-7",
+  "texture_resolution": "4k",
+  "enable_pbr": true,
+  "should_remesh": true,
+  "topology": "triangle",
+  "target_polycount": 30000,
+  "save_pre_remeshed_model": true,
+  "target_formats": ["glb"]
+}
