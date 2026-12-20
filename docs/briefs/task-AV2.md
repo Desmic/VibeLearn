@@ -1,35 +1,49 @@
 # Task AV2 (Astra): watch and listen to the whole first level, one batched review
 
-Draft of 20 December 2026, to be sent when the three running passes have landed (the new Zip's second pass, the
-opening area's third pass) and Desmic is at the PC to allow the ChatGPT app. Supervisor: Claude (who cannot watch
-video or hear audio). Owner: Desmic ("astra is strong in visual and audio work, so use it efficiently ... so that we
-don't waste the usage"). One chat, one pass through everything below; a review only. Change no code and make no git
-changes.
+Draft of 20 December 2026, brought up to date on 21 December (morning). To be sent when Zip's eyes pass (ZC5
+fifth) and the way north (OA1 seventh) have landed and Desmic is at the PC to allow the ChatGPT app. Supervisor:
+Claude (who cannot watch video or hear audio). Owner: Desmic ("astra is strong in visual and audio work, so use it
+efficiently ... so that we don't waste the usage"). One chat, one pass through everything below; a review only.
+Change no code and make no git changes.
 
 ## Read first (short)
 
 `docs/DIRECTING.md`, `docs/FIRST-LEVEL-BUILD.md`, your own `experiments/bellweather-arcade/TASK-AV1-NOTES.md` (what
-you found last time), and the "what I saw" parts of `TASK-PM3-NOTES.md`, `TASK-AN3-NOTES.md`, `TASK-ZC5-NOTES.md` and
-`TASK-OA1-NOTES.md`. Look targets in `experiments/bellweather-arcade/authoring/concepts/out/`: paintings 34, 39 and
+you found last time), and the "what I saw" and "still short" parts of `TASK-FL2-NOTES.md`, `TASK-AN4-NOTES.md`,
+`TASK-ZC5-NOTES.md` and `TASK-OA1-NOTES.md`. Look targets in `experiments/bellweather-arcade/authoring/concepts/out/`: paintings 34, 39 and
 41; Zip's sheets 45, 49 and 52; the people of sheets 40 and 57; the buildings of sheet 58.
 
 ## What changed since AV1 (so you know where to look hardest)
 
-- The opening film (five boards) hands over to play; the level runs film, run, pool and seal, lab.
-- The crowd is real people now (twelve models, cast by rules), moving with recorded human motion (waiting, talking in
-  pairs, laughing, cheering, sitting with a chin in a hand).
+- The opening film was re-shot (FL2): he arrives out of the cloud sea at dawn, crosses the lake by a bridge of
+  light, Zip forms, a four-second close-up of his eyes opening (about 55.6 to 59.6 s), the word "across" in the air
+  at about 21 s, and play begins at 62.6 s with no cut. The level runs film, play, the Warden's scene, the way
+  north, the pool and the seal, the Gate, the lab.
+- The crowd is real people now (twelve models, cast by rules), moving with recorded human motion. They live a
+  morning: a dozer who wakes when Zip comes near, people sitting on the stone seat and the floor who talk, stretch
+  and get up, a pair who take turns talking, people at the rail who point over the water; when the player makes
+  something, the people near it turn, and the sitter stands and claps.
 - Zip is a new model (v4; `zip=v3` on the address shows the old one beside it) with eyes that turn, lids and a mouth
-  that follows the voice lines.
-- The opening area is rebuilt round the wall of water (`oa=0` shows it as it was).
+  that follows the voice lines. His face was reworked for the close-up (mouth, teeth, brows, skin); his eyes are
+  the part still being worked on.
+- The opening area is rebuilt round the wall of water (`oa=0` shows it as it was): the far shore's town on the
+  wall, boats on it, the great tree lit through, painted paving. The way north was restyled later and less.
 - Sound was reworked after your first review (each person's own sound, each made thing's own sound, the Warden's
-  scene emptying).
+  scene emptying). Nobody has heard the level since: no agent here can hear.
 
 ## Part 1: watch the recordings that exist (silent, true speed)
 
-In `experiments/bellweather-arcade/quality/`: `pm3/video/film-eleven-844x390.webm` and
-`morning-eleven-844x390.webm`; `an3/video*/` (the recorded motion on the stage, in the morning and in the film);
-`zc5/` and `zc5/r2/` (Zip's expressions, his mouths on three voiced lines, the film's making); `oa1/after2/` and
-`after3/` (stills of the place from fixed spots, with `before/` beside them).
+In `experiments/bellweather-arcade/quality/`:
+
+- `sup/run21/video/*.webm`: the whole level in one live run on the RTX, film to lab, 452 s (21 Dec morning; its
+  stills are `sup/run21/sheet-1.jpg` and `sheet-2.jpg`). Start here.
+- `fl2/r4-1080/`, `r9-1080/`, `r11-1080/`, `r12/`: the film's frames at 1920x1080 (stills taken by seeking, not
+  motion).
+- `an4/r2/video*/`, `an4/r3/video*/`: the people's morning, the clap, getting up from the seat.
+- `zc5/r4/` (and `r5/` when it exists): Zip's face before and after, at the film's close-up and at the play camera;
+  `zc5/r2/mouths/`: his mouth on three voiced lines.
+- `oa1/after6/`, `after6-final/` (and `after7/` when it exists): the place from fixed spots, the court and each
+  stop of the way north, ahead and looking back.
 
 ## Part 2: play the level from the film to the lab, with its sound
 
