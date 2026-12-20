@@ -34,6 +34,35 @@ function noise(dur: number, vol = .2, from = 1800, to = 300, delay = 0) {
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
   s.connect(f); f.connect(g); g.connect(fxBus ?? master); s.start(t0);
 }
+// (task SN1) the materials' voices: an oscillator with its own attack and curve, and shaped noise (any filter, its own
+// attack, an optional flutter: the gain beating `beat` times a second)
+let white: AudioBuffer | null = null;
+function osc(f: number, dur: number, o: { type?: OscillatorType; vol?: number; attack?: number; slide?: number; delay?: number; lp?: number } = {}) {
+  const c = ensure(); if (!c || !master || muted) return;
+  const t0 = c.currentTime + (o.delay ?? 0), n = c.createOscillator(), g = c.createGain(), v = o.vol ?? .2, a = o.attack ?? .005;
+  n.type = o.type ?? 'sine'; n.frequency.setValueAtTime(f, t0); if (o.slide) n.frequency.exponentialRampToValueAtTime(Math.max(30, f + o.slide), t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a); g.gain.exponentialRampToValueAtTime(.0005, t0 + Math.max(a + .01, dur));
+  let last: AudioNode = n; if (o.lp) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.lp; n.connect(lp); last = lp; }
+  last.connect(g); g.connect(fxBus ?? master); n.start(t0); n.stop(t0 + dur + .05); n.onended = () => { n.disconnect(); g.disconnect(); };
+}
+function shaped(dur: number, o: { vol?: number; type?: BiquadFilterType; from?: number; to?: number; q?: number; attack?: number; delay?: number; beat?: number } = {}) {
+  const c = ensure(); if (!c || !master || muted) return;
+  if (!white || white.sampleRate !== c.sampleRate) { white = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = white.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t0 = c.currentTime + (o.delay ?? 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), v = o.vol ?? .15, a = o.attack ?? .003;
+  s.buffer = white; s.loop = true; f.type = o.type ?? 'bandpass'; f.Q.value = o.q ?? 1; f.frequency.setValueAtTime(o.from ?? 1200, t0); f.frequency.exponentialRampToValueAtTime(o.to ?? o.from ?? 1200, t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a);
+  if (o.beat) { const step = 1 / o.beat; for (let t = a; t < dur - step; t += step) { const k = Math.max(.05, 1 - t / dur); g.gain.setValueAtTime(v * k, t0 + t); g.gain.linearRampToValueAtTime(v * k * .18, t0 + t + step * .55); } }
+  g.gain.exponentialRampToValueAtTime(.0005, t0 + Math.max(a + .01, dur));
+  s.connect(f); f.connect(g); g.connect(fxBus ?? master); s.start(t0, Math.random()); s.stop(t0 + dur + .05); s.onended = () => { s.disconnect(); g.disconnect(); };
+}
+/** what a made thing is made of (task SN1): each its own attack and brightness */
+export type Material = 'cloth' | 'glass' | 'wood' | 'wings' | 'water' | 'stone' | 'light' | 'thing';
+/** the solved problem's small cadences (felt notes, MIDI): one at a time, never the same twice running */
+const CADENCES: number[][] = [[67, 72], [76, 74, 72], [69, 72]];
+let lastCadence = -1, cadenceAt = -1e9;
+const midiHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
+/** a felt note: a soft hammer, two partials, a long fall (not a bell) */
+const felt = (m: number, v: number, delay: number, len = 1.4) => { const f = midiHz(m); osc(f, len, { vol: v, attack: .008, delay, lp: 1800, type: 'triangle' }); osc(f * 2, len * .45, { vol: v * .22, attack: .006, delay }); };
 /** the shared audio graph (voices play through the same master, so Sound off mutes them too) */
 export function audio(): { ctx: AudioContext; master: GainNode } | null { const c = ensure(); return c && master ? { ctx: c, master } : null; }
 const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* not on this device */ } };
@@ -61,7 +90,8 @@ export const sfx = {
   static() { noise(.9, .12, 3000, 2800); noise(.5, .08, 1200, 1100, .3); },
   hum(k = 1) { tone(110 + 40 * k, .5, 'sine', .08 * k); },
   whisper() { tone(147, .9, 'sine', .1, -40); tone(220, .7, 'triangle', .04, -60, .1); noise(.7, .05, 900, 500); },
-  tick() { tone(1800 + Math.random() * 400, .025, 'square', .025); },
+  /** a word arriving: a small round tock, low (task SN1: under 1.1 kHz, never in the birds' register, 2.4 kHz up) */
+  tick() { osc(620 + Math.random() * 180, .07, { vol: .06, attack: .004, slide: -90 }); osc(1240 + Math.random() * 200, .03, { vol: .012, attack: .002 }); },
   glitch() { noise(.18, .12, 5000, 1500); tone(90, .15, 'sawtooth', .05); },
   hmm() { tone(330, .12, 'sine', .07); tone(262, .16, 'sine', .07, 0, .1); },
   /** walking into an edge: a soft, low knock */
@@ -90,4 +120,58 @@ export const sfx = {
   ghostHum(f: number, v = 1, delay = 0) { tone(f, 1.1, 'sine', .07 * v, 0, delay); tone(f * 2, .8, 'sine', .02 * v, 0, delay + .03); },
   /** the loud end of a challenge */
   fanfare() { [[392, 494, 587], [440, 554, 659], [523, 659, 784, 1047]].forEach((c, k) => c.forEach(f => { tone(f, k === 2 ? 1.4 : .32, 'sawtooth', .035, 0, k * .26); tone(f, k === 2 ? 1.6 : .36, 'sine', .07, 0, k * .26); })); buzz([30, 40, 30, 40, 90]); },
+  // ── (task SN1) a made thing sounds like what it is; a solve has its own small cadence ──
+  /** a thing made of `m` arrives: cloth snaps and flutters; glass rings; wood knocks; wings beat; water splashes; stone is
+   *  a dull knock; light a soft slow shimmer; a thing of nothing in particular a soft pop */
+  made(m: Material = 'thing') {
+    switch (m) {
+      case 'cloth': shaped(.05, { vol: .34, from: 1900, to: 1100, q: 1.6, attack: .002 }); shaped(.55, { vol: .2, from: 760, to: 520, q: 1.2, attack: .03, delay: .05, beat: 15 }); break;
+      case 'glass': for (const [k, v, d] of [[1, .07, 1.5], [2.32, .03, .8], [3.96, .016, .4]]) osc(1568 * k, d, { vol: v, attack: .0015 }); shaped(.006, { vol: .05, type: 'highpass', from: 6000, attack: .001 }); break;
+      case 'wood': for (const [d, f, v] of [[0, 360, .22], [.12, 420, .13]]) { osc(f, .1, { vol: v, attack: .002, slide: -50, delay: d }); osc(f * 2.9, .03, { vol: v * .2, attack: .001, delay: d }); shaped(.02, { vol: v * .4, from: 900, q: 1.5, attack: .001, delay: d }); } break;
+      case 'wings': for (let i = 0; i < 4; i++) shaped(.11, { vol: .3 * [.6, 1, .9, .6][i], type: 'lowpass', from: 1300, to: 500, q: .7, attack: .02, delay: i * .14 }); break;
+      case 'water': shaped(.38, { vol: .22, from: 1900, to: 520, q: 1.6, attack: .004 }); for (const d of [.14, .22, .33]) osc(900 + Math.random() * 300, .05, { vol: .035, attack: .002, slide: 700, delay: d }); break;
+      case 'stone': sfx.knock(); break;
+      case 'light': for (const [f, d] of [[1318.5, 0], [1975.5, .07]]) osc(f, 1.1, { vol: .028, attack: .09, delay: d }); break;
+      default: osc(330, .14, { vol: .16, attack: .006, slide: 190 }); break;
+    }
+    buzz(12);
+  },
+  /** a letter block meets stone: a dull knock */
+  knock(v = 1) { osc(135 + Math.random() * 20, .13, { vol: .17 * v, attack: .002, slide: -45 }); shaped(.06, { vol: .07 * v, type: 'lowpass', from: 420, attack: .001 }); buzz(6); },
+  /** a latch lifts: two small clicks and the catch ringing once, short */
+  latch() { shaped(.006, { vol: .22, type: 'highpass', from: 3400, attack: .0008 }); shaped(.006, { vol: .16, type: 'highpass', from: 3000, attack: .0008, delay: .05 }); osc(2093, .07, { vol: .03, attack: .001, delay: .055 }); },
+  /** a lift into flight: air rising under it, slow to start */
+  lift() { shaped(1.15, { vol: .1, from: 320, to: 2100, q: .9, attack: .45 }); osc(196, 1.1, { vol: .045, attack: .4, slide: 196 }); },
+  /** a solved problem: one small cadence of felt notes (three figures in turn, never the same twice running; a second one
+   *  within `gap` s of the last is left out, so the first lands alone) */
+  cadence(gap = 5) {
+    const c = ensure(); if (!c) return; if (c.currentTime - cadenceAt < gap) return; cadenceAt = c.currentTime;
+    let i = Math.floor(Math.random() * CADENCES.length); if (i === lastCadence) i = (i + 1) % CADENCES.length; lastCadence = i;
+    CADENCES[i].forEach((m, j, a) => felt(m, j === a.length - 1 ? .09 : .07, j * .2, j === a.length - 1 ? 1.8 : .9)); buzz([15, 30, 15]);
+  },
+  /** a word kept (read, met): one low felt note and a breath of air, no figure */
+  kept() { felt(64, .055, 0, 1.1); shaped(.25, { vol: .025, from: 700, to: 1100, q: .8, attack: .06 }); },
+  /** a soft low swell, no chime (a thing rising in a hushed scene) */
+  swell() { for (const [f, v] of [[98, .011], [147, .006]]) osc(f, 2.8, { vol: v, attack: 1.2, lp: 500, type: 'triangle' }); },
+  /** (task SN1) a game may re-voice a call by name (`[name, args]`, null: silence, undefined: as called), without changing
+   *  the caller (worlds/first-words-sound.ts) */
+  route(fn: ((name: string, args: unknown[]) => [string, unknown[]] | null | undefined) | null) { router = fn; },
 };
+let router: ((name: string, args: unknown[]) => [string, unknown[]] | null | undefined) | null = null, routing = false;
+// (task SN1) what sounded, by name, on the audio clock: a probe sets `__vlSfxLog = []` to hear without ears
+// (tools/probes/sn1listen.mjs); nothing is kept otherwise. A routed call is logged as `asked>played`.
+const raw: Record<string, (...a: unknown[]) => unknown> = {};
+const logSfx = (name: string) => { const L = (globalThis as { __vlSfxLog?: { t: number; name: string }[] }).__vlSfxLog; if (L && ctx && L.length < 5000) L.push({ t: +ctx.currentTime.toFixed(3), name }); };
+for (const k of Object.keys(sfx) as (keyof typeof sfx)[]) {
+  const d = Object.getOwnPropertyDescriptor(sfx, k); if (!d || typeof d.value !== 'function' || k === 'setMuted' || k === 'route') continue;
+  const f = raw[k] = d.value as (...a: unknown[]) => unknown;
+  (sfx as Record<string, unknown>)[k] = (...a: unknown[]) => {
+    if (router && !routing) {
+      let to: [string, unknown[]] | null | undefined; routing = true; try { to = router(k, a); } catch { to = undefined; } finally { routing = false; }
+      if (to === null) { ensure(); logSfx(k + '>none'); return; }
+      if (to && raw[to[0]]) { routing = true; try { const r = raw[to[0]](...to[1]); logSfx(to[0] === k ? k : k + '>' + to[0]); return r; } finally { routing = false; } }
+    }
+    const r = f(...a); logSfx(k); return r;
+  };
+}
+if (typeof window !== 'undefined') (window as unknown as { __vlSfx?: typeof sfx }).__vlSfx = sfx;

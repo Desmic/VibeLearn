@@ -1,0 +1,60 @@
+# cues after2: 35 s, recorded at 48000 Hz, written at 48 kHz mono
+s   dBFS  peak  centroid  events
+  0  -50.5    -27   4523  
+  1  -41.1  -24.5   2893  bird@0.1 splash@0.4 mark cue made:glass@0.6 sfx.made@0.6
+  2  -45.5    -32   2312  life-steps@0.1
+  3  -41.3  -19.8   1027  mark cue made:wood@0.3 sfx.made@0.3
+  4   -140   -140      -  sfx.made@1.0 mark cue made:wings@1.0
+  5  -47.1  -26.4   1637  
+  6  -50.6  -27.6   5044  mark cue made:water@0.6 sfx.made@0.6
+  7    -57  -34.8   2001  bird@0.3
+  8  -43.7  -21.6    376  mark cue made:stone@0.3 sfx.knock@0.3 sfx.made@0.3
+  9   -140   -140      -  mark cue made:light@1.0
+ 10  -45.2  -32.3   1856  sfx.made@0.0 splash@0.3 bed-chime@0.5
+ 11  -43.6  -22.2    733  life-door@0.4 mark cue made:thing@0.7 sfx.made@0.7
+ 12    -87  -68.7   3987  bird@0.3
+ 13  -43.7  -21.3    336  mark cue knock@0.3 sfx.knock@0.4
+ 14   -140   -140      -  
+ 15  -50.3  -18.1  11672  mark cue latch@0.0 sfx.latch@0.0
+ 16  -58.9  -39.2   2712  mark cue lift@0.7 sfx.lift@0.7
+ 17  -42.2  -29.1   3546  life-door@0.8
+ 18  -38.9  -23.7    950  mark cue cadence:0@0.3 sfx.cadence@0.4
+ 19    -40    -26    898  splash@0.3
+ 20  -37.5  -24.4    816  mark cue cadence:0@0.0 sfx.cadence@0.1 bird@0.3
+ 21  -44.7  -27.9   1161  mark cue cadence:0@0.7 sfx.cadence@0.7
+ 22  -37.1  -23.7    877  
+ 23  -44.6  -30.5   1578  mark cue kept@0.4 sfx.kept@0.4
+ 24  -60.1  -45.6   1742  life-door@0.6 splash@0.7
+ 25  -54.2  -30.1   1038  mark cue tick@0.1 sfx.tick@0.1 bird@1.0
+ 26  -93.9  -71.2   3945  sfx.swell@0.8 mark cue swell@0.8
+ 27  -54.3  -43.9    775  
+ 28  -30.8  -17.3    706  bed-chime@0.0 mark cue chime@0.5 sfx.chime@0.5
+ 29  -44.4  -24.6   1202  life-door@0.3
+ 30  -31.6  -15.9   2613  mark cue fanfare@0.1 sfx.fanfare@0.1
+ 31  -34.5  -19.9   2665  mark cue whoosh@0.8 sfx.whoosh@0.8
+ 32  -44.4  -22.3   5622  
+ 33  -31.7  -15.2    386  mark cue boing@0.5 sfx.boing@0.5 sfx.hum@0.6
+ 34  -60.6  -44.2   1265  bird@0.3
+
+cue  attack ms  length ms  dBFS  peak  centroid
+made:cloth                 2    511  -47.6    -27   4226
+made:glass                 2    888  -39.2  -24.5   2622
+made:wood                  2    173  -33.7  -19.8    730
+made:wings               157    481  -43.9  -26.4   1664
+made:water                12    360  -45.3  -27.6   4697
+made:stone                 2     76  -32.5  -21.6    253
+made:light               145   1011  -45.2  -32.3   1897
+made:thing                 6     85  -32.9  -22.2    442
+knock                      1     74  -32.4  -21.3    251
+latch                      0     78  -39.3  -18.1  13150
+lift                     344    890  -41.7  -29.1   3503
+cadence:0                408   1327  -37.7  -23.7    897
+cadence:0                211   1289  -38.5  -24.4    843
+cadence:0                408   1330  -37.7  -23.7    897
+kept                      11    791  -43.8  -30.5   1566
+tick                       3     53  -41.5  -30.1    871
+swell                   1082   1212  -52.4  -42.7    660
+chime                    192    514  -27.8  -17.3    780
+fanfare                  530   1326  -31.1  -15.9   2629
+whoosh                   176    568  -41.7  -22.3   5408
+boing                     11    334  -26.9  -15.2    387

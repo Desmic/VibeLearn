@@ -23,6 +23,10 @@ export interface CourtScene {
   /** who the film is on (null: nobody) */
   readonly on: string | null;
   readonly seen: Record<string, unknown>;
+  /** (task SN1, for the probes) where each actor is in their performance (s) */
+  readonly times?: Record<string, number>;
+  /** (task SN1, for the probes) the actors' data as played (a probe may try another lens on it) */
+  readonly data?: CourtActor[];
   tick(dt: number, reduced: boolean, zip: { pos: T.Vector3; speed: number }, busy: boolean): void;
   /** a thing Zip made, at `at` (its object, once it has grown): the nearest person takes it */
   offer(at: T.Vector3, obj: T.Object3D | null, radius: number): boolean;
@@ -82,6 +86,12 @@ export function buildCourtScene(scene: T.Scene, o: {
     actors.push(a);
   }
   const byId = new Map(actors.map(a => [a.d.id, a]));
+  // (task SN1) those played in step with another start together, and start again each time their lead does
+  const leadLoop = new Map<string, number>();
+  for (const a of actors) if (a.d.follows) { const l = byId.get(a.d.follows); if (l) { l.act.restart(); a.act.restart(); leadLoop.set(l.d.id, 0); } }
+  /** where each actor's performance was last frame (for the slots) */
+  const lastT = new Map<string, number>();
+  const SLOT_NEAR = 2.6;
   const ci = createCloseIn(COURT_CLOSE_IN, o.clear);
   const subjects = actors.map(a => ({ id: a.d.id, at: a.at, head: a.eyes, get facing() { return a.p.root.rotation.y; } }));
   const tmp = new T.Vector3(), tmp2 = new T.Vector3(), focus = new T.Vector4(), keep = new T.Vector4();
@@ -103,11 +113,14 @@ export function buildCourtScene(scene: T.Scene, o: {
     return null;
   };
   const looks = actors.map(() => new T.Vector3());
+  const lensTo = new T.Vector3(), aimAt = new T.Vector3();
 
   const api: CourtScene = {
     get k() { return ci.k; }, pos: ci.pos, look: ci.look, get zoom() { return 1 - ci.k * (1 - COURT_CLOSE_IN.zoom); },
     actors: actors.map(a => ({ id: a.d.id, p: a.p })),
     get on() { return on?.d.id ?? null; },
+    get data() { return actors.map(a => a.d); },
+    get times() { return Object.fromEntries(actors.map(a => [a.d.id, +(a.f?.t ?? 0).toFixed(2)])); },
     get seen() { return { ...ci.seen, focus: focus.toArray().map(v => +v.toFixed(2)), soft: +soft.toFixed(2), cam: ci.pos.toArray().map(v => +v.toFixed(2)), eyes: on?.eyes.toArray().map(v => +v.toFixed(2)) }; },
     tick(dt, reduced, zip, busy) {
       // the people: acting, eyes, faces
@@ -115,6 +128,7 @@ export function buildCourtScene(scene: T.Scene, o: {
         a.p.head.getWorldPosition(a.eyes); a.eyes.y += .07 * (a.d.scale ?? 1);
         const gone = pale.has(a.d.id);
         a.f = a.act.tick(reduced || gone ? 0 : dt * (1 - stillK));
+        if (leadLoop.has(a.d.id) && a.f.loop !== leadLoop.get(a.d.id)) { leadLoop.set(a.d.id, a.f.loop); for (const b of actors) if (b.d.follows === a.d.id) b.act.restart(); }
         if (gazeAt && !walking.has(a.d.id)) { const want = Math.atan2(-(gazeAt.x - a.at.x), -(gazeAt.z - a.at.z)), d = Math.atan2(Math.sin(want - a.p.root.rotation.y), Math.cos(want - a.p.root.rotation.y)); a.p.root.rotation.y += d * Math.min(1, dt * (whiteK > .5 ? .6 : 1.4)); }
         if (walking.has(a.d.id)) { a.p.setBase('Stroll'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, .55, reduced, 0); return; }
         if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, 0, reduced, 1); return; }
@@ -122,7 +136,7 @@ export function buildCourtScene(scene: T.Scene, o: {
         if (a.took) { a.took.t += dt; if (a.took.t > 4.5) a.took = null; }
         const want = a.took && a.took.t < 3.4 ? looks[i].copy(a.took.at) : lookAt(a, a.f.look, looks[i]);
         a.p.lookAt(stillK > .5 ? null : want);
-        a.p.feel(a.took && a.took.t > .3 && a.took.t < 3.6 ? 'laugh' : a.f.feel);
+        a.p.feel(a.took && a.took.t > .3 && a.took.t < 3.6 ? 'laugh' : a.f.feel ?? a.d.rest ?? null);
         a.p.update(dt, 0, reduced, stillK);
       });
       // the film coming in
@@ -141,6 +155,20 @@ export function buildCourtScene(scene: T.Scene, o: {
         if (zip.speed < .3 && !reduced) { const z = o.zipRoot(), want = Math.atan2(-(on.at.x - z.position.x), -(on.at.z - z.position.z)), d = Math.atan2(Math.sin(want - z.rotation.y), Math.cos(want - z.rotation.y)); z.rotation.y += d * Math.min(1, dt * 1.6) * .7 * k; }
         o.zipLook(on.eyes);
       }
+      // (task SN1) the close shot staged for the contact: to one side of the line from their face to Zip, a little up, and
+      // aimed between their eyes and what their hands are doing (the glass flower leaving the hand, the sleeve)
+      if (on && k > 0 && on.d.lens) {
+        const L = on.d.lens; tmp.copy(ci.pos).sub(on.eyes).setY(0); const len = tmp.length() || 1; tmp.divideScalar(len);
+        tmp2.set(tmp.z, 0, -tmp.x);   // Zip's right as he faces them (the lens is behind him, looking at them)
+        lensTo.copy(ci.pos).addScaledVector(tmp2, L.side).setY(ci.pos.y + (L.lift ?? 0));
+        const full = lensTo.distanceTo(on.eyes), c = o.clear(on.eyes, lensTo); if (c < full - .1) lensTo.sub(on.eyes).multiplyScalar(Math.max(.4, (c - .15) / full)).add(on.eyes);
+        ci.pos.lerp(lensTo, k);
+        if (L.aim && lookAt(on, L.aim, aimAt)) ci.look.lerp(aimAt.lerp(on.eyes, 1 - (L.mix ?? .4)), k);
+      }
+      // (task SN1) the empty places for a recorded breath or laugh: the court's sound leaves room for them
+      for (const a of actors) { const t = a.f?.t ?? 0, was = lastT.get(a.d.id) ?? t; lastT.set(a.d.id, t);
+        if (!on || !a.d.slots || stillK > .05 || Math.hypot(a.at.x - on.at.x, a.at.z - on.at.z) > SLOT_NEAR) continue;
+        for (const sl of a.d.slots) if (was < sl.at && t >= sl.at) o.sound()?.slot(sl.id, sl.secs); }
       // the lens: their face kept, the rest soft
       soft += ((on ? COURT_CLOSE_IN.soft * k : 0) - soft) * Math.min(1, dt * 4);
       const lens = o.lens();

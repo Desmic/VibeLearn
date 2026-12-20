@@ -1,0 +1,25 @@
+# cues before: 13 s, recorded at 48000 Hz, written at 48 kHz mono
+s   dBFS  peak  centroid  events
+  0  -30.5  -17.2   3353  
+  1  -37.8  -19.1   4285  mark cue fanfare@0.6 sfx.fanfare@0.6
+  2  -31.3  -17.5   3383  
+  3  -37.5  -17.4   3764  mark cue catch@0.2 sfx.catch@0.3 bird@0.9
+  4  -42.2  -28.6   4182  mark cue boing@0.9 sfx.boing@0.9
+  5  -31.3  -15.3   3378  
+  6  -32.7  -14.7   3430  mark cue thud@0.6 sfx.thud@0.6
+  7  -42.1    -29   3980  
+  8  -40.6  -21.3   4547  mark cue whoosh@0.3 sfx.whoosh@0.3
+  9  -43.8  -31.4   4312  bird@0.9 mark cue tap@0.9 sfx.tap@0.9
+ 10  -41.8  -20.6   4310  
+ 11  -37.9    -17   4175  mark cue pop@0.6 sfx.pop@0.6
+ 12  -45.4  -33.3   4566  
+
+cue  attack ms  length ms  dBFS  peak  centroid
+chime                    255   1471  -32.1  -17.2   3831
+fanfare                  760   1488  -32.2  -17.5   3459
+catch                    286   1499  -38.7  -17.4   4053
+boing                    207   1499  -32.9  -15.3   3553
+thud                     208   1496  -34.3  -14.7   3731
+whoosh                   214   1500  -41.5  -21.3   4487
+tap                      206   1499  -42.6  -20.6   4368
+pop                      207   1498  -39.3    -17   4417

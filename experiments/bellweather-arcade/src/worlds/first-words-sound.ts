@@ -2,8 +2,9 @@
 // for kit/soundscape.ts. Sparse on purpose: a few notes, then the wind and the birds.
 // The three themes (worlds/first-words-themes.ts) play at the story's moments named in `cues` (story.ts and main.ts call
 // them by name), after the spoken lines in `lines`; each mood's phrases quote its place's theme now and then.
-import type { SoundscapeSpec } from '../kit/soundscape';
+import type { SoundscapeSpec, Soundscape } from '../kit/soundscape';
 import { FIRST_WORDS_THEMES } from './first-words-themes';
+import { sfx, type Material } from '../sfx';
 
 export const FIRST_WORDS_SOUND: SoundscapeSpec = {
   moods: {
@@ -71,8 +72,14 @@ export const FIRST_WORDS_SOUND: SoundscapeSpec = {
     choir: { kind: 'choir', level: .7 },
     shimmer: { kind: 'shimmer', level: .8, every: [3, 6] },
   },
+  // (task SN1) the quiet's voices (kit/soundscape.ts QuietSpec), set by measurement (tools/probes/sn1listen.mjs, the RTX, 20 Dec):
+  // the morning bed sits near -42 dBFS RMS; his note comes in near -53 under the last of the wind and sinks three
+  // semitones and 6 dB over 24 s; the thin line is near -65 (near silence); her warm tone near -48; the lab's room -62
+  quiet: { note: { hz: 146.83, level: .006, sink: -3, secs: 24 }, thin: { hz: 1975.5, level: .0011 }, warm: { hz: 220, level: .009 }, room: { level: .02 } },
+  direct: (s, dt) => runSound(s, dt),
   places: {
-    town: { wind: .5, birds: .8, water: .4, chimes: .6 },
+    // (task SN1) the court has people in it: small splashes at the pool and people about (no voices)
+    town: { wind: .5, birds: .8, water: .4, chimes: .6, splash: .8, life: .8 },
     // the town after the ship: the birds have gone quiet, the bells still stir
     'town-after': { wind: .7, birds: .15, water: .4, chimes: .3 },
     sky: { wind: 1 },
@@ -100,3 +107,101 @@ export const FIRST_WORDS_BEAT_SOUND: Record<string, { mood: string | null; place
   'chime-puzzle': { mood: 'puzzle', place: 'chime' },
   'chime-done': { mood: 'chime', place: 'chime' },
 };
+
+// ── (task SN1) the run's sound: the director (called by the soundscape every tick) and the cues re-voiced by what is
+// happening. It reads the run (window.__vlRun, src/first-run.ts) and the play (window.__vlPlay, src/city/play.ts); it changes
+// neither. docs/DIRECTING.md 5: the Warden is heard as things going quiet. ──
+
+/** what a made thing is made of, by its word (then by its kind) */
+export const MADE_MATERIAL: Record<string, Material> = {
+  kite: 'cloth', flag: 'cloth', sail: 'cloth', banner: 'cloth', scarf: 'cloth', ribbon: 'cloth', cloth: 'cloth', blanket: 'cloth', tent: 'cloth', cape: 'cloth', balloon: 'cloth', parachute: 'cloth', umbrella: 'cloth', hat: 'cloth', net: 'cloth',
+  glass: 'glass', flower: 'glass', lily: 'glass', bottle: 'glass', window: 'glass', bell: 'glass', cup: 'glass', mirror: 'glass', jar: 'glass', crystal: 'glass', ice: 'glass',
+  boat: 'wood', raft: 'wood', bridge: 'wood', ladder: 'wood', chair: 'wood', table: 'wood', box: 'wood', door: 'wood', cart: 'wood', wheel: 'wood', plank: 'wood', stick: 'wood', tree: 'wood', barrel: 'wood', fence: 'wood', ship: 'wood', house: 'wood', swing: 'wood', drum: 'wood', stairs: 'wood', bench: 'wood', oar: 'wood',
+  bird: 'wings', heron: 'wings', owl: 'wings', butterfly: 'wings', bat: 'wings', gull: 'wings', dragon: 'wings', bee: 'wings', moth: 'wings', swan: 'wings', duck: 'wings', eagle: 'wings', crow: 'wings', dove: 'wings', goose: 'wings', hawk: 'wings', parrot: 'wings',
+  fish: 'water', frog: 'water', whale: 'water', rain: 'water', wave: 'water', fountain: 'water', puddle: 'water', river: 'water', lake: 'water', cloud: 'water', turtle: 'water', otter: 'water',
+  rock: 'stone', stone: 'stone', wall: 'stone', tower: 'stone', castle: 'stone', statue: 'stone', mountain: 'stone', hill: 'stone',
+  star: 'light', moon: 'light', sun: 'light', lantern: 'light', lamp: 'light', light: 'light', firefly: 'light', candle: 'light', fire: 'light', spark: 'light',
+};
+const KIND_MATERIAL: Record<string, Material> = { flies: 'wings', floats: 'cloth', lights: 'light', bridges: 'wood', carries: 'wood', blocks: 'stone', rings: 'glass', climbs: 'wood' };
+export const materialOf = (word: string, kind?: string): Material => {
+  const w = word.toLowerCase().trim(), last = w.split(/\s+/).pop() ?? w;
+  return MADE_MATERIAL[last] ?? MADE_MATERIAL[last.replace(/s$/, '')] ?? (kind ? KIND_MATERIAL[kind] : undefined) ?? 'thing';
+};
+/** the run's sound over time (seconds; levels 0 … 1 of the bed) */
+export const RUN_SOUND = {
+  /** the words leave: the held note gives way to the thin line over this long */
+  empty: 3.2,
+  /** she goes: the warm tone is cut this long after 'gone' (she is gone in his light) */
+  warmCut: 1.2,
+  /** control returns: one small water sound, then the bed comes back after this long, trimmed to `bed` and rising to
+   *  `bedLater` over `bedSecs` (thinner and lower than the morning) */
+  back: 1.4, bed: .55, bedLater: .85, bedSecs: 75,
+  /** the lab: the outdoor bed cut in this long; a low room tone under the two lines */
+  lab: .6,
+};
+
+type RunDbg = { phase: string; step: string | null; state: { quiet: number } };
+type PlayDbg = { things: { word: string; kind: string; members: number; props: Record<string, number> }[]; riding: boolean; blocks: [string, number, number, number][]; problems: { id: string; solved: boolean; how: string | null }[] };
+const win = () => (typeof window === 'undefined' ? null : window as unknown as { __vlRun?: RunDbg; __vlPlay?: PlayDbg });
+let floor = 0, emptyK = 0, warmOn = false, warmCutAt = -1, backAt = -1, bedT = -1, wasPhase = '', wasStep: string | null = null, clock = 0;
+const blockY: number[] = [], blockV: number[] = []; let knockAt = -1;
+function runSound(s: Soundscape, dt: number) {
+  clock += dt;
+  const R = win()?.__vlRun, phase = R?.phase ?? 'off', step = R?.step ?? null;
+  if (phase === 'scene') {
+    // the quiet comes one thing at a time as the run asks (its own pace), and does not come back until control does
+    floor = Math.max(floor, R?.state.quiet ?? 0);
+    if (step && ['take', 'drain', 'refuse', 'give', 'fall', 'gone', 'after'].includes(step)) emptyK = Math.min(1, emptyK + dt / RUN_SOUND.empty);
+    if (step === 'give' && !warmOn && warmCutAt < 0) { warmOn = true; s.warm(true); }
+    if (step === 'gone' && wasStep !== 'gone') warmCutAt = clock + RUN_SOUND.warmCut;
+    if (warmCutAt > 0 && clock >= warmCutAt && warmOn) { warmOn = false; s.warm(false, true); }
+  } else if (wasPhase === 'scene' && phase === 'after') {
+    // control returns: one small water sound first, then the bed, thin
+    s.drop(); backAt = clock + RUN_SOUND.back;
+  }
+  if (backAt > 0 && clock >= backAt) { backAt = -1; floor = 0; emptyK = 0; bedT = 0; if (warmOn) { warmOn = false; s.warm(false); } }
+  if (phase !== 'scene' && backAt < 0 && floor > 0 && wasPhase !== 'scene') floor = 0;
+  s.floor(floor); s.empty(emptyK);
+  if (bedT >= 0) { bedT += dt; s.bed(RUN_SOUND.bed + (RUN_SOUND.bedLater - RUN_SOUND.bed) * Math.min(1, bedT / RUN_SOUND.bedSecs), 2); }
+  // the lab is indoors: the outdoor bed cut before its lines, a low room under them
+  if (phase === 'end') { s.bed(0, RUN_SOUND.lab); s.room(1); s.empty(0); } else s.room(0);
+  wasPhase = phase; wasStep = step;
+  // letter blocks meeting the stone: a dull knock as each lands (the play's blocks, read by position)
+  const P = win()?.__vlPlay, B = P?.blocks;
+  if (B && dt > 0) {
+    if (blockY.length > B.length) { blockY.length = B.length; blockV.length = B.length; }
+    for (let i = 0; i < B.length; i++) { const y = B[i][2], was = blockY[i];
+      if (was !== undefined) { const v = (y - was) / dt; if (blockV[i] < -.9 && v > -.15 && clock - knockAt > .045) { knockAt = clock; sfx.knock(Math.min(1, -blockV[i] / 4)); } blockV[i] = v; } else blockV[i] = 0;
+      blockY[i] = y; }
+  }
+}
+
+// the cues re-voiced by what is happening (sfx.route): nothing cheerful in the Warden's scene; a made thing by its
+// material; a solve its small cadence (a latch clicks first); a ride on an air thing lifts; letters loosen silently and
+// knock as they land; a word read is kept with one low note
+let lastThing = '', lastBlocks = 0, wasRiding = false; const solvedSeen = new Set<string>();
+sfx.route((name, args) => {
+  const w = win(), R = w?.__vlRun, P = w?.__vlPlay;
+  if (R?.phase === 'scene' || R?.phase === 'end') {
+    if (name === 'chime') return ['swell', []];
+    if (name === 'hum') return ['hum', [.45]];
+    if (['fanfare', 'cadence', 'catch', 'star', 'bell', 'bellAt', 'chord', 'run', 'kept'].includes(name)) return null;
+  }
+  if (!P) return undefined;
+  if (name === 'chime') {
+    const th = P.things, t = th[th.length - 1], key = t ? `${t.word}#${th.length}#${t.members}` : '';
+    if (t && key !== lastThing) { lastThing = key; return ['made', [materialOf(t.word, t.kind)]]; }
+    return ['kept', []];
+  }
+  if (name === 'fanfare') {
+    for (const p of P.problems) if (p.solved && !solvedSeen.has(p.id)) { solvedSeen.add(p.id); if (p.how === 'latch' || p.how === 'slip') sfx.latch(); }
+    return ['cadence', []];
+  }
+  if (name === 'whoosh') {
+    const riding = P.riding, began = riding && !wasRiding; wasRiding = riding;
+    if (began) { const t = P.things[P.things.length - 1]; if (t && ((t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || (t.props.carries ?? 0) >= .5)) return ['lift', []]; }
+    return undefined;
+  }
+  if (name === 'boing') { const n = P.blocks.length; if (n > lastBlocks) { lastBlocks = n; return null; } lastBlocks = n; }
+  void args; return undefined;
+});
