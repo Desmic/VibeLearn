@@ -57,11 +57,36 @@ const sunPose = async () => { await page.evaluate(([x, z, f]) => { window.__arca
 if (parts.includes('expr')) {
   await sunPose();
   for (const n of ['neutral', 'delight', 'wonder', 'joke', 'effort', 'loss', 'resolve']) {
-    await page.evaluate(n => { window.__vlZipV3.express(n, .3); window.__vlZipV3.look?.(null); }, n);
+    // (r2) no acting clip over the face: the idle's gesture stopped before each one
+    await page.evaluate(n => { window.__vlZipV3.act(null); window.__vlZipV3.express(n, .3); window.__vlZipV3.look?.(null); }, n);
     await page.evaluate(() => window.__arcade.simulate(1.3));
     await faceShot(`x-${n}`, .62, .25, 'Head', .1, FACE);
+    if (n === 'wonder') for (const t of [.4, 1.2]) { await page.evaluate(t => window.__arcade.simulate(t), t); await faceShot(`x-wonder-${t * 10}`, .62, .25, 'Head', .1, FACE); }
+    if (n === 'effort' || n === 'resolve') await faceShot(`x-${n}-side`, .8, 1.2, 'Head', .05, FACE);
   }
+  await faceShot('side-l', .8, -1.57, 'Head', .1, FACE); await faceShot('side-r', .8, 1.57, 'Head', .1, FACE);
   await page.evaluate(() => window.__vlZipV3.express(null, .3));
+}
+// (r2) the recorded reactions placed from AN3 (bow, startle, getup), at a near play camera, in the game (not the stage)
+if (parts.includes('react')) {
+  for (const r of ['bow', 'startle', 'getup']) {
+    await page.evaluate(() => { const z = window.__vlZipV3; z.act(null); z.express(null); });
+    await page.evaluate(([x, z, Y]) => { window.__arcade.pose(x, z, Y, .15, 3.0, Y + 1.2); window.__arcade.simulate(1); }, [x, z, Y]);
+    await page.evaluate(r => window.__vlZipV3.react(r), r);
+    await page.waitForTimeout(4000);   // (the file's fetch)
+    for (const t of [0, .5, 1, 1.5, 2.5]) { await page.evaluate(d => window.__arcade.simulate(d), t === 0 ? .05 : t === .5 ? .45 : t === 2.5 ? 1 : .5); await page.screenshot({ path: `${OUT}/${P}-r-${r}-${t * 10}.png` }); }
+    console.log('react', r, JSON.stringify(await page.evaluate(() => window.__vlZipV3.state().acting)));
+  }
+}
+// (r2) the mouth's own shapes through the lip map (open at 1), close
+if (parts.includes('mouth')) {
+  await sunPose();
+  for (const [n, w] of [['open', { open: 1 }], ['ee', { wide: 1, teeth: .3, open: .2 }], ['round', { round: 1, open: .15 }], ['fv', { teeth: 1 }], ['closed', { closed: 1 }]]) {
+    await page.evaluate(w => { const z = window.__vlZipV3; z.act(null); z.express('neutral', .1); z.mouth({ open: 0, wide: 0, round: 0, closed: 0, teeth: 0, ...w }); }, w);
+    await page.evaluate(() => window.__arcade.simulate(.6));
+    await faceShot('m-' + n, .45, .15, 'Head', .05, FACE);
+  }
+  await page.evaluate(() => window.__vlZipV3.mouth(null));
 }
 if (parts.includes('eyes')) {
   await sunPose(); await page.evaluate(() => { window.__vlZipV3.feel('calm', .2); window.__vlZipV3.express('neutral', .2); window.__arcade.simulate(1); });

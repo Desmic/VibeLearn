@@ -94,7 +94,15 @@ export const ZIP_V3_REACT: Record<string, { clip: string } & ActOpts> = {
   start: { clip: 'HappyJump', speed: 1.05, blend: .1, weight: .7 },
   spent: { clip: 'CatchBreath', speed: .6, blend: .6, weight: .9, from: .6 },   // (its first 4 s run to a stop: in place, the legs march)
   made: { clip: 'BreatheLook', speed: .8, blend: .6, weight: .85 },
+  // (task ZC5 r2) AN3's recorded pieces that beat what he had (cmu-other: fetched on first use, see react()): the deep
+  // bow for his joke to the Warden, the jump back when the first thing he makes comes out too big, the rise from the
+  // floor after the loss
+  bow: { clip: 'BowDeep', speed: 1, blend: .25, weight: .9 },
+  startle: { clip: 'StartleJump', speed: 1, blend: .1 },
+  getup: { clip: 'GetUpFloor', speed: .9, blend: .5 },
 };
+/** (ZC5 r2) the reactions whose clips live in the stage's cmu-other file (2.3 MB): fetched when first asked for */
+const REACT_FILE: Record<string, 'cmuOther'> = { bow: 'cmuOther', startle: 'cmuOther', getup: 'cmuOther' };
 export const ZIP_V3_MADE_HANDS = { x: .05, y: -.85, at: 2.4 };
 
 export interface ZipV3Extra {
@@ -447,7 +455,12 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     mouth(w) { lipW = w; },
     voice(taken) { if (muted === taken) return; muted = taken; pat.mute(taken ? 1 : 0); applyFeeling(feeling, .8); if (!taken) pulseK = 1; else v3.react('flinch'); },
     act(name, o) { motion.act(name, o); },
-    react(name) { const R = ZIP_V3_REACT[name]; if (R) motion.act(R.clip, R); },
+    react(name) {
+      const R = ZIP_V3_REACT[name]; if (!R) return;
+      const f = REACT_FILE[name];
+      if (f && !findClip(R.clip)) { void useClipFiles(f).then(() => motion.act(R.clip, R)); return; }
+      motion.act(R.clip, R);
+    },
     unlock(id) { const A = ZIP_V3_ABILITIES[id]; if (!A || unlocked.includes(id)) return; unlocked.push(id); formLift += A.crownLift ?? 0; marks(); applyFeeling(feeling, .8); },
     wind(w) { windOverride = w ? new T.Vector3(...w) : null; },
     look(x, y = 0) { eyeHold = x == null ? null : new T.Vector2(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))); },

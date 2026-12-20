@@ -80,3 +80,27 @@ sheets 49, 52, 45; quality/meshy/zip-v3-game-vs-meshy-trial-20261220.jpg.
   - Open: lip-sync mouth is subtle (open .85 could go to 1); hair reads grey (Meshy's paint); the face's pattern lines
     (shared with v3) look like streaks on the cheek; ear-place paint patch visible from the side; head 18.5k tris and 19
     morph targets are most of the bytes.
+
+## Second pass (r2, 20 Dec evening; pictures in quality/zc5/r2/)
+- Paint (build_zip_v4.py stage_paint): hair warm pearl (skin x(1.03,1.02,1.04)+.06; shadows toward violet (.80,.68,.76),
+  shade <= .5); brows' dark edge (3 px) turned 75% to the forehead's skin, the core 70% to warm brown (.50,.36,.26);
+  ear places: flat fill then a 400-step diffusion from the ring (no patch from the side); mouth swatches bag
+  (.34,.16,.16) rose-brown, teeth (.96,.94,.90), tongue (.74,.38,.40), inner lip (.64,.36,.35).
+- Fields: v4 head uv1 u += 1.6 x smooth ellipse over the face's middle (x/.058, (z-1.392)/.07; eased by y) so the
+  living patterns stay on the forehead edge, jaw and neck.
+- Mouth map: ZIP_V4_MOUTH open .85 -> 1. Expressions: effort {browAngry 1, squint .7, blinkR .3, ee .75, frown .5,
+  press .2; head [-.2,.04,.05], chest -.1}; resolve {browAngry .3, press .75, frown .6; head .16, eyes level}.
+- Size 2,879,976 -> 1,642,576 bytes (same 46,387 tris), by steps (whole file each time): body normal 2K->1K and morph
+  moves < .12 mm dropped -> 2,246,212 (normal 349->131 KB; targets 1.51 MB->947 KB; head colour 331->224 KB with the new
+  paint); floor .3 mm and head bake margin 48->12 px -> 2,090,288 (targets 806 KB); morph values float32 -> normalised
+  int16 (KHR_mesh_quantization) -> 1,651,796 (-438 KB); paint retake -> 1,642,576. Not cut: WebP quality, eye spheres.
+- zc5-shot: `mouth` part; expressions stop the acting clip first; wonder at 3 moments; effort/resolve from the side.
+- AN3 clips: looked at on v4 on the stage (quality/zc5/r2/cmu-sheet-1/2.png). Placed as reactions in ZIP_V3_REACT
+  (src/zip/zip-v3.ts): bow = BowDeep, startle = StartleJump, getup = GetUpFloor; cmu-other (2.3 MB) is fetched on the
+  first react() that needs it. All three play in the game (quality/zc5/r2/react-sheet.png). Calls not placed (not my
+  files): first-run.ts:160 (id 'joke') add `__vlZipV3.react('bow')`; city/play.ts act('bigger') ~line 263, when the
+  first made thing grows, `react('startle')`; first-run.ts:186 ('after') `react('getup')` instead of 'spent' only if
+  he is first put on the floor (the clip starts lying). Startle (plain), Duck, LookAround, BowLow, GetUpSit/Kneel: not
+  better than today's for any placed moment.
+- Retaken: quality/zc5/r2/v4-sheet-expressions.png, v4-sheet-mouth.png, mouths/ (three lines; mouth-sheet.png),
+  morning/ (an2-morning on the new court; v4-morning-court.png). tsc clean; build ok.

@@ -895,6 +895,7 @@ def stage_mouth():
 # to the upper teeth). The lids are bones (LidL, LidR); `blink` here is only the skin round the eye following them ──
 FACE = {'eye_x': .0395, 'eye_z': 1.414, 'brow_z': 1.450, 'brow_x': (.016, .072), 'jaw': (0, -.010, 1.372), 'open': 10.,
         'chin': 1.300}
+SHAPE_FLOOR = .0003
 SHAPES = ['blink', 'blinkL', 'blinkR', 'wide', 'squint', 'open', 'smile', 'frown', 'pucker', 'ee', 'press', 'browUp',
           'browSad', 'browAngry', 'smileL', 'smileR', 'browUpL', 'browUpR', 'fv']
 
@@ -996,7 +997,8 @@ def stage_shapes():
     keys['browAngry'] = brow((1, -1), -.0052, .0010, .0026)
     hd.shape_key_add(name='Basis', from_mix=False)
     for n in SHAPES:
-        kb = hd.shape_key_add(name=n, from_mix=False); kb.data.foreach_set('co', (co + keys[n]).astype(np.float32).ravel()); kb.value = 0
+        d = keys[n]; d[np.linalg.norm(d, axis=1) < SHAPE_FLOOR] = 0     # (r2: moves under .3 mm dropped: sparse targets)
+        kb = hd.shape_key_add(name=n, from_mix=False); kb.data.foreach_set('co', (co + d).astype(np.float32).ravel()); kb.value = 0
     log('face shapes:', [n for n in SHAPES], '; most moved (mm):', {n: round(float(np.abs(keys[n]).max()) * 1000, 1) for n in SHAPES})
 
 
@@ -1004,7 +1006,8 @@ def stage_shapes():
 # its colour baked from Meshy's painted 30k model and its normals from the full-detail sculpt ──
 SW = {40: ('bag', .05), 41: ('teeth', .15), 42: ('teeth', .15), 43: ('tongue', .25), 44: ('inlip', .35), 20: ('lid', .45),
       30: ('lash', .55), 11: ('lash', .55), 12: ('lash', .55), 1: ('lowlid', .75), 2: ('lowlid', .75)}
-SWATCH = {'bag': (.075, .028, .035), 'teeth': (.86, .84, .80), 'tongue': (.55, .26, .28), 'inlip': (.50, .27, .27),
+# (r2: the inside a deep warm rose-brown, not black; the teeth a clear pale band; the tongue's colour seen)
+SWATCH = {'bag': (.34, .16, .16), 'teeth': (.96, .94, .90), 'tongue': (.74, .38, .40), 'inlip': (.64, .36, .35),
           'lash': (.10, .07, .07)}
 
 
@@ -1045,7 +1048,7 @@ def stage_bake():
     log('colour baked from the painted model')
     mat.node_tree.nodes.active.image = nrm
     select_only(hd); hi.select_set(True); bpy.context.view_layer.objects.active = hd
-    bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', use_selected_to_active=True, cage_extrusion=.003, max_ray_distance=.012, margin=48, margin_type='EXTEND')
+    bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', use_selected_to_active=True, cage_extrusion=.003, max_ray_distance=.012, margin=12, margin_type='EXTEND')
     log('normals baked from the sculpt')
     for o in (src, hi): o.hide_render = True
     for im, nm_ in ((col, 'ZipHeadColour'), (nrm, 'ZipHeadNormal')): im.pack(); im.name = nm_
@@ -1097,8 +1100,20 @@ def stage_paint():
     for s in (1, -1):
         patch = (e < 1.15) & (fc[:, 0] * s > .03) & (fp == 0)
         ring = (e > 1.5) & (e < 2.6) & (fc[:, 0] * s > .03) & (fp == 0)
-        col = sample(ring); fill(patch, col, noise=.06)
-        log('paint: ear place', s, int(patch.sum()), 'faces in', col.round(3))
+        col = sample(ring); fill(patch, col, noise=.0)
+        # (r2: the flat colour read as a patch from the side: the ring's own paint grown in over it, a diffusion from
+        # the patch's edge, so its shading and tone carry on)
+        M = np.zeros((n, n), bool)
+        for i in np.nonzero(patch | ((e < 1.5) & (fc[:, 0] * s > .03) & (fp == 0)))[0]:
+            r, c = tri_pixels(fuv[i], n); M[r, c] = True
+        if M.any():
+            rr, cc = np.nonzero(M); r0, r1, c0, c1 = max(rr.min() - 4, 0), min(rr.max() + 5, n), max(cc.min() - 4, 0), min(cc.max() + 5, n)
+            A = px[r0:r1, c0:c1, :3].copy(); m = M[r0:r1, c0:c1]
+            for _ in range(400):
+                B = (np.roll(A, 1, 0) + np.roll(A, -1, 0) + np.roll(A, 1, 1) + np.roll(A, -1, 1)) / 4
+                A[m] = B[m]
+            px[r0:r1, c0:c1, :3] = A
+        log('paint: ear place', s, int(patch.sum()), 'faces, grown in from', col.round(3))
     # round the eyes: the painted eye's white and teal (bluer than skin, or near white) turned to the skin round it
     for s in (1, -1):
         out = eye_outline(s, grow=.0035); out2 = eye_outline(s, grow=.0075)
@@ -1124,6 +1139,41 @@ def stage_paint():
             if dark > .25:
                 m = cc.sum(1) > 1.6; px[r[m], c[m], :3] = brown
         log('paint: brows mended with', brown.round(3))
+    # (r2) the brows softer and thinner, as the sheets: their dark edge (2 px) turned to the skin round them, the rest
+    # toward a warm mid brown
+    skin = sample((fc[:, 2] > 1.47) & (fc[:, 2] < 1.485) & (np.abs(fc[:, 0]) < .03) & (fc[:, 1] > .03) & (fp == 0))
+    BR = np.zeros((n, n), bool)
+    for i in np.nonzero(bz)[0]:
+        r, c = tri_pixels(fuv[i], n); BR[r, c] = True
+    dk = BR & (px[:, :, :3].sum(2) < 1.15)
+    er = dk.copy()
+    for _ in range(3): er = er & np.roll(er, 1, 0) & np.roll(er, -1, 0) & np.roll(er, 1, 1) & np.roll(er, -1, 1)
+    edge = dk & ~er
+    px[edge, :3] = px[edge, :3] * .25 + skin * .75
+    warm = np.array([.50, .36, .26])
+    px[er, :3] = px[er, :3] * .3 + warm * .7
+    log('paint: brows thinned (%d edge px to skin) and warmed (%d px)' % (edge.sum(), er.sum()))
+    # (r2) the hair: Meshy's grey turned to a warm pearl a shade paler and warmer than the skin, its shading kept and
+    # its shadows going to the sheet's soft pink-violet
+    hair_m, hidx, _, _ = hair_locks(hd)
+    hv = np.zeros(len(me.vertices), bool); hv[hidx] = True
+    hf = np.array([all(hv[vi] for vi in poly.vertices) for poly in me.polygons]) & (fp == 0)
+    # (and the scalp's grey round the back and sides, under the locks: Meshy painted it as hair)
+    back = (fc[:, 2] > 1.38) & ((fc[:, 1] < .0) | (fc[:, 2] > 1.47) | (np.abs(fc[:, 0]) > .062)) & (fp == 0) & ~hf
+    for i in np.nonzero(back)[0]:
+        r, c = tri_pixels(fuv[i], n)
+        if not len(r): continue
+        cc = px[r, c, :3]; grey = (cc.max(1) - cc.min(1)) < .07
+        if grey.mean() > .5: hf[i] = True
+    HM = np.zeros((n, n), bool)
+    for i in np.nonzero(hf)[0]:
+        r, c = tri_pixels(fuv[i], n); HM[r, c] = True
+    hp = px[HM, :3]; lum = hp.mean(1); med = np.median(lum)
+    l = np.clip(lum / max(med, 1e-3), .55, 1.2)[:, None]
+    pearl = np.clip(skin * np.array([1.03, 1.02, 1.04]) + .06, 0, 1); violet = np.array([.80, .68, .76])
+    shade = np.clip((1 - l) * 1.4, 0, .5)
+    px[HM, :3] = np.clip((pearl * (1 - shade) + violet * shade) * (.85 + .15 * l), 0, 1)
+    log('paint: hair %d faces, %d px to pearl' % (hf.sum(), HM.sum()), pearl.round(3))
     # the swatches (u > .95): their faces' own uv is one point each; paint the strip's bands
     lidcol = sample(np.array([(abs(abs(p[0]) - .038) < .01 and 1.428 < p[2] < 1.436 and p[1] > .03) for p in fc]) & (fp == 0))
     sw = dict(SWATCH); sw['lid'] = tuple(lidcol); sw['lowlid'] = tuple(np.array(lidcol) * .72)
@@ -1149,7 +1199,8 @@ def stage_ring():
     col = mat_image(sm, 'Base Color'); nrm = mat_image(sm, 'Normal')
     out = {}
     for key, im in (('Colour', col), ('Normal', nrm)):
-        c = im.copy(); c.name = 'ZipBody' + key; c.scale(TEX, TEX); c.pack(); out[key] = c
+        sz = TEX if key == 'Colour' else TEX // 2          # (r2: the body's normal at 1K: its facets are large)
+        c = im.copy(); c.name = 'ZipBody' + key; c.scale(sz, sz); c.pack(); out[key] = c
     out['Normal'].colorspace_settings.name = 'Non-Color'
     m = bpy.data.materials.get('ZipBody') or bpy.data.materials.new('ZipBody'); m.use_nodes = True; nt = m.node_tree
     for nd in list(nt.nodes): nt.nodes.remove(nd)
@@ -1515,6 +1566,12 @@ def stage_fields():
         bm.free(); return dist
     def fields(o, dist, hair=None):
         me = o.data; vgn = {g.index: g.name for g in o.vertex_groups}; lane = [0.] * len(me.vertices); cols = []
+        # (r2, v4) the patterns kept off the face's middle (they read as scratches close up): there u is carried past
+        # their reach, eased in from the forehead's edge, the jaw and the cheeks' sides so the fade has no step
+        faceoff = None
+        if o.name == 'ZipHead':
+            P_ = coords(me); ee = (P_[:, 0] / .058) ** 2 + ((P_[:, 2] - 1.392) / .07) ** 2
+            faceoff = 1.6 * smooth(1.25, .55, ee) * smooth(.0, .04, P_[:, 1])
         for v in me.vertices:
             gs = sorted(((g.weight, vgn[g.group]) for g in v.groups), reverse=True); top = gs[0][1] if gs else 'Chest'
             if top in ('Chest', 'Spine', 'Hips') or top not in axes:
@@ -1531,7 +1588,7 @@ def stage_fields():
             i = l.vertex_index
             # (the hair: the distance runs on from its root, then climbs ever faster up the lock (h squared: no step at the
             # hairline, where v3's jump to u 9 and a steep ramp both drew a line), so the patterns fade out up the hair)
-            uvl.data[l.index].uv = (min(dist[i], 4.) + (3. * hair[i] ** 2 if hair is not None and hair[i] >= 0 else 0.), lane[i])
+            uvl.data[l.index].uv = (min(dist[i], 4.) + (3. * hair[i] ** 2 if hair is not None and hair[i] >= 0 else 0.) + (faceoff[i] if faceoff is not None else 0.), lane[i])
         me.uv_layers.active_index = 0
         for lay in me.uv_layers: lay.active_render = lay.name != 'Field'
         ca = me.color_attributes.get('Color') or me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
@@ -1568,6 +1625,43 @@ def glb_patch(path, extras):
     with open(path, 'wb') as f: f.write(b[:8] + struct.pack('<I', 20 + len(js) + len(rest)) + struct.pack('<I', len(js)) + b'JSON' + js + rest)
 
 
+def quantize_morphs(path):
+    """(r2) the morph targets' sparse values from float32 to normalised int16 (KHR_mesh_quantization: 1/32767 m, 0.03 mm a
+    step), and the binary chunk packed again. three's GLTFLoader reads them as they are"""
+    b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n])
+    o = 20 + n; bl = struct.unpack('<I', b[o:o + 4])[0]; binc = b[o + 8:o + 8 + bl]
+    views = [bytearray(binc[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]) for v in j['bufferViews']]
+    done = 0
+    for m in j['meshes']:
+        for p_ in m['primitives']:
+            for tg in p_.get('targets', []):
+                for k_, ai in tg.items():
+                    A = j['accessors'][ai]; sp = A.get('sparse')
+                    if not sp or A['componentType'] != 5126: continue
+                    vi = sp['values']['bufferView']; off = sp['values'].get('byteOffset', 0)
+                    f = np.frombuffer(bytes(views[vi][off:off + sp['count'] * 12]), dtype='<f4')
+                    q = np.clip(np.round(f * 32767), -32767, 32767).astype('<i2')
+                    views[vi] = bytearray(q.tobytes()); sp['values']['byteOffset'] = 0
+                    A['componentType'] = 5122; A['normalized'] = True
+                    if 'min' in A: A['min'] = [int(np.clip(round(x * 32767), -32767, 32767)) for x in A['min']]
+                    if 'max' in A: A['max'] = [int(np.clip(round(x * 32767), -32767, 32767)) for x in A['max']]
+                    done += 1
+    out = bytearray()
+    for v, data in zip(j['bufferViews'], views):
+        while len(out) % 4: out.append(0)
+        v['byteOffset'] = len(out); v['byteLength'] = len(data); out += data
+    while len(out) % 4: out.append(0)
+    j['buffers'][0]['byteLength'] = len(out)
+    for key in ('extensionsUsed', 'extensionsRequired'):
+        j.setdefault(key, [])
+        if 'KHR_mesh_quantization' not in j[key]: j[key].append('KHR_mesh_quantization')
+    js = json.dumps(j, separators=(',', ':')).encode('utf-8'); js += b' ' * ((4 - len(js) % 4) % 4)
+    with open(path, 'wb') as fo:
+        fo.write(b[:4] + struct.pack('<I', 2) + struct.pack('<I', 12 + 8 + len(js) + 8 + len(out)))
+        fo.write(struct.pack('<I', len(js)) + b'JSON' + js + struct.pack('<I', len(out)) + b'BIN\x00' + bytes(out))
+    log('morph targets quantised:', done, 'accessors')
+
+
 def stage_export():
     rig = obj('ZipRig'); bd = obj('ZipBody'); hd = obj('ZipHead')
     pieces = [o for o in (bd, hd, obj('ZipEyes'), obj('ZipRing'), obj('ZipScarf')) if o]
@@ -1600,6 +1694,7 @@ def stage_export():
                               export_draco_texcoord_quantization=12, export_draco_generic_quantization=8)
     glb_patch(OUT, {'source': 'Meshy (Pro, customer-owned), ' + os.path.basename(os.path.dirname(SRC_RIG)) + '; built in authoring/characters/zip-v4/build_zip_v4.py',
                     'meshyXmp': meshy_xmp()})
+    quantize_morphs(OUT)
     g = lambda v: [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]
     W = lambda n_: rig.data.bones[n_].head_local
     names = [b.name for b in rig.data.bones]

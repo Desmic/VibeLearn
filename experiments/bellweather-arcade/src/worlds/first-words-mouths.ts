@@ -21,7 +21,7 @@ export const ZIP_MOUTH: MouthMap = {
 /** (task ZC5) Zip v4 (authoring/characters/zip-v4): a parted mouth with a dark inside, teeth and tongue; `press` closes
  *  the lips fully (P, B, M), `fv` lays the lower lip under the upper teeth (F, V), `pucker` rounds (O, U, W) */
 export const ZIP_V4_MOUTH: MouthMap = {
-  open: { open: .85, round: .1, teeth: .1 },
+  open: { open: 1, round: .1, teeth: .1 },   // (ZC5 r2: 1, so speech reads at the play camera)
   ee: { wide: .9, teeth: .25 },
   pucker: { round: 1 },
   press: { closed: 1 },
