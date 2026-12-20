@@ -775,9 +775,10 @@ export function buildCourtBody(parent: T.Object3D) {
   return { group: g, tick(t: number) { fallMat.uniforms.uT.value = t; } };
 }
 
-/** (seventh pass) the play's dark veil (src/city/play.ts darkVeil, a box with a ShaderMaterial whose uClear the play drives) redrawn
- *  as a covered passage: arch openings dark within with the far end faintly lit, stone in shade, vines and blooms hanging, a leaf
- *  canopy over it. Only its shaders change; its uniforms, box, place and fading stay the play's. */
+/** (eighth pass) the play's dark veil (src/city/play.ts darkVeil, a box with a ShaderMaterial whose uClear the play drives) draws
+ *  only the darkness within now: the arcade round it is real geometry (way-dress.ts buildArcade). Deep violet shade, darker at the
+ *  heart, the far end a faint warm glow on its end faces; no top (the arcade's roof is over it). Only its shaders change; its
+ *  uniforms, box, place and fading stay the play's. */
 export function restyleVeil(m: T.Mesh) {
   const mat = m.material as T.ShaderMaterial; if (!mat?.uniforms?.uClear || mat.userData.oaVeil) return false; mat.userData.oaVeil = 1;
   const geo = m.geometry as T.BoxGeometry, P = geo.parameters ?? { width: 4, height: 3.6, depth: 3 }, V = OA_VEIL_LOOK, v3 = (a: number[]) => `vec3(${a.map(x => x.toFixed(3)).join(', ')})`;
@@ -786,30 +787,14 @@ export function restyleVeil(m: T.Mesh) {
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
     void main(){
+      if (vN.y > .5 || vN.y < -.5) discard;
       vec3 N = abs(vN); float W = ${(P.width / 2).toFixed(2)}, H = ${(P.height / 2).toFixed(2)}, D = ${(P.depth / 2).toFixed(2)};
-      if (vN.y < -.5) discard;
-      vec2 f = N.z > .5 ? vec2(vP.x, vP.y + H) : N.x > .5 ? vec2(vP.z, vP.y + H) : vP.xz;     // face coords: across, up from the floor
-      float hw = N.z > .5 ? W : D;
-      vec3 stone = mix(${v3(V.stoneShade)}, ${v3(V.stone)}, smoothstep(0., ${(P.height).toFixed(1)}, f.y) * .6 + n(f * 3.) * .25);
-      stone *= .93 + .07 * smoothstep(.04, .0, abs(fract(f.y * 2.2) - .5) - .44);     // soft course lines
-      vec3 col = stone; float a = 1.;
-      if (vN.y > .5) { col = mix(${v3(V.leaf)} * .8, ${v3(V.leaf)} * 1.3, n(f * 4.)); col = mix(col, ${v3(V.bloom)}, step(.8, n(f * 6.5 + 3.))); }
-      else {
-        // arches: on the faces along the way one wide opening, on the sides a row of three
-        float aw = N.z > .5 ? ${V.arch.toFixed(2)} : hw / 3. * .72, cx = N.z > .5 ? 0. : (floor((f.x + hw) / (hw * 2. / 3.)) + .5) * (hw * 2. / 3.) - hw;
-        vec2 q = vec2(f.x - cx, f.y - ${V.spring.toFixed(2)});
-        float inside = step(abs(q.x), aw) * step(q.y, 0.) + step(length(q / vec2(aw, aw * .9)), 1.) * step(0., q.y);
-        if (inside > .5) {
-          float depth = 1. - smoothstep(0., aw, length(q * vec2(1., .8)));
-          col = ${v3(V.inside)}; if (N.z > .5) col = mix(col, ${v3(V.far)}, smoothstep(.55, .9, depth) * .55 * step(f.y, ${(V.spring + .6).toFixed(2)}));
-          a = .97;
-        }
-        // vines hanging from the top, thickest at the arch edges; blooms on them
-        float edge = 1. - smoothstep(.0, .5, abs(abs(q.x) - aw));
-        float vine = step(.55, n(vec2(f.x * 7., f.y * .6 + uT * .05))) * smoothstep(${(P.height - 1.9).toFixed(1)}, ${(P.height - .2).toFixed(1)}, f.y + edge * 1.4);
-        col = mix(col, ${v3(V.leaf)} * (.7 + .5 * n(f * 9.)), vine);
-        col = mix(col, ${v3(V.bloom)}, vine * step(.86, n(f * 11. + 7.)));
-      }
+      vec2 f = N.z > .5 ? vec2(vP.x / W, (vP.y + H) / ${P.height.toFixed(2)}) : vec2(vP.z / D, (vP.y + H) / ${P.height.toFixed(2)});
+      float drift = n(f * vec2(3., 2.) + vec2(uT * .08, -uT * .05));
+      vec3 col = mix(${v3(V.inside)}, ${v3(V.stoneShade)} * .35, smoothstep(.2, 1., abs(f.x)) * .6 + drift * .15);
+      if (N.z > .5) { float far = 1. - smoothstep(.0, .5, length(vec2(f.x * .9, (f.y - .32) * 1.4)));
+        col = mix(col, ${v3(V.far)}, far * .5 * (.85 + .15 * sin(uT * .7))); }
+      float a = .94 * smoothstep(1.02, .78, f.y);
       gl_FragColor = vec4(col, a * (1. - uClear));
     }`;
   mat.needsUpdate = true;

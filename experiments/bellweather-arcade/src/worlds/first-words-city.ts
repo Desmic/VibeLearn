@@ -655,7 +655,7 @@ export const OA_PALETTE = {
   foliage: { green: '#3f6f3a', green2: '#8fb35e', bloom: '#e8604e', bloom2: '#ffd9c8' },
   // (fifth pass) old toy-style things in view of the court: `hide` by name (prefix) in the new court; `banner` restyled with the
   // banners' palette; `foliage` groups restyled as planting (names of the groups, or a material colour in the court's own group)
-  hide: ['city-life:city-craft', 'city-kite-lines', 'garden-envelopes', 'First loaf · festival canopy', 'city-district:west', 'skiff'], hideLinesIn: ['half-garden'], birds: { names: ['garden-birds'], color: '#fff3e4' }, hideAt: [[-4.2, 1.8, 5.6]] as [number, number, number][],
+  hide: ['city:south:city_glass', 'city-life:city-craft', 'city-kite-lines', 'garden-envelopes', 'First loaf · festival canopy', 'city-district:west', 'skiff'], hideLinesIn: ['half-garden'], birds: { names: ['garden-birds'], color: '#fff3e4' }, hideAt: [[-4.2, 1.8, 5.6]] as [number, number, number][],
   // (sixth pass) the way on: the city's free isles under the path (and their kin) in the hanging isles' warm rock, the court's old
   // navy edge box (seen from the way, looking back) in warm stone
   // (sixth pass) the old court group's far sky pieces (the ring of dark strokes over the lake: an unnamed group of five meshes about
@@ -837,3 +837,27 @@ export const OA_GATE_LOOK = { dressing: 'island-dressing:blossom-isle', grey: 'b
 /** (seventh pass) far from the court (the camera past `dist` m from `centre`, as at the Gate isle, 50 m off) its small things are not
  *  drawn: measured at the Gate on the RTX they cost 3.7 ms for nothing one can make out (court-place children named with these) */
 export const OA_FAR = { centre: [0, -1] as [number, number], dist: 32, hide: ['oa-bed', 'oa-petals', 'oa-vine', 'oa-gallery-people', 'oa-bell', 'oa-stall', 'oa-bench', 'oa-rail', 'oa-nestwall', 'oa-lake'] };
+/** (eighth pass) the Gate isle made a place (way-dress.ts buildGateIsle). Isle-local metres (+z toward the landing, the arch at z -2;
+ *  the isle's centre `centre` in the world). A path of the court's cream setts with the red runner from the landing to the arch;
+ *  folded-stone beds along it and in place of the old hedges (`hedgeBeds`, on the hedges' own footprint: their colliders stay);
+ *  round beds about the rim; lamp posts along the path and two banners at the arch. Drawn only within `near` m of the isle. */
+export const OA_GATE_PLACE = {
+  centre: [0, 48] as [number, number], y: .13, near: 42,
+  path: { from: 6.4, to: -1.7, w: 2.8, fore: { from: .75, w: 5.8 }, sett: [.56, .38] as [number, number], gap: .05, colors: ['#f4e6d2', '#ead7c2', '#f8eedf', '#e4cdb8', '#efdcc6'] },
+  runner: { w: 1.05, color: '#c23a3e', edge: '#e8b04a' },
+  beds: [{ x: [-3.7, -1.9], z: [.9, 5.6], h: .42, flowers: 64 }, { x: [1.9, 3.7], z: [.9, 5.6], h: .42, flowers: 64 },
+    { x: [-9.5, -2.1], z: [-2.38, -1.62], h: .55, flowers: 56 }, { x: [2.1, 9.5], z: [-2.38, -1.62], h: .55, flowers: 56 }] as { x: [number, number]; z: [number, number]; h: number; flowers?: number }[],
+  rounds: [[-4.7, 2.4, .95, 16], [4.7, 2.4, .95, 16], [-3.3, -4.9, .9, 12], [3.3, -4.9, .9, 12], [-8.6, -1.0, .8, 9], [8.6, -1.0, .8, 9], [-6.2, 5.4, 1.0, 14], [6.2, 5.4, 1.0, 14]] as [number, number, number, number][],
+  bedStone: '#efe2d2', bedSoil: '#5b3f52',
+  lamps: [[-1.65, 3.6], [1.65, 3.6], [-1.65, .6], [1.65, .6]] as [number, number][], lampH: 3.1, lampPost: '#e3d6c6', lampGlow: '#ffd68a',
+  banners: [[-2.6, -1.0], [2.6, -1.0]] as [number, number][], bannerH: 3.6, bannerColors: ['#b83a3a', '#1f5f74'], bannerMotif: '#f4e6d2',
+  hideDressing: ['shrub.'],
+};
+/** (eighth pass) the dark way as a real arcade round the play's dark box (way-dress.ts buildArcade): walls with `bays` arches a side
+ *  and one on each end, a roof with a leaf canopy and hanging vines; deep shade within (`inside`) while the play's uClear is 0, a
+ *  lit passage after. `ext`: how far it runs past the box north and south; `near`: the camera fades the stone within this. */
+export const OA_ARCADE = { pad: .3, ext: [.9, .3] as [number, number], thick: .42, H: 3.9, bays: 3, pier: .46, spring: 2.35, endSpring: 2.45, endRise: 1.05,
+  y: .13, stone: '#f3dcc4', glow: '#5a3226', shadeWarm: ['1.16', '.98', '.88'], inside: .32, lit: .82, roofLeaves: 80, vines: 16, near: [1.0, 1.5] as [number, number], warm: '#ffcf8a' };
+/** (eighth pass) the play's two doors restyled (way-dress.ts restyleDoor): oak planks in a cream stone frame with brass straps, a
+ *  ring pull and a latch bar (the warden's door's latch lifts as the door begins to open) */
+export const OA_DOOR_LOOK = { wood: '#94583a', woodDark: '#5e3426', stone: '#efe2d2', stoneShade: '#d6c2b0', brass: '#d4a04a', old: { wood: '7d6a8a', pale: 'e6ecf4', knob: '9a9a9a' } };

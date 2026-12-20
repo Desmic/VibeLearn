@@ -3,8 +3,10 @@ import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
 import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil } from './court-paint';
+import { buildGateIsle, buildArcade, restyleDoor } from './way-dress';
+import { PLAY_PROBLEMS } from '../worlds/first-words-play';
 import {
-  OA_GATE_LOOK, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
+  OA_GATE_LOOK, OA_GATE_PLACE, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
   type PlaceKind, type CityTier,
 } from '../worlds/first-words-city';
 
@@ -66,14 +68,24 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   // (seventh pass) the court isle's body under the rim, seen from the way north; the play's dark veil redrawn as a covered passage
   const body = buildCourtBody(root);
   let veilLook = 0;
+  // (eighth pass) the Gate isle as a place, the dark way's arcade round the play's dark box, the play's two doors (way-dress.ts)
+  const gateIsle = buildGateIsle(root);
+  const darkBlock = PLAY_PROBLEMS.find(p => p.id === 'dark')?.block;
+  const arcade = darkBlock ? buildArcade(root, darkBlock) : null;
+  let veilMat: T.ShaderMaterial | null = null; const doorTicks: (() => void)[] = [];
   const tickWall = () => {
     const st = W.__vlMood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color; sunIntensity?: number } | undefined;
     if (st?.mid && st.horizon) haze.copy(st.mid).lerp(st.horizon, OA_WALL_HAZE.horizon);
     const light = st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun : undefined;
     wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined, light });
     lake.tick(time, light); lakeLife?.tick(time); body.tick(time);
-    if (!stats.veil && (veilLook++ % 30) === 0) scene.getObjectByName('play')?.traverse(x => { const me = x as T.Mesh;
-      if (me.isMesh && (me.material as T.ShaderMaterial)?.uniforms?.uClear && (me.geometry as T.BoxGeometry).type === 'BoxGeometry' && restyleVeil(me)) stats.veil = 1; });
+    if ((veilLook++ % 30) === 0) {
+      if (!stats.veil) scene.getObjectByName('play')?.traverse(x => { const me = x as T.Mesh;
+        if (me.isMesh && (me.material as T.ShaderMaterial)?.uniforms?.uClear && (me.geometry as T.BoxGeometry).type === 'BoxGeometry' && restyleVeil(me)) { stats.veil = 1; veilMat = me.material as T.ShaderMaterial; } });
+      for (const [name, kind] of [['warden-door', 'warden'], ['inward-door', 'inward']] as const) { const d = scene.getObjectByName(name);
+        if (d && !d.userData.oaDoorTried) { d.userData.oaDoorTried = 1; const target = kind === 'inward' ? (d.children.find(c => (c as T.Group).isGroup) ?? d) : d;
+          const t = restyleDoor(target, kind); if (t) { doorTicks.push(t); stats.doors = ((stats.doors as number) ?? 0) + 1; } } } }
+    arcade?.tick(veilMat ? 1 - (veilMat.uniforms.uClear.value as number) : 1, time); for (const t of doorTicks) t();
   };
 
   // ── what retires ──
@@ -147,7 +159,10 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     { const G = OA_GATE_LOOK, dr = scene.getObjectByName(G.dressing), gr = scene.getObjectByName(G.grey), fa = new T.Vector3(...G.faceAt);
       dr?.traverse(o => { const mm = (o as T.Mesh).material as T.MeshLambertMaterial; if (!(o as T.Mesh).isMesh || !mm || Array.isArray(mm)) return;
         if (G.lawn.includes(o.name) && restyle(mm, 'paving', G.lawnKeepSat)) styled.gate++;
-        if (mm.name?.startsWith(G.leaves) && restyleFoliage(mm)) styled.gate++; });
+        if (mm.name?.startsWith(G.leaves) && restyleFoliage(mm)) styled.gate++;
+        if (o.visible && OA_GATE_PLACE.hideDressing.some(h => o.name.startsWith(h))) { o.visible = false; styled.gate++; } });
+      // (eighth pass) the old hedges (boxes 8 m long) give way to beds on their footprint (their colliders stay)
+      gr?.children.forEach(c => { const me = c as T.Mesh; if (me.isMesh && me.visible && (me.geometry as T.BoxGeometry).parameters?.width === 8 && (me.geometry as T.BoxGeometry).parameters?.depth === .6) { me.visible = false; styled.gate++; } });
       gr?.traverse(o => { if (!(o as T.Mesh).isMesh || !o.visible) return; let inArch = false; for (let q: T.Object3D | null = o; q; q = q.parent) if (q.name === G.arch) inArch = true;
         if (inArch) return; bb2.setFromObject(o); bb2.getCenter(sz2); if (sz2.distanceTo(fa) < G.faceR) { o.visible = false; styled.gate++; } }); }
     // (sixth pass) the old court group's far sky pieces (the ring of dark strokes over the lake)
@@ -344,7 +359,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   const prevBR = scene.onBeforeRender.bind(scene);
   // (seventh pass) far from the court its small things are not drawn (OA_FAR)
   let farNow = false;
-  scene.onBeforeRender = (r, s, c, ...rest) => { tickWall();
+  scene.onBeforeRender = (r, s, c, ...rest) => { tickWall(); gateIsle.tick(time, c.position);
     const far = Math.hypot(c.position.x - OA_FAR.centre[0], c.position.z - OA_FAR.centre[1]) > OA_FAR.dist;
     if (far !== farNow) { farNow = far; for (const ch of root.children.filter(x => OA_FAR.hide.some(h => x.name.startsWith(h)))) { if (far) { ch.userData.oaFarWas = ch.visible; ch.visible = false; } else ch.visible = ch.userData.oaFarWas ?? true; } }
     prevBR(r, s, c, ...rest); };

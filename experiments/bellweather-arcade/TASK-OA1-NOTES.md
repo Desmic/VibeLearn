@@ -277,3 +277,33 @@ Seen, still open:
 - The veil reads as a pale stone arcade with a dark arch and hanging vines (door-b, dark, dark-b), no longer a slab; still too pale
   and flat on its long faces; the far end barely reads.
 - Gate: cream ground, coral/crimson trees, face gone; the ground reads as sand rather than paving; hedges still dark green.
+
+## Eighth pass (supervisor, after commit a1bb82c) — stills in quality/oa1/after8*/ (after8, -dark, -clear, -gate; timings -g*/-d*)
+New file src/city/way-dress.ts (mine): buildGateIsle, buildArcade, restyleDoor; data OA_GATE_PLACE, OA_ARCADE, OA_DOOR_LOOK.
+1. Gate isle (isle centre (0,48); arrival: first-run toGate sets Zip at landing-(1.2,1.4) facing the arch): a path of cream setts
+   (instanced) with a red runner and gold edge from the landing to the arch, widening to a forecourt for the last 2.5 m; kerbs;
+   folded-stone beds with the court's painted flowers along the path; beds on the old hedges' own footprint (hedge boxes hidden,
+   colliders untouched); eight round beds about the rim; four crook lamp posts with lanterns; two banners (red, teal, the bell) at the
+   arch. Old 'shrub.*' dressing hidden. Drawn only within 42 m of the isle (tick on the camera). First build: runner z-fought the
+   setts (raised), beds too sparse (more flowers and rim beds).
+2. Dark way: restyleVeil now draws only darkness (deep violet, darker at the heart, a faint warm far-end glow on the end faces; no top,
+   no bottom; alpha x (1-uClear) as before). buildArcade (from PLAY_PROBLEMS' dark block, read only) builds real geometry round it:
+   two side walls with three round arches each, a low wide arch on each end (end piers wider than the box so its edges never show),
+   a roof slab and cornice, a leaf canopy and blooms, 16 hanging vines; a shade plane on the floor; inside surfaces darkened by the
+   play's uClear each frame (inside .32 while dark, .82 after); stone fades (ordered dither, 1.0-1.5 m) near the lens; no colliders,
+   noCameraBlock. Seen with &pf2=lost (dark) and &pf3=inward (cleared: a lit arcade).
+3. Doors: restyleDoor finds 'warden-door' (play.ts) and 'inward-door' (inward-place) by name and swaps materials by their old
+   colours (planks texture for the leaf, cream stone for posts and lintel, brass for bands, latch, knob); adds a round stone head
+   with a wooden tympanum over the lintel, brass straps both sides, a ring pull and plate, a latch bar on the court side that lifts
+   as the warden's door begins to open (reads the leaf's rotation only), a keeper and a stone sill. No logic, size or motion changed.
+4. Blue tower: city:south:city_glass hidden (its cream stone frame stays). Spire quarter: city_rock is warm-rocked (picked: oaRock
+   true) but reads lavender at 150-250 m through the sky haze; not changed further (the haze is the mood's).
+5. Lamps' and banners' fixed parts merged by material (3 draws for ~30): calls at the Gate 463 -> 440 (oa=0: 412).
+Measurements (RTX, 844x390 High, GPU timer, alternated; the machine noisy, one oa=0 Gate run was void: 41 calls after a WebGL
+context failure in the run before):
+- Gate, final build: median oa=1 10.39 / 10.56 vs oa=0 9.87 / 7.51; p25 9.91 / 9.52 vs 8.30 / 7.25. Before the merge: oa=1 10.51,
+  7.60, 10.78 vs oa=0 9.25, 8.63, 5.84. Taken together about +1 to +2 ms: likely over the +1.5 ms budget; not trusted to 1 ms.
+- dark (&pf2=lost): median oa=1 6.57 / 9.14 vs oa=0 8.05 / 7.88; p25 5.87 / 8.00 vs 7.74 / 7.73. No measurable cost.
+- Soak 70 s on the final build: 0 page errors.
+Still open: the veil's face inside the near arch reads as a flat violet panel (the arcade frames it); the arcade's outside is plain
+stone (no courses or carving); the Gate's ground off the path is still sand; spire quarter lavender in the haze; the Gate's cost.
