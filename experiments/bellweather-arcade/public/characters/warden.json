@@ -1,0 +1,88 @@
+{
+ "height": 1.14459,
+ "tris": 16000,
+ "bones": [
+  "Root",
+  "Spine1",
+  "Spine2",
+  "Spine3",
+  "Neck",
+  "Head",
+  "Jaw",
+  "ShoulderL",
+  "UpperArmL",
+  "ForeArmL",
+  "HandL",
+  "FingersL",
+  "FingerTipsL",
+  "ShoulderR",
+  "UpperArmR",
+  "ForeArmR",
+  "HandR",
+  "FingersR",
+  "FingerTipsR",
+  "HemF",
+  "HemB",
+  "HemL",
+  "HemR"
+ ],
+ "hinge": {
+  "UpperArmL": [
+   0.40614,
+   -0.0,
+   -0.91381
+  ],
+  "ForeArmL": [
+   0.68959,
+   -0.0,
+   -0.7242
+  ],
+  "HandL": [
+   0.84516,
+   -0.0,
+   -0.53451
+  ],
+  "UpperArmR": [
+   0.40614,
+   0.0,
+   0.91381
+  ],
+  "ForeArmR": [
+   0.67999,
+   0.0,
+   0.73323
+  ],
+  "HandR": [
+   0.85382,
+   0.0,
+   0.52057
+  ]
+ },
+ "curl": {
+  "L": [
+   -0.83197,
+   -0.45054,
+   -0.32378
+  ],
+  "R": [
+   -0.83341,
+   0.44899,
+   0.32223
+  ]
+ },
+ "head": [
+  0.0,
+  1.03,
+  0.04
+ ],
+ "heart": [
+  0.0,
+  0.6,
+  0.16
+ ],
+ "mouth": [
+  0.0,
+  0.976,
+  0.15
+ ]
+}
