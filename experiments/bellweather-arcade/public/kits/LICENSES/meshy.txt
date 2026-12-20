@@ -14,3 +14,14 @@ public/characters/meshy-talk.json, meshy-sit.json, meshy-feel.json, meshy-other.
 
 The raw files (GLB, FBX, task.json, PROVENANCE.txt per task) stay out of git in assets/third-party/meshy/20261220/.
 Research and terms: docs/research/MESHY-SETUP-20261220.md sections 3 and 4.
+
+Used as (task PM2, 20 Dec 2026): five townspeople, each made by Meshy from our own concept sheet (image-to-3D, then rigged by
+Meshy on its Mixamo-named skeleton), reduced and re-rigged onto the game's person skeleton by
+authoring/characters/people/build_meshy_person.py (weights kept, face shapes and lids added), shipped as
+public/characters/{baker,gardener,tuner,weaver,kiter}.glb. Meshy's embedded provenance (the XMP packet of its textures,
+meshy:AIGenerated, Provider, System) is carried in each GLB's asset.extras.meshyXmp with the task ids in asset.extras.source.
+  baker     model 01a2932a-41a0-76ce-a414-e19a9b7073b2  rig 01a29334-4406-7686-81d5-c7ffe261c881
+  gardener  model 01a2932a-4b2d-77af-9b73-630f365b967c  rig 01a29334-4e76-77c3-9e14-65394eacb05b
+  tuner     model 01a2932a-562e-778f-acf0-60526b71ca6b  rig 01a29334-59a3-71df-b683-63179a4af024
+  weaver    model 01a29326-a33f-7769-a09e-e2d5c64c4418  rig 01a29334-639b-7047-8e38-19cc7b84465c
+  kiter     model 01a2932a-6116-7202-986d-f2b6b8eaf85f  rig 01a29334-6e17-715f-aeac-781cb3465f8f

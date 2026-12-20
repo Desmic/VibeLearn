@@ -9,6 +9,7 @@ import { TOWN_LINES, TOWN_AFTER, TOWN_VOICES } from './worlds/bellweather-lines'
 import { TOWN_FOLK } from './worlds/bellweather-folk';
 import { buildRealPerson, realPeopleOn, type RealPerson } from './people/real-people';
 import { MIRA_ACT, PEOPLE_MESHY } from './people/people-acting';
+import { buildFolkPerson } from './people/town-people';   // (task PM2: the folk are the town's five, real people)
 
 // Signs of life for `render=painted`: a few townsfolk in long coats and woven
 // hats (original designs, echoing the reference's inhabitants), Mira waiting at
@@ -61,7 +62,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   const folk: Townsperson[] = [];
   const place = (seed: number, x: number, z: number, faceY: number, base: 'Idle' | 'Talk', key: string) => {
     const lines = LINES[key];
-    const p = buildTownsperson(seed, opts.clips, opts.kit); p.root.position.set(x, .13, z); p.root.rotation.y = faceY; p.setBase(base);
+    const p = buildFolkPerson(key, seed, opts.clips) ?? buildTownsperson(seed, opts.clips, opts.kit); p.root.position.set(x, .13, z); p.root.rotation.y = faceY; p.setBase(base);
     root.add(p.root); solid(x, z, .36); folk.push(p);
     const home = faceY;
     greeters.push({ who: p, pos: () => p.root.position, lines, voice: TOWN_VOICES[key] ?? 'folk0', cool: 0, timer: -1, spoken: 0, wave: true,
@@ -73,7 +74,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   const strollers: { p: Townsperson, a: T.Vector3, b: T.Vector3, speed: number, u: number, g: Greeter }[] = [];
   const stroll = (seed: number, a: [number, number], b: [number, number], speed: number, u: number, key: string) => {
     const lines = LINES[key];
-    const p = buildTownsperson(seed, opts.clips, opts.kit); p.setBase('Stroll'); root.add(p.root); folk.push(p);
+    const p = buildFolkPerson(key, seed, opts.clips, { shadow: false }) ?? buildTownsperson(seed, opts.clips, opts.kit); p.setBase('Stroll'); root.add(p.root); folk.push(p);
     // the shadow map is baked once, so a walker's shadow would stay behind; walkers get a soft contact shade instead
     p.root.traverse(o => { o.castShadow = false; }); p.root.add(contactShade());
     const g: Greeter = { who: p, pos: () => p.root.position, lines, voice: TOWN_VOICES[key] ?? 'folk0', cool: 0, timer: -1, spoken: 0, wave: true };

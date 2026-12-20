@@ -10,6 +10,7 @@ import { COURT_ACTORS, COURT_CLOSE_IN, COURT_ZIP, COURT_SIT, LOOKS, ACTING_FEELI
 import { useClipFiles } from './people/clip-library';
 import { ZIP_V3_WIND } from './worlds/zip-v3-feelings';
 import { buildRealPerson, realPeopleOn } from './people/real-people';   // (task PM1: the old man of the glass flowers is a real person)
+import { buildCourtPerson } from './people/town-people';   // (task PM2: the court's people are the town's five)
 import type { ClipStage } from './stage-clips';
 
 // The court's morning as a directed scene (task SC1, scene A; docs/DIRECTING.md). Five small scenes played by the town's
@@ -73,7 +74,8 @@ export function buildCourtScene(scene: T.Scene, o: {
   // (task AN2) the talking and sitting clips (Meshy, people/clip-library.ts), loaded for the court only
   void useClipFiles('talk', 'sit');
   for (const d of list) {
-    const real = d.id === 'glass' && realPeopleOn(); const p = real ? buildRealPerson('elder', o.clips, d.seed) : buildTownsperson(d.seed, o.clips, o.kit); p.root.position.set(d.at[0], .13, d.at[1]); p.root.rotation.y = d.face;
+    const town = buildCourtPerson(d.id, d.seed, o.clips);
+    const real = !!town || (d.id === 'glass' && realPeopleOn()); const p = town ?? (real ? buildRealPerson('elder', o.clips, d.seed) : buildTownsperson(d.seed, o.clips, o.kit)); p.root.position.set(d.at[0], .13, d.at[1]); p.root.rotation.y = d.face;
     // (AN2) one who stands by a seat stands a step in front of it (where the sit clip begins: body-motion.ts carry)
     if (d.sit?.start === 'standing') p.root.position.add(new T.Vector3(-Math.sin(d.face), 0, -Math.cos(d.face)).multiplyScalar(.33 * (d.scale ?? 1)));
     if (d.scale) p.root.scale.setScalar(d.scale);

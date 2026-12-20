@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { loadZipV3 } from './zip/zip-v3';
-import { buildRealPerson, type RealPerson } from './people/real-people';
+import { buildRealPerson, TOWN_WHO, type RealPerson } from './people/real-people';
 import { allClips } from './people/clip-library';
 import { loadBakedClips } from './zip-rig';
 import { buildCourtWarden, type CourtWarden } from './warden-figure';
@@ -16,6 +16,7 @@ import { FIRST_WORDS_CAST, FIRST_WORDS_SPOKEN, FIRST_WORDS_DIRECTION } from './w
 //   window.__vlStage.pose('KneelFix', .5)       hold it at half way (for contact sheets)
 //   window.__vlStage.stand()                    back to standing
 // `stageView=rad` swings the lens round the row (0: in front); `stageAt=x,z` and `stageFace=rad` place the row (default: the open ground at the court's south side, facing north);
+// `stageWho=town` (task PM2): the town's five in a row (baker, gardener, tuner, weaver, kite-rider), no Zip;
 // `stageWho=warden`: the Warden alone (his raw model and materials, public/characters/warden-clips.json, upper body).
 
 export interface ClipStage {
@@ -46,7 +47,8 @@ export function buildClipStage(scene: T.Scene, coreClips: T.AnimationClip[]): Cl
   const centre = new T.Vector3(at[0], .13, at[1]);
   const front = new T.Vector3(-Math.sin(face), 0, -Math.cos(face)), side = new T.Vector3(front.z, 0, -front.x);
   const view = +(q.get('stageView') ?? '0'), toLens = front.clone().applyAxisAngle(new T.Vector3(0, 1, 0), view);
-  const lens = centre.clone().addScaledVector(toLens, +(q.get('stageLens') ?? '3.4')).setY(1.05), aim = centre.clone().setY(.82);
+  const town = q.get('stageWho') === 'town';
+  const lens = centre.clone().addScaledVector(toLens, +(q.get('stageLens') ?? (town ? '5.2' : '3.4'))).setY(1.05), aim = centre.clone().setY(.85);
   const root = new T.Group(); root.name = 'clip-stage'; scene.add(root);
   const people: RealPerson[] = [];
   let zip: Awaited<ReturnType<typeof loadZipV3>> = null, names: string[] = [], ready = false;
@@ -64,6 +66,9 @@ export function buildClipStage(scene: T.Scene, coreClips: T.AnimationClip[]): Cl
       lens.copy(centre).addScaledVector(front, hgt * 1.25).setY(centre.y + hgt * .62); aim.copy(centre).setY(centre.y + hgt * .6);
       wMixer = new T.AnimationMixer(w); wClips = clips; names = clips.map(c => c.name); ready = true;
     });
+  } else if (town) {
+    TOWN_WHO.forEach((w, i) => { const p = buildRealPerson(w, coreClips, 11 + i); p.root.position.copy(centre).addScaledVector(side, (i - 2) * -.95); p.root.rotation.y = face; root.add(p.root); people.push(p); });
+    allClips().then(list => { names = [...new Set(list.map(c => c.name))]; ready = true; });
   } else {
     const mira = buildRealPerson('mira', coreClips, 3), elder = buildRealPerson('elder', coreClips, 5);
     // left to right as the lens sees them: Mira, Zip, the old man
@@ -88,7 +93,7 @@ export function buildClipStage(scene: T.Scene, coreClips: T.AnimationClip[]): Cl
   if (q.get('stageVoice') === '1') ownVoice();
   const each = (f: (o: { p?: RealPerson; z?: NonNullable<typeof zip> }) => void) => { for (const p of people) f({ p }); if (zip) f({ z: zip }); };
   const api: ClipStage = {
-    get names() { return names; }, get ready() { return warden ? ready : ready && !!zip && people.every(p => p.ready); },
+    get names() { return names; }, get ready() { return warden ? ready : ready && (town || !!zip) && people.every(p => p.ready); },
     centre, lens, aim,
     play(name, speed = 1) { wPlay(name, speed); each(({ p, z }) => { p?.play(name, { loop: true, speed, blend: .25 }); z?.v3.act(name, { loop: true, speed, blend: .25 }); }); },
     pose(name, u) { wPlay(name, 0, u); each(({ p, z }) => { p?.play(null); z?.v3.act(null); p?.play(name, { loop: true, speed: 0, from: u, blend: .02 }); z?.v3.act(name, { loop: true, speed: 0, from: u, blend: .02 }); }); },

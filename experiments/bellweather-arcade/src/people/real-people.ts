@@ -7,7 +7,12 @@ import type { Townsperson } from '../townsfolk-rig';
 import type { PersonRig, V3 } from './person-rig';
 import { MIRA_RIG } from './rigs/mira';
 import { ELDER_RIG } from './rigs/elder';
-import { PEOPLE_LOOK, PEOPLE_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, type Motion } from './people-acting';
+import { BAKER_RIG } from './rigs/baker';
+import { GARDENER_RIG } from './rigs/gardener';
+import { TUNER_RIG } from './rigs/tuner';
+import { WEAVER_RIG } from './rigs/weaver';
+import { KITER_RIG } from './rigs/kiter';
+import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, townLife, type Motion } from './people-acting';
 import { useClipFiles } from './clip-library';
 import { createBodyMotion, type PlayOpts } from './body-motion';
 import { mapMouth } from '../kit/lipsync';
@@ -24,10 +29,16 @@ import { PEOPLE_MOUTH } from '../worlds/first-words-mouths';
 // The skeleton is built at once from the rig (bones with no turn at rest, the arms hanging: the clips' rest); the model
 // is skinned onto it when its file has loaded. Frame: the townsfolk's (the person faces -z at rest, their left is -x).
 
-export type Who = 'mira' | 'elder';
+export type Who = 'mira' | 'elder' | TownWho;
+/** (task PM2) the town's five, made by Meshy from the agreed concept sheet (authoring/characters/people/build_meshy_person.py) */
+export type TownWho = 'baker' | 'gardener' | 'tuner' | 'weaver' | 'kiter';
+export const TOWN_WHO: TownWho[] = ['baker', 'gardener', 'tuner', 'weaver', 'kiter'];
 /** the real people are on unless the address says `people=kit` (the body kit's figures, for an A/B) */
 export const realPeopleOn = () => new URLSearchParams(location.search).get('people') !== 'kit';
-const RIGS: Record<Who, PersonRig> = { mira: MIRA_RIG, elder: ELDER_RIG };
+const RIGS: Record<Who, PersonRig> = { mira: MIRA_RIG, elder: ELDER_RIG, baker: BAKER_RIG, gardener: GARDENER_RIG, tuner: TUNER_RIG, weaver: WEAVER_RIG, kiter: KITER_RIG };
+/** (task PM2) how one of the town is set apart from the others made from the same model: their cloth's tint (a turn of
+ *  the hue, 0 … 1 of the circle; the saturation and value scaled; the skin, hair and face keep their paint), their size */
+export interface PersonVariant { tint?: [number, number, number] | null; scale?: number; shadow?: boolean }
 const ZIP_HIP = .74;
 
 export interface RealPerson extends Townsperson {
@@ -59,23 +70,39 @@ function keepOnClone(m: T.Material) {
 }
 
 /** a painted Lambert like the town's people: a soft self-light and rim, and the colour leaving under the Warden */
-function painted(o: { map?: T.Texture | null; normalMap?: T.Texture | null; key: string; drain: { value: number }; fill: number; rim: number; roughEyes?: boolean }) {
-  const m = new T.MeshLambertMaterial({ map: o.map ?? null, normalMap: o.normalMap ?? null });
+function painted(o: { map?: T.Texture | null; normalMap?: T.Texture | null; key: string; drain: { value: number }; fill: number; rim: number; roughEyes?: boolean;
+  /** (task PM2) the cloth's tint (hue turn, saturation and value scales) where the model's cloth mask says; both sides drawn */
+  tint?: { value: T.Vector3 } | null; side?: T.Side }) {
+  const m = new T.MeshLambertMaterial({ map: o.map ?? null, normalMap: o.normalMap ?? null, side: o.side ?? T.FrontSide });
+  const tinted = !!o.tint;
   if (m.map) { m.map.anisotropy = 8; m.map.colorSpace = T.SRGBColorSpace; }
   if (m.normalMap) m.normalScale.setScalar(PEOPLE_LOOK.normalScale);
   m.onBeforeCompile = sh => {
     sh.uniforms.uDrain = o.drain;
-    sh.fragmentShader = 'uniform float uDrain;\n' + sh.fragmentShader
+    if (tinted) {
+      sh.uniforms.uTint = o.tint!;
+      sh.vertexShader = 'attribute float clothMask;\nvarying float vCloth;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCloth = clothMask;');
+    }
+    sh.fragmentShader = 'uniform float uDrain;\n' + (tinted ? 'uniform vec3 uTint;\nvarying float vCloth;\n' : '') + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
+        ${tinted ? TINT_GLSL : ''}
         { float vlL = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(vlL) * vec3(.97, .98, 1.03), uDrain); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { float rimK = 1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
           totalEmissiveRadiance += diffuseColor.rgb * ${o.fill.toFixed(3)} + (diffuseColor.rgb * .5 + vec3(.5, .47, .42)) * pow(rimK, 3.) * ${o.rim.toFixed(3)}; }`);
   };
-  m.customProgramCacheKey = () => 'vl-person-' + o.key;
+  m.customProgramCacheKey = () => 'vl-person-' + o.key + (tinted ? '-tint' : '');
   keepOnClone(m);
   return m;
 }
+
+/** (task PM2) the cloth's tint: the colour to hue, saturation, value; turned and scaled; back; mixed in by the mask */
+const TINT_GLSL = `if (vCloth > .002) { vec3 c = diffuseColor.rgb;
+  vec4 K = vec4(0., -1. / 3., 2. / 3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+  float d = q.x - min(q.w, q.y); vec3 hsv = vec3(abs(q.z + (q.w - q.y) / (6. * d + 1e-10)), d / (q.x + 1e-10), q.x);
+  hsv.x = fract(hsv.x + uTint.x); hsv.y = clamp(hsv.y * uTint.y, 0., 1.); hsv.z *= uTint.z;
+  vec3 rgb = hsv.z * mix(vec3(1.), clamp(abs(fract(hsv.xxx + vec3(1., 2. / 3., 1. / 3.)) * 6. - 3.) - 1., 0., 1.), hsv.y);
+  diffuseColor.rgb = mix(c, rgb, vCloth); }`;
 
 const files = new Map<Who, Promise<T.Object3D>>();
 function loadFile(who: Who) {
@@ -83,15 +110,21 @@ function loadFile(who: Who) {
   if (!p) { p = loaderFor().loadAsync(`/characters/${who}.glb`).then(g => g.scene); files.set(who, p); }
   return p;
 }
+const madeGeo = new Map<Who, T.BufferGeometry[]>();
+/** (task PM2) the time the real people's updates take (ms, summed; probes read window.__vlPeopleTime) */
+export const PEOPLE_TIME = { ms: 0, calls: 0 };
+/** (task PM2) the distances (m, from the lens) past which a person's bones are set 30 and 20 times a second */
+export const PEOPLE_LOD = { near: 7, far: 12 };
+(window as any).__vlPeopleTime = PEOPLE_TIME;
 /** start loading the files early (the people are built before they arrive and appear when they do) */
 export function preloadPeople(list: Who[] = ['mira', 'elder']) { for (const w of list) loadFile(w).catch(() => {}); }
 
 /** a real person: `library` the shared clips (Idle, Talk, Stroll); `seed` their own rhythm */
-export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1): RealPerson {
-  const rig = RIGS[who], L = PEOPLE_LOOK, F = PEOPLE_FACE;
+export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, variant: PersonVariant = {}): RealPerson {
+  const rig = RIGS[who], L = PEOPLE_LOOK, F = rig.painted ? TOWN_FACE : PEOPLE_FACE;
   let s = Math.floor(seed * 7919) % 2147483646 + 1; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const root = new T.Group(); root.name = 'Townsperson'; root.userData.fade = { halfW: .38, y0: 0, y1: rig.height + .1, dither: true };
-  const body = new T.Group(); root.add(body);
+  const body = new T.Group(); root.add(body); if (variant.scale && variant.scale !== 1) body.scale.setScalar(variant.scale);
   // ── the skeleton, from the rig: no turn at rest ──
   const bones: Record<string, T.Bone> = {}, at: Record<string, T.Vector3> = {};
   const names = Object.keys(rig.bones);
@@ -103,11 +136,12 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
   const head = bones.Head;
   const headTop = new T.Object3D(); headTop.position.set(0, rig.headTop[1] - at.Head.y + .08, 0); head.add(headTop);
   const eyeL = bones.EyeL, eyeR = bones.EyeR, lidL = bones.LidL, lidR = bones.LidR;
-  const lidClose = T.MathUtils.degToRad(rig.lidClose) * F.lidOver;
+  const lidClose = T.MathUtils.degToRad(rig.lidClose ?? 0) * F.lidOver;
   const curlAx = { L: toBody(rig.curl.L).normalize(), R: toBody(rig.curl.R).normalize() };
 
   // ── the colour leaving (shared by every material of this person) ──
   const drain = { value: 0 };
+  const tint = variant.tint ? { value: new T.Vector3(...variant.tint) } : null;
   let ready = false;
   const morph: { dict: Record<string, number>; inf: number[] }[] = [];
   loadFile(who).then(scene => {
@@ -117,28 +151,41 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
     const order = src[0].skeleton.bones.map(b => b.name).filter(n => bones[n]);
     const inv = order.map(n => new T.Matrix4().makeTranslation(-at[n].x, -at[n].y, -at[n].z));
     const skeleton = new T.Skeleton(order.map(n => bones[n]), inv);
-    for (const sm of src) {
-      const fileOrder = sm.skeleton.bones.map(b => b.name);
-      const g = sm.geometry.clone(), mw = new T.Matrix4().makeRotationY(Math.PI).multiply(sm.matrixWorld); g.applyMatrix4(mw);
-      // applyMatrix4 leaves the shapes alone: their offsets (relative) turn with the linear part, their normals likewise
-      const lin = new T.Matrix3().setFromMatrix4(mw), nrm = new T.Matrix3().getNormalMatrix(mw);
-      for (const a of (g.morphAttributes.position ?? []) as T.BufferAttribute[]) a.applyMatrix3(lin);
-      for (const a of (g.morphAttributes.normal ?? []) as T.BufferAttribute[]) a.applyNormalMatrix(nrm);
-      // the file's joint order may differ per piece: map its joints onto ours
-      const si = g.getAttribute('skinIndex');
-      for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) si.setComponent(i, c, Math.max(0, order.indexOf(fileOrder[si.getComponent(i, c)])));
+    // (task PM2) the turned, re-indexed geometry is made once per model and shared by everyone made from it (a crowd)
+    let made = madeGeo.get(who);
+    if (!made) {
+      made = src.map(sm => {
+        const fileOrder = sm.skeleton.bones.map(b => b.name);
+        const g = sm.geometry.clone(), mw = new T.Matrix4().makeRotationY(Math.PI).multiply(sm.matrixWorld); g.applyMatrix4(mw);
+        // applyMatrix4 leaves the shapes alone: their offsets (relative) turn with the linear part, their normals likewise
+        const lin = new T.Matrix3().setFromMatrix4(mw), nrm = new T.Matrix3().getNormalMatrix(mw);
+        for (const a of (g.morphAttributes.position ?? []) as T.BufferAttribute[]) a.applyMatrix3(lin);
+        for (const a of (g.morphAttributes.normal ?? []) as T.BufferAttribute[]) a.applyNormalMatrix(nrm);
+        // the file's joint order may differ per piece: map its joints onto ours
+        const si = g.getAttribute('skinIndex');
+        for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) si.setComponent(i, c, Math.max(0, order.indexOf(fileOrder[si.getComponent(i, c)])));
+        // (task PM2) the cloth mask (the file's vertex colour, red) as an attribute of its own; the colour itself is not drawn
+        const col = g.getAttribute('color');
+        if (col) { const mk = new Float32Array(col.count); for (let i = 0; i < col.count; i++) mk[i] = col.getX(i); g.setAttribute('clothMask', new T.BufferAttribute(mk, 1)); g.deleteAttribute('color'); }
+        return g;
+      });
+      madeGeo.set(who, made);
+    }
+    src.forEach((sm, si0) => {
+      const g = made![si0];
       const src0 = sm.material as T.MeshStandardMaterial, eyes = /Eyes$/.test(src0.name);
       const mat = eyes ? painted({ map: src0.map, key: who + '-eyes', drain, fill: L.eyeFill, rim: 0 })
-        : painted({ map: src0.map, normalMap: src0.normalMap, key: who, drain, fill: L.fill, rim: L.rim });
+        : painted({ map: src0.map, normalMap: src0.normalMap, key: rig.painted ? 'town' : who, drain, fill: L.fill, rim: L.rim,
+            tint: g.getAttribute('clothMask') ? tint ?? { value: new T.Vector3(0, 1, 1) } : null, side: rig.painted ? T.DoubleSide : T.FrontSide });
       const m = new T.SkinnedMesh(g, mat); m.name = who + (eyes ? '-eyes' : '');
-      m.castShadow = !eyes; m.receiveShadow = false;
+      m.castShadow = !eyes && variant.shadow !== false; m.receiveShadow = false;
       m.frustumCulled = true; m.boundingSphere = new T.Sphere(new T.Vector3(0, rig.height * .55, 0), rig.height * .8);
       if (sm.morphTargetDictionary && sm.morphTargetInfluences) {
         m.morphTargetDictionary = { ...sm.morphTargetDictionary }; m.morphTargetInfluences = sm.morphTargetInfluences.map(() => 0);
         morph.push({ dict: m.morphTargetDictionary, inf: m.morphTargetInfluences });
       }
       body.add(m); m.bind(skeleton, new T.Matrix4()); if (!eyes) seenBy(m);
-    }
+    });
     ready = true;
   }).catch(e => console.warn(`[people] ${who} unavailable`, e));
 
@@ -164,7 +211,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
   // breath, shift and stance of their own; feet that stay down; eyes that lead the head
   const order = names.map(n => bones[n]);
   const bm = createBodyMotion({ root, body, bones, order, clips, adapt, rnd, skip: ['Wave'], more: library, gaze: PEOPLE_GAZE,
-    life: { ...PEOPLE_LIFE[who], phase: rnd(), side: (PEOPLE_LIFE[who].side ?? 1) * (rnd() < .5 ? 1 : -1) } });
+    life: who === 'mira' || who === 'elder' ? { ...PEOPLE_LIFE[who], phase: rnd(), side: (PEOPLE_LIFE[who].side ?? 1) * (rnd() < .5 ? 1 : -1) } : townLife(rnd) });
   const { actions } = bm; actions.Wave?.setLoop(T.LoopOnce, 1);
   let waving: T.AnimationAction | null = null, standK = 1;
 
@@ -184,7 +231,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
   const soulWant = new T.Vector2(), soulNow = new T.Vector2();
   const sway = PEOPLE_CLOTH, clothA = rig.cloth.map(() => 0), clothV = rig.cloth.map(() => 0); let lastYaw = 0, swayT = rnd() * 20;
   let offer = 0; const present = new T.Quaternion().setFromEuler(new T.Euler(.98, 0, .12)), unfold = new T.Quaternion().setFromEuler(new T.Euler(1.21, 0, 0));
-  let seenAt = performance.now(), camDist = 0, owed = 0;
+  let seenAt = performance.now(), camDist = 0, owed = (seed % 7) / 7 * .05;   // (PM2: each on its own beat when set less often)
   // drawn this moment (the body's onBeforeRender, once loaded): a person off screen or far off is moved at 10 Hz
   const seenBy = (m: T.Object3D) => { m.onBeforeRender = (_r, _s, cam) => { seenAt = performance.now(); camDist = cam.position.distanceTo(root.getWorldPosition(seenP)); }; };
   const seenP = new T.Vector3();
@@ -208,9 +255,15 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
     },
     curl(l, r) { curlWant = [l, r]; },
     eyesAt(out) { return head.localToWorld(out.set(0, rig.eyes.L[1] - at.Head.y, -rig.eyes.L[2] - at.Head.z)); },
-    update(dt, moving, reduced, still = 0) {
+    update(dt, moving, reduced, still = 0) { const t0 = performance.now(); try { update(dt, moving, reduced, still); } finally { PEOPLE_TIME.ms += performance.now() - t0; PEOPLE_TIME.calls++; } },
+  };
+  function update(dt: number, moving: number, reduced: boolean, still = 0) {
+    {
       owed += dt;
       if ((performance.now() - seenAt > 250 || camDist > 18) && owed < .1) return;
+      // (task PM2) a crowd of them: further off, their bones are set less often (each on its own beat): 30 a second past
+      // PEOPLE_LOD.near metres, 20 past PEOPLE_LOD.far; up close every frame (their roots move every frame regardless)
+      if (camDist > PEOPLE_LOD.near && owed < (camDist > PEOPLE_LOD.far ? 1 / 20 : 1 / 30)) return;
       dt = Math.min(owed, .1); owed = 0;
       soulNow.x += (soulWant.x - soulNow.x) * Math.min(1, dt * 2.2); soulNow.y += (soulWant.y - soulNow.y) * Math.min(1, dt * 1.2);
       drain.value = soulNow.y;
@@ -284,8 +337,10 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
       const [blink, open, smile, browUp, browSad, gx, gy] = fv;
       const lid = T.MathUtils.clamp(blink + emptyK * F.heavy, -.3, 1);
       const yawE = -gx * F.eyeYaw * (1 - emptyK * .8), pitchE = gy * F.eyePitch;
-      for (const eb of [eyeL, eyeR]) eb.quaternion.setFromEuler(e.set(pitchE, yawE, 0, 'YXZ'));
-      for (const lb of [lidL, lidR]) lb.quaternion.setFromEuler(e.set(-Math.max(0, lid) * lidClose + Math.min(0, pitchE) * F.lidFollow, yawE * .3, 0, 'YXZ'));
+      for (const eb of [eyeL, eyeR]) eb?.quaternion.setFromEuler(e.set(pitchE, yawE, 0, 'YXZ'));
+      for (const lb of [lidL, lidR]) lb?.quaternion.setFromEuler(e.set(-Math.max(0, lid) * lidClose + Math.min(0, pitchE) * F.lidFollow, yawE * .3, 0, 'YXZ'));
+      // (task PM2) a painted face: the lids are a shape; the eyes, paint, stay; looking down lowers the lids a little
+      if (rig.painted) setShape('blink', T.MathUtils.clamp(Math.max(0, lid) + Math.max(0, -pitchE) * F.lidFollow * .8, 0, 1));
       const sm = smile + F.neutral;
       setShape('smile', sm > 0 ? sm : sm * F.down); setShape('press', Math.max(0, -sm) * F.press);
       setShape('open', open * F.openMax); setShape('browUp', browUp); setShape('browSad', browSad);
@@ -296,8 +351,8 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1):
         setShape('press', Math.max(lipOut.press, Math.max(0, -sm) * F.press));
         setShape('smile', (sm > 0 ? sm : sm * F.down) + lipOut.smile);
       }
-    },
-  };
+    }
+  }
   root.userData.person = me;
   return me;
 }

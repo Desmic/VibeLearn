@@ -33,3 +33,21 @@ construction; cloth by region) → `hang` (the arms lowered from the A-pose, app
 
 In the game: `src/people/real-people.ts` (the loader; a person answers the townsfolk calls), `src/people/people-acting.ts`
 (the look, the face's numbers, the motions by name, the cloth sway).
+
+## The town's five (task PM2, 20 Dec 2026): `build_meshy_person.py`
+
+The baker, gardener, tuner, weaver and kite-rider were made and rigged by Meshy from the agreed concept sheet (raw files in
+`assets/third-party/meshy/20261220/`, read only). One script turns each rigged GLB into a game person; the differences
+between them are data at its top (`PEOPLE`: height, eyes, brows, mouth, chin, whether the lips part, extra bones).
+
+    "E:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup --python build_meshy_person.py -- <who> [upto] [start]
+
+Stages: load (the rigged GLB) · low (to ~8.2k tris, face, hands and head kept finer) · lips (the mouth and brows made finer,
+the lips cut apart along their painted line) · rig (Meshy's 66 Mixamo joints onto our 21 clip bones, weights carried over;
+the gardener's dress chains become ClothF/ClothB) · hang (arms lowered as PM1) · material (colour and normal at 1024) ·
+face (lid shells closing by the shape `blink`, a dark inside of the mouth; shapes smile, open, press, browUp, browSad) ·
+mask (the cloth, as a vertex colour, for the game's tint) · export (Draco, WebP, Meshy's XMP kept in asset.extras) · save.
+Writes `public/characters/<who>.glb|json`, `src/people/rigs/<who>.ts` and `<who>.blend` here (`*.blend1` stays out of git).
+
+The faces are Meshy's paint on a coarse mesh: the eyes are painted and cannot turn; the lids close; the mouth smiles a little
+and opens a little (weaver, baker, gardener: a dark gap; tuner and kite-rider: the jaw and beard move, the painted grin stays).

@@ -28,6 +28,11 @@ export const PEOPLE_FACE = {
   },
 };
 
+/** (task PM2) the townspeople's painted faces (Meshy's): they smile a little at rest as painted, so rest is the paint
+ *  (`neutral` 0); the lids close by a shape (`lidOver` is not used); the mouth opens a little less (its parting is cut in
+ *  a few large painted triangles) */
+export const TOWN_FACE = { ...PEOPLE_FACE, neutral: 0, down: .6, press: .8, openMax: .55, heavy: .3 };
+
 export type Motion = 'breathe' | 'walk' | 'dome' | 'offer' | 'go' | 'emptied' | 'plant' | 'turn';
 
 const P = (o: Record<string, [number, number, number]>) => o;
@@ -104,6 +109,14 @@ export const PEOPLE_LIFE: Record<'mira' | 'elder', LifeNumbers> = {
   elder: { breath: { rate: .21, amp: .024 }, shift: { secs: 12, travel: .015, roll: .025 }, side: -1,
     stance: { Spine: [-.07, 0, 0], Chest: [-.06, 0, 0], Neck: [.06, 0, 0], Head: [.03, 0, -.04], UpperArmL: [.05, 0, .03], LowerArmL: [.24, 0, 0], UpperArmR: [.05, 0, -.03], LowerArmR: [.28, 0, 0] } },
 };
+/** (task PM2) the townspeople: each one's breath, weight shift and stance drawn from these ranges by their seed (as
+ *  TOWNSFOLK_LIFE in townsfolk-rig.ts): some stand up, some stoop, elbows soft or straight, the head tipped */
+export const TOWN_LIFE = { rate: [.2, .3], amp: [.018, .03], secs: [7, 13], travel: [.012, .026], roll: [.02, .045], elbow: [.08, .28], tilt: [-.05, .05], stoop: [-.07, .02], chest: [-.03, .04] };
+export function townLife(rnd: () => number): LifeNumbers {
+  const L = TOWN_LIFE, pick = (r: number[]) => r[0] + rnd() * (r[1] - r[0]), elbow = pick(L.elbow);
+  return { breath: { rate: pick(L.rate), amp: pick(L.amp) }, shift: { secs: pick(L.secs), travel: pick(L.travel), roll: pick(L.roll) }, side: rnd() < .5 ? 1 : -1, phase: rnd(),
+    stance: { Spine: [pick(L.stoop), 0, 0], Chest: [pick(L.chest), 0, 0], Head: [0, 0, pick(L.tilt)], LowerArmL: [elbow * (.7 + rnd() * .6), 0, 0], LowerArmR: [elbow * (.7 + rnd() * .6), 0, 0] } };
+}
 /** their eyes and head (kit/motion-layers.ts createGaze): the eyes' reach is the face rig's (PEOPLE_FACE eyeYaw, eyePitch) */
 export const PEOPLE_GAZE: GazeNumbers = { ...GAZE, eyes: [.34, .2], glance: [.6, .13], glanceEvery: [1.8, 4.6], headRate: 6 };
 

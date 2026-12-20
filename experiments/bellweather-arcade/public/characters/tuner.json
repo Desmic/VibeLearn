@@ -1,0 +1,180 @@
+{
+ "height": 1.75,
+ "tris": 9526,
+ "hips": 0.93994,
+ "bones": {
+  "Hips": [
+   0.00342,
+   0.93994,
+   0.07861
+  ],
+  "Spine": [
+   0.00342,
+   1.06629,
+   0.05811
+  ],
+  "Chest": [
+   0.00487,
+   1.31897,
+   -0.02523
+  ],
+  "Neck": [
+   0.00342,
+   1.37943,
+   -0.00595
+  ],
+  "Head": [
+   0.00342,
+   1.46242,
+   -0.01128
+  ],
+  "UpperArmL": [
+   0.18122,
+   1.3356,
+   -0.0324
+  ],
+  "LowerArmL": [
+   0.22092,
+   1.08491,
+   -0.0147
+  ],
+  "HandL": [
+   0.25723,
+   0.85571,
+   0.0256
+  ],
+  "FingersL": [
+   0.26445,
+   0.73148,
+   0.04325
+  ],
+  "FingerTipsL": [
+   0.26118,
+   0.70813,
+   0.04503
+  ],
+  "UpperArmR": [
+   -0.18499,
+   1.32805,
+   -0.0225
+  ],
+  "LowerArmR": [
+   -0.22586,
+   1.07,
+   -0.00427
+  ],
+  "HandR": [
+   -0.26089,
+   0.84887,
+   0.03461
+  ],
+  "FingersR": [
+   -0.26856,
+   0.73555,
+   0.05
+  ],
+  "FingerTipsR": [
+   -0.26654,
+   0.71332,
+   0.05162
+  ],
+  "UpperLegL": [
+   0.0933,
+   0.89871,
+   0.0204
+  ],
+  "LowerLegL": [
+   0.11357,
+   0.48658,
+   0.00715
+  ],
+  "FootL": [
+   0.13282,
+   0.12728,
+   -0.02981
+  ],
+  "UpperLegR": [
+   -0.11496,
+   0.90173,
+   0.0204
+  ],
+  "LowerLegR": [
+   -0.12439,
+   0.49957,
+   0.00611
+  ],
+  "FootR": [
+   -0.18629,
+   0.12866,
+   -0.02963
+  ]
+ },
+ "parents": {
+  "Hips": null,
+  "Spine": "Hips",
+  "Chest": "Spine",
+  "Neck": "Chest",
+  "Head": "Neck",
+  "UpperArmL": "Chest",
+  "LowerArmL": "UpperArmL",
+  "HandL": "LowerArmL",
+  "FingersL": "HandL",
+  "FingerTipsL": "FingersL",
+  "UpperArmR": "Chest",
+  "LowerArmR": "UpperArmR",
+  "HandR": "LowerArmR",
+  "FingersR": "HandR",
+  "FingerTipsR": "FingersR",
+  "UpperLegL": "Hips",
+  "LowerLegL": "UpperLegL",
+  "FootL": "LowerLegL",
+  "UpperLegR": "Hips",
+  "LowerLegR": "UpperLegR",
+  "FootR": "LowerLegR"
+ },
+ "eyes": {
+  "R": [
+   -0.0336,
+   1.6028,
+   0.08
+  ],
+  "L": [
+   0.0324,
+   1.6028,
+   0.08
+  ]
+ },
+ "mouth": [
+  0.0,
+  1.5317,
+  0.1
+ ],
+ "headTop": [
+  0.0,
+  1.73997,
+  0.0
+ ],
+ "shapes": [
+  "blink",
+  "smile",
+  "open",
+  "press",
+  "browUp",
+  "browSad"
+ ],
+ "cloth": [],
+ "curl": {
+  "L": [
+   0.3421,
+   -0.12231,
+   -0.93167
+  ],
+  "R": [
+   0.347,
+   0.11361,
+   0.93096
+  ]
+ },
+ "painted": true,
+ "slit": false
+}
