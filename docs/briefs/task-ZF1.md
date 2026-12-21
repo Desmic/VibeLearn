@@ -23,7 +23,7 @@ Keep your own `experiments/bellweather-arcade/TASK-ZF1-NOTES.md`.
    Is the smile in the mesh at rest, painted in the texture, a shape that moves too little, or the forced
    `press`? Say which, with stills.
 2. **Make the model able to say it.** In the model's own source (`authoring/characters/zip-v4/build_zip_v4.py`,
-   `zip-v4.blend`; `TASK-ZC4-NOTES.md` says how it was built and exported): a rest mouth that says nothing
+   `zip-v4.blend`; `TASK-ZC5-NOTES.md` says how it was built and exported): a rest mouth that says nothing
    (level corners), and `frown` and `browSad` shapes strong enough to read at the scene's distances at 844x390.
    Keep everything else about him: his looks were judged by Desmic and stay. Back up before changing
    (copy beside the original with `-before-zf1` in the name; do not delete anything).
