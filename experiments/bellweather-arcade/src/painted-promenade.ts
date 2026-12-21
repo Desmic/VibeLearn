@@ -7,6 +7,10 @@ import { obliqueNear } from './kit/oblique';
 import { mirrorWindow, drawWindow } from './kit/mirror-window';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry32 } from './vendor/rng';
+import { styledWater, WaterMask } from './kit/styled-water';
+import { POOL_WATER } from './worlds/first-words-water';
+import { quality } from './quality';
+import { waterFeelers } from './court-garden';
 
 // Promenade dressing for `render=painted`, echoing the reference's lived-in
 // plaza: a reflecting lily pool with a ceramic rim, fallen blossom petals,
@@ -198,9 +202,22 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
     target.texture.colorSpace = T.SRGBColorSpace;
     reflector = { target, cam: rayAll(new T.PerspectiveCamera()) };   // (it sees the late layer too: kit/late-pass.ts)
   }
-  const water = new T.Mesh(new T.PlaneGeometry(w, d), waterMaterial(opts.sunDir, reflector?.target.texture ?? null));
-  (water.material as T.ShaderMaterial).uniforms.uSize.value.set(w, d);
-  water.rotation.x = -Math.PI / 2; water.position.set(cx, pool.y, cz); root.add(water);
+  // (task WT1) the pool's water is the MIT stylised water (kit/styled-water.ts) in the court's palette (worlds/first-words-water.ts),
+  // the mirror mixed into its sky band on High; `?water=old` draws the painted water below as before
+  const oldWater = new URLSearchParams(location.search).get('water') === 'old';
+  let water: T.Mesh, styled: ReturnType<typeof styledWater> | null = null;
+  if (oldWater) {
+    water = new T.Mesh(new T.PlaneGeometry(w, d), waterMaterial(opts.sunDir, reflector?.target.texture ?? null));
+    (water.material as T.ShaderMaterial).uniforms.uSize.value.set(w, d);
+    water.rotation.x = -Math.PI / 2; water.position.set(cx, pool.y, cz); water.name = 'promenade-pool'; root.add(water);
+  } else {
+    const mask = new WaterMask(pool.x0 - .2, pool.x1 + .2, pool.z0 - .2, pool.z1 + .2, 48); mask.paintRect(cx, cz, w / 2, d / 2, .75, .22);
+    const geo = new T.PlaneGeometry(w, d); geo.rotateX(-Math.PI / 2); geo.translate(cx, pool.y, cz);
+    styled = styledWater({ geometry: geo, mask, look: POOL_WATER, tier: quality().tier, y: pool.y, mirror: reflector?.target.texture ?? null, rippleSpeed: .5, seed: 12 });
+    water = styled.mesh; water.name = 'promenade-pool'; root.add(water);
+  }
+  const waterU = (water.material as T.ShaderMaterial).uniforms;
+  const feelers = styled ? waterFeelers(scene) : null, feltAt = new T.Vector3();
   const rimMat = new T.MeshStandardMaterial({ color: '#efe2c9', roughness: .75 });
   const rimH = .36, rimW = .32;
   for (const [x, z, sx, sz] of [[cx, pool.z0 - rimW / 2, w + rimW * 2, rimW], [cx, pool.z1 + rimW / 2, w + rimW * 2, rimW], [pool.x0 - rimW / 2, cz, rimW, d], [pool.x1 + rimW / 2, cz, rimW, d]] as const) {
@@ -229,9 +246,9 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
     /** the pool's mirror is drawn (High); the benchmark's "pool reflection" switch turns it off to measure it */
     get hasReflection() { return !!reflector; },
     get reflections() { return reflOn; },
-    set reflections(on: boolean) { reflOn = on; (water.material as T.ShaderMaterial).uniforms.uHasRefl.value = reflector && on ? 1 : 0; },
+    set reflections(on: boolean) { reflOn = on; waterU.uHasRefl.value = reflector && on ? 1 : 0; },
     tick(dt: number) {
-      t += dt; (water.material as T.ShaderMaterial).uniforms.uTime.value = t;
+      t += dt; if (styled) { styled.tick(dt); if (dt > 0 && root.visible) for (const f of feelers!(dt)) { f.getWorldPosition(feltAt); styled.feel(f, feltAt, dt); } } else waterU.uTime.value = t;
       for (const s of sway) { s.cloth.rotation.y = Math.sin(t * .8 + s.ph) * .12; s.cloth.rotation.x = Math.sin(t * 1.1 + s.ph) * .03; }
     },
     // High tier: render the scene mirrored across the pool plane into a small texture.
@@ -256,7 +273,7 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
       // clip at the water by the projection, not by the renderer's clipping planes: those changed every material's
       // shader program twice a frame (task J). (Only the depth row changes: reflView above stays the texture lookup.)
       const bias = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
-      const lookup = (water.material as T.ShaderMaterial).uniforms.uReflMatrix.value.copy(bias).multiply(reflView);
+      const lookup = waterU.uReflMatrix.value.copy(bias).multiply(reflView);
       // (task MT1) only the part of the mirror's texture the water reads (its corners, plus the ripples' .0125 uv) is drawn,
       // and the mirrored view is culled to it; `mirrorwin=0` draws all of it as before
       const win = opts.mirrorWindow === false ? null : mirrorWindow(lookup, poolCorners, target.width, .0125);

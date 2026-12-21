@@ -1,4 +1,5 @@
 import type { HalfGardenSpec } from '../kit/half-garden';
+import { CHANNEL_WATER } from './first-words-water';
 
 // The town court as a half garden (task GC1; paintings 39 and 42, the world bible's town court): water out of the pool runs
 // in an open channel across the court's south end to a reed bed by the west wall, with stepping stones where the walks cross
@@ -28,6 +29,7 @@ export const COURT_GARDEN: Omit<HalfGardenSpec, 'low'> = {
     // where the walks cross it: the bridge's walk north (x 1) and the wake spot's walk to the bare bed (x -.6)
     stones: [[.95, 3.92, .34], [1.3, 4.58, .32], [-.75, 3.86, .33], [-.45, 4.46, .3]],
     spill: { from: [4.02, .47, 6.95], to: [3.66, WATER_Y + .01, 6.95], width: .7 },
+    styled: CHANNEL_WATER,   // (task WT1: kit/styled-water.ts; `?water=old` the plain stream shader)
   },
   reeds: [{ at: [-7.25, 2.95], rx: .9, rz: .9, count: 46, height: 1.25, y: .13 }],
   // (task OA1) the nest wall beyond the east wall is gone: the east side faces the wall of water, open over a low rail; the

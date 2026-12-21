@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { runLakeWallAddOns } from './wall-spray';
 
 // A lake that bends up into the sky (task FL1): one great curved sheet of water rising behind a place, from below the
 // horizon up and over, with its far shore hanging overhead in the sun and small riders on wakes going up and down it.
@@ -318,6 +319,7 @@ export function buildLakeWall(scene: T.Object3D, o: LakeWallOpts) {
     get visible() { return root.visible; },
   };
   api.tick(0);
+  runLakeWallAddOns(api);   // (task WT1: what a game hangs on the wall, kit/wall-spray.ts: the spray at its foot)
   return api;
 }
 export type LakeWall = ReturnType<typeof buildLakeWall>;

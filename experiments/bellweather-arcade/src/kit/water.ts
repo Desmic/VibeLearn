@@ -166,7 +166,7 @@ const mistFrag = /* glsl */`
 export interface Mist { points: T.Points; puff(at: T.Vector3, r: number, n: number, size?: number, rise?: number): void; view(heightPx: number, fovDeg: number, w: number): void }
 
 /** one pool of mist for a whole world: puff() adds a billowing cloud of drops somewhere (static after build) */
-export function buildMist(scene: T.Scene, o: { max?: number; strength?: number; bow?: number } = {}): Mist {
+export function buildMist(scene: T.Object3D, o: { max?: number; strength?: number; bow?: number; falls?: boolean } = {}): Mist {
   const N = o.max ?? 2400, pos = new Float32Array(N * 3), prm = new Float32Array(N * 4); let n = 0;
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aP', new T.BufferAttribute(prm, 4)); g.setDrawRange(0, 0);
@@ -192,7 +192,8 @@ export function buildMist(scene: T.Scene, o: { max?: number; strength?: number; 
   };
   // every fall gets a billow of mist where it ends, and a little spray
   const atEnd = (at: T.Vector3, r: number) => { const rr = Math.min(r, 14); api.puff(at, rr, Math.round(Math.min(160, 24 + rr * 9)), Math.min(9, Math.max(1.6, rr * .9)), 1); };
-  fallEnds.forEach(f => atEnd(f.at, f.r)); fallSinks.push(atEnd);
+  // (task WT1) `falls: false`: a mist of its own (spray somewhere), not given the falls' billows
+  if (o.falls !== false) { fallEnds.forEach(f => atEnd(f.at, f.r)); fallSinks.push(atEnd); }
   return api;
 }
 

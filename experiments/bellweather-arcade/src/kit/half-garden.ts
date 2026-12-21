@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { waterLight, fallMaterial, ribbon, pool } from './water';
+import { styledWater, flowRibbon, WaterMask, type StyledWater, type StyledWaterLook, type WaterTier } from './styled-water';
 
 // A half garden for a built place (any game): what grows, flows and nests in a paved court, built in code from data. Open
 // water in a stone channel (a shallow rill: it is walked through, never a wall), stepping stones, a reed bed; a nest wall
@@ -19,7 +20,9 @@ export interface GardenLook {
   envelope: string; envelopeRim: string; rib: string; film: string[];
   ridge: { low: string; mid: string; high: string; rock: string };
 }
-export interface StreamSpec { path: XZ[]; y: number; width: number; curb: number; curbH: number; stones: [number, number, number][]; spill?: { from: XYZ; to: XYZ; width: number }; speed?: number }
+export interface StreamSpec { path: XZ[]; y: number; width: number; curb: number; curbH: number; stones: [number, number, number][]; spill?: { from: XYZ; to: XYZ; width: number }; speed?: number;
+  /** (task WT1) the channel's water drawn by kit/styled-water.ts in this look (else the plain stream shader) */
+  styled?: StyledWaterLook }
 export interface ReedSpec { at: XZ; rx: number; rz: number; yaw?: number; count: number; height: number; y: number }
 export interface NestWallSpec { from: XZ; to: XZ; bow: number; y: number; height: number; ends: number; thick: number; rows: number; hole: number; nests: number; birds: number; seed: number }
 export interface BreathSpec { at: XZ; yaw: number; length: number; depth: number; height: number; y: number; bench: number; mist: number; seed: number }
@@ -31,6 +34,8 @@ export interface GateSpec { at: XYZ; yaw: number; radius: number }
 export interface RidgeSpec { at: XYZ; yaw: number; width: number; depth: number; height: number; seed: number }
 export interface HalfGardenSpec {
   look: GardenLook; low: boolean;
+  /** (task WT1) the tier the styled water is drawn at (fewer octaves and ripples below High); `oldWater`: the plain stream shader */
+  waterTier?: WaterTier; oldWater?: boolean;
   stream?: StreamSpec; reeds?: ReedSpec[]; nestWall?: NestWallSpec; breath?: BreathSpec; arches?: ArchSpec[]; bridges?: BridgeSpec[];
   envelopes?: EnvelopeSpec[]; rocks?: RockSpec[]; gate?: GateSpec; ridges?: RidgeSpec[];
   /** a stone texture in metres (painted tileable), multiplied by the vertex colours; and its repeat in metres */
@@ -225,13 +230,15 @@ export interface HalfGarden {
   stats: { draws: number; tris: number };
   /** the materials that should step aside for the lens (the game applies its own fade) */
   fadeable: T.Material[];
+  /** (task WT1) the styled water bodies (the channel): the game tells them what moves through them (feel) */
+  waters: StyledWater[];
 }
 
 export function buildHalfGarden(spec: HalfGardenSpec): HalfGarden {
   const L = spec.look, group = new T.Group(); group.name = 'half-garden'; group.userData.halfGarden = true;
   const footprints: [number, number, number, number][] = [], foot = (pts: T.Vector3[], pad = 0) => { const b = new T.Box3().setFromPoints(pts); footprints.push([b.min.x - pad, b.max.x + pad, b.min.z - pad, b.max.z + pad]); };
   const clock = { value: 0 }, stone: T.BufferGeometry[] = [], leaf: T.BufferGeometry[] = [], light: T.BufferGeometry[] = [], cameraSolids: T.Object3D[] = [];
-  const ticks: ((dt: number) => void)[] = [];
+  const ticks: ((dt: number) => void)[] = [], waters: StyledWater[] = [];
   let draws = 0, tris = 0;
   const add = (o: T.Mesh | T.Points | T.InstancedMesh) => { group.add(o); draws++; const g = o.geometry; tris += (g.index ? g.index.count : g.getAttribute('position').count) / 3 * ((o as T.InstancedMesh).isInstancedMesh ? (o as T.InstancedMesh).count : 1); };
   const lowK = spec.low ? .5 : 1;
@@ -239,8 +246,19 @@ export function buildHalfGarden(spec: HalfGardenSpec): HalfGarden {
   // the stream: a curbed channel, its water carried along, stepping stones, the spill from where it starts
   if (spec.stream) {
     const S = spec.stream, path = smooth(S.path, S.y), hw = S.width / 2;
-    const water = ribbon(path, S.width);
-    const wm = streamMaterial(L.water, clock, S.speed ?? .6); const wmesh = new T.Mesh(water.geometry, wm); wmesh.name = 'garden-stream'; wmesh.renderOrder = 3; add(wmesh);
+    if (S.styled && !spec.oldWater) {
+      // (task WT1) the channel's water from the MIT stylised water (kit/styled-water.ts): carried downstream, ripples where
+      // something wades through, foam rings at the stepping stones and lapping at the curbs
+      const b = new T.Box3().setFromPoints(path), pad = hw + .4;
+      const mask = new WaterMask(b.min.x - pad, b.max.x + pad, b.min.z - pad, b.max.z + pad, 40);
+      mask.paintPath(path, hw * .7, hw * .6);
+      const sw = styledWater({ geometry: flowRibbon(path, S.width).geometry, mask, look: S.styled, tier: spec.waterTier ?? (spec.low ? 'low' : 'high'), y: S.y, flow: { halfWidth: hw },
+        foam: S.stones.map(([x, z, r]) => [x, z, r * 1.75] as [number, number, number]), rippleSpeed: .55, seed: 7 });
+      sw.mesh.name = 'garden-stream'; add(sw.mesh); waters.push(sw); ticks.push(dt => sw.tick(dt));
+    } else {
+      const water = ribbon(path, S.width);
+      const wm = streamMaterial(L.water, clock, S.speed ?? .6); const wmesh = new T.Mesh(water.geometry, wm); wmesh.name = 'garden-stream'; wmesh.renderOrder = 3; add(wmesh);
+    }
     // the bed under it (seen through the water near the banks) and the two curbs (rounded saidstone, a little proud of the paving)
     stone.push(sweep(path.map(p => p.clone().setY(S.y - .012)), [[-hw, 0], [hw, 0]], L.stoneDark));
     for (const side of [-1, 1]) {
@@ -444,7 +462,7 @@ export function buildHalfGarden(spec: HalfGardenSpec): HalfGarden {
 
   return {
     group, cameraSolids, footprints, stats: { get draws() { return draws; }, get tris() { return Math.round(tris); } } as { draws: number; tris: number },
-    fadeable: [stoneMat, leafMat],
+    fadeable: [stoneMat, leafMat], waters,
     tick(dt, screen) { clock.value += dt; for (const f of ticks) f(dt); const mu = (group.userData as any).mist; if (mu && screen) mu.uScale.value = screen.heightPx / (2 * Math.tan(screen.fovDeg * Math.PI / 360)); },
   };
 }

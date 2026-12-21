@@ -1,0 +1,33 @@
+threejs-grass-water-shaders by boona13 (https://github.com/boona13/threejs-grass-water-shaders, commit
+97fb7ea3135362dbb1ba80cdfa8fb27ec8d0b159, downloaded 21 Dec 2026 into the git-ignored
+assets/third-party/opensource/threejs-grass-water-shaders-20261221/)
+
+Used in the game's code (task WT1, 21 Dec 2026): src/kit/styled-water.ts is derived from its src/water/ files
+(WaterPlane.ts, WaterMask.ts, WaterNoiseLUT.ts, waterShader.glsl.ts): the noise look-up and its generator, the mask
+painting, and the water shader (normals from the look-up, ripples, fresnel, sky band, foam rings, shoreline edge,
+specular, shore glow, shadow term). The copyright and permission notice is also kept at the top of that file. The
+changes made for the game are listed there.
+
+License: MIT
+
+MIT License
+
+Copyright (c) 2026 boona13
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
