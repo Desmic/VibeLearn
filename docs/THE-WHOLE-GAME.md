@@ -94,7 +94,11 @@ So:
   wanted becomes the likely one.
 - **Say it again with one change.** His last few sentences stay on the ribbon; tap one bead in an old sentence to
   swap it and say it again. A favourite is one tap.
-- **Voice and typing are extras** for whoever wants them, on any device.
+- **Voice and typing** are for whoever wants them, on any device. **Since 21 December (Desmic) voice is more than
+  an extra:** "the people who can use their microphone in private ... can play the whole game using their
+  controllers, keyboard, or mouse, along with their voice ... It will also amplify the emotion and play and fun."
+  Hands move and act, the voice brings up words and powers (section 2.9). The ring, drawn as the wheel, reaches
+  everything the voice does, so nobody has to speak. Not built yet: controller support.
 - **The cost shows before it is paid:** as a sentence is built, the beads it will take light on the ring, and a
   ghost of the thing stands where it will land.
 
