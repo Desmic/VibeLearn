@@ -98,13 +98,16 @@ export function airLights(spots: [number, number, number][], parent: T.Object3D,
 /** (ninth pass) a path of the world's own making (OA_LIGHT_PATH): a band of light inlaid in the paving, two fine lines and a row of
  *  glyph inlays, brightening toward where it leads (+v, the plane's far end along -z) and a slow pulse running that way */
 let inlayTex: T.CanvasTexture | null = null;
-export function lightPath(len: number, w: number) {
-  const L = OA_LIGHT_PATH;
+function inlayTexture() {
   if (!inlayTex) { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d')!;
     g.strokeStyle = g.fillStyle = '#ffffff'; g.globalAlpha = 1; g.fillRect(6, 0, 4, 256); g.fillRect(118, 0, 4, 256);
     g.globalAlpha = .75; for (let i = 0; i < 4; i++) { drawGlyph(g, 64, 32 + i * 64, 34, 400 + i * 13); }
     g.globalAlpha = .35; g.fillRect(20, 0, 1.5, 256); g.fillRect(106.5, 0, 1.5, 256);
     inlayTex = new T.CanvasTexture(c); inlayTex.wrapT = T.RepeatWrapping; inlayTex.colorSpace = T.SRGBColorSpace; }
+  return inlayTex;
+}
+export function lightPath(len: number, w: number) {
+  const L = OA_LIGHT_PATH; inlayTexture();
   const uni = { uT: { value: 0 }, uMap: { value: inlayTex }, uRep: { value: len / (w * 2) }, uCol: { value: new T.Color(L.color) }, uLo: { value: L.lo }, uHi: { value: L.hi } };
   const mat = new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -345,4 +348,69 @@ export function hangingRock(o: { lit: string; mid: string; shade: string; deep: 
   const tip = pos.length / 3; pos.push(0, -o.depth * 1.08, 0); col.push(cD.r, cD.g, cD.b); for (let j = 0; j < S; j++) idx.push(R * S + j, R * S + (j + 1) % S, tip);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
   const out = g.toNonIndexed(); out.computeVertexNormals(); return out;
+}
+
+/** (tenth pass) the flight school (city/flight-school.ts, painting 34's red ship, vertex-painted) seen from the seal: its wind
+ *  catchers all one flat red and its glazing one yellow. Repainted once at run time, in its own vertex colours: each catcher (found
+ *  by where its faces sit, in cells of `cell` m) takes one of the blade reds, each run of glazing one of the glaze tones, both
+ *  shaded by the old value so the painted folds stay. Safe to run again (marked). */
+export function repaintFlightSchool(fs: T.Object3D, L: { blades: string[]; glaze: string[]; cell: number; glazeMix: number }) {
+  if (fs.userData.oaRepaint) return 0; fs.userData.oaRepaint = 1;
+  const B = L.blades.map(h => new T.Color(h)), G = L.glaze.map(h => new T.Color(h)), c = new T.Color(); let n = 0;
+  const hash = (x: number, y: number, z: number) => { const h = Math.sin(Math.floor(x / L.cell) * 127.1 + Math.floor(y / L.cell) * 311.7 + Math.floor(z / L.cell) * 74.7) * 43758.5453; return h - Math.floor(h); };
+  fs.traverse(o => { const me = o as T.Mesh; const col = me.isMesh ? me.geometry.attributes.color as T.BufferAttribute : null, pos = me.isMesh ? me.geometry.attributes.position : null; if (!col || !pos) return;
+    for (let i = 0; i + 2 < col.count; i += 3) {
+      c.setRGB(col.getX(i), col.getY(i), col.getZ(i)); const r = c.r, g = c.g, b = c.b, l = Math.max(r, g, b);
+      const red = r - Math.max(g, b) > .3, yel = r > .7 && g > .5 && b < .45 && g < r;
+      if (!red && !yel) continue;
+      const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, cy = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3, cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
+      const k = hash(cx, cy, cz);
+      if (red) c.copy(B[Math.floor(k * B.length) % B.length]).multiplyScalar(.75 + l * .3);
+      else c.setRGB(r, g, b).lerp(G[Math.floor(k * G.length) % G.length], L.glazeMix);
+      for (let j = 0; j < 3; j++) col.setXYZ(i + j, c.r, c.g, c.b); n++; }
+    col.needsUpdate = true; });
+  return n;
+}
+
+/** (tenth pass) the court's painted runner (a winding strip of the old floor, its red carried in its vertex colours) laid again as
+ *  the Gate's path: pale setts in staggered rows (world space, the Gate's sizes and tones), and in them the same inlay of light
+ *  (two edge lines and the glyphs, from the Gate path's own canvas) brightening toward where it leads (north, -z) with the pulse
+ *  running that way. Drawn on the strip's own geometry; `across` (0 to 1 over the strip's width at each z) is worked out here
+ *  from its vertices. The old strip is hidden by the caller. */
+export function courtLightPath(src: T.Mesh) {
+  const L = OA_LIGHT_PATH, P = OA_GATE_PLACE.path; src.updateMatrixWorld(true);
+  const g = src.geometry.clone(); g.applyMatrix4(src.matrixWorld); g.deleteAttribute('color');
+  const pos = g.attributes.position, bins = new Map<number, [number, number]>(), bz = (z: number) => Math.round(z / .5);
+  for (let i = 0; i < pos.count; i++) { const k = bz(pos.getZ(i)), x = pos.getX(i), b = bins.get(k); if (b) { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); } else bins.set(k, [x, x]); }
+  const across = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) { const k = bz(pos.getZ(i)); let lo = Infinity, hi = -Infinity;
+    for (let d = -1; d <= 1; d++) { const b = bins.get(k + d); if (b) { lo = Math.min(lo, b[0]); hi = Math.max(hi, b[1]); } }
+    across[i] = hi - lo > .2 ? (pos.getX(i) - lo) / (hi - lo) : .5; }
+  g.setAttribute('oaAcross', new T.BufferAttribute(across, 1));
+  const cols = P.colors.map(h => new T.Color(h));
+  const uni = { uOaLpT: { value: 0 }, uOaLpMap: { value: inlayTexture() }, uOaLpCol: { value: new T.Color(L.color) }, uOaLpC: { value: cols } };
+  const m = new T.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, uni);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float oaAcross; varying float vOaAc; varying vec3 vOaLpW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vOaAc = oaAcross; vOaLpW = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uOaLpT; uniform sampler2D uOaLpMap; uniform vec3 uOaLpCol; uniform vec3 uOaLpC[${cols.length}]; varying float vOaAc; varying vec3 vOaLpW;
+float oaLpH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  // setts: rows across the way (${P.sett[1]} m deep), each row offset by half a sett (${P.sett[0]} m), joints ${P.gap} m
+  vec2 sw = vOaLpW.xz; float rowI = floor(sw.y / ${(P.sett[1] + P.gap).toFixed(3)}); float sx = sw.x / ${(P.sett[0] + P.gap).toFixed(3)} + mod(rowI, 2.) * .5;
+  vec2 cellI = vec2(floor(sx), rowI); vec2 f = vec2(fract(sx), fract(sw.y / ${(P.sett[1] + P.gap).toFixed(3)}));
+  float jt = 1. - smoothstep(.0, .07, min(min(f.x, 1. - f.x), min(f.y, 1. - f.y) * 1.4));
+  float hk = oaLpH(cellI); int ci = int(floor(hk * ${cols.length.toFixed(1)}));
+  vec3 sc = uOaLpC[0]; ${cols.map((_, i) => `if (ci == ${i}) sc = uOaLpC[${i}];`).join(' ')}
+  diffuseColor.rgb = sc * (1. - jt * .16) * (.96 + .08 * oaLpH(cellI + 7.));`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { float a = texture2D(uOaLpMap, vec2(vOaAc, -vOaLpW.z / ${(L.w * 2).toFixed(2)})).a;
+    float lead = mix(${L.lo.toFixed(2)}, ${L.hi.toFixed(2)}, clamp((vOaLpW.z - ${L.court[0].toFixed(1)}) / ${(L.court[1] - L.court[0]).toFixed(1)}, 0., 1.));
+    float pulse = exp(-pow((fract(-vOaLpW.z * .06 - uOaLpT * .12) - .5) * 7., 2.));
+    float edgeGlow = smoothstep(.16, .0, min(vOaAc, 1. - vOaAc)) * .22;
+    totalEmissiveRadiance += uOaLpCol * (a * 1.5 + edgeGlow) * (lead + pulse * .5) * .75 + diffuseColor.rgb * .1; }`); };
+  m.customProgramCacheKey = () => 'oa-court-lightpath';
+  const mesh = new T.Mesh(g, m); mesh.name = 'oa-court-lightpath'; mesh.receiveShadow = true;
+  return { mesh, tick: (t: number) => { uni.uOaLpT.value = t; } };
 }

@@ -353,3 +353,51 @@ then also failed. The only numbers are one Gate pair taken during the trouble: o
 oa=0 7.05 / 7.46 / 309 calls. The 309 calls suggest a partial load, so the pair is not trusted. Then one oa=0 first view at 10:39:
 9.54 ms median, 439 calls. No oa=1 first view. The soak was not run. Added draws: about 3 per set of air lights (court and Gate),
 1 Gate plaza, 1 Gate light path, 2 bed-shadow sets, 1 isle bodies, plus the Gate body group. The court lamps' own draws are hidden.
+
+## Tenth pass (supervisor, after commit 36b3760): stills in quality/oa1/after10*/ (after10, after10b, after10c, -dark)
+Memory at the start: 29.1 of 54.6 GB committed (25 GB headroom).
+
+Measurements (RTX 3060 Laptop, ANGLE D3D11, High, 844x390, GPU timer, fresh browser each, alternated):
+- First view, this pass's build: oa=1 median 9.34 / 8.81 ms (p90 16.97 / 16.78), 446 / 445 calls; oa=0 9.26 / 9.65 (p90 9.67 /
+  13.12), 435 calls. On the pass-9 build: oa=1 9.94 / 9.49, oa=0 9.84 / 9.28. No measurable cost.
+- Gate. `run=gate` no longer reaches the Gate since AG1: the run stays in the court. The probe now stands him at the run's landing
+  by pose (spot `gatepose`, the old notice boards present because the run's clearing does not happen).
+  - This build: oa=1 11.90 / 11.66 ms (600 calls), oa=0 10.12 / 11.04 (624 calls).
+  - Pass-9 build: oa=1 11.65, oa=0 10.75 / 11.12.
+  - Taken together about +1.0 ms: within the +1.5 ms budget, so nothing was cut.
+- Soak 70 s: 0 page errors (on the build before the last floor fix; the final soak is in after10c-soak).
+
+Court runner.
+- The red was never in one place. A narrow strip mesh of the old floor (box x -2.4..4.2, z -12.1..10.3) carried it in its vertex
+  colours, after the paving code ran. That strip is now hidden and drawn again as the Gate's inlaid light path (way-dress.ts
+  `courtLightPath`): pale setts in staggered rows, two edge lines and the glyph inlay from the Gate path's own canvas, a glow at the
+  edges, brightening north, the pulse running north.
+- The rest of the red, beside the strip, showed through from one of the old floor's stacked coplanar painted layers (tint d6c1a1).
+  With that layer hidden the stone below shows. Why that layer draws red is not understood: its texture has no red and its program
+  carries the paving code. The layer is now hidden by tint (`OA_LIGHT_PATH.redLayer`).
+- The dark-state red strip at the arcade's foot was the same strip; it is gone in after10b-dark.
+
+Seal "hall". The red-bladed, yellow-glazed building beside the seal is not one of our halls. It is the flight school
+(src/city/flight-school.ts, painting 34's red ship, vertex-painted; 'Three wind catchers', 'Sun galleries'). It is repainted once at
+run time from court-place (way-dress.ts `repaintFlightSchool`, `OA_FLIGHT_LOOK`): each catcher takes one of five reds (crimson, rose,
+coral, wine), and each run of glazing is pulled toward cream, sky or blush. Seen at the seal (after10/seal-*). It still fills the
+right of the seal shot: moving it is a placement question for its owner.
+
+Yellow drum at the making place: present with oa=0 too (after10-f0a time view), so it is not ours.
+
+Seen for the first time:
+- The isles' hanging rock bodies (after10/isles-1920x1080: a violet cone under an isle).
+- The curved, shorter wakes (water, lake).
+- One court air light, through the arcade arch (after10b/lamps-*). The second court light was not found in a still (lamps2).
+- Shore jitter: the wall town reads less even in water-1920, but not checked closely.
+Final state of the tenth pass:
+- after10c, built 17:27 with every change of mine except the last emission tone-down, is fully dressed. The red is gone from the
+  court and the door at both sizes; before/after sheets are after10c/sheet-runner-before-after-{844x390,1920x1080}.png. Dark state
+  (after10c-dark): no red at the arcade's foot. Soak 70 s on that build: 0 page errors.
+- After 17:30 the path's light was toned down (it washed Zip out at the door at 1080) and the sett joints softened. The builds that
+  include this (after10d, after10e, the latter after a 20 s live wait) come up mostly undressed: no court people, no great tree, an
+  older island under the seal, the flight school without its repaint. That build also takes in other workers' uncommitted edits made
+  at the same time (src/main.ts, play.ts, the new kit/program-gate.ts and others). My only change since after10c is two constants in
+  the light path's shader, which cannot remove people or the tree, so I read this as their work in progress, not mine. Not proved.
+  Soak on that build: 0 page errors.
+- A small red patch is still visible at the very bottom-left edge of the first view in after10d/e; another floor layer, not chased.

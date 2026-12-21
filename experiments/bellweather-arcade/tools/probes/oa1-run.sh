@@ -4,7 +4,7 @@
 #   bash tools/probes/oa1-run.sh <node script> [args...]
 L=E:/Projects/VibeLearn/_scratch_review/gamelock
 got=0
-for i in $(seq 1 180); do if mkdir "$L" 2>/dev/null; then got=1; break; fi; sleep 10; done
+for i in $(seq 1 540); do if mkdir "$L" 2>/dev/null; then got=1; break; fi; sleep 10; done
 [ $got = 1 ] || { echo "lock not taken"; exit 9; }
 rc=0
 if [ "$OA1_NOBUILD" != 1 ]; then bash tools/build.sh > E:/Projects/VibeLearn/_scratch_review/oa1/build.log 2>&1; rc=$?; tail -3 E:/Projects/VibeLearn/_scratch_review/oa1/build.log; fi

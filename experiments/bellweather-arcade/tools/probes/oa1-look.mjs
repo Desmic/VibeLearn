@@ -58,6 +58,12 @@ const SPOTS = {
   curhigh: async () => page.evaluate(() => { const p = window.__arcade.snapshot().position; window.__arcade.frame([p.x + 14, p.y + 12, p.z + 14], [p.x, p.y, p.z]); }),
   curback: async () => page.evaluate(([pp, zz]) => { const S = window.__arcade.snapshot(); const p = S.position; window.__arcade.pose(p.x, p.z, (S.view.yaw ?? 0) + Math.PI, pp, zz, (S.view.yaw ?? 0) + Math.PI); }, [P, Z]),
   under: async () => page.evaluate(() => window.__arcade.frame([-5.6, 1.6, -2.4], [30, 20, 2])),
+  // (tenth pass) the hanging isles from beside and a little below (their rock bodies), and the lamps' places in the court
+  // (tenth pass) the Gate isle by pose (run=gate stopped reaching it after AG1): where the run lands him, facing the arch
+  gatepose: async () => page.evaluate(([p, z]) => window.__arcade.pose(-1.2, 53.8, 0, p, z, 0), [P, Z]),
+  isles: async () => page.evaluate(() => window.__arcade.frame([-40, 2, -96], [-92, 12, -146])),
+  lamps: async () => page.evaluate(() => window.__arcade.frame([1.5, 2.0, -3.5], [7.7, 2.4, -11.3])),
+  lamps2: async () => page.evaluate(() => window.__arcade.frame([-3.5, 1.9, -2.5], [-7.85, 2.4, 2.85])),
   lean: async () => page.evaluate(() => window.__arcade.frame([6.0, 1.73, .8], [200, 22, -6])),
   rail: async () => page.evaluate(() => window.__arcade.frame([2, 1.7, -4], [80, 6, -40])),
 };

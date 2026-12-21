@@ -3,10 +3,10 @@ import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
 import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil, OA_PAVE_T } from './court-paint';
-import { buildGateIsle, buildArcade, restyleDoor, airLights, bedShadows, varyHall, hangingRock } from './way-dress';
+import { buildGateIsle, buildArcade, restyleDoor, airLights, bedShadows, varyHall, hangingRock, repaintFlightSchool, courtLightPath } from './way-dress';
 import { PLAY_PROBLEMS } from '../worlds/first-words-play';
 import {
-  OA_GATE_LOOK, OA_GATE_PLACE, OA_GATE_BODY, OA_HALL_VARY, OA_ISLE_BODY, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
+  OA_GATE_LOOK, OA_GATE_PLACE, OA_GATE_BODY, OA_HALL_VARY, OA_ISLE_BODY, OA_FLIGHT_LOOK, OA_LIGHT_PATH, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
   type PlaceKind, type CityTier,
 } from '../worlds/first-words-city';
 
@@ -70,7 +70,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   let veilLook = 0;
   // (eighth pass) the Gate isle as a place, the dark way's arcade round the play's dark box, the play's two doors (way-dress.ts)
   const gateIsle = buildGateIsle(root);
-  let courtLights: { tick(t: number): void } | null = null;
+  let courtLights: { tick(t: number): void } | null = null, courtPath: { mesh: T.Mesh; tick(t: number): void } | null = null;
   const gateBody = buildCourtBody(root, OA_GATE_BODY, 'oa-gate-body');
   const darkBlock = PLAY_PROBLEMS.find(p => p.id === 'dark')?.block;
   const arcade = darkBlock ? buildArcade(root, darkBlock) : null;
@@ -80,7 +80,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     if (st?.mid && st.horizon) haze.copy(st.mid).lerp(st.horizon, OA_WALL_HAZE.horizon);
     const light = st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun : undefined;
     wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined, light });
-    lake.tick(time, light); lakeLife?.tick(time); body.tick(time); gateBody.tick(time); courtLights?.tick(time); OA_PAVE_T.value = time;
+    lake.tick(time, light); lakeLife?.tick(time); body.tick(time); gateBody.tick(time); courtLights?.tick(time); OA_PAVE_T.value = time; courtPath?.tick(time);
     if ((veilLook++ % 30) === 0) {
       if (!stats.veil) scene.getObjectByName('play')?.traverse(x => { const me = x as T.Mesh;
         if (me.isMesh && (me.material as T.ShaderMaterial)?.uniforms?.uClear && (me.geometry as T.BoxGeometry).type === 'BoxGeometry' && restyleVeil(me)) { stats.veil = 1; veilMat = me.material as T.ShaderMaterial; } });
@@ -118,7 +118,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   //  - the banners: painted-promenade's BannerCloth and the 'banners' group: navy to teal, red to coral, marks to cream;
   //  - court-kit's kit_bellbrass material paler; its sign posts and canopy posts slimmer (scale across only); vines up the
   //    bell frame's two posts
-  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0, way: 0, gate: 0, lamps: 0, path: 0 };
+  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0, way: 0, gate: 0, lamps: 0, path: 0, flight: 0 };
   const bb2 = new T.Box3(), sz2 = new T.Vector3(), m4a = new T.Matrix4(), pa = new T.Vector3(), qa = new T.Quaternion(), sa = new T.Vector3();
   const restyleAll = () => {
     const r0 = scene.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50);
@@ -127,8 +127,8 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     for (const g of [r0, promenade]) g?.traverse(c => { const m = c as T.Mesh; if (!m.isMesh || !m.visible) return;
       if (m.userData.oaPave === undefined) { bb2.setFromObject(m); bb2.getSize(sz2); const flat = bb2.min.y > -.8 && bb2.max.y < 1.3 && sz2.x * sz2.z > 4;
         m.userData.oaPave = flat ? [+bb2.min.y.toFixed(2), +bb2.max.y.toFixed(2), Math.round(sz2.x * sz2.z)] : false; }
-      const mt = m.material as T.MeshLambertMaterial;
-      if (m.userData.oaPave && mt?.map && !Array.isArray(m.material) && restyle(mt, 'paving')) styled.paving++; });
+      // (tenth pass) a floor drawn with several materials (its painted red path is one of them) has each restyled
+      if (m.userData.oaPave) for (const mt of (Array.isArray(m.material) ? m.material : [m.material]) as T.MeshLambertMaterial[]) if (mt?.map && restyle(mt, 'paving')) styled.paving++; });
     scene.traverse(c => { const m = c as T.Mesh; if (!m.isMesh) return; const mt = m.material as T.MeshLambertMaterial; if (!mt || Array.isArray(m.material)) return;
       if ((m.name === 'BannerCloth' || m.parent?.name === 'banners') && mt.map && restyle(mt, 'banner')) styled.banners++;
       if (mt.name === 'kit_bellbrass' && restyle(mt, 'brass')) styled.brass++;
@@ -167,6 +167,17 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       gr?.children.forEach(c => { const me = c as T.Mesh; if (me.isMesh && me.visible && (me.geometry as T.BoxGeometry).parameters?.width === 8 && (me.geometry as T.BoxGeometry).parameters?.depth === .6) { me.visible = false; styled.gate++; } });
       gr?.traverse(o => { if (!(o as T.Mesh).isMesh || !o.visible) return; let inArch = false; for (let q: T.Object3D | null = o; q; q = q.parent) if (q.name === G.arch) inArch = true;
         if (inArch) return; bb2.setFromObject(o); bb2.getCenter(sz2); if (sz2.distanceTo(fa) < G.faceR) { o.visible = false; styled.gate++; } }); }
+    // (tenth pass) the court's runner strip (the old floor's narrow painted strip, red in its vertex colours) laid again as the Gate's
+    // inlaid light path; found by its box (OA_LIGHT_PATH.runnerBox), hidden, its geometry reused
+    if (!courtPath) { const B = OA_LIGHT_PATH.runnerBox; r0?.traverse(o => { const me = o as T.Mesh; if (courtPath || !me.isMesh || !me.visible || !(me.material as T.Material)?.vertexColors) return;
+      bb2.setFromObject(me); if (Math.abs(bb2.min.x - B[0]) < .3 && Math.abs(bb2.min.z - B[1]) < .3 && Math.abs(bb2.max.x - B[2]) < .3 && Math.abs(bb2.max.z - B[3]) < .3 && bb2.max.y - bb2.min.y < .2) {
+        courtPath = courtLightPath(me); root.add(courtPath.mesh); me.visible = false; styled.path++; } }); }
+    // (tenth pass) the old floor is a stack of coplanar painted layers; the one that still showed the red path beside the strip (found by
+    // hiding each in turn on the RTX: with it hidden the stone below shows) is hidden, by its tint (OA_LIGHT_PATH.redLayer)
+    r0?.traverse(o => { const me = o as T.Mesh; if (!me.isMesh || !me.visible || Array.isArray(me.material)) return;
+      const mc = (me.material as T.MeshLambertMaterial).color; if (mc && OA_LIGHT_PATH.redLayer.includes(mc.getHexString()) && me.userData.oaPave) { me.visible = false; styled.path++; } });
+    // (tenth pass) the flight school's red catchers and yellow glazing varied (it is not one of our halls: city/flight-school.ts)
+    { const fs = scene.getObjectByName('Flight school'); if (fs) styled.flight = repaintFlightSchool(fs, OA_FLIGHT_LOOK) || styled.flight; }
     // (ninth pass) the court's lamp posts give way to lights held in the air at the same places; its painted red path to a band of
     // inlaid light (way-dress.ts airLights, runnerInlay)
     { const spots: [number, number, number][] = [], m4 = new T.Matrix4(), v = new T.Vector3(), I4 = new T.Matrix4();

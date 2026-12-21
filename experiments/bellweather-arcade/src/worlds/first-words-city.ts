@@ -874,7 +874,11 @@ export const OA_AIR_LIGHT = { color: '#ffd68a', core: .11, coreBright: 1.5, halo
 /** (ninth pass) the inlaid band of light that leads the way, in place of the red runner: `lo` at its start, `hi` where it leads */
 export const OA_LIGHT_PATH = { w: 1.0, color: '#ffcf7a', lo: .25, hi: 1.0, stone: '#f2dcc2',
   // the court's own painted red path (court-paint.ts restyle 'paving'): dim at z `court[0]`, bright at z `court[1]`
-  court: [10, -12] as [number, number] };
+  court: [10, -12] as [number, number],
+  // (tenth pass) the court's runner strip, found by its box (x min, z min, x max, z max) and laid again as the Gate's path
+  runnerBox: [-2.4, -12.1, 4.2, 10.3] as [number, number, number, number],
+  // (tenth pass) the old floor's layer that carried the rest of the red path, by its tint
+  redLayer: ['d6c1a1'] };
 /** (ninth pass) the Gate isle's own body, in the court's (buildCourtBody): rock falling away under the rim, lip planting; the isle's
  *  own fall stays the isle's */
 export const OA_GATE_BODY = { ...OA_COURT_BODY, centre: [0, 48] as [number, number], rx: 10.9, rz: 10.9, top: -.2, depth: 26, rings: 14,
@@ -892,3 +896,6 @@ export const OA_HALL_VARY = [
 /** (ninth pass) under each hanging isle a rock body falling away (way-dress.ts hangingRock): `r` x the isle's half width, `depth` x
  *  its top radius, set `sink` x its height up into the model so the join is buried */
 export const OA_ISLE_BODY = { lit: '#f4d2bc', mid: '#d9a094', shade: '#a07894', deep: '#7a5a80', depth: 1.5, r: .62, sink: .12, seed: 99 };
+/** (tenth pass) the flight school's catchers and glazing varied (way-dress.ts repaintFlightSchool): each catcher one of these reds
+ *  (crimson, rose, coral, wine), each run of glazing pulled `glazeMix` toward a pale tone (cream, sky, blush) */
+export const OA_FLIGHT_LOOK = { blades: ['#d6463a', '#b8344f', '#e0705a', '#9e2f45', '#cf5a4a'], glaze: ['#f6e2bc', '#d8e8ee', '#f4cdb8'], cell: 6, glazeMix: .55 };
