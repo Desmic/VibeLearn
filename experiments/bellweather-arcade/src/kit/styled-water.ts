@@ -76,14 +76,21 @@ export interface StyledWaterLook {
   glint?: number;
   /** light flecks of froth carried on the surface (drawn out along a channel's flow; 0 none) */
   flecks?: number;
+  /** (WT2) a long slow swell across a wide water: its slope, wavelength (m), speed (m/s) and heading (x, z) */
+  swell?: [number, number, number, number, number];
+  /** (WT2) broad soft-edged brush patches in a few tones: strength (share of the colour), size (m) across x and along z */
+  patches?: [number, number, number];
+  /** (WT2) how much of the scene's fog it takes (default 1; less for a wide far water standing beside unfogged ones) */
+  fog?: number;
 }
 
 const TIER = { high: { octaves: 4, ripples: 32, foam: 24 }, medium: { octaves: 3, ripples: 16, foam: 16 }, low: { octaves: 2, ripples: 8, foam: 12 } } as const;
 
 // ---------------------------------------------------------------- the noise look-up (boona13, WaterNoiseLUT.ts)
 let sharedLUT: T.DataTexture | null = null;
-/** value noise with packed derivatives (R value, G d/dx, B d/dy around .5), made on the CPU once and shared */
-function noiseLUT(): T.DataTexture {
+/** value noise with packed derivatives (R value, G d/dx, B d/dy around .5), made on the CPU once and shared (also by other
+ *  water: kit/falling-sheet.ts) */
+export function noiseLUT(): T.DataTexture {
   if (sharedLUT) return sharedLUT;
   const res = 256, data = generateNoiseLUT(res, 1337);
   const t = new T.DataTexture(data, res, res, T.RGBAFormat, T.UnsignedByteType);
@@ -185,6 +192,8 @@ export class WaterMask {
   }
   /** (WT1) capsules along a path of points */
   paintPath(pts: { x: number; z: number }[], halfWidth: number, blur = 1.5) { for (let i = 0; i + 1 < pts.length; i++) this.paintCapsule(pts[i].x, pts[i].z, pts[i + 1].x, pts[i + 1].z, halfWidth, blur); }
+  /** (WT2) any field over a box of the world: v(x, z) in 0 … 1 */
+  paintField(x0: number, x1: number, z0: number, z1: number, v: (x: number, z: number) => number) { this.paint(x0, x1, z0, z1, v); }
   /** (WT1) a rectangle with rounded corners: deep inside, shallowing over `blur` metres to its edge */
   paintRect(cx: number, cz: number, halfX: number, halfZ: number, blur = .5, corner = .2) {
     this.paint(cx - halfX, cx + halfX, cz - halfZ, cz + halfZ, (wx, wz) => {
@@ -223,6 +232,10 @@ const VERTEX = /* glsl */`
     #endif
     vec4 mvPosition = viewMatrix * worldPosition;
     gl_Position = projectionMatrix * mvPosition;
+    #ifdef FAR_PLANE
+      // (WT2) a wide water reaching past the far plane is drawn on it there, not cut away
+      gl_Position.z = min(gl_Position.z, gl_Position.w * .99994);
+    #endif
     #include <shadowmap_vertex>
     #include <fog_vertex>
   }
@@ -261,6 +274,13 @@ const FRAGMENT = /* glsl */`
   uniform float glint;
   uniform float flecks;
   uniform vec2  waterOpacity;                 // at depth, at the shore
+  #ifdef SWELL
+    uniform vec4 uSwell; uniform vec2 uSwellDir;   // slope, wavelength, speed, -; heading
+  #endif
+  #ifdef PATCHES
+    uniform vec3 uPatches;
+  #endif
+  uniform float uFogK;
   uniform vec3  foamSources[MAX_FOAM];        // x, z, radius
   uniform int   foamCount;
   #ifdef USE_MIRROR
@@ -379,6 +399,12 @@ const FRAGMENT = /* glsl */`
     #else
       vec2 grad = computeWaterGrad(vWorldPos.xz);
     #endif
+    #ifdef SWELL
+      // (WT2) a long slow swell: two broad crests a little apart in heading, the light along them in long bands
+      { vec2 d1 = normalize(uSwellDir), d2 = normalize(uSwellDir + vec2(-uSwellDir.y, uSwellDir.x) * 0.35);
+        float k = 6.283185 / uSwell.y, w = k * uSwell.z;
+        grad += (d1 * cos(dot(vWorldPos.xz, d1) * k - time * w) + d2 * cos(dot(vWorldPos.xz, d2) * k * 1.37 - time * w * 1.17 + 1.7) * 0.6) * uSwell.x / max(rippleBoost, 0.01); }
+    #endif
     vec3 normal = normalize(vec3(grad.x * rippleBoost, 1.0, grad.y * rippleBoost));
     normal = addRipples(normal, vWorldPos.xz);
 
@@ -404,6 +430,14 @@ const FRAGMENT = /* glsl */`
     float reflAmount = max(fresnel, 0.15 + reflectionStrength * (1.0 - NdotV));
     vec3 color = mix(bodyColor, skyReflection, reflAmount);
 
+    #ifdef PATCHES
+      // (WT2) painted: broad patches of a few near tones, drifting slowly, their edges wandering
+      { vec2 pq = vWorldPos.xz / uPatches.yz + vec2(time * 0.012, 0.0);
+        pq += (vec2(texture2D(noiseLUT, pq * 1.9 / 256.0).r, texture2D(noiseLUT, pq * 1.9 / 256.0 + 0.37).r) - 0.5) * 2.4;
+        float pk = clamp((texture2D(noiseLUT, pq / 256.0).r - 0.5) * 2.4 + 0.5, 0.0, 1.0) * 4.0, pf = fract(pk);
+        color *= 1.0 + uPatches.x * (floor(pk) + smoothstep(0.35, 0.65, pf) - 2.0) * 0.5; }
+    #endif
+
     float NdotL = max(dot(normal, lightDir), 0.0);
     color *= 0.85 + 0.15 * NdotL;
 
@@ -422,7 +456,8 @@ const FRAGMENT = /* glsl */`
 
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
       DirectionalLightShadow wdls = directionalLightShadows[0];
-      float waterShadow = getShadow(directionalShadowMap[0], wdls.shadowMapSize, wdls.shadowIntensity,
+      // (WT2) a water told not to take shadows (one far below its place: the shadow map's edge would cut a hard shape on it) takes none
+      float waterShadow = !receiveShadow ? 1.0 : getShadow(directionalShadowMap[0], wdls.shadowMapSize, wdls.shadowIntensity,
                                     wdls.shadowBias, wdls.shadowRadius, vDirectionalShadowCoord[0]);
       color *= mix(0.58, 1.0, waterShadow);
     #endif
@@ -453,7 +488,9 @@ const FRAGMENT = /* glsl */`
     gl_FragColor = vec4(color, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    vec3 unfogged = gl_FragColor.rgb;
     #include <fog_fragment>
+    gl_FragColor.rgb = mix(unfogged, gl_FragColor.rgb, uFogK);
   }
 `;
 
@@ -470,6 +507,8 @@ export interface StyledWaterOptions {
   foam?: [number, number, number][];
   /** ripples widen at this rate (1 = the author's 2.35 m/s) */
   rippleSpeed?: number;
+  /** (WT2) a wide water reaching past the camera's far plane: drawn on it there, not cut away */
+  far?: boolean;
   seed?: number;
 }
 export interface StyledWater {
@@ -502,12 +541,17 @@ export function styledWater(o: StyledWaterOptions): StyledWater {
     foamSources: { value: Array.from({ length: tier.foam }, () => new T.Vector3()) }, foamCount: { value: 0 },
     uHalfWidth: { value: o.flow?.halfWidth ?? 1 },
     uRefl: { value: o.mirror ?? null }, uHasRefl: { value: o.mirror ? 1 : 0 }, uMirror: { value: L.mirror ?? .6 }, uReflMatrix: { value: new T.Matrix4() },
+    uPatches: { value: new T.Vector3(...(L.patches ?? [0, 1, 1])) }, uFogK: { value: L.fog ?? 1 },
+    uSwell: { value: new T.Vector4(L.swell?.[0] ?? 0, L.swell?.[1] ?? 1, L.swell?.[2] ?? 0, 0) }, uSwellDir: { value: new T.Vector2(L.swell?.[3] ?? 1, L.swell?.[4] ?? 0) },
   };
   // the game's one light for all water (kit/water.ts tickWater): shared by reference
   Object.assign(uniforms, { uSunDir: waterLight.uSunDir, uSunCol: waterLight.uSunCol, uSky: waterLight.uSky });
   const defines: Record<string, string | number> = { OCTAVES: tier.octaves, MAX_RIPPLES: tier.ripples, MAX_FOAM: tier.foam, RIPPLE_SPEED: (o.rippleSpeed ?? 1).toFixed(3) };
   if (o.flow) defines.FLOW = '';
   if (o.mirror) defines.USE_MIRROR = '';
+  if (L.swell) defines.SWELL = '';
+  if (L.patches) defines.PATCHES = '';
+  if (o.far) defines.FAR_PLANE = '';
   const material = new T.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, defines, lights: true, fog: true, transparent: true, depthWrite: false });
   material.name = 'styled-water';
   const mesh = new T.Mesh(o.geometry, material); mesh.name = 'styled-water'; mesh.renderOrder = 3; mesh.receiveShadow = true; mesh.castShadow = false;

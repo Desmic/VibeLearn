@@ -1,5 +1,10 @@
 import * as T from 'three';
 import type { LakeWall } from '../kit/lake-wall';
+import { styledWater, WaterMask } from '../kit/styled-water';
+import { fallingSheet } from '../kit/falling-sheet';
+import { lakeWallAddOns } from '../kit/wall-spray';
+import { LAKE_WATER, LAKE_SHAPE, WALL_FALL } from '../worlds/first-words-water';
+import { quality } from '../quality';
 import { OA_SHORE, OA_WALL, OA_TREE_LOOK, OA_BED_PAINT, OA_LAKE, OA_RAIL, OA_LAKE_LIFE, OA_PALETTE, OA_BENCH, OA_COURT_BODY, OA_VEIL_LOOK, OA_LIGHT_PATH } from '../worlds/first-words-city';
 
 // The opening area's painted things (task OA1, second pass; paintings 39 and 34). Built by court-place.ts:
@@ -16,6 +21,11 @@ import { OA_SHORE, OA_WALL, OA_TREE_LOOK, OA_BED_PAINT, OA_LAKE, OA_RAIL, OA_LAK
 //  - buildLake: the calm lake between the court's edge and the wall's foot; buildRail: the low wooden rail on the water side.
 
 const rand = (seed: number) => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
+
+// (task WT2) the wall of water drawn as water falling (kit/falling-sheet.ts, WALL_FALL), hung on the wall as it is built (the
+// film's or the court's: one wall); `?lake=old` keeps the wall and the lake as they were before WT2
+const OLD_LAKE = new URLSearchParams(location.search).get('lake') === 'old';
+if (!OLD_LAKE) lakeWallAddOns.push(w => { fallingSheet(w, WALL_FALL, quality().tier); });
 
 /** the atlas: 3 x 2 cells; cell(i) gives its uv offset and size */
 export const ATLAS = { blossom: 0, fern: 1, leaves: 2, spike: 3, leafClump: 4, petal: 5 };
@@ -505,6 +515,7 @@ export function warmRock(m: T.MeshStandardMaterial, o: { lit: string; mid: strin
  *  the court; broad palette-knife patches; the wall's light in long soft streaks; a few glints), just above the cloud sea's
  *  crowns so the sea does not show through it, reaching under the wall's foot (the wall rises out of it) */
 export function buildLake(wall: LakeWall, parent: T.Object3D) {
+  if (!OLD_LAKE) return buildStyledLake(parent);
   const L = OA_LAKE, c = (s: string) => new T.Color(s);
   const g = new T.PlaneGeometry(L.x[1] - L.x[0], L.z[1] - L.z[0], 1, 1); g.rotateX(-Math.PI / 2); g.translate((L.x[0] + L.x[1]) / 2, L.y, (L.z[0] + L.z[1]) / 2);
   const U = { uNear: { value: c(L.near) }, uFar: { value: c(L.far) }, uFoot: { value: c(L.foot) }, uRefl: { value: c(L.light) }, uGlint: { value: c(L.glint) }, uTown: { value: c(L.town) }, uTime: { value: 0 }, uK: { value: 1 } };
@@ -538,6 +549,33 @@ float lkN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
   const mesh = new T.Mesh(g, wall.farPatch(m)); mesh.name = 'oa-lake'; mesh.frustumCulled = false; mesh.receiveShadow = false;
   parent.add(mesh);
   return { mesh, tick(t: number, light?: number) { U.uTime.value = t; if (light !== undefined) U.uK.value = .45 + .55 * Math.min(1, Math.max(0, light)); } };
+}
+
+/** (task WT2) the lake on the same water as the court's pool and channel (kit/styled-water.ts, LAKE_WATER): shallow with foam
+ *  lapping under the court's rim, deep out to the wall's foot and under it, a long slow swell, the sky band (the wall's teal
+ *  low, the pale sky high) and the sun's glint; its ends along the wall fade into the cloud sea (the mask thins to nothing over
+ *  LAKE_SHAPE.fade m, the fog does the rest). Drawn on the camera's far plane where it reaches past it */
+export function buildStyledLake(parent: T.Object3D) {
+  const L = OA_LAKE, S = LAKE_SHAPE, [x0, x1] = L.x, [z0, z1] = L.z;
+  const mask = new WaterMask(x0, x1, z0, z1, S.perMetre);
+  const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // shallow toward the court edge (a wandering shoreline), deep beyond; thinning out toward both ends
+  mask.paintField(x0, x1, z0, z1, (x, z) => {
+    const shoreAt = x0 + S.shore * (.55 + .45 * Math.sin(z * .045) * Math.sin(z * .013 + 1.3));
+    const across = .2 + .8 * sm(x0, shoreAt + 6, x);
+    const ends = sm(z1, z1 - S.fade, Math.abs(z));
+    // foam again where the wall's sheets land in it (the water's own shore foam, S.landing: from, to in x)
+    const land = 1 - .73 * sm(S.landing[0], S.landing[1], x);
+    return across * land * (.12 + .88 * ends) * sm(0, .35, ends);
+  });
+  const g = new T.PlaneGeometry(x1 - x0, z1 - z0, 8, 48); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, L.y, (z0 + z1) / 2);
+  const w = styledWater({ geometry: g, mask, look: LAKE_WATER, tier: quality().tier, y: L.y, far: true, seed: 33 });
+  w.mesh.name = 'oa-lake'; w.material.name = 'oa-lake'; w.mesh.frustumCulled = false; w.mesh.receiveShadow = false;
+  // (under the court's own water, which draws later: the lake is far below it)
+  w.mesh.renderOrder = 1;
+  parent.add(w.mesh);
+  let last = -1;
+  return { mesh: w.mesh, tick(t: number, _light?: number) { const dt = last < 0 ? 0 : Math.min(.1, Math.max(0, t - last)); last = t; w.tick(dt); } };
 }
 
 /** (third pass) the low wooden rail on the court's water side (painting 39's): round posts, a top rail at .95 m and a mid

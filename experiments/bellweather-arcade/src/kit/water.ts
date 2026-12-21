@@ -21,7 +21,7 @@ export function tickWater(t: number, light?: { sunDir: T.Vector3; sunColor: T.Co
 }
 
 // Shared references keep the sky lake and the smaller pools in the same light.
-export const waterLight = {uSunDir:L.uSunDir, uSunCol:L.uSunCol, uSky:L.uSky, uShade:L.uShade};
+export const waterLight = {uSunDir:L.uSunDir, uSunCol:L.uSunCol, uSky:L.uSky, uShade:L.uShade, uTime:L.uTime};
 
 const NOISE = /* glsl */`
   float wH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -133,10 +133,12 @@ export function registerFallEnd(at: T.Vector3, r: number) { fallEnds.push({ at, 
 
 // --- mist and the rainbow --------------------------------------------------------------------------
 const mistVert = /* glsl */`
-  attribute vec4 aP; uniform float uTime, uScale; varying float vA; varying vec3 vC;
+  attribute vec4 aP; uniform float uTime, uScale; uniform vec3 uDrift; varying float vA; varying vec3 vC;
   void main() {
     float life = fract(uTime * aP.w + aP.z);
     vec3 p = position + vec3(sin(aP.z * 40. + uTime * .3), life * 3.5, cos(aP.z * 31. + uTime * .27)) * aP.y * .35;
+    // (WT2) a mist that drifts: carried along over its life (0: it billows in place)
+    p += uDrift * (life - .5) / aP.w;
     vA = sin(life * 3.14159) * .9; vC = p;
     vec4 mv = modelViewMatrix * vec4(p, 1.);
     gl_PointSize = aP.x * (1. + life * .8) * uScale / max(-mv.z, .1);
@@ -170,7 +172,7 @@ export function buildMist(scene: T.Object3D, o: { max?: number; strength?: numbe
   const N = o.max ?? 2400, pos = new Float32Array(N * 3), prm = new Float32Array(N * 4); let n = 0;
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aP', new T.BufferAttribute(prm, 4)); g.setDrawRange(0, 0);
-  const U = { ...L, uScale: { value: 400 }, uK: { value: o.strength ?? .3 }, uBow: { value: o.bow ?? 1 }, uRes: { value: new T.Vector2(1, 1) } };
+  const U = { ...L, uScale: { value: 400 }, uK: { value: o.strength ?? .3 }, uBow: { value: o.bow ?? 1 }, uRes: { value: new T.Vector2(1, 1) }, uDrift: { value: new T.Vector3() } };
   const m = new T.ShaderMaterial({ uniforms: U, vertexShader: mistVert, fragmentShader: mistFrag, transparent: true, depthWrite: false });
   const points = new T.Points(g, m); points.frustumCulled = false; points.name = 'water-mist'; points.renderOrder = 7; scene.add(points);
   points.onBeforeRender = (r, _s, cam) => {

@@ -10,7 +10,7 @@ import { WALL_SPRAY } from './worlds/first-words-water';
 // (task WT1) the spray at the wall of water's foot, hung on the wall as it is built (`spray=0`: none)
 // (the same spray drawn cheaper below High: fewer drops per puff)
 if (new URLSearchParams(location.search).get('spray') !== '0') lakeWallAddOns.push(w => {
-  const k = { high: 1, medium: .75, low: .5 }[quality().tier] ?? 1; buildWallSpray(w, { ...WALL_SPRAY, drops: Math.round(WALL_SPRAY.drops * k) }); });
+  const k = { high: 1, medium: .75, low: .5 }[quality().tier] ?? 1; buildWallSpray(w, { ...WALL_SPRAY, drops: Math.round(WALL_SPRAY.drops * k), droplets: WALL_SPRAY.droplets && { ...WALL_SPRAY.droplets, perMetre: WALL_SPRAY.droplets.perMetre * k } }); });
 
 // The town court's half garden (task GC1): the kit builds it from the world's data; here it joins the scene, the follow
 // camera's solids, the walk's blockers (the beds and the bench) and the lens fade. `garden=0` leaves the court as it was.
