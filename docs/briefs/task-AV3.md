@@ -60,7 +60,7 @@ speech and lab drawing files you find the type sizes in (name them in your note)
 Not yours (report, do not edit): `src/first-run.ts` and `src/worlds/first-words-run.ts` (the supervisor is moving the
 start of the loose-page clock to real play, your change 1, and a worker has the Warden's shots); `src/people/**`
 and `src/court-scene.ts` (the people's acting; give the worker exact times and frames); `src/main.ts`,
-`src/painted-promenade.ts`, `src/city/way-dress.ts` and other city drawing code (a worker is in them).
+`src/painted-promenade.ts`, `src/city/way-dress.ts` and other city drawing code (a worker is in them). A worker (task AG1) is adding a wheel of pieces in new files (`src/kit/pieces.ts`, `src/kit/piece-wheel.ts`) with a few hook lines in `src/city/play.ts`: re-read `play.ts` immediately before each edit and change only your own lines.
 
 ## Part C: sound, the few things you said were left
 
