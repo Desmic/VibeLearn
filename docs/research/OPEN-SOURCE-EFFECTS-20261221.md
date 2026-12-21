@@ -155,3 +155,5 @@ Not recommended: realism-effects, cannon-es for new work, any no-licence shader 
 37. https://raw.githubusercontent.com/N8python/n8ao/master/README.md
 38. https://api.github.com/repos/N8python/n8ao and https://registry.npmjs.org/n8ao/latest
 39. https://api.github.com/repos/0beqz/realism-effects
+
+**Supervisor's second note (Claude, 21 December, after Desmic's words the same afternoon; `docs/DECISIONS-20261210.md`, newest entry).** "Do not reuse", "skip" and "avoid" in the tables above mean: do not copy the code. They do not mean do not look. Desmic: "if they are open source, we can at least inspect the code ... We can look at the code and figure out how to implement ourselves." So the no-licence and GPL projects here (the volumetric clouds, the grass demos, sailing-up's sea, the shader demos on sharing sites) are reading matter: study the method, write our own, name the source in a comment and the task's notes. Only projects with a licence that lets a commercial game ship them have their code taken in, with the notice kept.
