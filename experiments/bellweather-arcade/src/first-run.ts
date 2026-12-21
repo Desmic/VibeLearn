@@ -180,8 +180,11 @@ export function buildFirstRun(o: FirstRunOpts) {
       const d = dream(); if (typed && d) { d.line.open(); d.line.setText(typed); }
       play()?.lose(); o.zipVoice?.(true); o.feel('afraid', 2);
     }
+    // (supervisor, 21 Dec) his face through her choice: he was left on his resting smile in the foreground of the `give` shot
+    if (id === 'refuse') { o.feel('shocked', 3.2); express('dread', .3); }   // (his eyes stay open and on her; `loss`, which bows and shuts them, waits until she is emptied)
+    if (id === 'give') o.feel('afraid', 3.6);
     if (id === 'refuse' || id === 'give') { if (o.mira) o.mira.userData.speaking = true; later((id === 'give' ? 2.8 : 2.4) + .2, () => { if (o.mira) o.mira.userData.speaking = false; }); }
-    if (id === 'fall') {
+    if (id === 'fall') { express('loss', .8);
       // the dome falls; she walks out toward him; the voices go home, but for those who went with him by choice
       domeTo = 0; drainTo = 0; state.white = 0; state.still = 0; lift(true, F.follow.ids); quietTo = .62; quietRate = 1 / 4;
       if (lf) lf.hush = null; state.after = F.follow.ids; state.follow = 0.001;
@@ -191,10 +194,12 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (id === 'gone') { goneT = 0; W?.act(.2, .6); }
     if (id === 'after') { if (W) W.show(0); state.gaze = null; if (lf) lf.alarm = null; o.zipLook?.(null);
       // (task AN2) after the loss: Zip catches his breath, slowed (until he moves)
-      (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('spent'); }
+      (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('spent');
+      // (task AG1) the Warden's trap: the pale shell closes over the court with him inside, its thin place where Mira's page lies
+      (play() as unknown as { trap?: { close(): void } } | null)?.trap?.close(); }
     if (id === 'free') {
       // the player again: the play goes on (part 3), the court quiet, its sound thin
-      state.hold = false; phase = 'after'; sceneT = -1; upShot(null); setLens(null); quietTo = F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
+      express(null, 1.2); state.hold = false; phase = 'after'; sceneT = -1; upShot(null); setLens(null); quietTo = F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
       if (W) W.root.visible = false;
     }
   };
@@ -313,7 +318,7 @@ export function buildFirstRun(o: FirstRunOpts) {
         playT += dt;
         if (W && playT > F.far.after && !W.root.visible) { placeFar(); W.root.visible = true; }
         const d = dream(), typed = d?.line.isOpen && d.line.text.trim().length >= F.come.typed;
-        if ((caught && (typed || (play()?.things.length ?? 0) > thingsAt)) || playT > F.come.latest) come();
+        if ((caught && playT > F.come.earliest && (typed || (play()?.things.length ?? 0) > thingsAt)) || playT > F.come.latest) come();
       }
       if (phase === 'scene') {
         const s0 = sceneT; sceneT += dt;

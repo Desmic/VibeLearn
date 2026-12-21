@@ -35,6 +35,9 @@ export const ZIP_V3_EXPRESSIONS: Record<string, ZipExpression> = {
   /** resolve: brows level and low, lips set, chin up a little, the eyes straight ahead and held */
   resolve: { face: { browAngry: .45, press: .4, squint: .2 }, head: [.07, 0, 0], chest: [.04, 0, 0], eyes: [0, 0], still: .3 },
   /** (ZC5 r4) shut eyes, the face at rest (the film's not-yet-awake and after): lids closed, no glances, no blinks */
+  /** (supervisor, 21 Dec) someone he has just met is giving herself up for him: eyes wide and on her, brows up in the
+   *  middle, the mouth come open and its corners down; he does not look away (the `loss` face bows and shuts the eyes) */
+  dread: { face: { browSad: .9, browUp: .45, wide: .9, open: .3, frown: .7 }, head: [.05, 0, .03], chest: [-.05, 0, 0], eyes: [0, .1], still: 1, blinkEvery: [6, 10] },
   closed: { face: { blink: 1 }, eyes: [0, 0], still: 0, blinkEvery: [60, 60] },
 };
 
@@ -51,6 +54,7 @@ export const ZIP_V4_EXPRESSIONS: Record<string, ZipExpression> = {
   effort: { face: { browAngry: 1, squint: .7, blinkR: .3, ee: .75, frown: .5, press: .2 }, head: [-.2, .04, .05], chest: [-.1, 0, 0], eyes: [0, .1], still: .4 },
   loss: { face: { browSad: 1, frown: 1, blink: .45 }, head: [-.26, 0, .05], chest: [-.1, 0, 0], eyes: [0, -.8], still: 1.4, blinkEvery: [5, 9] },
   resolve: { face: { browAngry: .3, press: .75, frown: .6 }, head: [.16, 0, 0], chest: [.06, 0, 0], eyes: [0, 0], still: .3 },
+  dread: { face: { browSad: 1, browUp: .5, wide: 1, open: .34, frown: 1 }, head: [.05, 0, .03], chest: [-.05, 0, 0], eyes: [0, .1], still: 1, blinkEvery: [6, 10] },
   closed: { face: { blink: 1 }, eyes: [0, 0], still: 0, blinkEvery: [60, 60] },
 };
 

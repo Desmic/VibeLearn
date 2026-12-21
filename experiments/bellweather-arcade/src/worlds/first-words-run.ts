@@ -13,7 +13,7 @@ export const FIRST_RUN = {
   /** far over the lake during the morning: a pale still figure (from `after` s), small, where (m) and how much of him */
   far: { after: 50, at: [14, -4, 120] as V3, show: .55 },
   /** he comes when Mira's page has been caught and the player starts the next making, or at `latest` s */
-  come: { latest: 270, typed: 1 },
+  come: { earliest: 90, latest: 270, typed: 1 },   // (21 Dec) never before `earliest` s of play: time to enjoy the power first
   /** where he stands for the scene: his feet (he is WARDEN_COURT.height tall) out over the lake, facing the court */
   stage: { warden: [.6, -3.2, 17.5] as V3,
     /** Zip's mark if he is not already in the court's middle (`box`: x0, x1, z0, z1), facing him */

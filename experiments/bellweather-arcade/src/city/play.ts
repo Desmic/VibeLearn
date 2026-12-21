@@ -16,6 +16,8 @@ import { addWalkRegion } from '../facade';
 import { festivalLetter } from './festival';
 import { buildInward, type MadePerson } from './inward-place';
 import { buildSeal } from './seal-place';
+import { buildPiecesPlace, type RowThing } from './pieces-place';   // (task AG1) the arranging game: pieces, the wheel, the row
+import { buildTrap } from './trap-place';   // (task AG1) the Warden's trap and his opening
 import { PLAY_KINDS, PLAY_PROPS, PLAY_KIND_PROPS, PLAY_ARCHETYPE_KIND, PLAY_MOVES_KIND, PLAY_BODIES, PLAY_ACTS, PLAY_STOP, PLAY_LIMITS, PLAY_ACT_LOOK,
   PLAY_PAGE, PLAY_TOWN, PLAY_LINES, PLAY_SOURCES, PLAY_PROBLEMS, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES, PLAY_ALL_TEXT, PLAY_STAPLES, PLAY_PAGES, type PlayProblem, type PlaySource } from '../worlds/first-words-play';
 
@@ -833,8 +835,43 @@ export function buildPlay(o: PlayOpts) {
     if (params.get('pf3') === 'seal') { ghostsOn = true; for (const S of inwardPlace.srcs) if (S.s.kind && !['sleeper', 'door'].includes(S.s.id)) { for (const l of S.s.lines) engine.read(l.replace(/…/g, '')); if (S.s.word) met.add(S.s.word); } }
     const at = params.get('pf3') === 'seal' ? new T.Vector3(2.5, g(), -35.4) : new T.Vector3(2.5, g(), -21.6); o.ride(at, 0); later(.1, () => o.ride(null)); });
 
+  // ── (task AG1) a row of pieces (src/city/pieces-place.ts), read and made by the play's own making: in order, the last thing
+  // is the head; the things before it lend it what they are; moments add what they carry; a row without a thing acts on the last made ──
+  type RowPiece = { word: string; kind: string; adds?: { props?: Record<string, number> } };
+  function readRow(row: RowPiece[]) {
+    const ws = row.filter(p => p.kind !== 'moment').map(p => p.word), modWords = ws.filter(w => isMod(w) && !isThing(w)), mods = modsOf(modWords);
+    const ths = ws.filter(w => (isThing(w) || !isMod(w)) && !PLAY_ACTS[w]), head = ths[ths.length - 1] ?? null, lenders = ths.slice(0, -1), lend: Props = {};
+    for (const w of lenders) for (const [k, x] of Object.entries(kinds.propsOf(w, kinds.kindOf(w).kind))) if (x >= .5 && k !== 'weight') lend[k] = Math.max(lend[k] ?? 0, x * .85);
+    for (const p of row) for (const [k, x] of Object.entries(p.adds?.props ?? {})) lend[k] = Math.max(lend[k] ?? 0, x);
+    return { head, mods, modWords, lend, lenders, acts: ws.filter(w => PLAY_ACTS[w] && !isMod(w)).map(w => PLAY_ACTS[w]) };
+  }
+  function makeRow(row: RowPiece[]) {
+    const r = readRow(row); sayGen++;
+    if (r.head) { if (isThing(r.head)) { const fr = readFree(o.spec, [...r.modWords, r.head].join(' '), { known: allKnown }); if (fr.thing) makePainted(fr, r.head, r.mods); else makeCreature(r.head, r.mods); } else makeCreature(r.head, r.mods); }
+    const t = lastMade; if (!t || t.gone) return null;
+    for (const [k, x] of Object.entries(r.lend)) t.props[k] = Math.max(t.props[k] ?? 0, x);
+    if (r.lenders.length) t.label = [...r.lenders, t.label].join(' ');
+    for (const a of r.acts) act(a);
+    if (phase === 'words') checkProblems(t); if (pageState === 'loose') checkPage(t);
+    return { t: t as unknown as RowThing, head: r.head, lenders: r.lenders };
+  }
+  function rowGhost(row: RowPiece[]) {
+    const r = readRow(row); if (!r.head) return null;
+    const fr = isThing(r.head) ? readFree(o.spec, [...r.modWords, r.head].join(' '), { known: allKnown }) : null;
+    if (fr?.thing) { const b = o.buildThing({ ...fr, count: 1 } as FreeRead); return { obj: b.body, at: spot(b.radius) }; }
+    const c = creatureFor(r.head, kinds.kindOf(r.head).kind, r.mods.colour, 5); c.root.scale.setScalar(Math.max(.35, Math.min(3, r.mods.scale))); return { obj: c.root, at: spot(1.2) };
+  }
+  const pieces = buildPiecesPlace({ root, camera: o.camera as T.PerspectiveCamera, host: o.host, zip: o.zip, zipYaw: o.zipYaw, ground: g, walkable: o.walkable, bark: (s, secs) => bark(s, secs ?? 3),
+    row: { make: rw => makeRow(rw), ghost: rw => rowGhost(rw) }, things: () => things as unknown as RowThing[], phase: () => phase, words: () => [...met, ...borrowed.keys()],
+    line: o.line, hushLines: () => trap.state === 'closed', busy: () => hushed || !!riding || !!hop || inwardPlace.open || !!(window as any).__vlFilm?.playing || (window as any).__vlRun?.phase === 'scene' });
+  if (new URLSearchParams(location.search).get('pieces') === '0') pieces.tick = () => {};   // (A/B: the arranging game off)
+  // (task AG1 part 4) the Warden's trap: the shell over the court, its thin place where Mira's page lies (src/city/trap-place.ts)
+  const trap = buildTrap({ root, camera: o.camera, ground: g, zip: o.zip, solid: o.solid, things: () => things as unknown as RowThing[], bark: (s, secs) => bark(s, secs ?? 3),
+    burst: (at, n, sz, c) => fx.burst(at, n, sz, c), placePage: (x, z) => { if (groundPage) groundPage.position.set(x, g(), z); }, put: p => { o.ride(p, o.zipYaw()); later(.1, () => o.ride(null)); } });
+  if (params.get('ag1') === 'trap') later(1.5, () => { lose(); trap.close(); });   // (test: the loss and the trap, no scene)
+
   const api = {
-    root, world, get phase() { return phase; }, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
+    root, world, get phase() { return phase; }, pieces, trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: pageState, at: pagePos.toArray().map(v => +v.toFixed(2)), ground: groundPage && pageState === 'ground' ? groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
     get met() { return [...met]; }, get borrowed() { return [...borrowed.entries()]; },
     get problems() { return problems.map(P => ({ id: P.p.id, solved: P.solved, how: P.how })); },
@@ -886,7 +923,7 @@ export function buildPlay(o: PlayOpts) {
         f.m.position.copy(f.from).lerp(hang, e1).lerp(to, e2); f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar((.6 + .4 * e1) * (1 - .75 * e2));
         if (go >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 12, .9, '#ffd36b'); } }
       for (const f of [...flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 8, .8, '#ffd36b'); } }
-      inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt);
+      inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt); pieces.tick(dt); trap.tick(dt);   // (task AG1)
       if (inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
       tickSources(dt); tickWordsOn(dt); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end

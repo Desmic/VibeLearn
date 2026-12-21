@@ -1,0 +1,240 @@
+import * as T from 'three';
+import { sfx } from '../sfx';
+import { gatherPieces, type Piece, type MomentSource } from '../kit/gather-pieces';
+import { pieceWheel } from '../kit/piece-wheel';
+import { glyph, holoMaterial, setHolo } from '../kit/holo';
+import { listen, recogniserClass } from '../kit/say-line';
+import { PIECE_PICTURES, PIECE_MOMENTS, PIECE_KINDS, PIECE_WORDS, PIECE_LINES } from '../worlds/first-words-pieces';
+
+// The arranging game in the first level (task AG1; docs/briefs/task-AG1.md, docs/THE-WHOLE-GAME.md 2.9 to 2.11), played
+// in the court over the play (src/city/play.ts, which builds this and lends it its own making):
+//   gathering  pictures of things by looking at them, moments by being there and holding (kit/gather-pieces.ts);
+//   the hold   one hold on his chest ring (touch, mouse) or Space: while a moment can be held the ring brightens and the
+//              hold captures it; otherwise the hold opens the wheel. A tap on the ring is the say line, as before;
+//   the wheel  his pieces round him by kind (kit/piece-wheel.ts): turn it (drag, mouse wheel), tap pieces into the row (tap
+//              one in the row to take it out); a ghost of what he reads the row as stands where it will land; a tap on his
+//              chest (or Enter, Space) makes it, through the play's making (`row.make`); a moment gives the thing a motion.
+// Data: worlds/first-words-pieces.ts.
+
+export interface RowThing { word: string; label: string; kind: string; props: Record<string, number>; facts: Record<string, number>; gone: boolean;
+  members: { holder: T.Object3D; body: { mode: string; hoverH: number; home: T.Vector3; landed: boolean; radius: number; height: number } }[] }
+export interface PiecesOpts {
+  root: T.Object3D; camera: T.PerspectiveCamera; host: HTMLElement;
+  zip: () => T.Vector3; zipYaw: () => number; ground: () => number; walkable: (x: number, z: number) => boolean;
+  bark: (s: string, secs?: number) => void;
+  /** the play's own reading and making of a row (null: nothing to make it on) */
+  row: { make: (row: Piece[]) => { t: RowThing; head: string | null; lenders: string[] } | null; ghost: (row: Piece[]) => { obj: T.Object3D; at: T.Vector3 } | null };
+  things: () => RowThing[];
+  phase: () => string; words: () => string[];
+  line: { readonly isOpen: boolean; close: (sent?: boolean) => void };
+  busy: () => boolean;
+  /** a place speaks for itself now (the trap): his row lines stay unsaid */
+  hushLines?: () => boolean;
+}
+
+const fill = (s: string, k: Record<string, string>) => Object.entries(k).reduce((a, [x, y]) => a.split(`{${x}}`).join(y), s);
+
+export function buildPiecesPlace(o: PiecesOpts) {
+  const root = new T.Group(); root.name = 'pieces-place'; o.root.add(root);
+  const dbg = () => (window as unknown as { __vlDebug?: { scene?: T.Scene; renderer?: T.WebGLRenderer } }).__vlDebug;
+  const chest = () => o.zip().clone().setY(o.zip().y + .85);
+  // the court's people, found by name once the court is there
+  const actors = new Map<string, T.Object3D | null>();
+  const actor = (id: string) => { if (!actors.get(id)) { let f: T.Object3D | null = null; dbg()?.scene?.traverse(x => { if (!f && x.name === 'actor-' + id) f = x; }); actors.set(id, f); } return actors.get(id) ?? null; };
+  const tmp = new T.Vector3(), tmp2 = new T.Vector3();
+  const person = (id: string) => actor(id)?.userData.person as { acting?: { name: string | null }; bones?: Record<string, T.Object3D>; head?: T.Object3D } | undefined;
+  const moments: MomentSource[] = PIECE_MOMENTS.map(m => {
+    const near = () => { if (m.who === 'made') { const z = o.zip(); let best: RowThing | null = null, bd = 1e9; for (const t of o.things()) { if (t.gone || !(Object.entries(m.live.made ?? {}).every(([k, x]) => (t.props[k] ?? 0) >= x))) continue; const p = t.members[0].holder.position, d = Math.hypot(p.x - z.x, p.z - z.z); if (d < bd) { bd = d; best = t; } } return best ? { at: best.members[0].holder.position.clone().setY(best.members[0].holder.position.y + .5), live: true } : null; }
+      const z = o.zip(); let best: { at: T.Vector3; live: boolean } | null = null, bd = 1e9;
+      for (const id of m.who) { const a = actor(id); if (!a) continue; a.getWorldPosition(tmp); const d = Math.hypot(tmp.x - z.x, tmp.z - z.z); if (d >= bd) continue;
+        const p = person(id); let live = false;
+        if (m.live.clip && p?.acting?.name && m.live.clip.includes(p.acting.name)) live = true;
+        if (m.live.handAbove !== undefined && p?.bones?.HandR) { p.bones.HandR.getWorldPosition(tmp2); if (tmp2.y - tmp.y > m.live.handAbove * a.scale.y) live = true; }
+        bd = d; best = { at: tmp.clone().setY(tmp.y + .9 * a.scale.y), live }; }
+      return best; };
+    return { id: m.id, word: m.word, near: m.near, grace: m.grace, adds: m.adds, at: () => near()?.at ?? null, live: () => !!near()?.live, fov: m.who === 'made' ? 40 : 30 };
+  });
+  const gather = gatherPieces({ parent: root, camera: o.camera, scene: () => dbg()?.scene ?? null, renderer: () => dbg()?.renderer ?? null, zip: o.zip, chest,
+    pictures: PIECE_PICTURES.map(p => ({ id: p.id, word: p.word, near: p.near, fov: p.fov, at: () => new T.Vector3(p.at[0], o.ground() + p.at[1], p.at[2]) })), moments,
+    onGain: (p) => { sfx.chime(); if (!gainedOnce) { gainedOnce = true; } void p; } });
+  let gainedOnce = false;
+  const wheel = pieceWheel({ parent: root, camera: o.camera, host: o.host, kinds: PIECE_KINDS, chest });
+  const wordPieces = new Map<string, Piece>();
+  const list = () => {
+    const ws = o.phase() === 'all' ? PIECE_WORDS : o.words();
+    const words = ws.map(w => { let p = wordPieces.get(w); if (!p) { p = { id: 'w:' + w, kind: 'word', word: w, tex: null, at: 0 }; wordPieces.set(w, p); } return p; });
+    return [...words, ...gather.pieces];
+  };
+
+  // ── the ghost of what the row reads as ──
+  let ghost: { obj: T.Object3D; label: T.Mesh; at: T.Vector3; t: number } | null = null;
+  function clearGhost() { if (!ghost) return; ghost.obj.removeFromParent(); ghost.label.removeFromParent(); ghost.label.geometry.dispose(); (ghost.label.material as T.Material).dispose(); ghost = null; }
+  wheel.onRow = row => {
+    clearGhost(); if (!row.length) return;
+    const g = o.row.ghost(row), text = row.map(p => p.word).join(' ');
+    const label = glyph(text, { height: .26, color: '#cfefff', intensity: 1.8, backing: true }); (label.material as T.Material).depthTest = false; label.renderOrder = 44; root.add(label);
+    if (!g) { ghost = { obj: new T.Group(), label, at: chest().clone().setY(chest().y + 1.3), t: 0 }; return; }
+    const mat = holoMaterial({ color: '#bfe8ff', opacity: .3, intensity: 1.3, edge: 1.6, scan: .8 });
+    g.obj.traverse(x => { const m = x as T.Mesh; if (m.isMesh) { m.material = mat; m.castShadow = false; m.renderOrder = 12; } else if ((x as T.Sprite).isSprite) { const sm = (x as T.Sprite).material as T.SpriteMaterial; sm.opacity = .25; } });
+    g.obj.position.copy(g.at); root.add(g.obj);
+    const box = new T.Box3().setFromObject(g.obj), top = Math.min(4.5, box.isEmpty() ? 1.2 : box.max.y - g.at.y);
+    ghost = { obj: g.obj, label, at: g.at.clone().setY(g.at.y + top + .45), t: 0 };
+    sfx.ghostHum(392, .8);
+  };
+
+  // ── making: through the play's own making, then the motion a moment gave it ──
+  type Mover = { t: RowThing; kind: string; k: number; dir: T.Vector3; dur: number };
+  const movers: Mover[] = [];
+  let madeOnce = false;
+  function makeRow() {
+    const row = wheel.row.slice(); if (!row.length) return;
+    const r = o.row.make(row);
+    wheel.clear(); wheel.open(false); clearGhost();
+    if (!r) { o.bark(PIECE_LINES.none, 2.4); sfx.hmm(); return; }
+    const t = r.t, motion = row.map(p => p.adds?.motion).filter(Boolean).pop() as string | undefined, name = t.label || t.word;
+    const y = o.zipYaw(), dir = new T.Vector3(-Math.sin(y), 0, -Math.cos(y));
+    if (motion) for (const m of t.members) movers.push({ t, kind: motion, k: 0, dir, dur: motion === 'run' ? 3.4 : 1e9 });
+    if (motion === 'lift') for (const m of t.members) { m.body.mode = 'hover'; m.body.hoverH = Math.max(m.body.hoverH, 3.2); m.body.landed = false; }
+    const line = !madeOnce ? PIECE_LINES.first : motion ? fill(PIECE_LINES[motion] ?? '', { t: name }) : r.lenders.length ? fill(PIECE_LINES.lend, { a: r.lenders[r.lenders.length - 1], t: r.head ?? name }) : '';
+    madeOnce = true; if (line && !o.hushLines?.()) setTimeout(() => { if (!o.busy()) o.bark(line, 2.8); }, 900);
+    api.onMade?.(t, row);
+  }
+  const rings: { m: T.Mesh; t: number }[] = [];
+  const ringMat = new T.MeshBasicMaterial({ color: new T.Color('#ffe58a').multiplyScalar(1.6), transparent: true, opacity: .8, depthWrite: false, toneMapped: false, side: T.DoubleSide });
+  function pulse(at: T.Vector3, col?: string) { const m = new T.Mesh(new T.RingGeometry(.4, .46, 40), ringMat.clone()); if (col) (m.material as T.MeshBasicMaterial).color.set(col).multiplyScalar(1.6); m.position.copy(at); m.quaternion.copy(o.camera.quaternion); root.add(m); rings.push({ m, t: 0 }); }
+  function tickMovers(dt: number) {
+    for (const M of [...movers]) {
+      if (M.t.gone) { movers.splice(movers.indexOf(M), 1); continue; }
+      const was = M.k; M.k += dt;
+      for (const m of M.t.members) {
+        const h = m.holder.position;
+        if (M.kind === 'run') {
+          if (was === 0) m.body.mode = 'owned';
+          M.t.facts.running = M.k < M.dur ? 1 : 0;
+          const nx = h.x + M.dir.x * dt * 3.4, nz = h.z + M.dir.z * dt * 3.4;
+          if (o.walkable(nx, nz) || api.runOK(nx, nz)) { h.x = nx; h.z = nz; }
+          const base = M.t.props.flies >= .5 ? o.ground() + 1.2 : o.ground(); h.y = base + Math.abs(Math.sin(M.k * 9)) * .35;
+          m.holder.rotation.y = Math.atan2(-M.dir.x, -M.dir.z) + Math.PI / 2;
+          if (Math.floor(M.k * 4.5) !== Math.floor(was * 4.5)) sfx.knock(.22);
+          api.onRun?.(M.t, h);
+          if (M.k >= M.dur) { M.t.facts.running = 0; m.body.mode = (M.t.props.flies ?? 0) >= .5 ? 'hover' : (M.t.props.floats ?? 0) >= .5 ? 'float' : 'ground'; m.body.home.copy(h); m.body.landed = false; }
+        } else if (M.kind === 'ring' && Math.floor(M.k / 2.2) !== Math.floor(was / 2.2) && m === M.t.members[0]) { sfx.bellAt(523.25, .4); pulse(h.clone().setY(h.y + m.body.height * .6)); }
+        else if (M.kind === 'clap' && Math.floor(M.k / 1.8) !== Math.floor(was / 1.8) && m === M.t.members[0]) { sfx.knock(.5); setTimeout(() => sfx.knock(.45), 140); pulse(h.clone().setY(h.y + m.body.height * .6), '#ffb3dc'); }
+      }
+      if (M.kind === 'run' && M.k >= M.dur) movers.splice(movers.indexOf(M), 1);
+    }
+    for (const r of [...rings]) { r.t += dt; r.m.scale.setScalar(1 + r.t * 4); (r.m.material as T.MeshBasicMaterial).opacity = Math.max(0, .8 - r.t * .8); r.m.quaternion.copy(o.camera.quaternion); if (r.t > 1) { r.m.removeFromParent(); r.m.geometry.dispose(); (r.m.material as T.Material).dispose(); rings.splice(rings.indexOf(r), 1); } }
+  }
+
+  // ── input: the hold, the wheel's taps, its turning ──
+  const gate = { busy: false }; (window as unknown as { __vlWheel?: typeof gate }).__vlWheel = gate;
+  let hold: { by: 'pointer' | 'key'; t: number; x: number; y: number; fired: boolean } | null = null, flash = 0;
+  let down: { x: number; y: number; moved: number } | null = null;
+  const pv = new T.Vector3();
+  const onChest = (x: number, y: number) => { pv.copy(chest()).project(o.camera); if (pv.z > 1) return false; const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 40; };
+  const allowed = () => !o.busy();
+  function fireHold() {
+    if (!hold || hold.fired) return; hold.fired = true; gate.busy = true;
+    if (o.line.isOpen) o.line.close(false);   // (the hold wins over the say line it began on) 
+    const p = gather.capture();
+    if (p) { sfx.snap(); flash = 1; return; }
+    wheel.open(true); sfx.whoosh();
+  }
+  const onDown = (e: PointerEvent) => {
+    if (wheel.isOpen) { e.stopPropagation(); e.preventDefault(); down = { x: e.clientX, y: e.clientY, moved: 0 }; return; }
+    if (allowed() && onChest(e.clientX, e.clientY)) hold = { by: 'pointer', t: 0, x: e.clientX, y: e.clientY, fired: false };
+  };
+  const onMove = (e: PointerEvent) => {
+    if (down) { const dx = e.clientX - down.x; down.moved += Math.abs(dx) + Math.abs(e.clientY - down.y); if (Math.abs(dx) > 1) wheel.turn(dx * .006); down.x = e.clientX; down.y = e.clientY; e.stopPropagation(); }
+    if (hold && hold.by === 'pointer' && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 26 && !hold.fired) hold = null;
+  };
+  const onUp = (e: PointerEvent) => {
+    if (down) { e.stopPropagation(); e.preventDefault(); const was = down; down = null; if (was.moved < 14) tap(e.clientX, e.clientY); }
+    if (hold?.by === 'pointer') { if (hold.fired && !wheel.isOpen) gate.busy = false; hold = null; }
+  };
+  // ── (part 5) voice: where the browser can listen, a painted microphone mark on the wheel; tapped, a piece's word said aloud
+  // brings that piece into the row (it adds nothing the wheel cannot do; the browser asks leave only on that tap) ──
+  const canListen = !!recogniserClass();
+  const micMark = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!;
+    g.fillStyle = 'rgba(14,18,46,.9)'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff2c4'; g.fillStyle = '#fff2c4'; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.ellipse(64, 52, 15, 24, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(64, 58, 28, .25, Math.PI - .25); g.stroke(); g.beginPath(); g.moveTo(64, 86); g.lineTo(64, 100); g.stroke();
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+    const m = new T.Mesh(new T.CircleGeometry(.13, 32), new T.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.renderOrder = 45; m.visible = false; root.add(m); return m; })();
+  let stopMic: (() => void) | null = null, micPulse = 0;
+  const micAt = () => { const c0 = chest(), r = new T.Vector3(1, 0, 0).applyQuaternion(o.camera.quaternion), u = new T.Vector3(0, 1, 0).applyQuaternion(o.camera.quaternion); return c0.addScaledVector(r, 1.25).addScaledVector(u, -.72); };
+  const onMicMark = (x: number, y: number) => { if (!micMark.visible) return false; pv.copy(micMark.position).project(o.camera); const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 30; };
+  function heardWords(text: string) {
+    for (const w of text.toLowerCase().split(/[^a-z]+/).filter(Boolean)) {
+      const p = list().find(q => q.word === w || q.word === w.replace(/s$/, '')); if (p && !wheel.row.includes(p) && wheel.add(p)) sfx.tap();
+    }
+  }
+  function startMic() {
+    if (stopMic) { stopMic(); stopMic = null; return; }
+    stopMic = listen({ heard: (text, final) => { if (final) heardWords(text); }, end: () => { stopMic = null; }, refused: () => { stopMic = null; sfx.hmm(); } });
+  }
+  function tap(x: number, y: number) {
+    if (onMicMark(x, y)) { startMic(); return; }
+    const h = wheel.pick(x, y);
+    if (!h) { wheel.open(false); return; }
+    if (h.what === 'piece') { if (wheel.add(h.piece)) sfx.tap(); else sfx.hmm(); }
+    else if (h.what === 'row') { wheel.removeAt(h.index); sfx.pop(); }
+    else if (h.what === 'centre') { if (wheel.row.length) makeRow(); else wheel.open(false); }
+  }
+  const onWheel = (e: WheelEvent) => { if (!wheel.isOpen) return; e.preventDefault(); e.stopPropagation(); wheel.turn(-e.deltaY * .0022); };
+  const typing = () => { const f = document.activeElement as HTMLElement | null; return !!f?.matches('input,textarea'); };
+  const onKey = (e: KeyboardEvent) => {
+    if (typing()) return;
+    if (wheel.isOpen) {
+      if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); wheel.open(false); return; }
+      if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); e.stopPropagation(); if (wheel.row.length) makeRow(); else if (wheel.front) { wheel.add(wheel.front); sfx.tap(); } return; }
+      if (e.code === 'KeyQ' || e.code === 'KeyR') { e.preventDefault(); wheel.turn(e.code === 'KeyQ' ? .55 : -.55); return; }
+    }
+    if (e.code === 'Space' && !e.repeat && allowed() && !o.line.isOpen) { e.preventDefault(); hold = { by: 'key', t: 0, x: 0, y: 0, fired: false }; }
+  };
+  const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space' && hold?.by === 'key') { if (hold.fired && !wheel.isOpen) gate.busy = false; hold = null; } };
+  window.addEventListener('pointerdown', onDown, true); window.addEventListener('pointermove', onMove, true); window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('wheel', onWheel, { capture: true, passive: false }); window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKeyUp, true);
+
+  let costMs = 0, costN = 0, lastZ = o.zip().clone(), still = 0;
+  const api = {
+    root, gather, wheel,
+    /** the row's thing is running at (x, z), off the walkable ground: may it go on? (the trap's seam lets a runner reach it) */
+    runOK: (_x: number, _z: number) => false,
+    onRun: null as null | ((t: RowThing, at: T.Vector3) => void),
+    onMade: null as null | ((t: RowThing, row: Piece[]) => void),
+    get pieces() { return list().map(p => ({ id: p.id, kind: p.kind, word: p.word })); },
+    get row() { return wheel.row.map(p => p.id); },
+    get cost() { return { tickMs: +(costMs / Math.max(1, costN)).toFixed(3), captureMs: +gather.lastCost.toFixed(2), captures: gather.costs, open: wheel.isOpen }; },
+    resetCost() { costMs = 0; costN = 0; },
+    /** test hooks: what a hold, a tap on a piece, or the make would do */
+    hold: () => { hold = { by: 'key', t: 0, x: 0, y: 0, fired: false }; fireHold(); hold = null; if (!wheel.isOpen) gate.busy = false; return wheel.isOpen ? 'wheel' : 'captured'; },
+    pick: (id: string) => { const p = list().find(x => x.id === id); return !!p && wheel.add(p); },
+    make: () => makeRow(),
+    close: () => { wheel.open(false); },
+    tick(dt: number) {
+      const t0 = performance.now();
+      const z = o.zip(), sp = Math.hypot(z.x - lastZ.x, z.z - lastZ.z) / Math.max(dt, 1e-4); lastZ.copy(z); still = sp < .4 ? still + dt : 0;
+      const busy = o.busy();
+      if (busy && wheel.isOpen) wheel.open(false);
+      // a directed scene or the film: nothing of the pieces runs or draws (no light at his chest for a close lens to bloom)
+      const w = window as unknown as { __vlFilm?: { playing?: boolean }; __vlRun?: { phase?: string } };
+      const scene = !!w.__vlFilm?.playing || w.__vlRun?.phase === 'scene' || o.host.classList.contains('cutscene') || !!document.querySelector('.cutscene');
+      root.visible = !scene;
+      if (scene) { if (wheel.isOpen) wheel.open(false); hold = null; flash = 0; gate.busy = false; costMs += performance.now() - t0; costN++; return; }
+      gather.tick(dt, still > .25, busy || wheel.isOpen);
+      if (hold && !hold.fired) { hold.t += dt; if (hold.t > .35) fireHold(); }
+      if (!wheel.isOpen && !hold) gate.busy = false; else if (wheel.isOpen) gate.busy = true;
+      flash = Math.max(0, flash - dt * 2.5);
+      wheel.glow(Math.max(gather.holdK, flash, hold && !hold.fired ? hold.t / .35 * .6 : 0));
+      wheel.tick(dt, list());
+      micMark.visible = canListen && wheel.openness > .5; if (micMark.visible) { micPulse += dt; micMark.position.copy(micAt()); micMark.quaternion.copy(o.camera.quaternion); micMark.scale.setScalar(stopMic ? 1.15 + Math.sin(micPulse * 8) * .12 : 1); }
+      if (!wheel.isOpen && stopMic) { stopMic(); stopMic = null; }
+      if (ghost) { ghost.t += dt; ghost.obj.rotation.y += dt * .4; ghost.label.position.copy(ghost.at).setY(ghost.at.y + Math.sin(ghost.t * 2) * .04); ghost.label.quaternion.copy(o.camera.quaternion); setHolo(ghost.label.material as T.Material, { opacity: wheel.openness }); ghost.obj.visible = wheel.openness > .3; }
+      tickMovers(dt);
+      costMs += performance.now() - t0; costN++;
+    },
+    dispose() { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('pointermove', onMove, true); window.removeEventListener('pointerup', onUp, true); window.removeEventListener('wheel', onWheel, true); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true); root.removeFromParent(); },
+  };
+  return api;
+}
+export type PiecesPlace = ReturnType<typeof buildPiecesPlace>;

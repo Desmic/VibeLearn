@@ -110,7 +110,7 @@ export function buildDream(o: DreamOpts) {
     send: text => send(text),
     cancel: () => { stopMic?.(); stopMic = null; line.close(false); limits?.close(); },
   });
-  const canOpen = () => !line.isOpen && !riding && !play?.riding && o.free();
+  const canOpen = () => !line.isOpen && !riding && !play?.riding && o.free() && !(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy;   // (task AG1: not while his wheel is open or held)
   function openLine(touch = false) {
     if (!canOpen()) return false;
     // (task PF1) with the limits on, the line is lettered low (lowAnchor) so the ghosts ahead stay clear (not on a phone: its keyboard covers the bottom)
