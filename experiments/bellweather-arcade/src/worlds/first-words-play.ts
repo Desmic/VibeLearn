@@ -238,7 +238,9 @@ export const PLAY_PAGES: { at: [number, number]; after: 'read' | 'dark' | 'door'
   { at: [2.5, -37.9], after: 'pool' }, { at: [2.4, -41.4], after: 'pool' }, { at: [2.5, -55.6], after: 'seal' },
 ];
 /** letters as stepping stones over a gap: the most room between two stones, the gap's width (m) */
-export const PLAY_STONES = { step: 1.15, width: 5.4, life: 20 };
+/** ... loose letters: (task CS2) `view` s the player's own view is kept while a word falls and is read (no coming in on a person);
+ *  nobody near them for `settle.after` s, they settle to `settle.to` of their size */
+export const PLAY_STONES = { step: 1.15, width: 5.4, life: 20, view: 5, settle: { after: 5, to: .42 } };
 /** what the ghosts are drawn from in the first minutes, when he knows nearly everything: short sayings of the town */
 export const PLAY_ALL_TEXT = `a red kite flies over the long bridge . a big dragon flies high . a tiny bird sings .
 many stars light the dark . ride the cloud . a bigger boat carries me . a long bridge over the gap .

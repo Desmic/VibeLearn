@@ -5,6 +5,7 @@ import type { CourtWarden } from './warden-figure';
 import type { CourtScene } from './court-scene';
 import { glyph } from './kit/holo';
 import { sfx } from './sfx';
+import { ZIP_FORM } from './zip-rig';
 
 // The first level as one run (task SC2; docs/FIRST-LEVEL-BUILD.md, docs/DIRECTING.md), from the first word to the end:
 //  - the hand-over: Zip at the court pool, the say line open, the first word the player's; part 1 of the play (src/city/play.ts,
@@ -247,28 +248,196 @@ export function buildFirstRun(o: FirstRunOpts) {
   };
   const ask = () => { if (asked) return; asked = true;
     // (task WO1) if he has said nothing since his voice came back, this answer is the first thing he says aloud
-    const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const first = aloudArmed; aloud(o.isle.gateAt.clone().setY(o.zip().y), () => { const a = o.bark('gate_ask', 'answer', 2.4);
+    const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const first = aloudArmed, gAt = o.isle.gateAt.clone().setY(o.zip().y); aloud(gAt, () => { const a = o.bark('gate_ask', 'answer', 2.4);
       later(Math.max(2.4, a) + F.end.dark + (first ? A.breathe : 0), () => { setVeil(1, 1.6, '#000'); phase = 'end'; quietTo = 1; quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
         // (round 2, FL1) the lab's own shot (a monitor in a dim room, the two lines in it) in place of the text over black
         const LAB = (window as unknown as { __vlLab?: { play?: (id?: string) => void; onDone?: (() => void) | null; playing?: boolean } }).__vlLab;
         if (LAB?.play && !/[?&]lab=0\b/.test(location.search)) { later(1.7, () => { LAB.onDone = () => { labDone = true; }; LAB.play!(); }); return; }
-        F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }); }); };
+        F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }, gAt); }); };
 
   let labDone = false;
   // (round 2, ZC4) Zip's named faces, and a near lens on his face for the two moments that need it read (the first making;
   // the loss after the Warden takes the words): ~1.3 m off, face-on, about two seconds, then the lens goes back
   const express = (n: string | null, s?: number) => (window as unknown as { __vlZipV3?: { express?: (n: string | null, s?: number) => void } | null }).__vlZipV3?.express?.(n, s);
   const faceV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 }; let faceUntil = 0; const faceTo = new T.Vector3();
-  const faceShot = (toward: T.Vector3, secs = 2.2) => { faceTo.copy(toward); faceUntil = performance.now() / 1000 + secs; faceV.cut = ++cut; };
+  const faceShot = (toward: T.Vector3, secs = 2.2) => { if (near.on) { near.on = false; near.drift = false; setLens(null); clearOf(null); } faceV.rate = 3; faceTo.copy(toward); faceUntil = performance.now() / 1000 + secs; faceV.cut = ++cut; };
   const faceNow = () => {
     // The first creation moves. Play holds its two-shot on the game clock until Zip walks away.
     if (phase === 'play') {
       const maker = play() as { frameMaking?: (shot: Shot) => boolean } | null;
       return maker?.frameMaking?.(faceV) ? faceV : null;
     }
-    if (performance.now() / 1000 > faceUntil) return null; const z = o.zip();
+    if (performance.now() / 1000 > faceUntil) { if (near.on) { near.on = false; near.drift = false; faceV.rate = 3; setLens(null); clearOf(null); } return null; }
+    if (near.on && near.drift && Math.hypot(o.zip().x - near.from.x, o.zip().z - near.from.z) > .4) { near.on = false; near.drift = false; faceV.rate = 3; faceUntil = 0; setLens(null); clearOf(null); return null; }   // a step leaves the drift
+    if (near.on) return nearNow();   // null when a drift found no clear line
+    const z = o.zip();
     tmp.set(faceTo.x - z.x, 0, faceTo.z - z.z); if (tmp.lengthSq() < .01) tmp.set(0, 0, -1); tmp.normalize(); side.set(tmp.z, 0, -tmp.x);
     faceV.pos.copy(z).addScaledVector(tmp, 1.25).addScaledVector(side, .35).setY(z.y + 1.0); faceV.look.copy(z).setY(z.y + .92); return faceV; };
+  // (task CS2) the near shot as he speaks aloud (F.aloud.near): a three-quarter on his face from where he stands, the side with
+  // nothing between the lens and his face (WO1's lens stood 1.25 m along the line to what he spoke to: at the seal the door's dark
+  // slab filled a third of the frame and the kite he made crossed the lens; at the Gate he was in profile). Looked for
+  // round him at sixteen bearings, each with his body
+  // turned to give the lens a three-quarter, scored by rays from the lens to his face and across the frame at his depth (what
+  // stands nearer than he does), by the made things near the line of sight, and by how far he must turn; with `bg` (the Gate)
+  // only the bearings that keep it behind him. His eyes on the upper third, his face on the side third away from where he looks.
+  const near = { on: false, pending: false, held: false, since: 0, az: 0, face: 0, lens: 30, eyeH: 1.38, t0: 0, d0: 0, d1: 0, drift: false, from: new T.Vector3(), secs: 0, toward: new T.Vector3(), bg: null as T.Vector3 | null, pos: new T.Vector3(), look: new T.Vector3(), info: null as Record<string, unknown> | null };
+  // (resumed, 22 Dec) no cut here: the cut comes with the shot's first frame (commitNear); a drift on screen holds until then
+  const nearShot = (toward: T.Vector3, secs: number, bg: T.Vector3 | null = null) => { near.held = near.on && near.drift && !near.pending; near.toward.copy(toward); near.bg = bg ? bg.clone() : null; near.pending = true; near.since = performance.now(); near.on = true; near.drift = false; near.secs = secs; faceUntil = performance.now() / 1000 + secs; };
+  // (task CS2 item 4) the silence after the seal, when he has stood a while: a cut to his face from the clearest side, a little
+  // further off than the near shot, and a push in too slow to be noticed (F.aloud.drift). (b7, b9: gliding in without a cut and
+  // without turning him, the lens looked through the door's posts, or found no clear side and stood at his back for 17 s.)
+  // A step leaves it; when he speaks in it the lens goes on in on the same line, with no second cut
+  const driftShot = (secs: number) => { near.held = false; near.bg = null; near.pending = true; near.since = performance.now(); near.on = true; near.drift = true; near.from.copy(o.zip()); near.secs = secs; faceUntil = performance.now() / 1000 + secs; faceV.rate = 3; };
+  // (b3: the court's isle cast its rays at every triangle of every instance and the page stood still 8 s; b7: 12 s at the seal;
+  // b8: still .5 s at the Gate) what stands round him: plain meshes of up to NEAR_TRIS triangles by their triangles, larger
+  // ones only when their box is small (a heavy prop), instanced ones as one sphere per instance big enough to hide a face.
+  // (resumed) and none of it in one frame: the look round is a job that yields after each ray and runs a few ms a frame while
+  // he has not yet spoken, so the shot is ready before it is needed; one asked for sooner gets a larger share for `NEAR_WAIT`
+  // ms at most (the game's own camera goes on meanwhile) and then takes the best bearing looked at so far. (b9: 3.4 s of rays
+  // at the seal, each through every triangle of thirty meshes) the triangles that stand within reach of the shot are gathered
+  // once, in the world's own places, and the rays cross only those
+  const NEAR_TRIS = 60000, NEAR_WAIT = 450, NEAR_IDLE = 3, NEAR_BUSY = 9, ray = new T.Ray(), rv = new T.Vector3(), rw = new T.Vector3();
+  type NearMode = 'say' | 'gate' | 'drift';
+  interface NearJob { mode: NearMode; from: T.Vector3; aspect: number; f0: number; lens: number; dist: number; H: number; Wd: number; eyeH: number; eye: T.Vector3; bearings: number[]; hits: Map<number, number>; done: boolean; gen: Generator<void>; ms: number; worst: number; slices: number; born: number; balls: T.Sphere[]; boxes: T.Box3[]; solids: number; tris: number[] }
+  const jobs: Partial<Record<NearMode, NearJob>> = {}, next: Partial<Record<NearMode, NearJob>> = {}, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const blocked = (j: NearJob, from: T.Vector3, to: T.Vector3, short: number) => { rv.subVectors(to, from); const L = rv.length() - short; if (L <= .05) return false; ray.set(from, rv.normalize());
+    for (const b of j.balls) if (ray.intersectSphere(b, rw) && rw.distanceTo(from) < L) return true;
+    for (const b of j.boxes) if (ray.intersectBox(b, rw) && rw.distanceTo(from) < L) return true;
+    // (Moller-Trumbore, either side of the triangle; three numbers a corner, corner and two edges)
+    const q = j.tris, dx = rv.x, dy = rv.y, dz = rv.z, ox = from.x, oy = from.y, oz = from.z;
+    for (let i = 0; i < q.length; i += 9) { const e1x = q[i + 3], e1y = q[i + 4], e1z = q[i + 5], e2x = q[i + 6], e2y = q[i + 7], e2z = q[i + 8];
+      const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz; if (det > -1e-9 && det < 1e-9) continue;
+      const sx = ox - q[i], sy = oy - q[i + 1], sz = oz - q[i + 2], u = (sx * px + sy * py + sz * pz) / det; if (u < 0 || u > 1) continue;
+      const cx = sy * e1z - sz * e1y, cy = sz * e1x - sx * e1z, cz = sx * e1y - sy * e1x, v = (dx * cx + dy * cy + dz * cz) / det; if (v < 0 || u + v > 1) continue;
+      const at = (e2x * cx + e2y * cy + e2z * cz) / det; if (at > .05 && at < L) return true; }
+    return false; };
+  /** a mesh's triangles that reach into the disc of radius r about z, above his ankles, into the job's list */
+  function* gather(j: NearJob, m: T.Mesh, r: number): Generator<void> {
+    const g = m.geometry, p = g.attributes.position as T.BufferAttribute, ix = g.index, n = ix ? ix.count : p.count, w = m.matrixWorld, z = j.from, V = [new T.Vector3(), new T.Vector3(), new T.Vector3()]; j.solids++;
+    for (let i = 0; i + 2 < n; i += 3) { if (i % 6000 === 5997) yield;
+      for (let k = 0; k < 3; k++) V[k].fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(w); const [a, b, c] = V;
+      if (Math.max(a.y, b.y, c.y) < z.y + .15 || Math.min(a.y, b.y, c.y) > z.y + 4 || Math.min(a.x, b.x, c.x) > z.x + r || Math.max(a.x, b.x, c.x) < z.x - r || Math.min(a.z, b.z, c.z) > z.z + r || Math.max(a.z, b.z, c.z) < z.z - r) continue;
+      j.tris.push(a.x, a.y, a.z, b.x - a.x, b.y - a.y, b.z - a.z, c.x - a.x, c.y - a.y, c.z - a.z); } }
+  function* lookRound(j: NearJob): Generator<void> {
+    const z = j.from, r = j.dist + j.Wd * .6 + 1 + (j.mode !== 'gate' ? F.aloud.near.back : 0), cl = (o.camera as T.Camera).layers, rs = new T.Sphere(), rb = new T.Box3(), rm = new T.Matrix4(), rh = new T.Vector3();
+    const stack: T.Object3D[] = [o.scene]; let n = 0;
+    while (stack.length) { const x = stack.pop()!; if (!x.visible) continue; if (++n % 60 === 0) yield;
+      // (b4: the rays crossed his own skinned body and the court's people, each triangle skinned on the CPU: 8 s) skinned
+      // figures are left out: they move, and he is one of them
+      const m = x as T.Mesh; if (m.isMesh && !(m as T.SkinnedMesh).isSkinnedMesh && x.layers.test(cl)) { const mt = m.material as T.Material & { opacity?: number };
+        if (mt && !Array.isArray(mt) && mt.visible !== false && !(mt.transparent && (mt.opacity ?? 1) < .5) && mt.blending !== T.AdditiveBlending && mt.depthWrite !== false) {
+          const im = m as unknown as T.InstancedMesh, g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const gs = g.boundingSphere;
+          // only an instanced mesh whose whole bounds reach him, and whose pieces can be big enough to hide a face, is walked
+          if (gs && im.isInstancedMesh) { if (!im.boundingSphere) { im.computeBoundingSphere(); yield; } rs.copy(im.boundingSphere!).applyMatrix4(m.matrixWorld);
+            if (rs.center.distanceTo(z) < rs.radius + r && gs.radius * m.matrixWorld.getMaxScaleOnAxis() * 4 > .22) for (let i = 0; i < im.count; i++) { if (i % 1500 === 1499) yield; im.getMatrixAt(i, rm); rm.premultiply(m.matrixWorld); rs.copy(gs).applyMatrix4(rm); if (rs.radius > .22 && rs.center.distanceTo(z) < rs.radius + r) j.balls.push(rs.clone()); } }
+          else if (gs) { rs.copy(gs).applyMatrix4(m.matrixWorld);
+            if (rs.center.distanceTo(z) < rs.radius + r) { const tris = (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
+              if (tris <= NEAR_TRIS) yield* gather(j, m, r); else { if (!g.boundingBox) g.computeBoundingBox(); rb.copy(g.boundingBox!).applyMatrix4(m.matrixWorld); if (rb.getSize(rh).length() < 6) j.boxes.push(rb.clone()); } } } } }
+      for (const c of x.children) stack.push(c); }
+    const N = F.aloud.near, { eye, dist, H, Wd } = j, chest = new T.Vector3(z.x, z.y + (ZIP_FORM.chest > .3 ? ZIP_FORM.chest : j.eyeH * .7), z.z);
+    const P = new T.Vector3(), R = new T.Vector3(), U = new T.Vector3(), tgt = new T.Vector3(), far = (dist + 1.2) / dist;
+    for (const az of j.bearings) {
+      P.set(z.x + Math.sin(az) * dist, z.y + N.up, z.z + Math.cos(az) * dist);
+      R.set(Math.cos(az), 0, -Math.sin(az));   // the lens's right, looking back at him
+      // the lens's place does not depend on the side he turns to: its rays are cast once, and a lens with his face hidden casts no more
+      let hits = 0;
+      // his face and chest, both ways (a lens inside a wall sees nothing from inside it)
+      let hid = blocked(j, P, eye, .3); yield; if (!hid) { hid = blocked(j, eye, P, .05); yield; }
+      if (hid) { j.hits.set(az, 14); continue; }
+      if (blocked(j, P, chest, .3)) hits += 2; yield;
+      // across the frame at his depth: anything nearer than he is
+      for (const [a, b] of [[-.42, .3], [.42, .3], [-.42, -.3], [.42, -.3], [-.22, 0], [.22, 0], [0, .4], [0, -.4]]) {
+        tgt.copy(eye).addScaledVector(R, a * Wd); tgt.y += b * H; if (blocked(j, P, tgt, .45)) hits += 1; yield; }
+      // (b7: the seal's open door stood beside him and filled the frame's right third, no nearer than he was) the frame's
+      // edges a step beyond him: nothing of the place standing in them
+      U.subVectors(eye, P).setY(0).normalize();
+      for (const [a, b] of [[-.46, .3], [-.46, 0], [-.46, -.3], [.46, .3], [.46, 0], [.46, -.3]]) {
+        tgt.copy(eye).addScaledVector(U, 1.2).addScaledVector(R, a * Wd * far); tgt.y += b * H * far; if (blocked(j, P, tgt, 0)) hits += 1; yield; }
+      // (b9: a door 2 m behind him filled the frame from its middle to its right edge, and no ray above reached it) what stands
+      // large close behind him: the frame looked across at `back` m past him, half a mark each
+      if (j.mode !== 'gate') { const deep = (dist + N.back) / dist;
+        for (const [a, b] of [[-.4, .2], [-.24, .2], [-.08, .3], [.08, .3], [.24, .2], [.4, .2], [-.4, -.12], [-.24, -.12], [.24, -.12], [.4, -.12]]) {
+          tgt.copy(eye).addScaledVector(U, N.back).addScaledVector(R, a * Wd * deep); tgt.y += b * H * deep; if (blocked(j, P, tgt, 0)) hits += .5; yield; } }
+      j.hits.set(az, hits);
+    }
+  }
+  const startJob = (mode: NearMode, bg: T.Vector3 | null) => {
+    const N = F.aloud.near, D = F.aloud.drift, z = o.zip().clone(), cam = o.camera as T.PerspectiveCamera, y0 = o.zipYaw(), f0 = Math.atan2(-Math.sin(y0), -Math.cos(y0));   // his facing as a bearing (x = sin, z = cos)
+    const eyeH = ZIP_FORM.head > .5 ? ZIP_FORM.head : N.eye, lens = mode === 'drift' ? D.lens : mode === 'gate' ? N.gateLens : N.lens, dist = mode === 'drift' ? D.dist : mode === 'gate' ? N.gateDist : N.dist, H = 2 * dist * Math.tan(lens * Math.PI / 360);
+    const bearings: number[] = [];
+    if (mode === 'gate' && bg) { const b = Math.atan2(z.x - bg.x, z.z - bg.z); for (const d of N.gateOff) bearings.push(b + d, b - d); }
+    else { for (let i = 0; i < 16; i++) bearings.push(f0 + i * Math.PI / 8);
+      // the least turn first, so a look cut short has seen the likeliest
+      const off = (a: number) => Math.abs(Math.abs(wrap(a - f0)) - N.turn); bearings.sort((a, b) => off(a) - off(b)); }
+    const j: NearJob = { mode, from: z, aspect: cam.aspect || 1.78, f0, lens, dist, H, Wd: H * (cam.aspect || 1.78), eyeH, eye: new T.Vector3(z.x, z.y + eyeH, z.z), bearings, hits: new Map(), done: false, gen: null as unknown as Generator<void>, ms: 0, worst: 0, slices: 0, born: performance.now(), balls: [], boxes: [], solids: 0, tris: [] };
+    j.gen = lookRound(j); return j;
+  };
+  const jobFits = (j: NearJob | undefined) => !!j && Math.hypot(j.from.x - o.zip().x, j.from.z - o.zip().z) < .3 && Math.abs(j.from.y - o.zip().y) < .3 && Math.abs(j.aspect - (o.camera as T.PerspectiveCamera).aspect) < .02;
+  const runJob = (j: NearJob, budget: number) => { if (j.done) return; const t0 = performance.now(); let e = 0; do { const n = j.gen.next(); if (n.done) j.done = true; e = performance.now() - t0; } while (!j.done && e < budget); j.ms += e; j.worst = Math.max(j.worst, e); j.slices++; };
+  const nearWas = new T.Vector3(); let nearStill = 0;
+  /** each frame: the look round goes on a few ms at a time, for the shot asked for, else for the one the moment will need */
+  const tickNear = (dt: number) => {
+    const z = o.zip(); if (nearWas.distanceToSquared(z) > 1e-5) { nearStill = 0; nearWas.copy(z); } else nearStill += dt;
+    const armed = phase === 'after' && aloudArmed, gate = phase === 'gate' && veilTo === 0 ? o.isle.gateAt : null;
+    if (armed && !near.on && !quietSkip && veilTo === 0 && voiceAt >= 0 && t - voiceAt > A.stir[0] - .5 && nearStill > A.drift.still && sealOpenAt >= 0) driftShot(Math.max(4, A.silent - (t - sealOpenAt) + 1));
+    const asked: NearMode | null = near.on && near.pending ? (near.drift ? 'drift' : near.bg ? 'gate' : 'say') : null;
+    const mode: NearMode | null = asked ?? (gate ? 'gate' : armed ? (jobFits(jobs.say) && jobs.say!.done && !(jobFits(jobs.drift) && jobs.drift!.done && performance.now() - jobs.drift!.born < 4000) ? 'drift' : 'say') : null); if (!mode) return;
+    if (!jobFits(jobs[mode])) { if (!asked && nearStill < .2) return; jobs[mode] = startJob(mode, asked ? near.bg : gate); next[mode] = undefined; }
+    const j = jobs[mode]!; if (!j.done) { runJob(j, asked && !near.drift ? NEAR_BUSY : NEAR_IDLE); return; }
+    // a look a few seconds old (a door still swinging, someone's stall lifted) is taken again beside it
+    if (asked || performance.now() - j.born < 4000) return;
+    if (!jobFits(next[mode])) next[mode] = startJob(mode, gate);
+    runJob(next[mode]!, NEAR_IDLE); if (next[mode]!.done) { jobs[mode] = next[mode]; next[mode] = undefined; }
+  };
+  /** the lens `d` m off him on the shot's bearing, his eyes on the upper third, his face on the third away from where he looks */
+  const aimNear = (d: number) => { const N = F.aloud.near, H = 2 * d * Math.tan(near.lens * Math.PI / 360), Wd = H * ((o.camera as T.PerspectiveCamera).aspect || 1.78), rx = Math.cos(near.az), rz = -Math.sin(near.az), sd = Math.sin(near.face) * rx + Math.cos(near.face) * rz > 0 ? 1 : -1;
+    near.pos.set(Math.sin(near.az) * d, N.up, Math.cos(near.az) * d); near.look.set(rx * sd * Wd * N.third, near.eyeH - H * N.high, rz * sd * Wd * N.third); };
+  let quietSkip = false, voiceAt = -1;
+  const commitNear = (j: NearJob) => {
+    const N = F.aloud.near, D = F.aloud.drift, z = o.zip(), { eye, eyeH, dist, H, Wd } = j, y0 = o.zipYaw(), f0 = Math.atan2(-Math.sin(y0), -Math.cos(y0));
+    // (b4: play's things are a summary, `at` its first member's place) each as a body of .6 m about that place
+    const things = ((play() as unknown as { things?: { at?: number[] }[] } | null)?.things ?? []).filter(x => Array.isArray(x.at)).map(x => ({ p: new T.Vector3(x.at![0], x.at![1], x.at![2]), r: .6 }));
+    let best: { cost: number; az: number; face: number; pos: T.Vector3; right: T.Vector3; hits: number } | null = null;
+    const P = new T.Vector3(), R = new T.Vector3();
+    // the light on his face (the sun's heading): a face turned from it is grey in the shot
+    let sun: number | null = null; if (!near.bg) o.scene.traverse(x => { const l = x as T.DirectionalLight; if (sun === null && l.isDirectionalLight && l.castShadow && l.visible) sun = Math.atan2(l.position.x - l.target.position.x, l.position.z - l.target.position.z); });
+    for (const [az, rays] of j.hits) for (const sd of [1, -1]) {
+      const face = az + sd * N.turn, turnCost = near.bg ? 0 : Math.abs(wrap(face - f0)) * N.turnCost;
+      P.set(z.x + Math.sin(az) * dist, z.y + N.up, z.z + Math.cos(az) * dist); R.set(Math.cos(az), 0, -Math.sin(az));
+      let hits = rays;
+      // the things he has made: none on the line of sight or by the lens (their xz: a flier rises after it is made)
+      for (const th of things) { const ax = eye.x - P.x, aq = eye.z - P.z, L2 = ax * ax + aq * aq, u = Math.max(0, Math.min(1, ((th.p.x - P.x) * ax + (th.p.z - P.z) * aq) / L2));
+        const d = Math.hypot(P.x + ax * u - th.p.x, P.z + aq * u - th.p.z); if (d < th.r + .45 && u < .92) hits += 3; }
+      const cost = hits + turnCost + (sun === null ? 0 : (1 - Math.cos(face - sun)) / 2 * N.light);
+      if (!best || cost < best.cost - 1e-6) best = { cost, az, face, pos: P.clone(), right: R.clone(), hits };
+    }
+    const b = best!, info = { waitMs: +(performance.now() - near.since).toFixed(0), ms: +j.ms.toFixed(1), worstSlice: +j.worst.toFixed(1), slices: j.slices, looked: j.hits.size + '/' + j.bearings.length, solids: j.solids, tris: j.tris.length / 9, balls: j.balls.length, boxes: j.boxes.length };
+    // (b7: the still player faced the seal's open door; every drift in front of him looked through its posts) a drift with no
+    // clear line is not taken: the wide holds
+    if (near.drift && b.hits > D.maxHits) { near.on = false; near.drift = false; near.pending = false; faceV.rate = 3; faceUntil = 0; quietSkip = true; near.info = { drift: 'none clear', hits: b.hits, ...info }; return false; }
+    // his face on the third away from where he looks; the shot is set before he is turned (the turn redraws the camera, which
+    // asks for this shot again: b1 recursed here)
+    const zx = z.x, zz = z.z; void Wd; void H;
+    near.az = b.az; near.face = b.face; near.lens = j.lens; near.eyeH = eyeH; near.t0 = performance.now(); near.from.copy(z);
+    near.d0 = dist; near.d1 = near.drift ? dist * D.push : dist; aimNear(dist);
+    setLens(j.lens); faceV.cut = ++cut; faceV.rate = 3; near.pending = false; near.held = false; faceUntil = performance.now() / 1000 + near.secs;   // the shot's time runs from its first frame
+    // turn him (the cut hides it) so the lens has his three-quarter
+    o.teleport(zx, zz, Math.atan2(-Math.sin(b.face), -Math.cos(b.face))); (window as unknown as { __vlZipV3?: { settleTurn?: () => void } | null }).__vlZipV3?.settleTurn?.(); clearOf(near.pos.clone().add(z), dist + .5);
+    near.info = { drift: near.drift, eyeH: +eyeH.toFixed(2), yaw0: +y0.toFixed(2), yaw: +o.zipYaw().toFixed(2), az: +b.az.toFixed(2), turn: +wrap(b.face - f0).toFixed(2), hits: b.hits, cost: +b.cost.toFixed(2), gate: !!near.bg, ...info };
+    return true;
+  };
+  // (b9: the kite he said crossed the lens, a teal slab over half the frame) what he has made that comes nearer the lens than he
+  // is is not drawn till the lens goes back; the wide then finds it in the air
+  const clearOf = (lens: T.Vector3 | null, within = 0) => (play() as unknown as { clearOf?: (l: T.Vector3 | null, w: number) => void } | null)?.clearOf?.(lens, within);
+  const nearNow = () => {
+    // he speaks in the quiet shot: the lens goes on in along its own line
+    if (near.pending && near.held && !near.bg) { near.pending = false; near.held = false; near.t0 = performance.now(); near.d1 = F.aloud.near.dist * Math.tan(F.aloud.near.lens * Math.PI / 360) / Math.tan(near.lens * Math.PI / 360); near.d0 = near.d1; faceV.rate = 1.6; faceUntil = performance.now() / 1000 + near.secs; aimNear(near.d1); near.info = { ...near.info, drift: false, from: 'the quiet shot' }; }
+    if (near.pending) { const j = jobs[near.drift ? 'drift' : near.bg ? 'gate' : 'say'], since = performance.now() - near.since;
+      // (a breath before the cut lets what he said take its place in the world, so the lens can keep clear of it)
+      if (!j || !jobFits(j) || since < 60 || !(j.done || (!near.drift && since > NEAR_WAIT && j.hits.size > 0))) return near.held ? faceV : null;
+      if (!commitNear(j)) return null; }
+    if (near.drift) { const u = Math.min(1, (performance.now() - near.t0) / 1000 / Math.max(1, near.secs)); aimNear(near.d0 + (near.d1 - near.d0) * u); }
+    const z = o.zip(); faceV.pos.copy(z).add(near.pos); faceV.look.copy(z).add(near.look); clearOf(faceV.pos, near.d0 + .5); return faceV; };
   // (task WO1) his speech comes back as the seal opens (F.aloud); the first thing he says aloud afterwards lands: a held
   // breath in the place, the lens near his face, wonder at his own voice and then delight, the world's sound back with him
   const A = F.aloud; let aloudArmed = false, breath = false, released = false, aloudUntil = -1;
@@ -277,12 +446,20 @@ export function buildFirstRun(o: FirstRunOpts) {
     o.zipVoice?.(false); (play() as unknown as { regain?: () => void } | null)?.regain?.(); o.zipPulse?.(1);
     express('wonder', .8); later(A.settle, () => { if (aloudArmed) express(null, 1.4); });
     aloudArmed = true; breath = true; quietTo = A.hush; quietRate = 1 / A.hushIn; o.music?.hold?.(.15, A.hushIn);
+    // (task CS2) a player who stands and says nothing: the place keeps holding its breath (the white waits `silent` s, not
+    // F.end.wait), and his voice stirs in him again: a pulse through the ring, a breath of wonder, at `stir` s
+    voiceAt = t; quietSkip = false;   // (the quiet shot itself: tickNear, once he has stood `drift.still` s)
+    for (const s of A.stir) later(s, () => { if (!aloudArmed || phase !== 'after' || veilTo !== 0) return; o.zipPulse?.(A.stirPulse); express('wonder', .7); later(1.8, () => { if (aloudArmed) express(null, 1.4); }); });
   };
   /** the first thing he says aloud with his voice back (toward: what he says it to); `then` (the line itself) comes after the beat */
-  const aloud = (toward: T.Vector3, then?: () => void) => {
-    if (!aloudArmed) { then?.(); return false; }
-    aloudArmed = false; aloudUntil = t + A.rest; faceShot(toward, A.face); express('wonder', .25); o.zipPulse?.(1);
-    later(A.beat, () => { then?.(); breath = false; released = true; quietTo = 0; quietRate = 1 / A.release; o.music?.hold?.(1, A.release); sfx.cadence(); later(.35, () => sfx.chime()); o.feel('happy', 2.4); });
+  // (task CS2) `bg`: what is to stand behind him in the near shot (the Gate). His answer to the Gate is seen near even when it
+  // is not his first word aloud. The ring's pulse in the near shot is `near.pulse` (WO1's full pulse and the joy feeling washed
+  // his face out at 1920x1080); the joy fills his body as the lens goes back to the wide
+  const aloud = (toward: T.Vector3, then?: () => void, bg: T.Vector3 | null = null) => {
+    if (!aloudArmed) { if (bg) { nearShot(toward, A.face, bg); express('delight', .5); o.zipPulse?.(A.near.pulse); later(A.face, () => { express(null, 1.4); o.feel('happy', 2.4); }); } then?.(); return false; }
+    aloudArmed = false; aloudUntil = t + A.rest; nearShot(toward, A.face, bg); express('wonder', .25); o.zipPulse?.(A.near.pulse);
+    later(A.beat, () => { then?.(); breath = false; released = true; quietTo = 0; quietRate = 1 / A.release; o.music?.hold?.(1, A.release); sfx.cadence(); later(.35, () => sfx.chime()); });
+    later(A.face, () => o.feel('happy', 2.4));
     later(A.beat + A.delight, () => express('delight', .5));
     later(A.rest, () => express(null, 1.4));
     return true;
@@ -344,7 +521,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       t += dt; if (phase === 'scene') play()?.settleTick(dt);
       for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
       W?.mouth((window as any).__vlVoice?.mouth('Warden') ?? null);
-      W?.tick(dt);
+      W?.tick(dt); tickNear(dt);
       if (phase === 'play') {
         playT += dt;
         if (W && playT > F.far.after && !W.root.visible) { placeFar(); W.root.visible = true; }
@@ -385,12 +562,12 @@ export function buildFirstRun(o: FirstRunOpts) {
       tickLifts(dt);
       if (veilK !== veilTo) { veilK = veilTo > veilK ? Math.min(veilTo, veilK + dt * veilRate) : Math.max(veilTo, veilK - dt * veilRate); veil.style.opacity = (veilK * veilK * (3 - 2 * veilK)).toFixed(3); }
       for (const l of labLines) if (l.k < 1) { l.k = Math.min(1, l.k + dt / 1.2); l.el.style.opacity = l.k.toFixed(3); }
-      if (phase === 'after' && sealOpenAt >= 0 && veilTo === 0 && t >= aloudUntil /* WO1: never across his first word aloud */) { const z = o.zip(); if (z.z < F.end.onto || t - sealOpenAt > F.end.wait) { sealOpenAt = -1; toGate(); } }
+      if (phase === 'after' && sealOpenAt >= 0 && veilTo === 0 && t >= aloudUntil /* WO1: never across his first word aloud */) { const z = o.zip(); if (z.z < F.end.onto || (t - sealOpenAt > (aloudArmed ? A.silent : F.end.wait) && t >= aloudUntil + (released ? A.linger : 0))) { sealOpenAt = -1; toGate(); } }
       if (phase === 'gate') { gateT += dt; const z = o.zip(), Gt = o.isle.gateAt; if (!asked && (Math.hypot(z.x - Gt.x, z.z - Gt.z) < F.end.near || gateT > F.end.ask)) ask(); }
       (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
     },
   };
-  const dbg = { get phase() { return phase; }, get labDone() { return labDone; }, get t() { return +sceneT.toFixed(2); }, get step() { return STEPS[stepI - 1]?.id ?? null; }, get caught() { return caught; }, get playT() { return +playT.toFixed(1); }, come, gate: () => { phase = 'after'; toGate(); }, shots: F.shots, place: (id: string) => { cut++; placeShot(id); shotV.cut = cut; }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } } };
+  const dbg = { get phase() { return phase; }, get labDone() { return labDone; }, get t() { return +sceneT.toFixed(2); }, get step() { return STEPS[stepI - 1]?.id ?? null; }, get caught() { return caught; }, get playT() { return +playT.toFixed(1); }, come, gate: () => { phase = 'after'; toGate(); }, shots: F.shots, place: (id: string) => { cut++; placeShot(id); shotV.cut = cut; }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } }, /** (CS2) the look round being taken ahead of the near shot */ get look() { return Object.values(jobs).map(j => ({ mode: j.mode, done: j.done, ms: +j.ms.toFixed(1), worst: +j.worst.toFixed(1), slices: j.slices, hits: [...j.hits.values()].join(' '), solids: j.solids, tris: j.tris.length / 9, balls: j.balls.length })); }, /** (CS2) the near shot's choice */ get face() { return near.info ? { on: near.on, ...near.info } : null; } };
   (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
   void P;
   return api;

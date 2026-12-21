@@ -18,6 +18,8 @@ import { buildInward, type MadePerson } from './inward-place';
 import { buildSeal } from './seal-place';
 import { buildPiecesPlace, type RowThing } from './pieces-place';   // (task AG1) the arranging game: pieces, the wheel, the row
 import { buildTrap } from './trap-place';   // (task AG1) the Warden's trap and his opening
+import { lettersOfLight } from '../kit/piece-wheel';   // (task CS2) the fan's guessed words drawn as the wheel's words are
+import { PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
 import { PLAY_KINDS, PLAY_PROPS, PLAY_KIND_PROPS, PLAY_ARCHETYPE_KIND, PLAY_MOVES_KIND, PLAY_BODIES, PLAY_ACTS, PLAY_STOP, PLAY_LIMITS, PLAY_ACT_LOOK,
   PLAY_PAGE, PLAY_TOWN, PLAY_LINES, PLAY_SOURCES, PLAY_PROBLEMS, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES, PLAY_ALL_TEXT, PLAY_STAPLES, PLAY_PAGES, type PlayProblem, type PlaySource } from '../worlds/first-words-play';
 
@@ -67,7 +69,7 @@ export function buildPlay(o: PlayOpts) {
   // where made things may wander (the court; past the gap it reaches down the way: task PF3)
   const bounds: [number, number, number, number] = [-8.2, 8.6, -11.2, 9.4];
   const loose = looseLetters(root, { ground: () => g() - .03, max: 120 });
-  const blocks = letterBlocks(root, { ground: () => g(), life: PLAY_STONES.life, max: 48, onCrumble: (at, c) => loose.drop(['.'], at, c, { up: .2, life: 2 }) });
+  const blocks = letterBlocks(root, { ground: () => g(), life: PLAY_STONES.life, max: 48, onCrumble: (at, c) => loose.drop(['.'], at, c, { up: .2, life: 2 }), eye: () => (o.camera as T.Object3D).position, turn: .8, settle: PLAY_STONES.settle });   // (task CS2: they turn to the eye)
   let phase: Phase = 'all', clock = 0, lastMade: Thing | null = null, ids = 1, townT = 0;
   const things: Thing[] = [];
   // (task PF3: his lines must not lag behind fast play. A line scheduled before the player said something newer is dropped,
@@ -198,7 +200,7 @@ export function buildPlay(o: PlayOpts) {
       const mm = member(t, b.body, null, off ? at.clone().add(off) : at, { radius: b.radius, height: b.height }, 1, o.zipYaw() + Math.PI / 2, kind === 'bridges' ? 0 : 1.1);
       if (off) mm.body.offset = off.clone();
       // (task PL4, AV1: the first kite was lost against the kite stand) the very first thing that flies starts high, broadside, against the sky
-      if (madeCount === 0 && phase === 'all' && (kind === 'flies' || kind === 'floats')) mm.body.hoverH += 2.2;
+      if (madeCount === 0 && phase === 'all' && (kind === 'flies' || kind === 'floats')) { const wide = (o.camera as T.PerspectiveCamera).aspect > 1.95; const full = mm.body.hoverH + 2.2; mm.body.hoverH = wide ? 2.2 : full; if (wide) lowFlier = { b: mm.body, full }; }   // (task CS2) on a wide, short screen it goes up in two steps: first where one frame holds it and him, the rest once the shot is over (b17: it had left the frame's top in .6 s)
       o.compile(b.body, word);
     }
     made(t, at!);
@@ -206,8 +208,9 @@ export function buildPlay(o: PlayOpts) {
   }
   // Two short reaction shots. Keep both subjects in frame, including an airborne first creation.
   // The shot ends on movement, another making or a directed scene. Never steer the player.
-  let detail: { start: number; origin: T.Vector3; axis: T.Vector3; thing?: Thing; letters?: Block[] } | null = null;
-  let framedLetters = false;
+  let detail: { start: number; origin: T.Vector3; axis: T.Vector3; thing?: Thing; letters?: Block[]; answered?: boolean; lens?: T.Vector3 } | null = null;
+  let framedLetters = false, lowFlier: { b: Body; full: number } | null = null;
+  const letRise = () => { if (lowFlier) { lowFlier.b.hoverH = lowFlier.full; lowFlier = null; } };
   function frameMaking(shot?: { pos: T.Vector3; look: T.Vector3 }) {
     // The run owns the first creation. Only loose letters use the post-camera hook.
     if (!detail) { clearLens(null); return false; }
@@ -217,11 +220,51 @@ export function buildPlay(o: PlayOpts) {
     if (!cam.isPerspectiveCamera || (window as any).__vlRun?.phase === 'scene' ||
         z.distanceToSquared(origin) > .16 || elapsed > (thing ? 3.4 : 2.3) ||
         (thing && (phase !== 'all' || thing.gone || !thing.members.length)) || (letters && phase !== 'lost')) {
-      detail = null; clearLens(null); return false;
+      detail = null; clearLens(null); letRise(); return false;
     }
     const aim = z.clone(), tan = Math.tan(cam.fov * Math.PI / 360);
     if (thing && shot) {
       const m = thing.members[0], p = m.holder.position;
+      // (task CS2, the 844x390 stills: a wide with Zip a third of the frame's height and the kite a speck at its top) on a wide,
+      // short screen (aspect past 1.95; the game's lens is the same 56 deg up and down at every size, so a phone's frame holds
+      // the same height in fewer pixels) the lens comes in low, at his chest, and tilts up: him from the thighs to his crown and
+      // the made thing whole, side by side, at the nearest distance (from 2.4 m) where both fit with a margin. The taller
+      // screen keeps the shot below, which reads at 1920x1080.
+      if (cam.aspect > 1.95) {
+        const vf = cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect), sd = new T.Vector3(axis.z, 0, -axis.x);
+        const lo = z.y + .5, hi = z.y + 1.78, tTop = p.y + m.body.height + .3, tLo = p.y - .1, ch = z.y + 1.05, r = m.body.radius;
+        const mid = new T.Vector3((z.x + p.x) / 2, 0, (z.z + p.z) / 2), C = new T.Vector3();
+        // (b2: chasing a flier as it rose pulled the lens back to 5 m and let the court's people into the frame's foot) the lens
+        // stays within 4.4 m: as the thing rises his lower body leaves the frame first (thighs, then waist, then chest up), and
+        // at the furthest the frame holds the thing's top and his head
+        let aHi = 0, aLo = 0, fit = false;
+        for (const lk of [lo, z.y + .85, z.y + 1.1]) { for (let R = 2.4; R <= 4.41; R += .2) {
+          C.copy(mid).addScaledVector(sd, R).addScaledVector(axis, R * .3).setY(ch);
+          const dz = Math.max(.5, Math.hypot(z.x - C.x, z.z - C.z)), dt = Math.max(.5, Math.hypot(p.x - C.x, p.z - C.z));
+          aHi = Math.max(Math.atan2(hi - ch, dz), Math.atan2(tTop - ch, dt)); aLo = Math.min(Math.atan2(lk - ch, dz), Math.atan2(tLo - ch, dt));
+          const bz = Math.atan2(z.x - C.x, z.z - C.z), bt = Math.atan2(p.x - C.x, p.z - C.z), db = Math.abs(Math.atan2(Math.sin(bz - bt), Math.cos(bz - bt))) + Math.atan2(r + .5, dt) + Math.atan2(.5, dz);
+          if (aHi - aLo <= vf * .86 && db <= hf * .86 && dz <= 3.6) { fit = true; break; }
+        } if (fit) break; }
+        // (b3: holding a high flier's top from 4.4 m left him a figure at the frame's foot) when nothing fits, the lens comes in
+        // to 2.8 m and looks up with him: his head and shoulders low in the frame, the thing as high above as the frame reaches
+        let pitch = (aHi + aLo) / 2;
+        // (b4: a kite that drifted off put the middle of the pair far from him, and the lens 5 m off him) the lens is placed off
+        // him, 2.9 m out, and looks a third of the way to the thing
+        let lx = mid.x, lz = mid.z;
+        if (!fit) { C.copy(mid).addScaledVector(sd, 2.8).addScaledVector(axis, .84).sub(z).setY(0).normalize().multiplyScalar(2.9).add(z).setY(ch);
+          lx = z.x + (p.x - z.x) * .33; lz = z.z + (p.z - z.z) * .33;
+          const aHead = Math.atan2(hi - ch, Math.max(.5, Math.hypot(z.x - C.x, z.z - C.z))), aTop = Math.atan2(tTop - ch, Math.max(.5, Math.hypot(p.x - C.x, p.z - C.z)));
+          pitch = Math.min(aTop - vf * .42, aHead + vf * .28); }
+        const dm = Math.max(.5, Math.hypot(lx - C.x, lz - C.z));
+        // (b7: the pair holds both, his face 25 pixels high) then the answer to it: a cut in on the same side to his face, chest up,
+        // looking out of the frame toward what he made
+        const beat = shot as { cut?: number };
+        if (elapsed > 1.6) { if (!detail.answered) { detail.answered = true; if (beat.cut !== undefined) beat.cut += .5; detail.lens = C.clone().sub(z).setY(0).normalize(); }
+          const n = detail.lens!, D = 1.45, r0 = new T.Vector3(n.z, 0, -n.x), sg = (p.x - z.x) * r0.x + (p.z - z.z) * r0.z > 0 ? 1 : -1, W = 2 * D * Math.tan(vf / 2) * cam.aspect;
+          shot.pos.copy(z).addScaledVector(n, D).setY(z.y + 1.38); shot.look.copy(z).addScaledVector(r0, sg * W * .13).setY(z.y + 1.3); return true; }
+        shot.pos.copy(C); shot.look.set(lx, ch + Math.tan(pitch) * dm, lz);
+        return true;
+      }
       const top = Math.max(2.1, p.y - z.y + m.body.height);
       aim.lerp(p, .5).setY(z.y + (top + .45) * .5);
       const side = new T.Vector3(axis.z, 0, -axis.x);
@@ -237,16 +280,28 @@ export function buildPlay(o: PlayOpts) {
       // the lens on the span of the two, a little beyond him toward the row
       const first = letters[0].m.position, last = letters[letters.length - 1].m.position, right = new T.Vector3(-axis.z, 0, axis.x);
       const across = (p: T.Vector3) => (p.x - z.x) * right.x + (p.z - z.z) * right.z, along = (p: T.Vector3) => (p.x - z.x) * axis.x + (p.z - z.z) * axis.z;
-      const lo = Math.min(0, across(first), across(last)), hi = Math.max(0, across(first), across(last));
-      aim.addScaledVector(right, (lo + hi) / 2).addScaledVector(axis, (along(first) + along(last)) / 4).setY(z.y + 1.04);
-      const range = Math.max(2.6, (hi - lo + 1.2) / (1.45 * tan * cam.aspect));
-      cam.position.copy(aim).addScaledVector(axis, -range).setY(z.y + 3.05);
+      const lo = Math.min(across(first), across(last)), hi = Math.max(across(first), across(last)), far = Math.max(.5, (along(first) + along(last)) / 2);
+      // (task CS2, b13 at 844x390: the row laid further on left him a head cut off in the frame's corner) from over behind him,
+      // square to the row, at the nearest place where he stands in the frame from the waist up and the whole row beyond him:
+      // `d` m behind him, `off` across toward the row's middle
+      const th = tan * cam.aspect * .84, h = 2.5; let d = 2.4, off = 0;
+      for (d = 2.4; d < 6; d += .2) { let ok = false;
+        for (const f of [.75, .6, .45, .9]) { off = (lo + hi) / 2 * f; if (Math.abs(off) + .45 <= d * th && Math.max(hi - off, off - lo) + .4 <= (d + far) * th) { ok = true; break; } } if (ok) break; }
+      cam.position.copy(z).addScaledVector(axis, -d).addScaledVector(right, off).setY(z.y + h);
+      const up = Math.min(Math.atan2(h - 1.85, d), Math.atan2(h - .6, d + far)), down = Math.max(Math.atan2(h - .95, d), Math.atan2(h, d + far));
+      aim.copy(cam.position).addScaledVector(axis, 4); aim.y -= Math.tan((up + down) / 2) * 4;
       clearLens(cam.position, Math.hypot(z.x - cam.position.x, z.z - cam.position.z) - .4);
     } else return false;
     cam.lookAt(aim); return true;
   }
   // (task GL1, Astra's AV3 blocks150: the "long" sign's glowing word, its drifting copy and its pink streamer crossed the letters'
   // shot) while the shot holds, the places words are met that stand nearer the lens than he does are not drawn; back after it
+  // (task CS2) for another's near shot on him: what he made that comes within `within` m of the lens is not drawn; null: all back
+  const nearHid: T.Object3D[] = [];
+  function clearOf(lens: T.Vector3 | null, within = 0) {
+    if (!lens) { for (const x of nearHid) x.visible = true; nearHid.length = 0; return; }
+    for (const t of things) for (const m of t.members) { const p = m.holder.position; if (m.holder.visible && Math.hypot(p.x - lens.x, p.z - lens.z) < within + m.body.radius) { m.holder.visible = false; nearHid.push(m.holder); } }
+  }
   const lensHid: T.Object3D[] = [];
   function clearLens(cam: T.Vector3 | null, near = 0) {
     for (const x of lensHid) x.visible = true; lensHid.length = 0;
@@ -257,7 +312,7 @@ export function buildPlay(o: PlayOpts) {
   }
   function made(t: Thing, at: T.Vector3) {
     sfx.made(materialOf(t.word, t.kind)); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
-    detail = null;
+    detail = null; if (madeCount > 0) letRise();
     if (phase === 'all' && madeCount === 0) {
       const origin = o.zip().clone();
       detail = { start: clock, origin, axis: at.clone().sub(origin).setY(0).normalize(), thing: t };
@@ -283,7 +338,13 @@ export function buildPlay(o: PlayOpts) {
   function dropLetters(text: string) {
     const z = o.zip(), y = o.zipYaw();
     // (task PL4, AV1: the blocks fell toward the lens when he faced it) away from the camera, so the row is seen whole beyond him
-    const cp = (o.camera as T.Object3D).position, cl = Math.hypot(z.x - cp.x, z.z - cp.z) || 1, fx0 = phase === 'all' ? -Math.sin(y) : (z.x - cp.x) / cl, fz0 = phase === 'all' ? -Math.cos(y) : (z.z - cp.z) / cl;
+    const cp = (o.camera as T.Object3D).position, cl = Math.hypot(z.x - cp.x, z.z - cp.z) || 1;
+    // (task CS2, b7 at 844x390: BRIDGE lay end-on and LANTERN was a heap by the lens) the lens had come in on a person near him
+    // when the word fell, and the row was laid square to that lens; a moment later the film let go and the player's own view
+    // looked along the row. The word is laid for the player's own view (its heading), and the coming in waits while it is read
+    const hv = (window as unknown as { __arcade?: { snapshot(): { view?: { yaw?: number } } } }).__arcade?.snapshot().view?.yaw, own = phase !== 'all' && typeof hv === 'number' && Number.isFinite(hv);
+    const fx0 = phase === 'all' ? -Math.sin(y) : own ? -Math.sin(hv!) : (z.x - cp.x) / cl, fz0 = phase === 'all' ? -Math.cos(y) : own ? -Math.cos(hv!) : (z.z - cp.z) / cl;
+    if (own) (window as unknown as { __vlCourtScene?: { yieldLens?(s: number): void } }).__vlCourtScene?.yieldLens?.(PLAY_STONES.view);
     const chars = [...text.replace(/[^A-Za-z]/g, '')].slice(0, 16), col = phase === 'all' ? '#ffd36b' : ['#ffb02e', '#3fd2ff', '#ff7ac8', '#7be05a'][blocks.count % 4];
     if (!chars.length) return false;
     const gap = problems.find(P => P.p.id === 'gap');
@@ -293,13 +354,25 @@ export function buildPlay(o: PlayOpts) {
     // end .8 m clear of him, a step or more ahead, on ground he could stand on, and (PL4, AV1) off Mira's page: of the two sides
     // and three distances, the one with most of its blocks on open ground
     const right = new T.Vector3(-fz0, 0, fx0), span = chars.length * .55, pg = groundPage && pageState === 'ground' ? groundPage.position : null;
+    // (task CS2, GL1's lantern-3 at 1920x1080: LANTERN ran off the frame's right edge) and the whole word in the looking camera's
+    // frame: each candidate also counts its blocks the camera would see; further out and across the middle (beyond him) are tried
+    // too, so a long word that does not fit beside him is laid further on, where the frame is wider
+    const real = o.camera as T.PerspectiveCamera, cam = own ? new T.PerspectiveCamera(real.fov, real.aspect, .1, 200) : real, pv0 = new T.Vector3();
+    if (own) { cam.position.set(z.x - fx0 * 2, z.y + 1.65, z.z - fz0 * 2); cam.lookAt(z.x + fx0 * 2.4, z.y + .95, z.z + fz0 * 2.4); }   // (the player's view as it stands behind him)
+    cam.updateMatrixWorld();
+    const inFrame = (x: number, q: number) => { pv0.set(x, z.y + .3, q).project(cam); return pv0.z < 1 && Math.abs(pv0.x) < .8 && Math.abs(pv0.y) < .88; };
     let at = new T.Vector3(z.x + fx0 * 1.3, z.y + 1.4, z.z + fz0 * 1.3), best = -1e9;
-    for (const fwd of phase === 'words' ? [2.1, 2.7, 1.6] : [1.3, 1.9, 2.5]) for (const s of [1, -1]) {
+    for (const fwd of phase === 'words' ? [2.1, 2.7, 1.6, 3.4, 4.2] : [1.3, 1.9, 2.5, 3.2, 4]) for (const s of [1, -1, 0]) {
+      if (s === 0 && fwd < 1.8) continue;
       const c = new T.Vector3(z.x + fx0 * fwd + right.x * s * (span / 2 + .8), z.y + 1.4, z.z + fz0 * fwd + right.z * s * (span / 2 + .8));
-      let score = -fwd * .05;
+      let score = -fwd * .05 - (s === 0 ? .6 : 0) - (fwd > 2.7 ? .3 : 0), seen = 0;
       for (let i = 0; i < chars.length; i++) { const k = chars.length > 1 ? i / (chars.length - 1) - .5 : 0, x = c.x + right.x * k * span, q = c.z + right.z * k * span;
         if (o.walkable(x, q) && o.walkable(x + fx0 * .35, q + fz0 * .35) && o.walkable(x - fx0 * .35, q - fz0 * .35)) score += 1;
-        if (pg && Math.hypot(x - pg.x, q - pg.z) < .7) score -= 1.5; }
+        if (pg && Math.hypot(x - pg.x, q - pg.z) < .7) score -= 1.5;
+        if (inFrame(x, q)) seen++;
+        // (b1: LANTERN fell onto KITE's blocks and stacked up toward the lens) not onto blocks already lying there
+        for (const ob of blocks.blocks) if (Math.hypot(ob.m.position.x - x, ob.m.position.z - q) < blocks.size * 1.15) { score -= .6; break; } }
+      score += seen * 1.2 + (seen === chars.length ? 2 : 0);
       if (score > best) { best = score; at = c; }
     }
     const bs = blocks.drop(chars, at, col, right); sfx.air();
@@ -831,7 +904,7 @@ export function buildPlay(o: PlayOpts) {
   }
   function tickFan(dt = 0) {
     const items = fanItems(), keep = new Set(items.map(x => x.key)), z = o.zip();
-    for (const [k, m] of fanGlyphs) if (!keep.has(k)) { m.removeFromParent(); fanGlyphs.delete(k); const b = fanBeads.get(k); if (b) { b.dispose(); fanBeads.delete(k); } }
+    for (const [k, m] of fanGlyphs) if (!keep.has(k)) { m.removeFromParent(); if (m.userData.ofLight) { (m as T.Mesh).geometry.dispose(); ((m as T.Mesh).material as T.Material).dispose(); } fanGlyphs.delete(k); const b = fanBeads.get(k); if (b) { b.dispose(); fanBeads.delete(k); } }
     const cam = o.camera.position, right = new T.Vector3(cam.z - z.z, 0, -(cam.x - z.x)).normalize().negate(), toCam = new T.Vector3(cam.x - z.x, 0, cam.z - z.z).normalize();
     const rows = { ghost: items.filter(x => x.row === 'ghost').length, word: items.filter(x => x.row === 'word').length, bead: items.filter(x => x.row === 'bead').length };
     // what the sentence being built will take: every word of it moves the ribbon on one place (task PF3: the cost lights
@@ -840,11 +913,16 @@ export function buildPlay(o: PlayOpts) {
     for (const it of items) {
       let m = fanGlyphs.get(it.key);
       if (!m && it.row === 'word') { const b = makeBead({ word: it.word, size: .2, labelHeight: .19, innerColour: '#ffd36b', outerColour: '#d79bff', labelColour: it.col }); m = b.root; m.name = 'fan-' + it.key; root.add(m); fanGlyphs.set(it.key, m); fanBeads.set(it.key, b); m.scale.setScalar(.01); }
+      // (task CS2, after WH1) a guessed word under him is letters of light on a brushed stroke with the air's dark round them,
+      // as the wheel's words are (kit/piece-wheel.ts lettersOfLight), not a word on a rounded plate
+      if (!m && it.row === 'ghost') { const w = lettersOfLight(it.word, { colour: it.col, letter: PIECE_WHEEL_LOOK.letter, halo: PIECE_WHEEL_LOOK.halo }), h = .27 / .37;
+        m = new T.Mesh(new T.PlaneGeometry(h * w.aspect, h), new T.MeshBasicMaterial({ map: w.tex, transparent: true, depthWrite: false, toneMapped: false })); m.userData.ofLight = true; m.renderOrder = 30;
+        m.name = 'fan-' + it.key; root.add(m); fanGlyphs.set(it.key, m); m.scale.setScalar(.01); }
       if (!m) { m = glyph(it.word, { height: it.row === 'ghost' ? .27 : .17, color: it.col, intensity: it.row === 'ghost' ? 2.4 : 1.6, backing: true, frame: it.row === 'ghost' }); m.name = 'fan-' + it.key; root.add(m); fanGlyphs.set(it.key, m); m.scale.setScalar(.01); }
       const bead = fanBeads.get(it.key);
       if (bead) { const left = borrowed.get(it.word), mine = met.has(it.word) || phase === 'all';
         bead.set(mine ? { inner: Math.min(1, .4 + (metCount.get(it.word) ?? 1) * .2), outer: 0 } : { inner: 0, outer: (left ?? 0) / BORROW_LIFE * .8 + .2, ticks: BORROW_LIFE, left: left ?? 0, cost: Math.min(left ?? 0, cost) }, dt); }
-      else setHolo((m as T.Mesh).material as T.Material, { color: it.col, intensity: it.row === 'ghost' ? (ghostsOn ? 1.4 + (it.share ?? .25) * 3 : 2.1) : 1.6 });
+      else if (!m.userData.ofLight) setHolo((m as T.Mesh).material as T.Material, { color: it.col, intensity: it.row === 'ghost' ? (ghostsOn ? 1.4 + (it.share ?? .25) * 3 : 2.1) : 1.6 });
       const n = rows[it.row], u = n > 1 ? it.i - (n - 1) / 2 : 0;
       const spread = it.row === 'ghost' ? .95 : it.row === 'word' ? .78 : .55, up = it.row === 'ghost' ? .55 : it.row === 'word' ? 2.05 + Math.abs(u) * -.06 : 2.6, fwd = it.row === 'ghost' ? 1.1 : .35;
       m.position.set(z.x + right.x * u * spread + toCam.x * fwd, z.y + up + (it.row === 'ghost' ? Math.sin(clock * 3 + it.i) * .03 : 0), z.z + right.z * u * spread + toCam.z * fwd);
@@ -951,7 +1029,7 @@ export function buildPlay(o: PlayOpts) {
   if (params.get('ag1') === 'trap') later(1.5, () => { lose(); trap.close(); });   // (test: the loss and the trap, no scene)
 
   const api = {
-    frameMaking,
+    frameMaking, clearOf,
     get framingLetters() { return !!detail?.letters; },
     root, world, get phase() { return phase; }, pieces, trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: pageState, at: pagePos.toArray().map(v => +v.toFixed(2)), ground: groundPage && pageState === 'ground' ? groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },

@@ -47,6 +47,8 @@ export interface CourtScene {
   /** (task SC2) those who go with him by choice walk a few steps toward `toward` (k: 0 … 1 of `walk` m) */
   follow(ids: string[], toward: T.Vector3, walk: number, k: number): void;
   release(): void;
+  /** (task CS2) the film's coming in on a person waits this long (s): something in the play needs the player's own view */
+  yieldLens(secs: number): void;
 }
 
 function glassLily(): T.Group {
@@ -191,7 +193,7 @@ export function buildCourtScene(scene: T.Scene, o: {
   const tmp = new T.Vector3(), tmp2 = new T.Vector3(), focus = new T.Vector4(), keep = new T.Vector4();
   let pale = new Set<string>(), gazeAt: T.Vector3 | null = null; const home = new Map<string, T.Vector3>(), walking = new Set<string>();
   const downAt = (a: Actor, out: T.Vector3) => { const y = a.p.root.rotation.y; return out.set(a.at.x - Math.sin(y) * 1.1, .2, a.at.z - Math.cos(y) * 1.1); };
-  let on: Actor | null = null, lastCue: string | null = null, soft = 0, drainK = 0, whiteK = 0, stillK = 0;
+  let yieldT = 0, on: Actor | null = null, lastCue: string | null = null, soft = 0, drainK = 0, whiteK = 0, stillK = 0;
 
   /** where a named look is, for this actor */
   const lookAt = (a: Actor, name: string | null, out: T.Vector3): T.Vector3 | null => {
@@ -248,7 +250,7 @@ export function buildCourtScene(scene: T.Scene, o: {
         a.p.update(dt, 0, reduced, stillK);
       });
       // the film coming in
-      ci.tick(dt, { pos: zip.pos, head: o.zipHead, speed: zip.speed, yaw: o.zipRoot().rotation.y }, subjects, busy || stillK > .05);
+      yieldT = Math.max(0, yieldT - dt); ci.tick(dt, { pos: zip.pos, head: o.zipHead, speed: zip.speed, yaw: o.zipRoot().rotation.y }, subjects, busy || stillK > .05 || yieldT > 0);
       const k = ci.k, sub = ci.subject ? byId.get(ci.subject.id) ?? null : null;
       if (sub !== on) {
         if (sub) { o.zipLook(sub.eyes); o.zipWind(ZIP_V3_WIND.dir.map(v => v * ZIP_V3_WIND.strength * COURT_ZIP.wind) as [number, number, number]); }
@@ -324,6 +326,7 @@ export function buildCourtScene(scene: T.Scene, o: {
         if (k > 0 && k < 1) walking.add(a.d.id); else walking.delete(a.d.id); }
     },
     release() { ci.release(); },
+    yieldLens(secs) { yieldT = Math.max(yieldT, secs); },
   };
   (window as any).__vlCourtScene = api;   // (a look hook for the probes)
   void keep;

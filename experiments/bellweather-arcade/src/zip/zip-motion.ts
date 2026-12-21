@@ -66,7 +66,7 @@ export function createZipMotion(o: {
   };
   const endAct = (secs = .4) => { pendingAct = null; if (!act) return; act.a.stop(); act = null; blend.start(secs, .1); };
   const moveOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('heromove') !== '0';
-  let smooth = 0, lastSpeed = 0, lastYaw = 0, t = 0, lookTarget: T.Vector3 | null = null;
+  let settled = false, smooth = 0, lastSpeed = 0, lastYaw = 0, t = 0, lookTarget: T.Vector3 | null = null;
   const headLook = new T.Euler(), q = new T.Quaternion(), e = new T.Euler(), tmp = new T.Vector3(), tmp2 = new T.Vector3();
   const chestY = bones.Chest.position.y;
   let lean = 0, leanV = 0, turnS = 0, held = false, holdK = 0, flatK = 0, peaked = false, homing = false, front = 0, yawOff = 0, stopS = 0, stopK = 0, weight = 0;
@@ -130,7 +130,7 @@ export function createZipMotion(o: {
     if (actions.Jog) actions.Jog.timeScale = Math.max(.7, s / (2.9 * k)) * (stop || held ? .2 : 1);
     mixer.update(reduced ? 0 : dt); base.keep(); blend.apply(reduced ? 0 : dt); afterMix?.();
     const yawNow = root.rotation.y, dYaw = Math.atan2(Math.sin(yawNow - lastYaw), Math.cos(yawNow - lastYaw)), turn = T.MathUtils.clamp(dYaw / Math.max(dt, 1e-3), -6, 6); lastYaw = yawNow;
-    yawOff = Math.atan2(Math.sin(yawOff - dYaw), Math.cos(yawOff - dYaw)) * Math.exp(-dt / M.pivot);
+    yawOff = Math.atan2(Math.sin(yawOff - dYaw), Math.cos(yawOff - dYaw)) * Math.exp(-dt / M.pivot); if (settled) { settled = false; yawOff = 0; }
     if (moveOn && !reduced && Math.abs(yawOff) > 1e-4) { bones.Hips.quaternion.premultiply(q.setFromAxisAngle(UP, yawOff)); bones.Hips.position.applyAxisAngle(UP, yawOff); }
     const accel = T.MathUtils.clamp((speed - lastSpeed) / Math.max(dt, 1e-3), -30, 30); lastSpeed = speed;
 
@@ -228,5 +228,7 @@ export function createZipMotion(o: {
     lookAt(w: T.Vector3 | null) { lookTarget = w ? w.clone() : null; },
     /** a teleport or a cut: the held feet let go */
     resetFeet() { footLock.reset(); },
+    /** (task CS2) a cut that has turned him: his body is already at his heading in the shot's first frame, not still coming round */
+    settleTurn() { settled = true; footLock.reset(); },
   };
 }

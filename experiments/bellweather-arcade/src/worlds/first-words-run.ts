@@ -84,5 +84,20 @@ export const FIRST_RUN = {
    *  complete, the lens comes near his face for `face` s, `wonder` at his own voice and `delight` `delight` s in, back to his
    *  own face at `rest`; the world's sound returns with his voice over `release` s; at the Gate the dark waits `breathe` s
    *  longer after his answer. No card, no count, nothing that explains it. */
-  aloud: { back: 1.2, settle: 2.6, hush: .82, hushIn: 2.2, beat: .6, face: 3.0, delight: 1.0, rest: 3.6, release: 2.8, breathe: 2.2 },
+  aloud: { back: 1.2, settle: 2.6, hush: .82, hushIn: 2.2, beat: .6, face: 3.0, delight: 1.0, rest: 3.6, release: 2.8, breathe: 2.2,
+    /** (task CS2) after his first word and the near shot, the white waits this long at least unless he walks on: the wide with what he said in it (b13: 1 s) */
+    linger: 4,
+    /** (task CS2) the near shot on his face (first-run.ts chooseNear): the lens `dist` m out, `up` m above his feet, `lens`
+     *  vertical degrees; his body turned `turn` rad off the lens (a three-quarter); his face `third` of the frame's width off
+     *  its middle and the frame's middle `high` of its height below his eyes (eyes on the upper third); `turnCost` per rad he
+     *  must turn against a lens's clear view; `eye` m if his form has not said; `back` m behind him kept as empty as can be; `light` the mark against a face turned right away from the sun. At the Gate (behind him) `gateDist`, `gateLens`,
+     *  and the lens `gateOff` rad off the line from the Gate through him. `pulse`: the ring's pulse in the shot (WO1's was 1) */
+    near: { dist: 1.9, up: 1.32, lens: 30, turn: .62, third: .15, high: .14, turnCost: .9, eye: 1.38, back: 3.4, light: 1, gateDist: 2.3, gateLens: 34, gateOff: [.3, .45], pulse: .35 },
+    /** (task CS2) a player who says nothing once his voice is back: the white waits `silent` s after the seal gives (not
+     *  F.end.wait), and at `stir` s after his voice returns it stirs in him: a pulse through the ring (`stirPulse`), wonder */
+    silent: 26, stir: [6, 12.5, 19], stirPulse: .6,
+    /** (task CS2) in that silence, from just before the first stir, once he has stood `still` s: his face from the clearest side,
+     *  `dist` m off at `lens` degrees, closing to `push` of that by the white (a step leaves it); none is taken when the clearest
+     *  side has more than `maxHits` marks against it */
+    drift: { dist: 2.7, lens: 32, still: 2.5, push: .7, maxHits: 6 } },
 };

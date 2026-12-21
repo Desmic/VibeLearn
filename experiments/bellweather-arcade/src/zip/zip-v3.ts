@@ -125,6 +125,8 @@ export interface ZipV3Extra {
   /** an expression (ZIP_V3_EXPRESSIONS: neutral, delight, wonder, joke, effort, loss, resolve, closed) blended to over `secs`
    *  and held until the next, or null: the feeling's own face again */
   express(name: string | null, secs?: number): void;
+  /** (task CS2) after a cut that turned him: his body stands at his new heading at once */
+  settleTurn(): void;
   /** (task AN1) a captured clip acted over his movement (the shared library's or the acting file's; null: back) */
   act(name: string | null, o?: ActOpts): void;
   /** (task AN1) a reaction by name (ZIP_V3_REACT: flinch, start) */
@@ -472,6 +474,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     },
     mouth(w) { lipW = w; },
     voice(taken) { if (muted === taken) return; muted = taken; pat.mute(taken ? 1 : 0); applyFeeling(feeling, .8); if (!taken) pulseK = 1; else v3.react('flinch'); },
+    settleTurn() { motion.settleTurn(); },
     act(name, o) { motion.act(name, o); },
     react(name) {
       const R = ZIP_V3_REACT[name]; if (!R) return;
