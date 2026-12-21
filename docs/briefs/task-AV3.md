@@ -34,8 +34,8 @@ or who should make it.
    passed through her head). Check in motion at both sizes, and fix what is in your files: (a) her line's bubble now
    sits in the frame's top right corner, clipped by the edge, far from her mouth (`src/guide.ts` or wherever the
    bubble is placed: it should sit by the speaker in any shot and with any lens); (b) Zip's face in the foreground:
-   the supervisor has just set it to shock and loss through these two steps, where he had been left smiling; say
-   whether it reads; (c) Mira's own face while she says "They're mine! Take me, and leave theirs.": it looks mildly
+   the supervisor has set a new `dread` face at `refuse` (eyes wide and on her, mouth come open, `src/zip/zip-expressions.ts`)
+   and `loss` when she falls, where he had been left smiling; nobody has yet seen it running: say whether it reads; (c) Mira's own face while she says "They're mine! Take me, and leave theirs.": it looks mildly
    pleased; it should be resolve; (d) her open mouth, a flat dark rectangle (a remodelling job: report only);
    (e) whether the people behind her read as emptied.
 3. **Faces and hair up close**: Zip's locks reading as solid blades against the sky, gaps between hair and cheek at
@@ -47,6 +47,24 @@ or who should make it.
    shadows that swim, the bright core that burns white at film 51 and its reflection on the body, bloom that
    swallows the words at the pool and the seal, anything that pops in as you walk toward it.
 6. **Camera**: every moment the lens is inside a wall, a sail or a person; every cut where the subject jumps sides.
+
+7. **Added 21 Dec, 10:50, from the supervisor's stills.** (a) The making place by the channel (a stone basin under a
+   teal cone) flares into a solid bright yellow drum in the first view (`quality/oa1/after9/first-1920x1080.png`
+   beside `quality/mt1/p4-on/court/first-1920x1080.png`): find what draws it and when, and make it a light of this
+   world or take it out. (b) The arranging game is new (`fdf2383`; hold at Zip's chest or Space with nothing to
+   capture opens a painted wheel; `quality/ag1/1920/07-wheel-open.png`): while the wheel is open Zip stands washed
+   pale pink, the wheel's cards bunch at one edge when it turns, the captured pictures are tiny at 844x390, and
+   from outside the Warden's closed shell the whole view is a whitewash (`quality/ag1/flow-844`). Judge them in
+   motion at both sizes; these files are not yours (`src/city/pieces-place.ts`, `src/kit/piece-wheel.ts`,
+   `src/city/trap-place.ts`), so name the cause and the fix. Nothing of the pieces may draw during a directed
+   scene or the film: say if you see any. (c) The pause screen is a card over the picture and still carries the
+   old game's words ("Continue walking", "Stray sparks of Zip's voice found: 0 of 10"): report only.
+   (d) In the court's first view and at the door the runner on the floor is still red, where the Gate's is now
+   inlaid stone: report how it reads in motion.
+
+**Before any run, 21 Dec:** the PC ran out of memory at about 10:20 and the game lost its WebGL context in every
+run ("The graphics didn't come back"). If you see that message, stop: it is the machine, not the build. Do not close
+any program to free memory; write what you saw and wait.
 
 ## Part B: fixes that are yours to make (your AV2 numbers in brackets)
 
@@ -60,7 +78,7 @@ or who should make it.
 - **The end of the film** [5]: end on the walker-scale view of the water beyond Zip if the cut allows it.
 
 Files you may edit: `src/city/play.ts` (camera and focus only), `src/kit/inward-ring.ts`, `src/city/inward-place.ts`,
-`src/city/seal-place.ts`, `src/worlds/first-words-film.ts`, `src/film/opening-film.ts`, `src/guide.ts` and the
+`src/city/seal-place.ts`, `src/worlds/first-words-film.ts`, `src/opening-film.ts`, `src/guide.ts` and the
 speech and lab drawing files you find the type sizes in (name them in your note), and again your AV2 sound files.
 
 Not yours (report, do not edit): `src/first-run.ts` and `src/worlds/first-words-run.ts` (the supervisor is moving the
