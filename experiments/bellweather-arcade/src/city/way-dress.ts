@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { paintBeds, paintAtlas, cardGeometry, ATLAS } from './court-paint';
-import { OA_GATE_PLACE, OA_ARCADE, OA_DOOR_LOOK, OA_BED_PAINT } from '../worlds/first-words-city';
+import { OA_GATE_PLACE, OA_ARCADE, OA_DOOR_LOOK, OA_BED_PAINT, OA_AIR_LIGHT, OA_LIGHT_PATH } from '../worlds/first-words-city';
+import { drawGlyphRow, drawGlyph } from '../kit/glyphs';
 
 // (OA1 eighth pass) the way north dressed past the court: the Gate isle made a place (buildGateIsle), the dark way as a real arcade
 // round the play's dark box (buildArcade), and the play's two doors restyled (restyleDoor). Built and ticked from court-place.ts.
@@ -31,6 +32,18 @@ function planters(beds: { x: [number, number]; z: [number, number]; h: number }[
   const so = new T.Mesh(merge(soilG), new T.MeshStandardMaterial({ color: soilC, roughness: 1 })); so.name = 'oa-gate-soil'; so.receiveShadow = true; parent.add(so);
 }
 
+/** (ninth pass) beds grounded: a soft contact shade on the paving round each planter (one draw) */
+let shadeTex: T.CanvasTexture | null = null;
+export function bedShadows(beds: { x: [number, number]; z: [number, number] }[], y: number, parent: T.Object3D, name: string) {
+  if (!shadeTex) { const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!;
+    g.filter = 'blur(10px)'; g.fillStyle = 'rgba(40,20,40,1)'; g.fillRect(N * .2, N * .2, N * .6, N * .6); shadeTex = new T.CanvasTexture(c); }
+  const m = new T.MeshBasicMaterial({ map: shadeTex, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const im = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m, beds.length); im.name = name; im.castShadow = false; im.receiveShadow = false;
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3();
+  beds.forEach((b, i) => { const w = b.x[1] - b.x[0], d = b.z[1] - b.z[0]; im.setMatrixAt(i, m4.compose(p.set((b.x[0] + b.x[1]) / 2, y + .015, (b.z[0] + b.z[1]) / 2), q, s.set((w + .5) / .6, 1, (d + .5) / .6))); });
+  parent.add(im); return im;
+}
+
 let bannerTex: T.CanvasTexture[] | null = null;
 function bannerTextures() {
   if (bannerTex) return bannerTex;
@@ -47,8 +60,67 @@ function bannerTextures() {
   return bannerTex;
 }
 
+/** (ninth pass) lights held in the air (OA_AIR_LIGHT), the town's own: a bright core in a slowly turning halo of glyphs, a slow
+ *  bob, a faint ring of light on the ground under each. `spots`: ground points; three instanced draws for all of them. */
+let glyphHaloTex: T.CanvasTexture | null = null, groundRingTex: T.CanvasTexture | null = null;
+export function airLights(spots: [number, number, number][], parent: T.Object3D, name: string) {
+  const A = OA_AIR_LIGHT, n = spots.length, grp = new T.Group(); grp.name = name; parent.add(grp);
+  if (!glyphHaloTex) { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!;
+    g.translate(N / 2, N / 2); g.strokeStyle = g.fillStyle = '#ffffff'; g.globalAlpha = .9;
+    g.lineWidth = 2; g.beginPath(); g.arc(0, 0, N * .46, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, N * .33, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 14; i++) { g.save(); g.rotate(i / 14 * Math.PI * 2); drawGlyph(g, 0, -N * .395, N * .085, 31 + i * 7); g.restore(); }
+    glyphHaloTex = new T.CanvasTexture(c); glyphHaloTex.colorSpace = T.SRGBColorSpace; }
+  if (!groundRingTex) { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d')!;
+    const gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.55, 'rgba(255,255,255,.18)'); gr.addColorStop(.78, 'rgba(255,255,255,.42)'); gr.addColorStop(.84, 'rgba(255,255,255,.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, N, N); g.translate(N / 2, N / 2); g.fillStyle = g.strokeStyle = 'rgba(255,255,255,.5)'; drawGlyphRow(g, -N * .3, N * .3, N * .4, N * .05, 9);
+    groundRingTex = new T.CanvasTexture(c); groundRingTex.colorSpace = T.SRGBColorSpace; }
+  const glow = new T.Color(A.color);
+  const core = new T.InstancedMesh(new T.SphereGeometry(A.core, 14, 10), new T.MeshBasicMaterial({ color: glow.clone().multiplyScalar(A.coreBright), toneMapped: false }), n); core.name = name + '-core';
+  const haloM = new T.MeshBasicMaterial({ map: glyphHaloTex, color: glow.clone().multiplyScalar(A.haloBright), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false });
+  const halo = new T.InstancedMesh(new T.PlaneGeometry(A.halo * 2, A.halo * 2), haloM, n); halo.name = name + '-halo';
+  const ringM = new T.MeshBasicMaterial({ map: groundRingTex, color: glow.clone().multiplyScalar(A.groundBright), transparent: true, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+  const ring = new T.InstancedMesh(new T.PlaneGeometry(A.ground * 2, A.ground * 2).rotateX(-Math.PI / 2), ringM, n); ring.name = name + '-ground';
+  for (const im of [core, halo, ring]) { im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; grp.add(im); }
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), one = new T.Vector3(1, 1, 1), sc = new T.Vector3();
+  spots.forEach(([x, y, z], i) => { ring.setMatrixAt(i, m4.compose(p.set(x, y + .035, z), q.identity(), one)); });
+  ring.instanceMatrix.needsUpdate = true;
+  const tick = (t: number) => {
+    spots.forEach(([x, y, z], i) => { const ph = i * 1.7 + x * .3, h = y + A.height + Math.sin(t * A.bob[0] + ph) * A.bob[1];
+      core.setMatrixAt(i, m4.compose(p.set(x, h, z), q.identity(), sc.setScalar(1 + Math.sin(t * 2.1 + ph) * .06)));
+      e.set(A.tilt + Math.sin(t * .4 + ph) * .12, 0, 0); q.setFromEuler(e); q.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), t * A.spin + ph));
+      halo.setMatrixAt(i, m4.compose(p.set(x, h, z), q, one)); });
+    core.instanceMatrix.needsUpdate = true; halo.instanceMatrix.needsUpdate = true;
+    ringM.opacity = .85 + Math.sin(t * .9) * .15; };
+  tick(0);
+  return { group: grp, tick };
+}
+
+/** (ninth pass) a path of the world's own making (OA_LIGHT_PATH): a band of light inlaid in the paving, two fine lines and a row of
+ *  glyph inlays, brightening toward where it leads (+v, the plane's far end along -z) and a slow pulse running that way */
+let inlayTex: T.CanvasTexture | null = null;
+export function lightPath(len: number, w: number) {
+  const L = OA_LIGHT_PATH;
+  if (!inlayTex) { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d')!;
+    g.strokeStyle = g.fillStyle = '#ffffff'; g.globalAlpha = 1; g.fillRect(6, 0, 4, 256); g.fillRect(118, 0, 4, 256);
+    g.globalAlpha = .75; for (let i = 0; i < 4; i++) { drawGlyph(g, 64, 32 + i * 64, 34, 400 + i * 13); }
+    g.globalAlpha = .35; g.fillRect(20, 0, 1.5, 256); g.fillRect(106.5, 0, 1.5, 256);
+    inlayTex = new T.CanvasTexture(c); inlayTex.wrapT = T.RepeatWrapping; inlayTex.colorSpace = T.SRGBColorSpace; }
+  const uni = { uT: { value: 0 }, uMap: { value: inlayTex }, uRep: { value: len / (w * 2) }, uCol: { value: new T.Color(L.color) }, uLo: { value: L.lo }, uHi: { value: L.hi } };
+  const mat = new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float uT, uRep, uLo, uHi; uniform sampler2D uMap; uniform vec3 uCol; varying vec2 vUv;
+      void main(){ float a = texture2D(uMap, vec2(vUv.x, vUv.y * uRep)).a;
+        float lead = mix(uLo, uHi, smoothstep(0., 1., vUv.y));
+        float pulse = exp(-pow((fract(vUv.y * 1.5 - uT * .12) - .5) * 7., 2.));
+        float edge = smoothstep(0., .04, vUv.y) * smoothstep(1., .96, vUv.y);
+        gl_FragColor = vec4(uCol * a * (lead + pulse * .5) * edge, 1.); }` });
+  const mesh = new T.Mesh(new T.PlaneGeometry(w, len).rotateX(-Math.PI / 2), mat);
+  return { mesh, tick: (t: number) => { uni.uT.value = t; } };
+}
+
 /** the Gate isle in the court's language (OA_GATE_PLACE): the path, the runner, the beds, the lamps and the banners */
 export function buildGateIsle(parent: T.Object3D) {
+  let pathTick: (t: number) => void = () => {};
   const G = OA_GATE_PLACE, r = rand(808), grp = new T.Group(); grp.name = 'oa-gate'; grp.position.set(G.centre[0], 0, G.centre[1]); parent.add(grp);
   // the path: rows of cream setts, staggered, each a little different in tone and height
   { const P = G.path, n: T.Matrix4[] = [], cols: T.Color[] = [], q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3(), p = new T.Vector3();
@@ -61,28 +133,28 @@ export function buildGateIsle(parent: T.Object3D) {
         cols.push(new T.Color(P.colors[Math.floor(r() * P.colors.length)]).multiplyScalar(.94 + r() * .08)); } }
     const geo = new T.BoxGeometry(1, 1, 1); const mat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .9 }); mat.name = 'oa-gate-setts';
     const im = new T.InstancedMesh(geo, mat, n.length); im.name = 'oa-gate-path'; im.receiveShadow = true; n.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, cols[i]); }); grp.add(im);
+    // (ninth pass) the isle's floor: rings of setts about the forecourt, off the path, the beds and the pool
+    { const Z = G.plaza, inBed = (x: number, z: number) => G.beds.some(b => x > b.x[0] - .15 && x < b.x[1] + .15 && z > b.z[0] - .15 && z < b.z[1] + .15)
+        || G.rounds.some(([bx, bz, br]) => Math.hypot(x - bx, z - bz) < br + .1) || Z.keep.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr)
+        || (Math.abs(x) < (z < P.fore.from ? P.fore.w : P.w) / 2 + .2 && z < P.from + .2 && z > P.to - .1);
+      const ms: T.Matrix4[] = [], cs: T.Color[] = [];
+      for (let rr = Z.ring; rr < Z.r; rr += Z.ring + .04) { const n = Math.max(6, Math.round(2 * Math.PI * rr / Z.sett)), a0 = r() * 6.28;
+        for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2, x = Z.at[0] + Math.cos(a) * rr, z = Z.at[1] + Math.sin(a) * rr;
+          if (Math.hypot(x, z) > Z.r || inBed(x, z)) continue;
+          q.setFromAxisAngle(new T.Vector3(0, 1, 0), -a); ms.push(new T.Matrix4().compose(p.set(x, G.y + .012 + r() * .006, z), q, s.set(Z.ring, .05, 2 * Math.PI * rr / n - .05)));
+          cs.push(new T.Color(Z.colors[Math.floor(r() * Z.colors.length)]).multiplyScalar(.93 + r() * .09)); } }
+      const pm = new T.InstancedMesh(geo, mat, ms.length); pm.name = 'oa-gate-plaza'; pm.receiveShadow = true; ms.forEach((m, i) => { pm.setMatrixAt(i, m); pm.setColorAt(i, cs[i]); }); grp.add(pm); }
     // a cream kerb either side
     for (const sx of [-1, 1]) { const k = new T.Mesh(new T.BoxGeometry(.16, .1, P.from - P.fore.from + .1), new T.MeshStandardMaterial({ color: G.bedStone, roughness: .85 }));
       k.position.set(sx * (P.w / 2 + .08), G.y + .04, (P.from + P.fore.from) / 2); k.receiveShadow = true; k.name = 'oa-gate-kerb'; grp.add(k); }
-    // the red runner, its gold edge, up to the arch
-    const R = G.runner, c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d')!;
-    g.fillStyle = R.color; g.fillRect(0, 0, 64, 8); g.fillStyle = R.edge; g.fillRect(0, 0, 4, 8); g.fillRect(60, 0, 4, 8); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(8, 0, 1, 8); g.fillRect(55, 0, 1, 8);
-    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-    const run = new T.Mesh(new T.PlaneGeometry(R.w, P.from - P.to - .3).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: tex, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2 }));
-    run.position.set(0, G.y + .072, (P.from + P.to) / 2 - .1); run.receiveShadow = true; run.name = 'oa-gate-runner'; grp.add(run); }
+    // (ninth pass) a band of inlaid light in place of the runner: it brightens toward the arch, a slow pulse runs along it
+    const lp = lightPath(P.from - P.to - .3, OA_LIGHT_PATH.w); lp.mesh.position.set(0, G.y + .062, (P.from + P.to) / 2 - .1); lp.mesh.name = 'oa-gate-lightpath'; grp.add(lp.mesh); pathTick = lp.tick; }
   // the beds and their flowers
-  planters(G.beds, G.y, G.bedStone, G.bedSoil, grp);
+  planters(G.beds, G.y, G.bedStone, G.bedSoil, grp); bedShadows(G.beds, G.y, grp, 'oa-gate-bedshade');
   const flowers = paintBeds(G.beds.map(b => ({ ...b, h: b.h + G.y - .13 })), G.rounds, grp);
-  // the lamp posts: the court's crook posts with a hanging lantern
-  const postM = new T.MeshStandardMaterial({ color: G.lampPost, roughness: .6, metalness: .1 }), glowM = new T.MeshStandardMaterial({ color: G.lampGlow, emissive: G.lampGlow, emissiveIntensity: 1.6 });
-  const capM = new T.MeshStandardMaterial({ color: '#d4a04a', roughness: .4, metalness: .5 });
-  for (const [x, z] of G.lamps) { const L = new T.Group(); L.name = 'oa-gate-lamp'; L.position.set(x, G.y, z); L.rotation.y = x < 0 ? 0 : Math.PI;
-    const pole = new T.Mesh(new T.CylinderGeometry(.045, .07, G.lampH, 8), postM); pole.position.y = G.lampH / 2; L.add(pole);
-    const foot = new T.Mesh(new T.CylinderGeometry(.13, .16, .22, 8), postM); foot.position.y = .11; L.add(foot);
-    const crook = new T.Mesh(new T.TorusGeometry(.26, .04, 6, 14, Math.PI), postM); crook.position.set(.26, G.lampH, 0); L.add(crook);
-    const cap = new T.Mesh(new T.ConeGeometry(.13, .14, 8), capM); cap.position.set(.52, G.lampH - .2, 0); L.add(cap);
-    const lan = new T.Mesh(new T.SphereGeometry(.1, 10, 8), glowM); lan.scale.y = 1.35; lan.position.set(.52, G.lampH - .36, 0); L.add(lan);
-    L.traverse(o => { (o as T.Mesh).castShadow = true; }); grp.add(L); }
+  // (ninth pass) lights held in the air in place of lamp posts (airLights)
+  const lights = airLights(G.lamps.map(([x, z]) => [x, G.y, z] as [number, number, number]), grp, 'oa-gate-air');
+  const postM = new T.MeshStandardMaterial({ color: G.lampPost, roughness: .6, metalness: .1 }), capM = new T.MeshStandardMaterial({ color: '#d4a04a', roughness: .4, metalness: .5 });
   // the banners at the arch: a pole and crossbar with a hanging banner
   const tx = bannerTextures();
   G.banners.forEach(([x, z], i) => { const B = new T.Group(); B.name = 'oa-gate-banner'; B.position.set(x, G.y, z);
@@ -93,14 +165,14 @@ export function buildGateIsle(parent: T.Object3D) {
     flag.position.set(0, G.bannerH - .12 - .95, 0); B.add(flag); B.userData.flag = flag; grp.add(B); });
   // the lamps' and banners' fixed parts merged by material (three draws in place of thirty); the flags stay their own, they sway
   { grp.updateMatrixWorld(true); const inv = new T.Matrix4().copy(grp.matrixWorld).invert(), byMat = new Map<T.Material, T.BufferGeometry[]>(), drop: T.Mesh[] = [];
-    for (const g of grp.children) if (g.name === 'oa-gate-lamp' || g.name === 'oa-gate-banner') g.traverse(o => { const me = o as T.Mesh;
+    for (const g of grp.children) if (g.name === 'oa-gate-banner') g.traverse(o => { const me = o as T.Mesh;
       if (!me.isMesh || me === g.userData.flag) return; const geo = me.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, me.matrixWorld));
       const mm = me.material as T.Material; if (!byMat.has(mm)) byMat.set(mm, []); byMat.get(mm)!.push(geo); drop.push(me); });
     for (const me of drop) me.removeFromParent();
     for (const [mm, gs] of byMat) { const m = new T.Mesh(merge(gs), mm); m.name = 'oa-gate-posts'; m.castShadow = true; grp.add(m); } }
   const near = (cam: T.Vector3) => Math.hypot(cam.x - G.centre[0], cam.z - G.centre[1]) < G.near;
   return { group: grp, flowers,
-    tick(t: number, cam: T.Vector3) { const v = near(cam); if (grp.visible !== v) grp.visible = v; if (!v) return;
+    tick(t: number, cam: T.Vector3) { const v = near(cam); if (grp.visible !== v) grp.visible = v; if (!v) return; lights.tick(t); pathTick(t);
       for (const b of grp.children) if (b.userData.flag) (b.userData.flag as T.Mesh).rotation.y = Math.sin(t * 1.3 + b.position.x) * .12; } };
 }
 
@@ -125,6 +197,13 @@ export function buildArcade(parent: T.Object3D, block: [number, number, number, 
           float under = step(vOaW.y, ${(A.y + A.H + .01).toFixed(2)});
           float shade = mix(${A.lit.toFixed(2)}, ${A.inside.toFixed(2)}, uDark) ;
           outgoingLight *= mix(1., shade, inX * inZ * under);
+          // (ninth pass) dressed stone: courses and staggered joints, a darker plinth, a warm rose toward the top
+          { float yy = vOaW.y - ${A.y.toFixed(2)}, along = vOaW.x + vOaW.z, row = floor(yy / ${A.course.toFixed(2)});
+            float cl = smoothstep(.035, .0, abs(fract(yy / ${A.course.toFixed(2)}) - .5) - .46);
+            float jt = smoothstep(.03, .0, abs(fract(along / ${A.block.toFixed(2)} + row * .5) - .5) - .47) * step(yy, ${(A.H - .02).toFixed(2)});
+            float n = fract(sin(dot(vec2(row, floor(along / ${A.block.toFixed(2)} + row * .5)), vec2(12.9898, 78.233))) * 43758.5453);
+            outgoingLight *= (.9 + n * .16) * (1. - .38 * max(cl, jt)) * mix(.78, 1., smoothstep(.0, .5, yy));
+            outgoingLight *= mix(vec3(1.), vec3(${A.rose.join(', ')}), smoothstep(1.2, ${A.H.toFixed(1)}, yy)); }
           outgoingLight *= mix(vec3(${A.shadeWarm.join(', ')}), vec3(1.), smoothstep(.25, .7, dot(outgoingLight, vec3(.333)))) * (.9 + .1 * smoothstep(${A.y.toFixed(2)}, ${(A.y + 1.).toFixed(2)}, vOaW.y)); }
         #include <opaque_fragment>`);
   };
@@ -232,4 +311,38 @@ export function restyleDoor(gr: T.Object3D, kind: 'warden' | 'inward') {
   const sill = new T.Mesh(new T.BoxGeometry(W + .4, .06, .4), stone); sill.position.set(leaf.position.x + pc.x, .03, leaf.position.z); sill.name = 'oa-door-sill'; gr.add(sill);
   const leafO = leaf, rest = leafO.rotation.y;
   return () => { const open = Math.abs(leafO.rotation.y - rest); latch.rotation.z = Math.min(1, open / .12) * .55 * (kind === 'warden' ? 1 : 0); };
+}
+
+/** (ninth pass) each winged hall its own: its red blades and its warm glazing tinted per hall (one shared program, a uniform per
+ *  hall), its proportions a little different. `v`: blade tint, glazing tint, stretch across and up. */
+export function varyHall(obj: T.Object3D, v: { blade: string; glaze: string; sx: number; sy: number }) {
+  if (obj.userData.oaVary) return; obj.userData.oaVary = 1;
+  obj.scale.x *= v.sx; obj.scale.y *= v.sy;
+  const uB = { value: new T.Color(v.blade) }, uG = { value: new T.Color(v.glaze) }, done = new Map<T.Material, T.Material>();
+  obj.traverse(o => { const me = o as T.Mesh; if (!me.isMesh) return; const src = me.material as T.MeshStandardMaterial;
+    let m = done.get(src) as T.MeshStandardMaterial | undefined;
+    if (!m) { m = src.clone(); const before = src.onBeforeCompile.bind(src), key = src.customProgramCacheKey.bind(src);
+      m.onBeforeCompile = (sh, r) => { before(sh, r); sh.uniforms.uHallBlade = uB; sh.uniforms.uHallGlaze = uG;
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHallBlade, uHallGlaze;')
+          .replace('#include <map_fragment>', `#include <map_fragment>
+  { vec3 a = diffuseColor.rgb; float red = smoothstep(.08, .22, a.r - max(a.g, a.b) * 1.1);
+    float warm = smoothstep(.55, .75, a.r) * smoothstep(.45, .65, a.g) * (1. - smoothstep(.35, .55, a.b));
+    float lum = dot(a, vec3(.5, .3, .2)); diffuseColor.rgb = mix(a, uHallBlade * (.55 + lum * .8), red); diffuseColor.rgb = mix(diffuseColor.rgb, uHallGlaze * (.5 + lum * .7), warm * .75); }`); };
+      m.customProgramCacheKey = () => key() + '|oa-hall-vary'; done.set(src, m); }
+    me.material = m; });
+}
+
+/** (ninth pass) a hanging rock body, unit size (top radius 1 at y 0, falling `depth` below), jagged, flat-shaded, painted by vertex
+ *  colour lit (sun side, top) to shade to deep (the point): for under the hanging isles, whose models end flat */
+export function hangingRock(o: { lit: string; mid: string; shade: string; deep: string; depth: number; seed: number }) {
+  const r = rand(o.seed), R = 7, S = 18, pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const cL = new T.Color(o.lit), cM = new T.Color(o.mid), cS = new T.Color(o.shade), cD = new T.Color(o.deep), c = new T.Color();
+  for (let i = 0; i <= R; i++) { const t = i / R, y = -o.depth * Math.pow(t, 1.15), k = (1 - Math.pow(t, 1.4) * .9) * (i === 0 ? 1 : 1 + (r() - .5) * .25);
+    for (let j = 0; j < S; j++) { const a = j / S * Math.PI * 2 + (r() - .5) * .2, w = k * (1 + (r() - .5) * .3);
+      pos.push(Math.cos(a) * w, y + (r() - .5) * .08 * o.depth, Math.sin(a) * w);
+      const sun = .5 + .5 * Math.cos(a + 2.4); c.copy(t < .5 ? cM : cS).lerp(t < .5 ? cL : cD, t < .5 ? sun * (1 - t * 2) : (t - .5) * 2); col.push(c.r, c.g, c.b); } }
+  for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S, a2 = a + S, b2 = b + S; idx.push(a, b, a2, b, b2, a2); }
+  const tip = pos.length / 3; pos.push(0, -o.depth * 1.08, 0); col.push(cD.r, cD.g, cD.b); for (let j = 0; j < S; j++) idx.push(R * S + j, R * S + (j + 1) % S, tip);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  const out = g.toNonIndexed(); out.computeVertexNormals(); return out;
 }

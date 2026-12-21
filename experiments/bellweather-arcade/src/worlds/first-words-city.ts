@@ -611,10 +611,10 @@ export const OA_WALL = {
  *  tree masses and cypresses between, and now and then a hall; the Meshy pieces' -mini copies, instanced (one draw each).
  *  Sizes in metres (a house reads as a house from the court, 300-400 m off) */
 export const OA_SHORE = {
-  row: 17, rows: 22, gap: 30, thin: 120, seed: 4100, towns: .55,
+  row: 17, rows: 22, gap: 30, thin: 120, seed: 4100, towns: .55, jitter: 11,
   house: { size: [22, 32] as [number, number], colors: ['#ffffff', '#fff6ea', '#fbeee4', '#f2ecf4'], glow: .5 },
   hall: { every: 34, size: [34, 48] as [number, number] },
-  tree: { per: .8, size: [16, 26] as [number, number], colors: ['#ffffff', '#ffd8d0', '#f0c0c8'] },
+  tree: { per: .8, size: [13, 30] as [number, number], colors: ['#ffffff', '#ffd8d0', '#f0c0c8'] },
   cypress: { per: .55, height: [12, 20] as [number, number], colors: ['#2f5a3c', '#284d36', '#3b6644'] },
   max: { house: 520, hall: 30, tree: 520, cypress: 380 },
   // (third pass) most houses are a painted facade (court-paint.ts facadeGeometry: a folded cream front, a coral roof edge, warm
@@ -640,7 +640,7 @@ export const OA_BENCH = { centre: [-7.0, -4.1] as [number, number], r: 5.1, at: 
  *  icosahedra) and flowering bushes of the beds' kind stand at their spots instead (x, z, radius, blossoms; paintBeds' rounds);
  *  the one in the rail's lean stretch stays gone */
 export const OA_SHRUB_SPOTS: [number, number, number, number][] = [
-  [-8.25, 1.0, .75, 26], [-8.25, -.4, .6, 20], [8.2, 6.2, .6, 20], [-8.25, -7.2, .7, 24], [8.25, -10.7, .7, 24], [-3.3, -10.6, .55, 18],
+  [-8.25, 1.0, .75, 40], [-8.25, -.4, .6, 32], [8.2, 6.2, .6, 32], [-8.25, -7.2, .7, 36], [8.25, -10.7, .7, 36], [-3.3, -10.6, .55, 28],
 ];
 /** (fourth pass) the court's near palette toward paintings 39 and 34, restyled after the things load (court-paint.ts
  *  restylePaving, restyleBanners, restyleBrass; nothing moves): the paving's grey stone to warm cream with a soft violet shade
@@ -661,7 +661,7 @@ export const OA_PALETTE = {
   // (sixth pass) the old court group's far sky pieces (the ring of dark strokes over the lake: an unnamed group of five meshes about
   // 230 m out and 85 m up): its groups farther than `dist` and higher than `y` are hidden in the new court
   hideSky: { dist: 150, y: 40 }, bareBark: ['806069'],
-  wayRock: ['city_gen_isle-s', 'city_gen_isle-m', 'city_body', 'city_rock', 'city_stone'], wayRockLook: { lit: '#fbe7cc', mid: '#efc9a8', shade: '#c9a094', glow: .22, shadeWarm: ['1.12', '.98', '.90'] }, recolor: { '203448': '#dcb9a4' } as Record<string, string>, banner: [] as string[], foliageGroups: ['half-garden'], foliageColors: ['2a766b'],
+  wayRock: ['city_gen_isle-s', 'city_gen_isle-m', 'city_body', 'city_rock', 'city_stone'], wayRockLook: { lit: '#fbe7cc', mid: '#efc9a8', shade: '#c9a094', glow: .22, shadeWarm: ['1.12', '.98', '.90'], fogWarm: ['1.16', '1.0', '.84'] }, recolor: { '203448': '#dcb9a4' } as Record<string, string>, banner: [] as string[], foliageGroups: ['half-garden'], foliageColors: ['2a766b'],
   vine: { per: 26, turns: 2.4, r: .16, size: [.32, .52] as [number, number] },
 };
 /** (fourth pass) life on the water (court-paint.ts buildLakeLife): from the court the flat lake lies too far below to see past
@@ -809,7 +809,7 @@ export const OA_TREE_LOOK = {
  *  in drifts of three colours (pink, white, coral), a few tall spikes; sizes in metres */
 export const OA_BED_PAINT = {
   moundsPerM2: 1.0, mound: [.35, .62] as [number, number], moundFlat: .55, fernPerMound: 1.1, fern: [.55, .95] as [number, number],
-  blossom: [.5, .85] as [number, number], blossomLift: .3, spikesPerM2: .1, spike: [.9, 1.4] as [number, number],
+  blossom: [.58, .98] as [number, number], blossomLift: .3, spill: .5, spikesPerM2: .1, spike: [.9, 1.4] as [number, number],
   // (third pass) the mounds are only a dark leafy base now, smaller, under a coat of leaf-cluster cards (leafPerMound)
   leafPerMound: 7, moundShade: .55,
   leaf: ['#4f8a52', '#3f7a55', '#6a9a4e'], fernColors: ['#5f9a58', '#4a8a5a', '#7aac5e'], blossomColors: ['#ff9ab8', '#fff2ec', '#ff8466'],
@@ -819,11 +819,11 @@ export const OA_BED_PAINT = {
  *  tree coming through on the west side, water spilling off the east rim where the canal runs out, planting hanging off the lip.
  *  `rx`/`rz` the rim's half-widths about `centre` (x, z), `top` just under the floor's edge, `depth` to the point */
 export const OA_COURT_BODY = {
-  centre: [0, -1] as [number, number], rx: 10.6, rz: 12.4, top: -.42, depth: 30, rings: 14, seg: 64,
+  centre: [0, -1] as [number, number], rx: 11.6, rz: 13.4, top: -.42, depth: 40, rings: 16, seg: 64,
   lit: '#f6dcc0', mid: '#dca592', shade: '#8a6584', deep: '#6a4f72', glow: .18, sun: [-16, 9, 7] as [number, number, number],
   roots: { n: 6, from: [-10.2, -2.6] as [number, number], spread: 7, len: [7, 13] as [number, number], r: [.18, .42] as [number, number], color: '#8e5a52' },
   falls: [{ x: 9.6, z: 5.8, w: 1.6, drop: 26 }, { x: 9.9, z: 2.6, w: .9, drop: 18 }],
-  lip: { n: 90, leaf: ['#4f7a3e', '#7fa457', '#3e6a3a'], bloom: ['#ef6a50', '#ffd9c8', '#e8604e', '#f6b0a0'], hang: [.6, 2.2] as [number, number] },
+  lip: { n: 150, leaf: ['#4f7a3e', '#7fa457', '#3e6a3a'], bloom: ['#ef6a50', '#ffd9c8', '#e8604e', '#f6b0a0'], hang: [.6, 2.2] as [number, number] },
 };
 /** (seventh pass) the play's dark (the way's veil until a bell is made, src/city/play.ts darkVeil) drawn as a covered passage in deep
  *  shade: a vine-hung stone arcade, dark within, the far end just visible; its fading when the dark is solved is the play's own */
@@ -847,17 +847,48 @@ export const OA_GATE_PLACE = {
   runner: { w: 1.05, color: '#c23a3e', edge: '#e8b04a' },
   beds: [{ x: [-3.7, -1.9], z: [.9, 5.6], h: .42, flowers: 64 }, { x: [1.9, 3.7], z: [.9, 5.6], h: .42, flowers: 64 },
     { x: [-9.5, -2.1], z: [-2.38, -1.62], h: .55, flowers: 56 }, { x: [2.1, 9.5], z: [-2.38, -1.62], h: .55, flowers: 56 }] as { x: [number, number]; z: [number, number]; h: number; flowers?: number }[],
-  rounds: [[-4.7, 2.4, .95, 16], [4.7, 2.4, .95, 16], [-3.3, -4.9, .9, 12], [3.3, -4.9, .9, 12], [-8.6, -1.0, .8, 9], [8.6, -1.0, .8, 9], [-6.2, 5.4, 1.0, 14], [6.2, 5.4, 1.0, 14]] as [number, number, number, number][],
+  rounds: [[-4.7, 2.4, .95, 26], [4.7, 2.4, .95, 26], [-3.3, -4.9, .9, 20], [3.3, -4.9, .9, 20], [-8.6, -1.0, .8, 16], [8.6, -1.0, .8, 16], [-6.2, 5.4, 1.0, 24], [6.2, 5.4, 1.0, 24]] as [number, number, number, number][],
   bedStone: '#efe2d2', bedSoil: '#5b3f52',
   lamps: [[-1.65, 3.6], [1.65, 3.6], [-1.65, .6], [1.65, .6]] as [number, number][], lampH: 3.1, lampPost: '#e3d6c6', lampGlow: '#ffd68a',
   banners: [[-2.6, -1.0], [2.6, -1.0]] as [number, number][], bannerH: 3.6, bannerColors: ['#b83a3a', '#1f5f74'], bannerMotif: '#f4e6d2',
   hideDressing: ['shrub.'],
+  // (ninth pass) the isle's floor in rings of setts round the arch's forecourt (in place of the sand), kept off the path, the beds
+  // and the pool (`keep`: x, z, r)
+  plaza: { at: [0, 1.5] as [number, number], r: 10.1, ring: .44, sett: .62, colors: ['#e8d4bf', '#e0c9b3', '#eddcc8', '#d9c0aa', '#e4cfba'],
+    keep: [[-8, 4, 2.3], [8, 1, .9]] as [number, number, number][] },
 };
 /** (eighth pass) the dark way as a real arcade round the play's dark box (way-dress.ts buildArcade): walls with `bays` arches a side
  *  and one on each end, a roof with a leaf canopy and hanging vines; deep shade within (`inside`) while the play's uClear is 0, a
  *  lit passage after. `ext`: how far it runs past the box north and south; `near`: the camera fades the stone within this. */
 export const OA_ARCADE = { pad: .3, ext: [.9, .3] as [number, number], thick: .42, H: 3.9, bays: 3, pier: .46, spring: 2.35, endSpring: 2.45, endRise: 1.05,
-  y: .13, stone: '#f3dcc4', glow: '#5a3226', shadeWarm: ['1.16', '.98', '.88'], inside: .32, lit: .82, roofLeaves: 80, vines: 16, near: [1.0, 1.5] as [number, number], warm: '#ffcf8a' };
+  y: .13, stone: '#f3dcc4', glow: '#5a3226', shadeWarm: ['1.16', '.98', '.88'], inside: .32, lit: .82, roofLeaves: 80, vines: 16, near: [1.0, 1.5] as [number, number], warm: '#ffcf8a',
+  course: .42, block: .86, rose: ['1.04', '.93', '.92'] };
 /** (eighth pass) the play's two doors restyled (way-dress.ts restyleDoor): oak planks in a cream stone frame with brass straps, a
  *  ring pull and a latch bar (the warden's door's latch lifts as the door begins to open) */
 export const OA_DOOR_LOOK = { wood: '#94583a', woodDark: '#5e3426', stone: '#efe2d2', stoneShade: '#d6c2b0', brass: '#d4a04a', old: { wood: '7d6a8a', pale: 'e6ecf4', knob: '9a9a9a' } };
+/** (ninth pass, Desmic 21 Dec: "does it make sense in our 4000 year world?") lights held in the air in place of lamp posts: a core
+ *  `core` m, a halo of the town's glyphs `halo` m turning `spin` rad/s, tilted `tilt`; `height` m over the ground, bobbing
+ *  (rate, metres); a faint ring of light `ground` m on the ground under each. `court`: extra spots in the court (x, z). */
+export const OA_AIR_LIGHT = { color: '#ffd68a', core: .11, coreBright: 1.5, halo: .36, haloBright: .9, spin: .35, tilt: 1.15, height: 2.55,
+  bob: [.7, .09] as [number, number], ground: 1.15, groundBright: .55 };
+/** (ninth pass) the inlaid band of light that leads the way, in place of the red runner: `lo` at its start, `hi` where it leads */
+export const OA_LIGHT_PATH = { w: 1.0, color: '#ffcf7a', lo: .25, hi: 1.0, stone: '#f2dcc2',
+  // the court's own painted red path (court-paint.ts restyle 'paving'): dim at z `court[0]`, bright at z `court[1]`
+  court: [10, -12] as [number, number] };
+/** (ninth pass) the Gate isle's own body, in the court's (buildCourtBody): rock falling away under the rim, lip planting; the isle's
+ *  own fall stays the isle's */
+export const OA_GATE_BODY = { ...OA_COURT_BODY, centre: [0, 48] as [number, number], rx: 10.9, rz: 10.9, top: -.2, depth: 26, rings: 14,
+  roots: { ...OA_COURT_BODY.roots, n: 0 }, falls: [] as { x: number; z: number; w: number; drop: number }[], lip: { ...OA_COURT_BODY.lip, n: 90 } };
+/** (ninth pass) the six winged halls each their own (way-dress.ts varyHall, in OA_PLACE's order): blade tint (x the painted red),
+ *  glazing tint (x the warm glass), stretch across and up. Not six copies of one red-bladed hall all the way to the seal. */
+export const OA_HALL_VARY = [
+  { blade: '#f0c4b0', glaze: '#d4ecf6', sx: .78, sy: .86 },
+  { blade: '#f4c8b4', glaze: '#d8eef8', sx: .86, sy: 1.12 },
+  { blade: '#9c3550', glaze: '#ffd6b0', sx: 1.1, sy: .82 },
+  { blade: '#e08a58', glaze: '#cfe6f4', sx: .8, sy: .9 },
+  { blade: '#f2d2a0', glaze: '#ffc8b4', sx: 1.05, sy: 1.08 },
+  { blade: '#d86a6a', glaze: '#eef2e0', sx: .92, sy: .95 },
+]
+/** (ninth pass) under each hanging isle a rock body falling away (way-dress.ts hangingRock): `r` x the isle's half width, `depth` x
+ *  its top radius, set `sink` x its height up into the model so the join is buried */
+export const OA_ISLE_BODY = { lit: '#f4d2bc', mid: '#d9a094', shade: '#a07894', deep: '#7a5a80', depth: 1.5, r: .62, sink: .12, seed: 99 };

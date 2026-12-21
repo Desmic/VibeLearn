@@ -127,10 +127,11 @@ const FRAG = /* glsl */`
       vec4 r = uRiders[i];
       vec2 d = vec2((u - r.x) * uW, (v - r.y) * uSweep * uR);
       vec2 dir = vec2(cos(r.z), sin(r.z)), side = vec2(-dir.y, dir.x);
-      float back = -dot(d, dir), off = abs(dot(d, side));
+      // (OA1 ninth pass) the wake curves behind its rider (the way it came), not a ruled line
+      float back = -dot(d, dir), off = abs(dot(d, side) - sin(back * .05 + float(i) * 1.7) * min(max(back, 0.), uWake) * .14);
       float fade = step(0., back) * (1. - smoothstep(uWake * .3, uWake, back));
       float arms = aline(abs(off - back * .16), .35 + back * .004);
-      float trail = aline(off, .5 + back * .01) * (1. - smoothstep(0., uWake * .25, back)) * .6;
+      float trail = aline(off, .4 + back * .008) * (1. - smoothstep(0., uWake * .2, back)) * .45;
       c = mix(c, uFoam, clamp(max(arms, trail) * fade, 0., 1.) * .8 * (1. - land));
     }
     // haze: with distance, toward the edges and up into the sky

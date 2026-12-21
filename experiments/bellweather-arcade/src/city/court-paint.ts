@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { LakeWall } from '../kit/lake-wall';
-import { OA_SHORE, OA_WALL, OA_TREE_LOOK, OA_BED_PAINT, OA_LAKE, OA_RAIL, OA_LAKE_LIFE, OA_PALETTE, OA_BENCH, OA_COURT_BODY, OA_VEIL_LOOK } from '../worlds/first-words-city';
+import { OA_SHORE, OA_WALL, OA_TREE_LOOK, OA_BED_PAINT, OA_LAKE, OA_RAIL, OA_LAKE_LIFE, OA_PALETTE, OA_BENCH, OA_COURT_BODY, OA_VEIL_LOOK, OA_LIGHT_PATH } from '../worlds/first-words-city';
 
 // The opening area's painted things (task OA1, second pass; paintings 39 and 34). Built by court-place.ts:
 //  - paintAtlas(): one small canvas atlas of painted shapes (blossom cluster, fern, broad leaves, a flower spike, a leaf
@@ -288,7 +288,19 @@ export function paintBeds(beds: { x: [number, number]; z: [number, number]; h: n
       e.set((r() - .5) * .3, r() * 6.28, (r() - .5) * .3); q.setFromEuler(e); ferns.push(new T.Matrix4().compose(p.set(x, A.y - .05, z), q, s.set(k, k * .75, k))); fcol.push(new T.Color(P.fernColors[i % P.fernColors.length]).multiplyScalar(.85 + r() * .3)); }
     for (let i = 0; i < A.n; i++) { const [x, z] = pt(), k = P.blossom[0] + r() * (P.blossom[1] - P.blossom[0]), hue = drift(x, z);
       e.set(-Math.PI / 2 + (r() - .5) * .9, 0, r() * 6.28, 'YXZ'); q.setFromEuler(new T.Euler(-1.1 + (r() - .5) * .6, r() * 6.28, 0, 'YXZ'));
-      bl.push(new T.Matrix4().compose(p.set(x, A.y + P.blossomLift * (.5 + r()), z), q, s.set(k, k * .8, k))); bcol.push(new T.Color(P.blossomColors[hue]).multiplyScalar(.88 + r() * .2)); }
+      bl.push(new T.Matrix4().compose(p.set(x, A.y + P.blossomLift * (.5 + r()), z), q, s.set(k, k * .8, k))); bcol.push(new T.Color(P.blossomColors[hue]).multiplyScalar(.88 + r() * .2));
+      // (ninth pass) a cluster has body: a second, more upright card through it, a little lower and smaller
+      q.setFromEuler(new T.Euler(-.45 + (r() - .5) * .4, r() * 6.28, 0, 'YXZ'));
+      bl.push(new T.Matrix4().compose(p.set(x + (r() - .5) * .12, A.y + P.blossomLift * .35, z + (r() - .5) * .12), q, s.set(k * .8, k * .7, k * .8))); bcol.push(new T.Color(P.blossomColors[hue]).multiplyScalar(.8 + r() * .15)); }
+    // (ninth pass) the planting spills over a bed's rim: leaf and bloom cards leaning out and down along its edges (no hard border)
+    if (!A.round) { const per = Math.max(.3, P.spill), W2 = W + .5, D2 = D + .5, peri = 2 * (W2 + D2);
+      for (let d = r() * per; d < peri; d += per * (.7 + r() * .6)) {
+        let x: number, z: number, nx = 0, nz = 0;
+        if (d < W2) { x = A.x[0] - .25 + d; z = A.z[0] - .25; nz = -1; } else if (d < W2 + D2) { x = A.x[1] + .25; z = A.z[0] - .25 + d - W2; nx = 1; }
+        else if (d < 2 * W2 + D2) { x = A.x[1] + .25 - (d - W2 - D2); z = A.z[1] + .25; nz = 1; } else { x = A.x[0] - .25; z = A.z[1] + .25 - (d - 2 * W2 - D2); nx = -1; }
+        const k = .32 + r() * .22; q.setFromEuler(new T.Euler(.15 + r() * .35, Math.atan2(nx, nz), (r() - .5) * .5, 'YXZ'));
+        coat.push(new T.Matrix4().compose(p.set(x + nx * .05, A.y - .02 - r() * .06, z + nz * .05), q, s.set(k, k * 1.2, k))); ccol.push(new T.Color(P.fernColors[Math.floor(r() * 3)]).multiplyScalar(.95 + r() * .2));
+        if (r() < .5) { bl.push(new T.Matrix4().compose(p.set(x + nx * .08, A.y - .04, z + nz * .08), q, s.set(k * .8, k * .8, k * .8))); bcol.push(new T.Color(P.blossomColors[drift(x, z)])); } } }
     const ns = Math.round(W * D * P.spikesPerM2 * (A.round ? 0 : 1));
     for (let i = 0; i < ns; i++) { const [x, z] = pt(), k = P.spike[0] + r() * (P.spike[1] - P.spike[0]);
       e.set(0, r() * 6.28, 0); q.setFromEuler(e); sp.push(new T.Matrix4().compose(p.set(x, A.y - .05, z), q, s.set(k * .3, k, k * .3))); scol.push(new T.Color(P.blossomColors[(drift(x, z) + 1) % 3])); }
@@ -322,7 +334,7 @@ export function buildShore(wall: LakeWall, parts: { house: T.Mesh; hall: T.Mesh;
   // (third pass) houses mostly as painted facades, in terraces of a few with gardens of trees between
   const F: T.Matrix4[][] = [[], []], Fc: T.Color[][] = [[], []];
   const tree = (u: number, v: number) => { if (Tr.length >= S.max.tree) return; const w = S.tree.size[0] + r() * (S.tree.size[1] - S.tree.size[0]);
-    Tr.push(wall.frameAt(u, v, lift('tree', w / sz('tree')), (r() - .5) * .6, w / sz('tree'), undefined, true)); Trc.push(new T.Color(S.tree.colors[Math.floor(r() * S.tree.colors.length)])); };
+    Tr.push(wall.frameAt(u + (r() - .5) * 8 * du, v + (r() - .5) * S.jitter / along, lift('tree', w / sz('tree')), (r() - .5) * .6, w / sz('tree') * (.75 + r() * .55), undefined, true)); Trc.push(new T.Color(S.tree.colors[Math.floor(r() * S.tree.colors.length)])); };
   const cypress = (u: number, v: number) => { if (C.length >= S.max.cypress) return; const hh = S.cypress.height[0] + r() * (S.cypress.height[1] - S.cypress.height[0]);
     C.push(wall.frameAt(u, v, hh * .12, 0, new T.Vector3(hh * .2, hh, hh * .2), undefined, true)); Cc.push(new T.Color(S.cypress.colors[Math.floor(r() * 3)])); };
   for (let row = 0; row < S.rows; row++) {
@@ -341,7 +353,8 @@ export function buildShore(wall: LakeWall, parts: { house: T.Mesh; hall: T.Mesh;
         const w = S.house.size[0] + r() * (S.house.size[1] - S.house.size[0]);
         if (r() < S.facade.share && F[0].length + F[1].length < S.max.house) {
           const k = r() < .55 ? 0 : 1, tall = S.facade.tall[0] + r() * (S.facade.tall[1] - S.facade.tall[0]);
-          F[k].push(wall.frameAt(u, v, proud + r() * .3, (r() - .5) * .16, new T.Vector3(w, w * tall, w), undefined, true));
+          // (ninth pass) off the ruled rows: each front a little up or down the slope, some wider, some taller
+          F[k].push(wall.frameAt(u, v + (r() - .5) * S.jitter / along, proud + r() * .3, (r() - .5) * .3, new T.Vector3(w * (.8 + r() * .5), w * tall * (.85 + r() * .4), w), undefined, true));
           Fc[k].push(new T.Color(S.facade.roofs[Math.floor(r() * S.facade.roofs.length)]).multiplyScalar(.92 + r() * .16));
         } else if (H.length < S.max.house) {
           H.push(wall.frameAt(u, v, lift('shell', w / sz('shell')), (r() - .5) * .35, w / sz('shell'), undefined, true)); Hc.push(new T.Color(S.house.colors[Math.floor(r() * S.house.colors.length)]));
@@ -455,7 +468,7 @@ export function facadeMaterial(wall: LakeWall) {
 
 /** (third pass) the hanging isles' rock repainted: cream to rose in light, violet in shade (the paintings'), their red trees
  *  kept red; lit a little by itself (one sees them from below) */
-export function warmRock(m: T.MeshStandardMaterial, o: { lit: string; mid: string; shade: string; glow: number; shadeWarm?: (string | number)[] }) {
+export function warmRock(m: T.MeshStandardMaterial, o: { lit: string; mid: string; shade: string; glow: number; shadeWarm?: (string | number)[]; fogWarm?: (string | number)[] }) {
   if (m.userData.oaRock) return m; m.userData.oaRock = 1;   // (sixth pass) safe to apply twice
   const U = { uRockLit: { value: new T.Color(o.lit) }, uRockMid: { value: new T.Color(o.mid) }, uRockShade: { value: new T.Color(o.shade) } };
   const before = m.onBeforeCompile.bind(m);
@@ -476,9 +489,14 @@ export function warmRock(m: T.MeshStandardMaterial, o: { lit: string; mid: strin
     // (seventh pass) the shade leans warm (the court floor's tint), not pink-lavender
     float oaLit = L / max(dot(diffuseColor.rgb, vec3(.3, .59, .11)), .05); outgoingLight *= mix(vec3(1.), vec3(${o.shadeWarm.join(', ')}), 1. - smoothstep(.35, .95, oaLit));` : ''} }
 #include <opaque_fragment>`);
+    // (ninth pass) far off, the haze over warm rock is warm too (painting 34's distance), not lavender
+    if (o.fogWarm) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>
+  #ifdef USE_FOG
+    gl_FragColor.rgb *= mix(vec3(1.), vec3(${o.fogWarm.join(', ')}), fogFactor);
+  #endif`);
     before(sh, r);
   };
-  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + '|oa-rock';
+  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + '|oa-rock' + (o.fogWarm ? 'f' : '');
   m.emissive = new T.Color('#000000'); m.emissiveMap = null;
   return m;
 }
@@ -619,10 +637,13 @@ export function buildLakeLife(wall: LakeWall, parent: T.Object3D) {
 /** (fourth pass) a loaded material's colours remapped in its shader after its map (other files' things, restyled from here:
  *  nothing of theirs is edited). `paving`: low-saturation texels (the stone) by brightness from a violet shade to warm cream,
  *  the saturated paint kept; `banner`: bluish texels to deep teal, reddish to coral, light ones to cream; `brass`: paler */
+/** (ninth pass) the time for the paving's inlaid light (ticked by court-place) */
+export const OA_PAVE_T = { value: 0 };
 export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass', keepSat: [number, number] = OA_PALETTE.paving.keepSat) {
+  const inlay = kind === 'paving' && keepSat === OA_PALETTE.paving.keepSat;
   const ud = m.userData as { oaStyled?: string }; if (ud.oaStyled) return false; ud.oaStyled = kind;
   const P = OA_PALETTE, c = (s: string) => new T.Color(s);
-  const U: Record<string, T.IUniform> = kind === 'paving' ? { uA: { value: c(P.paving.shade) }, uB: { value: c(P.paving.cream) }, uD: { value: c(P.paving.cream2) }, uE: { value: c(P.paving.sand) } }
+  const U: Record<string, T.IUniform> = kind === 'paving' ? { uA: { value: c(P.paving.shade) }, uB: { value: c(P.paving.cream) }, uD: { value: c(P.paving.cream2) }, uE: { value: c(P.paving.sand) }, uF: { value: c(OA_LIGHT_PATH.stone) }, uG: { value: c(OA_LIGHT_PATH.color) }, uT: OA_PAVE_T }
     : kind === 'banner' ? { uA: { value: c(P.banners.teal) }, uB: { value: c(P.banners.tealLit) }, uC: { value: c(P.banners.coral) }, uD: { value: c(P.banners.cream) } }
     : { uA: { value: c(P.brass.toward) } };
   const px = kind === 'paving' ? 'uOaPv' : kind === 'banner' ? 'uOaBn' : 'uOaBr';
@@ -635,12 +656,15 @@ export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass', keep
     st = mix(st, vec3(1., .97, .9), pale * .55);
     st *= .9 + .16 * smoothstep(.15, .7, l);
     st = mix(uA, st, smoothstep(.06, .3, l));
-    diffuseColor.rgb = mix(st, a, smoothstep(${(+keepSat[0]).toFixed(2)}, ${(+keepSat[1]).toFixed(2)}, sat)); }`
+    float keep = smoothstep(${(+keepSat[0]).toFixed(2)}, ${(+keepSat[1]).toFixed(2)}, sat);
+    ${inlay ? `// (ninth pass) the painted red path becomes a band of the stone itself, inlaid with light at its painted edge (emissive below)
+    oaPvBand = keep; oaPvEdge = keep * (1. - keep) * 4.;
+    diffuseColor.rgb = mix(st, mix(st, uOaPvF, .5) * 1.04, keep);` : 'diffuseColor.rgb = mix(st, a, keep);'} }`
     : kind === 'banner' ? `{ vec3 a = diffuseColor.rgb; float l = dot(a, vec3(.3, .59, .11));
     float blue = smoothstep(.0, .12, a.b - a.r), red = smoothstep(.06, .2, a.r - max(a.g, a.b)), light = smoothstep(.55, .8, l);
     vec3 o = a; o = mix(o, mix(uA, uB, smoothstep(.05, .5, l)), blue); o = mix(o, uC * (.92 + .3 * l), red); o = mix(o, uD, light);
     diffuseColor.rgb = o; }`
-    : `diffuseColor.rgb = mix(diffuseColor.rgb, uA, ${P.brass.k.toFixed(2)});`).replace(/\bu([ABCDE])\b/g, px + '$1');
+    : `diffuseColor.rgb = mix(diffuseColor.rgb, uA, ${P.brass.k.toFixed(2)});`).replace(/\bu([ABCDEFGT])\b/g, px + '$1');
   const UU: Record<string, T.IUniform> = {}; for (const k of Object.keys(U)) UU[px + k.slice(1)] = U[k];
   const before = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (sh, r) => { before(sh, r); if (sh.fragmentShader.includes('uniform vec3 ' + px)) return; Object.assign(sh.uniforms, UU);
@@ -648,13 +672,17 @@ export function restyle(m: T.Material, kind: 'paving' | 'banner' | 'brass', keep
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOaPW;')
         .replace('#include <project_vertex>', '#include <project_vertex>\n  vOaPW = (modelMatrix * vec4(transformed, 1.)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOaPW;\nfloat oaPvH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat oaPvN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(oaPvH(i), oaPvH(i + vec2(1, 0)), f.x), mix(oaPvH(i + vec2(0, 1)), oaPvH(i + vec2(1, 1)), f.x), f.y); }');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ' + OA_PALETTE.paving.selfLight.toFixed(2) + ';');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ' + OA_PALETTE.paving.selfLight.toFixed(2) + ';'
+        + (inlay ? `\n  { float lead = mix(${OA_LIGHT_PATH.lo.toFixed(2)}, ${OA_LIGHT_PATH.hi.toFixed(2)}, clamp((vOaPW.z - ${OA_LIGHT_PATH.court[0].toFixed(1)}) / ${(OA_LIGHT_PATH.court[1] - OA_LIGHT_PATH.court[0]).toFixed(1)}, 0., 1.));
+    float pulse = exp(-pow((fract(-vOaPW.z * .06 - uOaPvT * .1) - .5) * 6., 2.));
+    float joint = smoothstep(.05, .0, abs(fract(vOaPW.z / .9) - .5) - .45);
+    totalEmissiveRadiance += uOaPvG * (oaPvEdge * (.55 + pulse * .6) + oaPvBand * (.02 + .06 * pulse + joint * .12)) * lead; }` : ''));
       // (sixth pass) the floor in shade leans rose-violet, not blue-grey: where the light leaves the stone (lit / albedo low), tint it
       sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float oaLit = dot(outgoingLight, vec3(.3, .59, .11)) / max(dot(diffuseColor.rgb, vec3(.3, .59, .11)), .05);
     outgoingLight *= mix(vec3(1.), vec3(${OA_PALETTE.paving.shadeWarm.join(', ')}), 1. - smoothstep(.35, .95, oaLit)); }
   #include <opaque_fragment>`);
     }
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 ' + Object.keys(UU).join(', ') + ';')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 ' + Object.keys(UU).filter(k => k !== px + 'T').join(', ') + ';' + (UU[px + 'T'] ? '\nuniform float ' + px + 'T;\nfloat oaPvBand = 0., oaPvEdge = 0.;' : ''))
       // (fifth pass) banners after the vertex colours (some carry their stripes there), the rest after the map
       .replace(kind === 'banner' ? '#include <color_fragment>' : '#include <map_fragment>', (kind === 'banner' ? '#include <color_fragment>' : '#include <map_fragment>') + '\n  ' + code); };
   const was = m.onBeforeCompile.toString() + '|' + m.customProgramCacheKey(); m.customProgramCacheKey = () => was + '|oa-' + kind + keepSat.join(',');
@@ -710,8 +738,8 @@ export function bench(parent: T.Object3D) {
 /** (seventh pass) the court isle's body (OA_COURT_BODY): a rock cone under the court's rim, its facets painted lit cream to rose to
  *  violet by the sun's side and the depth, with strata; roots of the great tree through its west side; falls off the east rim; the lip
  *  hung with planting. Returns a tick for the falls. */
-export function buildCourtBody(parent: T.Object3D) {
-  const B = OA_COURT_BODY, r = rand(707), g = new T.Group(); g.name = 'oa-court-body'; parent.add(g);
+export function buildCourtBody(parent: T.Object3D, B: typeof OA_COURT_BODY = OA_COURT_BODY, name = 'oa-court-body') {
+  const r = rand(707), g = new T.Group(); g.name = name; parent.add(g);
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   const cLit = new T.Color(B.lit), cMid = new T.Color(B.mid), cSh = new T.Color(B.shade), cDeep = new T.Color(B.deep), c = new T.Color();
   const sun = new T.Vector2(B.sun[0], B.sun[2]).normalize();
@@ -792,8 +820,18 @@ export function restyleVeil(m: T.Mesh) {
       vec2 f = N.z > .5 ? vec2(vP.x / W, (vP.y + H) / ${P.height.toFixed(2)}) : vec2(vP.z / D, (vP.y + H) / ${P.height.toFixed(2)});
       float drift = n(f * vec2(3., 2.) + vec2(uT * .08, -uT * .05));
       vec3 col = mix(${v3(V.inside)}, ${v3(V.stoneShade)} * .35, smoothstep(.2, 1., abs(f.x)) * .6 + drift * .15);
-      if (N.z > .5) { float far = 1. - smoothstep(.0, .5, length(vec2(f.x * .9, (f.y - .32) * 1.4)));
-        col = mix(col, ${v3(V.far)}, far * .5 * (.85 + .15 * sin(uT * .7))); }
+      if (N.z > .5) {
+        // (ninth pass) depth painted into the end faces: arches receding into the dark, each a little smaller and darker, the far
+        // opening a small warm arch at the heart
+        for (int i = 1; i < 6; i++) { float k = 1. - float(i) * .15; vec2 q = vec2(f.x / k, (f.y - .02) / k);
+          float sp = .55, inA = step(abs(q.x), .86) * step(q.y, sp) + step(length(vec2(q.x / .86, (q.y - sp) / .45)), 1.) * step(sp, q.y);
+          float rim = inA * (1. - step(abs(q.x), .80) * step(q.y, sp) - step(length(vec2(q.x / .80, (q.y - sp) / .41)), 1.) * step(sp, q.y));
+          col = mix(col, ${v3(V.stoneShade)} * (.55 - float(i) * .08), clamp(rim, 0., 1.) * .8);
+          col *= mix(1., .9, inA); }
+        { vec2 q = vec2(f.x / .2, (f.y - .02) / .2); float sp = .55;
+          float inA = step(abs(q.x), .86) * step(q.y, sp) + step(length(vec2(q.x / .86, (q.y - sp) / .45)), 1.) * step(sp, q.y);
+          col = mix(col, ${v3(V.far)}, inA * (.7 + .1 * sin(uT * .7))); }
+      }
       float a = .94 * smoothstep(1.02, .78, f.y);
       gl_FragColor = vec4(col, a * (1. - uClear));
     }`;

@@ -307,3 +307,49 @@ context failure in the run before):
 - Soak 70 s on the final build: 0 page errors.
 Still open: the veil's face inside the near arch reads as a flat violet panel (the arcade frames it); the arcade's outside is plain
 stone (no courses or carving); the Gate's ground off the path is still sand; spire quarter lavender in the haze; the Gate's cost.
+
+## Ninth pass (supervisor, after commit 6a9b006): stills in quality/oa1/after9*/ (after9, -gate, -dark; sheets after9/sheet-before-after-{844x390,1920x1080}.png)
+The supervisor stopped the pass at about 10:40 because the PC was out of memory. No more game runs were allowed, so measurement and the soak are missing.
+Built (tsc clean):
+1. Lamps → lights held in the air (way-dress.ts `airLights`, data `OA_AIR_LIGHT`). Each light is a hot core, a slowly turning ring of
+   the town's glyphs, a soft ground ring with a glyph row under it, and a slow bob and tilt. Three instanced draws per set.
+   - Gate: these replace the crook posts at `OA_GATE_PLACE.lamps`.
+   - Court: the visible `kit:lamp:*` instanced meshes are hidden and a light is placed at each of their instance positions (court-place).
+   - Banner poles are kept; their merge is now banners only.
+2. Red runner → a path of the world's own making.
+   - Gate: `lightPath` is an inlaid band of setts with a glyph inlay. It brightens toward the arch and has a slow pulse travelling that way.
+   - Court: the red was painted into the old floor's texture. The paving restyle (court-paint.ts `restyle`) now turns those saturated
+     texels into a band of pale stone, with gold light at its painted edge. The band brightens from z 10 to z -12 (toward the arcade
+     and on north) and the pulse travels north (`OA_PAVE_T` ticked from court-place). The separate overlay first tried
+     (`runnerInlay`) was taken out again.
+3. Leftovers from pass 8:
+   - the veil's end faces paint five receding arches and a small warm far arch (seen in after9-dark);
+   - the arcade stone has dressed courses, joints, a darker plinth and a rose top;
+   - the Gate plaza is concentric rings of setts within r 10.1 (the sand is gone, seen at the Gate);
+   - the Gate isle has its own rock body (`OA_GATE_BODY`);
+   - the court body is bigger (rx 11.6, rz 13.4, depth 40);
+   - `fogWarm` warms the far rock in the haze (spire quarter less lavender).
+4. Reviewer items (AV2):
+   - halls are varied by `varyHall` (blade and glaze tint, scale x/y per hall, `OA_HALL_VARY`);
+   - the shore facades and trees are jittered and scaled;
+   - the rider wakes curve and fade sooner;
+   - each bed has a soft shadow under it (`bedShadows`) and spill (leaf and bloom cards leaning out over its edge);
+   - blossoms are thicker (a second upright card each);
+   - the round pads at the Gate (`rounds`) and the court shrub spots are denser;
+   - each hanging isle has a rock body under it (`hangingRock`, one instanced draw).
+Seen running (RTX, High, both sizes, 0 page errors in the still runs):
+- Court and door: the runner is gone and the floor reads as pale stone (p9b, after9).
+- Gate: setts plaza, light path, and air lights where the posts were (p9a-gate, p9b-gate, after9-gate).
+- Dark state: the veil arches and the coursed arcade (after9-dark). The 1080 still of that run looks under-dressed, probably taken
+  while the machine was failing; the p9b-lost stills are dressed.
+Not working or not seen:
+- The seal's big hall still shows the original red blades and yellow glaze (after9/seal-1920x1080). Either `varyHall` does not reach
+  that model or it is not an `oa-hall`. Unresolved.
+- In the dark state a red strip still shows on the floor at the arcade's foot (after9-dark): paving not under the restyle.
+- A bright yellow drum at the court's water channel in the first view is not mine (it appeared between pass 8 and this pass; AG1?).
+- The isle rock bodies, the curved wakes and the hall variation were not checked close up.
+Measurements: none valid. WebGL context losses from about 10:20 were the machine, not this code, and an oa=0 run on this build
+then also failed. The only numbers are one Gate pair taken during the trouble: oa=1 median 8.51 ms / p90 15.75 / 379 calls, and
+oa=0 7.05 / 7.46 / 309 calls. The 309 calls suggest a partial load, so the pair is not trusted. Then one oa=0 first view at 10:39:
+9.54 ms median, 439 calls. No oa=1 first view. The soak was not run. Added draws: about 3 per set of air lights (court and Gate),
+1 Gate plaza, 1 Gate light path, 2 bed-shadow sets, 1 isle bodies, plus the Gate body group. The court lamps' own draws are hidden.

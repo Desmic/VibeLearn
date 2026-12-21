@@ -2,11 +2,11 @@ import * as T from 'three';
 import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
-import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil } from './court-paint';
-import { buildGateIsle, buildArcade, restyleDoor } from './way-dress';
+import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil, OA_PAVE_T } from './court-paint';
+import { buildGateIsle, buildArcade, restyleDoor, airLights, bedShadows, varyHall, hangingRock } from './way-dress';
 import { PLAY_PROBLEMS } from '../worlds/first-words-play';
 import {
-  OA_GATE_LOOK, OA_GATE_PLACE, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
+  OA_GATE_LOOK, OA_GATE_PLACE, OA_GATE_BODY, OA_HALL_VARY, OA_ISLE_BODY, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
   type PlaceKind, type CityTier,
 } from '../worlds/first-words-city';
 
@@ -70,6 +70,8 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   let veilLook = 0;
   // (eighth pass) the Gate isle as a place, the dark way's arcade round the play's dark box, the play's two doors (way-dress.ts)
   const gateIsle = buildGateIsle(root);
+  let courtLights: { tick(t: number): void } | null = null;
+  const gateBody = buildCourtBody(root, OA_GATE_BODY, 'oa-gate-body');
   const darkBlock = PLAY_PROBLEMS.find(p => p.id === 'dark')?.block;
   const arcade = darkBlock ? buildArcade(root, darkBlock) : null;
   let veilMat: T.ShaderMaterial | null = null; const doorTicks: (() => void)[] = [];
@@ -78,7 +80,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     if (st?.mid && st.horizon) haze.copy(st.mid).lerp(st.horizon, OA_WALL_HAZE.horizon);
     const light = st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun : undefined;
     wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined, light });
-    lake.tick(time, light); lakeLife?.tick(time); body.tick(time);
+    lake.tick(time, light); lakeLife?.tick(time); body.tick(time); gateBody.tick(time); courtLights?.tick(time); OA_PAVE_T.value = time;
     if ((veilLook++ % 30) === 0) {
       if (!stats.veil) scene.getObjectByName('play')?.traverse(x => { const me = x as T.Mesh;
         if (me.isMesh && (me.material as T.ShaderMaterial)?.uniforms?.uClear && (me.geometry as T.BoxGeometry).type === 'BoxGeometry' && restyleVeil(me)) { stats.veil = 1; veilMat = me.material as T.ShaderMaterial; } });
@@ -116,7 +118,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   //  - the banners: painted-promenade's BannerCloth and the 'banners' group: navy to teal, red to coral, marks to cream;
   //  - court-kit's kit_bellbrass material paler; its sign posts and canopy posts slimmer (scale across only); vines up the
   //    bell frame's two posts
-  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0, way: 0, gate: 0 };
+  const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0, way: 0, gate: 0, lamps: 0, path: 0 };
   const bb2 = new T.Box3(), sz2 = new T.Vector3(), m4a = new T.Matrix4(), pa = new T.Vector3(), qa = new T.Quaternion(), sa = new T.Vector3();
   const restyleAll = () => {
     const r0 = scene.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50);
@@ -165,6 +167,14 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       gr?.children.forEach(c => { const me = c as T.Mesh; if (me.isMesh && me.visible && (me.geometry as T.BoxGeometry).parameters?.width === 8 && (me.geometry as T.BoxGeometry).parameters?.depth === .6) { me.visible = false; styled.gate++; } });
       gr?.traverse(o => { if (!(o as T.Mesh).isMesh || !o.visible) return; let inArch = false; for (let q: T.Object3D | null = o; q; q = q.parent) if (q.name === G.arch) inArch = true;
         if (inArch) return; bb2.setFromObject(o); bb2.getCenter(sz2); if (sz2.distanceTo(fa) < G.faceR) { o.visible = false; styled.gate++; } }); }
+    // (ninth pass) the court's lamp posts give way to lights held in the air at the same places; its painted red path to a band of
+    // inlaid light (way-dress.ts airLights, runnerInlay)
+    { const spots: [number, number, number][] = [], m4 = new T.Matrix4(), v = new T.Vector3(), I4 = new T.Matrix4();
+      scene.traverse(o => { const im = o as T.InstancedMesh; if (!im.isInstancedMesh || !im.visible || !o.name.startsWith('kit:lamp:')) return; im.updateMatrixWorld(true);
+        for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m4); if (m4.equals(I4) || Math.abs(m4.determinant()) < 1e-6) continue; v.setFromMatrixPosition(m4.premultiply(im.matrixWorld));
+          if (!spots.some(s => Math.hypot(s[0] - v.x, s[2] - v.z) < .8)) spots.push([v.x, .13, v.z]); }
+        im.visible = false; styled.lamps++; });
+      if (spots.length && !courtLights) { courtLights = airLights(spots, root, 'oa-court-air'); stats.airLights = spots.map(s => s.map(x => +x.toFixed(1))); } }
     // (sixth pass) the old court group's far sky pieces (the ring of dark strokes over the lake)
     if (r0) for (const o of r0.children) if (o.visible && (o as T.Group).isGroup) { bb2.setFromObject(o); if (bb2.isEmpty()) continue; bb2.getCenter(sz2);
       if (sz2.y > OA_PALETTE.hideSky.y && Math.hypot(sz2.x, sz2.z) > OA_PALETTE.hideSky.dist) { o.visible = false; styled.hidden++; o.userData.oaSky = 1; } }
@@ -219,7 +229,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     const sm = new T.Mesh(merge(stoneG), stone); sm.name = 'oa-beds'; sm.castShadow = sm.receiveShadow = true; root.add(sm);
     const so = new T.Mesh(merge(soilG), soil); so.name = 'oa-beds-soil'; so.receiveShadow = true; root.add(so);
     // (second pass) painted flower masses in place of the gem-and-cone flowers (court-paint.ts)
-    stats.beds = paintBeds(OA_BEDS, OA_BED_FLOWERS, root);
+    stats.beds = paintBeds(OA_BEDS, OA_BED_FLOWERS, root); bedShadows(OA_BEDS, .13, root, 'oa-bed-shade');
     stats.shrubs = paintBeds([], OA_SHRUB_SPOTS, root);
     bench(root);
   }
@@ -271,6 +281,12 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
         isleSpots.forEach((p, i) => { const k = p.size / sz[0]; q.setFromAxisAngle(new T.Vector3(0, 1, 0), p.yaw); if (p.flip) q.multiply(qf);
           m4.compose(new T.Vector3(p.at[0], p.flip ? p.at[1] + sz[1] * k : p.at[1] - sz[1] * k, p.at[2]), q, new T.Vector3(k, k, k)); im.setMatrixAt(i, m4); });
         root.add(im);
+        // (ninth pass) a rock body under each (their models end flat): one more draw for all
+        { const IB = OA_ISLE_BODY; g.computeBoundingBox(); const bb = g.boundingBox!, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+          const rad = Math.min(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 * IB.r, local = new T.Matrix4().compose(new T.Vector3(cx, bb.min.y + (bb.max.y - bb.min.y) * IB.sink, cz), new T.Quaternion(), new T.Vector3(rad, rad, rad));
+          const bm = wall.farPatch(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: new T.Color('#3a2232'), emissiveIntensity: .35 }) as unknown as T.MeshStandardMaterial, { value: .06 });
+          const body = new T.InstancedMesh(hangingRock(IB), bm, isleSpots.length); body.name = 'oa-isle-bodies'; body.frustumCulled = false; body.castShadow = body.receiveShadow = false;
+          const mm = new T.Matrix4(); for (let i = 0; i < isleSpots.length; i++) { im.getMatrixAt(i, mm); body.setMatrixAt(i, mm.multiply(local)); } root.add(body); }
       }
     }
     for (const p of OA_PLACE) {
@@ -289,7 +305,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       // only the court's own pieces cast into the sun's shadow map (the town's far pieces would widen it for nothing)
       if (Math.hypot(p.at[0], p.at[2]) < 30) obj.traverse(c => { if ((c as T.Mesh).isMesh) c.castShadow = true; });
       root.add(obj);
-      if (p.kind === 'hall') halls.push({ obj, scale: k });
+      if (p.kind === 'hall') { varyHall(obj, OA_HALL_VARY[halls.length % OA_HALL_VARY.length]); halls.push({ obj, scale: k }); }
       if (p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30) { buildBells(root); if (!low) treeFx = leafCards(obj, sizes.tree.size, root); }
     }
     buildGalleryPeople();
