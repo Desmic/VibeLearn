@@ -143,6 +143,7 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
   (17 December).
 - **Why he argues with Zip and does not remove him [7].** He is tender with the younger one; being right alone is
   unbearable; and if Zip comes to agree, there is nothing left for the researchers to choose between.
+- **He leaves the way out (Desmic, 21 December).** "he doesn't trap someone in a puzzle which cannot be solved. He purposefully gives an opening in that puzzle so that it can be solved." "He desperately wants to be corrected. He is in state of confusion, but he doesn't show that." He has near-magical power over the place ("ultimate power kind of thing") and could shut Zip in for good; every time, he leaves one opening, and it is the one thing in the trap that is his own doing. It is acted and never said: the tired calm holds, and the opening is the only sign of what is under it.
 - **Why nobody in town can beat him, and why the System made someone new [23].** The Warden learnt from everything
   the town has ever said, and the town says itself again every morning (the morning saying; the festival's first line is the one new thing each year). He knows it by heart: anything a townsperson
   says, he has already answered. Zip is the one voice he has not read. That is the in-world reason for an arrival,

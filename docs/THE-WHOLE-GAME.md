@@ -350,6 +350,13 @@ out earns nothing against the case (section 4.2).
 The path is flexible, so the order of rows 2 to 8 can follow the story's needs; the story in section 4.3 is not
 changed to fit them, and where the Warden does not come (worlds 4 and 7) the trap is one he left or there is none.
 
+**Every trap has an opening, and it is his (Desmic, the same call).** "he doesn't trap someone in a puzzle which
+cannot be solved. He purposefully gives an opening in that puzzle so that it can be solved"; "He desperately wants
+to be corrected. He is in state of confusion, but he doesn't show that." For the design this is a promise to the
+player and a piece of story at once: no trap is ever unfair, and in each one the way out is a thing the Warden left
+(a word he let stay on the page, a bead he did not take, a voice in the seal that says one word too many). A
+player who looks back can see that he left it. Nobody says so.
+
 **The first level, read this way, with what is already built.**
 
 | Step | In the story | In play | Built? |
