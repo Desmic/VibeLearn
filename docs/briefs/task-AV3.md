@@ -28,10 +28,16 @@ or who should make it.
 
 1. **The handover from film to play.** The white veil around the transfer of control (your `cut20-2` at 121-122) and
    the glimpse of the court before the black opening. Find what draws each and remove it.
-2. **Mira's choice** (`?run=warden`, steps `refuse` and `give`). A worker has just re-framed the `give` shot and
-   removed a dark band that lay across her forehead (the dome's shell seen edge-on). Check in motion that the band
-   is gone at both sizes, that her whole head and shoulders are in frame, that her open mouth is not a flat black
-   rectangle, and that the people behind her read as emptied, not content.
+2. **Mira's choice** (`?run=warden`, steps `refuse` 35.4 s and `give` 38.4 s). Since your last run the `give` shot
+   is re-framed over Zip's shoulder with a longer lens (`4389959`; before and after in
+   `quality/an5/r2/give-before-after-1920.jpg`) and the dark band across her forehead is gone at its cause (her dome
+   passed through her head). Check in motion at both sizes, and fix what is in your files: (a) her line's bubble now
+   sits in the frame's top right corner, clipped by the edge, far from her mouth (`src/guide.ts` or wherever the
+   bubble is placed: it should sit by the speaker in any shot and with any lens); (b) Zip's face in the foreground:
+   the supervisor has just set it to shock and loss through these two steps, where he had been left smiling; say
+   whether it reads; (c) Mira's own face while she says "They're mine! Take me, and leave theirs.": it looks mildly
+   pleased; it should be resolve; (d) her open mouth, a flat dark rectangle (a remodelling job: report only);
+   (e) whether the people behind her read as emptied.
 3. **Faces and hair up close**: Zip's locks reading as solid blades against the sky, gaps between hair and cheek at
    1080, the fixed smile at small mouth openings, eyes that do not lead a head turn, blinks.
 4. **Bodies**: feet sliding on the ground while walking or turning, feet floating or sunk, hands through skirts
