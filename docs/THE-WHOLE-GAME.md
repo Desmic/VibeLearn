@@ -243,10 +243,21 @@ and says it, and the world answers.
 something, and Zip takes the likeliest reading, which is often the funny one: "fire" + "fly" may be the insect or a
 fly on fire. The place's problem can be met by several rows, and the town remembers the odd ones.
 
-**On people.** His example acts on a person. Kept true to the story (the inner side is never a mechanic): a row
-made for a person is a gift, not a switch. It works when its pieces come from that person's own life, which the
-player has to notice first by standing near and listening, and the person answers in their own way, sometimes not
-the way hoped. Nobody's feeling is a meter.
+**What it is for (Desmic, the same call, correcting the first write-up).** "using it exclusively for making someone
+cheerful or having an effect on other NPCs is not what I want. What I want is kind of a puzzle that makes
+everything fun ... you will use a set of emojis, a set of words, to produce a certain effect, that let's say open a
+door let's say hit something produce missile that destroys something". So the rows act on the world first: open a
+door, light a way, knock a thing down, throw something that breaks what is in the way, raise a bridge, call the
+wind. A row made for a person stays possible as a gift (pieces from that person's own life, answered in their own
+way), but it is one use among many and never the point.
+
+**What he carries, and the microphone (Desmic, the same call).** "Zip would have this set of words and abilities
+and effects that it has gathered throughout the story ... people who are playing on mobile phones or their PCs,
+they can use their mic to bring up certain words and certain abilities." The pieces are therefore not only what
+lies about a place: every word and power he has met stays with him (the ribbon's "recent" and "by kind", section
+2.4, and the path's powers, section 3), and saying one aloud brings it up, ready to set in the row. The game's
+say line already listens through the browser's own speech recognition where there is one (`src/kit/say-line.ts`);
+the ring stays the way in for anyone who cannot or will not speak aloud.
 
 **Does it belong in the year 4000?** Today's phone emojis do not. The town's own signs do: people there already
 leave words and signs of light in the air (`docs/WORLD-BIBLE.md`, words in the air), and things answer what is
