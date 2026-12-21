@@ -90,3 +90,51 @@ first-words-court-acting, people-acting, stage-clips.
 ## Done. Report given to the supervisor. Open: Mira's kneel (needs a restaged refuse shot), the unused baked clips
   (KneelDown/Idle/Up, Crying, SadIdle, NodYes, AskHands, FoldArms, YesNod, NoShake: ~0.5 MB could be dropped), a can for
   the waterer, the passing wave not caught in a still.
+
+# Second pass (21 Dec, from the supervisor): the `give` shot, the emptied faces, Mira's mouth, the rare moments seen
+
+## The band on Mira's head: found
+- Probe tools/probes/an5-band.mjs (b3, 1920, t 39.2): the lens 0.54 m from her head; her parts are two meshes only (body,
+  eyes: opaque, FrontSide); hiding the run's dome removes the band (quality/an5/r2/band-sheet.jpg).
+- Cause: the dome (first-words-run.ts stage.dome, r 1.45, centred between Zip and Mira) stood only ~1.35 m high where she
+  stands, so its shell passed through her head: its translucent rim lay across her brow, tilting with her head. Seen from
+  inside (the old reverse) and from outside (any lens; framing tries in quality/an5/r2/frame-1920-sheet.jpg).
+- Fix: r 2.0 (clears her crown by ~.2 m). Also the shell fades where it passes within ~.9 m of the lens (first-run.ts).
+  The film's close-ups have no dome, so this cannot appear there.
+
+## The reverse shot
+- Was rev [.3, 1.4, -.7]: `back` -.7 put the lens between them. placeShot's `side` now points to the Warden's side; a
+  shot may carry `lens` (vertical degrees; the game's own put back on the next shot without one and at the scene's end).
+- Six framings tried live at 1920 (an5-frame.mjs); chosen rev [1.2, 1.35, 1.2], at 1.36, lens 26 (two others ran into the
+  pink planter in the foreground).
+
+## The emptied faces
+- 'eased' (face-rig: smile .4) is set by court-scene while white; but real-people's own emptied face (smile 0) wins while
+  emptied. What read as welcome was the body: the arrival's held fear clips (TerrifiedHold's open palms, the child's
+  HandChest) were kept through `take`, since the emptied turn (SadTurn) only replaced their own repertoire's clip.
+- Fix (real-people.ts): one held by the arrival goes into the emptied turn too; floor sitters (userData.fearFloor, set in
+  arrival.ts) stay sitting.
+
+## Mira's mouth: not fixed (a remodel)
+- The opening is the `open` shape key: the jaw turns down about a hinge below the lips' line (build_person.py `face`), so
+  the gap has two straight edges; the cavity is a flattened ball coloured from one corner of the eye texture (.11,.035,.045).
+  Rounding it means reworking the shape key in Blender and re-exporting mira.glb; a warmer inside means repainting that
+  corner of the eye texture. Left for a modelling task.
+
+## Hooks for probes
+- RealPerson.nextIs(clip): the repertoire's next piece now. window.__vlLife {person(key), wave()} (painted-life):
+  `wave` makes every stroller's next wave due; root.userData.lastWave holds the pair.
+- an5-scene.mjs --step 1 (with &simlife=1): the clock held and stepped by simulate() to each still's time.
+
+## Second pass: seen (build b5, RTX, High, muted, 0 page errors in every run)
+- The give shot before and after: quality/an5/r2/give-before-after-1920.jpg, give-before-after-844.jpg. The 35-45 s strip
+  at .5 s, 1920 (stepped clock): quality/an5/r2/strip-1920-35-45.jpg; 844 key stills: strip-844-sheet.jpg. No band in the
+  `mira` shot (35.5-38) or the reverse; her place is left empty in frame from 42.5; the people behind her hang emptied.
+- The morning (life-844-*.jpg, life-1920-sheet.jpg): floorB stands, sits back down, stays on the seat (root -5.93, .86
+  seated; .5 m forward while standing, by the carry); rail2's RailCall (arms up) and RailIdle; passing waves (one by the
+  bench, one at the rail). BackAway: chatA put by the stream and by the east rim backed ~1.1 m, feet on the floor (root y
+  .13 throughout), into nothing; but the chat's own turning overrode the facing set, so both walks went west, not toward
+  the water or the rail. Only friendA is given BackAway in the game (checked in the first pass).
+- Timing (an4-time, 844, film=0, same script, fresh browser): b3 people 1.18 ms/frame (22.8 updates), frames median 13.9
+  p90 20.9, GPU 5.58; b5 people 0.84 ms/frame (18.5 updates), median 13.9 p90 14.0, GPU 8.85. The GPU rise is not the
+  people's: b5 is built from the shared tree with MT1's drawing work in it (the morning has no dome).

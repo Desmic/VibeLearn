@@ -79,6 +79,8 @@ export interface RealPerson extends Townsperson {
    *  or a motion stops it); null: the base clip alone. (task AN4) or a repertoire: pieces chained with varied holds and
    *  paces, never the same piece twice running (people/repertoire.ts) */
   idle(name: string | Piece[] | null, o?: PlayOpts): void;
+  /** (probes, task AN5 r2) the repertoire's next piece now: the one with this clip, if their posture allows it */
+  nextIs?(clip: string): void;
   /** (task AN4) a clip's upper body over what they do (body-motion over) */
   over(name: string | null, o?: OverOpts): void;
   readonly overing: string | null;
@@ -266,7 +268,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   let wasEmpty = false;
   // (task AN4) their repertoire (people/repertoire.ts): the list, the piece on now (its clip; null: none started), how long
   // it is on, when a once-piece reached its end, the index played last; `force`: a new list was given, change now
-  let rep: Piece[] | null = null, repClip: string | null = null, repT = 0, repSecs = 0, repOnce = false, repDone = -1, repLast = -1, repForce = false;
+  let rep: Piece[] | null = null, repClip: string | null = null, repT = 0, repSecs = 0, repOnce = false, repDone = -1, repLast = -1, repForce = false, repWant: string | null = null;
   const ours = (n: string | null) => !!n && n === repClip;
   let repFrom: number | null = null, posture: string | undefined;
   let looking = false, felt: string | null = null, emptyK = 0, curlWant: [number | null, number | null] = [null, null];
@@ -303,6 +305,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       if (typeof n === 'string') repFrom = o.from ?? 0; else repFrom = null;
       repLast = -1; repForce = true; posture = n && typeof n !== 'string' ? n.find(x => x.at)?.at : undefined;
     },
+    nextIs(c) { repWant = c; repForce = true; },
     over(n, o) { bm.over(n, o); },
     get overing() { return bm.overing; },
     motion(n) {
@@ -332,7 +335,10 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       emptyK = T.MathUtils.damp(emptyK, Math.max(soulNow.y, soulNow.x * .8) > F.emptyAt ? 1 : 0, 1.6, dt);
       // (task AN2) emptied: once, a slow turn round on the spot (none while a motion of the scene's is on); back with the colour
       if (emptyK > .5 !== wasEmpty) { wasEmpty = emptyK > .5; const E = PEOPLE_MESHY.emptied;
-        if (wasEmpty && !motionName && (!bm.acting.name || ours(bm.acting.name))) bm.play(E.clip, E.opts); else if (!wasEmpty && bm.acting.name === E.clip) bm.play(null, { blend: .8 }); }
+        // (task AN5 r2) one held in fear by the Warden's arrival (open palms, a hand at the chest) lets it go into the emptied turn
+        // too (held, it read as a welcome); one sitting on the floor stays sitting
+        const ud = root.userData;
+        if (wasEmpty && !motionName && !ud.fearFloor && (!bm.acting.name || ours(bm.acting.name) || ud.fear)) bm.play(E.clip, E.opts); else if (!wasEmpty && bm.acting.name === E.clip) bm.play(null, { blend: .8 }); }
       // (task AN3) their own standing clip: on while they stand and nothing else is acted; off when they walk. (task AN4) a
       // repertoire: when a piece's time is up (a loop's hold; a once-piece's end and its stay there) the next, never the same
       if (rep) {
@@ -348,7 +354,9 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
             due ||= repForce;
           }
           if (due) {
-            const { i, turn } = nextPiece(rep, repLast, rnd, posture); repLast = i; repForce = false;
+            let pick = nextPiece(rep, repLast, rnd, posture);
+            for (let k = 0; repWant && k < 200 && pick.turn.piece.clip !== repWant; k++) pick = nextPiece(rep, repLast, rnd, posture);
+            const { i, turn } = pick; repLast = i; repForce = false; repWant = null;
             if (turn.piece.to) posture = turn.piece.to;
             bm.over(turn.piece.over ?? null, turn.piece.over ? { speed: turn.piece.overPace ?? 1, loop: turn.piece.overLoop ?? true, blend: .7 } : { blend: .6 });
             repClip = turn.piece.clip; repT = 0; repSecs = turn.secs; repOnce = !!turn.piece.once; repDone = -1;

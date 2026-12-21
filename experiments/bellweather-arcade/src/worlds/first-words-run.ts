@@ -20,8 +20,10 @@ export const FIRST_RUN = {
     zip: [.2, 6.4] as [number, number], box: [-2.6, 2.6, 2.6, 8.6] as [number, number, number, number],
     /** Mira beside Zip: to his side (m), a little toward him */
     mira: [1.05, .35] as [number, number],
-    /** her dome: radius (m), how long it takes to rise and to fall (s), its colour */
-    dome: { r: 1.45, rise: .9, fall: 1.4, color: '#bff4ec', rim: '#6ee0d4' } },
+    /** her dome: radius (m), how long it takes to rise and to fall (s), its colour. (task AN5 r2) 2.0, was 1.45: centred
+     *  between them, a 1.45 m shell stood only 1.35 m where she stands and passed through her head (the dark band across her
+     *  brow on her decision); 2.0 clears her crown by about .2 m */
+    dome: { r: 2.0, rise: .9, fall: 1.4, color: '#bff4ec', rim: '#6ee0d4' } },
   /** those who follow him by choice: court actors, how far they walk toward him (m) and how slowly (m/s) */
   follow: { ids: ['glass', 'friendB'], walk: 1.6, speed: .45 },
   /** the glyphs that lift off people (per person, how far out they reach: m round the court's middle) */
@@ -37,7 +39,11 @@ export const FIRST_RUN = {
     mira: { mira: [.15, 1.35, 1.7] as V3, at: [0, 1.32, 0] as V3 },
     goes: { zip: [.35, .7, -2.4] as V3, toWarden: true },
     /** (round 2) the reverse on her decision: over Zip's shoulder to her face; held while she steps out, the empty place in frame */
-    reverse: { rev: [.3, 1.4, -.7] as V3, at: [0, 1.42, 0] as V3 },
+    /** (task AN5 r2) was rev [.3, 1.4, -.7], the game's lens: that put the lens between them, half a metre from her face (her face
+     *  cropped, her sleeve across a third of the frame). Now from behind Zip (`back` away from her), to the Warden's side of
+     *  him, a longer lens (`lens`: vertical degrees, the game's own back after the scene): his head soft at the frame's edge,
+     *  her head and shoulders with air above, her reach in frame, and when she steps out her place left empty in the frame */
+    reverse: { rev: [1.2, 1.35, 1.2] as V3, at: [0, 1.36, 0] as V3, lens: 26 },
     after: { zip: [2.1, 1.25, 2.7] as V3, at: [0, .6, 0] as V3 },
   },
   /** the scene, step by step: `at` (s from the interruption), what happens, the shot that starts there, a line */

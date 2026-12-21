@@ -61,14 +61,17 @@ export function buildFirstRun(o: FirstRunOpts) {
   const domeMat = new T.ShaderMaterial({
     uniforms: { uCol: { value: new T.Color(D.color) }, uRim: { value: new T.Color(D.rim) }, uK: { value: 0 }, uT: { value: 0 }, uC: { value: new T.Vector3() } },
     transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
-    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = position; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform vec3 uCol, uRim, uC; uniform float uK, uT; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = position; vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform vec3 uCol, uRim, uC; uniform float uK, uT; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vW;
       void main(){ float f = 1. - abs(dot(normalize(vN), vV)); float rim = pow(f, 2.2);
         float grow = smoothstep(uK * 1.6 - .12, uK * 1.6, 1. - vP.y / ${D.r.toFixed(2)} + .02);   // it rises from the ground up
         float cells = .5 + .5 * sin(vP.x * 26. + uT) * sin(vP.y * 24. - uT * .7) * sin(vP.z * 25.);
         // (round 2: it washed their faces to pale) the near shell, between the lens and them, is only its rim; the light is behind and round them
         // with the lens inside it (the reverse on her face) the whole shell is only a faint rim
         float shell = (gl_FrontFacing ? .18 : 1.) * (distance(cameraPosition, uC) < ${(D.r * 1.08).toFixed(2)} ? .12 : 1.);
+        // (task AN5 r2) the shell where it passes close by the lens goes: seen edge-on from a lens on it, it lay across her face as a
+        // flat band (the reverse on her decision)
+        shell *= smoothstep(.25, .9, distance(cameraPosition, vW));
         vec3 c = (uCol * (.07 + .1 * cells) * smoothstep(.3, .9, f) + uRim * rim * .75) * shell; gl_FragColor = vec4(c * min(1., uK * 1.2) * (1. - grow), 1.); }`,
   });
   const dome = new T.Mesh(new T.SphereGeometry(D.r, 48, 20, 0, Math.PI * 2, 0, Math.PI * .5), domeMat); dome.visible = false; dome.renderOrder = 9; o.scene.add(dome);
@@ -108,10 +111,15 @@ export function buildFirstRun(o: FirstRunOpts) {
   const shotV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 };
   const leanV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number /* (no cut: it eases in) */, rate: 2.2, raw: true, shake: 0 }; let kitesAway = false, leanOn = false, leanClock = 0, leanStill = 9; const leanWas = new T.Vector3();
   const zipFrame = (off: V3) => { const z = o.zip(); toW.set(wAt.x - z.x, 0, wAt.z - z.z).normalize(); side.set(toW.z, 0, -toW.x); return tmp.copy(z).addScaledVector(side, off[0]).addScaledVector(toW, off[2]).setY(z.y + off[1]); };
+  // (task AN5 r2) a shot's own lens (`lens`: the vertical field, degrees; a longer lens from further back), the game's own put back after
+  const cam = o.camera as T.PerspectiveCamera; let lens0 = 0;
+  const setLens = (deg: number | null) => { if (!cam.isPerspectiveCamera) return; if (deg) { if (!lens0) lens0 = cam.fov; if (cam.fov !== deg) { cam.fov = deg; cam.updateProjectionMatrix(); } } else if (lens0) { cam.fov = lens0; cam.updateProjectionMatrix(); lens0 = 0; } };
   const placeShot = (id: string) => {
-    const s = (F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number; rev?: V3 }>)[id]; if (!s) return;
+    const s = (F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number; rev?: V3; lens?: number }>)[id]; if (!s) return;
+    setLens(s.lens ?? null);
     // (round 2) the reverse: from behind Zip's shoulder toward her face (`rev`: side, up, back from Zip), held, her place stays in it
-    if (s.rev && o.mira) { const z = o.zip(), m = o.mira.position; tmp.set(z.x - m.x, 0, z.z - m.z).normalize(); side.set(tmp.z, 0, -tmp.x); shotV.pos.copy(z).addScaledVector(side, s.rev[0]).addScaledVector(tmp, s.rev[2]).setY(z.y + s.rev[1]); shotV.look.copy(m).add(tmp2.set(...(s.at ?? [0, 1.25, 0]))); return; }
+    // (task AN5 r2) `side` toward the Warden (her face is turned to him) and `back` away from her: the lens behind Zip, not between them
+    if (s.rev && o.mira) { const z = o.zip(), m = o.mira.position; tmp.set(z.x - m.x, 0, z.z - m.z).normalize(); side.set(tmp.z, 0, -tmp.x); if (side.x * (wAt.x - z.x) + side.z * (wAt.z - z.z) < 0) side.negate(); shotV.pos.copy(z).addScaledVector(side, s.rev[0]).addScaledVector(tmp, s.rev[2]).setY(z.y + s.rev[1]); shotV.look.copy(m).add(tmp2.set(...(s.at ?? [0, 1.25, 0]))); return; }
     if (s.pos) shotV.pos.set(...s.pos); else if (s.zip) shotV.pos.copy(zipFrame(s.zip));
     else if (s.mira && o.mira) { const m = o.mira.position; toW.set(wAt.x - m.x, 0, wAt.z - m.z).normalize(); side.set(toW.z, 0, -toW.x); shotV.pos.copy(m).addScaledVector(side, s.mira[0]).addScaledVector(toW, s.mira[2]).setY(m.y + s.mira[1]); }
     if (s.look) shotV.look.set(...s.look);
@@ -186,7 +194,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('spent'); }
     if (id === 'free') {
       // the player again: the play goes on (part 3), the court quiet, its sound thin
-      state.hold = false; phase = 'after'; sceneT = -1; upShot(null); quietTo = F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
+      state.hold = false; phase = 'after'; sceneT = -1; upShot(null); setLens(null); quietTo = F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
       if (W) W.root.visible = false;
     }
   };
@@ -346,7 +354,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
     },
   };
-  const dbg = { get phase() { return phase; }, get labDone() { return labDone; }, get t() { return +sceneT.toFixed(2); }, get step() { return STEPS[stepI - 1]?.id ?? null; }, get caught() { return caught; }, get playT() { return +playT.toFixed(1); }, come, gate: () => { phase = 'after'; toGate(); }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } } };
+  const dbg = { get phase() { return phase; }, get labDone() { return labDone; }, get t() { return +sceneT.toFixed(2); }, get step() { return STEPS[stepI - 1]?.id ?? null; }, get caught() { return caught; }, get playT() { return +playT.toFixed(1); }, come, gate: () => { phase = 'after'; toGate(); }, shots: F.shots, place: (id: string) => { cut++; placeShot(id); shotV.cut = cut; }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } } };
   (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
   void P;
   return api;

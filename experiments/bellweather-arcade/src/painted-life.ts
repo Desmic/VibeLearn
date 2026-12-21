@@ -132,6 +132,8 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   if (chatA && chatB) { const va = new T.Vector3(), vb = new T.Vector3(); restLook.set(chatA, () => headOf(chatB, va)); restLook.set(chatB, () => headOf(chatA, vb)); }
   type Att = { on: number; rest: number; base: number; target: (() => T.Vector3) | null };
   const waveRest = new Map<Townsperson, number>(); let waves = 0;   // (task AN5) the passing waves
+  // (probes, task AN5 r2) one by key; every stroller's next wave due at once (the next who passes someone waves)
+  (window as unknown as { __vlLife?: unknown }).__vlLife = { person: (k: string) => byKey.get(k) ?? null, wave: () => { for (const k of waveRest.keys()) waveRest.set(k, 0); waveRest.clear(); for (const s of strollers) waveRest.set(s.p, 0); } };
   const att = new Map<Townsperson, Att>(), rr = (r: [number, number]) => r[0] + Math.random() * (r[1] - r[0]);
   // Strollers keep to open ground away from the route; they pause to greet.
   const strollers: { p: Townsperson, a: T.Vector3, b: T.Vector3, speed: number, u: number, g: Greeter, walk?: { clip: string; pace: number; on: boolean } }[] = [];
@@ -262,7 +264,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       const r = (waveRest.get(s.p) ?? rr([2, 8])) - dt; waveRest.set(s.p, r); if (r > 0) continue;
       for (const q of byKey.values()) { if (seated.has(q) || Math.hypot(q.root.position.x - s.p.root.position.x, q.root.position.z - s.p.root.position.z) > PASS_WAVE.near) continue;
         for (const w of [s.p, q] as RealPerson[]) { w.over?.(PASS_WAVE.clip, { loop: true, speed: PASS_WAVE.pace, blend: .25 }); w.lookAt(headOf(w === s.p ? q : s.p, new T.Vector3())); setTimeout(() => w.over?.(null, { blend: .4 }), PASS_WAVE.secs * 1000); }
-        waveRest.set(s.p, rr(PASS_WAVE.rest)); root.userData.waves = ++waves; break; }
+        waveRest.set(s.p, rr(PASS_WAVE.rest)); root.userData.waves = ++waves; root.userData.lastWave = [s.p.root.position.clone(), q.root.position.clone()]; break; }
     }
     // strollers advance unless greeting
     for (const s of strollers) {

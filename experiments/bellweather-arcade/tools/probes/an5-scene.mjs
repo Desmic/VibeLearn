@@ -30,6 +30,19 @@ const stat = () => page.evaluate(w => {
 }, WHAT);
 await page.evaluate(() => { const ft = window.__an2ft = []; let last = performance.now(); const f = now => { ft.push(now - last); last = now; requestAnimationFrame(f); }; requestAnimationFrame(f); });
 let i = 0; const secs = +arg('secs', '70');
+// (r2) --step 1: from the first still on, the game's clock held and stepped by simulate() to each still's time (exact times at
+// any size; needs &simlife=1 in --extra so the morning's people tick in simulated seconds)
+const STEP = !!arg('step', '');
+if (STEP && at.length) {
+  for (;;) { const s = await stat(); if (s.t != null && s.t >= at[0] - .05) break; if ((Date.now() - T0) > secs * 1000) break; await page.waitForTimeout(30); }
+  await page.evaluate(() => window.__arcade.hold(true));
+  for (; i < at.length; i++) {
+    let s = await stat(); if (s.t < at[i]) { await page.evaluate(d => window.__arcade.simulate(d), at[i] - s.t); s = await stat(); }
+    await page.evaluate(() => window.__arcade.draw?.());
+    const name = `${h.OUT}/t${String(at[i].toFixed(1)).replace('.', '_').padStart(5, '0')}.png`; await page.screenshot({ path: name }); log.push({ want: at[i], ...s }); console.log('shot', at[i], JSON.stringify(s));
+  }
+  await page.evaluate(() => window.__arcade.hold(false));
+}
 for (;;) {
   const s = await stat();
   if (i < at.length && s.t != null && s.t >= at[i]) { const name = `${h.OUT}/t${String(at[i].toFixed(1)).replace('.', '_').padStart(5, '0')}.png`; await page.screenshot({ path: name }); log.push({ want: at[i], ...s }); console.log('shot', at[i], JSON.stringify(s)); i++; continue; }

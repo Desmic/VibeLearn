@@ -28,7 +28,7 @@ const turnToward = (o: T.Object3D, want: number, step: number) => { const d = Ma
 export function createArrival() {
   const A = ARRIVAL, at = new T.Vector3(), tmp = new T.Vector3(), side = new T.Vector3();
   let cast: Cast[] = [], leaving: Cast[] = [], on = false, t = 0;
-  const release = (c: Cast) => { c.p.act = c.act0; c.p.root.userData.fear = false; c.p.root.userData.fearMoving = 0; c.back?.(); };
+  const release = (c: Cast) => { c.p.act = c.act0; c.p.root.userData.fear = false; c.p.root.userData.fearFloor = false; c.p.root.userData.fearMoving = 0; c.back?.(); };
   const begin = (c: Cast) => {
     const r = c.role, p = c.p;
     if (c.seated === 'floor') { p.over?.(A.floor.over, { loop: true, speed: A.floor.pace, blend: .6 }); return; }
@@ -68,7 +68,7 @@ export function createArrival() {
         // a seated role only for one who sits now (one standing by the bench reacts standing)
         const seated = f.seated === 'seat' && !role.seated ? null : f.seated;
         cast.push({ ...f, seated, role, delay, started: false, yaw0: f.p.root.rotation.y, act0: f.p.act, run: null, stood: 0, leave: null });
-        f.p.root.userData.fear = true; f.p.act = null;
+        f.p.root.userData.fear = true; f.p.root.userData.fearFloor = seated === 'floor'; f.p.act = null;
         if (seated !== 'floor') f.p.idle?.(null);
       }
     },
