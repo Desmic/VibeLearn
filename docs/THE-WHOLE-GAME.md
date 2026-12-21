@@ -316,6 +316,52 @@ where it means something.
 
 **Order of building.** Words (built), then signs and the wheel, then pictures of things, then captured moments.
 
+### 2.11 The Warden's trap is the lesson (Desmic, 21 December; the working-through is Claude's proposal)
+
+"he traps it ... He has many such almost magical powers. So he takes away Zip's speech engine so that he can no
+longer create as he did before. Then he had to solve a puzzle to get out of that space ... a visual a word puzzle
+that also ... aligns with our learning path. Our learning path is also very flexible." And: "He would use words and
+other things in his context, so to speak. To produce certain other things ... What he loses is his ability to
+speak."
+
+**Why the two are one thing.** A mind like Zip has two sources for what it makes: what it already knows, and what
+is in front of it at the moment (its context). Speaking freely draws on the first. The Warden takes that, and
+leaves the second. So inside the trap Zip can make only out of what is in his context: the words on Mira's page, a
+word just heard from someone, a sign in the air, a picture of a thing he looked at, a moment he was there for
+(section 2.10). That is the first idea of the path, "what he knows against what is in front of him", and the player
+does not have it explained: she has nothing else to work with. The Warden's act is the teacher.
+
+**The rule for the whole game.** In each world the Warden's power takes or bends one faculty. What is left to Zip
+is that world's idea, and the puzzle out of the trap has the idea as its only rule. The trap is the form the
+inward puzzle (section 2.2) and the duel (2.7) take; the Warden's case still comes after it, as film, and getting
+out earns nothing against the case (section 4.2).
+
+| # | What the Warden's power does | What Zip still has | The puzzle out, and the idea it is |
+| --- | --- | --- | --- |
+| 1 | Shuts him in a stilled part of the town and takes his speech | Words and other pieces in his context, and his ring | Set pieces in a row; watch the ghosts of what would follow; change the row until the wanted thing is the likely one. **The likely next thing; knowing against context** |
+| 2 | "the warden traps Zip" (Desmic's, the line in the sand): a room that keeps only so much | A ring with a fixed number of places; pieces that break where he breaks them, not where meaning does | Say a long thing in a short ring: what falls off the front is forgotten, and the room forgets with it. **Pieces on a ring of fixed length** |
+| 3 | Takes the names of things: nothing may be told | Things themselves, two at a time | Show two, and the third appears; show two that disagree, and he follows the nearer. **Shown, not told** |
+| 4 | Not there. A trial space he left behind, where the same row gives a different thing each time | The dial | Choose how wide the spread is, never which one comes. **Chance** |
+| 5 | Puts the lights out: a dark with nothing in view | His words as lights, like near like | Walk out from word to neighbouring word; too long a step falls. **Meaning as nearness** |
+| 6 | Only watches. Everything speaks at once | One amount of attention to share | Thicken one thread and the rest thin; the word becomes what it looks at. **What a word looks at** |
+| 7 | Fills the space with things all equally sure | A string back from each to where it came from | Find which were met and which were made up; ask the one who knows. **Sure and wrong; looking it up** |
+| 8 | The last trap, at the edge of the lab: too much to say in one breath | Dim beads, and helpers who know only what they are handed | Plan under his breath first; hand each helper a piece. **Thinking in words; working as many** |
+
+The path is flexible, so the order of rows 2 to 8 can follow the story's needs; the story in section 4.3 is not
+changed to fit them, and where the Warden does not come (worlds 4 and 7) the trap is one he left or there is none.
+
+**The first level, read this way, with what is already built.**
+
+| Step | In the story | In play | Built? |
+| --- | --- | --- | --- |
+| The take | The Warden asks, eases the faces, takes the voices; Mira goes with him. He closes the space around Zip and takes his speech | A word tried aloud comes out as loose letters and falls | Built (the pale dome, the loss, the letters). Missing: the space visibly closing on him |
+| Inside 1 | A stilled quarter, the pale ones at rest | Gather pieces: page words, words heard in passing (kept while the bead lasts), things looked at. Put a row on the ring; the world answers: the gap, the dark way, the door, each with several answers | Built for words (the route north). Missing: pieces that are not words; the row on the ring as the thing she works |
+| Inside 2 | The quiet place by the water | Three locks. The ring shows what would follow the row; she changes what comes first until the wanted one is brightest | Built (the pool) |
+| The way out | The seal answers in the Warden's voice | Its next word shows over it; she arranges the row so her answer comes and his misfires. The space opens | Built (the seal). Missing: his speech coming back as it opens, so the first thing said aloud afterwards is felt |
+
+So nothing built is thrown away. Three things are new: the trap closing as a seen event, pieces of more kinds than
+words, and the wheel as the one instrument for all of it.
+
 ## 3. The path: eight ideas, each with a power whose rule is the idea
 
 "See it, get it, use it" (Desmic). The puzzle is a hand-puzzle inside his engine. The power's one rule is the idea
