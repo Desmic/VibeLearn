@@ -22,6 +22,14 @@ floating city"; this page is the definition of that.
 | 19 | **His isle** (proposed, [the whole game](THE-WHOLE-GAME.md) section 2.8). The skiff takes him to a bare isle readied for him. She writes a few things onto it; they stay. | Beside it, another bare isle. | HM1 (to brief, after PF2 is merged) |
 | 19 to 20 | Walks to the Gate. | The Gate asks every arrival one thing: "What are you after?" Zip: "I'll let you know." The lab: the monitor shows the ring with its bright and borrowed beads and two names beside it. Gus: "He's still learning. Once we ship him, that stops." Pim: "Don't tell him." | SC2 (not started) |
 
+**21 December (Desmic, by voice): read minutes 4 to 17 as one trap.** The Warden shuts Zip in and takes his
+*speech*, not his words: "What he loses is his ability to speak"; he "would use words and other things in his
+context". So where the table says "every word Zip has" and "Has nothing", read: he can no longer say things into
+being; what is in front of him (the page, a word just heard, a thing looked at) is still his to use, and the way
+out was left open by the Warden on purpose. The whole reading, and what is built against it, is
+[the whole game](THE-WHOLE-GAME.md) section 2.11. Also his, the same day: the player needs longer with the power
+before it is taken (a quick player now gets about seven seconds; Astra, AV2).
+
 **Claude's own choices here,** for Desmic to overrule: the seal as the first small duel (the Warden himself has gone;
 the story page already has him closing the doors behind him); the inward puzzle placed after the open problems, so
 the player has felt the ghosts before seeing how they work; twenty minutes.

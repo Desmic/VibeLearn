@@ -305,8 +305,10 @@ Nothing is drawn freehand or brought in from outside.
 | **A sketch** | found or given: a child's chalk drawing, a builder's outline |
 
 **What they are for.** A moment is a piece like any other and goes in the row with words and signs: the running
-person and "kite" is a kite that runs; the crying person shown to a closed door is something the door's keeper
-cannot refuse; a picture of the bell beside "many" is a ring of bells. Zip reads the whole row and the world
+person and "kite" is a kite that runs; the crying person and "cloud" is rain, because he reads it as plainly as
+he reads a word; a picture of the bell beside "many" is a ring of bells. (A first version had a crying person's
+moment open a door by moving its keeper. Withdrawn: that would make a person's feeling a key, against
+`docs/DIRECTING.md` rule 1.) Zip reads the whole row and the world
 answers (2.9). Which pieces a place needs sends the player out to look, listen and be present, which is the
 story's own subject, done as play.
 
@@ -332,9 +334,11 @@ word just heard from someone, a sign in the air, a picture of a thing he looked 
 does not have it explained: she has nothing else to work with. The Warden's act is the teacher.
 
 **The rule for the whole game.** In each world the Warden's power takes or bends one faculty. What is left to Zip
-is that world's idea, and the puzzle out of the trap has the idea as its only rule. The trap is the form the
-inward puzzle (section 2.2) and the duel (2.7) take; the Warden's case still comes after it, as film, and getting
-out earns nothing against the case (section 4.2).
+is that world's idea, and the puzzle out of the trap has the idea as its only rule. Against the earlier notes:
+the trap is where the inward puzzle (section 2.2) happens, and the duel (2.7, his *test*, "one temper that presses
+on that world's idea") is its last door, as the seal is in world 1. It is play. His case still comes after it, as
+film, is not chosen to match the idea (section 4.3's note stands for the cases), and getting out earns nothing
+against it (section 4.2).
 
 | # | What the Warden's power does | What Zip still has | The puzzle out, and the idea it is |
 | --- | --- | --- | --- |
@@ -344,11 +348,12 @@ out earns nothing against the case (section 4.2).
 | 4 | Not there. A trial space he left behind, where the same row gives a different thing each time | The dial | Choose how wide the spread is, never which one comes. **Chance** |
 | 5 | Puts the lights out: a dark with nothing in view | His words as lights, like near like | Walk out from word to neighbouring word; too long a step falls. **Meaning as nearness** |
 | 6 | Only watches. Everything speaks at once | One amount of attention to share | Thicken one thread and the rest thin; the word becomes what it looks at. **What a word looks at** |
-| 7 | Fills the space with things all equally sure | A string back from each to where it came from | Find which were met and which were made up; ask the one who knows. **Sure and wrong; looking it up** |
+| 7 | Not there (no duel in this world; his offer comes last). A quiet place of made things, all equally sure | A string back from each to where it came from | Find which were met and which were made up; ask the one who knows. **Sure and wrong; looking it up** |
 | 8 | The last trap, at the edge of the lab: too much to say in one breath | Dim beads, and helpers who know only what they are handed | Plan under his breath first; hand each helper a piece. **Thinking in words; working as many** |
 
 The path is flexible, so the order of rows 2 to 8 can follow the story's needs; the story in section 4.3 is not
-changed to fit them, and where the Warden does not come (worlds 4 and 7) the trap is one he left or there is none.
+changed to fit them. Where the Warden does not come or does not test (worlds 4 and 7) there is no trap of his: the
+inward puzzle stands alone, as section 2.2 had it.
 
 **Every trap has an opening, and it is his (Desmic, the same call).** "he doesn't trap someone in a puzzle which
 cannot be solved. He purposefully gives an opening in that puzzle so that it can be solved"; "He desperately wants
