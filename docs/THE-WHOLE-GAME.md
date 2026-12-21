@@ -216,6 +216,46 @@ comes back. The full isle (notes, visitors, contests) grows with the later world
 the adventure needs. What the isle adds is saving, the building controls, and later notes and visitors. It is the
 part of the game closest to the creator platform: a person making a place with words.
 
+### 2.9 Pieces in order: the arranging game (Desmic, 21 December; expanded by Claude, a proposal)
+
+His idea: "We can have set of emojis that we have to arrange in certain order. To produce a certain word or produce a
+certain effect ... we can use objects, we can use any other thing. So the parallel is Zip pays attention to that
+figures it out and then the effect happens." His example: "cheer" and "full" joined make "cheerful", and a person
+is cheered. He asked for it to be expanded.
+
+**What the player does.** A few pieces lie about a place: signs of light the town leaves in the common air, small
+things of the world (a seed, a key, a feather), and pieces of words. The player picks some up and sets them on
+Zip's ring in an order. Threads of light run between the pieces as he attends to them; he reads the row as one thing
+and says it, and the world answers.
+
+**Three rules, and each is an idea of the path, so the game teaches them by being played.**
+
+1. *Pieces join into words* (idea 2, pieces on a ring). "cheer" + "ful" is cheerful; "moon" + "light" lights a dark
+   stair; "sun" + "flower" grows one. The cuts are his, not the dictionary's, so some joins surprise.
+2. *Order changes the meaning.* Bird then house is a birdhouse on a post; house then bird is a bird the size of a
+   house. Rain then sun leaves a rainbow; sun then rain puts the lamp-flowers out. The same three pieces are
+   several different answers, and the place wants one of them.
+3. *What a piece is depends on what it looks at* (idea 6, attention). A key beside a door opens it; the same key
+   beside a song changes its key; beside a sleeping person it is the thing they lost. The player moves one piece and
+   watches the threads swing and the meaning change before he says it.
+
+**Why it is fun and not a lock with a code.** There is never one right row. A row that makes sense always does
+something, and Zip takes the likeliest reading, which is often the funny one: "fire" + "fly" may be the insect or a
+fly on fire. The place's problem can be met by several rows, and the town remembers the odd ones.
+
+**On people.** His example acts on a person. Kept true to the story (the inner side is never a mechanic): a row
+made for a person is a gift, not a switch. It works when its pieces come from that person's own life, which the
+player has to notice first by standing near and listening, and the person answers in their own way, sometimes not
+the way hoped. Nobody's feeling is a meter.
+
+**Does it belong in the year 4000?** Today's phone emojis do not. The town's own signs do: people there already
+leave words and signs of light in the air (`docs/WORLD-BIBLE.md`, words in the air), and things answer what is
+said. So the pieces are drawn as the town's glyphs and real things, in the painted style.
+
+**Where it could first appear.** Mira's word game is the town's custom for welcoming an arrival; the arranging game
+can be that game, played with her in the court before the Warden comes, and grown in the second world, where the
+pieces and the ring's length are the subject.
+
 ## 3. The path: eight ideas, each with a power whose rule is the idea
 
 "See it, get it, use it" (Desmic). The puzzle is a hand-puzzle inside his engine. The power's one rule is the idea

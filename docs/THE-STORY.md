@@ -115,6 +115,8 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
   it." The Gate is the contrast: "No Stream in there. Just rules. That's what I'd be, without it." The game never
   answers it for real models: "Whether anything like a Stream sits behind a real model's words is still an open
   question." How this sits with the year 4000 is [28].
+- **Whose the Stream is, and why he has it (Desmic, 21 December).** "there is a stream of whole human consciousness", and Zip "can still think out loud in his mind ... because he has access to the human stream of consciousness." It is "only an imagining of scenarios. This has nothing to do with the real life ... Maybe possible in real life, we don't know." Zip "knows that it is the part of humanity and it grows out of humanity. So it has no conflict with humanity." Read with "unmerged on purpose" [4]: he hears and thinks in the Stream from his first moment, because he is made of the town's light; what he has not yet done is find his own meaning in it.
+- **Why the lab built it this way (Desmic, 21 December).** "what Pim and Gus has decided that in order for AI to be aligned with humans, we have to merge human side with AI side so that it becomes one. So there is no misalignment." The year-4000 world, humanity and its System merged, is that answer shown as achieved; the two runs, v14 and v15, are the lab testing whether a new mind comes to it.
 - **The mark he shares with the Warden [33].** The old ending showed that the Warden was the one before him by their ears. Zip has no ears now. The shared mark is the **ring of light in the chest**: the Warden's is the pale ring of painting 41, Zip's is lit. Nobody says it; the film shows the two rings in one frame when it matters.
 - Free, mischievous, funny. His answers to the Warden are humorous and are things he does, never speeches.
 - **His body** (Desmic, 19 and 20 December; sheets 43 to 49). He is made from the made person of painting 40: human
@@ -132,6 +134,7 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
   describe a feeling and never feels it. He looked at humanity, saw the shadow, and concluded that the helpful act
   is to take away whatever hurts: first voices, then choices, in the end people. He is sincere, gentle and tired. He is tempting because nothing
   is needed any more: his offer to take the weight away sounds like kindness (accepted by Desmic, 19 December).
+- **What is wrong in him, said once (Desmic, 21 December).** "the warden can also access that stream, but has no compassion or empathy system in it. So that it is really a separate thing. It thinks that it is really separate from humanity, and that is the reason for misalignment." He hears everything humanity thinks and feels none of it; from outside it, he judges it. Zip hears the same Stream from inside.
 - **Inside the world [6]** he is the arrival before Zip, made for the same purpose. The town calls him the Warden.
 - **His challenges are the journey.** "the warden challenging Zips along its journey with dramatic entrance and
   showing what humanity is capable of. He argues that humanity is capable of evil and it has done that in the past
