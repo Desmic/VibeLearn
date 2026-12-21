@@ -42,8 +42,12 @@ export const PIECE_KINDS: { kind: 'word' | 'picture' | 'moment'; colour: string;
 ];
 /** (WH1) the wheel's look: the letters' light (warm, as the court's lamps), the air's dark round them (the paint's indigo ink,
  *  their contrast on a bright sky), the ring's light (his chest ring), the threads'; how far the chosen piece comes toward the
- *  eye and the rest stand back (m), and how much of the air's haze the rest take */
-export const PIECE_WHEEL_LOOK = { letter: '#fff4d8', halo: '#1f2540', ring: '#ffe7a8', thread: '#fff0c0', near: .35, back: .7, hazeK: .22 };
+ *  eye and the rest stand back (m), and how much of the air's haze the rest take. (SW1) The wheel with many words was a crescent
+ *  of labels: only the arc over him is in view (`arc` rad each side of the top; the rest go round the back out of sight), the
+ *  kinds keep apart along it (`kindGap` piece sizes between words, pictures and moments), the far ones in view barely shrink
+ *  (`farShrink`), and each takes a thumb's touch at least (`thumb` px round its middle, a 52 px target on a phone) */
+export const PIECE_WHEEL_LOOK = { letter: '#fff4d8', halo: '#1f2540', ring: '#ffe7a8', thread: '#fff0c0', near: .35, back: .7, hazeK: .22,
+  arc: 1.55, kindGap: 1.2, farShrink: .06, thumb: 26 };
 /** the words he has on the wheel in the morning (he has all his words: the ones the court's things are) beside what he said */
 export const PIECE_WORDS = ['kite', 'bell', 'bird', 'many', 'big', 'long', 'cloud', 'star'];
 

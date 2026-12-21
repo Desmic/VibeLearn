@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { Guide } from './guide';
-import { createAirLetters, type AirLineIn, type AirRect } from './kit/air-letters';
+import { createAirLetters, paintRow, type AirLineIn, type AirRect } from './kit/air-letters';
 import { HUD_FACES, HUD_SAY, HUD_WORLD } from './worlds/first-words-hud';
 
 // The in-world interface, first stage (task P1-H1; docs/IN-WORLD-INTERFACE.md), behind `?hud=world`: what talks is lettered in
@@ -48,13 +48,47 @@ export function buildHudWorld(o: HudWorldOpts) {
   let ghost: { at: () => T.Vector3 | null; t: number } | null = null; const ghostSeen = new Set<string>(JSON.parse(localStorage.getItem(HUD_WORLD.ghost.key) ?? '[]'));
   let stickKnown = false;
 
+  // ── (task SW1) which way a speaker faces on screen, and Zip's face: a line sits by the head, on the side they face away from,
+  // and in a close shot under the face ──
+  let bodies: T.Object3D[] = [], bodiesAt = -9, zipBody: T.Object3D | null = null, actorHeads: T.Object3D[] = [];
+  const fwd = new T.Vector3(), camRight = new T.Vector3(), bq = new T.Quaternion(), bp = new T.Vector3();
+  function findBodies() {
+    bodiesAt = clock; bodies = [];
+    if (!zipBody) o.scene.traverse(x => { if (!zipBody && x.position === o.zip()) zipBody = x; });
+    if (zipBody) bodies.push(zipBody);
+    actorHeads = [];
+    o.scene.traverse(x => { if (x.userData?.person && x.name.startsWith('actor-')) { bodies.push(x); const h = (x.userData.person as { head?: T.Object3D }).head; if (h) actorHeads.push(h); } });
+    for (const p of o.bystanders?.() ?? []) bodies.push(p.root);
+  }
+  /** -1 the speaker at `p` faces left on screen, +1 right, 0 toward or away from the eye (or no body found there) */
+  function facingAt(p: T.Vector3 | null) {
+    if (!p) return 0; if (clock - bodiesAt > 2) findBodies();
+    let best: T.Object3D | null = null, bd = .8;
+    for (const b of bodies) { if (!b.parent || !b.visible) continue; b.getWorldPosition(bp); const d = Math.hypot(bp.x - p.x, bp.z - p.z); if (d < bd) { bd = d; best = b; } }
+    if (!best) return 0;
+    (best as T.Object3D).getWorldQuaternion(bq); fwd.set(0, 0, -1).applyQuaternion(bq); fwd.y = 0;
+    camRight.set(1, 0, 0).applyQuaternion(o.camera.quaternion); camRight.y = 0;
+    return fwd.lengthSq() > 1e-6 && camRight.lengthSq() > 1e-6 ? fwd.normalize().dot(camRight.normalize()) : 0;
+  }
+  const faceAtV = new T.Vector3();
+  /** Zip's face on screen (his head, a sphere of `r` m round its middle) */
+  function zipFace(): AirRect | null {
+    const z = o.zip(), W = host.clientWidth, H = host.clientHeight, cy = z.y + Math.min(o.zipTop(), 1.75) - .2, r = .21;   // (his head's top as the guide has it: 1.75 m)
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [dx, dy, dz] of [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]]) { faceAtV.set(z.x + dx * r, cy + dy * r, z.z + dz * r).project(o.camera); if (faceAtV.z > 1) return null;
+      const x = (faceAtV.x + 1) / 2 * W, y = (1 - faceAtV.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return { x0, y0, x1, y1 };
+  }
+  const facingOf = (at: (() => T.Vector3 | null) | null) => at ? () => facingAt(at()) : null;
   function lines(): AirLineIn[] {
     const out: AirLineIn[] = [];
     for (const q of guide.onScreen()) {
       const who = q.who || (q.kind === 'label' ? 'town' : 'default');
       // (task P1-H2) a line with real choices: the choices are painted strokes by the speaker, under the line
       const choices = q.key === 'card' && q.choices > 0 ? choiceButtons().map(b => labelOf(b)) : undefined;
-      out.push({ key: q.key, who, text: q.text, tint: q.tone === 'warden' ? HUD_WORLD.tints.Warden : tint(who), at: q.at, face: q.face, len: q.len, voiced: true, thought: q.kind === 'thought', choices, style: q.kind === 'label' ? 'label' : 'line' });
+      // (task SW1) Zip's own lines know his face, as everyone else's know theirs
+      const face = who === 'Zip' && !q.face.length && q.kind !== 'label' ? [zipFace()].filter((f): f is AirRect => !!f) : q.face;
+      out.push({ key: q.key, who, text: q.text, tint: q.tone === 'warden' ? HUD_WORLD.tints.Warden : tint(who), at: q.at, face, len: q.len, voiced: true, thought: q.kind === 'thought', choices, style: q.kind === 'label' ? 'label' : 'line', facing: q.kind === 'label' ? null : facingOf(q.at) });
     }
     // a toast: said by Zip (his reaction), or cut where the thing shows it itself (data: HUD_WORLD.toasts); (task P1-H2b) not
     // lettered while his thought is up (the thought outranks it)
@@ -159,12 +193,18 @@ export function buildHudWorld(o: HudWorldOpts) {
   function avoid(): AirRect[] {
     const out: AirRect[] = [];
     // Keep speech below the falling letters or both rows of predictions and the final word.
-    const play = (window as unknown as { __vlPlay?: { framingLetters: boolean; inward?: { forceOpen: boolean } } }).__vlPlay;
+    const play = (window as unknown as { __vlPlay?: { framingLetters: boolean; inward?: { forceOpen: boolean }; pieces?: { region?: () => AirRect[] } } }).__vlPlay;
     const clear = play?.framingLetters ? .68 : play?.inward?.forceOpen ? .53 : 0;
     if (clear) out.push({ x0: 0, x1: host.clientWidth, y0: 0, y1: host.clientHeight * clear, movingFace: true });
-    // Zip himself (his head and body), and the thing he is about to touch
-    const z = o.zip(), a = proj(v.copy(z)), b = proj(new T.Vector3(z.x, z.y + o.zipTop() + .1, z.z));
-    if (a.ok && b.ok) { const w = Math.max(18, Math.min(host.clientHeight * .26, (a.y - b.y) * .42)); out.push({ x0: b.x - w, y0: b.y - 12, x1: b.x + w, y1: a.y, movingFace: true }); }
+    // (task SW1) the open wheel, its row and the ghost of what the row reads as (pieces-place.ts says where): taken ground; a line
+    // already up there glides aside
+    for (const r of play?.pieces?.region?.() ?? []) out.push({ ...r, movingFace: true, ease: true });
+    // Zip himself (his head and body), and the thing he is about to touch; (task SW1) in a close shot only his face: a line may
+    // sit under it, over his shoulders
+    const z = o.zip(), a = proj(v.copy(z)), b = proj(new T.Vector3(z.x, z.y + o.zipTop() + .1, z.z)), zf = zipFace();
+    const zipNear = !!zf && zf.y1 - zf.y0 > host.clientHeight * .18;
+    if (zipNear && zf) out.push({ x0: zf.x0 - 6, y0: zf.y0 - 10, x1: zf.x1 + 6, y1: zf.y1 + 6, movingFace: true });
+    else if (a.ok && b.ok) { const w = Math.max(18, Math.min(host.clientHeight * .26, (a.y - b.y) * .42)); out.push({ x0: b.x - w, y0: b.y - 12, x1: b.x + w, y1: a.y, movingFace: true }); }
     // A passing head can cross a settled line without its speaker moving.
     if (air.busy) for (const person of o.bystanders?.() ?? []) {
       if (!person.root.visible || person.root.position.distanceToSquared(o.camera.position) > 225) continue;
@@ -176,6 +216,12 @@ export function buildHudWorld(o: HudWorldOpts) {
       if (x + r < 0 || x - r > host.clientWidth || top.y > host.clientHeight || base.y + r < 0) continue;
       out.push({ x0: x - r, x1: x + r, y0: top.y - 3, y1: base.y + h * .25 + 3, movingFace: true });
     }
+    // (task SW1) the court's own people too (a line lay over a woman's hair by the open wheel): each head, a sphere round it
+    if (air.busy) { if (clock - bodiesAt > 2) findBodies();
+      for (const h of actorHeads) { if (!h.parent) continue; h.getWorldPosition(headPoint); if (headPoint.distanceToSquared(o.camera.position) > 225) continue;
+        const c = proj(headPoint), e = proj(headPoint.clone().addScaledVector(camRight.set(1, 0, 0).applyQuaternion(o.camera.quaternion), .24)); if (!c.ok || !e.ok) continue;
+        const r = Math.max(8, Math.abs(e.x - c.x)); if (c.x + r < 0 || c.x - r > host.clientWidth || c.y + r < 0 || c.y - r > host.clientHeight) continue;
+        out.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r * 1.2, y1: c.y + r, movingFace: true }); } }
     const t = guide.overlay.anchor('brackets'); if (t) { const p = proj(t); if (p.ok) out.push({ x0: p.x - 52, y0: p.y - 34, x1: p.x + 52, y1: p.y + 30 }); }
     return out;
   }
@@ -264,6 +310,8 @@ export function buildHudWorld(o: HudWorldOpts) {
   const lum = (r: number, g: number, b: number) => { const f = (c: number) => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
   function grab(): ImageData | null { const c = glCanvas(); if (!c) return null; const t = document.createElement('canvas'); t.width = host.clientWidth; t.height = host.clientHeight; const g = t.getContext('2d', { willReadFrequently: true })!; g.drawImage(c, 0, 0, t.width, t.height); return g.getImageData(0, 0, t.width, t.height); }
   const api = {
+    /** (test hook, task SW1) the ground speech keeps off this frame */
+    avoidNow: () => avoid(),
     ready, air,
     tick, draw,
     /** for the census: what this layer draws now (boxes, things asking to be read) */
@@ -293,5 +341,28 @@ export function buildHudWorld(o: HudWorldOpts) {
   };
   (window as unknown as { __vlHudWorld?: unknown }).__vlHudWorld = api;
   return api;
+}
+/** (task SW1) the pause card in the game's own hand: each of its buttons stands on a stroke of the same paint the speech lines are
+ *  lettered on (kit/air-letters.ts paintRow), the chosen tab and the way back into play in the warm gold of a thing to touch, the
+ *  rest in Zip's colour deepened as a choice is; the lettering and its size are the card's style (index.html). Painted again when
+ *  a button's size or state changes (a tab shown, the face loaded, the window resized). The buttons are the same buttons. */
+export function paintPauseCard(menu: HTMLElement) {
+  const dpr = Math.min(devicePixelRatio || 1, 2), deep = new T.Color(HUD_WORLD.tints.Zip).lerp(new T.Color('#14c4b4'), .25).getStyle(), gold = '#ffd36b';
+  const seed = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; };
+  const paint = () => {
+    if (menu.hidden) return;
+    for (const b of menu.querySelectorAll<HTMLElement>('button')) {
+      const r = b.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue;
+      const tab = b.classList.contains('menu-tab'), on = b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-current') === 'true' || b.id === 'resume';
+      const key = `${Math.round(r.width)}x${Math.round(r.height)}|${on}|${dpr}`; if (b.dataset.hand === key) continue; b.dataset.hand = key;
+      if (tab && !on) { b.style.backgroundImage = 'none'; continue; }
+      const cv = document.createElement('canvas'); cv.width = Math.ceil(r.width * dpr); cv.height = Math.ceil(r.height * dpr); const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const fs = parseFloat(getComputedStyle(b).fontSize) || 16;   // (the stroke as tall as a speech line's for its letters, however tall the touch)
+      paintRow(g, on ? gold : deep, 3, r.width - 3, r.height / 2, Math.min(r.height * .82, r.height - 4, fs * 1.5), false, seed((b.textContent ?? '') + b.className));
+      b.style.backgroundImage = `url(${cv.toDataURL()})`;
+    }
+  };
+  paint(); requestAnimationFrame(paint); void document.fonts?.ready.then(paint);
+  if (!menu.dataset.handHooked) { menu.dataset.handHooked = '1'; menu.addEventListener('click', () => setTimeout(paint, 0)); menu.addEventListener('keydown', () => setTimeout(paint, 0)); addEventListener('resize', () => setTimeout(paint, 60)); }
 }
 export type HudWorld = ReturnType<typeof buildHudWorld>;

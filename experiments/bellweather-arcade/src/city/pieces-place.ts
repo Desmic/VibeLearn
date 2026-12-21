@@ -149,7 +149,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
   const gate = { busy: false }; (window as unknown as { __vlWheel?: typeof gate }).__vlWheel = gate;
   let hold: { by: 'pointer' | 'key'; t: number; x: number; y: number; fired: boolean } | null = null, flash = 0;
   let down: { x: number; y: number; moved: number } | null = null;
-  const pv = new T.Vector3();
+  const pv = new T.Vector3(), regionBox = new T.Box3();
   const onChest = (x: number, y: number) => { pv.copy(chest()).project(o.camera); if (pv.z > 1) return false; const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 40; };
   const allowed = () => !o.busy();
   function fireHold() {
@@ -234,6 +234,26 @@ export function buildPiecesPlace(o: PiecesOpts) {
     get row() { return wheel.row.map(p => p.id); },
     get cost() { return { tickMs: +(costMs / Math.max(1, costN)).toFixed(3), captureMs: +gather.lastCost.toFixed(2), captures: gather.costs, open: wheel.isOpen }; },
     resetCost() { costMs = 0; costN = 0; },
+    /** (task SW1) the ground on the page the open wheel takes (px from the host's top-left): the wheel's circle, each piece
+     *  shown (the row's too), the ghost and its words, the microphone mark. Empty while it is shut. Speech keeps off it. */
+    region(): { x0: number; y0: number; x1: number; y1: number }[] {
+      if (!root.visible || wheel.openness < .02) return [];
+      const r = o.host.getBoundingClientRect(), L = wheel.layout, out: { x0: number; y0: number; x1: number; y1: number }[] = [];
+      const add = (obj: T.Object3D, m = 6) => { regionBox.setFromObject(obj); if (regionBox.isEmpty()) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (let i = 0; i < 8; i++) { pv.set(i & 1 ? regionBox.max.x : regionBox.min.x, i & 2 ? regionBox.max.y : regionBox.min.y, i & 4 ? regionBox.max.z : regionBox.min.z).project(o.camera); if (pv.z > 1) return;
+          const x = (pv.x * .5 + .5) * r.width, y = (-pv.y * .5 + .5) * r.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        out.push({ x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y1 + m }); };
+      // (a piece fading round the back of the wheel is not ground: a line already up does not chase it)
+      const seen = (c: T.Object3D) => { let a = 1; c.traverse(m => { const u = ((m as T.Mesh).material as T.ShaderMaterial | undefined)?.uniforms?.alpha; if (u && a === 1) a = u.value as number; }); return a > .45; };
+      for (const c of wheel.root.children) if (c.visible && c.name.startsWith('piece-') && seen(c)) add(c);
+      // the circle as three boxes (its corners stay free ground), down only as far as its pieces reach (the arc in view: below
+      // it the hoop is a thin line of light, and the ground by his body is free)
+      const R = (L.r + L.piece * .8) * Math.min(1, wheel.openness * 1.5), low = out.reduce((y, q) => Math.max(y, q.y1), L.y - r.top);
+      for (const [a, b] of [[1, .45], [.45, 1], [.8, .8]]) out.push({ x0: L.x - r.left - R * a, y0: L.y - r.top - R * b, x1: L.x - r.left + R * a, y1: Math.min(low, L.y - r.top + R * b) });
+      if (ghost) { add(ghost.label); if (ghost.obj.visible && ghost.obj.children.length) add(ghost.obj); }
+      if (micMark.visible) add(micMark);
+      return out;
+    },
     /** test hooks: what a hold, a tap on a piece, or the make would do */
     hold: () => { hold = { by: 'key', t: 0, x: 0, y: 0, fired: false }; fireHold(); hold = null; if (!wheel.isOpen) gate.busy = false; return wheel.isOpen ? 'wheel' : 'captured'; },
     pick: (id: string) => { const p = list().find(x => x.id === id); return !!p && wheel.add(p); },

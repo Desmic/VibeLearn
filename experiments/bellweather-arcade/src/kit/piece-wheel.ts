@@ -28,6 +28,11 @@ export interface WheelLook {
   letter: string; halo: string; ring: string; thread: string;
   /** how far (m) the chosen piece stands toward the eye and the rest stand back; how much of the air the rest take */
   near: number; back: number; hazeK: number;
+  /** (task SW1) the arc in view: radians from the top to each side where the pieces go round the back out of sight (PI or more:
+   *  the whole circle, the pieces spread evenly round it); the gap between kinds along the band (piece sizes), so each kind
+   *  keeps to its own stretch of the arc; how far down each side the far pieces shrink; the smallest touch a piece takes on
+   *  the page (px round its middle: a thumb) */
+  arc: number; kindGap: number; farShrink: number; thumb: number;
 }
 type Hit = { what: 'piece'; piece: Piece } | { what: 'row'; index: number } | { what: 'centre' } | { what: 'wheel' } | null;
 
@@ -119,7 +124,8 @@ void main(){
 }`;
 
 const LOOK: WheelLook = { piece: .14, radius: .34, grow: 1.6, row: .13, top: .06, wordK: .8,
-  letter: '#fff4d8', halo: '#1f2540', ring: '#ffe7a8', thread: '#fff0c0', near: .35, back: .7, hazeK: .3 };
+  letter: '#fff4d8', halo: '#1f2540', ring: '#ffe7a8', thread: '#fff0c0', near: .35, back: .7, hazeK: .3,
+  arc: Math.PI, kindGap: .45, farShrink: .14, thumb: 22 };
 
 export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTMLElement; kinds: WheelKind[]; chest: () => T.Vector3; head?: () => T.Vector3 | null;
   light?: () => WheelLight | null; rowMax?: number; look?: Partial<WheelLook> }) {
@@ -193,7 +199,7 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
       if (k < .6) return null;
       const px = x - lay.left, py = y - lay.top;
       let best: Hit = null, bd = 1e9;
-      for (const [id, c] of cards) { if (c.fade < .4) continue; const d = Math.hypot(px - c.sx, py - c.sy), lim = Math.max(22, c.rp * .62);
+      for (const [id, c] of cards) { if (c.fade < .4) continue; const d = Math.hypot(px - c.sx, py - c.sy), lim = Math.max(L.thumb, c.rp * .62);
         if (d < lim && d < bd) { bd = d; const ri = row.findIndex(p => p.id === id); best = ri >= 0 ? { what: 'row', index: ri } : { what: 'piece', piece: pieces.find(p => p.id === id)! }; } }
       if (best) return best;
       const dc = Math.hypot(px - lay.cx, py - lay.cy);
@@ -239,27 +245,33 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
       // on the wheel: by kind, in the kinds' order, a little gap between kinds; each piece's place is its offset along the band
       const onWheel = o.kinds.flatMap(kd => list.filter(p => p.kind === kd.kind && !row.includes(p)));
       const offs: number[] = []; let len = 0, last: PieceKind | null = null;
-      for (const p of onWheel) { if (last !== null && p.kind !== last) len += .45; last = p.kind; offs.push(len + foot(p) / 2); len += foot(p); }
-      if (onWheel.length && last !== null) len += .45;   // (the gap between the last kind and the first, round the back)
-      const circ = 2 * Math.PI * lay.r / lay.s, band = len > circ * 1.04;   // (in piece sizes) the band runs on past the circle
+      for (const p of onWheel) { if (last !== null && p.kind !== last) len += L.kindGap; last = p.kind; offs.push(len + foot(p) / 2); len += foot(p); }
+      if (onWheel.length && last !== null) len += L.kindGap;   // (the gap between the last kind and the first, round the back)
+      const circ = 2 * Math.PI * lay.r / lay.s;   // (in piece sizes)
+      // (task SW1) only an arc of the wheel is in view: the band runs one piece size of arc per piece size, and past the arc's
+      // ends the pieces go round the back out of sight; with few pieces an empty stretch round the back keeps the band's two
+      // ends from meeting in view. An arc of PI or more: the old whole circle (a band only when the pieces overfill it)
+      const windowed = L.arc < Math.PI - 1e-3, half = windowed ? Math.min(circ / 2, L.arc * lay.r / lay.s) : circ / 2;
+      const band = windowed || len > circ * 1.04, loop = windowed ? Math.max(len, 2 * half + 2.5) : len;
       perRad = band ? lay.r / lay.s : len / (2 * Math.PI);
       // the turn eases toward its aim; at rest it settles with the nearest piece at the top
-      if (clock - lastTurn > .28 && onWheel.length) { let bestS = 0, bd2 = 1e9; for (const off of offs) { const d = wrapS(off - aim, len); if (Math.abs(d) < bd2) { bd2 = Math.abs(d); bestS = d; } } aim += bestS * Math.min(1, dt * 7); }
+      if (clock - lastTurn > .28 && onWheel.length) { let bestS = 0, bd2 = 1e9; for (const off of offs) { const d = wrapS(off - aim, loop); if (Math.abs(d) < bd2) { bd2 = Math.abs(d); bestS = d; } } aim += bestS * Math.min(1, dt * 7); }
       scroll += (aim - scroll) * Math.min(1, dt * 14);
       if (!open) { aim = scroll; }
       let frontD = 1e9, fr: Piece | null = null;
       const want = new Map<string, { x: number; y: number; s: number; label: boolean; fade: number; wheel: boolean; focus: number; dz: number }>();
       onWheel.forEach((p, i) => {
-        const s0 = wrapS(offs[i] - scroll, len);
+        const s0 = wrapS(offs[i] - scroll, loop);
         // the grown piece at the top pushes its neighbours aside (a lens over the band), so it never sits on them
         const s = s0 + Math.sign(s0) * (L.grow - 1) * .62 * T.MathUtils.smoothstep(Math.abs(s0), 0, 1.1) * (band ? 1 : 1 - T.MathUtils.smoothstep(Math.abs(s0), len / 2 - 2, len / 2));
         // (WH1) out of the ring: as it opens the pieces spin out along it from his chest, and are drawn back in as it closes
         const a = angleOf(s) + (1 - ease) * 1.6, r = lay.r * ease;
-        // a band longer than the circle runs out of sight at the foot, leaving a gap there (never two ends on each other)
-        const fade = band ? 1 - T.MathUtils.smoothstep(Math.abs(s), circ / 2 - 1.25, circ / 2 - .55) : 1;
+        // a band longer than the arc in view runs out of sight at its ends (round the back), leaving a gap there (never two ends
+        // on each other)
+        const fade = band ? 1 - T.MathUtils.smoothstep(Math.abs(s), half - (windowed ? .95 : 1.25), half - (windowed ? .05 : .55)) : 1;
         if (Math.abs(s0) < frontD) { frontD = Math.abs(s0); fr = p; }
         const far = T.MathUtils.smoothstep(Math.abs(s0), 0, 2.4);   // 0 at the top, 1 two pieces away and on
-        want.set(p.id, { x: lay.cx + Math.cos(a) * r, y: lay.cy - Math.sin(a) * r, s: (shapeOf(p.kind) === 'letters' ? L.wordK : 1) * (1 - .14 * far), label: false, fade, wheel: true, focus: 0, dz: -L.back * far });
+        want.set(p.id, { x: lay.cx + Math.cos(a) * r, y: lay.cy - Math.sin(a) * r, s: (shapeOf(p.kind) === 'letters' ? L.wordK : 1) * (1 - L.farShrink * far), label: false, fade, wheel: true, focus: 0, dz: -L.back * (far + (windowed ? 1 - fade : 0)) });
       });
       front = fr; const fp = fr as Piece | null;
       const big = hoverId && want.has(hoverId) ? hoverId : fp?.id;

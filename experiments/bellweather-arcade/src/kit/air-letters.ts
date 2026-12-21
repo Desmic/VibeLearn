@@ -15,7 +15,10 @@ import * as T from 'three';
 // Game-agnostic: speakers, colours, faces, sizes and timings come in as data.
 
 export type AirKind = 'light' | 'paint' | 'strung';
-export interface AirRect { x0: number; y0: number; x1: number; y1: number; movingFace?: boolean }
+/** a box on screen the lettering keeps off. `movingFace`: a held line that this box comes over is placed again at once.
+ *  `ease`: (task SW1) a held line this box comes over glides to its new place instead of jumping there (ground taken by
+ *  something that opens under it, so the line is seen to step aside) */
+export interface AirRect { x0: number; y0: number; x1: number; y1: number; movingFace?: boolean; ease?: boolean }
 export interface AirFace { family: string; url: string; weight: number }
 export interface AirSpec {
   kind: AirKind; face: AirFace;
@@ -56,7 +59,10 @@ export interface AirLineIn { key: string; who: string; text: string; tint: strin
   /** a fixed place on screen (its centre, px) instead of beside a speaker: the line goes where the thing it belongs to is drawn */
   pin?: (() => { x: number; y: number } | null) | null;
   /** a thing to touch (the one action): its paint breathes a little gold light round it, as a word in reach does */
-  touch?: boolean }
+  touch?: boolean;
+  /** (task SW1) which way across the screen the speaker faces now: -1 left, +1 right, 0 toward or away from the eye. A line
+   *  sits on the side they face away from, so it never fills the room in front of their face */
+  facing?: (() => number) | null }
 
 interface Word { s: string; w: number; x: number; y: number; row: number; i: number }
 interface Choice { s: string; w: number; x: number; y: number }
@@ -78,14 +84,76 @@ interface Line {
   cache: { cv: HTMLCanvasElement; w: number; h: number; d: number; rows: { y0: number; y1: number; x0: number; x1: number }[] } | null;
   /** where each word was lettered last frame (its baseline's left end, screen px) */
   pos: ({ x: number; y: number } | null)[];
+  /** (task SW1) which way the speaker faces on screen (see AirLineIn) */
+  facing: (() => number) | null;
+  /** (task SW1) a glide to a new place: where it was drawn when the glide began (block's top-left) and when (the clock); -1: none */
+  gx: number; gy: number; gt: number;
+  /** (task SW1) its width's share of the widest a line may be (narrowed when the room by its speaker is narrow) */
+  wk: number;
+  /** (task SW1) when its other width was last tried (twice a second at most: placing is the speech layer's dearest part) */
+  wt: number;
+  /** where it was drawn last frame (block's top-left) */
+  dx: number; dy: number;
 }
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+/** (task SW1) seconds a line takes to glide aside when ground is taken under it */
+const GLIDE = .45;
 const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 function mix(a: string, b: string, k: number) { const A = new T.Color(a), B = new T.Color(b); return '#' + A.lerp(B, k).getHexString(); }
 function rgba(c: string, a: number) { const C = new T.Color(c); return `rgba(${(C.r * 255) | 0},${(C.g * 255) | 0},${(C.b * 255) | 0},${a.toFixed(3)})`; }
 
+/** one row's stroke of paint, painted once into the line's own canvas: the brush lands loaded (a round, thick, deeper-coloured
+ *  start on the speaker's side), drags along the words with a wavering edge, its bristles laying slightly different shades of
+ *  the speaker's colour, and runs dry at the far end, where the bristles part and break off one by one and the scene shows
+ *  between them. Nothing reaches past the row's own end (no tail). (task SW1: exported, so other lettering of the game's hand
+ *  can stand on the same paint) */
+export function paintRow(c: CanvasRenderingContext2D, tint: string, x0: number, x1: number, cy: number, hb: number, fromRight: boolean, seed: number) {
+  const len = x1 - x0; if (len < 4) return;
+  const dir = fromRight ? -1 : 1, start = fromRight ? x1 : x0, n = Math.max(12, Math.ceil(len / 3));
+  const ph = [0, 1, 2, 3, 4, 5].map(i => hash(seed + i) * 6.283);
+  // (where the paint runs dry: the last stretch, about one letter and a half, never under more than the last letter's half)
+  const dryU = 1 - Math.min(.32, (hb * 1.1) / len);
+  const wob = (u: number, a: number, b: number) => hb * (.06 * Math.sin(u * len / (hb * 1.9) + a) + .03 * Math.sin(u * len / (hb * .55) + b));
+  // the brush's width along the stroke: lands round, swells a little just after, drags thinner to the end
+  const half = (u: number) => hb / 2 * (.62 + .38 * Math.sqrt(clamp01(u * len / (hb * .5)))) * (1.08 - .3 * Math.pow(u, 1.4) + .07 * Math.exp(-((u * len / hb - .9) ** 2)));
+  const loaded = mix(tint, '#0e2a2e', .16), base = mix(tint, '#f4ead6', .4), light = mix(tint, '#fffaf0', .6), deep = mix(base, loaded, .4);
+  const at = (u: number) => start + dir * u * len;
+  // the body: a solid sweep from the landing to where it runs dry, its colour drying from loaded to light along it
+  const grad = c.createLinearGradient(at(0), 0, at(1), 0); grad.addColorStop(0, loaded); grad.addColorStop(.18, base); grad.addColorStop(1, mix(base, light, .45));
+  c.beginPath();
+  for (let i = 0; i <= n; i++) { const u = i / n * dryU; c.lineTo(at(u), cy - half(u) + wob(u, ph[0], ph[1])); }
+  for (let i = n; i >= 0; i--) { const u = i / n * dryU; c.lineTo(at(u), cy + half(u) + wob(u, ph[2], ph[3])); }
+  // (the landing: the brush's round heel)
+  c.closePath(); c.fillStyle = grad; c.fill();
+  c.beginPath(); c.ellipse(at(0) + dir * half(0) * .55, cy + wob(0, ph[4], ph[5]) * .5, half(0) * .7, half(0) * 1.02, 0, 0, 7); c.fill();
+  // the wet edge: as gouache dries its pigment gathers at the stroke's rim, a shade deeper there than inside
+  for (const sgn of [-1, 1]) { c.strokeStyle = rgba(loaded, .34); c.lineWidth = 1.3; c.beginPath();
+    for (let i = 2; i <= n * .92; i++) { const u = i / n * dryU; c.lineTo(at(u), cy + sgn * (half(u) - .6) + wob(u, sgn < 0 ? ph[0] : ph[2], sgn < 0 ? ph[1] : ph[3])); } c.stroke(); }
+  // broad, soft unevenness of the paint's load (lighter where the brush skipped, deeper where it pressed)
+  for (let k = 0; k < 4; k++) { const u = .15 + hash(seed + 91 + k) * .7 * dryU, r = hb * (.5 + hash(seed + 95 + k) * .5), x = at(u), y = cy + (hash(seed + 99 + k) - .5) * hb * .35;
+    const rg = c.createRadialGradient(x, y, 0, x, y, r * 1.6); rg.addColorStop(0, rgba(k % 2 ? light : deep, .2)); rg.addColorStop(1, rgba(k % 2 ? light : deep, 0));
+    c.fillStyle = rg; c.beginPath(); c.ellipse(x, y, r * 1.6, Math.min(r, half(u)), 0, 0, 7); c.fill(); }
+  // the bristles: lines along the stroke across its width, each its own shade; past `dryU` each runs on alone and breaks off
+  // at its own point (dry brush: the scene shows between them); the middle ones, under the letters, run longest
+  const NB = 13; c.lineCap = 'round';
+  for (let k = 0; k < NB; k++) {
+    const f = (k + .5) / NB, mid = 1 - Math.abs(f - .5) * 2, r1 = hash(seed + 11 + k * 3.7), r2 = hash(seed + 23 + k * 5.1);
+    const endU = Math.min(1, dryU + (1 - dryU) * (.25 + .75 * Math.max(r1, mid * .9))), from = dryU * (.55 + r2 * .35);
+    const shade = r2 < .35 ? deep : r2 < .7 ? base : light;   // (under the letters never as deep as the landing: the ink reads on every shade)
+    c.strokeStyle = rgba(shade, .38 + r1 * .3); c.lineWidth = hb / NB * (1.5 + r2 * .9); c.beginPath();
+    for (let i = 0; i <= 10; i++) { const u = from + (endU - from) * i / 10; c.lineTo(at(u), cy + (f - .5) * 2 * half(Math.min(u, dryU)) * .96 + wob(u, ph[0] + k, ph[3])); }
+    c.stroke();
+    // (and in the dry stretch the same bristle carries its paint on, solid, so the parting shows only between bristles)
+    c.strokeStyle = rgba(mix(base, light, r1 * .6), .92); c.lineWidth = hb / NB * (1.05 + r2 * .5); c.beginPath();
+    for (let i = 0; i <= 8; i++) { const u = dryU - .02 + (endU - dryU + .02) * i / 8; c.lineTo(at(u), cy + (f - .5) * 2 * half(dryU) * (.96 - (u - dryU) * .6) + wob(u, ph[0] + k, ph[3])); }
+    c.stroke();
+  }
+  // streaks of a lighter and a deeper shade through the body (the colour varies inside it, as a brush lays it)
+  for (let k = 0; k < 9; k++) { const r = hash(seed + 61 + k * 2.3), y = cy + (hash(seed + 71 + k) - .5) * hb * .8, a = .04 + r * .3, b = Math.min(dryU, a + .25 + hash(seed + 81 + k) * .5);
+    c.strokeStyle = k % 2 ? rgba('#ffffff', .13 + r * .1) : rgba(deep, .12 + r * .1); c.lineWidth = .8 + r * 1.6; c.beginPath(); c.moveTo(at(a), y); c.lineTo(at(b), y + (r - .5) * 2); c.stroke(); }
+}
 export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: AirSpec, opts: { mode: 'page' | 'canvas'; scene?: T.Scene }) {
   let spec = spec0;
   const cv = document.createElement('canvas'); cv.className = 'air-letters'; const g = cv.getContext('2d')!;
@@ -114,7 +182,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     const face = faceOf(L), tall = H > W, px = scale * (tall ? spec.xHeightTall : spec.xHeight) * (L.thought ? spec.thoughtScale : 1) / xr(face);
     g.font = fontOf(px, face); L.px = px;
     const kind = L.style === 'line' ? spec.kind : 'light';
-    const strung = kind === 'strung', space = g.measureText(' ').width * (strung ? 1.6 : kind === 'light' ? 1.25 : 1), maxW = Math.min(spec.maxWpx * scale, W * (tall ? spec.maxWTall : spec.maxW)) * (L.thought ? .8 : 1);
+    const strung = kind === 'strung', space = g.measureText(' ').width * (strung ? 1.6 : kind === 'light' ? 1.25 : 1), maxW = Math.min(spec.maxWpx * scale, W * (tall ? spec.maxWTall : spec.maxW)) * (L.thought ? .8 : 1) * L.wk;
     const lh = px * (kind === 'paint' ? 1.3 : strung ? 1.95 : 1.22), indent = L.style === 'bells' ? px * 1.15 : 0;
     const words: Word[] = []; let x = indent, row = 0, bw = 0, i = 0;
     // (a label's or the bells' rows break where its text does; any row also wraps at the width)
@@ -142,9 +210,9 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       const id = q.key + '|' + q.text + (q.choices?.length ? '|' + q.choices.join('|') : '') + (q.lit ? '|' + q.lit.map(Number).join('') : ''); seen.add(id);
       let L = lines.get(id);
       if (!L) {
-        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, need: needOf(q.text), fullFor: 0, len: q.voiced ? q.len : 0, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [] };
+        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, need: needOf(q.text), fullFor: 0, len: q.voiced ? q.len : 0, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [], facing: q.facing ?? null, gx: 0, gy: 0, gt: -1, dx: 0, dy: 0, wk: 1, wt: -9 };
         layout(L); L.reveal = revealOf(L, q.len, q.voiced); lines.set(id, L);
-      } else { L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; if (L.leaving) { L.leaving = false; L.tl = 0; } }
+      } else { L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; L.facing = q.facing ?? null; if (L.leaving) { L.leaving = false; L.tl = 0; } }
     }
     for (const [id, L] of lines) if (!seen.has(id)) {
       // A fading sentence must not displace the same speaker's next line after a cut.
@@ -171,7 +239,8 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
   // ── placement: beside the speaker, whole on screen, off the given boxes ──
   const overlaps = (a: AirRect, b: AirRect) => a.x1 > b.x0 && a.x0 < b.x1 && a.y1 > b.y0 && a.y0 < b.y1;
   const area = (a: AirRect, b: AirRect) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-  function place(L: Line, avoid: AirRect[], taken: AirRect[], dt: number) {
+  let trying = false;   // (task SW1: placing a line again at its other width)
+  function place(L: Line, avoid: AirRect[], taken: AirRect[], dt: number): AirRect & { padX: number; padY: number } {
     // (the block round the words: paint is sized to the words and no wider, its stroke a little past them each side)
     const kind = L.style === 'line' ? spec.kind : 'light';
     const padX = kind === 'paint' ? L.px * .36 : kind === 'strung' ? L.px * .5 : L.px * .3;
@@ -185,16 +254,27 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     const bar = spoken && host.classList.contains('cutscene') ? H * .075 + inset : inset;
     const a = L.at?.(); let P = a ? project(a) : null;
     let off = !P || P.behind || P.x < 0 || P.x > W || P.y < 0 || P.y > H;
+    // (task SW1) a close shot: the speaker's point (the top of the head) can be out of the top of the picture while the face is
+    // in it; the face is where the line belongs then, not a corner
+    const faceIn = L.face.find(b => { const x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2; return x > 0 && x < W && y > 0 && y < H; });
+    if (off && P && !P.behind && faceIn) { off = false; P = { x: Math.min(W, Math.max(0, P.x)), y: Math.max(faceIn.y0, Math.min(H, P.y)), behind: false }; }
+    // (task SW1) near: the face fills a good part of the picture's height
+    const near = !!faceIn && faceIn.y1 - faceIn.y0 > H * .18;
     if (P && P.behind) P = { x: W - P.x, y: H * .3, behind: true };
     const ax = P ? Math.min(W - 4, Math.max(4, P.x)) : W / 2, ay = P ? Math.min(H - 4, Math.max(4, P.y)) : H * .3;
     L.mouth = P && !off ? { x: P.x, y: P.y } : null;
     // placed once, then held still while it is read: only a speaker who has moved far on screen takes the line along
     // (P1-H2: a speaker who has moved more than a little takes the line along at once, whole, so it never stays where it now
     // covers someone: 5% of the view's width, 36 px at least)
+    // (task SW1: a graze on eased ground, a few px of a corner, keeps it held: it does not chase a wheel's piece swinging by)
+    const graze = Math.min(300, bw * bh * .03);
     if (L.placed && L.y >= bar && L.y + bh <= H - bar && Math.hypot(ax - L.ax, ay - L.ay) < Math.max(36, W * .05)) {
       const held = { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
-      if (!taken.some(q => area(held, q) > 0) && !avoid.some(q => q.movingFace && area(held, q) > 0)) return held;
+      if (!taken.some(q => area(held, q) > 0) && !avoid.some(q => q.movingFace && area(held, q) > (q.ease ? graze : 0))) return held;
     }
+    // (task SW1) ground taken under a line already up (the wheel opening round its speaker): it glides aside, not pops
+    const pushed = L.placed && avoid.some(q => q.ease && area({ x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh }, q) > graze);
+    const facing = L.facing?.() ?? 0, front = Math.abs(facing) > .3 ? Math.sign(facing) : 0;
     const [trW, trH] = spec.keepOff.topRight, [blW, blH] = spec.keepOff.bottomLeft;
     const corners: AirRect[] = [{ x0: W - trW, y0: 0, x1: W, y1: trH }, { x0: 0, y0: H - blH, x1: blW, y1: H }];
     // candidates (block's top-left): beside the head on either side, above it, level with it
@@ -207,7 +287,10 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
         const mx = (box.x0 + box.x1) / 2;
         const above = Math.max(bar, box.y0 - bh - gp), below = box.y1 + gp;
         C.unshift([mx - bw / 2, above, 0], [mx - bw / 2, below, 0],
-          [box.x1 + gp, box.y0, 1], [box.x0 - gp - bw, box.y0, -1]);
+          [box.x1 + gp, box.y0, 1], [box.x0 - gp - bw, box.y0, -1],
+          // (task SW1) beside the chin, on either side, and under it, a little to the back of the head
+          [box.x1 + gp, box.y1 - bh * .4, 1], [box.x0 - gp - bw, box.y1 - bh * .4, -1],
+          [mx - bw / 2 - front * bw * .3, below, -front]);
         // A foreground shoulder can block one end of a long line. Slide along the
         // speaker's row before resorting to an unconnected corner of the frame.
         for (const q of avoid) {
@@ -238,7 +321,15 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       let x = c[0], y = c[1]; const cx = Math.min(W - inset - bw, Math.max(inset, x)), cy = Math.min(H - bar - bh, Math.max(bar, y));
       const r = { x0: cx, y0: cy, x1: cx + bw, y1: cy + bh };
       let s = Math.hypot(cx - x, cy - y) * 3 + Math.abs(cy + bh / 2 - ay) * .15 + Math.abs(cx + bw / 2 - ax) * .1;
-      if (spoken) s += Math.hypot(cx + bw / 2 - ax, cy + bh / 2 - ay) * 1.5;
+      // (task SW1) near its speaker: how far the speaker's point is from the line's nearest edge (a wide line beside the head is as
+      // near as one over it)
+      if (spoken) s += Math.hypot(Math.max(cx, Math.min(cx + bw, ax)) - ax, Math.max(cy, Math.min(cy + bh, ay)) - ay) * 1.5 + Math.hypot(cx + bw / 2 - ax, cy + bh / 2 - ay) * .25;
+      // (task SW1) on the side the speaker faces away from (the room in front of the face stays open), and in a close shot under
+      // the face, never over it
+      // (the side the block actually stands on from the speaker's point, whatever the candidate was made from)
+      const gs = cx + bw / 2 - ax > bw * .3 ? 1 : cx + bw / 2 - ax < -bw * .3 ? -1 : 0;
+      if (front && !off) s += gs === front ? 140 * Math.abs(facing) : gs === 0 ? 45 * Math.abs(facing) : 0;
+      if (near && faceIn && cy + bh / 2 < (faceIn.y0 + faceIn.y1) / 2) s += 160;
       for (const q of avoid) s += area(r, q) * (q.movingFace ? 160 : 40);
       for (const q of taken) s += area(r, q) * (crowd ? 160 : 40);
       for (const q of corners) s += area(r, q) * 8;
@@ -247,7 +338,18 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       if (off) s += c[2] === 0 ? 0 : 200;   // (an off-screen speaker: drift in from their side, centred on it)
       x = cx; y = cy; if (s < bs) { bs = s; best = [x, y, c[2]]; }
     }
-    // (a new place is taken at once, whole: a line never slides across the screen while it is read)
+    // (task SW1) the best place is far from the speaker (the room by them is narrower than the line, as beside an open wheel): the
+    // line is laid out at its other width (narrower, in more rows, or back to full) and placed again; kept so if that brings it nearer
+    const far = (bx: number, by: number, w: number, h: number) => Math.hypot(Math.max(bx, Math.min(bx + w, ax)) - ax, Math.max(by, Math.min(by + h, ay)) - ay);
+    if (spoken && !off && !pp && !trying && clock - L.wt > .5 && !L.choices.length && L.words.length > 3 && far(best[0], best[1], bw, bh) > Math.max(70, H * .2)) {
+      const was = { x: L.x, y: L.y, side: L.side, ax: L.ax, ay: L.ay, placed: L.placed, gx: L.gx, gy: L.gy, gt: L.gt, wk: L.wk };
+      L.wt = clock; L.wk = L.wk === 1 ? .6 : 1; layout(L); trying = true; const r2 = place(L, avoid, taken, dt); trying = false;
+      if (far(r2.x0, r2.y0, r2.x1 - r2.x0, r2.y1 - r2.y0) < far(best[0], best[1], bw, bh) - 24) return r2;
+      L.wk = was.wk; layout(L); Object.assign(L, was);
+    }
+    // (a new place is taken at once, whole: a line never slides across the screen while it is read; task SW1: unless ground was
+    // taken under it, when it glides there from where it was drawn)
+    if (pushed && (best[0] !== L.x || best[1] !== L.y)) { L.gx = L.dx; L.gy = L.dy; L.gt = clock; }
     L.x = best[0]; L.y = best[1]; L.ax = ax; L.ay = ay; L.placed = true; void dt;
     if (best[2] !== L.side) L.cache = null; L.side = best[2];
     return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
@@ -281,55 +383,6 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     if (L.mouth && !L.leaving) { const a = smooth(L.t / .3) * .55, ex = L.side > 0 ? ox - 2 : L.side < 0 ? ox + L.bw + 2 : ox + L.bw / 2, ey = oy + L.bh * (L.side === 0 ? 1.02 : .7);
       g.globalAlpha = a; g.strokeStyle = rgba(L.tint, .9); g.lineWidth = 1.4; g.shadowColor = rgba(L.tint, 1); g.shadowBlur = 5; g.beginPath(); g.moveTo(L.mouth.x, L.mouth.y);
       g.quadraticCurveTo((L.mouth.x + ex) / 2, Math.max(L.mouth.y, ey) + 6, ex, ey); g.stroke(); g.globalAlpha = 1; g.shadowBlur = 0; }
-  }
-  /** one row's stroke of paint, painted once into the line's own canvas: the brush lands loaded (a round, thick, deeper-coloured
-   *  start on the speaker's side), drags along the words with a wavering edge, its bristles laying slightly different shades of
-   *  the speaker's colour, and runs dry at the far end, where the bristles part and break off one by one and the scene shows
-   *  between them. Nothing reaches past the row's own end (no tail). */
-  function paintRow(c: CanvasRenderingContext2D, tint: string, x0: number, x1: number, cy: number, hb: number, fromRight: boolean, seed: number) {
-    const len = x1 - x0; if (len < 4) return;
-    const dir = fromRight ? -1 : 1, start = fromRight ? x1 : x0, n = Math.max(12, Math.ceil(len / 3));
-    const ph = [0, 1, 2, 3, 4, 5].map(i => hash(seed + i) * 6.283);
-    // (where the paint runs dry: the last stretch, about one letter and a half, never under more than the last letter's half)
-    const dryU = 1 - Math.min(.32, (hb * 1.1) / len);
-    const wob = (u: number, a: number, b: number) => hb * (.06 * Math.sin(u * len / (hb * 1.9) + a) + .03 * Math.sin(u * len / (hb * .55) + b));
-    // the brush's width along the stroke: lands round, swells a little just after, drags thinner to the end
-    const half = (u: number) => hb / 2 * (.62 + .38 * Math.sqrt(clamp01(u * len / (hb * .5)))) * (1.08 - .3 * Math.pow(u, 1.4) + .07 * Math.exp(-((u * len / hb - .9) ** 2)));
-    const loaded = mix(tint, '#0e2a2e', .16), base = mix(tint, '#f4ead6', .4), light = mix(tint, '#fffaf0', .6), deep = mix(base, loaded, .4);
-    const at = (u: number) => start + dir * u * len;
-    // the body: a solid sweep from the landing to where it runs dry, its colour drying from loaded to light along it
-    const grad = c.createLinearGradient(at(0), 0, at(1), 0); grad.addColorStop(0, loaded); grad.addColorStop(.18, base); grad.addColorStop(1, mix(base, light, .45));
-    c.beginPath();
-    for (let i = 0; i <= n; i++) { const u = i / n * dryU; c.lineTo(at(u), cy - half(u) + wob(u, ph[0], ph[1])); }
-    for (let i = n; i >= 0; i--) { const u = i / n * dryU; c.lineTo(at(u), cy + half(u) + wob(u, ph[2], ph[3])); }
-    // (the landing: the brush's round heel)
-    c.closePath(); c.fillStyle = grad; c.fill();
-    c.beginPath(); c.ellipse(at(0) + dir * half(0) * .55, cy + wob(0, ph[4], ph[5]) * .5, half(0) * .7, half(0) * 1.02, 0, 0, 7); c.fill();
-    // the wet edge: as gouache dries its pigment gathers at the stroke's rim, a shade deeper there than inside
-    for (const sgn of [-1, 1]) { c.strokeStyle = rgba(loaded, .34); c.lineWidth = 1.3; c.beginPath();
-      for (let i = 2; i <= n * .92; i++) { const u = i / n * dryU; c.lineTo(at(u), cy + sgn * (half(u) - .6) + wob(u, sgn < 0 ? ph[0] : ph[2], sgn < 0 ? ph[1] : ph[3])); } c.stroke(); }
-    // broad, soft unevenness of the paint's load (lighter where the brush skipped, deeper where it pressed)
-    for (let k = 0; k < 4; k++) { const u = .15 + hash(seed + 91 + k) * .7 * dryU, r = hb * (.5 + hash(seed + 95 + k) * .5), x = at(u), y = cy + (hash(seed + 99 + k) - .5) * hb * .35;
-      const rg = c.createRadialGradient(x, y, 0, x, y, r * 1.6); rg.addColorStop(0, rgba(k % 2 ? light : deep, .2)); rg.addColorStop(1, rgba(k % 2 ? light : deep, 0));
-      c.fillStyle = rg; c.beginPath(); c.ellipse(x, y, r * 1.6, Math.min(r, half(u)), 0, 0, 7); c.fill(); }
-    // the bristles: lines along the stroke across its width, each its own shade; past `dryU` each runs on alone and breaks off
-    // at its own point (dry brush: the scene shows between them); the middle ones, under the letters, run longest
-    const NB = 13; c.lineCap = 'round';
-    for (let k = 0; k < NB; k++) {
-      const f = (k + .5) / NB, mid = 1 - Math.abs(f - .5) * 2, r1 = hash(seed + 11 + k * 3.7), r2 = hash(seed + 23 + k * 5.1);
-      const endU = Math.min(1, dryU + (1 - dryU) * (.25 + .75 * Math.max(r1, mid * .9))), from = dryU * (.55 + r2 * .35);
-      const shade = r2 < .35 ? deep : r2 < .7 ? base : light;   // (under the letters never as deep as the landing: the ink reads on every shade)
-      c.strokeStyle = rgba(shade, .38 + r1 * .3); c.lineWidth = hb / NB * (1.5 + r2 * .9); c.beginPath();
-      for (let i = 0; i <= 10; i++) { const u = from + (endU - from) * i / 10; c.lineTo(at(u), cy + (f - .5) * 2 * half(Math.min(u, dryU)) * .96 + wob(u, ph[0] + k, ph[3])); }
-      c.stroke();
-      // (and in the dry stretch the same bristle carries its paint on, solid, so the parting shows only between bristles)
-      c.strokeStyle = rgba(mix(base, light, r1 * .6), .92); c.lineWidth = hb / NB * (1.05 + r2 * .5); c.beginPath();
-      for (let i = 0; i <= 8; i++) { const u = dryU - .02 + (endU - dryU + .02) * i / 8; c.lineTo(at(u), cy + (f - .5) * 2 * half(dryU) * (.96 - (u - dryU) * .6) + wob(u, ph[0] + k, ph[3])); }
-      c.stroke();
-    }
-    // streaks of a lighter and a deeper shade through the body (the colour varies inside it, as a brush lays it)
-    for (let k = 0; k < 9; k++) { const r = hash(seed + 61 + k * 2.3), y = cy + (hash(seed + 71 + k) - .5) * hb * .8, a = .04 + r * .3, b = Math.min(dryU, a + .25 + hash(seed + 81 + k) * .5);
-      c.strokeStyle = k % 2 ? rgba('#ffffff', .13 + r * .1) : rgba(deep, .12 + r * .1); c.lineWidth = .8 + r * 1.6; c.beginPath(); c.moveTo(at(a), y); c.lineTo(at(b), y + (r - .5) * 2); c.stroke(); }
   }
   /** a line's strokes, one per row, painted once into its canvas (sizes in CSS px; the canvas at the view's pixel ratio) */
   function paintCache(L: Line, padX: number) {
@@ -474,13 +527,17 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     // Reserve the actual touch location before placing movable speech, regardless of arrival order.
     for (const L of [...lines.values()].sort((a, b) => Number(!!b.pin) - Number(!!a.pin) || a.seed - b.seed)) {
       const r = place(L, [...avoid, ...L.face], taken, 1 / 30); taken.push(r);
-      const ox = r.x0 + r.padX, oy = r.y0 + r.padY;
+      // (task SW1) drawn where it is, or on its way there (a glide eased in and out over GLIDE s)
+      let x0 = r.x0, y0 = r.y0;
+      if (L.gt >= 0) { const k = (clock - L.gt) / GLIDE; if (k >= 1) L.gt = -1; else { const e = smooth(k); x0 = L.gx + (r.x0 - L.gx) * e; y0 = L.gy + (r.y0 - L.gy) * e; } }
+      L.dx = x0; L.dy = y0;
+      const ox = x0 + r.padX, oy = y0 + r.padY;
       // (the choices' strokes, as paintCache lays them: 3 px margin, flush to the speaker's side)
       const hb = L.px * 1.12 * 1.08, sx = ox - r.padX - 3, sy = oy - 3;
       L.crects = L.choices.map(q => { const x0 = 3 + (L.side < 0 ? L.bw - q.w : 0), x1 = x0 + q.w + r.padX * 2, cy = 3 + q.y + L.px * .62; return { x0: sx + x0 - 2, y0: sy + cy - hb * .75, x1: sx + x1 + 2, y1: sy + cy + hb * .75 }; });
       if (paint) { if (L.style !== 'line') drawLabel(L, ox, oy); else if (spec.kind === 'light') drawLight(L, ox, oy); else if (spec.kind === 'paint') drawPaint(L, ox, oy, r.padX); else drawStrung(L, ox, oy); }
       L.alpha = L.leaving ? 1 - smooth(L.tl / spec.out) : smooth(L.t / .3);
-      drawn.push({ key: L.key, who: L.who, box: { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }, alpha: L.alpha, kind: L.style !== 'line' ? L.style : L.thought ? 'thought' : 'line', choices: L.crects.slice() });
+      drawn.push({ key: L.key, who: L.who, box: { x0, y0, x1: x0 + r.x1 - r.x0, y1: y0 + r.y1 - r.y0 }, alpha: L.alpha, kind: L.style !== 'line' ? L.style : L.thought ? 'thought' : 'line', choices: L.crects.slice() });
     }
     if (paint && tex) tex.needsUpdate = true;
   }
