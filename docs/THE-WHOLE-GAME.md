@@ -259,6 +259,18 @@ lies about a place: every word and power he has met stays with him (the ribbon's
 say line already listens through the browser's own speech recognition where there is one (`src/kit/say-line.ts`);
 the ring stays the way in for anyone who cannot or will not speak aloud.
 
+**The wheel (Desmic, the same call).** "if they can't use a microphone, we will have a wheel sort of. And power wheel
+sort of thing. Which would be visually attractive, and you can select your abilities and words". This is the chest
+ring's fan (section 2.4) made beautiful and made to hold everything: an inner ring of his powers, an outer ring of
+words that turns by kind, the ghosts nearest the thumb, each a small light in the town's glyph style, opening from
+his chest in the world and not as a menu over it. Speaking and the wheel reach the same things; neither is the
+lesser way.
+
+**Who is speaking (Desmic, the same call).** "the player becomes a supporting character in their own right. A human
+side to Zip's so that it can learn the ways of humanity and help humanity." The voice in the microphone is not Zip's
+own: it is the player's, the human beside him (`docs/THE-STORY.md` section 6). That is why speaking to him is the
+natural way to play and why he sometimes takes what was said too literally: he is learning a person's ways.
+
 **Does it belong in the year 4000?** Today's phone emojis do not. The town's own signs do: people there already
 leave words and signs of light in the air (`docs/WORLD-BIBLE.md`, words in the air), and things answer what is
 said. So the pieces are drawn as the town's glyphs and real things, in the painted style.

@@ -177,6 +177,7 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
 The play agreed on 18 December ([Play first](PLAY-FIRST.md)) stands: toy, want, joke, tool, test, name; tokens, the
 ribbon, ghosts, threads, wildness, making things up. "The gameplay should be fun, or else we fail." Four joins:
 
+- **Who the player is (Desmic, 21 December).** "the player becomes a supporting character in their own right. A human side to Zip's so that it can learn the ways of humanity and help humanity." The player is not Zip and not a hand on a controller: they are the human beside him, whose words (spoken into the microphone, or chosen on the wheel) reach him and whose ways he learns. Read with section 1: the lab's answer to alignment is that the human side and the AI side become one, and a player and Zip playing together are that, in small. Nobody says so in the game, and the player is never scored on it or made to demonstrate anything (section 5).
 - **Whose limits.** Zip's alone (section 3). The town finds them funny and dear.
 - **Why things take him literally [27].** The world answers what people *mean*, because they are merged with it.
   Zip is unmerged, so it answers only what he *says*, and what he says is the likeliest next word. That is why his
