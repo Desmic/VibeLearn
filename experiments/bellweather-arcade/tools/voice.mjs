@@ -7,6 +7,7 @@
 //   node tools/voice.mjs --dry      list what would be made; calls nothing
 //   node tools/voice.mjs --force    act every line again
 //   node tools/voice.mjs --only Mira   only this speaker's missing lines (add --force to redo them)
+//   node tools/voice.mjs --keys 59db20f2,c99a437e   only the lines with these keys (from --dry)
 //   node tools/voice.mjs --encode   (no network) master WAVs → game MP3s + manifest
 //   node tools/voice.mjs --reencode (no network) encode every master again (after changing the encoding)
 //   node tools/voice.mjs --reencode --only Pim   encode this speaker's masters again (after replacing them)
@@ -130,10 +131,11 @@ const manPath = path.join(DIR, 'manifest.json');
 const old = existsSync(manPath) ? JSON.parse(readFileSync(manPath, 'utf8')).clips ?? {} : {};
 mkdirSync(MASTERS, { recursive: true }); mkdirSync(DIR, { recursive: true });
 const only = arg('--only');
+const keys = arg('--keys')?.split(',') ?? null;   // --keys a1b2c3d4,…: only these lines (their keys from --dry), to spend a day's allowance on the lines that matter
 const hasMaster = l => existsSync(path.join(MASTERS, `${l.key}.wav`));
 // speakers the open model acts (cast `engine`) are not sent to Gemini: tools/voice-open.mjs lists their lines for the owner's card
 const mine = l => !l.engine;
-const todo = flag('--encode') || flag('--reencode') ? [] : lines.filter(l => mine(l) && (!only || l.speaker === only) && (flag('--force') || !hasMaster(l) && !(old[l.key] && existsSync(path.join(DIR, old[l.key].file)))));
+const todo = flag('--encode') || flag('--reencode') ? [] : lines.filter(l => mine(l) && (!only || l.speaker === only) && (!keys || keys.includes(l.key)) && (flag('--force') || !hasMaster(l) && !(old[l.key] && existsSync(path.join(DIR, old[l.key].file)))));
 { const open = lines.filter(l => !mine(l)), waiting = open.filter(l => !hasMaster(l) && !old[l.key]); if (open.length) console.log(`${open.length} lines belong to the open model (${waiting.length} without a clip: node tools/voice-open.mjs).`); }
 console.log(`${lines.length} lines; ${todo.length} to act (${todo.reduce((n, l) => n + l.text.length, 0)} characters).`);
 if (flag('--dry')) { for (const l of todo) console.log(`  ${l.key}  ${l.speaker.padEnd(9)} ${l.text}   [${l.style}]`); process.exit(0); }

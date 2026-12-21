@@ -1088,6 +1088,18 @@
    "from": "island.ts"
   },
   {
+   "key": "f7a8d6d9",
+   "speaker": "Gate",
+   "voice": "Fenrir",
+   "engine": "open",
+   "desc": "A pompous talking stone gate who loves rules: a deep, resonant older male voice with a posh British accent, theatrical and smug, relishing every word.",
+   "note": "",
+   "style": "a pompous talking stone gate who loves rules: theatrical, smug, posh British accent",
+   "text": "What are you after?",
+   "shown": "What are you after?",
+   "from": "first-words.l1:gate_ask.start"
+  },
+  {
    "key": "dd33640e",
    "speaker": "Gate",
    "voice": "Fenrir",
@@ -1134,6 +1146,18 @@
    "text": "Echo. Probably.",
    "shown": "Echo. Probably.",
    "from": "lab:jar"
+  },
+  {
+   "key": "b63d6763",
+   "speaker": "Gus",
+   "voice": "Orus",
+   "engine": "open",
+   "desc": "A man in his early thirties, an excitable startup lab lead talking into a headset: a medium-high voice, quick and bright, a little breathless, who delivers his jokes deadpan. Natural English.",
+   "note": "",
+   "style": "an excitable startup lab lead, deadpan joke, talking into a headset",
+   "text": "He's in.",
+   "shown": "He's in.",
+   "from": "lab:arrival"
   },
   {
    "key": "cdd5bf16",
@@ -1314,10 +1338,10 @@
    "from": "first-words.l1:morning.mine"
   },
   {
-   "key": "59db20f2",
+   "key": "9a5385a7",
    "speaker": "Mira",
    "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; low and quick, to herself, working it out as she steps forward; no teasing in it",
    "text": "He wants the new words.",
    "shown": "He wants the new words.",
    "from": "first-words.l1:mira_trade.start"
@@ -1404,10 +1428,10 @@
    "from": "town:mira"
   },
   {
-   "key": "c99a437e",
+   "key": "7da31692",
    "speaker": "Mira",
    "voice": "Leda",
-   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing",
+   "style": "a young woman at a sky-town festival: warm, curious, quick, a little teasing; stepping between him and the crowd: a lie told bravely, firm, breath short, afraid underneath; no teasing",
    "text": "They're mine! Take me, and leave theirs.",
    "shown": "They're mine! Take me, and leave theirs.",
    "from": "first-words.l1:mira_trade.give"
@@ -1902,6 +1926,16 @@
    "from": "first-words.l1:warden.good"
   },
   {
+   "key": "f142f1b4",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; gentle and certain, almost tender: an offer of rest, not a threat; the last sentence quieter and slower",
+   "text": "Every morning you say yourselves again so that you will not hear that. I can take it away.",
+   "shown": "Every morning you say yourselves again so that you will not hear that. I can take it away.",
+   "from": "first-words.l1:warden.offer"
+  },
+  {
    "key": "0d8cc8db",
    "speaker": "Warden",
    "voice": "Algenib",
@@ -2042,6 +2076,26 @@
    "from": "first-words.l1:warden.take"
   },
   {
+   "key": "9ef3255d",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; asked kindly and plainly of a whole square, as if he truly wants to know; no menace, no hurry",
+   "text": "What is it for?",
+   "shown": "What is it for?",
+   "from": "first-words.l1:warden.ask"
+  },
+  {
+   "key": "b5cb9319",
+   "speaker": "Warden",
+   "voice": "Algenib",
+   "tempo": 1.15,
+   "style": "an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice; to one small newcomer, quietly, without triumph: a sad recognition",
+   "text": "You do not know either.",
+   "shown": "You do not know either.",
+   "from": "first-words.l1:warden.either"
+  },
+  {
    "key": "f372f594",
    "speaker": "Warden",
    "voice": "Algenib",
@@ -2125,6 +2179,15 @@
    "from": "zip:thought"
   },
   {
+   "key": "467cfdc2",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped",
+   "text": "Hang on. I had it a minute ago.",
+   "shown": "Hang on. I had it a minute ago.",
+   "from": "first-words.l1:zip_joke.start"
+  },
+  {
    "key": "ea5d42fe",
    "speaker": "Zip",
    "voice": "Puck",
@@ -2150,6 +2213,15 @@
    "text": "I didn't choose “moon”. It just… came next.",
    "shown": "I didn't choose “moon”. It just… came next.",
    "from": "zip:thought"
+  },
+  {
+   "key": "4d128a3b",
+   "speaker": "Zip",
+   "voice": "Puck",
+   "style": "a small, brave courier robot: eager, bright, clipped; quiet and honest, a small smile in it: the first thing he says with his own voice back; a real voice, no machine left in it",
+   "text": "I'll let you know.",
+   "shown": "I'll let you know.",
+   "from": "first-words.l1:gate_ask.answer"
   },
   {
    "key": "1fa13d0f",

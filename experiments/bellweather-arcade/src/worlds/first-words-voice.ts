@@ -109,6 +109,13 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'That voice isn\'t from here.': 'hushed, uneasy, very still',
   'Do I tell them?': 'barely above a whisper, alone, the weight of it; a real voice now, no machine left in it',
   'If I tell them he\'s here, they\'ll look in here. At me.': 'quiet, clear, human; afraid and steady at once',
+  // (21 Dec) the Warden's first case in the court, Mira's choice and Zip's answer at the Gate (THE-STORY section 7)
+  'What is it for?': 'asked kindly and plainly of a whole square, as if he truly wants to know; no menace, no hurry',
+  'Every morning you say yourselves again so that you will not hear that. I can take it away.': 'gentle and certain, almost tender: an offer of rest, not a threat; the last sentence quieter and slower',
+  'You do not know either.': 'to one small newcomer, quietly, without triumph: a sad recognition',
+  'He wants the new words.': 'low and quick, to herself, working it out as she steps forward; no teasing in it',
+  'They\'re mine! Take me, and leave theirs.': 'stepping between him and the crowd: a lie told bravely, firm, breath short, afraid underneath; no teasing',
+  'I\'ll let you know.': 'quiet and honest, a small smile in it: the first thing he says with his own voice back; a real voice, no machine left in it',
 };
 
 /** how clear Zip's voice is (0 broken … 1 clean), by where the story is: a plain courier bot's at first, static as the

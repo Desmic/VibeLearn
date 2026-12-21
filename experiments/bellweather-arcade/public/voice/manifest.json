@@ -1,7 +1,7 @@
 {
  "_about": "Voiced lines (tools/voice.mjs). key → clip file and seconds.",
  "model": "gemini-3.8-flash-tts",
- "made": "2026-12-12T15:47:13.885Z",
+ "made": "2026-12-21T16:10:16.084Z",
  "clips": {
   "718c37fa": {
    "file": "718c37fa.mp3",
@@ -921,6 +921,36 @@
   "097757e6": {
    "file": "097757e6.mp3",
    "dur": 5.9,
+   "speaker": "Zip"
+  },
+  "9a5385a7": {
+   "file": "9a5385a7.mp3",
+   "dur": 1.32,
+   "speaker": "Mira"
+  },
+  "7da31692": {
+   "file": "7da31692.mp3",
+   "dur": 2.75,
+   "speaker": "Mira"
+  },
+  "f142f1b4": {
+   "file": "f142f1b4.mp3",
+   "dur": 7.2,
+   "speaker": "Warden"
+  },
+  "9ef3255d": {
+   "file": "9ef3255d.mp3",
+   "dur": 1.47,
+   "speaker": "Warden"
+  },
+  "b5cb9319": {
+   "file": "b5cb9319.mp3",
+   "dur": 1.92,
+   "speaker": "Warden"
+  },
+  "4d128a3b": {
+   "file": "4d128a3b.mp3",
+   "dur": 0.8,
    "speaker": "Zip"
   }
  }
