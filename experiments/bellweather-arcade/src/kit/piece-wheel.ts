@@ -1,127 +1,182 @@
 import * as T from 'three';
-import { glyph, setHolo, beam } from './holo';
-import { drawGlyph } from './glyphs';
+import { setHolo, beam } from './holo';
 import type { Piece, PieceKind } from './gather-pieces';
 
-// The wheel and the row (task AG1, second pass AG2; docs/THE-WHOLE-GAME.md 2.9): the ring in the speaker's chest opens as a
-// wheel in the world, not a menu over it. Its pieces stand round his chest on the plane facing the eye, sized by the
-// screen's short side (a picture can be told apart on a phone held sideways, and the wheel is as large in the frame on a
-// laptop); each kind has its own shape as well as its colour (`shape`: a lettered tablet, a framed picture, a round moment
-// with a light running round its rim), grouped by kind. It turns under a drag round its middle, the mouse wheel or keys:
-// the pieces keep even spacing whatever the turn (each one's place is a function of the turn, never eased across the
-// circle), and come to rest with one at the top. The piece at the top, or under the pointer, grows and shows its name.
+// The wheel and the row (task AG1, second pass AG2, made of the world by WH1; docs/THE-WHOLE-GAME.md 2.4 and 2.9): the ring
+// in the speaker's chest opens as a wheel in the world, not a menu over it. Opening is a motion of the ring: it widens out of
+// his chest as a hoop of light and the pieces spin out along it; closing draws them back in. The pieces are things of light,
+// lit by the scene's own sun from its side and hazed by its air (the caller hands in the scene's light), with no card, frame or
+// pill round them; each kind is told apart by its form (`shape`): a word is its letters of light on a stroke of its colour, a
+// thing looked at is held in a pane of glass shaped like a sail (a tall rhombus), a moment in a round drop with a light running round
+// its rim. The piece at the top (or under the pointer) is drawn nearest and whole, its name lettered under it; the rest are
+// smaller, hazed and further back along the eye. Nothing of the wheel sits on his head or face (the caller gives the head).
+// Sizes go by the screen's short side (a picture can be told apart on a phone held sideways, and the wheel is as large in the
+// frame on a laptop). It turns under a drag round its middle, the mouse wheel or keys: the pieces keep even spacing whatever
+// the turn (each one's place is a function of the turn, never eased across the circle), and come to rest with one at the top.
 // When more pieces are his than the circle holds they run on round it as a band, fading in and out at its foot.
 // Picked pieces go into a row above the wheel, threads of light between them. The caller reads the row and stands a ghost
-// of it in the world; a tap on his chest (the wheel's middle) makes it. The wheel's light is its own: nothing of it is drawn
-// over him. Game-agnostic: pieces and kinds come in as data.
+// of it in the world; a tap on his chest (the wheel's middle) makes it. Game-agnostic: pieces, kinds and colours come in as data.
 
-export type PieceShape = 'tablet' | 'frame' | 'round';
+export type PieceShape = 'letters' | 'pane' | 'drop';
 export interface WheelKind { kind: PieceKind; colour: string; shape?: PieceShape }
+/** the scene's light, for the pieces to be lit as the scene is: toward the sun (world), its colour, the sky's fill, the air */
+export interface WheelLight { dir: T.Vector3; key: T.Color; fill: T.Color; haze: T.Color }
+/** the wheel's look: sizes as fractions of the screen's short side, and its colours (data) */
+export interface WheelLook {
+  piece: number; radius: number; grow: number; row: number; top: number; wordK: number;
+  /** the letters' light, the dark of the air round them (their contrast, never a box), the ring's light, the threads' */
+  letter: string; halo: string; ring: string; thread: string;
+  /** how far (m) the chosen piece stands toward the eye and the rest stand back; how much of the air the rest take */
+  near: number; back: number; hazeK: number;
+}
 type Hit = { what: 'piece'; piece: Piece } | { what: 'row'; index: number } | { what: 'centre' } | { what: 'wheel' } | null;
 
 const FACE = '"Caveat Brush", Georgia, serif';
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-const texCache = new Map<string, T.CanvasTexture>();
-function painted(key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
-  const hit = texCache.get(key); if (hit) return hit;
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; draw(g);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; texCache.set(key, t); return t;
-}
-const rgba = (colour: string, k: number, a: number) => { const x = new T.Color(colour).multiplyScalar(k); return `rgba(${Math.min(255, x.r * 255) | 0},${Math.min(255, x.g * 255) | 0},${Math.min(255, x.b * 255) | 0},${a})`; };
-const rr = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-/** a moment's rim: a brushed ring in the kind's colour, lighter and deeper streaks, a few invented glyphs on it, a soft dark
- *  shadow under it so it reads on a bright sky */
-function roundRim(colour: string, seed: number) {
-  return painted('round' + colour + seed, 256, 256, g => {
-    g.translate(128, 128);
-    const sh = g.createRadialGradient(0, 0, 80, 0, 0, 128); sh.addColorStop(0, 'rgba(8,10,28,.55)'); sh.addColorStop(1, 'rgba(8,10,28,0)'); g.fillStyle = sh; g.beginPath(); g.arc(0, 0, 128, 0, Math.PI * 2); g.fill();
-    for (let i = 0; i < 26; i++) { const r0 = 98 + Math.sin(i * 7.1 + seed) * 6, w = 7 + (i % 5) * 2.2, a0 = i * .61 + seed, a1 = a0 + 1.4 + (i % 3) * .9;
-      g.strokeStyle = i % 3 === 0 ? rgba(colour, 1.35, .6) : i % 3 === 1 ? rgba(colour, .7, .7) : rgba(colour, 1, .9); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r0, a0, a1); g.stroke(); }
-    g.strokeStyle = rgba(colour, 1.6, .95); g.fillStyle = rgba(colour, 1.6, .95);
-    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + seed * .3; drawGlyph(g, Math.cos(a) * 112, Math.sin(a) * 112, 13, seed * 31 + i); }
-  });
-}
-/** a picture's frame: a square of brush strokes in the kind's colour, an invented glyph at each corner, a soft shadow */
-function squareFrame(colour: string, seed: number) {
-  return painted('frame' + colour + seed, 256, 256, g => {
-    g.fillStyle = 'rgba(8,10,28,.5)'; g.filter = 'blur(6px)'; rr(g, 8, 8, 240, 240, 26); g.fill(); g.filter = 'none';
-    g.clearRect(30, 30, 196, 196);
-    let s = seed;
-    for (let side = 0; side < 4; side++) for (let i = 0; i < 6; i++) { s = (s * 9301 + 49297) % 233280; const j = s / 233280;
-      const w = 8 + (i % 3) * 3.5, off = 20 + j * 10, a = 26 + j * 30, b = 230 - (1 - j) * 30;
-      g.strokeStyle = i % 3 === 0 ? rgba(colour, 1.35, .65) : i % 3 === 1 ? rgba(colour, .72, .75) : rgba(colour, 1, .92); g.lineWidth = w; g.lineCap = 'round'; g.beginPath();
-      if (side === 0) { g.moveTo(a, off); g.lineTo(b, off + (j - .5) * 4); } else if (side === 1) { g.moveTo(256 - off, a); g.lineTo(256 - off - (j - .5) * 4, b); }
-      else if (side === 2) { g.moveTo(b, 256 - off); g.lineTo(a, 256 - off + (j - .5) * 4); } else { g.moveTo(off, b); g.lineTo(off + (j - .5) * 4, a); }
-      g.stroke(); }
-    g.strokeStyle = rgba(colour, 1.7, 1); g.fillStyle = rgba(colour, 1.7, 1);
-    for (const [x, y] of [[22, 22], [234, 22], [234, 234], [22, 234]]) drawGlyph(g, x, y, 22, seed + x * 3 + y);
-  });
-}
-/** a word's tablet: dark glass, rounded at the ends, a brushed edge in the kind's colour, the word lettered in the painted hand */
-function tablet(word: string, colour: string) {
-  return painted('tab' + colour + word, 320, 160, g => {
-    g.fillStyle = 'rgba(8,10,28,.5)'; g.filter = 'blur(5px)'; rr(g, 6, 8, 308, 146, 66); g.fill(); g.filter = 'none';
-    const gr = g.createLinearGradient(0, 14, 0, 146); gr.addColorStop(0, 'rgba(44,54,100,.97)'); gr.addColorStop(1, 'rgba(14,18,46,.97)');
-    rr(g, 16, 18, 288, 124, 58); g.fillStyle = gr; g.fill();
-    g.lineCap = 'round'; for (let i = 0; i < 3; i++) { g.strokeStyle = i === 0 ? rgba(colour, 1, .95) : i === 1 ? rgba(colour, 1.4, .55) : rgba(colour, .7, .6); g.lineWidth = 9 - i * 2.5; rr(g, 16 + i * 2, 18 + i * 1.5, 288 - i * 4, 124 - i * 3, 58); g.stroke(); }
-    let px = 92; g.font = `400 ${px}px ${FACE}`; while (g.measureText(word).width > 236 && px > 36) { px -= 4; g.font = `400 ${px}px ${FACE}`; }
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffe9a8'; g.shadowBlur = 14; g.fillStyle = '#fff2c4'; g.fillText(word, 160, 84);
-  });
-}
+const texCache = new Map<string, { tex: T.CanvasTexture; aspect: number }>();
+const css = (c: T.Color, a = 1) => `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`;
+const srgb = (hex: string) => new T.Color().setStyle(hex, T.SRGBColorSpace).convertLinearToSRGB();   // (canvas wants sRGB values)
 
-/** sizes, as fractions of the screen's short side */
-const LOOK = { piece: .14, radius: .34, grow: 1.6, row: .13, top: .06, wordK: .8 };
+/** a word written in light: the letters in `letter`, a short brush stroke of `colour` under them, and round them only the dark
+ *  of the air (`halo`, a soft blur, never a box) so they read on a bright sky. Cached by its words and colours. */
+export function lettersOfLight(text: string, o: { colour: string; letter: string; halo: string; stroke?: boolean }) {
+  const key = [text, o.colour, o.letter, o.halo, o.stroke !== false].join('|'); const hit = texCache.get(key); if (hit) return hit;
+  const PX = 96, pad = 58, c = document.createElement('canvas'), g = c.getContext('2d')!;
+  g.font = `400 ${PX}px ${FACE}`; const w = Math.max(PX * 1.2, g.measureText(text).width);
+  c.width = Math.ceil(w + pad * 2); c.height = Math.ceil(PX * 1.5 + pad * 2);
+  const col = srgb(o.colour), lt = srgb(o.letter), dk = srgb(o.halo), cx = c.width / 2, base = pad + PX * 1.02, seed = hash(text);
+  const paint = () => { g.clearRect(0, 0, c.width, c.height);
+  g.font = `400 ${PX}px ${FACE}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineCap = 'round'; g.lineJoin = 'round';
+  // the stroke his words stand on: a quick brush flick of the kind's light, thicker in its middle, ragged at its ends
+  const swash = (alpha: number, width: number) => { const x0 = cx - w * .5 - 6, x1 = cx + w * .5 + 10, y = base + PX * .2;
+    g.beginPath(); g.moveTo(x0, y + 3); g.bezierCurveTo(x0 + w * .3, y - 6 - (seed % 5), x1 - w * .35, y + 5, x1, y - 4); g.lineWidth = width; g.strokeStyle = css(col, alpha); g.stroke(); };
+  // the air's dark round the letters (three soft passes), then the letters' own light, a faint bloom of the kind's colour
+  g.save(); g.shadowColor = css(dk, .95); g.shadowBlur = 34; g.fillStyle = css(dk, .6); for (let i = 0; i < 4; i++) g.fillText(text, cx, base); if (o.stroke !== false) swash(.5, 16); g.restore();
+  if (o.stroke !== false) { swash(.95, 7); g.save(); g.globalAlpha = .55; swash(1, 2.5); g.restore(); }
+  // an ink edge close round each letter (a word not chosen stands on bright paving and sky: the soft dark alone lost it)
+  g.save(); g.strokeStyle = css(dk, .9); g.lineWidth = 11; g.strokeText(text, cx, base); g.restore();
+  g.save(); g.shadowColor = css(col, .95); g.shadowBlur = 14; g.fillStyle = css(lt, 1); g.fillText(text, cx, base); g.restore();
+  g.fillStyle = css(lt, 1); g.fillText(text, cx, base); };
+  paint();
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+  // (the face may not have loaded yet: painted again, once, when it has; never kept in the fallback face)
+  if (!faceReady()) unpainted.push(() => { paint(); tex.needsUpdate = true; });
+  const r = { tex, aspect: c.width / c.height }; texCache.set(key, r); return r;
+}
+const unpainted: (() => void)[] = [];
+const faceReady = () => { try { return document.fonts.check(`400 96px ${FACE}`) && [...document.fonts].some(f => f.family.replace(/"/g, '') === 'Caveat Brush' && f.status === 'loaded'); } catch { return true; } };
+/** paint again the letters drawn before their face had loaded (cheap when there are none) */
+export function repaintLetters() { if (!unpainted.length || !faceReady()) return; for (const f of unpainted.splice(0)) f(); }
 
-export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTMLElement; kinds: WheelKind[]; chest: () => T.Vector3; rowMax?: number; look?: Partial<typeof LOOK> }) {
+// One material for every piece: its form (letters, a pane, a drop), the picture it holds, lit from the sun's side as the scene
+// is (a bright edge toward the light, the far edge in the sky's fill), a thin film's colours where the glass curves, a light
+// running round a drop's rim, the air's haze on the pieces that are not chosen, and the air's dark just outside the form.
+const VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+const FRAG = /* glsl */`
+uniform sampler2D map; uniform float mode, hasMap, focus, alpha, time, seed, glow;
+uniform vec3 col, key, fill, haze, halo; uniform vec2 ldir;
+varying vec2 vUv;
+void main(){
+  vec2 p = vUv * 2. - 1.;
+  float lit = .5 + .5 * dot(normalize(p + 1e-4), ldir);
+  vec3 rgb; float a;
+  if (mode < .5) {
+    vec4 t = texture2D(map, vUv);
+    rgb = t.rgb * mix(vec3(1.), mix(fill, key, .35 + .65 * (.5 + .5 * dot(p, ldir))), .55) * glow;   // (letters keep most of their own light on the shaded side)
+    a = t.a;
+  } else {
+    float n = mode < 1.5 ? 1.08 : 2.;                          // a pane: a sail (a tall rhombus); a moment: round
+    vec2 q = abs(p) * vec2(mode < 1.5 ? 1.12 : 1., mode < 1.5 ? .86 : 1.);
+    float d = pow(pow(q.x, n) + pow(q.y, n), 1. / n);          // 1 at the form's edge
+    float aa = fwidth(d) * 1.5;
+    float inside = 1. - smoothstep(.9 - aa, .9 + aa, d);
+    vec2 uv = p * (mode < 1.5 ? .6 : .52) + .5;
+    vec3 pic = hasMap > .5 ? texture2D(map, uv).rgb : col * .3;
+    // lit as the scene: the side toward the sun a little warmer and brighter, the other in the sky's fill
+    pic *= mix(mix(vec3(1.), fill, .3) * .86, mix(vec3(1.), key, .3) * 1.06, .5 + .5 * dot(p, ldir));
+    // glass: a thin film's colours where it curves, a soft sheen across it
+    float rim = smoothstep(.62, .9, d) * inside;
+    vec3 film = .5 + .5 * cos(6.2832 * (vec3(0., .33, .67) + p.x * .35 + p.y * .25 + seed + time * .04));
+    vec3 c = mix(pic, mix(col, film, .35), rim * .4);
+    float sheen = exp(-pow((dot(p, vec2(.62, .78)) - .25 + sin(time * .35 + seed * 6.) * .25) * 5., 2.)) * .14;
+    c += key * sheen * inside;
+    // the edge of light, bright toward the sun
+    float edge = (1. - smoothstep(0., aa * 2. + .05, abs(d - .9))) ;
+    c = mix(c, col * (.45 + 1.25 * lit) + key * .25 * lit, edge * .9);
+    // a moment: a light runs round its rim (time caught)
+    if (mode > 1.5) { float ang = atan(p.y, p.x); float run = pow(max(0., cos(ang - time * 2.4 - seed * 6.2832)), 24.); c += vec3(1.) * run * edge * 1.6;
+      float spot = exp(-dot(p - ldir * .5, p - ldir * .5) * 30.) * .35; c += key * spot * inside; }
+    // just outside the form, the air's dark (its contrast on a bright sky), soft
+    float shade = (1. - smoothstep(.9, 1.14, d)) * (1. - inside) * .55;
+    rgb = mix(halo, c * glow, max(inside, edge));
+    a = max(max(inside, edge), shade);
+  }
+  // the pieces not chosen stand back in the air
+  // (only their light takes the haze: the air's dark round them stays, so a piece further back still reads)
+  rgb = mix(rgb, haze, (1. - focus) * HAZE_K * smoothstep(.15, .6, max(rgb.r, max(rgb.g, rgb.b))));
+  gl_FragColor = vec4(rgb, a * alpha);
+  #include <colorspace_fragment>
+}`;
+
+const LOOK: WheelLook = { piece: .14, radius: .34, grow: 1.6, row: .13, top: .06, wordK: .8,
+  letter: '#fff4d8', halo: '#1f2540', ring: '#ffe7a8', thread: '#fff0c0', near: .35, back: .7, hazeK: .3 };
+
+export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTMLElement; kinds: WheelKind[]; chest: () => T.Vector3; head?: () => T.Vector3 | null;
+  light?: () => WheelLight | null; rowMax?: number; look?: Partial<WheelLook> }) {
   // (AG2) hidden until its first tick: the threads below are unit cylinders at the origin, and before anything ticked them (a
-  // view drawn before the play's first frame) they stood at the court's middle as a 2 m bright drum
+  // view drawn before the play's first frame) they stood at the place's middle as a 2 m bright drum
   const root = new T.Group(); root.name = 'piece-wheel'; root.visible = false; o.parent.add(root);
-  const L = { ...LOOK, ...o.look }, MAX = o.rowMax ?? 3;
+  const L: WheelLook = { ...LOOK, ...o.look }, MAX = o.rowMax ?? 3;
   const kindOf = (k: PieceKind) => o.kinds.find(x => x.kind === k);
   const colourOf = (k: PieceKind) => kindOf(k)?.colour ?? '#ffffff';
-  const shapeOf = (k: PieceKind): PieceShape => kindOf(k)?.shape ?? 'round';
+  const shapeOf = (k: PieceKind): PieceShape => kindOf(k)?.shape ?? 'drop';
   /** a piece's footprint along the wheel (in piece sizes) */
-  const foot = (p: Piece) => shapeOf(p.kind) === 'tablet' ? 1.38 * L.wordK : 1.24;
-  type Card = { g: T.Group; mats: T.Material[]; geos: T.BufferGeometry[]; label: T.Mesh | null; sweep: T.Mesh | null; at: T.Vector3; seen: number; k: number; grow: number; sx: number; sy: number; rp: number; onWheel: boolean; move: number; fade: number };
+  const foot = (p: Piece) => shapeOf(p.kind) === 'letters' ? 1.38 * L.wordK : 1.18;
+  // the scene's light, shared by every piece (set each frame)
+  const shared = { key: { value: new T.Color(1, .96, .88) }, fill: { value: new T.Color(.62, .72, .95) }, haze: { value: new T.Color(.76, .84, .9) },
+    halo: { value: new T.Color(L.halo) }, ldir: { value: new T.Vector2(.5, .7).normalize() }, time: { value: 0 } };
+  const frag = FRAG.replace('HAZE_K', L.hazeK.toFixed(3));
+  const pieceMat = (mode: number, map: T.Texture | null, colour: string, seed: number) => new T.ShaderMaterial({
+    uniforms: { ...shared, map: { value: map }, hasMap: { value: map ? 1 : 0 }, mode: { value: mode }, col: { value: new T.Color(colour) }, focus: { value: 0 }, alpha: { value: 1 }, seed: { value: seed }, glow: { value: 1.25 } },
+    vertexShader: VERT, fragmentShader: frag, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+  type Card = { g: T.Group; mats: T.ShaderMaterial[]; geos: T.BufferGeometry[]; label: T.Mesh | null; at: T.Vector3; seen: number; k: number; grow: number; sx: number; sy: number; rp: number; onWheel: boolean; move: number; fade: number; focus: number };
   const cards = new Map<string, Card>();
-  const basic = (tex: T.Texture | null, colour?: string, add = false) => new T.MeshBasicMaterial({ map: tex, color: colour ? new T.Color(colour).multiplyScalar(1.5) : 0xffffff, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: add ? T.AdditiveBlending : T.NormalBlending });
   function card(p: Piece): Card {
-    const g = new T.Group(); g.name = 'piece-' + p.id; const shape = shapeOf(p.kind), col = colourOf(p.kind), seed = hash(p.word) % 97;
-    const mats: T.Material[] = [], geos: T.BufferGeometry[] = [];
-    const mesh = (geo: T.BufferGeometry, mat: T.Material, order: number) => { const m = new T.Mesh(geo, mat); m.renderOrder = order; mats.push(mat); geos.push(geo); g.add(m); return m; };
-    let sweep: T.Mesh | null = null, labelY = -.8;
-    if (shape === 'tablet') { mesh(new T.PlaneGeometry(1.75, .875), basic(tablet(p.word, col)), 1); labelY = 0; }
-    else if (shape === 'frame') { mesh(new T.PlaneGeometry(.96, .96), basic(p.tex), 1); mesh(new T.PlaneGeometry(1.3, 1.3), basic(squareFrame(col, seed)), 2); labelY = -.86; }
-    else {
-      mesh(new T.CircleGeometry(.5, 40), basic(p.tex), 1); mesh(new T.PlaneGeometry(1.3, 1.3), basic(roundRim(col, seed)), 2);
-      // a moment is time caught: a light runs round its rim
-      sweep = mesh(new T.RingGeometry(.53, .62, 40, 1, 0, 1.2), basic(null, '#ffffff', true), 3); (sweep.material as T.MeshBasicMaterial).opacity = .8; labelY = -.86;
-    }
+    const g = new T.Group(); g.name = 'piece-' + p.id; const shape = shapeOf(p.kind), col = colourOf(p.kind), seed = (hash(p.id) % 997) / 997;
+    const mats: T.ShaderMaterial[] = [], geos: T.BufferGeometry[] = [];
+    const mesh = (geo: T.BufferGeometry, mat: T.ShaderMaterial) => { const m = new T.Mesh(geo, mat); m.frustumCulled = false; mats.push(mat); geos.push(geo); g.add(m); return m; };
     let label: T.Mesh | null = null;
-    if (shape !== 'tablet') { label = glyph(p.word, { height: .3, color: col, intensity: 1.8, backing: true }); (label.material as T.Material).depthTest = false; label.renderOrder = 4; label.position.y = labelY; label.visible = false; g.add(label); }
+    if (shape === 'letters') { const w = lettersOfLight(p.word, { colour: col, letter: L.letter, halo: L.halo }), h = 1.75; mesh(new T.PlaneGeometry(h * w.aspect, h), pieceMat(0, w.tex, col, seed)); }
+    else {
+      mesh(new T.PlaneGeometry(1.25, 1.25), pieceMat(shape === 'pane' ? 1 : 2, p.tex, col, seed));
+      const w = lettersOfLight(p.word, { colour: col, letter: L.letter, halo: L.halo, stroke: false }), h = .75;
+      label = mesh(new T.PlaneGeometry(h * w.aspect, h), pieceMat(0, w.tex, col, seed)); label.position.y = -.86; label.visible = false;
+    }
     g.scale.setScalar(.001); root.add(g);
-    return { g, mats, geos, label, sweep, at: o.chest().clone(), seen: 0, k: 0, grow: 1, sx: 0, sy: 0, rp: 0, onWheel: true, move: 1, fade: 1 };
+    return { g, mats, geos, label, at: o.chest().clone(), seen: 0, k: 0, grow: 1, sx: 0, sy: 0, rp: 0, onWheel: true, move: 1, fade: 1, focus: 0 };
   }
   let k = 0, open = false, scroll = 0, aim = 0, lastTurn = -9, clock = 0, frame = 0, glowK = 0, front: Piece | null = null, hoverId: string | null = null, perRad = 1;
   const row: Piece[] = [];
-  const threads = [beam({ color: '#fff0c0', radius: .018, flow: true }), beam({ color: '#fff0c0', radius: .018, flow: true })];
+  const threads = [beam({ color: L.thread, radius: .018, flow: true }), beam({ color: L.thread, radius: .018, flow: true })];
   for (const b of threads) { b.mesh.visible = false; b.mesh.renderOrder = 39; (b.mesh.material as T.Material).depthTest = false; root.add(b.mesh); }
-  // the wheel's own rim (a faint painted hoop through the pieces), and the chest ring's light while a moment can be held
-  const hoopMat = new T.MeshBasicMaterial({ color: new T.Color('#ffe7a8').multiplyScalar(1.3), transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false });
-  const hoop = new T.Mesh(new T.TorusGeometry(1, .012, 6, 160), hoopMat); hoop.renderOrder = 38; root.add(hoop);
+  // the ring itself, widened out of his chest into the wheel's hoop (it flares as it opens and closes), and its light while a
+  // moment can be held
+  const hoopMat = new T.MeshBasicMaterial({ color: new T.Color(L.ring).multiplyScalar(1.4), transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending });
+  const hoop = new T.Mesh(new T.TorusGeometry(1, .02, 6, 160), hoopMat); hoop.renderOrder = 38; hoop.frustumCulled = false; root.add(hoop);
+  const hoop2 = new T.Mesh(new T.TorusGeometry(1, .008, 4, 160), hoopMat); hoop2.renderOrder = 38; hoop2.frustumCulled = false; root.add(hoop2);
   const chestRing = new T.Mesh(new T.RingGeometry(.86, 1, 48), new T.MeshBasicMaterial({ color: new T.Color('#ffd9ee').multiplyScalar(1.5), transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending })); chestRing.renderOrder = 37; root.add(chestRing);
-  const camQ = new T.Quaternion(), right = new T.Vector3(), up = new T.Vector3(), fwd = new T.Vector3(), v = new T.Vector3();
+  const camQ = new T.Quaternion(), right = new T.Vector3(), up = new T.Vector3(), fwd = new T.Vector3(), v = new T.Vector3(), ray = new T.Vector3(), lv = new T.Vector3();
   let pieces: Piece[] = [];
   // this frame's layout in page pixels: the chest on screen, the wheel's radius, a piece's size, world metres per pixel
-  const lay = { cx: 0, cy: 0, r: 0, s: 0, wpp: .01, short: 400, left: 0, top: 0, w: 0, h: 0, rowY: 0, chestY: 0 };
+  const lay = { cx: 0, cy: 0, r: 0, s: 0, wpp: .01, short: 400, left: 0, top: 0, w: 0, h: 0, rowY: 0, chestY: 0, hx: -1e4, hy: -1e4, hr: 0 };
   const angleOf = (s: number) => Math.PI / 2 - s / perRad;
   const api = {
     root, row,
     get isOpen() { return open; }, get openness() { return k; },
     /** the piece at the top of the wheel (in front of him) */
     get front() { return front; },
-    /** the wheel's place on the page this frame (px): its middle, radius, a piece's size */
-    get layout() { return { x: lay.left + lay.cx, y: lay.top + lay.cy, r: lay.r, piece: lay.s, wpp: lay.wpp, lift: lay.chestY - lay.cy }; },
+    /** the wheel's place on the page this frame (px): its middle, radius, a piece's size; his head (x, y, radius) */
+    get layout() { return { x: lay.left + lay.cx, y: lay.top + lay.cy, r: lay.r, piece: lay.s, wpp: lay.wpp, lift: lay.chestY - lay.cy, head: [lay.left + lay.hx, lay.top + lay.hy, lay.hr] }; },
     onRow: null as null | ((row: Piece[]) => void),
     open(on: boolean) { open = on; if (!on) hoverId = null; },
     /** the chest ring's own light, 0..1 (a moment can be held) */
@@ -148,25 +203,37 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
     },
     /** draw it (call every frame); `list` the pieces he has */
     tick(dt: number, list: Piece[]) {
-      frame++; clock += dt; pieces = list;
+      frame++; clock += dt; pieces = list; shared.time.value = clock; if (frame % 30 === 0) repaintLetters();
       k = Math.max(0, Math.min(1, k + (open ? dt * 3.2 : -dt * 4))); const ease = k * k * (3 - 2 * k);
       const cam = o.camera as T.PerspectiveCamera, c0 = o.chest();
       camQ.copy(cam.quaternion); right.set(1, 0, 0).applyQuaternion(camQ); up.set(0, 1, 0).applyQuaternion(camQ); cam.getWorldDirection(fwd);
+      // the scene's light, seen from the eye: which way across the picture the sun is
+      const li = o.light?.();
+      if (li) { shared.key.value.copy(li.key); shared.fill.value.copy(li.fill); shared.haze.value.copy(li.haze); lv.copy(li.dir).normalize();
+        const sx = lv.dot(right), sy = lv.dot(up); if (Math.hypot(sx, sy) > 1e-3) shared.ldir.value.set(sx, sy).normalize(); }
       // the layout, in pixels of the page, by the short side
       const rect = o.host.getBoundingClientRect(); lay.left = rect.left; lay.top = rect.top; lay.w = rect.width; lay.h = rect.height; lay.short = Math.max(200, Math.min(rect.width, rect.height));
       const depth = Math.max(.3, v.copy(c0).sub(cam.position).dot(fwd)); lay.wpp = 2 * depth * Math.tan((cam.fov ?? 50) * Math.PI / 360) / Math.max(1, rect.height);
       v.copy(c0).project(cam); lay.cx = (v.x * .5 + .5) * rect.width; lay.chestY = (-v.y * .5 + .5) * rect.height;
+      const hd = o.head?.(); if (hd) { v.copy(hd).project(cam); lay.hx = (v.x * .5 + .5) * rect.width; lay.hy = (-v.y * .5 + .5) * rect.height; lay.hr = .2 / lay.wpp; } else lay.hr = 0;
       lay.s = L.piece * lay.short; const rowS = L.row * lay.short;
       // the wheel rings his chest; when his chest sits low in a short view (a phone), it rises (round his shoulders and head) so
       // the whole circle fits between the row's band at the top and the foot of the screen, never cut off at the bottom
-      const R0 = L.radius * lay.short, topIn = L.top * lay.short + rowS * 1.32 + lay.s * L.grow * .5, footIn = rect.height - lay.s * .72;   // (a frame or a rim reaches .65 of a piece's size from its middle)
+      const R0 = L.radius * lay.short, topIn = L.top * lay.short + rowS * 1.32 + lay.s * L.grow * .5, footIn = rect.height - lay.s * .72;
       lay.cy = Math.min(lay.chestY, Math.max(footIn - R0, (topIn + footIn) / 2));
       lay.rowY = Math.max(L.top * lay.short + rowS * .62, lay.cy - R0 - lay.s * L.grow * .5 - rowS * .75);
       const rTop = lay.cy - lay.rowY - rowS * .7 - lay.s * L.grow * .5, rFoot = footIn - lay.cy;
       lay.r = Math.max(lay.s * 1.5, Math.min(R0, rTop, rFoot));
-      const W = lay.wpp, at = (px: number, py: number) => c0.clone().addScaledVector(right, (px - lay.cx) * W).addScaledVector(up, (lay.chestY - py) * W);
-      // the hoop and the chest ring
-      hoop.position.copy(at(lay.cx, lay.cy)); hoop.quaternion.copy(camQ); hoop.scale.setScalar(Math.max(.001, lay.r * W * (.4 + .6 * ease))); hoopMat.opacity = .32 * ease;
+      const W = lay.wpp;
+      // a point on the page at (px, py), `dz` m nearer the eye than his chest along the eye's ray (its size on the page kept by
+      // the caller through `k`)
+      const at = (px: number, py: number, dz = 0) => { const p = c0.clone().addScaledVector(right, (px - lay.cx) * W).addScaledVector(up, (lay.chestY - py) * W);
+        if (!dz) return p; ray.copy(p).sub(cam.position); const kk = Math.max(.2, (depth - dz) / depth); return p.copy(cam.position).addScaledVector(ray, kk); };
+      // the hoop: the ring widening out of his chest (from its own size to the wheel's), turning a little, brightest while it moves
+      const ringR0 = lay.s * .3, hoopR = (ringR0 + (lay.r - ringR0) * ease) * W, moving = 4 * k * (1 - k);
+      hoop.position.copy(at(lay.cx, lay.chestY + (lay.cy - lay.chestY) * ease)); hoop.quaternion.copy(camQ); hoop.scale.setScalar(Math.max(.001, hoopR)); hoop.rotateZ(clock * .2);
+      hoop2.position.copy(hoop.position); hoop2.quaternion.copy(camQ); hoop2.scale.setScalar(Math.max(.001, hoopR * (1.06 + .04 * Math.sin(clock * 1.3))));
+      hoopMat.opacity = k > .001 ? .1 + .5 * moving : 0;
       const gk = open ? 0 : glowK; chestRing.position.copy(c0); chestRing.quaternion.copy(camQ);
       chestRing.scale.setScalar(lay.s * W * (.28 + .1 * gk + Math.sin(frame * .15) * .02 * gk)); (chestRing.material as T.MeshBasicMaterial).opacity = Math.min(.5, gk * .6);
       // on the wheel: by kind, in the kinds' order, a little gap between kinds; each piece's place is its offset along the band
@@ -181,43 +248,54 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
       scroll += (aim - scroll) * Math.min(1, dt * 14);
       if (!open) { aim = scroll; }
       let frontD = 1e9, fr: Piece | null = null;
-      const want = new Map<string, { x: number; y: number; s: number; label: boolean; fade: number; wheel: boolean }>();
+      const want = new Map<string, { x: number; y: number; s: number; label: boolean; fade: number; wheel: boolean; focus: number; dz: number }>();
       onWheel.forEach((p, i) => {
         const s0 = wrapS(offs[i] - scroll, len);
         // the grown piece at the top pushes its neighbours aside (a lens over the band), so it never sits on them
-        const s = s0 + Math.sign(s0) * (L.grow - 1) * .62 * T.MathUtils.smoothstep(Math.abs(s0), 0, 1.1) * (band ? 1 : 1 - T.MathUtils.smoothstep(Math.abs(s0), len / 2 - 2, len / 2)), a = angleOf(s), r = lay.r * ease;
+        const s = s0 + Math.sign(s0) * (L.grow - 1) * .62 * T.MathUtils.smoothstep(Math.abs(s0), 0, 1.1) * (band ? 1 : 1 - T.MathUtils.smoothstep(Math.abs(s0), len / 2 - 2, len / 2));
+        // (WH1) out of the ring: as it opens the pieces spin out along it from his chest, and are drawn back in as it closes
+        const a = angleOf(s) + (1 - ease) * 1.6, r = lay.r * ease;
         // a band longer than the circle runs out of sight at the foot, leaving a gap there (never two ends on each other)
         const fade = band ? 1 - T.MathUtils.smoothstep(Math.abs(s), circ / 2 - 1.25, circ / 2 - .55) : 1;
         if (Math.abs(s0) < frontD) { frontD = Math.abs(s0); fr = p; }
-        want.set(p.id, { x: lay.cx + Math.cos(a) * r, y: lay.cy - Math.sin(a) * r, s: shapeOf(p.kind) === 'tablet' ? L.wordK : 1, label: false, fade, wheel: true });
+        const far = T.MathUtils.smoothstep(Math.abs(s0), 0, 2.4);   // 0 at the top, 1 two pieces away and on
+        want.set(p.id, { x: lay.cx + Math.cos(a) * r, y: lay.cy - Math.sin(a) * r, s: (shapeOf(p.kind) === 'letters' ? L.wordK : 1) * (1 - .14 * far), label: false, fade, wheel: true, focus: 0, dz: -L.back * far });
       });
       front = fr; const fp = fr as Piece | null;
       const big = hoverId && want.has(hoverId) ? hoverId : fp?.id;
-      if (big && open) { const w = want.get(big)!; w.s *= L.grow; w.label = true; }
-      if (fp && open && hoverId && hoverId !== fp.id) { const w = want.get(fp.id)!; w.s *= 1.18; }
+      if (big && open) { const w = want.get(big)!; w.s *= L.grow; w.label = true; w.focus = 1; w.dz = L.near; }
+      if (fp && open && hoverId && hoverId !== fp.id) { const w = want.get(fp.id)!; w.s *= 1.18; w.focus = .6; }
       // the row: above the wheel, across the view, never over him
       row.forEach((p, i) => { const u = i - (row.length - 1) / 2, x = Math.max(rowS, Math.min(rect.width - rowS, lay.cx + u * rowS * 1.32));
-        want.set(p.id, { x, y: lay.rowY, s: (shapeOf(p.kind) === 'tablet' ? L.wordK : 1) * L.row / L.piece, label: true, fade: 1, wheel: false }); });
+        want.set(p.id, { x, y: lay.rowY, s: (shapeOf(p.kind) === 'letters' ? L.wordK : 1) * L.row / L.piece, label: true, fade: 1, wheel: false, focus: 1, dz: 0 }); });
+      // (WH1) nothing on his head or face: a piece that would cover it steps aside, to the side of his head it is on (toward the
+      // middle of the view when it is right over him), keeping its height; and every piece stays whole on the page
+      if (lay.hr > 0) for (const w of want.values()) { const rad = lay.s * w.s * .6 + lay.hr, dx = w.x - lay.hx, dy = w.y - lay.hy;
+        if (Math.abs(dy) < rad && Math.abs(dx) < rad) { const side = Math.abs(dx) > 2 ? Math.sign(dx) : (lay.hx > rect.width / 2 ? -1 : 1); w.x = lay.hx + side * Math.sqrt(Math.max(0, rad * rad - dy * dy)) * 1.02; } }
+      for (const w of want.values()) { const half = lay.s * w.s * .5; w.x = Math.min(rect.width - half, Math.max(half, w.x)); w.y = Math.min(rect.height - half * .8, Math.max(half * .8, w.y)); }
       let rank = 0;
-      for (const p of [...onWheel, ...row]) {
+      const order = [...onWheel, ...row].sort((a, b) => (want.get(a.id)!.focus - want.get(b.id)!.focus) || (want.get(a.id)!.dz - want.get(b.id)!.dz));
+      for (const p of order) {
         let c = cards.get(p.id); if (!c) { c = card(p); cards.set(p.id, c); }
         const w = want.get(p.id)!; c.seen = frame;
         if (c.onWheel !== w.wheel) { c.onWheel = w.wheel; c.move = 0; }
         c.move = Math.min(1, c.move + dt * 4);
-        const target = at(w.x, w.y);
+        c.focus += (w.focus - c.focus) * Math.min(1, dt * 10);
+        const dz = w.dz * ease, target = at(w.x, w.y, dz);
         if (c.move < 1) c.at.lerp(target, Math.min(1, dt * 12)); else c.at.copy(target);   // (on the wheel: exactly on its circle)
         c.g.position.copy(c.at); c.g.quaternion.copy(camQ);
         c.grow += (w.s - c.grow) * Math.min(1, dt * 10); c.fade += (w.fade - c.fade) * Math.min(1, dt * 10);
         c.k += ((open ? 1 : 0) - c.k) * Math.min(1, dt * 8);
-        const size = lay.s * W * c.grow * c.k * ease * (.6 + .4 * c.fade);
+        const persp = Math.max(.2, (depth - dz) / depth);   // (nearer the eye: drawn smaller in metres for the same size on the page)
+        const size = lay.s * W * c.grow * c.k * ease * (.6 + .4 * c.fade) * persp;
         c.g.scale.setScalar(Math.max(.001, size)); c.g.visible = c.fade > .02;
-        for (const m of c.mats) (m as T.MeshBasicMaterial).opacity = (m === c.sweep?.material ? .8 : 1) * c.fade;
+        const recede = .86 + .14 * c.focus;
+        for (const m of c.mats) { m.uniforms.alpha.value = c.fade * (m.uniforms.mode.value < .5 && c.label && m !== c.mats[0] ? 1 : recede); m.uniforms.focus.value = c.focus; m.uniforms.glow.value = 1 + .15 * c.focus; }
         if (c.label) c.label.visible = w.label && c.fade > .5;
-        if (c.sweep) c.sweep.rotation.z = -clock * 2.4 + hash(p.id) % 7;
-        const ord = 40 + (w.label ? 30 : 0) + (rank++ % 20); for (const ch of c.g.children) ch.renderOrder = ord * 5 + (ch === c.label ? 4 : (ch as T.Mesh).renderOrder % 5);
+        const ord = 40 + (rank++); c.g.children.forEach((ch, j) => { ch.renderOrder = ord * 5 + j; });
         v.copy(c.at).project(cam); c.sx = (v.x * .5 + .5) * rect.width; c.sy = (-v.y * .5 + .5) * rect.height; c.rp = lay.s * c.grow * ease;
       }
-      for (const [id, c] of cards) if (c.seen !== frame) { c.g.removeFromParent(); for (const gg of c.geos) gg.dispose(); for (const m of c.mats) m.dispose(); if (c.label) { c.label.geometry.dispose(); (c.label.material as T.Material).dispose(); } cards.delete(id); }
+      for (const [id, c] of cards) if (c.seen !== frame) { c.g.removeFromParent(); for (const gg of c.geos) gg.dispose(); for (const m of c.mats) m.dispose(); cards.delete(id); }
       // threads of light between the pieces in the row
       threads.forEach((b, i) => { const a = row[i] && cards.get(row[i].id), z = row[i + 1] && cards.get(row[i + 1].id); b.mesh.visible = !!(a && z) && k > .2;
         if (a && z) { b.set(a.at, z.at, lay.s * W * .05 * (1 + Math.sin(frame * .2 + i) * .3)); setHolo(b.mesh.material as T.Material, { opacity: .6 * ease }); } });

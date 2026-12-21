@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { sfx } from '../sfx';
 import { gatherPieces, type Piece, type MomentSource } from '../kit/gather-pieces';
-import { pieceWheel } from '../kit/piece-wheel';
-import { glyph, holoMaterial, setHolo } from '../kit/holo';
+import { pieceWheel, lettersOfLight, type WheelLight } from '../kit/piece-wheel';
+import { holoMaterial } from '../kit/holo';
+import { ZIP_FORM } from '../zip-rig';
 import { listen, recogniserClass } from '../kit/say-line';
-import { PIECE_PICTURES, PIECE_MOMENTS, PIECE_KINDS, PIECE_WORDS, PIECE_LINES } from '../worlds/first-words-pieces';
+import { PIECE_PICTURES, PIECE_MOMENTS, PIECE_KINDS, PIECE_WORDS, PIECE_LINES, PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
 
 // The arranging game in the first level (task AG1; docs/briefs/task-AG1.md, docs/THE-WHOLE-GAME.md 2.9 to 2.11), played
 // in the court over the play (src/city/play.ts, which builds this and lends it its own making):
@@ -58,7 +59,25 @@ export function buildPiecesPlace(o: PiecesOpts) {
     pictures: PIECE_PICTURES.map(p => ({ id: p.id, word: p.word, near: p.near, fov: p.fov, at: () => new T.Vector3(p.at[0], o.ground() + p.at[1], p.at[2]) })), moments,
     onGain: (p) => { sfx.chime(); if (!gainedOnce) { gainedOnce = true; } void p; } });
   let gainedOnce = false;
-  const wheel = pieceWheel({ parent: root, camera: o.camera, host: o.host, kinds: PIECE_KINDS, chest });
+  // (WH1) the scene's own light for the wheel's pieces: the sun (toward it, its colour), the sky's fill, the air's haze
+  const unit = (c: T.Color) => { const m = Math.max(c.r, c.g, c.b, 1e-3); return c.multiplyScalar(1 / m); };
+  let sun: T.DirectionalLight | null = null, sky: T.HemisphereLight | null = null, lightAt = -9;
+  const light: WheelLight = { dir: new T.Vector3(.4, 1, .3), key: new T.Color(1, .95, .85), fill: new T.Color(.6, .7, .95), haze: new T.Color(.75, .85, .9) };
+  const sceneLight = () => {
+    const sc = dbg()?.scene; if (!sc) return null;
+    if (!sun || !sun.parent || performance.now() - lightAt > 5000) { lightAt = performance.now(); sun = null; sky = null; sc.traverse(x => { if (!sun && (x as T.DirectionalLight).isDirectionalLight && x.visible) sun = x as T.DirectionalLight; if (!sky && (x as T.HemisphereLight).isHemisphereLight) sky = x as T.HemisphereLight; }); }
+    const s = sun as T.DirectionalLight | null, h = sky as T.HemisphereLight | null;
+    if (s) { light.dir.copy(s.position).sub(s.target.position); unit(light.key.copy(s.color)); }
+    if (h) unit(light.fill.copy(h.color));
+    const fog = sc.fog as { color?: T.Color } | null; if (fog?.color) light.haze.copy(fog.color);
+    return light;
+  };
+  const head = () => o.zip().clone().setY(o.zip().y + ZIP_FORM.headTop - .14);
+  const wheel = pieceWheel({ parent: root, camera: o.camera, host: o.host, kinds: PIECE_KINDS, chest, head, light: sceneLight, look: PIECE_WHEEL_LOOK });
+  // (WH1) a line of words in light (the row's reading, over its ghost): its letters, the air's dark round them, no plate
+  const wordsOfLight = (text: string, height: number) => { const w = lettersOfLight(text, { colour: '#bfe8ff', letter: PIECE_WHEEL_LOOK.letter, halo: PIECE_WHEEL_LOOK.halo, stroke: false });
+    const m = new T.Mesh(new T.PlaneGeometry(height * w.aspect, height), new T.MeshBasicMaterial({ map: w.tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+    m.renderOrder = 44; m.frustumCulled = false; return m; };
   const wordPieces = new Map<string, Piece>();
   const list = () => {
     const ws = o.phase() === 'all' ? PIECE_WORDS : o.words();
@@ -67,18 +86,18 @@ export function buildPiecesPlace(o: PiecesOpts) {
   };
 
   // ── the ghost of what the row reads as ──
-  let ghost: { obj: T.Object3D; label: T.Mesh; at: T.Vector3; t: number } | null = null;
+  let ghost: { obj: T.Object3D; label: T.Mesh; at: T.Vector3; t: number; lift: number } | null = null;
   function clearGhost() { if (!ghost) return; ghost.obj.removeFromParent(); ghost.label.removeFromParent(); ghost.label.geometry.dispose(); (ghost.label.material as T.Material).dispose(); ghost = null; }
   wheel.onRow = row => {
     clearGhost(); if (!row.length) return;
     const g = o.row.ghost(row), text = row.map(p => p.word).join(' ');
-    const label = glyph(text, { height: .26, color: '#cfefff', intensity: 1.8, backing: true }); (label.material as T.Material).depthTest = false; label.renderOrder = 44; root.add(label);
-    if (!g) { ghost = { obj: new T.Group(), label, at: chest().clone().setY(chest().y + 1.3), t: 0 }; return; }
+    const label = wordsOfLight(text, .42); root.add(label);
+    if (!g) { ghost = { obj: new T.Group(), label, at: chest().clone().setY(chest().y + 1.3), t: 0, lift: 0 }; return; }
     const mat = holoMaterial({ color: '#bfe8ff', opacity: .3, intensity: 1.3, edge: 1.6, scan: .8 });
     g.obj.traverse(x => { const m = x as T.Mesh; if (m.isMesh) { m.material = mat; m.castShadow = false; m.renderOrder = 12; } else if ((x as T.Sprite).isSprite) { const sm = (x as T.Sprite).material as T.SpriteMaterial; sm.opacity = .25; } });
     g.obj.position.copy(g.at); root.add(g.obj);
     const box = new T.Box3().setFromObject(g.obj), top = Math.min(4.5, box.isEmpty() ? 1.2 : box.max.y - g.at.y);
-    ghost = { obj: g.obj, label, at: g.at.clone().setY(g.at.y + top + .45), t: 0 };
+    ghost = { obj: g.obj, label, at: g.at.clone().setY(g.at.y + top + .45), t: 0, lift: 0 };
     sfx.ghostHum(392, .8);
   };
 
@@ -161,8 +180,11 @@ export function buildPiecesPlace(o: PiecesOpts) {
   // brings that piece into the row (it adds nothing the wheel cannot do; the browser asks leave only on that tap) ──
   const canListen = !!recogniserClass();
   const micMark = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!;
-    g.fillStyle = 'rgba(14,18,46,.9)'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff2c4'; g.fillStyle = '#fff2c4'; g.lineWidth = 7; g.lineCap = 'round';
-    g.beginPath(); g.ellipse(64, 52, 15, 24, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(64, 58, 28, .25, Math.PI - .25); g.stroke(); g.beginPath(); g.moveTo(64, 86); g.lineTo(64, 100); g.stroke();
+    // (WH1) drawn in light, no disc under it: the capsule and its cradle, and the soft dark of the air round them
+    const mic = (stroke: string, w: number) => { g.strokeStyle = stroke; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.ellipse(64, 50, 12, 21, 0, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(64, 56, 26, .25, Math.PI - .25); g.stroke(); g.beginPath(); g.moveTo(64, 83); g.lineTo(64, 98); g.stroke(); };
+    g.save(); g.shadowColor = 'rgba(31,37,64,.95)'; g.shadowBlur = 16; mic('rgba(31,37,64,.6)', 14); g.restore();
+    g.save(); g.shadowColor = '#ffd36b'; g.shadowBlur = 10; mic('#fff4d8', 6); g.restore();
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
     const m = new T.Mesh(new T.CircleGeometry(.13, 32), new T.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.renderOrder = 45; m.visible = false; root.add(m); return m; })();
   let stopMic: (() => void) | null = null, micPulse = 0;
@@ -235,7 +257,18 @@ export function buildPiecesPlace(o: PiecesOpts) {
       wheel.tick(dt, list());
       micMark.visible = canListen && wheel.openness > .5; if (micMark.visible) { micPulse += dt; micMark.position.copy(micAt()); micMark.quaternion.copy(o.camera.quaternion); micMark.scale.setScalar((stopMic ? 1.15 + Math.sin(micPulse * 8) * .12 : 1) * wheel.layout.piece * .5 * wheel.layout.wpp / .26); }
       if (!wheel.isOpen && stopMic) { stopMic(); stopMic = null; }
-      if (ghost) { ghost.t += dt; ghost.obj.rotation.y += dt * .4; ghost.label.position.copy(ghost.at).setY(ghost.at.y + Math.sin(ghost.t * 2) * .04); ghost.label.quaternion.copy(o.camera.quaternion); setHolo(ghost.label.material as T.Material, { opacity: wheel.openness }); ghost.obj.visible = wheel.openness > .3; }
+      if (ghost) { ghost.t += dt; ghost.obj.rotation.y += dt * .4;
+        // (WH1) its words never on his head or face: lifted on the page above his head when they would cover it
+        const H = wheel.layout.head, r = o.host.getBoundingClientRect(); let want = 0;
+        const gw = ((ghost.label.geometry as T.PlaneGeometry).parameters.width) * .5 * ghost.label.scale.x, gh = ((ghost.label.geometry as T.PlaneGeometry).parameters.height) * .5 * ghost.label.scale.x, rt = new T.Vector3(1, 0, 0).applyQuaternion(o.camera.quaternion);
+        if (H[2] > 0) for (let i = 0; i < 12; i++) { pv.copy(ghost.at).setY(ghost.at.y + want).project(o.camera); const x = r.left + (pv.x * .5 + .5) * r.width, y = r.top + (-pv.y * .5 + .5) * r.height;
+          const e = ghost.at.clone().setY(ghost.at.y + want).addScaledVector(rt, gw).project(o.camera), hw = Math.abs((e.x - pv.x) * .5 * r.width), hh = hw * gh / gw;
+          if (Math.abs(x - H[0]) < hw + H[2] && Math.abs(y - H[1]) < hh + H[2] * 1.3) want += .2; else break; }
+        ghost.lift += (want - ghost.lift) * Math.min(1, dt * 6);
+        ghost.label.position.copy(ghost.at).setY(ghost.at.y + ghost.lift + Math.sin(ghost.t * 2) * .04);
+        // as tall on the page as the wheel's own words (its letters about 5 % of the short side), however far off the ghost stands
+        { const cam = o.camera, d = Math.max(.5, pv.copy(ghost.label.position).sub(cam.position).dot(cam.getWorldDirection(new T.Vector3()))), wpp = 2 * d * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, r.height);
+          ghost.label.scale.setScalar(Math.max(.4, .12 * Math.min(r.width, r.height) * wpp / .42)); } ghost.label.quaternion.copy(o.camera.quaternion); (ghost.label.material as T.MeshBasicMaterial).opacity = wheel.openness; ghost.obj.visible = wheel.openness > .3; }
       tickMovers(dt);
       costMs += performance.now() - t0; costN++;
     },

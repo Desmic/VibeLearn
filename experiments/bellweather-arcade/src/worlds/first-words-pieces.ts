@@ -33,12 +33,17 @@ export const PIECE_MOMENTS: MomentSpec[] = [
   { id: 'mo-ringing', word: 'ringing', who: 'made', near: 7, grace: 1.5, live: { made: { rings: .5 } }, adds: { motion: 'ring', props: { rings: 1 } } },
 ];
 
-/** the kinds of piece on the wheel, in order round it, each kind's colour and shape (task AG2: the kinds read apart by more
- *  than colour: a word is a lettered tablet, a picture sits in a square painted frame, a moment is round with a light running
- *  round its rim, time caught) */
-export const PIECE_KINDS: { kind: 'word' | 'picture' | 'moment'; colour: string; shape: 'tablet' | 'frame' | 'round' }[] = [
-  { kind: 'word', colour: '#ffd36b', shape: 'tablet' }, { kind: 'picture', colour: '#7fe3d8', shape: 'frame' }, { kind: 'moment', colour: '#ff9ad0', shape: 'round' },
+/** the kinds of piece on the wheel, in order round it, each kind's colour and form (task AG2: the kinds read apart by more
+ *  than colour; WH1: things of light, no card or frame: a word is its letters of light on a stroke of its colour, a thing
+ *  looked at is held in a pane of glass cut like a kite's sail (painting 34's iridescent kites), a moment in a round drop with
+ *  a light running round its rim, time caught) */
+export const PIECE_KINDS: { kind: 'word' | 'picture' | 'moment'; colour: string; shape: 'letters' | 'pane' | 'drop' }[] = [
+  { kind: 'word', colour: '#ffc85a', shape: 'letters' }, { kind: 'picture', colour: '#7fe3d8', shape: 'pane' }, { kind: 'moment', colour: '#ff9ad0', shape: 'drop' },
 ];
+/** (WH1) the wheel's look: the letters' light (warm, as the court's lamps), the air's dark round them (the paint's indigo ink,
+ *  their contrast on a bright sky), the ring's light (his chest ring), the threads'; how far the chosen piece comes toward the
+ *  eye and the rest stand back (m), and how much of the air's haze the rest take */
+export const PIECE_WHEEL_LOOK = { letter: '#fff4d8', halo: '#1f2540', ring: '#ffe7a8', thread: '#fff0c0', near: .35, back: .7, hazeK: .22 };
 /** the words he has on the wheel in the morning (he has all his words: the ones the court's things are) beside what he said */
 export const PIECE_WORDS = ['kite', 'bell', 'bird', 'many', 'big', 'long', 'cloud', 'star'];
 
