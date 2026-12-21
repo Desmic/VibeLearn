@@ -375,7 +375,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     headWant.set(...(expr.head ?? [0, 0, 0])); chestWant.set(...(expr.chest ?? [0, 0, 0]));
     const face = expr.face;
     for (const n of shapeNames) shapeWant[n] = face[n] ?? 0;
-    if (muted) shapeWant.press = Math.max(shapeWant.press ?? 0, ZIP_V3_VOICE_TAKEN.press), shapeWant.open = 0;
+    if (muted && !expr.ownMouth) shapeWant.press = Math.max(shapeWant.press ?? 0, ZIP_V3_VOICE_TAKEN.press), shapeWant.open = 0;   // (ZF1: a held dread or loss keeps its own mouth)
     crownLiftWant = F.crown.lift + formLift + (muted ? ZIP_V3_VOICE_TAKEN.crown : 0); crownBrightWant = F.crown.bright;
     ringWant = F.ring * (muted ? ZIP_V3_VOICE_TAKEN.ring : 1);
   };

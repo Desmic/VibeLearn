@@ -17,6 +17,8 @@ export interface ZipExpression {
   kick?: number;
   /** seconds between blinks (default 2.5..6.5) */
   blinkEvery?: [number, number];
+  /** (ZF1) its own mouth over a taken voice's pressed lips (dread and loss: the mouth falls open and down though he cannot speak) */
+  ownMouth?: boolean;
 }
 
 export const ZIP_V3_EXPRESSIONS: Record<string, ZipExpression> = {
@@ -50,11 +52,16 @@ export const ZIP_V4_EXPRESSIONS: Record<string, ZipExpression> = {
   neutral: { face: {} },
   delight: { face: { smile: 1, open: .7, squint: .45, browUp: .55 }, head: [.16, 0, 0], chest: [.05, 0, 0], eyes: [0, .35], kick: 1 },
   wonder: { face: { browUp: 1, wide: .9, open: .5, pucker: .25 }, head: [.2, 0, -.04], chest: [.03, 0, 0], eyes: [0, .55], still: .8, kick: .5 },
-  joke: { face: { smileR: 1, smileL: .15, browUpR: 1, squint: .3 }, head: [.03, -.1, -.14], eyes: [.45, .1] },
+  joke: { face: { smileR: 1, smileL: .4, browUpR: 1, squint: .3 }, head: [.03, -.1, -.14], eyes: [.45, .1] },   // (ZF1: smileL .15 -> .4; the rest no longer smiles, so the half smile needs the other corner a little up too)
   effort: { face: { browAngry: 1, squint: .7, blinkR: .3, ee: .75, frown: .5, press: .2 }, head: [-.2, .04, .05], chest: [-.1, 0, 0], eyes: [0, .1], still: .4 },
-  loss: { face: { browSad: 1, frown: 1, blink: .45 }, head: [-.26, 0, .05], chest: [-.1, 0, 0], eyes: [0, -.8], still: 1.4, blinkEvery: [5, 9] },
+  // (ZF1) loss: it has happened. Lids most of the way down, eyes on the ground, head bowed further, brows up in the middle,
+  // the mouth slack (a little open) and its corners down; held still, the voice's press does not close it
+  loss: { face: { browSad: 1, frown: .9, blink: .7, open: .18 }, head: [-.42, 0, .07], chest: [-.16, 0, 0], eyes: [0, -.9], still: 1.4, blinkEvery: [5, 9], ownMouth: true },
   resolve: { face: { browAngry: .3, press: .75, frown: .6 }, head: [.16, 0, 0], chest: [.06, 0, 0], eyes: [0, 0], still: .3 },
-  dread: { face: { browSad: 1, browUp: .5, wide: 1, open: .34, frown: 1 }, head: [.05, 0, .03], chest: [-.05, 0, 0], eyes: [0, .1], still: 1, blinkEvery: [6, 10] },
+  // (ZF1) dread: he sees what is about to happen and cannot speak. Brows up and in, lids wide, the mouth come a little
+  // open with its corners down; the eyes are the gaze's (on her, where the scene points them: eyes null), held; the head
+  // a little forward and down toward her, the shoulders drawn in
+  dread: { face: { browSad: 1, browUp: .35, wide: 1, open: .3, frown: 1 }, head: [-.06, 0, .04], chest: [-.08, 0, 0], eyes: null, still: 1.2, blinkEvery: [7, 11], ownMouth: true },
   closed: { face: { blink: 1 }, eyes: [0, 0], still: 0, blinkEvery: [60, 60] },
 };
 

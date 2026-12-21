@@ -45,6 +45,11 @@ export const FIRST_RUN = {
      *  her head and shoulders with air above, her reach in frame, and when she steps out her place left empty in the frame */
     reverse: { rev: [1.2, 1.35, 1.2] as V3, at: [0, 1.36, 0] as V3, lens: 26 },
     after: { zip: [2.1, 1.25, 2.7] as V3, at: [0, .6, 0] as V3 },
+    /** (task ZF1) inside `give`: a cut to Zip's face, three-quarter, as he watches her give her words away, then back to
+     *  her (the reverse). `after` s into the step, held `secs`; the lens stands `turn` of the way from her toward the
+     *  Warden round him (0: from her side, 1: from the Warden's), so his face is seen turned to her; `dist` m out from
+     *  him, the lens `up` m above his feet looking at `eye` m (his eyes), `lens` vertical degrees (head and shoulders) */
+    seen: { after: 1.0, secs: 1.6, turn: .6, dist: 1.65, up: 1.42, eye: 1.38, lens: 24 },   // (dist: past 1.45 m the game no longer dithers him out as a lens too near)
   },
   /** the scene, step by step: `at` (s from the interruption), what happens, the shot that starts there, a line */
   steps: [

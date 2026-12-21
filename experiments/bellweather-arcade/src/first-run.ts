@@ -181,10 +181,10 @@ export function buildFirstRun(o: FirstRunOpts) {
       play()?.lose(); o.zipVoice?.(true); o.feel('afraid', 2);
     }
     // (supervisor, 21 Dec) his face through her choice: he was left on his resting smile in the foreground of the `give` shot
-    if (id === 'refuse') { o.feel('shocked', 3.2); express('dread', .3); }   // (his eyes stay open and on her; `loss`, which bows and shuts them, waits until she is emptied)
-    if (id === 'give') o.feel('afraid', 3.6);
+    if (id === 'refuse') { o.feel('shocked', 3.2); express('dread', .3); if (o.mira) o.zipLook?.(o.mira.position.clone().setY(o.mira.position.y + 1.4)); }   // (his eyes stay open and on her; `loss`, which bows and shuts them, waits until she is emptied) (ZF1: dread's eyes are the gaze's, turned to her face)
+    if (id === 'give') { o.feel('afraid', 3.6); const sn = F.shots.seen; later(sn.after, () => { const z = o.zip(), m = o.mira?.position; if (!m || shotId !== 'reverse') return; const a = new T.Vector3(m.x - z.x, 0, m.z - z.z).normalize().multiplyScalar(1 - sn.turn), b = new T.Vector3(wAt.x - z.x, 0, wAt.z - z.z).normalize().multiplyScalar(sn.turn); a.add(b).normalize(); setLens(sn.lens); shotV.pos.copy(z).addScaledVector(a, sn.dist).setY(z.y + sn.up); shotV.look.copy(z).setY(z.y + sn.eye); drift.set(0, 0, 0); shotV.cut = ++cut; later(sn.secs, () => { if (shotId !== 'reverse') return; placeShot('reverse'); shotV.cut = ++cut; }); }); }   // (ZF1) the film sees him see it: a cut to his face, three-quarter, then back to her
     if (id === 'refuse' || id === 'give') { if (o.mira) o.mira.userData.speaking = true; later((id === 'give' ? 2.8 : 2.4) + .2, () => { if (o.mira) o.mira.userData.speaking = false; }); }
-    if (id === 'fall') { express('loss', .8);
+    if (id === 'fall') { express('loss', .8); o.zipLook?.(wHead);   // (ZF1) his head back from her to where she goes, bowed by `loss`: in the held reverse his face is seen, not the back of his head
       // the dome falls; she walks out toward him; the voices go home, but for those who went with him by choice
       domeTo = 0; drainTo = 0; state.white = 0; state.still = 0; lift(true, F.follow.ids); quietTo = .62; quietRate = 1 / 4;
       if (lf) lf.hush = null; state.after = F.follow.ids; state.follow = 0.001;

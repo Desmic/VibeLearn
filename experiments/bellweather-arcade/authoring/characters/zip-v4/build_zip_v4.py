@@ -2309,8 +2309,45 @@ def stage_wind():
     log('wind: %d loose points dropped; %d faces voted, %d decided, %d turned' % (len(loose), len(want), len(keep), len(flips)))
 
 
+# ── (task ZF1, 21 Dec) the face able to say dread and loss. The sculpt rests in a smile: its mouth line rises 9 mm from
+# the middle to each corner (MOUTH['zs']), and `frown` 1 (5-7 mm down) only levelled it, so in the Warden's scene he
+# watched Mira emptied with a small closed smile. Here, after the paint (the colours move with the points, so the painted
+# lip follows), the rest is levelled: the skin round the mouth lowered by the line's rise at its x, full on the lips and
+# eased out over the cheeks and chin; the same move in every shape. Then the shapes that carry feeling are scaled so they
+# read at the scene's distances: frown and the sad brows stronger, the smiles stronger (they no longer stand on a smile)
+FACE_GAIN = {'frown': 1.2, 'browSad': 1.9, 'browUp': 1.3, 'browUpL': 1.3, 'browUpR': 1.3, 'smile': 2.1, 'smileL': 3.0,
+             'smileR': 3.0}     # (the one-sided smiles more: the joke's half smile hardly read at 2.1)
+SAD_KNIT = .0016          # browSad's inner ends drawn in toward each other (m), with the lift
+
+
+def stage_face():
+    hd = obj('ZipHead'); me = hd.data; kbs = me.shape_keys.key_blocks
+    co = coords(me); x, y, z = co[:, 0], co[:, 1], co[:, 2]; ax = np.abs(x)
+    vp = vert_parts(me); mw = MOUTH['corner']; z0 = mouth_z(0)
+    eye = np.isin(vp, (1, 2, 11, 12, 20, 30))
+    line = np.array([mouth_z(v) for v in np.minimum(ax, mw)])
+    rise = (line - z0) * (1 - smooth(mw, mw + .020, ax))
+    dz = z - line
+    w = np.where(dz > 0, 1 - smooth(.004, .017, dz), 1 - smooth(.005, .022, -dz)) * smooth(.0, .03, y) * ~eye
+    R = np.zeros_like(co); R[:, 2] = -rise * w
+    base = co + R
+    D = {kb.name: np.array([v.co[:] for v in kb.data]) - co for kb in kbs[1:]}
+    # the sad brows' inner ends drawn in a little as they lift
+    F = FACE; bx0, bx1 = F['brow_x']; bc = (bx0 + bx1) / 2; bwid = (bx1 - bx0) / 2
+    if 'browSad' in D:
+        g = np.exp(-(((ax - bc) / (bwid * 1.45)) ** 2 + ((z - F['brow_z']) / .016) ** 2)) * (y > .02) * ~eye
+        t = np.clip((ax - bx0) / (bx1 - bx0), 0, 1)
+        D['browSad'][:, 0] += -np.sign(x) * g * (1 - t) * SAD_KNIT / FACE_GAIN['browSad']
+    for kb in kbs[1:]:
+        d = D[kb.name] * FACE_GAIN.get(kb.name, 1.)
+        kb.data.foreach_set('co', (base + d).astype(np.float32).ravel())
+    kbs[0].data.foreach_set('co', base.astype(np.float32).ravel())
+    me.vertices.foreach_set('co', base.astype(np.float32).ravel()); me.update()
+    log('face (ZF1): rest levelled, corners down %.1f mm at most over %d points; gains %s' % (float(-R[:, 2].min()) * 1000, int((w * rise > 1e-4).sum()), FACE_GAIN))
+
+
 STAGES = ['load', 'measure', 'high', 'low', 'stitch', 'eyes', 'eyeparts', 'mouth', 'shapes', 'wind', 'unwrap', 'bake', 'paint', 'ring', 'rig', 'hang',
-          'scarf', 'fields', 'export', 'save']
+          'scarf', 'fields', 'face', 'export', 'save']
 
 
 def ckpt(stage):
