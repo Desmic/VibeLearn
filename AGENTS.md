@@ -199,6 +199,11 @@ Desmic confirmed on 3 Oct 2026:
   and licence next to the asset (`experiments/bellweather-arcade/public/kits/LICENSES/`). Customise what you take
   (Blender, AI models) so it fits the game's look. Never commit raw downloads that a licence forbids redistributing
   (Mixamo FBX files): keep them in the git-ignored `/assets/third-party/` and ship only the game's own baked models.
+- Open-source code (Desmic, 21 Dec 2026): take a ready implementation before writing our own. A licensed project (MIT,
+  Apache, BSD, CC0) goes in with its author's notice. Code from a project with no licence may be used when it is clearly
+  the best, listed in `experiments/bellweather-arcade/public/kits/LICENSES/UNLICENSED-CODE.md` so it is licensed or
+  swapped before a public release, and its author is asked for a licence (sending needs Desmic's go-ahead). GPL and
+  other copyleft code is read, never copied. Details: `docs/DECISIONS-20261210.md`, 21 Dec entries.
   Image models are for concepts and inspiration. Authored models are Blender scripts in
   `experiments/bellweather-arcade/authoring/`. The earlier "CC0 only" line was an agent's cautious default from
   2 Oct, not Desmic's decision.

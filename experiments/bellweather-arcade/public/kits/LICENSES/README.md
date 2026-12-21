@@ -14,3 +14,5 @@ are on record even if the source page changes. Checked 3 Oct 2026.
 
 Everything else in `public/props/` and `public/characters/body-kit.glb` is original work made by the
 scripts in `authoring/` (see `public/PROVENANCE-authored.json`).
+
+Code taken from a project with no licence is listed in [UNLICENSED-CODE.md](UNLICENSED-CODE.md) (Desmic's rule of 21 December 2026): each entry is licensed or swapped before a public release.
