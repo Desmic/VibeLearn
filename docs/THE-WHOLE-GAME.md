@@ -283,6 +283,35 @@ said. So the pieces are drawn as the town's glyphs and real things, in the paint
 can be that game, played with her in the court before the Warden comes, and grown in the second world, where the
 pieces and the ring's length are the subject.
 
+### 2.10 Not only words: every way a mind can be shown something (Desmic, 21 December; the detail is Claude's proposal)
+
+"not only words, we can use emojis, we can use a screenshot, we can use a picture, we can use a rough sketch of
+something ... think of the current AI landscape. We have video generators, we have image gen, we have word
+generators ... we should not restrict the game to only one thing."
+
+The player is Zip's human side (section 2.9), and people show each other things in more ways than talking. So:
+
+| The way in | What the player does | What it is in the world |
+| --- | --- | --- |
+| **Words** | says them aloud, or picks them on the wheel | his ribbon and ring, as now |
+| **Signs** | sets a few of the town's glyphs in a row | the arranging game (2.9) |
+| **A sketch** | draws a rough shape with a finger, the mouse or a stick | a line of light drawn in the air in front of him; he looks at it, guesses what it is, and makes his guess |
+| **A picture** | frames something in the world and shows it to him ("like this") | he looks where the player points; the thing seen becomes a piece he can use, change or copy |
+| **Movement** | acts a thing out with the stick or the body of the phone | a later one: a made thing takes the motion shown to it |
+
+**One rule keeps them one game.** Whatever the way in, he *reads* it, and reading is a guess: the likeliest thing a
+rough circle on a stick could be. The guess shows as ghosts before it is made, the same ghosts as for the next
+word, so the first idea of the path holds for a sketch exactly as for a sentence, and a bad drawing is as funny as
+a wrong word. The ways mix: a sketch of a boat and the word "glass" is a glass boat.
+
+**What is real and what is drawn.** His words are already a real next-word model. A sketch can be read by a small
+real recogniser running in the page (shapes to the nearest things he knows), never by a table of answers; a
+picture of the world can be read from what is truly in view. Nothing is sent to an outside service while playing.
+
+**Order of building.** Words first (built), then signs and the wheel, then the sketch (it suits a phone's finger
+and a mouse equally, and needs no microphone), then the picture. The first level stays words and the first row of
+signs; a sketch could first appear at the Gate or in the second world.
+
 ## 3. The path: eight ideas, each with a power whose rule is the idea
 
 "See it, get it, use it" (Desmic). The puzzle is a hand-puzzle inside his engine. The power's one rule is the idea
