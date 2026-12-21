@@ -33,9 +33,11 @@ export const PIECE_MOMENTS: MomentSpec[] = [
   { id: 'mo-ringing', word: 'ringing', who: 'made', near: 7, grace: 1.5, live: { made: { rings: .5 } }, adds: { motion: 'ring', props: { rings: 1 } } },
 ];
 
-/** the kinds of piece on the wheel, in order round it, and each kind's colour */
-export const PIECE_KINDS: { kind: 'word' | 'picture' | 'moment'; colour: string }[] = [
-  { kind: 'word', colour: '#ffd36b' }, { kind: 'picture', colour: '#7fe3d8' }, { kind: 'moment', colour: '#ff9ad0' },
+/** the kinds of piece on the wheel, in order round it, each kind's colour and shape (task AG2: the kinds read apart by more
+ *  than colour: a word is a lettered tablet, a picture sits in a square painted frame, a moment is round with a light running
+ *  round its rim, time caught) */
+export const PIECE_KINDS: { kind: 'word' | 'picture' | 'moment'; colour: string; shape: 'tablet' | 'frame' | 'round' }[] = [
+  { kind: 'word', colour: '#ffd36b', shape: 'tablet' }, { kind: 'picture', colour: '#7fe3d8', shape: 'frame' }, { kind: 'moment', colour: '#ff9ad0', shape: 'round' },
 ];
 /** the words he has on the wheel in the morning (he has all his words: the ones the court's things are) beside what he said */
 export const PIECE_WORDS = ['kite', 'bell', 'bird', 'many', 'big', 'long', 'cloud', 'star'];
@@ -45,8 +47,8 @@ export const PIECE_WORDS = ['kite', 'bell', 'bird', 'many', 'big', 'long', 'clou
  *  0 = +x, toward -z is north) and there the shell is thin, and breathes. It gives way to a thing near it (`reach` m) that
  *  meets one of `answers` (the play's problem rules, by properties and facts); `refuse` is a joke. Nobody says so. */
 export const PIECE_TRAP = {
-  centre: [.3, 2.6] as [number, number], radius: 6.2, seam: -Math.PI / 2 + .12,   // (watched opening three ways; it sits behind the bell arch and is hard to see: -.8, north-east
-  // on open ground by ag1-seam.mjs's walk test, is the candidate, not yet seen running)
+  centre: [.3, 2.6] as [number, number], radius: 6.2, seam: -.8,   // (AG2: north-east on open ground, ag1-seam.mjs's walk test; AG1's -PI/2+.12 sat behind the bell arch,
+  // hard to see)
   reach: 2.4, close: 3.2,
   answers: [
     { how: 'sound', when: { rings: .5 }, line: 'It rang, and the thin place rang back. Sound gets through there.' },

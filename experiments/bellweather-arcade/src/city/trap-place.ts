@@ -33,16 +33,21 @@ export function buildTrap(o: {
       void main(){
         vec3 d = vW - uC; float y = d.y / uR, up = uK * 1.04;
         if (y > up) discard;                               // it closes from the ground up
-        vec3 V = normalize(uCam - vW); float fres = pow(1. - abs(dot(normalize(vN), V)), 2.2);
+        vec3 V = normalize(uCam - vW); float fres = pow(1. - abs(dot(normalize(vN), V)), 3.5);
         vec2 dir = normalize(d.xz + 1e-4); float toSeam = dot(dir, normalize(uSeam.xz)), seamBand = smoothstep(.93, .995, toSeam) * smoothstep(.75, .05, y);
         float breathe = .5 + .5 * sin(uT * 1.6);
-        float s = n(vec2(atan(d.z, d.x) * 6., y * 9. - uT * .15)) * .6 + n(vec2(atan(d.z, d.x) * 17., y * 23.)) * .4;
-        float a = (.12 + fres * .46 + s * .08) * (1. - seamBand * (.55 + .25 * breathe));
+        // (task AG2) a thin pale skin, the city seen through it: almost clear, its cells drawn as fine veins of light (never
+        // a fog), brighter only at the grazing edge where a real skin would catch the light
+        vec2 q = vec2(atan(d.z, d.x) * uR * .55, d.y * .9 + uT * .02); vec2 qi = floor(q), qf = fract(q); float f1 = 9., f2 = 9.;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), o = vec2(h(qi + g), h(qi + g + 17.3)); o = .5 + .38 * sin(uT * .25 + 6.2831 * o);
+          float dd = length(g + o - qf); if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd; }
+        float vein = 1. - smoothstep(.0, .06, f2 - f1), sheen = .5 + .5 * sin(atan(d.z, d.x) * 3. + y * 5. + uT * .3);
+        float a = (.03 + fres * .26 + vein * (.16 + .08 * sheen)) * (1. - seamBand * (.55 + .25 * breathe));
         float edge = smoothstep(up - .05, up, y) * step(uK, .999);   // the closing edge, bright
-        vec3 col = mix(vec3(.86,.88,.93), vec3(.97,.97,1.), fres) + edge * .6;
+        vec3 col = mix(vec3(.80,.90,.98), vec3(.98,.90,.97), sheen) + edge * .6 + vein * .25;
         float rim = smoothstep(.9, .94, toSeam) * (1. - smoothstep(.95, .985, toSeam)) * smoothstep(.8, .1, y);   // the thin place's lips, lit
         col = mix(col, vec3(1., .86, .62), clamp(seamBand * (.5 + .35 * breathe) + rim, 0., 1.));
-        a += edge * .5 + seamBand * .16 * breathe + rim * (.35 + .3 * breathe);
+        a += edge * .5 + seamBand * .2 * breathe + rim * (.45 + .35 * breathe);
         float near = smoothstep(.6, 2.6, distance(uCam, vW));       // never a pale wall in the lens
         gl_FragColor = vec4(col, a * near * (1. - uOpen)); }`,
   });
@@ -54,12 +59,21 @@ export function buildTrap(o: {
   const motes = Array.from({ length: 10 }, (_, i) => { const m = new T.Sprite(glowMat()); m.scale.setScalar(.09); m.visible = false; m.userData.ph = i / 10; o.root.add(m); return m; });
   let state: 'off' | 'closing' | 'closed' | 'opening' | 'open' = 'off', k = 0, t = 0, check = 0, refused = -99, how = '';
   const solids: unknown[] = [];
+  // (task AG2) the lens stays inside with him: while the shell stands, the follow camera's collision (main.ts asks the camera
+  // grid, window.__vlCameraGrid) also meets the shell from inside, as it meets any wall; put back when it lifts
+  let lens: { g: { hit: (o: T.Vector3, d: T.Vector3, far: number, all?: boolean) => number }; hit: (o: T.Vector3, d: T.Vector3, far: number, all?: boolean) => number } | null = null;
+  const exitT = (p: T.Vector3, d: T.Vector3) => { const ox = p.x - cx, oy = p.y - o.ground(), oz = p.z - cz, b = ox * d.x + oy * d.y + oz * d.z, c = ox * ox + oy * oy + oz * oz - R * R; if (c >= 0) return null; return Math.max(.3, -b + Math.sqrt(b * b - c) - .35); };
+  function holdLens(on: boolean) {
+    const g = (window as unknown as { __vlCameraGrid?: NonNullable<typeof lens>['g'] }).__vlCameraGrid;
+    if (on && g && !lens) { const hit = g.hit; lens = { g, hit }; g.hit = (p, d, far, all) => { const h0 = hit.call(g, p, d, far, all), t = exitT(p, d); return t !== null && t < far && !(h0 <= t) ? t : h0; }; }
+    if (!on && lens) { lens.g.hit = lens.hit; lens = null; }
+  }
   const seamAt = () => new T.Vector3(cx + seamDir.x * (R - .55), o.ground(), cz + seamDir.z * (R - .55));
   const api = {
     get state() { return state; }, get how() { return how; }, get seam() { return seamAt(); },
     /** close it over the court (the Warden's scene ends) */
     close() {
-      if (state !== 'off') return; state = 'closing'; k = 0; shell.visible = true; shell.position.set(cx, o.ground() - .05, cz); sfx.swell?.();
+      if (state !== 'off') return; state = 'closing'; k = 0; holdLens(true); shell.visible = true; shell.position.set(cx, o.ground() - .05, cz); sfx.swell?.();
       // its wall: a ring of boxes along the shell's foot
       if (o.solid) for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, x = cx + Math.cos(a) * (R - .15), z = cz + Math.sin(a) * (R - .15); solids.push(o.solid.add(x - .45, x + .45, z - .45, z + .45)); }
       // Mira's page against the shell, where it is thin
@@ -70,7 +84,7 @@ export function buildTrap(o: {
     /** it gives way (a thing at the seam met an answer) */
     open(why: string) {
       if (state !== 'closed' && state !== 'closing') return; state = 'opening'; how = why; k = 0;
-      for (const h of solids) o.solid?.remove(h); solids.length = 0;
+      for (const h of solids) o.solid?.remove(h); solids.length = 0; holdLens(false);
       const s = seamAt().setY(o.ground() + 1.4); o.burst(s, 40, 2.4, '#fff1c8'); sfx.cadence(); setTimeout(() => sfx.chime(), 300);
       setTimeout(() => o.bark(P.lines.open, 3.2), 3200);
       api.onOpen?.(why);
@@ -81,6 +95,7 @@ export function buildTrap(o: {
       t += dt; mat.uniforms.uT.value = t; o.camera.getWorldPosition(mat.uniforms.uCam.value);
       if (state === 'closing') { k = Math.min(1, k + dt / P.close); mat.uniforms.uK.value = 1 - Math.pow(1 - k, 2.4); if (k >= 1) state = 'closed'; }
       if (state === 'opening') { k = Math.min(1, k + dt / 3.4); const e = k * k; mat.uniforms.uOpen.value = e; shell.position.y = o.ground() - .05 + e * 9; shell.scale.setScalar(1 + e * .25); seamGlow.visible = false; for (const m of motes) m.visible = false; if (k >= 1) { state = 'open'; shell.visible = false; } return; }
+      if (state === 'closed' && !lens) holdLens(true);
       { const s0 = seamAt(), br = .5 + .5 * Math.sin(t * 1.6), on = state === 'closed' ? 1 : state === 'closing' ? k : 0;
         seamGlow.visible = on > 0; seamGlow.position.set(s0.x, o.ground() + 1.3, s0.z); seamGlow.scale.set(1.6 + br * .4, 3.2 + br * .6, 1); (seamGlow.material as T.SpriteMaterial).opacity = on * (.22 + .2 * br);
         for (const m of motes) { const u = (t * .12 + m.userData.ph) % 1; m.visible = on > 0; m.position.set(s0.x + Math.sin(u * 9 + m.userData.ph * 20) * .35 - seamDir.x * u * 1.2, o.ground() + .3 + u * 2.6, s0.z - seamDir.z * u * 1.2); (m.material as T.SpriteMaterial).opacity = on * Math.sin(u * Math.PI) * .8; } }
@@ -96,7 +111,7 @@ export function buildTrap(o: {
         const no = P.refuse.find(a => meets(th.props, a.when, th.facts)); if (no && t - refused > 12) { refused = t; o.bark(no.line, 2.8); sfx.thud(); }
       }
     },
-    dispose() { shell.removeFromParent(); for (const h of solids) o.solid?.remove(h); },
+    dispose() { holdLens(false); shell.removeFromParent(); for (const h of solids) o.solid?.remove(h); },
   };
   return api;
 }

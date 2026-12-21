@@ -35,7 +35,7 @@ export function gatherPieces(o: {
   const [W, H] = o.size ?? [192, 192];
   const pieces: Piece[] = [], have = new Set<string>();
   const looked = new Map<string, number>(), liveT = new Map<string, number>();
-  let clock = 0, lastCost = 0; const costs: number[] = [];
+  let clock = 0, lastCost = 0; const costs: number[] = [], built: string[] = [];
   const camDir = new T.Vector3(), toIt = new T.Vector3(), snapCam = new T.PerspectiveCamera(36, W / H, .05, 4000);
   // the light that goes from the thing to his chest
   const flights: { s: T.Sprite; from: T.Vector3; t: number; p: Piece }[] = [];
@@ -50,10 +50,26 @@ export function gatherPieces(o: {
   };
   // a capture can still meet a program never built for its view (one took 2.5 s): while he looks or a moment comes near, the
   // programs for that view are built in the background first (compileAsync), and the capture waits for them (at most 3 s)
-  const warm = new Map<string, 'pending' | 'ok'>(), warmAt = new Map<string, number>(); let warmRT: T.WebGLRenderTarget | null = null;
+  // (AG2) a warming goes stale when what the programs depend on changes after it (a lamp near him lit or put out, which changes
+  // every lit material's program; a thing just made, such as the bell the ringing moment shows, whose material has never been
+  // drawn: 436 ms in b8): the capture is warmed again while he is near (looked at twice a second; at most three times a piece).
+  // Only lamps and never-drawn materials count: counting every object warmed the whole scene again after each capture, for
+  // the pieces' own cards and lights, and cost 40-50 ms frames (b7)
+  const warm = new Map<string, 'pending' | 'ok'>(), warmAt = new Map<string, number>(), warmSig = new Map<string, string>(), rewarm = new Map<string, number>(), sigAt = new Map<string, number>(); let warmRT: T.WebGLRenderTarget | null = null;
+  const sig = (sc: T.Object3D) => {
+    const props = (o.renderer() as unknown as { properties?: { get(m: object): { currentProgram?: unknown } } } | null)?.properties;
+    let lights = 0, cold = 0;
+    sc.traverseVisible(x => { if ((x as T.Light).isLight) lights++; const m = (x as T.Mesh).material; if (props && m && (x as T.Mesh).isMesh) for (const mm of Array.isArray(m) ? m : [m]) if (!props.get(mm).currentProgram) cold++; });
+    return lights + (cold ? '/cold' + cold + '@' + clock.toFixed(1) : '');   // (cold: always stale, so it is warmed)
+  };
   function prewarm(id: string, aim: T.Vector3, fov: number) {
-    if (warm.has(id)) return; const r = o.renderer(), sc = o.scene(); if (!r || !sc) return;
-    warm.set(id, 'pending'); warmAt.set(id, clock); warmRT ??= rtOf(); aimCam(aim, fov);
+    const r = o.renderer(), sc = o.scene(); if (!r || !sc) return;
+    if (warm.has(id)) {
+      if (warm.get(id) !== 'ok' || (rewarm.get(id) ?? 0) >= 3 || clock - (sigAt.get(id) ?? -1) < .5) return;
+      sigAt.set(id, clock); if (warmSig.get(id) === sig(sc)) return;
+      rewarm.set(id, (rewarm.get(id) ?? 0) + 1);
+    }
+    warm.set(id, 'pending'); warmAt.set(id, clock); warmSig.set(id, sig(sc)); warmRT ??= rtOf(); aimCam(aim, fov);
     const was = r.getRenderTarget(), vis = root.visible; root.visible = false; r.setRenderTarget(warmRT);
     let p: Promise<unknown>; try { p = r.compileAsync(sc, snapCam); } catch { p = Promise.resolve(); }
     r.setRenderTarget(was); root.visible = vis;
@@ -65,8 +81,15 @@ export function gatherPieces(o: {
     const t0 = performance.now();
     const rt = rtOf(); aimCam(aim, fov);
     const was = r.getRenderTarget(), vis = root.visible; root.visible = false;
+    const progs = () => (r.info as unknown as { programs?: { name: string; cacheKey: string }[] }).programs ?? [], p0 = progs().length;
+    // (AG2) the picture keeps the shadows the game's own frame drew: a shadow pass from here met casters that had never cast
+    // (the bird's view built five shadow programs inside the capture, 773 ms), and the picture is too small to tell
+    const sm = r.shadowMap.autoUpdate, sn = r.shadowMap.needsUpdate; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
     r.setRenderTarget(rt); r.clear(); r.render(sc, snapCam); r.setRenderTarget(was); root.visible = vis;
+    r.shadowMap.autoUpdate = sm; r.shadowMap.needsUpdate = sn;
     lastCost = performance.now() - t0; costs.push(+lastCost.toFixed(1));
+    // (AG2) which programs a capture still had to build (a stall), for the probes
+    const fresh = progs().slice(p0); if (fresh.length) built.push(...fresh.map(q => q.name + ':' + String(q.cacheKey).slice(0, 160)));
     return rt.texture;
   }
   function gain(p: Piece, from: T.Vector3, col: string) {
@@ -80,6 +103,8 @@ export function gatherPieces(o: {
     get lastCost() { return lastCost; },
     /** every capture's main-thread milliseconds */
     get costs() { return costs.slice(); },
+    /** the programs captures had to build themselves (each one a stall the warming missed) */
+    get built() { return built.slice(); },
     /** a moment that a hold now would capture (the nearest live one), or null */
     holdable: null as MomentSource | null,
     /** 0..1: how near a moment is to being holdable (the ring brightens by it) */
@@ -89,7 +114,8 @@ export function gatherPieces(o: {
     add(p: Omit<Piece, 'at'>) { if (have.has(p.id)) return; pieces.push({ ...p, at: clock }); have.add(p.id); },
     /** hold now: capture the holdable moment (returns it), or null when nothing can be held */
     capture(): Piece | null {
-      const m = api.holdable; if (!m || !ready(m.id)) return null;
+      const m = api.holdable; if (!m) return null;
+      if (!ready(m.id)) return null;
       const at = m.at(); if (!at) return null;
       const p: Piece = { id: m.id, kind: 'moment', word: m.word, adds: m.adds, tex: snap(at, m.fov ?? 34), at: clock };
       gain(p, at, '#ffe0f0'); liveT.delete(m.id); return p;

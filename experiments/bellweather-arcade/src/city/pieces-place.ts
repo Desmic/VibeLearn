@@ -35,7 +35,7 @@ export interface PiecesOpts {
 const fill = (s: string, k: Record<string, string>) => Object.entries(k).reduce((a, [x, y]) => a.split(`{${x}}`).join(y), s);
 
 export function buildPiecesPlace(o: PiecesOpts) {
-  const root = new T.Group(); root.name = 'pieces-place'; o.root.add(root);
+  const root = new T.Group(); root.name = 'pieces-place'; root.visible = false; o.root.add(root);   // (AG2: nothing of it before its first tick)
   const dbg = () => (window as unknown as { __vlDebug?: { scene?: T.Scene; renderer?: T.WebGLRenderer } }).__vlDebug;
   const chest = () => o.zip().clone().setY(o.zip().y + .85);
   // the court's people, found by name once the court is there
@@ -145,7 +145,12 @@ export function buildPiecesPlace(o: PiecesOpts) {
     if (allowed() && onChest(e.clientX, e.clientY)) hold = { by: 'pointer', t: 0, x: e.clientX, y: e.clientY, fired: false };
   };
   const onMove = (e: PointerEvent) => {
-    if (down) { const dx = e.clientX - down.x; down.moved += Math.abs(dx) + Math.abs(e.clientY - down.y); if (Math.abs(dx) > 1) wheel.turn(dx * .006); down.x = e.clientX; down.y = e.clientY; e.stopPropagation(); }
+    // (AG2) a drag turns the wheel round its middle as the finger goes round it (near the middle: sideways turns it)
+    if (down) { const dx = e.clientX - down.x, L = wheel.layout; down.moved += Math.abs(dx) + Math.abs(e.clientY - down.y);
+      if (Math.hypot(e.clientX - L.x, e.clientY - L.y) > L.piece * .6 && Math.hypot(down.x - L.x, down.y - L.y) > L.piece * .6) { let d = Math.atan2(-(e.clientY - L.y), e.clientX - L.x) - Math.atan2(-(down.y - L.y), down.x - L.x); d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 1e-4) wheel.turn(d); }
+      else if (Math.abs(dx) > 1) wheel.turn(-dx * .006);
+      down.x = e.clientX; down.y = e.clientY; e.stopPropagation(); }
+    else if (wheel.isOpen && e.pointerType === 'mouse') wheel.hover(e.clientX, e.clientY);
     if (hold && hold.by === 'pointer' && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 26 && !hold.fired) hold = null;
   };
   const onUp = (e: PointerEvent) => {
@@ -161,8 +166,9 @@ export function buildPiecesPlace(o: PiecesOpts) {
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
     const m = new T.Mesh(new T.CircleGeometry(.13, 32), new T.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.renderOrder = 45; m.visible = false; root.add(m); return m; })();
   let stopMic: (() => void) | null = null, micPulse = 0;
-  const micAt = () => { const c0 = chest(), r = new T.Vector3(1, 0, 0).applyQuaternion(o.camera.quaternion), u = new T.Vector3(0, 1, 0).applyQuaternion(o.camera.quaternion); return c0.addScaledVector(r, 1.25).addScaledVector(u, -.72); };
-  const onMicMark = (x: number, y: number) => { if (!micMark.visible) return false; pv.copy(micMark.position).project(o.camera); const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 30; };
+  // (AG2) low on the wheel's right, just outside it, sized like a small piece
+  const micAt = () => { const c0 = chest(), r = new T.Vector3(1, 0, 0).applyQuaternion(o.camera.quaternion), u = new T.Vector3(0, 1, 0).applyQuaternion(o.camera.quaternion), L = wheel.layout; return c0.addScaledVector(r, (L.r * .9 + L.piece * .55) * L.wpp).addScaledVector(u, (L.lift - L.r * .75) * L.wpp); };
+  const onMicMark = (x: number, y: number) => { if (!micMark.visible) return false; pv.copy(micMark.position).project(o.camera); const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < Math.max(22, wheel.layout.piece * .3); };
   function heardWords(text: string) {
     for (const w of text.toLowerCase().split(/[^a-z]+/).filter(Boolean)) {
       const p = list().find(q => q.word === w || q.word === w.replace(/s$/, '')); if (p && !wheel.row.includes(p) && wheel.add(p)) sfx.tap();
@@ -227,7 +233,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
       flash = Math.max(0, flash - dt * 2.5);
       wheel.glow(Math.max(gather.holdK, flash, hold && !hold.fired ? hold.t / .35 * .6 : 0));
       wheel.tick(dt, list());
-      micMark.visible = canListen && wheel.openness > .5; if (micMark.visible) { micPulse += dt; micMark.position.copy(micAt()); micMark.quaternion.copy(o.camera.quaternion); micMark.scale.setScalar(stopMic ? 1.15 + Math.sin(micPulse * 8) * .12 : 1); }
+      micMark.visible = canListen && wheel.openness > .5; if (micMark.visible) { micPulse += dt; micMark.position.copy(micAt()); micMark.quaternion.copy(o.camera.quaternion); micMark.scale.setScalar((stopMic ? 1.15 + Math.sin(micPulse * 8) * .12 : 1) * wheel.layout.piece * .5 * wheel.layout.wpp / .26); }
       if (!wheel.isOpen && stopMic) { stopMic(); stopMic = null; }
       if (ghost) { ghost.t += dt; ghost.obj.rotation.y += dt * .4; ghost.label.position.copy(ghost.at).setY(ghost.at.y + Math.sin(ghost.t * 2) * .04); ghost.label.quaternion.copy(o.camera.quaternion); setHolo(ghost.label.material as T.Material, { opacity: wheel.openness }); ghost.obj.visible = wheel.openness > .3; }
       tickMovers(dt);
