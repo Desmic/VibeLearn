@@ -102,6 +102,7 @@ export function createBodyMotion(o: {
   let ovMixer: T.AnimationMixer | null = null, ov: { name: string; a: T.AnimationAction; o: OverOpts } | null = null, ovK = 0, ovWant = 0;
   const ovBones = o.order.map(b => ({ b, share: OVER_SHARE[b.name] ?? 0, q: new T.Quaternion() })), ovQ = new T.Quaternion(), ovHips = new T.Vector3();
   const ovActs: Record<string, T.AnimationAction> = {};
+  const allBones = [...new Set(Object.values(bones))].map(b => ({ b, s: { p: new T.Vector3(), q: new T.Quaternion(), k: new T.Vector3() } }));
   const me: BodyMotion = {
     mixer, actions, gaze,
     get overing() { return ov && ovWant > 0 ? ov.name : null; },
@@ -156,7 +157,14 @@ export function createBodyMotion(o: {
           const k = ovK * ovK * (3 - 2 * ovK);
           for (const x of ovBones) { if (!x.share) { x.b.quaternion.copy(x.q); continue; } ovQ.copy(x.b.quaternion); x.b.quaternion.copy(x.q).slerp(ovQ, x.share * k); }
           hips.position.copy(ovHips);
-        } else if (ovWant === 0) { ov.a.stop(); ov = null; }
+        } else if (ovWant === 0) {
+          // (task GL1, Astra's AV3 seat 341) stopping the over-clip's last action makes three's mixer write back every bone it
+          // bound as it was when the over-clip began (restoreOriginalState): a body that sat down meanwhile stood up for one
+          // frame. This frame's pose is kept across the stop.
+          for (const b of allBones) { b.s.p.copy(b.b.position); b.s.q.copy(b.b.quaternion); b.s.k.copy(b.b.scale); }
+          ov.a.stop(); ov = null;
+          for (const b of allBones) { b.b.position.copy(b.s.p); b.b.quaternion.copy(b.s.q); b.b.scale.copy(b.s.k); }
+        }
       }
       look0.keep(); hipsAt.copy(hips.position);
       blend.apply(dt);

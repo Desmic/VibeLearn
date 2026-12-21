@@ -13,6 +13,8 @@ import { inputMode } from './kit/input-mode';
 import { tapGuard } from './kit/tap-guard';
 import { sayingsInWorld } from './kit/sayings';
 import { buildSignInset } from './sign-inset';
+/** (task GL1) the level of a townsperson's line said in passing (speakAt), and the named cast whose lines keep their own */
+const PASSING_GAIN = .2, NAMED_VOICES = new Set(['Mira', 'Zip', 'Warden', 'Elder']);
 
 // Player guidance shared by every beat and every future subject's game:
 // one goal line, one beacon in the world (with an edge arrow when it is off
@@ -404,7 +406,9 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     set zipClarity(k: number) { zipClarity = k; },
     /** say a line aloud from a point in the world without a bubble (townsfolk greetings): seconds it lasts, 0 if unvoiced */
     speakAt(speaker: string, text: string, at: T.Vector3) { said(speaker, text); if (!voice?.has(speaker, text)) return 0; const position = placeVoice(at);
-      if (speaker === 'folk1' && text.includes('testing tower')) position.gain *= .2;
+      // (AV3 put the folk1 testing-tower line at .2, about 14 dB down; task GL1: Astra then heard the next passer, ~259 s, about
+      // 14 dB more forward than it) every townsperson's line said in passing sits at that one level (the named cast keep theirs)
+      if (!NAMED_VOICES.has(speaker)) position.gain *= PASSING_GAIN;
       void voice.play(speaker, text, { channel: 'bark', ...position }); const d = voice.duration(speaker, text); voicedAt.push({ at: at.clone(), until: voiceClock + d }); if (voicedAt.length > 6) voicedAt.shift(); return d; },
     /** who is speaking now and where (read-only, task P1-V2 for the court's lamps): the world point of each line on screen
      *  (a speaker's bubble, a passing line) and of each voiced line said without a bubble while it plays; a fresh array */

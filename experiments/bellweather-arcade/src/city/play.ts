@@ -210,13 +210,14 @@ export function buildPlay(o: PlayOpts) {
   let framedLetters = false;
   function frameMaking(shot?: { pos: T.Vector3; look: T.Vector3 }) {
     // The run owns the first creation. Only loose letters use the post-camera hook.
-    if (!detail || !!shot !== !!detail.thing) return false;
+    if (!detail) { clearLens(null); return false; }
+    if (!!shot !== !!detail.thing) return false;
     const { origin, axis, thing, letters } = detail, elapsed = clock - detail.start;
     const z = o.zip(), cam = o.camera as T.PerspectiveCamera;
     if (!cam.isPerspectiveCamera || (window as any).__vlRun?.phase === 'scene' ||
         z.distanceToSquared(origin) > .16 || elapsed > (thing ? 3.4 : 2.3) ||
         (thing && (phase !== 'all' || thing.gone || !thing.members.length)) || (letters && phase !== 'lost')) {
-      detail = null; return false;
+      detail = null; clearLens(null); return false;
     }
     const aim = z.clone(), tan = Math.tan(cam.fov * Math.PI / 360);
     if (thing && shot) {
@@ -232,12 +233,27 @@ export function buildPlay(o: PlayOpts) {
     } else if (letters?.length) {
       // A nearby actor can otherwise reclaim the court's shallow focus mid-drop.
       (window as unknown as { __vlCourtScene?: { release(): void } }).__vlCourtScene?.release();
-      const first = letters[0].m.position, last = letters[letters.length - 1].m.position;
-      aim.lerp(first, .4).lerp(last, .29).setY(z.y + 1.04);
-      const range = Math.max(2.6, (first.distanceTo(last) + 1) / (1.45 * tan * cam.aspect));
+      // (task GL1) the row lies to one side of him now (dropLetters): the shot holds him and the whole row, centred across
+      // the lens on the span of the two, a little beyond him toward the row
+      const first = letters[0].m.position, last = letters[letters.length - 1].m.position, right = new T.Vector3(-axis.z, 0, axis.x);
+      const across = (p: T.Vector3) => (p.x - z.x) * right.x + (p.z - z.z) * right.z, along = (p: T.Vector3) => (p.x - z.x) * axis.x + (p.z - z.z) * axis.z;
+      const lo = Math.min(0, across(first), across(last)), hi = Math.max(0, across(first), across(last));
+      aim.addScaledVector(right, (lo + hi) / 2).addScaledVector(axis, (along(first) + along(last)) / 4).setY(z.y + 1.04);
+      const range = Math.max(2.6, (hi - lo + 1.2) / (1.45 * tan * cam.aspect));
       cam.position.copy(aim).addScaledVector(axis, -range).setY(z.y + 3.05);
+      clearLens(cam.position, Math.hypot(z.x - cam.position.x, z.z - cam.position.z) - .4);
     } else return false;
     cam.lookAt(aim); return true;
+  }
+  // (task GL1, Astra's AV3 blocks150: the "long" sign's glowing word, its drifting copy and its pink streamer crossed the letters'
+  // shot) while the shot holds, the places words are met that stand nearer the lens than he does are not drawn; back after it
+  const lensHid: T.Object3D[] = [];
+  function clearLens(cam: T.Vector3 | null, near = 0) {
+    for (const x of lensHid) x.visible = true; lensHid.length = 0;
+    if (!cam) return;
+    const hide = (x: T.Object3D | null, at: T.Vector3) => { if (x && x.visible && Math.hypot(at.x - cam.x, at.z - cam.z) < near) { x.visible = false; lensHid.push(x); } };
+    for (const S of sources) { hide(S.obj, S.at); hide(S.word, S.at); }
+    for (const d of drifts) hide(d.m, d.m.position);
   }
   function made(t: Thing, at: T.Vector3) {
     sfx.made(materialOf(t.word, t.kind)); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
@@ -272,10 +288,21 @@ export function buildPlay(o: PlayOpts) {
     if (!chars.length) return false;
     const gap = problems.find(P => P.p.id === 'gap');
     const atGap = gap && !gap.solved && !hop && Math.hypot(z.x - gap.p.at[0], z.z - gap.p.at[2]) < gap.p.reach;
-    const near = phase === 'words' ? 2.1 : 1.3, at = new T.Vector3(z.x + fx0 * near, z.y + 1.4, z.z + fz0 * near), side = new T.Vector3(fz0, 0, -fx0);
-    // (task PL4, AV1: the blocks hid Mira's page and clipped the frame's foot) a little further out, and to the side away from her page
-    if (groundPage && pageState === 'ground' && !atGap) { const pg = groundPage.position, s = (pg.x - z.x) * side.x + (pg.z - z.z) * side.z; at.addScaledVector(side, s > 0 ? -1.3 : 1.3); }
-    const bs = blocks.drop(chars, at, col, side); sfx.air();
+    // (task GL1, Astra's AV3 blocks150: BRIDGE read EGDIRB, the last block stood in him, the first in a planter) the row is laid
+    // first letter to last along the looking camera's right, so it reads left to right; it lies to one side of him with its near
+    // end .8 m clear of him, a step or more ahead, on ground he could stand on, and (PL4, AV1) off Mira's page: of the two sides
+    // and three distances, the one with most of its blocks on open ground
+    const right = new T.Vector3(-fz0, 0, fx0), span = chars.length * .55, pg = groundPage && pageState === 'ground' ? groundPage.position : null;
+    let at = new T.Vector3(z.x + fx0 * 1.3, z.y + 1.4, z.z + fz0 * 1.3), best = -1e9;
+    for (const fwd of phase === 'words' ? [2.1, 2.7, 1.6] : [1.3, 1.9, 2.5]) for (const s of [1, -1]) {
+      const c = new T.Vector3(z.x + fx0 * fwd + right.x * s * (span / 2 + .8), z.y + 1.4, z.z + fz0 * fwd + right.z * s * (span / 2 + .8));
+      let score = -fwd * .05;
+      for (let i = 0; i < chars.length; i++) { const k = chars.length > 1 ? i / (chars.length - 1) - .5 : 0, x = c.x + right.x * k * span, q = c.z + right.z * k * span;
+        if (o.walkable(x, q) && o.walkable(x + fx0 * .35, q + fz0 * .35) && o.walkable(x - fx0 * .35, q - fz0 * .35)) score += 1;
+        if (pg && Math.hypot(x - pg.x, q - pg.z) < .7) score -= 1.5; }
+      if (score > best) { best = score; at = c; }
+    }
+    const bs = blocks.drop(chars, at, col, right); sfx.air();
     if (!framedLetters && phase === 'lost' && !atGap && bs.length) {
       framedLetters = true;
       detail = { start: clock, origin: z.clone(), axis: new T.Vector3(fx0, 0, fz0), letters: bs };
@@ -455,7 +482,11 @@ export function buildPlay(o: PlayOpts) {
     const z = o.zip(), y = o.zipYaw();
     if (o.line.isOpen && o.line.text.trim()) {
       const c = letterCreature({ word: o.line.text.trim().slice(0, 14), plan: 'wings', colour: '#ffffff', seed: 3 });
-      if (settled) c.root.position.set(z.x + Math.sin(y) * 1.4 + Math.cos(y) * 1.5, z.y + .3, z.z + Math.cos(y) * 1.4 - Math.sin(y) * 1.5); else c.root.position.set(z.x - Math.sin(y) * 1.6, z.y + .6, z.z - Math.cos(y) * 1.6); root.add(c.root); c.tick(.3, o.camera, 0); c.whiten(1); c.freeze(true); frozen.push({ obj: c.root, c });
+      // (task GL1, Astra's AV3 "a c": at full size 1.5 m beside him it filled the lens in the scene's reverse shots) in a directed
+      // scene the half-made line goes white where, and at the size, the rest of what he made was settled: small, out to his side
+      if (settled) { const to = settleSpot(settledN); c.root.position.set(to.x, g() + .12, to.z); c.root.scale.setScalar(.32); settledN++; }
+      else c.root.position.set(z.x - Math.sin(y) * 1.6, z.y + .6, z.z - Math.cos(y) * 1.6);
+      root.add(c.root); c.tick(.3, o.camera, 0); c.whiten(1); c.freeze(true); frozen.push({ obj: c.root, c });
       o.line.close(false);
     }
     const newest = things.filter(t => !t.gone).slice(-1)[0];
@@ -481,17 +512,20 @@ export function buildPlay(o: PlayOpts) {
   let lostAt = 0;
   // (task PL4, Astra's AV1: the player's cloud and star stood in front of the Warden's mask) for a directed scene, what he has
   // made comes down, small, and goes aside behind him, out of the court's sight lines; rides stop
-  let settled = false;
+  let settled = false, settledN = 0;
+  const settleAway = new T.Vector3();
   const settling: { m: Member; from: T.Vector3; to: T.Vector3; u: number; s0: number; s1: number }[] = [];
+  /** the k-th settled place: well out to his sides, a little behind (the low shots look up past him from behind: behind him is in front of the lens) */
+  function settleSpot(k: number) {
+    const z = o.zip(), back = new T.Vector3(z.x - settleAway.x, 0, z.z - settleAway.z).normalize(), side = new T.Vector3(back.z, 0, -back.x), sd = k % 2 ? 1 : -1, row = Math.floor(k / 2);
+    let to = new T.Vector3(z.x + back.x * (.6 + row * .8) + side.x * sd * (5.2 + row * .9), g(), z.z + back.z * (.6 + row * .8) + side.z * sd * (5.2 + row * .9));
+    for (let r = 5.2; r > 2 && !o.walkable(to.x, to.z); r -= .6) to = new T.Vector3(z.x + back.x * .6 + side.x * sd * r, g(), z.z + back.z * .6 + side.z * sd * r);
+    return to;
+  }
   function settle(away: T.Vector3) {
-    settled = true; if (riding) { o.ride(null); riding = null; }
-    const z = o.zip(), back = new T.Vector3(z.x - away.x, 0, z.z - away.z).normalize(), side = new T.Vector3(back.z, 0, -back.x);
-    let i = 0;
+    settled = true; settleAway.copy(away); if (riding) { o.ride(null); riding = null; }
     for (const t of things) { if (t.gone) continue;
-      for (const m of t.members) { const k = i++, sd = k % 2 ? 1 : -1, row = Math.floor(k / 2);
-        // well out to his sides, a little behind (the low shots look up past him from behind: behind him is in front of the lens)
-        let to = new T.Vector3(z.x + back.x * (.6 + row * .8) + side.x * sd * (5.2 + row * .9), g(), z.z + back.z * (.6 + row * .8) + side.z * sd * (5.2 + row * .9));
-        for (let r = 5.2; r > 2 && !o.walkable(to.x, to.z); r -= .6) to = new T.Vector3(z.x + back.x * .6 + side.x * sd * r, g(), z.z + back.z * .6 + side.z * sd * r);
+      for (const m of t.members) { const to = settleSpot(settledN++);
         m.body.mode = 'owned'; m.grow = null;
         settling.push({ m, from: m.holder.position.clone(), to, u: 0, s0: m.holder.scale.x, s1: Math.min(m.holder.scale.x, .32) }); } }
   }

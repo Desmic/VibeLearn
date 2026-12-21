@@ -227,7 +227,9 @@ export const COURT_ACTORS: CourtActor[] = [
     ] } },
 
   // A child listening to it: all question, the whole body. Pulls at the old woman's sleeve, bounces, tilts; laughs first.
-  { id: 'child', seed: 115, at: [2.2, 4.68], face: -.75, scale: .64, sound: { kind: 'hum', notes: [72, 74, 76, 79, 76], every: 2.2 }, rest: 'asking', follows: 'rider',
+  // (task GL1, Astra's AV3 pair040: her feet and the woman's hem met the channel's water) both moved .44 m off the channel,
+  // keeping their places to each other: the child was .36 m from its middle line (in the water), now .8; the woman .47, now .91
+  { id: 'child', seed: 115, at: [2.48, 4.34], face: -.75, scale: .64, sound: { kind: 'hum', notes: [72, 74, 76, 79, 76], every: 2.2 }, rest: 'asking', follows: 'rider',
     // (task AN4) on every other turn, waiting for the next telling, they cannot keep still: hopping on the spot (ExcitedWalk)
     clips: [{ at: 9.2, clip: 'ExcitedWalk', opts: { speed: 1.1, blend: .45, from: .1 }, every: 2, on: 1 }, { at: 11.9, stop: true, every: 2, on: 1 }],
     lens: { side: -1.6, lift: .25, aim: 'woman', mix: .45 },
@@ -253,7 +255,7 @@ export const COURT_ACTORS: CourtActor[] = [
 
   // An old woman beside them (board 7): laughs half a beat after the others, a hand to her chest, then smooths her sleeve
   // where the child pulled it.
-  { id: 'woman', seed: 116, at: [1.85, 4.25], face: -1.2, sound: { kind: 'hum', notes: [55, 57, 59, 62, 59, 57], every: 3.6 }, rest: 'fond', follows: 'rider',
+  { id: 'woman', seed: 116, at: [2.13, 3.91] /* (GL1: was 1.85, 4.25) */, face: -1.2, sound: { kind: 'hum', notes: [55, 57, 59, 62, 59, 57], every: 3.6 }, rest: 'fond', follows: 'rider',
     lens: { side: -1.6, lift: .25, aim: 'child', mix: .5 },
     // (task AN2) she listens (a captured listening, its weight on one hip) while he tells it, and when he goes quiet she
     // nods him on (Agree); her laugh and her sleeve stay her own
