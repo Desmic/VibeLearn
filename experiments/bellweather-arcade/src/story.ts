@@ -1016,7 +1016,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
   const tickMarks = (dt: number) => {
     const z = o.zip(), free = beat !== 'fly' && !(g.cardOpen || ending >= 0 || isle.busy || loom.active || chime.active || flight.active || voiceMoment.active || engine.active || loomRing.active || lockRing.active || bardRing.active || knot.active || knot3.active);
     for (const k of marks) {
-      const d = Math.hypot(z.x - k.at.x, z.z - k.at.z), near = d < 45 && Math.abs(z.y - k.at.y) < 6 && beat !== 'fly';
+      // (task WO1) the run's Gate is not the old game's isle: her lantern stays away (the run clears the isle of the old game)
+      const d = Math.hypot(z.x - k.at.x, z.z - k.at.z), near = d < 45 && Math.abs(z.y - k.at.y) < 6 && beat !== 'fly' && beat !== 'run';
       if (near !== k.l.root.visible) { k.l.root.visible = near; if (near && !k.solid) { k.solid = true; o.solid(k.at.x, k.at.z, .22); } }
       if (!near) continue;
       k.l.tick(dt);
@@ -1944,7 +1945,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   if (runMode) run = buildFirstRun({ scene, camera: o.camera, host: o.host, zip: o.zip, zipYaw: () => o.zipYaw?.() ?? 0, teleport: o.teleport, walkable: o.walkable,
     bark: (id, at, sec, tone) => story.bark(id, at, sec, tone), anchor: (n, at) => g.anchor(n, at), clearGoal: () => goal(null, null), quietAll: () => g.quiet(),
     life: () => life() as Record<string, unknown> | undefined, folk, mira: mira ?? null, warden: courtWarden,
-    feel: (n, secs) => zipFeels(n as Parameters<typeof zipFeels>[0], secs), zipLook: o.zipLook, zipVoice: o.zipVoice, music: o.music,
+    feel: (n, secs) => zipFeels(n as Parameters<typeof zipFeels>[0], secs), zipLook: o.zipLook, zipVoice: o.zipVoice, zipPulse: o.zipPulse, music: o.music,
     isle: { landing: isle.landing, gateAt: isle.gateAt, cameraBlockers: isle.cameraBlockers }, enterIsland: o.enterIsland });
   return {
     /** (task SC2) the run's state for main.ts (the court under the Warden, the play held); null off the run */

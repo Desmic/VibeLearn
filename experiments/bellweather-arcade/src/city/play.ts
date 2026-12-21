@@ -76,7 +76,7 @@ export function buildPlay(o: PlayOpts) {
   const bark = (s: string, secs = 3) => { if (!s || (runGen !== null && runGen !== sayGen)) return; o.guide.quiet('Zip'); o.guide.bark('Zip', s, secs); };
   // the town's voice comes from near the thing it is about
   let townAt = new T.Vector3(); o.guide.anchor('Town', () => townAt.clone().setY(townAt.y + 1.6));
-  const town = (lines: string[], at: T.Vector3) => { if (clock - townT < 5 || phase !== 'all') return; townT = clock; townAt.copy(at); setTimeout(() => o.guide.bark('Town', pick(lines), 2.4, { ambient: true } as any), 900); };
+  const town = (lines: string[], at: T.Vector3) => { if (clock - townT < 5 || phase !== 'all' || regained) return; townT = clock; townAt.copy(at); setTimeout(() => o.guide.bark('Town', pick(lines), 2.4, { ambient: true } as any), 900); };
 
   // ── the world of made things ──
   const world = thingWorld({
@@ -108,6 +108,7 @@ export function buildPlay(o: PlayOpts) {
   function say(text: string) {
     sayGen++;
     if (inwardPlace.open) { inwardPlace.sayTyped(text); return; }   // (task PF3: here he can only say what is offered)
+    if (phase === 'all') api.onSaid?.(text);   // (task WO1) the run hears the first thing he says aloud once his words are back
     const words = freeWords(o.spec, text), content = words.filter(w => !fillers.has(w));
     pushRibbon(words.filter(w => !fillers.has(w)));
     if (content.length) lastSentence = content.slice(0, 6);
@@ -203,14 +204,55 @@ export function buildPlay(o: PlayOpts) {
     made(t, at!);
     if (r.guessed) bark(`${word}? I made a ${r.thing}.`, 2.6);
   }
+  // Two short reaction shots. Keep both subjects in frame, including an airborne first creation.
+  // The shot ends on movement, another making or a directed scene. Never steer the player.
+  let detail: { start: number; origin: T.Vector3; axis: T.Vector3; thing?: Thing; letters?: Block[] } | null = null;
+  let framedLetters = false;
+  function frameMaking(shot?: { pos: T.Vector3; look: T.Vector3 }) {
+    // The run owns the first creation. Only loose letters use the post-camera hook.
+    if (!detail || !!shot !== !!detail.thing) return false;
+    const { origin, axis, thing, letters } = detail, elapsed = clock - detail.start;
+    const z = o.zip(), cam = o.camera as T.PerspectiveCamera;
+    if (!cam.isPerspectiveCamera || (window as any).__vlRun?.phase === 'scene' ||
+        z.distanceToSquared(origin) > .16 || elapsed > (thing ? 3.4 : 2.3) ||
+        (thing && (phase !== 'all' || thing.gone || !thing.members.length)) || (letters && phase !== 'lost')) {
+      detail = null; return false;
+    }
+    const aim = z.clone(), tan = Math.tan(cam.fov * Math.PI / 360);
+    if (thing && shot) {
+      const m = thing.members[0], p = m.holder.position;
+      const top = Math.max(2.1, p.y - z.y + m.body.height);
+      aim.lerp(p, .5).setY(z.y + (top + .45) * .5);
+      const side = new T.Vector3(axis.z, 0, -axis.x);
+      const range = Math.max(2.6, (top + .25) / (1.78 * tan), (Math.hypot(z.x - p.x, z.z - p.z) + m.body.radius * 2) / (1.4 * tan * cam.aspect));
+      shot.pos.copy(aim).addScaledVector(side, range).addScaledVector(axis, range * .38);
+      shot.pos.y += .28;
+      shot.look.copy(aim);
+      return true;
+    } else if (letters?.length) {
+      // A nearby actor can otherwise reclaim the court's shallow focus mid-drop.
+      (window as unknown as { __vlCourtScene?: { release(): void } }).__vlCourtScene?.release();
+      const first = letters[0].m.position, last = letters[letters.length - 1].m.position;
+      aim.lerp(first, .4).lerp(last, .29).setY(z.y + 1.04);
+      const range = Math.max(2.6, (first.distanceTo(last) + 1) / (1.45 * tan * cam.aspect));
+      cam.position.copy(aim).addScaledVector(axis, -range).setY(z.y + 3.05);
+    } else return false;
+    cam.lookAt(aim); return true;
+  }
   function made(t: Thing, at: T.Vector3) {
     sfx.made(materialOf(t.word, t.kind)); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
-    if (phase === 'all' && madeCount === 0) api.onFirstMade?.(at.clone());
+    detail = null;
+    if (phase === 'all' && madeCount === 0) {
+      const origin = o.zip().clone();
+      detail = { start: clock, origin, axis: at.clone().sub(origin).setY(0).normalize(), thing: t };
+      api.onFirstMade?.(at.clone());
+    }
     if (phase === 'all') api.onMade?.(at.clone());
     if (phase === 'all') { if (madeCount === 0) later(1.8, () => town(PLAY_TOWN.made, at)); else town(PLAY_TOWN.made, at); madeCount++; madeAt = freeT; }
     if (phase === 'words') checkProblems(t);
     if (pageState === 'loose') checkPage(t);
   }
+  let regained = false;   // (task WO1) his words came back when the seal opened
   let madeCount = 0, freeT = 0, madeAt = 0;   // (21 Dec) seconds of real play with all his words (the film does not count), and when he last made
   function unmake(t: Thing, toLetters: boolean) {
     t.gone = true;
@@ -234,6 +276,10 @@ export function buildPlay(o: PlayOpts) {
     // (task PL4, AV1: the blocks hid Mira's page and clipped the frame's foot) a little further out, and to the side away from her page
     if (groundPage && pageState === 'ground' && !atGap) { const pg = groundPage.position, s = (pg.x - z.x) * side.x + (pg.z - z.z) * side.z; at.addScaledVector(side, s > 0 ? -1.3 : 1.3); }
     const bs = blocks.drop(chars, at, col, side); sfx.air();
+    if (!framedLetters && phase === 'lost' && !atGap && bs.length) {
+      framedLetters = true;
+      detail = { start: clock, origin: z.clone(), axis: new T.Vector3(fx0, 0, fz0), letters: bs };
+    }
     if (atGap) stones(bs, gap!);
     return !!atGap;
   }
@@ -871,6 +917,8 @@ export function buildPlay(o: PlayOpts) {
   if (params.get('ag1') === 'trap') later(1.5, () => { lose(); trap.close(); });   // (test: the loss and the trap, no scene)
 
   const api = {
+    frameMaking,
+    get framingLetters() { return !!detail?.letters; },
     root, world, get phase() { return phase; }, pieces, trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: pageState, at: pagePos.toArray().map(v => +v.toFixed(2)), ground: groundPage && pageState === 'ground' ? groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
     get met() { return [...met]; }, get borrowed() { return [...borrowed.entries()]; },
@@ -885,6 +933,11 @@ export function buildPlay(o: PlayOpts) {
     onPageCaught: null as null | ((how: string, word: string) => void), onLost: null as null | (() => void), onCrossed: null as null | (() => void),
     /** (task PL4) the seal is broken: the run goes on to the Gate */
     onSealOpen: null as null | (() => void),
+    /** (task WO1) a line he says with all his words (the run listens for the first one after they come back) */
+    onSaid: null as null | ((text: string) => void),
+    /** (task WO1) the space opens: every word is his again (the say line makes as in the morning; the town's voice stays away) */
+    regain() { if (phase !== 'lost' && phase !== 'words') return; phase = 'all'; regained = true; madeCount = Math.max(1, madeCount); },
+    get regained() { return regained; },
     /** (round 2) the first thing made (the run shows his face near) */
     onFirstMade: null as null | ((at: T.Vector3) => void),
     /** every thing made while he has all his words (the court's people may answer it) */
@@ -941,6 +994,7 @@ export function buildPlay(o: PlayOpts) {
   let hushed = false, hushShown = false;
   let standY: number | null = null;
   (window as any).__vlPlay = api;
+  (window as any).__vlFilm?.attachPlayCamera?.();
   return api;
 }
 export type Play = ReturnType<typeof buildPlay>;

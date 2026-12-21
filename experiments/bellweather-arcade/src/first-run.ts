@@ -32,6 +32,8 @@ export interface FirstRunOpts {
   mira: T.Object3D | null; warden: CourtWarden | null;
   feel: (name: string | null, secs?: number) => void; zipLook?: (w: T.Vector3 | null) => void; zipVoice?: (taken: boolean) => void;
   music?: { hold?: (level: number, secs: number) => void };
+  /** (task WO1) a pulse of light through his ring */
+  zipPulse?: (k: number) => void;
   isle: { landing: T.Vector3; gateAt: T.Vector3; cameraBlockers: T.Object3D[] }; enterIsland: (b: T.Object3D[]) => void;
 }
 type Shot = { pos: T.Vector3; look: T.Vector3; cut: number; rate: number; raw: true; shake: number };
@@ -244,12 +246,13 @@ export function buildFirstRun(o: FirstRunOpts) {
     o.scene.traverse(x => { if (/^(left-lantern|finds|light-flight|gate-puzzle)$/.test(x.name)) x.visible = false; });
   };
   const ask = () => { if (asked) return; asked = true;
-    const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const a = o.bark('gate_ask', 'answer', 2.4);
-      later(Math.max(2.4, a) + F.end.dark, () => { setVeil(1, 1.6, '#000'); phase = 'end'; quietTo = 1; quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
+    // (task WO1) if he has said nothing since his voice came back, this answer is the first thing he says aloud
+    const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const first = aloudArmed; aloud(o.isle.gateAt.clone().setY(o.zip().y), () => { const a = o.bark('gate_ask', 'answer', 2.4);
+      later(Math.max(2.4, a) + F.end.dark + (first ? A.breathe : 0), () => { setVeil(1, 1.6, '#000'); phase = 'end'; quietTo = 1; quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
         // (round 2, FL1) the lab's own shot (a monitor in a dim room, the two lines in it) in place of the text over black
         const LAB = (window as unknown as { __vlLab?: { play?: (id?: string) => void; onDone?: (() => void) | null; playing?: boolean } }).__vlLab;
         if (LAB?.play && !/[?&]lab=0\b/.test(location.search)) { later(1.7, () => { LAB.onDone = () => { labDone = true; }; LAB.play!(); }); return; }
-        F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }); };
+        F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }); }); };
 
   let labDone = false;
   // (round 2, ZC4) Zip's named faces, and a near lens on his face for the two moments that need it read (the first making;
@@ -257,9 +260,34 @@ export function buildFirstRun(o: FirstRunOpts) {
   const express = (n: string | null, s?: number) => (window as unknown as { __vlZipV3?: { express?: (n: string | null, s?: number) => void } | null }).__vlZipV3?.express?.(n, s);
   const faceV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 }; let faceUntil = 0; const faceTo = new T.Vector3();
   const faceShot = (toward: T.Vector3, secs = 2.2) => { faceTo.copy(toward); faceUntil = performance.now() / 1000 + secs; faceV.cut = ++cut; };
-  const faceNow = () => { if (performance.now() / 1000 > faceUntil) return null; const z = o.zip();
+  const faceNow = () => {
+    // The first creation moves. Play holds its two-shot on the game clock until Zip walks away.
+    if (phase === 'play') {
+      const maker = play() as { frameMaking?: (shot: Shot) => boolean } | null;
+      return maker?.frameMaking?.(faceV) ? faceV : null;
+    }
+    if (performance.now() / 1000 > faceUntil) return null; const z = o.zip();
     tmp.set(faceTo.x - z.x, 0, faceTo.z - z.z); if (tmp.lengthSq() < .01) tmp.set(0, 0, -1); tmp.normalize(); side.set(tmp.z, 0, -tmp.x);
     faceV.pos.copy(z).addScaledVector(tmp, 1.25).addScaledVector(side, .35).setY(z.y + 1.0); faceV.look.copy(z).setY(z.y + .92); return faceV; };
+  // (task WO1) his speech comes back as the seal opens (F.aloud); the first thing he says aloud afterwards lands: a held
+  // breath in the place, the lens near his face, wonder at his own voice and then delight, the world's sound back with him
+  const A = F.aloud; let aloudArmed = false, breath = false, released = false, aloudUntil = -1;
+  const regainSpeech = () => {
+    if (aloudArmed || released || phase !== 'after') return;
+    o.zipVoice?.(false); (play() as unknown as { regain?: () => void } | null)?.regain?.(); o.zipPulse?.(1);
+    express('wonder', .8); later(A.settle, () => { if (aloudArmed) express(null, 1.4); });
+    aloudArmed = true; breath = true; quietTo = A.hush; quietRate = 1 / A.hushIn; o.music?.hold?.(.15, A.hushIn);
+  };
+  /** the first thing he says aloud with his voice back (toward: what he says it to); `then` (the line itself) comes after the beat */
+  const aloud = (toward: T.Vector3, then?: () => void) => {
+    if (!aloudArmed) { then?.(); return false; }
+    aloudArmed = false; aloudUntil = t + A.rest; faceShot(toward, A.face); express('wonder', .25); o.zipPulse?.(1);
+    later(A.beat, () => { then?.(); breath = false; released = true; quietTo = 0; quietRate = 1 / A.release; o.music?.hold?.(1, A.release); sfx.cadence(); later(.35, () => sfx.chime()); o.feel('happy', 2.4); });
+    later(A.beat + A.delight, () => express('delight', .5));
+    later(A.rest, () => express(null, 1.4));
+    return true;
+  };
+  const ahead = () => { const z = o.zip(), y = o.zipYaw(); return new T.Vector3(z.x - Math.sin(y) * 2, z.y, z.z - Math.cos(y) * 2); };
   const api = {
     get phase() { return phase; },
     /** (test) the lab's shot has ended */
@@ -300,14 +328,17 @@ export function buildFirstRun(o: FirstRunOpts) {
         const prevCaught = p.onPageCaught as ((h: string, w: string) => void) | null, prevOpen = p.onSealOpen as (() => void) | null;
         p.onPageCaught = (h: string, w: string) => { prevCaught?.(h, w); caught = true; thingsAt = (play()?.things.length ?? 0); };
         // (task PL4) crossing the gap leads on to the pool and the seal; the Gate comes when the seal opens
-        p.onSealOpen = () => { prevOpen?.(); if (phase === 'after') { sealOpenAt = t; later(1.5, () => express('resolve', .6)); } };
+        // (task WO1) as it gives, his voice and his words come back (the place holds its breath until he first speaks)
+        p.onSealOpen = () => { prevOpen?.(); if (phase === 'after') { sealOpenAt = t; later(A.back, regainSpeech); } };
+        p.onSaid = () => { if (aloudArmed && (phase === 'after' || phase === 'gate')) aloud(ahead()); };
         // (round 2, ZC4) the first making: his delight, seen near
-        p.onFirstMade = (at: T.Vector3) => { express('delight', .35); later(3, () => express(null, 1)); faceShot(at, 2.2); };
+        p.onFirstMade = () => { express('delight', .35); later(3, () => express(null, 1)); faceV.cut = ++cut; };
         // the court's people see what he makes (one near looks and laughs, one sitting near stands and claps); the thing stays the play's
         p.onMade = (at: T.Vector3) => { later(1.1, () => { if (phase === 'play') court()?.offer(at, null, 9); }); };
       }
       if (from === 'warden') later(2, come);
-      if (from === 'gate') { phase = 'after'; later(1, toGate); }
+      // (task WO1) the shortcut delivers the Gate as the run does: his words back, the place holding its breath for his answer
+      if (from === 'gate') { phase = 'after'; regainSpeech(); later(1, toGate); }
     },
     tick(dt: number) {
       t += dt; if (phase === 'scene') play()?.settleTick(dt);
@@ -349,12 +380,12 @@ export function buildFirstRun(o: FirstRunOpts) {
       // the dome, the drain, the quiet, the glyphs
       domeK += (domeTo - domeK) * Math.min(1, dt / (domeTo > domeK ? D.rise : D.fall) * 2.2); if (dome.visible) { domeMat.uniforms.uC.value.copy(dome.position); domeMat.uniforms.uK.value = domeK; domeMat.uniforms.uT.value = t; if (domeTo === 0 && domeK < .01) dome.visible = false; }
       state.drain = drainTo > state.drain ? Math.min(drainTo, state.drain + dt / 4.2) : Math.max(drainTo, state.drain - dt / 3);
-      if (phase === 'after' && sceneT < 0) quietTo = Math.max(F.after.later, quietTo - dt * (F.after.quiet - F.after.later) / F.after.secs);
+      if (phase === 'after' && sceneT < 0 && !breath && !released) quietTo = Math.max(F.after.later, quietTo - dt * (F.after.quiet - F.after.later) / F.after.secs);
       state.quiet = quietTo > state.quiet ? Math.min(quietTo, state.quiet + dt * quietRate) : Math.max(quietTo, state.quiet - dt * quietRate);
       tickLifts(dt);
       if (veilK !== veilTo) { veilK = veilTo > veilK ? Math.min(veilTo, veilK + dt * veilRate) : Math.max(veilTo, veilK - dt * veilRate); veil.style.opacity = (veilK * veilK * (3 - 2 * veilK)).toFixed(3); }
       for (const l of labLines) if (l.k < 1) { l.k = Math.min(1, l.k + dt / 1.2); l.el.style.opacity = l.k.toFixed(3); }
-      if (phase === 'after' && sealOpenAt >= 0 && veilTo === 0) { const z = o.zip(); if (z.z < F.end.onto || t - sealOpenAt > F.end.wait) { sealOpenAt = -1; toGate(); } }
+      if (phase === 'after' && sealOpenAt >= 0 && veilTo === 0 && t >= aloudUntil /* WO1: never across his first word aloud */) { const z = o.zip(); if (z.z < F.end.onto || t - sealOpenAt > F.end.wait) { sealOpenAt = -1; toGate(); } }
       if (phase === 'gate') { gateT += dt; const z = o.zip(), Gt = o.isle.gateAt; if (!asked && (Math.hypot(z.x - Gt.x, z.z - Gt.z) < F.end.near || gateT > F.end.ask)) ask(); }
       (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
     },

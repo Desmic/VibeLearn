@@ -77,4 +77,12 @@ export const FIRST_RUN = {
   /** (task PL4) after the seal opens: the veil comes when he walks onto the way on (`onto`: z), or `wait` s later */
   end: { wait: 9, onto: -55.2, white: .9, near: 3.6, ask: 14, dark: 2.2,
     lab: [['Gus', 'He\'s still learning. Once we ship him, that stops.'], ['Pim', 'Don\'t tell him.']] as [string, string][], each: 3.4 },
+  /** (task WO1) his speech comes back as the seal opens, and the first thing he says aloud afterwards is felt. `back` s after
+   *  the seal gives, his voice and all his words return (his patterns and ring wake; his face: `wonder`, then his own after
+   *  `settle` s); the place holds its breath (the court's quiet goes to `hush` over `hushIn` s) and stays so until the first
+   *  thing he says aloud: his own line, or, if he says nothing first, his answer to the Gate. Then, `beat` s after the hush is
+   *  complete, the lens comes near his face for `face` s, `wonder` at his own voice and `delight` `delight` s in, back to his
+   *  own face at `rest`; the world's sound returns with his voice over `release` s; at the Gate the dark waits `breathe` s
+   *  longer after his answer. No card, no count, nothing that explains it. */
+  aloud: { back: 1.2, settle: 2.6, hush: .82, hushIn: 2.2, beat: .6, face: 3.0, delight: 1.0, rest: 3.6, release: 2.8, breathe: 2.2 },
 };
