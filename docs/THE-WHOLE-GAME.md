@@ -283,34 +283,38 @@ said. So the pieces are drawn as the town's glyphs and real things, in the paint
 can be that game, played with her in the court before the Warden comes, and grown in the second world, where the
 pieces and the ring's length are the subject.
 
-### 2.10 Not only words: every way a mind can be shown something (Desmic, 21 December; the detail is Claude's proposal)
+### 2.10 Not only words: pieces of several kinds, all of them the game's own (Desmic, 21 December)
 
 "not only words, we can use emojis, we can use a screenshot, we can use a picture, we can use a rough sketch of
 something ... think of the current AI landscape. We have video generators, we have image gen, we have word
-generators ... we should not restrict the game to only one thing."
+generators ... we should not restrict the game to only one thing." And, correcting a first write-up that let the
+player draw and bring in anything: "It is not really that open-ended. So everything the player can use in game. So
+we will provide those things in game, they can do some things in game to produce words or images or any screenshots
+of even scenes or screenshot of somebody, let's say crying or ... a person running".
 
-The player is Zip's human side (section 2.9), and people show each other things in more ways than talking. So:
+**So.** The pieces the player arranges (section 2.9) are of several kinds, as today's models take several kinds of
+thing in. Every one of them comes from the game: provided by it, or produced by something the player does in it.
+Nothing is drawn freehand or brought in from outside.
 
-| The way in | What the player does | What it is in the world |
-| --- | --- | --- |
-| **Words** | says them aloud, or picks them on the wheel | his ribbon and ring, as now |
-| **Signs** | sets a few of the town's glyphs in a row | the arranging game (2.9) |
-| **A sketch** | draws a rough shape with a finger, the mouse or a stick | a line of light drawn in the air in front of him; he looks at it, guesses what it is, and makes his guess |
-| **A picture** | frames something in the world and shows it to him ("like this") | he looks where the player points; the thing seen becomes a piece he can use, change or copy |
-| **Movement** | acts a thing out with the stick or the body of the phone | a later one: a made thing takes the motion shown to it |
+| Kind of piece | How the player comes by it (the detail is Claude's proposal) |
+| --- | --- |
+| **A word** | heard from someone, read off a page, or met on a thing; it joins the ribbon, as now |
+| **A sign** | one of the town's glyphs of light, found in the air or given |
+| **A picture of a thing** | by looking closely at it: the kite, the bell, the bird |
+| **A captured moment** | by being there when it happens and holding it: a person crying, a person running, a wave breaking, a scene as it stood |
+| **A sketch** | found or given: a child's chalk drawing, a builder's outline |
 
-**One rule keeps them one game.** Whatever the way in, he *reads* it, and reading is a guess: the likeliest thing a
-rough circle on a stick could be. The guess shows as ghosts before it is made, the same ghosts as for the next
-word, so the first idea of the path holds for a sketch exactly as for a sentence, and a bad drawing is as funny as
-a wrong word. The ways mix: a sketch of a boat and the word "glass" is a glass boat.
+**What they are for.** A moment is a piece like any other and goes in the row with words and signs: the running
+person and "kite" is a kite that runs; the crying person shown to a closed door is something the door's keeper
+cannot refuse; a picture of the bell beside "many" is a ring of bells. Zip reads the whole row and the world
+answers (2.9). Which pieces a place needs sends the player out to look, listen and be present, which is the
+story's own subject, done as play.
 
-**What is real and what is drawn.** His words are already a real next-word model. A sketch can be read by a small
-real recogniser running in the page (shapes to the nearest things he knows), never by a table of answers; a
-picture of the world can be read from what is truly in view. Nothing is sent to an outside service while playing.
+**Kept true to the story.** Capturing a person's moment is noticing, not taking: it leaves them as they were, and
+it is the opposite of what the Warden does. Nobody's feeling is a meter or a currency; a moment is one piece, used
+where it means something.
 
-**Order of building.** Words first (built), then signs and the wheel, then the sketch (it suits a phone's finger
-and a mouse equally, and needs no microphone), then the picture. The first level stays words and the first row of
-signs; a sketch could first appear at the Gate or in the second world.
+**Order of building.** Words (built), then signs and the wheel, then pictures of things, then captured moments.
 
 ## 3. The path: eight ideas, each with a power whose rule is the idea
 
