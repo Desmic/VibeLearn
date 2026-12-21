@@ -93,6 +93,10 @@ export const PLAY_ACT_LOOK = { biggerTo: 11, biggerSecs: 1.6, manyCount: 12, rid
 export const PLAY_PAGE = {
   centre: [1, 0, 1] as [number, number, number], wander: [5.5, 5.5] as [number, number], height: [2.6, 4.2] as [number, number], speed: .55,
   reachSlack: 2.2,
+  /** when Mira's page comes loose (21 Dec, Desmic: the player must have time to enjoy the power; a quick player had about
+   *  seven seconds of it). Seconds are of real play, never of the opening film: after `made` things and `after` s, a
+   *  breath (`breath` s) after the last making; or by itself at `alone` s */
+  loose: { made: 4, after: 60, breath: 2.5, alone: 100 },
   catches: [
     { how: 'fetch', when: { flies: .5 }, line: 'It went and got it. Good… whatever you are.' },
     { how: 'fetch', when: { alive: .7 }, line: 'It jumped for it! Caught!' },

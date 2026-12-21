@@ -205,11 +205,11 @@ export function buildPlay(o: PlayOpts) {
     sfx.made(materialOf(t.word, t.kind)); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
     if (phase === 'all' && madeCount === 0) api.onFirstMade?.(at.clone());
     if (phase === 'all') api.onMade?.(at.clone());
-    if (phase === 'all') { if (madeCount === 0) later(1.8, () => town(PLAY_TOWN.made, at)); else town(PLAY_TOWN.made, at); madeCount++; if (madeCount === 2 && pageState === 'waiting') later(2.5, loosePage); }
+    if (phase === 'all') { if (madeCount === 0) later(1.8, () => town(PLAY_TOWN.made, at)); else town(PLAY_TOWN.made, at); madeCount++; madeAt = freeT; }
     if (phase === 'words') checkProblems(t);
     if (pageState === 'loose') checkPage(t);
   }
-  let madeCount = 0;
+  let madeCount = 0, freeT = 0, madeAt = 0;   // (21 Dec) seconds of real play with all his words (the film does not count), and when he last made
   function unmake(t: Thing, toLetters: boolean) {
     t.gone = true;
     for (const m of t.members) {
@@ -889,8 +889,9 @@ export function buildPlay(o: PlayOpts) {
       inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt);
       if (inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
       tickSources(dt); tickWordsOn(dt); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
-      // the page comes loose by itself if the player has not made two things in a while
-      if (phase === 'all' && pageState === 'waiting' && clock > 40) loosePage();
+      // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
+      if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;
+      if (phase === 'all' && pageState === 'waiting') { const L = PLAY_PAGE.loose; if ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone) loosePage(); }
       // (round 2) while the story holds a close lens on people, the play's tags and marks stand down
       if (hushed !== hushShown) { hushShown = hushed; for (const S of sources) if (S.word) S.word.visible = !hushed; for (const q of puzzled.values()) q.visible = !hushed; for (const m of fanGlyphs.values()) m.visible = !hushed; }
       if (hushed) for (const d of drifts) d.m.visible = false;
