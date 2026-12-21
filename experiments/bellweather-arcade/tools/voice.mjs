@@ -113,7 +113,10 @@ function mp3Seconds(buf) {
   return +(samples / rate).toFixed(2);
 }
 
-const hasFfmpeg = () => spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+// (22 Dec) ffmpeg: VL_FFMPEG, else the copy unpacked under the repo's assets/third-party/ffmpeg (git-ignored), else the PATH's
+const FFMPEG = process.env.VL_FFMPEG ?? (() => { const d = '../../assets/third-party/ffmpeg'; if (!existsSync(d)) return 'ffmpeg';
+  const b = readdirSync(d).map(n => path.join(d, n, 'bin', 'ffmpeg.exe')).find(f => existsSync(f)); return b ?? 'ffmpeg'; })();
+const hasFfmpeg = () => spawnSync(FFMPEG, ['-version'], { stdio: 'ignore' }).status === 0;
 // Game copy: trim silence at both ends, even out loudness, mono MP3 at 40 kbps (small for phones)
 function encode(key, tempo = 1) {
   const src = path.join(MASTERS, `${key}.wav`), out = path.join(DIR, `${key}.mp3`);
@@ -121,7 +124,7 @@ function encode(key, tempo = 1) {
   // (12 Dec) half a second of silence is added first: ffmpeg 6.1's silenceremove never finishes on a master that ends
   // without any (the game copy is the same: the end trim below takes the padding off again)
   const af = 'apad=pad_dur=0.5,silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.04:stop_periods=-1:stop_duration=0.42:stop_threshold=-42dB:stop_silence=0.42,areverse,silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.08,areverse,loudnorm=I=-18:TP=-2:LRA=11' + (tempo !== 1 ? `,atempo=${tempo}` : '');   // a character's pace (cast data): pitch kept
-  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-af', af, '-ac', '1', '-ar', '24000', '-b:a', '40k', out], { encoding: 'utf8' });
+  const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', src, '-af', af, '-ac', '1', '-ar', '24000', '-b:a', '40k', out], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error('ffmpeg: ' + (r.stderr || '').slice(0, 300));
   return { file: `${key}.mp3`, dur: mp3Seconds(readFileSync(out)) };
 }
@@ -160,7 +163,7 @@ for (const l of todo) {
 const clips = {};
 const ff = hasFfmpeg();
 for (const l of lines) {
-  const fresh = flag('--reencode') && (!only || l.speaker === only) || todo.includes(l) || !old[l.key] || !existsSync(path.join(DIR, old[l.key]?.file ?? '-'));
+  const fresh = flag('--reencode') && (!only || l.speaker === only) && (!keys || keys.includes(l.key)) || todo.includes(l) || !old[l.key] || !existsSync(path.join(DIR, old[l.key]?.file ?? '-'));
   if (!fresh && old[l.key]) { clips[l.key] = old[l.key]; continue; }
   if (!hasMaster(l)) continue;
   if (!ff) continue;
