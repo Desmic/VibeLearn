@@ -13,7 +13,7 @@ export const FILM = {
 
   // ── Board 1: the lab. Black; a small room heard; their lines as plain text (no voice clips exist); a key pressed ──
   lab: {
-    font: '400 clamp(13px, 3.1vh, 17px)/1.55 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace',
+    font: '400 clamp(13px, 2.45vh, 28px)/1.55 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace',
     ink: '#d9d6cf', name: '#8f8a80',
     lines: [
       { at: .5, who: 'GUS', text: 'The last one scored ninety-nine on helpful.' },
@@ -172,6 +172,10 @@ export const FILM = {
       // (FL2 third pass: panned a little left and closer, the old isle at the right edge out of frame)
       { t: 59.6, p: { at: 'zipEyes', off: [-1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [.3, -.38, -.28] }, fov: 31 },
       { t: 62.6, p: { at: 'zipEyes', off: [-1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [.3, -.25, -.28] }, fov: 30 },
+    ] as FilmKey[] },
+    { id: 'shore', from: 62.6, keys: [
+      { t: 62.6, p: [-2.15, 1.56, 3.12], l: [-.42, 1.64, 6.5], fov: 48 },
+      { t: 65, p: [-2.04, 1.52, 3.37], l: [-.35, 1.68, 6.5], fov: 48 },
     ] as FilmKey[] },
   ],
 };

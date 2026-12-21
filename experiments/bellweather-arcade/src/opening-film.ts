@@ -39,9 +39,10 @@ css.textContent = `
 .vl-film-black{position:absolute;inset:0;background:#000}
 .vl-film-iris{position:absolute;inset:0;opacity:0}
 .vl-film-text{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:.5em;
-  width:min(78vw,620px);margin:0 auto;font:${FILM.lab.font};color:${FILM.lab.ink};letter-spacing:.01em}
+  width:min(78vw,max(620px,36em));margin:0 auto;font:${FILM.lab.font};color:${FILM.lab.ink};letter-spacing:.01em}
 .vl-film-text p{margin:0;opacity:0}
-.vl-film-in > :not(#world):not(.vl-film-layer):not(#loading){animation:vl-film-in 1.6s ease-out both}
+/* Fade only the controls. Animating opacity on the run's transparent full-screen veil flashes white. */
+.vl-film-in > :is(#pause,.stick-zone,.stick-base,.stick-knob,.say-line){animation:vl-film-in 1.6s ease-out both}
 @keyframes vl-film-in{from{opacity:0}to{opacity:1}}
 .vl-film-text b{display:inline-block;width:3.6em;color:${FILM.lab.name};font-weight:400;letter-spacing:.08em}
 `;
@@ -53,7 +54,10 @@ const text = document.createElement('div'); text.className = 'vl-film-text';
 const mist = document.createElement('div'); mist.className = 'vl-film-iris';
 layer.append(mist, iris, black, text);
 const mount = () => { const app = document.getElementById('app'); if (!app) return false; app.insertBefore(layer, document.getElementById('loading')); return true; };
-if (P.get('film') === '1') { if (!mount()) addEventListener('DOMContentLoaded', mount); document.getElementById('app')?.classList.add('vl-film'); }
+// Cover the default city start too, including the wait for the cast after loading.
+const startsWithFilm = P.get('film') === '1' || (P.get('level') === 'city' && P.get('title') === '0' &&
+  P.get('film') !== '0' && !P.get('run') && !P.get('beat') && P.get('play') !== 'old');
+if (startsWithFilm) { if (!mount()) addEventListener('DOMContentLoaded', mount); document.getElementById('app')?.classList.add('vl-film'); }
 else layer.style.display = 'none';
 
 // ── the film ──
@@ -136,7 +140,8 @@ function frame(elapsed: number) {
   // the hand-over: the lens comes down behind his shoulder into the game's own, and the film is the game
   const H = cast?.handover;
   if (H && t >= H.at) {
-    const k = smooth(H.at, H.at + H.secs, t);
+    // The water and the walk face opposite ways. Cut on control instead of travelling through his head.
+    const k = t >= H.at + H.secs ? 1 : 0;
     cam.position.lerpVectors(lens.p, gameP, k); cam.quaternion.copy(cam.quaternion).slerp(gameQ, k);
     const f = lens.fov + (gameFov.v - lens.fov) * k; if (Math.abs(cam.fov - f) > .01) { cam.fov = f; cam.updateProjectionMatrix(); }
     if (k >= 1) finish();
@@ -156,9 +161,14 @@ function solid() {
 }
 function unsolid() { for (const r of subjects) delete r.userData.shotSubject; subjects.clear(); }
 
-function hook(g: Game) {
-  const m = g.mood as (Game['mood'] & { __fl1?: boolean }) | null;
-  if (m && !m.__fl1) { const orig = m.tick.bind(m); m.tick = (e, at, c) => { frame(e); return orig(e, at, c); }; m.__fl1 = true; return true; }
+// The same post-camera slot frames an object in play. The film always takes precedence.
+function hook(mood: Game['mood']) {
+  const m = mood as (Game['mood'] & { __fl1?: boolean }) | null;
+  if (m && !m.__fl1) { const orig = m.tick.bind(m); m.tick = (e, at, c) => {
+    if (playing) frame(e);
+    else if (W.__vlPlay?.frameMaking?.()) c.updateMatrixWorld();
+    return orig(e, at, c);
+  }; m.__fl1 = true; return true; }
   return !!m;
 }
 
@@ -172,12 +182,15 @@ function findGame(): Game | null {
 // the people's clips (the same file the game loads; the browser has it) for the film's real old man
 let clips: T.AnimationClip[] | null = null, clipsAsked = false;
 function play() {
+  if (!layer.isConnected) mount();
+  layer.style.display = '';
+  document.getElementById('app')?.classList.add('vl-film');
   const g = findGame(); if (!g) { setTimeout(play, 150); return; }
   if (playing) return;
   if (!clipsAsked) { clipsAsked = true; preloadPeople(['elder']); loadBakedClips('/characters/zip-ual-clips.json').then(c => { clips = c; }, () => { clips = []; }); }
   if (!clips) { setTimeout(play, 100); return; }
   game = g; if (!layer.isConnected) mount(); layer.style.display = ''; document.getElementById('app')?.classList.add('vl-film', 'cutscene');
-  if (!hook(g)) { console.warn('[film] no sky tick to ride: the film cannot hold the lens'); }
+  if (!hook(g.mood)) { console.warn('[film] no sky tick to ride: the film cannot hold the lens'); }
   sound = filmSound(); buildShots();
   // (task OA1) the level's own wall of water when the level has one (src/city/court-place.ts), so board 2 shows the wall the
   // player then stands beside; the film's own only where the level has none
@@ -208,7 +221,7 @@ function finish() {
 }
 
 const api = {
-  play, skip,
+  play, skip, attachPlayCamera: () => hook(W.__vlMood),
   get onDone() { return onDone; }, set onDone(f: (() => void) | null) { onDone = f; },
   /** where the film is (for probes) */
   get t() { return +t.toFixed(2); }, get playing() { return playing; }, get handed() { return handed; },

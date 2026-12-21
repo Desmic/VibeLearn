@@ -110,10 +110,11 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
   const project = (p: T.Vector3) => { v.copy(p).project(camera); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, behind: v.z > 1 }; };
 
   const layout = (L: Line) => {
-    const face = faceOf(L), tall = H > W, px = (tall ? spec.xHeightTall : spec.xHeight) * (L.thought ? spec.thoughtScale : 1) / xr(face);
+    const scale = L.style === 'line' && !L.touch ? T.MathUtils.clamp(H / 640, 1, 1.7) : 1;
+    const face = faceOf(L), tall = H > W, px = scale * (tall ? spec.xHeightTall : spec.xHeight) * (L.thought ? spec.thoughtScale : 1) / xr(face);
     g.font = fontOf(px, face); L.px = px;
     const kind = L.style === 'line' ? spec.kind : 'light';
-    const strung = kind === 'strung', space = g.measureText(' ').width * (strung ? 1.6 : kind === 'light' ? 1.25 : 1), maxW = Math.min(spec.maxWpx, W * (tall ? spec.maxWTall : spec.maxW)) * (L.thought ? .8 : 1);
+    const strung = kind === 'strung', space = g.measureText(' ').width * (strung ? 1.6 : kind === 'light' ? 1.25 : 1), maxW = Math.min(spec.maxWpx * scale, W * (tall ? spec.maxWTall : spec.maxW)) * (L.thought ? .8 : 1);
     const lh = px * (kind === 'paint' ? 1.3 : strung ? 1.95 : 1.22), indent = L.style === 'bells' ? px * 1.15 : 0;
     const words: Word[] = []; let x = indent, row = 0, bw = 0, i = 0;
     // (a label's or the bells' rows break where its text does; any row also wraps at the width)
@@ -145,7 +146,12 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
         layout(L); L.reveal = revealOf(L, q.len, q.voiced); lines.set(id, L);
       } else { L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; if (L.leaving) { L.leaving = false; L.tl = 0; } }
     }
-    for (const [id, L] of lines) if (!seen.has(id) && !L.leaving) {
+    for (const [id, L] of lines) if (!seen.has(id)) {
+      // A fading sentence must not displace the same speaker's next line after a cut.
+      if (L.who && L.len && !L.thought && input.some(q => q.voiced && !q.thought && q.who === L.who)) {
+        lines.delete(id); continue;
+      }
+      if (L.leaving) continue;
       // The target has moved or gone. Never fade an old instruction over the next usable one.
       if (L.touch && L.pin) lines.delete(id);
       else { L.leaving = true; L.tl = 0; }
@@ -173,6 +179,10 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     const bw = L.bw + padX * 2, bh = L.bh + padY * 2, gp = spec.gap * (L.thought ? .7 : 1);
     const pp = L.pin?.();
     if (pp) { L.x = Math.min(W - 6 - bw, Math.max(6, pp.x - bw / 2)); L.y = Math.min(H - 6 - bh, Math.max(6, pp.y - bh / 2)); L.placed = true; L.mouth = null; return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY }; }
+    // Keep the entire stroke inside the picture, even when faces occupy both corners.
+    const spoken = L.len > 0 && L.style === 'line' && !L.thought;
+    const inset = spoken ? Math.max(12, L.px * .6) : 6;
+    const bar = spoken && host.classList.contains('cutscene') ? H * .075 + inset : inset;
     const a = L.at?.(); let P = a ? project(a) : null;
     let off = !P || P.behind || P.x < 0 || P.x > W || P.y < 0 || P.y > H;
     if (P && P.behind) P = { x: W - P.x, y: H * .3, behind: true };
@@ -181,7 +191,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     // placed once, then held still while it is read: only a speaker who has moved far on screen takes the line along
     // (P1-H2: a speaker who has moved more than a little takes the line along at once, whole, so it never stays where it now
     // covers someone: 5% of the view's width, 36 px at least)
-    if (L.placed && Math.hypot(ax - L.ax, ay - L.ay) < Math.max(36, W * .05)) {
+    if (L.placed && L.y >= bar && L.y + bh <= H - bar && Math.hypot(ax - L.ax, ay - L.ay) < Math.max(36, W * .05)) {
       const held = { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
       if (!taken.some(q => area(held, q) > 0) && !avoid.some(q => q.movingFace && area(held, q) > 0)) return held;
     }
@@ -191,6 +201,24 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     const C: [number, number, number][] = [
       [ax + gp, ay - bh - gp * .2, 1], [ax - gp - bw, ay - bh - gp * .2, -1], [ax - bw / 2, ay - bh - gp, 0],
       [ax + gp * 1.4, ay - bh * .5, 1], [ax - gp * 1.4 - bw, ay - bh * .5, -1], [ax - bw / 2, ay + gp * 2.2, 0]];
+    if (spoken) {
+      // A long lens can project the crown above the picture. Try the closest clear row over the eyes.
+      for (const box of L.face) {
+        const mx = (box.x0 + box.x1) / 2;
+        const above = Math.max(bar, box.y0 - bh - gp), below = box.y1 + gp;
+        C.unshift([mx - bw / 2, above, 0], [mx - bw / 2, below, 0],
+          [box.x1 + gp, box.y0, 1], [box.x0 - gp - bw, box.y0, -1]);
+        // A foreground shoulder can block one end of a long line. Slide along the
+        // speaker's row before resorting to an unconnected corner of the frame.
+        for (const q of avoid) {
+          if (q.x1 < mx && q.x1 + gp + bw <= W - inset)
+            C.push([q.x1 + gp, above, 1], [q.x1 + gp, below, 1]);
+          if (q.x0 > mx && q.x0 - gp - bw >= inset)
+            C.push([q.x0 - gp - bw, above, -1], [q.x0 - gp - bw, below, -1]);
+        }
+      }
+      C.unshift([Math.max(inset, Math.min(W - inset - bw, ax - bw / 2)), Math.max(bar, ay - bh - gp), 0]);
+    }
     // (a thought kept out of the middle third: it may also go just above or below that third, over its thinker)
     const mid: AirRect | null = L.thought && spec.thoughtOffMid ? { x0: W / 3, y0: H / 3, x1: W * 2 / 3, y1: H * 2 / 3 } : null;
     if (mid) for (const y of [H / 3 - bh - 4, H * 2 / 3 + 4, H / 3 - bh * 2 - 10]) C.push([ax - bw / 2, y, 0], [6, y, -1], [W - 6 - bw, y, 1]);
@@ -207,9 +235,10 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     }
     let best = C[0], bs = 1e18;
     for (const c of C) {
-      let x = c[0], y = c[1]; const cx = Math.min(W - 6 - bw, Math.max(6, x)), cy = Math.min(H - 6 - bh, Math.max(6, y));
+      let x = c[0], y = c[1]; const cx = Math.min(W - inset - bw, Math.max(inset, x)), cy = Math.min(H - bar - bh, Math.max(bar, y));
       const r = { x0: cx, y0: cy, x1: cx + bw, y1: cy + bh };
       let s = Math.hypot(cx - x, cy - y) * 3 + Math.abs(cy + bh / 2 - ay) * .15 + Math.abs(cx + bw / 2 - ax) * .1;
+      if (spoken) s += Math.hypot(cx + bw / 2 - ax, cy + bh / 2 - ay) * 1.5;
       for (const q of avoid) s += area(r, q) * (q.movingFace ? 160 : 40);
       for (const q of taken) s += area(r, q) * (crowd ? 160 : 40);
       for (const q of corners) s += area(r, q) * 8;

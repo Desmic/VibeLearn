@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { placePredictions, prediction } from '../kit/inward-ring';
 import { sfx } from '../sfx';
 import type { Guide } from '../guide';
 import type { Ngram } from '../kit/ngram';
@@ -54,17 +55,17 @@ export function buildSeal(o: SealOpts) {
 
   // its ghosts: pale violet glyphs over it, brightest first and largest
   const ghostM = new Map<string, T.Mesh>();
-  function drawGhosts(gs: { word: string; share: number }[], k: number, t: number) {
+  function drawGhosts(gs: { word: string; share: number }[], k: number) {
     const keep = new Set(gs.map(x => x.word));
     for (const [w, m] of ghostM) if (!keep.has(w)) { m.removeFromParent(); m.geometry.dispose(); (m.material as T.Material).dispose(); ghostM.delete(w); }
-    gs.forEach((gh, i) => {
+    const row = gs.map((gh, i) => {
       let m = ghostM.get(gh.word);
-      if (!m) { m = glyph(gh.word, { height: .7, color: '#e6dcff', intensity: 1.5, backing: true }); /* (task PL4: on dark backing; its own arc over the seal, apart from his) */ (m.material as T.Material).depthTest = false; m.renderOrder = 34; root.add(m); ghostM.set(gh.word, m); }
-      const a = [0, -.55, .55][i] ?? 0;   // on an arc over the disc's top
-      m.position.set(at.x + Math.sin(a) * 3.1, g() + 2.4 + Math.cos(a) * 3.1 + Math.sin(t * 2 + i) * .05, at.z + .6); m.quaternion.copy(o.camera.quaternion);
-      m.scale.setScalar((.7 + gh.share * .9 + (i === 0 ? .2 : 0)) * k);
-      setHolo(m.material as T.Material, { color: i === 0 ? '#f2ecff' : '#b9a2ff', intensity: i === 0 ? 1.7 : 1 + gh.share * .6, opacity: k * (i === 0 ? 1 : .75) });
+      if (!m) { m = prediction(gh.word, '#e6dcff'); root.add(m); ghostM.set(gh.word, m); }
+      setHolo(m.material as T.Material, { color: i === 0 ? '#f2ecff' : '#c7b5ff',
+        intensity: i === 0 ? .72 + gh.share * .1 : .66, opacity: k * (i === 0 ? 1 : .86) });
+      return m;
     });
+    placePredictions(o.camera, mouth().setY(g() + 5.5), row, [.32, .38], k);
   }
 
   // ── the duel ──
@@ -107,12 +108,12 @@ export function buildSeal(o: SealOpts) {
   let held: { m: T.Mesh; t: number } | null = null;
   function hold(w: string, c: string) {
     if (held) { held.m.removeFromParent(); held.m.geometry.dispose(); (held.m.material as T.Material).dispose(); }
-    const m = glyph(w, { height: 1.05, color: c, intensity: 1.6, backing: true }); (m.material as T.Material).depthTest = false; m.renderOrder = 36; root.add(m); held = { m, t: 0 };
+    const m = prediction(w, c); (m.material as T.Material).depthTest = false; m.renderOrder = 36; root.add(m); held = { m, t: 0 };
   }
   function tickHeld(dt: number) {
     if (!held) return; held.t += dt; const k = held.t < .35 ? held.t / .35 : held.t > 2.6 ? Math.max(0, 1 - (held.t - 2.6) / .5) : 1;
-    held.m.position.copy(mouth()).setY(g() + 3.6 + held.t * .08); held.m.quaternion.copy(o.camera.quaternion); held.m.scale.setScalar(.6 + .4 * Math.min(1, held.t / .35));
-    setHolo(held.m.material as T.Material, { opacity: k }); if (held.t > 3.1) { held.m.removeFromParent(); held = null; }
+    placePredictions(o.camera, mouth(), [held.m], [.225, .225], .7 + .3 * Math.min(1, held.t / .35));
+    setHolo(held.m.material as T.Material, { opacity: k }); if (held.t > 3.1) { held.m.removeFromParent(); held.m.geometry.dispose(); (held.m.material as T.Material).dispose(); held = null; }
   }
   function giveBack() {
     // the taken words come back at the end of the duel (won), or lie by him (lost)
@@ -171,8 +172,8 @@ export function buildSeal(o: SealOpts) {
       const gs = duel && state === 'exchange' && !opening ? duel.ghosts(3) : [];
       // its next word grows brighter as its beat comes
       const tot = gs.reduce((n, x) => n + x.count, 0) || 1;
-      drawGhosts(gs.map((x, i) => ({ word: x.word, share: x.count / tot * (i === 0 ? .6 + .4 * beatClock / SEAL.beat : 1) })), state === 'exchange' ? 1 : 0, clock);
-      if (state === 'exchange' && duel && (opening || !gs.length) && duel.next()) drawGhosts([{ word: duel.next()!, share: .9 }], 1, clock);
+      drawGhosts(gs.map((x, i) => ({ word: x.word, share: x.count / tot * (i === 0 ? .6 + .4 * beatClock / SEAL.beat : 1) })), state === 'exchange' ? 1 : 0);
+      if (state === 'exchange' && duel && (opening || !gs.length) && duel.next()) drawGhosts([{ word: duel.next()!, share: .9 }], 1);
     },
     /** set by the game: whether he may meet it yet */
     ready: null as null | (() => boolean),

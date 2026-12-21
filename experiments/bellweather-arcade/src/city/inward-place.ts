@@ -284,7 +284,7 @@ export function buildInward(o: InwardOpts) {
       if (open && dark && !flying.length && !timers.length && fadedSaid !== words().join(' ')) { fadedSaid = words().join(' '); o.bark(INWARD_LINES.faded.replace('{w}', dark.word), 3); }
       const rb = ribbon.map(r => ({ id: r.id, word: r.word, mine: o.met.has(r.word), inner: Math.min(1, .35 + (o.metCount.get(r.word) ?? 1) * .18) }));
       const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-10).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
-      ring.update(dt, z, open, rb, knows, open ? ghosts : []);
+      ring.update(dt, z, open, rb, knows, open ? ghosts : [], api.forceOpen);
       const vis = Math.max(.25, ring.openness);
       locks.forEach((L, i) => { L.root.visible = api.active; L.tick(dt, o.camera, i === opened && open, vis); });
       for (const S of srcs) tickPre(S, z);

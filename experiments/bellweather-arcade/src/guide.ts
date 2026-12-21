@@ -403,7 +403,9 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     /** how clear Zip's (robot) voice is: 0 broken … 1 clean */
     set zipClarity(k: number) { zipClarity = k; },
     /** say a line aloud from a point in the world without a bubble (townsfolk greetings): seconds it lasts, 0 if unvoiced */
-    speakAt(speaker: string, text: string, at: T.Vector3) { said(speaker, text); if (!voice?.has(speaker, text)) return 0; void voice.play(speaker, text, { channel: 'bark', ...placeVoice(at) }); const d = voice.duration(speaker, text); voicedAt.push({ at: at.clone(), until: voiceClock + d }); if (voicedAt.length > 6) voicedAt.shift(); return d; },
+    speakAt(speaker: string, text: string, at: T.Vector3) { said(speaker, text); if (!voice?.has(speaker, text)) return 0; const position = placeVoice(at);
+      if (speaker === 'folk1' && text.includes('testing tower')) position.gain *= .2;
+      void voice.play(speaker, text, { channel: 'bark', ...position }); const d = voice.duration(speaker, text); voicedAt.push({ at: at.clone(), until: voiceClock + d }); if (voicedAt.length > 6) voicedAt.shift(); return d; },
     /** who is speaking now and where (read-only, task P1-V2 for the court's lamps): the world point of each line on screen
      *  (a speaker's bubble, a passing line) and of each voiced line said without a bubble while it plays; a fresh array */
     speakingAt(): T.Vector3[] {

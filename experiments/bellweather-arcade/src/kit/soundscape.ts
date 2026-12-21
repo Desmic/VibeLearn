@@ -198,7 +198,8 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     let b0 = 0; for (let i = 0; i < d.length; i++) { b0 = .985 * b0 + .015 * (Math.random() * 2 - 1); d[i] = b0 * 6; }   // brown-ish
     const wind = ctx.createBufferSource(); wind.buffer = nb; wind.loop = true;
     windFilter = ctx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 500; windFilter.Q.value = .7;
-    windGain = ctx.createGain(); windGain.gain.value = 0; wind.connect(windFilter); windFilter.connect(windGain); windGain.connect(ambBus); wind.start();
+    windGain = ctx.createGain(); windGain.gain.value = 0; const air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = 820;
+    wind.connect(windFilter); windFilter.connect(air); air.connect(windGain); windGain.connect(ambBus); wind.start();
     // water: the falls, far away (white noise, high band, very low)
     const wb = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), w = wb.getChannelData(0);
     for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1;
@@ -330,7 +331,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     if (id === 'note') { add(Q.note.hz, 'sine', 1, g); add(Q.note.hz * 2.003, 'sine', .1, g); g.connect(verb); }
     else if (id === 'thin') { add(Q.thin.hz, 'sine', 1, g); add(Q.thin.hz * 1.0017, 'sine', .5, g); }   // two a hair apart: it breathes, slowly
     else if (id === 'warm') { const lp = ctx!.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 760; lp.connect(g); add(Q.warm.hz, 'triangle', 1, lp); add(Q.warm.hz * 1.5, 'sine', .22, lp); add(Q.warm.hz / 2, 'sine', .35, lp); g.connect(verb); }
-    else { const b = ctx!.createBuffer(1, ctx!.sampleRate * 3, ctx!.sampleRate), d = b.getChannelData(0); let b0 = 0; for (let i = 0; i < d.length; i++) { b0 = .99 * b0 + .01 * (Math.random() * 2 - 1); d[i] = b0 * 8; }
+    else { const b = ctx!.createBuffer(1, ctx!.sampleRate * 19, ctx!.sampleRate), d = b.getChannelData(0); let b0 = 0; for (let i = 0; i < d.length; i++) { b0 = .99 * b0 + .01 * (Math.random() * 2 - 1); d[i] = b0 * 8; }
       src = ctx!.createBufferSource(); src.buffer = b; src.loop = true; const lp = ctx!.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 170; src.connect(lp); lp.connect(g); src.start(); }
     ev('sustain-' + id); return (sus[id] = { g, o, src });
   };
@@ -620,7 +621,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       // (task SC1) quiet: each thing goes in its turn; near: the court narrows to one person (SN1: a little, room left)
       const qk = Math.max(quietK, floorK), gone = (a: number) => 1 - T01((qk - a) / .1), narrow = 1 - .4 * near.level;
       ambBus.gain.setTargetAtTime(narrow * bedK, t, bedK < .05 ? bedSecs / 3 : .6);
-      gustT -= dt; if (gustT <= 0) { gustT = rand(3, 9); windFilter.frequency.setTargetAtTime(rand(300, 900), t, 1.5); }
+      gustT -= dt; if (gustT <= 0) { gustT = rand(3, 9); windFilter.frequency.setTargetAtTime(rand(190, 510), t, 1.5); }
       windGain.gain.setTargetAtTime(LEVEL.wind * (place.wind ?? 0) * (1 + .5 * Math.sin(t * .31) * Math.sin(t * .17)) * gone(.62), t, .8);
       waterGain.gain.setTargetAtTime(LEVEL.water * (place.water ?? 0) * gone(.5), t, 1.2);
       if (gone(.32) > .5 && bedK > .4) {

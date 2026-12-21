@@ -158,9 +158,13 @@ export function buildHudWorld(o: HudWorldOpts) {
   const headPoint = new T.Vector3();
   function avoid(): AirRect[] {
     const out: AirRect[] = [];
+    // Keep speech below the falling letters or both rows of predictions and the final word.
+    const play = (window as unknown as { __vlPlay?: { framingLetters: boolean; inward?: { forceOpen: boolean } } }).__vlPlay;
+    const clear = play?.framingLetters ? .68 : play?.inward?.forceOpen ? .53 : 0;
+    if (clear) out.push({ x0: 0, x1: host.clientWidth, y0: 0, y1: host.clientHeight * clear, movingFace: true });
     // Zip himself (his head and body), and the thing he is about to touch
     const z = o.zip(), a = proj(v.copy(z)), b = proj(new T.Vector3(z.x, z.y + o.zipTop() + .1, z.z));
-    if (a.ok && b.ok) { const w = Math.max(18, (a.y - b.y) * .42); out.push({ x0: b.x - w, y0: b.y - 6, x1: b.x + w, y1: a.y }); }
+    if (a.ok && b.ok) { const w = Math.max(18, Math.min(host.clientHeight * .26, (a.y - b.y) * .42)); out.push({ x0: b.x - w, y0: b.y - 12, x1: b.x + w, y1: a.y, movingFace: true }); }
     // A passing head can cross a settled line without its speaker moving.
     if (air.busy) for (const person of o.bystanders?.() ?? []) {
       if (!person.root.visible || person.root.position.distanceToSquared(o.camera.position) > 225) continue;

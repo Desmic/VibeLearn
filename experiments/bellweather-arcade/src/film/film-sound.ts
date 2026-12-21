@@ -14,7 +14,7 @@ export function filmSound() {
   let noiseBuf: AudioBuffer | null = null;
   const noise = (ctx: AudioContext) => {
     if (noiseBuf) return noiseBuf;
-    const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let last = 0;
+    const n = ctx.sampleRate * 11, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let last = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.2 + w * .08; }   // brown, a little white
     return (noiseBuf = b);
   };
@@ -86,7 +86,7 @@ export function filmSound() {
   return {
     get on() { return !!A; },
     room(secs: number) {
-      bed(.012, secs, 900, 0, .3, .25);
+      bed(.007, secs, 420, 0, .3, .25);
       click(.16, 380, 1.4); click(.08, 540, 1.48);
     },
     key() { click(.38, 2200); click(.23, 750, .018); click(.17, 1600, .09); },
@@ -103,7 +103,7 @@ export function filmSound() {
       if (f === 988) phrase(at + .12, 1.08, .049);
     },
     air(secs: number) {
-      bed(.047, secs + 3, 1320, .36, 1, 3);
+      bed(.034, secs + 3, 630, .48, 1, 3);
       voice(midi(60), .048, 6, 0, 'oh', 1.4, 3);
       phrase(7, 1.47, .037);
     },
@@ -120,9 +120,19 @@ export function filmSound() {
       follow = requestAnimationFrame(firstBreath);
     },
     laugh(at = 0) {
-      [0, .164, .41].forEach((d, i) => {
-        bed(.033 - i * .006, .19, 2400, 0, .025, .16, at + d);
-        voice(midi([65, 66, 63][i] - (at ? 7 : 0)), .024 - i * .005, .165, at + d, 'ah', .032, .13, .24);
+      // A breath catches, then releases in progressively shorter pulses. No sustained choir vowels.
+      if (!A) return;
+      const ctx = A.ctx;
+      [0, .19, .326].forEach((d, i) => {
+        const length = [.15, .11, .085][i], peak = [.016, .011, .006][i];
+        bed(.042 - i * .009, length, 2150, 0, .018, length - .018, at + d);
+        const pulse = out(peak, at + d + .014); if (!pulse) return;
+        const s = ctx.createOscillator(), f = [304, 339, 282][i] * (at ? .78 : 1);
+        s.type = 'triangle'; s.frequency.setValueAtTime(f * .76, pulse.t0);
+        s.frequency.exponentialRampToValueAtTime(f, pulse.t0 + .025);
+        s.frequency.exponentialRampToValueAtTime(f * .55, pulse.t0 + length);
+        s.connect(pulse.g); s.start(pulse.t0);
+        env(pulse.g, pulse.t0, peak, .018, 0, length - .018); keep(pulse.g, [s], pulse.t0 + length);
       });
     },
     /** everything still sounding fades in `secs` */
