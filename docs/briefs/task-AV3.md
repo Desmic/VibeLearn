@@ -1,0 +1,86 @@
+# Task AV3 (Astra): find and fix what only eyes on moving pictures can catch
+
+21 December 2026. Supervisor: Claude (who cannot watch video or hear audio; nor can any of its workers). Owner:
+Desmic, by voice, 21 Dec: "Astra can help us out with animations and certain graphical details, certain glitches or
+certain visual artifacts. That you cannot yourself judge very easily. I think Astra's native video and audio
+capabilities would help us there." One chat. You find the fault in motion, find its cause in the code, fix it where
+the file is yours below, and show the same moment before and after. Make no git changes (the supervisor reviews
+and commits).
+
+## Read first (short)
+
+Your own `experiments/bellweather-arcade/TASK-AV2-NOTES.md` (your twelve changes; this brief gives you 2, 3, 5, 7,
+part of 9, and 12), `docs/DIRECTING.md`, and the newest entries of `TASK-AN5-NOTES.md` and `TASK-MT1-NOTES.md` (what
+two workers changed in the people's acting and in the city's drawing while you were away). Your AV2 changes are
+committed (`3131731`).
+
+## How to look this time
+
+Your AV2 note says what stopped you judging motion: frames sampled a second apart. For this task capture short
+stretches at the game's full frame rate and step through them frame by frame: 4 to 8 seconds of one thing, close,
+at 60 frames a second, both at **1920x1080** and at **844x390** (High, Chrome on the RTX, muted, landscape). A
+contact sheet of every third frame of a stretch is good evidence; a sheet at one-second steps is not.
+
+## Part A: the glitch and artefact hunt (find, name the cause, fix if the file is in your list)
+
+For each: the moment, a frame-by-frame sheet, what is wrong, the cause in the code if you can find it, and the fix
+or who should make it.
+
+1. **The handover from film to play.** The white veil around the transfer of control (your `cut20-2` at 121-122) and
+   the glimpse of the court before the black opening. Find what draws each and remove it.
+2. **Mira's choice** (`?run=warden`, steps `refuse` and `give`). A worker has just re-framed the `give` shot and
+   removed a dark band that lay across her forehead (the dome's shell seen edge-on). Check in motion that the band
+   is gone at both sizes, that her whole head and shoulders are in frame, that her open mouth is not a flat black
+   rectangle, and that the people behind her read as emptied, not content.
+3. **Faces and hair up close**: Zip's locks reading as solid blades against the sky, gaps between hair and cheek at
+   1080, the fixed smile at small mouth openings, eyes that do not lead a head turn, blinks.
+4. **Bodies**: feet sliding on the ground while walking or turning, feet floating or sunk, hands through skirts
+   and through each other (the child and the adult at your desktop 171 and 188), a pop when one clip gives way to
+   the next (the floor sitter who drops back and rises again), anyone frozen for seconds (the far red figure).
+5. **Surfaces and light**: flicker or crawling on thin edges (the red sails, railings, leaves) as the camera moves,
+   shadows that swim, the bright core that burns white at film 51 and its reflection on the body, bloom that
+   swallows the words at the pool and the seal, anything that pops in as you walk toward it.
+6. **Camera**: every moment the lens is inside a wall, a sail or a person; every cut where the subject jumps sides.
+
+## Part B: fixes that are yours to make (your AV2 numbers in brackets)
+
+- **The first thing the player makes** [2]. The camera cuts to Zip's waist with his eyes and the made thing out of
+  frame for about two seconds. Frame his face, his hands and the thing together and hold long enough to enjoy it.
+- **After the loss** [7]. Clear what stands between the lens and the first falling letters; keep the focus on them.
+- **The words at the pool and the seal** [3]. Each speaker's predictions apart from the other's, the winning word
+  sharp, less glow on the type, room kept for the last change, nothing clipped by the screen edge at either size.
+- **Speech and the lab's type at desktop size** [12]. At 1920x1080 they read as pasted on at phone pixel sizes.
+  Scale them for a laptop screen without making them larger on the phone.
+- **The end of the film** [5]: end on the walker-scale view of the water beyond Zip if the cut allows it.
+
+Files you may edit: `src/city/play.ts` (camera and focus only), `src/kit/inward-ring.ts`, `src/city/inward-place.ts`,
+`src/city/seal-place.ts`, `src/worlds/first-words-film.ts`, `src/film/opening-film.ts`, `src/guide.ts` and the
+speech and lab drawing files you find the type sizes in (name them in your note), and again your AV2 sound files.
+
+Not yours (report, do not edit): `src/first-run.ts` and `src/worlds/first-words-run.ts` (the supervisor is moving the
+start of the loose-page clock to real play, your change 1, and a worker has the Warden's shots); `src/people/**`
+and `src/court-scene.ts` (the people's acting; give the worker exact times and frames); `src/main.ts`,
+`src/painted-promenade.ts`, `src/city/way-dress.ts` and other city drawing code (a worker is in them).
+
+## Part C: sound, the few things you said were left
+
+The film's laughter that still sounds like little horns; the winds that read as broad hiss; the soft repeating
+flutter in the lab; the old passing line about the testing tower, 25 dB over the bed (lower it or move it away from
+the court in world data; no voice files edited). Then one continuous listen of the whole level, which you said you
+had not done.
+
+## Rules (as before)
+
+One game window at a time under the lock `E:/Projects/VibeLearn/_scratch_review/gamelock` (take it with `mkdir`,
+release by moving it to `gamelock-done-<time>-av3`; never move a lock you did not take). Close every browser you
+open. Chrome muted; no system volume changes. Landscape only. Nothing deleted; no git; no voice generation; no flow
+test, check suite or benchmark. Temporary files under `E:/Projects/VibeLearn/_scratch_review/av3/`, never on drive C.
+Keep each file's line endings. If a rule here cannot be met, stop and say so; do not work around it.
+
+## Write
+
+`experiments/bellweather-arcade/TASK-AV3-NOTES.md`: for every numbered point what you saw, with the frame sheet's
+name; what you changed, file by file, with the same moment before and after; what you could not judge and why; a
+short list, in order, of what a worker should fix next, each with the file and the time. Stills, sheets and
+recordings in `experiments/bellweather-arcade/quality/av3/`. `npx tsc --noEmit` must be clean and the game must
+build and start when you finish. Be hard on it.
