@@ -60,7 +60,7 @@ import { buildSayings, sayingsInWorld, setLiveSigns } from './kit/sayings';
 import { ECHO_SAYINGS } from './worlds/first-words-echo';
 import { buildCourtKit, COURT_SIGNS } from './court-kit';import { buildCourtGarden } from './court-garden';import { setTownsfolkDress } from './townsfolk-rig';import { pursuitLook } from './worlds/first-words-pursuits';
 import { buildCity, cityMoods } from './city/city';import { CITY_SEA } from './worlds/first-words-city';   // (task C1: the first area as a floating city, ?city=1)
-import { warmUp } from './kit/warm';
+import { warmUp } from './kit/warm';import { shadowWarm } from './kit/shadow-warm';import { programGate, warmVariants, warmNewcomers } from './kit/program-gate';
 import { meshFirstHit } from './kit/tri-bvh';
 import { singlePassWhereSafe } from './kit/single-pass';
 import { runBenchSuite, benchPlan, heaviestViews, lastBench, showResult, drawCensus, trackTargets, memoryEstimate, runLoadReport, type BenchMode, type BenchView, type BenchSwitch } from './kit/bench';
@@ -1113,6 +1113,24 @@ sceneTargetOf=()=>post?(post.ao?.beautyRenderTarget??post.composer.readBuffer):n
 // post every program was compiled again for the post's target the first time its thing came into view)
 if(paintedStudy&&post){try{const prev=renderer.getRenderTarget();renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);await Promise.race([job,new Promise(r=>setTimeout(r,4000))])}catch{}}
 performance.mark('vl:shaders compiled');
+// (task SH1) the shadow pass's depth programs for every caster, linked in the background now (three's compile never sees
+// them: a caster first met by the shadow map cost a 300-550 ms frame); and the gate: what arrives after the first picture is
+// drawn only once its programs are linked (it froze the game for seconds). shwarm=0, gate=0: as before, for an A/B
+const shadowWarmer=paintedStudy&&renderer.shadowMap.enabled&&paintedParams.get('shwarm')!=='0'?shadowWarm(renderer,scene,camera,sceneTargetOf):null;
+// (its warm starts after the first picture: the first picture's own programs go first)
+
+const gateMode=paintedParams.get('gate')??'adds';// (SH1, 21 Dec) default 'adds': only things added after the first picture are held until linked; no shadow redraw on release (the shadow map keeps the game's own timing). gate=1 the whole scene and material switches too (it changed the look), gate=0 off
+const gate=paintedStudy&&(gateMode==='1'||gateMode==='adds')?programGate(renderer,scene,camera,sceneTargetOf,{shadows:shadowWarmer,shadowChanged:gateMode==='1'||paintedParams.get('gateshadow')==='1'?()=>{renderer.shadowMap.needsUpdate=true}:undefined,programsPerFrame:+(paintedParams.get('gateprog')??1)||1,msPerFrame:+(paintedParams.get('gatems')??4)||4,texturesPerFrame:+(paintedParams.get('gatetex')??2)||2,all:gateMode!=='adds'}):null;(window as any).__vlGate=gate;
+// (SH1) the programs of two switches made at play time, built ahead: Zip's dithered fade by the lens (fadeZipNear clones his
+// materials with alphaHash: five programs, a 2.3 s frame the first time the camera came close) and a fader turned see-through
+// (occluders.ts sets transparent: BannerCloth's two programs). varwarm=0: as before
+const varWarm=paintedStudy&&paintedParams.get('varwarm')!=='0',fadeWarmed=new WeakSet<T.Object3D>();let fadeWarmAt=0;
+function warmZipFade(){if(varWarm&&!zipMats)void warmVariants(renderer,scene,camera,sceneTargetOf(),[zip],()=>true,m=>{const c=m.clone();c.alphaHash=true;return c})}
+function warmFades(now:number){if(!varWarm||!faders||now<fadeWarmAt)return;fadeWarmAt=now+1000;const fresh=faders.filter(f=>!f.dither&&!fadeWarmed.has(f.root));if(!fresh.length)return;for(const f of fresh)fadeWarmed.add(f.root);const own=new Set<T.Material>(fresh.flatMap(f=>f.mats as T.Material[]));
+  void warmVariants(renderer,scene,camera,sceneTargetOf(),fresh.map(f=>f.root),m=>own.has(m)&&!m.transparent,m=>{const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;c.transparent=true;c.depthWrite=false;return c})}
+warmZipFade();
+// (SH1) what is in the scene but not drawn yet (hidden people, LOD levels, late dressing, new casters): built ahead on copies, a few every quarter second. Off by default since 21 Dec 19:30 (it tripled the 27-48 ms frames and gained nothing measured); newwarm=1 turns it on
+const newWarm=paintedStudy&&paintedParams.get('newwarm')==='1'?warmNewcomers(renderer,scene,camera,sceneTargetOf,shadowWarmer,12):null;(window as any).__vlNewWarm=newWarm;let newWarmAt=0;
 const governor=paintedStudy&&!paintedParams.get('capture')&&paintedParams.get('draw')!=='lazy'?frameGovernor(gfx.targetMs):null;(window as any).__vlBudget=budget;
 const adaptRes=paintedStudy&&paintedParams.get('adaptive')!=='0'&&!paintedParams.get('capture')&&paintedParams.get('draw')!=='lazy'?adaptiveResolution(renderer,()=>{renderer.setSize(innerWidth,innerHeight);post?.resize()},gfx.targetMs,gfx.minPixelRatio,resPick(),()=>{if(post)post.render();else renderer.render(scene,camera)}):null;
 let benchFrameHook:{before:()=>void,after:()=>void}|null=null;   // the benchmark's GPU timer (bench=cost)
@@ -1121,7 +1139,7 @@ let benchFrameHook:{before:()=>void,after:()=>void}|null=null;   // the benchmar
 renderer.info.autoReset=false;
 const oneWalk=paintedParams.get('walk')!=='0';(window as any).__vlWalk=walkStats;
 function render(){
-  renderer.info.reset();
+  renderer.info.reset();gate?.tick();if(newWarm){const t=performance.now();if(t>=newWarmAt){newWarmAt=t+250;newWarm.step()}}
   // Camera orbit does not change light-space shadows. Refresh when the sole
   // moving caster changes position/heading, including route, restart and reset.
   // Any future animated caster/light must explicitly invalidate this cache.
@@ -1132,7 +1150,7 @@ function render(){
     }
   }
   camera.updateMatrixWorld();{const f=story?.focus;if(f){CANOPY_FOCUS.value.copy(f);CANOPY_HEAD.value.copy(f)}else{CANOPY_FOCUS.value.set(zip.position.x,zip.position.y+.9,zip.position.z);CANOPY_HEAD.value.set(zip.position.x,zip.position.y+(zipTop||1.7)-.3,zip.position.z)}CANOPY_FOCUS.value.applyMatrix4(camera.matrixWorldInverse);CANOPY_HEAD.value.applyMatrix4(camera.matrixWorldInverse)}
-  if(faders){const t=performance.now();sweepFaders(t);fadeOccluders(faders,camera,zip.position,Math.min(.1,(t-lastFade)/1000),fadeNear());lastFade=t;}
+  if(faders){const t=performance.now();sweepFaders(t);warmFades(t);fadeOccluders(faders,camera,zip.position,Math.min(.1,(t-lastFade)/1000),fadeNear());lastFade=t;}
   // (task MT1) one walk of the world a frame, redoing only what moved, and every pass drawn from it (`walk=0`: three's own walk in every pass)
   const passes=()=>{promenade?.beforeRender();hudWorld?.draw();benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera)};
   if(oneWalk)drawFrame(scene,passes);else passes();benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
@@ -1425,7 +1443,7 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
   const bench=await autoBenchmark(renderer,scene,camera);(window as any).__vlAutoBench=bench;
   if(bench.tier!==gfx.tier){const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&auto=${bench.tier}`;else{const u=new URL(location.href);u.searchParams.set('auto',bench.tier);location.replace(u.toString())}await new Promise(()=>{});}
 }
-render();get('loading').hidden=true;
+render();get('loading').hidden=true;gate?.open();warmZipFade();if(shadowWarmer)void shadowWarmer.warm().then(r=>{(window as any).__vlShadowWarm=r});
 performance.mark('vl:first frame');
 {let t:string|null=null;try{t=localStorage.getItem('bellweather.gpu.toast');if(t)localStorage.removeItem('bellweather.gpu.toast')}catch{}
  if(t){const el=document.createElement('div');el.className='gpu-toast';el.setAttribute('role','status');el.textContent=GPU_TEXT.nowOn(t);appHost.appendChild(el);setTimeout(()=>el.remove(),6000)}}
