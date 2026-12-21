@@ -98,7 +98,9 @@ export const COURT_SIT = { down: 'StandToSit', idle: 'ChairSit', up: 'SitToStand
     // (task AN3) the recorded sitters (cmu-story.json; their stools were lower than our bench, the body is raised to it)
     StoolChin: .33 / .74, StoolAnkleChin: .383 / .74, StoolLean: .439 / .74, ChairIdle: .497 / .74,
     // (task AN4) meshy-life.json
-    Doze: .427 / .748, SitLeanBack: .451 / .748, ClapSit: .453 / .748 } as Record<string, number>,
+    Doze: .427 / .748, SitLeanBack: .451 / .748, ClapSit: .453 / .748,
+    // (task AN5) mixamo-story.json (the Mixamo performer's standing hips .74)
+    StandToSitM: .42 / .74, SitToStandM: .42 / .74, SitTalkM: .45 / .74 } as Record<string, number>,
   /** (task AN4) a thing made within `clapNear` m of one sitting: they stand, clap and sit again (ClapSit), at most every `clapRest` s */
   clap: 'ClapSit', clapNear: 7, clapRest: 20,
   /** (AN4 second pass) one dozing wakes with a start when Zip comes within `near` m; eyes on him for `look` s */
@@ -339,6 +341,11 @@ export const REPERTOIRES: Record<string, Piece[]> = {
     { clip: 'KneelFix', once: true, pace: [.55, .7], weight: 1 },
     { clip: 'HandsOnHips', hold: [3.5, 7], weight: .8 },
     { clip: '', hold: [2, 4], weight: .5 },
+    // (task AN5) Quaternius's second library (ual2-life.json): watering the bed (the hand holds no can: a can is not modelled),
+    // a seed put in, something picked
+    { clip: 'Watering', hold: [4, 7], pace: [.8, .9], weight: 1.4 },
+    { clip: 'PlantSeed', once: true, pace: [.8, .95], weight: 1.2 },
+    { clip: 'Harvest', once: true, pace: [.85, 1], weight: .8 },
   ],
   /** at the stall: a drink, waiting, a word with whoever keeps it, a rest */
   stall: [
@@ -357,21 +364,27 @@ export const REPERTOIRES: Record<string, Piece[]> = {
     { clip: 'SitFloor', once: true, hold: [3.4, 4.2], pace: [.8, .9], at: 'floor', over: 'ReachUp', overPace: .75, overLoop: false, weight: .7 },
     // (third pass) CMU's get-up starts leaning far back on the hands (hips 54 degrees back) and shuffles 4 s before it
     // rises: begun at 4 s (sitting up, about 20 degrees), quicker, it reads as one getting up; sat down into only so far
-    { clip: 'GetUpSit', once: true, hold: [0, .3], pace: [1.05, 1.2], blend: [.5, .7], span: [.54, 1], at: 'floor', to: 'stand', weight: .35 },
+    // (task AN5) the slow get-up from the ground is gone (AN4: it read as a struggle): getting up is now the seat's, below,
+    // with Mixamo's chair sit and stand. These stay for the standing pieces' sake but are never reached from the ground
     { clip: 'BreatheShort', once: true, pace: [.85, .95], at: 'stand', weight: 1 },
     { clip: 'HandsOnHips', hold: [4, 7], at: 'stand', weight: .8 },
     { clip: 'ReachUp', once: true, pace: [.8, .9], at: 'stand', weight: .6 },
-    { clip: 'GetUpSit', back: true, once: true, hold: [0, 0], pace: [1, 1.15], blend: [.4, .6], span: [.54, 1], at: 'stand', to: 'floor', weight: 2.6 },
   ],
   /** (third pass) on the low stone seat round the great tree's trunk (OA_BENCH): sitting on it in the chair's ways, a few words
    *  to the one on the ground with the hands, chin on a hand, a lean on the knees; eyes up at the bells between */
   seat: [
     // (the seat is low, .45 m: of the recorded sitters these have the hips low enough for it; the chair's own rest and its
     // forward sit put the hips higher, and the feet went under the paving)
-    { clip: 'StoolAnkleChin', hold: [9, 15], pace: [.8, .9], weight: 2 },
-    { clip: 'ChairSit', hold: [4.5, 7], pace: [.65, .75], blend: [.8, 1.1], over: 'TalkHands', overPace: .85, weight: 1.3 },
-    { clip: 'StoolLean', hold: [5, 8], pace: [.8, .9], blend: [.9, 1.2], weight: 1 },
-    { clip: 'ChairSit', hold: [6, 10], pace: [.65, .75], blend: [.8, 1.1], weight: .8 },
+    { clip: 'StoolAnkleChin', hold: [9, 15], pace: [.8, .9], weight: 2, at: 'sit' },
+    { clip: 'ChairSit', hold: [4.5, 7], pace: [.65, .75], blend: [.8, 1.1], over: 'TalkHands', overPace: .85, weight: 1.3, at: 'sit' },
+    { clip: 'StoolLean', hold: [5, 8], pace: [.8, .9], blend: [.9, 1.2], weight: 1, at: 'sit' },
+    { clip: 'ChairSit', hold: [6, 10], pace: [.65, .75], blend: [.8, 1.1], weight: .8, at: 'sit' },
+    // (task AN5) up off the seat (Mixamo's Sit To Stand, carried a step forward), a look up at the bells with a hand shading
+    // the eyes and a point at them, and down onto the seat again (Stand To Sit, carried back)
+    { clip: 'SitToStandM', once: true, pace: [.9, 1], blend: [.5, .7], carry: true, at: 'sit', to: 'stand', weight: .5 },
+    { clip: 'ShadeEyes', once: true, pace: [.85, .95], at: 'stand', weight: 1.4 },
+    { clip: 'PointFwd', once: true, pace: [.85, .95], at: 'stand', weight: 1 },
+    { clip: 'StandToSitM', once: true, pace: [.9, 1], blend: [.4, .6], carry: true, at: 'stand', to: 'sit', weight: 2.2 },
   ],
   /** at the rail looking out at the water overhead: leaning on it, standing back a little, arms folded */
   //  (second pass: the lean held and its weight shifted at another pace, a point up at the town overhead from the lean, and
@@ -381,6 +394,9 @@ export const REPERTOIRES: Record<string, Piece[]> = {
     { clip: 'RailLean', hold: [8, 12], pace: [.6, .7], blend: [1.2, 1.6], weight: 1.2 },
     { clip: 'RailLean', hold: [4.5, 6], pace: [.8, .9], over: 'PointFar', overPace: .8, overLoop: false, weight: .8 },
     { clip: 'WaitArms', hold: [5, 8], blend: [1.8, 2.4], weight: .35 },
+    // (task AN5) Quaternius's rail lean (ual2-life.json): forearms on the rail, and a call across the water, a hand to the mouth
+    { clip: 'RailIdle', hold: [8, 13], pace: [.85, .95], blend: [1, 1.4], weight: 1.2 },
+    { clip: 'RailCall', once: true, hold: [.5, 1.5], pace: [.9, 1], blend: [.8, 1], weight: .7 },
   ],
   /** (the folk of AN3, now with more than one thing each) the one at the outlook: arms folded, shifting, a look round */
   view: [{ clip: 'Waiting', hold: [8, 14] }, { clip: 'WaitArms', hold: [6, 11] }, { clip: 'BreatheShort', once: true, pace: [.85, .95], weight: .7 }, { clip: '', hold: [2.5, 5], weight: .6 }],
@@ -417,13 +433,59 @@ export const RAIL_LOOK: [number, number, number] = [60, 40, -10];
  *  (CMU 18_08 / 19_08) starts both halves together at the same pace. */
 // (second pass) the one listening stands still (the standing clip's breath) and turned to the one telling, nods now and then
 // (Agree, slow); between turns a beat with both still (CHAT_BEAT s) before the other takes it up
-const LISTENING: Piece[] = [{ clip: '', hold: [3, 5], weight: 1.3 }, { clip: 'Agree', once: true, pace: [.7, .8], weight: .9 }, { clip: 'Listen', hold: [3.5, 5.5], pace: [.75, .85], weight: .6 }];
+const LISTENING: Piece[] = [{ clip: '', hold: [3, 5], weight: 1.3 }, { clip: 'Agree', once: true, pace: [.7, .8], weight: .9 }, { clip: 'Listen', hold: [3.5, 5.5], pace: [.75, .85], weight: .6 },
+  { clip: 'HeadShake', once: true, pace: [.85, .95], weight: .45 }];   // (task AN5) now and then a slow shake of the head (Mixamo's)
 export const CHAT_PHASES: { a: Piece[]; b: Piece[]; secs: [number, number]; listen?: 'a' | 'b' }[] = [
   { a: [{ clip: 'ConvA', hold: [1e9, 1e9], pace: [1, 1], anywhere: false }], b: [{ clip: 'ConvB', hold: [1e9, 1e9], pace: [1, 1], anywhere: false }], secs: [15, 16.8] },
-  { a: [{ clip: 'TalkPassion', once: true, pace: [.9, 1] }, { clip: 'TalkLeft', once: true }], b: LISTENING, secs: [10, 13], listen: 'b' },
+  { a: [{ clip: 'TalkPassion', once: true, pace: [.9, 1] }, { clip: 'TalkLeft', once: true }, { clip: 'ShrugM', once: true, pace: [.85, .95], weight: .6 }], b: LISTENING, secs: [10, 13], listen: 'b' },   // (AN5: a shrug)
   { a: LISTENING, b: [{ clip: 'TalkHip', once: true }, { clip: 'TalkRight', once: true }, { clip: 'TalkHands', once: true, pace: [.8, .9] }], secs: [9, 12], listen: 'a' },
 ];
 export const CHAT_BEAT: [number, number] = [1.2, 2];
 
 /** who looks at what passes (painted-life.ts): Zip or a walker within `near` m, for `secs` (a range), then not again for `rest` */
 export const PASSING_LOOK = { near: 6.5, walkerNear: 4, secs: [1.4, 3.2] as [number, number], rest: [3, 7] as [number, number] };
+
+// ── (task AN5) the Warden comes (people/arrival.ts; the clips are mixamo-story.json's and the libraries' before it) ──
+/** one person's fright: `react` the clip they do first (once; `pace`), then `hold` looped while he is there (null: they stand
+ *  and stare, breathing). `seated`: one sitting gets up first (that clip, carried: they stand where it ends), then turns to
+ *  him. `run`: they run to that person (a key) and stand behind them, away from him. `carry`: the clip travels (backing away)
+ *  and they stay where it ends. `turn`: how fast they turn to face him (rad/s; 0: they do not turn) */
+export interface FearRole { react?: string | null; pace?: number; hold?: string | null; holdPace?: number; carry?: boolean; seated?: string; run?: string; turn?: number }
+export const ARRIVAL = {
+  /** the first starts `start` s after he is there; the rest by their distance from him (`near` … `far` m: up to `secs` later) */
+  start: .3, near: 10, far: 26, secs: 1,
+  /** the run: how fast (m/s), how far behind the one they run to (m, away from him) and to the side; the clip run in */
+  run: { speed: 2.4, behind: .42, side: .22, clip: 'Jog' },
+  /** how fast the rest turn to face him (rad/s) */
+  turn: 2.2,
+  /** the court's people (court-scene.ts ids) and the morning's (painted-life.ts keys). The camera favours the old woman and
+   *  the child (first-words-run.ts: the low shot from behind the crowd has them on its right; the faces shot is on them and
+   *  the rider), so she has the fullest fright */
+  roles: {
+    woman: { react: 'Terrified', hold: 'TerrifiedHold', holdPace: .85 },
+    child: { run: 'woman', hold: 'HandChest', holdPace: .8 },
+    rider: { react: 'ReactLook', pace: 1.1, hold: null },
+    glass: { react: 'ShadeEyes', pace: .9, hold: null },
+    friendA: { react: 'BackAway', carry: true, pace: .95, hold: 'NervousLook', holdPace: .8 },
+    friendB: { react: null, hold: 'NervousLook', holdPace: .9 },
+    benchA: { seated: 'SitToStandM', react: 'ReactLook', hold: null },
+    benchB: { seated: 'SitToStandM', hold: null },
+    canopy: { react: 'Cower', hold: 'TerrifiedHold', holdPace: .75 },
+    view: { react: 'ShadeEyes', hold: null },
+    reader: { react: 'ReactLook', hold: 'NervousLook', holdPace: .8 },
+    rail2: { react: 'Terrified', pace: 1.1, hold: 'TerrifiedHold', holdPace: .9 },
+    chatA: { react: 'ReactLook', hold: null },
+    chatB: { react: null, hold: 'NervousLook', holdPace: .85 },
+    stall: { react: 'ReactLook', pace: .9, hold: 'HandChest', holdPace: .8 },
+    bed: { react: 'ShadeEyes', hold: null },
+    floorB: { seated: 'SitToStandM', hold: null },
+    stroll1: { react: 'ReactLook', hold: null }, stroll2: { react: 'Cower', hold: 'TerrifiedHold', holdPace: .8 }, stroll3: { react: null, hold: 'NervousLook' },
+  } as Record<string, FearRole>,
+  /** those sitting on the ground stay there: a fright's upper body over their sit (body-motion over), looped */
+  floor: { over: 'HandChest', pace: .8 },
+  /** afterwards, one who stood up from a seat sits down again (this clip, carried back onto it) */
+  sitAgain: 'StandToSitM',
+};
+/** (task AN5) one walking past another standing: both wave (Mixamo's wave over what they do, `secs`), when within `near` m,
+ *  then that walker not again for `rest` s */
+export const PASS_WAVE = { near: 2.3, secs: 1.4, rest: [16, 30] as [number, number], clip: 'WaveM', pace: .85 };

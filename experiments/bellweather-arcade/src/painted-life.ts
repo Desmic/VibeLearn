@@ -11,7 +11,8 @@ import { buildRealPerson, realPeopleOn, type RealPerson } from './people/real-pe
 import { MIRA_ACT, PEOPLE_MESHY } from './people/people-acting';
 import { buildFolkPerson, FOLK_CAST } from './people/town-people';   // (task PM2: the folk are the town's five, real people; PM3: a stroller's own walk)
 import { useClipFiles } from './people/clip-library';
-import { COURT_SIT, MORNING_LIFE, REPERTOIRES, CHAT_PHASES, CHAT_BEAT, PASSING_LOOK, RAIL_LOOK } from './worlds/first-words-court-acting';   // (task AN4) the morning lived
+import { COURT_SIT, MORNING_LIFE, REPERTOIRES, CHAT_PHASES, CHAT_BEAT, PASSING_LOOK, RAIL_LOOK, PASS_WAVE } from './worlds/first-words-court-acting';   // (task AN4) the morning lived
+import { ARRIVING, fearCast, fearEveryone } from './people/arrival';   // (task AN5) the Warden comes: each frightened in their own way
 
 // Signs of life for `render=painted`: a few townsfolk in long coats and woven
 // hats (original designs, echoing the reference's inhabitants), Mira waiting at
@@ -88,16 +89,21 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   for (const f of MORNING_LIFE) place(f.seed, f.at[0], f.at[1], f.face, 'Idle', f.key, false, f.rep);
   // (third pass) one seated on a seat (the stone round the tree): raised onto it by how far down their hips are in the clip
   // playing, as the court's sitters are (court-scene.ts): the hips' rest height, their standing height, the seat's top
-  const benched: { p: Townsperson; top: number; hipsY: number; stand: number }[] = [];
+  const benched: { p: Townsperson; top: number; hipsY: number; stand: number; home: [number, number] }[] = [];
   for (const f of MORNING_LIFE) { const p = byKey.get(f.key), h = p?.bones.Hips; if (!p || f.seat == null || !h) continue;
     p.root.updateMatrixWorld(true); seated.add(p);
-    benched.push({ p, top: f.seat, hipsY: h.position.y || 1, stand: (h.getWorldPosition(new T.Vector3()).y - p.root.position.y) || .8 }); }
+    benched.push({ p, top: f.seat, hipsY: h.position.y || 1, stand: (h.getWorldPosition(new T.Vector3()).y - p.root.position.y) || .8, home: [p.root.position.x, p.root.position.z] }); }
   const SIT_HIPS = COURT_SIT.seatedHips as Record<string, number>;
+  // (task AN5) on the seat and sitting now (not up off it in the repertoire's stand)
+  const benchedHas = (p: Townsperson) => benched.some(b => b.p === p && (b.p.bones.Hips?.position.y ?? b.hipsY) < b.hipsY * .8);
   const seatTick = () => { for (const b of benched) {
     const h = b.p.bones.Hips!, sr = SIT_HIPS[b.p.acting?.name ?? ''] ?? SIT_HIPS[COURT_SIT.idle];
     const k = T.MathUtils.clamp((1 - h.position.y / b.hipsY) / (1 - sr), 0, 1);
     // (never more than 2 cm under the paving: a tall body on a low seat sits a little higher on it instead)
-    b.p.root.position.y = .13 + k * Math.max(-.02, b.top + COURT_SIT.clear - .13 - b.stand * sr); } };
+    b.p.root.position.y = .13 + k * Math.max(-.02, b.top + COURT_SIT.clear - .13 - b.stand * sr);
+    // (task AN5) settled on the seat (not getting up or down): back onto their place on it, slowly (what the up and down
+    // carried them by does not quite cancel)
+    const nm = b.p.acting?.name ?? ''; if (k > .9 && nm in SIT_HIPS && nm !== 'SitToStandM' && nm !== 'StandToSitM' && !b.p.root.userData.fear) { const r = b.p.root.position; r.x += (b.home[0] - r.x) * .02; r.z += (b.home[1] - r.z) * .02; } } };
   // (task AN4) the pair by the outlook: the recorded conversation, then one tells while the other listens, then they swap
   const chatA = byKey.get('chatA') as RealPerson | undefined, chatB = byKey.get('chatB') as RealPerson | undefined;
   const chat = { i: -1, t: 0, secs: 0, beat: false, on: !!(lifeOn && chatA?.idle && chatB?.idle) };
@@ -125,6 +131,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   { const r = byKey.get('reader'); if (r && FOLK_CAST.reader?.rep === 'rail') { const v = new T.Vector3(...RAIL_LOOK); restLook.set(r, () => v); } }
   if (chatA && chatB) { const va = new T.Vector3(), vb = new T.Vector3(); restLook.set(chatA, () => headOf(chatB, va)); restLook.set(chatB, () => headOf(chatA, vb)); }
   type Att = { on: number; rest: number; base: number; target: (() => T.Vector3) | null };
+  const waveRest = new Map<Townsperson, number>(); let waves = 0;   // (task AN5) the passing waves
   const att = new Map<Townsperson, Att>(), rr = (r: [number, number]) => r[0] + Math.random() * (r[1] - r[0]);
   // Strollers keep to open ground away from the route; they pause to greet.
   const strollers: { p: Townsperson, a: T.Vector3, b: T.Vector3, speed: number, u: number, g: Greeter, walk?: { clip: string; pace: number; on: boolean } }[] = [];
@@ -140,12 +147,16 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     strollers.push({ p, a: new T.Vector3(a[0], .13, a[1]), b: new T.Vector3(b[0], .13, b[1]), speed, u, g, walk });
   };
   for (const f of TOWN_FOLK.stroll) stroll(f.seed, f.a, f.b, f.speed, f.u, f.key);
+  // (task AN5) who the Warden's arrival may act here (people/arrival.ts): on the ground they stay there; on the seat they get up
+  { const keyed: [string, Townsperson][] = [...byKey.entries(), ...TOWN_FOLK.stroll.map((f, i) => [f.key, strollers[i]?.p] as [string, Townsperson])].filter(e => e[1]);
+    fearCast('morning', () => keyed.map(([key, p]) => ({ key, p: p as never, seated: benchedHas(p) ? 'seat' as const : seated.has(p) ? 'floor' as const : null, back: idles.get(p) }))); }
   // Mira waits at the outlook, turned toward the arriving player
   // Mira is built from the body kit (a person, with the shared clips) when it loaded; the old rig otherwise
   // (task SC2) on the city level she has no hat (THE-STORY; painting 41)
   const miraLook = new URLSearchParams(location.search).get('level') === 'city' ? { ...MIRA_LOOK, parts: MIRA_LOOK.parts.filter(p => !p.part.startsWith('hat.')) } : MIRA_LOOK;
   // (task PM1) on the city level she is the real Mira (the generated model, public/characters/mira.glb); `people=kit` the body kit's
   const realMira = new URLSearchParams(location.search).get('level') === 'city' && realPeopleOn();
+  if (realMira) void useClipFiles('mixamoStory', 'ual2Life');   // (task AN5) the Warden's arrival, Mira's choice and the morning's gestures (only on the city level)
   const miraP: Townsperson | RealPerson | null = realMira ? buildRealPerson('mira', opts.clips, 97) : opts.kit ? buildTownsperson(97, opts.clips, opts.kit, miraLook) : null;
   const miraR = realMira ? miraP as RealPerson : null;
   const mira = miraP ? { root: miraP.root, animate: (_t: number, _s: number, _r: boolean) => {} } : buildMira(); mira.root.name = 'Mira'; mira.root.userData.fade = { halfW: .4, y0: 0, y1: 1.9, dither: !!miraP }; mira.root.position.set(5.3, .13, -10.95); mira.root.rotation.y = Math.PI - .5; root.add(mira.root); solid(5.3, -10.95, .38);
@@ -228,8 +239,9 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     else if (hushOrder.length) { hushOrder = []; hushT = 0; stillOf.clear(); }
     if (alarm) {
       // the first moment: the two nearest point up at it (an arm raised), the rest just stare
+      if (!wasAlarm && lifeOn) ARRIVING.start(alarm, fearEveryone());   // (task AN5) each frightened in their own way, nearest first
       if (!wasAlarm) for (const p of idles.keys()) if (!seated.has(p)) (p as RealPerson).idle?.(null);   // (task AN3) nobody chats on under him (AN4: those on the ground stay there)
-      if (!wasAlarm) [...folk].sort((a, b) => a.root.position.distanceToSquared(alarm) - b.root.position.distanceToSquared(alarm)).slice(0, 2).forEach((p, i) => setTimeout(() => p.wave(), 300 + i * 700));
+      if (!wasAlarm && !ARRIVING.on) [...folk].sort((a, b) => a.root.position.distanceToSquared(alarm) - b.root.position.distanceToSquared(alarm)).slice(0, 2).forEach((p, i) => setTimeout(() => p.wave(), 300 + i * 700));
       for (const p of folk) {
         const k = hush ? hushOrder.indexOf(p) : -1, stilled = k >= 0 && hushT >= hush!.after + k * hush!.gap;
         stillOf.set(p, T.MathUtils.damp(stillOf.get(p) ?? 0, stilled ? 1 : 0, 2.5, dt));
@@ -237,13 +249,21 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
         p.soul(stilled ? 1 : 0, stilled && hush!.eased ? .6 : 0);
         if (stilled && hush!.eased) { p.feel('eased'); p.lookAt(alarm); }
         else if (stilled) { p.feel('lost'); p.lookAt(downAt(p)); }
-        else { p.feel('shocked'); p.lookAt(alarm); if (!seated.has(p)) rotateToward(p.root, Math.atan2(-(alarm.x - p.root.position.x), -(alarm.z - p.root.position.z)), dt * 2.2); }
+        else { p.feel('shocked'); p.lookAt(alarm); if (!seated.has(p) && !p.root.userData.fear) rotateToward(p.root, Math.atan2(-(alarm.x - p.root.position.x), -(alarm.z - p.root.position.z)), dt * 2.2); }
       }
       if (!miraR) { miraP?.lookAt(alarm); miraP?.feel('afraid'); }
       // (tests) how many have gone still at his question, of how many, and whether their faces have eased
       if (hush) root.userData.hushed = { still: [...stillOf.values()].filter(k => k > .5).length, of: folk.length, eased: hush.eased };
       wasAlarm = true;
-    } else if (wasAlarm) { wasAlarm = false; for (const p of folk) { p.lookAt(null); p.feel(after ? 'worried' : null); p.soul(0, 0); idles.get(p)?.(); } }
+    } else if (wasAlarm) { wasAlarm = false; ARRIVING.stop(); for (const p of folk) { p.lookAt(null); p.feel(after ? 'worried' : null); p.soul(0, 0); if (!p.root.userData.fear) idles.get(p)?.(); } }
+    ARRIVING.tick(dt);   // (task AN5)
+    // (task AN5) one walking past another who stands: both wave, now and then (PASS_WAVE)
+    if (!alarm && !after && lifeOn) for (const s of strollers) {
+      const r = (waveRest.get(s.p) ?? rr([2, 8])) - dt; waveRest.set(s.p, r); if (r > 0) continue;
+      for (const q of byKey.values()) { if (seated.has(q) || Math.hypot(q.root.position.x - s.p.root.position.x, q.root.position.z - s.p.root.position.z) > PASS_WAVE.near) continue;
+        for (const w of [s.p, q] as RealPerson[]) { w.over?.(PASS_WAVE.clip, { loop: true, speed: PASS_WAVE.pace, blend: .25 }); w.lookAt(headOf(w === s.p ? q : s.p, new T.Vector3())); setTimeout(() => w.over?.(null, { blend: .4 }), PASS_WAVE.secs * 1000); }
+        waveRest.set(s.p, rr(PASS_WAVE.rest)); root.userData.waves = ++waves; break; }
+    }
     // strollers advance unless greeting
     for (const s of strollers) {
       const greeting = s.g.timer >= 0 || !!alarm || after;

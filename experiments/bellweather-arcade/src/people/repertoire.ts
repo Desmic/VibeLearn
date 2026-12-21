@@ -29,6 +29,9 @@ export interface Piece {
   over?: string; overPace?: number; overLoop?: boolean;
   /** the posture it is played from ('floor': sitting on the ground; default: any) and the one it leaves them in */
   at?: string; to?: string;
+  /** (task AN5) a clip that travels (getting up from a seat, sitting down on it): the person goes with it (body-motion carry;
+   *  not held at its end, so the step it took is kept and the next piece follows at once) */
+  carry?: boolean;
 }
 
 export interface Turn { piece: Piece; opts: PlayOpts; secs: number }
@@ -47,6 +50,6 @@ export function nextPiece(list: Piece[], last: number, rnd: () => number, postur
   if (!ok[i]) i = ok.findIndex(w => w > 0);
   const p = list[Math.max(0, i)], speed = pick(p.pace ?? [.9, 1.05], rnd), blend = pick(p.blend ?? [.55, .85], rnd);
   const secs = pick(p.hold ?? (p.once ? [0, 0] : [7, 13]), rnd);
-  const opts: PlayOpts = p.once ? { hold: true, speed: p.back ? -speed : speed, blend, from: p.back ? p.span?.[1] ?? 1 : p.span?.[0] ?? 0, till: p.back ? p.span?.[0] : p.span?.[1] } : { loop: true, speed, blend, from: p.anywhere === false ? 0 : rnd() };
+  const opts: PlayOpts = p.once ? { hold: !p.carry, speed: p.back ? -speed : speed, blend, from: p.back ? p.span?.[1] ?? 1 : p.span?.[0] ?? 0, till: p.back ? p.span?.[0] : p.span?.[1], carry: p.carry } : { loop: true, speed, blend, from: p.anywhere === false ? 0 : rnd() };
   return { i: Math.max(0, i), turn: { piece: p, opts, secs } };
 }

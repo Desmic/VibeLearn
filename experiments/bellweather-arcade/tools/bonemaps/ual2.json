@@ -1,0 +1,137 @@
+{
+ "about": "(task AN5) Quaternius Universal Animation Library 2 (Standard, CC0; the same UE-style bone names as UAL1) onto the shared 17-bone clip skeleton: the everyday clips worth having (a gardener watering, planting and harvesting, a lean at a rail and a call across, arms folded, carrying, getting up from lying, eating, a throw, a yes and a no). Raw files outside git in assets/third-party/quaternius/ual2-20261221/. Same method and map as ual1.json.",
+ "source": "../../assets/third-party/quaternius/ual2-20261221/unpacked/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb",
+ "target": "target-17.json",
+ "fps": 30,
+ "library": "Quaternius Universal Animation Library 2 (Standard), CC0 1.0",
+ "facing": [
+  [
+   "foot_l",
+   "ball_l"
+  ],
+  [
+   "foot_r",
+   "ball_r"
+  ]
+ ],
+ "up": [
+  "pelvis",
+  "Head"
+ ],
+ "hips": "pelvis",
+ "bones": {
+  "Hips": "pelvis",
+  "Spine": "spine_01",
+  "Chest": "spine_03",
+  "Neck": "neck_01",
+  "Head": "Head",
+  "UpperArmL": "upperarm_l",
+  "LowerArmL": "lowerarm_l",
+  "HandL": "hand_l",
+  "UpperArmR": "upperarm_r",
+  "LowerArmR": "lowerarm_r",
+  "HandR": "hand_r",
+  "UpperLegL": "thigh_l",
+  "LowerLegL": "calf_l",
+  "FootL": "foot_l",
+  "UpperLegR": "thigh_r",
+  "LowerLegR": "calf_r",
+  "FootR": "foot_r"
+ },
+ "dir": {
+  "UpperArmL": [
+   "lowerarm_l",
+   "LowerArmL"
+  ],
+  "LowerArmL": [
+   "hand_l",
+   "HandL"
+  ],
+  "HandL": [
+   "middle_01_l",
+   null
+  ],
+  "UpperArmR": [
+   "lowerarm_r",
+   "LowerArmR"
+  ],
+  "LowerArmR": [
+   "hand_r",
+   "HandR"
+  ],
+  "HandR": [
+   "middle_01_r",
+   null
+  ],
+  "UpperLegL": [
+   "calf_l",
+   "LowerLegL"
+  ],
+  "LowerLegL": [
+   "foot_l",
+   "FootL"
+  ],
+  "FootL": [
+   "ball_l",
+   null
+  ],
+  "UpperLegR": [
+   "calf_r",
+   "LowerLegR"
+  ],
+  "LowerLegR": [
+   "foot_r",
+   "FootR"
+  ],
+  "FootR": [
+   "ball_r",
+   null
+  ]
+ },
+ "tdir": {
+  "HandL": [
+   0,
+   -1,
+   -0.05
+  ],
+  "HandR": [
+   0,
+   -1,
+   -0.05
+  ],
+  "FootL": [
+   0,
+   -0.35,
+   -1
+  ],
+  "FootR": [
+   0,
+   -0.35,
+   -1
+  ]
+ },
+ "upright": [
+  "Hips",
+  "Spine",
+  "Chest",
+  "Neck",
+  "Head"
+ ],
+ "outputs": [
+  {
+   "file": "public/characters/ual2-life.json",
+   "about": "everyday life (task AN5): the gardener watering, planting and harvesting; a lean at the rail and a call across; arms folded; a yes and a no (Walk_Carry_Loop, LayToIdle, Consume, OverhandThrow left out: nothing in the court carries, lies, eats or throws)",
+   "clips": {
+    "Farm_Watering": "Watering",
+    "Farm_PlantSeed": "PlantSeed",
+    "Farm_Harvest": "Harvest",
+    "Idle_Rail_Loop": "RailIdle",
+    "Idle_Rail_Call": "RailCall",
+    "Idle_FoldArms_Loop": "FoldArms",
+    "Yes": "YesNod",
+    "Idle_No_Loop": "NoShake"
+   }
+  }
+ ],
+ "decimals": 3
+}

@@ -133,6 +133,9 @@ export const PEOPLE_CLIP_MOTIONS: Partial<Record<Motion, { clip: string; opts?: 
   // Mira's dome: a thing spoken into being: the hands gather (SpellEnter) and stay up holding it (SpellIdle), the dome's
   // own open palms laid at half over them
   dome: { clip: 'SpellEnter', opts: { speed: 1.1, blend: .3, then: 'SpellIdle', thenOpts: { loop: true, speed: .8 } }, pose: .5 },
+  // (task AN5) her offer at the rim: the recorded reach toward him (Mixamo's Reaching Out, mixamo-story.json), held where the
+  // hand is furthest out (before it lifts away), the coded open palms laid a little over it
+  offer: { clip: 'ReachOut', opts: { speed: .8, blend: .6, till: .6 }, pose: .3 },
 };
 
 /** (task AN4) a shrug's shoulders: our 17 bones have no collarbones, so a captured shrug kept the arms' turn and lost the

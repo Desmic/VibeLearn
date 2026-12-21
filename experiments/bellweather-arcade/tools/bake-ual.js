@@ -121,10 +121,14 @@ export async function bakeMap(mapFile, o = {}) {
   const src = await loadSource(srcFile);
   // (AN2) more files of clips on the same rig (Meshy gives ten clips a file, each file with the same character): their
   // clips play on the first file's skeleton by bone name; a file not there yet is skipped with a warning
+  // (AN5) `nameByFile`: Mixamo gives one clip a file, each called "mixamo.com": the file's name is the clip's
+  const byFile = (f, s) => { if (map.nameByFile && s.animations.length) { const a = s.animations.reduce((x, y) => (y.duration > x.duration ? y : x)); a.name = path.basename(f, path.extname(f)); s.animations = [a]; } };
+  byFile(srcFile, src);
   for (const extra of map.moreSources ?? []) {
     const f = globOne(extra);
     if (!f) { console.warn('[bake] not there yet, skipped:', extra); continue; }
     const more = await loadSource(f);
+    byFile(f, more);
     src.animations.push(...more.animations);
   }
   const S = src.scene; S.updateMatrixWorld(true);
@@ -170,9 +174,14 @@ export async function bakeMap(mapFile, o = {}) {
   const fps = map.fps ?? 30, mixer = new T.AnimationMixer(S), byName = new Map(src.animations.map(a => [a.name, a]));
   const outputs = [], report = [];
   const only = o.only ? new Set(o.only) : null;
+  // (AN5) `decimals` (4 by default, as before), as the pieces' path has it
+  const r4m = map.decimals ? (x => { const d = 10 ** map.decimals; return Math.round(x * d) / d; }) : r4;
   for (const out of map.outputs) {
     const clips = [];
-    for (const [srcName, name] of Object.entries(out.clips)) {
+    // (AN5) `cuts`: a part of a clip as a clip of its own ([{ name, clip, from, to, loop?, inPlace? }], seconds in the source;
+    // loop: the seam's difference spread over the cut, as the pieces' path does)
+    const jobs = [...Object.entries(out.clips ?? {}).map(([srcName, name]) => ({ srcName, name })), ...(out.cuts ?? []).map(c => ({ srcName: c.clip, name: c.name, cut: c }))];
+    for (const { srcName, name, cut } of jobs) {
       if (only && !only.has(srcName) && !only.has(name)) continue;
       const clip = byName.get(srcName); if (!clip) { console.warn('no clip', srcName); continue; }
       const act = mixer.clipAction(clip);
@@ -180,12 +189,13 @@ export async function bakeMap(mapFile, o = {}) {
       // one-shot such as stand-to-sit end standing again)
       if (map.clampEnd) { act.setLoop(T.LoopOnce, 1); act.clampWhenFinished = true; }
       act.play();
-      const n = Math.max(2, Math.round(clip.duration * fps) + 1);
+      const c0 = cut ? Math.max(0, cut.from ?? 0) : 0, c1 = cut ? Math.min(clip.duration, cut.to ?? clip.duration) : clip.duration;
+      const n = Math.max(2, Math.round((c1 - c0) * fps) + 1);
       const tracks = {}; for (const b of mapped) tracks[b] = [];
       const hips = [];
       let lowAnkle = 1e9, nearHand = 1e9;
       for (let i = 0; i < n; i++) {
-        mixer.setTime(Math.min(clip.duration, i / fps)); S.updateMatrixWorld(true);
+        mixer.setTime(Math.min(c1, c0 + i / fps)); S.updateMatrixWorld(true);
         const world = {};
         for (const b of tgt.order) {
           const parent = tb[b].parent && tb[b].parent.isBone ? tb[b].parent.name : null;
@@ -216,7 +226,7 @@ export async function bakeMap(mapFile, o = {}) {
       // (AN2) the hips' ground place: `inPlace` clips lose their travel (a 1 s running mean of x and z taken off, the sway
       // kept); then every clip of a map with `hipsAnchor: "start"` stands at the rest's x and z on its first frame, or on its
       // last for the output's `anchorEnd` clips (a sit ends where the seat is)
-      if (hipsSrc && (out.inPlace ?? []).includes(name)) {
+      if (hipsSrc && ((out.inPlace ?? []).includes(name) || cut?.inPlace)) {
         const w = Math.round(fps / 2), xs = [], zs = [];
         for (let i = 0; i < n; i++) { let sx = 0, sz = 0, k = 0; for (let j = Math.max(0, i - w); j <= Math.min(n - 1, i + w); j++) { sx += hips[3 * j]; sz += hips[3 * j + 2]; k++; } xs.push(sx / k); zs.push(sz / k); }
         for (let i = 0; i < n; i++) { hips[3 * i] = r4(hips[3 * i] - xs[i] + xs[0]); hips[3 * i + 2] = r4(hips[3 * i + 2] - zs[i] + zs[0]); }
@@ -225,10 +235,22 @@ export async function bakeMap(mapFile, o = {}) {
         const k = (out.anchorEnd ?? []).includes(name) ? n - 1 : 0, rest = hipsTgt.userData.rest, dx = hips[3 * k] - rest.x, dz = hips[3 * k + 2] - rest.z;
         for (let i = 0; i < n; i++) { hips[3 * i] = r4(hips[3 * i] - dx); hips[3 * i + 2] = r4(hips[3 * i + 2] - dz); }
       }
-      const c = { name, source: srcName, duration: r4(clip.duration), fps, frames: n, tracks };
+      // (AN5) a looped cut meets itself: the seam's difference (each bone's local turn, and the hips) spread over it
+      if (cut?.loop) {
+        for (const b of mapped) {
+          const v = tracks[b], qa = new T.Quaternion().fromArray(v, 0), qb = new T.Quaternion().fromArray(v, 4 * (n - 1));
+          const dq = qa.clone().multiply(qb.clone().invert()), id = new T.Quaternion(), tmp = new T.Quaternion();
+          for (let i = 0; i < n; i++) { tmp.slerpQuaternions(id, dq, i / (n - 1)).multiply(new T.Quaternion().fromArray(v, 4 * i)).normalize(); tmp.toArray(v, 4 * i); }
+        }
+        if (hips.length) for (const k of [0, 1, 2]) { const dd = hips[k] - hips[3 * (n - 1) + k]; for (let i = 0; i < n; i++) hips[3 * i + k] += dd * i / (n - 1); }
+      }
+      for (const b of mapped) tracks[b] = tracks[b].map(r4m);
+      for (let i = 0; i < hips.length; i++) hips[i] = r4m(hips[i]);
+      const dur = cut ? (n - 1) / fps : clip.duration;
+      const c = { name, source: cut ? `${srcName} ${c0.toFixed(2)}-${c1.toFixed(2)} s` : srcName, duration: r4(dur), fps, frames: n, ...(cut?.loop ? { loop: true } : {}), tracks };
       if (hipsSrc) c.hips = hips;
       clips.push(c);
-      report.push({ file: path.basename(out.file), name, source: srcName, secs: +clip.duration.toFixed(2), ankleDrop: ankles.length ? +(ankle0 - lowAnkle).toFixed(3) : null, handToTrunk: trunk ? +nearHand.toFixed(3) : null });
+      report.push({ file: path.basename(out.file), name, source: c.source, secs: +dur.toFixed(2), ankleDrop: ankles.length ? +(ankle0 - lowAnkle).toFixed(3) : null, handToTrunk: trunk ? +nearHand.toFixed(3) : null });
     }
     const data = { meta: { library: map.library, baked: new Date().toISOString(), map: path.basename(mapFile), source: path.basename(srcFile), up: up.toArray().map(r => +r.toFixed(3)), fwd: fwd.toArray().map(r => +r.toFixed(3)), scale: +scale.toFixed(4), ...(map.targetGlb ? { target: path.basename(map.targetGlb), rests: 'file' } : { target: map.target, hipsBone: map.targetHips }) }, clips };
     outputs.push({ file: out.file, data });

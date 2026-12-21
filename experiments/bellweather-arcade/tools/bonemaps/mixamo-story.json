@@ -1,0 +1,211 @@
+{
+ "about": "(task AN5) Mixamo's acting clips for the story (22 FBX, 30 frames a second, fetched 21 Dec 2026; raw files outside git in assets/third-party/mixamo/story-acting-20261221/) onto the shared 17-bone clip skeleton. One clip a file, each called mixamo.com: nameByFile names it by its file. All but Terrified are without skin on one 65-bone skeleton whose node rest is the T pose (reference rest); Terrified's tracks play on it by bone name. clampEnd: a one-shot ends on its own last frame. hipsAnchor start: each clip stands at the rest's x/z on its first frame (anchorEnd: on its last). cuts: parts of a long clip as clips of their own (Terrified's 20 s; the 45 s seated talk).",
+ "source": "../../assets/third-party/mixamo/story-acting-20261221/Crying.fbx",
+ "moreSources": [
+  "../../assets/third-party/mixamo/story-acting-20261221/Head Nod Yes.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Kneeling Down.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Kneeling Idle.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Looking Off Into The Distance.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Looking With Hand Shading Eyes.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Nervously Look Around.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Pointing Forward.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Reaching Out.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Reacting.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Rejected.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Sad Idle.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Shrugging.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Sit To Stand.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Sitting Talking.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Stand To Sit.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Standing Up From Kneeling.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Talking Asking A Question With Two Hands.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Terrified.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Thoughtful Head Shake.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Walk Backwards.fbx",
+  "../../assets/third-party/mixamo/story-acting-20261221/Waving.fbx"
+ ],
+ "nameByFile": true,
+ "reference": "rest",
+ "clampEnd": true,
+ "hipsLift": 0,
+ "hipsAnchor": "start",
+ "decimals": 3,
+ "target": "target-17.json",
+ "fps": 30,
+ "library": "Mixamo (Adobe): royalty free in games; raw files not redistributed",
+ "facing": [
+  [
+   "mixamorigLeftFoot",
+   "mixamorigLeftToeBase"
+  ],
+  [
+   "mixamorigRightFoot",
+   "mixamorigRightToeBase"
+  ]
+ ],
+ "up": [
+  "mixamorigHips",
+  "mixamorigHead"
+ ],
+ "hips": "mixamorigHips",
+ "bones": {
+  "Hips": "mixamorigHips",
+  "Spine": "mixamorigSpine",
+  "Chest": "mixamorigSpine2",
+  "Neck": "mixamorigNeck",
+  "Head": "mixamorigHead",
+  "UpperArmL": "mixamorigLeftArm",
+  "LowerArmL": "mixamorigLeftForeArm",
+  "HandL": "mixamorigLeftHand",
+  "UpperArmR": "mixamorigRightArm",
+  "LowerArmR": "mixamorigRightForeArm",
+  "HandR": "mixamorigRightHand",
+  "UpperLegL": "mixamorigLeftUpLeg",
+  "LowerLegL": "mixamorigLeftLeg",
+  "FootL": "mixamorigLeftFoot",
+  "UpperLegR": "mixamorigRightUpLeg",
+  "LowerLegR": "mixamorigRightLeg",
+  "FootR": "mixamorigRightFoot"
+ },
+ "dir": {
+  "UpperArmL": [
+   "mixamorigLeftForeArm",
+   "LowerArmL"
+  ],
+  "LowerArmL": [
+   "mixamorigLeftHand",
+   "HandL"
+  ],
+  "HandL": [
+   "mixamorigLeftHandMiddle1",
+   null
+  ],
+  "UpperArmR": [
+   "mixamorigRightForeArm",
+   "LowerArmR"
+  ],
+  "LowerArmR": [
+   "mixamorigRightHand",
+   "HandR"
+  ],
+  "HandR": [
+   "mixamorigRightHandMiddle1",
+   null
+  ],
+  "UpperLegL": [
+   "mixamorigLeftLeg",
+   "LowerLegL"
+  ],
+  "LowerLegL": [
+   "mixamorigLeftFoot",
+   "FootL"
+  ],
+  "FootL": [
+   "mixamorigLeftToeBase",
+   null
+  ],
+  "UpperLegR": [
+   "mixamorigRightLeg",
+   "LowerLegR"
+  ],
+  "LowerLegR": [
+   "mixamorigRightFoot",
+   "FootR"
+  ],
+  "FootR": [
+   "mixamorigRightToeBase",
+   null
+  ]
+ },
+ "tdir": {
+  "HandL": [
+   0,
+   -1,
+   -0.05
+  ],
+  "HandR": [
+   0,
+   -1,
+   -0.05
+  ],
+  "FootL": [
+   0,
+   -0.35,
+   -1
+  ],
+  "FootR": [
+   0,
+   -0.35,
+   -1
+  ]
+ },
+ "upright": [
+  "Hips",
+  "Spine",
+  "Chest",
+  "Neck",
+  "Head"
+ ],
+ "outputs": [
+  {
+   "file": "public/characters/mixamo-story.json",
+   "about": "the story's acting: the court's fear when the Warden comes, Mira's choice, small everyday gestures",
+   "anchorEnd": [
+    "StandToSitM"
+   ],
+   "clips": {
+    "Reacting": "ReactLook",
+    "Nervously Look Around": "NervousLook",
+    "Looking With Hand Shading Eyes": "ShadeEyes",
+    "Reaching Out": "ReachOut",
+    "Kneeling Down": "KneelDown",
+    "Kneeling Idle": "KneelIdle",
+    "Standing Up From Kneeling": "KneelUp",
+    "Crying": "Crying",
+    "Sad Idle": "SadIdle",
+    "Waving": "WaveM",
+    "Pointing Forward": "PointFwd",
+    "Shrugging": "ShrugM",
+    "Head Nod Yes": "NodYes",
+    "Thoughtful Head Shake": "HeadShake",
+    "Stand To Sit": "StandToSitM",
+    "Sit To Stand": "SitToStandM",
+    "Talking Asking A Question With Two Hands": "AskHands"
+   },
+   "cuts": [
+    {
+     "name": "Terrified",
+     "clip": "Terrified",
+     "from": 0.3,
+     "to": 3.3
+    },
+    {
+     "name": "TerrifiedHold",
+     "clip": "Terrified",
+     "from": 3.3,
+     "to": 7.7,
+     "loop": true
+    },
+    {
+     "name": "Cower",
+     "clip": "Terrified",
+     "from": 10,
+     "to": 13.3
+    },
+    {
+     "name": "BackAway",
+     "clip": "Walk Backwards",
+     "from": 0,
+     "to": 2.6
+    },
+    {
+     "name": "SitTalkM",
+     "clip": "Sitting Talking",
+     "from": 22.7,
+     "to": 36,
+     "loop": true
+    }
+   ]
+  }
+ ]
+}

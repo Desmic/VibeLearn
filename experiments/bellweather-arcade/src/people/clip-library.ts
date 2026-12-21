@@ -13,7 +13,10 @@ export const CLIP_FILES = { core: '/characters/zip-ual-clips.json', acting: '/ch
   meshyLife: '/characters/meshy-life.json',   // (supervisor, 20 Dec) ten more of everyday life, for the stage until placed
   // (task AN3) recorded performers (the CMU library, tools/bonemaps/cmu.json): the crowd's idles, waiting, laughing and
   // cheering; the talking pairs; the story's moments (a wave, planting, a lean); Zip's candidates and the rest for the stage
-  cmuCrowd: '/characters/cmu-crowd.json', cmuTalk: '/characters/cmu-talk.json', cmuStory: '/characters/cmu-story.json', cmuOther: '/characters/cmu-other.json' } as const;
+  cmuCrowd: '/characters/cmu-crowd.json', cmuTalk: '/characters/cmu-talk.json', cmuStory: '/characters/cmu-story.json', cmuOther: '/characters/cmu-other.json',
+  // (task AN5) Mixamo's acting for the story (tools/bonemaps/mixamo-story.json: the court's fear when the Warden comes, Mira's
+  // choice, everyday gestures) and Quaternius's second library's everyday clips (ual2.json: the gardener, the rail)
+  mixamoStory: '/characters/mixamo-story.json', ual2Life: '/characters/ual2-life.json' } as const;
 export type ClipFile = keyof typeof CLIP_FILES;
 /** which file each acting clip is in (so a body knows whether to wait for it) */
 export const ACTING_CLIPS = ['CrouchIdle', 'CrouchWalk', 'KneelFix', 'HitChest', 'HitHead', 'Push', 'SitDown', 'SitUp', 'SpellEnter', 'SpellIdle', 'SpellCast', 'SpellExit', 'TorchIdle', 'Driving', 'Death'];
