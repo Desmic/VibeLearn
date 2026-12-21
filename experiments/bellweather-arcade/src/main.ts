@@ -112,6 +112,7 @@ import { CAMERA_ROOM, roomySlip, stepSlip } from './kit/camera-room';
 import { slideAlong } from './kit/collide-slide';
 import { shoulderState, stepShoulder, shoulderTurn, pickSlide, stepSlide, figureGap, SHOULDER } from './kit/framing';
 import { lazyFollowState, stepLazyFollow, shoulderOffset, LAZY_FOLLOW } from './kit/steady-follow';
+import { drawFrame, walkStats } from './kit/world-walk';
 /** (task P1-Y3, blind run 53: "the camera kept swinging around on its own after I walked") the view turns by itself at most 30 degrees: the
  *  slow follow round behind the walk follows only a push within 30 degrees of the view's forward (it followed up to 57) */const LAZY_P1Y3={...LAZY_FOLLOW,within:Math.PI/6};
 const gfx=quality();
@@ -868,7 +869,7 @@ function tickMood(){
   const far=Math.hypot(zip.position.x-shadowCentre.x,zip.position.z-shadowCentre.z)>8;
   if(far||(turned&&elapsed-moodShadowAt>.5)){if(far){shadowCentre.copy(zip.position);skyMood.centre(zip.position)}moodShadowAt=elapsed;renderer.shadowMap.needsUpdate=true}
 }
-const promenade=paintedStudy&&paintedParams.get('promenade')!=='0'?buildPromenade(scene,{box:facade.addSolidBox,circle:facade.addSolidCircle,walk:(x,z)=>walkable(new T.Vector3(x,0,z)),sunDir:sun.position.clone().sub(sun.target.position),renderer,camera,reflections:gfx.reflections,gatherPetals:LOOK.gatherPetals}):null;
+const promenade=paintedStudy&&paintedParams.get('promenade')!=='0'?buildPromenade(scene,{box:facade.addSolidBox,circle:facade.addSolidCircle,walk:(x,z)=>walkable(new T.Vector3(x,0,z)),sunDir:sun.position.clone().sub(sun.target.position),renderer,camera,reflections:gfx.reflections,gatherPetals:LOOK.gatherPetals,mirrorWindow:paintedParams.get('mirrorwin')!=='0'}):null;
 let lifeOverlay:import('./kit/overlay').Overlay|null=null;   // the guide's overlay, once the guide exists (it is built after the townsfolk)
 // (task GC1) in the city level the town's people dress by their pursuits (worlds/first-words-pursuits.ts); folk=old: as before
 if(paintedParams.get('level')==='city'&&paintedParams.get('folk')!=='old')setTownsfolkDress(pursuitLook);
@@ -1118,6 +1119,7 @@ let benchFrameHook:{before:()=>void,after:()=>void}|null=null;   // the benchmar
 // renderer.info counts the whole frame (task J: each post pass reset it, so High read "1 draw, 0 triangles"): reset once
 // here, at the start of the frame's drawing, and every pass (the pool's reflection, the AO's scene passes, the post quads) adds to it
 renderer.info.autoReset=false;
+const oneWalk=paintedParams.get('walk')!=='0';(window as any).__vlWalk=walkStats;
 function render(){
   renderer.info.reset();
   // Camera orbit does not change light-space shadows. Refresh when the sole
@@ -1131,8 +1133,9 @@ function render(){
   }
   camera.updateMatrixWorld();{const f=story?.focus;if(f){CANOPY_FOCUS.value.copy(f);CANOPY_HEAD.value.copy(f)}else{CANOPY_FOCUS.value.set(zip.position.x,zip.position.y+.9,zip.position.z);CANOPY_HEAD.value.set(zip.position.x,zip.position.y+(zipTop||1.7)-.3,zip.position.z)}CANOPY_FOCUS.value.applyMatrix4(camera.matrixWorldInverse);CANOPY_HEAD.value.applyMatrix4(camera.matrixWorldInverse)}
   if(faders){const t=performance.now();sweepFaders(t);fadeOccluders(faders,camera,zip.position,Math.min(.1,(t-lastFade)/1000),fadeNear());lastFade=t;}
-  promenade?.beforeRender();
-  hudWorld?.draw();benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera);benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
+  // (task MT1) one walk of the world a frame, redoing only what moved, and every pass drawn from it (`walk=0`: three's own walk in every pass)
+  const passes=()=>{promenade?.beforeRender();hudWorld?.draw();benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera)};
+  if(oneWalk)drawFrame(scene,passes);else passes();benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
 }
 // diagnostics for "characters flicker after idling" (11 Oct, PC): &flicklog=1 logs every change
 // in what could make a figure flicker (resolution steps, the dither fades, shader recompiles,

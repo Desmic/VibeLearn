@@ -4,6 +4,7 @@ import { ERA_NEW, ERA_FIBRE } from './worlds/first-words-era';
 import { rayAll } from './kit/late-pass';
 import * as T from 'three';
 import { obliqueNear } from './kit/oblique';
+import { mirrorWindow, drawWindow } from './kit/mirror-window';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry32 } from './vendor/rng';
 
@@ -183,7 +184,7 @@ function petals(parent: T.Object3D, walk: (x: number, z: number) => boolean, see
 }
 
 // ---------------------------------------------------------------- build
-export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle, walk: (x: number, z: number) => boolean, sunDir: T.Vector3, renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, reflections: boolean, gatherPetals?: boolean }) {
+export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle, walk: (x: number, z: number) => boolean, sunDir: T.Vector3, renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, reflections: boolean, gatherPetals?: boolean, mirrorWindow?: boolean }) {
   const root = new T.Group(); root.name = 'painted-promenade'; scene.add(root);
 
   // Lily pool on the arrival plaza's right, in front of the blossom tree.
@@ -222,6 +223,7 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
   petals(root, opts.walk, 9, opts.gatherPetals);
 
   let t = 0, reflOn = true;
+  const poolCorners = [[pool.x0, pool.z0], [pool.x1, pool.z0], [pool.x0, pool.z1], [pool.x1, pool.z1]].map(([x, z]) => new T.Vector3(x, pool.y, z));
   const reflView = new T.Matrix4(), frustum = new T.Frustum(), projView = new T.Matrix4(), tmpW = new T.Vector3(); let frame = 0;
   return {
     /** the pool's mirror is drawn (High); the benchmark's "pool reflection" switch turns it off to measure it */
@@ -253,13 +255,14 @@ export function buildPromenade(scene: T.Scene, opts: { box: Box, circle: Circle,
       reflView.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       // clip at the water by the projection, not by the renderer's clipping planes: those changed every material's
       // shader program twice a frame (task J). (Only the depth row changes: reflView above stays the texture lookup.)
-      obliqueNear(cam, poolClip);
       const bias = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
-      (water.material as T.ShaderMaterial).uniforms.uReflMatrix.value.copy(bias).multiply(reflView);
+      const lookup = (water.material as T.ShaderMaterial).uniforms.uReflMatrix.value.copy(bias).multiply(reflView);
+      // (task MT1) only the part of the mirror's texture the water reads (its corners, plus the ripples' .0125 uv) is drawn,
+      // and the mirrored view is culled to it; `mirrorwin=0` draws all of it as before
+      const win = opts.mirrorWindow === false ? null : mirrorWindow(lookup, poolCorners, target.width, .0125);
       water.visible = false; lilyRoot.visible = false;
-      const R = opts.renderer, prev = R.getRenderTarget();
-      R.setRenderTarget(target); R.clear(); R.render(scene, cam); R.setRenderTarget(prev);
-      water.visible = true; lilyRoot.visible = true;
+      try { drawWindow(opts.renderer, scene, cam, target, win, () => obliqueNear(cam, poolClip)); }
+      finally { water.visible = true; lilyRoot.visible = true; }
     },
   };
 }
