@@ -118,46 +118,46 @@ export const FILM = {
     // (FL2) she walks to the east rim with the wall of water behind; the lens comes round in front of her, close on her face as
     // the word leaves her mouth; then back and out over the drop as the bridge grows under her and she walks out toward the wall
     { id: 'city', from: 19.0, keys: [
-      { t: 19.0, p: [4.4, 1.5, 12.6], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 46 },
+      { t: 19.0, p: [12.35, 1.66, 10.25], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 46 },
       // (FL2 third pass) from out over the lake, east-south-east of her, looking back west: the court's garden and the great
       // tree behind her (it was the old isle with the hexagons, south-west); the word is placed from the frame (cast.aim)
-      { t: 20.3, p: [10.9, 1.62, 10.8], l: { at: 'stepper', off: [0, -.05, 0] }, fov: 36 },
-      { t: 21.8, p: [10.8, 1.58, 11.0], l: { at: 'stepper', off: [0, -.1, 0] }, fov: 38 },
-      { t: 23.4, p: [10.6, 2.1, 13.4], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 42 },
-      { t: 26.0, p: [8.6, 2.3, 15.4], l: { at: 'stepper', off: [0, -.5, 0] }, fov: 46 },
-      { t: 28.6, p: [7.0, 2.6, 14.4], l: [16, .3, 9], fov: 50 },
+      { t: 20.15, p: [11.45, 1.62, 9.9], l: { at: 'stepper', off: [0, -.05, 0] }, fov: 36 },
+      { t: 21.95, p: [11.25, 1.58, 10.15], l: { at: 'stepper', off: [0, -.1, 0] }, fov: 38 },
+      { t: 23.65, p: [11.6, 2.55, 13.4], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 42 },
+      { t: 26.25, p: [9.2, 2.8, 15.4], l: { at: 'stepper', off: [0, -.5, 0] }, fov: 46 },
+      { t: 28.6, p: [8.0, 2.6, 14.4], l: [19, -.5, 10], fov: 50 },
     ] as FilmKey[] },
     // back in the court: the carriers drifting over people with empty hands
     { id: 'court3', from: 28.6, keys: [
       // (FL2 second pass) at eye height among them, looking out east: she, far out on what her word made, is the one subject;
       // the court's people and the carriers are the depth between
-      { t: 28.6, p: [6.0, 2.0, 12.0], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 40 },
-      { t: 34.0, p: [7.2, 1.95, 11.6], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 32 },
+      { t: 28.6, p: [7.5, 1.95, 11.6], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 40 },
+      { t: 34.0, p: [9.5, 1.85, 11.3], l: { at: 'stepper', off: [0, -.3, 0] }, fov: 24 },
     ] as FilmKey[] },
     // board 4: the man and his glass flowers; the cheer moves on; the lens comes in to him as he stays
     { id: 'glass', from: 34.0, keys: [
-      { t: 34.0, p: [-1.9, 1.75, -3.3], l: [1.3, 1.55, -8.1], fov: 50 },
-      { t: 37.4, p: [-1.55, 1.75, -3.9], l: [1.2, 1.85, -7.9], fov: 46 },
+      { t: 34.0, p: [-.42, 1.65, -5.12], l: [1.22, 1.31, -7.95], fov: 55 },
+      { t: 37.85, p: [-.22, 1.68, -5.32], l: [1.22, 1.55, -7.95], fov: 51 },
       // (FL2) the reverse: the lens stands beside the tower, his face turned toward it and lit by it; the tower itself out of frame
-      { t: 40.0, p: [.95, 1.66, -6.55], l: { at: 'man', off: [0, -.05, 0] }, fov: 36 },
+      { t: 39.85, p: [.95, 1.66, -6.55], l: { at: 'man', off: [0, -.05, 0] }, fov: 36 },
       { t: 44.0, p: [.7, 1.64, -7.2], l: { at: 'man', off: [0, -.04, 0] }, fov: 28 },
     ] as FilmKey[] },
     // board 5: the court gathered and quiet; their faces turned up as the light lifts off everything; up at it; he is built
     { id: 'court', from: 44.0, keys: [
       { t: 44.0, p: [3.3, 3.5, -.6], l: [-1.2, 1.3, 5.6], fov: 52 },
-      { t: 46.2, p: [3.0, 3.2, -.2], l: [-1.2, 1.6, 5.6], fov: 50 },
+      { t: 46.55, p: [3.0, 3.2, -.2], l: [-1.2, 1.6, 5.6], fov: 50 },
     ] as FilmKey[] },
-    { id: 'faces', from: 46.2, keys: [
-      { t: 46.2, p: [-1.4, 1.35, 7.4], l: [-1.4, 1.7, 2.6], fov: 44 },
-      { t: 49.6, p: [-1.3, 1.25, 7.0], l: [-1.3, 1.9, 2.6], fov: 42 },
+    { id: 'faces', from: 46.55, keys: [
+      { t: 46.55, p: [-1.4, 1.35, 7.4], l: [-1.4, 1.7, 2.6], fov: 44 },
+      { t: 49.35, p: [-1.3, 1.25, 7.0], l: [-1.3, 1.9, 2.6], fov: 42 },
     ] as FilmKey[] },
-    { id: 'up', from: 49.6, keys: [
-      { t: 49.6, p: [-2.1, .7, 8.9], l: { at: 'gather' }, fov: 52 },
-      { t: 51.8, p: [-1.9, .7, 8.6], l: { at: 'gather', off: [0, -.3, 0] }, fov: 48 },
+    { id: 'up', from: 49.35, keys: [
+      { t: 49.35, p: [-2.55, .72, 9.35], l: { at: 'gather', off: [0, -.48, 0] }, fov: 56 },
+      { t: 51.05, p: [-2.35, .72, 9.2], l: { at: 'gather', off: [0, -.65, 0] }, fov: 54 },
     ] as FilmKey[] },
-    { id: 'build', from: 51.8, keys: [
-      { t: 51.8, p: [.45, .9, 2.85], l: [-1.2, .45, 5.6], fov: 42 },
-      { t: 55.6, p: [.3, 1.05, 3.1], l: [-1.2, 1.15, 5.6], fov: 40 },
+    { id: 'build', from: 51.05, keys: [
+      { t: 51.05, p: [.45, .9, 2.85], l: [-1.2, .45, 5.6], fov: 42 },
+      { t: 55.6, p: [.3, 1.05, 3.1], l: [-1.2, .98, 5.6], fov: 40 },
     ] as FilmKey[] },
     // (FL2) his face, close, from in front: shut, a breath, the lids open, wonder (the lens anchored to his eyes)
     { id: 'eyes', from: 55.6, keys: [

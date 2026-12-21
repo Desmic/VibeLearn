@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { sfx } from '../sfx';
+import { materialOf } from '../worlds/first-words-sound';
 import type { Guide } from '../guide';
 import { readFree, freeWords, spaceOf, type FreeRead, type UtterSpec } from '../kit/utter';
 import { buildWordKind, meets, type Props } from '../kit/word-kind';
@@ -201,7 +202,7 @@ export function buildPlay(o: PlayOpts) {
     if (r.guessed) bark(`${word}? I made a ${r.thing}.`, 2.6);
   }
   function made(t: Thing, at: T.Vector3) {
-    /* (task PL4, AV1: one success cadence was used for everything; a wish lands with its own soft sound, the cadence is kept for what is solved) */ sfx.pop(); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
+    sfx.made(materialOf(t.word, t.kind)); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
     if (phase === 'all' && madeCount === 0) api.onFirstMade?.(at.clone());
     if (phase === 'all') api.onMade?.(at.clone());
     if (phase === 'all') { if (madeCount === 0) later(1.8, () => town(PLAY_TOWN.made, at)); else town(PLAY_TOWN.made, at); madeCount++; if (madeCount === 2 && pageState === 'waiting') later(2.5, loosePage); }
@@ -230,7 +231,7 @@ export function buildPlay(o: PlayOpts) {
     const near = phase === 'words' ? 2.1 : 1.3, at = new T.Vector3(z.x + fx0 * near, z.y + 1.4, z.z + fz0 * near), side = new T.Vector3(fz0, 0, -fx0);
     // (task PL4, AV1: the blocks hid Mira's page and clipped the frame's foot) a little further out, and to the side away from her page
     if (groundPage && pageState === 'ground' && !atGap) { const pg = groundPage.position, s = (pg.x - z.x) * side.x + (pg.z - z.z) * side.z; at.addScaledVector(side, s > 0 ? -1.3 : 1.3); }
-    const bs = blocks.drop(chars, at, col, side); sfx.boing();
+    const bs = blocks.drop(chars, at, col, side); sfx.air();
     if (atGap) stones(bs, gap!);
     return !!atGap;
   }
@@ -252,7 +253,7 @@ export function buildPlay(o: PlayOpts) {
     const H = hop!; H.k += dt * 2.2; const i = Math.floor(H.k), f = H.k - i;
     if (i >= H.path.length - 1) { const last = H.path[H.path.length - 1]; o.ride(null); hop = null; H.then(); return; }
     const a = H.path[i], b = H.path[i + 1], p = a.clone().lerp(b, f); p.y += Math.sin(f * Math.PI) * .55;
-    o.ride(p, Math.atan2(-(b.x - a.x), -(b.z - a.z))); if (f < dt * 2.2) sfx.tap();
+    o.ride(p, Math.atan2(-(b.x - a.x), -(b.z - a.z))); if (f < dt * 2.2) sfx.knock(.34);
   }
 
   // ── the three acts ──
@@ -268,7 +269,7 @@ export function buildPlay(o: PlayOpts) {
         m.body.radius *= to / now; m.body.height *= to / now;
         if (a === 'bigger') { m.body.hoverH = Math.max(m.body.hoverH, 3 + size * to * .35); m.body.landed = false; m.body.vel.y = 0; m.holder.position.y += .2; }
       }
-      if (a === 'bigger') { t.facts.big = 1; t.facts.tiny = 0; t.props.tall = Math.max(t.props.tall ?? 0, .8); sfx.rumble(.8); bark(PLAY_LINES.bigger, 2.4); town(PLAY_TOWN.bigger, t.members[0].holder.position); }
+      if (a === 'bigger') { t.facts.big = 1; t.facts.tiny = 0; t.props.tall = Math.max(t.props.tall ?? 0, .8); sfx.expand(); bark(PLAY_LINES.bigger, 2.4); town(PLAY_TOWN.bigger, t.members[0].holder.position); }
       else { t.facts.tiny = 1; t.facts.big = 0; t.props.weight = Math.min(t.props.weight ?? .5, .2); sfx.pop(); bark(PLAY_LINES.smaller, 2); }
       if (pageState === 'loose') later(a === 'bigger' ? 1.2 : .4, () => checkPage(t));
       if (phase === 'words') later(.8, () => checkProblems(t));
@@ -285,7 +286,7 @@ export function buildPlay(o: PlayOpts) {
         mm.body.offset = off; mm.body.home.copy(c0); mm.grow!.dur = .4 + i * .05;
       }
       first.body.offset = new T.Vector3(); first.body.home.copy(c0);
-      t.facts.count = t.members.length; sfx.pop(); bark(PLAY_LINES.many, 2.4); town(PLAY_TOWN.many, c0);
+      t.facts.count = t.members.length; sfx.scatter(); bark(PLAY_LINES.many, 2.4); town(PLAY_TOWN.many, c0);
       if (pageState === 'loose') later(.8, () => checkPage(t));
       if (phase === 'words') later(.8, () => checkProblems(t));
       return;
@@ -327,6 +328,7 @@ export function buildPlay(o: PlayOpts) {
   let catcher: { t: Thing; m: Member; how: string; k: number; line: string } | null = null, missSaid = false;
   function loosePage() {
     if (pageState !== 'waiting' || phase !== 'all') return; pageState = 'loose'; pageT = 0; bark(PLAY_LINES['page-loose'], 3.2);
+    sfx.paper();
     pageTarget.set(PLAY_PAGE.centre[0], 3.4, PLAY_PAGE.centre[2]);
   }
   function checkPage(t: Thing, contact = false) {
@@ -666,7 +668,10 @@ export function buildPlay(o: PlayOpts) {
   function sag(t: Thing) { const m = t.members[0]; m.body.mode = 'owned'; const from = m.holder.position.clone(), to = new T.Vector3(2.5, g() - .4, -12.6); let k = 0;
     const step = () => { k += 1 / 60; const e = Math.min(1, k / .8); m.holder.position.lerpVectors(from, to, e); m.holder.rotation.z = -Math.max(0, k - .8) * .5; if (k < 2.2) requestAnimationFrame(step); else { m.holder.rotation.z = 0; m.holder.position.copy(from); m.body.mode = 'ground'; } }; step(); sfx.thud(); }
   function solve(P: typeof problems[number], how: string, t: Thing, line: string) {
-    P.solved = true; P.how = how; solvedCount++; later(.8, () => bark(line, 3)); sfx.fanfare();
+    P.solved = true; P.how = how; solvedCount++; later(.8, () => bark(line, 3));
+    if (how === 'latch' || how === 'slip') later(1.15, () => sfx.latch());
+    else if (P.p.id === 'dark') later(.31, () => sfx.lift());
+    else later(.42, () => sfx.cadence());
     if (P.solid && o.solid) { o.solid.remove(P.solid); P.solid = null; }
     if (P.p.id === 'door' && (how === 'latch' || how === 'slip')) {
       // it goes over (or under) and the latch lifts from the far side

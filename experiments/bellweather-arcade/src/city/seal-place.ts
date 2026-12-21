@@ -94,7 +94,7 @@ export function buildSeal(o: SealOpts) {
       if (losses >= SEAL.loseAfter) { o.inward.later(1.6, lose); set('lost'); return; }
       o.inward.later(2.6, () => { if (state === 'between') beginExchange(); }); set('between'); return;
     }
-    sfx.fanfare(); o.bark(SEAL_ZIP[r === 'stumbled' ? 'stumble' : r], 2.8);
+    sfx.fracture(cracks); o.bark(SEAL_ZIP[r === 'stumbled' ? 'stumble' : r], 2.8);
     // (task PL4, AV1: the changed word was the least readable thing) the word that ended it, held large over the seal for a beat
     const endW = r === 'answered' ? duel?.air[duel.air.length - 1] : duel?.last; if (endW) hold(endW, r === 'answered' ? '#ffd36b' : '#f2ecff');
     lights[cracks] && ((lights[cracks].material as T.MeshBasicMaterial).opacity = .08); cracks++;
@@ -130,7 +130,7 @@ export function buildSeal(o: SealOpts) {
   }
   function win() {
     giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null;
-    root.userData.opening = 1; sfx.fanfare(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, VIOLET); o.bark(SEAL_ZIP.won, 2.6); o.onWon();
+    root.userData.opening = 1; sfx.lift(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, VIOLET); o.bark(SEAL_ZIP.won, 2.6); o.onWon();
   }
   o.inward.onHeard = (line) => { if (duel && state !== 'waiting') duel.seal.read(readable(line)); };
 

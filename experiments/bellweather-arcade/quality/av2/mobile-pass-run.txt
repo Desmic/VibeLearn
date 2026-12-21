@@ -1,0 +1,511 @@
+Chrome renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+renderer ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+0.0 film playing true
+0.3 shot quality/av2/mobile-pass/s-01-film0.png
+10.0 shot quality/av2/mobile-pass/s-02-film1.png
+15.7 shot quality/av2/mobile-pass/s-03-film2.png
+22.4 shot quality/av2/mobile-pass/s-04-film3.png
+28.1 shot quality/av2/mobile-pass/s-05-film4.png
+33.6 shot quality/av2/mobile-pass/s-06-film5.png
+38.8 shot quality/av2/mobile-pass/s-07-film6.png
+45.1 shot quality/av2/mobile-pass/s-08-film7.png
+50.6 shot quality/av2/mobile-pass/s-09-film8.png
+77.7 shot quality/av2/mobile-pass/s-10-handover-a.png
+78.1 shot quality/av2/mobile-pass/s-11-handover-b.png
+79.6 shot quality/av2/mobile-pass/s-12-handover-c.png
+82.1 start {"run":"play","step":null,"caught":false,"phase":"all","problems":[],"met":0,"zip":[-1.2,0.1,5.6],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+82.2 say a red kite
+84.3 shot quality/av2/mobile-pass/s-13-first-kite.png
+86.2 say bigger
+89.2 say lantern
+95.8 page loose {"run":"scene","step":"ask","caught":true,"phase":"all","problems":[],"met":0,"zip":[-1.2,0.1,5.6],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+96.0 shot quality/av2/mobile-pass/s-14-page-loose.png
+96.1 caught {"run":"scene","step":"ask","caught":true,"phase":"all","problems":[],"met":0,"zip":[-1.2,0.1,5.6],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+98.6 scene {"run":"scene","step":"hush","caught":true,"phase":"all","problems":[],"met":0,"zip":[-1.2,0.1,5.6],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+98.9 shot quality/av2/mobile-pass/s-15-scene-low.png
+99.2 shot quality/av2/mobile-pass/s-16-scene-him.png
+100.1 shot quality/av2/mobile-pass/s-17-scene-faces.png
+117.6 shot quality/av2/mobile-pass/s-18-scene-dome.png
+123.1 shot quality/av2/mobile-pass/s-19-scene-drain.png
+126.6 shot quality/av2/mobile-pass/s-20-scene-refuse.png
+129.5 shot quality/av2/mobile-pass/s-21-scene-give.png
+131.8 shot quality/av2/mobile-pass/s-22-scene-give2.png
+133.8 shot quality/av2/mobile-pass/s-23-scene-fall.png
+136.1 shot quality/av2/mobile-pass/s-24-scene-out.png
+139.5 shot quality/av2/mobile-pass/s-25-scene-gone.png
+146.7 after {"run":"after","step":"free","caught":true,"phase":"lost","problems":["dark-","door-","gap-"],"met":0,"zip":[-1.2,0.1,5.6],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+149.8 control back {"run":"after","step":"free","caught":true,"phase":"lost","problems":["dark-","door-","gap-"],"met":0,"zip":[-1.2,0.1,5.6],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+150.1 shot quality/av2/mobile-pass/s-26-control-back.png
+150.1 say bridge
+153.9 shot quality/av2/mobile-pass/s-27-blocks.png
+154.0 block to step on [-2.55,5.44]
+156.5 shot quality/av2/mobile-pass/s-28-block-step.png
+157.0 shot quality/av2/mobile-pass/s-29-block-step2.png
+157.0 block {"run":"after","step":"free","caught":true,"phase":"lost","problems":["dark-","door-","gap-"],"met":0,"zip":[-2.4,0.1,3.7],"pages":[],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+157.0 ground page [-1.07,0.13,6.49]
+159.1 shot quality/av2/mobile-pass/s-30-page-word1.png
+160.2 shot quality/av2/mobile-pass/s-31-page-word2.png
+161.4 page {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark-","door-","gap-"],"met":1,"zip":[-1.3,0.1,6.3],"pages":[0],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+161.7 shot quality/av2/mobile-pass/s-32-page-read.png
+161.7 say kite
+167.7 say long kite
+182.6 gardener {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark-","door-","gap-"],"met":2,"zip":[3.6,0.1,3.1],"pages":[0],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+186.9 say bell
+191.5 dark? {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door-","gap-"],"met":3,"zip":[1.7,0.1,-2.3],"pages":[1],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+191.8 shot quality/av2/mobile-pass/s-33-dark.png
+197.8 say bird
+203.3 door? {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap-"],"met":4,"zip":[2.7,0.1,-9.3],"pages":[2],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+203.6 shot quality/av2/mobile-pass/s-34-door.png
+217.6 NOT THERE 2.5 -11.65
+218.9 say bridge
+220.5 shot quality/av2/mobile-pass/s-35-crossing0.png
+222.0 shot quality/av2/mobile-pass/s-36-crossing1.png
+223.6 shot quality/av2/mobile-pass/s-37-crossing2.png
+225.2 shot quality/av2/mobile-pass/s-38-crossing3.png
+226.7 shot quality/av2/mobile-pass/s-39-crossing4.png
+226.7 crossed {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":4,"zip":[2.5,0.1,-19.5],"pages":[4],"inward":{"open":false,"opened":0,"words":[]},"seal":"waiting"}
+229.5 shot quality/av2/mobile-pass/s-40-crossed.png
+234.3 rim {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":4,"zip":[2.5,0.1,-26.2],"pages":[],"inward":{"open":true,"opened":0,"words":[]},"seal":"waiting"}
+234.6 shot quality/av2/mobile-pass/s-41-rim.png
+237.1 touch lily from [1.5,0.1,-27.8]
+240.7 say ghost frog true
+242.4 shot quality/av2/mobile-pass/s-42-lock1.png
+245.5 shot quality/av2/mobile-pass/s-43-pool-walk-lean.png
+245.5 touch boat from [-0.9,0.1,-31.5]
+249.8 touch reed from [-0.7,0.1,-33.7]
+253.0 say ghost home true
+259.5 touch fisher from [5.7,0.1,-30.5]
+263.7 touch frog from [4.5,0.1,-28.6]
+266.9 say ghost dawn true
+268.4 shot quality/av2/mobile-pass/s-44-pool-lean.png
+268.4 pool solved {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":8,"zip":[4.5,0.1,-28.6],"pages":[5,6],"inward":{"open":true,"opened":3,"words":["i","fish","at","dawn","wake","me","at","dawn"]},"seal":"waiting"}
+268.6 shot quality/av2/mobile-pass/s-45-lock3.png
+278.8 shot quality/av2/mobile-pass/s-46-seal-approach.png
+286.4 shot quality/av2/mobile-pass/s-47-seal-e1.png
+287.9 touch door from [0.8,0.1,-44.4]
+292.1 E1 {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[0.8,0.1,-44.4],"pages":[],"inward":{"open":true,"opened":3,"words":["the","this","door","stays","open","it","stays","open"]},"seal":"between"}
+297.5 touch sleeper from [4.3,0.1,-43.7]
+307.4 say ghost rest true
+307.4 E2 {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[4.3,0.1,-43.7],"pages":[],"inward":{"open":true,"opened":3,"words":["open","i","will","rest","here","you","will","rest"]},"seal":"between"}
+312.6 touch door from [0.6,0.1,-44.7]
+315.3 touch door from [0.6,0.1,-44.7]
+333.5 E3 {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[0.6,0.1,-44.7],"pages":[7],"inward":{"open":true,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+334.2 shot quality/av2/mobile-pass/s-48-e3-held.png
+334.2 seal open {"run":"after","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[0.6,0.1,-44.7],"pages":[7],"inward":{"open":true,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+339.4 shot quality/av2/mobile-pass/s-49-seal-sinking.png
+343.4 shot quality/av2/mobile-pass/s-50-beyond.png
+346.6 gate {"run":"gate","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[-1.2,0.1,53.8],"pages":[],"inward":{"open":false,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+349.5 shot quality/av2/mobile-pass/s-51-gate.png
+355.8 shot quality/av2/mobile-pass/s-52-gate-asked.png
+368.2 end {"run":"end","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[-1.2,0.1,53.8],"pages":[],"inward":{"open":false,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+371.5 shot quality/av2/mobile-pass/s-53-lab-shot0.png
+374.8 shot quality/av2/mobile-pass/s-54-lab-shot1.png
+378.1 shot quality/av2/mobile-pass/s-55-lab-shot2.png
+381.3 shot quality/av2/mobile-pass/s-56-lab-shot3.png
+386.0 shot quality/av2/mobile-pass/s-57-lab-shot4.png
+389.2 shot quality/av2/mobile-pass/s-58-lab-shot5.png
+389.2 lab done {"run":"end","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[-1.2,0.1,53.8],"pages":[],"inward":{"open":false,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+392.4 shot quality/av2/mobile-pass/s-59-lab.png
+398.4 lab {"run":"end","step":"free","caught":true,"phase":"words","problems":["dark+","door+","gap+"],"met":9,"zip":[-1.2,0.1,53.8],"pages":[],"inward":{"open":false,"opened":3,"words":["open","it","stays","open","the","way","stays","open"]},"seal":"won"}
+398.6 shot quality/av2/mobile-pass/s-60-lab2.png
+RUN SECONDS 398.6
+# mobile pass: 398 s, recorded at 48000 Hz, written at 48 kHz mono
+s   dBFS  peak  centroid  events
+  0    -50  -39.9    466  run off:-@0.0
+  1  -50.3  -40.6   1003  
+  2    -50    -40    549  
+  3  -50.4  -41.3    902  
+  4  -50.1  -39.1    524  splash@0.7
+  5  -49.3  -39.7    433  
+  6  -49.8    -42    649  
+  7  -49.2  -41.4    928  life-cup@0.9
+  8  -49.9  -38.8    469  
+  9  -49.8  -39.9    478  mark film1@0.8
+ 10  -50.6  -33.6   1175  room-out@0.3
+ 11  -59.5  -48.2   1072  
+ 12    -51  -38.6    863  
+ 13  -43.9  -32.4    762  bird@0.7
+ 14  -41.5  -29.6    869  
+ 15  -41.7  -29.7   1009  mark film2@0.3 life-cloth@0.6
+ 16  -41.4  -29.6    722  
+ 17  -41.9  -32.9    560  splash@0.3
+ 18  -41.6  -29.7    592  
+ 19  -41.9  -30.2    676  
+ 20  -42.8  -31.7    746  
+ 21  -44.3  -32.9    750  mark film3@0.6
+ 22  -45.2  -33.9   1442  
+ 23    -46  -33.5    547  
+ 24  -47.4  -36.2    497  life-cup@0.9
+ 25  -48.4  -36.3    705  
+ 26  -44.4  -33.3    957  
+ 27  -43.5  -29.7   1064  mark film4@0.8
+ 28  -41.9  -29.9    875  splash@0.0
+ 29  -44.1  -32.3    759  bird@0.4
+ 30  -44.9  -33.3    664  
+ 31  -45.1  -34.1    683  life-cloth@0.9
+ 32  -44.9  -30.7    781  
+ 33  -45.5  -33.8    946  mark film5@0.3
+ 34  -45.7  -34.4   1030  
+ 35  -45.8  -32.7   1031  
+ 36  -45.6    -32    897  
+ 37  -45.7    -33    763  
+ 38  -46.6  -35.3    693  life-door@0.5 mark film6@0.6
+ 39  -47.3  -36.6    756  splash@0.0
+ 40  -47.9  -34.9    883  
+ 41  -45.5  -32.7    996  bird@0.3
+ 42  -48.2  -37.3   1124  
+ 43  -68.9  -53.7   3116  life-cloth@0.6
+ 44  -55.1  -38.6   1419  mark film7@0.7
+ 45  -59.7  -41.6   1410  
+ 46   -140   -140      -  
+ 47   -140   -140      -  sfx.paper>none@0.1 splash@0.9
+ 48  -61.4  -46.1   1543  
+ 49  -51.5  -39.4    832  sfx.hum>none@0.4
+ 50  -52.6  -42.5    897  life-door@0.1 mark film8@0.3
+ 51  -51.2    -42    816  
+ 52  -52.1  -42.6    846  
+ 53  -53.8  -41.1    751  bird@0.6
+ 54  -48.4  -36.4    637  
+ 55  -43.9  -33.3    543  life-cloth@0.1
+ 56  -42.7  -30.7    550  
+ 57    -42  -29.1    548  
+ 58  -41.4  -30.3    552  splash@0.5
+ 59  -48.4    -31    805  
+ 60  -53.5  -44.9   1393  bird@0.9
+ 61  -59.3  -46.2   1740  
+ 62  -86.9  -76.3   5326  
+ 63  -94.6  -76.3   5633  life-cloth@0.0
+ 64   -140   -140      -  
+ 65   -140   -140      -  
+ 66   -140   -140      -  
+ 67   -140   -140      -  
+ 68   -140   -140      -  
+ 69  -54.2    -36   1473  
+ 70  -46.1  -34.2   1223  
+ 71  -50.8  -36.1   1120  splash@0.7
+ 72  -52.1  -37.6   1455  life-door@0.5 bird@0.5
+ 73  -55.8  -37.6   3369  
+ 74    -57  -43.5   5046  
+ 75  -52.6  -39.4   5156  
+ 76  -50.4  -38.1   5263  
+ 77  -49.7  -37.4   5272  run play:-@0.1 mark handover-a@0.2 mark handover-b@0.8
+ 78  -47.9  -31.8   5232  sfx.whoosh>air@0.5
+ 79  -48.5  -36.1   5031  life-cloth@0.1 mark handover-c@0.3
+ 80  -48.1  -36.3   4857  
+ 81  -47.7  -35.4   4804  splash@0.8
+ 82  -45.6  -24.6   4587  mark a red kite@0.1 sfx.speak>syllable@0.1 sfx.made@0.1
+ 83  -43.4  -29.4   4306  clap@0.3 sfx.catch>kept@0.5 mark first-kite@1.0
+ 84  -46.9  -31.1   4730  life-steps@0.4 sfx.bellAt@0.9 sfx.bell@0.9 sfx.bellAt@0.9 sfx.bell@0.9 sfx.bellAt@0.9 sfx.bell@0.9
+ 85  -45.1  -30.4   4490  
+ 86  -38.4  -24.6   4099  mark bigger@0.1 sfx.speak>syllable@0.1 sfx.expand@0.1
+ 87  -49.8  -36.8   5290  
+ 88  -50.5  -38.3   5395  sfx.whoosh>air@0.8
+ 89  -42.9  -30.8   4685  mark lantern@0.1 sfx.speak>syllable@0.1 sfx.made@0.1 sfx.hum@0.2 run scene:stop@0.2 life-steps@0.5
+ 90  -50.4  -37.8   5348  
+ 91  -49.3  -37.8   5125  run scene:come@0.1
+ 92    -48  -35.3   4783  
+ 93  -48.5  -35.8   4059  held-note@0.0 sustain-note@0.0
+ 94  -56.1  -42.2   4280  run scene:ask@1.0
+ 95    -59  -48.3   4151  mark page-loose@0.8
+ 96    -58  -52.2   3254  
+ 97  -57.3  -52.9   2207  
+ 98  -57.1  -53.2   1558  run scene:hush@0.4 mark scene-low@0.6 mark scene-him@0.9
+ 99  -57.2  -53.4   1265  mark scene-faces@0.8
+100  -57.5  -53.8   1173  
+101  -57.8  -53.9   1215  run scene:offer@1.0
+102  -58.2  -54.2   1456  
+103  -58.6  -54.7   1291  
+104  -59.1  -55.3   1371  
+105  -59.5  -55.7   1462  
+106    -60    -56   1548  
+107  -60.5  -56.5   1645  run scene:joke@1.0
+108    -61  -57.2   1709  
+109  -61.3  -57.4   1805  
+110  -61.3  -57.4   1821  
+111  -61.4  -57.6   1808  
+112  -61.4  -57.6   1813  run scene:either@0.2
+113  -61.4  -57.6   1826  
+114  -61.4  -57.6   1826  
+115    -61    -53   1745  sfx.chime>swell@0.3 run scene:dome@0.4
+116  -57.5  -48.2    951  run scene:take@0.6 sustain-thin@0.7 thin-in@0.7
+117  -60.2  -50.7   1588  mark scene-dome@0.3
+118  -64.4  -55.5   2020  
+119    -68  -61.1   2863  
+120  -70.8  -63.1   3845  thin-out@0.7
+121  -74.9  -64.7   5435  run scene:drain@0.4
+122  -82.4  -74.7   7423  mark scene-drain@0.8
+123  -91.3  -84.3   8126  
+124   -140   -140      -  
+125   -140   -140      -  run scene:refuse@0.2
+126   -140   -140      -  mark scene-refuse@0.3
+127   -140   -140      -  
+128  -61.2  -51.7   1243  sustain-warm@0.2 warm-in@0.2 run scene:give@0.7
+129  -56.4  -49.4    916  mark scene-give@0.2
+130  -55.5  -49.1    861  
+131  -55.4  -49.1    854  mark scene-give2@0.4
+132  -55.4  -49.1    852  run scene:fall@0.1
+133  -55.4  -49.1    854  mark scene-fall@0.5
+134  -55.4  -49.1    854  run scene:out@0.9
+135  -55.4  -49.1    855  mark scene-out@0.8
+136  -55.4  -49.1    853  
+137  -55.4  -49.1    854  run scene:gone@0.9
+138  -55.4  -49.1    853  
+139    -63  -49.1    994  warm-out@0.0 mark scene-gone@0.3
+140   -140   -140      -  
+141   -140   -140      -  run scene:after@0.8
+142   -140   -140      -  
+143   -140   -140      -  
+144   -140   -140      -  
+145    -85  -61.1   5022  drop@0.7
+146  -78.8  -61.1   4825  run after:free@0.7
+147    -65  -47.1   2395  
+148    -53  -40.5   2645  person-work@0.2
+149  -54.1  -41.9   2903  mark control-back@0.7
+150    -47  -31.4   4091  mark bridge@0.0 sfx.speak>syllable@0.0 sfx.air@0.1 sfx.knock@0.3 sfx.knock@0.3 sfx.knock@0.8 sfx.knock@0.9 sfx.knock@1.0
+151  -43.8  -24.6   2740  person-work@0.1 sfx.knock@0.1 sfx.knock@0.3
+152  -57.6  -45.2   3808  
+153  -57.9  -45.4   3958  mark blocks@0.6 person-work@0.9
+154  -55.6  -41.8   4098  
+155  -55.1  -42.1   4307  
+156    -54  -41.3   4344  mark block-step@0.1 mark block-step2@0.6
+157    -53  -40.5   4223  
+158  -52.8  -39.9   4314  mark page-word1@0.7
+159  -52.1  -39.4   4179  person-work@0.7 mark page-word2@0.8
+160  -44.4  -29.5   3572  sfx.chime>kept@0.3
+161    -49    -25   4393  mark page-read@0.3 mark kite@0.6 sfx.speak>syllable@0.6 sfx.made@0.6
+162  -53.1  -34.3   4334  person-work@0.3
+163  -56.5  -42.5   4555  
+164  -57.5  -45.1   4807  
+165  -57.6  -45.8   4964  person-work@0.3
+166  -47.2  -30.1   4954  sfx.chime>kept@0.8
+167  -45.4  -24.3   4476  person-work@0.6 mark long kite@0.6 sfx.speak>syllable@0.6 sfx.made@0.6
+168  -54.6  -34.3   5211  
+169  -58.6  -47.2   5410  
+170  -58.9  -46.3   5412  person-work@0.3
+171    -58  -46.1   5192  
+172  -53.4  -40.2   4962  sfx.bellAt@0.7 sfx.bell@0.7
+173  -51.9  -39.1   4746  
+174  -52.7  -40.2   4951  
+175  -52.4  -39.7   4889  
+176  -52.9  -40.9   4973  person-breath@0.5
+177    -55  -42.2   5036  
+178  -57.6  -44.6   5326  person-breath@0.5
+179  -55.3  -41.4   5047  
+180  -56.7  -43.2   5173  
+181  -58.1  -44.7   5331  person-breath@0.4
+182    -55  -42.2   5062  
+183  -54.1  -41.5   4885  person-breath@0.3
+184  -51.2  -38.2   4786  sfx.bellAt@1.0 sfx.bell@1.0
+185  -40.5  -27.1   3657  sfx.bellAt@0.2 sfx.bell@0.2 sfx.whoosh>air@0.3 sfx.bellAt@0.3 sfx.bell@0.3 sfx.chime>kept@0.5 sfx.bellAt@0.5 sfx.bell@0.5
+186  -47.2  -32.1   4087  mark bell@0.8 sfx.speak>syllable@0.9 sfx.made@0.9
+187  -49.6  -38.6   4414  
+188  -41.5  -23.6   3884  sfx.lift@0.5 sfx.thud>knock@0.6
+189  -44.1  -27.3   4115  
+190  -50.8  -37.2   4667  
+191  -49.5  -29.2   4726  mark dark@0.5 sfx.bellAt@0.8 sfx.bell@0.8 sfx.bellAt@0.8 sfx.bell@0.8 sfx.bellAt@0.8 sfx.bell@0.8 sfx.bellAt@0.8 sfx.bell@0.8
+192  -42.8  -26.3   3675  
+193  -51.5    -39   4833  
+194  -52.1  -38.6   5005  
+195  -48.6  -32.6   4909  sfx.whoosh>air@0.4
+196  -49.6  -36.7   4594  
+197  -42.7  -28.7   3999  sfx.chime>kept@0.0 mark bird@0.7 sfx.speak>syllable@0.7 sfx.made@0.7
+198  -43.4  -22.9   4713  sfx.latch@0.8
+199  -45.5  -27.8   3936  
+200  -46.8  -35.3   4110  
+201  -47.8  -35.2   4128  
+202  -49.3    -36   4491  
+203    -50  -37.1   4617  mark door@0.3
+204    -51  -39.5   4856  
+205  -51.7    -39   5001  
+206  -52.8  -39.6   5320  
+207    -53  -40.7   5361  
+208  -52.9  -40.7   5386  
+209  -52.5  -39.8   5252  
+210  -52.2  -39.5   5209  
+211  -51.3  -38.2   5017  
+212  -50.9  -38.4   4920  
+213  -50.5  -37.8   4784  
+214  -50.9  -37.4   4973  sfx.bump@1.0
+215  -44.3  -23.7   4674  
+216  -51.8  -40.1   5196  
+217  -52.4    -40   5333  
+218  -52.1  -32.4   5651  mark bridge@0.8 sfx.speak>syllable@0.8 sfx.air@0.8
+219  -45.2    -31   5123  sfx.knock@0.3 sfx.knock@0.5 sfx.knock@0.6 sfx.knock@0.8
+220  -47.7  -29.5   5356  sfx.whoosh>air@0.0 mark crossing0@0.1 sfx.knock@0.4 sfx.knock@0.9
+221  -46.1  -29.7   5033  sfx.knock@0.3 mark crossing1@0.7 sfx.knock@0.8
+222  -47.5  -30.8   5037  sfx.knock@0.3 sfx.knock@0.7
+223  -48.7  -31.8   5177  sfx.whoosh>air@0.2 mark crossing2@0.4
+224    -50  -37.1   4944  mark crossing3@0.9
+225    -49  -36.4   4657  
+226  -48.8  -36.2   4686  mark crossing4@0.4
+227  -48.5  -36.6   4554  
+228  -48.6    -36   4595  
+229  -48.8  -36.8   4551  mark crossed@0.1
+230    -50  -37.4   4905  
+231  -41.2  -25.6   4492  sfx.whoosh>air@0.3 sfx.whisper@0.3
+232  -50.2    -38   5010  
+233  -50.5    -38   4971  
+234  -50.4  -38.1   4955  mark rim@0.3
+235  -48.8  -37.4   4647  
+236  -47.6  -35.5   4513  
+237  -46.3    -31   4246  mark lily@0.0 sfx.grain@0.0 sfx.grain@0.9
+238  -44.8    -29   4139  sfx.grain@0.1 sfx.grain@0.3 sfx.grain@0.4 sfx.grain@0.5
+239  -45.4    -34   4054  
+240  -45.2    -31   4079  mark frog@0.6 sfx.speak>syllable@0.6
+241  -39.8  -25.8   3651  sfx.ripple@0.4
+242  -46.2  -34.2   4233  life-cup@0.1 mark lock1@0.1
+243  -47.4  -35.1   4384  
+244    -49  -36.9   4718  
+245  -49.1  -29.3   4707  mark pool-walk-lean@0.2 mark boat@0.4 sfx.grain@0.4
+246  -47.8    -31   4808  sfx.grain@0.3 sfx.grain@0.4 sfx.grain@0.6 sfx.grain@0.8 sfx.grain@0.9
+247  -49.1  -31.4   4960  sfx.grain@0.1
+248  -50.7  -38.4   5061  
+249  -49.4  -30.8   4805  mark reed@0.7 sfx.grain@0.7
+250  -48.5  -29.5   4760  sfx.grain@0.6 sfx.grain@0.7 sfx.grain@0.9
+251  -47.4  -30.6   4489  sfx.grain@0.1 life-cloth@0.1 sfx.grain@0.2
+252  -48.4  -36.3   4537  mark home@0.9 sfx.speak>syllable@0.9
+253  -42.9  -27.1   4355  sfx.ripple@0.7
+254  -42.4  -28.7   4171  
+255  -49.8  -37.6   4829  
+256  -50.7  -38.5   5118  
+257  -51.6  -39.3   5275  
+258  -52.9  -41.4   5546  
+259  -51.7  -32.4   5572  mark fisher@0.4 sfx.grain@0.4
+260  -48.6  -28.9   5396  life-cloth@0.2 sfx.grain@0.3 sfx.grain@0.5 sfx.grain@0.7 sfx.grain@0.8
+261  -52.2  -38.6   5433  
+262  -52.6  -39.2   5428  
+263  -50.6  -31.9   5214  sfx.grain@0.6 mark frog@0.6
+264  -48.7    -28   4883  life-cloth@0.4 sfx.grain@0.5 sfx.grain@0.6 sfx.grain@0.8
+265  -50.4  -37.7   4911  
+266  -50.1    -34   4860  mark dawn@0.8 sfx.speak>syllable@0.9
+267  -41.4  -26.7   4397  sfx.ripple@0.6
+268  -42.1  -28.3   4130  mark pool-lean@0.1 mark lock3@0.3
+269  -50.8  -37.5   5086  
+270  -51.9    -40   5282  
+271  -52.1  -39.9   5379  life-cloth@0.3
+272  -52.2  -40.3   5392  
+273  -51.3  -39.4   5145  
+274  -50.3  -37.3   4929  
+275  -49.1  -37.2   4813  sfx.whoosh>air@0.9
+276  -46.5  -30.9   4634  
+277  -40.5  -25.8   4115  sfx.whoosh>air@0.1 sfx.whisper@0.3
+278  -46.5  -34.3   4190  mark seal-approach@0.5
+279  -46.6  -34.4   4230  life-cloth@0.3
+280    -47  -35.3   4181  
+281  -47.5  -34.8   4265  
+282  -48.7  -36.3   4508  
+283    -49  -36.3   4656  
+284  -49.6  -37.3   4736  
+285  -49.7  -37.3   4779  
+286  -41.3  -28.7   4236  sfx.whisper@0.1 mark seal-e1@0.1 life-cloth@0.6
+287  -48.8  -31.8   4716  mark door@0.8 sfx.grain@0.8
+288  -48.1  -30.4   4487  sfx.grain@0.7 sfx.grain@0.9
+289  -45.6  -28.8   4316  sfx.grain@0.0 sfx.grain@0.2 sfx.grain@0.3 sfx.grain@0.5 sfx.grain@0.6
+290  -48.2  -35.3   4381  
+291  -47.7  -35.1   4360  
+292  -41.9    -24   4252  sfx.fracture@0.0 life-door@0.9
+293  -47.7  -34.7   4320  
+294  -48.9  -36.8   4532  
+295  -49.7  -36.6   4786  
+296  -50.7  -38.6   4978  
+297  -50.4  -29.5   5101  mark sleeper@0.4 sfx.grain@0.4
+298  -48.5  -29.5   5089  sfx.grain@0.3 sfx.grain@0.4 sfx.grain@0.6 sfx.grain@0.7
+299  -52.5  -39.9   5401  
+300  -52.3  -40.2   5393  
+301  -50.9  -36.5   5154  life-door@0.5
+302  -41.6    -28   4416  sfx.whisper@0.4
+303  -50.6  -38.3   4988  
+304  -50.6  -38.6   4925  
+305  -50.4  -37.5   4900  
+306  -50.7  -38.1   4995  life-door@0.5
+307  -39.2  -25.4   4144  sfx.whisper@0.1 sfx.fracture@0.3 sfx.speak>syllable@0.3 mark rest@0.3
+308  -50.4  -31.1   4993  sfx.grain@0.1
+309  -52.6  -40.5   5442  
+310  -53.4  -40.9   5710  
+311  -53.7  -41.5   5705  
+312  -51.6  -30.4   5556  mark door@0.6 sfx.grain@0.6
+313  -49.2  -29.3   5175  life-door@0.2 sfx.grain@0.4 sfx.grain@0.6 sfx.grain@0.8 sfx.grain@0.9
+314  -48.2  -29.1   4937  sfx.grain@0.1 sfx.grain@0.3 sfx.grain@0.4
+315  -49.3  -30.1   4821  mark door@0.2 sfx.grain@0.2
+316  -46.7    -30   4494  sfx.grain@0.1 sfx.grain@0.3 sfx.grain@0.4 sfx.grain@0.6 sfx.grain@0.7 sfx.grain@0.9
+317  -47.8  -32.2   4520  sfx.grain@0.1
+318  -48.7  -36.1   4584  
+319  -41.2  -26.4   3975  sfx.whisper@0.3
+320  -48.5    -36   4468  life-cloth@0.6
+321  -48.9  -36.2   4592  
+322  -49.6  -36.2   4792  
+323  -49.3  -37.6   4663  sfx.whisper@1.0
+324  -41.4  -28.1   4196  
+325  -49.7  -37.7   4823  
+326  -49.7  -36.8   4807  
+327  -48.7  -37.1   4552  
+328  -41.8  -27.6   4069  sfx.whisper@0.6
+329  -45.1  -32.2   4053  life-cloth@0.8
+330    -47  -33.7   4263  
+331  -46.3    -34   4105  
+332  -46.4  -34.2   4032  
+333  -39.4  -25.1   3918  sfx.whisper@0.4 sfx.fracture@0.4 mark e3-held@0.8
+334  -47.5  -35.4   4384  
+335    -48  -36.6   4441  
+336  -48.7  -36.6   4613  
+337  -49.2  -37.5   4779  
+338  -49.8  -35.9   4926  life-door@0.6 sfx.lift@1.0
+339  -41.3  -28.4   4100  mark seal-sinking@0.1
+340  -48.8  -37.1   4688  
+341  -48.8  -36.2   4654  
+342  -48.8  -36.3   4674  
+343  -48.3  -36.5   4491  mark beyond@0.1
+344  -48.3    -36   4462  sfx.whoosh>air@1.0
+345    -47  -31.8   4704  
+346  -48.2  -36.2   4619  sfx.bellAt@0.3 sfx.bell@0.3 run gate:free@0.4 life-steps@0.4
+347  -46.9  -33.4   4616  
+348  -43.9    -32   4046  
+349  -44.2  -32.2   4335  mark gate@0.1
+350  -44.4  -32.9   4291  life-cup@0.7
+351  -47.5    -35   4677  
+352  -47.7  -35.3   4672  
+353  -49.5  -36.6   4969  
+354  -51.3  -38.5   5255  
+355    -50  -37.8   4956  mark gate-asked@0.4
+356  -49.4  -36.9   4789  
+357  -49.1  -36.4   4683  
+358  -49.2  -37.2   4755  
+359    -49  -37.4   4610  
+360  -49.3  -36.8   4734  life-cloth@0.6
+361  -49.8  -38.2   4908  
+362  -50.7  -38.4   5114  
+363  -50.7  -38.3   5075  
+364  -50.5  -38.5   5052  
+365  -49.8    -37   4973  
+366  -48.9  -36.1   4822  
+367    -49  -37.2   4600  room-in@0.8 run end:free@0.9
+368  -52.7  -42.1   2594  
+369  -50.3  -40.5    624  
+370  -49.6  -38.5    817  
+371  -49.3  -38.1    573  mark lab-shot0@0.2
+372  -49.4  -39.1    549  
+373  -49.3  -38.6    567  
+374  -49.3  -38.4    554  mark lab-shot1@0.4
+375  -49.4  -39.4    546  
+376  -49.2  -37.9    688  
+377  -49.4  -38.1    568  mark lab-shot2@0.7
+378  -49.4  -39.1    549  
+379  -49.3  -38.6    648  
+380  -49.3  -38.4    795  mark lab-shot3@1.0
+381  -49.4  -39.4    573  
+382  -49.5  -38.2    502  
+383  -49.8  -38.8    670  
+384  -49.4  -39.7    457  
+385  -49.4  -39.7    869  mark lab-shot4@0.9
+386  -49.9  -38.8    460  
+387  -49.8  -39.9    459  
+388  -49.7  -39.1    463  mark lab-shot5@1.0
+389  -49.9  -38.8    460  
+390  -49.8  -39.9    459  
+391  -49.7  -39.1    463  
+392  -49.9  -38.8    460  mark lab@0.2
+393  -49.8  -39.9    459  
+394  -49.7  -39.1    463  
+395  -49.9  -38.8    460  
+396  -49.8  -39.9    459  
+397  -49.7  -39.1    463  

@@ -190,10 +190,10 @@ export function buildInward(o: InwardOpts) {
   function touch(S: Src) {
     const line = S.s.lines[S.turn % S.s.lines.length]; S.turn++; S.poke = 0;
     o.guide.quiet(S.name); o.guide.bark(S.name, line, Math.max(2.6, line.length * .07), { anon: true });
-    o.engine.read(readable(line)); sfx.tap();
+    o.engine.read(readable(line)); sfx.grain();
     if (S.s.word) { o.met.add(S.s.word); o.metCount.set(S.s.word, (o.metCount.get(S.s.word) ?? 0) + 1); }
     const ws = wordsOf(line), from = S.at.clone().setY(g() + S.top - .2);
-    ws.forEach((w, i) => { const mine = o.met.has(w); later(.25 + i * .16, () => { flyGlyph(w, from.clone().add(new T.Vector3((i - ws.length / 2) * .18, 0, 0)), () => ring.frontAt() ?? o.zip().clone().setY(o.zip().y + 1.05), mine ? '#ffd36b' : '#d79bff', .65, () => { push(w, 'heard'); if (o.met.has(w)) o.metCount.set(w, (o.metCount.get(w) ?? 0) + 1); sfx.tick(); }); }); });
+    ws.forEach((w, i) => { const mine = o.met.has(w); later(.25 + i * .16, () => { flyGlyph(w, from.clone().add(new T.Vector3((i - ws.length / 2) * .18, 0, 0)), () => ring.frontAt() ?? o.zip().clone().setY(o.zip().y + 1.05), mine ? '#ffd36b' : '#d79bff', .65, () => { push(w, 'heard'); if (o.met.has(w)) o.metCount.set(w, (o.metCount.get(w) ?? 0) + 1); sfx.grain(); }); }); });
     api.onHeard?.(line, S.s.id);
   }
   /** a speaker's next line, faint, over it: its own words gold (his), the rest violet (he would only borrow them) */
@@ -217,14 +217,14 @@ export function buildInward(o: InwardOpts) {
     const gh = ghosts.find(x => x.word === w);
     if (!gh || !gh.usable) { sfx.hmm(); return false; }
     const from = ring.ghostAt(w) ?? o.zip().clone().setY(o.zip().y + 2.3), L = locks[opened], want = INWARD.locks[opened]?.word;
-    if (api.duelSay) { const to = api.duelSay(w); push(w, 'said'); sfx.speak(1); if (to) flyGlyph(w, from, () => to.clone(), '#fff6d8', .8, () => sfx.pop()); return true; }
+    if (api.duelSay) { const to = api.duelSay(w); push(w, 'said'); sfx.speak(1); if (to) flyGlyph(w, from, () => to.clone(), '#fff6d8', .8, () => sfx.grain()); return true; }
     push(w, 'said'); sfx.speak(1);
     if (L && w === want) {
       const ok = gh.rank === 0;
       flyGlyph(w, from, () => L.root.position.clone(), ok ? '#fff6d8' : '#a99cc8', .8, () => { L.hit(ok);
-        if (ok) { sfx.fanfare(); o.burst(L.root.position.clone(), 30, 2, '#ffd36b'); opened++; if (opened >= locks.length) { solved = true; later(1.2, () => { o.onGhosts(); o.bark(INWARD_LINES.ghosts, 3.2); }); closeAt = clock + 4.5; } }
+        if (ok) { sfx.ripple(opened); o.burst(L.root.position.clone(), 30, 2, '#ffd36b'); opened++; if (opened >= locks.length) { solved = true; later(1.2, () => { o.onGhosts(); o.bark(INWARD_LINES.ghosts, 3.2); }); closeAt = clock + 4.5; } }
         else { sfx.hmm(); o.bark(INWARD_LINES.thin.replace('{w}', w), 2.6); } });
-    } else if (L) flyGlyph(w, from, () => L.root.position.clone().add(new T.Vector3(0, -.6, 0)), '#d8cce8', .7, () => sfx.pop());
+    } else if (L) flyGlyph(w, from, () => L.root.position.clone().add(new T.Vector3(0, -.6, 0)), '#d8cce8', .7, () => sfx.grain());
     return true;
   }
   // taps: a ghost says it; a thing near him is touched (tap it, or E on a keyboard; digits say the ghosts by rank)

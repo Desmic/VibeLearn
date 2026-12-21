@@ -12,6 +12,7 @@ import { ZIP_V3_WIND } from './worlds/zip-v3-feelings';
 import { buildRealPerson, realPeopleOn } from './people/real-people';   // (task PM1: the old man of the glass flowers is a real person)
 import { buildCourtPerson } from './people/town-people';   // (task PM2: the court's people are the town's five)
 import type { ClipStage } from './stage-clips';
+import { fearCast, ARRIVING } from './people/arrival';   // (task AN5) the Warden comes: each frightened in their own way
 
 // The court's morning as a directed scene (task SC1, scene A; docs/DIRECTING.md). Five small scenes played by the town's
 // people (worlds/first-words-court-acting.ts, kit/acting.ts); when the player slows near one of them the film comes in
@@ -124,6 +125,8 @@ export function buildCourtScene(scene: T.Scene, o: {
     const h = hits.find(h => h.point.y > .25 && h.point.y < 1.0); return h ? h.point.y : hits.length ? null : null;
   };
   for (const s of sitters) if (s.seated) seatedIdle(s, .02);
+  // (task AN5) who the Warden's arrival may act (people/arrival.ts): those seated get up from the seat and sit on it again after
+  fearCast('court', () => actors.map(a => { const s = sitters.find(x => x.a === a); return { key: a.d.id, p: a.p as never, seated: s?.seated ? 'seat' as const : null, sitThen: s?.seated ? COURT_SIT.idle : null }; }));
   const sitTick = (s: Sitter, dt: number, zip: { pos: T.Vector3 }) => {
     const a = s.a, p = a.p, hips = p.bones.Hips; if (!hips) return;
     // the seat: once, after the court is built
@@ -139,6 +142,7 @@ export function buildCourtScene(scene: T.Scene, o: {
     const r = hips.position.y / s.hipsY, k = T.MathUtils.clamp((1 - r) / (1 - s.sr), 0, 1);
     if (s.seatY != null) s.off = s.seatY + COURT_SIT.clear * (a.d.scale ?? 1) - .13 - s.stand * s.sr;
     p.root.position.y = .13 + k * s.off;
+    if (p.root.userData.fear) { s.sr = COURT_SIT.seatedHips[p.acting?.name ?? ''] ?? s.sr; return; }   // (task AN5) the Warden's arrival acts them
     // Zip passing: the one standing sits, the one sitting gets up (once each time he comes near from far)
     s.since += dt;
     const d = Math.hypot(zip.pos.x - a.at.x, zip.pos.z - a.at.z);
@@ -226,10 +230,12 @@ export function buildCourtScene(scene: T.Scene, o: {
         const gone = pale.has(a.d.id);
         a.f = a.act.tick(reduced || gone ? 0 : dt * (1 - stillK));
         if (leadLoop.has(a.d.id) && a.f.loop !== leadLoop.get(a.d.id)) { leadLoop.set(a.d.id, a.f.loop); for (const b of actors) if (b.d.follows === a.d.id) b.act.restart(); }
-        if (gazeAt && !walking.has(a.d.id) && !a.d.sit) { const want = Math.atan2(-(gazeAt.x - a.at.x), -(gazeAt.z - a.at.z)), d = Math.atan2(Math.sin(want - a.p.root.rotation.y), Math.cos(want - a.p.root.rotation.y)); a.p.root.rotation.y += d * Math.min(1, dt * (whiteK > .5 ? .6 : 1.4)); }
+        if (a.p.root.userData.fear && walking.has(a.d.id)) ARRIVING.letGo(a.d.id);
+        const fear = !!a.p.root.userData.fear;   // (task AN5) acted by the Warden's arrival (people/arrival.ts turns them)
+        if (gazeAt && !fear && !walking.has(a.d.id) && !a.d.sit) { const want = Math.atan2(-(gazeAt.x - a.at.x), -(gazeAt.z - a.at.z)), d = Math.atan2(Math.sin(want - a.p.root.rotation.y), Math.cos(want - a.p.root.rotation.y)); a.p.root.rotation.y += d * Math.min(1, dt * (whiteK > .5 ? .6 : 1.4)); }
         const sit = a.d.sit ? sitters.find(s => s.a === a) ?? null : null;
         if (sit) sitTick(sit, dt, zip);
-        else if ((walking.has(a.d.id) || gone || gazeAt) && a.p.acting?.name && a.p.acting.name !== 'SadTurn') a.p.play?.(null);   // (AN2: the emptied turn is their own)
+        else if (!fear && (walking.has(a.d.id) || gone || gazeAt) && a.p.acting?.name && a.p.acting.name !== 'SadTurn') a.p.play?.(null);   // (AN2: the emptied turn is their own)
         else if (!gazeAt && !gone) clipsAt(a, a.f.t);
         if (walking.has(a.d.id)) { a.p.setBase('Stroll'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, .55, reduced, 0); return; }
         if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, 0, reduced, 1); return; }
@@ -270,7 +276,10 @@ export function buildCourtScene(scene: T.Scene, o: {
       // (task SN1) the empty places for a recorded breath or laugh: the court's sound leaves room for them
       for (const a of actors) { const t = a.f?.t ?? 0, was = lastT.get(a.d.id) ?? t; lastT.set(a.d.id, t);
         if (!on || !a.d.slots || stillK > .05 || Math.hypot(a.at.x - on.at.x, a.at.z - on.at.z) > SLOT_NEAR) continue;
-        for (const sl of a.d.slots) if (was < sl.at && t >= sl.at) o.sound()?.slot(sl.id, sl.secs); }
+        for (const sl of a.d.slots) if (was < sl.at && t >= sl.at) {
+          const pitch = a.d.id === 'child' ? 410 : a.d.id === 'woman' ? 262 : a.d.id === 'friendB' ? 235 : 185;
+          o.sound()?.slot(sl.id, sl.secs, sl.kind, pitch, T.MathUtils.clamp((a.at.x - on.at.x) * .4, -.6, .6));
+        } }
       // the lens: their face kept, the rest soft
       soft += ((on ? COURT_CLOSE_IN.soft * k : 0) - soft) * Math.min(1, dt * 4);
       const lens = o.lens();
@@ -292,6 +301,7 @@ export function buildCourtScene(scene: T.Scene, o: {
       // whether or not anyone stands near enough to take it)
       const seen = at.clone().setY(at.y + .3);
       for (const s of sitters) if (s.seated && !s.busy && t0() - s.clapAt > COURT_SIT.clapRest && Math.hypot(s.a.at.x - at.x, s.a.at.z - at.z) < COURT_SIT.clapNear) {
+        o.sound()?.clap(T.MathUtils.clamp((s.a.at.x - o.zipRoot().position.x) * .13, -.7, .7));
         s.clapAt = t0(); s.held = 0; s.sr = COURT_SIT.seatedHips[COURT_SIT.clap] ?? s.sr; woke.set(s.a, { t: COURT_SIT.doze.look - 4.5, at: seen, feel: 'laugh' });
         s.a.p.play?.(COURT_SIT.clap, { speed: 1, blend: .4, then: COURT_SIT.idle, thenOpts: { loop: true, speed: COURT_SIT.idlePace, blend: .6 } }); break; }
       if (!best) return false;

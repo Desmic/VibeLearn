@@ -97,7 +97,7 @@ export interface ThemeCue extends ThemeOpts { theme: string; arrangement: string
 export interface LineCue { speaker: string; text?: string; cue: string; first?: boolean }
 /** (task SN1) `splash`: small near splashes now and then (people at a pool); `life`: people about, without voices (a step on
  *  stone, a cup set down, cloth shaken, a door's latch far off) */
-export interface Ambience { wind?: number; birds?: number; water?: number; chimes?: number; splash?: number; life?: number }
+export interface Ambience { wind?: number; birds?: number; water?: number; chimes?: number; splash?: number; life?: number; leaves?: number; surf?: number }
 /** (task SN1) the quiet's own voices: the one note left when the rest has gone (`hz`, its level at the master's input,
  *  how far it sinks in pitch, semitones, and over how long), the thin high line left when even that goes, a warm tone a
  *  scene can give and cut, and a low room tone for an indoor place */
@@ -290,14 +290,14 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
   let nearT = 0, nearStep = 0, quietK = 0, heldNote: { o: OscillatorNode; g: GainNode; o2: OscillatorNode } | null = null, breathNoise: AudioBuffer | null = null;
   const personBus = () => { const g = ctx!.createGain(); g.gain.value = 1; const p = ctx!.createStereoPanner(); p.pan.value = near.pan; g.connect(p); p.connect(out); return g; };
   const personSound = () => {
-    const t = now() + .02, v = .055 * near.level; ev('person-' + near.kind);
+    const t = now() + .02, v = .041 * near.level; ev('person-' + near.kind);
     if (near.kind === 'hum') {
       // a hummed phrase: two or three soft voiced notes from their own little tune, a breath of noise at the start
       const bus = personBus(); const n = 2 + (nearStep % 2); let s = t;
       for (let i = 0; i < n; i++) {
         const m = near.notes[(nearStep + i) % Math.max(1, near.notes.length)] ?? 60, f = midiHz(m), d = .55 + Math.random() * .35;
         for (const [k, a, ty] of [[1, 1, 'triangle'], [2, .18, 'sine']] as const) {
-          const o = ctx!.createOscillator(), g = ctx!.createGain(), lp = ctx!.createBiquadFilter(); o.type = ty; o.frequency.value = f * k; o.detune.value = Math.random() * 8 - 4;
+          const o = ctx!.createOscillator(), g = ctx!.createGain(), lp = ctx!.createBiquadFilter(); o.type = ty; o.frequency.setValueAtTime(f * k * .94, s); o.frequency.exponentialRampToValueAtTime(f * k, s + .13); o.detune.value = Math.random() * 8 - 4;
           lp.type = 'lowpass'; lp.frequency.value = 900; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v * a, s + .12); g.gain.setTargetAtTime(0, s + d - .1, .09);
           o.connect(lp); lp.connect(g); g.connect(bus); o.start(s); o.stop(s + d + .5); o.onended = () => { o.disconnect(); g.disconnect(); };
         }
@@ -316,7 +316,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       // flower set down (a single soft touch, low in the glass's register, slow to speak), never two pings together
       const bus = personBus();
       puff(t, .16, v * .5, { type: 'lowpass', from: 900, to: 380, q: .7, attack: .03, pan: near.pan, bus });
-      if (nearStep++ % 2 === 0) { const f = 1180 + Math.random() * 160; ping(t + rand(.35, .6), f, .7, v * .22, { attack: .018, pan: near.pan, bus }); ping(t + rand(.35, .6) + .004, f * 2.32, .3, v * .05, { attack: .012, pan: near.pan, bus }); }
+      if (nearStep++ % 2 === 0) { const f = 730 + Math.random() * 120; ping(t + rand(.35, .6), f, .7, v * .29, { attack: .025, pan: near.pan, bus }); ping(t + rand(.35, .6) + .004, f * 2.32, .3, v * .05, { attack: .012, pan: near.pan, bus }); }
     }
   };
   // ── (task SN1) the quiet's own voices: sustained, each with its own gain (a level and how fast it gets there) ──
@@ -337,7 +337,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
   /** each sustained voice's wanted level (0 … 1 of its own) and time constant */
   const susWant: Record<string, { k: number; tc: number }> = {};
   const setSus = (id: 'note' | 'thin' | 'warm' | 'room', k: number, tc: number) => { if (susWant[id]?.k === k) return; const was = susWant[id]?.k ?? 0; susWant[id] = { k, tc }; if (k > 0 || sus[id]) { const s = sustained(id), lvl = id === 'note' ? Q.note.level : id === 'thin' ? Q.thin.level : id === 'warm' ? Q.warm.level : Q.room.level; s.g.gain.cancelScheduledValues(now()); s.g.gain.setTargetAtTime(lvl * k, now(), tc); if ((k > 0) !== (was > 0)) ev(id + (k > 0 ? '-in' : '-out')); } };
-  let noteAt = -1, emptyK = 0, floorK = 0, bedK = 1, bedSecs = 1, slotUntil = 0, splashT = 2, lifeT = 1.5;
+  let noteAt = -1, thinAt = -1, emptyK = 0, floorK = 0, bedK = 1, bedSecs = 1, slotUntil = 0, splashT = 2, lifeT = 1.5, surfT = 0, leavesT = 3;
   /** the single note left when everything else has gone quiet: it comes in under what it replaces, and sinks (level and
    *  pitch) the longer it is held; `emptyK` takes it away under the thin line */
   const holdNote = (on: number) => {
@@ -560,7 +560,13 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     /** hold the quiet at least this far (0 … 1), whatever the caller of quiet() says (a director's floor) */
     floor(k: number) { floorK = T01(k); },
     /** take even the held note away (0 … 1) and leave one thin high line in its place */
-    empty(k: number) { emptyK = T01(k); setSus('thin', emptyK > .05 ? emptyK : 0, emptyK > .05 ? 2.2 : .5); },
+    empty(k: number) {
+      emptyK = T01(k);
+      if (emptyK <= .05) thinAt = -1;
+      else if (thinAt < 0) thinAt = now();
+      // Let the upper partial die naturally even when the scene holds.
+      setSus('thin', thinAt >= 0 && now() - thinAt < 4 ? emptyK : 0, 1.1);
+    },
     /** a single warm tone (on), or cut off at once (off, `cut`) or let go (off, no cut) */
     warm(on: boolean, cut = false) { setSus('warm', on ? 1 : 0, on ? .5 : cut ? .015 : 1.2); },
     /** a low room tone (an indoor place): 0 … 1 */
@@ -568,9 +574,42 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     /** the whole ambience trimmed to `level` (0 … 1) over about `secs` (an outdoor bed cut before an indoor line: 0) */
     bed(level: number, secs = 1) { bedK = T01(level); bedSecs = Math.max(.02, secs); },
     /** one small water sound, now */
-    drop() { if (ctx) splash(.55); },
+    drop() {
+      if (!ctx) return;
+      ev('drop');
+      // Let the return-to-play frame clear before the attack.
+      const t = now() + .58;
+      puff(t, .33, .061, { from: 2300, to: 550, attack: .012, bus: out });
+      ping(t + .045, 530, .165, .026, { slide: 520, pan: .16, bus: out });
+      ping(t + .13, 920, .09, .007, { slide: 380, pan: .16, bus: out });
+    },
     /** a named place for a recorded breath or laugh (none yet): the person's sound rests for `secs` so there is room for it */
-    slot(id: string, secs: number) { if (!ctx) return; ev('slot:' + id); slotUntil = now() + secs; },
+    slot(id: string, secs: number, kind?: 'breath' | 'laugh' | 'sigh', pitch = 220, pan = 0) {
+      if (!ctx || Math.max(floorK, quietK) > .1 || bedK < .4) return;
+      ev('slot:' + id);
+      const t = now() + .02;
+      slotUntil = Math.max(slotUntil, t + secs);
+      if (kind === 'breath' || kind === 'sigh') {
+        puff(t, .85, .075, { from: 680, to: 1650, q: .85, attack: .32, pan });
+        puff(t + secs * .64, .87, .046, { from: 1350, to: 490, attack: .14, pan });
+      } else if (kind === 'laugh') {
+        for (const [d, k, a] of [[0, 1, 1], [.17, 1.09, .8], [.41, .91, .48]]) {
+          const f = pitch * k * rand(.96, 1.04);
+          puff(t + d, .23, .068 * a, { from: 1700, to: 800, attack: .04, pan });
+          ping(t + d + .012, f, .24, .04 * a, { slide: -f * .31, type: 'triangle', attack: .04, pan });
+          ping(t + d + .018, f * 3, .15, .009 * a, { slide: -f * .8, attack: .033, pan });
+        }
+      }
+    },
+    clap(pan: number) {
+      if (!ctx || bedK < .4 || Math.max(floorK, quietK) > .1) return;
+      ev('clap');
+      for (const d of [1.25, 1.57, 1.86]) {
+        const t = now() + d;
+        puff(t, .105, .17, { from: rand(1050, 1450), to: 520, q: .65, attack: .002, pan });
+        puff(t + .009, .07, .08, { from: 2900, to: 1600, attack: .001, pan });
+      }
+    },
     tick(_frameDt: number) {
       if (!ctx && !build()) return;
       if (ctx!.state !== 'running') { lastT = -1; return; }
@@ -584,12 +623,23 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       gustT -= dt; if (gustT <= 0) { gustT = rand(3, 9); windFilter.frequency.setTargetAtTime(rand(300, 900), t, 1.5); }
       windGain.gain.setTargetAtTime(LEVEL.wind * (place.wind ?? 0) * (1 + .5 * Math.sin(t * .31) * Math.sin(t * .17)) * gone(.62), t, .8);
       waterGain.gain.setTargetAtTime(LEVEL.water * (place.water ?? 0) * gone(.5), t, 1.2);
+      if (gone(.32) > .5 && bedK > .4) {
+        if (place.surf && (surfT -= dt) <= 0) {
+          surfT = rand(5, 9);
+          puff(t, 6, .066 * place.surf, { type: 'lowpass', from: 155, to: 370, attack: 2.2, q: .65, pan: .34 });
+        }
+        if (place.leaves && (leavesT -= dt) <= 0) {
+          leavesT = rand(6, 13);
+          for (let i = 0; i < 9; i++) puff(t + i * .14 + rand(0, .09), rand(.25, .65), .018 * place.leaves,
+            { from: rand(2200, 4200), to: 1600, attack: .09, pan: -.7 + i * .09 });
+        }
+      }
       if ((place.birds ?? 0) > 0 && gone(.02) > .5 && (birdT -= dt) <= 0) { birdT = rand(2.5, 9) / Math.max(.3, place.birds!); bird(); }
       if ((place.splash ?? 0) > 0 && gone(.14) > .5 && (splashT -= dt) <= 0) { splashT = rand(4, 11) / Math.max(.3, place.splash!); splash(); }
       if ((place.life ?? 0) > 0 && gone(.26) > .5 && (lifeT -= dt) <= 0) { lifeT = rand(3, 8) / Math.max(.3, place.life!); life(); }
       if ((place.chimes ?? 0) > 0 && gone(.38) > .5 && (chimeT -= dt) <= 0) { chimeT = rand(10, 25); chime(); }
       if (near.level > .05 && t >= slotUntil && (nearT -= dt) <= 0) { personSound(); nearT = near.every * rand(.8, 1.25); } else if (near.level <= .05) nearT = .3;
-      holdNote(T01((qk - .6) / .25));
+      holdNote(bedK > .05 ? T01((qk - .6) / .25) : 0);
       // music: phrases separated by rests; ducked under speech
       duckT = Math.max(0, duckT - dt);
       if (musicOn) musicBus.gain.setTargetAtTime((duckT > 0 ? .35 : 1) * held * vMusic * (1 - .45 * near.level) * gone(.72) * (bedK < .05 ? 0 : 1), t, t - heldAt < heldSecs ? heldSecs / 3 : .25);

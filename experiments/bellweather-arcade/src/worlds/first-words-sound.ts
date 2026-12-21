@@ -73,13 +73,12 @@ export const FIRST_WORDS_SOUND: SoundscapeSpec = {
     shimmer: { kind: 'shimmer', level: .8, every: [3, 6] },
   },
   // (task SN1) the quiet's voices (kit/soundscape.ts QuietSpec), set by measurement (tools/probes/sn1listen.mjs, the RTX, 20 Dec):
-  // the morning bed sits near -42 dBFS RMS; his note comes in near -53 under the last of the wind and sinks three
-  // semitones and 6 dB over 24 s; the thin line is near -65 (near silence); her warm tone near -48; the lab's room -62
-  quiet: { note: { hz: 146.83, level: .006, sink: -3, secs: 24 }, thin: { hz: 1975.5, level: .0011 }, warm: { hz: 220, level: .009 }, room: { level: .02 } },
+  // AV2: a falling note, a brief upper partial and a quieter return of warmth.
+  quiet: { note: { hz: 146.83, level: .0048, sink: -3, secs: 15 }, thin: { hz: 987.75, level: .00085 }, warm: { hz: 220, level: .005 }, room: { level: .02 } },
   direct: (s, dt) => runSound(s, dt),
   places: {
     // (task SN1) the court has people in it: small splashes at the pool and people about (no voices)
-    town: { wind: .5, birds: .8, water: .4, chimes: .6, splash: .8, life: .8 },
+    town: { wind: .31, birds: .47, water: .32, chimes: 0, splash: .95, life: .75, leaves: .8, surf: .95 },
     // the town after the ship: the birds have gone quiet, the bells still stir
     'town-after': { wind: .7, birds: .15, water: .4, chimes: .3 },
     sky: { wind: 1 },
@@ -142,12 +141,21 @@ export const RUN_SOUND = {
 
 type RunDbg = { phase: string; step: string | null; state: { quiet: number } };
 type PlayDbg = { things: { word: string; kind: string; members: number; props: Record<string, number> }[]; riding: boolean; blocks: [string, number, number, number][]; problems: { id: string; solved: boolean; how: string | null }[] };
-const win = () => (typeof window === 'undefined' ? null : window as unknown as { __vlRun?: RunDbg; __vlPlay?: PlayDbg });
+const win = () => (typeof window === 'undefined' ? null : window as unknown as { __vlFilm?: { playing: boolean; t: number }; __vlRun?: RunDbg; __vlPlay?: PlayDbg });
 let floor = 0, emptyK = 0, warmOn = false, warmCutAt = -1, backAt = -1, bedT = -1, wasPhase = '', wasStep: string | null = null, clock = 0;
 const blockY: number[] = [], blockV: number[] = []; let knockAt = -1;
 function runSound(s: Soundscape, dt: number) {
   clock += dt;
   const R = win()?.__vlRun, phase = R?.phase ?? 'off', step = R?.step ?? null;
+  // The film owns the room and sky. Bring up the same live court under the final tie.
+  const film = win()?.__vlFilm;
+  if (film?.playing) {
+    s.bed(Math.min(1, Math.max(0, (film.t - 60.4) / 3.4)), .09);
+    s.room(film.t < 6.3 ? 1 : 0);
+    wasPhase = 'film';
+    return;
+  }
+  if (wasPhase === 'film') s.bed(1);
   if (phase === 'scene') {
     // the quiet comes one thing at a time as the run asks (its own pace), and does not come back until control does
     floor = Math.max(floor, R?.state.quiet ?? 0);
@@ -163,6 +171,9 @@ function runSound(s: Soundscape, dt: number) {
   if (phase !== 'scene' && backAt < 0 && floor > 0 && wasPhase !== 'scene') floor = 0;
   s.floor(floor); s.empty(emptyK);
   if (bedT >= 0) { bedT += dt; s.bed(RUN_SOUND.bed + (RUN_SOUND.bedLater - RUN_SOUND.bed) * Math.min(1, bedT / RUN_SOUND.bedSecs), 2); }
+  if (phase === 'gate' && wasPhase !== 'gate') {
+    s.theme('first-word', 'warm', { level: .48, delay: 1.3 });
+  }
   // the lab is indoors: the outdoor bed cut before its lines, a low room under them
   if (phase === 'end') { s.bed(0, RUN_SOUND.lab); s.room(1); s.empty(0); } else s.room(0);
   wasPhase = phase; wasStep = step;
@@ -179,29 +190,26 @@ function runSound(s: Soundscape, dt: number) {
 // the cues re-voiced by what is happening (sfx.route): nothing cheerful in the Warden's scene; a made thing by its
 // material; a solve its small cadence (a latch clicks first); a ride on an air thing lifts; letters loosen silently and
 // knock as they land; a word read is kept with one low note
-let lastThing = '', lastBlocks = 0, wasRiding = false; const solvedSeen = new Set<string>();
+let wasRiding = false;
 sfx.route((name, args) => {
   const w = win(), R = w?.__vlRun, P = w?.__vlPlay;
-  if (R?.phase === 'scene' || R?.phase === 'end') {
-    if (name === 'chime') return ['swell', []];
-    if (name === 'hum') return ['hum', [.45]];
-    if (['fanfare', 'cadence', 'catch', 'star', 'bell', 'bellAt', 'chord', 'run', 'kept'].includes(name)) return null;
+  if (w?.__vlFilm?.playing || R?.phase === 'end') return null;
+  if (R?.phase === 'scene') {
+    if (name === 'chime') return ['swell', [.36]];
+    if (name === 'hum') return ['hum', [.25]];
+    return null;
   }
   if (!P) return undefined;
-  if (name === 'chime') {
-    const th = P.things, t = th[th.length - 1], key = t ? `${t.word}#${th.length}#${t.members}` : '';
-    if (t && key !== lastThing) { lastThing = key; return ['made', [materialOf(t.word, t.kind)]]; }
-    return ['kept', []];
-  }
-  if (name === 'fanfare') {
-    for (const p of P.problems) if (p.solved && !solvedSeen.has(p.id)) { solvedSeen.add(p.id); if (p.how === 'latch' || p.how === 'slip') sfx.latch(); }
-    return ['cadence', []];
-  }
+  // Incidental proximity and collection bells can stack on the same frame.
+  if (name === 'bell') return ['bell', [args[0], .17 * Number(args[1] ?? 1), args[2]]];
+  if (name === 'catch' && R?.phase === 'play') return ['kept', []];
+  if (name === 'chime') return ['kept', []];
+  if (name === 'speak') return ['syllable', []];
+  if (name === 'thud') return ['knock', [.8]];
+  if (name === 'fanfare') return ['cadence', []];
   if (name === 'whoosh') {
     const riding = P.riding, began = riding && !wasRiding; wasRiding = riding;
     if (began) { const t = P.things[P.things.length - 1]; if (t && ((t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || (t.props.carries ?? 0) >= .5)) return ['lift', []]; }
-    return undefined;
+    return ['air', []];
   }
-  if (name === 'boing') { const n = P.blocks.length; if (n > lastBlocks) { lastBlocks = n; return null; } lastBlocks = n; }
-  void args; return undefined;
 });

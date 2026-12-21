@@ -1,3 +1,4 @@
+import { FILM } from '../worlds/first-words-film';
 import { audio } from '../sfx';
 
 // (task FL1) The opening film's own sound, made in the page (no clips): the lab's small room (a fan, a chair, a key), the
@@ -28,28 +29,33 @@ export function filmSound() {
     const o = out(vol, at); if (!o || !A) return; const c = A.ctx;
     const s = c.createBufferSource(); s.buffer = noise(c); s.loop = true;
     const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = .7;
-    s.connect(f).connect(o.g); s.start(o.t0);
+    s.connect(f).connect(o.g); s.start(o.t0, Math.random() * 1.9);
     const srcs: Node[] = [s];
     if (sway) { const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .13; lg.gain.value = lp * sway; lfo.connect(lg).connect(f.frequency); lfo.start(o.t0); srcs.push(lfo); }
     env(o.g, o.t0, vol, attack, Math.max(0, secs - attack - release), release); keep(o.g, srcs, o.t0 + secs);
   };
   /** one sung vowel: a few detuned saws through two formants, a slow swell; f Hz */
-  const voice = (f: number, vol: number, secs: number, at = 0, vowel: 'ah' | 'oh' = 'ah', attack = .9, release = 1.4) => {
+  const voice = (f: number, vol: number, secs: number, at = 0, vowel: 'ah' | 'oh' = 'ah', attack = .9, release = 1.4, fall = 0) => {
     const o = out(vol, at); if (!o || !A) return; const c = A.ctx;
-    const mix = c.createGain(); mix.gain.value = .33;
+    const mix = c.createGain(); mix.gain.value = .27;
     const fs = vowel === 'ah' ? [[730, 6], [1090, 8], [2440, 10]] : [[500, 6], [850, 8], [2400, 10]];
     for (const [ff, q] of fs) { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; mix.connect(bp).connect(o.g); }
     const srcs: Node[] = [];
-    for (const d of [-7, 0, 6]) { const s = c.createOscillator(); s.type = 'sawtooth'; s.frequency.value = f; s.detune.value = d;
+    for (const d of [-7, 0, 6]) { const s = c.createOscillator(); s.type = 'sawtooth'; s.frequency.setValueAtTime(f, o.t0); s.detune.value = d;
+      if (fall) s.frequency.exponentialRampToValueAtTime(f * (1 - fall), o.t0 + secs);
       const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 4.6 + Math.random(); vg.gain.value = 6; vib.connect(vg).connect(s.detune);
-      s.connect(mix); s.start(o.t0); vib.start(o.t0); srcs.push(s, vib); }
+      const body = c.createBiquadFilter(); body.type = 'lowpass'; body.frequency.value = 680; body.Q.value = .5;
+      s.connect(body).connect(mix);
+      const dry = c.createGain(); dry.gain.value = .14; body.connect(dry).connect(o.g);
+      s.start(o.t0); vib.start(o.t0); srcs.push(s, vib);
+    }
     env(o.g, o.t0, vol, attack, Math.max(0, secs - attack - release), release); keep(o.g, srcs, o.t0 + secs);
   };
   /** a struck glass: inharmonic partials, a long ring */
   const glass = (f: number, vol = .05, at = 0) => {
     const o = out(vol, at); if (!o || !A) return; const c = A.ctx; const srcs: Node[] = [];
-    for (const [k, v, d] of [[1, 1, 2.4], [2.76, .45, 1.2], [5.4, .22, .6], [8.9, .1, .3]]) {
-      const s = c.createOscillator(), g = c.createGain(); s.type = 'sine'; s.frequency.value = f * k; g.gain.setValueAtTime(0, o.t0); g.gain.linearRampToValueAtTime(v, o.t0 + .004); g.gain.exponentialRampToValueAtTime(.0005, o.t0 + d);
+    for (const [k, v, d] of [[1, 1, 2.4], [2.76, .17, 1.2], [5.4, .055, .6], [8.9, .018, .3]]) {
+      const s = c.createOscillator(), g = c.createGain(); s.type = 'sine'; s.frequency.value = f * k; g.gain.setValueAtTime(0, o.t0); g.gain.linearRampToValueAtTime(v, o.t0 + .033); g.gain.exponentialRampToValueAtTime(.0005, o.t0 + d);
       s.connect(g).connect(o.g); s.start(o.t0); srcs.push(s); }
     o.g.gain.setValueAtTime(vol, o.t0); keep(o.g, srcs, o.t0 + 2.5);
   };
@@ -61,32 +67,66 @@ export function filmSound() {
   };
   const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
+  // First Word, E G A C. Leave the last note out until the city answers.
+  const phrase = (at: number, beat: number, gain: number, count = 4) =>
+    [52, 55, 57, 60].slice(0, count).forEach((n, i) =>
+      voice(midi(n), gain, beat * 2.1, at + beat * i, i === 3 ? 'ah' : 'oh', beat * .43, beat * 1.2));
+  // Follow the actor even if a frame stalls. A skip cancels the pending breath.
+  let follow = 0;
+  const firstBreath = () => {
+    const film = (window as Window & { __vlFilm?: { playing: boolean; t: number } }).__vlFilm;
+    if (!film?.playing) return;
+    if (film.t < FILM.cast.birth.breath) { follow = requestAnimationFrame(firstBreath); return; }
+    bed(.074, 1.15, 2150, .23, .64, .47);
+    bed(.064, 1.05, 740, .3, .16, .87, 1.15);
+    voice(midi(52), .021, 1.6, .85, 'oh', .35, 1.2);
+    bed(.043, .45, 3200, 0, .12, .32, 2.18);
+    bed(.052, .32, 1800, 0, .06, .25, 2.93);
+  };
   return {
     get on() { return !!A; },
-    /** board 1: the room (fan, a chair once), held for `secs` */
-    room(secs: number) { bed(.05, secs, 260, .15, .3, .25); bed(.012, secs, 900, 0, .3, .25); click(.05, 380, 1.4); },
-    key() { click(.16, 2600); click(.08, 900, .012); },
-    /** board 2: one sung note, then many (a chord gathering on it), with the wind */
+    room(secs: number) {
+      bed(.012, secs, 900, 0, .3, .25);
+      click(.16, 380, 1.4); click(.08, 540, 1.48);
+    },
+    key() { click(.38, 2200); click(.23, 750, .018); click(.17, 1600, .09); },
     sky(secs: number) {
-      voice(midi(62), .05, secs, 0, 'ah', 1.4, 3);
-      [[69, 2.2], [66, 3.4], [74, 4.6], [57, 5.4], [78, 6.6], [50, 7.4]].forEach(([n, at]) => voice(midi(n), .028, secs - at, at, at > 5 ? 'oh' : 'ah', 1.6, 3));
-      bed(.06, secs + 4, 700, .45, 2.5, 3);
+      bed(.053, secs + 3, 830, .48, 3, 4);
+      bed(.049, 5, 1850, .38, 2.7, 2.3, 2);
+      voice(midi(48), .043, secs, 0, 'oh', 3, 4);
+      phrase(1.4, 2.45, .065, 3);
+      voice(midi(67), .032, 7, 5, 'ah', 2, 3);
     },
-    /** board 3: the city's air: wind lighter, a struck glass as each word makes its thing */
-    word(f = 880, at = 0) { glass(f, .05, at); glass(f * 1.5, .025, at + .05); },
-    air(secs: number) { bed(.035, secs, 1200, .3, 1, 2); [[62, 0], [69, .2], [74, .4], [78, .6], [81, 1.2]].forEach(([n, at]) => voice(midi(n), .02, secs - at, at, 'oh', 2, 3)); },
-    /** board 4: one held note under the man's breath; then bells and many voices at once, warm */
-    held(secs: number) { voice(midi(57), .03, secs, 0, 'oh', 1.2, 1.5); },
-    bells() { [0, 4, 7, 12].forEach((n, i) => glass(midi(72 + n) / 2, .06, i * .22)); [57, 61, 64, 69, 73].forEach((n, i) => voice(midi(n), .022, 5.5, .1 + i * .08, 'ah', .5, 2.5)); },
-    /** board 5: the long rising chord built from the town's voices; then silence as his feet touch */
+    word(f = 880, at = 0) {
+      glass(f / 3, .029, at);
+      bed(.052, .84, 1750, .2, .17, .66, at);
+      if (f === 988) phrase(at + .12, 1.08, .049);
+    },
+    air(secs: number) {
+      bed(.047, secs + 3, 1320, .36, 1, 3);
+      voice(midi(60), .048, 6, 0, 'oh', 1.4, 3);
+      phrase(7, 1.47, .037);
+    },
+    held(secs: number) { voice(midi(52), .031, secs, 0, 'oh', 1.2, 1.5); },
+    bells() { phrase(0, .65, .042); },
     gather(secs: number) {
-      const ns = [45, 52, 57, 61, 64, 69, 73, 76, 81];
-      ns.forEach((n, i) => voice(midi(n), .016 + i * .002, secs - i * (secs * .07), i * (secs * .07), i % 2 ? 'oh' : 'ah', 2.4, .4));
-      bed(.02, secs, 500, .2, 2, .4);
+      bed(.048, secs, 520, .3, 3, 1);
+      [45, 52, 55, 57, 60, 64, 67].forEach((n, i) => {
+        const at = i * .83;
+        voice(midi(n), .038, secs - at, at, i % 2 ? 'oh' : 'ah', 1.5, .9);
+      });
+      // Leave the closed eyes in silence after a final, single voice.
+      voice(midi(60), .028, 3.6, secs - .8, 'oh', .7, 2.8);
+      follow = requestAnimationFrame(firstBreath);
     },
-    laugh(at = 0) { [79, 83, 81].forEach((n, i) => glass(midi(n), .02, at + i * .12)); },
+    laugh(at = 0) {
+      [0, .164, .41].forEach((d, i) => {
+        bed(.033 - i * .006, .19, 2400, 0, .025, .16, at + d);
+        voice(midi([65, 66, 63][i] - (at ? 7 : 0)), .024 - i * .005, .165, at + d, 'ah', .032, .13, .24);
+      });
+    },
     /** everything still sounding fades in `secs` */
-    stop(secs = .6) { if (!A) return; const t = A.ctx.currentTime; for (const L of live) { L.g.gain.cancelScheduledValues(t); L.g.gain.setValueAtTime(L.g.gain.value, t); L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); } live.length = 0; },
+    stop(secs = .6) { cancelAnimationFrame(follow); if (!A) return; const t = A.ctx.currentTime; for (const L of live) { L.g.gain.cancelAndHoldAtTime(t); L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); } live.length = 0; },
   };
 }
 export type FilmSound = ReturnType<typeof filmSound>;

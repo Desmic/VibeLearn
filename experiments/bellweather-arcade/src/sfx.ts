@@ -89,7 +89,10 @@ export const sfx = {
   zap() { noise(.3, .3, 4000, 900); tone(1200, .25, 'sawtooth', .08, -1000); buzz([30, 20, 60]); },
   static() { noise(.9, .12, 3000, 2800); noise(.5, .08, 1200, 1100, .3); },
   hum(k = 1) { tone(110 + 40 * k, .5, 'sine', .08 * k); },
-  whisper() { tone(147, .9, 'sine', .1, -40); tone(220, .7, 'triangle', .04, -60, .1); noise(.7, .05, 900, 500); },
+  whisper() {
+    osc(147, 1.1, { vol: .061, slide: -32, attack: .065 });
+    shaped(.76, { vol: .069, from: 1040, to: 420, attack: .12 });
+  },
   /** a word arriving: a small round tock, low (task SN1: under 1.1 kHz, never in the birds' register, 2.4 kHz up) */
   tick() { osc(620 + Math.random() * 180, .07, { vol: .06, attack: .004, slide: -90 }); osc(1240 + Math.random() * 200, .03, { vol: .012, attack: .002 }); },
   glitch() { noise(.18, .12, 5000, 1500); tone(90, .15, 'sawtooth', .05); },
@@ -121,17 +124,37 @@ export const sfx = {
   /** the loud end of a challenge */
   fanfare() { [[392, 494, 587], [440, 554, 659], [523, 659, 784, 1047]].forEach((c, k) => c.forEach(f => { tone(f, k === 2 ? 1.4 : .32, 'sawtooth', .035, 0, k * .26); tone(f, k === 2 ? 1.6 : .36, 'sine', .07, 0, k * .26); })); buzz([30, 40, 30, 40, 90]); },
   // ── (task SN1) a made thing sounds like what it is; a solve has its own small cadence ──
+  air() { shaped(.62, { vol: .09, from: 1650, to: 380, q: .75, attack: .13 }); },
+  expand() {
+    osc(78, .83, { vol: .105, attack: .19, slide: 90, type: 'triangle', lp: 440 });
+    shaped(.7, { vol: .12, from: 290, to: 1200, attack: .23 });
+    buzz(35);
+  },
+  scatter() {
+    [0, .088, .164, .29, .48].forEach((delay, i) => {
+      osc(245 + 37 * i, .13, { vol: .061 - .007 * i, slide: -55, delay });
+      shaped(.08, { vol: .08, from: 1800, to: 710, delay });
+    });
+  },
+  paper() {
+    shaped(.18, { vol: .128, from: 3700, to: 1400, attack: .032 });
+    shaped(.83, { vol: .15, from: 1300, to: 3100, attack: .14, delay: .11, beat: 12 });
+  },
+  syllable() {
+    shaped(.14, { vol: .052, from: 850, to: 1600, attack: .024 });
+    osc(205 + Math.random() * 28, .18, { vol: .029, attack: .026, slide: 55, type: 'triangle' });
+  },
   /** a thing made of `m` arrives: cloth snaps and flutters; glass rings; wood knocks; wings beat; water splashes; stone is
    *  a dull knock; light a soft slow shimmer; a thing of nothing in particular a soft pop */
   made(m: Material = 'thing') {
     switch (m) {
       case 'cloth': shaped(.05, { vol: .34, from: 1900, to: 1100, q: 1.6, attack: .002 }); shaped(.55, { vol: .2, from: 760, to: 520, q: 1.2, attack: .03, delay: .05, beat: 15 }); break;
-      case 'glass': for (const [k, v, d] of [[1, .07, 1.5], [2.32, .03, .8], [3.96, .016, .4]]) osc(1568 * k, d, { vol: v, attack: .0015 }); shaped(.006, { vol: .05, type: 'highpass', from: 6000, attack: .001 }); break;
-      case 'wood': for (const [d, f, v] of [[0, 360, .22], [.12, 420, .13]]) { osc(f, .1, { vol: v, attack: .002, slide: -50, delay: d }); osc(f * 2.9, .03, { vol: v * .2, attack: .001, delay: d }); shaped(.02, { vol: v * .4, from: 900, q: 1.5, attack: .001, delay: d }); } break;
-      case 'wings': for (let i = 0; i < 4; i++) shaped(.11, { vol: .3 * [.6, 1, .9, .6][i], type: 'lowpass', from: 1300, to: 500, q: .7, attack: .02, delay: i * .14 }); break;
+      case 'glass': for (const [k, v, d] of [[1, .07, 1.5], [2.32, .03, .8], [3.96, .016, .4]]) osc(784 * k, d, { vol: v, attack: .0015 }); shaped(.006, { vol: .05, type: 'highpass', from: 6000, attack: .001 }); break;
+      case 'wood': for (const [d, f, v] of [[0, 360, .135], [.12, 420, .084]]) { osc(f, .1, { vol: v, attack: .002, slide: -50, delay: d }); osc(f * 2.9, .03, { vol: v * .2, attack: .001, delay: d }); shaped(.02, { vol: v * .4, from: 900, q: 1.5, attack: .001, delay: d }); } break;
+      case 'wings': for (let i = 0; i < 4; i++) shaped(.21, { vol: .24 * [.6, 1, .9, .6][i], type: 'bandpass', from: 1750, to: 420, q: .85, attack: .047, delay: i * .16 }); break;
       case 'water': shaped(.38, { vol: .22, from: 1900, to: 520, q: 1.6, attack: .004 }); for (const d of [.14, .22, .33]) osc(900 + Math.random() * 300, .05, { vol: .035, attack: .002, slide: 700, delay: d }); break;
       case 'stone': sfx.knock(); break;
-      case 'light': for (const [f, d] of [[1318.5, 0], [1975.5, .07]]) osc(f, 1.1, { vol: .028, attack: .09, delay: d }); break;
+      case 'light': for (const [f, d] of [[659.25, 0], [987.75, .11]]) osc(f, 1.1, { vol: .028, attack: .09, delay: d }); break;
       default: osc(330, .14, { vol: .16, attack: .006, slide: 190 }); break;
     }
     buzz(12);
@@ -139,7 +162,28 @@ export const sfx = {
   /** a letter block meets stone: a dull knock */
   knock(v = 1) { osc(135 + Math.random() * 20, .13, { vol: .17 * v, attack: .002, slide: -45 }); shaped(.06, { vol: .07 * v, type: 'lowpass', from: 420, attack: .001 }); buzz(6); },
   /** a latch lifts: two small clicks and the catch ringing once, short */
-  latch() { shaped(.006, { vol: .22, type: 'highpass', from: 3400, attack: .0008 }); shaped(.006, { vol: .16, type: 'highpass', from: 3000, attack: .0008, delay: .05 }); osc(2093, .07, { vol: .03, attack: .001, delay: .055 }); },
+  latch() {
+    shaped(.043, { vol: .13, from: 2700, to: 1200, attack: .002 });
+    osc(460, .088, { vol: .078, attack: .002, slide: -70, delay: .085 });
+    osc(1460, .21, { vol: .024, attack: .002, delay: .09 });
+  },
+  // A single articulation per incoming word, distinct from the outdoor birds.
+  grain() {
+    shaped(.09, { vol: .085, from: 1350, to: 510, attack: .006 });
+    osc(315 + Math.random() * 38, .088, { vol: .032, slide: -52 });
+  },
+  ripple(index: number) {
+    const f = [330, 392, 440][index] ?? 440;
+    shaped(.43, { vol: .095, from: 1520, to: 520, attack: .02 });
+    osc(f, 1.34, { vol: .062, attack: .054 });
+    osc(f * 2.01, .64, { vol: .018, attack: .07, delay: .04 });
+    if (index === 2) felt(72, .048, .38);
+  },
+  fracture(index: number) {
+    shaped(.28, { vol: .14, from: 1560, to: 200, attack: .006, delay: .12 });
+    osc(184 - 24 * index, .74, { vol: .082, slide: -45, delay: .12, type: 'triangle' });
+    shaped(.51, { vol: .07, from: 2700, to: 650, attack: .045, delay: .26, beat: 19 });
+  },
   /** a lift into flight: air rising under it, slow to start */
   lift() { shaped(1.15, { vol: .1, from: 320, to: 2100, q: .9, attack: .45 }); osc(196, 1.1, { vol: .045, attack: .4, slide: 196 }); },
   /** a solved problem: one small cadence of felt notes (three figures in turn, never the same twice running; a second one
@@ -152,7 +196,7 @@ export const sfx = {
   /** a word kept (read, met): one low felt note and a breath of air, no figure */
   kept() { felt(64, .055, 0, 1.1); shaped(.25, { vol: .025, from: 700, to: 1100, q: .8, attack: .06 }); },
   /** a soft low swell, no chime (a thing rising in a hushed scene) */
-  swell() { for (const [f, v] of [[98, .011], [147, .006]]) osc(f, 2.8, { vol: v, attack: 1.2, lp: 500, type: 'triangle' }); },
+  swell(level = 1) { for (const [f, v] of [[98, .011], [147, .006]]) osc(f, 2.8, { vol: v * level, attack: 1.2, lp: 500, type: 'triangle' }); },
   /** (task SN1) a game may re-voice a call by name (`[name, args]`, null: silence, undefined: as called), without changing
    *  the caller (worlds/first-words-sound.ts) */
   route(fn: ((name: string, args: unknown[]) => [string, unknown[]] | null | undefined) | null) { router = fn; },
