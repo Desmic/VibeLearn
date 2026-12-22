@@ -113,6 +113,7 @@ import { slideAlong } from './kit/collide-slide';
 import { shoulderState, stepShoulder, shoulderTurn, pickSlide, stepSlide, figureGap, SHOULDER } from './kit/framing';
 import { lazyFollowState, stepLazyFollow, shoulderOffset, LAZY_FOLLOW } from './kit/steady-follow';
 import { drawFrame, walkStats } from './kit/world-walk';
+import { buildHeld } from './held';import { wireTrace } from './trace-wire';   // (task DX1: __vlDebug.held(), ?trace=1)
 /** (task P1-Y3, blind run 53: "the camera kept swinging around on its own after I walked") the view turns by itself at most 30 degrees: the
  *  slow follow round behind the walk follows only a push within 30 degrees of the view's forward (it followed up to 57) */const LAZY_P1Y3={...LAZY_FOLLOW,within:Math.PI/6};
 const gfx=quality();
@@ -1430,6 +1431,9 @@ Object.defineProperty(window,'__arcade',{value:{
   }
 }});
 
+// (task DX1) why he cannot move, asked of the game when wanted; and the flight recorder (does nothing without ?trace=1)
+(window as any).__vlDebug.held=buildHeld({scene,zip:()=>zip.position,walkable:(x,z)=>walkable(new T.Vector3(x,(standingY0+groundLift),z)),solidsNear:facade.solidsNear,push:()=>pushOn?[pushX,pushZ]:null,lastPush:()=>pushX||pushZ?[pushX,pushZ]:null,paused:()=>paused,testHold:()=>testHold,looping:()=>captureMode?'capture=1 stops the game\'s loop: only a test\'s simulate() moves it':!raf&&!paused?'no frame is scheduled':null,hitStop:()=>hitStop.holding,ride:()=>!!ridePos,camHeld:()=>!!camOverride,dragging:()=>!!dragging,story:()=>story,guide:()=>guide,title:()=>!!title?.active,closeIn:()=>ciSaved});
+wireTrace({renderer,scene,camera,host:appHost,clock:()=>({t:elapsed,frame:frames}),zip:()=>zip.position,story:()=>story,guide:()=>guide,title:()=>!!title?.active,paused:()=>paused,ride:()=>!!ridePos});
 applyLens();zoom=startZoom();
 cameraUpdate(1);updateLocation();
 // The player switched to the fast card since the last visit (kit/gpu-hint.ts cardChanged): say so once (after the

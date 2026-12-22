@@ -1,5 +1,27 @@
 # Automated checks
 
+## Finding a cause · 22 December 2026
+
+Something looked, sounded or felt wrong, or a script says a wait or a walk failed. Before reading source, ask the game
+(task DX1). Three commands, from this folder:
+
+```text
+node tools/wholerun.mjs --root <build>/out --out quality/<task>/whole-844 --size 844x390 [--from scene] [--to shell]
+node tools/trace.mjs quality/<task>/whole-844/trace.json --around 234 --secs 6
+node tools/trace.mjs quality/<task>/whole-844/trace.json --long-frames      (or --silent-lines, --repeats, --mismatch)
+```
+
+- **What happened then, and who asked for it?** Open the game with `&trace=1`; the page keeps its last 20,000 events in
+  `__vlTrace` (`dump()`, `since(t)`, `around(t, secs)`, `last(secs)`, `clear()`). `&tracehud=1` as well draws the last six in a corner.
+  Use a build from `tools/build.sh`: a vite build shortens the function names in "by".
+- **Why can't he move?** `__vlDebug.held()` in any build, no switch needed; `held([x, z])` asks about walking that way. `says` is
+  the answer in words, and `free` is true when nothing holds him or the camera.
+- **The run stopped or timed out?** `log.txt` beside the stills has `why:` under every `NOT THERE` and `TIMEOUT`. A task that
+  changes the level's route or timing updates `tools/wholerun.mjs`. New probes import `tools/probes/lib/player.mjs`.
+- **Are these stills motion?** The player prints `FROZEN` when the game drew no new frame between them.
+
+These find causes; they are not a check and nothing waits on them. The recorder itself costs time, so measure frame rate without it.
+
 ## Floating city · 18 December 2026
 
 Run `node tools/city-check.mjs out chase recorded` and `node tools/city-check.mjs out chase silent`. Repeat with `bloom`, `lift`, `music`, `kite` and `canopy`. Explicit recorded mode requires the build’s voice manifest. Omitting the mode selects recorded timings when the manifest is present. The test loads the built cast and playback rules, simulates caption expiry and checks all four Warden lines for interruption. It never plays the clips. Chase also tests the post detour independently of the game’s segment check.

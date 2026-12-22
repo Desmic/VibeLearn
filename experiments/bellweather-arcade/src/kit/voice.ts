@@ -158,6 +158,8 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
     ready,
     /** a clip exists for this speaker and line */
     has: (speaker: string, text: string) => !!keyOf(speaker, text),
+    /** (DX1, for the recorder) the key looked up for a line, the words it is spoken as, and whether a clip has that key */
+    lookedUp(speaker: string, text: string) { const c = cast[speaker], shown = cleanText(text), said = cleanText(opts.spoken?.[shown] ?? shown), key = c ? clipKey(c, said, opts.direction?.[shown]) : null; return { key, spoken: said, made: !!key && !!clips[key], cast: !!c }; },
     /** seconds the clip lasts as played (0 if none) */
     duration(speaker: string, text: string) { const k = keyOf(speaker, text); if (!k) return 0; const f = cast[speaker].fx; return clips[k].dur / (f === 'villain' || f === 'villain-inner' ? VILLAIN_RATE : f === 'robot' ? 1.04 : 1); },
     /** start downloading every clip (small files); decoding waits until a line plays */

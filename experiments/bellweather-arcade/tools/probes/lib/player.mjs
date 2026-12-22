@@ -1,0 +1,144 @@
+// The one maintained player (task DX1): the moves every probe used to type again, written once. A probe imports it:
+//   import { openGame } from './lib/player.mjs';
+//   const g = await openGame({ root: '<build>/out', out: 'quality/<task>/<run>', size: '844x390', query: { film: 0, run: 'warden' } });
+//   await g.say('bird'); await g.until('caught', () => window.__vlRun.caught); await g.goTo(1.7, -2.6); await g.still('court'); await g.close();
+// It opens the page with ?trace=1. Every wait that runs out and every walk that fails prints why he cannot move
+// (__vlDebug.held()) and the last five seconds of what the game did. It leaves log.txt, trace.json and timeline.txt beside the stills.
+// It plays with what a player has: keys, touches, the say line. The few moves that reach into the game instead say `REMOTE` in the
+// log each time, with the reason. Runs are muted, on the RTX, with music and voices on (so the recording has them).
+// The caller holds the game lock (tools/wholerun.mjs takes it for you).
+import { chromium } from 'playwright';
+import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { offlineChromeArgs } from '../../lib/offline-chrome.mjs';
+import { row, HEAD } from '../../trace.mjs';
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+/** the level as a player meets it (tools/probes/pf2look.mjs), with music and voices */
+export const LEVEL = { quality: 'high', level: 'city', city: 1, portal: 1, hud: 'world', dream: 1, title: 0, adaptive: 0, simlife: 1, music: 1, voices: 1 };
+
+const LOCK = 'E:/Projects/VibeLearn/_scratch_review/gamelock';
+/** wait for the game lock (one game at a time on this PC); returns the function that gives it back */
+export async function takeLock(who, log = console.log) {
+  let said = 0;
+  for (;;) { try { mkdirSync(LOCK); break; } catch (e) { if (e.code !== 'EEXIST') throw e; if (Date.now() - said > 120000) { said = Date.now(); log(new Date().toTimeString().slice(0, 8), 'waiting for the game lock'); } await sleep(1500); } }
+  log(new Date().toTimeString().slice(0, 8), 'lock taken');
+  let given = false; const give = () => { if (given) return; given = true; renameSync(LOCK, `${LOCK}-done-${Date.now()}-${who}`); log(new Date().toTimeString().slice(0, 8), 'lock given back'); };
+  process.on('exit', give); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));   // (a run cut short gives it back too)
+  return give;
+}
+
+export async function openGame({ root, out, size = '844x390', query = {}, trace = true, stills = true } = {}) {
+  const folder = path.resolve(root), [width, height] = size.split('x').map(Number), touch = width < 1200, T0 = Date.now();
+  if (!existsSync(folder + '/build.json')) throw Error('no build at ' + folder);
+  mkdirSync(out, { recursive: true }); writeFileSync(out + '/log.txt', '');
+  const ts = () => ((Date.now() - T0) / 1000).toFixed(1);
+  const log = (...a) => { const s = [ts().padStart(6), ...a.map(x => typeof x === 'string' ? x : JSON.stringify(x))].join(' '); console.log(s); appendFileSync(out + '/log.txt', s + '\n'); };
+  const { GAME } = await import(pathToFileURL(folder + '/src/game.js').href), q = new URLSearchParams(GAME.testEntry.replace(/&sea=0|&grass=0/g, ''));
+  q.delete('film'); for (const [k, v] of Object.entries({ ...LEVEL, ...(trace ? { trace: 1 } : {}), ...query })) if (v === null) q.delete(k); else q.set(k, v);
+
+  const browser = await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', ...offlineChromeArgs] });
+  const quit = async () => { await browser.close().catch(() => {}); };
+  try {
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+    await ctx.setOffline(true);
+    await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://gpu.test') return r.abort(); const f = path.resolve(folder, '.' + (u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname))); return f.startsWith(folder + path.sep) && existsSync(f) && statSync(f).isFile() ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
+    const page = await ctx.newPage(); page.setDefaultTimeout(60000);
+    page.on('pageerror', e => log('PAGE ERROR', e.message.slice(0, 300)));
+    page.on('console', m => { if (m.type() === 'error' || /context (lost|restored)/.test(m.text())) log('console:', m.text().slice(0, 200)); });
+    log('open', size, readFileSync(folder + '/build.json', 'utf8').trim()); log('address', q.toString());
+    await page.addInitScript(() => localStorage.setItem('bellweather.gpuhint', '1'));
+    await page.goto('http://gpu.test/?' + q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.waitForFunction(() => window.__vlPlay && window.__vlRun && window.__vlDebug && document.getElementById('loading')?.hidden, null, { timeout: 180000 });
+    const card = await page.evaluate(() => { const gl = window.__vlDebug.renderer.getContext(); return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL); });
+    log('card', card); if (!/RTX/i.test(card)) throw Error('not the RTX: ' + card);
+    if (query.capture) log('NOTE capture=1: the game\'s loop is stopped; stills taken now are single frames, not motion');
+
+    const ev = (f, a) => page.evaluate(f, a), at = () => ev(() => window.__arcade.snapshot().position);
+    const g = {
+      page, log, ts, wait: sleep, ev, at, touch, out,
+      /** where things stand, in one line */
+      state: () => ev(() => { const r = window.__vlRun, p = window.__vlPlay, a = window.__arcade.snapshot(); return { t: a.elapsed, zip: a.position.map(v => +v.toFixed(1)), run: r.phase, step: r.step, playT: r.playT, phase: p.phase, page: p.page.state, shell: p.trap?.state, solved: p.problems.filter(x => x.solved).map(x => x.id), met: p.met, things: p.things.map(x => x.word), ring: p.inward?.open, seal: p.seal?.state }; }),
+      note: async label => log(label, await g.state()),
+      held: toward => ev(t => window.__vlDebug.held ? window.__vlDebug.held(t ?? undefined) : null, toward ?? null),
+      /** why: what holds him (as if walking toward a point, if given) and the last seconds of what the game did */
+      why: async (secs = 5, toward) => {
+        const h = await g.held(toward), last = await ev(s => window.__vlTrace?.last(s) ?? [], secs);
+        log('  why:', h ? (h.free ? 'nothing holds him or the camera' : '') + h.says.map(s => '\n         - ' + s).join('') : 'this build has no __vlDebug.held()');
+        const keep = last.filter(e => !['source', 'gpu', 'music'].includes(e.kind)); log(`  the last ${secs} s (${last.length} events):\n         ` + [HEAD, ...keep.slice(-25).map(e => row(e, 200))].join('\n         ')); return h;
+      },
+      /** one push of the stick toward a point, relative to where the camera looks; returns how far it was */
+      steer: async (x, z) => {
+        const s = await ev(() => { const a = window.__arcade.snapshot(); return { p: a.position, c: a.camera }; });
+        let fx = s.p[0] - s.c[0], fz = s.p[2] - s.c[2]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+        let dx = x - s.p[0], dz = z - s.p[2]; const d = Math.hypot(dx, dz); if (d < .5) return d; dx /= d; dz /= d;
+        const f = dx * fx + dz * fz, r = dx * -fz + dz * fx, ks = []; if (f > .38) ks.push('w'); else if (f < -.38) ks.push('s'); if (r > .38) ks.push('d'); else if (r < -.38) ks.push('a');
+        for (const k of ks) await page.keyboard.down(k); await sleep(d > 2 ? 260 : 130); for (const k of ks) await page.keyboard.up(k); return d;
+      },
+      /** the corners of a way over the walkable ground (a player sees the way; the script asks the ground) */
+      pathTo: (x, z) => ev(([tx, tz]) => { const W = window.__arcade.walkable, p = window.__arcade.snapshot().position, C = .3, x0 = Math.min(p[0], tx) - 5, z0 = Math.min(p[2], tz) - 5, nx = Math.ceil((Math.abs(tx - p[0]) + 10) / C), nz = Math.ceil((Math.abs(tz - p[2]) + 10) / C);
+        if (nx * nz > 160000) return null; const id = (i, j) => j * nx + i, ci = v => Math.round((v - x0) / C), cj = v => Math.round((v - z0) / C), ok = new Uint8Array(nx * nz);
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) ok[id(i, j)] = W(x0 + i * C, z0 + j * C) ? 1 : 0;
+        const s = id(ci(p[0]), cj(p[2])), goal = id(ci(tx), cj(tz)), prev = new Int32Array(nx * nz).fill(-1), Q = [s]; prev[s] = s; ok[s] = 1; let best = s, bd = 1e9;
+        for (let h = 0; h < Q.length; h++) { const c = Q[h], i = c % nx, j = (c - i) / nx, d = Math.hypot(i - ci(tx), j - cj(tz)); if (d < bd) { bd = d; best = c; } if (c === goal) break;
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const k = id(a, b); if (ok[k] && prev[k] < 0 && (!di || !dj || (ok[id(i + di, j)] && ok[id(i, j + dj)]))) { prev[k] = c; Q.push(k); } } }
+        const pts = []; for (let c = best; c !== s; c = prev[c]) { const i = c % nx; pts.push([x0 + i * C, z0 + ((c - i) / nx) * C]); } pts.reverse(); const o = pts.filter((_, k) => k % 2); if (pts.length) o.push(pts.at(-1)); return { pts: o, short: bd * C }; }, [x, z]),
+      /** walk to a point by the stick; false (and why) when he does not get there */
+      goTo: async (x, z, max = 14000) => {
+        const t0 = Date.now(), P = await g.pathTo(x, z); let last = 99, still = 0;
+        if (P?.pts.length > 1) for (const [wx, wz] of P.pts.slice(0, -1)) { let l = 99, st = 0, side = 0; while (Date.now() - t0 < max) { const d = await g.steer(wx, wz); if (d < .5) break; if (Math.abs(l - d) < .02) { if (++st > 5) { if (side > 3) break; const k = side++ % 2 ? 'a' : 'd'; await page.keyboard.down(k); await sleep(350); await page.keyboard.up(k); st = 0; } } else st = 0; l = d; } }
+        while (Date.now() - t0 < max) { const d = await g.steer(x, z); if (d < .6) return true; if (Math.abs(last - d) < .02) { if (++still > 12) break; } else still = 0; last = d; }
+        const p = await at(); log('NOT THERE', x, z, `${Math.hypot(x - p[0], z - p[2]).toFixed(1)} m short; he is at ${p.map(v => v.toFixed(1)).join(', ')}${P ? `; the ground itself ends ${P.short.toFixed(1)} m short` : ''}`); await g.why(5, [x, z]); return false;
+      },
+      /** a short step toward a point, so he and the camera face it */
+      face: async (x, z) => { const s = await at(), dx = x - s[0], dz = z - s[2], l = Math.hypot(dx, dz) || 1; await g.steer(s[0] + dx / l * 3, s[2] + dz / l * 3); await sleep(150); },
+      /** turn the view onto a point by drags until `seen` holds (null: until it is in the middle) */
+      lookAt: async (x, z, seen = null, tries = 8) => {
+        for (let i = 0; i < tries; i++) {
+          if (seen && await ev(seen)) return true;
+          const off = await ev(([x, z]) => { const s = window.__arcade.snapshot(), p = s.position, c = s.camera, w = Math.atan2(c[0] - x, c[2] - z), b = Math.atan2(c[0] - p[0], c[2] - p[2]); return Math.atan2(Math.sin(b - w), Math.cos(b - w)); }, [x, z]);
+          if (!seen && Math.abs(off) < .12) return true;
+          const X = width * .6, Y = height * .5; await page.mouse.move(X, Y); await page.mouse.down(); await page.mouse.move(X + Math.max(-X * .5, Math.min(X * .5, off / .004)), Y, { steps: 10 }); await page.mouse.up(); await sleep(seen ? 2200 : 600);
+        }
+        const ok = seen ? await ev(seen) : false; if (!ok) { log('NOT SEEN', x, z); await g.why(); } return ok;
+      },
+      /** say a line: his say line opened, the letters typed, sent (the line is closed first if a word was left in it) */
+      say: async text => {
+        const open = () => ev(() => !!window.__vlDream.line.isOpen);
+        if (!(await open())) { await page.keyboard.press('Enter'); await sleep(250); }
+        if (!(await open())) { log('REMOTE say', text, '(Enter did not open his say line: sent straight to the game)'); await g.why(3); return ev(t => window.__vlDream.send(t), text); }
+        const left = await ev(() => window.__vlDream.line.text.length); for (let i = 0; i < left; i++) await page.keyboard.press('Backspace');
+        await page.keyboard.type(text, { delay: 45 }); const got = await ev(() => window.__vlDream.line.text); if (got.trim().toLowerCase() !== text.toLowerCase()) log('NOTE typed', text, 'the line reads', got);
+        log('say', text); await page.keyboard.press('Enter');
+      },
+      /** wait for something; false (and why) when it does not come */
+      until: async (label, f, max = 60000, a) => { for (const t0 = Date.now(); Date.now() - t0 < max;) { if (await ev(f, a)) { await g.note(label); return true; } await sleep(300); } log('TIMEOUT', label, `after ${(max / 1000).toFixed(0)} s`, await g.state()); await g.why(); return false; },
+      /** touch a word's owner by the water or the seal, from within a tap's reach */
+      touchWord: async id => { const p = await ev(id => { const I = window.__vlPlay.inward, S = I.srcs.find(x => x.s.id === id), z = window.__arcade.snapshot().position; return S ? { d: Math.hypot(z[0] - S.at.x, z[2] - S.at.z), on: I.active } : null; }, id);
+        if (!p) { log('NOTHING CALLED', id); return false; } if (!p.on || p.d > 3.2) { log('TOO FAR to touch', id, `${p.d.toFixed(1)} m`, p.on ? '' : '(the way is not on yet)'); await g.why(); return false; }
+        log('REMOTE touch', id, `(${p.d.toFixed(1)} m off, within a tap's reach: the tap itself is not made on the screen)`); return ev(id => window.__vlPlay.inward.touch(id), id); },
+      /** say one of the words offered on his open ring */
+      sayGhost: async w => { const r = await ev(() => window.__vlPlay.inward.open ? window.__vlPlay.inward.ghosts.map(x => x.word) : null); if (!r) { log('RING SHUT, wanted to say', w); await g.why(); return false; }
+        if (!r.includes(w)) log('NOTE', w, 'is not among the words offered', r); log('REMOTE say ghost', w, '(his ring is open: the bead itself is not tapped)'); return ev(w => window.__vlPlay.inward.sayGhost(w), w); },
+      /** hold for the wheel, set pictures in the row (by id), let the row go */
+      setRow: async (...ids) => { const isOpen = () => ev(() => window.__vlPlay.pieces.wheel.isOpen);
+        for (let i = 0; i < 4 && !(await isOpen()); i++) { await page.keyboard.down('Space'); await sleep(560); await page.keyboard.up('Space'); await sleep(900); }
+        if (!(await isOpen())) { log('THE WHEEL DID NOT OPEN'); await g.why(); return false; }
+        for (const id of ids) log('REMOTE pick', id, '(the picture is not tapped on the wheel)', await ev(id => window.__vlPlay.pieces.pick(id), id)); await sleep(900); await page.keyboard.press('Enter'); return true; },
+      /** a still with the game's own time and frame on it; `motion`: this still and the last one are meant to show movement */
+      still: async name => { if (!stills) return null; const a = await ev(() => { const s = window.__arcade.snapshot(); return [s.frames, s.elapsed]; }), n = ++g.shots, f = `${out}/s-${String(n).padStart(2, '0')}-${name}-t${a[1].toFixed(1)}-f${a[0]}.png`;
+        await page.screenshot({ path: f }); const b = await ev(() => { const s = window.__arcade.snapshot(); return [s.frames, s.elapsed]; });
+        const moved = b[0] > a[0] || await (async () => { await sleep(120); return (await ev(() => window.__arcade.snapshot().frames)) > a[0]; })(); if (!moved) log('FROZEN: no frame was drawn round', path.basename(f), '; it shows no motion'); else log('still', path.basename(f)); return { file: f, frozen: !moved, frame: a[0], t: a[1] }; },
+      shots: 0,
+      /** several stills in a row; refuses to call them motion when the game's loop is stopped */
+      strip: async (name, n = 5, gap = 120) => { const s = []; for (let i = 0; i < n; i++) { s.push(await g.still(`${name}${i}`)); await sleep(gap); } const stuck = s.filter((x, i) => x && (x.frozen || (i && x.frame === s[i - 1].frame))).length; log(stuck ? `FROZEN: ${stuck} of the ${n} stills of "${name}" show no new frame: this is not a strip of motion` : `strip ${name}: ${n} stills over ${(s.at(-1)?.t - s[0]?.t).toFixed(2)} s of the game`); return { stills: s, motion: !stuck }; },
+      saveTrace: async () => { const e = await ev(() => window.__vlTrace ? { events: window.__vlTrace.dump(), count: window.__vlTrace.count } : null).catch(() => null); if (!e) return log('no trace (the page is gone, or it was opened without trace=1)');
+        writeFileSync(out + '/trace.json', JSON.stringify(e)); writeFileSync(out + '/timeline.txt', [HEAD, ...e.events.filter(x => !['gpu', 'source'].includes(x.kind)).map(x => row(x, 400))].join('\n') + '\n'); log('trace.json and timeline.txt', e.count); },
+      close: async () => { try { await g.saveTrace(); log('RUN SECONDS', ts()); } finally { await quit(); } },
+    };
+    if (trace && !(await ev(() => !!window.__vlTrace))) log('NOTE this build has no recorder: waits that fail will not say why');
+    await page.keyboard.press('Shift');   // (a first key press: the page may sound from here on)
+    return g;
+  } catch (e) { await quit(); throw e; }
+}

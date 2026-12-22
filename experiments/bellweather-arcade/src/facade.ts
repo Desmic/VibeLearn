@@ -1,3 +1,4 @@
+import { tracing, markMaker } from './kit/trace';   // (DX1: who put a solid here, only with trace=1)
 import { clearSight } from './canopy';
 import * as T from 'three';
 import { buildBalustrade } from './kit/balustrade';
@@ -25,8 +26,8 @@ const blockers:{minX:number,maxX:number,minZ:number,maxZ:number}[]=[];
 const circles:{x:number,z:number,r:number}[]=[];
 export function nearestRoute(p:T.Vector3){let best=0,dist=Infinity;for(let i=0;i<=120;i++){const t=i/120,q=route.getPoint(t),d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<dist){dist=d;best=t}}return {t:best,d:Math.sqrt(dist)}}
 // Lets optional scene dressing (e.g. inhabitants) claim floor space.
-export function addSolidCircle(x:number,z:number,r:number){circles.push({x,z,r})}
-export function addSolidBox(minX:number,maxX:number,minZ:number,maxZ:number){const b={minX,maxX,minZ,maxZ};blockers.push(b);return b}
+export function addSolidCircle(x:number,z:number,r:number){circles.push({x,z,r});if(tracing)markMaker(circles[circles.length-1],/^facade/)}
+export function addSolidBox(minX:number,maxX:number,minZ:number,maxZ:number){const b={minX,maxX,minZ,maxZ};blockers.push(b);if(tracing)markMaker(b,/^facade/);return b}
 export function removeSolidBox(b:{minX:number,maxX:number,minZ:number,maxZ:number}){const i=blockers.indexOf(b);if(i>=0)blockers.splice(i,1)}
 // Extra walkable discs (e.g. a separate island reached by skiff).
 const regions:{x:number,z:number,r:number}[]=[];
