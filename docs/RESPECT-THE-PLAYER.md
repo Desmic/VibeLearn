@@ -11,6 +11,17 @@ It joins what already stands: "Show, don't tell." "Never explain what the player
 ([START-HERE](START-HERE.md) section 3), and [DIRECTING](DIRECTING.md): "He never explains himself and nobody
 explains him."
 
+## Read this first: nothing here is a rule
+
+> "no amount of rule should hinder our creative freedom, this is very imp" (Desmic, 22 Dec 2026, on reading
+> this page's first form, which called the list below "tests a line must pass")
+
+What Desmic asked for is a sensibility: respect for the player, the taste of a poet or a great film. The
+list below is the supervisor's way of noticing a patronizing line. It decides nothing. A line that breaks every
+point of it and is alive, funny or beautiful stays; a line that passes all of it and is dead goes. The same
+holds for every thing, sign and sound. Whoever writes here writes freely and answers only to: is it good,
+does it belong in this world, does it treat the player as an equal?
+
 ## What was wrong
 
 LX1 listed every line a player of the first level can meet (142; `experiments/bellweather-arcade/TASK-LX1-NOTES.md`).
@@ -21,7 +32,7 @@ Read as a whole, about a third of Zip's lines are captions or hints: they say wh
 greeting is a spoken waypoint ("Mira's waiting for you, by the outlook."). A player in their twenties hears a
 game that does not trust them.
 
-## The tests (a line stays only if it passes all of them)
+## Ways of noticing (none of them binding)
 
 1. **Cut it and look.** With the line gone, does the player lose anything the world does not already show or
    sound? If not, the line goes and nothing replaces it. Silence is a line.
@@ -40,8 +51,8 @@ game that does not trust them.
 time); then the world (light, a sound, the wind, a creature, the lens giving room); only last a line, in
 character, as something felt, never an instruction ("Like a held breath.", not "the wall is thinner here").
 
-**Things, signs and marks** take the same tests: whatever points, labels, counts, flashes, repeats or thanks.
-A sign in the air that repeats the sign on the wall fails test 1. Things that Desmic asked for stay (loud
+**Things, signs and marks** can be looked at the same way: whatever points, labels, counts, flashes, repeats or thanks.
+A sign in the air that repeats the sign on the wall is usually one too many. Things that Desmic asked for stay (loud
 progress, the joystick, the say line); they are made part of the world, not removed.
 
 ## The pass, line by line (numbers are LX1's)
@@ -119,10 +130,10 @@ Lines not listed stay as they are. "cut" means nothing is shown or said there.
 | 36 | Wave! He is waving! | He waved at me. Did you see? At me. | caption |
 | 103 | The arch went dark when he passed. Even the old bell beyond it went quiet. | The old bell's stopped. It never stops. | caption |
 
-### Voiced lines that fail: changed too
+### Voiced lines changed too
 
 Desmic, 22 Dec, on being asked again about text the story had already overruled: "this has changed so answer is
-clear". So a line that contradicts the story or fails these tests is changed even when it has a clip; the
+clear". So a line that contradicts the story or talks down to the player is changed even when it has a clip; the
 clip falls silent until it is recorded again, and the list of lines to record is kept in the task's notes.
 
 | # | Line | Now |

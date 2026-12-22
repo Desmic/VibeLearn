@@ -11,6 +11,15 @@ think of great movie, think of a great game". The rule, its tests and a line-by-
 `docs/RESPECT-THE-PLAYER.md`: read it whole first, then `docs/THE-STORY.md`, `docs/DIRECTING.md`, and LX1's table of
 every line with file and line (`experiments/bellweather-arcade/TASK-LX1-NOTES.md`; line numbers have moved, find by text).
 
+## Above everything else in this brief
+
+Desmic, 22 Dec, after this brief was written: "no amount of rule should hinder our creative freedom, this is very
+imp". The page's list is a way of noticing, not a set of tests, and the supervisor's proposed lines are one
+writer's draft. Write freely. Keep, change or replace any line by your own judgment of whether it is good,
+belongs in this world and treats the player as an equal; a line that is alive stays whatever the list says.
+The only fixed things are facts: the story as Desmic told it, the puzzle texts the engine reads, and other
+workers' files.
+
 ## Settled already: change it, do not ask
 
 Desmic, 22 Dec, when the supervisor listed old-story text "for his call": "we have update some of things in story
