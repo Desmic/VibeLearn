@@ -154,6 +154,19 @@ export function buildTrap(o: {
     stir = Math.max(0, stir - dt / P.ring.stir); U.uStir.value = stir * stir * (3 - 2 * stir);
     if (lookT > 0 && (lookT -= dt) <= 0) o.look?.(null);
   }
+  // ── (task TS3) a right word he does not have yet, tried in here: its letters fall, and the sound of them goes out to the shell as a
+  // bell's ring does. The thin place answers, and what came in by it (Mira's page, lying there) is carried on its breath to him;
+  // once read, it is drawn back to where the air comes from ──
+  let page: T.Object3D | null = null; const carry = { on: 0, t: 0, from: new T.Vector3(), secs: 1 }, home = () => { const s = seamAt(); return s.set(s.x - seamDir.x * .35, o.ground(), s.z - seamDir.z * .35); };   // (task TS3)
+  function carryPage(way: 1 | -1) { page ??= o.root.getObjectByName('mira-page-ground') ?? null; if (!page) return; carry.on = way; carry.t = 0; carry.from.copy(page.position); carry.secs = Math.max(.9, Math.min(1.7, .7 + carry.from.distanceTo(way > 0 ? o.zip() : home()) * .16)); sfx.whoosh(); }   // (task TS3)
+  function tickPage(dt: number) {   // (task TS3)
+    if (!carry.on || !page) return; carry.t += dt; const u = Math.min(1, carry.t / carry.secs), e = u * u * (3 - 2 * u), z = o.zip(), to = home(), sheet = page.children[0];   // (task TS3)
+    if (carry.on > 0) { const dx = carry.from.x - z.x, dz = carry.from.z - z.z, l = Math.hypot(dx, dz) || 1; to.set(z.x + dx / l * .6, o.ground(), z.z + dz / l * .6); }   // (task TS3) (down at his feet, on the side it came from)
+    page.position.lerpVectors(carry.from, to, e).setY(o.ground() + Math.sin(u * Math.PI) * (carry.on > 0 ? 1.25 : .35));   // (task TS3)
+    if (sheet) { const loose = Math.sin(u * Math.PI); sheet.rotation.x = -Math.PI / 2 + .12 + loose * (.7 + .35 * Math.sin(carry.t * 9)); sheet.rotation.z = .4 + loose * .5 * Math.sin(carry.t * 4.2); sheet.scale.setScalar(1 + (carry.on > 0 ? .7 : 0) * loose); }   // (task TS3)
+    if (u >= 1) { const came = carry.on > 0; carry.on = 0; if (came && state === 'closed') wait_ = 2.4; }   // (task TS3)
+  }   // (task TS3)
+  let wait_ = -1, bringAt = -1;   // (task TS3) s until the page is drawn back; until it is carried to him
   const seamAt = () => new T.Vector3(cx + seamDir.x * (R - .55), o.ground(), cz + seamDir.z * (R - .55));
   const api = {
     get state() { return state; }, get how() { return how; }, get seam() { return seamAt(); },
@@ -194,9 +207,14 @@ export function buildTrap(o: {
     get shut() { return state === 'closing' || state === 'closed'; },
     /** (task TS1) a bell sounded at `at`: its ring goes out and the shell shows it where it passes */
     hear(at: T.Vector3) { if (state !== 'closed' || t - heardAt < 1.6) return; heardAt = t; const i = waveI++ % 2; uW[i].set(at.x, at.y, at.z, 0); waves[i].on = true; waves[i].d = at.distanceTo(doorMid()); },
+    /** (task TS3) the letters of a right word have come down at `at`; `bring`: Mira's page is still unread, and comes to him */
+    tried(at: T.Vector3, bring: boolean) { if (state !== 'closed') return; heardAt = t; hummed = -99; const i = waveI++ % 2; uW[i].set(at.x, at.y, at.z, 0); waves[i].on = true; waves[i].d = at.distanceTo(doorMid()); if (bring) bringAt = waves[i].d / P.ring.speed + .35; },   // (task TS3)
     onOpen: null as null | ((how: string) => void), /** (task TS2) how often a thing brought here was turned away, for the probes */ thuds: 0,
     tick(dt: number) {
+      tickPage(dt);   // (task TS3)
       if (state === 'off' || state === 'open') return;
+      if (bringAt >= 0 && (bringAt -= dt) < 0) carryPage(1);   // (task TS3)
+      if (wait_ >= 0 && (wait_ -= dt) < 0) carryPage(-1);   // (task TS3)
       t += dt; mat.uniforms.uT.value = t; o.camera.getWorldPosition(mat.uniforms.uCam.value);
       { const c = mat.uniforms.uCam.value as T.Vector3; o.camera.getWorldDirection(vd); view = facing(c.x, c.z, vd.x, vd.z); }
       pool.visible = true; pool.position.set(cx + seamDir.x * (R + .1), o.ground() + .03, cz + seamDir.z * (R + .1)); poolMat.uniforms.uOn.value = state === 'closed' ? 1 : state === 'closing' ? k * k : Math.max(0, 1 - k * 1.6);

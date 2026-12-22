@@ -4,6 +4,30 @@
 
 type V3 = [number, number, number];
 
+/** (task TS3) a right word said before anyone has lent it to him is heard. It still falls as letters (he has lost his words); what the place
+ *  has of it answers: the one who can lend it does so now, from wherever they are. `at`: where he tries it (`shell`: anywhere in the
+ *  closed shell; else by that open problem, within `near` m), `kinds` what the word does there (the play's kinds, city/play.ts kindOf) or
+ *  `words` themselves; `from`: who answers, the first who has not spoken yet (ids of PLAY_SOURCES and of `again`); none: only the
+ *  shell answers. `after` s from the letters' landing to the answer; `read` s more once Mira's page has given him its word */
+export const EARLY = {   // (task TS3)
+  near: 5, after: { shell: 1.3, read: 1.3, way: .5 }, gap: 6, hold: 11,   // (task TS3) `gap`: s before another try is answered; `hold`: s the view stays the player's own meanwhile
+  asks: [   // (task TS3)
+    { at: 'shell', kinds: ['rings'], words: [], from: ['gardener', 'gardener-2', 'gardener-3', 'gardener-4'] },   // (task TS3)
+    { at: 'shell', kinds: ['flies', 'floats'], words: [], from: [] },   // (task TS3) (many wings, a thing that rises: right too; the bird on its perch by the thin place lends its own word once the page is his)
+    { at: 'dark', kinds: ['lights'], words: [], from: ['star-bud'] },   // (task TS3)
+    { at: 'dark', kinds: ['rings'], words: [], from: ['chime'] },   // (task TS3)
+    { at: 'door', kinds: ['rings'], words: [], from: ['chime'] },   // (task TS3)
+    { at: 'door', kinds: [], words: ['tiny', 'small', 'little'], from: ['tiny-seed'] },   // (task TS3)
+    { at: 'door', kinds: ['flies'], words: [], from: ['bird-perch'] },   // (task TS3)
+  ] as { at: 'shell' | 'dark' | 'door'; kinds: string[]; words: string[]; from: string[] }[],   // (task TS3)
+  /** the gardener, when what she lent has slipped away and he reaches for it again */   // (task TS3)
+  again: [   // (task TS3)
+    { id: 'gardener-2', line: 'That bell woke me every day of my life. I used to swear at it.' },   // (task TS3)
+    { id: 'gardener-3', line: 'I keep stopping to listen for the bell. Isn’t that silly.' },   // (task TS3)
+    { id: 'gardener-4', line: 'Somebody should ring that bell.' },   // (task TS3)
+  ],   // (task TS3)
+};   // (task TS3)
+
 export const FIRST_RUN = {
   /** (task PL4) the camera while his ring is open: how far behind him (m), to his side, how high; its look: how far toward what
    *  the ring is about (0 … 1), how high */
