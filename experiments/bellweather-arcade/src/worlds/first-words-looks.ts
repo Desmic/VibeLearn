@@ -5,7 +5,7 @@ import { face, type Look, type GeneratedBody } from '../kit/body-kit';
  *  none ship yet. `?generated=name.glb:body.name` adds one for a look-dev run. */
 export const GENERATED_BODIES: GeneratedBody[] = [];
 
-/** Mira: Zip's friend, the courier's courier. A wide sun hat with a teal ribbon,
+/** Mira: the first friend Zip makes (task RP1). A wide sun hat with a teal ribbon,
  *  an orange vest over a cream shirt, a teal skirt and a satchel full of map pages. */
 export const MIRA_LOOK: Look = {
   height: .9,

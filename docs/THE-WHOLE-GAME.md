@@ -75,7 +75,7 @@ player's own time on top. A lab scene of a minute or two sits between worlds.
 - **Stopping is for the film.** The camera only comes close when the player stops and stays by someone
   ([Directed like a film](DIRECTING.md)). Gathering and watching never share a trigger.
 - **Why what he meets stays his.** He is still in training: the whole world is his training run. Gus, in the lab:
-  "He's still learning. Once we ship him, that stops." Pim: "Don't tell him." A finished model in use does not learn
+  "He's still learning. Once training ends, that stops." Pim: "Don't tell him." A finished model in use does not learn
   from what it is told, and the lab says so.
 
 ### 2.4 Saying: the ribbon is the way in, on every device

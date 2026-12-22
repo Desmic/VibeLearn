@@ -62,7 +62,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
     warden: {
       start: { speaker: 'Warden', text: 'The new one. You beep. You blink. You think.' },
       take: { speaker: 'Warden', text: 'Thinking, I allow. Talking, I don\'t.' },
-      // (10 Dec, review D 2: his lines are tired, polite, almost kind; no gloat, no "little courier")
+      // (10 Dec, review D 2: his lines are tired, polite, almost kind; no gloat, no pet name for Zip)
       leave: { speaker: 'Warden', text: 'Hush.' },
       // (task P1-S, v14 beat 1: the shield holds; he turns to the square)
       good: { speaker: 'Warden', text: 'A good shield. It stops things. I only take words.' },
@@ -210,7 +210,7 @@ export const FIRST_WORDS_L1: StoryScript & { needs: { handlers: string[]; anchor
 };
 // The clues (task P1-S; v14 script 2 with review D's amendments): small props with readable text. Players learn who the
 // Warden is from them, never from a speech, and no line points at the first one. story.ts builds and plays them.
-//   berth: the outlook's mooring post for the courier's craft, two plates, one older (at: [x, z]; plates' heights, m)
+//   berth: the outlook's mooring post for the skiff the town readies for each arrival (task RP1), two plates, one older (at: [x, z]; plates' heights, m)
 //   cloth: on Loom Isle by the path, a bolt of the loom's old cloth with an eval transcript woven into it (the Old Bridge
 //          on Blossom Isle is gone: the player has just seen it); Zip's thought when he reads it
 //   jar:   in the Chime vault when it opens, a jar of light holding a voice that isn't from the town (Pim, from the lab),

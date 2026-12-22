@@ -28,8 +28,8 @@ const CHATS: [string, string][][] = [
   [['Gus', 'How much compute did this run take?'], ['Pim', 'All of it. Also your laptop. Sorry.']],
   [['Gus', 'What do we call the new model?'], ['Pim', 'v15-final-FINAL-2-preview-mini.'], ['Gus', 'Catchy.']],
   [['Gus', 'The robot keeps asking if it\'s in a simulation.'], ['Pim', 'Log it as a hallucination.'], ['Gus', '…Is it one?'], ['Pim', 'Log that too.']],
-  [['Gus', 'Reviewers want a demo.'], ['Pim', 'Show them the flying boat. They love boats.']],
-  [['Pim', 'I wrote a 40-page safety report.'], ['Gus', 'Amazing. Can we ship tomorrow?'], ['Pim', '…Page one says no.'], ['Gus', 'So, Thursday?']],
+  [['Gus', 'Someone from upstairs wants to look.'], ['Pim', 'Show them the flying boat. They love boats.']],   // (task RP1)
+  [['Pim', 'I wrote a 40-page safety report.'], ['Gus', 'Amazing. Can we start the next run tomorrow?'], ['Pim', '…Page one says no.'], ['Gus', 'So, Thursday?']],   // (task RP1)
   [['Gus', 'We\'re so back.'], ['Pim', 'We never left. It\'s been four hours.']],
 ];
 const GLITCH_CHATS: [string, string][][] = [

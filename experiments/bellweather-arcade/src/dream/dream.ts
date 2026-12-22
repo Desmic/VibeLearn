@@ -116,7 +116,9 @@ export function buildDream(o: DreamOpts) {
     // (task PF1) with the limits on, the line is lettered low (lowAnchor) so the ghosts ahead stay clear (not on a phone: its keyboard covers the bottom)
     line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass(), noKeys: !!play && touch });   // (task PF2: on a phone his ribbon is the way in)
     limits?.open();
-    if (!o.crossing && opened++ === 0 && (!play || play.phase === 'all')) o.guide.bark('Zip', touch ? L['open-touch'] : L.open, 3);   // (task PF3: not after the loss)
+    // (task LN1, AV4-P01: "say anything" stood there twice) the time he says it aloud, the line under it is only its stroke of light, and the words he could say come up once it is read
+    const says = touch ? L['open-touch'] : L.open, saysIt = !!says /* (task RP1) nothing to say: the line's own words stand */ && !o.crossing && opened === 0 && !!play && play.phase === 'all'; lineLook.hint = saysIt ? '' : lineHint; if (saysIt) play?.holdFan(3.6);
+    if (!o.crossing && opened++ === 0 && (!play || play.phase === 'all') && says) o.guide.bark('Zip', says, 3);   // (task PF3: not after the loss) (task RP1)
     seedsShow = 6; sfx.whoosh();
     return true;
   }
@@ -158,7 +160,7 @@ export function buildDream(o: DreamOpts) {
       refused: () => { line.listening = false; stopMic = null; o.guide.bark('Zip', L['mic-refused'], 2.6); },
     });
     if (!stop) { o.guide.bark('Zip', L['mic-none'], 2.6); return; }
-    stopMic = stop; line.listening = true; o.guide.bark('Zip', L.mic, 1.6);
+    stopMic = stop; line.listening = true; if (L.mic) o.guide.bark('Zip', L.mic, 1.6);   // (task RP1)
   }
 
   // ── sending ──

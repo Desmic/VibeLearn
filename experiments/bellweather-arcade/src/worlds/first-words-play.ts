@@ -99,24 +99,24 @@ export const PLAY_PAGE = {
   loose: { made: 4, after: 60, breath: 2.5, alone: 100 },
   catches: [
     { how: 'fetch', when: { flies: .5 }, line: 'It went and got it. Good… whatever you are.' },
-    { how: 'fetch', when: { alive: .7 }, line: 'It jumped for it! Caught!' },
-    { how: 'snag', when: { tall: .55 }, line: 'Snagged on it. Thank you, tall thing.' },
+    { how: 'fetch', when: { alive: .7 }, line: 'Don’t chew it!' },   // (task RP1)
+    { how: 'snag', when: { tall: .55 }, line: 'Thank you, tall thing.' },   // (task RP1)
     { how: 'stick', when: { sticks: .45 }, line: 'Stuck. Sticky. Saved.' },
     { how: 'hold', when: { holds: .45 }, line: 'It fell right in. Like it was meant to.' },
-    { how: 'lift', when: { floats: .5 }, line: 'Up it goes, and the page comes down with it.' },
-    { how: 'block', when: { weight: .7 }, line: 'The page hit it and dropped. Physics!' },
+    { how: 'lift', when: { floats: .5 }, line: 'I’ll take that.' },   // (task RP1)
+    { how: 'block', when: { weight: .7 }, line: 'You all right, page?' },   // (task RP1)
     { how: 'sing', when: { rings: .6 }, line: 'The page heard that. It came down to listen.' },
-    { how: 'snag', when: { big: 1 }, line: 'Hard to miss with something that size.' },
+    { how: 'snag', when: { big: 1 }, line: 'Subtle.' },   // (task RP1)
   ] as { how: string; when: Record<string, number>; line: string }[],
   pageWord: 'kite',
 };
 
 /** the town's reaction to the player's own making in the powerful minutes (barks of passers-by; a few, never a script) */
 export const PLAY_TOWN = {
-  made: ['Ha! Look at that!', 'Did the new one say that?', 'Again! Do it again!', 'Is that what you meant? Lovely.', 'Oh, it has eyes.', 'Somebody write that down.'],   // (task LX1)
-  bigger: ['Ha! It listened!', 'Mind the roofs!', 'That is a lot of thing.'],   // (task LX1)
-  many: ['How many is that?', 'They are everywhere!'],
-  ride: ['He is riding it!', 'Wave! He is waving!'],
+  made: ['Is it staying?', 'Did the new one say that?', 'Does it bite?', 'Again! Do it again!', 'That is not how those work.', 'Oh, it has eyes.', 'Somebody write that down.'],   // (task LX1) (task RP1)
+  bigger: ['That won’t fit through the arch.', 'Mind the roofs!', 'That is a lot of thing.'],   // (task LX1) (task RP1)
+  many: ['How many is that?', 'Who’s feeding all of those?'],   // (task RP1)
+  ride: ['It lets him ride it?', 'Is there a queue?'],   // (task RP1)
 };
 
 /** Zip's lines in the play (barks); `{w}` is the word, `{k}` its kind */
@@ -126,7 +126,7 @@ export const PLAY_LINES: Record<string, string> = {
   'creature-lights': 'A {w}. It shines. I have no idea what it is.',
   'creature-bridges': 'A {w}. It lies down across things. Good {w}.',
   'creature-carries': 'A {w}. I could sit on that.',
-  'creature-follows': 'A {w}! It likes me. It is following me.',
+  'creature-follows': 'A {w}! It likes me. …Still likes me.',   // (task RP1)
   'creature-blocks': 'A {w}. It is mostly in the way.',
   'creature-rings': 'A {w}. It hums. Loudly.',
   'creature-climbs': 'A {w}. Tall. Tall is good.',
@@ -142,26 +142,26 @@ export const PLAY_LINES: Record<string, string> = {
   ride: 'Hold on. Holding on.',
   'ride-none': 'Nothing to ride yet.',
   smaller: 'Smaller. Cute.',
-  'squash': 'Oh. The {a} squashed the {b}.',
-  'lifted': 'The {a} is lifting the {b}!',
+  'squash': 'Sorry, {b}.',   // (task RP1)
+  'lifted': 'Hold tight, {b}.',   // (task RP1)
   'gust': '',
-  'page-loose': 'Mira’s page! The wind’s got it! It’s too high to grab.',
+  'page-loose': 'Mira’s page! The wind’s got it!',   // (task RP1)
   'page-caught': 'Got it. Mira’s page.',
-  'page-miss': 'It went right past. The page wants something that can reach.',
+  'page-miss': '…Nearly.',   // (task RP1)
   // after the Warden
-  'lost': '…It won’t come out. I’m still in here.',   // (task LX1)
-  'loose': 'Just letters. Blocks of them. Well, blocks are something.',
+  'lost': '…I’m still in here.',   // (task LX1) (task RP1)
+  'loose': 'Just letters. Well. Letters are something.',   // (task RP1)
   'loose-2': 'Letters again. Good for standing on, not much else.',
   'stones': 'Stepping stones. Made of a word I don’t even have.',
-  'stones-short': 'Not enough letters. A longer word would reach.',
+  'stones-short': 'Some of a bridge.',   // (task RP1)
   'page-read': '“{w}.” Mira wrote that. I have one word.',
   'met': '“{w}.” Mine now.',
-  'heard': '“{w}” — I heard that. I can borrow it, for a while.',
-  'borrow-gone': '“{w}” slipped away. I only heard it.',
-  'two-words': 'Two words. They hold together!',
-  'dark-stop': 'Too dark. I can’t see the way.',
-  'door-stop': 'Closed. It won’t open for pushing.',
-  'gap-stop': 'Too far to jump. Much too far.',
+  'heard': '“{w}.” Somebody else’s. I’ll bring it back.',   // (task RP1)
+  'borrow-gone': '“{w}”… gone. It was never mine.',   // (task RP1)
+  'two-words': 'They’re holding hands.',   // (task RP1)
+  'dark-stop': '…Hello?',   // (task RP1)
+  'door-stop': 'Rude.',   // (task RP1)
+  'gap-stop': 'That goes all the way down.',   // (task RP1)
   'end': 'What am I after? I’ll let you know.',
 };
 
@@ -178,7 +178,7 @@ export const PLAY_SOURCES: PlaySource[] = [
   { id: 'long-ribbon', kind: 'sign', at: [-3.2, 6.6], y: 1.7, words: ['long'], yaw: .9, look: 'ribbon' },
   { id: 'star-bud', kind: 'touch', at: [-3.6, 2.2], words: ['star'], reach: 1.3, look: 'bud' },
   // (task PF3: a person says what is wrong and may use a word in passing; never the list of answers)
-  { id: 'gardener', kind: 'voice', at: [4.6, 2.8], who: 'Gardener', words: ['dark', 'bell'], line: 'The arch went dark when he passed. Even the old bell beyond it went quiet.', reach: 3 },
+  { id: 'gardener', kind: 'voice', at: [4.6, 2.8], who: 'Gardener', words: ['dark', 'bell'], line: 'It went dark when he passed. And the old bell has stopped. It never stops.', reach: 3 },   // (task RP1)
   { id: 'chime', kind: 'touch', at: [5.8, 6.2], words: ['bell'], reach: 1.4 },
   { id: 'lily', kind: 'touch', at: [5.4, 7.6], words: ['leaf'], reach: 1.6 },
   { id: 'bright-bloom', kind: 'sign', at: [-1.4, -1.6], y: 1.05, words: ['bright'], yaw: .3, look: 'bloom' },
@@ -198,25 +198,25 @@ export const PLAY_PROBLEMS: PlayProblem[] = [
   { id: 'dark', at: [1.7, 0, -4.8], reach: 3.6, block: [-.6, 4.2, -6.3, -3.4], stop: 'dark-stop',
     answers: [
       { how: 'light', when: { lights: .5 }, line: 'Light! The dark folds back.' },
-      { how: 'burn', when: { burns: .55 }, line: 'Warm and bright. The dark backs off.' },
-      { how: 'echo', when: { rings: .5 }, line: 'Hear that? The walls rang back. Now I know where they are.' },
+      { how: 'burn', when: { burns: .55 }, line: 'Shoo.' },   // (task RP1)
+      { how: 'echo', when: { rings: .5 }, line: 'The walls say hello back.' },   // (task RP1)
       { how: 'guide', when: { flies: .6, count: 3 }, line: 'They know the way through. I just follow the flapping.' },
     ],
-    refuse: [{ how: 'nope', when: { weight: .75 }, line: 'Heavy things don’t help with dark. It’s still dark, but heavier.' }] },
+    refuse: [{ how: 'nope', when: { weight: .75 }, line: 'Still dark. Heavier, though.' }] },   // (task RP1)
   { id: 'door', at: [2.5, 0, -11.2], reach: 3.4, block: [1.2, 3.8, -12.4, -10.8], stop: 'door-stop',
     answers: [
-      { how: 'sing', when: { rings: .5 }, line: 'It opens to a song. Of course it does.' },
-      { how: 'latch', when: { flies: .5 }, line: 'Over the top, and the latch lifts from the other side.' },
-      { how: 'slip', when: { tiny: 1 }, line: 'Under the door it goes. Click. Tiny is a superpower.' },
+      { how: 'sing', when: { rings: .5 }, line: 'A door with taste.' },   // (task RP1)
+      { how: 'latch', when: { flies: .5 }, line: 'Doors never look up.' },   // (task RP1)
+      { how: 'slip', when: { tiny: 1 }, line: 'Under it goes. Click. Good small thing.' },   // (task RP1)
     ],
-    refuse: [{ how: 'force', when: { weight: .7 }, line: 'It won’t open to force. It said so. Doors are like that.' }] },
+    refuse: [{ how: 'force', when: { weight: .7 }, line: 'It’s had worse.' }] },   // (task RP1)
   { id: 'gap', at: [2.5, 0, -12.8], reach: 3.8, block: [0, 0, 0, 0], stop: 'gap-stop',
     answers: [
       { how: 'span', when: { spans: .45, long: 1 }, line: 'Long enough. Just.' },
       { how: 'span', when: { spans: .6 }, line: 'Across. Don’t look down. I looked down.' },
       { how: 'carry', when: { carries: .5 }, line: 'All aboard. That’s me. I’m all.' },
       { how: 'flock', when: { flies: .5, count: 3 }, line: 'Many wings make light work. Hold on!' },
-      { how: 'kite', when: { flies: .5, long: 1 }, line: 'A long kite. It pulls me across!' },
+      { how: 'kite', when: { flies: .5, long: 1 }, line: 'Don’t let go. Don’t let go.' },   // (task RP1)
     ] },
 ];
 /** where the gap leads: the lower town's ribbon bridge below the outlook (worlds/first-words-city.ts CITY_BRIDGES, the spine) */

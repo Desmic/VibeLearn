@@ -202,8 +202,8 @@ const LINES: Record<string, string> = {
   'works-bell': 'A bell. That woke it.',
   'works-drum': 'A drum. Very awake now.',
   // free phrases (src/dream)
-  open: 'Say anything. If I know it, I make it.',
-  'open-touch': 'Say anything. Tap my ring again to send.',
+  open: '',   // (task RP1)
+  'open-touch': '',   // (task RP1)
   resolved: 'No “{word}” in me. Nearest I know: “{as}”.',
   'resolved-many': 'Never read {words}. Nearest I know: {as}.',
   unknown: '“{word}”? I know the word. Nothing I can make is near it.',
@@ -225,9 +225,9 @@ const LINES: Record<string, string> = {
   'made-sound': 'Listen.',
   'made-light': 'Light.',
   'learned': 'Read “{word}”. Now I can make one.',
-  mic: 'Listening.',
-  'mic-none': 'No ears for that here. Typing works.',
-  'mic-refused': 'No listening, then. Typing works.',
+  mic: '',   // (task RP1)
+  'mic-none': 'No ears for that here.',   // (task RP1)
+  'mic-refused': 'No listening, then.',   // (task RP1)
 };
 
 /** the whole spec: the lab's lexicon and places, the catalogue, and the dream rules */

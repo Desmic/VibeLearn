@@ -69,22 +69,22 @@ export const PIECE_TRAP = {
    *  time, `strike` s apart, and a line of his is not said again within `again` s */
   ring: { speed: 5.5, stir: 4.5 }, strike: 10, again: 120,
   answers: [
-    { how: 'sound', when: { rings: .5 }, line: 'It rang, and the thin place rang back. Sound gets through there.' },
-    { how: 'run', when: { running: 1 }, line: 'It ran right at it. The thin place gave.' },
-    { how: 'flock', when: { flies: .5, count: 3 }, line: 'Many wings at once. It could not hold them all out.' },
-    { how: 'lift', when: { floats: .6, tall: .55 }, line: 'It rose against it and lifted the whole thing.' },
+    { how: 'sound', when: { rings: .5 }, line: 'It answered.' },   // (task RP1)
+    { how: 'run', when: { running: 1 }, line: 'Didn’t even knock.' },   // (task RP1)
+    { how: 'flock', when: { flies: .5, count: 3 }, line: 'It can’t count that high.' },   // (task RP1)
+    { how: 'lift', when: { floats: .6, tall: .55 }, line: 'Up. Up. Up—' },   // (task RP1)
   ] as { how: string; when: Record<string, number>; line: string }[],
-  refuse: [{ how: 'push', when: { weight: .7 }, line: 'It gives a little where the page is. Then it holds.' }] as { how: string; when: Record<string, number>; line: string }[],
-  lines: { closed: '…It closed. Round all of us.', near: '', open: 'Open. Mira’s page was right there, all along.' },
+  refuse: [{ how: 'push', when: { weight: .7 }, line: 'Like a held breath.' }] as { how: string; when: Record<string, number>; line: string }[],   // (task RP1)
+  lines: { closed: '', near: '', open: 'Her page. All this time.' },   // (task RP1)
 };
 
 /** Zip's lines when a row is made ({t} the thing, {m} the motion's word) */
 export const PIECE_LINES: Record<string, string> = {
-  run: 'A {t} that runs. Look at it go.',
-  lift: 'A {t}, raised. Up it goes.',
-  ring: 'A {t} that rings. Of course it does.',
+  run: 'A {t} that runs. It didn’t ask me.',   // (task RP1)
+  lift: 'A {t}, raised. Yes, {t}?',   // (task RP1)
+  ring: 'A {t} that rings. Nobody’s in.',   // (task RP1)
   clap: 'A {t} that claps. For itself, mostly.',
-  lend: 'A {a} {t}. The {a} came first, so it is a {t} that thinks it is a {a}.',
-  none: 'Nothing to put it on. Make a thing first.',
-  first: 'Oh. I can put them together.',
+  lend: 'A {a} {t}. It thinks it’s a {a}.',   // (task RP1)
+  none: '…On what?',   // (task RP1)
+  first: 'Oh. They fit.',   // (task RP1)
 };

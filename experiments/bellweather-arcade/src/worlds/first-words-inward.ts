@@ -90,13 +90,13 @@ export const INWARD = {
 
 /** what the inward place says and shows (Zip's lines are barks; the place itself never explains) */
 export const INWARD_LINES: Record<string, string> = {
-  open: 'Oh. That’s… my words. All of them.',   // (task LX1)
+  open: 'Oh. That’s… everything I have.',   // (task LX1) (task RP1)
   'no-ghost': '',
-  thin: '“{w}”. Not sure enough. It bounced.',
+  thin: '“{w}”…? No.',   // (task RP1)
   wrong: '',
   lock: '',
-  faded: '“{w}”… it comes next, I know it does. But the word’s gone.',
-  ghosts: 'I can see what comes next. Before I say it.',
+  faded: '“{w}”. I had it. I had it in my hand.',   // (task RP1)
+  ghosts: 'Wait. I know this one.',   // (task RP1)
   leave: '',
 };
 
@@ -133,11 +133,11 @@ export const SEAL_LINES = {
 };
 /** Zip in the duel (barks) */
 export const SEAL_ZIP: Record<string, string> = {
-  stumble: 'It didn’t know what comes after that.',
-  turned: 'Ha. It said what I made it hear.',
-  answered: 'I finished it first.',
-  taken: '“{w}”… it took that one.',
-  lost: 'Ow. Back a bit. My words are lying about.',
-  back: '“{w}”. Got it back.',
-  won: 'It’s open.',
+  stumble: 'Go on. …No?',   // (task RP1)
+  turned: 'Ha. Say it again.',   // (task RP1)
+  answered: 'You were saying?',   // (task RP1)
+  taken: '“{w}”… Hey.',   // (task RP1)
+  lost: 'Ow. …Those are mine.',   // (task RP1)
+  back: '“{w}”. Come here.',   // (task RP1)
+  won: '',   // (task RP1)
 };

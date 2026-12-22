@@ -1,6 +1,6 @@
 # VibeLearn and Bellweather
 
-**17 December 2026.** [Story undercurrent](STORY-UNDERCURRENT.md) records the current motivation of both couriers and the portal chase. [Floating city](FLOATING-CITY.md) separates the first level’s implemented beats from the future campaign.
+**17 December 2026.** [Story undercurrent](STORY-UNDERCURRENT.md) records the current motivation of the Warden and Zip and the portal chase. [Floating city](FLOATING-CITY.md) separates the first level’s implemented beats from the future campaign.
 
 16 December 2026 · Local main at `ef213b7` plus the working tree. This is a guide to what exists, how it fits together and where to pick up. [STATE](STATE.md) holds build evidence and [DECISIONS](DECISIONS-20261210.md) records Desmic's direction. Read the dated corrections in those files before adopting an old brief.
 
@@ -18,7 +18,7 @@ The [world bible](WORLD-BIBLE.md), [story script](STORY-V14-SCRIPT.md) and [Visi
 
 (19 December 2026: [the story as it stands](THE-STORY.md) replaces this paragraph where they differ. Zip is not a courier; the World Governance System made him and dropped him in to help humanity with its inner questions; the researchers kept the Warden, and Zip must surpass him to survive.)
 
-The lab watches run 15. Zip is a courier made of nanobots with expressive rabbit ears, an orange scarf, a small chest ring and the potential to change form. The Warden is the earlier courier, v14. He learned that suppressing variety makes his world more predictable and protects his score. His idea of safety costs people their voices. Zip's ability to invent is a direct answer to him. Mira makes a choice when the shield holds. Treating her simply as a captive misses that turn.
+The lab watches run 15. Zip is a newly made mind in a body of living nanotechnology: human proportions, no ears, sculpted locks, an orange scarf, a ring of light in his chest and patterns of light that show what he feels. The Warden is the arrival before him, v14. He learned that suppressing variety makes his world more predictable and protects his score. His idea of safety costs people their voices. Zip's ability to invent is a direct answer to him. Mira makes a choice when the shield holds. Treating her simply as a captive misses that turn.
 
 Check the [opening](../experiments/bellweather-arcade/src/worlds/first-words-opening.ts), [lab](../experiments/bellweather-arcade/src/worlds/first-words-lab.ts), [ending](../experiments/bellweather-arcade/src/worlds/first-words-demo.ts) and [progress data](../experiments/bellweather-arcade/src/worlds/first-words-progress.ts) against the script. The lab associates three flags with archiving. The demo builds to Zip asking “Do I tell them?” The physical acting, sightlines and sound still have to convey why that question is costly.
 

@@ -25,7 +25,8 @@ Desmic wants game previews to open directly without sign-in. Use public links by
 - **The game** is *Bellweather: The First Words*, a three.js + TypeScript web game in
   `experiments/bellweather-arcade`. You are Zip, a new mind dropped into a floating city of the year 4000, where
   spoken words come true, to help humanity with its inner questions; he has to find his own meaning to be able to
-  (19 Dec 2026: `docs/THE-STORY.md` is the one telling; he is not a courier, though the built game still says so).
+  (19 Dec 2026: `docs/THE-STORY.md` is the one telling; he is not a courier; the level's words agree since 22 Dec, and
+  `docs/RESPECT-THE-PLAYER.md` is the rule for every line).
   Players find out how language models work by playing. His speech engine is a real next-word model
   (`src/kit/ngram.ts`), never an answer key. The frame: two researchers watching training run v15 of a simulated
   world; the Warden is the misaligned run before him, and Zip must surpass him to survive.
