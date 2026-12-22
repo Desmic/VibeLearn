@@ -68,6 +68,27 @@ export function audio(): { ctx: AudioContext; master: GainNode } | null { const 
 const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* not on this device */ } };
 
 export const sfx = {
+  // (task AV5) The wall gathers pressure. The opening shares its fifth, with air above it.
+  wallPress() {
+    osc(110, 1.92, { vol: .082, attack: 1.48, slide: 6 });
+    osc(220, 1.85, { vol: .042, attack: 1.4, slide: 15 });
+    osc(165, .94, { vol: .035, attack: .12 });
+  },
+  wallBack() {
+    osc(116, .73, { vol: .067, attack: .058, slide: -19 });
+    shaped(.52, { vol: .061, from: 470, to: 210, attack: .055 });
+  },
+  seamPress() {
+    shaped(2.28, { vol: .047, from: 520, to: 1510, q: 2, attack: .74 });
+    osc(294, 2.37, { vol: .046, attack: .34 });
+    osc(440, 1.95, { vol: .029, attack: .76, delay: .29 });
+  },
+  seamBack() { osc(220, 1.05, { vol: .043, attack: .1 }); },
+  seamAnswer() {
+    osc(440, 1.61, { vol: .048, attack: .11, delay: .05 });
+    osc(587.3, 1.7, { vol: .031, attack: .21, delay: .24 });
+    shaped(1.24, { vol: .033, from: 890, to: 1720, attack: .29, q: 2 });
+  },
   get muted() { return muted; },
   setMuted(v: boolean) { muted = v; if (master) master.gain.value = v ? 0 : .5 * vMaster; try { localStorage.setItem('bellweather.mute', v ? '1' : '0'); } catch { /* private mode */ } },
   tap() { tone(660, .08, 'triangle', .18); },
@@ -124,7 +145,7 @@ export const sfx = {
   /** the loud end of a challenge */
   fanfare() { [[392, 494, 587], [440, 554, 659], [523, 659, 784, 1047]].forEach((c, k) => c.forEach(f => { tone(f, k === 2 ? 1.4 : .32, 'sawtooth', .035, 0, k * .26); tone(f, k === 2 ? 1.6 : .36, 'sine', .07, 0, k * .26); })); buzz([30, 40, 30, 40, 90]); },
   // ── (task SN1) a made thing sounds like what it is; a solve has its own small cadence ──
-  air() { shaped(.62, { vol: .09, from: 1650, to: 380, q: .75, attack: .13 }); },
+  air() { shaped(.75, { vol: .038, from: 750, to: 390, q: .66, attack: .2 }); }, // (task AV5) P05
   expand() {
     osc(78, .83, { vol: .105, attack: .19, slide: 90, type: 'triangle', lp: 440 });
     shaped(.7, { vol: .12, from: 290, to: 1200, attack: .23 });
@@ -151,7 +172,12 @@ export const sfx = {
       case 'cloth': shaped(.05, { vol: .34, from: 1900, to: 1100, q: 1.6, attack: .002 }); shaped(.55, { vol: .2, from: 760, to: 520, q: 1.2, attack: .03, delay: .05, beat: 15 }); break;
       case 'glass': for (const [k, v, d] of [[1, .07, 1.5], [2.32, .03, .8], [3.96, .016, .4]]) osc(784 * k, d, { vol: v, attack: .0015 }); shaped(.006, { vol: .05, type: 'highpass', from: 6000, attack: .001 }); break;
       case 'wood': for (const [d, f, v] of [[0, 360, .135], [.12, 420, .084]]) { osc(f, .1, { vol: v, attack: .002, slide: -50, delay: d }); osc(f * 2.9, .03, { vol: v * .2, attack: .001, delay: d }); shaped(.02, { vol: v * .4, from: 900, q: 1.5, attack: .001, delay: d }); } break;
-      case 'wings': for (let i = 0; i < 4; i++) shaped(.21, { vol: .24 * [.6, 1, .9, .6][i], type: 'bandpass', from: 1750, to: 420, q: .85, attack: .047, delay: i * .16 }); break;
+      case 'wings': // (task AV5) P05
+        for (const [delay, v] of [[0, 1], [.23, .7], [.415, .41]]) {
+          shaped(.26, { vol: .14 * v, from: 690, to: 260, q: .72, attack: .059, delay });
+          osc(157, .16, { vol: .042 * v, attack: .039, slide: -57, delay });
+        }
+        break;
       case 'water': shaped(.38, { vol: .22, from: 1900, to: 520, q: 1.6, attack: .004 }); for (const d of [.14, .22, .33]) osc(900 + Math.random() * 300, .05, { vol: .035, attack: .002, slide: 700, delay: d }); break;
       case 'stone': sfx.knock(); break;
       case 'light': for (const [f, d] of [[659.25, 0], [987.75, .11]]) osc(f, 1.1, { vol: .028, attack: .09, delay: d }); break;
@@ -167,17 +193,30 @@ export const sfx = {
     osc(460, .088, { vol: .078, attack: .002, slide: -70, delay: .085 });
     osc(1460, .21, { vol: .024, attack: .002, delay: .09 });
   },
-  // A single articulation per incoming word, distinct from the outdoor birds.
+  // (task AV5) N07. Each lock adds a voice.
   grain() {
-    shaped(.09, { vol: .085, from: 1350, to: 510, attack: .006 });
-    osc(315 + Math.random() * 38, .088, { vol: .032, slide: -52 });
+    const f = [294, 330, 392, 440, 523][Math.floor(Math.random() * 5)];
+    osc(f, .32, { vol: .031, attack: .016 });
+    osc(f * 2.04, .14, { vol: .009, attack: .009 });
   },
   ripple(index: number) {
-    const f = [330, 392, 440][index] ?? 440;
-    shaped(.43, { vol: .095, from: 1520, to: 520, attack: .02 });
-    osc(f, 1.34, { vol: .062, attack: .054 });
-    osc(f * 2.01, .64, { vol: .018, attack: .07, delay: .04 });
-    if (index === 2) felt(72, .048, .38);
+    felt([62, 67, 69][index] ?? 69, .074, 0);
+    osc(294, 1.62, { vol: .037, attack: .14 });
+    if (index >= 1) osc(587, 1.18, { vol: .039, attack: .08, delay: .19 });
+    if (index === 2) felt(72, .064, .41);
+  },
+  // (task AV5) S02. The seal draws nearer with each word.
+  advance(beat: number) {
+    const k = Math.min(beat, 4);
+    osc(147, 1.45, { vol: .052 + k * .011, attack: .096, slide: -12 });
+    osc(294, .82, { vol: .016 + k * .008, attack: .046, slide: -17 });
+    shaped(.76, { from: 440, to: 730 + k * 180, vol: .066, attack: .22 });
+  },
+  setback(losses: number) {
+    const last = losses >= 2;
+    felt(last ? 45 : 50, .12, .12);
+    shaped(.68, { from: 1310, to: 210, vol: .115, attack: .034, delay: .08 });
+    if (last) osc(110, 1.9, { vol: .092, attack: .19, slide: -24, delay: .28 });
   },
   fracture(index: number) {
     shaped(.28, { vol: .14, from: 1560, to: 200, attack: .006, delay: .12 });

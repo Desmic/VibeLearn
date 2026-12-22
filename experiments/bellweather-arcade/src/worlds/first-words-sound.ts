@@ -78,7 +78,7 @@ export const FIRST_WORDS_SOUND: SoundscapeSpec = {
   direct: (s, dt) => runSound(s, dt),
   places: {
     // (task SN1) the court has people in it: small splashes at the pool and people about (no voices)
-    town: { wind: .31, birds: .47, water: .32, chimes: 0, splash: .95, life: .75, leaves: .8, surf: .95 },
+    town: { wind: .17, birds: .47, water: .11, chimes: 0, splash: 0, life: .49, leaves: .32, surf: .62 }, // (task AV5) P05
     // the town after the ship: the birds have gone quiet, the bells still stir
     'town-after': { wind: .7, birds: .15, water: .4, chimes: .3 },
     sky: { wind: 1 },
@@ -132,7 +132,7 @@ export const RUN_SOUND = {
   empty: 3.2,
   /** she goes: the warm tone is cut this long after 'gone' (she is gone in his light) */
   warmCut: 1.2,
-  /** control returns: one small water sound, then the bed comes back after this long, trimmed to `bed` and rising to
+  /** (task AV5) control returns in silence, then the bed comes back after this long, trimmed to `bed` and rising to
    *  `bedLater` over `bedSecs` (thinner and lower than the morning) */
   back: 1.4, bed: .55, bedLater: .85, bedSecs: 75,
   /** the lab: the outdoor bed cut in this long; a low room tone under the two lines */
@@ -140,7 +140,9 @@ export const RUN_SOUND = {
 };
 
 type RunDbg = { phase: string; step: string | null; state: { quiet: number } };
-type PlayDbg = { things: { word: string; kind: string; members: number; props: Record<string, number> }[]; riding: boolean; blocks: [string, number, number, number][]; problems: { id: string; solved: boolean; how: string | null }[] };
+type PlayDbg = { // (task AV5) S02
+  seal?: { state: string; losses: number };
+  things: { word: string; kind: string; members: number; props: Record<string, number> }[]; riding: boolean; blocks: [string, number, number, number][]; problems: { id: string; solved: boolean; how: string | null }[] };
 const win = () => (typeof window === 'undefined' ? null : window as unknown as { __vlFilm?: { playing: boolean; t: number }; __vlRun?: RunDbg; __vlPlay?: PlayDbg });
 let floor = 0, emptyK = 0, warmOn = false, warmCutAt = -1, backAt = -1, bedT = -1, wasPhase = '', wasStep: string | null = null, clock = 0;
 const blockY: number[] = [], blockV: number[] = []; let knockAt = -1;
@@ -164,8 +166,8 @@ function runSound(s: Soundscape, dt: number) {
     if (step === 'gone' && wasStep !== 'gone') warmCutAt = clock + RUN_SOUND.warmCut;
     if (warmCutAt > 0 && clock >= warmCutAt && warmOn) { warmOn = false; s.warm(false, true); }
   } else if (wasPhase === 'scene' && phase === 'after') {
-    // control returns: one small water sound first, then the bed, thin
-    s.drop(); backAt = clock + RUN_SOUND.back;
+    // (task AV5) W08. Let the pause survive the return of control.
+    backAt = clock + RUN_SOUND.back;
   }
   if (backAt > 0 && clock >= backAt) { backAt = -1; floor = 0; emptyK = 0; bedT = 0; if (warmOn) { warmOn = false; s.warm(false); } }
   if (phase !== 'scene' && backAt < 0 && floor > 0 && wasPhase !== 'scene') floor = 0;
@@ -179,6 +181,7 @@ function runSound(s: Soundscape, dt: number) {
   wasPhase = phase; wasStep = step;
   // letter blocks meeting the stone: a dull knock as each lands (the play's blocks, read by position)
   const P = win()?.__vlPlay, B = P?.blocks;
+  if (P?.seal?.state !== 'exchange') { sealBeat = 0; sealLosses = P?.seal?.losses ?? 0; } // (task AV5) S02
   if (B && dt > 0) {
     if (blockY.length > B.length) { blockY.length = B.length; blockV.length = B.length; }
     for (let i = 0; i < B.length; i++) { const y = B[i][2], was = blockY[i];
@@ -191,6 +194,7 @@ function runSound(s: Soundscape, dt: number) {
 // material; a solve its small cadence (a latch clicks first); a ride on an air thing lifts; letters loosen silently and
 // knock as they land; a word read is kept with one low note
 let wasRiding = false;
+let sealBeat = 0, sealLosses = 0; // (task AV5) S02
 sfx.route((name, args) => {
   const w = win(), R = w?.__vlRun, P = w?.__vlPlay;
   if (w?.__vlFilm?.playing || R?.phase === 'end') return null;
@@ -200,6 +204,14 @@ sfx.route((name, args) => {
     return null;
   }
   if (!P) return undefined;
+  // (task AV5) S02. The last threat calls hmm before leaving the exchange.
+  if (P.seal?.state === 'exchange') {
+    if (name === 'whisper') return ['advance', [sealBeat++]];
+    if (name === 'hmm' && P.seal.losses > sealLosses) {
+      sealLosses = P.seal.losses;
+      return ['setback', [sealLosses]];
+    }
+  }
   // Incidental proximity and collection bells can stack on the same frame.
   if (name === 'bell') return ['bell', [args[0], .17 * Number(args[1] ?? 1), args[2]]];
   if (name === 'catch' && R?.phase === 'play') return ['kept', []];

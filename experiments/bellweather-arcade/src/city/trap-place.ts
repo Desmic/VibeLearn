@@ -102,12 +102,12 @@ export function buildTrap(o: {
     const z = o.zip(), was = P0.on, touching = t - P0.touch < .14 && P0.back <= 0 && state === 'closed', K = P0.seam ? P.give : P.push;
     if (touching) {
       if (!was) { P0.on = true; P0.held = 0; P0.n++; uPT.x = 0; zipV3()?.express?.('effort', .2);
-        if (t - P0.sound > 1) { P0.sound = t; if (P0.seam) { sfx.ghostHum(392, 1); sfx.ghostHum(587.3, .5, .16); } else { sfx.hum(1); sfx.swell(2.4); } } }
+        if (t - P0.sound > 1) { P0.sound = t; if (P0.seam) { sfx.seamPress(); /* (task AV5) */ } else { sfx.wallPress(); /* (task AV5) */ } } }
       zipV3()?.act?.('Push', { loop: true, speed: .8, blend: .18 });
       P0.held += dt; if (P0.seam) stir = Math.max(stir, .35 + .3 * Math.min(1, P0.held));
       if (P0.held > K.hold) {   // it wins: he is set back a step
         const dx = cx - z.x, dz = cz - z.z, l = Math.hypot(dx, dz) || 1; let d = K.back; while (d > .05 && !o.walkable(z.x + dx / l * d, z.z + dz / l * d)) d -= .1;
-        P0.from.copy(z); P0.to.set(z.x + dx / l * d, z.y, z.z + dz / l * d); P0.back = .42; letGo(); if (P0.seam) sfx.ghostHum(293.7, .7); else { sfx.creak(); zipV3()?.react?.('flinch'); } }
+        P0.from.copy(z); P0.to.set(z.x + dx / l * d, z.y, z.z + dz / l * d); P0.back = .42; letGo(); if (P0.seam) sfx.seamBack(); /* (task AV5) */ else { sfx.wallBack(); /* (task AV5) */ zipV3()?.react?.('flinch'); } }
     } else if (was) letGo();
     if (P0.back > 0) { const u0 = P0.back; P0.back = Math.max(0, P0.back - dt); const u = 1 - P0.back / .42, e = 1 - (1 - u) * (1 - u); if (u0 > 0) { z.x = P0.from.x + (P0.to.x - P0.from.x) * e; z.z = P0.from.z + (P0.to.z - P0.from.z) * e; } }
     // the wall itself: a stiff skin on a spring (it swings a little past flat when let go)
@@ -120,7 +120,7 @@ export function buildTrap(o: {
     waves.forEach((w, i) => { if (!w.on) return; const was = uW[i].w; uW[i].w += P.ring.speed * dt; const a = Math.min(1, uW[i].w / 2.4) * Math.exp(-Math.max(0, uW[i].w - R) * .22);
       if (i) uWA.y = a; else uWA.x = a;
       // the ring comes to the thin place: it moves, and he turns his head to it
-      if (was < w.d && uW[i].w >= w.d && state === 'closed') { stir = 1; if (t - hummed > 8) { hummed = t; sfx.ghostHum(392, .9, .05); o.look?.(D); lookT = 2.6; } }   /* (the bells he walks under ring often: it is seen each time, heard now and then) */
+      if (was < w.d && uW[i].w >= w.d && state === 'closed') { stir = 1; if (t - hummed > 8) { hummed = t; sfx.seamAnswer(); /* (task AV5) */ o.look?.(D); lookT = 2.6; } }   /* (the bells he walks under ring often: it is seen each time, heard now and then) */
       if (uW[i].w > R * 2.4) { w.on = false; if (i) uWA.y = 0; else uWA.x = 0; } });
     stir = Math.max(0, stir - dt / P.ring.stir); U.uStir.value = stir * stir * (3 - 2 * stir);
     if (lookT > 0 && (lookT -= dt) <= 0) o.look?.(null);

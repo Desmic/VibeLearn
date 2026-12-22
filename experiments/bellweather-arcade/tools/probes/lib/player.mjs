@@ -9,7 +9,7 @@
 // The caller holds the game lock (tools/wholerun.mjs takes it for you).
 import { chromium } from 'playwright';
 import { execSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { offlineChromeArgs } from '../../lib/offline-chrome.mjs';
@@ -35,7 +35,9 @@ export async function takeLock(who, log = console.log, { look = process.env.VL_L
   const hm = () => new Date().toTimeString().slice(0, 8); let said = 0, held = LOCK, why = '';
   const wait = async w => { why = w; if (Date.now() - said > 120000) { said = Date.now(); log(hm(), 'waiting for the game lock:', why); } await sleep(1500); };
   if (!look) {
-    for (;;) { try { mkdirSync(LOCK); break; } catch (e) { if (e.code !== 'EEXIST') throw e; await wait('a timing run holds it'); } }
+    // after a timing run ends, the next one leaves the look runs GAP ms to start (else two workers timing in turn would keep them out all day)
+    const GAP = Number(process.env.VL_LOOK_GAP) || 20000, lastTimed = () => { let m = 0; for (const f of readdirSync(path.dirname(LOCK))) { const x = /^gamelock-done-(\d{13})-/.exec(f); if (x && +x[1] > m) m = +x[1]; } return m; };
+    for (;;) { if (Date.now() - lastTimed() < GAP) { await wait('leaving the look runs a turn'); continue; } try { mkdirSync(LOCK); break; } catch (e) { if (e.code !== 'EEXIST') throw e; await wait('a timing run holds it'); } }
     said = 0; while (looksOpen()) await wait('look runs are finishing');
     log(hm(), 'lock taken');
   } else {
