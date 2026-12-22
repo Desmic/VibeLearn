@@ -173,9 +173,9 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
 
   // Speech bubbles are DOM (crisp text at any render scale), anchored above heads.
   const bubble = document.createElement('div'); bubble.className = 'speech'; bubble.hidden = true; bubble.setAttribute('aria-live', 'polite'); opts.host.appendChild(bubble);
-  let bubbleFor: Greeter | null = null, bubbleT = 0;
+  let bubbleFor: Greeter | null = null, bubbleT = 0, bubbleHeld = 0, bubbleUp = 0;
   const voiceAt = new T.Vector3(), bubbleAt = new T.Vector3();
-  const say = (g: Greeter, text: string) => { if (bubbleFor?.who) bubbleFor.who.saying = null; if (g.who) g.who.saying = g.voice; bubble.textContent = text; bubble.dataset.who = g.voice; bubble.hidden = false; bubbleFor = g; const dur = opts.speak?.(g.voice, text, voiceAt.copy(g.pos()).setY(g.pos().y + 1.7)) ?? 0; bubbleT = Math.max(3.6, dur + .8); };
+  const say = (g: Greeter, text: string) => { if (bubbleFor?.who) bubbleFor.who.saying = null; if (g.who) g.who.saying = g.voice; bubble.textContent = text; bubble.dataset.who = g.voice; bubble.hidden = false; bubbleFor = g; const dur = opts.speak?.(g.voice, text, voiceAt.copy(g.pos()).setY(g.pos().y + 1.7)) ?? 0; bubbleT = Math.max(3.6, dur + .8); bubbleHeld = bubbleUp = 0; };
 
   // (task PM1) the real Mira under the Warden (first-run.ts sets her cues: offering, speaking, stepping): she looks up at
   // him; her hands come up and the dome with them, and stay; she answers him; on her second answer she turns to Zip and
@@ -326,7 +326,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       }
       if (alarm) continue;
       if (g.timer < 0 && zip && d < (g.who ? 3.0 : 3.6) && g.cool <= 0 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode,.voice-over-bark')) {   // (task P1-V2: and not over a higher voice: it waits its turn, guide.ts)
-        g.timer = 0; g.cool = 22;
+        g.timer = 0; g.cool = g.spoken + 1 >= g.lines.length ? 150 : 22;   // (task TS1, AV4 B08: the last line came round every 22 s for as long as he stood near)
         g.who?.lookAt(zipHead);
         if (g.wave && g.spoken === 0 && !root.userData.after) g.who?.wave();
         // (task AN2) the real Mira's greeting: a wave, then open hands as she speaks
@@ -342,7 +342,9 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     // bubble follows its speaker
     const ov = opts.overlay?.();
     if (bubbleFor && ov) {
-      if (!opts.host.matches('.voice-over-bark')) bubbleT -= dt;   // (task P1-V2: held under a higher voice, it comes back after it)
+      // (task P1-V2: held under a higher voice, it comes back after it; TS1: only when it had hardly been up, else it is over: it wrote itself
+      // out a second time, or hung on for twenty seconds)
+      if (!opts.host.matches('.voice-over-bark')) { bubbleT -= dt; bubbleUp += dt; } else if (bubbleUp > 1.5 || (bubbleHeld += dt) > 4) bubbleT = 0;
       const show = bubbleT > 0 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode');
       if (bubble.hidden !== !show) bubble.hidden = !show;
       if (!ov.has('folk-bubble')) ov.pin('folk-bubble', bubble, () => bubbleFor ? (bubbleFor.who ? bubbleFor.who.headTop : miraTop).getWorldPosition(bubbleAt) : null, { rank: 6, lift: 10 });

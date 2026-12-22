@@ -59,6 +59,15 @@ export const PIECE_TRAP = {
   centre: [.3, 2.6] as [number, number], radius: 6.2, seam: -.8,   // (AG2: north-east on open ground, ag1-seam.mjs's walk test; AG1's -PI/2+.12 sat behind the bell arch,
   // hard to see)
   reach: 2.4, close: 3.2,
+  /** (task TS1) the wall answers: `wall` how far outside the drawn shell its solid ring stands (m; he stops with his hands on it),
+   *  `bow` how far it gives under a push (m), `hold` how long he can lean on it before it wins (s), `back` how far it sets him
+   *  back (m); the same four for the thin place, which gives */
+  wall: .25, push: { bow: .34, hold: 1.5, back: .45 }, give: { bow: .95, hold: 2.1, back: .3, deeper: .55 },
+  /** the thin place: an opening like a doorway the web was drawn aside from (half its width, where its round top begins, m) */
+  door: { half: 1.0, top: 1.45 },
+  /** a ring goes out from a bell at `speed` m/s and is seen where it meets the shell; while he is shut in the bells strike one at a
+   *  time, `strike` s apart, and a line of his is not said again within `again` s */
+  ring: { speed: 5.5, stir: 4.5 }, strike: 10, again: 120,
   answers: [
     { how: 'sound', when: { rings: .5 }, line: 'It rang, and the thin place rang back. Sound gets through there.' },
     { how: 'run', when: { running: 1 }, line: 'It ran right at it. The thin place gave.' },

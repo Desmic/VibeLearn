@@ -3,8 +3,9 @@ import { glowTexture } from './letter-creature';
 
 // Pieces gathered by being there (task AG1; docs/THE-WHOLE-GAME.md 2.10): what a player can set in a row is not only
 // words. Two more kinds come to the speaker from the world, by what the player does in it:
-//   a picture of a thing  stand by the thing and look at it (the camera on it, the speaker near and still) for `look`
-//                         seconds; a small light lifts off it and goes to the speaker's chest.
+//   a picture of a thing  stand by the thing and look at it (it is near the middle of the view, or in view with the speaker
+//                         facing it; the speaker near and still) for `look` seconds. The thing answers first: a glint on it when
+//                         it is nearly looked at, which gathers while it is; a small light lifts off it and goes to the speaker's chest.
 //   a captured moment     be near while something happens (`live()`), and hold: the game's own picture at that instant,
 //                         rendered once into a small target (the piece IS the screenshot), kept by the piece.
 // Gathering is never asked for, counted or rewarded: a piece is simply the speaker's from then on (`pieces`).
@@ -25,7 +26,10 @@ export interface MomentSource { id: string; word: string; at: () => T.Vector3 | 
 
 export function gatherPieces(o: {
   parent: T.Object3D; camera: T.PerspectiveCamera; scene: () => T.Scene | null; renderer: () => T.WebGLRenderer | null;
-  zip: () => T.Vector3; chest: () => T.Vector3; pictures: PictureSource[]; moments: MomentSource[];
+  zip: () => T.Vector3; chest: () => T.Vector3;
+  /** the way the speaker faces (a unit on the ground): with it, facing a thing in view is looking at it */
+  facing?: () => T.Vector3;
+  pictures: PictureSource[]; moments: MomentSource[];
   /** the capture's size in pixels (the piece's picture) */
   size?: [number, number];
   /** a piece has come to him (the caller may play a sound, a line) */
@@ -36,10 +40,22 @@ export function gatherPieces(o: {
   const pieces: Piece[] = [], have = new Set<string>();
   const looked = new Map<string, number>(), liveT = new Map<string, number>();
   let clock = 0, lastCost = 0; const costs: number[] = [], built: string[] = [];
-  const camDir = new T.Vector3(), toIt = new T.Vector3(), snapCam = new T.PerspectiveCamera(36, W / H, .05, 4000);
+  const camDir = new T.Vector3(), toIt = new T.Vector3(), pr = new T.Vector3(), snapCam = new T.PerspectiveCamera(36, W / H, .05, 4000);
   // the light that goes from the thing to his chest
   const flights: { s: T.Sprite; from: T.Vector3; t: number; p: Piece }[] = [];
   const lightOf = (col: string) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color(col).multiplyScalar(1.6), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); s.scale.setScalar(.45); s.renderOrder = 36; root.add(s); return s; };
+
+  // the glint on a thing nearly looked at: a small light on it that comes and goes, and gathers to a point as the look is held
+  const glint = lightOf('#fff2c0'); glint.visible = false; let glintK = 0, glintId = '';
+  /** how plainly the thing at `at` is looked at: 1 and over it is (more: nearer the middle), under 1 it is nearly, 0 not at all */
+  function lookOf(at: T.Vector3, near: number, z: T.Vector3) {
+    const dx = at.x - z.x, dz = at.z - z.z, d = Math.hypot(dx, dz); if (d > near * 1.35) return 0;
+    toIt.copy(at).sub(o.camera.position); if (camDir.dot(toIt) <= .2) return 0;
+    pr.copy(at).project(o.camera); const ax = Math.abs(pr.x), ay = Math.abs(pr.y); if (ax > .92 || ay > .95) return 0;
+    const f = o.facing?.(), faced = f ? (f.x * dx + f.z * dz) / (d || 1) : -1, mid = 1 - Math.min(1, Math.hypot(ax, ay * .6));
+    const on = d < near && ((ax < .42 && ay < .8) || (ax < .8 && faced > .8));
+    return on ? 1 + mid : .3 + .5 * mid;
+  }
 
   /** the game's picture at this instant, from where the eye is, aimed at `aim`: rendered once into its own small target */
   // (a linear half-float target, as the game's own scene target; an sRGB one cost 358 ms on its first use)
@@ -126,13 +142,20 @@ export function gatherPieces(o: {
       const z = o.zip();
       o.camera.getWorldDirection(camDir);
       // pictures: near, the eye on it, a moment held
+      // (of several in view, the one most plainly looked at)
+      let top: PictureSource | null = null, topAt: T.Vector3 | null = null, tv = 0;
+      if (!busy) for (const s of o.pictures) { if (have.has(s.id)) continue; const at = s.at(); if (!at) continue; const v = lookOf(at, s.near, z); if (v > tv) { tv = v; top = s; topAt = at; } }
+      { const want = top && topAt ? tv >= 1 && still ? .55 + .45 * Math.min(1, (looked.get(top.id) ?? 0) / (top.look ?? 1)) : .3 * tv : 0;
+        if (top && glintId !== top.id && glintK < .04) glintId = top.id;
+        const mine = !!top && glintId === top.id; glintK += ((mine ? want : 0) - glintK) * Math.min(1, dt * 7);
+        glint.visible = glintK > .02;
+        if (glint.visible) { if (mine) { toIt.copy(o.camera.position).sub(topAt!); const l = toIt.length() || 1; glint.position.copy(topAt!).addScaledVector(toIt, Math.min(.6, l * .3) / l); }   /* (on its near side: at its middle the thing itself hid it) */ const held = glintK > .5, tw = held ? 1 : Math.pow(.5 + .5 * Math.sin(clock * 3.4), 3);
+          glint.scale.setScalar(held ? 1.15 - .7 * glintK : .75 * (.5 + .5 * tw)); (glint.material as T.SpriteMaterial).opacity = Math.min(1, glintK * (held ? 1 : .4 + 1.3 * tw)); } }
       if (!busy) for (const s of o.pictures) {
         if (have.has(s.id)) continue;
-        const at = s.at(); if (!at) continue;
-        const near = Math.hypot(at.x - z.x, at.z - z.z) < s.near;
-        toIt.copy(at).sub(o.camera.position); const dist = toIt.length(); toIt.normalize();
-        const on = near && still && camDir.dot(toIt) > Math.cos(.3) && dist < s.near + 9;
-        const k = on ? (looked.get(s.id) ?? 0) + dt : Math.max(0, (looked.get(s.id) ?? 0) - dt * 2);
+        const at = s === top ? topAt : s.at(); if (!at) continue;
+        const on = s === top && still && tv >= 1;
+        const k = on ? (looked.get(s.id) ?? 0) + dt : Math.max(0, (looked.get(s.id) ?? 0) - dt * .8);
         looked.set(s.id, k);
         if (k > .15) prewarm(s.id, at, s.fov ?? 30);
         if (k >= (s.look ?? 1) && ready(s.id)) { looked.delete(s.id); gain({ id: s.id, kind: 'picture', word: s.word, tex: snap(at, s.fov ?? 30), at: clock }, at, '#fff2c0'); }

@@ -31,6 +31,8 @@ export interface PiecesOpts {
   busy: () => boolean;
   /** a place speaks for itself now (the trap): his row lines stay unsaid */
   hushLines?: () => boolean;
+  /** (task TS1) the caller strikes the bells itself now (they take turns): a ringing moment's own strikes wait */
+  holdBell?: () => boolean;
 }
 
 const fill = (s: string, k: Record<string, string>) => Object.entries(k).reduce((a, [x, y]) => a.split(`{${x}}`).join(y), s);
@@ -55,7 +57,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
       return best; };
     return { id: m.id, word: m.word, near: m.near, grace: m.grace, adds: m.adds, at: () => near()?.at ?? null, live: () => !!near()?.live, fov: m.who === 'made' ? 40 : 30 };
   });
-  const gather = gatherPieces({ parent: root, camera: o.camera, scene: () => dbg()?.scene ?? null, renderer: () => dbg()?.renderer ?? null, zip: o.zip, chest,
+  const gather = gatherPieces({ parent: root, camera: o.camera, scene: () => dbg()?.scene ?? null, renderer: () => dbg()?.renderer ?? null, zip: o.zip, chest, facing: () => tmp.set(-Math.sin(o.zipYaw()), 0, -Math.cos(o.zipYaw())),
     pictures: PIECE_PICTURES.map(p => ({ id: p.id, word: p.word, near: p.near, fov: p.fov, at: () => new T.Vector3(p.at[0], o.ground() + p.at[1], p.at[2]) })), moments,
     onGain: (p) => { sfx.chime(); if (!gainedOnce) { gainedOnce = true; } void p; } });
   let gainedOnce = false;
@@ -137,7 +139,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
           if (Math.floor(M.k * 4.5) !== Math.floor(was * 4.5)) sfx.knock(.22);
           api.onRun?.(M.t, h);
           if (M.k >= M.dur) { M.t.facts.running = 0; m.body.mode = (M.t.props.flies ?? 0) >= .5 ? 'hover' : (M.t.props.floats ?? 0) >= .5 ? 'float' : 'ground'; m.body.home.copy(h); m.body.landed = false; }
-        } else if (M.kind === 'ring' && Math.floor(M.k / 2.2) !== Math.floor(was / 2.2) && m === M.t.members[0]) { sfx.bellAt(523.25, .4); pulse(h.clone().setY(h.y + m.body.height * .6)); }
+        } else if (M.kind === 'ring' && Math.floor(M.k / 2.2) !== Math.floor(was / 2.2) && m === M.t.members[0] && !o.holdBell?.()) { sfx.bellAt(523.25, .4); pulse(h.clone().setY(h.y + m.body.height * .6)); }
         else if (M.kind === 'clap' && Math.floor(M.k / 1.8) !== Math.floor(was / 1.8) && m === M.t.members[0]) { sfx.knock(.5); setTimeout(() => sfx.knock(.45), 140); pulse(h.clone().setY(h.y + m.body.height * .6), '#ffb3dc'); }
       }
       if (M.kind === 'run' && M.k >= M.dur) movers.splice(movers.indexOf(M), 1);

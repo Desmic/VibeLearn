@@ -846,7 +846,7 @@ export function buildCourtBody(parent: T.Object3D, B: typeof OA_COURT_BODY = OA_
  *  heart, the far end a faint warm glow on its end faces; no top (the arcade's roof is over it). Only its shaders change; its
  *  uniforms, box, place and fading stay the play's. */
 export function restyleVeil(m: T.Mesh) {
-  const mat = m.material as T.ShaderMaterial; if (!mat?.uniforms?.uClear || mat.userData.oaVeil) return false; mat.userData.oaVeil = 1;
+  const mat = m.material as T.ShaderMaterial; if (!mat?.uniforms?.uClear || mat.userData.oaVeil) return false; mat.userData.oaVeil = 1; if (mat.userData.smoke) return true;   /* (task TS1) it is drawn in depth already (play.ts darkVeil) */
   const geo = m.geometry as T.BoxGeometry, P = geo.parameters ?? { width: 4, height: 3.6, depth: 3 }, V = OA_VEIL_LOOK, v3 = (a: number[]) => `vec3(${a.map(x => x.toFixed(3)).join(', ')})`;
   mat.vertexShader = 'varying vec3 vP; varying vec3 vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }';
   mat.fragmentShader = `uniform float uT, uClear; varying vec3 vP; varying vec3 vN;
