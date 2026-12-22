@@ -39,7 +39,7 @@ export const PEOPLE_PALETTE = { green: [.19, .43] as [number, number], greenSat:
  *  a few large painted triangles) */
 export const TOWN_FACE = { ...PEOPLE_FACE, neutral: 0, down: .6, press: .8, openMax: .55, heavy: .3 };
 
-export type Motion = 'breathe' | 'walk' | 'dome' | 'offer' | 'go' | 'emptied' | 'plant' | 'turn';
+export type Motion = 'breathe' | 'walk' | 'dome' | 'offer' | 'go' | 'emptied' | 'plant' | 'turn' | 'shield';
 
 const P = (o: Record<string, [number, number, number]>) => o;
 /** held motions run once and hold their last pose (a long `secs`) */
@@ -65,6 +65,8 @@ export const PEOPLE_MOTIONS: Record<Motion, Performance> = {
     { at: .7, pose: P({ Spine: [.03, 0, 0], Chest: [.05, 0, 0], UpperArmL: [.85, 0, .12], LowerArmL: [.5, 1.1, 0], UpperArmR: [.85, 0, -.12], LowerArmR: [.5, -1.1, 0], Head: [.06, 0, 0], Curl: [.05, .05, 0] }), hips: [0, 0, -.05] },
     { at: 2.5, pose: P({ Spine: [.02, 0, 0], Chest: [.04, 0, 0], UpperArmL: [.8, 0, .12], LowerArmL: [.48, 1.1, 0], UpperArmR: [.8, 0, -.12], LowerArmR: [.48, -1.1, 0], Head: [.03, 0, 0], Curl: [.08, .08, 0] }), hips: [0, 0, -.05] },
   ] },
+  /** (task MV3, `mine=meshy`) she steps between: all of it the clip's; the face as in her offer */
+  shield: { secs: HOLD, keys: [{ at: 0, pose: P({}), feel: 'resolve' }] },
   /** going: walking away without looking back; the head level and forward, the arms quiet */
   go: { secs: HOLD, keys: [{ at: 0, pose: P({ Head: [-.04, 0, 0], Chest: [.02, 0, 0], UpperArmL: [-.05, 0, -.03], UpperArmR: [-.05, 0, .03] }), feel: 'resolve' }] },
   /** stood emptied: the shoulders down, the head a little forward, still */
@@ -97,6 +99,11 @@ export const PEOPLE_CLOTH: Record<string, { walk: number; wind: number; rate: nu
 
 /** Mira under the Warden (painted-life.ts): how long her look to Zip holds on her second answer (s) */
 export const MIRA_ACT = { lookSecs: 2.2, turn: .3 };
+/** (task MV3) `?mine=meshy`: her second answer acted on the motion made from words (MineShield), in place of the held dome, the
+ *  walk out and the reach. The clip turns its head about 60 degrees left of its body and steps that way, so her body is turned
+ *  `turn` rad off him (toward Zip and the crowd): the head and the two steps then go to him and the right arm back over the
+ *  crowd. `look` s on Zip first (until the clip's own head turns); `rate` how fast the body turns there (per s) */
+export const MIRA_SHIELD = { turn: -1.04, look: 1.3, rate: 3 };
 /** (task AN2) Meshy's clips in the real people's acting: emptied (the colour gone), a slow turn round on the spot, held
  *  where it ends (the Depressed turn, slowed); Mira's greeting, a wave and then open hands as she speaks */
 export const PEOPLE_MESHY = {
@@ -136,6 +143,8 @@ export const PEOPLE_CLIP_MOTIONS: Partial<Record<Motion, { clip: string; opts?: 
   // (task AN5) her offer at the rim: the recorded reach toward him (Mixamo's Reaching Out, mixamo-story.json), held where the
   // hand is furthest out (before it lifts away), the coded open palms laid a little over it
   offer: { clip: 'ReachOut', opts: { speed: .8, blend: .6, till: .6 }, pose: .3 },
+  // (task MV3) the motion made from words (Meshy text-to-motion, meshy-story.json), whole, at its own pace, held at its end
+  shield: { clip: 'MineShield', opts: { blend: .6, hold: true, travel: true } },
 };
 
 /** (task AN4) a shrug's shoulders: our 17 bones have no collarbones, so a captured shrug kept the arms' turn and lost the

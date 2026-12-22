@@ -21,6 +21,9 @@ export interface PlayOpts {
    *  begun a step in front of the seat starts where they stand), and at its end steps on to where they finished (so
    *  standing up ends where they stood up to); the seen body never jumps */
   carry?: boolean;
+  /** (task MV3) a clip that walks: every frame the person's root goes along with the clip's hips over the ground (turned as the
+   *  root is turned then), so where they stand is where they are seen */
+  travel?: boolean;
 }
 
 export interface OverOpts { /** pace */ speed?: number; /** looped (default: once, then eased off) */ loop?: boolean; /** ease in and out (s) */ blend?: number; /** how much of it (0 … 1) */ weight?: number }
@@ -74,6 +77,7 @@ export function createBodyMotion(o: {
   const feet = legs.length === 2 ? createFootLock(o.root, legs) : null;
   const gaze = createGaze(o.rnd, o.gaze ?? GAZE);
   let base = actions.Idle ? 'Idle' : o.clips[0]?.name ?? 'Idle';
+  const went = new T.Vector3();   // (MV3) how far a travelling clip has already taken the root (the hips' parent's space)
   let act: { name: string; a: T.AnimationAction; o: PlayOpts; t: number; done: boolean } | null = null, pending: { name: string; o: PlayOpts } | null = null;
   // each act on its own action (a copy of the clip), so a standing clip acted (Idle, Talk) never stops or reweights
   // the standing one under it
@@ -90,7 +94,7 @@ export function createBodyMotion(o: {
     if (act && act.a !== a) act.a.stop();
     a.reset(); a.setLoop(opts.loop ? T.LoopRepeat : T.LoopOnce, opts.loop ? Infinity : 1); a.clampWhenFinished = true;
     a.timeScale = opts.speed ?? 1; a.play(); a.time = (opts.from ?? 0) * a.getClip().duration;
-    act = { name, a, o: opts, t: 0, done: false };
+    act = { name, a, o: opts, t: 0, done: false }; went.set(0, 0, 0);
     if (opts.carry) {
       // where the clip's hips begin, from rest: the root steps back by it, the body stays where it is seen
       const tr = a.getClip().tracks.find(x => x.name.endsWith('Hips.position') || x.name.endsWith(hips.name + '.position'));
@@ -166,10 +170,16 @@ export function createBodyMotion(o: {
           for (const b of allBones) { b.b.position.copy(b.s.p); b.b.quaternion.copy(b.s.q); b.b.scale.copy(b.s.k); }
         }
       }
+      if (act?.o.travel && hips.parent) {
+        const x = hips.position.x - hipsRest.x, z = hips.position.z - hipsRest.z;
+        o.root.updateMatrixWorld(true); hips.parent.localToWorld(p0.copy(hipsRest)); hips.parent.localToWorld(p1.set(hipsRest.x + x - went.x, hipsRest.y, hipsRest.z + z - went.z));
+        dW.subVectors(p1, p0).setY(0); if (o.root.parent) dW.divideScalar(o.root.parent.getWorldScale(p0).x || 1);
+        o.root.position.add(dW); went.set(x, 0, z); hips.position.x = hipsRest.x; hips.position.z = hipsRest.z;
+      }
       look0.keep(); hipsAt.copy(hips.position);
       blend.apply(dt);
     },
-    feet(dt, on) { feet?.update(dt, on); },
+    feet(dt, on) { feet?.update(dt, on, !!act?.o.travel); },
   };
   return me;
 }

@@ -189,7 +189,9 @@ export const FOOT_LOCK: FootLockNumbers = { up: .035, slow: .35, drift: .16, hom
 
 export interface FootLock {
   /** after every pose layer that moves the legs; `on` 0 … 1 (0: let the clip have the feet) */
-  update(dt: number, on: number): void;
+  /** (task MV3) `settle`: a foot caught a little before it is down goes on down (and lies flat) with the clip, only its place over
+   *  the ground is held; without it the hold keeps the height it was caught at */
+  update(dt: number, on: number, settle?: boolean): void;
   /** forget every hold (a teleport, a cut) */
   reset(): void;
   readonly held: boolean[];
@@ -203,7 +205,7 @@ export function createFootLock(root: T.Object3D, legs: { up: T.Bone; low: T.Bone
   return {
     get held() { return st.map(s => s.held); },
     reset() { for (const s of st) { s.held = false; s.w = 0; s.have = false; s.homeT = -1; } },
-    update(dt, on) {
+    update(dt, on, settle = false) {
       // (task AN4) off: let the clip have the feet without walking the body's matrices (a far person's frame)
       if (on <= .001) { for (const s of st) { s.held = false; s.w = 0; s.homeT = -1; s.have = false; } return; }
       root.updateMatrixWorld(true);
@@ -221,6 +223,7 @@ export function createFootLock(root: T.Object3D, legs: { up: T.Bone; low: T.Bone
           else if (!down || far > N.drift) { s.held = false; s.homeT = 0; s.from.copy(s.at); s.fromQ.copy(s.q); }
         } else if (s.homeT >= 0 && F.distanceTo(s.from) / sc > N.drift * 3) { s.homeT = -1; s.w = 0; }
         else if (down && s.homeT < 0) { s.held = true; s.at.copy(F); s.q.copy(Fq); }
+        if (s.held && settle) { s.at.y = Math.min(s.at.y, F.y); s.q.slerp(Fq, Math.min(1, dt * 6)); }
         if (s.held) s.w = Math.min(1, s.w + dt * N.grip);
         // where the foot goes: held, coming home (an arc up and over to where the clip has it), or the clip's own
         if (s.held) target.lerpVectors(F, s.at, s.w * on);

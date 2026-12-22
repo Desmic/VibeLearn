@@ -1,0 +1,120 @@
+{
+ "about": "(task MV3) One body motion made from a written description (Meshy text-to-motion, 22 Dec 2026) onto the shared 17 bones in Mira's proportions. Its rig has Mixamo's bone names but not Mixamo's rest: 28 bones, no fingers (the hand's end is HandMiddle4), a T pose whose toe bones point almost straight down inside the feet, and a right hand whose end bone is 18 degrees off the hand it moves. So, unlike mixamo-story.json: the feet are carried straight over (upright: the soles are flat at rest in both), and tdir HandR takes the end bone's error out. ground: its feet stood 1 to 4 cm over the floor: the lower ankle is set down on it, and each leg is bent so its ankle is as high as the source's (her legs are longer for her hips).",
+ "source": "authoring/mocap/mira-mine/meshy-motion/mira-mine-meshy-motion-1.fbx",
+ "nameByFile": true,
+ "reference": "rest",
+ "clampEnd": true,
+ "hipsLift": 0,
+ "ground": 4,
+ "hipsAnchor": "start",
+ "decimals": 3,
+ "target": "target-17-mira.json",
+ "fps": 30,
+ "library": "Meshy text-to-motion, made 22 Dec 2026 on the owner's Pro account",
+ "facing": [
+  [
+   "mixamorigLeftFoot",
+   "mixamorigLeftToeBase"
+  ],
+  [
+   "mixamorigRightFoot",
+   "mixamorigRightToeBase"
+  ]
+ ],
+ "up": [
+  "mixamorigHips",
+  "mixamorigHead"
+ ],
+ "hips": "mixamorigHips",
+ "bones": {
+  "Hips": "mixamorigHips",
+  "Spine": "mixamorigSpine",
+  "Chest": "mixamorigSpine2",
+  "Neck": "mixamorigNeck",
+  "Head": "mixamorigHead",
+  "UpperArmL": "mixamorigLeftArm",
+  "LowerArmL": "mixamorigLeftForeArm",
+  "HandL": "mixamorigLeftHand",
+  "UpperArmR": "mixamorigRightArm",
+  "LowerArmR": "mixamorigRightForeArm",
+  "HandR": "mixamorigRightHand",
+  "UpperLegL": "mixamorigLeftUpLeg",
+  "LowerLegL": "mixamorigLeftLeg",
+  "FootL": "mixamorigLeftFoot",
+  "UpperLegR": "mixamorigRightUpLeg",
+  "LowerLegR": "mixamorigRightLeg",
+  "FootR": "mixamorigRightFoot"
+ },
+ "dir": {
+  "UpperArmL": [
+   "mixamorigLeftForeArm",
+   "LowerArmL"
+  ],
+  "LowerArmL": [
+   "mixamorigLeftHand",
+   "HandL"
+  ],
+  "HandL": [
+   "mixamorigLeftHandMiddle4",
+   null
+  ],
+  "UpperArmR": [
+   "mixamorigRightForeArm",
+   "LowerArmR"
+  ],
+  "LowerArmR": [
+   "mixamorigRightHand",
+   "HandR"
+  ],
+  "HandR": [
+   "mixamorigRightHandMiddle4",
+   null
+  ],
+  "UpperLegL": [
+   "mixamorigLeftLeg",
+   "LowerLegL"
+  ],
+  "LowerLegL": [
+   "mixamorigLeftFoot",
+   "FootL"
+  ],
+  "UpperLegR": [
+   "mixamorigRightLeg",
+   "LowerLegR"
+  ],
+  "LowerLegR": [
+   "mixamorigRightFoot",
+   "FootR"
+  ]
+ },
+ "tdir": {
+  "HandL": [
+   -0.289,
+   -0.956,
+   0.049
+  ],
+  "HandR": [
+   0.373,
+   -0.853,
+   0.364
+  ]
+ },
+ "upright": [
+  "Hips",
+  "Spine",
+  "Chest",
+  "Neck",
+  "Head",
+  "FootL",
+  "FootR"
+ ],
+ "outputs": [
+  {
+   "file": "public/characters/meshy-story.json",
+   "about": "Mira steps between him and the crowd",
+   "clips": {
+    "mira-mine-meshy-motion-1": "MineShield"
+   }
+  }
+ ]
+}

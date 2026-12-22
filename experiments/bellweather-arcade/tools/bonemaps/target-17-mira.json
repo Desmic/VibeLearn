@@ -1,0 +1,24 @@
+{
+ "about": "The shared 17 bones in Mira's own proportions (src/people/rigs/mira.ts), at the shared skeleton's hip height (0.74), front -Z: for a clip only she plays (task MV3).",
+ "forward": [0, 0, -1],
+ "hips": "Hips",
+ "joints": {
+  "Hips": [0.0, 0.74, 0.0, null],
+  "Spine": [0.0, 0.8196, 0.0, "Hips"],
+  "Chest": [0.0, 0.931, 0.0, "Spine"],
+  "Neck": [0.0, 1.0424, 0.004, "Chest"],
+  "Head": [0.0, 1.0981, 0.0, "Neck"],
+  "UpperArmL": [-0.1313, 0.9668, 0.0, "Chest"],
+  "LowerArmL": [-0.1689, 0.7735, -0.0137, "UpperArmL"],
+  "HandL": [-0.1982, 0.6516, -0.0273, "LowerArmL"],
+  "UpperArmR": [0.1313, 0.9668, 0.0, "Chest"],
+  "LowerArmR": [0.1689, 0.7735, -0.0137, "UpperArmR"],
+  "HandR": [0.1982, 0.6516, -0.0273, "LowerArmR"],
+  "UpperLegL": [-0.0676, 0.7161, 0.0, "Hips"],
+  "LowerLegL": [-0.0796, 0.3978, -0.004, "UpperLegL"],
+  "FootL": [-0.0875, 0.0875, 0.0119, "LowerLegL"],
+  "UpperLegR": [0.0676, 0.7161, 0.0, "Hips"],
+  "LowerLegR": [0.0796, 0.3978, -0.004, "UpperLegR"],
+  "FootR": [0.0875, 0.0875, 0.0119, "LowerLegR"]
+ }
+}

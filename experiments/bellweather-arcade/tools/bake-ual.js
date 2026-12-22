@@ -169,6 +169,7 @@ export async function bakeMap(mapFile, o = {}) {
   // and how close a hand comes to the trunk's line (a hand through the body)
   const ankles = ['FootL', 'FootR'].filter(n => tb[n] && map.bones[n]), hands = ['HandL', 'HandR'].filter(n => tb[n] && map.bones[n]);
   const ankle0 = ankles.length ? Math.min(...ankles.map(n => wp(tb[n]).y)) : 0;
+  const ankleSrc = Object.fromEntries(ankles.map(a => [a, wp(sb[map.bones[a]]).y])), ankleRest = Object.fromEntries(ankles.map(a => [a, wp(tb[a]).y]));   // (MV3)
   const trunk = ['Hips', 'Chest'].every(n => tb[n]) ? ['Hips', 'Chest'] : null;
 
   const fps = map.fps ?? 30, mixer = new T.AnimationMixer(S), byName = new Map(src.animations.map(a => [a.name, a]));
@@ -194,6 +195,11 @@ export async function bakeMap(mapFile, o = {}) {
       const tracks = {}; for (const b of mapped) tracks[b] = [];
       const hips = [];
       let lowAnkle = 1e9, nearHand = 1e9;
+      // (MV3) `ground`: a source whose feet float (a generated motion): first how high each source ankle is off its rest, and
+      // the lower one's, averaged over `ground` frames each side (the float)
+      const high = [];
+      if (map.ground && hipsSrc) for (let i = 0; i < n; i++) { mixer.setTime(Math.min(c1, c0 + i / fps)); S.updateMatrixWorld(true); high.push(ankles.map(a => wp(sb[map.bones[a]]).y - ankleSrc[a])); }
+      const float = high.map((_, i) => { let s = 0, k = 0; for (let j = Math.max(0, i - map.ground); j <= Math.min(n - 1, i + map.ground); j++) { s += Math.min(...high[j]); k++; } return s / k; });
       for (let i = 0; i < n; i++) {
         mixer.setTime(Math.min(c1, c0 + i / fps)); S.updateMatrixWorld(true);
         const world = {};
@@ -210,12 +216,23 @@ export async function bakeMap(mapFile, o = {}) {
         }
         if (hipsSrc) {
           const p = wp(hipsSrc).applyQuaternion(Rfix).sub(pelvisRef).multiplyScalar(scale);
+          if (map.ground) p.y -= float[i] * scale;
           p.y += map.hipsLift ?? 0; // (AN2) a constant lift in the target's units: the clips' feet stood below the rest's
           const rest = hipsTgt.userData.rest ?? (hipsTgt.userData.rest = hipsTgt.position.clone());
           hips.push(r4(rest.x + p.x), r4(rest.y + p.y), r4(rest.z + p.z));
           hipsTgt.position.set(hips.at(-3), hips.at(-2), hips.at(-1));
         }
         tgt.root.updateMatrixWorld(true);
+        // (MV3) then each leg bent in its own plane so its ankle stands as high off the floor as the source's does without the float
+        if (map.ground) ankles.forEach((a, k) => {
+          const up = tb[a.replace('Foot', 'UpperLeg')], lo = tb[a.replace('Foot', 'LowerLeg')], foot = tb[a], A = wp(up), B = wp(lo), C = wp(foot), fq = wq(foot);
+          const want = C.clone().setY(ankleRest[a] + Math.max(0, high[i][k] - float[i]) * scale), l1 = A.distanceTo(B), l2 = B.distanceTo(C), d = Math.min(l1 + l2 - 1e-4, A.distanceTo(want)), dir = want.clone().sub(A).normalize();
+          const out = B.clone().sub(A); out.addScaledVector(dir, -out.dot(dir)); if (out.lengthSq() < 1e-8) return; out.normalize();
+          const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), B2 = A.clone().addScaledVector(dir, x).addScaledVector(out, Math.sqrt(Math.max(0, l1 * l1 - x * x))), C2 = A.clone().addScaledVector(dir, d);
+          const turn = (b, from, to) => { const w = new T.Quaternion().setFromUnitVectors(from.normalize(), to.normalize()).multiply(wq(b)); b.quaternion.copy(wq(b.parent).invert().multiply(w)); b.updateWorldMatrix(false, true); };
+          turn(up, B.sub(A), B2.clone().sub(A)); turn(lo, wp(foot).sub(wp(lo)), C2.sub(wp(lo))); foot.quaternion.copy(wq(lo).invert().multiply(fq)); foot.updateWorldMatrix(false, true);
+          for (const b of [up, lo, foot]) tracks[b.name].splice(-4, 4, ...b.quaternion.toArray().map(r4));
+        });
         for (const a of ankles) lowAnkle = Math.min(lowAnkle, wp(tb[a]).y);
         if (trunk) { const A = wp(tb[trunk[0]]), B = wp(tb[trunk[1]]), line = new T.Line3(A, B), c = new T.Vector3(); for (const h of hands) { const p = wp(tb[h]); line.closestPointToPoint(p, true, c); nearHand = Math.min(nearHand, c.distanceTo(p)); } }
       }

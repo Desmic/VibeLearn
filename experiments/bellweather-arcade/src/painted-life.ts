@@ -8,7 +8,7 @@ import { MIRA_LOOK } from './worlds/first-words-looks';
 import { TOWN_LINES, TOWN_AFTER, TOWN_VOICES } from './worlds/bellweather-lines';
 import { TOWN_FOLK } from './worlds/bellweather-folk';
 import { buildRealPerson, realPeopleOn, type RealPerson } from './people/real-people';
-import { MIRA_ACT, PEOPLE_MESHY } from './people/people-acting';
+import { MIRA_ACT, MIRA_SHIELD, PEOPLE_MESHY } from './people/people-acting';
 import { buildFolkPerson, FOLK_CAST } from './people/town-people';   // (task PM2: the folk are the town's five, real people; PM3: a stroller's own walk)
 import { useClipFiles } from './people/clip-library';
 import { COURT_SIT, MORNING_LIFE, REPERTOIRES, CHAT_PHASES, CHAT_BEAT, PASSING_LOOK, RAIL_LOOK, PASS_WAVE } from './worlds/first-words-court-acting';   // (task AN4) the morning lived
@@ -158,7 +158,8 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   const miraLook = new URLSearchParams(location.search).get('level') === 'city' ? { ...MIRA_LOOK, parts: MIRA_LOOK.parts.filter(p => !p.part.startsWith('hat.')) } : MIRA_LOOK;
   // (task PM1) on the city level she is the real Mira (the generated model, public/characters/mira.glb); `people=kit` the body kit's
   const realMira = new URLSearchParams(location.search).get('level') === 'city' && realPeopleOn();
-  if (realMira) void useClipFiles('mixamoStory', 'ual2Life');   // (task AN5) the Warden's arrival, Mira's choice and the morning's gestures (only on the city level)
+  const mineIs = realMira ? new URLSearchParams(location.search).get('mine') : null, mineMeshy = mineIs === 'meshy';   // (task MV3) her `They're mine!` on the motion made from words (MIRA_SHIELD), for the owner's side by side
+  if (realMira) void useClipFiles('mixamoStory', 'ual2Life', ...(mineMeshy ? ['meshyStory' as const] : []));   // (task AN5) the Warden's arrival, Mira's choice and the morning's gestures (only on the city level)
   const miraP: Townsperson | RealPerson | null = realMira ? buildRealPerson('mira', opts.clips, 97) : opts.kit ? buildTownsperson(97, opts.clips, opts.kit, miraLook) : null;
   const miraR = realMira ? miraP as RealPerson : null;
   const mira = miraP ? { root: miraP.root, animate: (_t: number, _s: number, _r: boolean) => {} } : buildMira(); mira.root.name = 'Mira'; mira.root.userData.fade = { halfW: .4, y0: 0, y1: 1.9, dither: !!miraP }; mira.root.position.set(5.3, .13, -10.95); mira.root.rotation.y = Math.PI - .5; root.add(mira.root); solid(5.3, -10.95, .38);
@@ -181,8 +182,34 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   // holds the look (a small smile that is not happy), then back to him; the dome falls and she walks out to him without
   // looking back; at the rim, both hands open to him; she is gone in his light. Before and after, the morning's Mira.
   const ms = { dome: false, walked: false, speaks: 0, speaking: false, turnT: -1, off: 0 };
+  // (task MV3) from her second answer to the end of the scene the clip has her: where she stands and how she is turned are
+  // kept here (`at`, `yaw`), since the run walks her out from its own step on (`late` puts her back after it)
+  const sh = { on: false, t: 0, yaw: 0, to: 0, at: new T.Vector3() }, shAim = new T.Vector3();
+  const shieldMira = (m: RealPerson, alarm: T.Vector3, dt: number) => {
+    const r = m.root, S = MIRA_SHIELD;
+    if (!sh.on) { sh.on = true; sh.t = 0; sh.at.copy(r.position); sh.yaw = r.rotation.y; sh.to = Math.atan2(-(alarm.x - r.position.x), -(alarm.z - r.position.z)) + S.turn; ms.off = 0; ms.dome = false; ms.walked = true; }
+    sh.t += dt; r.position.copy(sh.at);
+    sh.yaw += Math.atan2(Math.sin(sh.to - sh.yaw), Math.cos(sh.to - sh.yaw)) * Math.min(1, dt * S.rate); r.rotation.y = sh.yaw;
+    m.motion('shield'); m.feel('resolve');
+    // the clip turns the head to him by itself: the game's look adds only the height of his face (a point straight ahead of her body)
+    if (sh.t < S.look) m.lookAt(zipHead);
+    else { const d = Math.hypot(alarm.x - r.position.x, alarm.z - r.position.z); m.lookAt(shAim.set(r.position.x - Math.sin(sh.yaw) * d, alarm.y, r.position.z - Math.cos(sh.yaw) * d)); }
+  };
+  // (task MV3, `mine=library`, for the side by side only) the library version as it was staged: the run sets `stepping` once and the
+  // story's tick clears it the same frame, so in the game as it stands she glides out in her standing clip and never reaches.
+  // Here the walk is read from her moving, and the reach follows it for the run's 1.3 s
+  const lib = { x: 0, z: 0, was: false, reach: -1 };
+  const libraryCue = (cue: Record<string, unknown>, alarm: T.Vector3 | null, dt: number): Record<string, unknown> => {
+    const p = mira.root.position, step = Math.hypot(p.x - lib.x, p.z - lib.z); lib.x = p.x; lib.z = p.z;
+    if (!alarm || !(ms.dome || ms.walked)) { lib.was = false; lib.reach = -1; return cue; }
+    const walking = step > .02 * dt && step < 1;
+    if (lib.was && !walking && lib.reach < 0) lib.reach = 1.3;
+    lib.was = walking; if (lib.reach > 0) lib.reach = Math.max(0, lib.reach - dt);
+    return { ...cue, stepping: walking, offering: walking ? false : lib.reach > 0 || cue.offering };
+  };
   const actMira = (m: RealPerson, cue: Record<string, unknown>, alarm: T.Vector3 | null, chatting: boolean, dt: number) => {
     if (!alarm && !cue.stepping && !cue.offering) {
+      sh.on = false;
       if (ms.dome || ms.walked) { ms.dome = ms.walked = false; ms.speaks = 0; ms.turnT = -1; m.root.rotation.y -= ms.off; ms.off = 0; }
       m.motion(null); m.feel(chatting ? 'warm' : null);
       if (chatting) m.lookAt(zipHead); else if (miraG.timer < 0) m.lookAt(null);
@@ -190,6 +217,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     }
     if (cue.speaking && !ms.speaking) { ms.speaks++; if (ms.speaks === 2) ms.turnT = 0; }
     ms.speaking = !!cue.speaking;
+    if (mineMeshy && alarm && (sh.on || ms.speaks === 2)) { shieldMira(m, alarm, dt); return; }
     if (cue.offering && !ms.walked && !cue.stepping) ms.dome = true;
     if (cue.stepping) { ms.walked = true; ms.dome = false; }
     if (ms.turnT >= 0) ms.turnT += dt;
@@ -330,7 +358,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     }
     if (miraP) {
       // in conversation (a story card is open nearby) she talks and looks at Zip
-      const cue = mira.root.userData;
+      const cue = mineIs === 'library' ? libraryCue(mira.root.userData, alarm ?? null, dt) : mira.root.userData;
       const chatting = mira.root.visible && (cue.speaking || opts.host.matches('.card-open')) &&
         !!zip && Math.hypot(zip.pos.x - mira.root.position.x, zip.pos.z - mira.root.position.z) < 6;
       // The portal owns the walk and final look back once she leaves the court.
@@ -341,8 +369,8 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
         else if (miraG.timer < 0) miraP.lookAt(alarm ?? null);
         if (cue.offering) miraP.feel('warm');
       } else miraP.feel(cue.answering ? 'warm' : 'worried');
-      if (miraR) miraP.setBase(cue.stepping ? 'Stroll' : chatting && !cue.offering && !alarm ? 'Talk' : 'Idle');
-      if (mira.root.visible) miraP.update(dt, cue.stepping ? 1.35 : cue.departing ? .75 : 0, reduced);
+      if (miraR) miraP.setBase(cue.stepping && !sh.on ? 'Stroll' : chatting && !cue.offering && !alarm ? 'Talk' : 'Idle');
+      if (mira.root.visible) { miraP.update(dt, sh.on ? 0 : cue.stepping ? 1.35 : cue.departing ? .75 : 0, reduced); if (sh.on) sh.at.copy(mira.root.position); }
     } else if (!reduced && mira.root.visible) mira.animate(t, 0, false);
     flock(t);
   };
@@ -351,7 +379,9 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   /** (task AN3) Mira's greeting wave (board 3), for the story to call when she first sees Zip: the recorded wave, then open
    *  hands as she speaks (PEOPLE_MESHY.greet); false when this Mira is not the real one or she is acting something else */
   const miraWave = (silent = false) => { if (!miraR || (miraR.acting?.name && miraR.acting.name !== PEOPLE_MESHY.greet.opts.then)) return false; const G = PEOPLE_MESHY.greet; miraR.play(G.clip, silent ? { speed: G.opts.speed, blend: G.opts.blend } : G.opts); return true; };   // silent: the wave alone (no talking hands without words)
-  return Object.assign(tick, { bystanders: miraP ? [...folk, miraP] : folk, miraWave });
+  /** (task MV3) after the story's own tick, which walks her: back to where the clip has taken her (nothing without `mine=meshy`) */
+  const late = () => { if (sh.on) { mira.root.position.copy(sh.at); mira.root.rotation.y = sh.yaw; } };
+  return Object.assign(tick, { bystanders: miraP ? [...folk, miraP] : folk, miraWave, late });
 }
 
 let shadeGeo: T.CircleGeometry | undefined, shadeMat: T.MeshBasicMaterial | undefined;
