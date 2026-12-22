@@ -51,11 +51,23 @@ export const FIRST_RUN = {
      *  her head and shoulders with air above, her reach in frame, and when she steps out her place left empty in the frame */
     reverse: { rev: [1.2, 1.35, 1.2] as V3, at: [0, 1.36, 0] as V3, lens: 26 },
     after: { zip: [2.1, 1.25, 2.7] as V3, at: [0, .6, 0] as V3 },
-    /** (task ZF1) inside `give`: a cut to Zip's face, three-quarter, as he watches her give her words away, then back to
-     *  her (the reverse). `after` s into the step, held `secs`; the lens stands `turn` of the way from her toward the
+    /** (task MR1, AV4 W05, W12: her line was seen from behind Zip, cut away from half-way, her hand upright by her face, then a held
+     *  picture of the place she had left) her line and the look after it, one shot: the lens before her, a little to Zip's side of
+     *  the way she faces (`own`: toward Zip's side, up, toward the Warden, m from her), at her chest's height and a little under her
+     *  eyes; from the crown to under the hand she holds low. `push` m/s nearer all through it */
+    own: { own: [1.25, 1.2, 1.5] as V3, at: [.09, 1.23, 0] as V3, lens: 30, push: .03 },
+    /** (task MR1, W13) his face once it has been said to him: near, a little off the Warden's line, on Mira's side (as `seen`) */
+    stung: { turn: .76, dist: 1.6, up: 1.28, eye: 1.36, lens: 24, push: .03 },
+    /** (task MR1, W07) she goes: from behind where she stood (`behind`: away from Zip's side, up, back, m), fixed: she walks away into
+     *  the picture, he over her; looking `ahead` [m, height] along her way */
+    walk: { behind: [.75, 1.25, 2.5] as V3, ahead: [9, 2.9] as [number, number], lens: 46 },
+    /** (task MR1, W07) his face as the light takes her: near, from under it, since he bows (`face`: to the side, up, out, m; `at` m up) */
+    loss: { face: [.38, 1.05, 1.6] as V3, at: [0, 1.31, 0] as V3, lens: 23, push: .04 },
+    /** (task ZF1) a cut to Zip's face, three-quarter, as he sees her give her words away (task MR1: after her line and her
+     *  look, not across them). The lens stands `turn` of the way from her toward the
      *  Warden round him (0: from her side, 1: from the Warden's), so his face is seen turned to her; `dist` m out from
      *  him, the lens `up` m above his feet looking at `eye` m (his eyes), `lens` vertical degrees (head and shoulders) */
-    seen: { after: 1.0, secs: 1.6, turn: .6, dist: 1.65, up: 1.42, eye: 1.38, lens: 24 },   // (dist: past 1.45 m the game no longer dithers him out as a lens too near)
+    seen: { turn: .6, dist: 1.65, up: 1.42, eye: 1.38, lens: 24 },   // (dist: past 1.45 m the game no longer dithers him out as a lens too near)
   },
   /** the scene, step by step: `at` (s from the interruption), what happens, the shot that starts there, a line */
   steps: [
@@ -64,19 +76,32 @@ export const FIRST_RUN = {
     { at: 5.2, id: 'ask', shot: 'him', line: ['warden', 'ask'], sec: 2.4 },
     { at: 8.6, id: 'hush', shot: 'faces' },              // nobody can answer: they go still one by one and look down
     { at: 12.2, id: 'offer', shot: 'low', line: ['warden', 'offer'], sec: 5.2 },
+    // (task MR1, AV4 W02, W09) from here the times are the least: a step that cuts waits for the line before it to have been said, and
+    // that line is gone (`clear` s) before the cut, so no line is carried into the next picture
     { at: 18.2, id: 'joke', shot: 'joke', line: ['zip_joke', 'start'], sec: 2.6 },
     { at: 22.4, id: 'either', shot: 'either', line: ['warden', 'either'], sec: 2.4 },
-    { at: 25.6, id: 'dome', shot: 'wide' },              // Mira makes her dome over the two of them
-    { at: 26.8, id: 'take', shot: 'faces' },             // the words lift off them as pale glyphs; their faces ease and empty
-    { at: 31.6, id: 'drain', shot: 'wide' },             // colour leaves; the thing she was making goes white; Zip's words go
-    { at: 35.4, id: 'refuse', shot: 'mira', line: ['mira_trade', 'start'], sec: 2.4 },
-    { at: 38.4, id: 'give', shot: 'reverse', line: ['mira_trade', 'give'], sec: 2.8 },
-    { at: 41.8, id: 'fall' },               // (round 2: the reverse holds: she steps out of the dome, her place left empty)
-    { at: 44.6, id: 'out', shot: 'goes' },              // the dome falls; she walks out toward him; the voices go home
-    { at: 47.6, id: 'gone', shot: 'goes' },              // she is gone in his light; he goes
-    { at: 51.5, id: 'after', shot: 'after' },            // the court is quiet; the sound comes back thinly
-    { at: 55.5, id: 'free', shot: null },                // the player again, part 3 of the play
-  ] as { at: number; id: string; shot?: string | null; line?: [string, string]; sec?: number }[],
+    { at: 25.2, id: 'stung', shot: 'stung' },            // (task MR1) his face, near, once it has been said (was 1.2 s in, under the line)
+    { at: 27.0, id: 'dome', shot: 'wide' },              // Mira makes her dome over the two of them
+    { at: 28.2, id: 'take', shot: 'faces' },             // the words lift off them as pale glyphs; their faces ease and empty
+    { at: 33.0, id: 'drain', shot: 'wide' },             // colour leaves; the thing she was making goes white; Zip's words go
+    { at: 36.8, id: 'refuse', shot: 'mira', line: ['mira_trade', 'start'], sec: 2.4 },
+    // (task MR1) her line whole in one shot: her hand sets out, lands on `mine`, stays; it lands, and then she looks at him
+    { at: 39.4, id: 'give', wait: true },                            // (the hand is on its way before the cut, so it does not cross her face in the near shot)
+    { at: 39.8, id: 'own', shot: 'own' },
+    { at: 40.15, id: 'mine', line: ['mira_trade', 'give'], sec: 2.8 },
+    { at: 43.6, id: 'look', wait: true },                // to Zip: held
+    { at: 46.0, id: 'seen', shot: 'seen' },              // his face: he sees what she has done
+    { at: 47.7, id: 'fall', shot: 'walk' },              // the dome falls; she walks out toward him; the voices go home
+    { at: 51.3, id: 'gone' },                            // she is gone in his light, seen going
+    { at: 53.5, id: 'loss', shot: 'loss' },              // his face as it takes her: his eyes shut
+    { at: 56.3, id: 'after', shot: 'after' },            // the court is quiet; the sound comes back thinly
+    { at: 60.3, id: 'free', shot: null },                // the player again, part 3 of the play
+  ] as { at: number; id: string; shot?: string | null; line?: [string, string]; sec?: number; /** (task MR1) waits for the line before it, without a cut */ wait?: boolean }[],
+  /** (task MR1) a line is taken down this long (s) before the cut that follows it (it dries where it was read) */
+  clear: 1.05,
+  /** (task MR1) the faces of the street's people while he is there (not only the court's own): a feeling, or one of their own by who they are; `down`: she cannot
+   *  look at him, her head stays bowed (the baker's smile is partly paint: a grave feeling alone leaves some of it) */
+  crowd: { feel: 'graveSee', of: { baker: { feel: 'graveHer', down: true } } as Record<string, { feel: string; down?: boolean }> },
   /** the court's sound afterwards: how quiet (0 … 1) at first and after `secs` */
   after: { quiet: .55, later: .3, secs: 90 },
   /** the end: the Gate at Blossom (after the third open problem is crossed: `wait` s), the walk, the lab over a dark screen */

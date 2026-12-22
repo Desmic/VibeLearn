@@ -17,6 +17,13 @@ import type { Piece } from '../people/repertoire';
 export const ACTING_FEELINGS = {
   /** a look far off: lids a little down, the mouth at rest, brows soft */
   far: { blink: .32, browSad: .25 },
+  /** (task MR1) before the Warden, on the court's own faces (the sculpts smile at rest): the mouth's corners down through all of it.
+   *  Seeing him; the words gone from him; emptied, no ease in it */
+  graveSee: { smile: -.75, browUp: .5, browSad: .5, blink: -.1 },
+  graveLost: { smile: -.8, browSad: .75, blink: .15 },
+  /** the baker's sculpt smiles widest, and she stands behind Mira in her line: taken all the way down */
+  graveHer: { smile: -1.7, browSad: .5, blink: .15 },
+  graveStill: { smile: -.6, browSad: .2, blink: .4 },
   /** about to speak: the mouth parts, the brows lift */
   about: { open: .32, browUp: .45 },
   /** lit up, telling it */

@@ -239,9 +239,10 @@ export function buildCourtScene(scene: T.Scene, o: {
         if (sit) sitTick(sit, dt, zip);
         else if (!fear && (walking.has(a.d.id) || gone || gazeAt) && a.p.acting?.name && a.p.acting.name !== 'SadTurn') a.p.play?.(null);   // (AN2: the emptied turn is their own)
         else if (!gazeAt && !gone) clipsAt(a, a.f.t);
-        if (walking.has(a.d.id)) { a.p.setBase('Stroll'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, .55, reduced, 0); return; }
-        if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel('eased'); a.p.update(dt, 0, reduced, 1); return; }
-        if (gazeAt) { a.p.lookAt(whiteK > .5 || stillK < .5 ? gazeAt : downAt(a, looks[i])); a.p.feel(whiteK > .5 ? 'eased' : stillK > .5 ? 'lost' : 'shocked'); a.p.update(dt, 0, reduced, stillK); return; }
+        const old = a.d.id === 'glass', still = 'graveStill';   // (task MR1) the old man does not smile through it, not even emptied
+        if (walking.has(a.d.id)) { a.p.setBase('Stroll'); a.p.lookAt(gazeAt); a.p.feel(old ? still : 'eased'); a.p.update(dt, .55, reduced, 0); return; }
+        if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel(old ? still : 'eased'); a.p.update(dt, 0, reduced, 1); return; }
+        if (gazeAt) { a.p.lookAt(whiteK > .5 || stillK < .5 ? gazeAt : downAt(a, looks[i])); a.p.feel(whiteK > .5 ? old ? still : 'eased' : stillK > .5 ? 'graveLost' : 'graveSee'); a.p.update(dt, 0, reduced, stillK); return; }
         if (a.took) { a.took.t += dt; if (a.took.t > 4.5) a.took = null; }
         const w = woke.get(a); if (w && (w.t += dt) > COURT_SIT.doze.look) woke.delete(a);
         const want = w ? looks[i].copy(w.at) : a.took && a.took.t < 3.4 ? looks[i].copy(a.took.at) : lookAt(a, a.f.look, looks[i]);

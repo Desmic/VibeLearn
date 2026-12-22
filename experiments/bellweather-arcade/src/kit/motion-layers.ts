@@ -175,6 +175,49 @@ export function reachTwoBone(a: T.Bone, b: T.Bone, c: T.Bone, target: T.Vector3,
   if (ax2.lengthSq() > 1e-10) { a.getWorldQuaternion(qa); a.quaternion.multiply(q1.setFromAxisAngle(loc(ax2.normalize(), qa), acos(ac2.dot(at)))); a.updateWorldMatrix(false, true); }
 }
 
+// ───────────────────────────────────────────────────────────── a hand laid somewhere (task MR1)
+
+/** where a hand is laid and how, in the frame of the bone it is laid on (at its rest): the palm's middle (m), where the fingers
+ *  point, what the palm faces, and which way the elbow hangs */
+export interface HandHold { on: string; at: [number, number, number]; fingers: [number, number, number]; palm: [number, number, number]; elbow: [number, number, number]; }
+/** the hand itself at rest (the same frame): the way its fingers point, the way its palm faces, from the wrist to the palm's middle (m) */
+export interface HandShape { fingers: T.Vector3; palm: T.Vector3; reach: number }
+
+const hA = new T.Vector3(), hB = new T.Vector3(), hC = new T.Vector3(), hT = new T.Vector3(), hE = new T.Vector3(), hU = new T.Vector3(), hF = new T.Vector3(), hP = new T.Vector3(), hX = new T.Vector3();
+const hq = new T.Quaternion(), hq2 = new T.Quaternion(), hOn = new T.Quaternion(), hWant = new T.Quaternion(), hUp0 = new T.Quaternion(), hLow0 = new T.Quaternion(), hHand0 = new T.Quaternion(), hm = new T.Matrix4();
+const basis = (f: T.Vector3, p: T.Vector3, out: T.Quaternion) => { hF.copy(f).normalize(); hP.copy(p).addScaledVector(hF, -p.dot(hF)).normalize(); hX.crossVectors(hF, hP); return out.setFromRotationMatrix(hm.makeBasis(hF, hP, hX)); };
+
+/** lay a hand on something: the arm (shoulder, elbow, wrist) bent so the palm is at the hold with the elbow on its side, the hand
+ *  turned to lie as the hold says, half of that turn taken by the forearm (as a forearm does); `k` 0 … 1 from where the pose had
+ *  the arm. Call after every layer that moves the body under it, so the hand goes with the breath. */
+export function layHand(up: T.Bone, low: T.Bone, hand: T.Bone, on: T.Object3D, H: HandHold, S: HandShape, k: number) {
+  if (k <= 1e-3) return;
+  hUp0.copy(up.quaternion); hLow0.copy(low.quaternion); hHand0.copy(hand.quaternion);
+  on.updateWorldMatrix(true, false); up.updateWorldMatrix(true, true); on.getWorldQuaternion(hOn);
+  // the hand's turn in the world, and the wrist from the palm's place
+  basis(S.fingers, S.palm, hq).invert(); basis(hU.set(...H.fingers), hT.set(...H.palm), hWant).multiply(hq).premultiply(hOn);
+  const sc = on.getWorldScale(hE).x || 1;
+  on.localToWorld(hT.set(...H.at)); hT.addScaledVector(hU.set(...H.fingers).normalize().applyQuaternion(hOn), -S.reach * sc);
+  up.getWorldPosition(hA); low.getWorldPosition(hB); hand.getWorldPosition(hC);
+  const a = hA.distanceTo(hB), b = hB.distanceTo(hC); hU.subVectors(hT, hA);
+  const d = T.MathUtils.clamp(hU.length(), Math.abs(a - b) + 1e-3, (a + b) * .999); hU.normalize();
+  // the elbow: on the side asked for
+  const along = (a * a + d * d - b * b) / (2 * d), out = Math.sqrt(Math.max(0, a * a - along * along));
+  hE.set(...H.elbow).applyQuaternion(hOn); hE.addScaledVector(hU, -hE.dot(hU)).normalize();
+  hT.copy(hA).addScaledVector(hU, d); hE.multiplyScalar(out).addScaledVector(hU, along).add(hA);
+  const turnTo = (bone: T.Bone, from: T.Vector3, now: T.Vector3, want: T.Vector3) => {
+    hq.setFromUnitVectors(hX.subVectors(now, from).normalize(), hF.subVectors(want, from).normalize()); bone.getWorldQuaternion(hq2); hq2.premultiply(hq);
+    bone.parent!.getWorldQuaternion(hq).invert(); bone.quaternion.copy(hq.multiply(hq2)); bone.updateWorldMatrix(false, true); };
+  turnTo(up, hA, hB, hE); hand.getWorldPosition(hC); low.getWorldPosition(hB); turnTo(low, hB, hC, hT);
+  // the hand, and the forearm's half of its twist
+  low.getWorldQuaternion(hq2); hq.copy(hq2).invert().multiply(hWant);
+  hU.copy(hand.position).normalize(); const tw = hq.x * hU.x + hq.y * hU.y + hq.z * hU.z, ang = 2 * Math.atan2(tw, hq.w), half = Math.atan2(Math.sin(ang), Math.cos(ang)) / 2;
+  low.quaternion.multiply(hq.setFromAxisAngle(hU, half)); low.updateWorldMatrix(false, true);
+  low.getWorldQuaternion(hq2); hand.quaternion.copy(hq2.invert().multiply(hWant));
+  if (k < 1) { up.quaternion.copy(hUp0.slerp(up.quaternion, k)); low.quaternion.copy(hLow0.slerp(low.quaternion, k)); hand.quaternion.copy(hHand0.slerp(hand.quaternion, k)); }
+  up.updateWorldMatrix(false, true);
+}
+
 // ───────────────────────────────────────────────────────────── foot lock
 
 export interface FootLockNumbers {

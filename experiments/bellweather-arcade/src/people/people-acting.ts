@@ -1,5 +1,5 @@
 import type { Performance } from '../kit/acting';
-import { GAZE, type GazeNumbers, type LifeNumbers } from '../kit/motion-layers';
+import { GAZE, type GazeNumbers, type HandHold, type LifeNumbers } from '../kit/motion-layers';
 import type { PlayOpts } from './body-motion';
 
 // The real people's look, face and motions (task PM1; src/people/real-people.ts). Numbers, not code.
@@ -32,9 +32,12 @@ export const PEOPLE_FACE = {
    *  `browKnit`: brows down and together; `eyeWide`: the upper lids up (the lid bones with them, `lidUp` rad at 1);
    *  `lidTense`: the lower lids held. Eased in and out at `shapeRate` per s; `firm` also takes the smile out of her EE */
   shapes: {
-    resolve: { firm: .88, browKnit: .85, eyeWide: .75, lidTense: .7 },
+    // (task MR1: firm .88, knit .85, wide .75, tense .7 read as worry from the front: knit brows over wide eyes) level, quiet, open
+    resolve: { firm: .8, browKnit: .9, eyeWide: 0, lidTense: .6 },
   } as Record<string, Record<string, number>>,
   shapeRate: 5, lidUp: .07,
+  /** (task MR1) the ball drawn back under a lid coming down: past `from` of shut, to `to` of its size at shut, so no white is left at the corners */
+  ballShut: { from: .55, to: .93 },
   /** (task MF1) a smile that is not held like a mask, on a face with `firm`: it drifts between all of itself and `low` of
    *  itself (`rates` per s, two slow waves), sits at `talk` of itself while she speaks, and the painted corners ease with
    *  it (`firm` of the shape at the lowest) */
@@ -52,7 +55,7 @@ export const PEOPLE_PALETTE = { green: [.19, .43] as [number, number], greenSat:
  *  a few large painted triangles) */
 export const TOWN_FACE = { ...PEOPLE_FACE, neutral: 0, down: .6, press: .8, openMax: .55, heavy: .3 };
 
-export type Motion = 'breathe' | 'walk' | 'dome' | 'offer' | 'go' | 'emptied' | 'plant' | 'turn' | 'shield';
+export type Motion = 'breathe' | 'walk' | 'dome' | 'offer' | 'go' | 'emptied' | 'plant' | 'turn' | 'shield' | 'mine';
 
 const P = (o: Record<string, [number, number, number]>) => o;
 /** held motions run once and hold their last pose (a long `secs`) */
@@ -80,6 +83,14 @@ export const PEOPLE_MOTIONS: Record<Motion, Performance> = {
   ] },
   /** (task MV3, `mine=meshy`) she steps between: all of it the clip's; the face as in her offer */
   shield: { secs: HOLD, keys: [{ at: 0, pose: P({}), feel: 'resolve' }] },
+  /** (task MR1) `They're mine!`: she stands over her feet and does not lean; the chest comes up and the chin with it as the hand
+   *  lands on her breastbone (PEOPLE_HANDS.mine), then one breath let half out and held. The hands are laid, not turned */
+  mine: { secs: HOLD, keys: [
+    { at: 0, pose: P({}), feel: 'resolve' },
+    { at: .55, pose: P({ Spine: [.03, 0, 0], Chest: [.07, -.05, 0], Head: [.02, .03, 0], Curl: [.18, .22, 0] }), hips: [0, 0, -.02] },
+    { at: .8, pose: P({ Spine: [.02, 0, 0], Chest: [.035, -.05, 0], Head: [-.02, .03, 0], Curl: [.24, .22, 0] }), hips: [0, -.004, -.025] },
+    { at: 2.6, pose: P({ Spine: [.03, 0, 0], Chest: [.05, -.04, 0], Head: [.01, .02, 0], Curl: [.2, .25, 0] }), hips: [0, 0, -.025] },
+  ] },
   /** going: walking away without looking back; the head level and forward, the arms quiet */
   go: { secs: HOLD, keys: [{ at: 0, pose: P({ Head: [-.04, 0, 0], Chest: [.02, 0, 0], UpperArmL: [-.05, 0, -.03], UpperArmR: [-.05, 0, .03] }), feel: 'resolve' }] },
   /** stood emptied: the shoulders down, the head a little forward, still */
@@ -96,6 +107,18 @@ export const PEOPLE_MOTIONS: Record<Motion, Performance> = {
     { at: 9.2, pose: P({ Spine: [-.08, 0, 0], UpperArmR: [.35, 0, -.08], LowerArmR: [1.1, 0, 0], Head: [-.25, .08, 0], Curl: [.25, .35, 0] }), look: 'flowers', feel: null },
     { at: 11, pose: P({ Head: [-.2, 0, 0], UpperArmR: [.4, 0, -.1], LowerArmR: [.8, 0, 0], Curl: [.25, .6, 0] }) },
   ] },
+};
+
+/** (task MR1) hands laid on something while a motion plays (kit/motion-layers.ts layHand), in the frame of the bone they are laid
+ *  on (body frame: the person faces -z, their left is -x): the left palm flat on her breastbone, the fingers toward the other
+ *  shoulder; the right held low and open behind her hip toward the one she stands before. `from`, `to`: s into the motion the hand
+ *  sets out and is there; `off`: s it takes to let go when the motion ends */
+export type LaidHand = HandHold & { from: number; to: number; off: number };
+export const PEOPLE_HANDS: Partial<Record<Motion, Partial<Record<'L' | 'R', LaidHand>>>> = {
+  mine: {
+    L: { on: 'Chest', at: [.0, .06, -.15], fingers: [.9, .42, .06], palm: [0, 0, 1], elbow: [-.75, -.65, -.05], from: .05, to: .6, off: 1.3 },
+    R: { on: 'Chest', at: [.32, -.2, -.12], fingers: [.5, -.62, -.35], palm: [-.1, -.2, 1], elbow: [.5, -.3, .8], from: 0, to: .8, off: .9 },
+  },
 };
 
 /** the cloth's sway per bone: back from the walk (rad per m/s), a breath of wind (rad, at `rate`), lifted by a turn,

@@ -19,7 +19,8 @@ import { TOPKNOT_RIG } from './rigs/topknot';
 import { CLOUD_RIG } from './rigs/cloud';
 import { SEAGREEN_RIG } from './rigs/seagreen';
 import { TAILS_RIG } from './rigs/tails';
-import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, PEOPLE_PALETTE, PEOPLE_SHRUG, townLife, type Motion } from './people-acting';
+import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, PEOPLE_PALETTE, PEOPLE_SHRUG, PEOPLE_HANDS, townLife, type LaidHand, type Motion } from './people-acting';
+import { layHand, type HandShape } from '../kit/motion-layers';   // (task MR1)
 import { useClipFiles } from './clip-library';
 import { createBodyMotion, type PlayOpts, type OverOpts } from './body-motion';
 import { nextPiece, type Piece } from './repertoire';
@@ -58,6 +59,10 @@ export interface PersonVariant { tint?: [number, number, number] | null; scale?:
   /** (task PM3) their own pace: every clip they play runs at this speed (a child quicker, an old one slower) */
   pace?: number }
 const ZIP_HIP = .74;
+
+/** (task MR1) what a scene directs of a person while it plays (`root.userData.directed`): it has the last word over whatever else asks
+ *  for their motion, look or feeling. A field left out is not directed */
+export interface Directed { motion?: Motion | null; look?: T.Vector3 | null; feel?: string | null }
 
 export interface RealPerson extends Townsperson {
   who: Who;
@@ -278,6 +283,10 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   const curlNow = [F.curlRest, F.curlRest];
   const look = new T.Vector3(), lp = new T.Vector3(), np = new T.Vector3(), tmp = new T.Vector3();
   const q = new T.Quaternion(), e = new T.Euler(), ax = new T.Vector3();
+  // (task MR1) the hands laid by a motion (PEOPLE_HANDS), eased on and off; each hand's own shape from the rig at rest
+  const directed = () => root.userData.directed as Directed | undefined;
+  const hands = (['L', 'R'] as const).map(X => ({ X, k: 0, hold: null as LaidHand | null, shape: at['Fingers' + X] ? (() => {
+    const f = at['FingerTips' + X].clone().sub(at['Hand' + X]).normalize(); return { fingers: f, palm: curlAx[X].clone().cross(f).normalize(), reach: .062 * rig.height / 1.65 } as HandShape; })() : null }));
   const breathRate = 1.3 + rnd() * .4; let breath = rnd() * 6, eyeX = 0, eyeY = 0, clipMotion: Motion | null = null;
   const soulWant = new T.Vector2(), soulNow = new T.Vector2();
   const sway = PEOPLE_CLOTH, clothA = rig.cloth.map(() => 0), clothV = rig.cloth.map(() => 0); let lastYaw = 0, swayT = rnd() * 20;
@@ -297,7 +306,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
     feel(n) { felt = n; },
     setBase(n) { bm.setBase(n); },
     wave() { const a = actions.Wave; if (!a) return; a.reset(); a.fadeIn(.2); a.play(); waving = a; },
-    lookAt(p) { looking = !!p; if (p) look.copy(p); },
+    lookAt(p) { const d = directed(); if (d?.look !== undefined) p = d.look; /* (task MR1) */ looking = !!p; if (p) look.copy(p); },
     get watching() { return looking ? look : null; },
     lidHold: null,   // (probes) where their eyes are asked to go
     play(n, o) { clipMotion = null; bm.play(n, o); },
@@ -312,6 +321,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
     over(n, o) { bm.over(n, o); },
     get overing() { return bm.overing; },
     motion(n) {
+      { const d = directed(); if (d?.motion !== undefined) n = d.motion; }   // (task MR1)
       if (n === motionName) return; motionName = n; if (n) { lastMotion = n; actOf(n).restart(); motionT = 0; }
       // (task AN1) a motion acted on a captured clip: the clip, with its coded pose laid lighter over it
       const C = n ? PEOPLE_CLIP_MOTIONS[n] : null;
@@ -426,10 +436,14 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
         for (let k = 0, n = Math.ceil(dt * 30), h = dt / Math.max(1, n); k < n; k++) { clothV[i] += ((want - clothA[i]) * c.stiff - clothV[i] * c.damp) * h; clothA[i] += clothV[i] * h; }
         bones[n]?.quaternion.multiply(q.setFromAxisAngle(ax.set(1, 0, 0), clothA[i]));
       });
+      // (task MR1) the hands a motion lays: after everything that moves the body under them, so they rise and fall with the breath
+      for (const h of hands) { const want = motionName ? PEOPLE_HANDS[motionName]?.[h.X] : undefined; if (!h.shape) continue;
+        if (want) { h.hold = want; h.k = Math.max(h.k, T.MathUtils.clamp((motionT - want.from) / (want.to - want.from), 0, 1)); } else if (h.k > 0) h.k = Math.max(0, h.k - dt / (h.hold?.off ?? 1));
+        if (h.hold && h.k > 0) layHand(bones['UpperArm' + h.X], bones['LowerArm' + h.X], bones['Hand' + h.X], bones[h.hold.on], h.hold, h.shape, h.k * h.k * (3 - 2 * h.k)); }
       // the face: what they feel (or empty), the voice, then onto lids, eyes and shapes
       const cue = faceCue(me.saying ?? me.speaker);
       face.talk(emptyK > .5 ? 0 : cue?.talk ?? 0);
-      const feeling = emptyK > .5 ? 'emptied' : (motionName && motionK > .5 && actOf(motionName).tick(0).feel) || cue?.feel || felt;
+      const feeling = emptyK > .5 ? 'emptied' : directed()?.feel /* (task MR1) */ || (motionName && motionK > .5 && actOf(motionName).tick(0).feel) || cue?.feel || felt;
       face.feel(feeling);
       if (emptyK > .5) face.glance(0, -.35);
       else face.glance(-g.eyeYaw / F.eyeYaw, g.eyePitch / F.eyePitch + (looking ? .1 : 0));
@@ -444,6 +458,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       const yawE = -gx * F.eyeYaw * (1 - emptyK * .8), pitchE = gy * F.eyePitch;
       for (const eb of [eyeL, eyeR]) eb?.quaternion.setFromEuler(e.set(pitchE, yawE, 0, 'YXZ'));
       for (const lb of [lidL, lidR]) lb?.quaternion.setFromEuler(e.set(-Math.max(0, lid) * lidClose + Math.min(0, pitchE) * F.lidFollow + lidUp, yawE * .3, 0, 'YXZ'));
+      if (!rig.painted) { const S = F.ballShut, k = 1 - (1 - S.to) * T.MathUtils.clamp((lid - S.from) / (1 - S.from), 0, 1); eyeL?.scale.setScalar(k); eyeR?.scale.setScalar(k); }   // (task MR1)
       // (task PM2) a painted face: the lids are a shape; the eyes, paint, stay; looking down lowers the lids a little
       if (rig.painted) setShape('blink', me.lidHold ?? T.MathUtils.clamp(Math.max(0, lid) + Math.max(0, -pitchE) * F.lidFollow * .8, 0, 1));
       let sm = smile + F.neutral;

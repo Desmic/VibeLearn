@@ -34,7 +34,7 @@ const P = {
   },
   async scene(g) {
     if (!(await g.until('scene', () => window.__vlRun.phase === 'scene', 30000))) return false;
-    for (const [n, at] of [['low', 3], ['him', 6.4], ['faces', 10], ['joke', 21], ['dome', 27.5], ['drain', 33], ['refuse', 36.5], ['give', 39.4], ['fall', 43.2], ['gone', 49]]) { const now = await g.ev(() => window.__vlRun.t); if (now >= 0 && now < at + .5) { await g.wait(Math.max(0, (at - now) * 1000)); await g.still('scene-' + n); } }
+    for (const [n, at] of [['low', 3], ['him', 6.4], ['faces', 10], ['joke', 20.4], ['dome', 27.7], ['drain', 34.5], ['refuse', 38], ['give', 41.8], ['look', 45], ['seen', 47], ['fall', 50], ['loss', 55.6], ['gone', 58]] /* (task MR1: the scene's new times) */) { const now = await g.ev(() => window.__vlRun.t); if (now >= 0 && now < at + .5) { await g.wait(Math.max(0, (at - now) * 1000)); await g.still('scene-' + n); } }
     const ok = await g.until('control back', () => window.__vlRun.phase === 'after', 90000); await g.wait(3000); await g.still('control-back'); return ok;
   },
   /** the shell round the court: the bells' picture seen, the bell set in the row at the thin place */
