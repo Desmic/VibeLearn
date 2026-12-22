@@ -36,8 +36,9 @@ export interface AirSpec {
   actionReveal?: number;
   /** (task P1-H2b) the reader's pace: a line needs `base` s plus `perWord` s a word fully drawn; it arrives quickly (its last word
    *  inked within a third of that, never later than `arriveMax` s) and is owed that time before it may go (`owed`), at most `cap` s
-   *  after it arrived. Absent: the old pace (a voiced line's reveal takes `voicedShare` of its voice) */
-  read?: { base: number; perWord: number; arriveMax: number; cap: number };
+   *  after it arrived. `shot`: a line with no more than this many s of reading left when the shot changes goes with its shot.
+   *  Absent: the old pace (a voiced line's reveal takes `voicedShare` of its voice) */
+  read?: { base: number; perWord: number; arriveMax: number; cap: number; shot?: number };
   /** seconds a line takes to leave */
   out: number;
   /** the dark edge (light, strung) and the ink (paint) */
@@ -94,6 +95,10 @@ interface Line {
   wt: number;
   /** where it was drawn last frame (block's top-left) */
   dx: number; dy: number;
+  /** (task SW2) the speaker's point last frame (a jump is a change of shot), and: read, and gone with its shot (not brought back) */
+  sx: number; sy: number; done: boolean;
+  /** its owner still asks for it */
+  owned: boolean;
 }
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -210,11 +215,12 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       const id = q.key + '|' + q.text + (q.choices?.length ? '|' + q.choices.join('|') : '') + (q.lit ? '|' + q.lit.map(Number).join('') : ''); seen.add(id);
       let L = lines.get(id);
       if (!L) {
-        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, need: needOf(q.text), fullFor: 0, len: q.voiced ? q.len : 0, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [], facing: q.facing ?? null, gx: 0, gy: 0, gt: -1, dx: 0, dy: 0, wk: 1, wt: -9 };
+        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, need: needOf(q.text), fullFor: 0, len: q.voiced ? q.len : 0, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [], facing: q.facing ?? null, gx: 0, gy: 0, gt: -1, dx: 0, dy: 0, wk: 1, wt: -9, sx: 0, sy: 0, done: false, owned: true };
         layout(L); L.reveal = revealOf(L, q.len, q.voiced); lines.set(id, L);
-      } else { L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; L.facing = q.facing ?? null; if (L.leaving) { L.leaving = false; L.tl = 0; } }
+      } else { L.owned = true; L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; L.facing = q.facing ?? null; if (L.leaving && !L.done) { L.leaving = false; L.tl = 0; } }
     }
     for (const [id, L] of lines) if (!seen.has(id)) {
+      L.owned = false;
       // A fading sentence must not displace the same speaker's next line after a cut.
       if (L.who && L.len && !L.thought && input.some(q => q.voiced && !q.thought && q.who === L.who)) {
         lines.delete(id); continue;
@@ -230,7 +236,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     for (const [id, L] of lines) {
       L.t += dt; if (L.hold !== null && !L.leaving && L.t >= L.hold) { L.leaving = true; L.tl = 0; }
       if (!L.leaving && fullNow(L)) { L.fullFor += dt; if (L.need && L.fullFor >= L.need) readTexts.add(L.text); }
-      if (L.leaving) { L.tl += dt; if (L.tl > spec.out + .6) { lines.delete(id); if (replaying === L) replaying = null; } }
+      if (L.leaving) { L.tl += dt; if (L.tl > spec.out + .6 && !(L.done && L.owned)) { lines.delete(id); if (replaying === L) replaying = null; } }
       for (const m of L.motes) { m.life -= dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vy += (spec.kind === 'paint' ? 60 : -8) * dt; }
       L.motes = L.motes.filter(m => m.life > 0);
     }
@@ -268,6 +274,12 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     // covers someone: 5% of the view's width, 36 px at least)
     // (task SW1: a graze on eased ground, a few px of a corner, keeps it held: it does not chase a wheel's piece swinging by)
     const graze = Math.min(300, bw * bh * .03);
+    // (task SW2: a shot changed as a line that had been read was about to go, and it stood up whole at the speaker's new place for a
+    // moment and dried there, so it read as the line being written a second time) a line that has been read, or all but, goes with the
+    // shot it was read in; one on its way out within a shot is never placed again: it dries where it was read
+    const cut = L.placed && Math.hypot(ax - L.sx, ay - L.sy) > W * .12; L.sx = ax; L.sy = ay;
+    if (cut && spoken && !L.choices.length && !!spec.read && (L.leaving || !owes(L) || (fullNow(L) && Math.max(L.len - L.t, L.need - L.fullFor) <= (spec.read.shot ?? 0)))) { L.done = true; L.leaving = true; L.tl = Math.max(L.tl, spec.out); }
+    if (L.placed && L.leaving) return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
     if (L.placed && L.y >= bar && L.y + bh <= H - bar && Math.hypot(ax - L.ax, ay - L.ay) < Math.max(36, W * .05)) {
       const held = { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
       if (!taken.some(q => area(held, q) > 0) && !avoid.some(q => q.movingFace && area(held, q) > (q.ease ? graze : 0))) return held;

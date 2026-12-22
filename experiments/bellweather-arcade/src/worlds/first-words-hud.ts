@@ -16,7 +16,7 @@ export const HUD_FACES: Record<string, AirFace> = {
  *  silent reading because the eye is also on the game). A painted line arrives within a third of that (never later than
  *  `arriveMax` s), then stays fully drawn at least that long and until its voice has ended; the speaker after it waits. `cap`: no
  *  line is held past this age (s) */
-export const HUD_READING = { base: .8, perWord: .30, arriveMax: 1.2, cap: 14 };
+export const HUD_READING = { base: .8, perWord: .30, arriveMax: 1.2, cap: 14, shot: .7 };
 
 const base = {
   read: HUD_READING,

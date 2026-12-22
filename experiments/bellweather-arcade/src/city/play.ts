@@ -333,6 +333,97 @@ export function buildPlay(o: PlayOpts) {
     }
     if (lastMade === t) lastMade = things.filter(x => !x.gone).slice(-1)[0] ?? null;
   }
+  let dropCost = 0;   // (ms the last word's place took to choose: a measure for the probes)
+  /** (task SW2) where a dropped word of `n` letters, its blocks at `size` of their full size, lies (its middle, at the height it falls from), seen by the player's own view
+   *  along (fx, fz). Weights and sizes: PLAY_STONES.place */
+  function placeFor(n: number, size: number, z: T.Vector3, fx: number, fz: number, own: boolean, known = new Map<number, boolean>(), floor = -1e9) {
+    const P = PLAY_STONES.place, S = blocks.size * size, span = n * .55 * size, rx = -fz, rz = fx, real = o.camera as T.PerspectiveCamera, k = (i: number) => n > 1 ? (i / (n - 1) - .5) * span : 0;
+    // the lens: the real one while it is the player's own (behind him, along his view), else the player's view as it stands behind him
+    let cam = real; const bx = z.x - real.position.x, bz = z.z - real.position.z, bd = Math.hypot(bx, bz);
+    real.updateMatrixWorld(); real.getWorldDirection(nv); const fl = Math.hypot(nv.x, nv.z) || 1;
+    if (own && !(bd < 4 && (nv.x * fx + nv.z * fz) / fl > .97 && (bx * fx + bz * fz) > .5)) {
+      cam = new T.PerspectiveCamera(real.fov, real.aspect, .1, 200); cam.position.set(z.x - fx * 1.8, z.y + 1.63, z.z - fz * 1.8); cam.lookAt(z.x, z.y + 1.55, z.z); cam.updateMatrixWorld(); }
+    const vp = new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), e = vp.elements, ty = 1 / Math.tan(cam.fov * Math.PI / 360), tx = ty / cam.aspect;
+    // a place on the screen: x, y in half-views from the middle, d its depth (m)
+    const see = (x: number, y: number, q: number) => { const d = e[3] * x + e[7] * y + e[11] * q + e[15], w = Math.max(.05, d); return { x: (e[0] * x + e[4] * y + e[8] * q + e[12]) / w, y: (e[1] * x + e[5] * y + e[9] * q + e[13]) / w, d }; };
+    const feet = see(z.x, z.y, z.z), zw = P.body * tx / Math.max(.3, feet.d);
+    // what stands or hangs nearer the lens than the letters, as balls: the places words are met (their streamer, lamp, bloom), the
+    // words drifting off them, what he has made, the people
+    const over: { x: number; y: number; d: number; r: number; w: number }[] = [], ball = (x: number, y: number, q: number, r: number) => { const s = see(x, y, q); if (s.d > .1 && s.d < P.far + 3 && Math.abs(s.x) < 1.1 + r * tx / s.d) over.push({ ...s, r, w: Math.min(1, Math.max(P.thin, r * 2 / S)) }); };
+    for (const Q of sources) { if (Math.hypot(Q.at.x - z.x, Q.at.z - z.z) > P.far + 4) continue; const from = over.length;
+      if (Q.obj?.visible) { Q.obj.updateWorldMatrix(true, true);
+        // each part as balls along its longest way (a streamer that ripples: along its own points as they are now)
+        Q.obj.traverse(m => { const me = m as T.Mesh; if (!me.isMesh) return; const pos = me.geometry.attributes.position as T.BufferAttribute; if (!pos) return;
+          if (Q.s.look === 'ribbon') { const st = Math.max(1, Math.floor(pos.count / 40)); for (let i = 0; i < pos.count; i += st) { nv.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); ball(nv.x, nv.y, nv.z, P.sway); } return; }
+          if (!me.geometry.boundingBox) me.geometry.computeBoundingBox(); const bb = me.geometry.boundingBox!, sz = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3()), ax = sz.x >= sz.y && sz.x >= sz.z ? 'x' : sz.y >= sz.z ? 'y' : 'z', wide = Math.max(.04, ax === 'x' ? Math.max(sz.y, sz.z) : ax === 'y' ? Math.max(sz.x, sz.z) : Math.max(sz.x, sz.y)), k = Math.min(10, Math.max(1, Math.ceil(sz[ax] / Math.max(wide, .12))));
+          for (let i = 0; i < k; i++) { nv.copy(c); nv[ax] += ((i + .5) / k - .5) * sz[ax]; nv.applyMatrix4(m.matrixWorld); ball(nv.x, nv.y, nv.z, wide / 2 * m.matrixWorld.getMaxScaleOnAxis() + .02); } }); }
+      if (Q.word?.visible) for (const s of [-.35, 0, .35]) ball(Q.word.position.x + rx * s, Q.word.position.y, Q.word.position.z + rz * s, .2);
+      // (the pink streamer hung half a metre from the lens and crossed the word wherever it lay) a thing nearer the lens than he is
+      // draws itself in while the word is read (tickFold), and is not weighed
+      if (over.slice(from).some(b => b.d < feet.d - .3)) { over.length = from; folded.add(Q); } }
+    for (const t of things) if (!t.gone) for (const m of t.members) if (m.holder.visible) ball(m.holder.position.x, m.holder.position.y + m.body.height / 2, m.holder.position.z, m.body.radius);
+    if (!folkAll || clock - folkAt > 10) { folkAll = []; low = []; folkAt = clock; let top: T.Object3D = o.root; while (top.parent) top = top.parent; top.traverse(x => { if (x.userData.person) folkAll!.push(x); else if (P.low.includes(x.name)) low.push(new T.Box3().setFromObject(x)); }); }
+    // (s5: DOLPHIN half hidden) a low thing he may walk over but a letter is lost behind: small balls over its whole top
+    for (const b of low) { if (Math.hypot((b.min.x + b.max.x) / 2 - z.x, (b.min.z + b.max.z) / 2 - z.z) > P.far + 3) continue; const r = Math.max(.1, (b.max.y - z.y) / 2);
+      for (let x = b.min.x + r; x <= b.max.x - r + .01; x += r * 1.5) for (let q = b.min.z + r; q <= b.max.z - r + .01; q += r * 1.5) ball(x, z.y + r, q, r); }
+    const folkXZ: [number, number][] = []; for (const f of folkAll) { let up: T.Object3D | null = f; while (up && up.visible) up = up.parent; if (up) continue; f.getWorldPosition(nv); if (Math.hypot(nv.x - z.x, nv.z - z.z) > 9) continue; folkXZ.push([nv.x, nv.z]); for (const y of [.3, .75, 1.2, 1.55]) ball(nv.x, nv.y + y, nv.z, P.person);
+      // (s10: a passer walked across MOON as it was read) and where one who is walking will be while the word is read
+      const w = folkGo.get(f); if (w && Math.hypot(w.vx, w.vz) > .2) { const x = nv.x, y = nv.y, q = nv.z; for (let t = P.ahead; t <= PLAY_STONES.view; t += P.ahead) for (const h of [.3, .9]) ball(x + w.vx * t, y + h, q + w.vz * t, P.person); } }
+    // (s8: SPOON lay behind DOLPHIN's old blocks) the letters already lying there
+    for (const b of blocks.blocks) if (b.m.visible) ball(b.m.position.x, b.m.position.y, b.m.position.z, blocks.size * b.m.scale.x / 2);
+    // the thumb's stick, where it is drawn: letters are not laid under it
+    const stick = o.host.querySelector<HTMLElement>('.stick-base'), sr = stick?.getBoundingClientRect(), hr = o.host.getBoundingClientRect();
+    const thumb = sr?.width ? { x0: (sr.left - hr.left) / hr.width * 2 - 1, x1: (sr.right - hr.left) / hr.width * 2 - 1, y0: 1 - (sr.bottom - hr.top) / hr.height * 2, y1: 1 - (sr.top - hr.top) / hr.height * 2 } : null;
+    // (the ground's answers, kept by the tenth of a metre: neighbouring places ask for the same spots)
+    const free = (x: number, q: number) => { const k = Math.round(x * 5) * 4096 + Math.round(q * 5); let v = known.get(k); if (v === undefined) { v = o.walkable(x, q); known.set(k, v); } return v; };
+    const old = blocks.blocks.map(b => b.m.position), pg = groundPage && pageState === 'ground' ? groundPage.position : null;
+    // first what is seen of the word from each place (arithmetic only), then, from the best of them down, what lies over it and
+    // the ground under it
+    const cs: { x: number; z: number; s: number; whole: boolean }[] = [];
+    for (let f = P.near; f <= P.far; f += P.step * 1.25) for (let c = -P.across; c <= P.across; c += P.step) {
+      const cx = z.x + fx * f + rx * c, cz = z.z + fz * f + rz * c; let s = -f * P.w.far - Math.max(0, Math.abs(c) - span / 2 - .8) * P.w.aside, whole = true;
+      for (let i = 0; i < n; i++) { const x = cx + rx * k(i), q = cz + rz * k(i), v = see(x, z.y + S / 2, q);
+        if (v.d < .4) { s -= P.w.seen + 1; whole = false; continue; }
+        const hw = S * .6 * tx / v.d, hh = S * .6 * ty / v.d;
+        const cut = Math.max(0, Math.abs(v.x) + hw - P.edge) / (hw * 2) + Math.max(0, Math.abs(v.y) + hh - P.edge) / (hh * 2);
+        if (cut > 0) { s -= Math.min(1, .3 + cut) * P.w.seen; whole = false; }
+        if (v.d > feet.d - .2) { const u = Math.min(v.x + hw, feet.x + zw) - Math.max(v.x - hw, feet.x - zw); if (u > 0) { s -= Math.min(1, .2 + u / (hw * 2)) * P.w.him; whole = false; } }
+        s -= Math.max(0, hh - P.tall) * P.w.tall;
+        if (thumb && v.x + hw > thumb.x0 && v.x - hw < thumb.x1 && v.y + hh > thumb.y0 && v.y - hh < thumb.y1) s -= P.w.thumb;
+        if (Math.hypot(x - z.x, q - z.z) < P.apart) s -= P.w.him; }
+      cs.push({ x: cx, z: cz, s: s + (whole ? P.w.whole : 0), whole });
+    }
+    cs.sort((a, b) => b.s - a.s);
+    let best = cs[0], bs = floor;   // (`floor`: only a place better than this is of use)
+    for (const c of cs.slice(0, P.tries)) { if (c.s <= bs) break;   // (these only take away)
+      let s = c.s;
+      for (let i = 0; i < n && s > bs; i++) { const x = c.x + rx * k(i), q = c.z + rz * k(i), v = see(x, z.y + S / 2, q), hw = S * .6 * tx / v.d, hh = S * .6 * ty / v.d;
+        let hid = 0; for (const b of over) if (b.w > hid && b.d < v.d - .15 && Math.abs(b.x - v.x) < hw * .85 + b.r * tx / b.d && Math.abs(b.y - v.y) < hh * .85 + b.r * ty / b.d) hid = b.w; s -= hid * P.w.over;
+        if (!(free(x, q) && free(x + fx * .35, q + fz * .35) && free(x - fx * .35, q - fz * .35))) s -= P.w.ground;
+        // (s0: DOLPHIN's feet behind the round stone bed) a bed, a bench or a wall standing just before it toward the lens
+        const lx = cam.position.x - x, lz = cam.position.z - q, ll = Math.hypot(lx, lz) || 1; for (const a of P.before) if (a < ll && !free(x + lx / ll * a, q + lz / ll * a)) { s -= P.w.ground / 2; break; }
+        if (low.some(b => x > b.min.x - S / 2 && x < b.max.x + S / 2 && q > b.min.z - S / 2 && q < b.max.z + S / 2)) s -= P.w.ground;
+        if (pg && Math.hypot(x - pg.x, q - pg.z) < .7) s -= P.w.ground * 1.5;
+        // (CS2 b1: LANTERN fell onto KITE's blocks and stacked up toward the lens) not onto blocks already lying there, nor into a person
+        if (old.some(p => Math.hypot(p.x - x, p.z - q) < S * 1.15)) s -= P.w.old;
+        if (folkXZ.some(p => Math.hypot(p[0] - x, p[1] - q) < .55)) s -= P.w.ground; }
+      if (s > bs) { bs = s; best = c; } }
+    return { at: new T.Vector3(best.x, z.y + 1.4, best.z), s: bs, clean: best.whole && best.s - bs < 1 };
+  }
+  /** how each person is walking (m/s), from where they stood twice a second */
+  const folkGo = new Map<T.Object3D, { x: number; z: number; vx: number; vz: number }>(); let folkSeen = 0;
+  function tickFolk() {
+    if (!folkAll || clock - folkSeen < .5) return; const dt = clock - folkSeen; folkSeen = clock;
+    for (const f of folkAll) { const e = f.matrixWorld.elements, w = folkGo.get(f); if (!w) folkGo.set(f, { x: e[12], z: e[14], vx: 0, vz: 0 }); else { w.vx = (e[12] - w.x) / dt; w.vz = (e[14] - w.z) / dt; w.x = e[12]; w.z = e[14]; } }
+  }
+  let folkAll: T.Object3D[] | null = null, folkAt = -99, low: T.Box3[] = [];
+  /** what hangs between the lens and him draws in to the ground as a word falls, and comes out again once it has been read */
+  const folded = new Set<typeof sources[number]>(), foldK = new Map<typeof sources[number], number>();
+  function tickFold(dt: number) {
+    if (!folded.size) return; const on = !!newest && clock - newest.at < PLAY_STONES.view;
+    for (const Q of [...folded]) { const k = Math.min(1, Math.max(0, (foldK.get(Q) ?? 0) + (on ? dt / PLAY_STONES.fold[0] : -dt / PLAY_STONES.fold[1]))), s = Math.max(.001, 1 - k * k * (3 - 2 * k));
+      foldK.set(Q, k); Q.obj?.scale.setScalar(s); Q.word?.scale.setScalar(s); if (!on && k <= 0) { folded.delete(Q); foldK.delete(Q); } }
+  }
   // a word he lacks gives its letters as blocks (20 Dec steer): light, solid a while, to stand on, stack and push.
   // By the gap they lay themselves out as stepping stones; a long enough word reaches the far side.
   function dropLetters(text: string) {
@@ -349,39 +440,36 @@ export function buildPlay(o: PlayOpts) {
     if (!chars.length) return false;
     const gap = problems.find(P => P.p.id === 'gap');
     const atGap = gap && !gap.solved && !hop && Math.hypot(z.x - gap.p.at[0], z.z - gap.p.at[2]) < gap.p.reach;
-    // (task GL1, Astra's AV3 blocks150: BRIDGE read EGDIRB, the last block stood in him, the first in a planter) the row is laid
-    // first letter to last along the looking camera's right, so it reads left to right; it lies to one side of him with its near
-    // end .8 m clear of him, a step or more ahead, on ground he could stand on, and (PL4, AV1) off Mira's page: of the two sides
-    // and three distances, the one with most of its blocks on open ground
-    const right = new T.Vector3(-fz0, 0, fx0), span = chars.length * .55, pg = groundPage && pageState === 'ground' ? groundPage.position : null;
-    // (task CS2, GL1's lantern-3 at 1920x1080: LANTERN ran off the frame's right edge) and the whole word in the looking camera's
-    // frame: each candidate also counts its blocks the camera would see; further out and across the middle (beyond him) are tried
-    // too, so a long word that does not fit beside him is laid further on, where the frame is wider
-    const real = o.camera as T.PerspectiveCamera, cam = own ? new T.PerspectiveCamera(real.fov, real.aspect, .1, 200) : real, pv0 = new T.Vector3();
-    if (own) { cam.position.set(z.x - fx0 * 2, z.y + 1.65, z.z - fz0 * 2); cam.lookAt(z.x + fx0 * 2.4, z.y + .95, z.z + fz0 * 2.4); }   // (the player's view as it stands behind him)
-    cam.updateMatrixWorld();
-    const inFrame = (x: number, q: number) => { pv0.set(x, z.y + .3, q).project(cam); return pv0.z < 1 && Math.abs(pv0.x) < .8 && Math.abs(pv0.y) < .88; };
-    let at = new T.Vector3(z.x + fx0 * 1.3, z.y + 1.4, z.z + fz0 * 1.3), best = -1e9;
-    for (const fwd of phase === 'words' ? [2.1, 2.7, 1.6, 3.4, 4.2] : [1.3, 1.9, 2.5, 3.2, 4]) for (const s of [1, -1, 0]) {
-      if (s === 0 && fwd < 1.8) continue;
-      const c = new T.Vector3(z.x + fx0 * fwd + right.x * s * (span / 2 + .8), z.y + 1.4, z.z + fz0 * fwd + right.z * s * (span / 2 + .8));
-      let score = -fwd * .05 - (s === 0 ? .6 : 0) - (fwd > 2.7 ? .3 : 0), seen = 0;
-      for (let i = 0; i < chars.length; i++) { const k = chars.length > 1 ? i / (chars.length - 1) - .5 : 0, x = c.x + right.x * k * span, q = c.z + right.z * k * span;
-        if (o.walkable(x, q) && o.walkable(x + fx0 * .35, q + fz0 * .35) && o.walkable(x - fx0 * .35, q - fz0 * .35)) score += 1;
-        if (pg && Math.hypot(x - pg.x, q - pg.z) < .7) score -= 1.5;
-        if (inFrame(x, q)) seen++;
-        // (b1: LANTERN fell onto KITE's blocks and stacked up toward the lens) not onto blocks already lying there
-        for (const ob of blocks.blocks) if (Math.hypot(ob.m.position.x - x, ob.m.position.z - q) < blocks.size * 1.15) { score -= .6; break; } }
-      score += seen * 1.2 + (seen === chars.length ? 2 : 0);
-      if (score > best) { best = score; at = c; }
-    }
-    const bs = blocks.drop(chars, at, col, right); sfx.air();
+    // (task GL1, Astra's AV3 blocks150: BRIDGE read EGDIRB) the row is laid first letter to last along the looking camera's right, so
+    // it reads left to right
+    // (task SW2: LANTERN fell across the view with him before its T, KITE's letters were cut by the frame's edge, and what hangs or
+    // stands in the court crossed them) every place on the ground ahead, near to far and side to side, is weighed as the player will
+    // see it: each letter whole in the frame, beside him and not behind him, nothing nearer the lens over it (placeFor)
+    const right = new T.Vector3(-fz0, 0, fx0), t0 = performance.now(), ground = new Map<number, boolean>(); let size = atGap ? 1 : Math.max(PLAY_STONES.place.least, Math.min(1, PLAY_STONES.place.fit / chars.length)), put = placeFor(chars.length, size, z, fx0, fz0, own, ground);
+    // (s7: at 1920x1080 MOON had no room at full size between him and the woman, and its N lay behind them) no clean place: smaller
+    // blocks are tried once, and kept if they lie clearly better
+    if (!put.clean && !atGap && size > PLAY_STONES.place.least) { const p = placeFor(chars.length, PLAY_STONES.place.least, z, fx0, fz0, own, ground, put.s + PLAY_STONES.place.gain); if (p.s > put.s + PLAY_STONES.place.gain) { put = p; size = PLAY_STONES.place.least; } }
+    const at = put.at; dropCost = +(performance.now() - t0).toFixed(2);
+    const bs = blocks.drop(chars, at, col, right, PLAY_STONES.life, size); sfx.air(); newest = { bs, at: clock };
     if (!framedLetters && phase === 'lost' && !atGap && bs.length) {
       framedLetters = true;
       detail = { start: clock, origin: z.clone(), axis: new T.Vector3(fx0, 0, fz0), letters: bs };
     }
     if (atGap) stones(bs, gap!);
     return !!atGap;
+  }
+  // (task SW2) the newest dropped word, while it is being read (PLAY_STONES.view s): speech keeps off its letters
+  let newest: { bs: Block[]; at: number } | null = null; const nv = new T.Vector3(), nu = new T.Vector3();
+  /** the box on the page (px from the host's top-left) the newest word's letters stand in, or come down to; empty once it is old */
+  function freshWord(): { x0: number; y0: number; x1: number; y1: number }[] {
+    if (!newest) return []; if (clock - newest.at > PLAY_STONES.view) { newest = null; return []; }
+    const W = o.host.clientWidth, H = o.host.clientHeight, cam = o.camera as T.PerspectiveCamera, m = PLAY_STONES.clear; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    nu.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    for (const b of newest.bs) { if (!b.m.parent) continue; const p = b.to ?? b.m.position, half = blocks.size * (b.k ?? 1) / 2;
+      nv.set(p.x, b.to || b.rest ? p.y : g() + half, p.z).project(cam); if (nv.z > 1) continue; const x = (nv.x * .5 + .5) * W, y = (-nv.y * .5 + .5) * H;
+      nv.set(p.x, b.to || b.rest ? p.y : g() + half, p.z).addScaledVector(nu, half * 1.25).project(cam); const r = Math.abs((-nv.y * .5 + .5) * H - y);
+      x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); }
+    return x1 < 0 || x0 > W || y1 < 0 || y0 > H ? [] : [{ x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y1 + m }];
   }
   let hop: { path: T.Vector3[]; k: number; then: () => void } | null = null;
   function stones(bs: Block[], P: typeof problems[number]) {
@@ -1029,7 +1117,7 @@ export function buildPlay(o: PlayOpts) {
   if (params.get('ag1') === 'trap') later(1.5, () => { lose(); trap.close(); });   // (test: the loss and the trap, no scene)
 
   const api = {
-    frameMaking, clearOf,
+    frameMaking, clearOf, freshWord, get dropCost() { return dropCost; },
     get framingLetters() { return !!detail?.letters; },
     root, world, get phase() { return phase; }, pieces, trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: pageState, at: pagePos.toArray().map(v => +v.toFixed(2)), ground: groundPage && pageState === 'ground' ? groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
@@ -1090,7 +1178,7 @@ export function buildPlay(o: PlayOpts) {
       for (const f of [...flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 8, .8, '#ffd36b'); } }
       inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt); pieces.tick(dt); trap.tick(dt);   // (task AG1)
       if (inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
-      tickSources(dt); tickWordsOn(dt); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
+      tickSources(dt); tickWordsOn(dt); tickFold(dt); tickFolk(); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
       if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;
       if (phase === 'all' && pageState === 'waiting') { const L = PLAY_PAGE.loose; if ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone) loosePage(); }

@@ -35,12 +35,13 @@ export function letterBlocks(parent: T.Object3D, o: { ground: (x: number, z: num
   const near0 = 1.3, half = (b: Block) => S * (b.k ?? 1) / 2;
   const S = o.size ?? .56, cube = new T.BoxGeometry(S, S, S);
   const blocks: Block[] = [], max = o.max ?? 60;
-  const topAt = (x: number, z: number, except?: Block) => { let y = o.ground(x, z); for (const b of blocks) if (b !== except && b.rest && Math.abs(b.m.position.x - x) < S * .8 && Math.abs(b.m.position.z - z) < S * .8) y = Math.max(y, b.m.position.y + half(b)); return y; };
+  const topAt = (x: number, z: number, except?: Block) => { let y = o.ground(x, z); const own = except?.k !== undefined ? half(except) : S / 2; for (const b of blocks) if (b !== except && b.rest && Math.abs(b.m.position.x - x) < (half(b) + own) * .8 && Math.abs(b.m.position.z - z) < (half(b) + own) * .8) y = Math.max(y, b.m.position.y + half(b)); return y; };
   const api = {
     blocks, size: S,
     get count() { return blocks.length; },
-    /** drop a word's letters from `at`, spread along `dir` (xz) */
-    drop(chars: string[], at: T.Vector3, colour: string, dir = new T.Vector3(1, 0, 0), life = o.life ?? 20) {
+    /** drop a word's letters from `at`, spread along `dir` (xz); (task SW2) `size`: this word's blocks at a share of the full size (and
+     *  as much closer together), so a long word keeps to the width it has */
+    drop(chars: string[], at: T.Vector3, colour: string, dir = new T.Vector3(1, 0, 0), life = o.life ?? 20, size = 1) {
       const out: Block[] = []; if (o.settle) for (const b of blocks) if (!b.to) b.idle = o.settle.after;
       chars.filter(c => c.trim()).forEach((ch, i, all) => {
         while (blocks.length >= max) api.crumble(blocks[0]);
@@ -48,9 +49,9 @@ export function letterBlocks(parent: T.Object3D, o: { ground: (x: number, z: num
         const m = new T.Mesh(cube, mat); m.name = 'letter-block-' + ch; parent.add(m);
         const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color(colour), transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .55 })); halo.scale.setScalar(S * 2.6); m.add(halo);
         const k = all.length > 1 ? i / (all.length - 1) - .5 : 0;
-        m.position.set(at.x + dir.x * k * all.length * .55, at.y + .2 + Math.random() * .3, at.z + dir.z * k * all.length * .55);
+        m.position.set(at.x + dir.x * k * all.length * .55 * size, at.y + .2 + Math.random() * .3, at.z + dir.z * k * all.length * .55 * size); m.scale.setScalar(size);
         m.rotation.y = Math.atan2(dir.x, dir.z) + (Math.random() - .5) * .3;
-        const b: Block = { m, v: new T.Vector3((Math.random() - .5) * .28, 1.5 + Math.random(), (Math.random() - .5) * .28), age: 0, life: life + i * .3, rest: false, ch, to: null, held: false, shove: 0, colour };
+        const b: Block = { m, v: new T.Vector3((Math.random() - .5) * .28 * size, 1.5 + Math.random(), (Math.random() - .5) * .28 * size), age: 0, k: size, life: life + i * .3, rest: false, ch, to: null, held: false, shove: 0, colour };
         blocks.push(b); out.push(b);
       });
       return out;
