@@ -703,6 +703,10 @@ export const OA_RETIRE = {
     { x: [45, 3000], y: [-45, 3000], z: [-3000, 3000], why: 'east of the court: the water' },
     // (second pass) the arch's feet below the first box (they read as a tan ramp by the well); its cream only
     { x: [-2.6, 4.8], y: [-.2, .8], z: [-5.6, -3.2], color: 'eedcc0', why: 'the arch\'s feet' },
+    // (task CM1) the old arch's jambs: faces from the floor to its top, so not wholly in the first box, still stood inside the arcade's front
+    // piers: the camera's grid held them solid and threw the lens in to his head. Only what is inside the piers' own footprint
+    { x: [-2.0, -.9], y: [-.2, 14], z: [-4.15, -3.05], why: 'the old arch\'s west jamb, in the arcade\'s pier' },
+    { x: [3.2, 5.4], y: [-.2, 14], z: [-4.15, -3.05], why: 'its east jamb' },
     // (third pass) the promenade's round green shrub in the rail's clear stretch (the lean spot: OA_RAIL.lean)
     { x: [6.9, 8.5], y: [.15, 1.7], z: [-1.9, -.1], why: 'the shrub at the lean spot' },
   ] as { x: [number, number]; y: [number, number]; z: [number, number]; why: string; color?: string }[],

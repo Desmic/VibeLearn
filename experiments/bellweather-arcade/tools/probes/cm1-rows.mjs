@@ -1,0 +1,11 @@
+// Task CM1: the largest changes of the lens in any 100 ms of game time, by event (moments nearer than .6 s to a larger one belong to it), from cm1-walk's rows.json.
+//   node tools/probes/cm1-rows.mjs <rows.json> [--top 14] [--parts shell,words] [--all (directed shots too)] [--around T [--secs 2]]
+import { readFileSync } from 'node:fs';
+const J = JSON.parse(readFileSync(process.argv[2], 'utf8')), val = (f, d) => { const i = process.argv.indexOf(f); return i > 0 ? process.argv[i + 1] : d; }, C = Object.fromEntries(J.cols.map((c, i) => [c, i]));
+const R = J.rows.map(r => Object.fromEntries(J.cols.map(c => [c, r[C[c]]]))), partOf = t => { let p = ''; for (const [m, n] of J.marks) if (t >= m) p = n; return p; }, dA = (a, b) => ((a - b + 540) % 360 + 360) % 360 - 180;
+if (val('--around')) { const T = +val('--around'), s = +val('--secs', 2); for (const r of R.filter(r => Math.abs(r.t - T) < s)) console.log(Object.entries(r).filter(([k]) => k !== 'wall').map(([k, v]) => `${k} ${v}`).join('  ')); process.exit(); }
+const parts = val('--parts', 'shell,words,way,pool,seal').split(','), all = process.argv.includes('--all'), ev = { pitch: [], yaw: [], move: [] }; let j = 0;
+for (let i = 1; i < R.length; i++) { const r = R[i]; while (r.t - R[j].t > .1005 && j < i - 1) j++; const q = R[j]; if (!parts.includes(partOf(r.t))) continue; if (!all && R.slice(j, i + 1).some(x => x.shot)) continue; const sp = Math.max(.1, r.t - q.t) / .1;
+  const zipMoved = Math.hypot(r.zx - q.zx, r.zz - q.zz); ev.pitch.push([Math.abs(r.pitch - q.pitch) / sp, r, r.pitch - q.pitch]); ev.yaw.push([Math.abs(dA(r.yaw, q.yaw)) / sp, r, dA(r.yaw, q.yaw)]); ev.move.push([Math.max(0, Math.hypot(r.cx - q.cx, r.cy - q.cy, r.cz - q.cz) - zipMoved) / sp, r]); }
+for (const k of ['pitch', 'yaw', 'move']) { const L = ev[k].sort((a, b) => b[0] - a[0]), top = []; for (const e of L) { if (top.length >= +val('--top', 14)) break; if (top.every(x => Math.abs(x[1].t - e[1].t) > .6)) top.push(e); }
+  console.log(`\n${k} (${k === 'move' ? 'm, over his own step' : 'degrees'} per 100 ms), ${J.label} ${J.size}`); for (const [v, r, d] of top) console.log(`  ${v.toFixed(2).padStart(6)}  t ${r.t.toFixed(1)} ${partOf(r.t).padEnd(6)} pitch ${r.pitch} dist ${r.dist} over ${r.over} duck ${r.duck} rise ${r.rise} said ${r.said} shot ${r.shot} him ${r.zx},${r.zz}`); }

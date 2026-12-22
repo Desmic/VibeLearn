@@ -2,6 +2,7 @@ import * as T from 'three';
 import { paintBeds, paintAtlas, cardGeometry, ATLAS } from './court-paint';
 import { OA_GATE_PLACE, OA_ARCADE, OA_DOOR_LOOK, OA_BED_PAINT, OA_AIR_LIGHT, OA_LIGHT_PATH } from '../worlds/first-words-city';
 import { drawGlyphRow, drawGlyph } from '../kit/glyphs';
+import { clearSight } from '../canopy';   // (task CM1)
 
 // (OA1 eighth pass) the way north dressed past the court: the Gate isle made a place (buildGateIsle), the dark way as a real arcade
 // round the play's dark box (buildArcade), and the play's two doors restyled (restyleDoor). Built and ticked from court-place.ts.
@@ -211,6 +212,7 @@ export function buildArcade(parent: T.Object3D, block: [number, number, number, 
         #include <opaque_fragment>`);
   };
   stone.customProgramCacheKey = () => 'oa-arcade-stone';
+  clearSight(stone, 'dither');   // (task CM1) its piers thin out on the line to him, as posts do, so the lens passes them (kit/camera-class.ts `thin`); it was thrown 3.5 m in to his head in one frame
   const geos: T.BufferGeometry[] = [];
   // a side wall: piers and round arches along z, extruded across x
   const sideWall = (x: number) => {

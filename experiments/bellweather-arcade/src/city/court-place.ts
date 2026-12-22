@@ -2,6 +2,7 @@ import * as T from 'three';
 import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
+import { clearSight } from '../canopy';   // (task CM1)
 import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil, OA_PAVE_T } from './court-paint';
 import { buildGateIsle, buildArcade, restyleDoor, airLights, bedShadows, varyHall, hangingRock, repaintFlightSchool, courtLightPath } from './way-dress';
 import { PLAY_PROBLEMS } from '../worlds/first-words-play';
@@ -261,6 +262,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     totalEmissiveRadiance += a * warm * uGallery; }`);
       };
       m.customProgramCacheKey = () => 'oa-place-gallery';
+      if (kind === 'stall') clearSight(m, 'dither', { near: [1.3, 3.2], side: [.35, 1.1] });   // (task CM1, AV4-N02) its awning filled the picture as the lens went under it
     }
     return m;
   };

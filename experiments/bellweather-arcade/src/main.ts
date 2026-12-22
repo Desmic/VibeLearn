@@ -97,6 +97,7 @@ import { buildCrossing, crossingStart, type Crossing } from './dream/crossing';
 let crossing: Crossing | undefined;
 import { buildDream, dreamLabOpts, type Dream } from './dream/dream';   // (task D1) say anything, typed or spoken: ?dream=1
 import { NGRAM_LAB, NGRAM_LAB_SOURCES, NGRAM_LAB_VARIANT } from './worlds/ngram-lab';
+import { createLensGlide } from './kit/lens-glide';   // (task CM1)
 import { CANOPY_FOCUS, CANOPY_HEAD, SIGHT_SHOT, clearSight } from './canopy';
 import { collectFaders, fadeOccluders, adoptFaders } from './occluders';
 import { frameGovernor, budget } from './kit/budget';
@@ -487,11 +488,20 @@ function fadeZipNear(){const d=camera.position.distanceTo(tmpHead.copy(zip.posit
 const tmpHead=new T.Vector3();
 // the fade on Zip follows the camera whatever moved it: a directed shot or override used to leave
 // him as a dithered ghost from the last close follow-camera frame (run 14, the lantern dialogue)
-function cameraUpdate(dt:number){cameraUpdateInner(dt);fadeZipNear()}
+function cameraUpdate(dt:number){handOver.back();cameraUpdateInner(dt);if(dt>=.5||camOverride)handOver.stop();handOver.after(dt>=.5?0:dt);fadeZipNear()}/* (task CM1: the hand-over laid over whatever placed the lens, taken off again first thing) */
+// (task CM1, AV4-N01: "camera snaps down toward feet during an active bubble", "canopy fills the lens twice") whenever the lens
+// goes from one keeper to another (the player's view, a talk's close shot, a shot that eases in), it goes round him in one move
+// (kit/lens-glide.ts), never on the straight line between the two, which passed over his head in half a second. HAND: the least
+// seconds and the most degrees a second, in (toward a shot) and out (back to the player's view: sooner, they want to walk);
+// `cut`: a shot that was cut to and stands further round than this is left by a cut too
+const HAND={in:{secs:.9,rate:100},out:{secs:.7,rate:135},cut:100*Math.PI/180};let followSnap=false;
+const handPivot=new T.Vector3(),handD=new T.Vector3();
+const handHit=(p:T.Vector3)=>{handPivot.copy(zip.position).y+=CAM_HEAD;handD.subVectors(p,handPivot);const L=handD.length();if(L<.4)return 1;const h=firstCameraHit(handPivot,handD,.15);return h&&h.distance<L?Math.max(.35,(h.distance-.25)/L):1};
+const handOver=createLensGlide(camera,()=>zip.position,{haste:1,keep:handHit,cost:p=>{let c=handHit(p)<.98?.8:0;for(const o of people){if(!shown(o))continue;o.getWorldPosition(sP);if(Math.hypot(sP.x-p.x,sP.z-p.z)<.8){c+=.35;break}}return c}});
 // Back from a dialogue or directed shot (already a cut): if the follow camera would come back pressed
 // into a wall or planter behind Zip, come back on the nearest clear side instead. After Mira's first
 // line it came back 0.9 m from Zip with him faded to a ghost (9 Oct, measured: tools/camprobe).
-let wasShot=false;
+let wasShot=false,shotWasCut=false/* (task CM1) */;
 // (task P1-W; blind run 48: "the camera swung on its own a lot": 12 unasked turns of 30 deg or more along its path, most of
 // them directed shots that came back to a new view) a directed shot gives the view back: the player's yaw, pitch and zoom from
 // before it, unless the story moved Zip more than SHOT_FRESH m meanwhile (a new place): then from behind him, a fresh start
@@ -567,20 +577,40 @@ function tickWardenScene(dt:number){if(!story||paintedParams.get('level')!=='cit
   else if(drainWas){drainWas=0;lens.set(0,null,0,null)}}
 // (task SC1) the film coming in (court-scene.ts): the follow camera works on as always; the frame drawn is eased from its
 // place to the close shot, and put back before the next update
-let court:import('./court-scene').CourtScene|null=null;let ciSaved=false;const ciPos=new T.Vector3(),ciQ=new T.Quaternion(),ciLook=new T.Vector3(),ciDir=new T.Vector3();
-function closeInBlend(){const k=court?.k??0;
-  if(k<=.0005){if(camera.zoom!==1){camera.zoom=1;camera.updateProjectionMatrix()}return}
-  ciPos.copy(camera.position);ciQ.copy(camera.quaternion);ciSaved=true;
-  camera.getWorldDirection(ciDir);ciLook.copy(camera.position).addScaledVector(ciDir,4).lerp(court!.look,k);
-  camera.position.lerp(court!.pos,k);camera.lookAt(ciLook);camera.zoom=1/court!.zoom;camera.updateProjectionMatrix()}
+let court:import('./court-scene').CourtScene|null=null;let ciSaved=false,ciIn=false,ciWas=0,ciFov=0,ciLaid=0;const ciPos=new T.Vector3(),ciQ=new T.Quaternion();   // (task CM1)
+function closeInBlend(){/* (task CM1) the close shot is the lens's place from the moment the film comes in until it lets go; the hand-over (handOver) carries the lens there and back round him. (A straight mix of the two places passed .7 m over his head: 51 degrees in a tenth of a second, 12 down, while he was spoken to) */
+  const k=court?.k??0,inNow=k>.0005&&(k>ciWas||(k===ciWas&&ciIn));
+  if(inNow!==ciIn){ciIn=inNow;if(!inNow&&k===0&&ciWas>.15)handOver.stop();/* (dropped at once: whoever took the lens moves it) */else{const h=inNow?HAND.in:HAND.out;handOver.start(h.secs,0,undefined,h.rate)}}
+  ciWas=k;if(!ciIn)return;
+  ciPos.copy(camera.position);ciQ.copy(camera.quaternion);ciFov=camera.fov;ciSaved=true;
+  camera.position.copy(court!.pos);camera.lookAt(court!.look);const z=1-(1-court!.zoom)/k;camera.fov=ciLaid=2*Math.atan(Math.tan(ciFov*Math.PI/360)*z)*180/Math.PI;camera.updateProjectionMatrix()}
+// (task CM1) how the follow lens makes way, as a good third-person camera does: `soon`: it looks this far (s) along his walk and starts
+// toward the room there will be, gently (`soonRate`, 1/s); `overAfter`: a low thing is looked over only once it has stood in the way
+// this long (s), never begun while a line is up; `spring`: that rise is a spring (1/s: no jerk at either end); `hold`: room found again
+// must last (s) before the lens goes back out (no pumping past a row of posts); `tilt`: what the camera tilts by itself stays under this
+// (rad/s), `lineDown`: and looks down no further than this (rad) in a spoken line; `keep`: he stays within this share of half the
+// picture's height; `thin`: a thing with clear air this far (m) to both sides of the line is passed, not come in for (what it hides fades)
+const CAM_WAY={soon:[.25,.5],soonRate:3.5,overAfter:.35,spring:5,hold:.35,tilt:40*Math.PI/180,lineDown:.3,keep:.62,thin:.8,duckIn:9};
+let overT=0,overV=0,clearT=0,liftNow=0,viewTilt=NaN,tiltPitch=0;const wayV=new T.Vector3(),wayP=new T.Vector3(),wayLast=new T.Vector3(1e9,0,0),wayO=new T.Vector3(),wayD=new T.Vector3();
+const lineUp=()=>!!hudWorld?.air.drawn.some(d=>d.alpha>.1&&d.key!=='goal'&&d.key!=='toast');
+/** the room behind him from `from` toward the lens (camDir, `full` m): three rays a shoulder apart; a thin thing well behind him leaves the way open */
+function wayRoom(from:T.Vector3,full:number,rise=0){let c=full;wayD.copy(camDir).multiplyScalar(full);
+  for(const o of [-1,0,1]){wayO.copy(from).addScaledVector(camSide,o);wayO.y+=rise;const hit=firstCameraHit(wayO,wayD,.15);
+    // never closer than .9 m (Zip pressed into the lens, run 17); but a wall right behind him on the centre line would leave the lens
+    // inside it, the whole screen one dark colour (run 28): then the lens stops just short of the wall, close over his shoulder
+    if(hit)c=Math.min(c,!rise&&o===0&&hit.distance<1.2?Math.max(.3,hit.distance-.12):Math.max(.9,hit.distance-.3))}
+  if(c<full){let free=true;for(const o of [-1,1]){wayO.copy(from).addScaledVector(camSide,o*CAM_WAY.thin/.3);wayO.y+=rise;if(firstCameraHit(wayO,wayD,.15)){free=false;break}}
+    if(free&&!lensIn(wayO.copy(from).addScaledVector(camDir,full)))return full}
+  return c}
+const lensIn=(p:T.Vector3)=>cameraGrid?.classAt(p)===SOLID;
 function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOverride.p);camera.lookAt(camOverride.t);return}
-  if(ciSaved){ciSaved=false;camera.position.copy(ciPos);camera.quaternion.copy(ciQ)}
+  if(ciSaved){ciSaved=false;camera.position.copy(ciPos);camera.quaternion.copy(ciQ);if(Math.abs(camera.fov-ciLaid)<1e-6){camera.fov=ciFov;camera.updateProjectionMatrix()}/* (task CM1) */}
   const started=performance.now();
   if(dt<.5)glanceAtGoal(dt);
   // Puzzle shot: a fixed, readable view of the speech rail while it is in use.
   const shot=(story?.shot??utterLab?.shot);SIGHT_SHOT.value=shot||guide?.cardOpen?1:0;
-  if(!shot&&wasShot){wasShot=false;const moved=!preShot.own||Math.hypot(zip.position.x-preShot.x,zip.position.z-preShot.z)>SHOT_FRESH,y0=yaw;if(moved){yaw=zip.rotation.y;pitch=arrivalPitch;zoom=startZoom()}else{yaw=preShot.yaw;pitch=preShot.pitch;zoom=preShot.zoom}facadeMoveYaw=yaw;roomSlip=0;roomWant=0;camDist=0;camTurn.resume+=Math.abs(((yaw-y0+Math.PI*3)%(Math.PI*2))-Math.PI);camLog('shot-back',{yaw:+yaw.toFixed(2),fresh:moved});resumeClear()}
-  if(shot){const fresh=!wasShot;if(fresh){preShot.yaw=yaw;preShot.pitch=pitch;preShot.zoom=zoom;preShot.x=zip.position.x;preShot.z=zip.position.z;preShot.own=viewOwned}wasShot=true;shoulder.k=0;camSlide=slideWant=0;shoulderOff=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4,cutNow=sc!==undefined&&sc!==lastCut;if(cutNow){camera.position.copy(shot.pos);look.copy(shot.look)}lastCut=sc;
+  if(!shot&&wasShot){wasShot=false;const moved=!preShot.own||Math.hypot(zip.position.x-preShot.x,zip.position.z-preShot.z)>SHOT_FRESH,y0=yaw;if(moved){yaw=zip.rotation.y;pitch=arrivalPitch;zoom=startZoom()}else{yaw=preShot.yaw;pitch=preShot.pitch;zoom=preShot.zoom}facadeMoveYaw=yaw;roomSlip=0;roomWant=0;camDist=0;camTurn.resume+=Math.abs(((yaw-y0+Math.PI*3)%(Math.PI*2))-Math.PI);camLog('shot-back',{yaw:+yaw.toFixed(2),fresh:moved});resumeClear();/* (task CM1) */followSnap=true;const turn=Math.atan2(camera.position.x-zip.position.x,camera.position.z-zip.position.z)-yaw,round=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)));if(moved||(shotWasCut&&round>HAND.cut))handOver.stop();else handOver.start(HAND.out.secs,0,undefined,HAND.out.rate)}
+  if(shot){const fresh=!wasShot;if(fresh){preShot.yaw=yaw;preShot.pitch=pitch;preShot.zoom=zoom;preShot.x=zip.position.x;preShot.z=zip.position.z;preShot.own=viewOwned}wasShot=true;shoulder.k=0;camSlide=slideWant=0;shoulderOff=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4,cutNow=sc!==undefined&&sc!==lastCut;if(cutNow){camera.position.copy(shot.pos);look.copy(shot.look);handOver.stop()/* (task CM1) */}else if(fresh){/* (task CM1) a shot that eases in: the hand-over does the easing */camera.position.copy(shot.pos);look.copy(shot.look);handOver.start(HAND.in.secs,0,undefined,HAND.in.rate)}if(cutNow||fresh)shotWasCut=cutNow;ciIn=false;ciWas=1;lastCut=sc;
     if(shotClear){/* (K5) the shot's own place, eased, apart from the step it takes off what is near its lens */if(cutNow)shotBase.copy(shot.pos);else if(fresh)shotBase.copy(camera.position);shotBase.lerp(shot.pos,Math.min(1,dt*r));camera.position.copy(shotBase)}else camera.position.lerp(shot.pos,Math.min(1,dt*r));
     look.lerp(shot.look,Math.min(1,dt*Math.max(r,3)));const k=reduced?0:((shot as {shake?:number}).shake??0);if(k>.01)camera.position.add(shakeV.set((Math.random()-.5)*k*.5,(Math.random()-.5)*k*.35,(Math.random()-.5)*k*.5));
     const rawShot=!!(shot as {raw?:boolean}).raw;if(shotClear&&!rawShot)clearShotLens(look,dt,cutNow||fresh);if(shotSee&&!rawShot){seeSubject(look,dt,cutNow||fresh);sfLook.copy(look).add(seeLook);camera.lookAt(sfLook)}else camera.lookAt(look);/* (task P1-W: zipInShot is not called: tilting the engine's shot hid its fan of guesses at 844x390; see the notes) *//* a shot may lean (the flight leans into a slide) */const rl=reduced?0:((shot as {roll?:number}).roll??0);if(rl)camera.rotateZ(rl);return;}
@@ -607,25 +637,23 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     // (K3) an arch, a beam or a crown over the line back to the lens: the lens drops so the line passes under it (at once
     // as Zip walks on under it, back up slowly once it is clear), instead of coming in to its underside
     if(lookOver&&cameraGrid){let lensY=target.y;for(let n=0;n<3;n++){cameraDelta.subVectors(target,pivot).setY(lensY-pivot.y);const L=cameraDelta.length(),ov=firstOverHit(pivot,cameraDelta);if(!ov)break;const h=duckHeight(pivot.y,lensY,ov.d/L,ov.bottom);if(!(h<lensY-.01))break;lensY=h}
-      camDuck=easeDuck(camDuck,target.y-lensY,dt);target.y-=camDuck}
+      camDuck=easeDuck(camDuck,target.y-lensY,followSnap?1:dt,2.5,CAM_WAY.duckIn/* (task CM1) */);target.y-=camDuck}
     camDir.subVectors(target,pivot);const full=camDir.length();camDir.normalize();
     camSide.set(camDir.z,0,-camDir.x).normalize().multiplyScalar(.3);
-    let clear=full;
-    for(const o of [-1,0,1]){
-      camOrigin.copy(pivot).addScaledVector(camSide,o);cameraDelta.copy(camDir).multiplyScalar(full);
-      const hit=firstCameraHit(camOrigin,cameraDelta,.15);
-      // never closer than .9 m (Zip pressed into the lens, run 17); but a wall right behind him on the
-      // centre line would leave the lens inside it, the whole screen one dark colour (run 28: "the camera
-      // is inside a wall"): then the lens stops just short of the wall, close over his shoulder
-      if(hit)clear=Math.min(clear,o===0&&hit.distance<1.2?Math.max(.3,hit.distance-.12):Math.max(.9,hit.distance-.3));
-    }
-    // A low thing behind Zip (a pedestal, a planter, a rail) shouldn't press the camera into his
-    // back: if a line from a little higher up is much clearer, rise and look over it instead.
+    // (task CM1) the room now, and the room there will be where his walk takes him: the lens starts for that early and gently
+    const snap=dt>=.5||followSnap;let clear=wayRoom(pivot,full),soon=full;
+    if(!snap&&dt>0){if(wayLast.x<1e8){wayP.subVectors(zip.position,wayLast).divideScalar(dt).setY(0);if(wayP.length()>6)wayP.set(0,0,0);wayV.lerp(wayP,1-Math.exp(-dt*8))}}else if(snap)wayV.set(0,0,0);wayLast.copy(zip.position);
+    if(moveAmount>0&&wayV.lengthSq()>.25)for(const t of CAM_WAY.soon){wayP.copy(zip.position).addScaledVector(wayV,t);if(!walkable(wayP))break;wayP.y=pivot.y;soon=Math.min(soon,wayRoom(wayP,full))}
+    // A low thing behind Zip (a pedestal, a planter, a rail) shouldn't press the camera into his back: if a line from a little
+    // higher up is much clearer, rise and look over it instead (task CM1: once it has stood there a moment, and not begun in a line)
     let over=0;
-    if(clear<full*.6){let high=full;for(const o of [-1,0,1]){camOrigin.copy(pivot).addScaledVector(camSide,o);camOrigin.y+=CAM_OVER;cameraDelta.copy(camDir).multiplyScalar(full);const hit=firstCameraHit(camOrigin,cameraDelta,.15);if(hit)high=Math.min(high,Math.max(.9,hit.distance-.3))}if(high>clear+1.2){clear=high;over=CAM_OVER}}
-    camOver=dt>=.5?over:camOver+(over-camOver)*(1-Math.exp(-dt*4));
-    if(!(camDist>0)||dt>=.5)camDist=clear;
-    else camDist+=(clear-camDist)*(1-Math.exp(-dt*(clear<camDist?18:2.5)));
+    if(clear<full*.6){const high=wayRoom(pivot,full,CAM_OVER);if(high>clear+1.2){overT+=dt;if(camOver>.3||snap||(overT>CAM_WAY.overAfter&&!lineUp())){clear=high;soon=Math.max(soon,high);over=CAM_OVER}}else overT=0}else overT=0;
+    if(snap){camOver=over;overV=0}else{const w=CAM_WAY.spring,d2=Math.min(.05,dt);overV+=((over-camOver)*w*w-overV*2*w)*d2;camOver+=overV*d2}
+    clearT=clear>camDist+.05?clearT+dt:0;
+    if(!(camDist>0)||snap)camDist=clear;
+    else if(clear<camDist)camDist+=(clear-camDist)*(1-Math.exp(-dt*18));
+    else if(soon<camDist)camDist+=(soon-camDist)*(1-Math.exp(-dt*CAM_WAY.soonRate));
+    else if(clearT>CAM_WAY.hold)camDist+=(Math.min(clear,soon)-camDist)*(1-Math.exp(-dt*2.5));
     // people (K2): a townsperson standing in the way back to the lens, or at the lens itself, would fill the frame (a
     // dithered figure across half the screen, town walk 27 Nov): the lens comes in, eased, to stand in front of them
     if(framingOn){let lim=full;slenderT-=dt;if(slenderT<=0){gatherSlender();slenderT=4}
@@ -646,7 +674,7 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     // ...and the player's own tilt still counts there (run 34, under the outlook's canopy: "I can't tilt the camera up. All I
     // see is the top of my own head and the floor"): tilting up past the usual pitch lowers the lift and raises the look
     const tiltUp=T.MathUtils.smoothstep(arrivalPitch-pitch,0,arrivalPitch+.13);
-    if(tight>0){const flat=Math.max(.35,Math.hypot(desired.x-zip.position.x,desired.z-zip.position.z)),cap=pivot.y+Math.tan(MAX_LOOK_DOWN)*flat;camLift.set(0,Math.max(0,Math.min(tight*SQUEEZE_LIFT*(1-tiltUp)*T.MathUtils.smoothstep(camDist,.5,.9)/* no lift once the lens is right at his head, against a wall: it looks ahead instead */,cap-desired.y)),0).add(desired);cameraDelta.subVectors(camLift,pivot);const up=firstCameraHit(pivot,cameraDelta,.15);if(!up||up.distance>cameraDelta.length())desired.copy(camLift)}
+    /* (task CM1: the lift is eased; it came and went with the lens's distance) */const liftWas=liftNow;liftNow=0;if(tight>0){const flat=Math.max(.35,Math.hypot(desired.x-zip.position.x,desired.z-zip.position.z)),cap=pivot.y+Math.tan(MAX_LOOK_DOWN)*flat;camLift.set(0,Math.max(0,Math.min(tight*SQUEEZE_LIFT*(1-tiltUp)*T.MathUtils.smoothstep(camDist,.5,.9)/* no lift once the lens is right at his head, against a wall: it looks ahead instead */,cap-desired.y)),0);liftNow=camLift.y;if(!snap)camLift.y=liftNow=liftWas+(liftNow-liftWas)*(1-Math.exp(-dt*4));camLift.add(desired);cameraDelta.subVectors(camLift,pivot);const up=firstCameraHit(pivot,cameraDelta,.15);if(!up||up.distance>cameraDelta.length())desired.copy(camLift)}
     // (K5) the shoulder as a sideways step of the lens (its aim steps with it below): he stands a third across, the view
     // parallel to the yaw, so a side swap slides the view and never turns it. Never into a wall: it stops short of one
     if(steady&&framingOn){const talk=!!(story?.frozen||guide?.cardOpen||title?.active||ridePos);sideN.set(camDir.z,0,-camDir.x).normalize();
@@ -670,10 +698,10 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
       camSlide=stepSlide(camSlide,slideWant,dt);slideV.copy(camSide).multiplyScalar(camSlide);desired.add(slideV)}
     // (K3) a lens that would sit in a low thing (a planter, a bench, a sign: the camera does not come in for them) rises
     // out over it (at once; back down slowly)
-    if(lookOver&&cameraGrid){camRise=easeDuck(camRise,cameraGrid.lift(desired),dt);desired.y+=camRise}
-    camera.position.lerp(desired,dt>=.5?1:Math.min(1,dt*12));
+    if(lookOver&&cameraGrid){camRise=easeDuck(camRise,cameraGrid.lift(desired),followSnap?1:dt,2.5,CAM_WAY.duckIn/* (task CM1) */);desired.y+=camRise}
+    camera.position.lerp(desired,dt>=.5||followSnap?1:Math.min(1,dt*12));followSnap=false;/* (task CM1) */
     // (K3) ...and however it got here, the line from his head to it passes under anything overhead (not through it)
-    if(lookOver&&cameraGrid){camOrigin.copy(pivot);cameraDelta.subVectors(camera.position,camOrigin);const L=cameraDelta.length(),ov=L>.35?firstOverHit(camOrigin,cameraDelta):null;if(ov){const h=duckHeight(camOrigin.y,camera.position.y,ov.d/L,ov.bottom,.12);if(h<camera.position.y)camera.position.y=h}}
+    if(lookOver&&cameraGrid){camOrigin.copy(pivot);cameraDelta.subVectors(camera.position,camOrigin);const L=cameraDelta.length(),ov=L>.35?firstOverHit(camOrigin,cameraDelta):null;if(ov){const h=duckHeight(camOrigin.y,camera.position.y,ov.d/L,ov.bottom,.12);if(h<camera.position.y)camera.position.y=dt>=.5?h:Math.max(h,camera.position.y-dt*3)/* (task CM1: it was put there at once) */}}
     // last word (blind runs 35-37: "the camera went inside a wall and everything was dots"): however the lens got here
     // (eased from a spot a turn has left, lifted over a hedge), nothing solid may stand between Zip's head and it; if
     // something does, the lens comes in short of it on the same line
@@ -700,7 +728,13 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
       lastZip.copy(zip.position);
       const k=stepShoulder(shoulder,dt,open,goal,side);
       if(Math.abs(k)>.001){const tanH=Math.tan(camera.fov*Math.PI/360)*camera.aspect;cameraDelta.subVectors(look,camera.position).applyAxisAngle(Y_AXIS,-shoulderTurn(k,tanH));look.copy(camera.position).add(cameraDelta)}}
-    /* (task P1-Y2, blind run 52 step 53: "why is the camera staring at the floor now?") however the lens got close and high (pulled in by a wall, lifted over a low thing), the follow view never looks further down than FOLLOW_VIEW.downMax: the aim rises instead */{const hx=look.x-camera.position.x,hz=look.z-camera.position.z,hh=Math.hypot(hx,hz),drop=camera.position.y-look.y,lim=Math.tan(FOLLOW_VIEW.downMax);if(drop>hh*lim){if(hh<.25){const f=Math.atan2(-Math.sin(yaw),-Math.cos(yaw));look.x=camera.position.x+Math.sin(f)*.6;look.z=camera.position.z+Math.cos(f)*.6;look.y=camera.position.y-.6*lim}else look.y=camera.position.y-hh*lim;viewClamped++}}camera.lookAt(look);fadeZipNear();
+    /* (task P1-Y2, blind run 52 step 53: "why is the camera staring at the floor now?") however the lens got close and high (pulled in by a wall, lifted over a low thing), the follow view never looks further down than FOLLOW_VIEW.downMax: the aim rises instead */{const hx=look.x-camera.position.x,hz=look.z-camera.position.z,hh=Math.hypot(hx,hz),drop=camera.position.y-look.y,lim=Math.tan(FOLLOW_VIEW.downMax);if(drop>hh*lim){if(hh<.25){const f=Math.atan2(-Math.sin(yaw),-Math.cos(yaw));look.x=camera.position.x+Math.sin(f)*.6;look.z=camera.position.z+Math.cos(f)*.6;look.y=camera.position.y-.6*lim}else look.y=camera.position.y-hh*lim;viewClamped++}}
+    /* (task CM1) the tilt the camera makes by itself is eased and slow (it went from level to 34 degrees down in .35 s as the lens came in and rose): the player's own tilt passes at once, and he never leaves the picture */
+    {const hh=Math.max(.05,Math.hypot(look.x-camera.position.x,look.z-camera.position.z));let want=Math.atan2(look.y-camera.position.y,hh);if(!dragging&&lineUp())want=Math.max(want,-Math.max(CAM_WAY.lineDown,pitch));
+      if(snap||!Number.isFinite(viewTilt))viewTilt=want;else{viewTilt-=pitch-tiltPitch;if(dragging)viewTilt+=(want-viewTilt)*(1-Math.exp(-dt*14));else{const most=CAM_WAY.tilt*dt;viewTilt+=T.MathUtils.clamp((want-viewTilt)*(1-Math.exp(-dt*7)),-most,most)}}tiltPitch=pitch;
+      const him=Math.atan2(pivot.y-.35-camera.position.y,Math.max(.05,Math.hypot(pivot.x-camera.position.x,pivot.z-camera.position.z))),room=camera.fov*Math.PI/360*CAM_WAY.keep;viewTilt=T.MathUtils.clamp(viewTilt,him-room,him+room);
+      look.y=camera.position.y+Math.tan(T.MathUtils.clamp(viewTilt,-1.35,1.35))*hh}
+    camera.lookAt(look);fadeZipNear();
     // (K5) a push means what the screen shows: the walk's bearing is the view's yaw (the yaw the view is kept parallel to;
     // a lens pulled in by a wall or lagging a step does not bend the walk)
     if(steady)facadeMoveYaw=yaw+roomSlip;

@@ -15,6 +15,7 @@ import { paintedTile, familyTile, pavingTile, streakTile, mistTile } from './pai
 import { graphicMineral } from '../graphic-material';
 import { ATTACK_TRADE } from '../worlds/first-words-opening';
 import { INWARD_WAY } from '../worlds/first-words-inward';
+import { pressFlat } from '../kit/press-flat';   // (task CM1)
 import { buildCourtPlace } from './court-place';
 
 // The first area as one district of a floating city (task C1), behind `?city=1`. Everything is data
@@ -479,6 +480,8 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     // (C2b) the free isles: one instanced draw per kind (each at its walking top, turned and scaled), their falls in one draw
     const isleStats: Record<string, number> = {}, fallGeos: T.BufferGeometry[] = [], mistGeos: T.BufferGeometry[] = [];
     const isleRims = new Map<string, [number, number][]>(), rimIsles: { kind: string; m: T.Matrix4; scale: number }[] = [];
+    const levelled = (geo: T.BufferGeometry, p: CityFreeIsle, top: number) => { const [kx, ky, kz] = sc3(p.scale), W = INWARD_WAY, m = new T.Matrix4().compose(new T.Vector3(p.at[0], p.at[1] - top * ky, p.at[2]), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), p.yaw), new T.Vector3(kx, ky, kz));   // (task CM1)
+      return pressFlat(geo, m, { ...W.level, circles: [...W.path, ...W.path2, ...W.beyond, ...W.level.ends, [...W.seal.centre, W.seal.r], [...W.seal.at, 1.6], [...W.pool.at, W.pool.rim]], hollow: [[...W.pool.at, W.pool.r + .1]] }); };
     for (const [k, m] of isleLoaded) {
       const g = CITY_GEN_ISLES[k], mat = isleMats.get(k)!, geo = genGeometry(m, KEEP[mat.name]); if (!geo) continue;
       pieces.set(`city-gen-${k}`, [{ geo, mat: mat.name }]);
@@ -487,8 +490,10 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
       const all = freeIsles.filter(p => p.isle === k); let t = 0;
       if (CITY_LANTERNS && k !== 'town-main') isleRims.set(k, rimOf(geo, g.top));
       const dOf = (p: typeof all[number]) => TT.byDistrict || CITY_SHADOW.noCast.includes(p.district ?? '') ? p.district ?? 'free-isles' : 'free-isles';   // (the rock that casts no city shadow keeps its own draw)
-      for (const d of [...new Set(all.map(dOf))]) {
-        const ps = all.filter(p => dOf(p) === d), im = new T.InstancedMesh(geo, mat, ps.length);
+      // (task CM1: he stood to the shins in the dunes by the seal) an isle that is walked is a draw of its own, its top level under the walk
+      const walked = (p: typeof all[number]) => INWARD_WAY.isles.some(i => i.isle === p.isle && i.at.every((v, j) => v === p.at[j]));
+      for (const [d, own] of [...new Set(all.filter(p => !walked(p)).map(dOf))].map(d => [d, null] as const).concat(all.filter(walked).map(p => [dOf(p), p] as never))  as [string, typeof all[number] | null][]) {
+        const ps = own ? [own] : all.filter(p => !walked(p) && dOf(p) === d), im = new T.InstancedMesh(own ? levelled(geo, own, g.top) : geo, mat, ps.length);
         im.name = `city:${d}:gen-${k}`; im.userData.city = true; im.userData.noCameraBlock = true; im.onBeforeRender = seeRenderer;
         const m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), sc = new T.Vector3();
         ps.forEach((p, i) => {

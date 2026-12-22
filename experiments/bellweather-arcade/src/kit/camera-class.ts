@@ -63,8 +63,10 @@ export function duckHeight(fromY: number, lensY: number, along: number, bottom: 
   return Math.max(fromY, fromY + (room - fromY) / along);
 }
 
-/** a duck (metres the lens drops): at once when more is needed, back slowly (rate per second) when less */
-export function easeDuck(was: number, want: number, dt: number, back = 2.5): number {
-  if (want >= was || dt >= .5) return want;
+/** a duck (metres the lens drops): at once when more is needed, back slowly (rate per second) when less; `into` (task CM1): the rate when more is
+ *  needed, for a caller that has seen it coming */
+export function easeDuck(was: number, want: number, dt: number, back = 2.5, into = Infinity): number {
+  if (dt >= .5 || (want >= was && into === Infinity)) return want;
+  if (want >= was) return was + (want - was) * (1 - Math.exp(-dt * into));
   return was + (want - was) * (1 - Math.exp(-dt * back));
 }

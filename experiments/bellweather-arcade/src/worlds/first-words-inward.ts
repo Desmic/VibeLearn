@@ -55,6 +55,9 @@ export const INWARD_WAY = {
   /** the seal's platform and the seal itself (it closes the way at `at`); `back`: where a lost duel sets him */
   seal: { centre: [2.5, -44.3] as [number, number], r: 3.5, at: [2.5, -47.7] as [number, number], back: [2.5, -38.4] as [number, number] },
   /** the way on, walkable once the seal is broken */
+  /** (task CM1) the isles' own tops are dunes: under the walk they are level at this height (just under his soles), `ease` m outside it they are
+   *  themselves again; `ends`: walked places the lists here do not hold (the landing, the bridges' ends) */
+  level: { y: .118, ease: .9, most: 1.2, fill: .4, ends: [[2.5, -19.6, 2.1], [2.5, -36.4, 1.4], [2.5, -41.2, 1.3]] as [number, number, number][] },
   beyond: [[2.5, -48.6, 1.2], [2.5, -50, 1.4], [2.5, -51.6, 1.4], [2.5, -53.2, 1.3], [2.5, -54.8, 1.1], [2.5, -56.4, 1.1], [2.5, -58, 1.1], [2.5, -59.6, 1.1]] as [number, number, number][],
 };
 
