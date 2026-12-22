@@ -5,6 +5,7 @@ import { fallingSheet } from '../kit/falling-sheet';
 import { lakeWallAddOns } from '../kit/wall-spray';
 import { LAKE_WATER, LAKE_SHAPE, WALL_FALL } from '../worlds/first-words-water';
 import { quality } from '../quality';
+import { clearSight } from '../canopy';   // (task GT1)
 import { OA_SHORE, OA_WALL, OA_TREE_LOOK, OA_BED_PAINT, OA_LAKE, OA_RAIL, OA_LAKE_LIFE, OA_PALETTE, OA_BENCH, OA_COURT_BODY, OA_VEIL_LOOK, OA_LIGHT_PATH } from '../worlds/first-words-city';
 
 // The opening area's painted things (task OA1, second pass; paintings 39 and 34). Built by court-place.ts:
@@ -211,6 +212,7 @@ export function leafCards(tree: T.Object3D, size: [number, number, number], pare
   // soft clusters of small flowers (the atlas's blossom dome) over the bodies, as painting 39's canopy; leaf clusters hang below
   const n = L.canopyCards;
   const geo = cardGeometry(ATLAS.blossom, true), mat = crownMat(tree.localToWorld(new T.Vector3(0, cy, 0)), Math.max(rx, rz) * k, sunN); mat.name = 'oa-tree-cards';
+  clearSight(mat, 'shrink', { near: [2.2, 4.4], side: [.9, 2] }); clearSight(bm, 'dither', { near: [.8, 2.6] });   // (task GT1, AV4-N01) the crown gives way round the lens and on its line to him, as the old court tree's did: on the walk to the bell it filled the picture
   const cards = new T.InstancedMesh(geo, mat, n); cards.name = 'oa-tree-cards'; cards.castShadow = true; cards.receiveShadow = true;
   const hangs = new T.InstancedMesh(cardGeometry(ATLAS.leafClump, true), cardMat(), L.hang); hangs.name = 'oa-tree-hangers'; hangs.castShadow = true;
   let i = 0;

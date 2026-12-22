@@ -141,6 +141,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   let goalT = 0;
   // voiced lines (kit/voice.ts): a speaker's line plays from where they stand (panned, quieter far away)
   let voice: Voice | null = null, zipClarity = 1;
+  let plain: string | null = null; const plainFx = (who?: string) => plain !== null && who === plain ? { fx: 'none' as const } : {};   // (task GT1, G02) the speaker whose clips play as recorded, with no effect on them
   // each speaker's latest line: their face talks and feels it (kit/face-rig.ts via townsfolk-rig.ts)
   const lines = new Map<string, { text: string; at: number; len: number; silent: boolean; feel: string | null }>();
   let cardWho = '';
@@ -250,7 +251,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
   /** a passing line's voice, the first time it shows (seconds it lasts, 0 when silent) */
   const speakBark = (b: Bark) => {
     if (b.spoke || !voice?.has(b.who, b.text)) return 0;
-    b.spoke = true; b.voiced = true; void voice.play(b.who, b.text, { channel: 'bark', clarity: b.tone === 'static' ? 0 : zipClarity, ...placeVoice(b.at?.()) });
+    b.spoke = true; b.voiced = true; void voice.play(b.who, b.text, { channel: 'bark', clarity: b.tone === 'static' ? 0 : zipClarity, ...(b.tone === 'static' ? {} : plainFx(b.who)) /* (task GT1, G02) */, ...placeVoice(b.at?.()) });
     const d = voice.duration(b.who, b.text); b.t = Math.max(b.t, d + .5); return d;
   };
   const showToast = (text: string, ms: number, rank: ToastRank) => {
@@ -404,6 +405,7 @@ export function buildGuide(scene: T.Scene, host: HTMLElement, camera: T.Camera, 
     setVoice(v: Voice | null) { voice = v; },
     /** how clear Zip's (robot) voice is: 0 broken … 1 clean */
     set zipClarity(k: number) { zipClarity = k; },
+    set plainVoice(who: string | null) { plain = who; },   // (task GT1, G02)
     /** say a line aloud from a point in the world without a bubble (townsfolk greetings): seconds it lasts, 0 if unvoiced */
     speakAt(speaker: string, text: string, at: T.Vector3) { said(speaker, text); if (!voice?.has(speaker, text)) return 0; const position = placeVoice(at);
       // (AV3 put the folk1 testing-tower line at .2, about 14 dB down; task GL1: Astra then heard the next passer, ~259 s, about

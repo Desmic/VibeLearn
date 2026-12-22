@@ -82,7 +82,27 @@ export const FIRST_RUN = {
   /** the end: the Gate at Blossom (after the third open problem is crossed: `wait` s), the walk, the lab over a dark screen */
   /** (task PL4) after the seal opens: the veil comes when he walks onto the way on (`onto`: z), or `wait` s later */
   end: { wait: 9, onto: -55.2, white: .9, near: 3.6, ask: 14, dark: 2.2,
-    lab: [['Gus', 'He\'s still learning. Once we ship him, that stops.'], ['Pim', 'Don\'t tell him.']] as [string, string][], each: 3.4 },
+    lab: [['Gus', 'He\'s still learning. Once training ends, that stops.'], ['Pim', 'Don\'t tell him.']] as [string, string][], each: 3.4 },   // (task RP1)
+  /** (task GT1, AV4-G01, G03) the crossing to the Gate, the arrival and the last picture: one sequence, the player held in it. Seconds and metres.
+   *  `cross`: he walks on over the way into the light (`to`: x, z), the lens after him (`glide` s from the player's own view), and the white comes
+   *  up over `white` s, `at` s in. `walk`: on the isle he comes up the path from `from` to `to` (x, z) at `speed` m/s (`pace`: the walking clip's
+   *  rate for a metre a second). `light`: the white goes down over `down` s, `at` s after he is there. The shots start at `at` s: `pos` is from
+   *  him (`by: 'zip'`) or in the world, `end` the same at the shot's end, `look` in the world or from him; `lens` vertical degrees. `ask`: when
+   *  the Gate speaks; after the near shot of his answer the lens goes back (over `out` s) to the wide of the two, held until `dark` s after the answer began */ // (task GT1)
+  gate: {   // (task GT1)
+    cross: { to: [2.5, -63] as [number, number], speed: 1.35, glide: 1.6, at: .9, white: 1.5, back: 2.3, side: .6, up: 1.4, lookUp: 1.75, lens: 46 },   // (task GT1)
+    walk: { from: [-.3, 57.2] as [number, number], to: [-.3, 49.7] as [number, number], speed: 1.25, pace: .8 },   // (task GT1)
+    light: { at: .2, down: 2.6 }, ask: 7.2, out: 2.2, dark: 7.4,   // (task GT1)
+    shots: [   // (task GT1)
+      { id: 'behind', at: 0, by: 'zip', pos: [1.0, .7, 3.4] as V3, end: [.75, 1.25, 2.6] as V3, look: [0, 2.0, 46] as V3, lookEnd: [0, 2.3, 46] as V3, lens: 46, secs: 3.4 },   // (task GT1)
+      { id: 'face', at: 3.4, by: 'zip', pos: [-.95, 1.2, -2.5] as V3, end: [-.7, 1.28, -1.9] as V3, lookZip: [.12, 1.3, 0] as V3, lens: 32, secs: 2.9 },   // (task GT1)
+      { id: 'two', at: 6.3, by: 'zip', pos: [1.25, .95, 2.5] as V3, end: [1.05, 1.05, 2.1] as V3, look: [.1, 2.15, 46.3] as V3, lens: 48, secs: 5 },   // (task GT1)
+    ] as { id: string; at: number; by: 'zip' | 'world'; pos: V3; end: V3; look?: V3; lookEnd?: V3; lookZip?: V3; lens: number; secs: number }[],   // (task GT1)
+    wide: { pos: [0, 1.7, 55.2] as V3, end: [0, 1.85, 55.8] as V3, look: [0, 1.9, 46] as V3, lens: 36, secs: 6 },   // (task GT1)
+    /** the last picture, after the lab: he has gone through the Gate and goes on; the lens rises behind him in its arch; then the game's name */ // (task GT1)
+    last: { up: .9, from: [0, 46.4] as [number, number], to: [0, 43.7] as [number, number], speed: .75, pos: [.75, .85, 50.6] as V3, end: [.3, 1.35, 51.4] as V3, look: [0, 1.75, 43] as V3, lookEnd: [0, 1.95, 43] as V3, lens: 40, secs: 14,   // (task GT1)
+      name: ['Bellweather', 'The First Words'] as [string, string], nameAt: 4.2, nameIn: 1.8 },   // (task GT1)
+  },   // (task GT1)
   /** (task WO1) his speech comes back as the seal opens, and the first thing he says aloud afterwards is felt. `back` s after
    *  the seal gives, his voice and all his words return (his patterns and ring wake; his face: `wonder`, then his own after
    *  `settle` s); the place holds its breath (the court's quiet goes to `hush` over `hushIn` s) and stays so until the first

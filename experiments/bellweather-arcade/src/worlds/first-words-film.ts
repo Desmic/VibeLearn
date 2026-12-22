@@ -184,10 +184,10 @@ export const FILM = {
  *  some borrowed; two names beside it; then the two lines (FIRST_RUN.end.lab) in the lab's plain face. Seconds from its start. */
 export const LAB_END = {
   /** fade up from black, the slow push in to the monitor, the lines, the fade out, the end */
-  open: [0, 1.6] as [number, number], push: [0, 12.5] as [number, number], lines: [3.4, 7.2], clear: 11.0, out: [11.2, 12.6] as [number, number], done: 12.8,
+  /* (task GT1, AV4-G03: a tighter cut; the dark at its end no longer than a breath) */ open: [0, 1.0] as [number, number], push: [0, 10.5] as [number, number], lines: [2.0, 5.6], clear: 9.0, out: [9.0, 9.6] as [number, number], done: 9.7,
   /** the lens: from the door side of the desk to over the keyboard (room frame: the monitor's screen centre is at 0, 1.2, -1.3) */
-  from: { p: [.7, 1.45, 1.1] as V3, l: [.02, 1.12, -1.3] as V3, fov: 46 },
-  to: { p: [.04, 1.24, -.5] as V3, l: [0, 1.2, -1.3] as V3, fov: 46 },
+  /* (task GT1, AV4-G03: was p [.7, 1.45, 1.1]: the names too small to read, and the papers on the desk passed under the first line) */ from: { p: [.34, 1.36, .3] as V3, l: [.03, 1.23, -1.3] as V3, fov: 46 },
+  /* (task GT1: was p [.04, 1.24, -.5], l [0, 1.2, -1.3]: the ring's foot and its words came down over the two lines) */ to: { p: [.04, 1.22, -.2] as V3, l: [0, 1.06, -1.3] as V3, fov: 46 },
   /** where the room is in the game's world: far above the city, closed; the game's own world is hidden while the shot runs */
   at: [0, 3200, 0] as V3,
   /** the words on the ring if the play has none to give (his own, then the borrowed ones) */

@@ -228,14 +228,17 @@ export function buildFirstRun(o: FirstRunOpts) {
   o.host.appendChild(labBox);
   let gateT = -1, asked = false, sealOpenAt = -1;
   // the veil's opacity is driven by the run's own clock (CSS transitions do not run in every capture mode)
-  let veilK = 0, veilTo = 0, veilRate = 1 / .9; const labLines: { el: HTMLElement; k: number }[] = [];
+  let veilK = 0, veilTo = 0, veilRate = 1 / .9; const labLines: { el: HTMLElement; k: number; secs?: number /* (task GT1) */ }[] = [];
   const setVeil = (to: number, secs: number, colour?: string) => { if (colour) veil.style.background = colour; veilTo = to; veilRate = 1 / Math.max(.05, secs); };
   const toGate = () => {
-    setVeil(1, F.end.white, '#fff');
-    later(F.end.white + .1, () => {
-      o.enterIsland(o.isle.cameraBlockers); const L = o.isle.landing, Gt = o.isle.gateAt; clearIsle();
-      const yaw = Math.atan2(-(Gt.x - (L.x - 1.2)), -(Gt.z - (L.z - 1.4))); o.teleport(L.x - 1.2, L.z - 1.4, yaw);
-      setVeil(0, 1.2); phase = 'gate'; gateT = 0;
+    const C = GW.cross, z = o.zip(); holdPlayer(); if (near.on) { near.on = false; near.drift = false; near.pending = false; faceUntil = 0; setLens(null); clearOf(null); }   // (task GT1)
+    crossDir.set(C.to[0] - z.x, 0, C.to[1] - z.z).normalize(); crossFrom.copy(z); crossT = 0; openAt = -1; glideFrom(C.glide); strollTo(C.to[0], C.to[1], C.speed, false);   // (task GT1)
+    o.teleport(z.x, z.z, Math.atan2(-crossDir.x, -crossDir.z)); later(C.at, () => setVeil(1, C.white, '#fff'));   // (task GT1)
+    later(C.at + C.white + .1, () => {   // (task GT1)
+      o.enterIsland(o.isle.cameraBlockers); clearIsle(); const Wk = GW.walk;   // (task GT1)
+      o.scene.traverse(x => { if (x.userData.fade && Math.hypot(x.position.x - o.isle.gateAt.x, x.position.z - o.isle.gateAt.z) < .1) x.userData.shotSubject = true; });   // (task GT1) the Gate is in the picture in all of these: it never thins out for the lens
+      o.teleport(Wk.from[0], Wk.from[1], Math.atan2(-(Wk.to[0] - Wk.from[0]), -(Wk.to[1] - Wk.from[1]))); crossT = -1; phase = 'gate'; gateT = 0; strollTo(Wk.to[0], Wk.to[1], Wk.speed, true);   // (task GT1)
+      o.zipLook?.(o.isle.gateAt.clone().setY(o.zip().y + 2.9)); later(GW.light.at, () => setVeil(0, GW.light.down)); later(GW.shots[1].at - .3, () => express('wonder', .8)); later(GW.shots[2].at, () => express(null, 1.4));   // (task GT1)
     });
   };
   /** (task PL4) nothing of the old game at the Gate: the notice boards and their lights, the satchel's pedestal, the relay,
@@ -250,15 +253,40 @@ export function buildFirstRun(o: FirstRunOpts) {
   };
   const ask = () => { if (asked) return; asked = true;
     // (task WO1) if he has said nothing since his voice came back, this answer is the first thing he says aloud
-    const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const first = aloudArmed, gAt = o.isle.gateAt.clone().setY(o.zip().y); aloud(gAt, () => { const a = o.bark('gate_ask', 'answer', 2.4);
-      later(Math.max(2.4, a) + F.end.dark + (first ? A.breathe : 0), () => { setVeil(1, 1.6, '#000'); phase = 'end'; quietTo = 1; quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
+    const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const first = aloudArmed, gAt = o.isle.gateAt.clone().setY(o.zip().y); aloud(gAt, () => { const a = o.bark('gate_ask', 'answer', 2.4); void first; answerT = 0; o.zipLook?.(null);   // (task GT1)
+      later(Math.max(GW.dark, a + 3), () => { setVeil(1, .9, '#000'); /* (task GT1) */ phase = 'end'; quietTo = 1; quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
         // (round 2, FL1) the lab's own shot (a monitor in a dim room, the two lines in it) in place of the text over black
         const LAB = (window as unknown as { __vlLab?: { play?: (id?: string) => void; onDone?: (() => void) | null; playing?: boolean } }).__vlLab;
-        if (LAB?.play && !/[?&]lab=0\b/.test(location.search)) { later(1.7, () => { LAB.onDone = () => { labDone = true; }; LAB.play!(); }); return; }
+        if (LAB?.play && !/[?&]lab=0\b/.test(location.search)) { later(1, () => { inLab = true; LAB.onDone = () => { labDone = true; lastPicture(); }; LAB.play!(); }); /* (task GT1) */ return; }
         F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }, gAt); }); };
 
   let labDone = false;
   // (round 2, ZC4) Zip's named faces, and a near lens on his face for the two moments that need it read (the first making;
+  // (task GT1, AV4-G01: the Gate was a cut to a bright wide that then held 15 s with nothing moving) the crossing and the arrival are one
+  // sequence (F.gate), and the player is held in it: he walks on into the light, the light goes down on him walking up to the Gate, the
+  // lens goes with him, comes round to his face, and stands behind him for the two of them when it speaks
+  const GW = F.gate; let gateHeld = false, crossT = -1, endT = -1, inLab = false, gateId = '', gateCut = 0;   // (task GT1)
+  const gateV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 60, raw: true, shake: 0 }, crossDir = new T.Vector3(), crossFrom = new T.Vector3(), gA = new T.Vector3(), gB = new T.Vector3();   // (task GT1)
+  const stroll = { on: false, to: new T.Vector3(), speed: 1, free: false };   // (task GT1) a walk of his own: his place moved at `speed` on his walking clip, his feet held by his own foot lock
+  const legs = (on: boolean, speed = 1) => (window as unknown as { __vlZipV3?: { act?: (n: string | null, o?: object) => void } | null }).__vlZipV3?.act?.(on ? 'Walk' : null, on ? { loop: true, speed: speed * GW.walk.pace, blend: .35 } : { blend: .5 });   // (task GT1)
+  const strollTo = (x: number, z: number, speed: number, free: boolean) => { stroll.on = true; stroll.to.set(x, 0, z); stroll.speed = speed; stroll.free = free; legs(true, speed); };   // (task GT1)
+  const tickStroll = (dt: number) => { if (!stroll.on) return; const z = o.zip(), dx = stroll.to.x - z.x, dz = stroll.to.z - z.z, d = Math.hypot(dx, dz), step = Math.min(d, stroll.speed * dt), nx = z.x + dx / (d || 1) * step, nz = z.z + dz / (d || 1) * step;   // (task GT1)
+    if (d < .02 || (!stroll.free && !o.walkable(nx, nz))) { stroll.on = false; legs(false); return; } z.x = nx; z.z = nz; };   // (task GT1)
+  const glideFrom = (secs: number, rise = 0) => (play() as unknown as { glide?: LensGlide } | null)?.glide?.start(secs, rise);   // (task GT1)
+  const holdPlayer = () => { gateHeld = true; o.host.classList.add('cutscene'); sayCanvas(false); (document.activeElement as HTMLElement | null)?.blur?.(); const d = dream(); if (d?.line.isOpen) d.line.close(false); };   // (task GT1)
+  /** the held lens of the crossing, the arrival, his answer's wide and the last picture; null when none of them is on */ // (task GT1)
+  const gateNow = (): Shot | null => {   // (task GT1)
+    if (inLab) return gateV; const z = o.zip();   // (task GT1: the lab holds the lens itself)
+    const set = (id: string, lens: number, cutIt: boolean) => { if (gateId !== id) { gateId = id; if (cutIt) gateCut = ++cut; else gateCut = cut; } gateV.cut = gateCut; setLens(lens); };   // (task GT1)
+    const mix = (out: T.Vector3, a: V3, b: V3, k: number, from?: T.Vector3) => { out.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k); if (from) out.add(from); return out; };   // (task GT1)
+    const eased = (t0: number, secs: number) => { const u = Math.min(1, Math.max(0, t0 / secs)); return u * (2 - u); };   // (task GT1)
+    if (endT >= 0) { const L = GW.last, k = eased(endT, L.secs); mix(gateV.pos, L.pos, L.end, k); mix(gateV.look, L.look, L.lookEnd, k); set('last', L.lens, true); return gateV; }   // (task GT1)
+    if (answerT > 1) { const W2 = GW.wide; if (gateId !== 'wide') { wideAt = answerT; glideFrom(GW.out); } const k = eased(answerT - wideAt, W2.secs); mix(gateV.pos, W2.pos, W2.end, k); gateV.look.set(...W2.look); set('wide', W2.lens, true); return gateV; }   // (task GT1)
+    if (gateT >= 0) { let s = GW.shots[0]; for (const x of GW.shots) if (gateT >= x.at) s = x; const k = Math.min(1, (gateT - s.at) / s.secs), from = s.by === 'zip' ? gA.set(z.x, z.y, z.z) : undefined;   // (task GT1)
+      mix(gateV.pos, s.pos, s.end, k, from); if (s.lookZip) gateV.look.set(...s.lookZip).add(gB.copy(z)); else mix(gateV.look, s.look!, s.lookEnd ?? s.look!, k); set(s.id, s.lens, true); return gateV; }   // (task GT1)
+    if (crossT >= 0) { const C = GW.cross; side.set(-crossDir.z, 0, crossDir.x); gateV.pos.copy(crossFrom).lerp(z, .8).addScaledVector(crossDir, -C.back).addScaledVector(side, C.side).setY(z.y + C.up); gateV.look.copy(z).addScaledVector(crossDir, 5).setY(z.y + C.lookUp); set('cross', C.lens, true); return gateV; }   // (task GT1)
+    return null; };   // (task GT1)
+  let answerT = -1, wideAt = 0;   // (task GT1) s since his answer began
   // the loss after the Warden takes the words): ~1.3 m off, face-on, about two seconds, then the lens goes back
   const express = (n: string | null, s?: number) => (window as unknown as { __vlZipV3?: { express?: (n: string | null, s?: number) => void } | null }).__vlZipV3?.express?.(n, s);
   const faceV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 }; let faceUntil = 0; const faceTo = new T.Vector3();
@@ -267,6 +295,12 @@ export function buildFirstRun(o: FirstRunOpts) {
     // The first creation moves. Play holds its two-shot on the game clock until Zip walks away.
     if (phase === 'play') {
       const maker = play() as { frameMaking?: (shot: Shot) => boolean } | null;
+  /** (task GT1, AV4-G03) the lab's shot over: not black but him, gone through the Gate and going on, not knowing; the world's sound back, the name over the picture as it holds */
+  const lastPicture = () => { const L = GW.last; const ll = document.querySelector<HTMLElement>('.vl-lab-layer'); if (ll) ll.style.display = 'none'; inLab = false; endT = 0;   // (task GT1)
+    o.host.classList.add('cutscene'); o.teleport(L.from[0], L.from[1], Math.atan2(-(L.to[0] - L.from[0]), -(L.to[1] - L.from[1]))); o.zipLook?.(null); strollTo(L.to[0], L.to[1], L.speed, true);   // (task GT1)
+    setVeil(0, L.up); quietTo = 0; quietRate = 1 / 2.5; o.music?.hold?.(1, 2.5);   // (task GT1)
+    const n = document.createElement('div'); n.style.cssText = 'opacity:0;font-family:Fraunces,Georgia,serif;font-weight:600;color:#fffaf0;text-shadow:0 2px 22px #ffcf7a99,0 2px 5px #0009;line-height:1.15'; n.innerHTML = `<div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(#1a1030d9,#1a103099 24%,#1a103000 56%)"></div><div style="font-size:clamp(34px,11vh,104px)">${L.name[0]}</div><div style="font-size:clamp(15px,4.2vh,40px);letter-spacing:.04em;margin-top:.25em">${L.name[1]}</div>`;   // (task GT1)
+    later(L.nameAt, () => { labBox.style.justifyContent = 'flex-start'; labBox.style.paddingTop = '9vh'; labBox.appendChild(n); labLines.push({ el: n, k: 0, secs: L.nameIn }); }); };   // (task GT1)
       return maker?.frameMaking?.(faceV) ? faceV : null;
     }
     if (performance.now() / 1000 > faceUntil) { if (near.on) { near.on = false; near.drift = false; faceV.rate = 3; setLens(null); clearOf(null); } return null; }
@@ -480,9 +514,9 @@ export function buildFirstRun(o: FirstRunOpts) {
     /** (test) the lab's shot has ended */
     get labDone() { return labDone; },
     /** the scene holds the player (no moving, no saying) */
-    get frozen() { return phase === 'scene' || phase === 'end'; },
+    get frozen() { return phase === 'scene' || phase === 'end' || gateHeld /* (task GT1) */; },
     get state() { return state; },
-    get shot(): Shot | null { return faceNow() ?? openNow() /* (task PS1) */ ?? (phase === 'scene' && shotId ? shotV : null); },
+    get shot(): Shot | null { return faceNow() ?? openNow() /* (task PS1) */ ?? gateNow() /* (task GT1) */ ?? (phase === 'scene' && shotId ? shotV : null); },
     /** (task PL4) while his ring is open by the pool or at the seal, the camera comes in behind him, low, looking past him at
      *  what the ring is about (the locks over the water, or the seal), so the beads, the ring and the ghosts read at 844x390 */
     get lean(): Shot | null {
@@ -579,13 +613,14 @@ export function buildFirstRun(o: FirstRunOpts) {
       state.quiet = quietTo > state.quiet ? Math.min(quietTo, state.quiet + dt * quietRate) : Math.max(quietTo, state.quiet - dt * quietRate);
       tickLifts(dt);
       if (veilK !== veilTo) { veilK = veilTo > veilK ? Math.min(veilTo, veilK + dt * veilRate) : Math.max(veilTo, veilK - dt * veilRate); veil.style.opacity = (veilK * veilK * (3 - 2 * veilK)).toFixed(3); }
-      for (const l of labLines) if (l.k < 1) { l.k = Math.min(1, l.k + dt / 1.2); l.el.style.opacity = l.k.toFixed(3); }
+      for (const l of labLines) if (l.k < 1) { l.k = Math.min(1, l.k + dt / (l.secs ?? 1.2 /* (task GT1) */)); l.el.style.opacity = l.k.toFixed(3); }
       if (phase === 'after' && sealOpenAt >= 0 && veilTo === 0 && t >= aloudUntil /* WO1: never across his first word aloud */) { const z = o.zip(); if (z.z < F.end.onto || (t - sealOpenAt > (aloudArmed ? A.silent : F.end.wait) && t >= aloudUntil + (released ? A.linger : 0))) { sealOpenAt = -1; toGate(); } }
-      if (phase === 'gate') { gateT += dt; const z = o.zip(), Gt = o.isle.gateAt; if (!asked && (Math.hypot(z.x - Gt.x, z.z - Gt.z) < F.end.near || gateT > F.end.ask)) ask(); }
+      tickStroll(dt); if (crossT >= 0) crossT += dt; if (endT >= 0) endT += dt; if (answerT >= 0) answerT += dt;   // (task GT1)
+      if (phase === 'gate') { gateT += dt; if (!asked && gateT > GW.ask) ask(); }   // (task GT1)
       (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
     },
   };
-  const dbg = { get phase() { return phase; }, get labDone() { return labDone; }, get t() { return +sceneT.toFixed(2); }, get step() { return STEPS[stepI - 1]?.id ?? null; }, get caught() { return caught; }, get playT() { return +playT.toFixed(1); }, come, gate: () => { phase = 'after'; toGate(); }, shots: F.shots, place: (id: string) => { cut++; placeShot(id); shotV.cut = cut; }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } }, /** (CS2) the look round being taken ahead of the near shot */ get look() { return Object.values(jobs).map(j => ({ mode: j.mode, done: j.done, ms: +j.ms.toFixed(1), worst: +j.worst.toFixed(1), slices: j.slices, hits: [...j.hits.values()].join(' '), solids: j.solids, tris: j.tris.length / 9, balls: j.balls.length })); }, /** (CS2) the near shot's choice */ get face() { return near.info ? { on: near.on, ...near.info } : null; } };
+  const dbg = { get phase() { return phase; }, get labDone() { return labDone; }, /** (GT1) */ get gateShot() { return { shot: gateId, cross: +crossT.toFixed(2), t: +gateT.toFixed(2), answer: +answerT.toFixed(2), end: +endT.toFixed(2) }; }, get veil() { return +veilK.toFixed(2); }, get t() { return +sceneT.toFixed(2); }, get step() { return STEPS[stepI - 1]?.id ?? null; }, get caught() { return caught; }, get playT() { return +playT.toFixed(1); }, come, gate: () => { phase = 'after'; toGate(); }, shots: F.shots, place: (id: string) => { cut++; placeShot(id); shotV.cut = cut; }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } }, /** (CS2) the look round being taken ahead of the near shot */ get look() { return Object.values(jobs).map(j => ({ mode: j.mode, done: j.done, ms: +j.ms.toFixed(1), worst: +j.worst.toFixed(1), slices: j.slices, hits: [...j.hits.values()].join(' '), solids: j.solids, tris: j.tris.length / 9, balls: j.balls.length })); }, /** (CS2) the near shot's choice */ get face() { return near.info ? { on: near.on, ...near.info } : null; } };
   (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
   void P;
   return api;

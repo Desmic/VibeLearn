@@ -329,7 +329,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     // the bells too (run 36: "the bells blocked the camera completely"): between the lens and Zip they thin out like the frame
     // (once per material: the five bells share one, and a second clearSight on it breaks its shader)
     const seen = new Set<T.Material>();
-    model.traverse(c => { const m = c as T.Mesh, mat = m.material as T.Material; if (m.isMesh && /^(Frame|Pennants|Bell|Rope)/.test(m.name) && !seen.has(mat)) { seen.add(mat); clearSight(mat, 'dither'); } });
+    model.traverse(c => { const m = c as T.Mesh, mat = m.material as T.Material; if (m.isMesh && /^(Frame|Pennants|Bell|Rope)/.test(m.name) && !seen.has(mat)) { seen.add(mat); clearSight(mat, 'dither', { near: [.9, 2.8] } /* (task GT1, AV4-N02: a bell 1.6 m from the lens filled a third of the picture; was .5 to 1.5) */); } });
     const hung = [0, 1, 2, 3, 4].map(i => model.getObjectByName('Bell' + i)).filter((b): b is T.Object3D => !!b);
     // (task W) signal bells: brass outside, light inside; a ring pulses light out across the sky (kit/signal-bells.ts)
     const bm = hung[0] ? (((hung[0] as T.Mesh).isMesh ? hung[0] : hung[0].getObjectByProperty('isMesh', true)) as T.Mesh | undefined)?.material as T.Material | undefined : undefined;
@@ -2123,6 +2123,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       else if (beat === 'spark' && guiding && spark.visible && !g.cardOpen) swallow.fly('guide', dt, still, z, z, hopT >= 0 ? hopTo : sparkHome, lightPath);
       else if (beat === 'fly' && boatRef && t - escortStart < 3.8) swallow.escort(boatRef, t - escortStart, still);
       else swallow.hide();
+      g.plainVoice = beat === 'run' ? 'Zip' : null;   // (task GT1, G02) in the new level his one voiced line comes with his voice given back: as recorded (its direction: "no machine left in it"). It had the old game's skiff value (.3): ring modulation, a 17-step crush, dropped syllables, hiss
       g.zipClarity = ending >= 0 ? ZIP_CLARITY.ending : beat === 'chime-done' ? ZIP_CLARITY.done : beat.startsWith('chime') ? ZIP_CLARITY.chime : beat === 'loom-done' || beat === 'to-chime' ? ZIP_CLARITY.loom : beat === 'meet' ? ZIP_CLARITY.meet : ZIP_CLARITY.skiff;   // his voice clears as engine pieces return (P1-S: and is whole at the end)
       const sky = beat === 'fly' || beat === 'isle' || beat.startsWith('loom') || beat === 'to-loom' || beat === 'to-chime' || beat.startsWith('chime');
       if (festival) {
