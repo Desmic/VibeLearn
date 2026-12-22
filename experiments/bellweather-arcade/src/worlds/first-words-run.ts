@@ -7,7 +7,11 @@ type V3 = [number, number, number];
 export const FIRST_RUN = {
   /** (task PL4) the camera while his ring is open: how far behind him (m), to his side, how high; its look: how far toward what
    *  the ring is about (0 … 1), how high */
-  lean: { back: 2.8, side: 2.6, up: 2.1, toward: .3, lookUp: 1.55, west: 1, walk: .6, still: .7 },
+  /** (task PS1) the wide as the seal gives: `back` m behind him and `right` of the line to the way on (`to`: x, z), `up` m; looking `ahead` m past him, `aim` to the right, `lookUp` high; it drifts in `drift` m over `secs` s and is left when he has gone `leave` m */
+  opened: { to: [2.5, -54] as [number, number], back: 4.2, right: 1.5, up: 1.75, ahead: 4, aim: .2, lookUp: 1.7, drift: .7, secs: 5, leave: 1.1 },
+  lean: { back: 2.8, side: 2.6, up: 2.3, toward: .06, lookUp: 1.45, /* (task PS1: he stands mid-frame, what follows his last word has the right of it; was up 2.1, toward .3, lookUp 1.55) */ west: 1, walk: .6, still: .7,
+    /** (task PS1, AV4 S01) at the seal the lens stands straight behind him down the way, so the door, the disc and the sleeper are all in the picture from where each is spoken to; from his side it looked past the door, or through it */
+    seal: { back: 4, up: 2.35, toward: .1, lookUp: 1.6 } },
   /** the hand-over: Zip at the court pool, facing into the court; the say line opens `line` s after the start */
   start: { zip: [-1.2, 5.6] as [number, number], yaw: -.35 /* (21 Dec, from FL2's four trials) the wall of water in the right third of the first view, the great tree's crown top left */, line: 1.2 },
   /** far over the lake during the morning: a pale still figure (from `after` s), small, where (m) and how much of him */

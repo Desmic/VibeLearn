@@ -6,7 +6,7 @@ import { addWalkRegion } from '../facade';
 import { glyph, setHolo } from '../kit/holo';
 import { glowTexture } from '../kit/letter-creature';
 import { ghostsOf, readable, wordsOf, type Ghost } from '../kit/inward-rules';
-import { inwardRing, lockOfLight, type LockOfLight } from '../kit/inward-ring';
+import { inwardRing, litWord, lockOfLight, viewAt, type LitWord, type LockOfLight } from '../kit/inward-ring';
 import { INWARD, INWARD_WAY, INWARD_LINES, SEAL, type InwardSource } from '../worlds/first-words-inward';
 
 // The way after the gap (task PF3): a path to a quiet place by the water, where Zip looks inward (the ring, three locks,
@@ -35,6 +35,8 @@ export interface MadePerson { root: T.Group; act: ((bones: Record<string, T.Bone
 /** the things by the water and by the seal as made things: the frog is a letter creature, the lily a painted flower on its
  *  pad, the boat the painted boat, the heron a tall painted bird, the fisher a townsperson sat on a stool with a rod, the
  *  sleeper one lying on the painted bench; the reeds and the door stay shapes (they are the place, not speakers to meet) */
+/** (task PS1, AV4 N06) a thing that comes between the lens and him, or fills the lens as he passes, fades (src/occluders.ts by the tag) */
+const clears = (x: T.Object3D, halfW: number, y1: number) => { x.userData.fade = { halfW, y0: 0, y1 }; return x; };
 export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['makers']>, seed: number): { obj: T.Group; top: number; anim: (t: number, poke: number) => void } | null {
   const gr = new T.Group(); gr.name = 'inward-' + look; let last = -1;
   const sit = (lie: boolean) => (b: Record<string, T.Bone>) => {
@@ -60,8 +62,8 @@ export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['m
   }
   if (look === 'heron') {
     const b = mk.thing('bird'); if (!b) return null; const bb = new T.Box3().setFromObject(b), h = Math.max(.1, bb.max.y - bb.min.y);
-    b.scale.multiplyScalar(1.1 / h); b.position.y = .75; gr.add(b);
-    for (const s of [-1, 1]) { const leg = new T.Mesh(new T.CylinderGeometry(.014, .014, .8, 6), lam('#3e3a44')); leg.position.set(0, .4, s * .07); gr.add(leg); }
+    b.scale.multiplyScalar(1.1 / h); b.position.y = .75; const all = new T.Group(); all.add(b); gr.add(clears(all, .7, 2));
+    for (const s of [-1, 1]) { const leg = new T.Mesh(new T.CylinderGeometry(.014, .014, .8, 6), lam('#3e3a44')); leg.position.set(0, .4, s * .07); all.add(leg); }
     return { obj: gr, top: 2.1, anim: (t, poke) => { b.rotation.y = Math.sin(t * .3) * .3 + Math.sin(Math.min(1, poke) * Math.PI) * .5; b.position.y = .75 + Math.sin(t * 1.7) * .02; } };
   }
   if (look === 'fisher' || look === 'sleeper') {
@@ -69,8 +71,8 @@ export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['m
     const lie = look === 'sleeper';
     const seat = mk.thing(lie ? 'bench' : 'stool'); if (seat) { if (!lie) seat.scale.multiplyScalar(.8); gr.add(seat); }
     p.root.position.set(0, 0, lie ? -.05 : -.05); gr.add(p.root); p.setBase('Idle'); p.act = sit(lie); if (lie) p.feel('eased');
-    if (!lie) { const pole = new T.Mesh(new T.CylinderGeometry(.01, .018, 2.2, 6), lam('#6b4a2e')); pole.position.set(.28, 1.1, .95); pole.rotation.x = 1.05; gr.add(pole);
-      const line = new T.Mesh(new T.CylinderGeometry(.004, .004, 1.3, 4), lit('#ffffff', 1)); line.position.set(.28, .95, 1.9); gr.add(line); }
+    if (!lie) { const pole = new T.Mesh(new T.CylinderGeometry(.01, .018, 2.2, 6), lam('#6b4a2e')); const rod = new T.Group(); rod.position.set(.28, 0, .95); pole.position.set(0, 1.1, 0); pole.rotation.x = 1.05; rod.add(pole);
+      const line = new T.Mesh(new T.CylinderGeometry(.004, .004, 1.3, 4), lit('#ffffff', 1)); line.position.set(0, .95, .95); rod.add(line); gr.add(clears(rod, 1.1, 2)); }
     return { obj: gr, top: lie ? 1.45 : 1.85, anim: (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; p.update(dt, 0, false, lie ? .9 : 0); void poke; } };
   }
   return null;
@@ -78,6 +80,31 @@ export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['m
 const lit = (c: string, k = 1.3) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), toneMapped: false });
 const lam = (c: string) => new T.MeshLambertMaterial({ color: c });
 const glowSprite = (c: string, size: number, op = .7) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: c, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: op })); s.scale.setScalar(size); return s; };
+
+/** (task PS1) the keeper's lodge: its door stands at the origin, facing +z */
+function lodge() {
+  const gr = new T.Group(); gr.name = 'keepers-lodge'; const r = 1.25, cz = -1.12;
+  const paint = (w: number, h: number, f: (g: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')!); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+  let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  // stone in courses, each block its own warm cream, a little violet in the joints
+  const stoneT = paint(1024, 256, g => { g.fillStyle = '#b7a3b4'; g.fillRect(0, 0, 1024, 256); for (let y = 0; y < 8; y++) for (let x = -1; x < 16; x++) { const u = rnd(); g.fillStyle = `rgb(${236 + u * 14},${220 + u * 18},${198 + u * 24})`; g.beginPath(); g.roundRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 2, 60, 28, 5); g.fill(); g.fillStyle = 'rgba(255,250,235,.35)'; g.fillRect(x * 64 + (y % 2) * 32 + 6, y * 32 + 4, 50, 4); } });
+  const tileT = paint(1024, 256, g => { g.fillStyle = '#7d3a4c'; g.fillRect(0, 0, 1024, 256); for (let y = 8; y >= 0; y--) for (let x = -1; x < 32; x++) { const u = rnd(); g.fillStyle = `rgb(${196 + u * 34},${92 + u * 30},${84 + u * 22})`; g.beginPath(); g.ellipse(x * 32 + (y % 2) * 16 + 16, y * 30, 15, 26, 0, 0, Math.PI); g.fill(); } });
+  const stone = new T.MeshLambertMaterial({ map: stoneT }), tile = new T.MeshLambertMaterial({ map: tileT }), cap = lam('#f1e4d0'), gold = lam('#d9a441');
+  const add = (geo: T.BufferGeometry, m: T.Material, x = 0, y = 0, z = 0) => { const me = new T.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = me.receiveShadow = true; gr.add(me); return me; };
+  add(new T.CylinderGeometry(r, r * 1.03, 2.5, 40), stone, 0, 1.25, cz); add(new T.CylinderGeometry(r + .09, r + .13, .18, 40), cap, 0, .09, cz); add(new T.CylinderGeometry(r + .1, r + .04, .14, 40), cap, 0, 2.5, cz);
+  const pts = [[1.72, 0], [1.5, .1], [1.18, .34], [.82, .72], [.44, 1.18], [.14, 1.58], [.02, 1.7]].map(([x, y]) => new T.Vector2(x, y)); add(new T.LatheGeometry(pts, 40), tile, 0, 2.5, cz); (tile as T.MeshLambertMaterial).side = T.DoubleSide;
+  add(new T.SphereGeometry(.11, 16, 12), gold, 0, 4.27, cz);
+  // inside: a warm room, seen through the open door
+  const room = paint(64, 128, g => { const l = g.createLinearGradient(0, 0, 0, 128); l.addColorStop(0, '#7a3a2c'); l.addColorStop(.45, '#f0a850'); l.addColorStop(.72, '#d98a45'); l.addColorStop(1, '#6a3830'); g.fillStyle = l; g.fillRect(0, 0, 64, 128); g.fillStyle = '#6b3a2c'; g.fillRect(8, 58, 48, 4); for (let i = 0; i < 6; i++) { g.fillStyle = ['#8a4a5a', '#5d6f8f', '#c98a4a'][i % 3]; g.fillRect(11 + i * 7, 44 + (i % 2) * 3, 5, 14 - (i % 2) * 3); } g.fillStyle = '#ffe9b0'; g.beginPath(); g.arc(32, 28, 7, 0, 7); g.fill(); });
+  add(new T.PlaneGeometry(.92, 1.9), new T.MeshBasicMaterial({ map: room }), 0, .95, .085).castShadow = false;
+  // a round window either side, lit
+  for (const a of [-.95, .95]) { const w = new T.Group(); w.position.set(Math.sin(a) * (r + .01), 1.55, cz + Math.cos(a) * (r + .01)); w.rotation.y = a; const gl = new T.Mesh(new T.CircleGeometry(.17, 24), new T.MeshBasicMaterial({ color: '#ffd58a' })), fr = new T.Mesh(new T.TorusGeometry(.19, .04, 8, 24), cap); w.add(gl, fr); gr.add(w); }
+  // the garden wall, low, on from the house both ways, its top rounded
+  for (const [x, l, yaw] of [[-1.95, 1.7, .3], [1.75, 1.3, -.22]] as const) { const w = add(new T.BoxGeometry(l, .72, .24), stone.clone(), x, .36, cz + .1); w.rotation.y = yaw; (w.material as T.MeshLambertMaterial).map = stoneT; const c = add(new T.CylinderGeometry(.17, .17, l + .06, 12), cap, x, .74, cz + .1); c.rotation.set(0, yaw, Math.PI / 2, 'YXZ'); }
+  // a lamp on its bracket by the door
+  add(new T.BoxGeometry(.03, .03, .26), gold, .82, 1.98, .02); add(new T.SphereGeometry(.085, 14, 10), lit('#ffdf9a', 1.1), .82, 1.86, .13);
+  return gr;
+}
 
 /** the things by the water and by the seal, built from a few shapes and a little light: `top` is where their line hangs */
 export function propOf(look: InwardSource['look']): { obj: T.Group; top: number; anim: (t: number, poke: number) => void } {
@@ -119,10 +146,15 @@ export function propOf(look: InwardSource['look']): { obj: T.Group; top: number;
     const blanket = ball(.3, lam('#8f6fa8'), 0, .62, 0, 2.1, .7, 1.1); const hat = new T.Mesh(new T.CylinderGeometry(.2, .26, .1, 16), lam('#d9c08a')); hat.position.set(-.55, .72, 0); hat.rotation.z = .6; gr.add(hat); top = 1.3;
     anim = (t, poke) => { blanket.scale.y = .7 + Math.sin(t * 1.1) * .04 + Math.sin(Math.min(1, poke) * Math.PI) * .1; };
   } else if (look === 'door') {
-    const wood = lam('#7d6a8a'), pale = lam('#e6ecf4'); for (const s of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(.12, 1.9, .12), pale); p.position.set(s * .5, .95, 0); gr.add(p); }
-    const lintel = new T.Mesh(new T.BoxGeometry(1.2, .14, .16), pale); lintel.position.y = 1.95; gr.add(lintel);
-    const leaf = new T.Group(); leaf.position.set(-.44, 0, 0); gr.add(leaf); const panel = new T.Mesh(new T.BoxGeometry(.86, 1.78, .06), wood); panel.position.set(.43, .92, 0); leaf.add(panel); leaf.rotation.y = -1.1;
-    ball(.08, lam('#9a9a9a'), .1, .06, .35); const g2 = glowSprite('#fff2c0', 1.2, .5); g2.position.set(0, .9, -.3); gr.add(g2); top = 2.3;
+    // (task PS1, AV4 S03 and S04: "a detached wooden door") the door is a keeper's lodge's: a round house of cream stone under a
+    // tiled roof at the rim of the isle, a low garden wall running on from it either way, a lamp by the door, warm inside. The
+    // door itself is the first group (src/city/way-dress.ts restyles it by that and by these colours)
+    const doorG = new T.Group(); doorG.position.z = .12; gr.add(doorG);
+    const wood = lam('#7d6a8a'), pale = lam('#e6ecf4'); for (const s of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(.12, 1.9, .12), pale); p.position.set(s * .5, .95, 0); doorG.add(p); }
+    const lintel = new T.Mesh(new T.BoxGeometry(1.2, .14, .16), pale); lintel.position.y = 1.95; doorG.add(lintel);
+    const leaf = new T.Group(); leaf.position.set(-.44, 0, 0); doorG.add(leaf); const panel = new T.Mesh(new T.BoxGeometry(.86, 1.78, .06), wood); panel.position.set(.43, .92, 0); leaf.add(panel); leaf.rotation.y = -1.1;
+    gr.add(lodge());
+    top = 2.62;
     anim = (t, poke) => { leaf.rotation.y = -1.1 + Math.sin(t * .7) * .04 + Math.sin(Math.min(1, poke) * Math.PI) * .2; };
   }
   return { obj: gr, top, anim };
@@ -160,16 +192,17 @@ export function buildInward(o: InwardOpts) {
   }
 
   // ── the things that speak (by the water; the seal's are placed here too and wired by the seal) ──
-  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; ring: T.Sprite; name: string; pre: T.Group; preWords: { m: T.Mesh; w: string }[] };
+  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; ring: T.Sprite; name: string; pre: T.Group; preWords: LitWord[]; preRows: number[]; preK: number; preUp: number; stem: T.Mesh };
   const srcs: Src[] = [];
   for (const s of [...INWARD.sources, ...SEAL.sources]) {
     const p = (o.makers && madeOf(s.look, o.makers, srcs.length * 31 + 7)) || propOf(s.look), at = new T.Vector3(s.at[0], g(), s.at[1]); p.obj.position.copy(at); p.obj.rotation.y = s.yaw ?? Math.atan2(pc.x - at.x, pc.z - at.z); root.add(p.obj);
     // the thing to touch shows it: a soft ring of light at its foot when he is near
     const ring = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#fff0c0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); ring.position.set(at.x, g() + .25, at.z); ring.scale.setScalar(1.2); root.add(ring);
-    const name = 'inward-' + s.id; o.guide.anchor(name, () => at.clone().setY(g() + p.top));
+    const name = 'inward-' + s.id; o.guide.anchor(name, () => { const S = srcs.find(x => x.name === name); return S && S.pre.userData.key ? S.pre.position.clone() : at.clone().setY(g() + p.top); });   // (task PS1: spoken where it hung, clear of his ring)
+    const stem = new T.Mesh(new T.CylinderGeometry(.008, .008, 1, 5), new T.MeshBasicMaterial({ color: '#efe4ff', transparent: true, opacity: 0, depthWrite: false })); stem.visible = false; root.add(stem);   // (a thread from the thing to its line, when the line hangs higher)
     // (task PL4) its line hangs faintly over it before it is heard: the player can see what hearing it would add
-    const pre = new T.Group(); pre.position.set(at.x, g() + p.top + .32, at.z); root.add(pre); const preWords: { m: T.Mesh; w: string }[] = [];
-    srcs.push({ s, obj: p.obj, at, top: p.top, anim: p.anim, turn: 0, poke: 9, ring, name, pre, preWords });
+    const pre = new T.Group(); pre.position.set(at.x, g() + p.top + .32, at.z); root.add(pre); const preWords: LitWord[] = [];
+    srcs.push({ s, obj: p.obj, at, top: p.top, anim: p.anim, turn: 0, poke: 9, ring, name, pre, preWords, preRows: [], preK: 0, preUp: 0, stem });
   }
 
   // ── his ribbon here, the ring and the locks ──
@@ -177,9 +210,9 @@ export function buildInward(o: InwardOpts) {
   const push = (word: string, kind: Heard['kind']) => { ribbon.push({ id: ids++, word, kind }); while (ribbon.length > INWARD.ribbon) ribbon.shift(); };
   const words = () => ribbon.map(r => r.word);
   const usable = { has: (w: string) => o.met.has(w) || words().includes(w) };
-  const ring = inwardRing(root, o.camera, { ribbonLen: INWARD.ribbon, chest: 1.05, head: 2.35, radius: 1.05 });
+  const ring = inwardRing(root, o.camera, { ribbonLen: INWARD.ribbon, middle: .92 });
   const locks: LockOfLight[] = INWARD.locks.map(L => { const k = lockOfLight(L.word); k.root.position.set(pc.x + L.at[0], g() + L.at[1], pc.z + L.at[2]); root.add(k.root); return k; });
-  let opened = 0, solved = false, open = false, closeAt = -1, clock = 0, fadedSaid = '', openedOnce = false;
+  let opened = 0, solved = false, open = false, closeAt = -1, clock = 0, since = 0, fadedSaid = '', openedOnce = false;
   let ghosts: Ghost[] = [];
   const flying: { m: T.Mesh; from: T.Vector3; to: () => T.Vector3; t: number; dur: number; end?: () => void }[] = [];
   function flyGlyph(w: string, from: T.Vector3, to: () => T.Vector3, colour: string, dur = .7, end?: () => void) {
@@ -196,19 +229,39 @@ export function buildInward(o: InwardOpts) {
     ws.forEach((w, i) => { const mine = o.met.has(w); later(.25 + i * .16, () => { flyGlyph(w, from.clone().add(new T.Vector3((i - ws.length / 2) * .18, 0, 0)), () => ring.frontAt() ?? o.zip().clone().setY(o.zip().y + 1.05), mine ? '#ffd36b' : '#d79bff', .65, () => { push(w, 'heard'); if (o.met.has(w)) o.metCount.set(w, (o.metCount.get(w) ?? 0) + 1); sfx.grain(); }); }); });
     api.onHeard?.(line, S.s.id);
   }
-  /** a speaker's next line, faint, over it: its own words gold (his), the rest violet (he would only borrow them) */
-  function tickPre(S: Src, z: T.Vector3) {
-    const line = S.s.lines[S.turn % S.s.lines.length], ws = wordsOf(line) as string[], d = Math.hypot(z.x - S.at.x, z.z - S.at.z);
-    const near = api.active && d < 8.5 && (S.s.look === 'sleeper' || S.s.look === 'door' ? true : !solved);
-    const key = ws.join(' ');
-    if (S.pre.userData.key !== key) { for (const p of S.preWords) { p.m.removeFromParent(); p.m.geometry.dispose(); (p.m.material as T.Material).dispose(); } S.preWords.length = 0;
-      const H = .3; let x = 0; const ms = ws.map((w, i) => { const m = glyph(w + (i === ws.length - 1 && /…\s*$/.test(line) ? '…' : ''), { height: H, color: '#ffffff', intensity: 1.2, backing: true }); (m.material as T.Material).depthTest = false; m.renderOrder = 31; return m; });
-      const widths = ms.map(m => (m.geometry as T.PlaneGeometry).parameters.width * .92), total = widths.reduce((a, b) => a + b, 0);
-      ms.forEach((m, i) => { m.position.set(x - total / 2 + widths[i] / 2, 0, 0); x += widths[i]; S.pre.add(m); S.preWords.push({ m, w: ws[i] }); }); S.pre.userData.key = key; }
-    S.pre.visible = near; if (!near) return;
-    S.pre.quaternion.copy(o.camera.quaternion);
-    const k = Math.max(0, Math.min(1, (8.5 - d) / 3)) * (S.poke < 1.2 ? .25 : 1); S.pre.scale.setScalar(Math.min(1, Math.max(.55, d / 5)));   // (no larger than this near, so close by it does not fill the screen)
-    for (const p of S.preWords) setHolo(p.m.material as T.Material, { color: o.met.has(p.w) ? '#ffd36b' : '#d9b8ff', opacity: .62 * k, intensity: 1.1 });
+  /** (task PL4; laid out by task PS1, AV4 N05 and S01) a speaker's next line hangs over it before it is heard: his own words
+   *  gold, the rest lilac (he would only borrow them), in letters large enough to read where they hang, in two rows if long.
+   *  The nearest speak first; a line that would cross his ring, the frame's edge or a nearer line hangs higher, or waits. */
+  const PRE = { near: 9, most: 3, height: .056, least: .15, rowChars: 17, lift: [0, .06, .12, .18] };
+  type Box = { x0: number; x1: number; y0: number; y1: number };
+  const preAt = new T.Vector3(), preV = new T.Vector3();
+  function tickPres(z: T.Vector3, dt: number) {
+    const placed: Box[] = open ? [...ring.taken] : []; let shown = 0;
+    for (const L of locks) if (open && L.root.visible && !L.opened) { const V = viewAt(o.camera, L.root.position, preV), x = preV.x / V.w, y = preV.y / V.h; placed.push({ x0: x - .1 * V.h / V.w, x1: x + .1 * V.h / V.w, y0: y - .1, y1: y + .1 }); }
+    const order = srcs.map(S => ({ S, d: Math.hypot(z.x - S.at.x, z.z - S.at.z) })).sort((a, b) => a.d - b.d);
+    for (const { S, d } of order) {
+      const line = S.s.lines[S.turn % S.s.lines.length], ws = wordsOf(line) as string[], key = line;
+      const seal = SEAL.sources.includes(S.s), want = api.active && d < PRE.near && (seal ? !api.sealed : !solved) && S.poke > 3.6 && shown < (open ? PRE.most : 1);   // (before his ring opens only the nearest speaks up: his own line is heard then)
+      if (S.pre.userData.key !== key) {
+        for (const p of S.preWords) p.dispose(); S.preWords.length = 0; S.preRows.length = 0; S.preK = 0; S.pre.userData.key = key;
+        const cut = line.split(/(?<=[.!?])\s+/).length === 2 ? wordsOf(line.split(/(?<=[.!?])\s+/)[0]).length : line.length > PRE.rowChars ? Math.ceil(ws.length / 2) : ws.length;
+        ws.forEach((w, i) => { const m = litWord(w + (i === ws.length - 1 && /…\s*$/.test(line) ? '…' : ''), 'heard'); m.mesh.userData.bare = w; m.mesh.renderOrder = 28; S.pre.add(m.mesh); S.preWords.push(m); S.preRows.push(i < cut ? 0 : 1); });
+      }
+      let ok = false;
+      if (want) {
+        const V = viewAt(o.camera, preAt.copy(S.at).setY(g() + S.top + .2), preV), f = Math.max(PRE.least, PRE.height * V.h), rows = [0, 1].map(r => S.preWords.filter((_, i) => S.preRows[i] === r)).filter(r => r.length);
+        let wide = 0; rows.forEach((row, ri) => { const ow = row.map(m => m.widthAt(f)), gap = f * .32, total = ow.reduce((a, b) => a + b, 0) + gap * (row.length - 1); wide = Math.max(wide, total); let x = -total / 2;
+          row.forEach((m, i) => { m.size(f); m.dress(o.met.has(m.mesh.userData.bare) ? 'own' : 'heard'); m.mesh.position.set(x + ow[i] / 2, (rows.length - 1 - ri) * f * 1.15, 0); x += ow[i] + gap; }); });
+        const cx = preV.x / V.w, cy = preV.y / V.h, hw = wide / V.w / 2, up = (rows.length - 1) * f * 1.15 / V.h + f * .6 / V.h, inFront = preV.z < -1.2;
+        const free = (l: number) => { const b: Box = { x0: cx - hw, x1: cx + hw, y0: cy + l - f * .6 / V.h, y1: cy + l + up }; return inFront && b.y1 < .49 && b.x0 > -.495 && b.x1 < .495 && !placed.some(p => p.x0 < b.x1 + .01 && p.x1 > b.x0 - .01 && p.y0 < b.y1 + .01 && p.y1 > b.y0 - .01) ? b : null; };
+        // (where it hung last, if that is still free: it does not hop)
+        for (const l of [S.preUp, ...PRE.lift]) { const b = free(l); if (b) { if (l !== S.preUp && S.preK > .05) break; S.preUp = l; placed.push(b); shown++; ok = true; break; } }
+        preAt.y += S.preUp * V.h; S.pre.position.copy(preAt); S.pre.quaternion.copy(o.camera.quaternion);
+      }
+      S.preK = Math.max(0, Math.min(1, S.preK + (ok ? dt * 2.2 : -dt * 4))); S.pre.visible = S.preK > .01;
+      for (const p of S.preWords) p.mat.opacity = S.preK * .95;
+      const y0 = g() + S.top - .1, y1 = S.pre.position.y - .16; S.stem.visible = S.pre.visible && y1 > y0 + .1; if (S.stem.visible) { S.stem.position.set(S.at.x, (y0 + y1) / 2, S.at.z); S.stem.scale.y = y1 - y0; (S.stem.material as T.MeshBasicMaterial).opacity = S.preK * .55; }
+    }
   }
   const timers: { t: number; fn: () => void }[] = [];
   const later = (s: number, fn: () => void) => timers.push({ t: clock + s, fn });
@@ -217,7 +270,7 @@ export function buildInward(o: InwardOpts) {
     const gh = ghosts.find(x => x.word === w);
     if (!gh || !gh.usable) { sfx.hmm(); return false; }
     const from = ring.ghostAt(w) ?? o.zip().clone().setY(o.zip().y + 2.3), L = locks[opened], want = INWARD.locks[opened]?.word;
-    if (api.duelSay) { const to = api.duelSay(w); push(w, 'said'); sfx.speak(1); if (to) flyGlyph(w, from, () => to.clone(), '#fff6d8', .8, () => sfx.grain()); return true; }
+    if (api.duelSay) { const s0 = since, to = api.duelSay(w); push(w, 'said'); if (since !== s0) since = ids;   /* (task PS1: the word that ended an exchange is put away with it) */ sfx.speak(1); if (to) flyGlyph(w, from, () => to.clone(), '#fff6d8', .8, () => sfx.grain()); return true; }
     push(w, 'said'); sfx.speak(1);
     if (L && w === want) {
       const ok = gh.rank === 0;
@@ -247,6 +300,8 @@ export function buildInward(o: InwardOpts) {
 
   const api = {
     root, ribbon, srcs, locks, pool: pc,
+    /** (task PS1) the ground his ring and its words take on the page (px), for whoever letters speech over it */
+    region() { const w = o.host.clientWidth, h = o.host.clientHeight; return open ? ring.taken.map(r => ({ x0: (r.x0 + .5) * w, x1: (r.x1 + .5) * w, y0: (.5 - r.y1) * h, y1: (.5 - r.y0) * h })) : []; },
     get open() { return open; }, get opened() { return opened; }, get solved() { return solved; },
     get ghosts() { return ghosts.map(x => ({ word: x.word, count: x.count, rank: x.rank, usable: x.usable })); },
     get words() { return words(); },
@@ -267,6 +322,11 @@ export function buildInward(o: InwardOpts) {
     onHeard: null as null | ((line: string, id: string) => void),
     /** (the seal) the ring stays open; a ghost said goes to the duel, which returns where the word flies */
     forceOpen: false, duelSay: null as null | ((w: string) => T.Vector3 | null),
+    /** (task PS1, AV4 S01) an exchange is over: the words said so far keep their pearls and lose their lettering, and nothing
+     *  is offered after them until something new is said or heard */
+    settle() { since = ids; },
+    /** the seal is broken: its speakers' lines are put away */
+    sealed: false,
     /** a word put on his ribbon from outside (the seal said it) */
     pushWord(w: string, kind: Heard['kind'] = 'heard') { push(w, kind); },
     flyGlyph, later, get busy() { return flying.length > 0 || timers.length > 0; },
@@ -282,12 +342,12 @@ export function buildInward(o: InwardOpts) {
       // a wanted word that comes next but is no longer his to say
       const want3 = INWARD.locks[opened]?.word, dark = ghosts.find(x => x.word === want3 && !x.usable);
       if (open && dark && !flying.length && !timers.length && fadedSaid !== words().join(' ')) { fadedSaid = words().join(' '); o.bark(INWARD_LINES.faded.replace('{w}', dark.word), 3); }
-      const rb = ribbon.map(r => ({ id: r.id, word: r.word, mine: o.met.has(r.word), inner: Math.min(1, .35 + (o.metCount.get(r.word) ?? 1) * .18) }));
-      const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-10).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
-      ring.update(dt, z, open, rb, knows, open ? ghosts : [], api.forceOpen);
+      const rb = ribbon.map(r => ({ id: r.id, word: r.word, old: r.id < since, mine: o.met.has(r.word), inner: Math.min(1, .35 + (o.metCount.get(r.word) ?? 1) * .18) }));
+      const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-9).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
+      ring.update(dt, z, open, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) ? ghosts.map(x => ({ ...x, own: o.met.has(x.word) })) : []);
       const vis = Math.max(.25, ring.openness);
       locks.forEach((L, i) => { L.root.visible = api.active; L.tick(dt, o.camera, i === opened && open, vis); });
-      for (const S of srcs) tickPre(S, z);
+      tickPres(z, dt);
       for (const S of srcs) { S.poke += dt; S.anim(clock, S.poke); const d = Math.hypot(z.x - S.at.x, z.z - S.at.z); (S.ring.material as T.SpriteMaterial).opacity = api.active && d < 3.2 ? .35 + .25 * Math.sin(clock * 3 + S.at.x) : 0; }
       for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / f.dur), to = f.to(); f.m.position.lerpVectors(f.from, to, k * k * (3 - 2 * k)); f.m.position.y += Math.sin(k * Math.PI) * .5; f.m.quaternion.copy(o.camera.quaternion);
         setHolo(f.m.material as T.Material, { opacity: 1 - Math.max(0, k - .85) * 6 }); if (k >= 1) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(flying.indexOf(f), 1); f.end?.(); } }

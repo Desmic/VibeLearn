@@ -457,7 +457,7 @@ export function buildFirstRun(o: FirstRunOpts) {
   // his face out at 1920x1080); the joy fills his body as the lens goes back to the wide
   const aloud = (toward: T.Vector3, then?: () => void, bg: T.Vector3 | null = null) => {
     if (!aloudArmed) { if (bg) { nearShot(toward, A.face, bg); express('delight', .5); o.zipPulse?.(A.near.pulse); later(A.face, () => { express(null, 1.4); o.feel('happy', 2.4); }); } then?.(); return false; }
-    aloudArmed = false; aloudUntil = t + A.rest; nearShot(toward, A.face, bg); express('wonder', .25); o.zipPulse?.(A.near.pulse);
+    aloudArmed = false; aloudUntil = t + A.rest; if (!bg) o.quietAll(); /* (task PS1, AV4 S04: no line left up across the cut) */ nearShot(toward, A.face, bg); express('wonder', .25); o.zipPulse?.(A.near.pulse);
     later(A.beat, () => { then?.(); breath = false; released = true; quietTo = 0; quietRate = 1 / A.release; o.music?.hold?.(1, A.release); sfx.cadence(); later(.35, () => sfx.chime()); });
     later(A.face, () => o.feel('happy', 2.4));
     later(A.beat + A.delight, () => express('delight', .5));
@@ -466,13 +466,21 @@ export function buildFirstRun(o: FirstRunOpts) {
   };
   const ahead = () => { const z = o.zip(), y = o.zipYaw(); return new T.Vector3(z.x - Math.sin(y) * 2, z.y, z.z - Math.cos(y) * 2); };
   const api = {
+  // (task PS1, AV4 S04) the seal opens: a cut to the wide from behind him and a little to the right, the way on and the keeper's
+  // lodge by it in the frame, while the disc goes down; the lens drifts in after him. His first steps leave it: the player's
+  // camera follows him to the opening
+  const openV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 }, openFrom = new T.Vector3(); let openAt = -1;   // (task PS1)
+  const openShot = () => { openAt = t; openFrom.copy(o.zip()); openV.cut = ++cut; };   // (task PS1)
+  const openNow = () => { const O = F.opened, z = o.zip(); if (openAt < 0) return null; if (t - openAt > O.secs || Math.hypot(z.x - openFrom.x, z.z - openFrom.z) > O.leave) { openAt = -1; return null; }   // (task PS1)
+    const to = tmp.set(O.to[0] - openFrom.x, 0, O.to[1] - openFrom.z).normalize(), r = side.set(-to.z, 0, to.x), u = (t - openAt) / O.secs;   // (task PS1)
+    openV.pos.copy(openFrom).addScaledVector(to, -O.back + O.drift * u).addScaledVector(r, O.right).setY(z.y + O.up); openV.look.copy(openFrom).addScaledVector(to, O.ahead).addScaledVector(r, O.aim).setY(z.y + O.lookUp); return openV; };   // (task PS1)
     get phase() { return phase; },
     /** (test) the lab's shot has ended */
     get labDone() { return labDone; },
     /** the scene holds the player (no moving, no saying) */
     get frozen() { return phase === 'scene' || phase === 'end'; },
     get state() { return state; },
-    get shot(): Shot | null { return faceNow() ?? (phase === 'scene' && shotId ? shotV : null); },
+    get shot(): Shot | null { return faceNow() ?? openNow() /* (task PS1) */ ?? (phase === 'scene' && shotId ? shotV : null); },
     /** (task PL4) while his ring is open by the pool or at the seal, the camera comes in behind him, low, looking past him at
      *  what the ring is about (the locks over the water, or the seal), so the beads, the ring and the ghosts read at 844x390 */
     get lean(): Shot | null {
@@ -493,6 +501,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       leanV.look.copy(z).lerp(tmp.set(to.x, z.y, to.z), L.toward).setY(z.y + L.lookUp);
       leanOn = true;
       return leanV;
+      if (I.forceOpen && p?.seal) { const E = L.seal; leanV.pos.set(z.x, z.y + E.up, z.z + E.back); leanV.look.copy(z).lerp(tmp.set(to.x, z.y, to.z), E.toward).setY(z.y + E.lookUp); }   // (task PS1, AV4 S01)
     },
     /** test: bring him now */
     come,
@@ -506,7 +515,7 @@ export function buildFirstRun(o: FirstRunOpts) {
         p.onPageCaught = (h: string, w: string) => { prevCaught?.(h, w); caught = true; thingsAt = (play()?.things.length ?? 0); };
         // (task PL4) crossing the gap leads on to the pool and the seal; the Gate comes when the seal opens
         // (task WO1) as it gives, his voice and his words come back (the place holds its breath until he first speaks)
-        p.onSealOpen = () => { prevOpen?.(); if (phase === 'after') { sealOpenAt = t; later(A.back, regainSpeech); } };
+        p.onSealOpen = () => { prevOpen?.(); if (phase === 'after') { sealOpenAt = t; openShot(); /* (task PS1) */ later(A.back, regainSpeech); } };
         p.onSaid = () => { if (aloudArmed && (phase === 'after' || phase === 'gate')) aloud(ahead()); };
         // (round 2, ZC4) the first making: his delight, seen near
         p.onFirstMade = () => { express('delight', .35); later(3, () => express(null, 1)); faceV.cut = ++cut; };

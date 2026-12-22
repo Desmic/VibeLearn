@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { placePredictions, prediction } from '../kit/inward-ring';
+import { litWord, viewAt, type LitWord } from '../kit/inward-ring';
 import { sfx } from '../sfx';
 import type { Guide } from '../guide';
 import type { Ngram } from '../kit/ngram';
@@ -53,19 +53,20 @@ export function buildSeal(o: SealOpts) {
   o.guide.anchor('inward-seal', () => at.clone().setY(g() + 4.9));
   const mouth = () => at.clone().setY(g() + 2.4).add(new T.Vector3(0, 0, .6));
 
-  // its ghosts: pale violet glyphs over it, brightest first and largest
-  const ghostM = new Map<string, T.Mesh>();
-  function drawGhosts(gs: { word: string; share: number }[], k: number) {
-    const keep = new Set(gs.map(x => x.word));
-    for (const [w, m] of ghostM) if (!keep.has(w)) { m.removeFromParent(); m.geometry.dispose(); (m.material as T.Material).dispose(); ghostM.delete(w); }
-    const row = gs.map((gh, i) => {
-      let m = ghostM.get(gh.word);
-      if (!m) { m = prediction(gh.word, '#e6dcff'); root.add(m); ghostM.set(gh.word, m); }
-      setHolo(m.material as T.Material, { color: i === 0 ? '#f2ecff' : '#c7b5ff',
-        intensity: i === 0 ? .72 + gh.share * .1 : .66, opacity: k * (i === 0 ? 1 : .86) });
-      return m;
-    });
-    placePredictions(o.camera, mouth().setY(g() + 5.5), row, [.32, .38], k);
+  // its ghosts (task PS1, AV4 S01): what it is about to say comes up on its pale face in ink, as if written there: the word it will
+  // say across its middle, darkening as its beat comes, the lesser ones small under it. No plates. The sizes are the view's.
+  const INK = { first: .088, other: .05, held: .11, rise: .35 };
+  const ghostM = new Map<string, { w: LitWord; o: number; f: number; y: number; seen: boolean }>(), va = new T.Vector3(), upV = new T.Vector3(), face = new T.Vector3();
+  function drawGhosts(gs: { word: string; share: number }[], k: number, dt: number) {
+    face.copy(disc.position).z += .5; const V = viewAt(o.camera, face, va); upV.setFromMatrixColumn(o.camera.matrixWorld, 1);
+    for (const e of ghostM.values()) e.seen = false;
+    let y = .35;
+    gs.forEach((gh, i) => {
+      let e = ghostM.get(gh.word); if (!e) { e = { w: litWord(gh.word, 'ink'), o: 0, f: .01, y, seen: true }; e.w.mesh.renderOrder = 27; root.add(e.w.mesh); ghostM.set(gh.word, e); }
+      e.seen = true; let f = Math.max(i ? .22 : .4, (i ? INK.other : INK.first) * V.h); const w = e.w.widthAt(f); if (w > 3.5) f *= 3.5 / w;
+      const m = Math.min(1, dt * 6); e.f += (f - e.f) * m; e.y += (y - e.y) * m; y -= f * (i ? 1.15 : 1.35); e.o += (k * (i === 0 ? .35 + .65 * gh.share : .5) - e.o) * m; });
+    for (const [w, e] of ghostM) { if (!e.seen) { e.o -= dt * 3; if (e.o <= 0) { e.w.dispose(); ghostM.delete(w); continue; } }
+      e.w.size(e.f); e.w.mesh.position.copy(face).addScaledVector(upV, e.y); e.w.mesh.quaternion.copy(o.camera.quaternion); e.w.mat.opacity = Math.max(0, held ? Math.min(e.o, .0) : e.o); }
   }
 
   // ── the duel ──
@@ -89,7 +90,7 @@ export function buildSeal(o: SealOpts) {
     o.bark(SEAL_ZIP.taken.replace('{w}', w), 2.8);
   }
   function endExchange(r: Outcome) {
-    zipFace(null, .8);
+    zipFace(null, .8); o.inward.settle();   // (task PS1: the row of this exchange is put away with it)
     if (r === 'threat') {
       losses++; sfx.hmm(); o.burst(o.zip().clone().setY(o.zip().y + 1), 18, 1.2, VIOLET); takeWord();
       if (losses >= SEAL.loseAfter) { o.inward.later(1.6, lose); set('lost'); return; }
@@ -97,23 +98,22 @@ export function buildSeal(o: SealOpts) {
     }
     sfx.fracture(cracks); o.bark(SEAL_ZIP[r === 'stumbled' ? 'stumble' : r], 2.8);
     // (task PL4, AV1: the changed word was the least readable thing) the word that ended it, held large over the seal for a beat
-    const endW = r === 'answered' ? duel?.air[duel.air.length - 1] : duel?.last; if (endW) hold(endW, r === 'answered' ? '#ffd36b' : '#f2ecff');
+    const endW = r === 'answered' ? duel?.air[duel.air.length - 1] : duel?.last; if (endW) hold(endW, r === 'answered');
     lights[cracks] && ((lights[cracks].material as T.MeshBasicMaterial).opacity = .08); cracks++;
     o.burst(at.clone().setY(g() + 2.4), 40, 2.4, VIOLET);
     ex++;
-    if (ex >= SEAL.exchanges.length) { set('won'); o.inward.later(1.2, () => say(SEAL_LINES.broken, 4)); o.inward.later(5.6, win); return; }
+    if (ex >= SEAL.exchanges.length) { set('won'); o.inward.later(1.2, () => say(SEAL_LINES.broken, 4)); o.inward.later(6.8, win); return; }   // (task PS1, AV4 S04: its last line has been read before the picture cuts)
     if (ex === 1) o.inward.later(1.4, () => say(SEAL_LINES.between, 3.6));
     o.inward.later(5.2, () => { if (state === 'between') beginExchange(); }); set('between');
   }
-  let held: { m: T.Mesh; t: number } | null = null;
-  function hold(w: string, c: string) {
-    if (held) { held.m.removeFromParent(); held.m.geometry.dispose(); (held.m.material as T.Material).dispose(); }
-    const m = prediction(w, c); (m.material as T.Material).depthTest = false; m.renderOrder = 36; root.add(m); held = { m, t: 0 };
-  }
+  let held: { w: LitWord; t: number } | null = null;
+  function hold(w: string, own: boolean) { held?.w.dispose(); const m = litWord(w, own ? 'own' : 'ink'); m.mesh.renderOrder = 36; root.add(m.mesh); held = { w: m, t: 0 }; }
+  /** the word that ended an exchange, across its face for a beat, and gone before it speaks again */
   function tickHeld(dt: number) {
-    if (!held) return; held.t += dt; const k = held.t < .35 ? held.t / .35 : held.t > 2.6 ? Math.max(0, 1 - (held.t - 2.6) / .5) : 1;
-    placePredictions(o.camera, mouth(), [held.m], [.225, .225], .7 + .3 * Math.min(1, held.t / .35));
-    setHolo(held.m.material as T.Material, { opacity: k }); if (held.t > 3.1) { held.m.removeFromParent(); held.m.geometry.dispose(); (held.m.material as T.Material).dispose(); held = null; }
+    if (!held) return; held.t += dt; const t = held.t, k = t < .35 ? t / .35 : t > 2.2 ? Math.max(0, 1 - (t - 2.2) / .5) : 1;
+    face.copy(disc.position).z += .55; const V = viewAt(o.camera, face, va); let f = INK.held * V.h; const w = held.w.widthAt(f); if (w > 3.6) f *= 3.6 / w;
+    held.w.size(f * (.7 + .3 * Math.min(1, t / .35))); held.w.mesh.position.copy(face); held.w.mesh.quaternion.copy(o.camera.quaternion); held.w.mat.opacity = k;
+    if (t > 2.7) { held.w.dispose(); held = null; }
   }
   function giveBack() {
     // the taken words come back at the end of the duel (won), or lie by him (lost)
@@ -130,7 +130,7 @@ export function buildSeal(o: SealOpts) {
     for (const l of lights) (l.material as T.MeshBasicMaterial).opacity = .85; cracks = 0;
   }
   function win() {
-    giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null;
+    giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null; o.inward.sealed = true; o.guide.quiet('inward-seal');
     root.userData.opening = 1; sfx.lift(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, VIOLET); o.bark(SEAL_ZIP.won, 2.6); o.onWon();
   }
   o.inward.onHeard = (line) => { if (duel && state !== 'waiting') duel.seal.read(readable(line)); };
@@ -155,7 +155,7 @@ export function buildSeal(o: SealOpts) {
       if (state === 'waiting' && d < SEAL.near && o.inward.active && !root.userData.opening && (api.ready?.() ?? true)) {
         duel = createSealDuel({ reads: SEAL.reads, zip: o.engine, ribbonLen: 8, air: [] });
         o.inward.forceOpen = true; o.inward.duelSay = w => { syncAir(); const r = duel!.exchange ? duel!.say(w) : null; if (r && state === 'exchange') endExchange(r); return mouth(); };
-        say(SEAL_LINES.meet, 4); set('meet');
+        say(SEAL_LINES.meet, 4); set('meet'); o.inward.settle();
       }
       if (state === 'meet' && clock - stateAt > 4.6) beginExchange();
       if (state === 'exchange' && duel) {
@@ -172,8 +172,8 @@ export function buildSeal(o: SealOpts) {
       const gs = duel && state === 'exchange' && !opening ? duel.ghosts(3) : [];
       // its next word grows brighter as its beat comes
       const tot = gs.reduce((n, x) => n + x.count, 0) || 1;
-      drawGhosts(gs.map((x, i) => ({ word: x.word, share: x.count / tot * (i === 0 ? .6 + .4 * beatClock / SEAL.beat : 1) })), state === 'exchange' ? 1 : 0);
-      if (state === 'exchange' && duel && (opening || !gs.length) && duel.next()) drawGhosts([{ word: duel.next()!, share: .9 }], 1);
+      const beat = beatClock / SEAL.beat, only = state === 'exchange' && duel && (opening || !gs.length) ? duel.next() : null;
+      drawGhosts(only ? [{ word: only, share: beat }] : gs.map((x, i) => ({ word: x.word, share: i === 0 ? beat : x.count / tot })), state === 'exchange' ? 1 : 0, dt);
     },
     /** set by the game: whether he may meet it yet */
     ready: null as null | (() => boolean),

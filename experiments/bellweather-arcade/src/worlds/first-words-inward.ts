@@ -122,7 +122,7 @@ export const SEAL = {
   loseAfter: 3, setBack: 4.5,
   sources: [
     { id: 'sleeper', kind: 'person', look: 'sleeper', at: [5.3, -43.8], lines: ['I will rest here.', 'Wake me at dawn.'], reach: 1.6, yaw: -1.4 },
-    { id: 'door', kind: 'thing', word: 'door', look: 'door', at: [-.4, -45.0], lines: ['This door stays open. It stays open!'], reach: 1.5, yaw: 1.2 },
+    { id: 'door', kind: 'thing', word: 'door', look: 'door', at: [-1.3, -46.6], lines: ['This door stays open. It stays open!'], reach: 2.6, yaw: .8 },   // (task PS1: a keeper's lodge at the rim beside the seal; it stood free on the paving, between the lens and the exchange)
   ] as InwardSource[],
 };
 /** the seal's voice (the Warden's: tired and kind). Silent until the voice session. */
