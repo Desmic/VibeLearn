@@ -25,3 +25,11 @@ Brief `docs/briefs/task-SB1.md`. 22 Dec 2026. No git changes. Defects: AV4-W10, 
 - Scene and shell: 844 15 moves in 10 lines -> 6 in 18; 1920 15 in 13 -> 5 in 15 (counted alike, after the first .12 s).
 - Sheets: quality/sb1/pair-844.jpg, pair-1920.jpg; pool-w6-1920/sheet.jpg; start-w1-844, start-w4-1920, start-w6-844/late.jpg.
 - Open: the seal's lines at 844 end up beside Zip (the disc fills the picture); a talker met on a walk still sends a long line across the picture; Pim's drafts are new words (for the owner or RP1); index.html's first caret is small and at the old place until the script runs.
+
+## Second round, 23 December (four more places from the supervisor)
+
+- **GI1-D4, taken.** `ground()` in `src/hud-world.ts` keeps every line off any `saying-face` (a sign's writing) that faces the lens within 14 m and is large enough to read. Seen on w8 at both sizes, by the bell sign: `quality/sb1/more-w8-*/sign.jpg`.
+- **Astra F14, taken.** `src/style.css` (short wide screens): Gus and Pim sit either side of the monitor and speak there; the pale name plate no longer shows over the lab's title. `src/title.ts`: a bubble has its full size from the first letter. Zip's odd line and the credits were cut off under the monitor's edge at 844; they now take the status line's place. A fifth row (Continue) fits. Probe `tools/probes/sb1-title.mjs`.
+- **Astra Gate, taken.** Zip's answer: at 844 its left edge is 60 px in and it stands beside his face; at 1920 beside his face, not high. No new change for that: SB1's first placing. The lab's last two lines: `src/lab-scene.ts` (one line of css), 13 px to 19 px at 844, 26 to 32 at 1920, one row each, clear of the ring.
+- **Astra pool, passed on.** The ring's curved text is `src/city/inward-place.ts`; the disc's ink is `src/city/seal-place.ts` (`drawGhosts`, `litWord(..., 'ink')`, opacity `k*(.35+.65*share)`).
+- Builds: w8 (sign, gate), w9 (lab lines), w10, w11 (title).

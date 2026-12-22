@@ -547,7 +547,21 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .holo-notch.on { opacity: 1; box-shadow: 0 0 14px currentColor; } .holo-notch.cold.on { color: #8fd3ff } .holo-notch.warm.on { color: #ffd36b } .holo-notch.hot.on { color: #ff9a8b }
 .holo-notch:disabled { opacity: .35 }
 /* 10 Dec (review A/B quick wins): in the story the brand plate shows on the title and the pause only */
-.story-mode .brand{visibility:hidden}.story-mode.is-paused .brand{visibility:visible;z-index:31}.story-mode:has(.title-screen:not(.over-world)) .brand{visibility:visible;z-index:21}
+.story-mode .brand{visibility:hidden}.story-mode.is-paused .brand{visibility:visible;z-index:31}
+/* (task SB1, Astra F14) the game's pale name plate no longer lies over the lab's title. On a short wide screen the two at the desk sit either side of the monitor and speak there, clear of every control */
+@media (orientation:landscape) and (max-height:500px){
+  .title-screen:not(.over-world){--mon:min(56vw,470px);--side:calc((100vw - var(--mon))/2);--op:min(130px,calc(var(--side) - 14px))}
+  .title-screen:not(.over-world) .title-lab{padding:9px 16px}.title-screen:not(.over-world) .title-monitor{width:var(--mon);z-index:1;padding:11px 20px 12px}
+  .title-screen:not(.over-world) .title-name{font-size:clamp(22px,4.7vw,40px)}
+  .title-screen:not(.over-world) .title-menu:has(button:nth-child(5)){gap:5px}.title-screen:not(.over-world) .title-menu:has(button:nth-child(5)) button{padding:7px 14px}
+  /* (Zip's odd line and the credits were cut off under the monitor's edge: they take the status line's place) */
+  .title-screen:not(.over-world) .title-menu button{padding:9px 14px}.title-status:has(+ .title-console:not(:empty)){display:none}.title-screen:not(.over-world) .title-console{margin-top:10px;min-height:0}
+  .title-screen:not(.over-world) .title-op{position:absolute;bottom:0;width:var(--op)}
+  .title-op.op-gus{left:calc((var(--side) - var(--op))/2)}.title-op.op-pim{right:calc((var(--side) - var(--op))/2)}
+  .title-chat{bottom:calc(var(--op)*1.17 + 10px);max-width:calc(var(--side) - 16px)}
+  .title-chat.from-gus{left:calc(var(--side)/2);transform:translateX(-50%)}.title-chat.from-pim{left:auto;right:calc(var(--side)/2);transform:translateX(50%)}
+  .title-chat.from-gus::after,.title-chat.from-pim::after{left:calc(50% - 7px);right:auto}
+}
 .story-mode .brand span:empty{display:none}
 /* 10 Dec: on a landscape phone the loud callouts have a reserved place, the band over Zip (loud.ts): the stars banner sits in
    the lower right, clear of Zip and of that band, and while a callout plays the goal line, toasts and labels step aside */

@@ -108,7 +108,8 @@ export function buildTitle(o: Opts) {
   let chatIdx = 0, glitchChat = 0; const order = [0, 1, ...shuffle(CHATS.slice(2).map((_, i) => i + 2))];
   const say = (who: 'Gus' | 'Pim', text: string, done: () => void) => {
     const b = chat; b.hidden = false; b.className = 'title-chat from-' + who.toLowerCase(); opEl[who].classList.add('talking'); let i = 0;
-    const step = () => { if (!active) return; b.textContent = `${who}: ${text.slice(0, ++i)}`; if (i % 3 === 0) sfx.tick(); if (i < text.length) later(28, step); else later(1400 + text.length * 25, () => { b.hidden = true; opEl[who].classList.remove('talking'); done(); }); };
+    const step = () => { if (!active) return; b.textContent = `${who}: ${text.slice(0, ++i)}`; const rest = document.createElement('span'); rest.style.visibility = 'hidden'; rest.textContent = text.slice(i); b.append(rest);   // (task SB1) the bubble has its whole size from the first letter
+      if (i % 3 === 0) sfx.tick(); if (i < text.length) later(28, step); else later(1400 + text.length * 25, () => { b.hidden = true; opEl[who].classList.remove('talking'); done(); }); };
     step();
   };
   const play = (lines: [string, string][], then: () => void) => { let k = 0; const next = () => { if (!active) return; if (k >= lines.length) return then(); const [who, text] = lines[k++]; say(who as 'Gus' | 'Pim', text, () => later(250, next)); }; next(); };

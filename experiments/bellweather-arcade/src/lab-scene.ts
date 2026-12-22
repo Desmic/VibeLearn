@@ -26,7 +26,7 @@ css.textContent = `
 .vl-lab-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;display:none}
 .vl-lab-black{position:absolute;inset:0;background:#000}
 .vl-lab-text{position:absolute;left:0;right:0;bottom:14%;display:flex;flex-direction:column;align-items:flex-start;gap:.45em;
-  width:min(78vw,620px);margin:0 auto;font:${FILM.lab.font};color:${FILM.lab.ink};letter-spacing:.01em;text-shadow:0 0 12px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.9)}
+  width:min(92vw,36em);margin:0 auto;font:${FILM.lab.font};font-size:clamp(19px,3vh,34px)/* (task SB1) read at once on a phone too */;color:${FILM.lab.ink};letter-spacing:.01em;text-shadow:0 0 12px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.9)}
 .vl-lab-text p{margin:0;opacity:0}
 .vl-lab-text b{display:inline-block;width:3.6em;color:${FILM.lab.name};font-weight:400;letter-spacing:.08em}
 `;

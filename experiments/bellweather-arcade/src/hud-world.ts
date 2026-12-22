@@ -86,9 +86,9 @@ export function buildHudWorld(o: HudWorldOpts) {
   const wardenBodyUp = () => { wardenBody ??= o.scene.getObjectByName('warden-court') ?? null; return !!wardenBody?.visible; };   // (task SB1)
   let bodies: T.Object3D[] = [], bodiesAt = -9, zipBody: T.Object3D | null = null, actorHeads: T.Object3D[] = [];
   const fwd = new T.Vector3(), camRight = new T.Vector3(), bq = new T.Quaternion(), bp = new T.Vector3();
-  let sealRoot: T.Object3D | null = null;   // (task SB1)
+  let sealRoot: T.Object3D | null = null, signFaces: T.Mesh[] = [];   // (task SB1)
   function findBodies() {
-    sealRoot = o.scene.getObjectByName('seal') ?? null;
+    sealRoot = o.scene.getObjectByName('seal') ?? null; signFaces = []; o.scene.traverse(x => { if (x.name === 'saying-face') signFaces.push(x as T.Mesh); });
     bodiesAt = clock; bodies = [];
     if (!zipBody) o.scene.traverse(x => { if (!zipBody && x.position === o.zip()) zipBody = x; });
     if (zipBody) bodies.push(zipBody);
@@ -289,6 +289,7 @@ export function buildHudWorld(o: HudWorldOpts) {
     const seen = (s.x > -m && s.x < W + m && s.y > -m && s.y < H + m) || (!!f && (f.x0 + f.x1) / 2 > 0 && (f.x0 + f.x1) / 2 < W && (f.y0 + f.y1) / 2 > 0 && (f.y0 + f.y1) / 2 < H);
     return { x: Math.min(W, Math.max(0, s.x)), y: Math.min(H, Math.max(0, s.y)), face: seen ? f : null, seen };
   }
+  const shownIn = (x: T.Object3D | null) => { for (; x; x = x.parent) if (!x.visible) return false; return true; };
   interface Ground { hard: (AirRect & { wait: number })[]; soft: AirRect[]; people: AirRect[] }
   const meetR = (a: AirRect, b: AirRect) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
   /** what a line may not stand on, and how long it bears each before it steps aside */
@@ -308,6 +309,11 @@ export function buildHudWorld(o: HudWorldOpts) {
     if (G.__vlPlay?.inward?.open) for (const r of G.__vlPlay.inward.laid?.().locks ?? []) pad({ x0: (r.x0 + .5) * W, x1: (r.x1 + .5) * W, y0: (.5 - r.y1) * H, y1: (.5 - r.y0) * H }, 10, .05, H * .05);
     // the word on the seal's face is what the player is reading there: nobody's line lies over it
     const sd = sealRoot?.children[0]; if (sd) { sd.getWorldPosition(sealAt); if (sealAt.distanceTo(o.camera.position) < 16) { const c = proj(sealAt), e = proj(sealAt.addScaledVector(camRight.set(1, 0, 0).applyQuaternion(o.camera.quaternion), 1.5)), r = Math.abs(e.x - c.x); if (c.ok && e.ok) pad({ x0: c.x - r, x1: c.x + r, y0: c.y - r * .62, y1: c.y + r * .45 }, 4, .1); } }
+    // nor over a sign that can be read from here (GI1-D4: the bell sign)
+    for (const f of signFaces) { if (!shownIn(f)) continue; const gp = (f.geometry as T.PlaneGeometry).parameters, c: { x: number; y: number }[] = []; f.getWorldPosition(sealAt); if (sealAt.distanceTo(o.camera.position) > 14) continue;
+      if (sayV.subVectors(o.camera.position, sealAt).dot(camRight.set(0, 0, 1).transformDirection(f.matrixWorld)) <= 0) continue;
+      for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = proj(f.localToWorld(sealAt.set(i * gp.width / 2, j * gp.height / 2, 0))); if (p.ok) c.push(p); } if (c.length < 4) continue;
+      const r = { x0: Math.min(...c.map(p => p.x)), x1: Math.max(...c.map(p => p.x)), y0: Math.min(...c.map(p => p.y)), y1: Math.max(...c.map(p => p.y)) }; if (r.x1 - r.x0 > H * .14 && r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H) pad(r, 6, SAY.waitRegion); }
     const say = G.__vlDream?.line; if (say?.isOpen && say.box) pad(say.box, 4, .25);
     if (!host.classList.contains('cutscene')) { const [tw, th] = spec.keepOff.topRight; pad({ x0: W - tw, y0: 0, x1: W, y1: th }, 0, 9); const [bw, bh] = spec.keepOff.bottomLeft; soft.push({ x0: 0, y0: H - bh, x1: bw, y1: H });
       if (S.q.who === 'Zip') soft.push({ x0: W * .38, y0: H * .34, x1: W * .62, y1: H * .6 }); }   // (the way ahead of him, where the player looks)
