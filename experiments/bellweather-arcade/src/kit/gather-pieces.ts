@@ -21,12 +21,14 @@ export interface Piece {
   /** when it was gathered (s on the kit's clock) */
   at: number;
 }
-export interface PictureSource { id: string; word: string; at: () => T.Vector3 | null; near: number; look?: number; fov?: number }
+export interface PictureSource { id: string; word: string; at: () => T.Vector3 | null; near: number; look?: number; fov?: number; /** (task TS2) its picture is taken from no further off than this (m), on the same line */ close?: number; /** (task TS2) or from this place, measured from the thing (m), whatever line he looks along: for a thing that is only plain from one side */ from?: [number, number, number] }
 export interface MomentSource { id: string; word: string; at: () => T.Vector3 | null; near: number; live: () => boolean; grace?: number; fov?: number; adds?: Piece['adds'] }
 
 export function gatherPieces(o: {
   parent: T.Object3D; camera: T.PerspectiveCamera; scene: () => T.Scene | null; renderer: () => T.WebGLRenderer | null;
   zip: () => T.Vector3; chest: () => T.Vector3;
+  /** (task TS2) told as a capture begins (true) and ends (false): what the game thins out for its own lens is whole in the picture */
+  capture?: (on: boolean) => void;
   /** the way the speaker faces (a unit on the ground): with it, facing a thing in view is looking at it */
   facing?: () => T.Vector3;
   pictures: PictureSource[]; moments: MomentSource[];
@@ -42,7 +44,14 @@ export function gatherPieces(o: {
   let clock = 0, lastCost = 0; const costs: number[] = [], built: string[] = [];
   const camDir = new T.Vector3(), toIt = new T.Vector3(), pr = new T.Vector3(), snapCam = new T.PerspectiveCamera(36, W / H, .05, 4000);
   // the light that goes from the thing to his chest
-  const flights: { s: T.Sprite; from: T.Vector3; t: number; p: Piece }[] = [];
+  const flights: { s: T.Sprite; m: T.Mesh | null; from: T.Vector3; t: number; p: Piece }[] = [];
+  // (task TS2) and in the light the picture itself, so it is plain which thing was taken in (a picture: a tall rhombus; a moment: round)
+  const carried = (p: Piece, col: string) => { if (!p.tex) return null; const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
+      uniforms: { map: { value: p.tex }, col: { value: new T.Color(col) }, n: { value: p.kind === 'moment' ? 2 : 1.08 }, a: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform sampler2D map; uniform vec3 col; uniform float n, a; varying vec2 vUv; void main(){ vec2 q = abs(vUv * 2. - 1.); if (n < 1.5) q *= vec2(1.12, .9); float d = pow(pow(q.x, n) + pow(q.y, n), 1. / n), e = fwidth(d) * 1.5;
+        vec3 c = mix(texture2D(map, (vUv - .5) * 1.2 + .5).rgb, col * 1.5, smoothstep(.8 - e, .8 + e, d)); gl_FragColor = vec4(c, a * (1. - smoothstep(.9 - e, .9 + e, d))); }` }));
+    m.renderOrder = 190; m.frustumCulled = false; m.scale.setScalar(.001); root.add(m); return m; };   // (over the late-drawn things behind it, under the wheel)
   const lightOf = (col: string) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color(col).multiplyScalar(1.6), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); s.scale.setScalar(.45); s.renderOrder = 36; root.add(s); return s; };
 
   // the glint on a thing nearly looked at: a small light on it that comes and goes, and gathers to a point as the look is held
@@ -60,8 +69,10 @@ export function gatherPieces(o: {
   /** the game's picture at this instant, from where the eye is, aimed at `aim`: rendered once into its own small target */
   // (a linear half-float target, as the game's own scene target; an sRGB one cost 358 ms on its first use)
   const rtOf = () => new T.WebGLRenderTarget(W, H, { samples: 4, type: T.HalfFloatType });
-  const aimCam = (aim: T.Vector3, fov: number) => {
-    snapCam.position.copy(o.camera.position); snapCam.fov = fov; snapCam.aspect = W / H; snapCam.near = o.camera.near; snapCam.far = o.camera.far;
+  // (task TS2) a thing with a `close` is taken from no further off than that, along the same line, the view opened to match: the
+  // speaker's own back between the eye and the thing was the picture
+  const aimCam = (aim: T.Vector3, fov: number, close = 1e9, from?: [number, number, number]) => {
+    snapCam.position.copy(o.camera.position); snapCam.fov = fov; if (from) snapCam.position.set(aim.x + from[0], aim.y + from[1], aim.z + from[2]); else { const d = snapCam.position.distanceTo(aim); if (d > close) { snapCam.position.lerp(aim, 1 - close / d); snapCam.fov = Math.min(52, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * d / close) * 180 / Math.PI); } } snapCam.aspect = W / H; snapCam.near = o.camera.near; snapCam.far = o.camera.far;
     snapCam.layers.mask = o.camera.layers.mask; snapCam.lookAt(aim); snapCam.updateProjectionMatrix(); snapCam.updateMatrixWorld();
   };
   // a capture can still meet a program never built for its view (one took 2.5 s): while he looks or a moment comes near, the
@@ -108,16 +119,16 @@ export function gatherPieces(o: {
     if (J.next >= J.meshes.length) { job = null; const done = () => { warm.set(J.id, 'ok'); }; Promise.all(J.waits).then(done, done); }
   }
   const ready = (id: string) => warm.get(id) === 'ok' || clock - (warmAt.get(id) ?? clock) > 3;
-  function snap(aim: T.Vector3, fov: number): T.Texture | null {
+  function snap(aim: T.Vector3, fov: number, close?: number, from?: [number, number, number]): T.Texture | null {
     const r = o.renderer(), sc = o.scene(); if (!r || !sc) return null;
     const t0 = performance.now();
-    const rt = rtOf(); aimCam(aim, fov);
+    const rt = rtOf(); aimCam(aim, fov, close, from);
     const was = r.getRenderTarget(), vis = root.visible; root.visible = false;
     const progs = () => (r.info as unknown as { programs?: { name: string; cacheKey: string }[] }).programs ?? [], p0 = progs().length;
     // (AG2) the picture keeps the shadows the game's own frame drew: a shadow pass from here met casters that had never cast
     // (the bird's view built five shadow programs inside the capture, 773 ms), and the picture is too small to tell
     const sm = r.shadowMap.autoUpdate, sn = r.shadowMap.needsUpdate; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
-    r.setRenderTarget(rt); r.clear(); r.render(sc, snapCam); r.setRenderTarget(was); root.visible = vis;
+    o.capture?.(true); r.setRenderTarget(rt); r.clear(); try { r.render(sc, snapCam); } finally { o.capture?.(false); } r.setRenderTarget(was); root.visible = vis;
     r.shadowMap.autoUpdate = sm; r.shadowMap.needsUpdate = sn;
     lastCost = performance.now() - t0; costs.push(+lastCost.toFixed(1));
     // (AG2) which programs a capture still had to build (a stall), for the probes
@@ -126,7 +137,7 @@ export function gatherPieces(o: {
   }
   function gain(p: Piece, from: T.Vector3, col: string) {
     pieces.push(p); have.add(p.id);
-    flights.push({ s: lightOf(col), from: from.clone(), t: 0, p });
+    flights.push({ s: lightOf(col), m: carried(p, col), from: from.clone(), t: 0, p });
   }
 
   const api = {
@@ -176,7 +187,7 @@ export function gatherPieces(o: {
         const k = on ? (looked.get(s.id) ?? 0) + dt : Math.max(0, (looked.get(s.id) ?? 0) - dt * .8);
         looked.set(s.id, k);
         if (k > .15) prewarm(s.id, at, s.fov ?? 30);
-        if (k >= (s.look ?? 1) && ready(s.id)) { looked.delete(s.id); gain({ id: s.id, kind: 'picture', word: s.word, tex: snap(at, s.fov ?? 30), at: clock }, at, '#fff2c0'); }
+        if (k >= (s.look ?? 1) && ready(s.id)) { looked.delete(s.id); gain({ id: s.id, kind: 'picture', word: s.word, tex: snap(at, s.fov ?? 30, s.close, s.from), at: clock }, at, '#fff2c0'); }
       }
       // moments: live near him, held a little after (`grace`)
       let best: MomentSource | null = null, bd = 1e9, k = 0;
@@ -193,10 +204,13 @@ export function gatherPieces(o: {
       api.holdable = best; api.holdK += (k - api.holdK) * Math.min(1, dt * 6);
       // the lights going to his chest
       for (const f of [...flights]) {
-        f.t += dt; const u = Math.min(1, f.t / 1.1), e = u * u * (3 - 2 * u), to = o.chest();
+        f.t += dt; const u = Math.min(1, f.t / (f.m ? 1.6 : 1.1)), e = u * u * (3 - 2 * u), to = o.chest();
         f.s.position.copy(f.from).lerp(to, e); f.s.position.y += Math.sin(u * Math.PI) * .7;
         f.s.scale.setScalar(.45 * (1 + Math.sin(u * Math.PI) * .6) * (1 - .6 * u * u));
-        if (u >= 1) { f.s.removeFromParent(); (f.s.material as T.Material).dispose(); flights.splice(flights.indexOf(f), 1); o.onGain?.(f.p, to.clone()); }
+        // (task TS2) the picture opens where the thing is, stands a moment, then goes with the light (as large on the page however far off)
+        if (f.m) { const hold = Math.min(1, Math.max(0, (u - .3) / .7)), g = hold * hold * (3 - 2 * hold); f.m.position.copy(f.from).lerp(to, g); f.m.position.y += Math.sin(g * Math.PI) * .5; f.s.position.copy(f.m.position); f.m.quaternion.copy(o.camera.quaternion);
+          const tall = 2 * f.m.position.distanceTo(o.camera.position) * Math.tan(o.camera.fov * Math.PI / 360), pop = Math.min(1, u / .14); f.m.scale.setScalar(Math.max(.001, tall * .2 * pop * (1 - .72 * g))); (f.m.material as T.ShaderMaterial).uniforms.a.value = 1 - Math.max(0, (u - .9) / .1); }
+        if (u >= 1) { if (f.m) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); } f.s.removeFromParent(); (f.s.material as T.Material).dispose(); flights.splice(flights.indexOf(f), 1); o.onGain?.(f.p, to.clone()); }
       }
     },
     dispose() { root.removeFromParent(); },

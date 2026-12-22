@@ -3,6 +3,7 @@ import { sfx } from '../sfx';
 import { gatherPieces, type Piece, type MomentSource } from '../kit/gather-pieces';
 import { pieceWheel, lettersOfLight, type WheelLight } from '../kit/piece-wheel';
 import { holoMaterial } from '../kit/holo';
+import { CANOPY_FOCUS, CANOPY_HEAD } from '../canopy';   // (task TS2)
 import { ZIP_FORM } from '../zip-rig';
 import { listen, recogniserClass } from '../kit/say-line';
 import { PIECE_PICTURES, PIECE_MOMENTS, PIECE_KINDS, PIECE_WORDS, PIECE_LINES, PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
@@ -57,9 +58,14 @@ export function buildPiecesPlace(o: PiecesOpts) {
       return best; };
     return { id: m.id, word: m.word, near: m.near, grace: m.grace, adds: m.adds, at: () => near()?.at ?? null, live: () => !!near()?.live, fov: m.who === 'made' ? 40 : 30 };
   });
+  const sightWas = [new T.Vector3(), new T.Vector3()];   // (task TS2)
   const gather = gatherPieces({ parent: root, camera: o.camera, scene: () => dbg()?.scene ?? null, renderer: () => dbg()?.renderer ?? null, zip: o.zip, chest, facing: () => tmp.set(-Math.sin(o.zipYaw()), 0, -Math.cos(o.zipYaw())),
-    pictures: PIECE_PICTURES.map(p => ({ id: p.id, word: p.word, near: p.near, fov: p.fov, at: () => new T.Vector3(p.at[0], o.ground() + p.at[1], p.at[2]) })), moments,
+    // (task TS2) the posts and bells that thin out on the lens's line to him did so in the picture too: the bell was a stipple. The line points behind the lens for the capture
+    capture: on => { if (on) { sightWas[0].copy(CANOPY_FOCUS.value); sightWas[1].copy(CANOPY_HEAD.value); CANOPY_FOCUS.value.set(0, 0, 50); CANOPY_HEAD.value.set(0, 0, 50); } else { CANOPY_FOCUS.value.copy(sightWas[0]); CANOPY_HEAD.value.copy(sightWas[1]); } },
+    pictures: PIECE_PICTURES.map(p => ({ id: p.id, word: p.word, near: p.near, fov: p.fov, close: p.close, from: p.from, at: () => new T.Vector3(p.at[0], o.ground() + p.at[1], p.at[2]) })), moments,
     onGain: (p) => { sfx.chime(); if (!gainedOnce) { gainedOnce = true; } void p; } });
+  // (task TS2, AV4-B12) the piece he has just gathered: the wheel opens turned to it (it opened on whatever was at its top before)
+  let shownN = 0;   // (how many he had when the wheel last opened: his the moment it is taken in, its light still on the way)
   let gainedOnce = false;
   // (WH1) the scene's own light for the wheel's pieces: the sun (toward it, its colour), the sky's fill, the air's haze
   const unit = (c: T.Color) => { const m = Math.max(c.r, c.g, c.b, 1e-3); return c.multiplyScalar(1 / m); };
@@ -80,6 +86,35 @@ export function buildPiecesPlace(o: PiecesOpts) {
   const wordsOfLight = (text: string, height: number) => { const w = lettersOfLight(text, { colour: '#bfe8ff', letter: PIECE_WHEEL_LOOK.letter, halo: PIECE_WHEEL_LOOK.halo, stroke: false });
     const m = new T.Mesh(new T.PlaneGeometry(height * w.aspect, height), new T.MeshBasicMaterial({ map: w.tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
     m.renderOrder = 44; m.frustumCulled = false; return m; };
+  /** (task TS2) turn the wheel so the newest piece is at its top. The band's order and the pieces' footprints are piece-wheel.ts's (`foot`,
+   *  `kindGap`); what is left over, the wheel's own settling takes up */
+  function turnToNewest() {
+    const n = gather.pieces.length, id = n > shownN ? gather.pieces[n - 1].id : null, fr = wheel.front; shownN = n; if (!id || !fr || fr.id === id) return;
+    let s = 0, last: string | null = null, a: number | null = null, b: number | null = null;
+    for (const k of PIECE_KINDS) for (const p of list()) { if (p.kind !== k.kind || wheel.row.includes(p)) continue; const f = k.shape === 'letters' ? 1.38 * .8 : 1.18; if (last !== null && last !== p.kind) s += PIECE_WHEEL_LOOK.kindGap; last = p.kind; if (p.id === fr.id) a = s + f / 2; if (p.id === id) b = s + f / 2; s += f; }
+    const L = wheel.layout; if (a !== null && b !== null && L.r > 0) wheel.turn((b - a) * L.piece / L.r);
+  }
+  // ── (task TS2, AV4-B12) no word of the wheel on a face, his or a passer-by's: the heads near the lens, on the page ──
+  let folk: T.Object3D[] = [];
+  const findFolk = () => { folk = []; dbg()?.scene?.traverse(x => { if (x.name === 'Townsperson' || x.name === 'Mira' || x.name.startsWith('actor-')) folk.push(x); }); };
+  const heads = () => { const r = o.host.getBoundingClientRect(), out: [number, number, number][] = [], cam = o.camera, px = r.height / (2 * Math.tan(cam.fov * Math.PI / 360));
+    const put = (w: T.Vector3, rad: number) => { const d = w.distanceTo(cam.position); if (d > 14 || d < .4) return; pv.copy(w).project(cam); if (pv.z > 1) return; out.push([(pv.x * .5 + .5) * r.width, (-pv.y * .5 + .5) * r.height, rad * px / d]); };
+    put(head(), .24); for (const f of folk) { let v = true; for (let q: T.Object3D | null = f; q && v; q = q.parent) v = q.visible; if (!v) continue;
+      const h = (f.userData.person as { head?: T.Object3D } | undefined)?.head; if (h) h.getWorldPosition(tmp2); else { f.getWorldPosition(tmp2); tmp2.y += ((f.userData.fade?.y1 as number | undefined) ?? 1.9) - .25; } put(tmp2, .2); }
+    return out; };
+  /** the top piece's name: under it, or over it when a face is under it; with a row set out above and a face below, its picture speaks for it */
+  const named = new Map<string, { up: boolean; since: number }>(); let nameClock = 0;
+  function keepNamesOff(dt: number) {
+    nameClock += dt; if (!wheel.isOpen || wheel.openness < .3) { named.clear(); return; }
+    let hs: [number, number, number][] | null = null; const r = o.host.getBoundingClientRect();
+    for (const g of wheel.root.children) { if (!g.name.startsWith('piece-') || !g.visible) continue; const lb = g.children[1] as T.Mesh | undefined; if (!lb?.visible) { if (lb) lb.position.y = -.86; continue; }
+      hs ??= heads(); const id = g.name, was = named.get(id), par = (lb.geometry as T.PlaneGeometry).parameters, k = g.scale.x / wheel.layout.wpp * (o.camera.position.distanceTo(chest()) / Math.max(.3, o.camera.position.distanceTo(g.position)));
+      pv.copy(g.position).project(o.camera); const x = (pv.x * .5 + .5) * r.width, y = (-pv.y * .5 + .5) * r.height, hw = par.width * k * .34, hh = par.height * k * .3;
+      const covers = (cy: number) => hs!.some(h => Math.abs(h[0] - x) < hw + h[2] && Math.abs(h[1] - cy) < hh + h[2]);
+      const low = covers(y + .86 * k), row = wheel.row.some(p => 'piece-' + p.id === id), room = y - .86 * k - hh > 0 && !wheel.row.length;
+      const st = was ?? { up: low, since: nameClock }; if (was && low !== st.up && (wheel.openness < .95 || nameClock - st.since > .8)) { st.up = low; st.since = nameClock; } named.set(id, st);
+      if (row) continue; if (st.up && !room) lb.visible = false; else lb.position.y = st.up ? .86 : -.86; }
+  }
   const wordPieces = new Map<string, Piece>();
   const list = () => {
     const ws = o.phase() === 'all' ? PIECE_WORDS : o.words();
@@ -159,7 +194,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
     if (o.line.isOpen) o.line.close(false);   // (the hold wins over the say line it began on) 
     const p = gather.capture();
     if (p) { sfx.snap(); flash = 1; return; }
-    wheel.open(true); sfx.whoosh();
+    wheel.open(true); findFolk(); turnToNewest(); /* (task TS2) */ sfx.whoosh();
   }
   const onDown = (e: PointerEvent) => {
     if (wheel.isOpen) { e.stopPropagation(); e.preventDefault(); down = { x: e.clientX, y: e.clientY, moved: 0 }; return; }
@@ -276,7 +311,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
       if (!wheel.isOpen && !hold) gate.busy = false; else if (wheel.isOpen) gate.busy = true;
       flash = Math.max(0, flash - dt * 2.5);
       wheel.glow(Math.max(gather.holdK, flash, hold && !hold.fired ? hold.t / .35 * .6 : 0));
-      wheel.tick(dt, list());
+      wheel.tick(dt, list()); keepNamesOff(dt);   // (task TS2)
       micMark.visible = canListen && wheel.openness > .5; if (micMark.visible) { micPulse += dt; micMark.position.copy(micAt()); micMark.quaternion.copy(o.camera.quaternion); micMark.scale.setScalar((stopMic ? 1.15 + Math.sin(micPulse * 8) * .12 : 1) * wheel.layout.piece * .5 * wheel.layout.wpp / .26); }
       if (!wheel.isOpen && stopMic) { stopMic(); stopMic = null; }
       if (ghost) { ghost.t += dt; ghost.obj.rotation.y += dt * .4;

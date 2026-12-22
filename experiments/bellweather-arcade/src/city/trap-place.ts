@@ -33,12 +33,12 @@ export function buildTrap(o: {
     uniforms: { uK: { value: 0 }, uT: { value: 0 }, uOpen: { value: 0 }, uC: { value: new T.Vector3(cx, 0, cz) }, uR: { value: R }, uCam: { value: new T.Vector3() },
       uSeamA: { value: P.seam }, uDoor: { value: new T.Vector2(P.door.half, P.door.top) }, uStir: { value: 0 },
       uP: { value: [new T.Vector4(0, -50, 0, 0), new T.Vector4(0, -50, 0, 0)] }, uPT: { value: new T.Vector2(99, 99) },
-      uW: { value: [new T.Vector4(0, -50, 0, 0), new T.Vector4(0, -50, 0, 0)] }, uWA: { value: new T.Vector2(0, 0) } },
+      uW: { value: [new T.Vector4(0, -50, 0, 0), new T.Vector4(0, -50, 0, 0)] }, uWA: { value: new T.Vector2(0, 0) }, uRun: { value: new T.Vector2(P.run.speed, P.run.every) } },
     vertexShader: `uniform vec4 uP[2]; uniform vec3 uC; varying vec3 vW; varying vec3 vN;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.); vec3 out3 = normalize(w.xyz - vec3(uC.x, w.y - (w.y - uC.y) * .35, uC.z));
         vec3 at = w.xyz; for (int i = 0; i < 2; i++) { float d = distance(at, uP[i].xyz); w.xyz += out3 * uP[i].w * exp(-d * d / .55); }
         vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uK, uT, uOpen, uR, uSeamA, uStir; uniform vec2 uDoor, uPT, uWA; uniform vec3 uC, uCam; uniform vec4 uP[2], uW[2]; varying vec3 vW; varying vec3 vN;
+    fragmentShader: `uniform float uK, uT, uOpen, uR, uSeamA, uStir; uniform vec2 uDoor, uPT, uWA, uRun; uniform vec3 uC, uCam; uniform vec4 uP[2], uW[2]; varying vec3 vW; varying vec3 vN;
       const float PI = 3.14159265, N = 21.;                // (N: the web's cells round the foot, a whole number: no seam behind)
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
       float door(vec2 m, float w){ return m.y < uDoor.y ? abs(m.x) - w : length(vec2(m.x, m.y - uDoor.y)) - w; }
@@ -48,7 +48,7 @@ export function buildTrap(o: {
         vec3 V = normalize(uCam - vW); float fres = pow(1. - abs(dot(normalize(vN), V)), 3.5);
         float breathe = .5 + .5 * sin(uT * .9), half_ = uDoor.x * (1. + .05 * breathe + .22 * uStir);
         // the wall laid flat, in metres, the thin place in its middle
-        float a = mod(atan(d.z, d.x) - uSeamA + PI, 2. * PI) - PI; vec2 m = vec2(a * uR, max(d.y, 0.));
+        float a = mod(atan(d.z, d.x) - uSeamA + PI, 2. * PI) - PI; vec2 m = vec2(a * uR, max(d.y, 0.)); float away = abs(m.x);
         float sd = door(m, half_), inside = 1. - smoothstep(-.12, .02, sd);
         // (task TS1) the web is drawn aside from the opening, as a curtain is: inside it one cell is stretched wide, and the
         // strands that would have crossed it lie gathered along its edge
@@ -66,12 +66,20 @@ export function buildTrap(o: {
         float felt = clamp(press + ripple * .8 + ring, 0., 1.8);
         float sheen = .5 + .5 * sin(atan(d.z, d.x) * 3. + y * 5. + uT * .3), wide = mix(.075 + .05 * felt, .016, inside), vein = 1. - smoothstep(wide * .25, wide, f2 - f1);
         float al = (.085 + fres * .24 + vein * (.3 + .1 * sheen)) * (1. - inside * .8) + felt * (.05 + vein * .5) * (1. - inside * .5);
+        // (task TS2) its light goes along the strands to the thin place, from both sides, warmer the nearer it is
+        float rp = (fract((away + uT * uRun.x) / uRun.y) - .5) * uRun.y, run = exp(-rp * rp / (rp > 0. ? 2.6 : .3)) * smoothstep(5.4, 2.2, d.y) * step(.999, uK), toward = exp(-away / 5.5) * smoothstep(5., 1.5, d.y);
+        al += vein * run * (.3 + .3 * toward) * (1. - inside);
         float edge = smoothstep(up - .05, up, y) * step(uK, .999);   // the closing edge, bright
         vec3 col = mix(vec3(.80,.90,.98), vec3(.98,.90,.97), sheen) + edge * .6 + vein * (.2 + felt * .5);
+        col = mix(col, vec3(1., .80, .48) * (1. + .35 * run), vein * clamp(run * (.45 + .5 * toward) + toward * .55, 0., 1.));
         // the thin place's hem: the gathered strands, lit from the other side
-        float hem = exp(-sd * sd / .006), halo = exp(-max(sd, 0.) / .34) * (1. - inside), warm = clamp(hem + halo * .75 + inside, 0., 1.);
+        float hem = exp(-sd * sd / .006), halo = exp(-max(sd, 0.) / .34) * (1. - inside), ink = exp(-pow((sd - .3) / .2, 2.)) * smoothstep(0., .3, m.y + .05), warm = clamp(hem + halo * .75 + inside, 0., 1.);
         col = mix(col, vec3(1., .84, .56) * (1. + hem * (.15 + uStir * .5)), warm);
         al += edge * .5 + hem * (.5 + .12 * breathe + .4 * uStir) + halo * (.12 + .05 * breathe + .25 * uStir);
+        // (task TS2) a line of the paint's own dark round it, so its light reads on the pale sky and the water as on the arch's shade
+        col = mix(col, vec3(.16, .11, .27), ink * .8); al = max(al, ink * .46);
+        // (task TS2) the lens may stand past the shell: the side of it that is then between the lens and him is not drawn
+        float past = dot(normalize(vW - uC), uCam - vW); al *= 1. - smoothstep(0., .5, past);
         float near = smoothstep(.6, 2.6, distance(uCam, vW));       // never a pale wall in the lens
         gl_FragColor = vec4(col, min(al, 1.) * near * (1. - uOpen)); }`,
   });
@@ -81,12 +89,32 @@ export function buildTrap(o: {
   const glowMat = () => new T.SpriteMaterial({ map: glowTexture(), color: '#ffd9a0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 });
   const seamGlow = new T.Sprite(glowMat()); seamGlow.renderOrder = 9; seamGlow.visible = false; o.root.add(seamGlow);
   const motes = Array.from({ length: 10 }, (_, i) => { const m = new T.Sprite(glowMat()); m.scale.setScalar(.09); m.visible = false; m.userData.ph = i / 10; o.root.add(m); return m; });
+  // (task TS2) the light that comes in by the opening lies on the paving in its shape, reaching in over the court: with the lens low
+  // over his shoulder, or the opening behind people, the ground still says where it is
+  const poolMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    uniforms: { uOn: { value: 0 }, uT: mat.uniforms.uT, uStir: mat.uniforms.uStir, uS: { value: new T.Vector3(P.door.half, P.pool.length, P.pool.spread) } },
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float uOn, uT, uStir; uniform vec3 uS; varying vec2 vP;
+      void main(){ float u = vP.y / uS.y, w = uS.x * .92 + uS.z * u, r = w, y1 = uS.y - r;   // (a doorway's shape laid down: straight sides, a round top)
+        float sd = vP.y < y1 ? abs(vP.x) - w : length(vec2(vP.x, vP.y - y1)) - r, soft = .06 + .5 * u;
+        float k = 1. - smoothstep(-soft, soft * .6, sd), rim = exp(-pow((sd + soft * .5) / (.05 + .12 * u), 2.));
+        float air = .82 + .18 * sin(vP.y * 2.1 - uT * .9 + sin(vP.x * 2.3 + uT * .4)), far = pow(1. - clamp(u, 0., 1.), .8);
+        gl_FragColor = vec4(vec3(1., .70, .34) * (k * .32 + rim * .2) * air * far * (1. + .9 * uStir) * smoothstep(0., .25, vP.y), uOn); }` });
+  const pool = (() => { const geo = new T.PlaneGeometry(2 * (P.door.half + P.pool.spread) + 1.4, P.pool.length + .6); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, (P.pool.length + .6) / 2);
+    const m = new T.Mesh(geo, poolMat); m.name = 'warden-trap-light'; m.renderOrder = 7; m.visible = false; m.rotation.y = Math.atan2(-seamDir.x, -seamDir.z); o.root.add(m); return m; })();
   let state: 'off' | 'closing' | 'closed' | 'opening' | 'open' = 'off', k = 0, t = 0, check = 0, refused = -99, how = '';
   const solids: unknown[] = [];
   // (task AG2) the lens stays inside with him: while the shell stands, the follow camera's collision (main.ts asks the camera
   // grid, window.__vlCameraGrid) also meets the shell from inside, as it meets any wall; put back when it lifts
   let lens: { g: { hit: (o: T.Vector3, d: T.Vector3, far: number, all?: boolean) => number }; hit: (o: T.Vector3, d: T.Vector3, far: number, all?: boolean) => number } | null = null;
-  const exitT = (p: T.Vector3, d: T.Vector3) => { const ox = p.x - cx, oy = p.y - o.ground(), oz = p.z - cz, b = ox * d.x + oy * d.y + oz * d.z, RR = Math.max(R, Math.hypot(ox, oy, oz) + .3), c = ox * ox + oy * oy + oz * oz - RR * RR; /* (TS1: he may lean past it at the thin place) */ if (oy < -1) return null; return Math.max(.3, -b + Math.sqrt(b * b - c) - .35); };
+  // (task TS2) ...but while the view is toward the thin place it may stand up to P.room past the shell: with the shell close behind him it
+  // was pressed in to his head, looking down, and the thin place left the top of the picture. `facing`: 0..1, how much a flat
+  // direction from `p` is toward it; `view` the same of the picture itself
+  let view = 0; const vd = new T.Vector3();
+  const facing = (px: number, pz: number, dx: number, dz: number) => { const sx = cx + seamDir.x * R - px, sz = cz + seamDir.z * R - pz, l = Math.hypot(sx, sz) * Math.hypot(dx, dz); return l < .01 ? 0 : T.MathUtils.smoothstep((sx * dx + sz * dz) / l, .3, .8); };
+  const exitT = (p: T.Vector3, d: T.Vector3) => { const ox = p.x - cx, oy = p.y - o.ground(), oz = p.z - cz;
+    if (Math.hypot(ox, oz) > R + .9) return null;   // (the lens itself, already past it: what it looks for there is only the court's own walls)
+    const room = P.room * Math.max(view, facing(p.x, p.z, -d.x, -d.z)), b = ox * d.x + oy * d.y + oz * d.z, RR = Math.max(R + room, Math.hypot(ox, oy, oz) + .3), c = ox * ox + oy * oy + oz * oz - RR * RR; /* (TS1: he may lean past it at the thin place) */ if (oy < -1) return null; return Math.max(.3, -b + Math.sqrt(b * b - c) - .35); };
   function holdLens(on: boolean) {
     const g = (window as unknown as { __vlCameraGrid?: NonNullable<typeof lens>['g'] }).__vlCameraGrid;
     if (on && g && !lens) { const hit = g.hit; lens = { g, hit }; g.hit = (p, d, far, all) => { const h0 = hit.call(g, p, d, far, all), t = exitT(p, d); return t !== null && t < far && !(h0 <= t) ? t : h0; }; }
@@ -96,6 +124,7 @@ export function buildTrap(o: {
   const W = P.wall, U = mat.uniforms, uP = U.uP.value as T.Vector4[], uPT = U.uPT.value as T.Vector2, uW = U.uW.value as T.Vector4[], uWA = U.uWA.value as T.Vector2;
   const zipV3 = () => (window as unknown as { __vlZipV3?: { act?: (n: string | null, o?: object) => void; express?: (n: string | null, s?: number) => void; react?: (n: string) => void } | null }).__vlZipV3;
   const P0 = { at: new T.Vector3(), seam: false, held: 0, on: false, touch: -9, bow: 0, v: 0, back: 0, from: new T.Vector3(), to: new T.Vector3(), sound: -9, n: 0 };
+  const atSeam = new WeakMap<RowThing, number>();   // (task TS2) when each thing was last at the thin place
   let stir = 0, lookT = 0, waveI = 0, heardAt = -9, hummed = -99; const waves = [{ d: 0, on: false }, { d: 0, on: false }], doorMid = () => new T.Vector3(cx + seamDir.x * R, o.ground() + 1.3, cz + seamDir.z * R);
   function letGo() { if (!P0.on) return; P0.on = false; P0.held = 0; zipV3()?.act?.(null, { blend: .3 }); zipV3()?.express?.(null, .6); }
   function tickPush(dt: number) {
@@ -165,12 +194,14 @@ export function buildTrap(o: {
     get shut() { return state === 'closing' || state === 'closed'; },
     /** (task TS1) a bell sounded at `at`: its ring goes out and the shell shows it where it passes */
     hear(at: T.Vector3) { if (state !== 'closed' || t - heardAt < 1.6) return; heardAt = t; const i = waveI++ % 2; uW[i].set(at.x, at.y, at.z, 0); waves[i].on = true; waves[i].d = at.distanceTo(doorMid()); },
-    onOpen: null as null | ((how: string) => void),
+    onOpen: null as null | ((how: string) => void), /** (task TS2) how often a thing brought here was turned away, for the probes */ thuds: 0,
     tick(dt: number) {
       if (state === 'off' || state === 'open') return;
       t += dt; mat.uniforms.uT.value = t; o.camera.getWorldPosition(mat.uniforms.uCam.value);
+      { const c = mat.uniforms.uCam.value as T.Vector3; o.camera.getWorldDirection(vd); view = facing(c.x, c.z, vd.x, vd.z); }
+      pool.visible = true; pool.position.set(cx + seamDir.x * (R + .1), o.ground() + .03, cz + seamDir.z * (R + .1)); poolMat.uniforms.uOn.value = state === 'closed' ? 1 : state === 'closing' ? k * k : Math.max(0, 1 - k * 1.6);
       if (state === 'closing') { k = Math.min(1, k + dt / P.close); mat.uniforms.uK.value = 1 - Math.pow(1 - k, 2.4); if (k >= 1) state = 'closed'; }
-      if (state === 'opening') { k = Math.min(1, k + dt / 3.4); const e = k * k; mat.uniforms.uOpen.value = e; shell.position.y = o.ground() - .05 + e * 9; shell.scale.setScalar(1 + e * .25); seamGlow.visible = false; for (const m of motes) m.visible = false; if (k >= 1) { state = 'open'; shell.visible = false; } return; }
+      if (state === 'opening') { k = Math.min(1, k + dt / 3.4); const e = k * k; mat.uniforms.uOpen.value = e; shell.position.y = o.ground() - .05 + e * 9; shell.scale.setScalar(1 + e * .25); seamGlow.visible = false; for (const m of motes) m.visible = false; if (k >= 1) { state = 'open'; shell.visible = false; pool.visible = false; } return; }
       if (state === 'closed' && !lens) holdLens(true);
       tickPush(dt); tickWaves(dt);
       { const s0 = seamAt(), br = .5 + .5 * Math.sin(t * 1.6), on = state === 'closed' ? 1 : state === 'closing' ? k : 0;
@@ -185,10 +216,13 @@ export function buildTrap(o: {
         if (!near) continue;
         const ans = P.answers.find(a => meets(th.props, a.when, th.facts));
         if (ans) { setTimeout(() => o.bark(ans.line, 3), 600); api.open(ans.how); return; }
-        const no = P.refuse.find(a => meets(th.props, a.when, th.facts)); if (no && t - refused > P.again) { refused = t; o.bark(no.line, 2.8); sfx.thud(); }
+        const no = P.refuse.find(a => meets(th.props, a.when, th.facts));
+        // (task TS2, CR2-05) a thud each time a thing is brought here (not over and over while it lies here); his line about it once in P.again
+        const came = t - (atSeam.get(th) ?? -99) > 1.2; atSeam.set(th, t);
+        if (no && came) { if (t - refused > P.again) { refused = t; o.bark(no.line, 2.8); } api.thuds++; sfx.thud(); }
       }
     },
-    dispose() { holdLens(false); shell.removeFromParent(); for (const h of solids) o.solid?.remove(h); },
+    dispose() { holdLens(false); shell.removeFromParent(); pool.removeFromParent(); for (const h of solids) o.solid?.remove(h); },
   };
   return api;
 }

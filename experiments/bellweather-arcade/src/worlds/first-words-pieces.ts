@@ -5,11 +5,11 @@
 // run): it never opens, scores or unlocks anything, and capturing it changes nothing in them (docs/DIRECTING.md rule 1).
 
 /** things that give a picture: where to look (court x, y, z), how near he must stand */
-export const PIECE_PICTURES: { id: string; word: string; at: [number, number, number]; near: number; fov?: number }[] = [
-  { id: 'pic-bell', word: 'bell', at: [1.25, 2.0, -2.1], near: 4.5 },
+export const PIECE_PICTURES: { id: string; word: string; at: [number, number, number]; near: number; fov?: number; close?: number; from?: [number, number, number] }[] = [   // (task TS2) `close`: the picture taken from no further off (m); `from`: from this place, measured from the thing (the bells: from the court, over people's heads)
+  { id: 'pic-bell', word: 'bell', at: [1.25, 1.98, -2.1], near: 4.5, fov: 19, from: [.3, .55, 3.4] },
   { id: 'pic-kite', word: 'kite', at: [-3.55, 1.6, -3.85], near: 4.5 },
   { id: 'pic-tree', word: 'tree', at: [-7.0, 4.2, -4.1], near: 7, fov: 44 },
-  { id: 'pic-flower', word: 'flower', at: [-3.35, .45, 4.3], near: 3.6 },
+  { id: 'pic-flower', word: 'flower', at: [-3.35, .18, 4.3], near: 3.6, close: 1.1 },
   { id: 'pic-bird', word: 'bird', at: [-9.6, 2.4, -6.2], near: 7.5, fov: 40 },
   { id: 'pic-fountain', word: 'fountain', at: [-1.6, 1.0, 7.4], near: 4.5, fov: 40 },
 ];
@@ -68,6 +68,10 @@ export const PIECE_TRAP = {
   /** a ring goes out from a bell at `speed` m/s and is seen where it meets the shell; while he is shut in the bells strike one at a
    *  time, `strike` s apart, and a line of his is not said again within `again` s */
   ring: { speed: 5.5, stir: 4.5 }, strike: 10, again: 120,
+  /** (task TS2) found from anywhere inside: `room` how far past the shell the lens may stand while the view is toward the thin place
+   *  (m; the near side of the shell is not drawn then); `run` the wall's own light going along its strands to it from both sides (m/s,
+   *  one every `every` m); `pool` the light that falls in through it: how far over the paving, how much wider it is there (m) */
+  room: 1.4, run: { speed: 2.1, every: 9.74 }, pool: { length: 7.2, spread: .9 },
   answers: [
     { how: 'sound', when: { rings: .5 }, line: 'It answered.' },   // (task RP1)
     { how: 'run', when: { running: 1 }, line: 'Didn’t even knock.' },   // (task RP1)
