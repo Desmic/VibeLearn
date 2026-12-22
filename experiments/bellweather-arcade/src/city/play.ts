@@ -587,6 +587,9 @@ export function buildPlay(o: PlayOpts) {
       letter.tick(dt, o.zip(), o.camera, false);
       if (pageT < 3.7) { pagePos.copy(letter.at); return; }
       if (pageT < 4.6) pagePos.lerp(pageTarget, Math.min(1, dt * 2));
+      // (task FX1) what he made while the page was still flying in from the rail was asked too early (checkPage says no until 3.8 s)
+      // and never again: a bird said the moment it came loose flew about and nobody caught the page. It is asked now, newest first
+      if (pageT >= 3.8 && pageT - dt < 3.8 && !catcher) for (const t of [...things].reverse()) if (!t.gone && t.t < pageT && checkPage(t)) break;
       if (!catcher) {
         // wander above reach, pushed by the gusts
         if (pagePos.distanceTo(pageTarget) < .6) pageTarget.set(PLAY_PAGE.centre[0] + (Math.random() - .5) * 2 * PLAY_PAGE.wander[0], PLAY_PAGE.height[0] + Math.random() * (PLAY_PAGE.height[1] - PLAY_PAGE.height[0]), PLAY_PAGE.centre[2] + (Math.random() - .5) * 2 * PLAY_PAGE.wander[1]);
