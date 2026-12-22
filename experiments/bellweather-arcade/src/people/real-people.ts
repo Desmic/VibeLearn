@@ -240,6 +240,9 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   const fv = proxy.morphTargetInfluences!;
   const setShape = (n: string, v: number) => { for (const m of morph) { const i = m.dict[n]; if (i !== undefined) m.inf[i] = v; } };
   const lipOut: Record<string, number> = {};
+  // (task MF1) the shapes a feeling adds on a face that has them (PEOPLE_FACE.shapes), eased; and the smile's drift
+  const extra: Record<string, number> = {}; for (const f of Object.values(F.shapes)) for (const n of Object.keys(f)) if (rig.shapes.includes(n)) extra[n] = 0;
+  const lively = rig.shapes.includes('firm'), smilePh = lively ? [seed * 1.7, seed * 2.9] : [0, 0]; let smileK = 1, smileT = 0;
 
   // ── clips ──
   const k = rig.hips / ZIP_HIP;
@@ -426,7 +429,8 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       // the face: what they feel (or empty), the voice, then onto lids, eyes and shapes
       const cue = faceCue(me.saying ?? me.speaker);
       face.talk(emptyK > .5 ? 0 : cue?.talk ?? 0);
-      face.feel(emptyK > .5 ? 'emptied' : (motionName && motionK > .5 && actOf(motionName).tick(0).feel) || cue?.feel || felt);
+      const feeling = emptyK > .5 ? 'emptied' : (motionName && motionK > .5 && actOf(motionName).tick(0).feel) || cue?.feel || felt;
+      face.feel(feeling);
       if (emptyK > .5) face.glance(0, -.35);
       else face.glance(-g.eyeYaw / F.eyeYaw, g.eyePitch / F.eyePitch + (looking ? .1 : 0));
       if (g.blink) face.blink();
@@ -434,12 +438,23 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       face.tick(dt);
       const [blink, open, smile, browUp, browSad, gx, gy] = fv;
       const lid = T.MathUtils.clamp(blink + emptyK * F.heavy, -.3, 1);
+      const shapesOf = feeling ? F.shapes[feeling] : undefined;
+      for (const n in extra) extra[n] += ((shapesOf?.[n] ?? 0) - extra[n]) * Math.min(1, dt * F.shapeRate);
+      const lidUp = (extra.eyeWide ?? 0) * F.lidUp * (1 - Math.max(0, lid));
       const yawE = -gx * F.eyeYaw * (1 - emptyK * .8), pitchE = gy * F.eyePitch;
       for (const eb of [eyeL, eyeR]) eb?.quaternion.setFromEuler(e.set(pitchE, yawE, 0, 'YXZ'));
-      for (const lb of [lidL, lidR]) lb?.quaternion.setFromEuler(e.set(-Math.max(0, lid) * lidClose + Math.min(0, pitchE) * F.lidFollow, yawE * .3, 0, 'YXZ'));
+      for (const lb of [lidL, lidR]) lb?.quaternion.setFromEuler(e.set(-Math.max(0, lid) * lidClose + Math.min(0, pitchE) * F.lidFollow + lidUp, yawE * .3, 0, 'YXZ'));
       // (task PM2) a painted face: the lids are a shape; the eyes, paint, stay; looking down lowers the lids a little
       if (rig.painted) setShape('blink', me.lidHold ?? T.MathUtils.clamp(Math.max(0, lid) + Math.max(0, -pitchE) * F.lidFollow * .8, 0, 1));
-      const sm = smile + F.neutral;
+      let sm = smile + F.neutral;
+      if (lively) {
+        const S = F.smileLife; smileT += dt;
+        const w = .5 + .25 * (Math.sin(smileT * S.rates[0] * 6.283 + smilePh[0]) + Math.sin(smileT * S.rates[1] * 6.283 + smilePh[1]));
+        const want = cue && cue.talk > .05 ? S.talk : S.low + (1 - S.low) * w; smileK += (want - smileK) * Math.min(1, dt * S.rate);
+        const smiling = T.MathUtils.clamp(1 + smile / .2, 0, 1); /* (her rest is the sculpt's own smile: it eases too) */ if (sm > 0) sm *= smileK;
+        for (const n in extra) setShape(n, extra[n]);
+        setShape('firm', Math.max(extra.firm ?? 0, smiling * (1 - smileK) / (1 - S.low) * S.firm));
+      }
       setShape('smile', sm > 0 ? sm : sm * F.down); setShape('press', Math.max(0, -sm) * F.press);
       setShape('open', open * F.openMax); setShape('browUp', browUp); setShape('browSad', browSad);
       // (LS1) a recorded line's mouth, shape by shape, over the loudness flap
@@ -447,7 +462,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
         mapMouth(cue.mouth, PEOPLE_MOUTH, lipOut);
         setShape('open', lipOut.open * F.openMax);
         setShape('press', Math.max(lipOut.press, Math.max(0, -sm) * F.press));
-        setShape('smile', (sm > 0 ? sm : sm * F.down) + lipOut.smile);
+        setShape('smile', (sm > 0 ? sm : sm * F.down) + lipOut.smile * (1 - (extra.firm ?? 0)));
       }
     }
   }

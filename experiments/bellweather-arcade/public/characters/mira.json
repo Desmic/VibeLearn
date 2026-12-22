@@ -1,6 +1,6 @@
 {
  "height": 1.65,
- "tris": 14073,
+ "tris": 15069,
  "hips": 0.93,
  "bones": {
   "Hips": [
@@ -200,10 +200,14 @@
  ],
  "shapes": [
   "smile",
+  "browUp",
+  "browSad",
   "open",
   "press",
-  "browUp",
-  "browSad"
+  "firm",
+  "browKnit",
+  "eyeWide",
+  "lidTense"
  ],
  "cloth": [
   "CapeB1",

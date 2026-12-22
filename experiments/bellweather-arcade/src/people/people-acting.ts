@@ -21,11 +21,24 @@ export const PEOPLE_FACE = {
   feelings: {
     /** the colour gone: nothing held in the face, the eyes a little down */
     emptied: { smile: 0, browSad: .12, blink: .12 },
-    /** a decision: the mouth set, the brows level and low */
-    resolve: { smile: .05, browSad: -.35, blink: .1 },
+    /** a decision: the mouth set, the brows level and low. (task MF1) Mira's is in `shapes` below; the smile here only
+     *  undoes `neutral`, so nothing but `firm` sets her lips (the elder, without those shapes, never wears it) */
+    resolve: { smile: .32, browSad: 0, blink: 0 },
     /** to him, before she goes: a small smile that is not happy */
     parting: { smile: .45, browSad: .55, blink: .25 },
   },
+  /** (task MF1) what a feeling adds on a face that has these shapes of its own (mira.glb: authoring/characters/people/
+   *  mira_face_mf1.py; a face without them is untouched). `firm`: the parting level and set, no upturned corners;
+   *  `browKnit`: brows down and together; `eyeWide`: the upper lids up (the lid bones with them, `lidUp` rad at 1);
+   *  `lidTense`: the lower lids held. Eased in and out at `shapeRate` per s; `firm` also takes the smile out of her EE */
+  shapes: {
+    resolve: { firm: .88, browKnit: .85, eyeWide: .75, lidTense: .7 },
+  } as Record<string, Record<string, number>>,
+  shapeRate: 5, lidUp: .07,
+  /** (task MF1) a smile that is not held like a mask, on a face with `firm`: it drifts between all of itself and `low` of
+   *  itself (`rates` per s, two slow waves), sits at `talk` of itself while she speaks, and the painted corners ease with
+   *  it (`firm` of the shape at the lowest) */
+  smileLife: { low: .45, rates: [.13, .31] as [number, number], talk: .55, firm: .45, rate: 2.5 },
 };
 
 /** (task PM3) painting 34's palette for the crowd's cloth: coral, red, ochre, cream, turquoise, indigo, violet, magenta;
