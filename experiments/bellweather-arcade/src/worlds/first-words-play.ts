@@ -242,6 +242,12 @@ export const PLAY_PAGES: { at: [number, number]; after: 'read' | 'dark' | 'door'
  *  nobody near them for `settle.after` s, they settle to `settle.to` of their size; (task SW2) `clear` px are kept free round the
  *  newest word by whatever is said while it is read (`view` s); `fold`: s in which a thing hanging before the lens draws in, and out */
 export const PLAY_STONES = { step: 1.15, width: 5.4, life: 20, view: 5, clear: 6, fold: [.35, .8], settle: { after: 5, to: .42 },
+  /** (task SW3) the colours a word's letters take in turn once most words are gone, and the one before that */
+  colours: ['#ffb02e', '#3fd2ff', '#ff7ac8', '#7be05a'], gold: '#ffd36b',
+  /** (task SW3) the lens while the stones form and he crosses: `side` m off the line of the stones, `up` m over the ground, looking at
+   *  `look` m over it and never further along than `ahead` m past the middle of the way; `rest` s it stays once he is over (or the word
+   *  proved short), `back` s in which it goes back to the player's own view */
+  shot: { side: 5.2, up: 1.75, look: .55, back: .9, rest: .5, short: 3 },
   /** (task SW2) where a dropped word lies: a word of more than `fit` letters has smaller blocks, down to `least`, so it stays as wide
    *  as one of `fit` (any word with no clean place is tried at `least`, and kept so if it scores `gain` better); the ground weighed, from `near` to `far` m ahead of him and `across` m to either side in
    *  steps of `step`; `edge`: the share of the half view a letter must keep inside; `body`: half his width (m) with his arms;
@@ -249,10 +255,10 @@ export const PLAY_STONES = { step: 1.15, width: 5.4, life: 20, view: 5, clear: 6
    *  a letter is lost behind or on; `sway`, `person`: how far (m) a hanging thing or a person reaches round its points; `ahead`: s
    *  between the places a walking person will be in that are weighed; `tall`: a letter
    *  taller than this share of the view is too near; `before`: how far (m) in front of a letter the ground is looked at for
-   *  something standing; `tries`: places whose ground is looked at. Weights a letter: not whole in
-   *  the frame, behind him, something over it (by its breadth), under the thumb's stick, too near, bad ground, on an older block; a word: whole, each m further, each m aside */
-  place: { fit: 5, least: .6, gain: 1.5, near: 1.3, far: 5.5, across: 5.6, step: .2, edge: .93, body: .5, apart: .8, thin: .55, low: ['bare-bed'] as string[], sway: .16, person: .42, ahead: .6, tall: .16, before: [.7, 1.1, 1.6], tries: 400,
-    w: { seen: 8, him: 7, over: 7, thumb: 4, tall: 12, ground: 4, old: 1, whole: 3, far: .35, aside: .3 } } };
+   *  something standing; `tries`: places whose ground is looked at; (task SW3) `slice`: ms a frame the weighing may take. Weights a letter: not whole in
+   *  the frame, behind him, something over it (by its breadth), under the thumb's stick, too near, bad ground, on or across an older word; a word: whole, each m further, each m aside */
+  place: { fit: 5, least: .6, gain: 1.5, near: 1.3, far: 5.5, across: 5.6, step: .2, edge: .9, body: .5, apart: .8, thin: .55, low: ['bare-bed'] as string[], sway: .16, person: .42, ahead: .6, tall: .16, before: [.7, 1.1, 1.6], tries: 400, slice: 3, poor: -40, rest: 40,
+    w: { seen: 14, him: 12, over: 12, thumb: 6, tall: 12, ground: 8, old: 2 /* (less than a letter hidden: old rows in the way crumble) */, whole: 3, far: .35, aside: .3 } } };
 /** what the ghosts are drawn from in the first minutes, when he knows nearly everything: short sayings of the town */
 export const PLAY_ALL_TEXT = `a red kite flies over the long bridge . a big dragon flies high . a tiny bird sings .
 many stars light the dark . ride the cloud . a bigger boat carries me . a long bridge over the gap .

@@ -18,7 +18,9 @@ export type AirKind = 'light' | 'paint' | 'strung';
 /** a box on screen the lettering keeps off. `movingFace`: a held line that this box comes over is placed again at once.
  *  `ease`: (task SW1) a held line this box comes over glides to its new place instead of jumping there (ground taken by
  *  something that opens under it, so the line is seen to step aside) */
-export interface AirRect { x0: number; y0: number; x1: number; y1: number; movingFace?: boolean; ease?: boolean }
+/** ... `stay`: (task SW3) something being read: a line placed or moved while this box stands keeps its place until it ends, however its
+ *  speaker or the lens moves, unless something it may not cover comes under it. `soft`: a line that keeps its place may stand over this (a body, not a face) */
+export interface AirRect { x0: number; y0: number; x1: number; y1: number; movingFace?: boolean; ease?: boolean; stay?: boolean; soft?: boolean }
 export interface AirFace { family: string; url: string; weight: number }
 export interface AirSpec {
   kind: AirKind; face: AirFace;
@@ -97,6 +99,8 @@ interface Line {
   dx: number; dy: number;
   /** (task SW2) the speaker's point last frame (a jump is a change of shot), and: read, and gone with its shot (not brought back) */
   sx: number; sy: number; done: boolean;
+  /** (task SW3) placed clear of something being read: it keeps its place (AirRect.stay) */
+  stay: boolean;
   /** its owner still asks for it */
   owned: boolean;
 }
@@ -215,7 +219,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       const id = q.key + '|' + q.text + (q.choices?.length ? '|' + q.choices.join('|') : '') + (q.lit ? '|' + q.lit.map(Number).join('') : ''); seen.add(id);
       let L = lines.get(id);
       if (!L) {
-        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, need: needOf(q.text), fullFor: 0, len: q.voiced ? q.len : 0, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [], facing: q.facing ?? null, gx: 0, gy: 0, gt: -1, dx: 0, dy: 0, wk: 1, wt: -9, sx: 0, sy: 0, done: false, owned: true };
+        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, need: needOf(q.text), fullFor: 0, len: q.voiced ? q.len : 0, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [], facing: q.facing ?? null, gx: 0, gy: 0, gt: -1, dx: 0, dy: 0, wk: 1, wt: -9, sx: 0, sy: 0, done: false, stay: false, owned: true };
         layout(L); L.reveal = revealOf(L, q.len, q.voiced); lines.set(id, L);
       } else { L.owned = true; L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; L.facing = q.facing ?? null; if (L.leaving && !L.done) { L.leaving = false; L.tl = 0; } }
     }
@@ -280,9 +284,9 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     const cut = L.placed && Math.hypot(ax - L.sx, ay - L.sy) > W * .12; L.sx = ax; L.sy = ay;
     if (cut && spoken && !L.choices.length && !!spec.read && (L.leaving || !owes(L) || (fullNow(L) && Math.max(L.len - L.t, L.need - L.fullFor) <= (spec.read.shot ?? 0)))) { L.done = true; L.leaving = true; L.tl = Math.max(L.tl, spec.out); }
     if (L.placed && L.leaving) return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
-    if (L.placed && L.y >= bar && L.y + bh <= H - bar && Math.hypot(ax - L.ax, ay - L.ay) < Math.max(36, W * .05)) {
+    if (L.placed && L.y >= bar && L.y + bh <= H - bar && (L.stay || Math.hypot(ax - L.ax, ay - L.ay) < Math.max(36, W * .05))) {
       const held = { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
-      if (!taken.some(q => area(held, q) > 0) && !avoid.some(q => q.movingFace && area(held, q) > (q.ease ? graze : 0))) return held;
+      if (!taken.some(q => area(held, q) > 0) && !avoid.some(q => q.movingFace && !(L.stay && q.soft) && area(held, q) > (q.ease ? graze : 0))) return held;
     }
     // (task SW1) ground taken under a line already up (the wheel opening round its speaker): it glides aside, not pops
     const pushed = L.placed && avoid.some(q => q.ease && area({ x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh }, q) > graze);
@@ -362,7 +366,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     // (a new place is taken at once, whole: a line never slides across the screen while it is read; task SW1: unless ground was
     // taken under it, when it glides there from where it was drawn)
     if (pushed && (best[0] !== L.x || best[1] !== L.y)) { L.gx = L.dx; L.gy = L.dy; L.gt = clock; }
-    L.x = best[0]; L.y = best[1]; L.ax = ax; L.ay = ay; L.placed = true; void dt;
+    L.x = best[0]; L.y = best[1]; L.ax = ax; L.ay = ay; L.placed = true; if (avoid.some(q => q.stay)) L.stay = true; void dt;
     if (best[2] !== L.side) L.cache = null; L.side = best[2];
     return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY };
   }

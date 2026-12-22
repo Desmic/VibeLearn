@@ -1108,7 +1108,7 @@ const post=usePost?createPaintedPost(renderer,scene,camera,{samples:gfx.antialia
 // cloud sea drawn through the look's tone curve's inverse (they are authored as seen)
 if(post){applyBloom(post.bloom,LOOK.bloom);const g=post.grade.uniforms;g.uSat.value=LOOK.grade.sat;g.uCurve.value=LOOK.grade.curve;g.uSplit.value=LOOK.grade.split;if(post.paint)post.paint.uniforms.uMax.value=LOOK.paintMax;(window as any).__vlRetoned=retoneAll(scene,LOOK.tone,cloudSea?[cloudSea.mesh.material as T.Material]:[])}
 // where the scene is drawn: the post's target (programs differ by output, so a compile for the screen does not serve it)
-sceneTargetOf=()=>post?(post.ao?.beautyRenderTarget??post.composer.readBuffer):null;postReady=true;
+(window as any).__vlSceneDepth=()=>sceneTargetOf()?.depthTexture??null;/* (task SW3: what the lens sees, city/play.ts) */sceneTargetOf=()=>post?(post.ao?.beautyRenderTarget??post.composer.readBuffer):null;postReady=true;
 // Compile up front for that target (task J: the load compile ran before the post existed, for the screen, so on tiers with
 // post every program was compiled again for the post's target the first time its thing came into view)
 if(paintedStudy&&post){try{const prev=renderer.getRenderTarget();renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);await Promise.race([job,new Promise(r=>setTimeout(r,4000))])}catch{}}

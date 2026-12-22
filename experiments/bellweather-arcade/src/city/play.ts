@@ -7,6 +7,8 @@ import { buildWordKind, meets, type Props } from '../kit/word-kind';
 import { letterCreature, glowTexture, type LetterCreature } from '../kit/letter-creature';
 import { looseLetters } from '../kit/loose-letters';
 import { letterBlocks, type Block } from '../kit/letter-blocks';
+import { lensDepth, type LensDepth } from '../kit/lens-depth';
+import { crossed as crossedBy, findPlace, lensOf, seen, type Ask, type Over, type Place } from './word-place';
 import { thingWorld, type Body } from '../kit/thing-world';
 import { createNgram } from '../kit/ngram';
 import { glyph, setHolo, sparks, HOLO } from '../kit/holo';
@@ -19,7 +21,7 @@ import { buildSeal } from './seal-place';
 import { buildPiecesPlace, type RowThing } from './pieces-place';   // (task AG1) the arranging game: pieces, the wheel, the row
 import { buildTrap } from './trap-place';   // (task AG1) the Warden's trap and his opening
 import { lettersOfLight } from '../kit/piece-wheel';   // (task CS2) the fan's guessed words drawn as the wheel's words are
-import { PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
+import { PIECE_TRAP, PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
 import { PLAY_KINDS, PLAY_PROPS, PLAY_KIND_PROPS, PLAY_ARCHETYPE_KIND, PLAY_MOVES_KIND, PLAY_BODIES, PLAY_ACTS, PLAY_STOP, PLAY_LIMITS, PLAY_ACT_LOOK,
   PLAY_PAGE, PLAY_TOWN, PLAY_LINES, PLAY_SOURCES, PLAY_PROBLEMS, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES, PLAY_ALL_TEXT, PLAY_STAPLES, PLAY_PAGES, type PlayProblem, type PlaySource } from '../worlds/first-words-play';
 
@@ -75,7 +77,9 @@ export function buildPlay(o: PlayOpts) {
   // (task PF3: his lines must not lag behind fast play. A line scheduled before the player said something newer is dropped,
   // not queued, and a new line of his ends the one showing)
   let sayGen = 0, runGen: number | null = null;
-  const bark = (s: string, secs = 3) => { if (!s || (runGen !== null && runGen !== sayGen)) return; o.guide.quiet('Zip'); o.guide.bark('Zip', s, secs); };
+  // (task TS1, AV4 B08) shut in, no line of his comes round again within PIECE_TRAP.again seconds
+  let shutIn = () => false; const barkedAt = new Map<string, number>();
+  const bark = (s: string, secs = 3) => { if (!s || (runGen !== null && runGen !== sayGen)) return; if (shutIn() && clock - (barkedAt.get(s) ?? -1e9) < PIECE_TRAP.again) return; barkedAt.set(s, clock); o.guide.quiet('Zip'); o.guide.bark('Zip', s, secs); };
   // the town's voice comes from near the thing it is about
   let townAt = new T.Vector3(); o.guide.anchor('Town', () => townAt.clone().setY(townAt.y + 1.6));
   const town = (lines: string[], at: T.Vector3) => { if (clock - townT < 5 || phase !== 'all' || regained) return; townT = clock; townAt.copy(at); setTimeout(() => o.guide.bark('Town', pick(lines), 2.4, { ambient: true } as any), 900); };
@@ -114,13 +118,14 @@ export function buildPlay(o: PlayOpts) {
     const words = freeWords(o.spec, text), content = words.filter(w => !fillers.has(w));
     pushRibbon(words.filter(w => !fillers.has(w)));
     if (content.length) lastSentence = content.slice(0, 6);
-    if (phase === 'lost') { if (!dropLetters(text)) bark(clock - lostLine > 6 ? PLAY_LINES.loose : '', 2.4); lostLine = clock; return; }
+    if (phase === 'lost') { const due = clock - lostLine > 6; dropLetters(text, () => bark(due ? PLAY_LINES.loose : '', 2.4)); lostLine = clock; return; }
     let usable = content;
     if (phase === 'words') {
       const bad = content.filter(w => !canUse(w)); usable = content.filter(w => canUse(w));
-      const laid = bad.length ? dropLetters(bad.join(' ')) : false;
+      const due = !usable.length && clock - lostLine > 8;   // (task SW3: his line comes once the word has its place, and takes its own clear of it)
+      if (bad.length) dropLetters(bad.join(' '), due ? () => bark(PLAY_LINES['loose-2'], 2.4) : undefined); else if (due) bark(PLAY_LINES['loose-2'], 2.4);
       spendAll(usable.length);
-      if (!usable.length) { if (clock - lostLine > 8 && !laid) bark(PLAY_LINES['loose-2'], 2.4); lostLine = clock; return; }
+      if (!usable.length) { lostLine = clock; return; }
     }
     // an act on what he made last
     const acts = usable.map(w => PLAY_ACTS[w]).filter(Boolean);
@@ -213,6 +218,7 @@ export function buildPlay(o: PlayOpts) {
   const letRise = () => { if (lowFlier) { lowFlier.b.hoverH = lowFlier.full; lowFlier = null; } };
   function frameMaking(shot?: { pos: T.Vector3; look: T.Vector3 }) {
     // The run owns the first creation. Only loose letters use the post-camera hook.
+    if (crossing && !shot && (o.camera as T.PerspectiveCamera).isPerspectiveCamera) return frameCrossing(o.camera as T.PerspectiveCamera);
     if (!detail) { clearLens(null); return false; }
     if (!!shot !== !!detail.thing) return false;
     const { origin, axis, thing, letters } = detail, elapsed = clock - detail.start;
@@ -333,23 +339,30 @@ export function buildPlay(o: PlayOpts) {
     }
     if (lastMade === t) lastMade = things.filter(x => !x.gone).slice(-1)[0] ?? null;
   }
-  let dropCost = 0;   // (ms the last word's place took to choose: a measure for the probes)
-  /** (task SW2) where a dropped word of `n` letters, its blocks at `size` of their full size, lies (its middle, at the height it falls from), seen by the player's own view
-   *  along (fx, fz). Weights and sizes: PLAY_STONES.place */
-  function placeFor(n: number, size: number, z: T.Vector3, fx: number, fz: number, own: boolean, known = new Map<number, boolean>(), floor = -1e9) {
-    const P = PLAY_STONES.place, S = blocks.size * size, span = n * .55 * size, rx = -fz, rz = fx, real = o.camera as T.PerspectiveCamera, k = (i: number) => n > 1 ? (i / (n - 1) - .5) * span : 0;
+  let dropCost = 0, dropPeak = 0;   // (ms the last word's place and landing took, over all its frames, and in the dearest one: measures for the probes)
+  /** (task SW3) the player's own view as it last stood still behind him, along his heading and across it (m); `ownStill`: frames it has stood so */
+  let ownView: { back: number; side: number; up: number; df: number; dr: number; dy: number; fov: number } | null = null, ownStill = 0; const ownWas = new T.Vector3(), ownNow = new T.Vector3(), ownDir = new T.Vector3();
+  function tickOwnView() {
+    const eye = o.camera as T.PerspectiveCamera, z = o.zip(), { fx, fz, own } = heading(); eye.getWorldDirection(ownDir);
+    const bx = eye.position.x - z.x, bz = eye.position.z - z.z, back = bx * fx + bz * fz, side = -bx * fz + bz * fx, fl = Math.hypot(ownDir.x, ownDir.z) || 1, df = (ownDir.x * fx + ownDir.z * fz) / fl; ownNow.set(back, side, eye.position.y - z.y);
+    const still = own && !detail && !crossing && back < -.5 && Math.hypot(bx, bz) < 4.5 && df > .97 && ownNow.distanceTo(ownWas) < .012; ownWas.copy(ownNow); ownStill = still ? ownStill + 1 : 0;
+    if (ownStill > 20) ownView = { back, side, up: ownNow.z, df: ownDir.x * fx + ownDir.z * fz, dr: -ownDir.x * fz + ownDir.z * fx, dy: ownDir.y, fov: eye.fov };
+  }
+  // ── where a dropped word lies (task SW2; task SW3: weighed a slice a frame, city/word-place.ts) ──
+  /** what the weighing needs to know, gathered now, for a word of `n` letters; `lens`: the player's own view stands where the picture is drawn */
+  function gather(n: number, sizes: number[], z: T.Vector3, fx: number, fz: number, own: boolean, asIs = false): { ask: Ask; real: boolean } {
+    const P = PLAY_STONES.place, S = blocks.size, rx = -fz, rz = fx, eye = o.camera as T.PerspectiveCamera;
     // the lens: the real one while it is the player's own (behind him, along his view), else the player's view as it stands behind him
-    let cam = real; const bx = z.x - real.position.x, bz = z.z - real.position.z, bd = Math.hypot(bx, bz);
-    real.updateMatrixWorld(); real.getWorldDirection(nv); const fl = Math.hypot(nv.x, nv.z) || 1;
-    if (own && !(bd < 4 && (nv.x * fx + nv.z * fz) / fl > .97 && (bx * fx + bz * fz) > .5)) {
-      cam = new T.PerspectiveCamera(real.fov, real.aspect, .1, 200); cam.position.set(z.x - fx * 1.8, z.y + 1.63, z.z - fz * 1.8); cam.lookAt(z.x, z.y + 1.55, z.z); cam.updateMatrixWorld(); }
-    const vp = new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), e = vp.elements, ty = 1 / Math.tan(cam.fov * Math.PI / 360), tx = ty / cam.aspect;
-    // a place on the screen: x, y in half-views from the middle, d its depth (m)
-    const see = (x: number, y: number, q: number) => { const d = e[3] * x + e[7] * y + e[11] * q + e[15], w = Math.max(.05, d); return { x: (e[0] * x + e[4] * y + e[8] * q + e[12]) / w, y: (e[1] * x + e[5] * y + e[9] * q + e[13]) / w, d }; };
-    const feet = see(z.x, z.y, z.z), zw = P.body * tx / Math.max(.3, feet.d);
+    let cam = eye, real = true; const bx = z.x - eye.position.x, bz = z.z - eye.position.z, bd = Math.hypot(bx, bz);
+    eye.updateMatrixWorld(); eye.getWorldDirection(nv); const fl = Math.hypot(nv.x, nv.z) || 1;
+    if (own && !(ownView && !asIs ? ownStill > 5 : bd < 4.5 && (nv.x * fx + nv.z * fz) / fl > (asIs ? .94 : .97) && (bx * fx + bz * fz) > .5)) { real = false;
+      // (GARDEN's G behind the vines again: a lens on its way back from a passer's words) the player's view as it last stood behind him
+      const v = ownView ?? { back: -1.8, side: 0, up: 1.63, df: 1, dr: 0, dy: -.04, fov: eye.fov };
+      cam = new T.PerspectiveCamera(v.fov, eye.aspect, .1, 200); cam.position.set(z.x + fx * v.back + rx * v.side, z.y + v.up, z.z + fz * v.back + rz * v.side); cam.lookAt(cam.position.x + fx * v.df + rx * v.dr, cam.position.y + v.dy, cam.position.z + fz * v.df + rz * v.dr); cam.updateMatrixWorld(); }
+    const lens = lensOf(cam, z), { feet, tx } = lens, see = (x: number, y: number, q: number) => seen(lens.vp, x, y, q);
     // what stands or hangs nearer the lens than the letters, as balls: the places words are met (their streamer, lamp, bloom), the
     // words drifting off them, what he has made, the people
-    const over: { x: number; y: number; d: number; r: number; w: number }[] = [], ball = (x: number, y: number, q: number, r: number) => { const s = see(x, y, q); if (s.d > .1 && s.d < P.far + 3 && Math.abs(s.x) < 1.1 + r * tx / s.d) over.push({ ...s, r, w: Math.min(1, Math.max(P.thin, r * 2 / S)) }); };
+    const over: Over[] = [], ball = (x: number, y: number, q: number, r: number) => { const s = see(x, y, q); if (s.d > .1 && s.d < P.far + 3 && Math.abs(s.x) < 1.1 + r * tx / s.d) over.push({ ...s, r, w: Math.min(1, Math.max(P.thin, r * 2 / S)) }); };
     for (const Q of sources) { if (Math.hypot(Q.at.x - z.x, Q.at.z - z.z) > P.far + 4) continue; const from = over.length;
       if (Q.obj?.visible) { Q.obj.updateWorldMatrix(true, true);
         // each part as balls along its longest way (a streamer that ripples: along its own points as they are now)
@@ -362,53 +375,57 @@ export function buildPlay(o: PlayOpts) {
       // draws itself in while the word is read (tickFold), and is not weighed
       if (over.slice(from).some(b => b.d < feet.d - .3)) { over.length = from; folded.add(Q); } }
     for (const t of things) if (!t.gone) for (const m of t.members) if (m.holder.visible) ball(m.holder.position.x, m.holder.position.y + m.body.height / 2, m.holder.position.z, m.body.radius);
-    if (!folkAll || clock - folkAt > 10) { folkAll = []; low = []; folkAt = clock; let top: T.Object3D = o.root; while (top.parent) top = top.parent; top.traverse(x => { if (x.userData.person) folkAll!.push(x); else if (P.low.includes(x.name)) low.push(new T.Box3().setFromObject(x)); }); }
     // (s5: DOLPHIN half hidden) a low thing he may walk over but a letter is lost behind: small balls over its whole top
     for (const b of low) { if (Math.hypot((b.min.x + b.max.x) / 2 - z.x, (b.min.z + b.max.z) / 2 - z.z) > P.far + 3) continue; const r = Math.max(.1, (b.max.y - z.y) / 2);
       for (let x = b.min.x + r; x <= b.max.x - r + .01; x += r * 1.5) for (let q = b.min.z + r; q <= b.max.z - r + .01; q += r * 1.5) ball(x, z.y + r, q, r); }
-    const folkXZ: [number, number][] = []; for (const f of folkAll) { let up: T.Object3D | null = f; while (up && up.visible) up = up.parent; if (up) continue; f.getWorldPosition(nv); if (Math.hypot(nv.x - z.x, nv.z - z.z) > 9) continue; folkXZ.push([nv.x, nv.z]); for (const y of [.3, .75, 1.2, 1.55]) ball(nv.x, nv.y + y, nv.z, P.person);
+    const folk: [number, number][] = []; for (const f of folkAll ?? []) { let up: T.Object3D | null = f; while (up && up.visible) up = up.parent; if (up) continue; nv.setFromMatrixPosition(f.matrixWorld); if (Math.hypot(nv.x - z.x, nv.z - z.z) > 9) continue; folk.push([nv.x, nv.z]); for (const y of [.3, .75, 1.2, 1.55]) ball(nv.x, nv.y + y, nv.z, P.person);
       // (s10: a passer walked across MOON as it was read) and where one who is walking will be while the word is read
       const w = folkGo.get(f); if (w && Math.hypot(w.vx, w.vz) > .2) { const x = nv.x, y = nv.y, q = nv.z; for (let t = P.ahead; t <= PLAY_STONES.view; t += P.ahead) for (const h of [.3, .9]) ball(x + w.vx * t, y + h, q + w.vz * t, P.person); } }
-    // (s8: SPOON lay behind DOLPHIN's old blocks) the letters already lying there
-    for (const b of blocks.blocks) if (b.m.visible) ball(b.m.position.x, b.m.position.y, b.m.position.z, blocks.size * b.m.scale.x / 2);
     // the thumb's stick, where it is drawn: letters are not laid under it
     const stick = o.host.querySelector<HTMLElement>('.stick-base'), sr = stick?.getBoundingClientRect(), hr = o.host.getBoundingClientRect();
-    const thumb = sr?.width ? { x0: (sr.left - hr.left) / hr.width * 2 - 1, x1: (sr.right - hr.left) / hr.width * 2 - 1, y0: 1 - (sr.bottom - hr.top) / hr.height * 2, y1: 1 - (sr.top - hr.top) / hr.height * 2 } : null;
-    // (the ground's answers, kept by the tenth of a metre: neighbouring places ask for the same spots)
-    const free = (x: number, q: number) => { const k = Math.round(x * 5) * 4096 + Math.round(q * 5); let v = known.get(k); if (v === undefined) { v = o.walkable(x, q); known.set(k, v); } return v; };
-    const old = blocks.blocks.map(b => b.m.position), pg = groundPage && pageState === 'ground' ? groundPage.position : null;
-    // first what is seen of the word from each place (arithmetic only), then, from the best of them down, what lies over it and
-    // the ground under it
-    const cs: { x: number; z: number; s: number; whole: boolean }[] = [];
-    for (let f = P.near; f <= P.far; f += P.step * 1.25) for (let c = -P.across; c <= P.across; c += P.step) {
-      const cx = z.x + fx * f + rx * c, cz = z.z + fz * f + rz * c; let s = -f * P.w.far - Math.max(0, Math.abs(c) - span / 2 - .8) * P.w.aside, whole = true;
-      for (let i = 0; i < n; i++) { const x = cx + rx * k(i), q = cz + rz * k(i), v = see(x, z.y + S / 2, q);
-        if (v.d < .4) { s -= P.w.seen + 1; whole = false; continue; }
-        const hw = S * .6 * tx / v.d, hh = S * .6 * ty / v.d;
-        const cut = Math.max(0, Math.abs(v.x) + hw - P.edge) / (hw * 2) + Math.max(0, Math.abs(v.y) + hh - P.edge) / (hh * 2);
-        if (cut > 0) { s -= Math.min(1, .3 + cut) * P.w.seen; whole = false; }
-        if (v.d > feet.d - .2) { const u = Math.min(v.x + hw, feet.x + zw) - Math.max(v.x - hw, feet.x - zw); if (u > 0) { s -= Math.min(1, .2 + u / (hw * 2)) * P.w.him; whole = false; } }
-        s -= Math.max(0, hh - P.tall) * P.w.tall;
-        if (thumb && v.x + hw > thumb.x0 && v.x - hw < thumb.x1 && v.y + hh > thumb.y0 && v.y - hh < thumb.y1) s -= P.w.thumb;
-        if (Math.hypot(x - z.x, q - z.z) < P.apart) s -= P.w.him; }
-      cs.push({ x: cx, z: cz, s: s + (whole ? P.w.whole : 0), whole });
+    const keep = sr?.width ? [{ x0: (sr.left - hr.left) / hr.width * 2 - 1, x1: (sr.right - hr.left) / hr.width * 2 - 1, y0: 1 - (sr.bottom - hr.top) / hr.height * 2, y1: 1 - (sr.top - hr.top) / hr.height * 2 }] : [];
+    // (task SW3: KITE came down under the line he was still saying, which fled across the picture) and what he is saying
+    const air = (window as unknown as { __vlHudWorld?: { air?: { drawn: { alpha: number; box: { x0: number; y0: number; x1: number; y1: number } }[] } } }).__vlHudWorld?.air;
+    for (const d of air?.drawn ?? []) if (d.alpha > .3) keep.push({ x0: d.box.x0 / hr.width * 2 - 1.06, x1: d.box.x1 / hr.width * 2 - .94, y0: .9 - d.box.y1 / hr.height * 2, y1: 1.1 - d.box.y0 / hr.height * 2 });   // (with room round it: it moves away from what comes close)
+    // the letters already lying there, as small as they settle when another word falls
+    const old = blocks.blocks.map(b => ({ x: b.m.position.x, z: b.m.position.z, r: S * Math.min(b.k ?? 1, b.to ? 1 : PLAY_STONES.settle.to) / 2 })), pg = groundPage && pageState === 'ground' ? groundPage.position : null;
+    // (task SW3: GARDEN lay half in the arch's dark, which is no thing the lens's depth knows of) nor into what still stands in the way
+    const shut = problems.filter(Q => !Q.solved && Q.p.block[1] > Q.p.block[0]).map(({ p: { block: [x0, x1, z0, z1] } }) => new T.Box3(new T.Vector3(x0 - .4, -9, z0 - .4), new T.Vector3(x1 + .4, 9, z1 + .4)));
+    return { real, ask: { n, sizes, block: S, pitch: blocks.pitch, z: z.clone(), fx, fz, lens, over, low: [...low, ...shut], folk, old, page: pg ? { x: pg.x, z: pg.z } : null, keep, edge: P.edge - (real ? 0 : ownView ? .04 : .15), walkable: o.walkable, known: groundKnown(), depth: null } };
+  }
+  // (asking the ground is the dearest part: its answers are kept until something opens or shuts, half a minute at most)
+  let known = new Map<number, boolean>(), knownFor = '', knownAt = -99;
+  const groundKnown = () => { const now = `${phase} ${trap.state} ${solvedCount}`; if (now !== knownFor || clock - knownAt > 30) { known = new Map(); knownFor = now; knownAt = clock; } return known; };
+  interface Falling { chars: string[]; then?: () => void; dry?: boolean }
+  const falling: Falling[] = []; let placing: { word: Falling; run: Generator<void, void, void> } | null = null, sliceEnd = 0, eyes: LensDepth | null = null, rehearsed = false, warmed = false, swept: T.Object3D[] | null = null;
+  const spent = () => performance.now() > sliceEnd;
+  const debugOf = () => (window as unknown as { __vlDebug?: { renderer?: T.WebGLRenderer }; __vlSceneDepth?: () => T.Texture | null });
+  function* placeWord(word: Falling, again = false): Generator<void, void, void> {
+    const P = PLAY_STONES.place, n = word.chars.length, { fx, fz, own } = heading(), z = o.zip(), size = Math.max(P.least, Math.min(1, P.fit / n));
+    const { ask, real } = gather(n, size > P.least ? [size, P.least] : [size], z, fx, fz, own, again); yield;
+    // what the lens sees, from the last picture drawn (only while that lens is the player's own); a few frames at most
+    if (eyes) { let view: Ask['depth'] = null, done = false; void eyes.read(debugOf().__vlSceneDepth?.(), o.camera as T.PerspectiveCamera).then(v => { view = v; done = true; }); for (let i = 0; i < 6 && !done; i++) yield; if (view && !real) view = yield* (view as NonNullable<Ask['depth']>).to(ask.lens.vp, spent); ask.depth = view; if (spent()) yield; }
+    const it = findPlace(ask, spent); let r = it.next(); while (!r.done) { yield; r = it.next(); }
+    // (GARDEN fell behind a passer beside the gate: he had just turned, and the view remembered was one pressed in by a wall) a poor
+    // place found for a remembered view: the lens is let come to rest (or nearly), and the word is weighed once more for what it shows then
+    if (!again && !real && own && !word.dry && r.value.score < P.poor) { for (let i = 0; i < P.rest && ownStill <= 6; i++) yield; yield* placeWord(word, true); return; }
+    yield; if (word.dry) return; land(word, r.value, ask); placedBy = { ...placedBy, again, real }; if (word.then) { yield; yield; word.then(); }   // (his line is painted in a frame of its own)
+  }
+  /** a slice of what is waiting: the letters made ready, the people found, the next word's place */
+  function tickPlacing() {
+    if (phase !== 'all') tickOwnView();
+    const t0 = performance.now(); sliceEnd = t0 + PLAY_STONES.place.slice; const r = debugOf().__vlDebug?.renderer;
+    if (!warmed && r) { eyes ??= lensDepth(r); eyes.warm((o.camera as T.PerspectiveCamera).aspect); const flakes = loose.warm(40); warmed = blocks.warm([...PLAY_STONES.colours, PLAY_STONES.gold], t => r.initTexture(t), () => document.fonts.check('700 96px "Caveat Brush"') || (void document.fonts.load('700 96px "Caveat Brush"'), false)) && flakes; }
+    if (phase !== 'all') {
+      // (the whole scene was walked in the frame a word fell) who is there, looked for a little a frame, again every ten seconds
+      if (!swept && clock - folkAt > 10) { let top: T.Object3D = o.root; while (top.parent) top = top.parent; swept = [top]; folkNext = []; lowNext = []; folkAt = clock; }
+      if (swept && !placing) { while (swept.length && performance.now() - t0 < .6) for (let i = 0; i < 40 && swept.length; i++) { const x = swept.pop()!; if (x.userData.person) folkNext.push(x); else if (PLAY_STONES.place.low.includes(x.name)) lowNext.push(new T.Box3().setFromObject(x)); for (const c of x.children) swept.push(c); } if (!swept.length) { swept = null; folkAll = folkNext; low = lowNext; } }
+      if (!rehearsed && folkAll && warmed && !falling.length) { rehearsed = true; falling.push({ chars: [...'letters'], dry: true }); }   // (the first word falls as lightly as the next: its weighing has run once)
     }
-    cs.sort((a, b) => b.s - a.s);
-    let best = cs[0], bs = floor;   // (`floor`: only a place better than this is of use)
-    for (const c of cs.slice(0, P.tries)) { if (c.s <= bs) break;   // (these only take away)
-      let s = c.s;
-      for (let i = 0; i < n && s > bs; i++) { const x = c.x + rx * k(i), q = c.z + rz * k(i), v = see(x, z.y + S / 2, q), hw = S * .6 * tx / v.d, hh = S * .6 * ty / v.d;
-        let hid = 0; for (const b of over) if (b.w > hid && b.d < v.d - .15 && Math.abs(b.x - v.x) < hw * .85 + b.r * tx / b.d && Math.abs(b.y - v.y) < hh * .85 + b.r * ty / b.d) hid = b.w; s -= hid * P.w.over;
-        if (!(free(x, q) && free(x + fx * .35, q + fz * .35) && free(x - fx * .35, q - fz * .35))) s -= P.w.ground;
-        // (s0: DOLPHIN's feet behind the round stone bed) a bed, a bench or a wall standing just before it toward the lens
-        const lx = cam.position.x - x, lz = cam.position.z - q, ll = Math.hypot(lx, lz) || 1; for (const a of P.before) if (a < ll && !free(x + lx / ll * a, q + lz / ll * a)) { s -= P.w.ground / 2; break; }
-        if (low.some(b => x > b.min.x - S / 2 && x < b.max.x + S / 2 && q > b.min.z - S / 2 && q < b.max.z + S / 2)) s -= P.w.ground;
-        if (pg && Math.hypot(x - pg.x, q - pg.z) < .7) s -= P.w.ground * 1.5;
-        // (CS2 b1: LANTERN fell onto KITE's blocks and stacked up toward the lens) not onto blocks already lying there, nor into a person
-        if (old.some(p => Math.hypot(p.x - x, p.z - q) < S * 1.15)) s -= P.w.old;
-        if (folkXZ.some(p => Math.hypot(p[0] - x, p[1] - q) < .55)) s -= P.w.ground; }
-      if (s > bs) { bs = s; best = c; } }
-    return { at: new T.Vector3(best.x, z.y + 1.4, best.z), s: bs, clean: best.whole && best.s - bs < 1 };
+    // (the first question after a wall comes or goes draws the whole ground's map again, 13 ms: asked while nothing falls, not as the first word does)
+    if (!placing && !falling.length && phase !== 'all') o.walkable(o.zip().x, o.zip().z);
+    if (!placing && falling.length) { const word = falling.shift()!; dropCost = dropPeak = 0; placing = { word, run: placeWord(word) }; }
+    if (placing) { if (placing.run.next().done) placing = null; const ms = performance.now() - t0; dropCost = +(dropCost + ms).toFixed(2); dropPeak = +Math.max(dropPeak, ms).toFixed(2); }
   }
   /** how each person is walking (m/s), from where they stood twice a second */
   const folkGo = new Map<T.Object3D, { x: number; z: number; vx: number; vz: number }>(); let folkSeen = 0;
@@ -416,7 +433,7 @@ export function buildPlay(o: PlayOpts) {
     if (!folkAll || clock - folkSeen < .5) return; const dt = clock - folkSeen; folkSeen = clock;
     for (const f of folkAll) { const e = f.matrixWorld.elements, w = folkGo.get(f); if (!w) folkGo.set(f, { x: e[12], z: e[14], vx: 0, vz: 0 }); else { w.vx = (e[12] - w.x) / dt; w.vz = (e[14] - w.z) / dt; w.x = e[12]; w.z = e[14]; } }
   }
-  let folkAll: T.Object3D[] | null = null, folkAt = -99, low: T.Box3[] = [];
+  let folkAll: T.Object3D[] | null = null, folkAt = -99, low: T.Box3[] = [], folkNext: T.Object3D[] = [], lowNext: T.Box3[] = [];
   /** what hangs between the lens and him draws in to the ground as a word falls, and comes out again once it has been read */
   const folded = new Set<typeof sources[number]>(), foldK = new Map<typeof sources[number], number>();
   function tickFold(dt: number) {
@@ -426,7 +443,8 @@ export function buildPlay(o: PlayOpts) {
   }
   // a word he lacks gives its letters as blocks (20 Dec steer): light, solid a while, to stand on, stack and push.
   // By the gap they lay themselves out as stepping stones; a long enough word reaches the far side.
-  function dropLetters(text: string) {
+  /** the way ahead as the player sees it (flat, unit); `own`: it is the player's own view's heading */
+  function heading() {
     const z = o.zip(), y = o.zipYaw();
     // (task PL4, AV1: the blocks fell toward the lens when he faced it) away from the camera, so the row is seen whole beyond him
     const cp = (o.camera as T.Object3D).position, cl = Math.hypot(z.x - cp.x, z.z - cp.z) || 1;
@@ -434,56 +452,82 @@ export function buildPlay(o: PlayOpts) {
     // when the word fell, and the row was laid square to that lens; a moment later the film let go and the player's own view
     // looked along the row. The word is laid for the player's own view (its heading), and the coming in waits while it is read
     const hv = (window as unknown as { __arcade?: { snapshot(): { view?: { yaw?: number } } } }).__arcade?.snapshot().view?.yaw, own = phase !== 'all' && typeof hv === 'number' && Number.isFinite(hv);
-    const fx0 = phase === 'all' ? -Math.sin(y) : own ? -Math.sin(hv!) : (z.x - cp.x) / cl, fz0 = phase === 'all' ? -Math.cos(y) : own ? -Math.cos(hv!) : (z.z - cp.z) / cl;
-    if (own) (window as unknown as { __vlCourtScene?: { yieldLens?(s: number): void } }).__vlCourtScene?.yieldLens?.(PLAY_STONES.view);
-    const chars = [...text.replace(/[^A-Za-z]/g, '')].slice(0, 16), col = phase === 'all' ? '#ffd36b' : ['#ffb02e', '#3fd2ff', '#ff7ac8', '#7be05a'][blocks.count % 4];
-    if (!chars.length) return false;
+    return { own, fx: phase === 'all' ? -Math.sin(y) : own ? -Math.sin(hv!) : (z.x - cp.x) / cl, fz: phase === 'all' ? -Math.cos(y) : own ? -Math.cos(hv!) : (z.z - cp.z) / cl };
+  }
+  let wordsFell = 0;
+  const nextColour = () => phase === 'all' ? PLAY_STONES.gold : PLAY_STONES.colours[wordsFell++ % PLAY_STONES.colours.length];
+  /** a word he lacks falls; `then`: what follows once its letters have their place (a few frames on). By the gap: stepping stones, and no `then` */
+  function dropLetters(text: string, then?: () => void) {
+    const z = o.zip(), chars = [...text.replace(/[^A-Za-z]/g, '')].slice(0, 16);
+    if (!chars.length) { then?.(); return; }
+    if (phase !== 'all') (window as unknown as { __vlCourtScene?: { yieldLens?(s: number): void } }).__vlCourtScene?.yieldLens?.(PLAY_STONES.view);
     const gap = problems.find(P => P.p.id === 'gap');
-    const atGap = gap && !gap.solved && !hop && Math.hypot(z.x - gap.p.at[0], z.z - gap.p.at[2]) < gap.p.reach;
+    if (gap && !gap.solved && !hop && Math.hypot(z.x - gap.p.at[0], z.z - gap.p.at[2]) < gap.p.reach) { stones(chars, gap); return; }
+    falling.push({ chars, then });
+  }
+  let placedBy: object | null = null;   // (how the last word's place was found: for the probes)
+  function land(word: Falling, p: Place, ask: Ask) {
     // (task GL1, Astra's AV3 blocks150: BRIDGE read EGDIRB) the row is laid first letter to last along the looking camera's right, so
     // it reads left to right
-    // (task SW2: LANTERN fell across the view with him before its T, KITE's letters were cut by the frame's edge, and what hangs or
-    // stands in the court crossed them) every place on the ground ahead, near to far and side to side, is weighed as the player will
-    // see it: each letter whole in the frame, beside him and not behind him, nothing nearer the lens over it (placeFor)
-    const right = new T.Vector3(-fz0, 0, fx0), t0 = performance.now(), ground = new Map<number, boolean>(); let size = atGap ? 1 : Math.max(PLAY_STONES.place.least, Math.min(1, PLAY_STONES.place.fit / chars.length)), put = placeFor(chars.length, size, z, fx0, fz0, own, ground);
-    // (s7: at 1920x1080 MOON had no room at full size between him and the woman, and its N lay behind them) no clean place: smaller
-    // blocks are tried once, and kept if they lie clearly better
-    if (!put.clean && !atGap && size > PLAY_STONES.place.least) { const p = placeFor(chars.length, PLAY_STONES.place.least, z, fx0, fz0, own, ground, put.s + PLAY_STONES.place.gain); if (p.s > put.s + PLAY_STONES.place.gain) { put = p; size = PLAY_STONES.place.least; } }
-    const at = put.at; dropCost = +(performance.now() - t0).toFixed(2);
-    const bs = blocks.drop(chars, at, col, right, PLAY_STONES.life, size); sfx.air(); newest = { bs, at: clock };
-    if (!framedLetters && phase === 'lost' && !atGap && bs.length) {
+    const { chars } = word, { fx, fz } = ask, z = o.zip();
+    // where no place was free of older words, the ones in the way go (never what he stands by)
+    const was = blocks.blocks.filter(b => !b.to && Math.hypot(b.m.position.x - z.x, b.m.position.z - z.z) > .8), way = crossedBy(ask, p, was.map(b => ({ x: b.m.position.x, z: b.m.position.z, r: blocks.size * Math.min(b.k ?? 1, PLAY_STONES.settle.to) / 2 }))).map(i => was[i].row), gone = was.filter(b => way.includes(b.row));
+    gone.forEach((b, i) => { b.life = Math.min(b.life, b.age + .12 + i * .04); });
+    const bs = blocks.drop(chars, new T.Vector3(p.x, ask.z.y + 1.4, p.z), nextColour(), new T.Vector3(-fz, 0, fx), PLAY_STONES.life, p.size); sfx.air(); newest = { bs, at: clock, ask }; placedBy = { own: ownStill, view: ownView, depth: !!ask.depth, ...p };
+    if (!framedLetters && phase === 'lost' && bs.length) {
       framedLetters = true;
-      detail = { start: clock, origin: z.clone(), axis: new T.Vector3(fx0, 0, fz0), letters: bs };
+      detail = { start: clock, origin: z.clone(), axis: new T.Vector3(fx, 0, fz), letters: bs };
     }
-    if (atGap) stones(bs, gap!);
-    return !!atGap;
   }
   // (task SW2) the newest dropped word, while it is being read (PLAY_STONES.view s): speech keeps off its letters
-  let newest: { bs: Block[]; at: number } | null = null; const nv = new T.Vector3(), nu = new T.Vector3();
+  let newest: { bs: Block[]; at: number; ask?: Ask } | null = null; const nv = new T.Vector3(), nu = new T.Vector3();
   /** the box on the page (px from the host's top-left) the newest word's letters stand in, or come down to; empty once it is old */
   function freshWord(): { x0: number; y0: number; x1: number; y1: number }[] {
-    if (!newest) return []; if (clock - newest.at > PLAY_STONES.view) { newest = null; return []; }
+    if (!newest) return []; if (clock - newest.at > PLAY_STONES.view && !crossing) { newest = null; return []; }
     const W = o.host.clientWidth, H = o.host.clientHeight, cam = o.camera as T.PerspectiveCamera, m = PLAY_STONES.clear; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    // (task SW3) over the gap: the stones and all the room he crosses them in, so his line has one place from its start
+    if (crossing) { for (const a of [-1, 1]) for (const h of [-.7, 2.5]) { nv.copy(crossing.mid).addScaledVector(crossing.dir, a * (PLAY_STONES.width / 2 + 1.2)).setY(g() + h).project(cam); if (nv.z > 1) continue; const x = (nv.x * .5 + .5) * W, y = (-nv.y * .5 + .5) * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return x1 > x0 && clock < crossing.until ? [{ x0, y0, x1, y1 }] : []; }
     nu.set(0, 1, 0).applyQuaternion(cam.quaternion);
     for (const b of newest.bs) { if (!b.m.parent) continue; const p = b.to ?? b.m.position, half = blocks.size * (b.k ?? 1) / 2;
       nv.set(p.x, b.to || b.rest ? p.y : g() + half, p.z).project(cam); if (nv.z > 1) continue; const x = (nv.x * .5 + .5) * W, y = (-nv.y * .5 + .5) * H;
       nv.set(p.x, b.to || b.rest ? p.y : g() + half, p.z).addScaledVector(nu, half * 1.25).project(cam); const r = Math.abs((-nv.y * .5 + .5) * H - y);
       x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); }
-    return x1 < 0 || x0 > W || y1 < 0 || y0 > H ? [] : [{ x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y1 + m }];
+    const out = x1 < 0 || x0 > W || y1 < 0 || y0 > H ? [] : [{ x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y1 + m }];
+    // (task SW3, B01: the line stood low in the letters' own shot, lay across the word when the player's view came back, and went up)
+    // while that shot holds, where the word and his head will be in the player's view are kept free too, so the line can stay
+    if (detail?.letters && newest.ask) { const { lens, z } = newest.ask, box = (ps: [number, number, number, number][]) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y, q, r] of ps) { const s = seen(lens.vp, x, y, q); if (s.d < .3) continue; const rx = r * lens.tx / s.d * W / 2, ry = r * lens.ty / s.d * H / 2, sx = (s.x * .5 + .5) * W, sy = (.5 - s.y * .5) * H; x0 = Math.min(x0, sx - rx); x1 = Math.max(x1, sx + rx); y0 = Math.min(y0, sy - ry); y1 = Math.max(y1, sy + ry); } if (x1 > x0) out.push({ x0: x0 - m * 2, y0: y0 - m * 2, x1: x1 + m * 2, y1: y1 + m * 2 }); };
+      box(newest.bs.map(b => { const h = blocks.size * (b.k ?? 1) / 2; return [b.slot?.x ?? b.m.position.x, g() + h, b.slot?.z ?? b.m.position.z, h * 1.3]; })); box([[z.x, z.y + 1.6, z.z, .3]]); }
+    return out;
   }
   let hop: { path: T.Vector3[]; k: number; then: () => void } | null = null;
-  function stones(bs: Block[], P: typeof problems[number]) {
+  function stones(chars: string[], P: typeof problems[number]) {
     const far = new T.Vector3(...PLAY_GAP_FAR); far.y = g();
     const edge = new T.Vector3(P.p.at[0], g(), -11.9), dir = far.clone().sub(edge).setY(0).normalize();
-    const n = bs.length, reach = n * PLAY_STONES.step, ok = reach >= PLAY_STONES.width;
-    const step = ok ? Math.min(PLAY_STONES.step, (PLAY_STONES.width + .6) / n) : PLAY_STONES.step;
-    const places = bs.map((_, i) => edge.clone().addScaledVector(dir, .7 + i * step).setY(g() - blocks.size / 2 + .04));
-    blocks.lay(bs, places);
+    const n = chars.length, reach = n * PLAY_STONES.step, ok = reach >= PLAY_STONES.width;
+    const step = ok ? Math.min(PLAY_STONES.step, (PLAY_STONES.width - 1.1) / (n - 1)) : PLAY_STONES.step;   // (task SW3: the last stone lay half in the far isle's edge)
+    const places = chars.map((_, i) => edge.clone().addScaledVector(dir, .7 + i * step).setY(g() - blocks.size / 2 + .04));
+    // (task SW3) the letters come down over the way they will make, each toward its own stone
+    const bs = blocks.drop(chars, edge.clone().addScaledVector(dir, .7 + (n - 1) * step / 2).setY(g() + 1.5), nextColour(), dir, PLAY_STONES.life); sfx.air(); newest = { bs, at: clock };
+    blocks.lay(bs, places); const mid = edge.clone().addScaledVector(dir, PLAY_STONES.width / 2);
+    crossing = { mid, dir, from: clock, until: ok ? Infinity : clock + PLAY_STONES.shot.short };
     if (!ok) { later(1.4, () => { bark(PLAY_LINES['stones-short'], 2.8); const last = bs[bs.length - 1]; flare(() => last.m.position.clone(), PLAY_MISS_MARK.long); }); return; }
     P.solved = true; P.how = 'stones'; solvedCount++; ensureLanding(); addWalkRegion(far.x, far.z, 2.4);
     later(1.2, () => { bark(PLAY_LINES.stones, 2.8);
       const path = [o.zip().clone(), ...places.map(p => p.clone().setY(g() + .04)), far.clone()];
-      hop = { path, k: 0, then: () => { crossed(); api.onCrossed?.(); } }; });
+      hop = { path, k: 0, then: () => { if (crossing) crossing.until = clock + PLAY_STONES.shot.rest; crossed(); api.onCrossed?.(); } }; });
+  }
+  // (task SW3, N03: the lens looked up between the gate's posts, and neither the stones forming nor his feet were seen) while a word
+  // lays itself out over the gap and he crosses on it, the lens stands off to the side of the way: the stones one after another from
+  // left to right (the word reads), the drop under them, and him from his feet up. Then it goes back to the player's own view
+  let crossing: { mid: T.Vector3; dir: T.Vector3; from: number; until: number } | null = null; const back = new T.PerspectiveCamera();
+  function frameCrossing(cam: T.PerspectiveCamera) {
+    const C = crossing!, S = PLAY_STONES.shot, out = (clock - C.until) / S.back; if (out >= 1) { crossing = null; clearLens(null); return false; }
+    // (seen from the side where the way runs left to right: he starts at the left)
+    const side = new T.Vector3(-C.dir.z, 0, C.dir.x), wide = Math.min(1, Math.sqrt(1.78 / cam.aspect));
+    const p = nu.copy(C.mid).addScaledVector(side, S.side * wide).setY(g() + S.up * wide);
+    if (out <= 0) { cam.position.copy(p); cam.lookAt(C.mid.x, g() + S.look, C.mid.z); }
+    else { const k = out * out * (3 - 2 * out); back.position.copy(p); back.lookAt(C.mid.x, g() + S.look, C.mid.z); cam.position.lerpVectors(p, nv.copy(cam.position), k); cam.quaternion.slerpQuaternions(back.quaternion, cam.quaternion.clone(), k); }
+    clearLens(cam.position, 1.6); return true;
   }
   function tickHop(dt: number) {
     const H = hop!; H.k += dt * 2.2; const i = Math.floor(H.k), f = H.k - i;
@@ -869,15 +913,21 @@ export function buildPlay(o: PlayOpts) {
   }
   function darkVeil(p: PlayProblem) {
     const [x0, x1, z0, z1] = p.block, w = x1 - x0, d = z1 - z0, h = 3.6;
-    darkMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uT: { value: 0 }, uClear: { value: 0 } },
-      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `uniform float uT, uClear; varying vec3 vP;
-        float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
-        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-        void main(){ float s = n(vP.xy*1.7 + vec2(uT*.3, -uT*.2)) * .6 + n(vP.zy*2.3 - uT*.25) * .4;
-          float a = (.86 + s*.14) * (1. - uClear) * smoothstep(${(h).toFixed(1)}, ${(h - 1).toFixed(1)}, vP.y + ${(h / 2).toFixed(1)});
-          gl_FragColor = vec4(mix(vec3(.03,.02,.07), vec3(.16,.09,.28), s) , a); }` });
-    const m = new T.Mesh(new T.BoxGeometry(w, h, d), darkMat); m.position.set((x0 + x1) / 2, g() + h / 2, (z0 + z1) / 2); m.renderOrder = 7; root.add(m); return m;
+    // (task TS1, AV4 B05: "a large flat aubergine wall behind the bells") the dark was a painted box: its front face was a flat panel in
+    // the arch. It is looked into now: smoke with a ragged front, thin at the top, darker the further in the eye goes (ten steps)
+    darkMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.FrontSide, uniforms: { uT: { value: 0 }, uClear: { value: 0 }, uH: { value: new T.Vector3(w / 2, h / 2, d / 2) } },
+      vertexShader: 'varying vec3 vP; varying vec3 vE; void main(){ vP = position; vE = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+      fragmentShader: `uniform float uT, uClear; uniform vec3 uH; varying vec3 vP; varying vec3 vE;
+        float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
+        float n(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec2 e = vec2(0.,1.);
+          return mix(mix(mix(h(i),h(i+e.yxx),f.x),mix(h(i+e.xyx),h(i+e.yyx),f.x),f.y),mix(mix(h(i+e.xxy),h(i+e.yxy),f.x),mix(h(i+e.xyy),h(i+e.yyy),f.x),f.y),f.z); }
+        void main(){ bool within = all(lessThan(abs(vE), uH)); vec3 v = normalize(vP - vE), s0 = within ? vE : vP, t2 = (sign(v) * uH - s0) / v; float far = max(0., min(t2.x, min(t2.y, t2.z))), st = far / 10., seen = 1., lit = 0.;
+          for (int i = 0; i < 10; i++) { vec3 p = s0 + v * st * (float(i) + .5), q = p * vec3(1.1, .9, 1.1) + vec3(uT * .12, -uT * .16, uT * .1); float s = n(q) * .65 + n(q * 2.3 + 5.) * .35;
+            float dens = smoothstep(.2, 2.6, uH.z - p.z + (s - .5) * 2.2) * smoothstep(0., 1.5, uH.y - p.y + (s - .5) * 1.1) * smoothstep(.0, .35, uH.x - abs(p.x)) * smoothstep(.18, .8, s) * 5.;
+            float k = 1. - exp(-dens * st); lit += seen * k * s * exp(-(uH.z - p.z) * 1.1); seen *= 1. - k; }
+          float a = (1. - seen) * (1. - uClear);
+          gl_FragColor = vec4(mix(vec3(.010,.007,.022), vec3(.115,.075,.17), clamp(lit * 1.3, 0., 1.)), a); }` });
+    darkMat.userData.smoke = 1; const m = new T.Mesh(new T.BoxGeometry(w, h, d), darkMat); m.position.set((x0 + x1) / 2, g() + h / 2, (z0 + z1) / 2); m.renderOrder = 7; root.add(m); return m;
   }
   function doorMesh(p: PlayProblem) {
     const gr = new T.Group(); gr.name = 'warden-door'; const wood = new T.MeshLambertMaterial({ color: '#7d6a8a' }), pale = new T.MeshLambertMaterial({ color: '#e6ecf4', emissive: '#384050' });
@@ -891,6 +941,7 @@ export function buildPlay(o: PlayOpts) {
     gr.userData.leaf = leaf; gr.position.y = g(); root.add(gr); return gr;
   }
   function checkProblems(t: Thing) {
+    if (shutIn()) return;   // (task TS1, AV4 B09: the dark was solved through the closed shell) nothing beyond the shell hears him yet
     for (const P of problems) {
       if (P.solved || t.gone) continue;
       const near = t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius) || o.zip().distanceTo(new T.Vector3(P.p.at[0], o.zip().y, P.p.at[2])) < P.p.reach;
@@ -904,6 +955,17 @@ export function buildPlay(o: PlayOpts) {
     }
   }
   let doorShake = 0, doorOpen = 0, solvedCount = 0;
+  // ── (task TS1) a made bell's strike. Out in the open it strikes as it did. While he is shut in the bells take turns, PIECE_TRAP.strike
+  // seconds apart and never over a voice (AV4 B08: "like an alarm"), and each ring goes out to the shell. One left standing by
+  // the dark is heard there once the shell is gone ──
+  let struckAt = -99; const struck = new Set<Thing>();
+  const mayStrike = (first: boolean) => !(o.guide.barking || o.guide.speakingAt().length) && clock - struckAt > (first ? 1.5 : PIECE_TRAP.strike);
+  function strikeShut(at: T.Vector3, f: number, first: boolean) { if (!mayStrike(first)) return false; struckAt = clock; sfx.bellAt(f, .45); trap.hear(at); return true; }
+  function strikeOpen(t: Thing) {
+    if (phase !== 'words') return;
+    for (const P of problems) { if (P.solved || !t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius)) continue;
+      const ans = P.p.answers.find(a => a.when.rings !== undefined && meets(t.props, a.when, t.facts)); if (ans) solve(P, ans.how, t, ans.line); return; }
+  }
   function missing(t: Thing, answers: { when: Record<string, number> }[]) {
     let best: string | null = null, bestHit = -1;
     for (const a of answers) { const ks = Object.keys(a.when), have = (k: string) => ((t.props as any)[k] ?? t.facts[k] ?? 0) >= a.when[k];
@@ -948,10 +1010,13 @@ export function buildPlay(o: PlayOpts) {
     later(1.2, () => startRide(t, k => { const p = from.clone().lerp(far, k * k * (3 - 2 * k)); p.y = g() + (how === 'span' ? 0 : Math.sin(k * Math.PI) * 2.2); return p; }, 3.4, () => { crossed(); api.onCrossed?.(); }));
   }
   function tickProblems(dt: number) {
-    if (darkMat) { darkMat.uniforms.uT.value = clock; const P = problems.find(x => x.p.id === 'dark'); if (P?.solved) darkMat.uniforms.uClear.value = Math.min(1, darkMat.uniforms.uClear.value + dt * .5); }
+    if (darkMat) { darkMat.uniforms.uT.value = clock;
+      { const H = darkMat.uniforms.uH.value as T.Vector3, m = problems.find(x => x.p.id === 'dark')?.vis, e = o.camera.position, within = !!m && Math.abs(e.x - m.position.x) < H.x && Math.abs(e.y - m.position.y) < H.y && Math.abs(e.z - m.position.z) < H.z;
+        darkMat.side = within ? T.BackSide : T.FrontSide; darkMat.depthTest = !within; }   /* (task TS1) the lens in the dark: it was gone, the front faces being behind it */
+      const P = problems.find(x => x.p.id === 'dark'); if (P?.solved) darkMat.uniforms.uClear.value = Math.min(1, darkMat.uniforms.uClear.value + dt * .5); }
     if (door) { const P = problems.find(x => x.p.id === 'door'); if (P?.solved) doorOpen = Math.min(1, doorOpen + dt * .7); doorShake = Math.max(0, doorShake - dt);
       const leaf = door.userData.leaf as T.Group; leaf.rotation.y = doorOpen * 1.7 + Math.sin(clock * 50) * doorShake * .03; }
-    if (phase !== 'words') return;
+    if (phase !== 'words' || shutIn()) return;   // (TS1: the way's own lines wait until he can reach it)
     const z = o.zip();
     for (const P of problems) {
       if (P.solved) continue;
@@ -1084,6 +1149,10 @@ export function buildPlay(o: PlayOpts) {
     if (params.get('pf3') === 'seal') { ghostsOn = true; for (const S of inwardPlace.srcs) if (S.s.kind && !['sleeper', 'door'].includes(S.s.id)) { for (const l of S.s.lines) engine.read(l.replace(/…/g, '')); if (S.s.word) met.add(S.s.word); } }
     const at = params.get('pf3') === 'seal' ? new T.Vector3(2.5, g(), -35.4) : new T.Vector3(2.5, g(), -21.6); o.ride(at, 0); later(.1, () => o.ride(null)); });
 
+  // (task SW3) ?pf3=gap: after the loss with the page read, the dark way lit and the door open, standing before the gap
+  if (params.get('pf3') === 'gap') later(1.5, () => { lose(); pageState = 'read'; groundPage?.removeFromParent(); met.add('kite'); phase = 'words';
+    for (const P of problems) if (P.p.id !== 'gap') { P.solved = true; if (P.solid && o.solid) { o.solid.remove(P.solid); P.solid = null; } } doorOpen = 1; o.ride(new T.Vector3(2.5, g(), -10.6), 0); later(.1, () => o.ride(null)); });
+
   // ── (task AG1) a row of pieces (src/city/pieces-place.ts), read and made by the play's own making: in order, the last thing
   // is the head; the things before it lend it what they are; moments add what they carry; a row without a thing acts on the last made ──
   type RowPiece = { word: string; kind: string; adds?: { props?: Record<string, number> } };
@@ -1112,15 +1181,17 @@ export function buildPlay(o: PlayOpts) {
   }
   const pieces = buildPiecesPlace({ root, camera: o.camera as T.PerspectiveCamera, host: o.host, zip: o.zip, zipYaw: o.zipYaw, ground: g, walkable: o.walkable, bark: (s, secs) => bark(s, secs ?? 3),
     row: { make: rw => makeRow(rw), ghost: rw => rowGhost(rw) }, things: () => things as unknown as RowThing[], phase: () => phase, words: () => [...met, ...borrowed.keys()],
-    line: o.line, hushLines: () => trap.state === 'closed', busy: () => hushed || !!riding || !!hop || inwardPlace.open || !!(window as any).__vlFilm?.playing || (window as any).__vlRun?.phase === 'scene' });
+    line: o.line, hushLines: () => trap.state === 'closed', holdBell: () => trap.shut, busy: () => hushed || !!riding || !!hop || inwardPlace.open || !!(window as any).__vlFilm?.playing || (window as any).__vlRun?.phase === 'scene' });
   if (new URLSearchParams(location.search).get('pieces') === '0') pieces.tick = () => {};   // (A/B: the arranging game off)
   // (task AG1 part 4) the Warden's trap: the shell over the court, its thin place where Mira's page lies (src/city/trap-place.ts)
   const trap = buildTrap({ root, camera: o.camera, ground: g, zip: o.zip, solid: o.solid, things: () => things as unknown as RowThing[], bark: (s, secs) => bark(s, secs ?? 3),
-    burst: (at, n, sz, c) => fx.burst(at, n, sz, c), placePage: (x, z) => { if (groundPage) groundPage.position.set(x, g(), z); }, put: p => { o.ride(p, o.zipYaw()); later(.1, () => o.ride(null)); } });
+    burst: (at, n, sz, c) => fx.burst(at, n, sz, c), placePage: (x, z) => { if (groundPage) groundPage.position.set(x, g(), z); }, put: p => { o.ride(p, o.zipYaw()); later(.1, () => o.ride(null)); },
+    walkable: o.walkable, look: w => (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook?.(w) });
+  shutIn = () => trap.shut;
   if (params.get('ag1') === 'trap') later(1.5, () => { lose(); trap.close(); });   // (test: the loss and the trap, no scene)
 
   const api = {
-    frameMaking, clearOf, freshWord, get dropCost() { return dropCost; },
+    frameMaking, clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
     get framingLetters() { return !!detail?.letters; },
     root, world, get phase() { return phase; }, pieces, trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: pageState, at: pagePos.toArray().map(v => +v.toFixed(2)), ground: groundPage && pageState === 'ground' ? groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
@@ -1159,7 +1230,8 @@ export function buildPlay(o: PlayOpts) {
           if (m.grow) { m.grow.t += dt; const k = Math.min(1, m.grow.t / m.grow.dur), e = 1 + Math.sin(k * Math.PI) * .12 * (1 - k); m.holder.scale.setScalar((m.grow.from + (m.grow.to - m.grow.from) * (k * k * (3 - 2 * k))) * e); if (k >= 1) m.grow = null; }
           if (m.body.squashed) m.inner.scale.y = Math.max(.28, m.inner.scale.y - dt * 5);
           m.creature?.tick(dt, o.camera, m.body.speed);
-          if (m.creature && t.kind === 'rings' && Math.floor(t.t / 2.2) !== Math.floor((t.t - dt) / 2.2) && !m.body.frozen) { m.creature.pulse(); if (m === t.members[0] && phase !== 'lost') sfx.bellAt(392 + (t.word.length % 5) * 60, .35); }
+          if (m.creature && t.kind === 'rings' && Math.floor(t.t / 2.2) !== Math.floor((t.t - dt) / 2.2) && !m.body.frozen && !trap.shut) { m.creature.pulse(); if (m === t.members[0] && phase !== 'lost') { sfx.bellAt(392 + (t.word.length % 5) * 60, .35); strikeOpen(t); } }
+          if (trap.shut && m === t.members[0] && (t.props.rings ?? 0) >= .5 && t.t > .9 && !m.body.frozen && strikeShut(m.holder.position.clone().setY(m.holder.position.y + .5), 392 + (t.word.length % 5) * 60, !struck.has(t))) { struck.add(t); m.creature?.pulse(); }
         }
       }
       for (const f of frozen) f.c?.tick(0, o.camera, 0);
@@ -1181,7 +1253,7 @@ export function buildPlay(o: PlayOpts) {
       for (const f of [...flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 8, .8, '#ffd36b'); } }
       inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt); pieces.tick(dt); trap.tick(dt);   // (task AG1)
       if (inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
-      tickSources(dt); tickWordsOn(dt); tickFold(dt); tickFolk(); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
+      tickSources(dt); tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFolk(); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
       if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;
       if (phase === 'all' && pageState === 'waiting') { const L = PLAY_PAGE.loose; if ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone) loosePage(); }

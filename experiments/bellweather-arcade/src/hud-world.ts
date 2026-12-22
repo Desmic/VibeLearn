@@ -195,18 +195,19 @@ export function buildHudWorld(o: HudWorldOpts) {
     // Keep speech below the falling letters or both rows of predictions and the final word.
     const play = (window as unknown as { __vlPlay?: { framingLetters: boolean; inward?: { forceOpen: boolean }; pieces?: { region?: () => AirRect[] }; freshWord?: () => AirRect[] } }).__vlPlay;
     const clear = play?.framingLetters ? .68 : play?.inward?.forceOpen ? .53 : 0;
-    if (clear) out.push({ x0: 0, x1: host.clientWidth, y0: 0, y1: host.clientHeight * clear, movingFace: true });
+    if (clear) out.push({ x0: 0, x1: host.clientWidth, y0: 0, y1: host.clientHeight * clear, movingFace: true, stay: !!play?.framingLetters });
     // (task SW1) the open wheel, its row and the ghost of what the row reads as (pieces-place.ts says where): taken ground; a line
     // already up there glides aside
     for (const r of play?.pieces?.region?.() ?? []) out.push({ ...r, movingFace: true, ease: true });
     // (task SW2) a word that has just fallen as letters, while it is read: the same
-    for (const r of play?.freshWord?.() ?? []) out.push({ ...r, movingFace: true, ease: true });
+    for (const r of play?.freshWord?.() ?? []) out.push({ ...r, movingFace: true, ease: true, stay: true });
     // Zip himself (his head and body), and the thing he is about to touch; (task SW1) in a close shot only his face: a line may
     // sit under it, over his shoulders
     const z = o.zip(), a = proj(v.copy(z)), b = proj(new T.Vector3(z.x, z.y + o.zipTop() + .1, z.z)), zf = zipFace();
     const zipNear = !!zf && zf.y1 - zf.y0 > host.clientHeight * .18;
     if (zipNear && zf) out.push({ x0: zf.x0 - 6, y0: zf.y0 - 10, x1: zf.x1 + 6, y1: zf.y1 + 6, movingFace: true });
-    else if (a.ok && b.ok) { const w = Math.max(18, Math.min(host.clientHeight * .26, (a.y - b.y) * .42)); out.push({ x0: b.x - w, y0: b.y - 12, x1: b.x + w, y1: a.y, movingFace: true }); }
+    else if (a.ok && b.ok) { const w = Math.max(18, Math.min(host.clientHeight * .26, (a.y - b.y) * .42)); const neck = b.y + (a.y - b.y) * .3;   // (task SW3: his head, and his body, which a line that is staying where it is may stand over)
+      out.push({ x0: b.x - w, y0: b.y - 12, x1: b.x + w, y1: neck, movingFace: true }, { x0: b.x - w, y0: neck, x1: b.x + w, y1: a.y, movingFace: true, soft: true }); }
     // A passing head can cross a settled line without its speaker moving.
     if (air.busy) for (const person of o.bystanders?.() ?? []) {
       if (!person.root.visible || person.root.position.distanceToSquared(o.camera.position) > 225) continue;
