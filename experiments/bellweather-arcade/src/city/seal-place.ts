@@ -39,12 +39,13 @@ export function buildSeal(o: SealOpts) {
   const satin = new T.MeshStandardMaterial({ color: '#e4e8ee', roughness: .3, metalness: .12, emissive: '#e4e8ee', emissiveIntensity: .38 });
   const bandM = new T.MeshStandardMaterial({ color: '#eef0f3', roughness: .5, metalness: .05, emissive: '#eef0f3', emissiveIntensity: .1, side: T.DoubleSide });
   const disc = new T.Group(); disc.position.set(at.x, g() + 2.4, at.z); root.add(disc);
+  let dotM: T.MeshBasicMaterial | null = null;   // (task SM1) its red point pales while there is writing on its face
   { // (round 2: it read as a grey ball) flat: a shallow pale face (a cap pressed nearly flat), a raised rim, a thin back plate,
     // one small faint red point at its centre; all facing the way he comes (+z)
     const face = new T.Mesh(new T.SphereGeometry(2.6, 64, 8, 0, Math.PI * 2, 0, Math.PI * .26), satin); face.rotation.x = Math.PI / 2; face.scale.set(1, .16, 1); face.position.z = -.2; disc.add(face);
     const rimT = new T.Mesh(new T.TorusGeometry(1.98, .1, 12, 128), bandM); rimT.position.z = .02; disc.add(rimT);
     const back = new T.Mesh(new T.CircleGeometry(2.05, 96), bandM); back.position.z = -.16; back.rotation.y = Math.PI; disc.add(back);
-    const dot = new T.Mesh(new T.CircleGeometry(.16, 24), new T.MeshBasicMaterial({ color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, opacity: .85 })); dot.position.z = .26; disc.add(dot); }
+    const dot = new T.Mesh(new T.CircleGeometry(.16, 24), new T.MeshBasicMaterial({ color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, opacity: .85 })); dot.position.z = .26; disc.add(dot); dotM = dot.material; }
   const lights: T.Mesh[] = [0, 1, 2].map(i => { const m = new T.Mesh(new T.RingGeometry(2.35 + i * .32, 2.47 + i * .32, 128), new T.MeshBasicMaterial({ color: '#eef0f3', transparent: true, opacity: .85, side: T.DoubleSide })); m.position.set(at.x, g() + 2.4, at.z - .1); root.add(m); return m; });
   const eye = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, depthWrite: false, opacity: .8 })); eye.scale.setScalar(.32); eye.position.set(at.x, g() + 2.4, at.z + .34); root.add(eye);
   // the pale about it: a wide soft whitening, normal blending (it takes colour away, it does not shine)
@@ -55,28 +56,57 @@ export function buildSeal(o: SealOpts) {
 
   // its ghosts (task PS1, AV4 S01): what it is about to say comes up on its pale face in ink, as if written there: the word it will
   // say across its middle, darkening as its beat comes, the lesser ones small under it. No plates. The sizes are the view's.
-  const INK = { first: .088, other: .05, held: .11, rise: .35 };
+  // (task SM1, SB1-D7) the ink is always dark enough to read at a glance: a word still far from its beat, or a less likely one, is written
+  // smaller and a little thinner, never as a ghost of itself. They stand in the upper half, clear of the ribbon that crosses its foot
+  const INK = { first: .092, grow: .84, other: .06, held: .11, y: .72, least: .76, lesser: .7 };
   const ghostM = new Map<string, { w: LitWord; o: number; f: number; y: number; seen: boolean }>(), va = new T.Vector3(), upV = new T.Vector3(), face = new T.Vector3();
   function drawGhosts(gs: { word: string; share: number }[], k: number, dt: number) {
     face.copy(disc.position).z += .5; const V = viewAt(o.camera, face, va); upV.setFromMatrixColumn(o.camera.matrixWorld, 1);
     for (const e of ghostM.values()) e.seen = false;
-    let y = .35;
+    let y = INK.y; inkUp = Math.max(0, inkUp - dt * 3);
     gs.forEach((gh, i) => {
-      let e = ghostM.get(gh.word); if (!e) { e = { w: litWord(gh.word, 'ink'), o: 0, f: .01, y, seen: true }; e.w.mesh.renderOrder = 27; root.add(e.w.mesh); ghostM.set(gh.word, e); }
-      e.seen = true; let f = Math.max(i ? .22 : .4, (i ? INK.other : INK.first) * V.h); const w = e.w.widthAt(f); if (w > 3.5) f *= 3.5 / w;
-      const m = Math.min(1, dt * 6); e.f += (f - e.f) * m; e.y += (y - e.y) * m; y -= f * (i ? 1.15 : 1.35); e.o += (k * (i === 0 ? .35 + .65 * gh.share : .5) - e.o) * m; });
+      let e = ghostM.get(gh.word); if (!e) { e = { w: litWord(gh.word, 'ink'), o: 0, f: .01, y, seen: true }; e.w.mesh.renderOrder = 33 /* (task SM1: was 27, under the ribbon's pearls) */; root.add(e.w.mesh); ghostM.set(gh.word, e); }
+      e.seen = true; let f = Math.max(i ? .26 : .4, (i ? INK.other : INK.first) * V.h); const w = e.w.widthAt(f); if (w > 3.6) f *= 3.6 / w; if (!i) f *= INK.grow + (1 - INK.grow) * gh.share;
+      const m = Math.min(1, dt * 6); e.f += (f - e.f) * m; e.y += (y - e.y) * m; y -= f * (i ? 1.15 : 1.35); e.o += (k * (i === 0 ? INK.least + (1 - INK.least) * gh.share : INK.lesser) - e.o) * m; inkUp = Math.max(inkUp, e.o); });
     for (const [w, e] of ghostM) { if (!e.seen) { e.o -= dt * 3; if (e.o <= 0) { e.w.dispose(); ghostM.delete(w); continue; } }
-      e.w.size(e.f); e.w.mesh.position.copy(face).addScaledVector(upV, e.y); e.w.mesh.quaternion.copy(o.camera.quaternion); e.w.mat.opacity = Math.max(0, held ? Math.min(e.o, .0) : e.o); }
+      e.w.size(e.f); e.w.mesh.position.copy(face).addScaledVector(upV, e.y); e.w.mesh.quaternion.copy(o.camera.quaternion); e.w.mat.opacity = Math.max(0, held ? Math.min(e.o, .0) : e.o * (1 - writeK)); }
+  }
+
+  // (task SM1, SB1-D1, D2) what the seal itself says is written on its own face, a word at a time, in the ink its words come up in: on a small
+  // screen the disc fills the picture and a line beside it stood by Zip as if he had said it. It is still said through the guide (its voice);
+  // hud-world.ts leaves the lettering of it to this (`userData.writes`).
+  let inkUp = 0, writeK = 0, writing: { t: number; secs: number; done: boolean; rows: LitWord[][]; line: string } | null = null;
+  const WRITE = { chars: 18, wide: 3.35, tall: 2.35, most: .078, least: .044, lead: 1.16, word: .13, fade: .45, gap: .3, y: .34 };
+  /** its rows: a new row at each stop, a long part cut into rows of nearly one length */
+  function rowsOf(line: string) {
+    return line.split(/(?<=[.;?!])\s+/).flatMap(part => { const ws = part.split(' '), n = Math.ceil(part.length / WRITE.chars); let cap = Math.ceil(part.length / n), rows: string[][] = [];
+      for (;; cap++) { rows = [[]]; for (const w of ws) { const r = rows[rows.length - 1]; if (r.length && [...r, w].join(' ').length > cap) rows.push([w]); else r.push(w); } if (rows.length <= n || cap > 60) break; } return rows; });
+  }
+  function unwrite() { if (!writing) return; for (const r of writing.rows) for (const w of r) w.dispose(); writing = null; writeK = 0; /* `writes` stays: the voice may still be on this line, and it is not to come up as a bubble by him when the ink has gone */ }
+  function write(line: string, secs: number) {
+    unwrite(); writing = { t: 0, secs, done: false, line, rows: rowsOf(line).map(r => r.map(w => { const m = litWord(w, 'ink'); m.mesh.renderOrder = 33 /* (over the ribbon's pearls) */; m.mat.opacity = 0; root.add(m.mesh); return m; })) }; root.userData.writes = line;
+  }
+  const rightV = new T.Vector3();
+  function tickWriting(dt: number) {
+    if (!writing) return; const W = writing; W.t += dt; if (W.t > W.secs) W.done = true;
+    writeK = Math.max(0, Math.min(1, writeK + (W.done ? -dt / WRITE.fade : dt * 4))); if (W.done && writeK <= 0) { unwrite(); return; }
+    face.copy(disc.position).z += .5; const V = viewAt(o.camera, face, va); upV.setFromMatrixColumn(o.camera.matrixWorld, 1); rightV.setFromMatrixColumn(o.camera.matrixWorld, 0);
+    const wide = Math.max(...W.rows.map(r => r.reduce((a, w) => a + w.widthAt(1), 0) + WRITE.gap * (r.length - 1))), n = W.rows.length;
+    const f = Math.max(WRITE.least * V.h, Math.min(WRITE.wide / wide, WRITE.tall / (n * WRITE.lead), WRITE.most * V.h)); let i = 0;
+    W.rows.forEach((r, ri) => { let x = -(r.reduce((a, w) => a + w.widthAt(f), 0) + WRITE.gap * f * (r.length - 1)) / 2; const y = WRITE.y + ((n - 1) / 2 - ri) * f * WRITE.lead;
+      for (const w of r) { const ww = w.widthAt(f); w.size(f); w.mesh.position.copy(face).addScaledVector(rightV, x + ww / 2).addScaledVector(upV, y); w.mesh.quaternion.copy(o.camera.quaternion); x += ww + WRITE.gap * f;
+        w.mat.opacity = T.MathUtils.clamp((W.t - i++ * WRITE.word) / .25, 0, 1) * (W.done ? writeK : 1); } });
   }
 
   // ── the duel ──
   type State = 'waiting' | 'meet' | 'exchange' | 'between' | 'lost' | 'won';
   let state: State = 'waiting', clock = 0, stateAt = 0, ex = 0, losses = 0, beatClock = 0, duel: SealDuel | null = null, cracks = 0;
   const taken: { word: string; m: T.Mesh }[] = [], lying: { word: string; m: T.Mesh; at: T.Vector3 }[] = [];
-  const say = (line: string, secs = 3.6) => { o.guide.quiet('inward-seal'); o.guide.bark('inward-seal', line, secs, { tone: 'warden' }); };
+  const say = (line: string, secs = 3.6) => { o.guide.quiet('inward-seal'); o.guide.bark('inward-seal', line, secs, { tone: 'warden' }); write(line, secs + .2); };   // (task SM1: written on its face)
   const set = (s: State) => { state = s; stateAt = clock; };
   const syncAir = () => { if (duel) duel.air.splice(0, duel.air.length, ...o.inward.words); };
   function beginExchange() {
+    if (writing) writing.done = true;   // (task SM1)
     syncAir(); duel!.begin(SEAL.exchanges[ex]); beatClock = 0; set('exchange');
     zipFace('effort', .4);   // (round 2, ZC4) he strains while it presses him
   }
@@ -102,9 +132,10 @@ export function buildSeal(o: SealOpts) {
     lights[cracks] && ((lights[cracks].material as T.MeshBasicMaterial).opacity = .08); cracks++;
     o.burst(at.clone().setY(g() + 2.4), 40, 2.4, VIOLET);
     ex++;
-    if (ex >= SEAL.exchanges.length) { set('won'); o.inward.later(1.2, () => say(SEAL_LINES.broken, 4)); o.inward.later(6.8, win); return; }   // (task PS1, AV4 S04: its last line has been read before the picture cuts)
-    if (ex === 1) o.inward.later(1.4, () => say(SEAL_LINES.between, 3.6));
-    o.inward.later(5.2, () => { if (state === 'between') beginExchange(); }); set('between');
+    if (ex >= SEAL.exchanges.length) { set('won'); o.inward.later(2.6, () => say(SEAL_LINES.broken, 4)); o.inward.later(7.3, win); return; }   // (task SM1: 1.2 and 6.8; the word that broke it has its beat on the face first)
+      // (task PS1, AV4 S04: its last line has been read before the picture cuts)
+    if (ex === 1) o.inward.later(2.6, () => say(SEAL_LINES.between, 3.6));   // (task SM1: 1.4)
+    o.inward.later(ex === 1 ? 6.8 : 5.2, () => { if (state === 'between') beginExchange(); }); set('between');
   }
   let held: { w: LitWord; t: number } | null = null;
   function hold(w: string, own: boolean) { held?.w.dispose(); const m = litWord(w, own ? 'own' : 'ink'); m.mesh.renderOrder = 36; root.add(m.mesh); held = { w: m, t: 0 }; }
@@ -121,6 +152,7 @@ export function buildSeal(o: SealOpts) {
     taken.length = 0;
   }
   function lose() {
+    unwrite();   // (task SM1)
     const z = o.zip(), back = new T.Vector3(INWARD_WAY.seal.back[0], g(), INWARD_WAY.seal.back[1]);
     o.inward.forceOpen = false; o.inward.duelSay = null; o.bark(SEAL_ZIP.lost, 3);
     // the words it took lie on the way by where he lands
@@ -130,7 +162,7 @@ export function buildSeal(o: SealOpts) {
     for (const l of lights) (l.material as T.MeshBasicMaterial).opacity = .85; cracks = 0;
   }
   function win() {
-    giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null; o.inward.sealed = true; o.guide.quiet('inward-seal');
+    unwrite(); /* (task SM1) */ giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null; o.inward.sealed = true; o.guide.quiet('inward-seal');
     root.userData.opening = 1; sfx.lift(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, VIOLET); o.bark(SEAL_ZIP.won, 2.6); o.onWon();
   }
   o.inward.onHeard = (line) => { if (duel && state !== 'waiting') duel.seal.read(readable(line)); };
@@ -143,13 +175,13 @@ export function buildSeal(o: SealOpts) {
     /** the words it is about to say */
     ghosts() { return duel ? duel.ghosts(3).map(x => x.word) : []; },
     tick(dt: number) {
-      clock += dt; tickHeld(dt);
+      clock += dt; tickHeld(dt); tickWriting(dt); const inked = Math.max(writeK, inkUp, held ? 1 : 0); if (dotM) dotM.opacity += (.85 * (1 - .8 * inked) - dotM.opacity) * Math.min(1, dt * 5);   // (task SM1)
       const z = o.zip(), d = Math.hypot(z.x - at.x, z.z - at.z);
       // words lying about: walking by one gives it back
       for (const l of [...lying]) { l.m.quaternion.copy(o.camera.quaternion); l.m.position.y = l.at.y + Math.sin(clock * 2 + l.at.x) * .06;
         if (Math.hypot(z.x - l.at.x, z.z - l.at.z) < 1.1) { o.met.add(l.word); o.inward.flyGlyph(l.word, l.m.position.clone(), () => o.zip().clone().setY(o.zip().y + 1.1), '#ffd36b', .6); l.m.removeFromParent(); lying.splice(lying.indexOf(l), 1); o.bark(SEAL_ZIP.back.replace('{w}', l.word), 2.4); sfx.tick(); } }
       // the stone breathes; when broken it slides down into the way
-      eye.material.opacity = state === 'won' ? Math.max(0, .8 - (clock - stateAt)) : .5 + .2 * Math.sin(clock * (state === 'exchange' ? 2 : .8));
+      eye.material.opacity = state === 'won' ? Math.max(0, .8 - (clock - stateAt)) : (.5 + .2 * Math.sin(clock * (state === 'exchange' ? 2 : .8))) * (1 - .75 * inked /* (task SM1) */);
       taken.forEach((t, i) => { const a = clock * .8 + i * 2.1; t.m.position.set(at.x + Math.cos(a) * 2.7, g() + 2.4 + Math.sin(a) * 1.2, at.z + .5); t.m.quaternion.copy(o.camera.quaternion); });
       if (root.userData.opening) { open = Math.min(1, open + dt * .35); disc.position.y = g() + 2.4 - open * 5.4; root.visible = open < .999; for (const l of lights) l.position.y = disc.position.y; eye.position.y = disc.position.y; pale.material.opacity = .34 * (1 - open); }
       if (state === 'waiting' && d < SEAL.near && o.inward.active && !root.userData.opening && (api.ready?.() ?? true)) {

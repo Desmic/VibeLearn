@@ -755,6 +755,7 @@ export function vine(foot: T.Vector3, height: number, parent: T.Object3D, seed: 
   const V = OA_PALETTE.vine, r = rand(seed), n = V.per;
   const leaves = new T.InstancedMesh(cardGeometry(ATLAS.leafClump, true), cardMat(), n), flowers = new T.InstancedMesh(cardGeometry(ATLAS.blossom, true), cardMat(), Math.ceil(n / 2));
   leaves.name = flowers.name = 'oa-vine';
+  for (const im of [leaves, flowers]) clearSight(im.material as T.Material, 'shrink', { near: [1, 2.2], side: [.3, .8] });   // (task SM1, CM1-D1) on the walk through the arch its flowers came past the lens and filled a third of the picture
   const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3();
   const lc = OA_BED_PAINT.fernColors.map(x => new T.Color(x)), fc = OA_BED_PAINT.blossomColors.map(x => new T.Color(x));
   for (let i = 0; i < n; i++) { const t = i / n, a = t * V.turns * Math.PI * 2 + r() * .6, y = .25 + t * (height - .5);

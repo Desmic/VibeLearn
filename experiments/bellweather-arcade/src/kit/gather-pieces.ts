@@ -179,7 +179,9 @@ export function gatherPieces(o: {
         const mine = !!top && glintId === top.id; glintK += ((mine ? want : 0) - glintK) * Math.min(1, dt * 7);
         glint.visible = glintK > .02;
         if (glint.visible) { if (mine) { toIt.copy(o.camera.position).sub(topAt!); const l = toIt.length() || 1; glint.position.copy(topAt!).addScaledVector(toIt, Math.min(.6, l * .3) / l); }   /* (on its near side: at its middle the thing itself hid it) */ const held = glintK > .5, tw = held ? 1 : Math.pow(.5 + .5 * Math.sin(clock * 3.4), 3);
-          glint.scale.setScalar(held ? 1.15 - .7 * glintK : .75 * (.5 + .5 * tw)); (glint.material as T.SpriteMaterial).opacity = Math.min(1, glintK * (held ? 1 : .4 + 1.3 * tw)); } }
+          // (task SM1, LN1-D4) a glint, whatever the lens: never more than a sixteenth of the view's height, and never solid (from the player's own view it was a ball of light 1 m wide by his legs)
+          const cam = o.camera as T.PerspectiveCamera, most = .062 * 2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(glint.position);
+          glint.scale.setScalar(Math.min(most, held ? 1.15 - .7 * glintK : .75 * (.5 + .5 * tw))); (glint.material as T.SpriteMaterial).opacity = Math.min(.7, glintK * (held ? 1 : .4 + 1.3 * tw)); } }
       if (!busy) for (const s of o.pictures) {
         if (have.has(s.id)) continue;
         const at = s === top ? topAt : s.at(); if (!at) continue;

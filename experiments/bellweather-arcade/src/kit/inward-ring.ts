@@ -25,7 +25,7 @@ const LIGHTS: Record<WordLight, { colour: string; letter: string; halo: string; 
   heard: { colour: '#5a43a8', letter: '#f0e8ff', halo: '#231a48', stroke: false },
   dark: { colour: '#3a3560', letter: '#bdb6d6', halo: '#1d1a34', stroke: false },
   pale: { colour: '#dfe6f4', letter: '#ffffff', halo: '#2b2c44', stroke: false },
-  ink: { colour: '#ffffff', letter: '#37305e', halo: '#f4f4f8', stroke: false },
+  ink: { colour: '#ffffff', letter: '#251d49' /* (task SM1: was #37305e) */, halo: '#f4f4f8', stroke: false },
 };
 const PX = 96, PAD = 58, FULL = (PX * 1.5 + PAD * 2) / PX;   // (lettersOfLight's canvas: how tall it is against its letters)
 const plate = new T.PlaneGeometry(1, 1);

@@ -80,7 +80,9 @@ export function canopyMaterial(pink:boolean){
 // shader (cheapest; for instanced lobes). 'dither' screen-door fades pixels (for
 // single meshes like merged trunks). Both read CANOPY_FOCUS, like the leaf cards.
 export function clearSight<M extends T.Material>(material: M, mode: 'shrink' | 'dither', o: { near?: [number, number]; side?: [number, number] } = {}) {
-  const [n0, n1] = o.near ?? (mode === 'shrink' ? [1.4, 3.0] : [.5, 1.5]), [s0, s1] = o.side ?? (mode === 'shrink' ? [.7, 1.7] : [.25, .8]);
+  // (task SM1, LN1-D2) a thing right by the lens is gone or there: from .5 to 1.5 m it was half drawn, and a garden planter a metre off stood at
+  // the picture's edge as a pale see-through column for as long as he stood still
+  const [n0, n1] = o.near ?? (mode === 'shrink' ? [1.4, 3.0] : [1.2, 1.5]), [s0, s1] = o.side ?? (mode === 'shrink' ? [.7, 1.7] : [.25, .8]);
   const f = (x: number) => x.toFixed(3);
   const prev = material.onBeforeCompile.bind(material), hadOwn = material.onBeforeCompile !== T.Material.prototype.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {

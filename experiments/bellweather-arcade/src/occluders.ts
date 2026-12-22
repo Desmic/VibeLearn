@@ -5,7 +5,7 @@ import * as T from 'three';
 // screen space: a fader nearer the camera than Zip whose projected outline
 // overlaps Zip's fades out. Each fader owns its material, and a fully visible
 // fader goes back to opaque so it costs nothing extra.
-interface Fader { root: T.Object3D; mats: (T.Material & { opacity: number })[]; halfW: number; y0: number; y1: number; o: number; dither?: boolean; /** where o is heading (for probes) */ want?: number }
+interface Fader { root: T.Object3D; mats: (T.Material & { opacity: number })[]; halfW: number; y0: number; y1: number; o: number; dither?: boolean; /** (task SM1) what `whole` took out of the picture */ hid?: T.Object3D[]; /** where o is heading (for probes) */ want?: number; /** (task SM1) a person: taken out of the picture, and for how long (s) that has stood */ out?: boolean; held?: number }
 
 // Anything tagged with userData.fade = { halfW, y0, y1 } (its outline around the
 // object's origin, in metres) can fade. Materials are cloned per fader so one
@@ -49,7 +49,11 @@ export function collectFaders(scene: T.Object3D) {
 // first tick (the morning's baker and child), an isle's own folk. One rule for all of them, by the tag, whoever placed
 // them and whenever (task K4: the child at the outlook was never a fader and stood opaque between the lens and Zip,
 // a third of the screen, on the RTX). Returns how many joined. A scene walk: call it now and then, not every frame.
-export function adoptFaders(list: Fader[], scene: T.Object3D) {
+// (task SM1, TS3-D5) `late`: and people whose body came in after they were tagged (people/real-people.ts loads its file) are taken in anew. Their
+// faders held no material, so nobody whose file came later than the scan ever faded. Only while loading (their fading look is a program to link);
+// a body that comes later still goes and comes whole, by `whole` below.
+export function adoptFaders(list: Fader[], scene: T.Object3D, late = false) {
+  if (late) for (let i = list.length - 1; i >= 0; i--) { const f = list[i]; if (!f.dither || f.mats.length) continue; let body = false; f.root.traverse(o => { if ((o as T.Mesh).isMesh) body = true; }); if (body) list.splice(i, 1); }
   const have = new Set<T.Object3D>(list.map(f => f.root)), n0 = list.length;
   const fresh: T.Object3D[] = []; scene.traverse(o => { if (o.userData.fade && !have.has(o)) fresh.push(o); });
   // parents come before their children in a walk: a tagged child inside a fresh tagged parent joins with it
@@ -70,16 +74,27 @@ function rect(base: T.Vector3, halfW: number, y0: number, y1: number, camera: T.
 }
 /** metres from the lens (across the ground) within which a figure filling the frame fades whatever Zip's depth (`near`) */
 const NEAR_FIGURE = 3;
+/** (task SM1; LN1-D2, TS3-D5) a person is in the picture whole or not at all: at a sixth of themselves they stood at its edges as pale
+ *  columns. `over`: how much of Zip they cover, `lens`: how much of the frame they take as they stand by the lens, `front`: the same from
+ *  farther off but nearer than he (each: goes past the first, comes back under the second); `secs` to go or come, `hold` s at least between */
+const PERSON = { over: [.2, .06], lens: [.1, .065], front: [.2, .13], secs: .22, hold: .6 };
 const zr: Rect = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0 }, fr: Rect = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0 };
 
+/** (task SM1) a person who is gone is not drawn at all, nor their shadow; one whose materials do not fade goes in one step half way */
+function whole(f: Fader) {
+  const gone = f.o < (f.mats.length ? .02 : .5); if (gone === !!f.hid) return;
+  if (gone) { f.hid = []; f.root.traverse(o => { if ((o as T.Mesh).isMesh && o.visible) { o.visible = false; f.hid!.push(o); } }); if (!f.hid.length) f.hid = undefined; }
+  else { for (const o of f.hid!) o.visible = true; f.hid = undefined; }
+}
 /** `near` (the follow camera only; not in directed shots or talks, where a close figure is the subject): a person by the
  *  lens that fills the frame fades even when they stand no nearer than Zip */
 export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector3, dt: number, near = false) {
   camera.getWorldPosition(camPos); right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
   rect(zipFeet, .3, .05, 1.5, camera, zr);
   const zipArea = Math.max((zr.x1 - zr.x0) * (zr.y1 - zr.y0), 1e-6);
+  const at = (window as unknown as { __vlRun?: { phase?: string } }).__vlRun?.phase, making = at === 'play', scene = at === 'scene' /* everyone stands where the scene put them: nobody goes */;   // (task SM1) in the play the only directed shots are of him and what he makes
   for (const f of list) {
-    f.root.getWorldPosition(P);
+    f.root.getWorldPosition(P); let over = 0, byLensC = 0, front = 0;
     rect(P, f.halfW, f.y0, f.y1, camera, fr);
     let want = 1;
     // (a person level with him or just past him counts too: a stroller walking through Zip, or a step from him, came back
@@ -92,6 +107,7 @@ export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector
       const share = (ox * oy) / zipArea;
       // a small thing (a sign, a lamp) goes all the way: faded to a sixth it read as a grey ghost
       // box in mid-air (30 Oct, the notice board seen through the Gate)
+      if (ox > 0 && oy > 0 && Number.isFinite(share)) over = share;   // (task SM1)
       if (ox > 0 && oy > 0 && Number.isFinite(share)) want = 1 - (f.halfW < 1.2 && !f.dither ? 1 : .84) * T.MathUtils.smoothstep(share, .05, .35);
     }
     // right at the lens, small things and characters go entirely: a dithered townsperson filling the view at
@@ -116,12 +132,21 @@ export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector
       // (a person by the lens goes sooner, all the way from a sixth of the frame: at 0.88 she still read as a wall of a
       // figure, K4 folk walk)
       const [c0, c1] = byLens ? [.06, .16] : [.12, .3];
-      const cover = cw * ch / 4; if (cover > c0) want = Math.min(want, 1 - (f.dither ? .84 : .75) * T.MathUtils.smoothstep(cover, c0, c1));
+      const cover = cw * ch / 4; if (byLens) byLensC = cover; else front = cover;   // (task SM1)
+      if (cover > c0) want = Math.min(want, 1 - (f.dither ? .84 : .75) * T.MathUtils.smoothstep(cover, c0, c1));
     }
+    // (task SM1, LN1-D3) nearer than him and cut off by the picture's foot: a head or two at the bottom of the first making's shot, with nothing under them
+    if ((near || making) && f.dither && fr.depth < zr.depth && fr.y0 < -1.15 && fr.y1 > -1 && fr.x1 > -1 && fr.x0 < 1 && (fr.y1 + 1) / (fr.y1 - fr.y0) < (f.out ? .62 : .54)) want = 0;
     // A directed close-up can put the actor in front of the player on purpose.
-    if (f.root.userData.shotSubject) f.o = want = 1;
+    if (f.root.userData.shotSubject || scene && f.dither) { f.o = want = 1; f.out = false; }
     if (!Number.isFinite(want)) want = 1;
-    f.want = want; f.o += (want - f.o) * Math.min(1, dt * 8); if (!Number.isFinite(f.o)) f.o = want;
+    if (f.dither && !f.root.userData.shotSubject && !scene) {   // (task SM1) a person: there, or not there; never resting between
+      const n = f.out ? 1 : 0, out = want === 0 || over > PERSON.over[n] || byLensC > PERSON.lens[n] || front > PERSON.front[n]; f.held = (f.held ?? 9) + dt;
+      if (out !== !!f.out && (f.held > PERSON.hold || want === 0)) { f.out = out; f.held = 0; }
+      want = f.out ? 0 : 1; f.o = T.MathUtils.clamp(f.o + Math.sign(want - f.o) * dt / PERSON.secs, Math.min(f.o, want), Math.max(f.o, want));
+    } else f.o += (want - f.o) * Math.min(1, dt * 8);
+    f.want = want; if (!Number.isFinite(f.o)) f.o = want;
+    if (f.dither) whole(f);   // (task SM1)
     const fading = f.o < .985;
     for (const m of f.mats) {
       // dither: hashed see-through that keeps depth (one-mesh characters would otherwise draw

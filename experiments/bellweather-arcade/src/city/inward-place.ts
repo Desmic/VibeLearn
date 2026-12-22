@@ -68,7 +68,7 @@ export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['m
     return { obj: gr, top: 2.1, anim: (t, poke) => { b.rotation.y = Math.sin(t * .3) * .3 + Math.sin(Math.min(1, poke) * Math.PI) * .5; b.position.y = .75 + Math.sin(t * 1.7) * .02; } };
   }
   if (look === 'fisher' || look === 'sleeper') {
-    const p = mk.person(look === 'fisher' ? 4107 : 5213); if (!p) return null;
+    const p = mk.person(look === 'fisher' ? 4107 : 5213); if (!p) return null; p.root.userData.shotSubject = true;   // (task SM1) the one he reads stays, however near the lens: gone, a rod hung in the air
     const lie = look === 'sleeper';
     const seat = mk.thing(lie ? 'bench' : 'stool'); if (seat) { if (!lie) seat.scale.multiplyScalar(.8); gr.add(seat); }
     p.root.position.set(0, 0, lie ? -.05 : -.05); gr.add(p.root); p.setBase('Idle'); p.act = sit(lie); if (lie) p.feel('eased');
@@ -231,7 +231,7 @@ export function buildInward(o: InwardOpts) {
   /** (task PL4; laid out by task PS1, AV4 N05 and S01) a speaker's next line hangs over it before it is heard: his own words
    *  gold, the rest lilac (he would only borrow them), in letters large enough to read where they hang, in two rows if long.
    *  The nearest speak first; a line that would cross his ring, the frame's edge or a nearer line hangs higher, or waits. */
-  const PRE = { near: 9, most: 2, height: .056, least: .15, rowChars: 17, lift: [0, .06, .12, .18] };
+  const PRE = { near: 9, most: 2, height: .056, least: .15, rowChars: 17, lift: [0, .06, .12, .18], /** (task SM1) */ over: [.24, .3, .36], air: .03 };
   type Box = { x0: number; x1: number; y0: number; y1: number };
   const preAt = new T.Vector3(), preV = new T.Vector3();
   /** (task PS1, second round) the speech that is up now, as boxes of the frame (-.5 .. +.5), told by whoever letters it (`speaking`) */
@@ -254,6 +254,9 @@ export function buildInward(o: InwardOpts) {
     // (task PS1, second round) one thing to read at a time: while anyone speaks by the water the hanging lines are away (the one who
     // speaks was saying the same words twice); at the seal, where he has to read them against its beat, they only keep clear of speech
     const hush = !api.forceOpen && speech.length > 0, placed: Box[] = open ? [...ring.taken, ...lockBoxes, ...speech] : [...speech]; let shown = 0;
+    // (task SM1, SB1-D6) a line that hung just over the ribbon's own words read as one more row of them: by the pool it hangs clear of the whole arc, with air
+    // between (higher if need be), and only where the frame has no such room does it come as near as before
+    const arc = open && !api.forceOpen ? ring.arc : null, arcs: Box[] = arc ? [{ ...arc, y1: arc.y1 + PRE.air }] : [];
     const order = srcs.map(S => ({ S, d: Math.hypot(z.x - S.at.x, z.z - S.at.z) })).sort((a, b) => a.d - b.d);
     for (const { S, d } of order) {
       const line = S.s.lines[S.turn % S.s.lines.length], ws = wordsOf(line) as string[], key = line;
@@ -269,9 +272,9 @@ export function buildInward(o: InwardOpts) {
         let wide = 0; rows.forEach((row, ri) => { const ow = row.map(m => m.widthAt(f)), gap = f * .32, total = ow.reduce((a, b) => a + b, 0) + gap * (row.length - 1); wide = Math.max(wide, total); let x = -total / 2;
           row.forEach((m, i) => { m.size(f); m.dress(o.met.has(m.mesh.userData.bare) ? 'own' : 'heard'); m.mesh.position.set(x + ow[i] / 2, (rows.length - 1 - ri) * f * 1.15, 0); x += ow[i] + gap; }); });
         const cx = preV.x / V.w, cy = preV.y / V.h, hw = wide / V.w / 2, up = (rows.length - 1) * f * 1.15 / V.h + f * .6 / V.h, inFront = preV.z < -1.2;
-        const free = (l: number) => { const b: Box = { x0: cx - hw, x1: cx + hw, y0: cy + l - f * .6 / V.h, y1: cy + l + up }; return inFront && b.y1 < .49 && b.x0 > -.495 && b.x1 < .495 && !placed.some(p => p.x0 < b.x1 + .01 && p.x1 > b.x0 - .01 && p.y0 < b.y1 + .01 && p.y1 > b.y0 - .01) ? b : null; };
+        const free = (l: number, tight = false) => { const b: Box = { x0: cx - hw, x1: cx + hw, y0: cy + l - f * .6 / V.h, y1: cy + l + up }; return inFront && b.y1 < .49 && b.x0 > -.495 && b.x1 < .495 && !(tight ? placed : [...placed, ...arcs]).some(p => p.x0 < b.x1 + .01 && p.x1 > b.x0 - .01 && p.y0 < b.y1 + .01 && p.y1 > b.y0 - .01) ? b : null; };
         // (where it hung last, if that is still free: it does not hop)
-        for (const l of [S.preUp, ...PRE.lift]) { const b = free(l); if (b) { if (l !== S.preUp && S.preK > .05) break; S.preUp = l; placed.push(b); S.box = b; shown++; ok = true; break; } }
+        for (const [l, tight] of [...[S.preUp, ...PRE.lift, ...(arc ? PRE.over : [])].map(l => [l, false] as const), ...(arc ? [S.preUp, ...PRE.lift].map(l => [l, true] as const) : [])]) { const b = free(l, tight); if (b) {   /* (task SM1) */ if (l !== S.preUp && S.preK > .05) break; S.preUp = l; placed.push(b); S.box = b; shown++; ok = true; break; } }
         preAt.y += S.preUp * V.h; S.pre.position.copy(preAt); S.pre.quaternion.copy(o.camera.quaternion);
       }
       S.preK = Math.max(0, Math.min(1, S.preK + (ok ? dt * 2.2 : -dt * (hush ? 10 : 4)))); S.pre.visible = S.preK > .01;

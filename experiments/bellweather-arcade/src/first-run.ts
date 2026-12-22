@@ -105,9 +105,9 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (u >= 1) { L.m.removeFromParent(); lifts.splice(i, 1); } } };
 
   // ── her light as she goes ──
-  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,250,240,.55)'); g.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
-  const glow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: new T.Color('#fffaf0').multiplyScalar(2.2), transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, opacity: 0, toneMapped: false })); glow.visible = false; glow.renderOrder = 40; o.scene.add(glow);
-  const glowBack = new T.Mesh(glow.geometry, glow.material.clone()); glowBack.material.depthTest = true; glowBack.visible = false; glowBack.renderOrder = 8; o.scene.add(glowBack);   // (task MR1) the light behind her, she against it
+  // (task SM1, MR1-D2) his light behind Mira: no core and no rim, one long fall from its middle (a hard gradient clipped to a white disc and took her with it)
+  const glowTex = (() => { const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d')!, d = x.createImageData(N, N); for (let i = 0; i < N * N; i++) { const r = Math.hypot((i % N) + .5 - N / 2, Math.floor(i / N) + .5 - N / 2) / (N / 2), a = Math.pow(Math.max(0, 1 - r * r), 2.6); d.data[i * 4] = 255; d.data[i * 4 + 1] = 246 - 14 * r; d.data[i * 4 + 2] = 228 - 50 * r; d.data[i * 4 + 3] = Math.round(255 * a); } x.putImageData(d, 0, 0); return new T.CanvasTexture(c); })();
+  const glowBack = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: new T.Color('#fff1d6'), transparent: true, depthWrite: false, opacity: 0 /* (laid over, not added: added to the sky it passed white, and the bloom of it washed over her) */, toneMapped: false })); glowBack.visible = false; glowBack.renderOrder = 8; o.scene.add(glowBack);   // (task MR1) the light behind her, she against it
   let goneT = -1; const miraFrom = new T.Vector3(), miraTo = new T.Vector3(), miraSpot = new T.Vector3();
   let walkK = -1;
 
@@ -246,9 +246,11 @@ export function buildFirstRun(o: FirstRunOpts) {
   // from below, lying across his mask: those two shots go without them; the rest of the scene keeps the garden
   const upNames = /^garden-(stone|leaf)$/;
   // (task MR1, W06, W13) no lamp's glow beside a face in a near shot (by the layer, since their owners set `visible` each frame)
-  const glowNames = /^(lamp-halos|city-life:halos|left-lantern|word-carrier-bud)$/, nearShots = ['own', 'stung', 'seen', 'loss']; let glowsOff = false;
+  const glowNames = /^(lamp-halos|city-life:halos|left-lantern|word-carrier-bud)$/, nearShots = ['own', 'stung', 'seen', 'loss']; let glowsOff = false, airOff = false;
   const glows = (id: string | null) => { const off = !!id && nearShots.includes(id); if (off === glowsOff) return; glowsOff = off; o.scene.traverse(x => { if (glowNames.test(x.name)) x.traverse(y => { if (off) y.layers.disable(0); else y.layers.enable(0); }); }); };
-  const upShot = (id: string | null) => { glows(id); /* (task MR1) */ const off = id === 'low' || id === 'him'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; }); };
+  // (task SM1, MR1-D3) and in her own near shot not the court's lights in the air either: one hung just behind her chin on a wide picture
+  const airs = (id: string | null) => { const off = id === 'own'; if (off === airOff) return; airOff = off; o.scene.traverse(x => { if (/^oa-court-air/.test(x.name)) { if (off) x.layers.disable(0); else x.layers.enable(0); } }); };
+  const upShot = (id: string | null) => { glows(id); /* (task MR1) */ airs(id); /* (task SM1) */ const off = id === 'low' || id === 'him'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; }); };
   const come = () => { if (phase !== 'play') return; phase = 'scene'; sceneT = 0; stepI = 0; };
 
   // ── the end: the Gate at Blossom, then the lab over a dark screen ──
@@ -670,13 +672,13 @@ export function buildFirstRun(o: FirstRunOpts) {
         if (walkK >= 0 && o.mira) { walkK = Math.min(1, walkK + dt / 3.4); const e = walkK * walkK * (3 - 2 * walkK); o.mira.position.lerpVectors(miraFrom, miraTo, e);
           o.mira.rotation.y = Math.atan2(-(wAt.x - o.mira.position.x), -(wAt.z - o.mira.position.z));
           if (walkK >= 1 && o.mira.userData.stepping) { o.mira.userData.stepping = false; o.mira.userData.offering = true; later(1.3, () => { if (o.mira) o.mira.userData.offering = false; }); } }
-        // (task MR1, W07: a white burst hid her) his light comes up behind her first, she stands against it; then it closes over her
-        if (goneT >= 0 && o.mira) { goneT += dt; const sm = (a: number, b: number) => T.MathUtils.smoothstep(goneT, a, b), at = tmp.copy(o.mira.position).setY(o.mira.position.y + 1.0), away = tmp2.copy(at).sub(o.camera.position).normalize();
-          const rise = Math.max(0, goneT - 2) / 1.8, out = 1 - T.MathUtils.clamp(goneT - 2.4, 0, 1); glow.visible = goneT > 1.1 && out > 0; glowBack.visible = out > 0;
-          glowBack.position.copy(at).addScaledVector(away, .45).lerp(handsAt(), rise); glowBack.quaternion.copy(o.camera.quaternion); (glowBack.material as T.MeshBasicMaterial).opacity = sm(0, 1.2) * .6 * out; glowBack.scale.setScalar((1.1 + sm(0, 1.8) * 1.0) * (1 - Math.min(1, rise) * .75));
-          glow.position.copy(at).lerp(handsAt(), rise); glow.quaternion.copy(o.camera.quaternion); (glow.material as T.MeshBasicMaterial).opacity = sm(1.1, 1.8) * .6 * out; glow.scale.setScalar((1.0 + sm(1.1, 1.9) * .7) * (1 - Math.min(1, rise) * .75) /* (it gathers as it goes to his hands) */);
-          if (goneT > 1.8 && o.mira.visible) { o.mira.visible = false; o.mira.userData.stepping = false; }
-          if (goneT > 4) { glow.visible = glowBack.visible = false; goneT = -1; } }
+        // (task MR1, W07: a white burst hid her) his light comes up behind her, she stands against it
+        // (task SM1, MR1-D2) and stays a figure against it to the last frame of the picture: nothing is drawn over her any more. She is not seen to
+        // go: the cut to his face takes her, and the court is without her after it
+        if (goneT >= 0 && o.mira) { goneT += dt; const sm = (a: number, b: number) => T.MathUtils.smoothstep(goneT, a, b), at = tmp.copy(o.mira.position).setY(o.mira.position.y + 1.05), away = tmp2.copy(at).sub(o.camera.position).normalize(), cutAway = shotId !== 'walk';
+          if (cutAway && o.mira.visible) { o.mira.visible = false; o.mira.userData.stepping = false; }
+          glowBack.visible = !cutAway; glowBack.position.copy(at).addScaledVector(away, .6); glowBack.quaternion.copy(o.camera.quaternion); (glowBack.material as T.MeshBasicMaterial).opacity = sm(0, 1.7) * .9; const w = 1.5 + 3.1 * sm(0, 2.3); glowBack.scale.set(w, w * 1.18, 1);
+          if (goneT > 4) { glowBack.visible = false; goneT = -1; } }
         if (sceneT > STEPS[STEPS.length - 1].at + .1 && phase === 'scene') phase = 'after';
       }
       // the followers' few steps toward him

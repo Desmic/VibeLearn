@@ -260,7 +260,11 @@ export function buildArcade(parent: T.Object3D, block: [number, number, number, 
   const floorM = new T.MeshBasicMaterial({ color: '#1a0f22', transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
   const floor = new T.Mesh(new T.PlaneGeometry(xi1 - xi0, ze - zs - A.thick * 2).rotateX(-Math.PI / 2), floorM); floor.position.set((xi0 + xi1) / 2, A.y + .03, (zs + ze) / 2); floor.name = 'oa-arcade-shade'; grp.add(floor);
   // the far end's warm light, low inside the north arch
-  const warm = new T.Mesh(new T.PlaneGeometry(xi1 - xi0 - .6, 1.6), new T.MeshBasicMaterial({ color: A.warm, transparent: true, opacity: .0, depthWrite: false, blending: T.AdditiveBlending }));
+  // (task SM1, CM1-D4) it ends in nothing, not in an edge: the flat panel's ends lay over the dark piers as pale boxes
+  const warmG = new T.PlaneGeometry(xi1 - xi0 - .6, 1.6, 16, 8), wuv = warmG.attributes.uv, wc = new Float32Array(wuv.count * 3);
+  for (let i = 0; i < wuv.count; i++) { const u = Math.abs(wuv.getX(i) * 2 - 1), v = wuv.getY(i); wc.fill(1.35 * (1 - T.MathUtils.smoothstep(u, .25, 1)) * (1 - T.MathUtils.smoothstep(v, .1, 1)), i * 3, i * 3 + 3); }
+  warmG.setAttribute('color', new T.BufferAttribute(wc, 3));
+  const warm = new T.Mesh(warmG, new T.MeshBasicMaterial({ color: A.warm, vertexColors: true, transparent: true, opacity: .0, depthWrite: false, blending: T.AdditiveBlending }));
   warm.position.set((xi0 + xi1) / 2, A.y + .9, zs + A.thick + .05); warm.name = 'oa-arcade-warm'; grp.add(warm);
   // the leaf canopy on the roof, and vines hanging from its edges
   const lc = OA_BED_PAINT.fernColors.map(x => new T.Color(x)), fc = OA_BED_PAINT.blossomColors.map(x => new T.Color(x));

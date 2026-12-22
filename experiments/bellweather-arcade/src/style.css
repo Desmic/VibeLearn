@@ -563,6 +563,27 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
   .title-chat.from-gus::after,.title-chat.from-pim::after{left:calc(50% - 7px);right:auto}
 }
 .story-mode .brand span:empty{display:none}
+/* (task SM1, SB1-D8) on a large landscape screen the lab's title is the same picture as on a small one, drawn as large: the monitor fills the height, the two at the desk
+   sit either side of it. --u is a pixel of a 1920x1080 picture */
+@media (min-aspect-ratio:4/3) and (min-height:501px){
+  .title-screen:not(.over-world){--u:calc(min(100vh,56.25vw)/1080);--mon:calc(960*var(--u));--side:calc((100vw - var(--mon))/2);--op:min(calc(370*var(--u)),calc(var(--side) - 20*var(--u)))}
+  .title-screen:not(.over-world) .title-lab{justify-content:center;padding:calc(24*var(--u)) 16px}
+  .title-screen:not(.over-world) .title-monitor{width:var(--mon);z-index:1;padding:calc(36*var(--u)) calc(46*var(--u)) calc(34*var(--u));border-width:max(2px,calc(4*var(--u)));border-radius:calc(36*var(--u))}
+  .title-screen:not(.over-world) .title-head{font-size:max(11px,calc(23*var(--u)))}
+  .title-screen:not(.over-world) .title-name{margin:calc(30*var(--u)) 0 calc(6*var(--u));font-size:calc(88*var(--u))}
+  .title-screen:not(.over-world) .title-sub{margin-bottom:calc(32*var(--u));font-size:max(12px,calc(28*var(--u)))}
+  .title-screen:not(.over-world) .title-menu{gap:calc(18*var(--u))}
+  .title-screen:not(.over-world) .title-menu button{padding:calc(24*var(--u)) calc(32*var(--u));border-radius:calc(20*var(--u));font-size:max(13px,calc(32*var(--u)))}
+  .title-screen:not(.over-world) .title-status{margin-top:calc(28*var(--u));font-size:max(11px,calc(24*var(--u)));min-height:calc(34*var(--u))}
+  .title-screen:not(.over-world) .title-console{margin-top:calc(8*var(--u));font-size:max(12px,calc(26*var(--u)));min-height:calc(36*var(--u))}
+  .title-status:has(+ .title-console:not(:empty)){display:none}.title-screen:not(.over-world) .title-console:not(:empty){margin-top:calc(28*var(--u))}
+  .title-screen:not(.over-world) .title-desk{height:24vh}
+  .title-screen:not(.over-world) .title-op{position:absolute;bottom:0;width:var(--op)}
+  .title-op.op-gus{left:calc((var(--side) - var(--op))/2)}.title-op.op-pim{right:calc((var(--side) - var(--op))/2)}
+  .title-screen:not(.over-world) .title-chat{bottom:calc(var(--op)*1.17 + 18*var(--u));max-width:calc(var(--side) - 40*var(--u));padding:calc(18*var(--u)) calc(26*var(--u));border-radius:calc(20*var(--u));font-size:max(13px,calc(27*var(--u)))}
+  .title-chat.from-gus{left:calc(var(--side)/2);transform:translateX(-50%)}.title-chat.from-pim{left:auto;right:calc(var(--side)/2);transform:translateX(50%)}
+  .title-screen:not(.over-world) .title-chat.from-gus::after,.title-screen:not(.over-world) .title-chat.from-pim::after{border-width:calc(15*var(--u));left:calc(50% - 15*var(--u));right:auto}
+}
 /* 10 Dec: on a landscape phone the loud callouts have a reserved place, the band over Zip (loud.ts): the stars banner sits in
    the lower right, clear of Zip and of that band, and while a callout plays the goal line, toasts and labels step aside */
 @media (max-height:500px) and (min-aspect-ratio:4/3){.story-card.ribbon{left:auto;right:12px;top:auto;bottom:12px;transform:none;width:min(40vw,340px)}.callout-room .goal-line,.callout-room .toast,.callout-room .world-label{visibility:hidden}}

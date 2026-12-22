@@ -1,0 +1,17 @@
+// Task SM1 (SB1-D4): the page's first caret and the lab's first line, from the moment the page opens. VL_LOOK=1 node tools/probes/sm1-caret.mjs <build>/out <out dir>
+import { chromium } from 'playwright'; import { takeLock, LEVEL } from './lib/player.mjs'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const [root0, out] = process.argv.slice(2), root = path.resolve(root0); fs.mkdirSync(out, { recursive: true });
+const T = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, p); if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const { GAME } = await import(pathToFileURL(path.join(root, 'src/game.js')).href), q = new URLSearchParams(GAME.testEntry); q.delete('film'); for (const [k, v] of Object.entries(LEVEL)) q.set(k, v); q.delete('title'); q.delete('film');
+const back = await takeLock('sm1');
+try { const b = await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio'] });
+  try { for (const [w, h] of [[844, 390], [1920, 1080]]) { const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(), t0 = Date.now(); await p.goto(`http://127.0.0.1:${srv.address().port}/?${q}`, { waitUntil: 'commit' });
+    await p.screenshot({ path: `${out}/${w}-boot.jpg`, type: 'jpeg', quality: 85, timeout: 20000 }).catch(() => {});
+    const box = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); const b = (e.textContent ? r : e).getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round); }, sel);
+    console.log(w, 'boot caret', JSON.stringify(await box('#loading i')));
+    await p.locator('.title-screen [data-act=start]').waitFor({ timeout: 90000 }); await p.waitForFunction(() => { const l = document.querySelector('#loading'); return !l || l.hidden; }, null, { timeout: 90000 }); await p.waitForTimeout(1500); await p.locator('.title-screen [data-act=start]').click();
+    for (let i = 0; i < 10; i++) { await p.waitForTimeout(300); const b = await p.evaluate(() => [...document.querySelectorAll('body *')].filter(e => !e.children.length && e.getClientRects().length && /lab|first|cut/i.test(e.className + ' ' + (e.parentElement?.className ?? '') + ' ' + (e.parentElement?.parentElement?.className ?? ''))).slice(0, 6).map(e => { const b = e.getBoundingClientRect(); return [e.tagName + '.' + e.className, e.parentElement.className, [b.x, b.y, b.width, b.height].map(Math.round).join(), e.textContent.slice(0, 30)]; })); console.log(w, 'start', i, JSON.stringify(b)); await p.screenshot({ path: `${out}/${w}-start${i}.jpg`, type: 'jpeg', quality: 80, timeout: 20000 }).catch(() => {}); }
+    await c.close(); } } finally { await b.close(); }
+} finally { back(); srv.close(); }

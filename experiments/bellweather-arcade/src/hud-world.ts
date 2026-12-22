@@ -138,6 +138,7 @@ export function buildHudWorld(o: HudWorldOpts) {
   function lines(): AirLineIn[] {
     const out: AirLineIn[] = [];
     for (const q of guide.onScreen()) {
+      if (q.tone === 'warden' && sealRoot?.userData.writes === q.text) continue;   // (task SM1, SB1-D1) the seal writes what it says on its own face (city/seal-place.ts)
       const who = q.who || (q.kind === 'label' ? 'town' : 'default');
       // (task P1-H2) a line with real choices: the choices are painted strokes by the speaker, under the line
       const choices = q.key === 'card' && q.choices > 0 ? choiceButtons().map(b => labelOf(b)) : undefined;
