@@ -46,6 +46,8 @@ uniform vec4 pMarkCol[4]; uniform vec4 pMarkArea[4];
 varying vec2 vPatField; varying vec4 vPatMask; varying float vPatY;
 float pH(float x) { return fract(sin(x * 127.1 + 3.7) * 43758.5453); }
 float pStreak(float ph) { float f = fract(ph); return smoothstep(0., .06, f) * pow(max(1. - f, 0.), 3.); }
+// (task ZN1) for a skin that draws its own ground under the lines: where a line's bed lies, how many lanes a pixel is, and the throat gone dark
+float patBed = 0., patThroat = 0., patAa = 1.;
 vec3 livingPatterns() {
   float u = vPatField.x, v = vPatField.y, reg = vPatMask.g;
   float tw = pTravel.x + pTravel.y + pTravel.z + pTravel.w + pInward + 1e-4;
@@ -70,6 +72,8 @@ vec3 livingPatterns() {
   float band = smoothstep(pMuteBand.x - .03, pMuteBand.x, u) * (1. - smoothstep(pMuteBand.y, pMuteBand.y + .03, u)) * smoothstep(.6, .75, reg);
   float mute = 1. - pMute * band;
   float fl = 1. - pFlicker * .7 * step(.55, pH(floor(pT * 13.) + id * 3.));
+  patBed = lit * reachK * rw * mute * (1. - smoothstep(max(w * .9 / aa, 1.3), max(w * .9 / aa, 1.3) * 1.7 + 1., abs(f - .5) / aa)) * clamp(w * .9 / aa / 1.1, .3, 1.) * min(1., pGlow) * step(u, 5.);   // (task ZN1)
+  patThroat = pMute * band; patAa = aa;
   vec3 col = mix(pColA, pColB, step(.5, pH(id + 3.)));
   vec3 e = col * line * lit * tr * reachK * rw * mute * fl;
   ${low ? '' : `
@@ -87,6 +91,7 @@ vec3 livingPatterns() {
     float inR = smoothstep(A.x - .06, A.x, reg) * (1. - smoothstep(A.y, A.y + .06, reg));
     float mh = pH(id + 11. + float(k) * 5.);
     float ml = step(1. - A.z, mh) * (1. - smoothstep(max(.06 / aa, .75), max(.06 / aa, .75) + 1., abs(f - .5) / aa)) * clamp(.06 / aa / .75, .3, 1.);
+    patBed = max(patBed, inR * step(1. - A.z, mh) * (1. - smoothstep(max(.2 / aa, 1.3), max(.2 / aa, 1.3) * 1.7 + 1., abs(f - .5) / aa)) * clamp(.2 / aa / 1.1, .3, 1.));   // (task ZN1: a mark has its bed too)
     e += pMarkCol[k].rgb * pMarkCol[k].a * inR * ml * (.45 + .55 * pStreak(u * 3. - pT * A.w * 4. + mh * 5.));
   }
   return e * (1. - pMute * band * .6);

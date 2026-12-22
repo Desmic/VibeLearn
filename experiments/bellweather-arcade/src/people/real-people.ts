@@ -188,7 +188,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
 
   // ── the colour leaving (shared by every material of this person) ──
   const drain = { value: 0 };
-  const tint = variant.tint ? { value: new T.Vector3(...variant.tint) } : null;
+  const tint = variant.tint ? { value: new T.Vector3(...variant.tint) } : null; if (variant.tint) root.userData.tint = [...variant.tint];   // (task ZN1: what they wear, for Zip's side that faces them)
   let ready = false;
   const morph: { dict: Record<string, number>; inf: number[] }[] = [];
   loadFile(who).then(scene => {

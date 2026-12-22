@@ -25,7 +25,7 @@ const R = (trunk: number, arms: number, hands: number, head: number, face: numbe
 export const ZIP_V3_FEELINGS: Record<string, ZipFeeling> = {
   calm: {
     // (task SC1: quieter at calm, the ZC1 review "too busy": fewer, slower, dimmer threads, so a feeling reads against it)
-    pattern: { colour: '#5fe0d2', colour2: '#a8f3ea', travel: { out: 1 }, speed: .11, lanes: .08, width: .1, reach: .36, cells: .05, glow: .8, flicker: 0, regions: R(1, .4, .15, .2, 0) },
+    pattern: { colour: '#5fe0d2', colour2: '#a8f3ea', travel: { out: 1 }, speed: .14, lanes: .15, width: .11, reach: .85, cells: .05, glow: 1.5, flicker: 0, regions: R(1, .7, .4, .3, 0) },
     crown: { lift: 0, bright: .12 }, face: {}, ring: 1,
   },
   joy: {
