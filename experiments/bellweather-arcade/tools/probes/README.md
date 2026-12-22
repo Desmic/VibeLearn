@@ -10,7 +10,7 @@ other and many no longer match the level. Don't copy one, and don't trust an old
   the same task.**
 - `tools/trace.mjs` reads the `trace.json` a run leaves. Where to start: "Finding a cause" in `tools/CHECKS.md`.
 
-## Two kinds of hold on the game (22 December 2026)
+## Two kinds of hold on the game (22 December 2026), and a third lane (23 December)
 
 Desmic, 22 Dec: "why can't we use two or 3 game instance for dev work or debug, sure framerate would take a hit but
 things may move faster, and use only one game instance for things that require it by nature". That day seven workers
@@ -28,6 +28,18 @@ queued behind one lock, and a dead holder stopped all of them for ten minutes.
   minutes for the processor to be under 45 % busy (other workers' builds), and its log says how busy the
   processor was at the start and at the end: a run marked `NOT QUIET` is run again or reported as doubtful.
   After a timing run the next one waits 20 s so look runs get a turn.
+- **A logic run** (23 December) plays the level on the laptop's other graphics chip, the Intel one, at the Low tier and
+  844x390, for checks of what the game *does*: does the door hold, is the right answer taken, does the line play, does
+  Escape lock the page, where the page's own words and controls sit. Start it with `VL_CHIP=intel` in front of any
+  probe built on `lib/player.mjs` (instead of `VL_LOOK=1`), or `node tools/lock.mjs logic <who> -- <command>`. It
+  holds `_scratch_review/gamelock-logic-1`, uses none of the RTX's memory, and neither waits for look and timing runs
+  nor makes them wait. One window only: measured on 23 Dec (`tools/probes/sup-chip-try.mjs`), one window settles at
+  about 35 frames a second with the game's clock at true speed after a warm-up of about 30 s (the player waits for
+  it and says `warmed up`); a second window starves at 5, with or without Chrome's background throttling. The first
+  time anything new is drawn the clock falls behind for a moment, so wait on what the game says (`g.until`), not on
+  a count of seconds, and allow twice the time. **Never judge look, motion, sound levels or speed from a logic run,
+  never show its stills as evidence of how the game looks, and stop using it before anything is timed** (it loads
+  the processor). 1920x1080 is refused.
 - **A hold names its owner** (a file `pid` inside it, since 22 Dec 20:35). A run that is killed never gives its hold
   back; a waiting run now moves aside a hold whose process no longer exists (`...-stale-pid<N>-gone`). A hold
   without that file is an old or hand-made one: only the supervisor moves it.

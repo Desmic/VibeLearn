@@ -35,9 +35,28 @@ const vramUsed = () => { try { return Number(String(execSync('nvidia-smi --query
 const sign = d => { try { writeFileSync(d + '/pid', String(process.pid)); } catch { /* the hold still stands */ } };
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const freeDead = (d, log) => { try { const pid = Number(readFileSync(d + '/pid', 'utf8')); if (!pid || alive(pid) || Date.now() - statSync(d).mtimeMs < 15000) return; renameSync(d, `${LOCK}-${d === LOCK ? 'done' : 'lookdone'}-${Date.now()}-stale-pid${pid}-gone`); log(`a hold left by a run that no longer exists (process ${pid}) was moved aside: ${path.basename(d)}`); } catch { /* no pid file, or someone else moved it */ } };
-/** wait for the game lock; returns the function that gives it back. Default: alone (for anything timed). `look`: one of a few shared slots. */
-export async function takeLock(who, log = console.log, { look = process.env.VL_LOOK === '1' } = {}) {
+// (supervisor, 23 Dec) a LOGIC run (VL_CHIP=intel, or takeLock(who, log, { logic: true })): the level on the laptop's OTHER graphics chip (the Intel
+//   one), at the Low tier and 844x390, for checks of what the game DOES (does the door hold, is the right answer taken, does the line play, where the
+//   page's own words and controls sit). It uses none of the RTX's memory, so it neither waits for look or timing runs nor makes them wait. One window
+//   only (VL_LOGIC_SLOTS): measured on 23 Dec, one window runs at about 35 frames a second with the game's clock at true speed after a 30 s warm-up; a
+//   second one starves at 5. Never judge look, motion, sound levels or speed from one, and never run one while something is being timed.
+const LOGIC_SLOTS = Math.max(1, Number(process.env.VL_LOGIC_SLOTS) || 1), lslot = n => `${LOCK}-logic-${n}`;
+export const logicRun = () => process.env.VL_CHIP === 'intel';
+async function takeLogic(who, log) {
+  const hm = () => new Date().toTimeString().slice(0, 8); let said = 0, held = '';
+  for (;;) {
+    let got = 0; for (let n = 1; n <= LOGIC_SLOTS && !got; n++) { try { mkdirSync(lslot(n)); sign(lslot(n)); got = n; } catch (e) { if (e.code !== 'EEXIST') throw e; freeDead(lslot(n), log); } }
+    if (got) { held = lslot(got); log(hm(), `logic slot ${got} of ${LOGIC_SLOTS} taken (the Intel chip at the Low tier: for what the game does; never judge look, motion or speed from this run)`); break; }
+    if (Date.now() - said > 120000) { said = Date.now(); log(hm(), 'waiting for the logic slot (the Intel chip takes one window at a time)'); } await sleep(1500);
+  }
+  let given = false; const give = () => { if (given) return; given = true; renameSync(held, `${LOCK}-logicdone-${Date.now()}-${who}`); log(hm(), 'logic slot given back'); };
+  process.on('exit', give); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));
+  return give;
+}
+/** wait for the game lock; returns the function that gives it back. Default: alone (for anything timed). `look`: one of a few shared slots. `logic`: the Intel chip's one slot. */
+export async function takeLock(who, log = console.log, { look = process.env.VL_LOOK === '1', logic = logicRun() } = {}) {
   if (process.env.VL_LOCK_HELD === '1') { log('the lock is held by the command that started this run (tools/lock.mjs)'); return () => {}; }   // (no second hold inside a hold: that waited for ever on 22 Dec)
+  if (logic) return takeLogic(who, log);   // (supervisor, 23 Dec)
   const hm = () => new Date().toTimeString().slice(0, 8); let said = 0, held = LOCK, why = '';
   const wait = async w => { why = w; if (Date.now() - said > 120000) { said = Date.now(); log(hm(), 'waiting for the game lock:', why); } await sleep(1500); };
   if (!look) {
@@ -64,16 +83,17 @@ export async function takeLock(who, log = console.log, { look = process.env.VL_L
   return give;
 }
 
-export async function openGame({ root, out, size = '844x390', query = {}, trace = true, stills = true } = {}) {
+export async function openGame({ root, out, size = '844x390', query = {}, trace = true, stills = true, prep = null /* (task WL1) async page => ...: before the page opens (slow a file, fail it once) */ } = {}) {
   const folder = path.resolve(root), [width, height] = size.split('x').map(Number), touch = width < 1200, T0 = Date.now();
+  const logic = logicRun(); if (logic && width > 1000) throw Error('VL_CHIP=intel is for 844x390 only: the Intel chip cannot hold the full-size picture');   // (supervisor, 23 Dec)
   if (!existsSync(folder + '/build.json')) throw Error('no build at ' + folder);
   mkdirSync(out, { recursive: true }); writeFileSync(out + '/log.txt', '');
   const ts = () => ((Date.now() - T0) / 1000).toFixed(1);
   const log = (...a) => { const s = [ts().padStart(6), ...a.map(x => typeof x === 'string' ? x : JSON.stringify(x))].join(' '); console.log(s); appendFileSync(out + '/log.txt', s + '\n'); };
   const { GAME } = await import(pathToFileURL(folder + '/src/game.js').href), q = new URLSearchParams(GAME.testEntry.replace(/&sea=0|&grass=0/g, ''));
-  q.delete('film'); for (const [k, v] of Object.entries({ ...LEVEL, ...(trace ? { trace: 1 } : {}), ...query })) if (v === null) q.delete(k); else q.set(k, v);
+  q.delete('film'); for (const [k, v] of Object.entries({ ...LEVEL, ...(logic ? { quality: 'low' } : {}), ...(trace ? { trace: 1 } : {}), ...query })) if (v === null) q.delete(k); else q.set(k, v);
 
-  const browser = await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', ...offlineChromeArgs] });
+  const browser = await chromium.launch({ headless: false, channel: 'chrome', args: [logic ? '--force_low_power_gpu' : '--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', ...offlineChromeArgs] });
   const quit = async () => { for (const c of browser.contexts()) await c.close().catch(() => {}); /* (a recording is written when its context closes) */ await browser.close().catch(() => {}); };
   try {
     const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch, ...(process.env.VL_VIDEO ? { recordVideo: { dir: process.env.VL_VIDEO, size: { width, height } } } : {}) });   // (VL_VIDEO=<folder>: a silent .webm of the whole run, for showing; a look run, never a timing)
@@ -84,10 +104,15 @@ export async function openGame({ root, out, size = '844x390', query = {}, trace 
     page.on('console', m => { if (m.type() === 'error' || /context (lost|restored)/.test(m.text())) log('console:', m.text().slice(0, 200)); });
     log('open', size, readFileSync(folder + '/build.json', 'utf8').trim()); log('address', q.toString());
     await page.addInitScript(() => localStorage.setItem('bellweather.gpuhint', '1'));
+    if (prep) await prep(page, folder);   // (task WL1)
     await page.goto('http://gpu.test/?' + q, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await page.waitForFunction(() => window.__vlPlay && window.__vlRun && window.__vlDebug && document.getElementById('loading')?.hidden, null, { timeout: 180000 });
     const card = await page.evaluate(() => { const gl = window.__vlDebug.renderer.getContext(); return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL); });
-    log('card', card); if (!/RTX/i.test(card)) throw Error('not the RTX: ' + card);
+    log('card', card); if (logic ? !/Intel/i.test(card) : !/RTX/i.test(card)) throw Error((logic ? 'not the Intel chip: ' : 'not the RTX: ') + card);
+    if (logic) {   // (supervisor, 23 Dec) its first half minute crawls while the chip builds its programs: wait until the game runs at speed (at most 90 s)
+      log('LOGIC RUN: the Intel chip at the Low tier. For what the game does. Never judge look, motion, sound levels or speed from it.');
+      if (process.env.VL_CHIP_WARM !== '0') { const fps = await page.evaluate(() => new Promise(done => { const t0 = performance.now(); let n = 0, w0 = t0; const f = t => { n++; if (t - w0 >= 2000) { const r = n / ((t - w0) / 1000); if (r >= 22 || t - t0 > 90000) return done(Math.round(r)); n = 0; w0 = t; } requestAnimationFrame(f); }; requestAnimationFrame(f); })); log(`warmed up: ${fps} frames a second${fps < 22 ? ' (SLOW: the game\'s clock runs behind; waits may run out)' : ''}`); }
+    }
     if (query.capture) log('NOTE capture=1: the game\'s loop is stopped; stills taken now are single frames, not motion');
 
     const ev = (f, a) => page.evaluate(f, a), at = () => ev(() => window.__arcade.snapshot().position);
