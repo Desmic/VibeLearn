@@ -59,6 +59,11 @@ const LINES = TOWN_LINES, AFTER = TOWN_AFTER;
 // ...and they keep glancing at the sky where the ship went (over the town, toward the Blossom Isle).
 const GONE = new T.Vector3(0, 30, 46);
 
+/** (task GI1) something has just opened: for a few seconds nobody passing by starts a line, and those near turn their eyes to it */
+const opened = { until: 0, at: new T.Vector3() };
+export const holdTongues = (secs: number, at: T.Vector3) => { opened.until = performance.now() + secs * 1000; opened.at.copy(at); };
+const watching = (p: { root: T.Object3D }) => performance.now() < opened.until && Math.hypot(p.root.position.x - opened.at.x, p.root.position.z - opened.at.z) < 14 ? opened.at : null;
+
 export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true, opts: LifeOptions) {
   void useClipFiles('cmuCrowd', 'cmuTalk', 'cmuStory', 'cmuOther', 'meshyLife', 'talk', 'feel', 'sit');   // (task AN3) the recorded performers' standing, talking and leaning; (AN4) everyday life, the pair's listening
   const root = new T.Group(); root.name = 'painted-life'; scene.add(root);
@@ -303,14 +308,14 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       const moving = greeting ? 0 : Math.min(1, Math.min(f, 1 - f) * 6) * s.speed;
       s.p.setBase(moving > .05 ? 'Stroll' : 'Idle');
       if (s.walk) { const on = moving > .25 && !greeting; if (on !== s.walk.on) { s.walk.on = on; (s.p as RealPerson).play(on ? s.walk.clip : null, on ? { loop: true, speed: s.walk.pace, blend: .6 } : { blend: .5 }); } }
-      if (after && s.g.timer < 0) { rotateToward(s.p.root, Math.atan2(-(GONE.x - s.p.root.position.x), -(GONE.z - s.p.root.position.z)), dt * 1.5); s.p.lookAt(GONE); }
+      if (after && s.g.timer < 0) { rotateToward(s.p.root, Math.atan2(-(GONE.x - s.p.root.position.x), -(GONE.z - s.p.root.position.z)), dt * 1.5); s.p.lookAt(watching(s.p) ?? GONE); }
       else if (greeting && zip) rotateToward(s.p.root, Math.atan2(-(zip.pos.x - s.p.root.position.x), -(zip.pos.z - s.p.root.position.z)), dt * 3);
       else { const dir = cyc < 1 ? 1 : -1; rotateToward(s.p.root, Math.atan2(-(s.b.x - s.a.x) * dir, -(s.b.z - s.a.z) * dir), dt * 4); }
       s.p.update(dt, moving, reduced, stillOf.get(s.p) ?? 0);
     }
     for (const p of still) {
       const greeting = greeters.some(g => g.who === p && g.timer >= 0);
-      if (after && !greeting) p.lookAt(GONE);
+      if (after && !greeting) p.lookAt(watching(p) ?? GONE);
       else if (!alarm && !after && !greeting && lifeOn) attend(p, dt, zip);
       p.update(dt, 0, reduced, stillOf.get(p) ?? 0);
     }
@@ -325,7 +330,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
         continue;
       }
       if (alarm) continue;
-      if (g.timer < 0 && zip && d < (g.who ? 3.0 : 3.6) && g.cool <= 0 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode,.voice-over-bark')) {   // (task P1-V2: and not over a higher voice: it waits its turn, guide.ts)
+      if (g.timer < 0 && zip && d < (g.who ? 3.0 : 3.6) && g.cool <= 0 && performance.now() > opened.until /* (task GI1) */ && !opts.host.matches('.card-open,.cutscene,.puzzle-mode,.voice-over-bark')) {   // (task P1-V2: and not over a higher voice: it waits its turn, guide.ts)
         g.timer = 0; g.cool = g.spoken + 1 >= g.lines.length ? 150 : 22;   // (task TS1, AV4 B08: the last line came round every 22 s for as long as he stood near)
         g.who?.lookAt(zipHead);
         if (g.wave && g.spoken === 0 && !root.userData.after) g.who?.wave();

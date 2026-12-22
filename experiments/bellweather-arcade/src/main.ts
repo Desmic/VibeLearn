@@ -973,14 +973,11 @@ const courtKit=courtKitOn?buildCourtKit(scene,{low:gfx.tier==='low',circle:facad
 const city=paintedStudy&&paintedParams.get('city')==='1'?buildCity(scene,{tier:gfx.tier,renderer,dusk:()=>skyMood?.state.lamps??0}):null;   // (task C1: the lower town, spires, bridges and neighbour districts)
 const courtGarden=courtKitOn&&paintedParams.get('level')==='city'&&paintedParams.get('garden')!=='0'?buildCourtGarden(scene,{low:gfx.tier==='low',box:facade.addSolidBox}):null;(window as any).__vlGarden=courtGarden;   // (task GC1: the court as a half garden: water, reeds, the nest wall, the breath bed, grown arches, envelopes, the closed gate; garden=0: as before)
 /* (task P1-V2: on the isles too: it was off once Zip had landed on any isle, so the boards a twist depends on could not be read on foot) (task R: every isle's signs, sayingsInWorld.near) (task U; a blind critic, 29 Nov: "signs repeat their whole text as floating speech bubbles … the harbour log bubble stayed on screen for a dozen screens"): the close-up copy of a sign's writing shows only while the camera faces the sign, for a read's worth of time (about 200 words a minute, 2.5 s at least) once per visit; it comes back after Zip walks away and returns */
-let sayingVisit:{id:string,t0:number}|null=null;const sayV=new T.Vector3(),sayD=new T.Vector3();
-function tickSayings(){if(!sayings||!guide)return;const n=!(window as any).__vlPlay?.trap?.shut/* (task TS1: not a sign's words a second time in the air while he is shut in) */&&!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!document.querySelector('.engine-mode,.puzzle-mode')?sayingsInWorld.near(zip.position):null;
-  if(!n){sayingVisit=null;guide.label('saying',null);return}
-  if(sayingVisit?.id!==n.place.id)sayingVisit={id:n.place.id,t0:-1};
-  camera.getWorldDirection(sayD);sayV.copy(n.at).sub(camera.position).normalize();const facing=sayD.dot(sayV)>.8;
-  if(facing&&sayingVisit.t0<0)sayingVisit.t0=elapsed;
-  const read=Math.max(2.5,1.2+n.text.split(/\s+/).length*.3),show=facing&&sayingVisit.t0>=0&&elapsed-sayingVisit.t0<read;
-  guide.label('saying',show?n.text:null,n.at)}
+const sayV=new T.Vector3(),sayD=new T.Vector3();
+/* (task GI1) a sign he stands before and looks at wakes: its own writing brightens. (It was lettered a second time, large, in the air above it.) */
+function tickSayings(){if(!sayings||!guide)return;const n=!(window as any).__vlPlay?.trap?.shut/* (TS1: not while he is shut in) */&&!story?.frozen&&!guide.cardOpen&&!ridePos&&!title?.active&&!document.querySelector('.engine-mode,.puzzle-mode')?sayingsInWorld.near(zip.position):null;
+  let id:string|null=null;if(n){camera.getWorldDirection(sayD);sayV.copy(n.at).sub(camera.position).normalize();if(sayD.dot(sayV)>.8)id=n.place.id}
+  for(const b of sayingsInWorld.all)b.attend?.(id)}
 let wayT=0;(window as any).__vlWay=()=>({on:!!wayThread,visible:wayThread?.visible,beacon:!!guide?.beaconAt,frozen:!!story?.frozen,card:!!guide?.cardOpen,ride:!!ridePos,engine:!!document.querySelector('.engine-mode'),shown:wayThread?.shown??0,word:wayWord(guide?.goalText??'')});
 function tickMotes(dt:number){
   guide?.voiceGuide(!!story?.guiding);

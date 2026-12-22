@@ -92,6 +92,9 @@ export interface BuiltSayings {
   anchor(id: string): T.Vector3 | null;
   /** light a place's writing gold (a thread leads to it) */
   glow(ids: string[]): void;
+  /** (task GI1) the sign he is reading comes awake: its own writing and its edge brighten; null: none. Called
+   *  every frame */
+  attend?(id: string | null): void;
   /** a written place's face as data, to be shown close up (its title, its lines with their read-counts, its look); null:
    *  not one of these, or a voice */
   face?(id: string): SignFace | null;
@@ -115,13 +118,13 @@ export const signsLit = (): string[] => sayingsInWorld.all.flatMap(b => b.lit?.(
 export function buildSayings(parent: T.Object3D, spec: Sayings, dress?: SayingsDress): BuiltSayings {
   const group = new T.Group(); group.name = 'sayings'; parent.add(group);
   const written = spec.places.filter(p => p.kind !== 'voice');
-  const lit = new Map<string, T.MeshBasicMaterial>(), fronts = new Map<string, T.Vector3>();
+  const lit = new Map<string, T.MeshBasicMaterial>(), fronts = new Map<string, T.Vector3>(), faces = new Map<string, { m: T.MeshBasicMaterial; k: number }>();
   for (const p of written) {
     const mine = spec.lines.filter(l => l.place === p.id), lines = mine.map(l => l.times && !live ? `${l.line}  ×${l.times}` : l.line), w = p.w ?? 1.2, { tex, aspect } = writing(p, lines, live ? mine.map(l => l.times || undefined) : [], dress?.look), h = w * aspect;
     const g = new T.Group(); g.name = 'saying-' + p.id; g.position.set(p.at[0], 0, p.at[2]); g.rotation.y = p.yaw; group.add(g);
     const y0 = p.at[1] - h / 2;
     // the writing itself takes no light from the sky's colour: it stays legible at dusk (a painted sign in its own light)
-    const face = new T.Mesh(new T.PlaneGeometry(w, h), live ? liveFace(tex, live) : new T.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.y = p.at[1]; face.name = 'saying-face'; g.add(face);
+    const face = new T.Mesh(new T.PlaneGeometry(w, h), live ? liveFace(tex, live) : new T.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.y = p.at[1]; face.name = 'saying-face'; g.add(face); faces.set(p.id, { m: face.material as T.MeshBasicMaterial, k: 0 });
     const holder = dress?.frame?.(p, w, h) ?? null;
     if (holder) g.add(holder);
     else {
@@ -134,7 +137,7 @@ export function buildSayings(parent: T.Object3D, spec: Sayings, dress?: SayingsD
     const rim = new T.Mesh(new T.PlaneGeometry(w + .16, h + .16), edge); rim.position.set(0, p.at[1], -.05); rim.renderOrder = 1; g.add(rim); lit.set(p.id, edge);
     fronts.set(p.id, new T.Vector3(0, 0, Math.max(1, w * .9)).applyAxisAngle(new T.Vector3(0, 1, 0), p.yaw).add(new T.Vector3(p.at[0], 0, p.at[2])));
   }
-  const v = new T.Vector3();
+  const v = new T.Vector3(); let attendT = 0;
   const built: BuiltSayings = {
     group,
     near(pos, reach = 2.8) {
@@ -148,6 +151,7 @@ export function buildSayings(parent: T.Object3D, spec: Sayings, dress?: SayingsD
     },
     anchor(id) { const p = spec.places.find(x => x.id === id); return p ? new T.Vector3(...p.at) : null; },
     glow(ids) { const on = new Set(ids); for (const [id, m] of lit) m.opacity = on.has(id) ? .85 : 0; },
+    attend(id) { const now = performance.now(), dt = Math.min(.1, (now - attendT) / 1000); attendT = now; for (const [k, f] of faces) { const want = k === id ? 1 : 0; if (f.k === want) continue; f.k += (want - f.k) * Math.min(1, dt * 3); if (Math.abs(want - f.k) < .004) f.k = want; f.m.color.setScalar(1 + f.k * .9); } },
     face(id) { const p = written.find(x => x.id === id); if (!p || p.kind === 'voice') return null;
       return { id, kind: p.kind, title: p.title, lines: spec.lines.filter(l => l.place === id).map(l => ({ line: l.line, times: l.times })), look: dress?.look ?? LOOKS[p.kind as keyof typeof LOOKS] }; },   // (a dressed set's own look: the close-up matches the sign)
     lit() { return [...lit].filter(([, m]) => m.opacity > .5).map(([id]) => id); },

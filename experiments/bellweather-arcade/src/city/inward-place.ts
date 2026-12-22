@@ -31,13 +31,14 @@ export interface InwardOpts {
   makers?: { thing: (word: string) => T.Object3D | null; creature: (word: string, seed: number) => T.Object3D; person: (seed: number) => MadePerson | null };
 }
 /** what inward-place needs of a townsperson (src/townsfolk-rig.ts) */
-export interface MadePerson { root: T.Group; act: ((bones: Record<string, T.Bone>, dt: number) => void) | null; update(dt: number, moving: number, reduced: boolean, still?: number): void; setBase(n: 'Idle' | 'Talk' | 'Stroll'): void; feel(n: string | null): void }
+export interface MadePerson { root: T.Group; act: ((bones: Record<string, T.Bone>, dt: number) => void) | null; update(dt: number, moving: number, reduced: boolean, still?: number): void; setBase(n: 'Idle' | 'Talk' | 'Stroll'): void; feel(n: string | null): void; lookAt?(at: T.Vector3 | null): void }
+type MadeThing = { obj: T.Group; top: number; anim: (t: number, poke: number) => void; /** (task GI1) someone who looks round at him */ look?: (at: T.Vector3 | null) => void };
 /** the things by the water and by the seal as made things: the frog is a letter creature, the lily a painted flower on its
  *  pad, the boat the painted boat, the heron a tall painted bird, the fisher a townsperson sat on a stool with a rod, the
  *  sleeper one lying on the painted bench; the reeds and the door stay shapes (they are the place, not speakers to meet) */
 /** (task PS1, AV4 N06) a thing that comes between the lens and him, or fills the lens as he passes, fades (src/occluders.ts by the tag) */
 const clears = (x: T.Object3D, halfW: number, y1: number) => { x.userData.fade = { halfW, y0: 0, y1 }; return x; };
-export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['makers']>, seed: number): { obj: T.Group; top: number; anim: (t: number, poke: number) => void } | null {
+export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['makers']>, seed: number): MadeThing | null {
   const gr = new T.Group(); gr.name = 'inward-' + look; let last = -1;
   const sit = (lie: boolean) => (b: Record<string, T.Bone>) => {
     const rx = (n: string, x: number, y = 0, z = 0) => { const B = b[n]; if (B) B.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(x, y, z))); };
@@ -53,7 +54,7 @@ export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['m
   if (look === 'lily') {
     const pad = new T.Mesh(new T.CylinderGeometry(.5, .5, .02, 24, 1, false, .3, Math.PI * 2 - .4), lam('#4f9a52')); pad.position.y = .03; gr.add(pad);
     const f = mk.thing('flower'); if (!f) return null; f.scale.multiplyScalar(.75); f.position.y = .04; gr.add(f);
-    return { obj: gr, top: 1.2, anim: t => { gr.rotation.y = Math.sin(t * .4) * .2; } };
+    return { obj: gr, top: 1.2, anim: (t, poke) => { gr.rotation.y = Math.sin(t * .4) * .2; f.rotation.z = Math.sin(poke * 7) * .16 * Math.max(0, 1 - poke / 1.4); /* (task GI1) it nods */ } };
   }
   if (look === 'boat') {
     const b = mk.thing('boat'); if (!b) return null; gr.add(b);
@@ -73,7 +74,7 @@ export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['m
     p.root.position.set(0, 0, lie ? -.05 : -.05); gr.add(p.root); p.setBase('Idle'); p.act = sit(lie); if (lie) p.feel('eased');
     if (!lie) { const pole = new T.Mesh(new T.CylinderGeometry(.01, .018, 2.2, 6), lam('#6b4a2e')); const rod = new T.Group(); rod.position.set(.28, 0, .95); pole.position.set(0, 1.1, 0); pole.rotation.x = 1.05; rod.add(pole);
       const line = new T.Mesh(new T.CylinderGeometry(.004, .004, 1.3, 4), lit('#ffffff', 1)); line.position.set(0, .95, .95); rod.add(line); gr.add(clears(rod, 1.1, 2)); }
-    return { obj: gr, top: lie ? 1.45 : 1.85, anim: (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; p.update(dt, 0, false, lie ? .9 : 0); void poke; } };
+    return { obj: gr, top: lie ? 1.45 : 1.85, look: lie ? undefined : at => p.lookAt?.(at), anim: (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; p.update(dt, 0, false, lie ? .9 : 0); void poke; } };
   }
   return null;
 }
@@ -192,17 +193,15 @@ export function buildInward(o: InwardOpts) {
   }
 
   // ── the things that speak (by the water; the seal's are placed here too and wired by the seal) ──
-  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; ring: T.Sprite; name: string; pre: T.Group; preWords: LitWord[]; preRows: number[]; preK: number; preUp: number; stem: T.Mesh; /** where its line hangs in the frame, while it does */ box: { x0: number; x1: number; y0: number; y1: number } | null };
-  const srcs: Src[] = [];
+  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; /** (task GI1) s since he came within reach: it stirs, as it does when touched */ stir: number; near: boolean; look?: (at: T.Vector3 | null) => void; name: string; pre: T.Group; preWords: LitWord[]; preRows: number[]; preK: number; preUp: number; stem: T.Mesh; /** where its line hangs in the frame, while it does */ box: { x0: number; x1: number; y0: number; y1: number } | null };
+  const srcs: Src[] = [], eyes = new T.Vector3();
   for (const s of [...INWARD.sources, ...SEAL.sources]) {
     const p = (o.makers && madeOf(s.look, o.makers, srcs.length * 31 + 7)) || propOf(s.look), at = new T.Vector3(s.at[0], g(), s.at[1]); p.obj.position.copy(at); p.obj.rotation.y = s.yaw ?? Math.atan2(pc.x - at.x, pc.z - at.z); root.add(p.obj);
-    // the thing to touch shows it: a soft ring of light at its foot when he is near
-    const ring = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#fff0c0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); ring.position.set(at.x, g() + .25, at.z); ring.scale.setScalar(1.2); root.add(ring);
     const name = 'inward-' + s.id; o.guide.anchor(name, () => { const S = srcs.find(x => x.name === name); return S && S.pre.userData.key ? S.pre.position.clone() : at.clone().setY(g() + p.top); });   // (task PS1: spoken where it hung, clear of his ring)
     const stem = new T.Mesh(new T.CylinderGeometry(.008, .008, 1, 5), new T.MeshBasicMaterial({ color: '#efe4ff', transparent: true, opacity: 0, depthWrite: false })); stem.visible = false; root.add(stem);   // (a thread from the thing to its line, when the line hangs higher)
     // (task PL4) its line hangs faintly over it before it is heard: the player can see what hearing it would add
     const pre = new T.Group(); pre.position.set(at.x, g() + p.top + .32, at.z); root.add(pre); const preWords: LitWord[] = [];
-    srcs.push({ s, obj: p.obj, at, top: p.top, anim: p.anim, turn: 0, poke: 9, ring, name, pre, preWords, preRows: [], preK: 0, preUp: 0, stem, box: null });
+    srcs.push({ s, obj: p.obj, at, top: p.top, anim: p.anim, turn: 0, poke: 9, stir: 9, near: false, look: (p as MadeThing).look, name, pre, preWords, preRows: [], preK: 0, preUp: 0, stem, box: null });
   }
 
   // ── his ribbon here, the ring and the locks ──
@@ -377,7 +376,10 @@ export function buildInward(o: InwardOpts) {
       const vis = Math.max(.25, ring.openness);
       locks.forEach((L, i) => { L.root.visible = api.active; L.tick(dt, o.camera, i === opened && open, vis * lockSeen[i]); });
       tickLocks(dt); tickPres(z, dt);
-      for (const S of srcs) { S.poke += dt; S.anim(clock, S.poke); const d = Math.hypot(z.x - S.at.x, z.z - S.at.z); (S.ring.material as T.SpriteMaterial).opacity = api.active && d < tapReach(S) ? .35 + .25 * Math.sin(clock * 3 + S.at.x) : 0; }
+      // (task GI1) no ring of light at its feet: within his reach it stirs (the frog hops, the reeds rustle, the boat rocks), and a person looks round at him
+      for (const S of srcs) { S.poke += dt; S.stir += dt; const d = Math.hypot(z.x - S.at.x, z.z - S.at.z), on = api.active && d < tapReach(S) - (S.near ? -.4 : .1); if (on !== S.near) { S.near = on; if (on) { S.stir = 0; sfx.grain(); } S.look?.(on ? eyes : null); }
+        S.anim(clock, Math.min(S.poke, S.stir)); }
+      eyes.copy(z).setY(z.y + 1.4);
       for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / f.dur), to = f.to(); f.m.position.lerpVectors(f.from, to, k * k * (3 - 2 * k)); f.m.position.y += Math.sin(k * Math.PI) * .5; f.m.quaternion.copy(o.camera.quaternion);
         setHolo(f.m.material as T.Material, { opacity: 1 - Math.max(0, k - .85) * 6 }); if (k >= 1) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(flying.indexOf(f), 1); f.end?.(); } }
     },
