@@ -44,3 +44,7 @@ brief's scene sheet (`docs/DIRECTING.md`). One game window at a time, 844x390, m
   artifact tools. No subagents of your own unless your launch message allows it. Never print any `.env` contents. If a constraint cannot be met, stop and report.
 - **Report shape:** what is committed (branch, head, build id); numbers before -> after; evidence paths you looked
   at; checks touched and why; what changed per file; what is still weak; what is not verified; "Proposed changes".
+
+## The game lock on the PC (22 December 2026)
+
+Two kinds of hold: a look run shares the card with up to two others (`VL_LOOK=1 node tools/probes/<probe>.mjs ...`, or `node tools/lock.mjs look <who> -- <command>`); a timing run has the game alone (the default; `node tools/lock.mjs timing <who> -- <command>`). No number is ever reported from a look run. Details: `experiments/bellweather-arcade/tools/probes/README.md`, "Two kinds of hold". Do not take the lock by hand with `mkdir`.

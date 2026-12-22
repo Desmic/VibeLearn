@@ -8,6 +8,7 @@
 // log each time, with the reason. Runs are muted, on the RTX, with music and voices on (so the recording has them).
 // The caller holds the game lock (tools/wholerun.mjs takes it for you).
 import { chromium } from 'playwright';
+import { execSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -19,12 +20,35 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const LEVEL = { quality: 'high', level: 'city', city: 1, portal: 1, hud: 'world', dream: 1, title: 0, adaptive: 0, simlife: 1, music: 1, voices: 1 };
 
 const LOCK = 'E:/Projects/VibeLearn/_scratch_review/gamelock';
-/** wait for the game lock (one game at a time on this PC); returns the function that gives it back */
-export async function takeLock(who, log = console.log) {
-  let said = 0;
-  for (;;) { try { mkdirSync(LOCK); break; } catch (e) { if (e.code !== 'EEXIST') throw e; if (Date.now() - said > 120000) { said = Date.now(); log(new Date().toTimeString().slice(0, 8), 'waiting for the game lock'); } await sleep(1500); } }
-  log(new Date().toTimeString().slice(0, 8), 'lock taken');
-  let given = false; const give = () => { if (given) return; given = true; renameSync(LOCK, `${LOCK}-done-${Date.now()}-${who}`); log(new Date().toTimeString().slice(0, 8), 'lock given back'); };
+// (supervisor, 22 Dec; Desmic: "why can't we use two or 3 game instance for dev work or debug, sure framerate would take a hit but
+// things may move faster, and use only one game instance for things that require it by nature") two kinds of hold:
+//   a LOOK run (VL_LOOK=1, or takeLock(who, log, { look: true })): stills, walks, does-it-work. Up to VL_LOOK_SLOTS (3) at once, each
+//     holding gamelock-look-<n>. Its frame times, stalls and load times mean nothing: never report a number from one.
+//   a TIMING run (the default, as before): holds gamelock alone. It waits for the look runs to finish; no look run starts while it waits or runs.
+// A look run also waits while the video card's memory is nearly full (6 GB; a lost picture means it ran out).
+const SLOTS = Math.max(1, Number(process.env.VL_LOOK_SLOTS) || 3), VRAM_FULL = Number(process.env.VL_LOOK_VRAM) || 4300;
+const slot = n => `${LOCK}-look-${n}`, looksOpen = () => { for (let n = 1; n <= SLOTS + 3; n++) if (existsSync(slot(n))) return true; return false; };
+const vramUsed = () => { try { return Number(String(execSync('nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits', { stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000 })).trim().split(/\s+/)[0]) || 0; } catch { return 0; } };
+/** wait for the game lock; returns the function that gives it back. Default: alone (for anything timed). `look`: one of a few shared slots. */
+export async function takeLock(who, log = console.log, { look = process.env.VL_LOOK === '1' } = {}) {
+  if (process.env.VL_LOCK_HELD === '1') { log('the lock is held by the command that started this run (tools/lock.mjs)'); return () => {}; }   // (no second hold inside a hold: that waited for ever on 22 Dec)
+  const hm = () => new Date().toTimeString().slice(0, 8); let said = 0, held = LOCK, why = '';
+  const wait = async w => { why = w; if (Date.now() - said > 120000) { said = Date.now(); log(hm(), 'waiting for the game lock:', why); } await sleep(1500); };
+  if (!look) {
+    for (;;) { try { mkdirSync(LOCK); break; } catch (e) { if (e.code !== 'EEXIST') throw e; await wait('a timing run holds it'); } }
+    said = 0; while (looksOpen()) await wait('look runs are finishing');
+    log(hm(), 'lock taken');
+  } else {
+    for (;;) {
+      if (existsSync(LOCK)) { await wait('a timing run holds it or waits for it'); continue; }
+      const used = vramUsed(); if (used > VRAM_FULL) { await wait(`the video card holds ${used} MiB`); continue; }
+      let got = 0; for (let n = 1; n <= SLOTS && !got; n++) { try { mkdirSync(slot(n)); got = n; } catch (e) { if (e.code !== 'EEXIST') throw e; } }
+      if (!got) { await wait('every look slot is taken'); continue; }
+      if (existsSync(LOCK)) { renameSync(slot(got), `${LOCK}-lookdone-${Date.now()}-${who}-yielded`); await wait('a timing run asked for it'); continue; }
+      held = slot(got); log(hm(), `look slot ${got} of ${SLOTS} taken (shared card: the frame times, stalls and load times of this run mean nothing)`); break;
+    }
+  }
+  let given = false; const give = () => { if (given) return; given = true; renameSync(held, look ? `${LOCK}-lookdone-${Date.now()}-${who}` : `${LOCK}-done-${Date.now()}-${who}`); log(hm(), 'lock given back'); };
   process.on('exit', give); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));   // (a run cut short gives it back too)
   return give;
 }
