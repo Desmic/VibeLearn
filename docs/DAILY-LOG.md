@@ -1,6 +1,15 @@
 # Daily log
 
-This log covers the VibeLearn project from 7 September 2026 to 21 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+This log covers the VibeLearn project from 7 September 2026 to 22 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+
+## Tuesday 22 December 2026
+
+- Early hours, Desmic at his PC between a restart of the app. His decisions: heavy models run in the cloud (Kaggle or Colab), not on the 6 GB laptop; "we have new opus and sonnet models, so use them from now on" (workers now run on Opus 5.6); "yes" to pushing; "no, let's continue here first" to rebuilding the public demo by hand.
+- Pushed to GitHub for the first time since 7 November: 551 commits to `main` and a new branch `dev`, after a scan for keys, oversized files and his address (none). Render did not rebuild the public demo, though its auto-deploy reads on; it still serves the 7 November build, and by his word it stays so. Nine later commits are local only.
+- Landed: the wheel for those who cannot speak (WH1, with the supervisor's ink edge on unchosen words), drained letters and the pause card's words (GL1), speech that glides clear of the wheel and a brushed pause card (SW1), the shots of the big moments (CS2: near shots chosen without a freeze, his face at the Gate, the first making at phone size, the silent player's slow push-in), the lake and the wall of water as falling water (WT2), a dropped word that stays readable (SW2), six voice lines re-encoded with ffmpeg.
+- Motion for acting: a cloud notebook for motion from video was drafted and never run. Astra could not generate the trial video (no tool makes one from words). Meshy's text-to-motion made the same moment in one go for 23 credits; on Mira behind `?mine=meshy` it reads better in stills than the library clips (MV3): she plants between the Warden and the people. It lacks the hand on her chest, the offered hand and breath. Nobody has watched it move.
+- Found on the way: Mira's walk and reach never played in the default game (the old story code wiped her cues every frame); mended and seen at both sizes. Every earlier water "motion strip" was one frozen frame (`capture=1` stops the loop).
+- Not seen by anyone yet: any of the night's work at true speed, any sound, a phone.
 
 ## Monday 21 December 2026
 
