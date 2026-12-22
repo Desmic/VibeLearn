@@ -24,7 +24,7 @@ export interface InwardSource {
   /** what it looks like (kit/inward-props.ts builds it) */
   look: 'reed' | 'frog' | 'lily' | 'boat' | 'heron' | 'fisher' | 'sleeper' | 'door' | 'bud';
   lines: string[];
-  /** how close he has to come (m) */
+  /** how close he has to come (m); never less than the place's own least for a tap (3.2) and for the key (2.6) */
   reach?: number;
   yaw?: number;
 }
@@ -82,7 +82,7 @@ export const INWARD = {
     { id: 'frog', kind: 'thing', word: 'frog', look: 'frog', at: [4.6, -28.8], lines: ['Wake me at…'], reach: 1.5 },
     { id: 'lily', kind: 'thing', word: 'lily', look: 'lily', at: [.6, -29.4], lines: ['Lily holds a frog, a…'], reach: 1.9 },
     { id: 'boat', kind: 'thing', word: 'boat', look: 'boat', at: [.9, -32.6], lines: ['The tide takes the boat home.'], reach: 2.1, yaw: .4 },
-    { id: 'heron', kind: 'thing', word: 'heron', look: 'heron', at: [5.0, -34.2], lines: ['I fish at night, at night, at…'], reach: 1.6 },
+    { id: 'heron', kind: 'thing', word: 'heron', look: 'heron', at: [3.95, -33.05], lines: ['I fish at night, at night, at…'], reach: 1.6 },
     { id: 'reed', kind: 'thing', word: 'reed', look: 'reed', at: [-.6, -35.0], lines: ['Reeds lean to the boat.'], reach: 1.6 },
     { id: 'fisher', kind: 'person', look: 'fisher', at: [5.4, -31.0], lines: ['I fish at dawn.'], reach: 1.8, yaw: -1.5 },
   ] as InwardSource[],
@@ -122,7 +122,7 @@ export const SEAL = {
   loseAfter: 3, setBack: 4.5,
   sources: [
     { id: 'sleeper', kind: 'person', look: 'sleeper', at: [5.3, -43.8], lines: ['I will rest here.', 'Wake me at dawn.'], reach: 1.6, yaw: -1.4 },
-    { id: 'door', kind: 'thing', word: 'door', look: 'door', at: [-1.3, -46.6], lines: ['This door stays open. It stays open!'], reach: 2.6, yaw: .8 },   // (task PS1: a keeper's lodge at the rim beside the seal; it stood free on the paving, between the lens and the exchange)
+    { id: 'door', kind: 'thing', word: 'door', look: 'door', at: [-1.3, -46.6], lines: ['This door stays open. It stays open!'], reach: 4.2, yaw: .8 },   // (task PS1: a keeper's lodge at the rim beside the seal; it stood free on the paving, between the lens and the exchange)
   ] as InwardSource[],
 };
 /** the seal's voice (the Warden's: tired and kind). Silent until the voice session. */

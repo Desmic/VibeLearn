@@ -169,6 +169,10 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
     },
     /** the ground the ring and its words take on the screen, as (-.5..+.5 across and up) of the frame */
     get taken(): Rect[] { return taken.map(r => ({ x0: (r.x0 + cx) / wv, x1: (r.x1 + cx) / wv, y0: r.y0 + cy, y1: r.y1 + cy })); },
+    /** the same, for its lettering alone (each word on the ribbon, each word on offer) and the arc over his head, with the room its words
+     *  will need as the ribbon grows (what stands clear of it is not pushed aside by the next word) */
+    get words(): Rect[] { return this.taken.slice(1); },
+    get arc(): Rect | null { const r = this.taken[0]; return r ? { x0: r.x0 - .03, x1: r.x1 + .03, y0: (r.y0 + r.y1) / 2, y1: r.y1 + L.past * 1.6 } : null; },
     /** where a ghost is now (for a word flying from it), or null */
     ghostAt(word: string) { const e = ghosts.get(word); return e ? world(e.x, e.y) : null; },
     /** where the newest bead is */
@@ -200,13 +204,15 @@ export function lockOfLight(word: string, colour = '#ffd36b', most = .105) {
     /** a word reached it: it opens (`ok`) or the word bounces off */
     hit(ok: boolean) { if (ok) { open = .001; flash = 1; } else bounce = 1; },
     get opened() { return open > 0; },
+    /** its hoop's radius (m) as it is drawn now */
+    get radius() { return .46 * root.scale.x; },
     tick(dt: number, cam: T.Camera, active: boolean, vis: number) {
       t += dt; bounce = Math.max(0, bounce - dt * 2.5); flash = Math.max(0, flash - dt * 1.5); if (open > 0) open = Math.min(1, open + dt * .8);
       root.quaternion.copy(cam.quaternion);
-      const V = viewAt(cam, root.getWorldPosition(at), v), s = Math.min(1, most * V.h / .42), near = T.MathUtils.smoothstep(V.depth, 1.8, 3.4); root.scale.setScalar(s);
+      const V = viewAt(cam, root.getWorldPosition(at), v), s = Math.min(active ? 1.45 : 1.1, most * V.h / .42), near = T.MathUtils.smoothstep(V.depth, 1.8, 3.4); root.scale.setScalar(s);
       const pulse = active && !open ? .8 + .2 * Math.sin(t * 3.2) : open ? 1 - open : .4;
       mat.opacity = Math.max(0, pulse * vis * near); root.visible = root.visible && near > .01 && open < 1;
-      key.size(Math.max(.17, Math.min(.3, (active ? .05 : .04) * V.h / s))); key.mat.opacity = (open ? 1 - open : active ? 1 : .6) * vis * near;
+      key.size(Math.max(.17, Math.min(active ? .37 : .3, (active ? .056 : .04) * V.h / s))); key.mat.opacity = (open ? 1 - open : active ? 1 : .6) * vis * near;
       halves[0].position.set(-open * .9 + Math.sin(t * 40) * bounce * .04, open * .3, 0); halves[1].position.set(open * .9 + Math.sin(t * 40) * bounce * .04, -open * .3, 0);
       halves[0].rotation.y = open * 1.2; halves[1].rotation.y = -open * 1.2;
       (halo.material as T.SpriteMaterial).opacity = ((active ? .1 : .03) + flash * .5) * vis * near * (1 - open * .8); halo.scale.setScalar(1.3 + flash * 1.1);

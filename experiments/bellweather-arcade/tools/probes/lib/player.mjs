@@ -145,8 +145,8 @@ export async function openGame({ root, out, size = '844x390', query = {}, trace 
       /** wait for something; false (and why) when it does not come */
       until: async (label, f, max = 60000, a) => { for (const t0 = Date.now(); Date.now() - t0 < max;) { if (await ev(f, a)) { await g.note(label); return true; } await sleep(300); } log('TIMEOUT', label, `after ${(max / 1000).toFixed(0)} s`, await g.state()); await g.why(); return false; },
       /** touch a word's owner by the water or the seal, from within a tap's reach */
-      touchWord: async id => { const p = await ev(id => { const I = window.__vlPlay.inward, S = I.srcs.find(x => x.s.id === id), z = window.__arcade.snapshot().position; return S ? { d: Math.hypot(z[0] - S.at.x, z[2] - S.at.z), on: I.active } : null; }, id);
-        if (!p) { log('NOTHING CALLED', id); return false; } if (!p.on || p.d > 3.2) { log('TOO FAR to touch', id, `${p.d.toFixed(1)} m`, p.on ? '' : '(the way is not on yet)'); await g.why(); return false; }
+      touchWord: async id => { const p = await ev(id => { const I = window.__vlPlay.inward, S = I.srcs.find(x => x.s.id === id), z = window.__arcade.snapshot().position; return S ? { d: Math.hypot(z[0] - S.at.x, z[2] - S.at.z), on: I.active, reach: I.reachOf?.(id)?.tap ?? 3.2 } : null; /* (task PS1: the game's own reach) */ }, id);
+        if (!p) { log('NOTHING CALLED', id); return false; } if (!p.on || p.d > p.reach) { log('TOO FAR to touch', id, `${p.d.toFixed(1)} m`, p.on ? '' : '(the way is not on yet)'); await g.why(); return false; }
         log('REMOTE touch', id, `(${p.d.toFixed(1)} m off, within a tap's reach: the tap itself is not made on the screen)`); return ev(id => window.__vlPlay.inward.touch(id), id); },
       /** say one of the words offered on his open ring */
       sayGhost: async w => { const r = await ev(() => window.__vlPlay.inward.open ? window.__vlPlay.inward.ghosts.map(x => x.word) : null); if (!r) { log('RING SHUT, wanted to say', w); await g.why(); return false; }

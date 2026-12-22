@@ -61,7 +61,7 @@ export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['m
     return { obj: gr, top, anim: (t, poke) => { b.rotation.z = Math.sin(t * 1.1) * .04 + Math.sin(poke * 9) * .08 * Math.max(0, 1 - poke); b.position.y = Math.sin(t * .8) * .03; } };
   }
   if (look === 'heron') {
-    const b = mk.thing('bird'); if (!b) return null; const bb = new T.Box3().setFromObject(b), h = Math.max(.1, bb.max.y - bb.min.y);
+    const b = mk.thing('bird'); if (!b) return null; const bb = new T.Box3().setFromObject(b), h = Math.max(.1, bb.max.y - bb.min.y, (bb.max.x - bb.min.x) * .75, (bb.max.z - bb.min.z) * .75);   // (by its longest side: a long-tailed bird stood 3 m across the pool)
     b.scale.multiplyScalar(1.1 / h); b.position.y = .75; const all = new T.Group(); all.add(b); gr.add(clears(all, .7, 2));
     for (const s of [-1, 1]) { const leg = new T.Mesh(new T.CylinderGeometry(.014, .014, .8, 6), lam('#3e3a44')); leg.position.set(0, .4, s * .07); all.add(leg); }
     return { obj: gr, top: 2.1, anim: (t, poke) => { b.rotation.y = Math.sin(t * .3) * .3 + Math.sin(Math.min(1, poke) * Math.PI) * .5; b.position.y = .75 + Math.sin(t * 1.7) * .02; } };
@@ -192,7 +192,7 @@ export function buildInward(o: InwardOpts) {
   }
 
   // ── the things that speak (by the water; the seal's are placed here too and wired by the seal) ──
-  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; ring: T.Sprite; name: string; pre: T.Group; preWords: LitWord[]; preRows: number[]; preK: number; preUp: number; stem: T.Mesh };
+  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; ring: T.Sprite; name: string; pre: T.Group; preWords: LitWord[]; preRows: number[]; preK: number; preUp: number; stem: T.Mesh; /** where its line hangs in the frame, while it does */ box: { x0: number; x1: number; y0: number; y1: number } | null };
   const srcs: Src[] = [];
   for (const s of [...INWARD.sources, ...SEAL.sources]) {
     const p = (o.makers && madeOf(s.look, o.makers, srcs.length * 31 + 7)) || propOf(s.look), at = new T.Vector3(s.at[0], g(), s.at[1]); p.obj.position.copy(at); p.obj.rotation.y = s.yaw ?? Math.atan2(pc.x - at.x, pc.z - at.z); root.add(p.obj);
@@ -202,7 +202,7 @@ export function buildInward(o: InwardOpts) {
     const stem = new T.Mesh(new T.CylinderGeometry(.008, .008, 1, 5), new T.MeshBasicMaterial({ color: '#efe4ff', transparent: true, opacity: 0, depthWrite: false })); stem.visible = false; root.add(stem);   // (a thread from the thing to its line, when the line hangs higher)
     // (task PL4) its line hangs faintly over it before it is heard: the player can see what hearing it would add
     const pre = new T.Group(); pre.position.set(at.x, g() + p.top + .32, at.z); root.add(pre); const preWords: LitWord[] = [];
-    srcs.push({ s, obj: p.obj, at, top: p.top, anim: p.anim, turn: 0, poke: 9, ring, name, pre, preWords, preRows: [], preK: 0, preUp: 0, stem });
+    srcs.push({ s, obj: p.obj, at, top: p.top, anim: p.anim, turn: 0, poke: 9, ring, name, pre, preWords, preRows: [], preK: 0, preUp: 0, stem, box: null });
   }
 
   // ── his ribbon here, the ring and the locks ──
@@ -232,22 +232,39 @@ export function buildInward(o: InwardOpts) {
   /** (task PL4; laid out by task PS1, AV4 N05 and S01) a speaker's next line hangs over it before it is heard: his own words
    *  gold, the rest lilac (he would only borrow them), in letters large enough to read where they hang, in two rows if long.
    *  The nearest speak first; a line that would cross his ring, the frame's edge or a nearer line hangs higher, or waits. */
-  const PRE = { near: 9, most: 3, height: .056, least: .15, rowChars: 17, lift: [0, .06, .12, .18] };
+  const PRE = { near: 9, most: 2, height: .056, least: .15, rowChars: 17, lift: [0, .06, .12, .18] };
   type Box = { x0: number; x1: number; y0: number; y1: number };
   const preAt = new T.Vector3(), preV = new T.Vector3();
+  /** (task PS1, second round) the speech that is up now, as boxes of the frame (-.5 .. +.5), told by whoever letters it (`speaking`) */
+  let speech: Box[] = [];
+  /** the locks' own boxes this frame. A lock that would stand over a word of his ring, or over another lock, floats up until it is clear */
+  const lockBoxes: Box[] = [], lockUp = locks.map(() => 0), lockSeen = locks.map(() => 1), lockShown: boolean[] = [];
+  function tickLocks(dt: number) {
+    lockBoxes.length = lockShown.length = 0; const words = open ? ring.words : [], cross = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    locks.map((_, i) => i).sort((a, b) => Number(b === opened) - Number(a === opened) || a - b).forEach(i => {
+      const L = locks[i], base = g() + INWARD.locks[i].at[1]; if (!L.root.visible || L.opened) return;
+      const V = viewAt(o.camera, preAt.copy(L.root.position).setY(base), preV), x = preV.x / V.w, y = preV.y / V.h, r = L.radius / V.h, rx = L.radius / V.w; if (preV.z > -.5) return;
+      const box = (l: number): Box => ({ x0: x - rx, x1: x + rx, y0: y + l - r, y1: y + l + r }); let l = 0;
+      while (l < .6 && y + l + r < .47 && [...words, ...lockBoxes].some(w => cross(box(l), w) || cross(box(l - .015), w))) l += .02;   // (a little more than clear)
+      lockUp[i] += (l * V.h - lockUp[i]) * Math.min(1, dt * 9); L.root.position.y = base + lockUp[i];
+      // (on its way there, or with speech gliding past, it is away for that moment: two things written over each other cannot be read)
+      const now = box(lockUp[i] / V.h), over = open && [...words, ...lockBoxes, ...speech].some(w => cross(now, w)); lockSeen[i] = Math.max(0, Math.min(1, lockSeen[i] + (over ? -dt * 9 : dt * 3))); lockBoxes.push(now); lockShown.push(lockSeen[i] > .3);
+    });
+  }
   function tickPres(z: T.Vector3, dt: number) {
-    const placed: Box[] = open ? [...ring.taken] : []; let shown = 0;
-    for (const L of locks) if (open && L.root.visible && !L.opened) { const V = viewAt(o.camera, L.root.position, preV), x = preV.x / V.w, y = preV.y / V.h; placed.push({ x0: x - .1 * V.h / V.w, x1: x + .1 * V.h / V.w, y0: y - .1, y1: y + .1 }); }
+    // (task PS1, second round) one thing to read at a time: while anyone speaks by the water the hanging lines are away (the one who
+    // speaks was saying the same words twice); at the seal, where he has to read them against its beat, they only keep clear of speech
+    const hush = !api.forceOpen && speech.length > 0, placed: Box[] = open ? [...ring.taken, ...lockBoxes, ...speech] : [...speech]; let shown = 0;
     const order = srcs.map(S => ({ S, d: Math.hypot(z.x - S.at.x, z.z - S.at.z) })).sort((a, b) => a.d - b.d);
     for (const { S, d } of order) {
       const line = S.s.lines[S.turn % S.s.lines.length], ws = wordsOf(line) as string[], key = line;
-      const seal = SEAL.sources.includes(S.s), want = api.active && d < PRE.near && (seal ? !api.sealed : !solved) && S.poke > 3.6 && shown < (open ? PRE.most : 1);   // (before his ring opens only the nearest speaks up: his own line is heard then)
+      const seal = SEAL.sources.includes(S.s), want = api.active && !hush && d < PRE.near && (seal ? !api.sealed : !solved) && S.poke > 3.6 && shown < (open ? PRE.most : 1);   // (before his ring opens only the nearest speaks up: his own line is heard then)
       if (S.pre.userData.key !== key) {
         for (const p of S.preWords) p.dispose(); S.preWords.length = 0; S.preRows.length = 0; S.preK = 0; S.pre.userData.key = key;
         const cut = line.split(/(?<=[.!?])\s+/).length === 2 ? wordsOf(line.split(/(?<=[.!?])\s+/)[0]).length : line.length > PRE.rowChars ? Math.ceil(ws.length / 2) : ws.length;
         ws.forEach((w, i) => { const m = litWord(w + (i === ws.length - 1 && /…\s*$/.test(line) ? '…' : ''), 'heard'); m.mesh.userData.bare = w; m.mesh.renderOrder = 28; S.pre.add(m.mesh); S.preWords.push(m); S.preRows.push(i < cut ? 0 : 1); });
       }
-      let ok = false;
+      let ok = false; S.box = null;
       if (want) {
         const V = viewAt(o.camera, preAt.copy(S.at).setY(g() + S.top + .2), preV), f = Math.max(PRE.least, PRE.height * V.h), rows = [0, 1].map(r => S.preWords.filter((_, i) => S.preRows[i] === r)).filter(r => r.length);
         let wide = 0; rows.forEach((row, ri) => { const ow = row.map(m => m.widthAt(f)), gap = f * .32, total = ow.reduce((a, b) => a + b, 0) + gap * (row.length - 1); wide = Math.max(wide, total); let x = -total / 2;
@@ -255,10 +272,10 @@ export function buildInward(o: InwardOpts) {
         const cx = preV.x / V.w, cy = preV.y / V.h, hw = wide / V.w / 2, up = (rows.length - 1) * f * 1.15 / V.h + f * .6 / V.h, inFront = preV.z < -1.2;
         const free = (l: number) => { const b: Box = { x0: cx - hw, x1: cx + hw, y0: cy + l - f * .6 / V.h, y1: cy + l + up }; return inFront && b.y1 < .49 && b.x0 > -.495 && b.x1 < .495 && !placed.some(p => p.x0 < b.x1 + .01 && p.x1 > b.x0 - .01 && p.y0 < b.y1 + .01 && p.y1 > b.y0 - .01) ? b : null; };
         // (where it hung last, if that is still free: it does not hop)
-        for (const l of [S.preUp, ...PRE.lift]) { const b = free(l); if (b) { if (l !== S.preUp && S.preK > .05) break; S.preUp = l; placed.push(b); shown++; ok = true; break; } }
+        for (const l of [S.preUp, ...PRE.lift]) { const b = free(l); if (b) { if (l !== S.preUp && S.preK > .05) break; S.preUp = l; placed.push(b); S.box = b; shown++; ok = true; break; } }
         preAt.y += S.preUp * V.h; S.pre.position.copy(preAt); S.pre.quaternion.copy(o.camera.quaternion);
       }
-      S.preK = Math.max(0, Math.min(1, S.preK + (ok ? dt * 2.2 : -dt * 4))); S.pre.visible = S.preK > .01;
+      S.preK = Math.max(0, Math.min(1, S.preK + (ok ? dt * 2.2 : -dt * (hush ? 10 : 4)))); S.pre.visible = S.preK > .01;
       for (const p of S.preWords) p.mat.opacity = S.preK * .95;
       const y0 = g() + S.top - .1, y1 = S.pre.position.y - .16; S.stem.visible = S.pre.visible && y1 > y0 + .1; if (S.stem.visible) { S.stem.position.set(S.at.x, (y0 + y1) / 2, S.at.z); S.stem.scale.y = y1 - y0; (S.stem.material as T.MeshBasicMaterial).opacity = S.preK * .55; }
     }
@@ -282,13 +299,17 @@ export function buildInward(o: InwardOpts) {
   }
   // taps: a ghost says it; a thing near him is touched (tap it, or E on a keyboard; digits say the ghosts by rank)
   const pv = new T.Vector3();
-  const near = () => { const z = o.zip(); let best: Src | null = null, bd = 2.6; for (const S of srcs) { const d = Math.hypot(z.x - S.at.x, z.z - S.at.z); if (d < Math.max(bd, (S.s.reach ?? 1.5))) { if (d < bd) { bd = d; best = S; } } } return best; };
+  // (task PS1, second round) a source's own reach counts for the tap and for the key; of those in reach, the one he is furthest inside of
+  const tapReach = (S: Src) => Math.max(3.2, S.s.reach ?? 0), keyReach = (S: Src) => Math.max(2.6, S.s.reach ?? 0);
+  const near = () => { const z = o.zip(); let best: Src | null = null, bd = 1; for (const S of srcs) { const d = Math.hypot(z.x - S.at.x, z.z - S.at.z) / keyReach(S); if (d < bd) { bd = d; best = S; } } return best; };
   const onDown = (e: PointerEvent) => {
     if (!api.active) return;
     const hit = open ? ring.pick(e.clientX, e.clientY, o.host) : null;
     if (hit) { e.stopPropagation(); e.preventDefault(); sayGhost(hit); return; }
     const r = o.host.getBoundingClientRect(), z = o.zip();
-    for (const S of srcs) { if (Math.hypot(z.x - S.at.x, z.z - S.at.z) > 3.2) continue; pv.copy(S.at).setY(g() + S.top * .5).project(o.camera); if (pv.z > 1) continue;
+    for (const S of srcs) { if (Math.hypot(z.x - S.at.x, z.z - S.at.z) > tapReach(S)) continue;
+      { const b = S.box, x = (e.clientX - r.left) / r.width - .5, y = .5 - (e.clientY - r.top) / r.height; if (b && x > b.x0 - .01 && x < b.x1 + .01 && y > b.y0 - .02 && y < b.y1 + .02) { e.stopPropagation(); e.preventDefault(); touch(S); return; } }   // (its hanging line is part of it)
+      pv.copy(S.at).setY(g() + S.top * .5).project(o.camera); if (pv.z > 1) continue;
       const sx = r.left + (pv.x * .5 + .5) * r.width, sy = r.top + (-pv.y * .5 + .5) * r.height; if (Math.hypot(e.clientX - sx, e.clientY - sy) < 70) { e.stopPropagation(); e.preventDefault(); touch(S); return; } }
   };
   const onKey = (e: KeyboardEvent) => {
@@ -301,7 +322,15 @@ export function buildInward(o: InwardOpts) {
   const api = {
     root, ribbon, srcs, locks, pool: pc,
     /** (task PS1) the ground his ring and its words take on the page (px), for whoever letters speech over it */
-    region() { const w = o.host.clientWidth, h = o.host.clientHeight; return open ? ring.taken.map(r => ({ x0: (r.x0 + .5) * w, x1: (r.x1 + .5) * w, y0: (.5 - r.y1) * h, y1: (.5 - r.y0) * h })) : []; },
+    region() { const w = o.host.clientWidth, h = o.host.clientHeight, up = ring.arc;
+      const R: Box[] = [...(open ? [...ring.words, ...(up && !api.forceOpen ? [up] : []), ...lockBoxes] : []), ...(api.forceOpen ? srcs.flatMap(S => S.box && S.preK > .05 ? [S.box] : []) : [])];
+      return R.map(r => ({ x0: (r.x0 + .5) * w, x1: (r.x1 + .5) * w, y0: (.5 - r.y1) * h, y1: (.5 - r.y0) * h })); },
+    /** (task PS1, second round) the boxes (px) of the speech that is up now, from whoever letters it */
+    speaking(px: { x0: number; x1: number; y0: number; y1: number }[]) { const w = o.host.clientWidth || 1, h = o.host.clientHeight || 1; speech = px.map(b => ({ x0: b.x0 / w - .5, x1: b.x1 / w - .5, y0: .5 - b.y1 / h, y1: .5 - b.y0 / h })); },
+    /** (test hook) what is written round him this frame, by kind, as boxes of the frame */
+    laid: () => ({ wanted: lockSeen[opened] ?? null, inFrame: !!locks[opened] && (viewAt(o.camera, locks[opened].root.position, preV), preV.z < 0 && Math.abs(preV.x) < viewAt(o.camera, locks[opened].root.position, preV).w * .48), words: open && ring.openness > .5 ? ring.words : [], locks: open ? lockBoxes.filter((_, n) => lockShown[n]) : [], lines: srcs.flatMap(S => S.preK > .2 && S.box ? [S.box] : []), speech: [...speech] }),
+    /** how near he must be to touch it (m): by a tap, by the key */
+    reachOf(id: string) { const S = srcs.find(x => x.s.id === id); return S ? { tap: tapReach(S), key: keyReach(S) } : null; },
     get open() { return open; }, get opened() { return opened; }, get solved() { return solved; },
     get ghosts() { return ghosts.map(x => ({ word: x.word, count: x.count, rank: x.rank, usable: x.usable })); },
     get words() { return words(); },
@@ -346,9 +375,9 @@ export function buildInward(o: InwardOpts) {
       const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-9).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
       ring.update(dt, z, open, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) ? ghosts.map(x => ({ ...x, own: o.met.has(x.word) })) : []);
       const vis = Math.max(.25, ring.openness);
-      locks.forEach((L, i) => { L.root.visible = api.active; L.tick(dt, o.camera, i === opened && open, vis); });
-      tickPres(z, dt);
-      for (const S of srcs) { S.poke += dt; S.anim(clock, S.poke); const d = Math.hypot(z.x - S.at.x, z.z - S.at.z); (S.ring.material as T.SpriteMaterial).opacity = api.active && d < 3.2 ? .35 + .25 * Math.sin(clock * 3 + S.at.x) : 0; }
+      locks.forEach((L, i) => { L.root.visible = api.active; L.tick(dt, o.camera, i === opened && open, vis * lockSeen[i]); });
+      tickLocks(dt); tickPres(z, dt);
+      for (const S of srcs) { S.poke += dt; S.anim(clock, S.poke); const d = Math.hypot(z.x - S.at.x, z.z - S.at.z); (S.ring.material as T.SpriteMaterial).opacity = api.active && d < tapReach(S) ? .35 + .25 * Math.sin(clock * 3 + S.at.x) : 0; }
       for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / f.dur), to = f.to(); f.m.position.lerpVectors(f.from, to, k * k * (3 - 2 * k)); f.m.position.y += Math.sin(k * Math.PI) * .5; f.m.quaternion.copy(o.camera.quaternion);
         setHolo(f.m.material as T.Material, { opacity: 1 - Math.max(0, k - .85) * 6 }); if (k >= 1) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(flying.indexOf(f), 1); f.end?.(); } }
     },

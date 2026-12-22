@@ -41,3 +41,30 @@ Defects: AV4-N05, S01, S04, S03, N06, N04.
 - Left: his bubble sits over ring words or a source line at times (pool stills 13-16, 24-28). `src/hud-world.ts` (HT1's file) needs one line in `avoid()` to keep off
   `play.inward.region()`, which inward-place.ts now gives.
 - The first word aloud's near shot shows him, not the made thing; the thing is seen whole in the wide after it.
+
+## Second round (22 Dec, after commit a04530b): DONE, build c5 watched
+The three asks: 1 speech over the pool's writing; 2 the door's reach; 3 the bird. All three are built and watched (results below).
+- Why the one line in avoid() failed: `ring.taken` never held the source lines, so `region()` did not either; and the hanging lines did not know where speech stood.
+- `src/hud-world.ts` avoid() (marked): tells the place where speech stands (`play.inward.speaking(boxes)`) and keeps speech off `play.inward.region()`.
+- `src/city/inward-place.ts`: by the pool the hanging lines go away while anyone speaks (one thing to read at a time); at the seal they keep clear of speech instead. At most 2 lines (was 3).
+  `region()` = ring words, words on offer, the arc over his head (pool), locks, hanging lines (seal). `tickLocks()`: a lock over a ring word or another lock floats up until clear.
+  A source's own `reach` counts for tap (least 3.2 m) and key (least 2.6 m); a tap on the hanging line counts as a tap on its thing; `reachOf(id)`; test hook `laid()`.
+- `src/kit/inward-ring.ts`: `words`, `arc`; a lock's `radius`.
+- `src/worlds/first-words-inward.ts`: door reach 4.2 (it was 2.6, and the tap ignored it); the bird stands in the pool's edge at [3.95, -33.05] (was [5.0, -34.2], in the middle of the walk).
+- Reach by the numbers (geometry, not yet timed in the game): the exchange begins at (2.5, -41.4), 6.4 m from the door; before he had to walk 3.2 m to tap and 3.8 m for the key, now 2.2 m for either.
+  The seal's four words are 4 beats of 4.2 s, 16.8 s.
+- `tools/probes/lib/player.mjs` `touchWord`: uses the game's own reach (my one edit; the lock block is the supervisor's). `tools/probes/ps1-look.mjs`: stands at (.9, -44.4) for the door,
+  counts which writing lies over which four times a second (`OVER`, from `laid()`), and says in its header that `--pool` cannot walk.
+- `npx tsc --noEmit` clean at the pause. No half-made edit.
+
+RESULTS (22 Dec, all look runs, High, RTX, muted; model Opus 5.6). Builds in `_scratch_review/ps1/game-c1..c5`, stills in `quality/ps1/c5-844-run1..3`, `c5-1920`.
+- c2: the bird's new model stood about 3 m across; now scaled by its longest side. c3: the wanted lock was hidden at the key moment; mended in c4. c5: wanted lock and its word larger for the phone size.
+- AV4-S01 (door's reach): c5 won all three exchanges first time, three runs in a row at 844x390 and one at 1920x1080. Door touched from 2.3 to 3.5 m (reach 4.2).
+  Exchange start to touch: 5.2 to 5.6 s at 844 and 7.1 s at 1920 in the first exchange (includes the probe's wait for the seal's first word), 1.2 to 2.4 s in the third, against 16.8 s.
+- AV4-N05 (writing over writing): overlaps over 3x3 px, four looks a second: 3 of 430, 3 of 425, 4 of 423 looks at 844; 1 of 351 at 1920. Not zero. All passing; no source line was in any of them.
+  The count leaves out ring word against ring word: those slide across each other for a moment when a line arrives.
+- AV4-N06 (bird): does not cross him in close-up in any c5 still at 844; still passes the left edge of the picture (1920 stills 15, 22; 844 run3 still 36). Better, not gone.
+WEAK: the wanted lock is out of sight in 26/129, 18/126, 23/123 looks at 844 and 17/110 at 1920 (c4, smaller locks: 9/127), mostly while a spoken line stands at the top.
+  A bubble kept off the writing can stand far from its speaker (1920 still 12: the reeds' line in the top left corner).
+NOT SEEN: real finger taps on sources and words (the probe calls the game's functions when within reach), the tap on a hanging line, the E key, losing three times, Medium/Low, a phone, sound, frame rate.
+Also for the record: until 17:52 on 22 Dec thirteen stuck installer processes took about half this PC's processor (since 16 Dec): absolute frame and load times from before then are pessimistic. I have reported none.
