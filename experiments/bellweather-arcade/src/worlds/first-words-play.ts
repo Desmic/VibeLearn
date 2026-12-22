@@ -81,18 +81,27 @@ export const PLAY_ACTS: Record<string, 'bigger' | 'many' | 'ride' | 'smaller'> =
 export const PLAY_STOP = ['let', 'lets', 'us', 'it', 'its', 'one', 'them', 'they', 'him', 'her', 'on', 'onto', 'up', 'please', 'now', 'really', 'super', 'so', 'very', 'just', 'like', 'make', 'made', 'create', 'summon', 'bring', 'conjure', 'spawn', 'want', 'wanna', 'need', 'and', 'or', 'but', 'ok', 'okay', 'oh', 'hey', 'hi', 'hello', 'yes', 'no', 'what', 'how', 'why', 'who', 'do', 'does', 'did', 'have', 'has', 'are', 'am', 'was', 'were', 'be', 'will', 'would', 'should', 'could', 'into', 'out', 'over', 'under', 'all', 'everything', 'something', 'thing', 'things', 'stuff'];
 
 /** the limits that exist and are far away in the powerful minutes (nothing runs out) */
-export const PLAY_LIMITS = { beads: 64, ribbon: 40, maxThings: 28 };
+export const PLAY_LIMITS = { beads: 64, ribbon: 40, maxThings: 28,
+  /** (task LN1) the tree's leaf masses, by their name in the scene: nothing is made in them */ canopy: 'oa-canopy-body' };
+/** (task LN1) number words beside the catalogue's own two to five (a hundred is as many as the court holds) */
+export const PLAY_NUMBERS: Record<string, number> = { six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, dozen: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, hundred: 24, thousand: 24,
+  '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, '11': 11, '12': 12, '15': 15, '20': 20, '100': 24 };
+/** (task LN1) flat things that keep their face to the player as they fly; things with wings, and which of their parts those are */
+export const PLAY_FACES = ['kite', 'star', 'moon', 'plane', 'umbrella', 'flag', 'butterfly'];
+export const PLAY_FLAPS: Record<string, number[]> = { bird: [2, 3] };
 
 /** the three acts' sizes */
 export const PLAY_ACT_LOOK = { biggerTo: 11, biggerSecs: 1.6, manyCount: 12, rideSecs: 9, rideHigh: 3.4, rideRadius: 4.2, smallerTo: .35,
   /** a flying thing's height and the circle it keeps round where it was made (near him, low enough to see) */
-  hover: [1.7, 2.4] as [number, number], circle: [.9, 1.5] as [number, number] };
+  hover: [1.7, 2.4] as [number, number], circle: [.45, .8] as [number, number],
+  /** (task LN1) how high the lowest part of what flies hangs over the ground (m) */ overHeads: 2 };
 
 /** Mira's page, loose in the wind: where it wanders (the court's middle, above reach) and what catches it.
  *  `catches`: the first rule a made thing meets (by its properties) is how it catches the page; `how` names the motion. */
 export const PLAY_PAGE = {
   centre: [1, 0, 1] as [number, number, number], wander: [5.5, 5.5] as [number, number], height: [2.6, 4.2] as [number, number], speed: .55,
   reachSlack: 2.2,
+  /** (task LN1) how near the page must drift to a made thing that flies for it to go and take it (m) */ wingbeat: 1.8,
   /** when Mira's page comes loose (21 Dec, Desmic: the player must have time to enjoy the power; a quick player had about
    *  seven seconds of it). Seconds are of real play, never of the opening film: after `made` things and `after` s, a
    *  breath (`breath` s) after the last making; or by itself at `alone` s */

@@ -267,12 +267,15 @@ export const DREAM_LOOKS: Record<string, DreamLook> = {
   noodle: { parts: [P('ball', [.11], '#f3d27a', [.09, 0, 0], { main: true, n: 33, step: [.18, 0, 0] })] },
   rope: { parts: [P('torus', [.3, .07], '#c8a46a', [0, .07, 0], { main: true, rot: [Math.PI / 2, 0, 0] })] },
   // lights
-  lantern: { parts: [P('cyl', [.03, .03, 1.1, 6], '#4a3a2a', [0, .55, 0], { keep: true }), P('cyl', [.2, .26, .55, 8], Lt, [0, 1.1, 0], { lit: true, main: true })] },
+  // (task LN1, AV4-P04: a plain drum on a stick) a six-sided lantern on a post: a foot, corner posts, a roof with a knob, its light inside
+  lantern: { parts: [P('cyl', [.03, .045, .84, 6], '#5a3a34', [0, .42, 0], { keep: true }), P('cyl', [.2, .13, .07, 6], '#7a4638', [0, .86, 0], { keep: true, flat: true }), P('cyl', [.2, .155, .44, 6], '#ffc45e', [0, 1.115, 0], { lit: true, main: true }),
+    ...[0, 1, 2, 3, 4, 5].map(i => P('cyl', [.014, .014, .47, 4], '#5a3a34', [Math.sin(i * Math.PI / 3) * .183, 1.115, Math.cos(i * Math.PI / 3) * .183], { keep: true })),
+    P('cone', [.3, .2, 6], '#a8483c', [0, 1.435, 0], { keep: true, flat: true }), P('ball', [.035], '#e0a94a', [0, 1.55, 0], { keep: true })] },
   lamp: { prop: 'festival-lantern', height: 1.6 },
   candle: { parts: [P('cyl', [.09, .1, .4, 12], '#f6efe0', [0, .2, 0], { main: true }), P('cone', [.05, .14, 8], '#ffb84a', [0, .48, 0], { lit: true, keep: true })] },
   torch: { parts: [P('cyl', [.05, .07, 1.3, 8], Wd, [0, .65, 0], { keep: true }), P('cone', [.16, .45, 8], '#ff9a3c', [0, 1.5, 0], { lit: true, main: true })] },
   star: { parts: [P('ball', [.28], '#fff1a8', [0, 1.6, 0], { lit: true, main: true }), ...[0, 1, 2, 3, 4].map(i => P('cone', [.11, .5, 5], '#fff1a8', [Math.sin(i * 1.2566) * .38, 1.6 + Math.cos(i * 1.2566) * .38, 0], { lit: true, main: true, rot: [0, 0, -i * 1.2566] }))] },
-  moon: { parts: [P('ball', [.55], '#f3f0dc', [0, 1.9, 0], { lit: true, main: true })] },
+  moon: { parts: [P('ball', [.55], '#f3f0dc', [0, 1.9, 0], { lit: true, main: true }), P('ball', [.17], '#c9c1a4', [-.17, 2.05, .37]), P('ball', [.11], '#c9c1a4', [.2, 1.94, .43]), P('ball', [.14], '#c9c1a4', [-.02, 1.66, .4])] },   // (task LN1: its seas; it was a blank disc)
   firefly: { parts: [P('ball', [.06], '#d8ff7a', [0, .9, 0], { lit: true, main: true }), P('ball', [.06], '#d8ff7a', [.25, 1.1, .1], { lit: true, main: true }), P('ball', [.06], '#d8ff7a', [-.2, 1.2, -.1], { lit: true, main: true })] },
   // to climb: tops at the thing's size (the builder fits the height)
   steps: { parts: [0, 1, 2, 3].map(i => P('box', [.5, .3 * (i + 1), 1], S, [i * .5, .15 * (i + 1), 0], { main: true, flat: true }))  },
@@ -287,7 +290,9 @@ export const DREAM_LOOKS: Record<string, DreamLook> = {
   // that carry
   cloud: { parts: [P('ball', [.7, .55], '#ffffff', [0, .5, 0], { main: true }), P('ball', [.5, .6], '#ffffff', [.7, .5, .1], { main: true }), P('ball', [.55, .6], '#ffffff', [-.6, .5, -.1], { main: true }), P('ball', [.45, .7], '#ffffff', [.1, .8, .2], { main: true })] },
   balloon: { parts: [P('ball', [.6, 1.15], '#e5484d', [0, 2.2, 0], { main: true }), P('cyl', [.01, .01, 1.2, 4], '#fdf6e3', [0, 1.1, 0], { keep: true }), P('box', [.55, .35, .55], W, [0, .2, 0], { keep: true })] },
-  boat: { parts: [P('box', [1.8, .35, .8], W, [0, .2, 0], { main: true }), P('cyl', [.04, .04, 1.4, 6], Wd, [0, 1, 0], { keep: true }), P('cone', [.5, 1, 3], '#f7f4ec', [.25, 1.05, 0], { keep: true, rot: [0, 0, 0] })] },
+  // (task LN1) with a bow and a stern
+  boat: { parts: [P('box', [1.3, .34, .72], W, [0, .24, 0], { main: true }), P('cone', [.36, .62, 4], W, [.94, .27, 0], { main: true, rot: [0, 0, -Math.PI / 2] }), P('cone', [.36, .4, 4], W, [-.83, .27, 0], { main: true, rot: [0, 0, Math.PI / 2] }), P('box', [1.36, .05, .8], Wd, [0, .43, 0], { keep: true }),
+    P('cyl', [.035, .045, 1.5, 6], Wd, [0, 1.1, 0], { keep: true }), P('cone', [.5, 1.1, 3], '#f7f4ec', [.28, 1.12, 0], { keep: true })] },
   cart: { parts: [P('box', [1.2, .4, .8], '#c0703c', [0, .55, 0], { main: true }), ...[[-.4, .45], [.4, .45], [-.4, -.45], [.4, -.45]].map(([x, z]) => P('cyl', [.28, .28, .08, 12], Wd, [x, .28, z], { rot: [Math.PI / 2, 0, 0], keep: true }))] },
   carpet: { parts: [P('box', [1.8, .05, 1.1], '#8f3b5a', [0, .4, 0], { main: true }), P('box', [1.84, .06, .12], '#f5d33b', [0, .41, .5], { keep: true }), P('box', [1.84, .06, .12], '#f5d33b', [0, .41, -.5], { keep: true })] },
   kite: { maker: 'kite' },
@@ -308,7 +313,10 @@ export const DREAM_LOOKS: Record<string, DreamLook> = {
   cake: { parts: [P('cyl', [.45, .45, .35, 20], '#f6d7e0', [0, .18, 0], { main: true }), P('cyl', [.3, .3, .3, 20], '#f6d7e0', [0, .5, 0], { main: true }), P('ball', [.07], '#e5484d', [0, .7, 0], { keep: true })] },
   apple: { parts: [P('ball', [.3], '#e5484d', [0, .3, 0], { main: true }), P('cyl', [.02, .02, .12, 5], '#6b4a2e', [0, .64, 0], { keep: true }), P('ball', [.07, .4], '#5fae5a', [.07, .64, 0], { keep: true })] },
   cat: { parts: [P('ball', [.28, .8], '#f2a65a', [0, .25, 0], { main: true }), P('ball', [.18], '#f2a65a', [.28, .45, 0], { main: true }), P('cone', [.06, .12, 4], '#f2a65a', [.3, .62, .08], { main: true }), P('cone', [.06, .12, 4], '#f2a65a', [.3, .62, -.08], { main: true }), P('cyl', [.03, .03, .4, 5], '#f2a65a', [-.3, .4, 0], { main: true, rot: [0, 0, .6] })] },
-  bird: { parts: [P('ball', [.18, .85], '#6bb8ff', [0, .5, 0], { main: true }), P('ball', [.11], '#6bb8ff', [.16, .65, 0], { main: true }), P('cone', [.04, .12, 6], '#f5b43b', [.3, .64, 0], { keep: true, rot: [0, 0, -Math.PI / 2] }), P('cyl', [.015, .015, .3, 4], '#6b4a2e', [0, .18, 0], { keep: true })] },
+  // (task LN1, AV4-P04 "hard to see bird") a body, a head, two wings that beat (first-words-play.ts PLAY_FLAPS), a tail, a pale breast, an eye each side
+  bird: { parts: [P('ball', [.17, .8], '#3f8fe8', [0, .5, 0], { main: true }), P('ball', [.115], '#3f8fe8', [.17, .62, 0], { main: true }), P('box', [.2, .022, .42], '#2f6fd0', [-.02, .56, .27], { main: true }), P('box', [.2, .022, .42], '#2f6fd0', [-.02, .56, -.27], { main: true }),
+    P('box', [.26, .02, .15], '#2f6fd0', [-.25, .54, 0], { main: true, rot: [0, 0, -.25] }), P('ball', [.13, .75], '#ffe7c2', [.06, .45, 0], { keep: true }), P('cone', [.035, .13, 6], '#ffa52e', [.32, .61, 0], { keep: true, rot: [0, 0, -Math.PI / 2] }),
+    P('ball', [.022], '#1a1a26', [.24, .66, .07], { keep: true }), P('ball', [.022], '#1a1a26', [.24, .66, -.07], { keep: true })] },
   fish: { parts: [P('ball', [.3, .6], '#f28c38', [0, .5, 0], { main: true }), P('cone', [.18, .25, 3], '#f28c38', [-.38, .5, 0], { main: true, rot: [0, 0, Math.PI / 2] })] },
   hat: { parts: [P('cyl', [.45, .45, .03, 20], '#3a3040', [0, .02, 0], { main: true }), P('cyl', [.25, .28, .4, 16], '#3a3040', [0, .22, 0], { main: true }), P('cyl', [.285, .285, .06, 16], '#e5484d', [0, .08, 0], { keep: true })] },
   umbrella: { parts: [P('cone', [.8, .4, 10], '#e5484d', [0, 1.8, 0], { main: true }), P('cyl', [.02, .02, 1.8, 5], '#3a3040', [0, .9, 0], { keep: true })] },

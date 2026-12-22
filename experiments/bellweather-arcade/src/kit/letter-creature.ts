@@ -46,7 +46,7 @@ export function letterCreature(o: CreatureOpts) {
     const me = new T.Mesh(plate, m); me.scale.setScalar(size); me.renderOrder = 8; me.userData.ch = ch; me.userData.phase = rnd() * 6.28; body.add(me); return me;
   });
   // a soft light behind (one sprite: it is what reads as "made of light" from far away)
-  const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: colour, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: plan === 'halo' ? .95 : .5 }));
+  const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: colour, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 /* (task LN1: a halo's was .95, a white blob by day) */ }));
   glow.scale.setScalar(plan === 'halo' ? 3.2 : Math.max(2, n * .55)); body.add(glow); const glowOp = (glow.material as T.SpriteMaterial).opacity;
   // eyes on the first letter (on the middle one for wings): white, a dark pupil, a blink now and then
   const head = letters[plan === 'wings' ? Math.round(mid) : 0];

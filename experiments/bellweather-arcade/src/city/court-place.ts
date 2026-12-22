@@ -5,7 +5,7 @@ import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
 import { clearSight } from '../canopy';   // (task CM1)
 import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil, OA_PAVE_T } from './court-paint';
-import { buildGateIsle, buildArcade, restyleDoor, airLights, bedShadows, varyHall, hangingRock, repaintFlightSchool, courtLightPath } from './way-dress';
+import { buildGateIsle, buildArcade, restyleDoor, airLights, bedShadows, varyHall, hangingRock, repaintFlightSchool, courtLightPath, hideLooseBanners, hideRedPath /* (task LN1) */ } from './way-dress';
 import { PLAY_PROBLEMS } from '../worlds/first-words-play';
 import {
   OA_GATE_LOOK, OA_GATE_PLACE, OA_GATE_BODY, OA_HALL_VARY, OA_ISLE_BODY, OA_FLIGHT_LOOK, OA_LIGHT_PATH, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
@@ -178,6 +178,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     // hiding each in turn on the RTX: with it hidden the stone below shows) is hidden, by its tint (OA_LIGHT_PATH.redLayer)
     r0?.traverse(o => { const me = o as T.Mesh; if (!me.isMesh || !me.visible || Array.isArray(me.material)) return;
       const mc = (me.material as T.MeshLambertMaterial).color; if (mc && OA_LIGHT_PATH.redLayer.includes(mc.getHexString()) && me.userData.oaPave) { me.visible = false; styled.path++; } });
+    styled.hidden += hideLooseBanners(scene) + hideRedPath(scene);   // (task LN1, AV4-P02)
     // (tenth pass) the flight school's red catchers and yellow glazing varied (it is not one of our halls: city/flight-school.ts)
     { const fs = scene.getObjectByName('Flight school'); if (fs) styled.flight = repaintFlightSchool(fs, OA_FLIGHT_LOOK) || styled.flight; }
     // (ninth pass) the court's lamp posts give way to lights held in the air at the same places; its painted red path to a band of

@@ -8,6 +8,7 @@ import { createSayLine, listen, recogniserClass, type SayMark } from '../kit/say
 import { readFree, freeWords, isBlocked, lineFor, type FreeRead, type SiteSpec } from '../kit/utter';
 import { buildParts, MAKERS } from '../kit/made-things';
 import { compileObject, type Compiling } from '../kit/compile';
+import { lamplight } from './lamplight';   // (task LN1) what a made light looks like
 import { HOLO, glyph, holoMaterial, sparks, faceCamera } from '../kit/holo';
 import { DREAM_WORDS, DREAM_LOOKS, DREAM_MATERIALS, DREAM_SOUNDS, DREAM_LAB_SOURCES, DREAM_LAB_VARIANT } from '../worlds/first-words-dream-words';
 import { ERA_COMPILE } from '../worlds/first-words-era';
@@ -73,7 +74,7 @@ export function buildDream(o: DreamOpts) {
   // the brush face (loaded only with the switch on)
   const face = HUD_FACES.brush;
   void (async () => { try { const ff = new FontFace(face.family, `url(${face.url})`, { weight: String(face.weight) }); await ff.load(); document.fonts.add(ff); } catch { /* falls back to Georgia */ } })();
-  const line = createSayLine(o.host, o.camera, sayLook());   // (task HT1: its look moved to hud-world.ts, which warms it)
+  const lineLook = sayLook(), lineHint = lineLook.hint, line = createSayLine(o.host, o.camera, lineLook);   // (task HT1: its look moved to hud-world.ts, which warms it)
   const chest = () => o.zip().clone().setY(o.zip().y + .85);
   // (task PF1) with the limits on, the line is lettered low, a step towards the camera, so the ghosts ahead stay clear
   const lowAnchor = () => { const z = o.zip(), c = o.camera.position, d = Math.hypot(c.x - z.x, c.z - z.z) || 1; return new T.Vector3(z.x + (c.x - z.x) / d * 1.3, z.y, z.z + (c.z - z.z) / d * 1.3); };
@@ -265,6 +266,7 @@ export function buildDream(o: DreamOpts) {
         const wrap = new T.Group(); wrap.add(one); one = wrap; recolour(one, r.colour, mat, glow); }
       else one = buildParts([{ s: 'box', d: [.8, look.height, .8], at: [0, look.height / 2, 0], c: '#c99a4e', main: true }], { colour: r.colour, mat, glow });
     }
+    if ('parts' in look) lamplight(one, glow, t.archetype === 'light');   // (task LN1, AV4-P04: lit parts were past white on every side)
     // its size: a span as long as it is, a thing to stand on as tall as it is, the rest by its size words
     one.updateMatrixWorld(true); let b = new T.Box3().setFromObject(one);
     const span = t.archetype === 'span', climb = t.archetype === 'climb';

@@ -33,6 +33,25 @@ function planters(beds: { x: [number, number]; z: [number, number]; h: number }[
   const so = new T.Mesh(merge(soilG), new T.MeshStandardMaterial({ color: soilC, roughness: 1 })); so.name = 'oa-gate-soil'; so.receiveShadow = true; parent.add(so);
 }
 
+/** (task LN1, AV4-P02: a blue-black upright rectangle before the wall of water) the old promenade's long banners on the lake side: their poles went
+ *  with the old court, the cloths hung in the air over the water */
+export function hideLooseBanners(scene: T.Object3D) {
+  let n = 0; const p = new T.Vector3(); scene.traverse(o => { if (o.name === 'BannerCloth' && o.visible && o.getWorldPosition(p).x > 7) { o.visible = false; n++; } }); return n;
+}
+/** (task LN1, AV4-P02: "a small red wedge in the lower left") the old court's floor has a red brush path in its shader (facade.ts,
+ *  dressStone). Its middle was relaid as the light path and one of its five stone tints hidden, so what was left of it showed as
+ *  loose red wedges between slabs. The stroke is not drawn over the court any more; its slabs stay as they are. */
+const RED_STROKE = 'mix(slate,vermilion,red*.92)';
+export function hideRedPath(scene: T.Object3D) {
+  const done = new Set<T.Material>(); let n = 0;
+  scene.traverse(o => { const mm = (o as T.Mesh).material; for (const m of (Array.isArray(mm) ? mm : mm ? [mm] : []) as T.Material[]) {
+    if (done.has(m)) continue; done.add(m); const k0 = m.customProgramCacheKey(); if (!k0.includes('-festival-stone') || k0.includes('|no-red')) continue; n++;
+    const before = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
+    m.onBeforeCompile = (sh, r) => { before(sh, r); sh.fragmentShader = sh.fragmentShader.replace(RED_STROKE, 'slate'); };
+    m.customProgramCacheKey = () => key() + '|no-red'; m.needsUpdate = true; } });
+  return n;
+}
+
 /** (ninth pass) beds grounded: a soft contact shade on the paving round each planter (one draw) */
 let shadeTex: T.CanvasTexture | null = null;
 export function bedShadows(beds: { x: [number, number]; z: [number, number] }[], y: number, parent: T.Object3D, name: string) {
