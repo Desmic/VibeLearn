@@ -418,6 +418,8 @@ is a work of intent: made by its wearer or given by a friend.
 
 ### Zip (v15), the arrival
 
+- **He is the hero, and he looks it (Desmic, 22 December 2026).** After a second opinion on a recording: "zip which is our main character looks plain compared to npcs, and I agree we need to work on our main character, give it superhero feels, make skin texture remind player that he is made up of millions of nanobots, all expressive features that we discussed earlier". His body is the one of [THE-STORY](THE-STORY.md) section 3 (human proportions, no ears, a crown of locks, the ring in his chest, living patterns, the scarf); sheets 45 and 49 show it. The home-form text below (the bell torso, the glass face, the rabbit ears) is the earlier body and is kept for its ideas about how the swarm shows. Work: [task ZN1](briefs/task-ZN1.md).
+
 - **Not a courier** (Desmic, 19 December: "I don't think Zip as a courier makes any sense. At all"). The town's word for
   anyone newly come into the world is an **arrival**, and he is "the arrival"; an arrival is the best thing that
   happens in a town where everything else can be had. (The word is Claude's choice under Desmic's go-ahead.)
