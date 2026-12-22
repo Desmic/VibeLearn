@@ -113,8 +113,8 @@ export const PLAY_PAGE = {
 
 /** the town's reaction to the player's own making in the powerful minutes (barks of passers-by; a few, never a script) */
 export const PLAY_TOWN = {
-  made: ['Ha! Look at that!', 'Did the new one say that?', 'Again! Do it again!', 'That is not how kites work.', 'Oh, it has eyes.', 'Somebody write that down.'],
-  bigger: ['WHOA.', 'Mind the roofs!', 'That is a lot of thing.'],
+  made: ['Ha! Look at that!', 'Did the new one say that?', 'Again! Do it again!', 'Is that what you meant? Lovely.', 'Oh, it has eyes.', 'Somebody write that down.'],   // (task LX1)
+  bigger: ['Ha! It listened!', 'Mind the roofs!', 'That is a lot of thing.'],   // (task LX1)
   many: ['How many is that?', 'They are everywhere!'],
   ride: ['He is riding it!', 'Wave! He is waving!'],
 };
@@ -149,7 +149,7 @@ export const PLAY_LINES: Record<string, string> = {
   'page-caught': 'Got it. Mira’s page.',
   'page-miss': 'It went right past. The page wants something that can reach.',
   // after the Warden
-  'lost': '…I can’t. There’s nothing in me.',
+  'lost': '…It won’t come out. I’m still in here.',   // (task LX1)
   'loose': 'Just letters. Blocks of them. Well, blocks are something.',
   'loose-2': 'Letters again. Good for standing on, not much else.',
   'stones': 'Stepping stones. Made of a word I don’t even have.',

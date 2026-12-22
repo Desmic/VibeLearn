@@ -90,7 +90,7 @@ export const INWARD = {
 
 /** what the inward place says and shows (Zip's lines are barks; the place itself never explains) */
 export const INWARD_LINES: Record<string, string> = {
-  open: 'Oh. That’s… me. All of me.',
+  open: 'Oh. That’s… my words. All of them.',   // (task LX1)
   'no-ghost': '',
   thin: '“{w}”. Not sure enough. It bounced.',
   wrong: '',

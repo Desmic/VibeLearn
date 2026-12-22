@@ -43,13 +43,13 @@ export const GAME: GameManifest = {
   // drafts (6 Oct) for Desmic to correct: what a newcomer should be able to tell back, and feel
   intent: {
     story: [
-      { id: 'story-mira', draft: true, text: 'Mira, a friend at the outlook, is taken by the Warden; Zip sets out to get her back.' },
-      { id: 'story-voice', draft: true, text: 'The Warden\'s attack knocks out Zip\'s voice; getting it back, coil by coil, is what lets him speak (and wake the skiff).' },
+      { id: 'story-mira', draft: true, text: 'Mira, the first friend Zip makes, goes with the Warden so that the town keeps its voices; Zip sets out after her.' },   // (task LX1)
+      { id: 'story-voice', draft: true, text: 'The Warden takes Zip\'s speech and leaves him thinking; he crosses the city on met and borrowed words until it comes back.' },   // (task LX1)
       // Desmic, 9 Oct: chasing Mira is the big picture; mending the speech engine is the first arc, then other challenges
             { id: 'story-journey', draft: false, text: 'Getting Mira back is what the journey is about, isle to isle by skiff; mending Zip\'s speech engine along the way is its first part.' },
     ],
     experience: [
-      { id: 'feel-opening', draft: true, text: 'The first minute makes them curious: a strange, lovely world and a robot who is a bit self-aware.' },
+      { id: 'feel-opening', draft: true, text: 'The first minute makes them curious: a strange, lovely world and someone newly made who has just arrived in it.' },   // (task LX1)
       // Desmic, 25 Oct: "the whole game must have a sense of beauty and awe"
       { id: 'feel-awe', draft: false, text: 'Moments of beauty and awe: Zip\'s speech engine is a living neural net, light running through it as it reads, and the dark rest of his voice lights up node by node as it comes back.' },
       // Desmic, 30 Oct: "a beautiful dream is what I'm thinking of"
@@ -57,7 +57,7 @@ export const GAME: GameManifest = {
       { id: 'feel-humour', draft: true, text: 'Zip\'s dry thoughts and the engine\'s mistakes make them smile or laugh.' },
       { id: 'feel-agency', draft: true, text: 'Fixing the engine feels like working it out themselves, not following instructions.' },
       { id: 'feel-flow', draft: true, text: 'They get from story to puzzle without long, lost wandering.' },
-      { id: 'feel-reward', draft: true, text: 'Rewards (stars, new words, a waking skiff) feel earned and make them want the next part.' },
+      { id: 'feel-reward', draft: true, text: 'Rewards (new words, a way opened) feel earned and make them want the next part.' },   // (task LX1)
     ],
   },
   input: ['touch', 'keyboard', 'mouse'],

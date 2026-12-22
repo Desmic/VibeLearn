@@ -39,7 +39,7 @@ export const FIRST_WORDS_LOUD = {
     { id: 'chime', name: 'Chime Isle', flights: ['chime'], stations: ['chime-warmth', 'chime-lock', 'chime-bard', 'chime-knot'], rankAt: ['chime-knot', 'chime-warmth'] },
     { id: 'sky', name: 'The sky again', flights: ['warm'], stations: [] as string[], rankAt: [] as string[] },
   ],
-  text: { stars: 'Stars', optional: 'Optional stars', rank: 'Rank', rankTitle: '{title}  ·  Rank {rank}', words: 'Rare words', sayAt: 'say it at {place}', unfound: 'A stray spark of Zip\'s voice, still out there' },
+  text: { stars: 'Stars', optional: 'Optional stars', rank: 'Rank', rankTitle: '{title}  ·  Rank {rank}', words: 'Rare words', sayAt: 'say it at {place}', unfound: 'Nobody has said this one to Zip yet' },   // (task LX1)
   // ── loud progress, part 3: a rank for each stop's run (C → B → A → S → SSS), by kit/rank.ts. Decided 11 Dec
   // (docs/DECISIONS-20261210.md, "Ranks"): the goal stars set the letter (all of them S, two thirds A, a third B); style,
   // the misfires met there (at most `misfireCap`) and the combos (at most the stop's `comboCap`), lifts it one step at
