@@ -26,7 +26,8 @@ const LOCK = 'E:/Projects/VibeLearn/_scratch_review/gamelock';
 //     holding gamelock-look-<n>. Its frame times, stalls and load times mean nothing: never report a number from one.
 //   a TIMING run (the default, as before): holds gamelock alone. It waits for the look runs to finish; no look run starts while it waits or runs.
 // A look run also waits while the video card's memory is nearly full (6 GB; a lost picture means it ran out).
-const SLOTS = Math.max(1, Number(process.env.VL_LOOK_SLOTS) || 3), VRAM_FULL = Number(process.env.VL_LOOK_VRAM) || 4300;
+const SLOTS = Math.max(1, Number(process.env.VL_LOOK_SLOTS) || 2), VRAM_FULL = Number(process.env.VL_LOOK_VRAM) || 3000;   // (22 Dec 18:27: three windows held 5,527 of 6,144 MiB, so two)
+const cpuBusy = () => { try { return Math.round(Number(String(execSync('powershell -NoProfile -Command "(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter \\"Name=\'_Total\'\\").PercentProcessorTime"', { stdio: ['ignore', 'pipe', 'ignore'], timeout: 15000 })).trim()) || 0); } catch { return -1; } };
 const slot = n => `${LOCK}-look-${n}`, looksOpen = () => { for (let n = 1; n <= SLOTS + 3; n++) if (existsSync(slot(n))) return true; return false; };
 const vramUsed = () => { try { return Number(String(execSync('nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits', { stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000 })).trim().split(/\s+/)[0]) || 0; } catch { return 0; } };
 /** wait for the game lock; returns the function that gives it back. Default: alone (for anything timed). `look`: one of a few shared slots. */
@@ -39,7 +40,10 @@ export async function takeLock(who, log = console.log, { look = process.env.VL_L
     const GAP = Number(process.env.VL_LOOK_GAP) || 20000, lastTimed = () => { let m = 0; for (const f of readdirSync(path.dirname(LOCK))) { const x = /^gamelock-done-(\d{13})-/.exec(f); if (x && +x[1] > m) m = +x[1]; } return m; };
     for (;;) { if (Date.now() - lastTimed() < GAP) { await wait('leaving the look runs a turn'); continue; } try { mkdirSync(LOCK); break; } catch (e) { if (e.code !== 'EEXIST') throw e; await wait('a timing run holds it'); } }
     said = 0; while (looksOpen()) await wait('look runs are finishing');
-    log(hm(), 'lock taken');
+    // other workers' builds load the processor: wait for a quiet moment (two readings under QUIET %), at most 4 minutes, and say what it was
+    const QUIET = Number(process.env.VL_TIMING_CPU) || 45, t0 = Date.now(); let ok = 0, busy = cpuBusy();
+    while (busy >= 0 && ok < 2 && Date.now() - t0 < 240000) { if (busy < QUIET) ok++; else { ok = 0; await sleep(4000); } if (ok < 2) busy = cpuBusy(); }
+    log(hm(), `lock taken; processor ${busy} % busy${busy >= QUIET ? ' (NOT QUIET: others are building; the numbers of this run are doubtful, say so or run it again)' : ''}`);
   } else {
     for (;;) {
       if (existsSync(LOCK)) { await wait('a timing run holds it or waits for it'); continue; }
@@ -50,7 +54,7 @@ export async function takeLock(who, log = console.log, { look = process.env.VL_L
       held = slot(got); log(hm(), `look slot ${got} of ${SLOTS} taken (shared card: the frame times, stalls and load times of this run mean nothing)`); break;
     }
   }
-  let given = false; const give = () => { if (given) return; given = true; renameSync(held, look ? `${LOCK}-lookdone-${Date.now()}-${who}` : `${LOCK}-done-${Date.now()}-${who}`); log(hm(), 'lock given back'); };
+  let given = false; const give = () => { if (given) return; given = true; if (!look) { const b = cpuBusy(); log(hm(), `processor ${b} % busy at the end of the timing run`); } renameSync(held, look ? `${LOCK}-lookdone-${Date.now()}-${who}` : `${LOCK}-done-${Date.now()}-${who}`); log(hm(), 'lock given back'); };
   process.on('exit', give); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));   // (a run cut short gives it back too)
   return give;
 }

@@ -193,7 +193,7 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
   (3) Wait until the area has finished loading (the benchmark does it and says `area ready after N s`; by hand wait for
   `[kit] blossom isle dressed` plus 10 s). (4) `adaptive=0` only on a build with the finishing-chain fix (P0-A item 2): before
   it `adaptive=0`, `draw=lazy` and `capture=1` built the High post 1.5x too wide until a resize. Details: `tools/CHECKS.md`.
-- **22 December (Desmic): two kinds of hold on the PC.** Up to three game windows at once for looking (stills, walks, does-it-work, sound capture: `VL_LOOK=1` or `node tools/lock.mjs look <who> -- <command>`); the game alone for anything timed (`tools/probes/README.md`, "Two kinds of hold"). Never a number from a look run.
+- **22 December (Desmic): two kinds of hold on the PC.** Two game windows at once for looking (stills, walks, does-it-work, sound capture: `VL_LOOK=1` or `node tools/lock.mjs look <who> -- <command>`); the game alone for anything timed (`tools/probes/README.md`, "Two kinds of hold"). Never a number from a look run.
 - **One game instance at a time for anything timed.** In the cloud, wrap every command that opens a browser in
   `flock /tmp/claude-0/game.lock.<1|2|3> …`. On the PC, close the test Chrome you opened before you finish.
 
@@ -243,7 +243,7 @@ The step list is `docs/WORKFLOWS.md` section 5.
 
 - Commit `.env` or any key, or put Desmic's email anywhere public.
 - Delete or overwrite learner data or unrelated work; test on disposable data.
-- Run a timed measurement beside another game instance (22 Dec: up to three windows may share the card for looking only, `tools/probes/README.md`), or leave a test browser running (one left for ~10 h ran the game at a third of
+- Run a timed measurement beside another game instance (22 Dec: two windows may share the card for looking only, `tools/probes/README.md`), or leave a test browser running (one left for ~10 h ran the game at a third of
   its speed).
 - Work around a tool or network denial: report it instead.
 - Read browser storage or chat data with diagnostics. `tools/diag` reads log folders only.
