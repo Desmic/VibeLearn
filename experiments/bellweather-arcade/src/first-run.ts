@@ -230,38 +230,6 @@ export function buildFirstRun(o: FirstRunOpts) {
   // the veil's opacity is driven by the run's own clock (CSS transitions do not run in every capture mode)
   let veilK = 0, veilTo = 0, veilRate = 1 / .9; const labLines: { el: HTMLElement; k: number; secs?: number /* (task GT1) */ }[] = [];
   const setVeil = (to: number, secs: number, colour?: string) => { if (colour) veil.style.background = colour; veilTo = to; veilRate = 1 / Math.max(.05, secs); };
-  const toGate = () => {
-    const C = GW.cross, z = o.zip(); holdPlayer(); if (near.on) { near.on = false; near.drift = false; near.pending = false; faceUntil = 0; setLens(null); clearOf(null); }   // (task GT1)
-    crossDir.set(C.to[0] - z.x, 0, C.to[1] - z.z).normalize(); crossFrom.copy(z); crossT = 0; openAt = -1; glideFrom(C.glide); strollTo(C.to[0], C.to[1], C.speed, false);   // (task GT1)
-    o.teleport(z.x, z.z, Math.atan2(-crossDir.x, -crossDir.z)); later(C.at, () => setVeil(1, C.white, '#fff'));   // (task GT1)
-    later(C.at + C.white + .1, () => {   // (task GT1)
-      o.enterIsland(o.isle.cameraBlockers); clearIsle(); const Wk = GW.walk;   // (task GT1)
-      o.scene.traverse(x => { if (x.userData.fade && Math.hypot(x.position.x - o.isle.gateAt.x, x.position.z - o.isle.gateAt.z) < .1) x.userData.shotSubject = true; });   // (task GT1) the Gate is in the picture in all of these: it never thins out for the lens
-      o.teleport(Wk.from[0], Wk.from[1], Math.atan2(-(Wk.to[0] - Wk.from[0]), -(Wk.to[1] - Wk.from[1]))); crossT = -1; phase = 'gate'; gateT = 0; strollTo(Wk.to[0], Wk.to[1], Wk.speed, true);   // (task GT1)
-      o.zipLook?.(o.isle.gateAt.clone().setY(o.zip().y + 2.9)); later(GW.light.at, () => setVeil(0, GW.light.down)); later(GW.shots[1].at - .3, () => express('wonder', .8)); later(GW.shots[2].at, () => express(null, 1.4));   // (task GT1)
-    });
-  };
-  /** (task PL4) nothing of the old game at the Gate: the notice boards and their lights, the satchel's pedestal, the relay,
-   *  the face and the painted view in the arch, Mira's left lantern, the stray sparks; the arch itself and the isle stay */
-  const clearIsle = () => {
-    const isle = o.scene.getObjectByName('blossom-isle-greybox');
-    // kept: the ground and rock under it (its first two), the trees, the hedges, the arch's group; the rest is the old game's
-    const kids = isle?.children ?? [];
-    const keep = (x: T.Object3D, i: number) => i < 2 || (x.userData.fade && (x.userData.fade.y1 === 3.2 || x.userData.fade.halfW === 1.9)) || ((x as T.Mesh).isMesh && ((x as T.Mesh).geometry as T.BoxGeometry).parameters?.width === 8);
-    kids.forEach((c, i) => { if (!keep(c, i)) c.visible = false; });
-    o.scene.traverse(x => { if (/^(left-lantern|finds|light-flight|gate-puzzle)$/.test(x.name)) x.visible = false; });
-  };
-  const ask = () => { if (asked) return; asked = true;
-    // (task WO1) if he has said nothing since his voice came back, this answer is the first thing he says aloud
-    const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const first = aloudArmed, gAt = o.isle.gateAt.clone().setY(o.zip().y); aloud(gAt, () => { const a = o.bark('gate_ask', 'answer', 2.4); void first; answerT = 0; o.zipLook?.(null);   // (task GT1)
-      later(Math.max(GW.dark, a + 3), () => { setVeil(1, .9, '#000'); /* (task GT1) */ phase = 'end'; quietTo = 1; quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
-        // (round 2, FL1) the lab's own shot (a monitor in a dim room, the two lines in it) in place of the text over black
-        const LAB = (window as unknown as { __vlLab?: { play?: (id?: string) => void; onDone?: (() => void) | null; playing?: boolean } }).__vlLab;
-        if (LAB?.play && !/[?&]lab=0\b/.test(location.search)) { later(1, () => { inLab = true; LAB.onDone = () => { labDone = true; lastPicture(); }; LAB.play!(); }); /* (task GT1) */ return; }
-        F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }, gAt); }); };
-
-  let labDone = false;
-  // (round 2, ZC4) Zip's named faces, and a near lens on his face for the two moments that need it read (the first making;
   // (task GT1, AV4-G01: the Gate was a cut to a bright wide that then held 15 s with nothing moving) the crossing and the arrival are one
   // sequence (F.gate), and the player is held in it: he walks on into the light, the light goes down on him walking up to the Gate, the
   // lens goes with him, comes round to his face, and stands behind him for the two of them when it speaks
@@ -287,6 +255,44 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (crossT >= 0) { const C = GW.cross; side.set(-crossDir.z, 0, crossDir.x); gateV.pos.copy(crossFrom).lerp(z, .8).addScaledVector(crossDir, -C.back).addScaledVector(side, C.side).setY(z.y + C.up); gateV.look.copy(z).addScaledVector(crossDir, 5).setY(z.y + C.lookUp); set('cross', C.lens, true); return gateV; }   // (task GT1)
     return null; };   // (task GT1)
   let answerT = -1, wideAt = 0;   // (task GT1) s since his answer began
+  const toGate = () => {
+    const C = GW.cross, z = o.zip(); holdPlayer(); if (near.on) { near.on = false; near.drift = false; near.pending = false; faceUntil = 0; setLens(null); clearOf(null); }   // (task GT1)
+    crossDir.set(C.to[0] - z.x, 0, C.to[1] - z.z).normalize(); crossFrom.copy(z); crossT = 0; openAt = -1; glideFrom(C.glide); strollTo(C.to[0], C.to[1], C.speed, false);   // (task GT1)
+    o.teleport(z.x, z.z, Math.atan2(-crossDir.x, -crossDir.z)); later(C.at, () => setVeil(1, C.white, '#fff'));   // (task GT1)
+    later(C.at + C.white + .1, () => {   // (task GT1)
+      o.enterIsland(o.isle.cameraBlockers); clearIsle(); const Wk = GW.walk;   // (task GT1)
+      o.scene.traverse(x => { if (x.userData.fade && Math.hypot(x.position.x - o.isle.gateAt.x, x.position.z - o.isle.gateAt.z) < .1) x.userData.shotSubject = true; });   // (task GT1) the Gate is in the picture in all of these: it never thins out for the lens
+      o.teleport(Wk.from[0], Wk.from[1], Math.atan2(-(Wk.to[0] - Wk.from[0]), -(Wk.to[1] - Wk.from[1]))); crossT = -1; phase = 'gate'; gateT = 0; strollTo(Wk.to[0], Wk.to[1], Wk.speed, true);   // (task GT1)
+      o.zipLook?.(o.isle.gateAt.clone().setY(o.zip().y + 2.9)); later(GW.light.at, () => setVeil(0, GW.light.down)); later(GW.shots[1].at - .3, () => express('wonder', .8)); later(GW.shots[2].at, () => express(null, 1.4));   // (task GT1)
+    });
+  };
+  /** (task GT1, AV4-G03) the lab's shot over: not black but him, gone through the Gate and going on, not knowing; the world's sound back, the name over the picture as it holds */
+  const lastPicture = () => { const L = GW.last; const ll = document.querySelector<HTMLElement>('.vl-lab-layer'); if (ll) ll.style.display = 'none'; inLab = false; endT = 0;   // (task GT1)
+    o.host.classList.add('cutscene'); o.teleport(L.from[0], L.from[1], Math.atan2(-(L.to[0] - L.from[0]), -(L.to[1] - L.from[1]))); o.zipLook?.(null); strollTo(L.to[0], L.to[1], L.speed, true);   // (task GT1)
+    setVeil(0, L.up); quietTo = 0; quietRate = 1 / 2.5; o.music?.hold?.(1, 2.5);   // (task GT1)
+    const n = document.createElement('div'); n.style.cssText = 'opacity:0;font-family:Fraunces,Georgia,serif;font-weight:600;color:#fffaf0;text-shadow:0 2px 22px #ffcf7a99,0 2px 5px #0009;line-height:1.15'; n.innerHTML = `<div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(#1a1030d9,#1a103099 24%,#1a103000 56%)"></div><div style="font-size:clamp(34px,11vh,104px)">${L.name[0]}</div><div style="font-size:clamp(15px,4.2vh,40px);letter-spacing:.04em;margin-top:.25em">${L.name[1]}</div>`;   // (task GT1)
+    later(L.nameAt, () => { labBox.style.justifyContent = 'flex-start'; labBox.style.paddingTop = '9vh'; labBox.appendChild(n); labLines.push({ el: n, k: 0, secs: L.nameIn }); }); };   // (task GT1)
+  /** (task PL4) nothing of the old game at the Gate: the notice boards and their lights, the satchel's pedestal, the relay,
+   *  the face and the painted view in the arch, Mira's left lantern, the stray sparks; the arch itself and the isle stay */
+  const clearIsle = () => {
+    const isle = o.scene.getObjectByName('blossom-isle-greybox');
+    // kept: the ground and rock under it (its first two), the trees, the hedges, the arch's group; the rest is the old game's
+    const kids = isle?.children ?? [];
+    const keep = (x: T.Object3D, i: number) => i < 2 || (x.userData.fade && (x.userData.fade.y1 === 3.2 || x.userData.fade.halfW === 1.9)) || ((x as T.Mesh).isMesh && ((x as T.Mesh).geometry as T.BoxGeometry).parameters?.width === 8);
+    kids.forEach((c, i) => { if (!keep(c, i)) c.visible = false; });
+    o.scene.traverse(x => { if (/^(left-lantern|finds|light-flight|gate-puzzle)$/.test(x.name)) x.visible = false; });
+  };
+  const ask = () => { if (asked) return; asked = true;
+    // (task WO1) if he has said nothing since his voice came back, this answer is the first thing he says aloud
+    const s = o.bark('gate_ask', 'start', 2.4); later(Math.max(2.4, s) + .5, () => { const first = aloudArmed, gAt = o.isle.gateAt.clone().setY(o.zip().y); aloud(gAt, () => { const a = o.bark('gate_ask', 'answer', 2.4); void first; answerT = 0; o.zipLook?.(null);   // (task GT1)
+      later(Math.max(GW.dark, a + 3), () => { setVeil(1, .9, '#000'); /* (task GT1) */ phase = 'end'; quietTo = 1; quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
+        // (round 2, FL1) the lab's own shot (a monitor in a dim room, the two lines in it) in place of the text over black
+        const LAB = (window as unknown as { __vlLab?: { play?: (id?: string) => void; onDone?: (() => void) | null; playing?: boolean } }).__vlLab;
+        if (LAB?.play && !/[?&]lab=0\b/.test(location.search)) { later(1, () => { inLab = true; LAB.onDone = () => { labDone = true; lastPicture(); }; LAB.play!(); }); /* (task GT1) */ return; }
+        F.end.lab.forEach(([who, text], i) => later(2 + i * F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }, gAt); }); };
+
+  let labDone = false;
+  // (round 2, ZC4) Zip's named faces, and a near lens on his face for the two moments that need it read (the first making;
   // the loss after the Warden takes the words): ~1.3 m off, face-on, about two seconds, then the lens goes back
   const express = (n: string | null, s?: number) => (window as unknown as { __vlZipV3?: { express?: (n: string | null, s?: number) => void } | null }).__vlZipV3?.express?.(n, s);
   const faceV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 }; let faceUntil = 0; const faceTo = new T.Vector3();
@@ -295,12 +301,6 @@ export function buildFirstRun(o: FirstRunOpts) {
     // The first creation moves. Play holds its two-shot on the game clock until Zip walks away.
     if (phase === 'play') {
       const maker = play() as { frameMaking?: (shot: Shot) => boolean } | null;
-  /** (task GT1, AV4-G03) the lab's shot over: not black but him, gone through the Gate and going on, not knowing; the world's sound back, the name over the picture as it holds */
-  const lastPicture = () => { const L = GW.last; const ll = document.querySelector<HTMLElement>('.vl-lab-layer'); if (ll) ll.style.display = 'none'; inLab = false; endT = 0;   // (task GT1)
-    o.host.classList.add('cutscene'); o.teleport(L.from[0], L.from[1], Math.atan2(-(L.to[0] - L.from[0]), -(L.to[1] - L.from[1]))); o.zipLook?.(null); strollTo(L.to[0], L.to[1], L.speed, true);   // (task GT1)
-    setVeil(0, L.up); quietTo = 0; quietRate = 1 / 2.5; o.music?.hold?.(1, 2.5);   // (task GT1)
-    const n = document.createElement('div'); n.style.cssText = 'opacity:0;font-family:Fraunces,Georgia,serif;font-weight:600;color:#fffaf0;text-shadow:0 2px 22px #ffcf7a99,0 2px 5px #0009;line-height:1.15'; n.innerHTML = `<div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(#1a1030d9,#1a103099 24%,#1a103000 56%)"></div><div style="font-size:clamp(34px,11vh,104px)">${L.name[0]}</div><div style="font-size:clamp(15px,4.2vh,40px);letter-spacing:.04em;margin-top:.25em">${L.name[1]}</div>`;   // (task GT1)
-    later(L.nameAt, () => { labBox.style.justifyContent = 'flex-start'; labBox.style.paddingTop = '9vh'; labBox.appendChild(n); labLines.push({ el: n, k: 0, secs: L.nameIn }); }); };   // (task GT1)
       return maker?.frameMaking?.(faceV) ? faceV : null;
     }
     if (performance.now() / 1000 > faceUntil) { if (near.on) { near.on = false; near.drift = false; faceV.rate = 3; setLens(null); clearOf(null); } return null; }

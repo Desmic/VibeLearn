@@ -1436,8 +1436,8 @@ Object.defineProperty(window,'__arcade',{value:{
 // (task DX1) why he cannot move, asked of the game when wanted; and the flight recorder (does nothing without ?trace=1)
 (window as any).__vlDebug.held=buildHeld({scene,zip:()=>zip.position,walkable:(x,z)=>walkable(new T.Vector3(x,(standingY0+groundLift),z)),solidsNear:facade.solidsNear,push:()=>pushOn?[pushX,pushZ]:null,lastPush:()=>pushX||pushZ?[pushX,pushZ]:null,paused:()=>paused,testHold:()=>testHold,looping:()=>captureMode?'capture=1 stops the game\'s loop: only a test\'s simulate() moves it':!raf&&!paused?'no frame is scheduled':null,hitStop:()=>hitStop.holding,ride:()=>!!ridePos,camHeld:()=>!!camOverride,dragging:()=>!!dragging,story:()=>story,guide:()=>guide,title:()=>!!title?.active,closeIn:()=>ciSaved});
 wireTrace({renderer,scene,camera,host:appHost,clock:()=>({t:elapsed,frame:frames}),zip:()=>zip.position,story:()=>story,guide:()=>guide,title:()=>!!title?.active,paused:()=>paused,ride:()=>!!ridePos});
-applyLens();zoom=startZoom();
 
+applyLens();zoom=startZoom();
 cameraUpdate(1);updateLocation();
 // The player switched to the fast card since the last visit (kit/gpu-hint.ts cardChanged): say so once (after the
 // reloads below) and choose the tier again for it, instead of keeping the one chosen for the built-in chip
@@ -1450,13 +1450,13 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
   const bench=await autoBenchmark(renderer,scene,camera);(window as any).__vlAutoBench=bench;
   if(bench.tier!==gfx.tier){const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&auto=${bench.tier}`;else{const u=new URL(location.href);u.searchParams.set('auto',bench.tier);location.replace(u.toString())}await new Promise(()=>{});}
 }
-render();get('loading').hidden=true;gate?.open();warmZipFade();if(shadowWarmer)void shadowWarmer.warm().then(r=>{(window as any).__vlShadowWarm=r});
 // (task FZ1, AV4-F01) once more, all together, just before the first picture: what arrived since the compile above changed
 // materials (the city's sky probe gives its own an environment, the court repaints what came in, on timers), and the first
 // picture then built some forty programs one after another, up to a second each (20 s); asked for together the card builds them
 // side by side. Timers that are due run first; asked again until nothing new is wanted (12 s at most)
 if(paintedStudy&&post)for(let had=-1,until=performance.now()+12000;performance.now()<until;){await new Promise(r=>setTimeout(r,0));sweepFaders(performance.now());/* (asked by task LD1: people's fading look, so its programs are asked for here too) */const prev=renderer.getRenderTarget(),n=()=>renderer.info.programs?.length??0;try{renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);if(n()===had){await job;break}had=n();await Promise.race([job,new Promise(r=>setTimeout(r,8000))])}catch{renderer.setRenderTarget(prev);break}}
 performance.mark('vl:linked');
+render();get('loading').hidden=true;gate?.open();warmZipFade();if(shadowWarmer)void shadowWarmer.warm().then(r=>{(window as any).__vlShadowWarm=r});
 performance.mark('vl:first frame');
 {let t:string|null=null;try{t=localStorage.getItem('bellweather.gpu.toast');if(t)localStorage.removeItem('bellweather.gpu.toast')}catch{}
  if(t){const el=document.createElement('div');el.className='gpu-toast';el.setAttribute('role','status');el.textContent=GPU_TEXT.nowOn(t);appHost.appendChild(el);setTimeout(()=>el.remove(),6000)}}

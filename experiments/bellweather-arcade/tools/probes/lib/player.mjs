@@ -69,9 +69,9 @@ export async function openGame({ root, out, size = '844x390', query = {}, trace 
   q.delete('film'); for (const [k, v] of Object.entries({ ...LEVEL, ...(trace ? { trace: 1 } : {}), ...query })) if (v === null) q.delete(k); else q.set(k, v);
 
   const browser = await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', ...offlineChromeArgs] });
-  const quit = async () => { await browser.close().catch(() => {}); };
+  const quit = async () => { for (const c of browser.contexts()) await c.close().catch(() => {}); /* (a recording is written when its context closes) */ await browser.close().catch(() => {}); };
   try {
-    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch, ...(process.env.VL_VIDEO ? { recordVideo: { dir: process.env.VL_VIDEO, size: { width, height } } } : {}) });   // (VL_VIDEO=<folder>: a silent .webm of the whole run, for showing; a look run, never a timing)
     await ctx.setOffline(true);
     await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://gpu.test') return r.abort(); const f = path.resolve(folder, '.' + (u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname))); return f.startsWith(folder + path.sep) && existsSync(f) && statSync(f).isFile() ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
     const page = await ctx.newPage(); page.setDefaultTimeout(60000);
