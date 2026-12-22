@@ -222,6 +222,7 @@ Use motion footage and game audio when available. Record the build, time range a
 | A blind run | `experiments/bellweather-arcade/tools/AI-PLAYTEST.md` |
 | The design changed | The design document itself (`WORLD-BIBLE`, `IN-WORLD-INTERFACE`, `DUEL-OF-WORDS`, …), and its copy in the claude.ai Project |
 | A new tool | `tools/checks.json` (kitcheck fails on an unlisted tool) |
+| A defect is found, fixed or turns out a false alarm (22 Dec) | With its id, build, time, evidence and status, as `experiments/bellweather-arcade/qa/README.md` describes: in the reviewer's list or the worker's notes; never move a `quality/` folder a list points into |
 | A workflow changed | This page, and its copy `claude/workflows.md` in the claude.ai Project |
 
 Write for a reader who was not there: full sentences, the build id, before -> after numbers, the tester's own words,
