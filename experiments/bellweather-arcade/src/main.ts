@@ -1,3 +1,5 @@
+import { titleFirst } from './title-first';   // (task FZ1) first: the title, or the lab's lines on black, up and painted before anything is built
+import './film/lab-first';import './first-paint';
 import './city/duel.css';
 import { buildTownsperson } from './townsfolk-rig';
 import { buildTownPerson } from './people/town-people';
@@ -112,8 +114,8 @@ import { CAMERA_ROOM, roomySlip, stepSlip } from './kit/camera-room';
 import { slideAlong } from './kit/collide-slide';
 import { shoulderState, stepShoulder, shoulderTurn, pickSlide, stepSlide, figureGap, SHOULDER } from './kit/framing';
 import { lazyFollowState, stepLazyFollow, shoulderOffset, LAZY_FOLLOW } from './kit/steady-follow';
-import { drawFrame, walkStats } from './kit/world-walk';
 import { buildHeld } from './held';import { wireTrace } from './trace-wire';   // (task DX1: __vlDebug.held(), ?trace=1)
+import { drawFrame, walkStats } from './kit/world-walk';
 /** (task P1-Y3, blind run 53: "the camera kept swinging around on its own after I walked") the view turns by itself at most 30 degrees: the
  *  slow follow round behind the walk follows only a push within 30 degrees of the view's forward (it followed up to 57) */const LAZY_P1Y3={...LAZY_FOLLOW,within:Math.PI/6};
 const gfx=quality();
@@ -151,6 +153,7 @@ const renderer=await (async()=>{
   l.querySelector('button')!.addEventListener('click',()=>location.reload());
   throw new Error('no WebGL context (shown to the player)');
 })();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.domElement.setAttribute('aria-label','Explore the Bellweather garden arcade');worldElement.appendChild(renderer.domElement);
+gpuLabel();   // (task FZ1) the card's name is read now, while nothing is queued on it: asked 1.5 s later it waited 3.5 s for every shader in the queue
 // the benchmark's render-target memory estimate (kit/bench.ts): every target drawn into from here on
 const benchTargets=new URLSearchParams(location.search).get('bench')?trackTargets(renderer):null;
 
@@ -238,7 +241,7 @@ const zipHeroLoad=ZIP_HERO?loadZipHero():null;
 // (task ZC1) Zip v3 (the default since 20 Dec; ?zip=v3 still names him): on every tier (Low draws his patterns without the cells); the usual Zip stands in if he fails to load
 const zipV3Load=ZIP_V3?(ZIP_PICK==='v3'?loadZipV3(undefined,gfx.tier==='low'):loadZipV4(undefined,gfx.tier==='low')):null;
 try { townRoot=await buildWorld(scene) ?? null; }
-catch(error){get('loading').textContent='The study could not load its asset. Reload to retry.';throw error;}
+catch(error){/* (task FZ1: `held` shows it over the lab's black) */get('loading').dataset.held='1';get('loading').textContent='The game could not load. Reload to try again.';throw error;}
 
 // All camera solids in this study are static. Cache conservative world bounds
 // so each orbit ray only tests detailed geometry it could actually reach.
@@ -1430,11 +1433,11 @@ Object.defineProperty(window,'__arcade',{value:{
     return result;
   }
 }});
-
 // (task DX1) why he cannot move, asked of the game when wanted; and the flight recorder (does nothing without ?trace=1)
 (window as any).__vlDebug.held=buildHeld({scene,zip:()=>zip.position,walkable:(x,z)=>walkable(new T.Vector3(x,(standingY0+groundLift),z)),solidsNear:facade.solidsNear,push:()=>pushOn?[pushX,pushZ]:null,lastPush:()=>pushX||pushZ?[pushX,pushZ]:null,paused:()=>paused,testHold:()=>testHold,looping:()=>captureMode?'capture=1 stops the game\'s loop: only a test\'s simulate() moves it':!raf&&!paused?'no frame is scheduled':null,hitStop:()=>hitStop.holding,ride:()=>!!ridePos,camHeld:()=>!!camOverride,dragging:()=>!!dragging,story:()=>story,guide:()=>guide,title:()=>!!title?.active,closeIn:()=>ciSaved});
 wireTrace({renderer,scene,camera,host:appHost,clock:()=>({t:elapsed,frame:frames}),zip:()=>zip.position,story:()=>story,guide:()=>guide,title:()=>!!title?.active,paused:()=>paused,ride:()=>!!ridePos});
 applyLens();zoom=startZoom();
+
 cameraUpdate(1);updateLocation();
 // The player switched to the fast card since the last visit (kit/gpu-hint.ts cardChanged): say so once (after the
 // reloads below) and choose the tier again for it, instead of keeping the one chosen for the built-in chip
@@ -1448,10 +1451,16 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
   if(bench.tier!==gfx.tier){const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&auto=${bench.tier}`;else{const u=new URL(location.href);u.searchParams.set('auto',bench.tier);location.replace(u.toString())}await new Promise(()=>{});}
 }
 render();get('loading').hidden=true;gate?.open();warmZipFade();if(shadowWarmer)void shadowWarmer.warm().then(r=>{(window as any).__vlShadowWarm=r});
+// (task FZ1, AV4-F01) once more, all together, just before the first picture: what arrived since the compile above changed
+// materials (the city's sky probe gives its own an environment, the court repaints what came in, on timers), and the first
+// picture then built some forty programs one after another, up to a second each (20 s); asked for together the card builds them
+// side by side. Timers that are due run first; asked again until nothing new is wanted (12 s at most)
+if(paintedStudy&&post)for(let had=-1,until=performance.now()+12000;performance.now()<until;){await new Promise(r=>setTimeout(r,0));sweepFaders(performance.now());/* (asked by task LD1: people's fading look, so its programs are asked for here too) */const prev=renderer.getRenderTarget(),n=()=>renderer.info.programs?.length??0;try{renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);if(n()===had){await job;break}had=n();await Promise.race([job,new Promise(r=>setTimeout(r,8000))])}catch{renderer.setRenderTarget(prev);break}}
+performance.mark('vl:linked');
 performance.mark('vl:first frame');
 {let t:string|null=null;try{t=localStorage.getItem('bellweather.gpu.toast');if(t)localStorage.removeItem('bellweather.gpu.toast')}catch{}
  if(t){const el=document.createElement('div');el.className='gpu-toast';el.setAttribute('role','status');el.textContent=GPU_TEXT.nowOn(t);appHost.appendChild(el);setTimeout(()=>el.remove(),6000)}}
-if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')){const saved=save.loadVerified();story.titleView(true);title=buildTitle({host:appHost,resume:saved?PLACE[saved.at]:null,onContinue:()=>{story.titleView(false);if(saved)story.start(saved.at)},onStart:()=>{story.titleView(false);save.clear();story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}else story?.start();
+if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')){const saved=save.loadVerified();if(titleFirst){/* (task FZ1) it has been up since the page opened; a press made meanwhile is answered now */title=titleFirst.title;story.titleView(true);titleFirst.ready({start:()=>{story.titleView(false);save.clear();story.start()},resume:at=>{story.titleView(false);story.start(at)},settings:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}else{story.titleView(true);title=buildTitle({host:appHost,resume:saved?PLACE[saved.at]:null,onContinue:()=>{story.titleView(false);if(saved)story.start(saved.at)},onStart:()=>{story.titleView(false);save.clear();story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}}else story?.start();
 performance.mark(title?'vl:title interactive':'vl:play started');
 schedule();
 

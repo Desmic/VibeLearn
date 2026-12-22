@@ -10,7 +10,9 @@ import { LAB_WHO } from './worlds/first-words-lab';
 
 interface Opts { host: HTMLElement; onStart: () => void; resume?: string | null; onContinue?: () => void; onGraphics: () => void; reduced: () => boolean;
   /** say an operator's line aloud, if it has a clip: seconds it lasts (0: silent, the typed line alone) */
-  speak?: (who: string, text: string) => number }
+  speak?: (who: string, text: string) => number;
+  /** (task FZ1) the game behind it is still being built and holds the page for seconds at a time: no glitches (one would stand frozen), and a start leaves at once */
+  early?: () => boolean }
 
 // Original operators: Gus (hoodie, headset) and Pim (bun, glasses on head).
 const CHATS: [string, string][][] = [
@@ -117,7 +119,7 @@ export function buildTitle(o: Opts) {
 
   // glitches: bands of the menu drop out and Zip's world shows through
   const glitch = (strong = false) => {
-    if (!active) return; const bands = [];
+    if (!active || o.early?.()) return; const bands = [];
     for (let i = 0; i < (strong ? 7 : 3 + (Math.random() * 3 | 0)); i++) { const a = Math.random() * 92, h = 2 + Math.random() * (strong ? 14 : 7); bands.push(`transparent ${a}%, transparent ${a + h}%`); }
     root.style.setProperty('--glitch-mask', `linear-gradient(to bottom, ${bandsToStops(bands)})`);
     root.classList.add('glitch'); sfx.glitch();
@@ -131,6 +133,7 @@ export function buildTitle(o: Opts) {
   root.querySelector('.title-menu')!.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest('button'); if (!b || starting) return; e.stopPropagation(); sfx.tap();
     const act = b.dataset.act;
+    if ((act === 'start' || act === 'continue') && o.early?.()) { starting = true; stop(); if (act === 'continue') o.onContinue?.(); else o.onStart(); return; }
     if ((act === 'start' || act === 'continue') && !lab) {
       // the world is already there: the menu fades, and his eye opens on it
       starting = true; root.classList.add('leaving'); sfx.whoosh();

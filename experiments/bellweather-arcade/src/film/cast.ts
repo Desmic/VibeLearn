@@ -314,16 +314,44 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     return { off: offShot.size, faces: [...seenFixed.entries()].map(([w, n]) => w + (n > 1 ? 'x' + n : '')).join(' ') };
   }
 
-  // built now, under the black of board 1: the gathering, and every shader the film will need (no stall at a cut)
+  // built now, under the black of board 1: the gathering, and every shader the film will need (no stall at a cut).
+  // (task FZ1, AV4-F06: his body, eyes and head stopped the film twice for two seconds as the light built him.) Built for where
+  // the scene is really drawn (the post's target: a program made for the screen is another program), linked beside the page, and
+  // for both states his materials can be in: as they are, and as the game's own fade by the lens makes them (its alphaHash copies)
   g.zip.position.set(here.x, here.y, here.z); g.zip.rotation.y = 0; g.zip.updateMatrixWorld(true);
   buildGather();
+  let linked = false, over = false;
   {
-    const vis: [T.Object3D, boolean][] = [];
-    const show = (o: T.Object3D) => { vis.push([o, o.visible]); o.visible = true; };
-    for (const a of all) show(a.p.root); show(bridge.root); show(tower.root); for (const c of carriers) show(c.m); show(g.zip);
-    bridge.k = 1; tower.k = 1;
-    try { g.renderer.compile(g.scene, g.camera); } catch (e) { console.warn('[film] compile', e); }
-    bridge.k = 0; tower.k = 0; for (const [o, v] of vis) o.visible = v;
+    const post = W.__vlPost as { ao?: { beautyRenderTarget?: T.WebGLRenderTarget } | null; composer?: { readBuffer: T.WebGLRenderTarget } } | null;
+    const target = post ? post.ao?.beautyRenderTarget ?? post.composer?.readBuffer ?? null : null;
+    const faded = new Map<T.Material, T.Material>(), fade = (m: T.Material) => { let c = faded.get(m); if (!c) { c = m.clone(); c.alphaHash = true; faded.set(m, c); } return c; };
+    // a linked program still stops the frame that first uses it (three reads its uniforms, the card makes its own copy: 60 ms
+    // each, six for him), so each is used once here: one picture nobody sees, his and the film's things all shown and unculled
+    const drawOnce = (swap: boolean) => {
+      const was: (() => void)[] = [], r = g.renderer, sm = r.shadowMap, auto = sm.autoUpdate, need = sm.needsUpdate, rt = r.getRenderTarget();
+      const seen = (o: T.Object3D) => { for (let q: T.Object3D | null = o; q; q = q.parent) if (!q.visible) return false; return true; };
+      const lamps: T.Object3D[] = []; for (const top of [root, g.zip]) top.traverse(o => { if ((o as T.Light).isLight && o.visible && !seen(o)) lamps.push(o); });
+      for (const o of lamps) { o.visible = false; was.push(() => { o.visible = true; }); }   // (another number of lights is another set of programs)
+      for (const top of [root, g.zip]) top.traverse(o => {
+        if ((o as T.Light).isLight) return;
+        const v = o.visible, c = o.frustumCulled; o.visible = true; o.frustumCulled = false; was.push(() => { o.visible = v; o.frustumCulled = c; });
+        const m = o as T.Mesh; if (swap && top === g.zip && m.isMesh && m.material) { const old = m.material; m.material = Array.isArray(old) ? old.map(fade) : fade(old); was.push(() => { m.material = old; }); }
+      });
+      try { sm.autoUpdate = false; sm.needsUpdate = false; r.setRenderTarget(target); r.render(g.scene, g.camera); }
+      finally { r.setRenderTarget(rt); sm.autoUpdate = auto; sm.needsUpdate = need; for (const f of was.reverse()) f(); }
+    };
+    // (asked of the things themselves: warmVariants draws on stand-ins made with Object.create, and over the whole scene that gave
+    // each of its drawables a hidden class of its own, so every later walk and draw of the scene cost up to twice as much, for good)
+    const ask = (top: T.Object3D, swap: boolean) => {
+      const r = g.renderer, rt = r.getRenderTarget(), was: (() => void)[] = [];
+      if (swap) top.traverse(o => { const m = o as T.Mesh; if (m.isMesh && m.material) { const old = m.material; m.material = Array.isArray(old) ? old.map(fade) : fade(old); was.push(() => { m.material = old; }); } });
+      try { r.setRenderTarget(target); return top === g.scene ? r.compileAsync(g.scene, g.camera) : r.compileAsync({ traverse: (f: (o: T.Object3D) => void) => top.traverse(f), traverseVisible: () => {} } as unknown as T.Scene, g.camera, g.scene); }   // (his lamps are the scene's: counted once)
+      finally { r.setRenderTarget(rt); for (const f of was) f(); }
+    };
+    void Promise.all([
+      ask(g.scene, false),   // (the whole place: what changed since loading is asked for together too)
+      ask(g.zip, true),
+    ]).then(() => { if (!over) { drawOnce(false); drawOnce(true); } }).catch(e => console.warn('[film] warm', e)).finally(() => { linked = true; });
   }
 
   // one-shot cues, by id, fired as the clock passes them (a seek fires none it jumps over by more than a moment)
@@ -332,6 +360,8 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
 
   return {
     handover: C.handover,
+    /** every program the film draws with is on the card */
+    get linked() { return linked; },
     board,
     anchor(name: string) { return anchors[name] ?? null; },
     faces,
@@ -354,7 +384,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     tick,
     jump(t: number) { lastT = t - 1; for (const id of [...fired]) fired.delete(id); },
     /** the film is over: its people and things go; the court's own glass man is back; Zip whole, scarf on, the cut lifted */
-    end() {
+    end() { over = true;
       g.renderer.toneMappingExposure = exposure; v3()?.look(null);
       for (const a of all) { a.p.root.visible = false; a.p.act = null; }
       for (const o of signs) o.visible = true; root.visible = false; const wd = warden(); if (wd) wd.visible = wardenWas; const pl = play(); if (pl) pl.visible = playWas;

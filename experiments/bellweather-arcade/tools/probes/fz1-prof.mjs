@@ -1,0 +1,10 @@
+// (task FZ1) reads load.cpuprofile: node tools/probes/fz1-prof.mjs <file> [from ms] [to ms]: where the main thread was, by the game's own function nearest the work, and by the last call
+import { readFileSync } from 'node:fs';
+const [f, from = '0', to = '1e9'] = process.argv.slice(2), P = JSON.parse(readFileSync(f, 'utf8')), N = new Map(P.nodes.map(n => [n.id, n])); for (const n of P.nodes) for (const c of n.children ?? []) N.get(c).up = n;
+const name = n => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.split('/').slice(-2).join('/')}:${n.callFrame.lineNumber + 1}`, skip = /three\.(module|core)|^\((program|idle|garbage|root)/;
+let t = P.startTime; const self = {}, own = {}, incl = {}, sec = {}; let busy = 0;
+P.samples.forEach((id, i) => { t += P.timeDeltas[i]; const ms = P.timeDeltas[i] / 1000, at = (t - P.startTime) / 1000; if (at < +from || at > +to) return; const n = N.get(id), nm = n.callFrame.functionName; if (nm === '(idle)') return; busy += ms;
+  self[name(n)] = (self[name(n)] ?? 0) + ms; let q = n, seen = new Set(), first = null; for (; q; q = q.up) { const k = name(q); if (!seen.has(k)) { seen.add(k); incl[k] = (incl[k] ?? 0) + ms; } if (!first && !skip.test(k) && q.callFrame.url && !/three/.test(q.callFrame.url)) first = k; } first ??= '(three or browser alone) ' + nm; own[first] = (own[first] ?? 0) + ms; const S = Math.floor(at / 1000); (sec[S] ??= {})[first] = (sec[S][first] ?? 0) + ms; });
+const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `  ${v.toFixed(0).padStart(6)} ms ${k}`).join('\n');
+console.log('busy', busy.toFixed(0), 'ms'); console.log('last call:\n' + top(self, 25)); console.log("the game's nearest function:\n" + top(own, 45)); console.log('with all under it:\n' + top(incl, 60));
+console.log('each second:'); for (const [s, o] of Object.entries(sec)) console.log(`  ${s} s: ` + Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${v.toFixed(0)} ${k}`).join(' | '));

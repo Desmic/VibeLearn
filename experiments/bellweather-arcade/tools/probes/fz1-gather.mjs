@@ -1,0 +1,4 @@
+// (task FZ1) the gathering (film 45-65 s) read from ht1-hand.mjs runs: node tools/probes/fz1-gather.mjs <run folder>.. ; the film's end is where control came back, and nothing holds the film's clock after 6.25 s
+import { readFileSync } from 'node:fs'; const END = +(process.env.END ?? 0);
+for (const d of process.argv.slice(2)) { try { const F = JSON.parse(readFileSync(d + '/view.json', 'utf8')), at = r => END - (F.back - r.t) / 1000, w = F.rows.filter(r => at(r) >= 45 && at(r) <= Math.min(65, END)), n = x => w.filter(r => r.gap > x).length, s = w.map(r => r.gap).sort((a, b) => a - b), c = w.map(r => r.cpu).sort((a, b) => a - b);
+  console.log(d.split('/').slice(-1)[0].padEnd(26), 'frames', w.length, 'median', s[s.length >> 1]?.toFixed(1), 'script', c[c.length >> 1]?.toFixed(1), 'over 100/50/33.5:', n(100), n(50), n(33.5), 'worst', s.at(-1)?.toFixed(0)); } catch (e) { console.log(d, e.message); } }

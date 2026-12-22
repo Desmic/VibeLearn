@@ -11,6 +11,7 @@ type Node = AudioNode & { stop?: (t?: number) => void };
 export function filmSound() {
   const A = audio();
   const live: { g: GainNode; srcs: Node[] }[] = [];
+  let roomBed: { g: GainNode; srcs: Node[] } | null = null;
   let noiseBuf: AudioBuffer | null = null;
   const noise = (ctx: AudioContext) => {
     if (noiseBuf) return noiseBuf;
@@ -86,9 +87,11 @@ export function filmSound() {
   return {
     get on() { return !!A; },
     room(secs: number) {
-      bed(.007, secs, 420, 0, .3, .25);
+      const n = live.length; bed(.007, secs, 420, 0, .3, .25); roomBed = live[n] ?? null;
       click(.16, 380, 1.4); click(.08, 540, 1.48);
     },
+    /** (task FZ1) the room goes in `secs`, whenever that is (it lasts as long as the city takes) */
+    roomEnd(secs: number) { if (!A || !roomBed) return; const t = A.ctx.currentTime; roomBed.g.gain.cancelAndHoldAtTime(t); roomBed.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of roomBed.srcs) s.stop?.(t + secs + .05); roomBed = null; },
     key() { click(.38, 2200); click(.23, 750, .018); click(.17, 1600, .09); },
     sky(secs: number) {
       bed(.053, secs + 3, 830, .48, 3, 4);

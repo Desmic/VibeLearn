@@ -6,6 +6,7 @@ import { filmSound, type FilmSound } from './film/film-sound';
 import { buildFilmCast, type FilmCast } from './film/cast';
 import { loadBakedClips } from './zip-rig';
 import { preloadPeople } from './people/real-people';
+import { lab, layer, black, iris, mist, mount } from './film/lab-first';
 
 // The opening film (task FL1; docs/OPENING-STORYBOARD.md boards 1 to 5, docs/DIRECTING.md): played in the game's own
 // renderer on the city level before the first word, handing over to the run (src/first-run.ts) at Zip's open mouth.
@@ -31,34 +32,14 @@ interface Game {
 const W = window as unknown as Record<string, any>;
 const P = new URLSearchParams(location.search);
 
-// ── the layer over the world: black, the point of light's iris, the lab's text ──
+// ── the layer over the world: black, the point of light's iris, the lab's text (film/lab-first.ts: up before the city is built) ──
 const css = document.createElement('style');
 css.textContent = `
-#app.vl-film > :not(#world):not(.vl-film-layer):not(#loading){visibility:hidden!important}
-.vl-film-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.vl-film-black{position:absolute;inset:0;background:#000}
-.vl-film-iris{position:absolute;inset:0;opacity:0}
-.vl-film-text{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:.5em;
-  width:min(78vw,max(620px,36em));margin:0 auto;font:${FILM.lab.font};color:${FILM.lab.ink};letter-spacing:.01em}
-.vl-film-text p{margin:0;opacity:0}
 /* Fade only the controls. Animating opacity on the run's transparent full-screen veil flashes white. */
 .vl-film-in > :is(#pause,.stick-zone,.stick-base,.stick-knob,.say-line){animation:vl-film-in 1.6s ease-out both}
 @keyframes vl-film-in{from{opacity:0}to{opacity:1}}
-.vl-film-text b{display:inline-block;width:3.6em;color:${FILM.lab.name};font-weight:400;letter-spacing:.08em}
 `;
 document.head.appendChild(css);
-const layer = document.createElement('div'); layer.className = 'vl-film-layer';
-const black = document.createElement('div'); black.className = 'vl-film-black';
-const iris = document.createElement('div'); iris.className = 'vl-film-iris';
-const text = document.createElement('div'); text.className = 'vl-film-text';
-const mist = document.createElement('div'); mist.className = 'vl-film-iris';
-layer.append(mist, iris, black, text);
-const mount = () => { const app = document.getElementById('app'); if (!app) return false; app.insertBefore(layer, document.getElementById('loading')); return true; };
-// Cover the default city start too, including the wait for the cast after loading.
-const startsWithFilm = P.get('film') === '1' || (P.get('level') === 'city' && P.get('title') === '0' &&
-  P.get('film') !== '0' && !P.get('run') && !P.get('beat') && P.get('play') !== 'old');
-if (startsWithFilm) { if (!mount()) addEventListener('DOMContentLoaded', mount); document.getElementById('app')?.classList.add('vl-film'); }
-else layer.style.display = 'none';
 
 // ── the film ──
 type Shot = { id: string; from: number; keys: TrackKey[]; anchored: { i: number; at: string; off: T.Vector3; p?: boolean }[] };
@@ -66,7 +47,12 @@ let game: Game | null = null, sound: FilmSound | null = null, wall: LakeWall | n
 let t = 0, lastE = -1, playing = false, handed = false, shots: Shot[] = [], fired = new Set<string>(), lastShot = '', ownWall = false;
 const lens = { p: new T.Vector3(), l: new T.Vector3(), fov: 56, roll: 0 }, gameFov = { v: 56 };
 const wallHaze = new T.Color(), gameQ = new T.Quaternion(), gameP = new T.Vector3();
-const lines: HTMLParagraphElement[] = [];
+/** (task FZ1) board 1 stands on its last line until the game draws steadily: what the first pictures of the city still send to the
+ *  card (seconds of it) is sent behind the black, not under the flight. Then the key. `least` even frames in a row, or `most` s */
+const HOLD = { at: FILM.lab.key - .05, ms: 60, least: 12, most: 12 };
+let steady = 0, playedAt = 0, frameAt = 0, ready = false;
+const isReady = () => { const now = performance.now(), gap = now - frameAt; frameAt = now; steady = gap < HOLD.ms ? steady + 1 : 0;
+  return (steady >= HOLD.least && !!cast?.linked) || now - playedAt > HOLD.most * 1000; };
 const doneFns: (() => void)[] = [];
 let onDone: (() => void) | null = null;
 const holdInput = (e: Event) => {
@@ -99,11 +85,11 @@ const shotAt = (tt: number) => { let s: Shot | null = null; for (const x of shot
 function frame(elapsed: number) {
   if (!playing || !game) { lastE = elapsed; return; }
   const dt = lastE < 0 ? 0 : Math.min(.25, Math.max(0, elapsed - lastE)); lastE = elapsed; t += dt;
+  if (!ready && t > HOLD.at) { ready = isReady(); if (!ready) t = HOLD.at; } else frameAt = performance.now();
   const g = game, cam = g.camera, L = FILM.lab;
-  // board 1: the room, the lines, the key
-  once('room', 0, () => sound?.room(L.key + .3));
-  L.lines.forEach((ln, i) => once('line' + i, ln.at, () => { const p = document.createElement('p'); p.innerHTML = `<b>${ln.who}</b>${ln.text}`; text.appendChild(p); lines.push(p); }));
-  for (const p of lines) { const k = Math.min(1, (parseFloat(p.dataset.k ?? '0') || 0) + dt / .35); p.dataset.k = String(k); p.style.opacity = String(t < L.clear ? k : Math.max(0, 1 - (t - L.clear) / .12)); }
+  // board 1: the room, the lines (they run by themselves: film/lab-first.ts), the key
+  once('clear', L.clear, () => sound?.roomEnd(.25));
+  if (t >= L.clear && !fired.has('gone')) { const k = 1 - (t - L.clear) / .12; if (k > 0) lab.fade(k); else { lab.gone(); fired.add('gone'); } }
   once('key', L.key, () => sound?.key());
   // (FL2) a warm-up under the black (renderer.compile from the rise's lenses, then a small off-screen draw of them) was tried
   // for the 100 ms frame at 9.74 s: it did not move it (compile 0.5 s; the off-screen draw stalled 20 s) and is gone
@@ -181,23 +167,27 @@ function findGame(): Game | null {
 
 // the people's clips (the same file the game loads; the browser has it) for the film's real old man
 let clips: T.AnimationClip[] | null = null, clipsAsked = false;
+let early: FilmSound | null = null;
+const roomNow = () => { early ??= filmSound(); early.room(60); };   // (the room is heard until the key: roomEnd)
 function play() {
   if (!layer.isConnected) mount();
   layer.style.display = '';
   document.getElementById('app')?.classList.add('vl-film');
+  // (after a title) the lines first, then the building of the cast, which holds the page
+  if (!lab.started) { lab.start(); setTimeout(play, 60); return; }
   const g = findGame(); if (!g) { setTimeout(play, 150); return; }
   if (playing) return;
   if (!clipsAsked) { clipsAsked = true; preloadPeople(['elder']); loadBakedClips('/characters/zip-ual-clips.json').then(c => { clips = c; }, () => { clips = []; }); }
   if (!clips) { setTimeout(play, 100); return; }
   game = g; if (!layer.isConnected) mount(); layer.style.display = ''; document.getElementById('app')?.classList.add('vl-film', 'cutscene');
   if (!hook(g.mood)) { console.warn('[film] no sky tick to ride: the film cannot hold the lens'); }
-  sound = filmSound(); buildShots();
+  sound = early ?? filmSound(); buildShots();
   // (task OA1) the level's own wall of water when the level has one (src/city/court-place.ts), so board 2 shows the wall the
   // player then stands beside; the film's own only where the level has none
   // (FL2) the level ticks its own wall (court-place.ts, before each draw): the film ticks only a wall it built itself
   if (!wall) { ownWall = !W.__vlLakeWall; wall = W.__vlLakeWall ?? buildLakeWall(g.scene, FILM.lakeWall); W.__vlLakeWall = wall; }
   cast = buildFilmCast(g, sound, clips);
-  t = 0; lastE = -1; fired = new Set(); handed = false; playing = true; lastShot = '';
+  t = Math.min(lab.t, HOLD.at); lastE = -1; fired = new Set(); handed = false; playing = true; lastShot = ''; ready = false; steady = 0; playedAt = frameAt = performance.now();
   for (const e of INPUTS) window.addEventListener(e, holdInput, { capture: true, passive: false });
   (document.activeElement as HTMLElement | null)?.blur?.();
 }
@@ -206,7 +196,7 @@ function play() {
 function skip() {
   if (!playing || handed) return;
   const H = cast?.handover; if (!H) { finish(); return; }
-  if (t < H.at - .1) { t = H.at - .1; cast?.jump(t); lastShot = ''; lines.forEach(p => p.remove()); lines.length = 0; black.style.opacity = '0'; iris.style.opacity = '0'; mist.style.opacity = '0'; for (const id of ['room', 'key', 'sky', 'air', 'line0', 'line1', 'line2']) fired.add(id); sound?.stop(.3); }
+  if (t < H.at - .1) { t = H.at - .1; cast?.jump(t); lastShot = ''; lab.gone(); ready = true; black.style.opacity = '0'; iris.style.opacity = '0'; mist.style.opacity = '0'; for (const id of ['clear', 'gone', 'key', 'sky', 'air']) fired.add(id); sound?.stop(.3); }
 }
 
 function finish() {
@@ -227,11 +217,12 @@ const api = {
   get t() { return +t.toFixed(2); }, get playing() { return playing; }, get handed() { return handed; },
   get board() { return t < FILM.lab.light ? 1 : t < 18 ? 2 : (cast?.board(t) ?? 0); },
   /** probes: jump to a time (the cast puts itself there; the lens follows on the next frame) */
-  seek(to: number) { t = to; cast?.jump(to); lastShot = ''; if (to > FILM.lab.light) { for (const id of ['room', 'key', 'sky', 'line0', 'line1', 'line2', ...(to > 19.5 ? ['air'] : [])]) fired.add(id); for (const p of lines) p.remove(); lines.length = 0; } },
+  seek(to: number) { t = to; cast?.jump(to); lastShot = ''; if (to > FILM.lab.light) { for (const id of ['clear', 'gone', 'key', 'sky', ...(to > 19.5 ? ['air'] : [])]) fired.add(id); lab.gone(); ready = true; sound?.roomEnd(.1); } },
   get lakeWall() { return wall; },
   /** probes: the cast's people and anchors */
   who() { return cast?.who() ?? null; },
 };
 W.__vlFilm = api;
+lab.began(roomNow);   // (the room is heard with the first line, whoever starts it)
 if (P.get('film') === '1') setTimeout(play, 0);
 void ({} as V3);

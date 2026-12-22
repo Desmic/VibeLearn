@@ -1,0 +1,38 @@
+import { buildTitle } from './title';
+import { save, PLACE } from './save';
+import { lab, titleLeadsToFilm } from './film/lab-first';
+
+// (task FZ1) The title comes up before the city is built. Nothing on it needs the city, and building the city takes most of the
+// time a load takes: it stood behind a loading page. main.ts calls `ready` when the city can be played; a press made before that
+// is kept. Start leads to the film's lab lines at once (they wait for the city by themselves, src/opening-film.ts); Continue
+// has only the black and the caret of index.html to wait in. The same questions main.ts asks before it builds a title.
+
+const P = new URLSearchParams(location.search);
+const wanted = P.get('study') === 'facade' && P.get('finish') === 'daylight' && P.get('render') === 'painted' && P.get('puzzle') !== '0' && P.get('story') !== '0' &&
+  !P.get('lab') && !P.get('beat') && P.get('title') !== '0' && !P.get('capture') && !P.get('bench') && P.get('titlelab') !== '0' &&
+  // (a first visit on Auto measures the card and may open the page again: a press must not be lost to that)
+  ['low', 'medium', 'high'].includes(P.get('quality') ?? '');
+
+export interface TitleGame { start: () => void; resume: (at: NonNullable<ReturnType<typeof save.loadVerified>>['at']) => void; settings: () => void; reduced: () => boolean; speak: (who: string, text: string) => number }
+let game: TitleGame | null = null, kept: ((g: TitleGame) => void) | null = null;
+const act = (f: (g: TitleGame) => void) => { if (game) f(game); else kept = f; };
+const app = document.getElementById('app');
+
+function open() {
+  const saved = save.loadVerified(); app!.classList.add('title-first');
+  const over = () => app!.classList.remove('title-first');
+  return buildTitle({
+    host: app!, resume: saved ? PLACE[saved.at] : null,
+    onStart: () => { over(); if (!game && titleLeadsToFilm) lab.ahead(); act(g => g.start()); },
+    onContinue: () => { over(); act(g => { if (saved) g.resume(saved.at); }); },
+    onGraphics: () => act(g => g.settings()),
+    early: () => !game,
+    reduced: () => game?.reduced() ?? matchMedia('(prefers-reduced-motion: reduce)').matches,
+    speak: (who, text) => game?.speak(who, text) ?? 0,
+  });
+}
+export const titleFirst = wanted && app ? {
+  title: open(),
+  /** the city can be played: what was pressed meanwhile happens now */
+  ready(g: TitleGame) { game = g; const f = kept; kept = null; f?.(g); },
+} : null;
