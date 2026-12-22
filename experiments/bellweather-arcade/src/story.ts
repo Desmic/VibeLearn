@@ -2101,8 +2101,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (mira?.visible) {
         mira.userData.shotSubject = beat === 'attack';
         mira.userData.speaking = !!g.barkOf('Mira');
-        mira.userData.stepping = beat === 'attack' && stepK >= 0 && stepK < 1;
-        mira.userData.offering = goodbye;
+        // the level's run (first-run.ts) sets her walk and her reach itself; set here too, both were wiped every frame and she slid to the rim in her standing clip
+        if (!run) { mira.userData.stepping = beat === 'attack' && stepK >= 0 && stepK < 1; mira.userData.offering = goodbye; }
         mira.userData.departing = beat === 'attack' && !!WP?.active;
       }
       if (letter && !titleView && beat === 'meet' && wakeT >= 0 && !morningDone) {
