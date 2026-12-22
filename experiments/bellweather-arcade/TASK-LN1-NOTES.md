@@ -75,3 +75,15 @@ l4 (the whole tree) spent 13.5-16.6 ms of script a frame against 11-12 for b0 an
 - play.ts:279 took RP1's wording: `...? …Near enough.` Not seen on screen.
 - Second b0 script timing (20:38) read 15.8-19.1 ms with a slower snapshot too: that pair is noisy; h2 11.1-12.5 stands against the earlier b0 10.9-11.7 only.
 - Whole film into play at 1920 (`sheet-l16-film.jpg`): HT1's hand-over holds, one say line, kite whole, moon has its seas. Lanterns, page and CR2 were not run again on l16 (last seen on l3, l4). Done; report handed back.
+
+## Follow-up: GI1-D1, D2, D3 and TS3-D6 (23 Dec, 01:10)
+Builds: f0 = the tree with play.ts, play-place.ts, quiet-signs.ts as committed in d3c8b96; f1 = D1-D3 mended; f2 = f1 + TS3-D6. Look runs only. Probes: `tools/probes/ln1-sight.mjs` (GI1's walk + a count, 5 a second, of made things nearer the lens than he is), `tools/probes/ln1-left.mjs` (TS3's `short` walk, then the dark).
+| id | state | evidence (quality/ln1/) |
+|---|---|---|
+| GI1-D1 | cause: after the loss a flying thing hovers where it was made; at the door the lens stands there. Mended: `tickSight` in play.ts sends it on ahead of him. From the door on, samples over him / over 5 % of the picture / worst: 844 before 70 / 131 / 100 % of 140, after 1 / 7 / 7.9 % of 165; 1920 before 69 / 162 / 100 % of 249, after 0 / 33 / 7.7 % of 263 | `sheet-door-before-after-844.jpg`, `sheet-door-before-after-1920.jpg`, whole walks `sheet-f0-*-way.jpg`, `sheet-f1-*-way.jpg` |
+| GI1-D2 | mended: a mark that would lie on a sign's writing stands beside it (`besideSigns`) | before `sheet-f0-844-way.jpg` s-47..49; after `sheet-f-mark.jpg` |
+| GI1-D3 | mended: the lost word is told 5 s or more after an opening and when nobody speaks; dropped if he says something new first or after 9 s (then not told at all, as in f1-844) | `sheet-f0-*-way.jpg`, `sheet-f1-*-way.jpg` s-52..55 |
+| TS3-D6 | mended: what stood in the shell when it opened never answers by itself; a word said there does. This takes back CR2-02's mend (things left were asked as the shell opened), which was one of the two causes; the other was the bell's own strike | `sheet-f2-left-844.jpg`, `sheet-f2-left-1920.jpg` |
+First making, "bigger", twelve lanterns and a star looked at again on f1: `sheet-f1-844court.jpg`, `sheet-f1-1920court.jpg`.
+Weak or not seen: the old bell keeps ringing by the dark without effect until he says a word; a very big flying thing and many at once not walked to the door; the way past the crossing not walked; D1-D3 not walked again on f2; no timing taken.
+A first f1 walk at 844 never met "star" (the probe missed the bud), so its dark stayed shut: kept as `f1-844-nostar`, not used as evidence.

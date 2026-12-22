@@ -54,6 +54,8 @@ export function quietSigns() {
       if (b.mode === 'ground') { if ((b.props.weight ?? .5) > QUIET.heavy) return; const dx = x - b.obj.position.x, dz = z - b.obj.position.z, l = Math.hypot(dx, dz) || 1; b.vel.set(dx / l * QUIET.hop[1], QUIET.hop[0], dz / l * QUIET.hop[1]); }
       else if (b.mode === 'hover' || b.mode === 'float') { const h = away.get(b) ?? { x: b.home.x, z: b.home.z, t: 0 }; h.t = QUIET.stay; away.set(b, h); b.home.x = h.x + (x - h.x) * QUIET.look; b.home.z = h.z + (z - h.z) * QUIET.look; }
     },
+    /** (task LN1) it has a new home: it does not go back to the one it left */
+    stays(b: Tried) { away.delete(b); },
     /** the ones that went to look go home again, out of the way he walks */
     tick(dt: number) { for (const [b, h] of away) if ((h.t -= dt) <= 0) { b.home.x = h.x; b.home.z = h.z; away.delete(b); } },
     /** another failure: is it time for the mark? */

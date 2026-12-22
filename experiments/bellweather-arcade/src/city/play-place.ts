@@ -34,8 +34,9 @@ const cover = (a: Box, b: Box) => { const w = Math.min(a[2], b[2]) - Math.max(a[
 const HIM: Size = { r: .4, lo: 0, hi: 1.9 }, WHO: Size = { r: .28, lo: 0, hi: 1.75 };
 
 /** `air`: how high its lowest part should hang over the ground (undefined: it stands); `stir`: how far it moves about its place;
- *  `beside`: how far from him it may stand before it counts against the place (a picture of the two together) */
-export function placeInView(A: PlaceAsk, s: Size, o: { air?: number; stir?: number; beside?: number } = {}): Spot {
+ *  `beside`: how far from him it may stand before it counts against the place (a picture of the two together);
+ *  `wall`: what it costs to hang where nobody can walk; `keep`: what is read or used in the picture, and stays uncovered */
+export function placeInView(A: PlaceAsk, s: Size, o: { air?: number; stir?: number; beside?: number; wall?: number; keep?: Box[] } = {}): Spot {
   const L = A.lens, z = A.zip, dx = z.x - L.position.x, dz = z.z - L.position.z, dl = Math.hypot(dx, dz) || 1; L.getWorldDirection(v);
   // (along the lens's own look: he may stand to one side of the picture)
   const fl = Math.hypot(v.x, v.z), fx = fl > .1 ? v.x / fl : dx / dl, fz = fl > .1 ? v.z / fl : dz / dl, stir = o.stir ?? 0, r = s.r + stir;
@@ -53,7 +54,7 @@ export function placeInView(A: PlaceAsk, s: Size, o: { air?: number; stir?: numb
     let y = A.ground, b = null as Box | null;
     if (o.air === undefined) { if (!A.walkable(x, q)) continue; for (const [e, f] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!A.walkable(x + e * Math.min(r, 1.6), q + f * Math.min(r, 1.6))) bad += .5; b = boxIn(L, x, y, q, grow); }
     else {
-      if (!A.walkable(x, q)) bad += .3;
+      if (!A.walkable(x, q)) bad += o.wall ?? .3;
       // as high as asked, or lower until its top is in the picture (never down among heads)
       for (let h = o.air; ; h -= .3) { y = A.ground + h - s.lo; b = boxIn(L, x, y, q, grow); if (!b || b[1] >= .05 || h - .3 < Math.min(1.2, o.air)) break; }
     }
@@ -61,6 +62,7 @@ export function placeInView(A: PlaceAsk, s: Size, o: { air?: number; stir?: numb
     bad += Math.max(0, .03 - b[0]) * 30 + Math.max(0, b[2] - .97) * 30 + Math.max(0, .045 - b[1]) * 40 + Math.max(0, b[3] - .98) * 8;
     if (him) bad += over(b, him) * (d < dZip ? 9 : 4);
     for (const t of A.taken) bad += over(b, t) * 1.6;
+    for (const t of o.keep ?? []) bad += over(b, t) * 5;
     for (const f of folk) { if (o.air === undefined && Math.hypot(f.p.x - x, f.p.z - q) < s.r + .45) bad += 4; if (f.b && f.d > d) bad += over(b, f.b) * 1.2; }
     if (o.air === undefined) for (const t of A.stands) { const gap = s.r + t.r + .15 - Math.hypot(t.x - x, t.z - q); if (gap > 0) bad += 2 + gap * 2; }
     for (const t of A.canopy) { const cy = Math.max(y + s.lo, Math.min(y + s.hi, t.at.y)); if (Math.hypot(t.at.x - x, t.at.y - cy, t.at.z - q) < t.r + r) bad += 12; }
@@ -71,3 +73,13 @@ export function placeInView(A: PlaceAsk, s: Size, o: { air?: number; stir?: numb
 }
 /** how much of the thing is out of the picture at a place (0: whole) */
 export function outOf(lens: T.PerspectiveCamera, p: { x: number; y: number; z: number }, s: Size) { const b = boxIn(lens, p.x, p.y, p.z, s); return b ? Math.max(0, -b[0]) + Math.max(0, b[2] - 1) + Math.max(0, -b[1]) + Math.max(0, b[3] - 1.02) : 1; }
+/** (task LN1, GI1-D1) is this thing in the way of the player's own view: nearer the lens than he is, and over him or large in the picture? */
+export function inTheWay(lens: T.PerspectiveCamera, zip: T.Vector3, p: { x: number; y: number; z: number }, s: Size, most = .05): boolean {
+  lens.getWorldDirection(v); const c = lens.position, y = p.y + (s.lo + s.hi) / 2, d = (p.x - c.x) * v.x + (y - c.y) * v.y + (p.z - c.z) * v.z, dz = (zip.x - c.x) * v.x + (zip.y + 1 - c.y) * v.y + (zip.z - c.z) * v.z;
+  if (d > dz - .15 || d < -.2) return false;
+  // (beside the lens or right at it there is no box to measure: near enough to touch it is in the way)
+  if (d < .5) return Math.hypot(p.x - c.x, y - c.y, p.z - c.z) < Math.max(s.r, (s.hi - s.lo) / 2) + .5;
+  const b = boxIn(lens, p.x, p.y, p.z, s), h = boxIn(lens, zip.x, zip.y, zip.z, HIM); if (!b) return false;
+  const w = Math.min(1, b[2]) - Math.max(0, b[0]), k = Math.min(1, b[3]) - Math.max(0, b[1]); if (w <= 0 || k <= 0) return false;
+  return w * k > most || (!!h && over(b, h) > .02);
+}

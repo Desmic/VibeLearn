@@ -8,7 +8,7 @@ import { letterCreature, glowTexture, type LetterCreature } from '../kit/letter-
 import { looseLetters } from '../kit/loose-letters';
 import { letterBlocks, type Block } from '../kit/letter-blocks';
 import { lensDepth, type LensDepth } from '../kit/lens-depth';
-import { boxIn, outOf, placeInView, type PlaceAsk, type Size } from './play-place';   // (task LN1)
+import { boxIn, inTheWay, outOf, placeInView, type Box, type PlaceAsk, type Size } from './play-place'; import { sayingsInWorld } from '../kit/sayings';   // (task LN1)
 import { crossed as crossedBy, findPlace, lensOf, seen, type Ask, type Over, type Place } from './word-place';
 import { thingWorld, type Body } from '../kit/thing-world';
 import { createNgram } from '../kit/ngram';
@@ -223,6 +223,24 @@ export function buildPlay(o: PlayOpts) {
         if (b.mode !== 'hover' && b.mode !== 'float') continue;
         if (m.place) { b.home.x += (m.place.x - b.home.x) * Math.min(1, dt * .8); b.home.z += (m.place.z - b.home.z) * Math.min(1, dt * .8); }
         if (m.creature || PLAY_FACES.includes(t.word)) { const want = Math.atan2(c.x - p.x, c.z - p.z) + Math.sin(t.t * .7 + b.phase) * .3, d = want - (m.face ?? want); m.face = (m.face ?? want) + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 3); m.holder.rotation.y = m.face; if (!m.creature) m.inner.rotation.z = Math.sin(t.t * 1.1 + b.phase) * .12; } } }
+  }
+  /** (task LN1, GI1-D1: three kites he had made at the dark hung before the lens at the door) what flies or floats keeps out of the player's
+   *  own view of him as he walks on: once it is nearer the lens than he is, and over him or large, it darts on ahead of him to a clear place */
+  const movedAt = new WeakMap<Member, number>(); let sightAt = 0;
+  const signFaces = (): { at: T.Vector3; s: Size }[] => sayingsInWorld.all.flatMap(b => b.group.children.flatMap(q => { const f = q.getObjectByName('saying-face') as T.Mesh | undefined; if (!f) return []; const G = (f.geometry as T.PlaneGeometry).parameters, at = f.getWorldPosition(new T.Vector3()); return at.distanceTo(o.camera.position) < 14 ? [{ at, s: { r: G.width / 2, lo: -G.height / 2, hi: G.height / 2 } }] : []; }));
+  function tickSight(dt: number) {
+    const cam = o.camera as T.PerspectiveCamera; if (!cam.isPerspectiveCamera) return;
+    for (const t of things) if (!t.gone) for (const m of t.members) { const k = clock - (movedAt.get(m) ?? -9); if (k < .9 && m.place && (m.body.mode === 'hover' || m.body.mode === 'float')) { const q = m.holder.position, e = Math.min(1, dt * 3.5); q.x += (m.place.x - q.x) * e; q.z += (m.place.z - q.z) * e; q.y += (m.place.y - q.y) * e; } }
+    if (clock < sightAt) return; sightAt = clock + .12;
+    if (detail || glide.active || crossing || riding || hushed || shutIn() || inwardPlace.open || (window as any).__vlFilm?.playing || (window as any).__vlRun?.phase === 'scene') return;
+    const z = o.zip(); let A: PlaceAsk | null = null, keep: Box[] = [];
+    for (const t of things) { if (t.gone || t.t < .9 || !airy(t.props)) continue;
+      for (const m of t.members) { const b = m.body; if (b.frozen || (b.mode !== 'hover' && b.mode !== 'float') || m === catcher?.m || clock - (movedAt.get(m) ?? -9) < 1.4 || !inTheWay(cam, z, m.holder.position, sizeAt(m))) continue;
+        tickView(); if (!viewed) return;
+        A = placeAsk(t); for (const q of t.members) if (q !== m) takeUp(A, q, q.place ?? q.holder.position);
+        // what he reads and what he has come to stay in the open
+        keep = signFaces().map(f => boxIn(view, f.at.x, f.at.y, f.at.z, f.s)).filter((x): x is Box => !!x); for (const P of problems) if (!P.solved && P.p.id === 'door') { const q = boxIn(view, P.p.at[0], g(), P.p.at[2], { r: .9, lo: 0, hi: 2.4 }); if (q) keep.push(q); }
+        const p = placeInView(A, sizeAt(m), { air: PLAY_ACT_LOOK.overHeads, stir: b.mode === 'hover' ? PLAY_ACT_LOOK.circle[1] : .2, wall: 1.5, keep }); settleAt(m, p); signs.stays(b); movedAt.set(m, clock); } }
   }
   function wingsOf(m: Member, at: number[]) { if (!m.wings) { const ms: T.Object3D[] = []; m.inner.traverse(x => { if ((x as T.Mesh).isMesh) ms.push(x); }); m.wings = at.map(i => ms[i]).filter(Boolean); } return m.wings; }
   function member(t: Thing, obj: T.Object3D, creature: LetterCreature | null, at: T.Vector3, size: { radius: number; height: number }, base: number, yaw = o.zipYaw() + Math.PI / 2, drop = 1.1, own?: Size & { cx: number }) {
@@ -928,9 +946,13 @@ export function buildPlay(o: PlayOpts) {
   /** a heard word's bead: it lasts while it is on the ribbon; each word he says moves the ribbon on */
   // (task PF3: a heard word lasts while its bead is on the ribbon; every word he says moves the ribbon on by one place)
   function spendAll(n: number) {
-    for (const [w, k] of [...borrowed]) { if (met.has(w)) { borrowed.delete(w); continue; } const left = k - n; if (left <= 0) { borrowed.delete(w); later(1.2, () => bark(fill(PLAY_LINES['borrow-gone'], { w }), 2.4)); } else borrowed.set(w, left); }
+    for (const [w, k] of [...borrowed]) { if (met.has(w)) { borrowed.delete(w); continue; } const left = k - n; if (left <= 0) { borrowed.delete(w); lostWord = { w, from: clock + 1.2, gen: sayGen }; } else borrowed.set(w, left); }
   }
   const BORROW_LIFE = 4;
+  /** (task LN1, GI1-D3: it took the place of the line that answers the dark's opening) the word that ran out is told when nothing else is being said, or not at all */
+  let lostWord: { w: string; from: number; gen: number } | null = null, solvedAt = -99;
+  function tickLostWord() { const L = lostWord; if (!L || clock < L.from) return; if (L.gen !== sayGen || clock > L.from + 9) { lostWord = null; return; }
+    if (clock < solvedAt + 5 || clock < hisLine + .6 || o.guide.barking) return; lostWord = null; bark(fill(PLAY_LINES['borrow-gone'], { w: L.w }), 2.4); }
   function meet(w: string, from: T.Vector3) {
     metCount.set(w, (metCount.get(w) ?? 0) + 1);
     if (met.has(w)) return; met.add(w); borrowed.delete(w);
@@ -1077,7 +1099,7 @@ export function buildPlay(o: PlayOpts) {
     gr.userData.leaf = leaf; gr.position.y = g(); root.add(gr); return gr;
   }
   /** `quiet`: only a right answer counts, nothing is refused or marked */
-  function checkProblems(t: Thing, quiet = false) {
+  function checkProblems(t: Thing) {
     if (shutIn()) return;   // (task TS1, AV4 B09: the dark was solved through the closed shell) nothing beyond the shell hears him yet
     for (const P of problems) {
       if (P.solved || t.gone) continue;
@@ -1085,7 +1107,6 @@ export function buildPlay(o: PlayOpts) {
       if (!near) continue;
       const ans = P.p.answers.find(a => meets(t.props, a.when, t.facts));
       if (ans) { solve(P, ans.how, t, ans.line); return; }
-      if (quiet) continue;   // (task LN1, CR2-02)
       const no = P.p.refuse?.find(a => meets(t.props, a.when, t.facts)); if (no) { later(1.2, () => bark(no.line, 3)); if (P.p.id === 'door' && door) { sfx.thud(); doorShake = .6; } }
       // a failure shows its reason: the answer it came nearest to, and the first thing it lacked, flare on it
       const why = no ? Object.keys(no.when)[0] : missing(t, P.p.answers);
@@ -1095,13 +1116,14 @@ export function buildPlay(o: PlayOpts) {
   }
   let doorShake = 0, doorOpen = 0, solvedCount = 0;
   // ── (task TS1) a made bell's strike. Out in the open it strikes as it did. While he is shut in the bells take turns, PIECE_TRAP.strike
-  // seconds apart and never over a voice (AV4 B08: "like an alarm"), and each ring goes out to the shell. One left standing by
-  // the dark is heard there once the shell is gone ──
+  // seconds apart and never over a voice (AV4 B08: "like an alarm"), and each ring goes out to the shell. ──
   let struckAt = -99; const struck = new Set<Thing>();
   const mayStrike = (first: boolean) => !(o.guide.barking || o.guide.speakingAt().length) && clock - struckAt > (first ? 1.5 : PIECE_TRAP.strike);
   function strikeShut(at: T.Vector3, f: number, first: boolean) { if (!mayStrike(first)) return false; struckAt = clock; sfx.bellAt(f, .45); trap.hear(at); return true; }
+  /** (task LN1, TS3-D6) a place is answered by what he says or changes there (checkProblems), not by what was left standing before he came */
+  const leftIn = new WeakSet<Thing>();
   function strikeOpen(t: Thing) {
-    if (phase !== 'words') return;
+    if (phase !== 'words' || heldShut || leftIn.has(t)) return;
     for (const P of problems) { if (P.solved || !t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius)) continue;
       const ans = P.p.answers.find(a => a.when.rings !== undefined && meets(t.props, a.when, t.facts)); if (ans) solve(P, ans.how, t, ans.line); return; }
   }
@@ -1115,7 +1137,7 @@ export function buildPlay(o: PlayOpts) {
   function sag(t: Thing) { const m = t.members[0]; m.body.mode = 'owned'; const from = m.holder.position.clone(), to = new T.Vector3(2.5, g() - .4, -12.6); let k = 0;
     const step = () => { k += 1 / 60; const e = Math.min(1, k / .8); m.holder.position.lerpVectors(from, to, e); m.holder.rotation.z = -Math.max(0, k - .8) * .5; if (k < 2.2) requestAnimationFrame(step); else { m.holder.rotation.z = 0; m.holder.position.copy(from); m.body.mode = 'ground'; } }; step(); sfx.thud(); }
   function solve(P: typeof problems[number], how: string, t: Thing, line: string) {
-    P.solved = true; P.how = how; solvedCount++; signs.worked(); holdTongues(6, new T.Vector3(P.p.at[0], g() + 1.8, P.p.at[2])); /* (task GI1) */ later(.8, () => bark(line, 3));
+    P.solved = true; P.how = how; solvedCount++; solvedAt = clock; /* (task LN1) */ signs.worked(); holdTongues(6, new T.Vector3(P.p.at[0], g() + 1.8, P.p.at[2])); /* (task GI1) */ later(.8, () => bark(line, 3));
     if (how === 'latch' || how === 'slip') later(1.15, () => sfx.latch());
     else if (P.p.id === 'dark') later(.31, () => sfx.lift());
     else later(.42, () => sfx.cadence());
@@ -1277,8 +1299,14 @@ export function buildPlay(o: PlayOpts) {
     if (!signs.fails()) { sfx.hmm(); return; }   // (task GI1) the thing's own failure says it; the mark only once he has failed a few times running
     const m = markSprite(mark, HOLO.warn, .62); root.add(m); flares.push({ m, t: 0, at }); sfx.hmm();
   }
+  /** (task LN1, GI1-D2: the mark lay on the bell sign's writing) a mark that would lie on a sign's writing stands beside it */
+  function besideSigns(p: T.Vector3) {
+    const c = o.camera as T.PerspectiveCamera; c.updateMatrixWorld(); nv.copy(p).project(c); if (nv.z > 1) return; const x = nv.x * .5 + .5, y = .5 - nv.y * .5, h = .6 / (c.position.distanceTo(p) * Math.tan(c.fov * Math.PI / 360) * 2), w = h / c.aspect;
+    for (const f of signFaces()) { const b = boxIn(c, f.at.x, f.at.y, f.at.z, f.s); if (!b || x < b[0] - w || x > b[2] + w || y < b[1] - h || y > b[3] + h) continue;
+      const to = x - b[0] < b[2] - x && b[0] - w > .05 ? b[0] - w : b[2] + w; nv.x = to * 2 - 1; p.copy(nv.unproject(c)); return; }
+  }
   function tickFlares(dt: number) {
-    for (const f of [...flares]) { f.t += dt; const p = f.at(); f.m.position.set(p.x, p.y + .8 + f.t * .06, p.z); f.m.scale.setScalar(.95 /* (task GI1: rarer, and clear of the thing, large enough to read; was .62) */ * (1 + Math.sin(f.t * 12) * .25 * Math.exp(-f.t * 1.5)));
+    for (const f of [...flares]) { f.t += dt; const p = f.at(); f.m.position.set(p.x, p.y + .8 + f.t * .06, p.z); besideSigns(f.m.position); f.m.scale.setScalar(.95 /* (task GI1: rarer, and clear of the thing, large enough to read; was .62) */ * (1 + Math.sin(f.t * 12) * .25 * Math.exp(-f.t * 1.5)));
       (f.m.material as T.SpriteMaterial).opacity = Math.max(0, Math.min(1, (3.6 - f.t) / .8)) * (.75 + .25 * Math.sin(f.t * 7)); if (f.t > 3.6) { f.m.removeFromParent(); (f.m.material as T.Material).dispose(); flares.splice(flares.indexOf(f), 1); } }
   }
   const topOf = (t: Thing) => () => { const m = t.members[0]; return m.holder.position.clone().setY(Math.min(g() + 2.1, m.holder.position.y + Math.max(.6, m.body.height))); };
@@ -1373,8 +1401,8 @@ export function buildPlay(o: PlayOpts) {
       for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); runGen = e.gen; e.fn(); runGen = null; }
       const z = o.zip();
       // (task LN1, CR2-02) what he made in the closed shell is asked once the shell has gone: a right answer still standing there counts
-      if (trap.shut) heldShut = true; else if (heldShut && phase === 'words' && trap.state !== 'opening') { heldShut = false; for (const t of [...things]) if (!t.gone) checkProblems(t, true); }
-      world.tick(dt, z); tickPlaces(dt);   // (task LN1)
+      if (trap.shut) heldShut = true; else if (heldShut && phase === 'words' && trap.state !== 'opening') { heldShut = false; for (const t of things) leftIn.add(t); }   // (task LN1, TS3-D6: the bell that opened the shell cleared the dark before he had met it) what stood in the shell does not answer the places outside by itself
+      world.tick(dt, z); tickPlaces(dt); tickSight(dt);   // (task LN1)
       for (const t of things) {
         if (t.gone) continue; t.t += dt;
         for (const m of t.members) {
@@ -1404,7 +1432,7 @@ export function buildPlay(o: PlayOpts) {
       for (const f of [...flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); /* (task GI1) it goes in; no sparks */ } }
       inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt); pieces.tick(dt); trap.tick(dt);   // (task AG1)
       if (inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
-      tickSources(dt); tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFolk(); tickProblems(dt); tickFan(dt); tickFlares(dt); tickKinds(dt);
+      tickSources(dt); tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFolk(); tickProblems(dt); tickFan(dt); tickFlares(dt); tickLostWord(); tickKinds(dt);
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
       if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;
       if (phase === 'all' && pageState === 'waiting') { const L = PLAY_PAGE.loose; if ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone) loosePage(); }
