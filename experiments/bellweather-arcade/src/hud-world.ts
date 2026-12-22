@@ -3,6 +3,7 @@ import type { Guide } from './guide';
 import { createAirLetters, paintRow, type AirLineIn, type AirRect, type AirSpec } from './kit/air-letters';
 import { createSayLine, recogniserClass, type SayLook } from './kit/say-line';   // (task HT1)
 import { HUD_FACES, HUD_SAY, HUD_WORLD } from './worlds/first-words-hud';
+import { WARDEN_COURT } from './worlds/first-words-court-acting';   // (task SB1)
 
 // The in-world interface, first stage (task P1-H1; docs/IN-WORLD-INTERFACE.md), behind `?hud=world`: what talks is lettered in
 // the air beside whoever says it (kit/air-letters.ts, treatment `&say=a|b|c`), Zip's thought carries the goal, words in reach
@@ -82,9 +83,12 @@ export function buildHudWorld(o: HudWorldOpts) {
 
   // ── (task SW1) which way a speaker faces on screen, and Zip's face: a line sits by the head, on the side they face away from,
   // and in a close shot under the face ──
+  const wardenBodyUp = () => { wardenBody ??= o.scene.getObjectByName('warden-court') ?? null; return !!wardenBody?.visible; };   // (task SB1)
   let bodies: T.Object3D[] = [], bodiesAt = -9, zipBody: T.Object3D | null = null, actorHeads: T.Object3D[] = [];
   const fwd = new T.Vector3(), camRight = new T.Vector3(), bq = new T.Quaternion(), bp = new T.Vector3();
+  let sealRoot: T.Object3D | null = null;   // (task SB1)
   function findBodies() {
+    sealRoot = o.scene.getObjectByName('seal') ?? null;
     bodiesAt = clock; bodies = [];
     if (!zipBody) o.scene.traverse(x => { if (!zipBody && x.position === o.zip()) zipBody = x; });
     if (zipBody) bodies.push(zipBody);
@@ -111,6 +115,25 @@ export function buildHudWorld(o: HudWorldOpts) {
       const x = (faceAtV.x + 1) / 2 * W, y = (1 - faceAtV.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     return { x0, y0, x1, y1 };
   }
+  /** (task SB1, W10) the Warden's hood on screen: he is as tall as a house, and the guide's face box is a townsperson's */
+  let wardenBody: T.Object3D | null = null, wardenSaid: (() => T.Vector3 | null) | null = null;
+  function wardenFace(): AirRect[] {
+    wardenBody ??= o.scene.getObjectByName('warden-court') ?? null; const a = wardenBody?.visible ? wardenSaid?.() : null; if (!a) return [];
+    const Hw = WARDEN_COURT.height, W = host.clientWidth, H = host.clientHeight; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const cy = a.y - Hw * .15, ax = a.x, az = a.z;
+    for (const [dx, dy, dz] of [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]]) { faceAtV.set(ax + dx * Hw * .085, cy + dy * Hw * .115, az + dz * Hw * .085).project(o.camera); if (faceAtV.z > 1) return [];
+      const x = (faceAtV.x + 1) / 2 * W, y = (1 - faceAtV.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return [{ x0, y0, x1, y1 }];
+  }
+  /** (task SB1, W11) Mira while she stands in the picture: the guide's name for her can point at her letter or her bird, and her offer was then lettered as if
+   *  she were behind the lens. Her crown and her face, from her own head; null when she is not there herself */
+  let miraBody: T.Object3D | null = null; const miraAtV = new T.Vector3(), miraFaceV = new T.Vector3();
+  const miraHeadOf = () => { miraBody ??= bodies.find(b => b.name === 'Mira') ?? o.scene.getObjectByName('Mira') ?? null; for (let x = miraBody; x; x = x.parent) if (!x.visible) return null;
+    return (miraBody?.userData.person as { head?: T.Object3D } | undefined)?.head ?? null; };
+  const miraAt = () => { const h = miraHeadOf(); return h ? h.getWorldPosition(miraAtV).setY(miraAtV.y + .26) : null; };
+  function miraFace(): AirRect[] { const h = miraHeadOf(); if (!h) return []; const W = host.clientWidth, H = host.clientHeight; h.getWorldPosition(miraFaceV).y += .08; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [dx, dy, dz] of [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]]) { faceAtV.set(miraFaceV.x + dx * .19, miraFaceV.y + dy * .2, miraFaceV.z + dz * .19).project(o.camera); if (faceAtV.z > 1) return [];
+      const x = (faceAtV.x + 1) / 2 * W, y = (1 - faceAtV.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return [{ x0, y0, x1, y1 }]; }
   const facingOf = (at: (() => T.Vector3 | null) | null) => at ? () => facingAt(at()) : null;
   function lines(): AirLineIn[] {
     const out: AirLineIn[] = [];
@@ -119,7 +142,9 @@ export function buildHudWorld(o: HudWorldOpts) {
       // (task P1-H2) a line with real choices: the choices are painted strokes by the speaker, under the line
       const choices = q.key === 'card' && q.choices > 0 ? choiceButtons().map(b => labelOf(b)) : undefined;
       // (task SW1) Zip's own lines know his face, as everyone else's know theirs
-      const face = who === 'Zip' && !q.face.length && q.kind !== 'label' ? [zipFace()].filter((f): f is AirRect => !!f) : q.face;
+      if (who === 'Warden' && q.at) wardenSaid = q.at;   // (task SB1)
+      const her = who === 'Mira' && !!miraHeadOf(); if (her) q.at = miraAt;   // (task SB1)
+      const face = her ? miraFace() : who === 'Warden' && wardenBodyUp() ? wardenFace() : who === 'Zip' && !q.face.length && q.kind !== 'label' ? [zipFace()].filter((f): f is AirRect => !!f) : q.face;
       out.push({ key: q.key, who, text: q.text, tint: q.tone === 'warden' ? HUD_WORLD.tints.Warden : tint(who), at: q.at, face, len: q.len, voiced: true, thought: q.kind === 'thought', choices, style: q.kind === 'label' ? 'label' : 'line', facing: q.kind === 'label' ? null : facingOf(q.at) });
     }
     // a toast: said by Zip (his reaction), or cut where the thing shows it itself (data: HUD_WORLD.toasts); (task P1-H2b) not
@@ -211,15 +236,133 @@ export function buildHudWorld(o: HudWorldOpts) {
     if (goalLine && !talking) L = L.filter(q => !q.key.startsWith('label-'));
     if (goalLine && !talking) L.push({ key: 'goal', who: 'Zip', text: goalLine.text, tint: tint('Zip'), at: zipHead, face: [], len: goalLine.text.length * .05, voiced: false, thought: true });
     if (al) L.push(al);
+    L = stood(L);   // (task SB1) each spoken line has its place from here on
     air.sync(L); air.tick(dt); tickCounts(dt);
     // the thumb's ghost: the first time each kind of thing is offered (the one button's action, a tutorial prompt)
     const act = host.querySelector<HTMLElement>('.context-act'), kind = act && act.dataset.label ? (act.dataset.action ?? '').split('.')[0] : '';
     if (!ghost && kind && !ghostSeen.has(kind) && guide.overlay.anchor('brackets')) { ghostSeen.add(kind); try { localStorage.setItem(HUD_WORLD.ghost.key, JSON.stringify([...ghostSeen])); } catch { /* private mode */ } ghost = { at: () => guide.overlay.anchor('brackets'), t: 0 }; }
     if (ghost && (ghost.t += dt) > HUD_WORLD.ghost.secs) ghost = null;
     // (placed every step, drawn or not: a test that steps the game without drawing touches what a player would see)
-    if (host.clientWidth) { air.arrange(avoid()); layButtons(); }
+    if (host.clientWidth) { standDt += dt; measureStands(); air.arrange(avoid()); layButtons(); }   // (task SB1: standDt, measureStands)
     // (task HT1) the last thing in a step that looks through the lens as it was drawn: from here the game's camera has its own place again
     (window as unknown as { __vlPlay?: { lensBack?: () => void } }).__vlPlay?.lensBack?.();
+  }
+  // ── (task SB1; W10, W11, B12) where speech stands ──
+  // A line is placed once, by its speaker in the picture it is said in, and keeps that place: it goes along softly only when the speaker has
+  // moved further than SAY.slack, and steps aside (a glide, never a jump) only when something it may not cover has come under it. A cut takes it
+  // to its speaker's place in the new shot, or ends it there if it has been read; nothing drying is carried over a cut. A speaker who is not in
+  // the picture is heard from their side: the line stands at the edge nearest them. The lettering (kit/air-letters.ts) draws it where its `pin` says.
+  const SAY = { slack: .045, rate: 8, moved: 1.0, turned: .28, lens: 5, again: .9, againSoon: .35, waitRegion: .1, waitHead: .6, sideLow: .72 };
+  interface Stand { id: string; key: string; q: AirLineIn; w: number; h: number; x: number; y: number; tx: number; ty: number; ox: number; oy: number; placed: boolean; at: number; seenAt: number; seen: boolean; unseenFor: number; born: number; planned: number; bad: number; near: { x: number; y: number } | null }
+  const stands = new Map<string, Stand>(), ended = new Set<string>(); let pinned: (Stand | null)[] = [], standDt = 0, sizeWas = '';
+  const idOf = (q: AirLineIn) => q.key + '|' + q.text;
+  const lensP = new T.Vector3(), lensQ = new T.Quaternion(), nowP = new T.Vector3(), nowQ = new T.Quaternion(), sayV = new T.Vector3(); let lensF = 0, lensKnown = false;
+  /** the owner's lines, each with its place; a line that ended with its shot, and a label whose thing is out of the picture, are left out */
+  function stood(L: AirLineIn[]): AirLineIn[] {
+    pinned = []; const ids = new Set(L.map(idOf)); for (const id of ended) if (!ids.has(id)) ended.delete(id);
+    for (const [id, S] of stands) if (!ids.has(id) && !air.drawn.some(d => d.key === S.key)) stands.delete(id);
+    const out: AirLineIn[] = [];
+    for (const q of L) {
+      if (q.touch || q.pin || q.choices?.length || q.style === 'bells') { const p = q.pin; out.push(p ? { ...q, pin: () => { pinned.push(null); return p(); } } : q); continue; }
+      const id = idOf(q); if (ended.has(id)) continue;
+      let S = stands.get(id);
+      if (!S) { let near: Stand['near'] = null; for (const x of stands.values()) if (x.q.who === q.who && x.placed && q.style !== 'label') near = { x: x.x + x.w / 2, y: x.y + x.h / 2 };   // (their next line begins where the last one stood)
+        S = { id, key: q.key, q, w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, ox: 0, oy: 0, placed: false, at: 0, seenAt: -9, seen: true, unseenFor: 0, born: clock, planned: -9, bad: 0, near }; stands.set(id, S); }
+      S.q = q; S.at = clock; if (q.style === 'label') { if (whereIs(q).seen) S.seenAt = clock; else if (clock - S.seenAt > .4) continue; }
+      const own = S; out.push({ ...q, pin: () => { pinned.push(own); return { x: own.x + own.w / 2, y: own.y + own.h / 2 }; } });
+    }
+    return out;
+  }
+  /** the lettering knows a line's size once it has laid it out: ask it for the new ones, then give them their first place */
+  function measureStands() {
+    const size = `${host.clientWidth}x${host.clientHeight}`, fresh = size !== sizeWas; sizeWas = size; if (!fresh && ![...stands.values()].some(S => !S.w)) return;
+    pinned = []; const av = avoid(); air.arrange(av); const d = air.drawn; pinned.forEach((S, i) => { if (S && d[i]) { S.w = d[i].box.x1 - d[i].box.x0; S.h = d[i].box.y1 - d[i].box.y0; if (fresh) S.placed = false; } });
+    for (const S of stands.values()) if (S.w && !S.placed) plan(S, ground(S, av), true);
+  }
+  /** a speaker in the picture: their point (px), their face, whether they are seen at all; unseen: the point of the frame nearest them */
+  function whereIs(q: AirLineIn) {
+    const W = host.clientWidth, H = host.clientHeight, p = q.at?.() ?? null; if (!p) return { x: W / 2, y: H * .86, face: null as AirRect | null, seen: false };
+    sayV.copy(p).applyMatrix4(o.camera.matrixWorldInverse); const behind = sayV.z > -.05, side = Math.sign(sayV.x) || 1;
+    if (behind) return { x: side > 0 ? W : 0, y: H * SAY.sideLow, face: null, seen: false };
+    const s = proj(p), f = q.face.find(b => b.x1 > 0 && b.x0 < W && b.y1 > 0 && b.y0 < H) ?? null, m = 4;
+    // (a close shot can cut off the crown while the face is in the picture)
+    const seen = (s.x > -m && s.x < W + m && s.y > -m && s.y < H + m) || (!!f && (f.x0 + f.x1) / 2 > 0 && (f.x0 + f.x1) / 2 < W && (f.y0 + f.y1) / 2 > 0 && (f.y0 + f.y1) / 2 < H);
+    return { x: Math.min(W, Math.max(0, s.x)), y: Math.min(H, Math.max(0, s.y)), face: seen ? f : null, seen };
+  }
+  interface Ground { hard: (AirRect & { wait: number })[]; soft: AirRect[]; people: AirRect[] }
+  const meetR = (a: AirRect, b: AirRect) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+  /** what a line may not stand on, and how long it bears each before it steps aside */
+  const sealAt = new T.Vector3();
+  function ground(S: Stand, av: AirRect[]): Ground {
+    const hard: Ground['hard'] = [], soft: AirRect[] = [], bodiesUnder: AirRect[] = [], W = host.clientWidth, H = host.clientHeight, pad = (r: AirRect, k: number, wait: number, up = 0) => hard.push({ x0: r.x0 - k, y0: r.y0 - k - up, x1: r.x1 + k, y1: r.y1 + k, wait });
+    const exact = av.some(r => r.ease), all = (r: AirRect) => r.x0 <= 0 && r.x1 >= W;   // (the whole upper part of the picture kept free is a rough rule: where the letters themselves are known, it only leans)
+    for (const r of av) if (r.soft || (exact && all(r))) soft.push(r); else { pad(r, r.ease ? 4 : 5, r.ease || r.stay ? SAY.waitRegion : SAY.waitHead);
+      // (and nobody else's body: a line lying across someone reads as theirs)
+      if (r.movingFace && !r.ease && !r.stay && !S.q.face.some(f => meetR(f, r) > 0)) { const w = r.x1 - r.x0, h = r.y1 - r.y0; if (h < H * .4) bodiesUnder.push({ x0: r.x0 - w * .45, y0: r.y0 - h * .4, x1: r.x1 + w * .45, y1: r.y1 + h * 2.6 }); } }
+    for (const r of S.q.face) pad(r, Math.max(6, H * .014), .2);
+    if (S.q.who !== 'Warden') for (const r of wardenFace()) pad(r, 4, SAY.waitHead);
+    for (const x of stands.values()) if (x !== S && x.placed && (x.at === clock || (x.key !== S.key && ![...stands.values()].some(y => y.key === x.key && y.at === clock) && air.drawn.some(d => d.key === x.key)))) pad({ x0: x.tx, y0: x.ty, x1: x.tx + x.w, y1: x.ty + x.h }, 6, .3);
+    for (const d of air.drawn) if (d.key === 'act' || d.key === 'card' || d.key === 'stars') pad(d.box, 6, .1);
+    const G = window as unknown as { __vlPlay?: { inward?: { open?: boolean; laid?: () => { locks: AirRect[] } } }; __vlDream?: { line?: { isOpen: boolean; box?: AirRect } } };
+    // the locks by the water float up out of the way of his words: the air over them is theirs too (PS1: a wanted lock was hidden by a line)
+    if (G.__vlPlay?.inward?.open) for (const r of G.__vlPlay.inward.laid?.().locks ?? []) pad({ x0: (r.x0 + .5) * W, x1: (r.x1 + .5) * W, y0: (.5 - r.y1) * H, y1: (.5 - r.y0) * H }, 10, .05, H * .05);
+    // the word on the seal's face is what the player is reading there: nobody's line lies over it
+    const sd = sealRoot?.children[0]; if (sd) { sd.getWorldPosition(sealAt); if (sealAt.distanceTo(o.camera.position) < 16) { const c = proj(sealAt), e = proj(sealAt.addScaledVector(camRight.set(1, 0, 0).applyQuaternion(o.camera.quaternion), 1.5)), r = Math.abs(e.x - c.x); if (c.ok && e.ok) pad({ x0: c.x - r, x1: c.x + r, y0: c.y - r * .62, y1: c.y + r * .45 }, 4, .1); } }
+    const say = G.__vlDream?.line; if (say?.isOpen && say.box) pad(say.box, 4, .25);
+    if (!host.classList.contains('cutscene')) { const [tw, th] = spec.keepOff.topRight; pad({ x0: W - tw, y0: 0, x1: W, y1: th }, 0, 9); const [bw, bh] = spec.keepOff.bottomLeft; soft.push({ x0: 0, y0: H - bh, x1: bw, y1: H });
+      if (S.q.who === 'Zip') soft.push({ x0: W * .38, y0: H * .34, x1: W * .62, y1: H * .6 }); }   // (the way ahead of him, where the player looks)
+    return { hard, soft, people: bodiesUnder };
+  }
+  const meet = (x: number, y: number, S: Stand, r: AirRect) => Math.max(0, Math.min(x + S.w, r.x1) - Math.max(x, r.x0)) * Math.max(0, Math.min(y + S.h, r.y1) - Math.max(y, r.y0));
+  /** the picture's own margins: a line never touches the frame, nor the film's bars */
+  function margins(S: Stand) { const W = host.clientWidth, H = host.clientHeight, bar = host.classList.contains('cutscene') ? H * .075 : 0, mx = Math.max(12, W * .02), my = bar + Math.max(8, H * .025); return { x0: mx, x1: Math.max(mx, W - mx - S.w), y0: my, y1: Math.max(my, H - my - S.h) }; }
+  /** the best place for a line in this picture: near its speaker, clear of the ground, on the side they face away from, near where it stood */
+  function plan(S: Stand, G: Ground, snap: boolean) {
+    const H = host.clientHeight, at = whereIs(S.q), M = margins(S), low = !at.seen && !snap && S.placed ? S.y + S.h / 2 : at.y, F = at.face ?? { x0: at.x, x1: at.x, y0: at.y, y1: at.y }, u = 1 / H, label = S.q.style === 'label';
+    const facing = at.seen ? S.q.facing?.() ?? 0 : 0, front = Math.abs(facing) > .3 ? Math.sign(facing) : 0, close = !!at.face && at.face.y1 - at.face.y0 > H * .18, was = !snap ? { x: S.x + S.w / 2, y: S.y + S.h / 2 } : S.near;
+    const cost = (x: number, y: number) => {
+      const cx = x + S.w / 2, cy = y + S.h / 2, dx = Math.max(F.x0 - (x + S.w), x - F.x1, 0), dy = Math.max(F.y0 - (y + S.h), y - F.y1, 0), d = Math.hypot(dx, dy) * u; let c = 0;
+      // (in a close shot, under the chin lies across what the hands do: beside the face first)
+      if (at.seen) { c += Math.abs(d - .035) * 4 + Math.max(0, d - .22) * 9 + Math.abs(cx - (F.x0 + F.x1) / 2) * u * .35;
+        if (y > F.y1) c += close ? .9 : .4; else if (close && cy < (F.y0 + F.y1) / 2) c += .15;
+        const side = cx - at.x > S.w * .3 ? 1 : cx - at.x < -S.w * .3 ? -1 : 0; if (front) c += side === front ? (close ? .05 : .45) * Math.abs(facing) : side === 0 ? .12 : 0; }
+      else c += Math.abs(at.x < host.clientWidth / 2 ? x : x + S.w - host.clientWidth) * u * (at.x > 2 && at.x < host.clientWidth - 2 ? 0 : 5) + (at.x > 2 && at.x < host.clientWidth - 2 ? d * 6 : 0) + Math.abs(cy - low) * u * 1.2;
+      if (was) c += Math.hypot(cx - was.x, cy - was.y) * u * (label ? 1 : snap ? .7 : 1.7);   // (one being read goes no further than it must)
+      for (const r of G.hard) { const a = meet(x, y, S, r) * u * u; if (a > 0) c += 3 + a * 90; }
+      for (const r of G.people) { const a = meet(x, y, S, r) * u * u; if (a > 0) c += .15 + a * 22; }
+      for (const r of G.soft) c += meet(x, y, S, r) * u * u * 9;
+      return c; };
+    let bx = M.x0, by = M.y0, best = 1e9; const nx = 30, ny = 20, sx = (M.x1 - M.x0) / nx, sy = (M.y1 - M.y0) / ny, go = (x: number, y: number) => { if (x < M.x0 - .01 || x > M.x1 + .01 || y < M.y0 - .01 || y > M.y1 + .01) return; const c = cost(x, y); if (c < best) { best = c; bx = x; by = y; } };
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) go(M.x0 + sx * i, M.y0 + sy * j);
+    const gx = bx, gy = by; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) go(gx + sx * i / 4, gy + sy * j / 4);
+    S.tx = bx; S.ty = by; S.ox = bx - at.x; S.oy = by - at.y; S.seen = at.seen; S.unseenFor = 0; S.bad = 0; S.planned = clock; S.placed = true; if (snap) { S.x = bx; S.y = by; }
+  }
+  /** every line's place in the picture about to be drawn */
+  function stand(av: AirRect[]) {
+    const dt = standDt; standDt = 0; o.camera.matrixWorld.decompose(nowP, nowQ, sayV); const fov = (o.camera as T.PerspectiveCamera).fov ?? 0;
+    const cut = lensKnown && (nowP.distanceTo(lensP) > SAY.moved || nowQ.angleTo(lensQ) > SAY.turned || Math.abs(fov - lensF) > SAY.lens); lensP.copy(nowP); lensQ.copy(nowQ); lensF = fov; lensKnown = true;
+    if (!stands.size) return;
+    if (cut) {
+      const up = air.paintState(), owned = new Set(up.filter(p => !p.leaving).map(p => p.key));
+      for (const p of up) { const S = stands.get(p.key + '|' + p.text); if (!S || S.q.style === 'label') continue;
+        if (p.leaving) { if (!owned.has(p.key)) air.dismiss(p.key); continue; }   // (nothing drying is carried into the next picture)
+        const left = Math.max(p.voice - p.age, p.need - p.fullFor); if (p.age > .3 && (!p.owed || (p.full && left <= (spec.read?.shot ?? 0)))) { ended.add(S.id); air.dismiss(p.key); stands.delete(S.id); } }
+    }
+    const M0 = Math.max(24, host.clientWidth * SAY.slack), k = 1 - Math.exp(-dt * SAY.rate);
+    for (const S of stands.values()) {
+      if (!S.w || S.at !== clock) continue;   // (one on its way out dries where it was read)
+      const G = ground(S, av), at = whereIs(S.q);
+      if (!S.placed || cut || clock - S.born < .1) { if (cut) S.near = null; plan(S, G, true); continue; }
+      // the speaker walks out of the picture, or into it
+      S.unseenFor = at.seen !== S.seen ? S.unseenFor + dt : 0; if (S.unseenFor > .3 && S.q.style !== 'label' && (at.seen || clock - S.born < 2))   // (once it has been read, a speaker who leaves the picture leaves it where it is)
+        plan(S, G, false);
+      if (S.seen && at.seen) { const M = margins(S), wx = Math.min(M.x1, Math.max(M.x0, at.x + S.ox)), wy = Math.min(M.y1, Math.max(M.y0, at.y + S.oy)), dx = wx - S.tx, dy = wy - S.ty, d = Math.hypot(dx, dy); if (d > M0) { S.tx += dx * (1 - M0 / d); S.ty += dy * (1 - M0 / d); } }
+      let wait = 9; for (const r of G.hard) if (meet(S.tx, S.ty, S, r) > S.w * S.h * .01) wait = Math.min(wait, r.wait);
+      S.bad = wait < 9 ? S.bad + dt : 0; const writing = wait <= SAY.waitRegion;   // (it stands on something else to be read: that cannot wait)
+      if (writing && clock - S.born < .3) { plan(S, G, true); continue; }
+      if (S.bad > wait && clock - S.planned > (writing ? SAY.againSoon : SAY.again)) plan(S, G, false);
+      S.x += (S.tx - S.x) * k; S.y += (S.ty - S.y) * k;
+    }
   }
   const v = new T.Vector3();
   const proj = (p: T.Vector3) => { v.copy(p).project(o.camera); return { x: (v.x * .5 + .5) * host.clientWidth, y: (-v.y * .5 + .5) * host.clientHeight, ok: v.z < 1 }; };
@@ -241,7 +384,7 @@ export function buildHudWorld(o: HudWorldOpts) {
     for (const r of play?.inward?.region?.() ?? []) out.push({ ...r, movingFace: true, ease: true });
     // Zip himself (his head and body), and the thing he is about to touch; (task SW1) in a close shot only his face: a line may
     // sit under it, over his shoulders
-    const z = o.zip(), a = proj(v.copy(z)), b = proj(new T.Vector3(z.x, z.y + o.zipTop() + .1, z.z)), zf = zipFace();
+    const z = o.zip(), a = proj(v.copy(z)), b = proj(new T.Vector3(z.x, z.y + Math.min(o.zipTop(), 1.85) + .1, z.z)), zf = zipFace();   // (task SB1: his box is measured once, with whatever he carries: the air over his head counted as his head)
     const zipNear = !!zf && zf.y1 - zf.y0 > host.clientHeight * .18;
     if (zipNear && zf) out.push({ x0: zf.x0 - 6, y0: zf.y0 - 10, x1: zf.x1 + 6, y1: zf.y1 + 6, movingFace: true });
     else if (a.ok && b.ok) { const w = Math.max(18, Math.min(host.clientHeight * .26, (a.y - b.y) * .42)); const neck = b.y + (a.y - b.y) * .3;   // (task SW3: his head, and his body, which a line that is staying where it is may stand over)
@@ -299,7 +442,7 @@ export function buildHudWorld(o: HudWorldOpts) {
   function draw() {
     const hint = host.querySelector<HTMLElement>(':scope > .control-hint');
     const any = air.drawn.length > 0 || air.busy || !!ghost || [...guide.onScreen()].length > 0 || (!!hint && !hint.hidden && !stickKnown);
-    if (!any && blank) return; air.draw(avoid()); drawGhost(); blank = !any;
+    if (!any && blank) { stand([]); return; } stand(avoid()); air.draw(avoid());   // (task SB1: stand, with the lens this picture is drawn with) drawGhost(); blank = !any;
     layButtons();
   }
   /** the choices' buttons, unseen, laid over their painted strokes (the same buttons: the same acts, the same records) */
@@ -351,6 +494,8 @@ export function buildHudWorld(o: HudWorldOpts) {
   const lum = (r: number, g: number, b: number) => { const f = (c: number) => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
   function grab(): ImageData | null { const c = glCanvas(); if (!c) return null; const t = document.createElement('canvas'); t.width = host.clientWidth; t.height = host.clientHeight; const g = t.getContext('2d', { willReadFrequently: true })!; g.drawImage(c, 0, 0, t.width, t.height); return g.getImageData(0, 0, t.width, t.height); }
   const api = {
+    /** (task SB1, test hook) the lines that are up: whose, where, and the ground each keeps off, in px */
+    standing: () => { const av = avoid(); return [...stands.values()].map(S => { const w = whereIs(S.q), g = ground(S, av); return { who: S.q.who, text: S.q.text, box: [S.x, S.y, S.w, S.h], at: [w.x, w.y], face: w.face, facing: S.q.facing?.() ?? 0, ...g }; }); },
     /** (test hook, task SW1) the ground speech keeps off this frame */
     avoidNow: () => avoid(),
     ready, air,
