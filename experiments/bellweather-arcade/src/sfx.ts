@@ -22,7 +22,7 @@ function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = .3
   const t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
   const log = (globalThis as { __vlToneLog?: object[] }).__vlToneLog; if (log && log.length < 2000) log.push({ t: +t0.toFixed(3), f: Math.round(freq), vol, dur });   // tests: what sounded
   o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .012); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+  g.gain.value = 0; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .012); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
   o.connect(g); g.connect(fxBus ?? master); o.start(t0); o.stop(t0 + dur + .02);
 }
 function noise(dur: number, vol = .2, from = 1800, to = 300, delay = 0) {
@@ -34,27 +34,36 @@ function noise(dur: number, vol = .2, from = 1800, to = 300, delay = 0) {
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
   s.connect(f); f.connect(g); g.connect(fxBus ?? master); s.start(t0);
 }
+/** (task SN2) where the materials' voices go while a cue is being put together (a group that can be let go of at once) */
+let into: GainNode | null = null;
 // (task SN1) the materials' voices: an oscillator with its own attack and curve, and shaped noise (any filter, its own
 // attack, an optional flutter: the gain beating `beat` times a second)
 let white: AudioBuffer | null = null;
+// (task SN2) a gain stands at 1 until its first event, and a voice could start one sample before it: a click at full level at some of
+// the noises' starts, never the same ones. Every gain below is 0 from the moment it is made
 function osc(f: number, dur: number, o: { type?: OscillatorType; vol?: number; attack?: number; slide?: number; delay?: number; lp?: number } = {}) {
   const c = ensure(); if (!c || !master || muted) return;
   const t0 = c.currentTime + (o.delay ?? 0), n = c.createOscillator(), g = c.createGain(), v = o.vol ?? .2, a = o.attack ?? .005;
   n.type = o.type ?? 'sine'; n.frequency.setValueAtTime(f, t0); if (o.slide) n.frequency.exponentialRampToValueAtTime(Math.max(30, f + o.slide), t0 + dur);
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a); g.gain.exponentialRampToValueAtTime(.0005, t0 + Math.max(a + .01, dur));
+  g.gain.value = 0; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a); g.gain.exponentialRampToValueAtTime(.0005, t0 + Math.max(a + .01, dur));
   let last: AudioNode = n; if (o.lp) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.lp; n.connect(lp); last = lp; }
-  last.connect(g); g.connect(fxBus ?? master); n.start(t0); n.stop(t0 + dur + .05); n.onended = () => { n.disconnect(); g.disconnect(); };
+  last.connect(g); g.connect(into ?? fxBus ?? master); n.start(t0); n.stop(t0 + dur + .05); n.onended = () => { n.disconnect(); g.disconnect(); };
 }
 function shaped(dur: number, o: { vol?: number; type?: BiquadFilterType; from?: number; to?: number; q?: number; attack?: number; delay?: number; beat?: number } = {}) {
   const c = ensure(); if (!c || !master || muted) return;
   if (!white || white.sampleRate !== c.sampleRate) { white = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = white.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const t0 = c.currentTime + (o.delay ?? 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), v = o.vol ?? .15, a = o.attack ?? .003;
   s.buffer = white; s.loop = true; f.type = o.type ?? 'bandpass'; f.Q.value = o.q ?? 1; f.frequency.setValueAtTime(o.from ?? 1200, t0); f.frequency.exponentialRampToValueAtTime(o.to ?? o.from ?? 1200, t0 + dur);
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a);
-  if (o.beat) { const step = 1 / o.beat; for (let t = a; t < dur - step; t += step) { const k = Math.max(.05, 1 - t / dur); g.gain.setValueAtTime(v * k, t0 + t); g.gain.linearRampToValueAtTime(v * k * .18, t0 + t + step * .55); } }
+  g.gain.value = 0; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a);
+  // (task SN2, S05, N08) each beat swells and lets go, no two alike. It used to jump to full at every beat: fifteen clicks a second, a ratchet
+  if (o.beat) for (let t = a; t < dur - .4 / o.beat;) { const step = (.7 + .75 * Math.random()) / o.beat, k = Math.max(.05, 1 - t / dur), low = .3 + .2 * Math.random(); g.gain.linearRampToValueAtTime(v * k * low, t0 + t + step * .55); g.gain.linearRampToValueAtTime(v * k * .92, t0 + t + step); t += step; }
   g.gain.exponentialRampToValueAtTime(.0005, t0 + Math.max(a + .01, dur));
-  s.connect(f); f.connect(g); g.connect(fxBus ?? master); s.start(t0, Math.random()); s.stop(t0 + dur + .05); s.onended = () => { s.disconnect(); g.disconnect(); };
+  s.connect(f); f.connect(g); g.connect(into ?? fxBus ?? master); s.start(t0, Math.random()); s.stop(t0 + dur + .05); s.onended = () => { s.disconnect(); g.disconnect(); };
 }
+/** (task SN2, S02) the seal's push, held as one thing: whatever answers it lets go of it first, so the two never sound together */
+let press: GainNode | null = null, brokenAt = -9;
+const letGo = () => { if (!press || !ctx) return; press.gain.setTargetAtTime(0, ctx.currentTime + .14, .045); press = null; };
+let blockAt = 0;
 /** what a made thing is made of (task SN1): each its own attack and brightness */
 export type Material = 'cloth' | 'glass' | 'wood' | 'wings' | 'water' | 'stone' | 'light' | 'thing';
 /** the solved problem's small cadences (felt notes, MIDI): one at a time, never the same twice running */
@@ -116,7 +125,8 @@ export const sfx = {
   },
   /** a word arriving: a small round tock, low (task SN1: under 1.1 kHz, never in the birds' register, 2.4 kHz up) */
   tick() { osc(620 + Math.random() * 180, .07, { vol: .06, attack: .004, slide: -90 }); osc(1240 + Math.random() * 200, .03, { vol: .012, attack: .002 }); },
-  glitch() { noise(.18, .12, 5000, 1500); tone(90, .15, 'sawtooth', .05); },
+  /** the lab screen's slip (task SN2, F15: a burst of bare noise at 5 kHz, the "crackle"): a tube's dull blink, twice, and its hum */
+  glitch() { shaped(.07, { from: 1500, to: 620, q: .7, vol: .1, attack: .004 }); shaped(.11, { from: 980, to: 420, q: .7, vol: .075, attack: .008, delay: .085 }); osc(100, .22, { type: 'triangle', vol: .07, attack: .006 }); },
   hmm() { tone(330, .12, 'sine', .07); tone(262, .16, 'sine', .07, 0, .1); },
   /** walking into an edge: a soft, low knock */
   bump() { tone(170, .09, 'sine', .14, -50); buzz(8); },
@@ -169,13 +179,17 @@ export const sfx = {
    *  a dull knock; light a soft slow shimmer; a thing of nothing in particular a soft pop */
   made(m: Material = 'thing') {
     switch (m) {
-      case 'cloth': shaped(.05, { vol: .34, from: 1900, to: 1100, q: 1.6, attack: .002 }); shaped(.55, { vol: .2, from: 760, to: 520, q: 1.2, attack: .03, delay: .05, beat: 15 }); break;
+      case 'cloth':   // (task SN2, S05, N08) the air fills it (one soft push), it shakes itself out in a few slowing folds, and the air stays under it
+        shaped(.42, { vol: .34, type: 'lowpass', from: 640, to: 210, q: .6, attack: .05 }); osc(96, .3, { vol: .12, attack: .035, slide: -30 });
+        [.2, .31, .47, .7].forEach((d, i) => shaped(.24 + .05 * i, { vol: [.17, .13, .095, .055][i], type: 'lowpass', from: 1500 - 190 * i, to: 420, q: .5, attack: .045 + .012 * i, delay: d + (Math.random() - .5) * .03 }));
+        shaped(1.5, { vol: .06, from: 420, to: 1050, q: .8, attack: .55, delay: .25 }); break;
       case 'glass': for (const [k, v, d] of [[1, .07, 1.5], [2.32, .03, .8], [3.96, .016, .4]]) osc(784 * k, d, { vol: v, attack: .0015 }); shaped(.006, { vol: .05, type: 'highpass', from: 6000, attack: .001 }); break;
       case 'wood': for (const [d, f, v] of [[0, 360, .135], [.12, 420, .084]]) { osc(f, .1, { vol: v, attack: .002, slide: -50, delay: d }); osc(f * 2.9, .03, { vol: v * .2, attack: .001, delay: d }); shaped(.02, { vol: v * .4, from: 900, q: 1.5, attack: .001, delay: d }); } break;
       case 'wings': // (task AV5) P05
-        for (const [delay, v] of [[0, 1], [.23, .7], [.415, .41]]) {
-          shaped(.26, { vol: .14 * v, from: 690, to: 260, q: .72, attack: .059, delay });
-          osc(157, .16, { vol: .042 * v, attack: .039, slide: -57, delay });
+        // (task SN2, P05) the air a wing pushes, not the feathers' hiss: low, round, each stroke longer than the last as it climbs away
+        for (const [delay, v, d] of [[0, 1, .23], [.2, .8, .26], [.44, .55, .3], [.75, .3, .36]]) {
+          shaped(d, { vol: .3 * v, type: 'lowpass', from: 620, to: 190, q: .7, attack: .07, delay });
+          osc(128, d * .8, { vol: .07 * v, attack: .05, slide: -46, delay });
         }
         break;
       case 'water': shaped(.38, { vol: .22, from: 1900, to: 520, q: 1.6, attack: .004 }); for (const d of [.14, .22, .33]) osc(900 + Math.random() * 300, .05, { vol: .035, attack: .002, slide: 700, delay: d }); break;
@@ -187,6 +201,15 @@ export const sfx = {
   },
   /** a letter block meets stone: a dull knock */
   knock(v = 1) { osc(135 + Math.random() * 20, .13, { vol: .17 * v, attack: .002, slide: -45 }); shaped(.06, { vol: .07 * v, type: 'lowpass', from: 420, attack: .001 }); buzz(6); },
+  /** (task SN2, B03) one letter block landing on stone: a hard edge, a short hollow body, no note. Letters that land together are
+   *  told apart: each waits its turn, a few hundredths of a second */
+  block(v = 1) {
+    const c = ensure(); if (!c) return; const now = c.currentTime, at = Math.max(now, blockAt + .062 + Math.random() * .03); if (at - now > .5) return; blockAt = at;
+    const d = at - now, b = 285 + Math.random() * 130, k = .55 + .45 * v;
+    shaped(.016, { vol: .5 * k, from: 1500 + 900 * v, to: 1100, q: .7, attack: .0008, delay: d });
+    for (const [m, a, l] of [[1, .15, .06], [2.37, .1, .038], [3.91, .045, .022]]) osc(b * m, l, { vol: a * k, attack: .001, slide: -b * m * .12, delay: d });
+    shaped(.07, { vol: .2 * k, type: 'lowpass', from: 420, to: 150, attack: .002, delay: d }); buzz(6);
+  },
   /** a latch lifts: two small clicks and the catch ringing once, short */
   latch() {
     shaped(.043, { vol: .13, from: 2700, to: 1200, attack: .002 });
@@ -207,21 +230,43 @@ export const sfx = {
   },
   // (task AV5) S02. The seal draws nearer with each word.
   advance(beat: number) {
-    const k = Math.min(beat, 4);
-    osc(147, 1.45, { vol: .052 + k * .011, attack: .096, slide: -12 });
-    osc(294, .82, { vol: .016 + k * .008, attack: .046, slide: -17 });
-    shaped(.76, { from: 440, to: 730 + k * 180, vol: .066, attack: .22 });
+    // (task SN2) each word sinks half a step and stands nearly until the next, so the pressure is there between them; from the
+    // third a note that does not agree leans on it
+    const c = ensure(); if (!c || !master) return; letGo();
+    const k = Math.min(beat, 4), f = 146.8 * 2 ** (-k / 12); press = into = c.createGain(); into.connect(fxBus ?? master);
+    osc(f, 3.9, { vol: .1 + k * .028, attack: .11, slide: -5 }); osc(f / 2, 3.4, { vol: .085 + k * .03, attack: .07, slide: -3 });
+    osc(f * 2, 1.4, { vol: .022 + k * .01, attack: .06, slide: -14 });
+    if (k >= 1) osc(f * 1.0595, 3.6, { vol: .018 * k, attack: .9, slide: -4 });
+    shaped(1.1, { type: 'lowpass', from: 300, to: 620 + k * 170, vol: .085 + .02 * k, attack: .3, q: .7 });
+    into = null; if (c.currentTime - brokenAt < .1) letGo();   // (the game says the loss and its last push in one frame, the loss first)
   },
   setback(losses: number) {
-    const last = losses >= 2;
-    felt(last ? 45 : 50, .12, .12);
-    shaped(.68, { from: 1310, to: 210, vol: .115, attack: .034, delay: .08 });
-    if (last) osc(110, 1.9, { vol: .092, attack: .19, slide: -24, delay: .28 });
+    // (task SN2) the push is let go; a breath with nothing in it; then what it cost him, and each time it costs more
+    letGo(); brokenAt = ctx?.currentTime ?? -9; const d = .68;
+    if (losses <= 1) {         // a word is drawn out of him: the air goes up and away, and two notes sink after it
+      shaped(.62, { from: 340, to: 1500, q: 1.1, vol: .1, attack: .42, delay: d });
+      felt(57, .105, d + .1, 1.2); felt(50, .125, d + .46, 2.2);
+    } else if (losses === 2) { // it strikes: a low blow, and a wrong note left standing in it
+      osc(86, 1.1, { vol: .26, attack: .006, slide: -34, delay: d }); shaped(.24, { type: 'lowpass', from: 560, to: 140, vol: .3, attack: .004, delay: d });
+      osc(110, 2.6, { vol: .085, attack: .05, slide: -9, delay: d + .05 }); osc(116.5, 2.4, { vol: .06, attack: .35, slide: -9, delay: d + .1 });
+    } else {                   // he is thrown back: the same blow opens into a rush that carries him off, and stops
+      osc(73, .9, { vol: .3, attack: .005, slide: -36, delay: d - .1 }); shaped(.3, { type: 'lowpass', from: 700, to: 120, vol: .34, attack: .003, delay: d - .1 });
+      shaped(1.15, { from: 210, to: 1250, q: .7, vol: .26, attack: .82, delay: d }); osc(55, 1.3, { vol: .12, attack: .5, slide: 40, delay: d });
+    }
   },
   fracture(index: number) {
-    shaped(.28, { vol: .14, from: 1560, to: 200, attack: .006, delay: .12 });
-    osc(184 - 24 * index, .74, { vol: .082, slide: -45, delay: .12, type: 'triangle' });
-    shaped(.51, { vol: .07, from: 2700, to: 650, attack: .045, delay: .26, beat: 19 });
+    // (task SN2, S05) stone gives once: one break, the weight behind it, and the whole slab ringing low after it, longer and deeper each time
+    letGo(); const d = .12, i = Math.min(2, index), f = [204, 178, 149][i];
+    shaped(.014, { type: 'highpass', from: 1500, vol: .36, attack: .0006, delay: d }); shaped(.075, { from: 1050, to: 380, q: .7, vol: .34, attack: .001, delay: d });
+    osc(78 - 9 * i, .5 + .15 * i, { vol: .24, attack: .003, slide: -24, delay: d });
+    for (const [k, v, s] of [[1, .072, 2.1], [1.53, .044, 1.6], [2.29, .03, 1.1], [3.17, .017, .7], [4.38, .01, .4]]) osc(f * k, s * (1 + .3 * i), { vol: v, attack: .002, delay: d });
+    shaped(1.3, { type: 'lowpass', from: 850, to: 260, q: .5, vol: .05, attack: .3, delay: d + .18 });
+  },
+  /** (task SN2, W03) Mira's dome: a skin of glass drawn up over two people, note over note, and a touch as it closes */
+  dome() {
+    osc(146.8, 3.6, { vol: .026, attack: .5, type: 'triangle', lp: 420 });
+    for (const [f, v, dl] of [[293.7, .026, 0], [440, .021, .28], [587.3, .016, .58], [880, .008, .9]]) { osc(f * .985, 3.5 - dl * .6, { vol: v, attack: .62, slide: f * .015, delay: dl }); osc(f * 1.004, 3.3 - dl * .6, { vol: v * .55, attack: .8, delay: dl }); }
+    shaped(1.9, { from: 380, to: 2300, q: 1.3, vol: .035, attack: 1.1 }); osc(1174.7, 1.7, { vol: .012, attack: .02, delay: 1.35 });
   },
   /** a lift into flight: air rising under it, slow to start */
   lift() { shaped(1.15, { vol: .1, from: 320, to: 2100, q: .9, attack: .45 }); osc(196, 1.1, { vol: .045, attack: .4, slide: 196 }); },

@@ -1,11 +1,21 @@
 import { FILM } from '../worlds/first-words-film';
 import { audio } from '../sfx';
+import { VOICE_RATE, laugh as laughOf, wonder, whole, type Voice } from '../kit/voices';
 
 // (task FL1) The opening film's own sound, made in the page (no clips): the lab's small room (a fan, a chair, a key), the
 // sky's one sung note becoming many, wind, the town's held breath and the long chord built from many voices, a child's
 // small sound. Everything goes through the game's master gain (so the game's mute is the film's), and stops at the
 // hand-over except what is asked to ring out. Voices are synthesised vowels ("ah", "oh"), never words.
 
+/** (task SN2, F05) who laughs under the tower: seven different people, from where, how far off, when (s after the light) */
+const CROWD: (Voice & { pan: number; far: number; at: number; beats: number })[] = [
+  { f0: 205, throat: 1.17, breath: .14, rate: 5, lively: 5, seed: 8, pan: -.35, far: 2600, at: .1, beats: 5 },
+  { f0: 116, throat: 1, breath: .1, rate: 4.4, lively: 4, seed: 3, pan: .5, far: 1700, at: .42, beats: 4 },
+  { f0: 178, throat: 1.12, breath: .22, rate: 4.6, lively: 4, seed: 19, pan: .15, far: 1900, at: .85, beats: 6 },
+  { f0: 290, throat: 1.31, breath: .16, rate: 4.4, lively: 6, seed: 33, pan: -.7, far: 2900, at: .6, beats: 4 },
+  { f0: 98, throat: .97, breath: .14, rate: 3.8, lively: 3, seed: 41, pan: .8, far: 1300, at: 1.3, beats: 3 },
+];
+const CHILD: Voice = { f0: 305, throat: 1.34, breath: .2, rate: 4.4, lively: 6, seed: 5 };
 type Node = AudioNode & { stop?: (t?: number) => void };
 
 export function filmSound() {
@@ -15,8 +25,9 @@ export function filmSound() {
   let noiseBuf: AudioBuffer | null = null;
   const noise = (ctx: AudioContext) => {
     if (noiseBuf) return noiseBuf;
-    const n = ctx.sampleRate * 11, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let last = 0;
+    const n = ctx.sampleRate * 11, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), x = Math.round(ctx.sampleRate * .4); let last = 0;
     for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.2 + w * .08; }   // brown, a little white
+    for (let i = 0; i < x; i++) { const w = Math.random() * 2 - 1, k = i / x * Math.PI / 2; last = (last + .02 * w) / 1.02; d[i] = d[i] * Math.sin(k) + (last * 3.2 + w * .08) * Math.cos(k); }   // (task SN2) no seam where it goes round
     return (noiseBuf = b);
   };
   const out = (vol: number, at = 0) => { if (!A) return null; const g = A.ctx.createGain(); g.gain.value = 0; g.connect(A.master); const t0 = A.ctx.currentTime + at; g.gain.setValueAtTime(0, t0); return { g, t0 }; };
@@ -56,15 +67,24 @@ export function filmSound() {
   const glass = (f: number, vol = .05, at = 0) => {
     const o = out(vol, at); if (!o || !A) return; const c = A.ctx; const srcs: Node[] = [];
     for (const [k, v, d] of [[1, 1, 2.4], [2.76, .17, 1.2], [5.4, .055, .6], [8.9, .018, .3]]) {
-      const s = c.createOscillator(), g = c.createGain(); s.type = 'sine'; s.frequency.value = f * k; g.gain.setValueAtTime(0, o.t0); g.gain.linearRampToValueAtTime(v, o.t0 + .033); g.gain.exponentialRampToValueAtTime(.0005, o.t0 + d);
+      const s = c.createOscillator(), g = c.createGain(); s.type = 'sine'; s.frequency.value = f * k; g.gain.value = 0; g.gain.setValueAtTime(0, o.t0); g.gain.linearRampToValueAtTime(v, o.t0 + .033); g.gain.exponentialRampToValueAtTime(.0005, o.t0 + d);
       s.connect(g).connect(o.g); s.start(o.t0); srcs.push(s); }
     o.g.gain.setValueAtTime(vol, o.t0); keep(o.g, srcs, o.t0 + 2.5);
   };
-  /** a short dry click (a key; a chair's knock lower) */
+  /** one side of a key's travel: a dull tick with a small body under it */
   const click = (vol: number, f: number, at = 0) => {
     const o = out(vol, at); if (!o || !A) return; const c = A.ctx;
-    const s = c.createBufferSource(); s.buffer = noise(c); const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = f; hp.Q.value = 1.4;
-    s.connect(hp).connect(o.g); s.start(o.t0); o.g.gain.setValueAtTime(vol, o.t0); o.g.gain.exponentialRampToValueAtTime(.0005, o.t0 + .05); keep(o.g, [s], o.t0 + .08);
+    const s = c.createBufferSource(); s.buffer = noise(c); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = .8;
+    const b = c.createOscillator(), bg = c.createGain(); b.frequency.value = f / 6; bg.gain.value = .16; b.connect(bg).connect(o.g); b.start(o.t0);
+    s.connect(bp).connect(o.g); s.start(o.t0, 1 + Math.random() * 8); o.g.gain.linearRampToValueAtTime(vol, o.t0 + .002); o.g.gain.exponentialRampToValueAtTime(.0005, o.t0 + .045); keep(o.g, [s, b], o.t0 + .06);
+  };
+  /** (task SN2, F05) a made voice (kit/voices.ts), worked out ahead while the sky is up, one at a time */
+  const made = new Map<string, AudioBuffer>();
+  const makeVoice = (id: string) => { if (!A || made.has(id)) return made.get(id); const [k, i] = [id[0], +id.slice(1)], x = whole(k === 'l' ? laughOf(CROWD[i], CROWD[i].beats) : k === 'w' ? wonder(CROWD[i], .9 + .12 * i) : laughOf(CHILD, 4)), b = A.ctx.createBuffer(1, x.length, VOICE_RATE); b.getChannelData(0).set(x); made.set(id, b); return b; };
+  const ahead = () => ['w0', 'w1', 'w3', 'l0', 'l1', 'l2', 'l3', 'l4', 'c0'].forEach((id, i) => setTimeout(() => makeVoice(id), 400 + i * 350));
+  const sayMade = (id: string, vol: number, at: number, pan: number, far: number) => {
+    const b = makeVoice(id), o = out(vol, at); if (!b || !o || !A) return; const c = A.ctx, s = c.createBufferSource(), lp = c.createBiquadFilter(), p = c.createStereoPanner();
+    s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = far; lp.Q.value = .4; p.pan.value = pan; s.connect(lp).connect(p).connect(o.g); s.start(o.t0); o.g.gain.setValueAtTime(vol, o.t0); keep(o.g, [s], o.t0 + b.duration);
   };
   const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
@@ -86,14 +106,14 @@ export function filmSound() {
   };
   return {
     get on() { return !!A; },
-    room(secs: number) {
-      const n = live.length; bed(.007, secs, 420, 0, .3, .25); roomBed = live[n] ?? null;
-      click(.16, 380, 1.4); click(.08, 540, 1.48);
-    },
+    // (task SN2, G04) the lab's room is one sound, the soundscape's (worlds/first-words-sound.ts), from the title to the last shot. A
+    // second one lay over it here, with a chair's two knocks 1.4 s in: the double tick heard on entering
+    room(_secs: number) { /* heard there */ },
     /** (task FZ1) the room goes in `secs`, whenever that is (it lasts as long as the city takes) */
     roomEnd(secs: number) { if (!A || !roomBed) return; const t = A.ctx.currentTime; roomBed.g.gain.cancelAndHoldAtTime(t); roomBed.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of roomBed.srcs) s.stop?.(t + secs + .05); roomBed = null; },
-    key() { click(.38, 2200); click(.23, 750, .018); click(.17, 1600, .09); },
+    key() { click(.3, 1150); click(.12, 1700, .105); },   // down, and up (task SN2: it was three bare bursts of noise)
     sky(secs: number) {
+      ahead();
       bed(.053, secs + 3, 830, .48, 3, 4);
       bed(.049, 5, 1850, .38, 2.7, 2.3, 2);
       voice(midi(48), .043, secs, 0, 'oh', 3, 4);
@@ -122,21 +142,13 @@ export function filmSound() {
       voice(midi(60), .028, 3.6, secs - .8, 'oh', .7, 2.8);
       follow = requestAnimationFrame(firstBreath);
     },
+    /** (task SN2, F05) at the tower, a breath of wonder and then several people's own laughs, none together; at the tie, one child */
     laugh(at = 0) {
-      // A breath catches, then releases in progressively shorter pulses. No sustained choir vowels.
-      if (!A) return;
-      const ctx = A.ctx;
-      [0, .19, .326].forEach((d, i) => {
-        const length = [.15, .11, .085][i], peak = [.016, .011, .006][i];
-        bed(.042 - i * .009, length, 2150, 0, .018, length - .018, at + d);
-        const pulse = out(peak, at + d + .014); if (!pulse) return;
-        const s = ctx.createOscillator(), f = [304, 339, 282][i] * (at ? .78 : 1);
-        s.type = 'triangle'; s.frequency.setValueAtTime(f * .76, pulse.t0);
-        s.frequency.exponentialRampToValueAtTime(f, pulse.t0 + .025);
-        s.frequency.exponentialRampToValueAtTime(f * .55, pulse.t0 + length);
-        s.connect(pulse.g); s.start(pulse.t0);
-        env(pulse.g, pulse.t0, peak, .018, 0, length - .018); keep(pulse.g, [s], pulse.t0 + length);
-      });
+      if (!A) return; const film = (window as Window & { __vlFilm?: { t: number } }).__vlFilm;
+      if ((film?.t ?? 0) >= FILM.cast.birth.start) { sayMade('c0', .1, .05, -.12, 3600); return; }
+      if (at) return;   // (the second call was the same laugh a quarter of a second later)
+      [0, 1, 3].forEach((i, k) => sayMade('w' + i, .034, .02 + .11 * k, CROWD[i].pan * .7, 1500));
+      CROWD.forEach((v, i) => sayMade('l' + i, [.062, .058, .05, .046, .05][i], .55 + v.at, v.pan, v.far));
     },
     /** everything still sounding fades in `secs` */
     stop(secs = .6) { cancelAnimationFrame(follow); if (!A) return; const t = A.ctx.currentTime; for (const L of live) { L.g.gain.cancelAndHoldAtTime(t); L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); } live.length = 0; },

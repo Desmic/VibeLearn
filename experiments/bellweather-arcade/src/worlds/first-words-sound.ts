@@ -4,6 +4,7 @@
 // them by name), after the spoken lines in `lines`; each mood's phrases quote its place's theme now and then.
 import type { SoundscapeSpec, Soundscape } from '../kit/soundscape';
 import { FIRST_WORDS_THEMES } from './first-words-themes';
+import { FILM } from './first-words-film';
 import { sfx, type Material } from '../sfx';
 
 export const FIRST_WORDS_SOUND: SoundscapeSpec = {
@@ -77,8 +78,8 @@ export const FIRST_WORDS_SOUND: SoundscapeSpec = {
   quiet: { note: { hz: 146.83, level: .0048, sink: -3, secs: 15 }, thin: { hz: 987.75, level: .00085 }, warm: { hz: 220, level: .005 }, room: { level: .02 } },
   direct: (s, dt) => runSound(s, dt),
   places: {
-    // (task SN1) the court has people in it: small splashes at the pool and people about (no voices)
-    town: { wind: .17, birds: .47, water: .11, chimes: 0, splash: 0, life: .49, leaves: .32, surf: .62 }, // (task AV5) P05
+    // (task SN1) the court has people in it: small splashes at the pool and people about (SN2: and their talk, far off, no words in it)
+    town: { wind: .17, birds: .47, water: .11, chimes: 0, splash: 0, life: .49, leaves: .32, surf: .62, voices: .3 }, // (task AV5) P05
     // the town after the ship: the birds have gone quiet, the bells still stir
     'town-after': { wind: .7, birds: .15, water: .4, chimes: .3 },
     sky: { wind: 1 },
@@ -137,23 +138,35 @@ export const RUN_SOUND = {
   back: 1.4, bed: .55, bedLater: .85, bedSecs: 75,
   /** the lab: the outdoor bed cut in this long; a low room tone under the two lines */
   lab: .6,
+  /** (task SN2) the title's lab room comes up over this long at the first touch; it is the same room under Start, the two lines and
+   *  the lab's last shot, and it is cut in `roomCut` as the film's text goes */
+  roomIn: 2.4, roomCut: .2,
+  /** (task SN2, W03) their speech: how many go on talking once the Warden is listened to (one stops after another, `fall` a second);
+   *  then each one's word is taken, at these seconds after 'take', the last one alone */
+  hushed: .34, fall: .3, taken: [.15, .5, .82, 1.3, 1.75, 2.45, 3.7],
+  /** (task SN2, S02) inside the seal the wind, the water and the music stand back, so the threat is what is heard */
+  sealTrim: .72, sealFloor: .34,
 };
 
-type RunDbg = { phase: string; step: string | null; state: { quiet: number } };
+type RunDbg = { phase: string; step: string | null; labDone?: boolean; state: { quiet: number } };
 type PlayDbg = { // (task AV5) S02
-  seal?: { state: string; losses: number };
+  seal?: { state: string; losses: number }; inward?: { open: boolean };
   things: { word: string; kind: string; members: number; props: Record<string, number> }[]; riding: boolean; blocks: [string, number, number, number][]; problems: { id: string; solved: boolean; how: string | null }[] };
 const win = () => (typeof window === 'undefined' ? null : window as unknown as { __vlFilm?: { playing: boolean; t: number }; __vlRun?: RunDbg; __vlPlay?: PlayDbg });
 let floor = 0, emptyK = 0, warmOn = false, warmCutAt = -1, backAt = -1, bedT = -1, wasPhase = '', wasStep: string | null = null, clock = 0;
-const blockY: number[] = [], blockV: number[] = []; let knockAt = -1;
+const blockY: number[] = [], blockV: number[] = [], blockT: number[] = [];
+let folkK = 1, takeAt = -1, takenN = 0, sealK = 0, lastUp = false; // (task SN2)
 function runSound(s: Soundscape, dt: number) {
   clock += dt;
   const R = win()?.__vlRun, phase = R?.phase ?? 'off', step = R?.step ?? null;
   // The film owns the room and sky. Bring up the same live court under the final tie.
-  const film = win()?.__vlFilm;
+  const film = win()?.__vlFilm, app = typeof document === 'undefined' ? null : document.getElementById('app');
+  // (task SN2, F15, title) the title and the film's first lines are the same lab: its room, and nothing of the town. (The town's bed,
+  // birds and music used to play under the black page until the film's own clock began.)
+  if (!film?.playing && (app?.classList.contains('vl-film') || document.querySelector('.title-screen:not(.over-world)'))) { s.bed(0, .3); s.room(1, RUN_SOUND.roomIn); s.folk(null); wasPhase = 'film'; return; }
   if (film?.playing) {
     s.bed(Math.min(1, Math.max(0, (film.t - 60.4) / 3.4)), .09);
-    s.room(film.t < 6.3 ? 1 : 0);
+    s.room(film.t < FILM.lab.clear ? 1 : 0, RUN_SOUND.roomCut);
     wasPhase = 'film';
     return;
   }
@@ -171,21 +184,34 @@ function runSound(s: Soundscape, dt: number) {
   }
   if (backAt > 0 && clock >= backAt) { backAt = -1; floor = 0; emptyK = 0; bedT = 0; if (warmOn) { warmOn = false; s.warm(false); } }
   if (phase !== 'scene' && backAt < 0 && floor > 0 && wasPhase !== 'scene') floor = 0;
-  s.floor(floor); s.empty(emptyK);
+  // (task SN2, S02) inside the seal: the town stands back while the words come at him
+  const S2 = win()?.__vlPlay, inSeal = !!S2?.inward?.open || S2?.seal?.state === 'exchange'; sealK += ((inSeal ? 1 : 0) - sealK) * Math.min(1, dt / .5); if (sealK < .01) sealK = 0;
+  s.floor(Math.max(floor, RUN_SOUND.sealFloor * sealK)); s.trim(1 - RUN_SOUND.sealTrim * sealK, 1 - .9 * sealK); s.empty(emptyK);
   if (bedT >= 0) { bedT += dt; s.bed(RUN_SOUND.bed + (RUN_SOUND.bedLater - RUN_SOUND.bed) * Math.min(1, bedT / RUN_SOUND.bedSecs), 2); }
   if (phase === 'gate' && wasPhase !== 'gate') {
     s.theme('first-word', 'warm', { level: .48, delay: 1.3 });
   }
   // the lab is indoors: the outdoor bed cut before its lines, a low room under them
-  if (phase === 'end') { s.bed(0, RUN_SOUND.lab); s.room(1); s.empty(0); } else s.room(0);
+  // (task SN2) and once that shot is over the world is heard again under the last picture, with his theme as the name comes (it stayed in the lab)
+  if (phase === 'end' && !R?.labDone) { s.bed(0, RUN_SOUND.lab); s.room(1); s.empty(0); } else s.room(0, .8);
+  if (phase === 'end' && R?.labDone && !lastUp) { lastUp = true; bedT = -1; s.bed(1, 2.5); s.theme('first-word', 'warm', { level: .7, delay: 3.4, wait: 6 }); }
+  // (task SN2, W03) the people. In the morning they talk; as the Warden is listened to one after another stops; then the words of those
+  // still talking are taken out of their mouths, and nobody is heard until they have them back
+  if (phase === 'scene') {
+    const i = step ? ['hush', 'offer', 'joke', 'either', 'stung', 'dome'].includes(step) ? 1 : ['take', 'drain', 'refuse', 'give', 'own', 'mine', 'look', 'seen', 'fall', 'gone', 'loss', 'after'].includes(step) ? 2 : 0 : 0;
+    if (i === 1) folkK = Math.max(RUN_SOUND.hushed, folkK - dt * RUN_SOUND.fall);
+    if (i === 2) { if (takeAt < 0) { takeAt = clock; takenN = 0; } folkK = 0; while (takenN < RUN_SOUND.taken.length && clock - takeAt >= RUN_SOUND.taken[takenN]) { s.taken(takenN, 0, takenN === RUN_SOUND.taken.length - 1 ? .8 : 1); takenN++; } }
+    s.folk(folkK, 1.7); // (nothing else is left to cover them)
+  } else if (phase === 'after' || phase === 'gate' || phase === 'end') { folkK = 0; s.folk(0); }
+  else { folkK = 1; takeAt = -1; s.folk(null); }
   wasPhase = phase; wasStep = step;
-  // letter blocks meeting the stone: a dull knock as each lands (the play's blocks, read by position)
+  // letter blocks meeting the stone: each is heard once as it lands, not at its small bounces (the play's blocks, read by position)
   const P = win()?.__vlPlay, B = P?.blocks;
   if (P?.seal?.state !== 'exchange') { sealBeat = 0; sealLosses = P?.seal?.losses ?? 0; } // (task AV5) S02
   if (B && dt > 0) {
-    if (blockY.length > B.length) { blockY.length = B.length; blockV.length = B.length; }
+    if (blockY.length > B.length) { blockY.length = B.length; blockV.length = B.length; blockT.length = B.length; }
     for (let i = 0; i < B.length; i++) { const y = B[i][2], was = blockY[i];
-      if (was !== undefined) { const v = (y - was) / dt; if (blockV[i] < -.9 && v > -.15 && clock - knockAt > .045) { knockAt = clock; sfx.knock(Math.min(1, -blockV[i] / 4)); } blockV[i] = v; } else blockV[i] = 0;
+      if (was !== undefined) { const v = (y - was) / dt; if (blockV[i] < -.9 && v > -.15 && clock - (blockT[i] ?? -9) > .9) { blockT[i] = clock; sfx.block(Math.min(1, -blockV[i] / 4)); } blockV[i] = v; } else { blockV[i] = 0; blockT[i] = -9; }
       blockY[i] = y; }
   }
 }
@@ -197,9 +223,12 @@ let wasRiding = false;
 let sealBeat = 0, sealLosses = 0; // (task AV5) S02
 sfx.route((name, args) => {
   const w = win(), R = w?.__vlRun, P = w?.__vlPlay;
-  if (w?.__vlFilm?.playing || R?.phase === 'end') return null;
+  if (w?.__vlFilm?.playing || (R?.phase === 'end' && !R.labDone)) return null;
+  if (document.getElementById('app')?.classList.contains('vl-film')) return null; // (task SN2, F15) nothing of the play under the film's black
+  // (task SN2) nor over the lab's title: the hidden town's hung bells rang there as its people brushed them. Only the title's own sounds
+  if (!['tick', 'tap', 'glitch', 'whoosh'].includes(name) && document.querySelector('.title-screen:not(.over-world)')) return null;
   if (R?.phase === 'scene') {
-    if (name === 'chime') return ['swell', [.36]];
+    if (name === 'chime') return R.step === 'dome' || R.step === 'stung' ? ['dome', []] : ['swell', [.36]]; // (task SN2, W03: the step's name follows its start)
     if (name === 'hum') return ['hum', [.25]];
     return null;
   }

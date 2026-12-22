@@ -652,7 +652,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
     g.toast(rw ? FIRST_WORDS_RARE.text.found.replace('{n}', String(n)).replace('{total}', String(total)).replace('{word}', rw.word) : `✦ Stray spark ${n} of ${total}`, 4500);   // (run 28 took one and never knew)
     later(3.3, () => { if (n === 1) story.thinkOnce('stray-first'); else if (n === total) story.thinkOnce('stray-all'); });
     if (rw) later(n === 1 || n === total ? 9 : 4.5, () => g.thinkOnce('rare-hint-' + rw.word, rw.hint, 'zip', { react: true }));
-  }, onNear: () => sfx.bell(4, .35) });   // a faint chime the first time one is near: findable by ear
+  }, onNear: () => { if (!runMode) sfx.bell(4, .35); } });   // (task SN2) F15: the sparks are hidden in the new run, and their bell rang under the lab's black page
+      // a faint chime the first time one is near: findable by ear
   (window as unknown as { __vlFinds?: typeof finds }).__vlFinds = finds;   // tests
   // arriving on an isle with sparks still out there, Zip feels them (run 28: "nothing reminded me")
   const strayHint = (isle: 'blossom' | 'loom') => { if (finds.open.some(f => f.id.startsWith(isle))) story.thinkOnce('strays-' + isle); };
