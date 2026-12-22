@@ -45,6 +45,8 @@ Two more kinds of record are worth as much as the defects and are kept the same 
 - What the game did at that second, once task DX1 lands: `trace.json` beside a run's stills (`?trace=1`), which
   lets a defect be tied to the line, sound, shot or long frame that caused it.
 
+- **22 December 2026, one day's finds in one page:** [found-20261222.md](found-20261222.md) (68 defects from the code read, the workers' notes and the state page, 13 false alarms, 8 keeps), beside the reviewer's 62 rows in `quality/av4/ODDITIES.md`. A page like it per working day is the form until the one file of records below is started.
+
 ## How to keep it up (for briefs and reports)
 
 - A brief for a reviewer asks for the table in `quality/av4/ODDITIES.md`'s shape, saved as it goes.
