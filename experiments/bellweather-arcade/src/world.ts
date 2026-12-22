@@ -1,3 +1,4 @@
+import './kit/soft-canvas';   // (task LD1) before anything that draws a page canvas
 import { clearSight } from './canopy';
 import { quality } from './quality';
 import * as T from 'three';

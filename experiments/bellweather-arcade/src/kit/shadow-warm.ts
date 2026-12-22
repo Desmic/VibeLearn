@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { standIn } from './stand-in';   // (task LD1)
 
 // Warm the shadow pass (task SH1). three builds the shadow pass's depth programs only when a caster first falls inside the
 // shadow camera, so a shadow map that follows the player (or a pass redrawn after a teleport) linked new programs mid-play:
@@ -30,6 +31,9 @@ export function shadowWarm(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.
   const ids = new WeakMap<object, number>(); let nextId = 1;
   const id = (o: object | null | undefined) => { if (!o) return 0; let v = ids.get(o); if (!v) { v = nextId++; ids.set(o, v); } return v; };
   let spare: T.WebGLRenderTarget | null = null;
+  // (task LD1) the shadow pass draws without the scene's fog and surroundings, and three keeps programs apart by them: compiled against
+  // the scene itself the variants were built, and then built again, one by one, by the first shadow pass
+  const plain = standIn(scene, { fog: null, environment: null, background: null, overrideMaterial: null });
   const depthBase = new T.MeshDepthMaterial(), distanceBase = new T.MeshDistanceMaterial(), kept: T.Material[] = [];
 
   // what of the caster's own material the depth program depends on (WebGLShadowMap.getDepthMaterial copies these)
@@ -56,7 +60,13 @@ export function shadowWarm(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.
     return d;
   }
 
-  async function warm(roots: T.Object3D[] = [scene]) {
+  // (task LD1) begun at once and again as things arrive, while the first picture waits for its own programs; until the first `warm()`
+  let early: ReturnType<typeof setTimeout> | 0 = 0;
+  const ahead = () => { early = setTimeout(ahead, 400); void build().catch(() => {}); };
+  early = setTimeout(ahead, 0);
+  const warm = (roots?: T.Object3D[]) => { if (early) { clearTimeout(early); early = 0; } return build(roots); };
+
+  async function build(roots: T.Object3D[] = [scene]) {
     const t0 = performance.now();
     if (!renderer.shadowMap.enabled) return { variants: 0, programs: 0, ms: 0 };
     let point = false, other = false;
@@ -80,10 +90,9 @@ export function shadowWarm(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.
         if (!fresh) continue;
         // a stand-in: the caster itself underneath (so instancing, skinning, morphs and geometry read the same), with the
         // depth material(s) of its own and no children
-        const s = Object.create(o) as Drawable;
+        const s = standIn(d, { children: [] });
         const dm = mats.map(m => depthFor(m, custom, pt)); for (const m of dm) if (m !== custom) made.push(m);
-        Object.defineProperty(s, 'material', { value: Array.isArray(d.material) ? dm : dm[0], writable: true, configurable: true });
-        Object.defineProperty(s, 'children', { value: [], writable: true, configurable: true });
+        s.material = Array.isArray(d.material) ? dm : dm[0];
         stand.push(s);
       }
     });
@@ -94,7 +103,7 @@ export function shadowWarm(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.
     let rt = target(); if (!rt) rt = spare ??= new T.WebGLRenderTarget(1, 1);
     renderer.setRenderTarget(rt);
     let job: Promise<unknown>;
-    try { job = renderer.compileAsync(root, camera, scene); } catch (e) { job = Promise.reject(e); }
+    try { job = renderer.compileAsync(root, camera, plain); } catch (e) { job = Promise.reject(e); }
     renderer.setRenderTarget(prev);
     job = job.catch(() => {}).then(done);
     const programs = (renderer.info.programs?.length ?? 0) - before;

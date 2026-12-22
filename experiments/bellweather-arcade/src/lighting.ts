@@ -1,8 +1,13 @@
 import * as T from 'three';
+import { prefilteredTarget, prefilterInto } from './kit/prefilter';
 
 // A small outdoor reflection source for water, glass and ceramic. Generated once;
 // it does not add reflection cameras or an extra scene render on every frame.
+// (task LD1) Given back at once; drawn when its programs are linked, before anything is drawn with it (kit/prefilter.ts).
 export function outdoorReflection(renderer:T.WebGLRenderer){
+  const target=prefilteredTarget(512);prefilterInto(renderer,512,reflectionPicture,target);return target;
+}
+function reflectionPicture(){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
   const ctx=canvas.getContext('2d')!;
   const gradient=ctx.createLinearGradient(0,0,0,256);
@@ -14,6 +19,5 @@ export function outdoorReflection(renderer:T.WebGLRenderer){
   ctx.fillStyle=sun;ctx.fillRect(75,37,82,82);
   const source=new T.CanvasTexture(canvas);source.colorSpace=T.SRGBColorSpace;
   source.mapping=T.EquirectangularReflectionMapping;
-  const pmrem=new T.PMREMGenerator(renderer),target=pmrem.fromEquirectangular(source);
-  source.dispose();pmrem.dispose();return target;
+  return source;
 }

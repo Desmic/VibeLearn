@@ -34,7 +34,11 @@ export function waterNormals(){
   c.putImageData(im,0,0);const tex=new T.CanvasTexture(cv);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(.48,.48);return tex;
 }
 
+let planted:HTMLCanvasElement|null=null;   // (task LD1: asked for twice, drawn once)
 export function plantedGround(){
+  const tex=new T.CanvasTexture(planted??=drawPlanted());tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(.22,.22);tex.anisotropy=4;return tex;
+}
+function drawPlanted(){
   const cv=document.createElement('canvas');cv.width=cv.height=512;const c=cv.getContext('2d')!,r=mulberry32(346);
   c.fillStyle='#aeb695';c.fillRect(0,0,512,512);
   for(let i=0;i<190;i++){
@@ -43,5 +47,5 @@ export function plantedGround(){
     g.addColorStop(0,i%3?'rgba(58,98,78,.18)':'rgba(223,219,155,.28)');g.addColorStop(1,'rgba(160,174,130,0)');c.fillStyle=g;c.fillRect(x-size,y-size,size*2,size*2);
   }
   for(let i=0;i<12000;i++){const x=r()*512,y=r()*512;c.strokeStyle=i%3?'rgba(36,78,59,.10)':'rgba(224,225,180,.19)';c.lineWidth=.7;c.beginPath();c.moveTo(x,y);c.lineTo(x+2-r()*4,y-1-r()*4);c.stroke()}
-  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(.22,.22);tex.anisotropy=4;return tex;
+  return cv;
 }

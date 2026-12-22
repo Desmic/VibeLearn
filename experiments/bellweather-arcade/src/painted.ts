@@ -1,4 +1,8 @@
 import * as T from 'three';
+import { warmPost } from './kit/post-warm';   // (task LD1)
+import { uploadAhead } from './kit/load-ahead';   // (task LD1)
+import { warmPage } from './kit/page-warm';   // (task LD1)
+import './kit/bone-floats';   // (task LD1: people's programs fit at their first draw)
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -39,6 +43,18 @@ float vlStroke(vec3 p,vec3 n){
   return texture2D(vlStrokeTex,p.zy).r*w.x+texture2D(vlStrokeTex,p.xz).r*w.y+texture2D(vlStrokeTex,p.xy).r*w.z;
 }
 `;
+
+// (task LD1) the iris and the mist of the film; the stick, its knob, the pause mark; lettering with a glow; each also as a fading group
+const PAGE_LOOKS = [
+  'background:radial-gradient(circle at 50% 44%, rgba(0,0,0,0) 20%, rgba(255,250,236,.6) 24%, #000 60%)',
+  'background:radial-gradient(circle at 50% 44%, rgba(0,0,0,0) 20%, rgba(255,250,236,.6) 24%, #000 60%);opacity:.5',
+  'background:radial-gradient(circle at 50% 44%, rgba(0,0,0,0) 70%, rgba(255,250,236,.6) 79%, #000 116%)',   // (its last stop past the edge: a program of its own, 142 ms in the open iris)
+  'background:rgba(255,244,228,.5)', 'background:rgba(255,244,228,.5);opacity:.5',
+  'border-radius:50%;border:2px solid #fff7e4aa;background:radial-gradient(#10263d22,#10263d55);opacity:.5',
+  'border-radius:50%;background:#fff6e2e6;box-shadow:0 3px 12px #08213b88;border:2px solid #ffd36b;opacity:.9',
+  'border-radius:3px;border:1px solid #1fdc6a88;background:#021a0cc8;color:#b8ffd4;font:700 11px/22px ui-monospace,Consolas,monospace;box-shadow:0 0 10px #1fdc6a44,inset 0 0 6px #1fdc6a22;text-shadow:0 0 6px #1fdc6a;opacity:.85',
+  'background:repeating-linear-gradient(0deg,#0000 0 2px,#00ff660d 2px 3px)',
+];
 
 // Tileable painted-stroke texture (original): many soft elongated dabs at a
 // shared slant, wrapped across edges so the pattern repeats seamlessly.
@@ -426,9 +442,13 @@ export function createPaintedPost(renderer: T.WebGLRenderer, scene: T.Scene, cam
     if (paint) { paint.uniforms.uRes.value.set(s.x * renderer.getPixelRatio(), s.y * renderer.getPixelRatio()); paint.uniforms.tDepth.value = ao!.beautyRenderTarget.depthTexture; }
     if (late) late.depth = ao!.beautyRenderTarget.depthTexture;
   };
+  void warmPost(renderer, () => composer.render(), scene);   // (task LD1: the passes' own programs, beside the city's)
+  const ahead = uploadAhead(renderer, scene);   // (task LD1: textures sent while the programs are built, until the first picture)
+  // (task LD1) the kinds of paint the page first needs in the film and as the controls come (style.css, film/lab-first.ts, opening-film.ts)
+  const page = warmPage(PAGE_LOOKS);
   // (things are added and their materials change: sort the late layer again now and then, ~1 s; cheap next to a draw)
   let sortedAt = 0;
-  const render = () => { if (late) { const t = performance.now(); if (t - sortedAt > 1000) { sortedAt = t; sortLate(scene); } } composer.render(); };
+  const render = () => { ahead.stop(); page.stop(); if (late) { const t = performance.now(); if (t - sortedAt > 1000) { sortedAt = t; sortLate(scene); } } composer.render(); };
   return { composer, bloom, grade, ao, late, shafts, paint, lens, aimShafts, resize, render, sortLate: () => { if (late) sortLate(scene); } };
 }
 

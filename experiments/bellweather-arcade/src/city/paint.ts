@@ -64,7 +64,13 @@ export async function familyTile(name: string, low: boolean): Promise<{ tex: T.T
 /** (task C1c) the isles' tops, paved in the court's own stone (src/facade.ts: warm sand slabs, fine seams): large slabs in
  *  staggered courses, each a shade apart (the court's five tile colours, here as values about white so the vertex colour
  *  carries the hue), thin darker seams, a little grain. Metres per repeat: CITY_LOOK.paveMetres. Seamless both ways. */
+const paved = new Map<number, HTMLCanvasElement>();   // (task LD1: 22,000 strokes, asked for twice at one size: drawn once)
 export function pavingTile(size: number) {
+  let c = paved.get(size)!; if (!c) paved.set(size, c = drawPaving(size));
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+  return t;
+}
+function drawPaving(size: number) {
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d')!;
   let s = 51207; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -80,8 +86,7 @@ export function pavingTile(size: number) {
     for (let i = -1; i <= cols; i++) g.fillRect(i * w + (j % 2) * w / 2, j * h, Math.max(1, size / 256), h);
   }
   for (let i = 0; i < 1400 * (size / 256) ** 2; i++) { const x = r() * size, y = r() * size, a = r() * .07; g.fillStyle = r() < .5 ? `rgba(255,255,250,${a})` : `rgba(110,90,110,${a})`; g.fillRect(x, y, 1 + r() * 2, 1 + r() * 2); }
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
-  return t;
+  return c;
 }
 
 /** (C1c) a thin fall of water: soft vertical streaks (white with alpha), scrolled down the fall at run time */

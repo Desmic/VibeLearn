@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { onArrivals } from '../kit/program-gate';   // (task LD1)
 import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { cameraSolids } from '../facade';
@@ -215,9 +216,25 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   };
   const tidy = () => { retire(); restyleAll(); };
   tidy();
-  for (const ms of [300, 1500, 4000, 10000, 20000]) setTimeout(tidy, ms);
-  // (seventh pass) the way north and the Gate isle dress later (the blossom isle's dressing, the play's things): a slow re-tidy
-  setInterval(restyleAll, 30000);
+  // (task LD1) again when something these rules are about arrives, once for all that came together, before it is drawn: what they paint
+  // has its programs built as painted, held off the picture until then (kit/program-gate.ts). It ran on timers (five times in the first
+  // 20 s, then every 30 s): each could repaint a thing already on screen, and the picture stopped while its new programs were built.
+  const under = new Set(['painted-promenade', 'banners', 'half-garden', 'Flight school', OA_GATE_LOOK.dressing, OA_GATE_LOOK.grey, ...OA_RETIRE.roots.filter(Boolean)]);
+  const byName = [...OA_PALETTE.hide, ...OA_PALETTE.birds.names, ...OA_PALETTE.banner, ...OA_PALETTE.foliageGroups, 'BannerCloth', 'leaf-cards', 'kit:lamp:', 'kit-bell-frame', ...OA_PALETTE.slimPieces.map(x => `kit:${x}:`)];
+  const byMaterial = ['kit_bellbrass', ...OA_PALETTE.wayRock, ...OA_RETIRE.hide];
+  const concerns = (o: T.Object3D) => {
+    const old = scene.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50);
+    for (let q: T.Object3D | null = o; q; q = q.parent) { if (q === root) return false; if (q === old || under.has(q.name)) return true; }
+    let yes = false; o.traverse(x => { if (yes) return; const m = (x as T.Mesh).material as T.Material | T.Material[] | undefined;
+      yes = under.has(x.name) || (!!x.name && byName.some(n => x.name.startsWith(n))) || (!!m && (Array.isArray(m) ? m : [m]).some(y => !!y?.name && byMaterial.some(n => y.name.startsWith(n)))); });
+    return yes;
+  };
+  const arrivals = (stats.repaints = { n: 0, ms: 0 }) as { n: number; ms: number };
+  onArrivals(scene, came => {
+    // (the play's doors and veil get their look from tickWall, which otherwise meets them in the first picture)
+    if (!stats.veil || ((stats.doors as number) ?? 0) < 2) { veilLook = 0; tickWall(); }
+    if (!came.some(concerns)) return; const t0 = performance.now(); tidy(); arrivals.n++; arrivals.ms = +(arrivals.ms + performance.now() - t0).toFixed(1);
+  });
 
   // ── the beds: low folded-stone planters with flowers ──
   {
@@ -388,7 +405,8 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   const prevBR = scene.onBeforeRender.bind(scene);
   // (seventh pass) far from the court its small things are not drawn (OA_FAR)
   let farNow = false;
-  scene.onBeforeRender = (r, s, c, ...rest) => { tickWall(); gateIsle.tick(time, c.position);
+  let looked = false;   // (task LD1) once as the first picture is drawn: a material swapped since the last arrival
+  scene.onBeforeRender = (r, s, c, ...rest) => { if (!looked) { looked = true; tidy(); } tickWall(); gateIsle.tick(time, c.position);
     const far = Math.hypot(c.position.x - OA_FAR.centre[0], c.position.z - OA_FAR.centre[1]) > OA_FAR.dist;
     if (far !== farNow) { farNow = far; for (const ch of root.children.filter(x => OA_FAR.hide.some(h => x.name.startsWith(h)))) { if (far) { ch.userData.oaFarWas = ch.visible; ch.visible = false; } else ch.visible = ch.userData.oaFarWas ?? true; } }
     prevBR(r, s, c, ...rest); };

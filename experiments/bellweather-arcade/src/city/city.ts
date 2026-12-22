@@ -9,6 +9,7 @@ import {
   CITY_RETIRE, CITY_LOOK, CITY_TIERS, CITY_HEROES, CITY_HERO_LOOK, CITY_MOVERS, CITY_SHIFT, CITY_MOORINGS, CITY_GEN, CITY_GEN_LOOK, CITY_GEN_ISLES, CITY_FREE_ISLES, CITY_GEN_TEX, CITY_MOODS, CITY_SHADOW, CITY_STREET_KIT, CITY_STREET_SWAP, CITY_STREET_LOOK, CITY_DISTRICT_ISLES, CITY_STREET_ROWS, CITY_LANTERNS, CITY_ISLE_TOP, CITY_COURT_ISLE, CITY_ROCK_RETIRE, CITY_HERO_ISLE, type CityGenMaps, type CityPlace, type CityTier, type CityFreeIsle,
 } from '../worlds/first-words-city';
 import { genSurface, genOff, smoothByPosition } from './gen-look';
+import { loadPicture } from '../kit/picture';   // (task LD1)
 import { skyProbe, type MoodLike } from './gen-probe';
 import { cityShadow } from './city-shadow';
 import { paintedTile, familyTile, pavingTile, streakTile, mistTile } from './paint';
@@ -254,7 +255,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   const streetsOn = genOn && gen.length === Object.keys(CITY_STREET_KIT).length && new URLSearchParams(location.search).get('citystreet') !== 'scripted';
   const streetMats = new Map<string, T.MeshStandardMaterial>();
   // (gensrgb=0, gengain=: look-dev, the albedo read as linear; its gain)
-  const genTex = (file: string, srgb = true) => new T.TextureLoader().loadAsync(`/city/tex/${file}.jpg`).then(t => { if (srgb && new URLSearchParams(location.search).get('gensrgb') !== '0') t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = tier === 'high' ? 16 : 4; return t; });
+  const genTex = (file: string, srgb = true) => loadPicture(`/city/tex/${file}.jpg`).then(t => { if (srgb && new URLSearchParams(location.search).get('gensrgb') !== '0') t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = tier === 'high' ? 16 : 4; return t; });
   // (C2c) every map the generator gave, at the tier's sizes (CITY_GEN_TEX; High per model, `hi`); look-dev: gensize=a,n,mr,e (High's
   // sizes for every model), gennormal=0 (no normal map), genprobe=0 (no sky probe: the game's fixed environment), genmetal=k
   // (every model's metalness scale), genemit=0 (no lit windows)
@@ -329,7 +330,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   const isleModels = Promise.all(isleKinds.map(k => genLoader.loadAsync(`/city/city-gen-${k}${tier === 'high' ? '' : '-low'}.glb`).then(d => [k, d.scene as T.Object3D] as const)));
   // (C2c) the sky probe (gen-probe.ts) for the generated materials: built from the sky mood's state once the renderer is known
   // (the scene's first render), rebuilt when the light changes; genprobe=0 leaves them on the game's fixed environment
-  const probe = P.get('genprobe') !== '0' && paintedPath ? skyProbe([...genMats.values(), ...isleMats.values()] as T.MeshStandardMaterial[], CITY_GEN_LOOK.probe.intensity) : null;
+  const probe = P.get('genprobe') !== '0' && paintedPath ? skyProbe([...genMats.values(), ...isleMats.values()] as T.MeshStandardMaterial[], CITY_GEN_LOOK.probe.intensity, 1, o.renderer ?? null) : null;   // (task LD1: the renderer, so its programs are asked for now)
   // (the renderer is known from the generated meshes' own draws: the scene's hook does not reach the game's renderer here)
   let renderer: T.WebGLRenderer | null = o.renderer ?? null; const seeRenderer = (r: T.WebGLRenderer) => { renderer = r; };
   // its warm focal accent: a small ball of lumen gold (merged into its district's lumen draw)

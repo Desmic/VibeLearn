@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { ShadowWarm } from './shadow-warm';
+import { standIn } from './stand-in';   // (task LD1)
 
 // Nothing waits for a program link or a first texture upload in a frame (task SH1). three links a material's program the first
 // time it draws it, and the frame waits for the link: on the RTX's D3D11 a big lit program costs 0.3-1 s, so a place
@@ -39,6 +40,19 @@ function watch() {
   if (d?.set) Object.defineProperty(T.Material.prototype, 'needsUpdate', { ...d, set(this: T.Material, v: boolean) { d.set!.call(this, v); if (v === true && watchers.size) for (const g of watchers) g.changed(this); } });
 }
 
+// (task LD1) Told once of what came under a scene: a pass that restyles late arrivals runs when something arrives instead of on a timer.
+// The roots added since the last call come together: before the gate looks at them (so their programs are built as restyled, held
+// until they are ready), or in the next free moment while nothing is drawn yet.
+interface Listener { scene: T.Object3D; fn: (roots: T.Object3D[]) => void; got: T.Object3D[]; due: ReturnType<typeof setTimeout> | 0 }
+const listeners = new Set<Listener>();
+const deliver = (l: Listener) => { if (l.due) { clearTimeout(l.due); l.due = 0; } if (!l.got.length) return;
+  const got = l.got.splice(0).filter(o => { for (let q: T.Object3D | null = o; q; q = q.parent) if (q === l.scene) return true; return false; }); if (got.length) l.fn(got); };
+export function onArrivals(scene: T.Object3D, fn: (roots: T.Object3D[]) => void): () => void {
+  watch(); const l: Listener = { scene, fn, got: [], due: 0 };
+  const w = { added: (o: T.Object3D) => { l.got.push(o); if (!l.due) l.due = setTimeout(() => { l.due = 0; deliver(l); }, 0); }, changed: () => {} };
+  watchers.add(w); listeners.add(l); return () => { watchers.delete(w); listeners.delete(l); if (l.due) clearTimeout(l.due); };
+}
+
 export interface ProgramGate {
   /** before drawing a frame: compile a few, hold what is not ready, let go what is */
   tick(): void;
@@ -63,7 +77,7 @@ export function programGate(renderer: T.WebGLRenderer, scene: T.Scene, camera: T
   const me = { added: (o: T.Object3D) => { pending.push(o); }, changed: (m: T.Material) => { changedMats.add(m); } };
   let spare: T.WebGLRenderTarget | null = null, open = false;
   // compile against the scene's lights only (three's compile walks the whole target scene for lights at every call)
-  const lit = Object.create(scene) as T.Scene; Object.defineProperty(lit, 'children', { value: [], writable: true });
+  const lit = standIn(scene, { children: [] });
 
   const matsOf = (o: Drawable) => !o.material ? [] : Array.isArray(o.material) ? o.material : [o.material];
   const drawable = (o: T.Object3D) => { const x = o as Partial<T.Mesh & T.Line & T.Points & T.Sprite>; return !!(x.isMesh || x.isLine || x.isPoints || x.isSprite) && !!(o as Drawable).material; };
@@ -101,8 +115,8 @@ export function programGate(renderer: T.WebGLRenderer, scene: T.Scene, camera: T
   }
   function lights() { const l: T.Object3D[] = []; scene.traverseVisible(o => { if ((o as T.Light).isLight) l.push(o); }); (lit as unknown as { children: T.Object3D[] }).children = l; }
   const stand = (o: Drawable, swap?: Map<T.Material, T.Material>) => {
-    const s = Object.create(o) as Drawable; Object.defineProperty(s, 'children', { value: [], writable: true, configurable: true });
-    if (swap) { const ms = matsOf(o).map(m => swap.get(m) ?? m); Object.defineProperty(s, 'material', { value: Array.isArray(o.material) ? ms : ms[0], writable: true, configurable: true }); }
+    const s = standIn(o, { children: [] });
+    if (swap) { const ms = matsOf(o).map(m => swap.get(m) ?? m); s.material = Array.isArray(o.material) ? ms : ms[0]; }
     return s;
   };
   function compileOne(s: T.Object3D) { const root = new T.Group(); (root as unknown as { children: T.Object3D[] }).children = [s]; renderer.compile(root, camera, lit); }
@@ -178,6 +192,7 @@ export function programGate(renderer: T.WebGLRenderer, scene: T.Scene, camera: T
       if (opts.all !== false) enqueue([scene], 'auto');
     },
     tick() {
+      for (const l of listeners) deliver(l);   // (task LD1)
       if (!open) return;
       if (pending.length) { const roots = pending.splice(0).filter(underScene); if (roots.length) enqueue(roots, 'auto'); }
       // (a material changed before it was ever drawn: its things are taken again as they are now)
@@ -204,10 +219,7 @@ export function warmVariants(renderer: T.WebGLRenderer, scene: T.Scene, camera: 
     const ms = Array.isArray(x.material) ? x.material : [x.material];
     if (!ms.some(pick)) return;
     const mapped = ms.map(m => { if (!pick(m)) return m; let c = made.get(m); if (!c) { c = make(m); made.set(m, c); keptVariants.push(c); } return c; });
-    const s = Object.create(o) as T.Object3D;
-    Object.defineProperty(s, 'material', { value: Array.isArray(x.material) ? mapped : mapped[0], writable: true, configurable: true });
-    Object.defineProperty(s, 'children', { value: [], writable: true, configurable: true });
-    stand.push(s);
+    stand.push(standIn(o, { material: Array.isArray(x.material) ? mapped : mapped[0], children: [] }));   // (task LD1)
   });
   if (!stand.length) return Promise.resolve(0);
   const root = new T.Group(); (root as unknown as { children: T.Object3D[] }).children = stand;
@@ -242,7 +254,7 @@ export function warmNewcomers(renderer: T.WebGLRenderer, scene: T.Scene, camera:
     });
     if (casters.length && shadows) { stats.casters += casters.length; void shadows.warm(casters.splice(0)); }
     if (todo.length) {
-      const batch = todo.splice(0, perStep).map(o => { const s = Object.create(o) as T.Object3D; Object.defineProperty(s, 'children', { value: [], writable: true, configurable: true }); return s; });
+      const batch = todo.splice(0, perStep).map(o => standIn(o, { children: [] }));
       const root = new T.Group(); (root as unknown as { children: T.Object3D[] }).children = batch;
       const prev = renderer.getRenderTarget(); renderer.setRenderTarget(target() ?? (spare ??= new T.WebGLRenderTarget(1, 1)));
       try { void renderer.compileAsync(root, camera, scene).catch(() => undefined); stats.compiled += batch.length; } catch (e) { console.warn('[kit] newcomer warm', e); }
