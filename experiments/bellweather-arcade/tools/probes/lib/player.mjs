@@ -30,6 +30,11 @@ const SLOTS = Math.max(1, Number(process.env.VL_LOOK_SLOTS) || 2), VRAM_FULL = N
 const cpuBusy = () => { try { return Math.round(Number(String(execSync('powershell -NoProfile -Command "(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter \\"Name=\'_Total\'\\").PercentProcessorTime"', { stdio: ['ignore', 'pipe', 'ignore'], timeout: 15000 })).trim()) || 0); } catch { return -1; } };
 const slot = n => `${LOCK}-look-${n}`, looksOpen = () => { for (let n = 1; n <= SLOTS + 3; n++) if (existsSync(slot(n))) return true; return false; };
 const vramUsed = () => { try { return Number(String(execSync('nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits', { stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000 })).trim().split(/\s+/)[0]) || 0; } catch { return 0; } };
+// A hold says whose it is (a file `pid` inside it). A run that is killed never gives its hold back (22 Dec: twice, each stopping every worker for
+// minutes), so a waiter moves aside a hold whose process is gone. A hold without that file is an old or hand-made one: only the supervisor moves it.
+const sign = d => { try { writeFileSync(d + '/pid', String(process.pid)); } catch { /* the hold still stands */ } };
+const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+const freeDead = (d, log) => { try { const pid = Number(readFileSync(d + '/pid', 'utf8')); if (!pid || alive(pid) || Date.now() - statSync(d).mtimeMs < 15000) return; renameSync(d, `${LOCK}-${d === LOCK ? 'done' : 'lookdone'}-${Date.now()}-stale-pid${pid}-gone`); log(`a hold left by a run that no longer exists (process ${pid}) was moved aside: ${path.basename(d)}`); } catch { /* no pid file, or someone else moved it */ } };
 /** wait for the game lock; returns the function that gives it back. Default: alone (for anything timed). `look`: one of a few shared slots. */
 export async function takeLock(who, log = console.log, { look = process.env.VL_LOOK === '1' } = {}) {
   if (process.env.VL_LOCK_HELD === '1') { log('the lock is held by the command that started this run (tools/lock.mjs)'); return () => {}; }   // (no second hold inside a hold: that waited for ever on 22 Dec)
@@ -38,17 +43,17 @@ export async function takeLock(who, log = console.log, { look = process.env.VL_L
   if (!look) {
     // after a timing run ends, the next one leaves the look runs GAP ms to start (else two workers timing in turn would keep them out all day)
     const GAP = Number(process.env.VL_LOOK_GAP) || 20000, lastTimed = () => { let m = 0; for (const f of readdirSync(path.dirname(LOCK))) { const x = /^gamelock-done-(\d{13})-/.exec(f); if (x && +x[1] > m) m = +x[1]; } return m; };
-    for (;;) { if (Date.now() - lastTimed() < GAP) { await wait('leaving the look runs a turn'); continue; } try { mkdirSync(LOCK); break; } catch (e) { if (e.code !== 'EEXIST') throw e; await wait('a timing run holds it'); } }
-    said = 0; while (looksOpen()) await wait('look runs are finishing');
+    for (;;) { if (Date.now() - lastTimed() < GAP) { await wait('leaving the look runs a turn'); continue; } try { mkdirSync(LOCK); sign(LOCK); break; } catch (e) { if (e.code !== 'EEXIST') throw e; freeDead(LOCK, log); await wait('a timing run holds it'); } }
+    said = 0; while (looksOpen()) { for (let n = 1; n <= SLOTS + 3; n++) if (existsSync(slot(n))) freeDead(slot(n), log); await wait('look runs are finishing'); }
     // other workers' builds load the processor: wait for a quiet moment (two readings under QUIET %), at most 4 minutes, and say what it was
     const QUIET = Number(process.env.VL_TIMING_CPU) || 45, t0 = Date.now(); let ok = 0, busy = cpuBusy();
     while (busy >= 0 && ok < 2 && Date.now() - t0 < 240000) { if (busy < QUIET) ok++; else { ok = 0; await sleep(4000); } if (ok < 2) busy = cpuBusy(); }
     log(hm(), `lock taken; processor ${busy} % busy${busy >= QUIET ? ' (NOT QUIET: others are building; the numbers of this run are doubtful, say so or run it again)' : ''}`);
   } else {
     for (;;) {
-      if (existsSync(LOCK)) { await wait('a timing run holds it or waits for it'); continue; }
+      if (existsSync(LOCK)) { freeDead(LOCK, log); await wait('a timing run holds it or waits for it'); continue; }
       const used = vramUsed(); if (used > VRAM_FULL) { await wait(`the video card holds ${used} MiB`); continue; }
-      let got = 0; for (let n = 1; n <= SLOTS && !got; n++) { try { mkdirSync(slot(n)); got = n; } catch (e) { if (e.code !== 'EEXIST') throw e; } }
+      let got = 0; for (let n = 1; n <= SLOTS && !got; n++) { try { mkdirSync(slot(n)); sign(slot(n)); got = n; } catch (e) { if (e.code !== 'EEXIST') throw e; freeDead(slot(n), log); } }
       if (!got) { await wait('every look slot is taken'); continue; }
       if (existsSync(LOCK)) { renameSync(slot(got), `${LOCK}-lookdone-${Date.now()}-${who}-yielded`); await wait('a timing run asked for it'); continue; }
       held = slot(got); log(hm(), `look slot ${got} of ${SLOTS} taken (shared card: the frame times, stalls and load times of this run mean nothing)`); break;

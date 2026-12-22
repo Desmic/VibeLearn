@@ -28,6 +28,10 @@ queued behind one lock, and a dead holder stopped all of them for ten minutes.
   minutes for the processor to be under 45 % busy (other workers' builds), and its log says how busy the
   processor was at the start and at the end: a run marked `NOT QUIET` is run again or reported as doubtful.
   After a timing run the next one waits 20 s so look runs get a turn.
+- **A hold names its owner** (a file `pid` inside it, since 22 Dec 20:35). A run that is killed never gives its hold
+  back; a waiting run now moves aside a hold whose process no longer exists (`...-stale-pid<N>-gone`). A hold
+  without that file is an old or hand-made one: only the supervisor moves it.
+- **`VL_VIDEO=<folder>`** in front of a look run writes a silent `.webm` of the whole run there, for showing.
   `node tools/lock.mjs timing <who> -- <command>` does the same for other commands.
 - A command started by `tools/lock.mjs` does not take the lock a second time (a hold inside a hold waited for
   ever on 22 Dec). Taking the lock by hand with `mkdir` is the old way: it does not wait for look runs and
