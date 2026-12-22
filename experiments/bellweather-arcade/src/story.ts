@@ -335,7 +335,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     const bm = hung[0] ? (((hung[0] as T.Mesh).isMesh ? hung[0] : hung[0].getObjectByProperty('isMesh', true)) as T.Mesh | undefined)?.material as T.Material | undefined : undefined;
     let bellsOnly = !!bm; model.traverse(x => { const m = x as T.Mesh; if (m.isMesh && m.material === bm && !hung.some(b => { let q: T.Object3D | null = m; while (q && q !== b) q = q.parent; return !!q; })) bellsOnly = false; });
     const seam = ERA_NEW && bm && bellsOnly ? signalSeam(bm, hung, ERA_SIGNAL) : null; if (seam) seams.push(seam);
-    bells = createSwingers(hung, { reach: 1.2, onRing: (i, v) => { sfx.bell([0, 2, 4, 3, 1][i] ?? i, .4 + .6 * v); if (hung[i]) (window as unknown as { __vlPlay?: { trap?: { hear?: (at: T.Vector3) => void } } }).__vlPlay?.trap?.hear?.(hung[i].getWorldPosition(new T.Vector3())); /* (task TS1) the shell hears any bell */ if (signal && hung[i]) { seam?.ring(v); signal.pulse(hung[i].getWorldPosition(new T.Vector3()).add(ringDrop), v); } } });
+    bells = createSwingers(hung, { reach: 1.2, oncePerPass: { leave: 1.3, rest: .08 }, apart: .22 /* (task HT1, AV4-B08: 51 strikes in 22 s, three at once) */, onRing: (i, v) => { sfx.bell([0, 2, 4, 3, 1][i] ?? i, .4 + .6 * v); if (hung[i]) (window as unknown as { __vlPlay?: { trap?: { hear?: (at: T.Vector3) => void } } }).__vlPlay?.trap?.hear?.(hung[i].getWorldPosition(new T.Vector3())); /* (task TS1) the shell hears any bell */ if (signal && hung[i]) { seam?.ring(v); signal.pulse(hung[i].getWorldPosition(new T.Vector3()).add(ringDrop), v); } } });
   }).catch(err => console.warn('[prop] bell frame unavailable', err));
 
   // The attack is the town's worst day: everyone stops and stares, the ground shakes, the

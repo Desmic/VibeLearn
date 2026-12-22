@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { Guide } from './guide';
-import { createAirLetters, paintRow, type AirLineIn, type AirRect } from './kit/air-letters';
+import { createAirLetters, paintRow, type AirLineIn, type AirRect, type AirSpec } from './kit/air-letters';
+import { createSayLine, recogniserClass, type SayLook } from './kit/say-line';   // (task HT1)
 import { HUD_FACES, HUD_SAY, HUD_WORLD } from './worlds/first-words-hud';
 
 // The in-world interface, first stage (task P1-H1; docs/IN-WORLD-INTERFACE.md), behind `?hud=world`: what talks is lettered in
@@ -9,6 +10,35 @@ import { HUD_FACES, HUD_SAY, HUD_WORLD } from './worlds/first-words-hud';
 // drawn (style.css `.hud-world`), the joystick is not drawn when no thumb is down once it has been used, and the pause button
 // is a small mark of the lab's console. The guide keeps deciding who speaks, when and for how long (one voice at a time): this
 // layer only draws what it shows, so every act the player makes is still hers and still recorded.
+
+/** (task HT1) the say line's look: one place for the line itself (dream/dream.ts) and for its warming below */
+export const sayLook = (): SayLook => ({ face: HUD_FACES.brush, ink: HUD_SAY.b.ink, tint: HUD_WORLD.tints.Zip, mark: '#b5524a', fellAlpha: .42, xHeight: HUD_SAY.b.xHeight * 1.08, maxWpx: 520, maxW: .62, hint: 'say anything…' });
+
+/** (task HT1, AV4-F09) the first opening of the say line stood the game still for .75 s: the browser's own painter builds a
+ *  program on the card for each new kind of canvas stroke (a glow of each size, a stroke, a fading edge) the first time one is
+ *  shown, 130 to 350 ms each, and the page waits for it. So every state of the line and of a painted line is drawn once ahead, while the game
+ *  is still loading or behind the film's black, into canvases of the same size that are never shown, one state at a time, each waited for
+ *  before the next (`createImageBitmap` makes the painter do the work without reading anything back). */
+async function warmLettering(host: HTMLElement, spec: AirSpec) {
+  const t0 = performance.now(), box = document.createElement('div'); box.setAttribute('aria-hidden', 'true'); box.className = 'hud-warm';
+  box.style.cssText = `position:absolute;left:0;top:0;width:${host.clientWidth || innerWidth}px;height:${host.clientHeight || innerHeight}px;visibility:hidden;pointer-events:none;overflow:hidden`; document.body.appendChild(box);
+  const cam = new T.PerspectiveCamera(56, (host.clientWidth || innerWidth) / (host.clientHeight || innerHeight), .1, 100), at = new T.Vector3(0, 0, -4); cam.updateMatrixWorld();
+  const line = createSayLine(box, cam, sayLook()), air = createAirLetters(box, cam, spec, { mode: 'page' }), costs: number[] = [];
+  const shown = async (cv: HTMLCanvasElement) => { const a = performance.now(); try { (await createImageBitmap(cv)).close(); } catch { /* a browser without it: the first opening pays, as before */ } costs.push(Math.round(performance.now() - a)); await new Promise(r => setTimeout(r, 0)); };
+  try {
+    // the say line: opening, open, typed in (every mark), listening, gone
+    line.open(() => at, { mic: !!recogniserClass(), noKeys: true });
+    for (const dt of [.05, .1, .3]) { line.tick(dt); await shown(line.canvas); }
+    line.setText('a bright kite over water'); line.marks(['fell', 'fresh', 'nonsense', 'hidden', null]); line.tick(.1); await shown(line.canvas);
+    line.listening = true; line.tick(.1); await shown(line.canvas); line.close(true); line.tick(.2); await shown(line.canvas);
+    // a painted line, a thought, a thing to touch, a label: sweeping in, whole, drying away
+    const base = { who: 'Zip', tint: HUD_WORLD.tints.Zip, at: () => at, face: [], len: 1, voiced: true };
+    for (const q of [{ key: 'warm', text: 'Say anything. If I know it, I make it.' }, { key: 'act', text: 'Ride it', touch: true, thought: true, voiced: false }, { key: 'label', text: 'Bellweather', style: 'label' as const }]) {
+      air.sync([{ ...base, ...q }]); for (const dt of [.12, .2, 2]) { air.tick(dt); air.draw(); await shown(air.canvas); }
+      air.sync([]); air.tick(.15); air.draw(); await shown(air.canvas); air.dismiss(q.key); }
+  } finally { line.dispose(); box.remove(); }
+  return { from: Math.round(t0), ms: Math.round(performance.now() - t0), costs };
+}
 
 export interface HudWorldOpts {
   host: HTMLElement; camera: T.Camera; scene: T.Scene; guide: Guide;
@@ -31,6 +61,8 @@ export function buildHudWorld(o: HudWorldOpts) {
   const ready = Promise.all(Object.values(HUD_FACES).filter(f => f === spec.face || f === spec.labelFace).map(async f => { try { const ff = new FontFace(f.family, `url(${f.url})`, { weight: String(f.weight) }); await ff.load(); document.fonts.add(ff); } catch (e) { console.warn('[hud] face not loaded', f.family, e); } }));
   const air = createAirLetters(host, o.camera, spec, { mode: o.mode, scene: o.scene });
   ready.then(() => air.setSpec(spec));
+  let warmed: { from: number; ms: number; costs: number[] } | null = null;   // (task HT1)
+  void ready.then(async () => { try { const ff = new FontFace(HUD_FACES.brush.family, `url(${HUD_FACES.brush.url})`, { weight: String(HUD_FACES.brush.weight) }); await ff.load(); document.fonts.add(ff); } catch { /* falls back, as the line does */ } warmed = await warmLettering(host, spec); }).catch(e => console.warn('[hud] lettering not warmed', e));
   // (task P1-H2b) the arbiter keeps a painted line up while it is still owed its reading time or its voice, and the next waits
   const hold = guide as { readHold: ((who: string, text: string) => boolean) | null; readBusy: (() => boolean) | null };
   hold.readHold = (_who, text) => air.owed(undefined, text); hold.readBusy = () => air.owed('goal') || air.owed('toast');
@@ -186,6 +218,8 @@ export function buildHudWorld(o: HudWorldOpts) {
     if (ghost && (ghost.t += dt) > HUD_WORLD.ghost.secs) ghost = null;
     // (placed every step, drawn or not: a test that steps the game without drawing touches what a player would see)
     if (host.clientWidth) { air.arrange(avoid()); layButtons(); }
+    // (task HT1) the last thing in a step that looks through the lens as it was drawn: from here the game's camera has its own place again
+    (window as unknown as { __vlPlay?: { lensBack?: () => void } }).__vlPlay?.lensBack?.();
   }
   const v = new T.Vector3();
   const proj = (p: T.Vector3) => { v.copy(p).project(o.camera); return { x: (v.x * .5 + .5) * host.clientWidth, y: (-v.y * .5 + .5) * host.clientHeight, ok: v.z < 1 }; };
@@ -323,6 +357,8 @@ export function buildHudWorld(o: HudWorldOpts) {
       /** (task P1-H2, the flow tests) the goal as the player meets it: the objective's words (the thought Zip writes from them) */
       goal: guide.goalText, lamps: lampGroup.visible ? lamps.filter(l => l.mesh.visible).map(l => +l.on.toFixed(2)) : [], toast: toastSeen }; },
     lineState() { return air.lineState(); },
+    /** (task HT1) what the lettering's warming took (null: not done yet) */
+    get warmed() { return warmed; },
     /** (task P1-H2b, tests) each time the goal came back to a lost player: when (s) and the thought */
     get lost() { return lostLog.slice(); },
     replay(hold?: number) { return air.replay(hold); },

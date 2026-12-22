@@ -13,7 +13,9 @@ export const FIRST_RUN = {
     /** (task PS1, AV4 S01) at the seal the lens stands straight behind him down the way, so the door, the disc and the sleeper are all in the picture from where each is spoken to; from his side it looked past the door, or through it */
     seal: { back: 4, up: 2.35, toward: .1, lookUp: 1.6 } },
   /** the hand-over: Zip at the court pool, facing into the court; the say line opens `line` s after the start */
-  start: { zip: [-1.2, 5.6] as [number, number], yaw: -.35 /* (21 Dec, from FL2's four trials) the wall of water in the right third of the first view, the great tree's crown top left */, line: 1.2 },
+  start: { zip: [-1.2, 5.6] as [number, number], yaw: -.35 /* (21 Dec, from FL2's four trials) the wall of water in the right third of the first view, the great tree's crown top left */, line: 1.2,
+    /** (task HT1, AV4-F09) after the film: the film's last lens goes round him into the player's view in one move of `arrive` s; his first line waits until it has settled */
+    arrive: 2.6, settled: .25, /* m the lens rises on the way, over the heads round him */ over: .6 },
   /** far over the lake during the morning: a pale still figure (from `after` s), small, where (m) and how much of him */
   far: { after: 50, at: [14, -4, 120] as V3, show: .55 },
   /** he comes when Mira's page has been caught and the player starts the next making, or at `latest` s */

@@ -72,24 +72,40 @@ export function gatherPieces(o: {
   // Only lamps and never-drawn materials count: counting every object warmed the whole scene again after each capture, for
   // the pieces' own cards and lights, and cost 40-50 ms frames (b7)
   const warm = new Map<string, 'pending' | 'ok'>(), warmAt = new Map<string, number>(), warmSig = new Map<string, string>(), rewarm = new Map<string, number>(), sigAt = new Map<string, number>(); let warmRT: T.WebGLRenderTarget | null = null;
-  const sig = (sc: T.Object3D) => {
-    const props = (o.renderer() as unknown as { properties?: { get(m: object): { currentProgram?: unknown } } } | null)?.properties;
-    let lights = 0, cold = 0;
-    sc.traverseVisible(x => { if ((x as T.Light).isLight) lights++; const m = (x as T.Mesh).material; if (props && m && (x as T.Mesh).isMesh) for (const mm of Array.isArray(m) ? m : [m]) if (!props.get(mm).currentProgram) cold++; });
-    return lights + (cold ? '/cold' + cold + '@' + clock.toFixed(1) : '');   // (cold: always stale, so it is warmed)
-  };
+  // (task HT1) the warming is done a little a frame (`WARM_MS` at most): going over the whole scene and preparing every material of it in one go
+  // held the frame 40-60 ms. A job walks the scene (what the programs depend on is read on the way: lamps lit, materials never
+  // drawn), and, when that has changed since the last warming, prepares the materials it found, a handful at a time
+  const WARM_MS = 2.5;
+  type Warming = { id: string; aim: T.Vector3; fov: number; sc: T.Scene; again: boolean; walk: { o: T.Object3D; seen: boolean }[]; meshes: T.Object3D[]; lights: T.Object3D[]; cold: number; next: number; waits: Promise<unknown>[]; as: T.Scene };
+  let job: Warming | null = null; const jobs: Warming[] = [], warmCosts: number[] = [];
   function prewarm(id: string, aim: T.Vector3, fov: number) {
-    const r = o.renderer(), sc = o.scene(); if (!r || !sc) return;
-    if (warm.has(id)) {
-      if (warm.get(id) !== 'ok' || (rewarm.get(id) ?? 0) >= 3 || clock - (sigAt.get(id) ?? -1) < .5) return;
-      sigAt.set(id, clock); if (warmSig.get(id) === sig(sc)) return;
-      rewarm.set(id, (rewarm.get(id) ?? 0) + 1);
+    const r = o.renderer(), sc = o.scene(); if (!r || !sc || job?.id === id || jobs.some(q => q.id === id)) return;
+    const again = warm.has(id);
+    if (again) { if (warm.get(id) !== 'ok' || (rewarm.get(id) ?? 0) >= 3 || clock - (sigAt.get(id) ?? -1) < .5) return; sigAt.set(id, clock); }
+    else { warm.set(id, 'pending'); warmAt.set(id, clock); }
+    const lights: T.Object3D[] = [];
+    // (the scene as the renderer asks for it, its lamps already found: it would look through the whole scene for them at each handful)
+    const as = Object.create(sc, { traverseVisible: { value: (f: (x: T.Object3D) => void) => lights.forEach(f) } }) as T.Scene;
+    jobs.push({ id, aim: aim.clone(), fov, sc, again, walk: [{ o: sc, seen: true }], meshes: [], lights, cold: 0, next: 0, waits: [], as });
+  }
+  function tickWarm() {
+    job ??= jobs.shift() ?? null; const r = o.renderer(); if (!job || !r) return;
+    const J = job, t0 = performance.now(), props = (r as unknown as { properties?: { get(m: object): { currentProgram?: unknown } } }).properties;
+    while (J.walk.length) {
+      for (let n = 0; n < 64 && J.walk.length; n++) { const { o: x, seen: up } = J.walk.pop()!; if (x === root) continue; const seen = up && x.visible, m = (x as T.Mesh).material;
+        if (seen && (x as T.Light).isLight) J.lights.push(x);
+        if (m) { J.meshes.push(x); if (seen && props && (x as T.Mesh).isMesh) for (const mm of Array.isArray(m) ? m : [m]) if (!props.get(mm).currentProgram) J.cold++; }
+        for (const c of x.children) J.walk.push({ o: c, seen }); }
+      if (performance.now() - t0 > WARM_MS) { warmCosts.push(+(performance.now() - t0).toFixed(1)); return; }
     }
-    warm.set(id, 'pending'); warmAt.set(id, clock); warmSig.set(id, sig(sc)); warmRT ??= rtOf(); aimCam(aim, fov);
-    const was = r.getRenderTarget(), vis = root.visible; root.visible = false; r.setRenderTarget(warmRT);
-    let p: Promise<unknown>; try { p = r.compileAsync(sc, snapCam); } catch { p = Promise.resolve(); }
-    r.setRenderTarget(was); root.visible = vis;
-    p.then(() => warm.set(id, 'ok'), () => warm.set(id, 'ok'));
+    if (!J.next) { const now = J.lights.length + (J.cold ? '/cold' + J.cold + '@' + clock.toFixed(1) : '');   // (cold: always stale, so it is warmed)
+      if (J.again) { if (warmSig.get(J.id) === now) { job = null; return; } rewarm.set(J.id, (rewarm.get(J.id) ?? 0) + 1); warm.set(J.id, 'pending'); warmAt.set(J.id, clock); }
+      warmSig.set(J.id, now); }
+    warmRT ??= rtOf(); aimCam(J.aim, J.fov); const was = r.getRenderTarget(); r.setRenderTarget(warmRT);
+    while (J.next < J.meshes.length && performance.now() - t0 < WARM_MS) { const some = J.meshes.slice(J.next, J.next += 6), few = { traverse: (f: (x: T.Object3D) => void) => some.forEach(f), traverseVisible: () => {} } as unknown as T.Object3D;
+      try { J.waits.push(r.compileAsync(few, snapCam, J.as)); } catch { /* the capture builds it, as it would have */ } }
+    r.setRenderTarget(was); warmCosts.push(+(performance.now() - t0).toFixed(1));
+    if (J.next >= J.meshes.length) { job = null; const done = () => { warm.set(J.id, 'ok'); }; Promise.all(J.waits).then(done, done); }
   }
   const ready = (id: string) => warm.get(id) === 'ok' || clock - (warmAt.get(id) ?? clock) > 3;
   function snap(aim: T.Vector3, fov: number): T.Texture | null {
@@ -121,6 +137,8 @@ export function gatherPieces(o: {
     get costs() { return costs.slice(); },
     /** the programs captures had to build themselves (each one a stall the warming missed) */
     get built() { return built.slice(); },
+    /** (task HT1) the warming's main-thread milliseconds, frame by frame */
+    get warmCosts() { return warmCosts.slice(); },
     /** a moment that a hold now would capture (the nearest live one), or null */
     holdable: null as MomentSource | null,
     /** 0..1: how near a moment is to being holdable (the ring brightens by it) */
@@ -138,7 +156,7 @@ export function gatherPieces(o: {
     },
     /** `still`: the speaker is standing (not walking); `busy`: a scene or the wheel holds the view (nothing is gathered) */
     tick(dt: number, still: boolean, busy = false) {
-      clock += dt;
+      clock += dt; tickWarm();   // (task HT1)
       const z = o.zip();
       o.camera.getWorldDirection(camDir);
       // pictures: near, the eye on it, a moment held

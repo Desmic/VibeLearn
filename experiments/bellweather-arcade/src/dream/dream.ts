@@ -11,7 +11,8 @@ import { compileObject, type Compiling } from '../kit/compile';
 import { HOLO, glyph, holoMaterial, sparks, faceCamera } from '../kit/holo';
 import { DREAM_WORDS, DREAM_LOOKS, DREAM_MATERIALS, DREAM_SOUNDS, DREAM_LAB_SOURCES, DREAM_LAB_VARIANT } from '../worlds/first-words-dream-words';
 import { ERA_COMPILE } from '../worlds/first-words-era';
-import { HUD_FACES, HUD_SAY, HUD_WORLD } from '../worlds/first-words-hud';
+import { HUD_FACES } from '../worlds/first-words-hud';
+import { sayLook } from '../hud-world';   // (task HT1)
 import { buildLimits, limitsWanted, type Limits } from './limits';
 import { buildPlay, type Play } from '../city/play';   // (task PF2) the city level's play: all his powers, then none
 
@@ -72,8 +73,7 @@ export function buildDream(o: DreamOpts) {
   // the brush face (loaded only with the switch on)
   const face = HUD_FACES.brush;
   void (async () => { try { const ff = new FontFace(face.family, `url(${face.url})`, { weight: String(face.weight) }); await ff.load(); document.fonts.add(ff); } catch { /* falls back to Georgia */ } })();
-  const paint = HUD_SAY.b;
-  const line = createSayLine(o.host, o.camera, { face, ink: paint.ink, tint: HUD_WORLD.tints.Zip, mark: '#b5524a', fellAlpha: .42, xHeight: paint.xHeight * 1.08, maxWpx: 520, maxW: .62, hint: 'say anything…' });
+  const line = createSayLine(o.host, o.camera, sayLook());   // (task HT1: its look moved to hud-world.ts, which warms it)
   const chest = () => o.zip().clone().setY(o.zip().y + .85);
   // (task PF1) with the limits on, the line is lettered low, a step towards the camera, so the ghosts ahead stay clear
   const lowAnchor = () => { const z = o.zip(), c = o.camera.position, d = Math.hypot(c.x - z.x, c.z - z.z) || 1; return new T.Vector3(z.x + (c.x - z.x) / d * 1.3, z.y, z.z + (c.z - z.z) / d * 1.3); };

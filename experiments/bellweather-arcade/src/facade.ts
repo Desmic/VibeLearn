@@ -26,9 +26,10 @@ const blockers:{minX:number,maxX:number,minZ:number,maxZ:number}[]=[];
 const circles:{x:number,z:number,r:number}[]=[];
 export function nearestRoute(p:T.Vector3){let best=0,dist=Infinity;for(let i=0;i<=120;i++){const t=i/120,q=route.getPoint(t),d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<dist){dist=d;best=t}}return {t:best,d:Math.sqrt(dist)}}
 // Lets optional scene dressing (e.g. inhabitants) claim floor space.
+let solidsRev=0;   // (task HT1) one wall gone and another come between two questions is a change too
 export function addSolidCircle(x:number,z:number,r:number){circles.push({x,z,r});if(tracing)markMaker(circles[circles.length-1],/^facade/)}
-export function addSolidBox(minX:number,maxX:number,minZ:number,maxZ:number){const b={minX,maxX,minZ,maxZ};blockers.push(b);if(tracing)markMaker(b,/^facade/);return b}
-export function removeSolidBox(b:{minX:number,maxX:number,minZ:number,maxZ:number}){const i=blockers.indexOf(b);if(i>=0)blockers.splice(i,1)}
+export function addSolidBox(minX:number,maxX:number,minZ:number,maxZ:number){const b={minX,maxX,minZ,maxZ};blockers.push(b);solidsRev++;if(tracing)markMaker(b,/^facade/);return b}
+export function removeSolidBox(b:{minX:number,maxX:number,minZ:number,maxZ:number}){const i=blockers.indexOf(b);if(i>=0){blockers.splice(i,1);solidsRev++}}
 // Extra walkable discs (e.g. a separate island reached by skiff).
 const regions:{x:number,z:number,r:number}[]=[];
 export function addWalkRegion(x:number,z:number,r:number){regions.push({x,z,r})}
@@ -38,44 +39,63 @@ export function addWalkRegion(x:number,z:number,r:number){regions.push({x,z,r})}
 // push dead. Filled as if one solid (the round thing drawn out to the other), so the push slides off
 // the outside like any other edge. Walls and their corners are left alone: a corner reads as one.
 // Recomputed when the solids change; no solid moves at runtime.
-const ZIP_R=.34,fill:{x:number,z:number,r:number}[]=[];let fillKey='';
+const ZIP_R=.34,fill:{x:number,z:number,r:number}[]=[];let fillKey='',laying=fill;
+// (task HT1) what each solid fills is kept by the solid it belongs to (a round thing: its gaps to the round things before it, the
+// island's edge and the town's edges; a wall: its gaps to every round thing), so a wall that comes or goes in play adds or takes away its
+// own fillers only. Working all of it out again cost 13 ms on the first ground question after each change.
+type Disc={x:number,z:number,r:number};type Wall={minX:number,maxX:number,minZ:number,maxZ:number};
+const filled=new Map<Disc|Wall,Disc[]>();let sealedC=0,sealedR=0,lastC:Disc|null=null;
 // the fillers by 1 m cell (each listed in every cell its reach touches): walkable() is asked
 // thousands of times by a path search, and the fillers number in the thousands
 const fillGrid=new Map<number,{x:number,z:number,r:number}[]>();
-function gridFill(){fillGrid.clear();for(const c of fill){const R=c.r+ZIP_R;for(let ix=Math.floor(c.x-R);ix<=Math.floor(c.x+R);ix++)for(let iz=Math.floor(c.z-R);iz<=Math.floor(c.z+R);iz++){const k=ix*4096+iz;let l=fillGrid.get(k);if(!l)fillGrid.set(k,l=[]);l.push(c)}}}
-function sealPockets(){
-  fill.length=0;const W=ZIP_R*2,NEEDLE=W+.55/* a way half a metre wider than Zip still holds a push that isn't dead-on (run 23: 1.16 m between a tree and a rock) */,lay=(ax:number,az:number,ar:number,bx:number,bz:number,br:number)=>{const d=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(d/(Math.min(ar,br)*.5)));for(let i=1;i<n;i++){const t=i/n;fill.push({x:ax+(bx-ax)*t,z:az+(bz-az)*t,r:ar+(br-ar)*t})}};
+const cellsOf=(c:Disc,f:(k:number)=>void)=>{const R=c.r+ZIP_R;for(let ix=Math.floor(c.x-R);ix<=Math.floor(c.x+R);ix++)for(let iz=Math.floor(c.z-R);iz<=Math.floor(c.z+R);iz++)f(ix*4096+iz)};
+const gridAdd=(l0:Disc[])=>{for(const c of l0)cellsOf(c,k=>{let l=fillGrid.get(k);if(!l)fillGrid.set(k,l=[]);l.push(c)})};
+/** (task HT1) the pockets brought up to date with the solids: only what came or went is worked out */
+function sealPockets(all=false){
+  const fresh=regions.slice(sealedR);
+  // (a new island changes only the round things standing on it that were on none before)
+  if(all||circles.length<sealedC||(sealedC>0&&circles[sealedC-1]!==lastC)||regions.length<sealedR||fresh.some(g=>circles.slice(0,sealedC).some(c=>Math.hypot(c.x-g.x,c.z-g.z)<g.r&&!regions.slice(0,sealedR).some(h=>Math.hypot(c.x-h.x,c.z-h.z)<h.r)))){filled.clear();fillGrid.clear();sealedC=0}
+  sealedR=regions.length;
+  const now=new Set<Disc|Wall>(blockers);
+  for(const [o,l] of filled)if('minX' in o&&!now.has(o)){filled.delete(o);if(!l.length)continue;const gone=new Set(l),cells=new Set<number>();for(const c of l)cellsOf(c,k=>cells.add(k));for(const k of cells){const left=fillGrid.get(k)!.filter(c=>!gone.has(c));if(left.length)fillGrid.set(k,left);else fillGrid.delete(k)}}
+  const old=blockers.filter(b=>filled.has(b)),from=sealedC;
+  for(const b of blockers)if(!filled.has(b)){const l:Disc[]=[];filled.set(b,l);laying=l;for(const a of circles)sealWall(a,b);gridAdd(l)}
+  for(let i=from;i<circles.length;i++){const a=circles[i],l:Disc[]=[];filled.set(a,l);laying=l;sealRound(i);if(!inIsle(a))for(const b of TOWN_EDGES)sealSide(a,b);gridAdd(l);
+    for(const b of old){const w=filled.get(b)!,n=w.length;laying=w;sealWall(a,b);gridAdd(w.slice(n))}}
+  sealedC=circles.length;lastC=circles[sealedC-1]??null;fill.length=0;for(const l of filled.values())for(const c of l)fill.push(c);
+}
+const W=ZIP_R*2,NEEDLE=W+.55/* a way half a metre wider than Zip still holds a push that isn't dead-on (run 23: 1.16 m between a tree and a rock) */,lay=(ax:number,az:number,ar:number,bx:number,bz:number,br:number)=>{const d=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(d/(Math.min(ar,br)*.5)));for(let i=1;i<n;i++){const t=i/n;laying.push({x:ax+(bx-ax)*t,z:az+(bz-az)*t,r:ar+(br-ar)*t})}};
   // an island's edge only counts on the islands; walls and the town's edge are sealed further down
   const inIsle=(c:{x:number,z:number})=>regions.some(g=>Math.hypot(c.x-g.x,c.z-g.z)<g.r);
-  for(let i=0;i<circles.length;i++){const a=circles[i];
+function sealRound(i:number){const a=circles[i];
     // two round things: on the islands any way under NEEDLE; in the town only a way Zip can't get
     // through at all (run 26: two neighbours by the outlook's wall), so its narrow ways stay
-    for(let j=i+1;j<circles.length;j++){const b=circles[j],isle=inIsle(a)&&inIsle(b),g=Math.hypot(a.x-b.x,a.z-b.z)-a.r-b.r;if(g<(isle?NEEDLE:W+.1)&&g>-Math.min(a.r,b.r))lay(a.x,a.z,a.r,b.x,b.z,b.r)}
-    if(!inIsle(a))continue;
+    for(let j=0;j<i;j++){const b=circles[j],isle=inIsle(a)&&inIsle(b),g=Math.hypot(a.x-b.x,a.z-b.z)-a.r-b.r;if(g<(isle?NEEDLE:W+.1)&&g>-Math.min(a.r,b.r))lay(b.x,b.z,b.r,a.x,a.z,a.r)}
+    if(!inIsle(a))return;
     const home=regions.find(g=>Math.hypot(a.x-g.x,a.z-g.z)<g.r);
     // near the island's edge: a low mound along the edge up to it, sloping off to either side, so
     // neither side is a corner to wedge in
     // The crossing has open banks. A synthetic mound here would seal off a new deck.
     if(home && !extraFloor){const d=Math.hypot(a.x-home.x,a.z-home.z),g=home.r-d-a.r;if(g<NEEDLE&&d>.01){const ux=(a.x-home.x)/d,uz=(a.z-home.z)/d,e=a.r+Math.max(0,g)+.05;lay(a.x,a.z,a.r,a.x+ux*e,a.z+uz*e,a.r);
-      const phi=Math.atan2(ux,uz),top=home.r-d+a.r/* from the edge to its inner side */,L=top*3+W;for(let s=-L;s<=L+1e-6;s+=.08){const q=phi+s/home.r,rho=top*(1-Math.abs(s)/L);if(rho>.03)fill.push({x:home.x+Math.sin(q)*home.r,z:home.z+Math.cos(q)*home.r,r:rho})}}}
+      const phi=Math.atan2(ux,uz),top=home.r-d+a.r/* from the edge to its inner side */,L=top*3+W;for(let s=-L;s<=L+1e-6;s+=.08){const q=phi+s/home.r,rho=top*(1-Math.abs(s)/L);if(rho>.03)laying.push({x:home.x+Math.sin(q)*home.r,z:home.z+Math.cos(q)*home.r,r:rho})}}}
   }
   // a round thing against a wall, anywhere (run 26, 25 Oct: a planter against the outlook's wall held
   // a push dead for 8 s within sight of Mira, and the player put the phone down): fill the gap, and a
   // low mound along the wall on both sides, so a push along the wall rides up and round it
-  const bounds=[{minX:-40,maxX:-9,minZ:-40,maxZ:40},{minX:9,maxX:40,minZ:-40,maxZ:40},{minX:-40,maxX:40,minZ:-40,maxZ:-12},{minX:-40,maxX:40,minZ:10,maxZ:40}];   // the town's own edges
+  const TOWN_EDGES:Wall[]=[{minX:-40,maxX:-9,minZ:-40,maxZ:40},{minX:9,maxX:40,minZ:-40,maxZ:40},{minX:-40,maxX:40,minZ:-40,maxZ:-12},{minX:-40,maxX:40,minZ:10,maxZ:40}];   // the town's own edges
   // a round thing by a wall's end: the corner and the round thing make the same V (a crown by the
   // corner of a building, by the east wall), so the gap to the corner is filled as a cone
-  for(const a of circles)for(const b of blockers)for(const [cx,cz] of [[b.minX,b.minZ],[b.minX,b.maxZ],[b.maxX,b.minZ],[b.maxX,b.maxZ]]){const g=Math.hypot(a.x-cx,a.z-cz)-a.r;if(g>0&&g<W+.1)lay(a.x,a.z,a.r,cx,cz,.06)}
-  for(const a of circles)for(const b of inIsle(a)?blockers:[...blockers,...bounds]){
+function sealWall(a:Disc,b:Wall){for(const [cx,cz] of [[b.minX,b.minZ],[b.minX,b.maxZ],[b.maxX,b.minZ],[b.maxX,b.maxZ]]){const g=Math.hypot(a.x-cx,a.z-cz)-a.r;if(g>0&&g<W+.1)lay(a.x,a.z,a.r,cx,cz,.06)}
+  sealSide(a,b)}
+function sealSide(a:Disc,b:Wall){
     const nx=Math.max(b.minX,Math.min(a.x,b.maxX)),nz=Math.max(b.minZ,Math.min(a.z,b.maxZ)),d=Math.hypot(a.x-nx,a.z-nz),g=d-a.r;
-    if(g>=W+.1||d<.01)continue;   // a way Zip fits through is a way, not a pocket
-    const ux=(a.x-nx)/d,uz=(a.z-nz)/d,tx=-uz,tz=ux;if(Math.abs(ux)>.05&&Math.abs(uz)>.05)continue;   // a box's corner reads as a corner
+    if(g>=W+.1||d<.01)return;   // a way Zip fits through is a way, not a pocket
+    const ux=(a.x-nx)/d,uz=(a.z-nz)/d,tx=-uz,tz=ux;if(Math.abs(ux)>.05&&Math.abs(uz)>.05)return;   // a box's corner reads as a corner
     if(g>0)lay(a.x,a.z,a.r,nx+ux*a.r,nz+uz*a.r,a.r);   // drawn out until it touches the wall, no further
     const top=Math.min(d+a.r,W+.45)/* a big crown only needs its V filled, not its whole depth */,L=Math.min(2.6,top*2+W*.5);
     // tapering to nothing at the wall's end, so the mound never stops in a bump that makes the same V
     // with the next wall (the first try left one by the east wall, between a crown's mound and it)
-    for(let s=-L;s<=L+1e-6;s+=.08){const x=nx+tx*s,z=nz+tz*s;if(x<b.minX-.01||x>b.maxX+.01||z<b.minZ-.01||z>b.maxZ+.01)continue;const e=Math.abs(tx)>.5?Math.min(x-b.minX,b.maxX-x):Math.min(z-b.minZ,b.maxZ-z),rho=Math.min(top*(1-Math.abs(s)/L),e);if(rho>.03)fill.push({x,z,r:rho})}
-  }
+    for(let s=-L;s<=L+1e-6;s+=.08){const x=nx+tx*s,z=nz+tz*s;if(x<b.minX-.01||x>b.maxX+.01||z<b.minZ-.01||z>b.maxZ+.01)continue;const e=Math.abs(tx)>.5?Math.min(x-b.minX,b.maxX-x):Math.min(z-b.minZ,b.maxZ-z),rho=Math.min(top*(1-Math.abs(s)/L),e);if(rho>.03)laying.push({x,z,r:rho})}
 }
 /** for probes: the solids near a spot (circles, pocket fillers, boxes) */
 export function solidsNear(x:number,z:number,R:number){const n=(c:{x:number,z:number,r:number})=>Math.hypot(c.x-x,c.z-z)<R+c.r;return {circles:circles.filter(n),fill:fill.filter(n),boxes:blockers.filter(b=>x>b.minX-R&&x<b.maxX+R&&z>b.minZ-R&&z<b.maxZ+R),regions}}
@@ -104,7 +124,7 @@ export function clearSolids([x,z]:[number,number],[u,v]:[number,number]){
   return true;
 }
 export function walkable(p:T.Vector3){
-  const r=ZIP_R,key=circles.length+','+blockers.length+','+regions.length;if(key!==fillKey){fillKey=key;sealPockets();gridFill()}
+  const r=ZIP_R,key=circles.length+','+blockers.length+','+regions.length+','+solidsRev;if(key!==fillKey){const all=!fillKey;fillKey=key;sealPockets(all)}
   const inRegion=regions.some(g=>Math.hypot(p.x-g.x,p.z-g.z)<g.r-r);
   if(!inRegion&&(p.x<-9+r||p.x>9-r||p.z<-12+r||p.z>10-r)&&!extraFloor?.(p.x,p.z))return false;
   for(const b of blockers)if(p.x>b.minX-r&&p.x<b.maxX+r&&p.z>b.minZ-r&&p.z<b.maxZ+r)return false;

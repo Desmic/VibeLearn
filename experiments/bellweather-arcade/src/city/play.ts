@@ -12,6 +12,8 @@ import { crossed as crossedBy, findPlace, lensOf, seen, type Ask, type Over, typ
 import { thingWorld, type Body } from '../kit/thing-world';
 import { createNgram } from '../kit/ngram';
 import { glyph, setHolo, sparks, HOLO } from '../kit/holo';
+import { createLensGlide } from '../kit/lens-glide';   // (task HT1)
+import { createTillUnseen, type Mover } from '../kit/till-unseen';   // (task HT1)
 import { markSprite } from '../kit/marks';
 import { makeBead, type Bead } from '../kit/bead-look';
 import { addWalkRegion } from '../facade';
@@ -215,8 +217,20 @@ export function buildPlay(o: PlayOpts) {
   // The shot ends on movement, another making or a directed scene. Never steer the player.
   let detail: { start: number; origin: T.Vector3; axis: T.Vector3; thing?: Thing; letters?: Block[]; answered?: boolean; lens?: T.Vector3 } | null = null;
   let framedLetters = false, lowFlier: { b: Body; full: number } | null = null;
+  // (task HT1, AV4-F09) the lens goes to the first making's shots, between them and back to the player's view in one eased move each, never a cut
+  // (its place under everything else: `frameMaking()`, the hook after the game's camera). MAKING: the shots' clock and the glides' lengths, s
+  const glide = createLensGlide(o.camera as T.PerspectiveCamera, o.zip), MAKING = { answer: 2.3, end: 4.2, into: 1, across: .8, back: 1, over: .5 }; let glideDt = 0;
   const letRise = () => { if (lowFlier) { lowFlier.b.hoverH = lowFlier.full; lowFlier = null; } };
-  function frameMaking(shot?: { pos: T.Vector3; look: T.Vector3 }) {
+  // (task HT1) the film's crowd stands round him in its last picture: they walk off, and are gone once out of the picture
+  let castObj: T.Object3D | null = null; const crowd = createTillUnseen({ pace: 1.5, turn: 4, open: (x, z) => o.walkable(x, z), mover: c => c.userData.person as Mover | undefined,
+    group: () => { if (!castObj) { let top: T.Object3D = o.root; while (top.parent) top = top.parent; castObj = top.getObjectByName('film-cast') ?? null; } return castObj; } });
+  function frameMaking(shot?: { pos: T.Vector3; look: T.Vector3 }) {   // (task HT1: the glide lies over whatever the shots below say)
+    if (shot) return frameShots(shot);
+    const held = frameShots(); if ((window as any).__vlRun?.phase === 'scene') glide.stop();
+    if (glide.active) (window as unknown as { __vlCourtScene?: { release(): void } }).__vlCourtScene?.release();   // (a passer-by does not take the lens in the middle of the move)
+    const moved = glide.after(Math.min(.1, glideDt) /* (the film's minute is not the move's) */); crowd.tick(o.camera as T.PerspectiveCamera, Math.min(.1, glideDt)); glideDt = 0; return held || moved;
+  }
+  function frameShots(shot?: { pos: T.Vector3; look: T.Vector3 }) {
     // The run owns the first creation. Only loose letters use the post-camera hook.
     if (crossing && !shot && (o.camera as T.PerspectiveCamera).isPerspectiveCamera) return frameCrossing(o.camera as T.PerspectiveCamera);
     if (!detail) { clearLens(null); return false; }
@@ -224,8 +238,9 @@ export function buildPlay(o: PlayOpts) {
     const { origin, axis, thing, letters } = detail, elapsed = clock - detail.start;
     const z = o.zip(), cam = o.camera as T.PerspectiveCamera;
     if (!cam.isPerspectiveCamera || (window as any).__vlRun?.phase === 'scene' ||
-        z.distanceToSquared(origin) > .16 || elapsed > (thing ? 3.4 : 2.3) ||
+        z.distanceToSquared(origin) > .16 || elapsed > (thing ? MAKING.end /* (task HT1: 3.4; the moves take their share) */ : 2.3) ||
         (thing && (phase !== 'all' || thing.gone || !thing.members.length)) || (letters && phase !== 'lost')) {
+      if (thing && (window as any).__vlRun?.phase !== 'scene') glide.start(MAKING.back, MAKING.over);   // (task HT1)
       detail = null; clearLens(null); letRise(); return false;
     }
     const aim = z.clone(), tan = Math.tan(cam.fov * Math.PI / 360);
@@ -265,7 +280,7 @@ export function buildPlay(o: PlayOpts) {
         // (b7: the pair holds both, his face 25 pixels high) then the answer to it: a cut in on the same side to his face, chest up,
         // looking out of the frame toward what he made
         const beat = shot as { cut?: number };
-        if (elapsed > 1.6) { if (!detail.answered) { detail.answered = true; if (beat.cut !== undefined) beat.cut += .5; detail.lens = C.clone().sub(z).setY(0).normalize(); }
+        if (elapsed > MAKING.answer /* (task HT1: 1.6) */) { if (!detail.answered) { detail.answered = true; glide.start(MAKING.across); if (beat.cut !== undefined) beat.cut += .5; detail.lens = C.clone().sub(z).setY(0).normalize(); }
           const n = detail.lens!, D = 1.45, r0 = new T.Vector3(n.z, 0, -n.x), sg = (p.x - z.x) * r0.x + (p.z - z.z) * r0.z > 0 ? 1 : -1, W = 2 * D * Math.tan(vf / 2) * cam.aspect;
           shot.pos.copy(z).addScaledVector(n, D).setY(z.y + 1.38); shot.look.copy(z).addScaledVector(r0, sg * W * .13).setY(z.y + 1.3); return true; }
         shot.pos.copy(C); shot.look.set(lx, ch + Math.tan(pitch) * dm, lz);
@@ -321,7 +336,7 @@ export function buildPlay(o: PlayOpts) {
     detail = null; if (madeCount > 0) letRise();
     if (phase === 'all' && madeCount === 0) {
       const origin = o.zip().clone();
-      detail = { start: clock, origin, axis: at.clone().sub(origin).setY(0).normalize(), thing: t };
+      detail = { start: clock, origin, axis: at.clone().sub(origin).setY(0).normalize(), thing: t }; glide.start(MAKING.into, MAKING.over);   // (task HT1)
       api.onFirstMade?.(at.clone());
     }
     if (phase === 'all') api.onMade?.(at.clone());
@@ -1191,7 +1206,7 @@ export function buildPlay(o: PlayOpts) {
   if (params.get('ag1') === 'trap') later(1.5, () => { lose(); trap.close(); });   // (test: the loss and the trap, no scene)
 
   const api = {
-    frameMaking, clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
+    frameMaking, /** (task HT1) the lens's own moves; `lensBack`: once a step, before the game's camera moves */ glide, crowdGoes: () => { const c = o.camera; crowd.keep(o.zip(), c.position.clone(), c.getWorldDirection(new T.Vector3())); }, lensBack: () => glide.back(), clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
     get framingLetters() { return !!detail?.letters; },
     root, world, get phase() { return phase; }, pieces, trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: pageState, at: pagePos.toArray().map(v => +v.toFixed(2)), ground: groundPage && pageState === 'ground' ? groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
@@ -1220,7 +1235,7 @@ export function buildPlay(o: PlayOpts) {
     /** marks for the say line: after the loss a word he has not met is drawn with the wave (it will fall as letters) */
     marks(text: string) { if (phase === 'all') return null; return text.split(/\s+/).filter(Boolean).map(tok => { const w = freeWords(o.spec, tok)[0]; return !w || fillers.has(w) ? null : met.has(w) ? null : borrowed.has(w) ? 'fresh' as const : 'nonsense' as const; }); },
     tick(dt: number) {
-      clock += dt; fx.tick(dt);
+      clock += dt; glideDt += dt; if ((window as any).__vlFilm?.playing) crowd.note(); fx.tick(dt);   // (glideDt: task HT1)
       for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); runGen = e.gen; e.fn(); runGen = null; }
       const z = o.zip();
       world.tick(dt, z);

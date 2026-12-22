@@ -1,8 +1,10 @@
 import * as T from 'three';
 import { FIRST_RUN } from './worlds/first-words-run';
+import { FILM } from './worlds/first-words-film';   // (task HT1)
 import { WARDEN_COURT } from './worlds/first-words-court-acting';
 import type { CourtWarden } from './warden-figure';
 import type { CourtScene } from './court-scene';
+import type { LensGlide } from './kit/lens-glide';   // (task HT1)
 import { glyph } from './kit/holo';
 import { sfx } from './sfx';
 import { ZIP_FORM } from './zip-rig';
@@ -464,8 +466,6 @@ export function buildFirstRun(o: FirstRunOpts) {
     later(A.rest, () => express(null, 1.4));
     return true;
   };
-  const ahead = () => { const z = o.zip(), y = o.zipYaw(); return new T.Vector3(z.x - Math.sin(y) * 2, z.y, z.z - Math.cos(y) * 2); };
-  const api = {
   // (task PS1, AV4 S04) the seal opens: a cut to the wide from behind him and a little to the right, the way on and the keeper's
   // lodge by it in the frame, while the disc goes down; the lens drifts in after him. His first steps leave it: the player's
   // camera follows him to the opening
@@ -474,6 +474,8 @@ export function buildFirstRun(o: FirstRunOpts) {
   const openNow = () => { const O = F.opened, z = o.zip(); if (openAt < 0) return null; if (t - openAt > O.secs || Math.hypot(z.x - openFrom.x, z.z - openFrom.z) > O.leave) { openAt = -1; return null; }   // (task PS1)
     const to = tmp.set(O.to[0] - openFrom.x, 0, O.to[1] - openFrom.z).normalize(), r = side.set(-to.z, 0, to.x), u = (t - openAt) / O.secs;   // (task PS1)
     openV.pos.copy(openFrom).addScaledVector(to, -O.back + O.drift * u).addScaledVector(r, O.right).setY(z.y + O.up); openV.look.copy(openFrom).addScaledVector(to, O.ahead).addScaledVector(r, O.aim).setY(z.y + O.lookUp); return openV; };   // (task PS1)
+  const ahead = () => { const z = o.zip(), y = o.zipYaw(); return new T.Vector3(z.x - Math.sin(y) * 2, z.y, z.z - Math.cos(y) * 2); };
+  const api = {
     get phase() { return phase; },
     /** (test) the lab's shot has ended */
     get labDone() { return labDone; },
@@ -499,16 +501,23 @@ export function buildFirstRun(o: FirstRunOpts) {
       toW.set(z.x - to.x, 0, z.z - to.z); if (toW.lengthSq() < .01) toW.set(0, 0, 1); toW.normalize(); side.set(toW.z, 0, -toW.x); if (side.x * L.west > 0) side.negate();   // (the camera on the west side: it looks away from the great ship sailing west of the way)
       leanV.pos.copy(z).addScaledVector(toW, L.back).addScaledVector(side, L.side).setY(z.y + L.up);
       leanV.look.copy(z).lerp(tmp.set(to.x, z.y, to.z), L.toward).setY(z.y + L.lookUp);
+      if (I.forceOpen && p?.seal) { const E = L.seal; leanV.pos.set(z.x, z.y + E.up, z.z + E.back); leanV.look.copy(z).lerp(tmp.set(to.x, z.y, to.z), E.toward).setY(z.y + E.lookUp); }   // (task PS1, AV4 S01)
       leanOn = true;
       return leanV;
-      if (I.forceOpen && p?.seal) { const E = L.seal; leanV.pos.set(z.x, z.y + E.up, z.z + E.back); leanV.look.copy(z).lerp(tmp.set(to.x, z.y, to.z), E.toward).setY(z.y + E.lookUp); }   // (task PS1, AV4 S01)
     },
     /** test: bring him now */
     come,
     start(from?: string | null) {
       phase = 'play'; t = 0; playT = 0; o.clearGoal();
       o.teleport(F.start.zip[0], F.start.zip[1], F.start.yaw);
-      later(F.start.line, () => { if (phase === 'play') play()?.openLine(); });
+      // (task HT1, AV4-F09: a cut of 150 degrees on control, then his line at once) the film's last picture becomes the player's view: the lens
+      // goes round him from where the film left it. The film looks at his face and the walk looks past his back, so it is an arc, not a line
+      let line = F.start.line;
+      { const G = (play() as unknown as { glide?: LensGlide } | null)?.glide, P = play() as unknown as { crowdGoes?: () => void } | null, S = FILM.shots[FILM.shots.length - 1], K = S.keys[S.keys.length - 1];
+        if (G && !from && (window as unknown as { __vlFilm?: { handed?: boolean } }).__vlFilm?.handed && Array.isArray(K.p) && Array.isArray(K.l)) {
+          P?.crowdGoes?.();   // (the game's own camera stands already: the view that is coming)
+          G.start(F.start.arrive, F.start.over, { pos: new T.Vector3(...(K.p as V3)), look: new T.Vector3(...(K.l as V3)), fov: (K as { fov?: number }).fov ?? 56 }); G.after(0); line = F.start.arrive + F.start.settled; } }
+      later(line, () => { if (phase === 'play') play()?.openLine(); });
       const p = play() as unknown as Record<string, unknown> | null;
       if (p) {
         const prevCaught = p.onPageCaught as ((h: string, w: string) => void) | null, prevOpen = p.onSealOpen as (() => void) | null;
