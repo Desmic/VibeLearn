@@ -20,6 +20,7 @@ try {
       await p.goto(`http://127.0.0.1:${srv.address().port}/?${q}`, { waitUntil: 'commit' }); await p.locator('.title-screen [data-act=start]').waitFor({ timeout: 90000 });
       await p.evaluate(() => document.querySelector('.title-menu [data-act=graphics]').click()); await p.waitForTimeout(200); await shot('01-settings-pressed-early');
       await p.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: 180000 }); await p.waitForTimeout(900); await shot('02-settings-from-title'); console.log('from title', JSON.stringify([await small(p), await fit(p)]));
+      for (let i = 0; i < 30; i++) { await p.keyboard.press('ArrowDown'); if (await p.evaluate(() => document.activeElement.getAttribute('aria-label') === 'Music')) break; } for (let i = 0; i < 7; i++) await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(250); await shot('02-settings-music'); await p.locator('#menu label:has(#sound)').click(); await p.waitForTimeout(250); await shot('02-settings-sound-off'); await p.locator('#menu label:has(#sound)').click();
       await p.evaluate(() => document.getElementById('menu-back').click()); await p.waitForTimeout(500); await shot('03-back'); for (let i = 0, k = 0; i < 250 && k < 5; i++) { if (await p.evaluate(() => document.querySelector('.title-screen').classList.contains('watched'))) { await shot('03-eyes-' + k++); await p.waitForTimeout(180); } else await p.waitForTimeout(15); } console.log('rows', JSON.stringify([await small(p), await fit(p)]));
       await p.keyboard.press('ArrowUp'); await p.waitForTimeout(2500); await shot('04-title'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); await shot('05-credits'); await p.keyboard.press('ArrowDown');
       let n = 0, seen = 0; for (const t0 = Date.now(); Date.now() - t0 < 40000 && n < 14;) { const g = await p.evaluate(() => document.querySelector('.title-screen')?.className ?? ''); if (/glitch|watched/.test(g)) { await shot(`06-tear-${String(n++).padStart(2, '0')}${/watched/.test(g) ? '-eyes' : ''}`); if (/watched/.test(g)) seen++; if (seen > 6) break; } else await p.waitForTimeout(15); }
@@ -31,17 +32,18 @@ try {
     } finally { await b.close(); srv.close(); }
   }
   if (only !== 'title') {
-    const out = `${S}/pause-${w}`; const g = await openGame({ root, out, size, query: { film: 0 }, trace: false });
+    const out = `${S}/pause-${w}`; fs.mkdirSync(out, { recursive: true }); for (const f of fs.readdirSync(out)) if (f.endsWith('.jpg')) fs.unlinkSync(out + '/' + f);   // (its own stills of the last run)
+    const g = await openGame({ root, out, size, query: { film: 0 }, trace: false });
     try {
       const p = g.page, shot = n => p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 88 });
       await g.wait(20000); await p.evaluate(() => document.getElementById('pause').click()); await g.wait(900); await shot('1-game'); g.log('game', await small(p), await fit(p));
-      for (const [i, t] of ['play', 'settings', 'journal'].entries()) { await p.evaluate(t => document.getElementById('menu-tab-' + t).click(), t); await g.wait(500); await shot(`${i + 2}-${t}`); g.log(t, await small(p), await fit(p)); }
-      // with the keys: to Settings, into the page, down to the sound, a slider moved, a switch thrown
-      await p.evaluate(() => document.getElementById('menu-tab-play').click()); await p.locator('#menu-tab-play').focus(); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowRight');
-      for (let i = 0; i < 12; i++) { await p.keyboard.press('ArrowDown'); if (await p.evaluate(() => document.activeElement.getAttribute('aria-label') === 'Music')) break; }
+      // the pages with the KEYS first (UI1-R3: clicked ones hid that a page reached by keys came up unpainted)
+      await p.keyboard.press('ArrowLeft'); for (let i = 2, n = await p.locator('.menu-tab').count(); i <= n; i++) { await p.keyboard.press('ArrowDown'); await g.wait(400); const t = await p.evaluate(() => document.querySelector('.menu-card').dataset.tab); await shot(`${i}-${t}-by-keys`); g.log(t, await small(p), await fit(p)); }
+      await p.evaluate(() => document.getElementById('menu-tab-settings').click()); await p.locator('#menu-tab-settings').focus(); await p.keyboard.press('ArrowRight');
+      for (let i = 0; i < 20; i++) { await p.keyboard.press('ArrowDown'); if (await p.evaluate(() => document.activeElement.getAttribute('aria-label') === 'Music')) break; }
       for (let i = 0; i < 9; i++) await p.keyboard.press('ArrowLeft'); await g.wait(200); await shot('5-keys-music'); g.log('at', await p.evaluate(() => [document.activeElement.getAttribute('aria-label'), document.activeElement.value]));
-      const box = await p.locator('#menu input[aria-label=Voices]').boundingBox(); await p.mouse.click(box.x + box.width * .3, box.y + box.height * .85); await p.locator('#reduced').click(); await g.wait(300); await shot('6-pointer'); g.log('voices', await p.evaluate(() => [document.querySelector('#menu input[aria-label=Voices]').value, document.getElementById('reduced').checked]));
-      await p.keyboard.press('Escape'); await g.wait(600); g.log('resumed', await p.evaluate(() => [window.__arcade.snapshot().paused, document.getElementById('menu').hidden]));
+      const box = await p.locator('#menu input[aria-label=Voices]').boundingBox(); await p.mouse.click(box.x + box.width * .3, box.y + box.height * .85); await p.locator('#reduced').click(); await p.locator('#sound').click(); await g.wait(300); await shot('6-pointer'); g.log('voices', await p.evaluate(() => [document.querySelector('#menu input[aria-label=Voices]').value, document.getElementById('reduced').checked]));
+      await p.keyboard.press('Escape'); await g.wait(600); await shot('7-resumed'); g.log('resumed', await p.evaluate(() => [window.__arcade.snapshot().paused, document.getElementById('menu').hidden]));
     } finally { await g.close(); }
   }
 } catch (e) { console.error(e); process.exitCode = 1; } finally { back(); }

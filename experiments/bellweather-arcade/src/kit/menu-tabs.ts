@@ -47,12 +47,12 @@ type Tab = string;
  * Turn a menu card into three tabs. `game` and `settings` are the elements already in the card
  * that belong on those tabs (moved, not copied); the Play tab is built from `groups`.
  */
-export function menuTabs(card: HTMLElement, o: { game: Element[]; settings: Element[]; groups: PlayGroup[]; params: URLSearchParams; go?: (m: PlayMode) => void;
+export function menuTabs(card: HTMLElement, o: { game: Element[]; settings: Element[]; /** none: no Play tab (task UI1) */ groups: PlayGroup[]; params: URLSearchParams; go?: (m: PlayMode) => void;
   /** more tabs after the three (a game's journal): its panel's contents, and what to do each time it is shown */
   extra?: { id: string; label: string; content: HTMLElement; onShow?: () => void }[] }) {
   const bar = document.createElement('div'); bar.className = 'menu-tabs'; bar.setAttribute('role', 'tablist');
   const panels: Record<Tab, HTMLElement> = { game: panel('game'), play: panel('play'), settings: panel('settings') };
-  const names: [Tab, string][] = [['game', 'Game'], ['play', 'Play'], ['settings', 'Settings']];
+  const names: [Tab, string][] = [['game', 'Game'], ...(o.groups.length ? [['play', 'Play']] as [Tab, string][] : []), ['settings', 'Settings']];   // (task UI1)
   for (const x of o.extra ?? []) { panels[x.id] = panel(x.id); panels[x.id].appendChild(x.content); names.push([x.id, x.label]); }
   bar.style.setProperty('--tabs', String(names.length));
   const tabs = names.map(([id, text]) => {
@@ -63,19 +63,25 @@ export function menuTabs(card: HTMLElement, o: { game: Element[]; settings: Elem
   bar.addEventListener('keydown', e => {
     const i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'); if (i < 0) return;
     const down = tabs[1] && tabs[1].offsetTop > tabs[0].offsetTop;   // (task UI1) the tabs may stand in a column: then up and down walk them, and right goes into the page
-    if (down && e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); stops(panels[names[i][0]])[0]?.focus(); return; }   // (task UI1)
+    if (down && e.key === 'ArrowRight') { e.preventDefault(); stops(panels[names[i][0]])[0]?.focus(); return; }   // (task UI1)
     const j = e.key === (down ? 'ArrowDown' : 'ArrowRight') ? (i + 1) % tabs.length : e.key === (down ? 'ArrowUp' : 'ArrowLeft') ? (i + tabs.length - 1) % tabs.length : -1;
-    if (j >= 0) { e.preventDefault(); e.stopPropagation()/* (task UI1) */; show(names[j][0]); tabs[j].focus(); }
+    if (j >= 0) { e.preventDefault(); show(names[j][0]); tabs[j].focus(); }
   });
   // (task UI1) a game's menu is walked with the arrows: up and down through the page, left and right along a row of choices, left out to the tabs
   const stops = (p: HTMLElement) => [...p.querySelectorAll<HTMLElement>('button,input,a[href]')].filter(x => x.offsetParent && !(x as HTMLButtonElement).disabled);
+  // (task UI1, UI1-R2) buttons of the card's own, outside every page (a way back, when the tabs are not shown), are stops of the walk
+  // too, each after the last stop that stands above it; the walk then goes round, since no tabs lead out of the page
+  const above = (x: HTMLElement, y: HTMLElement) => { const a = x.getBoundingClientRect(), b = y.getBoundingClientRect(); return a.top < b.top && a.left < b.right && a.right > b.left; };
   card.addEventListener('keydown', e => {
-    const t = e.target as HTMLElement, page = Object.values(panels).find(p => p.contains(t)); if (!page) return;
-    const all = stops(page), row = t.closest('[role=radiogroup]'), mates = row ? stops(row as HTMLElement) : [t], k = mates.indexOf(t); let to: HTMLElement | undefined;
-    if (e.key === 'ArrowDown') to = all[all.indexOf(mates[mates.length - 1]) + 1];
-    else if (e.key === 'ArrowUp') to = all[all.indexOf(mates[0]) - 1];
+    if (e.defaultPrevented) return;   // (task UI1, UI1-R3: the tabs' own keys go on up to whoever paints the card)
+    const t = e.target as HTMLElement, own = [...card.querySelectorAll<HTMLElement>(':scope > button')].filter(x => x.offsetParent), page = Object.values(panels).find(p => p.contains(t) || (own.includes(t) && !p.hidden)); if (!page) return;   // (task UI1)
+    const all = stops(page); for (const x of own) { let k = -1; all.forEach((y, i) => { if (above(y, x)) k = i; }); all.splice(k + 1, 0, x); }   // (task UI1)
+    const round = (k: number) => own.length ? all[(k + all.length) % all.length] : all[k];   // (task UI1)
+    const row = t.closest('[role=radiogroup]'), mates = row ? stops(row as HTMLElement) : [t], k = mates.indexOf(t); let to: HTMLElement | undefined;
+    if (e.key === 'ArrowDown') to = round(all.indexOf(mates[mates.length - 1]) + 1);
+    else if (e.key === 'ArrowUp') to = round(all.indexOf(mates[0]) - 1);
     else if (e.key === 'ArrowRight' && row) to = mates[k + 1];
-    else if (e.key === 'ArrowLeft' && !t.matches('input[type=range]')) to = k > 0 ? mates[k - 1] : tabs.find(x => x.tabIndex === 0 && x.offsetParent);
+    else if (e.key === 'ArrowLeft' && !t.matches('input[type=range]')) to = k > 0 ? mates[k - 1] : tabs.find(x => x.tabIndex === 0 && x.offsetParent) ?? own[0];
     else return;
     e.preventDefault(); if (to) { to.focus(); to.scrollIntoView({ block: 'nearest' }); }
   });

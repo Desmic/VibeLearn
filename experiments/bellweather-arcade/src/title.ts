@@ -181,7 +181,7 @@ export function buildTitle(o: Opts) {
   });
   const stop = () => { active = false; o.host.classList.remove('title-up'); timers.forEach(clearTimeout); if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', resize); root.remove(); };
   ($<HTMLButtonElement>('.title-menu .primary')).focus({ preventScroll: true });
-  return { get active() { return active; }, skip() { stop(); } };
+  return { get active() { return active; }, /** (task UI1) a run was asked for: the monitor is going out */ get starting() { return starting; }, skip() { stop(); } };
 }
 
 // ── The lab's cut-ins during the run (task P1-S; worlds/first-words-lab.ts LAB_CUTINS): the title's monitor, small, over

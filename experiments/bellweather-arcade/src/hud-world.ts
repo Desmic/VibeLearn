@@ -549,14 +549,15 @@ export function paintPauseCard(menu: HTMLElement) {
     const lab = menu.classList.contains('from-title');   // (task UI1) a page of the lab's screen: nothing on it is painted (style.css)
     for (const x of menu.querySelectorAll<HTMLInputElement>('input')) paintInput(x, lab);   // (task UI1)
     for (const b of menu.querySelectorAll<HTMLElement>('button')) {
-      if (lab || b.classList.contains('journal-card')) { b.style.backgroundImage = ''; delete b.dataset.hand; continue; }   // (task UI1)
+      if (lab || b.classList.contains('journal-card') || b.classList.contains('quiet')) { b.style.backgroundImage = ''; delete b.dataset.hand; continue; }   // (task UI1)
       const r = b.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue;
       const tab = b.classList.contains('menu-tab'), on = b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-current') === 'true' || b.id === 'resume';
       const key = `${Math.round(r.width)}x${Math.round(r.height)}|${on}|${dpr}`; if (b.dataset.hand === key) continue; b.dataset.hand = key;
       if (tab && !on) { b.style.backgroundImage = 'none'; continue; }
       const cv = document.createElement('canvas'); cv.width = Math.ceil(r.width * dpr); cv.height = Math.ceil(r.height * dpr); const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const fs = parseFloat(getComputedStyle(b).fontSize) || 16;   // (the stroke as tall as a speech line's for its letters, however tall the touch)
-      paintRow(g, on ? gold : deep, 3, r.width - 3, r.height / 2, Math.min(r.height * .82, r.height - 4, fs * 1.5), false, seed((b.textContent ?? '') + b.className));
+      const hb = Math.min(r.height * .82, r.height - 4, fs * 1.5); g.beginPath(); g.roundRect(2, r.height / 2 - hb * .66, r.width - 3, hb * 1.32, [hb * .6, 0, 0, hb * .6]); g.clip();   // (task UI1, UI1-R9: on a short stroke the paint's soft washes ran past its heel and stopped at the button's straight edge)
+      paintRow(g, on ? gold : deep, 3, r.width - 3, r.height / 2, hb, false, seed((b.textContent ?? '') + b.className));
       b.style.backgroundImage = `url(${cv.toDataURL()})`;
     }
   };
