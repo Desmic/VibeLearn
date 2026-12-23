@@ -1,0 +1,112 @@
+// The play's loss (split from play.ts by task SP1; first owner: AF1): what stops half made and goes white, what he made set aside for the
+// Warden's scene, Mira's page on the ground; and, built after the row (buildShell), the Warden's shell over the court.
+import * as T from 'three';
+import { letterCreature, glowTexture, type LetterCreature } from '../kit/letter-creature';
+import { type RowThing } from './pieces-place';
+import { buildTrap } from './trap-place';
+import { PLAY_LINES } from '../worlds/first-words-play';
+import type { Member, PlayCtx } from './play-ctx';   // (task SP1)
+
+export interface PlayLoss {
+  readonly frozen: { obj: T.Object3D; c: LetterCreature | null; half?: boolean }[];
+  readonly groundPage: T.Group | null;
+  readonly pageMesh: () => T.Group<T.Object3DEventMap>;
+  readonly lose: () => void;
+  readonly lostAt: number;
+  readonly settle: (away: T.Vector3) => void;
+  readonly tickSettle: (dt: number) => void;
+}
+
+export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
+  const o = $.o;   // (task SP1)
+  // ── part 2: the loss (the Warden's scene calls this) ──
+  const frozen: { obj: T.Object3D; c: LetterCreature | null; half?: boolean /* (task SB3) a line half said */ }[] = [];
+  let groundPage: T.Group | null = null;
+  function pageMesh() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d')!;
+    x.fillStyle = '#fff4d6'; x.fillRect(0, 0, 256, 320); x.strokeStyle = 'rgba(160,110,60,.4)'; x.lineWidth = 3; x.strokeRect(8, 8, 240, 304);
+    x.fillStyle = '#2a6f8c'; x.font = '400 64px "Caveat Brush", Georgia, serif'; x.textAlign = 'center'; x.fillText('Kite day!', 128, 92);
+    x.fillStyle = 'rgba(42,111,140,.45)'; x.font = '400 34px "Caveat Brush", Georgia, serif';
+    ['meet me by', 'the long', 'bridge', '— Mira'].forEach((s, i) => x.fillText(s, 128, 150 + i * 40));
+    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+    const gp = new T.Group(); gp.name = 'mira-page-ground';
+    const sheet = new T.Mesh(new T.PlaneGeometry(.5, .62), new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide, toneMapped: false })); sheet.rotation.x = -Math.PI / 2 + .12; sheet.rotation.z = .4; sheet.position.y = .04; gp.add(sheet);
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#ffe7a8', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .55 })); halo.scale.setScalar(1.3); halo.position.y = .2; gp.add(halo);
+    return gp;
+  }
+  function lose() {
+    if ($.phase !== 'all') return;
+    $.phase = 'lost'; lostAt = $.clock; $.sayGen++; o.guide.quiet('Zip');
+    // what is being made right now stops half-formed and goes white: the line itself if it is open, else the newest thing
+    const z = o.zip(), y = o.zipYaw();
+    if (o.line.isOpen && o.line.text.trim()) {
+      const c = letterCreature({ word: o.line.text.trim().slice(0, 14), plan: 'wings', colour: '#ffffff', seed: 3 });
+      // (task GL1, Astra's AV3 "a c": at full size 1.5 m beside him it filled the lens in the scene's reverse shots) in a directed
+      // scene the half-made line goes white where, and at the size, the rest of what he made was settled: small, out to his side
+      if (settled) { const to = settleSpot(settledN); c.root.position.set(to.x, $.g() + .12, to.z); c.root.scale.setScalar(.32); settledN++; }
+      else c.root.position.set(z.x - Math.sin(y) * 1.6, z.y + .6, z.z - Math.cos(y) * 1.6);
+      $.root.add(c.root); c.tick(.3, o.camera, 0); c.whiten(1); c.freeze(true); frozen.push({ obj: c.root, c, half: true /* (task SB3) */ });
+      o.line.close(false);
+    }
+    const newest = $.things.filter(t => !t.gone).slice(-1)[0];
+    for (const t of $.things.filter(x => !x.gone)) {
+      if (t === newest && !frozen.length) {
+        for (const m of t.members) { m.body.frozen = true; m.grow = null; m.creature?.whiten(1); m.creature?.freeze(true); if (!m.creature) whitenObj(m.inner); frozen.push({ obj: m.holder, c: m.creature }); }
+        continue;
+      }
+      $.later(.6 + Math.random() * 1.5, () => $.unmake(t, true));
+    }
+    if ($.riding) { o.ride(null); $.riding = null; }
+    if ($.pageState === 'loose' && !$.catcher) $.pageState = 'waiting';
+    // every word goes
+    $.ribbon.length = 0; $.met.clear(); $.borrowed.clear();
+    // Mira's page on the ground at his feet
+    groundPage = pageMesh(); groundPage.position.set(z.x - Math.sin(y) * .9, $.g(), z.z - Math.cos(y) * .9); $.root.add(groundPage); $.pageState = 'ground';
+    $.letter.at.set(0, -50, 0);
+    // the way out closes, and the places words are met are there to find
+    $.setupProblems(); $.setupSources();
+    $.later(1.4, () => $.bark(PLAY_LINES.lost, 3));
+    $.api.onLost?.();
+  }
+  let lostAt = 0;
+  // (task PL4, Astra's AV1: the player's cloud and star stood in front of the Warden's mask) for a directed scene, what he has
+  // made comes down, small, and goes aside behind him, out of the court's sight lines; rides stop
+  let settled = false, settledN = 0;
+  const settleAway = new T.Vector3();
+  const settling: { m: Member; from: T.Vector3; to: T.Vector3; u: number; s0: number; s1: number }[] = [];
+  /** the k-th settled place: well out to his sides, a little behind (the low shots look up past him from behind: behind him is in front of the lens) */
+  function settleSpot(k: number) {
+    const z = o.zip(), back = new T.Vector3(z.x - settleAway.x, 0, z.z - settleAway.z).normalize(), side = new T.Vector3(back.z, 0, -back.x), sd = k % 2 ? 1 : -1, row = Math.floor(k / 2);
+    let to = new T.Vector3(z.x + back.x * (.6 + row * .8) + side.x * sd * (5.2 + row * .9), $.g(), z.z + back.z * (.6 + row * .8) + side.z * sd * (5.2 + row * .9));
+    for (let r = 5.2; r > 2 && !o.walkable(to.x, to.z); r -= .6) to = new T.Vector3(z.x + back.x * .6 + side.x * sd * r, $.g(), z.z + back.z * .6 + side.z * sd * r);
+    return to;
+  }
+  function settle(away: T.Vector3) {
+    settled = true; settleAway.copy(away); if ($.riding) { o.ride(null); $.riding = null; }
+    for (const t of $.things) { if (t.gone) continue;
+      for (const m of t.members) { const to = settleSpot(settledN++);
+        m.body.mode = 'owned'; m.grow = null;
+        settling.push({ m, from: m.holder.position.clone(), to, u: 0, s0: m.holder.scale.x, s1: Math.min(m.holder.scale.x, .32) }); } }
+  }
+  function tickSettle(dt: number) { for (const S of [...settling]) { S.u += dt; const e = Math.min(1, S.u / 1.4); S.m.holder.position.lerpVectors(S.from, S.to, e * e * (3 - 2 * e)); S.m.holder.scale.setScalar(S.s0 + (S.s1 - S.s0) * e); if (e >= 1) settling.splice(settling.indexOf(S), 1); } }
+  function whitenObj(obj: T.Object3D) { obj.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; const ms = (Array.isArray(me.material) ? me.material : [me.material]).map(m => { const c = (m as T.MeshBasicMaterial).clone(); if (c.color) c.color.set('#c9ccd2'); if ((c as any).emissive) (c as any).emissive.set('#000000'); if ((c as any).emissiveIntensity !== undefined) (c as any).emissiveIntensity = 0; (c as any).toneMapped = true; (c as any).vertexColors = false; /* (task LN1) */ /* (task PL4: matte, no glow) */ return c; }); me.material = Array.isArray(me.material) ? ms : ms[0]; }); }
+  return {   // (task SP1)
+    frozen, get groundPage() { return groundPage; }, pageMesh, lose, get lostAt() { return lostAt; }, settle, tickSettle,
+  };
+}
+
+export interface PlayShell {
+  readonly trap: ReturnType<typeof buildTrap>;
+}
+
+export function buildShell($: PlayCtx): PlayShell {   // (task SP1)
+  const o = $.o;   // (task SP1)
+  // (task AG1 part 4) the Warden's trap: the shell over the court, its thin place where Mira's page lies (src/city/trap-place.ts)
+  const trap = buildTrap({ root: $.root, camera: o.camera, ground: $.g, zip: o.zip, solid: o.solid, things: () => $.things as unknown as RowThing[], bark: (s, secs) => $.bark(s, secs ?? 3),
+    burst: (at, n, sz, c) => $.fx.burst(at, n, sz, c), placePage: (x, z) => { if ($.groundPage) $.groundPage.position.set(x, $.g(), z); }, put: p => { o.ride(p, o.zipYaw()); $.later(.1, () => o.ride(null)); },
+    walkable: o.walkable, look: w => (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook?.(w) });
+  $.shutIn = () => trap.shut;
+  return {   // (task SP1)
+    trap,
+  };
+}

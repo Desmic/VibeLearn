@@ -3,6 +3,14 @@
 // open problems on the way out of the court and what counts as solving them, where words are met after the Warden, and Zip's
 // lines. The kit reads it (kit/word-kind.ts, kit/letter-creature.ts, kit/thing-world.ts); src/city/play.ts plays it.
 import type { KindSpec, PropRule } from '../kit/word-kind';
+import { PLAY_LINES_MAKING } from './first-words-play-making';   // (task SP1)
+export { PLAY_BODIES, PLAY_ACTS, PLAY_STOP, PLAY_NUMBERS, PLAY_FACES, PLAY_FLAPS, PLAY_ACT_LOOK, PLAY_TOWN } from './first-words-play-making';   // (task SP1)
+import { PLAY_LINES_PROBLEMS } from './first-words-play-problems';   // (task SP1)
+export { PLAY_SOURCES, PLAY_TOWN_TEXT, PLAY_PROBLEMS, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_PAGES } from './first-words-play-problems';   // (task SP1)
+export type { PlaySource, PlayAnswer, PlayProblem } from './first-words-play-problems';   // (task SP1)
+import { PLAY_LINES_PAGE } from './first-words-play-page';   // (task SP1)
+export { PLAY_PAGE } from './first-words-play-page';   // (task SP1)
+export { PLAY_ALL_TEXT, PLAY_STAPLES } from './first-words-play-guesses';   // (task SP1)
 
 /** the kinds a word can be, as directions in the word space (worlds/first-words-dream-words.ts VECTORS: same dimensions).
  *  A word not in the space at all falls to `fallback` by its letters (deterministic): never refused. */
@@ -62,191 +70,19 @@ export const PLAY_ARCHETYPE_KIND: Record<string, string> = { span: 'bridges', li
 /** a painted carrying thing's kind by how it moves */
 export const PLAY_MOVES_KIND: Record<string, string> = { fly: 'flies', float: 'floats', roll: 'carries' };
 
-/** each kind's body of letters (kit/letter-creature.ts plans) and colour */
-export const PLAY_BODIES: Record<string, { plan: string; colour: string }> = {
-  flies: { plan: 'wings', colour: '#3fd2ff' }, floats: { plan: 'balloon', colour: '#ff7ac8' }, lights: { plan: 'halo', colour: '#ffcf3a' },
-  bridges: { plan: 'deck', colour: '#ffb02e' }, carries: { plan: 'boat', colour: '#2fe0a8' }, follows: { plan: 'worm', colour: '#ff8a3d' },
-  blocks: { plan: 'wall', colour: '#9a7bff' }, rings: { plan: 'bell', colour: '#ffe066' }, climbs: { plan: 'stack', colour: '#7be05a' }, grows: { plan: 'sprout', colour: '#5fe08a' },
-  eats: { plan: 'halo', colour: '#ffa35c' }, catches: { plan: 'deck', colour: '#8fd8ff' }, confused: { plan: 'worm', colour: '#c9b8ff' },
-};
-
-/** words that are acts on what he made last, not things (the whole line, or with fillers) */
-export const PLAY_ACTS: Record<string, 'bigger' | 'many' | 'ride' | 'smaller'> = {
-  bigger: 'bigger', grow: 'bigger', huge: 'bigger', giant: 'bigger', enormous: 'bigger', biggest: 'bigger', massive: 'bigger', larger: 'bigger', gigantic: 'bigger', colossal: 'bigger', up: 'bigger',
-  many: 'many', more: 'many', flock: 'many', lots: 'many', hundred: 'many', loads: 'many', again: 'many', multiply: 'many', swarm: 'many', herd: 'many',
-  ride: 'ride', hop: 'ride', climb: 'ride', mount: 'ride', board: 'ride', go: 'ride', fly: 'ride', sail: 'ride', away: 'ride',
-  smaller: 'smaller', shrink: 'smaller', tiny: 'smaller', little: 'smaller',
-};
-/** words that never carry meaning in a line (beside the dream rules' fillers) */
-export const PLAY_STOP = ['let', 'lets', 'us', 'it', 'its', 'one', 'them', 'they', 'him', 'her', 'on', 'onto', 'up', 'please', 'now', 'really', 'super', 'so', 'very', 'just', 'like', 'make', 'made', 'create', 'summon', 'bring', 'conjure', 'spawn', 'want', 'wanna', 'need', 'and', 'or', 'but', 'ok', 'okay', 'oh', 'hey', 'hi', 'hello', 'yes', 'no', 'what', 'how', 'why', 'who', 'do', 'does', 'did', 'have', 'has', 'are', 'am', 'was', 'were', 'be', 'will', 'would', 'should', 'could', 'into', 'out', 'over', 'under', 'all', 'everything', 'something', 'thing', 'things', 'stuff'];
-
 /** the limits that exist and are far away in the powerful minutes (nothing runs out) */
 export const PLAY_LIMITS = { beads: 64, ribbon: 40, maxThings: 28,
   /** (task LN1) the tree's leaf masses, by their name in the scene: nothing is made in them */ canopy: 'oa-canopy-body',
   /** (task WL1, LN1-D6) the court's gate, where the bells hang: nothing made is stood before it (x, z; half its width, its height) */ gate: { at: [1.25, -2.1] as [number, number], r: 1.7, h: 3.2 } };
-/** (task LN1) number words beside the catalogue's own two to five (a hundred is as many as the court holds) */
-export const PLAY_NUMBERS: Record<string, number> = { six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, dozen: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, hundred: 24, thousand: 24,
-  '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, '11': 11, '12': 12, '15': 15, '20': 20, '100': 24 };
-/** (task LN1) flat things that keep their face to the player as they fly; things with wings, and which of their parts those are */
-export const PLAY_FACES = ['kite', 'star', 'moon', 'plane', 'umbrella', 'flag', 'butterfly'];
-export const PLAY_FLAPS: Record<string, number[]> = {};   // (task QM1, AS1-R3) the bird's wings are in MADE_MOVES (worlds/first-words-made.ts) with the rest of it
-
-/** the three acts' sizes */
-export const PLAY_ACT_LOOK = { biggerTo: 11, biggerSecs: 1.6, manyCount: 12, rideSecs: 9, rideHigh: 3.4, rideRadius: 4.2, smallerTo: .35,
-  /** a flying thing's height and the circle it keeps round where it was made (near him, low enough to see) */
-  hover: [1.7, 2.4] as [number, number], circle: [.45, .8] as [number, number],
-  /** (task LN1) how high the lowest part of what flies hangs over the ground (m) */ overHeads: 2 };
-
-/** Mira's page, loose in the wind: where it wanders (the court's middle, above reach) and what catches it.
- *  `catches`: the first rule a made thing meets (by its properties) is how it catches the page; `how` names the motion. */
-export const PLAY_PAGE = {
-  centre: [1, 0, 1] as [number, number, number], wander: [5.5, 5.5] as [number, number], height: [2.6, 4.2] as [number, number], speed: .55,
-  reachSlack: 2.2,
-  /** (task LN1) how near the page must drift to a made thing that flies for it to go and take it (m) */ wingbeat: 1.8,
-  /** when Mira's page comes loose (21 Dec, Desmic: the player must have time to enjoy the power; a quick player had about
-   *  seven seconds of it). Seconds are of real play, never of the opening film: after `made` things and `after` s, a
-   *  breath (`breath` s) after the last making; or by itself at `alone` s */
-  loose: { made: 4, after: 60, breath: 2.5, alone: 100 },
-  catches: [
-    { how: 'fetch', when: { flies: .5 }, line: 'It went and got it. Good… whatever you are.' },
-    { how: 'fetch', when: { alive: .7 }, line: 'Don’t chew it!' },   // (task RP1)
-    { how: 'snag', when: { tall: .55 }, line: 'Thank you, tall thing.' },   // (task RP1)
-    { how: 'stick', when: { sticks: .45 }, line: 'Stuck. Sticky. Saved.' },
-    { how: 'hold', when: { holds: .45 }, line: 'It fell right in. Like it was meant to.' },
-    { how: 'lift', when: { floats: .5 }, line: 'I’ll take that.' },   // (task RP1)
-    { how: 'block', when: { weight: .7 }, line: 'You all right, page?' },   // (task RP1)
-    { how: 'sing', when: { rings: .6 }, line: 'The page heard that. It came down to listen.' },
-    { how: 'snag', when: { big: 1 }, line: 'Subtle.' },   // (task RP1)
-  ] as { how: string; when: Record<string, number>; line: string }[],
-  pageWord: 'kite',
-};
-
-/** the town's reaction to the player's own making in the powerful minutes (barks of passers-by; a few, never a script) */
-export const PLAY_TOWN = {
-  made: ['Is it staying?', 'Did the new one say that?', 'Does it bite?', 'Again! Do it again!', 'That is not how those work.', 'Oh, it has eyes.', 'Somebody write that down.'],   // (task LX1) (task RP1)
-  bigger: ['That won’t fit through the arch.', 'Mind the roofs!', 'That is a lot of thing.'],   // (task LX1) (task RP1)
-  many: ['How many is that?', 'Who’s feeding all of those?'],   // (task RP1)
-  ride: ['It lets him ride it?', 'Is there a queue?'],   // (task RP1)
-};
 
 /** Zip's lines in the play (barks); `{w}` is the word, `{k}` its kind */
 export const PLAY_LINES: Record<string, string> = {
-  'creature-flies': 'A {w}. Never met one. It flies, I think.',
-  'creature-floats': 'A {w}! It floats. I made it float.',
-  'creature-lights': 'A {w}. It shines. I have no idea what it is.',
-  'creature-bridges': 'A {w}. It lies down across things. Good {w}.',
-  'creature-carries': 'A {w}. I could sit on that.',
-  'creature-follows': 'A {w}! It likes me. …Still likes me.',   // (task RP1)
-  'creature-blocks': 'A {w}. It is mostly in the way.',
-  'creature-rings': 'A {w}. It hums. Loudly.',
-  'creature-climbs': 'A {w}. Tall. Tall is good.',
-  'creature-grows': 'A {w}. It is growing. Should it be growing?',
-  'creature-eats': 'A {w}. I think it’s for eating.',
-  'creature-catches': 'A {w}. It wants to catch something.',
-  'creature-confused': 'A {w}? It doesn’t know what it is either.',
-  'eaten': 'I don’t eat. I ate it anyway.',
-  painted: '',
-  bigger: 'Bigger. BIGGER.',
-  'bigger-none': 'Bigger what? Say a thing first.',
-  many: 'One was nice. Twelve is nicer.',
-  ride: 'Hold on. Holding on.',
-  'ride-none': 'Nothing to ride yet.',
-  smaller: 'Smaller. Cute.',
-  'squash': 'Sorry, {b}.',   // (task RP1)
-  'lifted': 'Hold tight, {b}.',   // (task RP1)
-  'gust': '',
-  'page-loose': 'Mira’s page! The wind’s got it!',   // (task RP1)
-  'page-caught': 'Got it. Mira’s page.',
-  'page-miss': '…Nearly.',   // (task RP1)
+  ...PLAY_LINES_MAKING,
+  ...PLAY_LINES_PAGE,
   // after the Warden
   'lost': '…I’m still in here.',   // (task LX1) (task RP1)
-  'loose': 'Just letters. Well. Letters are something.',   // (task RP1)
-  'loose-2': 'Letters again. Good for standing on, not much else.',
-  'stones': 'Stepping stones. Made of a word I don’t even have.',
-  'stones-short': 'Some of a bridge.',   // (task RP1)
-  'page-read': '“{w}.” Mira wrote that. I have one word.',
-  'met': '“{w}.” Mine now.',
-  'heard': '“{w}.” Somebody else’s. I’ll bring it back.',   // (task RP1)
-  'borrow-gone': '“{w}”… gone. It was never mine.',   // (task RP1)
-  'two-words': 'They’re holding hands.',   // (task RP1)
-  'dark-stop': '…Hello?',   // (task RP1)
-  'door-stop': 'Rude.',   // (task RP1)
-  'gap-stop': 'That goes all the way down.',   // (task RP1)
-  'end': 'What am I after? I’ll let you know.',
+  ...PLAY_LINES_PROBLEMS,
 };
-
-/** ── after the Warden: where words are met ──
- *  `sign`: lettering on a board or a glyph, read by walking up to it (his for good); `voice`: a person the Warden did not reach
- *  says a line when he comes near (its words are heard: borrowed while their beads last, and read by the next-word engine);
- *  `touch`: a thing that gives its word up when he touches it (his for good). Positions are the court's (x, z); `y` is the
- *  sign's height. */
-export interface PlaySource { id: string; kind: 'sign' | 'voice' | 'touch'; at: [number, number]; y?: number; words: string[]; line?: string; who?: string; reach?: number; yaw?: number;
-  /** what the word is on (task PF3: a word to be read is a glyph of light on the thing it belongs to, never a signboard):
-   *  ribbon, bloom, bird, petals, seed (a sign's), bud (a touch's: a bud of light on a stem) */
-  look?: string }
-export const PLAY_SOURCES: PlaySource[] = [
-  { id: 'long-ribbon', kind: 'sign', at: [-3.2, 6.6], y: 1.7, words: ['long'], yaw: .9, look: 'ribbon' },
-  { id: 'star-bud', kind: 'touch', at: [-3.6, 2.2], words: ['star'], reach: 1.3, look: 'bud' },
-  // (task PF3: a person says what is wrong and may use a word in passing; never the list of answers)
-  { id: 'gardener', kind: 'voice', at: [4.6, 2.8], who: 'Gardener', words: ['dark', 'bell'], line: 'It went dark when he passed. And the old bell has stopped. It never stops.', reach: 3 },   // (task RP1)
-  { id: 'chime', kind: 'touch', at: [5.8, 6.2], words: ['bell'], reach: 1.4 },
-  { id: 'lily', kind: 'touch', at: [5.4, 7.6], words: ['leaf'], reach: 1.6 },
-  { id: 'bright-bloom', kind: 'sign', at: [-1.4, -1.6], y: 1.05, words: ['bright'], yaw: .3, look: 'bloom' },
-  { id: 'bird-perch', kind: 'sign', at: [3.4, -2.4], y: 1.6, words: ['bird'], yaw: -.5, look: 'bird' },
-  { id: 'many-petals', kind: 'sign', at: [-2.4, -8.6], y: 1.4, words: ['many'], yaw: .6, look: 'petals' },
-  { id: 'tiny-seed', kind: 'sign', at: [3.6, -8.4], y: .9, words: ['tiny'], yaw: -.7, look: 'seed' },
-];
-/** what the town says that the next-word engine reads after the loss (the ghosts of likely words come from here) */
-export const PLAY_TOWN_TEXT = 'a long kite. a long bridge. a long kite for mira. a star in the dark. a bell in the dark. a bird over the door. many birds over the gap. a tiny bird. a bright star. a long leaf.';
-
-/** the open problems on the way out of the court, in order; each says where it is and what solves it, by properties.
- *  `block`: the box he cannot pass until it is solved (x0, x1, z0, z1); `answers`: the first that a made thing near `at`
- *  (within `reach`) meets solves it; `refuse`: what does not, said as a joke. */
-export interface PlayAnswer { how: string; when: Record<string, number>; line: string }
-export interface PlayProblem { id: 'dark' | 'door' | 'gap'; at: [number, number, number]; reach: number; block: [number, number, number, number]; answers: PlayAnswer[]; refuse?: PlayAnswer[]; stop: string }
-export const PLAY_PROBLEMS: PlayProblem[] = [
-  { id: 'dark', at: [1.7, 0, -4.8], reach: 3.6, block: [-.6, 4.2, -6.3, -3.4], stop: 'dark-stop',
-    answers: [
-      { how: 'light', when: { lights: .5 }, line: 'Light! The dark folds back.' },
-      { how: 'burn', when: { burns: .55 }, line: 'Shoo.' },   // (task RP1)
-      { how: 'echo', when: { rings: .5 }, line: 'The walls say hello back.' },   // (task RP1)
-      { how: 'guide', when: { flies: .6, count: 3 }, line: 'They know the way through. I just follow the flapping.' },
-    ],
-    refuse: [{ how: 'nope', when: { weight: .75 }, line: 'Still dark. Heavier, though.' }] },   // (task RP1)
-  { id: 'door', at: [2.5, 0, -11.2], reach: 3.4, block: [1.2, 3.8, -12.4, -10.8], stop: 'door-stop',
-    answers: [
-      { how: 'sing', when: { rings: .5 }, line: 'A door with taste.' },   // (task RP1)
-      { how: 'latch', when: { flies: .5 }, line: 'Doors never look up.' },   // (task RP1)
-      { how: 'slip', when: { tiny: 1 }, line: 'Under it goes. Click. Good small thing.' },   // (task RP1)
-    ],
-    refuse: [{ how: 'force', when: { weight: .7 }, line: 'It’s had worse.' }] },   // (task RP1)
-  { id: 'gap', at: [2.5, 0, -12.8], reach: 3.8, block: [0, 0, 0, 0], stop: 'gap-stop',
-    answers: [
-      { how: 'span', when: { spans: .45, long: 1 }, line: 'Long enough. Just.' },
-      { how: 'span', when: { spans: .6 }, line: 'Across. Don’t look down. I looked down.' },
-      { how: 'carry', when: { carries: .5 }, line: 'All aboard. That’s me. I’m all.' },
-      { how: 'flock', when: { flies: .5, count: 3 }, line: 'Many wings make light work. Hold on!' },
-      { how: 'kite', when: { flies: .5, long: 1 }, line: 'Don’t let go. Don’t let go.' },   // (task RP1)
-    ] },
-];
-/** where the gap leads: the lower town's ribbon bridge below the outlook (worlds/first-words-city.ts CITY_BRIDGES, the spine) */
-export const PLAY_GAP_FAR: [number, number, number] = [2.5, -.2, -19.5];
-
-/** the property marks a failure shows (20 Dec steer; docs/THE-WHOLE-GAME.md 2.5 "a failure shows its reason"): what a
- *  thing lacked, flared on it for a few seconds; keys are the card's properties and facts */
-// (task PF3: a mark of light on the thing itself, no words; kit/marks.ts draws them)
-export const PLAY_MISS_MARK: Record<string, string> = {
-  lights: 'dark', burns: 'cold', rings: 'silent', flies: 'wingless', spans: 'short', carries: 'sink',
-  long: 'short', count: 'few', tiny: 'big', weight: 'heavy', floats: 'sink',
-};
-/** (task PL4) Mira's pages mark the way after the loss: loose sheets of her festival notes lying where the way goes on, each shown
- *  once what stands before it is done (`after`: the page read, a problem solved, the gap crossed, the pool's locks open, the
- *  seal broken). Walking up to one, it lifts and goes on ahead on the wind. No lanterns, no signboards, no goal text. */
-export const PLAY_PAGES: { at: [number, number]; after: 'read' | 'dark' | 'door' | 'gap' | 'pool' | 'seal' }[] = [
-  { at: [.9, -1.9], after: 'read' }, { at: [2.3, -8.4], after: 'dark' }, { at: [2.5, -11.9], after: 'door' },
-  { at: [2.5, -20.6], after: 'gap' }, { at: [2.6, -26.4], after: 'gap' },
-  { at: [2.5, -37.9], after: 'pool' }, { at: [2.4, -41.4], after: 'pool' }, { at: [2.5, -55.6], after: 'seal' },
-];
 /** letters as stepping stones over a gap: the most room between two stones, the gap's width (m) */
 /** ... loose letters: (task CS2) `view` s the player's own view is kept while a word falls and is read (no coming in on a person);
  *  nobody near them for `settle.after` s, they settle to `settle.to` of their size; (task SW2) `clear` px are kept free round the
@@ -269,10 +105,3 @@ export const PLAY_STONES = { step: 1.15, width: 5.4, life: 20, view: 5, clear: 6
    *  the frame, behind him, something over it (by its breadth), under the thumb's stick, too near, bad ground, on or across an older word; a word: whole, each m further, each m aside */
   place: { fit: 5, least: .6, gain: 1.5, near: 1.3, far: 5.5, across: 5.6, step: .2, edge: .9, body: .5, apart: .8, thin: .55, low: ['bare-bed'] as string[], sway: .16, person: .42, ahead: .6, tall: .16, before: [.7, 1.1, 1.6], tries: 400, slice: 3, poor: -40, rest: 40,
     w: { seen: 14, him: 12, over: 12, thumb: 6, tall: 12, ground: 8, old: 2 /* (less than a letter hidden: old rows in the way crumble) */, whole: 3, far: .35, aside: .3 } } };
-/** what the ghosts are drawn from in the first minutes, when he knows nearly everything: short sayings of the town */
-export const PLAY_ALL_TEXT = `a red kite flies over the long bridge . a big dragon flies high . a tiny bird sings .
-many stars light the dark . ride the cloud . a bigger boat carries me . a long bridge over the gap .
-a bell rings . the bird flies . many birds fly . a golden star glows . ride the dragon . a tiny boat floats .
-the kite flies bigger . a cloud floats over the town . a long ribbon of bells . a bridge of bells .`;
-/** words always at hand on the fan in the first minutes (after what he said recently) */
-export const PLAY_STAPLES = ['kite', 'dragon', 'cloud', 'bridge', 'star', 'bird', 'boat', 'bell', 'big', 'long', 'many'];

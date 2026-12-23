@@ -1,0 +1,29 @@
+// The play's ways into the middle (split from play.ts by task SP1; first owner: SV1): F8, ?pf2 and ?pf3.
+import * as T from 'three';
+import { addWalkRegion } from '../facade';
+import { PLAY_GAP_FAR } from '../worlds/first-words-play';
+import type { PlayCtx } from './play-ctx';   // (task SP1)
+
+export interface PlayResume {
+  readonly onKey: (e: KeyboardEvent) => void;
+}
+
+export function buildResume($: PlayCtx): PlayResume {   // (task SP1)
+  const o = $.o;   // (task SP1)
+  // test key and URL switch for the loss: F8 (or ?pf2=lost: lose after two seconds)
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'F8') { e.preventDefault(); $.lose(); } };
+  window.addEventListener('keydown', onKey);
+  if ($.params.get('pf2') === 'lost') $.later(2, $.lose);
+  // (task PF3) ?pf3=inward: after the loss with the page read and the gap crossed, standing on the way to the water
+  if ($.params.get('pf3') === 'inward' || $.params.get('pf3') === 'seal') $.later(1.5, () => { $.lose(); $.pageState = 'read'; $.groundPage?.removeFromParent(); $.engine.read('kite day! meet me by the long bridge. mira'); $.met.add('kite'); $.phase = 'words';
+    for (const P of $.problems) { P.solved = true; if (P.solid && o.solid) { o.solid.remove(P.solid); P.solid = null; } } $.doorOpen = 1; $.ensureLanding(); addWalkRegion(PLAY_GAP_FAR[0], PLAY_GAP_FAR[2], 2.4); $.crossed();
+    if ($.params.get('pf3') === 'seal') { $.ghostsOn = true; for (const S of $.inwardPlace.srcs) if (S.s.kind && !['sleeper', 'door'].includes(S.s.id)) { for (const l of S.s.lines) $.engine.read(l.replace(/…/g, '')); if (S.s.word) $.met.add(S.s.word); } }
+    const at = $.params.get('pf3') === 'seal' ? new T.Vector3(2.5, $.g(), -35.4) : new T.Vector3(2.5, $.g(), -21.6); o.ride(at, 0); $.later(.1, () => o.ride(null)); });
+
+  // (task SW3) ?pf3=gap: after the loss with the page read, the dark way lit and the door open, standing before the gap
+  if ($.params.get('pf3') === 'gap') $.later(1.5, () => { $.lose(); $.pageState = 'read'; $.groundPage?.removeFromParent(); $.met.add('kite'); $.phase = 'words';
+    for (const P of $.problems) if (P.p.id !== 'gap') { P.solved = true; if (P.solid && o.solid) { o.solid.remove(P.solid); P.solid = null; } } $.doorOpen = 1; o.ride(new T.Vector3(2.5, $.g(), -10.6), 0); $.later(.1, () => o.ride(null)); });
+  return {   // (task SP1)
+    onKey,
+  };
+}
