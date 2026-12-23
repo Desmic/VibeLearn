@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { glowTexture } from './letter-creature';
 import { LATE_LAYER } from './late-pass';
+import { landing } from './landing';   // (task FS1)
 
 // A word he lacks gives its letters as blocks (task PF2, 20 Dec steer; docs/THE-WHOLE-GAME.md 2.5 "Its letters, as
 // blocks. Small, light, solid for a short while. He can stand on them, stack them, push them. A long word gives more").
@@ -12,7 +13,9 @@ import { LATE_LAYER } from './late-pass';
 export interface Block { m: T.Mesh; v: T.Vector3; age: number; life: number; rest: boolean; ch: string; to: T.Vector3 | null; held: boolean; shove: number; colour: string; sq?: number; dy?: number; k?: number; idle?: number;
   /** (task SW3) the word it fell with, and its own place in that word's row until something moves it: the letters of a row never rest on
    *  each other */
-  row?: number; slot?: { x: number; z: number } | null }
+  row?: number; slot?: { x: number; z: number } | null;
+  /** (task FS1) its age at the last landing that was told */
+  told?: number }
 // (task PF3: at play distance the blocks read as small grey tiles. Each face is now lit in the block's own colour with its
 // letter dark and large on it, drawn without the scene's light, and a soft glow sits round it.)
 const faces = new Map<string, T.CanvasTexture>();
@@ -112,7 +115,7 @@ export function letterBlocks(parent: T.Object3D, o: { ground: (x: number, z: num
           b.v.y -= 9.8 * dt; p.addScaledVector(b.v, dt); b.v.x *= Math.pow(.3, dt); b.v.z *= Math.pow(.3, dt);
           if (b.slot) { const e = Math.min(1, dt * 7); p.x += (b.slot.x - p.x) * e; p.z += (b.slot.z - p.z) * e; }
           const floor = topAt(p.x, p.z, b) + half(b);
-          if (p.y <= floor) { p.y = floor; if (Math.abs(b.v.y) < 1.2) { b.v.set(0, 0, 0); b.rest = true; } else b.v.y *= -.3; }
+          if (p.y <= floor) { p.y = floor; if (b.v.y < -.9 && b.age - (b.told ?? -9) > .9) { b.told = b.age; landing.on?.(-b.v.y); } /* (task FS1) once a fall, not at its small bounces */ if (Math.abs(b.v.y) < 1.2) { b.v.set(0, 0, 0); b.rest = true; } else b.v.y *= -.3; }
         }
       }
     },

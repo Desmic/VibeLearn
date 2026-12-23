@@ -55,8 +55,11 @@ const isReady = () => { const now = performance.now(), gap = now - frameAt; fram
   return (steady >= HOLD.least && !!cast?.linked) || now - playedAt > HOLD.most * 1000; };
 const doneFns: (() => void)[] = [];
 let onDone: (() => void) | null = null;
+/** (task FS1, CR3c-01, 02) the game is stopped under the film (the graphics were lost, and the page offers to open again): the player's touch is not
+ *  the film's to keep, and the film does not begin */
+const stopped = () => !!document.querySelector('#app.is-paused, #loading[data-held]');
 const holdInput = (e: Event) => {
-  if (!playing) return;
+  if (!playing || stopped()) return;   // (task FS1)
   e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
   if ((e.type === 'pointerdown' || e.type === 'keydown') && t > FILM.skipAfter) skip();
 };
@@ -85,7 +88,13 @@ const shotAt = (tt: number) => { let s: Shot | null = null; for (const x of shot
 function frame(elapsed: number) {
   if (!playing || !game) { lastE = elapsed; return; }
   const dt = lastE < 0 ? 0 : Math.min(.25, Math.max(0, elapsed - lastE)); lastE = elapsed; t += dt;
-  if (!ready && t > HOLD.at) { ready = isReady(); if (!ready) t = HOLD.at; } else frameAt = performance.now();
+  if (!ready && t > HOLD.at) {
+    ready = isReady();
+    // (task FS1, F16) the load outlasted their talk: the key is pressed and the light is gathering (film/lab-first.ts). It has its first breath, and the
+    // sky opens out of it
+    const w = lab.waited; if (ready && w > 0) { if (w < 3) ready = false; else { t = FILM.sky.open[0] - .02; for (const id of ['clear', 'gone', 'key']) fired.add(id); sound?.roomEnd(.6); } }
+    if (!ready) t = HOLD.at;
+  } else frameAt = performance.now();
   const g = game, cam = g.camera, L = FILM.lab;
   // board 1: the room, the lines (they run by themselves: film/lab-first.ts), the key
   once('clear', L.clear, () => sound?.roomEnd(.25));
@@ -103,7 +112,7 @@ function frame(elapsed: number) {
   // inside the cloud: bright mist, thinning as the lens breaks the surface
   const [m0, m1] = FILM.sky.mist, mk = 1 - smooth(m0, m1, t);
   if (t >= o0 - .05 && mk > 0) { mist.style.opacity = '1'; mist.style.background = `rgba(${FILM.sky.mistColor},${mk.toFixed(3)})`; } else mist.style.opacity = '0';
-  once('sky', o0, () => sound?.sky(14));
+  once('sky', o0, () => { if (lab.waited > 0) lab.open(); /* (task FS1) */ sound?.sky(14); });
   once('air', 19, () => sound?.air(15));
   // dawn: the morning leaned warm, back by the end of the flight
   const D = FILM.sky.dawn, A = t >= 40 ? cast?.light(t) : null;   // (task HA1: the day goes out of the place for the arrival, and comes back)
@@ -170,7 +179,7 @@ function findGame(): Game | null {
 // the people's clips (the same file the game loads; the browser has it) for the film's real old man
 let clips: T.AnimationClip[] | null = null, clipsAsked = false;
 let early: FilmSound | null = null;
-const roomNow = () => { early ??= filmSound(); early.room(60); };   // (the room is heard until the key: roomEnd)
+const roomNow = () => { early ??= filmSound(); early.lab(lab.score); };   // (the room is heard until the key: roomEnd; task FS1, CR3c-04, F16: and their typing, and the light)
 function play() {
   if (!layer.isConnected) mount();
   layer.style.display = '';
@@ -181,6 +190,9 @@ function play() {
   if (playing) return;
   if (!clipsAsked) { clipsAsked = true; preloadPeople(['elder']); loadBakedClips('/characters/zip-ual-clips.json').then(c => { clips = c; }, () => { clips = []; }); }
   if (!clips) { setTimeout(play, 100); return; }
+  // (task FS1, CR3c-01) a stopped game draws nothing, so the film would stand on its first frame and keep every key. Lost graphics are waited for; a
+  // pause nobody can see any more (its card is hidden here) is let go
+  if (stopped()) { if (!document.querySelector('#loading[data-held]')) document.getElementById('resume')?.click(); setTimeout(play, 100); return; }
   game = g; if (!layer.isConnected) mount(); layer.style.display = ''; document.getElementById('app')?.classList.add('vl-film', 'cutscene');
   if (!hook(g.mood)) { console.warn('[film] no sky tick to ride: the film cannot hold the lens'); }
   sound = early ?? filmSound(); buildShots();

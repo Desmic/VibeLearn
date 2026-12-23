@@ -1,0 +1,14 @@
+   5.2 open 844x390 skip {"id":"b-81ae2a00bac5","when":"2026-12-23T00:24:21.549Z"}
+   7.0 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+   9.7 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":true}
+  18.2 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":true}
+  48.8 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":true}
+  51.1 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":true,"black":true}
+  61.7 still 1-shut
+  61.8 before {"playing":true,"t":51.31,"paused":false,"ctx":"suspended"} closed
+  65.5 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":false}
+  65.8 after the skip {"playing":false,"t":63.41,"paused":false,"ctx":"suspended"} {"handed":true,"look":null,"app":"story-mode hud-world vl-film-in","frames":175}
+  66.0 still 2-play
+  69.1 3 s on {"look":null,"frames":282}
+  69.3 still 3-play
+  84.0 # quality/fs1/before/skip-844: 0.4 s at 48000 Hz (A_PCM/FLOAT/IEEE); 0 s = audio clock 0.00; gaps in the recording: none; clipped samples 0

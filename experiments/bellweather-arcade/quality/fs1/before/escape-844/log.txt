@@ -1,0 +1,16 @@
+   1.3 open 844x390 escape {"id":"b-e01d5e804069","when":"2026-12-22T23:10:54.734Z"}
+   1.5 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+   2.3 page {"cont":null,"start":[422,150],"settings":[422,192],"loading":true,"keys":false,"film":false,"black":false}
+   3.7 Start pressed {"cont":null,"start":[422,150],"settings":[422,192],"loading":true,"keys":false,"film":false,"black":false}
+   3.7 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":true}
+   9.4 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":true}
+  10.1 Escape {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":true} {"playing":false,"t":0,"paused":true,"ctx":"running"}
+  27.7 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":true}
+  28.6 still 1-after-escape
+  29.3 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":true,"black":true}
+  41.4 film 12 s apart {"playing":true,"t":6.25,"paused":true,"ctx":"running"} {"playing":true,"t":6.25,"paused":true,"ctx":"running"}
+  41.5 still 2-later
+  41.5 LOCKED
+  43.6 three keys later {"playing":true,"t":61.1,"paused":true,"ctx":"running"}
+  46.1 still 3-keys
+  46.1 and {"playing":true,"t":61.1,"paused":true,"ctx":"running"}

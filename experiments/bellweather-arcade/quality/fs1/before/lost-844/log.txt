@@ -1,0 +1,13 @@
+   6.6 open 844x390 lost {"id":"b-e01d5e804069","when":"2026-12-22T23:10:54.734Z"}
+   6.8 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+  18.5 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":true}
+  25.9 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":true}
+  58.7 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":true}
+  60.3 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":true,"black":true}
+  70.5 still 1-before
+  99.9 console: [vl] webgl context lost
+  99.9 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":true,"black":true}
+ 107.4 still 2-lost
+ 107.4 the button [421.9921875,306.9921875]
+ 111.4 THE BUTTON DID NOTHING
+ 112.0 still 3-pressed

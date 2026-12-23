@@ -1,0 +1,11 @@
+  20.9 open 844x390 cont {"id":"b-e01d5e804069","when":"2026-12-22T23:10:54.734Z"}
+  22.8 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+  24.1 page {"cont":[422,146],"start":[422,180],"settings":[422,214],"loading":true,"keys":false,"film":false,"black":false}
+  35.1 Continue pressed {"cont":[422,146],"start":[422,180],"settings":[422,214],"loading":true,"keys":false,"film":false,"black":false}
+  35.1 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":true}
+  46.5 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":true}
+  78.1 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":false}
+  78.8 still 1-black
+  81.6 still 2-lifting
+  84.4 still 3-play
+  84.4 and {"app":"story-mode hud-world hw-talking","layer":"block","phase":"off","paused":false}

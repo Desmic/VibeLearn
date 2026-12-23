@@ -1,0 +1,10 @@
+# quality/fs1/after/skip-844: 8.0 s at 48000 Hz (A_PCM/FLOAT/IEEE); 0 s = audio clock 0.00; gaps in the recording: none; clipped samples 0
+   s   dBFS   peak  bright  events
+   0  -84.3  -65.0    936   
+   1  -62.1  -49.8    944   
+   2  -56.1  -43.2   1236   life-door@0.08
+   3  -53.3  -38.3   1477   bird@0.32
+   4  -56.9  -43.9   2785   at play@0.25
+   5  -57.1  -45.5   2482   
+   6  -58.9  -45.2   1883   
+   7  -58.1  -43.2   1682   sfx.whoosh>air@0.89

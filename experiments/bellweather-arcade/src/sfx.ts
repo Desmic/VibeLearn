@@ -6,19 +6,42 @@
 import { onSetting } from './kit/settings';
 
 let ctx: AudioContext | null = null, master: GainNode | null = null, fxBus: GainNode | null = null;
+/** (task FS1, CR3c-07) everything but the effects (the soundscape, the film, the voices) goes through here, so a pause can put it down */
+let world: GainNode | null = null, held = false, restT = 0, showT = 0;
+/** (task FS1, CR3c-03) before the first touch the browser holds the audio clock at 0, and whatever is asked for piles up on that instant and
+ *  sounds all at once at the touch. So nothing sounds until it can: `waking` is true from a touch that wakes it until it runs, so that
+ *  touch's own sound is still heard */
+let touching = false, waking = false;
+const gestured = () => navigator.userActivation ? navigator.userActivation.isActive : touching;
+const heard = (c: AudioContext) => c.state === 'running' || waking;   // (task FS1)
 let vMaster = 1, vFx = 1;   // player volumes (kit/settings: 'volume.master', 'volume.effects')
 let muted = (() => { try { return localStorage.getItem('bellweather.mute') === '1'; } catch { return false; } })();
 const ensure = () => {
-  if (!ctx) { try { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = muted ? 0 : .5 * vMaster; master.connect(ctx.destination); fxBus = ctx.createGain(); fxBus.gain.value = vFx; fxBus.connect(master); } catch { return null; } }
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (!ctx) { try { ctx = new AudioContext(); ctx.onstatechange = () => { if (ctx!.state === 'running') waking = false; }; /* (task FS1) */ master = ctx.createGain(); master.gain.value = muted ? 0 : .5 * vMaster; master.connect(ctx.destination); fxBus = ctx.createGain(); fxBus.gain.value = vFx; fxBus.connect(master); world = ctx.createGain(); world.gain.value = held ? 0 : 1; world.connect(master); /* (task FS1) */ } catch { return null; } }
+  // (task FS1, CR3c-07) a hidden page stays silent, and a held one wakes only for a touch's own sound, for a moment
+  if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden && (!held || touching)) { if (gestured()) waking = true; void ctx.resume(); }
+  if (held && touching && !showT) rest(900);
   return ctx;
 };
+/** (task FS1) while it is held, the sound's clock stops once whatever is fading has gone: a line, a chord or the wind goes on afterwards from
+ *  where it was, with its picture */
+const rest = (ms: number) => { clearTimeout(restT); restT = window.setTimeout(() => { if (held && ctx?.state === 'running') void ctx.suspend(); }, ms); };
+const worldTo = (v: number, secs: number) => { if (ctx && world) { world.gain.cancelScheduledValues(ctx.currentTime); world.gain.setTargetAtTime(v, ctx.currentTime, secs / 4); } };
+/** (task FS1, CR3c-07) the game is paused: the world's sound goes and its clock stops with the picture; the menu's own sounds stay */
+export function holdSound(v: boolean) {
+  if (v === held) return; held = v; clearTimeout(restT); clearTimeout(showT); showT = 0; if (!ctx) return;
+  if (v) { worldTo(0, .28); rest(340); } else { if (!document.hidden) void ctx.resume(); worldTo(1, .4); }
+}
+/** (task FS1) a volume moved while paused: the world is heard at its true level until the hand has rested a moment */
+const showWorld = () => { if (!held || !ctx || document.hidden) return; clearTimeout(restT); void ctx.resume(); worldTo(1, .12); clearTimeout(showT); showT = window.setTimeout(() => { showT = 0; if (held) { worldTo(0, .4); rest(460); } }, 1700); };
+for (const k of ['volume.master', 'volume.music', 'volume.voices']) onSetting(k, 1, showWorld);
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) void ctx.suspend(); else if (!held) void ctx.resume(); });
 onSetting('volume.master', 1, v => { vMaster = v; if (master && !muted) master.gain.value = .5 * v; });
 onSetting('volume.effects', 1, v => { vFx = v; if (fxBus) fxBus.gain.value = v; });
-if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => ensure(), { once: false, passive: true });
+if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown']) window.addEventListener(ev, () => { touching = true; ensure(); setTimeout(() => { touching = false; }, 0); }, { passive: true, capture: true });   // (task FS1: first of all, so a touch the film keeps for itself wakes the sound too; a finger wakes it only as it lifts)
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = .3, slide = 0, delay = 0) {
-  const c = ensure(); if (!c || !master || muted) return;
+  const c = ensure(); if (!c || !master || muted || !heard(c)) return;   // (task FS1)
   const t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
   const log = (globalThis as { __vlToneLog?: object[] }).__vlToneLog; if (log && log.length < 2000) log.push({ t: +t0.toFixed(3), f: Math.round(freq), vol, dur });   // tests: what sounded
   o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
@@ -26,7 +49,7 @@ function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = .3
   o.connect(g); g.connect(fxBus ?? master); o.start(t0); o.stop(t0 + dur + .02);
 }
 function noise(dur: number, vol = .2, from = 1800, to = 300, delay = 0) {
-  const c = ensure(); if (!c || !master || muted) return;
+  const c = ensure(); if (!c || !master || muted || !heard(c)) return;   // (task FS1)
   const t0 = c.currentTime + delay, b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -42,7 +65,7 @@ let white: AudioBuffer | null = null;
 // (task SN2) a gain stands at 1 until its first event, and a voice could start one sample before it: a click at full level at some of
 // the noises' starts, never the same ones. Every gain below is 0 from the moment it is made
 function osc(f: number, dur: number, o: { type?: OscillatorType; vol?: number; attack?: number; slide?: number; delay?: number; lp?: number } = {}) {
-  const c = ensure(); if (!c || !master || muted) return;
+  const c = ensure(); if (!c || !master || muted || !heard(c)) return;   // (task FS1)
   const t0 = c.currentTime + (o.delay ?? 0), n = c.createOscillator(), g = c.createGain(), v = o.vol ?? .2, a = o.attack ?? .005;
   n.type = o.type ?? 'sine'; n.frequency.setValueAtTime(f, t0); if (o.slide) n.frequency.exponentialRampToValueAtTime(Math.max(30, f + o.slide), t0 + dur);
   g.gain.value = 0; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a); g.gain.exponentialRampToValueAtTime(.0005, t0 + Math.max(a + .01, dur));
@@ -50,7 +73,7 @@ function osc(f: number, dur: number, o: { type?: OscillatorType; vol?: number; a
   last.connect(g); g.connect(into ?? fxBus ?? master); n.start(t0); n.stop(t0 + dur + .05); n.onended = () => { n.disconnect(); g.disconnect(); };
 }
 function shaped(dur: number, o: { vol?: number; type?: BiquadFilterType; from?: number; to?: number; q?: number; attack?: number; delay?: number; beat?: number } = {}) {
-  const c = ensure(); if (!c || !master || muted) return;
+  const c = ensure(); if (!c || !master || muted || !heard(c)) return;   // (task FS1)
   if (!white || white.sampleRate !== c.sampleRate) { white = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = white.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const t0 = c.currentTime + (o.delay ?? 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), v = o.vol ?? .15, a = o.attack ?? .003;
   s.buffer = white; s.loop = true; f.type = o.type ?? 'bandpass'; f.Q.value = o.q ?? 1; f.frequency.setValueAtTime(o.from ?? 1200, t0); f.frequency.exponentialRampToValueAtTime(o.to ?? o.from ?? 1200, t0 + dur);
@@ -73,7 +96,9 @@ const midiHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 /** a felt note: a soft hammer, two partials, a long fall (not a bell) */
 const felt = (m: number, v: number, delay: number, len = 1.4) => { const f = midiHz(m); osc(f, len, { vol: v, attack: .008, delay, lp: 1800, type: 'triangle' }); osc(f * 2, len * .45, { vol: v * .22, attack: .006, delay }); };
 /** the shared audio graph (voices play through the same master, so Sound off mutes them too) */
-export function audio(): { ctx: AudioContext; master: GainNode } | null { const c = ensure(); return c && master ? { ctx: c, master } : null; }
+export function audio(): { ctx: AudioContext; master: GainNode } | null { const c = ensure(); return c && world ? { ctx: c, master: world } : null; }   // (task FS1: the world's own bus)
+/** (task FS1) can something asked for now be heard now? (else it would wait for the first touch and come with everything else) */
+export const canSound = () => !!ctx && heard(ctx);
 const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* not on this device */ } };
 
 export const sfx = {

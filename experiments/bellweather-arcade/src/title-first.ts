@@ -1,6 +1,7 @@
 import { buildTitle } from './title';
 import { save, PLACE } from './save';
 import { lab, titleLeadsToFilm } from './film/lab-first';
+import { labRoom } from './film/film-sound';   // (task FS1)
 
 // (task FZ1) The title comes up before the city is built. Nothing on it needs the city, and building the city takes most of the
 // time a load takes: it stood behind a loading page. main.ts calls `ready` when the city can be played; a press made before that
@@ -21,10 +22,12 @@ const app = document.getElementById('app');
 function open() {
   const saved = save.loadVerified(); app!.classList.add('title-first');
   const over = () => app!.classList.remove('title-first');
+  // (task FS1, CR3c-04) the lab's room is heard from the first touch, not when the city has been built
+  const wake = () => { for (const e of ['pointerdown', 'keydown']) removeEventListener(e, wake, true); if (!game) labRoom(); }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake, true);
   return buildTitle({
     host: app!, resume: saved ? PLACE[saved.at] : null,
     onStart: () => { over(); if (!game && titleLeadsToFilm) lab.ahead(); act(g => g.start()); },
-    onContinue: () => { over(); act(g => { if (saved) g.resume(saved.at); }); },
+    onContinue: () => { over(); if (!game && titleLeadsToFilm) lab.light(); /* (task FS1, F16) the light gathers there too */ act(g => { if (saved) g.resume(saved.at); lab.lifted(); }); },
     onGraphics: () => act(g => g.settings()),
     early: () => !game,
     reduced: () => game?.reduced() ?? matchMedia('(prefers-reduced-motion: reduce)').matches,

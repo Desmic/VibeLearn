@@ -1,0 +1,20 @@
+   3.8 open 844x390 first {"id":"b-e01d5e804069","when":"2026-12-22T23:10:54.734Z"}
+   4.5 page {"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+   6.9 page {"start":[422,150],"settings":[422,192],"loading":true,"keys":false,"film":false,"black":false}
+  16.9 page {"start":[422,150],"settings":[422,192],"loading":true,"keys":true,"film":false,"black":false}
+  24.7 page {"start":[425,150],"settings":[425,192],"loading":false,"keys":true,"film":false,"black":false}
+  25.3 page {"start":[422,150],"settings":[422,192],"loading":false,"keys":true,"film":false,"black":false}
+  27.2 page {"start":[425,150],"settings":[425,192],"loading":false,"keys":true,"film":false,"black":false}
+  27.2 Start pressed after the load
+  27.2 sources started while the page could not sound {"asleep":7,"atOnce":6}
+  27.7 page {"start":[422,150],"settings":[422,192],"loading":false,"keys":true,"film":false,"black":false}
+  27.8 page {"start":[425,150],"settings":[425,192],"loading":false,"keys":true,"film":false,"black":false}
+  28.1 still 1-lab
+  28.4 page {"start":[422,150],"settings":[422,192],"loading":false,"keys":true,"film":false,"black":false}
+  28.6 page {"start":[422,155],"settings":[422,188],"loading":false,"keys":true,"film":false,"black":false}
+  28.7 page {"start":[422,172],"settings":[422,175],"loading":false,"keys":true,"film":false,"black":false}
+  28.8 page {"start":[422,173],"settings":[422,174],"loading":false,"keys":true,"film":false,"black":false}
+  29.4 page {"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":true}
+  30.0 page {"start":null,"settings":null,"loading":false,"keys":true,"film":true,"black":true}
+  41.7 still 2-sky
+  46.1 # quality/fs1/after/first-844: 12.3 s at 48000 Hz (A_PCM/FLOAT/IEEE); 0 s = audio clock 0.00; gaps in the recording: none; clipped samples 0

@@ -1,0 +1,10 @@
+   7.7 open 844x390 settings {"id":"b-e01d5e804069","when":"2026-12-22T23:10:54.734Z"}
+  11.2 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+  12.7 page {"cont":null,"start":[422,150],"settings":[422,192],"loading":true,"keys":false,"film":false,"black":false}
+  16.4 Settings pressed {"cont":null,"start":[422,150],"settings":[422,192],"loading":true,"keys":false,"film":false,"black":false}
+  17.4 still 1-pressed
+  24.2 page {"cont":null,"start":[422,150],"settings":[422,192],"loading":true,"keys":true,"film":false,"black":false}
+  51.1 page {"cont":null,"start":[422,150],"settings":[422,192],"loading":false,"keys":true,"film":false,"black":false}
+  51.5 page {"cont":null,"start":[426,150],"settings":[425,192],"loading":false,"keys":true,"film":false,"black":false}
+  51.7 page {"cont":null,"start":[422,150],"settings":[422,192],"loading":false,"keys":true,"film":false,"black":false}
+  52.9 still 2-ready

@@ -1,0 +1,14 @@
+# quality/fs1/after/first-844: 12.3 s at 48000 Hz (A_PCM/FLOAT/IEEE); 0 s = audio clock 0.00; gaps in the recording: none; clipped samples 0
+   s   dBFS   peak  bright  events
+   0  -40.9  -16.9   2667   room-in@0.20 sustain-room@0.20 at film@0.58 mark film plays@0.63
+   1  -44.4  -32.2   1177   life-door@0.70
+   2  -46.2  -33.7   1037   
+   3  -47.1  -34.1    892   bird@0.21
+   4  -47.8  -35.0    901   
+   5  -45.2  -32.9   1130   
+   6  -45.0  -32.0   1159   
+   7  -44.9  -31.4   1179   
+   8  -49.8  -39.5    135   
+   9  -50.5  -30.6   1105   room-out@0.64
+  10  -59.5  -45.5    622   
+  11  -49.9  -37.2    683   

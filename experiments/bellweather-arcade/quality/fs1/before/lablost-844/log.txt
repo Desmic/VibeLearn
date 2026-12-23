@@ -1,0 +1,11 @@
+   2.9 open 844x390 lablost {"id":"b-81ae2a00bac5","when":"2026-12-23T00:24:21.549Z"}
+   4.1 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+  12.8 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":false}
+  49.4 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":false}
+  56.1 still 1-before
+  56.5 console: [vl] webgl context lost
+  56.5 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":false}
+  64.0 still 2-lost
+  64.0 the button [421.9921875,306.9921875]
+  68.1 THE BUTTON DID NOTHING
+  68.6 still 3-pressed

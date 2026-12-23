@@ -1,0 +1,14 @@
+  21.1 open 844x390 pause {"id":"b-81ae2a00bac5","when":"2026-12-23T00:24:21.549Z"}
+  21.5 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+  31.8 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":false}
+  59.7 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":false}
+  81.5 still 1-paused
+  81.5 paused {"ctx":"suspended","t":11.301333333333334}
+  81.6 sliders 6
+  82.4 sliding {"ctx":"running","t":11.72}
+  85.9 after it {"ctx":"suspended","t":13.090666666666667}
+  92.0 resumed {"ctx":"running","t":19.08,"paused":false}
+  97.1 hidden {"ctx":"suspended","t":19.12}
+ 101.2 shown {"ctx":"running","t":23.04}
+ 101.3 still 2-shown
+ 113.1 # quality/fs1/after/pause-844: 23.2 s at 48000 Hz (A_PCM/FLOAT/IEEE); 0 s = audio clock 0.00; gaps in the recording: none; clipped samples 0

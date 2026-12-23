@@ -1,0 +1,2 @@
+# quality/fs1/before/skip-844: 0.4 s at 48000 Hz (A_PCM/FLOAT/IEEE); 0 s = audio clock 0.00; gaps in the recording: none; clipped samples 0
+   s   dBFS   peak  bright  events

@@ -1,0 +1,24 @@
+# quality/fs1/before/blocks-844: 22.1 s at 48000 Hz (A_PCM/FLOAT/IEEE); 0 s = audio clock 0.00; gaps in the recording: none; clipped samples 0
+   s   dBFS   peak  bright  events
+   0  -57.2  -36.9   4545   
+   1 -140.0 -140.0      0   
+   2 -140.0 -140.0      0   
+   3 -140.0 -140.0      0   
+   4 -140.0 -140.0      0   
+   5 -140.0 -140.0      0   
+   6 -140.0 -140.0      0   
+   7 -140.0 -140.0      0   
+   8 -140.0 -140.0      0   
+   9 -140.0 -140.0      0   
+  10 -140.0 -140.0      0   
+  11  -66.1  -51.9   1349   mark nothing falls until here@0.14 mark say blum@0.23
+  12  -55.7  -38.6   3143   sfx.air@0.34 life-cup@0.74
+  13  -38.9  -15.0   3667   sfx.chime>kept@0.37 sfx.block@0.47 sfx.block@0.47 sfx.block@0.56 sfx.chime>kept@0.60 sfx.block@0.94
+  14  -53.6  -39.1   2545   bird@0.16
+  15  -57.7  -45.8   2355   
+  16  -57.9  -45.7   1678   
+  17  -58.2  -46.0   1660   
+  18  -58.8  -45.9   1112   
+  19  -57.6  -45.1   1005   
+  20  -56.5  -44.3   1873   
+  21  -54.7  -39.4   1930   bird@0.32

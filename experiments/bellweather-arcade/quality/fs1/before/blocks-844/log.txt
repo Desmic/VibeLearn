@@ -1,0 +1,9 @@
+  16.3 open 844x390 blocks {"id":"b-81ae2a00bac5","when":"2026-12-23T00:24:21.549Z"}
+  18.6 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+  29.2 page {"cont":null,"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":false}
+  71.5 page {"cont":null,"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":false}
+  77.2 phase lost
+  80.3 still 1-fallen
+  98.4 still 2-second
+ 106.4 knocks and marks ["0.00 mark say zorble","11.14 mark nothing falls until here","11.23 mark say blum","13.47 block","13.47 block","13.56 block","13.94 block","22.06 mark end"]
+ 118.0 # quality/fs1/before/blocks-844: 22.1 s at 48000 Hz (A_PCM/FLOAT/IEEE); 0 s = audio clock 0.00; gaps in the recording: none; clipped samples 0

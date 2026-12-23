@@ -1,0 +1,17 @@
+  11.4 open 844x390 escape {"id":"b-e01d5e804069","when":"2026-12-22T23:10:54.734Z"}
+  11.7 page {"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":false}
+  13.5 page {"start":[422,150],"settings":[422,192],"loading":true,"keys":false,"film":false,"black":false}
+  24.8 Start pressed {"start":[422,150],"settings":[422,192],"loading":true,"keys":false,"film":false,"black":false}
+  24.8 page {"start":null,"settings":null,"loading":true,"keys":false,"film":false,"black":true}
+  32.9 page {"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":true}
+  33.6 Escape {"start":null,"settings":null,"loading":true,"keys":true,"film":false,"black":true} {"playing":false,"t":0,"paused":false,"ctx":"running"}
+  35.4 still 1-after-escape
+  41.6 page {"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":true}
+  42.4 page {"start":null,"settings":null,"loading":false,"keys":true,"film":true,"black":true}
+  54.5 film 12 s apart {"playing":true,"t":6.25,"paused":false,"ctx":"running"} {"playing":true,"t":16.62,"paused":false,"ctx":"running"}
+  54.7 still 2-later
+  54.7 THE FILM GOES ON
+  57.0 three keys later {"playing":true,"t":63.05,"paused":false,"ctx":"running"}
+  57.4 page {"start":null,"settings":null,"loading":false,"keys":true,"film":false,"black":false}
+  59.8 still 3-keys
+  59.8 and {"playing":false,"t":63.42,"paused":false,"ctx":"running"}

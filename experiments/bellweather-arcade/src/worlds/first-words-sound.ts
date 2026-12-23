@@ -6,6 +6,7 @@ import type { SoundscapeSpec, Soundscape } from '../kit/soundscape';
 import { FIRST_WORDS_THEMES } from './first-words-themes';
 import { FILM } from './first-words-film';
 import { sfx, type Material } from '../sfx';
+import { landing } from '../kit/landing';   // (task FS1)
 
 export const FIRST_WORDS_SOUND: SoundscapeSpec = {
   moods: {
@@ -154,7 +155,7 @@ type PlayDbg = { // (task AV5) S02
   things: { word: string; kind: string; members: number; props: Record<string, number> }[]; riding: boolean; blocks: [string, number, number, number][]; problems: { id: string; solved: boolean; how: string | null }[] };
 const win = () => (typeof window === 'undefined' ? null : window as unknown as { __vlFilm?: { playing: boolean; t: number }; __vlRun?: RunDbg; __vlPlay?: PlayDbg });
 let floor = 0, emptyK = 0, warmOn = false, warmCutAt = -1, backAt = -1, bedT = -1, wasPhase = '', wasStep: string | null = null, clock = 0;
-const blockY: number[] = [], blockV: number[] = [], blockT: number[] = [];
+landing.on = speed => sfx.block(Math.min(1, speed / 4));   // (task FS1, CR3c-06) letter blocks meeting the stone: each is heard as it lands, told by the block itself
 let folkK = 1, takeAt = -1, takenN = 0, sealK = 0, lastUp = false; // (task SN2)
 function runSound(s: Soundscape, dt: number) {
   clock += dt;
@@ -205,15 +206,8 @@ function runSound(s: Soundscape, dt: number) {
   } else if (phase === 'after' || phase === 'gate' || phase === 'end') { folkK = 0; s.folk(0); }
   else { folkK = 1; takeAt = -1; s.folk(null); }
   wasPhase = phase; wasStep = step;
-  // letter blocks meeting the stone: each is heard once as it lands, not at its small bounces (the play's blocks, read by position)
-  const P = win()?.__vlPlay, B = P?.blocks;
+  const P = win()?.__vlPlay;
   if (P?.seal?.state !== 'exchange') { sealBeat = 0; sealLosses = P?.seal?.losses ?? 0; } // (task AV5) S02
-  if (B && dt > 0) {
-    if (blockY.length > B.length) { blockY.length = B.length; blockV.length = B.length; blockT.length = B.length; }
-    for (let i = 0; i < B.length; i++) { const y = B[i][2], was = blockY[i];
-      if (was !== undefined) { const v = (y - was) / dt; if (blockV[i] < -.9 && v > -.15 && clock - (blockT[i] ?? -9) > .9) { blockT[i] = clock; sfx.block(Math.min(1, -blockV[i] / 4)); } blockV[i] = v; } else { blockV[i] = 0; blockT[i] = -9; }
-      blockY[i] = y; }
-  }
 }
 
 // the cues re-voiced by what is happening (sfx.route): nothing cheerful in the Warden's scene; a made thing by its

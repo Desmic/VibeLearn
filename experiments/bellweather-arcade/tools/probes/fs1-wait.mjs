@@ -1,0 +1,19 @@
+// Task FS1: the lab's black and its wait alone, no game and no lock (headless): the lines, the key, the light; and the same minute's sound worked
+// out offline, with its level by the second. LIGHT=1: what Continue shows (times count from 25 s).   node tools/probes/fs1-wait.mjs <build>/out <out folder> <size> <open at, s> <still at, s ...>
+import { chromium } from 'playwright'; import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import path from 'node:path';
+import { offlineChromeArgs } from '../lib/offline-chrome.mjs';
+const [root, out, size, openAt, ...at] = process.argv.slice(2), [width, height] = size.split('x').map(Number); mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--disable-gpu', ...offlineChromeArgs] });
+try {
+  const p = await b.newPage({ viewport: { width, height } }); p.on('pageerror', e => console.log('PAGE ERROR', e.message)); p.on('console', m => console.log('  ', m.text()));
+  await p.route('**/*', r => { const n = new URL(r.request().url()).pathname; if (n === '/') return r.fulfill({ contentType: 'text/html', body: '<style>html,body{margin:0;height:100%;background:#000}#app{position:fixed;inset:0}</style><div id=app><div id=loading hidden></div></div>' }); const f = path.join(path.resolve(root), n); return existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
+  await p.goto('http://lab.test/?level=city&title=' + (process.env.LIGHT ? 1 : 0)); await p.evaluate(async light => { window.L = await import('/src/film/lab-first.js'); if (light) L.lab.light(); }, !!process.env.LIGHT); const T = () => p.evaluate(() => L.lab.score.since);
+  console.log('the key at', await p.evaluate(() => L.lab.score.waitAt)); let opened = false;
+  for (const s of at.map(Number)) { for (;;) { const t = await T(); if (!opened && t >= +openAt) { opened = true; await p.evaluate(light => { light ? L.lab.lifted() : (L.lab.open(), L.black.style.opacity = '0'); }, !!process.env.LIGHT); } if (t >= s) break; await new Promise(r => setTimeout(r, 25)); } await p.screenshot({ path: `${out}/w${width}-${String(s).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 88 }); }
+  if (width > 1000) { const E = await p.evaluate(async () => {
+    const R = 48000, secs = 60, O = new OfflineAudioContext(1, secs * R, R); Object.defineProperty(O, 'state', { get: () => 'running' }); O.resume = async () => {}; window.AudioContext = function () { return O; };
+    const { filmSound } = await import('/src/film/film-sound.js'), s = L.lab.score, F = filmSound(); F.lab({ strikes: s.strikes, waitAt: s.waitAt, breath: s.breath, since: 0, talk: true });
+    const d = (await O.startRendering()).getChannelData(0), i = new Int16Array(d.length); for (let k = 0; k < d.length; k++) i[k] = Math.max(-1, Math.min(1, d[k])) * 32767; const u = new Uint8Array(i.buffer); let t = ''; for (let k = 0; k < u.length; k += 32768) t += String.fromCharCode.apply(null, u.subarray(k, k + 32768)); return btoa(t); });
+    const pcm = Buffer.from(E, 'base64'), h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(48000, 24); h.writeUInt32LE(96000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40); writeFileSync(out + '/wait.wav', Buffer.concat([h, pcm]));
+    const x = new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length / 2), db = v => (20 * Math.log10(Math.max(1e-7, v))).toFixed(0); let row = ''; for (let s = 0; s < 60; s++) { let q = 0, m = 0; for (let k = s * 48000; k < (s + 1) * 48000; k++) { const v = x[k] / 32768; q += v * v; m = Math.max(m, Math.abs(v)); } row += `${s}:${db(Math.sqrt(q / 48000))}/${db(m)} `; } console.log('rms/peak dBFS by second (before the master gain of .5)\n' + row); }
+} finally { await b.close(); }

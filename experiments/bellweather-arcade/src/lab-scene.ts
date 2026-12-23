@@ -135,7 +135,9 @@ let fogWas: T.Scene['fog'] = null, bgWas: T.Scene['background'] = null, fovWas =
 const fired = new Set<string>(), lines: HTMLParagraphElement[] = [];
 const lp = new T.Vector3(), ll = new T.Vector3(), base = new T.Vector3();
 const INPUTS = ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'keydown', 'keyup', 'wheel', 'click'];
-const hold = (e: Event) => { if (!playing) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
+/** (task FS1, CR3c-02) stopped (the graphics were lost, and the page offers to open again): the player's touch is not this shot's to keep */
+const stopped = () => !!document.querySelector('#app.is-paused, #loading[data-held]');
+const hold = (e: Event) => { if (!playing || stopped()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
 
 function findGame(): Game | null {
   const d = W.__vlDebug, ld = document.getElementById('loading');
