@@ -28,6 +28,11 @@ queued behind one lock, and a dead holder stopped all of them for ten minutes.
   minutes for the processor to be under 45 % busy (other workers' builds), and its log says how busy the
   processor was at the start and at the end: a run marked `NOT QUIET` is run again or reported as doubtful.
   After a timing run the next one waits 20 s so look runs get a turn.
+- **Look runs take their turn in the order they asked (23 December).** A waiting look run writes a ticket in
+  `_scratch_review/gamelock-queue/` and only the oldest ticket may take a free slot (that morning twenty probes raced for two
+  slots and some waited over an hour while later ones got in). Nothing to do in a probe: `takeLock` does it. A ticket whose run
+  was killed is passed over after 45 s. Measured that morning: about 18 look runs finish in an hour, 3 to 4 minutes each, so
+  put several stills into one run and do checks of what the game does on the logic lane.
 - **A logic run** (23 December) plays the level on the laptop's other graphics chip, the Intel one, at the Low tier and
   844x390, for checks of what the game *does*: does the door hold, is the right answer taken, does the line play, does
   Escape lock the page, where the page's own words and controls sit. Start it with `VL_CHIP=intel` in front of any

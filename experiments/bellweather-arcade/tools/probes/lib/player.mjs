@@ -9,7 +9,7 @@
 // The caller holds the game lock (tools/wholerun.mjs takes it for you).
 import { chromium } from 'playwright';
 import { execSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync, readFileSync, readdirSync, utimesSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { offlineChromeArgs } from '../../lib/offline-chrome.mjs';
@@ -40,6 +40,20 @@ const freeDead = (d, log) => { try { const pid = Number(readFileSync(d + '/pid',
 //   page's own words and controls sit). It uses none of the RTX's memory, so it neither waits for look or timing runs nor makes them wait. One window
 //   only (VL_LOGIC_SLOTS): measured on 23 Dec, one window runs at about 35 frames a second with the game's clock at true speed after a 30 s warm-up; a
 //   second one starves at 5. Never judge look, motion, sound levels or speed from one, and never run one while something is being timed.
+// (supervisor, 23 Dec 06:00) look runs take their turn in the order they asked. That morning twenty probes raced for the two slots and the
+//   unlucky ones waited over an hour while later ones got in. A waiting look run writes a ticket (gamelock-queue/<ms>-<pid>-<who>) and keeps
+//   touching it; only the oldest ticket that is still being touched may take a slot. A ticket untouched for 45 s (its run was killed) is moved aside.
+const QUEUE = `${LOCK}-queue`, QDONE = `${LOCK}-queue-done`;
+const ticketOpen = who => { try { mkdirSync(QUEUE, { recursive: true }); const t = `${QUEUE}/${Date.now()}-${process.pid}-${String(who).replace(/[^\w.-]/g, '_')}`; writeFileSync(t, ''); return t; } catch { return ''; } };
+const ticketDone = t => { if (!t) return; try { mkdirSync(QDONE, { recursive: true }); renameSync(t, `${QDONE}/${path.basename(t)}`); } catch { /* gone already */ } };
+const myTurn = t => {
+  if (!t) return true;
+  try {
+    const now = new Date(); utimesSync(t, now, now); const mine = path.basename(t);
+    for (const f of readdirSync(QUEUE).sort()) { if (f === mine) return true; let age = 0; try { age = Date.now() - statSync(`${QUEUE}/${f}`).mtimeMs; } catch { continue; } if (age > 45000) { ticketDone(`${QUEUE}/${f}`); continue; } return false; }
+  } catch { /* no queue folder, or the ticket was moved: nobody to wait for */ }
+  return true;
+};
 const LOGIC_SLOTS = Math.max(1, Number(process.env.VL_LOGIC_SLOTS) || 1), lslot = n => `${LOCK}-logic-${n}`;
 export const logicRun = () => process.env.VL_CHIP === 'intel';
 async function takeLogic(who, log) {
@@ -69,13 +83,15 @@ export async function takeLock(who, log = console.log, { look = process.env.VL_L
     while (busy >= 0 && ok < 2 && Date.now() - t0 < 240000) { if (busy < QUIET) ok++; else { ok = 0; await sleep(4000); } if (ok < 2) busy = cpuBusy(); }
     log(hm(), `lock taken; processor ${busy} % busy${busy >= QUIET ? ' (NOT QUIET: others are building; the numbers of this run are doubtful, say so or run it again)' : ''}`);
   } else {
+    const ticket = ticketOpen(who); process.on('exit', () => ticketDone(ticket));   // (supervisor, 23 Dec: first come, first served)
     for (;;) {
+      if (!myTurn(ticket)) { await wait('look runs that asked earlier go first'); continue; }
       if (existsSync(LOCK)) { freeDead(LOCK, log); await wait('a timing run holds it or waits for it'); continue; }
       const used = vramUsed(); if (used > VRAM_FULL) { await wait(`the video card holds ${used} MiB`); continue; }
       let got = 0; for (let n = 1; n <= SLOTS && !got; n++) { try { mkdirSync(slot(n)); sign(slot(n)); got = n; } catch (e) { if (e.code !== 'EEXIST') throw e; freeDead(slot(n), log); } }
       if (!got) { await wait('every look slot is taken'); continue; }
       if (existsSync(LOCK)) { renameSync(slot(got), `${LOCK}-lookdone-${Date.now()}-${who}-yielded`); await wait('a timing run asked for it'); continue; }
-      held = slot(got); log(hm(), `look slot ${got} of ${SLOTS} taken (shared card: the frame times, stalls and load times of this run mean nothing)`); break;
+      held = slot(got); ticketDone(ticket); log(hm(), `look slot ${got} of ${SLOTS} taken (shared card: the frame times, stalls and load times of this run mean nothing)`); break;
     }
   }
   let given = false; const give = () => { if (given) return; given = true; if (!look) { const b = cpuBusy(); log(hm(), `processor ${b} % busy at the end of the timing run`); } renameSync(held, look ? `${LOCK}-lookdone-${Date.now()}-${who}` : `${LOCK}-done-${Date.now()}-${who}`); log(hm(), 'lock given back'); };
