@@ -1,0 +1,11 @@
+{
+  "task": "AS2, 23 December 2026",
+  "made_by": "Claude Opus 5.6 (claude-opus-5-6) for the Bellweather project, as scripts run in Blender 5.2",
+  "note": "No generator, no downloaded model, picture or texture. The paint is procedural and baked by the scripts. place-shell.glb was looked at (through sheet 58) and no part of it was used.",
+  "files": {
+    "gate-face.glb": { "script": "authoring/props/way/build_gate_face.py", "shared": "authoring/props/way/way_lib.py", "tool": "Blender 5.2", "origin": "built from parameters", "licence": "project-owned" },
+    "gate-arch-face.glb": { "script": "authoring/props/way/build_gate_face.py -- arch", "tool": "Blender 5.2", "origin": "authoring/props/build_gate.py (this project's own), run without its blank plate, frame, finial and five middle stones", "licence": "project-owned" },
+    "way-door.glb": { "script": "authoring/props/way/build_way_door.py", "shared": "authoring/props/way/way_lib.py", "tool": "Blender 5.2", "origin": "built from parameters", "licence": "project-owned" },
+    "seal-lodge.glb": { "script": "authoring/props/way/build_seal_lodge.py", "shared": "authoring/props/way/way_lib.py", "tool": "Blender 5.2", "origin": "built from parameters", "licence": "project-owned" }
+  }
+}
