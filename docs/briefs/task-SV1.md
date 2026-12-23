@@ -174,5 +174,8 @@ Each point stands in the same words in the other brief it names.
 - **Putting the pool back.** When `src/city/inward-place.ts` is IN1's, IN1 adds `restore(saved)`, which puts back what
   `opened` and `solved` gave when the level was saved, without playing the opening again. SV1 calls it from
   `play-resume.ts`.
+- **Knowing that he is in the air.** JG1 puts `window.__vlLeap` on the page with `up` (true from leaving the ground to landing),
+  `from` (the last ground he stood on) and `down()` (sets him down). Others read it with `?.`, so they work before it is in. SV1 saves
+  `from` and not a place in the air; for IM1 `up` counts as the player stirring, a jump on the spot too.
 
 If something in this brief cannot be done as written, stop and report instead of working around it.

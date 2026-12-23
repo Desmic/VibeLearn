@@ -158,5 +158,9 @@ Each point stands in the same words in the other brief it names.
   `play-resume.ts`.
 - **The whole run's route.** RD1 is the one holder of `tools/wholerun.mjs` after the split. PB1 (dark, door, gap) and IN1
   (pool, seal) write the line they need for it, and it lands with their change.
+- **A jump and a glide at each place.** JG1 prints a table (`tools/leap-table.mjs`) of what a jump and a glide do at every place of
+  the first level, with a proposal for each. The supervisor passes each row to the place's owner, who builds the answer in
+  their own file: PB1 the dark, the door and the gap; AF1 the shell; IN1 the pool and the seal; WL2 the court and its rails;
+  RD1 made things; GT2 the Gate's isle. Until then the owner only notes what a jump would do there. JG1 tries answers in its own copy only.
 
 If something in this brief cannot be done as written, stop and report instead of working around it.

@@ -80,7 +80,7 @@ export const logicRun = () => process.env.VL_CHIP === 'intel';
 //   slot again at once while others waited four hours (WK1 from 16:42, MU1's logic7). Now as for looks: a ticket per waiter in gamelock-logic-queue, and only
 //   the oldest ticket that is still being touched may take the slot. Runs started before this change hold no ticket and go on racing as they did.
 const LQUEUE = `${LOCK}-logic-queue`, LQDONE = `${LOCK}-logic-queue-done`;
-const lticketOpen = who => { try { mkdirSync(LQUEUE, { recursive: true }); const t = `${LQUEUE}/${Date.now()}-${process.pid}-${String(who).replace(/[^\w.-]/g, '_')}`; writeFileSync(t, ''); return t; } catch { return ''; } };
+const lticketOpen = who => { try { mkdirSync(LQUEUE, { recursive: true }); const t = `${LQUEUE}/${process.env.VL_LOGIC_FIRST === '1' ? '0' : ''}${Date.now()}-${process.pid}-${String(who).replace(/[^\w.-]/g, '_')}`; writeFileSync(t, ''); return t; } catch { return ''; } };   // (supervisor, 24 Dec) VL_LOGIC_FIRST=1: the ticket's name begins with 0 and sorts first; for a landing's one short start check (tools/landing/idx-start.sh) and the joined build only
 const lticketDone = t => { if (!t) return; try { mkdirSync(LQDONE, { recursive: true }); renameSync(t, `${LQDONE}/${path.basename(t)}`); } catch { /* gone already */ } };
 const lmyTurn = t => {
   if (!t) return true;
@@ -156,6 +156,11 @@ const liftGame = browser => Promise.race([sleep(5000).then(() => 0), (async () =
   } catch { return 0; }
 })()]);
 
+// (supervisor, 24 Dec; ledger FS1-D6, found by MU1, the way out by FS1) The address the game is served from. http://gpu.test is plain http: Chrome gives no
+// setSinkId there, so the sound's usual path (the one a player on localhost or https gets) never runs in a probe. VL_ORIGIN=http://gpu.localhost is a secure
+// address that works with the offline context and the route below. The default stays as it was until one whole walk of the level has run on the secure one.
+export const ORIGIN = process.env.VL_ORIGIN || 'http://gpu.test';
+
 export async function openGame({ root, out, size = '844x390', query = {}, trace = true, stills = true, prep = null /* (task WL1) async page => ...: before the page opens (slow a file, fail it once) */ } = {}) {
   const folder = path.resolve(root), [width, height] = size.split('x').map(Number), touch = width < 1200, T0 = Date.now();
   const logic = logicRun(); if (logic && width > 1000) throw Error('VL_CHIP=intel is for 844x390 only: the Intel chip cannot hold the full-size picture');   // (supervisor, 23 Dec)
@@ -172,14 +177,15 @@ export async function openGame({ root, out, size = '844x390', query = {}, trace 
   try {
     const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch, ...(process.env.VL_VIDEO ? { recordVideo: { dir: process.env.VL_VIDEO, size: { width, height } } } : {}) });   // (VL_VIDEO=<folder>: a silent .webm of the whole run, for showing; a look run, never a timing)
     await ctx.setOffline(true);
-    await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://gpu.test') return r.abort(); const f = path.resolve(folder, '.' + (u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname))); return f.startsWith(folder + path.sep) && existsSync(f) && statSync(f).isFile() ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
+    await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== ORIGIN) return r.abort(); const f = path.resolve(folder, '.' + (u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname))); return f.startsWith(folder + path.sep) && existsSync(f) && statSync(f).isFile() ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
     const page = await ctx.newPage(); page.setDefaultTimeout(60000);
     page.on('pageerror', e => log('PAGE ERROR', e.message.slice(0, 300)));
     page.on('console', m => { if (m.type() === 'error' || /context (lost|restored)/.test(m.text())) log('console:', m.text().slice(0, 200)); });
     log('open', size, readFileSync(folder + '/build.json', 'utf8').trim()); log('address', q.toString());
     await page.addInitScript(() => localStorage.setItem('bellweather.gpuhint', '1'));
     if (prep) await prep(page, folder);   // (task WL1)
-    await page.goto('http://gpu.test/?' + q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    if (ORIGIN !== 'http://gpu.test') log('origin', ORIGIN, '(asked for with VL_ORIGIN)');
+    await page.goto(ORIGIN + '/?' + q, { waitUntil: 'domcontentloaded', timeout: 120000 });
     lifted += await lift(); if (lifted) log('priority', `the game's own Chrome runs above normal priority (${lifted} processes; asked for with VL_GAME_PRIO=1)`);   // (supervisor, 23 Dec: the page's own process exists from here)
     await page.waitForFunction(() => window.__vlPlay && window.__vlRun && window.__vlDebug && document.getElementById('loading')?.hidden, null, { timeout: 180000 });
     await page.waitForFunction(() => !window.__vlDebug.renderer.getContext().isContextLost(), null, { timeout: 60000 });   // (task WL1) a probe may take the graphics away during the load
@@ -260,7 +266,8 @@ export async function openGame({ root, out, size = '844x390', query = {}, trace 
         if (!r.includes(w)) log('NOTE', w, 'is not among the words offered', r); log('REMOTE say ghost', w, '(his ring is open: the bead itself is not tapped)'); return ev(w => window.__vlPlay.inward.sayGhost(w), w); },
       /** hold for the wheel, set pictures in the row (by id), let the row go */
       setRow: async (...ids) => { const isOpen = () => ev(() => window.__vlPlay.pieces.wheel.isOpen);
-        for (let i = 0; i < 4 && !(await isOpen()); i++) { await page.keyboard.down('Space'); await sleep(560); await page.keyboard.up('Space'); await sleep(900); }
+        const key = await ev(() => !!window.__vlLeap) ? 'KeyF' : 'Space';   // (supervisor, 24 Dec; ledger JB1-D8) where the leap is in the build, Space leaps and F holds his chest
+        for (let i = 0; i < 4 && !(await isOpen()); i++) { await page.keyboard.down(key); await sleep(560); await page.keyboard.up(key); await sleep(900); }
         if (!(await isOpen())) { log('THE WHEEL DID NOT OPEN'); await g.why(); return false; }
         for (const id of ids) log('REMOTE pick', id, '(the picture is not tapped on the wheel)', await ev(id => window.__vlPlay.pieces.pick(id), id)); await sleep(900); await page.keyboard.press('Enter'); return true; },
       /** a still with the game's own time and frame on it; `motion`: this still and the last one are meant to show movement */

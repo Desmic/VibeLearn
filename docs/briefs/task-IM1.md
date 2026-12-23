@@ -136,5 +136,8 @@ Each point stands in the same words in the other brief it names.
 - **One animal in the court.** WL2 makes `src/city/ground-animal.ts`, entry `buildGroundAnimal(...)`, which hands back
   `visit(at)` (it goes there and stays) and `home()`. IM1 uses a stand-in of its own in its copy now, and calls those two
   when WL2's animal is in the game, so that there are never two.
+- **Knowing that he is in the air.** JG1 puts `window.__vlLeap` on the page with `up` (true from leaving the ground to landing),
+  `from` (the last ground he stood on) and `down()` (sets him down). Others read it with `?.`, so they work before it is in. SV1 saves
+  `from` and not a place in the air; for IM1 `up` counts as the player stirring, a jump on the spot too.
 
 If something in this brief cannot be done as written, stop and report instead of working around it.

@@ -59,3 +59,33 @@ queued behind one lock, and a dead holder stopped all of them for ten minutes.
   supervisor only, by renaming it `gamelock-done-<time>-stale-<who>`.
 - If the game says "The graphics didn't come back", the card or the machine ran out of memory: stop, say so,
   and run that step as a timing run.
+
+## What a full machine taught (23 and 24 December 2026)
+
+Measured on the evening of 23 December with about fifty workers in the one checkout: all 16 processor threads busy, any
+program taking 15 to 90 s to start, git taking minutes, the look line moving one place in half an hour. Part of the cause
+was outside the project (Citrix Workspace's App Protection waking a thread in nearly every process; four stuck Dropbox
+updater copies). The habits below hold on any full machine.
+
+- **Two look windows while memory is short.** With three windows open the PC ran out of memory about 23:00 on 23 Dec
+  (several runs said "The graphics didn't come back"). The third slot is held shut by a small keeper
+  (`_scratch_review/gamelock-look-3/plug.txt`) and opens by itself for a timing run.
+- **One ticket per worker in a line at a time.** A worker that queues five runs holds the line for everybody: put the
+  stills that answer one question into one run, and do checks of what the game does on the logic lane.
+- **A joined build's whole walk and a landing's one start check may go first**: `VL_LOOK_FIRST=1` or `VL_LOGIC_FIRST=1`
+  in front of the probe. Nothing else may.
+- **Type checks and Blender jobs take turns by themselves** (`tools/lib/heavy-gate.mjs`: two type checks on four threads
+  each, the compiler's launcher calls it; any other heavy command: `node tools/lib/heavy-gate.mjs <lane> -- <command>`).
+- **Reviewers read prepared diffs and start no program.** One `git status` and one `git diff` are taken for a whole
+  batch and split into a file per path; a review that starts fifty `git` commands stops the machine.
+- **The probes' address is plain http by default** (`http://gpu.test`). Chrome gives a page no `setSinkId` there, so the
+  sound's usual path, the one a player on localhost or https gets, never runs in a probe (ledger FS1-D6, found by MU1).
+  `VL_ORIGIN=http://gpu.localhost` in front of a probe serves the game from a secure address; the log then has an
+  `origin` line. Prove anything about sound starting, stopping or coming back on that address. The default changes
+  once a whole walk of the level has run on it.
+- **A clean type check does not prove that the game starts.** On 24 Dec a joined build type-checked clean and stopped
+  at its start ("Cannot access 'g' before initialization", ledger JB1-D1). A landing's staged tree is type-checked by
+  itself and then built and opened once: `tools/landing/idx-tsc.sh`, then `tools/landing/idx-start.sh`.
+- **Keys.** Since 24 Dec Space is the leap and F holds Zip's chest (ledger JB1-D8). `setRow` in `lib/player.mjs` presses
+  the right one for the build it is given.
+- **In this PC's Git Bash `grep -P` does nothing** (it fails without a word): scripts compare with `tr`, `[ = ]` or `grep -E`.

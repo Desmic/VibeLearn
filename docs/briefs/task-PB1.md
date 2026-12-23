@@ -149,7 +149,7 @@ Each point stands in the same words in the other brief it names.
 - **The opening in the rail at the gap.** One opening at the doorway (x 1.2 to 3.8, the width of the door's block) in three
   places at once: the solid and the drawn balustrade in `src/facade.ts` (271, 272) and the rail in
   `src/worlds/first-words-court-kit.ts` (114). WL1 is asked to make it in its open round; if WL1 lands without it, WL2 makes
-  it and has those lines of both files. PB1 and RD1 open it only in their own copies. Whoever makes it looks that he still
+  it and has those lines of both files. PB1, RD1 and JG1 open it only in their own copies. Whoever makes it looks that he still
   stops at the edge when no bridge is there.
 - **The door.** WL2 makes `src/city/way-door.ts`, entry `buildWayDoor(...)`, which hands back `root`, `leafL`, `leafR` and
   `latch`. In `play-problems.ts` PB1 keeps the old group's name `warden-door` and its `userData.leaf`, because WL2 drives
@@ -162,5 +162,9 @@ Each point stands in the same words in the other brief it names.
   name added to `LevelTells` in `src/level.ts` (no owner; one marked line, PB1's). AF1's `page-kept.ts` listens.
 - **The whole run's route.** RD1 is the one holder of `tools/wholerun.mjs` after the split. PB1 (dark, door, gap) and IN1
   (pool, seal) write the line they need for it, and it lands with their change.
+- **A jump and a glide at each place.** JG1 prints a table (`tools/leap-table.mjs`) of what a jump and a glide do at every place of
+  the first level, with a proposal for each. The supervisor passes each row to the place's owner, who builds the answer in
+  their own file: PB1 the dark, the door and the gap; AF1 the shell; IN1 the pool and the seal; WL2 the court and its rails;
+  RD1 made things; GT2 the Gate's isle. Until then the owner only notes what a jump would do there. JG1 tries answers in its own copy only.
 
 If something in this brief cannot be done as written, stop and report instead of working around it.

@@ -145,5 +145,10 @@ Each point stands in the same words in the other brief it names.
 - **Passing a scene on purpose.** FM1 makes `src/kit/hold-to-pass.ts`, entry `holdToPass(...)`, with no game content. SV1
   uses the same one for scenes already seen; HN1 lets a pad's button drive it. Until FM1 has reported, SV1 and HN1 plan for
   it and do not write a second one.
+- **How a jump is asked for.** HN1 keeps the pad's button 3 (Y, triangle) free for it, as `HAND_PAD_KEPT.jump` in
+  `src/worlds/first-words-hands.ts`. JG1 makes the ways of asking in `src/kit/leap-ask.ts` and reads a pad through HN1's
+  `src/kit/gamepad.ts`, never a second reader. JG1 writes the lines and the row for the table of hands; HN1 puts them into
+  `src/hands.ts`. To settle between them: a second finger on the picture is HN1's pinch, a thumb held still on it may start him listening
+  (`HAND_FEEL.thumbTalk`), and a held Space is his chest.
 
 If something in this brief cannot be done as written, stop and report instead of working around it.

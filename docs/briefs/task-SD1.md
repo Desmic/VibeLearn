@@ -152,5 +152,8 @@ Each point stands in the same words in the other brief it names.
   `look`; swift `pass`, `land`, `scatter`; animal `hop`, `startle`. IN1's `pool-life.ts` (heron) and WL2's `swifts.ts` and
   `ground-animal.ts` each take an optional `onSound(who, what, at)` and call it at those moments, so nobody waits; the two
   are joined when both have landed.
+- **The sounds of a jump.** JG1's `src/kit/leap.ts` takes an optional `onMoment(what, hard)` with `rise`, `glide`, `fall` and
+  `land` (`hard` from 0 to 1). SD1 makes the sounds in `src/kit/small-sounds.ts` (its `land` is there already) and joins them in
+  `src/city/living-sounds.ts` when both have landed. One landing makes one sound: SD1's own watch on his height gives way to `land`.
 
 If something in this brief cannot be done as written, stop and report instead of working around it.

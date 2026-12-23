@@ -130,7 +130,7 @@ Decided by the supervisor, or already given in another brief:
 
 The owner's, open:
 - Whether the new body, `?zip=v5`, becomes the default. Build for both; judge on today's default and look once on v5.
-- Jump and glide on foot. Not here.
+- Jump and glide on foot: decided on 23 December, and JG1 builds them. Not here, except the clips under "Shared with other packages".
 - What Zip answers to words of self-harm. Leave today's behaviour: nothing is made and he is silent. `said` carries raw text, so let his reactions come from what was made, not from reading that text.
 
 The habit and the mark are yours to choose: pick one, and show the runner-up beside it.
@@ -154,5 +154,9 @@ Each point stands in the same words in the other brief it names.
   is in.
 - **The pose on a mount.** After ZM1 has landed ZP1 makes it, under the name `MountSit`, for a mount's `Seat` point; RD1
   calls it from the ride with `window.__vlZipV3.act('MountSit', { hold: true })`. Until then RD1 uses `CrouchIdle`.
+- **His body in the air.** Five clips, asked of ZM1 by name while its round is open, and ZP1's to make if ZM1 closes without
+  them: `LeapUp`, `LeapGlide` (with a lean each way), `LeapFall`, `LeapLand`, `LeapLandRun`. JG1 gives their lengths and
+  calls them; until they exist it uses `JumpStart`, `JumpLoop` and `JumpLand`. While he is off the ground JG1 calls
+  `window.__vlZipNotices?.hold('leap')`, so that a reaction of ZP1's does not take the clip from him in the air.
 
 If something in this brief cannot be done as written, stop and report instead of working around it.

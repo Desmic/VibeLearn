@@ -97,5 +97,7 @@ Each point stands in the same words in the other brief it names.
   SY1 puts it into `play-making.ts`.
 - **The great tree's leaves and the boats on Low.** TQ1 writes the exact lines; WL2 puts them into `src/city/court-place.ts`
   and the city's data when those are its own.
+- **`src/main.ts` goes SV1, HN1, TQ1, JG1,** each on the supervisor's word. JG1 is the fourth turn: TQ1 says in its report when it is done
+  with the file.
 
 If something in this brief cannot be done as written, stop and report instead of working around it.

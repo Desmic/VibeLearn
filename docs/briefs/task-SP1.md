@@ -39,7 +39,7 @@ one typed context, every part that has an owner moved, and every part that has n
 | `src/run/run-ctx.ts` | Types only: `RunCtx`, `RunCore`, `FirstRunOpts` (re-exported by `first-run.ts`), `Shot`, `V3` | nobody |
 | `src/run/morning.ts` | `placeFar`, `playT`, `caught`, `thingsAt`, `start(from)` with the hand-over from the film, and when the Warden comes | MI1 |
 | `src/run/warden.ts` | His scene: stage, dome, lifted words, her light, `placeShot`, Mira directed, `STEPS`, `doStep`, `upShot`, traffic and lamps, `come`, **and the scene's own clock out of the tick** | AF1 |
-| `src/run/return.ts` | `sealOpenAt`, `openShot`, `openNow`, `regainSpeech`, `aloud`, `ahead`, and the line that decides when he leaves for the Gate | LW1 |
+| `src/run/return.ts` | `sealOpenAt`, `openShot`, `openNow`, `regainSpeech`, `aloud`, `ahead`, and the line that decides when he leaves for the Gate | RD1 (the wiring of the wall ride; LW1 builds the ride) |
 | `src/run/early.ts` | `listen`, `tickEarly`, `tickOwed`, `lenders` and their state; the push of `EARLY.again` into `PLAY_SOURCES` | PB1 |
 | `src/run/gate.ts` | `labBox`, `toGate`, `gateNow`, `ask`, `lastPicture`, `clearIsle`, the stroll | GT2 |
 | `src/run/resume.ts` | What `?run=warden` and `?run=gate` do at the end of `start` | SV1 |

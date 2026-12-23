@@ -149,7 +149,7 @@ The supervisor has decided, for the wall:
   touches the stick keeps the long, lazy ride.
 - The way to end it is shown in the world (the place he rests, the lanterns), never as a button.
 
-Desmic's: whether Zip jumps or glides on foot, and whether his bare isle is in this level. Build neither; leave the resting place free for an isle.
+Settled by Desmic on 23 December (WAVE3, section 2): Zip jumps and glides on foot, which JG1 builds, and the taste of the bare isle is in, which is GT2's. Build neither; leave the resting place free for an isle.
 
 How a mount feels, how he climbs, how a bridge gives, what the lens does: yours. "no amount of rule should hinder our
 creative freedom, this is very imp" (Desmic, 22 Dec).
@@ -174,7 +174,7 @@ Each point stands in the same words in the other brief it names.
 - **The opening in the rail at the gap.** One opening at the doorway (x 1.2 to 3.8, the width of the door's block) in three
   places at once: the solid and the drawn balustrade in `src/facade.ts` (271, 272) and the rail in
   `src/worlds/first-words-court-kit.ts` (114). WL1 is asked to make it in its open round; if WL1 lands without it, WL2 makes
-  it and has those lines of both files. PB1 and RD1 open it only in their own copies. Whoever makes it looks that he still
+  it and has those lines of both files. PB1, RD1 and JG1 open it only in their own copies. Whoever makes it looks that he still
   stops at the edge when no bridge is there.
 - **The pose on a mount.** After ZM1 has landed ZP1 makes it, under the name `MountSit`, for a mount's `Seat` point; RD1
   calls it from the ride with `window.__vlZipV3.act('MountSit', { hold: true })`. Until then RD1 uses `CrouchIdle`.
@@ -192,5 +192,12 @@ Each point stands in the same words in the other brief it names.
   LW1's wall are steered by a pad without a change of their own.
 - **The whole run's route.** RD1 is the one holder of `tools/wholerun.mjs` after the split. PB1 (dark, door, gap) and IN1
   (pool, seal) write the line they need for it, and it lands with their change.
+- **A jump and a glide at each place.** JG1 prints a table (`tools/leap-table.mjs`) of what a jump and a glide do at every place of
+  the first level, with a proposal for each. The supervisor passes each row to the place's owner, who builds the answer in
+  their own file: PB1 the dark, the door and the gap; AF1 the shell; IN1 the pool and the seal; WL2 the court and its rails;
+  RD1 made things; GT2 the Gate's isle. Until then the owner only notes what a jump would do there. JG1 tries answers in its own copy only.
+- **What he stands on.** RD1's `src/kit/thing-body.ts` says where a made thing can be stood on, how high, and what of it stops him; JG1
+  reads that and writes no second one. While RD1's climber or a ride has him, the leap is off; an ask from the top of a
+  thing is JG1's. `setExtraFloor` in `src/facade.ts` holds one function and it is RD1's: JG1 does not set it.
 
 If something in this brief cannot be done as written, stop and report instead of working around it.

@@ -1,0 +1,24 @@
+Sheet 61: six shapes of the town by one architect (gateway, wall end, roof, rail, planter, lamp), for task TN1 (docs/briefs/task-TN1.md) and the
+lock-in board's gap "The town has no single architect" (docs/reviews/AAA-BAR-20261223.md, Art design 1).
+Made 23 December 2026 with GPT-6.2 Sol (Medium) in ChatGPT, one picture in one chat of the VibeLearn project, asked by the supervisor (Claude).
+One reference: 34-wind-print-habitat-chatgpt-20261217.png (Painting 34, the agreed art direction), for its hand and colours; its print grain is not copied
+(Desmic, 18 December: "Painted and smooth like arcane."). The gateway and the lamp are the supervisor's reading: the painting has neither standing alone.
+TN1 does not wait for this sheet; it takes from it what is better.
+
+Prompt, as sent:
+
+One picture, shown here in the chat. Do NOT save it to disk, do not read any other file, and write no commentary. Use exactly this one reference and no other: E:\Projects\VibeLearn\experiments\bellweather-arcade\authoring\concepts\out\34-wind-print-habitat-chatgpt-20261217.png. Take from it the hand of its architecture and its colours: every built thing is made of a few large folded planes, like stiff paper or sailcloth creased along long lines; each plane is close to a long triangle with ONE side that curls, and it runs out to a point; roofs are red sails; walls and floors are warm pale stone folded the same way; turquoise shadow and a little gold. Do NOT copy its dots, hatching or print grain: here every surface is smooth hand-painted colour in soft broad brush planes, like a painted animated film.
+
+Make a design sheet for a 3D modeller: 16:9 landscape, six separate objects of one floating town, in two rows of three with empty space between them, on a plain flat pale warm-grey background. Each stands on its own small patch of the same pale stone floor, seen three-quarter from a little above eye height, all in the same soft daylight from the upper left, and all clearly by the same architect. One small plain grey standing human figure, 1.7 m tall, stands beside each object for scale. No text, no numbers, no labels, no frames.
+
+Top row, left to right:
+1. A GATEWAY that a street passes under: about 6 m wide, 5 m deep and 5 m tall. Four folded stone legs lean inward and rise into a roof of two or three overlapping red sail planes. It is open at both ends and open at the sides between the legs. Five small bronze bells of different sizes hang in one row under its front brow. A landmark, light and airy, never a box.
+2. A WALL END: the place where a shoulder-high town wall stops. Its folded planes rise, turn and run out into one curling point, like a wave or the tip of a leaf.
+3. A ROOF on a small one-room house: red sail planes, folded and overlapping, each ending in a point, deep shade under the eaves. The house under it has pale folded stone walls, and its one doorway is simply the gap that the folds leave open.
+
+Bottom row, left to right:
+4. A RAIL along the edge of a terrace, 4 m long and waist high: thin folded blades of unequal length and spacing, all leaning one way like grass in wind, carrying one flat ribbon of handrail that curls at its end.
+5. A PLANTER, knee high, of the same pale folded stone: three or four unequal planes wrapped like a paper cone that has opened, holding dark earth, a few broad leaves and one red flower.
+6. A STREET LAMP, 2.5 m tall: a thin leaning folded stem that carries one lantern of folded cream paper with warm light inside it, like a small sail filled with light.
+
+Nothing is symmetrical, nothing repeats at equal steps, and there are no perfect circles, squares or straight rows: every fold differs a little from its neighbour. Strong clear outlines that would still be recognised in flat black. A fine gold line along a few edges. No people other than the six small grey scale figures, no sky, no landscape, no water, no vehicles.
