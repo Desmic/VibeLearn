@@ -16,14 +16,22 @@ export const QUIET = {
 };
 
 /** a word on a thing lettered with a soft plum edge instead of a pale glow: cream light was lost against the bright clouds ("long" over the ribbon) */
+const inks = new Map<string, T.CanvasTexture>();   // (task SB3: one sheet a word: a crowd says the same few)
 export function inked(word: T.Mesh): T.Mesh {
   const text = word.userData.word as string, u = (word.material as T.ShaderMaterial).uniforms, old = u.uMap.value.image as HTMLCanvasElement;
+  const key = text + '|' + old.width, had = inks.get(key); if (had) { u.uMap.value = had; return word; }   // (task SB3)
   const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = old.width; c.height = old.height;
-  g.font = '700 64px Trebuchet MS, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const x = c.width / 2, y = c.height / 2 + 3;
-  g.shadowColor = 'rgba(52,22,66,.95)'; g.shadowBlur = 15; g.fillStyle = 'rgb(52,22,66)'; for (let i = 0; i < 3; i++) g.fillText(text, x, y);
-  g.shadowBlur = 0; g.fillStyle = '#fff'; g.fillText(text, x, y);
-  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; u.uMap.value = tex; return word;
+  // (task SB3) in the town's own brush, as its letters and its speech are, not a page's typeface; drawn again if the face comes late
+  const tex = new T.CanvasTexture(c), face = '400 84px "Caveat Brush"', draw = () => { g.clearRect(0, 0, c.width, c.height);
+    g.font = face + ', Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const x = c.width / 2, y = c.height / 2 + 3, w = c.width - 30;
+    g.shadowColor = 'rgba(52,22,66,.95)'; g.shadowBlur = 15; g.fillStyle = 'rgb(52,22,66)'; for (let i = 0; i < 3; i++) g.fillText(text, x, y, w);
+    g.shadowBlur = 0; g.fillStyle = '#fff'; g.fillText(text, x, y, w); tex.needsUpdate = true; };
+  draw(); if (!document.fonts.check(face)) void document.fonts.ready.then(() => document.fonts.load(face)).then(draw).catch(() => { /* the fallback face stays */ });
+  tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; u.uMap.value = tex; inks.set(key, tex); /* (task SB3) */ return word;
 }
+
+/** (task SB3) the words that glow on things now, and how much of each the lens is shown: speech keeps off them (his line lay across "bird") */
+export const wordsUp = new Map<T.Object3D, { at: number; shown: number }>();
 
 type WordOn = { word: T.Mesh | null; at: T.Vector3; done: boolean };
 type Tried = { mode: string; vel: T.Vector3; home: T.Vector3; props: Record<string, number | undefined>; obj: T.Object3D };
@@ -40,9 +48,9 @@ export function quietSigns() {
       awake.set(S, k); return k;
     },
     /** how large a word is drawn, and how much of it is left, with the lens this near it */
-    byLens(word: T.Object3D, lens: T.Vector3): number {
-      const W = QUIET.word, d = word.position.distanceTo(lens); word.scale.setScalar(Math.max(.3, Math.min(1, d / W.full)));
-      return Math.max(0, Math.min(1, (d - W.gone) / (W.full * .7 - W.gone)));
+    byLens(word: T.Object3D, lens: T.Vector3, size = 1): number {   // (task SB3: `size`, its own scale: a word on its way to him is asked too)
+      const W = QUIET.word, d = word.position.distanceTo(lens); word.scale.setScalar(size * Math.max(.3, Math.min(1, d / W.full)));   // (task SB3)
+      const shown = Math.max(0, Math.min(1, (d - W.gone) / (W.full * .7 - W.gone))); wordsUp.set(word, { at: performance.now(), shown }); return shown;   // (task SB3)
     },
     /** he has come up against a place (`at`: he stands at it, `d` m off): true once each time he comes back to it */
     comes(id: string, at: boolean, d: number): boolean {

@@ -225,6 +225,8 @@ export function createZipMotion(o: {
     /** (task AN1) any clip acted over the locomotion (null: back to it) */
     act(name: string | null, opts: ActOpts = {}) { if (!name) endAct(opts.blend ?? .4); else if (act?.name !== name || act.done) startAct(name, opts); },
     get acting() { return { name: act?.name ?? pendingAct?.name ?? null, t: act?.t ?? 0, done: act?.done ?? false }; },
+    /** (task ZM1) how fast he goes now (m/s, smoothed) */
+    get speed() { return smooth; },   // (task ZM1)
     lookAt(w: T.Vector3 | null) { lookTarget = w ? w.clone() : null; },
     /** a teleport or a cut: the held feet let go */
     resetFeet() { footLock.reset(); },

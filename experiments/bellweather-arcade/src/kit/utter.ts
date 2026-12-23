@@ -10,7 +10,7 @@
 // version (a model making the look of an unknown thing) keeps this contract: the archetype
 // gives behaviour, the generator only the look.
 
-import { buildWordSpace, type WordSpaceSpec } from './word-space';
+import { buildWordSpace, plain, tidy /* (task WK1) */, type WordSpaceSpec } from './word-space';
 
 /** what a thing does: crosses a gap (span), lights (light), just stands (prop); since task D1 also: something to stand on or
  *  climb (climb: size is its top's height, m), something that carries (carry: size is how far, m; `moves` how), something
@@ -112,6 +112,8 @@ export interface DreamRules {
   };
   /** words it will not say: a phrase holding one makes nothing and is never shown */
   blocklist: string[];
+  /** (task WK1) the rest of the guard: what is stopped inside a word or as a phrase, what is innocent, what is stopped without a word */
+  guard?: GuardRules;   // (task WK1)
   /** a phrase starting with one of these takes a made thing back (the rest of the phrase names which) */
   unsay: string[];
   /** how many made things may stand at once (the oldest frays away for a new one) */
@@ -221,23 +223,101 @@ export interface FreeRead extends Made {
   empty: boolean;
   /** a blocked word was in it: nothing made, nothing shown */
   blocked: boolean;
+  /** (task WK1) blocked, and nothing at all is to be said or sounded about it */
+  quiet?: boolean;   // (task WK1)
   /** a take-back ("unsay tower"): the thing it names, if any */
   unsay: { thing: string | null } | null;
   /** the lexicon words it composed from, in order (after resolving) */
   said: string[];
 }
+/** (task WK1) one word of a phrase, or one name of several words, as it was heard */
+export interface ReadWord {   // (task WK1)
+  /** the word the game goes by: the lexicon's own spelling when it has one, else as she wrote it ("café", "हाथी", "ice cream"), one of them */
+  word: string;   // (task WK1)
+  /** the word of the space it means ("cafe", "elephant"); itself when the space has none */
+  means: string;   // (task WK1)
+  /** she wrote more than one: a plural, or the same picture several times (then `count` says how many) */
+  several: boolean; count: number;   // (task WK1)
+  /** the pieces of the line it covers (counted from 0; `to` is the one after) */
+  from: number; to: number;   // (task WK1)
+}   // (task WK1)
+// a picture (with its skin and its joiners), a flag, or a word in any script with its marks and an apostrophe inside  (task WK1)
+const PIECE = /\p{Extended_Pictographic}[\p{Emoji_Modifier}\ufe0f]*(?:\u200d\p{Extended_Pictographic}[\p{Emoji_Modifier}\ufe0f]*)*|\p{Regional_Indicator}{2}|[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d]*(?:[’'][\p{L}\p{M}\p{N}]+)*/gu;   // (task WK1)
+const PICTURE = /^[\p{Extended_Pictographic}\p{Regional_Indicator}]/u;   // (task WK1)
+/** (task WK1) the words of a phrase, each with what it means and whether it was several; a name of several words stays whole */
+export function readWords(spec: UtterSpec, text: string): ReadWord[] {   // (task WK1)
+  const d = spec.dream; if (!d) return [];   // (task WK1)
+  const space = spaceOf(d), pieces = [...text.normalize('NFC').matchAll(PIECE)].map(m => PICTURE.test(m[0]) ? m[0].replace(/[\p{Emoji_Modifier}\ufe0f\u200d]/gu, '') : tidy(m[0])).filter(Boolean), out: ReadWord[] = [];   // (task WK1)
+  // the lexicon's own word wins over how it was written, so a painted thing is found in any spelling  (task WK1)
+  const heard = (r: { word: string; shown: string; several: boolean }, from: number, to: number) => { out.push({ word: spec.lexicon[r.word] ? r.word : r.shown, means: r.word, several: r.several, count: 1, from, to }); };   // (task WK1)
+  for (let i = 0; i < pieces.length;) {   // (task WK1)
+    const p = pieces[i], last = out[out.length - 1];   // (task WK1)
+    let n = Math.min(space.longest, pieces.length - i), name = null as ReturnType<typeof space.joined>;   // (task WK1)
+    for (; n > 1; n--) if ((name = space.joined(pieces.slice(i, i + n)))) break;   // (task WK1)
+    if (name) { heard(name, i, i + n); i += n; continue; }   // (task WK1)
+    const alias = d.aliases && Object.hasOwn(d.aliases, p) ? d.aliases[p] : null, r = space.read(p);   // (task WK1)
+    if (last && PICTURE.test(p) && pieces[i - 1] === p) { last.count++; last.several = true; last.to = i + 1; }   // (task WK1)
+    else if (alias) out.push({ word: alias, means: alias, several: r.several, count: 1, from: i, to: i + 1 });   // (task WK1)
+    else heard(r, i, i + 1);   // (task WK1)
+    i++;   // (task WK1)
+  }   // (task WK1)
+  return out;   // (task WK1)
+}   // (task WK1)
 /** the words of a phrase as the space spells them (aliases applied; empty pieces dropped) */
-export function freeWords(spec: UtterSpec, text: string): string[] {
-  const d = spec.dream; if (!d) return [];
-  const space = spaceOf(d);
-  return text.split(/[^A-Za-z0-9’']+/).map(w => w.toLowerCase().replace(/[’']/g, '')).filter(Boolean).map(w => d.aliases?.[w] ?? space.normal(w));
+export function freeWords(spec: UtterSpec, text: string): string[] { return readWords(spec, text).map(r => r.word); }   // (task WK1)
+
+/** (task WK1) the guard's rules, beside the plain list (`blocklist`: whole words). In a phrase each place may hold several words, parted by "|" */
+export interface GuardRules {   // (task WK1)
+  /** stopped wherever it stands inside a word */
+  inside: string[];   // (task WK1)
+  /** stopped as words standing together */
+  phrases: string[];   // (task WK1)
+  /** words and phrases that hold a stopped word and are innocent */
+  innocent: string[];   // (task WK1)
+  /** stopped too, and nothing is to be said about it (words and phrases) */
+  quiet: string[];   // (task WK1)
+  /** false: the quiet ones are answered like any stopped word */
+  silent?: boolean;   // (task WK1)
 }
+// letters of other alphabets that pass for Latin ones, and the figures and signs written for letters  (task WK1)
+const ALIKE: Record<string, string> = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', і: 'i', к: 'k', м: 'm', т: 't', н: 'h', в: 'b', ο: 'o', α: 'a', ι: 'i', ν: 'v', ρ: 'p' };   // (task WK1)
+const SIGNS: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i', '+': 't' };   // (task WK1)
+const guards = new WeakMap<DreamRules, (text: string) => 'stopped' | 'quiet' | null>();   // (task WK1)
+function buildGuard(spec: UtterSpec, d: DreamRules) {   // (task WK1)
+  const G = d.guard, whole = new Set(d.blocklist), inside = G?.inside ?? [], fillers = new Set(d.fillers), space = spaceOf(d);   // (task WK1)
+  const slots = (list: string[] = []) => list.map(p => p.split(' ').map(x => x.split('|')));   // (task WK1)
+  const phrases = slots(G?.phrases), quiet = slots(G?.quiet), innocent = slots(G?.innocent);   // (task WK1)
+  const at = (ts: string[], p: string[][], i: number) => i + p.length <= ts.length && p.every((alts, k) => alts.includes(ts[i + k]));   // (task WK1)
+  const holds = (ts: string[], ps: string[][][]) => ts.some((_, i) => ps.some(p => at(ts, p, i)));   // (task WK1)
+  const badWord = (w: string) => whole.has(w) || whole.has(w.replace(/[sz]$/, '')) || inside.some(b => w.includes(b));   // (task WK1)
+  /** what a piece may have been written for: figures as letters, a letter held down */
+  const forms = (t: string) => {   // (task WK1)
+    const all = new Set([t]);   // (task WK1)
+    if (/\p{L}/u.test(t) && /[0-9@$!|+]/.test(t)) for (const one of ['i', 'l']) all.add([...t].map(c => c === '1' ? one : SIGNS[c] ?? c).join(''));   // (task WK1)
+    for (const f of [...all]) if (/(.)\1\1/u.test(f)) { all.add(f.replace(/(.)\1{2,}/gu, '$1')); all.add(f.replace(/(.)\1{2,}/gu, '$1$1')); }   // (task WK1)
+    return [...all];   // (task WK1)
+  };   // (task WK1)
+  /** a piece with stars in it ("f*ck") stands for any stopped word it fits */
+  const starred = (t: string) => { if (!/[*#]/.test(t) || (t.match(/\p{L}/gu) ?? []).length < 2) return false; const r = new RegExp('^' + t.replace(/[^\p{L}\p{N}*#]/gu, '').replace(/[*#]/g, '.') + 's?$', 'u'); return [...whole, ...inside].some(b => b.length > 3 && r.test(b)); };   // (task WK1)
+  return (text: string): 'stopped' | 'quiet' | null => {   // (task WK1)
+    const raw = (text.normalize('NFKC').toLowerCase().replace(/[\u200b-\u200d\u2060\u00ad\ufeff'’]/g, '').match(/[\p{L}\p{M}\p{N}\p{Extended_Pictographic}@$!|+*#\u5350\u534d]+/gu) ?? []).map(t => t.replace(/[!|+*#]+$/, '') || t);   // (task WK1)
+    const ts = raw.map(t => plain(/\p{Script=Latin}/u.test(t) ? [...t].map(c => ALIKE[c] ?? c).join('') : t));   // (task WK1)
+    if (holds(ts, quiet)) return 'quiet';   // (task WK1)
+    const safe = ts.map(() => false); ts.forEach((_, i) => { for (const p of innocent) if (at(ts, p, i)) p.forEach((_x, k) => { safe[i + k] = true; }); });   // (task WK1)
+    if (ts.some((t, i) => !safe[i] && (forms(t).some(badWord) || starred(t))) || holds(ts, phrases)) return 'stopped';   // (task WK1)
+    // a word spelt out letter by letter, or cut in two where neither half is a word  (task WK1)
+    for (let i = 0; i < ts.length; i++) { let j = i; while (j < ts.length && [...ts[j]].length === 1) j++; if (j - i >= 3 && forms(ts.slice(i, j).join('')).some(badWord)) return 'stopped'; if (j > i) i = j - 1; }   // (task WK1)
+    const word = (t: string) => fillers.has(t) || space.has(space.normal(t));   // (task WK1)
+    for (let i = 0; i + 1 < ts.length; i++) if (!safe[i] && !safe[i + 1] && ts[i].length + ts[i + 1].length < 10 && !word(ts[i]) && !word(ts[i + 1]) && badWord(ts[i] + ts[i + 1])) return 'stopped';   // (task WK1)
+    return null;   // (task WK1)
+  };   // (task WK1)
+}   // (task WK1)
+/** (task WK1) what the guard says to a phrase: nothing (null), stopped, or stopped and nothing said about it */
+export function guardOf(spec: UtterSpec, text: string): 'stopped' | 'quiet' | null {   // (task WK1)
+  const d = spec.dream; if (!d) return null; let g = guards.get(d); if (!g) guards.set(d, g = buildGuard(spec, d)); return g(text);   // (task WK1)
+}   // (task WK1)
 /** a phrase holds a blocked word (checked before anything of it is shown) */
-export function isBlocked(spec: UtterSpec, text: string): boolean {
-  const d = spec.dream; if (!d) return false;
-  const bad = new Set(d.blocklist), squash = text.toLowerCase().replace(/[^a-z]/g, '');
-  return freeWords(spec, text).some(w => bad.has(w) || bad.has(w.replace(/(ing|ed|er|s)$/, ''))) || d.blocklist.some(b => b.length >= 5 && squash.includes(b));
-}
+export function isBlocked(spec: UtterSpec, text: string): boolean { return guardOf(spec, text) !== null; }   // (task WK1)
 const spaces = new WeakMap<DreamRules, ReturnType<typeof buildWordSpace>>();
 /** the word space of a spec's dream rules (built once) */
 export function spaceOf(d: DreamRules) { let s = spaces.get(d); if (!s) { s = buildWordSpace(d.vectors); spaces.set(d, s); } return s; }
@@ -265,7 +345,7 @@ function describe(spec: UtterSpec, words: FreeWord[], rules: NonNullable<DreamRu
       continue;
     }
     if (w.read !== 'known' && w.read !== 'resolved') continue;
-    const key = w.as ?? w.word, part = spec.lexicon[key];
+    const key = w.as ?? w.word, part = spec.lexicon[key]; if (!part) continue;   // (task WK1: a word with a nature and nothing to build from)
     if (linked && target && (part.kind !== 'thing' || canModify(key, target))) {
       // Keep the material beside its noun in "a rope bridge that glows".
       const compound = head > 0 && canModify(result[head - 1], target);
@@ -290,8 +370,11 @@ export function readFree(spec: UtterSpec, text: string, o: { site?: SiteSpec; kn
   const d = spec.dream!;
   const site: SiteSpec = o.site ?? { id: 'open', asks: '', need: { archetype: 'any' }, words: [], slots: d.slots, memory: d.memory };
   const none = (extra: Partial<FreeRead>): FreeRead => ({ ...compose(spec, [], [], site), words: [], empty: false, blocked: false, unsay: null, said: [], ...extra });
-  if (isBlocked(spec, text)) return none({ blocked: true });
-  const all = freeWords(spec, text);
+  const guard = guardOf(spec, text); if (guard) return none({ blocked: true, quiet: guard === 'quiet' && spec.dream?.guard?.silent !== false });   // (task WK1)
+  // (task WK1) one entry for each word of the line as its chunks read alone (the typing marks count so): a name of two words has two, the second a `rest`
+  const heard = readWords(spec, text), rows: { r: ReadWord; rest: boolean }[] = []; let at = 0;   // (task WK1)
+  for (const chunk of text.split(/\s+/).filter(Boolean)) for (const s of readWords(spec, chunk)) { const r = heard.find(h => h.from <= at && at < h.to); if (r) rows.push({ r, rest: rows.some(x => x.r === r) }); at += s.to - s.from; }   // (task WK1)
+  const all = rows.map(x => x.r.word);   // (task WK1)
   if (!all.length) return none({ empty: true });
   const space = spaceOf(d), filler = new Set(d.fillers);
   // a take-back: the rest names which thing (resolved as any word is)
@@ -304,17 +387,19 @@ export function readFree(spec: UtterSpec, text: string, o: { site?: SiteSpec; kn
   // what it can make from: the lexicon words it knows
   const makeable = [...o.known].filter(w => spec.lexicon[w]);
   const descriptions = o.site ? undefined : d.descriptions;
-  const words: FreeWord[] = all.map((raw, i) => {
+  const words: (FreeWord & { rest?: boolean })[] = all.map((raw, i): FreeWord & { rest?: boolean } => {   // (task WK1: rest)
     const w = descriptions && Object.hasOwn(descriptions.forms, raw) ? descriptions.forms[raw] : raw;
     const fell = !keep[i], fresh = !o.known.has(w);
     if (filler.has(w)) return { raw, word: w, read: 'filler', fell, fresh: false };
     if (spec.lexicon[w] && !fresh) return { raw, word: w, read: 'known', fell, fresh };
-    if (!space.has(w)) return { raw, word: w, read: 'nonsense', fell, fresh: true };
-    const near = space.nearest(w, makeable);
+    const m = space.normal(w), rest = rows[i].rest;   // (task WK1: as she wrote it, and what it means)
+    if (!space.has(m)) return { raw, word: w, read: 'nonsense', fell, fresh: true };   // (task WK1)
+    const near = space.nearest(m, makeable);   // (task WK1)
+    if ((!near || near.score < d.minScore) && space.kind(m)) return { raw, word: w, read: 'known', fell, fresh, rest };   // (task WK1: it has a nature of its own, with nothing painted near it)
     if (!near || near.score < d.minScore) return { raw, word: w, read: 'unknown', fell, fresh };
-    return { raw, word: w, read: 'resolved', as: near.word, score: near.score, fell, fresh };
+    return { raw, word: w, read: 'resolved', as: near.word, score: near.score, fell, fresh, rest };   // (task WK1: rest)
   });
-  const said = descriptions ? describe(spec, words, descriptions) : words.filter(x => !x.fell && (x.read === 'known' || x.read === 'resolved')).map(x => x.as ?? x.word);
+  const said = descriptions ? describe(spec, words.filter(x => !x.rest) /* (task WK1) */, descriptions) : words.filter(x => !x.fell && !x.rest /* (task WK1) */ && (x.read === 'known' || x.read === 'resolved')).map(x => x.as ?? x.word);
   const forgotten = words.filter(x => x.fell).map(x => x.word);
   return { ...compose(spec, said, forgotten, site, descriptions), words, empty: false, blocked: false, unsay: null, said };
 }

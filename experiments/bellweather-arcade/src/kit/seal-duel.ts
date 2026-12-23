@@ -7,6 +7,9 @@
 //   - it has nothing to follow the air's last word with: it stumbles and the player wins, unless the exchange
 //     `overrides`, when it talks over the interruption and carries on with its own sentence;
 //   - the player says one of the exchange's answers first: the player wins ("answered").
+// (task TS4, D1222-06) Talking over an interruption it goes on from its OWN last word, by what it has read by then: heard often enough, "stays open"
+// is what follows "stays". The join itself (the interruption's end, then its word) teaches it nothing: learnt, "open" led back to the start of its
+// sentence and an exchange went round for minutes. A speaker who has said `LOST` words more than its sentence holds has lost the thread and stumbles.
 // The player can only say what their own engine offers (the game decides that: kit/inward-rules.ts).
 import { createNgram, type Ngram } from './ngram';
 import { readable, wordsOf } from './inward-rules';
@@ -20,6 +23,7 @@ export function createSealDuel(o: { reads: string; zip: Ngram; ribbonLen: number
   const air: string[] = o.air ?? [];
   let X: Exchange | null = null, said = 0, pi = 0, outcome: Outcome | null = null, last: string | null = null;
   const push = (w: string) => { air.push(w); while (air.length > o.ribbonLen) air.shift(); };
+  let own: string | null = null; const LOST = 3;   // (task TS4) its own last word in this exchange
   /** a pair heard in the air: both read it */
   const pair = (a: string | undefined, b: string) => { if (!a) return; const t = a + ' ' + b; seal.read(t); o.zip.read(t); };
   const api = {
@@ -33,15 +37,17 @@ export function createSealDuel(o: { reads: string; zip: Ngram; ribbonLen: number
       if (said < X.opens.length) return X.opens[said];
       const g = api.ghosts(1)[0]?.word ?? null;
       if (g) return g;
+      if (X.overrides && own) { const t = seal.suggest([own], 1, 1)[0]?.word; if (t) return t; }   // (task TS4)
       return X.overrides ? X.path[Math.min(pi, X.path.length - 1)] : null;
     },
-    begin(x: Exchange) { X = x; said = 0; pi = 0; outcome = null; last = null; },
+    begin(x: Exchange) { own = null; /* (task TS4) */ X = x; said = 0; pi = 0; outcome = null; last = null; },
     /** its beat: it says its next word (or stumbles). Returns the outcome if the exchange ended. */
     beat(): Outcome | null {
       if (!X || outcome) return outcome;
-      const w = api.next();
+      const w = said >= X.path.length + LOST ? null : api.next();   // (task TS4)
       if (!w) { outcome = 'stumbled'; last = null; return outcome; }
-      pair(air[air.length - 1], w); push(w); said++; last = w;
+      const c = air[air.length - 1], follows = c === own || (said >= X.opens.length && api.ghosts(1)[0]?.word === w);   // (task TS4)
+      if (follows) pair(c, w); else if (c) o.zip.read(c + ' ' + w); push(w); said++; last = own = w;   // (task TS4)
       if (X.path[pi] === w) pi++;
       if (w === X.threat) outcome = 'threat';
       else if (!X.path.includes(w)) outcome = 'turned';

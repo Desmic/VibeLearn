@@ -23,6 +23,34 @@ export interface MakeOpts { anchor?: T.Vector3 }
 /** a made thing's live loop, after its moment: t = seconds since it was made; return false to remove it */
 type Live = (obj: T.Object3D, t: number, dt: number) => boolean | void;
 const lam = (c: string) => new T.MeshLambertMaterial({ color: c });
+// (task AS1) cut from flat planes, as the painted town is: the hue is the material's (a colour word can turn it), the light and dark are in the vertices
+const flatPaint = (c: string) => new T.MeshLambertMaterial({ color: c, vertexColors: true, flatShading: true, side: T.DoubleSide });   // (task AS1)
+/** (task AS1) triangles gathered into one geometry: points and a colour for each triangle */
+function planes(tris: { p: number[][]; c: T.Color }[]) {   // (task AS1)
+  const P = new Float32Array(tris.length * 9), C = new Float32Array(tris.length * 9), g = new T.BufferGeometry();
+  tris.forEach((t, i) => t.p.forEach((v, j) => { P.set(v, i * 9 + j * 3); C.set([t.c.r, t.c.g, t.c.b], i * 9 + j * 3); }));
+  g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
+}
+/** (task AS1) a flower's head, w across from its heart to a tip: two rings of folded petals, the inner ones standing up */
+function blossom(w: number, n: number) {   // (task AS1)
+  const tris: { p: number[][]; c: T.Color }[] = [], grey = (v: number) => new T.Color(v, v, v);
+  for (const [k, len, rise, shade] of [[n, 1, .16, .82], [n - 1, .66, .5, 1]] as const) for (let i = 0; i < k; i++) {
+    const a = (i + (k === n ? 0 : .5)) / k * Math.PI * 2, half = Math.PI / k * 1.05, at = (r: number, da: number, y: number) => [Math.cos(a + da) * r * w * len, y * w, Math.sin(a + da) * r * w * len];
+    const o = at(.08, 0, 0), l = at(.62, -half * .8, rise + .1), r = at(.62, half * .8, rise + .1), m = at(.6, 0, rise - .06), tip = at(1, 0, rise * 1.1 - (k === n ? .1 : 0));
+    tris.push({ p: [o, l, m], c: grey(shade * .72) }, { p: [o, m, r], c: grey(shade * .56) }, { p: [l, tip, m], c: grey(shade) }, { p: [m, tip, r], c: grey(shade * .84) });
+  }
+  return planes(tris);
+}
+/** (task AS1) the parts that stay their own colours: a leaning stem, its folded leaves, and the flower's gold heart */
+function stalk(h: number, r: number, lean: number, w: number, leaves: number, rng: () => number) {   // (task AS1)
+  const tris: { p: number[][]; c: T.Color }[] = [], g1 = new T.Color('#2f7d5a'), g2 = new T.Color('#63b35c'), g3 = new T.Color('#1f5a55'), gold = new T.Color('#ffc94a'), amber = new T.Color('#e0862c');
+  const at = (k: number) => [lean * h * k * k, h * k, 0];
+  for (let s = 0; s < 3; s++) for (let i = 0; i < 4; i++) { const p = at(s / 3), q = at((s + 1) / 3), c = (j: number, o: number[]) => [o[0] + Math.cos(j * Math.PI / 2) * r, o[1], Math.sin(j * Math.PI / 2) * r]; const col = i % 2 ? g1 : g3; tris.push({ p: [c(i, p), c(i, q), c(i + 1, p)], c: col }, { p: [c(i + 1, p), c(i, q), c(i + 1, q)], c: col }); }
+  for (let i = 0; i < leaves; i++) { const o = at(.12 + i * .16), a = i * 2.4 + rng(), L = w * (1.05 - i * .12), d = (u: number, v: number, y: number) => [o[0] + (Math.cos(a) * u - Math.sin(a) * v) * L, o[1] + y * L, (Math.sin(a) * u + Math.cos(a) * v) * L];
+    const b = d(0, 0, 0), m = d(.55, 0, .42), l = d(.5, -.26, .56), k = d(.5, .26, .56), tip = d(1.1, 0, .5); tris.push({ p: [b, l, m], c: g2 }, { p: [b, m, k], c: g1 }, { p: [l, tip, m], c: g2 }, { p: [m, tip, k], c: g3 }); }
+  const t = at(1), n = 6, R = w * .2; for (let i = 0; i < n; i++) { const c = (j: number, rr: number, y: number) => [t[0] + Math.cos(j / n * Math.PI * 2) * rr + y * .34, t[1] + y, Math.sin(j / n * Math.PI * 2) * rr]; tris.push({ p: [c(i, R, w * .16), [t[0] + w * .13, t[1] + w * .4, 0], c(i + 1, R, w * .16)], c: gold }, { p: [t, c(i, R, w * .16), c(i + 1, R, w * .16)], c: amber }); }
+  return planes(tris);
+}
 export const MAKERS: Record<string, Maker> = {
   // a round loaf, scored on top, warm from the oven
   loaf: () => {
@@ -32,20 +60,21 @@ export const MAKERS: Record<string, Maker> = {
     g.userData.size = 1.6;
     return g;
   },
-  // flowers coming up in a bed, one after another, then nodding in the breeze
+  // (task AS1) one tall flower with smaller ones round its foot. Built full grown, so it is there for a caller that never runs its live
+  // loop; the live loop starts the growing itself (one after another, then nodding), and lifts them onto a bed's earth
   bloom: rng => {
-    const g = new T.Group(), cols = ['#ff8fb1', '#ffd36b', '#b98cff', '#ffffff', '#ff9e6b'];
-    for (let i = 0; i < 14; i++) {
-      const a = i / 14 * Math.PI * 2 + rng() * .4, r = .1 + rng() * .56, f = new T.Group(); f.position.set(Math.cos(a) * r, .26 - r * .14, Math.sin(a) * r * .66);
-      const h = .26 + rng() * .2;
-      const stem = new T.Mesh(new T.CylinderGeometry(.012, .014, h, 5), lam('#4f9a4a')); stem.position.y = h / 2; f.add(stem);
-      const leaf = new T.Mesh(new T.SphereGeometry(.04, 6, 4), lam('#5daa52')); leaf.scale.set(1.6, .35, .7); leaf.position.set(.03, h * .4, 0); f.add(leaf);
-      const head = new T.Mesh(new T.SphereGeometry(.085, 10, 6), lam(cols[i % cols.length])); head.scale.y = .55; head.position.y = h + .02; f.add(head);
-      f.userData.delay = i * .045 + rng() * .05; f.userData.ph = rng() * 6; f.scale.setScalar(.01);   // (the first open at once, the bed full in ~0.8 s: run 46 saw it late)
-      g.add(f);
+    const g = new T.Group(), cols = ['#ff6f61', '#ffb84d', '#a987ff', '#ff86b4', '#fff0d6', '#ff8f5a'];   // (task AS1)
+    for (let i = 0; i < 9; i++) {   // (task AS1)
+      const hero = i === 0, a = i * 2.4 + rng() * .5, r = hero ? 0 : .2 + .34 * Math.sqrt(i / 8), f = new T.Group(); f.position.set(Math.cos(a) * r, 0, Math.sin(a) * r * .8);   // (task AS1)
+      const h = hero ? .86 : .24 + rng() * .24 + (.56 - r) * .3, w = hero ? .3 : .12 + rng() * .05, lean = hero ? .1 : .16;   // (task AS1)
+      const greens = new T.Mesh(stalk(h, hero ? .02 : .011, lean, w, hero ? 4 : 2, rng), flatPaint('#ffffff')); greens.userData.keep = true; f.add(greens);   // (task AS1)
+      const head = new T.Mesh(blossom(w, hero ? 8 : 6), flatPaint(cols[i % cols.length])); head.position.set(lean * h, h, 0); head.rotation.set(rng() * .5 - .25, rng() * 6, -.35); f.add(head);   // (task AS1)
+      f.userData.delay = i * .06 + rng() * .05; f.userData.ph = rng() * 6; g.add(f);   // (task AS1)
     }
     g.userData.size = 1; g.userData.moment = 'grow';
-    g.userData.live = ((o, t) => { for (const f of o.children) { const k = T.MathUtils.clamp((t - f.userData.delay) / .35, 0, 1), x = k - 1; f.scale.setScalar(Math.max(.01, 1 + 2.7 * x ** 3 + 1.7 * x ** 2)); f.rotation.z = Math.sin(t * 1.6 + f.userData.ph) * .07 * k; } }) as Live;
+    let up = false;   // (task AS1)
+    g.userData.live = ((o, t) => { if (!up) { up = true; for (const f of o.children) f.position.y += .24; }   // (task AS1)
+      for (const f of o.children) { const k = T.MathUtils.clamp((t - f.userData.delay) / .35, 0, 1), x = k - 1; f.scale.setScalar(Math.max(.01, 1 + 2.7 * x ** 3 + 1.7 * x ** 2)); f.rotation.z = Math.sin(t * 1.6 + f.userData.ph) * .07 * k; } }) as Live;
     return g;
   },
   // a diamond kite on a string from the rail it was said at, climbing out into the wind and riding it
@@ -239,6 +268,41 @@ export interface PartSpec {
   n?: number; step?: [number, number, number];
   flat?: boolean; op?: number;
 }
+// ── (task AS1) things with parts that move: a model made of named parts, each with its pivot at its joint, stirred by data ──
+/** (task AS1) one named part and how it swings about its own axis (radians), or slides along it (metres), added to the pose it was modelled in */
+export interface PartMove {
+  part: string; axis: 'x' | 'y' | 'z'; slide?: boolean;
+  /** how far each way while still and at full speed; beats a second while still and at full speed */
+  rest: number; go: number; hz: number; goHz: number;
+  /** where in the beat it is, in turns (a chain's links each a little later) */
+  at?: number;
+  /** held this far round while still and while going */
+  lean?: number; goLean?: number;
+}
+/** (task AS1) a thing's moving parts; `full`: the speed (m/s) at which the going motion is whole */
+export interface MadeMoves { full: number; parts: PartMove[] }
+/** (task AS1) what the caller knows of the thing now: seconds since it was made, m/s, its mode, its own offset in the beat (radians) */
+export interface StirState { t: number; speed: number; mode?: string; phase?: number }
+interface Stir { t: number; k: number; parts: { m: PartMove; o: T.Object3D; turns: number }[]; rest: Map<T.Object3D, { p: T.Vector3; r: T.Euler }> }   // (task AS1)
+const stirs = new WeakMap<T.Object3D, Stir>();   // (task AS1: not in userData, which clone() copies as JSON)
+/** (task AS1) move a made thing's named parts for this moment. Something else carrying or sending it ('owned') reads speed 0: it is going, not still */
+export function stirMade(obj: T.Object3D, moves: MadeMoves | undefined, s: StirState) {
+  if (!moves) return;
+  let S = stirs.get(obj);
+  if (!S) {
+    const rest: Stir['rest'] = new Map(), parts: Stir['parts'] = [], turns = (s.phase ?? 0) / (Math.PI * 2);
+    for (const m of moves.parts) { const o = obj.getObjectByName(m.part); if (!o) continue; if (!rest.has(o)) rest.set(o, { p: o.position.clone(), r: o.rotation.clone() }); parts.push({ m, o, turns: turns + (m.at ?? 0) }); }
+    stirs.set(obj, S = { t: s.t, k: 0, parts, rest });
+  }
+  const dt = Math.min(.1, Math.max(0, s.t - S.t)); S.t = s.t;
+  const want = s.mode === 'owned' ? 1 : Math.min(1, s.speed / Math.max(.01, moves.full)); S.k += (want - S.k) * Math.min(1, dt * 5);
+  for (const [o, r] of S.rest) { o.position.copy(r.p); o.rotation.copy(r.r); }
+  for (const q of S.parts) {
+    const m = q.m, mix = (a: number, b: number) => a + (b - a) * S!.k; q.turns += dt * mix(m.hz, m.goHz);   // (the beat is added up, so a change of pace never jumps)
+    const v = mix(m.lean ?? 0, m.goLean ?? m.lean ?? 0) + mix(m.rest, m.go) * Math.sin(q.turns * Math.PI * 2);
+    if (m.slide) q.o.position[m.axis] += v; else q.o.rotation[m.axis] += v;
+  }
+}
 /** what a material word does to every part that is not `keep` */
 export interface MatLook { color?: string; opacity?: number; flat?: boolean; emissive?: number }
 
@@ -272,4 +336,19 @@ export function buildParts(parts: PartSpec[], o: { colour?: string | null; mat?:
     }
   }
   return g;
+}
+
+/** (task AS1) A colour word on a painted model: the model's hue moves to the word's, but its painted planes carry the old hue as well (a dragon's shadows are
+ *  wine, so a blue one came out plum). This gives the planes back as light and dark, with a fifth of their colour left. One copy a geometry. */
+const grey = new WeakMap<T.BufferGeometry, T.BufferGeometry>();   // (task AS1)
+export function lightOnly(geo: T.BufferGeometry): T.BufferGeometry {   // (task AS1)
+  const had = grey.get(geo), c = geo.getAttribute('color'); if (had || !c) return had ?? geo;
+  const out = geo.clone(), a = new Float32Array(c.count * 3);
+  for (let i = 0; i < c.count; i++) { const r = c.getX(i), g = c.getY(i), b = c.getZ(i), l = r * .3 + g * .55 + b * .15; a[i * 3] = l + (r - l) * .2; a[i * 3 + 1] = l + (g - l) * .2; a[i * 3 + 2] = l + (b - l) * .2; }
+  out.setAttribute('color', new T.BufferAttribute(a, 3)); grey.set(geo, out); return out;
+}
+
+/** (task AS1) Where a made thing is sat on, in the world: its own `Seat` point, whatever size it has just now. False: it has none. */
+export function seatOf(obj: T.Object3D, out: T.Vector3): boolean {   // (task AS1)
+  const q = obj.getObjectByName('Seat'); if (!q) return false; q.updateWorldMatrix(true, false); out.setFromMatrixPosition(q.matrixWorld); return true;
 }

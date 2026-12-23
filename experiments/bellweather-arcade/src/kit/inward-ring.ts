@@ -102,8 +102,11 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
   const hits = (a: Rect, b: Rect, m = .006) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
   const litWidth = (w: string) => ghosts.get(w)?.w.widthAt(1) ?? w.length * .5;
   const world = (x: number, y: number) => board.localToWorld(new T.Vector3(x, y, 0));
+  let written: Rect | null = null;   // (task SB3)
   const api = {
     root,
+    /** (task SB3) where something else is being read behind the ribbon (a box of the frame, -.5 .. +.5): a spent pearl goes out over it */
+    set written(b: Rect | null) { written = b; },
     /** 0 closed .. 1 open */
     get openness() { return k; },
     /** draw it round `centre` (his feet); `open` fades it in or out */
@@ -135,7 +138,8 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
         last = a; if (age === 0) newest = key; e.seen = frame;
         const m = Math.min(1, dt * 6), fade = 1 - .6 * age / o.ribbonLen; e.a += (a - e.a) * m; e.x += (lx - e.x) * m; e.y += (ly - e.y) * m; e.f += (f - e.f) * m; e.o += ((show ? 1 : 0) - e.o) * m;
         e.p.position.set(Math.cos(e.a) * R, Math.sin(e.a) * R, 0); const beat = r.mine ? 1 + .06 * Math.sin(clock * 2.4 + r.id) : 1; e.p.scale.setScalar(P * (e.own ? 2 : 1.7) * (age ? 1 : 1.25) * beat * ease);   // (task UI1, D1222-03: a word that no longer matters goes quieter, not smaller: at 390 px high an old pearl was 12 px)
-        (e.p.material as T.MeshBasicMaterial).opacity = ease * (r.old ? .58 /* (task UI1) */ : r.mine ? .55 + .45 * r.inner : fade);
+        const px = (e.p.position.x + cx) / wv, py = e.p.position.y + cy, over = !!written && r.old && px > written.x0 && px < written.x1 && py > written.y0 && py < written.y1;   // (task SB3, AV5 C: the old pearls ran through the seal's last row)
+        (e.p.material as T.MeshBasicMaterial).opacity = ease * (over ? 0 /* (task SB3) */ : r.old ? .58 /* (task UI1) */ : r.mine ? .55 + .45 * r.inner : fade);
         e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = ease * e.o * (.55 + .45 * fade); e.w.mesh.visible = e.o > .02;
       }
       for (const [key, e] of beads) if (e.seen !== frame) { e.o -= dt * 2.5; (e.p.material as T.MeshBasicMaterial).opacity = Math.max(0, Math.min((e.p.material as T.MeshBasicMaterial).opacity, e.o)); e.w.mat.opacity = Math.max(0, Math.min(e.w.mat.opacity, e.o)); if (e.o <= 0) { e.p.removeFromParent(); (e.p.material as T.Material).dispose(); e.w.dispose(); beads.delete(key); } }

@@ -18,7 +18,7 @@ export function createLensGlide(cam: T.PerspectiveCamera, subject: () => T.Vecto
   const seen = { off: new T.Vector3(), dir: new T.Vector3(0, 0, -1), fov: cam.fov, ok: false };   // the picture last drawn
   const from = { off: new T.Vector3(), dir: new T.Vector3(0, 0, -1), fov: cam.fov }, own = { p: new T.Vector3(), q: new T.Quaternion(), fov: cam.fov, laid: 0 /* (task CM1) the field of view laid over it */ }, was = new T.Vector3();
   const dir = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), v = new T.Vector3();
-  let k = 1, secs = 1, up = 0, laid = false, hurry = 1, turn = 0 /* (task CM1) the way round, chosen on the first frame */, fresh = false, rate = 0, nearK = 1; const c = new T.Vector3();
+  let k = 1, secs = 1, up = 0, laid = false, hurry = 1, turn = 0 /* (task CM1) the way round, chosen on the first frame */, fresh = false, rate = 0, nearK = 1, swing = 0 /* (task CM2) the turn round the subject still to make in all, rad, unwrapped */; const c = new T.Vector3();
   const note = () => { seen.off.copy(cam.position).sub(subject()); cam.getWorldDirection(seen.dir); seen.fov = cam.fov; seen.ok = true; };
   /** what a lens looks at: the point on its line as far off as the subject is */
   const aim = (out: T.Vector3, off: T.Vector3, d: T.Vector3) => out.copy(off).addScaledVector(d, Math.max(1, Math.hypot(off.x, off.z)) / Math.max(.35, Math.hypot(d.x, d.z)));
@@ -38,18 +38,25 @@ export function createLensGlide(cam: T.PerspectiveCamera, subject: () => T.Vecto
     after(dt: number) {
       if (k < 1) k = Math.min(1, k + dt * hurry / secs);
       if (k >= 1) { note(); return false; }
-      const z = subject(); if (Math.hypot(z.x - was.x, z.z - was.z) > .4) hurry = opts.haste ?? 2.5;   // (a player who walks wants their own view)
+      const z = subject(); if (Math.hypot(z.x - was.x, z.z - was.z) > .4) hurry = opts.haste ?? (rate > 0 ? 1.4 : 2.5) /* (task CM2: a move with a turn speed kept it only until he took a step: 250 degrees a second) */;   // (a player who walks wants their own view)
       own.p.copy(cam.position); own.q.copy(cam.quaternion); own.fov = cam.fov; laid = true;
+      // (task CM2, CR3b-01) the end has been carried so far round (the player drags) that the way chosen is no longer sense: a new glide from the picture as it is
+      if (!fresh && Math.abs(swing) > 4.4) { from.off.copy(seen.off); from.dir.copy(seen.dir); from.fov = seen.fov; k = 0; fresh = true; }
       const e = k * k * k * (k * (k * 6 - 15) + 10), o = v.copy(cam.position).sub(z); cam.getWorldDirection(dir);
       aim(a, from.off, from.dir); aim(b, o, dir); a.lerp(b, e);
       const h0 = Math.atan2(from.off.x, from.off.z), h1 = Math.atan2(o.x, o.z), short = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0));
       // (task CM1) the first frame: the way round (the longer one when the shorter is blocked and it is not much longer), and how long the turn needs
+      const first = fresh;   // (task CM2)
       if (fresh) { fresh = false; const r0 = Math.hypot(from.off.x, from.off.z), r1 = Math.hypot(o.x, o.z), long = short - Math.sign(short || 1) * Math.PI * 2;
         const cost = (w: number) => { let s = Math.abs(w); for (let i = 1; i < 8; i++) { const u = i / 8, q = h0 + w * u, rr = r0 + (r1 - r0) * u; s += (opts.cost?.(c.set(z.x + Math.sin(q) * rr, z.y + from.off.y + (o.y - from.off.y) * u, z.z + Math.cos(q) * rr)) ?? 0); } return s; };
         turn = opts.cost && Math.abs(long) < Math.abs(short) * 1.9 && cost(long) < cost(short) ? Math.sign(long) : Math.sign(short);
         if (rate > 0) secs = Math.max(secs, Math.abs(turn === Math.sign(short) ? short : long) * 57.3 * 1.875 / rate); }
-      // (the end moves while the lens is on its way: the way round stays the one chosen, unless the end has come round to the start)
-      const h = h0 + (Math.sign(short) === turn || Math.abs(short) < .5 ? short : short + turn * Math.PI * 2) * e;
+      // (the end moves while the lens is on its way: the way round stays the one chosen. (task CM2, CR3b-01) the turn follows the end from frame to frame, never
+      // worked out anew: a drag that took the end past the start sent the lens nearly a full circle round him, up to 130 degrees of it in one frame)
+      if (first) swing = Math.sign(short) === turn || Math.abs(short) < .01 ? short : short + turn * Math.PI * 2; else swing += Math.atan2(Math.sin(short - swing), Math.cos(short - swing));
+      // (task CM2, AV5 P 85) the end is often not there yet on the first frame (a shot that begins a frame later): the time the turn needs is reckoned again while the move begins
+      if (rate > 0 && k < .4) { const need = Math.abs(swing) * 57.3 * 1.875 / rate; if (need > secs) secs = need; }
+      const h = h0 + swing * e;
       const r = T.MathUtils.lerp(Math.hypot(from.off.x, from.off.z), Math.hypot(o.x, o.z), e), y = T.MathUtils.lerp(from.off.y, o.y, e) + up * Math.sin(Math.PI * e) ** 2, f = T.MathUtils.lerp(from.fov, own.fov, e);
       cam.position.set(z.x + Math.sin(h) * r, z.y + y, z.z + Math.cos(h) * r); if (opts.keep) { const want = opts.keep(cam.position); nearK += (want - nearK) * (1 - Math.exp(-Math.min(.1, dt) * (want < nearK ? 14 : 3))); if (nearK < .999) cam.position.sub(c.copy(z).setY(cam.position.y)).multiplyScalar(nearK).add(c); }   // (task CM1)
       cam.up.set(0, 1, 0); cam.lookAt(a.add(z));

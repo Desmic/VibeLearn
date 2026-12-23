@@ -9,6 +9,7 @@ import { readFree, freeWords, isBlocked, lineFor, type FreeRead, type SiteSpec }
 import { buildParts, MAKERS } from '../kit/made-things';
 import { compileObject, type Compiling } from '../kit/compile';
 import { lamplight } from './lamplight';   // (task LN1) what a made light looks like
+import { inked } from '../city/quiet-signs';   // (task SB3)
 import { HOLO, glyph, holoMaterial, sparks, faceCamera } from '../kit/holo';
 import { DREAM_WORDS, DREAM_LOOKS, DREAM_MATERIALS, DREAM_SOUNDS, DREAM_LAB_SOURCES, DREAM_LAB_VARIANT } from '../worlds/first-words-dream-words';
 import { ERA_COMPILE } from '../worlds/first-words-era';
@@ -47,7 +48,7 @@ export interface DreamOpts {
   ride: (p: T.Vector3 | null, yaw?: number) => void;
   solid?: { add: (minX: number, maxX: number, minZ: number, maxZ: number) => unknown; remove: (h: any) => void };
   /** nothing else has the floor now: no card, no ring, no shot, no ride; Zip free to act */
-  free: () => boolean;
+  free: (shown?: boolean /* (task PL1) his own making is what the lens is on */) => boolean;
   lab?: DreamLab | null;
   crossing?: Crossing;
   cityDelivery?: (text: string, kind: string, at: T.Vector3) => void;
@@ -111,9 +112,10 @@ export function buildDream(o: DreamOpts) {
     send: text => send(text),
     cancel: () => { stopMic?.(); stopMic = null; line.close(false); limits?.close(); },
   });
-  const canOpen = () => !line.isOpen && !riding && !play?.riding && o.free() && !(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy;   // (task AG1: not while his wheel is open or held)
+  const canOpen = () => !line.isOpen && !riding && !play?.riding && o.free(!!play?.makingShot /* (task PL1, P09: Enter did nothing for the four seconds his first making was shown) */) && !(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy;   // (task AG1: not while his wheel is open or held)
   function openLine(touch = false) {
     if (!canOpen()) return false;
+    play?.leaveShot();   // (task PL1, P09)
     // (task PF1) with the limits on, the line is lettered low (lowAnchor) so the ghosts ahead stay clear (not on a phone: its keyboard covers the bottom)
     line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass(), noKeys: !!play && touch });   // (task PF2: on a phone his ribbon is the way in)
     limits?.open();
@@ -149,7 +151,8 @@ export function buildDream(o: DreamOpts) {
     else openLine(true);
     downMic = downChest = false;
   };
-  window.addEventListener('pointerdown', onDown, true); window.addEventListener('pointerup', onUp, true);
+  const onCancel = () => { downMic = downChest = false; };   // (task PL1, CR3a-09: a touch the phone took away stayed down, and the next finger lifted opened or sent his line)
+  window.addEventListener('pointerdown', onDown, true); window.addEventListener('pointerup', onUp, true); window.addEventListener('pointercancel', onCancel, true);   // (task PL1)
 
   // ── the microphone: the browser's own recogniser, asked for only now ──
   function startMic() {
@@ -188,6 +191,7 @@ export function buildDream(o: DreamOpts) {
       words: r.blocked ? [] : r.words.map(w => ({ word: w.word, read: w.read, as: w.as ?? null, fell: w.fell })), notes: [] as string[], t: +clock.toFixed(2) };
     log.push(entry);
     const tell = (lines: string[], from = .2) => { (entry.notes as string[]).push(...lines.filter(Boolean)); return say(lines, from); };
+    if (r.quiet) return;   // (task WK1, WK1-D2) a line of self-harm: no word of his and no sound (GUARD.silent, worlds/first-words-guard.ts)
     if (r.blocked) { sfx.hmm(); tell([L.blocked]); return; }
     if (r.empty) { sfx.hmm(); tell([L.empty]); return; }
     if (play) { sfx.speak(Math.min(6, text.split(/\s+/).length + 1)); play.say(text); return; }   // (task PF2)
@@ -220,7 +224,8 @@ export function buildDream(o: DreamOpts) {
   const falls: { m: T.Object3D; t: number }[] = [];
   function fallingWords(text: string, r: FreeRead) {
     const shown = r.words.map(w => w.word).join(' ') || text.trim().slice(0, 24);
-    const gl = glyph(shown, { height: .42, color: HOLO.found, frame: true, intensity: 2.2 }); const y = o.zipYaw();
+    const gl = inked(glyph(shown, { height: .42, color: HOLO.found, backing: false, intensity: 1.8 }));   // (task SB3: words, not a framed card)
+    const y = o.zipYaw();
     gl.position.copy(o.zip()).add(new T.Vector3(-Math.sin(y) * 2, 1.4, -Math.cos(y) * 2)); root.add(gl); falls.push({ m: gl, t: 0 }); sfx.boing();
   }
   /** where a thing goes: ahead of Zip on open ground (a span starts at his feet) */
@@ -466,7 +471,7 @@ export function buildDream(o: DreamOpts) {
       seeds.forEach((s, i) => { s.visible = showSeeds; if (!showSeeds) return; const a = clock * .9 + i / D.limit * Math.PI * 2; s.position.set(c.x + Math.cos(a) * .62, c.y + .05 + Math.sin(a * 2) * .04, c.z + Math.sin(a) * .62);
         const left = i < D.limit - live; (s.material as T.ShaderMaterial).uniforms.uOpacity.value = left ? .95 : .18; s.scale.setScalar(left ? 1 : .7); });
     },
-    dispose() { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('pointerup', onUp, true); line.dispose(); o.scene.remove(root); },
+    dispose() { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('pointerup', onUp, true); window.removeEventListener('pointercancel', onCancel, true) /* (task PL1) */; line.dispose(); o.scene.remove(root); },
   };
   // ── (task PF1) the limits: beads, the ribbon, the ghosts (`?limits=1` on the crossing; off, none of this exists) ──
   limits = o.crossing && limitsWanted() ? buildLimits({

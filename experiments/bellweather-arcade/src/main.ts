@@ -24,6 +24,7 @@ import { buildCourierZip } from './zip-courier';
 import { buildZipRig, loadBakedClips, ZIP_FORM, ZIP_OLD, ZIP_SCULPT, useSculptForm, type ZipRig } from './zip-rig';
 import { loadZipHero } from './zip/zip-hero';   // (task ZH1: ?zip=hero, the 18 Dec hero model, a trial)
 import { loadZipV3 } from './zip/zip-v3';
+import { loadZipV5 } from './zip/zip-v5';   // (task ZM1: ?zip=v5, the sculpted body)
 import { loadZipV4 } from './zip/zip-v4';   // (task ZC5: v4, from Meshy's model, the default; ?zip=v3 keeps v3)   // (task ZC1: ?zip=v3, the 20 Dec model with its feelings, crown and scarf)
 import { loadZipSculpt } from './zip/zip-sculpt';   // (task P1-Z4: ?zip=sculpt, his body from the sculpted parts)
 import { buildZipRig as buildZipRigOld } from './zip/zip-rig-old';   // (task P1-Z: ?zip=old, the figure before v15)
@@ -240,7 +241,7 @@ const ZIP_V3=paintedStudy&&!['old','code','sculpt','hero'].includes(ZIP_PICK??''
 const zipSculptLoad=paintedStudy&&ZIP_SCULPT&&!ZIP_HERO&&!ZIP_V3&&gfx.tier!=='low'?loadZipSculpt():null;
 const zipHeroLoad=ZIP_HERO?loadZipHero():null;
 // (task ZC1) Zip v3 (the default since 20 Dec; ?zip=v3 still names him): on every tier (Low draws his patterns without the cells); the usual Zip stands in if he fails to load
-const zipV3Load=ZIP_V3?(ZIP_PICK==='v3'?loadZipV3(undefined,gfx.tier==='low'):loadZipV4(undefined,gfx.tier==='low')):null;
+const zipV3Load=ZIP_V3?(ZIP_PICK==='v3'?loadZipV3(undefined,gfx.tier==='low'):ZIP_PICK==='v5'?loadZipV5(gfx.tier):loadZipV4(undefined,gfx.tier==='low')):null;   // (task ZM1)
 try { townRoot=await buildWorld(scene) ?? null; }
 catch(error){/* (task FZ1: `held` shows it over the lab's black) */get('loading').dataset.held='1';get('loading').textContent='The game could not load. Reload to try again.';throw error;}
 
@@ -494,7 +495,7 @@ function cameraUpdate(dt:number){handOver.back();cameraUpdateInner(dt);if(dt>=.5
 // (kit/lens-glide.ts), never on the straight line between the two, which passed over his head in half a second. HAND: the least
 // seconds and the most degrees a second, in (toward a shot) and out (back to the player's view: sooner, they want to walk);
 // `cut`: a shot that was cut to and stands further round than this is left by a cut too
-const HAND={in:{secs:.9,rate:100},out:{secs:.7,rate:135},cut:100*Math.PI/180};let followSnap=false;
+const HAND={in:{secs:1.3,rate:65},out:{secs:1,rate:85},cut:100*Math.PI/180};let followSnap=false;/* (task CM2, CM1-D3: in .9 s, 100; out .7 s, 135: brisk) */
 const handPivot=new T.Vector3(),handD=new T.Vector3();
 const handHit=(p:T.Vector3)=>{handPivot.copy(zip.position).y+=CAM_HEAD;handD.subVectors(p,handPivot);const L=handD.length();if(L<.4)return 1;const h=firstCameraHit(handPivot,handD,.15);return h&&h.distance<L?Math.max(.35,(h.distance-.25)/L):1};
 const handOver=createLensGlide(camera,()=>zip.position,{haste:1,keep:handHit,cost:p=>{let c=handHit(p)<.98?.8:0;for(const o of people){if(!shown(o))continue;o.getWorldPosition(sP);if(Math.hypot(sP.x-p.x,sP.z-p.z)<.8){c+=.35;break}}return c}});
@@ -578,6 +579,11 @@ function tickWardenScene(dt:number){if(!story||paintedParams.get('level')!=='cit
 // (task SC1) the film coming in (court-scene.ts): the follow camera works on as always; the frame drawn is eased from its
 // place to the close shot, and put back before the next update
 let court:import('./court-scene').CourtScene|null=null;let ciSaved=false,ciIn=false,ciWas=0,ciFov=0,ciLaid=0;const ciPos=new T.Vector3(),ciQ=new T.Quaternion();   // (task CM1)
+// (task CM2, AV5 P 324-351) a picture becomes the player's own view: their yaw is the way it looks, so a push means what it shows and the lens backs out with no turn. Where a
+// wall stands behind him that way, the nearest bearing with room. Not after a talk: it left them facing across the way they were walking
+function viewFromShot(from:T.Vector3,to:T.Vector3){const f=Math.atan2(from.x-to.x,from.z-to.z);let a=f,most=-1;
+  for(const d of [0,.25,-.25,.5,-.5,.75,-.75,1,-1]){const r=roomAt(f+d);if(r>most+.4){most=r;a=f+d}if(most>zoom*.8)break}
+  yaw=a;roomSlip=0;roomWant=0;facadeMoveYaw=yaw;camLog('talk-view',{yaw:+yaw.toFixed(2),room:+most.toFixed(1)})}
 function closeInBlend(){/* (task CM1) the close shot is the lens's place from the moment the film comes in until it lets go; the hand-over (handOver) carries the lens there and back round him. (A straight mix of the two places passed .7 m over his head: 51 degrees in a tenth of a second, 12 down, while he was spoken to) */
   const k=court?.k??0,inNow=k>.0005&&(k>ciWas||(k===ciWas&&ciIn));
   if(inNow!==ciIn){ciIn=inNow;if(!inNow&&k===0&&ciWas>.15)handOver.stop();/* (dropped at once: whoever took the lens moves it) */else{const h=inNow?HAND.in:HAND.out;handOver.start(h.secs,0,undefined,h.rate)}}
@@ -603,13 +609,27 @@ function wayRoom(from:T.Vector3,full:number,rise=0){let c=full;wayD.copy(camDir)
     if(free&&!lensIn(wayO.copy(from).addScaledVector(camDir,full)))return full}
   return c}
 const lensIn=(p:T.Vector3)=>cameraGrid?.classAt(p)===SOLID;
+/** (task CM2, CR3b-05) what the last guard finds on the line `d` from `from` is a thin thing with clear air to both sides, which wayRoom lets the lens stand out past: the guard leaves it
+ *  too (it threw the lens in short of the post in one frame, and out again), unless it is right behind him or the lens is in it */
+const thinS=new T.Vector3(),thinO=new T.Vector3();let camThin=0;
+function passedThin(from:T.Vector3,d:T.Vector3,hit:number){if(hit<1.2)return false;thinS.set(d.z,0,-d.x).normalize();
+  for(const o of [-1,1]){thinO.copy(from).addScaledVector(thinS,o*CAM_WAY.thin);if(firstCameraHit(thinO,d,.15))return false}
+  if(lensIn(thinO.copy(from).add(d)))return false;camThin++;return true}
+/** (task CM2, AV5 P 299-311) the side with more room round the lens at `at` (+1: to the right of the picture, -1: the left, 0: as much either way). The things that thin
+ *  out count too (a pier, a jamb, a pole): the lens passes them, but one standing close on the side he looks past filled that third of the picture */
+const roomO=new T.Vector3(),roomDir=new T.Vector3();let roomSide=0,roomSideT=0;
+function widerSide(at:T.Vector3):number{const far=2.6,room=[far,far];
+  for(const i of [0,1])for(const a of [.6,1,1.5]){const s=i?1:-1;roomO.copy(at);roomDir.copy(camDir).setY(0).normalize().multiplyScalar(-Math.cos(a)).addScaledVector(sideN,s*Math.sin(a)).normalize();
+    ray.set(roomO,roomDir);ray.near=0;ray.far=far;for(const{o,b}of slender){if(!ray.ray.intersectBox(b,sHit)||(!b.containsPoint(roomO)&&sHit.distanceTo(roomO)>far)||!shown(o))continue;const d=meshFirstHit(o,ray.ray,0,far,.05);if(typeof d==='number')room[i]=Math.min(room[i],d)}
+    const w=firstCameraHit(roomO,thinS.copy(roomDir).multiplyScalar(far),.05);if(w)room[i]=Math.min(room[i],w.distance)}
+  const d=room[1]-room[0];return Math.abs(d)>(roomSide?.3:.7)?Math.sign(d):0}
 function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOverride.p);camera.lookAt(camOverride.t);return}
   if(ciSaved){ciSaved=false;camera.position.copy(ciPos);camera.quaternion.copy(ciQ);if(Math.abs(camera.fov-ciLaid)<1e-6){camera.fov=ciFov;camera.updateProjectionMatrix()}/* (task CM1) */}
   const started=performance.now();
   if(dt<.5)glanceAtGoal(dt);
   // Puzzle shot: a fixed, readable view of the speech rail while it is in use.
   const shot=(story?.shot??utterLab?.shot);SIGHT_SHOT.value=shot||guide?.cardOpen?1:0;
-  if(!shot&&wasShot){wasShot=false;const moved=!preShot.own||Math.hypot(zip.position.x-preShot.x,zip.position.z-preShot.z)>SHOT_FRESH,y0=yaw;if(moved){yaw=zip.rotation.y;pitch=arrivalPitch;zoom=startZoom()}else{yaw=preShot.yaw;pitch=preShot.pitch;zoom=preShot.zoom}facadeMoveYaw=yaw;roomSlip=0;roomWant=0;camDist=0;camTurn.resume+=Math.abs(((yaw-y0+Math.PI*3)%(Math.PI*2))-Math.PI);camLog('shot-back',{yaw:+yaw.toFixed(2),fresh:moved});resumeClear();/* (task CM1) */followSnap=true;const turn=Math.atan2(camera.position.x-zip.position.x,camera.position.z-zip.position.z)-yaw,round=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)));if(moved||(shotWasCut&&round>HAND.cut))handOver.stop();else handOver.start(HAND.out.secs,0,undefined,HAND.out.rate)}
+  if(!shot&&wasShot){wasShot=false;const moved=!preShot.own||Math.hypot(zip.position.x-preShot.x,zip.position.z-preShot.z)>SHOT_FRESH,y0=yaw;if(moved){yaw=zip.rotation.y;pitch=arrivalPitch;zoom=startZoom()}else{yaw=preShot.yaw;pitch=preShot.pitch;zoom=preShot.zoom;if(!shotWasCut)viewFromShot(camera.position,look)/* (task CM2, AV5 P 324-351: each word by the pool leaned the lens in and swung it back) a shot that eased in leaves him the way it looks */}facadeMoveYaw=yaw;roomSlip=0;roomWant=0;camDist=0;camTurn.resume+=Math.abs(((yaw-y0+Math.PI*3)%(Math.PI*2))-Math.PI);camLog('shot-back',{yaw:+yaw.toFixed(2),fresh:moved});resumeClear();/* (task CM1) */followSnap=true;const turn=Math.atan2(camera.position.x-zip.position.x,camera.position.z-zip.position.z)-yaw,round=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)));if(moved||(shotWasCut&&round>HAND.cut))handOver.stop();else handOver.start(HAND.out.secs,0,undefined,HAND.out.rate)}
   if(shot){const fresh=!wasShot;if(fresh){preShot.yaw=yaw;preShot.pitch=pitch;preShot.zoom=zoom;preShot.x=zip.position.x;preShot.z=zip.position.z;preShot.own=viewOwned}wasShot=true;shoulder.k=0;camSlide=slideWant=0;shoulderOff=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4,cutNow=sc!==undefined&&sc!==lastCut;if(cutNow){camera.position.copy(shot.pos);look.copy(shot.look);handOver.stop()/* (task CM1) */}else if(fresh){/* (task CM1) a shot that eases in: the hand-over does the easing */camera.position.copy(shot.pos);look.copy(shot.look);handOver.start(HAND.in.secs,0,undefined,HAND.in.rate)}if(cutNow||fresh)shotWasCut=cutNow;ciIn=false;ciWas=1;lastCut=sc;
     if(shotClear){/* (K5) the shot's own place, eased, apart from the step it takes off what is near its lens */if(cutNow)shotBase.copy(shot.pos);else if(fresh)shotBase.copy(camera.position);shotBase.lerp(shot.pos,Math.min(1,dt*r));camera.position.copy(shotBase)}else camera.position.lerp(shot.pos,Math.min(1,dt*r));
     look.lerp(shot.look,Math.min(1,dt*Math.max(r,3)));const k=reduced?0:((shot as {shake?:number}).shake??0);if(k>.01)camera.position.add(shakeV.set((Math.random()-.5)*k*.5,(Math.random()-.5)*k*.35,(Math.random()-.5)*k*.5));
@@ -683,6 +703,7 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
       if(b&&!dragging&&Math.hypot(b.x-zip.position.x,b.z-zip.position.z)>3){const aP=Math.atan2(pivot.x-desired.x,pivot.z-desired.z),aB=Math.atan2(b.x-desired.x,b.z-desired.z);goal=-Math.atan2(Math.sin(aB-aP),Math.cos(aB-aP))}
       if(lastZip.x<1e8&&dt>0&&dt<.5&&!dragging){const mx=zip.position.x-lastZip.x,mz=zip.position.z-lastZip.z,m=Math.hypot(mx,mz);if(m>dt*.8)side=(mx*sideN.x+mz*sideN.z)/m}
       lastZip.copy(zip.position);
+      /* (task CM2) between walls the view opens to the roomier side, whatever the goal's side */if(open>0){roomSideT-=dt;if(roomSideT<=0||dt>=.5){roomSideT=.2;roomSide=widerSide(desired)}if(roomSide){goal=roomSide*.5;side=0}}else roomSide=0;
       const k=stepShoulder(shoulder,dt,open,goal,side,STEADY_SHOULDER),tanH=Math.tan(camera.fov*Math.PI/360)*camera.aspect;
       let want=shoulderOffset(k,SHOULDER.across,tanH,Math.hypot(desired.x-pivot.x,desired.z-pivot.z));
       if(Math.abs(want)>.02){cameraDelta.copy(sideN).multiplyScalar(want);const w=firstCameraHit(desired,cameraDelta,.05);if(w)want=Math.sign(want)*Math.max(0,w.distance-.35);
@@ -705,7 +726,7 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     // last word (blind runs 35-37: "the camera went inside a wall and everything was dots"): however the lens got here
     // (eased from a spot a turn has left, lifted over a hedge), nothing solid may stand between Zip's head and it; if
     // something does, the lens comes in short of it on the same line
-    {camOrigin.copy(pivot);if(camOver>.05)camOrigin.y+=camOver;cameraDelta.subVectors(camera.position,camOrigin);let L=cameraDelta.length();/* (K5) the shoulder's step blocked (a pole by the line): the lens goes back behind him first, not in to his head */if(steady&&Math.abs(shoulderOff)>.05&&L>.35){const h0=firstCameraHit(camOrigin,cameraDelta,.05);if(h0&&h0.distance<L-.02){sCand.copy(camera.position).addScaledVector(sideN,-shoulderOff);cameraDelta.subVectors(sCand,camOrigin);const h1=firstCameraHit(camOrigin,cameraDelta,.05);if(!h1||h1.distance>=cameraDelta.length()-.02){camera.position.copy(sCand);shoulderOff=0}cameraDelta.subVectors(camera.position,camOrigin);L=cameraDelta.length()}}if(L>.35){const h=firstCameraHit(camOrigin,cameraDelta,.05);if(h&&h.distance<L-.02){camera.position.copy(camOrigin).addScaledVector(cameraDelta.normalize(),Math.max(.3,h.distance-.15));camGuard++}}}
+    {camOrigin.copy(pivot);if(camOver>.05)camOrigin.y+=camOver;cameraDelta.subVectors(camera.position,camOrigin);let L=cameraDelta.length();/* (K5) the shoulder's step blocked (a pole by the line): the lens goes back behind him first, not in to his head */if(steady&&Math.abs(shoulderOff)>.05&&L>.35){const h0=firstCameraHit(camOrigin,cameraDelta,.05);if(h0&&h0.distance<L-.02&&!passedThin(camOrigin,cameraDelta,h0.distance)/* (task CM2) */){sCand.copy(camera.position).addScaledVector(sideN,-shoulderOff);cameraDelta.subVectors(sCand,camOrigin);const h1=firstCameraHit(camOrigin,cameraDelta,.05);if(!h1||h1.distance>=cameraDelta.length()-.02){camera.position.copy(sCand);shoulderOff=0}cameraDelta.subVectors(camera.position,camOrigin);L=cameraDelta.length()}}if(L>.35){const h=firstCameraHit(camOrigin,cameraDelta,.05);if(h&&h.distance<L-.02&&!passedThin(camOrigin,cameraDelta,h.distance)/* (task CM2) */){camera.position.copy(camOrigin).addScaledVector(cameraDelta.normalize(),Math.max(.3,h.distance-.15));camGuard++}}}
     const horizontalX=camera.position.x-slideV.x-zip.position.x,horizontalZ=camera.position.z-slideV.z-zip.position.z;   // (the walk's bearing leaves out the K2 slide)
     if(!steady&&Math.hypot(horizontalX,horizontalZ)>.5)facadeMoveYaw=Math.atan2(horizontalX,horizontalZ);
     // Frame the architecture above the player without lowering the physical
@@ -1086,7 +1107,7 @@ dream=guide&&(crossing||paintedParams.get('dream')==='1')?buildDream({scene,came
     // (task SC1) a thing made near someone in the court is taken: they look at it, laugh, keep a small one in their hands
     if(court){const m=dream?.made[dream.made.length-1];setTimeout(()=>court?.offer(at,m?.obj??null,m?.radius??1),1100)}
     return story?.offerCreation(text,kind,at)} : undefined,
-  host:appHost,guide,tier:gfx.tier,zip:()=>zip.position,zipYaw:()=>zip.rotation.y,walkable:walkXZ,groundY:()=>contactY0+groundLift,lift:y=>{groundLift=y-contactY0;zip.position.y=standingY0+groundLift;contact.position.y=contactY0+groundLift},ride:(p,y)=>{ridePos=p?(ridePos??new T.Vector3()).copy(p):null;if(y!==undefined)rideYaw=y},solid:{add:facade.addSolidBox,remove:facade.removeSolidBox as any},free:()=>!paused&&!guide.cardOpen&&!story?.frozen&&!title?.active&&!(story?.shot??utterLab?.shot)&&!utterLab?.open&&!utterLab?.busy&&!ridePos,lab:utterLab?.dreamLab??null}):null;if(dream)(window as any).__vlDream=dream;   // (task D1)
+  host:appHost,guide,tier:gfx.tier,zip:()=>zip.position,zipYaw:()=>zip.rotation.y,walkable:walkXZ,groundY:()=>contactY0+groundLift,lift:y=>{groundLift=y-contactY0;zip.position.y=standingY0+groundLift;contact.position.y=contactY0+groundLift},ride:(p,y)=>{ridePos=p?(ridePos??new T.Vector3()).copy(p):null;if(y!==undefined)rideYaw=y},solid:{add:facade.addSolidBox,remove:facade.removeSolidBox as any},free:(shown=false)=>!paused&&!guide.cardOpen&&!story?.frozen&&!title?.active&&(shown/* (task PL1, P09) */||!(story?.shot??utterLab?.shot))&&!utterLab?.open&&!utterLab?.busy&&!ridePos,lab:utterLab?.dreamLab??null}):null;if(dream)(window as any).__vlDream=dream;   // (task D1)
 if(guide&&scape){const st=guide.stars.bind(guide);guide.stars=(...a:Parameters<typeof st>)=>{scape.cue('stop-done');return st(...a)}}   // (P1-M: each stars banner, a cadence of the place's theme: worlds/first-words-sound.ts cues)
 if(story){appHost.classList.add('story-mode');const mp=document.querySelector('.menu-card p');if(mp)mp.textContent='Paused.';/* (10 Dec, review B 4: the facade study's "Sunward Conservatory" plate is stale here: the real place or nothing) */const bs=document.querySelector('.brand span');if(bs)bs.textContent='';(window as any).__vlStory=story;}
 // (task P1-H1) the in-world interface, behind a switch: `hud=world` (`&letters=page|canvas`, `&face=`); off, nothing changes. (P1-H2: treatment B,
@@ -1395,7 +1416,7 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(lo
     return {L:+L.toFixed(2),lensY:+t.y.toFixed(2),rays,over:ov?{d:+ov.d.toFixed(2),bottom:+ov.bottom.toFixed(2)}:null,cls,duck:+camDuck.toFixed(2),rise:+camRise.toFixed(2),dist:+camDist.toFixed(2),person:+camPerson.toFixed(2),cam:camera.position.toArray().map(v=>+v.toFixed(2))}},
   camSqueeze(){const pivot=zip.position.clone().add(new T.Vector3(0,CAM_HEAD,0)),hits:string[]=[];ray.set(pivot,camDir);ray.far=zoom;for(const h of ray.intersectObjects(cameraSolids,true).slice(0,4)){let o:T.Object3D|null=h.object;const path:string[]=[];while(o&&path.length<4){if(o.name)path.push(o.name);o=o.parent}hits.push(`${h.distance.toFixed(2)} ${path.join('<')||h.object.type}`)}const g=cameraGrid?.hit(pivot,camDir,zoom);return {camDist:+camDist.toFixed(2),zoom:+zoom.toFixed(2),hits,grid:g&&g<zoom?+g.toFixed(2):null}}};
 Object.defineProperty(window,'__arcade',{value:{
-  snapshot:()=>({elapsed:+elapsed.toFixed(2),zipYaw:+zip.rotation.y.toFixed(3),view:{yaw:+yaw.toFixed(3),pitch:+pitch.toFixed(3),zoom:+zoom.toFixed(2)},zipFade:+zipFade.toFixed(2),study:facadeStudy?'facade':'arcade',standingY:standingY0+groundLift,contactY:contactY0+groundLift,position:zip.position.toArray(),routeT:nearestRoute(zip.position).t,paused,guided:guideTargetT!==null,guideTargetT,reduced,frames,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,cameraSolids:cameraSolids.length,camera:camera.position.toArray(),cameraMetrics:{...cameraMetrics},camTurn:{...camTurn},camGuard,shot:!!(story?.shot??utterLab?.shot),place:positionText}),
+  snapshot:()=>({elapsed:+elapsed.toFixed(2),zipYaw:+zip.rotation.y.toFixed(3),view:{yaw:+yaw.toFixed(3),pitch:+pitch.toFixed(3),zoom:+zoom.toFixed(2)},zipFade:+zipFade.toFixed(2),study:facadeStudy?'facade':'arcade',standingY:standingY0+groundLift,contactY:contactY0+groundLift,position:zip.position.toArray(),routeT:nearestRoute(zip.position).t,paused,guided:guideTargetT!==null,guideTargetT,reduced,frames,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,cameraSolids:cameraSolids.length,camera:camera.position.toArray(),cameraMetrics:{...cameraMetrics},camTurn:{...camTurn},camGuard,camThin/* (task CM2) */,shot:!!(story?.shot??utterLab?.shot),place:positionText}),
   /** (task LN1, CR2-03) the player's own heading alone */ viewYaw:()=>yaw,
   invalidateCameraGeometry,
   // read-only probe for automated checks: is this spot walkable for Zip?

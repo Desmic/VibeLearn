@@ -15,6 +15,9 @@ import type { WordSpaceSpec } from '../kit/word-space';
 import { UTTER_LAB, UTTER_LAB_SOURCES } from './utter-lab';
 import type { WordSource } from './first-words-echo';
 import type { LabVariant } from '../utter-lab';
+import { NAMED, SAME, PLURALS, ENDINGS } from './first-words-lexicon';   // (task WK1) the natures of the words he knows, joined names, other scripts
+import { GUARD, GUARD_WORDS } from './first-words-guard';   // (task WK1)
+import { MADE_LOOKS, MADE_THINGS } from './first-words-made';   // (task WK1) the things that have a model of their own (task AS1 lists them)
 
 const DIMS = ['thing', 'size', 'colour', 'stuff', 'count', 'how', 'tall', 'cross', 'shine', 'ring', 'ride', 'air', 'water', 'life', 'beast', 'food', 'home',
   'sit', 'wear', 'round', 'hard', 'soft', 'warm', 'cold', 'play', 'flat', 'long', 'big', 'dark', 'wood', 'magic', 'many', 'turn', 'side'];
@@ -67,7 +70,7 @@ const VECTORS: WordSpaceSpec = {
     // lights
     'light bulb': 'thing:3 shine:3 home:.4', sun: 'thing:3 shine:3 warm:2 air:2 round:1.5 big:2', 'flame fire': 'thing:3 shine:2 warm:3', beacon: 'thing:3 shine:2.5 tall:1.5 warm:.5',
     lighthouse: 'thing:3 shine:2 tall:2.5 water:.5 home:.5', chandelier: 'thing:3 shine:2.6 home:1 magic:.4', glowworm: 'thing:3 shine:2 beast:1.5 big:-2 life:.5',
-    comet: 'thing:3 shine:2.4 air:2 magic:1 long:1', planet: 'thing:3 air:2 round:2.5 big:2 magic:.5',
+    comet: 'thing:3 shine:2.4 air:2 magic:1 long:1', planet: 'thing:3 air:1.6 round:2.5 big:2 magic:.5' /* (task WK1) */,
     // to climb
     'stairs staircase stairway': 'thing:3 tall:2 hard:1 flat:.6', castle: 'thing:3 tall:2.6 home:2 hard:1.5 big:1.5 magic:.3', 'spire steeple turret': 'thing:3 tall:3 home:.8 hard:1',
     skyscraper: 'thing:3 tall:3 home:1.5 hard:1.5 big:2', 'column post pole': 'thing:3 tall:2.5 hard:1.5 round:.6', 'box chest block cube': 'thing:3 tall:.8 wood:1 home:.6 hard:.5',
@@ -77,12 +80,12 @@ const VECTORS: WordSpaceSpec = {
     // to carry
     'ship yacht': 'thing:3 ride:3 water:2.5 big:1', 'raft canoe rowboat': 'thing:3 ride:3 water:2.5 wood:1.2 big:-.3', 'car truck bus wagon van': 'thing:3 ride:3 round:1 hard:1',
     'train tram': 'thing:3 ride:3 long:1.5 hard:1', 'sled sledge': 'thing:3 ride:3 cold:1.5 wood:.5', 'bicycle bike scooter skateboard': 'thing:3 ride:2.5 round:1.2 play:1',
-    blimp: 'thing:3 air:2.5 ride:2 round:1.5 play:.5 big:.6', prism: 'thing:3 shine:1 magic:2 cross:1.5 air:1 colour:.6', 'wick taper': 'thing:3 shine:2 warm:1.4 big:-1.1',
+    blimp: 'thing:3 air:1 soft:2.4 ride:.6 round:1.5 play:.5 big:.6', prism: 'thing:3 shine:1 magic:2 cross:1.5 air:1 colour:.6', 'wick taper': 'thing:3 shine:2 warm:1.4 big:-1.1',   // (task WK1) blimp: drifts, it circled
     'footstool ottoman': 'thing:3 sit:2 tall:.7 wood:.8 soft:.2', 'doorbell handbell': 'thing:3 ring:3 hard:1 home:.4 big:-.2', pew: 'thing:3 sit:3 wood:1.6 long:1.1',
     'teepee wigwam marquee': 'thing:3 home:2 soft:1.6 tall:.2', 'spindle weaver': 'thing:3 wood:1.5 magic:1.4 home:.5 long:.2',
     'airship zeppelin': 'thing:3 ride:2.5 air:2.5 big:1.5 round:.5', 'jet rocket': 'thing:3 air:2.5 ride:2 hard:1 play:.4', helicopter: 'thing:3 air:2.5 ride:2 hard:.8',
-    broom: 'thing:3 ride:2 air:1.5 magic:1.5 wood:1', saddle: 'thing:3 ride:2 sit:1.5', dragon: 'thing:3 beast:2 air:2 magic:2 big:2 warm:1', horse: 'thing:3 beast:1.5 ride:3 big:.5', sky: 'thing:2 air:3 magic:.5 cold:.3',
-    'rain storm fog mist': 'thing:3 air:2.5 water:2 soft:1', snow: 'thing:3 cold:3 soft:1.5 air:1', feather: 'thing:3 air:1.5 soft:2 flat:.8 big:-1.5',
+    broom: 'thing:3 ride:2 air:1.5 magic:1.5 wood:1', saddle: 'thing:3 ride:2 sit:1.5', dragon: 'thing:3 beast:2 air:2 magic:2 big:2 warm:1', horse: 'thing:3 beast:1.5 ride:3 big:.5', sky: 'thing:2 air:1.2 soft:2.4 magic:.5 cold:.3' /* (task WK1) */,
+    'rain storm fog mist': 'thing:3 air:1.4 water:2 soft:1.6' /* (task WK1: they drift; they circled like birds) */, snow: 'thing:3 cold:3 soft:1.5 air:1', feather: 'thing:3 air:1.5 soft:2 flat:.8 big:-1.5',
     // to sound
     'trumpet tuba trombone bugle': 'thing:3 ring:3 long:1 air:.5 hard:.5', 'flute pipe recorder': 'thing:3 ring:2.6 air:1 long:.5 big:-.5', 'guitar violin lute': 'thing:3 ring:2.6 wood:1.2 magic:.5',
     piano: 'thing:3 ring:2.6 wood:1 home:1 big:1', cymbal: 'thing:3 ring:3 round:1.8 hard:1.5', xylophone: 'thing:3 ring:3 wood:.8 play:1 air:.6', 'siren alarm': 'thing:3 ring:3 long:.6 air:1 warm:.3',
@@ -119,7 +122,10 @@ const VECTORS: WordSpaceSpec = {
     // numbers
     'six seven eight nine ten dozen hundred thousand lots loads': 'count:3 many:4.5', 'pair couple twin twins double': 'count:3 many:1', 'few trio': 'count:3 many:1.8', 'several': 'count:3 many:2.6',
   },
+  named: NAMED, same: SAME, plurals: PLURALS, endings: ENDINGS,   // (task WK1)
 };
+// (task WK1) a word that has a model and no direction yet is at least a thing (its lexicon entry must be readable)
+{ const has = new Set([...Object.keys(VECTORS.words).flatMap(k => k.split(/\s+/)), ...NAMED.flatMap(r => r[2].split(','))]); for (const w of Object.keys(MADE_THINGS)) if (!has.has(w)) VECTORS.words[w] = 'thing:3 hard:1'; }   // (task WK1)
 
 // ── the lexicon: what each word does ──
 const T = (thing: string, asMaterial?: { material: string; weak?: boolean; glow?: number }): WordSpec => ({ kind: 'thing', thing, ...(asMaterial ? { asMaterial } : {}) });
@@ -164,6 +170,8 @@ const THINGS: Record<string, ThingSpec> = {
   umbrella: of('prop', 1), fountain: of('prop', 1), snowman: of('prop', 1), statue: of('prop', 1), crown: of('prop', 1), book: of('prop', 1), bench: of('prop', 1), chair: of('prop', 1),
   table: of('prop', 1), tent: of('prop', 1), butterfly: of('prop', 1), arch: of('prop', 1), loom: of('prop', 1), ball: of('prop', 1), flag: of('prop', 1), duck: of('prop', 1),
 };
+Object.assign(THINGS, MADE_THINGS);   // (task WK1)
+for (const w of Object.keys(MADE_THINGS)) if (!LEX[w]) LEX[w] = T(w);   // (task WK1) a model AS1 lists reaches the player with no edit here
 for (const [k, t] of Object.entries(THINGS)) if (!t.look) THINGS[k] = { ...t, look: k };
 
 /** words he has read before he arrives: all but a few rare ones, which he has to read in the world first */
@@ -171,7 +179,7 @@ export const DREAM_RARE = ['rainbow', 'carpet', 'skiff', 'harp', 'gong', 'loom']
 const KNOWN = Object.keys(LEX).filter(w => !DREAM_RARE.includes(w) && w !== 'very');
 
 /** the words he will not say (a short list; a phrase holding one makes nothing and is never shown) */
-const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'bastard', 'asshole', 'whore', 'slut', 'nigger', 'faggot', 'retard', 'rape', 'nazi', 'porn', 'penis', 'vagina', 'boob', 'tits', 'kill', 'gun', 'bomb', 'blood', 'corpse'];
+const BLOCK = GUARD_WORDS;   // (task WK1: first-words-guard.ts)
 
 /** places in the test area that ask for the three newer kinds (lab=utter&dream=1): a gap to be carried over, a ledge to
  *  climb to, a sleeper to wake. Positions are in src/utter-lab.ts (DREAM_LAB_PLACES). */
@@ -249,7 +257,7 @@ export const DREAM_WORDS: UtterSpec = {
       actions: { carries: 'carry', carry: 'carry', rings: 'sound', ring: 'sound' },
       materials: { flower: { bridge: 'flower' } },
     },
-    blocklist: BLOCK, unsay: ['unsay', 'undo', 'unmake', 'erase'], limit: 6,
+    blocklist: BLOCK, guard: GUARD /* (task WK1) */, unsay: ['unsay', 'undo', 'unmake', 'erase'], limit: 6,
   },
   lines: LINES,
 };
@@ -339,6 +347,7 @@ export const DREAM_LOOKS: Record<string, DreamLook> = {
   ball: { parts: [P('ball', [.4], '#3d7fe0', [0, .4, 0], { main: true }), P('torus', [.4, .03], '#f7f4ec', [0, .4, 0], { keep: true })] },
   flag: { parts: [P('cyl', [.03, .03, 2, 6], '#6b4a2e', [0, 1, 0], { keep: true }), P('box', [.8, .5, .02], '#e5484d', [.42, 1.7, 0], { main: true })] },
   duck: { parts: [P('ball', [.3, .75], '#f5d33b', [0, .25, 0], { main: true }), P('ball', [.18], '#f5d33b', [.22, .5, 0], { main: true }), P('cone', [.06, .15, 6], '#f28c38', [.42, .5, 0], { keep: true, rot: [0, 0, -Math.PI / 2] })] },
+  ...MADE_LOOKS,   // (task WK1)
 };
 
 /** what each stuff looks like on a thing */

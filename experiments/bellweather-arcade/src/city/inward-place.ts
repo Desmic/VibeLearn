@@ -326,6 +326,8 @@ export function buildInward(o: InwardOpts) {
       const R: Box[] = [...(open ? [...ring.words, ...(up && !api.forceOpen ? [up] : []), ...lockBoxes] : []), ...(api.forceOpen ? srcs.flatMap(S => S.box && S.preK > .05 ? [S.box] : []) : [])];
       return R.map(r => ({ x0: (r.x0 + .5) * w, x1: (r.x1 + .5) * w, y0: (.5 - r.y1) * h, y1: (.5 - r.y0) * h })); },
     /** (task PS1, second round) the boxes (px) of the speech that is up now, from whoever letters it */
+    /** (task SB3) px box of writing that stands behind his ring (the seal's face), or null */
+    writing(b: { x0: number; x1: number; y0: number; y1: number } | null) { const w = o.host.clientWidth || 1, h = o.host.clientHeight || 1; ring.written = b && { x0: b.x0 / w - .5, x1: b.x1 / w - .5, y0: .5 - b.y1 / h, y1: .5 - b.y0 / h }; },
     speaking(px: { x0: number; x1: number; y0: number; y1: number }[]) { const w = o.host.clientWidth || 1, h = o.host.clientHeight || 1; speech = px.map(b => ({ x0: b.x0 / w - .5, x1: b.x1 / w - .5, y0: .5 - b.y1 / h, y1: .5 - b.y0 / h })); },
     /** (test hook) what is written round him this frame, by kind, as boxes of the frame */
     laid: () => ({ wanted: lockSeen[opened] ?? null, inFrame: !!locks[opened] && (viewAt(o.camera, locks[opened].root.position, preV), preV.z < 0 && Math.abs(preV.x) < viewAt(o.camera, locks[opened].root.position, preV).w * .48), words: open && ring.openness > .5 ? ring.words : [], locks: open ? lockBoxes.filter((_, n) => lockShown[n]) : [], lines: srcs.flatMap(S => S.preK > .2 && S.box ? [S.box] : []), speech: [...speech] }),

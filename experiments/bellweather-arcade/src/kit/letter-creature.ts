@@ -31,8 +31,13 @@ export function glowTexture() {
 }
 const plate = new T.PlaneGeometry(1, 1), eyeG = new T.SphereGeometry(1, 10, 8);
 
+/** (task WK1, WK1-D6) a word's whole written units: a Hindi vowel sign stays on its letter, a picture made of several stays one. Without Intl.Segmenter the marks are kept on by hand */
+const units = (w: string): string[] => {   // (task WK1)
+  const S = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter;   // (task WK1)
+  return S ? Array.from(new S(undefined, { granularity: 'grapheme' }).segment(w), x => x.segment) : w.match(/\P{M}(?:\p{M}|\p{Emoji_Modifier}|\u200d\P{M})*/gu) ?? [...w];   // (task WK1)
+};   // (task WK1)
 export function letterCreature(o: CreatureOpts) {
-  const chars = [...o.word.replace(/\s+/g, '')].slice(0, 14);
+  const chars = units(o.word.replace(/\s+/g, '')).slice(0, 14);   // (task WK1)
   const n = Math.max(1, chars.length), mid = (n - 1) / 2, plan = o.plan as Plan;
   let seed = (o.seed ?? 1) * 9301 + 49297; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const colour = new T.Color(o.colour);

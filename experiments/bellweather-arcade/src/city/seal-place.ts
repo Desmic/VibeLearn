@@ -100,14 +100,14 @@ export function buildSeal(o: SealOpts) {
 
   // ── the duel ──
   type State = 'waiting' | 'meet' | 'exchange' | 'between' | 'lost' | 'won';
-  let state: State = 'waiting', clock = 0, stateAt = 0, ex = 0, losses = 0, beatClock = 0, duel: SealDuel | null = null, cracks = 0;
+  let state: State = 'waiting', clock = 0, stateAt = 0, ex = 0, losses = 0, slowed = 0 /* (task TS4) */, beatClock = 0, duel: SealDuel | null = null, cracks = 0;
   const taken: { word: string; m: T.Mesh }[] = [], lying: { word: string; m: T.Mesh; at: T.Vector3 }[] = [];
   const say = (line: string, secs = 3.6) => { o.guide.quiet('inward-seal'); o.guide.bark('inward-seal', line, secs, { tone: 'warden' }); write(line, secs + .2); };   // (task SM1: written on its face)
   const set = (s: State) => { state = s; stateAt = clock; };
   const syncAir = () => { if (duel) duel.air.splice(0, duel.air.length, ...o.inward.words); };
   function beginExchange() {
     if (writing) writing.done = true;   // (task SM1)
-    syncAir(); duel!.begin(SEAL.exchanges[ex]); beatClock = 0; set('exchange');
+    syncAir(); duel!.begin(SEAL.exchanges[ex]); slowed = 0; /* (task TS4) */ beatClock = 0; set('exchange');
     zipFace('effort', .4);   // (round 2, ZC4) he strains while it presses him
   }
   const zipFace = (n: string | null, s?: number) => (window as unknown as { __vlZipV3?: { express?: (n: string | null, s?: number) => void } | null }).__vlZipV3?.express?.(n, s);
@@ -192,9 +192,9 @@ export function buildSeal(o: SealOpts) {
       if (state === 'meet' && clock - stateAt > 4.6) beginExchange();
       if (state === 'exchange' && duel) {
         // slow while a line he asked for is still reaching him
-        beatClock += dt * (o.inward.busy ? SEAL.slow : 1);
+        const wait = o.inward.busy && slowed < SEAL.hold; if (wait) slowed += dt; beatClock += dt * (wait ? SEAL.slow : 1);   // (task TS4)
         if (beatClock >= SEAL.beat) {
-          beatClock = 0; syncAir();
+          beatClock = 0; slowed = 0; /* (task TS4) */ syncAir();
           const r = duel.beat(), w = duel.last;
           if (w) { o.inward.pushWord(w, 'heard'); o.inward.flyGlyph(w, mouth(), () => o.zip().clone().setY(o.zip().y + 1.1), VIOLET, .7); sfx.whisper(); }
           if (r) endExchange(r);

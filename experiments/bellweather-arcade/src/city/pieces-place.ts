@@ -81,7 +81,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
     return light;
   };
   const head = () => o.zip().clone().setY(o.zip().y + ZIP_FORM.headTop - .14);
-  const wheel = pieceWheel({ parent: root, camera: o.camera, host: o.host, kinds: PIECE_KINDS, chest, head, light: sceneLight, look: PIECE_WHEEL_LOOK });
+  const wheel = pieceWheel({ parent: root, camera: o.camera, host: o.host, kinds: PIECE_KINDS, chest, head, faces: () => heads(false) /* (task TS4) */, light: sceneLight, look: PIECE_WHEEL_LOOK });
   // (WH1) a line of words in light (the row's reading, over its ghost): its letters, the air's dark round them, no plate
   const wordsOfLight = (text: string, height: number) => { const w = lettersOfLight(text, { colour: '#bfe8ff', letter: PIECE_WHEEL_LOOK.letter, halo: PIECE_WHEEL_LOOK.halo, stroke: false });
     const m = new T.Mesh(new T.PlaneGeometry(height * w.aspect, height), new T.MeshBasicMaterial({ map: w.tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
@@ -97,9 +97,9 @@ export function buildPiecesPlace(o: PiecesOpts) {
   // ── (task TS2, AV4-B12) no word of the wheel on a face, his or a passer-by's: the heads near the lens, on the page ──
   let folk: T.Object3D[] = [];
   const findFolk = () => { folk = []; dbg()?.scene?.traverse(x => { if (x.name === 'Townsperson' || x.name === 'Mira' || x.name.startsWith('actor-')) folk.push(x); }); };
-  const heads = () => { const r = o.host.getBoundingClientRect(), out: [number, number, number][] = [], cam = o.camera, px = r.height / (2 * Math.tan(cam.fov * Math.PI / 360));
+  const heads = (his = true /* (task TS4) */) => { const r = o.host.getBoundingClientRect(), out: [number, number, number][] = [], cam = o.camera, px = r.height / (2 * Math.tan(cam.fov * Math.PI / 360));
     const put = (w: T.Vector3, rad: number) => { const d = w.distanceTo(cam.position); if (d > 14 || d < .4) return; pv.copy(w).project(cam); if (pv.z > 1) return; out.push([(pv.x * .5 + .5) * r.width, (-pv.y * .5 + .5) * r.height, rad * px / d]); };
-    put(head(), .24); for (const f of folk) { let v = true; for (let q: T.Object3D | null = f; q && v; q = q.parent) v = q.visible; if (!v) continue;
+    if (his) put(head(), .24); for (const f of folk) { let v = true; for (let q: T.Object3D | null = f; q && v; q = q.parent) v = q.visible; if (!v) continue;
       const h = (f.userData.person as { head?: T.Object3D } | undefined)?.head; if (h) h.getWorldPosition(tmp2); else { f.getWorldPosition(tmp2); tmp2.y += ((f.userData.fade?.y1 as number | undefined) ?? 1.9) - .25; } put(tmp2, .2); }
     return out; };
   /** the top piece's name: under it, or over it when a face is under it; with a row set out above and a face below, its picture speaks for it */
@@ -213,6 +213,8 @@ export function buildPiecesPlace(o: PiecesOpts) {
     if (down) { e.stopPropagation(); e.preventDefault(); const was = down; down = null; if (was.moved < 14) tap(e.clientX, e.clientY); }
     if (hold?.by === 'pointer') { if (hold.fired && !wheel.isOpen) gate.busy = false; hold = null; }
   };
+  // (task PL1, CR3a-09) the phone took the touch away (a system gesture, a call), or the window lost the keys: the hold is over and nothing opens
+  const onLost = (e: Event) => { down = null; if (hold && (e.type === 'blur' || hold.by === 'pointer')) { if (hold.fired && !wheel.isOpen) gate.busy = false; hold = null; } };   // (task PL1)
   // ── (part 5) voice: where the browser can listen, a painted microphone mark on the wheel; tapped, a piece's word said aloud
   // brings that piece into the row (it adds nothing the wheel cannot do; the browser asks leave only on that tap) ──
   const canListen = !!recogniserClass();
@@ -257,7 +259,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
     if (e.code === 'Space' && !e.repeat && allowed() && !o.line.isOpen) { e.preventDefault(); hold = { by: 'key', t: 0, x: 0, y: 0, fired: false }; }
   };
   const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space' && hold?.by === 'key') { if (hold.fired && !wheel.isOpen) gate.busy = false; hold = null; } };
-  window.addEventListener('pointerdown', onDown, true); window.addEventListener('pointermove', onMove, true); window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('pointerdown', onDown, true); window.addEventListener('pointermove', onMove, true); window.addEventListener('pointerup', onUp, true); window.addEventListener('pointercancel', onLost, true); window.addEventListener('blur', onLost);   // (task PL1)
   window.addEventListener('wheel', onWheel, { capture: true, passive: false }); window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKeyUp, true);
 
   let costMs = 0, costN = 0, lastZ = o.zip().clone(), still = 0;
@@ -329,7 +331,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
       tickMovers(dt);
       costMs += performance.now() - t0; costN++;
     },
-    dispose() { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('pointermove', onMove, true); window.removeEventListener('pointerup', onUp, true); window.removeEventListener('wheel', onWheel, true); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true); root.removeFromParent(); },
+    dispose() { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('pointermove', onMove, true); window.removeEventListener('pointerup', onUp, true); window.removeEventListener('pointercancel', onLost, true); window.removeEventListener('blur', onLost); /* (task PL1) */ window.removeEventListener('wheel', onWheel, true); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true); root.removeFromParent(); },
   };
   return api;
 }

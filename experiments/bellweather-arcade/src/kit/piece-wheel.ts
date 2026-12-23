@@ -128,7 +128,7 @@ const LOOK: WheelLook = { piece: .14, radius: .34, grow: 1.6, row: .13, top: .06
   arc: Math.PI, kindGap: .45, farShrink: .14, thumb: 22 };
 
 export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTMLElement; kinds: WheelKind[]; chest: () => T.Vector3; head?: () => T.Vector3 | null;
-  light?: () => WheelLight | null; rowMax?: number; look?: Partial<WheelLook> }) {
+  light?: () => WheelLight | null; /** (task TS4) other faces on the page (x, y, radius in px from the host's top-left) nothing large may sit on */ faces?: () => [number, number, number][]; rowMax?: number; look?: Partial<WheelLook> }) {
   // (AG2) hidden until its first tick: the threads below are unit cylinders at the origin, and before anything ticked them (a
   // view drawn before the play's first frame) they stood at the place's middle as a 2 m bright drum
   const root = new T.Group(); root.name = 'piece-wheel'; root.visible = false; o.parent.add(root);
@@ -172,7 +172,7 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
   const hoop2 = new T.Mesh(new T.TorusGeometry(1, .008, 4, 160), hoopMat); hoop2.renderOrder = 38; hoop2.frustumCulled = false; root.add(hoop2);
   const chestRing = new T.Mesh(new T.RingGeometry(.86, 1, 48), new T.MeshBasicMaterial({ color: new T.Color('#ffd9ee').multiplyScalar(1.5), transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending })); chestRing.renderOrder = 37; root.add(chestRing);
   const camQ = new T.Quaternion(), right = new T.Vector3(), up = new T.Vector3(), fwd = new T.Vector3(), v = new T.Vector3(), ray = new T.Vector3(), lv = new T.Vector3();
-  let pieces: Piece[] = [];
+  let pieces: Piece[] = [], asideTop = 0, asideRow = 0 /* (task TS4) */;
   // this frame's layout in page pixels: the chest on screen, the wheel's radius, a piece's size, world metres per pixel
   const lay = { cx: 0, cy: 0, r: 0, s: 0, wpp: .01, short: 400, left: 0, top: 0, w: 0, h: 0, rowY: 0, chestY: 0, hx: -1e4, hy: -1e4, hr: 0 };
   const angleOf = (s: number) => Math.PI / 2 - s / perRad;
@@ -285,6 +285,15 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
       if (lay.hr > 0) for (const w of want.values()) { const rad = lay.s * w.s * .6 + lay.hr, dx = w.x - lay.hx, dy = w.y - lay.hy;
         if (Math.abs(dy) < rad && Math.abs(dx) < rad) { const side = Math.abs(dx) > 2 ? Math.sign(dx) : (lay.hx > rect.width / 2 ? -1 : 1); w.x = lay.hx + side * Math.sqrt(Math.max(0, rad * rad - dy * dy)) * 1.02; } }
       for (const w of want.values()) { const half = lay.s * w.s * .5; w.x = Math.min(rect.width - half, Math.max(half, w.x)); w.y = Math.min(rect.height - half * .8, Math.max(half * .8, w.y)); }
+      // (task TS4, TS2-D6) nor on anyone else's face: the grown piece at the top steps aside as far as it must (its neighbours give a little with it), and the
+      // row moves over as one; not at all when there is no room to clear them
+      { const fs = open && k > .5 ? o.faces?.() ?? [] : [], ws = [...want.values()], step = (group: typeof ws, lim: number, was: number) => {   // (task TS4)
+          const clear = (d: number) => group.every(w => fs.every(f => { const rad = lay.s * w.s * .46 + f[2]; return Math.hypot(w.x + d - f[0], w.y - f[1]) >= rad - .5; }) && Math.hypot(w.x + d - lay.hx, w.y - lay.hy) >= Math.min(lay.s * w.s * .6 + lay.hr, Math.hypot(w.x - lay.hx, w.y - lay.hy)) - .5 && w.x + d > lay.s * w.s * .5 && w.x + d < rect.width - lay.s * w.s * .5);   // (task TS4)
+          if (!fs.length || !group.length || clear(0)) return 0; const sides = Math.abs(was) > 1 ? [[Math.sign(was)], [-Math.sign(was)]] : [[1, -1]];   // (task TS4) (a side once taken is kept while it clears them: a head sways, and the piece went to and fro)
+          for (const sd of sides) for (let n = 1; n <= 16; n++) for (const sg of sd) if (clear(sg * lim * n / 16)) return sg * lim * n / 16; return 0; };   // (task TS4)
+        const e = Math.min(1, dt * 5), top = ws.filter(w => w.wheel && w.focus === 1), rowW = ws.filter(w => !w.wheel);   // (task TS4)
+        asideTop += (step(top, lay.s * 1.1, asideTop) - asideTop) * e; asideRow += (step(rowW, rowS * 1.5, asideRow) - asideRow) * e;   // (task TS4)
+        for (const w of ws) w.x += w.wheel ? asideTop * (w.focus === 1 ? 1 : Math.max(0, 1 + w.dz / L.back) * .6) : asideRow; }   // (task TS4)
       let rank = 0;
       const order = [...onWheel, ...row].sort((a, b) => (want.get(a.id)!.focus - want.get(b.id)!.focus) || (want.get(a.id)!.dz - want.get(b.id)!.dz));
       for (const p of order) {

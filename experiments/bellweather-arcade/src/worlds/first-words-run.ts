@@ -11,6 +11,12 @@ type V3 = [number, number, number];
  *  shell answers. `after` s from the letters' landing to the answer; `read` s more once Mira's page has given him its word */
 export const EARLY = {   // (task TS3)
   near: 5, after: { shell: 1.3, read: 1.3, way: .5 }, gap: 6, hold: 11,   // (task TS3) `gap`: s before another try is answered; `hold`: s the view stays the player's own meanwhile
+  /** (task TS4, TS2-D4) the word he reached for comes true once it has been lent: `after` s from the lending at the least, and her line said; its fallen letters
+   *  loosen upward `rise` s before it stands. Only where it would do what he meant (`ahead` m before him within `near` m of the place), and not when he
+   *  has said something else or `last` s have gone */
+  owed: { after: 2.2, rise: .55, ahead: 2, near: 2.2, last: 16 },   // (task TS4)
+  /** (task TS4) people keep out of the thin place's air while he is shut in: `r` m round a point `into` m inside it */
+  room: { into: 1.6, r: 2.8, /** and for so long after it has lifted (s) */ after: 9, /** and how long he stands by one who could lend him a word before the unread page comes to him (s) */ wait: .8 },   // (task TS4)
   asks: [   // (task TS3)
     { at: 'shell', kinds: ['rings'], words: [], from: ['gardener', 'gardener-2', 'gardener-3', 'gardener-4'] },   // (task TS3)
     { at: 'shell', kinds: ['flies', 'floats'], words: [], from: [] },   // (task TS3) (many wings, a thing that rises: right too; the bird on its perch by the thin place lends its own word once the page is his)
@@ -39,7 +45,7 @@ export const FIRST_RUN = {
   /** the hand-over: Zip at the court pool, facing into the court; the say line opens `line` s after the start */
   start: { zip: [-1.2, 5.6] as [number, number], yaw: -.35 /* (21 Dec, from FL2's four trials) the wall of water in the right third of the first view, the great tree's crown top left */, line: 1.2,
     /** (task HT1, AV4-F09) after the film: the film's last lens goes round him into the player's view in one move of `arrive` s; his first line waits until it has settled */
-    arrive: 2.6, settled: .25, /* m the lens rises on the way, over the heads round him */ over: .6 },
+    arrive: 3.4 /* (task CM2, AV5 P 81: 2.6, a sweep past the people) */, settled: .25, /* m the lens rises on the way, over the heads round him */ over: .9 /* (task CM2: .6) */ },
   /** far over the lake during the morning: a pale still figure (from `after` s), small, where (m) and how much of him */
   far: { after: 50, at: [14, -4, 120] as V3, show: .55 },
   /** he comes when Mira's page has been caught and the player starts the next making, or at `latest` s */
@@ -178,7 +184,7 @@ export const FIRST_RUN = {
      *  its middle and the frame's middle `high` of its height below his eyes (eyes on the upper third); `turnCost` per rad he
      *  must turn against a lens's clear view; `eye` m if his form has not said; `back` m behind him kept as empty as can be; `light` the mark against a face turned right away from the sun. At the Gate (behind him) `gateDist`, `gateLens`,
      *  and the lens `gateOff` rad off the line from the Gate through him. `pulse`: the ring's pulse in the shot (WO1's was 1) */
-    near: { dist: 1.9, up: 1.32, lens: 30, turn: .62, third: .15, high: .14, turnCost: .9, eye: 1.38, back: 3.4, light: 1, gateDist: 2.3, gateLens: 34, gateOff: [.3, .45], pulse: .35 },
+    near: { dist: 1.9, up: 1.32, lens: 30, turn: .62, third: .15, high: .14, turnCost: .9, eye: 1.38, back: 3.4, light: 1, gateDist: 2.3, gateLens: 34, gateOff: [.3, .45], pulse: .35, /** (task CM2) what a lens is worth that has him and what he has just said in one picture, in the marks of the choice */ both: 1.8 },
     /** (task CS2) a player who says nothing once his voice is back: the white waits `silent` s after the seal gives (not
      *  F.end.wait), and at `stir` s after his voice returns it stirs in him: a pulse through the ring (`stirPulse`), wonder */
     silent: 26, stir: [6, 12.5, 19], stirPulse: .6,

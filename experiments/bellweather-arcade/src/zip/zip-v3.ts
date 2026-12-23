@@ -11,7 +11,7 @@ import { createZipMotion, type ActOpts } from './zip-motion';
 import { findClip, useClipFiles } from '../people/clip-library';
 import { GAZE, type GazeNumbers, type LifeNumbers } from '../kit/motion-layers';
 import { ZIP_HERO_MOVE } from './zip-hero';
-import { createZipBody, type ZipBody } from './zip-body'; import type { ZipMoodSkin } from '../worlds/zip-hero-look';   // (task ZN1)
+import { createZipBody, type figureAt, type ZipBody } from './zip-body'; import type { ZipMoodSkin } from '../worlds/zip-hero-look';   // (task ZN1)   // (task ZM1)
 import { ZIP_V3_EXPRESSIONS, ZIP_V3_FEELING_FACE, ZIP_V3_LIDS, type ZipExpression } from './zip-expressions';
 import { ZIP_V3_ABILITIES, ZIP_V3_FEELING_OF, ZIP_V3_FEELINGS, ZIP_V3_SPRINGS, ZIP_V3_VOICE_TAKEN, ZIP_V3_WIND } from '../worlds/zip-v3-feelings';
 
@@ -37,6 +37,8 @@ interface V3Info {
   fingerAxes?: Record<string, [number, number, number]>;
   /** (v4) the upper lids as bones: LidL/LidR turned about +x by -close x (how shut) close them */
   lids?: Record<string, { close: number; hide?: number }>;
+  /** (v5) the ring's middle and the scarf's knot, where the tails spring from (task ZM1) */
+  ring?: [number, number, number]; knot?: [number, number, number];   // (task ZM1)
   /** (v4) where the head's hair carries its height in the crown: 'colorB' (Color's blue), else uv1 v past u 5 (v3) */
   hairTip?: 'colorB';
 }
@@ -63,10 +65,20 @@ export interface ZipBuildOpts {
   cells?: { paint: T.ColorRepresentation };
   /** (task ZN1) his breath and stance, and the crown's light, where they differ from v3's */
   life?: LifeNumbers; crownGlow?: number;
+  /** (task ZM1) a sculpted Zip (zip-v5.ts): his pictures (the sculpt's plates, form and normal; the face's painting and normal), his figure */
+  sculpt?: { plates: T.Texture; form: T.Texture; normal: T.Texture; face: T.Texture; faceNormal: T.Texture };   // (task ZM1)
+  figure?: typeof figureAt;   // (task ZM1)
+  /** (task ZM1) the model file's ending for this tier ('-mid', '-low'); the numbers beside it are shared */
+  file?: string;   // (task ZM1)
+  /** (task ZM1) lids that are shapes and slide over the ball: `lidMidL`/`lidMidR` bow them out on the way down; how much of a blink a squint and `wide` are */
+  lidSlide?: { squint: number; wide: number };   // (task ZM1)
+  /** (task ZM1) his own clips (clip-library's `zipV5`): how he stands, a word coming true (his arm aimed at it from `aim` s on), a big one and what it
+   *  costs him, and his arrival (`crouch`: the clip's seconds before he rises: spread over the coming together) (task ZM1) */
+  acts?: { file: 'zipV5'; idle: string; cast: { clip: string; aim: number } & ActOpts; big: { clip: string } & ActOpts; land: { clip: string; crouch: number } & ActOpts };   // (task ZM1)
 }
 
 /** the pieces that make his head (replaced together when the new head comes) */
-const HEAD_PIECES = ['ZipHead', 'ZipEyes', 'ZipBrows', 'ZipCrown', 'ZipMouth'];
+const HEAD_PIECES = ['ZipHead', 'ZipHair', 'ZipEyes', 'ZipBrows', 'ZipCrown', 'ZipMouth'];   // (task ZM1)
 /** the hips' height the clip library was baked for (zip-rig.ts JOINTS.Hips) */
 const CLIP_HIP = .74;
 /** the clip library's rest directions of the arm bones (zip-rig.ts JOINTS: his left; the right is mirrored) */
@@ -141,7 +153,7 @@ export interface ZipV3Extra {
   /** (task ZN1) told outright where things are made (then his own watch for them stops) */
   makingTold(): void;
   /** (task ZN1) he comes together out of motes where he stands, down a stream `from` metres high, over `secs`; the scarf comes down whole. Resolves when he is whole */
-  gather(secs?: number, from?: number): Promise<void>;
+  gather(secs?: number, from?: number, land?: boolean): Promise<void>;   // (task ZM1: `land`, v5 only: he is made crouched, a hand to the ground, and rises whole; false: standing)
   /** (task ZN1) and back into motes; the scarf falls. He stays gone until the next gather */
   scatter(secs?: number, to?: number): Promise<void>;
   /** (task ZN1) a form he takes while an ability is in use: a skin (ZIP_MOOD_SKIN's kind, worlds/zip-hero-look.ts) over the feeling's; null: himself again */
@@ -157,7 +169,7 @@ export async function loadZipV3(base = '/characters/zip-v3', low = false, opts: 
   try {
     const [info, gltf] = await Promise.all([
       fetch(base + '.json').then(r => { if (!r.ok) throw Error(`v3 json ${r.status}`); return r.json() as Promise<V3Info>; }),
-      loaderFor().loadAsync(base + '.glb'),
+      loaderFor().loadAsync(base + (opts.file ?? '') + '.glb'),   // (task ZM1)
     ]);
     return buildZipV3(info, gltf.scene, low, opts);
   } catch (e) {
@@ -197,6 +209,9 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     if (!bones[n]) { const b = new T.Bone(); b.name = n; bones[n] = b; bones[p].add(b); }
   }
   root.updateMatrixWorld(true);
+  /** (task ZM1) a making acted with his own clip, when he stands and his clips are in */
+  let stillNow = false;   // (task ZM1)
+  let act5: (big: boolean) => boolean | number = () => false;   // (task ZM1)
   const skeleton = new T.Skeleton(ORDER.map(n => bones[n]));
   const J: V3Info['joints'] = {};
   for (const n of ORDER) { bones[n].getWorldPosition(wp); J[n] = [wp.x, wp.y, wp.z, bones[n].parent && (bones[n].parent as T.Bone).isBone ? bones[n].parent!.name : null]; }
@@ -228,7 +243,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     keepOnClone(m);
     return m;
   };
-  const bodyMat = painted({ map: body0.map, normalMap: body0.normalMap, color: L.tint, key: 'body' });
+  const SC = opts.sculpt, bodyMat = painted({ map: SC ? null : body0.map, normalMap: SC?.normal ?? body0.normalMap, color: L.tint, key: 'body' });   // (task ZM1)
   pat.patch(bodyMat, 'zip-v3-body'); patGain(bodyMat);
   // the crown: the body's paint, its tips lit by the feeling's colour (vertex colour R: root 0 .. tip 1)
   const crownLight = { col: { value: new T.Color() }, k: { value: 0 } };
@@ -251,19 +266,19 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
   // the grafted head: its own paint (skin and hair, not tinted: the body's neck was brought to it), the patterns, and
   // the crown's light on its hair's tips (crownTip, from uv1 below)
   const head0 = fileMat('ZipHead');
-  const headMat = painted({ map: head0?.map, normalMap: head0?.normalMap, color: '#ffffff', key: 'head' });
-  {
-    const prev = headMat.onBeforeCompile;
-    headMat.onBeforeCompile = (sh, r) => {
-      prev.call(headMat, sh, r);
+  const headMat = painted({ map: SC?.face ?? head0?.map, normalMap: SC?.faceNormal ?? head0?.normalMap, color: '#ffffff', key: 'head' }), hairMat = SC ? painted({ normalMap: SC.normal, key: 'hair' }) : null;   // (task ZM1)
+  for (const hm of hairMat ? [headMat, hairMat] : [headMat]) {   // (task ZM1)
+    const prev = hm.onBeforeCompile;   // (task ZM1)
+    hm.onBeforeCompile = (sh, r) => {   // (task ZM1)
+      prev.call(hm, sh, r);   // (task ZM1)
       sh.uniforms.uCrownCol = crownLight.col; sh.uniforms.uCrownK = crownLight.k;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float crownTip; varying float vCrownTip;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrownTip = crownTip;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uCrownCol; uniform float uCrownK; varying float vCrownTip;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCrownCol * uCrownK * pow(max(vCrownTip, 0.), 2.5);');
     };
   }
-  pat.patch(headMat, 'zip-v3-head'); patGain(headMat);
-  const matOf: Record<string, T.Material> = { ZipBody: bodyMat, ZipHead: headMat, ZipCrown: crownMat, ZipBrows: browMat, ZipEyes: eyeMat, ZipMouth: mouthMat, ZipRing: ringMat, ZipScarf: scarfMat };
+  pat.patch(headMat, 'zip-v3-head'); patGain(headMat); if (hairMat) { pat.patch(hairMat, 'zip-v5-hair'); patGain(hairMat); }   // (task ZM1)
+  const matOf: Record<string, T.Material> = { ZipBody: bodyMat, ZipHead: headMat, ZipCrown: crownMat, ZipBrows: browMat, ZipEyes: eyeMat, ZipMouth: mouthMat, ZipRing: ringMat, ZipScarf: scarfMat, ...(hairMat ? { ZipHair: hairMat } : {}) };   // (task ZM1)
 
   // ---------------------------------------------------------------- meshes: the file's weights on these bones
   const meshes: Record<string, T.SkinnedMesh> = {};
@@ -274,7 +289,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     const uv1 = g.getAttribute('uv1'), color = g.getAttribute('color');
     if (name === 'ZipBody' && uv1 && color) { g.setAttribute('patternField', uv1); g.setAttribute('patternMask', color); }
     if (name === 'ZipCrown' && color) g.setAttribute('crownTip', color);
-    if (name === 'ZipHead' && uv1 && color) {
+    if ((name === 'ZipHead' || name === 'ZipHair') && uv1 && color) {   // (task ZM1)
       g.setAttribute('patternField', uv1); g.setAttribute('patternMask', color);
       // the hair (u past 5) carries its height in the crown in v
       const tip = new Float32Array(uv1.count);
@@ -292,7 +307,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
   }
 
   // (task ZN1) the body of plates: his skin, motes and the scarf's long tails
-  const cells = opts.cells && meshes.ZipBody && meshes.ZipHead && meshes.ZipScarf ? createZipBody({ root, bones, J, meshes, pat, low, paint: opts.cells.paint, height: info.height, painted, skeleton, scarfMat }) : null;
+  const cells = opts.cells && meshes.ZipBody && meshes.ZipHead && meshes.ZipScarf ? createZipBody({ root, bones, J, meshes, pat, low, paint: opts.cells.paint, height: info.height, painted, skeleton, scarfMat, figure: opts.figure, knot: info.knot, onMaking: big => act5(big), ...(SC ? { sculpt: { body: { plates: SC.plates, form: SC.form }, head: { mask: true } } } : {}) }) : null;   // (task ZM1)
 
   // ---------------------------------------------------------------- clips, turned into his A-pose rest
   const mixer = new T.AnimationMixer(root), actions: Record<string, T.AnimationAction> = {};
@@ -303,7 +318,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     for (const t of cl.tracks) if (t.name === 'Hips.position') { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] *= k; v[i + 1] = hip + (v[i + 1] - CLIP_HIP) * k; v[i + 2] *= k; } }
     return cl;
   };
-  const ONCE = ['Wave', 'Cheer', 'Interact'];
+  const ONCE = ['Wave', 'Cheer', 'Interact'], AC = opts.acts; let ownIdle: T.AnimationClip | null = null;   // (task ZM1)
   const install = (list: T.AnimationClip[]) => {
     for (const c of list) {
       const old = actions[c.name]; if (old) { old.stop(); mixer.uncacheAction(old.getClip()); }
@@ -313,6 +328,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     }
   };
   install(proceduralClips(bones));
+  if (AC) void useClipFiles(AC.file).then(() => { const c = findClip(AC.idle); if (c) { ownIdle = c.clone(); ownIdle.name = 'Idle'; install([adapt(ownIdle)]); } });   // (task ZM1)
   // each arm bone's turn from his rest direction to the clips' (C); a clip's local turn q becomes C(parent)^-1 q C
   const Cq: Record<string, T.Quaternion> = {}, Ci: Record<string, T.Quaternion> = {};
   for (const S of ['L', 'R'] as const) {
@@ -342,9 +358,10 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
   const base = poseBase(ORDER.map(n => bones[n]));
   const motion = createZipMotion({ root, bones: bones as Record<BoneName, T.Bone>, J, mixer, actions, base, k, M: ZIP_V3_MOVE, afterMix,
     life: opts.life ?? ZIP_V3_LIFE, gaze: ZIP_V3_GAZE, find: n => { const c = findClip(n); return c ? adapt(c) : null; } });
+  if (AC) act5 = big => { const a = big ? AC.big : AC.cast; if (!findClip(a.clip) || motion.speed > .5 || stillNow) return false; motion.act(a.clip, a); return big ? true : AC.cast.aim; };   // (task ZM1)
   const SP = ZIP_V3_SPRINGS;
   const chainSpecs: ChainSpec[] = [];
-  const locks = ORDER.filter(n => /^Lock\d1$/.test(n));
+  const locks = ORDER.filter(n => /^Lock\w1$/.test(n));   // (task ZM1)
   for (const n of locks) { const b2 = bones[n.slice(0, -1) + '2']; chainSpecs.push({ bones: [bones[n], b2], tip: b2.position.clone(), ...SP.crown, ...ZIP_V3_SPRING_ZC4.crown }); }
   const scarfTails = ['A', 'B'].filter(x => bones[`Scarf${x}1`]);
   for (const x of scarfTails) { const b3 = bones[`Scarf${x}3`]; chainSpecs.push({ bones: [bones[`Scarf${x}1`], bones[`Scarf${x}2`], b3], tip: b3.position.clone(), ...SP.scarf, ...ZIP_V3_SPRING_ZC4.scarf }); }
@@ -406,7 +423,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
 
   function update(dt: number, speed: number, reduced: boolean) {
     t += dt;
-    const mf = motion.update(dt, speed, reduced);
+    stillNow = reduced; const mf = motion.update(dt, speed, reduced);   // (task ZM1: with reduced motion no clip of his is begun: it would stand frozen in its first frame)
     exprT += dt;
     // the expression's head and chest, over the clips and the motion
     const hk = 1 - Math.exp(-dt * faceRate * .6);
@@ -456,6 +473,11 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
       // (r5) the lid rests `hide` of its turn out of sight: that part is crossed at once, so w is how much of the eye it covers
       L.b.quaternion.copy(lidQ.setFromAxisAngle(XAX, -L.close * (w > .002 ? L.hide + (1 - L.hide) * w : 0)));
     }
+    // (task ZM1) lids that slide: the blink, each side's own, a squint and `wide` are one distance down the ball, never past shut
+    if (opts.lidSlide) for (const S of ['L', 'R'] as const) {   // (task ZM1)
+      const sq = (shapeNow.squint ?? 0) * (1 - blinkSet), wd = (shapeNow.wide ?? 0) * (1 - blinkSet), own = Math.max(0, Math.min(shapeNow['blink' + S] ?? 0, 1 - blinkSet - sq * opts.lidSlide.squint)), c = Math.max(0, Math.min(1, blinkSet + own + sq * opts.lidSlide.squint - wd * opts.lidSlide.wide));   // (task ZM1)
+      setShape('squint', sq); setShape('wide', wd); setShape('blink' + S, own); setShape('lidMid' + S, 4 * c * (1 - c));   // (task ZM1)
+    }   // (task ZM1)
     // (LS1) a recorded line's mouth over the feeling's: it eases in as he starts and out when he stops
     lipK += ((lipW && !muted ? 1 : 0) - lipK) * (1 - Math.exp(-dt * 12));
     if (lipW) mapMouth(lipW, MOUTH, lipOut);
@@ -477,7 +499,11 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     pat.update(reduced ? 0 : dt); cells?.update(dt, mf.s, vel, windW, reduced, pat.glow);   // (task ZN1)
     crownLight.col.value.copy(pat.colour); crownLight.k.value = crownBright * (opts.crownGlow ?? .5) * (.6 + .4 * pat.glow) * (cells ? 1 - cells.skin.state.grey * (1 - cells.back) : 1);   // (task ZN1)
     pulseK = Math.max(0, pulseK - dt * 2);
-    ringMat.color.copy(ringBase).lerp(pat.colour, .35).multiplyScalar(ringK * (1 + pulseK * 1.5));
+    // (the ring's colour goes to the material it wears now: the near fade gives him copies) (task ZM1, CR3b-10)
+    ((meshes.ZipRing?.material as T.MeshBasicMaterial | undefined) ?? ringMat).color.copy(ringBase).lerp(pat.colour, .35).multiplyScalar(ringK * (1 + pulseK * 1.5));
+    // (task ZM1, HA1-D1) last, his bones as they now stand: each frame they go back to rest and are walked once above with the lids open, and
+    // kit/world-walk.ts then passes over a bone set to the same turn as the frame before: held shut or held aside, his eyes were drawn at rest
+    root.updateMatrixWorld(true);   // (task ZM1)
   }
 
   const forms = { chest: 0, cage: 0, wings: 0, signal: 0 };
@@ -503,7 +529,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
       if (f && !findClip(R.clip)) { void useClipFiles(f).then(() => motion.act(R.clip, R)); return; }
       motion.act(R.clip, R);
     },
-    making(at, big) { cells?.making(at, big); }, makingTold() { cells?.senses.direct(); }, gather(s, f) { return cells?.gather(s, f) ?? Promise.resolve(); }, scatter(s, f) { return cells?.scatter(s, f) ?? Promise.resolve(); }, form(k, s) { cells?.form(k, s); }, body: cells,   // (task ZN1)
+    making(at, big) { cells?.making(at, big); }, makingTold() { cells?.senses.direct(); }, gather(s = 3, f, land = true) { if (AC && land && !stillNow && findClip(AC.land.clip)) motion.act(AC.land.clip, { ...AC.land, speed: AC.land.crouch / Math.max(1, s) }); return cells?.gather(s, f) ?? Promise.resolve(); }, scatter(s, f) { return cells?.scatter(s, f) ?? Promise.resolve(); }, form(k, s) { cells?.form(k, s); }, body: cells,   // (task ZN1)   // (task ZM1)
     unlock(id) { const A = ZIP_V3_ABILITIES[id]; if (!A || unlocked.includes(id)) return; unlocked.push(id); formLift += A.crownLift ?? 0; marks(); applyFeeling(feeling, .8); },
     wind(w) { windOverride = w ? new T.Vector3(...w) : null; },
     look(x, y = 0) { eyeHold = x == null ? null : new T.Vector2(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))); },
@@ -522,7 +548,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     /** (v3) the Peal's bells on his scarf are not built yet */
     charms: () => { },
     view: (h, f) => { cells?.motes.view(h, f); },   // (task ZN1)
-    useClips(list) { install(list.map(adapt)); },
+    useClips(list) { install(list.map(c => c.name === 'Idle' && ownIdle ? ownIdle : c).map(adapt)); },   // (task ZM1)
     v3,
   };
 }

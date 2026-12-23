@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { createCellSkin, type CellSkinState } from '../kit/cell-skin';
+import { createCellSkin, type CellSculpt, type CellSkinState } from '../kit/cell-skin';   // (task ZM1)
 import { createCellMotes } from '../kit/cell-motes';
 import { createClothStrip, STRIP } from '../kit/cloth-strip';
 import type { LivingPatterns } from '../kit/living-patterns';
@@ -40,23 +40,27 @@ export function figureAt(x: number, y: number, z: number, region: number, head: 
 }
 
 export interface ZipBodyOpts { root: T.Group; bones: Record<string, T.Bone>; J: Joints; meshes: Record<string, T.SkinnedMesh>; pat: LivingPatterns; low: boolean; paint: T.ColorRepresentation; height: number;
+  /** (task ZM1) a sculpted Zip (zip-v5.ts): his plates' pictures, his own figure (where he is raised, large, loose, painted), his scarf's knot */
+  /** (task ZM1) a making begins: his body may act it (true: he does, so his arm is not aimed for him; a number: aimed only from that second on) */
+  onMaking?: (big: boolean) => boolean | number;   // (task ZM1)
+  sculpt?: { body: CellSculpt; head: CellSculpt }; figure?: typeof figureAt; knot?: [number, number, number];   // (task ZM1)
   painted: (o: { color?: T.ColorRepresentation; key: string }) => T.MeshLambertMaterial; skeleton: T.Skeleton; scarfMat: T.MeshLambertMaterial }
 
 export function createZipBody(o: ZipBodyOpts) {
-  const { root, bones, meshes, pat, low } = o, body = meshes.ZipBody, head = meshes.ZipHead;
-  for (const m of [body, head]) {
-    const g = m.geometry, p = g.getAttribute('position'), mk = g.getAttribute('patternMask'), f = g.getAttribute('patternField'), a = new Float32Array(p.count * 4);
-    for (let i = 0; i < p.count; i++) a.set(figureAt(p.getX(i), p.getY(i), p.getZ(i), mk.getY(i), m === head, m === head && f.getX(i) > 5, o.J), i * 4);
+  const { root, bones, meshes, pat, low } = o, body = meshes.ZipBody, head = meshes.ZipHead, hair = meshes.ZipHair as T.SkinnedMesh | undefined, skins = hair ? [body, head, hair] : [body, head], figure = o.figure ?? figureAt;   // (task ZM1)
+  for (const m of skins) {   // (task ZM1)
+    const g = m.geometry, p = g.getAttribute('position'), mk = g.getAttribute('patternMask'), f = g.getAttribute('patternField'), a = new Float32Array(p.count * 4), tip = g.getAttribute('crownTip');   // (task ZM1)
+    for (let i = 0; i < p.count; i++) a.set(figure(p.getX(i), p.getY(i), p.getZ(i), mk.getY(i), m === head, m === hair ? tip.getX(i) > .02 : m === head && f.getX(i) > 5, o.J), i * 4);   // (task ZM1)
     g.setAttribute('cellForm', new T.BufferAttribute(a, 4));
   }
   const P0 = ZIP_PLACES[ZIP_PLACES.length - 1];
   const S: CellSkinState = { light: new T.Color(P0.paint.light), warm: new T.Color(P0.paint.warm), deep: new T.Color(P0.paint.deep), rimCol: new T.Color(P0.paint.rim), greyCol: new T.Color(ZIP_GREY.colour),
     film: P0.film, plates: 0, shimmer: 1, pace: 1, seamGlow: P0.seam, line: 1.5, fill: P0.fill, rim: P0.rimK, gap: 0, thin: 0, grey: 0, back: 1, form: 1 };
   const skin = createCellSkin(pat, { low, paint: o.paint, state: S });
-  skin.patch(body.material as T.Material, 'zip'); skin.patch(head.material as T.Material, 'zip', true);
+  skin.patch(body.material as T.Material, 'zip', false, o.sculpt?.body); skin.patch(head.material as T.Material, 'zip', true, o.sculpt?.head); if (hair) skin.patch(hair.material as T.Material, 'zip', true, o.sculpt?.body);   // (task ZM1)
 
   // -- motes: from the shoulders, the hands, the forearms, the crown first --
-  const motes = createCellMotes({ source: [body, head], count: low ? ZIP_FIGURE.motesLow : ZIP_FIGURE.motes, material: o.painted({ key: 'motes' }), height: o.height,
+  const motes = createCellMotes({ source: [body, hair ?? head], count: low ? ZIP_FIGURE.motesLow : ZIP_FIGURE.motes, material: o.painted({ key: 'motes' }), height: o.height,   // (task ZM1)
     weight: (_x, y, _z, loose, k) => k === 1 ? (loose > .9 && y > 1.44 ? .22 : .02) : .12 + loose * loose * 1.4, errand: (x, y) => x > .06 && y > .62 });
   { const M = motes.uniforms; M.mSize.value = ZIP_FIGURE.size; root.add(motes.mesh); motes.mesh.bind(o.skeleton, new T.Matrix4()); }
 
@@ -86,18 +90,26 @@ export function createZipBody(o: ZipBodyOpts) {
   const inBone = (n: string, p: [number, number, number]) => new T.Vector3(p[0] - o.J[n][0], p[1] - o.J[n][1], p[2] - o.J[n][2]);
   const balls = [{ bone: bones.Chest, offset: inBone('Chest', [0, 1.16, .0]), r: .135 }, { bone: bones.Chest, offset: inBone('Chest', [.09, 1.2, .01]), r: .1 }, { bone: bones.Chest, offset: inBone('Chest', [-.09, 1.2, .01]), r: .1 },
     { bone: bones.Spine, offset: inBone('Spine', [0, 1.03, .0]), r: .112 }, { bone: bones.Hips, offset: inBone('Hips', [0, .9, .01]), r: .13 }, { bone: bones.Hips, offset: inBone('Hips', [0, .8, .01]), r: .135 }, { bone: bones.Head, offset: inBone('Head', [0, 1.42, .02]), r: .125 }];
-  const pins = ZIP_SCARF.tails.map(t => inBone('Neck', t.at));
+  const pins = ZIP_SCARF.tails.map((t, i) => inBone('Neck', o.knot ? [o.knot[0] + (i ? .012 : -.012), o.knot[1] - .006, o.knot[2] + .004] : t.at));   // (task ZM1)
   const tails = ZIP_SCARF.tails.map((t, i) => { const at = pins[i].clone(); return { at, strip: createClothStrip(root, stripMat, { ...t, bone: bones.Neck, at, across: new T.Vector3(...t.across).normalize() }, balls, STRIP) }; });
 
   // -- what he feels and where he is, flowing --
   let felt = ZIP_MOOD_SKIN.calm, shape: ZipMoodSkin | null = null, mood = felt, rate = 2.5, muted = false, back = 1, backWant = 1, t = 0, lastSpeed = 0, top = 0, gapK = 0, place = P0;
   const want = { light: new T.Color(), warm: new T.Color(), deep: new T.Color(), rim: new T.Color() }, c = new T.Color(), v = new T.Vector3(), v2 = new T.Vector3(), q = new T.Quaternion(), trail = new T.Vector3(), air = new T.Vector3();
   const M = motes.uniforms, gold = new T.Color(ZIP_MAKING.colour);
-  let make: { t: number; dur: number; at: T.Vector3; big: boolean; rippled: boolean } | null = null, aimK = 0;
+  let aimFrom = 0, make: { t: number; dur: number; at: T.Vector3; big: boolean; rippled: boolean } | null = null, aimK = 0;   // (task ZM1)
   let forming: { t: number; dur: number; out: boolean; from: T.Vector3; done: () => void } | null = null;
-  const seen = (k: number) => { for (const n of ['ZipEyes', 'ZipRing']) if (meshes[n]) meshes[n].visible = k > (n === 'ZipRing' ? .84 : .985); for (const m of [body, head]) m.castShadow = k > .55; };
+  const seen = (k: number) => { for (const n of ['ZipEyes', 'ZipRing']) if (meshes[n]) meshes[n].visible = k > (n === 'ZipRing' ? .84 : .985); for (const m of skins) m.castShadow = k > .55 && (cast.get(m) ?? m.castShadow); };   // (task ZM1)
+  // (task ZM1, CR3b-08) which of him cast a shadow before he came apart: that is put back, never more (the painted look turns them off)
+  const cast = new Map<T.Mesh, boolean>(), whole = () => { seen(1); for (const [m, on] of cast) m.castShadow = on; cast.clear(); };
+  // (task ZM1, CR3b-07) one coming-together or going-apart at a time: the one before is settled, so nobody waits on it for ever, and the new one goes on from where he is
+  const form = (out: boolean, secs: number, from: T.Vector3) => new Promise<void>(done => {
+    const was = forming; forming = null; was?.done(); if (!cast.size) for (const m of skins) cast.set(m, m.castShadow);
+    const now = out ? S.form : was || S.form < .999 ? S.form : 0, e = clamp(out ? 1 - now : now, 0, 1), u = .5 - Math.sin(Math.asin(1 - 2 * e) / 3);
+    forming = { t: u * secs, dur: secs, out, from, done }; if (!out) { S.form = now; seen(now); } });
   const ease = (u: number) => u * u * (3 - 2 * u);
 
+  skin.uniforms.cMost.value = .62;   // (task ZM1, G06)
   const senses = createZipSenses(root, { made: (at, big) => api.making(at, big), muted: () => muted });
   const api = {
     skin, motes, senses, tails,
@@ -109,17 +121,17 @@ export function createZipBody(o: ZipBodyOpts) {
     get back() { return back; },
     /** something he said comes true at `at` (world) */
     making(at: T.Vector3, big = false) {
-      const K = ZIP_MAKING; make = { t: 0, dur: big ? K.big : K.secs, at: at.clone(), big, rippled: false };
+      const K = ZIP_MAKING; make = { t: 0, dur: big ? K.big : K.secs, at: at.clone(), big, rippled: false }; const acted = o.onMaking?.(big) ?? false; aimFrom = acted === true ? 99 : acted || 0;   // (task ZM1)
       skin.wave(gold, { speed: K.arm, width: big ? .17 : .12, k: big ? 1.7 : 1.25, fade: .5, side: 1 }); if (big) skin.wave(gold, { speed: 1.3, width: .1, k: .8, fade: 1.1 });
       v.subVectors(root.getWorldPosition(v2), at).setY(0).normalize().multiplyScalar(K.gust * (big ? 1.7 : 1)); v.y = K.gust * .5; for (const T0 of tails) T0.strip.gust(v);
     },
     /** he comes together out of motes, down a stream from `from` (m over the place), over `secs`; the scarf comes down whole with him */
-    gather(secs = 3, from = 7) { return new Promise<void>(done => { forming = { t: 0, dur: secs, out: false, from: new T.Vector3(0, from, 0), done }; S.form = 0; seen(0); }); },
+    gather(secs = 3, from = 7) { return form(false, secs, new T.Vector3(0, from, 0)); },   // (task ZM1)
     /** and goes back into them; the scarf, not being him, falls */
-    scatter(secs = 2.4, to = 7) { return new Promise<void>(done => { forming = { t: 0, dur: secs, out: true, from: new T.Vector3(.8, to, .4), done }; }); },
+    scatter(secs = 2.4, to = 7) { return form(true, secs, new T.Vector3(.8, to, .4)); },   // (task ZM1)
     /** how far his right hand is raised toward what he makes (0..1), and toward where: for the pose, before the body is drawn */
     pose(dt: number) {
-      const K = ZIP_MAKING, on = make && make.t < make.dur * (make.big ? K.bigHold : K.hold) ? K.aim : 0; aimK += (on - aimK) * (1 - Math.exp(-dt * (on ? 11 : 4)));
+      const K = ZIP_MAKING, on = make && make.t >= aimFrom && make.t < make.dur * (make.big ? K.bigHold : K.hold) ? K.aim : 0; aimK += (on - aimK) * (1 - Math.exp(-dt * (on ? 11 : 4)));   // (task ZM1)
       if (aimK < .01 || !make) { if (!make && aimK < .01) return; }
       const at = make?.at ?? lastAt; lastAt.copy(at);
       const up = bones.UpperArmR, low2 = bones.LowerArmR, hand = bones.HandR; up.updateWorldMatrix(true, true);
@@ -140,9 +152,11 @@ export function createZipBody(o: ZipBodyOpts) {
       // a making: thinner until what went out is home, then one ripple
       let gone = 0; if (make) { make.t += dt; const u = make.t / make.dur; gone = sm(u, .05, .25) * (1 - sm(u, .62, .98)); M.mMake.value = clamp(u, 0, 1);
         M.mShare.value = make.big ? ZIP_MAKING.bigShare : ZIP_MAKING.share; root.worldToLocal(M.mTo.value.copy(make.at)); root.worldToLocal(bones.HandR.getWorldPosition(M.mHand.value));
-        if (u > .8 && !make.rippled) { make.rippled = true; skin.wave(pat.colour, { speed: 1.5, width: .08, k: .5, fade: 1.2 }); } if (u >= 1.05) { make = null; M.mMake.value = -1; } }
+        if (u > .8 && !make.rippled) { make.rippled = true; skin.wave(gold, { speed: 1.5, width: .1, k: .8, fade: 1.2 }) /* (task ZM1) */; } if (u >= 1.05) { make = null; M.mMake.value = -1; } }
       const f = (n: 'plates' | 'shimmer' | 'pace' | 'gap') => mood[n];
-      S.plates += (f('plates') - S.plates) * k; S.shimmer += (f('shimmer') * life * (1 - cold * .7) - S.shimmer) * k; S.pace += (f('pace') * life - S.pace) * k; gapK += (Math.max(f('gap'), gone * ZIP_MAKING.gap) - gapK) * Math.min(1, dt * 9); S.gap = gapK; S.thin = gone * ZIP_MAKING.thin;
+      S.plates += (f('plates') - S.plates) * k; S.shimmer += (f('shimmer') * life * (1 - cold * .7) - S.shimmer) * k; S.pace += (f('pace') * life - S.pace) * k; gapK += (Math.max(f('gap'), gone * ZIP_MAKING.gap) - gapK) * Math.min(1, dt * 9); S.gap = gapK; S.thin = gone * ZIP_MAKING.thin * (make?.big ? 2.2 : 1.3);
+      // (task ZM1, Part C: "no loss of body volume, cannot recognise flakes returning") the plates themselves go out of him, the arm's for a small thing, the trunk's too for a big one, and are seen to sit down again
+      S.lent = { arm: gone, all: make?.big ? gone * .75 : 0, home: !!make && make.t / make.dur > .6 };
       S.line += (mood.line - S.line) * k; S.seamGlow += (mood.seam * place.seam - S.seamGlow) * k; S.fill += (place.fill + (mood.fill ?? 0) - S.fill) * k; S.rim += (place.rimK - S.rim) * k; S.film += (place.film - S.film) * k;
       for (let i = 0; i < 2; i++) { const N = senses.near[i]; skin.near(i, N.dir, N.k * (1 - cold), N.a, N.b, N.beat); }
       skin.pale(senses.coldDir, cold);
@@ -158,9 +172,9 @@ export function createZipBody(o: ZipBodyOpts) {
       let drop = 0; if (forming) { const F = forming; F.t += dt; const u = clamp(F.t / F.dur, 0, 1), e = F.out ? 1 - ease(u) : ease(u); S.form = e; M.mForm.value = e; M.mFrom.value.copy(F.from); seen(e);
         // (down with the stream, on his shoulders as they are made; let go, it falls and lies)
         const w = F.out ? ease(clamp((u - .3) / .6, 0, 1)) : 1 - ease(clamp((u - .12) / .68, 0, 1)); off.value.set(0, (F.out ? -(o.J.Neck[1] - .1) : F.from.y * .8) * w, 0); drop = w;
-        if (u >= 1) { if (!F.out) { S.form = M.mForm.value = 1; off.value.set(0, 0, 0); seen(1); skin.wave(pat.colour, { speed: 2, width: .16, k: 1.4, fade: .8 }); } forming = null; F.done(); } }
+        if (u >= 1) { if (!F.out) { S.form = M.mForm.value = 1; off.value.set(0, 0, 0); whole(); skin.wave(pat.colour, { speed: 2, width: .16, k: 1.4, fade: .8 }); } forming = null; F.done(); } }
       if (dt > 0) tails.forEach((T0, i) => { T0.at.copy(pins[i]); if (off.value.y) { bones.Neck.updateWorldMatrix(true, false); T0.at.copy(root.localToWorld(root.worldToLocal(v.copy(pins[i]).applyMatrix4(bones.Neck.matrixWorld)).add(off.value))).applyMatrix4(mi.copy(bones.Neck.matrixWorld).invert()); } T0.strip.update(dt, air.copy(wind).multiplyScalar(.5).setY(wind.y + (drop && !forming?.out ? 4 * drop : 0)), root.getWorldPosition(v).y + .05 + i * .008); });
-      skin.update(reduced ? 0 : dt); motes.update(reduced ? 0 : dt); void glow;
+      skin.update(dt, reduced); /* (task ZM1) */ motes.update(reduced ? 0 : dt); void glow;
     },
     state: () => ({ place: place.id, grey: +S.grey.toFixed(2), back: +back.toFixed(2), near: senses.near.map(n => +n.k.toFixed(2)), cold: +senses.cold.toFixed(2), form: +S.form.toFixed(2), making: !!make, people: senses.people() }),
   };

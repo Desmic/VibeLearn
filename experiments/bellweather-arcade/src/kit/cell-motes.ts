@@ -52,14 +52,16 @@ export function createCellMotes(o: CellMotesOpts) {
           // out and home again
           float n = mT * (.16 + .3 * mSeed.y) + mSeed.z, p = fract(n), away = sin(3.14159 * p), on = step(fract(mSeed.x + floor(n) * .618), mLoose * (.25 + .75 * mSeat.x));
           if (on > .5) { away = pow(max(away, 0.), .8); at += sn * away * mLift * (.35 + 1.3 * mSeed.w) + wob * away * mLift * .3 + mTrail * away * away * (.35 + .9 * mSeed.w) + vec3(0., mRise * away * away, 0.);
-            size = mSize * (.6 + .9 * mSeed.w) * smoothstep(0., .18, away); tum = away; glow = away; }
+            size = mSize * (.6 + .9 * mSeed.w) * smoothstep(0., .18, away); tum = away; glow = away;
+            // (from further off, fewer and quieter: each held to a pixel and a half and lit, they made his edges glitter against what stood behind him) (task ZM1)
+            float far = smoothstep(2.4, 5.5, -(modelViewMatrix * vec4(home, 1.)).z); glow *= 1. - .6 * far; size *= step(fract(mSeed.w * 7.31 + mSeed.x), 1. - .6 * far); }
           // an errand: by the hand to the thing, and home
           if (mMake >= 0. && mSeat.y > .5 && mSeed.w < mShare) { float q = clamp(mMake * 1.55 - mSeed.y * .55, 0., 1.);
             if (q > 0. && q < 1.) { float len = distance(mHand, mTo);
               if (q < .18) at = mix(home, mHand, smoothstep(0., .18, q)) + sn * sin(q / .18 * 3.14159) * .035;
               else if (q < .55) { float e = (q - .18) / .37; e = e * e * (3. - 2. * e); at = mBez(mHand, mix(mHand, mTo, .5) + vec3(0., .18 + .1 * len, 0.) + wob * .16 * len, mTo + (mSeed.xyz - .5) * .3, e); }
               else { float e = (q - .55) / .45; e = e * e * (3. - 2. * e); at = mBez(mTo + (mSeed.xyz - .5) * .3, mix(mTo, home, .5) + vec3(0., .3, 0.) - wob * .25 * len, home, e); }
-              at += wob * .05 * sin(q * 3.14159); size = mSize * (1.7 + 1.9 * mSeed.w) * smoothstep(0., .06, q) * smoothstep(1., .94, q); tum = 1. + q * 4.; glow = 1.6 * (1. - smoothstep(.55, 1., q)); } }
+              at += wob * .05 * sin(q * 3.14159); size = mSize * (1.7 + 1.9 * mSeed.w) * smoothstep(0., .06, q) * smoothstep(1., .94, q); tum = 1. + q * 4.; glow = 1.6 * (1. - .45 * smoothstep(.55, 1., q)); } }   // (task ZM1: they are still lit on the way home, so they are seen to come back)
           // not built yet: down the stream, the lowest first
           if (mForm < .999) { float q = clamp((mForm * 1.12 - mSeat.z) / .34 + 1., 0., 1.), e = q * q * (3. - 2. * q), a = mSeed.x * 6.283 + e * 7. + mT * .6, rr = mStream * (.25 + .75 * mSeed.w) * (1. - e * .55);
             vec3 st = mix(mFrom, vec3(home.x, mix(mFrom.y, home.y, .5), home.z), e) + vec3(cos(a) * rr, (mSeed.y - .5) * 1.6 * (1. - e) + wob.y * .06, sin(a) * rr);

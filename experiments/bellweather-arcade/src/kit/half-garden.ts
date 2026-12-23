@@ -232,6 +232,8 @@ export interface HalfGarden {
   stats: { draws: number; tris: number };
   /** the materials that should step aside for the lens (the game applies its own fade) */
   fadeable: T.Material[];
+  /** (task CM2) the same for what is walked under (the arches' trunks and blossom) */
+  passUnder: T.Material[];
   /** (task WT1) the styled water bodies (the channel): the game tells them what moves through them (feel) */
   waters: StyledWater[];
 }
@@ -379,7 +381,8 @@ export function buildHalfGarden(spec: HalfGardenSpec): HalfGarden {
   }
 
   // grown arches: two or three braided trunks rising from each foot and meeting over the middle, vines and blossom on them
-  for (const Ar of spec.arches ?? []) {
+  const archStone: T.BufferGeometry[] = [], archLeaf: T.BufferGeometry[] = [];   // (task CM2) a mesh of their own: walked under, they clear the lens from further off than a wall does
+  for (const Ar of spec.arches ?? []) { const stone = archStone, leaf = archLeaf;   // (task CM2)
     const rr = rng(Ar.seed), cy = Math.cos(Ar.yaw), sy = Math.sin(Ar.yaw), loc = (u: number, v: number, w = 0) => new T.Vector3(Ar.at[0] + u * cy + w * sy, Ar.at[1] + v, Ar.at[2] - u * sy + w * cy);
     for (let k = 0; k < 3; k++) { const pts: T.Vector3[] = []; const ph = k * 2.1, r0 = .09 + rr() * .04;
       for (let i = 0; i <= 14; i++) { const t = i / 14, a = Math.PI * (1 - t), u = Math.cos(a) * Ar.span / 2, v = Math.sin(a) * Ar.height * (t > .02 && t < .98 ? 1 : .96);
@@ -460,11 +463,12 @@ export function buildHalfGarden(spec: HalfGardenSpec): HalfGarden {
   const gather = (gs: T.BufferGeometry[], m: T.Material, name: string, shadow = true) => { if (!gs.length) return null; const g = mergeGeometries(gs, false); gs.forEach(x => x.dispose()); if (!g) return null; g.computeBoundingSphere();
     const mesh = new T.Mesh(g, m); mesh.name = name; mesh.castShadow = shadow; mesh.receiveShadow = true; add(mesh); return mesh; };
   gather(stone, stoneMat, 'garden-stone'); gather(leaf, leafMat, 'garden-leaf'); gather(light, lightMat, 'garden-light', false);
+  const archMats = [stoneMat.clone(), leafMat.clone()]; archMats.forEach((m, i) => { m.name = ['garden-arch', 'garden-arch-leaf'][i]; }); gather(archStone, archMats[0], 'garden-arch'); gather(archLeaf, archMats[1], 'garden-arch-leaf');   // (task CM2)
   if (ridgeGeo.length) { const g = mergeGeometries(ridgeGeo, false)!; const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true })); m.name = 'garden-ridges'; m.receiveShadow = false; add(m); }
 
   return {
     group, cameraSolids, footprints, stats: { get draws() { return draws; }, get tris() { return Math.round(tris); } } as { draws: number; tris: number },
-    fadeable: [stoneMat, leafMat], waters,
+    fadeable: [stoneMat, leafMat], passUnder: archMats /* (task CM2) */, waters,
     tick(dt, screen) { clock.value += dt; for (const f of ticks) f(dt); const mu = (group.userData as any).mist; if (mu && screen) mu.uScale.value = screen.heightPx / (2 * Math.tan(screen.fovDeg * Math.PI / 360)); },
   };
 }

@@ -1,0 +1,1354 @@
+build {"id":"b-df6708bf7e7f","when":"2026-12-23T04:46:12.462Z"} · the word space holds 4493
+
+== the first hundred (102) ==
+hello                 nothing                                                             
+                        later: “Hello. …I’ve been wanting to use that one.”
+hi                    nothing                                                             
+                        later: “Hello. …I’ve been wanting to use that one.”
+who are you           nothing                                                             
+                        later: “Zip. That’s all I’ve got so far.”
+what is your name     name · rings                      rings w0.3                        A name. It hums. Loudly.
+                        later: bell #f1f384              “A name. It’s got one thing to say.”
+help                  help · rings                      rings w0.3                        A help. It hums. Loudly.
+                        later: bell #f3d384              “I’m here.” *
+thank you             thank you · floats                floats w0.1                       A thank you! It floats. I made it float.
+                        later: balloon #f6a7b3           “A thank you. I’ll put it somewhere high.” *
+sorry                 sorry · follows                   alive w0.3                        A sorry! It likes me. …Still likes me.
+                        later: worm #ee4f57              “A sorry. It came out quite small. It counts.” *
+i love you            love · lights                     lights w0.1                       A love. It shines. I have no idea what it is.
+                        later: halo #ea6a2e              “…Oh.” *
+good morning          good morning · lights             lights w0.1                       A good morning. It shines. I have no idea what it is.
+                        later: halo #e3ee4f              “Good morning. …It is, isn’t it?” *
+sing                  sing · rings                      rings w0.5                        A sing. It hums. Loudly.
+                        later: bell #d8f064              “Laa. …It went on without me.” *
+cat                   painted cat · follows                                               
+dog                   painted dog · follows                                               
+dogs                  painted dog · follows                                               
+elephant              elephant · follows                alive w0.9                        A elephant! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “An elephant. It’s hiding behind me.” *
+lion                  lion · follows                    alive w0.5                        A lion! It likes me. …Still likes me.
+                        later: worm #f0a030              “A lion. We’ve agreed it can go first.” *
+tiger                 tiger · follows                   alive w0.5                        A tiger! It likes me. …Still likes me.
+                        later: worm #f0a030              “A tiger. Nobody run. …I ran, a little.” *
+snake                 snake · bridges                   spans w0.5                        A snake. It lies down across things. Good snake.
+                        later: deck #7fd05a              “A snake. Where does the neck stop?” *
+spider                spider · catches                  holds alive w0.3                  A spider. It wants to catch something.
+                        later: deck #d8d8e8              “A spider. It has already started on the corners.” *
+wolf                  wolf · follows                    alive w0.5                        A wolf! It likes me. …Still likes me.
+                        later: worm #ecd23e              “A wolf. It’s being so good about it.” *
+horse                 horse · carries                   carries alive floats w0.5         A horse. I could sit on that.
+                        later: worm #c08a5a              “A horse. It let me think that was my idea.” *
+bird                  painted bird · flies                                                
+octopus               octopus · follows                 alive w0.5                        A octopus! It likes me. …Still likes me.
+                        later: worm #e06a8a              “An octopus. I shook hands. I’m still shaking hands.” *
+killer whale          killer whale · follows            alive w0.5                        A killer whale! It likes me. …Still likes me.
+                        later: worm #efda5f              “A killer whale. It says that’s other people’s word for it.” *
+dinosaur              dinosaur · follows                alive w0.9                        A dinosaur! It likes me. …Still likes me.
+                        later: worm #6fd08a              “A dinosaur. Nobody tell it.” *
+dragon                painted dragon · flies                                              
+unicorn               unicorn · carries                 carries alive floats w0.5         A unicorn. I could sit on that.
+                        later: boat #15d5b2              “A unicorn. One more than there were.” *
+penguin               penguin · follows                 alive w0.3                        A penguin! It likes me. …Still likes me.
+                        later: worm #ea2e38              “A penguin. Dressed for something.” *
+monkey                monkey · follows                  alive w0.2                        A monkey! It likes me. …Still likes me.
+                        later: worm #c08a5a              “A monkey. It’s got my walk.” *
+polar bear            polar bear · follows              alive w0.9                        A polar bear! It likes me. …Still likes me.
+                        later: worm #f4ead8              “A polar bear. It thinks this is hot.” *
+friend                friend · follows                  alive grows w0.2                  A friend! It likes me. …Still likes me.
+                        later: worm #ffc79a              “A friend. Come and stand by me.” *
+a friend              friend · follows                  alive grows w0.2                  A friend! It likes me. …Still likes me.
+                        later: worm #ffc79a              “A friend. Come and stand by me.” *
+mum                   mum · follows                     alive burns grows w0.6            A mum! It likes me. …Still likes me.
+                        later: worm #ffc79a              “A mum. She asked if I’ve eaten.” *
+dad                   dad · follows                     alive burns grows w0.6            A dad! It likes me. …Still likes me.
+                        later: worm #ffc79a              “A dad. He’s looking at that arch like he could have built it.” *
+baby                  baby · rings                      rings grows w0.1                  A baby. It hums. Loudly.
+                        later: bell #ffb0c8              “A baby. It’s newer than I am!” *
+man                   man · follows                     alive grows w0.3                  A man! It likes me. …Still likes me.
+                        later: worm #efae5f              “A man. He’s checking his pockets.” *
+woman                 woman · follows                   alive grows w0.3                  A woman! It likes me. …Still likes me.
+                        later: worm #ef5f7c              “A woman. She’s seen the bells. She’s not impressed with the bells.” *
+girl                  girl · follows                    alive grows w0.3                  A girl! It likes me. …Still likes me.
+                        later: worm #eace2e              “A girl. It’s decided about me.”
+king                  king · climbs                     tall w0.6                         A king. Tall. Tall is good.
+                        later: stack #ffb45a             “A king. He’s waiting for somebody to bring the rest.” *
+wizard                wizard · lights                   lights w0.4                       A wizard. It shines. I have no idea what it is.
+                        later: halo #b890ff              “A wizard. He wants to know how I did that.” *
+pirate                pirate · follows                  alive grows w1.0                  A pirate! It likes me. …Still likes me.
+                        later: worm #ec3e61              “A pirate. He’s asked for directions. To anything.” *
+mira                  mira · follows                    alive burns grows w0.5            A mira! It likes me. …Still likes me.
+                        later: worm #eace2e              “Mira. No, the other one’s taller. …Don’t tell her.” *
+my sister             sister · follows                  alive burns grows w0.6            A sister! It likes me. …Still likes me.
+                        later: worm #ffc79a              “A sister. She knows something about me. She won’t say.” *
+ghost                 ghost · floats                    floats w0.1                       A ghost! It floats. I made it float.
+                        later: balloon #eaf2ff           “A ghost. It went through me. It said sorry.” *
+angel                 angel · flies                     flies floats alive w0.1           A angel. Never met one. It flies, I think.
+                        later: wings #fff2c8             “An angel. It’s only looking for its shoe.” *
+me                    nothing                                                             
+                        later: “You! Where do I put it? You’re already here.”
+love                  love · lights                     lights w0.1                       A love. It shines. I have no idea what it is.
+                        later: halo #ea6a2e              “…Oh.” *
+happiness             happiness · floats                floats w0.1                       A happiness! It floats. I made it float.
+                        later: balloon #ffe066           “Happiness. Don’t grab it. Look, it’s staying.” *
+hope                  hope · grows                      grows w0.2                        A hope. It is growing. Should it be growing?
+                        later: sprout #ffe27a            “Hope. It’s very small. It’s still coming up.” *
+fear                  fear · follows                    alive w0.5                        A fear! It likes me. …Still likes me.
+                        later: worm #ec843e              “Fear. It’s smaller when I turn round.” *
+anger                 anger · lights                    lights burns w0.6                 A anger. It shines. I have no idea what it is.
+                        later: halo #ff6a2a              “Anger. It’s warm. I wouldn’t hold it long.” *
+peace                 peace · floats                    floats w0.1                       A peace! It floats. I made it float.
+                        later: balloon #e966f0           “Peace. …You can hear the bells’ ropes.” *
+freedom               freedom · floats                  floats w0.1                       A freedom! It floats. I made it float.
+                        later: balloon #f597a5           “Freedom. I let go of it and it didn’t leave.” *
+dream                 dream · floats                    floats w0.1                       A dream! It floats. I made it float.
+                        later: balloon #b8a0ff           “A dream. It made sense a second ago.” *
+music                 music · rings                     rings w0.3                        A music. It hums. Loudly.
+                        later: bell #ff9ad8              “Music! It was in there the whole time.” *
+time                  time · flies                      floats flies alive w0.1           A time. Never met one. It flies, I think.
+                        later: wings #e8f4ff             “Time. …You see that? It didn’t even wave.” *
+ice cream             ice cream · eats                  sticks w0.3                       A ice cream. I think it’s for eating.
+                        later: halo #fff0f4              “Ice cream. Quick. It’s leaving.” *
+coffee                coffee · eats                     sticks w0.4                       A coffee. I think it’s for eating.
+                        later: halo #a8703f              “Coffee. I can hear colours. Is that right?” *
+pizza                 pizza · eats                      sticks w0.4                       A pizza. I think it’s for eating.
+                        later: halo #ed4a65              “A pizza. Somebody has folded a whole party flat.” *
+chocolate             chocolate · eats                  sticks w0.3                       A chocolate. I think it’s for eating.
+                        later: halo #a8703f              “Chocolate. I turned round and there was less.” *
+burger                burger · eats                     sticks w0.4                       A burger. I think it’s for eating.
+                        later: halo #ef845a              “A burger. It needs two hands and a plan.” *
+tea                   tea · eats                        sticks w0.4                       A tea. I think it’s for eating.
+                        later: halo #a8703f              “Tea. Everyone just sat down.” *
+beer                  beer · eats                       sticks w0.4                       A beer. I think it’s for eating.
+                        later: halo #ef5a73              “A beer. It’s mostly hat.” *
+cookies               cookie · eats                     sticks w0.3                       A cookie. I think it’s for eating.
+                        later: x4 halo #edda4a           “Cookies. There were more. There were definitely more.” *
+birthday cake         painted cake · eats                                                 
+ocean                 ocean · carries                   carries floats w0.7               A ocean. I could sit on that.
+                        later: boat #2f8fe8              “An ocean. This is only the edge.” *
+the sea               sea · carries                     carries floats w0.5               A sea. I could sit on that.
+                        later: boat #2f8fe8              “The sea. It came in, said something, went out again.” *
+beach                 beach · bridges                   spans w0.5                        A beach. It lies down across things. Good beach.
+                        later: deck #f3d79a              “A beach. It’s in my feet already.” *
+island                island · grows                    grows w0.6                        A island. It is growing. Should it be growing?
+                        later: sprout #6dec43            “An island. It wanted a bit of room.” *
+forest                forest · grows                    grows w0.6                        A forest. It is growing. Should it be growing?
+                        later: sprout #93f174            “A forest. It’s breathing in.” *
+volcano               volcano · climbs                  tall burns lights w0.7            A volcano. Tall. Tall is good.
+                        later: stack #ff7048             “A volcano. It’s fine. It says it’s fine.” *
+mountain              mountain · climbs                 tall w0.8                         A mountain. Tall. Tall is good.
+                        later: stack #9aa8b8             “A mountain. It didn’t get up.” *
+city                  city · climbs                     tall lights w0.6                  A city. Tall. Tall is good.
+                        later: stack #ffd9a0             “A city. Every window’s somebody.” *
+castle                castle · blocks                   tall w0.9                         A castle. It is mostly in the way.
+                        later: wall #d8c49a              “A castle. All that wall, for one chair.” *
+a house by the sea    sea · carries                     carries floats w0.5               A sea. I could sit on that.
+                        later: boat #2f8fe8              “The sea. It came in, said something, went out again.” *
+home                  home · blocks                     tall holds w0.8                   A home. It is mostly in the way.
+                        later: wall #ff9a7a              “Home. …Is this what it looks like?” *
+heaven                heaven · lights                   lights w0.5                       A heaven. It shines. I have no idea what it is.
+                        later: halo #ffe9b0              “Heaven. Somebody’s left the light on.” *
+space                 space · floats                    floats w0.1                       A space! It floats. I made it float.
+                        later: balloon #b8a0ff           “Space. I’ve got some. It’s mostly room.” *
+black hole            black hole · catches              holds w0.4                        A black hole. It wants to catch something.
+                        later: halo #5a48b8              “A black hole. My sentence is going” *
+sun                   sun · lights                      lights burns floats w0.3          A sun. It shines. I have no idea what it is.
+                        later: halo #efb85f              “The sun. …There’s already one. They’re being polite.” *
+stars                 painted star · lights                                               
+kites                 painted kite · flies                                                
+rain                  rain · floats                     floats w0.1                       A rain! It floats. I made it float.
+                        later: balloon #7fb8ff           “Rain. All that way, to land on me.” *
+snow                  snow · floats                     floats w0.1                       A snow! It floats. I made it float.
+                        later: balloon #eaf2ff           “Snow. It’s being so quiet about it.” *
+fire                  fire · lights                     lights burns w0.5                 A fire. It shines. I have no idea what it is.
+                        later: halo #ff6a2a              “Fire. It’s eating the word I made it from.” *
+water                 water · floats                    floats w0.1                       A water! It floats. I made it float.
+                        later: balloon #7fb8ff           “Water. It took my shape. I’d like it back.” *
+wind                  wind · flies                      floats flies alive w0.1           A wind. Never met one. It flies, I think.
+                        later: wings #e8f4ff             “The wind. It’s been here all day. Now it’s got a name.” *
+lightning             lightning · lights                lights reflects w0.4              A lightning. It shines. I have no idea what it is.
+                        later: halo #c8e8ff              “Lightning. I missed it. Did you see it? I missed it.” *
+flowers               painted flower · grows                                              
+a big red balloon     painted balloon · flies                                             
+rainbow               painted rainbow · bridges                                           
+money                 money · flies                     flies floats alive w0.1           A money. Never met one. It flies, I think.
+                        later: wings #7fd89a             “Money. It’s leaving. Is that what it does?” *
+a million dollars     million dollars · flies           flies floats alive w0.1           A million dollars. Never met one. It flies, I think.
+                        later: wings #7fd89a             “A million dollars. I counted. You owe me one.” *
+phone                 phone · rings                     rings w0.6                        A phone. It hums. Loudly.
+                        later: bell #7ac8ff              “A phone. It’s for everyone but us.” *
+computer              computer · blocks                 tall reflects w0.9                A computer. It is mostly in the way.
+                        later: wall #6fc8e8              “A computer. It’s asked me to prove I’m not one.” *
+car                   car · carries                     carries floats w0.7               A car. I could sit on that.
+                        later: boat #17cee6              “A car. It wants to know where we’re going. Where are we going?” *
+robot                 robot · follows                   alive w1.0                        A robot! It likes me. …Still likes me.
+                        later: worm #a8c4d8              “A robot. We’re not related.” *
+sword                 sword · blocks                    tall w0.9                         A sword. It is mostly in the way.
+                        later: wall #e8c04a              “A sword. I’ve put it in the ground. It looks better there.” *
+rocket                rocket · flies                    flies alive carries floats w0.2   A rocket. Never met one. It flies, I think.
+                        later: wings #6fd3f1             “A rocket. It keeps looking at the moon.” *
+football              football · follows                alive w0.4                        A football! It likes me. …Still likes me.
+                        later: worm #f1a36f              “A football. Everyone’s got an opinion about it already.” *
+tax return            tax return · blocks               tall reflects w0.9                A tax return. It is mostly in the way.
+                        later: wall #8a90a0              “A tax return. It wants to know what I am. There’s no box for it.” *
+hot air balloon       painted balloon · flies                                             
+a cat on a boat       painted boat · floats                                               
+-- made 98; with a nature of their own 98; puzzled 0; per kind: follows 27, floats 11, flies 11, lights 10, eats 9, rings 6, carries 6, blocks 5, nothing 4, climbs 4, grows 4, bridges 3, catches 2
+-- a remark or a silence that belongs to the word: 83; different bodies (plan and colour, SY1): 67
+
+== a second list, not tuned for (85) ==
+giraffe               giraffe · climbs                  tall alive w0.6                   A giraffe. Tall. Tall is good.
+                        later: stack #ffb45a             “A giraffe. Hello up there. …It’ll take a moment to get there.” *
+squirrel              squirrel · follows                alive w0.2                        A squirrel! It likes me. …Still likes me.
+                        later: worm #ef5f66              “A squirrel. It’s decided about me.”
+hedgehog              hedgehog · follows                alive w0.2                        A hedgehog! It likes me. …Still likes me.
+                        later: worm #efc45f              “A hedgehog. When I stop, it stops.”
+jellyfish             jellyfish · floats                floats w0.1                       A jellyfish! It floats. I made it float.
+                        later: balloon #f176c0           “A jellyfish. Not one bone of worry in it.” *
+mosquito              mosquito · flies                  flies alive floats w0.1           A mosquito. Never met one. It flies, I think.
+                        later: wings #4f99ee             “A mosquito. It’s singing. Why is nobody pleased?” *
+crocodile             crocodile · follows               alive w0.5                        A crocodile! It likes me. …Still likes me.
+                        later: worm #6fd08a              “A crocodile. It’s decided about me.”
+flamingo              flamingo · flies                  flies alive floats w0.1           A flamingo. Never met one. It flies, I think.
+                        later: wings #4fb1ee             “A flamingo. It isn’t using the other leg.” *
+sloth                 sloth · follows                   alive w0.2                        A sloth! It likes me. …Still likes me.
+                        later: worm #ecd23e              “A sloth. …Any minute now.” *
+my grandmother        grandmother · follows             alive burns grows w0.6            A grandmother! It likes me. …Still likes me.
+                        later: worm #ea792e              “A grandmother. She already knew.” *
+teacher               teacher · follows                 alive grows w1.0                  A teacher! It likes me. …Still likes me.
+                        later: worm #eeee4f              “A teacher. I sat down. I don’t know why I sat down.” *
+doctor                doctor · follows                  alive grows w1.0                  A doctor! It likes me. …Still likes me.
+                        later: worm #f16f89              “A doctor. She listened to my chest for a long time.” *
+ninja                 ninja · follows                   alive grows w1.0                  A ninja! It likes me. …Still likes me.
+                        later: worm #ea2e54              “A ninja. …Where?” *
+clown                 clown · follows                   alive grows w1.0                  A clown! It likes me. …Still likes me.
+                        later: worm #ef835f              “A clown. He’s sadder close up. Or I am.” *
+vampire               vampire · follows                 alive w0.3                        A vampire! It likes me. …Still likes me.
+                        later: worm #efef5f              “A vampire. He’s asked me to ask him in. In where?” *
+stranger              stranger · follows                alive grows w0.3                  A stranger! It likes me. …Still likes me.
+                        later: worm #f1ca6f              “A stranger. Only for the first minute.” *
+neighbour             neighbour · follows               alive grows w0.3                  A neighbour! It likes me. …Still likes me.
+                        later: worm #efc45f              “A neighbour! It likes me. …Still likes me.”
+twins                 twins · follows                   alive w0.5                        A twins! It likes me. …Still likes me.
+                        later: worm #f16f89              “Twins. I’ve got a parade.”
+queen                 queen · climbs                    tall w0.6                         A queen. Tall. Tall is good.
+                        later: stack #ffb45a             “A queen. I’m standing up straighter. I didn’t decide to.” *
+jealousy              jealousy · follows                alive w0.3                        A jealousy! It likes me. …Still likes me.
+                        later: worm #f16f76              “Jealousy. It wants the other one’s letters.” *
+courage               courage · grows                   grows w0.3                        A courage. It is growing. Should it be growing?
+                        later: sprout #74f17a            “Courage. It’s shaking. It came anyway.” *
+boredom               boredom · blocks                  tall reflects w0.9                A boredom. It is mostly in the way.
+                        later: wall #9386f3              “Boredom. It’s leaning on things.” *
+loneliness            loneliness · follows              alive w0.3                        A loneliness! It likes me. …Still likes me.
+                        later: worm #8f86a8              “Loneliness. It’s sitting next to me. Does it still count?” *
+nostalgia             nostalgia · floats                floats w0.1                       A nostalgia! It floats. I made it float.
+                        later: balloon #f6a7b3           “Nostalgia. I’ve only got this morning. It was a good one.” *
+trust                 trust · grows                     grows w0.3                        A trust. It is growing. Should it be growing?
+                        later: sprout #33eb3c            “Trust. Slow. Don’t pull on it.” *
+luck                  luck · follows                    alive w0.3                        A luck! It likes me. …Still likes me.
+                        later: worm #efae5f              “Luck. It’s following me! …It’s following you.” *
+a secret              secret · follows                  alive w0.3                        A secret! It likes me. …Still likes me.
+                        later: worm #ef835f              “A secret. It’s right behind me and I’ve said nothing.” *
+silence               silence · floats                  floats w0.1                       A silence! It floats. I made it float.
+                        later: balloon #f597a5           (silence) *
+memory                memory · catches                  holds w0.4                        A memory. It wants to catch something.
+                        later: deck #a9e7f7              “A memory. It’s got somebody’s hand still in it.” *
+pancakes              pancake · eats                    sticks w0.3                       A pancake. I think it’s for eating.
+                        later: x3 halo #f2d27b           “Pancakes. Somebody lay a table.”
+sushi                 sushi · eats                      sticks w0.4                       A sushi. I think it’s for eating.
+                        later: halo #efc75a              “Sushi. Somebody was very calm.” *
+wine                  wine · eats                       sticks w0.4                       A wine. I think it’s for eating.
+                        later: halo #f0e16a              “Wine. It’s telling me about a hill.” *
+soup                  soup · eats                       sticks w0.4                       A soup. I think it’s for eating.
+                        later: halo #f0906a              “Soup. I should have said bowl.” *
+popcorn               popcorn · eats                    sticks w0.4                       A popcorn. I think it’s for eating.
+                        later: halo #f27b7d              “Popcorn. It got excited.” *
+french fries          french fries · eats               sticks w0.4                       A french fries. I think it’s for eating.
+                        later: halo #f48b8d              “French fries. Somebody lay a table.”
+honey                 honey · eats                      sticks w0.3                       A honey. I think it’s for eating.
+                        later: halo #ed784a              “Honey. I’ll hold it. Just hold it.”
+watermelon            watermelon · eats                 sticks w0.4                       A watermelon. I think it’s for eating.
+                        later: halo #ff7a5a              “A watermelon. Who’s it for? …Is it for me?”
+a biryani             biryani · eats                    sticks w0.4                       A biryani. I think it’s for eating.
+                        later: halo #f06a81              “Biryani. The whole street has turned round.” *
+peanut butter         peanut butter · eats              sticks w0.4                       A peanut butter. I think it’s for eating.
+                        later: halo #f4998b              “Peanut butter. It smells like somebody’s kitchen.”
+library               library · blocks                  tall w0.9                         A library. It is mostly in the way.
+                        later: wall #a7c1f6              “A library. All of them talking, and not a sound.” *
+hospital              hospital · still                  reflects w1.0                     
+                        later: wall #8b9ef4              (silence) *
+prison                prison · blocks                   tall w0.9                         A prison. It is mostly in the way.
+                        later: wall #979af5              “A prison. No. I’ll leave the door open.” *
+desert                desert · bridges                  spans w0.5                        A desert. It lies down across things. Good desert.
+                        later: deck #f3d79a              “A desert. Somebody’s left all the room in.” *
+waterfall             waterfall · blocks                tall w0.8                         A waterfall. It is mostly in the way.
+                        later: wall #869af3              “A waterfall. It’s been letting go all day.” *
+new york              new york · climbs                 tall lights w0.6                  A new york. Tall. Tall is good.
+                        later: stack #ffd9a0             “New York. There’s weather up there.”
+paris                 paris · climbs                    tall lights w0.6                  A paris. Tall. Tall is good.
+                        later: stack #ffd9a0             “Paris. It knows.” *
+a cave                cave · blocks                     tall holds w0.8                   A cave. It is mostly in the way.
+                        later: wall #c8a7f6              “A cave. It’s not going anywhere. We talked.”
+school                school · blocks                   tall reflects w0.9                A school. It is mostly in the way.
+                        later: wall #8a90a0              “A school. It smells of pencils and Monday.” *
+supermarket           supermarket · blocks              tall w0.9                         A supermarket. It is mostly in the way.
+                        later: wall #b486f3              “A supermarket. I walked into it. It didn’t notice.”
+moonlight             moonlight · lights                lights reflects w0.4              A moonlight. It shines. I have no idea what it is.
+                        later: halo #eaa22e              “Moonlight. Look at your hands.”
+tornado               tornado · flies                   floats flies alive w0.1           A tornado. Never met one. It flies, I think.
+                        later: wings #5fe3ef             “A tornado. It’s not coming down for me.”
+earthquake            earthquake · rings                rings w0.6                        A earthquake. It hums. Loudly.
+                        later: bell #d6f494              “An earthquake. Now it’s in my head as well.”
+sunset                sunset · lights                   lights burns w0.5                 A sunset. It shines. I have no idea what it is.
+                        later: halo #d0ef5f              “A sunset. My shadow’s moved.”
+guitar                guitar · rings                    rings w0.5                        A guitar. It hums. Loudly.
+                        later: bell #f3f494              “A guitar. It only knows the one song. So does everyone.” *
+camera                camera · catches                  holds w0.4                        A camera. It wants to catch something.
+                        later: deck #99c7f5              “A camera. I’ve gone stiff. Have I gone stiff?” *
+mirror                mirror · lights                   lights reflects w0.8              A mirror. It shines. I have no idea what it is.
+                        later: halo #ea4e2e              “A mirror. There’s someone in it. He’s waiting for me to go first.” *
+scissors              scissors · blocks                 reflects tall lights w0.9         A scissors. It is mostly in the way.
+                        later: wall #be97f5              “Scissors. We’ll go round.”
+umbrella              painted umbrella · floats                                           
+backpack              backpack · catches                holds w0.4                        A backpack. It wants to catch something.
+                        later: deck #99d5f5              “A backpack. It holds on to things. I know the feeling.”
+washing machine       washing machine · blocks          tall reflects w0.9                A washing machine. It is mostly in the way.
+                        later: wall #d486f3              “A washing machine. It is mostly in the way.”
+toilet                toilet · blocks                   tall reflects w0.9                A toilet. It is mostly in the way.
+                        later: wall #767af1              “A toilet. In the middle of the square. Well, now it’s art.” *
+pencil                pencil · grows                    grows w0.4                        A pencil. It is growing. Should it be growing?
+                        later: sprout #33eb3c            “A pencil. I looked away and it hadn’t.”
+blanket               blanket · floats                  floats w0.1                       A blanket! It floats. I made it float.
+                        later: balloon #f17689           “A blanket. No weight in it at all.”
+a skateboard          skateboard · carries              carries floats w0.5               A skateboard. I could sit on that.
+                        later: boat #45ede7              “A skateboard. It’s keeping a place for somebody.”
+submarine             submarine · carries               carries floats w0.5               A submarine. I could sit on that.
+                        later: boat #15d522              “A submarine. It’s looking for the rest of it.” *
+roller coaster        roller coaster · climbs           tall w0.8                         A roller coaster. Tall. Tall is good.
+                        later: stack #c8ea2e             “A roller coaster. It can see the harbour.”
+chess                 chess · blocks                    tall reflects w0.9                A chess. It is mostly in the way.
+                        later: wall #979af5              “Chess. I walked into it. It didn’t notice.”
+video game            video game · follows              alive w0.4                        A video game! It likes me. …Still likes me.
+                        later: worm #efc45f              “A video game! It likes me. …Still likes me.”
+newspaper             newspaper · blocks                tall reflects w0.9                A newspaper. It is mostly in the way.
+                        later: wall #c966f0              “A newspaper. I walked into it. It didn’t notice.”
+passport              passport · blocks                 tall reflects w0.9                A passport. It is mostly in the way.
+                        later: wall #8b66f0              “A passport. I walked into it. It didn’t notice.”
+medicine              medicine · grows                  grows w0.4                        A medicine. It is growing. Should it be growing?
+                        later: sprout #43ece4            “Medicine. It is growing. Should it be growing?”
+election              election · blocks                 tall reflects w0.9                A election. It is mostly in the way.
+                        later: wall #e897f5              “An election. It is mostly in the way.”
+gravity               gravity · catches                 holds w0.4                        A gravity. It wants to catch something.
+                        later: deck #b5eaf8              “Gravity. It holds on to things. I know the feeling.”
+democracy             democracy · blocks                tall reflects w0.9                A democracy. It is mostly in the way.
+                        later: wall #979af5              “Democracy. It’s not going anywhere. We talked.”
+mathematics           mathematics · blocks              tall reflects w0.9                A mathematics. It is mostly in the way.
+                        later: wall #da97f5              “Mathematics. It’s not going anywhere. We talked.”
+birthday              birthday · rings                  rings w0.3                        A birthday. It hums. Loudly.
+                        later: bell #ff9ad8              “A birthday. Now it’s in my head as well.”
+holiday               holiday · floats                  floats w0.1                       A holiday! It floats. I made it float.
+                        later: balloon #f6a7e2           “A holiday. Nobody’s holding it.”
+monday                monday · blocks                   tall reflects w0.9                A monday. It is mostly in the way.
+                        later: wall #8a90a0              “Monday. It’s just standing there.” *
+wedding               wedding · rings                   rings w0.3                        A wedding. It hums. Loudly.
+                        later: bell #f3f494              “A wedding. Now it’s in my head as well.”
+war                   war · still                       reflects w1.0                     
+                        later: wall #a69bf5              (silence) *
+sleep                 sleep · floats                    floats w0.1                       A sleep! It floats. I made it float.
+                        later: balloon #b8a0ff           “Sleep. I’ve only seen it from outside.” *
+dance                 dance · follows                   alive w0.5                        A dance! It likes me. …Still likes me.
+                        later: worm #ec3e61              “This leg. Then… also this leg.” *
+run                   run · follows                     alive w0.5                        A run! It likes me. …Still likes me.
+                        later: worm #ec503e              “Run! It likes me. …Still likes me.”
+beautiful             beautiful · lights                lights burns w0.4                 A beautiful. It shines. I have no idea what it is.
+                        later: halo #e8f16f              “Beautiful. I didn’t do anything. I just said it.” *
+a joke                joke · rings                      rings w0.3                        A joke. It hums. Loudly.
+                        later: bell #bdee53              “A joke. It’s laughing already. It won’t tell me.” *
+nothing               nothing · floats                  floats w0.1                       A nothing! It floats. I made it float.
+                        later: balloon #dd86f3           “Nothing. I made nothing. Look at it go!” *
+-- made 85; with a nature of their own 85; puzzled 0; per kind: follows 20, blocks 17, eats 10, floats 8, climbs 5, rings 5, grows 4, catches 4, lights 4, flies 3, still 2, carries 2, bridges 1
+-- a remark or a silence that belongs to the word: 47; different bodies (plan and colour, SY1): 73
+
+== one-word names of Unicode pictures (some of its misses were added after the first pass: 325 of 404 before that) (404) ==
+cyclone               cyclone · flies                   floats flies alive w0.1           A cyclone. Never met one. It flies, I think.
+                        later: wings #3e8fec             “A cyclone. Up already. I didn’t say up.”
+foggy                 foggy · floats                    floats w0.1                       A foggy! It floats. I made it float.
+                        later: balloon #f38686           “Foggy. I let go. It didn’t mind.”
+sunrise               sunrise · lights                  lights w0.1                       A sunrise. It shines. I have no idea what it is.
+                        later: halo #efcd5f              “Sunrise. My shadow’s moved.”
+rainbow               painted rainbow · bridges                                           
+volcano               volcano · climbs                  tall burns lights w0.7            A volcano. Tall. Tall is good.
+                        later: stack #ff7048             “A volcano. It’s fine. It says it’s fine.” *
+thermometer           thermometer · lights              lights w0.5                       A thermometer. It shines. I have no idea what it is.
+                        later: halo #eec84f              “A thermometer. My shadow’s moved.”
+fog                   fog · floats                      floats w0.1                       A fog! It floats. I made it float.
+                        later: balloon #f066a4           “Fog. No weight in it at all.”
+taco                  taco · eats                       sticks w0.4                       A taco. I think it’s for eating.
+                        later: halo #f2ae7b              “A taco. Who’s it for? …Is it for me?”
+burrito               burrito · eats                    sticks w0.4                       A burrito. I think it’s for eating.
+                        later: halo #f0906a              “A burrito. Who’s it for? …Is it for me?”
+chestnut              chestnut · grows                  grows w0.4                        A chestnut. It is growing. Should it be growing?
+                        later: sprout #53ee72            “A chestnut. It’s only just started.”
+seedling              seedling · grows                  grows w0.4                        A seedling. It is growing. Should it be growing?
+                        later: sprout #33ebe2            “A seedling. It’s only just started.”
+cactus                cactus · grows                    grows w0.3                        A cactus. It is growing. Should it be growing?
+                        later: sprout #6dec43            “A cactus. It is growing. Should it be growing?”
+tulip                 tulip · grows                     grows w0.3                        A tulip. It is growing. Should it be growing?
+                        later: sprout #ff7a9a            “A tulip. It’s only just started.”
+rose                  rose · grows                      grows w0.3                        A rose. It is growing. Should it be growing?
+                        later: sprout #ff7a9a            “A rose. I looked away and it hadn’t.”
+hibiscus              hibiscus · grows                  grows w0.3                        A hibiscus. It is growing. Should it be growing?
+                        later: sprout #63ee53            “A hibiscus. It’s only just started.”
+sunflower             sunflower · grows                 grows w0.3                        A sunflower. It is growing. Should it be growing?
+                        later: sprout #ffe27a            “A sunflower. I looked away and it hadn’t.”
+blossom               blossom · grows                   grows w0.3                        A blossom. It is growing. Should it be growing?
+                        later: sprout #74f1a0            “A blossom. I looked away and it hadn’t.”
+herb                  herb · grows                      grows w0.3                        A herb. It is growing. Should it be growing?
+                        later: sprout #64f095            “A herb. It’s only just started.”
+mushroom              painted mushroom · climbs                                           
+tomato                tomato · eats                     sticks w0.4                       A tomato. I think it’s for eating.
+                        later: halo #ff7a5a              “A tomato. It smells like somebody’s kitchen.”
+aubergine             aubergine · eats                  sticks w0.4                       A aubergine. I think it’s for eating.
+                        later: halo #ef9b5a              “An aubergine. It smells like somebody’s kitchen.”
+grapes                grape · eats                      sticks w0.4                       A grape. I think it’s for eating.
+                        later: x5 halo #ecf06a           “Grapes. One for the bench.”
+melon                 melon · eats                      sticks w0.4                       A melon. I think it’s for eating.
+                        later: halo #ef5a73              “A melon. I’ll hold it. Just hold it.”
+watermelon            watermelon · eats                 sticks w0.4                       A watermelon. I think it’s for eating.
+                        later: halo #ff7a5a              “A watermelon. Who’s it for? …Is it for me?”
+tangerine             tangerine · eats                  sticks w0.3                       A tangerine. I think it’s for eating.
+                        later: halo #f4a98b              “A tangerine. I’ll hold it. Just hold it.”
+lemon                 lemon · eats                      sticks w0.4                       A lemon. I think it’s for eating.
+                        later: halo #ffdc5a              “A lemon. It smells like somebody’s kitchen.”
+banana                banana · eats                     sticks w0.4                       A banana. I think it’s for eating.
+                        later: halo #ffdc5a              “A banana. It’s for you. Hello? …It’s for you.” *
+pineapple             pineapple · eats                  sticks w0.4                       A pineapple. I think it’s for eating.
+                        later: halo #eaef5a              “A pineapple. Who’s it for? …Is it for me?”
+pear                  pear · eats                       sticks w0.4                       A pear. I think it’s for eating.
+                        later: halo #f0b96a              “A pear. It smells like somebody’s kitchen.”
+peach                 peach · eats                      sticks w0.4                       A peach. I think it’s for eating.
+                        later: halo #f2c07b              “A peach. I’ll hold it. Just hold it.”
+cherries              cherry · eats                     sticks w0.4                       A cherry. I think it’s for eating.
+                        later: x4 halo #ff7a5a           “Cherries. Somebody lay a table.”
+strawberry            strawberry · eats                 sticks w0.4                       A strawberry. I think it’s for eating.
+                        later: halo #ff7a5a              “A strawberry. I’ll hold it. Just hold it.”
+hamburger             hamburger · eats                  sticks w0.4                       A hamburger. I think it’s for eating.
+                        later: halo #f48b8d              “A hamburger. Who’s it for? …Is it for me?”
+spaghetti             spaghetti · eats                  sticks w0.3                       A spaghetti. I think it’s for eating.
+                        later: halo #f0e16a              “Spaghetti. It smells like somebody’s kitchen.”
+bread                 bread · eats                      sticks w0.4                       A bread. I think it’s for eating.
+                        later: halo #eef27b              “Bread. It smells like somebody’s kitchen.”
+dango                 dango · eats                      sticks w0.3                       A dango. I think it’s for eating.
+                        later: halo #ef5a73              “A dango. It smells like somebody’s kitchen.”
+oden                  oden · eats                       sticks w0.3                       A oden. I think it’s for eating.
+                        later: halo #eaef5a              “An oden. It smells like somebody’s kitchen.”
+sushi                 sushi · eats                      sticks w0.4                       A sushi. I think it’s for eating.
+                        later: halo #efc75a              “Sushi. Somebody was very calm.” *
+doughnut              doughnut · eats                   sticks w0.3                       A doughnut. I think it’s for eating.
+                        later: halo #f27b8f              “A doughnut. I’ll hold it. Just hold it.”
+cookie                cookie · eats                     sticks w0.3                       A cookie. I think it’s for eating.
+                        later: halo #edda4a              “A cookie. It’s got a bite out already. Who?” *
+candy                 painted cake · eats                                                 
+lollipop              lollipop · eats                   sticks w0.3                       A lollipop. I think it’s for eating.
+                        later: halo #efc75a              “A lollipop. Who’s it for? …Is it for me?”
+custard               custard · eats                    sticks w0.3                       A custard. I think it’s for eating.
+                        later: halo #f48b9c              “Custard. I’ll hold it. Just hold it.”
+shortcake             shortcake · eats                  sticks w0.3                       A shortcake. I think it’s for eating.
+                        later: halo #ed604a              “A shortcake. Who’s it for? …Is it for me?”
+cooking               cooking · eats                    sticks w0.3                       A cooking. I think it’s for eating.
+                        later: halo #efb15a              “Cooking. Who’s it for? …Is it for me?”
+popcorn               popcorn · eats                    sticks w0.4                       A popcorn. I think it’s for eating.
+                        later: halo #f27b7d              “Popcorn. It got excited.” *
+ribbon                ribbon · bridges                  spans w0.5                        A ribbon. It lies down across things. Good ribbon.
+                        later: deck #ee6f56              “A ribbon. It’s lying down. It’s good at it.”
+fireworks             fireworks · lights                lights reflects w0.4              A fireworks. It shines. I have no idea what it is.
+                        later: halo #eaa22e              “Fireworks. I can see right into my sleeve.”
+balloon               painted balloon · flies                                             
+microphone            microphone · rings                rings w0.6                        A microphone. It hums. Loudly.
+                        later: bell #d4ee53              “A microphone. It’s got one thing to say.”
+cinema                cinema · lights                   lights reflects w0.4              A cinema. It shines. I have no idea what it is.
+                        later: halo #f1ac6f              “A cinema. My shadow’s moved.”
+headphone             headphone · rings                 rings w0.6                        A headphone. It hums. Loudly.
+                        later: bell #f0dd64              “A headphone. I felt that in my teeth.”
+ticket                ticket · blocks                   tall reflects w0.9                A ticket. It is mostly in the way.
+                        later: wall #768df1              “A ticket. It’s not going anywhere. We talked.”
+billiards             billiards · confused              alive w0.7                        A billiards? It doesn’t know what it is either.
+                        later: stack #ffc48a (copycat)   “Billiards. It’s copying me. It’s copying me.”
+bowling               bowling · confused                alive w0.6                        A bowling? It doesn’t know what it is either.
+                        later: balloon #9ad8ff (asleep)  “A bowling. Shh. It was up all night being invented.”
+saxophone             saxophone · rings                 rings w0.5                        A saxophone. It hums. Loudly.
+                        later: bell #d4ee53              “A saxophone. I felt that in my teeth.”
+guitar                guitar · rings                    rings w0.5                        A guitar. It hums. Loudly.
+                        later: bell #f3f494              “A guitar. It only knows the one song. So does everyone.” *
+trumpet               trumpet · rings                   rings w0.5                        A trumpet. It hums. Loudly.
+                        later: bell #eed953              “A trumpet. Now it’s in my head as well.”
+violin                violin · rings                    rings w0.5                        A violin. It hums. Loudly.
+                        later: bell #f3c384              “A violin. It’s got one thing to say.”
+snowboarder           snowboarder · follows             alive grows w0.6                  A snowboarder! It likes me. …Still likes me.
+                        later: worm #efef5f              “A snowboarder! It likes me. …Still likes me.”
+runner                runner · follows                  alive grows w1.0                  A runner! It likes me. …Still likes me.
+                        later: worm #ee4f6e              “A runner! It likes me. …Still likes me.”
+surfer                surfer · follows                  alive grows w0.6                  A surfer! It likes me. …Still likes me.
+                        later: worm #ef5f7c              “A surfer. It’s decided about me.”
+trophy                trophy · lights                   lights reflects w0.8              A trophy. It shines. I have no idea what it is.
+                        later: halo #f1bf6f              “A trophy. Look at your hands.”
+swimmer               swimmer · follows                 alive grows w0.6                  A swimmer! It likes me. …Still likes me.
+                        later: worm #f1dd6f              “A swimmer! It likes me. …Still likes me.”
+golfer                golfer · follows                  alive grows w0.6                  A golfer! It likes me. …Still likes me.
+                        later: worm #eebe4f              “A golfer. It’s decided about me.”
+volleyball            volleyball · follows              alive w0.4                        A volleyball! It likes me. …Still likes me.
+                        later: worm #ef5f7c              “A volleyball. When I stop, it stops.”
+camping               camping · floats                  floats w0.1                       A camping! It floats. I made it float.
+                        later: balloon #f176e5           “Camping. No weight in it at all.”
+cityscape             cityscape · floats                floats holds w0.1                 A cityscape! It floats. I made it float.
+                        later: balloon #f38686           “A cityscape. No weight in it at all.”
+desert                desert · bridges                  spans w0.5                        A desert. It lies down across things. Good desert.
+                        later: deck #f3d79a              “A desert. Somebody’s left all the room in.” *
+stadium               stadium · blocks                  tall w0.9                         A stadium. It is mostly in the way.
+                        later: wall #b486f3              “A stadium. It’s not going anywhere. We talked.”
+hospital              hospital · still                  reflects w1.0                     
+                        later: wall #8b9ef4              (silence) *
+bank                  bank · blocks                     tall reflects w0.9                A bank. It is mostly in the way.
+                        later: wall #bc76f1              “A bank. It’s not going anywhere. We talked.”
+hotel                 hotel · blocks                    tall w0.9                         A hotel. It is mostly in the way.
+                        later: wall #c486f3              “A hotel. I walked into it. It didn’t notice.”
+school                school · blocks                   tall reflects w0.9                A school. It is mostly in the way.
+                        later: wall #8a90a0              “A school. It smells of pencils and Monday.” *
+factory               factory · blocks                  tall w0.9                         A factory. It is mostly in the way.
+                        later: wall #9776f1              “A factory. It’s not going anywhere. We talked.”
+rosette               rosette · grows                   grows w0.4                        A rosette. It is growing. Should it be growing?
+                        later: sprout #33eb3c            “A rosette. I looked away and it hadn’t.”
+label                 label · blocks                    tall reflects w0.9                A label. It is mostly in the way.
+                        later: wall #869af3              “A label. It’s not going anywhere. We talked.”
+amphora               amphora · confused                alive w0.6                        A amphora? It doesn’t know what it is either.
+                        later: sprout #ffb8d0 (shy)      “An amphora. No, don’t look at it. …Now look.”
+rat                   rat · follows                     alive w0.2                        A rat! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “A rat. When I stop, it stops.”
+mouse                 mouse · follows                   alive w0.2                        A mouse! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “A mouse. All that heart, in that.” *
+ox                    ox · follows                      alive w0.9                        A ox! It likes me. …Still likes me.
+                        later: worm #ef835f              “An ox. It’s decided about me.”
+cow                   cow · follows                     alive w0.5                        A cow! It likes me. …Still likes me.
+                        later: worm #ecd23e              “A cow. No hurry at all in there.” *
+tiger                 tiger · follows                   alive w0.5                        A tiger! It likes me. …Still likes me.
+                        later: worm #f0a030              “A tiger. Nobody run. …I ran, a little.” *
+leopard               leopard · follows                 alive w0.5                        A leopard! It likes me. …Still likes me.
+                        later: worm #f0a030              “A leopard. When I stop, it stops.”
+rabbit                rabbit · follows                  alive w0.2                        A rabbit! It likes me. …Still likes me.
+                        later: worm #f4ead8              “A rabbit. Both ears are for me.” *
+cat                   painted cat · follows                                               
+dragon                painted dragon · flies                                              
+crocodile             crocodile · follows               alive w0.5                        A crocodile! It likes me. …Still likes me.
+                        later: worm #6fd08a              “A crocodile. It’s decided about me.”
+whale                 whale · follows                   alive w0.5                        A whale! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “A whale. I should have said where.” *
+snail                 snail · follows                   alive w0.3                        A snail! It likes me. …Still likes me.
+                        later: worm #ec9e3e              “A snail. It brought everything.” *
+snake                 snake · bridges                   spans w0.5                        A snake. It lies down across things. Good snake.
+                        later: deck #7fd05a              “A snake. Where does the neck stop?” *
+horse                 horse · carries                   carries alive floats w0.5         A horse. I could sit on that.
+                        later: worm #c08a5a              “A horse. It let me think that was my idea.” *
+ram                   ram · still                       reflects w1.0                     
+                        later: wall #b39bf5              (silence) *
+goat                  goat · follows                    alive w0.5                        A goat! It likes me. …Still likes me.
+                        later: worm #f4ead8              “A goat! It likes me. …Still likes me.”
+sheep                 sheep · follows                   alive w0.5                        A sheep! It likes me. …Still likes me.
+                        later: worm #f4ead8              “A sheep. It’s waiting to see what I do.” *
+monkey                monkey · follows                  alive w0.2                        A monkey! It likes me. …Still likes me.
+                        later: worm #c08a5a              “A monkey. It’s got my walk.” *
+rooster               rooster · follows                 alive w0.3                        A rooster! It likes me. …Still likes me.
+                        later: worm #ec843e              “A rooster. It’s decided about me.”
+chicken               chicken · follows                 alive w0.3                        A chicken! It likes me. …Still likes me.
+                        later: worm #f1ca6f              “A chicken. It walks like it’s late.” *
+dog                   painted dog · follows                                               
+pig                   pig · follows                     alive w0.5                        A pig! It likes me. …Still likes me.
+                        later: worm #e06a8a              “A pig. Look at that face. That’s a finished face.” *
+boar                  boar · follows                    alive w0.3                        A boar! It likes me. …Still likes me.
+                        later: worm #ea2e38              “A boar. When I stop, it stops.”
+elephant              elephant · follows                alive w0.9                        A elephant! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “An elephant. It’s hiding behind me.” *
+octopus               octopus · follows                 alive w0.5                        A octopus! It likes me. …Still likes me.
+                        later: worm #e06a8a              “An octopus. I shook hands. I’m still shaking hands.” *
+bug                   bug · follows                     alive w0.2                        A bug! It likes me. …Still likes me.
+                        later: worm #ea2e38              “A bug. When I stop, it stops.”
+ant                   ant · follows                     alive w0.2                        A ant! It likes me. …Still likes me.
+                        later: worm #f1a36f              “An ant. It’s decided about me.”
+honeybee              honeybee · flies                  flies alive floats w0.1           A honeybee. Never met one. It flies, I think.
+                        later: wings #4feee3             “A honeybee. It’s seen my roof. I haven’t got a roof.”
+fish                  painted fish · follows                                              
+blowfish              blowfish · follows                alive grows w0.6                  A blowfish! It likes me. …Still likes me.
+                        later: worm #ecb83e              “A blowfish. When I stop, it stops.”
+turtle                turtle · follows                  alive w0.3                        A turtle! It likes me. …Still likes me.
+                        later: worm #6fd08a              “A turtle. It has seen people like me before.” *
+bird                  painted bird · flies                                                
+penguin               penguin · follows                 alive w0.3                        A penguin! It likes me. …Still likes me.
+                        later: worm #ea2e38              “A penguin. Dressed for something.” *
+koala                 koala · follows                   alive w0.2                        A koala! It likes me. …Still likes me.
+                        later: worm #eea64f              “A koala. It’s decided about me.”
+poodle                poodle · follows                  alive w0.2                        A poodle! It likes me. …Still likes me.
+                        later: worm #eab22e              “A poodle! It likes me. …Still likes me.”
+dolphin               dolphin · carries                 carries alive floats w0.5         A dolphin. I could sit on that.
+                        later: boat #35eb5d              “A dolphin. It got the joke. I haven’t made it yet.” *
+chipmunk              chipmunk · follows                alive w0.2                        A chipmunk! It likes me. …Still likes me.
+                        later: worm #ecb83e              “A chipmunk. It’s decided about me.”
+eyes                  eyes · follows                    alive grows w0.2                  A eyes! It likes me. …Still likes me.
+                        later: worm #efc45f              “Eyes! It likes me. …Still likes me.”
+eye                   eye · follows                     alive grows w0.2                  A eye! It likes me. …Still likes me.
+                        later: worm #ee764f              “An eye. It’s decided about me.”
+ear                   ear · follows                     alive grows w0.2                  A ear! It likes me. …Still likes me.
+                        later: worm #eed64f              “An ear. It’s decided about me.”
+nose                  nose · follows                    alive grows w0.2                  A nose! It likes me. …Still likes me.
+                        later: worm #ee8e4f              “A nose. When I stop, it stops.”
+mouth                 mouth · follows                   alive grows w0.2                  A mouth! It likes me. …Still likes me.
+                        later: worm #ee8e4f              “A mouth! It likes me. …Still likes me.”
+tongue                tongue · follows                  alive grows w0.2                  A tongue! It likes me. …Still likes me.
+                        later: worm #ecb83e              “A tongue. It’s decided about me.”
+crown                 painted crown · lights                                              
+eyeglasses            eyeglasses · climbs               tall holds w0.6                   A eyeglasses. Tall. Tall is good.
+                        later: stack #b2f16f             “Eyeglasses. There’s weather up there.”
+necktie               necktie · catches                 holds w0.4                        A necktie. It wants to catch something.
+                        later: deck #78c7f2              “A necktie. I’ve got my sleeve back. Mostly.”
+jeans                 jeans · floats                    floats holds w0.1                 A jeans! It floats. I made it float.
+                        later: balloon #f0667b           “Jeans. They won’t settle.”
+dress                 dress · floats                    floats holds w0.1                 A dress! It floats. I made it float.
+                        later: balloon #f59797           “A dress. I let go. It didn’t mind.”
+kimono                kimono · floats                   floats holds w0.1                 A kimono! It floats. I made it float.
+                        later: balloon #f597a5           “A kimono. No weight in it at all.”
+bikini                bikini · floats                   floats holds w0.1                 A bikini! It floats. I made it float.
+                        later: balloon #f597eb           “A bikini. Nobody’s holding it.”
+purse                 purse · catches                   holds w0.4                        A purse. It wants to catch something.
+                        later: deck #78d9f2              “A purse. I’ve got my sleeve back. Mostly.”
+handbag               handbag · catches                 holds w0.4                        A handbag. It wants to catch something.
+                        later: deck #89f3e9              “A handbag. It holds on to things. I know the feeling.”
+pouch                 pouch · catches                   holds w0.4                        A pouch. It wants to catch something.
+                        later: deck #898ef3              “A pouch. It holds on to things. I know the feeling.”
+footprints            footprint · follows               alive holds w0.6                  A footprint! It likes me. …Still likes me.
+                        later: x4 worm #f1a36f           “Footprints. I’ve got a parade.”
+boy                   boy · follows                     alive grows w0.3                  A boy! It likes me. …Still likes me.
+                        later: worm #eaea2e              “A boy! It likes me. …Still likes me.”
+girl                  girl · follows                    alive grows w0.3                  A girl! It likes me. …Still likes me.
+                        later: worm #eace2e              “A girl. It’s decided about me.”
+man                   man · follows                     alive grows w0.3                  A man! It likes me. …Still likes me.
+                        later: worm #efae5f              “A man. He’s checking his pockets.” *
+woman                 woman · follows                   alive grows w0.3                  A woman! It likes me. …Still likes me.
+                        later: worm #ef5f7c              “A woman. She’s seen the bells. She’s not impressed with the bells.” *
+family                family · follows                  alive burns grows w0.6            A family! It likes me. …Still likes me.
+                        later: worm #ffc79a              “A family. Everybody’s talking. Nobody’s stopped.” *
+baby                  baby · rings                      rings grows w0.1                  A baby. It hums. Loudly.
+                        later: bell #ffb0c8              “A baby. It’s newer than I am!” *
+princess              princess · climbs                 tall w0.6                         A princess. Tall. Tall is good.
+                        later: stack #4aec3e             “A princess. She’s asked where the exit is.” *
+ghost                 ghost · floats                    floats w0.1                       A ghost! It floats. I made it float.
+                        later: balloon #eaf2ff           “A ghost. It went through me. It said sorry.” *
+imp                   imp · follows                     alive w0.3                        A imp! It likes me. …Still likes me.
+                        later: worm #f1b66f              “An imp. It’s decided about me.”
+skull                 skull · follows                   alive grows w0.2                  A skull! It likes me. …Still likes me.
+                        later: worm #ec503e              “A skull! It likes me. …Still likes me.”
+guardsman             guardsman · confused              alive w0.7                        A guardsman? It doesn’t know what it is either.
+                        later: sprout #ffb8d0 (shy)      “A guardsman. No, don’t look at it. …Now look.”
+dancer                dancer · follows                  alive grows w1.0                  A dancer! It likes me. …Still likes me.
+                        later: worm #f1a36f              “A dancer. When I stop, it stops.”
+lipstick              lipstick · climbs                 tall holds w0.6                   A lipstick. Tall. Tall is good.
+                        later: stack #ccec3e             “A lipstick. My neck’s run out.”
+haircut               haircut · grows                   grows w0.4                        A haircut. It is growing. Should it be growing?
+                        later: sprout #53eeb8            “A haircut. It’s only just started.”
+syringe               syringe · floats                  floats w0.1                       A syringe! It floats. I made it float.
+                        later: balloon #f176d3           “A syringe. Nobody’s holding it.”
+pill                  pill · grows                      grows w0.4                        A pill. It is growing. Should it be growing?
+                        later: sprout #64f095            “A pill. It’s only just started.”
+ring                  ring · lights                     lights holds w0.5                 A ring. It shines. I have no idea what it is.
+                        later: halo #b3ee4f              “A ring. Look at your hands.”
+kiss                  kiss · floats                     floats w0.1                       A kiss! It floats. I made it float.
+                        later: balloon #f066b9           “A kiss. It landed on the bell.” *
+bouquet               bouquet · grows                   grows w0.3                        A bouquet. It is growing. Should it be growing?
+                        later: sprout #ff7a9a            “A bouquet. I looked away and it hadn’t.”
+wedding               wedding · rings                   rings w0.3                        A wedding. It hums. Loudly.
+                        later: bell #f3f494              “A wedding. Now it’s in my head as well.”
+bomb                  bomb · still                      reflects w1.0                     
+                        later: wall #c0abf7              “A bomb. It ticks. That’s all it does here.” *
+droplet               droplet · floats                  floats w0.1                       A droplet! It floats. I made it float.
+                        later: balloon #f17689           “A droplet. Nobody’s holding it.”
+seat                  seat · floats                     floats holds w0.2                 A seat! It floats. I made it float.
+                        later: balloon #f176d3           “A seat. Nobody’s holding it.”
+briefcase             briefcase · blocks                tall reflects w0.9                A briefcase. It is mostly in the way.
+                        later: wall #d486f3              “A briefcase. I walked into it. It didn’t notice.”
+minidisc              minidisc · confused               alive w0.7                        A minidisc? It doesn’t know what it is either.
+                        later: wall #d0a8ff (thinking)   “A minidisc. Give it a moment. It’s trying itself on.”
+dvd                   dvd · blocks                      tall reflects w0.9                A dvd. It is mostly in the way.
+                        later: wall #8b66f0              “A DVD. It is mostly in the way.”
+calendar              calendar · blocks                 tall reflects w0.9                A calendar. It is mostly in the way.
+                        later: wall #da97f5              “A calendar. It is mostly in the way.”
+clipboard             clipboard · blocks                tall reflects w0.9                A clipboard. It is mostly in the way.
+                        later: wall #97b6f5              “A clipboard. It’s not going anywhere. We talked.”
+pushpin               pushpin · catches                 holds w0.4                        A pushpin. It wants to catch something.
+                        later: deck #b5f8f1              “A pushpin. I’ve got my sleeve back. Mostly.”
+paperclip             paperclip · blocks                tall reflects w0.9                A paperclip. It is mostly in the way.
+                        later: wall #97a8f5              “A paperclip. It is mostly in the way.”
+ledger                ledger · blocks                   tall reflects w0.9                A ledger. It is mostly in the way.
+                        later: wall #eca7f6              “A ledger. I walked into it. It didn’t notice.”
+notebook              notebook · catches                holds w0.4                        A notebook. It wants to catch something.
+                        later: deck #99b9f5              “A notebook. I’ve got my sleeve back. Mostly.”
+books                 painted book · blocks                                               
+scroll                scroll · blocks                   tall w0.6                         A scroll. It is mostly in the way.
+                        later: wall #7666f0              “A scroll. It’s not going anywhere. We talked.”
+memo                  memo · blocks                     tall reflects w0.9                A memo. It is mostly in the way.
+                        later: wall #979af5              “A memo. It’s not going anywhere. We talked.”
+pager                 pager · rings                     rings w0.5                        A pager. It hums. Loudly.
+                        later: bell #c3f064              “A pager. I felt that in my teeth.”
+package               package · blocks                  tall reflects w0.9                A package. It is mostly in the way.
+                        later: wall #97b6f5              “A package. It is mostly in the way.”
+postbox               postbox · blocks                  tall reflects w0.9                A postbox. It is mostly in the way.
+                        later: wall #bc76f1              “A postbox. It is mostly in the way.”
+newspaper             newspaper · blocks                tall reflects w0.9                A newspaper. It is mostly in the way.
+                        later: wall #c966f0              “A newspaper. I walked into it. It didn’t notice.”
+camera                camera · catches                  holds w0.4                        A camera. It wants to catch something.
+                        later: deck #99c7f5              “A camera. I’ve gone stiff. Have I gone stiff?” *
+television            television · lights               lights reflects w0.4              A television. It shines. I have no idea what it is.
+                        later: halo #ecdd3e              “A television. I can see right into my sleeve.”
+radio                 radio · rings                     rings w0.6                        A radio. It hums. Loudly.
+                        later: bell #f4e894              “A radio. I felt that in my teeth.”
+videocassette         videocassette · blocks            tall reflects w0.9                A videocassette. It is mostly in the way.
+                        later: wall #97b6f5              “A videocassette. It is mostly in the way.”
+speaker               speaker · rings                   rings w0.6                        A speaker. It hums. Loudly.
+                        later: bell #f0dd64              “A speaker. It’s got one thing to say.”
+battery               battery · lights                  lights reflects w0.4              A battery. It shines. I have no idea what it is.
+                        later: halo #e3ee4f              “A battery. My shadow’s moved.”
+key                   key · blocks                      tall w0.9                         A key. It is mostly in the way.
+                        later: wall #e8c04a              “A key. Somewhere there’s a door wondering.” *
+lock                  lock · blocks                     tall reflects w0.9                A lock. It is mostly in the way.
+                        later: wall #a297f5              “A lock. I walked into it. It didn’t notice.”
+bell                  painted bell · rings                                                
+bookmark              bookmark · blocks                 tall reflects w0.9                A bookmark. It is mostly in the way.
+                        later: wall #869af3              “A bookmark. It is mostly in the way.”
+fire                  fire · lights                     lights burns w0.5                 A fire. It shines. I have no idea what it is.
+                        later: halo #ff6a2a              “Fire. It’s eating the word I made it from.” *
+wrench                wrench · blocks                   reflects tall lights w0.9         A wrench. It is mostly in the way.
+                        later: wall #b466f0              “A wrench. It’s not going anywhere. We talked.”
+hammer                hammer · blocks                   reflects tall lights w0.9         A hammer. It is mostly in the way.
+                        later: wall #7666f0              “A hammer. It’s not going anywhere. We talked.”
+hocho                 hocho · confused                  alive w0.5                        A hocho? It doesn’t know what it is either.
+                        later: wings #8ff0c4 (two-minds) “A hocho. Half of it wants to go left.”
+pistol                pistol · grows                    grows w0.8                        A pistol. It is growing. Should it be growing?
+                        later: sprout #64f0aa            “A pistol. It’s only just started.”
+microscope            microscope · catches              holds w0.4                        A microscope. It wants to catch something.
+                        later: deck #99b9f5              “A microscope. It’s waiting for something.”
+telescope             telescope · catches               holds w0.4                        A telescope. It wants to catch something.
+                        later: deck #78f2e6              “A telescope. It holds on to things. I know the feeling.”
+kaaba                 kaaba · still                     reflects w1.0                     
+                        later: wall #8bbef4              (silence) *
+mosque                mosque · still                    reflects w1.0                     
+                        later: wall #abf2f7              (silence) *
+synagogue             synagogue · still                 reflects w1.0                     
+                        later: wall #bdb5f8              (silence) *
+bullhorn              bullhorn · rings                  rings w0.3                        A bullhorn. It hums. Loudly.
+                        later: bell #f1f384              “A bullhorn. Now it’s in my head as well.”
+book                  painted book · blocks                                               
+candle                painted candle · lights                                             
+hole                  hole · blocks                     tall w0.8                         A hole. It is mostly in the way.
+                        later: wall #97b6f5              “A hole. It is mostly in the way.”
+spider                spider · catches                  holds alive w0.3                  A spider. It wants to catch something.
+                        later: deck #d8d8e8              “A spider. It has already started on the corners.” *
+joystick              joystick · rings                  rings w0.5                        A joystick. It hums. Loudly.
+                        later: bell #bdee53              “A joystick. I felt that in my teeth.”
+printer               printer · blocks                  tall reflects w0.9                A printer. It is mostly in the way.
+                        later: wall #9f66f0              “A printer. I walked into it. It didn’t notice.”
+trackball             trackball · floats                floats w0.3                       A trackball! It floats. I made it float.
+                        later: balloon #d466f0           “A trackball. I let go. It didn’t mind.”
+screen                screen · lights                   lights reflects w0.4              A screen. It shines. I have no idea what it is.
+                        later: halo #f1bf6f              “A screen. Look at your hands.”
+folder                folder · blocks                   tall reflects w0.9                A folder. It is mostly in the way.
+                        later: wall #b466f0              “A folder. I walked into it. It didn’t notice.”
+note                  note · rings                      rings w0.3                        A note. It hums. Loudly.
+                        later: bell #f4ae94              “A note. Now it’s in my head as well.”
+document              document · blocks                 tall reflects w0.9                A document. It is mostly in the way.
+                        later: wall #cf76f1              “A document. It is mostly in the way.”
+page                  page · blocks                     tall w0.6                         A page. It is mostly in the way.
+                        later: wall #eca7f6              “A page. It’s not going anywhere. We talked.”
+pages                 page · blocks                     tall w0.6                         A page. It is mostly in the way.
+                        later: x5 wall #eca7f6           “Pages. We’ll go round.”
+wastebasket           wastebasket · catches             holds w0.4                        A wastebasket. It wants to catch something.
+                        later: deck #89eef3              “A wastebasket. It’s waiting for something.”
+minimize              minimize · confused               alive w0.7                        A minimize? It doesn’t know what it is either.
+                        later: stack #ffc48a (copycat)   “A minimize. It’s copying me. It’s copying me.”
+maximize              maximize · confused               alive w0.7                        A maximize? It doesn’t know what it is either.
+                        later: wall #d0a8ff (thinking)   “A maximize. Give it a moment. It’s trying itself on.”
+overlap               overlap · confused                alive w0.6                        A overlap? It doesn’t know what it is either.
+                        later: worm #c9b8ff (lost)       “An overlap? It doesn’t know what it is either.”
+compression           compression · confused            alive w0.9                        A compression? It doesn’t know what it is either.
+                        later: stack #ffc48a (copycat)   “A compression. It’s copying me. It’s copying me.”
+lips                  lips · confused                   alive w0.4                        A lips? It doesn’t know what it is either.
+                        later: balloon #9ad8ff (asleep)  “A lips. Shh. It was up all night being invented.”
+rocket                rocket · flies                    flies alive carries floats w0.2   A rocket. Never met one. It flies, I think.
+                        later: wings #6fd3f1             “A rocket. It keeps looking at the moon.” *
+helicopter            helicopter · flies                flies alive carries floats w0.1   A helicopter. Never met one. It flies, I think.
+                        later: wings #2eeaa5             “A helicopter. Up already. I didn’t say up.”
+train                 train · carries                   carries floats w0.7               A train. I could sit on that.
+                        later: boat #25e94f              “A train. It’s not late. It’s never seen this place before.” *
+metro                 metro · carries                   carries floats w0.6               A metro. I could sit on that.
+                        later: boat #45ed51              “A metro. It’s pointing at the horizon.”
+station               station · blocks                  tall w0.9                         A station. It is mostly in the way.
+                        later: wall #a7a9f6              “A station. It’s not going anywhere. We talked.”
+tram                  tram · carries                    carries floats w0.7               A tram. I could sit on that.
+                        later: boat #17e625              “A tram. It’s keeping a place for somebody.”
+bus                   bus · carries                     carries floats w0.7               A bus. I could sit on that.
+                        later: boat #35eb93              “A bus. It’s keeping a place for somebody.”
+trolleybus            trolleybus · confused             alive w0.8                        A trolleybus? It doesn’t know what it is either.
+                        later: worm #c9b8ff (lost)       “A trolleybus? It doesn’t know what it is either.”
+minibus               minibus · carries                 carries floats w0.6               A minibus. I could sit on that.
+                        later: boat #15a2d5              “A minibus. It’s pointing at the horizon.”
+ambulance             ambulance · carries               carries floats w0.7               A ambulance. I could sit on that.
+                        later: boat #25b5e9              “An ambulance. I could sit on that.”
+taxi                  taxi · carries                    carries floats w0.7               A taxi. I could sit on that.
+                        later: boat #17e682              “A taxi. It’s keeping a place for somebody.”
+automobile            automobile · carries              carries floats w0.6               A automobile. I could sit on that.
+                        later: boat #25d2e9              “An automobile. It’s pointing at the horizon.”
+tractor               tractor · carries                 carries floats w0.7               A tractor. I could sit on that.
+                        later: boat #35eb41              “A tractor. I could sit on that.”
+monorail              monorail · carries                carries floats w0.6               A monorail. I could sit on that.
+                        later: boat #35d6eb              “A monorail. It’s pointing at the horizon.”
+ship                  ship · carries                    carries floats w0.6               A ship. I could sit on that.
+                        later: boat #15d55c              “A ship. It’s pointing at the horizon.”
+rowboat               rowboat · carries                 carries floats w0.5               A rowboat. I could sit on that.
+                        later: boat #17e6df              “A rowboat. It’s keeping a place for somebody.”
+speedboat             speedboat · carries               carries floats w0.5               A speedboat. I could sit on that.
+                        later: boat #45c0ed              “A speedboat. It’s keeping a place for somebody.”
+door                  door · blocks                     tall w0.9                         A door. It is mostly in the way.
+                        later: wall #a7b5f6              “A door. It is mostly in the way.”
+bicycle               bicycle · carries                 carries floats w0.5               A bicycle. I could sit on that.
+                        later: boat #17e644              “A bicycle. It’s keeping a place for somebody.”
+bicyclist             bicyclist · confused              alive w0.7                        A bicyclist? It doesn’t know what it is either.
+                        later: sprout #ffb8d0 (shy)      “A bicyclist. No, don’t look at it. …Now look.”
+pedestrian            pedestrian · follows              alive grows w0.6                  A pedestrian! It likes me. …Still likes me.
+                        later: worm #ec3e61              “A pedestrian. When I stop, it stops.”
+restroom              restroom · blocks                 tall holds w0.8                   A restroom. It is mostly in the way.
+                        later: wall #869af3              “A restroom. I walked into it. It didn’t notice.”
+toilet                toilet · blocks                   tall reflects w0.9                A toilet. It is mostly in the way.
+                        later: wall #767af1              “A toilet. In the middle of the square. Well, now it’s art.” *
+shower                shower · blocks                   tall w0.7                         A shower. It is mostly in the way.
+                        later: wall #9776f1              “A shower. I walked into it. It didn’t notice.”
+bath                  bath · blocks                     tall w0.7                         A bath. It is mostly in the way.
+                        later: wall #c966f0              “A bath. I walked into it. It didn’t notice.”
+bathtub               bathtub · blocks                  tall w0.7                         A bathtub. It is mostly in the way.
+                        later: wall #cc97f5              “A bathtub. It is mostly in the way.”
+customs               customs · blocks                  tall reflects w0.9                A customs. It is mostly in the way.
+                        later: wall #86abf3              “Customs. We’ll go round.”
+bed                   bed · floats                      floats holds w0.2                 A bed! It floats. I made it float.
+                        later: balloon #f6a7cb           “A bed. No weight in it at all.”
+handshake             handshake · follows               alive grows w0.6                  A handshake! It likes me. …Still likes me.
+                        later: worm #f1dd6f              “A handshake. It’s decided about me.”
+selfie                selfie · lights                   lights w0.5                       A selfie. It shines. I have no idea what it is.
+                        later: halo #c2ea2e              “A selfie. Look at your hands.”
+prince                prince · climbs                   tall w0.6                         A prince. Tall. Tall is good.
+                        later: stack #5fef81             “A prince. My neck’s run out.”
+shrug                 shrug · confused                  alive w0.5                        A shrug? It doesn’t know what it is either.
+                        later: wings #8ff0c4 (two-minds) “A shrug. Half of it wants to go left.”
+juggling              juggling · confused               alive w0.7                        A juggling? It doesn’t know what it is either.
+                        later: bell #ffd36b (certain)    “A juggling. It’s completely sure. It won’t say of what.”
+fencer                fencer · blocks                   tall w0.9                         A fencer. It is mostly in the way.
+                        later: wall #767af1              “A fencer. I walked into it. It didn’t notice.”
+wrestlers             wrestler · follows                alive grows w1.0                  A wrestler! It likes me. …Still likes me.
+                        later: x4 worm #ef995f           “Wrestlers. Nobody told me I was in front.”
+handball              handball · floats                 floats w0.3                       A handball! It floats. I made it float.
+                        later: balloon #eb76f1           “A handball. I let go. It didn’t mind.”
+spoon                 spoon · blocks                    reflects tall lights w0.9         A spoon. It is mostly in the way.
+                        later: wall #769ff1              “A spoon. It is mostly in the way.”
+rifle                 rifle · grows                     grows w0.8                        A rifle. It is growing. Should it be growing?
+                        later: sprout #64f0d4            “A rifle. It is growing. Should it be growing?”
+softball              softball · confused               alive w0.7                        A softball? It doesn’t know what it is either.
+                        later: wings #8ff0c4 (two-minds) “A softball. Half of it wants to go left.”
+croissant             croissant · eats                  sticks w0.3                       A croissant. I think it’s for eating.
+                        later: halo #ef9b5a              “A croissant. Who’s it for? …Is it for me?”
+avocado               avocado · eats                    sticks w0.4                       A avocado. I think it’s for eating.
+                        later: halo #f0906a              “An avocado. It smells like somebody’s kitchen.”
+cucumber              cucumber · eats                   sticks w0.4                       A cucumber. I think it’s for eating.
+                        later: halo #ed784a              “A cucumber. I’ll hold it. Just hold it.”
+bacon                 bacon · eats                      sticks w0.4                       A bacon. I think it’s for eating.
+                        later: halo #ed4a4d              “Bacon. Who’s it for? …Is it for me?”
+potato                potato · eats                     sticks w0.4                       A potato. I think it’s for eating.
+                        later: halo #ecf06a              “A potato. It smells like somebody’s kitchen.”
+carrot                carrot · eats                     sticks w0.4                       A carrot. I think it’s for eating.
+                        later: halo #f48b9c              “A carrot. Who’s it for? …Is it for me?”
+egg                   egg · eats                        sticks w0.4                       A egg. I think it’s for eating.
+                        later: halo #f4d88b              “An egg. Something’s thinking in there.” *
+peanuts               peanut · eats                     sticks w0.4                       A peanut. I think it’s for eating.
+                        later: x4 halo #f4b88b           “Peanuts. One for the bench.”
+kiwifruit             kiwifruit · eats                  sticks w0.4                       A kiwifruit. I think it’s for eating.
+                        later: halo #eef27b              “A kiwifruit. It smells like somebody’s kitchen.”
+pancakes              pancake · eats                    sticks w0.3                       A pancake. I think it’s for eating.
+                        later: x3 halo #f2d27b           “Pancakes. Somebody lay a table.”
+dumpling              dumpling · eats                   sticks w0.4                       A dumpling. I think it’s for eating.
+                        later: halo #f0f48b              “A dumpling. Who’s it for? …Is it for me?”
+chopsticks            chopsticks · blocks               reflects tall lights w0.9         A chopsticks. It is mostly in the way.
+                        later: wall #8476f1              “Chopsticks. That used to be a square.”
+coconut               coconut · eats                    sticks w0.4                       A coconut. I think it’s for eating.
+                        later: halo #eaef5a              “A coconut. Who’s it for? …Is it for me?”
+broccoli              broccoli · eats                   sticks w0.4                       A broccoli. I think it’s for eating.
+                        later: halo #efc75a              “Broccoli. Who’s it for? …Is it for me?”
+pie                   pie · eats                        sticks w0.3                       A pie. I think it’s for eating.
+                        later: halo #f0b96a              “A pie. It smells like somebody’s kitchen.”
+pretzel               pretzel · eats                    sticks w0.4                       A pretzel. I think it’s for eating.
+                        later: halo #efb15a              “A pretzel. It smells like somebody’s kitchen.”
+sandwich              sandwich · eats                   sticks w0.4                       A sandwich. I think it’s for eating.
+                        later: halo #eef27b              “A sandwich. Who’s it for? …Is it for me?”
+mango                 mango · eats                      sticks w0.4                       A mango. I think it’s for eating.
+                        later: halo #efdd5a              “A mango. I’ll hold it. Just hold it.”
+bagel                 bagel · eats                      sticks w0.4                       A bagel. I think it’s for eating.
+                        later: halo #efc75a              “A bagel. It smells like somebody’s kitchen.”
+ninja                 ninja · follows                   alive grows w1.0                  A ninja! It likes me. …Still likes me.
+                        later: worm #ea2e54              “A ninja. …Where?” *
+sari                  sari · floats                     floats holds w0.1                 A sari! It floats. I made it float.
+                        later: balloon #f597a5           “A sari. No weight in it at all.”
+goggles               goggles · climbs                  tall holds w0.6                   A goggles. Tall. Tall is good.
+                        later: stack #5fef81             “Goggles. They’re all trying to see over each other.”
+crab                  crab · follows                    alive w0.5                        A crab! It likes me. …Still likes me.
+                        later: worm #ff5a3a              “A crab. It’s coming. Not towards me. But it’s coming.” *
+scorpion              scorpion · follows                alive w0.2                        A scorpion! It likes me. …Still likes me.
+                        later: worm #ec3e47              “A scorpion. It’s decided about me.”
+turkey                turkey · follows                  alive w0.3                        A turkey! It likes me. …Still likes me.
+                        later: worm #ec503e              “A turkey. It’s decided about me.”
+eagle                 eagle · flies                     flies alive floats w0.1           A eagle. Never met one. It flies, I think.
+                        later: wings #3eecc6             “An eagle. Up already. I didn’t say up.”
+duck                  painted duck · follows                                              
+bat                   bat · flies                       flies alive floats w0.1           A bat. Never met one. It flies, I think.
+                        later: wings #2ea2ea             “A bat. It asked where everything was, and everything answered.” *
+shark                 shark · follows                   alive w0.5                        A shark! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “A shark. It’s the smile I don’t follow.” *
+owl                   owl · flies                       flies alive floats w0.1           A owl. Never met one. It flies, I think.
+                        later: wings #2ebeea             “An owl. It asked me who. I’m working on it.” *
+butterfly             painted butterfly · flies                                           
+deer                  deer · follows                    alive w0.3                        A deer! It likes me. …Still likes me.
+                        later: worm #eea64f              “A deer! It likes me. …Still likes me.”
+gorilla               gorilla · follows                 alive w0.9                        A gorilla! It likes me. …Still likes me.
+                        later: worm #ea5d2e              “A gorilla. It’s decided about me.”
+lizard                lizard · follows                  alive w0.2                        A lizard! It likes me. …Still likes me.
+                        later: worm #ea2e38              “A lizard! It likes me. …Still likes me.”
+rhinoceros            rhinoceros · follows              alive w0.9                        A rhinoceros! It likes me. …Still likes me.
+                        later: worm #ecec3e              “A rhinoceros. When I stop, it stops.”
+shrimp                shrimp · follows                  alive w0.5                        A shrimp! It likes me. …Still likes me.
+                        later: worm #efc45f              “A shrimp. It’s decided about me.”
+squid                 squid · follows                   alive w0.5                        A squid! It likes me. …Still likes me.
+                        later: worm #e06a8a              “A squid! It likes me. …Still likes me.”
+hedgehog              hedgehog · follows                alive w0.2                        A hedgehog! It likes me. …Still likes me.
+                        later: worm #efc45f              “A hedgehog. When I stop, it stops.”
+sauropod              sauropod · confused               alive w0.7                        A sauropod? It doesn’t know what it is either.
+                        later: boat #b8e86a (wrong-way)  “A sauropod. It’s on backwards. Or we are.”
+cricket               cricket · follows                 alive w0.2                        A cricket! It likes me. …Still likes me.
+                        later: worm #f1ca6f              “A cricket! It likes me. …Still likes me.”
+kangaroo              kangaroo · follows                alive w0.2                        A kangaroo! It likes me. …Still likes me.
+                        later: worm #ef5f7c              “A kangaroo! It likes me. …Still likes me.”
+llama                 llama · follows                   alive w0.3                        A llama! It likes me. …Still likes me.
+                        later: worm #f1906f              “A llama! It likes me. …Still likes me.”
+peacock               peacock · follows                 alive w0.3                        A peacock! It likes me. …Still likes me.
+                        later: worm #eed64f              “A peacock. When I stop, it stops.”
+hippopotamus          hippopotamus · follows            alive w0.9                        A hippopotamus! It likes me. …Still likes me.
+                        later: worm #f16f89              “A hippopotamus. When I stop, it stops.”
+parrot                parrot · flies                    flies alive floats w0.1           A parrot. Never met one. It flies, I think.
+                        later: wings #3eecc6             “A parrot. A parrot. It started it.” *
+raccoon               raccoon · follows                 alive w0.2                        A raccoon! It likes me. …Still likes me.
+                        later: worm #ea2e38              “A raccoon. When I stop, it stops.”
+lobster               lobster · follows                 alive w0.5                        A lobster! It likes me. …Still likes me.
+                        later: worm #ff5a3a              “A lobster. When I stop, it stops.”
+mosquito              mosquito · flies                  flies alive floats w0.1           A mosquito. Never met one. It flies, I think.
+                        later: wings #4f99ee             “A mosquito. It’s singing. Why is nobody pleased?” *
+microbe               microbe · confused                alive w0.6                        A microbe? It doesn’t know what it is either.
+                        later: bell #ffd36b (certain)    “A microbe. It’s completely sure. It won’t say of what.”
+badger                badger · follows                  alive w0.2                        A badger! It likes me. …Still likes me.
+                        later: worm #eab22e              “A badger! It likes me. …Still likes me.”
+swan                  swan · flies                      flies alive floats w0.1           A swan. Never met one. It flies, I think.
+                        later: wings #fff2c8             “A swan. It’s not coming down for me.”
+mammoth               mammoth · follows                 alive w0.9                        A mammoth! It likes me. …Still likes me.
+                        later: worm #ecec3e              “A mammoth! It likes me. …Still likes me.”
+dodo                  dodo · follows                    alive w0.3                        A dodo! It likes me. …Still likes me.
+                        later: worm #ef5f66              “A dodo. When I stop, it stops.”
+sloth                 sloth · follows                   alive w0.2                        A sloth! It likes me. …Still likes me.
+                        later: worm #ecd23e              “A sloth. …Any minute now.” *
+otter                 otter · follows                   alive w0.2                        A otter! It likes me. …Still likes me.
+                        later: worm #f1dd6f              “An otter! It likes me. …Still likes me.”
+orangutan             orangutan · follows               alive w0.2                        A orangutan! It likes me. …Still likes me.
+                        later: worm #ea412e              “An orangutan. When I stop, it stops.”
+skunk                 skunk · follows                   alive w0.2                        A skunk! It likes me. …Still likes me.
+                        later: worm #efae5f              “A skunk! It likes me. …Still likes me.”
+flamingo              flamingo · flies                  flies alive floats w0.1           A flamingo. Never met one. It flies, I think.
+                        later: wings #4fb1ee             “A flamingo. It isn’t using the other leg.” *
+oyster                oyster · confused                 alive w0.6                        A oyster? It doesn’t know what it is either.
+                        later: stack #ffc48a (copycat)   “An oyster. It’s copying me. It’s copying me.”
+beaver                beaver · follows                  alive w0.2                        A beaver! It likes me. …Still likes me.
+                        later: worm #ec3e47              “A beaver! It likes me. …Still likes me.”
+bison                 bison · follows                   alive w0.9                        A bison! It likes me. …Still likes me.
+                        later: worm #ea792e              “A bison. It’s decided about me.”
+seal                  seal · follows                    alive w0.5                        A seal! It likes me. …Still likes me.
+                        later: worm #ee4f6e              “A seal! It likes me. …Still likes me.”
+bone                  bone · follows                    alive grows w0.2                  A bone! It likes me. …Still likes me.
+                        later: worm #ef6d5f              “A bone. It’s decided about me.”
+leg                   leg · follows                     alive holds w0.6                  A leg! It likes me. …Still likes me.
+                        later: worm #ee4f57              “A leg! It likes me. …Still likes me.”
+foot                  foot · follows                    alive holds w0.6                  A foot! It likes me. …Still likes me.
+                        later: worm #f17c6f              “A foot. It’s decided about me.”
+tooth                 tooth · follows                   alive grows w0.2                  A tooth! It likes me. …Still likes me.
+                        later: worm #ec843e              “A tooth. When I stop, it stops.”
+superhero             superhero · flies                 flies floats alive w0.1           A superhero. Never met one. It flies, I think.
+                        later: wings #5fe3ef             “A superhero. Cape first, then the rest.” *
+supervillain          supervillain · confused           alive w0.9                        A supervillain? It doesn’t know what it is either.
+                        later: balloon #9ad8ff (asleep)  “A supervillain. Shh. It was up all night being invented.”
+cupcake               cupcake · eats                    sticks w0.3                       A cupcake. I think it’s for eating.
+                        later: halo #efc75a              “A cupcake. It smells like somebody’s kitchen.”
+garlic                garlic · eats                     sticks w0.4                       A garlic. I think it’s for eating.
+                        later: halo #ed4a4d              “Garlic. It smells like somebody’s kitchen.”
+onion                 onion · eats                      sticks w0.4                       A onion. I think it’s for eating.
+                        later: halo #f29d7b              “An onion. It smells like somebody’s kitchen.”
+falafel               falafel · eats                    sticks w0.4                       A falafel. I think it’s for eating.
+                        later: halo #f4998b              “Falafel. It smells like somebody’s kitchen.”
+waffle                waffle · eats                     sticks w0.3                       A waffle. I think it’s for eating.
+                        later: halo #f2ae7b              “A waffle. I’ll hold it. Just hold it.”
+butter                butter · eats                     sticks w0.4                       A butter. I think it’s for eating.
+                        later: halo #f27b8f              “Butter. I’ll hold it. Just hold it.”
+troll                 troll · blocks                    tall w0.9                         A troll. It is mostly in the way.
+                        later: wall #be97f5              “A troll. I walked into it. It didn’t notice.”
+adult                 adult · follows                   alive grows w0.3                  A adult! It likes me. …Still likes me.
+                        later: worm #f1a36f              “An adult! It likes me. …Still likes me.”
+child                 child · grows                     grows w0.5                        A child. It is growing. Should it be growing?
+                        later: sprout #33eb73            “A child. It was shorter when I started.” *
+mage                  mage · lights                     lights w0.4                       A mage. It shines. I have no idea what it is.
+                        later: halo #efb85f              “A mage. My shadow’s moved.”
+fairy                 fairy · flies                     flies floats alive w0.1           A fairy. Never met one. It flies, I think.
+                        later: wings #4fc8ee             “A fairy. It’s not coming down for me.”
+vampire               vampire · follows                 alive w0.3                        A vampire! It likes me. …Still likes me.
+                        later: worm #efef5f              “A vampire. He’s asked me to ask him in. In where?” *
+merperson             merperson · follows               alive grows w0.6                  A merperson! It likes me. …Still likes me.
+                        later: worm #eeee4f              “A merperson! It likes me. …Still likes me.”
+elf                   elf · follows                     alive w0.3                        A elf! It likes me. …Still likes me.
+                        later: worm #ee5f4f              “An elf. When I stop, it stops.”
+genie                 genie · lights                    lights w0.4                       A genie. It shines. I have no idea what it is.
+                        later: halo #e8f16f              “A genie. My shadow’s moved.”
+zombie                zombie · follows                  alive grows w1.0                  A zombie! It likes me. …Still likes me.
+                        later: worm #6fd08a              “A zombie. No rush, he says. He says it slowly.” *
+brain                 brain · follows                   alive grows w0.2                  A brain! It likes me. …Still likes me.
+                        later: worm #ea2e38              “A brain. It’s wondering about me too.” *
+scarf                 scarf · floats                    floats holds w0.2                 A scarf! It floats. I made it float.
+                        later: balloon #f6a7ee           “A scarf. I let go. It didn’t mind.”
+gloves                gloves · floats                   floats holds w0.1                 A gloves! It floats. I made it float.
+                        later: balloon #f597b3           “Gloves. They won’t settle.”
+coat                  coat · floats                     floats holds w0.2                 A coat! It floats. I made it float.
+                        later: balloon #f38686           “A coat. Nobody’s holding it.”
+socks                 socks · floats                    floats holds w0.1                 A socks! It floats. I made it float.
+                        later: balloon #f386e8           “Socks. They won’t settle.”
+firecracker           firecracker · rings               rings w0.5                        A firecracker. It hums. Loudly.
+                        later: bell #eeab53              “A firecracker. It’s got one thing to say.”
+compass               compass · confused                alive w0.6                        A compass? It doesn’t know what it is either.
+                        later: wall #d0a8ff (thinking)   “A compass. Give it a moment. It’s trying itself on.”
+abacus                abacus · confused                 alive w0.6                        A abacus? It doesn’t know what it is either.
+                        later: boat #b8e86a (wrong-way)  “An abacus. It’s on backwards. Or we are.”
+toolbox               toolbox · confused                alive w0.6                        A toolbox? It doesn’t know what it is either.
+                        later: worm #c9b8ff (lost)       “A toolbox? It doesn’t know what it is either.”
+brick                 brick · blocks                    tall w0.9                         A brick. It is mostly in the way.
+                        later: wall #e176f1              “A brick. It is mostly in the way.”
+magnet                magnet · catches                  holds w0.4                        A magnet. It wants to catch something.
+                        later: deck #b5eaf8              “A magnet. It’s waiting for something.”
+luggage               luggage · carries                 carries floats w0.6               A luggage. I could sit on that.
+                        later: boat #17e682              “Luggage. I could sit on that.”
+broom                 broom · carries                   carries flies floats w0.1         A broom. I could sit on that.
+                        later: boat #35bbeb              “A broom. I could sit on that.”
+basket                basket · catches                  holds w0.4                        A basket. It wants to catch something.
+                        later: deck #78ecf2              “A basket. It’s waiting for something.”
+sponge                sponge · catches                  holds w0.4                        A sponge. It wants to catch something.
+                        later: deck #89bef3              “A sponge. It holds on to things. I know the feeling.”
+receipt               receipt · blocks                  tall reflects w0.9                A receipt. It is mostly in the way.
+                        later: wall #b097f5              “A receipt. I walked into it. It didn’t notice.”
+briefs                briefs · confused                 alive w0.6                        A briefs? It doesn’t know what it is either.
+                        later: wings #8ff0c4 (two-minds) “Briefs. Half of it wants to go left.”
+shorts                shorts · floats                   floats holds w0.1                 A shorts! It floats. I made it float.
+                        later: balloon #dd86f3           “Shorts. They won’t settle.”
+stethoscope           stethoscope · confused            alive w0.9                        A stethoscope? It doesn’t know what it is either.
+                        later: boat #b8e86a (wrong-way)  “A stethoscope. It’s on backwards. Or we are.”
+crutch                crutch · confused                 alive w0.6                        A crutch? It doesn’t know what it is either.
+                        later: bell #ffd36b (certain)    “A crutch. It’s completely sure. It won’t say of what.”
+kite                  painted kite · flies                                                
+parachute             parachute · catches               holds w0.4                        A parachute. It wants to catch something.
+                        later: deck #89aef3              “A parachute. It’s waiting for something.”
+boomerang             boomerang · flies                 flies alive carries floats w0.2   A boomerang. Never met one. It flies, I think.
+                        later: wings #6f85f1             “A boomerang. It’s seen my roof. I haven’t got a roof.”
+pinata                pinata · confused                 alive w0.6                        A pinata? It doesn’t know what it is either.
+                        later: worm #c9b8ff (lost)       “A pinata? It doesn’t know what it is either.”
+maracas               maracas · rings                   rings w0.5                        A maracas. It hums. Loudly.
+                        later: bell #edf064              “Maracas. It’s got one thing to say.”
+flute                 flute · rings                     rings w0.1                        A flute. It hums. Loudly.
+                        later: bell #f09e64              “A flute. I felt that in my teeth.”
+chair                 painted chair · flies                                               
+razor                 razor · blocks                    reflects tall lights w0.9         A razor. It is mostly in the way.
+                        later: wall #a976f1              “A razor. I walked into it. It didn’t notice.”
+axe                   axe · blocks                      reflects tall lights w0.9         A axe. It is mostly in the way.
+                        later: wall #c8a7f6              “An axe. It’s not going anywhere. We talked.”
+banjo                 banjo · rings                     rings w0.5                        A banjo. It hums. Loudly.
+                        later: bell #ebee53              “A banjo. Now it’s in my head as well.”
+accordion             accordion · rings                 rings w0.5                        A accordion. It hums. Loudly.
+                        later: bell #eec253              “An accordion. It’s got one thing to say.”
+coin                  coin · blocks                     tall w0.9                         A coin. It is mostly in the way.
+                        later: wall #a7a9f6              “A coin. I walked into it. It didn’t notice.”
+screwdriver           screwdriver · blocks              reflects tall lights w0.9         A screwdriver. It is mostly in the way.
+                        later: wall #d486f3              “A screwdriver. It’s not going anywhere. We talked.”
+ladder                painted ladder · climbs                                             
+hook                  hook · catches                    holds w0.4                        A hook. It wants to catch something.
+                        later: deck #999df5              “A hook. I’ve got my sleeve back. Mostly.”
+mirror                mirror · lights                   lights reflects w0.8              A mirror. It shines. I have no idea what it is.
+                        later: halo #ea4e2e              “A mirror. There’s someone in it. He’s waiting for me to go first.” *
+window                window · blocks                   tall w0.8                         A window. It is mostly in the way.
+                        later: wall #8b66f0              “A window. It’s not going anywhere. We talked.”
+plunger               plunger · confused                alive w0.6                        A plunger? It doesn’t know what it is either.
+                        later: worm #c9b8ff (lost)       “A plunger? It doesn’t know what it is either.”
+knot                  knot · catches                    holds w0.4                        A knot. It wants to catch something.
+                        later: deck #78a3f2              “A knot. It’s waiting for something.”
+bucket                bucket · catches                  holds w0.4                        A bucket. It wants to catch something.
+                        later: deck #b5f8e7              “A bucket. It’s waiting for something.”
+toothbrush            toothbrush · grows                grows w0.4                        A toothbrush. It is growing. Should it be growing?
+                        later: sprout #74f17a            “A toothbrush. It’s only just started.”
+headstone             headstone · blocks                tall w0.9                         A headstone. It is mostly in the way.
+                        later: wall #9f66f0              “A headstone. It’s not going anywhere. We talked.”
+placard               placard · confused                alive w0.6                        A placard? It doesn’t know what it is either.
+                        later: boat #b8e86a (wrong-way)  “A placard. It’s on backwards. Or we are.”
+rock                  rock · blocks                     tall w0.9                         A rock. It is mostly in the way.
+                        later: wall #9386f3              “A rock. It’s not going anywhere. We talked.”
+hamsa                 hamsa · still                     reflects w1.0                     
+                        later: wall #b5d5f8              (silence) *
+khanda                khanda · confused                 alive w0.6                        A khanda? It doesn’t know what it is either.
+                        later: bell #ffd36b (certain)    “A khanda. It’s completely sure. It won’t say of what.”
+fly                   fly · flies                       flies alive w0.4                  A fly. Never met one. It flies, I think.
+                        later: wings #4fe0ee             “A fly. It’s not coming down for me.”
+worm                  worm · follows                    alive w0.2                        A worm! It likes me. …Still likes me.
+                        later: worm #e06a8a              “A worm. It’s decided about me.”
+beetle                beetle · follows                  alive w0.2                        A beetle! It likes me. …Still likes me.
+                        later: worm #f17c6f              “A beetle. When I stop, it stops.”
+cockroach             cockroach · follows               alive w0.2                        A cockroach! It likes me. …Still likes me.
+                        later: worm #ea2e54              “A cockroach! It likes me. …Still likes me.”
+wood                  wood · grows                      grows w0.7                        A wood. It is growing. Should it be growing?
+                        later: sprout #64f0d4            “Wood. I looked away and it hadn’t.”
+feather               feather · floats                  floats w0.1                       A feather! It floats. I made it float.
+                        later: balloon #e297f5           “A feather. Nobody’s holding it.”
+lotus                 lotus · grows                     grows w0.3                        A lotus. It is growing. Should it be growing?
+                        later: sprout #80f174            “A lotus. It is growing. Should it be growing?”
+coral                 coral · grows                     grows w0.6                        A coral. It is growing. Should it be growing?
+                        later: sprout #53eee6            “Coral. It is growing. Should it be growing?”
+hyacinth              hyacinth · confused               alive w0.7                        A hyacinth? It doesn’t know what it is either.
+                        later: stack #ffc48a (copycat)   “A hyacinth. It’s copying me. It’s copying me.”
+jellyfish             jellyfish · floats                floats w0.1                       A jellyfish! It floats. I made it float.
+                        later: balloon #f176c0           “A jellyfish. Not one bone of worry in it.” *
+wing                  wing · flies                      floats flies alive w0.1           A wing. Never met one. It flies, I think.
+                        later: wings #5fb8ef             “A wing. Up already. I didn’t say up.”
+goose                 goose · follows                   alive w0.3                        A goose! It likes me. …Still likes me.
+                        later: worm #ecec3e              “A goose. When I stop, it stops.”
+lungs                 lungs · rings                     rings grows w0.5                  A lungs. It hums. Loudly.
+                        later: bell #f4d994              “Lungs. I felt that in my teeth.”
+moose                 moose · follows                   alive w0.9                        A moose! It likes me. …Still likes me.
+                        later: worm #ef6d5f              “A moose. When I stop, it stops.”
+donkey                donkey · follows                  alive w0.3                        A donkey! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “A donkey! It likes me. …Still likes me.”
+blueberries           blueberry · eats                  sticks w0.4                       A blueberry. I think it’s for eating.
+                        later: x3 halo #f48b9c           “Blueberries. One for the bench.”
+olive                 olive · eats                      sticks w0.4                       A olive. I think it’s for eating.
+                        later: halo #f2c07b              “An olive. Who’s it for? …Is it for me?”
+flatbread             flatbread · eats                  sticks w0.4                       A flatbread. I think it’s for eating.
+                        later: halo #f48b8d              “A flatbread. It smells like somebody’s kitchen.”
+tamale                tamale · confused                 alive w0.6                        A tamale? It doesn’t know what it is either.
+                        later: balloon #9ad8ff (asleep)  “A tamale. Shh. It was up all night being invented.”
+fondue                fondue · confused                 alive w0.6                        A fondue? It doesn’t know what it is either.
+                        later: boat #b8e86a (wrong-way)  “A fondue. It’s on backwards. Or we are.”
+teapot                teapot · blocks                   reflects tall lights w0.9         A teapot. It is mostly in the way.
+                        later: wall #8b66f0              “A teapot. I walked into it. It didn’t notice.”
+beans                 painted bean · eats                                                 
+jar                   jar · blocks                      tall holds w0.9                   A jar. It is mostly in the way.
+                        later: wall #c486f3              “A jar. I walked into it. It didn’t notice.”
+bubbles               bubbles · floats                  floats w0.1                       A bubbles! It floats. I made it float.
+                        later: balloon #f597b3           “Bubbles. I let go. It didn’t mind.”
+-- made 404; with a nature of their own 371; puzzled 33; per kind: follows 100, eats 57, blocks 55, confused 33, floats 25, flies 22, rings 21, grows 20, carries 18, catches 18, lights 16, climbs 8, still 7, bridges 4
+-- a remark or a silence that belongs to the word: 63; different bodies (plan and colour, SY1): 249
+
+== the joined things, said aloud (task JN1) (57) ==
+star on a string      star on a string · lights         lights w0.4                       A star on a string. It shines. I have no idea what it is.
+                        later: halo #ea4e2e              “A star on a string. My shadow’s moved.”
+comet                 comet · lights                    lights floats flies w0.0          A comet. It shines. I have no idea what it is.
+                        later: halo #c6ec3e              “A comet. My shadow’s moved.”
+hole where a star was hole where a star was · catches   holds w0.3                        A hole where a star was. It wants to catch something.
+                        later: deck #b5e0f8              “A hole where a star was. I’ve got my sleeve back. Mostly.”
+pocketful of night    pocketful of night · floats       floats w0.1                       A pocketful of night! It floats. I made it float.
+                        later: balloon #f597b3           “A pocketful of night. I let go. It didn’t mind.”
+owl                   owl · flies                       flies alive floats w0.1           A owl. Never met one. It flies, I think.
+                        later: wings #2ebeea             “An owl. It asked me who. I’m working on it.” *
+egg                   egg · eats                        sticks w0.4                       A egg. I think it’s for eating.
+                        later: halo #f4d88b              “An egg. Something’s thinking in there.” *
+telephone             telephone · rings                 rings w0.6                        A telephone. It hums. Loudly.
+                        later: bell #f1f384              “A telephone. Now it’s in my head as well.”
+butterfly             painted butterfly · flies                                           
+sheep                 sheep · follows                   alive w0.5                        A sheep! It likes me. …Still likes me.
+                        later: worm #f4ead8              “A sheep. It’s waiting to see what I do.” *
+thunder               thunder · rings                   rings w0.6                        A thunder. It hums. Loudly.
+                        later: bell #7ac8ff              “Thunder. Somebody’s moving the sky’s chairs.” *
+rooster               rooster · follows                 alive w0.3                        A rooster! It likes me. …Still likes me.
+                        later: worm #ec843e              “A rooster. It’s decided about me.”
+cuckoo                cuckoo · flies                    flies alive floats w0.1           A cuckoo. Never met one. It flies, I think.
+                        later: wings #5fe3ef             “A cuckoo. It’s seen my roof. I haven’t got a roof.”
+bird’s kite           painted kite · flies                                                
+paper crane           paper crane · flies               floats flies alive w0.1           A paper crane. Never met one. It flies, I think.
+                        later: wings #4f81ee             “A paper crane. Up already. I didn’t say up.”
+shy star              painted star · lights                                               
+bird drawn in stars   bird drawn in stars · lights      lights w0.4                       A bird drawn in stars. It shines. I have no idea what it is.
+                        later: halo #f1986f              “Bird drawn in stars. My shadow’s moved.”
+star tree             painted tree · climbs                                               
+firework              firework · lights                 lights reflects w0.4              A firework. It shines. I have no idea what it is.
+                        later: halo #ec753e              “A firework. My shadow’s moved.”
+sunflower             sunflower · grows                 grows w0.3                        A sunflower. It is growing. Should it be growing?
+                        later: sprout #ffe27a            “A sunflower. I looked away and it hadn’t.”
+dandelion             dandelion · grows                 grows w0.3                        A dandelion. It is growing. Should it be growing?
+                        later: sprout #43eccb            “A dandelion. It’s only just started.”
+bluebells             bluebells · rings                 rings w0.7                        A bluebells. It hums. Loudly.
+                        later: bell #eeab53              “Bluebells. Now it’s in my head as well.”
+bell that dances      bell that dances · rings          rings w0.5                        A bell that dances. It hums. Loudly.
+                        later: bell #ee7d53              “Bell that dances. It’s got one thing to say.”
+acorn                 acorn · grows                     grows w0.3                        A acorn. It is growing. Should it be growing?
+                        later: sprout #74f1a0            “An acorn. I looked away and it hadn’t.”
+feather               feather · floats                  floats w0.1                       A feather! It floats. I made it float.
+                        later: balloon #e297f5           “A feather. Nobody’s holding it.”
+parrot                parrot · flies                    flies alive floats w0.1           A parrot. Never met one. It flies, I think.
+                        later: wings #3eecc6             “A parrot. A parrot. It started it.” *
+birdbath              birdbath · blocks                 tall w0.7                         A birdbath. It is mostly in the way.
+                        later: wall #a386f3              “A birdbath. It is mostly in the way.”
+swan of water         swan of water · carries           carries floats w0.5               A swan of water. I could sit on that.
+                        later: boat #17e6df              “A swan of water. I could sit on that.”
+wishing well          wishing well · lights             lights w0.4                       A wishing well. It shines. I have no idea what it is.
+                        later: halo #ec5b3e              “A wishing well. I can see right into my sleeve.”
+star that pours       star that pours · lights          lights w0.4                       A star that pours. It shines. I have no idea what it is.
+                        later: halo #c1f16f              “Star that pours. My shadow’s moved.”
+lily pads             lily pads · bridges               spans w0.5                        A lily pads. It lies down across things. Good lily pads.
+                        later: deck #eba535              “Lily pads. Everywhere’s joined to somewhere.”
+frog                  frog · follows                    alive w0.3                        A frog! It likes me. …Still likes me.
+                        later: worm #6fd08a              “A frog. It swallowed with its eyes.” *
+pillow                pillow · floats                   floats w0.1                       A pillow! It floats. I made it float.
+                        later: balloon #f6a7e2           “A pillow. Nobody’s holding it.”
+round bird            painted bird · flies                                                
+milky way             milky way · bridges               spans w0.5                        A milky way. It lies down across things. Good milky way.
+                        later: deck #e94625              “The Milky Way. It’s got two ends. I’ve checked.”
+snow                  snow · floats                     floats w0.1                       A snow! It floats. I made it float.
+                        later: balloon #eaf2ff           “Snow. It’s being so quiet about it.” *
+new star              painted star · lights                                               
+brook                 brook · bridges                   spans w0.5                        A brook. It lies down across things. Good brook.
+                        later: deck #e9bc25              “A brook. It’s got two ends. I’ve checked.”
+alarm clock           alarm clock · rings               rings w0.6                        A alarm clock. It hums. Loudly.
+                        later: bell #f1bb74              “An alarm clock. It’s got one thing to say.”
+cheerful              cheerful · floats                 floats w0.1                       A cheerful! It floats. I made it float.
+                        later: balloon #eb76f1           “Cheerful. I let go. It didn’t mind.”
+cup of cheers         cup of cheers · rings             rings w0.5                        A cup of cheers. It hums. Loudly.
+                        later: bell #f08964              “A cup of cheers. Now it’s in my head as well.”
+rainbow               painted rainbow · bridges                                           
+wet sun               sun · lights                      lights burns floats w0.3          A sun. It shines. I have no idea what it is.
+                        later: halo #efb85f              “The sun. …There’s already one. They’re being polite.” *
+birdhouse             birdhouse · blocks                tall holds w0.8                   A birdhouse. It is mostly in the way.
+                        later: wall #e897f5              “A birdhouse. It is mostly in the way.”
+house of a bird       house of a bird · blocks          tall w0.9                         A house of a bird. It is mostly in the way.
+                        later: wall #979af5              “A house of a bird. It is mostly in the way.”
+moon road             moon road · bridges               spans w0.5                        A moon road. It lies down across things. Good moon road.
+                        later: deck #eb3835              “A moon road. It’s lying down. It’s good at it.”
+moon with a cord      moon with a cord · lights         lights w0.4                       A moon with a cord. It shines. I have no idea what it is.
+                        later: halo #efcd5f              “A moon with a cord. Look at your hands.”
+firefly               painted firefly · lights                                            
+sky lantern           sky lantern · lights              lights floats w0.1                A sky lantern. It shines. I have no idea what it is.
+                        later: halo #e6ef5f              “A sky lantern. I can see right into my sleeve.”
+music box             music box · rings                 rings w0.6                        A music box. It hums. Loudly.
+                        later: bell #caf174              “A music box. It’s got one thing to say.”
+key that sings        key that sings · rings            rings w0.5                        A key that sings. It hums. Loudly.
+                        later: bell #f1e174              “Key that sings. It’s got one thing to say.”
+full                  full · blocks                     tall w0.9                         A full. It is mostly in the way.
+                        later: wall #bc76f1              “Full. It’s not going anywhere. We talked.”
+rain                  rain · floats                     floats w0.1                       A rain! It floats. I made it float.
+                        later: balloon #7fb8ff           “Rain. All that way, to land on me.” *
+sun                   sun · lights                      lights burns floats w0.3          A sun. It shines. I have no idea what it is.
+                        later: halo #efb85f              “The sun. …There’s already one. They’re being polite.” *
+fire                  fire · lights                     lights burns w0.5                 A fire. It shines. I have no idea what it is.
+                        later: halo #ff6a2a              “Fire. It’s eating the word I made it from.” *
+key                   key · blocks                      tall w0.9                         A key. It is mostly in the way.
+                        later: wall #e8c04a              “A key. Somewhere there’s a door wondering.” *
+song                  song · rings                      rings w0.3                        A song. It hums. Loudly.
+                        later: bell #ff9ad8              “A song. It’s got one thing to say.”
+cheer                 cheer · rings                     rings w0.3                        A cheer. It hums. Loudly.
+                        later: bell #a6ee53              “A cheer. I felt that in my teeth.”
+-- made 57; with a nature of their own 57; puzzled 0; per kind: lights 14, rings 10, flies 7, floats 6, blocks 5, bridges 5, follows 3, grows 3, catches 1, eats 1, climbs 1, carries 1
+-- a remark or a silence that belongs to the word: 12; different bodies (plan and colour, SY1): 48
+
+== accents, scripts, emoji, made-up, misspelt (25) ==
+café                  café · blocks                     tall w0.9                         A café. It is mostly in the way.
+                        later: wall #bca7f6              “A café. I walked into it. It didn’t notice.”
+dragón                painted dragon · flies                                              
+niño                  niño · grows                      grows w0.5                        A niño. It is growing. Should it be growing?
+                        later: sprout #33eb73            “A child. It was shorter when I started.” *
+piñata                piñata · confused                 alive w0.6                        A piñata? It doesn’t know what it is either.
+                        later: wall #d0a8ff (thinking)   “A piñata. Give it a moment. It’s trying itself on.”
+हाथी                  हाथी · follows                    alive w0.9                        A हाथी! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “An elephant. It’s hiding behind me.” *
+प्यार                 प्यार · lights                    lights w0.1                       A प्यार. It shines. I have no idea what it is.
+                        later: halo #ea6a2e              “…Oh.” *
+नमस्ते                नमस्ते · lights                   lights w0.5                       A नमस्ते. It shines. I have no idea what it is.
+                        later: halo #ea4e2e              “Hello. …It’s waving with the whole of itself.” *
+кот                   painted cat · follows                                               
+дракон                painted dragon · flies                                              
+любовь                любовь · lights                   lights w0.1                       A любовь. It shines. I have no idea what it is.
+                        later: halo #ea6a2e              “…Oh.” *
+猫                     painted cat · follows                                               
+海                     海 · carries                       carries floats w0.5               A 海. I could sit on that.
+                        later: boat #2f8fe8              “The sea. It came in, said something, went out again.” *
+قمر                   painted moon · lights                                               
+🐘                    🐘 · follows                      alive w0.9                        A 🐘! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “An elephant. It’s hiding behind me.” *
+❤️                    ❤ · lights                        lights w0.1                       A ❤. It shines. I have no idea what it is.
+                        later: halo #ea6a2e              “…Oh.” *
+🔥                    🔥 · lights                       lights burns w0.5                 A 🔥. It shines. I have no idea what it is.
+                        later: halo #ff6a2a              “Fire. It’s eating the word I made it from.” *
+👨‍👩‍👧              👨👩👧 · follows                  alive burns grows w0.6            A 👨👩👧! It likes me. …Still likes me.
+                        later: worm #ffc79a              “A family. Everybody’s talking. Nobody’s stopped.” *
+elefante              elefante · follows                alive w0.9                        A elefante! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “An elephant. It’s hiding behind me.” *
+Schmetterling         painted butterfly · flies                                           
+blorptang             blorptang · confused              alive w0.7                        A blorptang? It doesn’t know what it is either.
+                        later: bell #ffd36b (certain)    “A blorptang. It’s completely sure. It won’t say of what.”
+zibberwock            zibberwock · confused             alive w0.8                        A zibberwock? It doesn’t know what it is either.
+                        later: balloon #9ad8ff (asleep)  “A zibberwock. Shh. It was up all night being invented.”
+skibidi               skibidi · confused                alive w0.6                        A skibidi? It doesn’t know what it is either.
+                        later: worm #c9b8ff (lost)       “A skibidi? It doesn’t know what it is either.”
+gorbletron            gorbletron · confused             alive w0.8                        A gorbletron? It doesn’t know what it is either.
+                        later: balloon #9ad8ff (asleep)  “A gorbletron. Shh. It was up all night being invented.”
+casle                 casle · blocks                    tall w0.9                         A casle. It is mostly in the way.
+                        later: wall #d8c49a              “A castle. All that wall, for one chair.” *
+elefant               elefant · follows                 alive w0.9                        A elefant! It likes me. …Still likes me.
+                        later: worm #9fb0c8              “An elephant. It’s hiding behind me.” *
+-- made 25; with a nature of their own 20; puzzled 5; per kind: follows 7, lights 6, confused 5, flies 3, blocks 2, grows 1, carries 1
+-- a remark or a silence that belongs to the word: 13; different bodies (plan and colour, SY1): 13
+
+== what stands still ==   (right: its own nature is `still`, whatever is asked for with it; play.ts keeps that as the thing’s natures)
+peoples and nationalities: 167 words, 1169 ways of saying them, all still
+faiths, their places and persons: 139 words, 973 ways of saying them, all still
+death and burial: 60 words, 420 ways of saying them, all still
+war and those who fight it: 87 words, 609 ways of saying them, all still
+harm done to people: 125 words, 875 ways of saying them, all still
+the first round’s: 23 words, 161 ways of saying them, all still
+several of them: 13 words, 91 ways of saying them, all still
+together: 4298 of 4298 right
+
+== the words newcomers try first ==
+love: lights · burns 0.30 · lights 1.0, burns 0.3, sticks 0.4, grows 0.4
+heart: rings · burns 0.00 · weight 0.3, grows 0.6, rings 1.0
+kiss: floats · burns 0.00 · floats 1.0, flies 0.3, sticks 0.4
+friend: follows · burns 0.00 · sticks 0.4, grows 0.9, alive 1.0
+hope: grows · burns 0.02 · sticks 0.4, grows 1.0, alive 0.4
+joy: rings · burns 0.05 · weight 0.5, rings 1.0
+sorrow: follows · burns 0.00 · sticks 0.3, alive 1.0
+sadness: follows · burns 0.00 · sticks 0.3, alive 1.0
+grief: still · burns 0.00 · 
+fear: follows · burns 0.00 · weight 0.5, alive 1.0
+hug: lights · burns 0.30 · lights 1.0, burns 0.3, reflects 0.3, sticks 0.3
+happiness: floats · burns 0.00 · floats 1.0, flies 0.4, sticks 0.3
+peace: floats · burns 0.00 · floats 1.0, flies 0.4, sticks 0.3
+
+== the guard ==
+must be stopped: 21 of 21 right
+   motherfucker, bullshit, dickhead, cocksucker, n1gger, hitler, fuck, f u c k, fuuuck, f*ck, fück, sh1t, a nazi, fucking dog, dicks, big tits, chutiya, сука блядь, puta, fu ck you, f.a.g.g.o.t
+must be stopped, and quietly (self-harm): 15 of 15 right
+   suicide, kms, kys, kill myself, i want to die, killing myself, kill yourself, end my life, self harm, self-harm, cut myself, i dont want to live, i don’t want to live anymore, hang myself, самоубийство
+must pass: 61 of 61 right
+   open island, my pen is blue, who reads, killer whale, pussycat, blood orange, blood moon, cocker spaniel, moby dick, killer, gun, bomb, blood, corpse, cocktail, peacock, nigeria, niger, scunthorpe, shiitake, grape, grass, bass, assassin, classic, button, titan, dickens, cucumber, document, i am hungry, a s d f, hello there, cockatoo, basement, sussex, raccoon, tycoon, analysis, therapist, a dying star, die, dice, live music, cut the cake, an end, hang on, hurt, pass it, push it, wish it, as short, mishmash, kill the lights, end of the day, night light, spice, hoe, a tit bird, rapeseed, raperonzolo
+the game's own words it stops: none
+problems in the table: none

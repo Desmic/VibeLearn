@@ -57,12 +57,14 @@ export interface PlayOpts {
   /** stand Zip this high (a block he steps onto) */
   lift: (y: number) => void;
 }
-import { inked, quietSigns, QUIET } from './quiet-signs'; import { holdTongues } from '../painted-life';   // (task GI1)
+import { meshFirstHit } from '../kit/tri-bvh';   // (task CM2)
+import { ZIP_MAKING } from '../worlds/zip-hero-look';   // (task PL1)
+import { inked, quietSigns, QUIET } from './quiet-signs'; import { holdTongues, keepSight } from '../painted-life';   // (task GI1; keepSight: task SB3)
 type Phase = 'all' | 'lost' | 'words';
 interface Member { holder: T.Group; inner: T.Group; creature: LetterCreature | null; body: Body; base: number; grow: { from: number; to: number; t: number; dur: number } | null;
   /** (task LN1) its size at scale 1, its own place (what flies or floats comes back to it), a slide to a new one as it grows */
   s: Size; face?: number; wings?: T.Object3D[]; place: T.Vector3 | null; slide: { from: T.Vector3; to: T.Vector3 } | null }
-interface Thing { id: number; word: string; kind: string; props: Props; facts: Record<string, number>; members: Member[]; painted: boolean; t: number; gone: boolean; label: string }
+interface Thing { id: number; word: string; kind: string; props: Props; facts: Record<string, number>; members: Member[]; painted: boolean; t: number; gone: boolean; label: string; natures?: string[] /* (task WK1) */ }
 
 const fill = (s: string, k: Record<string, string>) => Object.entries(k).reduce((a, [x, y]) => a.split(`{${x}}`).join(y), s);
 const pick = <X,>(a: X[]) => a[Math.floor(Math.random() * a.length)];
@@ -90,7 +92,7 @@ export function buildPlay(o: PlayOpts) {
   const bark = (s: string, secs = 3) => { if (!s || (runGen !== null && runGen !== sayGen)) return; if (shutIn() && clock - (barkedAt.get(s) ?? -1e9) < PIECE_TRAP.again) return; barkedAt.set(s, clock); hisLine = clock + secs; o.guide.quiet('Zip'); o.guide.bark('Zip', s, secs); };
   // the town's voice comes from near the thing it is about
   let townAt = new T.Vector3(); o.guide.anchor('Town', () => townAt.clone().setY(townAt.y + 1.6));
-  const town = (lines: string[], at: T.Vector3) => { if (clock - townT < 5 || phase !== 'all' || regained) return; townT = clock; townAt.copy(at); const line = pick(lines), speak = () => { if (phase !== 'all') return; if (clock < hisLine + .3) { setTimeout(speak, 250); return; } o.guide.bark('Town', line, 2.4, { ambient: true } as any); }; setTimeout(speak, 900); };   // (task LN1)
+  const town = (lines: string[], at: T.Vector3) => { if (clock - townT < 5 || phase !== 'all' || regained || pageState === 'loose' /* (task PL1, P10: "Oh, it has eyes" lay over the catch) */) return; townT = clock; townAt.copy(at); const line = pick(lines), speak = () => { if (phase !== 'all' || pageState === 'loose' /* (task PL1) */) return; if (clock < hisLine + .3) { setTimeout(speak, 250); return; } o.guide.bark('Town', line, 2.4, { ambient: true } as any); }; setTimeout(speak, 900); };   // (task LN1)
 
   // ── the world of made things ──
   const world = thingWorld({
@@ -166,7 +168,7 @@ export function buildPlay(o: PlayOpts) {
     const t: Thing = { id: ids++, word, kind, props, facts, members: [], painted, t: 0, gone: false, label };
     things.push(t); lastMade = t;
     // the far limit (nothing runs out here, but there is one): the oldest frays into its letters
-    const live = things.filter(x => !x.gone); if (live.length > PLAY_LIMITS.maxThings) unmake(live[0], true);
+    const live = things.filter(x => !x.gone); if (live.length > PLAY_LIMITS.maxThings) { const old = live.find(x => x !== t && x !== riding?.t && x !== catcher?.t); if (old) unmake(old, true); }   // (task PL1: never the one that carries him or has the page)
     return t;
   }
   // ── (task LN1, AV4-P03, P04) where a thing goes in the powerful minutes: whole in the player's picture (city/play-place.ts) ──
@@ -253,6 +255,17 @@ export function buildPlay(o: PlayOpts) {
         keep = signFaces().map(f => boxIn(view, f.at.x, f.at.y, f.at.z, f.s)).filter((x): x is Box => !!x); for (const P of problems) if (!P.solved && P.p.id === 'door') { const q = boxIn(view, P.p.at[0], g(), P.p.at[2], { r: .9, lo: 0, hi: 2.4 }); if (q) keep.push(q); }
         const p = placeInView(A, sizeAt(m), { air: PLAY_ACT_LOOK.overHeads, stir: b.mode === 'hover' ? PLAY_ACT_LOOK.circle[1] : .2, wall: 1.5, keep }); settleAt(m, p); signs.stays(b); movedAt.set(m, clock); } }
   }
+  /** (task CM2, AV5 D 328: the bells he had made stood across him, a metre from the lens) what he made that stands on the ground and comes between the lens and him, right by
+   *  the lens, draws in to nothing and comes out again once the lens is past it (what flies moves aside: `tickSight`) */
+  const lowK = new Map<Member, { k: number; off: boolean }>();
+  function tickLow(dt: number) {
+    const cam = o.camera as T.PerspectiveCamera, z = o.zip(), c = cam.position; if (!cam.isPerspectiveCamera) return;
+    const own = !detail && !glide.active && !crossing && !riding && (window as any).__vlRun?.phase !== 'scene' && !(window as any).__vlFilm?.playing, dz = Math.hypot(z.x - c.x, z.z - c.z);
+    for (const t of things) for (const m of t.members) { const h = lowK.get(m), p = m.holder.position, r = Math.max(m.body.radius, sizeAt(m).r); if (!h && (!own || airy(t.props) || r > 2 || m.body.squashed)) continue;
+      const d = Math.hypot(p.x - c.x, p.z - c.z), ahead = ((p.x - c.x) * (z.x - c.x) + (p.z - c.z) * (z.z - c.z)) / Math.max(.1, dz), off = own && !t.gone && d < dz - .2 && ahead > -.2 && d < (h?.off ? 1.8 : 1.4) + r * .6 && Math.sqrt(Math.max(0, d * d - ahead * ahead)) < r + (h?.off ? .7 : .45);
+      if (!h && !off) continue; const q = h ?? { k: 1, off }; q.off = off; q.k = Math.max(0, Math.min(1, q.k + (off ? -dt / .2 : dt / .3))); if (!h) lowK.set(m, q);
+      const e = q.k * q.k * (3 - 2 * q.k); m.inner.scale.setScalar(Math.max(.001, e)); m.inner.visible = q.k > 0; if (!off && q.k >= 1) lowK.delete(m); }
+  }
   function wingsOf(m: Member, at: number[]) { if (!m.wings) { const ms: T.Object3D[] = []; m.inner.traverse(x => { if ((x as T.Mesh).isMesh) ms.push(x); }); m.wings = at.map(i => ms[i]).filter(Boolean); } return m.wings; }
   function member(t: Thing, obj: T.Object3D, creature: LetterCreature | null, at: T.Vector3, size: { radius: number; height: number }, base: number, yaw = o.zipYaw() + Math.PI / 2, drop = 1.1, own?: Size & { cx: number }) {
     const { holder, inner } = wrap(obj, at, yaw, base);
@@ -270,7 +283,7 @@ export function buildPlay(o: PlayOpts) {
     const k = kinds.kindOf(word), kind = m.float && k.kind !== 'flies' ? 'floats' : k.kind, props = kinds.propsOf(word, kind);
     if (m.glow) props.lights = Math.max(props.lights ?? 0, .6 + m.glow * .2);
     const base = Math.max(.35, Math.min(3, m.scale)) * (kind === 'bridges' && m.long ? 1.8 : 1) * (kind === 'confused' ? .6 : 1);
-    const t = addThing(word, kind, props, { count: m.count, long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: base > 2 ? 1 : 0 }, false, word);
+    const t = addThing(word, kind, props, { count: m.count, long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: base > 2 ? 1 : 0 }, false, word); t.natures = [k.kind];   // (task WK1) its word's own nature, whatever is laid on it: a floating coffin is still a coffin (read by kit/who-answers.ts)
     const at = placed() ? new T.Vector3() : spot(1.2 * base), A = placed() ? placeAsk(t) : null;
     for (let i = 0; i < m.count; i++) {
       const c = creatureFor(word, kind, m.colour, t.id * 7 + i);
@@ -294,7 +307,7 @@ export function buildPlay(o: PlayOpts) {
     if (spec.archetype === 'span') props.spans = 1;
     if (m.glow || (r.glow ?? 0) > 0) props.lights = Math.max(props.lights ?? 0, .6);
     if (m.tiny) props.weight = Math.min(props.weight, .2);
-    const t = addThing(r.thing!, kind, props, { count: r.count ?? 1, long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: (r.scale ?? 1) > 2 ? 1 : 0 }, true, r.thing!);
+    const t = addThing(r.thing!, kind, props, { count: Math.max(1, r.count ?? 1, m.count) /* (task PL1, CR3a-12: twelve were made and one counted) */, long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: (r.scale ?? 1) > 2 ? 1 : 0 }, true, r.thing!);
     const one = { ...r, count: 1 } as FreeRead;
     const n = Math.max(1, r.count ?? 1, m.count), A = placed() ? placeAsk(t) : null;
     let at: T.Vector3 | null = null;
@@ -317,19 +330,50 @@ export function buildPlay(o: PlayOpts) {
   }
   // Two short reaction shots. Keep both subjects in frame, including an airborne first creation.
   // The shot ends on movement, another making or a directed scene. Never steer the player.
-  let detail: { start: number; origin: T.Vector3; axis: T.Vector3; thing?: Thing; letters?: Block[]; answered?: boolean; lens?: T.Vector3; from?: [number, number] } | null = null;
+  let detail: { start: number; origin: T.Vector3; axis: T.Vector3; thing?: Thing; letters?: Block[]; answered?: boolean; /** (task CM2) the answer: the lens's way from him, how far, and the two it holds */ close?: { n: T.Vector3; D: number; at: number } | null; lens?: T.Vector3; from?: [number, number] } | null = null;
   let framedLetters = false;
   // (task HT1, AV4-F09) the lens goes to the first making's shots, between them and back to the player's view in one eased move each, never a cut
   // (its place under everything else: `frameMaking()`, the hook after the game's camera). MAKING: the shots' clock and the glides' lengths, s
-  const glide = createLensGlide(o.camera as T.PerspectiveCamera, o.zip), MAKING = { answer: 2.3, end: 4.2, into: 1, across: .8, back: 1, over: .5 }; let glideDt = 0;
+  const glide = createLensGlide(o.camera as T.PerspectiveCamera, o.zip), MAKING = { answer: 3, end: 5.8, into: 1, across: 1.3, back: 1.1, over: .5, /** (task CM2) the lens's turn round him, most degrees a second; the letters' shot: how long (s) it goes in, and stands */ rate: 125, letters: .9, lettersEnd: 2.9 }; let glideDt = 0;
   // (task HT1) the film's crowd stands round him in its last picture: they walk off, and are gone once out of the picture
   let castObj: T.Object3D | null = null; const crowd = createTillUnseen({ pace: 1.5, turn: 4, open: (x, z) => o.walkable(x, z), mover: c => c.userData.person as Mover | undefined,
     group: () => { if (!castObj) { let top: T.Object3D = o.root; while (top.parent) top = top.parent; castObj = top.getObjectByName('film-cast') ?? null; } return castObj; } });
+  /** (task PL1, P09) he speaks while his first making is being shown: the lens goes back to him, in its own eased move */
+  function leaveShot() { if (!detail?.thing) return; detail = null; clearLens(null); glide.start(MAKING.back, MAKING.over, undefined, MAKING.rate /* (task CM2) */); }   // (task PL1)
   function frameMaking(shot?: { pos: T.Vector3; look: T.Vector3 }) {   // (task HT1: the glide lies over whatever the shots below say)
-    if (shot) return frameShots(shot);
+    if (shot) { const r = frameShots(shot); if (r && detail?.thing) clearLens(shot.pos, 2.4); return r; }   // (task CM2) a place words are met, right by the lens, is not drawn: the streamer's reed stood before him
     const held = frameShots(); if ((window as any).__vlRun?.phase === 'scene') glide.stop();
     if (glide.active) (window as unknown as { __vlCourtScene?: { release(): void } }).__vlCourtScene?.release();   // (a passer-by does not take the lens in the middle of the move)
     const moved = glide.after(Math.min(.1, glideDt) /* (the film's minute is not the move's) */); crowd.tick(o.camera as T.PerspectiveCamera, Math.min(.1, glideDt)); glideDt = 0; return held || moved;
+  }
+  /** (task CM2) the lens `D` m from him along `n`, at his chest: where it stands, what it looks at, and by how much the two do not fit (0: they do) */
+  function bothFrom(z: T.Vector3, m: Member, cam: T.PerspectiveCamera, n: T.Vector3, D: number) {
+    const V = cam.fov * Math.PI / 180, H = 2 * Math.atan(Math.tan(V / 2) * cam.aspect), p = m.holder.position, S = sizeAt(m), at = z.clone().addScaledVector(n, D).setY(z.y + 1.15), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    const d = Math.max(.4, Math.hypot(p.x - at.x, p.z - at.z)), hz = Math.atan2(z.x - at.x, z.z - at.z), hp = wrap(Math.atan2(p.x - at.x, p.z - at.z) - hz), rp = Math.atan2(S.r + .1, d), rz = Math.atan2(.42, D), sg = hp < 0 ? -1 : 1;
+    const left = -rz, right = Math.abs(hp) + rp, top = Math.max(Math.atan2(p.y + Math.max(S.hi, m.body.height) + .1 - at.y, d), Math.atan2(z.y + 1.85 - at.y, D)), foot = Math.min(Math.atan2(z.y + .95 - at.y, D), Math.atan2(p.y + S.lo - at.y, d));
+    const over = Math.max(0, right - left - H * .84) + Math.max(0, top - foot - V * .82), yaw = hz + sg * (left + right) / 2, tilt = Math.max(-.3, Math.min(.5, Math.max((top + foot) / 2, top - V * .45)));
+    return { at, look: at.clone().add(new T.Vector3(Math.sin(yaw), Math.tan(tilt), Math.cos(yaw))), over, apart: Math.abs(hp) - rp - rz };
+  }
+  /** (task CM2) the answer: along the line the lens already stands on (`to`), as near as holds him and what he made in one picture. Null: it stays where it is */
+  function closeOnBoth(z: T.Vector3, m: Member, cam: T.PerspectiveCamera, to: T.Vector3, far: number) {
+    const p = m.holder.position, who = (folkAll ?? []).filter(shown).map(f => nv.setFromMatrixPosition(f.matrixWorld).clone()).filter(f => f.distanceTo(z) < 6);
+    for (let D = 1.7; D <= far - .4; D += .15) { const v = bothFrom(z, m, cam, to, D);
+      if (v.over > .02 || v.apart < .02 || Math.hypot(p.x - v.at.x, p.z - v.at.z) < sizeAt(m).r + .8 || who.some(f => Math.hypot(f.x - v.at.x, f.z - v.at.z) < 1.1)) continue;
+      if (barred(v.at, z, p)) return null; return { n: to.clone(), D: Math.min(far, D + .3), at: clock }; }
+    return null;
+  }
+  /** (task CM2) how many lines from a lens at `c` to him and to what he made are crossed by something standing (a crook with its line, a trunk: they stood across the first making's picture) */
+  let standing: T.Mesh[] | null = null; const cCast = new T.Raycaster(), cRay = new T.Ray(), cBox = new T.Box3(), cHit = new T.Vector3();
+  function barred(c: T.Vector3, z: T.Vector3, p: T.Vector3) {
+    if (!standing) { standing = []; let top: T.Object3D = root; while (top.parent) top = top.parent; const own = o.root;
+      const walk = (x: T.Object3D) => { if (!x.visible || x === own || x.userData.person || x.name === 'painted-life') return; const q = x as T.Mesh, M = q.material as T.Material | undefined;
+        if (q.isMesh && M && !Array.isArray(M) && !M.transparent && q.geometry?.getAttribute('position') && (q.geometry.index?.count ?? q.geometry.getAttribute('position').count) * ((q as T.InstancedMesh).count ?? 1) < 240000 && cBox.setFromObject(q).distanceToPoint(z) < 7) standing!.push(q); x.children.forEach(walk); }; walk(top); }
+    const crossed = (x: number, y: number, w: number, side: number) => { cRay.origin.copy(c); cRay.direction.set(x - c.x, y - c.y, w - c.z); const L = cRay.direction.length(); cRay.direction.divideScalar(L); cRay.origin.x += cRay.direction.z * side; cRay.origin.z -= cRay.direction.x * side;
+      return standing!.some(q => { let d = meshFirstHit(q, cRay, 0, L - .5, .02); if (d === undefined && (q as T.InstancedMesh).isInstancedMesh) { cCast.ray.copy(cRay); cCast.far = L - .5; d = cCast.intersectObject(q, false)[0]?.distance ?? null; } return typeof d === 'number' && d < L - .5; }); };
+    let n = 0; for (const [x, y, w] of [[z.x, z.y + .45, z.z], [z.x, z.y + 1.2, z.z], [p.x, p.y + .4, p.z], [(z.x + p.x) / 2, z.y + 1.1, (z.z + p.z) / 2]]) for (const side of [-.12, .12]) if (crossed(x, y, w, side)) n++;
+    // (a lamp's thin crook stood between the two at 1920, on neither's line: the space between them is looked through too)
+    for (let i = 1; i < 24; i++) { const u = i / 24; if (crossed(z.x + (p.x - z.x) * u, z.y + 1.6, z.z + (p.z - z.z) * u, 0)) { n += 2.5; break; } }
+    return n;
   }
   function frameShots(shot?: { pos: T.Vector3; look: T.Vector3 }) {
     // The run owns the first creation. Only loose letters use the post-camera hook.
@@ -339,20 +383,28 @@ export function buildPlay(o: PlayOpts) {
     const { origin, axis, thing, letters } = detail, elapsed = clock - detail.start;
     const z = o.zip(), cam = o.camera as T.PerspectiveCamera;
     if (!cam.isPerspectiveCamera || (window as any).__vlRun?.phase === 'scene' ||
-        z.distanceToSquared(origin) > .16 || elapsed > (thing ? MAKING.end /* (task HT1: 3.4; the moves take their share) */ : 2.3) ||
+        z.distanceToSquared(origin) > .16 || elapsed > (thing ? MAKING.end /* (task HT1: 3.4; the moves take their share) */ : MAKING.lettersEnd /* (task CM2: 2.3) */) ||
         (thing && (phase !== 'all' || thing.gone || !thing.members.length)) || (letters && phase !== 'lost')) {
-      if (thing && (window as any).__vlRun?.phase !== 'scene') glide.start(MAKING.back, MAKING.over);   // (task HT1)
+      if ((window as any).__vlRun?.phase !== 'scene') glide.start(MAKING.back, thing ? MAKING.over : 0, undefined, MAKING.rate);   // (task HT1; task CM2: the letters' shot too, it was left by a cut)
       detail = null; clearLens(null); return false;
     }
     const aim = z.clone(), tan = Math.tan(cam.fov * Math.PI / 360);
     if (thing && shot) {
       const m = thing.members[0], p = m.holder.position;
+      // (task CM2, D1222-05, AV5 P 85-89, D 106-110: at 844 the answer was his face alone, at 1920 there was none) the answer to it: the lens goes in along its
+      // own line, as near as holds him and what he made in one picture; no second side, no face alone
+      if (elapsed > MAKING.answer && detail.from) {
+        if (!detail.answered) { detail.answered = true; const off = new T.Vector3(shot.pos.x - z.x, 0, shot.pos.z - z.z), far = off.length(); detail.close = closeOnBoth(z, m, cam, off.normalize(), far); if (detail.close) { glide.start(MAKING.across, 0, undefined, MAKING.rate); const b = shot as { cut?: number }; if (b.cut !== undefined) b.cut += .5; } }
+        if (detail.close) { const c = detail.close; let v = bothFrom(z, m, cam, c.n, c.D);
+          /* (it rises and drifts on: the lens gives way rather than lose either of them at the edge) */ if (v.over > 0) { c.D += Math.min(.1, clock - c.at) * .9; v = bothFrom(z, m, cam, c.n, c.D); } c.at = clock; shot.pos.copy(v.at); shot.look.copy(v.look); return true; }
+      }
       // (task LN1, AV4-P08: one of the court's people stood before the lens, his back over Zip) the side of the two the lens stands on, and how
       // far round toward the front, chosen once: the first where nobody is between it and him or what he made
       if (!detail.from) { const at = m.place ?? p; if (Math.hypot(at.x - z.x, at.z - z.z) > .5) axis.set(at.x - z.x, 0, at.z - z.z).normalize();   // (task LN1: the pair's own line, to where the thing comes to rest)
         const to = new T.Vector3(), who = (folkAll ?? []).filter(shown).map(f => nv.setFromMatrixPosition(f.matrixWorld).clone()).filter(f => f.distanceTo(z) < 9); let best = 1e9; detail.from = [1, .38];
         for (const [i, [sd, al]] of ([[1, .38], [1, .1], [1, .75], [-1, .38], [-1, .1], [-1, .75]] as const).entries()) {
           const R = cam.aspect > 1.95 ? 3.4 : 4.6, cx = (z.x + p.x) / 2 + axis.z * sd * R + axis.x * al * R, cz = (z.z + p.z) / 2 - axis.x * sd * R + axis.z * al * R; let bad = i * .3; if (i && !o.walkable(cx, cz)) bad += 2;
+            { const g = Math.atan2(cx - z.x, cz - z.z) - Math.atan2(cam.position.x - z.x, cam.position.z - z.z); bad += Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) / Math.PI * 1.5; bad += barred(new T.Vector3(cx, z.y + (cam.aspect > 1.95 ? 1.05 : 1.6), cz), z, at) * .8; }   // (task CM2) the least way round him, all else alike; nothing standing across the picture
           for (const f of who) if (Math.hypot(f.x - cx, f.z - cz) < 1.3) bad += 2;
           for (const q of [z, p]) { to.set(q.x - cx, 0, q.z - cz); const L = to.length(); to.divideScalar(L); for (const f of who) { const a = (f.x - cx) * to.x + (f.z - cz) * to.z, c = Math.abs(-(f.x - cx) * to.z + (f.z - cz) * to.x); if (a > -.3 && a < L - .35 && c < .45 + a * .06) bad += q === z ? 3 : 1.2; } }
           // (task LN1) on a wide, short screen: from this side, can the lens hold his head and the thing at rest, whole, before it backs into anybody? if not, another side
@@ -360,8 +412,8 @@ export function buildPlay(o: PlayOpts) {
             for (let R = 2.9; R <= 4.61; R += .1) { const x = z.x + n.x * R, y = z.z + n.z * R, clear = !who.some(f => Math.hypot(f.x - x, f.z - y) < 1.25); if (!clear) { if (R < 2.95) bad += 3; break; }
               const d = Math.max(.5, Math.hypot(at.x - x, at.z - y)), a = Math.atan2(z.x - x, z.z - y) - Math.atan2(at.x - x, at.z - y), w = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) + Math.atan2(S.r + .15, d) - H * .86, h = Math.atan2(at.y + Math.max(m.body.height + .3, S.hi + .12) - z.y - 1.05, d) - Math.atan2(.73, R) - V * .82;
               over = Math.min(over, Math.max(0, w) + Math.max(0, h)); }
-            bad += Math.min(6, over * 12) + Math.max(0, .5 + n.x * Math.sin(o.zipYaw()) + n.z * Math.cos(o.zipYaw())) * 6 /* (his face, not his back: the answer is a cut in to it from here) */; }
-          if (bad < best) { best = bad; detail.from = [sd, al]; } } }
+            bad += Math.min(6, over * 12) + Math.max(0, .15 /* (task CM2: .5, which sent the lens half round him to his front) */ + n.x * Math.sin(o.zipYaw()) + n.z * Math.cos(o.zipYaw())) * 6 /* (his face, not his back: the answer is a cut in to it from here) */; }
+          if (bad < best) { best = bad; detail.from = [sd, al]; } } standing = null; }
       const [sideK, alongK] = detail.from;
       // (task CS2, the 844x390 stills: a wide with Zip a third of the frame's height and the kite a speck at its top) on a wide,
       // short screen (aspect past 1.95; the game's lens is the same 56 deg up and down at every size, so a phone's frame holds
@@ -405,7 +457,7 @@ export function buildPlay(o: PlayOpts) {
         // (b7: the pair holds both, his face 25 pixels high) then the answer to it: a cut in on the same side to his face, chest up,
         // looking out of the frame toward what he made
         const beat = shot as { cut?: number };
-        if (elapsed > MAKING.answer /* (task HT1: 1.6) */) { if (!detail.answered) { detail.answered = true; glide.start(MAKING.across); if (beat.cut !== undefined) beat.cut += .5; detail.lens = C.clone().sub(z).setY(0).normalize(); }
+        if (elapsed > 99 /* (task CM2: his face alone is no longer the answer: closeOnBoth above; was MAKING.answer) */) { if (!detail.lens) { if (!glide.active) glide.start(MAKING.across); /* (task CM2: only when no lens near him holds both) */ if (beat.cut !== undefined) beat.cut += .5; detail.lens = C.clone().sub(z).setY(0).normalize(); }
           const n = detail.lens!, D = 1.45, r0 = new T.Vector3(n.z, 0, -n.x), sg = (p.x - z.x) * r0.x + (p.z - z.z) * r0.z > 0 ? 1 : -1, W = 2 * D * Math.tan(vf / 2) * cam.aspect;
           shot.pos.copy(z).addScaledVector(n, D).setY(z.y + 1.38); shot.look.copy(z).addScaledVector(r0, sg * W * .13).setY(z.y + 1.3); return true; }
         shot.pos.copy(C); shot.look.set(lx, ch + Math.tan(pitch) * dm, lz);
@@ -444,9 +496,24 @@ export function buildPlay(o: PlayOpts) {
   // shot) while the shot holds, the places words are met that stand nearer the lens than he does are not drawn; back after it
   // (task CS2) for another's near shot on him: what he made that comes within `within` m of the lens is not drawn; null: all back
   const nearHid: T.Object3D[] = [];
+  /** (task CM2, D1222-05: "the first word's close shot shows only him") the near shot is up before he speaks, so its lens cannot choose a side for what he says: what flies
+   *  comes to be in the open side of that picture, a little beyond him, and goes to its own place when the shot is over */
+  let nearUp = false; const nearMade: { m: Member; home: T.Vector3 }[] = [];
+  function intoNear(t: Thing) {
+    const cam = o.camera as T.PerspectiveCamera, m = t.members[0]; if (!nearUp || t.members.length !== 1 || !airy(t.props) || !cam.isPerspectiveCamera) return;
+    const z = o.zip(), s = sizeAt(m), tall = (s.hi - s.lo) / 2, tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect; cam.updateMatrixWorld(); nv.copy(z).setY(z.y + 1.4).project(cam); const side = nv.x > 0 ? -1 : 1, open = 1 - (.25 - Math.abs(nv.x)) /* from the picture's edge to his shoulder, in half widths */;
+    const dz = Math.hypot(z.x - cam.position.x, z.z - cam.position.z), deep = Math.max(dz + 1.2, s.r / (open * .36 * th), tall / (.62 * tv)); if (deep > 9) return;
+    const p = new T.Vector3(side * (1 - open / 2) * th * deep, .06 * tv * deep, -deep).applyMatrix4(cam.matrixWorld); p.y = Math.max(g() + .3 - s.lo, p.y - (s.hi + s.lo) / 2);
+    nearMade.push({ m, home: m.place?.clone() ?? m.holder.position.clone().setY(g() + (m.body.mode === 'hover' ? m.body.hoverH : 1.6)) }); settleAt(m, p); m.holder.position.copy(p); m.holder.visible = true;
+  }
   function clearOf(lens: T.Vector3 | null, within = 0) {
+    nearUp = !!lens; if (!lens) for (const q of nearMade.splice(0)) if (things.some(t => !t.gone && t.members.includes(q.m))) { settleAt(q.m, q.home); movedAt.set(q.m, clock); }   // (task CM2)
     if (!lens) { for (const x of nearHid) x.visible = true; nearHid.length = 0; return; }
-    for (const t of things) for (const m of t.members) { const p = m.holder.position; if (m.holder.visible && Math.hypot(p.x - lens.x, p.z - lens.z) < within + m.body.radius) { m.holder.visible = false; nearHid.push(m.holder); } }
+    for (const t of things) for (const m of t.members) { const p = m.holder.position; if (!m.holder.visible) continue; const d = Math.hypot(p.x - lens.x, p.z - lens.z); if (d >= within + m.body.radius) continue;
+      // (task CM2, D1222-36) nearer than he is, but beside him and not large: it stays in the picture. Only what stands before him, or looms at the lens, goes
+      if (nearMade.some(q => q.m === m)) continue; const z = o.zip(), dz = Math.max(.3, Math.hypot(z.x - lens.x, z.z - lens.z)), a = Math.atan2(p.x - lens.x, p.z - lens.z) - Math.atan2(z.x - lens.x, z.z - lens.z), r = Math.max(m.body.radius, sizeAt(m).r), wide = Math.atan2(r, Math.max(.1, d));
+      if (d > .9 + r && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > wide + Math.atan2(.42, dz)) continue;
+      m.holder.visible = false; nearHid.push(m.holder); }
   }
   const lensHid: T.Object3D[] = [];
   function clearLens(cam: T.Vector3 | null, near = 0) {
@@ -457,18 +524,28 @@ export function buildPlay(o: PlayOpts) {
     for (const d of drifts) hide(d.m, d.m.position);
   }
   function made(t: Thing, at: T.Vector3) {
+    intoNear(t);   // (task CM2)
     sfx.made(materialOf(t.word, t.kind)); fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made);
-    if (detail?.thing) glide.start(MAKING.back, MAKING.over);   // (task LN1, CR2-04: a second making cut the first one's shot off)
+    if (detail?.thing) glide.start(MAKING.back, MAKING.over, undefined, MAKING.rate /* (task CM2) */);   // (task LN1, CR2-04: a second making cut the first one's shot off)
     detail = null;
     if (phase === 'all' && madeCount === 0) {
       const origin = o.zip().clone();
-      detail = { start: clock, origin, axis: at.clone().sub(origin).setY(0).normalize(), thing: t }; glide.start(MAKING.into, MAKING.over);   // (task HT1)
+      detail = { start: clock, origin, axis: at.clone().sub(origin).setY(0).normalize(), thing: t }; glide.start(MAKING.into, MAKING.over, undefined, MAKING.rate /* (task CM2, AV5 P 85: half round him in a second) */);   // (task HT1)
       api.onFirstMade?.(at.clone());
     }
     if (phase === 'all') api.onMade?.(at.clone());
+    townT = t.natures?.includes('still') ? Infinity : townT === Infinity ? clock - 5 : townT;   // (task WK1, WK1-D8) after a word he only stands beside the town keeps quiet, until something else is made
     if (phase === 'all') { if (madeCount === 0) later(1.8, () => town(PLAY_TOWN.made, at)); else town(PLAY_TOWN.made, at); madeCount++; madeAt = freeT; }
+    tellZip(t);   // (task PL1)
+    if (inRow) return;   // (task PL1, CR3a-04: a row was asked before its other pieces had lent it what they are) makeRow asks, once, when it is whole
     if (phase === 'words') checkProblems(t);
     if (pageState === 'loose') checkPage(t);
+  }
+  let inRow = false;   // (task PL1)
+  /** (task PL1, CR3b-04) his body is told of a making outright. It counted the things standing, and with the most there may be, one goes as one comes: he stopped answering */
+  function tellZip(t: Thing) {
+    const Z = (window as unknown as { __vlZipV3?: { making?(at: T.Vector3, big?: boolean): void; makingTold?(): void } | null }).__vlZipV3, m = t.members[0]; if (!Z?.making || !Z.makingTold || !m) return;   // (task PL1)
+    Z.makingTold(); Z.making(m.holder.position.clone().setY(m.holder.position.y + .5), t.members.length > 2 || ZIP_MAKING.bigKinds.includes(t.kind) || (t.props.size ?? 0) > ZIP_MAKING.bigSize);   // (task PL1)
   }
   let regained = false;   // (task WO1) his words came back when the seal opened
   let madeCount = 0, freeT = 0, madeAt = 0;   // (21 Dec) seconds of real play with all his words (the film does not count), and when he last made
@@ -512,7 +589,7 @@ export function buildPlay(o: PlayOpts) {
           if (Q.s.look === 'ribbon') { const st = Math.max(1, Math.floor(pos.count / 40)); for (let i = 0; i < pos.count; i += st) { nv.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); ball(nv.x, nv.y, nv.z, P.sway); } return; }
           if (!me.geometry.boundingBox) me.geometry.computeBoundingBox(); const bb = me.geometry.boundingBox!, sz = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3()), ax = sz.x >= sz.y && sz.x >= sz.z ? 'x' : sz.y >= sz.z ? 'y' : 'z', wide = Math.max(.04, ax === 'x' ? Math.max(sz.y, sz.z) : ax === 'y' ? Math.max(sz.x, sz.z) : Math.max(sz.x, sz.y)), k = Math.min(10, Math.max(1, Math.ceil(sz[ax] / Math.max(wide, .12))));
           for (let i = 0; i < k; i++) { nv.copy(c); nv[ax] += ((i + .5) / k - .5) * sz[ax]; nv.applyMatrix4(m.matrixWorld); ball(nv.x, nv.y, nv.z, wide / 2 * m.matrixWorld.getMaxScaleOnAxis() + .02); } }); }
-      if (Q.word?.visible) for (const s of [-.35, 0, .35]) ball(Q.word.position.x + rx * s, Q.word.position.y, Q.word.position.z + rz * s, .2);
+      if (Q.word?.visible && !Q.done && Math.hypot(Q.at.x - z.x, Q.at.z - z.z) < QUIET.word.far /* (task PL1: a word asleep in its thing hides no letter) */) for (const s of [-.35, 0, .35]) ball(Q.word.position.x + rx * s, Q.word.position.y, Q.word.position.z + rz * s, .2);
       // (the pink streamer hung half a metre from the lens and crossed the word wherever it lay) a thing nearer the lens than he is
       // draws itself in while the word is read (tickFold), and is not weighed
       if (over.slice(from).some(b => b.d < feet.d - .3)) { over.length = from; front.push(Q); } }
@@ -612,7 +689,7 @@ export function buildPlay(o: PlayOpts) {
     if (!chars.length) { then?.(); return; }
     if (phase !== 'all') (window as unknown as { __vlCourtScene?: { yieldLens?(s: number): void } }).__vlCourtScene?.yieldLens?.(PLAY_STONES.view);
     const gap = problems.find(P => P.p.id === 'gap');
-    if (gap && !gap.solved && !hop && Math.hypot(z.x - gap.p.at[0], z.z - gap.p.at[2]) < gap.p.reach) { stones(chars, gap); return; }
+    if (gap && !gap.solved && reached(gap) /* (task PL1, CR3a-01: "open the door" at the shut door laid stones behind it and he hopped through) */ && !hop && Math.hypot(z.x - gap.p.at[0], z.z - gap.p.at[2]) < gap.p.reach) { stones(chars, gap); return; }
     falling.push({ chars, then });
   }
   let placedBy: object | null = null;   // (how the last word's place was found: for the probes)
@@ -626,11 +703,13 @@ export function buildPlay(o: PlayOpts) {
     const bs = blocks.drop(chars, new T.Vector3(p.x, ask.z.y + 1.4, p.z), nextColour(), new T.Vector3(-fz, 0, fx), PLAY_STONES.life, p.size); sfx.air(); newest = { bs, at: clock, ask }; for (const Q of front) folded.add(Q); /* (task LN1, CR2-01: added while the word was being weighed, tickFold let it out again the same tick) */ placedBy = { own: ownStill, view: ownView, depth: !!ask.depth, ...p };
     if (!framedLetters && phase === 'lost' && bs.length) {
       framedLetters = true;
-      detail = { start: clock, origin: z.clone(), axis: new T.Vector3(fx, 0, fz), letters: bs };
+      detail = { start: clock, origin: z.clone(), axis: new T.Vector3(fx, 0, fz), letters: bs }; glide.start(MAKING.letters, 0, undefined, MAKING.rate);   // (task CM2, AV5 P 242: a cut down to them)
     }
   }
   // (task SW2) the newest dropped word, while it is being read (PLAY_STONES.view s): speech keeps off its letters
   let newest: { bs: Block[]; at: number; ask?: Ask } | null = null; const nv = new T.Vector3(), nu = new T.Vector3();
+  /** (task SB3, D1222-32) the people passing leave the way from the lens to the letters open until the word has settled small */
+  function lettersInSight() { if (!newest || crossing || clock - newest.at > PLAY_STONES.view + 3) return; const bs = newest.bs.filter(b => b.m.parent && b.m.visible); if (bs.length) keepSight(o.camera.position, bs[0].to ?? bs[0].m.position, bs[bs.length - 1].to ?? bs[bs.length - 1].m.position); }
   /** the box on the page (px from the host's top-left) the newest word's letters stand in, or come down to; empty once it is old */
   function freshWord(): { x0: number; y0: number; x1: number; y1: number }[] {
     if (!newest) return []; if (clock - newest.at > PLAY_STONES.view && !crossing) { newest = null; return []; }
@@ -656,6 +735,8 @@ export function buildPlay(o: PlayOpts) {
     const n = chars.length, reach = n * PLAY_STONES.step, ok = reach >= PLAY_STONES.width;
     const step = ok ? Math.min(PLAY_STONES.step, (PLAY_STONES.width - 1.1) / (n - 1)) : PLAY_STONES.step;   // (task SW3: the last stone lay half in the far isle's edge)
     const places = chars.map((_, i) => edge.clone().addScaledVector(dir, .7 + i * step).setY(g() - blocks.size / 2 + .04));
+    // (task SB3, SB3-D1: BRIDGE came down through EGG's letters still lying there, and neither could be read) the word that fell short goes first (never one he stands by), as land() does
+    blocks.blocks.filter(b => b.to && Math.hypot(b.m.position.x - o.zip().x, b.m.position.z - o.zip().z) > .8).forEach((b, i) => { b.life = Math.min(b.life, b.age + .12 + i * .04); });
     // (task SW3) the letters come down over the way they will make, each toward its own stone
     const bs = blocks.drop(chars, edge.clone().addScaledVector(dir, .7 + (n - 1) * step / 2).setY(g() + 1.5), nextColour(), dir, PLAY_STONES.life); sfx.air(); newest = { bs, at: clock };
     blocks.lay(bs, places); const mid = edge.clone().addScaledVector(dir, PLAY_STONES.width / 2);
@@ -693,19 +774,20 @@ export function buildPlay(o: PlayOpts) {
     if (a === 'bigger' && !startled) { startled = true; (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('startle'); }
     if (a === 'bigger' || a === 'smaller') {
       for (const m of t.members) {
-        const box = new T.Box3().setFromObject(m.inner), s = box.getSize(new T.Vector3()), now = m.holder.scale.x, size = Math.max(.3, Math.max(s.x, s.y, s.z) / Math.max(.01, now));
-        let to = a === 'bigger' ? Math.max(now * 1.8, PLAY_ACT_LOOK.biggerTo / size / Math.sqrt(t.members.length)) : now * PLAY_ACT_LOOK.smallerTo;
+        const box = new T.Box3().setFromObject(m.inner), s = box.getSize(new T.Vector3()), now = m.holder.scale.x, size = Math.max(.3, Math.max(s.x, s.y, s.z) / Math.max(.01, now)), was = m.grow?.to ?? now;   // (task PL1, CR3a-11) `was`: the size it stands at, or is still growing to: its reach was made for that one
+        let to = a === 'bigger' ? Math.max(was * 1.8, PLAY_ACT_LOOK.biggerTo / size / Math.sqrt(t.members.length)) : was * PLAY_ACT_LOOK.smallerTo;   // (task PL1)
         // (task LN1, AV4-P03: "bigger" pushed the kite out of the picture) as big as still stands whole in the player's picture, and it backs off to the place that holds it
         let spotTo: { x: number; y: number; z: number } | null = null;
         if (a === 'bigger' && placed() && riding?.m !== m && m.body.mode !== 'follow') { const A = placeAsk(t); for (const q of t.members) { if (q === m) break; takeUp(A, q, q.slide?.to ?? q.place ?? q.holder.position); }
-          for (;; to *= .88) { const s = sizeAt(m, to), p = placeFor(A, s, t.props); spotTo = p; if ((p.bad < 4 && outOf(A.lens, p, s) <= 0) || to < now * 1.35) break; } }
+          for (;; to *= .88) { const s = sizeAt(m, to), p = placeFor(A, s, t.props); spotTo = p; if ((p.bad < 4 && outOf(A.lens, p, s) <= 0) || to < was * 1.35 /* (task PL1) */) break; } }
         m.grow = { from: now, to, t: 0, dur: a === 'bigger' ? PLAY_ACT_LOOK.biggerSecs : .5 };
-        m.body.radius *= to / now; m.body.height *= to / now;
+        m.body.radius *= to / was; m.body.height *= to / was;   // (task PL1)
         if (spotTo) { if (airy(t.props)) settleAt(m, spotTo); else { m.place = new T.Vector3(spotTo.x, spotTo.y, spotTo.z); m.slide = { from: m.holder.position.clone(), to: m.place }; m.body.home.copy(m.place); } }
         else if (a === 'bigger') { m.body.hoverH = Math.max(m.body.hoverH, 3 + size * to * .35); m.body.landed = false; m.body.vel.y = 0; m.holder.position.y += .2; }
       }
       if (a === 'bigger') { t.facts.big = 1; t.facts.tiny = 0; t.props.tall = Math.max(t.props.tall ?? 0, .8); sfx.expand(); bark(PLAY_LINES.bigger, 2.4); town(PLAY_TOWN.bigger, t.members[0].holder.position); }
       else { t.facts.tiny = 1; t.facts.big = 0; t.props.weight = Math.min(t.props.weight ?? .5, .2); sfx.pop(); bark(PLAY_LINES.smaller, 2); }
+      if (inRow) return;   // (task PL1: a row is asked once, by makeRow)
       if (pageState === 'loose') later(a === 'bigger' ? 1.2 : .4, () => checkPage(t));
       if (phase === 'words') later(.8, () => checkProblems(t));
       return;
@@ -725,6 +807,7 @@ export function buildPlay(o: PlayOpts) {
       }
       if (!A) { first.body.offset = new T.Vector3(); first.body.home.copy(c0); }
       t.facts.count = t.members.length; sfx.scatter(); bark(PLAY_LINES.many, 2.4); town(PLAY_TOWN.many, c0);
+      if (inRow) return;   // (task PL1)
       if (pageState === 'loose') later(.8, () => checkPage(t));
       if (phase === 'words') later(.8, () => checkProblems(t));
       return;
@@ -733,27 +816,38 @@ export function buildPlay(o: PlayOpts) {
   }
 
   // ── riding ──
-  let riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number } | null = null;
+  let riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number; yaw?: number; down?: boolean /* (task PL1) */ } | null = null, rideShut = false;   // (task PL1)
+  let setDown: Member | null = null;   // (task PL1) what last set him down: it does not take him up again by itself until he has walked away from it (a cloud that came down with him went round for ever)
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {
-    if (riding) return;
+    if (riding || rideShut /* (task PL1) */) return;
     const m = t.members[0], from = o.zip().clone(), seat = Math.max(.25, m.body.height * .92), air = (t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || (t.props.carries ?? 0) >= .5;
-    const c = new T.Vector3(1, 0, 1.5), R = PLAY_ACT_LOOK.rideRadius, H = air ? PLAY_ACT_LOOK.rideHigh : 0;
+    // (task PL1, CR3a-03: a ride by the seal swept him 50 m back to the court) round the court's middle in the court; anywhere else, round the place he stands
+    const court = new T.Vector3(1, 0, 1.5), away = Math.hypot(from.x - court.x, from.z - court.z) > 12, c = away ? from.clone() : court, R = PLAY_ACT_LOOK.rideRadius, H = air ? PLAY_ACT_LOOK.rideHigh : 0;
     const a0 = Math.atan2(from.z - c.z, from.x - c.x), r0 = Math.hypot(from.x - c.x, from.z - c.z);
     const loop = (k: number) => { const up = Math.sin(Math.min(1, k * 4) * Math.PI / 2) * Math.sin(Math.min(1, (1 - k) * 4) * Math.PI / 2), a = a0 + k * Math.PI * 2 * (air ? 1 : .6), r = r0 + (Math.min(R, 3 + r0) - r0) * up;
       return new T.Vector3(c.x + Math.cos(a) * r, g() + H * up + (air ? Math.sin(k * 30) * .08 : 0), c.z + Math.sin(a) * r); };
-    m.body.mode = 'owned';
-    riding = { t, m, k: 0, dur: dur ?? PLAY_ACT_LOOK.rideSecs, from, path: path ?? (air ? loop : (k: number) => { const p = loop(k); return new T.Vector3(p.x, g(), p.z); }), seat, then };
+    // (task PL1) out there what does not fly goes out along the ground and comes back, a long turn within what can be walked (six tenths of a circle ended over open sky)
+    let out: ((k: number) => T.Vector3) | null = null;   // (task PL1)
+    if (away && !air && !path) { let best = 0, way = 0; for (let i = 0; i < 8; i++) { const a = o.zipYaw() + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4; let L = 0; while (L < 5 && o.walkable(from.x - Math.sin(a) * (L + .5), from.z - Math.cos(a) * (L + .5))) L += .5; if (L > best + 1) { best = L; way = a; } }   // (task PL1)
+      const fx = -Math.sin(way), fz = -Math.cos(way), w = Math.min(.45, best * .2); out = k => { const u = k * Math.PI * 2, f = best * (1 - Math.cos(u)) / 2, s = Math.sin(u) * w; return new T.Vector3(from.x + fx * f - fz * s, g(), from.z + fz * f + fx * s); }; }   // (task PL1)
+    m.body.mode = 'owned'; if (chaser?.m === m) chaser = null;   // (task PL1: it went on chasing the page with him on it)
+    riding = { t, m, k: 0, dur: dur ?? PLAY_ACT_LOOK.rideSecs, from, path: path ?? out /* (task PL1) */ ?? (air ? loop : (k: number) => { const p = loop(k); return new T.Vector3(p.x, g(), p.z); }), seat, then };
     sfx.whoosh(); bark(PLAY_LINES.ride, 2); town(PLAY_TOWN.ride, from);
+  }
+  /** (task PL1, CR3a-03) no more rides from here on. If he is on one it sets him down where he got on, in one short glide, and `then` follows; false: he was on none */
+  function endRide(then: () => void) {
+    rideShut = true; const R = riding; if (!R) return false;   // (task PL1)
+    const p0 = R.m.holder.position.clone(), to = R.from.clone().setY(g()); R.path = k => p0.clone().lerp(to, k * k * (3 - 2 * k)); R.k = 0; R.dur = Math.max(.5, Math.min(1.5, p0.distanceTo(to) / 4)); R.down = true; R.then = then; return true;   // (task PL1)
   }
   const prevRide = new T.Vector3();
   function tickRide(dt: number) {
     const R = riding!; R.k = Math.min(1, R.k + dt / R.dur);
-    const p = R.path(R.k), ahead = R.path(Math.min(1, R.k + .01)), yaw = Math.atan2(-(ahead.x - p.x), -(ahead.z - p.z));
+    const p = R.path(R.k), ahead = R.path(Math.min(1, R.k + .01)), yaw = Math.hypot(ahead.x - p.x, ahead.z - p.z) > 1e-3 ? Math.atan2(-(ahead.x - p.x), -(ahead.z - p.z)) : R.yaw ?? o.zipYaw(); R.yaw = yaw;   // (task PL1: at the end nothing is ahead, and every ride set him down facing south)
     R.m.holder.position.set(p.x, p.y, p.z); R.m.holder.rotation.y = yaw + Math.PI / 2;
     // (round 2, AV1 #5) what carries him stays a size that leaves him in the frame: a big boat or kite eases down while he rides
-    { const s0 = R.s0 ?? (R.s0 = R.m.holder.scale.x), cap = Math.min(s0, s0 * 1.15 / Math.max(.3, R.m.body.radius)); R.m.holder.scale.setScalar(s0 + (cap - s0) * Math.min(1, R.k * 5)); }
+    if (!R.down /* (task PL1) */) { const s0 = R.s0 ?? (R.s0 = R.m.holder.scale.x), cap = Math.min(s0, s0 * 1.15 / Math.max(.3, R.m.body.radius)); R.m.holder.scale.setScalar(s0 + (cap - s0) * Math.min(1, R.k * 5)); }
     o.ride(new T.Vector3(p.x, p.y + R.seat, p.z), yaw); prevRide.copy(p);
-    if (R.k >= 1) { o.ride(null); const fin = R.then; R.m.body.mode = R.t.props.flies! >= .5 ? 'hover' : R.t.props.floats! >= .5 ? 'float' : R.t.kind === 'follows' ? 'follow' : 'ground'; R.m.body.home.copy(p); R.m.body.landed = false; riding = null;
+    if (R.k >= 1) { o.ride(null); const fin = R.then; R.m.body.mode = R.t.props.flies! >= .5 ? 'hover' : R.t.props.floats! >= .5 ? 'float' : R.t.kind === 'follows' ? 'follow' : 'ground'; R.m.body.home.copy(p); R.m.body.landed = false; riding = null; setDown = R.m;   // (task PL1)
       // (round 2, AV1 #5) on landing it lifts off to one side and away from the lens, so it does not cover him
       { const z = o.zip(), cam = o.camera.position, toCam = new T.Vector3(cam.x - z.x, 0, cam.z - z.z).normalize(), sd = new T.Vector3(toCam.z, 0, -toCam.x); R.m.body.home.copy(z).addScaledVector(sd, 2.6).addScaledVector(toCam, -1.6).setY(z.y + ((R.t.props.flies ?? 0) >= .5 ? 2.2 : 0)); }
       if (R.m.place) R.m.place.copy(R.m.body.home);   // (task LN1)
@@ -764,7 +858,7 @@ export function buildPlay(o: PlayOpts) {
   let pageState: 'waiting' | 'loose' | 'caught' | 'ground' | 'read' = 'waiting', pageT = 0;
   const letter = festivalLetter(root as unknown as T.Scene);
   const pagePos = new T.Vector3(), pageVel = new T.Vector3(), pageTarget = new T.Vector3();
-  let catcher: { t: Thing; m: Member; how: string; k: number; line: string } | null = null, missSaid = false;
+  let catcher: { t: Thing; m: Member; how: string; k: number; line: string; from?: T.Vector3; at?: number /* (task PL1) */ } | null = null, missSaid = false;
   function loosePage() {
     if (pageState !== 'waiting' || phase !== 'all') return; pageState = 'loose'; pageT = 0; bark(PLAY_LINES['page-loose'], 3.2);
     sfx.paper();
@@ -773,7 +867,7 @@ export function buildPlay(o: PlayOpts) {
   /** (task LN1, AV4-P07) what can go and get it is after it from the moment it is made, while the wind still carries the page in from the rail */
   let chaser: { t: Thing; m: Member } | null = null;
   const modeOf = (t: Thing) => (t.props.flies ?? 0) >= .5 ? 'hover' as const : (t.props.floats ?? 0) >= .5 ? 'float' as const : t.kind === 'follows' ? 'follow' as const : 'ground' as const;
-  const letGo = () => { const C = chaser; chaser = null; if (C && !C.t.gone && C.m !== catcher?.m && C.m.body.mode === 'owned') { C.m.body.mode = modeOf(C.t); if (C.m.place) C.m.body.home.copy(C.m.place); } };
+  const letGo = () => { const C = chaser; chaser = null; if (C && !C.t.gone && C.m !== catcher?.m && riding?.m !== C.m /* (task PL1) */ && C.m.body.mode === 'owned') { C.m.body.mode = modeOf(C.t); if (C.m.place) C.m.body.home.copy(C.m.place); } };
   const goes = (t: Thing) => { const c = PLAY_PAGE.catches.find(c => meets(t.props, c.when, { ...t.facts })); return c?.how === 'fetch' || c?.how === 'lift'; };
   function checkPage(t: Thing, contact = false) {
     if (pageState === 'loose' && !catcher && !t.gone && !contact && pageT < 3.8 && goes(t) && riding?.t !== t) { letGo(); chaser = { t, m: t.members[0] }; t.members[0].body.mode = 'owned'; return false; }
@@ -786,12 +880,35 @@ export function buildPlay(o: PlayOpts) {
       const m = t.members.reduce((a, b) => a.holder.position.distanceTo(pagePos) < b.holder.position.distanceTo(pagePos) ? a : b);
       const far = c.how === 'fetch' || c.how === 'lift' ? 14 : (m.body.radius + PLAY_PAGE.reachSlack + (t.facts.big ? 4 : 0));
       if (Math.hypot(m.holder.position.x - pagePos.x, m.holder.position.z - pagePos.z) > far) { short = true; continue; }
-      catcher = { t, m, how: c.how, k: 0, line: c.line }; if (c.how === 'fetch' || c.how === 'lift') m.body.mode = 'owned'; return true;
+      catcher = { t, m, how: c.how, k: 0, line: c.line }; if (c.how === 'fetch' || c.how === 'lift') m.body.mode = 'owned'; openSky(m); holdTongues(CATCH.go + CATCH.hold + CATCH.bring + CATCH.show, pagePos.clone()); /* (task PL1, P10) */ return true;
     }
     // (task LN1) it tries: it hops for the page, falls short, and what it lacks shows over it (wings; or reach, where it could hold the page but stands too far off)
     if (!contact) { flare(topOf(t), short ? PLAY_MISS_MARK.long : PLAY_MISS_MARK.flies); for (const m of t.members) if (m.body.mode === 'ground' && (t.props.weight ?? .5) < .85) m.body.vel.y = 2.6; }
     if (!missSaid && !contact) { missSaid = true; later(1.5, () => bark(PLAY_LINES['page-miss'], 2.8)); }
     return false;
+  }
+  /** (task PL1, P10) the catch: s it takes to reach the page, hang there with it, bring it, hold it out; how far to his side (m), how high it passes (m over his feet) */
+  const CATCH = { go: 1.3, hold: .45, bring: 1.6, show: .7, beside: 1.05, over: 2.9 };   // (task PL1)
+  let pageS = 1, pageFlash = 0, pageLook = false, pageAir: { dark: T.Sprite; light: T.Sprite } | null = null;   // (task PL1)
+  /** (task PL1) nothing of his that floats hangs over the page while it is caught and brought: it drifts to a clear place, as `tickSight` moves what hangs before the lens */
+  function openSky(but: Member) {
+    if (!viewed) return; tickView(); const z = o.zip(); view.position.copy(z).add(viewOff); view.updateMatrixWorld(true); view.getWorldDirection(nv);   // (task PL1)
+    const l = Math.hypot(nv.x, nv.z) || 1, fx0 = nv.x / l, fz0 = nv.z / l, S: Size = { r: .8, lo: -.7, hi: 1 }, way = [pagePos.clone(), new T.Vector3(z.x - fz0 * 2 + fx0 * 1.2, z.y + 2.4, z.z + fx0 * 2 + fz0 * 1.2), new T.Vector3(z.x - fz0 * 1.05, z.y + 1.4, z.z + fx0 * 1.05)];   // (task PL1)
+    const keep = way.map(p => boxIn(view, p.x, p.y, p.z, S)).filter((b): b is Box => !!b); let n = 0;   // (task PL1)
+    for (const t of things) { if (t.gone || !airy(t.props)) continue; for (const m of t.members) { if (n >= 4 || m === but || m.body.frozen || (m.body.mode !== 'hover' && m.body.mode !== 'float')) continue; const q = m.holder.position, b = boxIn(view, q.x, q.y, q.z, sizeAt(m));   // (task PL1)
+      if (!b || !keep.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) continue; n++;   // (task PL1)
+      const A = placeAsk(t); for (const w of t.members) if (w !== m) takeUp(A, w, w.place ?? w.holder.position); settleAt(m, placeInView(A, sizeAt(m), { air: PLAY_ACT_LOOK.overHeads, stir: m.body.mode === 'hover' ? PLAY_ACT_LOOK.circle[1] : .2, wall: 1.5, keep: [...keep, ...gateBox()] })); signs.stays(m.body); movedAt.set(m, clock); } }   // (task PL1)
+  }
+  /** (task PL1, P10) the page can be found at play distance: never smaller in the picture than a hand held up, the air dark behind it and a warm light on it, larger and brighter as it is caught; and his eyes are on it */
+  function dressPage(dt: number) {
+    const on = pageState === 'loose' || (pageState === 'caught' && letter.at.y > -40), env = root.getObjectByName('Mira’s festival letter'), up = !!catcher || pageState === 'caught'; pageFlash = Math.max(0, pageFlash - dt * 1.6);   // (task PL1)
+    if (pageLook !== (pageState === 'loose' && pageT > .8 && phase === 'all')) { pageLook = !pageLook; if (!pageLook) later(.9, () => (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook?.(null)); }   // (task PL1)
+    if (pageLook) (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook?.(letter.at);   // (task PL1)
+    if (!on || !env?.visible) { if (pageAir) pageAir.dark.visible = pageAir.light.visible = false; return; }   // (task PL1)
+    const cam = o.camera as T.PerspectiveCamera, d = cam.position.distanceTo(letter.at), want = Math.max(1, Math.min(2, (up ? .085 : .07) * 2 * d * Math.tan(cam.fov * Math.PI / 360) / .49)); if (pageState === 'loose') pageS += (want - pageS) * Math.min(1, dt * 4);   // (task PL1)
+    const k = pageState === 'caught' ? env.scale.x : 1; env.scale.setScalar(k * pageS * (1 + pageFlash * .25));   // (task PL1)
+    if (!pageAir) { const one = (color: string, blending: T.Blending, order: number) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color, transparent: true, depthWrite: false, blending })); s.renderOrder = order; root.add(s); return s; }; pageAir = { dark: one('#2a1840', T.NormalBlending, 1), light: one('#ffd98a', T.AdditiveBlending, 2) }; }   // (task PL1)
+    nv.copy(letter.at).sub(cam.position).normalize(); for (const [s, r, a] of [[pageAir.dark, 1.5, up ? .5 : .34], [pageAir.light, 1.15 + pageFlash * 1.6, (up ? .5 : .28) + pageFlash * .5]] as const) { s.visible = true; s.position.copy(letter.at).addScaledVector(nv, .12); s.scale.setScalar(Math.max(.01, r * pageS * k)); s.material.opacity = a * k; }   // (task PL1)
   }
   function tickPage(dt: number) {
     if (pageState === 'loose') {
@@ -816,17 +933,20 @@ export function buildPlay(o: PlayOpts) {
         // something already made may catch it as it drifts by
         if (Math.floor(pageT * 2) !== Math.floor((pageT - dt) * 2)) for (const t of things) if (!t.gone && checkPage(t, true)) break;
       } else {
-        const C = catcher; C.k += dt;
-        const hp = C.m.holder.position, top = hp.clone().setY(hp.y + C.m.body.height * .9);
-        if (C.how === 'fetch' || C.how === 'lift') {
-          // it goes to the page, then brings it to him
-          if (C.k < 1.4) { hp.lerp(pagePos.clone().setY(pagePos.y - C.m.body.height * .5), Math.min(1, dt * 3)); }
-          else { pagePos.copy(top); const z = o.zip(); o.camera.getWorldDirection(nv); hp.lerp(new T.Vector3(z.x - nv.z * 1.1 + nv.x * .5, z.y + 1.2, z.z + nv.x * 1.1 + nv.z * .5), Math.min(1, dt * 2.2)); }   // (task LN1: to his side as the player sees him, not over him)
-          if (C.k > 1.4 && C.k - dt <= 1.4) sfx.catch();
-          if (C.k > 2.8) caught();
-        } else {
-          // it falls to the thing (snagged, stuck, held, blocked)
-          pagePos.lerp(top, Math.min(1, dt * 2.5)); if (C.k > 1.1) caught();
+        // (task PL1, P10: the bird had the page and was away with it before anyone saw) the catch in three beats: it goes and takes it, and hangs there
+        // with it; it brings it down across the open sky, the page under it; it holds it out at his side. Then the page is his (caught)
+        const C = catcher, K = CATCH, hp = C.m.holder.position, carries = (C.how === 'fetch' || C.how === 'lift') && riding?.m !== C.m; C.k += dt;   // (task PL1: under him it does not leave him for the page)
+        if (C.at === undefined) {   // (task PL1)
+          if (carries) hp.lerp(pagePos.clone().setY(pagePos.y - C.m.body.height * .5), Math.min(1, dt * 3)); else pagePos.lerp(hp.clone().setY(hp.y + C.m.body.height * .9), Math.min(1, dt * 2.5));   // (task PL1)
+          if (C.k >= (carries ? K.go : 1.1)) { C.at = C.k; C.from = hp.clone(); pageFlash = 1; sfx.catch(); sfx.paper(); fx.burst(pagePos.clone(), 34, 2.2, '#ffce76');   // (task PL1)
+            if (!carries) C.m.grow = { from: C.m.holder.scale.x, to: C.m.grow?.to ?? C.m.holder.scale.x, t: 0, dur: .5 }; }   // (task PL1: what caught it where it stands gives a start)
+        } else { const u = C.k - C.at, z = o.zip(); o.camera.getWorldDirection(nv);   // (task PL1)
+          if (carries) { const l = Math.hypot(nv.x, nv.z) || 1, fx0 = nv.x / l, fz0 = nv.z / l, drop = .26 * pageS, A = C.from!, k = Math.max(0, Math.min(1, (u - K.hold) / K.bring)), q = k * k * (3 - 2 * k);   // (task PL1)
+            const end = tmp3.set(z.x - fz0 * K.beside, z.y + 1.3 + drop, z.z + fx0 * K.beside), mx = z.x - fz0 * 2 + fx0 * 1.2, mz = z.z + fx0 * 2 + fz0 * 1.2, my = z.y + K.over + drop, w0 = (1 - q) * (1 - q), w1 = 2 * q * (1 - q), w2 = q * q, ox = hp.x, oz = hp.z;   // (task PL1: by way of the open side of the picture)
+            const to = nu.set(A.x * w0 + mx * w1 + end.x * w2, A.y * w0 + my * w1 + end.y * w2 + Math.sin(u * 7) * .05, A.z * w0 + mz * w1 + end.z * w2); hp.lerp(to, Math.min(1, dt * 12)); if (Math.hypot(hp.x - ox, hp.z - oz) > .004) C.m.holder.rotation.y = Math.atan2(-(hp.z - oz), hp.x - ox);   // (task PL1)
+            pagePos.lerp(nu.copy(hp).setY(hp.y - drop), Math.min(1, dt * 14));   // (task PL1: it hangs under it)
+            if (k > 0 && k < 1 && Math.floor(u * 14) !== Math.floor((u - dt) * 14)) fx.burst(pagePos.clone(), 2, .4, '#ffce76'); if (u > K.hold + K.bring + K.show) caught();   // (task PL1)
+          } else { pagePos.lerp(nu.copy(hp).setY(hp.y + C.m.body.height * .9), Math.min(1, dt * 6)); if (u > K.hold + K.show) caught(); }   // (task PL1)
         }
       }
       letter.at.copy(pagePos);
@@ -834,14 +954,15 @@ export function buildPlay(o: PlayOpts) {
   }
   function caught() {
     const C = catcher!; pageState = 'caught'; catcher = null;
-    if (C.m.body.mode === 'owned' && !riding) { C.m.body.mode = (C.t.props.flies ?? 0) >= .5 ? 'hover' : (C.t.props.floats ?? 0) >= .5 ? 'float' : 'ground'; C.m.body.home.copy(C.m.place ?? C.m.holder.position); }
+    if (C.m.body.mode === 'owned' && riding?.m !== C.m /* (task PL1, CR3a-08: while he rode another thing the catcher was left hanging in the air for good) */) { C.m.body.mode = modeOf(C.t);   // (task PL1)
+      C.m.body.home.copy(C.m.place ?? C.m.holder.position); }
     letter.catchBy(({ fetch: 'kite', snag: 'canopy', stick: 'bloom', hold: 'chase', lift: 'lift', block: 'chase', sing: 'music' } as Record<string, any>)[C.how] ?? 'chase');
-    bark(C.line, 3); fx.burst(pagePos.clone(), 24, 1.4, '#ffce76');
+    later(.7, () => bark(C.line, 3)); /* (task PL1: once the page is his, not over it) */ fx.burst(pagePos.clone(), 24, 1.4, '#ffce76');
     api.onPageCaught?.(C.how, C.t.word);
   }
 
   // ── part 2: the loss (the Warden's scene calls this) ──
-  const frozen: { obj: T.Object3D; c: LetterCreature | null }[] = [];
+  const frozen: { obj: T.Object3D; c: LetterCreature | null; half?: boolean /* (task SB3) a line half said */ }[] = [];
   let groundPage: T.Group | null = null;
   function pageMesh() {
     const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d')!;
@@ -866,7 +987,7 @@ export function buildPlay(o: PlayOpts) {
       // scene the half-made line goes white where, and at the size, the rest of what he made was settled: small, out to his side
       if (settled) { const to = settleSpot(settledN); c.root.position.set(to.x, g() + .12, to.z); c.root.scale.setScalar(.32); settledN++; }
       else c.root.position.set(z.x - Math.sin(y) * 1.6, z.y + .6, z.z - Math.cos(y) * 1.6);
-      root.add(c.root); c.tick(.3, o.camera, 0); c.whiten(1); c.freeze(true); frozen.push({ obj: c.root, c });
+      root.add(c.root); c.tick(.3, o.camera, 0); c.whiten(1); c.freeze(true); frozen.push({ obj: c.root, c, half: true /* (task SB3) */ });
       o.line.close(false);
     }
     const newest = things.filter(t => !t.gone).slice(-1)[0];
@@ -983,10 +1104,10 @@ export function buildPlay(o: PlayOpts) {
     for (const w of words) if (!met.has(w)) { borrowed.set(w, BORROW_LIFE); flyWord(w, from, '#d79bff'); } else metCount.set(w, (metCount.get(w) ?? 0) + 1);
     later(3.4, () => bark(fill(PLAY_LINES.heard, { w: words.find(w => !met.has(w)) ?? words[0] }), 2.6));
   }
-  const flying: { m: T.Mesh; from: T.Vector3; t: number; slow?: boolean }[] = [], tmp3 = new T.Vector3();
+  const flying: { m: T.Mesh; from: T.Vector3; t: number; slow?: boolean; aside: number /* (task SB3) */ }[] = [], tmp3 = new T.Vector3();
   // (round 2, AV1 #4: the word got back from the page) `slow`: it rises off the page large on a dark backing, hangs a moment
   // where it can be read, then goes into him
-  function flyWord(w: string, from: T.Vector3, col: string, slow = false) { const gl = glyph(w, { height: slow ? .46 : .3, color: col, intensity: slow ? 2.4 : 2, backing: slow }); gl.position.copy(from); root.add(gl); flying.push({ m: gl, from: from.clone(), t: 0, slow }); }
+  function flyWord(w: string, from: T.Vector3, col: string, slow = false) { const gl = inked(glyph(w, { height: slow ? .46 : .3, color: col, intensity: slow ? 1.7 : 2, backing: false })); gl.position.copy(from); root.add(gl); flying.push({ m: gl, from: from.clone(), t: 0, slow, aside: nv.copy(from).project(o.camera).x > 0 ? -1 : 1 }); }   // (task SB3, ZN1-D3: a word of light, not a card of dark glass; `aside`: the side of the picture with more room)
 
   // the places words are met: signs (a painted board), touchables (the thing itself), voices (a person)
   const sources: { s: PlaySource; done: boolean; obj: T.Object3D | null; at: T.Vector3; word: T.Mesh | null; anim: ((t: number) => void) | null }[] = [];
@@ -1122,11 +1243,16 @@ export function buildPlay(o: PlayOpts) {
     const latch = new T.Mesh(new T.BoxGeometry(.5, .08, .08), pale); latch.position.set(w - .5, 1.3, -.1); leaf.add(latch);
     gr.userData.leaf = leaf; gr.position.y = g(); root.add(gr); return gr;
   }
-  /** `quiet`: only a right answer counts, nothing is refused or marked */
+  /** (task PL1, CR3a-01, 02) the gap is behind the door: until the door is open nothing is asked there, neither letters nor things */
+  const reached = (P: typeof problems[number]) => P.p.id !== 'gap' || !!problems.find(x => x.p.id === 'door')?.solved;   // (task PL1)
+  /** (task PL1, CR3a-10) what a thing does at a place, a step of the game's own clock at a time (they ran at the screen's rate, and through a pause); `step` says when it is over */
+  const moves: { t: Thing; m: Member; k: number; step: (k: number) => boolean }[] = [];   // (task PL1)
+  function tickMoves(dt: number) { for (const V of [...moves]) { V.k += dt; if (V.t.gone || V.m.body.frozen || riding?.m === V.m || V.step(V.k)) moves.splice(moves.indexOf(V), 1); } }   // (task PL1)
+  /** (task PL1) what he has just made, said or changed is asked: a right answer opens the place, a wrong one is seen to try */
   function checkProblems(t: Thing) {
     if (shutIn()) return;   // (task TS1, AV4 B09: the dark was solved through the closed shell) nothing beyond the shell hears him yet
     for (const P of problems) {
-      if (P.solved || t.gone) continue;
+      if (P.solved || t.gone || !reached(P) /* (task PL1) */) continue;
       const near = t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius) || o.zip().distanceTo(new T.Vector3(P.p.at[0], o.zip().y, P.p.at[2])) < P.p.reach;
       if (!near) continue;
       const ans = P.p.answers.find(a => meets(t.props, a.when, t.facts));
@@ -1144,11 +1270,18 @@ export function buildPlay(o: PlayOpts) {
   let struckAt = -99; const struck = new Set<Thing>();
   const mayStrike = (first: boolean) => !(o.guide.barking || o.guide.speakingAt().length) && clock - struckAt > (first ? 1.5 : PIECE_TRAP.strike);
   function strikeShut(at: T.Vector3, f: number, first: boolean) { if (!mayStrike(first)) return false; struckAt = clock; sfx.bellAt(f, .45); trap.hear(at); return true; }
-  /** (task LN1, TS3-D6) a place is answered by what he says or changes there (checkProblems), not by what was left standing before he came */
+  /** (task LN1, TS3-D6) a bell left standing in the shell does not strike at the places outside by itself: he has to act on it, or make another there.
+   *  (task PL1, CR3a-06, the supervisor's decision) a light is another matter: it shines whether he does anything or not, so one still standing by
+   *  the dark is a right answer when he comes up to the dark (`shining`, asked in tickProblems) */
   const leftIn = new WeakSet<Thing>();
+  function shining(P: typeof problems[number]): boolean {   // (task PL1)
+    for (const t of things) { if (t.gone || !t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius)) continue;   // (task PL1)
+      const ans = P.p.answers.find(a => (a.when.lights !== undefined || a.when.burns !== undefined) && meets(t.props, a.when, t.facts)); if (ans) { solve(P, ans.how, t, ans.line); return true; } }   // (task PL1)
+    return false;   // (task PL1)
+  }
   function strikeOpen(t: Thing) {
     if (phase !== 'words' || heldShut || leftIn.has(t)) return;
-    for (const P of problems) { if (P.solved || !t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius)) continue;
+    for (const P of problems) { if (P.solved || !reached(P) /* (task PL1) */ || !t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius)) continue;
       const ans = P.p.answers.find(a => a.when.rings !== undefined && meets(t.props, a.when, t.facts)); if (ans) solve(P, ans.how, t, ans.line); return; }
   }
   function missing(t: Thing, answers: { when: Record<string, number> }[]) {
@@ -1158,8 +1291,9 @@ export function buildPlay(o: PlayOpts) {
     return best;
   }
   // a span too short for the gap: it reaches out over the drop and sags, then falls back
-  function sag(t: Thing) { const m = t.members[0]; m.body.mode = 'owned'; const from = m.holder.position.clone(), to = new T.Vector3(2.5, g() - .4, -12.6); let k = 0;
-    const step = () => { k += 1 / 60; const e = Math.min(1, k / .8); m.holder.position.lerpVectors(from, to, e); m.holder.rotation.z = -Math.max(0, k - .8) * .5; if (k < 2.2) requestAnimationFrame(step); else { m.holder.rotation.z = 0; m.holder.position.copy(from); m.body.mode = 'ground'; } }; step(); sfx.thud(); }
+  function sag(t: Thing) { const m = t.members[0]; if (moves.some(V => V.m === m)) return; m.body.mode = 'owned'; const from = m.holder.position.clone(), to = new T.Vector3(2.5, g() - .4, -12.6);   // (task PL1)
+    moves.push({ t, m, k: 0, step: k => { const e = Math.min(1, k / .8);   // (task PL1)
+      m.holder.position.lerpVectors(from, to, e); m.holder.rotation.z = -Math.max(0, k - .8) * .5; if (k < 2.2) return false; m.holder.rotation.z = 0; m.holder.position.copy(from); m.body.mode = modeOf(t); return true; } }); sfx.thud(); }   // (task PL1)
   function solve(P: typeof problems[number], how: string, t: Thing, line: string) {
     P.solved = true; P.how = how; solvedCount++; solvedAt = clock; /* (task LN1) */ signs.worked(); holdTongues(6, new T.Vector3(P.p.at[0], g() + 1.8, P.p.at[2])); /* (task GI1) */ later(.8, () => bark(line, 3));
     if (how === 'latch' || how === 'slip') later(1.15, () => sfx.latch());
@@ -1169,7 +1303,7 @@ export function buildPlay(o: PlayOpts) {
     if (P.p.id === 'door' && (how === 'latch' || how === 'slip')) {
       // it goes over (or under) and the latch lifts from the far side
       const m = t.members[0]; m.body.mode = 'owned'; const from = m.holder.position.clone(), to = new T.Vector3(P.p.at[0], g() + (how === 'latch' ? 2.9 : .1), P.p.at[2] - 1.2);
-      let k = 0; const step = () => { k += 1 / 60; m.holder.position.lerpVectors(from, to, Math.min(1, k / 1.2)); if (k < 1.2) requestAnimationFrame(step); else { m.body.mode = (t.props.flies ?? 0) >= .5 ? 'hover' : 'ground'; m.body.home.copy(to); } }; step();
+      moves.push({ t, m, k: 0, step: k => { m.holder.position.lerpVectors(from, to, Math.min(1, k / 1.2)); if (k < 1.2) return false; m.body.mode = (t.props.flies ?? 0) >= .5 ? 'hover' : 'ground'; m.body.home.copy(to); return true; } });   // (task PL1)
     }
     if (P.p.id === 'gap') crossGap(t, how);
   }
@@ -1205,8 +1339,9 @@ export function buildPlay(o: PlayOpts) {
     const z = o.zip();
     for (const P of problems) {
       if (P.solved) continue;
-      const d = Math.hypot(z.x - P.p.at[0], z.z - P.p.at[2]);
-      if (signs.comes(P.p.id, !!(d < (P.p.id === 'gap' ? 1.6 : 2.2) && (P.p.id !== 'gap' || problems.find(x => x.p.id === 'door')?.solved)), d)) { if (P.stopSaid < 0) bark(PLAY_LINES[P.p.stop], 2.6); P.stopSaid = clock; if (P.p.id === 'door') { sfx.knock(.6); doorShake = .3; } }   // (task GI1: his line about it once; the door answers his hand each time he comes back to it)
+      const d = Math.hypot(z.x - P.p.at[0], z.z - P.p.at[2]), here = d < (P.p.id === 'gap' ? 1.6 : 2.2) && reached(P);   // (task PL1)
+      if (here && !heldShut && shining(P)) continue;   // (task PL1, CR3a-06)
+      if (signs.comes(P.p.id, here, d)) { if (P.stopSaid < 0) bark(PLAY_LINES[P.p.stop], 2.6); P.stopSaid = clock; if (P.p.id === 'door') { sfx.knock(.6); doorShake = .3; } }   // (task GI1: his line about it once; the door answers his hand each time he comes back to it)
     }
   }
 
@@ -1283,7 +1418,7 @@ export function buildPlay(o: PlayOpts) {
     if (riding || !fanGlyphs.size) return;
     const r = o.host.getBoundingClientRect();
     let best: string | null = null, bd = 36;
-    for (const [k, m] of fanGlyphs) { pv.copy(m.position).project(o.camera); if (pv.z > 1) continue; const x = r.left + (pv.x * .5 + .5) * r.width, y = r.top + (-pv.y * .5 + .5) * r.height, d = Math.hypot(e.clientX - x, e.clientY - y); if (d < bd) { bd = d; best = k; } }
+    for (const [k, m] of fanGlyphs) { if (!m.visible) continue; /* (task PL1, CR3a-07: a word he could not see took his tap) */ pv.copy(m.position).project(o.camera); if (pv.z > 1) continue; const x = r.left + (pv.x * .5 + .5) * r.width, y = r.top + (-pv.y * .5 + .5) * r.height, d = Math.hypot(e.clientX - x, e.clientY - y); if (d < bd) { bd = d; best = k; } }
     if (!best) return;
     e.stopPropagation(); e.preventDefault();
     const [row, a, b] = best.split(':');
@@ -1330,8 +1465,8 @@ export function buildPlay(o: PlayOpts) {
       const to = x - b[0] < b[2] - x && b[0] - w > .05 ? b[0] - w : b[2] + w; nv.x = to * 2 - 1; p.copy(nv.unproject(c)); return; }
   }
   function tickFlares(dt: number) {
-    for (const f of [...flares]) { f.t += dt; const p = f.at(); f.m.position.set(p.x, p.y + .8 + f.t * .06, p.z); besideSigns(f.m.position); f.m.scale.setScalar(.95 /* (task GI1: rarer, and clear of the thing, large enough to read; was .62) */ * (1 + Math.sin(f.t * 12) * .25 * Math.exp(-f.t * 1.5)));
-      (f.m.material as T.SpriteMaterial).opacity = Math.max(0, Math.min(1, (3.6 - f.t) / .8)) * (.75 + .25 * Math.sin(f.t * 7)); if (f.t > 3.6) { f.m.removeFromParent(); (f.m.material as T.Material).dispose(); flares.splice(flares.indexOf(f), 1); } }
+    for (const f of [...flares]) { f.t += dt; const p = f.at(); f.m.position.set(p.x, p.y + .8 + f.t * .06, p.z); besideSigns(f.m.position); f.m.scale.setScalar(Math.max(.95 /* (task GI1: rarer, and clear of the thing, large enough to read; was .62) */, .24 * f.m.position.distanceTo(o.camera.position) * Math.tan((o.camera as T.PerspectiveCamera).fov * Math.PI / 360) /* (task SB3, LN1-D5: never under an eighth of the picture's height) */) * (1 + Math.sin(f.t * 12) * .25 * Math.exp(-f.t * 1.5)));
+      (f.m.material as T.SpriteMaterial).opacity = Math.max(0, Math.min(1, (3.6 - f.t) / .8)) * (.88 + .12 /* (task SB3) */ * Math.sin(f.t * 7)); if (f.t > 3.6) { f.m.removeFromParent(); (f.m.material as T.Material).dispose(); flares.splice(flares.indexOf(f), 1); } }
   }
   const topOf = (t: Thing) => () => { const m = t.members[0]; return m.holder.position.clone().setY(Math.min(g() + 2.1, m.holder.position.y + Math.max(.6, m.body.height))); };
 
@@ -1362,12 +1497,15 @@ export function buildPlay(o: PlayOpts) {
   }
   function makeRow(row: RowPiece[]) {
     const r = readRow(row); sayGen++;
+    if (phase === 'all' && (r.head || (lastMade && !lastMade.gone))) api.onSaid?.(row.map(p => p.word).join(' '));   // (task PL1, CR3a-05: after the seal a making with the wheel was not heard as his first words)
+    inRow = true;   // (task PL1)
     if (r.head) { if (isThing(r.head)) { const fr = readFree(o.spec, [...r.modWords, r.head].join(' '), { known: allKnown }); if (fr.thing) makePainted(fr, r.head, r.mods); else makeCreature(r.head, r.mods); } else makeCreature(r.head, r.mods); }
-    const t = lastMade; if (!t || t.gone) return null;
+    const t = lastMade; if (!t || t.gone) { inRow = false; return null; }   // (task PL1)
     for (const [k, x] of Object.entries(r.lend)) t.props[k] = Math.max(t.props[k] ?? 0, x);
     if (r.lenders.length) t.label = [...r.lenders, t.label].join(' ');
     for (const a of r.acts) act(a);
-    if (phase === 'words') checkProblems(t); if (pageState === 'loose') checkPage(t);
+    inRow = false; const ask = () => { if (phase === 'words') checkProblems(t); if (pageState === 'loose') checkPage(t); };   // (task PL1, CR3a-04)
+    if (r.acts.length) later(.8, ask); else ask();   // (task PL1: asked once; what swells or multiplies is seen to first)
     return { t: t as unknown as RowThing, head: r.head, lenders: r.lenders };
   }
   function rowGhost(row: RowPiece[]) {
@@ -1390,14 +1528,23 @@ export function buildPlay(o: PlayOpts) {
   shutIn = () => trap.shut;
   if (params.get('ag1') === 'trap') later(1.5, () => { lose(); trap.close(); });   // (test: the loss and the trap, no scene)
 
+  /** (task CM2) for a talk's lens: a thing to touch (the old bell by the pool's bed) or a made thing on the ground stands on its line, or right by it: the talk by the
+   *  gardener was seen through the old bell's roof. (What stands by the person at the line's far end is theirs, not in the way.) */
+  const barsLens = (from: T.Vector3, to: T.Vector3) => { const ax = to.x - from.x, az = to.z - from.z, L2 = ax * ax + az * az || 1;
+    const on = (p: T.Vector3, r: number) => { const u = Math.max(0, Math.min(1, ((p.x - from.x) * ax + (p.z - from.z) * az) / L2)); return u < .75 && Math.hypot(from.x + ax * u - p.x, from.z + az * u - p.z) < r; };
+    return sources.some(S => S.s.kind === 'touch' && !!S.obj?.visible && on(S.at, 1.3)) || things.some(t => !t.gone && !airy(t.props) && t.members.some(m => { const r = sizeAt(m).r; return r < 2.5 && on(m.holder.position, r + .3); })); };
   const api = {
-    frameMaking, /** (task HT1) the lens's own moves; `lensBack`: once a step, before the game's camera moves */ glide, crowdGoes: () => { const c = o.camera; crowd.keep(o.zip(), c.position.clone(), c.getWorldDirection(new T.Vector3())); }, lensBack: () => glide.back(), clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
+    barsLens, barred /* (task CM2; the second for its probe) */, frameMaking, /** (task HT1) the lens's own moves; `lensBack`: once a step, before the game's camera moves */ glide, crowdGoes: () => { const c = o.camera; crowd.keep(o.zip(), c.position.clone(), c.getWorldDirection(new T.Vector3())); }, lensBack: () => glide.back(), clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
     get framingLetters() { return !!detail?.letters; },
+    /** (task PL1, P09) the lens is showing what he made first, or on its way back from it; `leaveShot`: it need not */ get makingShot() { return phase === 'all' && !regained && madeCount > 0 && (!!detail?.thing || glide.active); }, leaveShot,   // (task PL1)
     root, world, get phase() { return phase; }, pieces, trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: pageState, at: pagePos.toArray().map(v => +v.toFixed(2)), ground: groundPage && pageState === 'ground' ? groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
     get met() { return [...met]; }, get borrowed() { return [...borrowed.entries()]; },
     get problems() { return problems.map(P => ({ id: P.p.id, solved: P.solved, how: P.how })); },
-    get riding() { return !!riding; },
+    /** (task TS4) the letters of the word that fell last loosen upward, together, and are gone: what they spelled is about to stand */
+    takeUp() { const last = Math.max(...blocks.blocks.map(b => b.row ?? 0)), bs = blocks.blocks.filter(b => (b.row ?? 0) === last); if (!bs.length) return false; const mid = bs.reduce((v, b) => v.add(b.m.position), new T.Vector3()).divideScalar(bs.length);   // (task TS4)
+      blocks.lay(bs, bs.map(b => b.m.position.clone().lerp(mid, .3).setY(b.m.position.y + 1.05))); bs.forEach((b, i) => { b.life = Math.min(b.life, b.age + 1 + i * .08); }); return true; },   // (task TS4)
+    get riding() { return !!riding; }, endRide, /* (task PL1) */
     get blocks() { return blocks.blocks.map(b => [b.ch, +b.m.position.x.toFixed(2), +b.m.position.y.toFixed(2), +b.m.position.z.toFixed(2)]); }, get standing() { return standY; }, get hopping() { return !!hop; },
     get fan() { return [...fanGlyphs.keys()]; }, openLine: () => o.line.open(), closeLine: () => o.line.close(false), tapFan(key: string) { const m = fanGlyphs.get(key); if (!m) return false; const r = o.host.getBoundingClientRect(); pv.copy(m.position).project(o.camera); onDown({ clientX: r.left + (pv.x * .5 + .5) * r.width, clientY: r.top + (-pv.y * .5 + .5) * r.height, stopPropagation() {}, preventDefault() {} } as unknown as PointerEvent); return true; },
     /** (task LN1) keep the words he could say back for `s` seconds, or until a letter is typed */ holdFan(s: number) { fanHold = clock + s; },
@@ -1424,9 +1571,10 @@ export function buildPlay(o: PlayOpts) {
       clock += dt; glideDt += dt; if ((window as any).__vlFilm?.playing) crowd.note(); fx.tick(dt);   // (glideDt: task HT1)
       for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); runGen = e.gen; e.fn(); runGen = null; }
       const z = o.zip();
-      // (task LN1, CR2-02) what he made in the closed shell is asked once the shell has gone: a right answer still standing there counts
+      // (task LN1, CR2-02; task PL1) what he made in the closed shell is not asked when the shell goes: the dark would clear before he had met it.
+      // A light still standing there answers when he comes up to the dark (`shining`); a bell does not ring itself (`leftIn`) (task PL1)
       if (trap.shut) heldShut = true; else if (heldShut && phase === 'words' && trap.state !== 'opening') { heldShut = false; for (const t of things) leftIn.add(t); }   // (task LN1, TS3-D6: the bell that opened the shell cleared the dark before he had met it) what stood in the shell does not answer the places outside by itself
-      world.tick(dt, z); tickPlaces(dt); tickSight(dt);   // (task LN1)
+      world.tick(dt, z); tickPlaces(dt); tickSight(dt); tickLow(dt) /* (task CM2) */; tickMoves(dt);   // (task LN1) (tickMoves: task PL1)
       for (const t of things) {
         if (t.gone) continue; t.t += dt;
         for (const m of t.members) {
@@ -1437,23 +1585,24 @@ export function buildPlay(o: PlayOpts) {
           if (trap.shut && m === t.members[0] && (t.props.rings ?? 0) >= .5 && t.t > .9 && !m.body.frozen && strikeShut(m.holder.position.clone().setY(m.holder.position.y + .5), 392 + (t.word.length % 5) * 60, !struck.has(t))) { struck.add(t); m.creature?.pulse(); }
         }
       }
-      for (const f of frozen) f.c?.tick(0, o.camera, 0);
+      for (const f of frozen) { f.c?.tick(0, o.camera, 0); if (f.half) f.obj.visible = !o.host.classList.contains('cutscene'); }   // (task SB3, W15: in the scene its few pale letters peeped up from the edge of Mira's picture; it is there to be found after)
       if (riding) tickRide(dt);
       if (hop) tickHop(dt);
       // letter blocks: pushed by his walk, and he stands on one he steps onto
       blocks.tick(dt, { at: z, vx: (z.x - lastZ.x) / Math.max(dt, 1e-4), vz: (z.z - lastZ.z) / Math.max(dt, 1e-4), feet: standY ?? g() });
       if (!riding && !hop) { const top = blocks.standAt(z.x, z.z, standY ?? g()); if (top !== null && top > g() + .05) { if (standY !== top) { if (standY === null) blocks.press(z.x, z.z); standY = top; o.lift(top); } } else if (standY !== null) { standY = null; o.lift(g()); } }
-      tickPage(dt);
+      tickPage(dt); dressPage(dt);   // (dressPage: task PL1)
       // a carrying or flying thing he walks onto takes him for a ride (the ride act, without a word)
-      if (!riding && phase === 'all') for (const t of things) { if (t.gone || (t.props.carries ?? 0) < .5 || t.t < 1.5) continue; const m = t.members[0]; if (m.body.mode === 'owned') continue; const d = Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z); if (d < Math.max(.6, m.body.radius * .7) && Math.abs(m.holder.position.y - g()) < .6) { startRide(t); break; } }
+      if (!riding && phase === 'all') for (const t of things) { if (t.gone || (t.props.carries ?? 0) < .5 || t.t < 1.5) continue; const m = t.members[0]; if (m.body.mode === 'owned') continue; const d = Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z); if (m === setDown) { if (d > 1.6 + m.body.radius) setDown = null; continue; } /* (task PL1) */ if (d < Math.max(.6, m.body.radius * .7) && Math.abs(m.holder.position.y - g()) < .6) { startRide(t); break; } }
       // loose letters: his feet kick them
       const vx = (z.x - lastZ.x) / Math.max(dt, 1e-4), vz = (z.z - lastZ.z) / Math.max(dt, 1e-4); lastZ.copy(z);
       loose.tick(dt, { at: z, vx, vz });
       for (const f of [...flying]) if (f.slow) { f.t += dt; const up = Math.min(1, f.t / .7), go = Math.max(0, Math.min(1, (f.t - 1.9) / .8)), e1 = up * up * (3 - 2 * up), e2 = go * go;
-        const hang = tmp3.copy(f.from).setY(f.from.y + 1.25 + Math.sin(f.t * 2) * .04), to = z.clone().setY(z.y + 1.25);
-        f.m.position.copy(f.from).lerp(hang, e1).lerp(to, e2); f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar((.6 + .4 * e1) * (1 - .75 * e2));
+        const hang = tmp3.copy(f.from).setY(f.from.y + 1.25 + Math.sin(f.t * 2) * .04).addScaledVector(nu.set(1, 0, 0).applyQuaternion(o.camera.quaternion), f.aside * .85) /* (task SB3: beside him, not between him and the lens) */, to = z.clone().setY(z.y + 1.25);
+        f.m.position.copy(f.from).lerp(hang, e1).lerp(to, e2); f.m.quaternion.copy(o.camera.quaternion); setHolo(f.m.material as T.Material, { opacity: signs.byLens(f.m, o.camera.position, (.6 + .4 * e1) * (1 - .75 * e2)) });   // (task SB3)
         if (go >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); fx.burst(to, 5, .5, '#ffd36b'); /* (task GI1: was 12) */ } }
-      for (const f of [...flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); /* (task GI1) it goes in; no sparks */ } }
+      for (const f of [...flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); setHolo(f.m.material as T.Material, { opacity: signs.byLens(f.m, o.camera.position, 1 + Math.sin(k * Math.PI) * .3) }); /* (task SB3, CM1-D2: never large in the lens) */ if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); /* (task GI1) it goes in; no sparks */ } }
+      lettersInSight();   // (task SB3)
       inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt); pieces.tick(dt); trap.tick(dt);   // (task AG1)
       if (inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
       tickSources(dt); tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFurl(dt); /* (task WL1) */ tickFolk(); tickProblems(dt); tickFan(dt); tickFlares(dt); tickLostWord(); tickKinds(dt);

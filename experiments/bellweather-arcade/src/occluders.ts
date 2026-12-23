@@ -80,6 +80,14 @@ const NEAR_FIGURE = 3;
 const PERSON = { over: [.2, .06], lens: [.1, .065], front: [.2, .13], secs: .22, hold: .6 };
 const zr: Rect = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0 }, fr: Rect = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0 };
 
+/** (task CM2, SM1-D6) somebody beside or behind the lens is not in the picture, though the plane test above calls them endless: they were taken away unseen and
+ *  came back in plain sight as the view turned to them. They are there or gone by how near they are (m, across the ground), as the lens would find them on turning */
+const BESIDE = { out: 2.3, back: 2.7 }, fwd = new T.Vector3();
+function beside(p: T.Vector3, halfW: number, camera: T.Camera) {
+  const c = camera as T.PerspectiveCamera; if (!c.isPerspectiveCamera) return false; camera.getWorldDirection(fwd);
+  const dx = p.x - camPos.x, dz = p.z - camPos.z, a = Math.atan2(dx, dz) - Math.atan2(fwd.x, fwd.z), d = Math.max(.05, Math.hypot(dx, dz));
+  return d > halfW && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) - Math.atan2(halfW, d) > Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect) + .06;
+}
 /** (task SM1) a person who is gone is not drawn at all, nor their shadow; one whose materials do not fade goes in one step half way */
 function whole(f: Fader) {
   const gone = f.o < (f.mats.length ? .02 : .5); if (gone === !!f.hid) return;
@@ -136,13 +144,14 @@ export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector
       if (cover > c0) want = Math.min(want, 1 - (f.dither ? .84 : .75) * T.MathUtils.smoothstep(cover, c0, c1));
     }
     // (task SM1, LN1-D3) nearer than him and cut off by the picture's foot: a head or two at the bottom of the first making's shot, with nothing under them
-    if ((near || making) && f.dither && fr.depth < zr.depth && fr.y0 < -1.15 && fr.y1 > -1 && fr.x1 > -1 && fr.x0 < 1 && (fr.y1 + 1) / (fr.y1 - fr.y0) < (f.out ? .62 : .54)) want = 0;
+    // (task CM2: of a directed shot in the play only. In the walk it took whole people away 3.7 m off, in plain sight, as he went past them)
+    if (!near && making && f.dither && fr.depth < zr.depth && fr.y0 < -1.15 && fr.y1 > -1 && fr.x1 > -1 && fr.x0 < 1 && (fr.y1 + 1) / (fr.y1 - fr.y0) < (f.out ? .62 : .54)) want = 0;
     // A directed close-up can put the actor in front of the player on purpose.
     if (f.root.userData.shotSubject || scene && f.dither) { f.o = want = 1; f.out = false; }
     if (!Number.isFinite(want)) want = 1;
     if (f.dither && !f.root.userData.shotSubject && !scene) {   // (task SM1) a person: there, or not there; never resting between
-      const n = f.out ? 1 : 0, out = want === 0 || over > PERSON.over[n] || byLensC > PERSON.lens[n] || front > PERSON.front[n]; f.held = (f.held ?? 9) + dt;
-      if (out !== !!f.out && (f.held > PERSON.hold || want === 0)) { f.out = out; f.held = 0; }
+      const n = f.out ? 1 : 0, off = beside(P, f.halfW, camera) /* (task CM2) */, out = off ? Math.hypot(P.x - camPos.x, P.z - camPos.z) < (f.out ? BESIDE.back : BESIDE.out) : want === 0 || over > PERSON.over[n] || byLensC > PERSON.lens[n] || front > PERSON.front[n]; f.held = (f.held ?? 9) + dt;
+      if (out !== !!f.out && (off || f.held > PERSON.hold || want === 0)) { f.out = out; f.held = off ? 9 : 0; if (off) f.o = out ? 0 : 1; }   // (task CM2: off the picture, at once)
       want = f.out ? 0 : 1; f.o = T.MathUtils.clamp(f.o + Math.sign(want - f.o) * dt / PERSON.secs, Math.min(f.o, want), Math.max(f.o, want));
     } else f.o += (want - f.o) * Math.min(1, dt * 8);
     f.want = want; if (!Number.isFinite(f.o)) f.o = want;

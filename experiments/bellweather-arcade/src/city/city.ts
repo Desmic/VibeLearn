@@ -483,7 +483,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     const isleStats: Record<string, number> = {}, fallGeos: T.BufferGeometry[] = [], mistGeos: T.BufferGeometry[] = [];
     const isleRims = new Map<string, [number, number][]>(), rimIsles: { kind: string; m: T.Matrix4; scale: number }[] = [];
     const levelled = (geo: T.BufferGeometry, p: CityFreeIsle, top: number) => { const [kx, ky, kz] = sc3(p.scale), W = INWARD_WAY, m = new T.Matrix4().compose(new T.Vector3(p.at[0], p.at[1] - top * ky, p.at[2]), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), p.yaw), new T.Vector3(kx, ky, kz));   // (task CM1)
-      return pressFlat(geo, m, { ...W.level, circles: [...W.path, ...W.path2, ...W.beyond, ...W.level.ends, [...W.seal.centre, W.seal.r], [...W.seal.at, 1.6], [...W.pool.at, W.pool.rim]], hollow: [[...W.pool.at, W.pool.r + .1]] }); };
+      return pressFlat(geo, m, { ...W.level, circles: [...W.path, ...W.path2, ...W.beyond, ...W.level.ends, [...W.seal.centre, W.seal.r], [...W.seal.at, 1.6], [...W.pool.at, W.pool.rim + .6 /* (task CM2, CM1-D5: long triangles that end past the rim still stood .15 m over it) */]], hollow: [[...W.pool.at, W.pool.r + .1]] }); };
     for (const [k, m] of isleLoaded) {
       const g = CITY_GEN_ISLES[k], mat = isleMats.get(k)!, geo = genGeometry(m, KEEP[mat.name]); if (!geo) continue;
       pieces.set(`city-gen-${k}`, [{ geo, mat: mat.name }]);

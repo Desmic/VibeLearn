@@ -62,6 +62,10 @@ const GONE = new T.Vector3(0, 30, 46);
 /** (task GI1) something has just opened: for a few seconds nobody passing by starts a line, and those near turn their eyes to it */
 const opened = { until: 0, at: new T.Vector3() };
 export const holdTongues = (secs: number, at: T.Vector3) => { opened.until = performance.now() + secs * 1000; opened.at.copy(at); };
+/** (task SB3, D1222-32: people walked in front of a word just after it fell) while a fallen word is being read, whoever would step between the eye and its
+ *  letters stops short and looks at them too; asked for anew every frame it holds */
+const sight = { until: 0, eye: new T.Vector3(), a: new T.Vector3(), b: new T.Vector3() };
+export const keepSight = (eye: T.Vector3, a: T.Vector3, b: T.Vector3) => { sight.until = performance.now() + 300; sight.eye.copy(eye); sight.a.copy(a); sight.b.copy(b); };
 const watching = (p: { root: T.Object3D }) => performance.now() < opened.until && Math.hypot(p.root.position.x - opened.at.x, p.root.position.z - opened.at.z) < 14 ? opened.at : null;
 
 export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true, opts: LifeOptions) {
@@ -140,8 +144,11 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   // (probes, task AN5 r2) one by key; every stroller's next wave due at once (the next who passes someone waves)
   (window as unknown as { __vlLife?: unknown }).__vlLife = { person: (k: string) => byKey.get(k) ?? null, wave: () => { for (const k of waveRest.keys()) waveRest.set(k, 0); waveRest.clear(); for (const s of strollers) waveRest.set(s.p, 0); } };
   const att = new Map<Townsperson, Att>(), rr = (r: [number, number]) => r[0] + Math.random() * (r[1] - r[0]);
+  /** (task SB3, D1222-32) would someone at (x, z) stand between the eye and the letters, or on them? */
+  const inSight = (x: number, z: number) => { if (performance.now() > sight.until) return false; const E = sight.eye, mx = (sight.a.x + sight.b.x) / 2 - E.x, mz = (sight.a.z + sight.b.z) / 2 - E.z, L = Math.hypot(mx, mz) || 1, ux = mx / L, uz = mz / L;
+    const t = (x - E.x) * ux + (z - E.z) * uz, off = Math.abs((x - E.x) * uz - (z - E.z) * ux), half = Math.abs((sight.b.x - sight.a.x) * uz - (sight.b.z - sight.a.z) * ux) / 2; return t > 0 && t < L + .8 && off < half * Math.min(1, t / L) + .65; };
   // Strollers keep to open ground away from the route; they pause to greet.
-  const strollers: { p: Townsperson, a: T.Vector3, b: T.Vector3, speed: number, u: number, g: Greeter, walk?: { clip: string; pace: number; on: boolean } }[] = [];
+  const strollers: { p: Townsperson, a: T.Vector3, b: T.Vector3, speed: number, u: number, g: Greeter, walk?: { clip: string; pace: number; on: boolean }; reads?: boolean /* (task SB3) */ }[] = [];
   const stroll = (seed: number, a: [number, number], b: [number, number], speed: number, u: number, key: string) => {
     const lines = LINES[key];
     const p = buildFolkPerson(key, seed, opts.clips, { shadow: false }) ?? buildTownsperson(seed, opts.clips, opts.kit); p.setBase('Stroll'); root.add(p.root); folk.push(p);
@@ -258,6 +265,16 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     a.base -= dt; if (a.base < -rr([3, 6])) a.base = rr([4, 9]);
     const w = a.base > 0 ? rest() : null; p.lookAt(w ? attHead.copy(w) : null);
   }
+  /** (task TS4, TS2-D2, D6, TS3-D5) one walking comes to the edge of a place people keep out of: they stop short of it, look at it a while, and go back the way
+   *  they came; one who is in it already turns and leaves. True while they stand */
+  const shy = new Map<Townsperson, number>(), shyAt = new T.Vector3();   // (task TS4)
+  const shyOf = (s: typeof strollers[number], c: { at: T.Vector3; r: number }, dt: number) => {   // (task TS4)
+    const place = (u: number) => { const y = u % 2, f = y < 1 ? y : 2 - y; shyAt.lerpVectors(s.a, s.b, f * f * (3 - 2 * f)); return Math.hypot(shyAt.x - c.at.x, shyAt.z - c.at.z); };   // (task TS4)
+    const back = () => { shy.delete(s.p); s.p.lookAt(null); s.u = 2 * Math.floor(s.u / 2) + 2 - (s.u % 2); };   // (task TS4) (the same spot, walked the other way)
+    const w = shy.get(s.p); if (w !== undefined) { if (w > dt) { shy.set(s.p, w - dt); return true; } back(); return false; }   // (task TS4)
+    const now = place(s.u), next = place(s.u + .02); if (next >= c.r || next >= now) return false;   // (task TS4)
+    if (now < c.r - .4) { back(); return false; } shy.set(s.p, rr([4, 8])); s.p.lookAt(new T.Vector3(c.at.x, 1.4, c.at.z)); return true;   // (task TS4)
+  };   // (task TS4)
   const tick = (dt: number, reduced: boolean, zip?: { pos: T.Vector3, speed: number }) => {
     t += dt; seatTick();
     // (AN4 second pass) how fast he goes, from where he is (his own speed is the stick's; carried or set, he moves too)
@@ -300,16 +317,22 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
         waveRest.set(s.p, rr(PASS_WAVE.rest)); root.userData.waves = ++waves; root.userData.lastWave = [s.p.root.position.clone(), q.root.position.clone()]; break; }
     }
     // strollers advance unless greeting
+    const clear = root.userData.clear as { at: T.Vector3; r: number } | null | undefined;   // (task TS4) a place people keep out of (first-run.ts: the thin place, while he is shut in)
     for (const s of strollers) {
-      const greeting = s.g.timer >= 0 || !!alarm || after;
-      if (!greeting && !reduced) s.u += dt * s.speed / s.a.distanceTo(s.b);
+      // (task SB3) the next stride (.35 m ahead) would put them before the letters: they stop and read; one already there walks on out of it, though the Warden's passing had them standing
+      const ease = (u: number) => { const c = u % 2, k = c < 1 ? c : 2 - c; return k * k * (3 - 2 * k); }, len = s.a.distanceTo(s.b), put = (u: number) => inSight(s.a.x + (s.b.x - s.a.x) * ease(u), s.a.z + (s.b.z - s.a.z) * ease(u));
+      const aside = !alarm && put(s.u), greeting = (s.g.timer >= 0 || !!alarm || after) && !aside;   // (task SB3)
+      const paused = !greeting && !!clear && shyOf(s, clear, dt);   // (task TS4)
+      const reads = !greeting && !paused && !alarm && !put(s.u) && put(s.u + .35 / len); if (reads !== !!s.reads) { s.reads = reads; s.p.lookAt(reads ? new T.Vector3().addVectors(sight.a, sight.b).multiplyScalar(.5) : null); }
+      if (!greeting && !reduced && !paused /* (task TS4) */ && !reads) s.u += dt * s.speed / len;
       const cyc = s.u % 2, f = cyc < 1 ? cyc : 2 - cyc, e = f * f * (3 - 2 * f);
       s.p.root.position.lerpVectors(s.a, s.b, e);
-      const moving = greeting ? 0 : Math.min(1, Math.min(f, 1 - f) * 6) * s.speed;
+      const moving = greeting || paused /* (task TS4) */ || reads /* (task SB3) */ ? 0 : Math.min(1, Math.min(f, 1 - f) * 6) * s.speed;
       s.p.setBase(moving > .05 ? 'Stroll' : 'Idle');
       if (s.walk) { const on = moving > .25 && !greeting; if (on !== s.walk.on) { s.walk.on = on; (s.p as RealPerson).play(on ? s.walk.clip : null, on ? { loop: true, speed: s.walk.pace, blend: .6 } : { blend: .5 }); } }
-      if (after && s.g.timer < 0) { rotateToward(s.p.root, Math.atan2(-(GONE.x - s.p.root.position.x), -(GONE.z - s.p.root.position.z)), dt * 1.5); s.p.lookAt(watching(s.p) ?? GONE); }
+      if (after && s.g.timer < 0 && !aside /* (task SB3) */) { rotateToward(s.p.root, Math.atan2(-(GONE.x - s.p.root.position.x), -(GONE.z - s.p.root.position.z)), dt * 1.5); s.p.lookAt(watching(s.p) ?? GONE); }
       else if (greeting && zip) rotateToward(s.p.root, Math.atan2(-(zip.pos.x - s.p.root.position.x), -(zip.pos.z - s.p.root.position.z)), dt * 3);
+      else if (reads) rotateToward(s.p.root, Math.atan2(-((sight.a.x + sight.b.x) / 2 - s.p.root.position.x), -((sight.a.z + sight.b.z) / 2 - s.p.root.position.z)), dt * 2);   // (task SB3)
       else { const dir = cyc < 1 ? 1 : -1; rotateToward(s.p.root, Math.atan2(-(s.b.x - s.a.x) * dir, -(s.b.z - s.a.z) * dir), dt * 4); }
       s.p.update(dt, moving, reduced, stillOf.get(s.p) ?? 0);
     }

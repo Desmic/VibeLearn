@@ -1,0 +1,184 @@
+{
+ "heron.glb": {
+  "script": "authoring/props/life/build_heron.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
+  "licence": "project-owned",
+  "made": "2026-12-23",
+  "triangles": 2886,
+  "bones": 19,
+  "clips": {
+   "Still": 8,
+   "Look": 4,
+   "Fish": 5
+  },
+  "shapes": [],
+  "materials": [
+   "Heron"
+  ],
+  "nodes": [],
+  "bytes": 227520
+ },
+ "swift.glb": {
+  "script": "authoring/props/life/build_swift.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
+  "licence": "project-owned",
+  "made": "2026-12-23",
+  "triangles": 962,
+  "bones": 11,
+  "clips": {
+   "Fly": 0.27,
+   "Glide": 2,
+   "Perch": 4
+  },
+  "shapes": [],
+  "materials": [
+   "Swift"
+  ],
+  "nodes": [],
+  "bytes": 84048
+ },
+ "swift-far.glb": {
+  "script": "authoring/props/life/build_swift.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
+  "licence": "project-owned",
+  "made": "2026-12-23",
+  "triangles": 54,
+  "bones": 0,
+  "clips": {},
+  "shapes": [
+   "WingsUp",
+   "WingsDown"
+  ],
+  "materials": [
+   "SwiftFar"
+  ],
+  "nodes": [
+   "SwiftFar"
+  ],
+  "bytes": 5784
+ },
+ "ground-animal.glb": {
+  "script": "authoring/props/life/build_ground-animal.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
+  "licence": "project-owned",
+  "made": "2026-12-23",
+  "triangles": 2268,
+  "bones": 24,
+  "clips": {
+   "Idle": 6,
+   "Hop": 0.5,
+   "Startle": 1.8
+  },
+  "shapes": [],
+  "materials": [
+   "GroundAnimal"
+  ],
+  "nodes": [],
+  "bytes": 222760
+ },
+ "boat.glb": {
+  "script": "authoring/props/life/build_boat.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
+  "licence": "project-owned",
+  "made": "2026-12-23",
+  "triangles": 3203,
+  "bones": 0,
+  "clips": {},
+  "shapes": [],
+  "materials": [
+   "Boat",
+   "BoatLamp"
+  ],
+  "nodes": [
+   "Boat"
+  ],
+  "bytes": 101968
+ },
+ "rod.glb": {
+  "script": "authoring/props/life/build_rod.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
+  "licence": "project-owned",
+  "made": "2026-12-23",
+  "triangles": 2080,
+  "bones": 0,
+  "clips": {},
+  "shapes": [],
+  "materials": [
+   "Rod",
+   "RodLine"
+  ],
+  "nodes": [
+   "Float",
+   "Line",
+   "Tip",
+   "Rod"
+  ],
+  "bytes": 57088
+ },
+ "watering-can.glb": {
+  "script": "authoring/props/life/build_watering-can.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
+  "licence": "project-owned",
+  "made": "2026-12-23",
+  "triangles": 2136,
+  "bones": 0,
+  "clips": {},
+  "shapes": [],
+  "materials": [
+   "WateringCan"
+  ],
+  "nodes": [
+   "Spout",
+   "WateringCan"
+  ],
+  "bytes": 67784
+ },
+ "loaf.glb": {
+  "script": "authoring/props/life/build_loaf.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
+  "licence": "project-owned",
+  "made": "2026-12-23",
+  "triangles": 2200,
+  "bones": 0,
+  "clips": {},
+  "shapes": [],
+  "materials": [
+   "Loaf"
+  ],
+  "nodes": [
+   "Loaf"
+  ],
+  "bytes": 86300
+ },
+ "far-walker.glb": {
+  "script": "authoring/props/life/build_far-walker.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
+  "licence": "project-owned",
+  "made": "2026-12-23",
+  "triangles": 264,
+  "bones": 0,
+  "clips": {},
+  "shapes": [
+   "ContactL",
+   "PassL",
+   "ContactR",
+   "PassR"
+  ],
+  "materials": [
+   "FarWalker"
+  ],
+  "nodes": [
+   "FarWalker"
+  ],
+  "bytes": 39928
+ }
+}

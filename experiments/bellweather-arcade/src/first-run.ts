@@ -1,13 +1,15 @@
 import * as T from 'three';
 import { FIRST_RUN, EARLY } from './worlds/first-words-run';   // (task TS3)
 import { PLAY_SOURCES } from './worlds/first-words-play';   // (task TS3)
+import { PIECE_TRAP } from './worlds/first-words-pieces';   // (task TS4)
 import { FILM } from './worlds/first-words-film';   // (task HT1)
 import { WARDEN_COURT } from './worlds/first-words-court-acting';
 import type { CourtWarden } from './warden-figure';
 import type { CourtScene } from './court-scene';
 import type { Directed } from './people/real-people';   // (task MR1)
 import type { LensGlide } from './kit/lens-glide';   // (task HT1)
-import { glyph } from './kit/holo';
+import { glyph, setHolo } from './kit/holo';   // (task SB3: setHolo)
+import { inked } from './city/quiet-signs';   // (task SB3)
 import { sfx } from './sfx';
 import { ZIP_FORM } from './zip-rig';
 
@@ -89,19 +91,19 @@ export function buildFirstRun(o: FirstRunOpts) {
   const lifts: { m: T.Mesh; from: T.Vector3; head: () => T.Vector3; t: number; back: boolean }[] = [];
   const heads = (but: string[] = []) => {
     const hs: (() => T.Vector3)[] = [];
-    for (const a of court()?.actors ?? []) if (!but.includes(a.id)) { const v = new T.Vector3(); hs.push(() => a.p.head.getWorldPosition(v).setY(v.y + .18)); }
-    for (const f of o.folk) if (f.visible && Math.hypot(f.position.x, f.position.z - 4.5) < G.near) { const v = new T.Vector3(); hs.push(() => v.copy(f.position).setY(f.position.y + 1.75 * f.scale.y)); }
+    for (const a of court()?.actors ?? []) if (!but.includes(a.id)) { const v = new T.Vector3(); hs.push(() => a.p.head.getWorldPosition(v).setY(v.y + .44) /* (task SB3: they come from over the head, not across the face; was .18) */); }
+    for (const f of o.folk) if (f.visible && Math.hypot(f.position.x, f.position.z - 4.5) < G.near) { const v = new T.Vector3(); hs.push(() => v.copy(f.position).setY(f.position.y + 2.02 * f.scale.y) /* (task SB3: was 1.75) */); }
     return hs;
   };
   const lift = (back: boolean, but: string[] = []) => heads(but).forEach((h, j) => { for (let i = 0; i < G.per; i++) {
-    const m = glyph(G.words[(i * 5 + j * 3) % G.words.length], { height: WT.height, color: WT.color, intensity: .55 }) as T.Mesh; const mt = m.material as T.Material & { opacity: number }; mt.transparent = true; mt.opacity = 0; mt.depthWrite = false;
+    const m = inked(glyph(G.words[(i * 5 + j * 3) % G.words.length], { height: WT.height, color: WT.color, intensity: 1.05, backing: false }) as T.Mesh); /* (task SB3: words, not dark cards) */ const mt = m.material as T.Material & { opacity: number }; mt.transparent = true; mt.opacity = 0; mt.depthWrite = false;
     m.visible = false; o.scene.add(m); lifts.push({ m, from: h().clone(), head: h, t: -(i / G.per) * WT.stagger - j * .16 - Math.random() * .3, back }); } });
   const liftAt = new T.Vector3();
   const tickLifts = (dt: number) => { for (let i = lifts.length - 1; i >= 0; i--) { const L = lifts[i]; L.t += dt; if (L.t < 0) continue;
     const u = Math.min(1, L.t / WT.secs), e = u * u * (3 - 2 * u), mt = L.m.material as T.Material & { opacity: number }, to = handsAt();
     if (!L.back) liftAt.copy(L.from).setY(L.from.y + WT.rise * Math.min(1, u * 2.5)).lerp(to, Math.max(0, e - .28) / .72);
     else liftAt.copy(to).lerp(L.head(), e);
-    L.m.visible = true; L.m.position.copy(liftAt); L.m.quaternion.copy(o.camera.quaternion); mt.opacity = Math.sin(Math.PI * u) * .85; L.m.scale.setScalar(L.back ? .5 + .5 * e : 1 - .5 * e);
+    L.m.visible = true; L.m.position.copy(liftAt); L.m.quaternion.copy(o.camera.quaternion); setHolo(mt, { opacity: Math.sin(Math.PI * u) * .85 }); /* (task SB3: it did not fade: this material's strength is its own) */ L.m.scale.setScalar(L.back ? .5 + .5 * e : 1 - .5 * e);
     if (u >= 1) { L.m.removeFromParent(); lifts.splice(i, 1); } } };
 
   // ── her light as she goes ──
@@ -238,6 +240,7 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (id === 'free') {
       // the player again: the play goes on (part 3), the court quiet, its sound thin
       express(null, 1.2); state.hold = false; phase = 'after'; sceneT = -1; upShot(null); setLens(null); quietTo = F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); sayCanvas(true);
+      (court() as unknown as { yieldLens?(s: number): void } | null)?.yieldLens?.(9);   // (task CM2, AV5 P 237-242) nobody's talk takes the lens as the view is his again: it went wide, close on a passer-by, wide, and down to the letters
       if (W) W.root.visible = false;
     }
   };
@@ -251,6 +254,8 @@ export function buildFirstRun(o: FirstRunOpts) {
   // (round 2) the two shots that look up at him from low in the court see the court garden's stone and leaves (its arches)
   // from below, lying across his mask: those two shots go without them; the rest of the scene keeps the garden
   const upNames = /^garden-(stone|leaf)$/;
+  // (task MF2, R9) the arch by the lake is a piece of its own since CM2 (`garden-arch`), so those two shots had it back across him; and it stood right behind her head in her look back and as she goes
+  const archNames = /^garden-arch(-leaf)?$/;
   // (task MR1, W06, W13) no lamp's glow beside a face in a near shot (by the layer, since their owners set `visible` each frame)
   // (task MF2, W06) a soft halo is on a layer of its own (the late pass), so taking a lamp off layer 0 alone hid the lamp and left its light by his cheek: every layer goes, and comes back
   const unseen = (y: T.Object3D, off: boolean) => { if (off) { y.userData.layersWere ??= y.layers.mask; y.layers.mask = 0; } else if (y.userData.layersWere !== undefined) { y.layers.mask = y.userData.layersWere; delete y.userData.layersWere; } };   // (task MF2)
@@ -258,7 +263,7 @@ export function buildFirstRun(o: FirstRunOpts) {
   const glows = (id: string | null) => { const off = !!id && nearShots.includes(id); if (off === glowsOff) return; glowsOff = off; o.scene.traverse(x => { if (glowNames.test(x.name)) x.traverse(y => unseen(y, off)); /* (task MF2) */ }); };
   // (task SM1, MR1-D3) and in her own near shot not the court's lights in the air either: one hung just behind her chin on a wide picture
   const airs = (id: string | null) => { const off = id === 'own'; if (off === airOff) return; airOff = off; o.scene.traverse(x => { if (/^oa-court-air/.test(x.name)) { unseen(x, off); /* (task MF2) */ } }); };
-  const upShot = (id: string | null) => { glows(id); /* (task MR1) */ airs(id); /* (task SM1) */ const off = id === 'low' || id === 'him'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; }); };
+  const upShot = (id: string | null) => { glows(id); /* (task MR1) */ airs(id); /* (task SM1) */ const off = id === 'low' || id === 'him', arch = off || id === 'back' || id === 'walk'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; else if (archNames.test(x.name)) x.visible = !arch; /* (task MF2, R9) */ }); };
   const come = () => { if (phase !== 'play') return; phase = 'scene'; sceneT = 0; stepI = 0; };
 
   // ── the end: the Gate at Blossom, then the lab over a dark screen ──
@@ -296,6 +301,7 @@ export function buildFirstRun(o: FirstRunOpts) {
     return null; };   // (task GT1)
   let answerT = -1, wideAt = 0;   // (task GT1) s since his answer began
   const toGate = () => {
+    if ((play() as unknown as { endRide?(then: () => void): boolean } | null)?.endRide?.(toGate)) return;   // (task PL1, CR3a-03) if he is riding he is set down first, then this again; no ride begins after it
     const C = GW.cross, z = o.zip(); holdPlayer(); if (near.on) { near.on = false; near.drift = false; near.pending = false; faceUntil = 0; setLens(null); clearOf(null); }   // (task GT1)
     crossDir.set(C.to[0] - z.x, 0, C.to[1] - z.z).normalize(); crossFrom.copy(z); crossT = 0; openAt = -1; glideFrom(C.glide); strollTo(C.to[0], C.to[1], C.speed, false);   // (task GT1)
     o.teleport(z.x, z.z, Math.atan2(-crossDir.x, -crossDir.z)); later(C.at, () => setVeil(1, C.white, '#fff'));   // (task GT1)
@@ -484,7 +490,11 @@ export function buildFirstRun(o: FirstRunOpts) {
       // the things he has made: none on the line of sight or by the lens (their xz: a flier rises after it is made)
       for (const th of things) { const ax = eye.x - P.x, aq = eye.z - P.z, L2 = ax * ax + aq * aq, u = Math.max(0, Math.min(1, ((th.p.x - P.x) * ax + (th.p.z - P.z) * aq) / L2));
         const d = Math.hypot(P.x + ax * u - th.p.x, P.z + aq * u - th.p.z); if (d < th.r + .45 && u < .92) hits += 3; }
-      const cost = hits + turnCost + (sun === null ? 0 : (1 - Math.cos(face - sun)) / 2 * N.light);
+      // (task CM2, D1222-05: "the first word's close shot shows only him") what he has just said stands in the open side of the picture, the side he looks to, if a lens can have both
+      let both = 0; const last = near.bg || near.drift ? null : things[things.length - 1];
+      if (last) { const ux = (z.x - P.x) / dist, uz = (z.z - P.z) / dist, lx = last.p.x - P.x, lz = last.p.z - P.z, deep = lx * ux + lz * uz, half = Wd / 2 / dist, sg = Math.sin(face) * R.x + Math.cos(face) * R.z > 0 ? 1 : -1;
+        if (deep > 1.3) { const at = sg * (lx * R.x + lz * R.z) / deep, own = .5 / deep; if (at - own > .16 && at + own * .4 < half + N.third * Wd / dist) both = N.both * T.MathUtils.smoothstep(deep, 1.3, 2.8); } }
+      const cost = hits - both + turnCost + (sun === null ? 0 : (1 - Math.cos(face - sun)) / 2 * N.light);
       if (!best || cost < best.cost - 1e-6) best = { cost, az, face, pos: P.clone(), right: R.clone(), hits };
     }
     const b = best!, info = { waitMs: +(performance.now() - near.since).toFixed(0), ms: +j.ms.toFixed(1), worstSlice: +j.worst.toFixed(1), slices: j.slices, looked: j.hits.size + '/' + j.bearings.length, solids: j.solids, tris: j.tris.length / 9, balls: j.balls.length, boxes: j.boxes.length };
@@ -555,9 +565,24 @@ export function buildFirstRun(o: FirstRunOpts) {
   type PlayIn = { phase: string; say(t: string): void; marks(t: string): (string | null)[] | null; kindOf(w: string): { kind: string }; blocks: [string, number, number, number][]; page: { state: string }; problems: { id: string; solved: boolean }[]; trap: { state: string; tried(at: T.Vector3, bring: boolean): void }; inward: { open: boolean }; borrowed: [string, number][] };   // (task TS3)
   let spentAt = -9; const lenders = [...new Set(EARLY.asks.flatMap(a => a.from))].map(id => PLAY_SOURCES.find(s => s.id === id)!).filter(Boolean);   // (task TS3)
   const spent = new Set<string>(); let early: { ask: typeof EARLY.asks[number]; n: number; was: number; at: number; landed: number; due: number; word: string } | null = null, answered = -99, heardBy: { root: T.Object3D; until: number } | null = null;   // (task TS3)
+  const inFrom = (s: T.Vector3) => { const [x, z] = PIECE_TRAP.centre, l = Math.hypot(x - s.x, z - s.z) || 1; return new T.Vector3(s.x + (x - s.x) / l * EARLY.room.into, s.y, s.z + (z - s.z) / l * EARLY.room.into); };   // (task TS4)
   const PLACES: Record<string, [number, number]> = { dark: [1.7, -4.8], door: [2.5, -11.2] };   // (task TS3)
+  // ── (task TS4, TS2-D4) and the guess itself is kept: he was right the first time, so once the very word he said has been lent to him and she has finished
+  // speaking, his fallen letters loosen and it stands ("And the old bell has stopped." The bell rings.) ──
+  let owed: { word: string; from: number; who: string | null; at: 'shell' | 'dark' | 'door' } | null = null, saidAt = -99;   // (task TS4)
+  let clearTill = -1, stoodAt = -1;   // (task TS4)
+  const tickOwed = () => {   // (task TS4)
+    if (!owed) return; const O = EARLY.owed, w = owed, p = play() as unknown as PlayIn & { takeUp?(): boolean; trap: { seam: T.Vector3 } };   // (task TS4)
+    const over = () => phase !== 'after' || (w.at === 'shell' ? p.trap.state !== 'closed' : !!p.problems.find(q => q.id === w.at)?.solved);   // (task TS4)
+    if (saidAt > w.from || t - w.from > O.last || over()) { owed = null; return; }   // (task TS4)
+    const typing = !!dream()?.line.isOpen && !!dream()!.line.text.trim(), hers = w.who ? (window as unknown as { __vlGuide?: { barkOf?(who: string): string } }).__vlGuide?.barkOf?.(w.who) : '';   // (task TS4)
+    if (t - w.from < O.after || typing || hers || !p.borrowed.some(b => b[0] === w.word)) return;   // (task TS4)
+    const z = o.zip(), y = o.zipYaw(), s = w.at === 'shell' ? p.trap.seam : null, ax = z.x - Math.sin(y) * O.ahead, az = z.z - Math.cos(y) * O.ahead;   // (task TS4)
+    if (s ? Math.hypot(z.x - s.x, z.z - s.z) > PIECE_TRAP.draw.by : Math.hypot(ax - PLACES[w.at][0], az - PLACES[w.at][1]) > O.near) return;   // (task TS4) (at the shell he need only stand there, whichever way he looks: it draws the thing in)
+    owed = null; p.takeUp?.(); const began = t; later(O.rise, () => { if (saidAt < began && !over()) p.say(w.word); });   // (task TS4)
+  };   // (task TS4)
   /** what he is about to say, before the play takes it: a word he lacks that would do here? */   // (task TS3)
-  const listen = (text: string) => { const p = play() as unknown as PlayIn | null; if (!p || (early && early.ask.from.length) || phase !== 'after' || p.phase === 'all' || p.inward.open || t - answered < EARLY.gap) return;   // (task TS3)
+  const listen = (text: string) => { saidAt = t; /* (task TS4) */ const p = play() as unknown as PlayIn | null; if (!p || (early && early.ask.from.length) || phase !== 'after' || p.phase === 'all' || p.inward.open || t - answered < EARLY.gap) return;   // (task TS3)
     const toks = text.toLowerCase().split(/\s+/).filter(Boolean), marks = p.marks(text) ?? [], z = o.zip(), shut = p.trap.state === 'closed';   // (task TS3)
     if (p.trap.state !== 'closed' && p.trap.state !== 'open') return;   // (task TS3)
     for (let i = 0; i < toks.length; i++) { if (marks[i] !== 'nonsense' /* (he has it, or it is no word of its own) */) continue; const w = toks[i].replace(/[^a-z]/g, ''), kind = p.kindOf(w).kind;   // (task TS3)
@@ -566,6 +591,9 @@ export function buildFirstRun(o: FirstRunOpts) {
       { const near = (x: string) => x === w ? 0 : ask.kinds.includes(p.kindOf(x).kind) ? 1 : 2; for (const L of lenders) if (ask.from.includes(L.id)) L.words = [...L.words].sort((a, b) => near(a) - near(b)); }   // (task TS3)
       early = { ask, n: Math.min(16, marks.reduce((s, m, j) => s + (m === 'nonsense' ? toks[j].replace(/[^a-z]/g, '').length : 0), 0)), was: p.blocks.length, at: t, landed: -1, due: -1, word: w }; return; } };   // (task TS3)
   const tickEarly = () => {   // (task TS3)
+    // nobody lends him a word before he has read her page (the play's rule), so one who goes to the gardener first stood there unanswered: the page comes to him, and then she speaks   // (task TS4)
+    { const p = play() as unknown as (PlayIn & { trap: { bring?(): void } }) | null, z = o.zip(); if (p && phase === 'after' && p.trap.state === 'closed' && p.page.state === 'ground' && PLAY_SOURCES.some(s => Math.hypot(z.x - s.at[0], z.z - s.at[1]) < (s.reach ?? 1.5))) { if (stoodAt < 0) stoodAt = t; else if (t - stoodAt > EARLY.room.wait) { stoodAt = t; p.trap.bring?.(); } } else stoodAt = -1; }   // (task TS4)
+    tickOwed(); { const lf = o.life(), T0 = (play() as unknown as { trap?: { state: string; seam: T.Vector3 } } | null)?.trap, on = phase === 'after' && (T0?.state === 'closed' || T0?.state === 'opening' || (T0?.state === 'open' && t < clearTill)); if (T0?.state === 'opening') clearTill = t + EARLY.room.after; if (lf && !!lf.clear !== on) lf.clear = on ? { at: inFrom(T0!.seam), r: EARLY.room.r } : null; }   // (task TS4)
     // shut in, the view is his own: the court's close shot of the old man (he stands where the scene leaves him) turned it away from the one way out   // (task TS3)
     if ((play() as unknown as PlayIn | null)?.trap.state === 'closed') (court() as unknown as { yieldLens?(s: number): void } | null)?.yieldLens?.(.4);   // (task TS3)
     if (heardBy && t > heardBy.until) { delete heardBy.root.userData.directed; heardBy = null; o.zipLook?.(null); }   // (task TS3)
@@ -581,10 +609,11 @@ export function buildFirstRun(o: FirstRunOpts) {
     const src = E.ask.from.map(id => PLAY_SOURCES.find(s => s.id === id)).find(s => s && !spent.has(s.id)); if (!src || src.words.every(w => (p as unknown as { met: string[] }).met.includes(w) || p.borrowed.some(b => b[0] === w))) return;   // (task TS3)
     // his remark on the letters is cut short by the answer   // (task TS3)
     { (window as unknown as { __vlGuide?: { quiet?(who?: string): void } }).__vlGuide?.quiet?.('Zip'); }   // (task TS3)
+    owed = src.words.includes(E.word) ? { word: E.word, from: t, who: src.kind === 'voice' ? src.who ?? null : null, at: E.ask.at } : null;   // (task TS4)
     spent.add(src.id); src.reach = 1e6; if (src.kind !== 'voice') { sfx.chime(); return; }   // (task TS3)
     // she has heard him: she looks round at him, and he at her   // (task TS3)
     let best: T.Object3D | null = null, bd = 4; o.scene.traverse(x => { if (!x.userData.person || !x.visible) return; const q = x.getWorldPosition(tmp), d = Math.hypot(q.x - src.at[0], q.z - src.at[1]); if (d < bd) { bd = d; best = x; } });   // (task TS3)
-    if (best) { const b = best as T.Object3D; b.userData.directed = { look: zipEyes() } satisfies Directed; heardBy = { root: b, until: t + 5.5 }; o.zipLook?.(b.getWorldPosition(new T.Vector3()).setY(o.zip().y + 1.5)); }   // (task TS3)
+    if (best) { if (heardBy) delete heardBy.root.userData.directed; /* (task TS4, CR3b-09) */ const b = best as T.Object3D; b.userData.directed = { look: zipEyes() } satisfies Directed; heardBy = { root: b, until: t + 5.5 }; o.zipLook?.(b.getWorldPosition(new T.Vector3()).setY(o.zip().y + 1.5)); }   // (task TS3)
   };   // (task TS3)
   const ahead = () => { const z = o.zip(), y = o.zipYaw(); return new T.Vector3(z.x - Math.sin(y) * 2, z.y, z.z - Math.cos(y) * 2); };
   const api = {

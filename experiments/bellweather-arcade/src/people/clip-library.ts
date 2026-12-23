@@ -18,7 +18,9 @@ export const CLIP_FILES = { core: '/characters/zip-ual-clips.json', acting: '/ch
   // choice, everyday gestures) and Quaternius's second library's everyday clips (ual2.json: the gardener, the rail)
   mixamoStory: '/characters/mixamo-story.json', ual2Life: '/characters/ual2-life.json',
   // (task MV3) a body motion made from a written description (Meshy text-to-motion; tools/bonemaps/meshy-motion.json), only with `mine=meshy`
-  meshyStory: '/characters/meshy-story.json' } as const;
+  meshyStory: '/characters/meshy-story.json',   // (task ZM1)
+  // (task ZM1) Zip v5's own four (tools/bonemaps/zip-v5.json, authoring/characters/zip-v5/clips_v5.py), only with `zip=v5`
+  zipV5: '/characters/zip-v5-clips.json' } as const;   // (task ZM1)
 export type ClipFile = keyof typeof CLIP_FILES;
 /** which file each acting clip is in (so a body knows whether to wait for it) */
 export const ACTING_CLIPS = ['CrouchIdle', 'CrouchWalk', 'KneelFix', 'HitChest', 'HitHead', 'Push', 'SitDown', 'SitUp', 'SpellEnter', 'SpellIdle', 'SpellCast', 'SpellExit', 'TorchIdle', 'Driving', 'Death'];

@@ -10,8 +10,13 @@ export interface StripSpec { length: number; rows: number; cols: number;
   width: [number, number, number]; slant: number;
   /** the pin in `bone`'s frame: the middle, and the way across */
   bone: T.Object3D; at: T.Vector3; across: T.Vector3; }
-export interface StripNumbers { drag: number; air: number; gravity: number; flutter: number; flutterHz: number; iterations: number }
-export const STRIP: StripNumbers = { drag: .9, air: 2.6, gravity: 5.2, flutter: 1.5, flutterHz: .9, iterations: 7 };
+export interface StripNumbers { drag: number; air: number; gravity: number; flutter: number; flutterHz: number; iterations: number;
+  /** (task ZM1) the air it feels is let grow only so far (m/s): in more it streams and dips, where it stood straight out like a board */
+  most?: number;
+  /** (task ZM1) the air comes in soft puffs that run down the strip, and less of it reaches the cloth by the pin (the body's lee): the same air on
+   *  every point pulls a strip into one straight line. 0 = even air */
+  wave?: number }
+export const STRIP: StripNumbers = { drag: .9, air: 2.6, gravity: 5.2, flutter: 1.5, flutterHz: .9, iterations: 7, most: 2.3, wave: 2 };
 
 export function createClothStrip(root: T.Object3D, mat: T.Material, S: StripSpec, balls: { bone: T.Object3D; offset: T.Vector3; r: number }[], N: StripNumbers = STRIP) {
   const { rows: R, cols: C } = S, n = R * C, p = Array.from({ length: n }, () => new T.Vector3()), q = Array.from({ length: n }, () => new T.Vector3()), seg = S.length / (R - 1);
@@ -31,7 +36,8 @@ export function createClothStrip(root: T.Object3D, mat: T.Material, S: StripSpec
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
       const i = r * C + c; if (r === 0) { p[i].copy(pin).addScaledVector(way, (c / (C - 1) - .5) * wid(0)); q[i].copy(p[i]); continue; }
       // the air past the cloth pushes on its face; it ripples from the pin down
-      const u = r / (R - 1), side = c < C - 1 ? 1 : -1; v.subVectors(p[i], q[i]); w.copy(wind).addScaledVector(v, -1 / h);
+      const u = r / (R - 1), side = c < C - 1 ? 1 : -1; v.subVectors(p[i], q[i]); w.copy(wind).addScaledVector(v, -1 / h); if (N.most) { const s = w.length(); if (s > 1e-4) w.multiplyScalar(N.most * Math.tanh(s / N.most) / s); }   // (task ZM1)
+      if (N.wave) w.multiplyScalar(1 + N.wave * (u * 1.15 - .62 + .62 * Math.sin(t * 3.3 - u * 4.6) + .24 * Math.sin(t * 7.1 - u * 8.5 + 1)));   // (task ZM1)
       nn.subVectors(p[i], p[i - C]).cross(e2.subVectors(p[i + side], p[i])).multiplyScalar(side).normalize();
       const face = nn.dot(w), sp = w.length(), fl = Math.sin(t * N.flutterHz * 6.283 * (1 + sp * .12) - u * 7 + c * .5) * N.flutter * u * Math.min(1.6, .25 + sp * .32);
       q[i].copy(p[i]); p[i].addScaledVector(v, Math.exp(-h * N.drag)).addScaledVector(nn, (face * N.air * 1.5 + fl * 6) * h * h).addScaledVector(w, N.air * h * h); p[i].y -= N.gravity * h * h;

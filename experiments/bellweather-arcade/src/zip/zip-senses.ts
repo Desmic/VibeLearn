@@ -8,7 +8,7 @@ import { ZIP_COLD, ZIP_EMPATHY, ZIP_GREY, ZIP_MAKING } from '../worlds/zip-hero-
 
 export interface NearOne { dir: T.Vector3; k: number; a: T.Color; b: T.Color; beat: number }
 interface One { o: T.Object3D; colours: [T.Color, T.Color] | null; who: string; beat: number }
-type PlayView = { phase: string; regained?: boolean; met: string[]; problems: { solved: boolean }[]; things: { word: string; kind?: string; at: number[]; members: number; props?: Record<string, number> }[] };
+type PlayView = { phase: string; regained?: boolean; met: string[]; problems: { solved: boolean }[]; things: { id?: number; word: string; kind?: string; at: number[]; members: number; props?: Record<string, number> }[] };
 
 /** two main colours of what someone wears: their colour map read small, at the points their cloth mask names */
 function clothColours(root: T.Object3D): { c: [T.Color, T.Color]; who: string } | null {
@@ -36,7 +36,7 @@ function clothColours(root: T.Object3D): { c: [T.Color, T.Color]; who: string } 
 }
 
 export function createZipSenses(root: T.Object3D, on: { made(at: T.Vector3, big: boolean): void; muted(): boolean }) {
-  let people: One[] = [], warden: T.Object3D | null = null, scanT = 0, playT = 0, things = -1, words = 1, coldK = 0, direct = false;
+  let people: One[] = [], warden: T.Object3D | null = null, scanT = 0, playT = 0, things = -1, newest = -1, words = 1, coldK = 0, direct = false;
   const at = new T.Vector3(), me = new T.Vector3(), q = new T.Quaternion(), near: NearOne[] = [0, 1].map(() => ({ dir: new T.Vector3(0, 0, -1), k: 0, a: new T.Color(), b: new T.Color(), beat: 5 })), held: (One | null)[] = [null, null], coldDir = new T.Vector3(0, 0, -1);
   const shown = (o: T.Object3D) => { for (let p: T.Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const scan = () => {
@@ -69,7 +69,8 @@ export function createZipSenses(root: T.Object3D, on: { made(at: T.Vector3, big:
       // the play: his words, and a thing just made
       if ((playT -= dt) <= 0) { playT = .1; const P = (window as unknown as { __vlPlay?: PlayView }).__vlPlay;
         if (P) { const G = ZIP_GREY; words = P.phase === 'all' ? (on.muted() ? 0 : 1) : P.phase === 'lost' ? 0 : Math.min(G.most, P.met.length * G.word + P.problems.filter(x => x.solved).length * G.way);
-          if (!direct) { const L = P.things, n = L.length; if (things >= 0 && n > things) { const t = L[n - 1]; at.set(t.at[0], t.at[1] + .5, t.at[2]); on.made(at.clone(), t.members > 2 || ZIP_MAKING.bigKinds.includes(t.kind ?? '') || (t.props?.size ?? 0) > ZIP_MAKING.bigSize); } things = n; } } }
+          // (task ZM1, CR3b-04) by the newest thing's own number where the play gives one: at the limit of things the count never rises
+          if (!direct) { const L = P.things, n = L.length, id = L.reduce((m, t) => Math.max(m, t.id ?? -1), -1), fresh = id >= 0 ? id > newest : n > things; newest = Math.max(newest, id); if (things >= 0 && fresh) { const t = L[n - 1]; at.set(t.at[0], t.at[1] + .5, t.at[2]); on.made(at.clone(), t.members > 2 || ZIP_MAKING.bigKinds.includes(t.kind ?? '') || (t.props?.size ?? 0) > ZIP_MAKING.bigSize); } things = n; } } }
     },
   };
 }

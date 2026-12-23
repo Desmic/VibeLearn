@@ -12,7 +12,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 export class LensFocusPass extends Pass {
   readonly uniforms = {
     tDiffuse: { value: null as T.Texture | null }, uPx: { value: new T.Vector2(1, 1) },
-    uSoft: { value: 0 }, uFocus: { value: new T.Vector4(.5, .5, .2, .3) },
+    uSoft: { value: 0 }, uFocus: { value: new T.Vector4(.5, .5, .2, .3) }, /** (task CM2) a second one kept sharp (the hero beside them); far off the picture: none */ uFocus2: { value: new T.Vector4(-9, -9, .01, .01) },
     uDrain: { value: 0 }, uKeep: { value: new T.Vector4(.5, .5, .2, .3) },
   };
   private quad: FullScreenQuad;
@@ -23,13 +23,13 @@ export class LensFocusPass extends Pass {
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: /* glsl */`
   precision highp float;
-  uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uSoft, uDrain; uniform vec4 uFocus, uKeep;
+  uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uSoft, uDrain; uniform vec4 uFocus, uFocus2, uKeep;
   varying vec2 vUv;
   float ell(vec2 uv, vec4 e) { return length((uv - e.xy) / max(e.zw, vec2(1e-3))); }
   void main() {
     vec3 c = texture2D(tDiffuse, vUv).rgb;
     if (uSoft > .001) {
-      float f = smoothstep(.9, 2.1, ell(vUv, uFocus)), r = uSoft * f * 9.;
+      float f = smoothstep(.9, 2.1, min(ell(vUv, uFocus), ell(vUv, uFocus2))), r = uSoft * f * 9.;
       if (r > .35) {
         vec3 acc = c; float w = 1.;
         for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996, rr = sqrt((float(i) + .5) / 16.) * r; acc += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * rr * uPx).rgb; w += 1.; }
@@ -51,7 +51,8 @@ export class LensFocusPass extends Pass {
   }
   setSize(w: number, h: number) { this.uniforms.uPx.value.set(1 / Math.max(1, w), 1 / Math.max(1, h)); }
   /** what the scene wants now: soften (0 … 1) around `focus` [x, y, rx, ry] (uv), drain (0 … 1) except in `keep` */
-  set(soft: number, focus: T.Vector4 | null, drain: number, keep: T.Vector4 | null) {
+  set(soft: number, focus: T.Vector4 | null, drain: number, keep: T.Vector4 | null, also: T.Vector4 | null = null) {
+    if (also) this.uniforms.uFocus2.value.copy(also); else this.uniforms.uFocus2.value.set(-9, -9, .01, .01);   // (task CM2)
     this.uniforms.uSoft.value = soft; if (focus) this.uniforms.uFocus.value.copy(focus);
     this.uniforms.uDrain.value = drain; if (keep) this.uniforms.uKeep.value.copy(keep);
     this.enabled = soft > .001 || drain > .001;

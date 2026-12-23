@@ -60,7 +60,10 @@ export interface AirLineIn { key: string; who: string; text: string; tint: strin
    *  or not: `lit`); rows of a label are split at '\n' */
   style?: 'line' | 'label' | 'bells'; lit?: boolean[];
   /** a fixed place on screen (its centre, px) instead of beside a speaker: the line goes where the thing it belongs to is drawn */
-  pin?: (() => { x: number; y: number } | null) | null;
+  pin?: (() => { x: number; y: number; /** (task SB3) which side of its speaker the line stands on (-1: the brush sweeps leftward from them), and how far
+   *  the stroke reaches past the words on the speaker's side: to the picture's edge and out of it, for one who is not in the picture */ side?: number; bleed?: number; /** how much of it is there now (0 … 1): a line sent far fades out, and in again where it goes */ dim?: number } | null) | null;
+  /** (task SB3) this share of the widest a line may be (its owner knows the room by its speaker is narrow) */
+  wide?: number;
   /** a thing to touch (the one action): its paint breathes a little gold light round it, as a word in reach does */
   touch?: boolean;
   /** (task SW1) which way across the screen the speaker faces now: -1 left, +1 right, 0 toward or away from the eye. A line
@@ -80,7 +83,9 @@ interface Line {
   /** where the speaker's point was when the line was placed (a line is placed once and holds still: it moves only when its
    *  speaker has moved far on screen) */
   ax: number; ay: number;
-  style: 'line' | 'label' | 'bells'; lit: boolean[]; touch: boolean; pin: (() => { x: number; y: number } | null) | null; choices: Choice[];
+  style: 'line' | 'label' | 'bells'; lit: boolean[]; touch: boolean; pin: AirLineIn['pin'] | null; choices: Choice[];   // (task SB3: the pin's type)
+  /** (task SB3) px the stroke runs on past the words, on the side it sweeps from */
+  bleed: number; dim: number;
   /** the choices' boxes on screen in the last frame drawn */
   crects: AirRect[];
   /** paint: the line's stroke, painted once (it holds still) and revealed, held and dried by slices */
@@ -196,7 +201,8 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     const words: Word[] = []; let x = indent, row = 0, bw = 0, i = 0;
     // (a label's or the bells' rows break where its text does; any row also wraps at the width)
     L.text.split('\n').forEach((para, pi) => { if (pi > 0) { row++; x = indent; }
-      para.split(/\s+/).filter(Boolean).forEach(s => { const w = g.measureText(s).width; if (x > indent && x + w > maxW) { row++; x = indent; } words.push({ s, w, x, y: row * lh, row, i: i++ }); x += w + space; bw = Math.max(bw, x - space); }); });
+      const ps = para.split(/\s+/).filter(Boolean), at = L.style === 'line' ? breaks(para, ps.map(s => g.measureText(s).width), space, maxW) : null;   // (task SB3)
+      ps.forEach((s, si) => { const w = g.measureText(s).width; if (at ? at.has(si) : x > indent && x + w > maxW) { row++; x = indent; } words.push({ s, w, x, y: row * lh, row, i: i++ }); x += w + space; bw = Math.max(bw, x - space); }); });
     // each row centred in the block (paint: flush to the speaker's side, as a stroke sweeps out from them; bells: flush left)
     const rows = row + 1; for (let r = 0; r < rows; r++) { const ws = words.filter(q => q.row === r), rw = ws.length ? ws[ws.length - 1].x + ws[ws.length - 1].w : 0; if (kind !== 'paint' && L.style !== 'bells') for (const q of ws) q.x += (bw - rw) / 2; }
     // the choices: one stroke each under the line, a little apart from it and from each other (touch targets: 44 px apart at least)
@@ -205,6 +211,18 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     if (L.choices.length) bh = L.choices[L.choices.length - 1].y + px * 1.22;
     L.words = words; L.bw = bw; L.bh = bh; L.rows = rows; L.cache = null;
   };
+  /** (task SB3) where a spoken line breaks: in as few rows as it needs, the rows near one length, sooner after a comma or a stop than in the middle
+   *  of a phrase, and never with one word left over on its own (greedy rows left "else." alone). The indices of the words that begin a row */
+  function breaks(text: string, widths: number[], space: number, maxW: number): Set<number> {
+    const n = widths.length, sum = [0]; widths.forEach((w, i) => sum.push(sum[i] + w)); const wide = (a: number, b: number) => sum[b] - sum[a] + space * (b - a - 1), out = new Set<number>();
+    let rows = 1; for (let i = 0, a = 0; i < n; i++) if (i > a && wide(a, i + 1) > maxW) { rows++; a = i; }
+    if (rows < 2) return out;
+    const ws = text.split(/\s+/).filter(Boolean), mean = wide(0, n) / rows, best: number[][] = [], from: number[][] = [];
+    for (let r = 0; r <= rows; r++) { best.push(new Array(n + 1).fill(1e9)); from.push(new Array(n + 1).fill(0)); } best[0][0] = 0;
+    for (let r = 1; r <= rows; r++) for (let b = r; b <= n; b++) for (let a = r - 1; a < b; a++) { const w = wide(a, b); if (best[r - 1][a] > 1e8 || (w > maxW && b > a + 1)) continue;
+      const c = best[r - 1][a] + ((w - mean) / mean) ** 2 + (b === a + 1 ? .5 : 0) - (b < n && /[.!?…,;:]["”’]?$/.test(ws[b - 1]) ? .22 : 0); if (c < best[r][b]) { best[r][b] = c; from[r][b] = a; } }
+    for (let r = rows, b = n; r > 1; r--) { b = from[r][b]; out.add(b); } return out;
+  }
   const needOf = (text: string) => spec.read ? spec.read.base + spec.read.perWord * text.split(/\s+/).filter(Boolean).length : 0;
   // (task P1-H2b, with a reader's pace: the last word is inked (its start plus a 0.4 s fade-in) within a third of the reading time,
   // never later than `arriveMax`; the brush may still be sweeping)
@@ -219,7 +237,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       const id = q.key + '|' + q.text + (q.choices?.length ? '|' + q.choices.join('|') : '') + (q.lit ? '|' + q.lit.map(Number).join('') : ''); seen.add(id);
       let L = lines.get(id);
       if (!L) {
-        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, need: needOf(q.text), fullFor: 0, len: q.voiced ? q.len : 0, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [], facing: q.facing ?? null, gx: 0, gy: 0, gt: -1, dx: 0, dy: 0, wk: 1, wt: -9, sx: 0, sy: 0, done: false, stay: false, owned: true };
+        L = { key: q.key, who: q.who, text: q.text, tint: q.tint, at: q.at, face: q.face, thought: !!q.thought, t: 0, reveal: 0, tl: 0, leaving: false, hold: null, seed: ++seq, need: needOf(q.text), fullFor: 0, len: q.voiced ? q.len : 0, px: 0, words: [], bw: 0, bh: 0, rows: 1, x: 0, y: 0, placed: false, side: 0, mouth: null, motes: [], alpha: 0, pos: [], ax: 0, ay: 0, cache: null, style: q.style ?? 'line', lit: q.lit ?? [], touch: !!q.touch, pin: q.pin ?? null, choices: (q.choices ?? []).map(s => ({ s, w: 0, x: 0, y: 0 })), crects: [], bleed: 0, dim: 1 /* (task SB3) */, facing: q.facing ?? null, gx: 0, gy: 0, gt: -1, dx: 0, dy: 0, wk: q.wide ?? 1 /* (task SB3) */, wt: -9, sx: 0, sy: 0, done: false, stay: false, owned: true };
         layout(L); L.reveal = revealOf(L, q.len, q.voiced); lines.set(id, L);
       } else { L.owned = true; L.at = q.at; L.face = q.face; L.pin = q.pin ?? null; L.facing = q.facing ?? null; if (L.leaving && !L.done) { L.leaving = false; L.tl = 0; } }
     }
@@ -257,7 +275,8 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     const padY = kind === 'paint' ? L.px * .06 : kind === 'strung' ? L.px * .3 : L.px * .18;
     const bw = L.bw + padX * 2, bh = L.bh + padY * 2, gp = spec.gap * (L.thought ? .7 : 1);
     const pp = L.pin?.();
-    if (pp) { L.x = Math.min(W - 6 - bw, Math.max(6, pp.x - bw / 2)); L.y = Math.min(H - 6 - bh, Math.max(6, pp.y - bh / 2)); L.placed = true; L.mouth = null; return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY }; }
+    if (pp) { L.dim = pp.dim ?? 1; const sd = pp.side ?? L.side, bl = pp.bleed ?? 0; if (sd !== L.side || Math.abs(bl - L.bleed) > 1) { L.side = sd; L.bleed = bl; L.cache = null; }   // (task SB3)
+      L.x = Math.min(W - 6 - bw, Math.max(6, pp.x - bw / 2)); L.y = Math.min(H - 6 - bh, Math.max(6, pp.y - bh / 2)); L.placed = true; L.mouth = null; return { x0: L.x, y0: L.y, x1: L.x + bw, y1: L.y + bh, padX, padY }; }
     // Keep the entire stroke inside the picture, even when faces occupy both corners.
     const spoken = L.len > 0 && L.style === 'line' && !L.thought;
     const inset = spoken ? Math.max(12, L.px * .6) : 6;
@@ -403,11 +422,12 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
   /** a line's strokes, one per row, painted once into its canvas (sizes in CSS px; the canvas at the view's pixel ratio) */
   function paintCache(L: Line, padX: number) {
     const hb = L.px * 1.12, fromRight = L.side < 0, lh = L.px * 1.3, m = 3;
-    const w = Math.ceil(L.bw + padX * 2 + m * 2), h = Math.ceil(L.bh + L.px * .3 + m * 2), d = dpr;
+    const bl = fromRight ? 0 : L.bleed, br = fromRight ? L.bleed : 0;   // (task SB3)
+    const w = Math.ceil(L.bw + padX * 2 + m * 2 + L.bleed), h = Math.ceil(L.bh + L.px * .3 + m * 2), d = dpr;
     const cv = document.createElement('canvas'); cv.width = Math.ceil(w * d); cv.height = Math.ceil(h * d); const c = cv.getContext('2d')!;
     c.setTransform(d, 0, 0, d, 0, 0); const rows: { y0: number; y1: number; x0: number; x1: number }[] = [];
     for (let r = 0; r < L.rows; r++) { const ws = L.words.filter(q => q.row === r); if (!ws.length) continue; const rw = ws[ws.length - 1].x + ws[ws.length - 1].w;
-      const x0 = m + padX + (fromRight ? L.bw - rw : 0) - padX, x1 = x0 + rw + padX * 2, cy = m + r * lh + L.px * .62;
+      const x0 = m + (fromRight ? L.bw - rw : 0), x1 = x0 + rw + padX * 2 + bl + br, cy = m + r * lh + L.px * .62;   // (task SB3: bl, br)
       const tilt = (hash(L.seed * 3 + r) - .5) * .03, mx = (x0 + x1) / 2; c.save(); c.translate(mx, cy); c.rotate(tilt); c.translate(-mx, -cy);
       paintRow(c, L.tint, x0, x1, cy, hb * (L.thought ? .96 : 1), fromRight, L.seed * 13 + r * 7); c.restore();
       rows.push({ y0: Math.max(0, cy - hb * .7), y1: Math.min(h, cy + hb * .7), x0: Math.max(0, x0 - 2), x1: Math.min(w, x1 + 2) }); }
@@ -430,7 +450,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
   const owes = (L: Line) => !!spec.read && !L.leaving && !L.touch && L.t < spec.read.cap && (L.t < L.len || L.fullFor < L.need);
   function drawPaint(L: Line, ox: number, oy: number, padX: number) {
     if (!L.cache || L.cache.d !== dpr) paintCache(L, padX);
-    const C = L.cache!, m = 3, fromRight = L.side < 0, sx = ox - padX - m, sy = oy - m;
+    const C = L.cache!, m = 3, fromRight = L.side < 0, sx = ox - padX - m - (fromRight ? 0 : L.bleed) /* (task SB3) */, sy = oy - m;
     // arriving: the brush sweeps each row out from the speaker's side, a row after the one above; leaving: the paint dries back
     // from its far end to where the brush landed and is gone (nothing flies off: no chips, no tail)
     const arrival = paintTime(L), sweep = arrival / .42, gone = L.leaving ? L.tl / spec.out : 0;
@@ -439,7 +459,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       // (u along the stroke from the landing: the brush's front at `head`, a soft front of 18%; drying back from the far end)
       const head = sweep - r * .55, back = L.leaving ? 1 - gone * 1.4 : 2;
       if (head <= 0 || back <= -.2) return;
-      if (head >= 1.2 && back >= 1.2 && !(L.touch || r >= L.rows)) { g.globalAlpha = 1; g.drawImage(C.cv, R.x0 * C.d, R.y0 * C.d, rw * C.d, rh * C.d, sx + R.x0, sy + R.y0, rw, rh); return; }
+      if (head >= 1.2 && back >= 1.2 && !(L.touch || r >= L.rows)) { g.globalAlpha = L.dim /* (task SB3) */; g.drawImage(C.cv, R.x0 * C.d, R.y0 * C.d, rw * C.d, rh * C.d, sx + R.x0, sy + R.y0, rw, rh); return; }
       const mw = Math.ceil(rw * C.d), mh = Math.ceil(rh * C.d); if (mask.width < mw) mask.width = mw; if (mask.height < mh) mask.height = mh;
       mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalCompositeOperation = 'source-over'; mg.clearRect(0, 0, mask.width, mask.height);
       mg.drawImage(C.cv, R.x0 * C.d, R.y0 * C.d, mw, mh, 0, 0, mw, mh);
@@ -448,7 +468,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       mg.globalCompositeOperation = 'destination-in'; mg.fillStyle = gr; mg.fillRect(0, 0, mw, mh); mg.globalCompositeOperation = 'source-over';
       // (what can be touched breathes a gold light round its paint: the act, and each choice)
       const glow = L.touch || r >= L.rows; if (glow) { g.shadowColor = `rgba(255,211,107,${(.5 + .3 * Math.sin(clock * 3.2 + r)).toFixed(3)})`; g.shadowBlur = 9; }
-      g.globalAlpha = 1; g.drawImage(mask, 0, 0, mw, mh, sx + R.x0, sy + R.y0, rw, rh); g.shadowBlur = 0;
+      g.globalAlpha = L.dim /* (task SB3) */; g.drawImage(mask, 0, 0, mw, mh, sx + R.x0, sy + R.y0, rw, rh); g.shadowBlur = 0;
     });
     // the choices' words (their boxes on screen: arrange)
     L.choices.forEach((q, k) => { const R = C.rows[L.rows + k]; if (!R) return; const a = smooth((L.t - .25 - (L.rows + k) * .55 * .42) / .2) * (L.leaving ? 1 - smooth(gone * 2) : 1);
@@ -462,7 +482,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       // (leaving, a word goes with the paint under it: the stroke dries back from its far end and takes the words as it passes)
       const R = C.rows[q.row], uq = R ? clamp01((fromRight ? R.x1 - (ox - sx + q.x + dx + q.w / 2) : (ox - sx + q.x + dx + q.w / 2) - R.x0) / (R.x1 - R.x0)) : 0;
       const a = smooth((arrival - .2 - wordStart(L, q)) / .2) * (L.leaving ? smooth(clamp01((1 - gone * 1.4 - uq) / .25 + .4)) : 1); if (a <= .01) continue;
-      const x = ox + q.x + dx, y = oy + q.y + L.px * .95; g.globalAlpha = a; g.fillText(q.s, x, y); L.pos[q.i] = { x, y };
+      const x = ox + q.x + dx, y = oy + q.y + L.px * .95; g.globalAlpha = a * L.dim /* (task SB3) */; g.fillText(q.s, x, y); L.pos[q.i] = { x, y };
     }
     g.globalAlpha = 1;
   }
@@ -552,7 +572,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       const hb = L.px * 1.12 * 1.08, sx = ox - r.padX - 3, sy = oy - 3;
       L.crects = L.choices.map(q => { const x0 = 3 + (L.side < 0 ? L.bw - q.w : 0), x1 = x0 + q.w + r.padX * 2, cy = 3 + q.y + L.px * .62; return { x0: sx + x0 - 2, y0: sy + cy - hb * .75, x1: sx + x1 + 2, y1: sy + cy + hb * .75 }; });
       if (paint) { if (L.style !== 'line') drawLabel(L, ox, oy); else if (spec.kind === 'light') drawLight(L, ox, oy); else if (spec.kind === 'paint') drawPaint(L, ox, oy, r.padX); else drawStrung(L, ox, oy); }
-      L.alpha = L.leaving ? 1 - smooth(L.tl / spec.out) : smooth(L.t / .3);
+      L.alpha = (L.leaving ? 1 - smooth(L.tl / spec.out) : smooth(L.t / .3)) * L.dim;   // (task SB3: dim)
       drawn.push({ key: L.key, who: L.who, box: { x0, y0, x1: x0 + r.x1 - r.x0, y1: y0 + r.y1 - r.y0 }, alpha: L.alpha, kind: L.style !== 'line' ? L.style : L.thought ? 'thought' : 'line', choices: L.crects.slice() });
     }
     if (paint && tex) tex.needsUpdate = true;

@@ -70,7 +70,7 @@ export const HUD_WORLD = {
   /** a new goal's thought waits this long after the goal arrives (s), and for the floor */
   goalDelay: .6,
   /** the thumb's ghost the first time a thing is offered: how long it shows (s), its size (px), its key in the save */
-  ghost: { secs: 1.8, size: 46, key: 'bellweather.hud.ghost' },
+  ghost: { secs: 1.8, size: 46, key: 'bellweather.hud.ghost.2' /* (task SB3, CR3b-02: the first key was written while the thumb was not drawn) */ },
   /** the place names itself: on arrival the camera's first second favours its own sign or arch (a mark the story names), if in
    *  view within `withinDeg` degrees and `withinM` metres. Places with no sign show nothing. */
   places: { 'Blossom Isle': 'gate', 'Loom Isle': 'loomAt', 'Chime Isle': 'chimeAt', 'Sky lanes': null, 'Inner courtyard': null, 'Conservatory entrance': null, 'Sunward approach': null } as Record<string, string | null>,

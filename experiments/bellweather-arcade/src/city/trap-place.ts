@@ -169,6 +169,23 @@ export function buildTrap(o: {
     if (u >= 1) { const came = carry.on > 0; carry.on = 0; if (came && state === 'closed') wait_ = 2.4; }   // (task TS3)
   }   // (task TS3)
   let wait_ = -1, bringAt = -1;   // (task TS3) s until the page is drawn back; until it is carried to him
+  // (task TS4, AV5 B13) the bell that opened it stood over her page and between him and the way on: the breath of the opening bears it aside   // (task TS4)
+  type Borne = { holder: T.Object3D; body: { home: T.Vector3 }; place: T.Vector3 | null; slide: object | null; grow: object | null };   // (task TS4)
+  const goes = (th: RowThing) => ['runs', 'running', 'flies', 'floats'].some(p => (th.props[p] ?? 0) > .3), bear = (m: Borne, x: number, z: number, secs: number) => { const at = m.holder.position, place = new T.Vector3(x, at.y, z), k = m.holder.scale.x; m.place = place; m.slide = { from: at.clone(), to: place }; m.grow = { t: 0, dur: secs, from: k, to: k }; m.body.home.copy(place); };   // (task TS4)
+  const seen = new WeakMap<RowThing, 'by' | 'off' | 'drawn'>();   // (task TS4) each thing: made while he stood by the thin place, or not; already drawn in
+  const pic = new T.Vector3(), inPicture = (p: { x: number; z: number }) => { pic.set(p.x, o.ground() + 1, p.z).project(o.camera); return pic.z < 1 && Math.abs(pic.x) < .8; };   // (task TS4)
+  function drawIn(th: RowThing, s: T.Vector3) {   // (task TS4)
+    const D = P.draw, z = o.zip(), was = seen.get(th); if (!was) { seen.set(th, Math.hypot(z.x - s.x, z.z - s.z) < D.by ? 'by' : 'off'); return; } if (was !== 'by') return; seen.set(th, 'drawn');   // (task TS4) (asked at its second look, half a second on: it has begun to stand)
+    const ans = P.answers.find(a => meets(th.props, a.when, th.facts)); if (!ans) return; stir = 1; if (goes(th) || th.members.length !== 1) { setTimeout(() => o.bark(ans.line, 3), 600); api.open(ans.how); return; }   // (task TS4)
+    const spots = [1, -1].map(g => [s.x - seamDir.x * D.into - seamDir.z * D.out * g, s.z - seamDir.z * D.into + seamDir.x * D.out * g]).filter(p => o.walkable(p[0], p[1])).sort((a, b) => Number(inPicture({ x: b[0], z: b[1] })) - Number(inPicture({ x: a[0], z: a[1] })) || Math.hypot(b[0] - z.x, b[1] - z.z) - Math.hypot(a[0] - z.x, a[1] - z.z)), to = spots[0] ?? [s.x, s.z];   // (task TS4) (where it is seen; then the side he is not on)
+    bear(th.members[0] as unknown as Borne, to[0], to[1], D.secs); sfx.whoosh();   // (task TS4)
+  }   // (task TS4)
+  let asideAt = -1; function bearAside() {   // (task TS4)
+    const s = seamAt(), G = P.give2, room = (x: number, z: number) => [0, 1, 2, 3, 4, 5].every(i => o.walkable(x + Math.cos(i * Math.PI / 3) * .7, z + Math.sin(i * Math.PI / 3) * .7));   // (task TS4)
+    for (const th of o.things()) { if (th.gone || th.members.length !== 1 || goes(th)) continue;   // (task TS4)
+      const m = th.members[0] as unknown as Borne, at = m.holder.position; if (Math.hypot(at.x - s.x, at.z - s.z) > P.reach + th.members[0].body.radius + .5) continue;   // (task TS4)
+      const far = (p: [number, number]) => Math.hypot(p[0] - at.x, p[1] - at.z), to = G.to.filter(p => room(p[0], p[1])).sort((a, b) => far(a) - far(b))[0]; if (!to) return; bear(m, to[0], to[1], G.secs); return; }   // (task TS4)
+  }   // (task TS4)
   const seamAt = () => new T.Vector3(cx + seamDir.x * (R - .55), o.ground(), cz + seamDir.z * (R - .55));
   const api = {
     get state() { return state; }, get how() { return how; }, get seam() { return seamAt(); },
@@ -189,6 +206,7 @@ export function buildTrap(o: {
       for (const h of solids) o.solid?.remove(h); solids.length = 0; holdLens(false); letGo(); if (lookT > 0) { lookT = 0; o.look?.(null); }
       const s = seamAt().setY(o.ground() + 1.4); o.burst(s, 40, 2.4, '#fff1c8'); sfx.cadence(); setTimeout(() => sfx.chime(), 300);
       setTimeout(() => o.bark(P.lines.open, 3.2), 3200);
+      asideAt = P.give2.from; if ((window as unknown as { __vlPlay?: { page?: { state: string } } }).__vlPlay?.page?.state === 'ground') { wait_ = -1; bringAt = P.give2.page; }   // (task TS4, B13)
       api.onOpen?.(why);
     },
     /** (task TS1) he walks against something at `pos` toward (dx, dz) (a unit), moving `k` of what he asks: true when it is the
@@ -211,11 +229,14 @@ export function buildTrap(o: {
     hear(at: T.Vector3) { if (state !== 'closed' || t - heardAt < 1.6) return; heardAt = t; const i = waveI++ % 2; uW[i].set(at.x, at.y, at.z, 0); waves[i].on = true; waves[i].d = at.distanceTo(doorMid()); },
     /** (task TS3) the letters of a right word have come down at `at`; `bring`: Mira's page is still unread, and comes to him */
     tried(at: T.Vector3, bring: boolean) { if (state !== 'closed') return; heardAt = t; hummed = -99; const i = waveI++ % 2; uW[i].set(at.x, at.y, at.z, 0); waves[i].on = true; waves[i].d = at.distanceTo(doorMid()); if (bring) bringAt = waves[i].d / P.ring.speed + .35; },   // (task TS3)
+    /** (task TS4) Mira's page, still unread, is carried to him on the thin place's breath */
+    bring() { if (state !== 'closed' || carry.on || bringAt >= 0) return; stir = 1; bringAt = .35; },   // (task TS4)
     onOpen: null as null | ((how: string) => void), /** (task TS2) how often a thing brought here was turned away, for the probes */ thuds: 0,
     tick(dt: number) {
       tickPage(dt);   // (task TS3)
+      if (asideAt >= 0 && (asideAt -= dt) < 0) bearAside(); if (state === 'opening' && bringAt >= 0 && (bringAt -= dt) < 0) carryPage(1);   // (task TS4) (the wait below is not reached once it opens)
       if (state === 'off' || state === 'open') return;
-      if (bringAt >= 0 && (bringAt -= dt) < 0) carryPage(1);   // (task TS3)
+      if (state !== 'opening' /* (task TS4) */ && bringAt >= 0 && (bringAt -= dt) < 0) carryPage(1);   // (task TS3)
       if (wait_ >= 0 && (wait_ -= dt) < 0) carryPage(-1);   // (task TS3)
       t += dt; mat.uniforms.uT.value = t; o.camera.getWorldPosition(mat.uniforms.uCam.value);
       { const c = mat.uniforms.uCam.value as T.Vector3; o.camera.getWorldDirection(vd); view = facing(c.x, c.z, vd.x, vd.z); }
@@ -233,7 +254,8 @@ export function buildTrap(o: {
       for (const th of o.things()) {
         if (th.gone) continue;
         const near = th.members.some(m => Math.hypot(m.holder.position.x - s.x, m.holder.position.z - s.z) < P.reach + m.body.radius);
-        if (!near) continue;
+        const w = seen.get(th), unseen = near && w !== 'off' && w !== 'drawn' && th.members.length === 1 && !goes(th) && !inPicture(th.members[0].holder.position) && P.answers.some(a => meets(th.props, a.when, th.facts));   // (task TS4) (it would answer him from outside the picture)
+        if (!near || unseen) { drawIn(th, s); if (state !== 'closed') return; continue; }   // (task TS4)
         const ans = P.answers.find(a => meets(th.props, a.when, th.facts));
         if (ans) { setTimeout(() => o.bark(ans.line, 3), 600); api.open(ans.how); return; }
         const no = P.refuse.find(a => meets(th.props, a.when, th.facts));

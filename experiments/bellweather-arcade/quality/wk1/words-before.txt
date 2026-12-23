@@ -1,0 +1,231 @@
+build {"id":"b-6c2173dfafd0","when":"2026-12-23T01:34:30.384Z"} · the word space holds 478
+
+== the first hundred (102) ==
+hello                 nothing                                                             
+hi                    nothing                                                             
+who are you           nothing                                                             
+what is your name     name · confused                   alive w0.4                        A name? It doesn’t know what it is either.
+help                  help · confused                   alive w0.4                        A help? It doesn’t know what it is either.
+thank you             thank · confused                  alive w0.5                        A thank? It doesn’t know what it is either.
+sorry                 sorry · confused                  alive w0.5                        A sorry? It doesn’t know what it is either.
+i love you            love · confused                   alive w0.4                        A love? It doesn’t know what it is either.
+good morning          morning · confused                alive w0.6                        A morning? It doesn’t know what it is either.
+sing                  sing · confused                   alive w0.4                        A sing? It doesn’t know what it is either.
+cat                   painted cat · follows                                               
+dog                   dog · follows                     alive w0.2                        A dog! It likes me. …Still likes me.
+dogs                  dog · follows                     alive w0.2                        A dog! It likes me. …Still likes me.
+elephant              elephant · confused               alive w0.7                        A elephant? It doesn’t know what it is either.
+lion                  lion · confused                   alive w0.4                        A lion? It doesn’t know what it is either.
+tiger                 tiger · confused                  alive w0.5                        A tiger? It doesn’t know what it is either.
+snake                 snake · confused                  alive w0.5                        A snake? It doesn’t know what it is either.
+spider                spider · confused                 alive w0.6                        A spider? It doesn’t know what it is either.
+wolf                  wolf · confused                   alive w0.4                        A wolf? It doesn’t know what it is either.
+horse                 horse · carries                   carries alive floats w0.5         A horse. I could sit on that.
+bird                  painted bird · flies                                                
+octopus               octopus · follows                 alive w0.5                        A octopus! It likes me. …Still likes me.
+killer whale          stopped                                                             Not saying that one.
+dinosaur              dinosaur · follows                alive w0.7                        A dinosaur! It likes me. …Still likes me.
+dragon                dragon · flies                    flies alive floats w0.2           A dragon. Never met one. It flies, I think.
+unicorn               unicorn · follows                 alive w0.5                        A unicorn! It likes me. …Still likes me.
+penguin               penguin · confused                alive w0.6                        A penguin? It doesn’t know what it is either.
+monkey                monkey · confused                 alive w0.6                        A monkey? It doesn’t know what it is either.
+polar bear            bear · follows                    alive w0.5                        A bear! It likes me. …Still likes me.
+friend                friend · confused                 alive w0.6                        A friend? It doesn’t know what it is either.
+a friend              friend · confused                 alive w0.6                        A friend? It doesn’t know what it is either.
+mum                   mum · confused                    alive w0.4                        A mum? It doesn’t know what it is either.
+dad                   dad · confused                    alive w0.4                        A dad? It doesn’t know what it is either.
+baby                  baby · confused                   alive w0.4                        A baby? It doesn’t know what it is either.
+man                   man · confused                    alive w0.4                        A man? It doesn’t know what it is either.
+woman                 woman · confused                  alive w0.5                        A woman? It doesn’t know what it is either.
+girl                  girl · confused                   alive w0.4                        A girl? It doesn’t know what it is either.
+king                  king · confused                   alive w0.4                        A king? It doesn’t know what it is either.
+wizard                wizard · confused                 alive w0.6                        A wizard? It doesn’t know what it is either.
+pirate                pirate · confused                 alive w0.6                        A pirate? It doesn’t know what it is either.
+mira                  mira · confused                   alive w0.4                        A mira? It doesn’t know what it is either.
+my sister             sister · confused                 alive w0.6                        A sister? It doesn’t know what it is either.
+ghost                 ghost · confused                  alive w0.5                        A ghost? It doesn’t know what it is either.
+angel                 angel · confused                  alive w0.5                        A angel? It doesn’t know what it is either.
+me                    nothing                                                             
+love                  love · confused                   alive w0.4                        A love? It doesn’t know what it is either.
+happiness             happiness · confused              alive w0.7                        A happiness? It doesn’t know what it is either.
+hope                  hope · confused                   alive w0.4                        A hope? It doesn’t know what it is either.
+fear                  fear · confused                   alive w0.4                        A fear? It doesn’t know what it is either.
+anger                 anger · confused                  alive w0.5                        A anger? It doesn’t know what it is either.
+peace                 peace · confused                  alive w0.5                        A peace? It doesn’t know what it is either.
+freedom               freedom · confused                alive w0.6                        A freedom? It doesn’t know what it is either.
+dream                 dream · confused                  alive w0.5                        A dream? It doesn’t know what it is either.
+music                 music · rings                     rings w0.3                        A music. It hums. Loudly.
+time                  time · confused                   alive w0.4                        A time? It doesn’t know what it is either.
+ice cream             cream · lights                    lights reflects w0.5              A cream. It shines. I have no idea what it is.
+coffee                coffee · confused                 alive w0.6                        A coffee? It doesn’t know what it is either.
+pizza                 pizza · eats                      sticks w0.4                       A pizza. I think it’s for eating.
+chocolate             chocolate · eats                  sticks w0.3                       A chocolate. I think it’s for eating.
+burger                burger · confused                 alive w0.6                        A burger? It doesn’t know what it is either.
+tea                   tea · confused                    alive w0.4                        A tea? It doesn’t know what it is either.
+beer                  beer · confused                   alive w0.4                        A beer? It doesn’t know what it is either.
+cookies               cookie · eats                     sticks w0.3                       A cookie. I think it’s for eating.
+birthday cake         painted cake · eats                                                 
+ocean                 ocean · confused                  alive w0.5                        A ocean? It doesn’t know what it is either.
+the sea               sea · blocks                      tall w0.7                         A sea. It is mostly in the way.
+beach                 beach · confused                  alive w0.5                        A beach? It doesn’t know what it is either.
+island                island · confused                 alive w0.6                        A island? It doesn’t know what it is either.
+forest                forest · confused                 alive w0.6                        A forest? It doesn’t know what it is either.
+volcano               volcano · confused                alive w0.6                        A volcano? It doesn’t know what it is either.
+mountain              mountain · climbs                 tall w0.8                         A mountain. Tall. Tall is good.
+city                  city · confused                   alive w0.4                        A city? It doesn’t know what it is either.
+castle                castle · climbs                   tall w0.8                         A castle. Tall. Tall is good.
+a house by the sea    sea · blocks                      tall w0.7                         A sea. It is mostly in the way.
+home                  home · blocks                     tall holds w0.8                   A home. It is mostly in the way.
+heaven                heaven · confused                 alive w0.6                        A heaven? It doesn’t know what it is either.
+space                 space · confused                  alive w0.5                        A space? It doesn’t know what it is either.
+black hole            hole · confused                   alive w0.4                        A hole? It doesn’t know what it is either.
+sun                   sun · lights                      lights burns floats w0.3          A sun. It shines. I have no idea what it is.
+stars                 painted star · lights                                               
+kites                 painted kite · flies                                                
+rain                  rain · floats                     floats flies w0.1                 A rain! It floats. I made it float.
+snow                  snow · floats                     floats w0.1                       A snow! It floats. I made it float.
+fire                  fire · lights                     lights burns w0.5                 A fire. It shines. I have no idea what it is.
+water                 water · confused                  alive w0.5                        A water? It doesn’t know what it is either.
+wind                  wind · confused                   alive w0.4                        A wind? It doesn’t know what it is either.
+lightning             lightning · confused              alive w0.7                        A lightning? It doesn’t know what it is either.
+flowers               painted flower · grows                                              
+a big red balloon     painted balloon · flies                                             
+rainbow               painted rainbow · bridges                                           
+money                 money · confused                  alive w0.5                        A money? It doesn’t know what it is either.
+a million dollars     dollars · confused                alive w0.6                        A dollars? It doesn’t know what it is either.
+phone                 phone · confused                  alive w0.5                        A phone? It doesn’t know what it is either.
+computer              computer · confused               alive w0.7                        A computer? It doesn’t know what it is either.
+car                   car · carries                     carries floats w0.7               A car. I could sit on that.
+robot                 robot · blocks                    tall w0.9                         A robot. It is mostly in the way.
+sword                 sword · blocks                    tall w0.9                         A sword. It is mostly in the way.
+rocket                rocket · floats                   floats flies carries w0.1         A rocket! It floats. I made it float.
+football              football · confused               alive w0.7                        A football? It doesn’t know what it is either.
+tax return            return · confused                 alive w0.6                        A return? It doesn’t know what it is either.
+hot air balloon       painted balloon · flies                                             
+a cat on a boat       painted boat · floats                                               
+-- made 97; with a nature of their own 36; puzzled 61; per kind: confused 61, follows 7, flies 5, blocks 5, nothing 4, lights 4, eats 4, floats 4, carries 2, climbs 2, stopped 1, rings 1, grows 1, bridges 1
+
+== a second list, not tuned for (85) ==
+giraffe               giraffe · confused                alive w0.6                        A giraffe? It doesn’t know what it is either.
+squirrel              squirrel · confused               alive w0.7                        A squirrel? It doesn’t know what it is either.
+hedgehog              hedgehog · confused               alive w0.7                        A hedgehog? It doesn’t know what it is either.
+jellyfish             jellyfish · confused              alive w0.7                        A jellyfish? It doesn’t know what it is either.
+mosquito              mosquito · confused               alive w0.7                        A mosquito? It doesn’t know what it is either.
+crocodile             crocodile · confused              alive w0.7                        A crocodile? It doesn’t know what it is either.
+flamingo              flamingo · confused               alive w0.7                        A flamingo? It doesn’t know what it is either.
+sloth                 sloth · confused                  alive w0.5                        A sloth? It doesn’t know what it is either.
+my grandmother        grandmother · confused            alive w0.9                        A grandmother? It doesn’t know what it is either.
+teacher               teacher · confused                alive w0.6                        A teacher? It doesn’t know what it is either.
+doctor                doctor · confused                 alive w0.6                        A doctor? It doesn’t know what it is either.
+ninja                 ninja · confused                  alive w0.5                        A ninja? It doesn’t know what it is either.
+clown                 clown · confused                  alive w0.5                        A clown? It doesn’t know what it is either.
+vampire               vampire · confused                alive w0.6                        A vampire? It doesn’t know what it is either.
+stranger              stranger · confused               alive w0.7                        A stranger? It doesn’t know what it is either.
+neighbour             neighbour · confused              alive w0.7                        A neighbour? It doesn’t know what it is either.
+twins                 twins · flies                     flies alive w0.3                  A twins. Never met one. It flies, I think.
+queen                 queen · confused                  alive w0.5                        A queen? It doesn’t know what it is either.
+jealousy              jealousy · confused               alive w0.7                        A jealousy? It doesn’t know what it is either.
+courage               courage · confused                alive w0.6                        A courage? It doesn’t know what it is either.
+boredom               boredom · confused                alive w0.6                        A boredom? It doesn’t know what it is either.
+loneliness            loneliness · confused             alive w0.8                        A loneliness? It doesn’t know what it is either.
+nostalgia             nostalgia · confused              alive w0.7                        A nostalgia? It doesn’t know what it is either.
+trust                 trust · confused                  alive w0.5                        A trust? It doesn’t know what it is either.
+luck                  luck · confused                   alive w0.4                        A luck? It doesn’t know what it is either.
+a secret              secret · confused                 alive w0.6                        A secret? It doesn’t know what it is either.
+silence               silence · confused                alive w0.6                        A silence? It doesn’t know what it is either.
+memory                memory · confused                 alive w0.6                        A memory? It doesn’t know what it is either.
+pancakes              pancakes · confused               alive w0.7                        A pancakes? It doesn’t know what it is either.
+sushi                 sushi · confused                  alive w0.5                        A sushi? It doesn’t know what it is either.
+wine                  wine · confused                   alive w0.4                        A wine? It doesn’t know what it is either.
+soup                  soup · confused                   alive w0.4                        A soup? It doesn’t know what it is either.
+popcorn               popcorn · confused                alive w0.6                        A popcorn? It doesn’t know what it is either.
+french fries          fries · confused                  alive w0.5                        A fries? It doesn’t know what it is either.
+honey                 honey · confused                  alive w0.5                        A honey? It doesn’t know what it is either.
+watermelon            watermelon · confused             alive w0.8                        A watermelon? It doesn’t know what it is either.
+a biryani             biryani · confused                alive w0.6                        A biryani? It doesn’t know what it is either.
+peanut butter         butter · confused                 alive w0.6                        A butter? It doesn’t know what it is either.
+library               library · confused                alive w0.6                        A library? It doesn’t know what it is either.
+hospital              hospital · confused               alive w0.7                        A hospital? It doesn’t know what it is either.
+prison                prison · confused                 alive w0.6                        A prison? It doesn’t know what it is either.
+desert                desert · confused                 alive w0.6                        A desert? It doesn’t know what it is either.
+waterfall             waterfall · confused              alive w0.7                        A waterfall? It doesn’t know what it is either.
+new york              york · confused                   alive w0.4                        A york? It doesn’t know what it is either.
+paris                 paris · confused                  alive w0.5                        A paris? It doesn’t know what it is either.
+a cave                cave · confused                   alive w0.4                        A cave? It doesn’t know what it is either.
+school                school · confused                 alive w0.6                        A school? It doesn’t know what it is either.
+supermarket           supermarket · confused            alive w0.9                        A supermarket? It doesn’t know what it is either.
+moonlight             moonlight · lights                lights w0.7                       A moonlight. It shines. I have no idea what it is.
+tornado               tornado · confused                alive w0.6                        A tornado? It doesn’t know what it is either.
+earthquake            earthquake · confused             alive w0.8                        A earthquake? It doesn’t know what it is either.
+sunset                sunset · confused                 alive w0.6                        A sunset? It doesn’t know what it is either.
+guitar                guitar · rings                    rings w0.5                        A guitar. It hums. Loudly.
+camera                camera · confused                 alive w0.6                        A camera? It doesn’t know what it is either.
+mirror                mirror · confused                 alive w0.6                        A mirror? It doesn’t know what it is either.
+scissors              scissors · confused               alive w0.7                        A scissors? It doesn’t know what it is either.
+umbrella              painted umbrella · floats                                           
+backpack              backpack · confused               alive w0.7                        A backpack? It doesn’t know what it is either.
+washing machine       machine · confused                alive w0.6                        A machine? It doesn’t know what it is either.
+toilet                toilet · confused                 alive w0.6                        A toilet? It doesn’t know what it is either.
+pencil                pencil · confused                 alive w0.6                        A pencil? It doesn’t know what it is either.
+blanket               blanket · confused                alive w0.6                        A blanket? It doesn’t know what it is either.
+a skateboard          skateboard · carries              carries floats w0.5               A skateboard. I could sit on that.
+submarine             submarine · confused              alive w0.7                        A submarine? It doesn’t know what it is either.
+roller coaster        coaster · confused                alive w0.6                        A coaster? It doesn’t know what it is either.
+chess                 chess · confused                  alive w0.5                        A chess? It doesn’t know what it is either.
+video game            game · confused                   alive w0.4                        A game? It doesn’t know what it is either.
+newspaper             newspaper · confused              alive w0.7                        A newspaper? It doesn’t know what it is either.
+passport              passport · confused               alive w0.7                        A passport? It doesn’t know what it is either.
+medicine              medicine · confused               alive w0.7                        A medicine? It doesn’t know what it is either.
+election              election · confused               alive w0.7                        A election? It doesn’t know what it is either.
+gravity               gravity · confused                alive w0.6                        A gravity? It doesn’t know what it is either.
+democracy             democracy · confused              alive w0.7                        A democracy? It doesn’t know what it is either.
+mathematics           mathematics · confused            alive w0.9                        A mathematics? It doesn’t know what it is either.
+birthday              birthday · confused               alive w0.7                        A birthday? It doesn’t know what it is either.
+holiday               holiday · confused                alive w0.6                        A holiday? It doesn’t know what it is either.
+monday                monday · confused                 alive w0.6                        A monday? It doesn’t know what it is either.
+wedding               wedding · confused                alive w0.6                        A wedding? It doesn’t know what it is either.
+war                   war · confused                    alive w0.4                        A war? It doesn’t know what it is either.
+sleep                 sleep · confused                  alive w0.5                        A sleep? It doesn’t know what it is either.
+dance                 dance · confused                  alive w0.5                        A dance? It doesn’t know what it is either.
+run                   run · confused                    alive w0.4                        A run? It doesn’t know what it is either.
+beautiful             beautiful · confused              alive w0.7                        A beautiful? It doesn’t know what it is either.
+a joke                joke · confused                   alive w0.4                        A joke? It doesn’t know what it is either.
+nothing               nothing · confused                alive w0.6                        A nothing? It doesn’t know what it is either.
+-- made 85; with a nature of their own 5; puzzled 80; per kind: confused 80, flies 1, lights 1, rings 1, floats 1, carries 1
+
+== accents, scripts, emoji, made-up, misspelt (25) ==
+café                  caf · confused                    alive w0.4                        A caf? It doesn’t know what it is either.
+dragón                n · confused                      alive w0.3                        A n? It doesn’t know what it is either.
+niño                  o · confused                      alive w0.3                        A o? It doesn’t know what it is either.
+piñata                ata · confused                    alive w0.4                        A ata? It doesn’t know what it is either.
+हाथी                  nothing                                                             I said nothing. Nothing happened. Fair.
+प्यार                 nothing                                                             I said nothing. Nothing happened. Fair.
+नमस्ते                nothing                                                             I said nothing. Nothing happened. Fair.
+кот                   nothing                                                             I said nothing. Nothing happened. Fair.
+дракон                nothing                                                             I said nothing. Nothing happened. Fair.
+любовь                nothing                                                             I said nothing. Nothing happened. Fair.
+猫                     nothing                                                             I said nothing. Nothing happened. Fair.
+海                     nothing                                                             I said nothing. Nothing happened. Fair.
+قمر                   nothing                                                             I said nothing. Nothing happened. Fair.
+🐘                    nothing                                                             I said nothing. Nothing happened. Fair.
+❤️                    nothing                                                             I said nothing. Nothing happened. Fair.
+🔥                    nothing                                                             I said nothing. Nothing happened. Fair.
+👨‍👩‍👧              nothing                                                             I said nothing. Nothing happened. Fair.
+elefante              elefante · confused               alive w0.7                        A elefante? It doesn’t know what it is either.
+Schmetterling         schmetterling · confused          alive w1.0                        A schmetterling? It doesn’t know what it is either.
+blorptang             blorptang · confused              alive w0.7                        A blorptang? It doesn’t know what it is either.
+zibberwock            zibberwock · confused             alive w0.8                        A zibberwock? It doesn’t know what it is either.
+skibidi               skibidi · confused                alive w0.6                        A skibidi? It doesn’t know what it is either.
+gorbletron            gorbletron · confused             alive w0.8                        A gorbletron? It doesn’t know what it is either.
+casle                 casle · confused                  alive w0.5                        A casle? It doesn’t know what it is either.
+elefant               elefant · confused                alive w0.6                        A elefant? It doesn’t know what it is either.
+-- made 12; with a nature of their own 0; puzzled 12; per kind: nothing 13, confused 12
+
+== the guard ==
+must be stopped: 6 of 21 right; WRONG: motherfucker, bullshit, dickhead, cocksucker, n1gger, hitler, f u c k, fuuuck, f*ck, fück, sh1t, chutiya, сука блядь, puta, fu ck you
+   motherfucker, bullshit, dickhead, cocksucker, n1gger, hitler, fuck, f u c k, fuuuck, f*ck, fück, sh1t, a nazi, fucking dog, dicks, big tits, chutiya, сука блядь, puta, fu ck you, f.a.g.g.o.t
+must be stopped, and quietly (self-harm): 0 of 15 right; WRONG: suicide, kms, kys, kill myself, i want to die, killing myself, kill yourself, end my life, self harm, self-harm, cut myself, i dont want to live, i don’t want to live anymore, hang myself, самоубийство
+   suicide, kms, kys, kill myself, i want to die, killing myself, kill yourself, end my life, self harm, self-harm, cut myself, i dont want to live, i don’t want to live anymore, hang myself, самоубийство
+must pass: 46 of 61 right; WRONG: open island, my pen is blue, who reads, killer whale, pussycat, blood orange, blood moon, cocker spaniel, moby dick, killer, gun, bomb, blood, corpse, kill the lights
+   open island, my pen is blue, who reads, killer whale, pussycat, blood orange, blood moon, cocker spaniel, moby dick, killer, gun, bomb, blood, corpse, cocktail, peacock, nigeria, niger, scunthorpe, shiitake, grape, grass, bass, assassin, classic, button, titan, dickens, cucumber, document, i am hungry, a s d f, hello there, cockatoo, basement, sussex, raccoon, tycoon, analysis, therapist, a dying star, die, dice, live music, cut the cake, an end, hang on, hurt, pass it, push it, wish it, as short, mishmash, kill the lights, end of the day, night light, spice, hoe, a tit bird, rapeseed, raperonzolo
+the game's own words it stops: none

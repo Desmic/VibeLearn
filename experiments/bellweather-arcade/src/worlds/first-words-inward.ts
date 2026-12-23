@@ -113,7 +113,7 @@ export interface SealExchange { opens: string[]; path: string[]; threat: string;
 export const SEAL = {
   reads: 'The tide takes everything. The tide takes everything. You will forget. You will forget. Rest is kind. Rest is kind. The way stays shut. The way stays shut. Nothing is lost.',
   /** seconds a beat (how long the seal takes over each word); while his fan is open time slows by `slow` */
-  beat: 4.2, slow: .3,
+  beat: 4.2, slow: .3, /** (task TS4, D1222-06) s of a beat that may be slowed: one line's worth; touching again and again no longer stops it */ hold: 4,
   /** how close the duel starts (m from the seal) */
   near: 7.2,
   exchanges: [

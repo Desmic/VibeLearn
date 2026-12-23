@@ -20,6 +20,7 @@ export function buildCourtGarden(scene: T.Scene, o: { low: boolean; box: (minX: 
   const oldWater = new URLSearchParams(location.search).get('water') === 'old';
   const g = buildHalfGarden({ ...COURT_GARDEN, low: o.low, waterTier: quality().tier, oldWater });
   for (const m of g.fadeable) clearSight(m, 'dither');
+  for (const m of g.passUnder) clearSight(m, 'dither', { near: [2.2, 2.6] });   // (task CM2, SM1-D2, D1222-13) a trunk of the arch 1.6 m from the lens, beside it, filled the picture's right sixth: it is gone sooner than a wall
   for (const s of g.cameraSolids) cameraSolids.push(s);
   for (const [a, b, c, d] of g.footprints) o.box(a, b, c, d);
   scene.add(g.group);

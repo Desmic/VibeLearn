@@ -694,11 +694,11 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       if (gone(.32) > .5 && bedK > .4) {
         if (place.surf && (surfT -= dt) <= 0) {
           surfT = rand(5, 9);
-          puff(t, 6, .066 * place.surf, { type: 'lowpass', from: 155, to: 370, attack: 2.2, q: .65, pan: .34 });
+          puff(t, 6, .066 * place.surf * trimK /* (task TS4) */, { type: 'lowpass', from: 155, to: 370, attack: 2.2, q: .65, pan: .34 });
         }
         if (place.leaves && (leavesT -= dt) <= 0) {
           leavesT = rand(6, 13);
-          for (let i = 0; i < 9; i++) puff(t + i * .14 + rand(0, .09), rand(.25, .65), .018 * place.leaves,
+          for (let i = 0; i < 9; i++) puff(t + i * .14 + rand(0, .09), rand(.25, .65), .018 * place.leaves * trimK /* (task TS4, D1222-55: the leaves' rustle did not stand back with the wind and the water while his ring is open: a swish out of nowhere after the pool's last answer) */,
             { from: rand(2200, 4200), to: 1600, attack: .09, pan: -.7 + i * .09 });
         }
       }

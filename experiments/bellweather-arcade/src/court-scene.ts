@@ -188,9 +188,9 @@ export function buildCourtScene(scene: T.Scene, o: {
   };
   const SLOT_NEAR = 2.6;
   const t0 = () => performance.now() / 1000;
-  const ci = createCloseIn(COURT_CLOSE_IN, o.clear);
+  const ci = createCloseIn(COURT_CLOSE_IN, o.clear, (a, b) => !!(window as unknown as { __vlPlay?: { barsLens?: (a: T.Vector3, b: T.Vector3) => boolean } }).__vlPlay?.barsLens?.(a, b) /* (task CM2) */);
   const subjects = actors.map(a => ({ id: a.d.id, at: a.at, head: a.eyes, get facing() { return a.p.root.rotation.y; } }));
-  const tmp = new T.Vector3(), tmp2 = new T.Vector3(), focus = new T.Vector4(), keep = new T.Vector4();
+  const tmp = new T.Vector3(), tmp2 = new T.Vector3(), focus = new T.Vector4(), keep = new T.Vector4(), him = new T.Vector4() /* (task CM2) */;
   let pale = new Set<string>(), gazeAt: T.Vector3 | null = null; const home = new Map<string, T.Vector3>(), walking = new Set<string>();
   const downAt = (a: Actor, out: T.Vector3) => { const y = a.p.root.rotation.y; return out.set(a.at.x - Math.sin(y) * 1.1, .2, a.at.z - Math.cos(y) * 1.1); };
   let yieldT = 0, on: Actor | null = null, lastCue: string | null = null, soft = 0, drainK = 0, whiteK = 0, stillK = 0;
@@ -251,7 +251,7 @@ export function buildCourtScene(scene: T.Scene, o: {
         a.p.update(dt, 0, reduced, stillK);
       });
       // the film coming in
-      yieldT = Math.max(0, yieldT - dt); ci.tick(dt, { pos: zip.pos, head: o.zipHead, speed: zip.speed, yaw: o.zipRoot().rotation.y }, subjects, busy || stillK > .05 || yieldT > 0);
+      yieldT = Math.max(0, yieldT - dt); ci.tick(dt, { pos: zip.pos, head: o.zipHead, speed: zip.speed, yaw: o.zipRoot().rotation.y, lens: o.camera.position, half: Math.atan(Math.tan(28 * Math.PI / 180) * COURT_CLOSE_IN.zoom * ((o.camera as T.PerspectiveCamera).aspect || 1.78)) /* (task CM2) */ }, subjects, busy || stillK > .05 || yieldT > 0);
       const k = ci.k, sub = ci.subject ? byId.get(ci.subject.id) ?? null : null;
       if (sub !== on) {
         if (sub) { o.zipLook(sub.eyes); o.zipWind(ZIP_V3_WIND.dir.map(v => v * ZIP_V3_WIND.strength * COURT_ZIP.wind) as [number, number, number]); }
@@ -287,9 +287,11 @@ export function buildCourtScene(scene: T.Scene, o: {
       soft += ((on ? COURT_CLOSE_IN.soft * k : 0) - soft) * Math.min(1, dt * 4);
       const lens = o.lens();
       if (lens) {
-        if (on) { o.camera.updateMatrixWorld(); tmp.copy(on.eyes).project(o.camera); const ry = COURT_CLOSE_IN.focus, rx = ry / o.camera.aspect * 1.25; focus.set(tmp.x * .5 + .5, tmp.y * .5 + .5, rx * 1.4, ry * 1.6); }
+        if (on) { o.camera.updateMatrixWorld(); tmp.copy(on.eyes).project(o.camera); const ry = COURT_CLOSE_IN.focus, rx = ry / o.camera.aspect * 1.25; focus.set(tmp.x * .5 + .5, tmp.y * .5 + .5, rx * 1.4, ry * 1.6);
+          // (task CM2, D1222-24) and he: half in their focus, his far edge went soft while his near one was sharp
+          const zp = o.zipRoot().position; tmp.set(zp.x, zp.y + o.zipHead + .2, zp.z).project(o.camera); tmp2.set(zp.x, zp.y, zp.z).project(o.camera); const ht = Math.abs(tmp.y - tmp2.y) / 4; him.set((tmp.x + tmp2.x) / 4 + .5, (tmp.y + tmp2.y) / 4 + .5, ht * .5 / o.camera.aspect, ht); if (tmp.z > 1 || tmp2.z > 1) him.set(-9, -9, .01, .01); }
         // (the drain's keep is set by the Warden's scene; here only the soft)
-        if (drainK <= .001) lens.set(soft, on ? focus : null, 0, null);
+        if (drainK <= .001) lens.set(soft, on ? focus : null, 0, null, soft > .001 && him.z > 0 ? him : null /* (task CM2) */);
       }
       // their sound, the court narrowed to it
       const s = o.sound();
