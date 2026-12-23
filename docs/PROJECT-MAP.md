@@ -1,6 +1,6 @@
 # VibeLearn and Bellweather
 
-**17 December 2026.** [Story undercurrent](STORY-UNDERCURRENT.md) records the current motivation of the Warden and Zip and the portal chase. [Floating city](FLOATING-CITY.md) separates the first level’s implemented beats from the future campaign.
+**23 December 2026.** [The story as it stands](THE-STORY.md) says why the Warden and Zip do what they do. [The first level, whole](FIRST-LEVEL-BUILD.md) gives the run of play, and [STATE](STATE.md) says what has landed. Earlier pages: [Story undercurrent](STORY-UNDERCURRENT.md) (17 December; the story page wins where they differ) and [Floating city](FLOATING-CITY.md) (historical: the level before 20 December).
 
 16 December 2026 · Local main at `ef213b7` plus the working tree. This is a guide to what exists, how it fits together and where to pick up. [STATE](STATE.md) holds build evidence and [DECISIONS](DECISIONS-20261210.md) records Desmic's direction. Read the dated corrections in those files before adopting an old brief.
 
@@ -14,11 +14,33 @@ Three different uses of language matter. Zip's prediction engine models how cont
 
 ## The game and the emotional stakes
 
-The [world bible](WORLD-BIBLE.md), [story script](STORY-V14-SCRIPT.md) and [Vision 2.1](VISION-2.1.md) explain why the mechanics belong together. In year 4000, saying things sustains matter. A festival renews the town. Things that go unsaid can fray back into lattice. A child's first word, a disappearing colour and a city's returning sound can all be consequences of the same law.
+[The story as it stands](THE-STORY.md) explains why the mechanics belong together (its section 6). The [world bible](WORLD-BIBLE.md) holds the detail of the world; the [story script](STORY-V14-SCRIPT.md) and [Vision 2.1](VISION-2.1.md) are historical for story. In year 4000, saying things sustains matter. A festival renews the town. Things that go unsaid can fray back into lattice. A child's first word, a disappearing colour and a city's returning sound can all be consequences of the same law.
 
 (19 December 2026: [the story as it stands](THE-STORY.md) replaces this paragraph where they differ. Zip is not a courier; the World Governance System made him and dropped him in to help humanity with its inner questions; the researchers kept the Warden, and Zip must surpass him to survive.)
 
 The lab watches run 15. Zip is a newly made mind in a body of living nanotechnology: human proportions, no ears, sculpted locks, an orange scarf, a ring of light in his chest and patterns of light that show what he feels. The Warden is the arrival before him, v14. He learned that suppressing variety makes his world more predictable and protects his score. His idea of safety costs people their voices. Zip's ability to invent is a direct answer to him. Mira makes a choice when the shield holds. Treating her simply as a captive misses that turn.
+
+The first level as it runs today, in order (23 December 2026). The intended run, with its minutes, is [the first level, whole](FIRST-LEVEL-BUILD.md), section 1.
+
+| Part of the run | What happens | Where it lives |
+| --- | --- | --- |
+| The opening film | The lab's two voices, the sky, the city where saying makes, the man and his glass flowers, Zip's arrival at the court pool. | [Film](../experiments/bellweather-arcade/src/opening-film.ts), [its data](../experiments/bellweather-arcade/src/worlds/first-words-film.ts) |
+| The first word | The player says anything and it appears. Mira's page gets loose; anything that fits catches it. | [Play](../experiments/bellweather-arcade/src/city/play.ts), [its data](../experiments/bellweather-arcade/src/worlds/first-words-play.ts) |
+| The loss | The Warden asks "What is it for?" and takes the voices and Zip's speech. Mira goes with him so the town keeps its voices. | [Run](../experiments/bellweather-arcade/src/first-run.ts), [its data](../experiments/bellweather-arcade/src/worlds/first-words-run.ts) |
+| Shut in | A pale shell closes over the court. Zip still has the page and the pieces he gathers; the right kind of thing made where the shell is thin opens it, and there are several. | [Trap](../experiments/bellweather-arcade/src/city/trap-place.ts), [pieces](../experiments/bellweather-arcade/src/city/pieces-place.ts) |
+| The way after Mira | A dark way, a door that will not open to force, a gap. Each has several answers. | [Play](../experiments/bellweather-arcade/src/city/play.ts) |
+| The pool | Zip looks inward: three locks, each wanting one word, and he can only say what his ghosts offer. | [Inward place](../experiments/bellweather-arcade/src/city/inward-place.ts) |
+| The seal | A small duel of three exchanges. When it opens, his speech comes back. | [Seal](../experiments/bellweather-arcade/src/city/seal-place.ts) |
+| The Gate | It asks "What are you after?" Zip: "I'll let you know." | [Run](../experiments/bellweather-arcade/src/first-run.ts) |
+| The lab | Gus: "He's still learning. Once training ends, that stops." Pim: "Don't tell him." Then Zip going on past the Gate, and the game's name. | [Lab](../experiments/bellweather-arcade/src/lab-scene.ts), [run](../experiments/bellweather-arcade/src/first-run.ts) |
+
+Not in the run yet: the ride up the wall of water, which belongs between the seal and the Gate (package LW1 in [the plan](reviews/WHOLE-LEVEL-PLAN-20261223.md)). Whether Zip's bare isle is in this level is Desmic's to decide.
+
+The [duel design](DUEL-OF-WORDS.md) connects freedom to challenge. Desmic preferred responding with anything that works for a reason, such as a mirror reflecting light. Getting the opponent to say something remains an interesting puzzle within that broader idea. The two external prototypes informed the design. The [first encounter](FLOATING-CITY.md), on the older skiff route and not the seal in the table above, is integrated locally. It uses a property matcher. A broader language reader and generative object service remain open.
+
+### Historical: the older game's ending and journey (16 December 2026)
+
+Replaced by the run above for the first level, and by [the whole game](THE-WHOLE-GAME.md) for what follows it. Kept to mine for ideas.
 
 Check the [opening](../experiments/bellweather-arcade/src/worlds/first-words-opening.ts), [lab](../experiments/bellweather-arcade/src/worlds/first-words-lab.ts), [ending](../experiments/bellweather-arcade/src/worlds/first-words-demo.ts) and [progress data](../experiments/bellweather-arcade/src/worlds/first-words-progress.ts) against the script. The lab associates three flags with archiving. The demo builds to Zip asking “Do I tell them?” The physical acting, sightlines and sound still have to convey why that question is costly.
 
@@ -30,16 +52,14 @@ Check the [opening](../experiments/bellweather-arcade/src/worlds/first-words-ope
 | Chime | Make repetition, likelihood and variation audible. Use the tower, bard and knot. Follow Mira's last lantern toward the Spire. | [Stop 3](../experiments/bellweather-arcade/src/worlds/stop3-chime.ts) is the last implemented story stop. The saved progression ends at `chime-done`. |
 | Beyond | The Warden can take the player through portals into radically different worlds. Training, poisoning, bias, agreement, confident errors and retrieval provide possible conflicts. | The [Truth lantern](STOP6-TRUTH-LANTERN-DESIGN-20261122.md) would reveal which planks have support in evidence. Earlier plans put attention at 5, later ones suggest sycophancy. The order is open. |
 
-The [duel design](DUEL-OF-WORDS.md) connects freedom to challenge. Desmic preferred responding with anything that works for a reason, such as a mirror reflecting light. Getting the opponent to say something remains an interesting puzzle within that broader idea. The two external prototypes informed the design. The [first encounter](FLOATING-CITY.md) is now integrated locally. It uses a property matcher. A broader language reader and generative object service remain open.
-
 ## What you can play
 
 All paths in this section start at [the arcade](../experiments/bellweather-arcade/). The game is Three.js, WebGL2 and TypeScript. `study=facade` names the route that grew into the game. `setting=city` alone does not enable the later C4 city.
 
 | Entry | You get | Keep in mind |
 | --- | --- | --- |
-| `play-local.cmd` | Standard local story, title and lab through the three stops | Default experience and old hosted releases can differ. |
-| `play-dream.cmd` | High, C4 city, free creation, Mira’s letter and the three-bell encounter (`level=city`) | The visual overlay and the dream are opt-in. The city skyline alone does not make the districts explorable. |
+| `play-local.cmd` | The first level, from the title and the opening film to the lab (`level=city`, High, `hud=world`) | `play-local.cmd old` opens the old court and the older story from today's source. That game is no longer kept working; it is frozen at the git tag `old-game-20261220`. Old hosted releases differ. |
+| `play-dream.cmd` | The same first level: it calls `play-local.cmd dream`, which has opened the same address as the default since 20 December | The city skyline alone does not make the districts explorable. |
 | `play-crossing.cmd` or [Wind Garden](https://bellweather-wind-garden.vastperiwinkle17.chatgpt.site) | Wind Garden, a focused crossing with the city overlay off | A separate scene with its own shore collision, temporary floors and landing response. A bridge works here because movement can stand on it. |
 
 - [City C4](../experiments/bellweather-arcade/TASK-C4-NOTES.md) followed C1 composition, C2 generated landmarks, C2c full maps and C3 air and light. C4 corrected a dusk capture that had still used day lamps. Repeated streets, bare tops and older foreground people and court architecture remain visible issues.

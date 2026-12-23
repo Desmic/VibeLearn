@@ -4,7 +4,7 @@
 told you so far, can you make things consistent?" This is the one telling that the script, the bible, the level and
 the play are to agree with. Where it and an older page disagree, this page wins until Desmic overrules it. His
 words are quoted; everything that is Claude's own choice carries a number in brackets and is listed in section 10,
-so he can overrule by number. Nothing in the game is changed by this page yet.
+so he can overrule by number. The level's words follow this page since 22 December (tasks LX1 and RP1).
 
 ## 0. What it teaches
 
@@ -204,21 +204,23 @@ ribbon, ghosts, threads, wildness, making things up. "The gameplay should be fun
 
 ## 7. The first level: the floating city
 
-The beats and minutes of Play first are unchanged. What they mean:
+The run of play is [the first level, whole](FIRST-LEVEL-BUILD.md) section 1 (20 December), which replaces the minutes of
+Play first. What its parts mean:
 
 | Beat | What happens | What it means now |
 | --- | --- | --- |
-| Toy | Zip wakes in the court; what he says appears | **The arrival.** The System has made someone new and the town has been waiting for him the way one waits for a birth. Nobody tells him what he is for; nobody there is told. Lab: "He's in." |
-| Want | Mira's page gets loose; six ways to catch it | It is this year's first line, which she cannot finish and let the wind have. He catches it because it is fun. She is not the town's only source of new words: everyone makes by speaking. She is the one who keeps saying the unexpected, and the one who answers the Warden back [21]. |
-| Jokes | The biggest kite; dressing the festival; "fly to… the moon" | His limits, met as accidents. People do these things for joy; the skiff is flown for play. |
-| Loss | The Warden's first entrance | **His first case: "What is it for?"** He asks the square, kindly, and nobody can answer. He offers to take the question away; the voices lift and the faces ease. Mira refuses for them and goes with him so he leaves the town its voices. To Zip: "You do not know either." He is right. [15] |
-| Test | The moorings, Hush, the seal | Zip goes after a friend and after an answer he did not have. |
-| Breather | The sky lake | No rules. |
-| End | The Gate at Blossom | The Gate asks every arrival one thing: "What are you after?" Zip: "I'll let you know." |
+| The first word | Zip wakes in the court; what he says appears | **The arrival.** The System has made someone new and the town has been waiting for him the way one waits for a birth. Nobody tells him what he is for; nobody there is told. Lab: "He's in." |
+| Mira's page | Mira's page gets loose; six ways to catch it | It is this year's first line, which she cannot finish and let the wind have. He catches it because it is fun. She is not the town's only source of new words: everyone makes by speaking. She is the one who keeps saying the unexpected, and the one who answers the Warden back [21]. |
+| Jokes (Play first, 18 December; not in the run of 20 December) | The biggest kite; dressing the festival; "fly to… the moon" | His limits, met as accidents. People do these things for joy; the skiff is flown for play. |
+| The loss | The Warden's first entrance | **His first case: "What is it for?"** He asks the square, kindly, and nobody can answer. He offers to take the question away; the voices lift and the faces ease. Mira refuses for them and goes with him so he leaves the town its voices. To Zip: "You do not know either." He is right. [15] |
+| The dark way, the door, the gap, the pool, the seal | The way after Mira, in that order | Zip goes after a friend and after an answer he did not have. |
+| Breather | The lake wall (in the run of 20 December; on 23 December not yet part of the played level) | No rules. |
+| The Gate | The Gate at Blossom | The Gate asks every arrival one thing: "What are you after?" Zip: "I'll let you know." |
+| The lab | Gus: "He's still learning. Once training ends, that stops." Pim: "Don't tell him." | He learns from what he meets only because his training is still running. |
 
-The street shows the town at its inner questions through people grouped by pursuit, and two or three small optional
-encounters (the two ends of the bench; the perfect loaf; the child's question) in the
-[first-level proposal](FIRST-LEVEL-STORY-PROPOSAL-20261219.md).
+The street shows the town at its inner questions through people grouped by pursuit. (Historical: the small optional
+encounters once listed here, the two ends of the bench, the perfect loaf and the child's question, came from a proposal
+of 19 December that was superseded on 20 December by section 0 of this page and [the whole game](THE-WHOLE-GAME.md).)
 
 ## 8. After the first level
 
@@ -254,7 +256,7 @@ would be discovered as we go along" (heard on the call, 19 December).
 purpose; the limits are his alone. 5. One spine for the Warden's reasons. 6. The Warden is the arrival before Zip.
 7. Why he argues instead of removing Zip. 8. Why the System does not stop him. 9. Surpassing him means he is
 archived. 10. Who knows what. 11. The closing question. 12. Nothing scores goodness; the lab's scoreboard is a
-joke. 13. Why the town is delighted by his words. 14. Test and case are one encounter. 15. The first case is "What
+joke. 13. Why the town is delighted by his words. 14. The test (play) and the case (film) are two things in one visit, and the test proves nothing about the case (section 6). 15. The first case is "What
 is it for?". 16. Other worlds are other simulations. 17. The geography of the agreed paintings (the lake up the sky); the cause is left unsaid. 18. One rule for survival; the anomaly flags
 count what v14 never did. 19. Zip is newly made; the greetings are a welcome. 20. Not the only thinking machine.
 21. What is particular about Mira. 22. Researchers, not founders. 23. The Warden knows the town by heart; Zip is the
@@ -271,7 +273,9 @@ player. 31. Who made Zip: the System from the town's light, the lab outside; the
 Warden is true and unpredicted, not merely odd. 33. The chest ring is the mark the two share, in place of the ears.
 Also settled by Claude on 20 December (from the consistency review): the town's saying is said every morning; Mira
 wears no hat; a child of the town ties Zip's scarf on (the opening film), not Mira; Mira marks her way with pages,
-not lanterns, and nothing in the town is a lantern (Desmic: "why do you think we would use a lantern in that era?").
+not lanterns. There is no rule about lamps or lanterns in the town (Desmic, 21 December: "no rule for lamps, there are no
+rules here only creative freedom and good judgment is required"); this replaces the "nothing in the town is a lantern"
+written here on 20 December.
 
 ## 11. What the fresh-eyes review found inconsistent, and how each stands
 

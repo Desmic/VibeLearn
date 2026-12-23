@@ -362,17 +362,18 @@ player and a piece of story at once: no trap is ever unfair, and in each one the
 (a word he let stay on the page, a bead he did not take, a voice in the seal that says one word too many). A
 player who looks back can see that he left it. Nobody says so.
 
-**The first level, read this way, with what is already built.**
+**The first level, read this way, with what is already built** (last column as of 23 December).
 
 | Step | In the story | In play | Built? |
 | --- | --- | --- | --- |
-| The take | The Warden asks, eases the faces, takes the voices; Mira goes with him. He closes the space around Zip and takes his speech | A word tried aloud comes out as loose letters and falls | Built (the pale dome, the loss, the letters). Missing: the space visibly closing on him |
-| Inside 1 | A stilled quarter, the pale ones at rest | Gather pieces: page words, words heard in passing (kept while the bead lasts), things looked at. Put a row on the ring; the world answers: the gap, the dark way, the door, each with several answers | Built for words (the route north). Missing: pieces that are not words; the row on the ring as the thing she works |
+| The take | The Warden asks, eases the faces, takes the voices; Mira goes with him. He closes the space around Zip and takes his speech | A word tried aloud comes out as loose letters and falls | Built (the pale dome, the loss, the letters; since 21 Dec the pale shell closes over the court with him inside, `src/city/trap-place.ts`). Missing: the closing seen as the Warden's own act; he is already gone from the picture when it starts |
+| Inside 1 | A stilled quarter, the pale ones at rest | Gather pieces: page words, words heard in passing (kept while the bead lasts), things looked at. Put a row on the ring; the world answers: the gap, the dark way, the door, each with several answers | Built (21 and 22 Dec): words, pictures of things and captured moments, set in a row on the wheel at his chest (`src/city/pieces-place.ts`). Not built: signs and sketches as pieces. Faults in the play being mended: [PL1](briefs/task-PL1.md) |
 | Inside 2 | The quiet place by the water | Three locks. The ring shows what would follow the row; she changes what comes first until the wanted one is brightest | Built (the pool) |
-| The way out | The seal answers in the Warden's voice | Its next word shows over it; she arranges the row so her answer comes and his misfires. The space opens | Built (the seal). Missing: his speech coming back as it opens, so the first thing said aloud afterwards is felt |
+| The way out | The seal answers in the Warden's voice | Its next word shows over it; she arranges the row so her answer comes and his misfires. The space opens | Built (the seal; since 21 Dec his speech comes back as it opens, and the first thing said aloud has its own near shot). The shell and the seal being mended: [TS4](briefs/task-TS4.md) |
 
-So nothing built is thrown away. Three things are new: the trap closing as a seen event, pieces of more kinds than
-words, and the wheel as the one instrument for all of it.
+So nothing built was thrown away. Three things were new when this was written (21 December): the trap closing as a
+seen event, pieces of more kinds than words, and the wheel as the one instrument for all of it. A first version of
+each has been built since; the table says what is still missing.
 
 ## 3. The path: eight ideas, each with a power whose rule is the idea
 
@@ -474,7 +475,8 @@ Notes:
 - **Dear in every world:** the place to the bar of painting 34, the catalogue's models, the people's acting, one
   engine puzzle, one power working with all earlier ones, the Warden's scene. A second world will not cost a small
   fraction of the first; perhaps half.
-- **The first release is world 1, whole.** It is being built now (briefs SC1 and PF2).
+- **The first release is world 1, whole.** It runs from the opening film to the lab; it is being finished now (23
+  December: [what it still lacks](reviews/WHOLE-LEVEL-PLAN-20261223.md)).
 - **If only three worlds are ever made:** Bellweather (ideas 1 and 2); the line in the sand (nearness and
   attention); Bellweather again (thinking in words; the last case). The story still stands: the question, the dark
   in people, the dark in himself, the choice. It uses both cases that are Desmic's.

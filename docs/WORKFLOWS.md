@@ -1,6 +1,7 @@
 # Workflows: how work moves through this project
 
-Last checked: 14 December 2026. `docs/START-HERE.md` says what the project is, how Desmic wants work done and what
+Last checked: 23 December 2026 for where work happens, how it lands and what is pushed (sections 2 and 5, steps 3 and 4
+of section 3, and what section 11 says about pushing and picking up); the rest 14 December 2026, except where a later date stands beside it. `docs/START-HERE.md` says what the project is, how Desmic wants work done and what
 never to do. This page is the step lists: follow them and your work arrives the same way everyone else's does. If a
 step here is wrong, fix this page in the same change.
 
@@ -17,16 +18,26 @@ step here is wrong, fix this page in the same change.
 
 | Place | What it is | Lasts? |
 |---|---|---|
-| `E:\Projects\VibeLearn` on Desmic's PC | The repository. `main` is the truth. Nothing is pushed unless he asks. | Yes |
-| The cloud copy, `/tmp/claude-0/repo` | Where a cloud session edits, builds and tests; a mirror of the PC's `main` plus work not yet ported. | Files survive restarts; running jobs do not |
-| `/tmp/claude-0/wt-<branch>` | One git worktree per worker (branch named after the task), `node_modules` symlinked. | Same |
-| `/tmp/claude-0/<TASK>/` | A task's evidence: frames, sheets, logs, frozen builds. Not in git. | Same; do not rely on it |
-| `E:\Projects\VibeLearn\_scratch_review\` | Tarballs in transit, listening pages, GPU screenshots. Not in git. | Yes |
+| `E:\Projects\VibeLearn` on Desmic's PC | The repository, and the one checkout all work happens in. `main` is the truth. The supervisor pushes each reviewed landing to `main` and `dev` (Desmic, 23 Dec: "push at each landing"). Workers never commit or push. Publishing (the hosted demo, the artifact) still waits for his word. | Yes |
+| `E:\Projects\VibeLearn\_scratch_review\` | Each task's one build copy (`<task>\game-a`), listening pages, GPU screenshots. Not in git. | Yes |
 | `E:\Projects\VibeLearn\assets\third-party\` | Raw downloads and tools that are not ours (model packs, the voice model and its Python). Git-ignored. | Yes |
 | The claude.ai Project "VibeLearn" | Copies of the documents Desmic reads away from the PC (`claude/world-bible.md`, `claude/in-world-interface.md`, `claude/duel-of-words.md`, …). | Yes |
 
+Many workers at once: each brief names the files it owns, every changed line is marked `(task ID)`, each worker builds
+into one fixed copy under `_scratch_review/<task>/`, two windows may look at once, memory is the ceiling. The shared
+rules are `docs/briefs/SWARM-20261223.md`. The C: drive on the PC is nearly full: write nothing there.
+
+**Historical (until 20 December 2026): the cloud copy.** Work used to be edited, built and tested in a cloud copy and
+carried to the PC. Replaced by the one checkout above.
+
+| Place | What it was | Lasted? |
+|---|---|---|
+| The cloud copy, `/tmp/claude-0/repo` | Where a cloud session edits, builds and tests; a mirror of the PC's `main` plus work not yet ported. | Files survive restarts; running jobs do not |
+| `/tmp/claude-0/wt-<branch>` | One git worktree per worker (branch named after the task), `node_modules` symlinked. | Same |
+| `/tmp/claude-0/<TASK>/` | A task's evidence: frames, sheets, logs, frozen builds. Not in git. | Same; do not rely on it |
+
 A session that starts without the cloud copy rebuilds it from the PC (stage a `git archive` of `main`), never from
-memory. The C: drive on the PC is nearly full: write nothing there.
+memory.
 
 ## 3. A task, start to finish
 
@@ -35,11 +46,15 @@ memory. The C: drive on the PC is nearly full: write nothing there.
 2. **Brief.** Write it as a file in `docs/briefs/` from `TEMPLATE.md` (why, what to build in order, constraints,
    what to measure, evidence wanted, "stop and report if a constraint cannot be met"). Name tasks `P<phase>-<letter><n>`
    (P1-H2 is the second interface task of phase 1); a follow-up keeps the letter.
-3. **Worker.** One Opus worker per feature, in its own worktree and branch, launched with a short prompt: role, the
-   brief's path, `docs/briefs/ENVIRONMENT.md`, its lock file, the report shape. Sonnet for mechanical jobs. Fable only
-   through Desmic.
-4. **While it runs** the supervisor does not touch the worker's files. (A fact about the cloud machine, not a rule: it has two cores, so game and browser jobs queue on three lock files; work that starts no browser (Blender import, code, documents, research) runs beside them freely, as many as help.) At most two game-running workers and one test run at once in
-   the cloud (two cores); each game job holds a lock (section 4).
+3. **Worker.** One Opus worker per feature, in the one checkout on the PC, launched with a short prompt: role, the
+   brief's path, `docs/briefs/ENVIRONMENT.md`, the shared rules (`docs/briefs/SWARM-20261223.md`), the report shape. The
+   brief names the files the worker owns, and every line it changes is marked `(task ID)`. Sonnet for mechanical jobs.
+   Fable only through Desmic.
+4. **While it runs** the supervisor does not touch the worker's files. Two windows may look at the game at once, one
+   alone for anything timed; each game run holds a lock (`docs/briefs/ENVIRONMENT.md`, "The game lock on the PC");
+   memory is the ceiling, not the processor. (Historical, until 20 Dec: each worker had its own
+   worktree and branch of the cloud copy, whose two cores allowed at most two game-running workers and one test run at
+   once, queued on three lock files; work that started no browser ran beside them freely.)
 5. **Notes.** The worker keeps `TASK-<X>-NOTES.md` in the game folder (done, next, measurements, commits). If the file
    exists when a worker starts, a previous worker was interrupted: audit, then continue. Resume a stopped worker; do
    not start its task again.
@@ -81,7 +96,7 @@ replace the table that follows until a new first level exists.
     scenes with Pim and Gus, Mira, the bells, the gate.
   - **Discarded** (stays in the tag, gets no more work): the courier story and its lines, the old Zip models
     (`zip-courier`, the rabbit rig, the 18 December hero), the three isles as story stops (Blossom, Loom, Chime) and
-    their puzzles, the black spired Warden, lanterns, the cards and bottom panels of the old interface, the old
+    their puzzles, the black spired Warden, the old game's trail of lanterns, the cards and bottom panels of the old interface, the old
     flow test's assertions.
   A worker reuses before it builds: look for the kit piece first, and say in the report what was reused.
 - **What checks a task:** it compiles (`npx tsc --noEmit`), it builds, the game starts, and the scene the task made
@@ -122,7 +137,25 @@ The table below is the earlier gate, kept for when they come back.
   must not have that edit approved or made for it by the supervisor.
 - Record the gate numbers with the build id in the commit message and in `STATE.md`.
 
-## 5. Port to the PC and commit
+## 5. Land on the PC: review, commit, push
+
+Since 20 December 2026 work happens in the PC's own checkout, so nothing is merged from a cloud branch or ported: this
+section stands in for steps 7 and 8 of section 3.
+
+1. The worker hands back a report and its notes, uncommitted. Workers never commit or push.
+2. The supervisor reads the report, looks at the stills at 844x390 and 1920x1080, and runs a read-only review over the
+   code.
+3. Stage the landing by name, split by the `(task ID)` marks where a file holds two tasks' work, and type-check the staged
+   tree by itself (`bash _scratch_review/sup/idx-tsc.sh`, a helper on the PC, not in git).
+4. Commit by task, with the session's attribution lines; write the defect ledger and `STATE.md` (section 9).
+5. Push the reviewed landing to `main` and `dev` (Desmic, 23 Dec: "push at each landing"). Publishing (the hosted demo,
+   the artifact) still waits for his word.
+
+- Keep each file's line endings (most are CRLF). In Python open text with `newline=''` or every line of the file changes.
+- What Desmic plays: he double-clicks `play-local.cmd`, which rebuilds, serves on `127.0.0.1:8062` and opens Chrome on the
+  RTX in its own clean profile.
+
+### Historical (until 20 December 2026): porting from the cloud copy
 
 The PC forbids nothing a normal program does, but the tools that reach it differ: files travel with the
 remote-device file tools, commands run through Blender's Python (`subprocess`, flag `0x08000000` for no window; a
@@ -259,7 +292,8 @@ and a "not verified" list. "It passes" without the numbers is not a report.
   now fails only the phone copies); "concept pictures are never textures" and "never generate a whole isle" (a
   reviewer's advice); the warning before Chrome windows on his screen (real-GPU views run headless where that
   works); the 844x390 window as the look reference (look sheets are judged at 1920x1080, 844x390 stays for the
-  play-through tests). Kept because they cost neither: checks before a merge, nothing pushed unless he asks, raw
+  play-through tests). Kept because they cost neither: checks before a merge, nothing pushed unless he asks (since
+  23 Dec each reviewed landing is pushed, section 5; publishing still waits for his word), raw
   downloads out of git, his name and key kept private, files on E:.
 - **Read the frontier briefs.** A scheduled agent writes one each day to the Project as `claude/frontier/<date>.md`
   (new models, tools, three.js techniques, games built by agents). Read the newest at the start of a session and
@@ -292,12 +326,14 @@ the cloud session is away. Both sides follow this.
 - **The owner's words reach everyone only if written down.** If Desmic decides something while talking to you, quote
   him with the date in `docs/DECISIONS-20261210.md`. A decision recorded only as "owner update" in a review cannot be
   relied on by the next agent until he confirms it.
-- Leave guarded tests as they are (section 4), and do not push.
+- Leave guarded tests as they are (section 4), and do not push: the supervisor pushes each reviewed landing to `main`
+  and `dev` (Desmic, 23 Dec). Publishing still waits for his word.
 
 **If you pick up after another agent:**
 1. `git status`, `git diff --stat`, and read its review or notes first, whole.
-2. Copy its changed files onto a branch of a clean copy (keep each file's line endings: `story.ts` is LF in the
-   cloud copy and CRLF in the PC's working tree), build, and run the gates (section 4) and its own new tests.
+2. Its changes are already in the one checkout: work there, keep each file's line endings, and leave changes that
+   are not yours as they are, since another worker may be mid-edit (`docs/briefs/SWARM-20261223.md`). Compile, build, start the game and watch the changed scene on the RTX (section 4). (Historical, until
+   20 Dec: its files were copied onto a branch of a clean cloud copy and put through the gates.)
 3. Rerun a new failure before blaming the change (on 14 Dec the one new failure, Mira's mouth check, passed 3 of 3 on rerun).
 4. Commit its work as its work, with what you verified; then rewrite the "Now" block to the current truth and move
    its running notes into a dated entry.

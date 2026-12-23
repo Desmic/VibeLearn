@@ -18,8 +18,9 @@ this one>; <the source files and tools involved>.
 <What looks related and must be left alone, and who has it.>
 
 ## Constraints
-- Checks that must stay clean: `npm run -s check` 18 of 18; the flow test at 844x390 0 failed (`docs/WORKFLOWS.md`,
-  section 4). Landscape only: nothing for an upright phone.
+- Checked by: compile, build, start the game, watch the changed scene. The suites (the flow test, `npm run check`)
+  are not run until the first level is whole (`docs/WORKFLOWS.md`, section 4, 20 Dec). Landscape only: nothing for an
+  upright phone.
 - Do not weaken what any check asserts. List every check you touch and why.
 - Files you may edit: <list>. A one-line hook elsewhere is allowed if unavoidable; list it.
 - Keep each file's line endings.

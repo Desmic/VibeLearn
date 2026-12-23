@@ -7,7 +7,8 @@ precedence over any limits invented in older briefs. Aim for AAA quality and mea
 Earlier guide, 13 December 2026. This page tells you what the project is, how Desmic wants work done, how to
 build, check and look at the game, and the mistakes not to repeat. The step lists for getting work from an idea to
 his PC (briefs, workers, gates, porting, play-tests, voices, what to write down) are in `docs/WORKFLOWS.md`. If it disagrees with a newer dated note in
-`docs/STATE.md`, `docs/VISION-2.1.md` or `docs/VISION-2.0.md`, the newer note wins; then fix this page.
+`docs/STATE.md`, `docs/DECISIONS-20261210.md` or the pages named in section 1, the newer note wins; then fix this page.
+(`docs/VISION-2.1.md` and `docs/VISION-2.0.md` are historical.)
 
 **16 December 2026.** [Play Wind Garden](https://bellweather-wind-garden.vastperiwinkle17.chatgpt.site)
 without signing in or run `experiments/bellweather-arcade/play-crossing.cmd` locally.
@@ -23,10 +24,12 @@ Desmic wants game previews to open directly without sign-in. Use public links by
   games with words, voice, pictures or sketches. Course-based games are one possible use.
   See the 16 Dec entry in `docs/DECISIONS-20261210.md`.
 - **The game** is *Bellweather: The First Words*, a three.js + TypeScript web game in
-  `experiments/bellweather-arcade`. You are Zip, a new mind dropped into a floating city of the year 4000, where
-  spoken words come true, to help humanity with its inner questions; he has to find his own meaning to be able to
+  `experiments/bellweather-arcade`. Zip is a new mind dropped into a floating city of the year 4000, where
+  spoken words come true, to help humanity with its inner questions; he has to find his own meaning to be able to.
+  The player is not Zip: they are the human beside him (Desmic, 21 Dec: "a supporting character in their own right. A
+  human side to Zip's so that it can learn the ways of humanity"), whose words reach him and whose ways he learns
   (19 Dec 2026: `docs/THE-STORY.md` is the one telling; he is not a courier; the level's words agree since 22 Dec, and
-  `docs/RESPECT-THE-PLAYER.md` is the rule for every line).
+  `docs/RESPECT-THE-PLAYER.md` is a sensibility for every line; nothing in it is a rule).
   Players find out how language models work by playing. His speech engine is a real next-word model
   (`src/kit/ngram.ts`), never an answer key. The frame: two researchers watching training run v15 of a simulated
   world; the Warden is the misaligned run before him, and Zip must surpass him to survive.
@@ -34,8 +37,9 @@ Desmic wants game previews to open directly without sign-in. Use public links by
   progression is kept. Audience 18+, mostly early twenties. Beauty, wonder and awe are the biggest aspect.
 - **Owner:** Desmic. He reviews on his laptop (RTX 3060 Laptop GPU 6 GB plus an Intel UHD) and phones (Galaxy F15,
   S24 Ultra). Only his verdict accepts a build.
-- **Where it stands and what's next:** the top of `docs/STATE.md` (newest first) and the plan in
-  `docs/VISION-2.1.md`.
+- **Where it stands and what's next:** the top of `docs/STATE.md` (newest first). The plan is
+  `docs/THE-WHOLE-GAME.md`; what makes the first level whole is `docs/FIRST-LEVEL-BUILD.md`; the play is
+  `docs/PLAY-FIRST.md` (its 20 December sections).
 
 ## 2. Read in this order (about 20 minutes)
 
@@ -81,8 +85,8 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
   No automatic quality step-downs.
 - **Live in the game (Desmic, 12 Dec).** "all things should feel as part of the game where you never leave immersion,
   also text cards read as card you would see on a website and not in game". Speech, goals, choices and counts are
-  drawn in the world as paint and light, not as cards (`docs/IN-WORLD-INTERFACE.md`; built for the first five
-  minutes behind `?hud=world`). The joystick is the primary way to move. **Landscape only** (14 Dec): design
+  drawn in the world as paint and light, not as cards (`docs/IN-WORLD-INTERFACE.md`; the first
+  level is played with `hud=world`, which `play-local.cmd` sets). The joystick is the primary way to move. **Landscape only** (14 Dec): design
   and test at 844x390, look at smaller and larger landscape screens and desktop; portrait is out of scope.
 - **Where it is going (Desmic, 12 Dec).** Finishing sentences is one part of the mechanism; "we should work towards
   unveiling more of that mechanism by fun in game". The game "should feel magical like being dreamed out using
@@ -99,8 +103,8 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
   fails if a kit or system tool names game content.
 - **Progress is loud** (DMC-style ranks, callouts), but rewards are not learning evidence: a first try counts
   once.
-- **Model use:** Opus workers for real work, Sonnet for mechanical tasks; in the cloud copy at most two workers and
-  one test run at once (two cores). Fable runs only
+- **Model use:** Opus workers for real work, Sonnet for mechanical tasks. Many workers at once on the PC (Desmic, 23 Dec:
+  "there is no limit on number of subagents we can use"); memory is the ceiling (section 8). Fable runs only
   through Desmic (briefs in `docs/fable-briefs/`).
 - **Update the docs as you go:** `docs/WORKFLOWS.md` section 9 lists what is written where.
 
@@ -115,7 +119,19 @@ tools/diag/                            PC diagnostics (GPU, overlays, event log,
 app/, manage.py, tests/                Python server (rules interpreter, auth, storage); the game doesn't use it yet
 experiments/bellweather-arcade/        THE GAME
   src/main.ts                          boot, renderer, camera, input, test hooks (window.__arcade, __vlDebug)
-  src/story.ts                         the beats: opening, attack, stops, flights, ending
+  The first level (film to lab):
+  src/first-run.ts                     the run from the first word to the lab (src/story.ts still starts it)
+  src/worlds/first-words-run.ts        DATA: where things stand, when the Warden comes, the scene's steps and shots
+  src/city/play.ts                     the play: saying things into being, the loss, the open problems
+  src/city/{trap,pieces,inward,seal,court}-place.ts   the Warden's shell, the arranging game, the pool, the seal, the court
+  src/opening-film.ts, src/film/       the opening film
+  src/court-scene.ts                   the court's people as film scenes: the morning and the Warden
+  src/dream/                           the dream line and the crossing
+  qa/                                  the defect ledger; see its README
+  The old game (frozen 20 Dec at the tag old-game-20261220):
+  src/story.ts                         its beats: opening, attack, stops, flights, ending
+  src/worlds/{blossom,loom,chime}-isle.ts   its three isles (the first level's Gate stands on Blossom's)
+  Shared:
   src/guide.ts                         goal line, way thread, bubbles, barks, prompts, stars
   src/worlds/*.ts                      DATA: story lines, stops, sayings, voice cast, flights, misfires, folk spots
   src/kit/*.ts                         REUSABLE: ngram, ladder, engine-holo, lane-flight, fan-gates, cloud-sea,
@@ -154,7 +170,9 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
   takes about 9 minutes on a free cloud machine (13 Dec), longer beside other jobs.
 - **Copying a build outside the repo for a run?** Symlink `node_modules` into the copy, or the flowcheck can't
   import `three` and the flight segments fail for no real reason.
-- **Test URLs:** `title=0&beat=meet|attack|spark|skiff|isle|gate-open|loom|chime-done` start later;
+- **Test URLs:** the first level's own later starts are `title=0&run=warden` (the Warden comes) and
+  `title=0&run=gate` (the Gate), added to the address `play-local.cmd` opens (they need its `level=city`); both skip
+  the film. A `beat=` address opens the old game's story instead;
   `quality=low|medium|high`; `adaptive=0`. The story needs its entry settings (copy `testEntry` from
   `tools/games/first-words.mjs`), or an old test scene loads.
 - **A/B switches** (each turns one recent change off): `look=0` old light; `frame=0` no shoulder framing; `slide=0`
@@ -186,8 +204,8 @@ node tools/triage.mjs <run> ; node tools/jump.mjs <run> <step>   # sore moments 
   real Chrome on the discrete GPU instead of software GL. It must run as a Windows process, because the PC sandbox
   shell can't start browsers.
 - Desmic's local play link: `experiments\bellweather-arcade\play-local.cmd` (rebuilds with vite into `dist/`, serves
-  `127.0.0.1:8062`, opens Chrome on the RTX in its own profile). Switches go on the end of the address:
-  `&hud=world` (the paint interface), `&zip=code` (the code-built Zip), `&trail=0`.
+  `127.0.0.1:8062`, opens Chrome on the RTX in its own profile). The first level is played with `hud=world` (the paint interface);
+  the launcher sets it. Other switches go on the end of the address: `&zip=code` (the code-built Zip), `&trail=0`.
 - **Timing protocol (before any real-GPU number; 10 Dec: another job on the card gave a false 15 fps, the same pages read
   144 an hour later).** (1) Run `nvidia-smi` and record the memory in use and the load: near idle with the game closed, else
   close the other job or say so. (2) One fresh browser per measurement: a second page in the same browser is throttled.
@@ -217,28 +235,36 @@ The step list is `docs/WORKFLOWS.md` section 7; since December the play server i
 
 The step list, the gates and the rule about failing tests are `docs/WORKFLOWS.md` sections 3 and 4.
 
-- The main session designs, briefs, reviews, merges and commits. Workers (Opus) build from a written brief, in their
-  own git worktree and branch of the cloud copy, with a shared environment brief. Each keeps a
+- The main session designs, briefs, reviews, merges and commits. Work happens in the one checkout on the PC, many
+  workers (Opus) at once, each from a written brief that names the files it owns. Every changed line is marked
+  `(task ID)`; each worker builds into one fixed copy under `_scratch_review/<task>/`; two windows may look at once;
+  memory is the ceiling. The shared rules are `docs/briefs/SWARM-20261223.md`. Each worker keeps a
   `TASK-<X>-NOTES.md` (done, next, measurements) so a restart can resume it. Resume a stopped worker; never restart
   its task from scratch.
 - Sessions restart often and kill background commands. Queue long runs as background jobs, poll their logs, and
   re-queue what was lost.
-- Review before commit: read the report, look at the frames yourself, run the full flowcheck on the merged build,
-  and check look and timing on the RTX.
+- Review before commit: read the report, look at the frames yourself and watch the changed scene on the RTX. The flow
+  test waits until the first level is whole.
+- **Historical (cloud copy, before 20 Dec):** each worker had its own git worktree and branch of the cloud copy, with
+  at most two workers and one test run at once (two cores), and the full flowcheck ran on the merged build.
 
-## 9. Porting to the PC and committing
+## 9. Committing and pushing
 
 The step list is `docs/WORKFLOWS.md` section 5.
 
-- The repo is on Desmic's PC at `E:\Projects\VibeLearn` (`main`, `core.autocrlf true`, CRLF in most files). Work
-  happens in a cloud copy; changes move to the PC as a tarball in `_scratch_review\`.
+- The repo is on Desmic's PC at `E:\Projects\VibeLearn` (`main`, `core.autocrlf true`, CRLF in most files), and
+  work happens there, in that one checkout.
 - Keep each file's line endings. Check before writing; most sources are CRLF on the PC.
-- **Deleting is not permitted on the PC.** git can't remove its own lock files, so move stale
-  `.git/index.lock` or `.git/HEAD.lock` aside before and after each git command (`mv` to `.git/stale-…`). The
-  "unable to unlink tmp_obj" warnings are harmless.
-- Commit with the repo's existing author identity and the session's attribution lines. **Never push or publish
-  unless Desmic asks.** The hosted artifact "Bellweather Painted Study" (`5767FASV8YrmnZSSh1Ug5y`) is republished
-  only on request.
+- **Delete only with Desmic's word**, asked for each clean-up, naming what and how much; never through a folder that
+  links to `node_modules` or `public`. Keep one build copy per task.
+- Commit with the repo's existing author identity and the session's attribution lines. The supervisor pushes each
+  reviewed landing to `main` and `dev` (Desmic, 23 Dec: "push at each landing"). Workers never commit or push.
+  **Publishing still waits for his word:** the hosted demo on Render, and the hosted artifact "Bellweather Painted
+  Study" (`5767FASV8YrmnZSSh1Ug5y`), which is republished only on request.
+- **Historical (cloud copy, before 20 Dec):** work happened in a cloud copy and moved to the PC as a tarball in
+  `_scratch_review\`. From there git could not remove its own lock files, so stale `.git/index.lock` or
+  `.git/HEAD.lock` files were moved aside before and after each git command (`mv` to `.git/stale-…`), and the
+  "unable to unlink tmp_obj" warnings were harmless.
 
 ## 10. Never do
 

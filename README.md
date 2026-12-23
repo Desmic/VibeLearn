@@ -1,11 +1,18 @@
 # VibeLearn · game-first learning system
 
+**23 December 2026.** The game is *Bellweather: The First Words*, a three.js web game in
+`experiments/bellweather-arcade`. The player is the human beside Zip, a new mind in a floating city of the
+year 4000 where spoken words come true. To play the first level on a Windows PC, double-click
+`experiments/bellweather-arcade/play-local.cmd`: it needs Node.js, builds the current source, serves it at
+`http://127.0.0.1:8062` and opens it in Chrome, or Edge if Chrome is not installed. Where it stands is the
+"Now" block of [`docs/STATE.md`](docs/STATE.md); agents start with [`docs/START-HERE.md`](docs/START-HERE.md).
+
 **3 October 2026 — start here.** The current game is `experiments/bellweather-arcade` (three.js),
 the official direction since 3 Oct. Read "Current direction" in `AGENTS.md`. The checkpoints below
 (PlayCanvas, Relay Rescue, critic candidates) are historical.
 
 
-**Authoritative checkpoint — 19 September 2026:** The active proof track is **How LLMs Work / Episode 1: The First Words** in Bellweather on the PlayCanvas-only active path. Frozen post-CI critic candidate: `92a5ecbdc803362ee1554fca6ae811adb155bc26`; exact run: `35434565005`; sealed critic bundle: `10581437727`, retained through 19 October 2026. Render still serves rejected `ad14c5aced6cf053c7617dfb03245506e1e9dad5`; no newer candidate is deployed. Terminal PM adapter Phase 0 is merged and verified; live Terminal PM execution remains blocked by the external system's `live_run_authorized=false` checkpoint. **This paragraph supersedes conflicting “current/next” wording below; older Relay Rescue/Echo Forge and Three.js sections are historical/migration context.** Read `docs/STATE.md` and `docs/CRITIC-HANDOFF.md` first.
+**Historical (19 September 2026; replaced on 3 October 2026 by the three.js game in `experiments/bellweather-arcade`). Authoritative checkpoint of that day:** The active proof track is **How LLMs Work / Episode 1: The First Words** in Bellweather on the PlayCanvas-only active path. Frozen post-CI critic candidate: `92a5ecbdc803362ee1554fca6ae811adb155bc26`; exact run: `35434565005`; sealed critic bundle: `10581437727`, retained through 19 October 2026. Render still serves rejected `ad14c5aced6cf053c7617dfb03245506e1e9dad5`; no newer candidate is deployed. Terminal PM adapter Phase 0 is merged and verified; live Terminal PM execution remains blocked by the external system's `live_run_authorized=false` checkpoint. **This paragraph supersedes conflicting “current/next” wording below; older Relay Rescue/Echo Forge and Three.js sections are historical/migration context.** Read `docs/STATE.md` and `docs/CRITIC-HANDOFF.md` first.
 
 **Current review amendment — 14 September 2026:** Current refinement adds third-person exploration, free camera controls, consistent 3D entry and full-screen mobile play to the reusable learning-game foundation. See the current contract and verification status; implementation is not accepted merely because it deploys. Read [GAME-CAMERA-INPUT.md](docs/GAME-CAMERA-INPUT.md).
 
@@ -45,7 +52,7 @@ Story, exploration, missions, visible consequence/recovery, progression, buildin
 
 For compatible modes, Play Canvas should keep the same stage/world/runtime and change state/camera/HUD rather than spawning a new course-specific renderer.
 
-**PlayCanvas Engine is the active backend.** Three.js and older 2D/2.5D paths are legacy/migration only; active 3D failure must fail closed with explicit retry/error.
+**Historical (September 2026; since 3 October 2026 the game is the three.js one in `experiments/bellweather-arcade`, and PlayCanvas is not its runtime).** **PlayCanvas Engine is the active backend.** Three.js and older 2D/2.5D paths are legacy/migration only; active 3D failure must fail closed with explicit retry/error.
 
 ## Historical Three.js world framework / migration context
 
@@ -101,7 +108,7 @@ The opening should be dramatized through world events, character behavior, dialo
 
 ## Phone-first quality target
 
-Current first touch/Chapter 1 refinement targets mainstream modern Android/iPhone portrait use, roughly **360–430 CSS px** wide with tall aspect ratios, touch, safe areas, text enlargement and reduced motion. Desktop polish follows after phone quality is strong.
+**Historical (September 2026; replaced on 14 December 2026 by Desmic's "Landscape only": the phone reference is 844x390 and portrait is out of scope, see [`docs/DECISIONS-20261210.md`](docs/DECISIONS-20261210.md)).** Current first touch/Chapter 1 refinement targets mainstream modern Android/iPhone portrait use, roughly **360–430 CSS px** wide with tall aspect ratios, touch, safe areas, text enlargement and reduced motion. Desktop polish follows after phone quality is strong.
 
 ## Private hosted pilot
 

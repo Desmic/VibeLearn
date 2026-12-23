@@ -65,9 +65,9 @@
 - **"there are no rules here only guidelines which keeps on evolving"**; "make decisions using your own
   discernment"; build straight after a plan, report each piece as it lands, and he comments after playing.
 
-## Vision 2.0 — 27 November 2026: read `docs/VISION-2.0.md` first (Desmic's feedback and tastes, where the game stands, the pillars, the ranked plan, how we work); the audits behind it are in `docs/audit-20261127/`.
+## Historical — 27 November 2026: Vision 2.0, `docs/VISION-2.0.md` (Desmic's feedback and tastes, where the game stood, the pillars, the ranked plan, how we worked). The story is now `docs/THE-STORY.md` (19 Dec) and the plan `docs/THE-WHOLE-GAME.md` (20 Dec); Vision 2.0 is still read for the machinery (tiers, performance, tools), and the audits behind it are in `docs/audit-20261127/`.
 
-## Latest — 26 November 2026 (read first; the 30 October section below still holds where this does not change it)
+## Historical — 26 November 2026 (where a newer section above differs, the newer one wins)
 
 - **The main menu is the lab (Matrix-style) screen** (Desmic, 15 Nov). The over-world title is `?titlelab=0` only.
 - **Best graphics, scaled down, landscape on phones** (Desmic, 15 Nov): "we want best graphics we can have and a
@@ -95,7 +95,8 @@
   close it at the end (one left running ~10 h ran the game at a third of its speed); one game instance at a time.
   `tools/gpu-watch.cmd` (double-click) writes what uses the graphics cards and the processor to
   `_scratch_review/gpu-usage.txt` every 3 s, so usage can be read without Task Manager (whose clicks Claude cannot send).
-- **Checks are fast now; run the whole flow test on every change** (26 Nov): the harness opens the game with
+- **Checks are fast now; run the whole flow test on every change** (26 Nov). **Not until the first level is whole
+  (20 Dec, `docs/WORKFLOWS.md` section 4).** As written then: the harness opens the game with
   `draw=lazy` (the clock keeps real time; a frame is drawn only for a screenshot). The full flow test takes ~7 min
   (175 checks; was hours, so only part of it ran, and the labs had been frozen on load for days unseen). Compare two
   builds in capture mode (`&capture=1`), never in real time.
@@ -104,10 +105,11 @@
   run: `node tools/triage.mjs <run>`, then `node tools/jump.mjs <run> <step> [--replay 1]` on each sore moment:
   see a complaint for yourself before changing the game (run 41's "pointed me at an edge" was the test's still).
 - **How the work runs**: the main session supervises; Opus 5.5 workers build and test from written briefs and keep
-  a notes file (usage limits cut them off; resume, never restart). One blind AI play-test per change; scores
+  a notes file (usage limits cut them off; resume, never restart). One blind AI play-test per change
+  (**not until the first level is whole**, 20 Dec, `docs/WORKFLOWS.md` section 4); scores
   runs 36–39: 7.5, 7, 7.5, 8. Status and open items: top of `docs/STATE.md`.
 
-## Latest — 30 October 2026 (read with the 3 October direction below)
+## Historical — 30 October 2026 (where a newer section above differs, the newer one wins)
 
 - **Beauty and awe are the big aspect now** (Desmic, 27 Oct). The awe should come from what the game
   teaches: the learning moment made visible (Zip's voice as a glowing neural net; the Warden's engine, a
@@ -132,7 +134,7 @@
 - What the system gained since 4 Oct (kit modules, checks): `docs/GENERATOR-IMPLEMENTATION-MAP.md`,
   section "Added 25–30 Oct".
 
-## Current direction — 3 October 2026 (read this first)
+## Historical — 3 October 2026 (where a newer section above differs, the newer one wins)
 
 Desmic confirmed on 3 Oct 2026:
 
@@ -151,13 +153,15 @@ Desmic confirmed on 3 Oct 2026:
 - **Art direction** is the look of the game's starting area (Bellweather): a warm, painted, festival town
   in the sky. Enhance it from feedback; don't replace it.
 - **Audience:** young adults and adults, 18+ for now.
-- **Progression:** opening and tutorial (meet Mira, hang the lantern, the Warden's attack, catch the spark)
+- **Progression** (replaced 20 Dec: the first level's run is `docs/FIRST-LEVEL-BUILD.md` section 1, the path of the
+  whole game `docs/THE-WHOLE-GAME.md` section 3; what follows is the old game): opening and tutorial (meet Mira, hang the lantern, the Warden's attack, catch the spark)
   → Stop 1 (wake the skiff in Bellweather; the Gate and relay on Blossom Isle) → Stop 2 (Loom Isle) →
   Stops 3–7 (see the order in `docs/GAME-REDESIGN-ECHO.md`). Each stop repairs part of Zip's speech
   engine and teaches one idea through play.
 - **Quality bar:** indistinguishable from a top game (feel target: Zelda Breath of the Wild / Tears of the
   Kingdom) while keeping the learning progression. Mechanics live in the world, not in panels.
-- **Humour stays:** Zip's jokes (simulation, NPCs, the Mario line) were asked for. Keep them.
+- **Humour stays:** Zip's jokes (simulation, NPCs, the Mario line) were asked for. Which of the old
+  AI jokes survive is open for Desmic since 20 Dec.
 - **Quality gates:** the goal of the earlier review gates still stands: a system that makes games like this
   one quickly and with reliable quality. The gates are now the automated checks (`npm run check`,
   `npm run check:parity`, `npm run check:play`), AI play-testers, and Desmic's verdict on real devices
@@ -189,7 +193,8 @@ Desmic confirmed on 3 Oct 2026:
   A line without a clip still shows; it is just silent.
 - Check the actual running game when a claim is about feel, motion, camera or audio. Screenshots and
   source alone can't certify those.
-- Use direct protagonist control (Zip). Don't add a separate helper avatar because story text says
+- The player moves Zip directly, and is the human beside him, not Zip (Desmic, 21 Dec: "A human side to Zip's";
+  `docs/THE-STORY.md` section 6). Don't add a separate helper avatar because story text says
   "you help X".
 - Pop-culture, game and film research is encouraged for ideas. Ship original characters, assets, dialogue
   and music; never make understanding depend on a reference. Don't model characters on real people.
@@ -215,7 +220,8 @@ Desmic confirmed on 3 Oct 2026:
   measure again after. Never report a speed change without both numbers.
 - **Know the device ratio.** Headless and laptop numbers are not phone numbers. Keep the laptop↔F15 ratio
   from runs of the same build (CHECKS.md, "Device ratio") and predict the phone from it; confirm on the phone.
-- **Play the whole game after a large change**, on real rendering (the Claude app's browser or a phone),
+- **Play the whole game after a large change** (not until the first level is whole, 20 Dec, `docs/WORKFLOWS.md`
+  section 4; until then, watch the changed scene on the RTX), on real rendering (the Claude app's browser or a phone),
   in both input modes (touch and keyboard), start to the last stop. Headless checks prove the flow
   works, not that it looks, sounds, times or feels right.
 - **Check animation, camera and timing by watching**, and dialogue/cutscene timing with

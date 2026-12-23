@@ -1,6 +1,6 @@
 # The player is respected: how lines and things speak
 
-22 December 2026. Owner of the rule: Desmic. Written by the supervisor (Claude) from his words; the line
+22 December 2026. A sensibility from Desmic's words, not a rule. Written by the supervisor (Claude); the line
 proposals below are the supervisor's and are his to overrule.
 
 > "we need to work on some dialogues and game items that treat players with respect, explaining them in story or
@@ -58,6 +58,8 @@ progress, the joystick, the say line); they are made part of the world, not remo
 ## The pass, line by line (numbers are LX1's)
 
 Lines not listed stay as they are. "cut" means nothing is shown or said there.
+
+Which of these were used is in `experiments/bellweather-arcade/TASK-RP1-NOTES.md`.
 
 ### Zip
 

@@ -7,7 +7,7 @@
 - **Scarcity is struck** ("there is no question of scarcity").
 - **Geography:** THE-STORY [17]. The town is inside a curve where the lake bends up the sky; "below it, the wild land" is land further round the curve, seen through the cloud.
 - **The scarf** is tied on by a child of the town in the opening film; Mira did not give it. **Mira has no hat.**
-- **Lanterns:** none. Mira's trail is her pages.
+- **Lanterns:** Mira's trail is her pages, not lanterns. There is no rule against lamps or lanterns elsewhere (Desmic, 21 December: "no rule for lamps, there are no rules here only creative freedom and good judgment is required").
 - **Goggles** on the made person in paintings 40 and 41 are that person's own; the "nobody wears goggles" line is withdrawn.
 - **Zip does not mend people.** Small kindnesses are real; what a person is changes only from within (THE-STORY section 0).
 
@@ -18,8 +18,8 @@ with this page: [WORLD-BIBLE-CHANGES-20261219](WORLD-BIBLE-CHANGES-20261219.md).
 **the arrival**, made and dropped in by the World Governance System to help humanity with its inner questions; nobody
 works, and people are grouped by the one thing each is trying to do; people and technology are one kind of being;
 nature is honoured and the town is partly alive; physics is the only limit; beauty is a reason things exist. The art
-direction (section 2, paintings 34 to 37, Zip's and the Warden's designs) is unchanged. Where a line below is
-Claude's choice rather than Desmic's words, it says so.
+direction (section 2, paintings 34 to 37) is unchanged; Zip's and the Warden's designs have changed since (the
+20 December note above). Where a line below is Claude's choice rather than Desmic's words, it says so.
 
 **18 December 2026, Desmic.** [Painting 34, the flight school](FLIGHT-SCHOOL-AND-THE-THIEF.md#34--the-flight-school), is the agreed look for the new world: “this was agreed upon”.
 
@@ -27,8 +27,8 @@ Claude's choice rather than Desmic's words, it says so.
 
 **17 December 2026 · Desmic’s art direction.** Reconsider the entire city under conditions of material and energy abundance, including clothes, mobility, relationships with animals and objects such as lanterns. Earlier building forms, props and colour lists are starting points. [A lake in the sky](A-LAKE-IN-THE-SKY.md) gives two new visual studies. The rotating habitat and the way its materials behave are still proposals.
 
-The one description of the world that every brief cites. If a brief, a prompt, a model or a line of code disagrees
-with this page, this page wins until Desmic overrules it. He read the summary of the twist and the list "Decisions
+The one description of the world that every brief cites. [The story](THE-STORY.md) wins over this page. If a brief, a
+prompt, a model or a line of code disagrees with this page, this page wins until Desmic overrules it. He read the summary of the twist and the list "Decisions
 made here" on 10 Dec 2026 and said: "the twist and decisions preferred are in right direction, go ahead". The rule sheet that workers load before any visual task is `docs/skills/bellweather-look.md`; the image
 prompts written from this page are `experiments/bellweather-arcade/authoring/concepts/prompts-v2.json`.
 
@@ -444,6 +444,7 @@ is a work of intent: made by its wearer or given by a friend.
   speaks). Compassion: he sees people's sorrow from above and across, the whole of a street or a history at once, and
   cares about it; it shows in what he notices and does, not in a body part. The Warden has neither.
 - **How he listens.** Zip can pick up someone else’s rhythm in his own cells. He is as susceptible to joy as to fear. His catching hand can carry the Warden’s notes in violet light while the rest of him stays perfectly steady. He adds a note of his own, in gold. Playfulness, curiosity and the freedom to answer differently are part of his nature. See [the story undercurrent](STORY-UNDERCURRENT.md).
+- **Historical, from here to the end of Zip's part:** this describes his design before 19-20 December 2026. [THE-STORY](THE-STORY.md) section 3 wins; this part will be rewritten when his new body (task ZM1) has landed. (Still true: he is made of nanobots, and his abilities come through play.)
 - **What he is.** A body of nanobots with no fixed form (Desmic, 2 and 8 Nov, and again 12 Dec: "it is one of the
   forms that zip can take, and is made of nanobots"). The rabbit-eared form below is his home form: the one he
   wakes in and returns to. He has forgotten most of what he can do; **he remembers his abilities over time, and each
@@ -469,7 +470,7 @@ is a work of intent: made by its wearer or given by a friend.
   my invention and is withdrawn; the ending's clue is that the Warden's ears, once shown, are the same ears and move
   the same way.)
 - **The scarf.** An orange weft scarf (`#DF742E`), knotted at the left of the neck gap, ends to mid-back. It is the
-  only thing on him not made of himself (Mira gave it to him) and the only cloth that moves with wind.
+  only thing on him not made of himself (a child of the town ties it on in the opening film) and the only cloth that moves with wind.
 - **How the swarm shows.** At rest the shell has a fine cell grain of 3–5 mm visible within 1.5 m, with a slow
   shimmer. In fast motion his hands and feet trail a few motes. When he is startled the gaps between parts widen by
   1 cm and close again. When he becomes a craft, the shell opens along curved lines into a stream of pearl and teal
@@ -522,6 +523,7 @@ is a work of intent: made by its wearer or given by a friend.
   column of fine white swarm that falls to the floor like heavy cloth and never quite touches it: he hovers 10 cm up,
   and the hem stirs in a wind that is not there. Shoulders slumped forward; head tilted 8° down: tired, not menacing.
   Long four-fingered hands, usually folded at the waist or holding a jar.
+- **Historical, the next two points (head and mask, ears):** they describe his design before 19-20 December 2026. [THE-STORY](THE-STORY.md) section 3 wins (the mark he shares with Zip is the ring of light in the chest, not ears), and his look is painting 41 and sheet 53: the calm mask with closed eyes stays, bowed inside a hood, with dark lenses and faint red glints behind it. This part will be rewritten when Zip's new body (task ZM1) has landed.
 - **Head and mask.** The front of the head is a calm white mask, oval, with gently closed sculpted eyes and a soft
   closed mouth: the face of a perfect assistant. Behind and around it, in the hollow of the head where a hood would
   be, sit **40–60 small round lens-eyes** of different sizes, cold white with red irises, all looking the same way and
@@ -765,12 +767,14 @@ concept sheets come in; Zip's exact look is not settled until he picks a sheet.
 7. ~~Social roles Hands, Keepers and Voices~~ (replaced 19 December by decision 25); the **shade-ring** replaces
    hats, at most 20% of a crowd.
 8. **Adult proportions** at 7 heads (review A's question 1, answered from Desmic's 10 Dec direction).
-9. **Zip's home form:** a bell torso, a floating head held by light instead of a neck, joint-free floating limbs,
+9. **Zip's home form** (replaced 19-20 December by the body in [THE-STORY](THE-STORY.md) section 3; a child of the
+   town, not Mira, ties the scarf on)**:** a bell torso, a floating head held by light instead of a neck, joint-free floating limbs,
    1.05 m to the top of the head; long, expressive rabbit ears with no fixed bend (changed 12 Dec); it is one of
    the forms a body of nanobots can take, and his abilities come back to him as the player goes; the scarf is the one thing not made of him, a
    gift from Mira. His bell is the concept's, as drawn (12 Dec: "Keep bell as drawn"); the chest ring is small, as
    drawn ("small chest ring looks fine").
-10. **The Warden:** 2.9 m, hovering, cloth-like Blank body, a calm mask over 40–60 lens-eyes, no hood; ears folded
+10. **The Warden** (changed 19-20 December: his look is painting 41, with a hood, and the mark he shares with Zip is the
+    ring in the chest, not ears; THE-STORY [33])**:** 2.9 m, hovering, cloth-like Blank body, a calm mask over 40–60 lens-eyes, no hood; ears folded
     back and revealed only in the ending: the same ears as Zip's, moving the way his do (12 Dec; no bend).
 11. **His ship is the Eye**, a white ring with an iris of lenses, replacing the bat.
 12. **Mira:** the stylus through her hair knot, the script cuff, a brass ring in her left ear; no hat.

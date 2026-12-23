@@ -92,7 +92,8 @@ why; this sheet is the how. A rule here that blocks the bar is raised with Desmi
 
 ## 5. Motion
 - **Characters:** anticipation before every big move; overshoot and settle; hold key poses 4–8 frames; nobody stands
-  still more than 8 s without a micro-action (weight shift, glance, adjusting a tool). Every crowd member has a job loop.
+  still more than 8 s without a micro-action (weight shift, glance, adjusting a tool). Every crowd member has a pursuit
+  he or she is absorbed in.
 - **Zip:** no hinges: limbs flow; ears on springs, lagging 80–120 ms; head gap widens 1 cm when startled; eyes change
   shape rather than size; trailing motes only in fast motion.
 - **The Warden:** slow, 1.2× longer eases than anyone, never snaps, never raises hands above the shoulders; the mask
@@ -147,8 +148,15 @@ No oscillator beeps in shipped sound; synthesis is for prototypes only, labelled
 10. Evidence: a frame at 1280×720 and one at 844×390 compared side by side with the reference frames below, on the
     RTX for colour and glow (software GL is not a GPU's colour: say so).
 
-## 10. Reference frames (RTX 3060, 10 Dec; `/tmp/claude-0/ev/rtx/`, notes in `docs/review-20261210/RTX-NOTES.md`)
-Best of the current game, the bar not to fall below:
+## 10. Reference frames
+- **The target:** [Painting 34](../FLIGHT-SCHOOL-AND-THE-THIEF.md#34--the-flight-school), the agreed look (Desmic, 18 Dec);
+  the picture is `experiments/bellweather-arcade/authoring/concepts/out/34-wind-print-habitat-chatgpt-20261217.png`.
+- **The game now:** the newest stills are in `experiments/bellweather-arcade/quality/`, in folders named for their task. Most are on
+  Desmic's PC only, not in git. The newest entries of `docs/STATE.md` name the sheets the supervisor looked at.
+
+### Historical: frames of 10 Dec (replaced 23 Dec by the two above)
+RTX 3060; they were in `/tmp/claude-0/ev/rtx/` on the cloud copy; Desmic's PC has frames of the same names from
+that day in `_scratch_review/gfx/review/`. They are not in git; notes in `docs/review-20261210/RTX-NOTES.md`. Best of the game as it was then:
 - `chime-a.jpg`: dusk palette, aurora, lit path, warm lamps against violet: the best frame in the game.
 - `chime-b.jpg`: the ending a step closer: Spire, ringed moon and sun stacked behind Zip; warm against violet.
 - `chime-c.jpg`: the ending composition: the Spire, the ringed moon, the sun and the cloud sea in one shot.

@@ -3,9 +3,10 @@
 **20 December 2026.** The direction (everything on screen is part of the world) stands. The satchel bar and "Mira's lights" belong to the old game (frozen at tag `old-game-20261220`); the new first level's interface is Zip's own ring, ribbon and lettering ([Play first](PLAY-FIRST.md), 20 December sections).
 
 12 December 2026, brought up to date 14 December. Owner: Desmic. Status: direction agreed by his words below. He chose
-the stroke-of-paint treatment (B) from real frames on 12 December ("best is say=b&zip=sculpt"). The first five minutes
-are built in it behind the switch `?hud=world`; the old interface is still the default. "Where it stands" below says
-what is built, what two blind testers made of it and what is next.
+the stroke-of-paint treatment (B) from real frames on 12 December ("best is say=b&zip=sculpt"). `play-local.cmd`
+starts the first level with it on (`hud=world` in the address; checked 23 December). The game still reads the switch
+from the address: without `hud=world`, as with `play-local.cmd old`, the old interface shows. "Where it stands" below says
+what was built by 14 December, what two blind testers made of it and what was next.
 
 **19 December 2026.** Zip is not a courier: the satchel at his hip and anything else of a delivery round on this page go when the level is re-told ([the story as it stands](THE-STORY.md)). His thoughts written in the air are his own (only he and the player see them), so they do not break the town's manners about writing into the common air.
 

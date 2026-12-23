@@ -1,7 +1,8 @@
 # The opening film: storyboard, draft 3
 
 20 December 2026. Written by Claude from [the story](THE-STORY.md) and Desmic's words of the same night. **A draft for
-Desmic to change; nothing is built.** Choices that are Claude's own are listed at the end so he can overrule them.
+Desmic to change.** Boards 1 to 5 are built as the opening film (tasks FL1 and FL2, 20 and 21 December; HA1 is re-making
+board 5's arrival, 23 December); this page is the intent. Choices that are Claude's own are listed at the end so he can overrule them.
 
 ## What it has to do
 

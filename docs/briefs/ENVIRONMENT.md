@@ -7,7 +7,8 @@ Desmic's PC in `E:\Projects\VibeLearn`, not in a cloud copy. The old game is fro
 `old-game-20261220` and is not kept working: do not protect it behind switches and do not run the flow test, the
 static check suite, benchmarks or before-and-after runs (`docs/WORKFLOWS.md` section 4). Your task is checked by:
 it compiles, it builds, the game starts, and the scene you made has been watched on the RTX and matches your
-brief's scene sheet (`docs/DIRECTING.md`). One game window at a time, 844x390, muted, closed when you finish.
+brief's scene sheet (`docs/DIRECTING.md`). Two windows may look at once; one alone for anything timed (22 Dec; "The
+game lock on the PC" below). Look at 844x390 and at 1920x1080, muted, and close your window when you finish.
 
 - **Quality first (owner, 14 Dec 2026, 13:53):** "there is no phone risk as I said, we can just scale down of games, I explicitly said and now for 1000th time don't sacrifice quality for this, we can scale down for phones, please remove all this limits, make the best game possible".
   The High tier is built for his RTX with no cap on texture size, texture memory, triangles, draw calls or megabytes:
@@ -48,5 +49,7 @@ brief's scene sheet (`docs/DIRECTING.md`). One game window at a time, 844x390, m
 ## The game lock on the PC (22 December 2026)
 
 Two kinds of hold: a look run shares the card with one other (`VL_LOOK=1 node tools/probes/<probe>.mjs ...`, or `node tools/lock.mjs look <who> -- <command>`); a timing run has the game alone (the default; `node tools/lock.mjs timing <who> -- <command>`). No number is ever reported from a look run. Details: `experiments/bellweather-arcade/tools/probes/README.md`, "Two kinds of hold". Do not take the lock by hand with `mkdir`.
+
+A third lane (23 December 2026): checks of what the game *does* (a door holds, an answer is taken, a line plays) run on the laptop's Intel chip, with `VL_CHIP=intel` in place of `VL_LOOK=1`, or `node tools/lock.mjs logic <who> -- <command>`. It is 844x390 at the Low tier, one window at a time, and does not wait for look or timing runs. Look, motion, sound levels and speed are not judged from it, and it is not used while anything is timed, because it loads the processor. Details: the same README, "A logic run".
 
 **Stopping processes (22 Dec 2026).** Stop only what you started, by a process id you have checked is yours. Never by a name or command-line pattern: on 22 Dec one worker's pattern for its own `t2.sh` also matched another worker's `t2.sh` and ended its queue.
