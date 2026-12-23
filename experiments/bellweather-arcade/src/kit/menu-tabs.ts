@@ -62,8 +62,22 @@ export function menuTabs(card: HTMLElement, o: { game: Element[]; settings: Elem
   });
   bar.addEventListener('keydown', e => {
     const i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'); if (i < 0) return;
-    const j = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : -1;
-    if (j >= 0) { e.preventDefault(); show(names[j][0]); tabs[j].focus(); }
+    const down = tabs[1] && tabs[1].offsetTop > tabs[0].offsetTop;   // (task UI1) the tabs may stand in a column: then up and down walk them, and right goes into the page
+    if (down && e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); stops(panels[names[i][0]])[0]?.focus(); return; }   // (task UI1)
+    const j = e.key === (down ? 'ArrowDown' : 'ArrowRight') ? (i + 1) % tabs.length : e.key === (down ? 'ArrowUp' : 'ArrowLeft') ? (i + tabs.length - 1) % tabs.length : -1;
+    if (j >= 0) { e.preventDefault(); e.stopPropagation()/* (task UI1) */; show(names[j][0]); tabs[j].focus(); }
+  });
+  // (task UI1) a game's menu is walked with the arrows: up and down through the page, left and right along a row of choices, left out to the tabs
+  const stops = (p: HTMLElement) => [...p.querySelectorAll<HTMLElement>('button,input,a[href]')].filter(x => x.offsetParent && !(x as HTMLButtonElement).disabled);
+  card.addEventListener('keydown', e => {
+    const t = e.target as HTMLElement, page = Object.values(panels).find(p => p.contains(t)); if (!page) return;
+    const all = stops(page), row = t.closest('[role=radiogroup]'), mates = row ? stops(row as HTMLElement) : [t], k = mates.indexOf(t); let to: HTMLElement | undefined;
+    if (e.key === 'ArrowDown') to = all[all.indexOf(mates[mates.length - 1]) + 1];
+    else if (e.key === 'ArrowUp') to = all[all.indexOf(mates[0]) - 1];
+    else if (e.key === 'ArrowRight' && row) to = mates[k + 1];
+    else if (e.key === 'ArrowLeft' && !t.matches('input[type=range]')) to = k > 0 ? mates[k - 1] : tabs.find(x => x.tabIndex === 0 && x.offsetParent);
+    else return;
+    e.preventDefault(); if (to) { to.focus(); to.scrollIntoView({ block: 'nearest' }); }
   });
   for (const el of o.game) panels.game.appendChild(el);
   for (const el of o.settings) panels.settings.appendChild(el);
@@ -86,6 +100,7 @@ export function menuTabs(card: HTMLElement, o: { game: Element[]; settings: Elem
   function panel(id: Tab) { const p = document.createElement('div'); p.className = 'menu-panel'; p.id = 'menu-panel-' + id; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'menu-tab-' + id); return p; }
   function show(id: Tab) {
     for (const t of tabs) { const on = t.dataset.tab === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
+    card.dataset.tab = id;   // (task UI1) which page is up, for the card's style
     for (const [k, p] of Object.entries(panels)) p.hidden = k !== id;
     o.extra?.find(x => x.id === id)?.onShow?.();
   }

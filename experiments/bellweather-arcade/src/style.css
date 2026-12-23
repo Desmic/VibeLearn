@@ -656,3 +656,110 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .hud-world .beacon-edge.voice-guide{visibility:visible!important;background:transparent;box-shadow:none;filter:drop-shadow(0 1px 2px #12314c) drop-shadow(0 0 5px #ffb44a)}
 .hud-world .beacon-edge.voice-guide svg{display:none!important}
 .hud-world .beacon-edge.voice-guide::after{content:'';position:absolute;inset:1px;background:linear-gradient(#fffad1 47%,#ffad35 48% 63%,#52f4e1 64%);clip-path:polygon(0 3%,100% 50%,0 97%,26% 50%)}
+
+/* ── task UI1: the pause card and the title, 23 December 2026 ── */
+/* the pause card on a wide screen: the place and the pages on the left, the page on the right; nothing moves when the page changes. --row: what a finger needs */
+#app #menu{--row:max(8.2vh,42px);--pearl:max(5vh,22px);--ink:#fff4d8;--faint:#efe2c4}
+#app.is-paused .brand{visibility:hidden}
+#app #menu #menu-back{display:none}
+#app #menu input[type=range],#app #menu input[type=checkbox]{-webkit-appearance:none;appearance:none;height:var(--row);min-height:0;margin:0;background:transparent center/100% 100% no-repeat;cursor:pointer;outline:none;touch-action:pan-y}
+#app #menu input[type=checkbox]{flex:none;width:calc(var(--pearl)*2.1)}
+#app #menu input[type=range]::-webkit-slider-runnable-track{height:var(--row);background:none}
+#app #menu input[type=range]::-moz-range-track{height:var(--row);background:none}
+#app #menu input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:var(--pearl);height:var(--pearl);margin-top:calc((var(--row) - var(--pearl))/2);border:0;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffdf0,#ffe59a 45%,#f2a93a);box-shadow:0 0 calc(var(--pearl)*.45) #ffd36baa}
+#app #menu input[type=range]::-moz-range-thumb{width:var(--pearl);height:var(--pearl);border:0;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffdf0,#ffe59a 45%,#f2a93a);box-shadow:0 0 calc(var(--pearl)*.45) #ffd36baa}
+#app #menu input:focus-visible{filter:drop-shadow(0 0 1vh #ffd36b) brightness(1.12)}
+#app #menu label{display:flex;align-items:center;gap:1.6vh;margin:0;min-height:var(--row);cursor:pointer}
+#app #menu .setting-row:not(.choice){display:grid;grid-template-columns:5.4em 1fr 2.9em;gap:1.4vh;margin:0;min-height:var(--row)}
+#app #menu .setting-row.switch{display:flex}
+#app #menu .setting-row:has(input:disabled){display:none}
+#app #menu .sound-switches{display:grid;grid-template-columns:1fr 1fr}
+#app #menu .settings-group{border:0;margin:0;padding:0}
+#app #menu .gfx-label,#app #menu .menu-group{margin:0;font-size:max(4.4vh,16px);line-height:1.2;color:#ffd98a}
+#app #menu .setting-choice,#app #menu .gfx-option{min-height:var(--row);margin:0;padding:0 .4vh}
+#app #menu .setting-val,#app #menu .gfx-note{font-size:max(3.2vh,13px)}
+#app #menu .gfx-note{margin:0;line-height:1.25}
+#app #menu .gfx{display:flex;flex-direction:column;align-items:stretch;margin:0;padding:0}
+#app #menu .gfx>*{order:5}#app #menu .gfx>.gfx-label{order:0}#app #menu .gfx>.gfx-row{order:1}#app #menu .gfx>.gfx-reload{order:2}#app #menu .gfx>.gfx-fine{order:3}#app #menu .gfx>.gfx-gpu{order:4;margin-top:.6vh}
+#app #menu .gfx>.build-id{opacity:.7}
+#app #menu .setting-row.choice{display:block;margin:.8vh 0 0}
+@media (orientation:landscape){
+  #app #menu .menu-card{display:grid;grid-template-columns:46vh minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:4vh;width:min(96vw,186vh);height:min(94vh,calc(100dvh - 12px));max-height:none;padding:1vh 2vh;overflow:hidden}
+  #app #menu .menu-card h1{grid-area:1/1;margin-top:3vh;text-align:left;font-size:8vh;line-height:.95;overflow-wrap:anywhere}
+  #app #menu .menu-card>p{grid-area:2/1;text-align:left;margin:0 0 2.4vh}
+  #app #menu .menu-tabs{grid-area:3/1;display:flex;flex-direction:column;align-items:flex-start;gap:.6vh;margin:0;max-width:none}
+  #app #menu .menu-tab{width:auto;min-width:30vh;min-height:max(10vh,42px);margin:0;padding:0 5vh 0 2.4vh;font-size:5.2vh;text-align:left}
+  #app #menu .menu-panel{grid-area:1/2/5/3;align-self:stretch;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:1vh 1.4vh}
+  #app #menu .menu-panel::-webkit-scrollbar{display:none}
+  #app #menu #menu-panel-game:not([hidden]){display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1vh;padding-left:8vh}
+  #app #menu #menu-panel-game>button{margin:0;min-width:58vh;text-align:left;padding:2.8vh 5vh 3vh 4vh;font-size:6vh}
+  #app #menu #menu-panel-settings:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6vh;align-content:safe center;align-items:start}
+  #app #menu #menu-panel-settings>*{grid-column:2}
+  #app #menu #menu-panel-settings>.gfx{grid-column:1;grid-row:1/span 6}
+  #app #menu #menu-panel-play:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:.6vh 3vh;align-content:start}
+  #app #menu #menu-panel-play>.menu-group{grid-column:1/-1}
+  #app #menu .menu-mode{margin:0;min-height:var(--row);padding:0 2.4vh;white-space:nowrap;overflow:hidden}
+}
+#app #menu .menu-mode b{display:inline;font-size:1.1em;font-weight:400}
+#app #menu .menu-mode small,#app #menu .menu-mode[aria-current="true"] small{display:inline;margin-left:.7em;font-size:.78em;color:#1f2540d0}
+/* the journal in the same hand: lettering on the dark, a card's edge drawn thin, nothing on paper */
+#app #menu .journal{font-size:max(3.8vh,14.5px);line-height:1.2}
+#app #menu .journal b,#app #menu .journal-rank,#app #menu .journal-count{font-family:"Caveat Brush",Georgia,serif;font-weight:400;letter-spacing:.02em}
+#app #menu .journal-head{margin:0 0 .6vh}#app #menu .journal-head b,#app #menu p.journal-sub{font:400 max(4.4vh,16px)/1.2 "Caveat Brush",Georgia,serif;color:#ffd98a}
+#app #menu .journal-count,#app #menu p.journal-turn{font-size:.9em;color:var(--faint)}
+#app #menu p.journal-sub{margin:2vh 0 .6vh}
+#app #menu .journal-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vh}
+#app #menu .journal-card,#app #menu .journal-card.found,#app #menu .journal-card.turned{min-height:18vh;margin:0;padding:1.6vh 2vh;font:inherit;text-align:left;color:var(--ink);background:#0d153466;border:max(1px,.2vh) solid #fff4d822;border-radius:.8vh;text-shadow:inherit;filter:none;box-shadow:none}
+#app #menu .journal-card.found{border-color:#ffd36b99}#app #menu .journal-card.turned{border-color:#6fe0d499}
+#app #menu .journal-card b,#app #menu .journal-card.found b{font-size:1.1em;margin:0 0 .4vh;color:#ffd98a}#app #menu .journal-card.turned b{color:#8fe9de}
+#app #menu .journal-card:not(.found){opacity:.62}#app #menu .journal-card:not(.found) b{color:var(--ink)}
+#app #menu .journal-card .journal-side{font-size:.92em}
+#app #menu .journal-stop{margin:0 0 1.2vh;padding:0;background:none}#app #menu .journal-stop-head b{font-size:1.05em}#app #menu .journal-rank{font-size:1.5em;color:#ffd36b;text-shadow:inherit}
+#app #menu .journal-stars,#app #menu .journal-words{font-size:.94em;color:var(--faint)}#app #menu .journal-stars li.on,#app #menu .journal-words li.on{font-weight:400;color:#ffe3a6}
+/* opened from the title, before there is a town: a page of the lab's own screen */
+#app #menu.from-title{--ink:#c9ffdd;--faint:#7cf0ac;background:#010904e6;backdrop-filter:blur(3px)}
+#app #menu.from-title .menu-card{height:auto;max-height:calc(100dvh - 16px);padding:3vh 4vh;color:var(--ink);font-family:ui-monospace,Consolas,'Courier New',monospace;text-shadow:none;background:radial-gradient(120% 100% at 50% 36%,#052c16,#02170b 62%,#010d06);border:max(4px,.7vh) solid #0c2a1a;border-radius:3vh;box-shadow:0 0 0 1px #1fdc6a77,0 0 7vh #1fdc6a30,inset 0 0 6vh #000b}
+#app #menu.from-title .menu-tabs,#app #menu.from-title .menu-card>p{display:none}
+#app #menu.from-title .menu-card h1{font:700 5.4vh/1.1 ui-monospace,Consolas,'Courier New',monospace;letter-spacing:.06em;color:#d8ffe6;text-shadow:0 0 1.6vh #1fdc6a}
+#app #menu.from-title #menu-back{display:block;margin:0;grid-area:4/1;align-self:end;justify-self:start;width:auto;min-width:28vh;min-height:max(10vh,44px)}
+#app #menu.from-title button{font:600 max(3.3vh,13px)/1.1 ui-monospace,Consolas,'Courier New',monospace;color:var(--ink);text-shadow:none;filter:none;background:#1fdc6a14;border-radius:2px;letter-spacing:.02em}
+#app #menu.from-title button[aria-checked="true"]{background:#1fdc6a;color:#021a0c}
+#app #menu.from-title button:hover,#app #menu.from-title button:focus-visible{outline:2px solid #d8ffe6;outline-offset:-2px;filter:none}
+#app #menu.from-title label,#app #menu.from-title .setting-row{font-size:max(3.2vh,13px);color:var(--ink)}
+#app #menu.from-title .setting-row:not(.choice):not(.switch){grid-template-columns:6.4em 1fr 3em}
+#app #menu.from-title .setting-row.choice .setting-name{line-height:1.6}
+#app #menu.from-title .gfx-label{font-size:max(3.2vh,13px);line-height:1.7;letter-spacing:.1em;color:#5fe39a}
+#app #menu.from-title .gfx-note,#app #menu.from-title .setting-val{font-size:max(2.6vh,12px);color:var(--faint)}
+#app #menu.from-title input[type=range]{background:linear-gradient(90deg,#1fdc6a calc(var(--at,1)*100%),#1fdc6a2e 0) center/100% max(1vh,5px) no-repeat}
+#app #menu.from-title input[type=range]::-webkit-slider-thumb{width:max(1.8vh,9px);height:max(4.6vh,22px);margin-top:calc((var(--row) - max(4.6vh,22px))/2);border-radius:1px;background:#d8ffe6;box-shadow:0 0 1.4vh #1fdc6a}
+#app #menu.from-title input[type=checkbox]{width:max(4vh,18px);height:max(4vh,18px);border:2px solid #1fdc6a;border-radius:1px;background:none}
+#app #menu.from-title input[type=checkbox]:checked{background:#1fdc6a;box-shadow:inset 0 0 0 max(.5vh,3px) #02170b}
+#app #menu.from-title input:focus-visible{outline:2px solid #d8ffe6;outline-offset:3px;filter:none}
+/* the title: a monitor's glass, and rows of its own text with one lit bar; no boxes */
+.title-screen:not(.over-world) .title-monitor{border:max(5px,.8vh) solid #0c2a1a;background:radial-gradient(120% 100% at 50% 36%,#063519,#021a0c 60%,#010d06);box-shadow:0 0 0 1px #1fdc6a77,0 0 7vh #1fdc6a3a}
+.title-screen:not(.over-world) .title-scan{z-index:3;background:radial-gradient(110% 100% at 50% 45%,#0000 58%,#000a),repeating-linear-gradient(0deg,#0000 0 2px,#0002 2px 3px)}
+.title-screen:not(.over-world) .title-menu{gap:0!important}
+.title-screen:not(.over-world) .title-menu button{border:0;border-radius:2px;background:none;box-shadow:none;color:#a9f5c8;outline:none;min-height:42px;cursor:pointer}
+.title-screen:not(.over-world) .title-menu:has(button:nth-child(5)) button{min-height:0}
+.title-screen:not(.over-world) .title-menu button::before{content:'▶';display:inline-block;width:1.6em;opacity:0}
+.title-screen:not(.over-world) .title-menu button.at{background:linear-gradient(90deg,#2cff88,#1fdc6a 55%,#1fdc6a22);color:#02150a;text-shadow:none;box-shadow:0 0 2.4vh #1fdc6a55}
+.title-screen:not(.over-world) .title-menu button.at::before{opacity:1}
+@media (orientation:landscape) and (max-height:500px){.title-screen:not(.over-world) .title-sub{font-size:min(13px,1.58vw);white-space:nowrap}}
+/* what Gus and Pim say: their words lit in the dark room, no tooltip box */
+.title-screen:not(.over-world) .title-chat{border:0;border-radius:2px;background:radial-gradient(closest-side,#010a05f2 70%,#010a0500);color:#e2fff0;text-shadow:0 0 1.2vh #1fdc6a99;text-align:center;box-shadow:none}
+.title-screen:not(.over-world) .title-chat::after{display:none}
+/* the tear, and who is in there */
+.title-screen:not(.over-world).glitch{-webkit-mask-image:none;mask-image:none}
+.title-tear{position:absolute;inset:0;z-index:2;pointer-events:none;background:#03230f}
+.title-eyes{position:absolute;left:50%;top:60%;width:62%;transform:translate(-50%,-50%);z-index:2;opacity:0;pointer-events:none;fill:#d8ffe6;filter:drop-shadow(0 0 10px #1fdc6a)}
+.title-eyes g{transform-origin:50% 50%}
+.title-screen.watched .title-eyes{opacity:.62;transition:opacity .25s}.title-screen.watched .title-eyes g{animation:ui1-look 2s ease-in-out both}
+.title-screen.watched .title-menu,.title-screen.watched .title-name,.title-screen.watched .title-sub{opacity:.1}
+@keyframes ui1-look{0%,22%{transform:scaleY(1)}26%{transform:scaleY(.06)}30%,58%{transform:translateX(-7px)}66%,84%{transform:translateX(7px)}90%{transform:translateX(7px) scaleY(.06)}96%,100%{transform:scaleY(1)}}
+/* a run begins: the monitor goes out as an old one does, and the room is black (the city waits for the film) */
+.title-screen:not(.over-world).leaving{opacity:1;background:#000}
+.title-screen:not(.over-world).leaving .title-rain,.title-screen:not(.over-world).leaving .title-desk{opacity:0;transition:opacity .5s}
+.title-screen:not(.over-world).leaving .title-monitor{animation:ui1-off .42s ease-in both}
+@keyframes ui1-off{0%{transform:none;filter:none}45%{transform:scale(1,.012);filter:brightness(4)}80%{transform:scale(.3,.008);filter:brightness(6);opacity:1}100%{transform:scale(0,.004);opacity:0}}
+@media (prefers-reduced-motion:reduce){.title-screen:not(.over-world).leaving .title-monitor{animation:none;opacity:0;transition:opacity .5s}}
+/* ── end task UI1 ── */

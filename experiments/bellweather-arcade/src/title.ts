@@ -43,6 +43,7 @@ const STATUS = ['loss 0.042 · vibes: immaculate', 'v15 · listening…', 'Bellw
 // eye. The lab screen above (code rain, the operators' chat) is kept behind `?titlelab=1` for comparison.
 export function buildTitle(o: Opts) {
   const lab = new URLSearchParams(location.search).get('titlelab') !== '0';   // 15 Nov (Desmic): the main menu is the lab one (code rain, the operators); the over-world title is `?titlelab=0`
+  const go = lab ? '' : '▶ ';   // (task UI1) on the lab's screen the caret is drawn by the row that is lit (style.css), and moves with it
   const root = document.createElement('div'); root.className = 'title-screen' + (lab ? '' : ' over-world'); o.host.appendChild(root);
   if (!lab) o.host.classList.add('title-up');   // the world shows through: its HUD waits
   const rain = document.createElement('canvas'); rain.className = 'title-rain'; root.appendChild(rain);
@@ -55,13 +56,14 @@ export function buildTitle(o: Opts) {
         <h1 class="title-name" data-text="THE FIRST WORDS">${lab ? 'THE FIRST WORDS' : 'The First Words'}</h1>
         <p class="title-sub">${lab ? LAB_WHO : ''}</p>
         <nav class="title-menu" aria-label="Game menu">
-          ${o.resume ? `<button data-act="continue" class="primary">▶ Continue: ${o.resume}</button><button data-act="start">${lab ? 'Start a new training run' : 'Start again'}</button>` : `<button data-act="start" class="primary">${lab ? '▶ Start training run' : '▶ Wake up'}</button>`}
+          ${o.resume ? `<button data-act="continue" class="primary">${go}Continue: ${o.resume}</button><button data-act="start">${lab ? 'Start a new training run' : 'Start again'}</button>` : `<button data-act="start" class="primary">${lab ? 'Start training run' : '▶ Wake up'}</button>`}
           <button data-act="graphics">Settings</button>
           <button data-act="sound">Sound: <span class="snd"></span></button>
           <button data-act="credits">Credits</button>
         </nav>
         <p class="title-status" aria-hidden="true"></p>
         <p class="title-console" aria-live="polite"></p>
+        ${lab ? '<svg class="title-eyes" viewBox="0 0 200 80" aria-hidden="true"><g><ellipse cx="58" cy="40" rx="15" ry="25"/><ellipse cx="142" cy="40" rx="15" ry="25"/></g></svg>' : ''}
       </div>
       <div class="title-desk">
         <div class="title-chat" hidden></div>
@@ -74,6 +76,13 @@ export function buildTitle(o: Opts) {
   const chat = $<HTMLDivElement>('.title-chat');
   const opEl = { Gus: $<HTMLDivElement>('.op-gus'), Pim: $<HTMLDivElement>('.op-pim') };
   snd.textContent = sfx.muted ? 'Off' : 'On';
+  // (task UI1) one row is lit, always: the one a finger, the mouse or the arrow keys are on
+  const rows = [...root.querySelectorAll<HTMLButtonElement>('.title-menu button')], monitor = $<HTMLDivElement>('.title-monitor');
+  const light = (b: Element) => { for (const r of rows) r.classList.toggle('at', r === b); };
+  const menuEl = $<HTMLElement>('.title-menu');
+  menuEl.addEventListener('focusin', e => { light(e.target as Element); snd.textContent = sfx.muted ? 'Off' : 'On'; });   // (the settings page may have changed it)
+  if (lab) menuEl.addEventListener('pointerover', e => (e.target as HTMLElement).closest('button')?.focus({ preventScroll: true }));
+  menuEl.addEventListener('keydown', e => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); e.stopPropagation(); rows[(rows.indexOf(document.activeElement as HTMLButtonElement) + d + rows.length) % rows.length].focus(); sfx.tick(); });
   let active = true, starting = false, raf = 0;
   // landscape first (design 13 Nov s6): the first tap on the title asks for fullscreen and the landscape lock (silent
   // if refused); a phone held upright gets one hint from Zip, once, which a tap dismisses. Never a wall.
@@ -118,18 +127,30 @@ export function buildTitle(o: Opts) {
   if (lab) later(900, chatLoop);
   let s = 0; const statusLoop = () => { if (!active) return; status.textContent = '> ' + STATUS[s++ % STATUS.length]; later(2600, statusLoop); }; if (lab) statusLoop();
 
-  // glitches: bands of the menu drop out and Zip's world shows through
+  // glitches: the monitor's own picture tears (task UI1, SB1-D5: bands of the finished city used to show through the whole room,
+  // with the pause mark, seconds before the film opens on it). The strong one shows, for a moment, who is looking out
+  const mend = () => { for (const t of root.querySelectorAll('.title-tear')) t.remove(); root.classList.remove('glitch', 'watched'); };
   const glitch = (strong = false) => {
-    if (!active || o.early?.()) return; const bands = [];
-    for (let i = 0; i < (strong ? 7 : 3 + (Math.random() * 3 | 0)); i++) { const a = Math.random() * 92, h = 2 + Math.random() * (strong ? 14 : 7); bands.push(`transparent ${a}%, transparent ${a + h}%`); }
-    root.style.setProperty('--glitch-mask', `linear-gradient(to bottom, ${bandsToStops(bands)})`);
-    root.classList.add('glitch'); sfx.glitch();
-    later(strong ? 520 : 160 + Math.random() * 180, () => root.classList.remove('glitch'));
+    if (!active || o.early?.()) return; mend();   // (task UI1, to the end of this function)
+    if (!o.reduced()) {
+      const pic = [...monitor.children].filter(c => !c.classList.contains('title-eyes')), pad = getComputedStyle(monitor).padding;
+      for (let i = 0; i < (strong ? 6 : 3 + (Math.random() * 2 | 0)); i++) {
+        const a = Math.random() * 90, h = 2 + Math.random() * (strong ? 12 : 6), t = document.createElement('div');
+        t.className = 'title-tear'; t.setAttribute('aria-hidden', 'true'); t.inert = true; t.append(...pic.map(c => c.cloneNode(true)));
+        for (const b of t.querySelectorAll('[data-act]')) b.removeAttribute('data-act');
+        t.style.padding = pad; t.style.clipPath = `inset(${a}% 0 ${Math.max(0, 100 - a - h)}% 0)`; t.style.transform = `translateX(${((Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * (strong ? 7 : 3))).toFixed(1)}%)`;
+        monitor.appendChild(t);
+      }
+    }
+    root.classList.add('glitch'); if (strong && !o.reduced() && !starting) root.classList.add('watched'); sfx.glitch();
+    later(strong ? 520 : 160 + Math.random() * 180, () => { const w = root.classList.contains('watched'); mend(); if (w) { root.classList.add('watched'); later(1500, () => root.classList.remove('watched')); } });
   };
   const glitchLoop = () => { if (!active) return; if (!o.reduced()) { glitch(); if (Math.random() < .35) later(140, () => glitch()); } later(5500 + Math.random() * 6500, glitchLoop); };
   if (lab) later(4200, glitchLoop);
   // once in a while a big one, and Zip thinks through it
-  if (lab) later(15000, () => { if (!active) return; glitch(true); consoleEl.textContent = '> zip.v15: …is someone watching me?'; later(2200, () => { consoleEl.textContent = ''; }); glitchNext = true; });
+  // (task UI1) the page is still building at 15 s, and glitch() holds back then: he waits for it
+  const watch = () => { if (!active) return; if (o.early?.() || document.querySelector('.menu.from-title:not([hidden])')) { later(1000, watch); return; } glitch(true); consoleEl.textContent = '> zip.v15: …is someone watching me?'; later(2200, () => { consoleEl.textContent = ''; }); glitchNext = true; };
+  if (lab) later(15000, watch);   // (task UI1)
 
   root.querySelector('.title-menu')!.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest('button'); if (!b || starting) return; e.stopPropagation(); sfx.tap();
@@ -150,7 +171,11 @@ export function buildTitle(o: Opts) {
       starting = true; consoleEl.textContent = '> resuming training run v15 … restoring checkpoint … zip still suspicious …'; glitch(true);
       later(600, () => glitch(true)); later(1300, () => { root.classList.add('leaving'); sfx.whoosh(); });
       later(2100, () => { stop(); o.onContinue?.(); });
-    } else if (act === 'graphics') o.onGraphics();
+    } else if (act === 'graphics') {
+      // (task UI1) pressed before the city is built, it opens when it can: the monitor says so meanwhile
+      if (o.early?.()) { const wait = '> settings … waiting for the world to load'; consoleEl.textContent = wait; const till = () => { if (o.early?.()) later(200, till); else if (consoleEl.textContent === wait) consoleEl.textContent = ''; }; till(); }
+      o.onGraphics();
+    }
     else if (act === 'sound') { sfx.setMuted(!sfx.muted); snd.textContent = sfx.muted ? 'Off' : 'On'; }
     else if (act === 'credits') { consoleEl.textContent = '> made by Desmic and one very patient AI. No robots were harmed. A few were rebooted.'; later(5000, () => { if (consoleEl.textContent?.startsWith('> made')) consoleEl.textContent = ''; }); }
   });
@@ -242,12 +267,6 @@ export function buildLabCutin(host: HTMLElement, o: { speak?: (who: string, text
   return api;
 }
 
-function bandsToStops(bands: string[]) {
-  // turn "transparent a%, transparent b%" bands into a full black/transparent gradient
-  const cuts = bands.map(b => b.match(/[\d.]+%/g)!.map(v => parseFloat(v))).sort((x, y) => x[0] - y[0]);
-  const out: string[] = []; for (const [a, b] of cuts) out.push(`#000 ${a}%`, `transparent ${a}%`, `transparent ${b}%`, `#000 ${b}%`);
-  return ['#000 0%', ...out, '#000 100%'].join(',');
-}
 function shuffle<T>(a: T[]) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // Operators seen from behind in their chairs (original, generic designs).

@@ -41,8 +41,13 @@ export function hintBody(userAgent: string): string { return flagUrl(userAgent) 
 // macOS honours powerPreference, which the game already asks for.
 
 /** every player-facing text of the card choice in one table (one locale for now; another is a second table) */
+/** (task UI1) the card's name as its maker writes it: no maker said twice, no device number, nothing cut off in the middle */
+export function plainCard(name: string): string {
+  const s = name.replace(/\s*\(0x[^)]*\)?/gi, '').replace(/\s*(Direct3D|vs_\d|ps_\d|D3D1\d|OpenGL).*$/i, '').replace(/\((R|TM)\)/gi, '').replace(/^\s*(\w+)[^,]*,\s*(?=.*\1)/i, '').replace(/\s+/g, ' ').replace(/[\s,(]+$/, '').trim();
+  return s || name;
+}
 export const GPU_TEXT = {
-  card: (name: string) => `Graphics card: ${name}`,
+  card: (name: string) => `Graphics card: ${plainCard(name)}`,   // (task UI1)
   cardUnknown: 'Graphics card: not reported by this browser',
   useFast: 'Use the fast graphics card',
   intro: 'This is the built-in graphics chip. If this computer also has an NVIDIA or AMD card, the game runs several times faster on it. A web page cannot choose the card; your browser can, in one setting:',
@@ -56,7 +61,7 @@ export const GPU_TEXT = {
   launcherButton: 'Download the launcher',
   otherSteps: 'Your system\'s graphics settings (or the NVIDIA or AMD control panel) can set the browser to use the faster card; restart the browser afterwards.',
   macSteps: 'On a Mac the game already asks for the faster card; it uses it when the system allows (System Settings → Battery: turn off automatic graphics switching to keep it).',
-  nowOn: (name: string) => `Now on ${name}. Graphics set to Auto for it.`,
+  nowOn: (name: string) => `Now on ${plainCard(name)}. Graphics set to Auto for it.`,
 };
 
 export const WINDOWS_GRAPHICS_SETTINGS = 'ms-settings:display-advancedgraphics';

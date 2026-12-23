@@ -134,8 +134,8 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
         const show = words && lettered; if (show && rect) rects.push(rect);
         last = a; if (age === 0) newest = key; e.seen = frame;
         const m = Math.min(1, dt * 6), fade = 1 - .6 * age / o.ribbonLen; e.a += (a - e.a) * m; e.x += (lx - e.x) * m; e.y += (ly - e.y) * m; e.f += (f - e.f) * m; e.o += ((show ? 1 : 0) - e.o) * m;
-        e.p.position.set(Math.cos(e.a) * R, Math.sin(e.a) * R, 0); const beat = r.mine ? 1 + .06 * Math.sin(clock * 2.4 + r.id) : 1; e.p.scale.setScalar(P * (e.own ? 2 : 1.7) * (age ? 1 : 1.25) * beat * (r.old ? .75 : 1) * ease);
-        (e.p.material as T.MeshBasicMaterial).opacity = ease * (r.old ? .4 : r.mine ? .55 + .45 * r.inner : fade);
+        e.p.position.set(Math.cos(e.a) * R, Math.sin(e.a) * R, 0); const beat = r.mine ? 1 + .06 * Math.sin(clock * 2.4 + r.id) : 1; e.p.scale.setScalar(P * (e.own ? 2 : 1.7) * (age ? 1 : 1.25) * beat * ease);   // (task UI1, D1222-03: a word that no longer matters goes quieter, not smaller: at 390 px high an old pearl was 12 px)
+        (e.p.material as T.MeshBasicMaterial).opacity = ease * (r.old ? .58 /* (task UI1) */ : r.mine ? .55 + .45 * r.inner : fade);
         e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = ease * e.o * (.55 + .45 * fade); e.w.mesh.visible = e.o > .02;
       }
       for (const [key, e] of beads) if (e.seen !== frame) { e.o -= dt * 2.5; (e.p.material as T.MeshBasicMaterial).opacity = Math.max(0, Math.min((e.p.material as T.MeshBasicMaterial).opacity, e.o)); e.w.mat.opacity = Math.max(0, Math.min(e.w.mat.opacity, e.o)); if (e.o <= 0) { e.p.removeFromParent(); (e.p.material as T.Material).dispose(); e.w.dispose(); beads.delete(key); } }
@@ -143,7 +143,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       U.r.value = H.r.value = R; U.a0.value = a0 - .02; U.a1.value += (Math.max(a0 + .05, last + .12) - U.a1.value) * Math.min(1, dt * 5); U.w.value = P * .42; U.k.value = n ? .8 * ease : 0; U.t.value = clock; H.w.value = .0035; H.k.value = .5 * ease;
       // what he knows: small lights round the ring's foot
       knows.forEach((w, i) => { let e = known.get(w.word); if (!e) { e = { p: pearl('own'), seen: 0, o: 0 }; board.add(e.p); known.set(w.word, e); }
-        e.seen = frame; e.o += (1 - e.o) * Math.min(1, dt * 3); const b = -Math.PI / 2 + (i - (knows.length - 1) / 2) * .17; e.p.position.set(Math.cos(b) * R, Math.sin(b) * R, 0); e.p.scale.setScalar(P * .8 * ease); (e.p.material as T.MeshBasicMaterial).opacity = ease * e.o * (.35 + .5 * w.inner); });
+        e.seen = frame; e.o += (1 - e.o) * Math.min(1, dt * 3); const b = -Math.PI / 2 + (i - (knows.length - 1) / 2) * .17; e.p.position.set(Math.cos(b) * R, Math.sin(b) * R, 0); e.p.scale.setScalar(P * 1.15 /* (task UI1: was .8, a light of 7 px on a phone) */ * ease); (e.p.material as T.MeshBasicMaterial).opacity = ease * e.o * (.35 + .5 * w.inner); });
       for (const [key, e] of known) if (e.seen !== frame) { e.p.removeFromParent(); (e.p.material as T.Material).dispose(); known.delete(key); }
       // the ghosts: on from the newest word
       const nr = rects[0], sx = nr ? nr.x1 : R + P, sy = nr ? (nr.y0 + nr.y1) / 2 : Math.sin(a0) * R, edge = wv * .5 - cx - .015, seenG: Rect[] = [];

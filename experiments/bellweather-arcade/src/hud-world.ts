@@ -546,7 +546,10 @@ export function paintPauseCard(menu: HTMLElement) {
   const seed = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; };
   const paint = () => {
     if (menu.hidden) return;
+    const lab = menu.classList.contains('from-title');   // (task UI1) a page of the lab's screen: nothing on it is painted (style.css)
+    for (const x of menu.querySelectorAll<HTMLInputElement>('input')) paintInput(x, lab);   // (task UI1)
     for (const b of menu.querySelectorAll<HTMLElement>('button')) {
+      if (lab || b.classList.contains('journal-card')) { b.style.backgroundImage = ''; delete b.dataset.hand; continue; }   // (task UI1)
       const r = b.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue;
       const tab = b.classList.contains('menu-tab'), on = b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-current') === 'true' || b.id === 'resume';
       const key = `${Math.round(r.width)}x${Math.round(r.height)}|${on}|${dpr}`; if (b.dataset.hand === key) continue; b.dataset.hand = key;
@@ -557,7 +560,27 @@ export function paintPauseCard(menu: HTMLElement) {
       b.style.backgroundImage = `url(${cv.toDataURL()})`;
     }
   };
+  // (task UI1, D1222-48) a slider is a stroke of the same paint, wet as far as it is set, with a pearl to hold; a switch is a
+  // short stroke with the pearl at its lit or its dark end. The inputs are the same inputs, under their own paint
+  function paintInput(x: HTMLInputElement, lab: boolean) {
+    if (lab) { x.style.backgroundImage = ''; delete x.dataset.hand; x.style.setProperty('--at', String((+x.value - +x.min) / ((+x.max - +x.min) || 1))); return; }
+    const r = x.getBoundingClientRect(), W = r.width, H = r.height; if (W < 8 || H < 8) return;
+    const key = `${Math.round(W)}x${Math.round(H)}|${x.type === 'range' ? x.value : x.checked}|${dpr}`; if (x.dataset.hand === key) return; x.dataset.hand = key;
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr); const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const P = Math.max(innerHeight * .05, 22), hb = P * .62, s = seed(x.getAttribute('aria-label') ?? x.parentElement?.textContent ?? '');   // (P: the pearl, as in style.css)
+    g.globalAlpha = .34; paintRow(g, '#8d9cc4', 2, W - 2, H / 2, hb, false, s); g.globalAlpha = 1;
+    if (x.type === 'range') {
+      const at = P / 2 + (+x.value - +x.min) / ((+x.max - +x.min) || 1) * (W - P);
+      g.save(); g.beginPath(); g.rect(0, 0, at, H); g.clip(); paintRow(g, deep, 2, W - 2, H / 2, hb, false, s); g.restore();
+    } else {
+      if (x.checked) paintRow(g, gold, 2, W - 2, H / 2, hb, false, s);
+      const cx = x.checked ? W - P / 2 - 1 : P / 2 + 1, q = g.createRadialGradient(cx - P * .12, H / 2 - P * .14, 1, cx, H / 2, P / 2);
+      for (const [o, c] of (x.checked ? [[0, '#fffdf0'], [.55, '#ffe59a'], [1, '#f2a93a']] : [[0, '#a7a3c9'], [.55, '#5a5588'], [1, '#2f2a55']]) as [number, string][]) q.addColorStop(o, c);
+      g.shadowColor = x.checked ? '#ffd36bcc' : '#0008'; g.shadowBlur = P * .3; g.fillStyle = q; g.beginPath(); g.arc(cx, H / 2, P / 2 - 1, 0, 7); g.fill();
+    }
+    x.style.backgroundImage = `url(${cv.toDataURL()})`;
+  }
   paint(); requestAnimationFrame(paint); void document.fonts?.ready.then(paint);
-  if (!menu.dataset.handHooked) { menu.dataset.handHooked = '1'; menu.addEventListener('click', () => setTimeout(paint, 0)); menu.addEventListener('keydown', () => setTimeout(paint, 0)); addEventListener('resize', () => setTimeout(paint, 60)); }
+  if (!menu.dataset.handHooked) { menu.dataset.handHooked = '1'; menu.addEventListener('click', () => setTimeout(paint, 0)); menu.addEventListener('keydown', () => setTimeout(paint, 0)); menu.addEventListener('input', paint) /* (task UI1) */; addEventListener('resize', () => setTimeout(paint, 60)); }
 }
 export type HudWorld = ReturnType<typeof buildHudWorld>;
