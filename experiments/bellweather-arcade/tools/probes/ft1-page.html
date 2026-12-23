@@ -1,0 +1,239 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>His walk, to try by hand (FT1)</title>
+<!-- (task FT1) written by tools/probes/ft1-page.mjs from src/kit/stride.ts and src/worlds/first-words-stride.ts: change those, then run it again -->
+<style>html,body{margin:0;height:100%;overflow:hidden;font:13px/1.35 system-ui,sans-serif;color:#0b0b0b}canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none;cursor:crosshair}#bar{position:fixed;left:10px;top:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}button,select{font:inherit;min-height:32px;padding:4px 11px;border:1px solid #b5b3ac;border-radius:7px;background:#fcfcfb;color:inherit}button[aria-pressed=true]{background:#2a78d6;border-color:#2a78d6;color:#fff}#how{position:fixed;left:12px;bottom:10px;max-width:46vw;color:#52514e;pointer-events:none}
+#panel{position:fixed;right:10px;top:10px;width:290px;max-height:calc(100vh - 116px);overflow:auto;background:#fcfcfbf2;border:1px solid #c9c6bd;border-radius:9px;padding:10px;box-sizing:border-box}#panel[hidden]{display:none}#panel label{display:grid;grid-template-columns:1fr auto;margin:0 0 5px}#panel input[type=range]{grid-column:1/3;width:100%;margin:2px 0}#told{width:100%;box-sizing:border-box;font:inherit;margin:6px 0}</style>
+<canvas id="c"></canvas>
+<div id="bar"><button data-show="new">New walk</button><button data-show="today">Today's walk</button><button data-show="both">Both at once</button><button id="back">Back to the middle</button><button id="more" aria-pressed="false">Numbers</button></div>
+<div id="how">Drag anywhere: the stick. Or arrow keys / WASD, Shift to walk. T changes the walk, R goes back to the middle. One paving square is a metre.</div>
+<div id="panel" hidden><div id="sliders"></div><label>What you changed (to copy)<input id="told" readonly></label><button id="reset">As built</button> <select id="fps" aria-label="Frames a second"><option value="0">every frame</option><option value="30">30 a second</option><option value="20">20 a second</option></select></div>
+<script>
+const clamp = (v, a, b)=>Math.max(a, Math.min(b, v)), mix = (a, b, k)=>a + (b - a) * k;
+const ease = (u)=>{
+    const k = clamp(u, 0, 1);
+    return k * k * (3 - 2 * k);
+}, wrap = (a)=>Math.atan2(Math.sin(a), Math.cos(a));
+const PIECE = 1 / 240, STRAYED = .1;
+const strideAsk = (N, amount)=>mix(N.least, N.run, clamp(amount / N.rim, 0, 1) ** N.curve);
+function createStride(N) {
+    let state = 'rest', speed = 0, dir = 0, held = 0, since = 0, through = 1, atX = NaN, atZ = NaN;
+    const out = {
+        dx: 0,
+        dz: 0,
+        dist: 0,
+        heading: 0,
+        speed: 0,
+        vx: 0,
+        vz: 0,
+        state
+    };
+    const still = ()=>{
+        state = 'rest';
+        speed = 0;
+        held = since = 0;
+        through = 1;
+    };
+    return {
+        step (dt, push, heading, x, z) {
+            if (Math.hypot(x - atX, z - atZ) > STRAYED) still();
+            const on = !!push && push.amount > 0 && Math.hypot(push.x, push.z) > 1e-6, want = on ? Math.atan2(-push.x, -push.z) : 0;
+            let face = heading, dx = 0, dz = 0, left = push?.stopIn ?? Infinity;
+            if (state === 'start' || state === 'go') dir = heading;
+            const n = Math.max(1, Math.ceil(dt / PIECE - 1e-6)), h = dt / n;
+            for(let i = 0; i < n; i++){
+                const was = speed;
+                since += h;
+                if (!on) {
+                    held = 0;
+                    if (speed > 0) {
+                        state = 'stop';
+                        speed = Math.max(0, speed - N.brake * h);
+                    }
+                    if (speed === 0) {
+                        state = 'rest';
+                        through = 1;
+                    }
+                } else {
+                    held += h;
+                    if (state === 'stop' && Math.abs(wrap(face - dir)) > .05) state = 'round';
+                    if (state === 'rest' || state === 'stop') {
+                        if (state === 'rest') {
+                            dir = face;
+                            since = 0;
+                        }
+                        state = since < .3 ? 'start' : 'go';
+                    }
+                    let a = wrap(want - (state === 'round' ? dir : face));
+                    if (state !== 'round' && Math.abs(a) > N.round && speed > N.roundFrom) {
+                        state = 'round';
+                        dir = face;
+                    } else if (state === 'round' && Math.abs(a) < N.round * .8 && Math.abs(wrap(face - dir)) < .05) {
+                        state = 'go';
+                        face = dir;
+                        a = wrap(want - face);
+                    }
+                    const turn = (most)=>{
+                        const b = wrap(want - face);
+                        face += clamp(b * N.turnGain * h, -most * h, most * h);
+                    };
+                    if (state === 'round') {
+                        speed = Math.max(0, speed - N.roundBrake * h);
+                        if (speed < N.roundTurn) turn(N.turnSlow);
+                        if (speed === 0) {
+                            state = 'start';
+                            since = 0;
+                            dir = face;
+                        }
+                    } else {
+                        turn(mix(N.turnSlow, N.turnRun, clamp(speed / N.run, 0, 1)));
+                        dir = face;
+                        a = wrap(want - face);
+                        let ask = push.key ? mix(N.jog, N.run, ease((held - N.keyHold) / N.keyOpen)) : strideAsk(N, push.amount);
+                        if (push.limit !== undefined) ask = Math.min(ask, push.limit);
+                        ask *= (1 - N.curveCost * clamp(Math.abs(a) / (Math.PI / 2), 0, 1)) * mix(clamp(Math.cos(a) * 1.6, 0, 1), clamp(Math.cos(a) * 1.5 + .5, 0, 1), clamp(speed / 2.5, 0, 1));
+                        ask = Math.min(ask, mix(N.press, N.run, ease((through - .1) / .6)));
+                        if (speed < ask) {
+                            const g = mix(N.gather, N.gatherRun, clamp(speed / N.run, 0, 1));
+                            speed = Math.min(ask, Math.max(speed, Math.min(N.kick, ask)) + g * h);
+                        } else speed = Math.max(ask, speed - (through < .5 ? N.brake * 2 : N.ease) * h);
+                        if (push.limit !== undefined && push.limit < speed) speed = Math.max(push.limit, speed - N.brake * h);
+                        if (left < Infinity) speed = Math.min(speed, Math.sqrt(2 * N.brake * Math.max(0, left)));
+                        if (state === 'start' && since > .3) state = 'go';
+                    }
+                }
+                const s = (was + speed) / 2 * h;
+                dx -= Math.sin(dir) * s;
+                dz -= Math.cos(dir) * s;
+                left -= s;
+            }
+            atX = x;
+            atZ = z;
+            out.dx = dx;
+            out.dz = dz;
+            out.dist = Math.hypot(dx, dz);
+            out.heading = face;
+            out.speed = speed;
+            out.vx = -Math.sin(dir) * speed;
+            out.vz = -Math.cos(dir) * speed;
+            out.state = state;
+            return out;
+        },
+        took (share, x, z, dt = 1 / 60) {
+            through += (clamp(share, 0, 1) - through) * (1 - Math.exp(-dt / .04));
+            if (state === 'stop' && share < .3) speed = Math.min(speed, N.press);
+            atX = x;
+            atZ = z;
+        },
+        still,
+        carry (vx, vz, x, z) {
+            speed = Math.min(N.run * 1.5, Math.hypot(vx, vz));
+            if (speed > .05) {
+                dir = Math.atan2(-vx, -vz);
+                state = 'go';
+                since = held = 1;
+            } else still();
+            through = 1;
+            atX = x;
+            atZ = z;
+        },
+        get velocity () {
+            return {
+                x: -Math.sin(dir) * speed,
+                z: -Math.cos(dir) * speed
+            };
+        },
+        get speed () {
+            return speed;
+        },
+        get state () {
+            return state;
+        }
+    };
+}
+
+const STRIDE_SPEEDS = {
+    walk: 1.5,
+    run: 4.8
+};
+const STRIDE = {
+    least: .8,
+    jog: 3.2,
+    run: STRIDE_SPEEDS.run,
+    curve: 1.5,
+    rim: .95,
+    keyHold: .3,
+    keyOpen: .8,
+    kick: .7,
+    gather: 28,
+    gatherRun: 5,
+    brake: 24,
+    ease: 11,
+    turnSlow: 18,
+    turnRun: 7,
+    turnGain: 13,
+    curveCost: .3,
+    round: 2.2,
+    roundFrom: 1.9,
+    roundBrake: 30,
+    roundTurn: 1.6,
+    press: 1.2
+};
+
+function createToday() {
+  let speed = 0; const o = { dx: 0, dz: 0, dist: 0, heading: 0, speed: 0, vx: 0, vz: 0, state: 'rest' };
+  return { step(dt, p, heading) {
+      const on = p && p.amount > 0, k = !on ? 0 : p.key ? (p.limit ? .45 : 1) : p.amount >= .55 ? 1 : Math.max(.4, p.amount / .55 * .6), l = on ? Math.hypot(p.x, p.z) : 1;
+      speed = 3.15 * k; o.vx = on ? p.x / l * speed : 0; o.vz = on ? p.z / l * speed : 0; o.dx = o.vx * dt; o.dz = o.vz * dt; o.dist = speed * dt; o.speed = speed; o.state = on ? 'go' : 'rest';
+      if (on) { const a = Math.atan2(-p.x, -p.z) - heading; heading += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 10); } o.heading = heading; return o; },
+    took() {}, still() { speed = 0; }, get speed() { return speed; } };
+}
+(() => {
+  const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d'), START = { ...STRIDE }, TAU = Math.PI * 2;
+  let W = 0, H = 0, k = 40, wide = 20, deep = 9, dpr = 1, show = 'new', cap = 0, last = 0, owed = 0, clock = 0;
+  const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; k = Math.min(W / 20.4, H / 9.4); wide = W / k - .4; deep = H / k - .4; };
+  addEventListener('resize', fit); fit();
+  // what stands on the square: two posts and a wall (metres from the middle)
+  const posts = [[-4.5, 1.6, .3], [-2.6, 1.6, .3]], walls = [[4.2, -2.4, 4.7, 1.2]], R = .28;
+  const press = (x, z) => { if (x < -wide / 2 + R) return [1, 0]; if (x > wide / 2 - R) return [-1, 0]; if (z < -deep / 2 + R) return [0, 1]; if (z > deep / 2 - R) return [0, -1];
+    for (const [px, pz, r] of posts) { const d = Math.hypot(x - px, z - pz); if (d < r + R) return [(x - px) / (d || 1), (z - pz) / (d || 1)]; }
+    for (const [a, b, c, d] of walls) { const qx = Math.max(a, Math.min(c, x)), qz = Math.max(b, Math.min(d, z)), e = Math.hypot(x - qx, z - qz); if (e < R) return e ? [(x - qx) / e, (z - qz) / e] : [-1, 0]; } return null; };
+  const who = walk => ({ walk, x: 0, z: 0, h: 0, v: 0, state: 'rest', gone: 0, foot: 1, prints: [], trace: [], lean: 0, bank: 0, wasV: 0 }), men = { today: who(createToday()), new: who(createStride(STRIDE)) };
+  const go = (m, dt, push) => { const o = m.walk.step(dt, push, m.h, m.x, m.z), n = Math.max(1, Math.ceil(o.dist / .04)), x0 = m.x, z0 = m.z, h0 = m.h;
+    for (let i = 0; i < n; i++) { let dx = o.dx / n, dz = o.dz / n; const c = press(m.x + dx, m.z + dz); if (c) { const into = Math.min(0, dx * c[0] + dz * c[1]); dx -= into * c[0]; dz -= into * c[1]; if (press(m.x + dx, m.z + dz)) { dx = c[0] * .004; dz = c[1] * .004; } } m.x += dx; m.z += dz; }
+    m.h = o.heading; const got = Math.hypot(m.x - x0, m.z - z0); m.walk.took(o.dist > 1e-6 ? Math.min(1, got / o.dist) : 1, m.x, m.z, dt); m.v = got / dt; m.state = o.state; m.gone += got;
+    const a = (m.v - m.wasV) / dt; m.wasV = m.v; m.lean += (Math.max(-1, Math.min(1, a / 26)) - m.lean) * Math.min(1, dt * 16); const w = Math.atan2(Math.sin(m.h - h0), Math.cos(m.h - h0)) / dt; m.bank += (Math.max(-1, Math.min(1, w * m.v / 28)) - m.bank) * Math.min(1, dt * 12);
+    const len = .42 + .16 * m.v; if (m.gone > len) { m.gone = 0; m.foot = -m.foot; m.prints.push([m.x + Math.cos(m.h) * .1 * m.foot, m.z - Math.sin(m.h) * .1 * m.foot, m.h, clock, m.v]); if (m.prints.length > 60) m.prints.shift(); }
+    m.trace.push([clock, m.v]); while (m.trace[0][0] < clock - 5) m.trace.shift(); };
+  // the hand: the game's own stick (56 px of reach, a dead zone of 15 in the hundred, the base follows past the rim), under a finger or the mouse, wherever it is put down; and keys
+  const stick = { id: null, cx: 0, cy: 0, dx: 0, dy: 0, m: 0 }, keys = new Set(), REACH = 56;
+  cv.addEventListener('pointerdown', e => { if (stick.id !== null) return; e.preventDefault(); stick.id = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch { /* a finger already gone */ } stick.cx = e.clientX; stick.cy = e.clientY; stick.dx = stick.dy = stick.m = 0; });
+  cv.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; let dx = e.clientX - stick.cx, dy = e.clientY - stick.cy; const d = Math.hypot(dx, dy); if (d > REACH) { stick.cx += dx / d * (d - REACH); stick.cy += dy / d * (d - REACH); dx *= REACH / d; dy *= REACH / d; } stick.dx = dx; stick.dy = dy; const q = Math.min(1, d / REACH); stick.m = q < .15 ? 0 : (q - .15) / .85; });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(t, e => { if (e.pointerId === stick.id) { stick.id = null; stick.m = 0; } });
+  const MOVE = { ArrowUp: 'n', KeyW: 'n', ArrowDown: 's', KeyS: 's', ArrowLeft: 'w', KeyA: 'w', ArrowRight: 'e', KeyD: 'e' };
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return; if (MOVE[e.code]) { keys.add(MOVE[e.code]); e.preventDefault(); if (document.activeElement !== document.body) document.activeElement?.blur(); } else if (e.key === 'Shift') keys.add('walk'); else if (e.code === 'KeyT' && !e.repeat) set({ new: 'today', today: 'both', both: 'new' }[show]); else if (e.code === 'KeyR') back(); });
+  addEventListener('keyup', e => { if (MOVE[e.code]) keys.delete(MOVE[e.code]); else if (e.key === 'Shift') keys.delete('walk'); }); addEventListener('blur', () => keys.clear());
+  const hand = () => { const x = keys.has('e') - keys.has('w'), z = keys.has('s') - keys.has('n'); if (x || z) return { x, z, amount: 1, key: true, limit: keys.has('walk') ? STRIDE_SPEEDS.walk : undefined }; return stick.m > 0 ? { x: stick.dx, z: stick.dy, amount: stick.m } : null; };
+  const back = () => { for (const m of Object.values(men)) { m.x = m.z = m.h = 0; m.prints = []; m.walk.still(); } };
+  const set = s => { if (s !== 'both' && show !== s && show !== 'both') { const a = men[show], b = men[s]; b.x = a.x; b.z = a.z; b.h = a.h; b.walk.still(); } if (s === 'both') { const a = men[show === 'both' ? 'new' : show]; for (const m of Object.values(men)) { m.x = a.x; m.z = a.z; m.h = a.h; m.walk.still(); } } show = s; for (const b of document.querySelectorAll('[data-show]')) b.setAttribute('aria-pressed', b.dataset.show === s); };
+  for (const b of document.querySelectorAll('[data-show]')) b.onclick = () => { set(b.dataset.show); b.blur(); };
+  $('back').onclick = () => { back(); $('back').blur(); }; $('more').onclick = () => { const p = $('panel'); p.hidden = !p.hidden; $('more').setAttribute('aria-pressed', !p.hidden); $('more').blur(); };
+  const SLIDERS = [['run', 3.2, 6.5, .1, 'the run, m/s'], ['jog', 2, 4.5, .1, 'what a key gives at once, m/s'], ['curve', 1, 2.5, .05, 'stick: finer at small pushes'], ['gather', 6, 60, 1, 'gathering speed from rest'], ['gatherRun', 1, 25, .5, 'gathering the last of the run'], ['brake', 6, 60, 1, 'stopping'], ['turnRun', 3, 18, .5, 'turning at a run'], ['turnSlow', 6, 30, 1, 'turning when slow'], ['curveCost', 0, .8, .05, 'speed a sharp corner costs'], ['roundBrake', 10, 80, 1, 'planting when thrown round'], ['keyHold', 0, 1, .05, 'key: seconds before it opens'], ['keyOpen', .1, 2, .05, 'key: seconds to open to the run']];
+  const told = () => { const d = SLIDERS.filter(([n]) => Math.abs(STRIDE[n] - START[n]) > 1e-9).map(([n]) => `${n} ${STRIDE[n]}`); $('told').value = d.length ? d.join(', ') : 'as built'; };
+  for (const [n, a, b, st, why] of SLIDERS) { const l = document.createElement('label'); l.innerHTML = `<span>${why}</span><b></b><input type="range" min="${a}" max="${b}" step="${st}" value="${STRIDE[n]}">`; const i = l.querySelector('input'), v = l.querySelector('b'), upd = () => { v.textContent = STRIDE[n]; told(); }; i.oninput = () => { STRIDE[n] = +i.value; upd(); }; upd(); l.dataset.n = n; $('sliders').append(l); }
+  $('reset').onclick = () => { Object.assign(STRIDE, START); for (const l of $('sliders').children) { l.querySelector('input').value = STRIDE[l.dataset.n]; l.querySelector('b').textContent = STRIDE[l.dataset.n]; } told(); };
+  $('fps').onchange = e => { cap = +e.target.value; e.target.blur(); };
+  const man = (m, col, dark) => { const X = W / 2 + m.x * k, Y = H / 2 + m.z * k;
+    for (const [x, z, h, t, v] of m.prints) { const a = 1 - (clock - t) / 3; if (a <= 0) continue; g.save(); g.translate(W / 2 + x * k, H / 2 + z * k); g.rotate(-h); g.globalAlpha = a * .5; g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, .045 * k * (1 + v * .05), .11 * k, 0, 0, TAU); g.fill(); g.restore(); }
+    // (from above: he tips the way he leans, forward into a start, back into a stop, inward in a curve)
+    g.save(); g.translate(X, Y); g.rotate(-m.h); g.globalAlpha = .18; g.fillStyle = '#000'; g.beginPath(); g.ellipse(0, 0, .3 * k, .22 * k, 0, 0, TAU); g.fill(); g.globalAlpha = 1; const fx = -m.bank * .16 * k, fy = -m.lean * .2 * k;
+    g.fillStyle = col; g.beginPath(); g.ellipse(fx * .5, fy * .5, .27 * k, .16 * k, 0, 0, TAU); g.fill(); g.fillStyle = dark; g.beginPath(); g.arc(fx, fy, .15 * k, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(fx, fy - .3 * k); g.lineTo(fx - .08 * k, fy - .13 * k); g.lineTo(fx + .08 * k, fy - .13 * k); g.fill(); g.restore(); };
+  const draw = () => { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#e9e3d6'; g.fillRect(0, 0, W, H); g.strokeStyle = '#d8d0bf'; g.lineWidth = 1; g.beginPath(); for (let x = W / 2 % k; x < W; x += k) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = H / 2 % k; y < H; y += k) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
+    g.fillStyle = '#a89c84'; for (const [x, z, r] of posts) { g.beginPath(); g.arc(W / 2 + x * k, H / 2 + z * k, r * k, 0, TAU); g.fill(); } for (const [a, b, c, d] of walls) g.fillRect(W / 2 + a * k, H / 2 + b * k, (c - a) * k, (d - b) * k);
+    if (show !== 'new') man(men.today, '#898781', '#5c5b57'); if (show !== 'today') man(men.new, '#2a78d6', '#184f95');
+    if (stick.id !== null) { g.lineWidth = 2; g.strokeStyle = 'rgba(30,30,30,.45)'; g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(stick.cx, stick.cy, REACH, 0, TAU); g.fill(); g.stroke(); g.fillStyle = 'rgba(30,30,30,.55)'; g.beginPath(); g.arc(stick.cx + stick.dx, stick.cy + stick.dy, 22, 0, TAU); g.fill(); }
+    // his speed over the last five seconds
+    const w = Math.min(260, W * .3), h = 54, x0 = W - w - 12, y0 = H - 12; g.fillStyle = 'rgba(252,252,251,.88)'; g.fillRect(x0 - 8, y0 - h - 20, w + 16, h + 26); g.fillStyle = '#52514e'; g.font = '12px system-ui,sans-serif'; const m = men[show === 'today' ? 'today' : 'new']; g.fillText(`${m.v.toFixed(1)} m/s   ${({ rest: 'standing', start: 'starting', go: 'going', stop: 'stopping', round: 'turning round' })[m.state]}`, x0, y0 - h - 5);
+    g.strokeStyle = '#e1e0d9'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + w, y0); g.stroke(); for (const [n, c] of [['today', '#898781'], ['new', '#2a78d6']]) { if (show !== n && show !== 'both') continue; g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); men[n].trace.forEach(([t, v], i) => { const X = x0 + w * (1 - (clock - t) / 5), Y = y0 - h * Math.min(1, v / 6.5); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); } };
+  const frame = now => { requestAnimationFrame(frame); owed += Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; if (cap && owed < 1 / cap - .002) return; const dt = Math.min(.05, owed); owed = 0; if (dt <= 0) return; clock += dt; const p = hand(); for (const [n, m] of Object.entries(men)) if (show === 'both' || show === n) go(m, dt, p); draw(); };
+  set('new'); window.__ft1 = { men, STRIDE, get show() { return show; } }; requestAnimationFrame(t => { last = t; frame(t); });
+})();
+</script></html>

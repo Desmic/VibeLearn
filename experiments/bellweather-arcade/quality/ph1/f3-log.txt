@@ -1,0 +1,42 @@
+  99.3 hosted 844x390 open http://127.0.0.2:54529/some/folder/
+ 117.1 hosted 844x390 still hosted-844x390-1-title.jpg
+ 117.1 hosted 844x390 page {"address":"http://127.0.0.2:54529/some/folder/","settings":"?quality=medium&study=facade&portal=1&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&city=1&hud=world&dream=1&level=city","secure":true,"microphone":true,"touch":true,"pills":false}
+ 117.1 hosted 844x390 first button: Start training run
+ 130.5 hosted 844x390 error: The AudioContext encountered an error from the audio device or the WebAudio renderer.
+ 130.9 hosted 844x390 still hosted-844x390-2-lab.jpg
+ 139.4 hosted 844x390 still hosted-844x390-2-lab-b.jpg
+ 139.6 hosted 844x390 card ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+ 140.3 hosted 844x390 state {"phase":"off","step":null,"playT":0,"play":"all","frames":14,"t":1,"zip":[-1.2,0.1,5.6]}
+ 141.2 hosted 844x390 error: The AudioContext encountered an error from the audio device or the WebAudio renderer.
+ 198.6 hosted 844x390 state {"phase":"play","step":null,"playT":0.2,"play":"all","frames":2962,"t":58,"zip":[-1.2,0.1,5.6]}
+ 201.6 hosted 844x390 in play {"phase":"play","step":null,"playT":1.1,"play":"all","frames":2988,"t":59,"zip":[-1.2,0.1,5.6]}
+ 205.0 hosted 844x390 still hosted-844x390-3-play.jpg
+ 209.1 hosted 844x390 still hosted-844x390-4-walk.jpg
+ 209.2 hosted 844x390 walked by thumb 9.5 m in 114 frames
+ 291.6 hosted 844x390 files not found: 0
+ 291.6 hosted 844x390 page errors: 0
+ 138.1 hosted 1920x1080 open http://127.0.0.2:54529/some/folder/
+ 154.1 hosted 1920x1080 still hosted-1920x1080-1-title.jpg
+ 154.1 hosted 1920x1080 page {"address":"http://127.0.0.2:54529/some/folder/","settings":"?quality=medium&study=facade&portal=1&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&city=1&hud=world&dream=1&level=city","secure":true,"microphone":true,"touch":false,"pills":false}
+ 154.1 hosted 1920x1080 first button: Start training run
+ 170.8 hosted 1920x1080 error: The AudioContext encountered an error from the audio device or the WebAudio renderer.
+ 173.0 hosted 1920x1080 still hosted-1920x1080-2-lab.jpg
+ 182.2 hosted 1920x1080 error: The AudioContext encountered an error from the audio device or the WebAudio renderer.
+ 183.4 hosted 1920x1080 still hosted-1920x1080-2-lab-b.jpg
+ 183.6 hosted 1920x1080 card ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+ 183.8 hosted 1920x1080 state {"phase":"off","step":null,"playT":0,"play":"all","frames":10,"t":0,"zip":[-1.2,0.1,5.6]}
+ 243.3 hosted 1920x1080 state {"phase":"play","step":null,"playT":0.2,"play":"all","frames":3083,"t":59,"zip":[-1.2,0.1,5.6]}
+ 245.4 hosted 1920x1080 in play {"phase":"play","step":null,"playT":2.1,"play":"all","frames":3150,"t":61,"zip":[-1.2,0.1,5.6]}
+ 248.1 hosted 1920x1080 still hosted-1920x1080-3-play.jpg
+ 251.2 hosted 1920x1080 still hosted-1920x1080-4-walk.jpg
+ 251.2 hosted 1920x1080 walked by the W key 8.6 m in 95 frames
+ 329.5 hosted 1920x1080 files not found: 0
+ 329.5 hosted 1920x1080 page errors: 0
+ 252.6 phone, main file blocked {"held":"1","hidden":false,"monitor":false,"text":"> The game could not load. Try again."}
+ 252.7 still f2-phone-lost-844x390.jpg
+ 268.1 phone, a touch anywhere: the title is up
+ 279.2 still f2-phone-again-844x390.jpg
+ 302.6 all-blocked {"held":"1","hidden":false,"monitor":false,"text":"> The game could not load. Try again."} | console: The game could not start: TypeError: Failed to fetch dynamically imported module: http://127.0.0.2:55331/some/folder/src/main.js
+ 302.6 still f2-all-blocked-844x390.jpg
+ 322.6 all-blocked {"held":"1","hidden":false,"monitor":false,"text":"> The game could not load. Try again."} | console: The game could not start: TypeError: Failed to fetch dynamically imported module: http://127.0.0.2:55331/some/folder/src/main.js
+ 322.7 still f2-all-blocked-1920x1080.jpg

@@ -26,12 +26,18 @@ export function findNetwork(all = os.networkInterfaces()) {
 
 // ---------- the bare address becomes the level ----------
 /** runs in the page before the game: the level's settings are filled in, whatever the address names itself wins, and a quality he
- *  chose in the game's settings on that phone, Auto too, is kept for the next time. On a phone Auto is Medium, and is not measured */
+ *  chose in the game's settings on that phone, Auto too, is kept for the next time (PH1-R1). On a phone Auto is Medium, and is not
+ *  measured. vlLost (PH1-R19): the game's main file never came, so nothing of the game can speak; the lab's line stands where its
+ *  caret was (index.html, `#loading i`), in the same words as tools/hosted/level.js, and a touch anywhere tries again */
 const LEVEL = JSON.parse(fs.readFileSync(path.join(GAME, 'tools/hosted/level.json'), 'utf8'));
 export const START = `<script>(function(){var u=new URL(location.href),q=u.searchParams,s=null;try{s=localStorage.getItem('bellweather.graphics')}catch(e){}`
-  + `if(!q.has('quality'))q.set('quality',q.has('auto')||s==='auto'?'auto':/^(low|medium|high)$/.test(s)?s:'${LEVEL.quality}');`
-  + `if(q.get('quality')==='auto'&&matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<820)q.set('auto','medium');`
-  + `new URLSearchParams('${LEVEL.settings}').forEach(function(v,k){if(!q.has(k))q.set(k,v)});history.replaceState(history.state,'',u)})()</script>`;
+  /* (PH1-R1) */ + `if(!q.has('quality'))q.set('quality',q.has('auto')||s==='auto'?'auto':/^(low|medium|high)$/.test(s)?s:'${LEVEL.quality}');`
+  /* (PH1-R1) */ + `if(q.get('quality')==='auto'&&matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<820)q.set('auto','medium');`
+  + `new URLSearchParams('${LEVEL.settings}').forEach(function(v,k){if(!q.has(k))q.set(k,v)});history.replaceState(history.state,'',u)})();`
+  + `function vlLost(){var l=document.getElementById('loading'),t;if(!l||l.dataset.held)return;l.hidden=false;l.dataset.held='1';l.textContent='';t=l.appendChild(document.createElement('span'));t.style.cssText='position:absolute;left:calc(50% - 14.3em);top:calc(50% - 4.3em);white-space:pre;font-size:clamp(17px,min(5vh,3.2vw),58px)';t.textContent='> The game could not load. Try again.';l.style.cursor='pointer';l.onclick=function(){location.reload()}}</script>`;
+/** the page as it is sent. The main script is found by its kind: its name changes with every build */
+const dress = html => html.replace('<head>', () => '<head>' + START).replace(/<title>.*?<\/title>/, '<title>Bellweather · The First Words</title>') /* (PH1-R5) */
+  .replace(/<script type="module"(?=[^>]*\ssrc=)/, '$& onerror="vlLost()"') /* (PH1-R19) */;
 
 // ---------- the server (in a thread of its own: a click into a Windows console window can stop whatever prints there) ----------
 // (neutral types for models and sound, as in serve-local.mjs: download managers pop up a dialog otherwise)
@@ -41,7 +47,7 @@ export function makeServer(folder, tell = () => {}) {
   const root = path.resolve(folder), known = new Map(), here = new Set();
   const load = async f => {   // a file, its tag (from what is in it: a rebuild that changes nothing is not sent again) and its packed form
     const st = await fs.promises.stat(f); if (!st.isFile()) throw Error('not a file');
-    const key = st.mtimeMs + ' ' + st.size, hit = known.get(f), get = async () => { const b = await fs.promises.readFile(f); return f === path.join(root, 'index.html') ? Buffer.from(b.toString('utf8').replace('<head>', '<head>' + START).replace(/<title>.*?<\/title>/, '<title>Bellweather · The First Words</title>') /* (PH1-R5) */) : b; };
+    const key = st.mtimeMs + ' ' + st.size, hit = known.get(f), get = async () => { const b = await fs.promises.readFile(f); return f === path.join(root, 'index.html') ? Buffer.from(dress(b.toString('utf8'))) : b; };
     if (hit?.key === key) return { ...hit, body: hit.packed ?? await get() };
     const plain = await get(), packed = /\.(js|css|json|html)$/.test(f) ? await gzip(plain, { level: 5 }) : null;
     const entry = { key, tag: 'W/"' + createHash('sha1').update(plain).digest('hex').slice(0, 20) + '"', packed }; known.set(f, entry);
@@ -150,7 +156,7 @@ async function main() {
     console.log(big(`${address}:${port}`)); say('', `( ${address}:${port} )`, '', 'Hold the phone sideways and tap "Start training run".', '');
   }
   if (self?.statusCode !== 200) say(`The laptop itself got no answer at that address${net.vpn ? `. Turn off the VPN (${net.vpn})` : ''}. Close this window and start it again.`, '');
-  if (!here) say(
+  if (!here) say(   // (PH1-R3)
     'The game is open on this Wi-Fi now. Closing this window ends it.',
     'On the phone: reloading starts the level again, and the microphone will probably not work, so type what you want to say.', '');
   say(here ? 'Closing this window ends it.' : 'Waiting for the phone...');
@@ -160,7 +166,13 @@ async function main() {
       `2. If the phone searches the web for the numbers, type  http://${address}:${port}`,
       ...(net.hotspot ? [] : ['3. Shared and guest Wi-Fi often keeps devices apart. In Windows Settings, Network, turn on Mobile hotspot,', '   join it with the phone, close this window and start it again.']),
       `${net.hotspot ? 3 : 4}. If you refused Node.js when Windows asked, Windows keeps the phone out. Allowing it is your choice, in Windows Security.`, ''), 60000);
-    const watch = setInterval(() => { if (findNetwork().address === address) return; clearInterval(watch); say('', `${clock()}  The laptop has changed networks, so the address above no longer works. Close this window and start it again.`, ''); }, 5000);
+    // (PH1-R20) the address itself is looked for, not the best one: a hotspot turned on beside it changes nothing. A short drop says nothing
+    let missed = 0;
+    setInterval(() => {
+      const there = Object.values(os.networkInterfaces()).some(list => list?.some(a => a.address === address));
+      if (there) { if (missed >= 6) say('', `${clock()}  The Wi-Fi is back at the same address.`, ''); missed = 0; }
+      else if (++missed === 6) say('', `${clock()}  The laptop is no longer at the address above, so the phone cannot reach the game.`, 'If the Wi-Fi does not come back, close this window and start it again.', '');
+    }, 5000);
   }
   return null;   // runs until the window is closed
 }

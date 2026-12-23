@@ -1,0 +1,67 @@
+// Task FT1: Zip v5's own rig and motion on today's walk and on the new one, in a small headless page (after sd1-render.mjs): no game window, no lock, no graphics card, nothing drawn but lines.
+//   node tools/probes/ft1-body.mjs measure     what each gait clip carries him, and where in it his left foot comes down (GAIT in ft1-motion.patch.txt)
+//   node tools/probes/ft1-body.mjs takes       the moves on both: how far a planted foot slips, whether the planted stop is acted; a sheet of figures (quality/ft1/body.jpg)
+// The new body is src/zip/zip-motion.ts with ft1-motion.patch.txt laid over it as the page loads it: the file itself is not touched.
+import { chromium } from 'playwright'; import { stripTypeScriptTypes } from 'node:module'; import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import path from 'node:path';
+import { offlineChromeArgs } from '../lib/offline-chrome.mjs'; import { G, OUT, patched, source } from './ft1-lib.mjs';
+const want = process.argv.slice(2), jobs = want.length ? want : ['takes'], S = path.join(G, 'src'), T0 = Date.now(); mkdirSync(OUT, { recursive: true }); mkdirSync(path.join(G, 'quality/ft1'), { recursive: true });
+const strip = s => stripTypeScriptTypes(s, { mode: 'transform' }).replace(/(from\s+|import\s+|import\()(['"])(\.[^'"]+)\2/g, (m, a, q, p) => /\.css$/.test(p) ? m : `${a}${q}${p}.js${q}`);
+/** hooks for this probe alone: whether the stop is being acted, and one clip held at one place of its cycle */
+const hooks = s => { let r = s.replace('held = true; holdK = 1;', 'held = true; holdK = 1; globalThis.__ft1Stops = (globalThis.__ft1Stops ?? 0) + 1;'); if (r === s) throw Error('no stop to hook');
+  const a = r.replace('mixer.update(reduced ? 0 : dt);', 'if (globalThis.__ft1F) for (const n of ["Idle", "Walk", "Jog", "Sprint"]) { const A = actions[n], F = globalThis.__ft1F; if (A) { A.setEffectiveWeight(n === F.clip ? 1 : 0); A.timeScale = 0; A.time = F.at * A.getClip().duration; (globalThis.__ft1Secs ??= {})[n] = A.getClip().duration; } }\n    mixer.update(reduced ? 0 : dt);'); if (a === r) throw Error('no mixer to hook'); const c = a.replace('slerp(still, -M.stride * wJog)', 'slerp(still, -(globalThis.__ft1Open ?? M.stride) * wJog)'); if (c === a) throw Error('no stride to hook'); return c.replace('const legLen =', 'globalThis.__ft1Hips = J.Hips[1]; const legLen ='); };
+const TYPE = { js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', png: 'image/png', webp: 'image/webp', glb: 'model/gltf-binary' };
+
+const inPage = async ([job, src]) => {
+  let seed = 4711; Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const T = await import('three'), Z = await import('/src/zip/zip-v5.js'), B = await import('/src/zip-rig.js');
+  const rig = await Z.loadZipV5('low'); if (!rig) throw Error('his body did not load'); rig.useClips((await B.loadBakedClips('/characters/zip-ual-clips.json')).filter(c => ['Idle', 'Walk', 'Jog', 'Sprint', 'Interact', 'Dance'].includes(c.name)));
+  await new Promise(r => setTimeout(r, 3000)); const root = rig.root, b = rig.bones, p = new T.Vector3(), at = n => b[n].getWorldPosition(p).toArray();
+  for (let i = 0; i < 90; i++) rig.update(1 / 60, 0, false); root.updateMatrixWorld(true); const floor = Math.min(at('FootL')[1], at('FootR')[1]);
+  // his sole: a point under the ball of the foot and one under the heel, fixed to the foot's bone as he stands
+  const SOLE = {}; for (const F of ['FootL', 'FootR']) { const w = new T.Vector3(...at(F)); SOLE[F] = [[0, -.13], [0, .045]].map(([x, z]) => b[F].worldToLocal(new T.Vector3(w.x + x, 0, w.z + z))); } const sole = F => SOLE[F].map(v => b[F].localToWorld(v.clone()).toArray());
+  if (job === 'measure') {
+    const res = { ankle: +floor.toFixed(3) }; for (const [clip, v, open] of [['Walk', 1.5, 0], ['Jog', 3, .22], ['Jog', 3, 0], ['Jog', 3, -.12], ['Sprint', 4.8, 0]]) { globalThis.__ft1Open = open; const rows = []; globalThis.__ft1F = null; for (let i = 0; i < 120; i++) rig.update(1 / 60, v, false); const n = 60; globalThis.__ft1F = { clip, at: 0 };
+      for (let i = 0; i < n; i++) { globalThis.__ft1F.at = i / n; for (let j = 0; j < 3; j++) rig.update(1 / 60, v, false); root.updateMatrixWorld(true); const [t, h] = sole('FootL').map(q => root.worldToLocal(new T.Vector3(...q))); rows.push([t.y, t.z, h.y, h.z, at('Hips')[1]]); }
+      res[clip + ' ' + open] = { secs: globalThis.__ft1Secs[clip], rows: rows.map(r => r.map(v => +v.toFixed(3))) }; }
+    return res;
+  }
+  const { createStride, STRIDE, STRIDE_SPEEDS, createToday } = new Function(src + '\nreturn { createStride, STRIDE, STRIDE_SPEEDS, createToday };')();
+  const isNew = job !== 'today', P = (x, z, amount = 1) => ({ x, z, amount }), n = P(0, -1), s = P(0, 1), e = P(1, 0), soft = P(0, -1, .33), mid = P(0, -1, .7);
+  const takes = [['from rest to the run', 1.6, [[.1, n]], 0], ['steady: a stroll', 3, [[0, soft]], 1.5], ['steady: the middle of the stick', 3, [[0, mid]], 1.5], ['steady: the rim', 3, [[0, n]], 1.5], ['let go at the rim', 1.5, [[0, n], [2, null]], 1.9], ['let go at the middle', 1.5, [[0, mid], [2, null]], 1.9], ['let go at a stroll', 1.5, [[0, soft], [2, null]], 1.9], ['a quarter turn', 1.3, [[0, n], [2, e]], 1.9], ['thrown right round', 1.5, [[0, n], [2, s]], 1.9]];
+  const table = [], strips = [], dt = 1 / 60, J = ['Head', 'Neck', 'Chest', 'Hips', 'UpperArmL', 'LowerArmL', 'HandL', 'UpperArmR', 'LowerArmR', 'HandR', 'UpperLegL', 'LowerLegL', 'FootL', 'UpperLegR', 'LowerLegR', 'FootR'];
+  for (const [name, secs, hand, from] of takes) {
+    const walk = isNew ? createStride(STRIDE) : createToday(); root.position.set(0, 0, 0); root.rotation.y = 0; for (let i = 0; i < 90; i++) rig.update(dt, 0, false); globalThis.__ft1Stops = 0;
+    const frames = [], f = [[], []]; let slip = 0, slipT = 0, worst = 0;
+    for (let i = 0; i < (from + secs) * 60; i++) { const t = i * dt, push = hand.filter(q => q[0] <= t + 1e-9).pop()?.[1] ?? null, o = walk.step(dt, push, root.rotation.y, root.position.x, root.position.z); root.position.x += o.dx; root.position.z += o.dz; root.rotation.y = o.heading; walk.took(1, root.position.x, root.position.z, dt);
+      rig.update(dt, o.dist / dt, false); root.updateMatrixWorld(true); const so = ['FootL', 'FootR'].map(sole), fr = { t: t - from, v: o.dist / dt, j: Object.fromEntries(J.map(n => [n, at(n)])), x: root.position.x, z: root.position.z };
+      if (t >= from) frames.push(fr); so.forEach((q, k) => f[k].push(q)); }
+    // a foot is down while its ball or its heel is within 3 cm of the ground; what the lower of the two moves along the ground then is slip, counted a landing at a time
+    const lands = [], lows = []; f.forEach(F => { let run = 0, had = 0; for (let i = 1; i < F.length; i++) { const w = F[i][0][1] < F[i][1][1] ? 0 : 1, p = F[i - 1][w], q = F[i][w], down = q[1] < .03 && p[1] < .03; if (i * dt >= from) lows.push(q[1]); if (down) { const d = Math.hypot(q[0] - p[0], q[2] - p[2]); run += d; had++; if (i * dt >= from) { slip += d; slipT += dt; worst = Math.max(worst, d / dt); } } if (!down || i === F.length - 1) { if (had > 1 && i * dt >= from) lands.push(run); run = had = 0; } } });
+    table.push([name, lands.length, +(100 * lands.reduce((a, v) => a + v, 0) / Math.max(1, lands.length)).toFixed(1), +(100 * Math.max(0, ...lands)).toFixed(1), +(slip / Math.max(slipT, .001)).toFixed(2), +(100 * Math.min(...lows)).toFixed(1), globalThis.__ft1Stops]); strips.push({ name, frames, stops: globalThis.__ft1Stops });
+  }
+  return { table, strips, floor, hips: globalThis.__ft1Hips };
+};
+
+const draw = sets => { const W = 1900, rowH = 132, names = [['from rest to the run', 0, .62], ['let go at the rim', .08, .7], ['let go at a stroll', .08, .7], ['a quarter turn', .08, .9], ['thrown right round', .08, .9], ['steady: the rim', 0, .6]], H = 40 + names.length * 2 * rowH, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#fcfcfb'; g.fillRect(0, 0, W, H); g.font = '13px sans-serif'; g.fillStyle = '#0b0b0b';
+  g.fillText("Zip v5's own bones as lines, seen from his right (forward is right); 14 stills a row, seconds and speed under each. Orange: his left limbs, blue: his right. The tick on the ground is one place in the world. Rows marked new: the new walk AND a trial change to his body (ft1-motion.patch.txt), which is not in the game.", 10, 20); const LK = [['UpperArmL', 'LowerArmL', 'HandL'], ['UpperLegL', 'LowerLegL', 'FootL'], ['UpperArmR', 'LowerArmR', 'HandR'], ['UpperLegR', 'LowerLegR', 'FootR']];
+  names.forEach(([n, a, z], r) => sets.forEach(([label, set], w) => { const st = set.strips.find(q => q.name === n), y0 = 40 + (r * 2 + w) * rowH + rowH - 26, side = n === 'a quarter turn'; g.fillStyle = w ? '#eef4fc' : '#f3f2ef'; g.fillRect(0, y0 - rowH + 28, W, rowH - 2); g.fillStyle = '#0b0b0b'; g.fillText(n, 8, y0 - 80); g.fillStyle = '#52514e'; g.fillText(label + (st.stops ? ', stop acted' : ''), 8, y0 - 62); g.strokeStyle = '#b5b3ac'; g.lineWidth = 1; g.beginPath(); g.moveTo(170, y0 + .5); g.lineTo(W, y0 + .5); g.stroke();
+    for (let i = 0; i < 14; i++) { const t = a + (z - a) * i / 13, F = st.frames.reduce((p, q) => Math.abs(q.t - t) < Math.abs(p.t - t) ? q : p), X = 225 + i * 121, k = 66, px = q => [X + (side ? (q[0] - F.x) : -(q[2] - F.z)) * k, y0 - (q[1] - set.floor) * k - 3];
+      g.strokeStyle = '#898781'; const m = ((side ? -F.x : F.z) % .9 + .9) % .9; for (const q of [m - .9, m]) if (Math.abs(q) < .8) { g.beginPath(); g.moveTo(X + q * k, y0); g.lineTo(X + q * k, y0 + 6); g.stroke(); }
+      LK.forEach((L, q) => { g.strokeStyle = q < 2 ? '#eb6834' : '#2a78d6'; g.lineWidth = q % 2 ? 4 : 2.5; g.beginPath(); L.forEach((b, i) => i ? g.lineTo(...px(F.j[b])) : g.moveTo(...px(F.j[b]))); g.stroke(); }); g.strokeStyle = '#0b0b0b'; g.lineWidth = 4; g.beginPath(); ['Hips', 'Chest', 'Neck', 'Head'].forEach((b, i) => i ? g.lineTo(...px(F.j[b])) : g.moveTo(...px(F.j[b]))); g.stroke(); const hd = px(F.j.Head); g.beginPath(); g.arc(hd[0], hd[1] - 7, 8, 0, 7); g.stroke();
+      g.fillStyle = '#52514e'; g.fillText(`${F.t.toFixed(2)}  ${F.v.toFixed(1)}`, X - 24, y0 + 19); } })); return c.toDataURL('image/jpeg', .86).split(',')[1]; };
+
+const browser = await chromium.launch({ timeout: 0, channel: 'chrome', headless: true, args: ['--mute-audio', '--disable-gpu', ...offlineChromeArgs] });
+try {
+  const open = async mode => { const page = await browser.newPage(); page.setDefaultTimeout(0); page.on('pageerror', e => console.log('PAGE ERROR', e.message)); page.on('console', m => { if (m.type() === 'error') console.log('  ', m.text().slice(0, 300)); });
+    await page.route('**/*', r => { const p = decodeURIComponent(new URL(r.request().url()).pathname); if (p === '/') return r.fulfill({ contentType: 'text/html', body: '<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script><div id=app></div>' });
+      if (p.startsWith('/src/')) { const f = path.join(S, p.slice(5)), ts = f.replace(/\.js$/, '.ts'); if (!existsSync(ts)) return existsSync(f) ? r.fulfill({ contentType: TYPE.js, body: readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); let s = readFileSync(ts, 'utf8'); if (/zip-motion\.ts$/.test(ts)) { s = s.replace(/\r\n/g, '\n'); if (mode === 'new' || mode === 'gaits') s = patched(s, mode !== 'gaits'); s = hooks(s); } return r.fulfill({ contentType: TYPE.js, body: strip(s) }); }
+      const f = p.startsWith('/three/') ? path.join(G, 'node_modules', p) : path.join(G, 'public', p); return existsSync(f) ? r.fulfill({ contentType: TYPE[p.split('.').pop()] ?? 'application/octet-stream', body: readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
+    await page.goto('http://lab.test/'); return page; };
+  for (const job of jobs) {
+    if (job === 'measure') { const page = await open('new'), r = await page.evaluate(inPage, ['measure', '']); await page.close(); writeFileSync(path.join(OUT, 'gaits.json'), JSON.stringify(r)); console.log('ankle', r.ankle, '\nplace in the cycle: ball of the left foot high, along; heel high, along; hips'); for (const [k, v] of Object.entries(r)) if (v.rows) console.log(k, v.secs, '\n' + v.rows.map((q, i) => i % 2 ? '' : `${i}: ${q.join(' ')}`).filter(Boolean).join(' | ')); }
+    if (job === 'takes') { const sets = []; for (const mode of ['today', 'new', 'gaits', 'walk']) { const page = await open(mode), r = await page.evaluate(inPage, [mode, source()]); sets.push([mode, r]); await page.close(); }
+      const lines = ['move                              | today: landings, slip a landing cm (mean, most), slip m/s, lowest sole cm, stops acted | new walk, whole trial body | new walk, trial gaits only | new walk, his body as it is', ...sets[0][1].table.map((r, i) => `${r[0].padEnd(33)} | ${r.slice(1).map(v => String(v).padStart(6)).join(' ')} | ${sets.slice(1).map(q => q[1].table[i].slice(1).map(v => String(v).padStart(6)).join(' ')).join(' | ')}`)].join('\n'); console.log(lines, '\nhis hips stand at', sets[0][1].hips); writeFileSync(path.join(OUT, 'body-table.txt'), lines + '\n');
+      const page = await browser.newPage(), jpg = await page.evaluate(draw, [['today', sets[0][1]], ['new (trial body)', sets[1][1]]]); writeFileSync(path.join(G, 'quality/ft1/body.jpg'), Buffer.from(jpg, 'base64')); }
+    console.log(`(${job}: ${((Date.now() - T0) / 1000).toFixed(0)} s so far)`);
+  }
+} finally { await browser.close(); }

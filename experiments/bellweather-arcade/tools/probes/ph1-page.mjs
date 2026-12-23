@@ -38,6 +38,9 @@ async function look({ label, url, rule, out, size, prep }) {
       const a = await state(), c = await page.context().newCDPSession(page), at = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
       await at('touchStart', 92, height - 118); for (let i = 1; i <= 8; i++) { await at('touchMove', 92 + i * 4, height - 118 - i * 5); await sleep(40); } await sleep(2500); await still('4-walk'); await at('touchEnd');
       const b = await state(); log('walked by thumb', Math.hypot(b.zip[0] - a.zip[0], b.zip[2] - a.zip[2]).toFixed(1), 'm in', b.frames - a.frames, 'frames');
+    } else {   // (PH1-R23) on a computer the W key, with his say line put away
+      const a = await state(); await page.evaluate(() => window.__vlPlay.closeLine()); await sleep(200); await page.keyboard.down('w'); await sleep(2500); await still('4-walk'); await page.keyboard.up('w');
+      const b = await state(); log('walked by the W key', Math.hypot(b.zip[0] - a.zip[0], b.zip[2] - a.zip[2]).toFixed(1), 'm in', b.frames - a.frames, 'frames');
     }
   } catch (e) { log('STOPPED', e.message.slice(0, 300)); errors.push(e.message); await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `${out}/${label}-${size}-stopped.jpg`, type: 'jpeg' }).catch(() => {}); }
   finally { await browser.close().catch(() => {}); }

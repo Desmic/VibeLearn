@@ -1,0 +1,125 @@
+(task FT1) His body on the new walk: the change to src/zip/zip-motion.ts, as blocks of old and new text. A proposal to ZM1, who holds that file. ft1-body.mjs lays it over in memory;
+nothing writes it into any file (ft1-wire.py touches main.ts only). Each old text stands exactly once in the file. Blocks headed "stop" are the planted stop; the others are the gaits and work without them.
+
+<<<<
+/** the bones the shared clips move
+====
+/** (task FT1) his three gaits as v5's own body walks them, everything laid over them (tools/probes/ft1-body.mjs measure; m, for hips that stand at `HIP`). `far`: what one whole cycle carries
+ *  him; `foot`: how fast a foot that is down goes back under him (m a cycle of the clip). All three land the left foot at about 0 and the right at .5, and run on one clock. In a run a foot
+ *  is down for less of the clip (`DOWN`, of each half) than the ground needs, so the clock goes slower while it is down and makes it up in the air */
+const GAIT = { Walk: { far: 1.25, foot: 1.25 }, Jog: { far: 2.7, foot: 5.2 }, Sprint: { far: 3.2, foot: 5.64 } }, HIP = .932, DOWN = [.025, .06, .17, .215];   // (task FT1)
+const isDown = (u: number) => T.MathUtils.smoothstep(u, DOWN[0], DOWN[1]) * (1 - T.MathUtils.smoothstep(u, DOWN[2], DOWN[3])), downFor = (DOWN[2] + DOWN[3] - DOWN[0] - DOWN[1]) / 2;   // (task FT1)
+/** (task FT1) the ground one cycle's worth of the clip covers, at this place in the half cycle */
+const ground = (g: { far: number; foot: number }, u: number) => { const w = isDown(u); return w * g.foot + (1 - w) * (g.far / 2 - g.foot * downFor) / (.5 - downFor); };   // (task FT1)
+/** (task FT1) the run opens above the jog between these speeds (m/s); braking harder than `brake` (m/s2, but no harder than a wall) and slower than `slow`, the foot goes down while he still slides into it */
+const RUN = { from: 3.4, to: 4.6, brake: 15, wall: 45, slow: 2.4 };   // (task FT1)
+/** the bones the shared clips move
+>>>>
+<<<<
+  const UP = new T.Vector3(0, 1, 0), ease =
+====
+  let gait = 0; const restAt = new T.Vector3(), off = new T.Vector3();   // (task FT1) the gaits' one clock (cycles); where he will come to rest, and that from where he is (his own space)
+  const UP = new T.Vector3(0, 1, 0), ease =
+>>>>
+<<<<
+    smooth += (speed - smooth) * Math.min(1, dt * 8);
+====
+    smooth += (speed - smooth) * Math.min(1, dt * (speed > smooth ? 14 : 8));   // (task FT1: his legs are there when he starts)
+    const dv = dt > 0 ? (speed - lastSpeed) / dt : 0, slide = speed >= .4 && speed < RUN.slow && dv < -RUN.brake && dv > -RUN.wall ? speed * speed / (-2 * dv) : 0;   // (task FT1) how far he still slides (m)
+>>>>
+<<<< stop
+!held && speed < .4 && was > 1.5;
+====
+!held && (speed < .4 || slide > 0) && was > .9;   // (task FT1: the foot goes down before he stands, and from a walk too)
+>>>>
+<<<<
+    const wJog = Math.max(jog(s), jog(stopS) * stopK), wWalk = Math.min(T.MathUtils.clamp(s / 1.6, 0, 1) * (1 - jog(s)), 1 - wJog) * (1 - stopK), wIdle = 1 - Math.max(wWalk, wJog);
+====
+    const wFast = Math.max(jog(s), jog(stopS) * stopK), wWalk = Math.min(T.MathUtils.clamp(s / 1.6, 0, 1) * (1 - jog(s)), 1 - wFast) * (1 - stopK), wIdle = 1 - Math.max(wWalk, wFast);   // (task FT1)
+    const run = (v: number) => T.MathUtils.clamp((v - RUN.from) / (RUN.to - RUN.from), 0, 1), wRun = actions.Sprint ? wFast * Math.max(run(s), run(stopS) * stopK) : 0, wJog = wFast - wRun;   // (task FT1) the run above the jog
+>>>>
+<<<<
+actions.Jog?.setEffectiveWeight(wJog * loco);
+====
+actions.Jog?.setEffectiveWeight(wJog * loco); actions.Sprint?.setEffectiveWeight(wRun * loco);   // (task FT1)
+>>>>
+<<<<
+    if (actions.Walk) actions.Walk.timeScale = Math.max(.6, s / (1.2 * k)) * (stop || held ? .2 : 1);
+    if (actions.Jog) actions.Jog.timeScale = Math.max(.7, s / (2.9 * k)) * (stop || held ? .2 : 1);
+====
+    // (task FT1) one clock for the three of them, by the ground he really covers this frame (the smoothed speed ran on while he braked)
+    { const all = wWalk + wJog + wRun, W = all > .01 ? [wWalk / all, wJog / all, wRun / all] : [1, 0, 0], n = Math.max(1, Math.ceil(dt * 240)), step = Math.max(speed, .5) * dt * HIP / J.Hips[1] * (stop || held ? .2 : 1) / n;
+      if (!reduced) for (let i = 0; i < n; i++) { const u = gait % .5; gait = (gait + step / (W[0] * ground(GAIT.Walk, u) + W[1] * ground(GAIT.Jog, u) + W[2] * ground(GAIT.Sprint, u))) % 1; }
+      for (const c of ['Walk', 'Jog', 'Sprint'] as const) { const a = actions[c]; if (a) { a.timeScale = 0; a.time = gait * a.getClip().duration; } } }   // (task FT1)
+>>>>
+<<<<
+* Math.exp(-dt / M.pivot);
+====
+* Math.exp(-dt / (M.pivot * (1 - .7 * T.MathUtils.clamp(s / 1.6, 0, 1))));   // (task FT1: going, he now turns no faster than a body can, so it need not lag behind him)
+
+>>>>
+<<<<
+* M.lean, -M.fwd, M.back);
+====
+* M.lean, -M.fwd * 1.6, M.back);   // (task FT1: he leans into a start)
+>>>>
+<<<< stop
+        held = true; holdK = 1; peaked = homing = false;
+        for (const L of legs) { L.from.copy(L.prev); L.u = 0; }
+====
+        held = true; holdK = 1; peaked = homing = false;
+        off.set(0, 0, -slide); restAt.copy(root.localToWorld(to.copy(off)));   // (task FT1) the feet are put down for the place he will stand in
+        for (const L of legs) { L.from.copy(L.prev); L.from.z += slide; L.u = 0; }   // (task FT1)
+>>>>
+<<<< stop
+L.to.set(L.from.x, L.ankle, Math.max(L.from.z, -reach));
+====
+L.to.set(L.from.x, L.ankle, Math.max(was > 1.5 ? Math.min(L.from.z, -.1) : L.from.z, slide - reach));   // (task FT1)
+
+>>>>
+<<<< stop
+      } else if (held && speed > .5) held = false;
+====
+      } else if (held && speed > .5 && dv > -6) held = false;   // (task FT1: not while he still slides into it)
+      if (held && !stop) {   // (task FT1) the foot stays where it is on the ground, and he comes to it
+        restAt.y = root.position.y; if (speed < .05) restAt.lerp(root.position, Math.min(1, dt * 8)); root.worldToLocal(off.copy(restAt)); if (off.lengthSq() > .4) { off.set(0, 0, 0); restAt.copy(root.position); }
+      }
+>>>>
+<<<< stop
+to.y += Math.sin(Math.PI * u) * L.lift;
+====
+to.y += Math.sin(Math.PI * u) * L.lift; to.x += off.x; to.z += off.z;   // (task FT1)
+>>>>
+<<<<
+      const runLean = -(M.runLean ?? 0) * wJog * (1 - brake);
+====
+      const runLean = -(M.runLean ?? 0) * (wJog + wRun * .5) * (1 - brake);   // (task FT1)
+>>>>
+<<<<
+      if (M.stride && wJog > .01) for
+====
+      // (task FT1) not where he has a real run above the jog: the opened stride lifted his feet, and he jogged ten centimetres over the ground
+      if (M.stride && !actions.Sprint && wJog > .01) for
+>>>>
+<<<< stop
+          else { L.to.set(L.home.x, L.ankle, L.home.z);
+====
+          // (task FT1) the other foot comes down a stride behind the planted one, not beside it (his stand may have it the other way about): he brakes over two feet
+          else { const f = legs[front]; L.to.set(L.home.x, L.ankle, was > 1.5 ? Math.max(L.home.z, Math.max(Math.min(f.from.z, -.1), slide - reach) + .24) : L.home.z);
+>>>>
+<<<< stop
+F.lift = M.lift * .8; }
+====
+F.lift = M.lift * .8;
+          const B = legs[1 - front]; if (Math.abs(B.to.z - B.home.z) > .03) { B.from.copy(B.to); B.to.set(B.home.x, B.ankle, B.home.z); B.dur = M.step * 1.4; B.lift = M.lift * .8; B.u = -.9; } }   // (task FT1) then that one, after it
+>>>>
+<<<< stop
+        if (homing && F.u >= 1) held = false;
+====
+        if (homing && legs.every(L => L.u >= 1)) held = false;   // (task FT1)
+>>>>
+<<<< stop
+(speed > .5 ? M.slip * 2.5 : M.slip));
+====
+(speed > .5 ? M.slip * 5 : M.slip));   // (task FT1: pushing off, he drags no foot)
+>>>>

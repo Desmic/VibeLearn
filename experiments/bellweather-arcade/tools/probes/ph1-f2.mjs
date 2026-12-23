@@ -12,16 +12,24 @@ await new Promise(d => s.listen(0, '127.0.0.2', d)); const url = `http://127.0.0
 const browser = await chromium.launch({ headless: false, channel: 'chrome', args: [intel ? '--force_low_power_gpu' : '--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--no-first-run', '--no-default-browser-check',
   ...offlineChromeArgs.filter(a => !a.startsWith('--host-resolver-rules')), '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.2'] });
 const SAID = () => { const l = document.getElementById('loading'); return { held: l?.dataset.held ?? null, hidden: l?.hidden, monitor: !!l?.querySelector('.no-picture'), text: l && !l.hidden ? l.innerText.replace(/\s+/g, ' ').trim() : '' }; };
-async function visit(name, size, { hash = '', saved = null, block = null, init = null, mouse = false }, then) {
+async function visit(name, size, { hash = '', saved = null, block = null, init = null, mouse = false, at: where = url }, then) {
   const [width, height] = size.split('x').map(Number), touch = width < 1200 && !mouse, ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height }, screen: { width, height }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch }), page = await ctx.newPage(); page.setDefaultTimeout(180000);
   const logged = []; page.on('console', m => { if (m.type() === 'error') logged.push(m.text().slice(0, 160)); }); page.on('pageerror', e => logged.push('page error: ' + e.message.slice(0, 140)));
   if (saved) await page.addInitScript(v => { if (!sessionStorage.set) { sessionStorage.set = 1; localStorage.setItem('bellweather.graphics', v); } }, saved); if (init) await page.addInitScript(init); if (block) await page.route(block, r => r.abort());
-  try { await page.goto(url + hash, { waitUntil: 'domcontentloaded' }); await then(page, async n => { const f = `${out}/f2-${n}-${size}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); log('still', path.basename(f)); }, logged); } catch (e) { log('STOPPED', name, size, e.message.slice(0, 200)); }
+  try { await page.goto(where + hash, { waitUntil: 'domcontentloaded' }); await then(page, async n => { const f = `${out}/f2-${n}-${size}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); log('still', path.basename(f)); }, logged); } catch (e) { log('STOPPED', name, size, e.message.slice(0, 200)); }
   await ctx.close(); await sleep(500);
 }
 const quality = page => page.evaluate(async () => { const m = await import('./src/quality.js'), q = m.quality(); return JSON.stringify({ choice: q.choice, tier: q.tier, hash: location.hash }); }), loaded = page => page.waitForFunction(() => window.__vlDebug && document.getElementById('loading')?.hidden, null, { timeout: 240000 });
 const failed = (name, wait = '.no-picture') => async (page, still, logged) => { await page.waitForFunction(w => document.querySelector(w)?.checkVisibility(), wait, { timeout: 240000 }); await sleep(1200); log(name, JSON.stringify(await page.evaluate(SAID)), '| console:', logged.find(x => /could not start/.test(x)) ?? logged.at(-1)); await still(name);
   if (name === 'game-blocked') { await page.unroute('**/src/main.js'); const again = page.waitForNavigation(); await page.locator('#loading').click(); await again; await page.waitForSelector('.title-menu button', { state: 'visible' }); log(name, 'a touch on it opened the game again: the title is up'); } };
+if (process.env.F2_ONLY === 'lost') {   // nothing of the game arrives: the phone link (PH1-R19), before and after a touch, and the hosted page (PH1-R21). PH1_BUILT: a vite build
+  const { makeServer } = await import('../serve-phone.mjs'), ph = makeServer(process.env.PH1_BUILT ?? 'phone/here/dist'); await new Promise(d => ph.listen(0, '127.0.0.2', d));
+  const main = /\/assets\/index-[^/]*\.js$/;
+  await visit('phone-lost', '844x390', { at: `http://127.0.0.2:${ph.address().port}/`, block: main }, async (page, still) => { await page.waitForSelector('#loading[data-held]'); await sleep(800); log('phone, main file blocked', JSON.stringify(await page.evaluate(SAID))); await still('phone-lost');
+    await page.unroute(main); const again = page.waitForNavigation(); await page.touchscreen.tap(600, 300); await again; await page.waitForSelector('.title-menu button', { state: 'visible' }); await sleep(1500); log('phone, a touch anywhere: the title is up'); await still('phone-again'); });
+  for (const size of ['844x390', '1920x1080']) await visit('all', size, { block: /\/src\// }, failed('all-blocked', '#loading[data-held]'));
+  await browser.close(); for (const x of [s, ph]) { x.close(); x.closeAllConnections(); } process.exit(0);
+}
 if (process.env.F2_ONLY === 'city') {   // the town's own files gone: the game does not call that a failure (PH1-D5)
   await visit('city', '844x390', { hash: '#quality=low', block: /\/city\/[^?]*\.(txt|jpg|json)$/ }, async (page, still, logged) => {
     await page.locator('.title-menu button').first().tap(); await page.waitForFunction(() => window.__vlRun?.playT > 3 || document.querySelector('.no-picture')?.checkVisibility(), null, { timeout: 300000 });

@@ -1,7 +1,7 @@
 // (task PH1) What the phone server answers, tried from this computer only (127.0.0.2 stands for its Wi-Fi address, 127.0.0.3 for another
-// device).   node tools/probes/ph1-server.mjs [a vite build, default phone/here/dist, which `play-phone.cmd here` makes]
+// device).   node tools/probes/ph1-server.mjs [a vite build, default phone/here/dist, which `play-phone.cmd here` makes (PH1-R7)]
 import http from 'node:http'; import vm from 'node:vm'; import { spawn } from 'node:child_process'; import { existsSync, readFileSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
-const built = process.argv[2] ?? 'phone/here/dist', rows = [], sleep = ms => new Promise(r => setTimeout(r, ms));
+const built = process.argv[2] ?? 'phone/here/dist' /* (PH1-R7) */, rows = [], sleep = ms => new Promise(r => setTimeout(r, ms));
 const ask = (path, { host = '127.0.0.2', port = 8063, from = '127.0.0.3', method = 'GET', headers = {}, body } = {}) => new Promise(done => {
   const q = http.request({ host, port, path, method, headers, localAddress: from, timeout: 20000 }, r => { const b = []; r.on('data', d => b.push(d)); r.on('end', () => done({ code: r.statusCode, h: r.headers, body: Buffer.concat(b) })); });
   q.on('timeout', () => q.destroy(Error('no answer in 20 s'))); q.on('error', e => done({ code: e.code ?? e.message, h: {}, body: Buffer.alloc(0) })); q.end(body);
@@ -15,16 +15,21 @@ try {
   await up(s, /Closing this window/);
   // the bare address: run the page's own first script as a phone would
   const page = await ask('/'), html = page.body.toString(), script = html.match(/<head><script>(.*?)<\/script>/s)?.[1] ?? '';
+  // (PH1-R1) as a phone, or as a computer
   const opened = (address, saved, phone = true) => { let to = address; vm.runInNewContext(script, { matchMedia: () => ({ matches: phone }), screen: phone ? { width: 844, height: 390 } : { width: 1920, height: 1080 }, URL, URLSearchParams, location: { href: address }, localStorage: { getItem: () => saved ?? null }, history: { state: null, replaceState: (_, __, u) => { to = String(u); } } }); return new URL(to).searchParams; };
   const cmd = readFileSync('play-local.cmd', 'utf8'), base = cmd.match(/set "URL=http:\/\/127\.0\.0\.1:8062\/\?([^"]+)"/)[1], tail = cmd.match(/set "URL=%BASE:crafted=1%([^"]+)"/)[1];
   const want = new URLSearchParams(base.replace('crafted=', '\0').replace('portal=crafted', 'portal=1').replace('\0', 'crafted=') + tail); want.set('quality', 'medium');
   const got = opened('http://192.168.1.7:8063/'), same = [...want].every(([k, v]) => got.get(k) === v) && [...got].length === [...want].length;
   row('the bare address', `${page.code}, arrives with ${[...got].length} settings, ${same ? "all of play-local.cmd's, quality=medium" : 'NOT the same: ' + got}`, page.code === 200 && same);
   row('a quality in the address, or chosen before', `${opened('http://x/?quality=low').get('quality')}, ${opened('http://x/', 'high').get('quality')}`, opened('http://x/?quality=low').get('quality') === 'low' && opened('http://x/', 'high').get('quality') === 'high');
+  // (PH1-R1)
   const auto = (...a) => { const q = opened(...a); return `${q.get('quality')}/${q.get('auto') ?? 'not named'}`; };
   const phone = [auto('http://x/', 'auto'), auto('http://x/?quality=auto&auto=measure'), auto('http://x/?quality=auto&auto=high')], pc = [auto('http://x/', 'auto', false), auto('http://x/?auto=high', 'auto', false)];
   row('Auto: on a phone; on a computer', `${phone.join(', ')}; ${pc.join(', ')}`, phone.every(x => x === 'auto/medium') && pc.join() === 'auto/not named,auto/high');
-  const name = html.match(/<title>(.*?)<\/title>/)?.[1]; row("the page's name", name, name === 'Bellweather · The First Words');
+  const name = html.match(/<title>(.*?)<\/title>/)?.[1]; row("the page's name", name, name === 'Bellweather · The First Words');   // (PH1-R5)
+  // (PH1-R19) the main script says so when it never arrives, in the words of the hosted page
+  const tags = html.match(/<script[^>]*type="module"[^>]*>/g) ?? [], words = '> The game could not load. Try again.', both = script.includes(words) && readFileSync('tools/hosted/level.js', 'utf8').includes(words);
+  row('the main script, if it never comes', `${tags.filter(t => t.includes('onerror="vlLost()"')).length} of ${tags.length} tags speak, ${both ? 'the same words as the hosted page' : 'NOT the same words'}`, tags.length === 1 && tags[0].includes('onerror="vlLost()"') && both);
   const js = '/assets/' + readdirSync(built + '/assets').find(f => /^index-.*\.js$/.test(f));
   for (const [what, p] of [['a model', '/characters/warden.glb'], ['a picture', '/materials/ivory-pigment-v1.png'], ['the voice pack', '/voice/clips.json'], ["the game's code", js]]) {
     const a = await ask(p, { headers: { 'accept-encoding': 'gzip' } }), b = a.h['content-encoding'] === 'gzip' ? gunzipSync(a.body) : a.body, whole = b.equals(readFileSync(built + p));

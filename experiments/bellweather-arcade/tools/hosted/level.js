@@ -14,13 +14,16 @@
   window.addEventListener('hashchange', function () { location.reload(); });
   // (PH1-R2, R6) The page starts the game through this, and hears here when it could not start (a stray error in a load that goes on
   // says nothing). The reason goes to the console. What the player sees is the game's own monitor (src/lost-screen.ts), which the game
-  // has often put up already; its words in plain text only if even that file is out of reach.
+  // has often put up already. If even that file is out of reach: the lab's line where its caret was (index.html, `#loading i`), in the
+  // same words as tools/serve-phone.mjs, and a touch or a click anywhere tries again (PH1-R21).
   window.__vlStart = function (game, screenFile) {
     game.catch(function (e) {
       console.error('The game could not start:', e);
       var el = document.getElementById('loading'); if (!el || el.dataset.held) return;
       return screenFile().then(function (m) { m.noPicture(el, ['The game could not load.'], 'Try again'); }).catch(function () {
-        el.hidden = false; el.dataset.held = '1'; el.textContent = 'The game could not load. Touch to try again.'; el.style.cursor = 'pointer'; el.onclick = function () { location.reload(); };
+        el.hidden = false; el.dataset.held = '1'; el.textContent = '';
+        var line = el.appendChild(document.createElement('span')); line.style.cssText = 'position:absolute;left:calc(50% - 14.3em);top:calc(50% - 4.3em);white-space:pre;font-size:clamp(17px,min(5vh,3.2vw),58px)';
+        line.textContent = '> The game could not load. Try again.'; el.style.cursor = 'pointer'; el.onclick = function () { location.reload(); };
       });
     });
   };
