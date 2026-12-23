@@ -45,6 +45,10 @@ Two more kinds of record are worth as much as the defects and are kept the same 
 - What the game did at that second, once task DX1 lands: `trace.json` beside a run's stills (`?trace=1`), which
   lets a defect be tied to the line, sound, shot or long frame that caused it.
 
+- **From 23 December, the review of each landing as its readers returned it:** `reviews/review-<task>.json`. Three readers (the code, the brief against
+  the work, the evidence stills) and a refuter; each finding keeps its id, where, what, the scenario a player meets it in, weight, how sure, the
+  refuter's verdict, what the refuter checked and the smallest mend. The ledger's rows for a landing (`<task>-R1`...) are written from these and
+  name the review's own id. The study behind a design decision is kept the same way in `docs/reviews/` (first: `morning-clock-20261223.json`).
 - **22 December 2026, one day's finds in one page:** [found-20261222.md](found-20261222.md) (68 defects from the code read, the workers' notes and the state page, 13 false alarms, 8 keeps), beside the reviewer's 62 rows in `quality/av4/ODDITIES.md`. A page like it per working day is the form until the one file of records below is started.
 
 ## How to keep it up (for briefs and reports)

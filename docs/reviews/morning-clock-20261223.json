@@ -1,0 +1,1235 @@
+{
+ "facts": [
+  {
+   "key": "code",
+   "facts": [
+    {
+     "claim": "SUMMARY 1. In the checkout as it stands, Mira has NO part in the morning. buildMiraWelcome is defined but nothing in src calls it. The only wiring is a script that patches a build copy (never the checkout). Until it lands, 'Mira's part' is her page coming loose, being caught, and one wave when he comes near. Everything below marked [COPY] is true only of MI1's build copy.",
+     "where": "src/city/mira-welcome.ts:30 (only definition; grep of src finds no caller); tools/probes/mi1-wire.py:1-20; TASK-MI1-NOTES.md:6-7,25; wave: src/painted-life.ts:351-352 (all under E:/Projects/VibeLearn/experiments/bellweather-arcade)"
+    },
+    {
+     "claim": "SUMMARY 2. The background's 'Mira sets out about 2.5 s after his first making' is not what the code does. 2.5 s is counted from when her scene object is built (run start), not from the making. The real test is: at least 1 thing made AND her clock over 2.5 s AND the first making's camera shot is over; OR her clock over 14 s. So she sets out as soon as the shot releases: up to about 5.8 + 1.1 = 6.9 s after the first making if he stands still, about 1.1 s after he walks. At 14 s she goes whatever is happening. Saying her name also counts as the one making. [COPY]",
+     "where": "src/city/mira-welcome.ts:129,251-253; src/worlds/first-words-mira.ts:26; makingShot: src/city/play.ts:1535; shot lengths: play.ts:337,383-385"
+    },
+    {
+     "claim": "EXACT CONDITION for the Warden (one line, tested every frame while phase is 'play'): (caught AND playT > 90 AND (the say line is open with at least 1 non-space character OR more made things are standing than when the page was caught)) OR playT > 270. Then come().",
+     "where": "src/first-run.ts:690-691"
+    },
+    {
+     "claim": "The three numbers: earliest 90, latest 270, typed 1. The comment on the line says: '(21 Dec) never before `earliest` s of play: time to enjoy the power first'.",
+     "where": "src/worlds/first-words-run.ts:51-52"
+    },
+    {
+     "claim": "come() itself has no test except phase === 'play'. It is called from three places: the tick test, the ?run=warden shortcut (2 s after start) and the debug handle. A hold placed inside come() would also hold the shortcut and the probes.",
+     "where": "src/first-run.ts:269 (definition), 678, 691, 652 and 741 (exposed for tests)"
+    },
+    {
+     "claim": "'Play time' (playT) is reset at start() and grows by the game's frame dt whenever the run's phase is 'play'. start() is called at the film's hand-over (film.onDone), so the film does not count.",
+     "where": "src/first-run.ts:654, 687-688; src/story.ts:2049-2053"
+    },
+    {
+     "claim": "The clock stops for the pause menu and a hidden tab (the whole frame loop stops), slows in hit-stops, and counts at most 0.05 s per frame, so below 20 fps it runs slower than the wall clock.",
+     "where": "src/main.ts:1343, 1347, 1369-1371"
+    },
+    {
+     "claim": "The clock does NOT stop for: the first making's camera shot, a ride, the open say line, his piece wheel, a townsperson talking, walking, or Mira's minute. In MI1's wiring too, playT goes on counting; only the test is suspended while welcome.busy.",
+     "where": "src/first-run.ts:687-691 (no such condition); tools/probes/mi1-wire.py:17-18"
+    },
+    {
+     "claim": "'Her page has been caught' = play.ts caught() has run. Only a MADE THING can catch it; he cannot pick it up by hand. caught() calls onPageCaught, and the run then sets caught = true and stores thingsAt = the number of things standing then.",
+     "where": "src/city/play.ts:868-885, 951-958; src/first-run.ts:667"
+    },
+    {
+     "claim": "When the page comes loose today: (4 or more makings AND over 60 s of free play AND 2.5 s since the last making) OR over 100 s. A player who makes something new at least every 2.5 s keeps pushing it back, up to 100 s.",
+     "where": "src/worlds/first-words-play.ts:109; src/city/play.ts:1605-1607"
+    },
+    {
+     "claim": "That uses a second clock, freeT, in play.ts, separate from playT (it grows while play phase is 'all' and the film is not playing). Mira's scene has a third clock (starts when built), and CT1's chooser takes a `now` from its caller. Nothing shares one morning clock.",
+     "where": "src/city/play.ts:547,1606; src/first-run.ts:57,688; src/city/mira-welcome.ts:251; src/kit/who-answers.ts:101,129"
+    },
+    {
+     "claim": "How long a catch takes: 3.7-3.8 s flight in from the rail, during which nothing can catch it. Then a thing that flies or floats: 1.3 s to go + .45 hang + 1.6 bring + .7 show = about 4.05 s. A thing that catches it where it stands: 1.1 + .45 + .7 = about 2.25 s. So the earliest catch today is about 66-68 s of play. Reach: 14 m for fetch/lift, else the thing's radius + 2.2 m (+4 if big).",
+     "where": "src/city/play.ts:870, 877, 887, 915, 919, 937, 944-945; src/city/festival.ts:77,100; src/worlds/first-words-play.ts:104"
+    },
+    {
+     "claim": "What catches it (first match): flies, alive, tall, sticks, holds, floats, heavy, rings, big. Things already standing when it comes loose are asked once at 3.8 s, newest first, then again on contact as it drifts. So a player who made a bird earlier can have the page caught without doing anything more.",
+     "where": "src/worlds/first-words-play.ts:110-120; src/city/play.ts:919, 930"
+    },
+    {
+     "claim": "FLAW in today's trigger: 'the player starts the next making' is not required at the moment he comes. The second half compares the number of things standing with the number at the catch. Anything made between the catch (about 67 s) and 90 s that is still standing makes the Warden come on the first frame after 90.0 s, with nothing being typed. The 'stops a making half-formed' picture is then lost and the newest finished thing goes white instead.",
+     "where": "src/first-run.ts:667, 691; src/city/play.ts:978-993"
+    },
+    {
+     "claim": "The same count can also fail to rise: food is eaten and gone 7.8 s after it is made, and past 28 things the oldest goes as a new one comes. Then only a typed letter triggers him. 'bigger', 'many', 'smaller' and 'ride' add no thing.",
+     "where": "src/city/play.ts:171, 768-812, 1440, 1536 (things excludes gone ones); src/worlds/first-words-play.ts:84"
+    },
+    {
+     "claim": "Making by the wheel (a row of pieces; JN1's joins would go through the same makeRow) never opens the say line, so it can bring the Warden only through the things count, i.e. after the thing stands, not at the start of the making.",
+     "where": "src/city/play.ts:1494-1506; src/first-run.ts:690-691; JN1 proposal: TASK-JN1-NOTES.md:42-50"
+    },
+    {
+     "claim": "How long a making takes: typing is the player's own time; Enter (or a tap on his chest ring) sends it, and the line reaches play.say in the same call. The thing grows from nothing to full size in .55 s (each further one of a painted group .05 s longer). 'bigger' takes 1.6 s; 'many' makes 12, .4 to about 1 s; a ride 9 s; food is carried and eaten by 7.8 s.",
+     "where": "src/kit/say-line.ts:47; src/dream/dream.ts:150,184-196; src/city/play.ts:274, 318, 779, 800, 1438-1440; src/worlds/first-words-play.ts:95"
+    },
+    {
+     "claim": "The first making only: the lens shows it for up to 5.8 s plus a 1.1 s move back. It ends early if he moves .4 m, opens the line, or makes again. Zip's delight at it lasts 3 s.",
+     "where": "src/city/play.ts:337, 342, 383, 526-532; src/dream/dream.ts:118; src/first-run.ts:674"
+    },
+    {
+     "claim": "onMade (the hook in play.ts) fires for every new thing while he has all his words. Today the run uses it for one thing: 1.1 s later the court's people look at it (court.offer, 9 s). It is a single slot which start() overwrites, it passes only a position, and it is not called for bigger/many/smaller/ride.",
+     "where": "src/city/play.ts:533, 1562; src/first-run.ts:676"
+    },
+    {
+     "claim": "The town() lines today: one random passer-by line after a making, at most one per 5 s, spoken .9 s later and after Zip's own line has ended. Silent while the page is loose and after the loss. The first one waits a further 1.8 s.",
+     "where": "src/city/play.ts:95, 534; src/worlds/first-words-play.ts:125-130"
+    },
+    {
+     "claim": "bark() is Zip's own remark (3 s by default). It ends whatever he was saying, and a remark scheduled before a newer thing was said is dropped.",
+     "where": "src/city/play.ts:86-92"
+    },
+    {
+     "claim": "loosePage() only sets the state to 'loose', says 'Mira's page! The wind's got it!' for 3.2 s and starts the flight. It works only while the page is 'waiting' and he has all his words. MI1's wiring gives it an optional start point so it leaves her hand.",
+     "where": "src/city/play.ts:858-862; src/worlds/first-words-play.ts:158; tools/probes/mi1-wire.py:22-24"
+    },
+    {
+     "claim": "What the player holds in the morning: every word (nothing runs out until 28 things stand). While the line is open the fan shows up to 4 guessed words and 8 held words (recent ones, then 11 staples: kite, dragon, cloud, bridge, star, bird, boat, bell, big, long, many). He also has the piece wheel; gathering pieces is held off until 1.5 s after the first making's shot.",
+     "where": "src/worlds/first-words-play.ts:84, 278; src/city/play.ts:1357-1376, 1518; src/city/pieces-place.ts:120-122"
+    },
+    {
+     "claim": "The opening: after the film the lens takes 3.4 s to arrive, then .25 s, then the say line opens by itself (1.2 s if there was no film).",
+     "where": "src/worlds/first-words-run.ts:46-48; src/first-run.ts:658-663"
+    },
+    {
+     "claim": "The far, still Warden appears over the lake after 50 s of play, at x 14, z 120, whatever Mira or the town are doing.",
+     "where": "src/worlds/first-words-run.ts:49-50; src/first-run.ts:689"
+    },
+    {
+     "claim": "PLAYER WHO TYPES NOTHING, checkout: the line opens and waits. At 50 s the far figure appears. At 100 s the page comes loose by itself and Zip says so. Nothing has been made, so nothing can ever catch it; it drifts for 170 s, and the town's made-thing lines are silent. At 270 s the Warden comes. I found no nudge in the run or play code between 0 and 270 s.",
+     "where": "src/first-run.ts:687-692; src/city/play.ts:1607, 868-885, 921-930; src/worlds/first-words-play.ts:109"
+    },
+    {
+     "claim": "PLAYER WHO TYPES NOTHING, [COPY]: she sets out at 14 s, waits 17 s and fills in 'umbrella' herself (twelve tiny umbrellas), waits 16 s more and finishes the second line herself. She then lets the page go at roughly 75 s (my sum). Her umbrellas or the big one may catch it with no act of his; I could not settle that from the code. Caught: her scene ends about 45 s later, but he still types nothing, so the Warden comes at 270 s. Not caught: she stands waiting until 270 s.",
+     "where": "src/city/mira-welcome.ts:192-242 (204, 214, 218, 222, 225); src/worlds/first-words-mira.ts:26-28; src/city/play.ts:919"
+    },
+    {
+     "claim": "PLAYER WHO NEVER STOPS, checkout: page loose at about 60-63 s (100 s if he never leaves a 2.5 s gap), caught at about 67-71 s if he makes something that can catch it, and the Warden at 90 s or on the first letter after it. His morning is about 90 s, the shortest possible. If nothing he makes catches the page, he gets 270 s.",
+     "where": "src/worlds/first-words-play.ts:109; src/city/play.ts:1607, 887; src/first-run.ts:691"
+    },
+    {
+     "claim": "[COPY] Length of Mira's part, added up from the waits in the code: approach about 10-11 s (she stands 17.8 m from his start; 1.55 m/s); the word game about 25 s if he answers in about 4 s each, up to about 50 s if he says nothing; the chase about 8 s at the least; page returned, read, quiet, page held out about 40-46 s. In all roughly 85-95 s from setting out for a quick player, not 'a minute'.",
+     "where": "src/city/mira-welcome.ts:192-242; src/worlds/first-words-mira.ts:24-35; her place: src/painted-life.ts:177; his start: src/worlds/first-words-run.ts:46"
+    },
+    {
+     "claim": "[COPY] So for a quick player the Warden comes about 95-110 s into play: straight after her last line. She stays busy until a letter is typed (7 s at most), and that same letter satisfies the Warden's test. This is meant: 'the Warden's coming cuts it'.",
+     "where": "src/city/mira-welcome.ts:241; tools/probes/mi1-wire.py:17-18; TASK-MI1-NOTES.md:10"
+    },
+    {
+     "claim": "[COPY] welcome.busy is true from the moment her line hangs until the wind takes the page, and from the catch until her last line. It is false while she walks over and during the chase. The wiring puts the whole test behind it, the 270 s limit included.",
+     "where": "src/city/mira-welcome.ts:201, 224, 227, 241; tools/probes/mi1-wire.py:17-18"
+    },
+    {
+     "claim": "[COPY] RISK: the notes say every wait of hers ends by itself. Two do not. (a) `while (!caught) yield`: if the page is never caught she waits for ever; busy is false then, so 270 s still ends it. (b) Her patience does not run down while the line is open with any text in it. A half-typed word left standing keeps busy true for ever, and since the 270 s limit is behind busy too, the Warden never comes.",
+     "where": "src/city/mira-welcome.ts:225; 183 and 201; claim in TASK-MI1-NOTES.md:26 and mira-welcome.ts:15"
+    },
+    {
+     "claim": "CT1 (nothing wired) needs far more room than there is. Its asks open at 20 s (garden), 26 s or 2 makings (dragon), 40 s or 4 makings (kite), with 11 s between unasked things and 14 s between wants; 'kept' moments come 40 s after a gift; later turns at 85 s and 160 s. Its sample morning has Mira setting out at 1:48, ending 2:56, and the Warden at 3:16.",
+     "where": "src/worlds/first-words-town.ts:114-121, 197-206, 213; quality/ct1/mornings.txt:2, 50-58"
+    },
+    {
+     "claim": "CT1 and MI1 ask for opposite things. CT1 proposes Mira sets out when the first want is settled or dropped, or at about 70 s, and that the Warden waits while a want is open or was answered in the last 6 s, but only up to 270 s. MI1 has her set out at the first making or 14 s, and its hold ignores 270 s.",
+     "where": "TASK-CT1-NOTES.md:25-29, 41-42; TASK-MI1-NOTES.md:26; src/worlds/first-words-mira.ts:26"
+    },
+    {
+     "claim": "LW1 does not share the morning, by its own notes: the ride goes between the seal opening and the Gate, started by his walking on to the way out. It has no claim on the morning's clock as designed.",
+     "where": "TASK-LW1-NOTES.md:18-25; src/first-run.ts:734"
+    },
+    {
+     "claim": "JN1 has no clock of its own: a join is one more making. It is not wired. Its cost to the morning is only the time spent arranging and any deed that comes later.",
+     "where": "TASK-JN1-NOTES.md:5, 17-22, 42-50"
+    },
+    {
+     "claim": "WHERE A HOLD WOULD GO: the test at first-run.ts:691, not come(). As one expression it cannot tell 'hold him for a reason' from 'hold him past the limit'. It would need splitting into: ready (caught, past 90, next making), held (Mira busy, a want open or just answered), and a last limit that no hold can pass.",
+     "where": "src/first-run.ts:687-692, 269"
+    },
+    {
+     "claim": "Three things make a hold awkward. (1) The things count goes stale: anything made during a hold makes him come the instant it ends; refreshing thingsAt when a hold ends would bring back 'the next making'. (2) Nothing outside the run can ask for a hold: the run exposes playT and caught for reading only. (3) MI1 silences the others by replacing guide.bark, while CT1 expects a hush(true) call: two mechanisms for one floor.",
+     "where": "src/first-run.ts:667, 691, 741; src/city/mira-welcome.ts:139-144; TASK-CT1-NOTES.md:42"
+    },
+    {
+     "claim": "The Warden's scene handles an interruption at any point: it closes and keeps the half-typed line, ends a ride, settles what he made, and places Mira beside him wherever she was. The page is put on the ground at his feet whether or not it was ever caught. MI1's release() lets go of her scene first.",
+     "where": "src/first-run.ts:171-193; src/city/play.ts:997-1003, 1022-1023; src/city/mira-welcome.ts:262-269; tools/probes/mi1-wire.py:15"
+    },
+    {
+     "claim": "After he comes, the scene lasts at least 62.6 s before the player has control again. The step times are minimums, since a cut waits for the spoken line before it.",
+     "where": "src/worlds/first-words-run.ts:116-143; src/first-run.ts:695-696"
+    }
+   ],
+   "timeline": "All times are seconds of play (playT) from the film's hand-over, read from code and added up by hand. Nothing was run.\n\nA. THE CHECKOUT TODAY (Mira's scene not wired)\n0.0  Control. The lens takes 3.4 s to arrive from the film.\n3.65  The say line opens by itself (1.2 if there was no film).\nFirst making, whenever it comes: the thing stands .55 s after Enter; the lens shows it for up to 5.8 s + 1.1 s back, less if he moves, types or makes again. The court's people look at it 1.1 s later; a passer-by speaks at most every 5 s.\n50  The far, still Warden appears over the lake.\n60  The page can come loose, if 4 things are made and 2.5 s have passed since the last. Otherwise at 100.\n+3.8  It can be caught, only by a made thing. The catch takes about 2.3 to 4 s. Earliest catch about 66 to 68.\n90  Earliest Warden: page caught, and either a letter is on the line or more things stand than at the catch. If he made something lasting between the catch and 90, he comes on the first frame after 90 with nothing being typed.\n270  Latest Warden, whatever is happening.\nThen at least 62.6 s of scene before control returns.\n\nTypes without stopping: page about 60-63, caught about 67-71, Warden about 90. If he never leaves a 2.5 s gap between makings, the page waits until 100 and the Warden comes at about 108 or later. If nothing he makes can catch the page: 270.\nTypes nothing: line open and waiting; far figure at 50; page loose at 100 and never caught; Warden at 270.\n\nB. WITH MIRA'S SCENE AS WIRED IN MI1's BUILD COPY (a quick player; my sums, about +/- 10 s)\nabout 3-5  First making.\nabout 7-12  She leaves the rail, once the making's shot is over (at 14 at the latest).\nabout 18-22  She reaches him; her line hangs. The Warden is held from here.\nabout 45  The word game ends and the wind takes her page. The hold lifts.\nabout 53-60  Page caught. The hold is on again.\nabout 95-105  Page read, quiet moment (8.5 s + 1.4), page given to him, her last line hangs. She waits up to 7 s for a letter.\nThat letter  The Warden comes. In practice about 95-110.\nThe player who types nothing: she sets out at 14, fills in both lines herself, page loose at roughly 75, Warden at 270.\n\nC. WHAT CT1 ASSUMES INSTEAD (its sample morning; not wired): the town from 0:03, asks at 0:31 and 1:17, Mira 1:48 to 2:56, the Warden 3:16.\n\nLW1's ride is not in the morning: it sits after the seal and before the Gate.",
+   "unknowns": [
+    "Whether the page would be caught by the umbrellas Mira makes herself when the player says nothing. It depends on the properties worked out for 'umbrella' (src/worlds/first-words-dream-words.ts:49) and on where they stand; I did not compute it.",
+    "Whether freeT (the page's clock in play.ts) starts exactly with playT. It counts whenever the film is not playing, so it may gain time before the film starts, for example on the title. If so, the page's 60 s and 100 s come slightly earlier in play than stated. I did not trace the title.",
+    "All lengths for Mira's part are sums of the waits in the code plus a straight-line walk. The real path, the voiced lengths of her lines and the player's answers will move them. No measured run of her minute was found: there is no quality/mi1 folder yet.",
+    "I did not check whether the spoken line on opening the say line, or any other system (the sayings on the boards, the court's scenes, the piece wheel), nudges a player who does nothing. I found none in first-run.ts or in the parts of play.ts I read.",
+    "MI1's files are being written by another worker, so its numbers and line numbers may change. The other files are being edited too; line numbers are as read on 23 December.",
+    "CT1's file src/city/town-life.ts, which would act its replies, does not exist yet, so how long an answered want takes on screen is not known from code.",
+    "I read the task notes for LW1 and JN1 and searched their briefs, but did not read those briefs in full. That LW1 is outside the morning rests on its notes and on where they place the call.",
+    "The '63 s in' for the hand-over of control was taken from the task text and not checked against the film's data."
+   ]
+  },
+  {
+   "key": "docs",
+   "facts": [
+    {
+     "claim": "CORRECTION TO THE TASK'S PREMISE. I found no quotation from Desmic saying 'never before 90 s of play: time to enjoy the power first'. That text is an unquoted code comment dated 21 Dec. STATE lists the 90 s among the 'Supervisor's own' changes of that hour ('Supervisor's own, same hour: ... the Warden never comes before 90 s of play') and again under 'the supervisor's own ... the Warden comes no earlier than 90 s'. The number 90 is the supervisor's (Claude's), so it can be changed.",
+     "where": "E:/Projects/VibeLearn/experiments/bellweather-arcade/src/worlds/first-words-run.ts:52; E:/Projects/VibeLearn/docs/STATE.md:130; E:/Projects/VibeLearn/docs/STATE.md:127"
+    },
+    {
+     "claim": "The wish behind the 90 s is attributed inconsistently. FIRST-LEVEL-BUILD says 'Also his, the same day: the player needs longer with the power before it is taken (a quick player now gets about seven seconds; Astra, AV2)', as a paraphrase and not a quote. The code comment on the page's timing also names Desmic. But DECISIONS records it as 'Claude's reading': 'the first minutes of free making must be long enough to want more (Astra's AV2 finding ...)'. The gap map later calls it 'the owner's decision', citing only FIRST-LEVEL-BUILD and the code.",
+     "where": "E:/Projects/VibeLearn/docs/FIRST-LEVEL-BUILD.md:30-31; E:/Projects/VibeLearn/docs/DECISIONS-20261210.md:654; E:/Projects/VibeLearn/experiments/bellweather-arcade/src/worlds/first-words-play.ts:106-108; E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-GAPS-20261223.md:738"
+    },
+    {
+     "claim": "Source of the seven-second finding (Astra, AV2, 21 Dec): 'A player who makes the first thing fast gets about seven seconds of power after that. Too fast.' Its first priority was: 'Start the loose-page clock at real play. Require a visible rescue before the interruption. Save room to enjoy the power.' It also said 'The biggest lost lesson is trying several things and then feeling their absence.'",
+     "where": "E:/Projects/VibeLearn/experiments/bellweather-arcade/TASK-AV2-NOTES.md:70, :77, :62"
+    },
+    {
+     "claim": "Desmic on what the loop is for (voice, 21 Dec): 'the whole reason we want users to be able to create or the players to be able to create, go along in the story in the game feel like they're having fun have nice progression have the sense of beauty and all ... we have to build a gameplay mechanic and loop such that they, they want to play they want to invest their time in story as well'. This is his most direct statement bearing on the morning.",
+     "where": "E:/Projects/VibeLearn/docs/DECISIONS-20261210.md:654"
+    },
+    {
+     "claim": "Desmic's own idea for the level's shape (voice, 20 Dec, as recognised): 'So at the starting of the game, Zip can have many of its powers, so he can say anything into existence that would be shown through. The opening as well as the first few minutes of the gameplay. After that, the warden comes in, takes away his powers somehow, present the morality question Zip answers it humorously, and ... the warden then takes away all his powers.' 'The first few minutes of the gameplay' is the only length for the morning I found in his own words.",
+     "where": "E:/Projects/VibeLearn/docs/PLAY-FIRST.md:85"
+    },
+    {
+     "claim": "The play page's length for the powerful part: 'Part 1: everything (about four minutes, never more than five).' The section says the shape is Desmic's (he said 'So let's build it.') and 'The details are Claude's and his to overrule.' The 'never more than five' comes from review GR1: 'If the powerful part runs past about five minutes, the loss is a punishment rather than a turn.' So both numbers are agents' numbers.",
+     "where": "E:/Projects/VibeLearn/docs/PLAY-FIRST.md:91-93; E:/Projects/VibeLearn/docs/reviews/GAMEPLAY-REVIEW-GR1-20261220.md:127"
+    },
+    {
+     "claim": "The run-of-play table: minute 1, the first word, 'Says more: bigger, many, ride it. Nothing can run out'; minutes 2 to 4, 'Plays. Mira's page gets loose; anything that fits catches it. Walking by people, their words drift to him. If she stops by someone, the camera comes close', with 'five people, each with a few seconds of acting', the old woman laughing 'at his absurd gift', and a pale still figure far over the lake. Minutes 4 to 6 are the Warden. The film counts from minute 0, so a 63 s film plus 'minute four' is roughly 3 minutes of play (my arithmetic).",
+     "where": "E:/Projects/VibeLearn/docs/FIRST-LEVEL-BUILD.md:13-16"
+    },
+    {
+     "claim": "The whole-game page agrees: 'four minutes with no limit; the loss', and world 1's shape is 'Everything; the Warden at minute four; nothing; words back'. It also says world shapes vary 'so that nobody can set a watch by the Warden'. These are Claude's proposals ('Everything here that is not a quotation is Claude's proposal').",
+     "where": "E:/Projects/VibeLearn/docs/THE-WHOLE-GAME.md:43-45, :63-65, :440, :9-10"
+    },
+    {
+     "claim": "How GR1 fills the powerful minutes ('about 3 to 5 minutes'): every word lands big; one open problem (the page); 'one dare the player chooses'; the town reacting to the player's own inventions; 'two or three signature acts the player will want back'; and the Warden 'arriving mid-act, so the loss interrupts the player's own creation'. It warns: 'Power with nothing to push against is a sandbox with no sand.' PLAY-FIRST says the review's 'warnings are used below'.",
+     "where": "E:/Projects/VibeLearn/docs/reviews/GAMEPLAY-REVIEW-GR1-20261220.md:120-122, :129-133; E:/Projects/VibeLearn/docs/PLAY-FIRST.md:91"
+    },
+    {
+     "claim": "What the player should have done and felt before the loss, by the play page: no word is refused; a made thing does something for a reason; 'Three acts the player will want back: bigger ... many ... ride it'; one open problem (Mira's page); 'Nothing can run out here.' Then: 'The contrast with part 1 is the wound.'",
+     "where": "E:/Projects/VibeLearn/docs/PLAY-FIRST.md:93-99, :104"
+    },
+    {
+     "claim": "How the Warden must arrive: 'He interrupts the player's own making: the thing stops half-formed and goes white.' The level table says the same ('the thing she is making stops half-formed and goes white'). At today's 270 s backstop an idle player is making nothing, so that image is missing for them.",
+     "where": "E:/Projects/VibeLearn/docs/PLAY-FIRST.md:101; E:/Projects/VibeLearn/docs/FIRST-LEVEL-BUILD.md:16; E:/Projects/VibeLearn/experiments/bellweather-arcade/src/first-run.ts:691"
+    },
+    {
+     "claim": "Desmic on fun: 'the most important thing about the game is the fun. The gameplay should be fun, or else we fail.' On pace: 'easy to play but hard to master … The progression should not be overwhelming. It should be easygoing, fun.'",
+     "where": "E:/Projects/VibeLearn/docs/PLAY-FIRST.md:10, :14"
+    },
+    {
+     "claim": "Desmic on the power's feel (12 Dec): 'game should feel magical like being dreamed out using words'; 'imagine minecraft but with words, magical no limit, funny, fun, immersive, fun events, great characters, good music to engage us'.",
+     "where": "E:/Projects/VibeLearn/docs/DECISIONS-20261210.md:118-120"
+    },
+    {
+     "claim": "Desmic on limits: 'there is no ultimate limits here, limits should only be place to make the game fun and challenging, or to have smooth progression in the game' (16 Dec); 'no amount of rule should hinder our creative freedom, this is very imp' (22 Dec). START-HERE adds that a rule an agent wrote as a cautious default is not Desmic's decision.",
+     "where": "E:/Projects/VibeLearn/docs/DECISIONS-20261210.md:369; E:/Projects/VibeLearn/docs/RESPECT-THE-PLAYER.md:16-17; E:/Projects/VibeLearn/docs/START-HERE.md section 3"
+    },
+    {
+     "claim": "Desmic on how it is told: 'It is meant to be an experience. To be experienced. How would you design a movie? How would you direct a movie? ... Acting of actors. And all that.' Working rules under it are Claude's: 'Scenes breathe. A quiet beat follows every spectacle. For a few seconds at a time nothing asks anything of the player, on purpose'; 'Nothing is explained'; the camera comes close only when the player stops by a person, with no prompt.",
+     "where": "E:/Projects/VibeLearn/docs/DIRECTING.md:8-10, :3, :24-26, :38-41"
+    },
+    {
+     "claim": "Desmic on the Warden's entrance: 'the warden challenging Zips along its journey with dramatic entrance and showing what humanity is capable of.' I found no words of his on when, in minutes or seconds, the Warden arrives in level one, beyond 'After that' following 'the first few minutes'.",
+     "where": "E:/Projects/VibeLearn/docs/THE-STORY.md:139-140; E:/Projects/VibeLearn/docs/PLAY-FIRST.md:85"
+    },
+    {
+     "claim": "Mira in the morning, by the story page (Claude's choices, numbered 19 and 21): 'Mira's word game is the custom for welcoming an arrival'; her page 'is this year's first line, which she cannot finish and let the wind have. He catches it because it is fun.' She is 'the one who keeps saying the unexpected, and the one who answers the Warden back'. At the loss she 'refuses for them and goes with him so he leaves the town its voices'.",
+     "where": "E:/Projects/VibeLearn/docs/THE-STORY.md:105-107, :213, :215, :261-262"
+    },
+    {
+     "claim": "I found no words of Desmic about a scene with Mira in the morning. The scene comes from the 23 Dec gap map and plan ('The player loses a stranger'). The plan marks it 'Must not decide: nothing here is Desmic's alone'. MI1's brief says the arranging game as her game was 'a planner's proposal, not a promise'.",
+     "where": "E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-PLAN-20261223.md:16, :94-104; E:/Projects/VibeLearn/docs/briefs/task-MI1.md:147-151; E:/Projects/VibeLearn/docs/THE-WHOLE-GAME.md:282-284"
+    },
+    {
+     "claim": "MI1's brief: 'About a minute with her, played with the controls in the player's hands. The aim is that they like her, and nobody says that they should.' It has four parts: a word game worth a second go; the page given back; 'A few seconds where nothing is asked'; and she turns at her name. It warns: 'A word game is made of makings, so without a hold he would walk into the middle of it.' The run is to 'hold the Warden while busy'; CT1's town holds its remarks meanwhile.",
+     "where": "E:/Projects/VibeLearn/docs/briefs/task-MI1.md:32-42, :92-94, :99-100, :122-123"
+    },
+    {
+     "claim": "MI1's built data (not wired into the checkout): she sets out after 1 making and 2.5 s of the scene's clock (once the first-making shot is over), or alone at 14 s; she waits 17 s and 16 s for his words before filling in herself; quiet is 8.5 s. The '2.5 s after his first making' in the question is therefore MI1's own number, in an unwired file, not a decision of any document.",
+     "where": "E:/Projects/VibeLearn/experiments/bellweather-arcade/src/worlds/first-words-mira.ts:24-35; E:/Projects/VibeLearn/experiments/bellweather-arcade/src/city/mira-welcome.ts:253; E:/Projects/VibeLearn/experiments/bellweather-arcade/TASK-MI1-NOTES.md:7"
+    },
+    {
+     "claim": "MI1's requested wiring: 'no come() while welcome.busy (the latest time included: every wait of hers ends by itself)'; the page leaves her hand and does not come loose by itself while she keeps it; `release()` first thing when the Warden comes. Her scene ends with one more line hung in the air, and 'the Warden's coming cuts it'. That would give the interrupted making the plan asks for.",
+     "where": "E:/Projects/VibeLearn/experiments/bellweather-arcade/TASK-MI1-NOTES.md:10, :26-27"
+    },
+    {
+     "claim": "The page's clock today: loose after 4 makings and 60 s of play (2.5 s breath after the last making), or alone at 100 s; seconds count from real play, never the film. MI1's scene would replace this trigger by blowing the page from her hand.",
+     "where": "E:/Projects/VibeLearn/experiments/bellweather-arcade/src/worlds/first-words-play.ts:106-109"
+    },
+    {
+     "claim": "The Warden's clock as coded: he comes if the page is caught AND play time is past 90 s AND the player has a character typed on an open say line or has made another thing; or unconditionally past 270 s. One typed letter is enough. The 270 s backstop does not check whether a page chase or a scene is under way.",
+     "where": "E:/Projects/VibeLearn/experiments/bellweather-arcade/src/first-run.ts:687-692; E:/Projects/VibeLearn/experiments/bellweather-arcade/src/worlds/first-words-run.ts:51-52"
+    },
+    {
+     "claim": "A foreshadow is already on the clock: the pale still figure appears far over the lake at 50 s of play. The level page asks for it in minutes 2 to 4 ('Far over the lake, a pale still figure').",
+     "where": "E:/Projects/VibeLearn/experiments/bellweather-arcade/src/worlds/first-words-run.ts:49-50; E:/Projects/VibeLearn/docs/FIRST-LEVEL-BUILD.md:15"
+    },
+    {
+     "claim": "CT1 (the town) says there is no room today: 'As the code stands there is hardly a minute for any of this ... after her page is caught the first typed letter past 90 s brings the Warden, so answering an ask is what ends the morning.' It proposes: Mira 'sets out when the first want has settled or been let go, or at about 70 s, whichever is first; and the Warden waits while a want is open or was answered in the last 6 s, up to his latest (270 s).' This conflicts with MI1's 2.5 s / 14 s start and is unsettled.",
+     "where": "E:/Projects/VibeLearn/experiments/bellweather-arcade/TASK-CT1-NOTES.md:25-29, :41-42, :48"
+    },
+    {
+     "claim": "CT1's two imagined mornings (positions, words and Mira's times are 'made up here'): a talkative player has the dragon want met at 0:56, the old woman's gift at 1:06, the kite want met at 1:37, Mira 1:48 to 2:56, the Warden at 3:16. A quiet player has Mira at 1:52 to 3:00 and the Warden at 4:28. Both show Mira's minute as 68 s.",
+     "where": "E:/Projects/VibeLearn/experiments/bellweather-arcade/quality/ct1/mornings.txt:1-2, :50-58, :92-104"
+    },
+    {
+     "claim": "CT1's brief: 'Ignoring them costs nothing; several answers work, wrong ones are funny, and the oddest gets the best reply'; 'The morning is 90 to 270 seconds long, so a few good asks beat many.' Its data opens the wants from 20 s (garden), 26 s (dragon, after 2 makings) and 40 s (kite, after 4), only when he is near, and asks nothing while Mira's page is loose.",
+     "where": "E:/Projects/VibeLearn/docs/briefs/task-CT1.md:32-35; E:/Projects/VibeLearn/experiments/bellweather-arcade/src/worlds/first-words-town.ts:197-199, :217-218"
+    },
+    {
+     "claim": "Desmic constrains what town asks and joins are for (21 Dec): 'using it exclusively for making someone cheerful or having an effect on other NPCs is not what I want. What I want is kind of a puzzle that makes everything fun.' CT1's brief reads this as asks being 'excuses to play, not people to fix'.",
+     "where": "E:/Projects/VibeLearn/docs/DECISIONS-20261210.md:648; E:/Projects/VibeLearn/docs/briefs/task-CT1.md:13-17"
+    },
+    {
+     "claim": "JN1 (joins) is not placed mainly in the morning. Its brief aims at rows on the way out ('In one or two places on the way out ... a pair the most tempting thing in sight') and at showing, at the loss, that gathered pictures and moments are still alight. It touches the morning because pictures and moments are gathered there and stay on the wheel after the loss, and because the chest-hold is to be shown 'when there is first something to hold it for'. No JN1 time or trigger for the morning was found.",
+     "where": "E:/Projects/VibeLearn/docs/briefs/task-JN1.md:33-41, :61-64, :140-143; E:/Projects/VibeLearn/experiments/bellweather-arcade/TASK-JN1-NOTES.md:60-62"
+    },
+    {
+     "claim": "LW1 (the ride) is NOT placed in the morning by any document read. The level table puts it at 17 to 19 minutes, after the seal; the plan calls it the answer to 'Joy after the loss'; LW1's wiring starts it when he walks onto the way past the seal. In the morning the wall is only scenery. The question's premise that LW1 shares the morning is therefore not supported by the documents.",
+     "where": "E:/Projects/VibeLearn/docs/FIRST-LEVEL-BUILD.md:21; E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-PLAN-20261223.md:15, :81-92; E:/Projects/VibeLearn/docs/briefs/task-LW1.md:109-111; E:/Projects/VibeLearn/experiments/bellweather-arcade/TASK-LW1-NOTES.md:18-24"
+    },
+    {
+     "claim": "The plan says what the morning lacks: 'The player loses a stranger. She has no scene, no word game and no thanks for her page'; 'No dares, nobody keeps a gift'; and no music 'from the first moment of control until after the seal'. MU1 is to give 'Music in the morning, so there is something for the Warden to take'.",
+     "where": "E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-PLAN-20261223.md:16-23, :183-186"
+    },
+    {
+     "claim": "Gap map on the idle player: 'after the page comes loose at 100 s nothing further happens until the Warden arrives by himself at 270 s', against the page's own 'Nobody is stuck for more than about twenty seconds'. An early catcher also has 'nothing new asked until 90 s'. It says this needs 'a blind run with a quiet player'.",
+     "where": "E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-GAPS-20261223.md:730-738; E:/Projects/VibeLearn/docs/PLAY-FIRST.md:167"
+    },
+    {
+     "claim": "Other standing play lines that bear on the clock: 'No limit can be hit in the first three minutes'; 'Composing is never timed. Time holds while the player types'; 'A spectacle with no rules about every ten minutes.' The second pulls against a Warden triggered by one typed letter, though PLAY-FIRST also wants him to interrupt the making; the documents do not reconcile the two.",
+     "where": "E:/Projects/VibeLearn/docs/PLAY-FIRST.md:165-170, :101; E:/Projects/VibeLearn/experiments/bellweather-arcade/src/worlds/first-words-run.ts:52"
+    },
+    {
+     "claim": "The original design held 'one open problem' in part 1 (Mira's page); the gap map notes 'the single errand is as designed'. CT1's wants add to that design on the plan's word, not on a quoted request of Desmic's.",
+     "where": "E:/Projects/VibeLearn/docs/PLAY-FIRST.md:98; E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-GAPS-20261223.md:259; E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-PLAN-20261223.md:170-181"
+    },
+    {
+     "claim": "Nothing about the morning's clock appears in the plan's list of decisions reserved for Desmic (his isle, after the name, how far Zip knows the player, self-harm words, jump/glide, credits, publishing). MI1 and JN1 briefs both state that nothing in them waits on him.",
+     "where": "E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-PLAN-20261223.md:370-378; E:/Projects/VibeLearn/docs/briefs/task-MI1.md:150-151; E:/Projects/VibeLearn/docs/briefs/task-JN1.md:143"
+    },
+    {
+     "claim": "The mechanism for sharing is already named in SP1's brief: LEVEL asks `wardenMayCome` and `pageMayLoose` (both default true, asked last, once today's own conditions hold), and `src/run/morning.ts`, first owned by MI1, holds the Warden's timing. SP1 has not started; it waits for the first wave to land. As written it does not say whether `wardenMayCome` can also hold back the 270 s backstop.",
+     "where": "E:/Projects/VibeLearn/docs/briefs/task-SP1.md:6-9, :40, :131-135; E:/Projects/VibeLearn/docs/STATE.md:42"
+    },
+    {
+     "claim": "Respect-the-player limits on nudging an idle player: help comes in the order 'nothing (give them time); then the world (light, a sound, the wind, a creature, the lens giving room); only last a line, in character ... never an instruction'. The page describes itself as a sensibility, not a rule.",
+     "where": "E:/Projects/VibeLearn/docs/RESPECT-THE-PLAYER.md:50-52, :14-23"
+    },
+    {
+     "claim": "Measured timings after the 21 Dec change: AG2's run had the page loose at 56 s after five makings and the Warden at about 90 s; a recorded run cited in the gap map had the page caught at 66 s. These are scripted runs. No blind player has played this level.",
+     "where": "E:/Projects/VibeLearn/docs/STATE.md:123; E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-GAPS-20261223.md:734; E:/Projects/VibeLearn/docs/reviews/WHOLE-LEVEL-PLAN-20261223.md:349"
+    }
+   ],
+   "timeline": "AS THE CHECKOUT'S DATA RUNS IT (seconds of real play from the moment of control; control comes at 63.4 s of the film, STATE.md:41). MI1, CT1, JN1 and LW1 are not wired.\n- 0: Zip at the court pool. The say line opens at 1.2 s, or once the opening lens move has settled after the film (first-words-run.ts:46-48).\n- 50: a pale still figure appears far over the lake (first-words-run.ts:50).\n- 60: earliest the page comes loose, if 4 things have been made, 2.5 s after the last making (first-words-play.ts:109).\n- 100: the page comes loose by itself.\n- 90: earliest Warden, only if the page is caught and the player then types one letter or makes a thing (first-run.ts:691).\n- 270: the Warden comes whatever is happening.\n- His scene lasts at least 62.6 s from the interruption to control returning, longer when it waits for voiced lines (first-words-run.ts:115-143).\n- Player who does nothing: figure at 50, page loose at 100, then nothing new until 270.\n\nAS THE DOCUMENTS DESCRIBE IT (level minutes, film included; FIRST-LEVEL-BUILD.md:13-16):\n- 0: film. 1: first word, then bigger, many, ride. 2 to 4: free play, five acted people, Mira's page, the figure over the lake. 4 to 6: the Warden interrupts a making.\n- PLAY-FIRST.md:93 gives the powerful part 'about four minutes, never more than five' (Claude's detail). Desmic's own words are 'the first few minutes of the gameplay' (PLAY-FIRST.md:85).\n- Today's 90 s earliest is therefore well short of the documents' intended length, and 270 s (4.5 min) falls inside it.\n\nAS THE UNWIRED PACKAGES WOULD HAVE IT:\n- MI1: Mira sets out 2.5 s after the first making, or at 14 s alone; about a minute; the page blows from her hand inside her scene; no Warden while she is busy, the 270 s included.\n- CT1: wants open from 20, 26 and 40 s; Mira sets out when the first want settles or at about 70 s; the Warden waits while a want is open or was answered in the last 6 s, up to 270. Its imagined mornings put Mira at about 1:50 to 3:00 and the Warden at 3:16 (talkative) or 4:28 (quiet).\n- JN1: no time in the morning; pictures and moments gathered then survive the loss.\n- LW1: not in the morning; after the seal, level minutes 17 to 19.",
+   "unknowns": [
+    "Whether Desmic ever gave a number for the Warden's earliest arrival. I found none in the pages read. FIRST-LEVEL-BUILD.md:30 calls the wish for longer with the power 'his' without quoting him, and DECISIONS-20261210.md:654 calls it Claude's reading. His raw conversations were not searched.",
+    "When Mira sets out: MI1 (2.5 s after the first making, or 14 s) and CT1 (first want settled, or about 70 s) disagree, and no document settles it.",
+    "Whether 270 s should stay the hard latest: MI1 wants her scene to hold even that back, CT1 keeps it as the cap. No reason for the number 270 was found.",
+    "What a player who does nothing should get. The documents give only general guidance (nobody stuck beyond about twenty seconds; the world before a line), and MI1's 14 s solo start is the only built answer. No page says what the Warden interrupts when nothing is being made.",
+    "How 'Composing is never timed. Time holds while the player types' (PLAY-FIRST.md:168) fits a Warden who comes on the first typed letter.",
+    "How long Mira's minute really lasts. The brief says about a minute and CT1 assumes 68 s; I found no measured length in MI1's notes, and I did not add up the scene's own waits.",
+    "Whether four to five minutes is right once the morning holds Mira and the town's wants as well. Both numbers were written on 20 December for a morning with only the page in it.",
+    "Whether anyone intends LW1 to have a part in the morning. I found none in its brief, notes or the plan.",
+    "Where in the morning, if anywhere, the hold on Zip's chest and the first join are shown, and whether Mira's game uses joins (THE-WHOLE-GAME.md:282-284 only says it 'can be').",
+    "How the page's unfinished line and the word 'kite' after the loss are reconciled: MI1 leaves the word model's text to the owner of play.ts (TASK-MI1-NOTES.md:27).",
+    "How real newcomers use the morning: no blind play-test of this level exists, and none of the new packages has been watched inside the real morning.",
+    "Coverage: I read the named documents, the plan, the briefs of the four packages plus SP1, and the 21 to 23 December entries of STATE.md. I read DECISIONS-20261210.md from line 576 to the end and lines 104-135 and 346-387, and only searched the rest. I searched the gap map and did not read all 181 gaps. STATE.md is being edited today, so its line numbers may shift."
+   ]
+  },
+  {
+   "key": "asks",
+   "facts": [
+    {
+     "claim": "CLOCK TODAY, the Warden. He comes when (page caught AND play time > 90 s AND (one letter stands in the open say line OR more things exist than when the page was caught)) OR play time > 270 s. The trigger is one typed letter or any new making, including a wheel row. It does not wait for a finished sentence, a want or a person.",
+     "where": "experiments/bellweather-arcade/src/first-run.ts:667 (caught, thingsAt), :688-691 (test); data src/worlds/first-words-run.ts:51-52"
+    },
+    {
+     "claim": "CLOCK TODAY, the page (checkout, MI1 not wired). It comes loose after 4 makings and 60 s with a 2.5 s breath, or alone at 100 s. The far pale figure over the lake appears at 50 s, whatever else is going on. In today's checkout Mira does not set out at all: she stays at the rail. 'Sets out 2.5 s after his first making' is MI1's scene, wired only into its build copy.",
+     "where": "src/worlds/first-words-play.ts:106-109; src/city/play.ts:1606-1607; src/worlds/first-words-run.ts:50; first-run.ts:689; TASK-MI1-NOTES.md:7 'The checkout is not wired.'"
+    },
+    {
+     "claim": "PROVENANCE OF THE 90 s. The number appears to be the supervisor's, not a line Desmic wrote. STATE.md lists it under 'Supervisor's own, same hour: ... and the Warden never comes before 90 s of play.' What the data credits to Desmic is the principle: 'the player must have time to enjoy the power first; a quick player had about seven seconds of it' (paraphrase in a comment). I found no direct quotation of him giving 90 s in the files I read; docs/DECISIONS-20261210.md was not read in full.",
+     "where": "docs/STATE.md:130 (also :127); src/worlds/first-words-play.ts:106-107; src/worlds/first-words-run.ts:52"
+    },
+    {
+     "claim": "CT1 ADDS: three wants (the child's dragon, the rider's kite, the rose growers' garden), the old woman's kept gift, replies by kind of thing, unasked habits (bread, can, cup), then the hurt court after the loss. The brief expects a morning of fixed length: 'The morning is 90 to 270 seconds long, so a few good asks beat many.' and 'Ignoring them costs nothing'.",
+     "where": "docs/briefs/task-CT1.md:32-45; src/worlds/first-words-town.ts:46-97, 195-210"
+    },
+    {
+     "claim": "CT1 GATES. Dragon ask: from 26 s or 2 makings, within 7 m. Garden ask: from 20 s, within 6 m. Kite ask: from 40 s or 4 makings, within 6 m. Spacing: 7 s quiet between spoken replies, 11 s between unasked things, 14 s from a want closed to the next. Patience before a want is let go is counted in replies (6, 4, 3), not seconds, so an ignored want has no timeout of its own and stays open.",
+     "where": "src/worlds/first-words-town.ts:46, 68, 83, 197-199, 213; src/kit/who-answers.ts:30-41, 111-116, 135-137"
+    },
+    {
+     "claim": "CT1 ATTENTION NEEDED, from its invented mornings (not play). Talkative player: dragon asked 0:31, settled 0:56 (25 s, 3 sayings); rider asked 1:17, settled at the 1:37 saying (20 s, 2 sayings); gift taken 1:06. Quiet player: dragon asked 0:26, settled 1:22 (56 s, 3 sayings); the rider's want is asked at 1:49, three seconds before Mira, and never settled. My reading: about 20-30 s for one want with a quick player, about 60 s with a slow one, and about 100 s for two wants and the gift.",
+     "where": "quality/ct1/mornings.txt:21-50, 66-104; the steps are hand-written in tools/ct1-table.mjs:105-115"
+    },
+    {
+     "claim": "CT1 ASKS OF THE CLOCK, in its words: 'As the code stands there is hardly a minute for any of this. Mira's scene sets out 2.5 s after the first making, and after her page is caught the first typed letter past 90 s brings the Warden, so answering an ask is what ends the morning.' 'Proposed: she sets out when the first want has settled or been let go, or at about 70 s, whichever is first; and the Warden waits while a want is open or was answered in the last 6 s, up to his `latest` (270 s).' Code it wants: '`&& !town?.busy` up to `latest`' and 'While Mira's scene has the floor: `town?.hush(true)`'.",
+     "where": "TASK-CT1-NOTES.md:25-29, 41-42"
+    },
+    {
+     "claim": "CT1 ASSUMES: Mira at 1:48 (talkative) or 1:52 (quiet), her minute lasting 68 s in both, and the Warden at 3:16 (talkative, on his next saying) or 4:28 (quiet, at about the latest). 'One assumption matters: Mira's minute (MI1) begins once the town has had its say, not at his first making.' CT1 also assumes about 20 s of town after Mira leaves (the gift shown again, a second loaf, and for the quiet player two more sayings).",
+     "where": "quality/ct1/mornings.txt:2, 50-58, 92-104; tools/ct1-table.mjs:110-115"
+    },
+    {
+     "claim": "CT1 IS INCONSISTENT WITH ITSELF. Its notes' rule would send Mira out at the first settled want or 70 s, so at 0:56 for the talkative player and 1:10 for the quiet one. Its two sample mornings send her at 1:48 and 1:52. Under the written rule the rider's dare (1:17) and the quiet player's dragon (settled 1:22) would fall after she sets out.",
+     "where": "TASK-CT1-NOTES.md:27-29 against quality/ct1/mornings.txt:30-50, 78-92"
+    },
+    {
+     "claim": "CT1 MUST NOT OVERLAP: Mira's scene (hush); the page in the air ('`chase`: nothing is asked while Mira's page is loose'); Zip's own line ('`his`: s his own line keeps the air (theirs waits)'); and the play's random town() lines ('stay quiet while the town's life is on, or two people answer at once').",
+     "where": "src/worlds/first-words-town.ts:216-218; TASK-CT1-NOTES.md:36, 42; docs/briefs/task-CT1.md:120"
+    },
+    {
+     "claim": "JN1 ADDS: 38 pairs that make a thing of their own (35 ordered pairs of things, two with a moment, one threesome) and 12 general ways for all other pairs, 16 Zip lines, a ghost of the joined thing before it is made, and one wordless showing that his chest can be held. Nothing is wired. Only 10 of the 38 are whole with today's code.",
+     "where": "TASK-JN1-NOTES.md:5-11, 48; quality/jn1/joins.txt:9, 667-678, 819; docs/briefs/task-JN1.md:33-41"
+    },
+    {
+     "claim": "JN1 ATTENTION NEEDED: it gives no seconds anywhere. Its unit is a pair and its reverse: 'Turn the two round and it is another thing. She wants to try the next pair.' The discovery is in the ghost: 'That is where a player finds out that order matters'. Some deeds need time to watch: egg ('Leave it be and three birds come out'), pillow ('for half a minute it snows feathers'), firework ('For a few seconds it is noon'). My estimate, untested: 40-60 s for a first pair, its reverse and a look at each, once two pieces are held. Finding the chest-hold and gathering pictures come before that.",
+     "where": "docs/briefs/task-JN1.md:33-34; TASK-JN1-NOTES.md:48; quality/jn1/joins.txt:75, 229, 404"
+    },
+    {
+     "claim": "JN1 ASKS OF THE CLOCK: nothing explicit. What it implies: six listed pairs can be made only in the morning because 'the cloud is one of the words that are taken, until the seal gives them back' (sheep, thunder, pillow, round bird, milky way, snow). Every other listed pair made without dark or leaf is held both 'morning and after the loss', and pictures and moments survive the loss. So the after-loss play can carry most of JN1; the morning needs only the first showing and the cloud pairs.",
+     "where": "quality/jn1/joins.txt:4-5, 117-134, 407-448; src/worlds/first-words-pieces.ts:8-33; docs/briefs/task-JN1.md:61-64"
+    },
+    {
+     "claim": "JN1 ASSUMES the page is loose at a moment when the player is using rows: most morning rows carry a line 'in the morning it catches Mira's page (...)', and its probe fails if a row stops catching the page as it does today. The brief's 'What he still has' beat happens at the Warden's drain and needs at least one gathered picture or moment by then. A player who never finds the wheel has nothing alight.",
+     "where": "quality/jn1/joins.txt:19, 31, 80, 93 and others; TASK-JN1-NOTES.md:9; docs/briefs/task-JN1.md:37-38"
+    },
+    {
+     "claim": "JN1 MUST NOT OVERLAP (my inference, not stated by JN1): Mira's hanging line. A word off the wheel is accepted there as the player's word, but her scene then runs play.act('smaller') and play.act('many') on what was made, so a joined thing would be shrunk to a dozen. The wheel has not been shown to work there: MI1's wheel check failed because no bird picture was on the wheel.",
+     "where": "src/city/mira-welcome.ts:141, 203-205; _scratch_review/mi1/logic2.log:175-177"
+    },
+    {
+     "claim": "MI1 ADDS: Mira walks to him with a half-written line; he finishes it (a dozen tiny X); she keeps one; swap (he starts, she adds '...and its mother'); her letter blows out of her hand and the page chase follows; she reads the unfinished line; a quiet moment at the lake; 'Hold on to it for me'; and one last hanging line meant to be cut: 'the Warden's coming cuts it.' It replaces the page's own release and contains the whole page errand.",
+     "where": "TASK-MI1-NOTES.md:9-10; src/city/mira-welcome.ts:192-242"
+    },
+    {
+     "claim": "MI1 TIMES IN DATA: sets out once 1 thing is made and its clock is past 2.5 s (and the first-making shot is over), or alone at 14 s; walks 1.55 m/s; waits 17 s for his word, then 16 s for his start, then fills in for him; quiet 8.5 s. Any accepted say() counts as a making for this, so a greeting that makes nothing would also send her out.",
+     "where": "src/worlds/first-words-mira.ts:24-35; src/city/mira-welcome.ts:140, 253"
+    },
+    {
+     "claim": "MI1 MEASURED LENGTH, quick player (Intel logic run, film skipped, 'bird' said about 2 s in): comes 14.1 s, line hangs 24.9, twelve land 30.6, swap 36.7, mother 40.9, letter blows 44.5, she comes for the page 56.8, reads 61.3, quiet 73.5, done 89.2. That is about 64 s from her first line to done and about 75 s from setting out. The Warden's scene followed at play time 91.9, on the next typed letter. In an RTX look run: comes 10.1, hangs 20.7, quiet 92.2, Warden 103 (stretched by the stills being taken).",
+     "where": "_scratch_review/mi1/logic2.log:12-84; _scratch_review/mi1/look1b.log:25-73"
+    },
+    {
+     "claim": "MI1 ASKS OF THE CLOCK, in its words: 'no `come()` while `welcome.busy` (the latest time included: every wait of hers ends by itself)'; 'the page does not come loose by itself while `__vlMira.keeps`'; '`welcome?.release()` first thing in `come`'. The brief: 'A word game is made of makings, so without a hold he would walk into the middle of it.'",
+     "where": "TASK-MI1-NOTES.md:26-27; tools/probes/mi1-wire.py:15-18, 25; docs/briefs/task-MI1.md:92-94"
+    },
+    {
+     "claim": "MI1 DOES NOT HOLD THE WARDEN DURING THE CHASE: busy goes false when the letter flies and true again at the catch. If the page is not caught, the scene waits without limit ('while (!caught) yield'), so the note's 'every wait of hers ends by itself' is not true of the chase. There the 270 s limit would cut in and she would never read the page.",
+     "where": "src/city/mira-welcome.ts:224-227, 142; TASK-MI1-NOTES.md:26"
+    },
+    {
+     "claim": "MI1 MUST NOT OVERLAP: Zip's remarks and the crowd's lines (it silences every speaker but Mira while hushed, lifting it during the chase); the first-making shot (she waits for it); a half-typed line (she waits up to 12 s). Any person standing where she wants to stop pushes her to another spot (1.5 m clearance), so CT1's child or rider stepping up to him affects where she can stand.",
+     "where": "src/city/mira-welcome.ts:143, 171, 199, 201, 224, 227, 253"
+    },
+    {
+     "claim": "LW1 IS NOT A MORNING PACKAGE. Its place is after the loss, after the seal: 'The seal opens, his voice comes back, the wall invites him, the ride, the landing, then `toGate()` instead of its timer', and 'today `toGate()` is called when he walks on to the way past the seal ... The ride goes between.' It starts in the morning only on its test switch (?wallride=1&film=0), where the try file is meant to keep the Warden's clock still.",
+     "where": "docs/briefs/task-LW1.md:80-87, 109-111; TASK-LW1-NOTES.md:18-24"
+    },
+    {
+     "claim": "LW1 ATTENTION NEEDED: steered ride measured on the RTX at game time 8.4 (on the water) to 57.7 (at rest) to 70.5 (set down), so about 50 s of riding and about 62 s to the walk again, plus about 4 s of leap. Hands off: after 1.1 s it rides itself and after 58 s heads for the calm, then 6 s rest and 6.5 s back; my sum is about 75-85 s. 'Nobody counts, nothing is asked, and nothing can be lost.' It ends when the player likes.",
+     "where": "_scratch_review/lw1/k1.log:31-42; src/worlds/first-words-wall-ride.ts:14-20; docs/briefs/task-LW1.md:25-34"
+    },
+    {
+     "claim": "LW1 ASKS OF THE CLOCK (the end's clock, not the morning's): '(only the walk starts it, never the wait: a player who stands still goes to the Gate as now)'; 'While it runs the story is `frozen` and speech, goal line, say line and word lights are quiet.' It needs something he made and still has: 'If he has said nothing, the way on is as now.' It states nothing about when Mira or the Warden come. Data it meets: the white after 9 s, or 26 s while his voice is back and unused.",
+     "where": "TASK-LW1-NOTES.md:24, 31, 37; src/worlds/first-words-run.ts:154, 192-194; src/first-run.ts:734"
+    },
+    {
+     "claim": "WK1 ADDS to the morning: more words that become something of their own, plurals and joined names now, and later (SY1) a remark by Zip for many words. It asks nothing of the clock. Its effect on the clock is one more Zip line after a making, competing with CT1's reply and Mira's line. It leaves some makings deliberately silent ('An empty `line` with `own` true is a silence kept on purpose').",
+     "where": "TASK-WK1-NOTES.md:32-38; docs/briefs/task-WK1.md:25-41"
+    },
+    {
+     "claim": "PL1 ADDS to the morning: the page's catch in three beats of about 4 s (go 1.3, hold .45, bring 1.6, show .7) with other voices held and the sky cleared, then Zip's line .7 s later for 3 s. It also lets the say line open during the first-making shot. It asks nothing of the clock. MI1 waits for Zip's catch line for up to 4.2 s before she speaks.",
+     "where": "src/city/play.ts:879, 887, 951-957; TASK-PL1-NOTES.md:9-10; src/city/mira-welcome.ts:227"
+    },
+    {
+     "claim": "SP1 changes no timing ('The player notices nothing'), but sets where the clock will live: src/run/morning.ts holds 'when the Warden comes' and its first owner is MI1. It offers two hooks any package can use, `wardenMayCome` and `pageMayLoose`, both 'asked last, when today's own conditions already hold'. A 'no' through wardenMayCome therefore also holds him past 270 s unless the answering package gives up by itself. There is no hook for 'Mira may set out'.",
+     "where": "docs/briefs/task-SP1.md:17, 40, 115-135. TASK-SP1-NOTES.md was not found"
+    },
+    {
+     "claim": "CONFLICT 1, when Mira sets out. MI1: 'she sets out once he has made `made` things, or at `alone`' with made 1, after 2.5, alone 14. CT1: 'Mira's minute (MI1) begins once the town has had its say, not at his first making'; 'she sets out when the first want has settled or been let go, or at about 70 s'. As MI1 stands she reaches him at 21-25 s, before CT1's child may ask by time (26 s), and the town is then hushed for most of the next minute.",
+     "where": "src/worlds/first-words-mira.ts:25-26 vs quality/ct1/mornings.txt:2 and TASK-CT1-NOTES.md:27-29; src/worlds/first-words-town.ts:197"
+    },
+    {
+     "claim": "CONFLICT 2, is 270 s a hard limit. CT1: 'the Warden waits while a want is open or was answered in the last 6 s, up to his `latest` (270 s)'. MI1: 'no `come()` while `welcome.busy` (the latest time included...)'. One lets 270 win, the other lets Mira win. If Mira started late (CT1's 1:50) with a slow player, her scene could run up to or past 270.",
+     "where": "TASK-CT1-NOTES.md:29, 41 vs TASK-MI1-NOTES.md:26 and tools/probes/mi1-wire.py:17-18"
+    },
+    {
+     "claim": "CONFLICT 3, what happens straight after Mira. MI1 ends on a hanging line meant for him to cut: 'she ... hangs one more line; the Warden's coming cuts it', and releases her hold as soon as the player types. CT1 needs time there: 'He is by the old woman again', her 'It doesn't do anything. Look.', and he comes on a later saying about 20 s after. Under MI1's wiring the first letter after her scene (past 90 s) brings the Warden, so neither CT1's gift beat nor a JN1 pair can follow Mira.",
+     "where": "TASK-MI1-NOTES.md:10; src/city/mira-welcome.ts:241 vs quality/ct1/mornings.txt:51-58"
+    },
+    {
+     "claim": "CONFLICT 4, answering ends the morning. Today's rule: 'he comes when Mira's page has been caught and the player starts the next making'. CT1: 'answering an ask is what ends the morning'. JN1 has the same problem unstated: 'She wants to try the next pair', but once the page is caught and 90 s have passed, the first row made is that next making, so its reverse would never be tried.",
+     "where": "src/worlds/first-words-run.ts:51; src/first-run.ts:691 vs TASK-CT1-NOTES.md:26-27 and docs/briefs/task-JN1.md:33-34"
+    },
+    {
+     "claim": "CONFLICT 5, who owns the page. MI1: 'the page does not come loose by itself while `__vlMira.keeps`', so it flies only inside her scene and was in the air about 7 s in the timed run. JN1 designs rows as catches ('in the morning it catches Mira's page') and has a sheep that 'will eat a page if there is one'. CT1 asks nothing while it is loose. The page is thus a short window inside Mira's minute, and pairs rarely get to catch it.",
+     "where": "TASK-MI1-NOTES.md:27; _scratch_review/mi1/logic2/word/timeline.txt:736, 786 vs quality/jn1/joins.txt:113, 118; first-words-town.ts:217"
+    },
+    {
+     "claim": "CONFLICT 6, the budget. Sum of what each needs to land: CT1 about 100 s for two wants and the gift, MI1 about 65-75 s, JN1 about 40-60 s (my estimate), before counting first free play: roughly 205-235 s in sequence. That fits under 270 s but not under a 90 s earliest, and only if the Warden does not come at the first letter after Mira. CT1's own mornings reach 196 s and 268 s with no JN1 pair in them.",
+     "where": "sum of the figures above; quality/ct1/mornings.txt:58, 104; src/worlds/first-words-run.ts:52"
+    },
+    {
+     "claim": "CONFLICT 7, one voice at a time. After a making the play's town() line, CT1's reply and WK1's remark by Zip can all want the air. CT1: its own reply goes to 'whoever' is nearest and the play's random lines must stay quiet. WK1: 'a line only that word could have earned'. MI1 mutes everyone but Mira. No package names a single order for making, Zip, then town. CT1's `his: .4` is the only rule found.",
+     "where": "TASK-CT1-NOTES.md:36; docs/briefs/task-WK1.md:37-38; src/city/mira-welcome.ts:143; src/worlds/first-words-town.ts:216-218"
+    },
+    {
+     "claim": "CONFLICT 8, the framing of the question. LW1 is described as sharing the morning, but its brief and notes put the ride after the seal, and I found no request from LW1 for morning seconds. In the morning the wall appears only as scenery, the far riders and CT1's rider, 'back from the wall of water'. If a ride in the morning is wanted, that is a new decision, not something LW1 has built for.",
+     "where": "docs/briefs/task-LW1.md:109-111; TASK-LW1-NOTES.md:19; docs/briefs/task-CT1.md:32-33"
+    }
+   ],
+   "timeline": "All times are seconds of play after the film hands over control (about 63 s into the level).\n\nA. THE CHECKOUT TODAY (read from code; none of the four packages is wired)\n- 0: control. The say line opens 1.2 s after start, or about 3.65 s after the film's camera move.\n- Any time: he makes things; the play's random town lines answer. Mira stays at the far rail.\n- 50: the pale far figure appears over the lake.\n- 60 at the earliest (4 makings and a 2.5 s breath), 100 at the latest: Mira's page comes loose, takes about 4 s to fly in, then wanders until something catches it. The catch takes about 4 s.\n- 90: from here, if the page has been caught, the first typed letter or new making brings the Warden.\n- 270: he comes whatever has happened.\n- A player who does nothing: the page at 100, nothing to catch it, the Warden at 270.\n- His scene then runs about 62.6 s or more to the return of control (it stretches to fit the lines).\n\nB. WITH MI1 AS WIRED IN ITS BUILD COPY (one quick scripted player, logic run)\n- about 2: he says 'bird'. 14.1: Mira sets out. 24.9: her line hangs beside him. 30.6: a dozen tiny umbrellas. 36.7: 'Now you start one.' 40.9: the mother. 44.5: the letter blows away. About 51: caught. 56.8: she comes for it. 61.3: she reads. 73.5: the quiet. 89.2: done, her last line hanging. 91.9: the next typed letter brings the Warden.\n- So Mira's scene fills nearly the whole of the first 90 s and leaves about 10-20 s of free play before her.\n- A player who does nothing (my sum from the data, not observed): she sets out at 14, reaches him about 25, fills in her own word about 45, fills in the second about 69, and the letter flies about 75. Whether her own creatures then catch the page is not known. If they do, she would finish about 45 s later (about 120) and nothing is planned until the Warden at 270, a gap of up to about 150 s. If they do not, she waits with the page in the air until 270.\n\nC. THE MORNING CT1 ASSUMES (invented steps, real chooser answers)\n- Talkative: town play from 0:03; dragon asked 0:31, settled 0:56; gift 1:06; kite dared 1:17, settled at the 1:37 saying; Mira 1:48 to 2:56; gift shown again 2:56; second loaf 3:07; Warden 3:16.\n- Quiet: first saying 0:34; dragon asked 0:26, settled 1:22; gift 1:38; kite dared 1:49; Mira 1:52 to 3:00; two more sayings 3:20 and 4:12; Warden 4:28.\n- CT1's written rule (first want settled, or 70 s) would bring Mira at about 0:56 and 1:10 instead.\n\nD. JN1 has no time of its own. It needs two pieces held, then a pair and its reverse. Nothing in the present clock protects that.\n\nE. LW1 is outside the morning: seal opens, voice back 1.2 s later, he walks to the edge, about 4 s of leap, about 50 s of steered riding (or about 58 s hands off before it heads home), 6 s rest, 6.5 s back, then the Gate.",
+   "unknowns": [
+    "No newcomer has played any of this. Every length for CT1 comes from hand-written steps, and JN1's 40-60 s is my own estimate; neither JN1's brief nor its notes gives any seconds.",
+    "MI1 with a player who says nothing has not been observed: its 'silent' check exists in tools/probes/mi1-logic.mjs:37, but the latest log (_scratch_review/mi1/logic3.log) shows only waiting for a slot. The silent timeline is my arithmetic.",
+    "Whether Mira's own creatures catch her page when the player makes nothing. In the timed run Zip's catch line was the one for a thing that holds, which suggests her umbrellas rather than the kite, but I did not confirm it.",
+    "MI1 'walk' (leaving her in the middle) and 'wheel' checks failed in logic2: the walk run froze with the game paused, and the wheel had no bird picture. Neither shows how the scene behaves in those cases.",
+    "In the RTX look run the Warden came at play time 103, before the probe had reached its planned typing of 'goose'. I did not find what triggered him (_scratch_review/mi1/look1b.log:71-75).",
+    "Whether a want left open and ignored should hold the Warden. CT1's rule says he waits while a want is open, and an ignored want never times out, so as written it would hold him to 270 s for a player who ignores the child. CT1 does not discuss this.",
+    "What `town.busy` means exactly: src/city/town-life.ts is future work in CT1's notes and I did not look for the file.",
+    "How long gathering a picture by looking takes, and when or how the chest-hold is first shown. The brief says only 'when there is first something to hold it for' and it waits on SB3 and UI1.",
+    "Whether Desmic himself ever stated 90 s or 270 s. STATE.md:130 gives 90 s to the supervisor. I did not read docs/DECISIONS-20261210.md through, and I found no source for 270.",
+    "TASK-SP1-NOTES.md was not found. SP1's hooks are therefore a plan in a brief, not code.",
+    "How Mira's scene and CT1's people share the ground beside Zip: both step up to him, and no document gives an order beyond the hush.",
+    "True speed, voices, music and look: the Mira lengths come from one Intel logic run and one shared-card look run, and her new lines have no clips yet, so spoken lengths may change.",
+    "Other workers are editing these files now. Line numbers are as read on 23 December."
+   ]
+  }
+ ],
+ "designs": [
+  {
+   "key": "play",
+   "name": "His own time first",
+   "idea": "The morning has three parts in a fixed order: his own time with the power (the town and the joined pieces live here), then Mira, then the Warden. A pause in his play moves it on, not a stopwatch: Mira leaves the rail at the first breath after 90 s of play, or at 24 s if he has made nothing, and the Warden cannot come until her last line hangs unfinished and he has had 60 s of making to himself. The sentence he is in is always finished; the Warden cuts the next new one, three letters in. Somebody who does nothing is brought Mira early and the Warden about three minutes in, and the making that goes white is then her hanging line; one last limit, 360 s, ends every hold.",
+   "clock": [
+    {
+     "event": "Control. The say line opens by itself.",
+     "trigger": "The film hands over. The lens settles in 3.4 s and the line opens .25 s later, as now (src/worlds/first-words-run.ts:46-48).",
+     "earliest": "0 s",
+     "latest": "about 4 s"
+    },
+    {
+     "event": "His own time begins to count (the `own` clock)",
+     "trigger": "His first making stands. From then it counts every second of play in which Mira does not have the floor.",
+     "earliest": "about 5 s",
+     "latest": "never, if he makes nothing"
+    },
+    {
+     "event": "The town may speak and want things",
+     "trigger": "CT1's own gates, unchanged: he is near, and 20, 26 or 40 s have passed or 2 or 4 things are made (src/worlds/first-words-town.ts:197-199). No new want opens once Mira has left the rail. One already open can be answered until her line hangs.",
+     "earliest": "9 s (the baker's bread); 20 s (the first want)",
+     "latest": "Mira leaving the rail; again after her, if he still has own time to come",
+     "heldBy": "Zip's own line, then Mira's floor"
+    },
+    {
+     "event": "The far pale figure over the lake",
+     "trigger": "50 s of play, unchanged (first-words-run.ts:50)",
+     "earliest": "50 s",
+     "latest": "50 s"
+    },
+    {
+     "event": "Mira leaves the rail: he is playing",
+     "trigger": "90 s of play, 3 things made, and a breath: 3 s since the last thing stood, no letters on the line, wheel shut, not riding, no row made in the last 12 s, no want answered in the last 6 s. Saying her name sends her at once, as MI1 has it.",
+     "earliest": "90 s (sooner only by her name)",
+     "latest": "From 120 s she needs neither the 3 things nor the breath, only that he is not riding and no want was answered in the last 6 s. At 150 s she goes whatever is happening.",
+     "heldBy": "His hands (a line, a row, a ride) and a want he is in the middle of. A want that is open and ignored holds nothing."
+    },
+    {
+     "event": "Mira leaves the rail: he has made nothing",
+     "trigger": "24 s of play, no making, no letters on the line. Her unfinished line is the help.",
+     "earliest": "24 s",
+     "latest": "24 s, or 120 s if letters are left standing on the line"
+    },
+    {
+     "event": "Mira's part, as MI1 wrote it",
+     "trigger": "About 11 s of walking, then her line hangs: the dozen, the swap, the letter in the wind, the catch, the page read, the quiet, the page given to him. He walks and types throughout.",
+     "earliest": "about 64 s from her line hanging to the end with a quick player (MI1's logic run)",
+     "latest": "about 170 s if he is slow at everything (my sum of the caps: word game 50, chase 75, the rest 45)",
+     "heldBy": "His typing. Letters left untouched for 20 s stop counting as typing."
+    },
+    {
+     "event": "The page is caught",
+     "trigger": "Something he made catches it, as now. If he has made nothing for 20 s while it is in the air, the nearest thing standing has it. While he keeps trying, the chase stays his.",
+     "earliest": "about 4 s after it flies",
+     "latest": "75 s after it flies"
+    },
+    {
+     "event": "Her last line hangs ('one very patient ...') and her hold ends there",
+     "trigger": "She has given him the page to hold. It hangs until his next making or the Warden.",
+     "earliest": "about 100 s (he made nothing and then answered her at once)",
+     "latest": "about 330 s"
+    },
+    {
+     "event": "The Warden is ready. Nothing shows.",
+     "trigger": "Her last line hangs, his own time is at least 60 s, and play is at least 120 s.",
+     "earliest": "120 s",
+     "latest": "300 s: from here Mira's part and his own time are no longer asked for"
+    },
+    {
+     "event": "The Warden comes: the usual way",
+     "trigger": "He is ready, nothing holds him, and the player begins a new sentence: three letters on a line that was empty at some moment since he was ready, begun at least 4 s after the last thing stood. After 20 s of being ready the 4 s are no longer asked for. With the wheel, or a very short word sent whole, he comes .9 s after the thing stands and it goes white.",
+     "earliest": "120 s; in practice about 170 to 225 s for people who play",
+     "latest": "300 s",
+     "heldBy": "A ride, the open wheel, a row in the last 12 s, a want answered in the last 6 s"
+    },
+    {
+     "event": "The Warden comes: nobody is making anything",
+     "trigger": "Her last line hangs, play is past 120 s, and for 40 s there has been no letter, no making and no step. What stops half-formed is Mira's hanging line, which already goes white in release() (src/city/mira-welcome.ts:267).",
+     "earliest": "about 180 s",
+     "latest": "about 200 s"
+    },
+    {
+     "event": "The Warden comes: late",
+     "trigger": "300 s of play, at the first moment nothing holds him. No new making is needed.",
+     "earliest": "300 s",
+     "latest": "360 s: every hold is over, Mira's included",
+     "heldBy": "Mira's part, a ride, the wheel or a want in hand, for 60 s at most"
+    },
+    {
+     "event": "The morning ends",
+     "trigger": "come(). Mira's release() runs first, the town falls silent, then the scene plays as it is (at least 62.6 s to control).",
+     "earliest": "120 s",
+     "latest": "360 s"
+    }
+   ],
+   "players": {
+    "talker": "All times in all four walks are sums, not play.\n0:05 first thing. 0:31 the child asks for a dragon, 0:56 has one. 1:06 the old woman takes something. 1:17 the rider boasts. 1:30 Mira could leave, but he is working on the kite. 1:37 'There. That's weather.' 1:43 six quiet seconds, and she leaves the rail. 1:46 the old woman shows him what she kept (40 s after the gift), if he passes her. 1:54 Mira's line hangs. 2:14 the letter flies, 2:21 caught, 2:43 the quiet, 2:58 her last line hangs. His own time is long since past 60 s. About 3:03 he starts the next thing, and at the third letter everything stops. He has had about 1:50 to himself and met two wants and the gift.",
+    "quiet": "Six plain things, two of them inside Mira's game.\n0:12 'bird'. 0:26 the child asks. 0:45 'dragon' ('He's nice.'). 1:15 'apple'. 1:30 three things are made and he is standing still, so Mira leaves the rail; nobody was kept waiting. 1:41 her line hangs. 1:55 'cat' makes a dozen tiny cats. 2:15 'house' gets its mother. 2:19 the letter flies. His bird has it by about 2:26 without another word from him (things already standing are asked 3.8 s after it flies, play.ts:919). About 3:04 her last line hangs. 3:10 he begins his sixth, and it is the one that stops half-formed. If he stays quiet instead, the Warden comes about 3:45.",
+    "idler": "0:04 the line is open and waiting. 0:24 Mira leaves the rail with half a line written. 0:35 it hangs beside him. About 0:54 she fills it in herself: a dozen tiny umbrellas. About 1:20 she begins and finishes the second. About 1:26 the letter flies. One of her own things has it, by itself or once 20 s have gone by with nothing made: between about 1:33 and 1:55. She reads, and there is the quiet. About 2:15 to 2:35 her last line hangs and nobody finishes it. 40 s later, about 2:55 to 3:15, the Warden comes and her line goes white. Control returns about 4:00 to 4:20, so at five minutes he is in the closed shell with Mira gone. There is never more than about 40 s with nothing new.\nIf he wakes after her line and makes something at 2:50, that thing is his first, his 60 s start there, and the Warden waits for a new making after about 3:50.",
+    "rusher": "0:03 first thing, then one every 3 or 4 s; the oldest go as new ones come past 28. The town answers one in several aloud and the rest by gesture. 1:30 Mira could leave but he never breathes. 2:00 she goes anyway. 2:11 her line hangs at a moment his own line is empty (that wait is 12 s at most, mira-welcome.ts:199), and his next word lands in it, so his speed makes her game faster. About 2:25 the letter flies, 2:32 caught, about 3:10 her last line hangs. He may type straight through the quiet; nothing stops him. The Warden looks for a sentence begun 4 s after the last thing stood, does not get one, and from about 3:30 takes any new sentence at its third letter. He gets about 3:30 against 1:30 today, and is cut in full flight, but never in a sentence he had begun before the Warden was ready."
+   },
+   "sharing": "THE ORDER. Own time, then Mira, then the Warden. The town's wants and the joined pairs need room and an unhurried player, so they go before her. MI1's ending, a line the Warden cuts, stays as written.\\n\\nTHE TOWN (CT1). It has 0 to 90 s at the least and usually to about 1:45: one or two wants, the gift, and with luck the kept moment 40 s later. Answering somebody no longer ends the morning. When Mira leaves the rail no new want opens. While she has the floor the town still acts its replies without words, which the chooser can do already (`hush`, src/kit/who-answers.ts:101, 121). During the chase the floor is open, but CT1 asks nothing while the page is loose. If she came early, to somebody who had made nothing, the town has the time after her. An ignored want stays open and holds nobody.\\n\\nJOINED PIECES (JN1). They have the whole of his own time and no timer. A row holds both Mira and the Warden off for 12 s, so the pair can be turned round, and an open wheel holds them while it is open. The one showing that his chest can be held fits any breath after the first gathered picture and before Mira; if none comes it waits for the play after the loss, where nearly every pair still works. The cloud pairs are the ones that belong in the morning. A row made while her line hangs should count as his word for her, not start a second thing.\\n\\nMIRA (MI1). She has one stretch, hers from the hanging line to her last line, open during the chase. The page flies only from her hand. JN1's rows catch it when they are standing or made during the chase.\\n\\nTHE RIDE ON THE WALL OF WATER (LW1). It takes no morning time. Its brief and notes put it after the seal, and I would keep it there: it is the joy that answers the loss. In the morning the wall is seen, with its far riders and the rider with wet hair. The short ride on a made thing (9 s) is a different thing and simply holds the clock. LW1's test switch should stop the morning's tick.\\n\\nONE VOICE AT A TIME. One small floor in the run, with a fixed order: Zip's own line, then Mira, then a town reply to what he just made, then anything unasked. A lower voice waits for a higher one, or acts without words. This replaces two mechanisms (MI1 swapping guide.bark, CT1's hush call) and the play's random town() lines, which stay off while the town's life is on. The people keep clear of each other as MI1 has it: she picks a spot 1.5 m from anybody. The child or rider should not step up to him while she is on her way.",
+   "data": "// src/worlds/first-words-run.ts, in FIRST_RUN, in place of `come` (after SP1: src/worlds/first-words-run-morning.ts)\n\n  /** the morning's clock (s of play, from the film's hand-over). His own time first, then Mira, then the Warden. A pause in\n   *  his play moves it on; the later numbers are for when none comes */\n  morning: {\n    /** what counts as being in the middle of something, for Mira and for the Warden alike: s since a row of pieces was made\n     *  (time to turn it round), s since a want was answered. A ride, the open wheel and letters on the line count too */\n    amid: { row: 12, want: 6 },\n    /** Mira leaves the rail: from `from` s with `made` things made, at the first `breath` s without a making; from `by` s\n     *  without the things or the breath; at `must` s whatever is happening; at `empty` s if he has made nothing at all */\n    mira: { from: 90, made: 3, breath: 3, by: 120, must: 150, empty: 24 },\n    /** her letter in the air: nothing made for `idle` s, or `most` s in all, and the nearest thing standing has it */\n    chase: { idle: 20, most: 75 },\n    /** letters left on the line untouched for so long are not somebody typing */\n    stale: 20,\n    /** the Warden. Ready: Mira's last line hangs, `own` s of making to himself, and never before `earliest`. He cuts a new\n     *  sentence at its `typed`th letter, begun `breath` s after the last thing stood (not asked for once he has been ready\n     *  `eager` s); a row of pieces `row` s after it stands. `still` s with no letter, making or step: he comes, and it is\n     *  her line that stops. From `latest` at the first moment nothing holds him; at `last` whatever is happening */\n    warden: { earliest: 120, own: 60, typed: 3, breath: 4, eager: 20, row: .9, still: 40, latest: 300, last: 360 },\n  },\n\n  // unchanged: far: { after: 50, ... }\n\n// src/worlds/first-words-mira.ts: `made`, `after` and `alone` leave MIRA_TIMES (the run says when); walk, patience, patience2,\n// follow, follows, quiet and hears stay hers.\n// src/worlds/first-words-play.ts: PLAY_PAGE.loose stays, only as the fallback when Mira's scene is not there.\n\n// what the run keeps while it reads this\ninterface MorningNow {\n  playT: number; own: number;               // own: since his first making, Mira not having the floor\n  made: number; madeAt: number;             // makings of his (line or wheel), and when the last one stood\n  rowAt: number; wantAt: number;            // the last row; the last want answered\n  movedAt: number;                          // the last letter, making or step\n  readyAt: number | null;                   // the Warden is ready\n  freshLine: boolean;                       // the line has been empty since then: what is on it now is a new sentence\n  floor: 'zip' | 'mira' | 'town' | null;\n}",
+   "codeChanges": [
+    "All paths are under E:/Projects/VibeLearn/experiments/bellweather-arcade; lines as read on 23 December. The clock's home is src/first-run.ts now and src/run/morning.ts after SP1, whose first owner is already MI1 (E:/Projects/VibeLearn/docs/briefs/task-SP1.md:40). Do it once, after the split, if the split is close.",
+    "src/first-run.ts:687-692, the test in tick(): replace the single expression with four steps. Add up `own` and the times since things happened; tell Mira when to go; work out ready and held; then: past `last`, come(); past `latest` and not held, come(); ready, not held and a new making, come(); her last line hanging and `still` s of nothing, come(). About 25 lines. come() itself (:269) gains only welcome?.release(), so ?run=warden (:678) and the probes keep working.",
+    "src/first-run.ts:667, onPageCaught: `thingsAt` goes. Comparing how many things stand is what brings him today with nobody typing, and it misses food and things made past the 28th. Use `readyAt` and `freshLine` instead.",
+    "src/first-run.ts:672, onSaid: also count his makings, note `madeAt`, and note `rowAt` when it came from the wheel. onSaid already runs for a row in the morning (src/city/play.ts:1496). It passes only text, so rows need a flag or a small `onRow` hook beside it. A row, or a short word sent whole, once he is ready calls come() after `row` s.",
+    "Movement for `still`: compare o.zip() with the last frame in the same tick; letters come from dream().line.text (:690).",
+    "src/city/mira-welcome.ts:253: replace the made/clock test with a `go()` the run calls. Keep her name as the player's own way to call her (:129), and keep the waits for play.phase, who.ready and makingShot.",
+    "src/city/mira-welcome.ts:241: at 'last', set busy = false and done = true as soon as the line hangs, and drop the 7 s wait for a letter. Without this the letter that ends her hold would count as a sentence begun before the Warden was ready, and the wrong one would be cut. Let the line stand until his next making and fade it then if the Warden has not come.",
+    "src/city/mira-welcome.ts:183 and :199: her patience stops for ever while any text stands on the line. Treat text unchanged for `stale` s as no typing.",
+    "src/city/mira-welcome.ts:225, `while (!caught) yield`: give the chase its end through a new play function, `catchNearest()`, beside checkPage (src/city/play.ts:868-885). It sets `catcher` to the nearest thing standing with how 'hold' and leaves caught() to do the rest. If nothing at all stands, the page comes down to her hand; that small path is new.",
+    "tools/probes/mi1-wire.py:17-18: do not land its version of the test. It puts the 270 s limit behind busy too, so a half-typed word left standing would keep the Warden away for good.",
+    "src/city/play.ts:1607: the page does not come loose by itself while Mira's scene exists and is not over. The old rule stays for a run without her, and then `caught` stands in for her last line.",
+    "SP1's hooks need no change. `wardenMayCome` is asked only below `last`, so no package can hold him for ever; the town answers no for 6 s after a want is answered, the play while he rides or has the wheel open. Add one question of the same kind, `miraMayCome`.",
+    "src/city/town-life.ts (CT1, not written yet): offer `answeredAt` in place of `busy`, so an ignored want holds nobody, plus hush(on) and a switch that opens no new wants. TASK-CT1-NOTES.md:28-29 and :41 change to match.",
+    "One floor: a small `floor` in the run. MI1 asks for it where it now swaps guide.bark (src/city/mira-welcome.ts:143-144), and CT1's hush follows it. The swap can stay for a first landing.",
+    "src/city/pieces-place.ts: let the play say whether the wheel is open, if it does not already. I did not check this.",
+    "src/first-run.ts:741, dbg: show own, made, readyAt, what is holding, and why he came. That is how the walks above get checked, and how a play-test shows what each player really got."
+   ],
+   "risks": [
+    "The power lasts about 3 to 3.5 minutes for most people. That fits the documents' three to four minutes, but only if the town and the makings are fun by themselves for the first 90 s. If they are not, this clock makes a dull stretch longer, not shorter. If blind players run dry before Mira, lower `from` to 60 first.",
+    "No newcomer has played any of it. 90, 60 and 40 are judgement. Mira's 64 s comes from one logic run on the Intel chip with a scripted quick player, CT1's times are hand-written, and every walk above is arithmetic.",
+    "The one great open thing, her page, now arrives at about 2:15 where today it can come at 1:00. A player who makes three things and is near none of the wanting people may wander until Mira. The town only asks within 6 or 7 m.",
+    "A player deep in joined pieces is still met by Mira at 2:30 and can be cut at 6:00 whatever he is doing. That does break the promise that nobody is pulled out of a thing. I kept it because the story must happen; the number can go up without touching anything else.",
+    "The Warden still comes on the player's own letters, so it can feel like a punishment for typing. PLAY-FIRST.md:101 wants exactly that interruption, and :168 says composing is never timed. Finishing the sentence he is in, and three letters where there was one, softens this and does not remove it.",
+    "Somebody who has left the chair gets the loss played to an empty room at about three minutes. The clock cannot tell him from somebody watching. I chose the watcher; the pause menu and a hidden tab do stop the clock.",
+    "The quiet at the lake cannot be guaranteed. Somebody who types without a pause makes things all through it, and past 28 things Mira's dozen may be among the oldest and go. Her code allows for things that have gone, but nobody has watched it.",
+    "The catch by the nearest thing is new behaviour and may look like luck. Whether her umbrellas catch the page without it is not known.",
+    "The kept-gift moment often falls just as she leaves the rail or while she has the floor, and is then lost, because after her the Warden is usually next. CT1 could shorten `since` from 40 s if it wants it seen.",
+    "Order of landing: with Mira wired first and the town not yet, the first 90 s hold only makings and passers-by. Until CT1 lands, set `from` to 45.",
+    "Seconds of play are not wall-clock seconds: a frame counts for at most .05 s, so below 20 frames a second everything here comes later.",
+    "The task says the owner once wrote 'never before 90 s of play'. The readers found that line only as a code comment, and docs/STATE.md:130 lists it as the supervisor's own. I kept the wish behind it and treated the number as free."
+   ]
+  },
+  {
+   "key": "film",
+   "name": "Her line is the fuse",
+   "idea": "The morning is three movements on one clock: the power and the town (about 0:00 to 1:40), Mira (about 75 s), and a cut. Mira walks in on a lull, not at the first making, so the player has had the town first; nothing he makes before her last line can bring the Warden, so answering a want or trying a pair backwards never ends the morning. The Warden comes on her last line, \"one very patient ...\", which she leaves hanging for him: he arrives as the player finishes it, or, if the player says nothing, as she lifts her hand to finish it herself, so there is always a making for him to stop. A quick or slow player loses her at about 3:00 of play (about minute four with the 63 s film, where the documents already put him), a silent one at about 2:40, and no hold outlasts 5:30.",
+   "clock": [
+    {
+     "event": "The player has the power, and the town answers",
+     "trigger": "Control after the film. The say line opens by itself at 3.65 s, as now. CT1's asks keep their own gates (20, 26 and 40 s). No making in this stretch can bring the Warden or loosen the page.",
+     "earliest": "0:00",
+     "latest": "1:50, when Mira sets out at the latest",
+     "heldBy": "Nothing"
+    },
+    {
+     "event": "Mira sets out from the rail",
+     "trigger": "The first of these. (a) He says her name, or stops within 3.2 m of her for 1.2 s. (b) A lull: 22 s with nothing made and no letter typed. (c) 84 s have passed, 4 things are made and 3 s have gone by since the last. (d) 110 s, whatever is happening. From this moment nobody in the town asks anything new; they still answer what he makes.",
+     "earliest": "0:12 (only by a); 0:22 by a lull",
+     "latest": "1:50",
+     "heldBy": "For (b) and (c) only: the first making's shot, a line being typed, the piece wheel in use, a want asked in the last 14 s, or an answer given in the last 5 s. A want he ignores stops holding after 14 s."
+    },
+    {
+     "event": "Her line hangs: the word game (she starts, he finishes; he starts, she spoils it)",
+     "trigger": "She reaches him, about 11 s after setting out, at the first moment his line is empty (she waits 12 s at most). The town goes quiet but still gestures.",
+     "earliest": "about 0:23",
+     "latest": "about 2:13",
+     "heldBy": "The Warden is held. She waits 17 s for the first word and 16 s for the second, but only 9 s for the second if the first got silence. A half-typed line left untouched for 8 s counts as silence."
+    },
+    {
+     "event": "The wind takes her page: the chase",
+     "trigger": "The end of the word game, about 30 s after a quick player sees her set out. The town may answer makings again but asks nothing. The pale figure is first there over the lake now, instead of at a fixed 50 s.",
+     "earliest": "about 0:42",
+     "latest": "about 3:05",
+     "heldBy": "The Warden is held here too (today's wiring lets go). At 24 s the wind drops the page into the nearest thing standing, which catches it, so the chase always ends."
+    },
+    {
+     "event": "The page read, and the quiet",
+     "trigger": "The catch. She comes, reads as far as it goes, and then nobody wants anything for 8.5 s.",
+     "earliest": "about 0:50",
+     "latest": "about 4:20",
+     "heldBy": "The Warden is held. If less than 1:56 has passed, the quiet stays open as free play, with the town's voices back, until 1:56."
+    },
+    {
+     "event": "Her last line hangs: \"one very patient ...\"",
+     "trigger": "She has given him the page to hold and writes the line. Only from here does the Warden listen for a making.",
+     "earliest": "about 2:00",
+     "latest": "about 4:30",
+     "heldBy": "Only until the line is fully written, about 1.6 s"
+    },
+    {
+     "event": "The Warden comes, in the middle of it",
+     "trigger": "The first of these after the last line hangs. The player has typed 3 letters. Or he has sent anything, by line or wheel, and it has been growing for 0.3 s. Or 14 s pass with nothing typed: she lifts her hand to finish it herself, and he comes 1.2 s into her writing.",
+     "earliest": "2:00",
+     "latest": "5:30, past every hold. The slowest path I can add up ends near 4:40.",
+     "heldBy": "Nothing once the last line hangs. Before that, Mira's scene and nothing else; a want never holds him directly, it only holds her."
+    },
+    {
+     "event": "The morning ends",
+     "trigger": "The run's come(): her line, with whatever he had typed on the end of it, goes white in the air and the existing scene runs (at least 62.6 s).",
+     "earliest": "2:00",
+     "latest": "5:30"
+    }
+   ],
+   "players": {
+    "talker": "Times are sums from MI1's one logic run and CT1's hand-written morning, not observed play. 0:04 first making. 0:31 the child asks for a dragon, settled 0:56. 1:06 the old woman keeps something. 1:17 the rider's dare, settled 1:37. 1:24 would let Mira go, but the dare is live. 1:42 she sets out. 1:53 her line hangs. 2:12 the page blows and the pale figure is there. 2:19 caught. About 2:57 the last line hangs; he goes for it at once. About 3:00 the Warden, with his half word on the end of her line. This is close to the morning CT1 already wrote (Mira 1:48, Warden 3:16).",
+    "quiet": "Six plain things at about 0:06, 0:20, 0:34, 0:48, 1:02 and 1:16. One want asked, perhaps answered; an ignored one costs nothing. 1:24 Mira sets out, 1:35 her line hangs, and his plain word becomes a dozen tiny ones. About 2:02 the page blows. A plain thing may not reach it, so it is caught somewhere between 2:10 and 2:30. The last line hangs about 2:50 to 3:08. He takes a few seconds to type. The Warden at about 2:55 to 3:20. If he stalls earlier for 22 s she simply comes sooner.",
+    "idler": "0:04 the line opens and waits. 0:22 Mira sets out: the world comes to him, nobody tells him to do anything. 0:33 her line hangs. About 0:52 she fills it in herself; twelve tiny umbrellas; she laughs and keeps one. About 1:16 she makes the mother. About 1:18 the page blows. About 1:42 the wind drops it into one of her own makings. About 2:25 the last line hangs. About 2:41 she lifts her hand to finish it and the Warden comes 1.2 s into her writing: he stops her making instead of his. About 3:45 control returns, in the shell. The last 75 s of his five minutes are the after-loss play, which this clock does not touch. Today he gets a page nobody can catch at 1:40 and then nothing until 4:30.",
+    "rusher": "Types from the first second, a thing every 4 or 5 s, never a 3 s gap. No lull and no breath, so Mira sets out at 1:50 with some 25 things standing. She reaches him about 2:01 and hangs her line in the instant after an Enter; his next sentence, whatever it is, finishes it. 2:20 the page blows and one of his things has it by about 2:28. He may go on making through the reading and the quiet; nothing is refused. About 3:06 the last line hangs and his next three letters bring the Warden, at about 3:08. Today he gets 90 to 108 s in all. Another kind of rusher, who calls Mira's name at 0:03: she sets out at 0:12, her scene is through by about 1:20, the quiet stays open as free play to 1:56, and the Warden comes at about 2:00."
+   },
+   "sharing": "Order, not overlap.\n- Town (CT1): has the first 84 to 110 s to itself, room for about two wants and the gift. New asks and habits stop when Mira sets out; answers to makings stop having words when her line hangs, return for the chase, and return again if the quiet is held open. There is no town beat after Mira. CT1's sample morning had two (the kept gift shown again, a second loaf). The gift can still be shown 40 s after it is given if that falls before she sets out; if not, its return is after the loss, where the old woman still holds it (first-words-town.ts:232). I think that is the better place for it.\n- Joins (JN1): a pair is one more making and needs no slot. Because makings no longer bring the Warden before the last line, a pair and its reverse can be tried at leisure in the first movement, in the chase, and as his answer to \"Now you start one\". Using the wheel counts as doing something, so Mira does not walk in on a half-built row. The pairs that need the cloud belong to the morning; the rest can wait for after the loss.\n- Mira (MI1): about 75 s from setting out for a quick player. Hers is the only hold on the Warden.\n- The ride (LW1): takes no morning time. Its brief and notes put it after the seal and before the Gate (docs/briefs/task-LW1.md:109-111, TASK-LW1-NOTES.md:18-24). In the morning the wall is scenery and the rider has just come from it, which plants it. Riding a made thing stays free all morning.\n\nOne voice at a time. One small value, the floor, with one owner: Warden, then Mira, then Zip, then the town. The run sets it from Mira's stage and tells the town (CT1's hush). MI1's muting of guide.bark can stay as the backstop. Within the first movement Zip's own line goes first and the town's answer 0.4 s after it ends, as CT1's data already has it (first-words-town.ts:218); the play's random town lines are silent while the town's life is on. Bodies are never hushed: a hushed person still looks, ducks or laughs. The catch keeps PL1's own hold on tongues. None of this says what anyone says.",
+   "data": "/** (the morning's clock) seconds of play from the film's hand-over. Room, not content: who says what is their own data */\nexport const FIRST_RUN = {\n  // ...as now...\n\n  /** far over the lake: a pale still figure. There from the moment Mira's page blows; `after`: by this second whatever has happened */\n  far: { after: 130, with: 'chase' as const, at: [14, -4, 120] as V3, show: .55 },\n\n  morning: {\n    /** Mira leaves the rail: at the first of these */\n    mira: {\n      /** he says her name, or stands within `near` m of her for `stand` s; never before `from` */\n      met: { near: 3.2, stand: 1.2, from: 12 },\n      /** nothing made and no letter typed for so long */\n      lull: 22,\n      /** the town has had its time: so many s, so many things, and a breath since the last */\n      full: { after: 84, made: 4, breath: 3 },\n      /** whatever is happening */\n      latest: 110,\n      /** she could not start (her model is not there): the page and the Warden go by the old rule */\n      absent: 125,\n    },\n    /** a want keeps her at the rail: s after it is asked, s after an answer */\n    want: { asked: 14, answered: 5 },\n    /** a half-typed line left alone so long is silence, not typing */\n    stale: 8,\n    /** the page is caught by the nearest thing after so long in the air */\n    chase: 24,\n    /** her last line does not hang before this; until then the quiet stays open and is his */\n    lastLine: 116,\n  },\n\n  /** he comes on her last line. `typed` letters of the player's; or anything sent, once it has been growing `grown` s;\n   *  or, after `silence` s of nothing, `into` s after she starts to finish it herself. `latest`: past every hold */\n  come: { earliest: 120, typed: 3, grown: .3, silence: 14, into: 1.2, latest: 330 },\n};\n\n// src/worlds/first-words-mira.ts, MIRA_TIMES: `made`, `after`, `alone` go (the run says when); one is added:\n//   patience: 17, patience2: 16, /** the second wait when the first got silence */ silent: 9,\n// src/worlds/first-words-play.ts, PLAY_PAGE.loose: unchanged, used only when Mira is absent",
+   "codeChanges": [
+    "Paths are under E:/Projects/VibeLearn/experiments/bellweather-arcade; lines as read on 23 December, and other workers are moving them. If SP1 lands first, the run's share belongs in src/run/morning.ts (docs/briefs/task-SP1.md:40) and the test goes behind its wardenMayCome and pageMayLoose. Those are asked only after today's conditions hold, so the 330 s limit must be tested outside them.",
+    "src/first-run.ts:687-692, the Warden's test. Replace the one expression with two: `if (playT > F.come.latest) come()`, then `if (welcome) { if (playT > F.come.earliest && welcome.cue(F.come)) come(); } else { today's test }`. This removes the flaw at 667 and 691, where anything made between the catch and the earliest second brings him with nothing being typed.",
+    "src/first-run.ts:269, come(): call `welcome?.release(typedText)` first, as MI1 asked. Leave come() itself without a hold, so ?run=warden (678) and the debug handle still work.",
+    "src/first-run.ts, about line 678: build Mira's scene as tools/probes/mi1-wire.py:16 does, and pass it `mayCome()`, a small function in the run that reads F.morning.mira, playT, the number of things made, the last change of the say line's text, and town.live. Also wire her lens and the other mi1-wire.py edits as they are.",
+    "src/first-run.ts:689, the far figure: show it when welcome's stage is 'chase', or at far.after.",
+    "src/city/mira-welcome.ts:253, the start: replace the made, after and alone test with `o.mayCome()`. Her name already goes through callName (129); let it set a flag that mayCome reads. Add the standing-near test beside it.",
+    "src/city/mira-welcome.ts:248, `keeps`: true from the start of the run until the chase (drop the `on &&`), or play.ts would loosen the page at 60 or 100 s before she has set out (play.ts:1607). It must turn false at `absent`.",
+    "src/city/mira-welcome.ts:183 and 199, typing: count a line as typing only if its text changed in the last `stale` s. This closes the hole where a half-typed word holds the Warden for ever.",
+    "src/city/mira-welcome.ts:213, the second wait: use `silent` when the first word was hers.",
+    "src/city/mira-welcome.ts:224-225, the chase: keep busy true, replace `while (!caught) yield` with a wait of F.morning.chase, then `play.takePage()` and wait for the catch.",
+    "src/city/mira-welcome.ts:237-238, after the quiet: if playT is under lastLine, set hush and the lens off and wait until it is not; then go on.",
+    "src/city/mira-welcome.ts:241, the last line: when it is written, note how many sayings there have been (the scene's own `made` counter, 140-141, also counts bigger, many and rows). `cue()` answers true on 3 typed letters, on a new saying 0.3 s old, or `into` s after she starts writing at `silence`. Her own finish is only air.add with her colour; no making is needed.",
+    "src/city/mira-welcome.ts:262, release(text): if the last line is up, add what he had typed to it in his colour before air.whiten(). That is the interrupted making in one picture.",
+    "src/city/play.ts:858, loosePage(from): MI1's patch as written.",
+    "src/city/play.ts, beside checkPage (868-885): a small takePage() that sets `catcher` to the nearest standing thing with how 'hold' and that rule's line, without asking its properties; tickPage (931-946) then plays the usual catch. If nothing stands, let the page come down into her own hands and call onPageCaught.",
+    "src/city/play.ts:534, 784, 805 and 831, the random town() lines: silent while the town's life is on (CT1's request 4).",
+    "src/city/town-life.ts (CT1's, not written yet): offer `live` (a want asked under 14 s ago, or an answer under 5 s ago) and hush. The run passes hush to the chooser's due() from the moment Mira sets out, and to made() while her line has the floor. src/kit/who-answers.ts already takes both flags (101 and 129), so it needs no change.",
+    "Probes that will need new expectations: tools/wholerun.mjs:31 and tools/probes/fx1-wholerun23.mjs:65 wait for 86 s of play and then expect the Warden; tools/probes/mi1-logic.mjs expects her early start. ?run=warden stays the quick way in."
+   ],
+   "risks": [
+    "Every length here is arithmetic: Mira's from one logic run of MI1's build copy, the town's from steps CT1 wrote by hand. Nobody has played this morning. The numbers most worth watching in a blind run are 22, 84 and 14.",
+    "It makes the shortest ordinary morning about twice as long (about 3:00 against 1:30). If making things is not fun for 84 s by itself, this design shows it. The full.after number is the one to lower.",
+    "The Warden now depends on Mira's scene running to its end. If it sticks, the player waits until 5:30. The three waits I found that could run on (the chase, the half-typed line, her model not ready) each have a limit above; there may be others, for example a player who keeps walking away from her.",
+    "He always comes on her line, so a second playing will know the moment. I accept that for the first level; docs/THE-WHOLE-GAME.md:440 already wants other worlds to differ.",
+    "It overrules parts of two packages. MI1's early start (first making, or 14 s) goes. CT1 loses its beats after Mira, and its third turn of the baker, which opens at 160 s, will rarely be seen.",
+    "CT1's three wants will not all fit; most players will meet one or two. That is a limit of the time and of where he stands.",
+    "Three letters before he comes means a very short word is finished first, or a tapped suggestion goes in whole. The 0.3 s of growth is meant to catch it half-formed. I have not checked how a thing that is still growing looks when the play holds and settle() (play.ts:1022) clears its growth.",
+    "The silent player's Warden interrupts Mira, not him. It hurts for her sake, but the loss of his own power may mean little to someone who never used it. The documents do not settle this either.",
+    "The forced catch at 24 s can look like a gift. If a player is about to say the thing that catches it, the wind takes the moment from him; a pause while he is typing would soften that.",
+    "The far figure stands at z 120, over the lake to the south. I could not tell whether the player's view, the page's path or Mira's quiet shot (which looks along +x, mira-welcome.ts:158) ever faces him. If not, the omen goes unseen, as it may today.",
+    "A joined row given as his answer to 'Now you start one' becomes 'giant' plus its last word (mira-welcome.ts:215-218). What that makes of a joined thing is not known, and MI1's wheel check failed for want of a picture on the wheel.",
+    "Premises to correct. The 90 s is the supervisor's number, not the owner's words (docs/STATE.md:127, 130). The '2.5 s after his first making' is counted from when her scene is built, and only in MI1's copy (mira-welcome.ts:251-253). The ride does not share the morning in any document read. So nothing here overrules a dated decision of the owner's that I could find.",
+    "Not found: a source for 270 s; whether the page's own clock (freeT) starts exactly with play time; what the shell offers a player who goes on doing nothing after the loss."
+   ]
+  },
+  {
+   "key": "newcomer",
+   "name": "Company for the quiet, an audience for the loud",
+   "idea": "Mira's setting out is decided by what the player is doing. Somebody who has made nothing gets her early, at about 18 s. Somebody busy making gets the town first and Mira at the first lull, from 45 s, or at 70 s whatever happens (90 s if he is in the middle of answering somebody). Her scene, from setting out to the page in his hands, takes about 70 s for a quick player and up to about 120 s for a silent one, and ends with at least 30 s of free play, where the town, a second want and a joined pair have room before anything is taken. Only then does she hang her last unfinished line, and the Warden cuts whatever is being made next: the player's word three letters in, his wheel row half grown, or, if he does nothing, the word Mira starts to write herself, so every player sees a making stop half-formed. By my sums all four players meet him at about three minutes of play, never before 165 s and never after 300 s.",
+   "clock": [
+    {
+     "event": "Control",
+     "trigger": "The film hands over. The lens takes 3.4 s to arrive and the say line opens at about 3.65 s, as now (src/worlds/first-words-run.ts:46-48, src/first-run.ts:658-663).",
+     "earliest": "0",
+     "latest": "0",
+     "heldBy": "Nothing. No person approaches in the first 18 s. The baker, the gardener and the woman at the stall make their own small things in passing (src/worlds/first-words-town.ts:202-208), so an unsure player sees how the place works without being told."
+    },
+    {
+     "event": "The town may ask him for something",
+     "trigger": "CT1's own data, unchanged: garden from 20 s, dragon from 26 s or 2 makings, kite from 40 s or 4 makings, only when he is near (src/worlds/first-words-town.ts:197-199). Its `now` is fed playT.",
+     "earliest": "20",
+     "latest": "none",
+     "heldBy": "No new ask from the moment Mira sets out until the page is in his hands, nor once her last line hangs. An open want is kept, not dropped, through her scene. It is let go silently after 40 s of unhushed time with no answer, so an ignored child does not block the rider."
+    },
+    {
+     "event": "Mira sets out",
+     "trigger": "The first of these. (a) Nothing made by 18 s, his line empty and he is standing still, or 40 s even if he is walking. (b) Something made, then 15 s with nothing new, from 25 s. (c) Three things made, 45 s played, 3 s since the last making, line empty. (d) 70 s.",
+     "earliest": "18",
+     "latest": "70, or 90 if he is in the middle of answering a want",
+     "heldBy": "The first making's camera shot (as MI1 has it), a word being typed, and a want he has answered at least once. An ask he has ignored does not hold her."
+    },
+    {
+     "event": "Her line hangs beside him",
+     "trigger": "She has walked over, about 11 s in MI1's timed run (_scratch_review/mi1/logic2.log), and his line is empty, or 12 s have passed waiting for that (src/city/mira-welcome.ts:199).",
+     "earliest": "about 29",
+     "latest": "about 115",
+     "heldBy": "Walking away: she follows twice at most, as now."
+    },
+    {
+     "event": "Her letter blows out of her hand",
+     "trigger": "The end of the word game, inside her scene. The play's own 60 s and 100 s release is only a fallback for when her scene cannot run.",
+     "earliest": "about 49",
+     "latest": "about 160",
+     "heldBy": "Her patience for his words (17 s and 16 s). It stops only while the text is changing, not for a half-typed word left standing."
+    },
+    {
+     "event": "The page is caught",
+     "trigger": "Anything he made that fits, as now. If 20 s pass after his last try, or 45 s in all, the nearest thing that could catch it does so with reach ignored. If nothing fits, the wind brings it down to him.",
+     "earliest": "about 4 s after it blows",
+     "latest": "about 49 s after it blows",
+     "heldBy": "Nothing. This replaces the wait without end at src/city/mira-welcome.ts:225."
+    },
+    {
+     "event": "The page is in his hands and the free stretch begins",
+     "trigger": "She has read it, the quiet has passed and she has said her line. Then she lets go of the floor, stays near with her small pet, and asks nothing.",
+     "earliest": "about 88",
+     "latest": "about 240",
+     "heldBy": "Nothing"
+    },
+    {
+     "event": "Her last line hangs (the Warden is armed)",
+     "trigger": "165 s played and at least 30 s since the page was put in his hands. At 240 s it hangs as soon as she is free, whatever else is going on.",
+     "earliest": "165",
+     "latest": "240, or straight after the page is given if that is later",
+     "heldBy": "A want he answered in the last 12 s, or a joined thing made in the last 20 s (time to try the pair the other way round). Neither holds past 240 s."
+    },
+    {
+     "event": "The Warden comes",
+     "trigger": "Once her last line is up: three letters on his line, or any making (say line or wheel) .3 s after it begins, or, after 14 s of neither, Mira starts the word herself and he comes 1.2 s into it.",
+     "earliest": "about 167",
+     "latest": "300, whatever is happening, inside her scene too",
+     "heldBy": "Until 300 s: Mira busy, the free stretch, and the two short holds above. After 300 s: nothing."
+    },
+    {
+     "event": "The morning ends",
+     "trigger": "come(). Mira's release() first, as MI1 asks, then the scene of at least 62.6 s as it stands.",
+     "earliest": "about 167",
+     "latest": "300",
+     "heldBy": "Nothing"
+    }
+   ],
+   "players": {
+    "talker": "Says a lot and walks about. 0:03 duck, 0:12 fire, 0:20 pizza, each answered by the town. 0:31 the child asks for a dragon, and his answers hold Mira back until it settles at 0:56. About 1:00 a breath, and she leaves the rail. 1:11 her line hangs and he finishes it. 1:31 the letter goes. 1:38 caught. About 2:10 the page is his. In the free stretch the rider dares him at about 2:20 and he answers twice by about 2:38. The old woman shows what she has kept, or he tries a pair both ways round. About 2:50 her last line hangs. About 2:55 he is three letters into a word and it stops.",
+    "quiet": "Says six plain things. 0:09 he watches bread being made. 0:18 nothing made yet, so Mira sets out. 0:29 her line hangs. 0:34 he types 'flower', and his first word becomes a dozen tiny flowers and a woman laughing. About 0:48 it is his turn: 'house', and she gives it a mother. About 1:10 the letter goes. If the giant house does not catch it he says a third thing; otherwise it comes down by about 1:30. About 1:55 to 2:05 the page is his. Now the town turns to him: the child asks at about 2:10 and his next two or three words ('bell', 'lamp', 'bread') are parts of the dragon. That want can hold her last line for up to 12 s after each answer. About 2:50 to 3:05 it hangs. He begins his last word and the Warden comes at about 3:00 to 3:15. He never made much alone, but somebody enjoyed everything he made.",
+    "idler": "Does nothing for five minutes. 0:09 the baker's loaf. 0:18 Mira sets out toward him. 0:29 her line hangs. About 0:49 she fills it in herself: twelve tiny umbrellas. About 1:16 she makes the mother. About 1:19 the letter goes, and by about 1:43 one of those things has caught it. About 2:18 the page is in his hands. In the free stretch the child asks and the baker tries again. About 2:50 her last line hangs. About 3:04 she starts the word herself, and at about 3:06 it stops half-written and goes white. About 4:08 he has control again, shut in the shell. The old clock gave him 170 s of nothing between the page and the Warden. Here something happens about every 20 s, and he has met the person who is taken. If he only went to look at the lake, she waits until he stops walking, or until 40 s, and joins him there.",
+    "rusher": "Types without a pause from the first second. The town answers what it can: chosen lines come at most every 7 s and gestures fill the rest. There is never a lull, so Mira sets out at 1:10. She arrives at about 1:21 and waits up to 12 s for an empty line. Whatever he sends next lands in her gap. The letter goes at about 1:41 to 1:53 and something already standing takes it within about 7 s. The page is his at about 2:23 to 2:35. He then has 30 s flat out. Her line goes up at about 2:55 to 3:07 without waiting for him to stop, and the third letter of his next word is the last. That is double today's 90 s, and no making of his is refused or slowed."
+   },
+   "sharing": "One clock (playT) and one floor. At any moment the floor belongs to Mira, to the town, or to nobody.\n\nTOWN'S WANTS (CT1). For a busy player they come before Mira. For a quiet one they come mostly after her, in the free stretch. A want he is answering can delay her setting out to 90 s, and can delay her last line for 12 s after each answer, up to 240 s. An ignored want delays nothing. The town is hushed from the moment she sets out until the page is in his hands, and again once her last line hangs. It must be hushed through the chooser's own `hush` option (src/kit/who-answers.ts:101, 129) as well as by muting the voice. Otherwise the chooser counts lines as said that nobody heard.\n\nMIRA (MI1). She has the floor for one unbroken scene. The change to it is a gap before her last line. Today that line follows at once and the first letter ends the morning (src/city/mira-welcome.ts:239-241). Here she stays near, gives up the floor for at least 30 s, then hangs it. MI1 keeps its intended cut, and CT1 and JN1 get the room they ask for.\n\nJOINED PAIRS (JN1). A pair is a making like any other, in the first stretch or the free one. A joined thing holds her last line for 20 s so the reverse can be tried. While she is waiting for a word, a single wheel word still counts as his answer. A joined row there would be shrunk to a dozen (src/city/mira-welcome.ts:205), so for a joined thing that step should be skipped and the thing left as it is. Pairs carry on after the loss, so the morning owes them only a first chance. Six listed pairs need the cloud and are possible only in the morning until the seal gives it back (quality/jn1/joins.txt).\n\nTHE RIDE (LW1). It has no share of the morning. Its brief and notes put it after the seal and before the Gate (docs/briefs/task-LW1.md:109-111, TASK-LW1-NOTES.md:18-24), and I would leave it there: it is the joy after the loss. In the morning the wall is seen and the rider talks about it. The `ride` act he can already do on what he makes is a different thing and stays.\n\nWHO SPEAKS AFTER A MAKING. Zip first, then one person of the town .4 s after him (first-words-town.ts:218), everybody else with gestures. The play's random passer-by lines (src/city/play.ts:534) are off while the town's life is on. While Mira has the floor only she speaks, except in the chase, when Zip does.",
+   "data": "/** (the morning's clock) seconds of play since the film handed over; src/run/morning.ts reads it (src/first-run.ts until SP1 lands) */\ncome: {\n  /** her last line never hangs before `earliest`; from `latest` nothing but her own scene keeps it back; at `final` he comes whatever is going on */\n  earliest: 165, latest: 240, final: 300,\n  /** what counts as a making begun, once her last line is up: letters on his line; or a thing made, stopped `half` s into its growing (.55 s in all) */\n  typed: 3, half: .3,\n  /** nobody begins one: after `alone` s she starts the word herself, and he comes `into` s into it */\n  alone: 14, into: 1.2,\n},\nmorning: {\n  /** when Mira leaves the rail: the first of these that holds */\n  mira: {\n    none: { after: 18, still: 1.5, by: 40 },      // nothing made yet: once he stands still, or at `by` though he walks\n    lull: { made: 1, after: 25, since: 15 },      // he made something, and then nothing for `since` s\n    busy: { made: 3, after: 45, breath: 3 },      // he is well away: at the first breath, his line empty\n    latest: 70, answering: 90,                    // whatever he does; `answering`: if he is in the middle of answering somebody\n  },\n  /** her letter in the wind: brought down `quiet` s after his last try (or after it went), or at `most` s */\n  chase: { quiet: 20, most: 45 },\n  /** the free stretch: at least so long from the page in his hands to her last line */\n  free: 30,\n  /** what may keep her last line back, up to `come.latest`: s since a want was last answered; s since a joined thing was made */\n  holds: { answered: 12, joined: 20 },\n  /** an ask nobody answers is let go after so long (the town's hushed time does not count) */\n  ignored: 40,\n},\n// first-words-mira.ts: `made`, `after` and `alone` leave MIRA_TIMES (they live here now); add `stale: 5`\n//   (a half-typed word unchanged for so long no longer stops her patience).\n// first-words-play.ts: PLAY_PAGE.loose stays as it is, used only if her scene cannot run.",
+   "codeChanges": [
+    "Paths below are under E:/Projects/VibeLearn/experiments/bellweather-arcade. Line numbers are as read on 23 December, while other workers were editing.",
+    "src/worlds/first-words-run.ts:51-52. Replace `come` and add `morning`. The comment should not credit 90 s to Desmic: docs/STATE.md:127 and :130 list it as the supervisor's own.",
+    "New src/run/morning.ts, the name SP1 already gives it (E:/Projects/VibeLearn/docs/briefs/task-SP1.md:40). A small function with no scene in it: `tick(dt, facts)` returns { miraMayGo, mayHang, come }. Facts: made, sinceMade, lineText, still, walking, mira {on, busy, given, hung, writing}, town {answering, answeredAt}, joinedAt. The four walks can then be run as a table without a browser, as CT1 did for its chooser. If SP1 is late it can be imported by first-run.ts as it stands.",
+    "src/first-run.ts:687-692. Replace the one-line test with: come if playT > final; else come if her last line is up and a making has begun, or she has started the word herself. No other caller of come() changes, so ?run=warden and the probes (:652, :678, :741) work as now.",
+    "src/first-run.ts:667 and :691. Drop `thingsAt`. Count makings from `onMade` (:676) and `onSaid` (:672), only from the moment her last line is up. This mends three faults: a thing made before 90 s bringing him with nobody typing, food and the 28-thing limit keeping the count from rising, and the wheel never counting as the start of a making.",
+    "src/city/mira-welcome.ts:253. The start test becomes `o.mayGo()` from the clock, keeping `!play.makingShot`, `play.phase` and `who.ready`.",
+    "src/city/mira-welcome.ts:248. `keeps` must be true from the start of the run, not only once she is `on`. With a later setting out, the play's own release (4 makings and 60 s, src/city/play.ts:1607) would otherwise blow the page off the rail before she has left it. Let it go false if she has not set out by about 95 s, so the old release is the fallback.",
+    "src/city/mira-welcome.ts:183. `typing` counts only while the text has changed in the last `stale` s. Today a half-typed word left standing keeps `busy` true for ever, and in tools/probes/mi1-wire.py:17-18 that blocks the latest time too.",
+    "src/city/mira-welcome.ts:225. `while (!caught) yield` becomes a wait with the chase limits, then `play.bringPage()`.",
+    "src/city/play.ts, beside checkPage (:868). A small `bringPage()`: the nearest standing thing that meets any `catches` rule takes the page with the distance test skipped. If none does, the page drifts down to him and caught() must run without a catcher (caught() at :951 now assumes one).",
+    "src/city/mira-welcome.ts:239-241. Split `hold` from `last`: after the page is given set busy and hush false and `given` true, stay near (the existing comeBy when he is past `follow`), and wait on `o.mayHang()`. Then hang the line, set `hung`, and after `alone` s write the first letters of her own word and set `writing`. release() already whitens what is in the air (:267).",
+    "src/city/mira-welcome.ts:205. Skip `smaller` and `many` when his answer came as a joined row.",
+    "src/kit/who-answers.ts:93-99. Expose whether the open want has been answered (`open.replies > 0`) and when, so the clock can tell an answered want from an ignored one. Whoever drives it calls the existing drop(now) after `ignored` s.",
+    "src/city/town-life.ts (CT1, not written yet). Pass playT as `now`. Pass hush = Mira has set out and the page is not yet given, or her last line is up. Expose `answering` and `answeredAt` in place of the plain `town.busy` in TASK-CT1-NOTES.md:41.",
+    "JN1's wiring in makeRow. Report the time a joined thing was made (`joinedAt`). Nothing else.",
+    "SP1's hooks. `pageMayLoose` and `wardenMayCome` can carry all this, but `final` has to be tested outside `wardenMayCome`, or one package that never lets go can hold him for ever.",
+    "tools/probes/mi1-wire.py. Its Warden and page lines need the same changes, or MI1's build copy will go on testing the old clock."
+   ],
+   "risks": [
+    "No newcomer has played any of this. The times for the four players are my sums, built on one quick scripted run of Mira's scene (_scratch_review/mi1/logic2.log) and CT1's hand-written mornings. Expect errors of 10 to 20 s. The first blind play-test should change the numbers.",
+    "A quiet player meets Mira before he has made anything alone. I think company is better than silence at 18 s, but it can take from him the private surprise of a first word. If testers look hurried, raise `none.after` before touching anything else.",
+    "Mira's scene is the longest stretch in which somebody else leads, 70 s or more, and about 35 s of that is the page being returned, read and the quiet. A rusher may type straight through the quiet. Nothing stops him, but the scene was staged for somebody who stands still. If it drags, trim the scene itself and leave the clock alone.",
+    "The player who never makes anything loses a power he never used. What he loses is Mira. Holding the Warden until a first making would be fairer to the idea, but it would leave that player in an empty stretch, which I judged worse. This is a judgement, not a finding.",
+    "Somebody who has put the phone down is treated the same as somebody watching. Playing time runs on unless the game is paused or the tab is hidden, so he may come back to the shell.",
+    "The page coming down by itself after 20 s could feel like the game playing for him, especially if he was thinking. Typing should count as trying.",
+    "All four players end near three minutes. On a second play the ending may be recognisable once her last line appears. Different tasks could vary it later.",
+    "This runs past CT1's and MI1's own numbers. Both workers have to accept that setting out belongs to the clock's data and not to first-words-mira.ts. Until SP1 lands, four tasks need the same few lines of first-run.ts, so one person should make that edit.",
+    "Three letters may be too few to read as a word on a phone. A two-letter word sent at once is covered by the thing being stopped half grown, and I have not checked that `state.hold` freezes a thing at that moment.",
+    "`listen()` opens the player's say line by itself (src/city/mira-welcome.ts:184). At 844x390 a phone keyboard could cover Mira's face at the moment she arrives. I did not check how the line opens on touch (say-line.ts has a `noKeys` option). It needs looking at on a real phone.",
+    "Zip's position decides whether the child, the rider or the rose growers are near enough to ask in the free stretch. For a player standing at the far rail nobody may be, and those 30 s would then be only Mira and the lake.",
+    "The far pale figure still appears at 50 s (first-words-run.ts:49-50). With a longer morning it stands there for about two minutes. That may be the right dread, or it may go stale. I left it alone because it needs eyes, not arithmetic.",
+    "I did not check whether Mira's own umbrellas catch the page by themselves, nor whether play.ts's own `freeT` starts exactly with playT. The design does not depend on either."
+   ]
+  }
+ ],
+ "judged": [
+  {
+   "scores": [
+    {
+     "design": "His own time first (play)",
+     "fun": 8,
+     "story": 7,
+     "fairToAllFour": 7,
+     "buildable": 5,
+     "fitsDirection": 7,
+     "strongest": "It protects the player's own play best. He gets 90 s before Mira, a row can be turned round, and an ignored want holds nobody. The Warden also needs 60 s of the player's own making first, so somebody who wakes late is not robbed of his very first word. Finishing the sentence in hand and cutting the next fresh one is the most courteous interruption of the three.",
+     "weakest": "The Warden's cue is a pile of conditions: own time, ready, fresh line, breath, eager, row .9 s, still 40 s, latest, last. That is hard to tune and hard to read when it goes wrong. A wheel row or a short word is cut .9 s after it stands, but things grow in .55 s, so the making is already finished and the 'half-formed' picture is lost. The idler watches Mira's line hang for 40 s with nothing happening, which is the dead air this clock was meant to remove. The first 90 s lean on a town that is not built."
+    },
+    {
+     "design": "Her line is the fuse (film)",
+     "fun": 7,
+     "story": 9,
+     "fairToAllFour": 7,
+     "buildable": 7,
+     "fitsDirection": 8,
+     "strongest": "One clear cause, and one picture that serves both people. Her unfinished line, with his half word on the end of it, is what the Warden stops. Nothing he makes earlier can end the morning, which removes the fault at src/first-run.ts:691 and the punishment for answering a want. Every trigger is a number or a flag. Mira's scene is the only hold and 330 s is tested outside it. It gives a silent player a making to interrupt, and it is the only design that restages the far figure.",
+     "weakest": "About 75 s of staged scene runs straight into the cut, so the player's last stretch of power is mostly Mira's. The chase is taken from him at 24 s even while he is still trying. A silent player who finally types on her last line has the first word of his life cut at the third letter. If he keeps walking away her waits can use up the 330 s, and then the fuse never burns: the Warden comes with no last line up."
+    },
+    {
+     "design": "Company for the quiet, an audience for the loud (newcomer)",
+     "fun": 7,
+     "story": 7,
+     "fairToAllFour": 8,
+     "buildable": 6,
+     "fitsDirection": 8,
+     "strongest": "It reads what the player is doing: 18 s for somebody who has made nothing, a lull for the hesitant, a breath for the busy. It gives at least 30 s of free play after Mira, so a second want and a joined pair have a place and the loss falls on ordinary happy play. The clock as a pure function that takes facts and returns three answers can be checked as a table, which suits a saturated machine. Its chase rule counts from the last try.",
+     "weakest": "It shortens the first joy. A hesitant player can lose the floor to Mira at 25 s after one making, and a busy one at 45 s. The free stretch breaks the line from 'hold on to it for me' to the cut, and its content is a hope: the town that should fill it is unwritten and only asks within 6 or 7 m, so for many it is 30 s of slack just before the climax. It also needs new behaviour for Mira staying near, more holds, and changes in more packages."
+    }
+   ],
+   "winner": "Her line is the fuse (film)",
+   "grafts": [
+    "From 'His own time first': guard the first word. If he has made nothing of his own, or has had less than about 45 to 60 s since his first making, his next word on her last line must land whole and be enjoyed. She then hangs the line again once that time has passed, still capped by the 330 s limit. Without this, the silent player who wakes at 2:30 never has the power that is taken.",
+    "From 'Company for the quiet': end the chase by his trying, not by a flat 24 s. The nearest thing catches the page 20 s after his last try, or at 45 s in all, and letters being typed count as trying.",
+    "From 'Company for the quiet': write the clock as one pure function in src/run/morning.ts (facts in; may Mira go, may the line hang, does he come out). Run the four players as a table before any browser is opened. Keep the final limit outside wardenMayCome.",
+    "From 'Company for the quiet', in a smaller form: the winner already holds the quiet open as free play until 116 s. Add a short hold on her last line while he is in the middle of something: 12 s after an answered want, 20 s after a joined thing so its reverse can be tried, and never past 240 s. Do not add a fixed 30 s stretch for everybody.",
+    "From 'His own time first': a row made in the last 12 s or an open wheel keeps Mira at the rail, up to a stated maximum. The winner's 110 s 'whatever is happening' can otherwise walk her into a half-built pair.",
+    "From 'His own time first': one floor with a fixed order (Zip's own line, Mira, the town's reply to what was just made, anything unasked), replacing both the swapped guide.bark and the separate hush call.",
+    "From 'Company for the quiet': skip 'smaller' and 'many' at src/city/mira-welcome.ts:205 when his answer was a joined row, and let an ask nobody answers go after 40 s of unhushed time.",
+    "From 'His own time first': until the town (CT1) has landed, lower the number that sends Mira out (84 s here) to about 45 to 60 s, so the first stretch does not run dry. Show in the debug handle what is holding and why he came."
+   ],
+   "wrongInAll": [
+    "None checks what the Warden's scene does with the thing he cuts. At 'stop' the run closes the line and calls settle(), which clears the growth, shrinks things to .32 at most and sends them aside (src/first-run.ts:171-181, src/city/play.ts:1022-1028). The whitening of his work happens later, at 'drain', in lose() (src/first-run.ts:211-216, src/city/play.ts:975-993). So a half-grown thing does not stop and go white at the cut; it shrinks away. The promised picture needs a beat of its own at 'stop': hold it, whiten it, then settle.",
+    "The idler's picture breaks at the same place. If Mira is the one writing, nothing is typed, so lose() whitens the newest finished thing (src/city/play.ts:989-993), while her own line has already whitened and faded within about 2 s of release() (src/city/mira-welcome.ts:267-268). None carries her cut line through to the moment his words go.",
+    "None lets the player turn Mira down. She re-aims whenever he moves 1.6 m, follows him up to twice in each word-game wait, and on the return tries three approaches of up to 14 s each with up to 6 s of waiting after each (src/city/mira-welcome.ts:174-178, 186, 228). A player who keeps walking stretches the scene by a minute or more, can reach the final limit with no last line up, and is being pursued. A tested rule is needed: after so many seconds away she shortens the scene or carries on without him.",
+    "All leave the 40 s or so of page returned, read, quiet and given back almost untouched, although it is the longest stretch with nothing for a maker to do and comes just before the climax. Moving clocks around it does not make it earn its length; it should be cut against real footage.",
+    "All bring nearly every player to the Warden at about three minutes, however differently they play. That is fair, but it means what the player does changes the order of events more than the length of his morning.",
+    "All put weight on a town that is not wired and whose acting file does not exist yet. None says in full what the first stretch is without it, beyond a lower number in one design. A clock does not supply the pulse; surprise in the makings must.",
+    "Three letters is a guess in all three. On a phone the usual act may be tapping a guessed word, which sends it whole, so the half-grown case may be the common one there and not the exception. It should be designed first and looked at on a real phone.",
+    "Every time in the player walks is arithmetic from one scripted logic run and hand-written steps. The numbers should land as data and be changed by the first watched run."
+   ]
+  },
+  {
+   "scores": [
+    {
+     "design": "His own time first",
+     "fun": 8,
+     "story": 7,
+     "fairToAllFour": 7,
+     "buildable": 5,
+     "fitsDirection": 7,
+     "strongest": "It protects the player's hands best. Mira leaves the rail at a breath in his play. A row made in the last 12 s holds both Mira and the Warden, so a joined pair can be turned round. The sentence he is already in is always finished, because only a line that has been empty since the Warden was ready can be cut. It also spells out one order of voices and asks for a record of why the Warden came.",
+     "weakest": "Too many clocks and holds for one week: own time, readyAt, freshLine, breath, eager, row, still, stale, amid, latest and last. Its `own` clock and 'has made nothing' test count sayings from onSaid. Mira's own makings go through the same say (mira-welcome.ts:204, 218, then play.ts:127), so the idler's own time starts on her umbrellas unless they are told apart. The design does not say so. The idler gets 40 s of nothing at the end, a talker may be cut only after a 4 s pause he cannot understand, and with the wheel the Warden arrives .9 s after the thing stands, so nothing is half-formed."
+    },
+    {
+     "design": "Her line is the fuse",
+     "fun": 7,
+     "story": 9,
+     "fairToAllFour": 8,
+     "buildable": 8,
+     "fitsDirection": 9,
+     "strongest": "One chain with one hold. No making before her last line can bring the Warden, which removes the thingsAt flaw (first-run.ts:667, 691) and CT1's complaint that answering an ask ends the morning. He always cuts a making: the player's word on the end of her line, or hers as she lifts her hand to finish it. His half word turning white on her unfinished sentence ties the loss of speech to the loss of Mira in one picture. Every trigger is a number the code can test, and 5:30 lies outside every hold.",
+     "weakest": "A normal player gets no stretch of his own after Mira: her last line follows the page at once, so the kept gift, a second want or a pair after her are lost. Its extra quiet time applies only before 1:56. Everything hangs on her scene running to its end, with 5:30 as the only rescue. Text already standing on the line when hers hangs would count as the three letters and bring him at once. The forced catch at 24 s can take the moment from someone still typing the answer."
+    },
+    {
+     "design": "Company for the quiet, an audience for the loud",
+     "fun": 8,
+     "story": 7,
+     "fairToAllFour": 9,
+     "buildable": 6,
+     "fitsDirection": 8,
+     "strongest": "It reads the four players best. The one who makes nothing gets company at 18 s once he stands still, the busy one gets the town first, and everybody gets at least 30 s of free play after the page is given, when the town and joined pairs have room. The clock is a plain function of facts that returns three answers, so the four walks can be run as a table with no browser.",
+     "weakest": "The free 30 s lets the tension out between 'Hold on to it for me' and the loss. Mira stands near with nothing to do, and a player away from the town has only her and the lake. It has the most branches for her setting out (four, plus the answering extension) and needs new facts from the town, the chooser and the joins, two of which are not wired yet. At 18 s she can walk in on a newcomer who is still thinking of a first word, and the rusher's own time before her is only 70 s."
+    }
+   ],
+   "winner": "Her line is the fuse",
+   "grafts": [
+    "From 'Company for the quiet': put the clock in src/run/morning.ts as a pure function, tick(dt, facts) returning { miraMayGo, mayHang, come }, and run the four players through it as a table before anything is wired.",
+    "From 'Company for the quiet': give the free stretch to those who need it. Extend the winner's lastLine hold so the quiet stays open until 1:56 AND until the player has had about 30 s of unhushed play since the page was given, if Mira came on a lull or he had made fewer than about 4 things. A talker or rusher who had his 84 to 110 s goes straight to the last line.",
+    "From 'His own time first': the fresh-line rule. Letters count for the Warden only if the line has been empty at some moment since her last line was fully written, so a sentence already begun is always finished.",
+    "From 'His own time first': a row made in the last 12 s holds Mira at the rail, so the pair can be turned round. The winner holds only for the wheel in use.",
+    "From 'His own time first': judge a want by when it was last answered (answeredAt), never by whether it is open, so an ignored ask holds nobody. From 'Company for the quiet': let an ignored ask go after 40 s of unhushed time.",
+    "From 'Company for the quiet': the chase limit runs from his last try, and typing counts as a try (20 s after the last try, 45 s in all). The nearest thing that fits a catch rule takes the page first, and any other thing only if none fits.",
+    "From 'Company for the quiet': when his answer to Mira is a joined row, skip 'smaller' and 'many' (mira-welcome.ts:205) and leave the thing as he made it.",
+    "From 'Company for the quiet': for a player who has made nothing, Mira sets out only once he stands still, with a limit of about 40 s if he keeps walking. Keep the winner's 22 s, not 18.",
+    "From 'His own time first': show in the debug handle what is holding, when the last line hung and why the Warden came. A play-test can then report what each player really got.",
+    "From 'His own time first': the single order of voices (Zip's own line, Mira, a town reply to what he just made, anything unasked). MI1's swap of guide.bark stays as the backstop for the first landing."
+   ],
+   "wrongInAll": [
+    "The half-formed picture is not checked against the scene's first step. 'stop' closes the line and calls settle() (first-run.ts:170-181). settle() clears a thing's growth, shrinks it to .32 at most and moves it aside behind Zip (play.ts:1022-1028). Whitening happens only in lose() (play.ts:975-996). A wheel row cut at .3 s would therefore slide away small, not stop half-grown and white in view. Each design needs a small change here, and only the winner admits it did not check.",
+    "Her hanging line as the thing that goes white is weaker than claimed. release() whitens it and fades it over 1.8 s (mira-welcome.ts:267-268), so it may be gone before the lens has shown it. When nothing was typed, lose() also turns the newest finished thing white (play.ts:989-994), which for the idler is Mira's own making. Nobody planned the fade, the lens or that second whitening.",
+    "None says that Mira's own makings go through the same play.say and reach the run's onSaid and onMade (mira-welcome.ts:204, 218; play.ts:127, 533). Any count of 'things he made' must exclude them. This breaks design 1 as written and is a trap in the other two.",
+    "All put the Warden near three minutes for all four players, from one scripted run of Mira's scene and CT1's hand-written mornings. The numbers look more exact than they are. None gives a rule for changing them after the first blind run beyond naming a dial or two.",
+    "None shortens Mira's scene. About 35 s of it is the page brought back, read, the quiet and the page given, with somebody else leading. The rusher will type through the quiet, and all three only accept that.",
+    "The idler loses a power he never used. All three move the cost onto Mira, which is probably right, but none says what the closed shell then offers somebody who still does nothing.",
+    "All need the same few lines of first-run.ts, mira-welcome.ts and play.ts while other workers are editing them, and all depend on src/city/town-life.ts, which does not exist. Only design 1 gives a number for landing Mira before the town (her earliest setting out at 45 s), and none names one owner and a complete landing order. The winner's 84 s must be lowered to about 45 s until CT1 lands.",
+    "The far pale figure is left unsettled. Two designs keep it at 50 s, where it may stand unnoticed for two minutes. The winner ties it to the chase without knowing whether any view faces it."
+   ]
+  }
+ ],
+ "decision": {
+  "decision": "The morning has three parts in a fixed order: his own time with the power and the town, then Mira, then the Warden. Mira leaves the rail when his play lets her in: after 22 s of nothing, at his first breath after 1:24, or at 1:50 whatever he is doing. Her part takes about 75 s with a quick player, and nothing he makes before the end of it can bring the Warden. She ends by hanging one more unfinished line, but not until he has had 45 s of making with nobody else holding the floor. The Warden comes on that line. He cuts the player's next word three letters in, or a thing half grown, or, if the player is silent for 14 s, the word Mira begins herself. For most players that is about three minutes of play. By my sums it is never before about 1:38, and 5:30 ends every hold. A player who does nothing is brought company, sees the page caught and loses Mira. If he wakes on her last line, his first word lands whole and he gets his 45 s before she hangs it again. All these times are arithmetic; nobody has played it yet.",
+  "clock": [
+   {
+    "event": "Control. The power is his, and the town answers what he makes.",
+    "trigger": "start() at the film's hand-over sets playT to 0 (src/first-run.ts:653-663). The say line opens by itself 3.4 + .25 s later. No making in this stretch can bring the Warden or loosen the page.",
+    "earliest": "0:00",
+    "latest": "until Mira leaves the rail, 1:50 at most",
+    "heldBy": "nothing"
+   },
+   {
+    "event": "The town may ask for something",
+    "trigger": "CT1's own gates, unchanged: 20, 26 or 40 s, or 2 or 4 makings, and he is near (src/worlds/first-words-town.ts:197-199). The chooser's `now` is playT.",
+    "earliest": "0:20",
+    "latest": "No new ask from Mira setting out until the page is given, nor once her last line hangs",
+    "heldBy": "The chooser's `hush` on due() (src/kit/who-answers.ts:129-130)"
+   },
+   {
+    "event": "Mira leaves the rail",
+    "trigger": "The first of these. (a) He says her name (callName, src/city/mira-welcome.ts:129). (b) Lull: 22 s since his last making, letter or use of the wheel, or since control, and he is standing still. (c) playT > 84 and 3 s since his last making. (d) playT > 110.",
+    "earliest": "0:22 by a lull; sooner only by her name",
+    "latest": "1:50",
+    "heldBy": "(b) and (c) only: the first making's shot (play.makingShot), letters changing on the line, an open wheel, and 12 s after a row of pieces, an ask or an answer. An ignored ask stops holding after those 12 s."
+   },
+   {
+    "event": "Her line hangs beside him: the word game",
+    "trigger": "She has reached him, about 11 s after setting out, his line is empty and the wheel is shut; or 12 s of waiting for that have passed (mira-welcome.ts:199, with the wheel added).",
+    "earliest": "about 0:15 if he called her at once; about 0:33 by a lull",
+    "latest": "about 2:13",
+    "heldBy": "The Warden is held from her setting out. Her patience is 17 s, then 16 s, and it stops only while the text is changing: letters untouched for 8 s count as silence."
+   },
+   {
+    "event": "The wind takes her page",
+    "trigger": "The end of the word game, inside her scene (mira-welcome.ts:222). The play's own release at 60 or 100 s runs only when she cannot (her model is not ready by 110 s).",
+    "earliest": "about 20 s after her line hangs",
+    "latest": "about 3:05",
+    "heldBy": "`keeps`, true from the start of the run until this moment"
+   },
+   {
+    "event": "The page is caught",
+    "trigger": "Something he made catches it, as now. Otherwise, 20 s after his last try (a making, or a letter changing), or 45 s in all, the nearest thing that fits a catch rule takes it with reach ignored; if none fits, the nearest thing standing; if nothing stands, it comes down into her hands.",
+    "earliest": "about 6 s after it blows",
+    "latest": "about 49 s after it blows",
+    "heldBy": "The Warden is held here too (MI1's build copy lets go at this point)"
+   },
+   {
+    "event": "The page read, the quiet, the page given",
+    "trigger": "The catch. MI1's scene as written, about 36 s. After the giving the floor is free: the town may ask again and he plays.",
+    "earliest": "about 1:15",
+    "latest": "about 4:30",
+    "heldBy": "If he has been more than 5.5 m from her for 10 s she stops following. The word game ends at once and the wind takes the page. After the catch she comes to him once; if he is still away, she skips the reading and the quiet."
+   },
+   {
+    "event": "Her last line hangs: 'one very patient …'",
+    "trigger": "The page is given, and own >= 45 or he has made nothing at all. `own` counts the seconds since his own first making in which Mira does not hold the floor. Her makings are not his.",
+    "earliest": "about 1:35, if he called her in the first seconds; usually 2:10 to 3:15",
+    "latest": "4:00, or as soon as the page is given if that is later",
+    "heldBy": "An open wheel, and 12 s after a row, an ask or an answer. From playT 240 neither these nor `own` holds it."
+   },
+   {
+    "event": "The Warden comes, in the middle of a making",
+    "trigger": "Her last line is fully written, and the first of these. (a) 3 letters on a line that has been empty at some moment since then. (b) A making begun since then, by the line or the wheel, .3 s into its growth. (c) 14 s with no letter and no making: she starts the word herself, and he comes 1.2 s into her writing. If the player has made nothing of his own yet, (a) and (b) do not call him: the word lands whole, her line comes down, and it hangs again once `own` reaches 45.",
+    "earliest": "about 1:38, if he called her in the first seconds; usually 2:25 to 3:20",
+    "latest": "5:30: playT > 330, tested before and outside every hold",
+    "heldBy": "Nothing once her line is written, except the first-word rule. Before that, only Mira's part."
+   },
+   {
+    "event": "The cut, and the end of the morning",
+    "trigger": "come(). It first calls welcome.release(line text). Her line, with his half word on its end, turns white and stays up for the scene's first 1.4 s ('stop'), then goes at the cut to 'come'. A thing still growing freezes white where it stands for the same 1.4 s. The scene then runs as it is, at least 62.6 s to control.",
+    "earliest": "about 1:38",
+    "latest": "5:30",
+    "heldBy": "nothing"
+   }
+  ],
+  "players": {
+   "talker": "All four walks are sums from one scripted run of Mira's scene (MI1) and CT1's hand-written mornings, so allow 10 to 20 s either way. 0:04 first thing. 0:31 the child asks for a dragon; settled 0:56. 1:06 the old woman keeps something. 1:17 the rider's dare; settled 1:37. That answer holds Mira for 12 s, so she sets out at 1:49. 2:00 her line hangs. 2:20 the page blows. 2:27 caught. About 3:03 the page is his, and her last line hangs at once, because his 45 s are long past. About 3:08 he is three letters into the next word when it stops. He has met two wants and the gift, and answering nobody cost him anything.",
+   "quiet": "Six plain things at about 0:06, 0:20, 0:34, 0:48, 1:02 and 1:16. One want is asked and perhaps answered. 1:24 Mira sets out in the pause after the sixth. 1:35 her line hangs and his plain word becomes a dozen tiny ones. About 2:03 the page blows. One of his things has it between 2:10 and 2:30. The page is given and the last line hangs between about 2:46 and 3:06. He takes a few seconds to begin, so the Warden comes between about 2:52 and 3:15. If he stops for 22 s earlier, Mira comes sooner, and the rest of his 45 s falls after the page is given.",
+   "idler": "0:04 the line is open and waiting. 0:22 Mira leaves the rail. 0:33 her line hangs. About 0:53 she fills it in herself: twelve tiny umbrellas. About 1:18 she begins the second and finishes it. About 1:25 the page blows. One of her own things has it between about 1:32 and 1:49. Between about 2:08 and 2:25 the page is his and her last line hangs. 14 s later she lifts her hand to finish it, and the Warden comes at about 2:25 to 2:42; the half word that goes white is hers. Control returns between about 3:28 and 3:45, in the shell, so his five minutes end there without her. Today he gets a page nobody can catch at 1:40, then nothing until 4:30. If he wakes at 2:20 and types on her line, that first word lands whole, he plays until about 3:05, the line hangs again, and his next making is the one that is cut.",
+   "rusher": "0:03 first thing, then one every 3 or 4 s. He never leaves a 3 s breath, so Mira sets out at 1:50. About 2:01 she is beside him. Her line hangs the moment his own is empty, 2:13 at the latest, and his next word lands in it. The page blows between about 2:20 and 2:32, and something already standing has it 7 s later. He may type through the reading and the quiet; nothing is refused. Her last line hangs between about 3:05 and 3:17. The sentence he is in finishes, and the third letter of the next one brings the Warden between about 3:08 and 3:20. Today he gets about 1:30. The fastest possible morning belongs to somebody who makes a thing and calls Mira's name in the first five seconds: about 1:38."
+  },
+  "data": "// src/worlds/first-words-run.ts, in FIRST_RUN, in place of `come` (after SP1: first-words-run-morning.ts)\n\n  /** the morning's clock: s of play (playT) from the film's hand-over. His own time, then Mira, then the Warden */\n  morning: {\n    /** Mira leaves the rail: he says her name; or `lull` s with nothing made, typed or arranged, once he stands still;\n     *  or from `after` s, `breath` s after his last making; or at `latest` s whatever he is doing.\n     *  Until the town's wants are wired (CT1): after 50, latest 75 */\n    mira: { lull: 22, after: 84, breath: 3, latest: 110 },\n    /** in the middle of something: so long after a row of pieces, an ask or an answer. Keeps Mira at the rail (not past\n     *  `mira.latest`) and her last line down (not past `come.free`) */\n    amid: 12,\n    /** letters left untouched so long are not somebody typing */\n    stale: 8,\n    /** her page in the wind: the nearest thing has it `idle` s after his last try, or after `most` s */\n    chase: { idle: 20, most: 45 },\n    /** her last line waits until he has had so long with the power, from his own first making, while she does not have the floor */\n    own: 45,\n  },\n  /** he comes on her last line: at the `typed`th letter of a new sentence; or `half` s into a thing's growing; or, after\n   *  `silence` s of neither, `into` s after she starts the word herself. From `free` s only her own scene keeps that line\n   *  back; at `last` s he comes whatever is happening */\n  come: { typed: 3, half: .3, silence: 14, into: 1.2, free: 240, last: 330 },\n\n  // unchanged: start, far (after: 50), stage, shots, steps\n\n// src/worlds/first-words-mira.ts, MIRA_TIMES: `made`, `after`, `alone` go (the run says when). One is added:\n//   away: 10,   // s he has been past `follow` m from her: she stops following and shortens her part\n//   (walk, patience 17, patience2 16, follow, follows, quiet 8.5, hears: unchanged)\n// src/worlds/first-words-play.ts, PLAY_PAGE.loose: unchanged, used only when Mira cannot come. Then \"the page is given\"\n//   means it was caught and playT > mira.latest; the rest of `come` reads the same, without her line.\n\n// src/run/morning.ts: no scene in it, so the four players can be run through it as a table\ninterface MorningFacts {\n  playT: number;\n  firstMade: number | null; sinceMade: number;      // his own makings only; hers never count\n  growing: number | null;                           // s since his newest making began, if begun after the line hung\n  letters: number; sinceLetter: number; freshLine: boolean;   // freshLine: empty at some moment since her last line was written\n  still: boolean; shot: boolean;                    // he stands still; the first making's shot is on\n  wheelOpen: boolean; rowAt: number; askedAt: number; answeredAt: number;\n  mira: { ready: boolean; called: boolean; on: boolean; floor: boolean; given: boolean; hung: number | null; writing: number | null };\n}\n// tick(dt, facts) => { miraMayGo: boolean; mayHang: boolean; come: null | 'letters' | 'half' | 'silence' | 'last'; holding: string | null }",
+  "forEach": [
+   {
+    "task": "CT1",
+    "means": "The town has the first 84 to 110 s to itself, and answering somebody no longer ends the morning; it asks nothing new from the moment Mira sets out until the page is given, nor once her last line hangs, and while she has the floor its people answer with gestures only. Give the run `askedAt` and `answeredAt` in place of `town.busy`, use the chooser's own `hush`, and let an ask nobody answers go with drop() after about 40 s of unhushed time, so an ignored want holds nobody."
+   },
+   {
+    "task": "JN1",
+    "means": "A pair is one more making and never brings the Warden before Mira's last line, and an open wheel or a row made in the last 12 s keeps both Mira and that last line back (up to 1:50 and 4:00), so the pair can be turned round. Report `rowAt` from makeRow, and when a joined row is his answer to Mira it stays as he made it: her 'smaller' and 'many' (src/city/mira-welcome.ts:205) are skipped."
+   },
+   {
+    "task": "MI1",
+    "means": "The run now says when she sets out (`made`, `after` and `alone` leave her data) and when her last line may hang, and the Warden is held for the whole of her part, the chase included. Her scene needs an end to the chase, a stale-letter rule, the short form when he walks away, the page kept from the start of the run, the 7 s wait at the last line removed, and a release(text) that puts his half word on her line and holds it white until the cut."
+   },
+   {
+    "task": "LW1",
+    "means": "The ride takes no time from the morning: it stays after the seal and before the Gate, where its own brief and notes put it, and in the morning the wall is only seen and talked about. Its test switch (?wallride=1) must keep the morning's tick from running, and nothing else here touches it."
+   },
+   {
+    "task": "WK1",
+    "means": "A new word is a making like any other and moves no clock, so add as many as you like. Where a word earns a remark from Zip, his line goes first and the town's reply follows it; while Mira has the floor the remark is dropped, not saved up."
+   },
+   {
+    "task": "PL1",
+    "means": "The play needs one new act, bringPage(), which gives the loose page to the nearest thing and then plays your three-beat catch, with a small path for when nothing stands, because caught() now assumes a catcher (src/city/play.ts:951-952). settle() (play.ts:1022-1028) must leave a thing that is still growing frozen and white where it stands until the scene's first cut, or the half-formed making shrinks away unseen."
+   },
+   {
+    "task": "SP1",
+    "means": "src/run/morning.ts becomes a function without a scene that takes the facts and answers whether Mira may go, whether her line may hang and whether he comes; it can be written now and imported by first-run.ts, then stay put when the split lands. `pageMayLoose` is Mira's `keeps`, `wardenMayCome` is asked only below `last`, and the 330 s test stands outside every hook."
+   }
+  ],
+  "codeChanges": [
+   "Paths are under E:/Projects/VibeLearn/experiments/bellweather-arcade. I read these lines on 23 December except where a change says otherwise; other workers are moving them. One person should make all the first-run.ts edits: MI1 is already named first owner of src/run/morning.ts (E:/Projects/VibeLearn/docs/briefs/task-SP1.md:40).",
+   "Order of landing: (1) src/run/morning.ts and its data, with the four players run as a table; (2) the play.ts pieces; (3) Mira's scene and the run's wiring, with mira.after 50 and latest 75; (4) CT1, and the numbers back to 84 and 110. JN1 can land at any point after (2).",
+   "src/worlds/first-words-run.ts:51-52: replace `come` and add `morning`. Its comment should not credit 90 s to Desmic; the readers found it listed as the supervisor's own (E:/Projects/VibeLearn/docs/STATE.md:127, 130).",
+   "src/first-run.ts:687-692: gather the facts, call the clock, and test `last` first and on its own. src/first-run.ts:667: `thingsAt` goes. That count is what brings him today with nobody typing.",
+   "src/first-run.ts:269, come(): call `welcome?.release(lineText)` first and keep the half word it returns. At 'stop' (first-run.ts:175) `typed` stays as now when the line is open, and otherwise takes that half word. Then 'drain' (first-run.ts:214-215) and lose() (src/city/play.ts:980-986) whiten the cut word for the silent player too, instead of Mira's umbrella. come() gets no hold, so ?run=warden (first-run.ts:678) and the debug handle still work.",
+   "Whose making it is: Mira's own makings go through the same play.say and reach onSaid (src/city/mira-welcome.ts:204, 218; src/city/play.ts:127), and her mySaid counts them as his (mira-welcome.ts:141). Set a flag round her two say0 calls and leave those makings out of `firstMade`, `sinceMade` and `growing`.",
+   "src/city/mira-welcome.ts:253: the start test becomes the clock's `miraMayGo`, keeping play.phase and who.ready. callName (129) sets `called` where it now raises `made`.",
+   "src/city/mira-welcome.ts:248: `keeps` is true from the start of the run until the letter blows, and false if she is not ready at mira.latest. Otherwise play.ts:1607 looses the page at 60 or 100 s, before she has left the rail.",
+   "src/city/mira-welcome.ts:183 and 199: letters count as typing only if the text changed within `stale` s; 199 also waits for the wheel to shut. Today a half-typed word left standing stops her patience for ever.",
+   "src/city/mira-welcome.ts:186 and 228: past `away` s she stops following. The word game goes straight to the wind; after the catch she makes one approach, not three, and skips 233-237 if he is still away.",
+   "src/city/mira-welcome.ts:205: skip 'smaller' and 'many' when his answer was a joined row.",
+   "src/city/mira-welcome.ts:224-225: the Warden's hold stays on through the chase, and `while (!caught) yield` becomes a wait with the chase limits, then play.bringPage().",
+   "src/city/mira-welcome.ts:239-241: after the page is given, let the floor go, stay near and wait for `mayHang`; then write the line, set `hung`, and drop the 7 s wait. Add taking the line down and hanging it again (the first-word rule), and her starting the word after `silence`. Her own word is only air.add; nothing is made.",
+   "src/city/mira-welcome.ts:262-268, release(text): add his letters to her line in his colour, whiten, hold it for the 1.4 s of 'stop' and drop it at the cut. Today it whitens and fades over 1.8 s from the start.",
+   "src/city/play.ts: bringPage() beside checkPage (868-885); caught() (951) able to run without a catcher; loosePage(from) (858) as MI1's patch has it; settle() (1022-1028) leaves a growing newest thing white in place until step 'come', then moves it aside; `rowAt` noted in the row's making (about 1494-1506).",
+   "Whether the wheel is open is already known in src/city/pieces-place.ts (wheel.isOpen, exposed through `wheel` at 267). I did not check how the run would reach it through the play.",
+   "src/city/town-life.ts (CT1; the readers found no such file yet): made() already returns `want` when an open want is answered, and due() returns the turn that opens one (src/kit/who-answers.ts:126, 143-146), so `answeredAt` and `askedAt` need no change in the kit. The play's random town() lines (play.ts:534) stay off while the town's life is on.",
+   "One order of voices, set by the run: Zip's own line, Mira, the town's reply to what was just made, anything unasked. MI1's swap of guide.bark (mira-welcome.ts:143-144) can stay as the backstop for the first landing.",
+   "src/first-run.ts:741, the debug handle: add own, holding, when the last line hung, and why he came. A play-test then shows what each player really got.",
+   "Not opened by me, from the facts and designs: tools/probes/mi1-wire.py:17-18 puts today's limit behind `busy`, so its version of the test should not land; tools/wholerun.mjs:31, tools/probes/fx1-wholerun23.mjs:65 and tools/probes/mi1-logic.mjs expect the old times."
+  ],
+  "tookFrom": "The winner is 'Her line is the fuse', chosen by both judges: the order, the Warden on her last line, her finishing it for a silent player, and 22, 84, 110, 14 and 330 s. From 'His own time first': the `own` clock, now one number (45) that also does the work of the winner's 116 s floor and the other design's fixed 30 s of free play; the sentence in hand is always finished; a row holds for 12 s; wants are judged by when they were asked or answered; one order of voices; the reason he came in the debug handle; and a lower first number until the town lands. From 'Company for the quiet': the clock as a function with no scene, run as a table; the chase that ends 20 s after his last try or at 45 s; Mira coming to an idle player only once he stands still; joined rows left whole; and ignored asks let go.\n\nMended from the judges' lists:\n- The cut now has a picture: white and held for 1.4 s before settle() moves anything.\n- The silent player's cut word is carried through to the drain.\n- Mira's makings never count as his.\n- He can walk away from her, and her scene shortens.\n- Letters already on the line cannot call the Warden.\n\nDropped to stay small: the separate earliest time, the standing-near trigger, the count of things made, separate holds for asks, answers and rows, and the shorter second wait. A correction to the question: the ride has no share of the morning in its own brief or notes, and the readers found no quotation of the owner naming 90 s. The wish behind it is kept, since the shortest morning I can add up is about 98 s.",
+  "leftOpen": [
+   "Every length is a sum from one scripted run and hand-written steps. After the first blind run change these first, one at a time: `after` (84) if the first stretch runs dry, `lull` (22) if quiet testers feel hurried, `own` (45) if the loss comes too soon after Mira.",
+   "The 36 s or so of page returned, read, quiet and given is the longest stretch with little for a maker to do, and it comes just before the climax. I left it as MI1 wrote it; it should be cut against real footage, not by the clock.",
+   "The far pale figure stays at 50 s, so he now stands there for about two minutes. Showing him first as the wind takes the page may be better, but nobody has checked whether any view faces him then. That needs a look on the RTX.",
+   "The cut itself has not been seen: whether the player's lens has her line or the half-grown thing in view during the 1.4 s of 'stop', and how a thing frozen .3 s into its growth looks. On a phone a tapped word may be the usual case, so design that one first.",
+   "Three letters is a guess.",
+   "The page being taken by the nearest thing may look like the game playing for him. The path where nothing stands and it comes down into her hands is new and undesigned.",
+   "I did not settle whether Mira's own umbrellas catch the page unaided. The clock works either way.",
+   "Someone who has put the phone down is treated like someone watching, and may come back to the shell. Only the pause menu and a hidden tab stop the clock.",
+   "What the shell offers a player who still does nothing after the loss is outside this clock and undecided.",
+   "Nearly everyone meets the Warden at about three minutes, so what a player does changes the order and content of his morning more than its length. A second playing will know the moment.",
+   "The kept gift shown again 40 s later will often be missed once Mira has set out. Whether to shorten that wait or save it for after the loss is CT1's choice.",
+   "I did not look at how her opening his say line (mira-welcome.ts:184) behaves with a phone keyboard at 844x390, where it could cover her face.",
+   "I did not check whether the page's own clock in play.ts (freeT) starts exactly with playT. It matters only when Mira cannot come."
+  ]
+ },
+ "refuted": {
+  "breaks": [
+   {
+    "what": "After Mira's part, answering a townsperson still ends the morning, and most players get no free time after the page is given. The clock says both 'after the giving the floor is free: the town may ask again and he plays' and 'her last line hangs at once, because his 45 s are long past'. For the talker and the rusher, whose `own` is well past 45, that free time is zero seconds.",
+    "scenario": "Case A (a want opened late): the rider dares him at 1:36. `amid` holds Mira 12 s and she sets out at 1:48. While she has the floor the chooser gives no want replies: `open && !o.hush` is false. The page is given about 3:02 and the line hangs at once. His third letter of 'kite', meant for the rider, brings the Warden.\nCase B (a want opened after the page, by a player short of `own`): page given 1:52, the child asks 1:54, the 12 s hold ends 2:06, the line hangs, and he types 'dragon'. He is cut at 'dra', in the middle of answering her.\nCT1's own table needs 25 s from ask to settled for the talkative player (0:31 to 0:56) and 56 s for the quiet one (0:26 to 1:22). Twelve seconds covers neither. CT1's 'he is by the old woman again' beat (2:56 to 3:07) cannot happen either.",
+    "where": "src/kit/who-answers.ts:107 (no want reply under hush) and :130 (due silent under hush); src/city/mira-welcome.ts:239-241 (page given, then straight to the last line); data `amid: 12`; quality/ct1/mornings.txt:22-33, 51-58, 69-82",
+    "weight": "Heavy. It is the complaint CT1 raised ('answering an ask is what ends the morning'), moved later rather than solved.",
+    "mend": "Two numbers. (1) After the page is given, her line waits at least 20 s whatever `own` says, still capped by `free` 240. (2) An open want that he has answered at least once, or that was asked less than 30 s ago, holds the line until it is settled or dropped, under the same 240 cap. Also have the run call drop() on any want still open when Mira's line first hangs, so no dead want survives her scene."
+   },
+   {
+    "what": "The 22 s lull gives the quiet player to Mira before the town has spoken. 'The town has the first 84 to 110 s to itself' is true only for players who never pause for 22 s. The decision's 'quiet' walk uses gaps of 14 s, so it never tests this.",
+    "scenario": "CT1's own quiet player 'stands and looks for a long time first' and says his first word at 0:34. Under this clock Mira leaves the rail at 0:22, four seconds before the child may ask by time (26 s), and `hush` on due() then silences every ask until the page is given. By my sum that is about 1:50. His next gap, 0:34 to 1:04, is 30 s and would also trip the lull.\nJN1 is hit the same way. Pictures are gathered by standing still and looking, so a player gathering for 22 s with no making, letter or wheel counts as idle, and Mira comes before he has two pieces.",
+    "where": "Data `mira.lull: 22`; src/worlds/first-words-town.ts:197 (child from 26 s or 2 makings) and :199 (garden 20 s, but chatA stands at z -10.9, src/worlds/bellweather-folk.ts:17, far outside its 6 m from the start mark); child at 2.48, 4.34 (src/worlds/first-words-court-acting.ts:240); quality/ct1/mornings.txt:66-82; src/city/pieces-place.ts:311 (gather only while still)",
+    "weight": "Heavy for CT1, middling for JN1. The slow, looking player is the one the town was written for.",
+    "mend": "Do not let the lull fire before about 0:45, and make it 30 s rather than 22. Count a picture gathered, a townsperson's unasked turn and an ask as activity. The idler still has company meanwhile: the baker may speak from 9 s if she is near, and the child from 26 s. His Warden comes about 25 s later, which costs nothing."
+   },
+   {
+    "what": "'Silence' after her last line means only 'no letter and no making', so a player busy with something else is treated as doing nothing, and the Warden comes on him in 14 s.",
+    "scenario": "(a) The line hangs at 2:40. He opens the wheel at 2:42 and turns it and sets out a row until 2:55. At 2:54 Mira starts the word for him and the Warden comes at 2:55. The scene shuts the wheel and his row is lost unmade.\n(b) He is on a ride (9 s), during which the say line cannot open at all, and more than half the 14 s passes while he cannot type.\n(c) He walks off to a townsperson and the court's lens comes in on them. 14 s later the Warden cuts into that moment. Mira is starting the word at her own head, perhaps 15 m away, where he cannot see it.\nThe clock says of this row 'held by nothing once her line is written', yet MorningFacts already carries `wheelOpen` and `still`.",
+    "where": "Data `silence: 14`; src/city/pieces-place.ts:310 (a scene closes the wheel) and :194 (opening the wheel closes the line); src/dream/dream.ts:115 (no line while riding or with the wheel busy); src/worlds/first-words-play.ts:95 (rideSecs 9); src/city/mira-welcome.ts:258 (the line hangs over Mira once the stage is 'last')",
+    "weight": "Heavy for wheel players, middling for walkers. It also goes against docs/PLAY-FIRST.md:168, 'Composing is never timed.'",
+    "mend": "Run the silence count only while he stands still within about 6 m of her, with the wheel shut, not riding, and no townsperson's close lens on. Otherwise it waits. `last` at 330 already ends every hold, so this cannot stay open for ever."
+   },
+   {
+    "what": "Hushing the town to 'gestures only' spends its best lines without anyone hearing them, and lets the old woman carry off something made for Mira's game.",
+    "scenario": "During the word game he answers with something odd. Under `hush` the chooser still picks 'odd-new' (`once: true`), counts it as said and returns no words, so the glass man's 'That's new.' is never heard in that playthrough.\nWorse, from the fourth thing made the old woman takes any small thing within 4.2 m of her ('gift-any'). If he starts Mira's second line with 'lamp', she can take the lamp while its mother is landing, and 'And what are you for?' is lost for good.\nMira's own makings also reach play.onMade, so they raise the chooser's count towards the 2 and 4 makings that open wants.",
+    "where": "src/kit/who-answers.ts:103 (count), :106-109 (gift chosen with no regard to hush), :121-123 (`said` and `kept` recorded although hushed); src/worlds/first-words-town.ts:106-110, 127-129; src/city/play.ts:533",
+    "weight": "Middling. It quietly removes CT1's one-time moments for most players.",
+    "mend": "In made(), when `hush` is on, skip replies marked `once` or `keeps`. Do not pass Mira's own makings to the chooser, using the same flag the decision already sets round her two say0 calls."
+   },
+   {
+    "what": "The guard that lets the sentence he is in finish is undone by the second trigger.",
+    "scenario": "The rusher is half way through 'giant purple boat' as her line finishes writing at 3:07. Trigger (a) rightly ignores those letters, because the line has not been empty since. He presses Enter at 3:09. That is 'a making begun since then', so (b) brings the Warden .3 s into its growth. The walk says 'the sentence he is in finishes, and the third letter of the next one brings the Warden'. It does not.",
+    "where": "Decision, row 'The Warden comes', (a) `freshLine` against (b) `growing`; src/city/play.ts:274 (.55 s growth)",
+    "weight": "Light. A half-grown thing going white is a good picture. But the text and the rule disagree, and the table test of four players will fail or be written to the wrong one.",
+    "mend": "Choose one. The smallest is to keep (b) and correct the rusher's walk: his sentence is said and stops half grown. If it should land whole, give `growing` only to makings whose line was empty after hers was written, or that came from the wheel."
+   },
+   {
+    "what": "On a phone he is never cut three letters in. The words over his ring go on the line whole.",
+    "scenario": "On touch the line opens without a keyboard and he taps words from the fan. One tap puts 'kite' on the line, the letter count goes from 0 to 4 in one frame, and the Warden comes with a complete word standing. The same happens with the microphone, which sets whole words. Nothing stops half-formed, which is the picture the last line was built for. The owner reviews on two phones.",
+    "where": "src/city/play.ts:1422-1426 (setText with the whole word); src/dream/dream.ts:120 (`noKeys` on touch) and :162 (heard words); data `typed: 3`",
+    "weight": "Middling. The morning still ends, but its closing image is missing for touch players.",
+    "mend": "When the letters arrive as a whole word, let the first three appear on her line and the rest never come: release() takes the first `typed` letters of the last word. Or let whole-word taps wait for trigger (b), so the thing stops half grown. Say which in the data."
+   },
+   {
+    "what": "The path for when Mira cannot come has no end to the chase and no lock on who owns the page.",
+    "scenario": "Her model is not ready at 1:50. `keeps` goes false and the play looses the page at once, since its own clock is past 100 s. The new chase limits (20 s and 45 s) live in Mira's scene, which is not running. An idle player has made nothing, so nothing can catch the page. 'The page is given' then means caught, so the Warden waits for 330: about 3 min 40 s of nothing, close to the fault being mended.\nIf her model becomes ready at 1:52, miraMayGo is still true and she sets out to hang a line while the page is already in the wind.",
+    "where": "src/city/mira-welcome.ts:224-225 (chase inside her scene), :253 (who.ready) and :222-223; src/city/play.ts:1607 and :868-885 (only a made thing catches)",
+    "weight": "Middling. It should be rare, but it is a loading fault that falls on slow machines.",
+    "mend": "Put the chase limits in the clock (src/run/morning.ts), which calls bringPage() whoever loosed the page. Latch the choice once at `mira.latest`: if she is not ready then, she does not come this morning. In that path skip the 'she starts the word' step and let 14 s of silence bring him directly."
+   },
+   {
+    "what": "`own: 45` counts seconds, but the decision calls it '45 s of making'. A slow player can lose the power after one or two makings of his own.",
+    "scenario": "He makes a bird at 0:04, watches it, and stands thinking. The lull brings Mira at 0:26 and her line hangs at 0:37, so `own` is already 33 s. With the chase counted he has about 40 s when the page is given near 1:50, and the last line hangs a few seconds later. The next word he starts is cut. Outside Mira's game he has made one thing: no 'bigger', no 'many', no ride.\nAstra's note was that the lost lesson is 'trying several things and then feeling their absence', and the play page wants three acts he will miss.",
+    "where": "Data `own: 45`; docs/PLAY-FIRST.md:93-99; TASK-AV2-NOTES.md:62 (quoted from the facts, not reopened)",
+    "weight": "Middling. It thins the loss for exactly the slower players.",
+    "mend": "Let `own` be met by 45 s and at least 4 makings or acts of his own, capped by `free` 240 so nobody is kept waiting. A player who has made nothing still passes at once, as now."
+   },
+   {
+    "what": "The stated earliest times contradict the `own` rule.",
+    "scenario": "First making at 0:03 and Mira called at 0:04. Her line hangs about 0:15 (`own` = 12), the page blows about 0:35, is caught about 0:42 and given about 1:18. If the chase counts as his time, `own` is about 19 and needs 26 s more, so the last line hangs about 1:44 and the Warden comes about 1:48. If the chase is hers it is about 1:51 and 1:55. The decision says 1:35 and 1:38. It never says whether 'holds the floor' includes her walk or the chase.",
+    "where": "Decision: 'Her last line hangs … earliest about 1:35' and 'never before about 1:38' against `own: 45`; src/city/mira-welcome.ts:201, 224, 227 (busy is on from the hanging to the wind, and from the catch on)",
+    "weight": "Light in play, since the error is on the safe side. It matters because these figures are to become the table test.",
+    "mend": "Define `mira.floor` in one line (from her line hanging to the wind, and from the catch to the page given) and restate the earliest as about 1:45."
+   },
+   {
+    "what": "The first-word rule, trigger (b) and the silence test never say whether an act counts as a making.",
+    "scenario": "An idler has only Mira's umbrellas standing. He wakes at 2:20, opens the line, and the fan offers 'bigger', 'many' and 'ride' because things stand near him. He taps 'bigger' and her umbrella swells. Nothing new was made, so `firstMade` stays null and the next word also 'lands whole'. While he plays only with acts, neither (a) nor (b) ever calls the Warden and each letter resets the silence, so he comes only at 5:30. The same goes for a player who only says 'hello'.",
+    "where": "src/city/play.ts:1366 (fan offers the acts), :141-142 (acts make nothing new), :533-534 (onMade and madeCount only for new things)",
+    "weight": "Light. 5:30 bounds it and he is playing.",
+    "mend": "Set `firstMade` and `sinceMade` on the first accepted line, act or making, that is his. Let an act begun by the wheel count for (b) as well."
+   },
+   {
+    "what": "Two people can still talk at once, or one is cut off mid-exchange, as Mira arrives. The order of voices ranks them but does not make her wait.",
+    "scenario": "She sets out at 1:49 and walks about 11 s. At 1:58 he makes something odd near the rose growers. Their exchange runs 'Not mine.' at .6 s, 'Not mine.' at 1.4 s and '…Could be mine.' at 4 s. She arrives at 2:00 and turns the hush on. The swapped bark returns 0 for everyone else, so the last line, the joke, never sounds and she says 'I'm Mira' over the gap. The 12 s hold protects an answer only before she leaves the rail.",
+    "where": "src/city/mira-welcome.ts:199-202 (waits for the line, not for voices) and :143 (drops, does not delay); src/worlds/first-words-town.ts:85-86",
+    "weight": "Light to middling.",
+    "mend": "Before her line hangs, let her also wait up to 4 s for the last scheduled reply to finish, as she already does for Zip at mira-welcome.ts:227. Take no new spoken reply once she is within about 3 m of him."
+   }
+  ],
+  "holds": [
+   "No hold is endless as designed. The 330 s test stands first and outside every hook, playT grows on every frame of phase 'play' (src/first-run.ts:687-688), and come() tests only the phase (first-run.ts:269). A half-typed word, a wheel left open or an ignored want can delay him, but not for ever.",
+   "The two endless waits in MI1's copy are real and rightly named: `while (!caught) yield` (src/city/mira-welcome.ts:225) and patience that stops while any text stands on the line (:183). The chase limit and the 8 s stale-letter rule close both.",
+   "Dropping `thingsAt` is right. Today anything still standing that was made between the catch and 90 s brings the Warden on the first frame after 90 s with nobody typing (src/first-run.ts:667, 691).",
+   "Holding the Warden through the chase, and giving Mira the page from the start of the run, are both needed. `keeps` is false until she sets out (mira-welcome.ts:248), so the play could loose the page at 60 s or 100 s (src/city/play.ts:1607).",
+   "Marking Mira's own makings as not his is necessary. Her say0 calls reach onSaid while viaSay is false, so mySaid counts them (mira-welcome.ts:140-141, 204, 218).",
+   "The half word can go white at the drain, for the silent player too. The run uses the raw say line, whose open() has no gate (src/dream/dream.ts:391, src/kit/say-line.ts:150), so reopening it in the scene works, and lose() then whitens the line, not the newest thing (src/city/play.ts:980-994).",
+   "The notes on settle() and caught() are correct. settle() clears the growth and shrinks everything at once (play.ts:1022-1028), and caught() assumes a catcher (play.ts:952).",
+   "For players who keep making things, JN1 gets real room. A pair and its reverse fit before 1:50, and neither can bring the Warden before her last line. The wheel hold is bounded at 1:50, 12 s and 4:00.",
+   "LW1 is rightly left out of the morning. Its place is after the seal, and I found nothing here that touches it.",
+   "The idler is far better served than today: company, a page that is caught, and a loss that means something, in place of nothing from 1:40 to 4:30.",
+   "It does not turn the owner's words into a rule. The 90 s is the supervisor's own number (docs/STATE.md:127, 130), and taking his name off it is right. What remains is timing data, not limits on what may be written.",
+   "A clock with no scene in it, fed plain facts, suits the code, and one owner for first-run.ts is sensible. Neither src/run/ nor src/city/town-life.ts exists yet."
+  ],
+  "verdict": "The decision stands in its shape and should be kept: his own time, then Mira, then the Warden on her last line, with one hard end at 5:30. I found no way for the Warden never to come.\n\nIt is not ready to build as numbered. Three things need mending first:\n1. After the page is given, leave at least 20 s, and let a live want hold her line. Otherwise answering a townsperson still ends the morning.\n2. Do not let the lull bring Mira before about 0:45. At 22 s, CT1's own quiet player loses the town.\n3. Count silence only when he is truly doing nothing: standing near her, wheel shut, not riding, not with a townsperson.\n\nNext come the once-only town lines spent under hush, the phone player's whole-word tap, the path where Mira's model is not ready, and `own` counting seconds without makings. The rest are corrections to the text or the table.\n\nMost mends are a number or a condition in the clock or its data. The others are small edits in the chooser, Mira's scene and her release(). They move the usual Warden later by up to about 20 to 30 s, still inside the play page's four to five minutes.\n\nAll of this is from reading. I ran nothing, my times are sums, and other workers are editing these files."
+ }
+}
