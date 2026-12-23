@@ -710,6 +710,8 @@ export const OA_RETIRE = {
     // (third pass) the promenade's round green shrub in the rail's clear stretch (the lean spot: OA_RAIL.lean)
     { x: [6.9, 8.5], y: [.15, 1.7], z: [-1.9, -.1], why: 'the shrub at the lean spot' },
   ] as { x: [number, number]; y: [number, number]; z: [number, number]; why: string; color?: string }[],
+  /** (task WL1, WL1-D1) the old green tree of the north-west bed (facade.ts bed(-5.8, -9.2)): its bark only, by its colour; cut when the great tree stands */
+  oldTree: { x: [-9.8, -1.8], y: [.4, 9], z: [-13.2, -5.2], color: '685c66', why: 'the old tree the great one replaces' } as { x: [number, number]; y: [number, number]; z: [number, number]; why: string; color?: string },
   /** the groups whose meshes are cut (by name; '' is the court's own root, the scene's first unnamed group) */
   roots: ['', 'painted-landmarks', 'painted-promenade'],
 };

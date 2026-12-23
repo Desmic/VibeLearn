@@ -109,6 +109,7 @@ export async function loadProp(name: string, base = '/props/'): Promise<T.Object
   if (!p) {
     const loader = loaderFor(), url = base + name + '.glb';
     p = loader.loadAsync(url).then(d => { ready.set(name, d.scene); return d.scene; }); props.set(name, p);
+    p.catch(() => props.delete(name));   // (task WL1) a failed one can be asked for again
   }
   return (await p).clone(true);
 }

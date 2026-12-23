@@ -72,6 +72,8 @@ export function buildTrap(o: {
         float edge = smoothstep(up - .05, up, y) * step(uK, .999);   // the closing edge, bright
         vec3 col = mix(vec3(.80,.90,.98), vec3(.98,.90,.97), sheen) + edge * .6 + vein * (.2 + felt * .5);
         col = mix(col, vec3(1., .80, .48) * (1. + .35 * run), vein * clamp(run * (.45 + .5 * toward) + toward * .55, 0., 1.));
+        // (task WL1, D1222-25) each strand has a soft violet edge, so the pale net reads on the pale rock and the bright west sky; it is lost on the dark, where the strand's own light does
+        float shade = smoothstep(wide * 2.6, wide * .8, f2 - f1) * (1. - vein) * (1. - inside); col = mix(col, vec3(.34, .24, .50), shade * .85); al = max(al, shade * .34);
         // the thin place's hem: the gathered strands, lit from the other side
         float hem = exp(-sd * sd / .006), halo = exp(-max(sd, 0.) / .34) * (1. - inside), ink = exp(-pow((sd - .3) / .2, 2.)) * smoothstep(0., .3, m.y + .05), warm = clamp(hem + halo * .75 + inside, 0., 1.);
         col = mix(col, vec3(1., .84, .56) * (1. + hem * (.15 + uStir * .5)), warm);

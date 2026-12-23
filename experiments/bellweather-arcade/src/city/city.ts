@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { loadProp } from '../kit/kit';
+import { again } from '../kit/again';   // (task WL1)
 import { specularBand } from '../kit/kit-pieces';
 import {
   CITY_FAMILIES, CITY_TERRACES, CITY_ISLES, CITY_LANDMARKS, CITY_LOTS, CITY_FOOTPRINT, CITY_HEIGHT, CITY_BRIDGES, CITY_LANES, CITY_KITES, CITY_DRONES,
@@ -255,7 +256,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   const streetsOn = genOn && gen.length === Object.keys(CITY_STREET_KIT).length && new URLSearchParams(location.search).get('citystreet') !== 'scripted';
   const streetMats = new Map<string, T.MeshStandardMaterial>();
   // (gensrgb=0, gengain=: look-dev, the albedo read as linear; its gain)
-  const genTex = (file: string, srgb = true) => loadPicture(`/city/tex/${file}.jpg`).then(t => { if (srgb && new URLSearchParams(location.search).get('gensrgb') !== '0') t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = tier === 'high' ? 16 : 4; return t; });
+  const genTex = (file: string, srgb = true) => again(() => loadPicture(`/city/tex/${file}.jpg`)) /* (task WL1) */.then(t => { if (srgb && new URLSearchParams(location.search).get('gensrgb') !== '0') t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = tier === 'high' ? 16 : 4; return t; });
   // (C2c) every map the generator gave, at the tier's sizes (CITY_GEN_TEX; High per model, `hi`); look-dev: gensize=a,n,mr,e (High's
   // sizes for every model), gennormal=0 (no normal map), genprobe=0 (no sky probe: the game's fixed environment), genmetal=k
   // (every model's metalness scale), genemit=0 (no lit windows)
@@ -304,9 +305,9 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     .catch(e => console.warn('[city] the textures of', n, 'did not load', e))));
   // the models are meshopt-compressed (authoring/city/meshopt_pack.mjs): their own loader, with three's decoder
   const genLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const genModels = Promise.all(gen.map(([n]) => genLoader.loadAsync(`/city/city-gen-${n}${tier === 'low' ? '-low' : ''}.glb`).then(d => [n, d.scene as T.Object3D] as const)));
+  const genModels = Promise.all(gen.map(([n]) => again(() => genLoader.loadAsync(`/city/city-gen-${n}${tier === 'low' ? '-low' : ''}.glb`)) /* (task WL1: one file failing once took the whole city) */.then(d => [n, d.scene as T.Object3D] as const)));
   // (C3) the streets' copies: the full mesh on High, the Low copy (40%) on Medium and Low (Medium's heroes keep their full mesh)
-  const streetModels = streetsOn && tier === 'medium' ? Promise.all(gen.map(([n]) => genLoader.loadAsync(`/city/city-gen-${n}-low.glb`).then(d => [n, d.scene as T.Object3D] as const))) : null;
+  const streetModels = streetsOn && tier === 'medium' ? Promise.all(gen.map(([n]) => again(() => genLoader.loadAsync(`/city/city-gen-${n}-low.glb`)) /* (task WL1) */.then(d => [n, d.scene as T.Object3D] as const))) : null;
   // (C2b) the generated rock isles (CITY_GEN_ISLES), free in the air (CITY_FREE_ISLES): their own material as the heroes', one
   // instanced draw per kind, (C2c) their full copy on High, the Low copy (40%) on Medium and Low; `cityisle=scripted` gives the rock family's pieces back in their places (an A/B)
   const isleOn = new URLSearchParams(location.search).get('cityisle') !== 'scripted';
@@ -327,7 +328,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
   }
   const isleTexs = Promise.all(isleKinds.map(k => { const g = CITY_GEN_ISLES[k]; return genMaps(isleMats.get(k)!, g.tex, g.metal, g.gain, g.hi, false)
     .catch(e => console.warn('[city] the textures of', k, 'did not load', e)); }));
-  const isleModels = Promise.all(isleKinds.map(k => genLoader.loadAsync(`/city/city-gen-${k}${tier === 'high' ? '' : '-low'}.glb`).then(d => [k, d.scene as T.Object3D] as const)));
+  const isleModels = Promise.all(isleKinds.map(k => again(() => genLoader.loadAsync(`/city/city-gen-${k}${tier === 'high' ? '' : '-low'}.glb`)) /* (task WL1) */.then(d => [k, d.scene as T.Object3D] as const)));
   // (C2c) the sky probe (gen-probe.ts) for the generated materials: built from the sky mood's state once the renderer is known
   // (the scene's first render), rebuilt when the light changes; genprobe=0 leaves them on the game's fixed environment
   const probe = P.get('genprobe') !== '0' && paintedPath ? skyProbe([...genMats.values(), ...isleMats.values()] as T.MeshStandardMaterial[], CITY_GEN_LOOK.probe.intensity, 1, o.renderer ?? null) : null;   // (task LD1: the renderer, so its programs are asked for now)
@@ -346,7 +347,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
       AIR.cityAirP.value.set(st.cityAirFrom ?? L.air.from, -Math.log(1 - (st.cityAirPer30 ?? L.air.per30)) / 30, st.cityAirMax ?? L.air.max, st.cityAirSunPow ?? 4); AIR.cityAirOwn.value = 1; }
     else { if (fog) AIR.cityAir.value.copy(fog); AIR.cityAirOwn.value = 0; }
   };
-  const ready = Promise.all([tiles, genTexs, genModels, isleTexs, isleModels, streetModels, ...CITY_FAMILIES.map(f => loadProp('city-' + f, '/city/').then(m => [f, m] as const))]).then(([, , genLoaded, , isleLoaded, streetLoaded, ...models]) => {
+  const ready = Promise.all([tiles, genTexs, genModels, isleTexs, isleModels, streetModels, ...CITY_FAMILIES.map(f => again(() => loadProp('city-' + f, '/city/')) /* (task WL1) */.then(m => [f, m] as const))]).then(([, , genLoaded, , isleLoaded, streetLoaded, ...models]) => {
     // the pieces: per piece, its primitives (geometry in the piece's own space, the material slot's name)
     const pieces = new Map<string, { geo: T.BufferGeometry; mat: string }[]>();
     for (const [, m] of models) {

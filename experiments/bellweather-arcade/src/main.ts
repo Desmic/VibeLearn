@@ -1375,7 +1375,7 @@ renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();l
   const l=get('loading');l.hidden=false;l.dataset.held='1';l.style.textAlign='center';l.style.padding='24px';l.onclick=null;l.textContent='The browser paused the graphics for a moment. Bringing them back…';
   console.warn('[vl] webgl context lost');(l as any).__resume=!wasPaused;
   lostTimer=window.setTimeout(()=>{l.style.cursor='pointer';l.innerHTML='<p>The graphics didn\'t come back by themselves.</p><p>Your progress is saved.</p><p><button type="button">Reload the game</button></p>';l.onclick=()=>location.reload()},6000)});
-renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(lostTimer);const l=get('loading');l.hidden=true;delete l.dataset.held;l.onclick=null;
+renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(lostTimer);const l=get('loading');/* (task WL1, WL1-D3: lost and given back during the load, it opened the picture on a half-built city) */if(performance.getEntriesByName('vl:first frame').length)l.hidden=true;delete l.dataset.held;l.onclick=null;
   // three re-sends textures and buffers on its own; the sky's reflection was drawn on the GPU: draw it again
   try{scene.environment=outdoorReflection(renderer).texture}catch{/* reflections stay dark */}
   console.warn('[vl] webgl context restored after',Math.round(performance.now()-lostAt),'ms');if((l as any).__resume)pause(false);render()});
@@ -1492,6 +1492,9 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
 // materials (the city's sky probe gives its own an environment, the court repaints what came in, on timers), and the first
 // picture then built some forty programs one after another, up to a second each (20 s); asked for together the card builds them
 // side by side. Timers that are due run first; asked again until nothing new is wanted (12 s at most)
+// (task WL1, ZN1-D5) the first picture waits for the place itself: on a slow load the great tree, the isles and the hall came ten seconds and more
+// after it, and the player stood in a bare court. All in within 25 s; past that the game opens with what there is
+if(paintedStudy&&!paintedParams.get('capture'))await Promise.race([Promise.all([(city as any)?.ready,(window as any).__vlCourtPlace?.ready].map(p=>Promise.resolve(p).catch(()=>{}))),new Promise(r=>setTimeout(r,25000))]);
 if(paintedStudy&&post)for(let had=-1,until=performance.now()+12000;performance.now()<until;){await new Promise(r=>setTimeout(r,0));if(faders&&folkFade){adoptFaders(faders,scene,true);if(smoothFade)smoothFades(scene)}/* (task SM1: bodies that came in since the scan too) *//* (asked by task LD1: people's fading look, so its programs are asked for here too) */const prev=renderer.getRenderTarget(),n=()=>renderer.info.programs?.length??0;try{renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);if(n()===had){await job;break}had=n();await Promise.race([job,new Promise(r=>setTimeout(r,8000))])}catch{renderer.setRenderTarget(prev);break}}
 performance.mark('vl:linked');
 render();get('loading').hidden=true;gate?.open();warmZipFade();if(shadowWarmer)void shadowWarmer.warm().then(r=>{(window as any).__vlShadowWarm=r});

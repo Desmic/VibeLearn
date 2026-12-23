@@ -7,6 +7,7 @@ import { glyph, setHolo } from '../kit/holo';
 import { glowTexture } from '../kit/letter-creature';
 import { ghostsOf, readable, wordsOf, type Ghost } from '../kit/inward-rules';
 import { inwardRing, litWord, lockOfLight, viewAt, type LitWord, type LockOfLight } from '../kit/inward-ring';
+import { styledWater, WaterMask } from '../kit/styled-water'; import { QUIET_POOL_WATER } from '../worlds/first-words-water'; import { quality } from '../quality';   // (task WL1)
 import { INWARD, INWARD_WAY, INWARD_LINES, SEAL, type InwardSource } from '../worlds/first-words-inward';
 
 // The way after the gap (task PF3): a path to a quiet place by the water, where Zip looks inward (the ring, three locks,
@@ -169,13 +170,10 @@ export function buildInward(o: InwardOpts) {
   const rimM = lam('#efe2c8');
   const P = INWARD_WAY.pool, pc = new T.Vector3(P.at[0], g(), P.at[1]);
   const lip = new T.Mesh(new T.TorusGeometry(P.r + .1, .13, 10, 64), rimM); lip.rotation.x = Math.PI / 2; lip.scale.z = .55; lip.position.set(pc.x, g() + .03, pc.z); root.add(lip);
-  // the water: still, a little light moving on it
-  const waterMat = new T.ShaderMaterial({ transparent: true, uniforms: { uT: { value: 0 } },
-    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform float uT; varying vec2 vU;
-      void main(){ vec2 p = vU - .5; float r = length(p); float ring = sin(r * 60. - uT * 1.2) * .5 + .5; float glint = pow(max(0., sin(p.x * 23. + uT * .7) * sin(p.y * 19. - uT * .5)), 12.);
-        vec3 c = mix(vec3(.16,.42,.58), vec3(.05,.16,.3), smoothstep(0., .5, r)) + ring * .025 + glint * .5; gl_FragColor = vec4(c, .94); }` });
-  const water = new T.Mesh(new T.CircleGeometry(P.r, 64), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(pc.x, g() + .02, pc.z); root.add(water);
+  // the water: still, a little light moving on it (task WL1, D1222-54: the same water as the lily pool's, in the lake's teal; it had a shader of its own, slate blue)
+  const waterMask = new WaterMask(pc.x - P.r - .2, pc.x + P.r + .2, pc.z - P.r - .2, pc.z + P.r + .2, 24); waterMask.paintCircle(pc.x, pc.z, P.r * .92, P.r * .16);   // (task WL1)
+  const pond = styledWater({ geometry: new T.CircleGeometry(P.r, 64).rotateX(-Math.PI / 2).translate(pc.x, g() + .02, pc.z), mask: waterMask, look: QUIET_POOL_WATER, tier: quality().tier, y: g() + .02, rippleSpeed: .5, seed: 21 });   // (task WL1)
+  pond.mesh.name = 'inward-pool'; root.add(pond.mesh);   // (task WL1)
   const S = INWARD_WAY.seal;
   const beyond = new T.Group(); root.add(beyond); beyond.visible = false;
   {
@@ -362,7 +360,7 @@ export function buildInward(o: InwardOpts) {
     pushWord(w: string, kind: Heard['kind'] = 'heard') { push(w, kind); },
     flyGlyph, later, get busy() { return flying.length > 0 || timers.length > 0; },
     tick(dt: number) {
-      clock += dt; waterMat.uniforms.uT.value = clock;
+      clock += dt; pond.tick(dt); /* (task WL1) */
       for (const e of timers.filter(x => x.t <= clock)) { timers.splice(timers.indexOf(e), 1); e.fn(); }
       const z = o.zip(), dPool = Math.hypot(z.x - pc.x, z.z - pc.z);
       const want = api.active && ((!solved && dPool < INWARD.openWithin) || api.forceOpen);

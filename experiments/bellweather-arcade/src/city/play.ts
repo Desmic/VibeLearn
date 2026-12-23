@@ -201,8 +201,8 @@ export function buildPlay(o: PlayOpts) {
   /** the place for a thing of this size: what flies hangs over heads, what stands stands */
   const placeFor = (A: PlaceAsk, s: Size, p: Props) => {
     // (task LN1) on a phone the first one hangs a little lower and nearer him: a wide, short picture of the two cannot hold what is 5 m off
-    const one = madeCount === 0 && view.aspect > 1.95, beside = one ? Math.max(2.6, s.r + 1.3) : undefined;
-    return airy(p) ? placeInView(A, s, { air: PLAY_ACT_LOOK.overHeads - (one ? .55 : 0), stir: (p.flies ?? 0) >= .5 ? PLAY_ACT_LOOK.circle[1] : .2, beside }) : placeInView(A, s, { beside });
+    const one = madeCount === 0 && view.aspect > 1.95, beside = one ? Math.max(2.6, s.r + 1.3) : (p.spans ?? 0) >= .5 ? s.r + 1.8 /* (task WL1, WL1-D2: a bridge lies low and flat: made far off, the people hid it) */ : undefined;
+    return airy(p) ? placeInView(A, s, { air: PLAY_ACT_LOOK.overHeads - (one ? .55 : 0), stir: (p.flies ?? 0) >= .5 ? PLAY_ACT_LOOK.circle[1] : .2, beside, keep: gateBox() /* (task WL1) */ }) : placeInView(A, s, { beside, keep: gateBox() /* (task WL1) */ });
   };
   /** a thing takes its place: what flies or floats keeps it (its height too) */
   function settleAt(m: Member, p: { x: number; y: number; z: number }) {
@@ -211,6 +211,17 @@ export function buildPlay(o: PlayOpts) {
       if (!lm || !top || top[1] < .06 || !hung || (him && hung[2] > him[0] && hung[0] < him[2])) { L.liftedBy = null; m.body.lifting = null; } else { if (lm.place) lm.place = null; p = { ...p, y: y - 1.4 }; } }
     m.place = new T.Vector3(p.x, p.y, p.z); m.body.home.copy(m.place); if (m.body.mode === 'hover') m.body.hoverH = p.y - g(); else if (m.body.mode === 'float') m.body.offset = new T.Vector3(0, p.y - g() - 1.6, 0);
   }
+  /** (task WL1, LN1-D6) what stands between the lens and a larger new thing makes way: it slides to a clear place (the bridge stood behind a row of lanterns) */
+  function makeWay(m: Member, t: Thing) {
+    const s = sizeAt(m), at = m.place ?? m.holder.position, face = boxIn(view, at.x, at.y, at.z, s); if (!face) return; const far = view.position.distanceTo(at), area = (b: Box) => (b[2] - b[0]) * (b[3] - b[1]);
+    for (const u of things) { if (u.gone || u === t || airy(u.props)) continue; for (const q of u.members) {
+      const p = q.slide?.to ?? q.place ?? q.holder.position, b = boxIn(view, p.x, p.y, p.z, sizeAt(q)); if (q.body.mode === 'follow' || q.body.frozen || q === catcher?.m || riding?.m === q || !b || view.position.distanceTo(p) > far || area(b) * 1.6 > area(face)) continue;
+      const w = Math.min(b[2], face[2]) - Math.max(b[0], face[0]), h = Math.min(b[3], face[3]) - Math.max(b[1], face[1]); if (w <= 0 || h <= 0 || w * h < area(b) * .15) continue;
+      const A = placeAsk(u); for (const o2 of u.members) if (o2 !== q) takeUp(A, o2, o2.slide?.to ?? o2.place ?? o2.holder.position);
+      const to = placeInView(A, sizeAt(q), { keep: [face, ...gateBox()] }); q.place = new T.Vector3(to.x, to.y, to.z); q.slide = { from: q.holder.position.clone(), to: q.place }; q.grow = { from: q.holder.scale.x, to: q.grow?.to ?? q.holder.scale.x, t: 0, dur: .6 }; q.body.home.copy(q.place); } }
+  }
+  /** (task WL1, LN1-D6) the gate, as it stands in the player's picture: nothing made is stood before it */
+  const gateBox = (): Box[] => { const G = PLAY_LIMITS.gate, b = boxIn(view, G.at[0], g(), G.at[1], { r: G.r, lo: 0, hi: G.h }); return b ? [b, b] /* (twice: it weighs more than anything else kept clear) */ : []; };
   const measure = (obj: T.Object3D): Size & { cx: number } => { obj.updateMatrixWorld(true); const b = new T.Box3().setFromObject(obj); if (b.isEmpty()) return { r: .5, lo: 0, hi: 1, cx: 0 }; const cx = (b.min.x + b.max.x) / 2, off = Math.abs(cx) > .5 ? cx : 0; return { r: Math.max(b.max.x - off, off - b.min.x, b.max.z, -b.min.z), lo: b.min.y, hi: b.max.y, cx: off }; };
   /** the way the player looks, so a made word reads left to right and a made thing shows its side */
   const sideOn = () => { view.getWorldDirection(nv); return Math.atan2(-nv.x, -nv.z); };
@@ -291,7 +302,7 @@ export function buildPlay(o: PlayOpts) {
       const b = o.buildThing(one);
       if (A) {   // (task LN1) each has a place of its own in the picture; what flies starts at the ground under it, whole
         const s = measure(b.body), p = placeFor(A, s, props), up = airy(props), to = new T.Vector3(p.x, g() + (up ? .1 - Math.min(0, s.lo) : 0), p.z); at ??= to.clone().setY(g());
-        const mm = member(t, b.body, null, to, { radius: b.radius, height: b.height }, 1, sideOn() + (n > 1 ? (i % 3 - 1) * .3 : .3), kind === 'bridges' ? 0 : Math.min(1.1, .3 + i * .08), s); settleAt(mm, p); takeUp(A, mm, mm.place!); if (i) mm.grow!.dur = .5 + i * .05;
+        const mm = member(t, b.body, null, to, { radius: b.radius, height: b.height }, 1, sideOn() + (n > 1 ? (i % 3 - 1) * .3 : .3), kind === 'bridges' ? 0 : Math.min(1.1, .3 + i * .08), s); settleAt(mm, p); takeUp(A, mm, mm.place!); if (!airy(props)) makeWay(mm, t); /* (task WL1) */ if (i) mm.grow!.dur = .5 + i * .05;
         if (mm.body.mode === 'follow' && i) mm.body.offset = to.clone().sub(at).setY(0);
         o.compile(b.body, word); continue;
       }
@@ -567,6 +578,13 @@ export function buildPlay(o: PlayOpts) {
   let folkAll: T.Object3D[] | null = null, folkAt = -99, low: T.Box3[] = [], folkNext: T.Object3D[] = [], lowNext: T.Box3[] = [];
   /** what hangs between the lens and him draws in to the ground as a word falls, and comes out again once it has been read */
   const folded = new Set<typeof sources[number]>(), foldK = new Map<typeof sources[number], number>();
+  /** (task WL1, SM1-D1, W14) the silk streamer falls slack beside its reed while a scene has the picture, and whenever it would hang between the
+   *  lens and him: it cut across the Warden's scene, the quiet after Mira, and his neck in the next talk */
+  function tickFurl(dt: number, scene = false) {
+    const cam = o.camera as T.PerspectiveCamera, R = (window as any).__vlRun?.phase, held = scene || !!detail || glide.active || hushed || !!(window as any).__vlFilm?.playing || R === 'scene' || (R === 'after' && !['closed', 'open'].includes(trap.state));
+    for (const S of sources) if (S.obj && typeof S.obj.userData.furl === 'number') { const q = S.obj.children[0]; q.getWorldPosition(nv); const away = held || (cam.isPerspectiveCamera && inTheWay(cam, o.zip(), nv, { r: 1.2, lo: -.6, hi: .25 }, .03));
+      const f = S.obj.userData.furl as number; S.obj.userData.furl = Math.max(0, Math.min(1, f + (away ? dt / .45 : -dt / 1.4))); if (scene) S.anim?.(clock); }
+  }
   function tickFold(dt: number) {
     if (!folded.size) return; const on = !!newest && clock - newest.at < PLAY_STONES.view;
     for (const Q of [...folded]) { const k = Math.min(1, Math.max(0, (foldK.get(Q) ?? 0) + (on ? dt / PLAY_STONES.fold[0] : -dt / PLAY_STONES.fold[1]))), s = Math.max(.001, 1 - k * k * (3 - 2 * k));
@@ -987,11 +1005,17 @@ export function buildPlay(o: PlayOpts) {
         top.add(new T.Mesh(new T.SphereGeometry(.05, 10, 8), litMat('#fff6c8', 1.8)), glowSprite('#fff0c0', 1.4, .85)); }
       anim = t => { st.rotation.z = .08 + Math.sin(t * 1.3) * .05; top.position.x = -Math.sin(st.rotation.z) * h; top.position.y = Math.cos(st.rotation.z) * h; };
     } else if (look === 'ribbon') {
-      // a long streamer of light that hangs in the air and ripples
-      const L = 2.6, geo = new T.PlaneGeometry(L, .13, 40, 1), mat = new T.MeshBasicMaterial({ color: new T.Color('#ff9fb8').multiplyScalar(1.3), side: T.DoubleSide, transparent: true, opacity: .92, toneMapped: false });
-      const rib = new T.Mesh(geo, mat); rib.position.set(0, y - .35, 0); const knot = glowSprite('#ffb3c6', .5, .9); knot.position.set(-L / 2, y - .35, 0); gr.add(rib, knot);
-      const base = (geo.attributes.position.array as Float32Array).slice();
-      anim = t => { const a = geo.attributes.position as T.BufferAttribute; for (let i = 0; i < a.count; i++) { const x = base[i * 3], k = (x + L / 2) / L; a.setY(i, base[i * 3 + 1] - k * k * .35 + Math.sin(t * 2.4 - x * 2.6) * .12 * k); a.setZ(i, Math.sin(t * 1.7 - x * 2) * .18 * k); } a.needsUpdate = true; };
+      // (task WL1, SM1-D1) a long streamer of silk tied to a reed: narrow at its knot, full along its middle, forked at its end, turning as it
+      // ripples and shaded by its folds (it was a flat bar of unlit pink, and lay across the court like a stripe on the picture)
+      const L = 2.3, N = 40, geo = new T.PlaneGeometry(L, 1, N, 2), pos = geo.attributes.position as T.BufferAttribute, tint = new Float32Array(pos.count * 3), c0 = new T.Color('#d8466a'), c1 = new T.Color('#ffab84'), hem = new T.Color('#fff0d4'), cc = new T.Color();
+      const base = (pos.array as Float32Array).slice(), wide = (k: number) => .02 + .095 * Math.pow(Math.sin(Math.min(1, k * 1.25) * Math.PI / 2), 1.4) * (1 - .25 * k);
+      for (let i = 0; i < pos.count; i++) { cc.copy(c0).lerp(c1, Math.min(1, .25 + .9 * (base[i * 3] + L / 2) / L)); if (base[i * 3 + 1]) cc.lerp(hem, .7); cc.toArray(tint, i * 3); } geo.setAttribute('color', new T.BufferAttribute(tint, 3));
+      const rib = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, emissive: '#9a3444', emissiveIntensity: .35 })); rib.position.set(0, y - .5, 0); rib.castShadow = true; gr.userData.furl = 0;
+      const reed = new T.Mesh(new T.CylinderGeometry(.014, .026, y - .2, 6), new T.MeshLambertMaterial({ color: '#8a5a3c' })); reed.position.set(-L / 2, (y - .2) / 2, 0);
+      const knot = glowSprite('#ffc9a8', .34, .7); knot.position.set(-L / 2, y - .5, 0); gr.add(rib, reed, knot);
+      anim = t => { const F = gr.userData.furl as number, len = .62 * (1 - F * .82); for (let i = 0; i < pos.count; i++) { const x = base[i * 3], k = (x + L / 2) / L, v = base[i * 3 + 1] * 2, turn = (Math.sin(t * 1.1 - x * 2.7) * .75 + .35) * Math.min(1, k * 3), w = v * wide(k), end = k > .999 ? (1 - Math.abs(v)) * .16 : 0;
+        pos.setXYZ(i, -L / 2 + (x - end + L / 2) * len, w * Math.cos(turn) - k * k * .62 * (1 - F) - k * F * .75 + Math.sin(t * 2 - x * 2.6) * .1 * k * len, w * Math.sin(turn) + Math.sin(t * 1.5 - x * 2) * .2 * k); } pos.needsUpdate = true; geo.computeVertexNormals(); };
+      anim(0);
     } else if (look === 'bird') {
       const r = readFree(o.spec, 'bird', { known: allKnown }); if (r.thing) { const b = o.buildThing({ ...r, count: 1 } as FreeRead); b.body.scale.setScalar(.8); gr.add(b.body); anim = t => { b.body.rotation.y = Math.sin(t * .7) * .5; b.body.position.y = Math.abs(Math.sin(t * 2.1)) * .03; }; }
     } else if (look === 'petals') {
@@ -1393,7 +1417,7 @@ export function buildPlay(o: PlayOpts) {
     onFirstMade: null as null | ((at: T.Vector3) => void),
     /** every thing made while he has all his words (the court's people may answer it) */
     onMade: null as null | ((at: T.Vector3) => void),
-    settle, /** (the play is held during a directed scene: the run drives the settling) */ settleTick: (dt: number) => tickSettle(dt), get pagesOn() { return wayPages.filter(p => p.state === 'shown').map(p => p.i); },
+    settle, /** (the play is held during a directed scene: the run drives the settling) */ settleTick: (dt: number) => { tickSettle(dt); tickFurl(dt, true); /* (task WL1) */ }, get pagesOn() { return wayPages.filter(p => p.state === 'shown').map(p => p.i); },
     /** marks for the say line: after the loss a word he has not met is drawn with the wave (it will fall as letters) */
     marks(text: string) { if (phase === 'all') return null; return text.split(/\s+/).filter(Boolean).map(tok => { const w = freeWords(o.spec, tok)[0]; return !w || fillers.has(w) ? null : met.has(w) ? null : borrowed.has(w) ? 'fresh' as const : 'nonsense' as const; }); },
     tick(dt: number) {
@@ -1432,7 +1456,7 @@ export function buildPlay(o: PlayOpts) {
       for (const f of [...flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(1 + Math.sin(k * Math.PI) * .6); if (k >= 1) { f.m.removeFromParent(); flying.splice(flying.indexOf(f), 1); /* (task GI1) it goes in; no sparks */ } }
       inwardPlace.tick(dt); seal.tick(dt); tickWayPages(dt); pieces.tick(dt); trap.tick(dt);   // (task AG1)
       if (inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
-      tickSources(dt); tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFolk(); tickProblems(dt); tickFan(dt); tickFlares(dt); tickLostWord(); tickKinds(dt);
+      tickSources(dt); tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFurl(dt); /* (task WL1) */ tickFolk(); tickProblems(dt); tickFan(dt); tickFlares(dt); tickLostWord(); tickKinds(dt);
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
       if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;
       if (phase === 'all' && pageState === 'waiting') { const L = PLAY_PAGE.loose; if ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone) loosePage(); }

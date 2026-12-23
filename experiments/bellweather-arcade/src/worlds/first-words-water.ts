@@ -14,24 +14,28 @@ import { OA_LAKE } from './first-words-city';
  *  (WT2) calmer: fewer, larger ripples (a coarser pattern, a gentler slope, fewer drops), its deep pulled from blue-violet
  *  toward the lake's teal */
 export const POOL_WATER: StyledWaterLook = {
-  deep: '#12748c', shallow: '#46c8c0', foam: '#fff1dc', skyLow: '#7fd8d4', skyHigh: '#c6eef6',
-  opacity: [.95, .74], reflection: .22, mirror: .28, shoreGlow: .1, shoreFoam: .3, specular: [220, 1.2], glint: .8, flecks: .12,
+  deep: '#0a7c94', shallow: '#46c8c0', foam: '#fff1dc', skyLow: '#62cfce', skyHigh: '#a2e2e8',   // (task WL1, D1222-54: the middle was greyed by the pale sky in it)
+  opacity: [.95, .74], reflection: .18, mirror: .2, shoreGlow: .1, shoreFoam: .3, specular: [220, 1.2], glint: .8, flecks: .12,
   rippleBoost: 2.6, flowSpeed: .22, scale: .55, drops: .12,
 };
 
 /** the channel across the court's south end (worlds/first-words-court-garden.ts stream): running, foam at the stones */
 export const CHANNEL_WATER: StyledWaterLook = {
-  deep: '#1f78b4', shallow: '#4fe0d2', foam: '#fff0da', skyLow: '#6fd6d4', skyHigh: '#c8f0f8',
+  deep: '#0b8099', shallow: '#48d2c8', /* (task WL1, D1222-54: the lake's teal, it was bluer than the lake and the pool) */ foam: '#fff0da', skyLow: '#6fd6d4', skyHigh: '#c8f0f8',
   opacity: [.94, .72], reflection: .2, shoreGlow: .14, shoreFoam: .45, specular: [200, 1.3], glint: 1.4, depth: .8, flecks: .55,
   rippleBoost: 9, flowSpeed: .55, scale: 1.2, drops: .2,
 };
+
+/** (task WL1, D1222-54) the round pool on the way north (src/city/inward-place.ts): the lily pool's water, a little shallower
+ *  and without a mirror; it was slate blue with a grid of white dots */
+export const QUIET_POOL_WATER: StyledWaterLook = { ...POOL_WATER, mirror: undefined, reflection: .14, opacity: [1, .94], shoreFoam: .22, flecks: 0, glint: 1, drops: .3 };
 
 /** (WT2) the lake between the court and the wall's foot (court-paint.ts buildLake, over OA_LAKE's rectangle): deep teal, its
  *  sky band the wall's own turquoise low and the pale sky high (it mirrors the wall), a long slow swell rolling away from the
  *  wall's foot, the sun's glint; a shore of foam under the court's rim; fading at its far ends into the cloud sea */
 export const LAKE_WATER: StyledWaterLook = {
   deep: '#0a7f96', shallow: '#35c2c4', foam: '#f4fbff', skyLow: '#2aaab8', skyHigh: '#7ccfd6',
-  opacity: [1, 1], reflection: .18, shoreGlow: .06, shoreFoam: .85, specular: [60, .3], glint: .2, flecks: 0, patches: [.16, 7, 22], fog: .35,
+  opacity: [1, 1], reflection: .18, shoreGlow: .06, shoreFoam: .85, specular: [60, .3], glint: .2, flecks: 0, patches: [.34, 6, 17], glitter: [.75, .3] /* (task WL1, D1222-52: a livelier tone, and the sun on it) */, fog: .35,
   rippleBoost: 1.3, flowSpeed: .5, scale: .1, drops: 0, swell: [.22, 46, 2.4, -1, .15],
 };
 /** (WT2) the lake's shape: shallow over `shore` m from its court edge (OA_LAKE.x[0]), fading out over the last `fade` m of its
@@ -55,6 +59,7 @@ export const WALL_FALL: FallingSheetLook = {
  *  where the sheets land, falling back in arcs */
 export const WALL_SPRAY: WallSprayOpts = {
   waterY: OA_LAKE.y, from: -650, to: 650, every: 7, front: 3,
-  radius: 6, drops: 14, size: 2.4, rise: .5, strength: .16, bow: 1, drift: 1.6,
-  droplets: { perMetre: 5, size: [.3, .8], up: [5, 13], out: [1, 6], spread: 4, bright: 1.2 },
+  // (task WL1, D1222-53) finer and lower mist, so its top is no longer a row of soft puffs; the edge is the thrown drops', some much higher than others
+  radius: 4.5, drops: 22, size: 1.35, rise: .35, strength: .17, bow: 1, drift: 1.6,
+  droplets: { perMetre: 8, size: [.22, .62], up: [3, 15], out: [1, 6], spread: 4, bright: 1.2 },
 };

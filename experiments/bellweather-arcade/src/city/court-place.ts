@@ -2,6 +2,7 @@ import * as T from 'three';
 import { onArrivals } from '../kit/program-gate';   // (task LD1)
 import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
+import { again } from '../kit/again';   // (task WL1)
 import { cameraSolids } from '../facade';
 import { clearSight } from '../canopy';   // (task CM1)
 import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil, OA_PAVE_T } from './court-paint';
@@ -120,6 +121,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   //  - the banners: painted-promenade's BannerCloth and the 'banners' group: navy to teal, red to coral, marks to cream;
   //  - court-kit's kit_bellbrass material paler; its sign posts and canopy posts slimmer (scale across only); vines up the
   //    bell frame's two posts
+  let greatTree = false;   // (task WL1) the great tree stands: until then the old one keeps its leaves (it was stripped first and stood bare)
   const styled = { paving: 0, banners: 0, brass: 0, slim: 0, vines: 0, shrubs: 0, oldLeaves: 0, hidden: 0, toy: 0, way: 0, gate: 0, lamps: 0, path: 0, flight: 0 };
   const bb2 = new T.Box3(), sz2 = new T.Vector3(), m4a = new T.Matrix4(), pa = new T.Vector3(), qa = new T.Quaternion(), sa = new T.Vector3();
   const restyleAll = () => {
@@ -144,7 +146,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     promenade?.traverse(c => { const im = c as T.InstancedMesh; if (im.isInstancedMesh && im.visible && im.geometry.type === 'IcosahedronGeometry') { im.visible = false; styled.shrubs++; } });
     // the old court tree's leaf cards where the great tree stands (its spiky magenta and navy cards in the new canopy)
     const tp = OA_PLACE.find(p => p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30);
-    if (tp) scene.traverse(c => { if (c.name !== 'leaf-cards' || !c.visible || root.getObjectById(c.id)) return; bb2.setFromObject(c); bb2.getCenter(sz2);
+    if (tp && greatTree) scene.traverse(c => { if (c.name !== 'leaf-cards' || !c.visible || root.getObjectById(c.id)) return; bb2.setFromObject(c); bb2.getCenter(sz2);
       if (Math.hypot(sz2.x - tp.at[0], sz2.z - tp.at[2]) < 9) { c.visible = false; styled.oldLeaves++; } });
     // (fifth pass) old toy-style things in view: hidden, or restyled to the place (OA_PALETTE.hide / banner / foliage*)
     for (const c of scene.children) c.traverse(o => {
@@ -215,6 +217,14 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
           const foot = new T.Vector3(0, gb.min.y, 0).applyMatrix4(m4a); vine(foot, (gb.max.y - gb.min.y) * sa.y, root, 70 + k++); styled.vines++; } }); }
     stats.palette = { ...styled };
   };
+  /** (task WL1, WL1-D1) the old tree the great one took the place of: its leaves were hidden and its bare trunk and boughs stood on, before the
+   *  great tree, seen from the pool and behind the banners. They go, with the camera's solids of them, once the great tree stands */
+  function fellOldTree() {
+    const box = OA_RETIRE.oldTree, r0 = scene.children.find(c => c.type === 'Group' && !c.name && c.children.length > 50), at = new T.Vector3(); let cut = 0, solids = 0;
+    r0?.traverse(c => { const m = c as T.Mesh; if (m.isMesh && m.visible) cut += cutMesh(m, [box]); });
+    for (let i = cameraSolids.length - 1; i >= 0; i--) { const s = cameraSolids[i]; if (s.visible) continue; s.getWorldPosition(at); if (at.x > box.x[0] && at.x < box.x[1] && at.y > box.y[0] && at.y < box.y[1] && at.z > box.z[0] && at.z < box.z[1]) { cameraSolids.splice(i, 1); solids++; } }
+    if (solids) W.__arcade?.invalidateCameraGeometry?.(); stats.oldTree = { cut, solids };
+  }
   const tidy = () => { retire(); restyleAll(); };
   tidy();
   // (task LD1) again when something these rules are about arrives, once for all that came together, before it is drawn: what they paint
@@ -285,19 +295,26 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     return m;
   };
   const files: Partial<Record<PlaceKind, { near: () => Promise<T.Object3D>; far: Promise<T.Object3D> }>> = {};
-  const loadOne = (url: string, kind: PlaceKind) => loaderFor().loadAsync(url).then(d => { d.scene.traverse(c => { const m = c as T.Mesh; if (m.isMesh) { m.material = placeMat(m.material as T.MeshStandardMaterial, kind); m.castShadow = false; m.receiveShadow = true; } }); return d.scene; });
+  const loadOne = (url: string, kind: PlaceKind) => again(() => loaderFor().loadAsync(url)).then(d => {   // (task WL1: asked again if it fails)
+    d.scene.traverse(c => { const m = c as T.Mesh; if (m.isMesh) { m.material = placeMat(m.material as T.MeshStandardMaterial, kind); m.castShadow = false; m.receiveShadow = true; } }); return d.scene; });
   const nearOf: Partial<Record<PlaceKind, Promise<T.Object3D>>> = {};
   // the near copy only when a piece wants it (the isle ships only its far copy)
   const fileOf = (kind: PlaceKind) => files[kind] ??= { near: () => nearOf[kind] ??= loadOne(`/props/place/place-${kind}.glb`, kind), far: loadOne(`/props/place/place-${kind}-far.glb`, kind) };
-  const sizeOf = fetch('/props/place/place.json').then(r => r.json()) as Promise<Record<string, { size: V3 }>>;
+  const sizeOf = again(() => fetch('/props/place/place.json').then(r => r.json())) /* (task WL1) */ as Promise<Record<string, { size: V3 }>>;
   const halls: { obj: T.Object3D; scale: number }[] = [];
   let treeFx: { tick(dt: number): void } | null = null;
+  // (task WL1, ZN1-D5) every piece asked for at once: they came one after another, each waiting for the one before, so on a busy machine
+  // the great tree and the isles were still missing long after the first picture; and one that fails no longer takes the rest with it
+  const wantsNear = (p: typeof OA_PLACE[number]) => !low && ((p.lod ?? 0) > 0 || p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30 || p.kind === 'nestwall' || p.kind === 'stall');
+  for (const p of OA_PLACE) { const f = fileOf(p.kind); f.far.catch(() => undefined); if (wantsNear(p)) f.near().catch(() => undefined); }
+  const minis = Promise.all((['shell', 'hall', 'tree'] as PlaceKind[]).map(k => loadOne(`/props/place/place-${k}-mini.glb`, k))); minis.catch(() => undefined);
+  const missing = (what: string) => (e: unknown) => { console.warn('[oa1] did not load:', what, e); return null; };
   const ready = (async () => {
     const sizes = await sizeOf;
     // isles: instanced far copies (one draw), the rest as LOD objects
     const isleSpots = OA_PLACE.filter(p => p.kind === 'isle');
     if (isleSpots.length) {
-      const far = await fileOf('isle').far; let src: T.Mesh | null = null; far.traverse(c => { if ((c as T.Mesh).isMesh && !src) src = c as T.Mesh; });
+      const far = await fileOf('isle').far.catch(missing('isles')) ?? new T.Group(); /* (task WL1) */ let src: T.Mesh | null = null; far.traverse(c => { if ((c as T.Mesh).isMesh && !src) src = c as T.Mesh; });
       if (src) {
         const sm = src as T.Mesh; sm.updateWorldMatrix(true, false); const g = sm.geometry.clone().applyMatrix4(sm.matrixWorld);
         // (their own colour held against the fog: high and far, the city's fog would grey them out)
@@ -323,11 +340,12 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     for (const p of OA_PLACE) {
       if (p.kind === 'isle') continue;
       const f = fileOf(p.kind), k = p.size / sizes[p.kind].size[0];
-      const useNear = (p.lod ?? 0) > 0 || p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30 || p.kind === 'nestwall' || p.kind === 'stall';
-      const far = (await f.far).clone();
+      // (task WL1) either copy stands in for the other when one is missing
+      const far0 = await f.far.catch(missing(p.kind + ' far')), near0 = wantsNear(p) ? await f.near().catch(missing(p.kind)) : null;
+      if (!far0 && !near0) continue; const far = (far0 ?? near0!).clone();
       let obj: T.Object3D;
-      if (useNear && !low) {
-        const near = (await f.near()).clone();
+      if (near0) {
+        const near = near0.clone();
         if ((p.lod ?? 0) > 0) { const lod = new T.LOD(); lod.addLevel(near, 0); lod.addLevel(far, p.lod!); obj = lod; } else obj = near;
       } else obj = far;
       obj.position.set(...p.at); obj.rotation.y = p.yaw; obj.scale.setScalar(k); obj.name = 'oa-' + p.kind;
@@ -337,12 +355,12 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       if (Math.hypot(p.at[0], p.at[2]) < 30) obj.traverse(c => { if ((c as T.Mesh).isMesh) c.castShadow = true; });
       root.add(obj);
       if (p.kind === 'hall') { varyHall(obj, OA_HALL_VARY[halls.length % OA_HALL_VARY.length]); halls.push({ obj, scale: k }); }
-      if (p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30) { buildBells(root); if (!low) treeFx = leafCards(obj, sizes.tree.size, root); }
+      if (p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30) { buildBells(root); if (!low) treeFx = leafCards(obj, sizes.tree.size, root); greatTree = true; fellOldTree(); tidy(); /* (task WL1) the old tree goes now that the great one stands */ }
     }
     buildGalleryPeople();
     stats.pieces = OA_PLACE.length;
     // (second pass) the far shore's town on the wall of water, from the pieces' small copies
-    const mini = await Promise.all((['shell', 'hall', 'tree'] as PlaceKind[]).map(k => loadOne(`/props/place/place-${k}-mini.glb`, k)));
+    const mini = await minis;   // (task WL1)
     const one = (o: T.Object3D) => { let m: T.Mesh | null = null; o.traverse(c => { if (!m && (c as T.Mesh).isMesh) m = c as T.Mesh; }); return m!; };
     stats.shore = buildShore(wall, { house: one(mini[0]), hall: one(mini[1]), tree: one(mini[2]) }, sizes as any, root);
   })().catch(e => { console.warn('[oa1] place pieces', e); });

@@ -80,6 +80,8 @@ export interface StyledWaterLook {
   swell?: [number, number, number, number, number];
   /** (WT2) broad soft-edged brush patches in a few tones: strength (share of the colour), size (m) across x and along z */
   patches?: [number, number, number];
+  /** (task WL1) a wide water's glitter, whichever way it is seen: strength, and how much of the water it gathers on (0..1) */
+  glitter?: [number, number];
   /** (WT2) how much of the scene's fog it takes (default 1; less for a wide far water standing beside unfogged ones) */
   fog?: number;
 }
@@ -278,7 +280,7 @@ const FRAGMENT = /* glsl */`
     uniform vec4 uSwell; uniform vec2 uSwellDir;   // slope, wavelength, speed, -; heading
   #endif
   #ifdef PATCHES
-    uniform vec3 uPatches;
+    uniform vec3 uPatches; uniform vec2 uGlitter;   // (uGlitter: task WL1)
   #endif
   uniform float uFogK;
   uniform vec3  foamSources[MAX_FOAM];        // x, z, radius
@@ -452,6 +454,14 @@ const FRAGMENT = /* glsl */`
       color += uSunCol * fleck * broad * glint;
     }
 
+    #ifdef PATCHES
+      // (task WL1) the sun caught on the backs of the swell: short warm strokes across the view, gathered in drifting shoals, gone far off
+      if (uGlitter.x > 0.0) { vec2 gq = vWorldPos.xz; float gd = distance(cameraPosition, vWorldPos);
+        float shoal = smoothstep(0.52 - uGlitter.y * 0.4, 0.94 - uGlitter.y * 0.4, valueNoise(gq * vec2(0.09, 0.034) + vec2(time * 0.03, 0.0)));
+        float st = valueNoise(gq * vec2(1.5, 0.42) + normal.xz * 3.0 + vec2(-time * 0.55, time * 0.12)) * 0.65 + valueNoise(gq * vec2(3.1, 0.9) + vec2(time * 0.4, 0.0)) * 0.35;
+        color += uSunCol * smoothstep(0.66, 0.78, st) * shoal * uGlitter.x * (1.0 - smoothstep(70.0, 240.0, gd)); }
+    #endif
+
     color += skyReflection * (1.0 - depthFactor) * shoreGlow;
 
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -541,7 +551,7 @@ export function styledWater(o: StyledWaterOptions): StyledWater {
     foamSources: { value: Array.from({ length: tier.foam }, () => new T.Vector3()) }, foamCount: { value: 0 },
     uHalfWidth: { value: o.flow?.halfWidth ?? 1 },
     uRefl: { value: o.mirror ?? null }, uHasRefl: { value: o.mirror ? 1 : 0 }, uMirror: { value: L.mirror ?? .6 }, uReflMatrix: { value: new T.Matrix4() },
-    uPatches: { value: new T.Vector3(...(L.patches ?? [0, 1, 1])) }, uFogK: { value: L.fog ?? 1 },
+    uPatches: { value: new T.Vector3(...(L.patches ?? [0, 1, 1])) }, uGlitter: { value: new T.Vector2(...(L.glitter ?? [0, 0])) } /* (task WL1) */, uFogK: { value: L.fog ?? 1 },
     uSwell: { value: new T.Vector4(L.swell?.[0] ?? 0, L.swell?.[1] ?? 1, L.swell?.[2] ?? 0, 0) }, uSwellDir: { value: new T.Vector2(L.swell?.[3] ?? 1, L.swell?.[4] ?? 0) },
   };
   // the game's one light for all water (kit/water.ts tickWater): shared by reference

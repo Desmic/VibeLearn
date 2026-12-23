@@ -77,10 +77,11 @@ const BODY = /* glsl */`
       float ft = fallN(vec2(fx / 1.1 + 41.7, fy / 4.2)) * .58 + fallN(vec2(fx / .45 + 9.2, fy / 1.5)) * .42;
       float fn = ft * .6 + streak * .4;
       f = mix(f, uFallFoam * (.75 + .3 * uFallSunCol), smoothstep(.78 - .26 * br, 1. - .26 * br, fn) * br * uFallStr.w);
-      // the churn where it meets the water: white billows climbing the foot, torn at their top
-      float cn = fallN(vec2(m.x / 7. + 3.1, rise / 4.5 - uTime * .55)) * .6 + fallN(vec2(m.x / 2.6 + 9.4, rise / 2. - uTime * 1.1)) * .4;
-      float churn = (1. - smoothstep(0., uFallChurn, rise - (cn - .5) * uFallChurn * 1.3)) * step(-2., rise);
-      f = mix(f, uFallFoam * (.8 + .25 * uFallSunCol), clamp(churn, 0., 1.) * uFallChurnK);
+      // the churn where it meets the water (task WL1, D1222-53: soft billows read as a bank of cloud): splashes thrown up the foot, higher where a sheet
+      // lands, their edges torn into short strokes and holes, the thin of them the streaks' own turquoise
+      float cn = fallN(vec2(m.x / 6. + 3.1, rise / 5. - uTime * .55)) * .4 + fallN(vec2(m.x / 1.5 + 9.4, rise / 3.2 - uTime * 1.3)) * .36 + fallN(vec2(m.x / .55 + 5.2, rise / 1.5 - uTime * 2.1)) * .24;
+      float thick = ((cn - .5) * 1.25 + (streak - .5) * .7 + .4 - rise / uFallChurn) * step(-2., rise);
+      f = mix(f, mix(uFallStreak, uFallFoam * (.8 + .25 * uFallSunCol), smoothstep(.05, .24, thick)), smoothstep(0., .09, thick) * uFallChurnK);
       c = f;
     }
 `;

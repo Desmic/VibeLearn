@@ -82,7 +82,8 @@ export const PLAY_STOP = ['let', 'lets', 'us', 'it', 'its', 'one', 'them', 'they
 
 /** the limits that exist and are far away in the powerful minutes (nothing runs out) */
 export const PLAY_LIMITS = { beads: 64, ribbon: 40, maxThings: 28,
-  /** (task LN1) the tree's leaf masses, by their name in the scene: nothing is made in them */ canopy: 'oa-canopy-body' };
+  /** (task LN1) the tree's leaf masses, by their name in the scene: nothing is made in them */ canopy: 'oa-canopy-body',
+  /** (task WL1, LN1-D6) the court's gate, where the bells hang: nothing made is stood before it (x, z; half its width, its height) */ gate: { at: [1.25, -2.1] as [number, number], r: 1.7, h: 3.2 } };
 /** (task LN1) number words beside the catalogue's own two to five (a hundred is as many as the court holds) */
 export const PLAY_NUMBERS: Record<string, number> = { six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, dozen: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, hundred: 24, thousand: 24,
   '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, '11': 11, '12': 12, '15': 15, '20': 20, '100': 24 };
