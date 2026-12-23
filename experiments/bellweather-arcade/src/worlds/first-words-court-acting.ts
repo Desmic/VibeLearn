@@ -21,8 +21,9 @@ export const ACTING_FEELINGS = {
    *  Seeing him; the words gone from him; emptied, no ease in it */
   graveSee: { smile: -.75, browUp: .5, browSad: .5, blink: -.1 },
   graveLost: { smile: -.8, browSad: .75, blink: .15 },
-  /** the baker's sculpt smiles widest, and she stands behind Mira in her line: taken all the way down */
-  graveHer: { smile: -1.7, browSad: .5, blink: .15 },
+  /** the baker's sculpt smiles widest, and she stands behind Mira in her line. (task MF2: smile was -1.7, which tore the corners of her mouth open into two black holes;
+   *  her hand is over it now, worlds/first-words-run.ts crowd) */
+  graveHer: { smile: -.7, browUp: .35, browSad: .9, blink: .05 },   // (task MF2)
   graveStill: { smile: -.6, browSad: .2, blink: .4 },
   /** about to speak: the mouth parts, the brows lift */
   about: { open: .32, browUp: .45 },

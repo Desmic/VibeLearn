@@ -50,6 +50,8 @@ export const FIRST_RUN = {
     zip: [.2, 6.4] as [number, number], box: [-2.6, 2.6, 2.6, 8.6] as [number, number, number, number],
     /** Mira beside Zip: to his side (m), a little toward him */
     mira: [1.05, .35] as [number, number],
+    /** (task MF2) where she stands once she has stepped between them (as `mira`: to her side of him, toward the Warden, m) and how long the steps take (s) */
+    between: { at: [.6, 1.15] as [number, number], secs: 1.15 },   // (task MF2)
     /** her dome: radius (m), how long it takes to rise and to fall (s), its colour. (task AN5 r2) 2.0, was 1.45: centred
      *  between them, a 1.45 m shell stood only 1.35 m where she stands and passed through her head (the dark band across her
      *  brow on her decision); 2.0 clears her crown by about .2 m */
@@ -79,7 +81,14 @@ export const FIRST_RUN = {
      *  picture of the place she had left) her line and the look after it, one shot: the lens before her, a little to Zip's side of
      *  the way she faces (`own`: toward Zip's side, up, toward the Warden, m from her), at her chest's height and a little under her
      *  eyes; from the crown to under the hand she holds low. `push` m/s nearer all through it */
-    own: { own: [1.25, 1.2, 1.5] as V3, at: [.09, 1.23, 0] as V3, lens: 30, push: .03 },
+    // (task MF2) she stands between them now, so the lens comes round nearly before her: her face as he sees it, and Zip small behind her, kept in the
+    // picture (`beside`: the look this far, m, to Zip's side of her). Was own [1.25, 1.2, 1.5], at [.09, 1.23, 0]
+    own: { own: [.62, 1.22, 1.9] as V3, at: [0, 1.27, 0] as V3, beside: .24, lens: 30, push: .03 },   // (task MF2)
+    /** (task MF2, D1222-46) she steps between them and stands: low, before the two of them, from the paving under her feet to over their heads (`face`, `aim`: m from
+     *  Zip: to Mira's side, up, toward the Warden) */
+    between: { face: [-.35, .5, 4.7] as V3, aim: [.36, .92, 0] as V3, lens: 34, push: .05 },   // (task MF2)
+    /** (task MF2) her look back at him, from where he stands: her face over her shoulder, the Warden over her (`pov`: m from his eyes' place toward her, up, aside; `at` m up on her) */
+    back: { pov: [.12, 1.3, .1] as V3, at: [0, 1.5, 0] as V3, lens: 36, push: .03 },   // (task MF2)
     /** (task MR1, W13) his face once it has been said to him: near, a little off the Warden's line, on Mira's side (as `seen`) */
     stung: { turn: .76, dist: 1.6, up: 1.28, eye: 1.36, lens: 24, push: .03 },
     /** (task MR1, W07) she goes: from behind where she stood (`behind`: away from Zip's side, up, back, m), fixed: she walks away into
@@ -110,22 +119,24 @@ export const FIRST_RUN = {
     { at: 33.0, id: 'drain', shot: 'wide' },             // colour leaves; the thing she was making goes white; Zip's words go
     { at: 36.8, id: 'refuse', shot: 'mira', line: ['mira_trade', 'start'], sec: 2.4 },
     // (task MR1) her line whole in one shot: her hand sets out, lands on `mine`, stays; it lands, and then she looks at him
-    { at: 39.4, id: 'give', wait: true },                            // (the hand is on its way before the cut, so it does not cross her face in the near shot)
-    { at: 39.8, id: 'own', shot: 'own' },
-    { at: 40.15, id: 'mine', line: ['mira_trade', 'give'], sec: 2.8 },
-    { at: 43.6, id: 'look', wait: true },                // to Zip: held
-    { at: 46.0, id: 'seen', shot: 'seen' },              // his face: he sees what she has done
-    { at: 47.7, id: 'fall', shot: 'walk' },              // the dome falls; she walks out toward him; the voices go home
-    { at: 51.3, id: 'gone' },                            // she is gone in his light, seen going
-    { at: 53.5, id: 'loss', shot: 'loss' },              // his face as it takes her: his eyes shut
-    { at: 56.3, id: 'after', shot: 'after' },            // the court is quiet; the sound comes back thinly
-    { at: 60.3, id: 'free', shot: null },                // the player again, part 3 of the play
+    { at: 39.6, id: 'between', shot: 'between' },        // (task MF2, D1222-46) she steps in front of Zip and stands there; the times after it are 2.3 s later than MR1's
+    { at: 41.7, id: 'give' },                            // (the hand is on its way before the cut, so it does not cross her face in the near shot) (task MF2)
+    { at: 42.1, id: 'own', shot: 'own' },                // (task MF2)
+    { at: 42.45, id: 'mine', line: ['mira_trade', 'give'], sec: 2.8 },   // (task MF2)
+    { at: 45.9, id: 'look', shot: 'back' },              // to Zip, over her shoulder: held (task MF2: seen from where he stands)
+    { at: 48.3, id: 'seen', shot: 'seen' },              // his face: he sees what she has done (task MF2)
+    { at: 50.0, id: 'fall', shot: 'walk' },              // the dome falls; she walks out toward him; the voices go home (task MF2)
+    { at: 53.6, id: 'gone' },                            // she is gone in his light, seen going (task MF2)
+    { at: 55.8, id: 'loss', shot: 'loss' },              // his face as it takes her: his eyes shut (task MF2)
+    { at: 58.6, id: 'after', shot: 'after' },            // the court is quiet; the sound comes back thinly (task MF2)
+    { at: 62.6, id: 'free', shot: null },                // the player again, part 3 of the play (task MF2)
   ] as { at: number; id: string; shot?: string | null; line?: [string, string]; sec?: number; /** (task MR1) waits for the line before it, without a cut */ wait?: boolean }[],
   /** (task MR1) a line is taken down this long (s) before the cut that follows it (it dries where it was read) */
   clear: 1.05,
   /** (task MR1) the faces of the street's people while he is there (not only the court's own): a feeling, or one of their own by who they are; `down`: she cannot
    *  look at him, her head stays bowed (the baker's smile is partly paint: a grave feeling alone leaves some of it) */
-  crowd: { feel: 'graveSee', of: { baker: { feel: 'graveHer', down: true } } as Record<string, { feel: string; down?: boolean }> },
+  // (task MF2, D1222-42: her smile is painted in, and pulled down hard enough to hide it her mouth's corners tore open) the baker's hand goes to her mouth and stays there
+  crowd: { feel: 'graveSee', of: { baker: { feel: 'graveHer', motion: 'hush' } } as Record<string, { feel: string; down?: boolean; motion?: 'hush' }> },   // (task MF2)
   /** the court's sound afterwards: how quiet (0 … 1) at first and after `secs` */
   after: { quiet: .55, later: .3, secs: 90 },
   /** the end: the Gate at Blossom (after the third open problem is crossed: `wait` s), the walk, the lab over a dark screen */

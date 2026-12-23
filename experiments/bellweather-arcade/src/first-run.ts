@@ -108,6 +108,7 @@ export function buildFirstRun(o: FirstRunOpts) {
   // (task SM1, MR1-D2) his light behind Mira: no core and no rim, one long fall from its middle (a hard gradient clipped to a white disc and took her with it)
   const glowTex = (() => { const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d')!, d = x.createImageData(N, N); for (let i = 0; i < N * N; i++) { const r = Math.hypot((i % N) + .5 - N / 2, Math.floor(i / N) + .5 - N / 2) / (N / 2), a = Math.pow(Math.max(0, 1 - r * r), 2.6); d.data[i * 4] = 255; d.data[i * 4 + 1] = 246 - 14 * r; d.data[i * 4 + 2] = 228 - 50 * r; d.data[i * 4 + 3] = Math.round(255 * a); } x.putImageData(d, 0, 0); return new T.CanvasTexture(c); })();
   const glowBack = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: new T.Color('#fff1d6'), transparent: true, depthWrite: false, opacity: 0 /* (laid over, not added: added to the sky it passed white, and the bloom of it washed over her) */, toneMapped: false })); glowBack.visible = false; glowBack.renderOrder = 8; o.scene.add(glowBack);   // (task MR1) the light behind her, she against it
+  let miraSide = 1, stepK = -1; const stepFrom = new T.Vector3(), stepTo = new T.Vector3();   // (task MF2)
   let goneT = -1; const miraFrom = new T.Vector3(), miraTo = new T.Vector3(), miraSpot = new T.Vector3();
   let walkK = -1;
 
@@ -123,13 +124,15 @@ export function buildFirstRun(o: FirstRunOpts) {
   const cam = o.camera as T.PerspectiveCamera; let lens0 = 0;
   const setLens = (deg: number | null) => { if (!cam.isPerspectiveCamera) return; if (deg) { if (!lens0) lens0 = cam.fov; if (cam.fov !== deg) { cam.fov = deg; cam.updateProjectionMatrix(); } } else if (lens0) { cam.fov = lens0; cam.updateProjectionMatrix(); lens0 = 0; } };
   const placeShot = (id: string) => {
-    const s = (F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number; rev?: V3; lens?: number; own?: V3; behind?: V3; ahead?: [number, number]; face?: V3; turn?: number; dist?: number; up?: number; eye?: number }>)[id]; if (!s) return;
+    const s = (F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number; rev?: V3; lens?: number; own?: V3; behind?: V3; ahead?: [number, number]; face?: V3; aim?: V3; beside?: number; pov?: V3; /* (task MF2) */ turn?: number; dist?: number; up?: number; eye?: number }>)[id]; if (!s) return;
     setLens(s.lens ?? null);
     // (round 2) the reverse: from behind Zip's shoulder toward her face (`rev`: side, up, back from Zip), held, her place stays in it
     // (task AN5 r2) `side` toward the Warden (her face is turned to him) and `back` away from her: the lens behind Zip, not between them
     if (s.rev && o.mira) { const z = o.zip(), m = o.mira.position; tmp.set(z.x - m.x, 0, z.z - m.z).normalize(); side.set(tmp.z, 0, -tmp.x); if (side.x * (wAt.x - z.x) + side.z * (wAt.z - z.z) < 0) side.negate(); shotV.pos.copy(z).addScaledVector(side, s.rev[0]).addScaledVector(tmp, s.rev[2]).setY(z.y + s.rev[1]); shotV.look.copy(m).add(tmp2.set(...(s.at ?? [0, 1.25, 0]))); return; }
     // (task MR1) her own shot, the one from behind her as she goes, and his two near ones
-    if (s.own && o.mira) { const m = o.mira.position, z = o.zip(); toW.set(wAt.x - m.x, 0, wAt.z - m.z).normalize(); side.set(toW.z, 0, -toW.x); if (side.x * (z.x - m.x) + side.z * (z.z - m.z) < 0) side.negate(); shotV.pos.copy(m).addScaledVector(side, s.own[0]).addScaledVector(toW, s.own[2]).setY(m.y + s.own[1]); shotV.look.copy(m).add(tmp2.set(...s.at!)); return; }   // (task MR1)
+    if (s.own && o.mira) { const m = o.mira.position, z = o.zip(); toW.set(wAt.x - m.x, 0, wAt.z - m.z).normalize(); side.set(toW.z, 0, -toW.x); if (side.x * (z.x - m.x) + side.z * (z.z - m.z) < 0) side.negate(); shotV.pos.copy(m).addScaledVector(side, s.own[0]).addScaledVector(toW, s.own[2]).setY(m.y + s.own[1]); shotV.look.copy(m).add(tmp2.set(...s.at!)).addScaledVector(side, s.beside ?? 0 /* (task MF2) */); return; }   // (task MR1)
+    if (s.face && s.aim) { const on = (v: V3): V3 => [v[0] * miraSide, v[1], v[2]]; shotV.pos.copy(zipFrame(on(s.face))); shotV.look.copy(zipFrame(on(s.aim))); return; }   // (task MF2)
+    if (s.pov && o.mira) { const z = o.zip(), m = o.mira.position; toW.set(m.x - z.x, 0, m.z - z.z).normalize(); side.set(toW.z, 0, -toW.x); shotV.pos.copy(z).addScaledVector(toW, s.pov[0]).addScaledVector(side, s.pov[2] * miraSide).setY(z.y + s.pov[1]); shotV.look.copy(m).add(tmp2.set(...s.at!)); return; }   // (task MF2)
     if (s.behind && o.mira) { const m = o.mira.position, z = o.zip(); toW.set(wAt.x - m.x, 0, wAt.z - m.z).normalize(); side.set(toW.z, 0, -toW.x); if (side.x * (z.x - m.x) + side.z * (z.z - m.z) > 0) side.negate(); shotV.pos.copy(m).addScaledVector(side, s.behind[0]).addScaledVector(toW, -s.behind[2]).setY(m.y + s.behind[1]); shotV.look.copy(m).addScaledVector(toW, s.ahead![0]).setY(m.y + s.ahead![1]); return; }   // (task MR1)
     if (s.face) { shotV.pos.copy(zipFrame(s.face)); shotV.look.copy(o.zip()).add(tmp2.set(...s.at!)); return; }   // (task MR1)
     if (s.turn !== undefined && o.mira) { const z = o.zip(), m = o.mira.position, a = new T.Vector3(m.x - z.x, 0, m.z - z.z).normalize().multiplyScalar(1 - s.turn), b = new T.Vector3(wAt.x - z.x, 0, wAt.z - z.z).normalize().multiplyScalar(s.turn); a.add(b).normalize(); shotV.pos.copy(z).addScaledVector(a, s.dist!).setY(z.y + s.up!); shotV.look.copy(z).setY(z.y + s.eye!); return; }   // (ZF1; its place from `give`: task MR1)
@@ -148,12 +151,12 @@ export function buildFirstRun(o: FirstRunOpts) {
   const faceWarden = () => { const z = o.zip(); return Math.atan2(-(wAt.x - z.x), -(wAt.z - z.z)); };
 
   // (task MR1) Mira directed by the scene (src/people/real-people.ts Directed): the last word on what she does, looks at and feels
-  const LOOK = { turn: .22, rate: 2.6 }; let turnTo = 0, turned = 0;
+  const LOOK = { turn: .45 /* (task MF2: he is behind her now; was .22) */, rate: 2.6 }; let turnTo = 0, turned = 0;
   const direct = (d: Directed | null) => { if (o.mira) o.mira.userData.directed = d ?? undefined; turnTo = 0; if (!d) turned = 0; };
   const miraYaw = () => { const m = o.mira!.position; return Math.atan2(-(wAt.x - m.x), -(wAt.z - m.z)); };
   const zipEyes = () => { const z = o.zip(); return new T.Vector3(z.x, z.y + (ZIP_FORM.head > .5 ? ZIP_FORM.head : 1.38) - .24 /* (a look is measured from the neck: this is his eyes from hers) */, z.z); };
   /** the people of the street do not smile behind the scene */
-  const crowd = (on: boolean) => o.scene.traverse(x => { if (x.name !== 'Townsperson' || !x.userData.person) return; if (!on) { delete x.userData.directed; return; } let who = ''; x.traverse(y => { if (F.crowd.of[y.name]) who = y.name; }); const own = F.crowd.of[who], yaw = x.rotation.y; x.userData.directed = { feel: own?.feel ?? F.crowd.feel, ...(own?.down ? { look: new T.Vector3(x.position.x - Math.sin(yaw) * .7, x.position.y + .3, x.position.z - Math.cos(yaw) * .7) } : {}) } satisfies Directed; });
+  const crowd = (on: boolean) => o.scene.traverse(x => { if (x.name !== 'Townsperson' || !x.userData.person) return; if (!on) { const m = x.userData.directed?.motion; delete x.userData.directed; if (m) x.userData.person.motion(null); /* (task MF2) */ return; } let who = ''; x.traverse(y => { if (F.crowd.of[y.name]) who = y.name; }); const own = F.crowd.of[who], yaw = x.rotation.y; x.userData.directed = { feel: own?.feel ?? F.crowd.feel, ...(own?.motion ? { motion: own.motion } : {}) /* (task MF2) */, ...(own?.down ? { look: new T.Vector3(x.position.x - Math.sin(yaw) * .7, x.position.y + .3, x.position.z - Math.cos(yaw) * .7) } : {}) } satisfies Directed; if (own?.motion) x.userData.person.motion(own.motion); /* (task MF2) */ });
   /** her body follows her look a part of the way, after it */
   const tickMira = (dt: number) => { if (!o.mira?.userData.directed) return; turned += (turnTo - turned) * Math.min(1, dt * LOOK.rate); const z = o.zip(), m = o.mira.position, a = miraYaw(), b = Math.atan2(-(z.x - m.x), -(z.z - m.z)); o.mira.rotation.y = a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * turned; };
   // (task MR1, W09, W02) a line and the cut after it: said to its end, taken down, then the cut
@@ -181,7 +184,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       const [x0, x1, z0, z1] = S.box; if (!(z.x > x0 && z.x < x1 && z.z > z0 && z.z < z1)) o.teleport(S.zip[0], S.zip[1], 0);
       const zz = o.zip(); zipMark.copy(zz); o.teleport(zz.x, zz.z, faceWarden()); o.feel('afraid', 2); o.zipLook?.(wHead);
       if (o.mira) { toW.set(wAt.x - zz.x, 0, wAt.z - zz.z).normalize(); side.set(toW.z, 0, -toW.x);
-        let best = 1; for (const sd of [1, -1]) { const x = zz.x + side.x * S.mira[0] * sd + toW.x * S.mira[1], q = zz.z + side.z * S.mira[0] * sd + toW.z * S.mira[1]; if (o.walkable(x, q)) { best = sd; break; } }
+        let best = 1; for (const sd of [1, -1]) { const x = zz.x + side.x * S.mira[0] * sd + toW.x * S.mira[1], q = zz.z + side.z * S.mira[0] * sd + toW.z * S.mira[1]; if (o.walkable(x, q)) { best = sd; break; } } miraSide = best;   // (task MF2)
         miraSpot.set(zz.x + side.x * S.mira[0] * best + toW.x * S.mira[1], zz.y, zz.z + side.z * S.mira[0] * best + toW.z * S.mira[1]);
         o.mira.position.copy(miraSpot); o.mira.rotation.y = Math.atan2(-(wAt.x - miraSpot.x), -(wAt.z - miraSpot.z)); o.mira.visible = true; o.mira.scale.setScalar(1); }
       if (lf) lf.alarm = wHead; state.gaze = wHead; state.keep = [o.mira].filter(Boolean) as T.Object3D[];
@@ -212,6 +215,9 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (id === 'refuse') { o.feel('shocked', 3.2); express('dread', .3); if (o.mira) o.zipLook?.(o.mira.position.clone().setY(o.mira.position.y + 1.4)); }   // (his eyes stay open and on her; `loss`, which bows and shuts them, waits until she is emptied) (ZF1: dread's eyes are the gaze's, turned to her face)
     // (task MR1, AV4 W12, W05) her line: directed here from the hand setting out to her look at him; the shot holds on her throughout
     if (id === 'give') { direct({ motion: 'mine', look: wHead, feel: 'resolve' }); o.feel('afraid', 3.6); express('dread', .3); }
+    // (task MF2, D1222-46) she steps in front of him, and stands: her weight over both feet, one hand back toward him
+    if (id === 'between' && o.mira) { const z = o.zip(), B = S.between; toW.set(wAt.x - z.x, 0, wAt.z - z.z).normalize(); side.set(toW.z, 0, -toW.x); stepFrom.copy(o.mira.position); stepTo.set(z.x + side.x * B.at[0] * miraSide + toW.x * B.at[1], stepFrom.y, z.z + side.z * B.at[0] * miraSide + toW.z * B.at[1]);   // (task MF2)
+      direct({ motion: 'stand', look: wHead, feel: 'resolve' }); stepK = 0; o.mira.userData.stepping = true; o.zipLook?.(stepTo.clone().setY(stepTo.y + 1.4)); }   // (task MF2)
     if (id === 'look') { direct({ motion: 'mine', look: zipEyes(), feel: 'parting' }); turnTo = LOOK.turn; }
     if (id === 'seen') { o.feel('afraid', 2.5); if (o.mira) o.zipLook?.(o.mira.position.clone().setY(o.mira.position.y + 1.4)); }   // (ZF1) the film sees him see it
     if (id === 'refuse') { if (o.mira) o.mira.userData.speaking = true; later(2.4 + .2, () => { if (o.mira) o.mira.userData.speaking = false; }); }   // (task MR1: `give` no longer turns her to Zip in the middle of her line)
@@ -246,10 +252,12 @@ export function buildFirstRun(o: FirstRunOpts) {
   // from below, lying across his mask: those two shots go without them; the rest of the scene keeps the garden
   const upNames = /^garden-(stone|leaf)$/;
   // (task MR1, W06, W13) no lamp's glow beside a face in a near shot (by the layer, since their owners set `visible` each frame)
+  // (task MF2, W06) a soft halo is on a layer of its own (the late pass), so taking a lamp off layer 0 alone hid the lamp and left its light by his cheek: every layer goes, and comes back
+  const unseen = (y: T.Object3D, off: boolean) => { if (off) { y.userData.layersWere ??= y.layers.mask; y.layers.mask = 0; } else if (y.userData.layersWere !== undefined) { y.layers.mask = y.userData.layersWere; delete y.userData.layersWere; } };   // (task MF2)
   const glowNames = /^(lamp-halos|city-life:halos|left-lantern|word-carrier-bud)$/, nearShots = ['own', 'stung', 'seen', 'loss']; let glowsOff = false, airOff = false;
-  const glows = (id: string | null) => { const off = !!id && nearShots.includes(id); if (off === glowsOff) return; glowsOff = off; o.scene.traverse(x => { if (glowNames.test(x.name)) x.traverse(y => { if (off) y.layers.disable(0); else y.layers.enable(0); }); }); };
+  const glows = (id: string | null) => { const off = !!id && nearShots.includes(id); if (off === glowsOff) return; glowsOff = off; o.scene.traverse(x => { if (glowNames.test(x.name)) x.traverse(y => unseen(y, off)); /* (task MF2) */ }); };
   // (task SM1, MR1-D3) and in her own near shot not the court's lights in the air either: one hung just behind her chin on a wide picture
-  const airs = (id: string | null) => { const off = id === 'own'; if (off === airOff) return; airOff = off; o.scene.traverse(x => { if (/^oa-court-air/.test(x.name)) { if (off) x.layers.disable(0); else x.layers.enable(0); } }); };
+  const airs = (id: string | null) => { const off = id === 'own'; if (off === airOff) return; airOff = off; o.scene.traverse(x => { if (/^oa-court-air/.test(x.name)) { unseen(x, off); /* (task MF2) */ } }); };
   const upShot = (id: string | null) => { glows(id); /* (task MR1) */ airs(id); /* (task SM1) */ const off = id === 'low' || id === 'him'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; }); };
   const come = () => { if (phase !== 'play') return; phase = 'scene'; sceneT = 0; stepI = 0; };
 
@@ -656,6 +664,7 @@ export function buildFirstRun(o: FirstRunOpts) {
         // (task MR1) a step that cuts (or waits) after a line: the scene's clock stands until the line has been said; it is taken down `clear` s before
         { const n = STEPS[stepI]; if (lineUp && n && (n.shot !== undefined || n.wait) && sceneT >= n.at - F.clear) { if (t < lineEnd) sceneT = n.at - F.clear; else { lineUp = false; o.quietAll(); } } }
         tickMira(dt);
+        if (stepK >= 0 && o.mira) { stepK = Math.min(1, stepK + dt / S.between.secs); o.mira.position.lerpVectors(stepFrom, stepTo, stepK * stepK * (3 - 2 * stepK)); if (stepK > .82) o.mira.userData.stepping = false; if (stepK >= 1) stepK = -1; }   // (task MF2)
         while (stepI < STEPS.length && STEPS[stepI].at <= sceneT) {
           const s = STEPS[stepI++]; doStep(s.id);
           if (s.shot !== undefined && s.shot !== shotId) { shotId = s.shot; shotT = 0; upShot(shotId); if (s.shot) { cut++; placeShot(s.shot); shotV.cut = cut; drift.copy(shotV.look).sub(shotV.pos).multiplyScalar(.0035); { const push = (F.shots as Record<string, { push?: number }>)[s.shot]?.push; if (push) drift.normalize().multiplyScalar(push); } /* (task MR1) */ } }

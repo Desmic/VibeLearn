@@ -247,6 +247,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
   const lipOut: Record<string, number> = {};
   // (task MF1) the shapes a feeling adds on a face that has them (PEOPLE_FACE.shapes), eased; and the smile's drift
   const extra: Record<string, number> = {}; for (const f of Object.values(F.shapes)) for (const n of Object.keys(f)) if (rig.shapes.includes(n)) extra[n] = 0;
+  const skinLid = !rig.painted && rig.shapes.includes('blinkMid');   // (task MF2)
   const lively = rig.shapes.includes('firm'), smilePh = lively ? [seed * 1.7, seed * 2.9] : [0, 0]; let smileK = 1, smileT = 0;
 
   // ── clips ──
@@ -458,7 +459,9 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       const yawE = -gx * F.eyeYaw * (1 - emptyK * .8), pitchE = gy * F.eyePitch;
       for (const eb of [eyeL, eyeR]) eb?.quaternion.setFromEuler(e.set(pitchE, yawE, 0, 'YXZ'));
       for (const lb of [lidL, lidR]) lb?.quaternion.setFromEuler(e.set(-Math.max(0, lid) * lidClose + Math.min(0, pitchE) * F.lidFollow + lidUp, yawE * .3, 0, 'YXZ'));
-      if (!rig.painted) { const S = F.ballShut, k = 1 - (1 - S.to) * T.MathUtils.clamp((lid - S.from) / (1 - S.from), 0, 1); eyeL?.scale.setScalar(k); eyeR?.scale.setScalar(k); }   // (task MR1)
+      if (!rig.painted && !skinLid) { const S = F.ballShut, k = 1 - (1 - S.to) * T.MathUtils.clamp((lid - S.from) / (1 - S.from), 0, 1); eyeL?.scale.setScalar(k); eyeR?.scale.setScalar(k); }   // (task MR1)
+      // (task MF2, MR1-D4, D1222-41) lids that are the skin itself: `blink` brings it down with its lash line, `blinkMid` carries it round the ball on the way
+      if (skinLid) { const s = me.lidHold ?? T.MathUtils.clamp(Math.max(0, lid) + Math.max(0, -pitchE) * F.lidFollow / Math.max(.1, lidClose), 0, 1); setShape('blink', s); setShape('blinkMid', 4 * s * (1 - s)); }
       // (task PM2) a painted face: the lids are a shape; the eyes, paint, stay; looking down lowers the lids a little
       if (rig.painted) setShape('blink', me.lidHold ?? T.MathUtils.clamp(Math.max(0, lid) + Math.max(0, -pitchE) * F.lidFollow * .8, 0, 1));
       let sm = smile + F.neutral;
